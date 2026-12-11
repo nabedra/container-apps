@@ -1,0 +1,19 @@
+Final live evidence run, blockers2.sh, tree 4349001 (release/1.1.0), clone /home/dev/nca110/z5 (branch evidence/z5-blockers2), no script or product edit.
+Binary: /home/dev/nca110/z5/daemon/target/release/nca (cg build --release --locked, 3 min 35 s).
+Command: scripts/live/run.sh in /home/dev/nca110/z5-scripts (NCA_BIN=.../nca LIVE_PREFIX=nca-z5 LIVE_SUBNET_PREFIX=172.31.215 LIVE_KEEP=1
+         BLK2_ONLY="INIT LIFE SIGNALS ROLL LOGS ROUTES PROBES RESTORE MISC" bash scripts/live/blockers2.sh)
+Wall time: 1824 s (30 min, setup included). One run, no rerun (orchestrator: ROLL and LOGS are rerun alone later).
+Files: run1.out (verdict), run1-blockers2.log, run1-art/ (roll*.flow, r82k.flow, sg*.flow/.plog/.sw/.terms, l62.*), events-m*.log (docker events of the machines)
+
+INIT     COR-007 3 PASS 0 FAIL | COR-201 3 PASS 0 FAIL
+LIFE     COR-034 5/0 | COR-037 8/0 | (not launch) COR-036 6/0, COR-018 7/0, COR-066 1/0, COR-125 1/0
+SIGNALS  COR-213 20 PASS 0 FAIL
+ROLL     COR-082 2 PASS 2 FAIL (run 1 and run 3: 1 failed request each; run 2 and negative control PASS)
+LOGS     COR-062 0 PASS 3 FAIL (1 out of order line in each of the 3 reads)
+ROUTES   COR-079 6 PASS 0 FAIL
+PROBES   COR-212 16 PASS 0 FAIL
+RESTORE  SEC-002 3 PASS 0 FAIL | (not launch) SEC-004 4/0, EDGE-003 0 PASS 1 FAIL ("m4 could not leave")
+MISC     EDGE-203 1 PASS 0 FAIL | (not launch) COR-304 3 PASS 1 FAIL, COR-307 1 PASS 1 FAIL
+REC-020: its container-restart part is in step VOLUMES, which was not in the step list; not run.
+Total: 8 FAIL lines (COR-082 x2, COR-062 x3, EDGE-003, COR-304, COR-307).
+Clean-up: containers, volumes, network, image with prefix nca-z5 removed; nothing left.

@@ -1,0 +1,63 @@
+STEP EDGE203
+PASS EDGE-203 precondition: the cluster's own registry:2 at 172.31.242.40:5000 holds one repository z2/small with exactly the tag v1 (a busybox image) and not the tag nope
+PASS EDGE-203 precondition: the app miss does not exist (nca app pods miss fails), cluster revision 0, newest event 1
+PASS EDGE-203 (sentence 4) Cluster(...).apps.deploy(App('miss', image 172.31.242.40:5000/z2/small:nope)) from the client container (nabedra_container_apps-1.1.0-py3-none-any.whl, sha256 2fcdd6176cb2f60d...) raises ValidationError (code invalid)
+PASS EDGE-203 (sentence 4) the error's path is 'pod_spec.image' (want it to end in pod_spec.image)
+PASS EDGE-203 (sentence 4) the message names the image: "pod_spec.image: image "172.31.242.40:5000/z2/small:nope" was not found"
+PASS EDGE-203 (sentence 5) nca app deploy -f miss.json (the same app, from the client container) exits 1 (want non-zero)
+PASS EDGE-203 (sentence 5) the CLI's message equals the SDK's (the request ids differ): CLI "invalid: pod_spec.image: image "172.31.242.40:5000/z2/small:nope" was not found" against SDK "invalid: pod_spec.image: image "172.31.242.40:5000/z2/small:nope" was not found"
+PASS EDGE-203 (sentence 5) the CLI's --json error body carries the same message and path as the SDK's exception: message "pod_spec.image: image "172.31.242.40:5000/z2/small:nope" was not found", path "pod_spec.image"
+PASS EDGE-203 (sentence 5) the cluster revision after the two refused deploys is 0 (before: 0)
+PASS EDGE-203 (spec) no event was emitted: the newest event id is 1 (before: 1)
+PASS EDGE-203 (sentence 5) nca app pods miss lists no pod: exit 1, not_found (not_found: app "miss" not found (request req_b93cdf9f885045a1834e9b355dee7028)); nca apps lists: nothing
+PASS EDGE-203 (sentence 5) docker ps -a on m1, m2 and m3 lists no container of the app miss
+PASS EDGE-203 (sentence 5) no container on any machine uses an image of 172.31.242.40:5000/z2/small (0 found), so nothing was even started for the refused tag
+PASS EDGE-203 (spec, control) the same app with the tag that exists (172.31.242.40:5000/z2/small:v1) commits: exit 0, revision 0 -> 1, ready_pods 1; the registry and the daemon's resolution work, so the refusal above is the missing tag
+NOTE EDGE-203 not shown here (in process, shown by v2_runtime.rs and v2_deploy_history.rs): the 9 calls of 5 apps, the repeated id and the unreachable registry; the negative control (a build that commits the valid apps first); this run is one app, one missing tag, three machines
+STEP COR213
+PASS COR-213 precondition: app sgt has 3 ready pods behind sgt.z2.test (container list: m1:0 m2:1 m3:2)
+PASS COR-213 clocks: /proc/uptime read on the host between 127104900 and 127105650 ms, then on machine m1 (127104.98 s) and in a pod of sgt (127105.64 s): the three are one clock (every time below is on it: the file's line, the request log, the pod-list readings, the Docker events and the stop command)
+ROW COND sigline 1 1 line(s) after the command at T0+960 ms
+ROW COND draining 1 first reading draining at T0+142 ms, sigterm line at T0+960 ms
+ROW COND gone 1 destroy event 2020 ms after the command (limit 10000 ms)
+ROW COND norequest 1 0 requests started after the line were answered by the pod, 93 before it; the pod's last answer started 849 ms before the line
+ROW INFO file lines 1 (before the command 0); kill sig=15 event T0+960 ms; kill sig=9 event none; die event T0+2000 ms; the line is +0 ms from the SIGTERM event
+ROW RESULT pass
+ROW CONTROL sigkill_at_once failed=sigline,draining,norequest
+ROW CONTROL line_5s_early failed=draining,norequest
+ROW CONTROLS ok
+PASS COR-213 (11) scale down by 1 (sgt 3 -> 2), the pod that traps SIGTERM and exits 3 s later: the file on the volume of the victim pod (slot 2 of sgt on m3) holds the sigterm line: 1 line(s) after the command at T0+960 ms
+PASS COR-213 (11) scale down by 1 (sgt 3 -> 2), the pod that traps SIGTERM and exits 3 s later: the pod reports draining before its SIGTERM: first reading draining at T0+142 ms, sigterm line at T0+960 ms
+PASS COR-213 (11) scale down by 1 (sgt 3 -> 2), the pod that traps SIGTERM and exits 3 s later: its container is gone within 10 s of the scale-down: destroy event 2020 ms after the command (limit 10000 ms)
+PASS COR-213 (11) scale down by 1 (sgt 3 -> 2), the pod that traps SIGTERM and exits 3 s later: no request after the line's time was answered by that pod (20 requests per second through m2's ingress, the answer names the pod): 0 requests started after the line were answered by the pod, 93 before it; the pod's last answer started 849 ms before the line
+NOTE COR-213 (11) run 1 detail: file lines 1 (before the command 0); kill sig=15 event T0+960 ms; kill sig=9 event none; die event T0+2000 ms; the line is +0 ms from the SIGTERM event; the stop command was sent at T0 = 127119390 ms and returned at T1 = 140 ms after T0
+PASS COR-213 (11) negative control, in the step: the same check on the same history with the sigterm line removed (what a daemon that sends SIGKILL at once leaves in the file) fails on the sigterm-line condition: sigkill_at_once failed=sigline,draining,norequest
+PASS COR-213 (11) control of the request condition: the same history with the line's time moved 5 s earlier fails on the no-request condition, so that condition is not vacuous: line_5s_early failed=draining,norequest
+NOTE COR-213 (11) requests of the run: 461 sent, 0 not answered 200; answers per pod:     184 sgt-main-1     184 sgt-main-0      93 sgt-main-2 
+PASS COR-213 (11) an app that ignores SIGTERM (sgi, 3 -> 2 pods): the container is gone between 28 s after the scale-down command returned and 45 s after it was sent, 5 of 5 times: run 1: gone T0+31090 ms T1+30940 ms, 30010 ms after SIGTERM; run 2: gone T0+31080 ms T1+30940 ms, 30020 ms after SIGTERM; run 3: gone T0+31080 ms T1+30940 ms, 30020 ms after SIGTERM; run 4: gone T0+31110 ms T1+30960 ms, 30020 ms after SIGTERM; run 5: gone T0+31120 ms T1+30970 ms, 30020 ms after SIGTERM;
+NOTE COR-213 (11) not shown here: the 10-run table of the first sentences (blockers2.sh SIGNALS); this step is the scale-down cause only; the controls are made on the real history of run 1 (a daemon that sends SIGKILL at once cannot be built here)
+STEP COR212HOLD
+PASS COR-212 precondition: api has 3 ready pods behind api.z2.test; the pod under test is api:0:189 (100.64.0.5, container 2c9d238111a4 on m1, hostname main-0, StartedAt 2026-12-11T16:34:08.630375555Z, process 1 start tick 12735177); api.internal answers 100.64.0.5 100.64.1.4 100.64.2.9
+PASS COR-212 precondition: before the toggle the pod answered 67 of the first requests (20 per second over 3 pods; want at least 30 in 10 s)
+PASS COR-212 (2) ready 503 / live 200 on api:0:189 for 302 s of real time: requests (20 per second through m2's ingress) answered by it: 93 in the first 20 s, 0 after 20 s (want 0); the other two pods answered 5700 requests with 200 in that time (not vacuous)
+PASS COR-212 (2) api.internal, asked from another pod (1bea2d3e884d) every 25 s from 25 s to 300 s (12 answers): 12 of them were exactly the other two pods' addresses (100.64.1.4 100.64.2.9) and none held the toggled pod's 100.64.0.5
+PASS COR-212 (2) AppStatus.ready_pods == 2 and the pod listed with ready false in every one of the 1 s readings from 20 s to 300 s (n=283 ready2=283 notready=283 minready=2 maxready=2 first_unready=33 first_ready=-1)
+PASS COR-212 (2) its container id (2c9d238111a4) is still listed after 302 s, its container StartedAt (2026-12-11T16:34:08.630375555Z, at the start 2026-12-11T16:34:08.630375555Z) and the start tick of its process 1 (12735177, at the start 12735177) are unchanged, and the 12 samples taken every 25 s agreed (0 differed)
+PASS COR-212 (2) the daemon kept probing during the hold: the pod's own probe log gained 60 ready probes (5 s cadence: about 60) and 30 live probes (10 s cadence: about 30), all of which answered live 200, so the live probe had no reason to restart it
+PASS COR-212 (2) toggled back (ready 200): the pod answers a request again 2491 ms later (want within 30000 ms); the pod list read it ready 2107 ms after the change
+NOTE COR-212 (2) the rest of the record's items are in blockers3.sh COR212X and COR212C; the in-process negative control is in v2_runtime.rs; this run is item (2) only, on 3 pods, from one run
+STEP COR301CPU
+ROW TIMELINE (seconds from the first sample: desired/ready) 0.0s:1/0 3.0s:1/1 15.0s:2/2 45.0s:3/3 75.0s:5/5 105.0s:6/6 204.0s:3/3 240.0s:1/1
+ROW STEP 1->2 at 15.0s (load): began 12.0s earlier (bound 60 s); mean over the 30 s before it 0.988..0.988 of the request (2 readings); oracle ceil(1 x mean / 0.70) clamped to 1..6 = 2..2: ok
+ROW STEP 2->3 at 45.0s (load): began 30.0s earlier (bound 60 s); mean over the 30 s before it 0.984..1.000 of the request (10 readings); oracle ceil(2 x mean / 0.70) clamped to 1..6 = 3..3: ok
+ROW STEP 3->5 at 75.0s (load): began 30.0s earlier (bound 60 s); mean over the 30 s before it 0.987..1.000 of the request (10 readings); oracle ceil(3 x mean / 0.70) clamped to 1..6 = 5..5: ok
+ROW STEP 5->6 at 105.0s (load): began 30.0s earlier (bound 60 s); mean over the 30 s before it 0.980..0.994 of the request (10 readings); oracle ceil(5 x mean / 0.70) clamped to 1..6 = 6..6: ok
+ROW STEP 6->3 at 204.0s (idle): began 8.8s earlier (bound 60 s); mean over the 30 s before it 0.163..0.981 of the request (10 readings); oracle ceil(6 x mean / 0.70) clamped to 1..6 = 2..6: ok
+ROW STEP 3->1 at 240.0s (idle): began 36.0s earlier (bound 60 s); mean over the 30 s before it 0.001..0.165 of the request (10 readings); oracle ceil(3 x mean / 0.70) clamped to 1..6 = 1..1: ok
+ROW LOAD_END desired 6 (max 6), the oracle at that count with the last mean 0.968..0.981 is 6..6, held 90.0 s: ok
+ROW IDLE_END desired 1 (min 1), min reached 44.8 s after the load stopped: ok
+ROW RESULT pass
+PASS COR-301 live CPU run: an app with a 0.25-core request and a busy loop in each pod, Autoscale(min=1, max=6, scale_up_cooldown 30 s, scale_down_cooldown 30 s) with the default CPU rule (target 70): every committed count equals the oracle ceil(n x measured mean / 0.70) clamped to 1..6 from the pods' CPU samples, each step within 60 s (two 15 s evaluation intervals plus the 30 s cooldown) of the one before, at 6 pods under load; after the load stops the count returns to 1; 6 steps; RESULT pass
+NOTE COR-301 the timeline and the per-step oracle are in the ROW lines above and in /home/dev/nca110/z4-scripts/run4/cor301.check; the samples are /home/dev/nca110/z4-scripts/run4/cor301.pw; not shown here: the in-process decision table, the floor-versus-ceil control, the memory rule (blockers3.sh COR301)
+DONE 0 failed, 16 min, log /home/dev/nca110/z4-scripts/run4/blockers4.log
+exit 0
