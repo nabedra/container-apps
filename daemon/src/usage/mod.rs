@@ -303,10 +303,33 @@ pub struct ReportAck {
 /// that meter closed with `UsageMeter::stop == Some(stop_ms)`, so time the machine metered
 /// after the committed stop (it was cut off, or restarted and settled across its outage) is
 /// never committed. Used usage stays what the machine measured.
+///
+/// A machine that has no such meter (it never saw the placement, died before it opened or
+/// persisted the meter, or lost its `usage.db`) charges the reserved time from `from_ms` (where
+/// the cluster's committed charge of the meter ends: the placement when the machine never
+/// reported it, else its last committed settle) up to `stop_ms`, with the attribution and
+/// reservation given here, so every placement is charged once from its placement to its stop.
+/// A meter the machine closed and the cluster committed gets no stop (`state::usage`).
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct UsageStop {
     pub id: String,
     pub stop_ms: Millis,
+    #[serde(default)]
+    pub from_ms: Option<Millis>,
+    #[serde(default)]
+    pub kind: String,
+    #[serde(default)]
+    pub resource_id: String,
+    #[serde(default)]
+    pub labels: Labels,
+    #[serde(default)]
+    pub machine_labels: Labels,
+    #[serde(default)]
+    pub cpu_milli: u64,
+    #[serde(default)]
+    pub memory_bytes: u64,
+    #[serde(default)]
+    pub run: Option<String>,
 }
 
 /// Whether `report` carries every committed stop of `stops` (see [`UsageStop`]).
