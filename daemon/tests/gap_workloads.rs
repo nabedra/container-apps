@@ -30,6 +30,7 @@ mod vol;
 use asc::*;
 use gap::*;
 use mach::{Fleet, Spec, Watch};
+use nabedra_container_apps::types::{ScaleAggregation, ScaleSource};
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 use support::Rng;
@@ -612,7 +613,6 @@ async fn cor301_mean_and_total_pushed_through_a_member_node() {
 /// Negative control: the same app before the global push asks for 3 (the sum of the pods), so the
 /// two samples are different demands and the count tells which one was read.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a total rule adds the app-wide sample to the per-pod samples (13 pods) instead of using the app-wide sample alone (10), scaling/mod.rs"]
 async fn cor302_a_global_sample_beside_per_pod_samples_is_counted_instead_of_their_sum() {
     let lab = Lab::one(0).await;
     lab.put(asvc("mxd", 0.1, 32).scale(3)).await;
@@ -830,6 +830,489 @@ async fn cor302_a_sample_received_through_every_controller_counts_once() {
         .await
         .ok();
     lab.wait_desired("tc", 4, 15).await;
+    lab.shutdown().await;
+}
+
+// ───────────── COR-302: the app-wide sample beside per-pod samples (decision table) ─────────────
+
+/// The samples one custom rule sees: an app-wide one and one per pod (value, age in ms at the time
+/// of the decision); `None` is a sample never pushed.
+#[derive(Clone, Debug)]
+struct Samples {
+    global: Option<(f64, i64)>,
+    pods: Vec<Option<(f64, i64)>>,
+}
+
+const MAX_AGE: i64 = 60_000;
+
+fn fresh(age: i64) -> bool {
+    age <= MAX_AGE
+}
+
+/// The rule's own recommendation by the plan (`cluster/app/scaling.md`; COR-302): a fresh app-wide
+/// sample is the observed value on its own, for total and mean rules; without one, the fresh
+/// per-pod samples. `None`: the rule has no valid data. The `bool` is "complete" (the app-wide
+/// sample, or every pod reported): only a complete rule may lower the count.
+fn expect_rule(total: bool, target: f64, current: u32, s: &Samples) -> Option<(u32, bool)> {
+    let ceil = |x: f64| x.ceil().max(0.0) as u32;
+    if let Some((g, age)) = s.global {
+        if fresh(age) {
+            let d = if total {
+                ceil(g / target)
+            } else {
+                ceil(f64::from(current) * g / target)
+            };
+            return Some((d, true));
+        }
+    }
+    let live: Vec<f64> = s
+        .pods
+        .iter()
+        .filter_map(|p| p.filter(|(_, age)| fresh(*age)).map(|(v, _)| v))
+        .collect();
+    if live.is_empty() {
+        return None;
+    }
+    let sum: f64 = live.iter().sum();
+    let d = if total {
+        ceil(sum / target)
+    } else {
+        ceil(f64::from(current) * (sum / live.len() as f64) / target)
+    };
+    Some((d, live.len() >= current as usize))
+}
+
+/// What the autoscaler commits for the rules given each rule's samples, from the plan: the
+/// maximum recommendation of the valid rules, never below the current count while a rule has no
+/// valid data or is incomplete, clamped to [min, max]; `None` when that is the current count.
+fn expect_decision(
+    rules: &[(bool, f64, Samples)],
+    current: u32,
+    min: u32,
+    max: u32,
+) -> Option<u32> {
+    let mut best: Option<u32> = None;
+    let mut hold = false;
+    for (total, target, s) in rules {
+        match expect_rule(*total, *target, current, s) {
+            Some((d, complete)) => {
+                best = best.max(Some(d));
+                hold |= !complete;
+            }
+            None => hold = true,
+        }
+    }
+    let mut d = best.unwrap_or(current);
+    if hold {
+        d = d.max(current);
+    }
+    let d = d.clamp(min, max);
+    (d != current).then_some(d)
+}
+
+fn custom(name: &str, target: f64, total: bool) -> nabedra_container_apps::types::Metric {
+    nabedra_container_apps::types::Metric::Custom {
+        name: name.into(),
+        target,
+        aggregation: if total {
+            ScaleAggregation::Total
+        } else {
+            ScaleAggregation::Mean
+        },
+        source: ScaleSource::External,
+        max_age: Some(MAX_AGE),
+    }
+}
+
+/// The leader's decision function asked at `now` for the rules `(name, total, target, samples)`
+/// of an app of `current` pods and the policy [min, max].
+fn ask(
+    base: &DecisionBench,
+    rules: &[(&str, bool, f64, Samples)],
+    current: u32,
+    min: u32,
+    max: u32,
+    now: i64,
+) -> Option<u32> {
+    let mut b = base.fresh();
+    let metrics = rules
+        .iter()
+        .map(|(n, total, t, _)| custom(n, *t, *total))
+        .collect();
+    b.set_policy("mw", pol(min, max, metrics, "1s", "1s"), current);
+    let ids = b.pod_ids("mw");
+    for (name, _, _, s) in rules {
+        if let Some((v, age)) = s.global {
+            b.push_global("mw", name, v, now - age);
+        }
+        for (id, p) in ids.iter().zip(&s.pods) {
+            if let Some((v, age)) = p {
+                b.push_pod("mw", id, name, *v, now - age);
+            }
+        }
+    }
+    b.decide("mw", now)
+}
+
+fn per_pod(vals: &[f64]) -> Samples {
+    Samples {
+        global: None,
+        pods: vals.iter().map(|v| Some((*v, 1_000))).collect(),
+    }
+}
+
+fn with_global(mut s: Samples, v: f64, age: i64) -> Samples {
+    s.global = Some((v, age));
+    s
+}
+
+fn only_global(v: f64, age: i64) -> Samples {
+    Samples {
+        global: Some((v, age)),
+        pods: vec![None; 4],
+    }
+}
+
+/// COR-302 [B] (the app-wide sample: what the rule observes when it is there, when it went stale
+/// and when it is the only one; the plan: "A cluster-wide queue depth is reported once, not repeated
+/// by every pod"). The leader's decision function is asked on the committed snapshot of a real
+/// cluster (4 pods, target 100, `max_age` 60 s, min 1, max 20 unless said), one case per row; every
+/// expected count is written out and also computed by an independent oracle (`expect_decision`).
+///
+/// Total rule: (a) only per-pod samples [250, 50, 30, 100]: their sum, 5; (b) a fresh app-wide 700
+/// beside the same fresh per-pod samples: 7 and not 12 (700 + 430 summed) or 5 (the per-pod sum);
+/// (c) the app-wide sample stale by 1 ms while the per-pod ones are fresh: 5; (d) both stale: no
+/// change (stale data never shrinks or grows the app), also with the app-wide one alone; (e) an
+/// app-wide sample alone, 100, lowers 4 pods to 1 (complete) while per-pod samples of 2 of 4 pods
+/// of the same sum do not (incomplete); (f) the recommendation is never above max (a huge
+/// sample) or below min (0, with min 2).
+///
+/// Mean rule: (a) per-pod [200, 100, 300, 400]: mean 250, 10; (b) a fresh app-wide 150 beside them:
+/// 6, not 10 and not the mean of all five samples (230, so 10 again); (c) stale app-wide: 10;
+/// (d) both stale: no change; (e) app-wide alone lowers (25 gives 1), 2 of 4 pods of the same
+/// mean do not; (f) clamps.
+///
+/// Two rules on one app, one fed app-wide and one per pod, take the larger recommendation; a rule
+/// without valid data or incomplete holds the other's lowering.
+///
+/// Negative control: every "used alone" row (b) also asserts the count a build that sums (or
+/// averages) every received sample would commit and that it differs from the right one, and a
+/// seeded sweep (random freshness, subsets, targets; 60 cases per seed) compares every decision
+/// with the oracle and counts the cases where the two disagree with the sum-everything rule.
+///
+/// Counts: 3 seeds by default, the record's 20 under `NCA_FULL=1`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor302_app_wide_samples_table_for_total_and_mean_rules() {
+    let lab = Lab::one_sized(4, &Size::big()).await;
+    still_app(&lab, "mw", 4).await;
+    let base = DecisionBench::new(&lab).await;
+    let now = now_ms_i64() + 1_000_000;
+    let pods = [250.0, 50.0, 30.0, 100.0];
+    let one = |total: bool, s: Samples, min: u32, max: u32| {
+        let got = ask(&base, &[("q", total, 100.0, s.clone())], 4, min, max, now);
+        let oracle = expect_decision(&[(total, 100.0, s)], 4, min, max);
+        assert_eq!(got, oracle, "the decision and the plan's oracle disagree");
+        got
+    };
+
+    // ── total ──
+    assert_eq!(
+        one(true, per_pod(&pods), 1, 20),
+        Some(5),
+        "(a) per-pod sum 430"
+    );
+    let beside = with_global(per_pod(&pods), 700.0, 1_000);
+    assert_eq!(
+        one(true, beside, 1, 20),
+        Some(7),
+        "(b) the app-wide sample alone"
+    );
+    // Negative control of (b): the three readings are three different counts.
+    assert_eq!(
+        ((700.0f64 + 430.0) / 100.0).ceil() as u32,
+        12,
+        "(b) sum of everything"
+    );
+    assert_eq!(
+        one(true, with_global(per_pod(&pods), 700.0, MAX_AGE), 1, 20),
+        Some(7),
+        "(b) exactly max_age old is still fresh"
+    );
+    let stale_global = with_global(per_pod(&pods), 700.0, MAX_AGE + 1);
+    assert_eq!(
+        one(true, stale_global, 1, 20),
+        Some(5),
+        "(c) stale app-wide: the per-pod sum"
+    );
+    let both = Samples {
+        global: Some((700.0, MAX_AGE + 1)),
+        pods: pods.iter().map(|v| Some((*v, MAX_AGE + 1))).collect(),
+    };
+    assert_eq!(one(true, both, 1, 20), None, "(d) both stale");
+    assert_eq!(
+        one(true, only_global(700.0, MAX_AGE + 1), 1, 20),
+        None,
+        "(d) stale alone"
+    );
+    assert_eq!(
+        one(
+            true,
+            Samples {
+                global: None,
+                pods: vec![None; 4]
+            },
+            1,
+            20
+        ),
+        None,
+        "(d) nothing was ever pushed"
+    );
+    assert_eq!(
+        one(true, only_global(100.0, 1_000), 1, 20),
+        Some(1),
+        "(e) app-wide alone lowers"
+    );
+    assert_eq!(
+        one(true, only_global(700.0, 1_000), 1, 20),
+        Some(7),
+        "(e) app-wide alone raises"
+    );
+    let two_of_four = Samples {
+        global: None,
+        pods: vec![Some((50.0, 1_000)), Some((50.0, 1_000)), None, None],
+    };
+    assert_eq!(
+        one(true, two_of_four, 1, 20),
+        None,
+        "(e) 2 of 4 pods never lower"
+    );
+    assert_eq!(
+        one(true, per_pod(&[25.0; 4]), 1, 20),
+        Some(1),
+        "(e) all 4 pods lower"
+    );
+    assert_eq!(
+        one(true, only_global(100_000.0, 1_000), 1, 20),
+        Some(20),
+        "(f) never above max"
+    );
+    assert_eq!(
+        one(true, per_pod(&[100_000.0; 4]), 1, 20),
+        Some(20),
+        "(f) per pod never above max"
+    );
+    assert_eq!(
+        one(true, only_global(0.0, 1_000), 2, 20),
+        Some(2),
+        "(f) never below min"
+    );
+    assert_eq!(
+        one(true, per_pod(&[0.0; 4]), 2, 20),
+        Some(2),
+        "(f) per pod never below min"
+    );
+
+    // ── mean ──
+    let mp = [200.0, 100.0, 300.0, 400.0];
+    assert_eq!(
+        one(false, per_pod(&mp), 1, 20),
+        Some(10),
+        "mean (a) 4 x 250 / 100"
+    );
+    assert_eq!(
+        one(false, with_global(per_pod(&mp), 150.0, 1_000), 1, 20),
+        Some(6),
+        "mean (b) the app-wide mean alone: 4 x 150 / 100"
+    );
+    let all_five = (150.0 + 1000.0) / 5.0;
+    assert_eq!(
+        (4.0f64 * all_five / 100.0).ceil() as u32,
+        10,
+        "mean (b) control: mean of all five"
+    );
+    assert_eq!(
+        one(false, with_global(per_pod(&mp), 150.0, MAX_AGE + 1), 1, 20),
+        Some(10),
+        "mean (c) stale app-wide"
+    );
+    let both = Samples {
+        global: Some((150.0, MAX_AGE + 1)),
+        pods: mp.iter().map(|v| Some((*v, MAX_AGE + 1))).collect(),
+    };
+    assert_eq!(one(false, both, 1, 20), None, "mean (d) both stale");
+    assert_eq!(
+        one(false, only_global(25.0, 1_000), 1, 20),
+        Some(1),
+        "mean (e) app-wide alone lowers"
+    );
+    let two_of_four = Samples {
+        global: None,
+        pods: vec![Some((25.0, 1_000)), Some((25.0, 1_000)), None, None],
+    };
+    assert_eq!(
+        one(false, two_of_four, 1, 20),
+        None,
+        "mean (e) 2 of 4 pods never lower"
+    );
+    assert_eq!(
+        one(false, only_global(1e6, 1_000), 1, 20),
+        Some(20),
+        "mean (f) max"
+    );
+    assert_eq!(
+        one(false, only_global(0.0, 1_000), 2, 20),
+        Some(2),
+        "mean (f) min"
+    );
+
+    // ── two rules on one app ──
+    let two = |a: Samples, a_total: bool, b: Samples, min: u32| {
+        let rules = [
+            ("qa", a_total, 100.0, a.clone()),
+            ("qb", true, 100.0, b.clone()),
+        ];
+        let got = ask(&base, &rules, 4, min, 20, now);
+        let oracle = expect_decision(&[(a_total, 100.0, a), (true, 100.0, b)], 4, min, 20);
+        assert_eq!(got, oracle, "the decision and the plan's oracle disagree");
+        got
+    };
+    assert_eq!(
+        two(only_global(300.0, 1_000), true, per_pod(&pods), 1),
+        Some(5),
+        "qa app-wide 3, qb per pod 5: the larger"
+    );
+    assert_eq!(
+        two(only_global(900.0, 1_000), true, per_pod(&pods), 1),
+        Some(9),
+        "qa app-wide 9, qb per pod 5: the larger"
+    );
+    assert_eq!(
+        two(only_global(150.0, 1_000), false, per_pod(&pods), 1),
+        Some(6),
+        "qa a mean fed app-wide 6, qb per pod 5"
+    );
+    assert_eq!(
+        two(only_global(100.0, 1_000), true, per_pod(&[25.0; 4]), 1),
+        Some(1),
+        "both want 1 and both are complete"
+    );
+    assert_eq!(
+        two(
+            only_global(100.0, 1_000),
+            true,
+            Samples {
+                global: None,
+                pods: vec![None; 4]
+            },
+            1
+        ),
+        None,
+        "qb has no data: qa's lowering is held"
+    );
+    let half = Samples {
+        global: None,
+        pods: vec![Some((10.0, 1_000)), Some((10.0, 1_000)), None, None],
+    };
+    assert_eq!(
+        two(only_global(100.0, 1_000), true, half, 1),
+        None,
+        "qb is incomplete (2 of 4 pods): qa's lowering is held"
+    );
+
+    // ── the sweep ──
+    let mut disagree_with_sum = 0;
+    let mut cases = 0;
+    for seed in 0..count(3, 20) as u64 {
+        let mut rng = Rng::new(seed * 4_391 + 302);
+        for _ in 0..60 {
+            let total = rng.below(2) == 0;
+            let target = [10.0, 50.0, 100.0][rng.below(3) as usize];
+            let age = |rng: &mut Rng| match rng.below(4) {
+                0 => MAX_AGE + 1 + rng.below(5_000) as i64,
+                1 => MAX_AGE,
+                _ => rng.below(59_000) as i64,
+            };
+            let value = |rng: &mut Rng| rng.below(1_200) as f64;
+            let global = (rng.below(3) != 0).then(|| (value(&mut rng), age(&mut rng)));
+            let pods: Vec<Option<(f64, i64)>> = (0..4)
+                .map(|_| (rng.below(4) != 0).then(|| (value(&mut rng), age(&mut rng))))
+                .collect();
+            let (min, max) = (1 + rng.below(2) as u32, 12 + rng.below(8) as u32);
+            let s = Samples { global, pods };
+            let got = ask(&base, &[("q", total, target, s.clone())], 4, min, max, now);
+            let want = expect_decision(&[(total, target, s.clone())], 4, min, max);
+            assert_eq!(
+                got, want,
+                "seed {seed}: {total} {target} {s:?} min {min} max {max}"
+            );
+            cases += 1;
+            // Negative control: a sum of every fresh sample received.
+            if let Some((g, a)) = s.global {
+                if fresh(a) && s.pods.iter().flatten().any(|(_, pa)| fresh(*pa)) {
+                    let all: f64 = g + s
+                        .pods
+                        .iter()
+                        .flatten()
+                        .filter(|(_, pa)| fresh(*pa))
+                        .map(|(v, _)| v)
+                        .sum::<f64>();
+                    let naive = if total {
+                        (all / target).ceil()
+                    } else {
+                        4.0 * all
+                            / (1.0
+                                + s.pods.iter().flatten().filter(|(_, pa)| fresh(*pa)).count()
+                                    as f64)
+                            / target
+                    };
+                    let naive = (naive.ceil() as u32).clamp(min, max);
+                    let right = want.unwrap_or(4);
+                    if naive != right && naive != 4 {
+                        disagree_with_sum += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(cases >= 180, "{cases}");
+    assert!(
+        disagree_with_sum >= 10,
+        "the sweep never tells a sum-everything build from the right one ({disagree_with_sum})"
+    );
+    lab.shutdown().await;
+}
+
+/// COR-302 [B] (real time, through `/v2`: an app-wide sample alone lowers the count and the
+/// recommendation stays within [min, max]). An app of 4 pods with an external total rule `qd`
+/// (target 100, min 2, max 7): no sample, nothing moves; an app-wide 100 (the recommendation is 1,
+/// the app-wide value is complete on its own) lowers the app to 2 (min); an app-wide 100000 raises
+/// it to 7 (max, never the 1000 it asks for). Negative control: before the first push the count
+/// stays at 4 for 2 s (missing data never lowers).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor302_an_app_wide_sample_alone_lowers_and_raises_within_min_and_max() {
+    let lab = Lab::one(5).await;
+    lab.put(asvc("aw", 0.1, 32).scale(4)).await;
+    lab.wait_running("aw", 4, 40).await;
+    lab.put(with_scale(
+        asvc("aw", 0.1, 32),
+        policy(2, 7, vec![r_ext("qd", 100.0, 60_000)], 500, 500),
+    ))
+    .await;
+    lab.stays_at("aw", 4, secs(2)).await;
+    lab.push("aw", "qd", 100.0).await;
+    let t = lab.watch("aw", secs(20), |t| t.last() == Some(2)).await;
+    assert_eq!(
+        t.last(),
+        Some(2),
+        "an app-wide 100 alone lowers 4 pods to min 2: {t:?}"
+    );
+    lab.push("aw", "qd", 100_000.0).await;
+    let t = lab.watch("aw", secs(20), |t| t.last() == Some(7)).await;
+    assert_eq!(
+        t.last(),
+        Some(7),
+        "an app-wide 100000 raises to max 7, not 1000: {t:?}"
+    );
     lab.shutdown().await;
 }
 

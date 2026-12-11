@@ -63,9 +63,24 @@ pub struct GTune {
     pub grace: Option<Duration>,
     pub idle_after: Option<Duration>,
     pub capacity_repeat: Option<Duration>,
+    /// `usage_settle` of every node (1 s when `None`; 5 minutes in production).
+    pub settle: Option<Duration>,
+    /// `reschedule_delay` of every node (the harness's 2 s when `None`; 60 s in production).
+    pub reschedule: Option<Duration>,
 }
 
 impl GTune {
+    /// A usage settle of `ms` milliseconds on every node.
+    pub fn settle_ms(mut self, ms: u64) -> GTune {
+        self.settle = Some(Duration::from_millis(ms));
+        self
+    }
+    /// A reschedule delay of `ms` milliseconds on every node.
+    pub fn reschedule_ms(mut self, ms: u64) -> GTune {
+        self.reschedule = Some(Duration::from_millis(ms));
+        self
+    }
+
     /// Nothing fires inside a test: the volume and shortage timers are ten minutes.
     pub fn quiet() -> GTune {
         let t = Some(Duration::from_secs(600));
@@ -76,6 +91,8 @@ impl GTune {
             grace: t,
             idle_after: None,
             capacity_repeat: None,
+            settle: None,
+            reschedule: None,
         }
     }
     pub fn grace(mut self, s: u64) -> GTune {
@@ -144,7 +161,10 @@ pub async fn gvfleet(lane_no: usize, controllers: usize, workers: Vec<W>, t: GTu
             n.cfg.capacity_repeat = d;
         }
         // A worker reports its usage every second (5 minutes in production).
-        n.cfg.usage_settle = Duration::from_secs(1);
+        n.cfg.usage_settle = t.settle.unwrap_or(Duration::from_secs(1));
+        if let Some(d) = t.reschedule {
+            n.cfg.reschedule_delay = d;
+        }
     }
     f.init0(ReserveRequest::default()).await;
     for i in 1..controllers {
@@ -433,4 +453,89 @@ impl Seeded {
     pub fn between(&mut self, lo: u64, hi: u64) -> u64 {
         lo + self.next() % (hi - lo + 1)
     }
+}
+
+// ───────────────────────────── the charge as a time series (COR-321) ─────────────────────────────
+
+/// `disk_mib_ms` of one volume, read every 200 ms through `api` (a controller that stays up) by a
+/// background task: (wall ms, MiB-ms).
+pub struct Series {
+    pub points: std::sync::Arc<std::sync::Mutex<Vec<(i64, u64)>>>,
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl Series {
+    pub fn start(api: V2, volume: &str) -> Series {
+        let points = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (p, s, name) = (points.clone(), stop.clone(), volume.to_string());
+        let task = tokio::spawn(async move {
+            while !s.load(std::sync::atomic::Ordering::SeqCst) {
+                let (t, m) = volume_totals(&api).await;
+                if let Some(v) = m.get(&name) {
+                    p.lock().unwrap().push((t, *v));
+                }
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+        });
+        Series { points, stop, task }
+    }
+
+    pub fn now(&self) -> Vec<(i64, u64)> {
+        self.points.lock().unwrap().clone()
+    }
+
+    /// The total at or just after wall time `t` (the last point when `t` is later).
+    pub fn at(&self, t: i64) -> Option<u64> {
+        let p = self.now();
+        p.iter()
+            .find(|(pt, _)| *pt >= t)
+            .or(p.last())
+            .map(|(_, v)| *v)
+    }
+
+    pub async fn finish(self) -> Vec<(i64, u64)> {
+        self.stop.store(true, std::sync::atomic::Ordering::SeqCst);
+        let _ = self.task.await;
+        let v = self.points.lock().unwrap().clone();
+        v
+    }
+}
+
+/// MiB per millisecond the series accrued between wall times `a` and `b`.
+pub fn series_rate(p: &[(i64, u64)], a: i64, b: i64) -> Option<f64> {
+    let first = p.iter().find(|(t, _)| *t >= a)?;
+    let last = p.iter().rev().find(|(t, _)| *t <= b)?;
+    (last.0 > first.0).then(|| (last.1 as f64 - first.1 as f64) / (last.0 - first.0) as f64)
+}
+
+/// Whether `rate` is `mib` MiB per ms within 25 % and half a MiB (a measured volume is counted in
+/// 4 KiB blocks, and each read sees the commit of the last settle).
+pub fn near_rate(rate: f64, mib: f64) -> bool {
+    rate >= mib * 0.75 - 0.5 && rate <= mib * 1.25 + 0.5
+}
+
+/// Waits until `name` accrues `mib` MiB per ms over a 3 s window (reads every 250 ms); returns the
+/// wall time at which the window ended. Panics with the last rates when `limit_s` passes.
+pub async fn wait_rate(api: &V2, name: &str, mib: f64, limit_s: u64) -> i64 {
+    let start = std::time::Instant::now();
+    let mut reads: Vec<(i64, u64)> = Vec::new();
+    let mut last = Vec::new();
+    while start.elapsed() < secs(limit_s) {
+        let (t, m) = volume_totals(api).await;
+        if let Some(v) = m.get(name) {
+            reads.push((t, *v));
+            if let Some(old) = reads.iter().rev().find(|(pt, _)| t - *pt >= 3_000) {
+                let rate = (*v as f64 - old.1 as f64) / (t - old.0) as f64;
+                last.push(rate);
+                if near_rate(rate, mib) {
+                    return t;
+                }
+            }
+        }
+        nap(250).await;
+    }
+    let tail: Vec<f64> = last.iter().rev().take(6).rev().copied().collect();
+    panic!("{name} never accrued {mib} MiB per ms within {limit_s} s; last windows: {tail:?}");
 }
