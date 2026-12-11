@@ -1364,7 +1364,8 @@ async fn res006_seed(seed: u64) {
 /// COR-010: a joiner's `join` exits 0 within 30 s through the leader and through a follower voter
 /// (which comes first depends on the seed; a worker cannot be the peer: see below); each new machine is listed
 /// `active`, with its address, role, architecture and daemon version equal to what the machine
-/// reports, `ingress` true when joined with `--ingress` and false otherwise; every machine already
+/// reports (for both joiners), `ingress` true when joined with `--ingress` and false otherwise;
+/// each joiner is absent from the machine list before its join (by id and by address); every machine already
 /// enrolled is full (a filler leaves 0.1 cores or less) and the app with `scale=1` that fits only
 /// the new machine has its pod ready on it within 60 s of the join. Seeds on 5 nodes: 2 by
 /// default, the record's 20 with `NCA_FULL=1`. Negative control: before the join the probe app is
@@ -1477,6 +1478,25 @@ async fn cor010_seed(seed: u64) {
         },
     )
     .await;
+    // The second joiner is absent from the machine list before its join: the list holds exactly
+    // the four enrolled machines (by id) and none at the joiner's address.
+    let listed = api.list_all("/v2/machines", &[]).await;
+    let mut listed_ids: Vec<String> = listed
+        .iter()
+        .filter_map(|m| m["id"].as_str().map(str::to_string))
+        .collect();
+    listed_ids.sort();
+    let mut enrolled: Vec<String> = (0..4).map(|i| f.id(i)).collect();
+    enrolled.sort();
+    assert_eq!(
+        listed_ids, enrolled,
+        "seed {seed}: the second joiner is absent before its join: {listed:?}"
+    );
+    let joiner4 = f.c.nodes[4].advertise().to_string();
+    assert!(
+        listed.iter().all(|m| m["address"] != json!(joiner4)),
+        "seed {seed}: a machine already lists the second joiner's address {joiner4}: {listed:?}"
+    );
     let t = Instant::now();
     let id4 = gap::join(&mut f, 4, Role::Worker, false, Some(peer2))
         .await
@@ -1488,12 +1508,19 @@ async fn cor010_seed(seed: u64) {
     );
     let m = api.get(&format!("/v2/machines/{id4}")).await.ok();
     assert_eq!(m["status"], json!("active"), "seed {seed}: {m}");
+    assert_eq!(m["role"], json!("worker"), "{m}");
     assert_eq!(m["ingress"], json!(false), "{m}");
     assert_eq!(
         m["address"],
         json!(f.c.nodes[4].advertise().to_string()),
         "{m}"
     );
+    assert_eq!(
+        m["daemon_version"],
+        json!(nabedra_container_apps::VERSION),
+        "{m}"
+    );
+    assert_eq!(m["architecture"], json!(gap::host_arch()), "{m}");
     f.inject(4, &specs[4]).await;
     f.wait_applied(4, &specs[4]).await;
     mem::wait_app_ready(&api, "probe2", 1).await;
