@@ -23,6 +23,7 @@ import ssl
 import subprocess
 import sys
 import tempfile
+import urllib.parse
 import time
 import unittest
 from contextlib import contextmanager
@@ -230,6 +231,42 @@ class TestEndpointsLive(LiveCase):
 
 # ---- PYCOR-005, PYCOR-006, PYCOR-010, PYCOR-011 ------------------------------------------------------------------------------------
 
+def cron_corpus(base: dict[str, Any]) -> list[tuple[str, str, dict[str, Any], str | None]]:
+    """The cron documents the one cron grammar of v2.md 7.3 makes interesting, in the corpus' shape ``(label, class name, raw JSON
+    document, expected path or None when valid)``: schedules that never occur, forms outside the grammar, valid look-alikes, and the
+    time zone case (Madrid skips 02:00 to 03:00 on the last Sunday of March, so an expression with a wildcard minute that names hour 2
+    on Sunday 31 March follows real time and never occurs there, while ``30 2`` fires once after the gap; in UTC both occur)."""
+    import copy
+
+    out: list[tuple[str, str, dict[str, Any], str | None]] = []
+    counter = 0
+
+    def add(label: str, schedule: str, timezone: str, expected: str | None) -> None:
+        nonlocal counter
+        counter += 1
+        doc = copy.deepcopy(base)
+        doc["cron_id"] = f"c06x-{counter:02d}"
+        doc["schedule"] = schedule
+        doc["timezone"] = timezone
+        out.append((label, "Cron", doc, expected))
+
+    add("never occurs: 30 February", "0 0 30 2 *", "UTC", "schedule")
+    add("never occurs: 31 April", "0 0 31 4 *", "UTC", "schedule")
+    add("outside the grammar: a step after a name (MON/2)", "0 0 * * MON/2", "UTC", "schedule")
+    add("outside the grammar: a range of a name and a number (MON-5)", "0 0 * * MON-5", "UTC", "schedule")
+    add("outside the grammar: a long name (MONDAY)", "0 0 * * MONDAY", "UTC", "schedule")
+    add("outside the grammar: a reversed range (5-1)", "0 0 * * 5-1", "UTC", "schedule")
+    add("outside the grammar: a question mark", "0 3 ? * 1", "UTC", "schedule")
+    add("outside the grammar: a macro (@daily)", "@daily", "UTC", "schedule")
+    add("valid: 29 February", "0 0 29 2 *", "UTC", None)
+    add("valid: day-of-week range 5-7", "0 0 * * 5-7", "UTC", None)
+    add("valid: names range with a step (MON-FRI/2)", "0 0 * * MON-FRI/2", "UTC", None)
+    add("Europe/Madrid: wildcard minute in the skipped hour on 31 March (never occurs)", "* 2 31 3 0", "Europe/Madrid", "schedule")
+    add("Europe/Madrid: 30 2 on 31 March fires once after the gap (valid)", "30 2 31 3 0", "Europe/Madrid", None)
+    add("UTC: the same wildcard minute expression occurs (valid)", "* 2 31 3 0", "UTC", None)
+    return out
+
+
 class TestDeclarationsLive(LiveCase):
     def test_pycor_005_the_deployed_app_reads_back_as_the_declared_document_and_nca_app_deploy_accepts_the_same_file(self) -> None:
         app_id = self.own_app(self.name("wire"))
@@ -250,7 +287,11 @@ class TestDeclarationsLive(LiveCase):
         """The corpus of 60 (``tests/test_gap_a.py corpus_60``): the SDK's local verdict (building the spec under an audit hook that
         records ``socket.*``) against the daemon's answer to the same document sent raw. The 40: rejected locally and answered
         ``invalid``, local path equal to the daemon's path. The 20: accepted locally and not answered ``invalid`` when sent with a
-        disposable id (a Connection needs two live apps and is left out: its rules are state-dependent), removed afterwards.
+        disposable id, removed afterwards. A Connection names two apps that must exist at commit: the test deploys two disposable apps
+        and sends every Connection document with its ``source`` and ``target`` replaced by them (the same mapping for the invalid
+        ones, so the self-connection stays a self-connection), under its derived id percent-encoded as v2.md 1 says.
+        On top of the 60: ``cron_corpus`` (schedules that never occur, forms outside the one cron grammar, valid look-alikes and the
+        Europe/Madrid case of the skipped hour), compared the same way, with the path also equal to the expected one.
         Every disagreement is collected and printed as ``PYCOR-006 MISMATCH {...}``; the test fails when there is one."""
         import copy
 
@@ -259,13 +300,22 @@ class TestDeclarationsLive(LiveCase):
         routes = {"App": ("POST", "/v2/apps:deploy"), "Cron": ("PUT", "/v2/crons/{id}"), "PriceSheet": ("PUT", "/v2/prices"),
                   "Webhook": ("PUT", "/v2/webhooks/{id}"),
                   "Connection": ("PUT", "/v2/connections/{id}")}
-        removers = {"App": "/v2/apps/{id}", "Cron": "/v2/crons/{id}", "PriceSheet": "/v2/prices", "Webhook": "/v2/webhooks/{id}"}
+        removers = {"App": "/v2/apps/{id}", "Cron": "/v2/crons/{id}", "PriceSheet": "/v2/prices", "Webhook": "/v2/webhooks/{id}",
+                    "Connection": "/v2/connections/{id}"}
+        source_app, target_app = self.own_app(self.name("c06s")), self.own_app(self.name("c06t"))
+        self.cluster.apps.deploy(serve_app(source_app, "s"))
+        self.cluster.apps.deploy(serve_app(target_app, "t"))
+        stand_in = {"api": source_app, "db": target_app, "statsd": target_app}
         mismatches: list[dict[str, Any]] = []
         refused = accepted = skipped = 0
         secret = self.own_secret(self.name("c06k"))
         self.cluster.secrets.set(secret, "v")
-        corpus = gap.corpus_60()
-        self.assertEqual(len(corpus), 60)
+        base = gap.corpus_60()
+        self.assertEqual(len(base), 60)
+        extra = cron_corpus(gap.BASE_CRON.to_dict())
+        corpus = base + extra
+        extra_labels = {label for label, *_ in extra}
+        self.assertEqual(len({label for label, *_ in corpus}), len(corpus), "labels are unique")
         for label, name, doc, expected in corpus:
             document = copy.deepcopy(doc)
             with self.subTest(label), gap.AuditRecorder("socket.") as audit:
@@ -276,11 +326,11 @@ class TestDeclarationsLive(LiveCase):
                 else:
                     local = ("accepted", None)
             self.assertEqual(audit.names, [], f"{label}: no socket event during local validation")
-            if name == "Connection" and expected is None:
-                skipped += 1
-                continue
             method, target = routes[name]
             ident = document.get("id") or document.get("cron_id") or document.get("name") or "x"
+            if name == "Connection":
+                document["source"], document["target"] = stand_in[document["source"]], stand_in[document["target"]]
+                ident = urllib.parse.quote(document.get("name") or f"{document['source']}->{document['target']}/{document['protocol']}", safe="")
             if expected is None:  # a valid one: the disposable environment (an image the cluster can pull, the secret that exists)
                 for pod_doc in ([document.get("pod_spec")] + [h.get("pod_spec") for h in document.get("handlers") or []]):
                     if isinstance(pod_doc, dict):
@@ -294,9 +344,11 @@ class TestDeclarationsLive(LiveCase):
             detail = answer.get("error", answer) if isinstance(answer, dict) else {}
             daemon = ("invalid" if detail.get("code") == "invalid" else ("accepted" if status < 300 else f"other:{status}"),
                       str(detail.get("path") or "").removeprefix("apps[0].") or None)
+            print("PYCOR-006 VERDICT " + json.dumps({"label": label, "document": {"schedule": doc.get("schedule"), "timezone": doc.get("timezone")} if label in extra_labels else None, "sdk": local, "daemon": daemon}, default=str, sort_keys=True),
+                  file=sys.stderr)
             if expected is not None:
                 refused += 1
-                if not (local[0] == "rejected" and daemon[0] == "invalid" and local[1] == daemon[1]):
+                if not (local[0] == "rejected" and daemon[0] == "invalid" and local[1] == daemon[1] and local[1] == expected):
                     mismatches.append({"label": label, "document": doc, "sdk": local, "sdk_expected_path": expected, "daemon": daemon})
             else:
                 accepted += 1
@@ -306,7 +358,7 @@ class TestDeclarationsLive(LiveCase):
                     raw_request("DELETE", removers[name].format(id=ident))
         for item in mismatches:
             print("PYCOR-006 MISMATCH " + json.dumps(item, default=str, sort_keys=True), file=sys.stderr)
-        self.assertEqual((refused, accepted + skipped), (40, 20))
+        self.assertEqual((refused, accepted + skipped), (40 + sum(1 for *_, e in extra if e), 20 + sum(1 for *_, e in extra if not e)))
         self.assertEqual(mismatches, [], f"{len(mismatches)} bodies where the SDK and the daemon disagree (verdict or path), printed above")
 
     def test_pycor_010_twenty_sequential_deploys_each_return_the_next_revision_and_a_never_ready_app_returns_within_5_seconds(self) -> None:
