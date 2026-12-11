@@ -160,6 +160,10 @@ struct WorldState {
     /// Registries that demand a login: host -> (username, password). A call presenting
     /// anything else (including no credentials) is refused with `forbidden`.
     private_registries: HashMap<String, (String, String)>,
+    /// Image references (exactly as the runtime is given them) the registry has no manifest for:
+    /// resolving, inspecting or pulling one answers `not_found`, as Docker does for a tag or a
+    /// repository that does not exist. Empty unless a test names one.
+    missing_images: BTreeSet<String>,
     /// Every registry access, in order.
     registry_log: Vec<RegistryUse>,
 }
@@ -227,6 +231,11 @@ impl WorldState {
             auth: auth.map(|a| (a.server.clone(), a.username.clone(), a.password.clone())),
             accepted,
         });
+        if accepted && self.missing_images.contains(image) {
+            return Err(Error::not_found(format!(
+                "fake registry {host}: manifest unknown for {image}"
+            )));
+        }
         if accepted {
             Ok(())
         } else {
@@ -245,6 +254,18 @@ impl FakeWorld {
             host.to_string(),
             (username.to_string(), password.to_string()),
         );
+    }
+
+    /// Makes the registry answer `not_found` for `image` (the reference as the runtime receives
+    /// it, normalized: `docker.io/repo/name:tag`) while `missing`, as for a tag or a repository
+    /// that does not exist; `false` makes it resolve again. Nothing is missing by default.
+    pub fn set_image_missing(&self, image: &str, missing: bool) {
+        let mut st = self.st.lock().unwrap();
+        if missing {
+            st.missing_images.insert(image.to_string());
+        } else {
+            st.missing_images.remove(image);
+        }
     }
 
     /// Every registry access made so far, in order.

@@ -13,9 +13,9 @@
 //! SEC-009 (keys never cross tokens), FT-201 and durability (declarations, pins, revisions and
 //! the stopped flag survive; a leader change in a deploy leaves all or nothing).
 //!
-//! Not testable at the 1.1.0 base commit: the fake registry cannot answer "not found" or
-//! "unauthorised" (`#[ignore]` below); `set_down(machine, true)` gives the registry-unreachable
-//! case (`unavailable`) that these tests use.
+//! Not covered by these tests: the registry answers "not found" or "unauthorised" (`#[ignore]`
+//! below; the fake registry has since learned both, see that stub); `set_down(machine, true)`
+//! gives the registry-unreachable case (`unavailable`) that these tests use.
 //!
 //! Run: `~/nca110/bin/cg test --locked --features integration-faults,legacy-v1 --test v2_deploy_history`.
 
@@ -368,9 +368,12 @@ async fn images_resolve_refuses_an_image_a_deploy_refuses() {
     c.shutdown_all().await;
 }
 
-/// EDGE-203 (tag or repository does not exist), COR-061 (login missing or refused): the fake
-/// registry has no way to answer "not found" or "unauthorised", so the documented answer
-/// (v2.md §8: `invalid` at `pod_spec.image`) cannot be asked for.
+/// EDGE-203 (tag or repository does not exist), COR-061 (login missing or refused). Since this
+/// stub was written the fake registry answers "not found" for the tags a test names
+/// (`FakeWorld::set_image_missing`; the case is
+/// `v2_runtime.rs::edge203_a_tag_that_does_not_exist_commits_nothing_at_each_position_of_a_batch`)
+/// and "forbidden" for a private registry without its login (`FakeWorld::require_login`; the
+/// tests of `v2_error_paths.rs`). The stub itself is not filled in here.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "needs a fake registry that answers not found and unauthorised"]
 async fn an_image_that_does_not_exist_or_is_refused_fails_the_whole_call() {

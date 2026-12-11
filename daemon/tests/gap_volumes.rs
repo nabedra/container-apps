@@ -1382,9 +1382,9 @@ async fn edge306_a_text_timeout_that_is_not_positive_is_refused_whole() {
 /// disjoint and non-empty, so a pattern that won would put `app.updated` ids into b.
 ///
 /// Counts: the record's 20 events of each type, in the default run and under `NCA_FULL=1` alike
-/// (20 `app.updated` and 20 `app.created`). The record's `volume.create` / `volume.*` /
-/// `capacity.needed` trio is the same rule on other types; it is not run 20 times here (it
-/// would need 20 disks and 20 shortages) and is left to the live run.
+/// (20 `app.updated` and 20 `app.created`). The record's own trio (`volume.create` / `volume.*` /
+/// `capacity.needed`, 20 events of each type) is
+/// `cor317_the_records_volume_and_capacity_events_start_one_run_each_of_the_right_handler`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor317_exact_beats_pattern_every_event_runs_once_and_nca_event_is_the_webhook_body() {
     let mut f = gv::hfleet(
@@ -1552,6 +1552,326 @@ async fn cor317_exact_beats_pattern_every_event_runs_once_and_nca_event_is_the_w
         "an event without a handler started a pod"
     );
     f.shutdown().await;
+}
+
+/// COR-317 [B] with the record's own types and counts. Three controllers, three workers (one
+/// zone, a cloud instance id each) and a fake cloud that answers every `volume.*` request. An app
+/// `infra` with `Handler("volume.create", pod_a)`, `Handler("volume.*", pod_b)` and
+/// `Handler("capacity.needed", pod_c)` (pod_c with a port and a health path, and its health failing),
+/// and a second app `second` with `Handler("volume.*", pod_s)`; the images are scripts that end at
+/// once. Produced: 20 `volume.create` (an app of 20 slots, each with a persistent disk), 20
+/// `volume.attach` (the app is stopped, its 20 disks detach, the app is started again) and 20
+/// `capacity.needed` (a pod no machine can ever hold, scaled from 1 to 20 pending pods: each growth
+/// of the one shortage is one event). Pass: pod_a ran for each `volume.create` and for nothing else,
+/// once each; pod_b ran once for each other `volume.*` event (every `volume.attach`, and every
+/// `volume.detach` the stop brought) and never for a `volume.create`; pod_c ran once for each
+/// `capacity.needed`; pod_s ran once for each `volume.*` event of any kind; no other event
+/// (`app.*`, `pod.*`, `machine.joined` of a machine that joins at the end) started a run;
+/// `NCA_EVENT` of each run equals the event of the same id from `events.list` and the body the
+/// webhook receiver got for it; every run has `NCA_ENDPOINT` and `NCA_API_KEY` and is on a
+/// controller; each delivery of both apps is `delivered` after one attempt (pod_c's failing health
+/// check changed nothing: a handler is not health checked). Negative control: the ids of pod_a's
+/// runs and of pod_b's runs are disjoint and both non-empty, so a pattern that won over the exact
+/// type would put `volume.create` ids into pod_b's runs.
+///
+/// Not shown here: the Python image with `Event.from_env()` and `Cluster.from_env()` (an image the
+/// fake Docker cannot run), and the live run on 3 Docker machines.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor317_the_records_volume_and_capacity_events_start_one_run_each_of_the_right_handler() {
+    let mut v = gv::gvfleet_with(
+        3,
+        3,
+        vec![
+            wz("z-a", "i-a0", 4.0, 8192, 100),
+            wz("z-a", "i-a1", 4.0, 8192, 100),
+            wz("z-a", "i-a2", 4.0, 8192, 100),
+        ],
+        GTune::quiet()
+            .grace(2)
+            .idle(3)
+            .idle_after(600)
+            .capacity_repeat(600),
+        Some(cw::hooks),
+    )
+    .await;
+    let api = v.api();
+    let cloud = v.cloud();
+    let (sa, sb, sc, ss) = (
+        hh::script(&v.f, "a"),
+        hh::script(&v.f, "b"),
+        hh::script(&v.f, "c"),
+        hh::script(&v.f, "s"),
+    );
+    for s in [&sa, &sb, &sc, &ss] {
+        s.auto(0);
+    }
+    // A handler that was health checked would fail on this.
+    v.f.c.world.set_healthy("fixture/hnd-c", false);
+    api.deploy(hh::handler_app(
+        "infra",
+        vec![
+            hh::h("volume.create", &hh::image("a")).memory_mib(16),
+            hh::h("volume.*", &hh::image("b")).memory_mib(16),
+            hh::h("capacity.needed", &hh::image("c"))
+                .memory_mib(16)
+                .port(8080)
+                .health("/h"),
+        ],
+    ))
+    .await
+    .ok();
+    api.deploy(hh::handler_app(
+        "second",
+        vec![hh::h("volume.*", &hh::image("s")).memory_mib(16)],
+    ))
+    .await
+    .ok();
+    let rx = cw::Receiver::start().await;
+    api.secret_put("whk", "a-webhook-signing-secret-0123456789")
+        .await
+        .ok();
+    api.wh_put(cw::wh_json(
+        "rx",
+        &rx.url,
+        &["volume.*", "capacity.needed"],
+        "whk",
+    ))
+    .await
+    .ok();
+    nap(4_000).await;
+    let base = gv::last_event_id(&api).await;
+
+    // 20 volume.create: twenty slots, each with its own persistent disk.
+    api.deploy(ext_app("vols", 1, 20).cpu(0.1)).await.ok();
+    wait_running(&v.f, "vols", 20, 180).await;
+    // 20 volume.attach: stop, wait for the 20 detaches, start.
+    let all_slots = |state: &'static str| {
+        let api = api.clone();
+        async move {
+            let items = vol::status(&api, "vols", "data").await;
+            items.len() == 20 && items.iter().all(|s| s["state"] == json!(state))
+        }
+    };
+    support::wait_for(secs(60), "20 available volumes", || all_slots("available")).await;
+    api.app_action("vols", "stop").await.ok();
+    wait_running(&v.f, "vols", 0, 60).await;
+    support::wait_for(secs(120), "20 detached volumes", || all_slots("detached")).await;
+    api.app_action("vols", "start").await.ok();
+    wait_running(&v.f, "vols", 20, 180).await;
+    support::wait_for(secs(60), "20 available volumes again", || {
+        all_slots("available")
+    })
+    .await;
+    // 20 capacity.needed: the one shortage grows from 1 pending pod to 20, one event each.
+    for n in 1..=20u32 {
+        api.deploy(svc("short", 5.0, 128).scale(n)).await.ok();
+        cap::wait_events(
+            &api,
+            "capacity.needed",
+            n as usize,
+            40,
+            &format!("capacity.needed for {n} pending pods"),
+        )
+        .await;
+    }
+    cap::stays_at(
+        &api,
+        "capacity.needed",
+        20,
+        secs(3),
+        "no 21st capacity.needed",
+    )
+    .await;
+
+    let ids_of = |runs: Vec<hh::Run>| -> Vec<u64> {
+        let mut v: Vec<u64> = runs
+            .iter()
+            .map(|r| r.event_id())
+            .filter(|id| *id > base)
+            .collect();
+        v.sort();
+        v
+    };
+    // The events the handlers are about: (volume.create, other volume.*, capacity.needed, every volume.*).
+    let classify = |all: &[Value]| {
+        let (mut cr, mut ot, mut nd) = (Vec::new(), Vec::new(), Vec::new());
+        for e in all {
+            match e["type"].as_str().unwrap_or("") {
+                "volume.create" => cr.push(eid(e)),
+                "capacity.needed" => nd.push(eid(e)),
+                t if t.starts_with("volume.") => ot.push(eid(e)),
+                other => panic!("unexpected type {other} in the filtered list"),
+            }
+        }
+        cr.sort();
+        ot.sort();
+        nd.sort();
+        let mut vols = [cr.clone(), ot.clone()].concat();
+        vols.sort();
+        (cr, ot, nd, vols)
+    };
+    let t = Instant::now();
+    let (cr, ot, nd, vols) = loop {
+        let all = api
+            .events_after(base, &["volume.*", "capacity.needed"])
+            .await;
+        let want = classify(&all);
+        let got = (
+            ids_of(sa.runs()),
+            ids_of(sb.runs()),
+            ids_of(sc.runs()),
+            ids_of(ss.runs()),
+        );
+        let done = (got.0.clone(), got.1.clone(), got.2.clone(), got.3.clone()) == want;
+        if done || t.elapsed() > secs(300) {
+            assert_eq!(
+                got.0, want.0,
+                "runs of pod_a vs the volume.create events (each once)"
+            );
+            assert_eq!(
+                got.1, want.1,
+                "runs of pod_b vs the volume.* events that are not volume.create (each once)"
+            );
+            assert_eq!(
+                got.2, want.2,
+                "runs of pod_c vs the capacity.needed events (each once)"
+            );
+            assert_eq!(
+                got.3, want.3,
+                "runs of the second app's volume.* handler vs every volume.* event (each once)"
+            );
+            break want;
+        }
+        nap(500).await;
+    };
+    // The record's counts.
+    let all = api
+        .events_after(base, &["volume.*", "capacity.needed"])
+        .await;
+    let of_type = |ty: &str| all.iter().filter(|e| e["type"] == json!(ty)).count();
+    assert_eq!(of_type("volume.create"), 20, "20 volume.create events");
+    assert_eq!(of_type("volume.attach"), 20, "20 volume.attach events");
+    assert_eq!(of_type("capacity.needed"), 20, "20 capacity.needed events");
+    assert_eq!(cr.len(), 20);
+    assert_eq!(nd.len(), 20);
+    assert!(ot.len() >= 20, "the attaches are among the others: {ot:?}");
+    assert_eq!(vols.len(), cr.len() + ot.len());
+    // Control: the exact type and the pattern did not get each other's events.
+    assert!(!cr.is_empty() && !ot.is_empty());
+    assert!(cr.iter().all(|id| !ot.contains(id)));
+    assert!(
+        ids_of(sb.runs()).iter().all(|id| !cr.contains(id)),
+        "pod_b ran for a volume.create: the pattern won over the exact type"
+    );
+    // Nothing more comes (the stopped app's events, and the shortage, are all in).
+    nap(3_000).await;
+    assert_eq!(ids_of(sa.runs()), cr);
+    assert_eq!(ids_of(sb.runs()), ot);
+    assert_eq!(ids_of(sc.runs()), nd);
+    assert_eq!(ids_of(ss.runs()), vols);
+    // Each run: the type it was started for, its environment, a controller.
+    let by_id: std::collections::BTreeMap<u64, &Value> = all.iter().map(|e| (eid(e), e)).collect();
+    type Wants = fn(&str) -> bool;
+    let wants: [(&str, Vec<hh::Run>, Wants); 4] = [
+        ("pod_a", sa.runs(), |t| t == "volume.create"),
+        ("pod_b", sb.runs(), |t| {
+            t.starts_with("volume.") && t != "volume.create"
+        }),
+        ("pod_c", sc.runs(), |t| t == "capacity.needed"),
+        ("pod_s", ss.runs(), |t| t.starts_with("volume.")),
+    ];
+    for (name, runs, want) in wants {
+        for r in &runs {
+            assert!(
+                r.node < 3,
+                "{name} run {} is on node {}, not a controller",
+                r.id,
+                r.node
+            );
+            assert!(
+                r.env.contains_key("NCA_ENDPOINT") && r.env.contains_key("NCA_API_KEY"),
+                "{name} run {} lacks NCA_ENDPOINT or NCA_API_KEY",
+                r.id
+            );
+            let event = r.event();
+            let ty = event["type"].as_str().unwrap_or("");
+            assert!(want(ty), "{name} run {} is for a {ty} event", r.id);
+            // NCA_EVENT is the event `events.list` (the stream `cluster.watch()` reads) gives.
+            let listed = by_id
+                .get(&r.event_id())
+                .unwrap_or_else(|| panic!("{name} run for an event not in the list: {event}"));
+            assert_eq!(
+                &event, *listed,
+                "NCA_EVENT of {name} run {} vs the listed event",
+                r.id
+            );
+        }
+    }
+    // Every delivery of both apps is delivered after one attempt.
+    for (app, want) in [
+        ("infra", cr.len() + ot.len() + nd.len()),
+        ("second", vols.len()),
+    ] {
+        let ds: Vec<Value> = hh::deliveries(&api, app)
+            .await
+            .into_iter()
+            .filter(|d| d["event_id"].as_u64().is_some_and(|i| i > base))
+            .collect();
+        assert_eq!(ds.len(), want, "deliveries of {app}: {ds:?}");
+        for d in &ds {
+            assert_eq!(d["state"], json!("delivered"), "{app}: {d}");
+            assert_eq!(d["attempts"], json!(1), "{app}: {d}");
+        }
+    }
+    // NCA_EVENT is the body the webhook receiver got.
+    for id in cr.iter().chain(&ot).chain(&nd) {
+        let reqs = wait_until(secs(120), &format!("the webhook got event {id}"), || {
+            let r = rx.for_event(*id);
+            async move { (!r.is_empty()).then_some(r) }
+        })
+        .await;
+        let body = reqs[0].json();
+        for runs in [sa.runs(), sb.runs(), sc.runs(), ss.runs()] {
+            for run in runs.iter().filter(|r| r.event_id() == *id) {
+                assert_eq!(
+                    run.event(),
+                    body,
+                    "NCA_EVENT of run {} vs the webhook body",
+                    run.id
+                );
+            }
+        }
+    }
+    // An event no handler listens for starts nothing: the shortage ends, a machine joins.
+    api.remove_app("short").await.ok();
+    nap(2_000).await;
+    let before = (sa.count(), sb.count(), sc.count(), ss.count());
+    let cursor = gv::last_event_id(&api).await;
+    vol::add_worker(&mut v, wz("z-a", "i-a3", 4.0, 8192, 100)).await;
+    wait_until(secs(30), "a machine.joined event", || {
+        let api = api.clone();
+        async move {
+            (!api
+                .events_after(cursor, &["machine.joined"])
+                .await
+                .is_empty())
+            .then_some(())
+        }
+    })
+    .await;
+    nap(4_000).await;
+    assert_eq!(
+        (sa.count(), sb.count(), sc.count(), ss.count()),
+        before,
+        "an event without a handler started a pod"
+    );
+    assert_eq!(
+        api.events_after(0, &["capacity.needed"]).await.len(),
+        20,
+        "the ended shortage emitted another capacity.needed"
+    );
+    cloud.stop().await;
+    v.shutdown().await;
 }
 
 // ═════════════════════════════════ COR-318 ═════════════════════════════════

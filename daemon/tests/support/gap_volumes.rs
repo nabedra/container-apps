@@ -131,6 +131,18 @@ pub fn wz(zone: &str, instance: &str, cpu: f64, mem_mib: u64, disk_gib: u64) -> 
 
 /// `vol::vfleet` with ids 240-247 and optional timings (a copy: the original sets its own ids).
 pub async fn gvfleet(lane_no: usize, controllers: usize, workers: Vec<W>, t: GTune) -> V {
+    gvfleet_with(lane_no, controllers, workers, t, None).await
+}
+
+/// [`gvfleet`] with a node configuration hook applied to every node before it starts (for
+/// example `cw::hooks`, so the daemon trusts the test's webhook receiver).
+pub async fn gvfleet_with(
+    lane_no: usize,
+    controllers: usize,
+    workers: Vec<W>,
+    t: GTune,
+    tweak: Option<fn(&mut NodeConfig)>,
+) -> V {
     assert!(
         lane_no < LANES,
         "lane {lane_no}: the gap tests have ids 240-247"
@@ -164,6 +176,9 @@ pub async fn gvfleet(lane_no: usize, controllers: usize, workers: Vec<W>, t: GTu
         n.cfg.usage_settle = t.settle.unwrap_or(Duration::from_secs(1));
         if let Some(d) = t.reschedule {
             n.cfg.reschedule_delay = d;
+        }
+        if let Some(tw) = tweak {
+            tw(&mut n.cfg);
         }
     }
     f.init0(ReserveRequest::default()).await;
