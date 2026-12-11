@@ -608,9 +608,16 @@ async fn a_worker_leaves_by_itself() {
     let w = 3;
     let api = f.v2(0);
     let voters = voter_idxs(&f, 0).await;
-    api.deploy(svc("web", 0.1, 64).scale(4)).await.ok();
-    wait_app_ready(&api, "web", 4).await;
     let wid = f.id(w);
+    // A freshly joined worker takes a pod only once it reads active, has been heard from and has
+    // room: deploy after that, and say how long the placement on it took.
+    let eligible_in = wait_can_take_a_pod(&f, w).await;
+    api.deploy(svc("web", 0.1, 64).scale(4)).await.ok();
+    let placed_in = wait_pod_placed_on(&api, "web", &wid, 60).await;
+    eprintln!(
+        "worker leave: eligible {eligible_in:?} after its join, a pod placed on it {placed_in:?} after the deploy"
+    );
+    wait_app_ready(&api, "web", 4).await;
     assert!(
         placed(&api, "web")
             .await
@@ -657,7 +664,14 @@ async fn a_machine_that_left_says_so_answers_a_second_leave_and_joins_again_with
         .and_then(|m| m["id"].as_str().map(str::to_string))
         .expect("a standby controller");
     let s = f.idx_of(&sid).unwrap();
+    // A freshly joined machine takes a pod only once it reads active, has been heard from and has
+    // room: deploy after that, and say how long the placement on it took.
+    let eligible_in = wait_can_take_a_pod(&f, s).await;
     api.deploy(svc("web", 0.1, 64).scale(6)).await.ok();
+    let placed_in = wait_pod_placed_on(&api, "web", &sid, 60).await;
+    eprintln!(
+        "machine that left: eligible {eligible_in:?} after its join, a pod placed on it {placed_in:?} after the deploy"
+    );
     wait_app_ready(&api, "web", 6).await;
     assert!(
         placed(&api, "web")
@@ -750,6 +764,7 @@ async fn a_machine_that_left_says_so_answers_a_second_leave_and_joins_again_with
         .try_join_token(s, &token.value, ReserveRequest::default())
         .await
         .expect("a machine that left joins again with a new token");
+    let joined_at = Instant::now();
     let nid = new.to_string();
     assert_ne!(nid, sid, "the machine that left got its old id back");
     f.bounce(s).await;
@@ -773,18 +788,41 @@ async fn a_machine_that_left_says_so_answers_a_second_leave_and_joins_again_with
         !listed(&api).await.contains(&sid),
         "the old machine id is listed again after the join"
     );
-    api.deploy(svc("again", 0.1, 64).scale(8)).await.ok();
-    wait_app_ready(&api, "again", 8).await;
-    let on_it = f
-        .pods_on(s)
-        .await
-        .iter()
-        .filter(|p| p["app_id"] == json!("again"))
-        .count();
-    assert!(
-        on_it >= 1,
-        "no pod of `again` was placed on the machine that joined again: {:?}",
-        placed(&api, "again").await
+    // The machine is eligible: a pod is placed on it at once (COR-010: "once the command returns
+    // the machine is eligible"). Its daemon was restarted a moment ago, and the failure detection
+    // may suspect it for a moment (a suspected machine's pods are placed again elsewhere,
+    // decision 56), so the check is that the scheduler places a pod that stays on it: the app
+    // grows by one pod until one of them runs on it, within 60 s of the join.
+    let eligible_in = wait_can_take_a_pod(&f, s).await;
+    let mut scale = 8u32;
+    api.deploy(svc("again", 0.1, 64).scale(scale)).await.ok();
+    let first_placed_in = wait_pod_placed_on(&api, "again", &nid, 60).await;
+    eprintln!(
+        "machine that joined again: eligible {eligible_in:?} after it read active, a first pod placed on it {first_placed_in:?} after the deploy"
+    );
+    let on_it = |pods: &[Value]| {
+        pods.iter()
+            .filter(|p| p["machine_id"] == json!(nid) && p["ready"] == json!(true))
+            .count()
+    };
+    let stayed_in = loop {
+        wait_app_ready(&api, "again", scale as u64).await;
+        if on_it(&api.pods("again").await) >= 1 {
+            break joined_at.elapsed();
+        }
+        assert!(
+            joined_at.elapsed() < Duration::from_secs(60),
+            "no pod of `again` is ready on the machine that joined again ({nid}) 60 s after its join: {:?}\nits record: {}\nmachine events: {:#?}",
+            placed(&api, "again").await,
+            api.get(&format!("/v2/machines/{nid}")).await.json,
+            api.events_after(0, &["machine.*"]).await
+        );
+        scale += 1;
+        api.deploy(svc("again", 0.1, 64).scale(scale)).await.ok();
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    };
+    eprintln!(
+        "machine that joined again: a pod of `again` ready on it {stayed_in:?} after its join (the app grew from 8 to {scale} pods)"
     );
     f.shutdown().await;
 }
@@ -805,9 +843,16 @@ async fn the_worker_leave_goes_end_to_end_and_a_worker_may_forward_nothing_else(
     let w = 3;
     let api = f.v2(0);
     let voters = voter_idxs(&f, 0).await;
-    api.deploy(svc("web", 0.1, 64).scale(6)).await.ok();
-    wait_app_ready(&api, "web", 6).await;
     let wid = f.id(w);
+    // A freshly joined worker takes a pod only once it reads active, has been heard from and has
+    // room: deploy after that, and say how long the placement on it took.
+    let eligible_in = wait_can_take_a_pod(&f, w).await;
+    api.deploy(svc("web", 0.1, 64).scale(6)).await.ok();
+    let placed_in = wait_pod_placed_on(&api, "web", &wid, 60).await;
+    eprintln!(
+        "worker leave end to end: eligible {eligible_in:?} after its join, a pod placed on it {placed_in:?} after the deploy"
+    );
+    wait_app_ready(&api, "web", 6).await;
     assert!(
         placed(&api, "web")
             .await
