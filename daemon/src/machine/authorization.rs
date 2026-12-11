@@ -468,7 +468,10 @@ pub(crate) async fn enforce_overlay(ctx: MachineContext, mut shutdown: watch::Re
     let mut changes = ctx.authorization.changed();
     let mut tick = tokio::time::interval(Duration::from_secs(15));
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-    let mut installed = Vec::<(Ipv4Net, bool)>::new();
+    // `None`: this run has not written the table yet; what an earlier run left keeps serving.
+    // The first write (once a lease is held) is skipped by the host when the kernel already
+    // holds the same set (DECISIONS 50), and replaces it otherwise, also with an empty set.
+    let mut installed: Option<Vec<(Ipv4Net, bool)>> = None;
     let mut renew = false;
     let mut retry = false;
     loop {
@@ -482,13 +485,19 @@ pub(crate) async fn enforce_overlay(ctx: MachineContext, mut shutdown: watch::Re
                     .map(|control| (peer.block, control))
             })
             .collect();
-        if desired != installed || renew && desired.iter().any(|(_, control)| !control) {
+        // Without a lease or a view, `desired` says nothing about the peers: closing the
+        // overlay to them would cut the sessions an earlier run authorized.
+        let known = ctx.authorization.held() && view.is_some();
+        if known
+            && (installed.as_ref() != Some(&desired)
+                || renew && desired.iter().any(|(_, control)| !control))
+        {
             // The kernel timeout is relative. Reserve the command timeout so submission
             // cannot push that deadline beyond the original signed worker authorization.
             let timeout = ctx.authorization.remaining_ms().saturating_sub(16_000);
             match ctx.net.apply_overlay_authorization(&desired, timeout).await {
                 Ok(()) => {
-                    installed = desired;
+                    installed = Some(desired);
                     retry = false;
                 }
                 Err(e) => {
