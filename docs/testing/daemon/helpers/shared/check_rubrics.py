@@ -10,23 +10,66 @@ Checks, for every file under docs/testing/daemon/rubrics and docs/testing/sdk/py
     equal the number of distinct ids that are actually listed;
   - no retired id (RETIRED-1.1.0.md of either set) is still a record or a blocker.
 
-Usage: python3 check_rubrics.py [repo-root]    Exit status 0 when every check passes.
+With --frozen it also checks the rubric freeze (DECISIONS 77): the SHA-256 of every file
+docs/testing/**/rubrics/*.csv must equal its line in docs/testing/RUBRIC-FREEZE.sha256, and no such
+file may be added or removed. A difference is reported with the file's name. The lock lists the
+files of the merged tree at the commit that froze the rubric; it is changed only by the
+orchestrator, together with the record it changes.
+
+Usage: python3 check_rubrics.py [--frozen] [repo-root]    Exit status 0 when every check passes.
 """
 import csv
 import glob
+import hashlib
 import os
 import re
 import sys
 
 HEADER = ["id", "type", "functionality", "name", "specification", "pass_criteria"]
 ID = r"[A-Z]+-\d+"
+FREEZE = "docs/testing/RUBRIC-FREEZE.sha256"
+RUBRIC_GLOB = "docs/testing/**/rubrics/*.csv"
 
 
-def repo_root(argv):
-    if len(argv) > 1:
-        return argv[1]
+def repo_root(args):
+    if args:
+        return args[0]
     here = os.path.dirname(os.path.abspath(__file__))
     return os.path.abspath(os.path.join(here, "..", "..", "..", "..", ".."))
+
+
+def sha256_of(path):
+    with open(path, "rb") as fh:
+        return hashlib.sha256(fh.read()).hexdigest()
+
+
+def check_frozen(errors):
+    """Compare every rubric CSV with the lock (paths relative to the current directory)."""
+    if not os.path.exists(FREEZE):
+        errors.append(f"{FREEZE}: the lock file is missing")
+        return 0
+    lock = {}
+    with open(FREEZE, encoding="utf-8") as fh:
+        for n, line in enumerate(fh, 1):
+            if not line.strip():
+                continue
+            m = re.fullmatch(r"([0-9a-f]{64})  (\S.*)\n?", line)
+            if not m:
+                errors.append(f"{FREEZE} line {n}: not '<sha256>  <path>'")
+                continue
+            if m.group(2) in lock:
+                errors.append(f"{FREEZE} line {n}: {m.group(2)} is listed twice")
+            lock[m.group(2)] = m.group(1)
+    actual = {f.replace(os.sep, "/") for f in glob.glob(RUBRIC_GLOB, recursive=True)}
+    for f in sorted(actual - set(lock)):
+        errors.append(f"FROZEN: {f} is not in {FREEZE} (a rubric file was added)")
+    for f in sorted(set(lock) - actual):
+        errors.append(f"FROZEN: {f} is in {FREEZE} but missing (a rubric file was removed)")
+    for f in sorted(actual & set(lock)):
+        now = sha256_of(f)
+        if now != lock[f]:
+            errors.append(f"FROZEN: {f} differs from the lock (locked {lock[f][:12]}, now {now[:12]})")
+    return len(lock)
 
 
 def load_set(files, errors):
@@ -91,7 +134,15 @@ def blocker_lists(md):
 
 
 def main(argv):
-    root = repo_root(argv)
+    flags = [a for a in argv[1:] if a.startswith("--")]
+    args = [a for a in argv[1:] if not a.startswith("--")]
+    unknown = [a for a in flags if a != "--frozen"]
+    if unknown or len(args) > 1:
+        print(__doc__)
+        print("unknown argument:", " ".join(unknown + args[1:]))
+        return 2
+    frozen = "--frozen" in flags
+    root = repo_root(args)
     os.chdir(root)
     errors = []
     daemon = load_set(glob.glob("docs/testing/daemon/rubrics/*.csv"), errors)
@@ -125,6 +176,10 @@ def main(argv):
     print(f"blockers: {counts['daemon']} daemon, {counts['sdk']} SDK; BETA-BLOCKERS says {lists['totals'][0]} and {lists['totals'][1]}")
     if (counts["daemon"], counts["sdk"]) != lists["totals"]:
         errors.append(f"totals say {lists['totals']}, the lists hold {(counts['daemon'], counts['sdk'])}")
+
+    if frozen:
+        locked = check_frozen(errors)
+        print(f"frozen: {locked} rubric files in {FREEZE}")
 
     for e in errors:
         print("FAIL:", e)
