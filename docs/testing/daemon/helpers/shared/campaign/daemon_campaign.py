@@ -335,6 +335,9 @@ def run_one(ctx: dict, item: dict, attempt: int, timeout: int) -> dict | None:
         result, reason = "fail", f"killed: log over {ctx['max_log_mb']} MB"
     elif rc == 0 and passed == 1:
         result = "pass"
+        nr = re.search(r"^.*: NOT RUN \(.*$", tail, re.M)
+        if nr:  # a later part of a seeded test: at default counts it only prints this and passes
+            result, reason = "skipped", "the test ran nothing: " + nr.group(0).strip()[:250]
     elif rc == 0:
         reason = "exit 0 but libtest reports " + (f"{passed} passed (no test of this name ran?)" if m else "no result line")
     elif rc is not None and rc < 0:
