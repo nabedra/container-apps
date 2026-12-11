@@ -7,12 +7,12 @@
 //! 2. `pod_spec`: absent with no handlers; else `image`, `port`, `cpu`, `memory`, `max_cpu`,
 //!    `max_memory`, `env` (by name), `command`, `health`, `metrics_port`.
 //! 3. `scale`: on a handler-only app, any value but absent/`null`; `null` on an app with a
-//!    `pod_spec`; else for an Autoscale: `min` (`<= max`), `max` (`>= 1`), `rules` (empty),
-//!    then each `rules[i]` (`target` finite; for cpu/memory: duplicate `type`, `target`
-//!    range, stray `name`/`aggregation`/`source`/`max_age`; for custom: `target`, `name`
-//!    present, format, duplicate, `source: "app"` without `metrics_port`, `max_age`), then
-//!    the `min = 0` rule (reported at `scale.min`), then `scale_up_cooldown`,
-//!    `scale_down_cooldown`.
+//!    `pod_spec`; else for an Autoscale: `max` (`>= 1`), then `min <= max` (reported at
+//!    `scale.min`, decision 63), `rules` (empty), then each `rules[i]` (for cpu/memory:
+//!    duplicate `type`, `target` finite and in range, stray
+//!    `name`/`aggregation`/`source`/`max_age`; for custom: `name` present, format, duplicate,
+//!    then `target`, `source: "app"` without `metrics_port`, `max_age`), then the `min = 0`
+//!    rule (reported at `scale.min`), then `scale_up_cooldown`, `scale_down_cooldown`.
 //! 4. `routes`: non-empty on a handler-only app; else each `routes[i]` (`domain`, `path`,
 //!    then a duplicate `(domain, path)`).
 //! 5. `volumes`: non-empty on a handler-only app; else by path: the path key, `name`
@@ -205,11 +205,13 @@ pub fn normalized_ordered(spec: &wire::App) -> Result<(Value, RequestOrder)> {
 const DEFAULT_MAX_AGE_MS: u64 = 60_000;
 
 fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>) -> Result<Value> {
-    if a.min > a.max {
-        return Err(bad("scale.min", format!("must be at most max ({})", a.max)));
-    }
+    // Decision 63: `min`'s own rule (`>= 0`, the type), then `max`'s (`>= 1`), then the rule
+    // relating them, reported at the earlier field.
     if a.max < 1 {
         return Err(bad("scale.max", "must be at least 1"));
+    }
+    if a.min > a.max {
+        return Err(bad("scale.min", format!("must be at most max ({})", a.max)));
     }
     if a.rules.is_empty() {
         return Err(bad(
@@ -224,10 +226,18 @@ fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>) -> Result<Value> 
     let mut wakes_from_zero = false;
     for (i, r) in a.rules.iter().enumerate() {
         let at = index("scale.rules", i);
-        if !r.target.is_finite() {
-            return Err(bad(field(&at, "target"), "must be a finite number"));
-        }
+        let finite_target = || -> Result<()> {
+            if r.target.is_finite() {
+                Ok(())
+            } else {
+                Err(bad(field(&at, "target"), "must be a finite number"))
+            }
+        };
         let mut m = Map::new();
+        // Document order of a rule (v2.md §7.1 `Metric`): `type`, then `name` (custom),
+        // `target`, `aggregation`, `source`, `max_age`. A duplicate `type` (cpu, memory) or
+        // `name` (custom) is reported at that field, before the rule's later fields, as the
+        // SDK does.
         match r.kind {
             MetricType::Cpu | MetricType::Memory => {
                 let (word, seen) = if r.kind == MetricType::Cpu {
@@ -244,6 +254,7 @@ fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>) -> Result<Value> 
                         ),
                     ));
                 }
+                finite_target()?;
                 if !(r.target > 0.0 && r.target <= 100.0) {
                     return Err(bad(
                         field(&at, "target"),
@@ -269,9 +280,6 @@ fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>) -> Result<Value> 
                 m.insert("target".into(), Value::from(r.target));
             }
             MetricType::Custom => {
-                if !(r.target > 0.0) {
-                    return Err(bad(field(&at, "target"), "must be greater than 0"));
-                }
                 let name = match &r.name {
                     None => {
                         return Err(bad(field(&at, "name"), "required for a custom rule"));
@@ -294,6 +302,10 @@ fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>) -> Result<Value> 
                             index("scale.rules", first)
                         ),
                     ));
+                }
+                finite_target()?;
+                if !(r.target > 0.0) {
+                    return Err(bad(field(&at, "target"), "must be greater than 0"));
                 }
                 let aggregation = r.aggregation.unwrap_or(Aggregation::Total);
                 let source = r.source.unwrap_or(MetricSource::App);

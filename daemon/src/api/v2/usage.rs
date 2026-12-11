@@ -48,9 +48,14 @@ fn group_keys(keys: &[String]) -> Result<Vec<GroupKey>> {
                 ),
             )
         })?;
-        if !out.contains(&key) {
-            out.push(key);
+        // Decision 63 (as the SDK, decision 59): a repeated key is refused, never merged.
+        if let Some(first) = out.iter().position(|seen| *seen == key) {
+            return Err(Error::invalid_at(
+                format!("group_by[{i}]"),
+                format!("{k:?} is repeated (already at group_by[{first}])"),
+            ));
         }
+        out.push(key);
     }
     Ok(out)
 }

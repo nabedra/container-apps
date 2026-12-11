@@ -7,9 +7,19 @@
 //! canonical declaration (`v2::normalize` hashes it). The first failure is returned as
 //! `Error::invalid_at(path, reason)` with the §5 path syntax. Failures are reported in
 //! document order: the fields of a spec in the order v2.md §7 lists them, list items by
-//! index, map entries (`env`, `labels`, `volumes`, `match`) in ascending key order, and inside
-//! one field its own rules before rules that relate it to a later field. A rule that relates
-//! two fields is reported at the later one, except the few documented at their own site.
+//! index, map entries (`env`, `labels`, `volumes`, `match`) in ascending key order, a field
+//! before the fields inside it (decision 63). A rule v2.md §7 states between two fields
+//! (`min <= max`; a cron expression occurring in its `timezone`) is checked after the own
+//! rules of both and reported at the earlier field. A bound v2.md gives as one field's rule
+//! (`max_cpu >= cpu`, `max_memory >= memory`, `metrics_port` other than `port`, a connection's
+//! `target` other than its `source`, `timezone` `"UTC"` for a schedule that is not an
+//! expression) is that field's own rule, at that field, as the SDK reports it. A duplicate
+//! (an autoscaling rule's `type` or `name`, a volume `name`, a handler `event`, a route) is
+//! reported at the later item's field, before that item's later fields.
+//!
+//! A body of the wrong shape (a wrong JSON type, an unknown field or enum value, a missing
+//! required field) is refused by `wire::parse` before any of these rules, at the first such
+//! place in the body as sent.
 //!
 //! State-dependent rules (secret existence, shared volumes needing a volume handler, route
 //! ownership, controller room for handlers, volume type changes and shrinking, apps named by

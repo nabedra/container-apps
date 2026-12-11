@@ -602,5 +602,7 @@ pub async fn deliveries(Path(id): Path<String>, r: Req) -> ApiResult {
 
 /// `GET /v2/apps/{app_id}/metrics` (P9: `scaling::api`).
 pub async fn app_metrics(r: Req) -> ApiResult {
+    // Decision 64: the app and its pods as committed (the samples themselves are memory).
+    read_barrier(&r).await?;
     crate::scaling::api::app_metrics(r).await
 }
