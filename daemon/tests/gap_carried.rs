@@ -3466,7 +3466,6 @@ async fn con014_the_surge_bound_holds_with_a_deposed_leader_in_50_seeds() {
 /// the pod count the last commit set (the record: "the number of slots never exceeds the committed
 /// pod count", "a scale-down ... leaves no extra copy behind"). Counts: 5 seeds by default, 50 with
 /// `NCA_FULL=1`.
-#[ignore = "PRODUCT: a /v2 redeploy that lowers `scale` commits the count without the stop intent of the dropped slots (state/deploy.rs deploy_apps; blueprint::scale does give it), so slots 2..4 stay active above a committed count of 2"]
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
 async fn con014_slots_never_exceed_the_committed_count_after_a_scale_down_in_50_seeds() {
     con014_oracle();
