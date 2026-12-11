@@ -44,6 +44,7 @@ fn find(r: &Req, host: &str) -> crate::Result<RegistryLoginRecord> {
 pub async fn list(r: Req) -> ApiResult {
     let (_, state) = super::voter(&r.ctx)?;
     let paging = super::events::cluster_pagination(&r, ("v2/registries", r.caller.token_id()))?;
+    super::deploy::read_barrier(&r).await?;
     let all = state.registry_logins()?;
     // Logins are few (one per host); page over the host order.
     let after = paging.request.page_token.as_deref();
@@ -69,6 +70,7 @@ pub async fn list(r: Req) -> ApiResult {
 /// `GET /v2/registries/{host}`.
 pub async fn get(r: Req) -> ApiResult {
     let host = host(&r)?;
+    super::deploy::read_barrier(&r).await?;
     http::ok(&info(find(&r, &host)?))
 }
 

@@ -49,6 +49,7 @@ pub async fn list(r: Req) -> ApiResult {
         ("v2/tokens", r.caller.token_id().0),
         http::page_request(&r.ctx.cfg, &r.query)?,
     )?;
+    super::deploy::read_barrier(&r).await?;
     let page = state.api_tokens(&pagination.request, now_ms())?;
     let items: Vec<Token> = page
         .items

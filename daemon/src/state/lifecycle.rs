@@ -128,6 +128,9 @@ struct ObservedPod {
     /// drain moves a slot (decision 24) it has two copies of one generation, and the app is
     /// ready when every slot has a ready copy, whichever copy that is.
     ready: BTreeSet<u32>,
+    /// Desired slots with a copy of any generation committed `ready` or `failed` (on any
+    /// machine): a new slot counts for `degraded` from this report on (decision 61).
+    reported: BTreeSet<u32>,
     failed: bool,
 }
 
@@ -157,13 +160,15 @@ impl Observed {
         })
     }
 
-    fn serving(&self, desired: &Pods) -> bool {
+    /// Whether every desired slot has a ready copy on a reachable machine, a new slot that has
+    /// not reported ready or failed yet (`fresh`, decision 61) excepted.
+    fn serving(&self, desired: &Pods, fresh: &NewSlots) -> bool {
         desired.iter().all(|(name, pod)| {
-            pod.replicas == 0
-                || self
-                    .0
-                    .get(name)
-                    .is_some_and(|p| p.serving.len() as u64 == u64::from(pod.replicas))
+            let served = self.0.get(name).map(|p| &p.serving);
+            let new = fresh.get(name);
+            (0..pod.replicas).all(|o| {
+                served.is_some_and(|s| s.contains(&o)) || new.is_some_and(|n| n.contains_key(&o))
+            })
         })
     }
 
@@ -218,6 +223,9 @@ fn actual(c: &Connection, app: &str, desired: &Pods) -> Result<Observed> {
             continue;
         }
         let status = row.get_ref(3)?.as_str().map_err(Error::internal)?;
+        if status == "ready" || status == "failed" {
+            p.reported.insert(ordinal);
+        }
         let ready = status == "ready" && row.get::<_, bool>(4)?;
         if ready {
             p.serving.insert(ordinal);
@@ -305,6 +313,27 @@ fn observe_app(
     // has a ready pod of the desired generation on a reachable machine again (`app.ready`,
     // once). A drain move or a rollout surge keeps every slot served by one of its copies and
     // causes neither event.
+    // Decision 61: a slot a raised count added (`lifecycle_new_slot`) counts from its pod's
+    // first `ready` or `failed` report on; until then it neither degrades the app nor emits.
+    let mut fresh = new_slots(ctx.c, app)?;
+    for (name, slots) in fresh.iter_mut() {
+        let Some(reported) = seen.0.get(name).map(|p| &p.reported) else {
+            continue;
+        };
+        let counted: Vec<u32> = slots
+            .keys()
+            .copied()
+            .filter(|o| reported.contains(o))
+            .collect();
+        for o in counted {
+            slots.remove(&o);
+            ctx.c
+                .prepare_cached(
+                    "DELETE FROM lifecycle_new_slot WHERE app = ?1 AND pod = ?2 AND ordinal = ?3",
+                )?
+                .execute(params![app, name, o])?;
+        }
+    }
     let (next, event) = if stopped && seen.running() == 0 {
         ("stopped", Some(event_type::APP_STOPPED))
     } else if stopped || !desired_replicas {
@@ -312,7 +341,7 @@ fn observe_app(
     } else if seen.ready(pods) {
         ("ready", Some(event_type::APP_READY))
     } else if prior.as_deref() == Some("ready") {
-        if seen.serving(pods) {
+        if seen.serving(pods, &fresh) {
             ("ready", None)
         } else {
             (DEGRADED, Some(event_type::APP_DEGRADED))
@@ -345,6 +374,79 @@ fn observe_app(
 
 /// The committed phase of an app that emitted `app.degraded` and not yet `app.ready`.
 const DEGRADED: &str = "degraded";
+
+/// Pod name -> the new slots of that pod (ordinal -> added by the autoscaler).
+type NewSlots = BTreeMap<String, BTreeMap<u32, bool>>;
+
+/// The slots of `app` that a raised count added and whose pod has not reported `ready` or
+/// `failed` yet (decision 61). Committed state, so a new leader reads the same.
+fn new_slots(c: &Connection, app: &str) -> Result<NewSlots> {
+    let mut st = c.prepare_cached(
+        "SELECT pod, ordinal, autoscaled FROM lifecycle_new_slot WHERE app = ?1 ORDER BY pod, ordinal",
+    )?;
+    let mut out = NewSlots::new();
+    for row in st.query_map([app], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, i64>(1)?,
+            r.get::<_, bool>(2)?,
+        ))
+    })? {
+        let (pod, ordinal, autoscaled) = row?;
+        let ordinal = u32::try_from(ordinal).map_err(Error::internal)?;
+        out.entry(pod).or_default().insert(ordinal, autoscaled);
+    }
+    Ok(out)
+}
+
+/// Decision 61: the count of `app/pod` was raised from `from` to `to` on an existing pod row:
+/// the slots `from..to` are new until their pod first reports `ready` or `failed`.
+/// `autoscaled`: the autoscaler raised it (the app keeps its state); else a deploy or a
+/// rollback did (the app reads `rolling_out` until the generation has rolled out).
+pub(super) fn slots_added(
+    c: &Connection,
+    app: &str,
+    pod: &str,
+    from: u32,
+    to: u32,
+    autoscaled: bool,
+) -> Result<()> {
+    let mut st = c.prepare_cached(
+        "INSERT INTO lifecycle_new_slot (app, pod, ordinal, autoscaled) VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT(app, pod, ordinal) DO UPDATE SET autoscaled = excluded.autoscaled",
+    )?;
+    for ordinal in from..to {
+        st.execute(params![app, pod, ordinal, autoscaled])?;
+    }
+    Ok(())
+}
+
+/// The count of `app/pod` is now `replicas`: the slots it dropped are no longer new slots.
+pub(super) fn slots_dropped(c: &Connection, app: &str, pod: &str, replicas: u32) -> Result<()> {
+    c.prepare_cached(
+        "DELETE FROM lifecycle_new_slot WHERE app = ?1 AND pod = ?2 AND ordinal >= ?3",
+    )?
+    .execute(params![app, pod, replicas])?;
+    Ok(())
+}
+
+/// `app` has no pod row of its own (created or removed): no slot of it is new.
+pub(super) fn forget_new_slots(c: &Connection, app: &str) -> Result<()> {
+    c.prepare_cached("DELETE FROM lifecycle_new_slot WHERE app = ?1")?
+        .execute([app])?;
+    Ok(())
+}
+
+/// The new slots of `app/pod` the autoscaler added (decision 61): while only they lack a
+/// ready pod, the app keeps its state.
+pub(super) fn autoscaled_new_slots(c: &Connection, app: &str, pod: &str) -> Result<BTreeSet<u32>> {
+    Ok(new_slots(c, app)?
+        .remove(pod)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|(o, autoscaled)| autoscaled.then_some(o))
+        .collect())
+}
 
 /// Whether `app` is degraded (decision 47): it was ready, lost the ready pod of a slot, and
 /// has not had a ready pod of its desired generation on a reachable machine in every slot
@@ -542,6 +644,7 @@ pub(super) fn observe(ctx: &Ctx<'_>, command: &Command, outcome: &Outcome) -> Re
             ctx.c
                 .prepare_cached("DELETE FROM lifecycle_app WHERE app = ?1")?
                 .execute([app])?;
+            forget_new_slots(ctx.c, app)?;
         }
         if revision.is_some() {
             let stored: Option<String> = ctx

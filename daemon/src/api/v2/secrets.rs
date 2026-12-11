@@ -113,6 +113,7 @@ fn info(row: SecretInfoRow) -> SecretInfo {
 pub async fn list(r: Req) -> ApiResult {
     let (_, state) = super::voter(&r.ctx)?;
     let paging = super::events::cluster_pagination(&r, ("v2/secrets", r.caller.token_id()))?;
+    super::deploy::read_barrier(&r).await?;
     let page = state.secret_infos(&paging.request)?;
     http::ok(&wire::Page {
         items: page.items.into_iter().map(info).collect::<Vec<_>>(),
@@ -125,6 +126,7 @@ pub async fn get(r: Req) -> ApiResult {
     let name = r.id()?;
     check_label(name, "secret name")?;
     let (_, state) = super::voter(&r.ctx)?;
+    super::deploy::read_barrier(&r).await?;
     let row = state
         .secret_info(name)?
         .ok_or_else(|| Error::not_found(format!("secret {name:?} not found")))?;

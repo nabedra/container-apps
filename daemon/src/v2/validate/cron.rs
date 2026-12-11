@@ -1,8 +1,9 @@
 //! Owner: P2a. Validation and normalization of `Cron` (v2.md §7.3; plan `crons.md`).
 //!
-//! Order in which failures are reported: `cron_id`, `pod_spec` (as for apps), `schedule`,
-//! `timezone` (a known IANA name, then `"UTC"` unless the schedule is a cron expression),
-//! `app_id`, `timeout`, `labels`. An `app_id` naming an existing app is checked at commit by
+//! Order in which failures are reported: `cron_id`, `pod_spec` (as for apps), `schedule`
+//! (its form), `timezone` (a known IANA name), then a cron expression that never occurs in
+//! that zone (at `schedule`), then `timezone` other than `"UTC"` for a schedule that is not a
+//! cron expression, `app_id`, `timeout`, `labels`. An `app_id` naming an existing app is checked at commit by
 //! the state machine.
 
 use super::{bad, dns_label, labels, pod_spec};
@@ -124,15 +125,6 @@ pub fn normalized(spec: &wire::Cron) -> Result<Value> {
     dns_label("cron_id", &spec.cron_id, "cron id")?;
     let pod = pod_spec("pod_spec", &spec.pod_spec)?;
     let sched = schedule("schedule", spec.schedule.as_deref())?;
-    if let Schedule::Cron(expr) = &sched {
-        // An unknown zone is reported at `timezone` below, after the schedule (document
-        // order); the expression is then checked in UTC.
-        let zone = spec
-            .timezone
-            .parse::<chrono_tz::Tz>()
-            .map_or("UTC", |tz| tz.name());
-        occurs("schedule", expr, zone)?;
-    }
     let tz: chrono_tz::Tz = spec.timezone.parse().map_err(|_| {
         bad(
             "timezone",
@@ -142,6 +134,11 @@ pub fn normalized(spec: &wire::Cron) -> Result<Value> {
             ),
         )
     })?;
+    if let Schedule::Cron(expr) = &sched {
+        // Decision 63: whether the expression occurs depends on `schedule` and `timezone`, so
+        // it is checked after the own rules of both and reported at the earlier, `schedule`.
+        occurs("schedule", expr, tz.name())?;
+    }
     if tz.name() != "UTC" && !matches!(sched, Schedule::Cron(_)) {
         return Err(bad(
             "timezone",

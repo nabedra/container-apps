@@ -88,6 +88,11 @@ CREATE TABLE IF NOT EXISTS lifecycle_revision (id INTEGER PRIMARY KEY CHECK (id 
 CREATE TABLE IF NOT EXISTS lifecycle_target (app TEXT PRIMARY KEY, pods TEXT NOT NULL,
                          complete INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS lifecycle_incomplete ON lifecycle_target (app) WHERE complete = 0;
+-- (1.1.0, decision 61) A slot a raised count added to an app, whose pod has not been ready and has
+-- not failed yet: it does not make the app `degraded`. `autoscaled`: added by `ScalePod` (the
+-- autoscaler), not by a deploy or rollback: the app keeps its state while it starts.
+CREATE TABLE IF NOT EXISTS lifecycle_new_slot (app TEXT NOT NULL, pod TEXT NOT NULL, ordinal INTEGER NOT NULL,
+                         autoscaled INTEGER NOT NULL, PRIMARY KEY (app, pod, ordinal));
 CREATE TABLE IF NOT EXISTS machine_suspicion (machine TEXT PRIMARY KEY, incarnation BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS pod_start_receipt (
     instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL,
