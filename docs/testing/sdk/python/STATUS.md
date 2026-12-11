@@ -13,7 +13,7 @@
 
 | Guarantees | 🟢 PASS | 🔴 FAIL | 🕓 PENDING | ⛔ BLOCKED | 🟡 PARTIAL_PASS |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| **75** | **7** | **0** | **67** | **0** | **1** |
+| **75** | **8** | **0** | **67** | **0** | **0** |
 
 Verified for 1.1.0 so far: the 8 launch-set records of this file (tree `01d8c6e` of `release/1.1.0`). Every other record is PENDING: the 1.0.0 verdicts describe the 1.0.0 code and are kept only as information in the column "1.0.0 result".
 
@@ -33,7 +33,7 @@ Beta blockers: 53 of 75 records (the lists are in [BETA-BLOCKERS.md](../../BETA-
 | Errors | 4 | 1 | 0 | 3 | 0 | 0 |
 | Packaging and compatibility | 7 | 1 | 0 | 6 | 0 | 0 |
 | Connection and credentials | 17 | 3 | 0 | 14 | 0 | 0 |
-| Blueprint and specs | 9 | 0 | 0 | 8 | 0 | 1 |
+| Blueprint and specs | 9 | 1 | 0 | 8 | 0 | 0 |
 | Deployments | 10 | 2 | 0 | 8 | 0 | 0 |
 | Resource collections | 8 | 0 | 0 | 8 | 0 | 0 |
 | Workload logs | 3 | 0 | 0 | 3 | 0 | 0 |
@@ -47,7 +47,7 @@ Beta blockers: 53 of 75 records (the lists are in [BETA-BLOCKERS.md](../../BETA-
 | Waits | 1 | 0 | 0 | 1 | 0 | 0 |
 | Lifecycle | 1 | 0 | 0 | 1 | 0 | 0 |
 | Secrets | 1 | 0 | 0 | 1 | 0 | 0 |
-| **Total** | **75** | **7** | **0** | **67** | **0** | **1** |
+| **Total** | **75** | **8** | **0** | **67** | **0** | **0** |
 
 ## 3. Rubric coverage
 
@@ -85,7 +85,7 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | PYCOR-001 | use-case | Connection and credentials | Any reachable trusted controller serves every call | 🕓 PENDING | yes | reworded | 🟢 PASS | [1.0.0](evidence/correctness/PYCOR-001.md) |
 | PYCOR-004 | invariant | Connection and credentials | One Cluster is safe to share between threads | 🕓 PENDING | no | reworded | 🟢 PASS | [1.0.0](evidence/correctness/PYCOR-004.md) |
 | PYCOR-005 | use-case | Blueprint and specs | Every spec class round trips through to_dict and from_dict | 🕓 PENDING | yes | reworded | 🟢 PASS | [1.0.0](evidence/correctness/PYCOR-005.md) |
-| PYCOR-006 | use-case | Blueprint and specs | Local validation agrees with the server | 🟡 PARTIAL_PASS | yes | reworded | 🟢 PASS | [1.1.0](evidence/correctness/PYCOR-006.md) |
+| PYCOR-006 | use-case | Blueprint and specs | Local validation agrees with the server | 🟢 PASS | yes | reworded | 🟢 PASS | [1.1.0](evidence/correctness/PYCOR-006.md) |
 | PYCOR-007 | invariant | Blueprint and specs | Specs are independent local values | 🕓 PENDING | no | reworded | 🟢 PASS | [1.0.0](evidence/correctness/PYCOR-007.md) |
 | PYCOR-008 | use-case | Blueprint and specs | Units and strings pass through unconverted | 🕓 PENDING | no | reworded | 🟡 PARTIAL_PASS | [1.0.0](evidence/correctness/PYCOR-008.md) |
 | PYCOR-010 | use-case | Deployments | deploy returns the committed deployment | 🟢 PASS | yes | reworded | 🟢 PASS | [1.1.0](evidence/correctness/PYCOR-010.md) |

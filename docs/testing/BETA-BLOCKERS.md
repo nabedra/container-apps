@@ -13,7 +13,7 @@ What each of the 32 guarantees, why a first beta user meets it, and every change
 
 #### Outcome (2026-12-11)
 
-Verified on tree `01d8c6e` of `release/1.1.0` (the daemon and SDK code did not change after it). Of the 32 records, 26 PASS, 6 PARTIAL_PASS and none FAIL. One of the six is a product defect (COR-082); in the other five every check that ran passed and one or two sentences of the pass criteria are not shown as worded. Each record's evidence file has the runs, sources and limits; the summaries of the runs are in [daemon/evidence/launch-2026-12-11](daemon/evidence/launch-2026-12-11/README.md).
+Verified on tree `01d8c6e` of `release/1.1.0` (the daemon and SDK code did not change after it). Of the 32 records, 27 PASS, 5 PARTIAL_PASS and none FAIL. One of the five is a product defect (COR-082); in the other four every check that ran passed and one or two sentences of the pass criteria are not shown as worded. Each record's evidence file has the runs, sources and limits; the summaries of the runs are in [daemon/evidence/launch-2026-12-11](daemon/evidence/launch-2026-12-11/README.md).
 
 | Record | Verdict | Deciding fact |
 |---|---|---|
@@ -44,7 +44,7 @@ Verified on tree `01d8c6e` of `release/1.1.0` (the daemon and SDK code did not c
 | PYCOR-024 | PASS | |
 | PYCOR-010 | PASS | |
 | PYCOR-034 | PASS | |
-| PYCOR-006 | PARTIAL_PASS | Evidence gap. The negative control "a build that reports defects in set order fails the repeated-run check" is not shown as worded. |
+| PYCOR-006 | PASS | PARTIAL_PASS in the first pass for a missing negative control (a build that reports defects in set order); the control was added afterwards (test only) and fails the repeated-run check as required: 5 different paths over 20 hash seeds on Python 3.11 and 3.14. |
 | PYCMP-002 | PASS | |
 | PYCMP-008 | PASS | |
 | PYSEC-001 | PASS | The first live run of the test file crashed in the test harness's TCP proxy (not the SDK); the proxy was fixed in PR #58 and the live run was not repeated after the fix. |

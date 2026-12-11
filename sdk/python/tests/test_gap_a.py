@@ -689,6 +689,62 @@ def defective(name: str, depth: int, rng: random.Random | None = None) -> dict[s
     return shuffled(doc, rng) if rng else doc
 
 
+def repeated_run_problems(outcomes: list[tuple[str, str]], defects: list[tuple[tuple[Any, ...], Any, str]]) -> list[str]:
+    """PYCOR-006's repeated-run check on the ``(path, message)`` answers of repeated runs of one declaration whose defects are
+    ``defects`` (in document order): every run names the first path, the message names that path and none of the later ones, and
+    every run gives the same answer. Returns what is wrong; empty when the check passes."""
+    first, later = defects[0][2], [path for *_, path in defects[1:]]
+    answers = sorted(set(outcomes))
+    problems = [] if len(answers) == 1 else [f"{len(answers)} different answers in {len(outcomes)} runs"]
+    for path, message in answers:
+        if path != first:
+            problems.append(f"path {path!r}, not the first in document order {first!r}")
+        if not message.startswith(f"{first}: ") or any(name in message for name in later):
+            problems.append(f"message {message!r} does not name {first!r} alone")
+    return problems
+
+
+# A child process that reads one App declaration through from_dict and prints the (path, message) of the ValidationError, or
+# null. argv[1]: the directory the tests imported the package from. stdin: {"declaration", "valid", "mutant"}. With "mutant" it
+# first replaces App._read (the reader App.from_dict calls) by the set-order build described in the control below.
+SET_ORDER_CHILD = r'''
+import json, re, sys
+sys.path.insert(0, sys.argv[1])
+from nabedra_container_apps import App, ValidationError
+job = json.loads(sys.stdin.read())
+if job["mutant"]:
+    real_read = App._read
+
+    def repair(doc, path, valid):
+        keys = [int(k) if k.isdigit() else k for k in re.findall(r"[^.\[\]]+", path)]
+        for key in keys[:-1]:
+            doc, valid = doc[key], valid[key]
+        doc[keys[-1]] = valid[keys[-1]]
+
+    def set_order_read(cls, data, path):
+        found, doc = {}, json.loads(json.dumps(data))
+        while True:
+            try:
+                real_read(doc, path)
+                break
+            except ValidationError as error:
+                if error.path in found:
+                    raise
+                found[error.path] = error
+                repair(doc, error.path, job["valid"])
+        if not found:
+            return real_read(data, path)
+        raise found[next(iter(set(found)))]
+
+    App._read = classmethod(set_order_read)
+try:
+    App.from_dict(job["declaration"])
+    print(json.dumps(None))
+except ValidationError as error:
+    print(json.dumps([error.path, error.message]))
+'''
+
+
 class FirstDefectTests(FakeCase):
     def first_defect_at_every_depth(self, name: str) -> None:
         cls, defects = CLASSES[name], IN_ORDER[name]
@@ -727,12 +783,14 @@ class FirstDefectTests(FakeCase):
     def test_pycor_006_twenty_runs_and_any_order_of_the_callers_keys_give_the_same_error(self) -> None:
         for name in IN_ORDER:
             with self.subTest(name):
-                outcomes = set()
+                outcomes = []
                 for seed in range(20):
                     with self.assertRaises(nca.ValidationError) as caught:
                         CLASSES[name].from_dict(defective(name, 0, random.Random(seed)))
-                    outcomes.add((caught.exception.path, caught.exception.message))
-                self.assertEqual(len(outcomes), 1, outcomes)
+                    outcomes.append((caught.exception.path, caught.exception.message))
+                self.assertEqual(len(set(outcomes)), 1, set(outcomes))
+                if name == "App":
+                    self.assertEqual(repeated_run_problems(outcomes, IN_ORDER["App"]), [], "the record's five-defect declaration")
 
     def test_pycor_006_local_rejection_through_the_deploy_call_makes_no_network_call(self) -> None:
         client = self.cluster()
@@ -755,6 +813,37 @@ class FirstDefectTests(FakeCase):
         with mock.patch.object(specs_module, "_DNS_LABEL", re.compile(r".*")):
             client.apps.deploy(App.from_dict(copy.deepcopy(bad)))
         self.assertEqual(len(self.fake.api_requests()), 1, "the local verdict now disagrees with the server's `invalid`")
+
+    def five_defects_in_child(self, seed: int, mutant: bool) -> tuple[str, str]:
+        """One repeated run: a fresh process with ``PYTHONHASHSEED=seed`` reads the record's five-defect App, its keys shuffled by
+        ``seed``, and returns the error's path and message."""
+        job = {"declaration": defective("App", 0, random.Random(seed)), "valid": BASE_APP.to_dict(), "mutant": mutant}
+        source = str(Path(nca.__file__).resolve().parent.parent)
+        done = subprocess.run([sys.executable, "-c", SET_ORDER_CHILD, source], input=json.dumps(job), capture_output=True, text=True,
+                              env=dict(os.environ, PYTHONHASHSEED=str(seed)), timeout=120)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        answer = json.loads(done.stdout)
+        self.assertIsNotNone(answer, "the five-defect declaration must be refused")
+        return (answer[0], answer[1])
+
+    def test_pycor_006_negative_control_a_build_that_reports_the_defects_in_set_order_fails_the_repeated_run_check(self) -> None:
+        """The mutant replaces ``App._read`` (what ``App.from_dict`` calls) in a child process: it runs the real reader, records the
+        error at its path, puts the valid declaration's value back at that path and repeats until the declaration reads, so it holds
+        all five defects of the record keyed by path; it then puts the five paths in a ``set`` and raises the error of the path the
+        set yields first. Nothing else changes. String hashes, and so the set's order, depend on ``PYTHONHASHSEED`` and are fixed
+        within a process, so the 20 repeated runs are 20 child processes with ``PYTHONHASHSEED`` 0 to 19 (fixed: the test is
+        deterministic), each with the keys given to ``from_dict`` shuffled by its seed. The same 20 children without the patch
+        pass the same check (``repeated_run_problems``, also applied in-process by the positive test above); with it, the check fails."""
+        defects = IN_ORDER["App"]
+        self.assertEqual([path for *_, path in defects], ["id", "pod_spec.image", "pod_spec.port", "scale", "routes[0].domain"])
+        real = [self.five_defects_in_child(seed, mutant=False) for seed in range(20)]
+        self.assertEqual(repeated_run_problems(real, defects), [], "the real SDK passes the repeated-run check in the same 20 children")
+        built = [self.five_defects_in_child(seed, mutant=True) for seed in range(20)]
+        print("\nPYCOR-006 set-order build, path per PYTHONHASHSEED: " + ", ".join(f"{seed}={path}" for seed, (path, _) in enumerate(built)))
+        self.assertLessEqual({path for path, _ in built}, {path for *_, path in defects}, "the build reports one of the five defects")
+        self.assertNotEqual(repeated_run_problems(built, defects), [], "the set-order build must fail the repeated-run check")
+        self.assertTrue(len({path for path, _ in built}) >= 2 or {path for path, _ in built} != {"id"},
+                        "two different paths across the runs, or a path that is not id")
 
 
 # The 60 declarations of the record: 40 with exactly one defect each of a different locally checkable kind, then 20 valid ones.
