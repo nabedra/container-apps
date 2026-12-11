@@ -41,7 +41,7 @@ mod mach;
 mod sg;
 mod support;
 
-use nabedra_container_apps::types::{Command, PeerRoute, now_ms};
+use nabedra_container_apps::types::{Command, InstanceId, InstanceStatus, PeerRoute, now_ms};
 use serde_json::json;
 use sg::*;
 use std::net::IpAddr;
@@ -794,26 +794,23 @@ async fn cor082_traffic_hold_survives_old_copy_loss_and_resets_after_readiness_l
     .await;
 
     let old = before.iter().find(|p| p.slot == next.slot).unwrap();
+    let initially_ready = Instant::now();
     let surviving = before.iter().find(|p| p.slot != next.slot).unwrap();
+    let raft = f.c.nodes[0].cluster().raft.as_ref().unwrap();
     f.c.partition(old.machine);
-    f.c.nodes[0]
-        .cluster()
-        .raft
-        .as_ref()
-        .unwrap()
-        .propose(
-            Command::SetMachineState {
-                id: f.c.nodes[old.machine].id(),
-                state: None,
-                reachable: Some(false),
-                joined: None,
-                labels: None,
-            },
-            None,
-        )
-        .await
-        .expect("leader available")
-        .expect("old worker marked unreachable");
+    raft.propose(
+        Command::SetMachineState {
+            id: f.c.nodes[old.machine].id(),
+            state: None,
+            reachable: Some(false),
+            joined: None,
+            labels: None,
+        },
+        None,
+    )
+    .await
+    .expect("leader available")
+    .expect("old worker marked unreachable");
     wait_until(secs(5), "the lost copy is removed", || async {
         pod_refs(&f, "web")
             .await
@@ -849,14 +846,44 @@ async fn cor082_traffic_hold_survives_old_copy_loss_and_resets_after_readiness_l
         "the lost copy bypassed the hold"
     );
 
-    let world = &f.c.world;
-    let replaced_slot = format!("web/main/{}", next.slot);
-    world.set_health(
-        &replaced_slot,
-        FakeHealth {
-            ready: false,
-            live: true,
-        },
+    // The production probe tolerates three failures five seconds apart. Apply the same
+    // machine status transitions directly so the loss is committed within the first hold.
+    let instance = InstanceId::new("web", "main", next.slot);
+    let instance = &instance;
+    let allocated_at = next.id.rsplit(':').next().unwrap().parse().unwrap();
+    let machine = f.c.nodes[next.machine].id();
+    let generation = next.generation;
+    let transition = |status| async move {
+        raft.propose(
+            Command::Batch {
+                commands: vec![
+                    Command::RecordPodDetail {
+                        instance: instance.clone(),
+                        generation,
+                        machine,
+                        allocated_at,
+                        status,
+                        message: None,
+                    },
+                    Command::RecordStatus {
+                        instance: instance.clone(),
+                        generation,
+                        machine,
+                        allocated_at,
+                        status,
+                    },
+                ],
+            },
+            None,
+        )
+        .await
+        .expect("leader available")
+        .expect("replacement readiness committed");
+    };
+    transition(InstanceStatus::Starting).await;
+    assert!(
+        initially_ready.elapsed() < secs(10),
+        "the loss was outside the first hold"
     );
     wait_until(secs(35), "the replacement loses readiness", || async {
         pods_now(&api, "web")
@@ -867,13 +894,7 @@ async fn cor082_traffic_hold_survives_old_copy_loss_and_resets_after_readiness_l
     })
     .await;
     let recovered = Instant::now();
-    world.set_health(
-        &replaced_slot,
-        FakeHealth {
-            ready: true,
-            live: true,
-        },
-    );
+    transition(InstanceStatus::Ready).await;
     wait_until(
         secs(35),
         "held replacement starts serving without the old copy",
