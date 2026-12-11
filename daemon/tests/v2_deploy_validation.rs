@@ -787,6 +787,149 @@ async fn invalid_declarations_one_per_rule_family() {
     c.shutdown_all().await;
 }
 
+/// Decision 63 (validation order), v2.md §5 and §7: when a body has more than one defect, the one
+/// reported is the first in document order, a rule that relates two fields is checked after the
+/// own rules of both and is reported at the earlier field, and a repeated `group_by` key is
+/// `invalid` at `group_by[i]`. One table, each row a body with its defect(s) and the `code` and
+/// path the daemon answers: `scale: {min 1, max 0}` at `scale.max` (the own rule of `max` comes
+/// before the relation); `{min 3, max 2}` at `scale.min` (the relation, at the earlier field);
+/// a custom rule with a bad `name` and a bad `target` at the name; a cron with an unknown
+/// timezone and a schedule that never occurs (31 February) at `timezone`; a repeated key of
+/// `group_by` at its second place for `GET /v2/usage` (comma list and repeated parameter) and
+/// `POST /v2/usage:costs`. Control: nothing was committed by the refusals, and each defect alone
+/// is reported at its own field (the two cron defects separately: `timezone`, `schedule`).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn decision63_the_first_defect_in_validation_order_is_the_one_reported() {
+    let (mut c, v2) = one(tid(4)).await;
+    let before = dump(&v2).await;
+    let mut failures: Vec<String> = Vec::new();
+    let mut check = |label: &str, r: &Resp, path: &str| {
+        failures.extend(want(label, r, 400, "invalid", path, ""));
+    };
+
+    // The scale object of an app.
+    let custom = |name: &str, target: i64| {
+        json!({"max": 3, "rules": [{"type": "custom", "name": name, "target": target,
+                                    "source": "external"}]})
+    };
+    let scales: Vec<(&str, Value, &str)> = vec![
+        ("min 1, max 0", json!({"min": 1, "max": 0}), "scale.max"),
+        ("min 3, max 2", json!({"min": 3, "max": 2}), "scale.min"),
+        (
+            "custom rule, bad name and bad target",
+            custom("1x", 0),
+            "scale.rules[0].name",
+        ),
+        (
+            "control: custom rule, bad target only",
+            custom("q", 0),
+            "scale.rules[0].target",
+        ),
+        (
+            "control: custom rule, bad name only",
+            custom("1x", 5),
+            "scale.rules[0].name",
+        ),
+    ];
+    for (label, scale, path) in &scales {
+        let mut body = base();
+        body["scale"] = scale.clone();
+        let r = v2.put("/v2/apps/x", body).await;
+        check(label, &r, path);
+    }
+
+    // A cron: an unknown timezone and a schedule that never occurs.
+    let cron = |schedule: &str, timezone: &str| {
+        json!({"cron_id": "v", "schedule": schedule, "timezone": timezone,
+               "pod_spec": {"image": "shop/web:1", "cpu": 0.05, "memory": 16 * MIB}})
+    };
+    for (label, schedule, timezone, path) in [
+        (
+            "cron, bad timezone and never-occurring schedule",
+            "0 0 31 2 *",
+            "Mars/Base",
+            "timezone",
+        ),
+        (
+            "control: cron, bad timezone only",
+            "0 3 * * *",
+            "Mars/Base",
+            "timezone",
+        ),
+        (
+            "control: cron, never-occurring schedule only",
+            "0 0 31 2 *",
+            "Europe/Madrid",
+            "schedule",
+        ),
+    ] {
+        let r = v2.put("/v2/crons/v", cron(schedule, timezone)).await;
+        check(label, &r, path);
+    }
+
+    // A repeated `group_by` key, for usage and for costs.
+    let range = [("start", "2026-12-01"), ("end", "2026-12-04")];
+    let usage = |group_by: &[&'static str]| {
+        let mut q: Vec<(&str, &str)> = range.to_vec();
+        q.extend(group_by.iter().map(|g| ("group_by", *g)));
+        let v2 = v2.clone();
+        async move { v2.call("GET", "/v2/usage").queries(&q).send().await }
+    };
+    check(
+        "usage, group_by=app_id,app_id",
+        &usage(&["app_id,app_id"]).await,
+        "group_by[1]",
+    );
+    check(
+        "usage, group_by=app_id&group_by=kind&group_by=app_id",
+        &usage(&["app_id", "kind", "app_id"]).await,
+        "group_by[2]",
+    );
+    let sheet = json!({"currency": "USD", "rules": [
+        {"match": {}, "cpu_core_hour": "1", "memory_gib_hour": "1", "disk_gib_month": "1"}]});
+    let costs = |group_by: Value| {
+        let (v2, sheet) = (v2.clone(), sheet.clone());
+        async move {
+            v2.post(
+                "/v2/usage:costs",
+                json!({"start": "2026-12-01", "end": "2026-12-04", "group_by": group_by,
+                       "prices": sheet}),
+            )
+            .await
+        }
+    };
+    check(
+        "costs, [app_id, app_id]",
+        &costs(json!(["app_id", "app_id"])).await,
+        "group_by[1]",
+    );
+    check(
+        "costs, [kind, app_id, kind]",
+        &costs(json!(["kind", "app_id", "kind"])).await,
+        "group_by[2]",
+    );
+    let ok = usage(&["app_id,kind"]).await;
+    assert_eq!(
+        ok.status,
+        200,
+        "control: two different keys are accepted: {}",
+        ok.summary()
+    );
+
+    assert!(
+        failures.is_empty(),
+        "{} wrong refusals:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+    assert_eq!(
+        dump(&v2).await,
+        before,
+        "a refused request changed the state"
+    );
+    c.shutdown_all().await;
+}
+
 /// EDGE-011, EDGE-013 (legal neighbours), v2.md §7.1: the valid twin of each rule is accepted,
 /// so a refusal above is about the defect and not about the shape of the call. Every app is
 /// deployed with `scale: 0` where it would otherwise need room.

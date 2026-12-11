@@ -4,7 +4,8 @@
 //! - [`group`]: this file's tests share six address ranges (test ids 60-65, DECISIONS.md point
 //!   19), so tests that use the same id take one lock and run one after the other.
 //! - [`capture_logs`] / [`captured_logs`]: the daemon's `tracing` output at DEBUG level, kept in
-//!   memory for the whole test process (the other tests print WARN and above only).
+//!   memory for the whole test process from the moment a test switches it on (the process's one
+//!   subscriber, installed by `init_tracing`, carries the capture layer for every test).
 //! - [`canary`], [`forms`], [`find_leaks`], [`Seen`]: planting a unique value and looking for
 //!   it, in every encoding SEC-204 names, in captured answers, logs and files.
 //! - `impl V2`: one-line calls for secrets, registries, `images:resolve` and events.
@@ -18,6 +19,7 @@ use super::v2::*;
 use nabedra_container_apps::types::{Command, Outcome, WebhookCommand};
 use serde_json::{Value, json};
 use std::io::Write;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -64,6 +66,9 @@ pub fn admin_of(c: &Cluster, idx: usize) -> V2 {
 
 static LOGS: OnceLock<Arc<Mutex<Vec<u8>>>> = OnceLock::new();
 
+/// Whether the capture layer keeps events. Switched on by [`capture_logs`], never off.
+static CAPTURING: AtomicBool = AtomicBool::new(false);
+
 struct LogWriter(Arc<Mutex<Vec<u8>>>);
 
 impl Write for LogWriter {
@@ -76,25 +81,62 @@ impl Write for LogWriter {
     }
 }
 
-/// Installs a global `tracing` subscriber at DEBUG that appends to memory. Idempotent. It must
-/// run before the harness's own `init_tracing` (which `Cluster::new` calls), or the harness's
-/// WARN-only subscriber wins and nothing is captured: [`group`] does it.
+fn log_buffer() -> &'static Arc<Mutex<Vec<u8>>> {
+    LOGS.get_or_init(|| Arc::new(Mutex::new(Vec::new())))
+}
+
+/// Installs the process's one `tracing` subscriber (called once, by `super::init_tracing`, which
+/// every `Cluster::new` runs): a WARN-only layer to the test output, and the capture layer, which
+/// keeps every event at DEBUG and up from every crate in memory once [`capture_logs`] has
+/// switched it on. A process can set its global subscriber only once, whichever test gets there
+/// first; the capture layer is therefore part of that one subscriber for every test, and the
+/// decision to keep events is a flag, so a test that starts after another test's cluster still
+/// captures.
+pub(super) fn install_subscriber() {
+    use tracing_subscriber::Layer;
+    use tracing_subscriber::filter::{LevelFilter, filter_fn};
+    use tracing_subscriber::layer::SubscriberExt;
+    use tracing_subscriber::util::SubscriberInitExt;
+    let sink = log_buffer().clone();
+    let capture = tracing_subscriber::fmt::layer()
+        .with_ansi(false)
+        .with_writer(move || LogWriter(sink.clone()))
+        .with_filter(filter_fn(|meta| {
+            CAPTURING.load(Ordering::Relaxed) && *meta.level() <= tracing::Level::DEBUG
+        }));
+    let shown = tracing_subscriber::fmt::layer()
+        .with_test_writer()
+        .with_filter(LevelFilter::WARN);
+    let _ = tracing_subscriber::registry()
+        .with(shown)
+        .with(capture)
+        .try_init();
+}
+
+/// Starts keeping the daemon's `tracing` output at DEBUG and up, from every crate, in memory
+/// (everything logged from now on by every test of the process). Idempotent, and independent of
+/// which test of the process started a cluster first: the subscriber is installed here if no
+/// test has installed it yet (see [`install_subscriber`]). Panics if another subscriber was set
+/// as the process default (the capture would be empty).
 pub fn capture_logs() {
-    LOGS.get_or_init(|| {
-        let buf = Arc::new(Mutex::new(Vec::new()));
-        let sink = buf.clone();
-        let _ = tracing_subscriber::fmt()
-            .with_max_level(tracing::Level::DEBUG)
-            .with_writer(move || LogWriter(sink.clone()))
-            .try_init();
-        buf
-    });
+    super::init_tracing();
+    CAPTURING.store(true, Ordering::SeqCst);
+    // a lookup that cannot work must say so now, not at the end of a ten-minute scenario
+    let marker = format!("capture-logs-marker-{}", uuid::Uuid::new_v4().simple());
+    tracing::debug!("{marker}");
+    assert!(
+        captured_logs().contains(&marker),
+        "the process's tracing subscriber is not the harness's: nothing is captured"
+    );
 }
 
 /// Everything the daemons of this test process logged since [`capture_logs`].
 pub fn captured_logs() -> String {
-    let buf = LOGS.get().expect("capture_logs() has not run");
-    String::from_utf8_lossy(&buf.lock().unwrap()).into_owned()
+    assert!(
+        CAPTURING.load(Ordering::SeqCst),
+        "capture_logs() has not run"
+    );
+    String::from_utf8_lossy(&log_buffer().lock().unwrap()).into_owned()
 }
 
 // ───────────────────────────── canaries ─────────────────────────────
