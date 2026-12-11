@@ -150,12 +150,20 @@ one process; the `-v` text names each test); `logs/handler/pytest.log` and `juni
 
 ## SDK, handler, live
 
-* `run_sdk.sh <out-dir> [--python <interpreter>]... [--resume] [--list-only]`: runs `python sdk_driver.py
+* `run_sdk.sh <out-dir> [--python <interpreter>]... [--slow] [--mypy <exe>] [--pythons <a:b>] [--old-python <exe>]
+  [--only <regex>] [--resume] [--list-only]`: runs `python sdk_driver.py
   <module>` with the current directory `sdk/python/tests`, as `python -m unittest -v <module>` is documented
   to run (same loader, same verbose text); `tests/live` is not run. The driver also writes one JSON line per test, so each
   row has its own time, and expected failures and skips carry their reason (an expected failure's reason is
   the comment or docstring above the test). The interpreter version is in `variant` (two interpreters of the
-  same version are refused). Default interpreter: `python3`. The tests import the package from `sdk/python/src`
+  same version are refused). Default interpreter: `python3`. Some SDK tests skip unless a switch is set
+  (and the skip reason says which): `--slow` sets `NCA_SLOW=1` (the 30 s and 45 s real waits of PYFT-002 and
+  PYFT-009; rows get `full=1`, the SDK's counterpart of `--full`: run the suite a second time with it),
+  `--mypy` sets `NCA_MYPY` (PYCMP-007), `--pythons` sets `NCA_PYTHONS` (more interpreters for the wheel
+  install check, PYCMP-005) and `--old-python` sets `NCA_OLD_PYTHON`. The runner removes every `NCA_*`
+  variable from the environment otherwise, so these skips cannot be lifted by accident. A test marked
+  `expectedFailure` that passes is an `unexpected-success` row (unittest counts it as a failed run).
+  `--only` selects test files by name (without `.py`). The tests import the package from `sdk/python/src`
   unless an installed copy exists, which wins: use interpreters without `nabedra_container_apps` installed (the
   log's first lines say which copy ran). A file whose process dies or hangs gives every one of its tests a
   `fail` or `timeout` row.
@@ -250,7 +258,10 @@ tests use real clocks, so they do not shrink with more CPUs.
   7 hours with 4 lanes** and **4 to 5 hours with 6 lanes**, if the machine does nothing else; the longest test
   (about 20 minutes) bounds the end. Six lanes of in-process clusters on 16 CPUs shared with other work
   can slow every test by half or more, which is why the range is wide.
-* SDK: the suite takes "a few minutes" per interpreter (775 tests in 29 files). Handler: about a minute.
+* SDK: 775 tests in 29 files; 11 minutes on Python 3.11 on the loaded machine (the sample run; the slowest
+  files are `test_transport` 150 s, `test_gap_b` 120 s, `test_gap_a` 67 s), so about 11 minutes per
+  interpreter, plus the same again with `--slow`. Handler: 29 tests, 2.4 minutes in the sample run
+  (the handoff measured 66 s on a quiet machine).
 * Rerun of failed tests: one test at a time, so a failed 20-minute test costs 20 minutes.
 
 A whole campaign is therefore roughly **7 to 9 hours at 4 lanes, 5 to 7 at 6**, plus build time (50 minutes

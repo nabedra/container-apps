@@ -70,6 +70,22 @@ def py_env() -> tuple[dict, list[str]]:
     return env, stripped
 
 
+def sdk_env(base: dict, settings: dict, full: bool) -> dict:
+    """The environment of an SDK test process: the knobs the SDK tests read (NCA_SLOW, NCA_MYPY, NCA_PYTHONS,
+    NCA_OLD_PYTHON) are set only from the run's options; --slow is the `full` setting."""
+    env = dict(base)
+    if full:
+        env["NCA_SLOW"] = "1"
+    for key, name in (("mypy", "NCA_MYPY"), ("pythons", "NCA_PYTHONS"), ("old_python", "NCA_OLD_PYTHON")):
+        if settings.get(key):
+            env[name] = settings[key]
+    return env
+
+
+def settings_file(out: Path) -> Path:
+    return out / "sdk-settings.json"
+
+
 def interp_info(py: str) -> str:
     r = subprocess.run([py, "-c", "import platform,sys;print(platform.python_implementation()+' '+platform.python_version())"],
                        capture_output=True, text=True)
@@ -118,6 +134,9 @@ def cmd_sdk_run(a) -> None:
     out, repo = Path(a.out).resolve(), Path(a.repo).resolve()
     commit = lib.commit_label(repo) if not a.list_only else lib.head_commit(repo)
     env, stripped = py_env()
+    full = bool(a.slow)
+    settings = {"mypy": a.mypy, "pythons": a.pythons, "old_python": a.old_python}
+    env = sdk_env(env, settings, full)
     interps = a.python or ["python3"]
     variants = {}
     for py in interps:
@@ -132,18 +151,21 @@ def cmd_sdk_run(a) -> None:
     plan = lib.read_tsv(out / "plan-sdk.tsv")
     planned_by_file: dict[str, list[str]] = {}
     for r in plan:
-        planned_by_file.setdefault(r["file"], []).append(r["test"])
+        if not a.only or re.search(a.only, r["file"][:-3]):
+            planned_by_file.setdefault(r["file"], []).append(r["test"])
     other = {r["commit"] for r in lib.read_rows(out)} - {commit}
     if other:
         sys.exit(f"campaign: results.tsv already holds rows of other commits {sorted(other)}; use a new out-dir")
-    done = {(r["file"], r["test"], r.get("variant", "")) for r in lib.read_rows(out) if r["suite"] == "sdk" and r["commit"] == commit}
+    done = {(r["file"], r["test"], r.get("variant", "")) for r in lib.read_rows(out)
+            if r["suite"] == "sdk" and r["commit"] == commit and r["full"] == str(int(full))}
+    settings_file(out).write_text(json.dumps(settings))
     with lib.locked(out):
         with open(interpreters_file(out), "a") as fh:
             for v, py in variants.items():
                 fh.write(f"{v}\t{py}\n")
     tests_dir = repo / "sdk" / "python" / "tests"
     lib.update_run_json(out, lambda d: d.setdefault("runs", []).append({
-        "suite": "sdk", "started": lib.now_iso(), "interpreters": {v: interp_info(p) for v, p in variants.items()},
+        "suite": "sdk", "started": lib.now_iso(), "full": int(full), "settings": settings, "interpreters": {v: interp_info(p) for v, p in variants.items()},
         "command": a.command_line, "resume": bool(a.resume), "timeout_secs": a.timeout_secs, "env_removed": stripped}))
     counts: dict[str, int] = {}
     for v, py in variants.items():
@@ -154,12 +176,12 @@ def cmd_sdk_run(a) -> None:
                 sys.exit(f"campaign: {f} already has rows for interpreter {v} at this commit; use --resume (a test runs once)")
             if len(have) == len(tests):
                 continue
-            rel = f"logs/sdk/{v}/{mod}.log"
-            jsonl = out / "logs" / "sdk" / v / f"{mod}.jsonl"
+            rel = f"logs/sdk/{v}/{mod}.full{int(full)}.log"
+            jsonl = out / "logs" / "sdk" / v / f"{mod}.full{int(full)}.jsonl"
             jsonl.parent.mkdir(parents=True, exist_ok=True)
             jsonl.unlink(missing_ok=True)
             cmd = [py, str(DRIVER), "--jsonl", str(jsonl), mod]
-            header = (f"### nca-campaign suite=sdk file={f} interpreter={v} attempt=1\n### command: cd {tests_dir} && {' '.join(cmd)}\n"
+            header = (f"### nca-campaign suite=sdk file={f} interpreter={v} attempt=1 full={int(full)} settings={json.dumps(settings)}\n### command: cd {tests_dir} && {' '.join(cmd)}\n"
                       f"### commit: {commit}\n### timeout: {a.timeout_secs}s\n### started: {lib.now_iso()}\n")
             rc, timed_out, secs = run_process(cmd, tests_dir, env, out / rel, header, a.timeout_secs)
             seen = {}
@@ -176,7 +198,7 @@ def cmd_sdk_run(a) -> None:
                 if (ff, t, v) in done:
                     continue
                 lib.append_row(out, {"suite": "sdk", "file": ff, "test": t, "attempt": 1, "result": j["result"], "seconds": f"{j['seconds']:.3f}",
-                                     "full": 0, "reason": j["reason"], "log": rel, "commit": commit, "variant": v})
+                                     "full": int(full), "reason": j["reason"], "log": rel, "commit": commit, "variant": v})
                 counts[j["result"]] = counts.get(j["result"], 0) + 1
             for tid, t in ids.items():
                 if tid in seen or (f, t, v) in done:
@@ -184,7 +206,7 @@ def cmd_sdk_run(a) -> None:
                 res = "timeout" if timed_out else "fail"
                 why = f"no result: the process was killed after {a.timeout_secs} s" if timed_out else f"no result reported (exit {rc}; a setUpClass or an import failure?)"
                 lib.append_row(out, {"suite": "sdk", "file": f, "test": t, "attempt": 1, "result": res, "seconds": f"{secs:.3f}",
-                                     "full": 0, "reason": why, "log": rel, "commit": commit, "variant": v})
+                                     "full": int(full), "reason": why, "log": rel, "commit": commit, "variant": v})
                 counts[res] = counts.get(res, 0) + 1
             print(f"[{v}] {f}: {len(seen)} reported, exit {rc}, {secs:.1f}s", flush=True)
     lib.update_run_json(out, lambda d: d["runs"][-1].update({"finished": lib.now_iso(), "counts": counts, "tree_dirty_after": bool(lib.tree_dirty(repo))}))
@@ -331,11 +353,13 @@ def cmd_rerun(a) -> None:
                 print(f"SKIPPED  sdk {r['file']}::{r['test']}: interpreter {v} is not in interpreters.tsv")
                 continue
             tests_dir = repo / "sdk" / "python" / "tests"
-            rel = f"logs/sdk/{v}/{mod}.{safe}.a2.log"
-            jsonl = out / "logs" / "sdk" / v / f"{mod}.{safe}.a2.jsonl"
+            rel = f"logs/sdk/{v}/{mod}.{safe}.full{r['full']}.a2.log"
+            jsonl = out / "logs" / "sdk" / v / f"{mod}.{safe}.full{r['full']}.a2.jsonl"
             jsonl.unlink(missing_ok=True)
             cmd = [py, str(DRIVER), "--jsonl", str(jsonl), f"{mod}.{r['test']}"]
             cwd = tests_dir
+            saved = json.loads(settings_file(out).read_text()) if settings_file(out).exists() else {}
+            env = sdk_env(py_env()[0], saved, r["full"] == "1")
         else:
             py, env2 = handler_python(argparse.Namespace(venv=a.venv, pytest_path=a.pytest_path))
             env = env2
@@ -358,7 +382,7 @@ def cmd_rerun(a) -> None:
                 if jr:
                     result, reason, secs = jr[0]["result"], jr[0]["reason"], jr[0]["seconds"]
         lib.append_row(out, {"suite": r["suite"], "file": r["file"], "test": r["test"], "attempt": 2, "result": result, "seconds": f"{secs:.3f}",
-                             "full": 0, "reason": reason, "log": rel, "commit": commit, "variant": r.get("variant", "")})
+                             "full": int(r["full"]), "reason": reason, "log": rel, "commit": commit, "variant": r.get("variant", "")})
         print(f"{result.upper():8} {r['suite']} {r['file']}::{r['test']} attempt 2: {secs:.1f}s (attempt 1: {r['result']})", flush=True)
     sys.exit(4 if refused else 0)
 
@@ -377,6 +401,11 @@ def main() -> None:
     p = sub.add_parser("sdk-run")
     common(p)
     p.add_argument("--python", action="append")
+    p.add_argument("--slow", action="store_true", help="NCA_SLOW=1 (the 30 s and 45 s real waits); rows get full=1")
+    p.add_argument("--mypy", default="", help="a mypy executable (NCA_MYPY)")
+    p.add_argument("--pythons", default="", help="more interpreters for the install checks, os.pathsep separated (NCA_PYTHONS)")
+    p.add_argument("--old-python", default="", help="NCA_OLD_PYTHON")
+    p.add_argument("--only", default="", help="regular expression on the test file's name without .py")
     p.add_argument("--resume", action="store_true")
     p.add_argument("--list-only", action="store_true")
     p.set_defaults(fn=cmd_sdk_run)

@@ -61,8 +61,16 @@ def main() -> None:
         print("none")
     for r in sorted(bad, key=lambda r: (r["suite"], r["file"], r["test"])):
         v = f" [{r['variant']}]" if r.get("variant") else ""
-        print(f"{r['result'].upper():8} {r['suite']} {r['file']}::{r['test']}{v} full={r['full']} attempt {r['attempt']} {r['seconds']}s\n"
+        secs = f"{r['seconds']}s" if r["seconds"] else "-"
+        print(f"{r['result'].upper():8} {r['suite']} {r['file']}::{r['test']}{v} full={r['full']} attempt {r['attempt']} {secs}\n"
               f"         log {r['log']}  {r['reason']}")
+
+    print("\n== Unexpected successes (marked expectedFailure, but passed; unittest counts them as a failed run) ==")
+    unexp = [r for r in last.values() if r["result"] == "unexpected-success"]
+    if not unexp:
+        print("none")
+    for r in sorted(unexp, key=lambda r: (r["file"], r["test"])):
+        print(f"{r['suite']} {r['file']}::{r['test']} [{r.get('variant', '')}] log {r['log']}")
 
     print("\n== Twenty slowest tests ==")
     timed = [r for r in last.values() if r["seconds"] not in ("", None) and r["result"] not in ("ignored",)]
