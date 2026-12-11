@@ -69,6 +69,8 @@ say() { printf '%s %s\n' "$(date -u +%H:%M:%S)" "$*" | tee -a "$OUT"; }
 mono() { awk '{ print $1 }' /proc/uptime; }
 since() { awk -v a="$1" -v b="$(mono)" 'BEGIN { printf "%.1f", b - a }'; }
 vmssh() { "$VM" ssh "$@"; }
+# the guest's seconds since its kernel started (ssh joins its arguments, so the awk program is one string)
+guest_uptime() { vmssh "awk '{ print \$1 }' /proc/uptime"; }
 inner() { vmssh "LIVE_PREFIX=$LIVE_PREFIX \$HOME/live/rec020-inner.sh $(printf '%q ' "$@")"; }
 
 FAILS=0
@@ -88,7 +90,7 @@ record() { # OP ROUND KIND RESULT READY SSH
 	printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5" "$6" >>"$RESULTS"
 }
 result_of() { printf '%s\n' "$LAST_OUT" | grep -q '^PASS' && echo PASS || echo FAIL; }
-ready_of() { printf '%s\n' "$LAST_OUT" | awk '$1 == "READY" { print $3 }'; }
+ready_of() { printf '%s\n' "$LAST_OUT" | awk '$1 == "READY" { print $NF }'; }
 
 # ── the binary and the commit ───────────────────────────────────────────────────────────────
 
@@ -124,7 +126,7 @@ reboot_vm() {
 	local kind=$1 round=$2 bid0 bid1 up pid0 pid1 t0 deadline
 	bid0=$(vmssh cat /proc/sys/kernel/random/boot_id)
 	pid0=$(cat "$VM_DIR/qemu.pid")
-	say "host reboot $round ($kind): boot id $bid0 qemu pid $pid0, uptime $(vmssh cut -d' ' -f1 /proc/uptime)"
+	say "host reboot $round ($kind): boot id $bid0 qemu pid $pid0, uptime $(guest_uptime) s"
 	t0=$(mono)
 	if [ "$kind" = clean ]; then
 		timeout 30 "$VM" ssh 'sudo systemctl reboot' >/dev/null 2>&1 || true
@@ -142,9 +144,9 @@ reboot_vm() {
 	done
 	SSH_UP=$(since "$t0")
 	pid1=$(cat "$VM_DIR/qemu.pid")
-	up=$(vmssh cut -d' ' -f1 /proc/uptime)
+	up=$(guest_uptime)
 	say "host reboot $round ($kind): SSH answers $SSH_UP s after the command; new boot id $bid1 (was $bid0); guest uptime ${up} s (restarted); qemu pid $pid1 (was $pid0: $([ "$pid0" = "$pid1" ] && echo same || echo restarted))"
-	awk -v u="$up" -v s="$SSH_UP" 'BEGIN { exit !(u + 0 <= s + 5) }' || { say "FAIL REC-020 host reboot $round ($kind): the guest's uptime ${up} s is longer than the time since the command ($SSH_UP s)"; return 1; }
+	[ -n "$up" ] && awk -v u="$up" -v s="$SSH_UP" 'BEGIN { exit !(u + 0 <= s + 5) }' || { say "FAIL REC-020 host reboot $round ($kind): the guest's uptime ${up} s is longer than the time since the command ($SSH_UP s)"; return 1; }
 	return 0
 }
 
