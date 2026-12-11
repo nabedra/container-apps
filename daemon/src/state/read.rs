@@ -46,6 +46,10 @@ pub(crate) struct ViewCoreSource {
     pub apps: BTreeMap<String, String>,
     pub pods: BTreeMap<(String, String), String>,
     pub retired_pods: BTreeMap<(String, String), u64>,
+    /// The stop gates of this machine's allocations (decision 55).
+    pub stop_gates: Vec<super::alloc::StopGateRow>,
+    /// The withdrawal index of the newest stop gate that waits for other machines.
+    pub stop_gate_at: LogIndex,
 }
 
 /// A named cell and the machine and placement rows from the same committed snapshot.
@@ -79,7 +83,10 @@ impl StateReader {
 
     /// Everything the I/O-free cores need, read in one transaction.
     pub fn snapshot(&self) -> Result<ClusterSnapshot> {
-        self.read(Self::snapshot_from)
+        let mut snap = self.read(Self::snapshot_from)?;
+        // Decision 56: the leader's liveness view (leader memory; empty elsewhere).
+        super::machines::fill_liveness(self, &mut snap);
+        Ok(snap)
     }
 
     fn cell_view_from(c: &Connection, row: ResourceRow) -> Result<CellView> {
@@ -328,6 +335,13 @@ impl StateReader {
     }
 
     pub(crate) fn job_inputs(&self) -> Result<(ClusterSnapshot, Vec<JobRunId>)> {
+        let (mut snap, stops) = self.job_inputs_committed()?;
+        // Decision 56: run attempts go only to machines the leader knows alive.
+        super::machines::fill_liveness(self, &mut snap);
+        Ok((snap, stops))
+    }
+
+    fn job_inputs_committed(&self) -> Result<(ClusterSnapshot, Vec<JobRunId>)> {
         self.read(|c| {
             let active: bool = c
                 .prepare_cached("SELECT EXISTS(SELECT 1 FROM run WHERE done = 0)")?
@@ -720,6 +734,8 @@ impl StateReader {
                 apps: app_specs,
                 pods: pod_specs,
                 retired_pods,
+                stop_gates: super::alloc::stop_gates(c, Some(machine), false)?,
+                stop_gate_at: db::u(db::meta_get(c, super::alloc::STOP_GATE_AT)?),
                 secret_pins: {
                     let mut query = c.prepare_cached(
                         "SELECT p.instance, p.generation, p.spec FROM allocation a
@@ -1914,7 +1930,8 @@ fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
     let mut st = c.prepare_cached(
         "SELECT r.id, r.app, r.job, r.cron, r.scheduled_at, j.attempt, j.state, a.machine, a.started_at,
                 (SELECT COUNT(*) FROM job_run p WHERE p.id = r.id AND p.attempt < j.attempt
-                   AND p.state = 'cancelled')
+                   AND p.state = 'cancelled'),
+                r.spec
          FROM run r
          LEFT JOIN job_run j ON j.id = r.id
               AND j.attempt = (SELECT MAX(attempt) FROM job_run WHERE id = r.id)
@@ -1933,11 +1950,31 @@ fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
             r.get::<_, Option<String>>(7)?,
             r.get::<_, Option<i64>>(8)?,
             r.get::<_, Option<i64>>(9)?,
+            r.get::<_, Option<String>>(10)?,
         ))
     })?;
     let mut out = Vec::new();
     for r in rows {
-        let (id, app, job, cron, scheduled_at, attempt, state, machine, started_at, preempted) = r?;
+        let (
+            id,
+            app,
+            job,
+            cron,
+            scheduled_at,
+            attempt,
+            state,
+            machine,
+            started_at,
+            preempted,
+            spec,
+        ) = r?;
+        // COR-217: what a cron run pinned at its creation.
+        let spec = spec
+            .map(|s| {
+                serde_json::from_str::<super::RunSpec>(&s)
+                    .map_err(|e| Error::internal(format!("bad stored spec of run {id}: {e}")))
+            })
+            .transpose()?;
         out.push(ActiveRun {
             app,
             job,
@@ -1954,6 +1991,7 @@ fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
                 _ => None,
             },
             preempted: preempted.and_then(|n| u32::try_from(n).ok()).unwrap_or(0),
+            spec,
         });
     }
     Ok(out)
@@ -2261,6 +2299,11 @@ impl StateReader {
     /// The usage report sequence committed for `machine` (0 before its first report).
     pub fn usage_committed_seq(&self, machine: MachineId) -> Result<u64> {
         self.read(|c| super::usage::report_seq(c, machine))
+    }
+
+    /// The committed stops `machine` must reconcile its meters to (`usage::UsageStop`).
+    pub fn usage_stops(&self, machine: MachineId) -> Result<Vec<crate::usage::UsageStop>> {
+        self.read(|c| super::usage::stops(c, machine))
     }
 
     /// Every machine's committed usage report sequence.

@@ -23,6 +23,8 @@ mod gap;
 mod mach;
 #[path = "support/v2_membership.rs"]
 mod mem;
+#[path = "support/v2_restore.rs"]
+mod rh;
 mod support;
 
 use gap::Role;
@@ -40,6 +42,17 @@ use support::wait_until;
 
 const GIB: u64 = 1 << 30;
 const MIB: u64 = 1 << 20;
+
+/// Declares one test per extra part of a seeded test that is split to stay under 25 minutes: each
+/// calls `$helper(part)`.
+macro_rules! parts {
+    ($helper:ident, $($name:ident => $part:expr),+) => {$(
+        #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+        async fn $name() {
+            $helper($part).await
+        }
+    )+};
+}
 
 fn rev_of(v: &Value) -> u64 {
     v["revision"]
@@ -172,12 +185,12 @@ async fn cor007_init_creates_a_one_voter_cluster_that_runs_its_first_app() {
 /// the second join returning, `voter_ids` through each of the three machines equals the three
 /// machine ids and a leader is named; then one deploy through each machine's endpoint (in a seeded
 /// order) returns a deployment whose revision is above the previous one, and every app comes up.
-/// 3 seeds (the record asks for 50; each seed is a fresh three-node cluster of about 20 s).
-/// Negative control: after the first join (two controllers) the voter list still has one voter,
-/// so the check does fail on a cluster that has not reached three.
+/// Seeds: 3 by default, the record's 50 with `NCA_FULL=1` (each seed is a fresh three-node
+/// cluster, one after the other). Negative control: after the first join (two controllers) the
+/// voter list still has one voter, so the check does fail on a cluster that has not reached three.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor011_three_enrolled_controllers_show_three_voters_and_every_endpoint_deploys() {
-    for seed in 0..3u64 {
+    for seed in 0..gap::count(3, 50) as u64 {
         let mut rng = Rng::new(0xC011 + seed);
         let mut f = gap::fleet(5, 3).await;
         gap::join(&mut f, 1, Role::Controller, false, None).await;
@@ -246,11 +259,22 @@ async fn cor011_three_enrolled_controllers_show_three_voters_and_every_endpoint_
 /// or a standby, the cluster has one voter until three controllers have joined and then three
 /// voters, standbys appear only from the fourth controller, and the voters the machines report
 /// equal the ones `GET /v2/cluster/status` lists. Then a voter leaves: the standby takes its seat
-/// and the bounds hold again. 2 seeds (the record asks for 12 machines and 100 seeds; a node costs
-/// about 3 s to join). Negative control: the oracle `bound_violation` is applied to states that
-/// break each bound (four voters, three standbys, a worker among the standbys) and must flag them.
+/// and the bounds hold again. The record's 12 machines (eleven joiners: eight controllers and three
+/// workers). Seeds: 2 by default, the record's 100 with `NCA_FULL=1`, split into 2 parts of 50
+/// (about 22 s a seed, so about 18 minutes a part; the second is `coo012_..._part_b`; the parts
+/// share a lane, so run one at a time). Negative control: the oracle `bound_violation` is applied
+/// to states that break each bound (four voters, three standbys, a worker among the standbys) and
+/// must flag them.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn coo012_voter_set_is_bounded_and_no_worker_is_admitted() {
+    coo012_part(0).await;
+}
+
+parts!(coo012_part,
+    coo012_voter_set_is_bounded_part_b => 1
+);
+
+async fn coo012_part(part: u64) {
     // Negative control of the oracle.
     let none = BTreeSet::new();
     let mut bad = gap::Roles::default();
@@ -269,17 +293,22 @@ async fn coo012_voter_set_is_bounded_and_no_worker_is_admitted() {
     );
     assert!(gap::bound_violation(&bad, &none).is_none(), "a legal state");
 
-    for seed in 0..2u64 {
+    let seeds = gap::part_range(2, 100, 2, part);
+    if seeds.is_empty() {
+        gap::not_run("COO-012");
+        return;
+    }
+    for seed in seeds {
         coo012_seed(seed).await;
     }
 }
 
 async fn coo012_seed(seed: u64) {
     let mut rng = Rng::new(0xC0012 + seed);
-    let mut order = vec![Role::Controller; 6];
-    order.extend([Role::Worker; 2]);
+    let mut order = vec![Role::Controller; 8];
+    order.extend([Role::Worker; 3]);
     gap::shuffle(&mut order, &mut rng);
-    let mut f = gap::fleet(2, 9).await;
+    let mut f = gap::fleet(2, 12).await;
     let mut joined = vec![0usize];
     let mut workers: BTreeSet<usize> = BTreeSet::new();
     let mut controllers = 1usize;
@@ -521,11 +550,19 @@ async fn step(
 /// the newest committing call (joins and a leave commit none), `voter_ids` equals the voters the
 /// machines report, `leader_id` is the machine that names itself leader, `quorum_available` is
 /// true, and `machine_count`, `app_count`, `pod_count` equal the lengths of the full machine, app
-/// and pod lists and the truth the test knows. 1 run of 10 steps (the record asks for 20 seeds).
+/// and pod lists and the truth the test knows. Runs of the 10 steps (each on a fresh cluster):
+/// 1 by default, the record's 20 with `NCA_FULL=1` (about 8 s a run, so under 3 minutes).
 /// Negative control: the lengths are also compared with the known truth, so a count that were
 /// stuck at its previous value fails the step that changed it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor125_status_equals_committed_state_after_each_of_ten_steps() {
+    for run in 0..gap::count(1, 20) as u64 {
+        cor125_run(run).await;
+    }
+}
+
+async fn cor125_run(run: u64) {
+    eprintln!("COR-125 run {run}");
     let mut f = gap::fleet(6, 5).await;
     let mut nodes = vec![0usize];
     step(&f, "1 init", &nodes, 1, 0, 0, None).await;
@@ -850,13 +887,28 @@ fn gapp(id: &str, tag: u32, scale: u32) -> AppJson {
 /// containers that carry the allocation labels with the allocation rows committed on the three
 /// voters: no container runs for an allocation neither read of the rows lists (read before and
 /// after the containers) and no machine holds two containers for one slot and generation. Non
-/// vacuous: at least 50 container starts per seed and at least 100 samples. 2 seeds (the record
-/// asks for 100; a rolling update alone takes 20 s because of the 10 s healthy hold). Negative
-/// control: the judge is run on a container whose allocation was never committed and on two
-/// containers of one allocation and must report them; the live run is the one that lists the
-/// containers of real VMs every 2 s.
+/// vacuous: at least 50 container starts per seed and at least 100 samples. Seeds: 2 by default,
+/// the record's 100 with `NCA_FULL=1`, split into 6 parts of 17 (about 59 s a seed, so about 17
+/// minutes a part; `cor066_..._part_b` to `_f`; the parts share a lane, so run one at a time; a
+/// rolling update alone takes 20 s because of the 10 s healthy hold, which is a constant of the
+/// daemon, not a timer of `NodeConfig`). Negative control:
+/// the judge is run on a container whose allocation was never committed and on two containers of
+/// one allocation and must report them; the live run is the one that lists the containers of real
+/// VMs every 2 s.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor066_a_machine_starts_only_listed_allocations_over_seeded_lifecycles() {
+    cor066_part(0).await;
+}
+
+parts!(cor066_part,
+    cor066_a_machine_starts_only_listed_allocations_part_b => 1,
+    cor066_a_machine_starts_only_listed_allocations_part_c => 2,
+    cor066_a_machine_starts_only_listed_allocations_part_d => 3,
+    cor066_a_machine_starts_only_listed_allocations_part_e => 4,
+    cor066_a_machine_starts_only_listed_allocations_part_f => 5
+);
+
+async fn cor066_part(part: u64) {
     // The oracle sees what it is meant to see.
     let key = ("ghost/main/0".to_string(), "m".to_string(), 1u64, 5u64);
     let rows = BTreeSet::from([key.clone()]);
@@ -874,7 +926,12 @@ async fn cor066_a_machine_starts_only_listed_allocations_over_seeded_lifecycles(
     let (_, doubles) = gap::judge(&[(0, key.clone()), (0, key.clone())], &rows, &rows);
     assert_eq!(doubles.len(), 1, "two containers of one allocation");
 
-    for seed in 0..2u64 {
+    let seeds = gap::part_range(2, 100, 6, part);
+    if seeds.is_empty() {
+        gap::not_run("COR-066");
+        return;
+    }
+    for seed in seeds {
         cor066_seed(seed).await;
     }
 }
@@ -1050,25 +1107,49 @@ async fn quiesce(f: &Fleet, label: &str, expected: (i64, i64)) {
 /// the middle and a second, duplicated remove); an app is scaled down with the same request sent
 /// twice under one idempotency key; an app is stopped twice; a rollout that fails to start its
 /// new pods is rolled back; a cron run attempt finishes; a machine that hosts pods is removed with
-/// `force`; and finally every app is removed. At quiescence after each path every machine's
-/// `allocated` equals the sum of the requests of its remaining allocation rows and the cluster
-/// total equals the requests of the pods the declarations still ask for (so no row outlives its
-/// instance); after the last removal it is zero. 1 run (the record asks for 50 seeds on 5 nodes);
-/// the "machine crash mid-start" fault is not injected. Negative control: the oracle `leak` flags
-/// a total one pod above the declarations, and the total is non-zero before each release.
+/// `force`; and finally every app is removed. The three faults of the record are injected: a leader
+/// restart in the middle of the failing-start path, a duplicated release (the second remove, the
+/// scale-down and the stop sent twice), and a machine crash in the middle of a start (the start is
+/// held inside the fake runtime, the machine that runs it is restarted, then the app is removed).
+/// At quiescence after each path every machine's `allocated` equals the sum of the requests of its
+/// remaining allocation rows and the cluster total equals the requests of the pods the
+/// declarations still ask for (so no row outlives its instance); after the last removal it is
+/// zero. Five nodes (three controllers and two workers). Seeds: 1 by default, the record's 50
+/// with `NCA_FULL=1`, split into 2 parts of 25 (about 43 s a seed, so about 18 minutes a part; the
+/// second is `res006_..._part_b`; the parts share a lane, so run one at a time). Negative control:
+/// the oracle `leak` flags a total one pod above the declarations, and the total is non-zero
+/// before each release.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn res006_allocated_equals_the_requests_of_the_remaining_rows_after_every_release_path() {
+    res006_part(0).await;
+}
+
+parts!(res006_part,
+    res006_allocated_equals_the_requests_part_b => 1
+);
+
+async fn res006_part(part: u64) {
     assert!(
         !gap::leak((100, 10), (100, 20)).is_empty(),
         "the oracle sees a leak"
     );
     assert!(gap::leak((1, 2), (1, 2)).is_empty());
+    let seeds = gap::part_range(1, 50, 2, part);
+    if seeds.is_empty() {
+        gap::not_run("RES-006");
+        return;
+    }
+    for seed in seeds {
+        res006_seed(seed).await;
+    }
+}
 
-    let specs = vec![Spec::exact(4.0, 4096, 50); 4];
+async fn res006_seed(seed: u64) {
+    let specs = vec![Spec::exact(4.0, 4096, 50); 5];
     let mut f = gap::sized_fleet(3, specs, 3).await;
     let world = f.c.world.clone();
     let keep = req(0.1, 64);
-    let mut rng = Rng::new(0x5E5006);
+    let mut rng = Rng::new(0x5E5006 + seed * 104_729);
 
     // The one app that stays to the end.
     let api = f.api();
@@ -1117,6 +1198,40 @@ async fn res006_allocated_equals_the_requests_of_the_remaining_rows_after_every_
     );
     world.clear_failures();
     quiesce(&f, "1: a failing start, then remove", total(&[(2, keep)])).await;
+
+    // 1b. A machine crash in the middle of a start: the start of `ms` is held inside the fake
+    // runtime, the machine that runs it is restarted, then the app is removed.
+    let ms = req(0.3, 64);
+    let hold = world.hold_start("nca-ms-main-0-");
+    api.deploy(svc("ms", 0.3, 64).image("fixture/ms:1"))
+        .await
+        .ok();
+    tokio::time::timeout(Duration::from_secs(60), hold.reached.notified())
+        .await
+        .expect("the start of ms is reached");
+    let host = *f
+        .placement("ms")
+        .await
+        .first()
+        .expect("the held start has a machine");
+    quiesce(
+        &f,
+        "1b: ms is declared, its start is held",
+        total(&[(2, keep), (1, ms)]),
+    )
+    .await;
+    f.bounce(host).await;
+    hold.release.notify_one();
+    let api = f.api();
+    mem::wait_app_ready(&api, "ms", 1).await;
+    let r = api.remove_app("ms").await;
+    assert!(r.is_success(), "{}", r.summary());
+    quiesce(
+        &f,
+        "1b: a crash in the middle of a start, then remove",
+        total(&[(2, keep)]),
+    )
+    .await;
 
     // 2. A scale down sent twice under one idempotency key.
     let n = 3 + rng.below(2) as i64;
@@ -1241,6 +1356,7 @@ async fn res006_allocated_equals_the_requests_of_the_remaining_rows_after_every_
         assert!(r.is_success(), "{}", r.summary());
     }
     quiesce(&f, "7: every app removed", (0, 0)).await;
+    eprintln!("RES-006 seed {seed}: done");
     f.shutdown().await;
 }
 
@@ -1251,12 +1367,12 @@ async fn res006_allocated_equals_the_requests_of_the_remaining_rows_after_every_
 /// `active`, with its address, role, architecture and daemon version equal to what the machine
 /// reports, `ingress` true when joined with `--ingress` and false otherwise; every machine already
 /// enrolled is full (a filler leaves 0.1 cores or less) and the app with `scale=1` that fits only
-/// the new machine has its pod ready on it within 60 s of the join. 2 seeds on 5 nodes (the
-/// record asks for 20 seeds). Negative control: before the join the probe app is not placed
-/// anywhere (nothing fits), and the new machine is absent from the list.
+/// the new machine has its pod ready on it within 60 s of the join. Seeds on 5 nodes: 2 by
+/// default, the record's 20 with `NCA_FULL=1`. Negative control: before the join the probe app is
+/// not placed anywhere (nothing fits), and the new machine is absent from the list.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor010_a_joined_machine_is_listed_with_its_facts_and_takes_the_pod_that_fits_only_it() {
-    for seed in 0..2u64 {
+    for seed in 0..gap::count(2, 20) as u64 {
         cor010_seed(seed).await;
     }
 }
@@ -1399,11 +1515,29 @@ async fn cor010_seed(seed: u64) {
 /// s it is absent from the machine list on each remaining controller, `GET` answers 404, `web` has
 /// its eight ready pods on the three others, the voters are unchanged, the fake Docker holds no
 /// running container on it, and a fifth machine that joins afterwards receives exactly the freed
-/// block. 2 seeds (the record asks for 50). Negative control: before the leave the block is held
-/// by the worker and the other three blocks are distinct from it.
+/// block. The record's "pods exit within 2 s of SIGTERM": the fake runtime ends the pods of `web` 1.5
+/// s after the stop is asked, and each container on the worker is then stopped before it is removed
+/// and removed within 5 s of its stop (the leave does not wait for the 30 s kill grace); that
+/// the host VM keeps running is the live run's. Seeds: 2 by default, the record's 50 with
+/// `NCA_FULL=1`, split into 2 parts of 25 (the second is `cor018_..._part_b`; they share a lane, so
+/// run one at a time). Negative control: before the leave the block is held by the worker and the
+/// other three blocks are distinct from it, and the worker has had no stop call.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor018_a_worker_with_pods_leaves_and_its_block_goes_to_the_next_join() {
-    for seed in 0..2u64 {
+    cor018_part(0).await;
+}
+
+parts!(cor018_part,
+    cor018_a_worker_with_pods_leaves_part_b => 1
+);
+
+async fn cor018_part(part: u64) {
+    let seeds = gap::part_range(2, 50, 2, part);
+    if seeds.is_empty() {
+        gap::not_run("COR-018");
+        return;
+    }
+    for seed in seeds {
         let mut f = Fleet::empty(6, 5, false).await;
         let opts = InitOptions {
             name: format!("t{}", f.c.test_id),
@@ -1423,7 +1557,9 @@ async fn cor018_a_worker_with_pods_leaves_and_its_block_goes_to_the_next_join() 
         f.c.wait_voters(3).await;
         gap::join(&mut f, 3, Role::Worker, false, None).await;
         let api = f.v2(0);
-        let scale = 8 + seed as u32 * 4;
+        let scale = 8 + (seed % 3) as u32 * 4;
+        f.c.world
+            .set_stop_delay("nca-web-", Duration::from_millis(1500));
         api.deploy(svc("web", 0.1, 64).scale(scale)).await.ok();
         mem::wait_app_ready(&api, "web", scale as u64).await;
         let on_worker = f.pods_on(3).await;
@@ -1449,6 +1585,16 @@ async fn cor018_a_worker_with_pods_leaves_and_its_block_goes_to_the_next_join() 
             "seed {seed}: the worker's block {block} is shared"
         );
         let voters_before = mem::voter_idxs(&f, 0).await;
+        let stops_before =
+            f.c.world
+                .calls()
+                .iter()
+                .filter(|c| c.machine == 3 && c.op == support::Op::Stop)
+                .count();
+        assert_eq!(
+            stops_before, 0,
+            "seed {seed}: the worker had a stop already"
+        );
 
         let r = mem::leave(&f, 3).await;
         assert_eq!(r.status, 200, "{}", r.summary());
@@ -1481,6 +1627,36 @@ async fn cor018_a_worker_with_pods_leaves_and_its_block_goes_to_the_next_join() 
             "seed {seed}: {:?}",
             t.elapsed()
         );
+        // Each container of the worker is stopped (SIGTERM) before it is removed, and removed soon
+        // after: the leave does not wait for the kill.
+        let calls = f.c.world.calls();
+        let mut stopped = 0;
+        for stop in calls
+            .iter()
+            .filter(|c| c.machine == 3 && c.op == support::Op::Stop && c.container.is_some())
+        {
+            let Some(rm) = calls.iter().find(|c| {
+                c.op == support::Op::Remove && c.machine == 3 && c.container == stop.container
+            }) else {
+                continue;
+            };
+            assert!(
+                rm.seq > stop.seq,
+                "seed {seed}: removed before it was stopped: {stop:?}"
+            );
+            assert!(
+                rm.at.duration_since(stop.at) < Duration::from_secs(5),
+                "seed {seed}: {:?} between the stop and the removal of {:?}",
+                rm.at.duration_since(stop.at),
+                stop.container
+            );
+            stopped += 1;
+        }
+        assert!(
+            stopped >= on_worker.len(),
+            "seed {seed}: {stopped} stop-then-remove pairs for {} pods on the worker",
+            on_worker.len()
+        );
         assert_eq!(
             mem::voter_idxs(&f, 0).await,
             voters_before,
@@ -1506,16 +1682,33 @@ async fn cor018_a_worker_with_pods_leaves_and_its_block_goes_to_the_next_join() 
 /// deployment is `ready` within 30 s: every app has its desired pods ready, each pod has a
 /// machine, a generation and a digest-pinned image, the fake Docker holds exactly one running
 /// container per pod and on the machine the pod names, and no pod is pending, failed or unknown.
-/// 6 trials, each with its own app ids on one cluster (the record asks for 50 seeds). Negative
-/// control: each trial adds five pods, so a check that read stale state would count the pods of
-/// the earlier trials.
+/// Trials, each with its own app ids on one cluster: 6 by default, the record's 50 with
+/// `NCA_FULL=1` (the apps of a trial are removed six trials later). Negative control: each trial
+/// adds five pods, so a check that read stale state would count the pods of the earlier trials.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor034_a_two_app_batch_reaches_five_ready_pods_with_one_container_each() {
     let f = three_controllers(7).await;
     let api = f.v2(1);
     let ids: Vec<String> = (0..3).map(|i| f.id(i)).collect();
-    for trial in 0..6 {
+    for trial in 0..gap::count(6, 50) {
         let (web, worker) = (format!("web{trial}"), format!("worker{trial}"));
+        if trial >= 6 {
+            let old = trial - 6;
+            for app in [format!("web{old}"), format!("worker{old}")] {
+                api.remove_app(&app).await.ok();
+            }
+            wait_until(
+                Duration::from_secs(60),
+                "the old trial's pods are gone",
+                || {
+                    let api = api.clone();
+                    async move {
+                        (api.cluster_status().await.ok()["pod_count"] == json!(25)).then_some(())
+                    }
+                },
+            )
+            .await;
+        }
         let rev0 = api.revision().await;
         let dep = api
             .deploy_batch(vec![
@@ -1582,7 +1775,11 @@ async fn cor034_a_two_app_batch_reaches_five_ready_pods_with_one_container_each(
             );
         }
         let s = api.cluster_status().await.ok();
-        assert_eq!(s["pod_count"], json!((trial + 1) * 5), "trial {trial}: {s}");
+        assert_eq!(
+            s["pod_count"],
+            json!((trial + 1).min(6) * 5),
+            "trial {trial}: {s}"
+        );
     }
     f.shutdown().await;
 }
@@ -1815,19 +2012,31 @@ async fn refused(f: &Fleet, via: usize, bearer: &str, n: u8, what: &str) {
 /// `401 unauthenticated` and nothing changes (revision, token list, machine list, address blocks,
 /// `machine.joined` events). The join-retry exception is shown too: the installation that used the
 /// last use retries with the same token and gets its identity back. Negative control: the first
-/// use of the same single-use token succeeds (the token is valid until it is used up).
-/// Not shown here: the refusal under a leader change, and over a lost reply (live).
+/// use of the same single-use token succeeds (the token is valid until it is used up). The three
+/// faults of the record follow in each seed: a leader change (the leader is stopped, an expired and
+/// an exhausted token are presented through a follower until it answers, no answer is a success,
+/// and once the leader is back nothing changed), a duplicated join request (two installations
+/// race for the one use: exactly one enrols; one installation's request sent twice at once gets
+/// one identity) and a lost reply (the installation that joined with a token that has since
+/// expired retries and gets its identity back, while another installation is refused). Seeds, each
+/// a fresh cluster of three controllers: 3 by default, the record's 20 with `NCA_FULL=1`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn sec002_an_invalid_join_token_is_unauthenticated_and_changes_nothing() {
-    let f = three_controllers(5).await;
+    for seed in 0..gap::count(3, 20) {
+        sec002_seed(seed).await;
+    }
+}
+
+async fn sec002_seed(seed: usize) {
+    let mut f = three_controllers(5).await;
     let admin = f.v2(0);
     let mut n = 1u8;
     let mut next = || {
         n += 1;
         n
     };
-    for seed in 0..3usize {
-        let via = seed;
+    {
+        let via = seed % 3;
         for role in [Role::Worker, Role::Controller] {
             let r = role.invite();
             let what = |case: &str| format!("seed {seed}, {r} token, {case}");
@@ -1882,6 +2091,115 @@ async fn sec002_an_invalid_join_token_is_unauthenticated_and_changes_nothing() {
             }
         }
     }
+
+    // A duplicated join request: two installations race for the one use of a token.
+    let t = admin.invite("worker", None, Some(600_000), Some(1)).await;
+    let (a, b) = (joiner(&f.c, next()), joiner(&f.c, next()));
+    let (n0, n1, n2) = (f.v2(0), f.v2(1), f.v2(2));
+    let (ra, rb) = tokio::join!(raw_join(&n0, &t.value, &a), raw_join(&n1, &t.value, &b));
+    let won = [&ra, &rb].iter().filter(|r| r.status == 200).count();
+    assert_eq!(
+        won,
+        1,
+        "seed {seed}: one use, two installations: {} / {}",
+        ra.summary(),
+        rb.summary()
+    );
+    let lost = if ra.status == 200 { &rb } else { &ra };
+    lost.expect_error(401, "unauthenticated");
+    // One installation's request sent twice at once gets one identity and one machine.
+    let t = admin.invite("worker", None, Some(600_000), Some(1)).await;
+    let c = joiner(&f.c, next());
+    let machines_before = admin.machine_ids().await.len();
+    let (r1, r2) = tokio::join!(raw_join(&n1, &t.value, &c), raw_join(&n2, &t.value, &c));
+    assert!(
+        r1.status == 200 && r2.status == 200,
+        "seed {seed}: a duplicated request: {} / {}",
+        r1.summary(),
+        r2.summary()
+    );
+    assert_eq!(r1.json["machine"], r2.json["machine"], "seed {seed}");
+    assert_eq!(
+        admin.machine_ids().await.len(),
+        machines_before + 1,
+        "seed {seed}: a duplicated request enrolled two machines"
+    );
+
+    // A lost reply after the token expired: the installation retries and gets its identity back;
+    // another installation with the same token is refused.
+    let t = admin.invite("worker", None, Some(2_500), Some(1)).await;
+    let d = joiner(&f.c, next());
+    let first = raw_join(&f.v2(0), &t.value, &d).await;
+    assert_eq!(first.status, 200, "seed {seed}: {}", first.summary());
+    tokio::time::sleep(Duration::from_millis(3_200)).await;
+    let retry = raw_join(&f.v2(2), &t.value, &d).await;
+    assert_eq!(
+        retry.status,
+        200,
+        "seed {seed}: the retry after the expiry: {}",
+        retry.summary()
+    );
+    assert_eq!(first.json["machine"], retry.json["machine"], "seed {seed}");
+    refused(
+        &f,
+        1,
+        &inner_bearer(&t.value),
+        next(),
+        "a new installation with the expired token",
+    )
+    .await;
+
+    // A leader change during the join.
+    let expired = admin.invite("worker", None, Some(1_000), Some(1)).await;
+    let spent = admin.invite("worker", None, Some(600_000), Some(1)).await;
+    let user = joiner(&f.c, next());
+    let used = raw_join(&f.v2(0), &spent.value, &user).await;
+    assert_eq!(used.status, 200, "seed {seed}: {}", used.summary());
+    tokio::time::sleep(Duration::from_millis(1_800)).await;
+    let leader = mem::leader_idx(&f, 0).await;
+    let follower = (0..3).find(|i| *i != leader).expect("a follower");
+    let other = (0..3)
+        .find(|i| *i != leader && *i != follower)
+        .expect("a second follower");
+    let before = join_digest(&f, &f.v2(other)).await;
+    f.c.kill(leader).await;
+    let mut seen = Vec::new();
+    for (name, bearer) in [
+        ("expired", inner_bearer(&expired.value)),
+        ("exhausted", inner_bearer(&spent.value)),
+    ] {
+        let mut answered = false;
+        for _ in 0..150 {
+            let r = raw_join_bearer(&f.v2(follower), Some(&bearer), &joiner(&f.c, next())).await;
+            seen.push((name, r.status));
+            assert!(
+                r.status != 200 && r.status != 201,
+                "seed {seed}: a {name} token enrolled a machine during a leader change: {}",
+                r.summary()
+            );
+            if r.status == 401 {
+                answered = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+        assert!(
+            answered,
+            "seed {seed}: the {name} token was never answered 401 after the leader stopped: {seen:?}"
+        );
+    }
+    f.c.start(leader).await;
+    f.wait_local(leader).await;
+    gap::settle(45, "the join digest after the leader returns", || async {
+        let now = join_digest(&f, &f.v2(other)).await;
+        if now == before {
+            String::new()
+        } else {
+            format!("{now} against {before}")
+        }
+    })
+    .await;
+    eprintln!("SEC-002 seed {seed}: answers during the leader change {seen:?}");
     f.shutdown().await;
 }
 
@@ -1991,5 +2309,678 @@ async fn sec005_a_worker_never_holds_the_cluster_signing_or_decryption_keys() {
         let hits = scan_tree(&f.c.nodes[w].dir, &needles);
         assert!(hits.is_empty(), "worker node {w} after a restart: {hits:?}");
     }
+    f.shutdown().await;
+}
+
+// ═════════════════════════════ COR-124 ═════════════════════════════
+
+/// One seed of COR-124: three voters, three revisions of the pair `a` and `b` (`scale` and one
+/// route change in each deploy, no container-affecting field), a writer sending `deploy(a, b)` every
+/// 100 ms, and a backup taken through a voter of the seed's choosing in the middle of it.
+async fn cor124_seed(seed: u64) {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use support::cluster::{Cluster, NodeOpts};
+    let mut rng = Rng::new(0xC124 + seed);
+    let mut c = Cluster::new(40 + (seed % 20) as u8).await;
+    c.tweak = Some(rh::tweak);
+    for _ in 0..3 {
+        c.add_node(NodeOpts::default()).await;
+    }
+    rh::scripts(&c.world);
+    c.init(0).await;
+    c.join(1).await;
+    c.join(2).await;
+    c.wait_voters(3).await;
+    let key = admin_credential(&c);
+    let api = rh::client(&c, 0, &key);
+    let pair = |n: u32| -> Vec<Value> {
+        vec![
+            rh::tiny("a")
+                .scale(1 + n % 3)
+                .route("a.load.example.com", &format!("/p{}", n % 6))
+                .build(),
+            rh::tiny("b").scale(1 + n % 3).build(),
+        ]
+    };
+    for n in 0..3 {
+        api.deploy_batch(pair(n)).await.ok();
+    }
+    mem::wait_app_ready(&api, "a", 3).await;
+    mem::wait_app_ready(&api, "b", 3).await;
+    let world = c.world.clone();
+    let slot0 = |app: &str| -> Vec<String> {
+        world
+            .running_of(&format!("{app}/main/0"))
+            .iter()
+            .map(|k| k.id.clone())
+            .collect()
+    };
+    let (a0, b0) = (slot0("a"), slot0("b"));
+    assert!(
+        a0.len() == 1 && b0.len() == 1,
+        "seed {seed}: the pods whose containers must not change: {a0:?} {b0:?}"
+    );
+    let mark = world.last_seq();
+
+    // The writer: one `deploy(a, b)` every 100 ms until told to stop.
+    let stop = Arc::new(AtomicBool::new(false));
+    let (w_api, w_stop) = (api.clone(), stop.clone());
+    let writer = tokio::spawn(async move {
+        let mut acked: Vec<(u32, u16, u64, i64)> = Vec::new();
+        let mut n = 3u32;
+        while !w_stop.load(Ordering::Relaxed) {
+            let r = w_api.deploy_batch(pair(n)).await;
+            acked.push((
+                n,
+                r.status,
+                r.json["revision"].as_u64().unwrap_or(0),
+                nabedra_container_apps::types::now_ms(),
+            ));
+            n += 1;
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        acked
+    });
+    tokio::time::sleep(Duration::from_millis(1_500 + rng.below(1_500))).await;
+
+    let via = rng.below(3) as usize;
+    let path = c.tmp.path().join("load.backup");
+    let began = nabedra_container_apps::types::now_ms();
+    let r = V2::node_local(&c, via)
+        .post("/v2/local/backup", json!({ "path": path }))
+        .await;
+    assert_eq!(
+        r.status,
+        200,
+        "seed {seed}: the backup through voter {via}: {}",
+        r.summary()
+    );
+    tokio::time::sleep(Duration::from_millis(500 + rng.below(1_000))).await;
+    stop.store(true, Ordering::Relaxed);
+    let acked = writer.await.unwrap();
+    assert!(
+        acked.iter().all(|(_, status, _, _)| *status == 200),
+        "seed {seed}: a deploy during the backup failed: {:?}",
+        acked.iter().filter(|a| a.1 != 200).collect::<Vec<_>>()
+    );
+    let before: Vec<u64> = acked.iter().filter(|a| a.3 < began).map(|a| a.2).collect();
+    assert!(
+        before.len() >= 5,
+        "seed {seed}: too few deploys acknowledged before the backup ({})",
+        before.len()
+    );
+    let after = acked.iter().filter(|a| a.3 >= began).count();
+    assert!(
+        after >= 3,
+        "seed {seed}: only {after} deploys during or after the backup"
+    );
+    // No pod changed container: the first pod of each app is the same container, and no runtime
+    // call created, stopped or removed it.
+    let (a1, b1) = (slot0("a"), slot0("b"));
+    assert_eq!((a1, b1), (a0.clone(), b0.clone()), "seed {seed}");
+    let touched: Vec<_> = world
+        .calls_since(mark)
+        .into_iter()
+        .filter(|call| {
+            matches!(
+                call.op,
+                support::Op::Create | support::Op::Stop | support::Op::Remove
+            ) && call.alloc.as_deref().is_some_and(|al| {
+                al.ends_with("/main/0") && (al.starts_with("a/") || al.starts_with("b/"))
+            })
+        })
+        .collect();
+    assert!(
+        touched.is_empty(),
+        "seed {seed}: the first pods were touched during the backup: {touched:?}"
+    );
+    let authority = support::cluster::restore_authority(
+        c.nodes[via].cluster(),
+        c.tmp.path().join("load-authority.json"),
+    )
+    .await;
+    let backup = std::fs::read(&path).unwrap();
+    let authority = std::fs::read(&authority.file).unwrap();
+    c.shutdown_all().await;
+
+    // Restore as the inspection tool.
+    let mut r = Cluster::new(60 + (seed % 20) as u8).await;
+    r.tweak = Some(rh::tweak);
+    r.add_node(NodeOpts::default()).await;
+    rh::scripts(&r.world);
+    let opts = rh::restore_options(&r, 0, &backup, &authority);
+    let init = r.init_with(0, opts).await;
+    let api = rh::client(&r, 0, &init.api_key);
+    let hist = |app: &'static str| {
+        let api = api.clone();
+        async move { api.list_all(&format!("/v2/apps/{app}/history"), &[]).await }
+    };
+    let (ha, hb) = (hist("a").await, hist("b").await);
+    let ids = |h: &[Value]| {
+        h.iter()
+            .filter_map(|e| e["id"].as_u64())
+            .collect::<BTreeSet<u64>>()
+    };
+    let (ia, ib) = (ids(&ha), ids(&hb));
+    for rev in &before {
+        assert!(
+            ia.contains(rev) && ib.contains(rev),
+            "seed {seed}: revision {rev} acknowledged before the backup is missing from a restored history"
+        );
+    }
+    let (top_a, top_b) = (ha[0].clone(), hb[0].clone());
+    assert_eq!(
+        top_a["id"], top_b["id"],
+        "seed {seed}: the two apps' newest revisions are not the same deploy"
+    );
+    assert_eq!(
+        api.revision().await,
+        top_a["id"].as_u64().unwrap(),
+        "seed {seed}: the restored revision is not the newest history entry"
+    );
+    let (app_a, app_b) = (api.get_app("a").await.ok(), api.get_app("b").await.ok());
+    assert_eq!(
+        app_a, top_a["spec"],
+        "seed {seed}: app a is not its newest history entry"
+    );
+    assert_eq!(
+        app_b, top_b["spec"],
+        "seed {seed}: app b is not its newest history entry"
+    );
+    assert_eq!(
+        app_a["scale"], app_b["scale"],
+        "seed {seed}: the apps carry different scales (a torn write)"
+    );
+    let k = app_a["routes"][0]["path"]
+        .as_str()
+        .and_then(|p| p.strip_prefix("/p"))
+        .and_then(|p| p.parse::<u64>().ok())
+        .unwrap_or(99);
+    assert_eq!(
+        app_a["scale"].as_u64(),
+        Some(1 + k % 3),
+        "seed {seed}: app a's route belongs to another deploy than its scale: {app_a}"
+    );
+    eprintln!(
+        "COR-124 seed {seed}: backup through voter {via} after {} deploys, {after} deploys during or after, restored revision {}",
+        before.len(),
+        top_a["id"]
+    );
+    r.shutdown_all().await;
+}
+
+/// COR-124 [B] in seeds: three voters; three revisions of `a` and `b`; then a writer sends
+/// `deploy(a, b)` every 100 ms (each call changes the `scale` of both apps and a route of one at
+/// once) while `POST /v2/local/backup` runs through a voter chosen by the seed after a seeded
+/// delay. The backup is restored on a fresh machine as the inspection tool. Pass in every seed: the
+/// backup answers 200, every concurrent deploy succeeds, the restored histories hold every revision
+/// acknowledged before the backup started, the restored revision is the newest history entry of
+/// both apps and each app's declaration equals it exactly (the two apps agree on one deploy, one
+/// scale, and `a`'s route belongs to that scale), and the first pod of each app is the same
+/// container before and after, with no create, stop or remove call for it during the backup.
+/// Negative control: the same checks run on the restored histories, which must contain at least 5
+/// revisions acknowledged before the backup and 3 deploys during or after it. Seeds: 2 by default,
+/// the record's 20 with `NCA_FULL=1`, one cluster after the other.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor124_a_backup_under_write_load_is_one_consistent_state_in_seeds() {
+    for seed in 0..gap::count(2, 20) as u64 {
+        cor124_seed(seed).await;
+    }
+}
+
+// ═════════════════════════════ SEC-004 ═════════════════════════════
+
+/// A client verifier that accepts any server certificate: the "build" that does not pin, used only
+/// as the negative control of SEC-004.
+#[derive(Debug)]
+struct AcceptAny;
+
+impl rustls::client::danger::ServerCertVerifier for AcceptAny {
+    fn verify_server_cert(
+        &self,
+        _: &rustls::pki_types::CertificateDer<'_>,
+        _: &[rustls::pki_types::CertificateDer<'_>],
+        _: &rustls::pki_types::ServerName<'_>,
+        _: &[u8],
+        _: rustls::pki_types::UnixTime,
+    ) -> Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
+        Ok(rustls::client::danger::ServerCertVerified::assertion())
+    }
+    fn verify_tls12_signature(
+        &self,
+        _: &[u8],
+        _: &rustls::pki_types::CertificateDer<'_>,
+        _: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+    }
+    fn verify_tls13_signature(
+        &self,
+        _: &[u8],
+        _: &rustls::pki_types::CertificateDer<'_>,
+        _: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+    }
+    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+        rustls::crypto::ring::default_provider()
+            .signature_verification_algorithms
+            .supported_schemes()
+    }
+}
+
+/// A TLS server that is not the cluster: it counts the handshakes it completes and keeps every
+/// decrypted byte it receives. With `forward`, it also relays the decrypted request to that member
+/// (a TLS-terminating proxy).
+struct Impostor {
+    addr: std::net::SocketAddr,
+    log: std::sync::Arc<std::sync::Mutex<Vec<u8>>>,
+    handshakes: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+}
+
+impl Impostor {
+    fn saw(&self, needle: &str) -> usize {
+        let log = self.log.lock().unwrap();
+        let n = needle.as_bytes();
+        log.windows(n.len()).filter(|w| *w == n).count()
+    }
+}
+
+/// `kind`: `self-signed` (a certificate that signed itself) or `other-ca` (a leaf from a test CA,
+/// sent with that CA).
+async fn impostor(kind: &str, forward: Option<std::net::SocketAddr>) -> Impostor {
+    use std::sync::Arc;
+    use std::sync::atomic::Ordering;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let leaf_key = rcgen::KeyPair::generate().unwrap();
+    let leaf_params = rcgen::CertificateParams::new(vec!["127.0.0.1".to_string()]).unwrap();
+    let chain = if kind == "self-signed" {
+        vec![leaf_params.self_signed(&leaf_key).unwrap().der().clone()]
+    } else {
+        let ca_key = rcgen::KeyPair::generate().unwrap();
+        let mut ca_params = rcgen::CertificateParams::new(Vec::<String>::new()).unwrap();
+        ca_params.is_ca = rcgen::IsCa::Ca(rcgen::BasicConstraints::Constrained(0));
+        ca_params
+            .distinguished_name
+            .push(rcgen::DnType::CommonName, "sec004 test CA");
+        let ca_cert = ca_params.clone().self_signed(&ca_key).unwrap();
+        let issuer = rcgen::Issuer::new(ca_params, ca_key);
+        let leaf = leaf_params.signed_by(&leaf_key, &issuer).unwrap();
+        vec![leaf.der().clone(), ca_cert.der().clone()]
+    };
+    let server = rustls::ServerConfig::builder_with_provider(Arc::new(
+        rustls::crypto::ring::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .unwrap()
+    .with_no_client_auth()
+    .with_single_cert(
+        chain,
+        rustls::pki_types::PrivateKeyDer::Pkcs8(rustls::pki_types::PrivatePkcs8KeyDer::from(
+            leaf_key.serialize_der(),
+        )),
+    )
+    .unwrap();
+    let acceptor = tokio_rustls::TlsAcceptor::from(Arc::new(server));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let out = Impostor {
+        addr: listener.local_addr().unwrap(),
+        log: Default::default(),
+        handshakes: Default::default(),
+    };
+    let (log, handshakes) = (out.log.clone(), out.handshakes.clone());
+    tokio::spawn(async move {
+        loop {
+            let Ok((tcp, _)) = listener.accept().await else {
+                continue;
+            };
+            let (acceptor, log, handshakes) = (acceptor.clone(), log.clone(), handshakes.clone());
+            tokio::spawn(async move {
+                let Ok(mut s) = acceptor.accept(tcp).await else {
+                    return;
+                };
+                handshakes.fetch_add(1, Ordering::Relaxed);
+                let mut buf = vec![0u8; 16384];
+                let Ok(Ok(n)) =
+                    tokio::time::timeout(Duration::from_secs(3), s.read(&mut buf)).await
+                else {
+                    return;
+                };
+                log.lock().unwrap().extend_from_slice(&buf[..n]);
+                if let Some(real) = forward {
+                    let cfg = rustls::ClientConfig::builder_with_provider(Arc::new(
+                        rustls::crypto::ring::default_provider(),
+                    ))
+                    .with_safe_default_protocol_versions()
+                    .unwrap()
+                    .dangerous()
+                    .with_custom_certificate_verifier(Arc::new(AcceptAny))
+                    .with_no_client_auth();
+                    if let Ok(tcp) = tokio::net::TcpStream::connect(real).await {
+                        let name =
+                            rustls::pki_types::ServerName::try_from(real.ip().to_string()).unwrap();
+                        if let Ok(mut up) = tokio_rustls::TlsConnector::from(Arc::new(cfg))
+                            .connect(name, tcp)
+                            .await
+                        {
+                            let _ = up.write_all(&buf[..n]).await;
+                            let mut resp = vec![0u8; 16384];
+                            if let Ok(Ok(m)) =
+                                tokio::time::timeout(Duration::from_secs(3), up.read(&mut resp))
+                                    .await
+                            {
+                                let _ = s.write_all(&resp[..m]).await;
+                            }
+                        }
+                    }
+                } else {
+                    let _ = s
+                        .write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\n{}")
+                        .await;
+                }
+                let _ = s.shutdown().await;
+            });
+        }
+    });
+    out
+}
+
+/// The request a client that does not pin would send: the join call with the token's bearer.
+async fn lax_join_request(addr: std::net::SocketAddr, bearer: &str) {
+    use std::sync::Arc;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let cfg = rustls::ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::ring::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .unwrap()
+    .dangerous()
+    .with_custom_certificate_verifier(Arc::new(AcceptAny))
+    .with_no_client_auth();
+    let tcp = tokio::net::TcpStream::connect(addr).await.unwrap();
+    let name = rustls::pki_types::ServerName::try_from(addr.ip().to_string()).unwrap();
+    let mut s = tokio_rustls::TlsConnector::from(Arc::new(cfg))
+        .connect(name, tcp)
+        .await
+        .expect("a client that accepts any certificate completes the handshake");
+    let req = format!(
+        "POST /v2/join HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer {bearer}\r\ncontent-length: 2\r\n\r\n{{}}"
+    );
+    s.write_all(req.as_bytes()).await.unwrap();
+    let mut sink = vec![0u8; 4096];
+    let _ = tokio::time::timeout(Duration::from_secs(3), s.read(&mut sink)).await;
+}
+
+/// SEC-004 (in process; the live run adds a joiner whose system trust store holds the impostor's
+/// CA, a real second VM cluster and the on-disk state of a real joiner): a join token pins the
+/// fingerprint of the cluster CA. On a cluster of one controller and a fresh daemon, four
+/// impostors take the joiner's `--peer` address: (a) a self-signed TLS server, (b) a second nca
+/// cluster initialised separately, (c) a TLS server whose certificate comes from another CA
+/// (the CA is sent with it), (d) a TLS-terminating proxy that relays to the real member. For each,
+/// `cluster::join` (what `nca join` runs) returns an error within 30 s that says the peer presented a
+/// certificate from another cluster CA, the impostor completed 0 handshakes and received 0 bytes
+/// (so the token's secret appears 0 times in its request log), the joiner's `local.db` holds no
+/// machine id, CA, worker CA, data key or certificate, and the real cluster still has one machine.
+/// Control: the same token against the real member enrols the joiner. Negative control: a client
+/// that accepts any server certificate completes the handshake with the same impostors and the
+/// token's secret then appears in their request logs (so the log can see it), and the proxy relays
+/// that request to the real member. Notes for the record: the error names "another cluster CA", not
+/// the fingerprint, and the joiner does keep its own private key (`key.pem`), written before the
+/// first dial.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sec004_a_joiner_refuses_every_server_that_is_not_the_pinned_cluster() {
+    use support::cluster::{Cluster, NodeOpts};
+    let mut f = gap::fleet(4, 2).await;
+    let admin = V2::node_local(&f.c, 0);
+    let token = admin.invite("worker", None, Some(600_000), Some(1)).await;
+    let bearer = inner_bearer(&token.value);
+    let secret = bearer
+        .splitn(4, '_')
+        .nth(3)
+        .expect("the bearer's secret")
+        .to_string();
+    let real = f.c.nodes[0].advertise();
+    let machines = f.v2(0).machine_ids().await.len();
+    assert_eq!(machines, 1);
+
+    // (b) A second nca cluster, initialised on its own.
+    let mut other = Cluster::new(95).await;
+    other.add_node(NodeOpts::default()).await;
+    other.init(0).await;
+    let other_addr = other.nodes[0].advertise();
+
+    let a = impostor("self-signed", None).await;
+    let c = impostor("other-ca", None).await;
+    let d = impostor("other-ca", Some(real)).await;
+    let targets: [(&str, std::net::SocketAddr, Option<&Impostor>); 4] = [
+        ("self-signed server", a.addr, Some(&a)),
+        ("second cluster", other_addr, None),
+        ("server of another CA", c.addr, Some(&c)),
+        ("terminating proxy", d.addr, Some(&d)),
+    ];
+    if !f.c.nodes[1].up() {
+        f.c.start(1).await;
+    }
+    let node = f.c.nodes[1].node.as_ref().expect("the joiner is up");
+    let mut messages = Vec::new();
+    for (what, addr, spy) in &targets {
+        let opts = nabedra_container_apps::cluster::JoinOptions {
+            peer: *addr,
+            token: token.value.clone(),
+            cell: None,
+            advertise: f.c.nodes[1].cfg.advertise,
+            ingress: false,
+            admin_sans: Vec::new(),
+            reserve: Default::default(),
+        };
+        let t = Instant::now();
+        let r = tokio::time::timeout(
+            Duration::from_secs(30),
+            nabedra_container_apps::cluster::join(node, opts),
+        )
+        .await
+        .unwrap_or_else(|_| panic!("{what}: the join did not return within 30 s"));
+        let err = r.expect_err(&format!("{what}: the joiner enrolled"));
+        assert!(
+            t.elapsed() < Duration::from_secs(30),
+            "{what}: {:?}",
+            t.elapsed()
+        );
+        let msg = err.to_string();
+        assert!(
+            msg.contains("another cluster CA"),
+            "{what}: the error does not say that the CA is not the pinned one: {msg}"
+        );
+        messages.push(format!("{what}: {msg}"));
+        if let Some(spy) = spy {
+            assert_eq!(
+                spy.handshakes.load(std::sync::atomic::Ordering::Relaxed),
+                0,
+                "{what}: a handshake completed"
+            );
+            assert_eq!(spy.saw(&secret), 0, "{what}: the token's secret reached it");
+            assert!(
+                spy.log.lock().unwrap().is_empty(),
+                "{what}: bytes reached it"
+            );
+        }
+        // Nothing of an enrolment is on the joiner's disk.
+        for key in [
+            keys::MACHINE_ID,
+            keys::CA_CERT,
+            keys::CA_KEY,
+            keys::WORKER_CA_CERT,
+            keys::WORKER_CA_KEY,
+            keys::DATA_KEY,
+            keys::CERT,
+        ] {
+            assert!(
+                node.local.get(key).ok().flatten().is_none(),
+                "{what}: the joiner wrote {key}"
+            );
+        }
+        assert_eq!(
+            f.v2(0).machine_ids().await.len(),
+            machines,
+            "{what}: the real cluster gained a machine"
+        );
+    }
+    for m in &messages {
+        eprintln!("SEC-004: {m}");
+    }
+
+    // Negative control: a client that accepts any certificate gives the impostors the secret.
+    lax_join_request(a.addr, &bearer).await;
+    lax_join_request(c.addr, &bearer).await;
+    lax_join_request(d.addr, &bearer).await;
+    for (what, spy) in [("self-signed", &a), ("other CA", &c), ("proxy", &d)] {
+        assert!(
+            spy.saw(&secret) >= 1,
+            "the control: the {what} log cannot see the token's secret"
+        );
+    }
+
+    // Control: the same token against the real member enrols.
+    let id = gap::join_with_token(&mut f, 1, &token.value, false, Some(0)).await;
+    assert_eq!(
+        f.v2(0).machine_ids().await.len(),
+        machines + 1,
+        "the control: the real member did not enrol {id}"
+    );
+    other.shutdown_all().await;
+    f.shutdown().await;
+}
+
+// ═════════════════════════════ FT-006 ═════════════════════════════
+
+/// One look per second for `secs` seconds through node `via`: the leader the status names and one
+/// write (a new version of a secret). Returns (leaders seen, writes, writes that were not accepted,
+/// samples whose status did not answer).
+async fn ft006_watch(
+    f: &Fleet,
+    via: usize,
+    secs: u64,
+    name: &str,
+) -> (BTreeSet<String>, usize, usize, usize) {
+    let api = f.v2(via);
+    let mut leaders = BTreeSet::new();
+    let (mut writes, mut refused, mut silent) = (0usize, 0usize, 0usize);
+    let t = Instant::now();
+    let mut tick = 0u64;
+    while t.elapsed() < Duration::from_secs(secs) {
+        match mem::status_of(&api).await {
+            Some((Some(l), _)) => {
+                leaders.insert(l);
+            }
+            _ => silent += 1,
+        }
+        writes += 1;
+        let w = api
+            .put(
+                &format!("/v2/secrets/{name}"),
+                json!({"value": format!("v{tick}")}),
+            )
+            .await;
+        if !w.is_success() {
+            refused += 1;
+        }
+        tick += 1;
+        tokio::time::sleep(Duration::from_millis(1_000)).await;
+    }
+    (leaders, writes, refused, silent)
+}
+
+/// FT-006, the part an in-process cluster can show (the live run adds real busy loops, memory
+/// held at the limit and disk and network I/O on real VMs, and the plain-container control that
+/// must cost a leader): three controllers (real host measurement, the default system reservation);
+/// `stress` with `scale` 3 asks, per pod, exactly the CPU and memory the machines report as
+/// available before the deploy, so the spread rule puts one pod on each machine and each machine's
+/// `available` falls to nothing (the reservation is what is left of the host); a further pod that
+/// asks for 50 mCPU is not placed anywhere (a pod cannot take what the reservation holds back).
+/// For 10 minutes (60 s by default, 600 s with `NCA_FULL=1`) the status is read and one write sent
+/// every second: the leader is the same in every sample, no write is refused (`unavailable` or
+/// `unknown_outcome` included) and every status answers. Negative control: the leader is stopped and
+/// the same watcher, through a survivor, sees a second leader or a refused write.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft006_filling_every_voter_to_its_available_resources_keeps_the_leader_and_the_writes() {
+    let f = three_controllers(4).await;
+    let before: Vec<_> = {
+        let mut v = Vec::new();
+        for i in 0..3 {
+            v.push(f.res(i).await);
+        }
+        v
+    };
+    let cpu = before.iter().map(|r| r[3].0).min().unwrap();
+    let memory = before.iter().map(|r| r[3].1).min().unwrap();
+    assert!(
+        cpu > 0 && memory > 0,
+        "the machines report nothing available: {before:?}"
+    );
+    let api = f.v2(0);
+    api.deploy(
+        svc("stress", cpu as f64 / 1000.0, 1)
+            .memory(memory as u64)
+            .scale(3),
+    )
+    .await
+    .ok();
+    mem::wait_app_ready(&api, "stress", 3).await;
+    assert_eq!(
+        f.placement("stress").await,
+        vec![0, 1, 2],
+        "one stress pod on each machine"
+    );
+    for i in 0..3 {
+        let r = f.res(i).await;
+        assert_eq!(
+            (r[2].0, r[2].1),
+            (cpu, memory),
+            "machine {i}: what is allocated to the stress pod"
+        );
+        assert_eq!(
+            (r[3].0, r[3].1),
+            (before[i][3].0 - cpu, before[i][3].1 - memory),
+            "machine {i}: available after the stress pod"
+        );
+    }
+    // A pod that asks for more than what is left is placed nowhere.
+    api.deploy(svc("over", 0.05, 32)).await.ok();
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    let over = api.pods("over").await;
+    assert!(
+        over.len() == 1 && over[0]["status"] == json!("pending"),
+        "the pod above the available resources was placed: {over:?}"
+    );
+    assert!(f.placement("over").await.is_empty(), "{over:?}");
+
+    let leader_before = mem::leader_idx(&f, 0).await;
+    let secs = gap::count(60, 600) as u64;
+    let (leaders, writes, refused, silent) = ft006_watch(&f, 0, secs, "ft006").await;
+    eprintln!(
+        "FT-006: {secs} s, {writes} writes, {refused} refused, {silent} silent statuses, leaders {leaders:?}"
+    );
+    assert_eq!(
+        leaders,
+        BTreeSet::from([f.id(leader_before)]),
+        "the leader changed under load"
+    );
+    assert_eq!(refused, 0, "{refused} of {writes} writes were not accepted");
+    assert_eq!(silent, 0, "{silent} statuses did not answer");
+    assert!(
+        writes as u64 >= secs / 2,
+        "only {writes} writes in {secs} s"
+    );
+
+    // Negative control: the watcher sees a leader change.
+    let mut f = f;
+    f.c.kill(leader_before).await;
+    let survivor = (0..3).find(|i| *i != leader_before).unwrap();
+    let (leaders2, _, refused2, silent2) = ft006_watch(&f, survivor, 12, "ft006-control").await;
+    assert!(
+        leaders2.iter().any(|l| *l != f.id(leader_before)) || refused2 + silent2 > 0,
+        "the watcher saw nothing after the leader was stopped: {leaders2:?}"
+    );
     f.shutdown().await;
 }

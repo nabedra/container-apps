@@ -49,6 +49,7 @@ mod usage; // P10
 pub mod volumes_v2; // P7
 
 pub(crate) use alloc::quota_limits;
+pub(crate) use alloc::{STOP_GATE_MS, StopGateTask};
 pub use blueprint::{PlanChange, plan_blueprint};
 pub(crate) use blueprint::{flatten as flatten_blueprint, put_rows};
 pub use capacity::{CapacityCommand, CapacityRequestRow};
@@ -937,6 +938,16 @@ pub struct ClusterSnapshot {
     /// reserved there while the instance has no allocation on that machine.
     #[serde(default)]
     pub volume_home_disk: Vec<(InstanceId, MachineId, u64)>,
+    // extend here: decision 56 (1.1.0) the leader's liveness view (`machines::liveness`),
+    // leader memory, never committed; empty on any other node.
+    /// Machines the leader's failure detection suspects, or has not heard from within one
+    /// failure-detection period: they get no new placement (what runs there stays).
+    #[serde(default)]
+    pub not_alive: std::collections::BTreeSet<MachineId>,
+    /// The part of `not_alive` failure detection suspects (SWIM suspect or dead, or a Raft
+    /// member that stopped acknowledging the leader).
+    #[serde(default)]
+    pub suspected: std::collections::BTreeSet<MachineId>,
 }
 
 /// A job run the jobs pass still drives.
@@ -954,4 +965,26 @@ pub struct ActiveRun {
     /// not count against the job's retries.
     #[serde(default)]
     pub preempted: u32,
+    /// (1.1.0, COR-217) What a run of a cron of the public API took from its cron when it was
+    /// created; every attempt runs it. `None` for other runs (they run the job row).
+    #[serde(default)]
+    pub spec: Option<RunSpec>,
+}
+
+/// (1.1.0, COR-217) A cron run is pinned to the cron revision and image digest it was
+/// created with (plan `cluster/crons.md`): its command, environment, digest-pinned image,
+/// resources, timeout and retries, the architectures that image supports, and which secret
+/// each secret variable names. Stored with the run (`run.spec`), so a redeploy or a refresh
+/// changes no attempt of a run created before it. Secret versions are not part of a
+/// revision: each attempt takes the current version of the secrets named here when it is
+/// placed.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct RunSpec {
+    pub job: Job,
+    /// Architectures the pinned image supports (`[]`: any).
+    #[serde(default)]
+    pub architectures: Vec<String>,
+    /// Environment variable -> secret name.
+    #[serde(default)]
+    pub secrets: BTreeMap<String, String>,
 }

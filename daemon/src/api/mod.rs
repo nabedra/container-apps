@@ -173,7 +173,13 @@ where
     // watches `stop` (sent at the hard stop, and seen as well when this task ends or is
     // aborted, its sender dropped) and ends with it, which ends its connection.
     let (stop_tx, stop_rx) = tokio::sync::watch::channel(false);
-    let app = app.layer(axum::middleware::from_fn_with_state(stop_rx, until_stop));
+    let app = app.layer(axum::middleware::from_fn_with_state(
+        Stops {
+            hard: stop_rx,
+            begun: shutdown.clone(),
+        },
+        until_stop,
+    ));
     tokio::spawn(async move {
         let graceful = http::wait_shutdown(shutdown.clone());
         let server = axum::serve(
@@ -198,37 +204,73 @@ where
     })
 }
 
+/// The two moments of a server's stop ([`spawn_server`]): `begun`, the node's shutdown
+/// signal; `hard`, its hard stop 5 s later.
+#[derive(Clone)]
+struct Stops {
+    hard: tokio::sync::watch::Receiver<bool>,
+    begun: tokio::sync::watch::Receiver<bool>,
+}
+
 /// Ends a request at the hard stop of the server that accepted it ([`spawn_server`]): a
-/// handler still running is answered `503 unavailable`, and a response still streaming (a
-/// long-poll, a followed log) is cut, which closes its connection.
+/// handler still running is answered `503 unavailable` (a read's handler as soon as the
+/// shutdown begins), and a response body still being sent is cut, which closes its
+/// connection. An NDJSON stream (events, followed logs,
+/// run logs) never ends by itself, so it ends cleanly, after its last whole frame, as soon as
+/// the shutdown begins: the node stops without waiting out the hard stop, and a client that
+/// follows reconnects (to another controller) from the last cursor it read.
 async fn until_stop(
-    axum::extract::State(stop): axum::extract::State<tokio::sync::watch::Receiver<bool>>,
+    axum::extract::State(stops): axum::extract::State<Stops>,
     req: axum::extract::Request,
     next: axum::middleware::Next,
 ) -> axum::response::Response {
     use axum::response::IntoResponse;
+    let stop = stops.hard;
+    // A read still running when the shutdown begins (a held long-poll such as a machine's
+    // view poll) changes nothing: it is answered `503` then, and its caller asks another
+    // controller. A write keeps until the hard stop, which lets it end with its outcome.
+    let read = matches!(
+        *req.method(),
+        axum::http::Method::GET | axum::http::Method::HEAD
+    );
+    let cut = if read {
+        stops.begun.clone()
+    } else {
+        stop.clone()
+    };
     let response = tokio::select! {
         r = next.run(req) => r,
-        () = http::wait_shutdown(stop.clone()) => {
+        () = http::wait_shutdown(cut) => {
             return http::ApiError(crate::Error::unavailable(SHUTTING_DOWN)).into_response();
         }
     };
     let (parts, body) = response.into_parts();
+    let ndjson = parts
+        .headers
+        .get(axum::http::header::CONTENT_TYPE)
+        .is_some_and(|v| v.as_bytes().starts_with(b"application/x-ndjson"));
     let body = UntilStop {
         body,
         stop: Box::pin(http::wait_shutdown(stop)),
         stopped: false,
+        ending: ndjson.then(|| Box::pin(http::wait_shutdown(stops.begun)) as StopFuture),
+        ended: false,
     };
     axum::response::Response::from_parts(parts, axum::body::Body::new(body))
 }
 
 const SHUTTING_DOWN: &str = "this node is shutting down";
 
-/// A response body that fails once its server stops ([`until_stop`]).
+type StopFuture = std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>>;
+
+/// A response body that fails once its server stops ([`until_stop`]), or, for a stream
+/// (`ending`), ends cleanly once the shutdown begins.
 struct UntilStop {
     body: axum::body::Body,
-    stop: std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>>,
+    stop: StopFuture,
     stopped: bool,
+    ending: Option<StopFuture>,
+    ended: bool,
 }
 
 impl hyper::body::Body for UntilStop {
@@ -248,11 +290,20 @@ impl hyper::body::Body for UntilStop {
         if this.stopped {
             return Poll::Ready(Some(Err(axum::Error::new(SHUTTING_DOWN))));
         }
+        if !this.ended
+            && let Some(ending) = this.ending.as_mut()
+            && ending.as_mut().poll(cx).is_ready()
+        {
+            this.ended = true;
+        }
+        if this.ended {
+            return Poll::Ready(None);
+        }
         std::pin::Pin::new(&mut this.body).poll_frame(cx)
     }
 
     fn is_end_stream(&self) -> bool {
-        self.body.is_end_stream()
+        self.ended || self.body.is_end_stream()
     }
 
     fn size_hint(&self) -> hyper::body::SizeHint {

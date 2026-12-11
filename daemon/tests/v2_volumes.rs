@@ -796,6 +796,12 @@ async fn ft304_slot_waits_for_its_unreachable_machine_and_never_gets_empty_data(
             .unwrap(),
     );
     wait_running(&v.f, "web", 2, 30).await;
+    // Decision 47 reads an app that was ready: `db` has to have been (control: it reads `ready`
+    // with no message before the kill; an app that never was ready reads `rolling_out`).
+    wait_ready_pods(&api, "db", 1, 90).await;
+    let before = api.app_status("db").await.ok();
+    assert_eq!(before["state"], json!("ready"), "{before}");
+    assert!(before["message"].is_null(), "{before}");
     assert_eq!(
         running(&v.f, "web")
             .iter()
@@ -860,6 +866,13 @@ async fn ft304_slot_waits_for_its_unreachable_machine_and_never_gets_empty_data(
     let st = api.app_status("db").await.ok();
     assert_eq!(st["ready_pods"], json!(0), "{st}");
     assert_eq!(st["running_pods"], json!(0), "{st}");
+    // Decision 47, v2.md §10.2: the app was ready, its only slot is on an unreachable machine.
+    assert_eq!(st["state"], json!("degraded"), "{st}");
+    assert_eq!(
+        st["message"],
+        json!(format!("0 of 1 pods ready; machine {xid} is unreachable")),
+        "{st}"
+    );
     // Whatever the operator does.
     api.app_action("db", "restart").await.ok();
     nap(3000).await;

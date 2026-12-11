@@ -158,7 +158,10 @@ CREATE TABLE IF NOT EXISTS pinned_secret (app TEXT, pod TEXT, generation INTEGER
 CREATE TABLE IF NOT EXISTS run (id TEXT PRIMARY KEY, app TEXT NOT NULL, job TEXT NOT NULL, cron TEXT,
                          scheduled_at INTEGER, created_at INTEGER NOT NULL,
                          stop INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0,
-                         event_seq INTEGER);                                   -- (1.1.0, P8) handler run
+                         event_seq INTEGER,                                    -- (1.1.0, P8) handler run
+                         -- (1.1.0, COR-217) a v2 cron run's pinned spec (`state::RunSpec` JSON): what
+                         -- every attempt runs, whatever is deployed after the run was created
+                         spec TEXT);
 CREATE INDEX IF NOT EXISTS run_by_cron ON run (cron, done);
 -- (1.1.0, P4) The public CronRun of a run of a v2 cron (`state/decl_cron.rs`); `run` keeps the engine side.
 CREATE TABLE IF NOT EXISTS cron_run (id TEXT PRIMARY KEY, cron_id TEXT NOT NULL, revision INTEGER NOT NULL,
@@ -207,6 +210,35 @@ CREATE TABLE IF NOT EXISTS pod_detail (instance TEXT NOT NULL, generation INTEGE
                          FOREIGN KEY (instance, generation, allocated_at)
                              REFERENCES allocation (instance, generation, allocated_at)
                              ON DELETE CASCADE);
+-- (1.1.0, decision 55) The stop gate of a pod that was ready when it was retired. From
+-- `withdrawn_at` (the log index of its stop intent) no view lists its address. Its machine sends
+-- SIGTERM once the gate passed (`passed_at`, the log index that passed it: every other reachable
+-- machine reported a loaded view at or past `withdrawn_at`, or 5 s went by after `withdrawn_ms`)
+-- and its own resolver and proxy are past `withdrawn_at` too. Goes with the allocation.
+CREATE TABLE IF NOT EXISTS stop_gate (instance TEXT NOT NULL, generation INTEGER NOT NULL,
+                         allocated_at INTEGER NOT NULL, machine TEXT NOT NULL,
+                         withdrawn_at INTEGER NOT NULL, withdrawn_ms INTEGER NOT NULL, passed_at INTEGER,
+                         PRIMARY KEY (instance, generation, allocated_at),
+                         FOREIGN KEY (instance, generation, allocated_at)
+                             REFERENCES allocation (instance, generation, allocated_at)
+                             ON DELETE CASCADE);
+CREATE INDEX IF NOT EXISTS stop_gate_by_machine ON stop_gate (machine);
+CREATE INDEX IF NOT EXISTS stop_gate_pending ON stop_gate (withdrawn_at) WHERE passed_at IS NULL;
+CREATE INDEX IF NOT EXISTS stop_gate_passed ON stop_gate (passed_at);
+-- (decision 55) The highest view index each machine reported its resolver and proxy loaded: they
+-- send no new connection to a pod withdrawn at or before it.
+CREATE TABLE IF NOT EXISTS machine_view_loaded (
+    machine TEXT PRIMARY KEY REFERENCES machine(id) ON DELETE CASCADE, idx INTEGER NOT NULL
+);
+-- (1.1.0, decision 57) Pod addresses are handed out next-fit after the machine's last one
+-- (`pod_address_cursor`); a released address (`released_ms`: the releasing entry's time) is not
+-- handed out again for 60 s unless the block has no other free address.
+CREATE TABLE IF NOT EXISTS pod_address_cursor (
+    machine TEXT PRIMARY KEY REFERENCES machine(id) ON DELETE CASCADE, ip TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS released_address (machine TEXT NOT NULL, ip TEXT NOT NULL, released_ms INTEGER,
+                         PRIMARY KEY (machine, ip));
+CREATE INDEX IF NOT EXISTS released_address_by_time ON released_address (released_ms);
 -- extend here: P8 (handlers; handler_cursor.run: the run in flight)
 -- handler.since: the last event seq committed before the handler was deployed (it sees later ones).
 CREATE TABLE IF NOT EXISTS handler (app TEXT, job TEXT, event TEXT NOT NULL, cpu_milli INTEGER NOT NULL,
@@ -267,13 +299,18 @@ CREATE TABLE IF NOT EXISTS usage_report (machine TEXT PRIMARY KEY, seq INTEGER N
 CREATE TABLE IF NOT EXISTS usage_meter (machine TEXT NOT NULL, id TEXT NOT NULL, kind TEXT NOT NULL,
                          resource_id TEXT NOT NULL, labels TEXT NOT NULL, machine_labels TEXT NOT NULL,
                          cpu_milli INTEGER NOT NULL, memory_bytes INTEGER NOT NULL, run TEXT,
-                         settled_ms INTEGER NOT NULL, released_ms INTEGER, PRIMARY KEY (machine, id));
+                         settled_ms INTEGER NOT NULL, released_ms INTEGER,
+                         stop_ms INTEGER,  -- committed stop the machine must reconcile to
+                         PRIMARY KEY (machine, id));
 -- Lifetime totals of each attempt of a cron run (`CronRun.usage`).
 CREATE TABLE IF NOT EXISTS usage_run (run TEXT NOT NULL, machine TEXT NOT NULL, meter TEXT NOT NULL,
                          cron TEXT NOT NULL, totals TEXT NOT NULL, closed INTEGER NOT NULL DEFAULT 0,
                          updated_at_ms INTEGER NOT NULL, PRIMARY KEY (run, machine, meter));
 -- Up to when each volume's disk usage is metered (the leader meters volumes in apply).
 CREATE TABLE IF NOT EXISTS usage_volume (volume_id TEXT PRIMARY KEY, at INTEGER NOT NULL);
+-- The last measured bytes of each shared volume declared without a size (charged as its size).
+CREATE TABLE IF NOT EXISTS usage_volume_bytes (volume_id TEXT PRIMARY KEY, bytes INTEGER NOT NULL,
+                         measured_ms INTEGER NOT NULL, machine TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS price_sheet (id INTEGER PRIMARY KEY CHECK (id = 1), spec TEXT NOT NULL);
 ";
 
@@ -310,6 +347,9 @@ CREATE TABLE IF NOT EXISTS pending_route_ready (
 );
 CREATE TABLE IF NOT EXISTS pending_volume_receipt (body TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS closing_volume_container (id TEXT PRIMARY KEY, body TEXT NOT NULL);
+-- D: when this machine began the stop grace of a container it is stopping (Unix ms): a daemon
+-- restart resumes the stop with what is left of the grace instead of starting it again
+CREATE TABLE IF NOT EXISTS stop_began (container TEXT PRIMARY KEY, at INTEGER NOT NULL);
 -- F: daemon-scope events (daemon.*) and webhooks; cursor is over local_event.seq
 CREATE TABLE IF NOT EXISTS local_event (seq INTEGER PRIMARY KEY, type TEXT NOT NULL, ts INTEGER NOT NULL,
                          data TEXT NOT NULL);

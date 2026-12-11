@@ -2,15 +2,15 @@
 
 ## 1.1.0 public beta
 
-Source: the rubrics consolidated on branch `rubrics/1.1.0` (six sweeps and drafts merged, duplicates retired, the orchestrator's corrections applied). The daemon rubric holds 411 records and the Python SDK rubric 75. No record has been verified on the 1.1.0 build yet: every record is PENDING in [daemon/STATUS.md](daemon/STATUS.md) and [sdk/python/STATUS.md](sdk/python/STATUS.md), and the 1.0.0 verdicts are shown there only for information. The records that left the interface or were merged into another are in [daemon/RETIRED-1.1.0.md](daemon/RETIRED-1.1.0.md) and [sdk/python/RETIRED-1.1.0.md](sdk/python/RETIRED-1.1.0.md).
+Source: the rubrics consolidated on branch `rubrics/1.1.0` (six sweeps and drafts merged, duplicates retired, the orchestrator's corrections applied). The daemon rubric holds 409 records and the Python SDK rubric 75 (COR-219 and EDGE-206 were retired by decision 22, see below). No record has been verified on the 1.1.0 build yet: every record is PENDING in [daemon/STATUS.md](daemon/STATUS.md) and [sdk/python/STATUS.md](sdk/python/STATUS.md), and the 1.0.0 verdicts are shown there only for information. The records that left the interface or were merged into another are in [daemon/RETIRED-1.1.0.md](daemon/RETIRED-1.1.0.md) and [sdk/python/RETIRED-1.1.0.md](sdk/python/RETIRED-1.1.0.md).
 
 A record blocks the 1.1.0 public beta when a beta user doing ordinary work on a demo cluster would hit it (connect with one URL and one key; deploy, update, scale, stop, start, restart, roll back and remove an app; secrets; crons and manual runs; volumes; private registries; ingress; connections and DNS; machines joining, draining and leaving; autoscaling of apps and of machines through handlers; usage and costs; validation of what they send; not being able to break their own cluster with one command), when it is one of the plan's acceptance tests SDK-01 to SDK-19, or when it guards data or a security boundary. Scale beyond tens of machines, ratios against other orchestrators, audit trails and certificate renewal do not block.
 
-Totals: 141 daemon records and 53 SDK records block the beta. A retired record that was a blocker passes the status to its successor.
+Totals: 141 daemon records and 53 SDK records block the beta. A retired record that was a blocker passes the status to its successor. Neither retired record (COR-219, EDGE-206) was a blocker, and the rewords of the pass criteria listed in [RUBRIC-CHANGES-1.1.0.md](RUBRIC-CHANGES-1.1.0.md) add and remove no blocker, so the totals stand. `daemon/helpers/shared/check_rubrics.py` checks them against the rubrics.
 
 ### Daemon blockers
 
-New records of this release (93 ids; every record drafted for 1.1.0 except RES-201, RES-203, COR-219, EDGE-206, RES-304 and EDGE-309, which do not sit on the demo path):
+New records of this release (93 ids; every record drafted for 1.1.0 except RES-201, RES-203, RES-304 and EDGE-309, which do not sit on the demo path; COR-219 and EDGE-206 were drafted too and are retired):
 
 CON-201, CON-301, CON-302, COR-201, COR-202, COR-203, COR-204, COR-205, COR-206, COR-207, COR-208,
 COR-209, COR-210, COR-211, COR-212, COR-213, COR-214, COR-215, COR-216, COR-217, COR-218, COR-301,
@@ -22,11 +22,11 @@ FT-302, FT-303, FT-304, FT-305, FT-306, FT-307, IDM-201, IDM-202, IDM-203, IDM-2
 IDM-302, IDM-303, REC-201, REC-202, REC-301, RES-202, RES-301, RES-302, RES-303, SEC-201, SEC-202,
 SEC-203, SEC-204, SEC-205, SEC-301, SEC-302, SEC-303
 
-Blockers of the 1.0.0 beta that still exist (27 ids):
+Blockers of the 1.0.0 beta that still exist (23 ids; COR-212, COR-311, COR-316 and EDGE-204 were also blockers of the 1.0.0 beta, as COR-054, COR-086, COR-090 and EDGE-016, and are counted once, with the new records above):
 
 CON-009, CON-014, CON-019, COR-013, COR-016, COR-019, COR-035, COR-060, COR-079, COR-101, COR-127,
-COR-212, COR-311, COR-316, EDGE-003, EDGE-005, EDGE-006, EDGE-010, EDGE-012, EDGE-013, EDGE-019,
-EDGE-024, EDGE-204, FT-029, FT-036, RES-007, RES-018
+EDGE-003, EDGE-005, EDGE-006, EDGE-010, EDGE-012, EDGE-013, EDGE-019, EDGE-024, FT-029, FT-036,
+RES-007, RES-018
 
 Demo path, data and security boundaries not covered above (25 ids):
 
@@ -63,21 +63,23 @@ PYFT-013, PYSEC-001, PYSEC-003, PYSEC-004, PYSEC-006, PYSEC-009, PYSEC-010, PYSE
 | A machine cannot join a cluster restored with `nca init --restore` (joiners crash-loop with "worker receipts are inactive") | REC-028 | Reworded: the machine that joins the restored cluster must reach `active`, keep its daemon up for 5 minutes and run a pod |
 | `nca uninstall --purge` leaves the Docker network `nca` behind and stops the machine from being enrolled again | RES-004 | Reworded: after `--purge` no network named `nca` exists and the host enrols again and runs a pod |
 | `wait_ready` returns during a rollout while the old generation is the one that is ready | COR-211 (daemon), PYCOR-034 (SDK) | COR-211 reworded: a live rollout whose new pods take 20 s must never report `ready` before every pod runs the new generation |
-| An image that cannot be resolved leaves instances `Pending` with no event instead of failing the deploy | EDGE-203 (daemon), PYCOR-036 (SDK) | EDGE-203 reworded: a missing tag or an unreachable registry fails the deploy with `not_found` or `unavailable`, commits nothing and leaves no pod |
+| An image that cannot be resolved leaves instances `Pending` with no event instead of failing the deploy | EDGE-203 (daemon), PYCOR-036 (SDK) | EDGE-203 reworded: a missing tag or repository fails the deploy with `invalid` at `pod_spec.image` and an unreachable registry with `unavailable` (v2.md section 8, decision 34); either commits nothing and leaves no pod |
 
 ### Not blockers
 
-Everything else: scale beyond tens of machines, ratios against other orchestrators, audit trails, certificate renewal, migration from 1.0.0 and token garbage collection (the new records left out of the blocker set are RES-201, RES-203, COR-219, EDGE-206, RES-304 and EDGE-309), and the swept records that are not listed above.
+Everything else: scale beyond tens of machines, ratios against other orchestrators, audit trails, certificate renewal, migration from 1.0.0 (retired: 1.1.0 has none, decision 22) and token garbage collection (the new records left out of the blocker set are RES-201, RES-203, RES-304 and EDGE-309), and the swept records that are not listed above.
 
-### Open questions of the rubric merge
+### Answers to the open questions of the rubric merge
 
-- Whether members (non-voter machines) still relay admin requests in 1.1.0: the plan describes forwarding through controllers only. COO-006 keeps the relay check for standbys and plain members; if the plan drops it, retire COO-006.
-- Whether `apps.stop`, `apps.start` and autoscaler decisions advance the cluster revision. The plan says only that deploys and removals do; CON-201 keeps the 1.0.0 assertion that they do not (so a client holding R can still write with `expected_revision=R`), and says so.
-- Re-attaching a retained volume declared again later in an app of the same id (COR-316) is an assumption of the rubric; the plan states only that retained data is kept.
-- A route already held by another app is `conflict` and a clash inside one app is `invalid` (EDGE-013, EDGE-203, PYCOR-038); the plan names neither code.
-- A shrink or a growth that does not fit the free disk is `conflict` (EDGE-024, COR-315); the plan names no code.
-- A liveness restart keeps an ephemeral volume file (COR-311); the plan says only "until the pod stops".
-- The SDK reconnects a watch for up to 30 consecutive attempts (PYFT-009), while a call makes at most 5 attempts; the plan fixes only the call budget.
+Each question the merge left open is answered by a decision or a document; the rubric follows it.
+
+- Members relaying admin requests (COO-006). Answered by decisions 33 and 49 and v2.md section 11.13: a non-voting controller (a standby) relays every other `/v2` call to a voter; a worker never relays, its socket serves `/v2/local/*` only and its TLS listener answers `403 forbidden` to every `/v2/*` call. COO-006 stays a blocker and now checks the 2 standbys for forwarding and the workers for the `403` (reworded under 58a, see the changes document; in round 2 its name stopped saying "a plain member" too).
+- `apps.stop`, `apps.start` and autoscaler decisions against the cluster revision (CON-201). No decision or document says that they advance it; v2.md names only deploys and removals as writes that carry `expected_revision`. CON-201 keeps its assertion that they do not advance it, as the 1.0.0 record had it, and its pass criteria are kept (1,000 and 200 rounds, run in full with `NCA_FULL=1`). Unconfirmed by the owner; if the product advances the revision there, the record fails and shows it.
+- Re-attaching a retained volume declared again (COR-316). v2.md section 11.5 keeps retained data and charges it until it is deleted; only a volume removed with `retain=false` is "never taken back". COR-316 keeps the re-declaration check and its 10-minute wait (a tester proposal to shorten it was refused).
+- Route codes (EDGE-013, EDGE-203, PYCOR-038). v2.md section 7.1: a `(domain, path)` repeated inside one app is `invalid`; a pair owned by another app is `409 conflict`. Decision 42 fixes which error is reported first when several apply.
+- Shrink and growth codes (EDGE-024, COR-315). v2.md section 11.5: shrinking a persistent volume stays `invalid`; growth beyond the free disk of a machine that holds a slot is `409 conflict`, naming the machine and the disk still needed. EDGE-024 and COR-315 say so.
+- A liveness restart and an ephemeral volume (COR-311). The plan says an ephemeral volume lives until the pod stops; a liveness restart replaces the container and not the pod, so the file stays. COR-311 keeps this.
+- The watch reconnect budget (PYFT-009). Decisions 34 and 41 and v2.md section 6.2: 5 consecutive failed attempts (0.5, 1, 2, 4, 8 s plus jitter), 5 minutes at most, the budget starting again after an event or 45 s open. PYFT-009 already says 5; no record says 30.
 
 ## 1.0.0 public beta (2026-12-07)
 

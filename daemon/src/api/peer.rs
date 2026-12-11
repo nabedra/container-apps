@@ -910,17 +910,22 @@ async fn propose(
         return Err(Error::forbidden("only a voter may forward a machine overlay identity").into());
     }
     if own_leave {
-        // A leave drains the machine: refused as a drain is when its data cannot move.
+        // A leave drains the machine: refused as a drain is when its data cannot move, with
+        // the one message of `state::drain` that names each app and volume (decision 46,
+        // EDGE-302). This is where the leave of a worker and of a standby controller is
+        // decided, so the read is linearizable: a volume committed before the leave was asked
+        // is seen here.
         let state = cluster
             .group_state()
             .ok_or_else(|| Error::unavailable("this machine is not a voter"))?
             .clone();
-        if http::blocking_read(&http::PEER_MEMBERSHIP_READS, move || {
-            state.holds_local_persistent(from)
+        raft.read_barrier().await?;
+        let refusal = http::blocking_read(&http::PEER_MEMBERSHIP_READS, move || {
+            state.local_volume_refusal(from, crate::state::drain::Vacate::Leave)
         })
-        .await?
-        {
-            return Err(super::v2::local::local_volume_refusal(from).into());
+        .await?;
+        if let Some(refusal) = refusal {
+            return Err(refusal.into());
         }
     }
     let resp: crate::raft::ForwardAnswer =

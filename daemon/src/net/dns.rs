@@ -9,6 +9,11 @@
 //! query is relayed unchanged to the host resolvers. A malformed packet is answered
 //! `FORMERR` when its header is readable and dropped otherwise; nothing here panics on
 //! input. Forwarding is bounded by a semaphore; local answers need no permit.
+//!
+//! An answer over UDP fits the client's EDNS buffer size (512 bytes without EDNS, at most
+//! [`EDNS_PAYLOAD`] bytes); one that does not fit carries as many addresses as fit and the
+//! truncation bit, and the client asks again over TCP, where up to 65,535 bytes fit (an app's
+//! name answers every ready pod: about 4,000 addresses).
 
 use crate::Result;
 use crate::types::*;
@@ -30,10 +35,16 @@ const MAX_FORWARDS: usize = 256;
 const MAX_TCP_CONNS: usize = 64;
 const UPSTREAM_TIMEOUT: Duration = Duration::from_secs(2);
 const TCP_IDLE: Duration = Duration::from_secs(10);
-/// Classic UDP payload limit; answers are cut to fit.
+/// The UDP payload limit of a client that sends no EDNS option (RFC 1035).
 const UDP_LIMIT: usize = 512;
+/// The largest UDP answer, whatever buffer size a client offers: the size that avoids IP
+/// fragmentation on every path (DNS flag day 2020); advertised in our OPT record.
+const EDNS_PAYLOAD: u16 = 1232;
+/// The size of the OPT record we add to an answer when the query had one.
+const OPT_LEN: usize = 11;
 
 const TYPE_A: u16 = 1;
+const TYPE_OPT: u16 = 41;
 const CLASS_IN: u16 = 1;
 const RCODE_FORMERR: u8 = 1;
 const RCODE_SERVFAIL: u8 = 2;
@@ -201,7 +212,7 @@ pub async fn serve(
 
 impl Server {
     fn udp_query(self: Arc<Self>, sock: Arc<UdpSocket>, query: Vec<u8>, peer: SocketAddr) {
-        match self.local_answer(&query, UDP_LIMIT) {
+        match self.local_answer(&query, true) {
             Some(Some(resp)) => {
                 // A non-blocking best effort: a full socket buffer drops the answer.
                 let _ = sock.try_send_to(&resp, peer);
@@ -237,7 +248,7 @@ impl Server {
                 Ok(Ok(_)) => {}
                 _ => return,
             }
-            let resp = match self.local_answer(&query, usize::from(u16::MAX)) {
+            let resp = match self.local_answer(&query, false) {
                 Some(Some(r)) => Some(r),
                 Some(None) => return,
                 None => match self.forwards.try_acquire() {
@@ -259,8 +270,9 @@ impl Server {
         }
     }
 
-    /// `None`: not ours, forward it. `Some(None)`: drop it. `Some(Some(r))`: answer `r`.
-    fn local_answer(&self, query: &[u8], limit: usize) -> Option<Option<Vec<u8>>> {
+    /// `None`: not ours, forward it. `Some(None)`: drop it. `Some(Some(r))`: answer `r`
+    /// (`udp`: sized to the client's UDP buffer, else to a TCP message).
+    fn local_answer(&self, query: &[u8], udp: bool) -> Option<Option<Vec<u8>>> {
         let Some(h) = Header::parse(query) else {
             return Some(None); // not even a header: drop
         };
@@ -277,12 +289,19 @@ impl Server {
         if h.opcode != 0 {
             return Some(Some(error_reply(query, &h, RCODE_NOTIMP)));
         }
+        let edns = edns_payload(query, q.end);
+        let limit = match (udp, edns) {
+            (false, _) => usize::from(u16::MAX),
+            (true, None) => UDP_LIMIT,
+            (true, Some(size)) => usize::from(size.clamp(UDP_LIMIT as u16, EDNS_PAYLOAD)),
+        };
+        let edns = edns.is_some();
         let table = self.table.borrow().clone();
         let Some(ips) = table.records.get(&q.name) else {
-            return Some(Some(reply(query, &h, &q, RCODE_NXDOMAIN, &[], limit)));
+            return Some(Some(reply(query, &h, &q, RCODE_NXDOMAIN, &[], limit, edns)));
         };
         if q.qtype != TYPE_A || q.qclass != CLASS_IN {
-            return Some(Some(reply(query, &h, &q, 0, &[], limit)));
+            return Some(Some(reply(query, &h, &q, 0, &[], limit, edns)));
         }
         // Rotate the order so clients that take the first address spread their load.
         let mut ips = ips.clone();
@@ -290,7 +309,7 @@ impl Server {
             let k = self.rotate.fetch_add(1, Ordering::Relaxed) % ips.len();
             ips.rotate_left(k);
         }
-        Some(Some(reply(query, &h, &q, 0, &ips, limit)))
+        Some(Some(reply(query, &h, &q, 0, &ips, limit, edns)))
     }
 
     async fn forward_udp(&self, query: &[u8]) -> Option<Vec<u8>> {
@@ -426,10 +445,48 @@ impl Question {
     }
 }
 
-fn flags(h: &Header, rcode: u8, aa: bool) -> [u8; 2] {
+/// The UDP payload size of the query's EDNS option (the OPT record's class, RFC 6891), if it
+/// has one. `question_end` is where the records after the question start.
+fn edns_payload(b: &[u8], question_end: usize) -> Option<u16> {
+    let count = |at: usize| {
+        b.get(at..at + 2)
+            .map_or(0, |c| usize::from(u16::from_be_bytes([c[0], c[1]])))
+    };
+    // Answer, authority and additional records; a query carries the OPT in the last.
+    let records = count(6) + count(8) + count(10);
+    let mut i = question_end;
+    for _ in 0..records {
+        loop {
+            let len = *b.get(i)?;
+            if len == 0 {
+                i += 1;
+                break;
+            }
+            if len & 0xc0 == 0xc0 {
+                i += 2; // a compression pointer ends the name
+                break;
+            }
+            if len > 63 {
+                return None;
+            }
+            i += 1 + usize::from(len);
+        }
+        let f = b.get(i..i + 10)?;
+        if u16::from_be_bytes([f[0], f[1]]) == TYPE_OPT {
+            return Some(u16::from_be_bytes([f[2], f[3]]));
+        }
+        i += 10 + usize::from(u16::from_be_bytes([f[8], f[9]]));
+    }
+    None
+}
+
+fn flags(h: &Header, rcode: u8, aa: bool, tc: bool) -> [u8; 2] {
     let mut f: u16 = 0x8000 | (u16::from(h.opcode & 0x0f) << 11) | 0x0080; // QR, RA
     if aa {
         f |= 0x0400;
+    }
+    if tc {
+        f |= 0x0200;
     }
     if h.rd {
         f |= 0x0100;
@@ -442,7 +499,7 @@ fn flags(h: &Header, rcode: u8, aa: bool) -> [u8; 2] {
 fn error_reply(_query: &[u8], h: &Header, rcode: u8) -> Vec<u8> {
     let mut out = Vec::with_capacity(12);
     out.extend_from_slice(&h.id.to_be_bytes());
-    out.extend_from_slice(&flags(h, rcode, false));
+    out.extend_from_slice(&flags(h, rcode, false, false));
     out.extend_from_slice(&[0, 0, 0, 0, 0, 0, 0, 0]);
     out
 }
@@ -452,6 +509,8 @@ fn servfail(query: &[u8]) -> Option<Vec<u8>> {
     Some(error_reply(query, &h, RCODE_SERVFAIL))
 }
 
+/// An answer of at most `limit` bytes: as many of `ips` as fit, with the truncation bit when
+/// some do not; `edns`: the query had an OPT record, so the answer has ours.
 fn reply(
     query: &[u8],
     h: &Header,
@@ -459,16 +518,19 @@ fn reply(
     rcode: u8,
     ips: &[Ipv4Addr],
     limit: usize,
+    edns: bool,
 ) -> Vec<u8> {
     let question = query.get(12..q.end).unwrap_or_default();
-    let room = limit.saturating_sub(12 + question.len()) / 16;
+    let opt = if edns { OPT_LEN } else { 0 };
+    let room = limit.saturating_sub(12 + question.len() + opt) / 16;
     let n = ips.len().min(room).min(usize::from(u16::MAX));
-    let mut out = Vec::with_capacity(12 + question.len() + n * 16);
+    let mut out = Vec::with_capacity(12 + question.len() + n * 16 + opt);
     out.extend_from_slice(&h.id.to_be_bytes());
-    out.extend_from_slice(&flags(h, rcode, true));
+    out.extend_from_slice(&flags(h, rcode, true, n < ips.len()));
     out.extend_from_slice(&1u16.to_be_bytes()); // QDCOUNT
     out.extend_from_slice(&(n as u16).to_be_bytes()); // ANCOUNT
-    out.extend_from_slice(&[0, 0, 0, 0]); // NSCOUNT, ARCOUNT
+    out.extend_from_slice(&[0, 0]); // NSCOUNT
+    out.extend_from_slice(&u16::from(edns).to_be_bytes()); // ARCOUNT
     out.extend_from_slice(question);
     for ip in ips.iter().take(n) {
         out.extend_from_slice(&[0xc0, 0x0c]); // pointer to the question name
@@ -477,6 +539,14 @@ fn reply(
         out.extend_from_slice(&TTL.to_be_bytes());
         out.extend_from_slice(&4u16.to_be_bytes());
         out.extend_from_slice(&ip.octets());
+    }
+    if edns {
+        // OPT: root name, type 41, our UDP payload size as class, extended rcode 0, version
+        // 0, no flags, no options.
+        out.push(0);
+        out.extend_from_slice(&TYPE_OPT.to_be_bytes());
+        out.extend_from_slice(&EDNS_PAYLOAD.to_be_bytes());
+        out.extend_from_slice(&[0, 0, 0, 0, 0, 0]);
     }
     out
 }

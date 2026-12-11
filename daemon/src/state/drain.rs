@@ -176,8 +176,13 @@ pub(crate) fn local_volumes_on(
 
 /// The `409 conflict` refusing to drain `machine`, or to let it leave, because it stores the
 /// local persistent `volumes` (app, volume), each named (decision 46); `None` when there is
-/// none. The one message of `machines.drain`, `StartDrain`, a voter's or a controller's own
-/// leave and a worker's leave.
+/// none. The one message of `machines.drain`, `StartDrain`, and every leave: a voter's own,
+/// a standby's and a worker's (decided on a voter, `api::peer::propose`).
+///
+/// The advice says what frees the machine. A retained volume keeps refusing after its app is
+/// removed (v2.md §11.4, plan `cluster/app/volumes.md`: the daemon never erases retained
+/// data), so "remove the app" alone frees nothing: the data must be deleted, which only a
+/// removal with `retain=false` does.
 pub(crate) fn local_volume_refusal<'a>(
     machine: MachineId,
     vacate: Vacate,
@@ -194,17 +199,17 @@ pub(crate) fn local_volume_refusal<'a>(
         Vacate::Drain => "be drained",
         Vacate::Leave => "leave the cluster",
     };
-    let (noun, them) = if named.len() == 1 {
-        ("the local persistent volume", "that volume or its app")
+    let (noun, each) = if named.len() == 1 {
+        ("the local persistent volume", "that volume")
     } else {
-        (
-            "the local persistent volumes",
-            "those volumes or their apps",
-        )
+        ("the local persistent volumes", "each of those volumes")
     };
     Some(Error::conflict(format!(
         "machine {machine} cannot {what}: it stores {noun} {}, whose data cannot move to another \
-         machine. Remove {them} first",
+         machine. The machine is held until that data is deleted: remove {each} with \
+         retain=false (from its app's declaration, or with its app). A volume removed with \
+         retain=true is kept on this machine as a retained volume and still holds it: declare \
+         it again in its app and remove it with retain=false",
         named.join(", ")
     )))
 }

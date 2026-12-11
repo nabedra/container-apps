@@ -331,8 +331,8 @@ fn check_fit_with(
         }
     }
 
-    // Pod addresses: the lowest free host address of the block; the first host is the
-    // bridge gateway.
+    // A free host address of the block (the first host is the bridge gateway): the proof that
+    // the machine has room for one more pod. [`insert_alloc`] chooses which one it gets.
     machine
         .block
         .hosts()
@@ -346,6 +346,101 @@ fn check_fit_with(
         })
 }
 
+/// How long a released pod address is not handed out again (decision 57): longer than any
+/// machine's view takes to drop it, so a lagging machine's stale route never reaches another
+/// pod that got the address.
+pub(crate) const ADDRESS_QUARANTINE_MS: Millis = 60_000;
+
+/// Gives the addresses released by this entry (`db::delete_alloc_copy` leaves their time
+/// open) the entry's time. Run once per entry, after its command.
+pub(crate) fn stamp_released(ctx: &Ctx<'_>) -> Result<()> {
+    ctx.c
+        .prepare_cached("UPDATE released_address SET released_ms = ?1 WHERE released_ms IS NULL")?
+        .execute([ctx.at])?;
+    Ok(())
+}
+
+/// Decision 57: the address a new allocation on `machine` gets. Next-fit: the first free host
+/// address of the block after the last one handed out there (wrapping around), skipping the
+/// addresses released less than [`ADDRESS_QUARANTINE_MS`] ago; when the block has no other
+/// free address, the free one released longest ago. Decided from committed rows and the
+/// entry's own time only, so every replica picks the same.
+fn pick_address(ctx: &Ctx<'_>, machine: MachineId) -> Result<Ipv4Addr> {
+    let no_room = || {
+        violates(
+            "G05_NoOverCapacity",
+            format!("machine {machine} has no free pod address"),
+        )
+    };
+    let record = db::get_machine(ctx.c, machine)?.ok_or_else(no_room)?;
+    let key = machine.to_string();
+    let parse = |ip: String| {
+        ip.parse::<Ipv4Addr>()
+            .map_err(|_| Error::internal("bad pod address in state.db"))
+    };
+    let mut used = BTreeSet::new();
+    {
+        let mut st = ctx
+            .c
+            .prepare_cached("SELECT ip FROM allocation WHERE machine = ?1")?;
+        let mut rows = st.query([&key])?;
+        while let Some(r) = rows.next()? {
+            used.insert(parse(r.get(0)?)?);
+        }
+    }
+    // Every machine's quarantine that ended is forgotten (rows of removed machines too).
+    ctx.c
+        .prepare_cached(
+            "DELETE FROM released_address WHERE released_ms IS NOT NULL AND released_ms <= ?1",
+        )?
+        .execute([ctx.at.saturating_sub(ADDRESS_QUARANTINE_MS)])?;
+    let mut recent: BTreeMap<Ipv4Addr, Millis> = BTreeMap::new();
+    {
+        let mut st = ctx
+            .c
+            .prepare_cached("SELECT ip, released_ms FROM released_address WHERE machine = ?1")?;
+        let mut rows = st.query([&key])?;
+        while let Some(r) = rows.next()? {
+            // No time yet: released by this very entry.
+            let at: Option<Millis> = r.get(1)?;
+            recent.insert(parse(r.get(0)?)?, at.unwrap_or(ctx.at));
+        }
+    }
+    let cursor: Option<Ipv4Addr> = ctx
+        .c
+        .prepare_cached("SELECT ip FROM pod_address_cursor WHERE machine = ?1")?
+        .query_row([&key], |r| r.get::<_, String>(0))
+        .optional()?
+        .and_then(|ip| ip.parse().ok());
+    let hosts = || record.block.hosts().skip(1);
+    let after = |ip: &Ipv4Addr| cursor.is_none_or(|c| *ip > c);
+    let next = hosts()
+        .filter(after)
+        .chain(hosts().filter(|ip| !after(ip)))
+        .find(|ip| !used.contains(ip) && !recent.contains_key(ip));
+    let ip = match next {
+        Some(ip) => ip,
+        None => recent
+            .iter()
+            .filter(|(ip, _)| !used.contains(ip) && hosts().any(|h| h == **ip))
+            .min_by_key(|(ip, at)| (**at, **ip))
+            .map(|(ip, _)| *ip)
+            .ok_or_else(no_room)?,
+    };
+    ctx.c.execute(
+        "INSERT INTO pod_address_cursor (machine, ip) VALUES (?1, ?2)
+         ON CONFLICT (machine) DO UPDATE SET ip = excluded.ip",
+        params![key, ip.to_string()],
+    )?;
+    ctx.c.execute(
+        "DELETE FROM released_address WHERE machine = ?1 AND ip = ?2",
+        params![key, ip.to_string()],
+    )?;
+    Ok(ip)
+}
+
+/// Inserts the allocation and returns the pod address it got ([`pick_address`]). `_fit` is the
+/// address the placement check found free: proof that one is.
 pub(crate) fn insert_alloc(
     ctx: &Ctx<'_>,
     instance: &InstanceId,
@@ -353,8 +448,9 @@ pub(crate) fn insert_alloc(
     generation: u64,
     digest: &str,
     qty: Quantity,
-    ip: Ipv4Addr,
-) -> Result<()> {
+    _fit: Ipv4Addr,
+) -> Result<Ipv4Addr> {
+    let ip = pick_address(ctx, machine)?;
     // `allocated_at` is this entry's log index and never changes: it names the allocation, so
     // a report about an earlier allocation with the same instance, generation and machine
     // cannot be applied to this one (A16).
@@ -390,7 +486,7 @@ pub(crate) fn insert_alloc(
         "DELETE FROM capacity_required WHERE instance = ?1",
         [instance.to_string()],
     )?;
-    Ok(())
+    Ok(ip)
 }
 
 /// The limits an app quota (`App.resources`) sets; `None` for a dimension it leaves open.
@@ -696,7 +792,7 @@ pub(crate) fn allocate(
         };
         check_fit_with(ctx.c, iso, held, &m, instance, &placement, qty)?
     };
-    insert_alloc(ctx, instance, machine, generation, &digest.0, qty, ip)?;
+    let ip = insert_alloc(ctx, instance, machine, generation, &digest.0, qty, ip)?;
     super::secrets::pin_assignment(ctx, instance, generation, Some(&app), &pod.image, false)?;
     for (scope, volume) in &bound {
         ctx.c.execute(
@@ -827,8 +923,308 @@ pub(super) fn stop_intent(ctx: &Ctx<'_>, a: &AllocationRecord) -> Response {
     super::rollout::pod_event(ctx, event_type::POD_DRAINING, a)?;
     if a.status == CommittedStatus::Ready {
         super::route_receipts::target_changed(ctx, &a.instance.app, &a.instance.pod)?;
+        open_stop_gate(ctx, a)?;
     }
     Ok(Outcome::Done)
+}
+
+/// (1.1.0, decision 56) `ReleaseUnacknowledged`: the leader suspects the machine of a pod it
+/// never acknowledged. Only a stateless app pod (never a job or handler attempt, FT-029),
+/// still active and `scheduled`, with no start receipt, on a machine still committed
+/// reachable (an unreachable one goes down [`release`]); anything else is ignored.
+pub(crate) fn release_unacknowledged(
+    ctx: &Ctx<'_>,
+    instance: &InstanceId,
+    generation: u64,
+    allocated_at: LogIndex,
+) -> Response {
+    let Some(a) = db::get_alloc_at(ctx.c, instance, generation, allocated_at)? else {
+        return Ok(Outcome::Ignored);
+    };
+    if is_job_instance(instance)
+        || a.state != AllocationState::Active
+        || a.status != CommittedStatus::Scheduled
+        || !super::worker_receipts::active(ctx.c)?
+        || instance_stateful(ctx.c, &a)?
+        || !db::get_machine(ctx.c, a.machine)?.is_some_and(|m| m.reachable)
+    {
+        return Ok(Outcome::Ignored);
+    }
+    let started: bool = ctx.c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pod_start_receipt
+         WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3)",
+        params![instance.to_string(), db::i(generation), db::i(allocated_at)],
+        |r| r.get(0),
+    )?;
+    if started {
+        return Ok(Outcome::Ignored);
+    }
+    // The machine did not confirm the stop: its reserved time ends at this entry.
+    super::usage::stop_mark(ctx, &a)?;
+    delete_released(ctx, &a)?;
+    Ok(Outcome::Done)
+}
+
+// ─────────────────────────── the stop gate (decision 55) ───────────────────────────
+//
+// A pod leaves the routes and the names before it is stopped. The stop intent withdraws it:
+// from that entry on no view lists its endpoint (`machine::view` refreshes its endpoint book
+// past the withdrawal before it answers), so each machine's resolver and proxy drop it as soon
+// as they load such a view, and each machine reports the index it loaded (`RecordViewLoaded`).
+// The pod's machine sends SIGTERM only once the gate passed: every other reachable machine
+// reported a loaded view at or past the withdrawal (checked here, deterministically, at each
+// report), or the leader passed it (`PassStopGates`: 5 s after the withdrawal, or once the
+// machines that did not report are suspected); and once its own resolver and proxy are past it
+// (`machine::reconciler`). Everything the gate decides on is committed, so a leader change or a
+// daemon restart neither loses nor skips it. Only a pod that was ready is in any resolver or
+// proxy; any other stop has no gate.
+
+/// The longest a stop waits for the other machines after the withdrawal (decision 55).
+pub(crate) const STOP_GATE_MS: Millis = 5_000;
+/// `state_meta`: the withdrawal index of the newest stop gate that waits for other machines.
+/// Every view carries it; a machine reports its loaded view while it is past what it reported.
+pub(crate) const STOP_GATE_AT: &str = "stop_gate_at";
+
+/// One stop gate as `stop_gate` holds it.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct StopGateRow {
+    pub allocation: PodStartReceipt,
+    pub machine: MachineId,
+    pub withdrawn_at: LogIndex,
+    pub withdrawn_ms: Millis,
+    pub passed: bool,
+}
+
+/// The stop gates of `machine`'s allocations (`None`: of every machine), passed ones too unless
+/// `pending_only`.
+pub(crate) fn stop_gates(
+    c: &Connection,
+    machine: Option<MachineId>,
+    pending_only: bool,
+) -> Result<Vec<StopGateRow>> {
+    let mut st = c.prepare_cached(
+        "SELECT instance, generation, allocated_at, machine, withdrawn_at, withdrawn_ms,
+                passed_at IS NOT NULL
+         FROM stop_gate
+         WHERE (?1 IS NULL OR machine = ?1) AND (?2 = 0 OR passed_at IS NULL)
+         ORDER BY instance, generation, allocated_at",
+    )?;
+    let mut rows = st.query(params![machine.map(|m| m.to_string()), pending_only])?;
+    let mut out = Vec::new();
+    while let Some(r) = rows.next()? {
+        let (instance, machine): (String, String) = (r.get(0)?, r.get(3)?);
+        out.push(StopGateRow {
+            allocation: PodStartReceipt {
+                instance: instance
+                    .parse()
+                    .map_err(|_| Error::internal("bad instance in state.db"))?,
+                generation: db::u(r.get(1)?),
+                allocated_at: db::u(r.get(2)?),
+            },
+            machine: machine.parse()?,
+            withdrawn_at: db::u(r.get(4)?),
+            withdrawn_ms: r.get(5)?,
+            passed: r.get(6)?,
+        });
+    }
+    Ok(out)
+}
+
+/// Opens the stop gate of `a`, a ready pod withdrawn by this entry. With no other reachable
+/// machine to wait for (a one-machine cluster) it passes at once.
+fn open_stop_gate(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
+    if is_job_instance(&a.instance) {
+        return Ok(());
+    }
+    let others: bool = ctx
+        .c
+        .prepare_cached(
+            "SELECT EXISTS(SELECT 1 FROM machine WHERE joined = 1 AND reachable = 1 AND id != ?1)",
+        )?
+        .query_row([a.machine.to_string()], |r| r.get(0))?;
+    ctx.c.execute(
+        "INSERT INTO stop_gate (instance, generation, allocated_at, machine, withdrawn_at,
+                                withdrawn_ms, passed_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+         ON CONFLICT (instance, generation, allocated_at) DO NOTHING",
+        params![
+            a.instance.to_string(),
+            db::i(a.generation),
+            db::i(a.allocated_at),
+            a.machine.to_string(),
+            db::i(ctx.idx),
+            ctx.at,
+            (!others).then(|| db::i(ctx.idx)),
+        ],
+    )?;
+    if others {
+        db::meta_set(ctx.c, STOP_GATE_AT, db::i(ctx.idx))?;
+    }
+    Ok(())
+}
+
+/// Passes every waiting gate whose other reachable machines all reported a loaded view at or
+/// past its withdrawal.
+fn pass_reported_gates(ctx: &Ctx<'_>) -> Result<usize> {
+    Ok(ctx
+        .c
+        .prepare_cached(
+            "UPDATE stop_gate SET passed_at = ?1
+             WHERE passed_at IS NULL AND NOT EXISTS (
+                 SELECT 1 FROM machine m LEFT JOIN machine_view_loaded l ON l.machine = m.id
+                 WHERE m.joined = 1 AND m.reachable = 1 AND m.id != stop_gate.machine
+                   AND COALESCE(l.idx, 0) < stop_gate.withdrawn_at)",
+        )?
+        .execute([db::i(ctx.idx)])?)
+}
+
+/// `RecordViewLoaded`: machine `machine`'s resolver and proxy are past view index `index`.
+pub(crate) fn record_view_loaded(ctx: &Ctx<'_>, machine: MachineId, index: LogIndex) -> Response {
+    // A view is cut from committed state: it never names an index this entry has not passed.
+    if index >= ctx.idx {
+        return Err(Error::invalid(format!(
+            "machine {machine} reports view {index}, which is not committed before {}",
+            ctx.idx
+        )));
+    }
+    if !db::get_machine(ctx.c, machine)?.is_some_and(|m| m.joined) {
+        return Ok(Outcome::Ignored);
+    }
+    let changed = ctx.c.execute(
+        "INSERT INTO machine_view_loaded (machine, idx) VALUES (?1, ?2)
+         ON CONFLICT (machine) DO UPDATE SET idx = excluded.idx
+         WHERE excluded.idx > machine_view_loaded.idx",
+        params![machine.to_string(), db::i(index)],
+    )?;
+    if changed == 0 {
+        return Ok(Outcome::Ignored);
+    }
+    pass_reported_gates(ctx)?;
+    Ok(Outcome::Done)
+}
+
+/// `PassStopGates`: the leader passes these gates (its [`StopGateTask`] decided it).
+pub(crate) fn pass_stop_gates(ctx: &Ctx<'_>, allocations: &[PodStartReceipt]) -> Response {
+    if allocations.len() > MAX_BATCH {
+        return Err(Error::invalid(format!(
+            "at most {MAX_BATCH} stop gates pass in one entry"
+        )));
+    }
+    let mut passed = 0;
+    for a in allocations {
+        passed += ctx.c.execute(
+            "UPDATE stop_gate SET passed_at = ?4
+             WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3 AND passed_at IS NULL",
+            params![
+                a.instance.to_string(),
+                db::i(a.generation),
+                db::i(a.allocated_at),
+                db::i(ctx.idx)
+            ],
+        )?;
+    }
+    Ok(if passed > 0 {
+        Outcome::Done
+    } else {
+        Outcome::Ignored
+    })
+}
+
+/// Leader task of the stop gate: passes a gate 5 s after its withdrawal (by the leader's
+/// clock against the withdrawing entry's time, both committed or leader-stamped), and a gate
+/// whose missing reports are all from machines SWIM suspects (or declared dead or gone), or
+/// from machines that are no longer reachable or joined.
+#[derive(Default)]
+pub(crate) struct StopGateTask;
+
+#[async_trait::async_trait]
+impl crate::leader::LeaderTask for StopGateTask {
+    fn name(&self) -> &'static str {
+        "stop-gate"
+    }
+
+    fn interval(&self, _cfg: &crate::NodeConfig) -> std::time::Duration {
+        std::time::Duration::from_millis(200)
+    }
+
+    async fn tick(&mut self, ctx: &crate::leader::LeaderContext) -> Result<()> {
+        let (gates, machines) = ctx.state.read(|c| {
+            let gates = stop_gates(c, None, true)?;
+            if gates.is_empty() {
+                return Ok((gates, Vec::new()));
+            }
+            let mut st = c.prepare_cached(
+                "SELECT m.id, COALESCE(l.idx, 0) FROM machine m
+                 LEFT JOIN machine_view_loaded l ON l.machine = m.id
+                 WHERE m.joined = 1 AND m.reachable = 1",
+            )?;
+            let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
+            let mut machines = Vec::new();
+            for row in rows {
+                let (id, loaded) = row?;
+                machines.push((id.parse::<MachineId>()?, db::u(loaded)));
+            }
+            Ok((gates, machines))
+        })?;
+        if gates.is_empty() {
+            return Ok(());
+        }
+        use crate::swim::Liveness;
+        let waited: Vec<(MachineId, LogIndex)> = machines
+            .into_iter()
+            .filter(|(m, _)| {
+                !matches!(
+                    ctx.swim.liveness(*m),
+                    Some(Liveness::Suspect | Liveness::Dead | Liveness::Left)
+                )
+            })
+            .collect();
+        let now = now_ms();
+        let passing: Vec<PodStartReceipt> = gates
+            .into_iter()
+            .filter(|g| {
+                let timed_out = now.saturating_sub(g.withdrawn_ms) >= STOP_GATE_MS;
+                let pass = timed_out
+                    || waited
+                        .iter()
+                        .all(|(m, loaded)| *m == g.machine || *loaded >= g.withdrawn_at);
+                if pass {
+                    let how = if timed_out {
+                        "after 5 s"
+                    } else {
+                        "without the suspected"
+                    };
+                    tracing::debug!(instance = %g.allocation.instance, "stop gate passes {how}");
+                    if crate::probe::loud() {
+                        eprintln!(
+                            "STOP_GATE_LEADER instance={} after_ms={} {how}",
+                            g.allocation.instance,
+                            now.saturating_sub(g.withdrawn_ms)
+                        );
+                    }
+                }
+                pass
+            })
+            .map(|g| g.allocation)
+            .collect();
+        if passing.is_empty() {
+            return Ok(());
+        }
+        let commands: Vec<Command> = passing
+            .chunks(MAX_BATCH)
+            .map(|c| Command::PassStopGates {
+                allocations: c.to_vec(),
+            })
+            .collect();
+        for result in ctx.propose_each(commands).await {
+            match result {
+                Ok(Ok(_)) => {}
+                Ok(Err(e)) => tracing::debug!("stop gate pass rejected: {e}"),
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(())
+    }
 }
 
 fn delete_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {

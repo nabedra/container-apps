@@ -350,6 +350,7 @@ fn quorum_guard(
 /// workloads (joined, not leaving; controllers included).
 pub async fn cluster_resources(r: Req) -> ApiResult {
     let (_, state) = voter(&r.ctx)?;
+    super::deploy::read_barrier(&r).await?;
     let state = state.clone();
     let machines = blocking(move || state.machines_with_resources()).await?;
     let (mut cap, mut alloc, mut used) = (
@@ -398,6 +399,7 @@ pub async fn cluster_metrics(r: Req) -> ApiResult {
 /// the record in the entry that writes the tombstone, so no member of this cluster is hidden.
 pub async fn list(r: Req) -> ApiResult {
     let (cluster, state) = voter(&r.ctx)?;
+    super::deploy::read_barrier(&r).await?;
     let labels = label_filter(&r)?;
     let status = status_filter(&r)?;
     let raft = cluster
@@ -474,6 +476,7 @@ pub async fn invite(r: Req) -> ApiResult {
 /// `GET /v2/machines/{id}`.
 pub async fn get(r: Req) -> ApiResult {
     let (cluster, state) = voter(&r.ctx)?;
+    super::deploy::read_barrier(&r).await?;
     let id = machine_id(&r)?;
     let (m, controller, res, idle_since) = machine_with_idle(state, id).await?;
     http::ok(&machine_dto(&r, cluster, &m, controller, &res, idle_since))
@@ -504,22 +507,27 @@ pub async fn action(r: Req) -> ApiResult {
 /// `:label`: `null` deletes a label. Labels never affect scheduling.
 async fn label(r: Req) -> ApiResult {
     let (cluster, state) = voter(&r.ctx)?;
+    super::deploy::read_barrier(&r).await?;
     let id = machine_id(&r)?;
     let body: wire::LabelRequest = r.json()?;
     for (k, v) in &body.labels {
         check_label(k, v.as_deref())?;
     }
     let reader = state.clone();
-    let (m, ..) = blocking(move || reader.machine_resources(id))
-        .await?
-        .ok_or_else(|| not_found(id))?;
-    let mut labels = m.info.labels.clone();
-    for (k, v) in body.labels {
-        match v {
-            Some(v) => labels.insert(k, v),
-            None => labels.remove(&k),
-        };
+    if blocking(move || reader.machine(id)).await?.is_none() {
+        return Err(not_found(id).into());
     }
+    // COR-013: the change only (set these keys, remove those), merged into the labels the
+    // state machine holds when it applies it, so two concurrent label calls on different keys
+    // both take effect (a whole set read here would undo the other call's keys).
+    let labels: Labels = body
+        .labels
+        .into_iter()
+        .map(|(k, v)| {
+            let v = v.unwrap_or_else(|| crate::state::machines::LABEL_REMOVED.to_string());
+            (k, v)
+        })
+        .collect();
     propose(
         cluster,
         Command::SetMachineState {
@@ -540,6 +548,7 @@ async fn label(r: Req) -> ApiResult {
 /// `GET .../drain` until `completed` or `failed`.
 async fn drain(r: Req) -> ApiResult {
     let (cluster, state) = voter(&r.ctx)?;
+    super::deploy::read_barrier(&r).await?;
     let id = machine_id(&r)?;
     let body: wire::DrainRequest = if r.body.iter().all(u8::is_ascii_whitespace) {
         wire::DrainRequest::default()
@@ -611,6 +620,7 @@ async fn drain(r: Req) -> ApiResult {
 /// quorum. Missing: `{"removed": false}`.
 pub async fn remove(r: Req) -> ApiResult {
     let (cluster, state) = voter(&r.ctx)?;
+    super::deploy::read_barrier(&r).await?;
     let id = machine_id(&r)?;
     let force = match r.query.get("force").map(String::as_str) {
         None | Some("false") | Some("0") => false,
@@ -678,6 +688,7 @@ pub async fn remove(r: Req) -> ApiResult {
 /// `GET /v2/machines/{id}/resources`.
 pub async fn resources(r: Req) -> ApiResult {
     let (_, state) = voter(&r.ctx)?;
+    super::deploy::read_barrier(&r).await?;
     let id = machine_id(&r)?;
     let reader = state.clone();
     let (_, _, res) = blocking(move || reader.machine_resources(id))
@@ -694,6 +705,7 @@ pub async fn metrics(r: Req) -> ApiResult {
 /// `GET /v2/machines/{id}/pods` (P3: the one `Pod` DTO, `apps_read::pod_dto`).
 pub async fn pods(r: Req) -> ApiResult {
     let (_, state) = voter(&r.ctx)?;
+    super::deploy::read_barrier(&r).await?;
     let id = machine_id(&r)?;
     let reader = state.clone();
     let (m, pods) =
@@ -720,6 +732,7 @@ pub async fn pods(r: Req) -> ApiResult {
 /// `GET /v2/machines/{id}/drain`.
 pub async fn drain_status(r: Req) -> ApiResult {
     let (_, state) = voter(&r.ctx)?;
+    super::deploy::read_barrier(&r).await?;
     let id = machine_id(&r)?;
     let reader = state.clone();
     let (m, episode) =

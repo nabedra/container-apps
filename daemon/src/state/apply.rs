@@ -83,6 +83,8 @@ pub(crate) fn run(
     c.execute_batch("SAVEPOINT nca_cmd")?;
     let response = dispatch(&ctx, &entry.command).and_then(|outcome| {
         super::lifecycle::observe(&ctx, &entry.command, &outcome)?;
+        // Decision 57: the pod addresses this entry released carry its time.
+        alloc::stamp_released(&ctx)?;
         Ok(outcome)
     });
     match &response {
@@ -188,6 +190,10 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::RecordVolumeReceipt { machine, receipt } => {
             super::volume_receipts::record(ctx, *machine, receipt)
         }
+        Command::RecordViewLoaded { machine, index } => {
+            alloc::record_view_loaded(ctx, *machine, *index)
+        }
+        Command::PassStopGates { allocations } => alloc::pass_stop_gates(ctx, allocations),
         Command::DrainCell {
             name,
             membership_idx,
@@ -276,6 +282,11 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             confirmed,
             allocated_at,
         } => alloc::release(ctx, instance, *generation, *confirmed, *allocated_at),
+        Command::ReleaseUnacknowledged {
+            instance,
+            generation,
+            allocated_at,
+        } => alloc::release_unacknowledged(ctx, instance, *generation, *allocated_at),
         Command::RecordStatus {
             instance,
             generation,

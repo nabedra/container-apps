@@ -34,6 +34,27 @@ use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::task::JoinHandle;
 
+// ───────────────────────────── NCA_FULL (decision 58c) ─────────────────────────────
+
+/// Whether `NCA_FULL=1`: every seeded or repeated test then runs the count its record states.
+pub fn full() -> bool {
+    std::env::var("NCA_FULL").is_ok_and(|v| v == "1")
+}
+
+/// `default` normally, `full_count` under `NCA_FULL=1`.
+pub fn count(default: usize, full_count: usize) -> usize {
+    if full() { full_count } else { default }
+}
+
+/// The seeds of part `part` (0-based) of `parts`: seeds `0..count(default, full_count)` dealt
+/// round-robin, so the parts together are exactly the seeds.
+pub fn seeds(part: usize, parts: usize, default: usize, full_count: usize) -> Vec<u64> {
+    (0..count(default, full_count))
+        .filter(|s| s % parts == part)
+        .map(|s| s as u64)
+        .collect()
+}
+
 // ───────────────────────────── requests ─────────────────────────────
 
 /// A request with the 2.x headers: version, bearer, `Idempotency-Key` (when `key` is given),
@@ -94,6 +115,8 @@ pub type Pending = std::pin::Pin<
 pub struct Conn {
     sender: SendRequest<Full<Bytes>>,
     task: JoinHandle<()>,
+    /// The local TCP port of this connection (what the daemon sees as the peer port).
+    port: u16,
 }
 
 impl Conn {
@@ -105,6 +128,7 @@ impl Conn {
         .await
         .map_err(|_| format!("connect {addr}: timeout"))?
         .map_err(|e| format!("connect {addr}: {e}"))?;
+        let port = tcp.local_addr().map(|a| a.port()).unwrap_or(0);
         if reset {
             #[allow(deprecated)]
             tcp.set_linger(Some(Duration::ZERO))
@@ -124,7 +148,12 @@ impl Conn {
         let task = tokio::spawn(async move {
             let _ = conn.await;
         });
-        Ok(Conn { sender, task })
+        Ok(Conn { sender, task, port })
+    }
+
+    /// The local port of this connection: the peer port the daemon's socket shows.
+    pub fn port(&self) -> u16 {
+        self.port
     }
 
     /// Sends the request and returns the answer's future without awaiting it: the request is
@@ -475,6 +504,22 @@ pub fn client_socket_states(node: SocketAddr) -> std::collections::BTreeMap<&'st
 /// the node listens on `127.x.y.z` (every test cluster does).
 pub fn is_loopback(addr: SocketAddr) -> bool {
     addr.ip().is_loopback()
+}
+
+/// The sockets [`client_sockets`] counts that are not one of `mine` (the local ports of the
+/// connections the harness itself opened, directly to the node): "port/state/queue" of each, so a
+/// count that is above what the harness holds says which sockets are somebody else's (a proxy's
+/// relay connection, another node's call from the loopback address).
+pub fn foreign_sockets(node: SocketAddr, mine: &std::collections::BTreeSet<u16>) -> Vec<String> {
+    client_socket_peers(node)
+        .into_iter()
+        .filter(|p| {
+            p.split('/')
+                .next()
+                .and_then(|n| n.parse::<u16>().ok())
+                .is_none_or(|n| !mine.contains(&n))
+        })
+        .collect()
 }
 
 /// The peer (client) port and the receive and send queue sizes of every socket

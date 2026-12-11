@@ -575,6 +575,7 @@ impl TlsListener {
                     continue; // too many handshakes in flight: drop the connection
                 };
                 let _ = sock.set_nodelay(true);
+                bound_silent_peer(&sock);
                 let acceptor = acceptor.clone();
                 let tx = tx.clone();
                 tokio::spawn(async move {
@@ -604,6 +605,55 @@ impl TlsListener {
         });
         Ok(TlsListener { rx, local })
     }
+}
+
+/// How long data this daemon sent may stay unacknowledged before the kernel drops an
+/// accepted connection (`TCP_USER_TIMEOUT`), and how long a silent one idles before
+/// keepalive probes start (FT-205). A client whose host or network vanished without a FIN or
+/// an RST is otherwise held for about 15 minutes of retransmissions: every stream writes a
+/// line at least every 15 s, so its connection now ends within about a minute.
+const SILENT_PEER_TIMEOUT: Duration = Duration::from_secs(45);
+const KEEPALIVE_IDLE: Duration = Duration::from_secs(30);
+const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(5);
+
+/// Bounds how long an accepted connection outlives a peer that went silent: TCP keepalive
+/// probes on an idle connection, and [`SILENT_PEER_TIMEOUT`] on unacknowledged data (which
+/// also bounds the probes). Best effort: a socket option that fails leaves the default.
+fn bound_silent_peer(sock: &tokio::net::TcpStream) {
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::fd::AsRawFd;
+        let fd = sock.as_raw_fd();
+        let set = |level: libc::c_int, name: libc::c_int, value: libc::c_int| {
+            // SAFETY: `fd` is an open socket owned by `sock` for this call; the value is a
+            // plain int of the size passed.
+            unsafe {
+                libc::setsockopt(
+                    fd,
+                    level,
+                    name,
+                    (&value as *const libc::c_int).cast(),
+                    std::mem::size_of::<libc::c_int>() as libc::socklen_t,
+                )
+            }
+        };
+        let secs = |d: Duration| d.as_secs() as libc::c_int;
+        set(libc::SOL_SOCKET, libc::SO_KEEPALIVE, 1);
+        set(libc::IPPROTO_TCP, libc::TCP_KEEPIDLE, secs(KEEPALIVE_IDLE));
+        set(
+            libc::IPPROTO_TCP,
+            libc::TCP_KEEPINTVL,
+            secs(KEEPALIVE_INTERVAL),
+        );
+        set(libc::IPPROTO_TCP, libc::TCP_KEEPCNT, 3);
+        set(
+            libc::IPPROTO_TCP,
+            libc::TCP_USER_TIMEOUT,
+            SILENT_PEER_TIMEOUT.as_millis() as libc::c_int,
+        );
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = sock;
 }
 
 impl axum::serve::Listener for TlsListener {

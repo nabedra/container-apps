@@ -22,12 +22,19 @@
 //! Durability: meters and cumulative day rows are written to `usage.db` at every settle. After
 //! a daemon restart or a reboot, a meter whose allocation is still listed is settled across
 //! the outage (the reservation was held); one whose allocation disappeared meanwhile is
-//! closed where it was last settled. Rows stay until the cluster has committed them.
+//! closed where it was last settled. Rows stay until the cluster has committed them. A meter is
+//! written to `usage.db` when it opens.
+//!
+//! Committed stops (FT-307): when the cluster released an allocation without this machine
+//! confirming it (unreachable, or the placement never acknowledged), the leader answers a
+//! report with the stop and takes no report until the meter is closed at it: reserved time
+//! counted past the stop is taken back (a restart settles across the outage from the cached
+//! view; a cut-off machine kept counting), used usage stays as measured.
 
 use super::MachineContext;
 use super::reconciler::AllocKey;
 use crate::types::*;
-use crate::usage::{REPORT_PATH, ReportAck, day_of, split_days};
+use crate::usage::{REPORT_PATH, ReportAck, UsageStop, day_of, split_days};
 use crate::{Error, Result};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -196,6 +203,9 @@ struct MeterRow {
     /// The settle that closed it; reported until the cluster committed that settle.
     closed_seq: Option<u64>,
     totals: Fine,
+    /// The committed stop (leader clock) the meter was reconciled to ([`UsageStop`]).
+    #[serde(default)]
+    stop: Option<Millis>,
 }
 
 /// A meter in memory: its row and what this run of the daemon sampled since the last settle.
@@ -265,6 +275,10 @@ struct Recorder {
     view_seen: bool,
     /// Whether the runtime has cgroup counters (learned at the first sample).
     counters: bool,
+    /// Shared volumes without a size this machine measures (view `volumes_v2`,
+    /// `ViewVolume::measure`): volume id -> (bytes, measured at, the settle it belongs to).
+    /// Reported until the cluster committed that settle.
+    volumes: BTreeMap<String, (u64, Millis, u64)>,
 }
 
 fn key_labels(l: &Labels) -> String {
@@ -331,7 +345,42 @@ impl Recorder {
             acked,
             view_seen: false,
             counters: true,
+            volumes: BTreeMap::new(),
         })
+    }
+
+    /// Measures the shared volumes without a size this machine is the measurer of (once per
+    /// settle; the walk runs on the blocking pool). The measurement belongs to the next settle.
+    async fn measure_volumes(&mut self, ctx: &MachineContext) {
+        let Some(view) = ctx.view.current() else {
+            return;
+        };
+        let wanted: Vec<ViewVolume> = view
+            .volumes_v2
+            .iter()
+            .filter(|v| v.measure)
+            .cloned()
+            .collect();
+        if wanted.is_empty() {
+            return;
+        }
+        let cfg = ctx.cfg.clone();
+        let measured = tokio::task::spawn_blocking(move || {
+            wanted
+                .iter()
+                .filter_map(|v| {
+                    let bytes = super::volumes::mounted_bytes(&cfg, v)?;
+                    Some((v.volume_id.clone(), bytes, now_ms()))
+                })
+                .collect::<Vec<_>>()
+        })
+        .await
+        .unwrap_or_default();
+        let seq = self.seq + 1;
+        for (id, bytes, at) in measured {
+            self.volumes
+                .insert(id, (bytes, at + self.clock_offset, seq));
+        }
     }
 
     fn wall(&self) -> Millis {
@@ -453,6 +502,7 @@ impl Recorder {
             closed: false,
             closed_seq: None,
             totals: Fine::default(),
+            stop: None,
         }];
         for a in view
             .allocations
@@ -494,11 +544,13 @@ impl Recorder {
                 closed: false,
                 closed_seq: None,
                 totals: Fine::default(),
+                stop: None,
             });
         }
         let listed: std::collections::BTreeSet<String> =
             wanted.iter().map(|w| w.id.clone()).collect();
         let wall = self.wall();
+        let mut opened: Vec<String> = Vec::new();
         for mut w in wanted {
             match self.meters.get(&w.id) {
                 Some(m) if m.row.closed => {}
@@ -545,9 +597,18 @@ impl Recorder {
                         settled_ms: wall - back,
                         ..w
                     };
-                    self.meters.insert(id, Meter::new(row, Some(start), true));
+                    self.meters
+                        .insert(id.clone(), Meter::new(row, Some(start), true));
+                    opened.push(id);
                 }
             }
+        }
+        // A meter is on disk from its first moment, so after a restart this machine knows
+        // every meter it ever had: one it no longer has was closed and committed.
+        if !opened.is_empty()
+            && let Err(e) = self.persist_meters(&opened)
+        {
+            tracing::warn!(error = %e, "could not write usage.db");
         }
         let gone: Vec<String> = self
             .meters
@@ -677,6 +738,122 @@ impl Recorder {
         }
     }
 
+    fn persist_meters(&mut self, ids: &[String]) -> Result<()> {
+        let tx = self.conn.transaction()?;
+        for m in ids.iter().filter_map(|id| self.meters.get(id)) {
+            tx.execute(
+                "INSERT OR REPLACE INTO meter (id, body) VALUES (?1, ?2)",
+                params![m.row.id, serde_json::to_string(&m.row)?],
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Reconciles meters to the cluster's committed stops ([`UsageStop`]): the allocation was
+    /// released without this machine confirming it (it was unreachable, or never acknowledged
+    /// the placement), so its reserved time ends at the stop. Reserved time this machine
+    /// counted past the stop (cut off from the cluster, or settled across a restart) is taken
+    /// back; reserved time up to the stop it had not counted yet is added; used usage stays
+    /// what was measured. A meter this machine no longer has (closed and committed earlier)
+    /// is answered with an empty closed one. Returns whether anything changed.
+    fn apply_stops(&mut self, stops: &[UsageStop]) -> bool {
+        let mut changed = false;
+        for s in stops {
+            if self
+                .meters
+                .get(&s.id)
+                .is_some_and(|m| m.row.stop == Some(s.stop_ms))
+            {
+                continue;
+            }
+            changed = true;
+            let target = s.stop_ms + self.clock_offset;
+            let Some(open) = self.meters.get(&s.id).map(|m| !m.row.closed) else {
+                let row = MeterRow {
+                    id: s.id.clone(),
+                    kind: "app".into(),
+                    resource_id: String::new(),
+                    labels: Labels::new(),
+                    machine_labels: Labels::new(),
+                    cpu_milli: 0,
+                    memory_bytes: 0,
+                    run: None,
+                    settled_ms: target,
+                    closed: true,
+                    closed_seq: None,
+                    totals: Fine::default(),
+                    stop: Some(s.stop_ms),
+                };
+                self.meters
+                    .insert(s.id.clone(), Meter::new(row, None, false));
+                continue;
+            };
+            if open {
+                // What was used up to now is measured usage: settle it first.
+                self.settle(&s.id, Instant::now());
+            }
+            let Some(m) = self.meters.get(&s.id) else {
+                continue;
+            };
+            let from = m.row.settled_ms;
+            let (lo, hi, add) = if target >= from {
+                (from, target, true)
+            } else {
+                (target, from, false)
+            };
+            let pod = m.is_pod();
+            let (cpu_milli, memory_bytes) = (m.row.cpu_milli, m.row.memory_bytes);
+            let (kind, resource, labels, machine_labels) = (
+                m.row.kind.clone(),
+                m.row.resource_id.clone(),
+                key_labels(&m.row.labels),
+                key_labels(&m.row.machine_labels),
+            );
+            let mut total = Fine::default();
+            for (day, ms) in split_days(lo, hi) {
+                let part = Fine {
+                    pod_ms: if pod { ms } else { 0 },
+                    cpu_reserved: (u128::from(cpu_milli) * u128::from(ms)) as u64,
+                    memory_reserved: (u128::from(memory_bytes) * u128::from(ms) / 1024) as u64,
+                    ..Fine::default()
+                };
+                total.add(&part);
+                let key = (
+                    day,
+                    kind.clone(),
+                    resource.clone(),
+                    labels.clone(),
+                    machine_labels.clone(),
+                );
+                let entry = self.rows.entry(key.clone()).or_default();
+                entry.0 = if add {
+                    let mut q = entry.0;
+                    q.add(&part);
+                    q
+                } else {
+                    entry.0.minus(&part)
+                };
+                self.dirty_rows.push(key);
+            }
+            if let Some(m) = self.meters.get_mut(&s.id) {
+                m.row.totals = if add {
+                    let mut t = m.row.totals;
+                    t.add(&total);
+                    t
+                } else {
+                    m.row.totals.minus(&total)
+                };
+                m.row.settled_ms = target;
+                m.row.closed = true;
+                m.row.closed_seq = None;
+                m.row.stop = Some(s.stop_ms);
+                m.last = None;
+            }
+        }
+        changed
+    }
+
     fn persist(&mut self) -> Result<()> {
         let tx = self.conn.transaction()?;
         for m in self.meters.values() {
@@ -730,7 +907,7 @@ impl Recorder {
                 },
             )
             .collect();
-        let meters = self
+        let mut meters: Vec<UsageMeter> = self
             .meters
             .values()
             .filter(|m| !m.row.closed || m.row.closed_seq.is_some_and(|s| s > self.acked))
@@ -746,8 +923,25 @@ impl Recorder {
                 settled_ms: m.row.settled_ms,
                 closed: m.row.closed,
                 totals: m.row.totals.row(),
+                stop: m.row.stop,
+                ..UsageMeter::default()
             })
             .collect();
+        // The volume measurements of settles the cluster has not committed yet.
+        meters.extend(
+            self.volumes
+                .iter()
+                .filter(|(_, (_, _, seq))| *seq > self.acked)
+                .map(|(id, (bytes, at, _))| UsageMeter {
+                    id: format!("{USAGE_VOLUME_MEASUREMENT}:{id}"),
+                    kind: USAGE_VOLUME_MEASUREMENT.into(),
+                    resource_id: id.clone(),
+                    settled_ms: *at,
+                    closed: true,
+                    measured_bytes: Some(*bytes),
+                    ..UsageMeter::default()
+                }),
+        );
         UsageReport {
             machine: self.me,
             seq: self.seq,
@@ -770,6 +964,7 @@ impl Recorder {
         let acked = self.acked;
         self.meters
             .retain(|_, m| !(m.row.closed && m.row.closed_seq.is_some_and(|s| s <= acked)));
+        self.volumes.retain(|_, (_, _, seq)| *seq > acked);
         let keep_from = day_of(self.wall() - crate::usage::DAY_MS);
         self.rows
             .retain(|(day, ..), (_, seq)| *seq > acked || *day >= keep_from);
@@ -806,13 +1001,13 @@ impl Recorder {
 }
 
 /// Posts the report to the voters in turn until the leader takes it.
-async fn send(ctx: &MachineContext, report: &UsageReport) -> Option<u64> {
+async fn send(ctx: &MachineContext, report: &UsageReport) -> Option<ReportAck> {
     let body = serde_json::to_value(report).ok()?;
     for addr in super::voters(ctx) {
         let client = super::peer_client(ctx, addr);
         let call = client.request::<ReportAck>("POST", REPORT_PATH, Some(&body), &[]);
         match tokio::time::timeout(Duration::from_secs(10), call).await {
-            Ok(Ok(ack)) => return Some(ack.committed_seq),
+            Ok(Ok(ack)) => return Some(ack),
             Ok(Err(e)) => tracing::debug!(voter = %addr, error = %e, "usage report not taken"),
             Err(_) => tracing::debug!(voter = %addr, "usage report timed out"),
         }
@@ -874,14 +1069,23 @@ pub async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver
             _ = sample.tick() => rec.sample(&ctx).await,
             _ = settle.tick() => {
                 rec.sample(&ctx).await;
+                rec.measure_volumes(&ctx).await;
                 report_now = true;
             }
         }
         if report_now && rec.view_seen {
-            rec.settle_all();
-            let report = rec.report();
-            if let Some(committed) = send(&ctx, &report).await {
-                rec.acknowledge(committed);
+            // At most twice: a report the cluster refused for a committed stop is reconciled
+            // and sent again at once.
+            for _ in 0..2 {
+                rec.settle_all();
+                let report = rec.report();
+                let Some(ack) = send(&ctx, &report).await else {
+                    break;
+                };
+                rec.acknowledge(ack.committed_seq);
+                if !rec.apply_stops(&ack.stops) {
+                    break;
+                }
             }
         }
     }

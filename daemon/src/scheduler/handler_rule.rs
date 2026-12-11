@@ -19,7 +19,8 @@ pub(crate) fn check(_m: &MachineRecord, i: &InstanceId, _p: &PodModel<'_>) -> bo
 }
 
 /// The controller with the most free handler reservation that has room for `(cpu, memory)`
-/// and runs one of `archs` (`[]`: any): eligible, a controller, a free pod address, and the
+/// and runs one of `archs` (`[]`: any): eligible and known alive (decision 56), a
+/// controller, a free pod address, and the
 /// handler attempts already placed there plus this one within the reservation. `apply`
 /// re-checks (`state::handlers::check_run_fit`).
 pub(crate) fn place(
@@ -32,7 +33,8 @@ pub(crate) fn place(
     for m in snap
         .machines
         .iter()
-        .filter(|m| m.eligible() && snap.controllers.contains(&m.id))
+        // Decision 56: only a controller the leader knows alive.
+        .filter(|m| snap.placeable(m) && snap.controllers.contains(&m.id))
     {
         if !archs.is_empty() && !archs.contains(&super::model::machine_architecture(&m.info)) {
             continue;

@@ -532,7 +532,7 @@ fn block_capacity(block: &Ipv4Net) -> u64 {
 /// placement (cells, selector, isolation). `apply` re-checks capacity and eligibility.
 /// (1.1.0, P4) Placed like any pod: the machine's allocatable CPU and memory (P6 rule 1) and
 /// the architectures of the job's image (rule 2, from the app's or the cron's pins).
-fn place(snap: &ClusterSnapshot, app: &str, job: &Job) -> Option<MachineId> {
+fn place(snap: &ClusterSnapshot, app: &str, job: &Job, archs: &[String]) -> Option<MachineId> {
     let (cpu, mem) = job_request(job);
     let placement = snap
         .apps
@@ -540,11 +540,7 @@ fn place(snap: &ClusterSnapshot, app: &str, job: &Job) -> Option<MachineId> {
         .find(|a| a.name == app)
         .map(|a| a.placement.clone())
         .unwrap_or_default();
-    let archs: &[String] = snap
-        .image_platforms
-        .get(app)
-        .and_then(|images| images.get(&job.image))
-        .map_or(&[], Vec::as_slice);
+    // Decision 56: an attempt goes only to a machine the leader knows alive.
     best_machine_with(
         snap,
         &MachineUsage::of(snap),
@@ -552,20 +548,47 @@ fn place(snap: &ClusterSnapshot, app: &str, job: &Job) -> Option<MachineId> {
         &placement,
         (cpu, mem),
         archs,
+        true,
     )
+}
+
+/// (1.1.0, COR-217) The job every attempt of run `r` runs: the spec a cron run pinned at its
+/// creation (whatever was deployed since), else the run's job row in `snap`.
+pub(crate) fn run_job<'a>(snap: &'a ClusterSnapshot, r: &'a ActiveRun) -> Option<&'a Job> {
+    match &r.spec {
+        Some(spec) => Some(&spec.job),
+        None => snap
+            .jobs
+            .iter()
+            .find(|(app, j)| app == &r.app && j.name == r.job)
+            .map(|(_, j)| j),
+    }
+}
+
+/// The architectures run `r`'s image supports (`[]`: any): pinned with a cron run, else
+/// those of its job's image under its app.
+pub(crate) fn run_architectures<'a>(
+    snap: &'a ClusterSnapshot,
+    r: &'a ActiveRun,
+    job: &Job,
+) -> &'a [String] {
+    match &r.spec {
+        Some(spec) => &spec.architectures,
+        None => snap
+            .image_platforms
+            .get(&r.app)
+            .and_then(|images| images.get(&job.image))
+            .map_or(&[], Vec::as_slice),
+    }
 }
 
 /// (1.1.0, P8) Where the next attempt of run `r` goes: a handler run only on a controller,
 /// within its handler reservation (`scheduler::handler_rule`); any other run by [`place`].
 fn place_run(snap: &ClusterSnapshot, r: &ActiveRun, job: &Job) -> Option<MachineId> {
+    let archs = run_architectures(snap, r, job);
     if !crate::state::handlers::is_handler_run_id(&r.run.0) {
-        return place(snap, &r.app, job);
+        return place(snap, &r.app, job, archs);
     }
-    let archs: &[String] = snap
-        .image_platforms
-        .get(&r.app)
-        .and_then(|images| images.get(&job.image))
-        .map_or(&[], Vec::as_slice);
     crate::scheduler::handler_rule::place(snap, job_request(job), archs)
 }
 
@@ -637,10 +660,11 @@ pub(crate) fn best_machine_in(
     cpu: u64,
     mem: u64,
 ) -> Option<MachineId> {
-    best_machine_with(snap, usage, app, placement, (cpu, mem), &[])
+    best_machine_with(snap, usage, app, placement, (cpu, mem), &[], false)
 }
 
-/// [`best_machine_in`] limited to machines of one of `archs` (`[]`: any).
+/// [`best_machine_in`] limited to machines of one of `archs` (`[]`: any), and with
+/// `alive_only` to those the leader knows alive (`ClusterSnapshot::placeable`).
 fn best_machine_with(
     snap: &ClusterSnapshot,
     usage: &MachineUsage<'_>,
@@ -648,10 +672,17 @@ fn best_machine_with(
     placement: &Placement,
     (cpu, mem): (u64, u64),
     archs: &[String],
+    alive_only: bool,
 ) -> Option<MachineId> {
     let empty = Usage::default();
     let mut best: Option<(u64, MachineId)> = None;
-    for m in snap.machines.iter().filter(|m| m.eligible()) {
+    for m in snap.machines.iter().filter(|m| {
+        if alive_only {
+            snap.placeable(m)
+        } else {
+            m.eligible()
+        }
+    }) {
         if !archs.is_empty()
             && !archs.contains(&crate::scheduler::model::machine_architecture(&m.info))
         {
@@ -744,11 +775,8 @@ fn replace_must_wait(snap: &ClusterSnapshot, r: &ActiveRun) -> bool {
 pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
     let mut out = Vec::new();
     for r in &snap.active_runs {
-        let Some((_, job)) = snap
-            .jobs
-            .iter()
-            .find(|(app, j)| app == &r.app && j.name == r.job)
-        else {
+        // COR-217: a cron run's retries, timeout, resources and image are those it pinned.
+        let Some(job) = run_job(snap, r) else {
             tracing::debug!(app = %r.app, job = %r.job, run = %r.run, "active run names no job spec");
             continue;
         };

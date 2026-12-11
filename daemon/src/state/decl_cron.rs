@@ -351,6 +351,27 @@ fn upsert_row(ctx: &Ctx<'_>, kind: Kind, app: &str, name: &str, spec: &Value) ->
     Ok(changed)
 }
 
+/// The engine job of cron `id` as declared in `spec` with the image pins `pins`: what each
+/// attempt of a run runs (its job row, and the spec a run pins at its creation).
+fn job_of(id: &str, spec: &wire::Cron, pins: &StoredPins) -> Job {
+    let image = pins
+        .get(&spec.pod_spec.image)
+        .map(|p| p.reference.clone())
+        .unwrap_or_else(|| spec.pod_spec.image.clone());
+    Job {
+        name: id.to_string(),
+        app: None,
+        image,
+        command: spec.pod_spec.command.clone().unwrap_or_default(),
+        args: Vec::new(),
+        env: plain_env(&spec.pod_spec),
+        resources: Some(resources(&spec.pod_spec)),
+        mounts: Vec::new(),
+        retries: spec.retries,
+        timeout: spec.timeout.map(|t| format!("{t}ms")),
+    }
+}
+
 /// Writes the job and cron rows of a declaration and moves the runtime state when the
 /// cron changes app (no run is in flight then: [`deploy`] refuses it).
 fn materialize(
@@ -387,22 +408,7 @@ fn materialize(
             )?;
         }
     }
-    let image = pins
-        .get(&spec.pod_spec.image)
-        .map(|p| p.reference.clone())
-        .unwrap_or_else(|| spec.pod_spec.image.clone());
-    let job = Job {
-        name: id.to_string(),
-        app: None,
-        image,
-        command: spec.pod_spec.command.clone().unwrap_or_default(),
-        args: Vec::new(),
-        env: plain_env(&spec.pod_spec),
-        resources: Some(resources(&spec.pod_spec)),
-        mounts: Vec::new(),
-        retries: spec.retries,
-        timeout: spec.timeout.map(|t| format!("{t}ms")),
-    };
+    let job = job_of(id, spec, pins);
     upsert_row(ctx, Kind::Job, &scope, id, &serde_json::to_value(&job)?)?;
     let schedule = declared.get("schedule").and_then(Value::as_str);
     match schedule {
@@ -504,13 +510,29 @@ pub fn occurrence_run_id(key: &str, scheduled_at: Millis) -> JobRunId {
     JobRunId(format!("r-{}", hex::encode(&d.as_ref()[..8])))
 }
 
-/// Records the `cron_run` row of a new run of `decl`.
+/// Records the `cron_run` row of a new run of `decl` (its `run` row exists) and pins the run
+/// to `decl` as it is now (COR-217, plan `cluster/crons.md`: "Each run is pinned to the cron
+/// revision and image digest"): the run's `spec` is what every attempt runs, whatever is
+/// deployed afterwards.
 pub(crate) fn run_created(ctx: &Ctx<'_>, run: &JobRunId, decl: &CronDecl) -> Result<()> {
     ctx.c.execute(
         "INSERT INTO cron_run (id, cron_id, revision, state, attempt, created_at)
          VALUES (?1, ?2, ?3, 'pending', 1, ?4)",
         params![run.0, decl.id, db::i(decl.revision), ctx.at],
     )?;
+    let spec = decl.spec()?;
+    let pinned = super::RunSpec {
+        job: job_of(&decl.id, &spec, &decl.pins),
+        architectures: image_architectures(decl),
+        secrets: secret_env(&spec.pod_spec),
+    };
+    let written = ctx.c.execute(
+        "UPDATE run SET spec = ?2 WHERE id = ?1",
+        params![run.0, serde_json::to_string(&pinned)?],
+    )?;
+    if written != 1 {
+        return Err(Error::internal(format!("run {run} has no run row")));
+    }
     Ok(())
 }
 
@@ -553,16 +575,15 @@ pub(crate) fn is_cron_run(c: &Connection, run: &JobRunId) -> Result<bool> {
     )
 }
 
-/// The app whose `secrets` are the cron's own secret env (handed to the secret pins of an
-/// attempt in place of the app's: an app's secrets never reach its crons, and the cron's
-/// current secret versions are taken when each attempt is placed).
-pub(crate) fn secrets_app(decl: &CronDecl) -> Result<App> {
-    let spec = decl.spec()?;
-    Ok(App {
-        name: decl.scope().to_string(),
-        secrets: secret_env(&spec.pod_spec),
+/// The app whose `secrets` are a cron run's own secret env, as its run pinned it (handed to
+/// the secret pins of an attempt in place of the app's: an app's secrets never reach its
+/// crons, and the current versions of those secrets are taken when each attempt is placed).
+pub(crate) fn secrets_app(scope: &str, run: &super::RunSpec) -> App {
+    App {
+        name: scope.to_string(),
+        secrets: run.secrets.clone(),
         ..Default::default()
-    })
+    }
 }
 
 /// The architectures the cron's image supports, `[]` for any.

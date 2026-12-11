@@ -769,8 +769,13 @@ async fn cor218_patterns_ids_and_bytes_hold_through_failures_dropped_connections
 
 /// The comparable state of the apps: revision, every app, the ids of the `app.*` events.
 async fn snap(v: &V2) -> (u64, Vec<Value>, Vec<u64>) {
+    snap_from(v, 0).await
+}
+
+/// [`snap`] with the events after `cursor` only (a long run keeps its cost per round constant).
+async fn snap_from(v: &V2, cursor: u64) -> (u64, Vec<Value>, Vec<u64>) {
     let events: Vec<u64> = v
-        .events_after(0, &["app.*"])
+        .events_after(cursor, &["app.*"])
         .await
         .iter()
         .map(|e| e["id"].as_u64().unwrap())
@@ -778,145 +783,215 @@ async fn snap(v: &V2) -> (u64, Vec<Value>, Vec<u64>) {
     (v.revision().await, v.list_apps().await, events)
 }
 
-/// CON-201 on 3 voters plus 2 standby controllers as entry nodes. (1) 20 seeds, 8 clients per
-/// seed, each through another controller (all five are used), each after a seeded delay of 0 to
-/// 14 ms, a mix of two 3-app batches, three single deploys, a remove of an app, a deploy that
-/// changes that app's label and a third batch, all with `If-Match: R`: exactly 1 success and 7
-/// `conflict`, the cluster revision is R+1, the apps are those before plus the winner's change
-/// alone (no app of a losing batch exists) and no `app.*` event names a loser's app. Negative
-/// control: one more round with no `If-Match` commits all 8 writes. (2) A deploy with
-/// `If-Match` R-1 and R-5 is `conflict` and leaves the state as it is; the current revision
-/// commits. (3) 100 rounds in which another controller commits a deploy that changes the labels
-/// or the cpu of another app between the read of R and the write: the write gets `conflict` and
-/// nothing changes; 100 rounds in which a stop and a start of that app come between: the revision
-/// stays R and the write commits. Counts: 20 seeds of 8 clients, 200 rounds (the record asks for
-/// 1,000 per seed on a live cluster too); the autoscaler decision between read and write is
-/// IDM-301's test, and the live 200 rounds of 4 clients are not run here.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn con201_one_writer_wins_through_voters_and_standbys_and_a_stale_revision_commits_nothing() {
+fn con201_ids(apps: Vec<Value>) -> BTreeSet<String> {
+    apps.iter()
+        .map(|a| a["id"].as_str().unwrap().to_string())
+        .collect()
+}
+
+/// A declaration with `scale` 0 that differs from every earlier one of the same name (the label
+/// `round`), so a commit of it always advances the revision. The names of a seed are a bounded
+/// pool; the labels keep every commit a change.
+fn con201_app(name: &str, round: &str) -> Value {
+    small(name).scale(0).label("round", round).build()
+}
+
+/// One race round of CON-201 (1): 8 clients, each through another of the five controllers after a
+/// seeded delay of 0 to 14 ms, a mix of three 3-app batches, three single deploys, a remove of
+/// `vic` and a deploy that changes `vic`'s label, all with `If-Match: R`. Exactly one succeeds,
+/// the other seven are `conflict`, the revision is R+1, the apps are those before plus the
+/// winner's change alone and no `app.*` event names a loser's app.
+async fn con201_race(vs: &[V2], seed: u64, round: usize) {
+    let lead = &vs[0];
+    let vic = format!("vic{seed}");
+    let tag = format!("{seed}-{round}");
+    lead.deploy(cold(&vic)).await.ok();
+    let r = lead.revision().await;
+    let apps0 = con201_ids(lead.list_apps().await);
+    let last_event = lead.event_head().await;
+    let mut rng = Rng::new(seed * 1_000_003 + round as u64);
+    let plan: Vec<(usize, u64)> = (0..8)
+        .map(|k| (((seed as usize) + round + k) % 5, rng.below(15)))
+        .collect();
+    let names: Vec<Vec<String>> = (0..8)
+        .map(|k| match k {
+            0 | 1 | 7 => (0..3).map(|j| format!("w{seed}k{k}n{j}")).collect(),
+            2..=4 => vec![format!("w{seed}k{k}")],
+            _ => vec![vic.clone()],
+        })
+        .collect();
+    let resps = concurrently(8, |k| {
+        let v = vs[plan[k].0].clone();
+        let delay = plan[k].1;
+        let names = names[k].clone();
+        let vic = vic.clone();
+        let tag = tag.clone();
+        async move {
+            tokio::time::sleep(ms(delay)).await;
+            match k {
+                0 | 1 | 7 => {
+                    let apps: Vec<Value> = names.iter().map(|n| con201_app(n, &tag)).collect();
+                    v.call("POST", "/v2/apps:deploy")
+                        .if_match(r)
+                        .json(json!({ "apps": apps }))
+                        .send()
+                        .await
+                }
+                2..=4 => {
+                    v.call("PUT", &format!("/v2/apps/{}", enc(&names[0])))
+                        .if_match(r)
+                        .json(con201_app(&names[0], &tag))
+                        .send()
+                        .await
+                }
+                5 => {
+                    v.call("DELETE", &format!("/v2/apps/{}", enc(&vic)))
+                        .if_match(r)
+                        .send()
+                        .await
+                }
+                _ => {
+                    v.call("PUT", &format!("/v2/apps/{}", enc(&vic)))
+                        .if_match(r)
+                        .json(
+                            small(&vic)
+                                .scale(0)
+                                .label("k", "6")
+                                .label("round", &tag)
+                                .build(),
+                        )
+                        .send()
+                        .await
+                }
+            }
+        }
+    })
+    .await;
+    let winners: Vec<usize> = (0..8).filter(|k| resps[*k].status == 200).collect();
+    assert_eq!(
+        winners.len(),
+        1,
+        "seed {seed} round {round}: one success: {:?}",
+        resps.iter().map(class).collect::<Vec<_>>()
+    );
+    for (k, r) in resps.iter().enumerate() {
+        if k != winners[0] {
+            r.expect_error(409, "conflict");
+        }
+    }
+    assert_eq!(lead.revision().await, r + 1, "seed {seed} round {round}");
+    let w = winners[0];
+    let mut want = apps0.clone();
+    if w == 5 {
+        want.remove(&vic);
+    } else {
+        want.extend(names[w].iter().cloned());
+    }
+    assert_eq!(
+        con201_ids(lead.list_apps().await),
+        want,
+        "seed {seed} round {round}: the winner's change alone"
+    );
+    let winner_names: BTreeSet<&String> = names[w].iter().collect();
+    let new_events = lead.events_after(last_event, &["app.*"]).await;
+    for (k, ns) in names.iter().enumerate() {
+        if k == w {
+            continue;
+        }
+        for n in ns.iter().filter(|n| !winner_names.contains(n)) {
+            assert!(
+                !new_events
+                    .iter()
+                    .any(|e| e.to_string().contains(&format!("\"{n}\""))),
+                "seed {seed} round {round}: an event names {n} of the losing client {k}"
+            );
+        }
+    }
+    assert!(
+        !new_events.is_empty(),
+        "seed {seed} round {round}: the winner's commit emitted events"
+    );
+}
+
+/// The round count of CON-201 on one controller set: `races` race rounds, then `inter` rounds
+/// (half with another writer's change of another app, half with a stop and a start).
+async fn con201_seeds(part: usize) {
+    let seeds = gd::seeds(part, 4, 20, 20);
+    let races = gd::count(1, 1000);
+    let inter = gd::count(10, 200);
     let _g = gd::gate().await;
     let f = crons::Fleet::new(5, 5).await;
     let vs: Vec<V2> = (0..5).map(|i| f.v2(i)).collect();
     let leader = f.leader().await;
     let lead = vs[leader].clone();
-    let ids_of = |apps: Vec<Value>| -> BTreeSet<String> {
-        apps.iter()
-            .map(|a| a["id"].as_str().unwrap().to_string())
-            .collect()
-    };
-    for seed in 0..20u64 {
-        let vic = format!("vic{seed}");
-        lead.deploy(cold(&vic)).await.ok();
-        let r = lead.revision().await;
-        let apps0 = ids_of(lead.list_apps().await);
-        let last_event = lead
-            .events_after(0, &["app.*"])
+    // The leader is the first entry node (vs[0]); the plan of a round uses all five.
+    let mut vs = vs;
+    vs.rotate_left(leader);
+    for &seed in &seeds {
+        for round in 0..races {
+            con201_race(&vs, seed, round).await;
+        }
+        // (3) Writers in between: the other writer commits a change of another app (labels or
+        // cpu) between the read of R and the write at R: the write is `conflict`, nothing changes.
+        let oth = format!("oth{seed}");
+        lead.deploy(cold(&oth)).await.ok();
+        for n in 0..inter / 2 {
+            let (e1, e2) = ((n + seed as usize) % 5, (n + seed as usize + 2) % 5);
+            let r = lead.revision().await;
+            let mut other = small(&oth).scale(0).label("n", &n.to_string());
+            if n % 2 == 1 {
+                other = other.cpu(0.06);
+            }
+            let d = vs[e2].deploy(other).await.ok();
+            assert_eq!(
+                rev(&d),
+                r + 1,
+                "seed {seed} round {n}: the other writer changed another app: {d}"
+            );
+            let head = lead.event_head().await;
+            let before = snap_from(&lead, head).await;
+            deploy_if_match(&vs[e1], con201_app(&format!("m{seed}x{}", n % 8), "c"), r)
+                .await
+                .expect_error(409, "conflict");
+            assert_eq!(
+                snap_from(&lead, head).await,
+                before,
+                "seed {seed} round {n}: a stale write changed the state"
+            );
+        }
+        // A stop and a start of another app between read and write leave the revision at R and
+        // the write commits.
+        for n in inter / 2..inter {
+            let (e1, e2) = ((n + seed as usize) % 5, (n + seed as usize + 2) % 5);
+            let r = lead.revision().await;
+            vs[e2].app_action(&oth, "stop").await.ok();
+            vs[e2].app_action(&oth, "start").await.ok();
+            assert_eq!(
+                lead.revision().await,
+                r,
+                "seed {seed} round {n}: a stop and a start moved the revision"
+            );
+            let d = deploy_if_match(
+                &vs[e1],
+                con201_app(&format!("n{seed}x{}", n % 8), &n.to_string()),
+                r,
+            )
             .await
-            .last()
-            .and_then(|e| e["id"].as_u64())
-            .unwrap_or(0);
-        let mut rng = Rng::new(seed);
-        let plan: Vec<(usize, u64)> = (0..8)
-            .map(|k| ((seed as usize + k) % 5, rng.below(15)))
-            .collect();
-        let names: Vec<Vec<String>> = (0..8)
-            .map(|k| match k {
-                0 | 1 | 7 => (0..3).map(|j| format!("w{seed}k{k}n{j}")).collect(),
-                2..=4 => vec![format!("w{seed}k{k}")],
-                _ => vec![vic.clone()],
-            })
-            .collect();
-        let resps = concurrently(8, |k| {
-            let v = vs[plan[k].0].clone();
-            let delay = plan[k].1;
-            let names = names[k].clone();
-            let vic = vic.clone();
-            async move {
-                tokio::time::sleep(ms(delay)).await;
-                match k {
-                    0 | 1 | 7 => {
-                        let apps: Vec<Value> = names.iter().map(|n| cold(n)).collect();
-                        v.call("POST", "/v2/apps:deploy")
-                            .if_match(r)
-                            .json(json!({ "apps": apps }))
-                            .send()
-                            .await
-                    }
-                    2..=4 => {
-                        v.call("PUT", &format!("/v2/apps/{}", enc(&names[0])))
-                            .if_match(r)
-                            .json(cold(&names[0]))
-                            .send()
-                            .await
-                    }
-                    5 => {
-                        v.call("DELETE", &format!("/v2/apps/{}", enc(&vic)))
-                            .if_match(r)
-                            .send()
-                            .await
-                    }
-                    _ => {
-                        v.call("PUT", &format!("/v2/apps/{}", enc(&vic)))
-                            .if_match(r)
-                            .json(small(&vic).scale(0).label("k", "6").build())
-                            .send()
-                            .await
-                    }
-                }
-            }
-        })
-        .await;
-        let winners: Vec<usize> = (0..8).filter(|k| resps[*k].status == 200).collect();
-        assert_eq!(
-            winners.len(),
-            1,
-            "seed {seed}: one success: {:?}",
-            resps.iter().map(class).collect::<Vec<_>>()
-        );
-        for (k, r) in resps.iter().enumerate() {
-            if k != winners[0] {
-                r.expect_error(409, "conflict");
-            }
+            .ok();
+            assert_eq!(
+                rev(&d),
+                r + 1,
+                "seed {seed} round {n}: the write at R still commits: {d}"
+            );
         }
-        tokio::time::sleep(ms(300)).await;
-        assert_eq!(lead.revision().await, r + 1, "seed {seed}");
-        let w = winners[0];
-        let mut want = apps0.clone();
-        if w == 5 {
-            want.remove(&vic);
-        } else {
-            want.extend(names[w].iter().cloned());
-        }
-        assert_eq!(
-            ids_of(lead.list_apps().await),
-            want,
-            "seed {seed}: the winner's change alone"
-        );
-        let winner_names: BTreeSet<&String> = names[w].iter().collect();
-        let new_events = lead.events_after(last_event, &["app.*"]).await;
-        for (k, ns) in names.iter().enumerate() {
-            if k == w {
-                continue;
-            }
-            for n in ns.iter().filter(|n| !winner_names.contains(n)) {
-                assert!(
-                    !new_events
-                        .iter()
-                        .any(|e| e.to_string().contains(&format!("\"{n}\""))),
-                    "seed {seed}: an event names {n} of the losing client {k}"
-                );
-            }
-        }
-        assert!(
-            !new_events.is_empty(),
-            "seed {seed}: the winner's commit emitted events"
-        );
     }
-    // Negative control: with no If-Match all eight commit.
+    // Negative control: with no If-Match all eight commit (a build that checked the revision in
+    // the client would show 2 successes in a seed; here the unchecked call commits every write, so
+    // the assertions above can fail).
     let r = lead.revision().await;
     let resps = concurrently(8, |k| {
         let v = vs[k % 5].clone();
-        async move { v.deploy(cold(&format!("free{k}"))).await }
+        async move { v.deploy(cold(&format!("free{part}x{k}"))).await }
     })
     .await;
     assert!(
@@ -930,7 +1005,7 @@ async fn con201_one_writer_wins_through_voters_and_standbys_and_a_stale_revision
     let r = lead.revision().await;
     let before = snap(&lead).await;
     for stale in [r - 1, r - 5] {
-        deploy_if_match(&vs[3], cold("seq"), stale)
+        deploy_if_match(&vs[3], cold(&format!("seq{part}")), stale)
             .await
             .expect_error(409, "conflict");
         assert_eq!(
@@ -939,54 +1014,54 @@ async fn con201_one_writer_wins_through_voters_and_standbys_and_a_stale_revision
             "a stale revision {stale} changed the state"
         );
     }
-    let d = deploy_if_match(&vs[4], cold("seq"), r).await.ok();
+    let d = deploy_if_match(&vs[4], cold(&format!("seq{part}")), r)
+        .await
+        .ok();
     assert_eq!((action(&d), rev(&d)), ("created", r + 1), "{d}");
-
-    // (3) Writers in between.
-    lead.deploy(cold("oth")).await.ok();
-    for n in 0..100usize {
-        let (e1, e2) = (n % 5, (n + 2) % 5);
-        let r = lead.revision().await;
-        let mut other = small("oth").scale(0).label("n", &n.to_string());
-        if n % 2 == 1 {
-            other = other.cpu(0.06);
-        }
-        let d = vs[e2].deploy(other).await.ok();
-        assert_eq!(
-            rev(&d),
-            r + 1,
-            "round {n}: the other writer changed another app: {d}"
-        );
-        let before = snap(&lead).await;
-        deploy_if_match(&vs[e1], cold(&format!("m{n}")), r)
-            .await
-            .expect_error(409, "conflict");
-        assert_eq!(
-            snap(&lead).await,
-            before,
-            "round {n}: a stale write changed the state"
-        );
-    }
-    for n in 100..200usize {
-        let (e1, e2) = (n % 5, (n + 2) % 5);
-        let r = lead.revision().await;
-        vs[e2].app_action("oth", "stop").await.ok();
-        vs[e2].app_action("oth", "start").await.ok();
-        assert_eq!(
-            lead.revision().await,
-            r,
-            "round {n}: a stop and a start moved the revision"
-        );
-        let d = deploy_if_match(&vs[e1], cold(&format!("n{n}")), r)
-            .await
-            .ok();
-        assert_eq!(
-            rev(&d),
-            r + 1,
-            "round {n}: the write at R still commits: {d}"
-        );
-    }
     f.shutdown().await;
+}
+
+/// CON-201 on 3 voters plus 2 standby controllers as entry nodes. The record's counts are 20
+/// seeds, 8 clients per seed, 1,000 rounds per seed and 200 interleaved rounds per seed; the
+/// default is 20 seeds with 1 race round and 10 interleaved rounds each, `NCA_FULL=1` runs 1,000
+/// race rounds and 200 interleaved rounds per seed. The seeds are dealt over four parts
+/// (`..._part_a` to `_d`, five seeds each, about 15 min each at full counts; estimate 175 s per
+/// seed at the full count).
+///
+/// (1) Per race round: 8 clients, each through another controller (all five are used), each after
+/// a seeded delay of 0 to 14 ms, a mix of three 3-app batches, three single deploys, a remove of
+/// an app and a deploy that changes that app's label, all with `If-Match: R`: exactly 1 success
+/// and 7 `conflict`, the cluster revision is R+1, the apps are those before plus the winner's
+/// change alone (no app of a losing batch exists) and no `app.*` event names a loser's app.
+/// Negative control: one more round with no `If-Match` commits all 8 writes. (2) A deploy with
+/// `If-Match` R-1 and R-5 is `conflict` and leaves the state as it is; the current revision
+/// commits. (3) Per seed, `inter/2` rounds in which another controller commits a deploy that
+/// changes the labels or the cpu of another app between the read of R and the write: the write
+/// gets `conflict` and nothing changes; `inter/2` rounds in which a stop and a start of that app
+/// come between: the revision stays R and the write commits. The autoscaler decision between read
+/// and write is IDM-301's test, the live 200 rounds of 4 clients are not run here, and "no
+/// handler writes back a whole declaration it read earlier" has no test of its own.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn con201_seeds_part_a() {
+    con201_seeds(0).await;
+}
+
+/// CON-201, seeds 1, 5, 9, 13, 17 (see `con201_seeds_part_a`).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn con201_seeds_part_b() {
+    con201_seeds(1).await;
+}
+
+/// CON-201, seeds 2, 6, 10, 14, 18 (see `con201_seeds_part_a`).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn con201_seeds_part_c() {
+    con201_seeds(2).await;
+}
+
+/// CON-201, seeds 3, 7, 11, 15, 19 (see `con201_seeds_part_a`).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn con201_seeds_part_d() {
+    con201_seeds(3).await;
 }
 
 // ═════════════════════════════════ COR-216 and COR-205 (crons, simulated clock) ═════════════════════════════════
@@ -1484,6 +1559,175 @@ async fn cor206_a_deploy_of_two_apps_and_the_remove_of_a_third_leave_every_other
     env.shutdown().await;
 }
 
+/// One seed of COR-206 (13) on a fresh 3-node cluster: six apps `a1` to `a6` (`a3` owns a retained
+/// persistent volume), a connection, a cron, two secrets, a registry login and a webhook, then 20
+/// deploys of random subsets of one to three apps (a batch when more than one), each with an
+/// unchanged declaration or a changed image (chosen per app by the seed). After each deploy:
+/// every resource that was not passed (other apps by `get`, the app list without the passed ones,
+/// connections, crons, secrets, registries, webhooks) reads byte-identical to before the deploy,
+/// and every app that was not passed and was settled (ready, one container) before the deploy has
+/// the same container. Control: an app whose image was changed has a generation above the first
+/// at the end (the check could see a change), and at least one deploy of the seed changed an
+/// image.
+async fn cor206_seed(lane: usize, hook_url: &str, seed: u64) {
+    let env = cw::Env::new(lane, 3, Some(cw::hooks)).await;
+    let api = env.api();
+    let ids = ["a1", "a2", "a3", "a4", "a5", "a6"];
+    let mut tag: BTreeMap<&str, u32> = ids.iter().map(|i| (*i, 1)).collect();
+    let decl = |id: &str, tag: u32| {
+        let mut a = cw::net_app(id, 8080, None, 1).image(&format!("shop/web:{tag}"));
+        if id == "a3" {
+            a.0["volumes"] = json!({"/data": {"name": "data", "type": "persistent",
+                                               "size": 64 << 20, "retain": true}});
+        }
+        a.build()
+    };
+    api.deploy_batch(ids.iter().map(|i| decl(i, tag[i])).collect())
+        .await
+        .ok();
+    for id in ids {
+        let api = &api;
+        wait_until(secs(120), "the app is ready", || async move {
+            let r = api.app_status(id).await;
+            (r.status == 200 && r.json["state"] == json!("ready")).then_some(())
+        })
+        .await;
+    }
+    api.conn_put(cw::conn_json("a1", "a2", "tcp", false))
+        .await
+        .ok();
+    api.cron_deploy(crons::cron_json("cr").schedule("0 0 1 1 *"))
+        .await;
+    set_secret(&api, "k1", "one").await;
+    set_secret(&api, "k2", "two").await;
+    api.registry_put("reg.example.com", "u", "p").await.ok();
+    api.wh_put(cw::wh_json("wh", hook_url, &["run.started"], "k1"))
+        .await
+        .ok();
+    settle().await;
+    let mut gen0 = BTreeMap::new();
+    for id in ids {
+        gen0.insert(id, gen_status(&api, id).await);
+    }
+    let mut rng = Rng::new(seed ^ 0x206);
+    let mut changed_any = BTreeSet::new();
+    for step in 0..20usize {
+        let mut pool: Vec<&str> = ids.to_vec();
+        let mut passed: Vec<&str> = Vec::new();
+        for _ in 0..1 + rng.below(3) as usize {
+            passed.push(pool.remove(rng.below(pool.len() as u64) as usize));
+        }
+        let mut settled: BTreeSet<&str> = BTreeSet::new();
+        for id in ids {
+            let s = api.app_status(id).await;
+            if s.json["state"] == json!("ready") && cw::live_containers(&env.c, &[id]).len() == 1 {
+                settled.insert(id);
+            }
+        }
+        let before = others(&api, &passed).await;
+        let before_ctrs = cw::live_containers(&env.c, &ids);
+        let mut apps = Vec::new();
+        for id in &passed {
+            if rng.below(2) == 0 {
+                *tag.get_mut(id).unwrap() += 1;
+                changed_any.insert(*id);
+            }
+            apps.push(decl(id, tag[id]));
+        }
+        if apps.len() == 1 {
+            api.deploy(apps.remove(0)).await.ok();
+        } else {
+            api.deploy_batch(apps).await.ok();
+        }
+        assert_eq!(
+            others(&api, &passed).await,
+            before,
+            "seed {seed} deploy {step} of {passed:?}: a resource that was not passed changed"
+        );
+        let after_ctrs = cw::live_containers(&env.c, &ids);
+        for id in &settled {
+            if passed.contains(id) {
+                continue;
+            }
+            let was: BTreeSet<&String> = before_ctrs
+                .iter()
+                .filter(|(_, (a, _))| a == id)
+                .map(|(c, _)| c)
+                .collect();
+            let now: BTreeSet<&String> = after_ctrs
+                .iter()
+                .filter(|(_, (a, _))| a == id)
+                .map(|(c, _)| c)
+                .collect();
+            assert_eq!(
+                now, was,
+                "seed {seed} deploy {step} of {passed:?}: the container of {id} changed"
+            );
+        }
+    }
+    assert!(
+        !changed_any.is_empty(),
+        "seed {seed}: no deploy changed an image"
+    );
+    for id in &changed_any {
+        assert!(
+            gen_status(&api, id).await > gen0[id],
+            "seed {seed}: control: {id} changed an image and its generation rose"
+        );
+    }
+    let vols = api.list_all("/v2/volumes", &[("app_id", "a3")]).await;
+    assert!(
+        vols.iter().any(|v| v["path"] == json!("/data")),
+        "seed {seed}: the retained volume of a3 is listed: {vols:?}"
+    );
+    env.shutdown().await;
+}
+
+async fn gen_status(api: &V2, app: &str) -> u64 {
+    api.app_status(app).await.ok()["generation"]
+        .as_u64()
+        .unwrap_or(0)
+}
+
+async fn cor206_seeds(part: usize) {
+    let seeds = gd::seeds(part, 4, 4, 50);
+    let _g = gd::gate().await;
+    let rcv = cw::Receiver::start().await;
+    for seed in seeds {
+        cor206_seed([1, 2, 5, 6][part], &rcv.url, seed).await;
+    }
+}
+
+/// COR-206 (13): 50 seeds on a simulated 3-node cluster, each seed starting from 6 apps, a cron,
+/// a connection, a webhook, two secrets and a registry login and running 20 deploys of random
+/// subsets of one to three apps with an unchanged declaration or a changed image; after each
+/// deploy every resource that was not passed is byte-identical and every settled app that was not
+/// passed has its container (negative control inside: a changed image does move an app's
+/// generation, and each seed changes at least one). Counts: record 50 seeds, default 4, `NCA_FULL=1`
+/// 50 over four parts of 13 and 12 seeds, measured about 7 s per seed (part d: 12 seeds in about 90 s).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor206_seeds_part_a() {
+    cor206_seeds(0).await;
+}
+
+/// COR-206 (13), seeds 1, 5, 9, ... (see `cor206_seeds_part_a`).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor206_seeds_part_b() {
+    cor206_seeds(1).await;
+}
+
+/// COR-206 (13), seeds 2, 6, 10, ... (see `cor206_seeds_part_a`).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor206_seeds_part_c() {
+    cor206_seeds(2).await;
+}
+
+/// COR-206 (13), seeds 3, 7, 11, ... (see `cor206_seeds_part_a`).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor206_seeds_part_d() {
+    cor206_seeds(3).await;
+}
+
 // ═════════════════════════════════ COR-213 ═════════════════════════════════
 
 /// The scenario of COR-213: five apps whose containers take 2 s to stop, one per stop cause,
@@ -1924,110 +2168,354 @@ async fn cor215_a_rotation_replaces_the_slots_of_a_persistent_app_one_at_a_time_
 
 // ═════════════════════════════════ COR-210 ═════════════════════════════════
 
-/// COR-210 (1), (4), (5) at the bounds, on stateless apps of 1 to 6 pods and on an app with only
-/// an ephemeral volume (3 pods), all updated at the same moment on three machines: sampled every
-/// 200 ms from the call until each deployment is `ready`, the ready pods of each app are never
-/// fewer than its count and its pods and containers never more than the count plus one; the
-/// ephemeral-volume app surges like the others (it reaches count + 1 containers at some sample);
-/// at the end each app has `count` containers, all at the generation above the old one, its history
-/// gained exactly one revision and no old container is listed. Negative control: every app is
-/// observed at count + 1 pods at least once (the surge happened and the bound is one above the
-/// count, not looser). 7 apps in one run replace the 50 seeds of the record's simulated cluster;
-/// the shared-volume app needs a volume handler and is not run, the live runs are not run here.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn cor210_apps_of_one_to_six_pods_and_an_ephemeral_volume_surge_within_one_pod() {
+/// The replay of the runtime calls of `app` after `mark`: stop-then-start breaches (a replacement
+/// created or started in a slot while that slot's old container is not stopped), the most slots
+/// down at the same time, and the most containers of the app alive at one instant (created or
+/// started and not yet stopped or removed), taken over every call after `mark`.
+fn slot_replay(
+    world: &support::fakes::FakeWorld,
+    app: &str,
+    mark: u64,
+) -> (Vec<String>, usize, usize) {
+    use support::fakes::Op;
+    let prefix = format!("{app}/main/");
+    let mut live: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut down: BTreeSet<String> = BTreeSet::new();
+    let (mut breaches, mut max_down, mut max_live) = (Vec::new(), 0usize, 0usize);
+    for c in world.calls() {
+        let (Some(alloc), Some(name)) = (c.alloc.clone(), c.container.clone()) else {
+            continue;
+        };
+        if !alloc.starts_with(&prefix) {
+            continue;
+        }
+        let set = live.entry(alloc.clone()).or_default();
+        match c.op {
+            Op::Create | Op::Start => {
+                if c.seq > mark && !set.contains(&name) && !set.is_empty() {
+                    breaches.push(format!(
+                        "{alloc}: {name} {:?} while {set:?} is not stopped",
+                        c.op
+                    ));
+                }
+                set.insert(name);
+                if c.op == Op::Start {
+                    down.remove(&alloc);
+                }
+            }
+            Op::Stop | Op::Remove => {
+                set.remove(&name);
+                if c.seq > mark && set.is_empty() {
+                    down.insert(alloc.clone());
+                    max_down = max_down.max(down.len());
+                }
+            }
+            _ => {}
+        }
+        if c.seq > mark {
+            max_live = max_live.max(live.values().map(|s| s.len()).sum());
+        }
+    }
+    (breaches, max_down, max_live)
+}
+
+/// How seed `seed` of COR-210 changes its app: the image tag, an env value or the health path
+/// (the record's list: image, command, env, health, volumes).
+fn cor210_decl(
+    id: &str,
+    scale: u32,
+    v: u32,
+    seed: u64,
+    volume: Option<(&str, &str, Option<u64>)>,
+) -> AppJson {
+    let image_v = if seed % 3 == 0 { v } else { 1 };
+    let mut a = rt::svc(id, &format!("fixture/{id}:{image_v}"), scale);
+    if seed % 3 == 1 {
+        a = a.env("V", &v.to_string());
+    }
+    if seed % 3 == 2 {
+        a = a.health(&format!("/h{v}"));
+    }
+    if let Some((kind, name, size)) = volume {
+        a = a.volume(&format!("/{name}"), name, kind, size);
+    }
+    a
+}
+
+/// The stateless seeds of COR-210 on part `part` of two: seed `s` is an app `s{s}` of
+/// `1 + s % 6` pods (an ephemeral-volume app of 3 pods when `s % 7 == 6`) updated by a change of
+/// its image, an env value or its health path. Chunks of at most ten apps share a cluster of
+/// three machines (a chunk takes about a minute; 25 seeds per part at full count).
+async fn cor210_seeds(part: usize) {
+    let seeds = gd::seeds(part, 2, 7, 50);
     let _g = gd::gate().await;
     let f = rt::Rt::start(9, 3, 0).await;
     let api = f.api();
     let world = f.c.world.clone();
-    let mut apps: Vec<(String, u32)> = (1..=6).map(|n| (format!("st{n}"), n)).collect();
-    apps.push(("eph".into(), 3));
-    let decl = |id: &str, n: u32, v: u32| {
-        let a = rt::svc(id, &format!("fixture/{id}:{v}"), n);
-        if id == "eph" {
-            a.volume("/scratch", "scratch", "ephemeral", None)
-        } else {
-            a
+    for chunk in seeds.chunks(10) {
+        let apps: Vec<(u64, String, u32, bool)> = chunk
+            .iter()
+            .map(|&s| {
+                let eph = s % 7 == 6;
+                let n = if eph { 3 } else { 1 + (s % 6) as u32 };
+                (s, format!("s{s}"), n, eph)
+            })
+            .collect();
+        let decl = |s: u64, id: &str, n: u32, eph: bool, v: u32| {
+            cor210_decl(
+                id,
+                n,
+                v,
+                s,
+                eph.then_some(("ephemeral", "scratch", None::<u64>)),
+            )
+        };
+        for (s, id, n, eph) in &apps {
+            f.deploy(decl(*s, id, *n, *eph, 1)).await;
         }
-    };
-    for (id, n) in &apps {
-        f.deploy(decl(id, *n, 1)).await;
-    }
-    for (id, n) in &apps {
-        f.wait_ready_pods(id, *n as u64, 120).await;
-    }
-    settle().await;
-    let mut g1 = BTreeMap::new();
-    for (id, _) in &apps {
-        g1.insert(id.clone(), gen_of(&f, id).await);
-    }
-    let mut deps = BTreeMap::new();
-    for (id, n) in &apps {
-        deps.insert(id.clone(), f.deploy(decl(id, *n, 2)).await);
-    }
-    let t0 = Instant::now();
-    let mut peak: BTreeMap<String, usize> = BTreeMap::new();
-    let mut samples = 0usize;
-    loop {
-        let mut all_ready = true;
-        for (id, n) in &apps {
-            let s = f.snap(id, &deps[id]).await;
-            let n = *n as usize;
-            assert!(
-                s.ready() >= n,
-                "{id}: {} ready pods of {n}: {}",
-                s.ready(),
-                rt::summary(&s.pods)
-            );
-            assert!(
-                s.pods.len() <= n + 1,
-                "{id}: {} pods: {}",
-                s.pods.len(),
-                rt::summary(&s.pods)
-            );
-            assert!(
-                s.containers.len() <= n + 1,
-                "{id}: {} containers",
-                s.containers.len()
-            );
-            let p = peak.entry(id.clone()).or_default();
-            *p = (*p).max(s.pods.len().max(s.containers.len()));
-            all_ready &= s.dep_state == "ready";
-            samples += 1;
+        for (_, id, n, _) in &apps {
+            f.wait_ready_pods(id, *n as u64, 120).await;
         }
-        if all_ready {
-            break;
+        settle().await;
+        let mut g1 = BTreeMap::new();
+        for (_, id, _, _) in &apps {
+            g1.insert(id.clone(), gen_of(&f, id).await);
         }
+        let mark = world.last_seq();
+        let mut deps = BTreeMap::new();
+        for (s, id, n, eph) in &apps {
+            deps.insert(id.clone(), f.deploy(decl(*s, id, *n, *eph, 2)).await);
+        }
+        let t0 = Instant::now();
+        let mut samples = 0usize;
+        loop {
+            let mut all_ready = true;
+            for (_, id, n, _) in &apps {
+                let s = f.snap(id, &deps[id]).await;
+                let n = *n as usize;
+                assert!(
+                    s.ready() >= n,
+                    "{id}: {} ready pods of {n}: {}",
+                    s.ready(),
+                    rt::summary(&s.pods)
+                );
+                assert!(
+                    s.pods.len() <= n + 1 && s.containers.len() <= n + 1,
+                    "{id}: {} pods, {} containers of {n}: {}",
+                    s.pods.len(),
+                    s.containers.len(),
+                    rt::summary(&s.pods)
+                );
+                all_ready &= s.dep_state == "ready";
+                samples += 1;
+            }
+            if all_ready {
+                break;
+            }
+            assert!(
+                t0.elapsed() < gd::ROLLOUT,
+                "the rollouts did not end in {:?}",
+                gd::ROLLOUT
+            );
+            tokio::time::sleep(ms(200)).await;
+        }
+        assert!(samples >= 5 * apps.len(), "{samples} samples");
+        for (s, id, n, _) in &apps {
+            // Every runtime call, not only the samples: at no instant more than count + 1
+            // containers, and at some instant exactly count + 1 (control: the surge happened, so
+            // the bound is count + 1, not looser; a tighter bound of count would have failed).
+            let (_, _, peak) = slot_replay(&world, id, mark);
+            assert_eq!(
+                peak,
+                *n as usize + 1,
+                "seed {s} ({id}): the surge reached count + 1 and no more"
+            );
+            assert_eq!(gen_of(&f, id).await, g1[id] + 1, "seed {s}");
+            assert_eq!(
+                history(&api, id).await.len(),
+                2,
+                "seed {s}: one revision for the update"
+            );
+            let running = f.ctrs(id);
+            assert_eq!(running.len(), *n as usize, "seed {s}");
+            assert!(
+                running.iter().all(|c| c.generation == g1[id] + 1),
+                "seed {s}"
+            );
+            let want = *n as usize;
+            let w = &world;
+            wait_for(secs(30), "no old container is left", || async move {
+                live_of(w, id).len() == want
+            })
+            .await;
+        }
+    }
+}
+
+/// COR-210 (1), (2), (5) and the simulated demand (9): 50 seeds of `scale` 1 to 6 (`1 + seed % 6`)
+/// on three machines, an ephemeral-volume app of 3 pods for each seed with `seed % 7 == 6`, the
+/// update an image, env or health change by `seed % 3`. Sampled every 200 ms from the call until
+/// each deployment is `ready` (ready pods at least the count, pods and containers at most count
+/// + 1), and in addition over every runtime call of the update (the most containers alive at one
+/// instant is count + 1, never more: the check of "at every commit"); at the end the app has
+/// `count` containers of the generation above the old one, the history gained one revision and no
+/// old container is listed. Negative control: the peak is exactly count + 1 (the surge happened,
+/// a bound of count would fail). Counts: default 7 seeds, `NCA_FULL=1` 50 seeds (the record's),
+/// split over `_part_a` (even seeds) and `_part_b` (odd seeds); full count measured 3.3 min for part b (25 seeds).
+/// The clock is the real one (the 10 s healthy hold of a rollout is real); the shared-volume app
+/// needs a volume handler and is not run, the live runs are not run here.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor210_seeds_part_a() {
+    cor210_seeds(0).await;
+}
+
+/// COR-210 stateless seeds, odd seeds (see `cor210_seeds_part_a`).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor210_seeds_part_b() {
+    cor210_seeds(1).await;
+}
+
+/// COR-210 (4), (12): the persistent-volume app. Per seed an app `pp{seed}` of three slots with a
+/// persistent volume each is updated (image, env or health by `seed % 3`) on three machines. Over
+/// every runtime call of the update: no slot ever has two containers alive (a replacement is
+/// created only once the old container of the slot is stopped), at most one slot is down at a
+/// time, at most three containers of the app are alive; sampled every 200 ms at least two pods are
+/// ready; every slot is on the machine it was on, all three run the new generation within 180 s,
+/// the history gains one revision and no old container is left. Negative control in the same
+/// cluster: a stateless app `sl` of three pods is updated at the same time and the same replay
+/// sees a replacement created while the old container runs and four containers alive. Counts:
+/// default 6 seeds, `NCA_FULL=1` 50 seeds (the record's), over `_part_a` and `_part_b`.
+async fn cor210_persistent(part: usize) {
+    let seeds = gd::seeds(part, 2, 6, 50);
+    let _g = gd::gate().await;
+    let f = rt::Rt::start(10, 3, 0).await;
+    let api = f.api();
+    let world = f.c.world.clone();
+    for i in 0..3 {
+        gd::set_size(&f.c, &api, i, 16_000, 32 << 30, 400 << 30).await;
+    }
+    for chunk in seeds.chunks(8) {
+        let decl = |s: u64, v: u32| {
+            cor210_decl(
+                &format!("pp{s}"),
+                3,
+                v,
+                s,
+                Some(("persistent", "d", Some(256 << 20))),
+            )
+        };
+        let sl = |v: u32| {
+            rt::svc(
+                &format!("sl{}", chunk[0]),
+                &format!("fixture/sl{}:{v}", chunk[0]),
+                3,
+            )
+        };
+        for &s in chunk {
+            f.deploy(decl(s, 1)).await;
+        }
+        f.deploy(sl(1)).await;
+        for &s in chunk {
+            f.wait_ready_pods(&format!("pp{s}"), 3, 150).await;
+        }
+        f.wait_ready_pods(&format!("sl{}", chunk[0]), 3, 90).await;
+        settle().await;
+        let machines: BTreeMap<u64, BTreeMap<String, usize>> = chunk
+            .iter()
+            .map(|&s| {
+                (
+                    s,
+                    f.ctrs(&format!("pp{s}"))
+                        .into_iter()
+                        .map(|c| (c.alloc, c.machine))
+                        .collect(),
+                )
+            })
+            .collect();
+        let mut g1 = BTreeMap::new();
+        for &s in chunk {
+            assert_eq!(machines[&s].len(), 3, "seed {s}: three slots");
+            g1.insert(s, gen_of(&f, &format!("pp{s}")).await);
+        }
+        let mark = world.last_seq();
+        let mut deps = BTreeMap::new();
+        for &s in chunk {
+            deps.insert(s, f.deploy(decl(s, 2)).await);
+        }
+        let sl_dep = f.deploy(sl(2)).await;
+        let t0 = Instant::now();
+        let mut samples = 0usize;
+        loop {
+            let mut all_ready = true;
+            for &s in chunk {
+                let snap = f.snap(&format!("pp{s}"), &deps[&s]).await;
+                assert!(
+                    snap.ready() >= 2,
+                    "seed {s}: {} ready pods of 3: {}",
+                    snap.ready(),
+                    rt::summary(&snap.pods)
+                );
+                assert!(snap.containers.len() <= 3, "seed {s}: containers");
+                all_ready &= snap.dep_state == "ready";
+                samples += 1;
+            }
+            all_ready &= f.snap(&format!("sl{}", chunk[0]), &sl_dep).await.dep_state == "ready";
+            if all_ready {
+                break;
+            }
+            assert!(
+                t0.elapsed() < gd::ROLLOUT,
+                "the rollouts did not end in {:?}",
+                gd::ROLLOUT
+            );
+            tokio::time::sleep(ms(200)).await;
+        }
+        assert!(samples >= 5 * chunk.len(), "{samples} samples");
+        for &s in chunk {
+            let app = format!("pp{s}");
+            let (breaches, max_down, max_live) = slot_replay(&world, &app, mark);
+            assert!(
+                breaches.is_empty(),
+                "seed {s}: stop-then-start broken: {breaches:?}"
+            );
+            assert_eq!(max_down, 1, "seed {s}: slots are replaced one at a time");
+            assert!(max_live <= 3, "seed {s}: {max_live} containers alive");
+            let after: BTreeMap<String, usize> = f
+                .ctrs(&app)
+                .into_iter()
+                .map(|c| (c.alloc, c.machine))
+                .collect();
+            assert_eq!(after, machines[&s], "seed {s}: every slot on its machine");
+            assert_eq!(gen_of(&f, &app).await, g1[&s] + 1, "seed {s}");
+            assert_eq!(history(&api, &app).await.len(), 2, "seed {s}: one revision");
+            let w = &world;
+            let app2 = app.clone();
+            wait_for(secs(30), "no old container is left", || {
+                let app2 = app2.clone();
+                async move { live_of(w, &app2).len() == 3 }
+            })
+            .await;
+        }
+        let (control, _, control_live) = slot_replay(&world, &format!("sl{}", chunk[0]), mark);
         assert!(
-            t0.elapsed() < gd::ROLLOUT,
-            "the rollouts did not end in {:?}",
-            gd::ROLLOUT
+            !control.is_empty() && control_live == 4,
+            "negative control: the stateless app surges ({control_live} alive), the detector sees it"
         );
-        tokio::time::sleep(ms(200)).await;
     }
-    assert!(samples >= 70, "{samples} samples");
-    for (id, n) in &apps {
-        assert_eq!(
-            peak[id],
-            *n as usize + 1,
-            "{id}: the surge reached count + 1 and no more"
-        );
-        assert_eq!(gen_of(&f, id).await, g1[id] + 1, "{id}");
-        assert_eq!(
-            history(&api, id).await.len(),
-            2,
-            "{id}: one revision for the update"
-        );
-        let running = f.ctrs(id);
-        assert_eq!(running.len(), *n as usize, "{id}");
-        assert!(running.iter().all(|c| c.generation == g1[id] + 1), "{id}");
-        let want = *n as usize;
-        let w = &world;
-        wait_for(secs(30), "no old container is left", || async move {
-            live_of(w, id).len() == want
-        })
-        .await;
-    }
+}
+
+/// COR-210 (4), (12), even seeds: default 6 seeds over both parts, `NCA_FULL=1` 50 (the record's
+/// count), a full part is 25 seeds in chunks of eight. What is checked and the negative control
+/// are in the comment of `cor210_persistent`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor210_persistent_seeds_part_a() {
+    cor210_persistent(0).await;
+}
+
+/// COR-210 (4), (12), odd seeds (see `cor210_persistent_seeds_part_a`).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor210_persistent_seeds_part_b() {
+    cor210_persistent(1).await;
 }
 
 // ═════════════════════════════════ COR-211 ═════════════════════════════════
@@ -2371,4 +2859,588 @@ async fn cor203_fifty_seeds_of_moving_tags_never_run_a_digest_that_was_not_pinne
         moved_all >= 30,
         "the registry moved tags in too few steps: {moved_all}"
     );
+}
+
+// ═════════════════════════════════ COR-207 (2): argument orders ═════════════════════════════════
+
+/// The ten apps of the COR-207 (2) batch: a label on each, and per app an env value, a cpu value
+/// or a route; `tweak` changes the env of the first app (the control batch).
+fn cor207_decl(i: usize, tweak: bool) -> Value {
+    let n = format!("o{i}");
+    let mut a = small(&n).scale(0).label("n", &i.to_string());
+    if i % 3 == 0 {
+        a = a.env("A", if tweak { "c" } else { "b" });
+    }
+    if i % 3 == 1 {
+        a = a.cpu(0.05 + 0.01 * i as f64);
+    }
+    if i % 3 == 2 {
+        a = a.route(&format!("{n}.example.com"), "/");
+    }
+    a.build()
+}
+
+/// What one fresh cluster ends with after a batch in a given order: the answer's `action`, the
+/// revision it advanced by, its changes as a set, and `get` of every app.
+async fn cor207_outcome(
+    slot: u8,
+    order: &[usize],
+    tweak: bool,
+) -> (String, u64, BTreeSet<String>, Vec<Value>) {
+    let (mut c, vs) = three(slot).await;
+    let r0 = vs[0].revision().await;
+    let d = vs[order[0] % 3]
+        .deploy_batch(order.iter().map(|i| cor207_decl(*i, tweak)).collect())
+        .await
+        .ok();
+    assert_eq!(d["kind"], json!("batch"), "{d}");
+    let set: BTreeSet<String> = changes(&d)
+        .iter()
+        .map(|c| {
+            format!(
+                "{} {} {} {}",
+                c["action"], c["kind"], c["resource_id"], c["requires_rollout"]
+            )
+        })
+        .collect();
+    let mut apps = Vec::new();
+    for i in 0..10 {
+        apps.push(vs[(i + 1) % 3].get_app(&format!("o{i}")).await.ok());
+    }
+    let out = (action(&d).to_string(), rev(&d) - r0, set, apps);
+    c.shutdown_all().await;
+    out
+}
+
+/// COR-207 (2): the same batch of ten apps in five seeded argument orders (all different, the
+/// first the natural one) on five fresh 3-controller clusters, each sent through another
+/// controller: the answer's action and revision step, the set of changes (action, kind, resource,
+/// `requires_rollout`) and the `get` of every app read through another controller are identical.
+/// Each cluster advances the revision by one and lists ten `create` changes. Negative control: a
+/// sixth cluster gets the same batch with one declaration changed (the env of `o0`) and its
+/// `get` of `o0` differs, so the comparison can fail. 5 orders is the record's count (no
+/// smaller default); about a minute.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor207_five_argument_orders_on_five_clusters_give_one_outcome() {
+    let _g = gd::gate().await;
+    let slot = gd::slot();
+    let mut orders: Vec<Vec<usize>> = vec![(0..10).collect()];
+    for seed in 1..5u64 {
+        let mut rng = Rng::new(seed ^ 0x207);
+        let mut o: Vec<usize> = (0..10).collect();
+        for i in (1..o.len()).rev() {
+            o.swap(i, rng.below(i as u64 + 1) as usize);
+        }
+        orders.push(o);
+    }
+    let distinct: BTreeSet<&Vec<usize>> = orders.iter().collect();
+    assert_eq!(distinct.len(), 5, "five different orders: {orders:?}");
+    let mut outcomes = Vec::new();
+    for o in &orders {
+        outcomes.push(cor207_outcome(slot.id(), o, false).await);
+    }
+    for (k, out) in outcomes.iter().enumerate() {
+        assert_eq!(
+            out, &outcomes[0],
+            "order {k} {:?} differs from the first",
+            orders[k]
+        );
+    }
+    assert_eq!(outcomes[0].1, 1, "one revision for the batch");
+    assert_eq!(
+        outcomes[0]
+            .2
+            .iter()
+            .filter(|c| c.contains("\"create\" \"app\""))
+            .count(),
+        10,
+        "{:?}",
+        outcomes[0].2
+    );
+    let control = cor207_outcome(slot.id(), &orders[0], true).await;
+    assert_ne!(
+        control.3[0], outcomes[0].3[0],
+        "negative control: a changed declaration reads differently"
+    );
+}
+
+// ═════════════════════════════════ COR-208 (4): sampled readiness ═════════════════════════════════
+
+/// A sampler of one app every 100 ms: the ready and running pod counts of `apps.status`, the
+/// generation, the set of running containers and the number of runtime `create` or `start` calls
+/// for the app after `mark`. Whatever differs from `base` is a problem (one line each).
+fn cor208_sampler(
+    api: V2,
+    world: Arc<support::fakes::FakeWorld>,
+    app: &'static str,
+    base_ids: BTreeSet<String>,
+    base_gen: u64,
+    mark: u64,
+    stop: Arc<AtomicBool>,
+) -> tokio::task::JoinHandle<(usize, Vec<String>)> {
+    tokio::spawn(async move {
+        let (mut samples, mut problems) = (0usize, Vec::new());
+        let prefix = format!("{app}/main/");
+        while !stop.load(Ordering::SeqCst) {
+            let s = api.app_status(app).await;
+            if s.status == 200 {
+                let (ready, running, generation) = (
+                    s.json["ready_pods"].as_u64(),
+                    s.json["running_pods"].as_u64(),
+                    s.json["generation"].as_u64(),
+                );
+                let ids: BTreeSet<String> = world
+                    .running_of(&prefix)
+                    .iter()
+                    .map(|c| c.id.clone())
+                    .collect();
+                let started = world
+                    .calls()
+                    .iter()
+                    .filter(|c| {
+                        c.seq > mark
+                            && matches!(
+                                c.op,
+                                support::fakes::Op::Create | support::fakes::Op::Start
+                            )
+                            && c.alloc.as_deref().is_some_and(|a| a.starts_with(&prefix))
+                    })
+                    .count();
+                if ready != Some(3) || running != Some(3) {
+                    problems.push(format!("ready {ready:?} running {running:?}"));
+                }
+                if generation != Some(base_gen) {
+                    problems.push(format!("generation {generation:?}"));
+                }
+                if ids != base_ids {
+                    problems.push(format!("containers {ids:?}"));
+                }
+                if started > 0 {
+                    problems.push(format!("{started} container starts"));
+                }
+                samples += 1;
+            }
+            tokio::time::sleep(ms(100)).await;
+        }
+        (samples, problems)
+    })
+}
+
+/// COR-208 (4): a 3-pod app with two routes, ready, on 3 controllers, and a second app `peer`.
+/// Steps in turn: a labels change, a handler added, the handler changed, a route added on a new
+/// path, the route's path changed, the route removed, a connection deployed, the connection
+/// removed. A sampler reads the app every 100 ms through the whole sequence (about 25 s): ready
+/// and running pods are 3 at every sample, the generation and the three container ids are the
+/// first ones, and the runtime made no `create` or `start` call for the app. Each step's answer is
+/// an `updated` revision without `requires_rollout` (the connection steps are other resources).
+/// Positive control with a second sampler: an image change in the same sequence replaces all 3
+/// pods (new generation, new container ids) and that sampler reports it, so a sampler that
+/// cannot fail is ruled out; the control also stands for the build that treats a labels change as
+/// a rollout field (its first step would change the container ids). The live 20 req/s run is
+/// the live step's.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor208_readiness_stays_three_through_label_handler_route_and_connection_steps() {
+    let _g = gd::gate().await;
+    let f = rt::Rt::start(3, 3, 0).await;
+    let api = f.api();
+    let world = f.c.world.clone();
+    let mut doc = rt::svc("web", "fixture/web:1", 3)
+        .route("web.example.com", "/a")
+        .route("web.example.com", "/b")
+        .label("tier", "a")
+        .build();
+    let first = f.deploy(doc.clone()).await;
+    f.deploy(rt::svc("peer", "fixture/peer:1", 1)).await;
+    f.wait_ready_pods("web", 3, 120).await;
+    f.wait_ready_pods("peer", 1, 120).await;
+    settle().await;
+    let base_ids: BTreeSet<String> = f.ctrs("web").into_iter().map(|c| c.id).collect();
+    assert_eq!(base_ids.len(), 3);
+    let base_gen = gen_of(&f, "web").await;
+    let mark = world.last_seq();
+    let stop = Arc::new(AtomicBool::new(false));
+    let sampler = cor208_sampler(
+        api.clone(),
+        world.clone(),
+        "web",
+        base_ids.clone(),
+        base_gen,
+        mark,
+        stop.clone(),
+    );
+    type Step = (&'static str, fn(&mut Value));
+    let steps: [Step; 6] = [
+        ("labels", |d| d["labels"]["extra"] = json!("x")),
+        ("handler added", |d| {
+            d["handlers"] = json!([hdl("shop/h:1")])
+        }),
+        ("handler changed", |d| {
+            d["handlers"][0]["timeout"] = json!(60_000)
+        }),
+        ("route added", |d| {
+            d["routes"]
+                .as_array_mut()
+                .expect("routes")
+                .push(json!({"domain": "web.example.com", "path": "/new", "https": true}))
+        }),
+        ("route path changed", |d| {
+            d["routes"][2]["path"] = json!("/newer")
+        }),
+        ("route removed", |d| {
+            d["routes"].as_array_mut().expect("routes").pop();
+        }),
+    ];
+    let mut revision = rev(&first);
+    for (label, edit) in steps {
+        edit(&mut doc);
+        let r = api.deploy(doc.clone()).await.ok();
+        assert_eq!(action(&r), "updated", "{label}: {r}");
+        assert!(rev(&r) > revision, "{label}: {r}");
+        revision = rev(&r);
+        assert!(!rolls_out(&r), "{label}: requires_rollout: {r}");
+        tokio::time::sleep(secs(2)).await;
+    }
+    let conn = cw::conn_json("web", "peer", "tcp", false);
+    api.conn_put(conn.clone()).await.ok();
+    tokio::time::sleep(secs(2)).await;
+    api.conn_remove(&cw::derived_connection_id(&conn))
+        .await
+        .ok();
+    tokio::time::sleep(secs(2)).await;
+    stop.store(true, Ordering::SeqCst);
+    let (samples, problems) = sampler.await.expect("sampler");
+    assert!(samples >= 100, "the sampler hardly ran: {samples} samples");
+    assert!(
+        problems.is_empty(),
+        "pods changed during the steps: {problems:?}"
+    );
+    assert_eq!(gen_of(&f, "web").await, base_gen);
+
+    // Positive control: an image change replaces all three pods and the sampler says so.
+    let stop2 = Arc::new(AtomicBool::new(false));
+    let control = cor208_sampler(
+        api.clone(),
+        world.clone(),
+        "web",
+        base_ids.clone(),
+        base_gen,
+        mark,
+        stop2.clone(),
+    );
+    doc["pod_spec"]["image"] = json!("fixture/web:2");
+    let d = api.deploy(doc).await.ok();
+    assert!(rolls_out(&d), "{d}");
+    f.wait_ready(&d, 150).await;
+    wait_for(secs(60), "the old pods are gone", || async {
+        f.ctrs("web").len() == 3
+    })
+    .await;
+    stop2.store(true, Ordering::SeqCst);
+    let (_, flagged) = control.await.expect("sampler");
+    assert!(
+        flagged.iter().any(|p| p.starts_with("containers"))
+            && flagged.iter().any(|p| p.starts_with("generation"))
+            && flagged.iter().any(|p| p.contains("container starts")),
+        "negative control: the sampler sees the replacement: {flagged:?}"
+    );
+    let after: BTreeSet<String> = f.ctrs("web").into_iter().map(|c| c.id).collect();
+    assert!(after.is_disjoint(&base_ids), "all three pods were replaced");
+    assert_eq!(gen_of(&f, "web").await, base_gen + 1);
+}
+
+// ═════════════════════════════════ COR-218 (9): redelivery after a leader kill ═════════════════════════════════
+
+/// What COR-218 demands of the attempts of one event: the header id is the body's id, every
+/// attempt carries the bytes of the first, and the signing secret is in none.
+fn cor218_identical(attempts: &[&gd::Got]) -> Result<(), String> {
+    let first = attempts.first().ok_or("no attempt")?;
+    let body0: Value = serde_json::from_slice(&first.body).map_err(|e| e.to_string())?;
+    for a in attempts {
+        let body: Value = serde_json::from_slice(&a.body).map_err(|e| e.to_string())?;
+        if a.event_id != body["id"].as_u64() {
+            return Err(format!(
+                "header id {:?} but body id {}",
+                a.event_id, body["id"]
+            ));
+        }
+        if body["id"] != body0["id"] || a.body != first.body {
+            return Err(format!("attempt {} differs from the first", a.attempt));
+        }
+        if String::from_utf8_lossy(&a.body).contains(HOOK_SECRET) {
+            return Err("the signing secret is in a body".into());
+        }
+    }
+    Ok(())
+}
+
+/// One seed of COR-218 (9) on the shared 3-voter cluster: webhook `w{seed}` on `volume.*` and
+/// `machine.idle`; the receiver holds its first request for longer than the daemon's timeout (the
+/// event is sent, the answer never reaches the sender), the leader is killed while it holds it, and
+/// later requests alternate between 500 and 200 (every second request fails). Six events of four
+/// matching and two other types are committed (the first before the kill, the rest after it).
+/// Expected: every committed matching event id is received at least once and nothing else, every
+/// repeat is byte-identical to the first attempt with the same id, at least one event was received
+/// before the kill and again after it (the precondition), the log ends `delivered` for all.
+/// Negative control: the same check run over a copy in which one repeat carries another id (the
+/// send-time id of a build that mints one per attempt) fails.
+async fn cor218_seed(env: &mut cw::Env, hook: &gd::Hook, seed: u64) {
+    let name = format!("w{seed}");
+    let path = format!("/{name}");
+    let pats = vec!["volume.*", "machine.idle"];
+    let api = env.v2(env.c.leader().await);
+    let head = api.event_head().await;
+    api.wh_put(cw::wh_json(&name, &hook.url_at(&path), &pats, HOOK_KEY))
+        .await
+        .ok();
+    let kinds = [
+        "volume.create",
+        "route.ready",
+        "volume.attach",
+        "machine.idle",
+        "run.started",
+        "volume.detach",
+    ];
+    let mut rng = Rng::new(seed ^ 0x218);
+    support::v2_secrets_events::inject(&env.c, kinds[0], json!({"seed": seed, "n": 0})).await;
+    let arrived = |hook: &gd::Hook| hook.got().iter().filter(|g| g.path == path).count();
+    wait_for(
+        secs(60),
+        "the first request reached the receiver",
+        || async { arrived(hook) >= 1 },
+    )
+    .await;
+    tokio::time::sleep(ms(rng.below(200))).await;
+    let kill_at = arrived(hook);
+    let leader = env.c.leader().await;
+    env.c.kill(leader).await;
+    for (n, kind) in kinds.iter().enumerate().skip(1) {
+        support::v2_secrets_events::inject(&env.c, kind, json!({"seed": seed, "n": n})).await;
+    }
+    env.c.start(leader).await;
+    env.c.wait_serving(leader).await;
+    let api = env.v2(env.c.leader().await);
+    let want = loop {
+        let events = api.events_all(&[]).await;
+        let want = cw::matching_ids(&events, &pats, head);
+        assert!(want.len() >= 4, "seed {seed}: matching events: {want:?}");
+        cw::wait_delivered(&api, &name, &want, secs(180)).await;
+        tokio::time::sleep(secs(1)).await;
+        if cw::matching_ids(&api.events_all(&[]).await, &pats, head) == want {
+            break want;
+        }
+    };
+    let got: Vec<gd::Got> = hook.got().into_iter().filter(|g| g.path == path).collect();
+    let delivered: BTreeSet<u64> = got.iter().filter_map(|g| g.event_id).collect();
+    assert_eq!(
+        delivered,
+        want.iter().copied().collect::<BTreeSet<_>>(),
+        "seed {seed}: the ids received are the committed matching events"
+    );
+    let mut redelivered = 0;
+    for id in &delivered {
+        let attempts: Vec<&gd::Got> = got.iter().filter(|g| g.event_id == Some(*id)).collect();
+        cor218_identical(&attempts).unwrap_or_else(|e| panic!("seed {seed}: event {id}: {e}"));
+        let before = got[..kill_at].iter().any(|g| g.event_id == Some(*id));
+        let after = got[kill_at..].iter().any(|g| g.event_id == Some(*id));
+        if before && after {
+            redelivered += 1;
+        }
+        if attempts.len() >= 2 {
+            let mut tampered: Vec<gd::Got> = attempts.iter().map(|g| (*g).clone()).collect();
+            let mut body: Value = serde_json::from_slice(&tampered[1].body).unwrap();
+            body["id"] = json!(id + 1_000_000);
+            tampered[1].body = serde_json::to_vec(&body).unwrap();
+            tampered[1].event_id = Some(id + 1_000_000);
+            let refs: Vec<&gd::Got> = tampered.iter().collect();
+            assert!(
+                cor218_identical(&refs).is_err(),
+                "seed {seed}: negative control: a repeat with another id is caught"
+            );
+        }
+    }
+    assert!(
+        redelivered >= 1,
+        "seed {seed}: precondition: an event sent before the kill was redelivered after it"
+    );
+    let log = api.wh_deliveries(&name).await;
+    for id in &want {
+        assert_eq!(
+            cw::delivery_of(&log, *id).map(|d| d["state"].clone()),
+            Some(json!("delivered")),
+            "seed {seed}: event {id}"
+        );
+    }
+}
+
+async fn cor218_seeds(part: usize) {
+    let seeds = gd::seeds(part, 3, 3, 50);
+    let _g = gd::gate().await;
+    let mut env = cw::Env::new([3, 4, 7][part], 3, Some(cw::hooks)).await;
+    let counts = Arc::new(std::sync::Mutex::new(BTreeMap::<String, usize>::new()));
+    let hook = gd::Hook::start(move |path, _id, _attempt| {
+        let mut m = counts.lock().unwrap();
+        let n = m.entry(path.to_string()).or_default();
+        let k = *n;
+        *n += 1;
+        match k {
+            0 => Do::Stall,
+            k if k % 2 == 1 => Do::Status(500),
+            _ => Do::Status(200),
+        }
+    })
+    .await;
+    env.api().secret_put(HOOK_KEY, HOOK_SECRET).await.ok();
+    for seed in seeds {
+        cor218_seed(&mut env, &hook, seed).await;
+    }
+    env.shutdown().await;
+}
+
+/// COR-218 (9): the leader dies between a successful send and the cursor commit. Per seed: a
+/// webhook on `volume.*` and `machine.idle` and a receiver that holds the first request past the
+/// daemon's timeout while the leader is killed and answers every second later request with a 500;
+/// six events (four matching) on 3 voters. Every matching event id arrives at least once and no
+/// other; every repeat (a retry, or a redelivery by the new leader after the kill: the precondition
+/// asserts at least one per seed) has the same id and byte-identical data; the log ends
+/// `delivered`. Negative control inside: the same check fails on a repeat that carries another id.
+/// The kill happens while the receiver still holds the request, so what the old leader sent is
+/// known to the receiver and never acknowledged to it: that is the window "sent, cursor not
+/// committed" without a hook in the daemon. Counts: record 50 seeds, default 3 (one per part),
+/// `NCA_FULL=1` 50 over three parts (17, 17 and 16 seeds, measured about 3.5 s per seed: part c, 16 seeds, in about a minute).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor218_seeds_part_a() {
+    cor218_seeds(0).await;
+}
+
+/// COR-218 (9), seeds 1, 4, 7, ... (see `cor218_seeds_part_a`).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor218_seeds_part_b() {
+    cor218_seeds(1).await;
+}
+
+/// COR-218 (9), seeds 2, 5, 8, ... (see `cor218_seeds_part_a`).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor218_seeds_part_c() {
+    cor218_seeds(2).await;
+}
+
+// ═════════════════════════════════ COR-211 (i) and COR-213 (6) ═════════════════════════════════
+
+/// COR-211 (i): an identical deploy of an app whose rollout is in progress commits nothing
+/// (`unchanged`, same revision) and its deployment follows the generation that is rolling out:
+/// the same generation as the deploy that started the rollout, `rolling_out` (not `ready`) for 6 s
+/// while the new pods are held not ready although the app still has three ready pods of the old
+/// generation (negative control: a status derived from the app's current ready count would read
+/// `ready` at once, and the sampled ready count shows that count is 3), then `ready` for both
+/// deployments once the held pods pass, with every pod of the new generation.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor211_an_identical_deploy_during_a_rollout_follows_that_generation() {
+    let _g = gd::gate().await;
+    let f = rt::Rt::start(5, 3, 0).await;
+    let api = f.api();
+    let d1 = f.deploy(rt::svc("w", "fixture/w:1", 3)).await;
+    f.wait_ready(&d1, 90).await;
+    let v2 = f.digest("fixture/w:2");
+    f.health(&v2, false, true);
+    let d2 = f.deploy(rt::svc("w", "fixture/w:2", 3)).await;
+    let g2 = generation(&api, &d2).await;
+    wait_for(secs(60), "the rollout is under way", || async {
+        f.dep(&d2).await["state"] == json!("rolling_out")
+    })
+    .await;
+    let revision = api.revision().await;
+    let d3 = f.deploy(rt::svc("w", "fixture/w:2", 3)).await;
+    assert_eq!(action(&d3), "unchanged", "{d3}");
+    assert_eq!(
+        api.revision().await,
+        revision,
+        "an unchanged deploy moved the revision"
+    );
+    assert_eq!(
+        generation(&api, &d3).await,
+        g2,
+        "the deployment follows the rolling generation"
+    );
+    let t0 = Instant::now();
+    while t0.elapsed() < secs(6) {
+        let s = f.snap("w", &d3).await;
+        assert_eq!(
+            s.dep_state,
+            "rolling_out",
+            "{:?} {}",
+            s.dep_message,
+            rt::summary(&s.pods)
+        );
+        assert_eq!(
+            s.ready(),
+            3,
+            "control: the app has three ready pods the whole time: {}",
+            rt::summary(&s.pods)
+        );
+        tokio::time::sleep(ms(200)).await;
+    }
+    f.health(&v2, true, true);
+    let st = f.wait_ready(&d3, 150).await;
+    assert_eq!(st["state"], json!("ready"));
+    assert_eq!(
+        f.dep(&d2).await["state"],
+        json!("ready"),
+        "the first deployment of g2 too"
+    );
+    let pods = f.pods("w").await;
+    assert_eq!(pods.len(), 3, "{}", rt::summary(&pods));
+    assert!(
+        pods.iter()
+            .all(|p| p["generation"] == json!(g2) && p["ready"] == json!(true)),
+        "{}",
+        rt::summary(&pods)
+    );
+}
+
+/// COR-213 (6): there are no lifecycle hooks. A pod spec with `lifecycle`, `pre_stop`,
+/// `post_start` or `stop_signal` is refused as `invalid` with its path and commits nothing (the
+/// revision and the app list stay); the same declaration without the field is accepted (control:
+/// the refusal is about the field).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor213_lifecycle_hooks_are_not_a_field_of_the_pod_spec() {
+    let _g = gd::gate().await;
+    let slot = gd::slot();
+    let (mut c, v) = one(slot.id()).await;
+    let r0 = v.revision().await;
+    for (field, value) in [
+        (
+            "lifecycle",
+            json!({"pre_stop": {"command": ["sh", "-c", "sleep 5"]}}),
+        ),
+        ("pre_stop", json!({"command": ["sh", "-c", "sleep 5"]})),
+        ("post_start", json!({"command": ["true"]})),
+        ("stop_signal", json!("SIGINT")),
+    ] {
+        let mut a = small("lc").scale(0).build();
+        a["pod_spec"][field] = value;
+        let r = v.deploy(a).await;
+        assert_eq!(
+            class(&r).0,
+            400,
+            "{field}: expected 400 invalid, got {} {}",
+            r.status,
+            r.summary()
+        );
+        assert_eq!(class(&r).1, "invalid", "{field}: {}", r.summary());
+        assert!(
+            r.text().contains(field),
+            "{field}: the error names the field: {}",
+            r.summary()
+        );
+        assert_eq!(
+            v.revision().await,
+            r0,
+            "{field}: a refused deploy committed"
+        );
+        v.get_app("lc").await.expect_error(404, "not_found");
+    }
+    let ok = v.deploy(small("lc").scale(0).build()).await;
+    assert!(ok.status == 200 || ok.status == 201, "{}", ok.summary());
+    assert_eq!(v.revision().await, r0 + 1);
+    c.shutdown_all().await;
 }

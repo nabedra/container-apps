@@ -36,6 +36,37 @@ pub const FIRST_ID: u8 = 200;
 pub const MIB: u64 = 1 << 20;
 pub const GIB: u64 = 1 << 30;
 
+// ───────────────────────────── NCA_FULL (decision 58c) ─────────────────────────────
+
+/// True when the environment variable `NCA_FULL` is `1`: every seeded or repeated test then
+/// runs the count its record states; without it a test runs its smaller default count.
+pub fn full() -> bool {
+    std::env::var("NCA_FULL").is_ok_and(|v| v == "1")
+}
+
+/// `default` normally, `record` under `NCA_FULL=1`.
+pub fn count(default: usize, record: usize) -> usize {
+    if full() { record } else { default }
+}
+
+/// The seeds of one part of a seeded test that is split into `parts` parts so each part runs
+/// under about 25 minutes (`part` counts from 0). Under `NCA_FULL=1` the record's `total` seeds
+/// are divided evenly; without it part 0 runs `default` seeds and the other parts run none (they
+/// report that they were not run: the campaign runs them with `NCA_FULL=1`).
+pub fn part_range(default: u64, total: u64, parts: u64, part: u64) -> std::ops::Range<u64> {
+    if !full() {
+        return if part == 0 { 0..default } else { 0..0 };
+    }
+    let chunk = total.div_ceil(parts);
+    let start = (part * chunk).min(total);
+    start..(start + chunk).min(total)
+}
+
+/// Prints why a part ran no seed.
+pub fn not_run(name: &str) {
+    eprintln!("{name}: NOT RUN (the default run covers part 0 only; set NCA_FULL=1 for this part)");
+}
+
 /// Gives lane `n` the test id `200 + n`. Call it before the first lane is taken.
 pub fn use_ids() {
     mach::set_first_id(FIRST_ID);

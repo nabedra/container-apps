@@ -1,6 +1,6 @@
 # Records retired for 1.1.0: daemon and CLI (`nca`)
 
-77 records of the 1.0.0 rubric no longer exist in the 1.1.0 rubric. Their evidence files, assets and helpers were deleted with them. "Successor" is the record that now states the guarantee (a retired blocker passes its blocker status to its successor); "none" means the feature leaves the 1.1.0 interface and nothing replaces the record. The 1.0.0 result is the verdict the record had on the 1.0.0 build.
+79 records no longer exist in the 1.1.0 rubric (77 from the 1.0.0 rubric and 2 drafted for 1.1.0). Their evidence files, assets and helpers were deleted with them. "Successor" is the record that now states the guarantee (a retired blocker passes its blocker status to its successor); "none" means the feature leaves the 1.1.0 interface and nothing replaces the record. The 1.0.0 result is the verdict the record had on the 1.0.0 build.
 
 ## Superseded by a 1.1.0 record (duplicates)
 
@@ -16,7 +16,7 @@
 | COR-051 | Stateless update surges by one | superseded: COR-210 asserts the same surge-then-retire bounds (never below the desired ready count, at most one extra pod, 10 s healthy hold); the one-generation commit, completion bound and live check were folded in | COR-210 | 🟡 PARTIAL_PASS |
 | COR-052 | Stateful update replaces one ordinal at a time | superseded: COR-210 asserts the same stop-then-start replacement of persistent-volume slots; the live same-machine check and polling bounds were folded in | COR-210 | 🟡 PARTIAL_PASS |
 | COR-053 | Failing new generation keeps old serving | superseded: FT-202 asserts the same halt-with-old-pods-serving and no-rollback behaviour with exact timings; the three live failure kinds and the poll bounds were folded in (the missing-tag variant became a digest-pinned image that cannot be pulled, since 1.1.0 refuses an unresolvable tag at deploy) | FT-202 | 🟡 PARTIAL_PASS |
-| COR-054 | Readiness check sets the Ready status | superseded: COR-212 asserts that the ready probe gates traffic and never restarts; the probe numbers (10 s, 2 s, 3 failures) and the first-pass rule were folded in (COR-054 was a selected blocker, so COR-212 is the blocker) | COR-212 | 🟢 PASS |
+| COR-054 | Readiness check sets the Ready status | superseded: COR-212 asserts that the ready probe gates traffic and never restarts; the probe numbers (ready 5 s, live 10 s, 2 s timeout, 3 failures) and the first-pass rule were folded in (COR-054 was a selected blocker, so COR-212 is the blocker) | COR-212 | 🟢 PASS |
 | COR-057 | Probe kinds decide pass and fail | superseded: COR-212 asserts the same probe contract; the status-code table, the timeout cases and the no-Connection rule were folded in | COR-212 | 🟢 PASS |
 | COR-058 | Hooks run in order within their timers | superseded: COR-213 asserts the same stop sequence (traffic out, SIGTERM, SIGKILL at 30 s) for all five causes and two images; the draining state and the persisted-SIGTERM-line check were folded in | COR-213 | 🟡 PARTIAL_PASS |
 | COR-059 | Image tag pinned to one digest per generation | superseded: COR-203 asserts that the digest pinned at deploy is the one every pod uses until a refresh; the container reference form, cache removal and scale-up checks were folded in | COR-203 | 🟡 PARTIAL_PASS |
@@ -69,10 +69,12 @@
 | COR-121 | Cell create list and delete | cells leave; zones come from cloud metadata | none | 🟡 PARTIAL_PASS |
 | COR-122 | Cell status reports its machines and use | cells leave; zones come from cloud metadata | none | 🟡 PARTIAL_PASS |
 | COR-123 | Cell drain empties every machine in it | cells leave; zones come from cloud metadata | none | ⛔ BLOCKED |
+| COR-219 | A 1.0.0 single-pod app migrates to one app with digest and data preserved | migration from 1.0.0 leaves: decision 22 (no backwards compatibility; 1.1.0 does not migrate 1.0.0 clusters and refuses a 1.0.0 data directory with a clear message) | none | not run (drafted for 1.1.0) |
 | EDGE-007 | Cordoning every machine | `cordon` leaves the public interface | none | ⛔ BLOCKED |
 | EDGE-021 | More distinct replicas than machines | "distinct machines" is a placement selector that leaves | none | 🟡 PARTIAL_PASS |
 | EDGE-023 | Single-retry check with long timeout | exec health checks and their timing leave; `PodSpec.health` is an HTTP path or a TCP check with fixed timing | none | 🟢 PASS |
 | EDGE-029 | Manual scale of an autoscaled pod is clamped | the per-pod manual scale command leaves | none | 🟢 PASS |
+| EDGE-206 | Multi-pod apps are never silently collapsed in migration | migration from 1.0.0 leaves: decision 22 (no backwards compatibility; 1.1.0 does not migrate 1.0.0 clusters and refuses a 1.0.0 data directory with a clear message) | none | not run (drafted for 1.1.0) |
 | FT-031 | Due occurrences survive leader change and drift | cron backlog replay leaves: missed occurrences are skipped | REC-201 (states what 1.1.0 guarantees) | 🟢 PASS |
 | FT-032 | Forbid never overlaps a lost machine's run | the cron `forbid` policy leaves | none | 🟡 PARTIAL_PASS |
 | FT-035 | Failed capacity request is reissued | capacity requests leave; a failed request is not reissued by any 1.1.0 object | none | 🟡 PARTIAL_PASS |

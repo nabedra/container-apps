@@ -84,6 +84,34 @@ pub fn schedule(path: &str, s: Option<&str>) -> Result<Schedule> {
     Ok(Schedule::Interval(ms))
 }
 
+/// Refuses a cron expression that never occurs (`0 0 30 2 *`, EDGE-010). The check asks the
+/// scheduler's own calendar (`jobs::next_after`: the expression in `timezone`, with its
+/// daylight-saving rules) for the next occurrence after now, so validation and scheduling
+/// cannot disagree. The search is bounded by that calendar (the `cron` crate stops at the
+/// year 2100, and a search looks at a bounded number of matching local times); an
+/// expression that occurs only in leap years (`0 0 29 2 *`) has an occurrence in it.
+fn occurs(path: &str, expr: &str, timezone: &str) -> Result<()> {
+    let now = crate::types::now_ms();
+    match crate::jobs::next_after(expr, timezone, now) {
+        Ok(Some(_)) => Ok(()),
+        Ok(None) => Err(bad(
+            path,
+            format!(
+                "{expr:?} never occurs: no date and time matches it{}",
+                if timezone == "UTC" {
+                    String::new()
+                } else {
+                    format!(" in time zone {timezone}")
+                }
+            ),
+        )),
+        Err(e) => Err(bad(
+            path,
+            format!("{expr:?} cannot be evaluated: {}", e.message),
+        )),
+    }
+}
+
 /// Checks every state-independent rule of `spec`.
 pub fn validate(spec: &wire::Cron) -> Result<()> {
     normalized(spec).map(|_| ())
@@ -96,6 +124,15 @@ pub fn normalized(spec: &wire::Cron) -> Result<Value> {
     dns_label("cron_id", &spec.cron_id, "cron id")?;
     let pod = pod_spec("pod_spec", &spec.pod_spec)?;
     let sched = schedule("schedule", spec.schedule.as_deref())?;
+    if let Schedule::Cron(expr) = &sched {
+        // An unknown zone is reported at `timezone` below, after the schedule (document
+        // order); the expression is then checked in UTC.
+        let zone = spec
+            .timezone
+            .parse::<chrono_tz::Tz>()
+            .map_or("UTC", |tz| tz.name());
+        occurs("schedule", expr, zone)?;
+    }
     let tz: chrono_tz::Tz = spec.timezone.parse().map_err(|_| {
         bad(
             "timezone",

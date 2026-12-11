@@ -11,6 +11,11 @@ use std::collections::BTreeSet;
 
 pub(super) const AUTHORIZATION_EPOCH: &str = "authorization_epoch";
 
+/// In `SetMachineState.labels` (a change, merged at apply), the value that removes its key.
+/// A label value never holds a control character (v2.md §1), so no value set by a caller
+/// is mistaken for it.
+pub(crate) const LABEL_REMOVED: &str = "\u{0}";
+
 fn wake_authorization(ctx: &Ctx<'_>) -> Result<()> {
     let epoch = db::meta_get(ctx.c, AUTHORIZATION_EPOCH)?
         .checked_add(1)
@@ -281,12 +286,19 @@ pub(crate) fn set_state(
         }
         m.joined = m.joined || j;
     }
-    if let Some(l) = labels {
-        let mut l = l.clone();
-        if m.info.ingress {
-            l.insert("ingress".into(), "true".into());
+    if let Some(change) = labels {
+        // COR-013: a merge decided here, on the labels as they are at apply: each key named
+        // is set, or removed when its value is [`LABEL_REMOVED`]; other keys are kept.
+        for (k, v) in change {
+            if v == LABEL_REMOVED {
+                m.info.labels.remove(k);
+            } else {
+                m.info.labels.insert(k.clone(), v.clone());
+            }
         }
-        m.info.labels = l;
+        if m.info.ingress {
+            m.info.labels.insert("ingress".into(), "true".into());
+        }
     }
     if m == before {
         return Ok(Outcome::Ignored);
@@ -789,6 +801,93 @@ pub(crate) fn holds_local_persistent(c: &Connection, machine: MachineId) -> Resu
 
 /// The `data` of `machine.ready`, `machine.suspected`, `machine.lost`, `machine.drained` and
 /// `machine.left` (v2.md §12.2): `{"machine_id"}` and nothing else.
+// ───────────────────── decision 56 (1.1.0): the leader's liveness view ─────────────────────
+
+/// What the leader's failure detection knows of the machines now (leader memory, never
+/// committed): see [`super::ClusterSnapshot::not_alive`].
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Liveness {
+    pub not_alive: BTreeSet<MachineId>,
+    pub suspected: BTreeSet<MachineId>,
+}
+
+/// The leader's liveness probe over the committed machines (`scheduler::liveness`).
+pub(crate) type LivenessProbe = std::sync::Arc<dyn Fn(&[MachineRecord]) -> Liveness + Send + Sync>;
+
+type NodeConn = std::sync::Mutex<rusqlite::Connection>;
+
+/// One probe per node (keyed by its state connection, as the usage inbox): the leader term
+/// that runs on the node registers it; it answers empty once the term is over.
+fn liveness_probes() -> &'static std::sync::Mutex<
+    std::collections::HashMap<usize, (std::sync::Weak<NodeConn>, LivenessProbe)>,
+> {
+    static PROBES: std::sync::OnceLock<
+        std::sync::Mutex<
+            std::collections::HashMap<usize, (std::sync::Weak<NodeConn>, LivenessProbe)>,
+        >,
+    > = std::sync::OnceLock::new();
+    PROBES.get_or_init(Default::default)
+}
+
+/// Registers this node's liveness probe (a new leader term replaces the previous one).
+pub(crate) fn register_liveness(state: &super::StateReader, probe: LivenessProbe) {
+    if let Ok(mut all) = liveness_probes().lock() {
+        all.retain(|_, (node, _)| node.strong_count() > 0);
+        all.insert(
+            std::sync::Arc::as_ptr(&state.conn) as usize,
+            (std::sync::Arc::downgrade(&state.conn), probe),
+        );
+    }
+}
+
+/// Fills the leader's liveness view into `snap` (nothing off the leader).
+pub(crate) fn fill_liveness(state: &super::StateReader, snap: &mut super::ClusterSnapshot) {
+    let probe = liveness_probes().lock().ok().and_then(|all| {
+        all.get(&(std::sync::Arc::as_ptr(&state.conn) as usize))
+            .map(|(_, p)| p.clone())
+    });
+    if let Some(probe) = probe {
+        let l = probe(&snap.machines);
+        snap.not_alive = l.not_alive;
+        snap.suspected = l.suspected;
+    }
+}
+
+impl super::ClusterSnapshot {
+    /// Whether `m` may receive a new placement now: eligible (committed) and known alive by
+    /// the leader (decision 56).
+    pub fn placeable(&self, m: &MachineRecord) -> bool {
+        m.eligible() && !self.not_alive.contains(&m.id)
+    }
+}
+
+impl super::StateReader {
+    /// Of `allocations`, the ones whose machine sent their start receipt.
+    pub(crate) fn started(
+        &self,
+        allocations: &[(InstanceId, u64, LogIndex)],
+    ) -> Result<BTreeSet<(InstanceId, u64, LogIndex)>> {
+        if allocations.is_empty() {
+            return Ok(BTreeSet::new());
+        }
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT EXISTS(SELECT 1 FROM pod_start_receipt
+                 WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3)",
+            )?;
+            let mut out = BTreeSet::new();
+            for (i, g, at) in allocations {
+                if st.query_row(params![i.to_string(), db::i(*g), db::i(*at)], |r| {
+                    r.get::<_, bool>(0)
+                })? {
+                    out.insert((i.clone(), *g, *at));
+                }
+            }
+            Ok(out)
+        })
+    }
+}
+
 pub(crate) fn machine_data(id: MachineId) -> serde_json::Value {
     serde_json::json!({ "machine_id": id.to_string() })
 }

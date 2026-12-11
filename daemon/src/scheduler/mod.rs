@@ -21,6 +21,7 @@
 
 pub(crate) mod digest;
 pub(crate) mod handler_rule;
+pub(crate) mod liveness;
 pub(crate) mod model;
 pub(crate) mod volume_rule;
 
@@ -507,7 +508,8 @@ pub fn schedule_with(
     _now: Millis,
 ) -> Vec<Command> {
     let model = Model::build(snap).with_failed_rollouts(failed);
-    let mut index = Index::build(snap, &model, MachineRecord::eligible);
+    // Decision 56: no new placement on a machine the leader does not know alive.
+    let mut index = Index::build(snap, &model, |m| snap.placeable(m));
     let result = pass(snap, &model, &mut index, Some(digests));
     let mut out = Vec::new();
     for (i, machine, generation) in result.placed {
@@ -652,8 +654,10 @@ pub fn unplaced(snap: &ClusterSnapshot, app: &str, pod: &str) -> Vec<Unplaced> {
         return Vec::new();
     }
     wanted.sort();
+    // The reasons name the committed eligible machines; the dry pass places like the
+    // scheduler, on the machines known alive (decision 56).
     let index = Index::build(snap, &model, MachineRecord::eligible);
-    let mut dry = Index::build(snap, &model, MachineRecord::eligible);
+    let mut dry = Index::build(snap, &model, |m| snap.placeable(m));
     let short: BTreeSet<InstanceId> = pass(snap, &model, &mut dry, None)
         .unplaced
         .into_iter()
@@ -662,7 +666,7 @@ pub fn unplaced(snap: &ClusterSnapshot, app: &str, pod: &str) -> Vec<Unplaced> {
     wanted
         .into_iter()
         .map(|i| Unplaced {
-            reason: unplaced_reason(&model, &index, &short, &i, p),
+            reason: unplaced_reason(&model, &index, &snap.not_alive, &short, &i, p),
             generation: p.generation,
             image: p.pod.image.clone(),
             instance: i,
@@ -673,10 +677,12 @@ pub fn unplaced(snap: &ClusterSnapshot, app: &str, pod: &str) -> Vec<Unplaced> {
 /// Why instance `i` of `p` has no machine, by the scheduling rules in order: the machine that
 /// holds its local volume (rule 3), a machine of an architecture its image supports (rule 2),
 /// a machine in its external disk's zone (rule 3), room (rule 1). `index` holds the eligible
-/// machines; `short` the instances the dry pass found no room for.
+/// machines; `not_alive` those of them the leader does not know alive (decision 56: they get
+/// no new placement); `short` the instances the dry pass found no room for on the others.
 fn unplaced_reason(
     model: &Model<'_>,
     index: &Index<'_>,
+    not_alive: &BTreeSet<MachineId>,
     short: &BTreeSet<InstanceId>,
     i: &InstanceId,
     p: &PodModel<'_>,
@@ -699,6 +705,10 @@ fn unplaced_reason(
             ),
             None => format!(
                 "waiting for machine {home}, which holds its local volume, to accept pods again"
+            ),
+            Some(_) if not_alive.contains(&home) => format!(
+                "waiting for machine {home}, which holds its local volume, to answer again \
+                 (it is not known to be alive)"
             ),
             Some(s) if !s.fits(i, p) => {
                 format!("no room on machine {home}, which holds its local volume: {needs}")
@@ -723,6 +733,26 @@ fn unplaced_reason(
         return format!("waiting for a machine in zone {z}, where the disk of its volume is");
     }
     if short.contains(i) {
+        // Room only on machines the leader does not know alive: they get it back once they
+        // answer (decision 56).
+        let silent: Vec<String> = admitted
+            .iter()
+            .filter(|s| not_alive.contains(&s.m.id) && s.fits(i, p))
+            .filter(|s| zone.is_none_or(|z| s.m.info.facts.zone.as_deref() == Some(z)))
+            .map(|s| s.m.id.to_string())
+            .collect();
+        if !silent.is_empty() {
+            let (noun, verb) = if silent.len() == 1 {
+                ("machine", "is")
+            } else {
+                ("machines", "are")
+            };
+            return format!(
+                "no machine known to be alive has room ({needs}); {noun} {} {verb} not \
+                 answering",
+                silent.join(", ")
+            );
+        }
         let mut reason = lacks_room_reason(q, &architectures);
         if let Some(z) = zone {
             reason.push_str(&format!(" in zone {z}"));
@@ -1042,9 +1072,10 @@ impl LeaderTask for SchedulerTask {
     fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
         Some(crate::state::DispatchWake::Placement)
     }
-    async fn start_term(&mut self, _ctx: &LeaderContext) -> crate::Result<()> {
+    async fn start_term(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
         self.resolved.clear();
         self.failed.clear();
+        liveness::register(ctx);
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {

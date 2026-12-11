@@ -12,6 +12,8 @@
 mod asc;
 #[path = "support/v2_capacity.rs"]
 mod cap;
+#[path = "support/v2_connections_webhooks.rs"]
+mod cw;
 #[path = "support/gap_faults.rs"]
 mod gf;
 #[path = "support/v2_handlers.rs"]
@@ -39,20 +41,26 @@ use vol::*;
 // ───────────────────────────── FT-305 ─────────────────────────────
 
 /// FT-305 (a): while a shortage lasts, a failing `capacity.needed` handler is retried with the
-/// delay doubling 1, 2, 4, 8, 16 s (start of an attempt minus the end of the one before), with
-/// the same event, one run and a key of its own for every attempt. The delivery stays pending
-/// and says "attempt N failed; retrying" in between. (The 300 s cap and the 12th attempt need
-/// real minutes: live only, no step.) Control: the gaps are not all equal (it is not a fixed
-/// retry period), and the last attempt, exiting 0, ends the delivery as delivered.
+/// delay doubling 1, 2, 4, 8, 16, 32, 64, 128, 256 and then 300 s (start of an attempt minus
+/// the end of the one before), with the same event, one run and a key of its own for every
+/// attempt. The delivery stays pending and says "attempt N failed; retrying" in between, and
+/// the last attempt, exiting 0, ends the delivery as delivered. Control: the gaps are not all
+/// equal (it is not a fixed retry period) and double until the cap; a capacity.needed run goes
+/// on past ten attempts because its event still applies (the next test: other events stop at
+/// ten).
+///
+/// Counts: the record is 12 attempts (11 gaps, 1 to 300 s, delivered at the 12th). Default: 6
+/// attempts (gaps 1 to 16 s, about 45 s). `NCA_FULL=1`: 12 attempts, about 18.5 minutes of
+/// retry delays (1+2+4+8+16+32+64+128+256+300+300 = 1111 s; no `NodeConfig` timer shortens them).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn ft305_capacity_needed_backoff_doubles_up_to_16_seconds() {
+async fn ft305_capacity_needed_backoff_doubles_up_to_the_300_second_cap() {
     let _g = gf::serial().await;
     let t = Timing {
         grace: secs(3),
-        repeat: secs(600),
-        idle: secs(600),
+        repeat: secs(7200),
+        idle: secs(7200),
     };
-    let f = fleet(0, cap::ctl(), vec![worker(1.0)], t).await;
+    let f = fleet(5, cap::ctl(), vec![worker(1.0)], t).await;
     let api = f.api();
     let s = script(&f, "bk");
     s.hold();
@@ -62,16 +70,26 @@ async fn ft305_capacity_needed_backoff_doubles_up_to_16_seconds() {
     api.deploy(cap::pod("big", 3.0, 128)).await.ok();
     let ev = cap::wait_events(&api, "capacity.needed", 1, 30, "the shortage is reported").await;
     let e1 = ev[0]["id"].as_u64().unwrap();
+    let wants = [
+        1000i64, 2000, 4000, 8000, 16000, 32000, 64000, 128000, 256000, 300000, 300000,
+    ];
+    let attempts = gf::count(6, 12);
+    let slack = if gf::full() { 1500 } else { 3500 };
     let mut runs = Vec::new();
     let mut gaps: Vec<i64> = Vec::new();
     let mut prev_end = 0;
-    for k in 1..=6usize {
-        let r = s.nth(k, 60).await;
+    for k in 1..=attempts {
+        let wait = if k > 1 {
+            wants[k - 2] as u64 / 1000 + 60
+        } else {
+            60
+        };
+        let r = s.nth(k, wait).await;
         if k > 1 {
             gaps.push(r.started_at.unwrap() - prev_end);
         }
         runs.push(r.clone());
-        if k < 6 {
+        if k < attempts {
             prev_end = s.finish(&r, 1).await;
             let want = format!("attempt {k} failed; retrying");
             wait_until(secs(10), "the delivery says the attempt failed", || {
@@ -91,21 +109,20 @@ async fn ft305_capacity_needed_backoff_doubles_up_to_16_seconds() {
     let last = runs.last().unwrap().clone();
     s.finish(&last, 0).await;
     let d = wait_delivery(&api, "bk", e1, "delivered", 20).await;
-    assert_eq!(d["attempts"], json!(6), "{d}");
-    for (k, (g, want)) in gaps
-        .iter()
-        .zip([1000i64, 2000, 4000, 8000, 16000])
-        .enumerate()
-    {
+    assert_eq!(d["attempts"], json!(attempts), "{d}");
+    eprintln!("ft305 gaps (ms): {gaps:?}");
+    for (k, (g, want)) in gaps.iter().zip(wants).enumerate() {
         assert!(
-            *g >= want - 250 && *g <= want + 3500,
+            *g >= want - 250 && *g <= want + slack,
             "gap {} was {g} ms, expected about {want} ms (gaps {gaps:?})",
             k + 1
         );
     }
     assert!(
-        gaps.windows(2).all(|w| w[1] > w[0] + 500),
-        "the delay does not double: {gaps:?}"
+        gaps.windows(2)
+            .zip(wants.windows(2))
+            .all(|(g, w)| w[1] == w[0] || g[1] > g[0] + 500),
+        "the delay does not double before the cap: {gaps:?}"
     );
     let first = runs[0].event_text();
     let mut keys = std::collections::BTreeSet::new();
@@ -116,8 +133,79 @@ async fn ft305_capacity_needed_backoff_doubles_up_to_16_seconds() {
     }
     assert_eq!(
         runs.iter().map(Run::attempt).collect::<Vec<_>>(),
-        vec![1, 2, 3, 4, 5, 6]
+        (1..=attempts as u32).collect::<Vec<_>>()
     );
+    f.shutdown().await;
+}
+
+/// FT-305 (e) and (f), the events that have no "still applies" rule: an `app.updated` handler
+/// that always fails is retried with the same doubling delay and given up on after ten
+/// attempts: the delivery is `failed` with "gave up after 10 failed attempt(s)" and no eleventh
+/// container ever starts. Control: the `capacity.needed` test above goes past ten attempts
+/// because its event still applies, and the delivery of this one is still `pending` (with the
+/// "attempt N failed; retrying" message) before the tenth failure. The retry delays are not a
+/// `NodeConfig` setting, so the ten attempts take their 511 s.
+///
+/// Counts: default 4 attempts (delays 1, 2, 4 s: the delivery is still pending and says
+/// "attempt 4 failed; retrying", about 15 s); `NCA_FULL=1`: the 10 attempts, about 9 minutes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft305_an_event_without_a_still_applies_rule_is_given_up_after_ten_attempts() {
+    let _g = gf::serial().await;
+    let f = fleet(6, big(), vec![], QUIET).await;
+    let api = f.api();
+    ev_setup(&api).await;
+    let s = script(&f, "gu");
+    s.hold();
+    api.deploy(handler_app("gu", vec![h("app.updated", &image("gu"))]))
+        .await
+        .ok();
+    bump(&api, 1).await;
+    let attempts = gf::count(4, 10);
+    let mut e1 = None;
+    for k in 1..=attempts {
+        let wait = if k > 1 {
+            (1u64 << (k - 2)).min(300) + 60
+        } else {
+            60
+        };
+        let r = s.nth(k, wait).await;
+        if e1.is_none() {
+            e1 = deliveries(&api, "gu")
+                .await
+                .first()
+                .map(|d| d["event_id"].as_u64().unwrap());
+        }
+        s.finish(&r, 1).await;
+    }
+    let e1 = e1.expect("a delivery exists");
+    if attempts < 10 {
+        let want = format!("attempt {attempts} failed; retrying");
+        wait_until(
+            secs(10),
+            "the delivery is pending after the attempt",
+            || {
+                let api = api.clone();
+                let want = want.clone();
+                async move {
+                    let d = delivery_of(&api, "gu", e1).await?;
+                    (d["state"] == json!("pending") && d["message"] == json!(want)).then_some(())
+                }
+            },
+        )
+        .await;
+        f.shutdown().await;
+        return;
+    }
+    let d = wait_delivery(&api, "gu", e1, "failed", 30).await;
+    assert_eq!(d["attempts"], json!(10), "{d}");
+    assert_eq!(
+        d["message"],
+        json!("gave up after 10 failed attempt(s)"),
+        "{d}"
+    );
+    // No eleventh attempt, not even after the longest delay it could have had.
+    tokio::time::sleep(secs(30)).await;
+    assert_eq!(s.count(), 10, "an attempt started after the give-up");
     f.shutdown().await;
 }
 
@@ -170,12 +258,23 @@ async fn sec302_the_key_of_an_attempt_killed_at_its_timeout_is_refused_within_fi
 // ───────────────────────────── FT-303 ─────────────────────────────
 
 /// FT-303: the forced detach of a lost machine's disk is sent after the force time and not
-/// before it, at three force times, and the slot moves to the machine that has room without a
-/// `capacity.needed`. Control: the first `volume.detach` is never earlier than the kill plus the
-/// force time minus half a second.
+/// before it, and the slot moves to the machine that has room without a `capacity.needed`.
+/// Control: the first `volume.detach` is never earlier than the kill plus the force time minus
+/// half a second.
+///
+/// Counts: the record's 20 seeds that jitter the timing by up to 10 s. Default: three runs at
+/// the force times 4, 7 and 10 s (about 1.5 minutes). `NCA_FULL=1`: 20 runs, the force time of
+/// each drawn from 4 to 10 s by the run's seed (about 30 s each, 10 minutes).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn ft303_the_forced_detach_comes_at_the_force_time_and_not_before() {
-    for (lane, force) in [(0usize, 4u64), (1, 7), (2, 10)] {
+    let mut rng = support::rng::Rng::new(303);
+    for k in 0..gf::count(3, 20) {
+        let lane = k % 3;
+        let force = if gf::full() {
+            4 + rng.below(7)
+        } else {
+            [4u64, 7, 10][k]
+        };
         let _g = gf::serial().await;
         let mut v = vfleet(
             lane,
@@ -224,6 +323,65 @@ async fn ft303_the_forced_detach_comes_at_the_force_time_and_not_before() {
     }
 }
 
+/// FT-303, the variant of the record: the machine returns before the force time (3 s into a force
+/// time of 12 s) and no forced detach is ever emitted: not at the force time, not after it (the
+/// test looks until 12 s after the force time would have passed), the slot runs again with its
+/// disk and the fake cloud saw no forced detach. Control: the same cluster with the machine
+/// staying away emits the forced detach (the test above, at three force times).
+///
+/// Counts: one run (the record's variant has no count of its own); about 40 s.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft303_a_machine_that_returns_before_the_force_time_is_never_force_detached() {
+    let _g = gf::serial().await;
+    let mut v = vfleet(
+        2,
+        1,
+        vec![w("z-a", "i-a0"), w("z-a", "i-a1")],
+        Tune::quiet().force(12),
+    )
+    .await;
+    v.with_handler().await;
+    let api = v.api();
+    let cloud = v.cloud();
+    api.deploy(
+        vapp("db")
+            .scale(1)
+            .vol("/data", "data", "persistent", Some(gib(5))),
+    )
+    .await
+    .ok();
+    let c = wait_slot_running(&v.f, "db", 0, 60).await;
+    let x = c.machine;
+    let killed = now_ms();
+    v.f.c.kill(x).await;
+    v.f.c.world.power_off(x);
+    nap(3_000).await;
+    v.f.c.start(x).await;
+    v.f.wait_local(x).await;
+    while now_ms() < killed + 12_000 + 12_000 {
+        let det: Vec<Value> = api
+            .events_after(0, &["volume.detach"])
+            .await
+            .into_iter()
+            .filter(|e| e["data"]["force"] == json!(true))
+            .collect();
+        assert!(
+            det.is_empty(),
+            "{} ms after the kill a forced volume.detach was emitted although the machine returned at 3 s: {det:?}",
+            now_ms() - killed
+        );
+        nap(500).await;
+    }
+    wait_slot_running(&v.f, "db", 0, 60).await;
+    assert!(
+        cloud.violations().is_empty(),
+        "cloud violations: {:?}",
+        cloud.violations()
+    );
+    cloud.stop().await;
+    v.shutdown().await;
+}
+
 // ───────────────────────────── IDM-303 ─────────────────────────────
 
 /// IDM-303: usage reports delivered with duplicates (30 %), reordering (30 %) and lost
@@ -234,6 +392,9 @@ async fn ft303_the_forced_detach_comes_at_the_force_time_and_not_before() {
 /// three controllers show the same, exact rows and the same app total. Controls: at least 100
 /// duplicates and 50 reordered deliveries were made in total, and adding every delivery up would
 /// have given a different (larger) total.
+///
+/// Counts: the record's 20 seeds, in the default run and under `NCA_FULL=1` alike (the record's
+/// two simulated hours of reports are 24 reports per machine here; nothing else was cut).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn idm303_seeded_duplicates_reorders_and_lost_acks_commit_the_exact_totals() {
     use nabedra_container_apps::types::Command;
@@ -436,63 +597,103 @@ use std::sync::atomic::{AtomicBool, Ordering};
 /// clock is not the other's). Control: the cooldown is what spaces the changes (without it the
 /// flipping metric would move the count at every half second: the shortest gap seen is at
 /// least the shorter cooldown, far above the 500 ms flip).
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn ft301_a_flipping_metric_never_beats_the_cooldowns_of_two_apps() {
+///
+/// Counts: the record's 20 runs of 3 minutes (`scale_up_cooldown` 3 s and `scale_down_cooldown`
+/// 6 s there; the cooldowns here are the two pairs above, the ratios the same). Default: one run
+/// of 80 s, in part a (`ft301_a_flipping_metric_part_a`). `NCA_FULL=1`: 20 runs of 180 s in four
+/// parts of 5 runs (`_part_a` to `_part_d`, about 16 minutes each, run them as parallel jobs).
+async fn ft301_flipping_runs(lane: usize, part: usize) {
+    let runs = gf::part_runs(1, 20, 4, part);
+    if runs.is_empty() {
+        eprintln!("part {part} has no runs at the default count (NCA_FULL=1 runs 20)");
+        return;
+    }
     let _g = gf::serial().await;
-    let lab = Lab::three(0).await;
-    let apps = [("fa", 1_500u64, 3_000u64), ("fb", 1_000, 2_500)];
-    for (id, up, down) in apps {
-        lab.put(with_scale(
-            asvc(id, 0.05, 32),
-            policy(1, 12, vec![r_ext("m", 10.0, 60_000)], up, down),
-        ))
-        .await;
-    }
-    let down: Arc<Vec<AtomicBool>> = Arc::new((0..3).map(|_| AtomicBool::new(false)).collect());
-    let apis: Vec<_> = (0..3).map(|i| lab.v2(i)).collect();
-    let pollers: Vec<_> = apps
-        .iter()
-        .map(|(id, _, _)| gf::Poller::start(apis.clone(), down.clone(), id))
-        .collect();
-    let start = Instant::now();
-    let mut hi = true;
-    while start.elapsed() < secs(80) {
-        for (id, _, _) in apps {
-            lab.push(id, "m", if hi { 1000.0 } else { 1.0 }).await;
+    let lab = Lab::three(lane).await;
+    for run in runs {
+        let apps = [
+            (format!("fa{run}"), 1_500u64, 3_000u64),
+            (format!("fb{run}"), 1_000, 2_500),
+        ];
+        for (id, up, down) in &apps {
+            lab.put(with_scale(
+                asvc(id, 0.05, 32),
+                policy(1, 12, vec![r_ext("m", 10.0, 60_000)], *up, *down),
+            ))
+            .await;
         }
-        hi = !hi;
-        tokio::time::sleep(ms(500)).await;
-    }
-    let mut all: Vec<(Instant, usize)> = Vec::new();
-    for (k, ((id, up, dn), p)) in apps.iter().zip(pollers).enumerate() {
-        let ch = p.finish().await;
-        let (ups, downs) = gf::directions(&ch);
-        eprintln!("{id}: {} changes, {ups} up, {downs} down", ch.len());
+        let down: Arc<Vec<AtomicBool>> = Arc::new((0..3).map(|_| AtomicBool::new(false)).collect());
+        let apis: Vec<_> = (0..3).map(|i| lab.v2(i)).collect();
+        let pollers: Vec<_> = apps
+            .iter()
+            .map(|(id, _, _)| gf::Poller::start(apis.clone(), down.clone(), id))
+            .collect();
+        let start = Instant::now();
+        let mut hi = true;
+        while start.elapsed() < secs(gf::count(80, 180) as u64) {
+            for (id, _, _) in &apps {
+                lab.push(id, "m", if hi { 1000.0 } else { 1.0 }).await;
+            }
+            hi = !hi;
+            tokio::time::sleep(ms(500)).await;
+        }
+        let mut all: Vec<(Instant, usize)> = Vec::new();
+        for (k, ((id, up, dn), p)) in apps.iter().zip(pollers).enumerate() {
+            let ch = p.finish().await;
+            let (ups, downs) = gf::directions(&ch);
+            eprintln!(
+                "run {run} {id}: {} changes, {ups} up, {downs} down",
+                ch.len()
+            );
+            assert!(
+                ups >= 10 && downs >= 10,
+                "run {run} {id}: {ups} ups and {downs} downs"
+            );
+            let bad = gf::cooldown_violations(&ch, *up, *dn, ms(600));
+            assert!(bad.is_empty(), "run {run} {id}: {bad:?}");
+            let shortest = ch
+                .windows(2)
+                .skip(1)
+                .map(|w| w[1].0.duration_since(w[0].0))
+                .min()
+                .unwrap();
+            assert!(
+                shortest >= ms(*up.min(dn) - 600),
+                "run {run} {id}: shortest gap {shortest:?}"
+            );
+            all.extend(ch.iter().skip(1).map(|c| (c.0, k)));
+        }
+        all.sort();
+        let switches = all.windows(2).filter(|w| w[0].1 != w[1].1).count();
         assert!(
-            ups >= 10 && downs >= 10,
-            "{id}: {ups} ups and {downs} downs"
+            switches >= 5,
+            "run {run}: the two apps' changes do not interleave: {switches} switches"
         );
-        let bad = gf::cooldown_violations(&ch, *up, *dn, ms(600));
-        assert!(bad.is_empty(), "{id}: {bad:?}");
-        let shortest = ch
-            .windows(2)
-            .skip(1)
-            .map(|w| w[1].0.duration_since(w[0].0))
-            .min()
-            .unwrap();
-        assert!(
-            shortest >= ms(*up.min(dn) - 600),
-            "{id}: shortest gap {shortest:?}"
-        );
-        all.extend(ch.iter().skip(1).map(|c| (c.0, k)));
+        for (id, _, _) in &apps {
+            let _ = lab.api().remove_app(id).await;
+        }
     }
-    all.sort();
-    let switches = all.windows(2).filter(|w| w[0].1 != w[1].1).count();
-    assert!(
-        switches >= 5,
-        "the two apps' changes do not interleave: {switches} switches"
-    );
     lab.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft301_a_flipping_metric_part_a() {
+    ft301_flipping_runs(0, 0).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft301_a_flipping_metric_part_b() {
+    ft301_flipping_runs(3, 1).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft301_a_flipping_metric_part_c() {
+    ft301_flipping_runs(4, 2).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft301_a_flipping_metric_part_d() {
+    ft301_flipping_runs(5, 3).await;
 }
 
 /// FT-301: the leader is killed or cut off (alternating) at a random instant within a second
@@ -503,12 +704,22 @@ async fn ft301_a_flipping_metric_never_beats_the_cooldowns_of_two_apps() {
 /// Control: at least five changes and six faults per seed, and every fault was made within
 /// 1.5 s of a change (the window where a lost cooldown clock would show).
 /// Terms, proposals and rejections of the autoscaler are not observable through `/v2`.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn ft301_leader_faults_after_every_change_never_shorten_a_cooldown() {
+///
+/// Counts: the record's 20 seeds (of 40 simulated minutes; here 55 s each). Default: 3 seeds, in
+/// part a. `NCA_FULL=1`: 20 seeds in two parts of 10 (`ft301_leader_faults_part_a` and `_b`, about
+/// 12 minutes each).
+async fn ft301_leader_faults(lane: usize, part: usize) {
     use support::rng::Rng;
+    let all = gf::seeds(301, gf::count(3, 20));
+    let per = if gf::full() { 10 } else { all.len() };
+    let mine: Vec<u64> = all.iter().copied().skip(part * per).take(per).collect();
+    if mine.is_empty() {
+        eprintln!("part {part} has no seeds at the default count (NCA_FULL=1 runs 20)");
+        return;
+    }
     let _g = gf::serial().await;
-    let mut lab = Lab::three(1).await;
-    for seed in gf::seeds(301, 3) {
+    let mut lab = Lab::three(lane).await;
+    for seed in mine {
         let mut rng = Rng::new(seed);
         let app = format!("kf{seed}");
         let pol = policy(1, 12, vec![r_ext("m", 10.0, 60_000)], 3_000, 6_000);
@@ -640,6 +851,16 @@ async fn ft301_leader_faults_after_every_change_never_shorten_a_cooldown() {
     lab.shutdown().await;
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft301_leader_faults_part_a() {
+    ft301_leader_faults(1, 0).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft301_leader_faults_part_b() {
+    ft301_leader_faults(4, 1).await;
+}
+
 fn jitter_ms(rng: &mut support::rng::Rng, lo: u64, hi: u64) -> Duration {
     gf::jitter(rng, lo, hi)
 }
@@ -725,6 +946,9 @@ fn asc_slack() -> f64 {
 /// seed's pod opens a new one). The two `machine.idle` episodes keep their ids and `idle_since`
 /// through all four elections and are never emitted again. The survivors' stored settings hold
 /// the committed grace.
+///
+/// Counts: the record's 20 seeds. Default: 4 seeds (about 1.5 minutes). `NCA_FULL=1`: 20 seeds on
+/// the same cluster, one after the other (measured 3.9 minutes, in one test).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn ft302_leader_kills_at_random_instants_keep_the_grace_and_idle_clocks() {
     use support::rng::Rng;
@@ -747,7 +971,7 @@ async fn ft302_leader_kills_at_random_instants_keep_the_grace_and_idle_clocks() 
             )
         })
         .collect();
-    for (n, seed) in gf::seeds(302, 4).into_iter().enumerate() {
+    for (n, seed) in gf::seeds(302, gf::count(4, 20)).into_iter().enumerate() {
         let mut rng = Rng::new(seed);
         let app = format!("p{seed}");
         let t0 = cap::now_ms();
@@ -843,111 +1067,134 @@ async fn ft302_leader_kills_at_random_instants_keep_the_grace_and_idle_clocks() 
 /// seed's pods open an episode with a larger id. Control: the number of events is exactly the
 /// script's (2 + 1 per seed, then one more for the next seed's pending pods), none for a leader
 /// change or restart.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn res302_the_scripted_episode_under_leader_kills_emits_exactly_the_scripted_events() {
+///
+/// Counts: the record's 20 seeds, run as pairs (the second seed of a pair is the "next seed" of
+/// the control above), each pair on a cluster of its own. Default: one pair (2 seeds, about 1.5
+/// minutes), in part a. `NCA_FULL=1`: 10 pairs in two parts of 5 (`_part_a`, `_part_b`, about 9
+/// minutes each).
+async fn res302_scripted(lane: usize, part: usize) {
     use support::rng::Rng;
-    let _g = gf::serial().await;
-    let t = Timing {
-        grace: secs(3),
-        repeat: secs(12),
-        idle: secs(600),
-    };
-    let mut f = cap::fleet(1, vec![cap::worker(2.0), cap::worker(2.0)], t).await;
-    let mut n = 0usize;
-    let mut prev_id: Option<String> = None;
-    let seeds = gf::seeds(3020, 2);
-    for seed in seeds.clone() {
-        let mut rng = Rng::new(seed);
-        let app = format!("e{seed}");
-        let p = |k: u32| cap::pod(&app, 3.0, 128).scale(k);
-        let api = f.api();
-        api.deploy(p(2)).await.ok();
-        let ev = cap::wait_events(&api, "capacity.needed", n + 1, 30, "first event").await;
-        let id = cap::sid(&ev[n]);
-        if let Some(old) = &prev_id {
-            assert!(
-                id.trim_start_matches(|c: char| !c.is_ascii_digit())
-                    .parse::<u64>()
-                    .unwrap()
-                    > old
-                        .trim_start_matches(|c: char| !c.is_ascii_digit())
-                        .parse::<u64>()
-                        .unwrap(),
-                "a new episode needs a new id: {old} then {id}"
-            );
-        }
-        tokio::time::sleep(gf::jitter(&mut rng, 0, 2_000)).await;
-        let l = f.c.leader().await;
-        f.c.kill(l).await;
-        cap::stays_at(
-            &f.api(),
-            "capacity.needed",
-            n + 1,
-            secs(5),
-            "passes of the new leader",
-        )
-        .await;
-        f.bounce(l).await;
-        // Growth.
-        f.api().deploy(p(3)).await.ok();
-        let ev = cap::wait_events(&f.api(), "capacity.needed", n + 2, 30, "growth re-emit").await;
-        assert_eq!(cap::sid(&ev[n + 1]), id, "same episode, same id");
-        assert_eq!(ev[n + 1]["data"]["pending_pods"], json!(3));
-        let last = ts(&ev[n + 1]);
-        tokio::time::sleep(gf::jitter(&mut rng, 0, 2_000)).await;
-        let l = f.c.leader().await;
-        f.c.kill(l).await;
-        let ev = cap::wait_events(&f.api(), "capacity.needed", n + 3, 40, "repeat re-emit").await;
-        assert_eq!(cap::sid(&ev[n + 2]), id, "same episode, same id");
-        let gap = ts(&ev[n + 2]) - last;
-        assert!(
-            (11_500..=19_500).contains(&gap),
-            "the repeat came {gap} ms after the last emission (12 s plus an election)"
-        );
-        cap::stays_at(&f.api(), "capacity.needed", n + 3, secs(4), "nothing else").await;
-        f.bounce(l).await;
-        // Room appears: the episode ends without an event.
-        let invite = f.api().invite_with("worker", None, 600_000, 1, true).await;
-        cap::join_by_invite(&mut f, cap::worker(12.0), &invite.value, None).await;
-        cap::wait_counts(&f.api(), &app, (3, 0), 40).await;
-        // The join itself may re-emit once (rule 2: the pods did not fit yet when the machine
-        // joined), of the same episode; after the pods are placed nothing more.
-        tokio::time::sleep(secs(2)).await;
-        let evs = cap::events_try(&f.api(), &["capacity.needed"])
-            .await
-            .unwrap();
-        assert!(
-            (n + 3..=n + 4).contains(&evs.len()),
-            "seed {seed}: {} events, expected {} or {}",
-            evs.len(),
-            n + 3,
-            n + 4
-        );
-        if evs.len() == n + 4 {
-            assert_eq!(
-                cap::sid(&evs[n + 3]),
-                id,
-                "the join re-emit is of the same episode"
-            );
-        }
-        cap::stays_at(
-            &f.api(),
-            "capacity.needed",
-            evs.len(),
-            secs(5),
-            "an ended episode",
-        )
-        .await;
-        f.api().remove_app(&app).await.ok();
-        n = evs.len();
-        prev_id = Some(id);
-        if seed != seeds[1] {
-            // The big worker stays: the next seed's pods must not fit it either.
-            f.api().deploy(cap::pod("filler", 11.9, 128)).await.ok();
-            cap::wait_counts(&f.api(), "filler", (1, 0), 30).await;
-        }
+    let pairs = gf::part_runs(1, 10, 2, part);
+    if pairs.is_empty() {
+        eprintln!("part {part} has no pairs at the default count (NCA_FULL=1 runs 10)");
+        return;
     }
-    f.shutdown().await;
+    let _g = gf::serial().await;
+    for pair in pairs {
+        let t = Timing {
+            grace: secs(3),
+            repeat: secs(12),
+            idle: secs(600),
+        };
+        let mut f = cap::fleet(lane, vec![cap::worker(2.0), cap::worker(2.0)], t).await;
+        let mut n = 0usize;
+        let mut prev_id: Option<String> = None;
+        let seeds = gf::seeds(3020 + 100 * (pair as u64 - 1), 2);
+        for seed in seeds.clone() {
+            let mut rng = Rng::new(seed);
+            let app = format!("e{seed}");
+            let p = |k: u32| cap::pod(&app, 3.0, 128).scale(k);
+            let api = f.api();
+            api.deploy(p(2)).await.ok();
+            let ev = cap::wait_events(&api, "capacity.needed", n + 1, 30, "first event").await;
+            let id = cap::sid(&ev[n]);
+            if let Some(old) = &prev_id {
+                assert!(
+                    id.trim_start_matches(|c: char| !c.is_ascii_digit())
+                        .parse::<u64>()
+                        .unwrap()
+                        > old
+                            .trim_start_matches(|c: char| !c.is_ascii_digit())
+                            .parse::<u64>()
+                            .unwrap(),
+                    "a new episode needs a new id: {old} then {id}"
+                );
+            }
+            tokio::time::sleep(gf::jitter(&mut rng, 0, 2_000)).await;
+            let l = f.c.leader().await;
+            f.c.kill(l).await;
+            cap::stays_at(
+                &f.api(),
+                "capacity.needed",
+                n + 1,
+                secs(5),
+                "passes of the new leader",
+            )
+            .await;
+            f.bounce(l).await;
+            // Growth.
+            f.api().deploy(p(3)).await.ok();
+            let ev =
+                cap::wait_events(&f.api(), "capacity.needed", n + 2, 30, "growth re-emit").await;
+            assert_eq!(cap::sid(&ev[n + 1]), id, "same episode, same id");
+            assert_eq!(ev[n + 1]["data"]["pending_pods"], json!(3));
+            let last = ts(&ev[n + 1]);
+            tokio::time::sleep(gf::jitter(&mut rng, 0, 2_000)).await;
+            let l = f.c.leader().await;
+            f.c.kill(l).await;
+            let ev =
+                cap::wait_events(&f.api(), "capacity.needed", n + 3, 40, "repeat re-emit").await;
+            assert_eq!(cap::sid(&ev[n + 2]), id, "same episode, same id");
+            let gap = ts(&ev[n + 2]) - last;
+            assert!(
+                (11_500..=19_500).contains(&gap),
+                "the repeat came {gap} ms after the last emission (12 s plus an election)"
+            );
+            cap::stays_at(&f.api(), "capacity.needed", n + 3, secs(4), "nothing else").await;
+            f.bounce(l).await;
+            // Room appears: the episode ends without an event.
+            let invite = f.api().invite_with("worker", None, 600_000, 1, true).await;
+            cap::join_by_invite(&mut f, cap::worker(12.0), &invite.value, None).await;
+            cap::wait_counts(&f.api(), &app, (3, 0), 40).await;
+            // The join itself may re-emit once (rule 2: the pods did not fit yet when the machine
+            // joined), of the same episode; after the pods are placed nothing more.
+            tokio::time::sleep(secs(2)).await;
+            let evs = cap::events_try(&f.api(), &["capacity.needed"])
+                .await
+                .unwrap();
+            assert!(
+                (n + 3..=n + 4).contains(&evs.len()),
+                "seed {seed}: {} events, expected {} or {}",
+                evs.len(),
+                n + 3,
+                n + 4
+            );
+            if evs.len() == n + 4 {
+                assert_eq!(
+                    cap::sid(&evs[n + 3]),
+                    id,
+                    "the join re-emit is of the same episode"
+                );
+            }
+            cap::stays_at(
+                &f.api(),
+                "capacity.needed",
+                evs.len(),
+                secs(5),
+                "an ended episode",
+            )
+            .await;
+            f.api().remove_app(&app).await.ok();
+            n = evs.len();
+            prev_id = Some(id);
+            if seed != seeds[1] {
+                // The big worker stays: the next seed's pods must not fit it either.
+                f.api().deploy(cap::pod("filler", 11.9, 128)).await.ok();
+                cap::wait_counts(&f.api(), "filler", (1, 0), 30).await;
+            }
+        }
+        f.shutdown().await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn res302_scripted_episode_part_a() {
+    res302_scripted(1, 0).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn res302_scripted_episode_part_b() {
+    res302_scripted(3, 1).await;
 }
 
 // ───────────────────────────── RES-302 (zones) ─────────────────────────────
@@ -1050,7 +1297,7 @@ fn slot_dirs_on(v: &V, i: usize, app: &str, name: &str) -> Vec<std::path::PathBu
 /// controller is restarted one after the other, 2 the machine is removed with force after the
 /// leader was killed (the slot still never starts empty elsewhere), 3 the machine is removed with
 /// force and the leader is killed right after.
-async fn ft304_case(lane: usize, case: u8) {
+async fn ft304_case(lane: usize, case: u8, jitter_ms: u64) {
     let _g = gf::serial().await;
     let mut v = vfleet(lane, 3, vec![w_plain(100), w_plain(100)], Tune::quiet()).await;
     let api = v.api();
@@ -1107,6 +1354,7 @@ async fn ft304_case(lane: usize, case: u8) {
             }
         }
         2 => {
+            nap(jitter_ms).await;
             let l = v.f.c.leader().await;
             v.f.c.kill(l).await;
             let api = v.api();
@@ -1120,6 +1368,7 @@ async fn ft304_case(lane: usize, case: u8) {
         }
         _ => {
             api.remove_machine(&xid, true).await.ok();
+            nap(jitter_ms).await;
             let l = v.f.c.leader().await;
             v.f.c.kill(l).await;
             nap(2_000).await;
@@ -1169,22 +1418,53 @@ fn api_up(v: &V) -> V2 {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn ft304_a_leader_kill_during_the_outage_keeps_the_slot_waiting_and_the_bytes() {
-    ft304_case(4, 0).await;
+    ft304_case(4, 0, 0).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn ft304_restarting_every_controller_during_the_outage_keeps_the_slot_waiting() {
-    ft304_case(5, 1).await;
+    ft304_case(5, 1, 0).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn ft304_a_forced_removal_after_a_leader_kill_never_starts_the_slot_empty() {
-    ft304_case(6, 2).await;
+    ft304_case(6, 2, 0).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn ft304_a_leader_kill_right_after_the_forced_removal_never_starts_the_slot_empty() {
-    ft304_case(7, 3).await;
+    ft304_case(7, 3, 0).await;
+}
+
+/// FT-304, the seeded part of the record ("30 seeds, with a leader kill just before or after the
+/// removal"): every seed runs one of the two forced-removal cases above (the leader is killed just
+/// before the removal is sent, or just after it) after a random pause of up to 1.5 s, which moves
+/// the kill across the commit of the removal. In every seed the slot never starts on the other
+/// machine and no volume directory appears there (the checks of `ft304_case`); the stateless
+/// control pods do move.
+///
+/// Counts: 30 seeds in the record. Default: 2 seeds (one of each case, about 1.5 minutes), in
+/// part a. `NCA_FULL=1`: 30 seeds in two parts of 15 (`_part_a`, `_part_b`, about 12 minutes
+/// each: a cluster of five nodes and an outage of 25 s per seed).
+async fn ft304_seeded(lane: usize, part: usize) {
+    use support::rng::Rng;
+    for seed in gf::part_runs(2, 30, 2, part) {
+        let mut rng = Rng::new(304 + seed as u64 * 7919);
+        let case = 2 + (seed % 2) as u8;
+        let jitter = rng.below(1_500);
+        eprintln!("ft304 seed {seed}: case {case}, pause {jitter} ms");
+        ft304_case(lane, case, jitter).await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft304_seeded_part_a() {
+    ft304_seeded(6, 0).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ft304_seeded_part_b() {
+    ft304_seeded(7, 1).await;
 }
 
 // ───────────────────────────── RES-301 ─────────────────────────────
@@ -1268,12 +1548,53 @@ async fn res301_external_and_shared_volumes_reserve_nothing_and_local_ones_count
 /// containers hold and no `available` is negative; once they are gone `allocated` equals what
 /// runs again. Control: per seed at least ten reads were made while a release was in progress
 /// (containers of removed apps still running).
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn res301_allocated_includes_pods_that_are_still_stopping() {
+///
+/// Counts: the record's 100 seeds. Default: 10 seeds (about 2 minutes), in part a.
+/// `NCA_FULL=1`: 100 seeds in two parts of 50 (`res301_release_in_flight_part_a` and `_b`, about
+/// 6 minutes each, measured).
+async fn res301_release_in_flight(lane: usize, part: usize) {
+    /// `mach::assert_cluster_sum` reads the cluster total and the machines with two requests, so
+    /// a release between them (this test makes many) is no defect: a seed of the full run saw the
+    /// total 500 millicores above the sum of the machines read a moment later. Here the total is
+    /// read before and after the machines; when it did not move in between, it must equal the sum
+    /// exactly, and a total that keeps moving is read again (never more than 40 times).
+    async fn cluster_sum_between_two_equal_reads(f: &mach::Fleet) {
+        for _ in 0..40 {
+            let api = f.api();
+            let before = mach::four(&api.get("/v2/cluster/resources").await.ok());
+            let mut sum = [(0i64, 0i64, 0i64); 4];
+            for m in f.machines().await {
+                if m["status"] == json!("joining") || m["status"] == json!("left") {
+                    continue;
+                }
+                let r = mach::four(&m["resources"]);
+                for k in 0..4 {
+                    sum[k] = (sum[k].0 + r[k].0, sum[k].1 + r[k].1, sum[k].2 + r[k].2);
+                }
+            }
+            let after = mach::four(&api.get("/v2/cluster/resources").await.ok());
+            if before == after {
+                assert_eq!(
+                    before, sum,
+                    "cluster resources differ from the machines' sum while the total did not move"
+                );
+                return;
+            }
+            nap(20).await;
+        }
+        mach::assert_cluster_sum(f).await;
+    }
     use support::rng::Rng;
+    let all = gf::seeds(3010, gf::count(10, 100));
+    let per = if gf::full() { 50 } else { all.len() };
+    let mine: Vec<u64> = all.iter().copied().skip(part * per).take(per).collect();
+    if mine.is_empty() {
+        eprintln!("part {part} has no seeds at the default count (NCA_FULL=1 runs 100)");
+        return;
+    }
     let _g = gf::serial().await;
     let v = vfleet(
-        5,
+        lane,
         1,
         vec![w_plain(100), w_plain(100), w_plain(100)],
         Tune::quiet(),
@@ -1294,7 +1615,7 @@ async fn res301_allocated_includes_pods_that_are_still_stopping() {
                 )
             })
     };
-    for seed in gf::seeds(3010, 10) {
+    for seed in mine {
         let mut rng = Rng::new(seed);
         let mut want: Vec<(String, u32)> = Vec::new();
         for k in 0..4 {
@@ -1374,7 +1695,7 @@ async fn res301_allocated_includes_pods_that_are_still_stopping() {
                 recs.push((k, h));
             }
             if polls % 4 == 0 {
-                mach::assert_cluster_sum(&v.f).await;
+                cluster_sum_between_two_equal_reads(&v.f).await;
             }
             nap(100).await;
         }
@@ -1409,6 +1730,16 @@ async fn res301_allocated_includes_pods_that_are_still_stopping() {
     v.shutdown().await;
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn res301_release_in_flight_part_a() {
+    res301_release_in_flight(5, 0).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn res301_release_in_flight_part_b() {
+    res301_release_in_flight(3, 1).await;
+}
+
 // ───────────────────────────── FT-306 / FT-307 ─────────────────────────────
 
 fn tiny_ctl() -> mach::Spec {
@@ -1435,6 +1766,9 @@ fn mq(group_by: &str) -> Vec<(String, String)> {
 /// every interval: the control that the reports are not lost into a dead leader), and at the
 /// end all three controllers hold the same rows, equal to the placement history of the pods.
 /// (Used CPU is sampled every 30 s for a fixed-scale pod: its loss bound cannot be measured here.)
+///
+/// Counts: the record's 20 seeds of 4 kills. Default: 2 seeds (about 1.5 minutes). `NCA_FULL=1`:
+/// 20 seeds one after the other on the same cluster (about 15 minutes, in one test).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn ft306_four_leader_kills_at_random_instants_lose_no_committed_usage() {
     use support::rng::Rng;
@@ -1450,7 +1784,7 @@ async fn ft306_four_leader_kills_at_random_instants_lose_no_committed_usage() {
         uworker(2.0),
     ];
     let mut f = uh::fleet(1, specs, 3, Cfg::default()).await;
-    for seed in gf::seeds(306, 2) {
+    for seed in gf::seeds(306, gf::count(2, 20)) {
         let mut rng = Rng::new(seed);
         let app = format!("k{seed}");
         f.deploy(uapp(&app, 0.5, 128, 6)).await;
@@ -1746,6 +2080,9 @@ async fn race_answers(
 /// `deleted` after it; a repeat of each later is `applied: false`; each request event was sent
 /// once (`volume.create`, `volume.resize`, `volume.detach`, `volume.delete`: one each), and the
 /// state follows the one applied answer (available, then resized, then gone).
+///
+/// Counts: the record's 20 seeds. Default: 5 seeds (about 1.5 minutes). `NCA_FULL=1`: 20 seeds one
+/// after the other on the same cluster (about 6 minutes, in one test).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn idm302_concurrent_duplicate_answers_through_three_controllers_apply_once() {
     use support::rng::Rng;
@@ -1760,7 +2097,7 @@ async fn idm302_concurrent_duplicate_answers_through_three_controllers_apply_onc
     v.with_handler().await;
     let api = v.api();
     let mut log = Log::new(api.clone());
-    for seed in gf::seeds(302, 5) {
+    for seed in gf::seeds(302, gf::count(5, 20)) {
         let mut rng = Rng::new(seed);
         let app = format!("ia{seed}");
         let mk = |gib_n: u64| {
@@ -1858,9 +2195,12 @@ fn imds_list(f: &mach::Fleet, node: usize) -> Vec<std::net::Ipv4Addr> {
 /// timings and is checked after 25 s, so the rule is shown on the old and new pods that run then), not to the pod of a cron run, not after a controller
 /// restarts. The rendered ruleset has exactly one rule for `169.254.169.254`, placed after the
 /// accept of traffic that does not come from this machine's pods, and names the address of the
-/// handler run and no other. Control: while the handler run is going its address IS in the list
-/// and in the rule (the list is not empty by accident). The reachability of the real address
-/// from a real container is live only.
+/// handler run and no other. After a drain that moves an app pod to another machine the same
+/// holds (and the pod did move). Control: while the handler run is going its address IS in the
+/// list and in the rule (the list is not empty by accident). The reachability of the real
+/// address from a real container is live only.
+///
+/// Counts: no seeds; the record's 60-second request loops are live only.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn sec303_only_the_handler_run_is_allowed_to_the_metadata_address() {
     let _g = gf::serial().await;
@@ -1987,6 +2327,48 @@ async fn sec303_only_the_handler_run_is_allowed_to_the_metadata_address() {
     .await;
     tokio::time::sleep(secs(2)).await;
     check(&f, "after a controller restart");
+    // A drain moves an app pod to another machine (the record's third repeat): the allowance
+    // goes to no app pod there either, and the old machine keeps none for it. Control: the
+    // drained machine really lost its app pod and another machine got one.
+    let host =
+        f.c.world
+            .running()
+            .iter()
+            .find(|c| c.alloc().is_some_and(|a| a.starts_with("webq/")) && c.machine != hrun.node)
+            .map(|c| c.machine)
+            .expect("an app pod on a machine that does not host the run");
+    let before = app_ids(&f);
+    let did = f.id(host);
+    assert!(
+        api.drain(&did, Some(30_000)).await.status < 300,
+        "the drain of {did} was refused"
+    );
+    mach::wait_drain_over(&api, &did, 90).await;
+    wait_until(
+        secs(40),
+        "no app pod is left on the drained machine",
+        || {
+            let f = &f;
+            async move {
+                let left =
+                    f.c.world
+                        .running()
+                        .iter()
+                        .filter(|c| {
+                            c.alloc().is_some_and(|a| a.starts_with("webq/")) && c.machine == host
+                        })
+                        .count();
+                (left == 0 && app_ids(f).len() >= 3).then_some(())
+            }
+        },
+    )
+    .await;
+    assert!(
+        app_ids(&f).iter().any(|a| !before.contains(a)),
+        "control: no app pod moved in the drain"
+    );
+    tokio::time::sleep(secs(2)).await;
+    check(&f, "after a drain moved an app pod");
     // The app pods and the cron pod carry no credential of the daemon.
     for c in f.c.world.containers().iter().filter(|c| c.running()) {
         if c.op().as_deref() == Some("job") && c.spec.image.0.contains("hnd-imd") {
@@ -2009,11 +2391,38 @@ async fn sec303_only_the_handler_run_is_allowed_to_the_metadata_address() {
         }
     }
     hs.finish(&hrun, 0).await;
-    wait_until(secs(15), "the address is withdrawn", || {
-        let (f, node) = (&f, hrun.node);
-        async move { (!imds_list(f, node).contains(&hip)).then_some(()) }
-    })
-    .await;
+    // The allowance follows the runs that are going: the next event of the app (the rollout's
+    // `app.updated` waited behind this run) starts its own run at once, and an address the
+    // finished run gave back may be the one it gets. So the list on the host is exactly the
+    // addresses of the runs going on that host, and the finished run's own address is in it
+    // only if a running run holds it now.
+    let ended = Instant::now();
+    let going = || -> std::collections::BTreeSet<std::net::Ipv4Addr> {
+        hs.runs()
+            .iter()
+            .filter(|r| r.running() && r.node == hrun.node)
+            .filter_map(|r| r.ip)
+            .collect()
+    };
+    loop {
+        let list: std::collections::BTreeSet<std::net::Ipv4Addr> =
+            imds_list(&f, hrun.node).into_iter().collect();
+        if list == going() {
+            break;
+        }
+        assert!(
+            ended.elapsed() < secs(40),
+            "the allowance on node {} is {list:?} {:?} after the run ended; the runs going there hold {:?}",
+            hrun.node,
+            ended.elapsed(),
+            going()
+        );
+        tokio::time::sleep(ms(250)).await;
+    }
+    eprintln!(
+        "sec303: the allowance equals the going runs {:?} after the run ended",
+        ended.elapsed()
+    );
     f.shutdown().await;
 }
 
@@ -2025,7 +2434,7 @@ async fn sec303_only_the_handler_run_is_allowed_to_the_metadata_address() {
 /// machine and volume events), every readable answer and the secrets list, the deliveries and
 /// the logs of the handler runs, the `NCA_EVENT` of every run, a backup file, the state databases
 /// of the three controllers and the daemon's own log, at least five kinds of artifact. Control:
-/// a planted token in each of two haystacks is flagged. (Webhook receiver bodies: not covered here.)
+/// a planted token in each of two haystacks is flagged. (Webhook receiver bodies and the volume attach and detach events: the next test.)
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn sec301_no_secret_reaches_events_deliveries_event_dumps_backups_databases_or_logs() {
     let _g = gf::serial().await;
@@ -2133,4 +2542,178 @@ async fn sec301_no_secret_reaches_events_deliveries_event_dumps_backups_database
         vec!["planted token".to_string(), "planted key".to_string()]
     );
     f.shutdown().await;
+}
+
+/// SEC-301, the artifacts the test above does not scan: the bodies and headers a webhook
+/// receiver got, the webhook's delivery records, and the volume events `volume.attach` and
+/// `volume.detach` (and `volume.create`, `volume.delete`) with the handler runs they start, beside
+/// `capacity.needed` and `app.updated`. A cluster with a real volume life (an external disk
+/// attached, then detached and deleted after the app is removed, answered by the fake cloud), a
+/// signed webhook for seven event types, two invites (a worker and a controller), a signing
+/// secret of known value and the infrastructure key of the cloud's answers. The sentinels (both
+/// invite tokens in all their parts, the admin key, the signing secret, the infrastructure key and
+/// every run key) are searched in the events, the bodies and headers of every webhook request,
+/// the deliveries, the readable answers, the `NCA_EVENT` and the whole environment of every
+/// handler run, and the daemon's log: zero hits, at least 5 artifact kinds, the receiver got an
+/// attach and a detach body (non-vacuous). Control: a body with a `join_token` field planted
+/// into a webhook body, and a planted signing secret, are both flagged by the scan.
+///
+/// Counts: none seeded (the record's 200 events are scanned by the test above; this one adds
+/// the kinds it names).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sec301_webhook_bodies_and_volume_attach_detach_events_carry_no_secret() {
+    let _g = gf::serial().await;
+    let v = gf::hook_vfleet(2, 1, vec![w("z-a", "i-a0")], Tune::quiet().idle(2).grace(2)).await;
+    let api = v.api();
+    const SIGNING: &str = "whsec-sec301-sentinel-7c1d90";
+    api.secret_put("hook-key", SIGNING).await.ok();
+    let rcv = cw::Receiver::start().await;
+    api.wh_put(cw::wh_json(
+        "sec",
+        &rcv.url,
+        &[
+            "volume.create",
+            "volume.attach",
+            "volume.detach",
+            "volume.delete",
+            "capacity.needed",
+            "app.updated",
+        ],
+        "hook-key",
+    ))
+    .await
+    .ok();
+    v.with_handler().await;
+    let cloud = v.cloud();
+    let mut log = Log::new(api.clone());
+    let a = api.invite_with("worker", None, 600_000, 2, true).await;
+    let b = api.invite_with("controller", None, 600_000, 1, true).await;
+    api.deploy(
+        vapp("sdb")
+            .scale(1)
+            .vol_retain("/data", "data", "persistent", Some(gib(5)), false),
+    )
+    .await
+    .ok();
+    wait_slot_running(&v.f, "sdb", 0, 60).await;
+    // The first attach is part of the creation (no event); a stop and a start give the detach
+    // (after the idle time) and then the attach events.
+    api.app_action("sdb", "stop").await.ok();
+    log.wait("volume.detach", "sdb", 1, 40).await;
+    api.app_action("sdb", "start").await.ok();
+    log.wait("volume.attach", "sdb", 1, 40).await;
+    wait_slot_running(&v.f, "sdb", 0, 60).await;
+    api.deploy(cap::pod("sbig", 9.0, 128)).await.ok();
+    cap::wait_events(&api, "capacity.needed", 1, 30, "capacity.needed").await;
+    for n in 1..=5 {
+        api.deploy(
+            vapp("sdb")
+                .scale(1)
+                .vol_retain("/data", "data", "persistent", Some(gib(5)), false)
+                .env("V", &n.to_string()),
+        )
+        .await
+        .ok();
+        nap(300).await;
+    }
+    api.remove_app("sdb").await.ok();
+    log.wait("volume.detach", "sdb", 2, 40).await;
+    log.wait("volume.delete", "sdb", 1, 40).await;
+    let want_types = [
+        "volume.create",
+        "volume.attach",
+        "volume.detach",
+        "volume.delete",
+        "capacity.needed",
+        "app.updated",
+    ];
+    wait_until(secs(40), "the receiver got a body of every type", || {
+        let got: std::collections::BTreeSet<String> = rcv
+            .requests()
+            .iter()
+            .filter_map(|r| serde_json::from_slice::<Value>(&r.body).ok())
+            .filter_map(|b| b["type"].as_str().map(str::to_string))
+            .collect();
+        async move { want_types.iter().all(|t| got.contains(*t)).then_some(()) }
+    })
+    .await;
+    let runs: Vec<Run> =
+        v.f.c
+            .world
+            .containers()
+            .iter()
+            .filter(|c| c.spec.image.0.contains("fixture/vh"))
+            .map(Run::of)
+            .collect();
+    assert!(runs.len() >= 4, "{} handler runs", runs.len());
+    let mut needles: Vec<String> = Vec::new();
+    for t in [&a, &b] {
+        needles.extend(cap::secret_parts(&t.value));
+    }
+    needles.push(admin_credential(&v.f.c));
+    needles.push(SIGNING.to_string());
+    needles.push(v.infra.clone());
+    for r in &runs {
+        needles.push(r.key());
+    }
+    let mut stacks: Vec<(String, String)> = Vec::new();
+    for e in api.events_after(0, &[]).await {
+        stacks.push((format!("event #{} {}", e["id"], e["type"]), e.to_string()));
+    }
+    let reqs = rcv.requests();
+    assert!(reqs.len() >= 6, "the receiver got {} requests", reqs.len());
+    for r in &reqs {
+        stacks.push((format!("webhook body #{}", r.n), r.text()));
+        stacks.push((
+            format!("webhook headers #{}", r.n),
+            format!("{:?}", r.headers),
+        ));
+    }
+    for d in api.wh_deliveries("sec").await {
+        stacks.push((format!("delivery {}", d["event_id"]), d.to_string()));
+    }
+    for (name, text) in haystacks(&api, &["vh"]).await {
+        stacks.push((format!("answer {name}"), text));
+    }
+    for run in &runs {
+        stacks.push((format!("dump NCA_EVENT of {}", run.id), run.event_text()));
+        // The run's own key is in its own environment (that is how it gets one): everything
+        // else in the environment is scanned, so another run's key there would be found.
+        let rest: std::collections::BTreeMap<_, _> = run
+            .env
+            .iter()
+            .filter(|(k, _)| k.as_str() != "NCA_API_KEY")
+            .collect();
+        stacks.push((format!("env of {}", run.id), format!("{rest:?}")));
+    }
+    stacks.push(("daemon log".into(), captured_logs()));
+    let kinds: std::collections::BTreeSet<&str> = stacks
+        .iter()
+        .map(|(n, _)| n.split(' ').next().unwrap_or(""))
+        .collect();
+    assert!(kinds.len() >= 5, "artifact kinds scanned: {kinds:?}");
+    let leaks = cap::scan(&stacks, &needles);
+    assert!(leaks.is_empty(), "a secret was found in: {leaks:?}");
+    // Control: the scan flags a join token planted into a webhook body and the signing secret.
+    let planted = vec![
+        (
+            "webhook body planted".to_string(),
+            json!({"id": 1, "type": "capacity.needed", "data": {"joining": 1, "join_token": a.value}})
+                .to_string(),
+        ),
+        (
+            "webhook header planted".to_string(),
+            format!("x-nca-secret: {SIGNING}"),
+        ),
+        ("webhook body clean".to_string(), reqs[0].text()),
+    ];
+    assert_eq!(
+        cap::scan(&planted, &needles),
+        vec![
+            "webhook body planted".to_string(),
+            "webhook header planted".to_string()
+        ]
+    );
+    cloud.stop().await;
+    v.shutdown().await;
 }

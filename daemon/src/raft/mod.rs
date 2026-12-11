@@ -706,9 +706,30 @@ impl RaftHandle {
     /// Waits until this node's `state.db` has applied `index`, at most until `deadline`.
     /// Read-your-writes: a write forwarded to the leader is answered only once a read on
     /// this node sees it. Past the deadline the write is still reported (it is committed).
-    async fn wait_applied(&self, index: u64, deadline: tokio::time::Instant) {
+    async fn wait_applied(&self, index: u64, mut deadline: tokio::time::Instant) {
         let reader = self.inner.store.reader();
         let mut changes = reader.changes();
+        // A machine that is leaving may be removed from the group before this entry reaches
+        // it, and then never applies it: its caller is answered within one election timeout,
+        // not the whole propose timeout (COR-018/EDGE-006); a node no longer in the group at
+        // all answers at once. The write is committed either way.
+        let me = MachineId(self.inner.me);
+        let member = {
+            let m = membership_from(&self.metrics());
+            m.voters.contains(&me) || m.learners.contains(&me)
+        };
+        let leaving = self.is_removed(me)
+            || reader
+                .machine(me)
+                .ok()
+                .flatten()
+                .is_some_and(|r| r.state == OperationalState::Leaving);
+        if !member {
+            deadline = tokio::time::Instant::now();
+        } else if leaving {
+            deadline =
+                deadline.min(tokio::time::Instant::now() + self.inner.cfg.election_timeout_max);
+        }
         loop {
             changes.borrow_and_update();
             if reader.applied() >= index {
@@ -975,6 +996,14 @@ impl RaftHandle {
                 e.message
             ))),
             Err(net::CallError::Answered(e)) if is_not_leader(&e) => Err(e),
+            // The leader's peer authentication fenced this machine (removed from the group
+            // while its daemon still runs): nothing was proposed, and another controller can
+            // take the write (COR-018/EDGE-006).
+            Err(net::CallError::Answered(e)) if e.code == ErrorCode::Gone => {
+                Err(Error::unavailable(
+                    "this machine has left the cluster: send the request to another controller",
+                ))
+            }
             Err(net::CallError::Answered(e)) if e.code != ErrorCode::Unavailable => Err(e),
             // Anything else may have happened after the leader received the proposal: the
             // outcome is unknown.
@@ -1546,6 +1575,25 @@ impl RaftHandle {
         caught_up(&self.metrics(), self.inner.me, id.0, &self.inner.cfg)
     }
 
+    /// (1.1.0, decision 56) Replication progress as a liveness input: whether member `id`
+    /// acknowledged this leader within `window` (`Some(false)` before its first
+    /// acknowledgement in this term). `None` when this node is not the leader or `id` is no
+    /// Raft member.
+    pub(crate) fn acked_within(&self, id: MachineId, window: std::time::Duration) -> Option<bool> {
+        use openraft::Instant;
+        let m = self.metrics();
+        if m.current_leader != Some(self.inner.me) {
+            return None;
+        }
+        match m.heartbeat.as_ref()?.get(&id.0)? {
+            Some(at) => {
+                let at: openraft::TokioInstant = **at;
+                Some(openraft::TokioInstant::now() - at <= window)
+            }
+            None => Some(false),
+        }
+    }
+
     /// Promotes a caught-up learner to voter; `conflict` if it is not caught up.
     pub async fn promote(&self, id: MachineId) -> Result<()> {
         let _guard = self.inner.membership_lock.lock().await;
@@ -1709,12 +1757,21 @@ impl RaftHandle {
             }
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
+        let mut leaders = self.leader_watch();
         self.inner
             .raft
             .trigger()
             .transfer_leader(to.0)
             .await
-            .map_err(|e| Error::unavailable(format!("raft: {e}")))
+            .map_err(|e| Error::unavailable(format!("raft: {e}")))?;
+        // The gate stays closed until another node leads (or this one stepped down), at most
+        // two election timeouts: a write that reached this node after the request would
+        // otherwise be appended at the old term and either be lost with it or wait out the
+        // propose timeout. Refused "not the leader" instead, it goes to the new leader as soon
+        // as the watch shows it (COR-018/EDGE-006).
+        let stepped_down = leaders.wait_for(|l| !l.as_ref().is_some_and(|l| l.is_self));
+        let _ = tokio::time::timeout(self.inner.cfg.election_timeout_max * 2, stepped_down).await;
+        Ok(())
     }
 
     /// Leader-only check of the leave of `leaving` (G09_QuorumPreserved): when it is a voter,
@@ -1898,7 +1955,8 @@ impl RaftHandle {
                     ));
                 }
                 Command::ActivateMachineSuspicion { .. }
-                | Command::ObserveMachineSuspicion { .. } => {
+                | Command::ObserveMachineSuspicion { .. }
+                | Command::ReleaseUnacknowledged { .. } => {
                     return Err(Error::forbidden(
                         "suspicion requires a local leader observation",
                     ));

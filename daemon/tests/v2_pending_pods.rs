@@ -601,10 +601,15 @@ async fn ft304_the_pending_reason_names_the_machine_of_a_local_volume_that_is_go
     );
     let st = api.app_status("ldb").await.ok();
     assert_eq!(st["pending_pods"], json!(1), "{st}");
-    assert_eq!(st["state"], json!("pending"), "{st}");
-    assert_eq!(
-        st["message"],
-        json!(format!("pod ldb:0:pending: {msg}")),
+    // Decision 47, v2.md §10.2: the app was ready and its only slot has no ready pod on a
+    // reachable machine, so it reads `degraded` (`pending` is for an app that never rolled
+    // out); the message gives the count and why. The pending pod's own reason is in `apps.pods`
+    // (checked above).
+    assert_eq!(st["state"], json!("degraded"), "{st}");
+    assert!(
+        st["message"]
+            .as_str()
+            .is_some_and(|m| m.starts_with("0 of 1 pods ready; ")),
         "{st}"
     );
     // Nothing of it starts elsewhere, and the other machine lists no pod of it.
@@ -636,8 +641,9 @@ async fn ft304_the_pending_reason_names_the_machine_of_a_local_volume_that_is_go
 /// machine. Decision 43, v2.md §9 `unknown`: the pod reads `unknown`, `ready: false`, message
 /// `machine <id> is unreachable` in `apps.pods` and in `machines.pods` (the same read on both),
 /// and `AppStatus` counts it in neither `ready_pods` nor `running_pods` (0, with no pending pod);
-/// what `AppStatus.state` reads is printed (decision 47, a fixer is on it). When the daemon of the
-/// machine is back the pod reads `ready` again with the id it had and no message. Negative
+/// `AppStatus.state` is `degraded` with the message `0 of 1 pods ready; machine <id> is
+/// unreachable` (decision 47). When the daemon of the machine is back the pod reads `ready` again
+/// with the id it had and no message, and the app `ready` with none. Negative
 /// control: before the kill the slot is one placed, ready pod, and a stateless app of the same
 /// cluster keeps running on the other machine.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -692,9 +698,13 @@ async fn ft304_a_local_volume_on_an_unreachable_machine_is_one_entry_and_starts_
         "machines.pods and apps.pods read the pod differently"
     );
     let st = api.app_status("udb").await.ok();
-    // What the state reads is decision 47's (a fixer is on it): printed.
-    eprintln!(
-        "DECISION 47 apps.status of an app whose only pod is on an unreachable machine: {st}"
+    // Decision 47, v2.md §10.2: the app's only slot has no ready pod on a reachable machine, so
+    // it reads `degraded` with the count and the cause.
+    assert_eq!(st["state"], json!("degraded"), "{st}");
+    assert_eq!(
+        st["message"],
+        json!(format!("0 of 1 pods ready; machine {xid} is unreachable")),
+        "{st}"
     );
     assert_eq!(st["ready_pods"], json!(0), "the unknown pod is ready: {st}");
     assert_eq!(st["running_pods"], json!(0), "the unknown pod runs: {st}");
@@ -732,6 +742,9 @@ async fn ft304_a_local_volume_on_an_unreachable_machine_is_one_entry_and_starts_
     assert_eq!(back["ready"], json!(true), "{back}");
     assert!(back["message"].is_null(), "{back}");
     wait_ready_pods(&api, "udb", 1, 60).await;
+    let st = api.app_status("udb").await.ok();
+    assert_eq!(st["state"], json!("ready"), "{st}");
+    assert!(st["message"].is_null(), "{st}");
     v.shutdown().await;
 }
 
@@ -1176,8 +1189,8 @@ async fn observe_commit(api: &V2, machine: &str, within: Duration) -> Seen {
 /// the route (the app keeps serving on the other two); `web` is back to three ready pods on the
 /// other machines. When the machine is reachable again the pod reads `ready` again, with the id it
 /// had, no message, and the route and the tables list it again.
-/// What `apps.status` `state` reads while a slot is on an unreachable machine is printed (the
-/// plan of decision 47 makes it `degraded`).
+/// While a slot is on an unreachable machine `apps.status` of `db` reads `degraded` with `2 of 3
+/// pods ready; machine <id> is unreachable` (decision 47).
 /// Negative control: the same reads before the cut give `ready` for every pod and all three
 /// addresses in the route and the tables.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -1282,7 +1295,17 @@ async fn ft304_a_pod_reads_unknown_from_the_commit_of_its_machine_and_not_before
         "machines.pods and apps.pods read the same pods differently"
     );
     let st = api.app_status("db").await.ok();
-    eprintln!("DECISION 47 apps.status of db with one slot on an unreachable machine: {st}");
+    // Decision 47, v2.md §10.2: two of three slots have a ready pod on a reachable machine, the
+    // third's only pod is on the unreachable one: `degraded`, with the count and the cause.
+    assert_eq!(st["state"], json!("degraded"), "{st}");
+    assert_eq!(
+        st["message"],
+        json!(format!(
+            "{} of 3 pods ready; machine {x_id} is unreachable",
+            elsewhere.len()
+        )),
+        "{st}"
+    );
     assert_eq!(st["desired_pods"], json!(3), "{st}");
     assert_eq!(
         st["ready_pods"],
