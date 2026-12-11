@@ -2,9 +2,14 @@
 # - `fmt`: `cargo fmt --all -- --check` in daemon/.
 # - `test`: `cargo test --locked --features integration-faults,legacy-v1` in daemon/ (T1-T7),
 #   test output kept as an artifact.
-# - `install-smoke`: `sudo nca install` twice, `nca init`, one app, `nca uninstall --purge`, then
-#   install, init and the app again, on the runner's real systemd.
-#   Reported in the pull request, never a gate (continue-on-error).
+# - `install-smoke`: `sudo nca install` twice, then the hosted-runner half of COR-007 (`nca init
+#   --name prod`, and within 30 s the cluster status, the machine, `Cluster.status()` of the SDK;
+#   a one-pod app whose pod is ready within 60 s), the SDK package check against that cluster
+#   (PYCMP-008), `nca uninstall --purge`, then install, init and the app again, on the runner's
+#   real systemd. Reported in the pull request, never a gate (continue-on-error).
+#   scripts/ci/cor007_check.py holds the record's assertions.
+# - `sdk-package`: scripts/ci/sdk_package_check.py without a cluster (PYCMP-008).
+# `suite: install-smoke` runs only those two jobs.
 name: ci
 
 on:
@@ -16,6 +21,7 @@ on:
         default: standard
         options:
           - standard
+          - install-smoke
           - review-format
           - review-daemon-core
           - review-daemon-replay
@@ -178,12 +184,20 @@ jobs:
 
   # Reported, never a gate: the job may fail without failing the workflow.
   install-smoke:
-    if: inputs.suite == 'standard' || inputs.suite == ''
+    if: inputs.suite == 'standard' || inputs.suite == 'install-smoke' || inputs.suite == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
+      # The four interpreters of the SDK package check (PYCMP-008), which runs below against the cluster.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: |
+            3.11
+            3.12
+            3.13
+            3.14
       - name: Install the pinned toolchain
         run: |
           channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
@@ -212,23 +226,38 @@ jobs:
           for i in $(seq 1 30); do sudo test -S /run/nca/nca.sock && break; sleep 2; done
           systemctl is-active nca
           sudo test -S /run/nca/nca.sock
-      - name: nca init
-        run: |
-          addr=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')
-          # The API key is printed once: check its form, never store or print it.
-          sudo nca --json init --name smoke --advertise "$addr:7400" |
-            python3 -c 'import json, sys; assert json.load(sys.stdin)["api_key"].startswith("nca_v1.")'
-          sudo nca status
-          for _ in $(seq 1 30); do sudo nca --json machines && break; sleep 2; done
-      - name: Deploy one app
+      # COR-007, hosted-runner half. `sudo nca init --name prod --advertise IP:7400`, then within 30 s of
+      # the init returning: `nca cluster status --json` (name prod, one voter equal to the leader, 1 machine,
+      # 0 apps, 0 pods), `nca machine get` (active, reachable) and `Cluster(url, api_key=key).status()` of
+      # the SDK over TLS with the printed key. The key stays in a 0600 file in RUNNER_TEMP and is masked.
+      - name: COR-007, nca init --name prod and the 30 s items
+        run: python3 scripts/ci/cor007_check.py bootstrap
+      # COR-007: a one-pod app returns a deployment with a revision; its pod is ready on this machine within
+      # 60 s of the deploy command starting. The image preflighted above is removed first: the pull counts.
+      - name: COR-007, deploy one app, pod ready within 60 s
         run: |
           cat > "$RUNNER_TEMP/smoke.json" <<'EOF'
           {"id": "smoke", "pod_spec": {"image": "nginx:stable-alpine", "port": 80, "health": "/"}, "scale": 1}
           EOF
-          sudo nca app deploy -f "$RUNNER_TEMP/smoke.json" --wait 180s
+          python3 scripts/ci/cor007_check.py deploy
           sudo nca app status smoke
           sudo nca app pods smoke
+      # The record asks for status() "from another machine of the cluster or a client container on the same
+      # network" on the live cluster. On the runner it is an extra: it never fails the job.
+      - name: COR-007 extra, status() from a client container
+        continue-on-error: true
+        run: python3 scripts/ci/cor007_check.py client-container
+      # PYCMP-008 with its status() smoke against this cluster, in the wheel venv and the sdist venv of
+      # every interpreter. The key comes from the 0600 file; it is masked and the script scrubs its output.
+      - name: PYCMP-008, SDK package check against this cluster
+        run: |
+          set -o pipefail
+          address=$(python3 -c 'import json, os; print(json.load(open(os.environ["RUNNER_TEMP"] + "/cor007/state.json"))["address"])')
+          export NCA_ENDPOINT="https://$address"
+          NCA_API_KEY=$(cat "$RUNNER_TEMP/cor007/api-key") python3 scripts/ci/sdk_package_check.py --require-smoke \
+            2>&1 | tee "$RUNNER_TEMP/sdk-package-cluster.log"
       - name: nca uninstall --purge, then enrol again
+        if: ${{ !cancelled() }}
         run: |
           sudo nca uninstall --purge
           # 1.0.0 left the Docker network nca behind, and enrolling again then failed.
@@ -249,12 +278,52 @@ jobs:
       - name: Daemon journal
         if: always()
         run: sudo journalctl -u nca --no-pager -n 500 > "$RUNNER_TEMP/nca-journal.log" || true
+      - name: Remove the API key file
+        if: always()
+        run: shred -u "$RUNNER_TEMP/cor007/api-key" 2>/dev/null || rm -f "$RUNNER_TEMP/cor007/api-key"
       - name: Upload the journal
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: install-smoke-journal
           path: ${{ runner.temp }}/nca-journal.log
+          if-no-files-found: warn
+      # The logs hold no key (the scripts scrub it); the state directory with the key file is never uploaded.
+      - name: Upload the check logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: install-smoke-checks
+          path: |
+            ${{ runner.temp }}/cor007/cor007.log
+            ${{ runner.temp }}/sdk-package-cluster.log
+          if-no-files-found: warn
+
+  # PYCMP-008 without a cluster: build, install and import on four interpreters. The status() smoke of the
+  # record runs in install-smoke, against the cluster that job creates.
+  sdk-package:
+    if: inputs.suite == 'standard' || inputs.suite == 'install-smoke' || inputs.suite == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: |
+            3.11
+            3.12
+            3.13
+            3.14
+      - name: scripts/ci/sdk_package_check.py
+        run: |
+          set -o pipefail
+          python3 scripts/ci/sdk_package_check.py 2>&1 | tee "$RUNNER_TEMP/sdk-package.log"
+      - name: Upload the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdk-package
+          path: ${{ runner.temp }}/sdk-package.log
           if-no-files-found: warn
 
   review-encrypted-overlay:
