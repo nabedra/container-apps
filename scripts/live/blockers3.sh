@@ -16,6 +16,8 @@
 #                                        that run's work directory); the steps after JOINS need m1 init, m2 controller
 #                                        with ingress, m3 controller, m4 worker
 #   BLK3_ONLY="DNS60 EDGE302" scripts/live/blockers3.sh --attach
+#   BLK3_ONLY=SEC202 scripts/live/blockers3.sh
+#                                        start an isolated cluster of three controllers for SEC-202
 #
 # Steps (the destructive ones last):
 #   JOINS      COR-007 (status fields, machine active, the SDK from a client container over TLS, a one-pod app ready
@@ -194,6 +196,21 @@ setup_context() {
 	HOME=$CTX_HOME "$NCA_BIN" context add b3 --endpoint "$(ip_of m1):7400" --api-key-stdin <"$KEY_FILE" >>"$LOG" 2>&1 || return 1
 	(umask 077 && printf 'Authorization: Bearer %s\n' "$(cat "$KEY_FILE")" >"$WORK/auth.hdr")
 	hnca machines >/dev/null
+}
+sec202_three_voters() {
+	nca_on m1 cluster status | python3 -c 'import json,sys
+s = json.load(sys.stdin)
+sys.exit(not (s["machine_count"] == 3 and len(s["voter_ids"]) == 3 and s["leader_id"] in s["voter_ids"]))'
+}
+setup_sec202_machines() {
+	MACHINES=(m1 m2 m3)
+	setup_machines || return 1
+	join_blk m2 controller || return 1
+	join_blk m3 controller || return 1
+	CONTROLLERS="m1 m2 m3"
+	wait_until 60 "three active machines" machines_up 3 || return 1
+	wait_until 60 "three voters" sec202_three_voters || return 1
+	pass SEC-202 "live topology has three active machines, all three voters, with an elected leader"
 }
 # sdk_py CODE [MACHINE]: Python 3.11 and the SDK source in the client container, the endpoint of that machine (m1)
 # and the init key in the environment; stdout returned.
@@ -1959,6 +1976,8 @@ main() {
 	t_start=$(date +%s)
 	if [ "$MODE" = --attach ]; then
 		[ -s "$KEY_FILE" ] || { echo "no $KEY_FILE: --attach needs the work directory of the run that started the machines" >&2; exit 2; }
+	elif [ "${BLK3_ONLY:-}" = SEC202 ]; then
+		setup_sec202_machines || { fail SETUP "the three SEC-202 controllers could not be started and enrolled"; echo "DONE $BLK_FAIL failed"; return 1; }
 	else
 		setup_machines || { fail SETUP "the machines could not be started and enrolled"; echo "DONE $BLK_FAIL failed"; return 1; }
 	fi
