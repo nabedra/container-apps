@@ -1501,17 +1501,24 @@ async fn ft304_case(lane: usize, case: u8, jitter_ms: u64) {
     } else {
         nothing_elsewhere(&v, y, "after the machine was removed");
     }
-    ft304_negative_control(&v, y, &c).await;
+    ft304_negative_control(&v, y, &c, ready.clone()).await;
     v.shutdown().await;
 }
 
 /// Negative control (decision 73) of the FT-304 tests: the histories of a build that reschedules
 /// the slot after the unreachable delay with an empty volume, each judged by the check that
 /// passed in the run (`y` is the machine that does not hold the volume, `c` the real container).
-async fn ft304_negative_control(v: &V, y: usize, c: &support::fakes::FakeContainer) {
-    // The run just judged is clean (the control of the control) ...
+async fn ft304_negative_control(
+    v: &V,
+    y: usize,
+    c: &support::fakes::FakeContainer,
+    ready_while_away: Vec<String>,
+) {
+    // The run just judged is clean (the control of the control). The ready pods are the reading
+    // taken while the machine was away: a case that restarts the machine calls this after the
+    // restart, when the pod of `db` is ready again on its own machine, as it should be.
     let mut seen = look_elsewhere(v, y);
-    seen.ready_pods = ready_pods_of_db(v).await;
+    seen.ready_pods = ready_while_away;
     seen.verdict("the real run").expect("the real run is clean");
     // ... a build that creates the empty volume directory of the slot on the other machine ...
     let empty = v.f.c.nodes[y]
@@ -1742,7 +1749,7 @@ async fn ft304_sixty_reschedule_delays_of_outage_keep_the_slot_waiting_and_the_b
         "a pod of db is ready while away: {ready:?}"
     );
     // The control runs while the machine is still away (a ready pod of db would fail it).
-    ft304_negative_control(&v, y, &c).await;
+    ft304_negative_control(&v, y, &c, ready.clone()).await;
 
     let restarted = Instant::now();
     v.f.c.start(x).await;
