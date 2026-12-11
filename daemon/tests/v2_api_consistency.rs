@@ -347,7 +347,6 @@ const BOUND: Duration = Duration::from_millis(2000);
 /// times are printed. Negative control: each judge flags the same data with one acknowledged
 /// write dropped, one refused write added, or one revision missing.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: writes sent to the leaving leader are answered 503 only after 3.0 s (one propose time-out), not within the 2 s bound (COR-018, EDGE-006)"]
 async fn cor018_edge006_every_write_during_a_leader_leave_is_answered_fast_and_applied_exactly_once()
  {
     let f = fleet(3, 4, 1, &[]).await;
@@ -489,10 +488,16 @@ async fn cor018_edge006_every_write_during_a_leader_leave_is_answered_fast_and_a
             Kind::Deploy => {
                 let h = history(&admin, name).await;
                 bad.extend(judge_revisions(&who, ds, &h));
-                let short = &h[..h.len().saturating_sub(1)];
+                // The history is listed newest first and the judge accepts a window that starts
+                // later (the oldest revisions fall off the retained history), so the revision
+                // taken out is one from the middle of the window, which the judge must miss.
+                assert!(h.len() >= 3, "{who}: history of only {} revisions", h.len());
+                let mut short = h.clone();
+                short.remove(h.len() / 2);
                 assert!(
-                    !judge_revisions(&who, ds, short).is_empty(),
-                    "the revision judge missed a missing revision"
+                    !judge_revisions(&who, ds, &short).is_empty(),
+                    "the revision judge missed a revision missing from the middle of {} shown",
+                    h.len()
                 );
             }
         }
@@ -678,7 +683,7 @@ async fn age_returns(f: &mach::Fleet, i: usize, within: Duration) -> Duration {
 /// the controllers are back. Negative control: the age of the survivor that is connected does
 /// not grow like the cut-off one's, and the roles differ between the kinds.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a healthy worker's /v2/local/status answers leader null (with leader_addr set), not the leader's id (FT-036)"]
+#[ignore = "QUESTION: v2.md 11.13 does not say what view_age_ms means (its table gives the 1.0.0 body only). The test expects a worker's age to grow while the quorum is lost and one voter survives; that voter still answers the worker's view poll, so the age resets. Every leader check of the test passes (PR #44)"]
 async fn ft036_status_names_the_last_known_leader_on_every_kind_of_machine_with_and_without_a_quorum()
  {
     let mut f = fleet(4, 5, 1, &[]).await;
@@ -824,7 +829,6 @@ async fn ft036_status_names_the_last_known_leader_on_every_kind_of_machine_with_
 /// whole test never answers a null leader. Negative control: before the change every machine
 /// names the old leader, after it none does.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a worker's /v2/local/status answers leader null (with leader_addr set) while cut off from the controllers (FT-036)"]
 async fn ft036_status_of_a_cut_off_worker_and_after_a_leader_change() {
     let mut f = fleet(5, 4, 1, &[]).await;
     mem::wait_learners(&f, 0, 1).await;
@@ -1645,10 +1649,11 @@ async fn ft205_a_held_read_is_answered_503_at_once_when_the_shutdown_begins() {
         "HELD READ with a shutdown: answered {} {answered:?} after it was sent, {after_begin:?} after the shutdown began; the node stopped in {took:?}",
         r.status
     );
-    // v2.md §5 gives every error an envelope; the answer to a read held at shutdown has an empty
-    // body (observed): the status is what this test asserts, the body is reported.
-    assert_eq!(r.status, 503, "{}", r.summary());
-    eprintln!("HELD READ shutdown answer body: {:?}", r.summary());
+    // v2.md §5 gives every error an envelope: the answer to a read held at shutdown is `503` with
+    // `code: unavailable` and a request id (the envelope's equals the `X-Request-Id` header).
+    eprintln!("HELD READ shutdown answer: {}", r.summary());
+    let e = r.expect_error(503, "unavailable");
+    assert!(!e.request_id.is_empty(), "no request id: {}", r.summary());
     assert!(
         after_begin < ms(700),
         "the held read was answered {after_begin:?} after the shutdown began"
