@@ -9,6 +9,9 @@ LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.250}
 LIVE_IMAGE=${LIVE_PREFIX}-machine:1
 LIVE_CPUS=${LIVE_CPUS:-2}
 LIVE_MEMORY=${LIVE_MEMORY:-3g}
+# Extra `docker run` words for the machine containers, word-split (REC-020's virtual machine passes
+# "--restart unless-stopped --stop-timeout 120": the machine starts again with its host).
+LIVE_RUN_EXTRA=${LIVE_RUN_EXTRA:-}
 # Four machines by default: m1 (init), m2 and m4 (controllers), m3 (worker). Three controllers
 # give a Raft group of three voters, so the cluster survives the loss of one (LIVE_MACHINES=3
 # starts m1-m3 only; steps that need m4 then report FAIL).
@@ -187,7 +190,7 @@ start_machines() {
 			--network "$LIVE_NET" --ip "$(ip_of "$m")" \
 			--tmpfs /run --tmpfs /run/lock --tmpfs /tmp \
 			-v "$(ctr "$m")-docker:/var/lib/docker" "${mods[@]}" "${data[@]}" \
-			"$LIVE_IMAGE" >>"$LOG" 2>&1 || return 1
+			${LIVE_RUN_EXTRA:-} "$LIVE_IMAGE" >>"$LOG" 2>&1 || return 1
 		wait_until 45 "systemd boot on $m" mx "$m" systemctl is-active --quiet multi-user.target || return 1
 	done
 }

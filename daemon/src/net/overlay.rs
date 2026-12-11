@@ -1,12 +1,13 @@
 //! Linux WireGuard cryptokey routing for the pod prefixes in a machine's view.
 
 use super::{argv, run, valid_ifname};
-use crate::types::{Ipv4Net, OverlayIdentity, PeerRoute};
+use crate::types::{Ipv4Net, MachineId, OverlayIdentity, PeerRoute};
 use crate::{Error, NodeConfig, Result};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
 const MTU: &str = "1420";
 
@@ -137,7 +138,10 @@ pub(super) async fn remove_legacy_device(cfg: &NodeConfig) -> Result<()> {
     Ok(())
 }
 
-async fn ensure_device(cfg: &NodeConfig, identity: &OverlayIdentity) -> Result<()> {
+/// Creates the device where it is missing and sets the key, listen port, MTU and link state
+/// only where they differ from what the device holds (a key or port written again would reset
+/// every session).
+pub(super) async fn ensure_device(cfg: &NodeConfig, identity: &OverlayIdentity) -> Result<()> {
     let dev = cfg.wireguard_device.as_str();
     let links = ip_json(&["-j", "link", "show", "type", "wireguard"]).await?;
     let link = links.iter().find(|l| l["ifname"].as_str() == Some(dev));
@@ -191,12 +195,38 @@ fn wg_rows(text: &str) -> BTreeMap<&str, &str> {
         .collect()
 }
 
-async fn reconcile_peers(
-    dev: &str,
-    own: Ipv4Net,
-    identity: &OverlayIdentity,
-    peers: &[PeerRoute],
-) -> Result<BTreeSet<Ipv4Net>> {
+/// WireGuard's `REJECT_AFTER_TIME`: a session's keys are refused this long after the handshake
+/// that made them. With [`KEEPALIVE`] a working session is rekeyed well before (the initiator
+/// rekeys at 120 s when it sends, at 165 s when it receives), so a peer whose latest handshake
+/// stays older than this has no usable session.
+const REJECT_AFTER: Duration = Duration::from_secs(180);
+/// `persistent-keepalive` of every peer, in seconds: each side sends at least every 25 s, so
+/// every session is rekeyed in time even without pod traffic, a peer behind NAT stays
+/// reachable, and a session that cannot be rekeyed is seen by [`check_sessions`].
+const KEEPALIVE: &str = "25";
+
+/// What this daemon run wrote to or learned from the device, per peer public key.
+#[derive(Default)]
+pub(crate) struct Memory {
+    peers: BTreeMap<String, PeerMemory>,
+}
+
+struct PeerMemory {
+    /// The endpoint the cluster's view gave when this run last wrote the peer's endpoint, or
+    /// accepted the one the kernel had learned by roaming instead.
+    view_endpoint: SocketAddr,
+    /// The latest handshake time the device showed for the peer, and since when (monotonic)
+    /// this run has seen that same value; for a peer just added, when it was added.
+    handshake: u64,
+    unchanged_since: Instant,
+    /// Reported stale and not seen with a new handshake since.
+    stale: bool,
+}
+
+/// One desired peer: its pod block, the endpoint the view gives, and its machine.
+type Desired = BTreeMap<String, (Ipv4Net, SocketAddr, MachineId)>;
+
+fn desired_peers(own: Ipv4Net, identity: &OverlayIdentity, peers: &[PeerRoute]) -> Result<Desired> {
     let mut desired = BTreeMap::new();
     for peer in peers {
         let Some(remote) = &peer.overlay else {
@@ -213,8 +243,12 @@ async fn reconcile_peers(
         if remote.public_key == identity.public_key
             || desired
                 .insert(
-                    remote.public_key.as_str(),
-                    (block, SocketAddr::new(peer.underlay, remote.port)),
+                    remote.public_key.clone(),
+                    (
+                        block,
+                        SocketAddr::new(peer.underlay, remote.port),
+                        peer.machine,
+                    ),
                 )
                 .is_some()
         {
@@ -223,30 +257,156 @@ async fn reconcile_peers(
             ));
         }
     }
+    Ok(desired)
+}
+
+/// The device's peers as `wg show` lists them (public keys only, never the private key).
+struct DeviceState {
+    allowed: BTreeMap<String, String>,
+    endpoints: BTreeMap<String, String>,
+    handshakes: BTreeMap<String, u64>,
+    keepalive: BTreeMap<String, String>,
+}
+
+async fn device_state(dev: &str) -> Result<DeviceState> {
     let allowed = argv(&["show", dev, "allowed-ips"]);
     let endpoints = argv(&["show", dev, "endpoints"]);
-    let (allowed, endpoints) =
-        tokio::try_join!(run("wg", &allowed, None), run("wg", &endpoints, None))?;
-    let allowed = wg_rows(&allowed);
-    let endpoints = wg_rows(&endpoints);
-    let mut changes = Vec::new();
-    for key in allowed.keys().filter(|key| !desired.contains_key(*key)) {
-        changes.push(argv(&["peer", key, "remove"]));
+    let handshakes = argv(&["show", dev, "latest-handshakes"]);
+    let keepalive = argv(&["show", dev, "persistent-keepalive"]);
+    let (allowed, endpoints, handshakes, keepalive) = tokio::try_join!(
+        run("wg", &allowed, None),
+        run("wg", &endpoints, None),
+        run("wg", &handshakes, None),
+        run("wg", &keepalive, None),
+    )?;
+    let owned = |text: &str| -> BTreeMap<String, String> {
+        wg_rows(text)
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v.trim().to_string()))
+            .collect()
+    };
+    Ok(DeviceState {
+        allowed: owned(&allowed),
+        endpoints: owned(&endpoints),
+        handshakes: wg_rows(&handshakes)
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v.trim().parse().unwrap_or(0)))
+            .collect(),
+        keepalive: owned(&keepalive),
+    })
+}
+
+fn unix_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+/// Whether the peer's endpoint is written: the device's endpoint is kept when it is the
+/// view's, when this run already wrote the view's same address and the kernel has since learned
+/// another one by roaming, and on this run's first look at the peer when a recent handshake
+/// shows the endpoint the kernel holds works. It is written when the view's address changed,
+/// and when nothing shows the kernel's endpoint works.
+fn write_endpoint(
+    kernel: Option<&str>,
+    view: SocketAddr,
+    remembered: Option<SocketAddr>,
+    handshake: u64,
+) -> bool {
+    let Some(kernel) = kernel else {
+        return true;
+    };
+    if kernel == view.to_string() {
+        return false;
     }
-    for (key, (block, endpoint)) in &desired {
-        let endpoint = endpoint.to_string();
-        let cidr = block.to_string();
-        if allowed.get(key) != Some(&cidr.as_str())
-            || endpoints.get(key) != Some(&endpoint.as_str())
+    match remembered {
+        Some(previous) => previous != view,
+        None => handshake == 0 || unix_now().saturating_sub(handshake) >= REJECT_AFTER.as_secs(),
+    }
+}
+
+/// The arguments that add `key` with everything it needs.
+fn add_peer(key: &str, endpoint: SocketAddr, block: Ipv4Net) -> Vec<String> {
+    argv(&[
+        "peer",
+        key,
+        "endpoint",
+        &endpoint.to_string(),
+        "allowed-ips",
+        &block.to_string(),
+        "persistent-keepalive",
+        KEEPALIVE,
+    ])
+}
+
+/// Makes the device's peers those of `desired`, by difference: a peer is removed, added or
+/// updated only where the device differs, and a working endpoint the kernel learned by roaming
+/// is kept (see [`write_endpoint`]). A peer that is already right is not written at all, so a
+/// daemon restart leaves every session as it is (DECISIONS 50).
+async fn reconcile_peers(
+    dev: &str,
+    desired: &Desired,
+    memory: &std::sync::Mutex<Memory>,
+) -> Result<()> {
+    let device = device_state(dev).await?;
+    let now = Instant::now();
+    let mut changes = Vec::new();
+    {
+        let mut memory = memory
+            .lock()
+            .map_err(|_| Error::internal("overlay memory lock poisoned"))?;
+        for key in device
+            .allowed
+            .keys()
+            .filter(|key| !desired.contains_key(*key))
         {
-            changes.push(argv(&[
-                "peer",
-                key,
-                "endpoint",
-                &endpoint,
-                "allowed-ips",
-                &cidr,
-            ]));
+            changes.push(argv(&["peer", key, "remove"]));
+            memory.peers.remove(key);
+        }
+        memory.peers.retain(|key, _| desired.contains_key(key));
+        for (key, (block, endpoint, _)) in desired {
+            let handshake = device.handshakes.get(key).copied().unwrap_or(0);
+            let Some(allowed) = device.allowed.get(key) else {
+                changes.push(add_peer(key, *endpoint, *block));
+                memory.peers.insert(
+                    key.clone(),
+                    PeerMemory {
+                        view_endpoint: *endpoint,
+                        handshake: 0,
+                        unchanged_since: now,
+                        stale: false,
+                    },
+                );
+                continue;
+            };
+            let mut args = argv(&["peer", key]);
+            let cidr = block.to_string();
+            if allowed != &cidr {
+                args.extend(argv(&["allowed-ips", &cidr]));
+            }
+            let kernel = device
+                .endpoints
+                .get(key)
+                .map(String::as_str)
+                .filter(|e| *e != "(none)");
+            let remembered = memory.peers.get(key).map(|p| p.view_endpoint);
+            if write_endpoint(kernel, *endpoint, remembered, handshake) {
+                args.extend(argv(&["endpoint", &endpoint.to_string()]));
+            }
+            if device.keepalive.get(key).map(String::as_str) != Some(KEEPALIVE) {
+                args.extend(argv(&["persistent-keepalive", KEEPALIVE]));
+            }
+            if args.len() > 2 {
+                changes.push(args);
+            }
+            let entry = memory.peers.entry(key.clone()).or_insert(PeerMemory {
+                view_endpoint: *endpoint,
+                handshake,
+                unchanged_since: now,
+                stale: false,
+            });
+            entry.view_endpoint = *endpoint;
         }
     }
     // Bound the command size. Process obsolete keys before assigning their prefixes again.
@@ -255,7 +415,99 @@ async fn reconcile_peers(
         args.extend(batch.iter().flatten().cloned());
         run("wg", &args, None).await?;
     }
-    Ok(desired.values().map(|(block, _)| *block).collect())
+    Ok(())
+}
+
+/// Notices a peer of the view whose session cannot be used: its latest handshake has not
+/// changed for [`REJECT_AFTER`] of this run's own time (a jump of the wall clock cannot
+/// fake it) and is older than that by the wall clock too. Every key of such a session has
+/// expired, so nothing passes on it: it is logged (a warning when the machine is reachable)
+/// and repaired, by pointing the peer at the view's endpoint when the kernel holds another,
+/// else by removing and adding the peer again, which clears its handshake state and starts a
+/// new handshake at once (its keepalive).
+pub(super) async fn check_sessions(
+    cfg: &NodeConfig,
+    own: Ipv4Net,
+    identity: &OverlayIdentity,
+    peers: &[PeerRoute],
+    unreachable: &BTreeSet<MachineId>,
+    memory: &std::sync::Mutex<Memory>,
+) -> Result<()> {
+    let dev = cfg.wireguard_device.as_str();
+    valid_ifname(dev)?;
+    let desired = desired_peers(own, identity, peers)?;
+    let device = device_state(dev).await?;
+    let now = Instant::now();
+    let wall = unix_now();
+    let mut repairs: Vec<(String, Vec<Vec<String>>)> = Vec::new();
+    {
+        let mut memory = memory
+            .lock()
+            .map_err(|_| Error::internal("overlay memory lock poisoned"))?;
+        for (key, (block, endpoint, machine)) in &desired {
+            if !device.allowed.contains_key(key) {
+                continue; // not installed yet: the next reconciliation adds it
+            }
+            let handshake = device.handshakes.get(key).copied().unwrap_or(0);
+            let peer = memory.peers.entry(key.clone()).or_insert(PeerMemory {
+                view_endpoint: *endpoint,
+                handshake,
+                unchanged_since: now,
+                stale: false,
+            });
+            if peer.handshake != handshake {
+                peer.handshake = handshake;
+                peer.unchanged_since = now;
+            }
+            let age = (handshake != 0).then(|| wall.saturating_sub(handshake));
+            let usable = age.is_some_and(|age| age < REJECT_AFTER.as_secs())
+                || now.duration_since(peer.unchanged_since) < REJECT_AFTER;
+            if usable {
+                if peer.stale && age.is_some_and(|age| age < REJECT_AFTER.as_secs()) {
+                    peer.stale = false;
+                    tracing::info!(machine = %machine, "the WireGuard session with this machine works again");
+                }
+                continue;
+            }
+            let kernel = device
+                .endpoints
+                .get(key)
+                .map(String::as_str)
+                .filter(|e| *e != "(none)");
+            let action = if kernel != Some(endpoint.to_string().as_str()) {
+                "pointing it at the view's endpoint"
+            } else {
+                "adding the peer again"
+            };
+            let age_text = age.map_or_else(|| "never".to_string(), |a| format!("{a}s ago"));
+            if unreachable.contains(machine) {
+                tracing::debug!(machine = %machine, endpoint = ?kernel, latest_handshake = %age_text, "no usable WireGuard session with an unreachable machine; {action}");
+            } else {
+                tracing::warn!(machine = %machine, endpoint = ?kernel, view_endpoint = %endpoint, latest_handshake = %age_text, "no usable WireGuard session with a reachable machine of the view; {action}");
+            }
+            peer.stale = true;
+            peer.unchanged_since = now;
+            peer.view_endpoint = *endpoint;
+            let steps = if kernel != Some(endpoint.to_string().as_str()) {
+                vec![argv(&["peer", key, "endpoint", &endpoint.to_string()])]
+            } else {
+                vec![
+                    argv(&["peer", key, "remove"]),
+                    add_peer(key, *endpoint, *block),
+                ]
+            };
+            repairs.push((key.clone(), steps));
+        }
+    }
+    for (_, steps) in repairs {
+        // One `wg set` per step: the removal is complete before the peer is added again.
+        for step in steps {
+            let mut args = argv(&["set", dev]);
+            args.extend(step);
+            run("wg", &args, None).await?;
+        }
+    }
+    Ok(())
 }
 
 async fn reconcile_routes(dev: &str, gateway: Ipv4Addr, desired: BTreeSet<Ipv4Net>) -> Result<()> {
@@ -306,14 +558,18 @@ async fn reconcile_routes(dev: &str, gateway: Ipv4Addr, desired: BTreeSet<Ipv4Ne
     Ok(())
 }
 
-pub(super) async fn ensure(
+/// Makes the device's peers and the routes to their blocks those of `peers`, by difference.
+/// The device itself must exist ([`ensure_device`]).
+pub(super) async fn reconcile(
     cfg: &NodeConfig,
     own: Ipv4Net,
     identity: &OverlayIdentity,
     peers: &[PeerRoute],
+    memory: &std::sync::Mutex<Memory>,
 ) -> Result<()> {
-    ensure_device(cfg, identity).await?;
     let dev = cfg.wireguard_device.as_str();
-    let desired = reconcile_peers(dev, own, identity, peers).await?;
-    reconcile_routes(dev, super::gateway(own), desired).await
+    let desired = desired_peers(own, identity, peers)?;
+    reconcile_peers(dev, &desired, memory).await?;
+    let blocks = desired.values().map(|(block, _, _)| *block).collect();
+    reconcile_routes(dev, super::gateway(own), blocks).await
 }

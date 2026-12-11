@@ -180,7 +180,7 @@ class AppCollection:
             raise invalid("stream", 'must be "stdout", "stderr" or "all"')
         if stream != "all":
             query.append(("stream", stream))
-        return LogStream(self._transport.stream(path, query=query))
+        return LogStream(self._transport.stream(path, query=query, replace_invalid=True))
 
     def metrics_push(
         self,

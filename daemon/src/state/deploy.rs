@@ -495,15 +495,41 @@ pub(crate) fn target_status(
     } else {
         (S::Pending, None)
     };
+    // Decision 61: while the autoscaler adds pods the app keeps its state. When the only
+    // desired slots without a ready pod of the generation are new slots the autoscaler added
+    // (their pod has not reported yet) and no older pod is left, the app reads as if they were
+    // not there: `ready`, with `ready_pods` below `desired_pods`. Slots a deploy added leave
+    // it `rolling_out` until the generation has rolled out.
+    let grown: BTreeSet<u32> = if wanted > 0 && !older_left {
+        super::lifecycle::autoscaled_new_slots(c, &t.app, MAIN_POD)?
+            .into_iter()
+            .filter(|o| *o < wanted)
+            .collect()
+    } else {
+        BTreeSet::new()
+    };
+    let growing = matches!(state, S::RollingOut | S::Pending)
+        && !grown.is_empty()
+        && (0..wanted).all(|o| ready_slots.contains(&o) || grown.contains(&o));
+    let (base_state, base_message) = if growing {
+        (S::Ready, None)
+    } else {
+        (state, message.clone())
+    };
     // Decision 47: the app's own state follows its counts. Once its generation rolled out,
     // an app with fewer ready pods on reachable machines than desired is `degraded`, with
     // the cause in `message`: by the counts when a slot's only ready pod is on a machine
     // committed unreachable, and while lifecycle events say so (it emitted `app.degraded`
-    // and not yet `app.ready`: a pod that failed or a slot left with no pod). The
-    // deployment's own state (rules 1-6, returned beside) keeps its rule: a pod's committed
-    // readiness, so a finished deployment does not turn back to `rolling_out` because a
-    // machine stopped answering; `apps.status` and each `DeploymentStatus.apps` entry tell.
-    let degraded = match state {
+    // and not yet `app.ready`: a pod that failed or a slot left with no pod; a new slot whose
+    // pod has not reported yet does not count, decision 61). The deployment's own state
+    // (rules 1-6, returned beside) keeps its rule: a pod's committed readiness, so a finished
+    // deployment does not turn back to `rolling_out` because a machine stopped answering;
+    // `apps.status` and each `DeploymentStatus.apps` entry tell.
+    let degraded = match base_state {
+        S::Ready if growing => {
+            (0..wanted).any(|o| !live_slots.contains(&o) && !grown.contains(&o))
+                || super::lifecycle::degraded(c, &t.app)?
+        }
         S::Ready => pod_row.is_some() && wanted > 0 && count(live_slots.len()) < wanted,
         S::RollingOut | S::Pending => !older_left && super::lifecycle::degraded(c, &t.app)?,
         _ => false,
@@ -519,7 +545,7 @@ pub(crate) fn target_status(
             )?),
         )
     } else {
-        (state, message.clone())
+        (base_state, base_message)
     };
     // The `AppStatus` entry is never `superseded` (v2.md §10.2: rules 3-6 for the app's
     // current generation): a superseded deployment's entry keeps its own generation and the
@@ -1689,6 +1715,24 @@ pub(crate) fn materialize_app(
                     .is_some_and(|o| o.paused);
             }
             db::write_resource(c, Kind::Pod, id, MAIN_POD, &serde_json::to_value(&pod)?, g)?;
+            // Decision 62 (CON-014): a lower count releases the dropped slots in this commit,
+            // also in the middle of a rollout and when this deploy changes the image.
+            // No copy at or above the count is left active, whatever the count was before.
+            blueprint::release_dropped_slots(ctx, id, MAIN_POD, pod.replicas)?;
+            // Decision 61: the slots a raised count adds to a running app do not degrade it
+            // before their pod first reports; the app reads `rolling_out` meanwhile.
+            match &old_pod {
+                Some(old) if pod.replicas > old.replicas => super::lifecycle::slots_added(
+                    c,
+                    id,
+                    MAIN_POD,
+                    old.replicas,
+                    pod.replicas,
+                    false,
+                )?,
+                Some(_) => {}
+                None => super::lifecycle::forget_new_slots(c, id)?,
+            }
             generation = g;
             if bumped {
                 db::raise_pod_generation_mark(c, id, MAIN_POD, g)?;
@@ -1703,6 +1747,7 @@ pub(crate) fn materialize_app(
             }
         }
         None => {
+            super::lifecycle::forget_new_slots(c, id)?;
             if pod_row.is_some() {
                 blueprint::delete_key_with(
                     ctx,

@@ -625,7 +625,6 @@ async fn cor125_run(run: u64) {
 /// listed by `GET /v2/apps/{id}/pods` as `pending` (decision 31) but has no allocation row, and
 /// the count reads the allocation rows (`state::tokens::cluster_counts`). Nothing else differs:
 /// one app, one machine, a pod that asks for 1000 cores.
-#[ignore = "PRODUCT: pod_count counts allocation rows, so a pending pod (listed by apps.pods, decision 31) is not counted: status says pod_count 0 while the pod list has 1 entry (api/v2/info.rs via state/tokens.rs cluster_counts)"]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor125_pod_count_equals_the_listed_pods_when_a_pod_is_pending() {
     let f = gap::fleet(7, 1).await;

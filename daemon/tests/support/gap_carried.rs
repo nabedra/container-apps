@@ -136,12 +136,36 @@ pub enum Served {
     Nothing,
 }
 
+/// What the resolver's hosts file the daemon writes for the proxy (`proxy::hosts_body`) holds:
+/// for each route's upstream name (`proxy::upstream_name`, without the root dot) the addresses of
+/// the ready pods of the route, one `IP NAME` line each. The rendered configuration has no pod in
+/// it any more: Caddy asks the resolver for the name and dials `<ip>:<port>` of each answer.
+pub type Hosts = BTreeMap<String, Vec<String>>;
+
+/// The hosts file's lines for `routes`, as the daemon writes them for the proxy (the fake proxy
+/// records the routes the daemon handed it; the file is a function of them: one line per ready
+/// pod of every route that has a domain, IPv4 only, nothing else).
+pub fn hosts_of(routes: &[nabedra_container_apps::types::ResolvedRoute]) -> Hosts {
+    let mut out: BTreeMap<String, std::collections::BTreeSet<std::net::IpAddr>> = BTreeMap::new();
+    for r in routes.iter().filter(|r| !r.domain.is_empty()) {
+        let ips = out
+            .entry(nabedra_container_apps::proxy::upstream_name(r))
+            .or_default();
+        ips.extend(r.upstreams.iter().map(|u| u.ip()).filter(|ip| ip.is_ipv4()));
+    }
+    out.into_iter()
+        .map(|(n, ips)| (n, ips.into_iter().map(|ip| ip.to_string()).collect()))
+        .collect()
+}
+
 /// Evaluates a rendered Caddy configuration (`proxy::render`) for `GET http://host path` on
 /// port 80 the way Caddy does: the routes of the `:80` server in order, the first whose
 /// matcher set matches wins (`host` equal, `path` an exact string or a `prefix/*` pattern). A
 /// reverse proxy route with any other handler in front of it (a `rewrite`, a
-/// `strip_path_prefix`) is reported as a static status 599 so a changed path cannot pass.
-pub fn serve(cfg: &Value, host: &str, path: &str) -> Served {
+/// `strip_path_prefix`) is reported as a static status 599 so a changed path cannot pass. The
+/// pods of a reverse proxy route are what `hosts` lists under the route's dynamic upstream name,
+/// each dialled on the route's `port`.
+pub fn serve(cfg: &Value, hosts: &Hosts, host: &str, path: &str) -> Served {
     let Some(routes) = cfg["apps"]["http"]["servers"]["nca_http"]["routes"].as_array() else {
         return Served::Nothing;
     };
@@ -177,16 +201,20 @@ pub fn serve(cfg: &Value, host: &str, path: &str) -> Served {
         }
         let h = &handles[0];
         return match h["handler"].as_str() {
-            Some("reverse_proxy") => Served::Upstream(
-                h["upstreams"]
-                    .as_array()
-                    .map(|u| {
-                        u.iter()
-                            .filter_map(|u| u["dial"].as_str().map(str::to_string))
-                            .collect()
-                    })
-                    .unwrap_or_default(),
-            ),
+            Some("reverse_proxy") => {
+                let dynamic = &h["dynamic_upstreams"];
+                let (Some(name), Some(port)) = (dynamic["name"].as_str(), dynamic["port"].as_str())
+                else {
+                    return Served::Status(599);
+                };
+                let pods = hosts.get(name.trim_end_matches('.')).cloned();
+                Served::Upstream(
+                    pods.unwrap_or_default()
+                        .into_iter()
+                        .map(|ip| format!("{ip}:{port}"))
+                        .collect(),
+                )
+            }
             Some("static_response") => Served::Status(h["status_code"].as_u64().unwrap_or(200)),
             _ => Served::Status(599),
         };

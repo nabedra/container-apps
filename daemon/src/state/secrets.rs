@@ -236,6 +236,12 @@ pub(crate) enum SecretUser {
     Webhook(String),
     /// A 1.0.0 registry declaration whose password is this secret.
     Registry(String),
+    /// A cron run that is not finished and whose pinned revision (`run.spec`) names this
+    /// secret (decision 65): its next attempt reads the secret's current version.
+    Run {
+        id: String,
+        cron: String,
+    },
 }
 
 impl fmt::Display for SecretUser {
@@ -246,6 +252,11 @@ impl fmt::Display for SecretUser {
             SecretUser::Cron(c) => write!(f, "cron {c:?}"),
             SecretUser::Webhook(w) => write!(f, "webhook {w:?}"),
             SecretUser::Registry(r) => write!(f, "registry {r:?}"),
+            SecretUser::Run { id, cron } => write!(
+                f,
+                "run {id:?} of cron {cron:?} (pinned to an earlier revision; it can be removed \
+                 once the run has finished)"
+            ),
         }
     }
 }
@@ -335,7 +346,37 @@ pub(crate) fn secret_users(c: &Connection, name: &str) -> Result<Vec<SecretUser>
             users.insert(SecretUser::Webhook(w.name));
         }
     }
+    for (id, cron) in unfinished_runs_naming(c, name)? {
+        users.insert(SecretUser::Run { id, cron });
+    }
     Ok(users.into_iter().collect())
+}
+
+/// Cron runs that are not finished (`run.done = 0`) whose pinned revision names secret `name`
+/// in one of its variables (decision 65). A run of a cron whose current declaration names it
+/// too is listed as well: the refusal names every user.
+fn unfinished_runs_naming(c: &Connection, name: &str) -> Result<Vec<(String, String)>> {
+    let needle = serde_json::to_string(name)?;
+    let mut st = c.prepare_cached(
+        "SELECT r.id, COALESCE(cr.cron_id, r.cron, ''), r.spec FROM run r
+         LEFT JOIN cron_run cr ON cr.id = r.id
+         WHERE r.done = 0 AND r.spec IS NOT NULL AND instr(r.spec, ?1) > 0 ORDER BY r.id",
+    )?;
+    let mut out = Vec::new();
+    for row in st.query_map([&needle], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, String>(2)?,
+        ))
+    })? {
+        let (id, cron, spec) = row?;
+        let spec: super::RunSpec = serde_json::from_str(&spec)?;
+        if spec.secrets.values().any(|s| s == name) {
+            out.push((id, cron));
+        }
+    }
+    Ok(out)
 }
 
 /// The apps whose pods roll out (a new generation pinning the new version) when `name`

@@ -384,7 +384,6 @@ fn command_of(c: &support::fakes::FakeContainer) -> Vec<String> {
 /// reads the current cron at each attempt fails the first half, one that never picks the
 /// redeploy up fails the second).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: attempts 2 and 3 of a run run the cron as redeployed (command, env, digest), not the revision the run was created with (jobs::job_pass reads the current job row)"]
 async fn cor217_retries_of_a_run_keep_the_revisions_command_env_and_digest() {
     let _g = gd::gate().await;
     let f = crons::Fleet::single().await;
@@ -463,7 +462,6 @@ async fn cor217_retries_of_a_run_keep_the_revisions_command_env_and_digest() {
 /// reports the revision of its creation. Negative control: a run triggered after the redeploy
 /// makes one attempt (`retries=0` of the new revision), so the redeploy was in force.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a run allows 1 + retries of the current cron, not of its creation revision (jobs::job_pass reads job.retries from the current job row)"]
 async fn cor217_retries_of_a_run_keep_the_revisions_retry_count() {
     let _g = gd::gate().await;
     let f = crons::Fleet::single().await;
@@ -502,7 +500,6 @@ async fn cor217_retries_of_a_run_keep_the_revisions_retry_count() {
 /// and `succeeds` at revision of its creation. Negative control: a run triggered after the
 /// redeploy does not succeed (it is cut off at 2 s), so the redeploy was in force.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: the timeout of a running attempt is the current cron timeout, not the creation revision timeout (jobs::job_pass)"]
 async fn cor217_a_run_keeps_the_timeout_of_the_revision_it_was_created_with() {
     let _g = gd::gate().await;
     let f = crons::Fleet::single().await;
@@ -538,7 +535,6 @@ async fn cor217_a_run_keeps_the_timeout_of_the_revision_it_was_created_with() {
 /// digest B and the newer revision. Takes about 70 s (the wait for the minute boundary).
 /// Negative control: the later run proves the redeploy is in force.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a run delayed for room starts with the cron as redeployed (command, env, digest), not its creation revision (jobs::job_pass / place_run read the current job row)"]
 async fn cor217_a_scheduled_run_delayed_for_room_keeps_its_revision_and_digest() {
     let _g = gd::gate().await;
     let mut f = crons::Fleet::exact(vec![crons::Spec::exact(1.0, 2048, 50)], 1).await;
@@ -1272,8 +1268,13 @@ async fn cor204_a_rollback_keeps_an_autoscaled_count_inside_the_restored_bounds(
 /// each batch, each batch is one revision (the revision after it is the one before plus one, the
 /// Deployment is `kind: "batch"` with a `create` change for each of the ten apps), and the last
 /// observation of each reader holds all 200 apps (control: the readers saw the batches at all).
-/// The leader's committed entry count (the harness has no counter for it) is shown by the
-/// revision: a batch committed app by app would advance it by ten.
+/// The leader's committed entry count for the deploy is read from the harness
+/// (`RaftHandle::fixture_committed_deploy_entries`, feature `integration-faults`) before and
+/// after each batch call and rises by exactly 1; a leader change between the two reads fails the
+/// test loudly (the count is per node, in memory), it is never compared across two nodes.
+/// In-test control (decision 73, the record's "a build that commits the apps one by one"): after
+/// the batches, ten more apps deployed one call each raise the same counter by 10 and the
+/// revision by 10, so the counter and the assertion tell a batch from ten single deploys.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor207_twenty_batches_of_ten_are_each_one_revision_and_never_seen_half_applied() {
     let _g = gd::gate().await;
@@ -1319,7 +1320,31 @@ async fn cor207_twenty_batches_of_ten_are_each_one_revision_and_never_seen_half_
     let mut r = vs[0].revision().await;
     for b in 0..20usize {
         let apps: Vec<Value> = (0..10).map(|i| cold(&format!("b{b}-{i}"))).collect();
+        let leader = c.leader().await;
+        let entries_before = c.nodes[leader]
+            .cluster()
+            .raft
+            .as_ref()
+            .expect("the leader runs raft")
+            .fixture_committed_deploy_entries();
         let d = vs[b % 3].deploy_batch(apps).await.ok();
+        let leader_after = c.leader().await;
+        assert_eq!(
+            leader_after, leader,
+            "batch {b}: the leader changed from node {leader} to node {leader_after} during the \
+             call; the committed entry count is per node and cannot be compared across two"
+        );
+        let entries = c.nodes[leader]
+            .cluster()
+            .raft
+            .as_ref()
+            .expect("the leader runs raft")
+            .fixture_committed_deploy_entries()
+            - entries_before;
+        assert_eq!(
+            entries, 1,
+            "batch {b}: the leader (node {leader}) committed {entries} deploy entries for the batch"
+        );
         assert_eq!(d["kind"], json!("batch"), "{d}");
         assert_eq!(rev(&d), r + 1, "batch {b} is one revision");
         r += 1;
@@ -1339,6 +1364,33 @@ async fn cor207_twenty_batches_of_ten_are_each_one_revision_and_never_seen_half_
         assert!(bad.is_empty(), "half a batch observed: {bad:?}");
         assert_eq!(last, 200, "the last observation holds every batch");
     }
+    // control: the same ten apps, one call each, are ten committed deploy entries and ten
+    // revisions (the readers are done: ten single deploys are not a batch for them to check)
+    let leader = c.leader().await;
+    let raft = c.nodes[leader].cluster().raft.as_ref().unwrap();
+    let (entries_before, revision_before) = (
+        raft.fixture_committed_deploy_entries(),
+        vs[0].revision().await,
+    );
+    for i in 0..10usize {
+        let d = vs[i % 3].deploy(cold(&format!("one-{i}"))).await.ok();
+        assert_eq!(d["kind"], json!("app"), "{d}");
+    }
+    assert_eq!(
+        c.leader().await,
+        leader,
+        "the leader changed during the control; its count cannot be compared across two nodes"
+    );
+    assert_eq!(
+        raft.fixture_committed_deploy_entries() - entries_before,
+        10,
+        "control: ten apps deployed one by one are ten committed deploy entries"
+    );
+    assert_eq!(
+        vs[0].revision().await - revision_before,
+        10,
+        "control: ten apps deployed one by one are ten revisions"
+    );
     c.shutdown_all().await;
 }
 
@@ -1796,7 +1848,6 @@ async fn cor213_scenario(lane: usize) -> BTreeMap<String, gd::Stops> {
 /// non-vacuous (at least one stop seen and at least 50 samples for each app but the removed
 /// one).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a stop call can precede the removal of the pod address from <app>.internal, even on the stopping machine (machine/reconciler.rs plan vs machine/view.rs endpoint delta)"]
 async fn cor213_a_stopped_pod_is_out_of_dns_before_its_container_is_stopped() {
     let out = cor213_scenario(5).await;
     for (app, s) in &out {

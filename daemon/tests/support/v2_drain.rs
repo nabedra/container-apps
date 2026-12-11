@@ -413,6 +413,11 @@ pub struct Judge {
     pub endpoints: bool,
     /// A rollout surge pod may share a machine with the copy it replaces.
     pub colocate_ok: bool,
+    /// From this time (Unix ms) on, the app may read `degraded` (decision 47: fewer ready pods on
+    /// reachable machines than desired, for instance after a machine died). Before it, and for
+    /// the whole run by default, `degraded` is a violation: a drain move and a scale-up never
+    /// make an app `degraded` (decisions 47 and 61).
+    pub degraded_from: i64,
 }
 
 impl Judge {
@@ -423,6 +428,7 @@ impl Judge {
             slots: true,
             endpoints: true,
             colocate_ok: false,
+            degraded_from: i64::MAX,
         }
     }
     pub fn colocate(mut self) -> Judge {
@@ -435,6 +441,7 @@ impl Judge {
             slots: true,
             endpoints: true,
             colocate_ok: false,
+            degraded_from: i64::MAX,
         }
     }
     pub fn floor(f: impl Fn(i64, u64) -> u64 + Send + Sync + 'static) -> Judge {
@@ -443,6 +450,7 @@ impl Judge {
             slots: true,
             endpoints: true,
             colocate_ok: false,
+            degraded_from: i64::MAX,
         }
     }
 }
@@ -549,7 +557,9 @@ pub fn judge(samples: &[Sample], app: &str, j: &Judge) -> Report {
                 ),
             ));
         }
-        if matches!(state.as_str(), "degraded" | "failed" | "stopped") {
+        if matches!(state.as_str(), "failed" | "stopped")
+            || (state == "degraded" && s.at_ms < j.degraded_from)
+        {
             out.push((s.at_ms, format!("app state is {state}")));
         }
         // Copies of a slot: at most two, never on one machine, ids unique.

@@ -252,6 +252,11 @@ class LogStream(Iterator[Log]):
     the stream, on the first error, on :meth:`close`, at the end of a ``with`` block, and when
     the iterator is garbage-collected. Logs are best effort: a broken connection raises
     ``TransportError`` and is not resumed.
+
+    Every record of the answer is yielded in order (PYCOR-019): bytes of a line that are not
+    UTF-8 read as U+FFFD and never end the iteration. A line that is not a record at all (not
+    JSON once decoded that way, or JSON that is not a Log object) raises ``TransportError`` with
+    code ``invalid_response`` after the records before it, and ends the iteration.
     """
 
     def __init__(self, stream: Stream) -> None:

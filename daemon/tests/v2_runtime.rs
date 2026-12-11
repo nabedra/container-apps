@@ -1484,8 +1484,9 @@ async fn ft010_an_unpullable_image_shows_its_reason_retries_in_place_and_recover
 /// app id is `invalid` and leaves the cluster revision, the app list, the events and every
 /// container as they were, wherever the offending element sits; (b) a deploy whose tag cannot be
 /// resolved because the registry cannot be reached is `unavailable`, with the same nothing left
-/// behind, and the same call commits once the registry is back. A missing tag (`not_found`)
-/// cannot be produced by the fake registry (it resolves every tag) and is not covered.
+/// behind, and the same call commits once the registry is back. A tag that does not exist is
+/// `edge203_a_tag_that_does_not_exist_commits_nothing_at_each_position_of_a_batch` below (the
+/// fake registry answers `not_found` for the tags a test names).
 /// Negative control: the same batches without the fault commit all their apps in one revision.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn edge203_a_deploy_that_cannot_be_admitted_commits_nothing() {
@@ -1561,6 +1562,149 @@ async fn edge203_a_deploy_that_cannot_be_admitted_commits_nothing() {
     );
     f.wait_ready(&dep, 90).await;
     assert_eq!(api.list_apps().await.len(), apps0 + 3);
+}
+
+/// EDGE-203 [B], the cause "a tag that does not exist" (v2.md §8: `invalid` at `pod_spec.image`,
+/// naming the image). 3 controllers, the fake runtime and a fake registry that answers `not_found`
+/// for the one tag the test names. A batch of 5 valid apps with the offending app placed first,
+/// in the middle and last (each call sent through a different controller) is refused whole with
+/// `400 invalid` at `apps[i].pod_spec.image`, the message naming the image; a full state dump
+/// (revision, every app and its history, every `app.*` event) taken before and after is identical;
+/// the runtime's start counter and the set of containers are unchanged; no event of any type
+/// follows; no pod record of any app of the batch exists on any machine (none `Pending`) and no
+/// app of the batch exists (`not_found`). The registry was asked about the tag. With the tag
+/// existing, the same three batches commit all 5 apps each, one revision per batch.
+/// Negative control: the dump taken after those commits differs from the one taken before (so the
+/// comparison can fail), and the three revisions, 15 apps and their pods are there.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn edge203_a_tag_that_does_not_exist_commits_nothing_at_each_position_of_a_batch() {
+    let f = Rt::start(9, 3, 0).await;
+    let gone = "fixture/gone:1";
+    f.c.world
+        .set_image_missing(&format!("docker.io/{gone}"), true);
+    // A batch of five valid apps, the one at `at` (when given) running the tag that does not exist.
+    let batch = |p: &str, at: Option<usize>| -> Vec<Value> {
+        (0..5)
+            .map(|i| {
+                let id = format!("{p}{i}");
+                let image = if Some(i) == at {
+                    gone.to_string()
+                } else {
+                    format!("fixture/{id}:1")
+                };
+                svc(&id, &image, 1).build()
+            })
+            .collect()
+    };
+    let prefixes = ["f", "m", "l"];
+    let ids: Vec<String> = prefixes
+        .iter()
+        .flat_map(|p| (0..5).map(move |i| format!("{p}{i}")))
+        .collect();
+
+    // Something committed first, so the dump is not the dump of an empty cluster.
+    f.deploy(svc("base", "fixture/base:1", 0)).await;
+    let api = f.api();
+    let before = support::v2_deploy::dump(&api).await;
+    let rev0 = before.revision;
+    let cursor = f.cursor().await;
+    let starts = |f: &Rt| {
+        f.c.world
+            .calls()
+            .iter()
+            .filter(|c| {
+                matches!(
+                    c.op,
+                    support::Op::Create | support::Op::Start | support::Op::StartFailed
+                )
+            })
+            .count()
+    };
+    let started = starts(&f);
+    let containers0: BTreeSet<String> =
+        f.c.world
+            .live_containers()
+            .into_iter()
+            .map(|c| c.id)
+            .collect();
+
+    for (n, (p, at)) in prefixes.iter().zip([0usize, 2, 4]).enumerate() {
+        let r = f.v2(n).deploy_batch(batch(p, Some(at))).await;
+        let e = r.expect_error(400, "invalid");
+        assert_eq!(
+            e.path.as_deref(),
+            Some(format!("apps[{at}].pod_spec.image").as_str()),
+            "offender at {at}: {}",
+            r.summary()
+        );
+        assert!(
+            e.message.contains(gone),
+            "offender at {at}: the error names the image: {}",
+            r.summary()
+        );
+    }
+    assert!(
+        !f.c.world.registry_uses_of("fixture/gone").is_empty(),
+        "the registry was never asked about the tag"
+    );
+    tokio::time::sleep(secs_(2)).await;
+    assert_eq!(
+        support::v2_deploy::dump(&api).await,
+        before,
+        "a refused batch changed the committed state"
+    );
+    assert_eq!(f.revision().await, rev0);
+    assert_eq!(starts(&f), started, "a refused batch started a container");
+    let containers: BTreeSet<String> =
+        f.c.world
+            .live_containers()
+            .into_iter()
+            .map(|c| c.id)
+            .collect();
+    assert_eq!(containers, containers0, "a container was created");
+    assert!(
+        api.events_after(cursor, &[]).await.is_empty(),
+        "a refused batch emitted an event"
+    );
+    for i in 0..3 {
+        let list = f
+            .v2(i)
+            .list_all(&format!("/v2/machines/{}/pods", f.id(i)), &[])
+            .await;
+        assert!(
+            list.iter()
+                .all(|p| !ids.iter().any(|id| p["app_id"] == json!(id))),
+            "machine {i} holds a pod record of a refused app: {list:?}"
+        );
+    }
+    for id in &ids {
+        api.get_app(id).await.expect_error(404, "not_found");
+    }
+
+    // The tag exists now: the same three batches commit, all five apps in one revision each.
+    f.c.world
+        .set_image_missing(&format!("docker.io/{gone}"), false);
+    let mut deps = Vec::new();
+    for (n, (p, at)) in prefixes.iter().zip([0usize, 2, 4]).enumerate() {
+        let dep = f.v2(n).deploy_batch(batch(p, Some(at))).await.ok();
+        assert_eq!(
+            dep["revision"],
+            json!(rev0 + 1 + n as u64),
+            "one revision for the batch of {p}: {dep}"
+        );
+        deps.push(dep);
+    }
+    for dep in &deps {
+        f.wait_ready(dep, 90).await;
+    }
+    assert_eq!(api.list_apps().await.len(), 1 + 15);
+    assert_eq!(f.revision().await, rev0 + 3);
+    assert_ne!(
+        support::v2_deploy::dump(&api).await,
+        before,
+        "control: the dump does not change when apps are committed"
+    );
+    assert!(starts(&f) >= started + 15, "the committed apps started");
 }
 
 // ═════════════════════════════ logs ═════════════════════════════

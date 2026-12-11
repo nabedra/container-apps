@@ -712,24 +712,15 @@ class FirstDefectTests(FakeCase):
         for name in ("Autoscale", "Route", "Volume", "Connection"):
             self.first_defect_at_every_depth(name)
 
-    # PRODUCT: App._read builds routes, volumes and handlers (Route/Volume/Handler._read) before the constructor checks `scale` and
-    # `labels`, so a defect in routes[0].domain is reported before an earlier-in-document `scale` defect (specs.py App._read).
-    @unittest.expectedFailure
     def test_pycor_006_first_defect_in_document_order_app(self) -> None:
         self.first_defect_at_every_depth("App")
 
-    # PRODUCT: Handler._read builds pod_spec before the constructor checks `event`, so `pod_spec.image` is reported before `event`.
-    @unittest.expectedFailure
     def test_pycor_006_first_defect_in_document_order_handler(self) -> None:
         self.first_defect_at_every_depth("Handler")
 
-    # PRODUCT: Webhook._read builds the Secret before the constructor checks name, url and events, so `secret` is reported first.
-    @unittest.expectedFailure
     def test_pycor_006_first_defect_in_document_order_webhook(self) -> None:
         self.first_defect_at_every_depth("Webhook")
 
-    # PRODUCT: PriceSheet.__init__ checks `rules` before `basis` (document order is currency, basis, rules): `rules` is reported first.
-    @unittest.expectedFailure
     def test_pycor_006_first_defect_in_document_order_pricesheet(self) -> None:
         self.first_defect_at_every_depth("PriceSheet")
 
@@ -1414,16 +1405,67 @@ class LogGapTests(FakeCase):
         self.assertEqual(late, [], "every record arrived within 200 ms")
         self.assertEqual(self.fake.api_requests()[0].query, {"follow": ["true"]})
 
-    def test_pycor_019_invalid_utf8_on_the_wire_is_a_transport_error_after_the_records_before_it(self) -> None:
-        """v2.md 13: a line is a JSON object, so the daemon repairs invalid bytes itself (``docker.rs`` ``LogAssembler::line``); bytes
-        that are not UTF-8 on the wire are a broken stream, never a bare ``UnicodeDecodeError``."""
-        good = json.dumps(log_record(1)[0]).encode() + b"\n"
-        bad = b'{"timestamp": null, "app_id": "web", "pod_id": "p", "stream": "stdout", "message": "a\xff\xfeb"}\n'
-        self.fake.on("GET", "/v2/apps/web/logs", Stream([good, bad, good]))
-        stream = self.cluster().apps.logs("web")
-        self.assertEqual(next(stream), log_record(1)[1])
-        with self.assertRaises(nca.TransportError):
-            next(stream)
+    INVALID_BYTES = (b"a\xff\xfeb", b"lone \x80 continuation", b"truncated \xe2\x82", b"overlong \xc0\xaf end")
+
+    @staticmethod
+    def invalid_utf8_answer(count: int, bad: tuple[int, ...], raw: bytes, eol: bytes) -> tuple[bytes, list[nca.Log]]:
+        """The body of ``count`` records whose messages at the indexes ``bad`` are the raw bytes ``raw`` (not UTF-8, put into the JSON
+        string as they are), every line ended by ``eol``, and the ``Log`` objects the SDK must yield for it (PYCOR-019, decision 69:
+        decoded as UTF-8 with invalid bytes replaced)."""
+        body = b""
+        expected: list[nca.Log] = []
+        for n in range(count):
+            record = {"timestamp": 1765275243000 + n, "app_id": "web", "pod_id": "web:0:4711", "stream": "stdout",
+                      "message": "@@RAW@@" if n in bad else f"line {n}"}
+            body += json.dumps(record, ensure_ascii=False).encode().replace(b"@@RAW@@", raw) + eol
+            message = raw.decode("utf-8", errors="replace") if n in bad else f"line {n}"
+            expected.append(nca.Log(timestamp=datetime.fromtimestamp((1765275243000 + n) / 1000, UTC), app_id="web", pod_id="web:0:4711",
+                                    stream="stdout", message=message))
+        return body, expected
+
+    def test_pycor_019_invalid_utf8_bytes_are_replaced_and_every_record_is_yielded_never_raised(self) -> None:
+        """Invalid UTF-8 in the first, a middle and the last record, or in all of them, in 4 shapes of invalid byte; ``apps.logs`` and
+        ``crons.runs.logs``, with and without ``follow``; ``\\n`` and ``\\r\\n`` terminators; one chunk per line and 7-byte chunks (an
+        invalid or valid multi-byte sequence cut by a chunk edge): the message is decoded with invalid bytes replaced, no record is
+        lost, merged or split, and nothing is raised."""
+        routes = {"apps": ("/v2/apps/web/logs", lambda client, follow: client.apps.logs("web", follow=follow)),
+                  "runs": ("/v2/runs/r-1/logs", lambda client, follow: client.crons.runs.logs("r-1", follow=follow))}
+        placements = {"first": (0,), "middle": (2,), "last": (4,), "first, middle and last": (0, 2, 4)}
+        client = self.cluster()
+        failures: list[str] = []
+        combinations = 2 * 2 * 2 * len(placements) * len(self.INVALID_BYTES) * 2
+        for call, (path, open_stream) in routes.items():
+            for follow in (False, True):
+                for eol_name, eol in (("LF", b"\n"), ("CRLF", b"\r\n")):
+                    for where, bad in placements.items():
+                        for raw in self.INVALID_BYTES:
+                            body, expected = self.invalid_utf8_answer(5, bad, raw, eol)
+                            for chunking, chunks in (("per line", body.splitlines(keepends=True)),
+                                                     ("7 bytes", [body[i:i + 7] for i in range(0, len(body), 7)])):
+                                label = f"{call} follow={follow} {eol_name} bad at {where} {raw!r} chunks {chunking}"
+                                self.fake.on("GET", path, Stream(chunks))
+                                try:
+                                    got = list(open_stream(client, follow))
+                                except nca.ContainerAppsError as error:
+                                    failures.append(f"{label}: raised {type(error).__name__}")
+                                    continue
+                                if got != expected:
+                                    failures.append(f"{label}: {[log.message for log in got]!r}")
+                                if (self.fake.api_requests(path=path)[-1].query.get("follow") == ["true"]) != follow:
+                                    failures.append(f"{label}: the follow flag is not on the request as given")
+        self.assertEqual(failures, [], f"{len(failures)} of {combinations} combinations differ; first: {failures[:3]}")
+
+    def test_pycor_019_a_valid_multibyte_character_cut_by_a_chunk_edge_is_not_replaced(self) -> None:
+        """The control of the test above: the same answer with valid UTF-8 split at every byte gives the characters, so the
+        decoding the record asks for replaces only what is invalid."""
+        record = {"timestamp": None, "app_id": "web", "pod_id": "p", "stream": "stderr", "message": "café € \U0001f600 ü"}
+        body = json.dumps(record, ensure_ascii=False).encode() + b"\r\n"
+        for size in (1, 2, 3):
+            with self.subTest(chunk=size):
+                self.fake.on("GET", "/v2/apps/web/logs", Stream([body[i:i + size] for i in range(0, len(body), size)]))
+                (log,) = list(self.cluster().apps.logs("web"))
+                self.assertEqual(log.message, record["message"])
+                self.assertNotIn("�", log.message)
 
     def test_pycor_019_negative_control_a_build_that_drops_empty_lines_is_caught(self) -> None:
         from nabedra_container_apps import _common

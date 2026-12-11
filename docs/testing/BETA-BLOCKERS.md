@@ -2,6 +2,15 @@
 
 ## 1.1.0 public beta
 
+### Launch set
+
+The owner cut the launch blockers to 32 records (DECISIONS 78); only these block the 1.1.0 public beta. The rubric is frozen from commit `46115bc` (DECISIONS 77; `check_rubrics.py --frozen` compares it with `RUBRIC-FREEZE.sha256`).
+
+- Daemon (24): COR-007, COR-010, COR-011, COR-034, COR-207, EDGE-203, COR-079, COR-082, COR-212, COR-213, COR-037, COR-062, COR-125, COR-215, COR-101, COR-301, COR-317, FT-201, FT-202, REC-020, FT-304, SEC-002, SEC-202, SEC-204.
+- Python SDK (8): PYCOR-024, PYCOR-010, PYCOR-034, PYCOR-006, PYCMP-002, PYCMP-008, PYSEC-001, PYSEC-004.
+
+What each of the 32 guarantees, why a first beta user meets it, and every change made to these records since the work started are in [LAUNCH-SET-1.1.0.md](LAUNCH-SET-1.1.0.md). The lists below (141 daemon and 53 SDK records) are no longer launch blockers: they wait until after the launch.
+
 Source: the rubrics consolidated on branch `rubrics/1.1.0` (six sweeps and drafts merged, duplicates retired, the orchestrator's corrections applied). The daemon rubric holds 409 records and the Python SDK rubric 75 (COR-219 and EDGE-206 were retired by decision 22, see below). No record has been verified on the 1.1.0 build yet: every record is PENDING in [daemon/STATUS.md](daemon/STATUS.md) and [sdk/python/STATUS.md](sdk/python/STATUS.md), and the 1.0.0 verdicts are shown there only for information. The records that left the interface or were merged into another are in [daemon/RETIRED-1.1.0.md](daemon/RETIRED-1.1.0.md) and [sdk/python/RETIRED-1.1.0.md](sdk/python/RETIRED-1.1.0.md).
 
 A record blocks the 1.1.0 public beta when a beta user doing ordinary work on a demo cluster would hit it (connect with one URL and one key; deploy, update, scale, stop, start, restart, roll back and remove an app; secrets; crons and manual runs; volumes; private registries; ingress; connections and DNS; machines joining, draining and leaving; autoscaling of apps and of machines through handlers; usage and costs; validation of what they send; not being able to break their own cluster with one command), when it is one of the plan's acceptance tests SDK-01 to SDK-19, or when it guards data or a security boundary. Scale beyond tens of machines, ratios against other orchestrators, audit trails and certificate renewal do not block.
@@ -73,7 +82,7 @@ Everything else: scale beyond tens of machines, ratios against other orchestrato
 
 Each question the merge left open is answered by a decision or a document; the rubric follows it.
 
-- Members relaying admin requests (COO-006). Answered by decisions 33 and 49 and v2.md section 11.13: a non-voting controller (a standby) relays every other `/v2` call to a voter; a worker never relays, its socket serves `/v2/local/*` only and its TLS listener answers `403 forbidden` to every `/v2/*` call. COO-006 stays a blocker and now checks the 2 standbys for forwarding and the workers for the `403` (reworded under 58a, see the changes document).
+- Members relaying admin requests (COO-006). Answered by decisions 33 and 49 and v2.md section 11.13: a non-voting controller (a standby) relays every other `/v2` call to a voter; a worker never relays, its socket serves `/v2/local/*` only and its TLS listener answers `403 forbidden` to every `/v2/*` call. COO-006 stays a blocker and now checks the 2 standbys for forwarding and the workers for the `403` (reworded under 58a, see the changes document; in round 2 its name stopped saying "a plain member" too).
 - `apps.stop`, `apps.start` and autoscaler decisions against the cluster revision (CON-201). No decision or document says that they advance it; v2.md names only deploys and removals as writes that carry `expected_revision`. CON-201 keeps its assertion that they do not advance it, as the 1.0.0 record had it, and its pass criteria are kept (1,000 and 200 rounds, run in full with `NCA_FULL=1`). Unconfirmed by the owner; if the product advances the revision there, the record fails and shows it.
 - Re-attaching a retained volume declared again (COR-316). v2.md section 11.5 keeps retained data and charges it until it is deleted; only a volume removed with `retain=false` is "never taken back". COR-316 keeps the re-declaration check and its 10-minute wait (a tester proposal to shorten it was refused).
 - Route codes (EDGE-013, EDGE-203, PYCOR-038). v2.md section 7.1: a `(domain, path)` repeated inside one app is `invalid`; a pair owned by another app is `409 conflict`. Decision 42 fixes which error is reported first when several apply.

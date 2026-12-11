@@ -185,12 +185,8 @@ async fn prepare_feed(
     .map_err(Error::internal)
 }
 
-async fn apply_authorized_overlay(
-    ctx: &MachineContext,
-    block: Ipv4Net,
-    peers: &[PeerRoute],
-    repair: bool,
-) -> Result<()> {
+/// The peers of the view this machine installs: those its authorization lease admits.
+fn authorized_peers(ctx: &MachineContext, peers: &[PeerRoute]) -> Result<Vec<PeerRoute>> {
     // DECISIONS 50: a daemon that starts without a lease (its cached one expired while it
     // was down) leaves the installed peers alone until the first renewal answers: filtering
     // every keyed peer out would remove them and lose their WireGuard sessions, and the
@@ -210,10 +206,53 @@ async fn apply_authorized_overlay(
             desired.push(peer.clone());
         }
     }
+    Ok(desired)
+}
+
+async fn apply_authorized_overlay(
+    ctx: &MachineContext,
+    block: Ipv4Net,
+    peers: &[PeerRoute],
+    repair: bool,
+) -> Result<()> {
+    let desired = authorized_peers(ctx, peers)?;
     if repair {
         ctx.net.repair_overlay(block, &desired).await
     } else {
         ctx.net.ensure(block, &desired).await
+    }
+}
+
+/// Machines the view shows unreachable: every pod it lists on them reads not ready, which is
+/// what a committed unreachable machine's pods read (decision 43).
+fn unreachable_machines(view: &View) -> std::collections::BTreeSet<MachineId> {
+    let mut ready: std::collections::BTreeMap<MachineId, bool> = Default::default();
+    for e in &view.endpoints {
+        *ready.entry(e.machine).or_default() |= e.ready;
+    }
+    ready
+        .into_iter()
+        .filter(|(_, any_ready)| !any_ready)
+        .map(|(machine, _)| machine)
+        .collect()
+}
+
+/// Notices and repairs an authorized peer whose WireGuard session cannot be used (no
+/// handshake for longer than its keys live; see `HostNet::check_overlay`).
+async fn check_overlay_sessions(ctx: &MachineContext, view: &View, peers: &[PeerRoute]) {
+    if !peers.iter().any(|peer| peer.overlay.is_some()) {
+        return;
+    }
+    let Ok(desired) = authorized_peers(ctx, peers) else {
+        return;
+    };
+    let unreachable = unreachable_machines(view);
+    if let Err(e) = ctx
+        .net
+        .check_overlay(view.record.block, &desired, &unreachable)
+        .await
+    {
+        tracing::warn!("overlay session check failed: {e}");
     }
 }
 
@@ -301,6 +340,9 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                     }
                     Err(e) => tracing::warn!("network feed preparation failed: {e}"),
                 }
+            }
+            if repair_overlay && let Some((_, _, peers)) = &last_ok {
+                check_overlay_sessions(&ctx, &v, peers).await;
             }
         }
         repair_overlay = false;

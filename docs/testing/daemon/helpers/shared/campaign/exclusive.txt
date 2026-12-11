@@ -1,0 +1,17 @@
+# Tests that must run with nothing else running (one at a time, after everything else).
+# One regular expression per line, matched (re.search) against "<test file>::<test name>", for
+# example "gap_carried::edge005". Blank lines and text after # are ignored.
+# Add a line when a test is found to clash with another test run beside it (a fixed loopback
+# port, a shared path, log capture); say why in a comment.
+
+# From notes/wave10-handoff.md, "Harness facts":
+# loopback port clashes when run beside other tests (flaky under load, pass alone)
+^gap_carried::edge005_the_only_voter_stays_in_20_seeds$
+^gap_carried::cor101_manual_run_starts_one_run_now_in_20_seeds$
+# a connection reset in the shared v2_usage Monitor helper while a controller is killed
+^gap_faults::ft306_four_leader_kills_at_random_instants_lose_no_committed_usage$
+# flaky under load, passes alone
+^gap_validation::ft201_seeds_part_a_
+# captures the process log, so no other test of its process may log: it must run alone in its process
+# (every test is a process of its own here; kept exclusive so the machine is quiet for it too)
+^gap_validation::sec204_no_secret_value_reaches_
