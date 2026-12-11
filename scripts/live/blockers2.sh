@@ -23,7 +23,7 @@
 # Steps, in the order of the coverage maps (u7 demo path, u6 carried, u1 deploy, u4 volumes):
 #   INIT      COR-007, COR-201     the key `nca init` prints, its use from the host over TLS, `nca token list`
 #   LIFE      COR-034, COR-036, COR-037, COR-066, COR-018 (exit within 2 s of SIGTERM, the leave of m3)
-#   SIGNALS   COR-213, COR-037     SIGTERM then SIGKILL at 30 s, the order route, then SIGTERM, 50 requests per s
+#   SIGNALS   COR-213, COR-037     SIGTERM then SIGKILL at 30 s; the stop gate (decision 55): withdrawal to SIGTERM, requests after SIGTERM
 #   ROLL      COR-082              three rolling updates at 50 requests per second per ingress machine
 #   LOGS      COR-062              a 60 s follow through another machine, a 16 KiB line, scale 0 ends it
 #   ROUTES    COR-079              port 80 of every ingress machine, longest path, a non-ingress machine
@@ -190,6 +190,8 @@ ev_times() {
 now_ns() { date +%s%N; }
 # mono_ms: milliseconds on the monotonic clock (the WSL wall clock steps).
 mono_ms() { awk '{ printf "%d", $1 * 1000 }' /proc/uptime; }
+# machines_up N: N machines are joined and reachable (active or draining: a drained machine stays draining).
+machines_up() { nca_q machines | python3 "$HERE/lj.py" machines-up "$1"; }
 
 # nca-labelled containers of M: "<id> <app/main/slot> <allocated_at> <generation> <name>".
 ctns_on() {
@@ -262,7 +264,7 @@ setup_machines() {
 	events_start
 	t0=$(now_ms)
 	# the key is kept in a 0600 file, never in the log
-	(umask 077 && MX_TIMEOUT=180 nca_on m1 init --name b2 --advertise "$(ip_of m1):7400" >"$WORK/init.json" 2>>"$LOG") || return 1
+	(umask 077 && MX_TIMEOUT=180 nca_on m1 init --name prod --advertise "$(ip_of m1):7400" >"$WORK/init.json" 2>>"$LOG") || return 1
 	INIT_MS=$(($(now_ms) - t0))
 	nca_on m1 cluster status >"$WORK/status-after-init.json" 2>>"$LOG"
 	INIT_STATUS_MS=$(($(now_ms) - t0))
@@ -284,7 +286,7 @@ step_init() {
 import json, sys
 d = json.load(open(sys.argv[1]))
 bad = []
-if not d.get("name"): bad.append("no name")
+if d.get("name") != "prod": bad.append(f"name {d.get('name')!r}, want 'prod'")
 if len(d.get("voter_ids", [])) != 1 or d.get("voter_ids", [None])[0] != d.get("leader_id"): bad.append(f"voters {d.get('voter_ids')} leader {d.get('leader_id')}")
 for k, v in (("machine_count", 1), ("app_count", 0), ("pod_count", 0)):
     if d.get(k) != v: bad.append(f"{k}={d.get(k)}")
@@ -352,7 +354,7 @@ stream_start() {
 	local name=$1 hosts=$2 ips
 	ips=$(printf '%s' "$INGRESS_IPS" | tr ' ' ',')
 	rm -f "$WORK/$name.flow" "$WORK/$name.flow.stop"
-	FLOW_BODY=1 FLOW_PERIOD=${3:-0.1} FLOW_THREADS=${4:-1} python3 "$HERE/request_stream.py" "$WORK/$name.flow" "$ips" "$hosts" 3 >/dev/null 2>>"$LOG" &
+	FLOW_BODY=1 FLOW_PERIOD=${3:-0.1} FLOW_THREADS=${4:-1} python3 "$HERE/request_stream.py" "$WORK/$name.flow" "$ips" "$hosts" ${FLOW_TIMEOUT:-2} >/dev/null 2>>"$LOG" &
 	echo $! >"$WORK/$name.pid"
 	disown $!
 }
@@ -677,84 +679,69 @@ events_restart() {
 
 # ── SIGNALS: COR-213 ────────────────────────────────────────────────────────────────────────
 
-# sig_analyse ID CAUSE IMAGE T0_MS SURVIVORS: reads $WORK/ID.before ("machine container-id name"), $WORK/ID.terms
-# (term_report) and $WORK/ID.flow; prints one summary line and exits 1 when a bound is violated.
-sig_analyse() {
-	python3 - "$@" "$WORK" <<'PY'
-import sys
-sid, cause, image, t0, survivors, work = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), sys.argv[6]
-before = {}
-for line in open(f"{work}/{sid}.before"):
-    m, cid, name, host = line.split()
-    before[name] = (m, cid, host)
-terms = {}
-for line in open(f"{work}/{sid}.terms"):
-    m, name, t, k, d = line.split()
-    terms[name] = tuple(None if x == "-" else int(x) / 1e6 for x in (t, k, d))  # ms
-flow = [l.split() for l in open(f"{work}/{sid}.flow")]
-bad, notes = [], []
-stopped = [n for n in before if n in terms and terms[n][0] is not None]
-if not stopped:
-    bad.append("no container of the app received a SIGTERM event")
-first_term = min((terms[n][0] for n in stopped), default=None)
-late_total = 0
-for n in stopped:
-    t, k, d = terms[n]
-    host = before[n][2]
-    pre = host[:40]
-    late = [r for r in flow if len(r) >= 8 and r[7].startswith(pre) and int(r[0]) > t]
-    served = [r for r in flow if len(r) >= 8 and r[7].startswith(pre) and int(r[0]) <= t and r[4] == "200"]
-    if not served:
-        bad.append(f"{n}: no request was answered by it before its SIGTERM, so the late-request check cannot see it")
-    late_total += len(late)
-    if late:
-        bad.append(f"{len(late)} requests started after the SIGTERM of {n} were answered by it (first {int(late[0][0]) - t:.0f} ms after)")
-    if image == "ignore":
-        if k is None:
-            bad.append(f"{n}: no SIGKILL event")
-        else:
-            gap = (k - t) / 1000
-            notes.append(f"kill-after-term {gap:.2f}s")
-            if not 30.0 <= gap <= 32.0:
-                bad.append(f"{n}: SIGKILL {gap:.2f} s after SIGTERM (want 30.0 to 32)")
-    else:
-        if d is None:
-            bad.append(f"{n}: no die event")
-        else:
-            gap = (d - t) / 1000
-            notes.append(f"exit-after-term {gap:.2f}s")
-            if gap > 5.0:
-                bad.append(f"{n}: exited {gap:.2f} s after SIGTERM (want within 5 s)")
-failed_all = [r for r in flow if r[4] != "200"]
-if survivors and failed_all:
-    bad.append(f"{len(failed_all)} failed requests with surviving pods (first {failed_all[0][4]} {failed_all[0][6]})")
-print(f"{cause}/{image}: {len(flow)} requests, {len(failed_all)} failed, {late_total} started after a SIGTERM and answered by that pod; {len(stopped)} containers stopped ({'; '.join(notes[:6])})" + ("; VIOLATIONS: " + " | ".join(bad) if bad else ""))
-sys.exit(1 if bad else 0)
-PY
+# sig_cmd ID VER MODE(trap|trap2|ignore): the pod of the SIGNALS runs. It serves "ID-<hostname>-<uuid> VER" on 8080 (busybox
+# httpd -vv logs "url:/" when a request arrives at the pod, so the pod's own log holds every arrival, with Docker's time
+# stamp), answers its health path /healthz, prints "SIGTERM-received" when its trap runs, and then exits at once (trap),
+# after 2 s (trap2) or never (ignore: only the SIGKILL of the daemon ends it).
+sig_cmd() {
+	local on_term
+	case $3 in
+	trap) on_term='echo SIGTERM-received; exit 0' ;;
+	trap2) on_term='echo SIGTERM-received; sleep 2; exit 0' ;;
+	*) on_term='echo SIGTERM-received' ;;
+	esac
+	printf 'mkdir -p /www; echo %s-$(hostname)-$(cut -c1-8 /proc/sys/kernel/random/uuid) %s > /www/index.html; echo ok > /www/healthz; httpd -f -vv -p 8080 -h /www & trap "%s" TERM; while true; do sleep 1 & wait $!; done' "$1" "$2" "$on_term"
+}
+
+# probe_env on|off: NCA_PROBE in the daemon's unit on m1 to m3 (the leader then prints STOP_GATE_LEADER lines, the time the
+# stop gate of a pod passed and how long after its withdrawal), then a daemon restart.
+probe_env() {
+	local m
+	for m in m1 m2 m3; do
+		if [ "$1" = on ]; then
+			mx "$m" sh -c 'mkdir -p /etc/systemd/system/nca.service.d && printf "[Service]\nEnvironment=NCA_PROBE=1\n" > /etc/systemd/system/nca.service.d/probe.conf && systemctl daemon-reload && systemctl restart nca' >>"$LOG" 2>&1 </dev/null
+		else
+			mx "$m" sh -c 'rm -f /etc/systemd/system/nca.service.d/probe.conf && systemctl daemon-reload && systemctl restart nca' >>"$LOG" 2>&1 </dev/null
+		fi
+	done
+	sleep 8
+	wait_until 120 "3 machines active after the probe restart" machines_ready 3
+	sleep 5
 }
 
 step_signals() {
-	local img cause n=0 id ok rc t0 want m left
+	local img cause n=0 id ok rc t0 want m left t_epoch swpid
+	(umask 077 && printf "Authorization: Bearer %s\n" "$(cat "$KEY_FILE")" >"$WORK/auth.hdr")
+	probe_env on
 	for img in trap2 ignore; do
 		for cause in scale update restart stop remove; do
 			n=$((n + 1))
 			id="sg$n"
+			if [ -n "${SIG_ONLY:-}" ]; then case " $SIG_ONLY " in *" $cause/${img%2} "*) ;; *) continue ;; esac; fi
 			events_start
-			app_json "$id" 3 "$(web_cmd "$id" 1 "$img")" --route "$id.b2.test" || { fail COR-213 "deploy of $id ($cause/$img) failed"; continue; }
+			mkdeploy "$id" 150 --image busybox:stable --scale 3 --cpu 0.05 --mem 48 --health /healthz --cmd "$(sig_cmd "$id" 1 "$img")" --route "$id.b2.test" || { fail COR-213 "deploy of $id ($cause/$img) failed"; continue; }
 			sleep 3
 			: >"$WORK/$id.before"
-			for m in m1 m2 m3; do
+			for m in m1 m2 m3 m4; do
 				ctns_on "$m" | awk -v m="$m" -v a="$id/" 'index($2, a) == 1 { print m, $1, $5 }' | while read -r mm cid nm; do
 					echo "$mm $cid $nm $(mx "$mm" docker exec "$cid" cat /www/index.html </dev/null | awk '{print $1}')" >>"$WORK/$id.before"
 				done
 			done
+			# follow the log of every old container inside its machine (the container is gone when the stop is over)
+			while read -r mm cid nm _; do
+				docker exec -d "$(ctr "$mm")" sh -c "docker logs -t -f $cid > /root/plog-$nm.txt 2>&1"
+			done <"$WORK/$id.before"
 			stream_start "$id" "$id.b2.test" 0.02 1
+			rm -f "$WORK/$id.sw"
+			python3 "$HERE/podwatch.py" "https://$(ip_of m1):7400" "$WORK/auth.hdr" "$id" 300 0.25 "$WORK/$id.sw" >/dev/null 2>>"$LOG" &
+			swpid=$!
 			sleep 4
+			t_epoch=$(date +%s)
 			t0=$(now_ms)
 			want=0
 			case $cause in
-			scale) python3 "$HERE/mkapp.py" "$id" --image busybox:stable --scale 2 --cpu 0.05 --mem 48 --health / --route "$id.b2.test" --cmd "$(web_cmd "$id" 1 "$img")" | on_m1 "b2-$id.json" && deploy_file "b2-$id.json" >>"$LOG" 2>&1; want=2 ;;
-			update) python3 "$HERE/mkapp.py" "$id" --image busybox:stable --scale 3 --cpu 0.05 --mem 48 --health / --route "$id.b2.test" --cmd "$(web_cmd "$id" 2 "$img")" | on_m1 "b2-$id.json" && deploy_file "b2-$id.json" >>"$LOG" 2>&1 ;;
+			scale) python3 "$HERE/mkapp.py" "$id" --image busybox:stable --scale 2 --cpu 0.05 --mem 48 --health /healthz --route "$id.b2.test" --cmd "$(sig_cmd "$id" 1 "$img")" | on_m1 "b2-$id.json" && deploy_file "b2-$id.json" >>"$LOG" 2>&1; want=2 ;;
+			update) python3 "$HERE/mkapp.py" "$id" --image busybox:stable --scale 3 --cpu 0.05 --mem 48 --health /healthz --route "$id.b2.test" --cmd "$(sig_cmd "$id" 2 "$img")" | on_m1 "b2-$id.json" && deploy_file "b2-$id.json" >>"$LOG" 2>&1 ;;
 			restart) nca_on m1 app restart "$id" >>"$LOG" 2>&1 ;;
 			stop) nca_on m1 app stop "$id" >>"$LOG" 2>&1 ;;
 			remove) nca_on m1 app remove "$id" >>"$LOG" 2>&1 ;;
@@ -762,22 +749,33 @@ step_signals() {
 			# wait until none of the old containers is left running except the survivors
 			old_left() {
 				left=0
-				for m in m1 m2 m3; do left=$((left + $(ctns_on "$m" | awk -v a="$id/" 'index($2, a) == 1' | grep -cFf <(awk '{print $3}' "$WORK/$id.before")))); done
+				for m in m1 m2 m3 m4; do left=$((left + $(ctns_on "$m" | awk -v a="$id/" 'index($2, a) == 1' | grep -cFf <(awk '{print $3}' "$WORK/$id.before")))); done
 				[ "$left" -le "$want" ]
 			}
-			wait_until 120 "old containers of $id gone" old_left
+			wait_until 270 "old containers of $id gone" old_left
 			sleep 4
 			stream_stop "$id"
+			kill "$swpid" 2>/dev/null
+			wait "$swpid" 2>/dev/null
 			term_report "$id" >"$WORK/$id.terms"
-			# the old generation's containers only (new ones of an update or restart have other names)
-			sig_analyse "$id" "$cause" "${img%2}" "$t0" "$([ "$cause" = scale ] || [ "$cause" = update ] || [ "$cause" = restart ] && echo 1 || echo 0)" >"$WORK/$id.sig" 2>>"$LOG"
+			: >"$WORK/$id.journal"
+			for m in m1 m2 m3 m4; do
+				mx "$m" journalctl -u nca --since "@$((t_epoch - 2))" -o short-unix --no-pager </dev/null 2>/dev/null | grep 'STOP_GATE' | sed "s/^/$m /" >>"$WORK/$id.journal"
+			done
+			while read -r mm cid nm _; do mx "$mm" cat "/root/plog-$nm.txt" </dev/null >"$WORK/$id.plog.$nm" 2>/dev/null; done <"$WORK/$id.before"
+			python3 "$HERE/sig_analyse.py" "$WORK" "$id" "$cause" "${img%2}" "$t0" "$([ "$cause" = scale ] || [ "$cause" = update ] || [ "$cause" = restart ] && echo 1 || echo 0)" >"$WORK/$id.sig" 2>>"$LOG"
 			rc=$?
 			[ "$rc" = 0 ] && ok=1 || ok=0
-			verdict COR-213 "$ok" "$(cat "$WORK/$id.sig")"
+			verdict COR-213 "$ok" "$(head -n 1 "$WORK/$id.sig")"
+			tail -n +2 "$WORK/$id.sig" | while read -r l; do log "COR-213 $id $l"; printf 'ROW %s %s\n' "$id" "$l"; done
+			python3 "$HERE/sig_status.py" "$WORK/$id.sw" "$cause" "$t0" >"$WORK/$id.status" 2>>"$LOG"
+			[ $? = 0 ] && ok=1 || ok=0
+			verdict COR-213 "$ok" "$cause/${img%2}: $(head -n 1 "$WORK/$id.status")"
 			[ "$cause" = remove ] || nca_on m1 app remove "$id" >>"$LOG" 2>&1
 		done
 	done
-	note COR-213 "this run: 5 stop causes x 2 images at 50 requests per second per ingress machine and host (the record's 'pod stopped within 5 s of the stop command' is read as: the process exited within 5 s of its SIGTERM; the stop command's own delay is in the events log); not run here: the persistent-volume sigterm file variant (11) and the negative control (a build that kills at 20 s)"
+	probe_env off
+	note COR-213 "this run: 5 stop causes x 2 images at 50 requests per second per ingress machine and host; withdrawal time from the STOP_GATE line of the machine that sends the SIGTERM (NCA_PROBE on) less its waited_ms, SIGTERM time from the pod's own log, arrivals from the pod's access log (httpd -vv); for the trap image the container's exit (Docker die event) is measured from the moment the stop command was sent and must be at most 5 s (DECISIONS 81); the status words per cause come from the pod list sampled every 0.25 s; not run here: the persistent-volume sigterm file variant (11) and the negative control (a build that kills at 20 s)"
 	return 0
 }
 
@@ -817,7 +815,7 @@ step_roll() {
 		sleep 25
 		stream_stop "roll$run"
 		out=$(roll_analyse "roll$run" "$old" "$new" "$(now_ms)") && ok=1 || ok=0
-		verdict COR-082 "$ok" "run $run ($old -> $new, 50 requests per second per ingress machine and host, new connection each, 3 s time-out, ingress m1 and m2): $out; rollout and tail took $(($(now_ms) - t0)) ms"
+		verdict COR-082 "$ok" "run $run ($old -> $new, 50 requests per second per ingress machine and host, new connection each, 2 s time-out, ingress m1 and m2): $out; rollout and tail took $(($(now_ms) - t0)) ms"
 		old=$new
 	done
 	# negative control: a SIGKILL of the only pod of a one-pod app must show up as failed requests
@@ -855,8 +853,8 @@ while true; do
 	if [ $((i % 2)) = 0 ]; then echo "$t $i out"; else echo "$t $i err" >&2; fi
 	if [ $i = 5 ]; then printf "BIG-%s\n" "$(head -c 16384 /dev/zero | tr "\0" x)"; fi
 	i=$((i + 1))
-	sleep 0.1 &
-	wait $!
+	read u2 _ </proc/uptime
+	sleep $(awk "BEGIN { d = $u0 + $i * 0.1 - $u2; if (d < 0) d = 0; printf \"%.3f\", d }")
 done'
 	b64=$(printf '%s\n' "$script" | base64 -w0)
 	printf 'echo %s | base64 -d > /tmp/l.sh; exec sh /tmp/l.sh' "$b64"
@@ -870,6 +868,7 @@ d = json.load(open(sys.argv[1]))
 bad = []
 follow = bool(sys.argv[3])
 if d["lines"] < (540 if follow else 500): bad.append(f"only {d['lines']} numbered lines")
+if follow and not 599 <= d["window"] <= 601: bad.append(f"{d['window']} lines written in the 60 s of the follow (want 600)")
 if d["gaps"]: bad.append(f"gaps {d['gaps']}")
 if d["out_of_order"]: bad.append(f"{d['out_of_order']} out of order")
 if d["duplicates"]: bad.append(f"{d['duplicates']} duplicates")
@@ -879,7 +878,7 @@ tail = ""
 if follow:
     if d["max_latency_s"] is None or d["max_latency_s"] > 5: bad.append(f"slowest line {d['max_latency_s']} s (limit 5)")
     ended = (d["ended_ms"] - int(sys.argv[3])) / 1000
-    tail = f", slowest line {d['max_latency_s']} s after its write, stream ended {ended:.1f} s after the scale-0 deploy (limit 45) with exit code {d['rc']}"
+    tail = f", {d['window']} lines written within the 60 s follow window (want 600), slowest line {d['max_latency_s']} s after its write, stream ended {ended:.1f} s after the scale-0 deploy (limit 45) with exit code {d['rc']}"
     if ended > 45 or d["rc"] != 0: bad.append("the stream did not end cleanly within 45 s")
 print(f"{sys.argv[2]}: {d['lines']} numbered lines (stdout {d['stdout']}, stderr {d['stderr']}), {len(d['gaps'])} gaps, {d['out_of_order']} out of order, {d['duplicates']} duplicates, 16 KiB line whole {d['big_whole']}{tail}" + ("; " + "; ".join(bad) if bad else ""))
 sys.exit(1 if bad else 0)
@@ -893,7 +892,7 @@ step_logs() {
 	obs=m1
 	[ "$host" != m1 ] || obs=m2
 	sleep 3
-	python3 "$HERE/log_follow.py" follow "$(ctr "$obs")" l62 60 >"$WORK/l62.follow" 2>>"$LOG" &
+	LOG_FOLLOW_RAW="$WORK/l62.follow.raw" python3 "$HERE/log_follow.py" follow "$(ctr "$obs")" l62 60 >"$WORK/l62.follow" 2>>"$LOG" &
 	pid=$!
 	sleep 62
 	for m in m1 m2; do
@@ -907,7 +906,7 @@ step_logs() {
 	out=$(logs_verdict "$WORK/l62.follow" "follow through $obs for 60 s (the pod is on $host)" "$t_scale0") && ok=1 || ok=0
 	verdict COR-062 "$ok" "$out"
 	nca_on m1 app remove l62 >>"$LOG" 2>&1
-	note COR-062 "the record's 600 lines are 62 s of 10 lines per second here (about 620 numbered lines, clock resolution 10 ms); not run: the negative control (a build that reads only local containers)"
+	note COR-062 "the follow window of 60 s holds the 600 numbered lines of a pod that writes on an absolute 100 ms schedule (599 to 601 allowed for the window edges); the reads cover the 62 s; not run: the negative control (a build that reads only local containers)"
 	return 0
 }
 
@@ -919,6 +918,34 @@ nginx_cmd() { # ID
 
 step_routes() {
 	local ok app path m ip rows bad=0 total=0 req want got
+	# the record's own scenario: app web (shop.test) and app api (shop.test/api), 20 requests for each of 5 paths per ingress machine
+	for spec in "web:/" "api:/api"; do
+		app=${spec%%:*}
+		path=${spec#*:}
+		mkdeploy_pathed "$app" "$path" 150 --image nginx:stable-alpine --port 80 --cpu 0.05 --mem 48 --health / --route shop.test --cmd "$(nginx_cmd "$app")" ||
+			{ fail COR-079 "deploy of $app (route shop.test$path) failed"; return 1; }
+	done
+	wait_shop() { [ "$(curl -s -m 3 -H 'Host: shop.test' "http://$(ip_of m1)/api/v1/items")" = "api /api/v1/items" ]; }
+	wait_until 60 "shop routes loaded" wait_shop
+	local rtotal=0 rbad=0 rcount
+	for ip in $INGRESS_IPS; do
+		for r in /:web /about:web /api:api /api/v1/items:api /apix:web; do
+			req=${r%%:*}
+			want="${r#*:} $req"
+			for round in $(seq 1 20); do
+				got=$(curl -s -m 3 -H 'Host: shop.test' "http://$ip$req")
+				rtotal=$((rtotal + 1))
+				[ "$got" = "$want" ] || { rbad=$((rbad + 1)); [ "$rbad" -le 3 ] && log "shop mismatch via $ip $req: got '$got', want '$want'"; }
+			done
+		done
+	done
+	rcount=$((rtotal - rbad))
+	[ "$rtotal" = 200 ] && [ "$rbad" = 0 ] && ok=1 || ok=0
+	verdict COR-079 "$ok" "the record's apps web (shop.test) and api (shop.test, path /api): $rcount of $rtotal requests (20 each for /, /about, /api, /api/v1/items and /apix on each of the $(echo $INGRESS_IPS | wc -w) ingress machines) reached the expected app with the path unchanged (/apix goes to web)"
+	got=$(curl -s -m 3 -o /dev/null -w '%{http_code}' -H 'Host: shop.test' "http://$(ip_of m3)/api" 2>/dev/null)
+	[ "$got" != 200 ] && ok=1 || ok=0
+	verdict COR-079 "$ok" "port 80 of the third machine (no ingress) answers nothing for shop.test/api (got HTTP $got, curl exit $(curl -s -m 3 -o /dev/null -H 'Host: shop.test' "http://$(ip_of m3)/api" >/dev/null 2>&1; echo $?))"
+	for app in web api; do nca_on m1 app remove "$app" >>"$LOG" 2>&1; done
 	# five apps on one domain, five route paths
 	for spec in "r79root:/" "r79api:/api" "r79v2:/api/v2" "r79st:/static" "r79img:/static/img"; do
 		app=${spec%%:*}
@@ -926,8 +953,18 @@ step_routes() {
 		mkdeploy_pathed "$app" "$path" 150 --image nginx:stable-alpine --port 80 --cpu 0.05 --mem 48 --health / --route r79.b2.test --cmd "$(nginx_cmd "$app")" ||
 			{ fail COR-079 "deploy of $app (route $path) failed"; return 1; }
 	done
-	wait_routes() { [ "$(curl -s -m 3 -H 'Host: r79.b2.test' "http://$(ip_of m1)/api/v2/x")" = "r79v2 /api/v2/x" ]; }
+	wait_routes() { # every one of the five routes answers on both ingress machines
+		local ipx pr
+		for ipx in $INGRESS_IPS; do
+			for pr in /:r79root /api:r79api /api/v2:r79v2 /static:r79st /static/img:r79img; do
+				[ "$(curl -s -m 3 -H 'Host: r79.b2.test' "http://$ipx${pr%%:*}/x")" = "${pr#*:} ${pr%%:*}/x" ] || [ "$(curl -s -m 3 -H 'Host: r79.b2.test' "http://$ipx${pr%%:*}")" = "${pr#*:} ${pr%%:*}" ] || return 1
+			done
+		done
+	}
+	local t_rt0
+	t_rt0=$(now_ms)
 	wait_until 60 "routes loaded" wait_routes
+	log "COR-079: the five routes answered on both ingress machines $(($(now_ms) - t_rt0)) ms after the last deploy returned ready"
 	# request path -> the app that must answer
 	local reqs="/:r79root /x:r79root /apiary:r79root /api:r79api /api/users:r79api /api/v20:r79api /api/v2:r79v2 /api/v2/items:r79v2 /static:r79st /static/css/a.css:r79st /static/img:r79img /static/img/a.png:r79img"
 	for ip in $INGRESS_IPS; do
@@ -960,7 +997,7 @@ step_routes() {
 	[ "$got" != 200 ] && ok=1 || ok=0
 	verdict COR-079 "$ok" "control: a request for a host no route names is not answered with 200 (got $got)"
 	for app in r79root r79api r79v2 r79st r79img; do nca_on m1 app remove "$app" >>"$LOG" 2>&1; done
-	note COR-079 "not checked here: the negative control (a build that configures only the init machine; the non-ingress machine's refusal is the control for 'only on ingress machines'); 200 requests per ingress machine were sent as 216 over 12 paths"
+	note COR-079 "not checked here: the negative control (a build that configures only the init machine; the non-ingress machine's refusal is the control for 'only on ingress machines'); the longer five-route variant below sends 216 requests over 12 paths per ingress machine as an extra"
 	return 0
 }
 
@@ -1086,43 +1123,55 @@ gr, gl = steady(rd), steady(lv)
 bad = []
 if q != {"probe=ready", "probe=live"}: bad.append(f"targets seen {sorted(q)}")
 if not gr or not gl: bad.append("too few steady-state probes")
-if gr and not all(8 <= g <= 12 for g in gr): bad.append(f"ready probe gaps {sorted(set(gr))} s (want 10)")
+if gr and not all(4 <= g <= 6 for g in gr): bad.append(f"ready probe gaps {sorted(set(gr))} s (want 5)")
 if gl and not all(8 <= g <= 12 for g in gl): bad.append(f"live probe gaps {sorted(set(gl))} s (want 10)")
-print(f"request targets {sorted(q)}; {len(rd)} ready and {len(lv)} live probes in {max(rd + lv) - min(rd + lv)} s; steady-state gaps between ready probes {sorted(set(gr))} s, between live probes {sorted(set(gl))} s (want 10 +- 2)" + ("; " + "; ".join(bad) if bad else ""))
+print(f"request targets {sorted(q)}; {len(rd)} ready and {len(lv)} live probes in {max(rd + lv) - min(rd + lv)} s; steady-state gaps between ready probes {sorted(set(gr))} s (want 5, whole-second clock: 4 to 6), between live probes {sorted(set(gl))} s (want 10 +- 2)" + ("; " + "; ".join(bad) if bad else ""))
 sys.exit(1 if bad else 0)
 PY
 	verdict COR-212 "$ok" "the pod's own CGI log (clock in whole seconds): $(cat "$WORK/probe-analyse.out")"
-	# held at 503 for 15 s (at most two probes at 10 s): stays ready
+	# held at 503 for 9 s (at most two failed ready probes at the 5 s cadence): stays ready
 	mx "$mm" docker exec "$cid" sh -c "echo 503 > /tmp/ready" </dev/null
-	local lost=0 j
-	for j in $(seq 1 75); do
+	local lost=0 j t_hold
+	t_hold=$(now_ms)
+	while [ $(($(now_ms) - t_hold)) -lt 9000 ]; do
 		[ "$(pod_ready pr | cut -c1)" = 1 ] || lost=1
 		sleep 0.2
 	done
 	mx "$mm" docker exec "$cid" sh -c "echo 200 > /tmp/ready" </dev/null
+	t_hold=$(now_ms)
+	while [ $(($(now_ms) - t_hold)) -lt 15000 ]; do
+		[ "$(pod_ready pr | cut -c1)" = 1 ] || lost=1
+		sleep 0.2
+	done
 	[ "$lost" = 0 ] && ok=1 || ok=0
-	verdict COR-212 "$ok" "ready held at 503 for 15 s (at most 2 probes at a 10 s cadence) polled every 0.2 s: the pod $([ "$lost" = 0 ] && echo stays || echo LEFT) ready"
+	verdict COR-212 "$ok" "ready held at 503 for 9 s (at most 2 failed ready probes at the 5 s cadence) polled every 0.2 s: the pod $([ "$lost" = 0 ] && echo stays || echo LEFT) ready"
 	wait_ready_again() { [ "$(pod_ready pr | cut -c1)" = 1 ]; }
-	wait_until 30 "ready again" wait_ready_again
+	wait_until 20 "ready again" wait_ready_again
 	# codes: an unhealthy code takes the pod out of ready within 3 probes and does not restart it; a healthy one leaves it ready
 	before_id=$cid
+	local started_pre
+	started_pre=$(mx "$mm" docker inspect -f '{{.State.StartedAt}}' "$cid" </dev/null)
 	for code in 400 404 500 slow; do
 		mx "$mm" docker exec "$cid" sh -c "echo $code > /tmp/ready" </dev/null
 		ok=0
-		for i in $(seq 1 60); do
+		local t_fail
+		t_fail=$(mono_ms)
+		for i in $(seq 1 450); do
 			st=$(pod_ready pr)
 			if [ "${st%% *}" = 0 ]; then ok=1; break; fi
-			sleep 1
+			sleep 0.1
 		done
-		verdict COR-212 "$ok" "a ready probe answered with '$code' (3 consecutive failures, 10 s apart; 'slow' is a reply after 3 s against the 2 s time-out) takes the pod out of ready within 60 s: ${i} s (status ${st#* })"
+		[ "${st#* }" = running ] || ok=0
+		verdict COR-212 "$ok" "a ready probe answered with '$code' (3 consecutive failures at the 5 s cadence, a 2 s time-out; 'slow' is a reply after 3 s) takes the pod out of ready and back to status running within 45 s: $(($(mono_ms) - t_fail)) ms (status ${st#* })"
 		mx "$mm" docker exec "$cid" sh -c "echo 200 > /tmp/ready" </dev/null
 		ok=0
-		for i in $(seq 1 45); do
+		t_fail=$(mono_ms)
+		for i in $(seq 1 200); do
 			st=$(pod_ready pr)
 			if [ "${st%% *}" = 1 ]; then ok=1; break; fi
-			sleep 1
+			sleep 0.1
 		done
-		verdict COR-212 "$ok" "after '$code' the answer 200 makes it ready again within 30 s: ${i} s"
+		verdict COR-212 "$ok" "after '$code' the answer 200 makes it ready again within 20 s (one success is enough): $(($(mono_ms) - t_fail)) ms"
 	done
 	for code in 204 302 399; do
 		mx "$mm" docker exec "$cid" sh -c "echo $code > /tmp/ready" </dev/null
@@ -1132,11 +1181,12 @@ PY
 			[ "${st%% *}" = 1 ] || { ok=0; break; }
 			sleep 1
 		done
-		verdict COR-212 "$ok" "a ready probe answered with $code (2xx and 3xx are healthy) leaves the pod ready for 40 s (3 probes): ${st#* }"
+		verdict COR-212 "$ok" "a ready probe answered with $code (2xx and 3xx are healthy) leaves the pod ready for 40 s (8 probes): ${st#* }"
 	done
 	mx "$mm" docker exec "$cid" sh -c "echo 200 > /tmp/ready" </dev/null
 	[ "$(ctns_on "$mm" | awk '$2 ~ /^pr\// {print $1}')" = "$before_id" ] && ok=1 || ok=0
-	verdict COR-212 "$ok" "no ready failure restarted the container (id $before_id before, $(ctns_on "$mm" | awk '$2 ~ /^pr\// {print $1}') after)"
+	[ "$(mx "$mm" docker inspect -f '{{.State.StartedAt}}' "$cid" </dev/null)" = "$started_pre" ] || ok=0
+	verdict COR-212 "$ok" "no ready failure restarted the container (id $before_id before, $(ctns_on "$mm" | awk '$2 ~ /^pr\// {print $1}') after; process start time $started_pre before, $(mx "$mm" docker inspect -f '{{.State.StartedAt}}' "$cid" </dev/null) after)"
 	# the live probe: failing for good -> the container is restarted (a new container or a new start time)
 	local started0 started1
 	started0=$(mx "$mm" docker inspect -f '{{.State.StartedAt}}' "$cid" </dev/null)
@@ -1670,7 +1720,7 @@ age = None
 for k, v in list(loc.items()) + list((d.get("cluster") or {}).items()):
     if "age" in k and isinstance(v, (int, float)):
         age = v / 1000 if k.endswith("_ms") else v
-print(int(time.time() * 1000), m, rc, ms, loc.get("role"), loc.get("leader"), age, sorted(k for k in loc if "age" in k or "view" in k))
+print(int(time.time() * 1000), m, rc, ms, loc.get("role"), loc.get("leader") or loc.get("leader_addr"), age, sorted(k for k in loc if "age" in k or "view" in k))
 PY
 		done
 		sleep 10
@@ -1746,7 +1796,19 @@ step_status() {
 	out=$(status_phase_verdict ft036b "" m3) && ok=1 || ok=0
 	verdict FT-036 "$ok" "phase 2, the member m3 cut off from every voter for ${secs} s (blackhole routes), nca status every 10 s on m3 and m1: $out"
 	for v in m1 m2 m4; do mx m3 ip route del blackhole "$(ip_of $v)/32" >>"$LOG" 2>&1 </dev/null; done
-	wait_until 120 "m3 back" machines_ready 4
+	wait_until 120 "m3 back" machines_up 4
+	python3 - "$WORK/ft036a.samples" "$WORK/ft036b.samples" >"$WORK/ft036.member" <<'PY' && ok=1 || ok=0
+import sys
+rows = []
+for f in sys.argv[1:]:
+    rows += [l.split(None, 7) for l in open(f) if l.strip() and l.split(None, 7)[1] == "m3"]
+withl = [r for r in rows if r[5] != "None"]
+aged = [r for r in rows if r[6] != "None"]
+leaders = sorted({r[5] for r in withl})
+print(f"the member m3 answered {len(rows)} times over both phases (no quorum; cut off from every voter): {len(withl)} of {len(rows)} answers name a leader ({leaders}), {len(aged)} of {len(rows)} give the view age, {sum(1 for r in rows if r[2] != '0')} exited non-zero, slowest {max((int(r[3]) for r in rows), default=0)} ms")
+sys.exit(0 if len(rows) >= 60 and len(withl) == len(rows) and len(aged) == len(rows) else 1)
+PY
+	verdict FT-036 "$ok" "the worker's answers: $(cat "$WORK/ft036.member") (want at least 60 answers and every one with the last known leader and the view age)"
 	note FT-036 "this run has 4 machines (3 voters, 1 member), the record asks 5 (3 voters, 2 members); the negative control (a build that reads status through the leader) is not run"
 	return 0
 }
