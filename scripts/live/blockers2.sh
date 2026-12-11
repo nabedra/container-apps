@@ -353,17 +353,23 @@ PY
 stream_start() {
 	local name=$1 hosts=$2 ips
 	ips=$(printf '%s' "$INGRESS_IPS" | tr ' ' ',')
-	rm -f "$WORK/$name.flow" "$WORK/$name.flow.stop"
+	rm -f "$WORK/$name.flow" "$WORK/$name.flow.stop" "$WORK/$name.flow.plan" "$WORK/$name.open-loop"
+	if [ "${FLOW_OPEN_LOOP:-0}" = 1 ]; then touch "$WORK/$name.open-loop"; fi
 	FLOW_BODY=1 FLOW_PERIOD=${3:-0.1} FLOW_THREADS=${4:-1} python3 "$HERE/request_stream.py" "$WORK/$name.flow" "$ips" "$hosts" ${FLOW_TIMEOUT:-2} >/dev/null 2>>"$LOG" &
 	echo $! >"$WORK/$name.pid"
 	disown $!
 }
 stream_stop() {
-	touch "$WORK/$1.flow.stop"
+	if [ -f "$WORK/$1.open-loop" ]; then
+		python3 -c 'import time; print(time.monotonic())' >"$WORK/$1.flow.cutoff"
+		mv "$WORK/$1.flow.cutoff" "$WORK/$1.flow.stop"
+	else
+		touch "$WORK/$1.flow.stop"
+	fi
 	if [ -f "$WORK/$1.pid" ]; then
 		for _ in $(seq 1 100); do kill -0 "$(cat "$WORK/$1.pid")" 2>/dev/null || break; sleep 0.2; done
 	fi
-	rm -f "$WORK/$1.flow.stop" "$WORK/$1.pid"
+	rm -f "$WORK/$1.flow.stop" "$WORK/$1.pid" "$WORK/$1.open-loop"
 }
 # stream_sum NAME: "N total, F failed, S slower than 1 s" (a failure is any answer but 200).
 stream_sum() {
@@ -794,14 +800,17 @@ declare -A ROLL_IMAGES=()
 
 roll_prepare_images() {
 	local repo=127.0.0.1:5510/cor082/web registry=registry:2.8.3 archive="$WORK/roll-images.tar"
+	local base=python:3.11-slim-bookworm
 	local version m tag digest image_container
 	local -a tagged=()
 	docker image inspect "$registry" >/dev/null 2>&1 || timeout 300 docker pull "$registry" >>"$LOG" 2>&1 || return 1
+	docker image inspect "$base" >/dev/null 2>&1 || timeout 300 docker pull "$base" >>"$LOG" 2>&1 || return 1
 	for version in v1 v2 v3 v4; do
 		tag="$repo:$version"
-		image_container=$(docker create --pull=never busybox:stable 2>>"$LOG") || return 1
+		image_container=$(docker create --pull=never "$base" 2>>"$LOG") || return 1
 		printf '%s\n' "$version" >"$WORK/nca-roll-version"
 		if ! docker cp "$WORK/nca-roll-version" "$image_container:/nca-roll-version" >>"$LOG" 2>&1 ||
+			! docker cp "$HERE/roll_web.py" "$image_container:/nca-roll-server.py" >>"$LOG" 2>&1 ||
 			! docker commit "$image_container" "$tag" >>"$LOG" 2>&1; then
 			docker rm "$image_container" >>"$LOG" 2>&1
 			return 1
@@ -835,25 +844,39 @@ roll_prepare_images() {
 # Report the observed start rate independently per ingress. The 0.1 RPS band allows
 # millisecond timestamps and the phase of the first and last starts.
 roll_rates() {
-	awk '
-		$7 == "MissedDispatch" || $7 == "DispatchCapacity" { missed++; next }
-		{
-			ip = $3
-			if (!n[ip] || $1 < first[ip]) first[ip] = $1
-			if (!n[ip] || $1 > last[ip]) last[ip] = $1
-			n[ip]++
-		}
-		END {
-			ok = (length(n) == 2 && !missed)
-			for (ip in n) {
-				rate = last[ip] > first[ip] ? (n[ip] - 1) * 1000 / (last[ip] - first[ip]) : 0
-				printf " %s %.2f requests/s (%d starts);", ip, rate, n[ip]
-				if (rate < 49.9 || rate > 50.1) ok = 0
-			}
-			printf " %d missed scheduled dispatches\n", missed
-			exit !ok
-		}
-	' "$WORK/$1.flow"
+	python3 - "$WORK/$1.flow" <<'PY'
+from collections import defaultdict
+import sys
+
+starts = defaultdict(list)
+missed = 0
+for line in open(sys.argv[1]):
+    row = line.split()
+    if row[6] == "DispatchCapacity":
+        missed += 1
+    else:
+        starts[row[2]].append((int(row[0]), float(row[8])))
+plans = {}
+for line in open(sys.argv[1] + ".plan"):
+    ip, _, duration, count = line.split()
+    plans[ip] = (float(duration), int(count))
+ok = len(plans) == 2 and starts.keys() == plans.keys() and not missed
+for ip, samples in sorted(starts.items()):
+    samples.sort()
+    duration, scheduled = plans.get(ip, (0, 0))
+    span = samples[-1][0] - samples[0][0]
+    rate = (len(samples) - 1) * 1000 / span if span > 0 else 0
+    gap = max((b[0] - a[0] for a, b in zip(samples, samples[1:])), default=0)
+    lag_sample = sorted(t[1] for t in samples)
+    p99 = lag_sample[(len(samples) * 99 + 99) // 100 - 1]
+    late = sum(t > 20 for t in lag_sample)
+    print(f" {ip} {rate:.2f} requests/s ({len(samples)}/{scheduled} starts in {duration:.3f} s, "
+          f"max gap {gap} ms, dispatch lag p99 {p99:.1f} ms/max {lag_sample[-1]:.1f} ms, {late} over 20 ms);", end="")
+    ok = ok and scheduled == len(samples) and abs(scheduled - duration * 50) <= 1.01
+    ok = ok and 49.9 <= rate <= 50.1 and p99 <= 20 and lag_sample[-1] <= 100
+print(f" {missed} scheduled dispatches without a client")
+sys.exit(not ok)
+PY
 }
 
 roll_analyse() { # NAME OLDVER NEWVER T_DEPLOY_DONE_MS OLDGEN NEWGEN
@@ -964,15 +987,22 @@ roll_diagnostics() { # RUN START_EPOCH
 	done
 }
 
-# Like web_cmd, with a second URL that sends a body slowly enough to exercise in-flight requests.
-roll_control_cmd() {
-	local script b64
-	script='#!/bin/sh
-printf "Content-Type: text/plain\r\nContent-Length: 17\r\n\r\nstarted\n"
-sleep 0.08
-printf "complete\n"'
-	b64=$(printf '%s\n' "$script" | base64 -w0)
-	printf 'mkdir -p /www/cgi-bin; echo %s | base64 -d > /www/cgi-bin/hold; chmod +x /www/cgi-bin/hold; %s' "$b64" "$(web_cmd r82k '$(cat /nca-roll-version)' trap)"
+roll_deploy() { # APP VERSION [WAIT]
+	local app=$1 version=$2
+	mkdeploy "$app" "${3:-}" --image "${ROLL_IMAGES[$version]}" --scale 3 --cpu 0.2 --mem 128 \
+		--health /health --route "$app.b2.test" --env "ROLL_APP=$app" --cmd 'exec python3 /nca-roll-server.py'
+}
+
+roll_preflight() { # validate a steady 50 requests/s per ingress before deploying
+	local app=$1 name="$1-preflight" rates failures
+	FLOW_OPEN_LOOP=1 FLOW_TIMEOUT=2 stream_start "$name" "$app.b2.test" 0.02
+	sleep 10
+	stream_stop "$name"
+	failures=$(stream_failed "$name")
+	local ok=1
+	rates=$(roll_rates "$name") || ok=0
+	printf '%s\n' "$app preflight: $(stream_total "$name") requests, $failures failed.$rates"
+	[ "$failures" = 0 ] && [ "$ok" = 1 ]
 }
 
 # The old and new Docker containers can share a slot. Retain the generation as well as the slot.
@@ -985,21 +1015,18 @@ roll_containers() {
 
 roll_control() (
 	local old_rows old_generation new_row slot new_m new_name killed_m killed_cid killed_name
-	local deploy_pid deadline started killed
-	app_json r82k 3 "$(roll_control_cmd)" --image "${ROLL_IMAGES[v1]}" --route r82k.b2.test || return 1
-	roll_warm r82k r82k.b2.test /cgi-bin/hold >/dev/null || return 1
+	local deploy_pid deadline started killed preflight
+	roll_deploy r82k v1 150 || return 1
+	roll_warm r82k r82k.b2.test >/dev/null || return 1
+	if ! preflight=$(roll_preflight r82k); then echo "$preflight"; return 1; fi
 	old_rows=$(roll_containers)
 	if [ "$(wc -l <<< "$old_rows")" != 3 ]; then echo "expected three original pods"; return 1; fi
 	read -r _ _ _ _ old_generation _ <<< "$old_rows"
-	python3 "$HERE/mkapp.py" r82k --image "${ROLL_IMAGES[v2]}" --scale 3 --cpu 0.05 --mem 48 --health / --route r82k.b2.test --cmd "$(roll_control_cmd)" | on_m1 b2-r82k.json || return 1
-
-	# Caddy can retry a failure before an upstream starts answering. Run a slower body
-	# through the same route at 50 requests/s per ingress to exercise requests in flight.
-	FLOW_PATH=/cgi-bin/hold FLOW_OPEN_LOOP=1 FLOW_TIMEOUT=2 stream_start r82k r82k.b2.test 0.02
+	FLOW_OPEN_LOOP=1 FLOW_TIMEOUT=2 stream_start r82k r82k.b2.test 0.02
 	trap 'stream_stop r82k' EXIT
 	sleep 4
 
-	deploy_file b2-r82k.json >>"$LOG" 2>&1 &
+	roll_deploy r82k v2 &
 	deploy_pid=$!
 	deadline=$((SECONDS + 30))
 	while true; do
@@ -1021,7 +1048,7 @@ roll_control() (
 	if [ -z "$started" ] || [ -z "$killed" ] || [ "$killed" -lt "$started" ]; then
 		echo "cannot establish replacement start and old SIGKILL order"; return 1
 	fi
-	printf '%s ' "scale=3; $killed_m/$killed_name SIGKILL $(((killed - started) / 1000000)) ms after its replacement $new_m/$new_name started (start_ns=$started kill_ns=$killed);"
+	printf '%s ' "$preflight. scale=3; $killed_m/$killed_name SIGKILL $(((killed - started) / 1000000)) ms after its replacement $new_m/$new_name started (start_ns=$started kill_ns=$killed);"
 	local ok=1
 	awk -v kill_ms="$((killed / 1000000))" '
 		$5 != 200 && $2 < kill_ms { before++ }
@@ -1037,10 +1064,18 @@ roll_control() (
 )
 
 step_roll() {
-	local run ok t0 t_done since out rates old new old_gen new_gen cmd
+	local run ok t0 t_done since out rates old new old_gen new_gen
 	roll_prepare_images || { fail COR-082 "could not prepare four pinned fixture images"; return 1; }
-	cmd=$(web_cmd r82 '$(cat /nca-roll-version)' trap)
-	app_json r82 3 "$cmd" --image "${ROLL_IMAGES[v1]}" --route r82.b2.test || { fail COR-082 "deploy of r82 failed"; return 1; }
+	roll_deploy r82 v1 150 || { fail COR-082 "deploy of r82 failed"; return 1; }
+	roll_warm r82 r82.b2.test || return 1
+	since=$(date +%s)
+	if out=$(roll_preflight r82); then
+		note COR-082 "$out"
+	else
+		roll_diagnostics r82-preflight "$since"
+		fail COR-082 "$out"
+		return 1
+	fi
 	old=v1
 	old_gen=$(gen_of r82)
 	for run in 1 2 3; do
@@ -1050,7 +1085,7 @@ step_roll() {
 		FLOW_OPEN_LOOP=1 FLOW_TIMEOUT=2 stream_start "roll$run" r82.b2.test 0.02
 		sleep 5
 		t0=$(now_ms)
-		if ! mkdeploy r82 150 --image "${ROLL_IMAGES[$new]}" --scale 3 --cpu 0.05 --mem 48 --health / --route r82.b2.test --cmd "$cmd"; then
+		if ! roll_deploy r82 "$new" 150; then
 			stream_stop "roll$run"
 			roll_diagnostics "roll$run" "$since"
 			fail COR-082 "run $run deploy did not finish"
