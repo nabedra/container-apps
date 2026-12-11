@@ -121,6 +121,32 @@ impl Env {
         V2::node_tls(&self.c, 0, Some(&self.admin))
     }
 
+    /// Waits until each of the workers `idxs` can take a pod: its record reads `active`, the
+    /// controllers have heard from it, and its allocatable room (CPU and memory) is not used up.
+    async fn wait_workers_can_take_a_pod(&self, idxs: &[usize]) {
+        let api = self.api();
+        for &i in idxs {
+            let id = self.id(i);
+            wait_until(LONG, &format!("worker {i} ({id}) can take a pod"), || {
+                let (api, id) = (api.clone(), id.clone());
+                async move {
+                    let r = api.get(&format!("/v2/machines/{id}")).await;
+                    if r.status != 200 {
+                        return None;
+                    }
+                    let m = &r.json;
+                    let room = |k: &str| m["resources"]["available"][k].as_f64().unwrap_or(0.0) > 0.0;
+                    (m["status"] == json!("active")
+                        && !m["last_seen"].is_null()
+                        && room("cpu")
+                        && room("memory"))
+                    .then_some(())
+                }
+            })
+            .await;
+        }
+    }
+
     fn id(&self, i: usize) -> String {
         self.c.nodes[i].id().to_string()
     }
@@ -327,6 +353,9 @@ async fn dec47_an_app_whose_machine_is_lost_is_degraded_until_its_pod_has_moved(
 async fn dec47_the_message_names_the_unreachable_machines_and_follows_them_back() {
     let mut e = Env::start(211, 2, secs(6)).await;
     let api = e.api();
+    // Pods are placed over the machines that can take one at the time of the deploy: wait until
+    // both workers can (active, heard from, with room), or the three pods land on fewer machines.
+    e.wait_workers_can_take_a_pod(&[1, 2]).await;
     let d = api
         .deploy(svc("db", "fixture/db:1", 3).volume("/data", "data", "persistent", Some(GIB)))
         .await
@@ -512,7 +541,6 @@ async fn dec47_a_pod_that_fails_its_readiness_probe_degrades_the_app_and_recover
 /// reads `degraded` and no `app.degraded` is emitted. Control: the app reads `ready` with 3
 /// ready pods at the end.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: scaling a ready app from 2 to 3 pods reads degraded (\"2 of 3 pods ready\") and emits app.degraded; the new slot never had a ready pod to lose"]
 async fn dec47_growing_a_ready_app_is_not_degraded() {
     let mut e = Env::start(213, 0, secs(2)).await;
     let api = e.api();
