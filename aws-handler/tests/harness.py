@@ -27,7 +27,7 @@ import sys
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -37,6 +37,22 @@ REPO = ROOT.parent
 HANDLER = ROOT / "aws_handler.py"
 SDK_SRC = REPO / "sdk" / "python" / "src"
 SDK_TESTS = REPO / "sdk" / "python" / "tests"
+GUARD = Path(__file__).resolve().parent / "guard"  # sitecustomize.py: refuses every non-loopback connection
+
+
+def _install_network_guard() -> None:
+    """The test process itself may not reach a real endpoint either (the handler processes get the
+    same guard through their PYTHONPATH, see ``HandlerCase.handler_env``)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("nca_test_network_guard", GUARD / "sitecustomize.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.install()
+
+
+_install_network_guard()
 
 # The SDK's fake cluster. Appended, never inserted first, so ``tests`` stays this package.
 if str(SDK_TESTS) not in sys.path:
@@ -308,12 +324,15 @@ class HandlerCase(unittest.TestCase):
     def event(self, type_: str, data: dict[str, Any], **kw: Any) -> str:
         return event_json(self.fake, type_, data, **kw)
 
-    def run_handler(self, event: str, **env: str) -> Result:
-        """Runs the handler as a process with ``event`` and the environment ``env`` (its
-        configuration variables); returns its exit code and output."""
+    def handler_env(self, event: str, **env: str) -> dict[str, str]:
+        """The environment of one handler process. It is the only way this suite starts the
+        handler, and it fails closed: the handler gets fake credentials, an endpoint on this
+        machine for every AWS service (``AWS_ENDPOINT_URL``), no instance metadata service, no
+        home directory (so no profile or credentials file), and a ``sitecustomize`` first on its
+        path that refuses every connection and every name lookup that is not loopback."""
         base = {
             "PATH": os.environ.get("PATH", ""),
-            "PYTHONPATH": str(SDK_SRC),
+            "PYTHONPATH": os.pathsep.join([str(GUARD), str(SDK_SRC)]),
             "PYTHONDONTWRITEBYTECODE": "1",
             "AWS_ENDPOINT_URL": self.aws.url,
             "AWS_ACCESS_KEY_ID": AWS_KEY_ID,
@@ -325,11 +344,23 @@ class HandlerCase(unittest.TestCase):
             "NCA_ENDPOINT": self.fake.endpoint,
             "NCA_API_KEY": self.fake.api_key.text,
         }
+        full = {**base, **env}
+        endpoint = urlsplit(full["AWS_ENDPOINT_URL"]).hostname
+        if endpoint not in ("127.0.0.1", "localhost", "::1"):
+            raise AssertionError(f"the handler would be pointed at {full['AWS_ENDPOINT_URL']}: not a local fake")
+        if full["AWS_ACCESS_KEY_ID"] != AWS_KEY_ID or full["AWS_SECRET_ACCESS_KEY"] != AWS_SECRET:
+            raise AssertionError("the handler may only run with the suite's fake credentials")
+        return full
+
+    def run_handler(self, event: str, **env: str) -> Result:
+        """Runs the handler as a process with ``event`` and the environment ``env`` (its
+        configuration variables); returns its exit code and output."""
+        full = self.handler_env(event, **env)
         done = subprocess.run(
-            [sys.executable, str(HANDLER)], env={**base, **env}, capture_output=True, text=True,
+            [sys.executable, str(HANDLER)], env=full, capture_output=True, text=True,
             timeout=240, cwd=str(ROOT),
         )
-        return Result(done.returncode, done.stdout, done.stderr, {**base, **env})
+        return Result(done.returncode, done.stdout, done.stderr, full)
 
     # -- checks every test shares ------------------------------------------------------------
     def assertNoSecrets(self, result: Result) -> None:
