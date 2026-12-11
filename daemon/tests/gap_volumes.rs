@@ -73,7 +73,6 @@ fn cores(v: &Value) -> f64 {
 /// cannot read a shared row would fail here, not only for the sizeless one).
 ///
 /// Found by the first run: the control row accrues, the sizeless volume has no row at all.
-#[ignore = "PRODUCT: a shared volume with no size is never charged: meter_volumes (state/usage.rs) skips a volume whose declared and provisioned size are both absent, and nothing measures its bytes"]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cor321_a_shared_volume_with_no_size_is_charged_its_measured_bytes() {
     let v = gvfleet(
@@ -128,6 +127,435 @@ async fn cor321_a_shared_volume_with_no_size_is_charged_its_measured_bytes() {
         (got - want).abs() <= 7.0 * tol,
         "sh/files accrued {got} MiB-ms in {} ms; its 6 MiB of bytes give {want}",
         w.t1 - w.t0
+    );
+    cloud.stop().await;
+    v.shutdown().await;
+}
+
+// ───────────── COR-321: a volume without a size, in full (measured bytes) ─────────────
+
+/// The disk price of the costs checks: 1e8 per GiB-month, so a few seconds of a few MiB show in
+/// the cents.
+const DISK_PRICE: &str = "100000000";
+
+/// The node indexes of the running containers of `app`.
+fn hosts_of(f: &mach::Fleet, app: &str) -> Vec<usize> {
+    let mut h: Vec<usize> = running(f, app).iter().map(|c| c.machine).collect();
+    h.sort();
+    h.dedup();
+    h
+}
+
+/// The node that measures the sizeless shared volumes of `app`: the lowest machine id among the
+/// machines that run a pod of it (v2.md §11.5).
+fn measurer_of(f: &mach::Fleet, app: &str) -> usize {
+    hosts_of(f, app)
+        .into_iter()
+        .min_by_key(|i| f.c.nodes[*i].id())
+        .expect("a pod of the app runs")
+}
+
+/// Removes every file of `dir` (the volume's export on the fake disks).
+fn wipe(dir: &std::path::Path) {
+    for e in std::fs::read_dir(dir).expect("read the export").flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            std::fs::remove_dir_all(&p).ok();
+        } else {
+            std::fs::remove_file(&p).ok();
+        }
+    }
+}
+
+/// No window of `win_ms` after `from` in which the series did not grow (the charge never stops).
+#[track_caller]
+fn never_flat(points: &[(i64, u64)], from: i64, win_ms: i64, what: &str) {
+    let pts: Vec<&(i64, u64)> = points.iter().filter(|(t, _)| *t >= from).collect();
+    for (i, a) in pts.iter().enumerate() {
+        let Some(b) = pts.iter().skip(i).find(|(t, _)| *t - a.0 >= win_ms) else {
+            break;
+        };
+        assert!(
+            b.1 > a.1,
+            "{what}: the charge did not grow between {} and {} (stuck at {})",
+            a.0,
+            b.0,
+            a.1
+        );
+    }
+}
+
+/// The disk costs (group `volume`) under a sheet that charges disk only.
+async fn disk_costs(api: &V2) -> Vec<Value> {
+    let (s, e) = uh::around_today();
+    let sheet = uh::Sheet::new("USD", None, vec![uh::rule(&[], "0", "0", DISK_PRICE)]);
+    uh::costs_all(
+        api,
+        json!({"start": s, "end": e, "group_by": ["volume"], "labels": {}, "daily": false,
+               "prices": sheet.json()}),
+    )
+    .await
+}
+
+/// COR-321 [B] (plan `cluster/usage.md`: "measured bytes if no size is set"; v2.md §11.5 last
+/// bullet). Three workers run one pod each of an app with a shared volume `files` declared
+/// without a size and a shared `sized` declared at 8 MiB; every machine mounts the same export.
+/// (1) A 6 MiB file: `files` accrues 6 MiB per ms and not 18 (counted once, not once per mount).
+/// (2) 10 MiB more: 16 MiB per ms from the entry that records it. (3) Everything but 2 MiB
+/// removed: 2 MiB per ms (it shrinks too). (4) The app is stopped, no pod mounts the volume: it
+/// goes on at its last measured size (2 MiB per ms; the record asks "charged for as long as it
+/// exists, including while the app is stopped", and with no pod nothing can be measured, so the
+/// last measurement is what the plan and v2.md §11.5 say); started again it is the same. `sized`
+/// (the control for a declared size) accrues 8 MiB per ms whatever it holds: empty, and with 20 MiB
+/// written into it. The series never fell and was never flat for 3 s once it had started. After
+/// the app is removed (`retain=false`, both deleted) the row stays and `usage.costs` prices
+/// exactly its MiB-ms with the disk price (and the cost of `sized` likewise). Negative control:
+/// the three-machine rate is far from 18 and from 48 (16 x 3), and the declared size is far from
+/// what `sized` holds.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor321_a_sizeless_shared_volume_follows_its_bytes_once_on_three_machines_and_prices_them()
+{
+    let v = gvfleet(
+        1,
+        1,
+        vec![
+            wz("z-a", "i-a0", 4.0, 8192, 100),
+            wz("z-b", "i-b0", 4.0, 8192, 100),
+            wz("z-c", "i-c0", 4.0, 8192, 100),
+        ],
+        GTune::quiet(),
+    )
+    .await;
+    v.with_handler().await;
+    let api = v.api();
+    let cloud = v.cloud();
+    api.deploy(
+        vapp("sh")
+            .scale(3)
+            .vol_retain("/shared", "files", "shared", None, false)
+            .vol_retain("/sized", "sized", "shared", Some(8 << 20), false),
+    )
+    .await
+    .ok();
+    wait_running(&v.f, "sh", 3, 60).await;
+    wait_state(&api, "sh", "files", None, "available", 60).await;
+    wait_state(&api, "sh", "sized", None, "available", 60).await;
+    let cs = running(&v.f, "sh");
+    assert_eq!(
+        hosts_of(&v.f, "sh").len(),
+        3,
+        "premise: one pod on each of three machines"
+    );
+    let dir = bind_of(&cs[0], "/shared");
+    let sized_dir = bind_of(&cs[0], "/sized");
+    for c in &cs {
+        assert_eq!(bind_of(c, "/shared"), dir, "premise: one export for all");
+    }
+    let series = gv::Series::start(api.clone(), "sh/files");
+    let t_start = vol::now_ms();
+
+    // (1) 6 MiB, counted once.
+    put_file(&dir, "a.bin", &blob(1, 6 << 20));
+    gv::wait_rate(&api, "sh/files", 6.0, 60).await;
+    let w = gv::volume_window(&api, 8_000).await;
+    let (r, rs) = (w.rate("sh/files"), w.rate("sh/sized"));
+    assert!(gv::near_rate(r, 6.0), "6 MiB held: {r} MiB per ms");
+    assert!(!gv::near_rate(r, 18.0), "counted once per mount: {r}");
+    assert!(
+        gv::near_rate(rs, 8.0),
+        "the declared 8 MiB while it holds nothing: {rs}"
+    );
+
+    // (2) 10 MiB more, and 20 MiB into the declared-size volume.
+    put_file(&dir, "b.bin", &blob(2, 10 << 20));
+    put_file(&sized_dir, "big.bin", &blob(3, 20 << 20));
+    gv::wait_rate(&api, "sh/files", 16.0, 60).await;
+    let w = gv::volume_window(&api, 8_000).await;
+    let (r, rs) = (w.rate("sh/files"), w.rate("sh/sized"));
+    assert!(gv::near_rate(r, 16.0), "16 MiB held: {r} MiB per ms");
+    assert!(!gv::near_rate(r, 48.0), "counted once per mount: {r}");
+    assert!(
+        gv::near_rate(rs, 8.0) && !gv::near_rate(rs, 20.0),
+        "a declared size is charged whatever the volume holds (20 MiB in 8): {rs}"
+    );
+
+    // (3) It shrinks.
+    wipe(&dir);
+    put_file(&dir, "c.bin", &blob(4, 2 << 20));
+    gv::wait_rate(&api, "sh/files", 2.0, 60).await;
+    let w = gv::volume_window(&api, 8_000).await;
+    let r = w.rate("sh/files");
+    assert!(gv::near_rate(r, 2.0), "2 MiB held: {r} MiB per ms");
+
+    // (4) No pod mounts it: the last measurement.
+    api.app_action("sh", "stop").await.ok();
+    wait_running(&v.f, "sh", 0, 60).await;
+    nap(3_000).await;
+    let w = gv::volume_window(&api, 8_000).await;
+    let (r, rs) = (w.rate("sh/files"), w.rate("sh/sized"));
+    assert!(
+        gv::near_rate(r, 2.0) && r > 1.0,
+        "stopped, nothing mounts it: its last size, 2 MiB per ms; got {r}"
+    );
+    assert!(gv::near_rate(rs, 8.0), "stopped, declared size: {rs}");
+    api.app_action("sh", "start").await.ok();
+    wait_running(&v.f, "sh", 3, 60).await;
+    let w = gv::volume_window(&api, 8_000).await;
+    assert!(
+        gv::near_rate(w.rate("sh/files"), 2.0),
+        "started again: {}",
+        w.rate("sh/files")
+    );
+
+    // The series: never fell, never flat.
+    let pts = series.finish().await;
+    assert!(
+        pts.windows(2).all(|p| p[1].1 >= p[0].1),
+        "the charge fell: {pts:?}"
+    );
+    let first = pts.iter().find(|(_, v)| *v > 0).expect("a charge").0;
+    never_flat(&pts, first, 3_000, "sh/files");
+
+    // Deleted: the row stays, the cost is the exact price of its MiB-ms.
+    api.remove_app("sh").await.ok();
+    wait_running(&v.f, "sh", 0, 60).await;
+    for gone in ["files", "sized"] {
+        wait_until(LONG, &format!("{gone} is deleted"), || {
+            let api = api.clone();
+            async move {
+                (api.get(&format!("/v2/apps/sh/volumes/{gone}/status"))
+                    .await
+                    .status
+                    == 404)
+                    .then_some(())
+            }
+        })
+        .await;
+    }
+    nap(4_000).await;
+    let (_, before) = gv::volume_totals(&api).await;
+    let items = disk_costs(&api).await;
+    let (_, after) = gv::volume_totals(&api).await;
+    for name in ["sh/files", "sh/sized"] {
+        assert_eq!(
+            before.get(name),
+            after.get(name),
+            "{name} is flat after its deletion"
+        );
+        let q = before[name];
+        let want = uh::round_half_up(&uh::cost_n(q, DISK_PRICE, uh::Unit::GibMonth), 2);
+        let it = items
+            .iter()
+            .find(|r| r["group"]["volume"] == json!(name))
+            .unwrap_or_else(|| panic!("no cost row for {name}: {items:?}"));
+        assert_eq!(it["disk"], json!(want), "{name}: {q} MiB-ms priced: {it}");
+        assert!(want != "0.00", "the price is high enough to show: {it}");
+    }
+    // The whole run is of the order the phases say: at least 6 MiB x 8 s + 16 x 8 + 2 x 8 + ...
+    let total = before["sh/files"] as f64;
+    let elapsed = (vol::now_ms() - t_start) as f64;
+    assert!(
+        total > 6.0 * 8_000.0 + 16.0 * 8_000.0 + 2.0 * 16_000.0 && total < 16.0 * elapsed,
+        "sh/files total {total} MiB-ms over a run of {elapsed} ms"
+    );
+    cloud.stop().await;
+    v.shutdown().await;
+}
+
+/// COR-321 [B], the machine that measures is drained and then lost. Four workers, an app of three
+/// pods with a sizeless shared volume holding 4 MiB. The measurer is the lowest machine id with a
+/// pod. (1) It is drained (its pod moves away, the drain completes); 6 MiB more are written and
+/// the charge reaches 10 MiB per ms (the measurement was taken over by another machine) within
+/// the bound below; (2) the new measurer is killed (its containers lose power): the charge goes on
+/// at 10 meanwhile, and 5 MiB more written after the pods were placed elsewhere reach 15 MiB per ms
+/// again. At no time is the charge flat for 3 s or above its size (no double charge: 10 and 15
+/// MiB per ms, not 20 or 30), and it never falls. The takeover times are printed
+/// (`COR321_TAKEOVER`). The record's bound is one settle interval of the volume's size
+/// (5 minutes in production, 1 s here) and the reschedule delay of a lost machine (2 s here).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor321_when_the_measuring_machine_is_drained_or_lost_another_takes_over_without_a_gap_or_a_double_charge()
+ {
+    let mut v = gvfleet(
+        2,
+        1,
+        (0..4)
+            .map(|k| wz(&format!("z-{k}"), &format!("i-{k}"), 4.0, 8192, 100))
+            .collect(),
+        GTune::quiet(),
+    )
+    .await;
+    v.with_handler().await;
+    let api = v.api();
+    let cloud = v.cloud();
+    api.deploy(
+        vapp("ms")
+            .scale(3)
+            .vol_retain("/shared", "files", "shared", None, false),
+    )
+    .await
+    .ok();
+    wait_running(&v.f, "ms", 3, 60).await;
+    wait_state(&api, "ms", "files", None, "available", 60).await;
+    let dir = bind_of(&running(&v.f, "ms")[0], "/shared");
+    let series = gv::Series::start(api.clone(), "ms/files");
+    put_file(&dir, "a.bin", &blob(1, 4 << 20));
+    gv::wait_rate(&api, "ms/files", 4.0, 60).await;
+    let m1 = measurer_of(&v.f, "ms");
+    let m1_id = v.f.id(m1);
+
+    // (1) Drained.
+    let r = api.drain(&m1_id, Some(120_000)).await;
+    assert_eq!(r.status, 202, "{}", r.summary());
+    let done = mach::wait_drain_over(&api, &m1_id, 120).await;
+    assert_eq!(done["state"], json!("completed"), "{done}");
+    wait_until(LONG, "no pod of ms runs on the drained machine", || {
+        let ok = !hosts_of(&v.f, "ms").contains(&m1) && running(&v.f, "ms").len() == 3;
+        async move { ok.then_some(()) }
+    })
+    .await;
+    let m2 = measurer_of(&v.f, "ms");
+    assert_ne!(m1, m2, "another machine measures now");
+    let t_g1 = vol::now_ms();
+    put_file(&dir, "b.bin", &blob(2, 6 << 20));
+    let reached = gv::wait_rate(&api, "ms/files", 10.0, 60).await;
+    eprintln!("COR321_TAKEOVER drained: {} ms", reached - t_g1);
+    let w = gv::volume_window(&api, 8_000).await;
+    let r = w.rate("ms/files");
+    assert!(
+        gv::near_rate(r, 10.0) && !gv::near_rate(r, 20.0),
+        "10 MiB held: {r}"
+    );
+
+    // (2) Lost.
+    v.f.c.kill(m2).await;
+    v.f.c.world.power_off(m2);
+    let t_kill = vol::now_ms();
+    wait_until(LONG, "three pods run again on machines that are up", || {
+        let n = running(&v.f, "ms")
+            .iter()
+            .filter(|c| c.machine != m2)
+            .count();
+        async move { (n == 3).then_some(()) }
+    })
+    .await;
+    let m3 = measurer_of(&v.f, "ms");
+    assert!(m3 != m2 && m3 != m1, "a third machine measures now");
+    let w = gv::volume_window(&api, 6_000).await;
+    let r = w.rate("ms/files");
+    assert!(
+        gv::near_rate(r, 10.0),
+        "after the loss the charge goes on at the last size: {r}"
+    );
+    let t_g2 = vol::now_ms();
+    put_file(&dir, "c.bin", &blob(3, 5 << 20));
+    let reached = gv::wait_rate(&api, "ms/files", 15.0, 60).await;
+    eprintln!(
+        "COR321_TAKEOVER lost: {} ms after the write, {} ms after the kill",
+        reached - t_g2,
+        reached - t_kill
+    );
+    let w = gv::volume_window(&api, 8_000).await;
+    let r = w.rate("ms/files");
+    assert!(
+        gv::near_rate(r, 15.0) && !gv::near_rate(r, 30.0),
+        "15 MiB held: {r}"
+    );
+
+    let pts = series.finish().await;
+    assert!(pts.windows(2).all(|p| p[1].1 >= p[0].1), "the charge fell");
+    let first = pts.iter().find(|(_, v)| *v > 0).expect("a charge").0;
+    never_flat(&pts, first, 3_000, "ms/files across the drain and the loss");
+    cloud.stop().await;
+    v.shutdown().await;
+}
+
+/// COR-321 [B], accepted limit (decision 68; plan: a sizeless shared volume costs nothing until
+/// its first measurement, one settle interval). Workers settle every 8 s here. A pod mounts a
+/// sizeless shared volume and 5 MiB are written at once: until the first measurement reaches the
+/// leader the volume has no charge (no row or a zero one), and the first charge is not back-dated
+/// to the mount: when the row first reads above zero it holds at most 5 MiB x 10 s (one 8 s settle interval of charge, plus slack), whereas a
+/// charge from the mount would hold 5 MiB x the time the pod had run. The gap between the mount
+/// and the first charge depends on where the settle tick falls, so the app is deployed again (up
+/// to 7 times) until one attempt shows a gap of at least 4.5 s; every attempt asserts the
+/// bound. Afterwards the volume accrues 5 MiB per ms.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cor321_nothing_is_charged_before_the_first_measurement_and_nothing_is_back_dated() {
+    let v = gvfleet(
+        3,
+        1,
+        vec![wz("z-a", "i-a0", 4.0, 8192, 100)],
+        GTune::quiet().settle_ms(8_000),
+    )
+    .await;
+    v.with_handler().await;
+    let api = v.api();
+    let cloud = v.cloud();
+    let mut strong = 0;
+    for attempt in 0..7 {
+        let id = format!("fm{attempt}");
+        let name = format!("{id}/files");
+        api.deploy(
+            vapp(&id)
+                .scale(1)
+                .vol_retain("/shared", "files", "shared", None, false),
+        )
+        .await
+        .ok();
+        let started = Instant::now();
+        let (mut t_run, mut wrote) = (None::<i64>, false);
+        let mut first_positive: Option<(i64, u64)> = None;
+        while started.elapsed() < secs(60) && first_positive.is_none() {
+            if t_run.is_none() {
+                if let Some(c) = running(&v.f, &id).first() {
+                    t_run = Some(vol::now_ms());
+                    put_file(
+                        &bind_of(c, "/shared"),
+                        "a.bin",
+                        &blob(attempt as u64, 5 << 20),
+                    );
+                    wrote = true;
+                }
+            }
+            let (t, m) = gv::volume_totals(&api).await;
+            if let Some(q) = m.get(&name).filter(|q| **q > 0) {
+                first_positive = Some((t, *q));
+            }
+            nap(100).await;
+        }
+        assert!(wrote, "attempt {attempt}: the pod never ran");
+        let (t_pos, q) =
+            first_positive.unwrap_or_else(|| panic!("attempt {attempt}: never charged"));
+        let t_run = t_run.unwrap();
+        let gap = t_pos - t_run;
+        eprintln!(
+            "COR321_FIRST attempt {attempt}: the first charge {gap} ms after the pod ran, {q} MiB-ms at first sight"
+        );
+        assert!(
+            q as f64 <= 5.0 * 10_000.0,
+            "attempt {attempt}: the first charge ({q} MiB-ms) was back-dated to the mount ({gap} ms before)"
+        );
+        if gap >= 4_500 {
+            strong += 1;
+            // Charged from here on, at 5 MiB per ms: the row moves once per 8 s settle interval,
+            // so the rate is read over 32 s (four ticks) with the step as tolerance.
+            nap(32_000).await;
+            let (t_end, m) = gv::volume_totals(&api).await;
+            let q_end = *m.get(&name).expect("a row");
+            let span = (t_end - t_pos) as f64;
+            let grown = (q_end - q) as f64;
+            let (lo, hi) = (5.0 * (span - 9_000.0), 5.0 * (span + 9_000.0));
+            assert!(
+                grown >= lo && grown <= hi,
+                "{name}: grew {grown} MiB-ms over {span} ms, want 5 MiB x time within one settle step ({lo}..{hi})"
+            );
+            break;
+        }
+        api.remove_app(&id).await.ok();
+        wait_running(&v.f, &id, 0, 60).await;
+    }
+    assert!(
+        strong >= 1,
+        "no attempt had a gap of 4.5 s between the mount and the first charge"
     );
     cloud.stop().await;
     v.shutdown().await;
@@ -1873,7 +2301,6 @@ async fn edge302_a_drain_is_refused_naming_the_app_and_the_volume_and_changes_no
 /// 5 s, the message names the app (`pv`) and the volume (`data`) as the drain's does, and
 /// nothing changes. The 3-core pod fits only a worker, so the host is a worker for certain.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a worker's leave refusal says only 'a local persistent volume': api/v2/local.rs::leave checks the worker's view, whose volumes_v2 section has no local volume row, and the voter's api/peer.rs refusal (local::local_volume_refusal) names no app or volume (decision 46)"]
 async fn edge302_a_workers_leave_is_refused_naming_the_app_and_the_volume() {
     let v = gvfleet(6, 1, vec![vol::w_plain(100); 2], GTune::quiet()).await;
     let api = v.api();

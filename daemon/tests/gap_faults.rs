@@ -1856,7 +1856,6 @@ async fn ft306_four_leader_kills_at_random_instants_lose_no_committed_usage() {
 /// gap), never fell on the way, and the usage of the outage is not counted twice (an upper bound
 /// of the history plus tolerance).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "PRODUCT: a worker that returns after its machine was lost reports reserved time for pods the leader already marked stopped (pod_ms 34040 for 24786 ms of placement history, the excess is the time from the stop mark to the return)"]
 async fn ft307_a_worker_that_was_killed_and_returns_does_not_double_count_reserved_time() {
     use uh::*;
     let _g = gf::serial().await;
