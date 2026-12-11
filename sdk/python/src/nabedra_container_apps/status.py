@@ -324,7 +324,10 @@ class Metrics:
 
 @dataclass(frozen=True)
 class Log:
-    """One best-effort log record. A stream name this SDK does not know reads as ``"unknown"``."""
+    """One best-effort log record. A stream name this SDK does not know reads as ``"unknown"``.
+
+    ``message`` is the line without its terminator (``\\n`` or ``\\r\\n``); bytes the container
+    wrote that are not UTF-8 read as U+FFFD."""
 
     timestamp: datetime | None
     app_id: str | None
@@ -339,12 +342,18 @@ class Log:
         stream: Literal["stdout", "stderr", "unknown"] = (
             "stdout" if sent == "stdout" else "stderr" if sent == "stderr" else "unknown"
         )
+        message = wire.text("message")
+        # One line terminator, if the server left it on (PYCOR-019: a message has none).
+        if message.endswith("\r\n"):
+            message = message[:-2]
+        elif message.endswith("\n"):
+            message = message[:-1]
         return cls(
             timestamp=wire.opt_time("timestamp"),
             app_id=wire.opt_text("app_id"),
             pod_id=wire.opt_text("pod_id"),
             stream=stream,
-            message=wire.text("message"),
+            message=message,
         )
 
 
