@@ -29,6 +29,8 @@ const STDERR_LIMIT: usize = 512;
 pub struct LinuxNet {
     pub cfg: std::sync::Arc<crate::NodeConfig>,
     overlay_identity: tokio::sync::OnceCell<OverlayIdentity>,
+    /// What this run wrote to or accepted from the WireGuard device (guarded by `HOST_LOCK`).
+    overlay_memory: std::sync::Mutex<overlay::Memory>,
 }
 
 impl LinuxNet {
@@ -36,6 +38,7 @@ impl LinuxNet {
         Self {
             cfg,
             overlay_identity: tokio::sync::OnceCell::new(),
+            overlay_memory: std::sync::Mutex::new(overlay::Memory::default()),
         }
     }
 
@@ -43,6 +46,54 @@ impl LinuxNet {
         self.overlay_identity
             .get_or_try_init(|| overlay::local_identity(&self.cfg))
             .await
+    }
+
+    /// The bridge network, forwarding, the WireGuard device and the Docker filter exception;
+    /// the device's peers and routes are not touched.
+    async fn ensure_bridge_and_device(&self, block: Ipv4Net) -> Result<()> {
+        let cfg = &self.cfg;
+        valid_ifname(&cfg.bridge_device)?;
+        valid_docker_name(&cfg.bridge_network)?;
+        if block.prefix_len() > 30 {
+            return Err(Error::invalid(format!("block {block} is too small")));
+        }
+        overlay::remove_legacy_device(cfg).await?;
+        overlay::check_config(cfg)?;
+        // The bridge network: Docker owns it (masquerading off, gateway `.1`).
+        crate::docker::Docker::new(cfg.docker_socket.clone())
+            .ensure_network(&cfg.bridge_network, &cfg.bridge_device, block)
+            .await?;
+        set_sysctl("/proc/sys/net/ipv4/ip_forward", "1").await?;
+        let identity = self.local_overlay_identity().await?;
+        overlay::ensure_device(cfg, identity).await?;
+        allow_overlay_in_docker_filter(cfg).await;
+        Ok(())
+    }
+}
+
+/// Whether the kernel holds `table inet TABLE` with exactly the rules of `fingerprint` (and,
+/// with `absent`, does not hold that other table): then applying the same text again would
+/// change nothing, and is skipped.
+async fn installed_as(table: &str, fingerprint: &str, absent: Option<&str>) -> bool {
+    let Ok(tables) = run("nft", &argv(&["list", "tables", "inet"]), None).await else {
+        return false;
+    };
+    if !policy::lists_table(&tables, table)
+        || absent.is_some_and(|t| policy::lists_table(&tables, t))
+    {
+        return false;
+    }
+    let listing = argv(&[
+        "-s",
+        "list",
+        "chain",
+        "inet",
+        table,
+        policy::FINGERPRINT_CHAIN,
+    ]);
+    match run("nft", &listing, None).await {
+        Ok(text) => policy::installed_fingerprint(&text) == Some(fingerprint),
+        Err(_) => false,
     }
 }
 
@@ -74,34 +125,50 @@ impl HostNet for LinuxNet {
         overlay::remove_legacy_device(&self.cfg).await
     }
 
-    async fn ensure(&self, block: Ipv4Net, peers: &[PeerRoute]) -> Result<()> {
-        let cfg = &self.cfg;
-        valid_ifname(&cfg.bridge_device)?;
-        valid_docker_name(&cfg.bridge_network)?;
-        let block = block.trunc();
-        if block.prefix_len() > 30 {
-            return Err(Error::invalid(format!("block {block} is too small")));
-        }
+    async fn prepare(&self, block: Ipv4Net) -> Result<()> {
         let _guard = HOST_LOCK.lock().await;
-        overlay::remove_legacy_device(cfg).await?;
-        overlay::check_config(cfg)?;
+        self.ensure_bridge_and_device(block.trunc()).await
+    }
 
-        // The bridge network: Docker owns it (masquerading off, gateway `.1`).
-        crate::docker::Docker::new(cfg.docker_socket.clone())
-            .ensure_network(&cfg.bridge_network, &cfg.bridge_device, block)
-            .await?;
-        set_sysctl("/proc/sys/net/ipv4/ip_forward", "1").await?;
-
+    async fn ensure(&self, block: Ipv4Net, peers: &[PeerRoute]) -> Result<()> {
+        let block = block.trunc();
+        let _guard = HOST_LOCK.lock().await;
+        self.ensure_bridge_and_device(block).await?;
         let identity = self.local_overlay_identity().await?;
-        overlay::ensure(cfg, block, identity, peers).await?;
-        allow_overlay_in_docker_filter(cfg).await;
-        Ok(())
+        overlay::reconcile(&self.cfg, block, identity, peers, &self.overlay_memory).await
     }
 
     async fn repair_overlay(&self, block: Ipv4Net, peers: &[PeerRoute]) -> Result<()> {
         let _guard = HOST_LOCK.lock().await;
         let identity = self.local_overlay_identity().await?;
-        overlay::ensure(&self.cfg, block.trunc(), identity, peers).await
+        overlay::ensure_device(&self.cfg, identity).await?;
+        overlay::reconcile(
+            &self.cfg,
+            block.trunc(),
+            identity,
+            peers,
+            &self.overlay_memory,
+        )
+        .await
+    }
+
+    async fn check_overlay(
+        &self,
+        block: Ipv4Net,
+        peers: &[PeerRoute],
+        unreachable: &BTreeSet<MachineId>,
+    ) -> Result<()> {
+        let _guard = HOST_LOCK.lock().await;
+        let identity = self.local_overlay_identity().await?;
+        overlay::check_sessions(
+            &self.cfg,
+            block.trunc(),
+            identity,
+            peers,
+            unreachable,
+            &self.overlay_memory,
+        )
+        .await
     }
 
     async fn apply_overlay_authorization(
@@ -112,7 +179,12 @@ impl HostNet for LinuxNet {
         let _guard = OVERLAY_AUTH_LOCK.lock().await;
         let dev = &self.cfg.wireguard_device;
         valid_ifname(dev)?;
-        let text = policy::render_overlay_authorization(dev, prefixes, worker_ms);
+        let (text, fingerprint) = policy::render_overlay_authorization(dev, prefixes, worker_ms);
+        // DECISIONS 50: the same set again (a restart, a view that did not change it) is
+        // left as the kernel holds it.
+        if installed_as(policy::OVERLAY_AUTH_TABLE, &fingerprint, None).await {
+            return Ok(());
+        }
         run("nft", &argv(&["-f", "-"]), Some(text.as_bytes())).await?;
         Ok(())
     }
@@ -126,7 +198,13 @@ impl HostNet for LinuxNet {
         ensure_br_netfilter().await?;
         valid_ifname(&self.cfg.bridge_device)?;
         valid_ifname(&self.cfg.wireguard_device)?;
-        let text = policy::render_linux(rules, &self.cfg.bridge_device, &self.cfg.wireguard_device);
+        let (text, fingerprint) =
+            policy::render_linux(rules, &self.cfg.bridge_device, &self.cfg.wireguard_device);
+        // DECISIONS 50: a ruleset the kernel already holds (after a restart, or a view that
+        // changed nothing the policy depends on) is not replaced.
+        if installed_as(policy::TABLE, &fingerprint, Some(policy::STARTUP_TABLE)).await {
+            return Ok(());
+        }
         run(
             "nft",
             &["-f".to_string(), "-".to_string()],
