@@ -869,7 +869,8 @@ async fn cor213_cost_5_machines() {
 
 /// COR-213 negative control: the order check is not vacuous. A scale-down on three machines is
 /// recorded; the real history passes, and the same history with SIGTERM moved (a) to 1 ms before
-/// the last machine's withdrawal, (b) to the moment of the command, before any withdrawal, (c)
+/// the last machine's withdrawal, (b) to `LAG` + 1 ms before the command, before any withdrawal
+/// however fast the product is (a withdrawal within `LAG` of the command would not count), (c)
 /// with one machine's withdrawal deleted (it never dropped the address) is refused, each with a
 /// message that names the machine.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -890,11 +891,24 @@ async fn cor213_negative_control_an_early_sigterm_fails_the_order_check() {
         let a = g.violations_at(last - LAG - Duration::from_millis(1));
         assert!(!a.is_empty(), "SIGTERM before the last withdrawal accepted");
         assert!(a.iter().all(|m| m.contains("machine")), "{a:?}");
-        let b = g.violations_at(g.cmd);
+        // (b) SIGTERM before the command: `LAG` + 1 ms earlier than the command, so that no
+        // withdrawal (all of them follow the command) can fall inside the checker's tolerance
+        // however fast the product withdraws: at that moment every machine's resolver and proxy
+        // still list the pod, and every machine must be named.
+        let b = g.violations_at(g.cmd - LAG - Duration::from_millis(1));
+        let mut machines: Vec<usize> = g.listings.iter().map(|l| l.machine).collect();
+        machines.sort_unstable();
+        machines.dedup();
         assert!(
-            b.len() >= 3,
-            "SIGTERM at the command should leave every machine listing the pod: {b:?}"
+            b.len() >= 3 && machines.len() >= 3,
+            "SIGTERM before the command should leave every machine listing the pod: {b:?}"
         );
+        for m in &machines {
+            assert!(
+                b.iter().any(|v| v.starts_with(&format!("machine {m} "))),
+                "SIGTERM before the command does not name machine {m}: {b:?}"
+            );
+        }
         let mut open = g.listings.clone();
         open[0].off = None;
         let c = order_violations(&open, g.sigterm);

@@ -1624,7 +1624,8 @@ async fn ft304_seeded_part_b() {
 /// already been running by then, so the outage is a little longer than 60 delays).
 ///
 /// During the whole outage, sampled every second (the 60 delays are 60 samples): the slot of
-/// `db` is listed once, is not ready and its message names the unreachable machine, it stays on
+/// `db` is listed once, reads `pending` (decision 87), is not ready and its message names the
+/// unreachable machine, it stays on
 /// its machine (never on the other worker), no container of `db` exists on the other worker, no
 /// volume directory of the slot appears there and no pod of `db` reads ready; the stateless
 /// control app does move to the other worker. Then the machine returns: `db` runs there again
@@ -1703,9 +1704,12 @@ async fn ft304_sixty_reschedule_delays_of_outage_keep_the_slot_waiting_and_the_b
             p["message"].as_str().is_some_and(|m| m.contains(&xid)),
             "{at}: the slot's message does not name the unreachable machine {xid}: {p}"
         );
-        assert!(
-            matches!(p["status"].as_str(), Some("unknown" | "pending")),
-            "{at}: the slot is neither pending nor unknown: {p}"
+        // Decision 87: a still-wanted slot whose local volume is on the unreachable machine reads
+        // `pending` (`unknown` is for a pod that does not wait for its machine).
+        assert_eq!(
+            p["status"],
+            json!("pending"),
+            "{at}: the slot of a local volume on an unreachable machine does not read pending: {p}"
         );
         web_moved |= running(&v.f, "web")
             .iter()
