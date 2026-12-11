@@ -1102,30 +1102,28 @@ impl RaftHandle {
         };
         match reply {
             Ok(None) => Ok(None),
-            Ok(Some(bytes)) => serde_json::from_slice::<ForwardAnswer>(&bytes)
-                .map(Some)
-                .map_err(|e| {
-                    Error::unknown_outcome(format!(
-                        "undecodable answer to a forwarded proposal: {e}"
-                    ))
-                }),
+            Ok(Some((status, _, bytes))) if status.is_success() => serde_json::from_slice::<
+                ForwardAnswer,
+            >(&bytes)
+            .map(Some)
+            .map_err(|e| {
+                Error::unknown_outcome(format!("undecodable answer to a forwarded proposal: {e}"))
+            }),
+            Ok(Some((status, headers, bytes))) => {
+                let refusal = headers
+                    .get(net::PROPOSAL_HEADER)
+                    .and_then(|v| v.to_str().ok());
+                Err(forwarded_error(
+                    crate::api::client::decode_error(status.as_u16(), &bytes),
+                    refusal,
+                ))
+            }
             // Never written: nothing was proposed; the caller may wait for another leader.
             Err(net::CallError::NotSent(e)) => Err(Error::unavailable(format!(
                 "{LEADER_UNREACHABLE}: {}",
                 e.message
             ))),
-            Err(net::CallError::Answered(e)) if is_not_leader(&e) => Err(e),
-            // The leader's peer authentication fenced this machine (removed from the group
-            // while its daemon still runs): nothing was proposed, and another controller can
-            // take the write (COR-018/EDGE-006).
-            Err(net::CallError::Answered(e)) if e.code == ErrorCode::Gone => {
-                Err(Error::unavailable(
-                    "this machine has left the cluster: send the request to another controller",
-                ))
-            }
-            Err(net::CallError::Answered(e)) if e.code != ErrorCode::Unavailable => Err(e),
-            // Anything else may have happened after the leader received the proposal: the
-            // outcome is unknown.
+            // Written and not answered: the leader may have proposed it.
             Err(net::CallError::Answered(e) | net::CallError::Lost(e)) => Err(
                 Error::unknown_outcome(format!("forwarding failed: {}", e.message)),
             ),
@@ -2235,6 +2233,52 @@ fn is_unreachable(e: &Error) -> bool {
 
 fn is_not_leader(e: &Error) -> bool {
     e.code == ErrorCode::Unavailable && e.message.starts_with(NOT_LEADER)
+}
+
+/// What the leader tells a forwarding follower about a proposal it answers with error `e`
+/// ([`net::PROPOSAL_HEADER`]): every error of the propose route except `unknown_outcome` is
+/// answered before anything is appended (v2.md §5: `503` means not proposed), so it is a
+/// refusal, [`net::REFUSED_NOT_LEADER`] when another leader may take the proposal. `None`:
+/// the outcome is unknown.
+pub(crate) fn proposal_refusal(e: &Error) -> Option<&'static str> {
+    match e.code {
+        ErrorCode::UnknownOutcome => None,
+        _ if is_not_leader(e) => Some(net::REFUSED_NOT_LEADER),
+        _ => Some(net::REFUSED),
+    }
+}
+
+/// The follower's error for the leader's error answer `e` to a forwarded proposal, with the
+/// leader's [`net::PROPOSAL_HEADER`] (`refusal`). A refusal keeps its code, so a `503` stays
+/// `503 unavailable` (nothing was proposed); a refusal as not the leader is retried on the next
+/// leader. An answer the leader did not mark as a refusal leaves the outcome unknown unless its
+/// code says what happened: `504` is `unknown_outcome`, and so is a `503` the leader's propose
+/// route did not answer itself (a proxy, a stopping server).
+fn forwarded_error(e: Error, refusal: Option<&str>) -> Error {
+    // The leader's peer authentication fenced this machine (removed from the group while its
+    // daemon still runs): nothing was proposed, and another controller can take the write
+    // (COR-018/EDGE-006).
+    if e.code == ErrorCode::Gone {
+        return Error::unavailable(
+            "this machine has left the cluster: send the request to another controller",
+        );
+    }
+    match refusal {
+        Some(net::REFUSED_NOT_LEADER) if e.code == ErrorCode::Unavailable => {
+            if e.message.starts_with(NOT_LEADER) {
+                e
+            } else {
+                Error::unavailable(format!("{NOT_LEADER}: {}", e.message))
+            }
+        }
+        Some(net::REFUSED_NOT_LEADER | net::REFUSED) => e,
+        // Not a refusal of the leader's: a definite answer keeps its code, an unavailable one
+        // may have come after the leader received the proposal.
+        _ if e.code == ErrorCode::Unavailable => {
+            Error::unknown_outcome(format!("forwarding failed: {}", e.message))
+        }
+        _ => e,
+    }
 }
 
 fn map_write_err(e: RaftError<TypeConfig, ClientWriteError<TypeConfig>>) -> Error {

@@ -80,6 +80,14 @@ pub(crate) const WEBHOOK_PROTOCOL_HEADER: &str = "x-nca-webhook-protocol";
 pub(crate) const WEBHOOK_PROTOCOL_VERSION: &str = "1";
 pub(crate) const WEBHOOK_PROTOCOL_PATH: &str = "/peer/v1/webhook-protocol";
 pub(crate) const PROPOSE_PATH: &str = "/peer/v1/propose";
+/// Header of an error answer to [`PROPOSE_PATH`] by which the leader says that it proposed
+/// nothing: [`REFUSED_NOT_LEADER`] (it is not the leader, or cannot act as one now: another
+/// leader may take the proposal) or [`REFUSED`] (refused for another reason). An error answer
+/// without it (a `504 unknown_outcome`, or anything that is not the leader's own refusal) leaves
+/// the outcome unknown to the forwarding follower.
+pub(crate) const PROPOSAL_HEADER: &str = "x-nca-proposal";
+pub(crate) const REFUSED_NOT_LEADER: &str = "refused-not-leader";
+pub(crate) const REFUSED: &str = "refused";
 /// Instance usage a voter received, handed to the leader's autoscaler.
 pub(crate) const USAGE_PATH: &str = "/peer/v1/usage";
 /// A custom metric a voter received, handed to every other voter.
@@ -160,7 +168,7 @@ impl CallError {
 }
 
 type Sender = SendRequest<Full<Bytes>>;
-type WireReply = (StatusCode, HeaderMap, Bytes);
+pub(super) type WireReply = (StatusCode, HeaderMap, Bytes);
 
 /// A checked-out connection has not seen the caller's request yet. Return it to the idle
 /// pool if readiness is canceled, including cancellation after a dial's oneshot succeeded.
@@ -442,13 +450,14 @@ impl Pool {
     }
 
     /// Abort a forwarding checkout when our observed leader changes. After handing a
-    /// request to Hyper, only the original response deadline can stop waiting.
+    /// request to Hyper, only the original response deadline can stop waiting. The leader's
+    /// answer is returned whatever its status (the caller reads [`PROPOSAL_HEADER`]).
     pub(super) async fn forward_to_leader(
         self: &Arc<Self>,
         chosen: &LeaderInfo,
         leaders: &mut watch::Receiver<Option<LeaderInfo>>,
         body: Bytes,
-    ) -> Result<Option<Bytes>, CallError> {
+    ) -> Result<Option<WireReply>, CallError> {
         let headers = [(hyper::header::CONTENT_TYPE.as_str(), "application/json")];
         let request = request_at(chosen.addr, Method::POST, PROPOSE_PATH, &headers, body)?;
         let gate = ForwardGate { chosen, leaders };
@@ -456,11 +465,7 @@ impl Pool {
             .exchange_checked(chosen.addr, PROPOSE_PATH, request, Some(gate))
             .await
         {
-            Ok((status, _, bytes)) if status.is_success() => Ok(Some(bytes)),
-            Ok((status, _, bytes)) => Err(CallError::Answered(crate::api::client::decode_error(
-                status.as_u16(),
-                &bytes,
-            ))),
+            Ok(reply) => Ok(Some(reply)),
             Err(ExchangeError::Call(error)) => Err(error),
             Err(ExchangeError::LeaderChanged) => Ok(None),
         }

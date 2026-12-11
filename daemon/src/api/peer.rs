@@ -121,6 +121,10 @@ async fn peer_auth(
     // leader's RPC out). Membership and `gone` are checked on every other peer call.
     if req.uri().path() != "/peer/v1/raft" {
         if let Err(e) = check_member(&ctx, machine).await {
+            // A proposal refused here was never looked at: nothing was proposed.
+            if req.uri().path() == crate::raft::net::PROPOSE_PATH {
+                return proposal_answer(e);
+            }
             return ApiError(e).into_response();
         }
     }
@@ -884,7 +888,37 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
     Ok(response)
 }
 
+/// `POST /peer/v1/propose`. An error answer says whether nothing was proposed
+/// ([`proposal_answer`]), so the forwarding follower answers its own caller `503` for a refusal
+/// and `504` only when the proposal may have been made.
 async fn propose(
+    state: State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    control: Option<axum::Extension<PeerControl>>,
+    body: Bytes,
+) -> Response<Body> {
+    match take_proposal(state, me, control, body).await {
+        Ok(r) => r,
+        Err(e) => proposal_answer(e.0),
+    }
+}
+
+/// The error answer of the propose route, marked ([`crate::raft::net::PROPOSAL_HEADER`]) when
+/// nothing was proposed: every error but `unknown_outcome` is answered before the leader
+/// appends anything ([`crate::raft::proposal_refusal`]).
+fn proposal_answer(e: Error) -> Response<Body> {
+    let refusal = crate::raft::proposal_refusal(&e);
+    let mut r = ApiError(e).into_response();
+    if let Some(refusal) = refusal {
+        r.headers_mut().insert(
+            crate::raft::net::PROPOSAL_HEADER,
+            HeaderValue::from_static(refusal),
+        );
+    }
+    r
+}
+
+async fn take_proposal(
     State(ctx): State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
     control: Option<axum::Extension<PeerControl>>,
