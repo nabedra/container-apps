@@ -1,0 +1,45 @@
+head 6c95f51; daemon diff to 01d8c6e: 
+STEP JOINS
+PASS COR-007 nca cluster status right after init: name prod, 1 voter (0000000000000001) equal to the leader (0000000000000001), 1 machine, 0 apps, 0 pods (the 30 s timing is measured in blockers2.sh INIT)
+PASS COR-007 nca machine get 0000000000000001: status active (want active)
+PASS COR-007 Cluster(url, api_key=<the printed key>).status() from the client container (172.31.245.30, python 3.11, TLS) answers: "ok prod 1 1 https://172.31.245.11:7400"
+PASS COR-007 a one-pod app is deployed and its pod is ready on the init machine 6420 ms after the deploy started (want within 60000 ms); revision 1
+PASS COR-010 precondition: m2 is absent from nca machines before its join
+PASS COR-010 precondition: before the join of m2 every enrolled machine is full (CPU available by machine, .11 is m1: 11=0.25; the test pod asks 0.5)
+PASS COR-010 nca join of m2 (controller, flags: --ingress) through m1 exits 0 after 1410 ms (want 0 within 30000 ms)
+PASS COR-010 app tp-m2 (scale=1, 0.5 CPU, fits only m2) has its pod ready on m2 (0000000000000002) 4330 ms after the join returned (want within 60000 ms); pod machine(s): 0000000000000002
+PASS COR-010 m2 is listed with status active, role controller, last_seen age 188 ms
+PASS COR-010 the listing of m2 equals what the machine reports: address 172.31.245.12:7400 (ip addr has 172.31.245.12), architecture amd64 (uname -m x86_64), daemon_version 1.1.0 (nca version 1.1.0)
+PASS COR-010 ingress of m2 is true (want true)
+PASS COR-010 precondition: m3 is absent from nca machines before its join
+PASS COR-010 precondition: before the join of m3 every enrolled machine is full (CPU available by machine, .11 is m1: 11=0.30 12=0.30; the test pod asks 0.5)
+PASS COR-010 nca join of m3 (controller, flags: none) through m2 exits 0 after 1420 ms (want 0 within 30000 ms)
+PASS COR-010 app tp-m3 (scale=1, 0.5 CPU, fits only m3) has its pod ready on m3 (0000000000000003) 4450 ms after the join returned (want within 60000 ms); pod machine(s): 0000000000000003
+PASS COR-010 m3 is listed with status active, role controller, last_seen age 224 ms
+PASS COR-010 the listing of m3 equals what the machine reports: address 172.31.245.13:7400 (ip addr has 172.31.245.13), architecture amd64 (uname -m x86_64), daemon_version 1.1.0 (nca version 1.1.0)
+PASS COR-010 ingress of m3 is false (want false)
+PASS COR-011 nca cluster status after the second join: voter_ids 0000000000000001,0000000000000002,0000000000000003 (want the three machine ids 0000000000000001,0000000000000002,0000000000000003), leader 0000000000000001; the wait started when the m3 join returned
+PASS COR-011 a leader is named: 0000000000000001
+PASS COR-011 one deploy through each machine's endpoint (the host's context for m1, m2 and m3) returns a revision above the previous one: m1:8->9 m2:9->10 m3:10->11
+PASS COR-010 m4 joined as a worker through m1: exit 0 after 1400 ms; the pod of st (0.5 CPU, a local volume; kept for FT304) is ready on it 5850 ms after the join returned (pod machine 0000000000000004, m4 is 0000000000000004)
+STEP COR317
+PASS COR-317 precondition: POST /v2/webhooks/w317:test answers {"ok":true,"message":"receiver answered 200"} and the HTTPS receiver in the client container (172.31.245.30:9317, a test CA the 4 machines trust) logged 1 request(s) (want ok true and 1 or more)
+PASS COR-317 events committed after the handlers were deployed (ids 72..299, from the event list): volume.create 20, volume.attach 20, capacity.needed 20 (want 20 or more each); also volume.detach 20, machine.joined 1; the test's volume answers applied: create 20, detach 20, attach 20; the stopped app's disks were all detached 309 s after the stop (volume_idle_detach is 5 min from the leader's first sight of the idle disk)
+PASS COR-317 volume.create: per event id exactly one run of infra's pod_a (volume.create) and none of pod_b (volume.*), each after one attempt: 20 events, 0 with a wrong count (want 0); runs of pod_a in total 20 (want 20)
+PASS COR-317 volume.attach: per event id exactly one run of pod_b: 20 events, 0 with a wrong count (want 0); the 20 volume.detach events likewise: 0 wrong; runs of pod_b in total 40 (want 40: every volume event that is not a volume.create)
+PASS COR-317 capacity.needed: per event id exactly one run of pod_c: 20 events, 0 with a wrong count (want 0); runs of pod_c in total 20 (want 20)
+PASS COR-317 the second app infra2 (volume.*): 60 of 60 volume events have exactly one run of it (want all), 60 runs in total (want 60)
+PASS COR-317 all 227 events in the window and all 160 runs of infra, infra2 and infra3: 0 events with a wrong run count (want 0; ids: -), 0 runs without a HANDLER line in their log (want 0)
+PASS COR-317 machine.joined (event 75, m3 rejoined as a controller while the handlers were deployed; no handler matches it): 0 runs of any handler app for it (want 0), 0 run containers started on any machine in the 24176 ms from its commit to the next step (want 0), 0 handler pods listed by apps.pods of infra, infra2, infra3 at the end of that window (want 0)
+PASS COR-317 volume.create: NCA_EVENT printed by each run (its log line), the body the webhook receiver got for the same event id and the event cluster.watch() (the SDK, in the client container, cursor 72) yielded for it, all parsed as JSON objects: 20 events compared, 20 equal, 0 different (want 20 or more compared, 0 different); webhook requests 82, watch events 81, watch errors 0
+PASS COR-317 volume.attach: NCA_EVENT printed by each run (its log line), the body the webhook receiver got for the same event id and the event cluster.watch() (the SDK, in the client container, cursor 72) yielded for it, all parsed as JSON objects: 20 events compared, 20 equal, 0 different (want 20 or more compared, 0 different); webhook requests 82, watch events 81, watch errors 0
+PASS COR-317 capacity.needed: NCA_EVENT printed by each run (its log line), the body the webhook receiver got for the same event id and the event cluster.watch() (the SDK, in the client container, cursor 72) yielded for it, all parsed as JSON objects: 20 events compared, 20 equal, 0 different (want 20 or more compared, 0 different); webhook requests 82, watch events 81, watch errors 0
+PASS COR-317 every run's pod is on a controller: 160 runs by machine (the machine whose Docker started the run's container, read from docker events there): m1=95 m2=65 m3=0 m4=0 (m4 is the worker; want 0 there and 0 runs without a container start found, want 0); NCA_ENDPOINT names that same machine in 140 of the 140 busybox runs (want all)
+PASS COR-317 pod_c's PodSpec sets port 8080 and health /h; it listens on 8080 for 6 s per run (busybox httpd -vv logs each request) and makes one request to itself: 20 runs, 20 delivered, 20 logged their own request (the listener's control, want all), 0 requests from anywhere else, health probes included (want 0; probes of a v2 pod come every 2 s)
+PASS COR-317 no DNS name resolves to the handler pods: 18 queries for infra.internal from the dq pod, each made while a pod_c run's container was running, 0 had an address (want 3 or more queries and 0 with an address); the control dq.internal answered with an address 18 times (want 18)
+PASS COR-317 Delivery.state of every run counted above (apps.deliveries, read after its exit): delivered=160 (want delivered for all 160)
+PASS COR-317 negative control (decision 73): the same per-event count fed this run's runs with pod_a's and pod_b's runs of the volume.create events swapped (what a build where the pattern wins would produce) reports 20 volume.create events wrong (want all 20) and 20 in total
+PASS COR-317 a Python handler pod (python:3.11-slim, no SDK in the image: it reads NCA_EVENT and calls GET /v2/machines with NCA_ENDPOINT and NCA_API_KEY from its environment, which is what Event.from_env() and Cluster.from_env() read) ran 20 times for 20 volume.create events and its line names the event's own type and id and all 4 machines in 20 of them (want 20 and 20)
+NOTE COR-317 not shown here: a route to a handler pod (a handler-only app cannot declare routes, v2.md §7.1, so none was tried); a real disk behind the volumes (this test answers each volume.* request with a made-up external id and no device, so the pods of vols wait and fail to mount: the events and runs are what is measured); Event.from_env() and Cluster.from_env() in an image with the SDK (the SDK live test shows them); the in-process cases (gap_volumes.rs, v2_handlers.rs). The runs are read from apps.deliveries of each handler app and each run's log; per run in /home/dev/nca110/c7-scripts/run/cor317/runs.tsv
+DONE 0 failed, 16 min, log /home/dev/nca110/c7-scripts/run/blockers3.log
+exit 0
