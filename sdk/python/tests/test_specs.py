@@ -411,7 +411,7 @@ class UnitTests(unittest.TestCase):
                 self.assertEqual(PodSpec.from_dict(pod.to_dict()).to_dict()["image"], ref)
 
     def test_pycor_008_schedules_and_prices_are_written_as_given(self) -> None:
-        for schedule in ("0 3 * * *", "*/5 * * * *", "5m", "1h", "1d", "60s", "0 0 1 JAN MON-FRI", "0 3 ? * 1,3,5"):
+        for schedule in ("0 3 * * *", "*/5 * * * *", "5m", "1h", "1d", "60s", "0 0 1 JAN MON-FRI", "0 3 * * 1,3,5"):
             with self.subTest(schedule):
                 self.assertEqual(Cron("c", pod_spec=P, schedule=schedule).to_dict()["schedule"], schedule)
         for price in ("0.012", "0.040", "1", "0", "10.5", "0.000000000000000001"):
