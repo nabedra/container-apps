@@ -40,11 +40,23 @@ def request(ip, host, due=None):
     code, err, body = 0, "-", "-"
     port = 0
     c = http.client.HTTPConnection(ip, 80, timeout=timeout)
+
+    def apply_remaining(sock):
+        if OPEN_LOOP:
+            remaining = timeout - (time.monotonic() - begun)
+            if remaining <= 0:
+                raise TimeoutError("request deadline exceeded")
+            sock.settimeout(remaining)
+
     try:
         c.connect()
-        port = c.sock.getsockname()[1]
+        sock = c.sock
+        port = sock.getsockname()[1]
+        apply_remaining(sock)
         c.request("GET", PATH, headers={"Host": host, "Connection": "close"})
+        apply_remaining(sock)
         response = c.getresponse()
+        apply_remaining(sock)
         raw = response.read()
         if WANT_BODY:
             body = raw[:40].decode("latin-1").strip().replace(" ", "_").replace("\n", "") or "-"

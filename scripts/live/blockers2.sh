@@ -798,6 +798,20 @@ step_signals() {
 
 declare -A ROLL_IMAGES=()
 
+roll_topology() {
+	nca_on m1 machines >"$WORK/roll-machines.json" || return 1
+	python3 - "$WORK/roll-machines.json" "$(ip_of m1)" "$(ip_of m2)" "$(ip_of m3)" <<'PY'
+import json
+import sys
+
+machines = json.load(open(sys.argv[1]))["items"]
+active = {m["address"].rsplit(":", 1)[0] for m in machines if m["status"] == "active"}
+ingress = {m["address"].rsplit(":", 1)[0] for m in machines if m["ingress"]}
+print(f"{len(active)} active machines and {len(ingress)} ingress machines")
+sys.exit(not (len(machines) == 3 and active == set(sys.argv[2:]) and ingress == set(sys.argv[2:4])))
+PY
+}
+
 roll_prepare_images() {
 	local repo=127.0.0.1:5510/cor082/web registry=registry:2.8.3 archive="$WORK/roll-images.tar"
 	local base=python:3.11-slim-bookworm
@@ -889,16 +903,21 @@ rows = [l.split() for l in open(f"{prefix}.flow")]
 old, new, t_done = sys.argv[2], sys.argv[3], int(sys.argv[4])
 old_gen, new_gen = map(int, sys.argv[5:7])
 failed = [r for r in rows if r[4] != "200"]
+body = re.compile(r"r82-main-(\d+)-[0-9a-f]{8}_(v\d+)_(\d{13})")
+answers = [(row, body.fullmatch(row[7])) for row in rows if row[4] == "200"]
 vers = {}
-for r in rows:
-    if len(r) >= 8 and r[4] == "200":
-        v = r[7].rsplit("_", 1)[-1]
-        vers[v] = vers.get(v, 0) + 1
+seen_by_ingress = {}
+for row, match in answers:
+    if match:
+        version = match[2]
+        vers[version] = vers.get(version, 0) + 1
+        seen_by_ingress.setdefault(row[2], set()).add(version)
+malformed = sum(1 for _, match in answers if not match)
 end = max(int(r[1]) for r in rows)
-last = [r for r in rows if int(r[0]) >= end - 25000 and r[4] == "200"]
-tail_new = sum(1 for r in last if r[7].rsplit("_", 1)[-1] == new)
+last = [match for row, match in answers if int(row[0]) >= end - 25000]
+tail_new = sum(1 for match in last if match and match[2] == new)
 slow = sum(1 for r in rows if r[4] == "200" and float(r[5]) > 1)
-late_old = sum(1 for r in rows if int(r[1]) >= t_done + 5000 and r[4] == "200" and r[7].rsplit("_", 1)[-1] != new)
+late_old = sum(1 for row, match in answers if int(row[1]) >= t_done + 5000 and match and match[2] == old)
 
 ready = {}
 for event in json.load(open(f"{prefix}.ready.json"))["items"]:
@@ -906,31 +925,37 @@ for event in json.load(open(f"{prefix}.ready.json"))["items"]:
     if data["app_id"] == "r82" and data["generation"] == new_gen:
         ready[int(data["pod_id"].split(":")[1])] = event["timestamp"]
 sigterm = {}
+term_exit = {}
 for line in open(f"{prefix}.terms"):
-    _, name, term, _, _ = line.split()
+    _, name, term, kill, die = line.split()
     match = re.fullmatch(r"nca-r82-main-(\d+)-g(\d+)", name)
     if match and int(match[2]) == old_gen and term != "-":
-        sigterm[int(match[1])] = int(term) // 1_000_000
+        slot = int(match[1])
+        sigterm[slot] = int(term) // 1_000_000
+        if kill == "-" and die != "-" and int(die) >= int(term):
+            term_exit[slot] = (int(die) - int(term)) // 1_000_000
 
 first_new = {}
 after_sigterm = 0
-for row in rows:
-    if row[4] != "200":
-        continue
-    match = re.fullmatch(r"r82-main-(\d+)-[0-9a-f]+_(v\d+)", row[7])
+for _, match in answers:
     if not match:
         continue
-    slot, version, start = int(match[1]), match[2], int(row[0])
+    slot, version, arrived = int(match[1]), match[2], int(match[3])
     if version == new:
-        first_new[slot] = min(first_new.get(slot, start), start)
-    elif version == old and slot in sigterm and start >= sigterm[slot]:
+        first_new[slot] = min(first_new.get(slot, arrived), arrived)
+    elif version == old and slot in sigterm and arrived >= sigterm[slot]:
         after_sigterm += 1
 holds = {slot: start - ready[slot] for slot, start in first_new.items() if slot in ready}
 slots = {0, 1, 2}
-timing_ok = holds.keys() == slots and sigterm.keys() == slots and min(holds.values()) >= 10000 and not after_sigterm
-print(f"{len(rows)} requests, {len(failed)} failed, {slow} slower than 1 s, answers by version {vers}, last 25 s: {tail_new} of {len(last)} from {new}, {late_old} old answers after completion + 5 s; "
-      f"first new request minus readiness in ms by slot: {holds}, {after_sigterm} old requests started at or after SIGTERM")
-sys.exit(0 if not failed and vers.keys() == {old, new} and last and tail_new == len(last) and len(rows) >= 6000 and not late_old and timing_ok else 1)
+timing_ok = holds.keys() == slots and term_exit.keys() == slots and min(holds.values()) >= 10000 and not after_sigterm
+generation_ok = old_gen < new_gen and len(seen_by_ingress) == 2 and all(v == {old, new} for v in seen_by_ingress.values())
+tails = {ip: max(int(r[0]) for r in rows if r[2] == ip) - t_done for ip in seen_by_ingress}
+# The last scheduled start can be up to one 20 ms period before the 30 s cutoff.
+tail_ok = len(tails) == 2 and min(tails.values()) >= 29975
+print(f"{len(rows)} requests, {len(failed)} failed, {malformed} invalid response identities, {slow} slower than 1 s, answers by version {vers}, last 25 s: {tail_new} of {len(last)} from {new}, {late_old} old answers after completion + 5 s; "
+      f"first new request minus readiness in ms by slot: {holds}, {after_sigterm} old backend arrivals at or after SIGTERM, "
+      f"old process exit after SIGTERM without SIGKILL in ms by slot: {term_exit}, last request starts after completion in ms by ingress: {tails}")
+sys.exit(0 if not failed and not malformed and generation_ok and tail_ok and last and tail_new == len(last) and len(rows) >= 6000 and not late_old and timing_ok else 1)
 PY
 }
 
@@ -995,7 +1020,7 @@ roll_deploy() { # APP VERSION [WAIT]
 
 roll_preflight() { # validate a steady 50 requests/s per ingress before deploying
 	local app=$1 name="$1-preflight" rates failures
-	FLOW_OPEN_LOOP=1 FLOW_TIMEOUT=2 stream_start "$name" "$app.b2.test" 0.02
+	FLOW_OPEN_LOOP=1 FLOW_PATH=/ FLOW_TIMEOUT=2 stream_start "$name" "$app.b2.test" 0.02
 	sleep 10
 	stream_stop "$name"
 	failures=$(stream_failed "$name")
@@ -1022,7 +1047,7 @@ roll_control() (
 	old_rows=$(roll_containers)
 	if [ "$(wc -l <<< "$old_rows")" != 3 ]; then echo "expected three original pods"; return 1; fi
 	read -r _ _ _ _ old_generation _ <<< "$old_rows"
-	FLOW_OPEN_LOOP=1 FLOW_TIMEOUT=2 stream_start r82k r82k.b2.test 0.02
+	FLOW_OPEN_LOOP=1 FLOW_PATH=/ FLOW_TIMEOUT=2 stream_start r82k r82k.b2.test 0.02
 	trap 'stream_stop r82k' EXIT
 	sleep 4
 
@@ -1065,6 +1090,7 @@ roll_control() (
 
 step_roll() {
 	local run ok t0 t_done since out rates old new old_gen new_gen
+	if out=$(roll_topology); then note COR-082 "$out"; else fail COR-082 "expected three active machines, exactly m1 and m2 ingress ($out)"; return 1; fi
 	roll_prepare_images || { fail COR-082 "could not prepare four pinned fixture images"; return 1; }
 	roll_deploy r82 v1 150 || { fail COR-082 "deploy of r82 failed"; return 1; }
 	roll_warm r82 r82.b2.test || return 1
@@ -1082,7 +1108,7 @@ step_roll() {
 		new="v$((run + 1))"
 		roll_warm r82 r82.b2.test || return 1
 		since=$(date +%s)
-		FLOW_OPEN_LOOP=1 FLOW_TIMEOUT=2 stream_start "roll$run" r82.b2.test 0.02
+		FLOW_OPEN_LOOP=1 FLOW_PATH=/ FLOW_TIMEOUT=2 stream_start "roll$run" r82.b2.test 0.02
 		sleep 5
 		t0=$(now_ms)
 		if ! roll_deploy r82 "$new" 150; then
