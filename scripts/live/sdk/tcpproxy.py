@@ -28,6 +28,13 @@ Rules (``add_rule``): ``method``/``path`` (regex on the path without the query) 
   reply             answer with ``status`` and the JSON ``body`` given to add_rule, without forwarding
 Standard library only. PKI: ``ca.crt``, ``srv.crt``, ``srv.key`` in ``pki_dir`` (up.sh makes them;
 the leaf names 127.0.0.1).
+
+Threads: each connection has two threads (requests one way, answers the other) over the same two TLS
+sockets, and ``stop``/``close_connections`` close them from the test's thread. OpenSSL does not allow
+two threads inside calls on one SSL object at once, nor closing it while another thread is inside a
+call, and the ssl module releases the GIL around those calls; doing either crashed the test process
+inside libssl. So every TLS socket is wrapped in a ``_Guarded``: non-blocking, one lock taken around
+each read, write and close, and the waiting done in ``select`` outside the lock.
 """
 
 from __future__ import annotations
@@ -35,6 +42,7 @@ from __future__ import annotations
 import base64
 import json
 import re
+import select
 import socket
 import ssl
 import threading
@@ -64,10 +72,78 @@ def _split_head(buffer: bytes) -> tuple[bytes, dict[str, str]] | None:
     return lines[0].encode("latin-1"), headers
 
 
+_WAIT = 0.1  # how often a waiting thread looks again (a close is seen within this time)
+_SEND = 65536
+
+
+class _Guarded:
+    """One TLS socket used by several threads: at most one thread is ever inside a call on it, and it is
+    closed only between calls. The socket is non-blocking and the lock is held only for a call that does
+    not block, so a reader waiting for data never holds up a writer or ``close``."""
+
+    def __init__(self, sock: ssl.SSLSocket) -> None:
+        sock.setblocking(False)
+        self._sock = sock
+        self._lock = threading.Lock()
+        self.closed = False
+
+    def _wait(self, fd: int, write: bool) -> None:
+        if write:
+            select.select([], [fd], [fd], _WAIT)
+        else:
+            select.select([fd], [], [fd], _WAIT)
+
+    def recv(self, size: int) -> bytes:
+        """Up to ``size`` bytes; empty at the end of the stream. Raises ``OSError`` once closed."""
+        while True:
+            with self._lock:
+                if self.closed:
+                    raise OSError("the connection is closed")
+                try:
+                    return self._sock.recv(size)
+                except (ssl.SSLWantReadError, BlockingIOError):
+                    write = False
+                except ssl.SSLWantWriteError:
+                    write = True
+                fd = self._sock.fileno()
+            self._wait(fd, write)
+
+    def sendall(self, data: bytes) -> None:
+        view = memoryview(data)
+        offset = 0
+        while offset < len(view):
+            with self._lock:
+                if self.closed:
+                    raise OSError("the connection is closed")
+                try:
+                    # A retry after a would-block passes the same bytes again, as OpenSSL requires.
+                    offset += self._sock.send(view[offset:offset + _SEND])
+                    continue
+                except (ssl.SSLWantWriteError, BlockingIOError):
+                    write = True
+                except ssl.SSLWantReadError:
+                    write = False
+                fd = self._sock.fileno()
+            self._wait(fd, write)
+
+    def close(self) -> None:
+        """Idempotent, from any thread: waits for the call in progress (it never blocks) and closes."""
+        with self._lock:
+            if self.closed:
+                return
+            self.closed = True
+            try:
+                self._sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+            self._sock.close()
+
+
 class Proxy:
     def __init__(self, upstream: tuple[str, int], *, pki_dir: str, cluster_ca_pem: str, listen: str = "127.0.0.1", port: int = 0):
         self.upstream = upstream
-        self.ca_pem = open(f"{pki_dir}/ca.crt").read()
+        with open(f"{pki_dir}/ca.crt") as handle:
+            self.ca_pem = handle.read()
         self._server_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         self._server_ctx.load_cert_chain(f"{pki_dir}/srv.crt", f"{pki_dir}/srv.key")
         self._client_ctx = ssl.create_default_context(cadata=cluster_ca_pem)
@@ -82,7 +158,7 @@ class Proxy:
         self.upstream_connections = 0
         self.rules: list[dict[str, Any]] = []
         self._lock = threading.Lock()
-        self._open: list[socket.socket] = []
+        self._open: list[_Guarded] = []
         self._stopping = False
         self._seq = 0
 
@@ -93,7 +169,8 @@ class Proxy:
         return self
 
     def stop(self) -> None:
-        self._stopping = True
+        with self._lock:
+            self._stopping = True
         try:
             self._listener.close()
         except OSError:
@@ -104,10 +181,6 @@ class Proxy:
         with self._lock:
             sockets, self._open = self._open, []
         for sock in sockets:
-            try:
-                sock.shutdown(socket.SHUT_RDWR)
-            except OSError:
-                pass
             sock.close()
 
     def add_rule(self, *, action: str, method: str | None = None, path: str | None = None, skip: int = 0, times: int = 1, seconds: float = 0.0,
@@ -174,26 +247,27 @@ class Proxy:
             for sock in sockets:
                 sock.close()
             return
+        # Until here this thread alone used the sockets; from here on two threads and close_connections do.
+        guarded = [_Guarded(client), _Guarded(upstream)]
         with self._lock:
-            self.upstream_connections += 1
-            self._open.extend(sockets)
-        client.settimeout(None)
-        upstream.settimeout(None)
+            stopping = self._stopping
+            if not stopping:
+                self.upstream_connections += 1
+                self._open.extend(guarded)
         state: dict[str, Any] = {"pending": deque(), "closed": False}
 
         def close() -> None:
             state["closed"] = True
-            for sock in (client, upstream):
-                try:
-                    sock.shutdown(socket.SHUT_RDWR)
-                except OSError:
-                    pass
+            for sock in guarded:
                 sock.close()
 
-        threading.Thread(target=self._answers, args=(client, upstream, state, close), daemon=True).start()
-        self._requests(client, upstream, state, close)
+        if stopping:  # stop() ran during the handshakes: it could not close these
+            close()
+            return
+        threading.Thread(target=self._answers, args=(*guarded, state, close), daemon=True).start()
+        self._requests(*guarded, state, close)
 
-    def _requests(self, client: ssl.SSLSocket, upstream: ssl.SSLSocket, state: dict[str, Any], close: Any) -> None:
+    def _requests(self, client: _Guarded, upstream: _Guarded, state: dict[str, Any], close: Any) -> None:
         buffer = b""
         raw_mode = False
         try:
@@ -248,7 +322,7 @@ class Proxy:
             if not state["closed"]:
                 close()
 
-    def _answers(self, client: ssl.SSLSocket, upstream: ssl.SSLSocket, state: dict[str, Any], close: Any) -> None:
+    def _answers(self, client: _Guarded, upstream: _Guarded, state: dict[str, Any], close: Any) -> None:
         current: tuple[dict[str, Any], dict[str, Any] | None] | None = None
         head_done = True
         held = b""  # the first bytes of an answer, kept back until its head is complete
