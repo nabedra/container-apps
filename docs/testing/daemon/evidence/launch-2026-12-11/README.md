@@ -1,6 +1,6 @@
 # Launch-set runs of 2026-12-11
 
-Summaries of the runs behind the verdicts of the 32 launch-set records ([outcome](../../../BETA-BLOCKERS.md)). All ran on commit `01d8c6e` of `release/1.1.0`, or on a later commit whose `daemon/`, `sdk/` and `aws-handler/` folders are identical to it. Everything ran on one laptop: WSL 2 Ubuntu, Docker machine containers that share the laptop's kernel, and for REC-020 a KVM virtual machine. No run used a cloud account.
+Summaries of the runs behind the verdicts of the 32 launch-set records ([outcome](../../../BETA-BLOCKERS.md)). The initial runs used commit `01d8c6e` of `release/1.1.0`. The retest entries identify their source trees where those differ. The runs used one laptop with WSL 2 Ubuntu and Docker machine containers that share its kernel. REC-020 used a KVM virtual machine. No run used a cloud account.
 
 The evidence files of the records cite these runs by their working names. The full logs (test output, daemon journals, request traces) are not in the repository; they stay on the machine that made the runs.
 
@@ -16,6 +16,7 @@ The evidence files of the records cite these runs by their working names. The fu
 | [sdk-live-summary.txt](sdk-live-summary.txt), [sdk-live-pycmp002-summary.txt](sdk-live-pycmp002-summary.txt) | `final-sdk-live/` | The SDK live tests against a three-machine cluster, and each attempt of the PYCMP-002 retry test. |
 | [live-sec204-rerun.out](live-sec204-rerun.out) | `sec204-rerun/blockers3-ev1.out` | Rerun of the SEC-204 step of blockers3.sh after the step was corrected to scan the webhook signing secret (script commit 4271a90, binary of tree 01d8c6e). |
 | [live-cor212-rerun.out](live-cor212-rerun.out) | `cor212-rerun/blockers3-ev1.out` | Run of the COR212C and the new COR212N steps of blockers3.sh for sentences (4) and (7) of COR-212 (script commit 6594a59, binary of tree 01d8c6e). |
+| [SEC-202 release retest](../security/SEC-202.md#110-release-retest) | `nca-terra-sec-f565` | On tree `f565980`, two tests covered 20 seeds and the live run had six PASS assertions on three controllers. The evidence includes the 9,500-cell matrix. |
 
 Also behind the verdicts, with no file here:
 

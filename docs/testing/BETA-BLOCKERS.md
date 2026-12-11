@@ -13,7 +13,7 @@ What each of the 32 guarantees, why a first beta user meets it, and every change
 
 #### Outcome (2026-12-11)
 
-Verified on tree `01d8c6e` of `release/1.1.0` (the daemon and SDK code did not change after it). Of the 32 records, 29 PASS, 3 PARTIAL_PASS and none FAIL. One of the three is a product defect (COR-082); in the other two every check that ran passed and one or two sentences of the pass criteria are not shown as worded. Each record's evidence file has the runs, sources and limits; the summaries of the runs are in [daemon/evidence/launch-2026-12-11](daemon/evidence/launch-2026-12-11/README.md).
+The initial campaign ran on tree `01d8c6e` of `release/1.1.0`. The evidence files identify the source trees for the retests. Of the 32 records, 30 PASS, 2 PARTIAL_PASS and none FAIL. The open records are COR-082 (rolling-update continuity) and COR-317 (live evidence coverage). The run summaries are in [daemon/evidence/launch-2026-12-11](daemon/evidence/launch-2026-12-11/README.md).
 
 | Record | Verdict | Deciding fact |
 |---|---|---|
@@ -39,7 +39,7 @@ Verified on tree `01d8c6e` of `release/1.1.0` (the daemon and SDK code did not c
 | REC-020 | PASS | Run in a KVM virtual machine: the three machines share one kernel, and an abrupt reboot of the virtual machine is not the loss of a physical disk's write cache. |
 | FT-304 | PASS | Fixed in PR #54 (DECISIONS 87); one in-process fixture test failed once and passed in its single rerun alone. |
 | SEC-002 | PASS | |
-| SEC-202 | PARTIAL_PASS | Evidence gap. The admin row of the matrix has 403 on the 12 machine-local routes and 404 on 6 routes that had no volume or price-sheet fixture; two enrolment sentences (a worker token on the controller-enrolment path, a join token on the peer routes without a certificate) are not in the run set. |
+| SEC-202 | PASS | The retest checked 9,500 route and scope cells across 20 seeds, both role-specific enrolment operations and the peer certificate guard. Six live assertions passed on three controllers. |
 | SEC-204 | PASS | PARTIAL_PASS in the first pass because the live scan ran without the webhook signing secret; the live step was corrected (script only) and rerun once: 13 values in 4 encodings, 0 occurrences, and every webhook request signed with the canary. The wrong-password pull against a real registry is shown in process only. |
 | PYCOR-024 | PASS | |
 | PYCOR-010 | PASS | |

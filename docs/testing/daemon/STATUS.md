@@ -562,7 +562,7 @@ Rubric change is the change against the 1.0.0 rubric of `release/1.1.0` (unchang
 | SEC-047 | liveness | Authentication and authorization | Worker revocation has a bounded enforcement window | 🕓 PENDING | no | unchanged | 🟡 PARTIAL_PASS | [1.0.0](evidence/security/SEC-047.md) |
 | SEC-048 | invariant | Backup and restore | Restoring state cannot reactivate retired trust | 🕓 PENDING | no | unchanged | 🟡 PARTIAL_PASS | [1.0.0](evidence/security/SEC-048.md) |
 | SEC-201 | invariant | Credentials and connection | Every controller presents a certificate for the admin host name from the key's CA | 🕓 PENDING | yes | new | n/a | none |
-| SEC-202 | invariant | Tokens and scopes | Read and join keys cannot exceed their scope | 🟡 PARTIAL_PASS | yes | new | n/a | [1.1.0](evidence/security/SEC-202.md) |
+| SEC-202 | invariant | Tokens and scopes | Read and join keys cannot exceed their scope | 🟢 PASS | yes | new | n/a | [1.1.0](evidence/security/SEC-202.md) |
 | SEC-203 | invariant | Tokens and scopes | Infrastructure key is limited to machines and volumes | 🕓 PENDING | yes | new | n/a | none |
 | SEC-204 | invariant | Tokens and scopes | Secrets and keys never appear in outputs | 🟢 PASS | yes | new | n/a | [1.1.0](evidence/security/SEC-204.md) |
 | SEC-205 | invariant | Connections and DNS | Cross-app reachability equals the deployed connections | 🕓 PENDING | yes | new | n/a | none |
