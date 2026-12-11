@@ -63,7 +63,6 @@ def records_of(test: str, suite: str, info: dict, known: dict[str, str]) -> dict
     """{record id: via} for a test."""
     found: dict[str, str] = {}
     name = test.rsplit("::", 1)[-1].rsplit(".", 1)[-1].lower()
-    stem = name[5:] if name.startswith("test_") else (name[4:] if name.startswith("test") and not name.startswith("test_") else name)
     for m in NAME_TOKEN.finditer(name):
         key = f"{m.group(1).upper()}-{m.group(2)}"
         rid = known.get(key)
@@ -195,7 +194,7 @@ def main() -> None:
         md.append(f"- live lines imported: {len(live)} from commit(s) {', '.join(live_commits)}.")
     md += ["", "Columns: tests per effective result (the worst across settings, interpreters and attempts: fail, timeout, "
            "unexpected-success, not-run, expected-failure, skipped, ignored, pass). Live: PASS and FAIL lines of imported live logs.", "",
-           "| Record | Blocker | Pass | Fail | Timeout | Ignored | Skipped | XFail | Not run | Live pass | Live fail | Notes |",
+           "| Record | Blocker | Pass | Fail | Timeout or unexpected pass | Ignored | Skipped | XFail | Not run | Live pass | Live fail | Notes |",
            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for r in records:
         rid = r["id"]

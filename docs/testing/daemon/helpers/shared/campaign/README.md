@@ -85,7 +85,9 @@ run_daemon.sh <out-dir> [--lanes N] [--full] [--only <regex>] [--resume] [--list
   test started outlives it. Order: heavy and `_part_` tests first (so the long ones start early), then the
   rest; tests matching `exclusive.txt` last, one at a time, with nothing else running.
 * `pass` needs exit status 0 **and** libtest's `1 passed` (a name that matches no test exits 0 with
-  "running 0 tests" and is recorded as `fail`).
+  "running 0 tests" and is recorded as `fail`). A later part of a seeded test (`_part_b`...) that only prints
+  `NOT RUN (the default run covers part 0 only; set NCA_FULL=1 ...)` and passes is recorded as `skipped`
+  with that line as reason, not as `pass`: at default counts nothing ran in it. Under `--full` it runs.
 * Refuses to start with a dirty tree (also untracked files) or under 40 GB free on the host disk (`/mnt/c`, as
   `cg` checks) or on the out-dir's disk. Two switches exist only for working on the runner:
   `NCA_CAMPAIGN_ALLOW_DIRTY=1` (every row's commit then ends in `+dirty`) and `NCA_CAMPAIGN_MIN_FREE_GB=<n>`.
@@ -100,8 +102,8 @@ Found by searching `daemon/tests` and `daemon/src` for `env!`, `std::env::var`, 
 reads, then **checked against cargo itself**: a cargo `target.<triple>.runner` (`--config`) that dumps `env`
 and `pwd` before running the binary, called once on `--test forward_watch`.
 
-* **Working directory: `daemon/`** (the package root). No test reads a relative path (the one `include_str!`
-  is resolved at compile time), but the CLI tests read `HOME`/`XDG_CONFIG_HOME` through the library.
+* **Working directory: `daemon/`** (the package root), as cargo sets it. No test reads a relative path (the
+  `include_str!` paths are resolved at compile time).
 * **`CARGO_BIN_EXE_nca`** (path of `target/debug/nca`): set by cargo at run time as well as compile time;
   `gap_carried.rs` uses the compile-time `env!` form, the bootstrap tests spawn the binary. Taken from cargo's
   build messages.
@@ -119,8 +121,10 @@ and `pwd` before running the binary, called once on `--test forward_watch`.
   `BBT_*`, `FT0*` variable and `SEEDS`, `SEED_FROM`, `PAR`, `INVOCATION_ID`, `RUST_TEST_THREADS`,
   `RUST_TEST_NOCAPTURE` from the inherited environment, so a stray value in the launching shell cannot change a
   test. The removed names are in `run.json`. `NCA_FULL=1` is added only by `--full`.
-* Unchanged from cargo: `HOME`, `USER`, the rest of the caller's environment. Tests that touch the
-  user's config directory share it (see "What a log can contain" and the reliability notes of the report).
+* Unchanged from cargo: `HOME`, `USER` and the rest of the caller's environment. The tests that spawn the
+  `nca` binary or the bootstrap script give it a `HOME` of their own (`support/gap_carried.rs:65`,
+  `support/v2_capacity.rs:752`). The runner's environment was compared with the runner dump: every `CARGO_*`
+  variable and `LD_LIBRARY_PATH` is equal; only login-shell variables of the caller differ.
 
 ## The index
 
