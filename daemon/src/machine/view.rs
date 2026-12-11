@@ -1238,6 +1238,10 @@ pub struct ViewCache {
 /// `local.db` identity key holding the last known leader (JSON [`KnownLeader`]).
 pub const LAST_LEADER_KEY: &str = "last_leader";
 
+/// View `extra` key: the leader the answering voter knows (JSON [`KnownLeader`], id and
+/// address), which local status names on a machine outside the group (FT-036).
+pub const LEADER_KEY: &str = "leader";
+
 /// Kept independently of endpoint rows so the boot guard also covers a damaged view.
 const POD_CIDR_KEY: &str = "view_pod_cidr";
 
@@ -1339,7 +1343,7 @@ impl ViewCache {
             .and_then(|b| serde_json::from_slice::<KnownLeader>(&b).ok());
         let named = cache.current().and_then(|v| view_leader(&v));
         if let Ok(mut l) = cache.last_leader.lock() {
-            *l = recorded.or(named.map(|addr| KnownLeader { id: None, addr }));
+            *l = recorded.or(named);
         }
         if cache.current().is_some()
             && let Some(at) = stored_at
@@ -1485,8 +1489,8 @@ impl ViewCache {
         }
         let leader = view_leader(&view);
         self.tx.send_replace(Some(Arc::new(view)));
-        if let Some(addr) = leader {
-            self.note_leader(local, KnownLeader { id: None, addr });
+        if let Some(leader) = leader {
+            self.note_leader(local, leader);
         }
         Ok(())
     }
@@ -1707,10 +1711,22 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
     }
 }
 
-/// The leader address a voter put in `view` (`None` when it named none).
-fn view_leader(view: &View) -> Option<serde_json::Value> {
+/// The leader a voter put in `view`, by id and address ([`LEADER_KEY`]), else by the address
+/// of the receipt protocol alone (`None` when it named none).
+fn view_leader(view: &View) -> Option<KnownLeader> {
+    if let Some(l) = view
+        .extra
+        .get(LEADER_KEY)
+        .and_then(|v| serde_json::from_value::<KnownLeader>(v.clone()).ok())
+        .filter(|l| !l.addr.is_null())
+    {
+        return Some(l);
+    }
     view.extra
         .get(crate::machine::status::WORKER_RECEIPT_LEADER_KEY)
         .filter(|v| !v.is_null())
-        .cloned()
+        .map(|addr| KnownLeader {
+            id: None,
+            addr: addr.clone(),
+        })
 }
