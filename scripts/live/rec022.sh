@@ -16,7 +16,7 @@ LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.252}
 mkdir -p "$WORK"
 : >"$LOG"
 source <(sed "s/\r$//" "$HERE/lib.sh")
-LIVE_IMAGES=(busybox:stable "$CADDY_IMAGE")
+LIVE_IMAGES=(busybox:stable "$CADDY_IMAGE" "$RESOLVER_IMAGE")
 
 for machine in m1 m2 m3; do
     if docker container inspect "$(ctr "$machine")" >/dev/null 2>&1 ||

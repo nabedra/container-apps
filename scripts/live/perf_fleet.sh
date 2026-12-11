@@ -23,7 +23,7 @@ fi
 TOOL_IMAGE=python:3.13.5-slim-bookworm
 TOOL_CONTAINER="$LIVE_PREFIX-tool"
 TOOL_IP="$LIVE_SUBNET_PREFIX.21"
-LIVE_IMAGES=(busybox:stable "$CADDY_IMAGE")
+LIVE_IMAGES=(busybox:stable "$CADDY_IMAGE" "$RESOLVER_IMAGE")
 case "$MODE" in startup|scale|rollout|mutations) LIVE_IMAGES+=(nginx:stable-alpine nginx:mainline-alpine) ;; esac
 
 finish() {

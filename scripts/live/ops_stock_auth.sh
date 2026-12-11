@@ -82,7 +82,7 @@ fi
 test "$MODE" = live
 trap teardown EXIT
 MACHINES=(m1 m2 m3 m4)
-LIVE_IMAGES=(busybox:stable nginx:stable-alpine "$CADDY_IMAGE")
+LIVE_IMAGES=(busybox:stable nginx:stable-alpine "$CADDY_IMAGE" "$RESOLVER_IMAGE")
 build_machine_image
 pull_and_save_images
 start_machines
