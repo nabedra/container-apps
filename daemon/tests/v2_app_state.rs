@@ -135,7 +135,8 @@ impl Env {
                         return None;
                     }
                     let m = &r.json;
-                    let room = |k: &str| m["resources"]["available"][k].as_f64().unwrap_or(0.0) > 0.0;
+                    let room =
+                        |k: &str| m["resources"]["available"][k].as_f64().unwrap_or(0.0) > 0.0;
                     (m["status"] == json!("active")
                         && !m["last_seen"].is_null()
                         && room("cpu")

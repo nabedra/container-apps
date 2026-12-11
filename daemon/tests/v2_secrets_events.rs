@@ -402,7 +402,8 @@ async fn secret_removal_is_refused_while_referenced_and_deploys_need_the_secret(
         let (v, c) = (v.clone(), &c);
         async move {
             let r = v.get("/v2/apps/web2/pods").await;
-            let listed = r.status != 404 && !r.json["items"].as_array().is_none_or(|a| a.is_empty());
+            let listed =
+                r.status != 404 && !r.json["items"].as_array().is_none_or(|a| a.is_empty());
             (!listed && running_of(c, "web2").is_empty()).then_some(())
         }
     })
