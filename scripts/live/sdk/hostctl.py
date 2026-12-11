@@ -90,6 +90,8 @@ def fault(action: str, target: str) -> str:
         done = run(["docker", "exec", container, "nft", "delete", "table", "inet", "w2drop"])
     else:
         raise ValueError(f"unknown action {action!r}")
+    if done.returncode and action == "unpause" and "is not paused" in (done.stderr or done.stdout):
+        return f"{action} {machine} ok (was not paused)"
     if done.returncode:
         raise RuntimeError(f"{action} {machine}: {(done.stderr or done.stdout).strip()[-300:]}")
     return f"{action} {machine} ok"

@@ -246,9 +246,6 @@ class TestDeclarationsLive(LiveCase):
             nca_bin("app", "deploy", "-f", handle.name)
             self.assertEqual(self.revision(), revision, "the same document through the CLI is a no-op")
 
-    # PRODUCT: decision 63, fix under way: for the body 'autoscale max below min' the SDK names scale.max and the daemon scale.min
-    # (the first defect in document order is scale.min); the test lists every body where the two paths differ.
-    @unittest.expectedFailure
     def test_pycor_006_the_daemon_refuses_the_40_invalid_declarations_and_accepts_the_20_valid_ones_like_the_sdk(self) -> None:
         """The corpus of 60 (``tests/test_gap_a.py corpus_60``): the SDK's local verdict (building the spec under an audit hook that
         records ``socket.*``) against the daemon's answer to the same document sent raw. The 40: rejected locally and answered

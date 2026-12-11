@@ -84,6 +84,8 @@ done
 HANDLER_REF="$REG_IP:$REG_PORT/live/pyhandler:1"
 mx m1 docker tag "$PYHANDLER_IMAGE" "$HANDLER_REF" >>"$LOG" 2>&1 || die "tag of the handler image"
 mx m1 docker push "$HANDLER_REF" >>"$LOG" 2>&1 || die "push of the handler image"
+# busybox goes through the local registry as well: image resolution against Docker Hub answers unavailable when Hub rate-limits, which fails unrelated tests
+mx m1 docker tag busybox:stable "$REG_IP:$REG_PORT/live/busybox:stable" >>"$LOG" 2>&1 && mx m1 docker push "$REG_IP:$REG_PORT/live/busybox:stable" >>"$LOG" 2>&1 || die "push of busybox"
 
 # ── pki: one test CA, a leaf for the webhook receiver and one for the verifying proxy ─────────────────────
 step "test CA"
@@ -181,6 +183,7 @@ NCA_INFRA_KEY=$infra_key
 NCA_BIN=/usr/local/bin/nca
 NCA_BIN_HOME=/tmp/work/home
 NCA_LIVE_PY_IMAGE=$HANDLER_REF
+NCA_LIVE_IMAGE=$REG_IP:$REG_PORT/live/busybox:stable
 NCA_HARNESS_DIR=/harness
 NCA_PROXY_PKI=/tmp/pki-proxy
 NCA_HOOK_URL=https://$CLIENT_IP:8443/
