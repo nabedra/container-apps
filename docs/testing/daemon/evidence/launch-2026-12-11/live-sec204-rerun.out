@@ -1,0 +1,35 @@
+head 4271a90; daemon diff to 01d8c6e: 
+STEP JOINS
+PASS COR-007 nca cluster status right after init: name prod, 1 voter (0000000000000001) equal to the leader (0000000000000001), 1 machine, 0 apps, 0 pods (the 30 s timing is measured in blockers2.sh INIT)
+PASS COR-007 nca machine get 0000000000000001: status active (want active)
+PASS COR-007 Cluster(url, api_key=<the printed key>).status() from the client container (172.31.243.30, python 3.11, TLS) answers: "ok prod 1 1 https://172.31.243.11:7400"
+PASS COR-007 a one-pod app is deployed and its pod is ready on the init machine 5400 ms after the deploy started (want within 60000 ms); revision 1
+PASS COR-010 precondition: m2 is absent from nca machines before its join
+PASS COR-010 precondition: before the join of m2 every enrolled machine is full (CPU available by machine, .11 is m1: 11=0.25; the test pod asks 0.5)
+PASS COR-010 nca join of m2 (controller, flags: --ingress) through m1 exits 0 after 1400 ms (want 0 within 30000 ms)
+PASS COR-010 app tp-m2 (scale=1, 0.5 CPU, fits only m2) has its pod ready on m2 (0000000000000002) 5490 ms after the join returned (want within 60000 ms); pod machine(s): 0000000000000002
+PASS COR-010 m2 is listed with status active, role controller, last_seen age 195 ms
+PASS COR-010 the listing of m2 equals what the machine reports: address 172.31.243.12:7400 (ip addr has 172.31.243.12), architecture amd64 (uname -m x86_64), daemon_version 1.1.0 (nca version 1.1.0)
+PASS COR-010 ingress of m2 is true (want true)
+PASS COR-010 precondition: m3 is absent from nca machines before its join
+PASS COR-010 precondition: before the join of m3 every enrolled machine is full (CPU available by machine, .11 is m1: 11=0.30 12=0.30; the test pod asks 0.5)
+PASS COR-010 nca join of m3 (controller, flags: none) through m2 exits 0 after 1430 ms (want 0 within 30000 ms)
+PASS COR-010 app tp-m3 (scale=1, 0.5 CPU, fits only m3) has its pod ready on m3 (0000000000000003) 5420 ms after the join returned (want within 60000 ms); pod machine(s): 0000000000000003
+PASS COR-010 m3 is listed with status active, role controller, last_seen age 90 ms
+PASS COR-010 the listing of m3 equals what the machine reports: address 172.31.243.13:7400 (ip addr has 172.31.243.13), architecture amd64 (uname -m x86_64), daemon_version 1.1.0 (nca version 1.1.0)
+PASS COR-010 ingress of m3 is false (want false)
+PASS COR-011 nca cluster status after the second join: voter_ids 0000000000000001,0000000000000002,0000000000000003 (want the three machine ids 0000000000000001,0000000000000002,0000000000000003), leader 0000000000000001; the wait started when the m3 join returned
+PASS COR-011 a leader is named: 0000000000000001
+PASS COR-011 one deploy through each machine's endpoint (the host's context for m1, m2 and m3) returns a revision above the previous one: m1:8->9 m2:9->10 m3:10->11
+PASS COR-010 m4 joined as a worker through m1: exit 0 after 1480 ms; the pod of st (0.5 CPU, a local volume; kept for FT304) is ready on it 7880 ms after the join returned (pod machine 0000000000000004, m4 is 0000000000000004)
+STEP SEC204
+PASS SEC-204 the daemon's own metrics endpoint (/v1/metrics on its socket) and /v1/status, /v1/resources were read on 4 machines: 2376 bytes captured and scanned
+PASS SEC-204 webhook w204 (app.*, HTTPS receiver in the client container that logs each request's path, headers and body, all scanned below): 3 requests captured (paths /hook), 3 with an X-NCA-Signature v1 that is the HMAC-SHA256 of the signing secret (want 1 or more, every one signed with the canary)
+PASS SEC-204 positive control: printenv A in the pod of app sa (references sa1, rotated twice) prints the third value (length 34), as the canary of the secret (pod sa:0:182, generation 4, ready, on m4)
+PASS SEC-204 canaries by kind: 3 secrets with their rotated values 6 (want 6: sa1 set and rotated twice, sa2, sa3 set twice), 2 registry passwords 2 (want 2), 1 webhook signing secret 1 (want 1: supplied by the caller as the value of secret wk204, which cluster webhook w204 references; never returned by the daemon), 4 tokens 4 (want 4: admin, read, infrastructure, join-as-worker; exempt only in their own issuance responses): 13 values
+PASS SEC-204 scan of 9 captured files (CLI outputs with and without --json, 122 calls, every GET route with an admin and a read key, journals of 4 daemons at debug level, webhook receiver log, the failing validation and the failing pull): 13 canaries x 4 forms searched in 7 files (62709159 bytes): 0 occurrences (want 13 canaries and 0 occurrences)
+PASS SEC-204 the scanner's own control: a file holding a canary in plaintext, hex, base64 and base64url is found (plain, hex, base64 and base64url all found)
+PASS SEC-204 the scenario made 122 calls (want 60 or more)
+NOTE SEC-204 not shown here: the in-process 3 voters and 2 members, the negative control (a build that logs a secret at debug level), a pull forced with a wrong password against a real registry (the registry here is an unreachable name) (any registry here is an unreachable name)
+DONE 0 failed, 4 min, log /home/dev/nca110/s4-scripts/run/blockers3.log
+exit 0

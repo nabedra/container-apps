@@ -1,6 +1,7 @@
 # shellcheck shell=bash
 # Helpers for scripts/live/run.sh: the three machine containers, step reporting, deadlines.
-# Sourced, never run. Every wait has a deadline; every docker exec has a timeout.
+# Sourced, never run. Every wait has a deadline; every docker exec has a timeout (MX_TIMEOUT
+# seconds, default 120).
 
 LIVE_PREFIX=${LIVE_PREFIX:-nca-live}
 LIVE_NET=${LIVE_PREFIX}-net
@@ -8,12 +9,28 @@ LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.250}
 LIVE_IMAGE=${LIVE_PREFIX}-machine:1
 LIVE_CPUS=${LIVE_CPUS:-2}
 LIVE_MEMORY=${LIVE_MEMORY:-3g}
-MACHINES=(m1 m2 m3)
+# Extra `docker run` words for the machine containers, word-split (REC-020's virtual machine passes
+# "--restart unless-stopped --stop-timeout 120": the machine starts again with its host).
+LIVE_RUN_EXTRA=${LIVE_RUN_EXTRA:-}
+# Four machines by default: m1 (init), m2 and m4 (controllers), m3 (worker). Three controllers
+# give a Raft group of three voters, so the cluster survives the loss of one (LIVE_MACHINES=3
+# starts m1-m3 only; steps that need m4 then report FAIL).
+case ${LIVE_MACHINES:-4} in
+3) MACHINES=(m1 m2 m3) ;;
+*) MACHINES=(m1 m2 m3 m4) ;;
+esac
 GATEWAY=${LIVE_SUBNET_PREFIX}.1
+# The client container (Python 3.11 and the SDK source only; no nca) on the same network.
+CLIENT_IMAGE=${CLIENT_IMAGE:-python:3.11-slim-bookworm}
+CLIENT_IP=${LIVE_SUBNET_PREFIX}.30
 # Small public images, pulled once on the host and loaded into each inner engine. CADDY_IMAGE
 # is the image the daemon's Caddy proxy runs (`proxy::CADDY_IMAGE`); keep the two equal.
 CADDY_IMAGE=${CADDY_IMAGE:-caddy:2.10.2}
-LIVE_IMAGES=(nginx:stable-alpine nginx:mainline-alpine busybox:stable "$CADDY_IMAGE")
+# RESOLVER_IMAGE: the stock CoreDNS container that answers Caddy's upstream lookups on every ingress
+# machine (`proxy::RESOLVER_IMAGE`, decision 71). Keep it equal to the constant, or every machine pulls
+# it from Docker Hub when its proxy starts.
+RESOLVER_IMAGE=${RESOLVER_IMAGE:-coredns/coredns:1.13.1}
+LIVE_IMAGES=(nginx:stable-alpine nginx:mainline-alpine busybox:stable "$CADDY_IMAGE" "$RESOLVER_IMAGE")
 
 FAILED=0
 declare -A STEP_OK=()
@@ -46,6 +63,10 @@ report() {
 # A step whose prerequisites failed is reported FAIL without running.
 run_step() {
 	local n=$1 name=$2 needs=$3 fn=$4 r
+	# LIVE_ONLY="3 6": run only those steps (their prerequisites are taken as already met).
+	if [ -n "${LIVE_ONLY:-}" ]; then
+		case " $LIVE_ONLY " in *" $n "*) needs="" ;; *) return ;; esac
+	fi
 	for r in $needs; do
 		if [ -z "${STEP_OK[$r]:-}" ]; then
 			report "$n" "$name" FAIL "not run: step $r failed"
@@ -57,11 +78,11 @@ run_step() {
 	if "$fn"; then report "$n" "$name" PASS "$DETAIL"; else report "$n" "$name" FAIL "$DETAIL"; fi
 }
 
-# mx MACHINE CMD...: run in a machine container, 120 s at most, stdin passed through.
+# mx MACHINE CMD...: run in a machine container, MX_TIMEOUT (120) s at most, stdin passed through.
 mx() {
 	local m=$1
 	shift
-	timeout 120 docker exec -i "$(ctr "$m")" "$@"
+	timeout "${MX_TIMEOUT:-120}" docker exec -i "$(ctr "$m")" "$@"
 }
 
 # nca_on MACHINE ARGS...: the CLI on a machine, JSON output, stderr to the log.
@@ -94,7 +115,9 @@ machine_running() {
 }
 
 # pod_containers APP POD: one line per running container of that pod on every running
-# machine: "MACHINE CONTAINER_ID INSTANCE IMAGE" (labels nca.alloc = "app/pod/n").
+# machine: "MACHINE CONTAINER_ID INSTANCE IMAGE" (labels nca.alloc = "app/pod/n"). These
+# container helpers read the 1.0.0 labels for the review scripts that still use them; run.sh
+# checks pods through the admin API (`nca app pods`, `nca app status`) instead.
 pod_containers() {
 	local app=$1 pod=$2 m
 	for m in "${MACHINES[@]}"; do
@@ -167,7 +190,7 @@ start_machines() {
 			--network "$LIVE_NET" --ip "$(ip_of "$m")" \
 			--tmpfs /run --tmpfs /run/lock --tmpfs /tmp \
 			-v "$(ctr "$m")-docker:/var/lib/docker" "${mods[@]}" "${data[@]}" \
-			"$LIVE_IMAGE" >>"$LOG" 2>&1 || return 1
+			${LIVE_RUN_EXTRA:-} "$LIVE_IMAGE" >>"$LOG" 2>&1 || return 1
 		wait_until 45 "systemd boot on $m" mx "$m" systemctl is-active --quiet multi-user.target || return 1
 	done
 }
@@ -187,12 +210,43 @@ prepare_machines() {
 	done
 }
 
+stop_events() {
+	if [ -f "$WORK/events.pid" ]; then kill "$(cat "$WORK/events.pid")" 2>/dev/null || true; fi
+	rm -f "$WORK/events.pid"
+	if [ -f "$WORK/events2.pid" ]; then kill "$(cat "$WORK/events2.pid")" 2>/dev/null || true; fi
+	rm -f "$WORK/events2.pid"
+}
+
 teardown() {
 	local m
+	stop_events
+	docker rm -f "$(ctr client)" >/dev/null 2>&1 || true
 	for m in "${MACHINES[@]}"; do
 		docker rm -f "$(ctr "$m")" >/dev/null 2>&1 || true
 		docker volume rm "$(ctr "$m")-docker" "$(ctr "$m")-data" >/dev/null 2>&1 || true
 	done
 	docker network rm "$LIVE_NET" >/dev/null 2>&1 || true
 	return 0
+}
+
+# start_client: a container with only Python 3.11 and the SDK source (read-only at /sdk), on the
+# machines' network, for the SDK live tests. It has no nca and no Docker.
+start_client() {
+	docker rm -f "$(ctr client)" >/dev/null 2>&1 || true
+	# /signals: a directory the SDK live tests use to ask this script to restart a daemon.
+	mkdir -p "$WORK/signals"
+	docker run -d --name "$(ctr client)" --network "$LIVE_NET" --ip "$CLIENT_IP" \
+		--cpus 1 --memory 1g -v "$ROOT/sdk/python:/sdk:ro" -v "$WORK/signals:/signals" -e PYTHONDONTWRITEBYTECODE=1 \
+		"$CLIENT_IMAGE" sleep infinity >>"$LOG" 2>&1
+}
+
+# cx ARGS...: run in the client container.
+cx() { timeout "${CX_TIMEOUT:-600}" docker exec -i "$(ctr client)" "$@"; }
+
+now_ms() { date +%s%3N; }
+# timing NAME START_MS: appends "NAME seconds" to the timings file.
+timing() {
+	local ms=$(($(now_ms) - $2))
+	printf '%s %d.%03d s\n' "$1" $((ms / 1000)) $((ms % 1000)) >>"$WORK/timings.txt"
+	log "timing $1: ${ms} ms"
 }

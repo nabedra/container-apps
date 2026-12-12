@@ -341,6 +341,22 @@ pub enum Command {
         /// Set on a release confirmed by a machine's report: the allocation it reported on.
         allocated_at: Option<LogIndex>,
     },
+    /// Admits the exact replacement allocation to traffic after its continuous healthy hold.
+    PromoteRolloutPod {
+        instance: InstanceId,
+        generation: u64,
+        allocated_at: LogIndex,
+    },
+    /// (1.1.0, decision 56) The leader's failure detection suspects the machine of a
+    /// stateless app pod it placed there, and the machine never acknowledged it (no start
+    /// receipt, status still `scheduled`): the row goes without the machine's report so the
+    /// pod is placed again at once. Its reserved time ends here (`usage::stop_mark`). A pod
+    /// the machine started is never released this way (it waits for `reschedule_delay`).
+    ReleaseUnacknowledged {
+        instance: InstanceId,
+        generation: u64,
+        allocated_at: LogIndex,
+    },
     RecordStatus {
         instance: InstanceId,
         generation: u64,
@@ -396,6 +412,9 @@ pub enum Command {
         uses_left: Option<u32>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         scoped_role: Option<ScopedRoleBinding>,
+        /// (1.1.0, P1) The v2 credential columns; absent for tokens written by 1.0.0.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        v2: Option<TokenV2>,
     },
     /// (M0)
     RevokeToken {
@@ -405,6 +424,11 @@ pub enum Command {
     PutSecret {
         name: String,
         ciphertext: Vec<u8>,
+        /// (1.1.0, P5) `PUT /v2/secrets`, `:rotate` and registry logins: an identical value
+        /// is a no-op unless `rotate`; answers [`Outcome::Secret`]. Absent: the 1.0.0 write
+        /// (always a new version, [`Outcome::SecretVersion`]).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        v2: Option<SecretWrite>,
     },
     /// (M0) Deleting a secret still referenced by a pod is `conflict`.
     DeleteSecret {
@@ -449,6 +473,141 @@ pub enum Command {
         op: crate::state::CapacityCommand,
     },
     // F: extend here
+
+    // ── 1.1.0 commands (change-map 2.3). P0 adds them with a dispatch arm in `state/apply.rs`
+    //    calling a stub in the owning package's state file; each package fills its own stub.
+    // extend here: P2 (app deploy core, `state/deploy.rs`)
+    /// Compare-and-commit of one or more app declarations (one entry, no `Batch` wrapper).
+    DeployApps {
+        apps: Vec<AppDecl>,
+        expected_revision: Option<u64>,
+        refresh: bool,
+        batch: bool,
+    },
+    RollbackApp {
+        app: String,
+        revision: u64,
+        expected_revision: Option<u64>,
+    },
+    // extend here: P2/P4/P5/P10 (declarations other than apps, `state/decl.rs`)
+    DeployDecl {
+        kind: DeclKind,
+        id: String,
+        declared: Value,
+        #[serde(with = "hex_bytes")]
+        normalized_hash: Vec<u8>,
+        #[serde(default)]
+        resolved_images: BTreeMap<String, ImagePin>,
+        expected_revision: Option<u64>,
+    },
+    /// Removal of an app (P2) or of another declaration (its package).
+    RemoveDecl {
+        kind: DeclKind,
+        id: String,
+        expected_revision: Option<u64>,
+    },
+    // extend here: P1 (credentials, `state/tokens.rs`)
+    ConfirmToken {
+        id: TokenId,
+        by: TokenId,
+    },
+    ExpirePendingTokens {
+        now: Millis,
+    },
+    // extend here: P0/P6/P10 (cluster settings, `state/cluster_config.rs::set`)
+    SetClusterConfig {
+        key: String,
+        value: Value,
+    },
+    // extend here: P6 (machines, `state/drain.rs`, `state/shortage.rs`, `state/machines.rs`)
+    UpdateMachineFacts {
+        machine: MachineId,
+        facts: MachineFacts,
+        reserve: Reserve,
+    },
+    StartDrain {
+        machine: MachineId,
+        deadline: Option<Millis>,
+    },
+    FinishDrain {
+        machine: MachineId,
+        outcome: DrainOutcome,
+        message: Option<String>,
+    },
+    /// `id`: the episode (`None` for `Open`). `payload`: `{"zone_key"}` for `Open`; for the
+    /// emitting ops `{"data", "raw", "seen", "repeat_ms"}` (`state::shortage`).
+    Shortage {
+        op: ShortageOp,
+        id: Option<u64>,
+        payload: Value,
+    },
+    /// Replaces the policy-coupled idle ops of 1.0.0. `apply` renders `machine.idle` itself.
+    IdleEpisode {
+        machines: Vec<MachineId>,
+        op: EpisodeOp,
+    },
+    // extend here: P7 (volumes, `state/volumes_v2.rs`)
+    VolumeRequest {
+        volume_id: String,
+        op: VolumeOp,
+        payload: Value,
+    },
+    VolumeAnswer {
+        volume_id: String,
+        answer: VolumeAnswer,
+    },
+    // extend here: P8 (handlers, `state/handlers.rs`)
+    StartHandlerRun {
+        app: String,
+        event_seq: u64,
+        job: String,
+        key: HandlerRunKey,
+    },
+    AckHandler {
+        app: String,
+        seq: u64,
+        outcome: HandlerOutcome,
+    },
+    // extend here: P10 (usage, `state/usage.rs`)
+    RecordUsage {
+        reports: Vec<UsageReport>,
+    },
+    TrimUsage {
+        /// `YYYY-MM-DD` (UTC); rows of earlier days are dropped.
+        before_day: String,
+    },
+    // extend here: P3 (app runtime, `state/rollout.rs`)
+    SetRolloutState {
+        app: String,
+        pod: String,
+        generation: u64,
+        state: String,
+        message: Option<String>,
+    },
+    /// What a machine reported about the current allocation of one app pod, beyond the
+    /// committed status: the status name and its reason (`state/rollout.rs`, `pod_detail`).
+    RecordPodDetail {
+        instance: InstanceId,
+        generation: u64,
+        machine: MachineId,
+        allocated_at: LogIndex,
+        status: InstanceStatus,
+        message: Option<String>,
+    },
+    /// (Decision 55) Machine `machine` reports that its resolver and proxy send no new
+    /// connection to a pod withdrawn at or before view index `index` (`state/alloc.rs`, the
+    /// stop gate).
+    RecordViewLoaded {
+        machine: MachineId,
+        index: LogIndex,
+    },
+    /// (Decision 55) The leader passes the stop gates of these allocations: 5 s went by since
+    /// the withdrawal, or every machine it waits for reported (a suspected one is not waited
+    /// for).
+    PassStopGates {
+        allocations: Vec<PodStartReceipt>,
+    },
+    // end of 1.1.0 commands
     /// Several independent commands in one log entry (a scheduler pass's placements, one
     /// status report): `apply` runs and checks each exactly as if it were its own entry, in
     /// order, and a rejected one changes nothing while the others still apply. Answers
@@ -464,6 +623,530 @@ pub enum Command {
 pub struct ScopedRoleBinding {
     pub role_version: u64,
     pub membership_idx: LogIndex,
+}
+
+// ───────────────────── 1.1.0 command payloads (change-map 2.3) ─────────────────────
+
+// extend here: P1
+/// The v2 columns of a token row (change-map 2.2). `scope` is one of v2.md §4's scopes.
+/// Rules: `state/tokens.rs`. `Debug` leaves the sealed answer out.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TokenV2 {
+    pub scope: String,
+    pub state: TokenState,
+    #[serde(default)]
+    pub labels: Labels,
+    pub created_by: Option<TokenId>,
+    /// Two-step issuance: the token is `inactive` until confirmed or this time passes.
+    pub pending_until: Option<Millis>,
+    /// The issuance response, sealed with the data key, replayed to the same caller only.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "opt_hex_bytes"
+    )]
+    pub sealed_response: Option<Vec<u8>>,
+    /// Per-run handler key: the run it belongs to.
+    pub run: Option<String>,
+}
+
+impl fmt::Debug for TokenV2 {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("TokenV2")
+            .field("scope", &self.scope)
+            .field("state", &self.state)
+            .field("labels", &self.labels)
+            .field("created_by", &self.created_by)
+            .field("pending_until", &self.pending_until)
+            .field(
+                "sealed_response",
+                &self.sealed_response.as_ref().map(|_| ".."),
+            )
+            .field("run", &self.run)
+            .finish()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TokenState {
+    Active,
+    Inactive,
+}
+
+// extend here: P5
+/// The v2 part of a [`Command::PutSecret`] (secrets and registry logins, v2.md §11.7-§11.8).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SecretWrite {
+    /// Keyed digest of the value (`state::secrets::value_digest`): equal digests mean an
+    /// identical value. Never the value itself.
+    #[serde(with = "hex_bytes")]
+    pub digest: Vec<u8>,
+    /// `:rotate`: a new version even for an identical value; the secret must exist.
+    #[serde(default)]
+    pub rotate: bool,
+    /// Set for a registry login: the secret is the login's password and is named
+    /// `state::secrets::registry_secret_name(host)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub registry: Option<RegistryLoginRow>,
+}
+
+/// A registry login as `PutSecret` commits it (the password is the secret itself).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RegistryLoginRow {
+    /// Normalized: lowercase `host[:port]`, Docker Hub aliases folded to `docker.io`.
+    pub host: String,
+    pub username: String,
+}
+
+// extend here: P2
+/// One app of a [`Command::DeployApps`]: the normalized declaration and its image pins.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AppDecl {
+    pub id: String,
+    pub declared: Value,
+    #[serde(with = "hex_bytes")]
+    pub normalized_hash: Vec<u8>,
+    /// Image string as declared -> pin.
+    pub images: BTreeMap<String, ImagePin>,
+    /// The request's index of each sorted `handlers` and `routes` entry: errors found in
+    /// apply name the request's index (v2.md §5).
+    #[serde(default)]
+    pub order: crate::v2::normalize::RequestOrder,
+}
+
+/// Change-map 2.5: a freshly resolved digest reference, or "keep the stored pin".
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ImagePin {
+    Resolved {
+        reference: String,
+        #[serde(default)]
+        architectures: Vec<String>,
+    },
+    Reuse,
+}
+
+/// One pinned image as stored in the `resolved_images` columns of `app_decl` and
+/// `revision_v2` (change-map 2.5): `{"<image string>": {"ref": "<repo@sha256:..>",
+/// "platforms": ["amd64", "arm64"]}}`. An empty `platforms` list means unknown (runs on any
+/// architecture). The scheduler reads the platforms from here; the API's
+/// `Revision.resolved_images` shows only `ref`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StoredPin {
+    #[serde(rename = "ref")]
+    pub reference: String,
+    #[serde(default)]
+    pub platforms: Vec<String>,
+}
+
+/// The `resolved_images` map of one declaration: image string as declared -> pin.
+pub type StoredPins = BTreeMap<String, StoredPin>;
+
+/// What an image registry says about one image reference (`ContainerRuntime::inspect_image`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ResolvedImage {
+    pub digest: ImageDigest,
+    /// Architectures of the image's Linux platforms (`amd64`, `arm64`, ...), sorted; empty
+    /// when the registry did not say.
+    pub platforms: Vec<String>,
+}
+
+/// A row of `app_decl`: the stored normalized declaration of one app (v2.md §7.1 form).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AppDeclRow {
+    pub app: String,
+    pub incarnation: u64,
+    pub declared: Value,
+    pub normalized_hash: Vec<u8>,
+    pub resolved_images: StoredPins,
+    /// Cluster revision of the commit that wrote this declaration.
+    pub revision: u64,
+}
+
+/// A row of `revision_v2`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct DeclRevisionRow {
+    pub kind: String,
+    pub resource_id: String,
+    pub revision: u64,
+    pub spec: Value,
+    pub resolved_images: StoredPins,
+    pub created_at: Millis,
+}
+
+/// One target of a `deployment` row: the app generation a deployment committed.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DeploymentTarget {
+    pub app: String,
+    pub incarnation: u64,
+    /// The app's pod generation after the commit (0 for a handler-only app).
+    pub generation: u64,
+}
+
+/// `decl.kind` (and `RemoveDecl` of an app).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DeclKind {
+    App,
+    Connection,
+    Cron,
+    Webhook,
+    Prices,
+}
+
+impl DeclKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            DeclKind::App => "app",
+            DeclKind::Connection => "connection",
+            DeclKind::Cron => "cron",
+            DeclKind::Webhook => "webhook",
+            DeclKind::Prices => "prices",
+        }
+    }
+}
+
+// extend here: P6
+/// Measured machine facts (change-map 2.7). Each is absent when it could not be measured.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MachineFacts {
+    pub cpu_milli: Option<u64>,
+    pub memory_bytes: Option<u64>,
+    pub disk_bytes: Option<u64>,
+    pub arch: Option<String>,
+    pub cloud: Option<String>,
+    pub zone: Option<String>,
+    pub instance_id: Option<String>,
+    pub instance_type: Option<String>,
+}
+
+/// Capacity a machine holds back from pods (`nca join --reserve-*`, `NodeConfig.reserve`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Reserve {
+    pub cpu_milli: Option<u64>,
+    pub memory_bytes: Option<u64>,
+    pub disk_bytes: Option<u64>,
+}
+
+impl Reserve {
+    /// Each field of `self`, else of `fallback`.
+    pub fn or(&self, fallback: &Reserve) -> Reserve {
+        Reserve {
+            cpu_milli: self.cpu_milli.or(fallback.cpu_milli),
+            memory_bytes: self.memory_bytes.or(fallback.memory_bytes),
+            disk_bytes: self.disk_bytes.or(fallback.disk_bytes),
+        }
+    }
+}
+
+/// The `reserve` overrides of `POST /v2/local/init` and `/v2/local/join` (v2.md §11.13):
+/// CPU in cores, memory and disk in bytes, `null` for the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ReserveRequest {
+    pub cpu: Option<f64>,
+    pub memory: Option<u64>,
+    pub disk: Option<u64>,
+}
+
+impl ReserveRequest {
+    pub fn to_reserve(&self) -> Result<Reserve> {
+        let cpu_milli = match self.cpu {
+            None => None,
+            Some(c) if c.is_finite() && c >= 0.0 && c <= 1_000_000.0 => {
+                Some((c * 1000.0).round() as u64)
+            }
+            Some(_) => {
+                return Err(Error::invalid(
+                    "reserve.cpu must be a non-negative number of cores",
+                ));
+            }
+        };
+        Ok(Reserve {
+            cpu_milli,
+            memory_bytes: self.memory,
+            disk_bytes: self.disk,
+        })
+    }
+}
+
+/// What a machine measured about itself at its last start (`machine::facts`), sent with its
+/// status reports until its committed record carries it (`UpdateMachineFacts`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct FactsReport {
+    pub facts: MachineFacts,
+    pub reserve: Reserve,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DrainOutcome {
+    Completed,
+    /// Cancelled: the machine left `draining` some other way (reason `cancelled`).
+    Reverted,
+    /// Evacuation turned unsafe (reason `unsafe`).
+    Failed,
+    /// The deadline passed with something still on the machine (reason `timeout`).
+    TimedOut,
+}
+
+/// One step of a shortage episode (`state::shortage`, plan `machines/autoscaling.md`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ShortageOp {
+    /// Pods went pending for lack of room: the episode starts (its `pending_since`); no event.
+    Open,
+    /// `capacity_grace` passed: the first `capacity.needed` of the episode.
+    Emit,
+    /// Re-emission: the shortage grew (more pods, larger `requested`, a new architecture).
+    Grow,
+    /// Re-emission: a machine joined and the pods still do not fit.
+    Join,
+    /// Re-emission: `capacity_repeat` passed since the last one.
+    Repeat,
+    /// No pod of the episode is left pending for room.
+    Close,
+}
+
+/// One step of machine idle episodes (`state::shortage`, `machine_idle_episode`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EpisodeOp {
+    /// The machines became removable together: `idle_since` is set; no event.
+    Open,
+    /// `idle_after` passed: the one `machine.idle` of each machine's episode.
+    Emit,
+    /// The machines are no longer removable: `idle_since` goes back to `None`.
+    Close,
+}
+
+// extend here: P7
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VolumeOp {
+    Create,
+    Attach,
+    Detach,
+    Resize,
+    Delete,
+}
+
+/// A volume handler's answer to the pending request (v2.md §11 volume answers).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum VolumeAnswer {
+    Ready {
+        external_id: Option<String>,
+        nfs: Option<String>,
+        device: Option<String>,
+    },
+    Detached,
+    Resized,
+    Deleted,
+    Failed {
+        message: String,
+    },
+}
+
+/// (view section `volumes_v2`) One provisioned volume (a persistent slot's disk or a shared
+/// export) that a pod on this machine mounts, or that is attached to this machine. The
+/// machine mounts it only when [`ViewVolume::mountable_on`] holds; otherwise a pod that needs
+/// it waits and shows [`ViewVolume::waiting_reason`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ViewVolume {
+    pub volume_id: String,
+    pub app: String,
+    pub name: String,
+    pub slot: Option<u32>,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub backing: String,
+    /// Provisioned size; a larger value than the mounted filesystem's means "grow it".
+    pub size_bytes: Option<u64>,
+    pub external_id: Option<String>,
+    pub nfs: Option<String>,
+    pub device: Option<String>,
+    /// `volume_v2.state` (`pending`, `creating`, `attaching`, `available`, `detaching`,
+    /// `detached`, `resizing`, `deleting`, `failed`).
+    #[serde(default)]
+    pub state: String,
+    /// The machine a persistent disk is attached (or being attached) to.
+    #[serde(default)]
+    pub machine: Option<MachineId>,
+    /// The handler's failure text.
+    #[serde(default)]
+    pub message: Option<String>,
+    /// (1.1.0, usage) A shared volume declared without a size is charged the bytes it holds
+    /// (plan `cluster/usage.md`, Disk): this machine is the one that measures them at every
+    /// usage settle (one machine per volume, so a volume mounted on several machines is
+    /// counted once).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub measure: bool,
+}
+
+impl ViewVolume {
+    /// `pgdata-0` for a persistent slot, `pgdata` for a shared volume.
+    pub fn display_name(&self) -> String {
+        match self.slot {
+            Some(s) => format!("{}-{s}", self.name),
+            None => self.name.clone(),
+        }
+    }
+
+    /// Whether `machine` may mount it now: a persistent disk attached there and answered
+    /// `ready`, or a shared export answered `ready` (any machine).
+    pub fn mountable_on(&self, machine: MachineId) -> bool {
+        let usable = matches!(self.state.as_str(), "available" | "resizing");
+        match self.slot {
+            Some(_) => usable && self.machine == Some(machine) && self.external_id.is_some(),
+            None => usable && self.nfs.is_some(),
+        }
+    }
+
+    /// Why a pod on `machine` cannot mount it yet (`None`: it can).
+    pub fn waiting_reason(&self, machine: MachineId) -> Option<String> {
+        if self.mountable_on(machine) {
+            return None;
+        }
+        let name = self.display_name();
+        let elsewhere = self.machine.filter(|m| *m != machine);
+        Some(match (self.state.as_str(), elsewhere) {
+            ("failed", _) => format!(
+                "volume {name} failed: {}",
+                self.message
+                    .as_deref()
+                    .unwrap_or("the volume handler reported a failure")
+            ),
+            ("creating", _) => {
+                format!("waiting for volume {name}: volume.create sent, no answer yet")
+            }
+            ("attaching", _) => {
+                format!("waiting for volume {name}: volume.attach sent, no answer yet")
+            }
+            ("resizing", _) | ("available", Some(_)) | ("detaching", _) => match elsewhere {
+                Some(m) => format!("waiting for volume {name} to be detached from machine {m}"),
+                None => format!("waiting for volume {name} to be detached"),
+            },
+            ("deleting", _) => format!("volume {name} is being deleted"),
+            ("detached", _) => format!("waiting for volume {name} to be attached"),
+            _ => format!("waiting for volume {name} to be created"),
+        })
+    }
+}
+
+// extend here: P8
+/// The per-run handler key: only the hash is stored in the token row; the secret travels
+/// sealed with the data key so only controllers can open it.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HandlerRunKey {
+    pub token: TokenId,
+    #[serde(with = "hex_bytes")]
+    pub hash: Vec<u8>,
+    #[serde(with = "hex_bytes")]
+    pub sealed: Vec<u8>,
+}
+
+/// Never prints the key material.
+impl fmt::Debug for HandlerRunKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("HandlerRunKey")
+            .field("token", &self.token)
+            .finish_non_exhaustive()
+    }
+}
+
+/// How a handler run ended (`AckHandler`, `state/handlers.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HandlerOutcome {
+    /// An attempt exited 0: the event is delivered and the cursor passes it.
+    Succeeded,
+    /// No more attempts (the event no longer applies, 10 attempts, or the handler is gone):
+    /// the delivery is `failed` and the cursor passes it.
+    GaveUp,
+    /// The app was stopped: the run is stopped and the event is delivered again in a new
+    /// run once the app is started.
+    Stopped,
+}
+
+// extend here: P10
+/// One worker's cumulative usage rows (change-map 2.7); apply keeps the max `seq` per machine.
+///
+/// `rows` are cumulative day totals (each column only grows for one key), so a duplicate,
+/// retried or out-of-order report changes nothing: apply skips a `seq` it has seen and keeps
+/// the larger value of every column. `meters` lists every allocation the machine meters
+/// (open ones, and closed ones until a report naming their close was committed): how far
+/// each is metered, for the leader's fill when the machine is removed, and its lifetime
+/// totals, for `CronRun.usage`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UsageReport {
+    pub machine: MachineId,
+    pub seq: u64,
+    pub rows: Vec<UsageRow>,
+    #[serde(default)]
+    pub meters: Vec<UsageMeter>,
+}
+
+/// One metered allocation (or the machine's own capacity, `kind: "machine"`) as of a report.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UsageMeter {
+    /// `"<instance>@<generation>@<allocated_at>"` ([`usage_meter_id`]), or `"machine"`.
+    pub id: String,
+    pub kind: String,
+    pub resource_id: String,
+    pub labels: Labels,
+    pub machine_labels: Labels,
+    /// Reservation (or, for the machine, allocatable capacity).
+    pub cpu_milli: u64,
+    pub memory_bytes: u64,
+    /// The cron run an attempt belongs to.
+    pub run: Option<String>,
+    /// Wall-clock UTC ms up to which this meter is settled.
+    pub settled_ms: Millis,
+    pub closed: bool,
+    /// Lifetime totals of this meter (`day`, `kind`, ids and labels unused).
+    pub totals: UsageRow,
+    /// `kind: "volume"` (no allocation; `resource_id` is the `volume_id` of a shared volume
+    /// declared without a size): the bytes the volume holds, measured by the reporting machine
+    /// at `settled_ms`. Apply charges the volume this size from then on.
+    pub measured_bytes: Option<u64>,
+    /// (1.1.0) The committed stop (leader wall clock, ms) this machine reconciled the meter to:
+    /// the cluster released the allocation without the machine confirming it (the machine
+    /// was unreachable, or never acknowledged the placement), so its reserved time ends there
+    /// whatever the machine measured later (`ReportAck::stops`).
+    pub stop: Option<Millis>,
+}
+
+/// The `kind` of a [`UsageMeter`] that carries a volume measurement instead of a meter.
+pub const USAGE_VOLUME_MEASUREMENT: &str = "volume";
+
+/// The meter id of one allocation; the same on the worker and in apply.
+pub fn usage_meter_id(instance: &InstanceId, generation: u64, allocated_at: LogIndex) -> String {
+    format!("{instance}@{generation}@{allocated_at}")
+}
+
+/// One `usage_days` row (plan `cluster/usage.md`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UsageRow {
+    pub day: String,
+    pub kind: String,
+    pub resource_id: String,
+    pub labels: Labels,
+    pub machine_labels: Labels,
+    pub pod_ms: u64,
+    pub cpu_reserved_core_ms: u64,
+    pub cpu_used_core_ms: u64,
+    pub cpu_burst_core_ms: u64,
+    pub memory_reserved_mib_ms: u64,
+    pub memory_used_mib_ms: u64,
+    pub memory_burst_mib_ms: u64,
+    pub disk_mib_ms: u64,
 }
 
 /// Most commands one [`Command::Batch`] carries: an entry stays small enough to replicate
@@ -495,6 +1178,15 @@ pub enum WebhookCommand {
     },
     Trim {
         cutoff: Millis,
+    },
+    /// (1.1.0, P5) A granted attempt failed and will be retried: its reason goes into the
+    /// replicated delivery log (`webhooks.deliveries`); the cursor does not move. `error`
+    /// never holds the signing secret.
+    Attempt {
+        position: WebhookPosition,
+        token: LogIndex,
+        event: u64,
+        error: String,
     },
 }
 
@@ -599,6 +1291,36 @@ pub enum Outcome {
     Replayed {
         response: Value,
     },
+    // extend here: 1.1.0 outcomes (change-map 2.3)
+    /// `DeployApps`, `DeployDecl`, `RollbackApp`: the v2.md §10 deployment result.
+    Deployment {
+        deployment: Value,
+    },
+    /// `RemoveDecl`.
+    Removed {
+        revision: u64,
+        removed: bool,
+    },
+    /// `VolumeAnswer` and other answers matched against a pending request: `false` = stale.
+    Applied {
+        applied: bool,
+    },
+    /// `Shortage { op: Open }`: the episode id.
+    ShortageId {
+        id: u64,
+    },
+    /// `StartHandlerRun`: the run id.
+    HandlerRun {
+        run: String,
+    },
+    /// (P5) A v2 `PutSecret`: the version after this entry, when it was last changed, and
+    /// whether this entry changed it (`false`: identical value, nothing written).
+    Secret {
+        version: u64,
+        updated_at: Millis,
+        changed: bool,
+    },
+    // end of 1.1.0 outcomes
     /// `Batch`: the response of each command, in order.
     Batch {
         results: Vec<Response>,
@@ -902,7 +1624,8 @@ impl Default for Lifecycle {
             on_start: None,
             on_drain: None,
             on_stop: None,
-            grace_period: "60s".into(),
+            // The stop grace: SIGTERM, 30 s, SIGKILL (decision 44, `NodeConfig.stop_grace`).
+            grace_period: "30s".into(),
             drain_timeout: "10m".into(),
         }
     }
@@ -973,8 +1696,14 @@ impl Default for Volume {
 }
 impl Volume {
     /// A persistent volume pins its instances: they are never reallocated automatically.
+    /// (1.1.0, P7) A `shared` volume on an NFS export from a volume handler never pins its
+    /// pods and never forces stop-then-start rollouts (plan `cluster/app/volumes.md`).
     pub fn is_persistent(&self) -> bool {
-        matches!(self.kind, VolumeType::Persistent | VolumeType::Shared)
+        match self.kind {
+            VolumeType::Persistent => true,
+            VolumeType::Shared => self.driver.name != "nfs",
+            VolumeType::Ephemeral | VolumeType::Memory => false,
+        }
     }
 }
 
@@ -1142,12 +1871,52 @@ pub struct Webhook {
     pub scope: WebhookScope,
 }
 
+/// One autoscaling rule (P9: materialized from the v2 `Metric`, `state::deploy`).
+/// `Cpu`/`Memory` targets are a fraction of the reservation (`0.7`); a value above 1 is read
+/// as a percent.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Metric {
-    Cpu { target: f64 },
-    Memory { target: f64 },
-    Custom { name: String, target: f64 },
+    Cpu {
+        target: f64,
+    },
+    Memory {
+        target: f64,
+    },
+    Custom {
+        name: String,
+        /// Desired value per pod.
+        target: f64,
+        #[serde(default)]
+        aggregation: ScaleAggregation,
+        #[serde(default)]
+        source: ScaleSource,
+        /// Samples older than this (ms) are stale; `None`: [`crate::scaling::STALE_MS`].
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max_age: Option<Millis>,
+    },
+}
+
+/// How a custom rule combines its samples (plan `scaling.md`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ScaleAggregation {
+    /// `desired = ceil(observed_total / target)`.
+    Total,
+    /// `desired = ceil(current_pods * observed_mean / target)` (a rule without the field).
+    #[default]
+    Mean,
+}
+
+/// Where a custom rule's samples come from.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ScaleSource {
+    /// Scraped from the pod's `metrics_port` (`machine::scrape`).
+    App,
+    /// Pushed through the API (`apps.metrics_push`; a rule without the field).
+    #[default]
+    External,
 }
 
 /// Pod autoscaling policy (`Pod.autoscaling`).
@@ -1157,7 +1926,11 @@ pub struct Autoscaling {
     pub min_replicas: u32,
     pub max_replicas: u32,
     pub metrics: Vec<Metric>,
+    /// The scale-down cooldown, and the scale-up one too unless `scale_up_cooldown` is set.
     pub cooldown: String,
+    /// The scale-up cooldown (v2 `Autoscale.scale_up_cooldown`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scale_up_cooldown: Option<String>,
     pub idle_timeout: Option<String>,
     /// Server-side (`cluster.autoscaling.pause`).
     #[serde(skip_serializing_if = "is_false")]
@@ -1170,6 +1943,7 @@ impl Default for Autoscaling {
             max_replicas: 1,
             metrics: vec![],
             cooldown: "60s".into(),
+            scale_up_cooldown: None,
             idle_timeout: None,
             paused: false,
         }
@@ -1250,6 +2024,13 @@ pub struct MachineInfo {
     pub cell: Option<String>,
     /// Sets label `ingress=true`.
     pub ingress: bool,
+    // extend here: P6 (1.1.0) Measured facts and the system reservation overrides; with
+    // facts, `capacity` is the measured totals and `allocatable` capacity minus the system
+    // reservation (`state::machines::system_allocatable`).
+    #[serde(default)]
+    pub facts: MachineFacts,
+    #[serde(default)]
+    pub reserve: Reserve,
 }
 
 /// A row of `machine`.
@@ -1308,35 +2089,60 @@ pub struct Event {
 /// Event type names, `"<scope>.<event>"`, from the SDK reference.
 pub mod event_type {
     macro_rules! names {
-        ($($c:ident = $s:literal),* $(,)?) => {
+        (
+            current { $($c:ident = $s:literal),* $(,)? }
+            legacy { $($lc:ident = $ls:literal),* $(,)? }
+        ) => {
             $(pub const $c: &str = $s;)*
+            $(pub const $lc: &str = $ls;)*
+            /// The 1.1.0 catalog (v2.md §12) plus the daemon-local `daemon.*` names.
+            pub const CURRENT: &[&str] = &[$($s),*];
+            /// Names v2.md §12 removed. The 1.0.0 engine paths still emit some of them, so the
+            /// constants stay; they are valid filters only in a `legacy-v1` build.
+            pub const LEGACY: &[&str] = &[$($ls),*];
             /// Every event type, for validation of webhook and watch filters.
+            #[cfg(not(feature = "legacy-v1"))]
             pub const ALL: &[&str] = &[$($s),*];
+            /// Every event type, for validation of webhook and watch filters.
+            #[cfg(feature = "legacy-v1")]
+            pub const ALL: &[&str] = &[$($s,)* $($ls),*];
         };
     }
     names! {
-        DAEMON_STARTED = "daemon.started", DAEMON_READY = "daemon.ready",
-        DAEMON_FAILED = "daemon.failed", DAEMON_STOPPING = "daemon.stopping",
-        MACHINE_JOINED = "machine.joined", MACHINE_READY = "machine.ready",
-        MACHINE_SUSPECTED = "machine.suspected", MACHINE_LOST = "machine.lost",
-        MACHINE_CORDONED = "machine.cordoned", MACHINE_DRAINED = "machine.drained",
-        MACHINE_IDLE = "machine.idle", MACHINE_LEFT = "machine.left",
-        CELL_CREATED = "cell.created", CELL_DEGRADED = "cell.degraded",
-        CELL_RECOVERED = "cell.recovered", CELL_DRAINED = "cell.drained", CELL_DELETED = "cell.deleted",
-        APP_CREATED = "app.created", APP_UPDATED = "app.updated", APP_READY = "app.ready",
-        APP_DEGRADED = "app.degraded", APP_STOPPED = "app.stopped", APP_DELETED = "app.deleted",
-        POD_SCHEDULED = "pod.scheduled", POD_STARTED = "pod.started", POD_READY = "pod.ready",
-        POD_FAILED = "pod.failed", POD_DRAINING = "pod.draining", POD_STOPPED = "pod.stopped",
-        CAPACITY_REQUIRED = "capacity.required", CAPACITY_REQUESTED = "capacity.requested",
-        CAPACITY_AVAILABLE = "capacity.available", CAPACITY_FAILED = "capacity.failed",
-        VOLUME_CREATED = "volume.created", VOLUME_ATTACHED = "volume.attached",
-        VOLUME_DETACHED = "volume.detached", VOLUME_FAILED = "volume.failed", VOLUME_DELETED = "volume.deleted",
-        JOB_STARTED = "job.started", JOB_COMPLETED = "job.completed",
-        JOB_FAILED = "job.failed", JOB_CANCELLED = "job.cancelled",
-        BLUEPRINT_APPLIED = "blueprint.applied", BLUEPRINT_RECONCILED = "blueprint.reconciled",
-        BLUEPRINT_FAILED = "blueprint.failed",
-        ROUTE_CREATED = "route.created", ROUTE_READY = "route.ready",
-        ROUTE_FAILED = "route.failed", ROUTE_DELETED = "route.deleted",
+        current {
+            DAEMON_STARTED = "daemon.started", DAEMON_READY = "daemon.ready",
+            DAEMON_FAILED = "daemon.failed", DAEMON_STOPPING = "daemon.stopping",
+            MACHINE_JOINED = "machine.joined", MACHINE_READY = "machine.ready",
+            MACHINE_SUSPECTED = "machine.suspected", MACHINE_LOST = "machine.lost",
+            MACHINE_DRAINED = "machine.drained",
+            MACHINE_IDLE = "machine.idle", MACHINE_LEFT = "machine.left",
+            APP_CREATED = "app.created", APP_UPDATED = "app.updated", APP_READY = "app.ready",
+            APP_DEGRADED = "app.degraded", APP_STOPPED = "app.stopped", APP_DELETED = "app.deleted",
+            POD_SCHEDULED = "pod.scheduled", POD_STARTED = "pod.started", POD_READY = "pod.ready",
+            POD_FAILED = "pod.failed", POD_DRAINING = "pod.draining", POD_STOPPED = "pod.stopped",
+            CAPACITY_NEEDED = "capacity.needed",
+            VOLUME_CREATE = "volume.create", VOLUME_ATTACH = "volume.attach",
+            VOLUME_DETACH = "volume.detach", VOLUME_RESIZE = "volume.resize",
+            VOLUME_DELETE = "volume.delete",
+            ROUTE_READY = "route.ready", ROUTE_FAILED = "route.failed",
+            RUN_STARTED = "run.started", RUN_SUCCEEDED = "run.succeeded",
+            RUN_FAILED = "run.failed", RUN_CANCELLED = "run.cancelled",
+            WEBHOOK_TEST = "webhook.test",
+        }
+        legacy {
+            MACHINE_CORDONED = "machine.cordoned",
+            CELL_CREATED = "cell.created", CELL_DEGRADED = "cell.degraded",
+            CELL_RECOVERED = "cell.recovered", CELL_DRAINED = "cell.drained", CELL_DELETED = "cell.deleted",
+            CAPACITY_REQUIRED = "capacity.required", CAPACITY_REQUESTED = "capacity.requested",
+            CAPACITY_AVAILABLE = "capacity.available", CAPACITY_FAILED = "capacity.failed",
+            VOLUME_CREATED = "volume.created", VOLUME_ATTACHED = "volume.attached",
+            VOLUME_DETACHED = "volume.detached", VOLUME_FAILED = "volume.failed", VOLUME_DELETED = "volume.deleted",
+            JOB_STARTED = "job.started", JOB_COMPLETED = "job.completed",
+            JOB_FAILED = "job.failed", JOB_CANCELLED = "job.cancelled",
+            BLUEPRINT_APPLIED = "blueprint.applied", BLUEPRINT_RECONCILED = "blueprint.reconciled",
+            BLUEPRINT_FAILED = "blueprint.failed",
+            ROUTE_CREATED = "route.created", ROUTE_DELETED = "route.deleted",
+        }
     }
 }
 
@@ -1396,8 +2202,15 @@ pub struct ContainerSpec {
     pub ip: Option<Ipv4Addr>,
     /// Resolvers (the bridge gateway).
     pub dns: Vec<IpAddr>,
+    /// Hard CPU cap (`max_cpu`, else `cpu`); 0 = none.
     pub cpu_milli: u64,
+    /// Hard memory limit (`max_memory`, else `memory`); 0 = none.
     pub memory_bytes: u64,
+    /// Reserved CPU (`cpu`): the container's CPU weight under contention; 0 = default.
+    pub cpu_reserved_milli: u64,
+    /// Reserved memory (`memory`): reclaimed and OOM-killed after containers above theirs;
+    /// 0 = none.
+    pub memory_reserved_bytes: u64,
     pub binds: Vec<BindMount>,
     /// `memory` volumes: container path -> size bytes.
     pub tmpfs: BTreeMap<String, u64>,
@@ -1423,6 +2236,10 @@ pub struct ContainerStatus {
     pub labels: Labels,
     pub state: ContainerState,
     pub exit_code: Option<i64>,
+    /// An exited container whose memory limit or the machine's memory ran out (the kernel
+    /// OOM killer ended it).
+    #[serde(default)]
+    pub oom_killed: bool,
     pub started_at: Option<Millis>,
     pub ip: Option<Ipv4Addr>,
     pub image_digest: Option<ImageDigest>,
@@ -1447,8 +2264,60 @@ pub struct ExecOutput {
     pub stderr: Vec<u8>,
 }
 
-/// Log lines as raw chunks (stdout and stderr interleaved, Docker's framing removed).
+/// A stream of raw byte chunks (HTTP bodies relayed by the API client).
 pub type LogStream = Pin<Box<dyn futures_util::Stream<Item = Result<bytes::Bytes>> + Send>>;
+
+/// Which output stream of a container a log line was written to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LogSource {
+    Stdout,
+    Stderr,
+}
+
+/// One line of a container's log, as the container runtime recorded it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LogLine {
+    /// When the runtime received the line (Unix ms).
+    pub timestamp: Millis,
+    pub stream: LogSource,
+    /// The line without its line break (invalid UTF-8 replaced).
+    pub message: String,
+}
+
+/// What [`crate::ContainerRuntime::logs`] reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LogQuery {
+    /// Keep the stream open for new lines.
+    pub follow: bool,
+    /// Only the last `n` retained lines (of the selected streams) before following.
+    pub tail: Option<usize>,
+    pub stdout: bool,
+    pub stderr: bool,
+}
+
+impl Default for LogQuery {
+    fn default() -> Self {
+        LogQuery {
+            follow: false,
+            tail: None,
+            stdout: true,
+            stderr: true,
+        }
+    }
+}
+
+impl LogQuery {
+    pub fn wants(&self, stream: LogSource) -> bool {
+        match stream {
+            LogSource::Stdout => self.stdout,
+            LogSource::Stderr => self.stderr,
+        }
+    }
+}
+
+/// Log lines in the order the runtime recorded them.
+pub type LogLines = Pin<Box<dyn futures_util::Stream<Item = Result<LogLine>> + Send>>;
 
 /// Resource usage sample.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -1510,6 +2379,10 @@ pub struct PolicySet {
     pub pod_cidr: Ipv4Net,
     pub block: Ipv4Net,
     pub allow: Vec<PolicyRule>,
+    /// (P8) Local handler-run addresses: the only pods that may reach the instance metadata
+    /// service (169.254.169.254).
+    #[serde(default)]
+    pub imds: Vec<Ipv4Addr>,
 }
 
 /// A route with its ready upstreams, as `trait Proxy` loads it.
@@ -1633,6 +2506,12 @@ pub struct View {
     pub peers: Vec<PeerRoute>,
     /// Daemon-scope webhooks are not here; cluster webhooks are delivered by the leader.
     // D: extend here
+    // extend here: P8 (1.1.0) Handler images a controller pulls ahead of any run.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prepull: Vec<ImageRef>,
+    // extend here: P7 (1.1.0) Provisioned volume slots this machine mounts.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub volumes_v2: Vec<ViewVolume>,
     #[serde(default)]
     pub extra: BTreeMap<String, Value>,
     /// (D) Log index the endpoint section is exact at; endpoint deltas are cut from it.
@@ -1761,6 +2640,25 @@ pub struct StatusReport {
     /// status change (the autoscaler's input; nothing is proposed for it).
     #[serde(default)]
     pub usage: Vec<(InstanceId, Usage)>,
+    /// (1.1.0, P6) This machine's facts as measured at its last start, sent while its
+    /// committed record differs (`UpdateMachineFacts`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub facts: Option<FactsReport>,
+    /// (1.1.0, P9) Custom metrics scraped from this machine's pods (`machine::scrape`),
+    /// sent to every voter; nothing is proposed for them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scraped: Vec<ScrapedSample>,
+}
+
+/// (P9) One value of a named metric read from a pod's `/metrics` (all series of the name
+/// summed), at the machine's clock.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ScrapedSample {
+    pub instance: InstanceId,
+    pub allocated_at: LogIndex,
+    pub name: String,
+    pub value: f64,
+    pub at: Millis,
 }
 
 /// A voter's acknowledgement: these (instance, generation) pairs are committed or ignored
@@ -1870,5 +2768,20 @@ mod hex_bytes {
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<u8>, D::Error> {
         let s = String::deserialize(d)?;
         hex::decode(s).map_err(serde::de::Error::custom)
+    }
+}
+
+mod opt_hex_bytes {
+    use serde::{Deserialize, Deserializer, Serializer};
+    pub fn serialize<S: Serializer>(v: &Option<Vec<u8>>, s: S) -> Result<S::Ok, S::Error> {
+        match v {
+            Some(v) => s.serialize_some(&hex::encode(v)),
+            None => s.serialize_none(),
+        }
+    }
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Vec<u8>>, D::Error> {
+        Option::<String>::deserialize(d)?
+            .map(|s| hex::decode(s).map_err(serde::de::Error::custom))
+            .transpose()
     }
 }

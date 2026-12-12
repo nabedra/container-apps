@@ -19,6 +19,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+mod backup_file;
 mod recovery;
 pub use recovery::{RestoreAuthorityInput, export_restore_authority};
 
@@ -38,6 +39,178 @@ pub mod keys {
     pub const ADVERTISE: &str = "advertise";
     /// JSON array of `"ip:port"` (D's `machine::VOTERS_KEY`).
     pub const VOTERS: &str = "voters";
+    /// (1.1.0, P1) JSON array of this controller's extra admin certificate SANs (v2.md §3.4).
+    pub const ADMIN_SANS: &str = "admin_sans";
+    /// (1.1.0, P6) JSON [`crate::types::Reserve`]: the `--reserve-*` overrides given at
+    /// `nca init` / `nca join`, kept for every later start.
+    pub const RESERVE: &str = "reserve";
+    /// (1.1.0, P6) JSON [`crate::types::FactsReport`]: what this machine measured at its
+    /// last start (`machine::status` sends it until the record carries it).
+    pub const FACTS: &str = "facts";
+    /// (1.1.0) The data directory format ([`crate::state::STATE_FORMAT`] as text), written at
+    /// enrolment before `machine_id`. An enrolled `local.db` without it was written by nca
+    /// 1.0.0 and is refused at start (no migration).
+    pub const DATA_FORMAT: &str = "data_format";
+    /// (1.1.0, DECISIONS 36) JSON [`super::LeftRecord`]: this machine left (or was removed
+    /// from) the cluster it names. Written when a voter answers `gone`, kept after the old
+    /// identity is forgotten so `nca status` can say so, removed by the next enrolment.
+    pub const LEFT: &str = "left";
+}
+
+// ───────────────────────────── a machine that left ─────────────────────────────
+
+/// What `local.db` keeps about the cluster this machine left (DECISIONS 36).
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct LeftRecord {
+    pub cluster_id: uuid::Uuid,
+    pub machine: MachineId,
+    /// When the daemon learnt it was no longer a member (Unix ms).
+    pub at: Millis,
+    /// The old identity, `raft.db`, `state.db` and the other cluster files are gone.
+    #[serde(default)]
+    pub forgotten: bool,
+    /// The host's cluster network (Docker network, nftables tables, overlay device) is gone.
+    #[serde(default)]
+    pub host_released: bool,
+}
+
+/// The cluster this machine left, if it left one and has not enrolled since.
+pub fn left_record(local: &crate::local::LocalHandle) -> Result<Option<LeftRecord>> {
+    match local.get(keys::LEFT)? {
+        None => Ok(None),
+        Some(raw) => Ok(serde_json::from_slice(&raw).ok()),
+    }
+}
+
+fn put_left(local: &crate::local::LocalHandle, record: &LeftRecord) -> Result<()> {
+    local.put(keys::LEFT, &serde_json::to_vec(record)?)
+}
+
+/// Rule "Boot fencing" plus DECISIONS 36: a voter answered `gone`, so this machine is no
+/// longer a member. Recorded before anything is torn down, so a daemon that stops half way
+/// still never acts for the cluster again: the next start forgets the old identity
+/// ([`forget_left_cluster`]) before it reads it. Idempotent; a no-op when not enrolled.
+pub fn mark_left(local: &crate::local::LocalHandle) -> Result<()> {
+    let (Some(machine), Some(cluster)) = (
+        get_str(local, keys::MACHINE_ID)?,
+        get_str(local, keys::CLUSTER_ID)?,
+    ) else {
+        return Ok(());
+    };
+    let machine: MachineId = machine.parse()?;
+    let cluster_id: uuid::Uuid = cluster
+        .parse()
+        .map_err(|_| Error::internal("local.db holds a bad cluster id"))?;
+    if left_record(local)?.is_some_and(|r| r.machine == machine && r.cluster_id == cluster_id) {
+        return Ok(());
+    }
+    put_left(
+        local,
+        &LeftRecord {
+            cluster_id,
+            machine,
+            at: now_ms(),
+            forgotten: false,
+            host_released: false,
+        },
+    )
+}
+
+/// The cluster-bound rows of `local.db` (the view, unacknowledged reports, cached secrets).
+/// Daemon-scope events and webhooks are the operator's and stay.
+const CLUSTER_LOCAL_TABLES: &[&str] = &[
+    "view",
+    "view_endpoint",
+    "worker_secret_cache",
+    "pending_report",
+    "pending_pod_start",
+    "armed_pod_restart",
+    "pending_pod_restart",
+    "pending_route_ready",
+    "pending_volume_receipt",
+    "closing_volume_container",
+];
+
+/// Run at every start before the identity is read (no Raft or state handle is open yet): when
+/// this machine left the cluster its `local.db` still names, the old identity is forgotten.
+/// Every `identity` row but [`keys::LEFT`] goes (machine and CA keys and certificates, the
+/// cluster's data key, the voter list, the install id: the next enrolment starts afresh), then
+/// the cluster-bound `local.db` rows, and the files of the cluster: `raft.db`, `state.db`,
+/// `snapshot.db` (with their sidecars), `usage.db`, `overlay.key`, `tls/ca.pem` and the job
+/// logs. Retained volume data under `volumes/` is kept (`nca uninstall --purge` removes it).
+/// The daemon then starts uninitialised, serves its Unix socket only, and `nca join` works.
+/// Answers whether it forgot anything.
+pub fn forget_left_cluster(
+    cfg: &crate::NodeConfig,
+    local: &crate::local::LocalHandle,
+) -> Result<bool> {
+    let Some(mut record) = left_record(local)? else {
+        return Ok(false);
+    };
+    // Only the identity that left: a machine enrolled since holds another one.
+    let machine = get_str(local, keys::MACHINE_ID)?;
+    let same = machine.as_deref() == Some(record.machine.to_string().as_str())
+        && get_str(local, keys::CLUSTER_ID)?.as_deref()
+            == Some(record.cluster_id.to_string().as_str());
+    if record.forgotten || (machine.is_some() && !same) {
+        return Ok(false);
+    }
+    {
+        let mut conn = local
+            .conn
+            .lock()
+            .map_err(|_| Error::internal("local.db lock poisoned"))?;
+        let tx = conn.transaction()?;
+        tx.execute("DELETE FROM identity WHERE key <> ?1", [keys::LEFT])?;
+        for table in CLUSTER_LOCAL_TABLES {
+            tx.execute_batch(&format!("DELETE FROM {table};"))?;
+        }
+        tx.commit()?;
+    }
+    for db in [
+        cfg.raft_db(),
+        cfg.state_db(),
+        cfg.data_dir.join("snapshot.db"),
+        cfg.data_dir.join("usage.db"),
+    ] {
+        remove_db(&db);
+    }
+    for file in [
+        cfg.data_dir.join("overlay.key"),
+        cfg.tls_dir().join("ca.pem"),
+    ] {
+        if let Err(e) = std::fs::remove_file(&file)
+            && e.kind() != std::io::ErrorKind::NotFound
+        {
+            tracing::warn!(path = %file.display(), error = %e, "could not remove a file of the cluster left");
+        }
+    }
+    // `machine::joblogs`' directory.
+    let logs = cfg.data_dir.join("job-logs");
+    if let Err(e) = std::fs::remove_dir_all(&logs)
+        && e.kind() != std::io::ErrorKind::NotFound
+    {
+        tracing::warn!(path = %logs.display(), error = %e, "could not remove the job logs of the cluster left");
+    }
+    record.forgotten = true;
+    put_left(local, &record)?;
+    tracing::info!(
+        machine = %record.machine,
+        cluster = %record.cluster_id,
+        "this machine left the cluster: its identity and cluster files are forgotten"
+    );
+    Ok(true)
+}
+
+/// Records that the host's cluster network was removed (`machine::leave::release_host`).
+pub fn mark_host_released(local: &crate::local::LocalHandle) -> Result<()> {
+    match left_record(local)? {
+        Some(mut r) if !r.host_released => {
+            r.host_released = true;
+            put_left(local, &r)
+        }
+        _ => Ok(()),
+    }
 }
 
 /// `nca init --name NAME --advertise ADDR [--pod-cidr CIDR] [--machine-prefix N] [--restore FILE]`.
@@ -50,15 +223,51 @@ pub struct InitOptions {
     pub restore: Option<PathBuf>,
     #[serde(default)]
     pub restore_authority: Option<RestoreAuthorityInput>,
+    /// (1.1.0) `nca init --admin-san`: the cluster-wide admin certificate SANs (v2.md §3.4),
+    /// committed as `cluster_config.admin_sans`. Empty on a restore keeps the backup's list.
+    #[serde(default)]
+    pub admin_sans: Vec<String>,
+    /// (1.1.0, P6) `nca init --reserve-cpu/--reserve-memory/--reserve-disk`.
+    #[serde(default)]
+    pub reserve: ReserveRequest,
 }
 
-/// What `nca init` prints once.
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+/// What `nca init` prints once. `api_key` is the complete admin key (v2.md §11.13); `Debug`
+/// never shows it.
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct InitResult {
     pub cluster_id: uuid::Uuid,
     pub machine: MachineId,
-    pub admin_token: String,
+    pub api_key: String,
     pub ca_fingerprint: String,
+}
+
+impl std::fmt::Debug for InitResult {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("InitResult")
+            .field("cluster_id", &self.cluster_id)
+            .field("machine", &self.machine)
+            .field("api_key", &auth::keys::redact(&self.api_key))
+            .field("ca_fingerprint", &self.ca_fingerprint)
+            .finish()
+    }
+}
+
+/// The names this machine's admin certificate adds to its advertise IP and addresses
+/// (v2.md §3.4): the cluster-wide list, the machine's own `--admin-san`, the configured
+/// `NodeConfig::admin_sans` and the IP the listener is bound to unless unspecified.
+fn machine_admin_sans(
+    cfg: &crate::NodeConfig,
+    cluster: &[String],
+    own: &[String],
+) -> Result<Vec<String>> {
+    let mut all: Vec<String> = cluster.to_vec();
+    all.extend(own.iter().cloned());
+    all.extend(cfg.admin_sans.iter().cloned());
+    if !cfg.listen.ip().is_unspecified() {
+        all.push(cfg.listen.ip().to_string());
+    }
+    auth::admin_cert::normalize_sans(&all)
 }
 
 // ───────────────────────────── identity in local.db ─────────────────────────────
@@ -125,6 +334,9 @@ pub fn load_identity(local: &crate::local::LocalHandle) -> Result<Option<Identit
             },
             data_key,
         },
+        admin_sans: get_str(local, keys::ADMIN_SANS)?
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default(),
     }))
 }
 
@@ -189,7 +401,18 @@ fn store_identity(
     }
     local.put(keys::BLOCK, block.to_string().as_bytes())?;
     local.put(keys::ADVERTISE, advertise.to_string().as_bytes())?;
+    local.put(keys::ADMIN_SANS, &serde_json::to_vec(&id.admin_sans)?)?;
     store_voters(local, voters)?;
+    local.put(
+        keys::DATA_FORMAT,
+        crate::state::STATE_FORMAT.to_string().as_bytes(),
+    )?;
+    // A cluster this machine left before is history once it is enrolled again.
+    local
+        .conn
+        .lock()
+        .map_err(|_| Error::internal("local.db lock poisoned"))?
+        .execute("DELETE FROM identity WHERE key = ?1", [keys::LEFT])?;
     local.put(keys::MACHINE_ID, id.machine.to_string().as_bytes())?;
     Ok(())
 }
@@ -246,34 +469,50 @@ pub(crate) fn filesystem_free(path: &Path) -> std::io::Result<u64> {
     Ok(u64::try_from(free).unwrap_or(u64::MAX))
 }
 
-/// What this machine says about itself at enrolment.
+/// What this machine says about itself at enrolment: its local measurements (no cloud
+/// metadata) and the configured reservation. Enrolment itself uses [`measured_info`].
 pub fn machine_info(cfg: &crate::NodeConfig, advertise: SocketAddr) -> MachineInfo {
-    let cpus = std::thread::available_parallelism()
-        .map(|n| n.get() as u64)
-        .unwrap_or(1);
-    let disk_bytes = filesystem_size(&cfg.data_dir).unwrap_or_else(|error| {
-        tracing::warn!(path = %cfg.data_dir.display(), %error, "could not measure machine disk capacity");
-        0
-    });
-    let capacity = Quantity {
-        cpu_milli: cpus * 1000,
-        memory_bytes: read_meminfo_total(),
-        disk_bytes,
-        gpu: 0,
-    };
-    // Reserve 100 millicores, 256 MiB of memory and one tenth of the data filesystem.
-    let allocatable = Quantity {
-        cpu_milli: capacity.cpu_milli.saturating_sub(100),
-        memory_bytes: capacity.memory_bytes.saturating_sub(256 << 20),
-        disk_bytes: capacity.disk_bytes - capacity.disk_bytes.div_ceil(10),
-        ..capacity
-    };
-    #[cfg(feature = "integration-faults")]
-    let allocatable = if std::env::var_os("NCA_FIXTURE_NO_MACHINE_RESERVE").is_some() {
-        capacity
-    } else {
-        allocatable
-    };
+    let facts = crate::machine::facts::measure_local(&cfg.data_dir);
+    machine_info_with(cfg, advertise, facts, cfg.reserve.clone())
+}
+
+/// The reservation overrides in force on this machine: those given at enrolment (kept in
+/// `local.db`), else the daemon configuration's.
+pub fn effective_reserve(cfg: &crate::NodeConfig, local: &crate::local::LocalHandle) -> Reserve {
+    local
+        .get(keys::RESERVE)
+        .ok()
+        .flatten()
+        .and_then(|raw| serde_json::from_slice::<Reserve>(&raw).ok())
+        .unwrap_or_default()
+        .or(&cfg.reserve)
+}
+
+/// (1.1.0, P6) What this machine says about itself at `nca init` / `nca join`: measured
+/// facts (cloud metadata included) and the reservation overrides `reserve`, which are kept
+/// in `local.db` for every later start.
+pub async fn measured_info(
+    cfg: &crate::NodeConfig,
+    local: &crate::local::LocalHandle,
+    advertise: SocketAddr,
+    reserve: &ReserveRequest,
+) -> Result<MachineInfo> {
+    let reserve = reserve.to_reserve()?;
+    local.put(keys::RESERVE, &serde_json::to_vec(&reserve)?)?;
+    let reserve = reserve.or(&cfg.reserve);
+    let facts = crate::machine::facts::measure(&cfg.data_dir, cfg.metadata_url.as_deref()).await;
+    Ok(machine_info_with(cfg, advertise, facts, reserve))
+}
+
+/// [`MachineInfo`] from measured `facts` and the reservation overrides `reserve`.
+pub fn machine_info_with(
+    cfg: &crate::NodeConfig,
+    advertise: SocketAddr,
+    facts: MachineFacts,
+    reserve: Reserve,
+) -> MachineInfo {
+    let capacity = crate::state::machines::measured_capacity(&facts, &Quantity::default());
+    let allocatable = crate::state::machines::system_allocatable(&capacity, &reserve);
     let mut labels = cfg.labels.clone();
     if cfg.ingress {
         labels.insert("ingress".to_string(), "true".to_string());
@@ -290,6 +529,8 @@ pub fn machine_info(cfg: &crate::NodeConfig, advertise: SocketAddr) -> MachineIn
         labels,
         cell: cfg.cell.clone(),
         ingress: cfg.ingress,
+        facts,
+        reserve,
     }
 }
 
@@ -331,6 +572,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
     if opts.advertise.ip().is_unspecified() {
         return Err(Error::invalid("advertise must be a reachable address"));
     }
+    let admin_sans = auth::admin_cert::normalize_sans(&opts.admin_sans)?;
     let authority = match (&opts.restore, &opts.restore_authority) {
         (Some(_), Some(input)) => Some(recovery::verify(input)?),
         (Some(_), None) => {
@@ -397,17 +639,19 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
         install_id(local)?
     };
     let cert = keys.ca.issue(predicted, &[opts.advertise.ip()])?;
-    let identity = Identity {
+    let mut identity = Identity {
         machine: predicted,
         install_id: install,
         cluster: cluster_id,
         cert,
         keys,
+        admin_sans: Vec::new(),
     };
     let tls = auth::PeerTls::new(&identity)?;
     // An unenrolled machine can have files from an earlier interrupted init.
     let raft_db = cfg.raft_db();
     let state_db = cfg.state_db();
+    let restoring = staged_restore.is_some();
     if let Some(stage) = staged_restore {
         reset_local_restore_trust(local, &cfg.data_dir)?;
         // The backup and identity are ready. Replace the main state file in one
@@ -432,7 +676,9 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
         let _ = std::fs::remove_file(cfg.data_dir.join("snapshot.db"));
     }
     let store = crate::state::StateStore::open(&state_db)?;
-    let raft = crate::raft::RaftHandle::start(cfg.clone(), predicted, tls, store, true).await?;
+    let reader = store.reader();
+    let raft =
+        crate::raft::RaftHandle::start(cfg.clone(), predicted, tls, store.clone(), true).await?;
     let result = async {
         raft.wait_leader(cfg.election_timeout_max * 5)
             .await
@@ -467,6 +713,22 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
         } else if settings.is_some() {
             return Err(Error::unavailable("new Raft group has no membership index"));
         }
+        // (1.1.0) The cluster-wide admin SANs (v2.md §3.4); a restore without
+        // `--admin-san` keeps the backup's list.
+        if !admin_sans.is_empty() {
+            commit(
+                &raft,
+                Command::SetClusterConfig {
+                    key: crate::state::cluster_config::ADMIN_SANS.to_string(),
+                    value: serde_json::json!(admin_sans),
+                },
+            )
+            .await?;
+        }
+        let cluster_sans = reader.admin_sans()?;
+        if restoring {
+            restart_handler_runs(&raft, &reader, predicted).await?;
+        }
         // This machine enrols with a single-use join token like any other.
         let join = auth::generate_token();
         let at = now_ms();
@@ -479,10 +741,11 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
                 expires_at: Some(at + 10 * 60_000),
                 uses_left: Some(1),
                 scoped_role: None,
+                v2: None,
             },
         )
         .await?;
-        let info = machine_info(&cfg, opts.advertise);
+        let info = measured_info(&cfg, local, opts.advertise, &opts.reserve).await?;
         let block = match commit(
             &raft,
             Command::RegisterMachine {
@@ -517,7 +780,9 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
             },
         )
         .await?;
-        let admin = auth::generate_token();
+        // (1.1.0) The admin API key, active at once: it goes back over the local socket only
+        // (v2.md §3.1: shown once, by `nca init`).
+        let admin = auth::keys::issue_key(cluster_id, &identity.keys.ca.cert_pem);
         commit(
             &raft,
             Command::PutToken {
@@ -527,22 +792,35 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
                 expires_at: None,
                 uses_left: None,
                 scoped_role: None,
+                v2: Some(TokenV2 {
+                    scope: "admin".to_string(),
+                    state: TokenState::Active,
+                    labels: Labels::new(),
+                    created_by: None,
+                    pending_until: None,
+                    sealed_response: None,
+                    run: None,
+                }),
             },
         )
         .await?;
-        Ok::<_, Error>((block, admin))
+        Ok::<_, Error>((block, admin, cluster_sans))
     }
     .await;
     let shut = raft.shutdown().await;
-    let (block, admin) = result?;
+    let (block, admin, cluster_sans) = result?;
     shut?;
+    if restoring {
+        seal_restored_log(&cfg, store).await?;
+    }
+    identity.admin_sans = machine_admin_sans(&cfg, &cluster_sans, &[])?;
     write_ca_pem(&cfg, &identity.keys.ca.cert_pem)?;
     store_identity(local, &identity, block, opts.advertise, &[opts.advertise])?;
     tracing::info!(machine = %predicted, cluster = %cluster_id, "cluster initialised");
     Ok(InitResult {
         cluster_id,
         machine: predicted,
-        admin_token: admin.bearer,
+        api_key: admin.into_value(),
         ca_fingerprint: identity.keys.ca.fingerprint(),
     })
 }
@@ -585,6 +863,44 @@ fn remove_db(path: &Path) {
     }
 }
 
+/// A restore starts a new Raft group over a `state.db` that already holds the cluster: none
+/// of that state is in the new group's log, which begins at index 0. A machine that joins
+/// catches up from the leader, and with nothing purged the leader sends it that log from
+/// index 0, so the joiner applied the new entries over an empty database: its state diverged
+/// from the leader's, and the first entry whose apply needs a protocol the restored state
+/// had activated (a worker's `RecordPodStart`, "worker receipts are inactive") was a storage
+/// fault, which crash-looped the joiner (the 1.0.0 restore-then-join defect). Every
+/// activation flag (`state_meta` worker, route and volume receipts, lifecycle events,
+/// suspicion, idle episodes, pod restarts, cell transitions, scoped roles, the cron and
+/// webhook protocols) had the same fault: they are activated by an entry of the group that
+/// first ran them, and a restored group never commits that entry again.
+///
+/// So the restored state becomes the group's starting point: once init's entries are
+/// applied (the Raft instance is stopped), the applied state is cut as the group's snapshot
+/// and the log is purged up to it. The leader then sends that snapshot to every joiner
+/// before any entry, exactly as to a machine that joins after a log compaction.
+async fn seal_restored_log(cfg: &crate::NodeConfig, store: crate::state::StateStore) -> Result<()> {
+    use openraft::storage::{RaftLogStorage, RaftSnapshotBuilder, RaftStateMachine};
+    let mut log = crate::raft::LogStore::open(&cfg.raft_db())?;
+    let mut machine =
+        crate::raft::StateMachine::open(store, log.clone(), cfg.data_dir.clone()).await?;
+    let (applied, _) = machine.applied_state().await?;
+    let applied =
+        applied.ok_or_else(|| Error::internal("the restored Raft group applied no entry"))?;
+    let snapshot = machine
+        .get_snapshot_builder()
+        .await
+        .build_snapshot()
+        .await?;
+    if snapshot.snapshot.0.is_empty() || snapshot.meta.last_log_id.as_ref() != Some(&applied) {
+        return Err(Error::internal(
+            "the restored state could not be written as the group's first snapshot",
+        ));
+    }
+    log.purge(applied).await?;
+    Ok(())
+}
+
 // ───────────────────────────── join ─────────────────────────────
 
 /// `nca join --peer ADDR --token-stdin [--cell CELL] [--ingress]`.
@@ -597,6 +913,13 @@ pub struct JoinOptions {
     /// `nca join --advertise`; derived from the route to `peer` when absent.
     #[serde(default)]
     pub advertise: Option<SocketAddr>,
+    /// (1.1.0) `nca join --admin-san`: this controller's own admin certificate SANs, on top of
+    /// the cluster-wide list it receives (v2.md §3.4). Unused on a worker.
+    #[serde(default)]
+    pub admin_sans: Vec<String>,
+    /// (1.1.0, P6) `nca join --reserve-cpu/--reserve-memory/--reserve-disk`.
+    #[serde(default)]
+    pub reserve: ReserveRequest,
 }
 
 /// `POST /v1/join` request (join token only).
@@ -629,6 +952,10 @@ struct ControlPlaneJoinKeys {
     ca_key_pem: String,
     worker_ca_key_pem: String,
     data_key: String,
+    /// (1.1.0) The cluster-wide admin SANs (`cluster_config.admin_sans`), copied to every
+    /// controller that joins.
+    #[serde(default)]
+    admin_sans: Vec<String>,
 }
 
 impl std::fmt::Debug for JoinResponse {
@@ -650,6 +977,7 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
     if let Some(id) = get_str(local, keys::MACHINE_ID)? {
         return id.parse();
     }
+    let own_admin_sans = auth::admin_cert::normalize_sans(&opts.admin_sans)?;
     let install = install_id(local)?;
     let private_key = match get_str(local, keys::KEY)? {
         Some(key) => key,
@@ -681,7 +1009,7 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
     cfg.ingress = opts.ingress || cfg.ingress;
     let req = JoinRequest {
         install_id: install,
-        info: machine_info(&cfg, advertise),
+        info: measured_info(&cfg, local, advertise, &opts.reserve).await?,
         csr_pem: auth::machine_csr(&private_key)?,
     };
     let body = serde_json::to_value(&req)?;
@@ -702,7 +1030,7 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
                 tls: Some(tls.clone()),
                 bind: crate::api::client::listen_bind(node.cfg.listen),
             };
-            let call = client.request::<JoinResponse>("POST", "/v1/join", Some(&body), &[]);
+            let call = client.request::<JoinResponse>("POST", "/v2/join", Some(&body), &[]);
             match tokio::time::timeout(Duration::from_secs(30), call).await {
                 Ok(Ok(r)) => {
                     resp = Some(r);
@@ -716,11 +1044,24 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
                             | ErrorCode::Invalid
                             | ErrorCode::Conflict
                             | ErrorCode::Gone
+                            | ErrorCode::IncompatibleApi
                     ) =>
                 {
                     return Err(e);
                 }
-                Ok(Err(e)) => last = e,
+                Ok(Err(e)) => {
+                    // A peer whose certificate the token's pinned CA did not sign answers the
+                    // same way every time: the token is not this cluster's. Fail now.
+                    if foreign_ca(&tls, client.bind, *addr).await {
+                        return Err(Error::forbidden(format!(
+                            "the join token does not belong to this cluster or is no longer \
+                             valid: the peer {addr} presented a certificate from another \
+                             cluster CA (a token issued before a restore, or by another \
+                             cluster); create a new token with nca machine invite"
+                        )));
+                    }
+                    last = e
+                }
                 Err(_) => last = Error::unavailable("join request timed out"),
             }
         }
@@ -769,6 +1110,10 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
                 .map(|keys| auth::key32_from_b64(&keys.data_key).map(DataKey))
                 .transpose()?,
         },
+        admin_sans: match &r.control_plane {
+            Some(keys) => machine_admin_sans(&node.cfg, &keys.admin_sans, &own_admin_sans)?,
+            None => Vec::new(),
+        },
     };
     auth::PeerTls::new(&identity)?;
     write_ca_pem(&node.cfg, &identity.keys.ca.cert_pem)?;
@@ -777,11 +1122,55 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
     Ok(r.machine)
 }
 
-/// Serving side of `POST /v1/join` (rule "Join"): one identity per `install_id`.
+/// Whether the peer at `addr` completes a TCP connection but presents a certificate that the
+/// join token's pinned CA (`tls`) did not issue: the token belongs to another cluster, or to
+/// this cluster before a restore gave it a new CA. A peer that is down or slow is `false`.
+async fn foreign_ca(
+    tls: &std::sync::Arc<rustls::ClientConfig>,
+    bind: Option<std::net::IpAddr>,
+    addr: std::net::SocketAddr,
+) -> bool {
+    use rustls::CertificateError;
+    let Ok(name) = rustls::pki_types::ServerName::try_from(addr.ip().to_string()) else {
+        return false;
+    };
+    let probe = async {
+        let tcp = crate::api::client::connect_tcp(bind, addr).await?;
+        tokio_rustls::TlsConnector::from(tls.clone())
+            .connect(name, tcp)
+            .await
+    };
+    match tokio::time::timeout(Duration::from_secs(10), probe).await {
+        Ok(Err(e)) => e
+            .get_ref()
+            .and_then(|inner| inner.downcast_ref::<rustls::Error>())
+            .is_some_and(|e| {
+                matches!(
+                    e,
+                    rustls::Error::InvalidCertificate(
+                        CertificateError::UnknownIssuer | CertificateError::BadSignature
+                    )
+                )
+            }),
+        _ => false,
+    }
+}
+
+/// Enrol a machine using the role carried by its join token.
 pub async fn handle_join(
     cluster: &crate::NodeCluster,
     token_bearer: &str,
     req: JoinRequest,
+) -> Result<JoinResponse> {
+    handle_join_for_role(cluster, token_bearer, req, None).await
+}
+
+/// Serving side of enrolment (rule "Join"): one identity per `install_id`.
+pub(crate) async fn handle_join_for_role(
+    cluster: &crate::NodeCluster,
+    token_bearer: &str,
+    mut req: JoinRequest,
+    expected_role: Option<crate::v2::wire::MachineRole>,
 ) -> Result<JoinResponse> {
     let raft = cluster
         .raft
@@ -792,9 +1181,25 @@ pub async fn handle_join(
         .ok_or_else(|| Error::unavailable("this machine holds no Raft state; try a voter"))?;
     validate_info(&req.info)?;
     raft.read_barrier().await?;
+    // The lookup refuses inactive tokens. A token's role is fixed at issuance, and registration
+    // rechecks the token and charges the use in the state transaction.
     let (token_id, row) = auth::lookup_bearer(state, token_bearer)?;
-    if !auth::Role::parse(&row.role).is_join() {
-        return Err(Error::forbidden("only a join token may enrol a machine"));
+    use crate::v2::wire::MachineRole;
+    let token_role = match auth::Role::parse(&row.role) {
+        auth::Role::Join => MachineRole::Worker,
+        auth::Role::JoinControlPlane => MachineRole::Controller,
+        _ => return Err(Error::forbidden("only a join token may enrol a machine")),
+    };
+    if expected_role.is_some_and(|role| role != token_role) {
+        return Err(Error::forbidden(
+            "join token does not allow the requested machine role",
+        ));
+    }
+    // Labels of a worker invite apply to every machine that joins with it (v2.md §11.4).
+    if let Some(record) = state.token_record(&token_id)? {
+        for (k, v) in record.labels {
+            req.info.labels.insert(k, v);
+        }
     }
     let recipient_key = auth::csr_key_id(&req.csr_pem)?;
     let existing = state.machine_by_install_id(req.install_id)?;
@@ -872,6 +1277,7 @@ pub async fn handle_join(
                 ca_key_pem: keys.ca.key_pem.clone(),
                 worker_ca_key_pem: keys.worker_ca.key_pem.clone(),
                 data_key: auth::b64(&keys.vault_key()?.0),
+                admin_sans: state.admin_sans()?,
             })
         } else {
             None
@@ -1013,13 +1419,27 @@ fn decide_after(
         .collect();
     let staying_voters = membership.voters.len() - leaving.len();
     let ready = membership.learners.iter().copied().find(|l| caught_up(*l));
-    // 2. Replace a leaving voter: promote a caught-up standby first, then remove it.
+    // 2. Replace a leaving voter: promote a caught-up standby first, then remove it. Without
+    // a standby that can take the seat the leaving voter still goes, as long as a voter
+    // stays: a leave never waits for a machine that may never come (`RaftHandle::remove`
+    // re-checks that the voters left keep a healthy quorum, and the leave itself was
+    // refused if it would not).
     if !leaving.is_empty() {
-        if staying_voters < target.max(1) {
-            if let Some(l) = ready {
-                return VoterAction::Promote(l);
-            }
-        } else if let Some(v) = leaving.first() {
+        if staying_voters < target.max(1)
+            && let Some(l) = ready
+        {
+            return VoterAction::Promote(l);
+        }
+        // A draining voter keeps its seat unless a standby replaces it (above).
+        let gone = |v: &MachineId| rec(*v).is_none_or(|m| m.state == OperationalState::Leaving);
+        let next = if staying_voters >= target.max(1) {
+            leaving.first()
+        } else if staying_voters >= 1 {
+            leaving.iter().find(|v| gone(v))
+        } else {
+            None
+        };
+        if let Some(v) = next {
             return VoterAction::RemoveVoter(*v);
         }
     } else if membership.voters.len() < target {
@@ -1070,6 +1490,34 @@ impl crate::leader::LeaderTask for VoterTask {
         );
         let r = match &action {
             VoterAction::Nothing => Ok(()),
+            // A leader that leaves hands leadership to a staying voter first; the new leader's
+            // voter task then removes it.
+            VoterAction::RemoveVoter(id) if *id == ctx.me => {
+                let staying = |v: &MachineId| {
+                    machines.iter().any(|m| {
+                        m.id == *v
+                            && m.joined
+                            && m.reachable
+                            && matches!(
+                                m.state,
+                                OperationalState::Active | OperationalState::Cordoned
+                            )
+                    })
+                };
+                match membership
+                    .voters
+                    .iter()
+                    .find(|v| **v != ctx.me && staying(v) && raft.is_caught_up(**v))
+                {
+                    Some(to) => {
+                        tracing::info!(to = %to, "leaving leader hands leadership over");
+                        ctx.raft.transfer_leader(*to).await
+                    }
+                    None => Err(Error::unavailable(
+                        "the leaving leader waits for a caught-up voter to hand leadership to",
+                    )),
+                }
+            }
             VoterAction::RemoveLearner(id) | VoterAction::RemoveVoter(id) => {
                 ctx.raft.remove(*id).await
             }
@@ -1097,7 +1545,9 @@ impl crate::leader::LeaderTask for VoterTask {
 /// Backup-only cluster ID and vault key. Signing keys remain on the control plane.
 const BACKUP_KEYS_TABLE: &str = "nca_backup_keys";
 
-/// `nca cluster backup FILE`: snapshot the data with mode 0600 from the first byte.
+/// `nca cluster backup FILE`: snapshot the data with mode 0600 from the first byte, then seal
+/// it with the trailer that names its format and carries the SHA-256 of its content
+/// ([`backup_file`], DECISIONS 37). The file appears at `path` only once it is complete.
 pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Result<()> {
     let state = cluster
         .group_state()
@@ -1136,7 +1586,7 @@ pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Res
             )?;
         }
         drop(b);
-        std::fs::File::open(&stage.0)?.sync_all()?;
+        backup_file::seal(&stage.0)?;
         match std::fs::hard_link(&stage.0, path) {
             Ok(()) => Ok(()),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
@@ -1165,6 +1615,10 @@ impl Drop for StagedRestore {
 
 /// Validate and prepare a private copy on the destination filesystem. The live
 /// database is published only after the copy and restored identity are ready.
+///
+/// The file's trailer, length and checksum are verified before anything is written under
+/// `data_dir` ([`backup_file::verify`], DECISIONS 37); the copy hashes the content again, so a
+/// file that changes in between is refused as well, and its staged copy goes with the refusal.
 fn prepare_restore(
     file: &Path,
     data_dir: &Path,
@@ -1174,10 +1628,11 @@ fn prepare_restore(
         return Err(Error::not_found("backup file not found"));
     }
     let mut source = std::fs::File::open(file)?;
+    let verified = backup_file::verify(&mut source)?;
     let path = data_dir.join(format!(".restore-{}.db", uuid::Uuid::new_v4()));
     let mut copy = create_private_db(&path)?;
     let stage = StagedRestore(path);
-    std::io::copy(&mut source, &mut copy)?;
+    backup_file::copy_content(&mut source, &verified, &mut copy)?;
     drop(copy);
 
     let restored = reset_restored_state(&stage.0, authority)?;
@@ -1207,6 +1662,16 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
     let journal_mode: String = c.query_row("PRAGMA journal_mode = DELETE", [], |row| row.get(0))?;
     if !journal_mode.eq_ignore_ascii_case("delete") {
         return Err(Error::invalid("backup journal mode could not be reset"));
+    }
+    // No migration (DECISIONS 22): a backup of nca 1.0.0 (or of a later format) is refused
+    // before anything is read from it, and nothing is written under the data directory.
+    if let Some(found) = crate::state::foreign_state_format(&c, "main")? {
+        return Err(Error::invalid(crate::state::state_format_refusal(
+            "this backup",
+            found,
+            "restore it with the nca version that wrote it, or create a new cluster with this \
+             version and deploy your apps again",
+        )));
     }
     let get = |k: &str| -> Result<Vec<u8>> {
         c.query_row(
@@ -1289,7 +1754,52 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
         )?
         .execute([key])?;
     }
+    // Every machine record is an old machine, fenced by its tombstone: nothing it held can be
+    // confirmed released any more. Its allocations go now, as in a forced removal, so the
+    // restored leader removes each old machine, empty and leaving, with `machine.left`, and
+    // places its pods again.
+    //
+    // A run whose attempt was in flight there ends exactly once, in this order:
+    // 1. a cron run ends `failed` ("lost in the restore"), done and not retried (DECISIONS 28,
+    //    [`end_lost_cron_runs`]);
+    // 2. every other attempt there becomes `unknown`, as in a forced removal. Those are handler
+    //    attempts: `init` records each one `failed` ([`restart_handler_runs`]), so the handler
+    //    task delivers its event again with a new attempt (at least once, v2.md §15). An
+    //    attempt of any other run is retried by the job pass once its machine is removed, which
+    //    the restored leader does at its first pass. Nothing stays `unknown`.
+    let now = now_ms();
+    end_lost_cron_runs(&tx, now)?;
+    tx.execute(
+        "UPDATE job_run SET state = 'unknown' WHERE state IN ('pending', 'running')
+         AND (id, attempt) IN (SELECT id, attempt FROM job_attempt
+                               WHERE machine IN (SELECT id FROM machine))",
+        [],
+    )?;
+    let pods: std::collections::BTreeSet<(String, String)> = tx
+        .prepare("SELECT DISTINCT instance FROM allocation")?
+        .query_map([], |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?
+        .into_iter()
+        .map(|i| i.parse::<InstanceId>().map(|i| (i.app, i.pod)))
+        .collect::<Result<_>>()?;
+    // Child rows (secret pins, receipts) cascade.
+    tx.execute_batch("DELETE FROM allocation_extra; DELETE FROM allocation;")?;
+    // The rows of a generation that is no longer held nor current go with its last
+    // allocation (`state::db::delete_alloc`); a job attempt's pod name holds a `.`.
+    for (app, pod) in pods.iter().filter(|(_, pod)| !pod.contains('.')) {
+        for table in ["generation_digest", "pinned_secret"] {
+            tx.execute(
+                &format!(
+                    "DELETE FROM {table} WHERE app = ?1 AND pod = ?2 AND NOT EXISTS (
+                         SELECT 1 FROM resource WHERE kind = 'pod' AND app = ?1 AND name = ?2
+                         AND generation <= {table}.generation)"
+                ),
+                rusqlite::params![app, pod],
+            )?;
+        }
+    }
     crate::state::webhook::reset_for_new_group(&tx)?;
+    reset_machine_bound_state(&tx, now)?;
     let pagination_epoch = (uuid::Uuid::new_v4().as_u128() % i64::MAX as u128) as i64 + 1;
     let authorization_epoch = i64::try_from(authority.authorization_epoch)
         .map_err(Error::internal)?
@@ -1311,4 +1821,225 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
         cluster_id,
         max_machine,
     })
+}
+
+/// What a restore keeps and what it resets, table by table (1.1.0 state).
+///
+/// Kept, because it is what the cluster is: the declarations and their history (`resource`,
+/// `revision`, `app_decl`, `decl`, `revision_v2`, `deployment`, `rollout_state`,
+/// `generation_digest`, `pinned_secret`, `pod_scale_clock`, `handler`), secrets and their
+/// versions and registry logins (`secret`, `secret_version`, `secret_version_floor`,
+/// `secret_meta`; the data key comes with the backup), `cluster_config` (the cluster-wide
+/// admin SANs among it), `price_sheet`, usage (`usage_days`, `usage_run`, `usage_report`,
+/// `usage_volume`), the event log and every counter in `state_meta` (event, machine,
+/// shortage and revision sequences never go back), cron runs and occurrences (`run`,
+/// `job_run`, `cron_run`, `cron_occurrence`), handler cursors and deliveries, webhook cursors,
+/// delivery log and dead letters (webhooks and handlers deliver at least once, so events after
+/// the backup's cursors are delivered again), volumes (`volume_v2` with its provisioned disks
+/// and pending request, `volume_gone`, `volume_home`: a retained volume stays `retained` and a
+/// provisioned one is neither deleted nor created again), and the machine records with their
+/// blocks until the restored leader removes them.
+///
+/// Reset in [`reset_restored_state`]: credentials and trust (every token, including join
+/// tokens and per-run handler keys, machine identities and overlay keys; the restored cluster
+/// has new signing roots, see [`init`]), Raft positions, and the old machines' membership:
+/// every machine record is `leaving`, not joined and committed unreachable, and is fenced by
+/// a tombstone. No old machine is listed (`GET /v2/machines` skips tombstoned records,
+/// DECISIONS 27 and 40). A fenced machine never reports again, so its allocations are released
+/// at once, as in a forced removal, and the restored leader removes each old machine as an
+/// empty leaving machine (`machine.left`), exactly as a forced removal does
+/// (`state::machines::remove`):
+///
+/// - its stateless pods are placed again on machines as they join;
+/// - a slot of a declared local persistent volume whose data was on it keeps its `volume_home`
+///   naming the machine that is gone, so the slot stays pending and its volume status says the
+///   data was on a machine that is gone (way out: remove the volume or the app and declare it
+///   again; G14, FT-304);
+/// - an external disk attached to it is detached through the volume protocol's request (forced,
+///   since the machine is gone) and attached to the slot's new machine only once it is
+///   detached, so no two machines ever hold one disk.
+///
+/// Runs in flight on the old machines end once each (see [`reset_restored_state`]): cron runs
+/// `failed` with [`RUN_LOST_IN_RESTORE`] ([`end_lost_cron_runs`]), handler attempts `failed` in
+/// [`init`] so their event is delivered again.
+///
+/// Reset here, because it describes machines that are no longer members or a moment that has
+/// passed: idempotency records (bound to tokens that no longer exist), SWIM suspicion and idle
+/// episodes of the old machines, open shortage episodes (the restored leader opens new ones,
+/// with new ids, for what is pending in the restored cluster), running drain episodes
+/// (failed: the machine is leaving), the open usage meters of the old machines (closed at
+/// their last settled report: nothing is invented for the time between the backup and the
+/// restore), and the resume cursor of every cron of the API (moved to now, so missed
+/// occurrences are skipped, never replayed).
+fn reset_machine_bound_state(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()> {
+    tx.execute_batch(
+        "DELETE FROM idempotency;
+         DELETE FROM machine_suspicion;
+         DELETE FROM machine_idle_episode;
+         UPDATE usage_meter SET released_ms = settled_ms WHERE released_ms IS NULL;",
+    )?;
+    tx.execute(
+        "UPDATE shortage SET closed_at = ?1 WHERE closed_at IS NULL",
+        [now],
+    )?;
+    tx.execute(
+        "UPDATE drain_episode SET state = ?1, message = ?2, finished_at = ?3 WHERE state = ?4",
+        rusqlite::params![
+            crate::state::drain::FAILED,
+            "the cluster was restored from a backup",
+            now,
+            crate::state::drain::RUNNING
+        ],
+    )?;
+    // The engine key of a cron of the API is `<app_id>/<cron_id>`, or `_crons/<cron_id>`
+    // without an app (`state::decl_cron::CronDecl::key`). A paused cron stays paused; its
+    // resume moves the cursor again.
+    tx.execute(
+        "INSERT INTO cron_state (cron, paused, cursor)
+         SELECT COALESCE(json_extract(declared, '$.app_id'), '_crons') || '/' || id, 0, ?1
+         FROM decl WHERE kind = 'cron'
+         ON CONFLICT(cron) DO UPDATE SET cursor = MAX(cursor, excluded.cursor)",
+        [now],
+    )?;
+    Ok(())
+}
+
+/// The message of a cron run whose attempt was lost in a restore (DECISIONS 28).
+const RUN_LOST_IN_RESTORE: &str = "the run was lost in the restore: its attempt was running on a \
+     machine of the cluster before the restore and is not retried";
+
+/// DECISIONS 28: a cron run of the API whose latest attempt was placed on a machine of the old
+/// cluster (every machine record is one) never hears from it again. That attempt and its run
+/// end `failed` with [`RUN_LOST_IN_RESTORE`]: no retry (the run is done) and no replay of
+/// missed occurrences (the cursor moves in [`reset_machine_bound_state`]). The run ends once:
+/// `run.failed` is recorded here as `apply` records it when a run ends (`state::decl_cron`
+/// `sync_run`), and a finished run never changes again. The attempt's allocation goes with
+/// it, as when an attempt ends in apply; its usage meter is closed with the old machines'. An
+/// attempt already `unknown` in the backup (its machine was committed unreachable) is lost
+/// the same way. A run whose next attempt was not placed yet is left to the job pass of the
+/// restored cluster.
+fn end_lost_cron_runs(tx: &rusqlite::Transaction<'_>, now: Millis) -> Result<()> {
+    let lost: Vec<(String, String, String, String, i64, Option<String>)> = {
+        let mut st = tx.prepare(
+            "SELECT r.id, r.app, r.job, c.cron_id, j.attempt, a.machine FROM run r
+             JOIN cron_run c ON c.id = r.id
+             JOIN job_run j ON j.id = r.id
+               AND j.attempt = (SELECT MAX(attempt) FROM job_run WHERE id = r.id)
+             JOIN job_attempt a ON a.id = r.id AND a.attempt = j.attempt
+             WHERE r.done = 0 AND a.machine IS NOT NULL
+               AND j.state IN ('pending', 'running', 'unknown')
+               AND c.state NOT IN ('succeeded', 'failed', 'cancelled')",
+        )?;
+        let rows = st.query_map([], |r| {
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                r.get(2)?,
+                r.get(3)?,
+                r.get(4)?,
+                r.get(5)?,
+            ))
+        })?;
+        rows.collect::<rusqlite::Result<_>>()?
+    };
+    for (run, app, job, cron_id, attempt, machine) in lost {
+        let ordinal = u32::try_from(attempt).map_err(Error::internal)?;
+        // v2.md §12.1: the envelope names the cron's app (none for the engine scope `_crons`
+        // of a cron without one, `state::decl_cron::NO_APP_SCOPE`) and the attempt's machine.
+        let subject_app = (app != "_crons").then(|| app.clone());
+        let data = crate::events::with_subject(
+            serde_json::json!({
+                "run_id": run, "cron_id": cron_id, "attempt": attempt,
+                "exit_code": null, "message": RUN_LOST_IN_RESTORE,
+            }),
+            subject_app.as_deref(),
+            machine.as_deref(),
+        );
+        let instance = InstanceId::new(app, format!("{job}.{run}"), ordinal).to_string();
+        for sql in [
+            "DELETE FROM allocation WHERE instance = ?1 AND generation = ?2",
+            "DELETE FROM allocation_extra WHERE instance = ?1 AND generation = ?2",
+        ] {
+            tx.execute(sql, rusqlite::params![instance, attempt])?;
+        }
+        tx.execute(
+            "UPDATE job_run SET state = 'failed' WHERE id = ?1 AND attempt = ?2",
+            rusqlite::params![run, attempt],
+        )?;
+        tx.execute("UPDATE run SET done = 1 WHERE id = ?1", [&run])?;
+        tx.execute(
+            "UPDATE cron_run SET state = 'failed', attempt = ?2, finished_at = ?3,
+               exit_code = NULL, message = ?4 WHERE id = ?1",
+            rusqlite::params![run, attempt, now, RUN_LOST_IN_RESTORE],
+        )?;
+        append_restore_event(tx, now, event_type::RUN_FAILED, &data)?;
+    }
+    Ok(())
+}
+
+/// Appends one event to the restored log as `apply` does (`state::db::append_event`): the next
+/// `event_seq`, which never goes back.
+fn append_restore_event(
+    tx: &rusqlite::Transaction<'_>,
+    at: Millis,
+    event_type: &str,
+    data: &serde_json::Value,
+) -> Result<()> {
+    let seq: i64 = tx.query_row(
+        "SELECT COALESCE((SELECT value FROM state_meta WHERE key = 'event_seq'), 0) + 1",
+        [],
+        |r| r.get(0),
+    )?;
+    tx.execute(
+        "INSERT INTO event (seq, type, ts, data) VALUES (?1, ?2, ?3, ?4)",
+        rusqlite::params![seq, event_type, at, data.to_string()],
+    )?;
+    tx.execute(
+        "INSERT INTO state_meta (key, value) VALUES ('event_seq', ?1)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        [seq],
+    )?;
+    Ok(())
+}
+
+/// Handler runs in flight when the backup was taken ran on machines of the old cluster,
+/// which never report to the restored one. Their latest attempt is recorded failed, so the
+/// handler task starts the next attempt of the same delivery on a controller of the restored
+/// cluster with a new per-run key (v2.md §15: the same event, again, for as long as it
+/// applies). Nothing older is delivered again. Runs on the restored machine itself, or not
+/// placed yet, are left to the job pass.
+async fn restart_handler_runs(
+    raft: &crate::raft::RaftHandle,
+    reader: &crate::state::StateReader,
+    me: MachineId,
+) -> Result<()> {
+    let runs = reader.snapshot()?.active_runs;
+    for r in runs {
+        if !crate::state::handlers::is_handler_run_id(&r.run.0) {
+            continue;
+        }
+        let Some(machine) = r.machine.filter(|m| *m != me) else {
+            continue;
+        };
+        if !matches!(
+            r.state,
+            JobRunState::Pending | JobRunState::Running | JobRunState::Unknown
+        ) {
+            continue;
+        }
+        commit(
+            raft,
+            Command::RecordJobAttempt {
+                app: r.app,
+                job: r.job,
+                run: r.run,
+                attempt: r.attempt,
+                state: JobRunState::Failed,
+                machine: Some(machine),
+                cron: r.cron,
+            },
+        )
+        .await?;
+    }
+    Ok(())
 }

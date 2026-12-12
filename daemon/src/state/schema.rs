@@ -45,7 +45,11 @@ CREATE TABLE IF NOT EXISTS allocation (instance TEXT NOT NULL, machine TEXT NOT 
                          changed_at INTEGER NOT NULL,
                          ip TEXT NOT NULL,                                             -- (M0) pod address
                          allocated_at INTEGER NOT NULL,                                -- (A16) names the allocation
-                         PRIMARY KEY (instance, generation));
+                         PRIMARY KEY (instance, generation, allocated_at));
+-- (1.1.0, decision 24) A slot and generation may have two copies while a drain moves it
+-- (surge, then retire); `alloc::allocate` admits a second one only while every other copy is
+-- being retired (stopping, or on a draining or leaving machine). Never two on one machine.
+CREATE UNIQUE INDEX IF NOT EXISTS allocation_copy_on_machine ON allocation (instance, generation, machine);
 CREATE INDEX IF NOT EXISTS allocation_by_machine ON allocation (machine, changed_at);
 CREATE INDEX IF NOT EXISTS machine_by_cell
     ON machine (json_extract(info, '$.cell'), joined, reachable);
@@ -61,7 +65,10 @@ CREATE TABLE IF NOT EXISTS cron_recovery (cron TEXT, version INTEGER, cutoff INT
                          PRIMARY KEY (cron, version, cutoff));
 CREATE TABLE IF NOT EXISTS idempotency (key TEXT PRIMARY KEY, token TEXT NOT NULL, request_hash BLOB NOT NULL,
                          response TEXT NOT NULL, created_at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS token      (id TEXT PRIMARY KEY, hash BLOB NOT NULL, role TEXT NOT NULL, expires_at INTEGER, uses_left INTEGER);
+CREATE TABLE IF NOT EXISTS token      (id TEXT PRIMARY KEY, hash BLOB NOT NULL, role TEXT NOT NULL, expires_at INTEGER, uses_left INTEGER,
+                         -- (1.1.0, P1) v2 credential columns (change-map 2.2); run: per-run handler key
+                         scope TEXT, state TEXT NOT NULL DEFAULT 'active', labels TEXT NOT NULL DEFAULT '{}',
+                         created_by TEXT, pending_until INTEGER, sealed_response BLOB, run TEXT);
 CREATE TABLE IF NOT EXISTS secret     (name TEXT PRIMARY KEY, ciphertext BLOB NOT NULL, version INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS secret_version (
     name TEXT NOT NULL, version INTEGER NOT NULL, ciphertext BLOB NOT NULL, PRIMARY KEY (name, version)
@@ -69,8 +76,9 @@ CREATE TABLE IF NOT EXISTS secret_version (
 CREATE TABLE IF NOT EXISTS secret_version_floor (name TEXT PRIMARY KEY, version INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS allocation_secret_pins (
     instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL, spec TEXT NOT NULL,
-    PRIMARY KEY (instance, generation),
-    FOREIGN KEY (instance, generation) REFERENCES allocation (instance, generation) ON DELETE CASCADE
+    PRIMARY KEY (instance, generation, allocated_at),
+    FOREIGN KEY (instance, generation, allocated_at) REFERENCES allocation (instance, generation, allocated_at)
+        ON DELETE CASCADE
 );
 CREATE TABLE IF NOT EXISTS event      (seq INTEGER PRIMARY KEY, type TEXT NOT NULL, ts INTEGER NOT NULL, data TEXT NOT NULL);
 -- Observed transition markers outlive retention. Only the current blueprint has live targets.
@@ -80,17 +88,24 @@ CREATE TABLE IF NOT EXISTS lifecycle_revision (id INTEGER PRIMARY KEY CHECK (id 
 CREATE TABLE IF NOT EXISTS lifecycle_target (app TEXT PRIMARY KEY, pods TEXT NOT NULL,
                          complete INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS lifecycle_incomplete ON lifecycle_target (app) WHERE complete = 0;
+-- (1.1.0, decision 61) A slot a raised count added to an app, whose pod has not been ready and has
+-- not failed yet: it does not make the app `degraded`. `autoscaled`: added by `ScalePod` (the
+-- autoscaler), not by a deploy or rollback: the app keeps its state while it starts.
+CREATE TABLE IF NOT EXISTS lifecycle_new_slot (app TEXT NOT NULL, pod TEXT NOT NULL, ordinal INTEGER NOT NULL,
+                         autoscaled INTEGER NOT NULL, PRIMARY KEY (app, pod, ordinal));
 CREATE TABLE IF NOT EXISTS machine_suspicion (machine TEXT PRIMARY KEY, incarnation BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS pod_start_receipt (
     instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL,
     PRIMARY KEY (instance, generation, allocated_at),
-    FOREIGN KEY (instance, generation) REFERENCES allocation (instance, generation) ON DELETE CASCADE
+    FOREIGN KEY (instance, generation, allocated_at) REFERENCES allocation (instance, generation, allocated_at)
+        ON DELETE CASCADE
 );
 CREATE TABLE IF NOT EXISTS pod_restart_receipt (
     instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL,
     container TEXT NOT NULL, started_at_nanos INTEGER NOT NULL,
     PRIMARY KEY (instance, generation, allocated_at, container, started_at_nanos),
-    FOREIGN KEY (instance, generation) REFERENCES allocation (instance, generation) ON DELETE CASCADE
+    FOREIGN KEY (instance, generation, allocated_at) REFERENCES allocation (instance, generation, allocated_at)
+        ON DELETE CASCADE
 );
 CREATE TABLE IF NOT EXISTS route_ready_receipt (
     app TEXT NOT NULL, route TEXT NOT NULL, version INTEGER NOT NULL,
@@ -133,7 +148,8 @@ CREATE TABLE IF NOT EXISTS state_meta (key TEXT PRIMARY KEY, value INTEGER NOT N
 CREATE TABLE IF NOT EXISTS raft_meta (key TEXT PRIMARY KEY, value BLOB NOT NULL);
 -- (A2) Tombstones: a removed machine stays removed (RemovedStaysRemoved).
 CREATE TABLE IF NOT EXISTS removed_machine (id TEXT PRIMARY KEY, install_id TEXT UNIQUE);
--- (A2) Reservation columns the allocation table lacks (disk, GPU).
+-- (A2) Reservation columns the allocation table lacks (disk, GPU). One row per slot and
+-- generation, shared by its copies (they reserve the same); it goes with the last copy.
 CREATE TABLE IF NOT EXISTS allocation_extra (instance TEXT NOT NULL, generation INTEGER NOT NULL,
                          disk_bytes INTEGER NOT NULL, gpu INTEGER NOT NULL, PRIMARY KEY (instance, generation));
 -- (A2) capacity.required de-duplication: one event per instance since its last allocation.
@@ -146,8 +162,18 @@ CREATE TABLE IF NOT EXISTS pinned_secret (app TEXT, pod TEXT, generation INTEGER
 -- (A2) Job runs (job_run holds one row per attempt) and attempt placement.
 CREATE TABLE IF NOT EXISTS run (id TEXT PRIMARY KEY, app TEXT NOT NULL, job TEXT NOT NULL, cron TEXT,
                          scheduled_at INTEGER, created_at INTEGER NOT NULL,
-                         stop INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0);
+                         stop INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0,
+                         event_seq INTEGER,                                    -- (1.1.0, P8) handler run
+                         -- (1.1.0, COR-217) a v2 cron run's pinned spec (`state::RunSpec` JSON): what
+                         -- every attempt runs, whatever is deployed after the run was created
+                         spec TEXT);
 CREATE INDEX IF NOT EXISTS run_by_cron ON run (cron, done);
+-- (1.1.0, P4) The public CronRun of a run of a v2 cron (`state/decl_cron.rs`); `run` keeps the engine side.
+CREATE TABLE IF NOT EXISTS cron_run (id TEXT PRIMARY KEY, cron_id TEXT NOT NULL, revision INTEGER NOT NULL,
+                         state TEXT NOT NULL, attempt INTEGER NOT NULL, created_at INTEGER NOT NULL,
+                         started_at INTEGER, finished_at INTEGER, exit_code INTEGER, message TEXT);
+CREATE INDEX IF NOT EXISTS cron_run_by_cron ON cron_run (cron_id, created_at, id);
+CREATE INDEX IF NOT EXISTS cron_run_by_time ON cron_run (created_at, id);
 CREATE TABLE IF NOT EXISTS job_attempt (id TEXT, attempt INTEGER, machine TEXT, started_at INTEGER,
                          PRIMARY KEY (id, attempt));
 -- (A2) Capacity requests (rule Capacity requests). kind: expand or shrink.
@@ -156,11 +182,151 @@ CREATE TABLE IF NOT EXISTS capacity_request (id TEXT PRIMARY KEY, autoscaling TE
                          deadline INTEGER NOT NULL, created_at INTEGER NOT NULL, reason TEXT);
 -- (A2, Webhook spec design bug) A dead letter commits in the AckWebhook entry whose cursor passes it.
 -- (B4, G14) Where the data of an instance's pod-scoped `local` persistent volume lives. `scope` is the
--- app the volume row belongs to ('' for a top-level volume). Dropped with the machine or the volume.
+-- app the volume row belongs to ('' for a top-level volume). Dropped with the volume. A machine's removal
+-- (also the restored leader's removal of an old machine) drops only the rows of volumes no app declares;
+-- a declared volume's row stays, naming the machine that is gone, so its slot stays pending (FT-304).
 CREATE TABLE IF NOT EXISTS volume_home (instance TEXT NOT NULL, scope TEXT NOT NULL, volume TEXT NOT NULL,
                          machine TEXT NOT NULL, PRIMARY KEY (instance, scope, volume));
 CREATE INDEX IF NOT EXISTS volume_home_by_machine ON volume_home (machine);
 CREATE TABLE IF NOT EXISTS webhook_dead_letter (webhook TEXT, seq INTEGER, attempts INTEGER NOT NULL, error TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (webhook, seq));
+-- ───── 1.1.0 (change-map 2.2). `state_meta.state_format` = 2 marks a 1.1.0 database.
+-- extend here: P2 (declarations and history)
+CREATE TABLE IF NOT EXISTS app_decl (app TEXT PRIMARY KEY, incarnation INTEGER NOT NULL, declared TEXT NOT NULL,
+                         normalized_hash BLOB NOT NULL, resolved_images TEXT NOT NULL, revision INTEGER NOT NULL);
+-- kind: connection | cron | webhook | prices
+CREATE TABLE IF NOT EXISTS decl (kind TEXT, id TEXT, declared TEXT NOT NULL, normalized_hash BLOB NOT NULL,
+                         resolved_images TEXT NOT NULL DEFAULT '{}', revision INTEGER NOT NULL, PRIMARY KEY (kind, id));
+CREATE TABLE IF NOT EXISTS revision_v2 (kind TEXT, resource_id TEXT, revision INTEGER, spec TEXT NOT NULL,
+                         resolved_images TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (kind, resource_id, revision));
+-- targets: [{app, incarnation, generation}]
+CREATE TABLE IF NOT EXISTS deployment (seq INTEGER PRIMARY KEY, kind TEXT NOT NULL, resource_id TEXT NOT NULL,
+                         revision INTEGER NOT NULL, targets TEXT NOT NULL, created_at INTEGER NOT NULL);
+-- extend here: P3 (failed only; other rollout states are derived)
+CREATE TABLE IF NOT EXISTS rollout_state (app TEXT, pod TEXT, generation INTEGER, state TEXT NOT NULL,
+                         message TEXT, since INTEGER NOT NULL, PRIMARY KEY (app, pod, generation));
+-- What a machine last reported about one placed pod (`state::rollout::PodDetail`); times in ms.
+-- One row per copy (`allocated_at` names it).
+CREATE TABLE IF NOT EXISTS pod_detail (instance TEXT NOT NULL, generation INTEGER NOT NULL,
+                         allocated_at INTEGER NOT NULL,
+                         created_at INTEGER NOT NULL, status TEXT, message TEXT,
+                         waiting_since INTEGER NOT NULL, ready_since INTEGER,
+                         settled INTEGER NOT NULL DEFAULT 0, exits INTEGER NOT NULL DEFAULT 0,
+                         PRIMARY KEY (instance, generation, allocated_at),
+                         FOREIGN KEY (instance, generation, allocated_at)
+                             REFERENCES allocation (instance, generation, allocated_at)
+                             ON DELETE CASCADE);
+-- An unpromoted replacement in a routed, multi-replica rollout.
+CREATE TABLE IF NOT EXISTS rollout_traffic_hold (instance TEXT NOT NULL, generation INTEGER NOT NULL,
+                         allocated_at INTEGER NOT NULL, reachable_since INTEGER NOT NULL DEFAULT 0,
+                         PRIMARY KEY (instance, generation, allocated_at),
+                         FOREIGN KEY (instance, generation, allocated_at)
+                             REFERENCES allocation (instance, generation, allocated_at)
+                             ON DELETE CASCADE);
+-- (1.1.0, decision 55) The stop gate of a pod that was ready when it was retired. From
+-- `withdrawn_at` (the log index of its stop intent) no view lists its address. Its machine sends
+-- SIGTERM once the gate passed (`passed_at`, the log index that passed it: every other reachable
+-- machine reported a loaded view at or past `withdrawn_at`, or 5 s went by after `withdrawn_ms`)
+-- and its own resolver and proxy are past `withdrawn_at` too. Goes with the allocation.
+CREATE TABLE IF NOT EXISTS stop_gate (instance TEXT NOT NULL, generation INTEGER NOT NULL,
+                         allocated_at INTEGER NOT NULL, machine TEXT NOT NULL,
+                         withdrawn_at INTEGER NOT NULL, withdrawn_ms INTEGER NOT NULL, passed_at INTEGER,
+                         PRIMARY KEY (instance, generation, allocated_at),
+                         FOREIGN KEY (instance, generation, allocated_at)
+                             REFERENCES allocation (instance, generation, allocated_at)
+                             ON DELETE CASCADE);
+CREATE INDEX IF NOT EXISTS stop_gate_by_machine ON stop_gate (machine);
+CREATE INDEX IF NOT EXISTS stop_gate_pending ON stop_gate (withdrawn_at) WHERE passed_at IS NULL;
+CREATE INDEX IF NOT EXISTS stop_gate_passed ON stop_gate (passed_at);
+-- (decision 55) The highest view index each machine reported its resolver and proxy loaded: they
+-- send no new connection to a pod withdrawn at or before it.
+CREATE TABLE IF NOT EXISTS machine_view_loaded (
+    machine TEXT PRIMARY KEY REFERENCES machine(id) ON DELETE CASCADE, idx INTEGER NOT NULL
+);
+-- (1.1.0, decision 57) Pod addresses are handed out next-fit after the machine's last one
+-- (`pod_address_cursor`); a released address (`released_ms`: the releasing entry's time) is not
+-- handed out again for 60 s unless the block has no other free address.
+CREATE TABLE IF NOT EXISTS pod_address_cursor (
+    machine TEXT PRIMARY KEY REFERENCES machine(id) ON DELETE CASCADE, ip TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS released_address (machine TEXT NOT NULL, ip TEXT NOT NULL, released_ms INTEGER,
+                         PRIMARY KEY (machine, ip));
+CREATE INDEX IF NOT EXISTS released_address_by_time ON released_address (released_ms);
+-- extend here: P8 (handlers; handler_cursor.run: the run in flight)
+-- handler.since: the last event seq committed before the handler was deployed (it sees later ones).
+CREATE TABLE IF NOT EXISTS handler (app TEXT, job TEXT, event TEXT NOT NULL, cpu_milli INTEGER NOT NULL,
+                         memory_bytes INTEGER NOT NULL, since INTEGER NOT NULL DEFAULT 0,
+                         PRIMARY KEY (app, job));
+CREATE TABLE IF NOT EXISTS handler_cursor (app TEXT PRIMARY KEY, seq INTEGER NOT NULL, run TEXT);
+-- P8: one row per handler run (`apps.deliveries`); idx: the log index that started it (newest first).
+-- state: pending | delivered | failed.
+CREATE TABLE IF NOT EXISTS handler_delivery (run TEXT PRIMARY KEY, app TEXT NOT NULL, event_seq INTEGER NOT NULL,
+                         idx INTEGER NOT NULL, state TEXT NOT NULL, message TEXT, finished_at INTEGER);
+CREATE INDEX IF NOT EXISTS handler_delivery_by_app ON handler_delivery (app, idx);
+-- P5: when a secret (or a registry login's password secret) last changed, and the keyed digest of
+-- its value (`state::secrets::value_digest`, never the value) for the no-op check of `set`.
+-- `username` is set for a registry login.
+CREATE TABLE IF NOT EXISTS secret_meta (name TEXT PRIMARY KEY, digest BLOB, username TEXT,
+                         updated_at INTEGER NOT NULL);
+-- P5: the replicated delivery log of cluster webhooks (v2.md §14, `webhooks.deliveries`): one row per
+-- (webhook, event) the dispatcher claimed. state: pending | delivered | failed. Kept 7 days.
+CREATE TABLE IF NOT EXISTS webhook_delivery (webhook TEXT NOT NULL, event_seq INTEGER NOT NULL,
+                         attempts INTEGER NOT NULL, state TEXT NOT NULL, last_attempt_at INTEGER,
+                         message TEXT, PRIMARY KEY (webhook, event_seq));
+-- extend here: P0/P6/P10 (admin_sans, capacity_grace, capacity_repeat, idle_after, usage_retention_days)
+CREATE TABLE IF NOT EXISTS cluster_config (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+-- extend here: P6 (machines)
+CREATE TABLE IF NOT EXISTS drain_episode (machine TEXT PRIMARY KEY, started_at INTEGER NOT NULL, deadline INTEGER,
+                         state TEXT NOT NULL, message TEXT, finished_at INTEGER,
+                         -- why a failed episode failed (decision 30): 'timeout' | 'unsafe' | 'cancelled'
+                         reason TEXT);
+CREATE TABLE IF NOT EXISTS shortage (id INTEGER PRIMARY KEY, zone_key TEXT NOT NULL, opened_at INTEGER NOT NULL,
+                         last_emit_at INTEGER NOT NULL, last_payload TEXT NOT NULL, closed_at INTEGER);
+-- extend here: P7 (volumes, `state/volumes_v2.rs`): one row per externally provisioned volume
+-- (a persistent slot's disk, or a shared export; `slot` NULL). `size_bytes` is the provisioned
+-- size, `target_size` the size of a pending resize. `removed`: no longer declared; `retained`:
+-- removed with `retain=True` (kept, never deleted). `pending_op` is the request in flight (kept
+-- on `failed` to name what failed); `force` marks a forced detach. `labels` are the app's.
+CREATE TABLE IF NOT EXISTS volume_v2 (volume_id TEXT PRIMARY KEY, app TEXT NOT NULL, incarnation INTEGER NOT NULL,
+                         name TEXT NOT NULL, slot INTEGER, type TEXT NOT NULL, backing TEXT NOT NULL, size_bytes INTEGER,
+                         external_id TEXT, nfs TEXT, device TEXT, zone TEXT, machine TEXT, state TEXT NOT NULL,
+                         retained INTEGER NOT NULL DEFAULT 0, pending_op TEXT, pending_event INTEGER,
+                         pending_since INTEGER, message TEXT, removed INTEGER NOT NULL DEFAULT 0,
+                         force INTEGER NOT NULL DEFAULT 0, target_size INTEGER, labels TEXT NOT NULL DEFAULT '{}',
+                         UNIQUE (app, name, slot));
+CREATE INDEX IF NOT EXISTS volume_v2_by_machine ON volume_v2 (machine);
+-- Deleted volumes, so a late answer is `applied: false` rather than `404` (kept 7 days).
+CREATE TABLE IF NOT EXISTS volume_gone (volume_id TEXT PRIMARY KEY, at INTEGER NOT NULL);
+-- extend here: P10 (usage, plan cluster/usage.md; price sheet)
+CREATE TABLE IF NOT EXISTS usage_days (day TEXT NOT NULL, kind TEXT NOT NULL, resource_id TEXT NOT NULL,
+                         machine_id TEXT NOT NULL, labels TEXT NOT NULL, machine_labels TEXT NOT NULL,
+                         pod_ms INTEGER NOT NULL DEFAULT 0, cpu_reserved_core_ms INTEGER NOT NULL DEFAULT 0,
+                         cpu_used_core_ms INTEGER NOT NULL DEFAULT 0, cpu_burst_core_ms INTEGER NOT NULL DEFAULT 0,
+                         memory_reserved_mib_ms INTEGER NOT NULL DEFAULT 0, memory_used_mib_ms INTEGER NOT NULL DEFAULT 0,
+                         memory_burst_mib_ms INTEGER NOT NULL DEFAULT 0, disk_mib_ms INTEGER NOT NULL DEFAULT 0,
+                         updated_at_ms INTEGER NOT NULL,
+                         PRIMARY KEY (day, kind, resource_id, machine_id, labels, machine_labels));
+CREATE TABLE IF NOT EXISTS usage_report (machine TEXT PRIMARY KEY, seq INTEGER NOT NULL);
+-- What each machine meters, as of its last committed report (`state::usage`): the leader's fill
+-- of a removed machine starts at `settled_ms`; `released_ms` is when apply released the allocation.
+-- A meter the machine never reported starts at its placement. `closed`: the machine reported the
+-- meter closed while its allocation was still held (its count is final; kept until the release).
+CREATE TABLE IF NOT EXISTS usage_meter (machine TEXT NOT NULL, id TEXT NOT NULL, kind TEXT NOT NULL,
+                         resource_id TEXT NOT NULL, labels TEXT NOT NULL, machine_labels TEXT NOT NULL,
+                         cpu_milli INTEGER NOT NULL, memory_bytes INTEGER NOT NULL, run TEXT,
+                         settled_ms INTEGER NOT NULL, released_ms INTEGER,
+                         stop_ms INTEGER,  -- committed stop the machine must reconcile to
+                         closed INTEGER NOT NULL DEFAULT 0,
+                         PRIMARY KEY (machine, id));
+-- Lifetime totals of each attempt of a cron run (`CronRun.usage`).
+CREATE TABLE IF NOT EXISTS usage_run (run TEXT NOT NULL, machine TEXT NOT NULL, meter TEXT NOT NULL,
+                         cron TEXT NOT NULL, totals TEXT NOT NULL, closed INTEGER NOT NULL DEFAULT 0,
+                         updated_at_ms INTEGER NOT NULL, PRIMARY KEY (run, machine, meter));
+-- Up to when each volume's disk usage is metered (the leader meters volumes in apply).
+CREATE TABLE IF NOT EXISTS usage_volume (volume_id TEXT PRIMARY KEY, at INTEGER NOT NULL);
+-- The last measured bytes of each shared volume declared without a size (charged as its size).
+CREATE TABLE IF NOT EXISTS usage_volume_bytes (volume_id TEXT PRIMARY KEY, bytes INTEGER NOT NULL,
+                         measured_ms INTEGER NOT NULL, machine TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS price_sheet (id INTEGER PRIMARY KEY CHECK (id = 1), spec TEXT NOT NULL);
 ";
 
 /// Every machine, never replicated: identity, cached view, daemon-local events and
@@ -196,6 +362,9 @@ CREATE TABLE IF NOT EXISTS pending_route_ready (
 );
 CREATE TABLE IF NOT EXISTS pending_volume_receipt (body TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS closing_volume_container (id TEXT PRIMARY KEY, body TEXT NOT NULL);
+-- D: when this machine began the stop grace of a container it is stopping (Unix ms): a daemon
+-- restart resumes the stop with what is left of the grace instead of starting it again
+CREATE TABLE IF NOT EXISTS stop_began (container TEXT PRIMARY KEY, at INTEGER NOT NULL);
 -- F: daemon-scope events (daemon.*) and webhooks; cursor is over local_event.seq
 CREATE TABLE IF NOT EXISTS local_event (seq INTEGER PRIMARY KEY, type TEXT NOT NULL, ts INTEGER NOT NULL,
                          data TEXT NOT NULL);

@@ -24,6 +24,7 @@ pub mod cluster;
 pub mod docker;
 pub mod error;
 pub mod events;
+pub mod handlers;
 pub mod install;
 pub mod jobs;
 pub mod leader;
@@ -38,6 +39,9 @@ pub mod scheduler;
 pub mod state;
 pub mod swim;
 pub mod types;
+pub mod usage;
+pub mod v2;
+pub mod volumes;
 pub mod webhooks;
 
 pub use error::{Error, ErrorCode, Result};
@@ -72,6 +76,19 @@ pub trait ContainerRuntime: Send + Sync + 'static {
             "this container runtime cannot resolve image metadata",
         ))
     }
+    /// (1.1.0, P2) [`Self::resolve_image`] plus the image's platforms, for deploy-time
+    /// pinning (v2.md §8). `not_found` for an unknown image, `forbidden` when the registry
+    /// refused the credentials, `unavailable` when it cannot be reached.
+    async fn inspect_image(
+        &self,
+        image: &ImageRef,
+        auth: Option<&RegistryAuth>,
+    ) -> Result<ResolvedImage> {
+        Ok(ResolvedImage {
+            digest: self.resolve_image(image, auth).await?,
+            platforms: Vec::new(),
+        })
+    }
     async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest>;
     async fn create(&self, spec: &ContainerSpec) -> Result<ContainerId>;
     async fn start(&self, id: &ContainerId) -> Result<()>;
@@ -92,22 +109,76 @@ pub trait ContainerRuntime: Send + Sync + 'static {
         Ok(None)
     }
     async fn exec(&self, id: &ContainerId, cmd: &[String]) -> Result<ExecOutput>;
-    async fn logs(&self, id: &ContainerId, follow: bool) -> Result<LogStream>;
+    /// A container's log, line by line with each line's stream and timestamp, filtered and
+    /// tailed as `query` says (`tail` counts lines of the selected streams only).
+    async fn logs(&self, id: &ContainerId, query: &LogQuery) -> Result<LogLines>;
     async fn stats(&self, id: &ContainerId) -> Result<Usage>;
+    /// (1.1.0, P10) The container's cgroup counters for usage metering: CPU time used since
+    /// it started (µs, `cpu.stat usage_usec`) and current memory (bytes, `memory.current`
+    /// without the inactive file cache). `None` when the runtime has no counters; metering
+    /// then integrates [`Self::stats`] samples.
+    async fn usage_counters(&self, _id: &ContainerId) -> Result<Option<(u64, u64)>> {
+        Ok(None)
+    }
+    /// (1.1.0, P3) One readiness, liveness or startup probe of a running container whose pod
+    /// address is `ip`: `true` when healthy. The caller bounds it with the check's timeout.
+    /// The default is the real probe: `GET <path>` (2xx/3xx healthy) or a TCP connect from
+    /// the host to `ip`, and an exec probe through [`Self::exec`] (exit code 0). A test
+    /// runtime answers without a reachable pod address.
+    async fn probe(&self, id: &ContainerId, ip: std::net::Ipv4Addr, check: &HealthCheck) -> bool {
+        match &check.probe {
+            Probe::Exec { command } => {
+                matches!(self.exec(id, command).await, Ok(out) if out.exit_code == 0)
+            }
+            network => machine::health::network_probe(ip, network).await,
+        }
+    }
+    /// (1.1.0, P9) One `GET /metrics` on `port` (the pod's `metrics_port`) of a running
+    /// container whose pod address is `ip`: the body as text, or `None` when nothing answers,
+    /// the answer is not 2xx, or the body is not UTF-8 or exceeds 4 MiB. The caller bounds it
+    /// with its scrape timeout. The default is the real request from the host to `ip:port`
+    /// (`machine::scrape::fetch`); a test runtime answers without a reachable pod address.
+    async fn scrape_metrics(
+        &self,
+        _id: &ContainerId,
+        ip: std::net::Ipv4Addr,
+        port: u16,
+    ) -> Option<String> {
+        machine::scrape::fetch(SocketAddr::from((ip, port))).await
+    }
 }
 
 /// Bridge, WireGuard overlay and nftables policy (`net/` in the product).
 #[async_trait]
 pub trait HostNet: Send + Sync + 'static {
-    /// Constrain bridge and upstream traffic before the first view supplies the policy.
+    /// Constrain bridge, overlay and upstream traffic before the first view supplies the
+    /// policy, where no earlier run left its own rules in place (those keep serving).
     async fn guard_startup(&self, _block: Ipv4Net, _pod_cidr: Option<Ipv4Net>) -> Result<()> {
         Ok(())
     }
+    /// Creates the `nca` bridge for `block` and the WireGuard device where they are missing,
+    /// and leaves the overlay's peers and routes as they are: a daemon that starts without a
+    /// view does not know the current peers, and removing one would lose its session
+    /// (DECISIONS 50).
+    async fn prepare(&self, block: Ipv4Net) -> Result<()> {
+        self.ensure(block, &[]).await
+    }
     /// Idempotent: creates the `nca` bridge for `block` and the WireGuard device, and makes the
-    /// overlay entries exactly `peers` (adds missing, removes the rest).
+    /// overlay entries exactly `peers` (adds missing, removes the rest), by difference.
     async fn ensure(&self, block: Ipv4Net, peers: &[PeerRoute]) -> Result<()>;
     /// Restores missing overlay state without rebuilding the bridge or policy.
     async fn repair_overlay(&self, _block: Ipv4Net, _peers: &[PeerRoute]) -> Result<()> {
+        Ok(())
+    }
+    /// Notices (logs) and repairs an overlay session to one of `peers` that has had no
+    /// completed handshake for longer than its keys live, while the machine is not in
+    /// `unreachable`.
+    async fn check_overlay(
+        &self,
+        _block: Ipv4Net,
+        _peers: &[PeerRoute],
+        _unreachable: &std::collections::BTreeSet<MachineId>,
+    ) -> Result<()> {
         Ok(())
     }
     /// Applies a kernel deadline to the worker prefixes in the current sparse view.
@@ -226,12 +297,59 @@ pub struct NodeConfig {
     pub event_retention: Duration,
     /// How often the leader proposes `TrimEvents` / `ExpireIdempotency`.
     pub housekeeping_interval: Duration,
-    /// Default `Lifecycle.grace_period` when a pod has none.
+    /// How long a pod's container has between SIGTERM and SIGKILL when its spec sets no
+    /// `Lifecycle.grace_period`: app pods, cron run attempts and handler pods (plan
+    /// `cluster/app/pod_spec.md`, "Stopping": SIGTERM, 30 s, SIGKILL; decision 44).
     pub stop_grace: Duration,
 
     // admin API
     pub page_limit_default: u32,
     pub page_limit_max: u32,
+
+    // 1.1.0 (change-map 2.7; each package reads its own fields)
+    // extend here: P6 (capacity.needed, machine.idle; cluster_config overrides)
+    /// A pod pending for room this long opens a shortage episode.
+    pub capacity_grace: Duration,
+    /// `capacity.needed` re-emission while the shortage is unresolved.
+    pub capacity_repeat: Duration,
+    /// A removable set must stay idle this long before `machine.idle`.
+    pub idle_after: Duration,
+    /// Capacity this machine holds back from pods (`nca join --reserve-*`).
+    pub reserve: Reserve,
+    /// Base URL of the cloud instance metadata service (`http://169.254.169.254` when
+    /// unset); tests point it at a fake service.
+    pub metadata_url: Option<String>,
+    // extend here: P10 (usage)
+    /// Worker usage settle period (and the leader's batching tick).
+    pub usage_settle: Duration,
+    /// Days of usage rows kept (the cluster setting `usage_retention_days` overrides it).
+    pub usage_retention_days: u32,
+    /// Added to this machine's wall clock when usage is attributed to UTC days (ms). Zero in
+    /// production; tests move a machine's clock near 00:00 UTC with it.
+    pub usage_clock_offset_ms: i64,
+    // extend here: P5 (webhooks)
+    /// PEM files with extra trust roots for webhook delivery, on top of the system roots.
+    pub extra_webhook_roots: Vec<PathBuf>,
+    /// Lets cluster webhooks target loopback addresses (`127.0.0.0/8`, `::1`, `localhost`) on
+    /// ports other than the daemon's own. Off by default: a webhook never targets the machine
+    /// that delivers it (v2.md §7.4, SEC-040). In-process test clusters, whose receivers listen
+    /// on loopback, turn it on.
+    pub allow_loopback_webhooks: bool,
+    // extend here: P1 (admin certificate)
+    /// This machine's own admin certificate SANs (`nca join --admin-san`, v2.md §3.4).
+    pub admin_sans: Vec<String>,
+    // extend here: P7 (volumes, plan `cluster/app/volumes.md`; tests shorten them)
+    /// An unanswered `volume.*` request is emitted again this often (10 minutes).
+    pub volume_repeat: Duration,
+    /// A persistent slot with no pod this long has its external disk detached (5 minutes).
+    pub volume_idle_detach: Duration,
+    /// A machine unreachable this long has its external disks force-detached (5 minutes).
+    pub volume_force_detach: Duration,
+    /// (tests) A directory standing in for this host's block devices and NFS exports:
+    /// `<dir>/<external_id>/` is an attached disk, a `.nca-filesystem` file in it a
+    /// filesystem, and `<dir>/journal` records every format, mount, unmount and grow.
+    #[cfg(feature = "integration-faults")]
+    pub fake_block_devices: Option<PathBuf>,
 }
 
 impl Default for NodeConfig {
@@ -283,9 +401,25 @@ impl Default for NodeConfig {
             idempotency_ttl: Duration::from_secs(24 * 3600),
             event_retention: Duration::from_secs(7 * 24 * 3600),
             housekeeping_interval: Duration::from_secs(60),
-            stop_grace: Duration::from_secs(60),
+            stop_grace: Duration::from_secs(30),
             page_limit_default: 100,
             page_limit_max: 1_000,
+            capacity_grace: Duration::from_secs(30),
+            capacity_repeat: Duration::from_secs(10 * 60),
+            idle_after: Duration::from_secs(5 * 60),
+            reserve: Reserve::default(),
+            metadata_url: None,
+            usage_settle: Duration::from_secs(5 * 60),
+            usage_retention_days: 400,
+            usage_clock_offset_ms: 0,
+            extra_webhook_roots: Vec::new(),
+            allow_loopback_webhooks: false,
+            admin_sans: Vec::new(),
+            volume_repeat: Duration::from_secs(10 * 60),
+            volume_idle_detach: Duration::from_secs(5 * 60),
+            volume_force_detach: Duration::from_secs(5 * 60),
+            #[cfg(feature = "integration-faults")]
+            fake_block_devices: None,
         }
     }
 }
@@ -334,8 +468,12 @@ pub enum Lifecycle {
     /// `nca init` or `nca join` completed through the Unix socket: shut this node down and
     /// start it again, now enrolled (same process).
     Enrolled,
-    /// A voter answered `gone` and every `nca` container was removed (rule "Boot fencing"):
-    /// the node has stopped its tasks; the machine must be reinstalled to join again.
+    /// A voter answered `gone` (the machine left or was removed) and every `nca` container
+    /// was removed (rule "Boot fencing"): the node has stopped every member task (Raft, SWIM,
+    /// peer and admin listeners, the machine agent). The process shuts it down and starts the
+    /// node again: that start forgets the old identity (`cluster::forget_left_cluster`) and
+    /// serves only the Unix socket, where `nca status` says the machine left and `nca join`
+    /// enrols it again (DECISIONS 36).
     Gone,
     /// The Raft core stopped on a fatal error (storage or apply): the node has stopped its
     /// tasks; the process exits with an error so its supervisor restarts it from disk.
@@ -484,6 +622,10 @@ impl Node {
             shutdown_rx.clone(),
         )));
 
+        // DECISIONS 36: a machine that left never acts for that cluster again, whatever
+        // point of its teardown the daemon stopped at.
+        cluster::forget_left_cluster(&cfg, &local)?;
+        refuse_foreign_data_dir(&cfg, &local)?;
         let Some(identity) = cluster::load_identity(&local)? else {
             // Uninitialised: only the Unix socket matters (`nca init` / `nca join`).
             let enrol: Arc<dyn api::Enrol> = Arc::new(NodeEnrol {
@@ -503,7 +645,14 @@ impl Node {
             };
             tasks.extend(api::serve(ctx, shutdown_rx).await?);
             record_daemon_lifecycle(&local, types::event_type::DAEMON_READY);
-            tracing::info!("daemon started uninitialised");
+            match cluster::left_record(&local)? {
+                Some(left) => tracing::info!(
+                    machine = %left.machine,
+                    cluster = %left.cluster_id,
+                    "daemon started: this machine left its cluster and serves only its Unix socket"
+                ),
+                None => tracing::info!("daemon started uninitialised"),
+            }
             return Ok(Node {
                 cfg,
                 local,
@@ -516,24 +665,43 @@ impl Node {
         };
         let me = identity.machine;
         let advertise = cfg.advertise.unwrap_or(cfg.listen);
+        // 1.1.0 (P6): measure this machine's facts at every start (CPU, memory, disk, cloud
+        // metadata); the status sender reports them while they differ from the cluster's.
+        {
+            let (cfg, local) = (cfg.clone(), local.clone());
+            tasks.push(tokio::spawn(async move {
+                let facts =
+                    machine::facts::measure(&cfg.data_dir, cfg.metadata_url.as_deref()).await;
+                let reserve = cluster::effective_reserve(&cfg, &local);
+                let report = types::FactsReport { facts, reserve };
+                match serde_json::to_vec(&report) {
+                    Ok(raw) => {
+                        if let Err(e) = local.put(cluster::keys::FACTS, &raw) {
+                            tracing::warn!("cannot store this machine's facts: {e}");
+                        }
+                    }
+                    Err(e) => tracing::warn!("cannot encode this machine's facts: {e}"),
+                }
+            }));
+        }
         let tls = auth::PeerTls::new(&identity)?;
         let signer = Arc::new(auth::signed::Signer::new(&identity.cert)?);
         let authorization = Arc::new(machine::authorization::Authorizer::load(&identity, &local)?);
         let view = machine::view::ViewCache::load(&local)?;
         let block = cluster::load_block(&local)?
             .ok_or_else(|| Error::internal("local.db lacks this machine's block"))?;
-        net.apply_overlay_authorization(&[], 0).await?;
-        // Guard existing and newly started workloads before enabling host forwarding. A
-        // cold joiner learns the cluster CIDR in its first view and uses a bridge-only
-        // policy until the feed atomically installs the full ruleset.
+        // DECISIONS 50: a restart does not touch the data plane. The overlay authorization
+        // and the policy a previous run installed keep serving; the start-up guards (overlay
+        // closed, bridge-only policy) go only where nothing is installed (first start, host
+        // reboot). A cold joiner learns the cluster CIDR in its first view and uses the
+        // bridge-only policy until the feed atomically installs the full ruleset.
+        net.guard_startup(block, machine::view::saved_pod_cidr(&local)?)
+            .await?;
         if let Some(cached) = view.current() {
             let policy = crate::probe::blocking(move || net::policy_from_view(&cached))
                 .await
                 .map_err(Error::internal)?;
             net.apply_policy(&policy).await?;
-        } else {
-            net.guard_startup(block, machine::view::saved_pod_cidr(&local)?)
-                .await?;
         }
 
         // Raft runs on every enrolled machine; it is idle unless this machine is a member of
@@ -610,7 +778,14 @@ impl Node {
         // Network: the bridge for this machine's block, then DNS on its gateway. A machine
         // whose bridge cannot be made yet (or a test node with `dns_port: 0`) still starts:
         // the feeder retries `ensure` on every view, and DNS binds once the gateway exists.
-        if let Err(e) = net.ensure(block, &[]).await {
+        // With a cached view the feeder's first pass (right after `machine::start`) ensures
+        // the bridge and the authorized WireGuard peers by difference (DECISIONS 50). Without
+        // one, only the bridge and the device are made: an `ensure` with no peers here would
+        // remove every peer an earlier run installed and lose its session, and a remote
+        // machine keeps sending on the lost session until its own rekey timeout.
+        if view.current().is_none()
+            && let Err(e) = net.prepare(block).await
+        {
             tracing::warn!(error = %e, "bridge setup failed; the machine reconciler retries");
         }
         let (dns, dns_tables) = net::dns::DnsHandle::unbound();
@@ -902,6 +1077,32 @@ async fn refresh_voters(
             _ => {}
         }
     }
+}
+
+/// No migration (DECISIONS 22): an enrolled data directory of another format, nca 1.0.0's
+/// (format 1, no mark) above all, is refused before anything in it is used. Workers hold no
+/// cluster state, so `local.db`'s mark is what tells; on a controller `state.db` is checked
+/// again when it is opened.
+fn refuse_foreign_data_dir(cfg: &NodeConfig, local: &local::LocalHandle) -> Result<()> {
+    if local.get(cluster::keys::MACHINE_ID)?.is_none() {
+        return Ok(());
+    }
+    let found = match local.get(cluster::keys::DATA_FORMAT)? {
+        None => 1,
+        Some(raw) => std::str::from_utf8(&raw)
+            .ok()
+            .and_then(|s| s.trim().parse::<i64>().ok())
+            .unwrap_or(0),
+    };
+    if found == state::STATE_FORMAT {
+        return Ok(());
+    }
+    Err(Error::invalid(state::state_format_refusal(
+        &format!("the data directory {}", cfg.data_dir.display()),
+        found,
+        "remove this machine's data with `nca uninstall --purge`, then create or join a cluster \
+         with this version",
+    )))
 }
 
 /// `local.db`: every machine, never replicated. Owner: D (view cache, reports), A (identity),

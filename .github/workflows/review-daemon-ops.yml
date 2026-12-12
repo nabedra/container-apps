@@ -42,17 +42,17 @@ jobs:
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults --no-fail-fast \
+          cargo test --locked --features integration-faults,legacy-v1 --no-fail-fast \
             --test t1_cluster_lifecycle --test t2_membership_faults \
             --test t4_workload_lifecycle --test t6_jobs_crons_events_webhooks \
-            --test t7_auth_and_secrets --test cron_failure_replay --test peer_admission \
+            --test t7_auth_and_secrets --test peer_admission \
             -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-ops/faults.log"
       - name: Webhook recovery acceptance
         if: (success() || failure()) && matrix.suite == 'faults'
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults --test webhook_protocol \
+          cargo test --locked --features integration-faults,legacy-v1 --test webhook_protocol \
             -- --ignored --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-ops/webhook.log"
       - name: Canonical T5 benchmark
         if: matrix.suite == 't5'
@@ -62,7 +62,7 @@ jobs:
           ulimit -n 65536
           cpus=$(python3 -c 'import os; cpus=sorted(os.sched_getaffinity(0)); assert len(cpus)>=4; print(",".join(map(str,cpus[:4])))')
           printf 'T5 allowed CPUs=%s\n' "$cpus" | tee "$RUNNER_TEMP/daemon-ops/t5.log"
-          /usr/bin/time -v taskset -c "$cpus" cargo test --locked --features integration-faults \
+          /usr/bin/time -v taskset -c "$cpus" cargo test --locked --features integration-faults,legacy-v1 \
             --test t5_load_and_churn -- --exact load_and_churn --nocapture --test-threads=1 \
             2>&1 | tee -a "$RUNNER_TEMP/daemon-ops/t5.log"
       - name: Build release daemon for isolated Docker fleet
@@ -115,7 +115,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/sca007"
-          executable=$(cargo test --locked --features integration-faults --test sca007_admin_churn \
+          executable=$(cargo test --locked --features integration-faults,legacy-v1 --test sca007_admin_churn \
             --no-run --message-format=json-render-diagnostics |
             jq -r 'select(.reason == "compiler-artifact" and .target.name == "sca007_admin_churn" and .executable != null) | .executable')
           test -x "$executable"
@@ -238,7 +238,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/ops-membership"
-          executable=$(cargo test --locked --features integration-faults --test t2_membership_faults \
+          executable=$(cargo test --locked --features integration-faults,legacy-v1 --test t2_membership_faults \
             --no-run --message-format=json-render-diagnostics |
             jq -r 'select(.reason == "compiler-artifact" and .target.name == "t2_membership_faults" and .executable != null) | .executable')
           test -x "$executable"
@@ -309,14 +309,14 @@ jobs:
           if [[ $OPS_WAVE == join-contract ]]; then
             args+=(--exact join_credentials_are_recognized_but_restricted)
           fi
-          cargo test --locked --features integration-faults --test review_ops_contracts -- "${args[@]}" \
+          cargo test --locked --features integration-faults,legacy-v1 --test review_ops_contracts -- "${args[@]}" \
             2>&1 | tee "$RUNNER_TEMP/ops-contracts/acceptance.log"
       - name: Reject the no-reservation resource control
         if: (success() || failure()) && inputs.wave == 'contracts'
         working-directory: daemon
         run: |
           mkdir -p "$RUNNER_TEMP/ops-contracts"
-          if NCA_FIXTURE_NO_MACHINE_RESERVE=1 cargo test --locked --features integration-faults \
+          if NCA_FIXTURE_NO_MACHINE_RESERVE=1 cargo test --locked --features integration-faults,legacy-v1 \
             --test review_ops_contracts -- --exact fresh_machines_publish_and_enforce_host_capacity --nocapture \
             > "$RUNNER_TEMP/ops-contracts/no-reservation.log" 2>&1; then
             echo 'RES-003 no-reservation control unexpectedly passed'

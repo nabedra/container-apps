@@ -62,8 +62,8 @@ jobs:
         run: |
           set -o pipefail
           out="$RUNNER_TEMP/receipt-review/runtime.log"
-          fixture=(cargo test --locked --features integration-faults --test worker_start_receipts -- --nocapture)
-          hostpath=(cargo test --locked --lib machine::volumes::tests::hostpath_requires_an_existing_operator_directory -- --exact --nocapture)
+          fixture=(cargo test --locked --features "integration-faults,legacy-v1" --test worker_start_receipts -- --nocapture)
+          hostpath=(cargo test --locked --features "integration-faults,legacy-v1" --lib machine::volumes::tests::hostpath_requires_an_existing_operator_directory -- --exact --nocapture)
           if [ "$MODE" = candidate ]; then
             rustfmt --edition 2024 --config skip_children=true --check src/state/worker_receipts.rs src/machine/status.rs src/machine/volumes.rs tests/worker_start_receipts.rs
             "${fixture[@]}" 2>&1 | tee "$out"

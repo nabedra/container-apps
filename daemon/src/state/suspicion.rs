@@ -88,7 +88,7 @@ pub(super) fn observe(
     }
     ctx.event(
         event_type::MACHINE_SUSPECTED,
-        serde_json::json!({ "machine": machine.to_string(), "incarnation": incarnation }),
+        super::machines::machine_data(machine),
     )?;
     Ok(Outcome::Done)
 }

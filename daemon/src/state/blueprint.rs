@@ -377,7 +377,9 @@ pub(super) fn revision_after_change(ctx: &Ctx<'_>) -> Result<u64> {
 
 // ───────────── generations and secrets ─────────────
 
-fn container_view(p: &Pod) -> Result<Value> {
+/// What of a pod needs new containers when it changes (exported for the v2 materialization,
+/// `state/deploy.rs`, which applies the same generation rule).
+pub(super) fn container_view(p: &Pod) -> Result<Value> {
     let mut p = p.clone();
     p.replicas = 0;
     p.autoscaling = None;
@@ -424,12 +426,12 @@ pub(crate) fn pin_generation(c: &Connection, app: &App, pod: &str, generation: u
     Ok(())
 }
 
-fn load_app(c: &Connection, app: &str) -> Result<Option<App>> {
+pub(super) fn load_app(c: &Connection, app: &str) -> Result<Option<App>> {
     Ok(db::get_typed::<App>(c, Kind::App, "", app)?.map(|(a, _)| a))
 }
 
 /// A new generation of one pod (restart, secret rotation, app env change).
-fn bump_pod(ctx: &Ctx<'_>, app: &App, row: &ResourceRow) -> Result<u64> {
+pub(super) fn bump_pod(ctx: &Ctx<'_>, app: &App, row: &ResourceRow) -> Result<u64> {
     let generation = row.generation + 1;
     db::write_resource(
         ctx.c,
@@ -516,9 +518,23 @@ fn upsert(
                 ] {
                     ctx.c.execute(sql, [name])?;
                 }
-                ctx.event(event_type::APP_CREATED, serde_json::json!({ "app": name }))?;
+                // v2.md §12.2 payloads on this 1.0.0 path too.
+                let revision = super::deploy::cluster_revision(ctx.c)?;
+                ctx.event(
+                    event_type::APP_CREATED,
+                    serde_json::json!({
+                        "app_id": name, "revision": revision, "generation": generation,
+                    }),
+                )?;
             } else if existing.map(|o| o.generation) != Some(generation) {
-                ctx.event(event_type::APP_UPDATED, serde_json::json!({ "app": name }))?;
+                let revision = super::deploy::cluster_revision(ctx.c)?;
+                ctx.event(
+                    event_type::APP_UPDATED,
+                    serde_json::json!({
+                        "app_id": name, "revision": revision, "generation": generation,
+                        "requires_rollout": env_changed,
+                    }),
+                )?;
             }
             Ok((false, env_changed))
         }
@@ -589,6 +605,13 @@ fn created_side_effects(ctx: &Ctx<'_>, kind: Kind, app: &str, name: &str) -> Res
 }
 
 fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
+    delete_key_with(ctx, key, true)
+}
+
+/// The 1.0.0 delete path of one resource row (stop intents, run stops, generation marks,
+/// receipts). `legacy_events = false` (the v2 paths, `state/deploy.rs`) leaves out the 1.0.0
+/// `app.deleted`/`route.deleted`/`volume.deleted` events: v2 emits its own catalog (v2.md §12).
+pub(super) fn delete_key_with(ctx: &Ctx<'_>, key: &Key, legacy_events: bool) -> Result<()> {
     let (kind, app, name) = key;
     if *kind == Kind::Pod {
         if let Some(row) = db::get_resource(ctx.c, *kind, app, name)? {
@@ -649,17 +672,27 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
             for alloc in db::allocs_with_prefix(ctx.c, &format!("{name}/"))? {
                 super::alloc::stop_intent(ctx, &alloc)?;
             }
-            ctx.event(event_type::APP_DELETED, serde_json::json!({ "app": name }))?;
+            if legacy_events {
+                ctx.event(
+                    event_type::APP_DELETED,
+                    serde_json::json!({
+                        "app_id": name,
+                        "revision": super::deploy::cluster_revision(ctx.c)?,
+                    }),
+                )?;
+            }
         }
         Kind::Route => {
             ctx.c.execute(
                 "DELETE FROM route_ready_receipt WHERE app = ?1 AND route = ?2",
                 params![app, name],
             )?;
-            ctx.event(
-                event_type::ROUTE_DELETED,
-                serde_json::json!({ "app": app, "route": name }),
-            )?;
+            if legacy_events {
+                ctx.event(
+                    event_type::ROUTE_DELETED,
+                    serde_json::json!({ "app": app, "route": name }),
+                )?;
+            }
         }
         Kind::Volume => {
             // G14: the data of a deleted volume no longer ties an instance to a machine.
@@ -667,10 +700,12 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
                 "DELETE FROM volume_home WHERE scope = ?1 AND volume = ?2",
                 params![app, name],
             )?;
-            ctx.event(
-                event_type::VOLUME_DELETED,
-                serde_json::json!({ "app": app, "volume": name }),
-            )?;
+            if legacy_events {
+                ctx.event(
+                    event_type::VOLUME_DELETED,
+                    serde_json::json!({ "app": app, "volume": name }),
+                )?;
+            }
         }
         Kind::Cell => {
             ctx.c
@@ -686,7 +721,7 @@ fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
     Ok(())
 }
 
-fn retained_volume(row: &ResourceRow) -> bool {
+pub(super) fn retained_volume(row: &ResourceRow) -> bool {
     row.kind == Kind::Volume && db::typed::<Volume>(row).map(|v| v.retain).unwrap_or(true)
 }
 
@@ -919,7 +954,7 @@ fn check_workload_fence(
     Ok(())
 }
 
-fn check_pod_workload_fence(
+pub(super) fn check_pod_workload_fence(
     ctx: &Ctx<'_>,
     app: &str,
     pod: Option<&str>,
@@ -1248,6 +1283,27 @@ fn referrers(c: &Connection, kind: Kind, app: &str, name: &str) -> Result<Vec<St
     Ok(users)
 }
 
+/// CON014_AtMostOneSurge (WorkloadRollout `CommitScale`, decision 62): the commit that lowers
+/// the count of `app/pod` to `replicas` also gives every copy of an ordinal it drops, old or
+/// new generation, its stop intent, so no extra copy (a surge included) outlives the scale
+/// until the next reconciler pass. Every path that writes a lower count calls it in the same
+/// apply: `ScalePod` (legacy API, autoscaler) and an app deploy, batch deploy or rollback
+/// (`deploy::materialize_app`). A dropped copy stops like any other ([`super::alloc::release`]:
+/// the stop gate for a ready pod; a stateful copy's row stays until its machine confirms).
+pub(crate) fn release_dropped_slots(
+    ctx: &Ctx<'_>,
+    app: &str,
+    pod: &str,
+    replicas: u32,
+) -> Result<()> {
+    for a in db::allocs_with_prefix(ctx.c, &format!("{app}/{pod}/"))? {
+        if a.instance.ordinal >= replicas && a.state == AllocationState::Active {
+            super::alloc::release(ctx, &a.instance, a.generation, false, None)?;
+        }
+    }
+    super::lifecycle::slots_dropped(ctx.c, app, pod, replicas)
+}
+
 /// Rule "Imperative changes": the replica count is merged into the committed spec here, so
 /// a concurrent apply is never partly undone (AppliedAtomically).
 pub(crate) fn scale(
@@ -1276,6 +1332,10 @@ pub(crate) fn scale(
     if p.replicas == replicas {
         return Ok(Outcome::Done);
     }
+    // Decision 61: slots the autoscaler adds do not degrade the app before their pod reports.
+    if replicas > p.replicas {
+        super::lifecycle::slots_added(ctx.c, app, pod, p.replicas, replicas, true)?;
+    }
     p.replicas = replicas;
     db::write_resource(
         ctx.c,
@@ -1285,14 +1345,7 @@ pub(crate) fn scale(
         &serde_json::to_value(&p)?,
         row.generation,
     )?;
-    // CON014_AtMostOneSurge (WorkloadRollout `CommitScale`): the commit that lowers the count
-    // also gives every copy of an ordinal it drops, old or new generation, its stop intent,
-    // so no extra copy (a surge included) outlives the scale until the next reconciler pass.
-    for a in db::allocs_with_prefix(ctx.c, &format!("{app}/{pod}/"))? {
-        if a.instance.ordinal >= replicas && a.state == AllocationState::Active {
-            super::alloc::release(ctx, &a.instance, a.generation, false, None)?;
-        }
-    }
+    release_dropped_slots(ctx, app, pod, replicas)?;
     if bounded && p.autoscaling.is_some() {
         ctx.c.execute(
             "INSERT INTO pod_scale_clock (app, pod, changed_at) VALUES (?1, ?2, ?3)
@@ -1303,83 +1356,117 @@ pub(crate) fn scale(
     Ok(Outcome::Done)
 }
 
-fn apps_referencing(c: &Connection, secret: &str) -> Result<Vec<App>> {
-    let mut out = Vec::new();
-    for row in db::list_kind(c, Kind::App)? {
-        let a: App = db::typed(&row)?;
-        if a.secrets.values().any(|s| s == secret) {
-            out.push(a);
+/// Rule "Secrets": a new version commits a new generation of every pod that references the
+/// secret (OneSecretVersionPerGeneration): exactly the apps of
+/// [`super::secrets::apps_to_roll_out`]. Handlers and crons read the current version at
+/// their next run.
+fn roll_out_secret(ctx: &Ctx<'_>, name: &str) -> Result<()> {
+    for app in super::secrets::apps_to_roll_out(ctx.c, name)? {
+        let Some(a) = load_app(ctx.c, &app)? else {
+            continue;
+        };
+        for row in db::list_kind_app(ctx.c, Kind::Pod, &app)? {
+            bump_pod(ctx, &a, &row)?;
         }
     }
-    Ok(out)
+    Ok(())
 }
 
-/// Rule "Secrets": a rotation commits a new generation of every pod that references it
-/// (OneSecretVersionPerGeneration).
-pub(crate) fn put_secret(ctx: &Ctx<'_>, name: &str, ciphertext: &[u8]) -> Response {
+/// `PutSecret`. Without `v2` (1.0.0 `/v1`): always a new version. With `v2` (P5):
+/// `set` of an identical value (same keyed digest) changes nothing and rolls nothing out;
+/// `rotate` always writes a new version and needs the secret to exist; a registry login
+/// writes its `Kind::Registry` row and never restarts a pod.
+pub(crate) fn put_secret(
+    ctx: &Ctx<'_>,
+    name: &str,
+    ciphertext: &[u8],
+    v2: Option<&SecretWrite>,
+) -> Response {
+    use super::secrets as s;
     if name.is_empty() || name.len() > 253 {
         return Err(Error::invalid("bad secret name"));
     }
-    super::secrets::archive_current(ctx.c, name)?;
-    let version = super::secrets::next_version(ctx.c, name)?;
-    ctx.c.execute(
-        "INSERT INTO secret (name, ciphertext, version) VALUES (?1, ?2, ?3)
-         ON CONFLICT(name) DO UPDATE SET ciphertext = excluded.ciphertext, version = excluded.version",
-        params![name, ciphertext, db::i(version)],
-    )?;
-    for app in apps_referencing(ctx.c, name)? {
-        for row in db::list_kind_app(ctx.c, Kind::Pod, &app.name)? {
-            bump_pod(ctx, &app, &row)?;
+    let Some(w) = v2 else {
+        let version = s::write_version(ctx.c, name, ciphertext)?;
+        s::put_meta(ctx.c, name, None, None, ctx.at)?;
+        roll_out_secret(ctx, name)?;
+        return Ok(Outcome::SecretVersion { version });
+    };
+    match (&w.registry, s::registry_host_of(name)) {
+        (Some(login), Some(host)) if host == login.host => {}
+        (None, None) => {}
+        _ => return Err(Error::invalid("registry login and secret name disagree")),
+    }
+    let current = db::get_secret(ctx.c, name)?;
+    if w.rotate && current.is_none() {
+        return Err(Error::not_found(format!("secret {name:?} not found")));
+    }
+    let meta = s::meta(ctx.c, name)?;
+    if let (Some(current), Some(meta), false) = (&current, &meta, w.rotate) {
+        let same_value = meta.digest.as_deref() == Some(w.digest.as_slice());
+        let same_login = match &w.registry {
+            None => true,
+            Some(login) => {
+                meta.username.as_deref() == Some(login.username.as_str())
+                    && db::get_resource(ctx.c, Kind::Registry, "", &login.host)?.is_some()
+            }
+        };
+        if same_value && same_login {
+            return Ok(Outcome::Secret {
+                version: current.version,
+                updated_at: meta.updated_at,
+                changed: false,
+            });
         }
     }
-    Ok(Outcome::SecretVersion { version })
+    let version = s::write_version(ctx.c, name, ciphertext)?;
+    let username = w.registry.as_ref().map(|l| l.username.as_str());
+    s::put_meta(ctx.c, name, Some(&w.digest), username, ctx.at)?;
+    match &w.registry {
+        Some(login) => s::write_registry_row(ctx.c, login)?,
+        None => roll_out_secret(ctx, name)?,
+    }
+    Ok(Outcome::Secret {
+        version,
+        updated_at: ctx.at,
+        changed: true,
+    })
 }
 
+/// `DeleteSecret`. Refused (`conflict`, naming every user) while anything references the
+/// secret ([`super::secrets::secret_users`]); `not_found` when absent. A registry login's
+/// password secret takes its `Kind::Registry` row with it and never stops a running pod.
 pub(crate) fn delete_secret(ctx: &Ctx<'_>, name: &str) -> Response {
     let Some(secret) = db::get_secret(ctx.c, name)? else {
-        return Err(Error::not_found(format!("secret {name:?}")));
-    };
-    let apps = apps_referencing(ctx.c, name)?;
-    if !apps.is_empty() {
-        let mut users = Vec::new();
-        for a in &apps {
-            users.push(format!("app {:?}", a.name));
-            for k in [Kind::Pod, Kind::Job] {
-                for row in db::list_kind_app(ctx.c, k, &a.name)? {
-                    users.push(format!(
-                        "{} {:?}",
-                        k.as_str(),
-                        format!("{}/{}", a.name, row.name)
-                    ));
-                }
+        // A login a 1.0.0 `Registry` resource declared (its password a user secret, kept):
+        // removing the login for its host drops the row.
+        if let Some(host) = super::secrets::registry_host_of(name) {
+            if super::secrets::registry_rows_exist(ctx.c, host)? {
+                super::secrets::delete_registry_rows(ctx.c, host)?;
+                super::secrets::delete_meta(ctx.c, name)?;
+                return Ok(Outcome::Done);
             }
         }
+        return Err(Error::not_found(format!("secret {name:?} not found")));
+    };
+    if let Some(host) = super::secrets::registry_host_of(name) {
+        super::secrets::delete_registry_rows(ctx.c, host)?;
+        super::secrets::forget_registry_password(ctx.c, name, secret.version)?;
+        super::secrets::delete_meta(ctx.c, name)?;
+        return Ok(Outcome::Done);
+    }
+    let users = super::secrets::secret_users(ctx.c, name)?;
+    if !users.is_empty() {
+        let users: Vec<String> = users.iter().map(ToString::to_string).collect();
         return Err(Error::conflict(format!(
-            "secret {name:?} is referenced by an app: {}",
+            "secret {name:?} is referenced by {}",
             users.join(", ")
         )));
-    }
-    for row in db::list_kind(ctx.c, Kind::Registry)? {
-        let r: Registry = db::typed(&row)?;
-        if r.auth.map(|a| a.password.secret == name).unwrap_or(false) {
-            return Err(Error::conflict(format!(
-                "secret {name:?} is used by registry {:?}",
-                r.name
-            )));
-        }
-    }
-    for row in db::list_kind(ctx.c, Kind::Webhook)? {
-        let w: Webhook = db::typed(&row)?;
-        if w.secret.map(|s| s.secret == name).unwrap_or(false) {
-            return Err(Error::conflict(format!(
-                "secret {name:?} is used by webhook {:?}",
-                w.name
-            )));
-        }
     }
     super::secrets::forget_unassigned(ctx.c, name, secret.version)?;
     ctx.c
         .execute("DELETE FROM secret WHERE name = ?1", [name])?;
+    super::secrets::delete_meta(ctx.c, name)?;
     Ok(Outcome::Done)
 }
 
@@ -1412,6 +1499,7 @@ pub(crate) fn set_stopped(
                 return Err(Error::not_found(format!("app {app:?}")));
             };
             let mut spec: App = db::typed(&row)?;
+            let was_stopped = spec.stopped;
             spec.stopped = stopped;
             db::write_resource(
                 ctx.c,
@@ -1421,8 +1509,13 @@ pub(crate) fn set_stopped(
                 &serde_json::to_value(&spec)?,
                 row.generation,
             )?;
-            if stopped && !super::lifecycle::active(ctx.c)? {
-                ctx.event(event_type::APP_STOPPED, serde_json::json!({ "app": app }))?;
+            // Before the lifecycle protocol is active (`lifecycle::observe` emits it then),
+            // once per stop: a repeated stop of a stopped app announces nothing.
+            if stopped && !was_stopped && !super::lifecycle::active(ctx.c)? {
+                ctx.event(
+                    event_type::APP_STOPPED,
+                    serde_json::json!({ "app_id": app }),
+                )?;
             }
         }
     }

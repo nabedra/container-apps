@@ -8,12 +8,16 @@
 //! logs / exec / metrics paths the API calls on the machine that hosts an instance.
 
 pub(crate) mod authorization;
+pub mod facts; // 1.1.0: P6
 pub mod health;
 pub mod joblogs;
+pub mod leave; // 1.1.0: DECISIONS 36
 pub mod reconciler;
+pub mod scrape; // 1.1.0: P9
 pub(crate) mod secrets;
 pub(crate) mod start_occurrences;
 pub mod status;
+pub mod usage; // 1.1.0: P10
 pub mod view;
 pub(crate) mod volume_observer;
 pub mod volumes;
@@ -96,6 +100,8 @@ pub async fn start(
         shutdown.clone(),
     )));
     tasks.push(tokio::spawn(health::run(ctx.clone(), shutdown.clone())));
+    // (1.1.0, P10) Usage metering of this machine (`usage.db`).
+    tasks.push(tokio::spawn(usage::run(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(feed(ctx, shutdown)));
     Ok(tasks)
 }
@@ -179,12 +185,17 @@ async fn prepare_feed(
     .map_err(Error::internal)
 }
 
-async fn apply_authorized_overlay(
-    ctx: &MachineContext,
-    block: Ipv4Net,
-    peers: &[PeerRoute],
-    repair: bool,
-) -> Result<()> {
+/// The peers of the view this machine installs: those its authorization lease admits.
+fn authorized_peers(ctx: &MachineContext, peers: &[PeerRoute]) -> Result<Vec<PeerRoute>> {
+    // DECISIONS 50: a daemon that starts without a lease (its cached one expired while it
+    // was down) leaves the installed peers alone until the first renewal answers: filtering
+    // every keyed peer out would remove them and lose their WireGuard sessions, and the
+    // kernel authorization table bounds their traffic meanwhile. A renewal wakes the feed.
+    if !ctx.authorization.held() && peers.iter().any(|peer| peer.overlay.is_some()) {
+        return Err(Error::unavailable(
+            "the overlay waits for this machine's first authorization lease",
+        ));
+    }
     let mut desired = Vec::new();
     for peer in peers {
         if ctx.authorization.peer_flags(peer).is_some() {
@@ -195,10 +206,53 @@ async fn apply_authorized_overlay(
             desired.push(peer.clone());
         }
     }
+    Ok(desired)
+}
+
+async fn apply_authorized_overlay(
+    ctx: &MachineContext,
+    block: Ipv4Net,
+    peers: &[PeerRoute],
+    repair: bool,
+) -> Result<()> {
+    let desired = authorized_peers(ctx, peers)?;
     if repair {
         ctx.net.repair_overlay(block, &desired).await
     } else {
         ctx.net.ensure(block, &desired).await
+    }
+}
+
+/// Machines the view shows unreachable: every pod it lists on them reads not ready, which is
+/// what a committed unreachable machine's pods read (decision 43).
+fn unreachable_machines(view: &View) -> std::collections::BTreeSet<MachineId> {
+    let mut ready: std::collections::BTreeMap<MachineId, bool> = Default::default();
+    for e in &view.endpoints {
+        *ready.entry(e.machine).or_default() |= e.ready;
+    }
+    ready
+        .into_iter()
+        .filter(|(_, any_ready)| !any_ready)
+        .map(|(machine, _)| machine)
+        .collect()
+}
+
+/// Notices and repairs an authorized peer whose WireGuard session cannot be used (no
+/// handshake for longer than its keys live; see `HostNet::check_overlay`).
+async fn check_overlay_sessions(ctx: &MachineContext, view: &View, peers: &[PeerRoute]) {
+    if !peers.iter().any(|peer| peer.overlay.is_some()) {
+        return;
+    }
+    let Ok(desired) = authorized_peers(ctx, peers) else {
+        return;
+    };
+    let unreachable = unreachable_machines(view);
+    if let Err(e) = ctx
+        .net
+        .check_overlay(view.record.block, &desired, &unreachable)
+        .await
+    {
+        tracing::warn!("overlay session check failed: {e}");
     }
 }
 
@@ -215,7 +269,7 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
     let mut authorization_changed = false;
     let mut authorization_updates = ctx.authorization.changed();
     let mut views = ctx.view.subscribe();
-    let mut last_ok: Option<(LogIndex, u64, Vec<PeerRoute>)> = None;
+    let mut last_ok: Option<((LogIndex, u64, u64), Vec<PeerRoute>)> = None;
     // The DNS table depends on the endpoints alone: rebuilt only when they change (count and
     // content digest), not for every new view. A machine whose apps reach thousands of
     // endpoints otherwise rebuilds thousands of names on a runtime worker per status change.
@@ -225,10 +279,9 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
         if let Some(v) = current {
             let ingress = v.record.info.ingress
                 || v.record.info.labels.get("ingress").map(String::as_str) == Some("true");
-            if let Some((_, _, peers)) = last_ok
-                .as_ref()
-                .filter(|(cursor, sections, _)| *cursor == v.cursor && *sections == v.sections_hash)
-            {
+            // The voter can advance the endpoint book after the rest of the same view.
+            let stamp = (v.cursor, v.sections_hash, v.endpoints_digest);
+            if let Some((_, peers)) = last_ok.as_ref().filter(|(loaded, _)| *loaded == stamp) {
                 if (repair_overlay || authorization_changed)
                     && peers.iter().any(|peer| peer.overlay.is_some())
                     && let Err(e) =
@@ -245,7 +298,6 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                     }
                 }
             } else {
-                let cursor = v.cursor;
                 let block = v.record.block;
                 match prepare_feed(v.clone(), dns_of, ingress).await {
                     Ok(inputs) => {
@@ -269,19 +321,26 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                         if let Some(routes) = inputs.routes {
                             match ctx.proxy.load(&routes).await {
                                 Ok(()) if ok => ctx.status.routes_loaded(&v, &routes),
-                                Ok(()) => {}
+                                // The resolver and proxy are past this view (decision 55).
+                                Ok(()) => ctx.status.view_loaded(&v),
                                 Err(e) => {
                                     tracing::warn!("proxy load failed: {e}");
                                     ok = false;
                                 }
                             }
+                        } else {
+                            // No proxy here: the resolver is past this view (decision 55).
+                            ctx.status.view_loaded(&v);
                         }
                         if ok {
-                            last_ok = Some((cursor, v.sections_hash, inputs.peers));
+                            last_ok = Some((stamp, inputs.peers));
                         }
                     }
                     Err(e) => tracing::warn!("network feed preparation failed: {e}"),
                 }
+            }
+            if repair_overlay && let Some((_, peers)) = &last_ok {
+                check_overlay_sessions(&ctx, &v, peers).await;
             }
         }
         repair_overlay = false;
@@ -335,10 +394,47 @@ async fn container_of(ctx: &MachineContext, instance: &InstanceId) -> Result<Con
         .ok_or_else(|| Error::not_found(format!("no container for {instance} on this machine")))
 }
 
-/// `GET .../instances/{n}/logs` on the hosting machine.
-pub async fn logs(ctx: &MachineContext, instance: &InstanceId, follow: bool) -> Result<LogStream> {
-    let c = container_of(ctx, instance).await?;
-    ctx.runtime.logs(&c.id, follow).await
+/// The container of the allocation of `instance` placed at log index `allocated_at` (its
+/// `nca.allocated_at` label), whatever the view lists now: a replaced pod's container is
+/// still found while the machine keeps it.
+async fn placed_container(
+    ctx: &MachineContext,
+    instance: &InstanceId,
+    allocated_at: LogIndex,
+) -> Result<ContainerStatus> {
+    let at = allocated_at.to_string();
+    let mut matching: Vec<ContainerStatus> = ctx
+        .runtime
+        .list()
+        .await?
+        .into_iter()
+        .filter(|c| {
+            c.alloc().as_ref() == Some(instance) && c.labels.get(labels::ALLOCATED_AT) == Some(&at)
+        })
+        .collect();
+    matching.sort_by_key(|c| (c.state == ContainerState::Running, c.generation()));
+    matching.pop().ok_or_else(|| {
+        Error::not_found(format!(
+            "the container of {instance} placed at {allocated_at} is not on this machine"
+        ))
+    })
+}
+
+/// `GET .../instances/{n}/logs` on the hosting machine: the container's lines with their
+/// stream and time, as `query` selects them. With `allocated_at`, the container of exactly
+/// that allocation (a pod id names one, and during a rolling update two allocations of one
+/// slot can share a machine); without, the slot's current container.
+pub async fn logs(
+    ctx: &MachineContext,
+    instance: &InstanceId,
+    allocated_at: Option<LogIndex>,
+    query: &LogQuery,
+) -> Result<LogLines> {
+    let c = match allocated_at {
+        Some(at) => placed_container(ctx, instance, at).await?,
+        None => container_of(ctx, instance).await?,
+    };
+    ctx.runtime.logs(&c.id, query).await
 }
 
 /// `POST .../instances/{n}/exec` on the hosting machine (should-ship).

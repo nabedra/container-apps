@@ -98,14 +98,14 @@ jobs:
       - name: Check bounded admission, stale create cleanup, adoption and rolling updates
         run: |
           set -o pipefail
-          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults,legacy-v1 \
             --test t4_workload_lifecycle -- --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/cached-start-safety.log"
       - name: Verify the original serial executor cannot satisfy the concurrent-start check
         run: |
           path=daemon/src/machine/reconciler.rs
           git show "9c0de15:$path" > "$path"
-          if cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+          if cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults,legacy-v1 \
             --test t4_workload_lifecycle -- --exact cached_starts_are_bounded_and_fenced --nocapture \
             > "$RUNNER_TEMP/cached-start-serial-control.log" 2>&1; then
             echo 'the serial control unexpectedly passed'

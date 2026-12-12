@@ -315,15 +315,17 @@ pub(crate) fn recover_cron(
     })
 }
 
+/// (1.1.0, P4) How late an occurrence may be recorded and still start a run. A later one
+/// (a leader change or a stalled leader outlasted it) is recorded as skipped: missed
+/// occurrences are never replayed (v2.md §11.10).
+pub const LATE_OCCURRENCE_MS: Millis = 10_000;
+
 pub(crate) fn record_occurrence(
     ctx: &Ctx<'_>,
     cron: &str,
     scheduled_at: Millis,
     skipped: bool,
 ) -> Response {
-    if cron_protocol(ctx.c)?.is_some() {
-        return Err(Error::conflict("legacy cron scheduling is inactive"));
-    }
     let (app, name) = split_cron(cron)?;
     let Some((spec, _)) = db::get_typed::<Cron>(ctx.c, Kind::Cron, app, name)? else {
         return Err(Error::not_found(format!("cron {cron:?}")));
@@ -368,7 +370,8 @@ pub(crate) fn record_occurrence(
             "{cron} at {scheduled_at} is not due"
         )));
     }
-    write_occurrence(ctx, app, &spec, cron, scheduled_at, skipped)?;
+    let late = ctx.at.saturating_sub(scheduled_at) > LATE_OCCURRENCE_MS;
+    write_occurrence(ctx, app, &spec, cron, scheduled_at, skipped || late)?;
     Ok(Outcome::Done)
 }
 
@@ -381,6 +384,8 @@ fn write_occurrence(
     skipped: bool,
 ) -> Result<Option<JobRunId>> {
     let busy = busy_runs(ctx.c, cron)?;
+    // (1.1.0, P4) A cron of the public API: its own run ids, `cron_run` rows and history.
+    let v2 = super::decl_cron::by_key(ctx.c, cron)?;
     // ForbidNeverOverlaps: under forbid, a running or unknown run turns this into a skip.
     let skip = skipped || (spec.concurrency == Concurrency::Forbid && !busy.is_empty());
     if skip {
@@ -388,6 +393,9 @@ fn write_occurrence(
             "INSERT INTO cron_occurrence (cron, scheduled_at, job_run) VALUES (?1, ?2, NULL)",
             params![cron, scheduled_at],
         )?;
+        if v2.is_some() {
+            super::decl_cron::trim_occurrences(ctx, cron)?;
+        }
         return Ok(None);
     }
     if db::get_resource(ctx.c, Kind::Job, app, &spec.job)?.is_none() {
@@ -404,7 +412,10 @@ fn write_occurrence(
             [cron],
         )?;
     }
-    let run = occurrence_run_id(cron, scheduled_at);
+    let run = match &v2 {
+        Some(_) => super::decl_cron::occurrence_run_id(cron, scheduled_at),
+        None => occurrence_run_id(cron, scheduled_at),
+    };
     ctx.c.execute(
         "INSERT INTO run (id, app, job, cron, scheduled_at, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
         params![run.0, app, spec.job, cron, scheduled_at, ctx.at],
@@ -413,13 +424,21 @@ fn write_occurrence(
         "INSERT INTO cron_occurrence (cron, scheduled_at, job_run) VALUES (?1, ?2, ?3)",
         params![cron, scheduled_at, run.0],
     )?;
+    if let Some(decl) = &v2 {
+        super::decl_cron::run_created(ctx, &run, decl)?;
+        super::decl_cron::trim_occurrences(ctx, cron)?;
+    }
     Ok(Some(run))
 }
 
 /// Resume records the resume time as the cursor, so nothing before it fires (no backfill).
 pub(crate) fn set_paused(ctx: &Ctx<'_>, cron: &str, paused: bool) -> Response {
     let (app, name) = split_cron(cron)?;
-    if db::get_resource(ctx.c, Kind::Cron, app, name)?.is_none() {
+    // (1.1.0, P4) A manual-only cron of the public API has no cron row; its paused flag is
+    // kept for a later schedule.
+    if db::get_resource(ctx.c, Kind::Cron, app, name)?.is_none()
+        && super::decl_cron::by_key(ctx.c, cron)?.is_none()
+    {
         return Err(Error::not_found(format!("cron {cron:?}")));
     }
     let (was, cursor) = cron_state(ctx.c, cron)?;
@@ -486,14 +505,50 @@ pub(crate) fn allocation_released(ctx: &Ctx<'_>, instance: &InstanceId) -> Resul
     let Some((_, run)) = instance.pod.split_once('.') else {
         return Ok(());
     };
-    ctx.c.execute(
+    let preempted = ctx.c.execute(
         "UPDATE job_run SET state = 'cancelled' WHERE id = ?1 AND attempt = ?2
          AND state IN ('pending', 'running')
          AND attempt = (SELECT MAX(attempt) FROM job_run WHERE id = ?1)
          AND EXISTS (SELECT 1 FROM run WHERE id = ?1 AND app = ?3 AND stop = 0 AND done = 0)",
         params![run, instance.ordinal, instance.app],
     )?;
+    if preempted > 0 {
+        // (1.1.0, P8) A handler attempt's key is refused once the attempt ends (SEC-302).
+        super::handlers::attempt_ended(ctx, run)?;
+    }
+    // (1.1.0, P4) A preempted attempt puts its cron run back to `pending`.
+    super::decl_cron::sync_run(ctx, &JobRunId(run.to_string()), None, None)?;
     Ok(())
+}
+
+/// (1.1.0, COR-217) The spec run `run` pinned when it was created (a run of a cron of the
+/// public API), `None` for any other run.
+pub(crate) fn run_spec(c: &Connection, run: &str) -> Result<Option<super::RunSpec>> {
+    let raw: Option<Option<String>> = c
+        .query_row("SELECT spec FROM run WHERE id = ?1", [run], |r| r.get(0))
+        .optional()?;
+    raw.flatten()
+        .map(|s| {
+            serde_json::from_str(&s)
+                .map_err(|e| Error::internal(format!("bad stored spec of run {run}: {e}")))
+        })
+        .transpose()
+}
+
+/// (1.1.0, COR-217) The job an attempt of run `run` of job `(app, job)` runs: the spec the
+/// run pinned at its creation, else the job row.
+pub(crate) fn attempt_job(c: &Connection, app: &str, job: &str, run: &str) -> Result<Option<Job>> {
+    if let Some(spec) = run_spec(c, run)? {
+        return Ok(Some(spec.job));
+    }
+    Ok(db::get_typed::<Job>(c, Kind::Job, app, job)?.map(|(j, _)| j))
+}
+
+impl super::StateReader {
+    /// [`attempt_job`] (the machine's view of a job attempt).
+    pub(crate) fn attempt_job(&self, app: &str, job: &str, run: &str) -> Result<Option<Job>> {
+        self.read(|c| attempt_job(c, app, job, run))
+    }
 }
 
 struct RunRow {
@@ -540,7 +595,7 @@ pub(crate) fn record_attempt(
     if run.0.is_empty() || run.0.len() > 64 || run.0.contains('/') || run.0.contains('.') {
         return Err(Error::invalid("bad run id"));
     }
-    let job_spec = db::get_typed::<Job>(ctx.c, Kind::Job, app, job)?.map(|(j, _)| j);
+    let current_job = db::get_typed::<Job>(ctx.c, Kind::Job, app, job)?.map(|(j, _)| j);
     let r = match get_run(ctx.c, run)? {
         Some(r) => r,
         None => {
@@ -551,17 +606,29 @@ pub(crate) fn record_attempt(
                     format!("run {run} is not the run of a recorded occurrence"),
                 ));
             }
-            if job_spec.is_none() {
+            if current_job.is_none() {
                 return Err(Error::not_found(format!("job {app}/{job}")));
             }
+            // (1.1.0, P8) Only `StartHandlerRun` creates a handler run.
+            if super::handlers::is_handler_run_id(&run.0) {
+                return Err(Error::invalid("bad run id"));
+            }
+            // (1.1.0, P4) A triggered run of a cron of the public API belongs to its cron and
+            // has a `cron_run` row. It starts whatever other runs of the cron are active
+            // (DECISIONS 25: no concurrency limit).
+            let v2 = super::decl_cron::by_job(ctx.c, app, job)?;
+            let cron_key = v2.as_ref().map(super::decl_cron::CronDecl::key);
             ctx.c.execute(
-                "INSERT INTO run (id, app, job, created_at) VALUES (?1, ?2, ?3, ?4)",
-                params![run.0, app, job, ctx.at],
+                "INSERT INTO run (id, app, job, cron, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![run.0, app, job, cron_key, ctx.at],
             )?;
+            if let Some(d) = &v2 {
+                super::decl_cron::run_created(ctx, run, d)?;
+            }
             RunRow {
                 app: app.into(),
                 job: job.into(),
-                cron: None,
+                cron: cron_key,
                 scheduled_at: None,
                 stop: false,
                 done: false,
@@ -574,6 +641,23 @@ pub(crate) fn record_attempt(
             r.app, r.job
         )));
     }
+    // (1.1.0, COR-217) A run of a cron of the public API runs the spec it pinned at its
+    // creation (command, env, image digest, resources, timeout, retries), whatever was
+    // deployed since; any other run runs its job row.
+    let pinned = run_spec(ctx.c, &run.0)?;
+    let job_spec = match &pinned {
+        Some(p) => Some(p.job.clone()),
+        None => current_job,
+    };
+    // (1.1.0, P8) A handler run: the handler task decides its retries and its end, its
+    // attempts go on controllers within the handler reservation, and it emits no run events.
+    let handler_run = super::handlers::is_run_row(ctx.c, run)?;
+    // (1.1.0, P4) The cron of the public API this run belongs to, if any.
+    let v2_run = super::decl_cron::is_cron_run(ctx.c, run)?;
+    let v2 = match &r.cron {
+        Some(key) if v2_run => super::decl_cron::by_key(ctx.c, key)?,
+        _ => None,
+    };
     if let Some(c) = cron {
         if r.cron.as_deref() != Some(c.cron.as_str()) || r.scheduled_at != Some(c.scheduled_at) {
             return Err(violates(
@@ -630,6 +714,24 @@ pub(crate) fn record_attempt(
                     format!("attempt {n} of {run} has not ended"),
                 ));
             }
+            // AttemptsNeverOverlap: the earlier attempt's container must be gone (its stop
+            // intent confirmed) before the next one is placed. A cancellation recorded as the
+            // next attempt runs nothing and need not wait.
+            let prev_attempt = u32::try_from(*n).unwrap_or(u32::MAX);
+            if !handler_run
+                && state != JobRunState::Cancelled
+                && db::get_alloc(
+                    ctx.c,
+                    &alloc::job_instance(app, job, run, prev_attempt),
+                    u64::from(prev_attempt),
+                )?
+                .is_some()
+            {
+                return Err(violates(
+                    "AttemptsNeverOverlap",
+                    format!("attempt {n} of {run} is still being stopped"),
+                ));
+            }
             if lost {
                 ctx.c.execute(
                     "UPDATE job_run SET state = 'unknown' WHERE id = ?1 AND attempt = ?2",
@@ -663,7 +765,7 @@ pub(crate) fn record_attempt(
         // A preempted attempt (COR-019) does not count against the retries.
         let deleted_cancel = job_spec.is_none() && r.stop && state == JobRunState::Cancelled;
         let counted = u64::from(attempt).saturating_sub(preempted_attempts(ctx.c, run, attempt)?);
-        if counted > u64::from(retries) + 1 && !deleted_cancel {
+        if counted > u64::from(retries) + 1 && !deleted_cancel && !handler_run {
             return Err(violates(
                 "AttemptsBounded",
                 format!("run {run} has used its {retries} retries"),
@@ -728,13 +830,41 @@ pub(crate) fn record_attempt(
                 if let Some(a) = &app_spec {
                     alloc::check_quota(ctx.c, a, &instance, qty)?;
                 }
-                let ip = alloc::check_fit(ctx.c, &rec, &instance, &placement, qty)?;
+                // (1.1.0, P4) A cron's image must support the machine's architecture, and
+                // its attempt gets the cron's own secrets at their current versions.
+                // (COR-217) Both as the run pinned them at its creation.
+                let secrets_app = match (&v2, &pinned) {
+                    _ if handler_run => Some(super::handlers::secrets_app(ctx.c, app, job)?),
+                    (Some(_), Some(p)) => {
+                        let archs = &p.architectures;
+                        let arch = crate::scheduler::model::machine_architecture(&rec.info);
+                        if !archs.is_empty() && !archs.contains(&arch) {
+                            return Err(Error::conflict(format!(
+                                "{instance}: image {} supports {}, not machine {m}'s {arch}",
+                                spec.image,
+                                archs.join(", ")
+                            )));
+                        }
+                        Some(super::decl_cron::secrets_app(app, p))
+                    }
+                    (Some(_), None) => {
+                        return Err(Error::internal(format!(
+                            "run {run} of a cron has no pinned spec"
+                        )));
+                    }
+                    (None, _) => app_spec.clone(),
+                };
+                let ip = if handler_run {
+                    super::handlers::check_run_fit(ctx.c, &rec, &instance, qty)?
+                } else {
+                    alloc::check_fit(ctx.c, &rec, &instance, &placement, qty)?
+                };
                 alloc::insert_alloc(ctx, &instance, m, u64::from(attempt), "", qty, ip)?;
                 super::secrets::pin_assignment(
                     ctx,
                     &instance,
                     u64::from(attempt),
-                    app_spec.as_ref(),
+                    secrets_app.as_ref(),
                     &spec.image,
                     true,
                 )?;
@@ -745,6 +875,16 @@ pub(crate) fn record_attempt(
                 "UPDATE job_attempt SET machine = ?3, started_at = ?4 WHERE id = ?1 AND attempt = ?2",
                 params![run.0, attempt, m.to_string(), ctx.at],
             )?;
+            if handler_run {
+                // The run's key lasts until this attempt's timeout + 60 s (v2.md §15).
+                ctx.c.execute(
+                    "UPDATE token SET expires_at = ?2 WHERE run = ?1",
+                    params![
+                        run.0,
+                        super::handlers::key_expiry(job_spec.as_ref(), ctx.at)
+                    ],
+                )?;
+            }
         }
     } else if let (Some(m), Some(p)) = (machine, &placed) {
         if &m.to_string() != p {
@@ -753,19 +893,69 @@ pub(crate) fn record_attempt(
             )));
         }
     }
-    if state == JobRunState::Running && previous_state != Some(JobRunState::Running) {
+    if state == JobRunState::Running
+        && previous_state != Some(JobRunState::Running)
+        && !v2_run
+        && !handler_run
+    {
         ctx.event(
             event_type::JOB_STARTED,
             serde_json::json!({ "app": app, "job": job, "run": run.0, "attempt": attempt }),
         )?;
     }
+    // How the attempt's container ended, as its machine reported it just before (the
+    // detail goes with the allocation below): its exit code and an OOM kill, or why it could
+    // not start (a failed pull, say).
+    let mut exit_report: Option<String> = None;
     if terminal(state) {
+        let detail = super::rollout::detail(ctx.c, &instance, u64::from(attempt))?;
+        // Whether the attempt's machine reported its container ended by itself.
+        let exited = detail
+            .as_ref()
+            .is_some_and(|d| matches!(d.status.as_deref(), Some("failed" | "stopped")));
+        exit_report = detail
+            .filter(|d| d.status.as_deref() == Some("failed"))
+            .and_then(|d| d.message);
         let allocation = db::get_alloc(ctx.c, &instance, u64::from(attempt))?;
-        db::delete_alloc(ctx.c, &instance, u64::from(attempt))?;
+        // (1.1.0, P8) HandlerOrphanFenced: a handler attempt that ends while its machine is
+        // committed unreachable (the job pass failed or cancelled it there) may still run on
+        // that machine. Its allocation is not deleted but gets a stop intent: it keeps its
+        // place in the controller's handler reservation, the machine stops the container
+        // when it reports again and its removal report deletes the row (or the machine's
+        // removal does). The run's key is revoked below, the next attempt gets a fresh one
+        // (`StartHandlerRun`), a late report about this attempt is refused (it has ended or
+        // is no longer the latest), and the delivery log has one row per run, so the orphan
+        // and the attempt after it are one delivery.
+        let orphan = match &allocation {
+            Some(a) if handler_run => {
+                db::get_machine(ctx.c, a.machine)?.is_some_and(|m| !m.reachable)
+            }
+            _ => false,
+        };
+        // (1.1.0, COR-093) AttemptsNeverOverlap: an attempt failed while its container still
+        // runs (its timeout passed) keeps its allocation as a stop intent. Its machine stops
+        // the container and its removal report deletes the row; only then is the run's next
+        // attempt placed (below and `jobs::job_pass`), so two attempts of one run never run
+        // at once. A container that ended by itself (an exit the machine reported) has
+        // nothing left to stop. Handler runs keep their own rule (`HandlerOrphanFenced`).
+        let stopping = !handler_run
+            && state == JobRunState::Failed
+            && !exited
+            && allocation
+                .as_ref()
+                .is_some_and(|a| a.state == AllocationState::Active);
+        match &allocation {
+            Some(a) if orphan || stopping => {
+                alloc::stop_intent(ctx, a)?;
+            }
+            _ => db::delete_alloc(ctx.c, &instance, u64::from(attempt))?,
+        }
         let retries = job_spec.as_ref().map(|j| j.retries).unwrap_or(0);
         let counted = u64::from(attempt).saturating_sub(preempted_attempts(ctx.c, run, attempt)?);
         let last_try = counted > u64::from(retries) || job_spec.is_none();
-        let done = state != JobRunState::Failed || last_try;
+        // A failed handler attempt does not end its run: the handler task retries it or
+        // gives up (`AckHandler`).
+        let done = state != JobRunState::Failed || (last_try && !handler_run) || job_spec.is_none();
         let data = serde_json::json!({
             "app": app, "job": job, "run": run.0, "attempt": attempt, "final": done
         });
@@ -773,19 +963,90 @@ pub(crate) fn record_attempt(
             ctx.c
                 .execute("UPDATE run SET done = 1 WHERE id = ?1", [&run.0])?;
         }
+        if handler_run {
+            // The attempt ended: its key stops working now (v2.md §15); a next attempt gets
+            // its own (`StartHandlerRun`), so an orphan left on a lost controller holds none.
+            super::tokens::revoke_run_keys(ctx, &run.0)?;
+        }
         let t = match state {
             JobRunState::Succeeded => event_type::JOB_COMPLETED,
             JobRunState::Cancelled => event_type::JOB_CANCELLED,
             _ => event_type::JOB_FAILED,
         };
-        if done || !super::worker_receipts::active(ctx.c)? {
+        if !v2_run && !handler_run && (done || !super::worker_receipts::active(ctx.c)?) {
             ctx.event(t, data)?;
         }
-        if let Some(allocation) = allocation {
+        // A stop intent's row ends with its removal report (`alloc::delete_released`).
+        if let Some(allocation) = allocation.filter(|_| !orphan && !stopping) {
+            // (1.1.0, P10) The end of the attempt's reserved time, as for any released
+            // allocation (`alloc::delete_released`): if its machine is removed before it
+            // reports the meter closed, the fill of the removed machine stops here instead of
+            // charging the run up to the removal.
+            super::usage::allocation_released(ctx, &allocation)?;
             super::idle_episodes::after_release(ctx, allocation.machine)?;
             super::volume_receipts::retire(ctx, &allocation)?;
             super::cell_events::allocation_removed(ctx, allocation.machine)?;
         }
     }
+    if v2_run {
+        let (message, exit_code) = match state {
+            JobRunState::Failed => {
+                failure_message(ctx, run, attempt, job_spec.as_ref(), exit_report.as_deref())?
+            }
+            JobRunState::Cancelled => (Some("the run was cancelled".to_string()), None),
+            _ => (None, None),
+        };
+        super::decl_cron::sync_run(ctx, run, message, exit_code)?;
+    }
     Ok(Outcome::Done)
+}
+
+/// (1.1.0, P4) Why attempt `attempt` of `run` failed and its exit code: its timeout passed
+/// (the daemon stopped it: no exit code), its machine was removed, or its container ended
+/// as its machine reported (`exit` is that report: the exit code and an OOM kill, or why the
+/// container could not start; only an exit report carries an exit code).
+fn failure_message(
+    ctx: &Ctx<'_>,
+    run: &JobRunId,
+    attempt: u32,
+    job: Option<&Job>,
+    exit: Option<&str>,
+) -> Result<(Option<String>, Option<i64>)> {
+    failure_reason(ctx, run, attempt, job).map(|reason| match (reason, exit) {
+        (Some(reason), _) => (Some(reason), None),
+        (None, Some(exit)) => (Some(exit.to_string()), super::rollout::exit_code(exit)),
+        (None, None) => (Some(format!("attempt {attempt} ended with an error")), None),
+    })
+}
+
+/// A failure the committed state explains by itself: a timeout or a removed machine.
+fn failure_reason(
+    ctx: &Ctx<'_>,
+    run: &JobRunId,
+    attempt: u32,
+    job: Option<&Job>,
+) -> Result<Option<String>> {
+    let started: Option<Option<i64>> = ctx
+        .c
+        .query_row(
+            "SELECT started_at FROM job_attempt WHERE id = ?1 AND attempt = ?2",
+            params![run.0, attempt],
+            |r| r.get(0),
+        )
+        .optional()?;
+    let limit = job
+        .and_then(|j| j.timeout.as_deref())
+        .and_then(|t| parse_duration(t).ok())
+        .map(|d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX));
+    if let (Some(limit), Some(Some(started))) = (limit, started) {
+        if ctx.at.saturating_sub(started) >= limit {
+            return Ok(Some(format!("the run timed out after {limit} ms")));
+        }
+    }
+    if prev_machine_removed(ctx.c, run, u64::from(attempt))? {
+        return Ok(Some(
+            "the machine running the attempt was removed".to_string(),
+        ));
+    }
+    Ok(None)
 }

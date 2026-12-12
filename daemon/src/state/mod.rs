@@ -18,12 +18,13 @@ pub mod capacity;
 pub(crate) mod cell_events;
 pub(crate) mod cells;
 mod db;
+mod decl_cron; // P4 (1.1.0 crons and their runs)
 mod dispatch;
 pub(crate) mod idle_episodes;
 pub(crate) mod job_mounts;
 mod jobs;
 pub(crate) mod lifecycle;
-mod machines;
+pub mod machines; // 1.1.0: public for P6 resources (allocatable, resources)
 mod read;
 pub(crate) mod restart_receipts;
 pub(crate) mod route_receipts;
@@ -32,8 +33,23 @@ pub(crate) mod suspicion;
 pub(crate) mod volume_receipts;
 pub(crate) mod webhook;
 pub(crate) mod worker_receipts;
+// 1.1.0 (change-map 2.3): one state file per owning package.
+pub mod cluster_config; // P0 (P6, P10 add keys)
+mod decl; // P2, P4, P5, P10 (one function each)
+mod decl_connection; // P5b
+mod decl_prices; // P10
+mod decl_webhook; // P5b
+mod deploy; // P2
+pub mod drain; // P6
+pub mod handlers; // P8
+pub mod rollout; // P3
+pub mod shortage; // P6
+pub mod tokens; // P1
+mod usage; // P10
+pub mod volumes_v2; // P7
 
 pub(crate) use alloc::quota_limits;
+pub(crate) use alloc::{STOP_GATE_MS, StopGateTask};
 pub use blueprint::{PlanChange, plan_blueprint};
 pub(crate) use blueprint::{flatten as flatten_blueprint, put_rows};
 pub use capacity::{CapacityCommand, CapacityRequestRow};
@@ -161,6 +177,7 @@ impl StateStore {
     pub fn open(path: &Path) -> Result<StateStore> {
         let conn = open_conn(path)?;
         conn.execute_batch(schema::STATE_DB)?;
+        mark_state_format(&conn)?;
         let applied = read_applied(&conn)?;
         let webhook_protocol = webhook::protocol_active(&conn)?;
         let cron_replay = jobs::cron_protocol(&conn)?.is_some();
@@ -542,11 +559,91 @@ fn apply_one(
     Ok(response)
 }
 
+/// (1.1.0, change-map 2.8) `state_meta.state_format` of a 1.1.0 state database. nca 1.0.0
+/// wrote no mark: its state is format 1.
+pub const STATE_FORMAT: i64 = 2;
+const STATE_FORMAT_KEY: &str = "state_format";
+
+/// The state format of the database `schema` (`main` or `snap`, of `conn`) when it holds a
+/// cluster this build cannot read: machines but no format 2 mark. `None` when it is format 2
+/// or holds no cluster yet (a new database).
+pub(crate) fn foreign_state_format(
+    conn: &rusqlite::Connection,
+    schema: &str,
+) -> Result<Option<i64>> {
+    let table = |name: &str| -> Result<bool> {
+        Ok(conn.query_row(
+            &format!(
+                "SELECT EXISTS(SELECT 1 FROM {schema}.sqlite_master WHERE type = 'table' AND name = ?1)"
+            ),
+            [name],
+            |r| r.get(0),
+        )?)
+    };
+    if !table("machine")? {
+        return Ok(None);
+    }
+    let machines: bool = conn.query_row(
+        &format!("SELECT EXISTS(SELECT 1 FROM {schema}.machine)"),
+        [],
+        |r| r.get(0),
+    )?;
+    let format: i64 = if table("state_meta")? {
+        conn.query_row(
+            &format!("SELECT COALESCE((SELECT value FROM {schema}.state_meta WHERE key = ?1), 1)"),
+            [STATE_FORMAT_KEY],
+            |r| r.get(0),
+        )?
+    } else {
+        1
+    };
+    Ok((machines && format != STATE_FORMAT).then_some(format))
+}
+
+/// The refusal of state in format `found` (DECISIONS 22: no backwards compatibility).
+/// `what` names it ("state.db", "this backup"); `remedy` says what to do instead.
+pub(crate) fn state_format_refusal(what: &str, found: i64, remedy: &str) -> String {
+    let writer = if found < STATE_FORMAT {
+        "nca 1.0.0"
+    } else {
+        "a later nca"
+    };
+    format!(
+        "{what} holds state format {found} (written by {writer}); nca {} reads state format \
+         {STATE_FORMAT} only and does not migrate 1.0.0 state: {remedy}",
+        crate::VERSION
+    )
+}
+
+/// Refuses a database of another format, then marks this one as format 2.
+fn mark_state_format(conn: &rusqlite::Connection) -> Result<()> {
+    if let Some(found) = foreign_state_format(conn, "main")? {
+        return Err(Error::invalid(state_format_refusal(
+            "state.db",
+            found,
+            "remove this machine's data with `nca uninstall --purge`, then create or join a \
+             cluster with this version",
+        )));
+    }
+    conn.execute(
+        "INSERT OR IGNORE INTO state_meta (key, value) VALUES (?1, ?2)",
+        rusqlite::params![STATE_FORMAT_KEY, STATE_FORMAT],
+    )?;
+    Ok(())
+}
+
 fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
     let tx = conn.transaction()?;
     // Installation copies complete tables. Check worker-receipt allocation references at
     // commit, independent of sqlite_master enumeration order.
     tx.pragma_update(None, "defer_foreign_keys", true)?;
+    if let Some(found) = foreign_state_format(&tx, "snap")? {
+        return Err(Error::unavailable(state_format_refusal(
+            "the snapshot",
+            found,
+            "every machine of a cluster runs the same version",
+        )));
+    }
     let epoch = db::meta_get(&tx, "admin_pagination_epoch")?;
     if epoch != 0
         && epoch != tx.query_row(
@@ -670,6 +767,7 @@ fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
             "INSERT INTO main.\"{t}\" SELECT * FROM snap.\"{t}\""
         ))?;
     }
+    mark_state_format(&tx)?;
     tx.commit()?;
     Ok(())
 }
@@ -819,6 +917,37 @@ pub struct ClusterSnapshot {
     /// on that machine; the instance is placed there only.
     pub volume_homes: Vec<(InstanceId, MachineId)>,
     // C: extend here
+    // extend here: P6 (1.1.0) inputs of the scheduling rules (plan `cluster/app.md`).
+    /// Machines that joined as controllers (they hold the handler reservation).
+    #[serde(default)]
+    pub controllers: std::collections::BTreeSet<MachineId>,
+    /// What every controller holds back for handler runs (`machines::handler_reserve`).
+    #[serde(default)]
+    pub handler_reserve: Quantity,
+    /// app -> image (as declared and as pinned) -> architectures the image supports
+    /// (`[]`: any), from `app_decl.resolved_images` (`read::image_platforms_of`).
+    #[serde(default)]
+    pub image_platforms: BTreeMap<String, BTreeMap<String, Vec<String>>>,
+    // extend here: P7 (1.1.0) rule 3, data (`scheduler::volume_rule`).
+    /// (app, volume, slot, zone) of every external persistent disk whose zone is known: the
+    /// slot's pod runs only in that zone.
+    #[serde(default)]
+    pub volume_zones: Vec<(String, String, u32, String)>,
+    /// (instance, machine, bytes): the declared size of the local persistent volumes each
+    /// instance stores on its home machine (retained volumes of removed apps included). It is
+    /// reserved there while the instance has no allocation on that machine.
+    #[serde(default)]
+    pub volume_home_disk: Vec<(InstanceId, MachineId, u64)>,
+    // extend here: decision 56 (1.1.0) the leader's liveness view (`machines::liveness`),
+    // leader memory, never committed; empty on any other node.
+    /// Machines the leader's failure detection suspects, or has not heard from within one
+    /// failure-detection period: they get no new placement (what runs there stays).
+    #[serde(default)]
+    pub not_alive: std::collections::BTreeSet<MachineId>,
+    /// The part of `not_alive` failure detection suspects (SWIM suspect or dead, or a Raft
+    /// member that stopped acknowledging the leader).
+    #[serde(default)]
+    pub suspected: std::collections::BTreeSet<MachineId>,
 }
 
 /// A job run the jobs pass still drives.
@@ -836,4 +965,26 @@ pub struct ActiveRun {
     /// not count against the job's retries.
     #[serde(default)]
     pub preempted: u32,
+    /// (1.1.0, COR-217) What a run of a cron of the public API took from its cron when it was
+    /// created; every attempt runs it. `None` for other runs (they run the job row).
+    #[serde(default)]
+    pub spec: Option<RunSpec>,
+}
+
+/// (1.1.0, COR-217) A cron run is pinned to the cron revision and image digest it was
+/// created with (plan `cluster/crons.md`): its command, environment, digest-pinned image,
+/// resources, timeout and retries, the architectures that image supports, and which secret
+/// each secret variable names. Stored with the run (`run.spec`), so a redeploy or a refresh
+/// changes no attempt of a run created before it. Secret versions are not part of a
+/// revision: each attempt takes the current version of the secrets named here when it is
+/// placed.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct RunSpec {
+    pub job: Job,
+    /// Architectures the pinned image supports (`[]`: any).
+    #[serde(default)]
+    pub architectures: Vec<String>,
+    /// Environment variable -> secret name.
+    #[serde(default)]
+    pub secrets: BTreeMap<String, String>,
 }

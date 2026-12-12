@@ -64,6 +64,8 @@ fn fixture() -> View {
                 daemon_version: "fixture".into(),
                 capacity: Quantity::default(),
                 allocatable: Quantity::default(),
+                facts: Default::default(),
+                reserve: Default::default(),
                 labels: Default::default(),
                 cell: None,
                 ingress: false,
@@ -82,6 +84,8 @@ fn fixture() -> View {
         connections: Vec::new(),
         routes: Vec::new(),
         peers: Vec::new(),
+        prepull: Vec::new(),
+        volumes_v2: Vec::new(),
         extra: Default::default(),
         endpoints_at: 9,
         endpoints_digest: 0,
@@ -101,6 +105,29 @@ fn connection(source: &str, target: &str, bidirectional: bool) -> Connection {
     }
 }
 
+/// The bytes the golden fingerprint covers: `pod_cidr`, `block` and `allow`, in the order the
+/// pre-index helper serialized them. 1.1.0 added the `imds` list (handler-run addresses) to
+/// `PolicySet`; this fixture has no handler run, so it must be empty and is left out of the
+/// bytes, which keeps the guard (the indexed helper yields the old helper's rules byte for byte).
+fn digest_bytes(policy: &PolicySet) -> Vec<u8> {
+    #[derive(serde::Serialize)]
+    struct WithoutImds<'a, C, A> {
+        pod_cidr: &'a C,
+        block: &'a C,
+        allow: &'a A,
+    }
+    assert!(
+        policy.imds.is_empty(),
+        "no handler run in the fixture, so no metadata-service address"
+    );
+    serde_json::to_vec(&WithoutImds {
+        pod_cidr: &policy.pod_cidr,
+        block: &policy.block,
+        allow: &policy.allow,
+    })
+    .unwrap()
+}
+
 #[test]
 fn materializes_stable_default_deny_policy_at_fleet_size() {
     let mut view = fixture();
@@ -109,7 +136,7 @@ fn materializes_stable_default_deny_policy_at_fleet_size() {
     // Each app with a local address gets one rule per protocol and no cross-app rule.
     assert_eq!(isolated.allow.len(), 20);
     assert!(isolated.allow.iter().all(|rule| rule.ports.is_empty()));
-    output.update(&serde_json::to_vec(&isolated).unwrap());
+    output.update(&digest_bytes(&isolated));
 
     view.connections = vec![
         connection(" app0/pod0 ", "app2/pod0", true),
@@ -124,13 +151,13 @@ fn materializes_stable_default_deny_policy_at_fleet_size() {
     assert_eq!(policy.allow[20].ports, [80, 443]);
     assert!(policy.allow[20].from.contains(&Ipv4Addr::new(10, 4, 0, 2)));
     assert!(policy.allow[20].to.contains(&Ipv4Addr::new(10, 4, 1, 7)));
-    output.update(&serde_json::to_vec(&policy).unwrap());
+    output.update(&digest_bytes(&policy));
 
     let removed = Ipv4Addr::new(10, 4, 1, 7);
     view.endpoints.retain(|endpoint| endpoint.ip != removed);
     let policy = net::policy_from_view(&view);
     assert!(policy.allow.iter().all(|rule| !rule.to.contains(&removed)));
-    output.update(&serde_json::to_vec(&policy).unwrap());
+    output.update(&digest_bytes(&policy));
 
     // A surge may list both generations with the same instance key. The locally hosted
     // address remains eligible as a source, and the final address wins as a destination.
@@ -145,7 +172,7 @@ fn materializes_stable_default_deny_policy_at_fleet_size() {
     assert!(policy.allow[0].from.contains(&original.ip));
     assert!(!policy.allow[0].to.contains(&original.ip));
     assert!(policy.allow[0].to.contains(&remote));
-    output.update(&serde_json::to_vec(&policy).unwrap());
+    output.update(&digest_bytes(&policy));
 
     view.endpoints.rotate_right(1);
     view.record
@@ -155,7 +182,7 @@ fn materializes_stable_default_deny_policy_at_fleet_size() {
     let policy = net::policy_from_view(&view);
     assert!(policy.allow[0].to.contains(&original.ip));
     assert!(!policy.allow[0].to.contains(&remote));
-    output.update(&serde_json::to_vec(&policy).unwrap());
+    output.update(&digest_bytes(&policy));
     let fingerprint = hex::encode(output.finish());
     println!("policy fixture SHA-256={fingerprint}");
     // Recorded using the pre-index production helper with the same fixture.

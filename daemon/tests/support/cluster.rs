@@ -314,12 +314,20 @@ impl Cluster {
         }
     }
 
-    /// Waits until the node's admin API answers `/v1/status`.
+    /// Waits until the node's own `GET /v2/local/status` (Unix socket) says it is initialised
+    /// and, for a voter, that it knows a leader. Every node answers it, workers included
+    /// (`/v1/status` is a controller route: a worker never answers it, so a restarted worker
+    /// would be waited for forever).
     pub async fn wait_serving(&self, idx: usize) {
         let admin = self.nodes[idx].admin();
-        wait_until(LONG, &format!("node {idx} serves /v1/status"), || {
+        wait_until(LONG, &format!("node {idx} serves /v2/local/status"), || {
             let admin = admin.clone();
-            async move { admin.status().await.ok() }
+            async move {
+                let s = admin.get("/v2/local/status").await.ok()?;
+                let ready =
+                    s["initialised"] == true && (s["voter"] != true || !s["leader"].is_null());
+                ready.then_some(())
+            }
         })
         .await;
     }
@@ -337,6 +345,8 @@ impl Cluster {
             machine_prefix: 24,
             restore: None,
             restore_authority: None,
+            admin_sans: Vec::new(),
+            reserve: Default::default(),
         };
         self.init_with(idx, opts).await
     }
@@ -350,7 +360,7 @@ impl Cluster {
                 .await
                 .unwrap_or_else(|e| panic!("init on node {idx}: {e}"));
         self.nodes[idx].machine = Some(res.machine);
-        self.admin_token = Some(res.admin_token.clone());
+        self.admin_token = Some(res.api_key.clone());
         self.init_result = Some(res.clone());
         self.restart(idx).await;
         res
@@ -382,6 +392,8 @@ impl Cluster {
             cell: self.nodes[idx].cfg.cell.clone(),
             advertise: self.nodes[idx].cfg.advertise,
             ingress: self.nodes[idx].cfg.ingress,
+            admin_sans: Vec::new(),
+            reserve: Default::default(),
         };
         let id =
             nabedra_container_apps::cluster::join(self.nodes[idx].node.as_ref().unwrap(), opts)
@@ -393,12 +405,21 @@ impl Cluster {
     /// Join with a fresh single-use token through node 0, then restart into the enrolled
     /// state and wait until the machine is joined and serving.
     pub async fn join(&mut self, idx: usize) -> MachineId {
-        // The first slots cover the three-voter group and two standby positions.
+        // The first slots cover the three-voter group and two standby positions; later ones
+        // enrol as workers (1.1.0: they serve no admin API; see [`Cluster::join_as`] for a
+        // controller outside the Raft group, which relays admin calls).
         let scope = if idx < 5 {
             "join-control-plane"
         } else {
             "join"
         };
+        self.join_as(idx, scope).await
+    }
+
+    /// Like [`Cluster::join`] with the legacy v1 token scope given: `join-control-plane` (a
+    /// controller: voter, standby, or a member outside the group that relays) or `join` (a
+    /// worker).
+    pub async fn join_as(&mut self, idx: usize, scope: &str) -> MachineId {
         let token = self
             .admin()
             .await
@@ -413,6 +434,20 @@ impl Cluster {
             .unwrap_or_else(|e| panic!("join node {idx}: {e}"));
         self.restart(idx).await;
         self.wait_joined(id).await;
+        // `wait_serving` no longer asks a controller route, so it does not prove that the
+        // member took part in membership: wait until the node that enrolled it sees it alive.
+        wait_until(
+            LONG,
+            &format!("node {peer} sees machine {id} alive"),
+            || async {
+                matches!(
+                    self.nodes[peer].cluster().swim.liveness(id),
+                    Some(nabedra_container_apps::swim::Liveness::Alive)
+                )
+                .then_some(())
+            },
+        )
+        .await;
         id
     }
 

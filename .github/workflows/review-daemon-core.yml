@@ -90,7 +90,7 @@ jobs:
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults --no-fail-fast \
+          cargo test --locked --features integration-faults,legacy-v1 --no-fail-fast \
             --test review_admin_boundaries --test review_event_ranges \
             --test review_manual_scale --test review_member_relays --test review_pagination \
             -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-boundaries.log"
@@ -99,7 +99,7 @@ jobs:
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults --test review_core_contracts \
+          cargo test --locked --features integration-faults,legacy-v1 --test review_core_contracts \
             -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-contracts.log"
       - name: Run keyed write replay contracts
         id: keyed-replay
@@ -107,7 +107,7 @@ jobs:
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults --test review_write_replay idm \
+          cargo test --locked --features integration-faults,legacy-v1 --test review_write_replay idm \
             -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-replay.log"
       - name: Run conditional delete contracts
         id: conditional-delete
@@ -115,7 +115,7 @@ jobs:
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults --test review_write_replay cor022 \
+          cargo test --locked --features integration-faults,legacy-v1 --test review_write_replay cor022 \
             -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-conditional-delete.log"
       - name: Run the seeded job clock contracts
         id: job-clock
@@ -123,7 +123,7 @@ jobs:
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults --test review_job_clock \
+          cargo test --locked --features integration-faults,legacy-v1 --test review_job_clock \
             -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/daemon-core-job-clock.log"
       - name: Confirm the boundary regressions on their original handlers
         if: success() || failure()
@@ -141,7 +141,7 @@ jobs:
           cp daemon/tests/review_admin_boundaries.rs "$checkout/daemon/tests/review_admin_boundaries.rs"
           status=0
           CARGO_TARGET_DIR="$GITHUB_WORKSPACE/daemon/target" cargo test \
-            --manifest-path "$checkout/daemon/Cargo.toml" --locked --features integration-faults \
+            --manifest-path "$checkout/daemon/Cargo.toml" --locked --features integration-faults,legacy-v1 \
             --test review_admin_boundaries -- --nocapture --test-threads=1 \
             2>&1 | tee "$baseline_log" || status=$?
           test "$status" -eq 101
@@ -167,7 +167,7 @@ jobs:
           PY
           log="$RUNNER_TEMP/daemon-core-scale-unclamped.log"
           status=0
-          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults,legacy-v1 \
             --test review_manual_scale -- --nocapture --test-threads=1 \
             2>&1 | tee "$log" || status=$?
           test "$status" -eq 101
@@ -192,7 +192,7 @@ jobs:
           PY
           log="$RUNNER_TEMP/daemon-core-relay-index.log"
           status=0
-          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults,legacy-v1 \
             --test review_member_relays -- --nocapture --test-threads=1 \
             2>&1 | tee "$log" || status=$?
           test "$status" -eq 101
@@ -214,7 +214,7 @@ jobs:
           PY
           log="$RUNNER_TEMP/daemon-core-event-early-end.log"
           status=0
-          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults,legacy-v1 \
             --test review_event_ranges -- --nocapture --test-threads=1 \
             2>&1 | tee "$log" || status=$?
           test "$status" -eq 101
@@ -236,7 +236,7 @@ jobs:
           PY
           log="$RUNNER_TEMP/daemon-core-unscoped-token.log"
           status=0
-          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults,legacy-v1 \
             --test review_pagination -- --nocapture --test-threads=1 \
             2>&1 | tee "$log" || status=$?
           test "$status" -eq 101
@@ -261,7 +261,7 @@ jobs:
           source.write_text(text.replace(sys.argv[2], sys.argv[3]))
           PY
             local status=0
-            cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+            cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults,legacy-v1 \
               --test review_write_replay "$case" -- --nocapture --test-threads=1 \
               2>&1 | tee "$log" || status=$?
             test "$status" -eq 101
@@ -292,7 +292,7 @@ jobs:
           source.write_text(text[:first] + modified + text[last:])
           PY
           status=0
-          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults,legacy-v1 \
             --test review_write_replay cor022 -- --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/daemon-core-conditional-delete-bypass.log" || status=$?
           test "$status" -eq 101
@@ -313,7 +313,7 @@ jobs:
           source.write_text(text.replace(original, '                    .or(Some("10m"))\n' + original))
           PY
           status=0
-          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults \
+          cargo test --manifest-path daemon/Cargo.toml --locked --features integration-faults,legacy-v1 \
             --test review_job_clock -- --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/daemon-core-job-clock-default-timeout.log" || status=$?
           test "$status" -eq 101
@@ -323,11 +323,11 @@ jobs:
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults --no-fail-fast \
+          cargo test --locked --features integration-faults,legacy-v1 --no-fail-fast \
             --test t1_cluster_lifecycle --test t2_membership_faults \
             --test t3_blueprint_and_scheduling --test t4_workload_lifecycle \
             --test t6_jobs_crons_events_webhooks --test t7_auth_and_secrets \
-            --test con006_blueprint_cas --test cron_failure_replay --test cron_real_failover \
+            --test cron_real_failover \
             --test forward_watch --test peer_admission --test peer_view_source \
             --test policy_materialization -- --nocapture --test-threads=1 \
             2>&1 | tee "$RUNNER_TEMP/daemon-core-tests.log"

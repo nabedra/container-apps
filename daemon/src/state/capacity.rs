@@ -307,13 +307,14 @@ pub(crate) fn apply(ctx: &Ctx<'_>, cmd: &CapacityCommand) -> Response {
             {
                 return Ok(Outcome::Ignored);
             }
-            super::machines::put_token(
+            super::tokens::put_token(
                 ctx,
                 token,
                 token_hash,
                 "join",
                 Some(*deadline),
                 Some(1),
+                None,
                 None,
             )?;
             ctx.c.execute(
@@ -435,7 +436,7 @@ pub(crate) fn apply(ctx: &Ctx<'_>, cmd: &CapacityCommand) -> Response {
             } else {
                 ctx.event(
                     event_type::MACHINE_DRAINED,
-                    serde_json::json!({ "machine": machine.to_string(), "request": id }),
+                    super::machines::machine_data(*machine),
                 )?;
             }
             Ok(Outcome::Done)

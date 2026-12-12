@@ -349,6 +349,27 @@ pub fn revision_of(v: &Value) -> Result<u64> {
         .ok_or_else(|| Error::invalid(format!("no revision in {v}")))
 }
 
+/// Whether the `data` of a `pod.*` event is about `instance` (`app/pod/ordinal`, the 1.0.0
+/// spelling the legacy tests keep using). 1.1.0 events carry `{pod_id, app_id, machine_id,
+/// generation}` (docs/api/v2.md §12.2) and no instance: the pod id of a pod of a blueprint
+/// app is `<app>:<pod>-<ordinal>:<allocation index>`, of the single pod of a v2 app
+/// `<app>:<ordinal>:<allocation index>`.
+pub fn pod_event_of(data: &Value, instance: &str) -> bool {
+    let mut parts = instance.splitn(3, '/');
+    let (Some(app), Some(pod), Some(ordinal)) = (parts.next(), parts.next(), parts.next()) else {
+        return false;
+    };
+    let prefix = if pod == "main" {
+        format!("{app}:{ordinal}:")
+    } else {
+        format!("{app}:{pod}-{ordinal}:")
+    };
+    data["app_id"] == app
+        && data["pod_id"]
+            .as_str()
+            .is_some_and(|id| id.starts_with(&prefix))
+}
+
 /// The error code of a failed call, for assertions.
 pub fn code<T: std::fmt::Debug>(r: &Result<T>) -> Option<ErrorCode> {
     r.as_ref().err().map(|e| e.code)

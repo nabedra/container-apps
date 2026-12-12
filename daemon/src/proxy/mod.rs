@@ -1,22 +1,42 @@
 //! Owner: E. Plan: Networking ("Caddy runs with host networking on machines labelled
 //! ingress=true"), Contracts (`trait Proxy`), live check step 4.
 //!
-//! [`Caddy`] implements [`crate::Proxy`]: runs the Caddy container (host network, data in
-//! `/var/lib/nca/caddy/`) and posts the full JSON config to `127.0.0.1:2019/load` with
-//! `hyper` over TCP whenever routes or ready endpoints change.
+//! [`Caddy`] implements [`crate::Proxy`] with two stock containers on the host network:
+//!
+//! - Caddy (`nca-caddy`, data in `/var/lib/nca/caddy/`) serves the routes. The daemon posts
+//!   the full JSON config to `127.0.0.1:2019/load` with `hyper` over TCP; Caddy skips a
+//!   `/load` whose config is unchanged, so posting the same set is cheap.
+//! - CoreDNS (`nca-caddy-dns`, listening on the admin address's IP, port [`RESOLVER_PORT`])
+//!   answers Caddy's lookups of each route's ready pods from a hosts file the daemon writes
+//!   (`/var/lib/nca/caddy/upstreams/hosts`).
+//!
+//! Why two: every `/load` that changes Caddy's config stops the old servers with Go's
+//! `http.Server.Shutdown`, which drops a request it reads while shutting down (DECISIONS 50: an
+//! ingress reload never drops a request). So the config depends on the routes alone: each
+//! reverse proxy finds its pods with Caddy's dynamic `a` upstream source (looked up through
+//! CoreDNS, cached and refreshed every [`REFRESH`]), and a change of endpoints (a rollout, a
+//! scale, a drain) only rewrites the hosts file. CoreDNS keeps answering the last file while
+//! the daemon is down or starting, so the data plane does not depend on the daemon process.
+//!
+//! [`Proxy::load`] returns once the proxy sends new connections to exactly the pods it was
+//! given: after CoreDNS answers the new file and one full Caddy refresh has passed since, so a
+//! caller that reports routes as loaded when `load` returns tells the truth (DECISIONS 55).
 //!
 //! The config has two servers: `nca_http` on :80 (plain-HTTP routes, redirects to HTTPS for
 //! the rest, and the ACME HTTP-01 challenges Caddy answers there itself) and `nca_https` on
 //! :443. `Route.https = true` gets a certificate from ACME, `"internal"` from Caddy's local
-//! CA. Caddy skips a `/load` whose config is unchanged, so posting the same set is cheap.
+//! CA.
 
 use crate::types::*;
 use crate::{Error, Proxy, Result};
 use async_trait::async_trait;
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
+use tokio::time::Instant;
 
 /// The Caddy image, pinned by tag. Changing it recreates the container.
 pub const CADDY_IMAGE: &str = "caddy:2.10.2";
@@ -24,13 +44,51 @@ pub const CADDY_IMAGE: &str = "caddy:2.10.2";
 pub const CONTAINER_NAME: &str = "nca-caddy";
 /// Label value of `nca.op` on the Caddy container.
 pub const OP_PROXY: &str = "proxy";
-/// Label recording which image the container was created from.
+/// Label recording which image (and, for the resolver, which config) a container was created
+/// from.
 pub const IMAGE_LABEL: &str = "nca.proxy.image";
+
+/// The resolver that answers Caddy's upstream lookups, pinned by tag (stock CoreDNS, `hosts`
+/// plugin). Changing it recreates the container.
+pub const RESOLVER_IMAGE: &str = "coredns/coredns:1.13.1";
+/// The resolver container's name; it carries label `nca.op = proxy-dns` and no allocation.
+pub const RESOLVER_CONTAINER: &str = "nca-caddy-dns";
+/// Label value of `nca.op` on the resolver container (not `proxy`: [`Caddy::ensure_running`]
+/// removes every `proxy` container but Caddy's).
+pub const OP_PROXY_RESOLVER: &str = "proxy-dns";
+/// The resolver listens on the IP of the Caddy admin address, this port (UDP and TCP).
+pub const RESOLVER_PORT: u16 = 2053;
+/// The zone of the names Caddy looks up; the resolver answers nothing else.
+pub const UPSTREAM_ZONE: &str = "upstreams.nca";
+
+/// How long Caddy uses a lookup before it asks again (`AUpstreams.Refresh`; Caddy looks up again
+/// on the first request after it, so an idle route costs nothing).
+const REFRESH: Duration = Duration::from_millis(500);
+/// How often CoreDNS checks the hosts file for a change (`hosts` plugin `reload`; a stat).
+const RESOLVER_RELOAD: Duration = Duration::from_millis(100);
+/// Added to [`REFRESH`] for a lookup Caddy had in flight when the resolver changed its answer.
+const REFRESH_MARGIN: Duration = Duration::from_millis(100);
+/// How long a load waits for a (re)started resolver to serve the current file.
+const RESOLVER_WAIT: Duration = Duration::from_secs(15);
+const RESOLVER_QUERY_TIMEOUT: Duration = Duration::from_millis(250);
+/// A file the resolver answers, but not yet with its serial, after this long is written again
+/// (a change of the same size within the file system's timestamp granularity is not seen).
+const RESOLVER_REWRITE_AFTER: Duration = Duration::from_secs(1);
+/// The directory under `caddy_dir()` that holds the resolver's Corefile and hosts file.
+const UPSTREAMS_DIR: &str = "upstreams";
+const HOSTS_FILE: &str = "hosts";
+const COREFILE: &str = "Corefile";
+/// Where the resolver container sees [`UPSTREAMS_DIR`] (read only).
+const RESOLVER_MOUNT: &str = "/etc/nca-upstreams";
+const HOSTS_HEADER: &str =
+    "# Written by nca: the ready pods of each ingress route, for the proxy's resolver.\n";
 
 const LOAD_TIMEOUT: Duration = Duration::from_secs(10);
 /// Attempts of one `load` while Caddy is still starting.
 const LOAD_ATTEMPTS: u32 = 5;
 const LOAD_RETRY: Duration = Duration::from_secs(1);
+/// How long Caddy waits for an upstream's TCP handshake before it tries another upstream.
+const UPSTREAM_DIAL_TIMEOUT: &str = "1s";
 
 pub struct Caddy {
     pub cfg: Arc<crate::NodeConfig>,
@@ -43,30 +101,142 @@ pub fn is_ingress(record: &MachineRecord) -> bool {
     record.info.ingress || record.info.labels.get("ingress").map(String::as_str) == Some("true")
 }
 
+/// Set once this daemon process has checked that the proxy and resolver containers run the
+/// images it wants (see [`Caddy::replace_outdated`]).
+static IMAGES_CHECKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 impl Caddy {
     /// Starts (or adopts) the Caddy container on an ingress machine.
     pub async fn ensure_running(&self) -> Result<()> {
+        let spec = self.caddy_spec().await?;
+        self.ensure_container(spec).await
+    }
+
+    async fn caddy_spec(&self) -> Result<ContainerSpec> {
+        let dir = self.cfg.caddy_dir();
+        for sub in ["data", "config"] {
+            tokio::fs::create_dir_all(dir.join(sub)).await?;
+        }
+        let mut env = Env::new();
+        env.insert("XDG_DATA_HOME".into(), "/data".into());
+        env.insert("XDG_CONFIG_HOME".into(), "/config".into());
+        let spec = host_container(
+            CONTAINER_NAME,
+            OP_PROXY,
+            CADDY_IMAGE,
+            CADDY_IMAGE.to_string(),
+            // `--resume` reloads the last config Caddy autosaved under /config after a
+            // restart, so routes keep serving before the daemon posts again.
+            vec!["caddy".into(), "run".into(), "--resume".into()],
+            vec![],
+            env,
+            vec![
+                BindMount {
+                    source: dir.join("data").to_string_lossy().into_owned(),
+                    target: "/data".into(),
+                    read_only: false,
+                },
+                BindMount {
+                    source: dir.join("config").to_string_lossy().into_owned(),
+                    target: "/config".into(),
+                    read_only: false,
+                },
+            ],
+        );
+        Ok(spec)
+    }
+
+    /// Starts (or adopts) the resolver container that answers Caddy's upstream lookups.
+    pub async fn ensure_resolver(&self) -> Result<()> {
+        self.ensure_container(self.resolver_spec()).await
+    }
+
+    fn resolver_spec(&self) -> ContainerSpec {
+        let dir = self.cfg.caddy_dir().join(UPSTREAMS_DIR);
+        let corefile = corefile(self.cfg.caddy_admin.ip());
+        host_container(
+            RESOLVER_CONTAINER,
+            OP_PROXY_RESOLVER,
+            RESOLVER_IMAGE,
+            // A changed Corefile (CoreDNS reads it at start only) recreates the container.
+            format!("{RESOLVER_IMAGE} {:016x}", fnv1a(&[corefile.as_bytes()])),
+            // The image's entrypoint is the `coredns` binary.
+            vec![],
+            vec!["-conf".into(), format!("{RESOLVER_MOUNT}/{COREFILE}")],
+            Env::new(),
+            vec![BindMount {
+                source: dir.to_string_lossy().into_owned(),
+                target: RESOLVER_MOUNT.into(),
+                read_only: true,
+            }],
+        )
+    }
+
+    /// Once per daemon process: a resolver or proxy container that exists but was created
+    /// from another image (or, for the resolver, another config) than this build wants is
+    /// replaced now, resolver first. Before, a new `CADDY_IMAGE` or `RESOLVER_IMAGE` was
+    /// applied only once the old container stopped answering. The replacement interrupts
+    /// this machine's ingress for the swap (the new image is pulled before the old container
+    /// goes); other ingress machines keep serving, which is why an operator upgrades one
+    /// machine at a time. A container that is already current is not touched.
+    async fn replace_outdated(&self) -> Result<()> {
+        let containers = self.runtime.list().await?;
+        let outdated = |spec: &ContainerSpec| {
+            let wanted = spec.labels.get(IMAGE_LABEL);
+            let op = spec.labels.get(labels::OP);
+            containers.iter().any(|c| {
+                (c.name.trim_start_matches('/') == spec.name || c.labels.get(labels::OP) == op)
+                    && c.labels.get(IMAGE_LABEL) != wanted
+            })
+        };
+        let resolver = self.resolver_spec();
+        if outdated(&resolver) {
+            tracing::info!(image = %resolver.image.0, "replacing the proxy's resolver: its image or config changed");
+            self.ensure_container(resolver).await?;
+        }
+        let caddy = self.caddy_spec().await?;
+        if outdated(&caddy) {
+            tracing::info!(image = %caddy.image.0, "replacing the proxy: its image changed");
+            self.ensure_container(caddy).await?;
+        }
+        Ok(())
+    }
+
+    /// Keeps exactly one container named `spec.name` created from `spec`'s image label,
+    /// running; removes the others of its `nca.op` and older ones of its name. When a new
+    /// container is needed, its image is pulled before any old one is removed.
+    async fn ensure_container(&self, spec: ContainerSpec) -> Result<()> {
+        let op = spec.labels.get(labels::OP).cloned().unwrap_or_default();
+        let wanted = spec.labels.get(IMAGE_LABEL).cloned().unwrap_or_default();
         let existing: Vec<ContainerStatus> = self
             .runtime
             .list()
             .await?
             .into_iter()
             .filter(|c| {
-                c.name.trim_start_matches('/') == CONTAINER_NAME
-                    || c.labels.get(labels::OP).map(String::as_str) == Some(OP_PROXY)
+                c.name.trim_start_matches('/') == spec.name
+                    || c.labels.get(labels::OP).map(String::as_str) == Some(op.as_str())
             })
             .collect();
         let mut keep: Option<ContainerStatus> = None;
+        let mut outdated = Vec::new();
         for c in existing {
-            let current = c.labels.get(IMAGE_LABEL).map(String::as_str) == Some(CADDY_IMAGE)
-                && c.name.trim_start_matches('/') == CONTAINER_NAME;
+            let current = c.labels.get(IMAGE_LABEL) == Some(&wanted)
+                && c.name.trim_start_matches('/') == spec.name;
             if current && keep.is_none() {
                 keep = Some(c);
             } else {
-                tracing::info!(container = %c.id, "removing outdated Caddy container");
-                let _ = self.runtime.stop(&c.id, Duration::from_secs(10)).await;
-                self.runtime.remove(&c.id).await?;
+                outdated.push(c);
             }
+        }
+        if keep.is_none() && !outdated.is_empty() {
+            // The old container keeps serving while the new image is fetched.
+            self.runtime.pull(&spec.image, None).await?;
+        }
+        for c in outdated {
+            tracing::info!(container = %c.id, name = %spec.name, "removing outdated proxy container");
+            let _ = self.runtime.stop(&c.id, Duration::from_secs(10)).await;
+            self.runtime.remove(&c.id).await?;
         }
         if let Some(c) = keep {
             match c.state {
@@ -82,52 +252,69 @@ impl Caddy {
                 }
             }
         }
-
-        let image = ImageRef(CADDY_IMAGE.to_string());
-        self.runtime.pull(&image, None).await?;
-        let dir = self.cfg.caddy_dir();
-        for sub in ["data", "config"] {
-            tokio::fs::create_dir_all(dir.join(sub)).await?;
-        }
-        let mut lbls = Labels::new();
-        lbls.insert(labels::OP.into(), OP_PROXY.into());
-        lbls.insert(IMAGE_LABEL.into(), CADDY_IMAGE.into());
-        let mut env = Env::new();
-        env.insert("XDG_DATA_HOME".into(), "/data".into());
-        env.insert("XDG_CONFIG_HOME".into(), "/config".into());
-        let spec = ContainerSpec {
-            name: CONTAINER_NAME.into(),
-            image,
-            // `--resume` reloads the last config Caddy autosaved under /config after a
-            // restart, so routes keep serving before the daemon posts again.
-            command: vec!["caddy".into(), "run".into(), "--resume".into()],
-            args: vec![],
-            env,
-            labels: lbls,
-            hostname: String::new(),
-            network: "host".into(),
-            ip: None,
-            dns: vec![],
-            cpu_milli: 0,
-            memory_bytes: 0,
-            binds: vec![
-                BindMount {
-                    source: dir.join("data").to_string_lossy().into_owned(),
-                    target: "/data".into(),
-                    read_only: false,
-                },
-                BindMount {
-                    source: dir.join("config").to_string_lossy().into_owned(),
-                    target: "/config".into(),
-                    read_only: false,
-                },
-            ],
-            tmpfs: Default::default(),
-        };
+        self.runtime.pull(&spec.image, None).await?;
         let id = self.runtime.create(&spec).await?;
         self.runtime.start(&id).await?;
-        tracing::info!(image = CADDY_IMAGE, "Caddy started");
+        tracing::info!(name = %spec.name, image = %spec.image.0, "proxy container started");
         Ok(())
+    }
+
+    fn resolver_addr(&self) -> SocketAddr {
+        SocketAddr::new(self.cfg.caddy_admin.ip(), RESOLVER_PORT)
+    }
+
+    /// Writes the resolver's directory and Corefile (both readable by the image's non-root
+    /// user) and returns the directory.
+    async fn prepare_resolver_dir(&self) -> Result<std::path::PathBuf> {
+        let dir = self.cfg.caddy_dir().join(UPSTREAMS_DIR);
+        tokio::fs::create_dir_all(&dir).await?;
+        set_mode(&dir, 0o755).await?;
+        let corefile = corefile(self.cfg.caddy_admin.ip());
+        let path = dir.join(COREFILE);
+        if tokio::fs::read_to_string(&path).await.ok().as_deref() != Some(corefile.as_str()) {
+            write_atomic(&path, corefile.as_bytes()).await?;
+        }
+        Ok(dir)
+    }
+
+    /// Waits until the resolver answers the file with `serial`: starts the resolver when it
+    /// does not answer, and writes the file again (with a new serial) when it answers but has
+    /// not taken the change after [`RESOLVER_REWRITE_AFTER`]. Returns the serial it serves.
+    async fn await_resolver(&self, dir: &Path, mut serial: u64, body: &str) -> Result<u64> {
+        let addr = self.resolver_addr();
+        let mut deadline = Instant::now() + RESOLVER_WAIT;
+        let mut written = Instant::now();
+        let mut started: Option<Instant> = None;
+        loop {
+            match resolver_answers(addr, &sentinel_name(serial)).await {
+                Ok(true) => return Ok(serial),
+                Ok(false) => {
+                    if written.elapsed() >= RESOLVER_REWRITE_AFTER {
+                        serial = next_serial(serial);
+                        write_atomic(&dir.join(HOSTS_FILE), hosts_text(serial, body).as_bytes())
+                            .await?;
+                        written = Instant::now();
+                    }
+                }
+                Err(e) => {
+                    if started.is_none_or(|t| t.elapsed() >= Duration::from_secs(5)) {
+                        tracing::debug!(error = %e, "the proxy's resolver does not answer; (re)starting it");
+                        if let Err(e) = self.ensure_resolver().await {
+                            tracing::warn!(error = %e, "cannot start the proxy's resolver");
+                        }
+                        // A pull may have taken a while: the wait starts again from here.
+                        started = Some(Instant::now());
+                        deadline = Instant::now() + RESOLVER_WAIT;
+                    }
+                }
+            }
+            if Instant::now() >= deadline {
+                return Err(Error::unavailable(format!(
+                    "the proxy's upstream resolver at {addr} does not serve the current pods"
+                )));
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
     }
 
     async fn post_load(&self, body: Vec<u8>) -> Result<()> {
@@ -166,6 +353,254 @@ impl Caddy {
             .await
             .map_err(|_| Error::unavailable("caddy /load timed out"))?
     }
+
+    async fn post_config(&self, body: Vec<u8>, routes: usize) -> Result<()> {
+        let mut last = Error::unavailable("caddy /load not attempted");
+        for attempt in 0..LOAD_ATTEMPTS {
+            match self.post_load(body.clone()).await {
+                Ok(()) => {
+                    tracing::debug!(routes, "Caddy config loaded");
+                    return Ok(());
+                }
+                Err(e) => {
+                    tracing::debug!(attempt, error = %e, "Caddy load failed");
+                    last = e;
+                    if attempt == 0 {
+                        // Caddy may be down: (re)start it, then retry.
+                        if let Err(e) = self.ensure_running().await {
+                            tracing::warn!(error = %e, "cannot start Caddy");
+                        }
+                    }
+                    tokio::time::sleep(LOAD_RETRY).await;
+                }
+            }
+        }
+        Err(last)
+    }
+}
+
+/// The spec of a proxy container on the host network, labelled `nca.op = op` and
+/// [`IMAGE_LABEL`] `= version`.
+#[allow(clippy::too_many_arguments)]
+fn host_container(
+    name: &str,
+    op: &str,
+    image: &str,
+    version: String,
+    command: Vec<String>,
+    args: Vec<String>,
+    env: Env,
+    binds: Vec<BindMount>,
+) -> ContainerSpec {
+    let mut lbls = Labels::new();
+    lbls.insert(labels::OP.into(), op.into());
+    lbls.insert(IMAGE_LABEL.into(), version);
+    ContainerSpec {
+        name: name.into(),
+        image: ImageRef(image.to_string()),
+        command,
+        args,
+        env,
+        labels: lbls,
+        hostname: String::new(),
+        network: "host".into(),
+        ip: None,
+        dns: vec![],
+        cpu_milli: 0,
+        memory_bytes: 0,
+        cpu_reserved_milli: 0,
+        memory_reserved_bytes: 0,
+        binds,
+        tmpfs: Default::default(),
+    }
+}
+
+/// The resolver's config: the hosts file, re-read when its size or modification time changes
+/// (checked every [`RESOLVER_RELOAD`]), answering [`UPSTREAM_ZONE`] only. A name it does not
+/// list is answered `SERVFAIL`, which Caddy treats as a failed lookup.
+fn corefile(listen: IpAddr) -> String {
+    format!(
+        "{UPSTREAM_ZONE}:{RESOLVER_PORT} {{\n    bind {listen}\n    hosts {RESOLVER_MOUNT}/{HOSTS_FILE} {{\n        reload {}ms\n        ttl 1\n        no_reverse\n    }}\n}}\n",
+        RESOLVER_RELOAD.as_millis()
+    )
+}
+
+/// 64-bit FNV-1a over the parts (stable across versions and machines).
+fn fnv1a(parts: &[&[u8]]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for part in parts {
+        for b in *part {
+            h ^= u64::from(*b);
+            h = h.wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+    h
+}
+
+/// The name (without the root dot) under which Caddy looks up the ready pods of `route`:
+/// stable for the route's lifetime, a valid DNS name whatever the app and route are called.
+pub fn upstream_name(route: &ResolvedRoute) -> String {
+    let app: String = route
+        .app
+        .chars()
+        .map(|c| c.to_ascii_lowercase())
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
+        .take(40)
+        .collect();
+    let app = app.trim_matches('-');
+    let app = if app.is_empty() { "r" } else { app };
+    let hash = fnv1a(&[route.app.as_bytes(), b"\0", route.name.as_bytes()]);
+    format!("{app}-{hash:016x}.{UPSTREAM_ZONE}")
+}
+
+fn sentinel_name(serial: u64) -> String {
+    format!("v{serial}.{UPSTREAM_ZONE}")
+}
+
+/// A serial greater than `previous`, from the clock when it can be.
+fn next_serial(previous: u64) -> u64 {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    now.max(previous.saturating_add(1))
+}
+
+/// The port of each route that has one: its ready pods' port, else the port it had when the
+/// file was last written (`known`). A route that never had a ready pod has none.
+fn route_ports(routes: &[ResolvedRoute], known: &BTreeMap<String, u16>) -> BTreeMap<String, u16> {
+    let mut out = BTreeMap::new();
+    for r in routes.iter().filter(|r| !r.domain.is_empty()) {
+        let name = upstream_name(r);
+        let port = r
+            .upstreams
+            .first()
+            .map(SocketAddr::port)
+            .or_else(|| known.get(&name).copied());
+        if let Some(port) = port {
+            out.insert(name, port);
+        }
+    }
+    out
+}
+
+/// The hosts file's content without its serial: one `# port NAME PORT` line per route with a
+/// port, one `IP NAME` line per ready pod of a route.
+fn hosts_body(routes: &[ResolvedRoute], ports: &BTreeMap<String, u16>) -> String {
+    let mut names: BTreeMap<String, BTreeSet<IpAddr>> = BTreeMap::new();
+    for r in routes.iter().filter(|r| !r.domain.is_empty()) {
+        let ips = names.entry(upstream_name(r)).or_default();
+        ips.extend(
+            r.upstreams
+                .iter()
+                .map(SocketAddr::ip)
+                .filter(IpAddr::is_ipv4),
+        );
+    }
+    let mut out = String::new();
+    for (name, port) in ports {
+        out.push_str(&format!("# port {name} {port}\n"));
+    }
+    for (name, ips) in &names {
+        for ip in ips {
+            out.push_str(&format!("{ip} {name}\n"));
+        }
+    }
+    out
+}
+
+/// The whole file: the header, the serial, the serial's own name (how the daemon sees that
+/// the resolver serves this file) and the body.
+fn hosts_text(serial: u64, body: &str) -> String {
+    format!(
+        "{HOSTS_HEADER}# serial {serial}\n127.0.0.1 {}\n{body}",
+        sentinel_name(serial)
+    )
+}
+
+/// `(serial, body)` of a file written by [`hosts_text`]; `None` for anything else.
+fn parse_hosts(text: &str) -> Option<(u64, &str)> {
+    let rest = text.strip_prefix(HOSTS_HEADER)?;
+    let (serial_line, rest) = rest.split_once('\n')?;
+    let serial: u64 = serial_line.strip_prefix("# serial ")?.parse().ok()?;
+    let (sentinel, body) = rest.split_once('\n')?;
+    (sentinel == format!("127.0.0.1 {}", sentinel_name(serial))).then_some((serial, body))
+}
+
+/// The `# port` lines of a body.
+fn ports_in(body: &str) -> BTreeMap<String, u16> {
+    body.lines()
+        .filter_map(|l| {
+            let mut w = l.strip_prefix("# port ")?.split_whitespace();
+            let name = w.next()?.to_string();
+            let port = w.next()?.parse().ok()?;
+            Some((name, port))
+        })
+        .collect()
+}
+
+async fn set_mode(path: &Path, mode: u32) -> Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    tokio::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).await?;
+    Ok(())
+}
+
+/// Replaces `path` by a complete new file (world-readable: the resolver runs as a non-root
+/// user), so a reader never sees a partial one.
+async fn write_atomic(path: &Path, content: &[u8]) -> Result<()> {
+    let tmp = path.with_extension("tmp");
+    tokio::fs::write(&tmp, content).await?;
+    set_mode(&tmp, 0o644).await?;
+    tokio::fs::rename(&tmp, path).await?;
+    Ok(())
+}
+
+/// Whether the resolver at `addr` answers `name` with an address (`Ok(false)`: it answers,
+/// without one); an error when nothing answers.
+async fn resolver_answers(addr: SocketAddr, name: &str) -> Result<bool> {
+    let bind: SocketAddr = if addr.is_ipv4() {
+        (Ipv4Addr::UNSPECIFIED, 0).into()
+    } else {
+        (Ipv6Addr::UNSPECIFIED, 0).into()
+    };
+    let sock = tokio::net::UdpSocket::bind(bind).await?;
+    sock.connect(addr).await?;
+    let id = (std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.subsec_nanos())
+        .unwrap_or(0)
+        & 0xffff) as u16;
+    let mut query = Vec::with_capacity(16 + name.len());
+    query.extend_from_slice(&id.to_be_bytes());
+    // Flags 0 (a standard query), one question, nothing else.
+    query.extend_from_slice(&[0, 0, 0, 1, 0, 0, 0, 0, 0, 0]);
+    for label in name.split('.').filter(|l| !l.is_empty()) {
+        let len = u8::try_from(label.len())
+            .ok()
+            .filter(|l| *l <= 63)
+            .ok_or_else(|| Error::internal(format!("invalid DNS label in {name}")))?;
+        query.push(len);
+        query.extend_from_slice(label.as_bytes());
+    }
+    query.push(0);
+    query.extend_from_slice(&[0, 1, 0, 1]); // A, IN
+    sock.send(&query).await?;
+    let mut buf = [0u8; 512];
+    let deadline = Instant::now() + RESOLVER_QUERY_TIMEOUT;
+    loop {
+        let n = tokio::time::timeout_at(deadline, sock.recv(&mut buf))
+            .await
+            .map_err(|_| Error::unavailable(format!("no answer from {addr}")))??;
+        let Some(r) = buf.get(..n).filter(|r| r.len() >= 12) else {
+            continue;
+        };
+        if r[..2] != id.to_be_bytes() || r[2] & 0x80 == 0 {
+            continue; // not the answer to this query
+        }
+        let rcode = r[3] & 0x0f;
+        let answers = u16::from_be_bytes([r[6], r[7]]);
+        return Ok(rcode == 0 && answers > 0);
+    }
 }
 
 /// `/api` -> `["/api", "/api/*"]`; `/` -> no path matcher.
@@ -182,40 +617,66 @@ fn path_matcher(path: &str) -> Option<Vec<String>> {
     Some(vec![p.clone(), format!("{p}/*")])
 }
 
-fn proxy_route(r: &ResolvedRoute) -> Value {
+fn proxy_route(r: &ResolvedRoute, resolver: SocketAddr, port: Option<u16>) -> Value {
     let mut m = serde_json::Map::new();
     m.insert("host".into(), json!([r.domain]));
     if let Some(p) = path_matcher(&r.path) {
         m.insert("path".into(), json!(p));
     }
-    let handle = if r.upstreams.is_empty() {
-        json!({"handler": "static_response", "status_code": 503, "body": "no ready upstream"})
-    } else {
-        let ups: Vec<Value> = r
-            .upstreams
-            .iter()
-            .map(|u| json!({"dial": u.to_string()}))
-            .collect();
-        json!({
+    let handle = match port {
+        // A route that never had a ready pod has no port yet: the config changes once, when
+        // its first pod is ready. Afterwards its port is kept, and a route whose pods are all
+        // gone is answered 503 by the reverse proxy itself (the lookup fails, no upstream).
+        None => {
+            json!({"handler": "static_response", "status_code": 503, "body": "no ready upstream"})
+        }
+        // An ingress whose view lags can still list a pod whose container the hosting
+        // machine already removed; a SYN to that vanished address gets no answer until ARP
+        // gives up (about 3 s, Caddy's default dial timeout). A short dial timeout turns it
+        // into a dial error, which `retries` sends to another upstream. The upstreams come
+        // from the resolver (Caddy `AUpstreams`: cached for `refresh`, looked up again by the
+        // first request after it), so a change of pods never changes this config.
+        Some(port) => json!({
             "handler": "reverse_proxy",
-            "upstreams": ups,
+            "transport": {"protocol": "http", "dial_timeout": UPSTREAM_DIAL_TIMEOUT},
+            "dynamic_upstreams": {
+                "source": "a",
+                "name": format!("{}.", upstream_name(r)),
+                "port": port.to_string(),
+                "refresh": format!("{}ms", REFRESH.as_millis()),
+                "resolver": {"addresses": [format!("udp/{resolver}")]},
+                "dial_timeout": "1s",
+                "versions": {"ipv4": true},
+            },
             "load_balancing": {
                 "selection_policy": {"policy": "round_robin"},
                 "retries": 2,
             },
             "health_checks": {"passive": {"fail_duration": "10s", "max_fails": 2}},
-        })
+        }),
     };
     json!({"match": [Value::Object(m)], "handle": [handle], "terminal": true})
 }
 
 /// The Caddy JSON config for `routes` (`https`: `true` ACME, `false` HTTP only, `"internal"`
-/// Caddy's local CA).
+/// Caddy's local CA), with the resolver on its default address. It depends on the routes and
+/// their ports, never on which pods are ready: those are in the resolver's hosts file.
 pub fn render(routes: &[ResolvedRoute]) -> serde_json::Value {
-    render_with_admin(routes, "127.0.0.1:2019")
+    let ports = route_ports(routes, &BTreeMap::new());
+    render_with(
+        routes,
+        "127.0.0.1:2019",
+        SocketAddr::new(Ipv4Addr::LOCALHOST.into(), RESOLVER_PORT),
+        &ports,
+    )
 }
 
-fn render_with_admin(routes: &[ResolvedRoute], admin: &str) -> Value {
+fn render_with(
+    routes: &[ResolvedRoute],
+    admin: &str,
+    resolver: SocketAddr,
+    ports: &BTreeMap<String, u16>,
+) -> Value {
     // Longest path first within a domain, so the most specific route wins.
     let mut sorted: Vec<&ResolvedRoute> = routes.iter().filter(|r| !r.domain.is_empty()).collect();
     sorted.sort_by(|a, b| {
@@ -229,6 +690,7 @@ fn render_with_admin(routes: &[ResolvedRoute], admin: &str) -> Value {
             )
             .then(a.name.cmp(&b.name))
     });
+    let route = |r: &ResolvedRoute| proxy_route(r, resolver, ports.get(&upstream_name(r)).copied());
 
     let mut http_routes: Vec<Value> = Vec::new();
     let mut https_routes: Vec<Value> = Vec::new();
@@ -237,9 +699,9 @@ fn render_with_admin(routes: &[ResolvedRoute], admin: &str) -> Value {
     let mut tls: BTreeMap<String, Https> = BTreeMap::new();
     for r in &sorted {
         match r.https {
-            Https::Bool(false) => http_routes.push(proxy_route(r)),
+            Https::Bool(false) => http_routes.push(route(r)),
             h => {
-                https_routes.push(proxy_route(r));
+                https_routes.push(route(r));
                 let e = tls.entry(r.domain.clone()).or_insert(h);
                 if h == Https::Bool(true) {
                     *e = h;
@@ -323,29 +785,47 @@ fn render_with_admin(routes: &[ResolvedRoute], admin: &str) -> Value {
 
 #[async_trait]
 impl Proxy for Caddy {
+    /// Makes the proxy serve `routes` with their ready pods, and returns once it does:
+    ///
+    /// 1. the resolver's hosts file gets the routes' pods (rewritten only when they changed);
+    /// 2. the resolver answers that file (it is started when it does not answer);
+    /// 3. Caddy gets the config of the routes (a no-op when they did not change; Caddy is
+    ///    started when it does not answer), after the file, so a new route's first lookup
+    ///    finds its pods;
+    /// 4. when the pods changed, one full Caddy refresh after step 2: every lookup Caddy uses
+    ///    from then on was answered from the new file.
     async fn load(&self, routes: &[ResolvedRoute]) -> Result<()> {
-        let admin = self.cfg.caddy_admin.to_string();
-        let body = serde_json::to_vec(&render_with_admin(routes, &admin))?;
-        let mut last = Error::unavailable("caddy /load not attempted");
-        for attempt in 0..LOAD_ATTEMPTS {
-            match self.post_load(body.clone()).await {
-                Ok(()) => {
-                    tracing::debug!(routes = routes.len(), "Caddy config loaded");
-                    return Ok(());
-                }
-                Err(e) => {
-                    tracing::debug!(attempt, error = %e, "Caddy load failed");
-                    last = e;
-                    if attempt == 0 {
-                        // Caddy may be down: (re)start it, then retry.
-                        if let Err(e) = self.ensure_running().await {
-                            tracing::warn!(error = %e, "cannot start Caddy");
-                        }
-                    }
-                    tokio::time::sleep(LOAD_RETRY).await;
-                }
+        let dir = self.prepare_resolver_dir().await?;
+        if !IMAGES_CHECKED.load(std::sync::atomic::Ordering::Acquire) {
+            match self.replace_outdated().await {
+                Ok(()) => IMAGES_CHECKED.store(true, std::sync::atomic::Ordering::Release),
+                Err(e) => tracing::warn!(error = %e, "cannot replace an outdated proxy container"),
             }
         }
-        Err(last)
+        let hosts = dir.join(HOSTS_FILE);
+        let previous = tokio::fs::read_to_string(&hosts).await.ok();
+        let previous = previous.as_deref().and_then(parse_hosts);
+        let known = previous.map(|(_, body)| ports_in(body)).unwrap_or_default();
+        let ports = route_ports(routes, &known);
+        let body = hosts_body(routes, &ports);
+        let (serial, changed) = match previous {
+            Some((serial, old)) if old == body => (serial, false),
+            _ => {
+                let serial = next_serial(previous.map(|(s, _)| s).unwrap_or(0));
+                write_atomic(&hosts, hosts_text(serial, &body).as_bytes()).await?;
+                (serial, true)
+            }
+        };
+        self.await_resolver(&dir, serial, &body).await?;
+        let served = Instant::now();
+
+        let admin = self.cfg.caddy_admin.to_string();
+        let config =
+            serde_json::to_vec(&render_with(routes, &admin, self.resolver_addr(), &ports))?;
+        self.post_config(config, routes.len()).await?;
+        if changed {
+            tokio::time::sleep_until(served + REFRESH + REFRESH_MARGIN).await;
+        }
+        Ok(())
     }
 }

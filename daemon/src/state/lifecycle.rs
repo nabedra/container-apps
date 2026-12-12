@@ -34,7 +34,7 @@ pub(super) fn activate(ctx: &Ctx<'_>, membership_idx: LogIndex) -> Response {
             continue;
         };
         let status = actual(ctx.c, &app, &pods)?;
-        let phase = if stopped && status.rows() == 0 {
+        let phase = if stopped && status.running() == 0 {
             "stopped"
         } else if status.ready(&pods) {
             "ready"
@@ -120,8 +120,17 @@ fn desired(c: &Connection, app: &str) -> Result<Option<(bool, Pods)>> {
 #[derive(Default)]
 struct ObservedPod {
     rows: u64,
+    /// Rows still `active`: not yet given their stop intent.
+    running: u64,
+    /// Desired slots with a ready copy of any generation.
     serving: BTreeSet<u32>,
-    ready: u64,
+    /// Desired slots with a ready copy of the desired generation. Slots, not rows: while a
+    /// drain moves a slot (decision 24) it has two copies of one generation, and the app is
+    /// ready when every slot has a ready copy, whichever copy that is.
+    ready: BTreeSet<u32>,
+    /// Desired slots with a copy of any generation committed `ready` or `failed` (on any
+    /// machine): a new slot counts for `degraded` from this report on (decision 61).
+    reported: BTreeSet<u32>,
     failed: bool,
 }
 
@@ -131,6 +140,10 @@ struct Observed(BTreeMap<String, ObservedPod>);
 impl Observed {
     fn rows(&self) -> u64 {
         self.0.values().map(|p| p.rows).sum()
+    }
+
+    fn running(&self) -> u64 {
+        self.0.values().map(|p| p.running).sum()
     }
 
     fn ready(&self, desired: &Pods) -> bool {
@@ -143,18 +156,36 @@ impl Observed {
                 || self
                     .0
                     .get(name)
-                    .is_some_and(|p| p.ready == u64::from(pod.replicas))
+                    .is_some_and(|p| p.ready.len() as u64 == u64::from(pod.replicas))
         })
     }
 
-    fn serving(&self, desired: &Pods) -> bool {
+    /// Whether every desired slot has a ready copy on a reachable machine, a new slot that has
+    /// not reported ready or failed yet (`fresh`, decision 61) excepted.
+    fn serving(&self, desired: &Pods, fresh: &NewSlots) -> bool {
         desired.iter().all(|(name, pod)| {
-            pod.replicas == 0
-                || self
-                    .0
-                    .get(name)
-                    .is_some_and(|p| p.serving.len() as u64 == u64::from(pod.replicas))
+            let served = self.0.get(name).map(|p| &p.serving);
+            let new = fresh.get(name);
+            (0..pod.replicas).all(|o| {
+                served.is_some_and(|s| s.contains(&o)) || new.is_some_and(|n| n.contains_key(&o))
+            })
         })
+    }
+
+    /// Desired slots with a ready copy on a reachable machine: of the desired generation
+    /// (`current`), or of any generation.
+    fn slots(&self, desired: &Pods, current: bool) -> u64 {
+        desired
+            .keys()
+            .filter_map(|name| self.0.get(name))
+            .map(|p| {
+                if current {
+                    p.ready.len() as u64
+                } else {
+                    p.serving.len() as u64
+                }
+            })
+            .sum()
     }
 }
 
@@ -183,19 +214,26 @@ fn actual(c: &Connection, app: &str, desired: &Pods) -> Result<Observed> {
         }
         let p = saw.0.get_mut(pod).expect("observed pod was inserted");
         p.rows += 1;
+        let active = row.get_ref(2)?.as_str().map_err(Error::internal)? == "active";
+        p.running += u64::from(active);
         let Some(target) = desired.get(pod).filter(|target| ordinal < target.replicas) else {
             continue;
         };
-        if row.get_ref(2)?.as_str().map_err(Error::internal)? != "active" {
+        if !active {
             continue;
         }
         let status = row.get_ref(3)?.as_str().map_err(Error::internal)?;
+        if status == "ready" || status == "failed" {
+            p.reported.insert(ordinal);
+        }
         let ready = status == "ready" && row.get::<_, bool>(4)?;
         if ready {
             p.serving.insert(ordinal);
         }
         if db::u(row.get(1)?) == target.generation {
-            p.ready += u64::from(ready);
+            if ready {
+                p.ready.insert(ordinal);
+            }
             p.failed |= status == "failed";
         }
     }
@@ -266,28 +304,221 @@ fn observe_app(
 ) -> Result<()> {
     let prior = phase(ctx.c, app)?;
     let desired_replicas = pods.values().any(|pod| pod.replicas > 0);
-    let (next, event) = if stopped && seen.rows() == 0 {
+    // A stopped app is `stopped` once every pod has its committed stop intent (no `active`
+    // row left), the moment `apps.status` reports no running pod. Waiting for the machines
+    // to confirm the containers gone instead (up to the 30 s SIGTERM grace on a real Docker
+    // engine) lost the event whenever the app was started again within that grace.
+    // Decision 47: a ready app that loses a slot's ready pod (its container failed, its
+    // machine is committed unreachable or was removed) is `degraded`, once, until every slot
+    // has a ready pod of the desired generation on a reachable machine again (`app.ready`,
+    // once). A drain move or a rollout surge keeps every slot served by one of its copies and
+    // causes neither event.
+    // Decision 61: a slot a raised count added (`lifecycle_new_slot`) counts from its pod's
+    // first `ready` or `failed` report on; until then it neither degrades the app nor emits.
+    let mut fresh = new_slots(ctx.c, app)?;
+    for (name, slots) in fresh.iter_mut() {
+        let Some(reported) = seen.0.get(name).map(|p| &p.reported) else {
+            continue;
+        };
+        let counted: Vec<u32> = slots
+            .keys()
+            .copied()
+            .filter(|o| reported.contains(o))
+            .collect();
+        for o in counted {
+            slots.remove(&o);
+            ctx.c
+                .prepare_cached(
+                    "DELETE FROM lifecycle_new_slot WHERE app = ?1 AND pod = ?2 AND ordinal = ?3",
+                )?
+                .execute(params![app, name, o])?;
+        }
+    }
+    let (next, event) = if stopped && seen.running() == 0 {
         ("stopped", Some(event_type::APP_STOPPED))
     } else if stopped || !desired_replicas {
         ("pending", None)
     } else if seen.ready(pods) {
         ("ready", Some(event_type::APP_READY))
     } else if prior.as_deref() == Some("ready") {
-        if seen.serving(pods) {
+        if seen.serving(pods, &fresh) {
             ("ready", None)
         } else {
-            ("pending", Some(event_type::APP_DEGRADED))
+            (DEGRADED, Some(event_type::APP_DEGRADED))
         }
+    } else if prior.as_deref() == Some(DEGRADED) {
+        (DEGRADED, None)
     } else {
         ("pending", None)
     };
     if prior.as_deref() != Some(next) {
         save_phase(ctx.c, app, next)?;
         if let Some(event) = event {
-            ctx.event(event, serde_json::json!({"app": app}))?;
+            let mut data = super::rollout::app_event_data(ctx.c, event, app)?;
+            // The counts of v2.md §12.2 as `apps.status` gives them: ready pods on reachable
+            // machines, one per desired slot (a slot being moved has two copies).
+            if event == event_type::APP_READY {
+                data["ready_pods"] = serde_json::json!(seen.slots(pods, true));
+            } else if event == event_type::APP_DEGRADED {
+                let ready = seen.slots(pods, false);
+                let desired: u64 = pods.values().map(|p| u64::from(p.replicas)).sum();
+                data["ready_pods"] = serde_json::json!(ready);
+                data["desired_pods"] = serde_json::json!(desired);
+                data["message"] = serde_json::json!(degraded_message(ctx.c, app, ready, desired)?);
+            }
+            ctx.event(event, data)?;
         }
     }
     Ok(())
+}
+
+/// The committed phase of an app that emitted `app.degraded` and not yet `app.ready`.
+const DEGRADED: &str = "degraded";
+
+/// Pod name -> the new slots of that pod (ordinal -> added by the autoscaler).
+type NewSlots = BTreeMap<String, BTreeMap<u32, bool>>;
+
+/// The slots of `app` that a raised count added and whose pod has not reported `ready` or
+/// `failed` yet (decision 61). Committed state, so a new leader reads the same.
+fn new_slots(c: &Connection, app: &str) -> Result<NewSlots> {
+    let mut st = c.prepare_cached(
+        "SELECT pod, ordinal, autoscaled FROM lifecycle_new_slot WHERE app = ?1 ORDER BY pod, ordinal",
+    )?;
+    let mut out = NewSlots::new();
+    for row in st.query_map([app], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, i64>(1)?,
+            r.get::<_, bool>(2)?,
+        ))
+    })? {
+        let (pod, ordinal, autoscaled) = row?;
+        let ordinal = u32::try_from(ordinal).map_err(Error::internal)?;
+        out.entry(pod).or_default().insert(ordinal, autoscaled);
+    }
+    Ok(out)
+}
+
+/// Decision 61: the count of `app/pod` was raised from `from` to `to` on an existing pod row:
+/// the slots `from..to` are new until their pod first reports `ready` or `failed`.
+/// `autoscaled`: the autoscaler raised it (the app keeps its state); else a deploy or a
+/// rollback did (the app reads `rolling_out` until the generation has rolled out).
+pub(super) fn slots_added(
+    c: &Connection,
+    app: &str,
+    pod: &str,
+    from: u32,
+    to: u32,
+    autoscaled: bool,
+) -> Result<()> {
+    let mut st = c.prepare_cached(
+        "INSERT INTO lifecycle_new_slot (app, pod, ordinal, autoscaled) VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT(app, pod, ordinal) DO UPDATE SET autoscaled = excluded.autoscaled",
+    )?;
+    for ordinal in from..to {
+        st.execute(params![app, pod, ordinal, autoscaled])?;
+    }
+    Ok(())
+}
+
+/// The count of `app/pod` is now `replicas`: the slots it dropped are no longer new slots.
+pub(super) fn slots_dropped(c: &Connection, app: &str, pod: &str, replicas: u32) -> Result<()> {
+    c.prepare_cached(
+        "DELETE FROM lifecycle_new_slot WHERE app = ?1 AND pod = ?2 AND ordinal >= ?3",
+    )?
+    .execute(params![app, pod, replicas])?;
+    Ok(())
+}
+
+/// `app` has no pod row of its own (created or removed): no slot of it is new.
+pub(super) fn forget_new_slots(c: &Connection, app: &str) -> Result<()> {
+    c.prepare_cached("DELETE FROM lifecycle_new_slot WHERE app = ?1")?
+        .execute([app])?;
+    Ok(())
+}
+
+/// The new slots of `app/pod` the autoscaler added (decision 61): while only they lack a
+/// ready pod, the app keeps its state.
+pub(super) fn autoscaled_new_slots(c: &Connection, app: &str, pod: &str) -> Result<BTreeSet<u32>> {
+    Ok(new_slots(c, app)?
+        .remove(pod)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|(o, autoscaled)| autoscaled.then_some(o))
+        .collect())
+}
+
+/// Whether `app` is degraded (decision 47): it was ready, lost the ready pod of a slot, and
+/// has not had a ready pod of its desired generation on a reachable machine in every slot
+/// since. `false` before lifecycle events are active.
+pub(super) fn degraded(c: &Connection, app: &str) -> Result<bool> {
+    Ok(phase(c, app)?.as_deref() == Some(DEGRADED))
+}
+
+/// The `message` of a degraded app (`apps.status` and `app.degraded`, decision 47): how many
+/// of its desired pods are ready on reachable machines, and why the others are not: the
+/// machines committed unreachable that hold its pods, else the reported reason of a pod of
+/// the desired generation that is not ready, else the pods waiting for a machine.
+pub(super) fn degraded_message(
+    c: &Connection,
+    app: &str,
+    ready: u64,
+    desired: u64,
+) -> Result<String> {
+    let counts = format!("{ready} of {desired} pods ready");
+    Ok(match degraded_cause(c, app)? {
+        Some(cause) => format!("{counts}; {cause}"),
+        None => counts,
+    })
+}
+
+fn degraded_cause(c: &Connection, app: &str) -> Result<Option<String>> {
+    let allocs: Vec<AllocationRecord> = db::allocs_with_prefix(c, &format!("{app}/"))?
+        .into_iter()
+        .filter(|a| !a.instance.pod.contains('.') && a.state == AllocationState::Active)
+        .collect();
+    let mut lost = BTreeSet::new();
+    for m in allocs.iter().map(|a| a.machine).collect::<BTreeSet<_>>() {
+        if db::get_machine(c, m)?.is_none_or(|rec| !rec.reachable) {
+            lost.insert(m.to_string());
+        }
+    }
+    if !lost.is_empty() {
+        let names: Vec<String> = lost.into_iter().collect();
+        return Ok(Some(if names.len() == 1 {
+            format!("machine {} is unreachable", names[0])
+        } else {
+            format!("machines {} are unreachable", names.join(", "))
+        }));
+    }
+    let Some((stopped, pods)) = desired(c, app)? else {
+        return Ok(None);
+    };
+    if stopped {
+        return Ok(None);
+    }
+    for (name, target) in &pods {
+        if let Some(problem) = super::rollout::problem(c, app, name, target.generation)? {
+            return Ok(Some(problem));
+        }
+    }
+    let empty: u64 = pods
+        .iter()
+        .map(|(name, target)| {
+            (0..target.replicas)
+                .filter(|n| {
+                    !allocs
+                        .iter()
+                        .any(|a| a.instance.pod == *name && a.instance.ordinal == *n)
+                })
+                .count() as u64
+        })
+        .sum();
+    Ok(match empty {
+        0 => None,
+        1 => Some("1 pod is waiting for a machine".to_string()),
+        n => Some(format!("{n} pods are waiting for a machine")),
+    })
 }
 
 #[derive(Default)]
@@ -347,6 +578,7 @@ impl Dirty {
             }
             Command::Allocate { instance, .. }
             | Command::Release { instance, .. }
+            | Command::ReleaseUnacknowledged { instance, .. }
             | Command::RecordStatus { instance, .. } => {
                 if !instance.pod.contains('.') {
                     self.apps.insert(instance.app.clone());
@@ -412,6 +644,7 @@ pub(super) fn observe(ctx: &Ctx<'_>, command: &Command, outcome: &Outcome) -> Re
             ctx.c
                 .prepare_cached("DELETE FROM lifecycle_app WHERE app = ?1")?
                 .execute([app])?;
+            forget_new_slots(ctx.c, app)?;
         }
         if revision.is_some() {
             let stored: Option<String> = ctx

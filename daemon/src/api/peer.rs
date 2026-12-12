@@ -33,6 +33,11 @@ pub(crate) const ASSIGNMENT_SECRETS_PATH: &str = "/peer/v1/assignment-secrets";
 #[derive(Clone, Debug)]
 pub struct PeerMachine(pub MachineId, String);
 
+/// Whether the calling machine's certificate is a control-plane identity (cluster CA, control
+/// flag) rather than a worker's. Set by [`peer_auth`] from the certificate, never from a body.
+#[derive(Clone, Copy, Debug)]
+struct PeerControl(bool);
+
 pub fn routes(ctx: ApiContext) -> Router {
     Router::new()
         .route("/peer/v1/view", get(view))
@@ -55,11 +60,12 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route("/peer/v1/propose", post(propose))
         .route(crate::raft::net::USAGE_PATH, post(usage))
         .route(crate::raft::net::METRIC_PATH, post(metric))
+        .route(crate::usage::REPORT_PATH, post(usage_report))
         .route("/peer/v1/instances/{app}/{pod}/{n}/logs", get(logs))
         .route("/peer/v1/instances/{app}/{pod}/{n}/exec", post(exec))
         .route("/peer/v1/jobs/{app}/{pod}/{n}/logs", get(job_logs))
         .route("/peer/v1/volumes/usage", get(volume_usage))
-        .nest_service("/peer/v1/admin", super::admin::routes(ctx.clone()))
+        .nest_service("/peer/v1/admin", super::admin_routes(ctx.clone()))
         .route_layer(axum::middleware::from_fn_with_state(ctx.clone(), peer_auth))
         .layer(DefaultBodyLimit::max(PEER_BODY_LIMIT))
         .with_state(ctx)
@@ -80,8 +86,18 @@ async fn peer_auth(
         ))
         .into_response();
     };
+    // (1.1.0) A peer of another major.minor is refused, Raft included (v2.md §16).
+    let version = req
+        .headers()
+        .get(crate::v2::DAEMON_VERSION_HEADER)
+        .and_then(|v| v.to_str().ok());
+    if !version.is_some_and(crate::v2::daemon_version_compatible) {
+        return ApiError(crate::v2::daemon_version_error(version)).into_response();
+    }
     let path = req.uri().path();
     let renewal = path == crate::machine::authorization::PATH;
+    // DECISIONS 36: a worker reaches `propose` only to forward its own leave; `propose`
+    // refuses every other command from a worker identity.
     if !control
         && !renewal
         && !matches!(
@@ -89,8 +105,10 @@ async fn peer_auth(
             "/peer/v1/view"
                 | "/peer/v1/status"
                 | "/peer/v1/ping"
+                | "/peer/v1/propose"
                 | OVERLAY_PATH
                 | ASSIGNMENT_SECRETS_PATH
+                | crate::usage::REPORT_PATH
         )
     {
         return ApiError(Error::forbidden(
@@ -103,6 +121,10 @@ async fn peer_auth(
     // leader's RPC out). Membership and `gone` are checked on every other peer call.
     if req.uri().path() != "/peer/v1/raft" {
         if let Err(e) = check_member(&ctx, machine).await {
+            // A proposal refused here was never looked at: nothing was proposed.
+            if req.uri().path() == crate::raft::net::PROPOSE_PATH {
+                return proposal_answer(e);
+            }
             return ApiError(e).into_response();
         }
     }
@@ -119,6 +141,7 @@ async fn peer_auth(
     }
     req.extensions_mut()
         .insert(PeerMachine(machine, key_id.clone()));
+    req.extensions_mut().insert(PeerControl(control));
     let Some(auth) = worker_auth else {
         return next.run(req).await;
     };
@@ -396,14 +419,27 @@ async fn view(
                 serde_json::Value::Bool(true),
             );
         }
+        let leader = raft.leader();
         if (raft.worker_receipts_active()
             || raft.route_receipts_active()
             || raft.volume_receipts_active())
-            && let Some(leader) = raft.leader()
+            && let Some(leader) = &leader
         {
             extra.insert(
                 crate::machine::status::WORKER_RECEIPT_LEADER_KEY.into(),
                 serde_json::json!(leader.addr),
+            );
+        }
+        // FT-036: the leader this voter knows, by id and address, so a machine outside the
+        // group (a worker has no Raft membership to look an address up in) can name it in
+        // its local status, now and once cut off.
+        if let Some(leader) = &leader {
+            extra.insert(
+                crate::machine::view::LEADER_KEY.into(),
+                serde_json::json!(crate::machine::view::KnownLeader {
+                    id: Some(leader.id),
+                    addr: serde_json::json!(leader.addr),
+                }),
             );
         }
         if let Ok(v) = crate::cluster::voter_addrs(raft, state) {
@@ -865,13 +901,53 @@ async fn webhook_protocol(State(_ctx): State<ApiContext>) -> ApiResult {
     Ok(response)
 }
 
+/// `POST /peer/v1/propose`. An error answer says whether nothing was proposed
+/// ([`proposal_answer`]), so the forwarding follower answers its own caller `503` for a refusal
+/// and `504` only when the proposal may have been made.
 async fn propose(
+    state: State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    control: Option<axum::Extension<PeerControl>>,
+    body: Bytes,
+) -> Response<Body> {
+    match take_proposal(state, me, control, body).await {
+        Ok(r) => r,
+        Err(e) => proposal_answer(e.0),
+    }
+}
+
+/// The error answer of the propose route, marked ([`crate::raft::net::PROPOSAL_HEADER`]) when
+/// nothing was proposed: every error but `unknown_outcome` is answered before the leader
+/// appends anything ([`crate::raft::proposal_refusal`]).
+fn proposal_answer(e: Error) -> Response<Body> {
+    let refusal = crate::raft::proposal_refusal(&e);
+    let mut r = ApiError(e).into_response();
+    if let Some(refusal) = refusal {
+        r.headers_mut().insert(
+            crate::raft::net::PROPOSAL_HEADER,
+            HeaderValue::from_static(refusal),
+        );
+    }
+    r
+}
+
+async fn take_proposal(
     State(ctx): State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
+    control: Option<axum::Extension<PeerControl>>,
     body: Bytes,
 ) -> ApiResult {
     let from = caller(me)?;
     let req: ForwardBody = parse_body(&body)?;
+    let own_leave = is_own_leave(from, &req);
+    // DECISIONS 36: a worker identity (from its certificate) forwards exactly one command,
+    // setting its own machine to leaving with every other field empty.
+    if !control.is_some_and(|c| c.0.0) && !own_leave {
+        return Err(Error::forbidden(
+            "a worker may forward only its own leave (its own machine to leaving, nothing else)",
+        )
+        .into());
+    }
     let cluster = enrolled(&ctx)?;
     let raft = cluster
         .raft
@@ -880,9 +956,44 @@ async fn propose(
     if forwards_overlay(&req.command) && !raft.membership().voters.contains(&from) {
         return Err(Error::forbidden("only a voter may forward a machine overlay identity").into());
     }
+    if own_leave {
+        // A leave drains the machine: refused as a drain is when its data cannot move, with
+        // the one message of `state::drain` that names each app and volume (decision 46,
+        // EDGE-302). This is where the leave of a worker and of a standby controller is
+        // decided, so the read is linearizable: a volume committed before the leave was asked
+        // is seen here.
+        let state = cluster
+            .group_state()
+            .ok_or_else(|| Error::unavailable("this machine is not a voter"))?
+            .clone();
+        raft.read_barrier().await?;
+        let refusal = http::blocking_read(&http::PEER_MEMBERSHIP_READS, move || {
+            state.local_volume_refusal(from, crate::state::drain::Vacate::Leave)
+        })
+        .await?;
+        if let Some(refusal) = refusal {
+            return Err(refusal.into());
+        }
+    }
     let resp: crate::raft::ForwardAnswer =
         raft.handle_forward(req.command, req.idempotency).await?;
     ok(&resp)
+}
+
+/// `req` is the calling machine's own leave and nothing more: `SetMachineState` of `from` to
+/// `Leaving`, every other field of the command empty, no idempotency key, not in a batch.
+fn is_own_leave(from: MachineId, req: &ForwardBody) -> bool {
+    req.idempotency.is_none()
+        && matches!(
+            &req.command,
+            Command::SetMachineState {
+                id,
+                state: Some(OperationalState::Leaving),
+                reachable: None,
+                joined: None,
+                labels: None,
+            } if *id == from
+        )
 }
 
 fn forwards_overlay(command: &Command) -> bool {
@@ -923,6 +1034,23 @@ async fn usage(
         }
     }
     ok(&serde_json::json!({}))
+}
+
+/// (1.1.0, P10) `POST /peer/v1/usage-report`: a machine's usage report (`crate::usage`). Only
+/// the leader takes it; the answer is the sequence committed for the machine.
+async fn usage_report(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    let from = caller(me)?;
+    let report: UsageReport = parse_body(&body)?;
+    let (cluster, state) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    ok(&crate::usage::accept_report(raft, state, from, report)?)
 }
 
 /// `POST /peer/v1/metric`: a custom metric another voter received (`RaftHandle::share_metric`),
@@ -968,6 +1096,120 @@ pub fn parse_ordinal(pod: &str, n: &str) -> crate::Result<u32> {
         .ok_or_else(|| Error::invalid(format!("bad instance {n:?}")))
 }
 
+/// The log selection of a peer log request: `follow`, `tail=<n>` and
+/// `stream=stdout|stderr|all` (default all).
+pub fn log_query(q: &std::collections::HashMap<String, String>) -> crate::Result<LogQuery> {
+    let tail = match q.get("tail").filter(|t| !t.is_empty()) {
+        Some(t) => Some(
+            t.parse::<usize>()
+                .map_err(|_| Error::invalid("tail must be a whole number of lines"))?,
+        ),
+        None => None,
+    };
+    let (stdout, stderr) = match q.get("stream").map(String::as_str) {
+        None | Some("") | Some("all") => (true, true),
+        Some("stdout") => (true, false),
+        Some("stderr") => (false, true),
+        Some(_) => return Err(Error::invalid("stream must be stdout, stderr or all")),
+    };
+    Ok(LogQuery {
+        follow: http::flag(q, "follow"),
+        tail,
+        stdout,
+        stderr,
+    })
+}
+
+/// The query string of a peer log request for `query` (`?` included).
+pub fn log_query_string(query: &LogQuery) -> String {
+    let mut s = format!("?follow={}", u8::from(query.follow));
+    if let Some(n) = query.tail {
+        s.push_str(&format!("&tail={n}"));
+    }
+    match (query.stdout, query.stderr) {
+        (true, false) => s.push_str("&stream=stdout"),
+        (false, true) => s.push_str("&stream=stderr"),
+        _ => {}
+    }
+    s
+}
+
+/// A peer log answer: one JSON [`LogLine`] per line (NDJSON). A read error ends the body
+/// (logs are best effort).
+fn log_response(lines: LogLines) -> ApiResult {
+    use futures_util::StreamExt;
+    let body = lines
+        .take_while(|line| {
+            if let Err(e) = line {
+                tracing::debug!("log stream ended: {e}");
+            }
+            std::future::ready(line.is_ok())
+        })
+        .filter_map(|line| {
+            std::future::ready(line.ok().and_then(|l| serde_json::to_vec(&l).ok()).map(
+                |mut bytes| {
+                    bytes.push(b'\n');
+                    Ok::<_, std::io::Error>(Bytes::from(bytes))
+                },
+            ))
+        });
+    let mut r = Response::new(Body::from_stream(body));
+    r.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/x-ndjson"),
+    );
+    Ok(r)
+}
+
+/// The lines of a peer log answer ([`log_response`]). A broken transfer ends the lines with
+/// its error; a line that does not parse is skipped.
+pub fn log_lines_of(
+    body: impl futures_util::Stream<Item = crate::Result<Bytes>> + Send + 'static,
+) -> LogLines {
+    use futures_util::StreamExt;
+    struct S<B> {
+        body: std::pin::Pin<Box<B>>,
+        buf: Vec<u8>,
+        ready: std::collections::VecDeque<crate::Result<LogLine>>,
+        done: bool,
+    }
+    let s = S {
+        body: Box::pin(body),
+        buf: Vec::new(),
+        ready: std::collections::VecDeque::new(),
+        done: false,
+    };
+    let parse = |line: &[u8]| serde_json::from_slice::<LogLine>(line).ok();
+    Box::pin(futures_util::stream::unfold(s, move |mut s| async move {
+        loop {
+            if let Some(item) = s.ready.pop_front() {
+                return Some((item, s));
+            }
+            if s.done {
+                return None;
+            }
+            match s.body.next().await {
+                Some(Ok(chunk)) => {
+                    s.buf.extend_from_slice(&chunk);
+                    while let Some(p) = s.buf.iter().position(|b| *b == b'\n') {
+                        let line: Vec<u8> = s.buf.drain(..=p).collect();
+                        s.ready.extend(parse(&line[..p]).map(Ok));
+                    }
+                }
+                Some(Err(e)) => {
+                    s.done = true;
+                    s.ready.push_back(Err(e));
+                }
+                None => {
+                    s.done = true;
+                    let rest = std::mem::take(&mut s.buf);
+                    s.ready.extend(parse(&rest).map(Ok));
+                }
+            }
+        }
+    }))
+}
+
 async fn logs(
     State(ctx): State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
@@ -976,23 +1218,32 @@ async fn logs(
 ) -> ApiResult {
     caller(me)?;
     let instance = instance_of(&app, &pod, &n)?;
-    let follow = http::flag(&query_map(q.as_deref()), "follow");
-    local_logs(&ctx, &instance, follow).await
+    let q = query_map(q.as_deref());
+    let query = log_query(&q)?;
+    // `allocated_at`: the pod (one allocation of the slot) whose container is read.
+    let allocated_at = match q.get("allocated_at") {
+        Some(at) => Some(
+            at.parse::<LogIndex>()
+                .map_err(|_| Error::invalid(format!("bad allocated_at {at:?}")))?,
+        ),
+        None => None,
+    };
+    local_logs(&ctx, &instance, allocated_at, &query).await
 }
 
-/// Logs of an instance this machine hosts, streamed.
-pub async fn local_logs(ctx: &ApiContext, instance: &InstanceId, follow: bool) -> ApiResult {
+/// Logs of an instance this machine hosts (of its allocation placed at `allocated_at` when
+/// given), streamed as NDJSON [`LogLine`]s.
+pub async fn local_logs(
+    ctx: &ApiContext,
+    instance: &InstanceId,
+    allocated_at: Option<LogIndex>,
+    query: &LogQuery,
+) -> ApiResult {
     let m = ctx
         .machine
         .as_ref()
         .ok_or_else(|| Error::unavailable("this daemon runs no workloads"))?;
-    let stream = crate::machine::logs(m, instance, follow).await?;
-    let mut r = Response::new(Body::from_stream(stream));
-    r.headers_mut().insert(
-        header::CONTENT_TYPE,
-        HeaderValue::from_static("text/plain; charset=utf-8"),
-    );
-    Ok(r)
+    log_response(crate::machine::logs(m, instance, allocated_at, query).await?)
 }
 
 /// `GET /peer/v1/volumes/usage?app=&name=&scope=`: what this machine holds of a `local`
@@ -1046,23 +1297,22 @@ async fn job_logs(
     let attempt = n
         .parse::<u32>()
         .map_err(|_| Error::invalid(format!("bad attempt {n:?}")))?;
-    let follow = http::flag(&query_map(q.as_deref()), "follow");
-    local_job_logs(&ctx, &InstanceId::new(&app, &pod, attempt), follow).await
+    let query = log_query(&query_map(q.as_deref()))?;
+    local_job_logs(&ctx, &InstanceId::new(&app, &pod, attempt), &query).await
 }
 
-/// A job attempt's log on this machine (see [`crate::machine::joblogs::stream`]).
-pub async fn local_job_logs(ctx: &ApiContext, instance: &InstanceId, follow: bool) -> ApiResult {
+/// A job attempt's log on this machine (see [`crate::machine::joblogs::stream`]), as NDJSON
+/// [`LogLine`]s.
+pub async fn local_job_logs(
+    ctx: &ApiContext,
+    instance: &InstanceId,
+    query: &LogQuery,
+) -> ApiResult {
     let m = ctx
         .machine
         .as_ref()
         .ok_or_else(|| Error::unavailable("this daemon runs no workloads"))?;
-    let stream = crate::machine::joblogs::stream(m, instance, follow).await?;
-    let mut r = Response::new(Body::from_stream(stream));
-    r.headers_mut().insert(
-        header::CONTENT_TYPE,
-        HeaderValue::from_static("text/plain; charset=utf-8"),
-    );
-    Ok(r)
+    log_response(crate::machine::joblogs::stream(m, instance, query).await?)
 }
 
 #[derive(serde::Deserialize)]

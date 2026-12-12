@@ -1,5 +1,5 @@
-//! Owner: A. Machines and tokens: `RegisterMachine`, `SetMachineState`, `RemoveMachine`,
-//! `PutToken`, `RevokeToken`. Spec `archive/design-review-2026-12-07:specs/membership` (M02–M08), rules "Join",
+//! Owner: A. Machines: `RegisterMachine`, `SetMachineState`, `RemoveMachine` (token commands
+//! moved to `tokens.rs` in 1.1.0). Spec `archive/design-review-2026-12-07:specs/membership` (M02–M08), rules "Join",
 //! "Machine state", "Unreachable".
 
 use super::apply::{Ctx, violates};
@@ -10,6 +10,11 @@ use rusqlite::{Connection, OptionalExtension, params};
 use std::collections::BTreeSet;
 
 pub(super) const AUTHORIZATION_EPOCH: &str = "authorization_epoch";
+
+/// In `SetMachineState.labels` (a change, merged at apply), the value that removes its key.
+/// A label value never holds a control character (v2.md §1), so no value set by a caller
+/// is mistaken for it.
+pub(crate) const LABEL_REMOVED: &str = "\u{0}";
 
 fn wake_authorization(ctx: &Ctx<'_>) -> Result<()> {
     let epoch = db::meta_get(ctx.c, AUTHORIZATION_EPOCH)?
@@ -123,6 +128,24 @@ pub(crate) fn register(
     if info.ingress {
         info.labels.insert("ingress".into(), "true".into());
     }
+    // (1.1.0, P6) A joiner that measured itself: capacity is what it measured, allocatable
+    // is derived here from it and its reservation overrides, never taken from the claim.
+    if info.facts != MachineFacts::default() {
+        info.capacity = measured_capacity(&info.facts, &info.capacity);
+        info.allocatable = system_allocatable(&info.capacity, &info.reserve);
+    }
+    // (1.1.0, P6) The machine gets the labels of the token it joined with.
+    if let Some(t) = &token_used {
+        let raw: Option<String> = ctx
+            .c
+            .query_row("SELECT labels FROM token WHERE id = ?1", [&t.0], |r| {
+                r.get(0)
+            })
+            .optional()?;
+        if let Some(labels) = raw.and_then(|s| serde_json::from_str::<Labels>(&s).ok()) {
+            info.labels.extend(labels);
+        }
+    }
     let state = if super::cells::draining(ctx.c, info.cell.as_deref())? {
         "draining"
     } else {
@@ -164,8 +187,11 @@ pub(crate) fn register(
         )?;
     }
     if first {
-        let data = serde_json::json!({ "machine": id.to_string(), "hostname": info.hostname });
-        ctx.event(event_type::MACHINE_JOINED, data.clone())?;
+        let data = machine_data(id);
+        ctx.event(
+            event_type::MACHINE_JOINED,
+            joined_data(id, &info, control_plane),
+        )?;
         if super::cells::active(ctx.c)? {
             ctx.event(event_type::MACHINE_READY, data)?;
         }
@@ -212,7 +238,7 @@ pub(crate) fn set_state(
     };
     let before = m.clone();
     let lifecycle = super::cells::active(ctx.c)?;
-    let data = serde_json::json!({ "machine": id.to_string(), "hostname": m.info.hostname });
+    let data = machine_data(id);
     if let Some(s) = state {
         if m.state == OperationalState::Leaving && s != OperationalState::Leaving {
             return Err(Error::conflict(format!("machine {id} is leaving")));
@@ -228,7 +254,12 @@ pub(crate) fn set_state(
         m.state = s;
     }
     if let Some(r) = reachable {
-        if r != m.reachable && (!lifecycle || (!r && before.joined)) {
+        // v2.md §12.2: `machine.lost` when a joined machine becomes unreachable and
+        // `machine.ready` when it is reachable (`active`) again, so the stream never leaves a
+        // machine that came back reading lost (a worker whose daemon restarts right after
+        // enrolment is unreachable for a moment). A machine that has not joined yet gets
+        // `machine.ready` with its join instead.
+        if r != m.reachable && (!lifecycle || before.joined) {
             ctx.event(
                 if r {
                     event_type::MACHINE_READY
@@ -245,19 +276,29 @@ pub(crate) fn set_state(
             return Err(Error::invalid("a joined machine cannot be un-joined"));
         }
         if j && !m.joined {
-            ctx.event(event_type::MACHINE_JOINED, data.clone())?;
+            ctx.event(
+                event_type::MACHINE_JOINED,
+                joined_data(id, &m.info, is_controller(ctx.c, id)?),
+            )?;
             if lifecycle {
                 ctx.event(event_type::MACHINE_READY, data.clone())?;
             }
         }
         m.joined = m.joined || j;
     }
-    if let Some(l) = labels {
-        let mut l = l.clone();
-        if m.info.ingress {
-            l.insert("ingress".into(), "true".into());
+    if let Some(change) = labels {
+        // COR-013: a merge decided here, on the labels as they are at apply: each key named
+        // is set, or removed when its value is [`LABEL_REMOVED`]; other keys are kept.
+        for (k, v) in change {
+            if v == LABEL_REMOVED {
+                m.info.labels.remove(k);
+            } else {
+                m.info.labels.insert(k.clone(), v.clone());
+            }
         }
-        m.info.labels = l;
+        if m.info.ingress {
+            m.info.labels.insert("ingress".into(), "true".into());
+        }
     }
     if m == before {
         return Ok(Outcome::Ignored);
@@ -276,6 +317,9 @@ pub(crate) fn set_state(
         super::cell_events::clear_machine_drain(ctx, m.id)?;
     }
     super::cell_events::reachability(ctx, &before, Some(&m))?;
+    if !before.reachable && m.reachable {
+        super::rollout::restart_traffic_holds(ctx, m.id)?;
+    }
     if before.reachable != m.reachable && super::route_receipts::active(ctx.c)? {
         super::route_receipts::machine_targets_changed(ctx, &db::allocs_of_machine(ctx.c, m.id)?)?;
     }
@@ -356,15 +400,11 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
     // Rule "Release", forced removal: the operator asserts the machine is stopped
     // (ForceOnlyWhenStopped); its rows go without confirmation.
     for a in &allocs {
-        db::delete_alloc(ctx.c, &a.instance, a.generation)?;
-        ctx.event(
-            event_type::POD_STOPPED,
-            serde_json::json!({
-                "instance": a.instance.to_string(), "machine": id.to_string(), "generation": a.generation
-            }),
-        )?;
+        db::delete_alloc_copy(ctx.c, a)?;
+        super::rollout::pod_event(ctx, event_type::POD_STOPPED, a)?;
     }
-    // Job attempts placed there are lost with it.
+    // Job attempts placed there are lost with it (a handler run's key is refused now).
+    super::handlers::machine_removed(ctx, id)?;
     ctx.c.execute(
         "UPDATE job_run SET state = 'unknown' WHERE state IN ('pending', 'running')
          AND (id, attempt) IN (SELECT id, attempt FROM job_attempt WHERE machine = ?1)",
@@ -374,6 +414,8 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
         "INSERT OR REPLACE INTO removed_machine (id, install_id) VALUES (?1, ?2)",
         params![id.to_string(), m.install_id.to_string()],
     )?;
+    // (1.1.0, P10) Everything the machine metered ends now (the leader fills up to here).
+    super::usage::machine_removed(ctx, id, &allocs)?;
     ctx.c.execute(
         "INSERT OR IGNORE INTO retired_overlay_key (public_key) SELECT public_key FROM machine_overlay WHERE machine = ?1",
         [id.to_string()],
@@ -394,6 +436,10 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
         "DELETE FROM machine_suspicion WHERE machine = ?1",
         [id.to_string()],
     )?;
+    ctx.c.execute(
+        "DELETE FROM drain_episode WHERE machine = ?1",
+        [id.to_string()],
+    )?;
     super::cell_events::clear_machine_drain(ctx, id)?;
     ctx.c.execute(
         "DELETE FROM observed_volume WHERE machine = ?1",
@@ -403,16 +449,8 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
         "DELETE FROM job_mount_configuration WHERE machine = ?1",
         [id.to_string()],
     )?;
-    // G14: the volume data that lived on this machine is gone with it; its instances may be
-    // placed anywhere again (with empty volumes).
-    ctx.c.execute(
-        "DELETE FROM volume_home WHERE machine = ?1",
-        [id.to_string()],
-    )?;
-    ctx.event(
-        event_type::MACHINE_LEFT,
-        serde_json::json!({ "machine": id.to_string(), "hostname": m.info.hostname, "force": force }),
-    )?;
+    forget_volume_homes(ctx, id)?;
+    ctx.event(event_type::MACHINE_LEFT, machine_data(id))?;
     super::cell_events::reachability(ctx, &m, None)?;
     super::route_receipts::machine_targets_changed(ctx, &allocs)?;
     if let Some(cell) = m.info.cell.as_deref() {
@@ -421,63 +459,457 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
     Ok(Outcome::Done)
 }
 
-pub(crate) fn put_token(
-    ctx: &Ctx<'_>,
-    id: &TokenId,
-    hash: &[u8],
-    role: &str,
-    expires_at: Option<Millis>,
-    uses_left: Option<u32>,
-    scoped_role: Option<&ScopedRoleBinding>,
-) -> Response {
-    if id.0.is_empty() || id.0.len() > 64 || hash.is_empty() {
-        return Err(Error::invalid("bad token"));
-    }
-    let builtin = matches!(role, "admin" | "read" | "join" | "join-control-plane");
-    let role_row = if builtin {
-        None
-    } else {
-        Some(
-            db::get_resource(ctx.c, Kind::Role, "", role)?
-                .ok_or_else(|| Error::invalid(format!("unknown role {role:?}")))?,
-        )
+/// FT-304 (plan `cluster/app/volumes.md`, Types: "if the machine is gone the slot stays
+/// pending rather than starting with empty data"): the local persistent data that lived on
+/// the removed `machine` is gone with it, but a slot of a volume that is still declared keeps
+/// its `volume_home` row naming the machine. A removed machine never comes back (its ID is
+/// never reused), so the scheduler and the placement check (G14) keep that slot pending, and
+/// its volume status says why. It starts again, with an empty volume, only once the volume
+/// (or its app) is removed and declared again (`volumes_v2::volume_removed` drops the rows of
+/// machines that are gone). The rows of volumes no app declares any more (retained) pin
+/// nothing and go now.
+fn forget_volume_homes(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
+    let rows: Vec<(String, String)> = {
+        let mut st = ctx
+            .c
+            .prepare_cached("SELECT DISTINCT scope, volume FROM volume_home WHERE machine = ?1")?;
+        st.query_map([machine.to_string()], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?
     };
-    if db::get_token(ctx.c, id)?.is_some() {
-        return Err(Error::conflict(format!("token {id} exists")));
-    }
-    if let Some(binding) = scoped_role {
-        let current =
-            role_row.ok_or_else(|| Error::invalid("scoped binding requires a custom role"))?;
-        if ctx.membership_idx != Some(binding.membership_idx)
-            || current.version != binding.role_version
-        {
-            return Err(Error::conflict(
-                "Raft membership or role changed before token binding",
-            ));
+    for (scope, volume) in rows {
+        let declared = super::deploy::load_decl(ctx.c, &scope)?.is_some_and(|d| {
+            d.declared
+                .get("volumes")
+                .and_then(serde_json::Value::as_object)
+                .is_some_and(|vs| {
+                    vs.values().any(|v| {
+                        v.get("name").and_then(serde_json::Value::as_str) == Some(volume.as_str())
+                    })
+                })
+        });
+        if !declared {
+            ctx.c.execute(
+                "DELETE FROM volume_home WHERE machine = ?1 AND scope = ?2 AND volume = ?3",
+                params![machine.to_string(), scope, volume],
+            )?;
         }
-        let spec: crate::types::Role = db::typed(&current)?;
-        crate::auth::roles::Grants::parse(&spec.permissions)?;
-        let epoch = db::track_role_version(ctx.c, role, Some(current.version), current.version)?;
-        db::meta_set(ctx.c, &db::role_token_key(id), epoch)?;
-        db::meta_set(ctx.c, db::SCOPED_ROLE_PROTOCOL, 1)?;
     }
-    ctx.c.execute(
-        "INSERT INTO token (id, hash, role, expires_at, uses_left) VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![id.0, hash, role, expires_at, uses_left.map(i64::from)],
-    )?;
+    Ok(())
+}
+
+/// (1.1.0) `UpdateMachineFacts`: a machine measured itself at start and its numbers (or its
+/// reservation overrides) differ from the record. Capacity and allocatable follow; nothing
+/// is evicted, so a host that came back smaller reports negative availability until pods
+/// leave (plan `cluster/machines.md`).
+pub(crate) fn update_facts(
+    ctx: &Ctx<'_>,
+    machine: MachineId,
+    facts: &MachineFacts,
+    reserve: &Reserve,
+) -> Response {
+    let Some(mut m) = db::get_machine(ctx.c, machine)? else {
+        return Err(Error::not_found(format!("machine {machine}")));
+    };
+    let before = m.clone();
+    m.info.facts = facts.clone();
+    m.info.reserve = reserve.clone();
+    m.info.capacity = measured_capacity(facts, &before.info.capacity);
+    m.info.allocatable = system_allocatable(&m.info.capacity, reserve);
+    if m == before {
+        return Ok(Outcome::Ignored);
+    }
+    db::update_machine(ctx.c, &m, ctx.idx)?;
     Ok(Outcome::Done)
 }
 
-pub(crate) fn revoke_token(ctx: &Ctx<'_>, id: &TokenId) -> Response {
-    let n = ctx.c.execute("DELETE FROM token WHERE id = ?1", [&id.0])?;
-    if n == 0 {
-        return Err(Error::not_found(format!("token {id}")));
+// ───────────────────────────── 1.1.0 measured resources (P6) ─────────────────────────────
+
+/// Default system reservation (plan `cluster/machines.md`): 0.25 cores ...
+pub const DEFAULT_RESERVE_CPU_MILLI: u64 = 250;
+/// ... 512Mi plus 5 % of memory ...
+pub const DEFAULT_RESERVE_MEMORY_BYTES: u64 = 512 << 20;
+/// ... and 10 % of disk.
+pub const DEFAULT_RESERVE_DISK_PERCENT: u64 = 10;
+
+/// What the OS and the daemon keep: each override of `reserve`, else the default.
+pub fn system_reserve(capacity: &Quantity, reserve: &Reserve) -> Quantity {
+    Quantity {
+        cpu_milli: reserve.cpu_milli.unwrap_or(DEFAULT_RESERVE_CPU_MILLI),
+        memory_bytes: reserve.memory_bytes.unwrap_or_else(|| {
+            DEFAULT_RESERVE_MEMORY_BYTES.saturating_add(capacity.memory_bytes / 20)
+        }),
+        disk_bytes: reserve.disk_bytes.unwrap_or_else(|| {
+            capacity
+                .disk_bytes
+                .saturating_mul(DEFAULT_RESERVE_DISK_PERCENT)
+                .div_ceil(100)
+        }),
+        gpu: 0,
     }
-    if db::scoped_roles_active(ctx.c)? {
-        ctx.c.execute(
-            "DELETE FROM state_meta WHERE key = ?1",
-            [db::role_token_key(id)],
-        )?;
+}
+
+/// Capacity minus the system reservation (never below zero). This is the machine record's
+/// `allocatable`; [`allocatable`] subtracts the handler reservation of controllers from it.
+pub fn system_allocatable(capacity: &Quantity, reserve: &Reserve) -> Quantity {
+    #[cfg(feature = "integration-faults")]
+    if std::env::var_os("NCA_FIXTURE_NO_MACHINE_RESERVE").is_some() {
+        return *capacity;
     }
-    Ok(Outcome::Done)
+    let r = system_reserve(capacity, reserve);
+    Quantity {
+        cpu_milli: capacity.cpu_milli.saturating_sub(r.cpu_milli),
+        memory_bytes: capacity.memory_bytes.saturating_sub(r.memory_bytes),
+        disk_bytes: capacity.disk_bytes.saturating_sub(r.disk_bytes),
+        gpu: capacity.gpu,
+    }
+}
+
+/// The measured totals; a dimension that could not be measured keeps `fallback`'s value.
+pub fn measured_capacity(facts: &MachineFacts, fallback: &Quantity) -> Quantity {
+    Quantity {
+        cpu_milli: facts.cpu_milli.unwrap_or(fallback.cpu_milli),
+        memory_bytes: facts.memory_bytes.unwrap_or(fallback.memory_bytes),
+        disk_bytes: facts.disk_bytes.unwrap_or(fallback.disk_bytes),
+        gpu: fallback.gpu,
+    }
+}
+
+/// The handler reservation every controller holds back: per app with handlers, the largest
+/// handler `cpu` and `memory`, summed over apps (plan `cluster/machines.md`).
+/// (P8) Read from the `handler` table (`state::handlers::reserve`).
+pub(crate) fn handler_reserve(c: &Connection) -> Result<Quantity> {
+    super::handlers::reserve(c)
+}
+
+/// THE allocatable of a machine, used by the scheduler, the apply-side placement check and
+/// the API: capacity minus the system reservation (the record's `allocatable`, see
+/// [`system_allocatable`]) and, on controllers, minus the handler reservation
+/// (`handler_reserve`, from [`handler_reserve`]).
+pub fn allocatable(info: &MachineInfo, controller: bool, handler_reserve: &Quantity) -> Quantity {
+    let mut a = info.allocatable;
+    // extend here: P8 (handler reservation on controllers; P8 fills `handler_reserve`)
+    if controller {
+        a.cpu_milli = a.cpu_milli.saturating_sub(handler_reserve.cpu_milli);
+        a.memory_bytes = a.memory_bytes.saturating_sub(handler_reserve.memory_bytes);
+    }
+    a
+}
+
+/// Capacity, allocatable and allocated of one machine; available may be negative.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MachineResources {
+    pub capacity: Quantity,
+    pub allocatable: Quantity,
+    pub allocated: Quantity,
+}
+
+impl MachineResources {
+    /// Allocatable minus allocated, per dimension: (millicores, bytes, bytes).
+    pub fn available(&self) -> (i128, i128, i128) {
+        let d = |a: u64, b: u64| i128::from(a) - i128::from(b);
+        (
+            d(self.allocatable.cpu_milli, self.allocated.cpu_milli),
+            d(self.allocatable.memory_bytes, self.allocated.memory_bytes),
+            d(self.allocatable.disk_bytes, self.allocated.disk_bytes),
+        )
+    }
+}
+
+/// The four quantities of one machine (the one place they are derived).
+pub fn resources(
+    info: &MachineInfo,
+    controller: bool,
+    handler_reserve: &Quantity,
+    allocated: Quantity,
+) -> MachineResources {
+    MachineResources {
+        capacity: info.capacity,
+        allocatable: allocatable(info, controller, handler_reserve),
+        allocated,
+    }
+}
+
+/// Whether `id` joined as a controller (`machine_identity.control_plane`).
+pub(crate) fn is_controller(c: &Connection, id: MachineId) -> Result<bool> {
+    Ok(c.query_row(
+        "SELECT control_plane FROM machine_identity WHERE machine = ?1",
+        [id.to_string()],
+        |r| r.get::<_, bool>(0),
+    )
+    .optional()?
+    .unwrap_or(false))
+}
+
+/// Every controller (`machine_identity.control_plane`).
+pub(crate) fn controllers(c: &Connection) -> Result<BTreeSet<MachineId>> {
+    let mut st = c.prepare_cached("SELECT machine FROM machine_identity WHERE control_plane")?;
+    let rows = st.query_map([], |r| r.get::<_, String>(0))?;
+    let mut out = BTreeSet::new();
+    for row in rows {
+        if let Ok(id) = row?.parse() {
+            out.insert(id);
+        }
+    }
+    Ok(out)
+}
+
+/// Disk the declared `size` of `volume` (of `scope`) reserves on its machine: local
+/// storage only (ephemeral, and persistent on the `local` driver).
+pub(crate) fn local_volume_size(v: &Volume) -> (u64, bool) {
+    let local = match v.kind {
+        VolumeType::Ephemeral => true,
+        VolumeType::Persistent => v.scope == VolumeScope::Pod && v.driver.name == "local",
+        VolumeType::Memory | VolumeType::Shared => false,
+    };
+    if !local {
+        return (0, false);
+    }
+    let size = v
+        .size
+        .as_deref()
+        .and_then(|s| parse_bytes(s).ok())
+        .unwrap_or(0);
+    (size, v.kind == VolumeType::Persistent)
+}
+
+/// Disk the local volumes of `pod` (of `app`) reserve on the machine it runs on:
+/// (all local volumes, the persistent ones alone).
+pub(crate) fn pod_volume_disk(c: &Connection, app: &str, pod: &Pod) -> Result<(u64, u64)> {
+    let (mut all, mut persistent) = (0u64, 0u64);
+    for m in &pod.mounts {
+        for scope in [app, ""] {
+            if let Some((v, _)) = db::get_typed::<Volume>(c, Kind::Volume, scope, &m.volume)? {
+                let (size, durable) = local_volume_size(&v);
+                all = all.saturating_add(size);
+                if durable {
+                    persistent = persistent.saturating_add(size);
+                }
+                break;
+            }
+        }
+    }
+    Ok((all, persistent))
+}
+
+/// Disk held on `machine` by local persistent volumes beyond what its allocation rows
+/// recorded when they were placed: the volumes of instances that have no allocation there
+/// (stopped or moved slots keep their data where it is), and the growth of the volumes of
+/// slots running there since their allocation was placed (COR-315: a declared size takes
+/// effect at once, without a restart). Read by [`allocated_on`] and by the apply-side fit
+/// (`alloc::Reservations::read`), so neither double-books a grown volume's disk.
+pub(crate) fn homed_volume_disk(c: &Connection, machine: MachineId) -> Result<u64> {
+    let mut st = c.prepare_cached(
+        "SELECT h.instance, h.scope, h.volume,
+                EXISTS (SELECT 1 FROM allocation a WHERE a.instance = h.instance AND a.machine = ?1)
+         FROM volume_home h WHERE h.machine = ?1",
+    )?;
+    let rows: Vec<(String, String, String, bool)> = st
+        .query_map([machine.to_string()], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    let mut total = 0u64;
+    let mut placed: BTreeSet<String> = BTreeSet::new();
+    for (instance, scope, volume, allocated_here) in rows {
+        if allocated_here {
+            placed.insert(instance);
+        } else if let Some((v, _)) = db::get_typed::<Volume>(c, Kind::Volume, &scope, &volume)? {
+            total = total.saturating_add(local_volume_size(&v).0);
+        }
+    }
+    for instance in placed {
+        total = total.saturating_add(growth_since_placement(c, machine, &instance)?);
+    }
+    Ok(total)
+}
+
+/// What the allocation rows of `instance` on `machine` hold less than its pod reserves now:
+/// the request and the local volume sizes as declared now (the scheduler's request of the pod,
+/// `scheduler::model`) minus the disk recorded at placement. A local volume only grows while
+/// declared (a shrink is refused), so this is the growth since the placement.
+fn growth_since_placement(c: &Connection, machine: MachineId, instance: &str) -> Result<u64> {
+    let Ok(i) = instance.parse::<InstanceId>() else {
+        return Ok(0);
+    };
+    let Some((pod, _)) = db::get_typed::<Pod>(c, Kind::Pod, &i.app, &i.pod)? else {
+        return Ok(0);
+    };
+    let now = super::alloc::resources_quantity(pod.resources.as_ref())?
+        .disk_bytes
+        .saturating_add(pod_volume_disk(c, &i.app, &pod)?.0);
+    let mut st = c.prepare_cached(
+        "SELECT COALESCE(e.disk_bytes, 0)
+         FROM allocation a LEFT JOIN allocation_extra e
+           ON e.instance = a.instance AND e.generation = a.generation
+         WHERE a.instance = ?1 AND a.machine = ?2",
+    )?;
+    let held: Vec<i64> = st
+        .query_map(params![instance, machine.to_string()], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(held
+        .into_iter()
+        .map(|h| now.saturating_sub(db::u(h)))
+        .fold(0u64, u64::saturating_add))
+}
+
+/// What is reserved on `machine`: the requests of every allocation row there (stopping
+/// ones keep theirs until deleted) plus the local persistent volumes it stores, at their
+/// declared size now ([`homed_volume_disk`]).
+pub(crate) fn allocated_on(c: &Connection, machine: MachineId) -> Result<Quantity> {
+    let (cpu, memory, disk): (i64, i64, i64) = c.query_row(
+        "SELECT COALESCE(SUM(a.cpu_milli), 0), COALESCE(SUM(a.memory_bytes), 0),
+                COALESCE(SUM(COALESCE(e.disk_bytes, 0)), 0)
+         FROM allocation a LEFT JOIN allocation_extra e
+           ON e.instance = a.instance AND e.generation = a.generation
+         WHERE a.machine = ?1",
+        [machine.to_string()],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+    )?;
+    Ok(Quantity {
+        cpu_milli: db::u(cpu),
+        memory_bytes: db::u(memory),
+        disk_bytes: db::u(disk).saturating_add(homed_volume_disk(c, machine)?),
+        gpu: 0,
+    })
+}
+
+/// The resources of `m` from committed state.
+pub(crate) fn machine_resources(c: &Connection, m: &MachineRecord) -> Result<MachineResources> {
+    Ok(resources(
+        &m.info,
+        is_controller(c, m.id)?,
+        &handler_reserve(c)?,
+        allocated_on(c, m.id)?,
+    ))
+}
+
+/// Whether `machine` stores a local persistent volume (retained ones included): such a
+/// machine cannot be drained and is never idle (plan `cluster/app/volumes.md`).
+pub(crate) fn holds_local_persistent(c: &Connection, machine: MachineId) -> Result<bool> {
+    let homed: bool = c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM volume_home WHERE machine = ?1)",
+        [machine.to_string()],
+        |r| r.get(0),
+    )?;
+    if homed {
+        return Ok(true);
+    }
+    Ok(c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM volume_v2 WHERE machine = ?1 AND backing = 'local'
+                       AND type = 'persistent' AND state != 'deleting')",
+        [machine.to_string()],
+        |r| r.get(0),
+    )?)
+}
+
+/// The `data` of `machine.ready`, `machine.suspected`, `machine.lost`, `machine.drained` and
+/// `machine.left` (v2.md §12.2): `{"machine_id"}` and nothing else.
+// ───────────────────── decision 56 (1.1.0): the leader's liveness view ─────────────────────
+
+/// What the leader's failure detection knows of the machines now (leader memory, never
+/// committed): see [`super::ClusterSnapshot::not_alive`].
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Liveness {
+    pub not_alive: BTreeSet<MachineId>,
+    pub suspected: BTreeSet<MachineId>,
+}
+
+/// The leader's liveness probe over the committed machines (`scheduler::liveness`).
+pub(crate) type LivenessProbe = std::sync::Arc<dyn Fn(&[MachineRecord]) -> Liveness + Send + Sync>;
+
+type NodeConn = std::sync::Mutex<rusqlite::Connection>;
+
+/// One probe per node (keyed by its state connection, as the usage inbox): the leader term
+/// that runs on the node registers it; it answers empty once the term is over.
+fn liveness_probes() -> &'static std::sync::Mutex<
+    std::collections::HashMap<usize, (std::sync::Weak<NodeConn>, LivenessProbe)>,
+> {
+    static PROBES: std::sync::OnceLock<
+        std::sync::Mutex<
+            std::collections::HashMap<usize, (std::sync::Weak<NodeConn>, LivenessProbe)>,
+        >,
+    > = std::sync::OnceLock::new();
+    PROBES.get_or_init(Default::default)
+}
+
+/// Registers this node's liveness probe (a new leader term replaces the previous one).
+pub(crate) fn register_liveness(state: &super::StateReader, probe: LivenessProbe) {
+    if let Ok(mut all) = liveness_probes().lock() {
+        all.retain(|_, (node, _)| node.strong_count() > 0);
+        all.insert(
+            std::sync::Arc::as_ptr(&state.conn) as usize,
+            (std::sync::Arc::downgrade(&state.conn), probe),
+        );
+    }
+}
+
+/// Fills the leader's liveness view into `snap` (nothing off the leader).
+pub(crate) fn fill_liveness(state: &super::StateReader, snap: &mut super::ClusterSnapshot) {
+    let probe = liveness_probes().lock().ok().and_then(|all| {
+        all.get(&(std::sync::Arc::as_ptr(&state.conn) as usize))
+            .map(|(_, p)| p.clone())
+    });
+    if let Some(probe) = probe {
+        let l = probe(&snap.machines);
+        snap.not_alive = l.not_alive;
+        snap.suspected = l.suspected;
+    }
+}
+
+impl super::ClusterSnapshot {
+    /// Whether `m` may receive a new placement now: eligible (committed) and known alive by
+    /// the leader (decision 56).
+    pub fn placeable(&self, m: &MachineRecord) -> bool {
+        m.eligible() && !self.not_alive.contains(&m.id)
+    }
+}
+
+impl super::StateReader {
+    /// Of `allocations`, the ones whose machine sent their start receipt.
+    pub(crate) fn started(
+        &self,
+        allocations: &[(InstanceId, u64, LogIndex)],
+    ) -> Result<BTreeSet<(InstanceId, u64, LogIndex)>> {
+        if allocations.is_empty() {
+            return Ok(BTreeSet::new());
+        }
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT EXISTS(SELECT 1 FROM pod_start_receipt
+                 WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3)",
+            )?;
+            let mut out = BTreeSet::new();
+            for (i, g, at) in allocations {
+                if st.query_row(params![i.to_string(), db::i(*g), db::i(*at)], |r| {
+                    r.get::<_, bool>(0)
+                })? {
+                    out.insert((i.clone(), *g, *at));
+                }
+            }
+            Ok(out)
+        })
+    }
+}
+
+pub(crate) fn machine_data(id: MachineId) -> serde_json::Value {
+    serde_json::json!({ "machine_id": id.to_string() })
+}
+
+/// `machine.joined` data (v2.md §12.2), exactly the documented keys.
+fn joined_data(id: MachineId, info: &MachineInfo, controller: bool) -> serde_json::Value {
+    serde_json::json!({
+        "machine_id": id.to_string(),
+        "role": if controller { "controller" } else { "worker" },
+        "address": info.advertise.to_string(),
+        "architecture": info
+            .facts
+            .arch
+            .clone()
+            .unwrap_or_else(|| crate::machine::facts::architecture(&info.architecture)),
+        "zone": info.facts.zone,
+        "cloud": info.facts.cloud,
+        "instance_id": info.facts.instance_id,
+        "instance_type": info.facts.instance_type,
+        "labels": info.labels,
+    })
 }

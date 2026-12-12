@@ -66,6 +66,9 @@ pub struct StateMachine {
     /// applied entry or an installed snapshot can change it. Raft RPCs are checked against it
     /// without touching SQLite.
     pub(crate) removed: Removed,
+    /// Test builds only: read by [`RaftHandle::fixture_committed_deploy_entries`].
+    #[cfg(feature = "integration-faults")]
+    pub(crate) fixture_deploy_entries: Arc<std::sync::atomic::AtomicU64>,
 }
 
 pub(crate) type Removed = Arc<std::sync::RwLock<std::collections::HashSet<MachineId>>>;
@@ -123,12 +126,17 @@ struct RaftInner {
     leader_tx: watch::Sender<Option<LeaderInfo>>,
     #[cfg(feature = "integration-faults")]
     fixture_not_sent: std::sync::OnceLock<watch::Sender<u64>>,
+    #[cfg(feature = "integration-faults")]
+    fixture_deploy_entries: Arc<std::sync::atomic::AtomicU64>,
     /// Set once when the Raft core stopped on its own (a fatal storage or apply error).
     failed_tx: watch::Sender<bool>,
     removed: Removed,
     /// Membership changes run one at a time and are re-checked against the effective
     /// configuration under this lock (Membership spec: commit-time re-check).
     membership_lock: tokio::sync::Mutex<()>,
+    /// This node's own writes in OpenRaft, and whether a leadership hand-over closed them
+    /// ([`RaftHandle::transfer_leader`]).
+    writes: watch::Sender<WriteGate>,
     /// The voter this local member last selected for relayed admin requests.
     admin_voter: std::sync::Mutex<Option<SocketAddr>>,
     watcher: std::sync::Mutex<Option<tokio::task::JoinHandle<()>>>,
@@ -146,6 +154,35 @@ struct RaftInner {
 pub struct ForwardAnswer {
     pub response: Response,
     pub index: u64,
+}
+
+/// This node's own writes in OpenRaft and the gate a leadership hand-over closes.
+#[derive(Clone, Copy, Debug, Default)]
+struct WriteGate {
+    /// A hand-over waits for this node's writes to end: new ones are refused
+    /// [`NOT_LEADER`] (nothing proposed) and the caller retries on the next leader.
+    handing_over: bool,
+    /// Writes handed to OpenRaft and not answered yet.
+    in_flight: usize,
+}
+
+/// One write admitted through the [`WriteGate`]; dropping it ends the write.
+struct InFlight<'a>(&'a watch::Sender<WriteGate>);
+
+impl Drop for InFlight<'_> {
+    fn drop(&mut self) {
+        self.0
+            .send_modify(|g| g.in_flight = g.in_flight.saturating_sub(1));
+    }
+}
+
+/// Opens the [`WriteGate`] again when a hand-over returns, whatever its outcome.
+struct Reopen<'a>(&'a watch::Sender<WriteGate>);
+
+impl Drop for Reopen<'_> {
+    fn drop(&mut self) {
+        self.0.send_modify(|g| g.handing_over = false);
+    }
 }
 
 /// Message of the `unavailable` error that means "nothing was proposed: not the leader".
@@ -195,6 +232,8 @@ impl RaftHandle {
             initialize || store.reader().applied() != 0 || log.has_recovery_state().await?;
         let machine = StateMachine::open(store.clone(), log.clone(), cfg.data_dir.clone()).await?;
         let removed = machine.removed.clone();
+        #[cfg(feature = "integration-faults")]
+        let fixture_deploy_entries = machine.fixture_deploy_entries.clone();
         let network = net::Network {
             me: id.0,
             store: store.clone(),
@@ -257,9 +296,12 @@ impl RaftHandle {
             leader_tx,
             #[cfg(feature = "integration-faults")]
             fixture_not_sent: Default::default(),
+            #[cfg(feature = "integration-faults")]
+            fixture_deploy_entries,
             failed_tx,
             removed,
             membership_lock: tokio::sync::Mutex::new(()),
+            writes: watch::channel(WriteGate::default()).0,
             admin_voter: std::sync::Mutex::new(None),
             watcher: std::sync::Mutex::new(None),
             ticker: if initially_active {
@@ -387,6 +429,18 @@ impl RaftHandle {
                     return Err(Error::conflict("cluster webhook protocol is inactive"));
                 }
                 _ => {}
+            }
+        }
+        // G09_QuorumPreserved at the leave itself: wherever it was asked (the voter's own
+        // `leave`, a forwarded one, `machines.leave`), the leader decides it.
+        for command in proposal_commands(&entry.command)? {
+            if let Command::SetMachineState {
+                id,
+                state: Some(OperationalState::Leaving),
+                ..
+            } = command
+            {
+                self.voter_leave_keeps_quorum(*id).await?;
             }
         }
         let activation = match &entry.command {
@@ -522,6 +576,23 @@ impl RaftHandle {
         } else {
             None
         };
+        // A leadership hand-over first lets every write this leader holds commit (and be
+        // answered here), then hands over ([`Self::transfer_leader`]); a write that arrives
+        // meanwhile is refused as "not the leader" with nothing proposed, so its caller retries
+        // on the next leader at once rather than waiting for an answer that, once this node
+        // is no longer a member, may never reach it.
+        let admitted = self.inner.writes.send_if_modified(|g| {
+            if g.handing_over {
+                return false;
+            }
+            g.in_flight += 1;
+            true
+        });
+        if !admitted {
+            return Err(Error::unavailable(NOT_LEADER));
+        }
+        let _in_flight = InFlight(&self.inner.writes);
+        self.confirm_quorum().await?;
         let fut = self.inner.raft.client_write(entry);
         let t = std::time::Instant::now();
         crate::probe::IN_FLIGHT.fetch_add(1, Relaxed);
@@ -538,6 +609,38 @@ impl RaftHandle {
                 crate::probe::PROPOSE_ERR.fetch_add(1, Relaxed);
                 Err(map_write_err(e))
             }
+        }
+    }
+
+    /// Before a write is appended: a quorum of voters acknowledged a heartbeat this leader sent
+    /// after the write arrived (OpenRaft's ReadIndex confirmation, without its wait for the
+    /// local apply; a single voter passes at once). Without it the write is refused "not the
+    /// leader" with nothing proposed, and the caller answers `503 unavailable` once no leader
+    /// takes it (v2.md §5: no quorum is `503`, the write was not proposed).
+    ///
+    /// OpenRaft alone accepts a proposal for one leader lease (`election_timeout_max`) after
+    /// the last quorum acknowledgement. A write that arrives in that window after the other
+    /// voters stopped would be appended, could commit only once they are back, and would be
+    /// answered `504 unknown_outcome` after the propose timeout (PYCMP-002, PYFT-011: two of
+    /// three controllers stopped). The cost on a healthy cluster is one heartbeat round trip,
+    /// shared by the writes that arrive together (heartbeats to a voter are coalesced).
+    ///
+    /// It adds no wait of its own when the leadership moves: OpenRaft fails a pending
+    /// confirmation at once when this node stops leading (a hand-over, a higher term), and
+    /// gives up on a quorum that does not answer after one leader lease (its default wait,
+    /// `election_timeout_max`); the time-out here, two leases, only backs that up. A leader
+    /// that is handing over refuses the write before this ([`Self::transfer_leader`]).
+    async fn confirm_quorum(&self) -> Result<()> {
+        let confirm = self.inner.raft.get_read_linearizer(ReadPolicy::ReadIndex);
+        let backstop = self.inner.cfg.election_timeout_max * 2;
+        match tokio::time::timeout(backstop, confirm).await {
+            Ok(Ok(_)) => Ok(()),
+            Ok(Err(e)) => Err(Error::unavailable(format!(
+                "{NOT_LEADER}: no quorum confirmed this leader: {e}"
+            ))),
+            Err(_) => Err(Error::unavailable(format!(
+                "{NOT_LEADER}: no quorum confirmed this leader in time"
+            ))),
         }
     }
 
@@ -645,9 +748,24 @@ impl RaftHandle {
     /// Waits until this node's `state.db` has applied `index`, at most until `deadline`.
     /// Read-your-writes: a write forwarded to the leader is answered only once a read on
     /// this node sees it. Past the deadline the write is still reported (it is committed).
-    async fn wait_applied(&self, index: u64, deadline: tokio::time::Instant) {
+    async fn wait_applied(&self, index: u64, mut deadline: tokio::time::Instant) {
         let reader = self.inner.store.reader();
         let mut changes = reader.changes();
+        // A machine that is leaving may be removed from the group before this entry reaches
+        // it, and then never applies it: its caller is answered within one election timeout,
+        // not the whole propose timeout (COR-018/EDGE-006); a node no longer in the group at
+        // all answers at once. The write is committed either way.
+        let me = MachineId(self.inner.me);
+        let member = {
+            let m = membership_from(&self.metrics());
+            m.voters.contains(&me) || m.learners.contains(&me)
+        };
+        if !member {
+            deadline = tokio::time::Instant::now();
+        } else if self.leaving() {
+            deadline =
+                deadline.min(tokio::time::Instant::now() + self.inner.cfg.election_timeout_max);
+        }
         loop {
             changes.borrow_and_update();
             if reader.applied() >= index {
@@ -706,18 +824,25 @@ impl RaftHandle {
     ) -> Result<Response> {
         // A proposal that arrives during an election waits for the new leader, within its
         // own budget, rather than failing at once. A retry happens only when nothing was
-        // proposed: the node refused as not the leader (wait for the next one), or it could
-        // not be reached at all (try again shortly; this node's view of the leader changes
-        // once an election ran).
+        // proposed: the node refused as not the leader (wait for the next one, or ask it
+        // again shortly), or it could not be reached at all (try again shortly; this node's
+        // view of the leader changes once an election ran).
         let deadline = tokio::time::Instant::now() + self.leader_wait();
         let mut refused: Option<(MachineId, u64)> = None;
         loop {
             let leader = {
                 #[cfg(feature = "integration-faults")]
                 let _time = crate::probe::observe(&crate::probe::LEADER_SELECTION);
-                Self::wait_on_leader(&mut leaders, deadline, refused)
-                    .await
-                    .ok_or_else(|| Error::unavailable("no leader"))?
+                let (until, last) = self.leader_wait_until(&leaders, deadline, refused);
+                match Self::wait_on_leader(&mut leaders, until, refused).await {
+                    Some(leader) => leader,
+                    None if last => return Err(Error::unavailable(LEAVING_NO_LEADER)),
+                    None if refused.is_some() && tokio::time::Instant::now() < deadline => {
+                        refused = None;
+                        continue;
+                    }
+                    None => return Err(Error::unavailable("no leader")),
+                }
             };
             let result = if leader.is_self {
                 let entry = Entry {
@@ -763,6 +888,11 @@ impl RaftHandle {
             };
             match result {
                 Err(e) if is_not_leader(&e) => refused = Some((leader.id, leader.term)),
+                // A machine that is leaving asks no unreachable leader again (see
+                // [`Self::leader_wait_until`]): the client asks another controller.
+                Err(e) if is_unreachable(&e) && self.leaving() => {
+                    return Err(Error::unavailable(LEAVING_NO_LEADER));
+                }
                 Err(e) if is_unreachable(&e) && tokio::time::Instant::now() < deadline => {
                     #[cfg(feature = "integration-faults")]
                     if let Some(attempts) = self.inner.fixture_not_sent.get() {
@@ -810,6 +940,34 @@ impl RaftHandle {
             .subscribe()
     }
 
+    /// Test builds only (`integration-faults`): how many committed Raft log entries carrying an
+    /// app deploy this node's state machine has applied since this `RaftHandle` started.
+    ///
+    /// Counted: one per committed `Normal` log entry whose command is [`Command::DeployApps`]
+    /// (what `POST /v2/apps:deploy` and `PUT /v2/apps/{id}` propose), or a [`Command::Batch`]
+    /// holding at least one `DeployApps` (still one entry). An entry counts whatever its outcome:
+    /// an `unchanged` deploy or one refused in apply (a stale `If-Match`, say) is still one
+    /// committed entry. A batch deploy that commits as one entry adds exactly 1; a build that
+    /// commits the apps of a batch one by one adds one per app.
+    ///
+    /// Left out: blank entries (a new leader's first entry), membership entries, and every
+    /// other command, including what the leader and the machines commit on their own while a
+    /// deploy runs (housekeeping, token collection, usage, status reports, allocations,
+    /// receipts, events, protocol activations), and `RollbackApp` / `DeployDecl` /
+    /// `RemoveDecl`. Not counted either: entries covered by an installed snapshot and entries
+    /// applied before a restart of this node (the count is in memory and starts at 0).
+    ///
+    /// Read it on the leader: a deploy call answers once the leader has applied its entry, so
+    /// the difference between a read before the call and one after it is the number of deploy
+    /// entries the call committed (a follower may not have applied the entry yet).
+    #[cfg(feature = "integration-faults")]
+    #[doc(hidden)]
+    pub fn fixture_committed_deploy_entries(&self) -> u64 {
+        self.inner
+            .fixture_deploy_entries
+            .load(std::sync::atomic::Ordering::SeqCst)
+    }
+
     #[cfg(feature = "integration-faults")]
     #[doc(hidden)]
     pub fn fixture_forward_pool_counts(&self, addr: SocketAddr) -> (usize, usize) {
@@ -848,6 +1006,56 @@ impl RaftHandle {
         refused: Option<(MachineId, u64)>,
     ) -> Option<LeaderInfo> {
         Self::wait_on_leader(&mut self.leader_watch(), deadline, refused).await
+    }
+
+    /// Until when a request on this node waits for a leader other than the one that `refused`
+    /// it, and whether it is refused `unavailable` ([`LEAVING_NO_LEADER`]) when none shows by
+    /// then (`true`).
+    ///
+    /// A machine that is leaving the cluster, or has left it, waits for no election (COR-018,
+    /// EDGE-006, decision 36). Once its leave is committed the leader may remove it from the
+    /// group at any moment, and then no leader reaches it again: a node that never received
+    /// the configuration without it campaigns alone, round after round, and its view of the
+    /// leader stays empty, so a request that waited for one would be refused only after the
+    /// whole leader wait (the propose timeout). Its requests go to the leader it knows. With
+    /// none, they are refused at once, and after a refusal they wait one [`RETRY_PAUSE`] for
+    /// another leader (a leaving leader refuses writes while it hands its leadership over,
+    /// [`Self::transfer_leader`]): the client asks another controller, which can take them.
+    fn leader_wait_until(
+        &self,
+        leaders: &watch::Receiver<Option<LeaderInfo>>,
+        deadline: tokio::time::Instant,
+        refused: Option<(MachineId, u64)>,
+    ) -> (tokio::time::Instant, bool) {
+        let until = refused_wait(deadline, refused);
+        let known = leaders
+            .borrow()
+            .as_ref()
+            .is_some_and(|l| refused != Some((l.id, l.term)));
+        if known || !self.leaving() {
+            return (until, false);
+        }
+        let pause = if refused.is_some() {
+            RETRY_PAUSE
+        } else {
+            Duration::ZERO
+        };
+        (until.min(tokio::time::Instant::now() + pause), true)
+    }
+
+    /// This machine is leaving the cluster or has left it: its own applied state shows it
+    /// leaving, or lists it as removed.
+    fn leaving(&self) -> bool {
+        let me = MachineId(self.inner.me);
+        self.is_removed(me)
+            || self
+                .inner
+                .store
+                .reader()
+                .machine(me)
+                .ok()
+                .flatten()
+                .is_some_and(|r| r.state == OperationalState::Leaving)
     }
 
     async fn wait_on_leader(
@@ -894,22 +1102,28 @@ impl RaftHandle {
         };
         match reply {
             Ok(None) => Ok(None),
-            Ok(Some(bytes)) => serde_json::from_slice::<ForwardAnswer>(&bytes)
-                .map(Some)
-                .map_err(|e| {
-                    Error::unknown_outcome(format!(
-                        "undecodable answer to a forwarded proposal: {e}"
-                    ))
-                }),
+            Ok(Some((status, _, bytes))) if status.is_success() => serde_json::from_slice::<
+                ForwardAnswer,
+            >(&bytes)
+            .map(Some)
+            .map_err(|e| {
+                Error::unknown_outcome(format!("undecodable answer to a forwarded proposal: {e}"))
+            }),
+            Ok(Some((status, headers, bytes))) => {
+                let refusal = headers
+                    .get(net::PROPOSAL_HEADER)
+                    .and_then(|v| v.to_str().ok());
+                Err(forwarded_error(
+                    crate::api::client::decode_error(status.as_u16(), &bytes),
+                    refusal,
+                ))
+            }
             // Never written: nothing was proposed; the caller may wait for another leader.
             Err(net::CallError::NotSent(e)) => Err(Error::unavailable(format!(
                 "{LEADER_UNREACHABLE}: {}",
                 e.message
             ))),
-            Err(net::CallError::Answered(e)) if is_not_leader(&e) => Err(e),
-            Err(net::CallError::Answered(e)) if e.code != ErrorCode::Unavailable => Err(e),
-            // Anything else may have happened after the leader received the proposal: the
-            // outcome is unknown.
+            // Written and not answered: the leader may have proposed it.
             Err(net::CallError::Answered(e) | net::CallError::Lost(e)) => Err(
                 Error::unknown_outcome(format!("forwarding failed: {}", e.message)),
             ),
@@ -1044,10 +1258,16 @@ impl RaftHandle {
         let deadline = tokio::time::Instant::now() + self.leader_wait();
         let mut refused: Option<(MachineId, u64)> = None;
         let index = loop {
-            let leader = self
-                .wait_leader_until(deadline, refused)
-                .await
-                .ok_or_else(|| Error::unavailable("no leader"))?;
+            let (until, last) = self.leader_wait_until(&self.leader_watch(), deadline, refused);
+            let leader = match self.wait_leader_until(until, refused).await {
+                Some(leader) => leader,
+                None if last => return Err(Error::unavailable(LEAVING_NO_LEADER)),
+                None if refused.is_some() && tokio::time::Instant::now() < deadline => {
+                    refused = None;
+                    continue;
+                }
+                None => return Err(Error::unavailable("no leader")),
+            };
             let r = if leader.is_self {
                 self.leader_read_index().await
             } else {
@@ -1101,10 +1321,12 @@ impl RaftHandle {
                     refused = Some((leader.id, leader.term));
                 }
                 // Transport trouble or a slow quorum: ask again shortly (the leader as this
-                // node sees it changes once an election ran).
+                // node sees it changes once an election ran). A machine that is leaving does
+                // not ask again ([`Self::leader_wait_until`]).
                 Err(e)
                     if e.code == ErrorCode::Unavailable
-                        && tokio::time::Instant::now() < deadline =>
+                        && tokio::time::Instant::now() < deadline
+                        && !self.leaving() =>
                 {
                     tokio::time::sleep_until(
                         deadline.min(tokio::time::Instant::now() + RETRY_PAUSE),
@@ -1114,7 +1336,14 @@ impl RaftHandle {
                 Err(e) => return Err(e),
             }
         };
-        // Wait until this node has applied up to the read index.
+        // Wait until this node has applied up to the read index. A machine that is leaving may
+        // be removed from the group before the index reaches it, and then never applies it:
+        // it waits at most one election timeout, as [`Self::wait_applied`] does, and the read
+        // is refused (COR-018/EDGE-006: a write that reads first is answered promptly).
+        let mut wait = self.inner.cfg.propose_timeout;
+        if self.metrics().last_applied.map(|l| l.index).unwrap_or(0) < index && self.leaving() {
+            wait = wait.min(self.inner.cfg.election_timeout_max);
+        }
         let reached = async {
             loop {
                 let applied = self.metrics().last_applied.map(|l| l.index).unwrap_or(0);
@@ -1125,7 +1354,7 @@ impl RaftHandle {
                 let _ = tokio::time::timeout(Duration::from_millis(50), rx.changed()).await;
             }
         };
-        tokio::time::timeout(self.inner.cfg.propose_timeout, reached)
+        tokio::time::timeout(wait, reached)
             .await
             .map_err(|_| Error::unavailable("read barrier: this node lags the leader"))
     }
@@ -1471,6 +1700,25 @@ impl RaftHandle {
         caught_up(&self.metrics(), self.inner.me, id.0, &self.inner.cfg)
     }
 
+    /// (1.1.0, decision 56) Replication progress as a liveness input: whether member `id`
+    /// acknowledged this leader within `window` (`Some(false)` before its first
+    /// acknowledgement in this term). `None` when this node is not the leader or `id` is no
+    /// Raft member.
+    pub(crate) fn acked_within(&self, id: MachineId, window: std::time::Duration) -> Option<bool> {
+        use openraft::Instant;
+        let m = self.metrics();
+        if m.current_leader != Some(self.inner.me) {
+            return None;
+        }
+        match m.heartbeat.as_ref()?.get(&id.0)? {
+            Some(at) => {
+                let at: openraft::TokioInstant = **at;
+                Some(openraft::TokioInstant::now() - at <= window)
+            }
+            None => Some(false),
+        }
+    }
+
     /// Promotes a caught-up learner to voter; `conflict` if it is not caught up.
     pub async fn promote(&self, id: MachineId) -> Result<()> {
         let _guard = self.inner.membership_lock.lock().await;
@@ -1581,6 +1829,135 @@ impl RaftHandle {
             .await
     }
 
+    /// Hands this leader's leadership to the voter `to` (a leader that leaves gives up its
+    /// seat only once another voter leads). Returns once requested: the new leader shows in
+    /// [`Self::leader_watch`]. If `to` has not taken over within an election timeout, this node
+    /// steps down and an election runs.
+    pub async fn transfer_leader(&self, to: MachineId) -> Result<()> {
+        let _guard = self.inner.membership_lock.lock().await;
+        let m = self.require_leader()?;
+        if to.0 == self.inner.me || !membership_from(&m).voters.contains(&to) {
+            return Err(Error::conflict(format!(
+                "machine {to} is not another voter: leadership cannot go to it"
+            )));
+        }
+        if !caught_up(&m, self.inner.me, to.0, &self.inner.cfg) {
+            return Err(Error::conflict(format!("voter {to} has not caught up")));
+        }
+        // Writes this leader holds must be answered before it hands over: once the new leader
+        // removes it from the membership nothing replicates to it any more, so it would never
+        // learn that they committed and their callers would wait out the propose timeout.
+        // New writes are refused "not the leader" meanwhile (nothing proposed, retried on the
+        // next leader at once); the gate reopens when this returns, by which time OpenRaft
+        // already refuses writes as not the leader (the request is queued before them).
+        self.inner.writes.send_modify(|g| g.handing_over = true);
+        let _reopen = Reopen(&self.inner.writes);
+        let mut writes = self.inner.writes.subscribe();
+        let drained = writes.wait_for(|g| g.in_flight == 0);
+        if tokio::time::timeout(self.inner.cfg.propose_timeout, drained)
+            .await
+            .is_err()
+        {
+            return Err(Error::unavailable(
+                "writes in flight did not end: leadership is not handed over",
+            ));
+        }
+        // The target only takes over with this leader's whole log: wait for it to match the
+        // last entry (one election timeout at most), else the hand-over would be ignored.
+        let deadline = tokio::time::Instant::now() + self.inner.cfg.election_timeout_max;
+        loop {
+            let m = self.require_leader()?;
+            let last = m.last_log_index.unwrap_or(0);
+            let matched = m
+                .replication
+                .as_ref()
+                .and_then(|r| r.get(&to.0))
+                .and_then(|l| l.as_ref().map(|l| l.index))
+                .unwrap_or(0);
+            if matched >= last {
+                break;
+            }
+            if tokio::time::Instant::now() >= deadline {
+                return Err(Error::conflict(format!("voter {to} has not caught up")));
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        let mut leaders = self.leader_watch();
+        self.inner
+            .raft
+            .trigger()
+            .transfer_leader(to.0)
+            .await
+            .map_err(|e| Error::unavailable(format!("raft: {e}")))?;
+        // The gate stays closed until another node leads (or this one stepped down), at most
+        // two election timeouts: a write that reached this node after the request would
+        // otherwise be appended at the old term and either be lost with it or wait out the
+        // propose timeout. Refused "not the leader" instead, it goes to the new leader as soon
+        // as the watch shows it (COR-018/EDGE-006).
+        let stepped_down = leaders.wait_for(|l| !l.as_ref().is_some_and(|l| l.is_self));
+        let _ = tokio::time::timeout(self.inner.cfg.election_timeout_max * 2, stepped_down).await;
+        Ok(())
+    }
+
+    /// Leader-only check of the leave of `leaving` (G09_QuorumPreserved): when it is a voter,
+    /// the other voters that still answer this leader must be a majority of the voters left.
+    /// "Answer" is Raft's own evidence, not gossip: a heartbeat or append acknowledged after
+    /// this check began (the leader counts itself), so a voter killed a moment ago no longer
+    /// counts once one heartbeat round passed. Waits for that round, at most one minimum
+    /// election timeout. A voter that is itself leaving does not count. The leave of the only
+    /// voter is decided by the caller (a standby must take its seat), so it passes here.
+    async fn voter_leave_keeps_quorum(&self, leaving: MachineId) -> Result<()> {
+        use openraft::Instant;
+        let m = self.require_leader()?;
+        let voters = membership_from(&m).voters;
+        if !voters.contains(&leaving) {
+            return Ok(());
+        }
+        let reader = self.inner.store.reader();
+        let is_leaving = |id: MachineId| -> Result<bool> {
+            Ok(reader
+                .machine(id)?
+                .is_some_and(|r| r.state == OperationalState::Leaving))
+        };
+        let others = voters.len() - 1;
+        if others == 0 || is_leaving(leaving)? {
+            // The only voter, or already leaving (the command changes nothing).
+            return Ok(());
+        }
+        let mut rest = Vec::new();
+        for v in voters.into_iter().filter(|v| *v != leaving) {
+            if !is_leaving(v)? {
+                rest.push(v);
+            }
+        }
+        let since = openraft::TokioInstant::now();
+        let deadline = tokio::time::Instant::now() + self.inner.cfg.election_timeout_min;
+        loop {
+            let m = self.require_leader()?;
+            let answered = rest
+                .iter()
+                .filter(|v| {
+                    v.0 == self.inner.me
+                        || matches!(
+                            m.heartbeat.as_ref().and_then(|h| h.get(&v.0)),
+                            Some(Some(at)) if **at >= since
+                        )
+                })
+                .count();
+            if 2 * answered > others {
+                return Ok(());
+            }
+            if tokio::time::Instant::now() >= deadline {
+                return Err(Error::conflict(format!(
+                    "machine {leaving} cannot leave: only {answered} of the other {others} \
+                     voters answer the leader, so the cluster would lose its quorum. Bring the \
+                     other controllers back first"
+                )));
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    }
+
     /// Removes a voter or learner from the membership (needs a quorum of the remaining
     /// voters). Used by leave, after a standby replaced the voter.
     pub async fn remove(&self, id: MachineId) -> Result<()> {
@@ -1665,6 +2042,15 @@ impl RaftHandle {
                 self.require_leader()?;
                 net::RpcResponse::ReadIndex(self.leader_read_index().await?)
             }
+            net::RpcRequest::TransferLeader(req)
+                if *req.from_leader().leader_id().node_id() == from.0 =>
+            {
+                net::RpcResponse::TransferLeader(
+                    raft.handle_transfer_leader(req)
+                        .await
+                        .map_err(|e| Error::unavailable(format!("raft: {e}")))?,
+                )
+            }
             _ => return Err(Error::forbidden("raft vote identity mismatch")),
         };
         Ok(bytes::Bytes::from(serde_json::to_vec(&resp)?))
@@ -1694,7 +2080,8 @@ impl RaftHandle {
                     ));
                 }
                 Command::ActivateMachineSuspicion { .. }
-                | Command::ObserveMachineSuspicion { .. } => {
+                | Command::ObserveMachineSuspicion { .. }
+                | Command::ReleaseUnacknowledged { .. } => {
                     return Err(Error::forbidden(
                         "suspicion requires a local leader observation",
                     ));
@@ -1817,8 +2204,28 @@ fn proposal_commands(command: &Command) -> Result<&[Command]> {
 
 /// The leader this node knows could not be reached and nothing was sent to it.
 const LEADER_UNREACHABLE: &str = "leader unreachable";
-/// Pause before asking an unreachable leader again.
+/// A request on a machine that is leaving the cluster, which knows no leader to send it to
+/// ([`RaftHandle::leader_wait_until`]): nothing was proposed.
+const LEAVING_NO_LEADER: &str = "this machine is leaving the cluster and knows no leader to send \
+     the request to: send it to another controller";
+/// Pause before asking an unreachable leader again, or one that refused as not the leader.
 const RETRY_PAUSE: Duration = Duration::from_millis(100);
+
+/// Until when a request waits for a leader other than the one that `refused` it (as not the
+/// leader, nothing proposed), within its `deadline`: one [`RETRY_PAUSE`], after which it asks
+/// that leader again. A refusal does not always mean another node leads: a node just elected
+/// refuses until OpenRaft set up its term, and a leader handing over refuses until the next
+/// one is known ([`RaftHandle::transfer_leader`]); waiting the whole budget for a change that
+/// never comes would fail the request after the propose timeout.
+fn refused_wait(
+    deadline: tokio::time::Instant,
+    refused: Option<(MachineId, u64)>,
+) -> tokio::time::Instant {
+    match refused {
+        Some(_) => deadline.min(tokio::time::Instant::now() + RETRY_PAUSE),
+        None => deadline,
+    }
+}
 
 fn is_unreachable(e: &Error) -> bool {
     e.code == ErrorCode::Unavailable && e.message.starts_with(LEADER_UNREACHABLE)
@@ -1826,6 +2233,52 @@ fn is_unreachable(e: &Error) -> bool {
 
 fn is_not_leader(e: &Error) -> bool {
     e.code == ErrorCode::Unavailable && e.message.starts_with(NOT_LEADER)
+}
+
+/// What the leader tells a forwarding follower about a proposal it answers with error `e`
+/// ([`net::PROPOSAL_HEADER`]): every error of the propose route except `unknown_outcome` is
+/// answered before anything is appended (v2.md §5: `503` means not proposed), so it is a
+/// refusal, [`net::REFUSED_NOT_LEADER`] when another leader may take the proposal. `None`:
+/// the outcome is unknown.
+pub(crate) fn proposal_refusal(e: &Error) -> Option<&'static str> {
+    match e.code {
+        ErrorCode::UnknownOutcome => None,
+        _ if is_not_leader(e) => Some(net::REFUSED_NOT_LEADER),
+        _ => Some(net::REFUSED),
+    }
+}
+
+/// The follower's error for the leader's error answer `e` to a forwarded proposal, with the
+/// leader's [`net::PROPOSAL_HEADER`] (`refusal`). A refusal keeps its code, so a `503` stays
+/// `503 unavailable` (nothing was proposed); a refusal as not the leader is retried on the next
+/// leader. An answer the leader did not mark as a refusal leaves the outcome unknown unless its
+/// code says what happened: `504` is `unknown_outcome`, and so is a `503` the leader's propose
+/// route did not answer itself (a proxy, a stopping server).
+fn forwarded_error(e: Error, refusal: Option<&str>) -> Error {
+    // The leader's peer authentication fenced this machine (removed from the group while its
+    // daemon still runs): nothing was proposed, and another controller can take the write
+    // (COR-018/EDGE-006).
+    if e.code == ErrorCode::Gone {
+        return Error::unavailable(
+            "this machine has left the cluster: send the request to another controller",
+        );
+    }
+    match refusal {
+        Some(net::REFUSED_NOT_LEADER) if e.code == ErrorCode::Unavailable => {
+            if e.message.starts_with(NOT_LEADER) {
+                e
+            } else {
+                Error::unavailable(format!("{NOT_LEADER}: {}", e.message))
+            }
+        }
+        Some(net::REFUSED_NOT_LEADER | net::REFUSED) => e,
+        // Not a refusal of the leader's: a definite answer keeps its code, an unavailable one
+        // may have come after the leader received the proposal.
+        _ if e.code == ErrorCode::Unavailable => {
+            Error::unknown_outcome(format!("forwarding failed: {}", e.message))
+        }
+        _ => e,
+    }
 }
 
 fn map_write_err(e: RaftError<TypeConfig, ClientWriteError<TypeConfig>>) -> Error {

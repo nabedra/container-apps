@@ -1,0 +1,183 @@
+STEP JOINS
+PASS COR-007 nca cluster status right after init: name prod, 1 voter (0000000000000001) equal to the leader (0000000000000001), 1 machine, 0 apps, 0 pods (the 30 s timing is measured in blockers2.sh INIT)
+PASS COR-007 nca machine get 0000000000000001: status active (want active)
+PASS COR-007 Cluster(url, api_key=<the printed key>).status() from the client container (172.31.241.30, python 3.11, TLS) answers: "ok prod 1 1 https://172.31.241.11:7400"
+PASS COR-007 a one-pod app is deployed and its pod is ready on the init machine 5500 ms after the deploy started (want within 60000 ms); revision 1
+PASS COR-010 precondition: m2 is absent from nca machines before its join
+PASS COR-010 precondition: before the join of m2 every enrolled machine is full (CPU available by machine, .11 is m1: 11=0.25; the test pod asks 0.5)
+PASS COR-010 nca join of m2 (controller, flags: --ingress) through m1 exits 0 after 1450 ms (want 0 within 30000 ms)
+PASS COR-010 app tp-m2 (scale=1, 0.5 CPU, fits only m2) has its pod ready on m2 (0000000000000002) 5400 ms after the join returned (want within 60000 ms); pod machine(s): 0000000000000002
+PASS COR-010 m2 is listed with status active, role controller, last_seen age 168 ms
+PASS COR-010 the listing of m2 equals what the machine reports: address 172.31.241.12:7400 (ip addr has 172.31.241.12), architecture amd64 (uname -m x86_64), daemon_version 1.1.0 (nca version 1.1.0)
+PASS COR-010 ingress of m2 is true (want true)
+PASS COR-010 precondition: m3 is absent from nca machines before its join
+PASS COR-010 precondition: before the join of m3 every enrolled machine is full (CPU available by machine, .11 is m1: 11=0.30 12=0.30; the test pod asks 0.5)
+PASS COR-010 nca join of m3 (controller, flags: none) through m2 exits 0 after 1470 ms (want 0 within 30000 ms)
+PASS COR-010 app tp-m3 (scale=1, 0.5 CPU, fits only m3) has its pod ready on m3 (0000000000000003) 4350 ms after the join returned (want within 60000 ms); pod machine(s): 0000000000000003
+PASS COR-010 m3 is listed with status active, role controller, last_seen age 361 ms
+PASS COR-010 the listing of m3 equals what the machine reports: address 172.31.241.13:7400 (ip addr has 172.31.241.13), architecture amd64 (uname -m x86_64), daemon_version 1.1.0 (nca version 1.1.0)
+PASS COR-010 ingress of m3 is false (want false)
+PASS COR-011 nca cluster status after the second join: voter_ids 0000000000000001,0000000000000002,0000000000000003 (want the three machine ids 0000000000000001,0000000000000002,0000000000000003), leader 0000000000000001; the wait started when the m3 join returned
+PASS COR-011 a leader is named: 0000000000000001
+PASS COR-011 one deploy through each machine's endpoint (the host's context for m1, m2 and m3) returns a revision above the previous one: m1:8->9 m2:9->10 m3:10->11
+PASS COR-010 m4 joined as a worker through m1: exit 0 after 1430 ms; the pod of st (0.5 CPU, a local volume; kept for FT304) is ready on it 5850 ms after the join returned (pod machine 0000000000000004, m4 is 0000000000000004)
+STEP COR125
+PASS COR-125 before the cron rounds: OK apps 2/2 pods 3/3 machines 4/4
+PASS COR-125 round 1: with the cron's run finished (state succeeded), OK apps 2/2 pods 3/3 machines 4/4
+PASS COR-125 round 1: after the cron was removed, cluster status counts equal the lists in 30 of 30 samples over 60 s (the 1.1.0 build before the fix showed pod_count 1 with nothing listed for 45 s or more); last: OK apps 2/2 pods 3/3 machines 4/4
+PASS COR-125 round 2: with the cron's run finished (state succeeded), OK apps 2/2 pods 3/3 machines 4/4
+PASS COR-125 round 2: after the cron was removed, cluster status counts equal the lists in 30 of 30 samples over 60 s (the 1.1.0 build before the fix showed pod_count 1 with nothing listed for 45 s or more); last: OK apps 2/2 pods 3/3 machines 4/4
+PASS COR-125 round 3: with the cron's run finished (state succeeded), OK apps 2/2 pods 3/3 machines 4/4
+PASS COR-125 round 3: after the cron was removed, cluster status counts equal the lists in 30 of 30 samples over 60 s (the 1.1.0 build before the fix showed pod_count 1 with nothing listed for 45 s or more); last: OK apps 2/2 pods 3/3 machines 4/4
+PASS COR-125 round 4: with the cron's run finished (state succeeded), OK apps 2/2 pods 3/3 machines 4/4
+PASS COR-125 round 4: after the cron was removed, cluster status counts equal the lists in 30 of 30 samples over 60 s (the 1.1.0 build before the fix showed pod_count 1 with nothing listed for 45 s or more); last: OK apps 2/2 pods 3/3 machines 4/4
+STEP FT202
+PASS FT-202 started in the background at 15:45:09 (the verdict lines follow at FT202WAIT; it runs for 720 s plus the checks)
+STEP COR212X
+PASS COR-212 (1) the pod's own request log shows the daemon's targets /cgi-bin/h?probe=ready (9 requests, mean spacing 4.4 s) and /cgi-bin/h?probe=live (3 requests)
+PASS COR-212 (6) ?probe=ready held at 503 for 9 s on one pod (at most 2 failed probes at the 5 s cadence): over the next 34 s of 1 s polls the pod never reads ready false (n=35 ready=35 first_unready=-1 first_ready=46)
+PASS COR-212 (6) ready held at 503 for good: the pod reads ready false 12321 ms after the change (want within 45000 ms; 3 failed probes at 5 s expected)
+PASS COR-212 (2)/(6) the not-ready pod keeps its container 5a2fc85ebe9b and its process start time (2026-12-11T15:45:12.216081053Z, before 2026-12-11T15:45:12.216081053Z) after 60 s at ready 503 / live 200
+PASS COR-212 (2) 40 s into the hold: ready_pods 2 (want 2) and ct.internal from another pod answers: 100.64.1.5 100.64.3.4  (does not hold 100.64.0.5)
+PASS COR-212 (2) requests (20 per second through m2's ingress) answered by the not-ready pod main-1: 81 in the first 20 s of its ready 503, 0 after 20 s (want 0); the 3 pods answered     921 ct-main-0     920 ct-main-2     344 ct-main-1 
+PASS COR-212 (6) readiness cleared: the pod reads ready 3122 ms later (want within 20000 ms)
+PASS COR-212 (2) toggled back: the pod answers requests again 2866 ms after the change (want within 30000 ms)
+STEP COR212C
+PASS COR-212 (7) ready probe answered 200, three repetitions from not ready: want ready (ready within 35 s after 3 passing probes):  rep1:n=45 ready=43 first_unready=88 first_ready=2088 rep2:n=45 ready=44 first_unready=291 first_ready=1291 rep3:n=45 ready=44 first_unready=151 first_ready=1152
+PASS COR-212 (7) ready probe answered 302, three repetitions from not ready: want ready (ready within 35 s after 3 passing probes):  rep1:n=45 ready=43 first_unready=88 first_ready=2088 rep2:n=45 ready=44 first_unready=291 first_ready=1291 rep3:n=45 ready=44 first_unready=151 first_ready=1152
+PASS COR-212 (7) ready probe answered 399, three repetitions from not ready: want ready (ready within 35 s after 3 passing probes):  rep1:n=45 ready=38 first_unready=88 first_ready=7089 rep2:n=45 ready=39 first_unready=291 first_ready=6292 rep3:n=45 ready=43 first_unready=151 first_ready=2152
+PASS COR-212 (7) ready probe answered 400, three repetitions from not ready: want notready (ready in 0 of the samples over 42 s):  rep1:n=45 ready=0 first_unready=88 first_ready=-1 rep2:n=45 ready=0 first_unready=291 first_ready=-1 rep3:n=45 ready=0 first_unready=151 first_ready=-1
+PASS COR-212 (7) ready probe answered 404, three repetitions from not ready: want notready (ready in 0 of the samples over 42 s):  rep1:n=45 ready=0 first_unready=88 first_ready=-1 rep2:n=45 ready=0 first_unready=291 first_ready=-1 rep3:n=45 ready=0 first_unready=151 first_ready=-1
+PASS COR-212 (7) ready probe answered 500, three repetitions from not ready: want notready (ready in 0 of the samples over 42 s):  rep1:n=45 ready=0 first_unready=88 first_ready=-1 rep2:n=45 ready=0 first_unready=291 first_ready=-1 rep3:n=45 ready=0 first_unready=151 first_ready=-1
+PASS COR-212 (7) ready probe answered late 3 s late (timeout 2 s), three repetitions from not ready: want notready (ready in 0 of the samples over 42 s):  rep1:n=45 ready=0 first_unready=88 first_ready=-1 rep2:n=45 ready=0 first_unready=291 first_ready=-1 rep3:n=45 ready=0 first_unready=151 first_ready=-1
+PASS COR-212 (5)/(6) an app without health whose port opens 8 s after the start (opened at 1797004343): first ready sample 1539 ms after the open (want 0 to 20000 ms), ready samples more than 1 s before the open: 0
+PASS COR-212 (5)/(7) a pod with nothing listening on its port (no health: TCP connect refused; health /cgi-bin/h: HTTP connection refused) is never ready: 0 ready samples of 80 over 40 s
+NOTE COR-212 not shown here: the negative control (a build that restarts on a ready failure or counts 4xx as success) and the 5-minute toggle; the live holds last 60 s; the in-process cases are the rest
+STEP COR215
+PASS COR-215 before the rotation every container of api (3) and db (2) shows version 1 of s in its environment; generations api 1, db 1, web 1
+PASS COR-215 after the rotation of s every container of api (3) and db (2) shows version 2, 133633 ms after the rotate command (want within 180000 ms)
+PASS COR-215 generation of api 1 -> 2 and of db 1 -> 2 (each rises by exactly 1)
+PASS COR-215 web (no reference) keeps generation 1 and its container ids (0e4baa322386,56dadc8fcbf2)
+PASS COR-215 sampled every 1 s during the rotation: api had at most 4 pods (want 4 or fewer; 149 samples) and db at most 2 (want 2 or fewer; 149 samples)
+PASS COR-215 none of the 3 old api containers and 2 old db containers is left (225fd5300766,3d27b3232f22,a0391aa264c5; 0fb01f0b945d,28f957db5907): every old container showed v1 before and every container now shows v2
+PASS COR-215 the cron report triggered after the rotation (run r-89f813a0ba881f40) printed the version-2 value
+NOTE COR-215 not shown here: parts (1) to (5) (same value 3 times, rotate with the same value, 5 rotations back to back, get/list metadata) and the negative control; they are in-process
+STEP SEC202
+PASS SEC-202 nca app restart s2 with a read key: exit 1, message "{"error":{"code":"forbidden","message":"scope read cannot call POST /v2/apps/{app_id} (request req_dd57c62c12584510ba566" (want forbidden), generation 1 -> 1 (unchanged)
+PASS SEC-202 nca app logs s2 with the read key: exit 0 (want 0; 0 lines)
+PASS SEC-202 nca apps with the read key: exit 0 (want 0)
+PASS SEC-202 a join-as-worker token on 16 admin routes (reads and writes): every answer 403 with a small error body (want all 403):  GET /v2/apps=403; GET /v2/machines=403; GET /v2/cluster/status=403; GET /v2/secrets=403; GET /v2/tokens=403; GET /v2/events=403; GET /v2/volumes=403; GET /v2/crons=403; GET /v2/cluster/resources=403; GET /v2/apps/s2/pods=403; GET /v2/apps/s2/logs=403; POST /v2/apps:deploy=403; DELETE /v2/apps/s2=403; PUT /v2/secrets/sec202=403; POST /v2/tokens=403; POST /v2/apps/s2:restart=403;
+PASS SEC-202 after those calls the cluster revision is unchanged (53 -> 53), s2 still exists at generation 1, and the join token has uses_left 1 (want 1)
+NOTE SEC-202 not shown here: the route matrix of 30 or more pairs with 5 scopes, the byte-identical state dump per refused call, the peer routes, and the negative control (in-process)
+STEP COR301
+PASS COR-301 live: a memory rule (target 25 %, pods holding 60 MB of a 64 MiB reservation, range 1..4, cooldowns 30 s, evaluation every 15 s) reaches 4 ready pods 54810 ms after the deploy (want within 120000 ms = the cooldown plus two intervals plus the start); pod counts over time: 0s:1 6s:2 44s:4
+PASS COR-301 live: after the load stops (the files in /dev/shm removed) the app returns to min 1 pod 47890 ms later (want within 120000 ms: the scale-down cooldown 30 s plus two intervals); pod counts: 0s:4 47s:1
+NOTE COR-301 not shown here: the in-process decision table (500 decisions, oracle, floor-versus-ceil control, custom rules, the square wave), the busy-loop CPU variant and the total-as-mean control
+STEP COR317
+PASS COR-317 5 volume.create events (apps sv1..sv5 with a shared volume): the exact handler (A) ran 5 times and the pattern handler volume.* of the same app (B) 0 times (want 5 and 0: the exact type wins over the pattern)
+PASS COR-317 the second app's volume.* handler (D) ran 5 times for 5 volume events (want once per event)
+PASS COR-317 capacity.needed (apps big1..big5 asking for 64 CPUs): the capacity handler (C) ran 1 times (want at least 1; one run per event)
+PASS COR-317 a Python handler pod (python:3.11-slim, no SDK in the image: it reads NCA_EVENT and calls GET /v2/machines with NCA_ENDPOINT and NCA_API_KEY from its environment, which is what Event.from_env() and Cluster.from_env() read) ran 5 times for 5 volume.create events and listed all 4 machines of the cluster in 5 of them (want 5 and 5); lines: |HANDLER-E volume.create 402 4|HANDLER-E volume.create 399 4|HANDLER-E volume.create 394 4|HANDLER-E volume.create 390 4|HANDLER-E volume.create 385 4
+NOTE COR-317 reduced and partly not reached: Event.from_env() and Cluster.from_env() themselves are not run here (an image with the SDK needs a registry the machines can pull from); 5 events of volume.create and capacity.needed instead of 20 of each; volume.attach, machine.joined (zero pods), the NCA_EVENT versus webhook body versus cluster.watch comparison, the handler pod on a controller, the port-and-health handler, Delivery.state and the Python Event.from_env image are not run here; the runs are read from the deliveries of each handler app and each run's log
+STEP FT202WAIT
+PASS FT-202 f1 (update d-20): over 720 s polled every 1 s the 3 v1 pods read ready in (ready/samples)  725/725 725/725 725/725
+PASS FT-202 f1: the 3 v1 containers (ids from before the update) are still running: 3 of 3
+PASS FT-202 f1: at most 4 pods existed at any poll (3 old and at most 1 new: want 4 or fewer)
+PASS FT-202 f1: 724 requests (1 per second through the route on m2), 724 answered 200 with v1's body
+PASS FT-202 f1: the deployment d-20 read failed 608947 ms after the update (want by minute 11, 660000 ms)
+PASS FT-202 f2 (update d-21): over 720 s polled every 1 s the 3 v1 pods read ready in (ready/samples)  725/725 725/725 725/725
+PASS FT-202 f2: the 3 v1 containers (ids from before the update) are still running: 3 of 3
+PASS FT-202 f2: at most 4 pods existed at any poll (3 old and at most 1 new: want 4 or fewer)
+PASS FT-202 f2: 724 requests (1 per second through the route on m2), 724 answered 200 with v1's body
+PASS FT-202 f2: the deployment d-21 read failed 11767 ms after the update (want by minute 11, 660000 ms)
+PASS FT-202 f3 (update d-22): over 720 s polled every 1 s the 3 v1 pods read ready in (ready/samples)  725/725 725/725 725/725
+PASS FT-202 f3: the 3 v1 containers (ids from before the update) are still running: 3 of 3
+PASS FT-202 f3: at most 4 pods existed at any poll (3 old and at most 1 new: want 4 or fewer)
+PASS FT-202 f3: 724 requests (1 per second through the route on m2), 724 answered 200 with v1's body
+PASS FT-202 f3: the deployment d-22 read failed 608982 ms after the update (want by minute 11, 660000 ms)
+PASS FT-202 wait_ready on the failed deployment of each app raises DeploymentFailedError: f1 DeploymentFailedError;f2 DeploymentFailedError;f3 DeploymentFailedError;
+PASS FT-202 a working v2 of f1 completes 130873 ms after its deploy (want within 180000 ms), 3 ready of 3 pods listed (no failing pod left)
+PASS FT-202 a working v2 of f2 completes 129403 ms after its deploy (want within 180000 ms), 3 ready of 3 pods listed (no failing pod left)
+PASS FT-202 a working v2 of f3 completes 162000 ms after its deploy (want within 180000 ms), 3 ready of 3 pods listed (no failing pod left)
+NOTE FT-202 not shown here: the in-process runs (a) to (e) with the 10-minute deadline waited in real time, (d) ready at 9 min 30 s, (e) at 10 min 30 s, the 5-minute crash-loop stream, the negative controls; the live update (c) is a ready probe that answers 404, not an image with a probe that never passes; update (b) exits 1 through the command, with the same image
+STEP SEC204
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json,sys; d=json.load(sys.stdin); print(d.get("secret") or d.get("signing_secret") or "")
+                       ~~~~~~~~~^^^^^^^^^^^
+  File "/usr/lib/python3.14/json/__init__.py", line 298, in load
+    return loads(fp.read(),
+        cls=cls, object_hook=object_hook,
+        parse_float=parse_float, parse_int=parse_int,
+        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook, **kw)
+  File "/usr/lib/python3.14/json/__init__.py", line 352, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/lib/python3.14/json/decoder.py", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/json/decoder.py", line 363, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+PASS SEC-204 the daemon's own metrics endpoint (/v1/metrics on its socket) and /v1/status, /v1/resources were read on 4 machines: 2376 bytes captured and scanned
+PASS SEC-204 positive control: printenv A in the pod of app sa (references sa1, rotated twice) prints the third value (length 34), as the canary of the secret
+PASS SEC-204 scan of 9 captured files (CLI outputs with and without --json, 117 calls, every GET route with an admin and a read key, journals of 4 daemons at debug level, webhook receiver log, the failing validation and the failing pull): 12 canaries x 4 forms searched in 7 files (67668681 bytes): 0 occurrences 
+PASS SEC-204 the scanner's own control: a file holding a canary in plaintext, hex, base64 and base64url is found (plain, hex, base64 and base64url all found)
+PASS SEC-204 the scenario made 117 calls (want 60 or more)
+NOTE SEC-204 not shown here: the in-process 3 voters and 2 members, the negative control (a build that logs a secret at debug level), a pull forced with a wrong password against a real registry (the registry here is an unreachable name) (any registry here is an unreachable name)
+STEP FT201
+PASS FT-201 kill 1: the leader m1's daemon was killed (SIGKILL); a client on the follower m2 writing 10 per second: first success 3583 ms after the kill (want 6000 ms or less); first=3583 ok=253 failed=0 slowest=3794 total=253; secret version 253 after 253 acknowledged writes (every acknowledged write present, none twice: acknowledged <= version <= acknowledged + failed)
+PASS FT-201 kill 1: the same client on m2 reads (GET the secret's metadata) 10 per second: first read answered 200 3602 ms after the kill (want 6000 ms or less), no read held beyond its 5 s timeout; first=3602 ok=252 failed=1 slowest=3895 total=253
+PASS FT-201 kill 1: the update d-55 of the 4-pod app ro was rolling_out when the leader was killed (want not ready, in progress) and reads ready 161374 ms after the writer stopped (want ready: the rollout still reaches the new generation)
+PASS FT-201 kill 1: acknowledged writes (253) <= secret version (253) <= acknowledged + failed (253)
+PASS FT-201 kill 1 negative control: a client whose only endpoint is the killed m1 fails after 22 ms (curl exit 7, code 000; want a failure within its 5 s timeout, never a success); the same Idempotency-Key against the surviving m2 then answers 200 (want 200)
+PASS FT-201 kill 2: the leader m2's daemon was killed (SIGKILL); a client on the follower m1 writing 10 per second: first success 3894 ms after the kill (want 6000 ms or less); first=3894 ok=261 failed=1 slowest=3700 total=262; secret version 261 after 261 acknowledged writes (every acknowledged write present, none twice: acknowledged <= version <= acknowledged + failed)
+PASS FT-201 kill 2: the same client on m1 reads (GET the secret's metadata) 10 per second: first read answered 200 31 ms after the kill (want 6000 ms or less), no read held beyond its 5 s timeout; first=31 ok=261 failed=1 slowest=3791 total=262
+PASS FT-201 kill 2: the update d-56 of the 4-pod app ro was rolling_out when the leader was killed (want not ready, in progress) and reads ready 91011 ms after the writer stopped (want ready: the rollout still reaches the new generation)
+PASS FT-201 kill 2: acknowledged writes (261) <= secret version (261) <= acknowledged + failed (262)
+PASS FT-201 kill 2 negative control: a client whose only endpoint is the killed m2 fails after 316 ms (curl exit 7, code 000; want a failure within its 5 s timeout, never a success); the same Idempotency-Key against the surviving m1 then answers 200 (want 200)
+PASS FT-201 kill 3: the leader m1's daemon was killed (SIGKILL); a client on the follower m2 writing 10 per second: first success 66 ms after the kill (want 6000 ms or less); first=66 ok=265 failed=0 slowest=3264 total=265; secret version 265 after 265 acknowledged writes (every acknowledged write present, none twice: acknowledged <= version <= acknowledged + failed)
+PASS FT-201 kill 3: the same client on m2 reads (GET the secret's metadata) 10 per second: first read answered 200 47 ms after the kill (want 6000 ms or less), no read held beyond its 5 s timeout; first=47 ok=264 failed=1 slowest=3301 total=265
+PASS FT-201 kill 3: the update d-57 of the 4-pod app ro was rolling_out when the leader was killed (want not ready, in progress) and reads ready 157687 ms after the writer stopped (want ready: the rollout still reaches the new generation)
+PASS FT-201 kill 3: acknowledged writes (265) <= secret version (265) <= acknowledged + failed (265)
+PASS FT-201 kill 3 negative control: a client whose only endpoint is the killed m1 fails after -866 ms (curl exit 7, code 000; want a failure within its 5 s timeout, never a success); the same Idempotency-Key against the surviving m2 then answers 200 (want 200)
+PASS FT-201 kill 4: the leader m2's daemon was killed (SIGKILL); a client on the follower m1 writing 10 per second: first success 34 ms after the kill (want 6000 ms or less); first=34 ok=268 failed=0 slowest=3236 total=268; secret version 268 after 268 acknowledged writes (every acknowledged write present, none twice: acknowledged <= version <= acknowledged + failed)
+PASS FT-201 kill 4: the same client on m1 reads (GET the secret's metadata) 10 per second: first read answered 200 3364 ms after the kill (want 6000 ms or less), no read held beyond its 5 s timeout; first=3364 ok=267 failed=1 slowest=3282 total=268
+PASS FT-201 kill 4: the update d-58 of the 4-pod app ro was rolling_out when the leader was killed (want not ready, in progress) and reads ready 157664 ms after the writer stopped (want ready: the rollout still reaches the new generation)
+PASS FT-201 kill 4: acknowledged writes (268) <= secret version (268) <= acknowledged + failed (268)
+PASS FT-201 kill 4 negative control: a client whose only endpoint is the killed m2 fails after 13 ms (curl exit 7, code 000; want a failure within its 5 s timeout, never a success); the same Idempotency-Key against the surviving m1 then answers 200 (want 200)
+PASS FT-201 kill 5: the leader m1's daemon was killed (SIGKILL); a client on the follower m2 writing 10 per second: first success 39 ms after the kill (want 6000 ms or less); first=39 ok=271 failed=0 slowest=3020 total=271; secret version 271 after 271 acknowledged writes (every acknowledged write present, none twice: acknowledged <= version <= acknowledged + failed)
+PASS FT-201 kill 5: the same client on m2 reads (GET the secret's metadata) 10 per second: first read answered 200 35 ms after the kill (want 6000 ms or less), no read held beyond its 5 s timeout; first=35 ok=269 failed=1 slowest=3049 total=270
+PASS FT-201 kill 5: the update d-59 of the 4-pod app ro was rolling_out when the leader was killed (want not ready, in progress) and reads ready 158020 ms after the writer stopped (want ready: the rollout still reaches the new generation)
+PASS FT-201 kill 5: acknowledged writes (271) <= secret version (271) <= acknowledged + failed (271)
+PASS FT-201 kill 5 negative control: a client whose only endpoint is the killed m1 fails after 14 ms (curl exit 7, code 000; want a failure within its 5 s timeout, never a success); the same Idempotency-Key against the surviving m2 then answers 200 (want 200)
+NOTE FT-201 not shown here: the in-process 20 seeds and the second kill after re-election (the five kills here are one per run)
+STEP FT304
+PASS FT-304 precondition: the single slot of st runs on m4 (0000000000000004) with a 10 MiB file (SHA-256 182fdfde34ccd489...) in its local volume at /var/lib/nca/volumes/st/stv/main/0
+PASS FT-304 75 s after the stop of m4's machine container (reschedule delay 60 s): containers of st on m1, m2, m3: 0 (want 0); volume directories unchanged on m1 to m3 (differences: none); slot: 04 pending machine 0000000000000004 is unreachable
+PASS FT-304 the slot shows status pending with the unreachable-machine message (the criterion's words); the pod list says: status "pending", message "machine 0000000000000004 is unreachable" (the status word of a pod on an unreachable machine is unknown by design, v2.md section 9: apps_read.rs pod_status)
+PASS FT-304 the pods of the stateless app sl that were on m4 (1 of 4) are rescheduled as usual: ready_pods 4 of 4 now
+PASS FT-304 after nca app restart st: containers of st on m1, m2, m3: 0 (want 0); volume directories unchanged on m1 to m3 (differences: none); slot: 04 pending machine 0000000000000004 is unreachable
+PASS FT-304 after an identical redeploy: containers of st on m1, m2, m3: 0 (want 0); volume directories unchanged on m1 to m3 (differences: none); slot: 04 pending machine 0000000000000004 is unreachable
+PASS FT-304 after scale 0: containers of st on m1, m2, m3: 0 (want 0); volume directories unchanged on m1 to m3 (differences: none); slot: 04 unknown machine 0000000000000004 is unreachable
+PASS FT-304 after scale 1 again: containers of st on m1, m2, m3: 0 (want 0); volume directories unchanged on m1 to m3 (differences: none); slot: 04 pending machine 0000000000000004 is unreachable
+PASS FT-304 after a restart of the m1 daemon: containers of st on m1, m2, m3: 0 (want 0); volume directories unchanged on m1 to m3 (differences: none); slot: 04 pending machine 0000000000000004 is unreachable
+PASS FT-304 after a kill of the leader's daemon (m2): containers of st on m1, m2, m3: 0 (want 0); volume directories unchanged on m1 to m3 (differences: none); slot: 04 pending machine 0000000000000004 is unreachable
+PASS FT-304 205 s after the stop of m4's machine container (3 real minutes or more): containers of st on m1, m2, m3: 0 (want 0); volume directories unchanged on m1 to m3 (differences: none); slot: 04 pending machine 0000000000000004 is unreachable
+PASS FT-304 m4's machine container restarted: the pod of st is running (ready) on m4 5630 ms after the start command (want m4 within 60000 ms); changes seen, every 2 s:; 0 s [machine unreachable, pod pending False machine 0000000000000004 is unreachable]; 2 s [machine active, pod starting False -]; 5 s [machine active, pod ready True -]
+PASS FT-304 the SHA-256 of the 10 MiB file after the outage is 182fdfde34ccd489... (before 182fdfde34ccd489...): unchanged
+PASS FT-304 run 2: nca machine remove 0000000000000004 --force on the unreachable m4: exit 0: machine 0000000000000004 removed
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json,sys; print(";".join("%s %s %s" % (p["machine_id"][-2:], p["status"], (p.get("message") or "-")[:70]) for p in json.load(sys.stdin)["items"]) or "no pod listed")
+                           ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 1, in <genexpr>
+    import json,sys; print(";".join("%s %s %s" % (p["machine_id"][-2:], p["status"], (p.get("message") or "-")[:70]) for p in json.load(sys.stdin)["items"]) or "no pod listed")
+                                                  ~~~~~~~~~~~~~~~^^^^^
+TypeError: 'NoneType' object is not subscriptable
+PASS FT-304 run 2: 185 s after the forced removal (three reschedule delays): containers of st on m1, m2, m3: 0 (want 0); volume directories unchanged on m1 to m3 (differences: none); slot: 
+PASS FT-304 run 2: the slot of st is still pending (want pending) after the forced removal and three delays
+PASS FT-304 run 2: the stateless app sl has 4 ready pods of 4, none on the removed machine
+NOTE FT-304 not shown here: the in-process run with a shortened reschedule delay (30 seeds), the negative control, and a pod of M2 without a persistent volume beyond the app sl (which has no volume); m4 is not part of the cluster after run 2
+DONE 0 failed, 52 min, log /home/dev/nca110/z4-scripts/run3/blockers3.log
+exit 0

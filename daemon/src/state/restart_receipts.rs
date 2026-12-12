@@ -87,12 +87,14 @@ pub(super) fn record(ctx: &Ctx<'_>, machine: MachineId, receipt: &PodRestartRece
     if inserted == 0 {
         return Ok(Outcome::Ignored);
     }
-    ctx.event(
-        event_type::POD_STARTED,
-        serde_json::json!({
-            "instance": instance, "machine": machine, "generation": allocation.generation,
-        }),
-    )?;
+    if let Some(a) = db::get_alloc_at(
+        ctx.c,
+        &allocation.instance,
+        allocation.generation,
+        allocation.allocated_at,
+    )? {
+        super::rollout::pod_event(ctx, event_type::POD_STARTED, &a)?;
+    }
     Ok(Outcome::Done)
 }
 

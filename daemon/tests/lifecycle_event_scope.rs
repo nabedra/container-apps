@@ -132,6 +132,11 @@ async fn daemon_start_failure_and_trim_preserve_the_local_watermark() {
     cluster.add_node(NodeOpts::default()).await;
     let cfg = &cluster.nodes[0].cfg;
     let local = nabedra_container_apps::local::LocalHandle::open(&cfg.local_db()).unwrap();
+    // The data directory is a 1.1.0 one (it carries the format mark), so the start gets past
+    // the format check and fails on the machine id this test means to be invalid.
+    local
+        .put(nabedra_container_apps::cluster::keys::DATA_FORMAT, b"2")
+        .unwrap();
     local.put("machine_id", b"fixture-invalid-id").unwrap();
     let node = &cluster.nodes[0];
     let result = Node::start(

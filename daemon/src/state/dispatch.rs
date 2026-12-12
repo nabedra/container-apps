@@ -132,10 +132,16 @@ impl DispatchChanges {
                 | Command::RegisterMachine { .. }
                 | Command::SetMachineState { .. }
                 | Command::RemoveMachine { .. }
+                // A drain that starts makes move copies wanted at once (decision 24); one
+                // that completes, fails or is cancelled frees or returns a machine. A leave is
+                // a `SetMachineState` (above).
+                | Command::StartDrain { .. }
+                | Command::FinishDrain { .. }
                 | Command::DrainCell { .. }
                 | Command::Release {
                     confirmed: true, ..
-                },
+                }
+                | Command::ReleaseUnacknowledged { .. },
                 _,
             ) => &DispatchWake::ALL,
             (
@@ -157,7 +163,9 @@ impl DispatchChanges {
                 Kind::Job | Kind::Cron => &[Jobs],
                 _ => &[],
             },
-            (Command::RecordStatus { .. }, _) => &[Reconciliation],
+            (Command::RecordStatus { .. } | Command::PromoteRolloutPod { .. }, _) => {
+                &[Reconciliation]
+            }
             (
                 Command::RecordJobAttempt {
                     machine: None,
@@ -209,6 +217,39 @@ impl DispatchChanges {
             }
             _ => {}
         }
+        if let Err(error) = self.include_stop_gates(c, index) {
+            tracing::debug!(%error, "cannot prioritize stop gate view builds");
+        }
+    }
+
+    /// Decision 55: a stop gate that opened at `index` waits until every other reachable
+    /// machine loaded a view past it, so each is answered without waiting out its coalescing;
+    /// a gate that passed at `index` lets its pod's machine stop the container.
+    fn include_stop_gates(&mut self, c: &Connection, index: LogIndex) -> rusqlite::Result<()> {
+        let i = super::db::i(index);
+        let opened: bool = c
+            .prepare_cached(
+                "SELECT EXISTS(SELECT 1 FROM stop_gate
+                               WHERE withdrawn_at = ?1 AND passed_at IS NULL)",
+            )?
+            .query_row([i], |r| r.get(0))?;
+        let sql = if opened {
+            "SELECT id FROM machine WHERE joined = 1 AND reachable = 1"
+        } else {
+            "SELECT DISTINCT machine FROM stop_gate WHERE passed_at = ?1"
+        };
+        let mut st = c.prepare_cached(sql)?;
+        let mut rows = if opened {
+            st.query([])?
+        } else {
+            st.query([i])?
+        };
+        while let Some(row) = rows.next()? {
+            if let Ok(machine) = row.get::<_, String>(0)?.parse::<MachineId>() {
+                self.allocation_views.insert(machine, index);
+            }
+        }
+        Ok(())
     }
 
     fn include_rollout(

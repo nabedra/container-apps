@@ -1,11 +1,11 @@
 //! The planner may reserve conservatively while existing Raft entries retain their charge.
 
 use nabedra_container_apps::{
-    scheduler::{DigestMap, schedule},
+    scheduler::{DigestMap, pending_for_room, schedule},
     state::{RaftApplyEntry, StateStore},
     types::*,
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 const AT: Millis = 1_800_000_000_000;
 const DIGEST: &str = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -66,6 +66,7 @@ fn legacy_commands() -> Vec<Command> {
             expires_at: None,
             uses_left: Some(1),
             scoped_role: None,
+            v2: None,
         },
         Command::RegisterMachine {
             install_id: uuid::Uuid::from_u128(2),
@@ -80,6 +81,8 @@ fn legacy_commands() -> Vec<Command> {
                 daemon_version: "fixture".into(),
                 capacity,
                 allocatable: capacity,
+                facts: Default::default(),
+                reserve: Default::default(),
                 labels: BTreeMap::new(),
                 cell: None,
                 ingress: false,
@@ -218,18 +221,23 @@ fn planner_admits_the_last_millicore_once_across_successive_passes() {
         .iter()
         .map(|(app, pod, generation)| ((app.clone(), pod.name.clone(), *generation), DIGEST.into()))
         .collect();
-    let first = schedule(&snapshot, &digests, &mut BTreeSet::new(), AT);
+    let first = schedule(&snapshot, &digests, AT);
     let placements: Vec<_> = first
         .iter()
         .filter(|command| matches!(command, Command::Allocate { .. }))
         .collect();
     assert_eq!(placements, vec![&allocate("tiny", 0)]);
-    assert!(first.iter().any(|command| matches!(
-        command, Command::AppendEvent { event_type, data }
-            if event_type == "capacity.required"
-                && data["instance"] == "fixture/tiny/1"
-                && data["request"]["cpu_milli"] == 1
-    )));
+    // 1.1.0: the scheduler emits no event itself (`capacity.required` is gone; the shortage
+    // task turns the pods pending for room into `capacity.needed`). The pod that did not fit
+    // is reported by `pending_for_room` with the one millicore it asked for.
+    let unplaced = pending_for_room(&snapshot);
+    assert_eq!(
+        unplaced
+            .iter()
+            .map(|p| (p.instance.to_string(), p.request.cpu_milli))
+            .collect::<Vec<_>>(),
+        vec![("fixture/tiny/1".to_string(), 1)],
+    );
     apply(&store, &serialized(first));
     let snapshot = store.reader().snapshot().unwrap();
     assert_eq!(
@@ -241,7 +249,7 @@ fn planner_admits_the_last_millicore_once_across_successive_passes() {
             .cpu_milli,
         0,
     );
-    let next = schedule(&snapshot, &digests, &mut BTreeSet::new(), AT);
+    let next = schedule(&snapshot, &digests, AT);
     assert!(
         !next
             .iter()

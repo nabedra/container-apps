@@ -29,6 +29,8 @@ const STDERR_LIMIT: usize = 512;
 pub struct LinuxNet {
     pub cfg: std::sync::Arc<crate::NodeConfig>,
     overlay_identity: tokio::sync::OnceCell<OverlayIdentity>,
+    /// What this run wrote to or accepted from the WireGuard device (guarded by `HOST_LOCK`).
+    overlay_memory: std::sync::Mutex<overlay::Memory>,
 }
 
 impl LinuxNet {
@@ -36,6 +38,7 @@ impl LinuxNet {
         Self {
             cfg,
             overlay_identity: tokio::sync::OnceCell::new(),
+            overlay_memory: std::sync::Mutex::new(overlay::Memory::default()),
         }
     }
 
@@ -43,6 +46,54 @@ impl LinuxNet {
         self.overlay_identity
             .get_or_try_init(|| overlay::local_identity(&self.cfg))
             .await
+    }
+
+    /// The bridge network, forwarding, the WireGuard device and the Docker filter exception;
+    /// the device's peers and routes are not touched.
+    async fn ensure_bridge_and_device(&self, block: Ipv4Net) -> Result<()> {
+        let cfg = &self.cfg;
+        valid_ifname(&cfg.bridge_device)?;
+        valid_docker_name(&cfg.bridge_network)?;
+        if block.prefix_len() > 30 {
+            return Err(Error::invalid(format!("block {block} is too small")));
+        }
+        overlay::remove_legacy_device(cfg).await?;
+        overlay::check_config(cfg)?;
+        // The bridge network: Docker owns it (masquerading off, gateway `.1`).
+        crate::docker::Docker::new(cfg.docker_socket.clone())
+            .ensure_network(&cfg.bridge_network, &cfg.bridge_device, block)
+            .await?;
+        set_sysctl("/proc/sys/net/ipv4/ip_forward", "1").await?;
+        let identity = self.local_overlay_identity().await?;
+        overlay::ensure_device(cfg, identity).await?;
+        allow_overlay_in_docker_filter(cfg).await;
+        Ok(())
+    }
+}
+
+/// Whether the kernel holds `table inet TABLE` with exactly the rules of `fingerprint` (and,
+/// with `absent`, does not hold that other table): then applying the same text again would
+/// change nothing, and is skipped.
+async fn installed_as(table: &str, fingerprint: &str, absent: Option<&str>) -> bool {
+    let Ok(tables) = run("nft", &argv(&["list", "tables", "inet"]), None).await else {
+        return false;
+    };
+    if !policy::lists_table(&tables, table)
+        || absent.is_some_and(|t| policy::lists_table(&tables, t))
+    {
+        return false;
+    }
+    let listing = argv(&[
+        "-s",
+        "list",
+        "chain",
+        "inet",
+        table,
+        policy::FINGERPRINT_CHAIN,
+    ]);
+    match run("nft", &listing, None).await {
+        Ok(text) => policy::installed_fingerprint(&text) == Some(fingerprint),
+        Err(_) => false,
     }
 }
 
@@ -55,40 +106,69 @@ static OVERLAY_AUTH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new
 impl HostNet for LinuxNet {
     async fn guard_startup(&self, block: Ipv4Net, pod_cidr: Option<Ipv4Net>) -> Result<()> {
         let _guard = HOST_LOCK.lock().await;
+        let _auth = OVERLAY_AUTH_LOCK.lock().await;
         valid_ifname(&self.cfg.bridge_device)?;
-        let text = policy::render_startup(block, pod_cidr, &self.cfg.bridge_device);
-        run("nft", &argv(&["-f", "-"]), Some(text.as_bytes())).await?;
+        valid_ifname(&self.cfg.wireguard_device)?;
+        // DECISIONS 50: tables an earlier run of the daemon installed stay as they are (the
+        // feed and the authorization task replace them by the same rules once they run).
+        let installed = run("nft", &argv(&["list", "tables", "inet"]), None).await?;
+        let text = policy::render_startup_guards(
+            &installed,
+            block,
+            pod_cidr,
+            &self.cfg.bridge_device,
+            &self.cfg.wireguard_device,
+        );
+        if !text.is_empty() {
+            run("nft", &argv(&["-f", "-"]), Some(text.as_bytes())).await?;
+        }
         overlay::remove_legacy_device(&self.cfg).await
     }
 
-    async fn ensure(&self, block: Ipv4Net, peers: &[PeerRoute]) -> Result<()> {
-        let cfg = &self.cfg;
-        valid_ifname(&cfg.bridge_device)?;
-        valid_docker_name(&cfg.bridge_network)?;
-        let block = block.trunc();
-        if block.prefix_len() > 30 {
-            return Err(Error::invalid(format!("block {block} is too small")));
-        }
+    async fn prepare(&self, block: Ipv4Net) -> Result<()> {
         let _guard = HOST_LOCK.lock().await;
-        overlay::remove_legacy_device(cfg).await?;
-        overlay::check_config(cfg)?;
+        self.ensure_bridge_and_device(block.trunc()).await
+    }
 
-        // The bridge network: Docker owns it (masquerading off, gateway `.1`).
-        crate::docker::Docker::new(cfg.docker_socket.clone())
-            .ensure_network(&cfg.bridge_network, &cfg.bridge_device, block)
-            .await?;
-        set_sysctl("/proc/sys/net/ipv4/ip_forward", "1").await?;
-
+    async fn ensure(&self, block: Ipv4Net, peers: &[PeerRoute]) -> Result<()> {
+        let block = block.trunc();
+        let _guard = HOST_LOCK.lock().await;
+        self.ensure_bridge_and_device(block).await?;
         let identity = self.local_overlay_identity().await?;
-        overlay::ensure(cfg, block, identity, peers).await?;
-        allow_overlay_in_docker_filter(cfg).await;
-        Ok(())
+        overlay::reconcile(&self.cfg, block, identity, peers, &self.overlay_memory).await
     }
 
     async fn repair_overlay(&self, block: Ipv4Net, peers: &[PeerRoute]) -> Result<()> {
         let _guard = HOST_LOCK.lock().await;
         let identity = self.local_overlay_identity().await?;
-        overlay::ensure(&self.cfg, block.trunc(), identity, peers).await
+        overlay::ensure_device(&self.cfg, identity).await?;
+        overlay::reconcile(
+            &self.cfg,
+            block.trunc(),
+            identity,
+            peers,
+            &self.overlay_memory,
+        )
+        .await
+    }
+
+    async fn check_overlay(
+        &self,
+        block: Ipv4Net,
+        peers: &[PeerRoute],
+        unreachable: &BTreeSet<MachineId>,
+    ) -> Result<()> {
+        let _guard = HOST_LOCK.lock().await;
+        let identity = self.local_overlay_identity().await?;
+        overlay::check_sessions(
+            &self.cfg,
+            block.trunc(),
+            identity,
+            peers,
+            unreachable,
+            &self.overlay_memory,
+        )
+        .await
     }
 
     async fn apply_overlay_authorization(
@@ -99,7 +179,12 @@ impl HostNet for LinuxNet {
         let _guard = OVERLAY_AUTH_LOCK.lock().await;
         let dev = &self.cfg.wireguard_device;
         valid_ifname(dev)?;
-        let text = policy::render_overlay_authorization(dev, prefixes, worker_ms);
+        let (text, fingerprint) = policy::render_overlay_authorization(dev, prefixes, worker_ms);
+        // DECISIONS 50: the same set again (a restart, a view that did not change it) is
+        // left as the kernel holds it.
+        if installed_as(policy::OVERLAY_AUTH_TABLE, &fingerprint, None).await {
+            return Ok(());
+        }
         run("nft", &argv(&["-f", "-"]), Some(text.as_bytes())).await?;
         Ok(())
     }
@@ -113,7 +198,13 @@ impl HostNet for LinuxNet {
         ensure_br_netfilter().await?;
         valid_ifname(&self.cfg.bridge_device)?;
         valid_ifname(&self.cfg.wireguard_device)?;
-        let text = policy::render_linux(rules, &self.cfg.bridge_device, &self.cfg.wireguard_device);
+        let (text, fingerprint) =
+            policy::render_linux(rules, &self.cfg.bridge_device, &self.cfg.wireguard_device);
+        // DECISIONS 50: a ruleset the kernel already holds (after a restart, or a view that
+        // changed nothing the policy depends on) is not replaced.
+        if installed_as(policy::TABLE, &fingerprint, Some(policy::STARTUP_TABLE)).await {
+            return Ok(());
+        }
         run(
             "nft",
             &["-f".to_string(), "-".to_string()],
@@ -148,7 +239,8 @@ impl HostNet for LinuxNet {
 
 // ───────────────────────────── view -> peers, policy, routes ─────────────────────────────
 
-/// Peers this machine needs overlay entries for: machines hosting endpoints in the view.
+/// Peers this machine needs overlay entries for: machines hosting endpoints in the view, and
+/// machines still running a withdrawn pod of a reached app until that pod is gone.
 ///
 /// The view builder already restricts `view.peers` to machines whose pods this machine's
 /// pods may reach (and that may reach them, for the reply path); this keeps that set,
@@ -267,22 +359,66 @@ pub fn policy_from_view(view: &View) -> PolicySet {
         push(from, to, &[], Protocol::Udp);
     }
 
-    // Connections: source may open to target; `bidirectional` also the other way.
+    // Connections: source may open to target; `bidirectional` also the other way. A
+    // connection without `ports` (every v2 connection, P5b) opens each destination's own
+    // declared `PodSpec.port` (its endpoint's ports) and nothing else: never `metrics_port`,
+    // never an address whose endpoint declares no port (job and handler runs).
+    let mut declared: HashMap<Ipv4Addr, &[u16]> = HashMap::new();
+    for e in &view.endpoints {
+        declared.insert(e.ip, &e.ports);
+    }
+    let mut open = |from: &[Ipv4Addr], to: &[Ipv4Addr], ports: &[u16], protocol: Protocol| {
+        if !ports.is_empty() {
+            push(from, to, ports, protocol);
+            return;
+        }
+        let mut by_ports: BTreeMap<Vec<u16>, Vec<Ipv4Addr>> = BTreeMap::new();
+        for ip in to {
+            let mut own: Vec<u16> = declared
+                .get(ip)
+                .map(|p| p.iter().copied().filter(|p| *p != 0).collect())
+                .unwrap_or_default();
+            if own.is_empty() {
+                continue;
+            }
+            own.sort_unstable();
+            own.dedup();
+            by_ports.entry(own).or_default().push(*ip);
+        }
+        for (ports, to) in by_ports {
+            push(from, &to, &ports, protocol);
+        }
+    };
     for c in &view.connections {
         let (Some(src), Some(dst)) = (selector(&c.source), selector(&c.target)) else {
             tracing::warn!(source = %c.source, target = %c.target, "ignoring malformed connection");
             continue;
         };
-        push(pick(&local, src), pick(&all, dst), &c.ports, c.protocol);
+        open(pick(&local, src), pick(&all, dst), &c.ports, c.protocol);
         if c.bidirectional {
-            push(pick(&local, dst), pick(&all, src), &c.ports, c.protocol);
+            open(pick(&local, dst), pick(&all, src), &c.ports, c.protocol);
         }
     }
+
+    // P8: handler runs on this machine may reach the instance metadata service.
+    let mut imds: Vec<Ipv4Addr> = view
+        .allocations
+        .iter()
+        .filter(|a| {
+            a.record.machine == view.machine
+                && block.contains(&a.record.ip)
+                && crate::state::handlers::is_handler_run(&a.record.instance)
+        })
+        .map(|a| a.record.ip)
+        .collect();
+    imds.sort_unstable();
+    imds.dedup();
 
     PolicySet {
         pod_cidr: view.settings.pod_cidr.trunc(),
         block,
         allow,
+        imds,
     }
 }
 

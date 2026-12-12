@@ -1,0 +1,970 @@
+//! Owner: P6 (machines; P6b). The cluster's side of machine autoscaling (plan
+//! `cluster/machines/autoscaling.md`, v2.md §12.2): shortage episodes and `capacity.needed`,
+//! idle episodes and `machine.idle`, and the leader tasks that propose them. The cluster
+//! never creates, drains or removes a machine itself: these two events are the interface.
+//!
+//! Both kinds of episode are committed state, so a leader change neither restarts a grace
+//! or idle clock nor repeats or loses an event (rubric FT-302):
+//!
+//! - A **shortage episode** (`shortage` row, one open per zone requirement) opens with
+//!   `ShortageOp::Open` as soon as pods are pending for lack of room; its `opened_at` is the
+//!   payload's `pending_since`. After `capacity_grace` the first `capacity.needed` is emitted
+//!   (`Emit`); within the episode it is emitted again only when the shortage grows (`Grow`),
+//!   when a machine joined and the pods still do not fit (`Join`), and every
+//!   `capacity_repeat` (`Repeat`). The episode closes (`Close`) once none of its pods is left
+//!   pending for room. `shortage_id` is `sh-<n>`, `n` from `state_meta.shortage_seq`.
+//! - An **idle episode** (`machine_idle_episode` row) opens with `EpisodeOp::Open` when a
+//!   worker becomes part of the set of machines removable together; its `since` is
+//!   `Machine.idle_since`. After `idle_after` one `machine.idle` is emitted (`Emit`). The
+//!   episode ends when the machine stops qualifying (`Close`), the moment a pod is placed on
+//!   it (`idle_episodes::end` in `apply(Allocate)`), and when it stops being eligible
+//!   (draining, unreachable, leaving: `idle_episodes::eligibility_changed`).
+//!
+//! `apply` re-checks what decides duplicates (an episode emits its first event once, a
+//! growth is a growth against the last emission, a join is a machine the last emission did
+//! not know, a repeat is `capacity_repeat` after the last emission), so a stale or deposed
+//! leader's proposal is a no-op, never a second event.
+//!
+//! Timings: `capacity_grace` (30 s), `capacity_repeat` (10 min), `idle_after` (5 min) come
+//! from `cluster_config` (milliseconds, committed); a key that is absent takes the leader's
+//! `NodeConfig` value, and the first leader of a term writes its values for absent keys, so
+//! the settings survive leader changes.
+
+use super::apply::{Ctx, violates};
+use super::{ClusterSnapshot, StateReader, db};
+use crate::leader::{LeaderContext, LeaderTask};
+use crate::types::*;
+use crate::{Error, Result};
+use rusqlite::{Connection, OptionalExtension, params};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
+
+/// `state_meta` counter of shortage ids.
+const SHORTAGE_SEQ: &str = "shortage_seq";
+
+/// ISO-8601 UTC with second precision and a `Z` (`2026-12-09T10:14:03Z`), the form of
+/// `pending_since` and `idle_since` in event payloads (v2.md §12.2).
+pub fn iso8601(ms: Millis) -> String {
+    chrono::DateTime::<chrono::Utc>::from_timestamp_millis(ms)
+        .map(|t| t.format("%Y-%m-%dT%H:%M:%SZ").to_string())
+        .unwrap_or_default()
+}
+
+/// `"sh-<n>"`.
+pub fn shortage_id(id: u64) -> String {
+    format!("sh-{id}")
+}
+
+fn cores(milli: u64) -> f64 {
+    milli as f64 / 1000.0
+}
+
+fn size(bytes: u64) -> String {
+    crate::v2::units::canonical_size(bytes)
+}
+
+// ───────────────────────────── timings ─────────────────────────────
+
+/// The three timings in milliseconds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Timings {
+    pub capacity_grace: Millis,
+    pub capacity_repeat: Millis,
+    pub idle_after: Millis,
+}
+
+fn ms(d: Duration) -> Millis {
+    Millis::try_from(d.as_millis()).unwrap_or(Millis::MAX)
+}
+
+const TIMING_KEYS: [&str; 3] = [
+    super::cluster_config::CAPACITY_GRACE,
+    super::cluster_config::CAPACITY_REPEAT,
+    super::cluster_config::IDLE_AFTER,
+];
+
+fn node_value(cfg: &crate::NodeConfig, key: &str) -> Millis {
+    match key {
+        super::cluster_config::CAPACITY_GRACE => ms(cfg.capacity_grace),
+        super::cluster_config::CAPACITY_REPEAT => ms(cfg.capacity_repeat),
+        _ => ms(cfg.idle_after),
+    }
+}
+
+fn committed_ms(c: &Connection, key: &str) -> Result<Option<Millis>> {
+    Ok(super::cluster_config::get(c, key)?
+        .and_then(|v| v.as_u64())
+        .map(|v| Millis::try_from(v).unwrap_or(Millis::MAX)))
+}
+
+// ───────────────────────────── stored episodes ─────────────────────────────
+
+/// What a shortage's last emission said, in the units the growth rule compares.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ShortageSummary {
+    pub pods: u64,
+    pub cpu_milli: u64,
+    pub memory_bytes: u64,
+    pub disk_bytes: u64,
+    pub architectures: BTreeSet<String>,
+}
+
+impl ShortageSummary {
+    /// The shortage grew against `self` (plan re-emit 1): more pods, a larger `requested`
+    /// in any dimension, or an architecture `self` did not name.
+    pub fn grown_by(&self, now: &ShortageSummary) -> bool {
+        now.pods > self.pods
+            || now.cpu_milli > self.cpu_milli
+            || now.memory_bytes > self.memory_bytes
+            || now.disk_bytes > self.disk_bytes
+            || !now.architectures.is_subset(&self.architectures)
+    }
+}
+
+/// `shortage.last_payload`: the last emitted `data` and what the re-emit rules compare.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct Stored {
+    emitted: bool,
+    data: Value,
+    raw: ShortageSummary,
+    /// Every machine known at the last emission (a machine not in it has joined since).
+    seen: Vec<MachineId>,
+}
+
+/// The payload of the emitting [`ShortageOp`]s.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct Emission {
+    data: Value,
+    raw: ShortageSummary,
+    seen: Vec<MachineId>,
+    repeat_ms: Millis,
+}
+
+/// One open shortage episode.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ShortageRow {
+    pub id: u64,
+    /// The episode's `required_zone`, or `""` for pods with none.
+    pub zone_key: String,
+    /// `pending_since`.
+    pub opened_at: Millis,
+    /// Committed time of the last `capacity.needed`; 0 before the first.
+    pub last_emit_at: Millis,
+    pub emitted: bool,
+    pub summary: ShortageSummary,
+    seen: Vec<MachineId>,
+}
+
+fn shortage_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<(i64, String, Millis, Millis, String)> {
+    Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+}
+
+fn parse_shortage(raw: (i64, String, Millis, Millis, String)) -> ShortageRow {
+    let (id, zone_key, opened_at, last_emit_at, payload) = raw;
+    let stored: Stored = serde_json::from_str(&payload).unwrap_or_default();
+    ShortageRow {
+        id: db::u(id),
+        zone_key,
+        opened_at,
+        last_emit_at,
+        emitted: stored.emitted,
+        summary: stored.raw,
+        seen: stored.seen,
+    }
+}
+
+const SHORTAGE_COLS: &str = "id, zone_key, opened_at, last_emit_at, last_payload";
+
+fn open_shortages(c: &Connection) -> Result<Vec<ShortageRow>> {
+    let mut st = c.prepare_cached(&format!(
+        "SELECT {SHORTAGE_COLS} FROM shortage WHERE closed_at IS NULL ORDER BY id"
+    ))?;
+    let rows = st
+        .query_map([], shortage_row)?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(rows.into_iter().map(parse_shortage).collect())
+}
+
+fn shortage_by_id(c: &Connection, id: u64) -> Result<Option<(ShortageRow, Stored)>> {
+    let raw = c
+        .prepare_cached(&format!(
+            "SELECT {SHORTAGE_COLS} FROM shortage WHERE id = ?1 AND closed_at IS NULL"
+        ))?
+        .query_row([db::i(id)], shortage_row)
+        .optional()?;
+    Ok(raw.map(|raw| {
+        let stored: Stored = serde_json::from_str(&raw.4).unwrap_or_default();
+        (parse_shortage(raw), stored)
+    }))
+}
+
+/// One open idle episode.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct IdleEpisodeRow {
+    /// `Machine.idle_since`.
+    pub since: Millis,
+    /// Its `machine.idle` was emitted.
+    pub emitted: bool,
+}
+
+fn idle_episodes(c: &Connection) -> Result<BTreeMap<MachineId, IdleEpisodeRow>> {
+    let mut st = c.prepare_cached("SELECT machine, since, emitted FROM machine_idle_episode")?;
+    let rows = st
+        .query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, Millis>(1)?,
+                r.get::<_, bool>(2)?,
+            ))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let mut out = BTreeMap::new();
+    for (machine, since, emitted) in rows {
+        if let Ok(id) = machine.parse() {
+            out.insert(id, IdleEpisodeRow { since, emitted });
+        }
+    }
+    Ok(out)
+}
+
+fn idle_episode_of(c: &Connection, machine: MachineId) -> Result<Option<IdleEpisodeRow>> {
+    Ok(
+        c.prepare_cached("SELECT since, emitted FROM machine_idle_episode WHERE machine = ?1")?
+            .query_row([machine.to_string()], |r| {
+                Ok(IdleEpisodeRow {
+                    since: r.get(0)?,
+                    emitted: r.get(1)?,
+                })
+            })
+            .optional()?,
+    )
+}
+
+/// `machines` of both payloads: workers (not controllers) that are not `left` (v2.md §12.2).
+fn worker_count<'a>(
+    machines: impl Iterator<Item = &'a MachineRecord>,
+    controllers: &BTreeSet<MachineId>,
+) -> u64 {
+    machines
+        .filter(|m| !controllers.contains(&m.id) && m.state != OperationalState::Leaving)
+        .count() as u64
+}
+
+/// `joining`: the uses left on active, unexpired `join-as-worker` tokens (invites that
+/// machines may still be booting with).
+fn joining_invites(c: &Connection, now: Millis) -> Result<u64> {
+    let n: i64 = c.query_row(
+        "SELECT COALESCE(SUM(uses_left), 0) FROM token
+         WHERE scope = 'join-as-worker' AND state = 'active' AND uses_left > 0
+           AND (expires_at IS NULL OR expires_at > ?1)",
+        [now],
+        |r| r.get(0),
+    )?;
+    Ok(db::u(n))
+}
+
+impl StateReader {
+    /// The open shortage episodes, by id.
+    pub fn open_shortages(&self) -> Result<Vec<ShortageRow>> {
+        self.read(open_shortages)
+    }
+
+    /// The open idle episodes by machine (`Machine.idle_since`).
+    pub fn idle_episodes(&self) -> Result<BTreeMap<MachineId, IdleEpisodeRow>> {
+        self.read(idle_episodes)
+    }
+
+    /// `Machine.idle_since` of one machine.
+    pub fn idle_since(&self, machine: MachineId) -> Result<Option<Millis>> {
+        self.read(|c| Ok(idle_episode_of(c, machine)?.map(|e| e.since)))
+    }
+
+    /// `joining` of `capacity.needed` at `now`.
+    pub fn joining_invites(&self, now: Millis) -> Result<u64> {
+        self.read(|c| joining_invites(c, now))
+    }
+
+    /// The effective timings: committed `cluster_config` values, else `cfg`'s.
+    pub fn capacity_timings(&self, cfg: &crate::NodeConfig) -> Result<Timings> {
+        self.read(|c| {
+            let get = |key: &str| -> Result<Millis> {
+                Ok(committed_ms(c, key)?.unwrap_or_else(|| node_value(cfg, key)))
+            };
+            Ok(Timings {
+                capacity_grace: get(super::cluster_config::CAPACITY_GRACE)?,
+                capacity_repeat: get(super::cluster_config::CAPACITY_REPEAT)?,
+                idle_after: get(super::cluster_config::IDLE_AFTER)?,
+            })
+        })
+    }
+
+    /// The (app, job) of every handler: their runs go on controllers against the handler
+    /// reservation and never wait for a new machine.
+    pub fn handler_jobs(&self) -> Result<BTreeSet<(String, String)>> {
+        self.read(|c| {
+            let mut st = c.prepare_cached("SELECT app, job FROM handler")?;
+            let rows = st
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .collect::<rusqlite::Result<BTreeSet<(String, String)>>>()?;
+            Ok(rows)
+        })
+    }
+
+    /// Whether `event` still applies, for handler retries (v2.md §15): a `capacity.needed`
+    /// while its `shortage_id` episode is open; a `machine.idle` while the machine's idle
+    /// episode that emitted it (same `idle_since`) is open. `None` for other types.
+    pub fn event_applies(&self, event_type: &str, data: &Value) -> Result<Option<bool>> {
+        match event_type {
+            event_type::CAPACITY_NEEDED => {
+                let id = data
+                    .get("shortage_id")
+                    .and_then(Value::as_str)
+                    .and_then(|s| s.strip_prefix("sh-"))
+                    .and_then(|n| n.parse::<u64>().ok());
+                let Some(id) = id else {
+                    return Ok(Some(false));
+                };
+                self.read(|c| Ok(Some(shortage_by_id(c, id)?.is_some())))
+            }
+            event_type::MACHINE_IDLE => {
+                let machine = data
+                    .get("machine_id")
+                    .and_then(Value::as_str)
+                    .and_then(|s| s.parse::<MachineId>().ok());
+                let (Some(machine), Some(since)) =
+                    (machine, data.get("idle_since").and_then(Value::as_str))
+                else {
+                    return Ok(Some(false));
+                };
+                self.read(|c| {
+                    Ok(Some(
+                        idle_episode_of(c, machine)?.is_some_and(|e| iso8601(e.since) == since),
+                    ))
+                })
+            }
+            _ => Ok(None),
+        }
+    }
+}
+
+// ───────────────────────────── apply: shortages ─────────────────────────────
+
+/// Whether a machine joined since `seen` was recorded and is now eligible for pods.
+fn joined_since(c: &Connection, seen: &[MachineId]) -> Result<bool> {
+    let seen: BTreeSet<MachineId> = seen.iter().copied().collect();
+    Ok(db::all_machines(c)?
+        .iter()
+        .any(|m| m.eligible() && !seen.contains(&m.id)))
+}
+
+/// `Shortage`.
+pub(crate) fn apply(ctx: &Ctx<'_>, op: ShortageOp, id: Option<u64>, payload: &Value) -> Response {
+    match op {
+        ShortageOp::Open => {
+            let zone_key = payload
+                .get("zone_key")
+                .and_then(Value::as_str)
+                .ok_or_else(|| Error::invalid("Shortage Open needs payload.zone_key"))?;
+            let open: bool = ctx.c.query_row(
+                "SELECT EXISTS(SELECT 1 FROM shortage WHERE zone_key = ?1 AND closed_at IS NULL)",
+                [zone_key],
+                |r| r.get(0),
+            )?;
+            if open {
+                return Ok(Outcome::Ignored);
+            }
+            let id = db::meta_get(ctx.c, SHORTAGE_SEQ)?.saturating_add(1);
+            db::meta_set(ctx.c, SHORTAGE_SEQ, id)?;
+            ctx.c.execute(
+                "INSERT INTO shortage (id, zone_key, opened_at, last_emit_at, last_payload, closed_at)
+                 VALUES (?1, ?2, ?3, 0, ?4, NULL)",
+                params![
+                    id,
+                    zone_key,
+                    ctx.at,
+                    serde_json::to_string(&Stored::default())?
+                ],
+            )?;
+            Ok(Outcome::Done)
+        }
+        ShortageOp::Close => {
+            let id = id.ok_or_else(|| Error::invalid("Shortage Close needs an id"))?;
+            // A closed episode is forgotten: only open ones are ever read.
+            let n = ctx
+                .c
+                .execute("DELETE FROM shortage WHERE id = ?1", [db::i(id)])?;
+            Ok(if n == 0 {
+                Outcome::Ignored
+            } else {
+                Outcome::Done
+            })
+        }
+        ShortageOp::Emit | ShortageOp::Grow | ShortageOp::Join | ShortageOp::Repeat => {
+            let id = id.ok_or_else(|| Error::invalid("a Shortage emission needs an id"))?;
+            let Some((row, stored)) = shortage_by_id(ctx.c, id)? else {
+                return Ok(Outcome::Ignored);
+            };
+            let new: Emission = serde_json::from_value(payload.clone())
+                .map_err(|e| Error::invalid(format!("Shortage payload: {e}")))?;
+            if !new.data.is_object() {
+                return Err(violates(
+                    "ShortagePayload",
+                    "a Shortage emission carries the event data",
+                ));
+            }
+            let due = match op {
+                ShortageOp::Emit => !stored.emitted,
+                ShortageOp::Grow => stored.emitted && stored.raw.grown_by(&new.raw),
+                ShortageOp::Join => stored.emitted && joined_since(ctx.c, &stored.seen)?,
+                _ => {
+                    stored.emitted
+                        && ctx.at.saturating_sub(row.last_emit_at) >= new.repeat_ms.max(1)
+                }
+            };
+            if !due {
+                return Ok(Outcome::Ignored);
+            }
+            let mut data = new.data;
+            if let Some(map) = data.as_object_mut() {
+                map.insert("shortage_id".into(), json!(shortage_id(id)));
+                map.insert("pending_since".into(), json!(iso8601(row.opened_at)));
+            }
+            let stored = Stored {
+                emitted: true,
+                data: data.clone(),
+                raw: new.raw,
+                seen: new.seen,
+            };
+            ctx.c.execute(
+                "UPDATE shortage SET last_emit_at = ?2, last_payload = ?3 WHERE id = ?1",
+                params![db::i(id), ctx.at, serde_json::to_string(&stored)?],
+            )?;
+            ctx.event(event_type::CAPACITY_NEEDED, data)?;
+            Ok(Outcome::Done)
+        }
+    }
+}
+
+// ───────────────────────────── apply: idle episodes ─────────────────────────────
+
+/// `machine.idle` data (plan example, v2.md §12.2).
+pub(super) fn idle_data(c: &Connection, m: &MachineRecord, since: Millis) -> Result<Value> {
+    let pods: i64 = c.query_row(
+        "SELECT COUNT(*) FROM allocation WHERE machine = ?1 AND state = 'active'",
+        [m.id.to_string()],
+        |r| r.get(0),
+    )?;
+    let controllers = super::machines::controllers(c)?;
+    let machines = worker_count(db::all_machines(c)?.iter(), &controllers);
+    let f = &m.info.facts;
+    Ok(json!({
+        "machine_id": m.id.to_string(),
+        "instance_id": f.instance_id,
+        "instance_type": f.instance_type,
+        "zone": f.zone,
+        "idle_since": iso8601(since),
+        "pods": db::u(pods),
+        "labels": m.info.labels,
+        "machines": machines,
+    }))
+}
+
+/// Whether `m` may hold an idle episode at all: an eligible worker, not a voter, holding no
+/// local persistent volume.
+fn may_idle(c: &Connection, m: &MachineRecord) -> Result<bool> {
+    Ok(m.eligible()
+        && !super::machines::is_controller(c, m.id)?
+        && !super::capacity::voters(c)?.contains(&m.id)
+        && !super::machines::holds_local_persistent(c, m.id)?)
+}
+
+/// `IdleEpisode`.
+pub(crate) fn idle_episode(ctx: &Ctx<'_>, machines: &[MachineId], op: EpisodeOp) -> Response {
+    let mut changed = false;
+    for &machine in machines {
+        match op {
+            EpisodeOp::Close => {
+                changed |= ctx.c.execute(
+                    "DELETE FROM machine_idle_episode WHERE machine = ?1",
+                    [machine.to_string()],
+                )? > 0;
+            }
+            EpisodeOp::Open => {
+                let Some(m) = db::get_machine(ctx.c, machine)? else {
+                    continue;
+                };
+                if idle_episode_of(ctx.c, machine)?.is_some() || !may_idle(ctx.c, &m)? {
+                    continue;
+                }
+                ctx.c.execute(
+                    "INSERT INTO machine_idle_episode (machine, episode, since, emitted)
+                     VALUES (?1, ?2, ?3, 0)",
+                    params![machine.to_string(), db::i(ctx.idx), ctx.at],
+                )?;
+                changed = true;
+            }
+            EpisodeOp::Emit => {
+                let Some(e) = idle_episode_of(ctx.c, machine)? else {
+                    continue;
+                };
+                let Some(m) = db::get_machine(ctx.c, machine)? else {
+                    continue;
+                };
+                if e.emitted || !may_idle(ctx.c, &m)? {
+                    continue;
+                }
+                ctx.c.execute(
+                    "UPDATE machine_idle_episode SET emitted = 1 WHERE machine = ?1",
+                    [machine.to_string()],
+                )?;
+                ctx.event(event_type::MACHINE_IDLE, idle_data(ctx.c, &m, e.since)?)?;
+                changed = true;
+            }
+        }
+    }
+    Ok(if changed {
+        Outcome::Done
+    } else {
+        Outcome::Ignored
+    })
+}
+
+// ───────────────────────────── the shortage pass ─────────────────────────────
+
+/// A pod (or a cron run's pod) pending for lack of room.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PendingPod {
+    pub app: String,
+    pub request: Quantity,
+    /// Architectures its image runs on; empty: unknown (any).
+    pub architectures: Vec<String>,
+    pub required_zone: Option<String>,
+}
+
+/// Every pod a new machine could place (plan: "Only pods that a new machine could fix are
+/// counted"): app pods the scheduler finds no room for ([`crate::scheduler::pending_for_room`],
+/// which already leaves out stopped apps, a local volume's slot waiting for its machine,
+/// quotas and unresolved images; a surge pod of a rollout counts like any other pod), plus
+/// cron runs waiting for a machine with room. Handler runs never count: they run on
+/// controllers against the handler reservation, which no new worker changes.
+pub fn pending_pods(
+    snap: &ClusterSnapshot,
+    handler_jobs: &BTreeSet<(String, String)>,
+) -> Vec<PendingPod> {
+    let mut out: Vec<PendingPod> = crate::scheduler::pending_for_room(snap)
+        .into_iter()
+        .map(|p| PendingPod {
+            app: p.app,
+            request: p.request,
+            architectures: p.architectures,
+            required_zone: p.required_zone,
+        })
+        .collect();
+    let jobs: BTreeMap<(&str, &str), &Job> = snap
+        .jobs
+        .iter()
+        .map(|(app, j)| ((app.as_str(), j.name.as_str()), j))
+        .collect();
+    let placements: BTreeMap<&str, &Placement> = snap
+        .apps
+        .iter()
+        .map(|a| (a.name.as_str(), &a.placement))
+        .collect();
+    let usage = crate::jobs::MachineUsage::of(snap);
+    let default_placement = Placement::default();
+    for r in &snap.active_runs {
+        // A run waiting for a machine (never placed, or preempted by a drain).
+        let waiting = matches!(
+            (r.state, r.machine),
+            (
+                JobRunState::Pending | JobRunState::Running | JobRunState::Unknown,
+                None
+            ) | (JobRunState::Cancelled, _)
+        );
+        if !waiting || handler_jobs.contains(&(r.app.clone(), r.job.clone())) {
+            continue;
+        }
+        // COR-217: a cron run waits with the spec it pinned at its creation.
+        let Some(job) = r
+            .spec
+            .as_ref()
+            .map(|s| &s.job)
+            .or_else(|| jobs.get(&(r.app.as_str(), r.job.as_str())).copied())
+        else {
+            continue;
+        };
+        let (cpu, memory) = crate::jobs::resources_request(job.resources.as_ref());
+        let placement = placements
+            .get(r.app.as_str())
+            .copied()
+            .unwrap_or(&default_placement);
+        if crate::jobs::best_machine_in(snap, &usage, &r.app, placement, cpu, memory).is_some() {
+            continue;
+        }
+        let architectures = crate::jobs::run_architectures(snap, r, job).to_vec();
+        out.push(PendingPod {
+            app: r.app.clone(),
+            request: Quantity {
+                cpu_milli: cpu,
+                memory_bytes: memory,
+                disk_bytes: 0,
+                gpu: 0,
+            },
+            architectures,
+            required_zone: None,
+        });
+    }
+    out
+}
+
+/// `preferred_zone`: the zone with the fewest pods of `apps` (ties: the lowest name), among
+/// the zones machines report; `None` when none reports one.
+fn preferred_zone(snap: &ClusterSnapshot, apps: &BTreeSet<&str>) -> Option<String> {
+    let mut zone_of: BTreeMap<MachineId, &str> = BTreeMap::new();
+    let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
+    for m in &snap.machines {
+        if !m.joined || m.state == OperationalState::Leaving {
+            continue;
+        }
+        if let Some(z) = m.info.facts.zone.as_deref().filter(|z| !z.is_empty()) {
+            zone_of.insert(m.id, z);
+            counts.entry(z).or_default();
+        }
+    }
+    for a in &snap.allocations {
+        if a.state != AllocationState::Active || !apps.contains(a.instance.app.as_str()) {
+            continue;
+        }
+        if let Some(z) = zone_of.get(&a.machine) {
+            *counts.entry(z).or_default() += 1;
+        }
+    }
+    counts
+        .into_iter()
+        .min_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(b.0)))
+        .map(|(z, _)| z.to_string())
+}
+
+/// The emission payload for the pods of one episode.
+fn emission(
+    snap: &ClusterSnapshot,
+    pods: &[&PendingPod],
+    required_zone: Option<&str>,
+    joining: u64,
+    repeat_ms: Millis,
+) -> (ShortageSummary, Value) {
+    let mut raw = ShortageSummary::default();
+    let mut largest = Quantity::default();
+    let mut apps = BTreeSet::new();
+    for p in pods {
+        raw.pods += 1;
+        raw.cpu_milli = raw.cpu_milli.saturating_add(p.request.cpu_milli);
+        raw.memory_bytes = raw.memory_bytes.saturating_add(p.request.memory_bytes);
+        raw.disk_bytes = raw.disk_bytes.saturating_add(p.request.disk_bytes);
+        largest.cpu_milli = largest.cpu_milli.max(p.request.cpu_milli);
+        largest.memory_bytes = largest.memory_bytes.max(p.request.memory_bytes);
+        largest.disk_bytes = largest.disk_bytes.max(p.request.disk_bytes);
+        raw.architectures.extend(p.architectures.iter().cloned());
+        apps.insert(p.app.as_str());
+    }
+    // With a zone requirement the new machine must go there: that is the preferred zone too.
+    let preferred = match required_zone {
+        Some(z) => Some(z.to_string()),
+        None => preferred_zone(snap, &apps),
+    };
+    let data = json!({
+        "shortage_id": Value::Null,
+        "pending_since": Value::Null,
+        "pending_pods": raw.pods,
+        "requested": {
+            "cpu": cores(raw.cpu_milli),
+            "memory": size(raw.memory_bytes),
+            "disk": size(raw.disk_bytes),
+        },
+        "largest_pod": {
+            "cpu": cores(largest.cpu_milli),
+            "memory": size(largest.memory_bytes),
+            "disk": size(largest.disk_bytes),
+        },
+        "architectures": raw.architectures.iter().collect::<Vec<_>>(),
+        "preferred_zone": preferred,
+        "required_zone": required_zone,
+        "joining": joining,
+        "machines": worker_count(snap.machines.iter(), &snap.controllers),
+    });
+    let payload = json!({
+        "data": data,
+        "raw": raw,
+        "seen": snap.machines.iter().map(|m| m.id).collect::<Vec<_>>(),
+        "repeat_ms": repeat_ms,
+    });
+    (raw, payload)
+}
+
+/// The shortage pass (I/O-free): open shortage episodes and pending pods in, `Shortage`
+/// commands out (at most one per episode).
+pub fn shortage_pass(
+    snap: &ClusterSnapshot,
+    open: &[ShortageRow],
+    pending: &[PendingPod],
+    joining: u64,
+    t: &Timings,
+    now: Millis,
+) -> Vec<Command> {
+    let mut groups: BTreeMap<String, Vec<&PendingPod>> = BTreeMap::new();
+    for p in pending {
+        groups
+            .entry(p.required_zone.clone().unwrap_or_default())
+            .or_default()
+            .push(p);
+    }
+    let mut out = Vec::new();
+    for row in open {
+        if !groups.contains_key(&row.zone_key) {
+            out.push(Command::Shortage {
+                op: ShortageOp::Close,
+                id: Some(row.id),
+                payload: Value::Null,
+            });
+        }
+    }
+    let eligible_now: BTreeSet<MachineId> = snap
+        .machines
+        .iter()
+        .filter(|m| m.eligible())
+        .map(|m| m.id)
+        .collect();
+    for (zone_key, pods) in &groups {
+        let Some(row) = open.iter().find(|r| &r.zone_key == zone_key) else {
+            out.push(Command::Shortage {
+                op: ShortageOp::Open,
+                id: None,
+                payload: json!({"zone_key": zone_key}),
+            });
+            continue;
+        };
+        let required = (!zone_key.is_empty()).then_some(zone_key.as_str());
+        let (raw, payload) = emission(snap, pods, required, joining, t.capacity_repeat);
+        let op = if !row.emitted {
+            (now.saturating_sub(row.opened_at) >= t.capacity_grace).then_some(ShortageOp::Emit)
+        } else if row.summary.grown_by(&raw) {
+            Some(ShortageOp::Grow)
+        } else if eligible_now.iter().any(|m| !row.seen.contains(m)) {
+            Some(ShortageOp::Join)
+        } else if now.saturating_sub(row.last_emit_at) >= t.capacity_repeat {
+            Some(ShortageOp::Repeat)
+        } else {
+            None
+        };
+        if let Some(op) = op {
+            out.push(Command::Shortage {
+                op,
+                id: Some(row.id),
+                payload,
+            });
+        }
+    }
+    out
+}
+
+// ───────────────────────────── the idle pass ─────────────────────────────
+
+/// The idle pass (I/O-free): which machines' episodes open, emit or close. `candidates`
+/// are the workers that may be idle at all (eligible, not a controller or voter, no local
+/// persistent volume). Open episodes come first in the greedy order (oldest first) so a set
+/// that qualifies stays stable while its clock runs; then the emptiest machines.
+pub fn idle_pass(
+    snap: &ClusterSnapshot,
+    candidates: &BTreeSet<MachineId>,
+    episodes: &BTreeMap<MachineId, IdleEpisodeRow>,
+    idle_after: Millis,
+    now: Millis,
+) -> Vec<Command> {
+    let mut load: BTreeMap<MachineId, (u64, u64)> = BTreeMap::new();
+    for a in &snap.allocations {
+        let l = load.entry(a.machine).or_default();
+        l.0 += 1;
+        l.1 = l.1.saturating_add(a.cpu_milli);
+    }
+    let mut order: Vec<MachineId> = candidates.iter().copied().collect();
+    order.sort_by_key(|m| {
+        let (n, cpu) = load.get(m).copied().unwrap_or_default();
+        match episodes.get(m) {
+            Some(e) => (0u8, e.since, 0u64, 0u64, *m),
+            None => (1u8, 0, n, cpu, *m),
+        }
+    });
+    let removable = crate::scheduler::removable_set(snap, &order);
+    let close: Vec<MachineId> = episodes
+        .keys()
+        .filter(|m| !removable.contains(m))
+        .copied()
+        .collect();
+    let open: Vec<MachineId> = removable
+        .iter()
+        .filter(|m| !episodes.contains_key(m))
+        .copied()
+        .collect();
+    let emit: Vec<MachineId> = episodes
+        .iter()
+        .filter(|(m, e)| {
+            removable.contains(m) && !e.emitted && now.saturating_sub(e.since) >= idle_after
+        })
+        .map(|(m, _)| *m)
+        .collect();
+    let mut out = Vec::new();
+    for (machines, op) in [
+        (close, EpisodeOp::Close),
+        (open, EpisodeOp::Open),
+        (emit, EpisodeOp::Emit),
+    ] {
+        if !machines.is_empty() {
+            out.push(Command::IdleEpisode { machines, op });
+        }
+    }
+    out
+}
+
+// ───────────────────────────── leader tasks ─────────────────────────────
+
+/// A pass at least this often, and more often when the timings are short (tests).
+fn period(shortest: Duration, cap: Duration) -> Duration {
+    (shortest / 4).clamp(Duration::from_millis(100), cap)
+}
+
+async fn propose_logged(ctx: &LeaderContext, task: &str, commands: Vec<Command>) -> Result<()> {
+    for command in commands {
+        match ctx.propose(command).await? {
+            Ok(_) => {}
+            // Stale snapshot or lost race: reconsidered next pass.
+            Err(e) => tracing::debug!(task, "proposal rejected: {e}"),
+        }
+    }
+    Ok(())
+}
+
+/// Leader task proposing shortage episodes (`capacity.needed`).
+#[derive(Default)]
+pub struct CapacityTask;
+
+#[async_trait::async_trait]
+impl LeaderTask for CapacityTask {
+    fn name(&self) -> &'static str {
+        "capacity_v2"
+    }
+    fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
+        period(
+            cfg.capacity_grace.min(cfg.capacity_repeat),
+            Duration::from_secs(2),
+        )
+    }
+    fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
+        Some(crate::state::DispatchWake::Placement)
+    }
+    fn wake_spacing(&self) -> Duration {
+        Duration::from_secs(1)
+    }
+    /// Writes this node's timings for the keys `cluster_config` does not hold yet, so they
+    /// survive leader changes.
+    async fn start_term(&mut self, ctx: &LeaderContext) -> Result<()> {
+        let state = ctx.state.clone();
+        let missing = tokio::task::spawn_blocking(move || {
+            state.read(|c| {
+                let mut out = Vec::new();
+                for key in TIMING_KEYS {
+                    if committed_ms(c, key)?.is_none() {
+                        out.push(key);
+                    }
+                }
+                Ok(out)
+            })
+        })
+        .await
+        .map_err(Error::internal)??;
+        for key in missing {
+            let value = node_value(&ctx.cfg, key);
+            if value <= 0 {
+                continue;
+            }
+            let command = Command::SetClusterConfig {
+                key: key.to_string(),
+                value: json!(value),
+            };
+            if let Err(e) = ctx.propose(command).await? {
+                tracing::debug!(key, "timing not recorded: {e}");
+            }
+        }
+        Ok(())
+    }
+    async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
+        let state = ctx.state.clone();
+        let cfg = ctx.cfg.clone();
+        let commands = crate::scheduler::placement_work(move || -> Result<Vec<Command>> {
+            let now = now_ms();
+            let snap = state.snapshot()?;
+            let open = state.open_shortages()?;
+            let handler_jobs = state.handler_jobs()?;
+            let pending = pending_pods(&snap, &handler_jobs);
+            if pending.is_empty() && open.is_empty() {
+                return Ok(Vec::new());
+            }
+            let joining = state.joining_invites(now)?;
+            let t = state.capacity_timings(&cfg)?;
+            Ok(shortage_pass(&snap, &open, &pending, joining, &t, now))
+        })
+        .await??;
+        propose_logged(ctx, "capacity_v2", commands).await
+    }
+}
+
+/// Leader task proposing idle episodes (`machine.idle`, `Machine.idle_since`).
+#[derive(Default)]
+pub struct IdleTask;
+
+#[async_trait::async_trait]
+impl LeaderTask for IdleTask {
+    fn name(&self) -> &'static str {
+        "idle_v2"
+    }
+    fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
+        period(cfg.idle_after, Duration::from_secs(5))
+    }
+    fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
+        Some(crate::state::DispatchWake::Placement)
+    }
+    fn wake_spacing(&self) -> Duration {
+        Duration::from_secs(1)
+    }
+    async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
+        let state = ctx.state.clone();
+        let cfg = ctx.cfg.clone();
+        let membership = ctx.raft.membership();
+        let commands = crate::scheduler::placement_work(move || -> Result<Vec<Command>> {
+            let now = now_ms();
+            let snap = state.snapshot()?;
+            let episodes = state.idle_episodes()?;
+            let mut candidates = BTreeSet::new();
+            for m in &snap.machines {
+                if m.eligible()
+                    && !snap.controllers.contains(&m.id)
+                    && !membership.voters.contains(&m.id)
+                    && !state.holds_local_persistent(m.id)?
+                {
+                    candidates.insert(m.id);
+                }
+            }
+            if candidates.is_empty() && episodes.is_empty() {
+                return Ok(Vec::new());
+            }
+            let t = state.capacity_timings(&cfg)?;
+            Ok(idle_pass(&snap, &candidates, &episodes, t.idle_after, now))
+        })
+        .await??;
+        propose_logged(ctx, "idle_v2", commands).await
+    }
+}

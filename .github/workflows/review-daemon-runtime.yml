@@ -86,7 +86,7 @@ jobs:
         working-directory: daemon
         run: |
           set -o pipefail
-          cargo test --locked --features integration-faults --no-fail-fast \
+          cargo test --locked --features integration-faults,legacy-v1 --no-fail-fast \
             --test t4_workload_lifecycle --test t6_jobs_crons_events_webhooks --test t7_auth_and_secrets \
             -- --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/runtime-regressions.log"
       - name: Upload regression output

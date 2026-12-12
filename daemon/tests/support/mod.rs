@@ -8,18 +8,25 @@
 //!   so a node can be partitioned; init, join, kill, restart.
 //! - [`api`]: the admin API calls the tests make, in one place (request shapes the plan's
 //!   Contracts leave open are fixed here and nowhere else).
+//! - [`v2`]: the 1.1.0 `/v2` client (raw and typed calls, credentials, shared helpers), see its
+//!   module docs. Not glob re-exported: `use support::v2::*;`.
 //! - [`invariants`]: checkers named exactly as the spec properties, reading committed state
 //!   through the admin API.
 //! - [`wait_until`]: polling with a deadline and a message, never a fixed sleep.
 
-#![allow(dead_code, non_snake_case, clippy::all)]
+#![allow(dead_code, non_snake_case, unused_imports, clippy::all)]
 
 pub mod api;
+pub mod backup_file;
 pub mod cluster;
 pub mod db;
 pub mod fakes;
 pub mod invariants;
 pub mod rng;
+pub mod v2;
+pub mod v2_auth;
+pub mod v2_deploy;
+pub mod v2_secrets_events;
 
 pub use api::*;
 pub use cluster::*;
@@ -61,17 +68,16 @@ where
     .await
 }
 
-/// Installs a `tracing` subscriber once (RUST_LOG-free: warnings and errors only), so a
-/// failing test shows the daemon's own complaints.
+/// Installs the process's one `tracing` subscriber, once (RUST_LOG-free): warnings and errors to
+/// the test output, so a failing test shows the daemon's own complaints, and the log capture
+/// layer of [`v2_secrets_events::capture_logs`] (off until a test switches it on). It is the
+/// capture layer's home because a process can set its global subscriber only once: whichever
+/// test starts a cluster first decides, and a capture installed by the test that needs it would
+/// be silently dropped when another test got there first.
 pub fn init_tracing() {
     use std::sync::Once;
     static ONCE: Once = Once::new();
-    ONCE.call_once(|| {
-        let _ = tracing_subscriber::fmt()
-            .with_max_level(tracing::Level::WARN)
-            .with_test_writer()
-            .try_init();
-    });
+    ONCE.call_once(v2_secrets_events::install_subscriber);
 }
 
 /// A small app: `pods` = (name, image, replicas, cpu cores, memory).
@@ -132,6 +138,8 @@ pub fn status_report(
         instances,
         machine_usage: None,
         usage: Vec::new(),
+        facts: None,
+        scraped: Vec::new(),
     }
 }
 

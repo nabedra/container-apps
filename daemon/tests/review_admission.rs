@@ -1337,7 +1337,7 @@ async fn edge005_only_voter() {
             .await;
         assert!(put.is_ok(), "apply {}", msg(&put));
         all_ready(&cluster, &admin, "solo ready").await;
-        let tls = Admin::tls(cluster.nodes[0].listen(), Some(&res.admin_token));
+        let tls = Admin::tls(cluster.nodes[0].listen(), Some(&res.api_key));
         let ids = |c: &Cluster| {
             let mut v: Vec<String> = c.world.running().iter().map(|x| x.id.clone()).collect();
             v.sort();
@@ -1445,6 +1445,11 @@ async fn res008_app_quota() {
         .unwrap_or(0);
     for seed in from..seeds {
         let mut c = Cluster::new(140u8.wrapping_add(seed)).await;
+        // `capacity.needed` (1.1.0) follows a room shortage after a grace period (30 s by
+        // default, longer than this test watches): shorten it so a wrong shortage would show.
+        c.tweak = Some(|cfg: &mut nabedra_container_apps::NodeConfig| {
+            cfg.capacity_grace = std::time::Duration::from_secs(2);
+        });
         for _ in 0..5 {
             c.add_node(NodeOpts::default()).await;
         }
@@ -1534,16 +1539,11 @@ async fn res008_app_quota() {
         let l = a.instances("q", "p").await.unwrap_or_default();
         let pending = l.iter().filter(|i| i.status == "Pending").count();
         let held = l.len() - pending;
-        let caps: Vec<_> = a
-            .events(0, &["capacity.required"])
-            .await
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|e| e.data.to_string().contains("\"q/") || e.data.to_string().contains("q/p"))
-            .collect();
+        // `q` is the only app: any `capacity.needed` is about it (the event names no app).
+        let caps: Vec<_> = a.events(0, &["capacity.needed"]).await.unwrap_or_default();
         let mh = max_held.load(Ordering::Relaxed);
         println!(
-            "SEED {seed} polls={} max_non_pending={mh} final_non_pending={held} pending={pending} capacity_required_for_q={} statuses={:?}",
+            "SEED {seed} polls={} max_non_pending={mh} final_non_pending={held} pending={pending} capacity_needed_for_q={} statuses={:?}",
             polls.load(Ordering::Relaxed),
             caps.len(),
             l.iter().map(|i| i.status.clone()).collect::<Vec<_>>()
@@ -1553,12 +1553,14 @@ async fn res008_app_quota() {
                 "seed {seed}: {mh} instances held at once (quota allows 4)"
             ));
         }
-        if held != 4 || pending != 2 {
+        // 1.1.0 rolls with one surge pod: next to the two replicas the quota keeps pending,
+        // the rollout to the new image may hold one more pending surge pod.
+        if held != 4 || !(2..=3).contains(&pending) || l.len() != 6 + (pending - 2) {
             bad.push(format!("seed {seed}: final held={held} pending={pending}"));
         }
         if !caps.is_empty() {
             bad.push(format!(
-                "seed {seed}: {} capacity.required events for q",
+                "seed {seed}: {} capacity.needed events for q",
                 caps.len()
             ));
         }

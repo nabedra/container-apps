@@ -20,8 +20,50 @@ use std::net::Ipv4Addr;
 
 /// The full policy table, installed atomically with removal of the startup guard.
 pub const TABLE: &str = "nca";
-const STARTUP_TABLE: &str = "nca_boot";
-const OVERLAY_AUTH_TABLE: &str = "nca_overlay_auth";
+pub(super) const STARTUP_TABLE: &str = "nca_boot";
+pub(super) const OVERLAY_AUTH_TABLE: &str = "nca_overlay_auth";
+/// A regular chain of the policy and the overlay authorization tables that no rule jumps to.
+/// Its one inert rule carries the fingerprint of the text the table was rendered from, so a
+/// daemon (a restarted one included) sees that the kernel already holds exactly that table
+/// and does not replace it (DECISIONS 50: start-up reconciles by difference).
+pub(super) const FINGERPRINT_CHAIN: &str = "fingerprint";
+const FINGERPRINT_PREFIX: &str = "nca ";
+
+/// 64-bit FNV-1a of `text`, as 16 hex digits.
+fn fingerprint_of(text: &str) -> String {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in text.bytes() {
+        h ^= u64::from(b);
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    format!("{h:016x}")
+}
+
+/// Closes a `table inet NAME {` definition rendered into `out` with the fingerprint chain of
+/// everything rendered so far, and returns that fingerprint.
+fn close_with_fingerprint(out: &mut String) -> String {
+    let fingerprint = fingerprint_of(out);
+    let _ = writeln!(
+        out,
+        "\tchain {FINGERPRINT_CHAIN} {{\n\t\taccept comment \"{FINGERPRINT_PREFIX}{fingerprint}\"\n\t}}\n}}"
+    );
+    fingerprint
+}
+
+/// The fingerprint in the output of `nft list chain inet TABLE fingerprint`, if any.
+pub(super) fn installed_fingerprint(listing: &str) -> Option<&str> {
+    let start = listing.find(&format!("comment \"{FINGERPRINT_PREFIX}"))?;
+    let rest = &listing[start + "comment \"".len() + FINGERPRINT_PREFIX.len()..];
+    let end = rest.find('"')?;
+    Some(&rest[..end])
+}
+
+/// Whether `table inet NAME` appears in the output of `nft list tables inet`.
+pub(super) fn lists_table(tables: &str, name: &str) -> bool {
+    tables
+        .lines()
+        .any(|line| line.split_whitespace().eq(["table", "inet", name]))
+}
 
 fn set<T: std::fmt::Display>(items: &[T]) -> String {
     if items.len() == 1 {
@@ -40,16 +82,41 @@ fn set<T: std::fmt::Display>(items: &[T]) -> String {
 
 /// The full ruleset text for `nft -f`.
 pub fn render(rules: &PolicySet) -> String {
-    render_rules(rules, None)
+    render_rules(rules, None).0
 }
 
-pub(super) fn render_linux(rules: &PolicySet, bridge: &str, overlay: &str) -> String {
-    render_rules(rules, Some((bridge, overlay)))
+/// The host's ruleset text and its fingerprint (the comment of the table's fingerprint chain).
+pub(super) fn render_linux(rules: &PolicySet, bridge: &str, overlay: &str) -> (String, String) {
+    let (text, fingerprint) = render_rules(rules, Some((bridge, overlay)));
+    (text, fingerprint.unwrap_or_default())
+}
+
+/// The start-up guards for the tables `installed` (the output of `nft list tables inet`)
+/// lacks, as one `nft -f` text (empty when nothing is missing). A daemon restart finds its
+/// earlier run's tables and leaves them serving (DECISIONS 50); after a host reboot or on a
+/// first start the overlay is closed and the bridge-only policy applies until the feed and
+/// the authorization task install the real ones.
+pub(super) fn render_startup_guards(
+    installed: &str,
+    block: Ipv4Net,
+    pod_cidr: Option<Ipv4Net>,
+    bridge: &str,
+    overlay: &str,
+) -> String {
+    let has = |name: &str| lists_table(installed, name);
+    let mut out = String::new();
+    if !has(OVERLAY_AUTH_TABLE) {
+        out.push_str(&render_overlay_authorization(overlay, &[], 0).0);
+    }
+    if !has(TABLE) {
+        out.push_str(&render_startup(block, pod_cidr, bridge));
+    }
+    out
 }
 
 /// Local workloads may use their own bridge while the current view is unavailable. An
 /// existing full policy remains installed until the feed replaces it.
-pub(super) fn render_startup(block: Ipv4Net, pod_cidr: Option<Ipv4Net>, bridge: &str) -> String {
+fn render_startup(block: Ipv4Net, pod_cidr: Option<Ipv4Net>, bridge: &str) -> String {
     let block = block.trunc();
     // Caddy uses host networking and can outlive the daemon. A reply with a current view
     // is required before it can proxy to remote pod addresses again.
@@ -82,11 +149,13 @@ pub(super) fn render_startup(block: Ipv4Net, pod_cidr: Option<Ipv4Net>, bridge: 
 
 /// A separate set bounds WireGuard traffic even while the daemon is stopped. The trusted
 /// control plane uses its own credentials and its prefixes have no worker lease deadline.
+/// Returns the text and its fingerprint (a worker prefix's timeout is part of it, so a
+/// renewal is applied; a set of control prefixes alone renders the same every time).
 pub(super) fn render_overlay_authorization(
     overlay: &str,
     prefixes: &[(Ipv4Net, bool)],
     worker_ms: u64,
-) -> String {
+) -> (String, String) {
     let mut out = format!(
         "table inet {OVERLAY_AUTH_TABLE}\ndelete table inet {OVERLAY_AUTH_TABLE}\ntable inet {OVERLAY_AUTH_TABLE} {{\n"
     );
@@ -127,11 +196,12 @@ pub(super) fn render_overlay_authorization(
         }
         let _ = writeln!(out, "\t}}");
     }
-    let _ = writeln!(out, "}}");
-    out
+    let fingerprint = close_with_fingerprint(&mut out);
+    (out, fingerprint)
 }
 
-fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> String {
+/// The text, and with `devices` (the host's ruleset) its fingerprint.
+fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Option<String>) {
     let cidr = rules.pod_cidr.trunc();
     let block = rules.block.trunc();
     let mut out = String::new();
@@ -182,6 +252,7 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> String {
     }
     let _ = writeln!(out, "\t\tct state established,related accept");
     let _ = writeln!(out, "\t\tip saddr != {block} accept");
+    imds_rule(&mut out, rules);
     let _ = writeln!(out, "\t\tip daddr != {cidr} accept");
 
     let mut icmp_pairs: BTreeSet<(Vec<Ipv4Addr>, Vec<Ipv4Addr>)> = BTreeSet::new();
@@ -246,8 +317,40 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> String {
     );
     let _ = writeln!(out, "\t\tip saddr {block} ip daddr != {cidr} masquerade");
     let _ = writeln!(out, "\t}}");
+    if devices.is_some() {
+        let fingerprint = close_with_fingerprint(&mut out);
+        return (out, Some(fingerprint));
+    }
     let _ = writeln!(out, "}}");
-    out
+    (out, None)
+}
+
+/// The instance metadata service.
+const IMDS: Ipv4Addr = Ipv4Addr::new(169, 254, 169, 254);
+
+/// (P8) Only handler runs reach the instance metadata service: from any other local pod a
+/// connection to it is refused. Placed after `ip saddr != {block} accept`, so it decides
+/// for this machine's pods only.
+fn imds_rule(out: &mut String, rules: &PolicySet) {
+    let block = rules.block.trunc();
+    let allowed: Vec<Ipv4Addr> = rules
+        .imds
+        .iter()
+        .copied()
+        .filter(|ip| block.contains(ip))
+        .collect();
+    if allowed.is_empty() {
+        let _ = writeln!(
+            out,
+            "\t\tip daddr {IMDS} reject with icmpx type admin-prohibited"
+        );
+    } else {
+        let _ = writeln!(
+            out,
+            "\t\tip daddr {IMDS} ip saddr != {} reject with icmpx type admin-prohibited",
+            set(&allowed)
+        );
+    }
 }
 
 fn guard_ingress(out: &mut String, cidr: Ipv4Net, block: Ipv4Net, bridge: &str, overlay: &str) {

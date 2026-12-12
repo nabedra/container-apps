@@ -46,7 +46,9 @@ async fn cluster_tokens_verify_across_ingress_and_reject_wrong_scope() {
     }
     let initialized = cluster.init(0).await;
     for index in 1..6 {
-        cluster.join(index).await;
+        // 1.1.0: node 5 must be a controller outside the Raft group (a relaying member); an
+        // ordinary `join(5)` now enrols a worker, which serves no admin API.
+        cluster.join_as(index, "join-control-plane").await;
     }
     cluster.wait_voters(3).await;
     let leader = cluster.leader().await;
@@ -71,8 +73,16 @@ async fn cluster_tokens_verify_across_ingress_and_reject_wrong_scope() {
     let expected = admin.get(&continuation).await.unwrap();
     let mut relayers = 0;
     let mut learners = 0;
+    // Still needed in 1.1.0: this test uses the legacy `/v1` admin API, which `api/admin.rs`
+    // still gates on a bearer for a controller outside the Raft group (the keyless relay
+    // exists for `/v2` only; see v2_local_socket.rs). Same check as review_member_relays.
+    let (_, bearer) = admin.create_token("admin", None, None).await.unwrap();
     for i in 0..6 {
-        let endpoint = cluster.admin_of(i);
+        let endpoint = if cluster.nodes[i].cluster().group_state().is_none() {
+            Admin::tls(cluster.nodes[i].listen(), Some(&bearer))
+        } else {
+            cluster.admin_of(i)
+        };
         wait_until(LONG, "endpoint reads the applied apps", || async {
             (endpoint.revision().await.ok() == Some(revision)).then_some(())
         })
@@ -260,6 +270,8 @@ async fn cluster_tokens_verify_across_ingress_and_reject_wrong_scope() {
                 machine_prefix: 24,
                 restore: Some(snapshot),
                 restore_authority: Some(restore_authority),
+                admin_sans: Vec::new(),
+                reserve: Default::default(),
             },
         )
         .await;

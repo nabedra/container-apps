@@ -57,7 +57,7 @@ jobs:
         working-directory: daemon
         run: |
           set -o pipefail
-          runner=(cargo test --locked --features integration-faults --test machine_suspicion_events)
+          runner=(cargo test --locked --features "integration-faults,legacy-v1" --test machine_suspicion_events)
           out="$RUNNER_TEMP/suspicion-review/runtime.log"
           case "$MODE" in
             candidate)

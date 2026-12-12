@@ -13,7 +13,7 @@ export PERF_ARTIFACTS="${PERF_ARTIFACTS:-$WORK}"
 results="$PERF_ARTIFACTS/perf004.tsv"
 printf 'product\trun\tstep\tseconds\n' >"$results"
 trap teardown EXIT
-LIVE_IMAGES=("$CADDY_IMAGE")
+LIVE_IMAGES=("$CADDY_IMAGE" "$RESOLVER_IMAGE")
 
 # One wall clock shared by the client and machines. Poll intervals remain outside the
 # administrative requests' durations and no filesystem access occurs in the timed setup.

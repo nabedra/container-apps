@@ -1,185 +1,547 @@
 # Nabedra Container Apps
 
-Nabedra Container Apps is a lightweight container orchestrator, a simpler alternative to Kubernetes. Every machine runs the same daemon. No machine is permanently privileged, the cluster keeps its own state, and the client you deploy from can disconnect at any time, even in the middle of a rollout.
+Nabedra Container Apps runs containers on your own Linux machines. You declare apps (an image,
+how many pods, a domain, volumes, secrets) and the machines decide where each pod runs, start
+it, keep it healthy and route traffic to it. It is for teams that want one program per machine
+instead of a separate control plane, and want to describe their infrastructure in Python.
 
-It comes as two products:
+It comes in two parts:
 
-- **`nca`**, a Rust daemon with a built-in CLI. You install it on every machine. It handles membership, consensus, scheduling, containers, networking, routing, jobs and events.
-- **`nabedra_container_apps`**, a Python SDK with no dependencies outside the standard library. It describes the infrastructure you want and administers a running cluster. It schedules nothing, runs no containers and keeps no state file.
+- **`nca`**: one binary, installed on every machine. It is the daemon (membership, replicated
+  state, scheduling, Docker containers, a WireGuard network between machines, routes through
+  Caddy, events) and the command line.
+- **`nabedra_container_apps`**: a Python SDK (Python 3.11 or later, standard library only) that
+  declares apps and administers a cluster from any computer. It runs nothing itself and keeps no
+  state file.
 
-The CLI and the SDK are two clients of one admin API: HTTP/1.1 and JSON over TLS, with a bearer token.
+Both are clients of the same admin API (version 2): JSON over HTTPS, with one endpoint and one
+API key.
 
-## Install
+## Quickstart
 
-On every machine, use Linux with systemd, Docker Engine, nftables, kernel WireGuard support, and the `wg` command from `wireguard-tools`. Permit traffic between the machines' advertised addresses on WireGuard UDP 51820 as well as the daemon's TCP and UDP port (7400 by default). `wireguard_port` in `/etc/nca/config.json` changes the local WireGuard port and is advertised to peers automatically.
+This takes two Linux machines, `10.0.1.10` and `10.0.1.11` (replace them with yours), and a
+computer with Python 3.11. Check [Requirements](#requirements-and-limits) first.
+
+### 1. Install `nca` on both machines
+
+Download the binary for the machine's architecture (`nca-linux-amd64` or `nca-linux-arm64`)
+from the GitHub release, check it and install it:
 
 ```sh
-cargo install nabedra-container-apps     # installs the nca binary
+curl -fLO https://github.com/nabedra/container-apps/releases/download/v1.1.0/nca-linux-amd64
+curl -fLO https://github.com/nabedra/container-apps/releases/download/v1.1.0/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
+sudo install -m 0755 nca-linux-amd64 /usr/local/bin/nca
+sudo nca install
 ```
 
-On the machine you administer from (Python 3.9 or later, any OS):
+`nca install` writes the systemd unit and starts the daemon, not yet part of any cluster.
+With Rust 1.94.1 or later you can build it instead: `cargo install nabedra-container-apps --locked`.
+
+### 2. Create the cluster on the first machine
+
+```sh
+sudo nca init --name demo --advertise 10.0.1.10:7400
+```
+
+```text
+initialised cluster 3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10
+machine         00000000000000a1
+ca fingerprint  ...
+api key         nca_v1.eyJ2ZXJzaW9uIjox...
+```
+
+The API key is printed once: store it now. It carries the cluster's CA certificate, so it is
+the only thing a client needs besides the address. `nca init` also saves it as the current CLI
+context of `root` on this machine, so the `sudo nca ...` commands below work there. The first
+machine is a controller and serves the cluster's routes (ingress).
+
+### 3. Join the second machine
+
+On the first machine, issue a join token (one use, valid 15 minutes):
+
+```sh
+sudo nca machine invite > join-token
+```
+
+Copy `join-token` to the second machine and join:
+
+```sh
+sudo nca join --peer 10.0.1.10:7400 --token-stdin < join-token
+rm join-token
+```
+
+Back on the first machine, `sudo nca machines` lists both machines as `active`. Each one
+measured its own CPU, memory and disk when it joined.
+
+### 4. Deploy an app from Python
+
+On your computer:
 
 ```sh
 pip install nabedra-container-apps
+export NCA_API_KEY='nca_v1....'          # the key from step 2
 ```
-
-## How it works
-
-1. **Install.** `sudo nca install` writes the systemd unit and starts the daemon, uninitialised.
-2. **Init.** On the first machine, `sudo nca init --name production --advertise 10.0.1.10:7400` creates the cluster CA, the cluster keys, a one-voter Raft group and an admin token.
-3. **Join.** An administrator issues `nca token create --scope join` for an ordinary worker or `nca token create --scope join-control-plane` for a trusted controller. On each new machine, run `sudo nca join --peer 10.0.1.10:7400 --token-stdin` with the appropriate token. Only trusted controllers are eligible to become Raft voters or standbys. The cluster uses one voter until three trusted controllers have joined, then three voters plus up to two standbys.
-4. **Connect.** From a laptop, connect with one or more control-plane endpoints and the admin token. One reachable endpoint is enough.
-5. **Apply.** `cluster.apply(blueprint)` commits a new blueprint revision and returns. The leader schedules the instances. Each machine sees its own instances, pulls the images and starts the containers. Readiness opens DNS and the Caddy routes.
-
-### Cut over from a legacy cluster
-
-Schedule a maintenance window, stop and fence the old deployment, and block its VXLAN UDP port between machines (4789 by default). Install WireGuard support and initialise a fresh cluster. Enrol controllers explicitly, reapply the blueprints, and provision newly issued application secrets and registry credentials. Withdraw the old admin and join tokens and update clients to trust the new cluster CA. Legacy databases and backups created before separate worker trust require a fresh deployment.
-
-Each machine keeps its own WireGuard private key under its local data directory (`/var/lib/nca/overlay.key` by default, mode `0600`). To rotate it, stop `nca` on that machine, move the current key into restricted storage, and start `nca`. It generates and publishes a replacement. Traffic to that machine can pause while peers apply the update.
-
-### Restore a backup
-
-Keep the current restore authority and its SHA-256 in protected deployment storage outside the backup. Export an updated authority from a healthy control-plane voter after a trust change. Use that independently maintained SHA-256 when recovering, even when the data backup is older.
-
-```sh
-nca cluster backup cluster.db
-nca --json cluster restore-authority current-restore.json
-sudo nca init --name recovered --advertise 10.0.1.10:7400 --restore cluster.db \
-  --restore-authority current-restore.json --restore-authority-sha256 "$CURRENT_AUTHORITY_SHA256"
-```
-
-Stop and fence the old deployment before serving from the restored cluster. Restore keeps the cluster ID, workload configuration and vault data, and issues fresh signing roots and an admin token. Recreate client contexts and re-enrol machines with fresh identities and tunnel keys. Previous placements remain fenced until the operator verifies that the old containers stopped. Volumes on former machines require operator recovery.
-
-## Example
 
 ```python
-from nabedra_container_apps import (
-    App, Blueprint, Cluster, Connection, Credentials, HealthCheck, Lifecycle,
-    Mount, Placement, Pod, Resources, Route, Secret, Volume, Job, Cron,
-)
+import os
+from nabedra_container_apps import App, Cluster, PodSpec, Route
 
 web = App(
     "web",
-    placement=Placement(strategy="spread"),
-    secrets={"DATABASE_PASSWORD": Secret("db-password")},
-    volumes=[Volume("cache", type="ephemeral")],
-    pods=[
-        Pod(
-            "api",
-            image="ghcr.io/acme/api:1.4.2",
-            replicas=2,
-            resources=Resources(cpu=0.5, memory="512Mi"),
-            ports=[8080],
-            mounts=[Mount("cache", "/var/cache/api")],
-            readiness=HealthCheck.http("/healthz", port=8080),
-            lifecycle=Lifecycle(on_drain=["/app/drain"], grace_period="30s"),
-        ),
-        Pod("worker", image="ghcr.io/acme/worker:1.4.2", depends_on=["api"]),
-    ],
-    routes=[Route("public", domain="app.example.com", target="api:8080")],
-    jobs=[Job("cleanup", image="ghcr.io/acme/api:1.4.2", command=["/app/cleanup"], timeout="10m")],
-    crons=[Cron("nightly-cleanup", schedule="0 3 * * *", job="cleanup", concurrency="forbid")],
+    pod_spec=PodSpec(image="nginx:stable-alpine", port=80, health="/"),
+    scale=2,
+    routes=[Route("web.example.test", https=False)],
 )
-blueprint = Blueprint(
-    apps=[web],
-    connections=[Connection(source="web/worker", target="web/api", ports=[8080])],
-)
-blueprint.validate()                      # names, references, durations and sizes, client-side
 
-cluster = Cluster.connect(
-    ["10.0.1.10:7400", "10.0.1.11:7400", "10.0.1.12:7400"],
-    Credentials.from_token(admin_token, ca="cluster-ca.pem"),
-)
-cluster.secrets.set("db-password", db_password)   # the value never appears in a blueprint
-
-print(cluster.plan(blueprint).changes)    # what would change; mutates nothing
-revision = cluster.apply(blueprint)       # commits a revision and returns
-cluster.wait_ready(timeout="5m")
-
-api = cluster.apps.get("web").pods.get("api")
-api.scale(4)
-for instance in api.instances():
-    print(instance.name, instance.machine_id, instance.status)
-
-for event in cluster.watch(events=["pod.ready", "pod.failed"]):
-    print(event.type, event.data)
+with Cluster("10.0.1.10:7400", api_key=os.environ["NCA_API_KEY"]) as cluster:
+    deployment = cluster.apps.deploy(web)
+    print(deployment.action, deployment.revision)   # created 1
+    deployment.wait_ready(timeout="5m")
 ```
 
-`blueprint.save("blueprint.json")` writes the same JSON that `nca blueprint apply` reads and `GET /v1/blueprint` returns. Every write the SDK sends carries an `Idempotency-Key`, so retrying after a lost answer (`UnknownOutcomeError`) is safe. `expected_revision=` makes an apply fail with `ConflictError` if someone else committed a revision first.
+`deploy()` returns once the cluster has committed the declaration; `wait_ready()` waits until
+both pods pass their health check. Your computer must reach `10.0.1.10` on TCP 7400.
 
-## CLI equivalents
+### 5. Or deploy the same app from a JSON file
 
-```sh
-nca blueprint plan blueprint.json
-nca blueprint apply blueprint.json [--expected-revision N] [--prune]
-nca blueprint history
-nca blueprint rollback 3
-nca secret set db-password < password.txt
-nca pod scale web/api --replicas 4
-nca pod logs web/api/0 --follow
-nca machines list
-nca machine drain 0000000000000002
-nca events watch
-nca token create --scope read --ttl 24h
-```
-
-Every command accepts `--json`. The daemon commands (`install`, `init`, `join`, `status`, `logs`) talk to the local daemon over `/run/nca/nca.sock`. All the others use the admin API, locally or through a context (`nca context add NAME --endpoint ADDR`). The SDK reads the same contexts (`Cluster.load_profile(name)`).
-
-## Cron recovery after an outage
-
-Crons normally replay unresolved scheduled times in order. If an operator wants to coalesce a backlog, a recovery cutoff records only the latest unresolved scheduled time through that cutoff and applies the cron's concurrency policy. Already committed occurrences and runs stay in place.
-
-Read the current fence and choose a Unix-millisecond cutoff at least 5 seconds behind the leader's time. Use the same values when retrying after an unknown result.
-
-```sh
-nca --json crons recovery web/nightly-cleanup
-nca --json crons recover web/nightly-cleanup --cutoff 1796585040000 \
-  --version 17 --resume-cursor 1796584800000 --floor 1796584800000
-nca --json crons recovery web/nightly-cleanup --version 17 --cutoff 1796585040000
-```
-
-The numeric fence values above are examples. Copy the current version, resume cursor and floor from the first command. If normal replay wins the race, the stale write conflicts. Refresh the fence and decide whether to cover the remaining window.
-
-The equivalent API reads are `GET /v1/apps/web/crons/nightly-cleanup/recovery` and the same route with `?version=17&cutoff=1796585040000` for a saved receipt. To write, send the following JSON to `POST /v1/apps/web/crons/nightly-cleanup:recover`. Use an `Idempotency-Key` when retrying an HTTP request.
+A `-f` file holds the JSON that `App.to_dict()` writes; fields you leave out take their
+defaults. Save this as `web.json` on the first machine:
 
 ```json
 {
-  "cutoff": 1796585040000,
-  "fence": { "version": 17, "resume_cursor": 1796584800000, "floor": 1796584800000 }
+  "id": "web",
+  "pod_spec": {"image": "nginx:stable-alpine", "port": 80, "health": "/"},
+  "scale": 2,
+  "routes": [{"domain": "web.example.test", "path": "/", "https": false}]
 }
 ```
 
-Read tokens can inspect fences and receipts. Recovery and activation require an admin token or local administrator access on the Unix socket. Fresh clusters enable ordered replay during initialization. For an existing cluster, upgrade every admitted voter and learner and prevent old binaries from rejoining. Then read `nca crons replay-status` and run `nca crons activate-replay --membership-idx INDEX` with the returned index.
+```sh
+sudo nca app deploy -f web.json --wait 5m
+```
 
-## Features
+The declaration is the same as the Python one, so if you already ran step 4 the deploy reports
+`unchanged`: nothing new is committed and nothing restarts.
 
-- Machine install, init, join and leave. SWIM membership, Raft-replicated state (OpenRaft on SQLite), and control-plane backup and restore (`nca cluster backup FILE`, `nca init --restore FILE`).
-- Blueprint plan, apply, history and rollback.
-- Apps, pods, scaling and rolling updates. Health checks, lifecycle hooks and `depends_on`.
-- A scheduler that handles resources, pack and spread, isolation, selectors and distinct machines.
-- The Docker runtime, private registries (username with a password or a token) and logs.
-- A routed WireGuard overlay for cross-host pod and Caddy upstream traffic, internal DNS (`<pod>.<app>.internal`), `Connection` policies enforced with nftables, and public routes with HTTPS through Caddy.
-- Secrets. Local and operator-mounted shared volumes. Jobs, crons and events.
-- Planned but cut first if time runs short: machine autoscaling requests, custom roles, `exec`, cells as placement domains, cluster webhooks and pod autoscaling. When a cluster does not ship one of these, the SDK call raises `UnavailableError`.
+### 6. See it running and reach the route
 
-## Limitations
+```sh
+sudo nca app status web     # desired, ready and pending pods, state
+sudo nca app pods web       # each pod, its machine and status
+curl -H 'Host: web.example.test' http://10.0.1.10/
+```
 
-- **Trust model.** Trusted control-plane hosts hold the signing and vault keys and can decrypt the cluster's secrets. Workers use a locally generated certificate key and receive only secret versions pinned to their current allocations, over mutual TLS. Worker caches use per-machine encryption keys. A worker can retain values it received while authorized. SWIM uses per-machine packet signatures. Receivers require quorum-backed worker authorization for RPC, gossip and WireGuard and may rely on a cached grant only until its original deadline, at most 15 minutes. Admin tokens are stored hashed, and secret values are encrypted before they enter the Raft log.
-- **One Raft group.** The whole cluster is a single consensus group. A cell is only a placement domain inside it. Per-machine cost does not grow with cluster size, but the leader's scheduling throughput and view fan-out set a ceiling that has not been measured. The test suite covers 2,000 members for membership and 200 machines with 5,000 instances for the control plane. Larger sizes are unverified.
-- **Failure handling.** Instances without persistent volumes are rescheduled after a machine has been unreachable for 60 s. Instances with a persistent volume are never moved automatically. They show `Unknown` until the operator runs `nca machine leave --force`.
-- **Deferred features.** Independent Raft groups per cell, cross-cell routing and quotas. Volume snapshots, named networks and cloud block-storage drivers. GPU scheduling and interactive `exec`. Registry credential providers (ECR, ACR, GAR). Wake from zero replicas on request. Shared certificate storage across ingress machines. Rolling daemon upgrades with mixed versions. A remote CLI on macOS and Windows. The SDK handles remote administration from any OS.
+`curl` returns the nginx welcome page through the first machine's ingress. For a real domain,
+point its DNS at an ingress machine and leave `https` at its default (`True`) to get a
+certificate automatically.
 
-## Guarantees
+### 7. Scale it
 
-The guarantees and the tests that check them are in [`docs/guarantees.md`](docs/guarantees.md), the test rubrics and their evidence are under [`docs/testing/`](docs/testing/), and the plan is [`plans/1.0.0.md`](plans/1.0.0.md).
+The pod count is part of the declaration: deploy again with a new `scale`.
+
+```python
+web = App(
+    "web",
+    pod_spec=PodSpec(image="nginx:stable-alpine", port=80, health="/"),
+    scale=3,
+    routes=[Route("web.example.test", https=False)],
+)
+cluster.apps.deploy(web).wait_ready()
+```
+
+With the CLI, change `"scale": 2` to `3` in `web.json` and run `sudo nca app deploy -f web.json`.
+Scaling starts or stops pods; it does not restart the others.
+
+### 8. Give it a secret
+
+Secret values are read from stdin and never returned by any command:
+
+```sh
+printf '%s' 'hello from a secret' | sudo nca secret set greeting --value-stdin
+```
+
+Reference the secret by name in the pod's environment:
+
+```python
+from nabedra_container_apps import Secret
+
+web = App(
+    "web",
+    pod_spec=PodSpec(
+        image="nginx:stable-alpine",
+        port=80,
+        health="/",
+        env={"GREETING": Secret("greeting")},
+    ),
+    scale=3,
+    routes=[Route("web.example.test", https=False)],
+)
+cluster.apps.deploy(web).wait_ready()
+```
+
+In JSON the reference is `"env": {"GREETING": {"secret": "greeting"}}`. Changing the
+environment rolls the pods out one at a time: a new pod starts and becomes ready before an old
+one is retired.
+
+### 9. Read the logs
+
+```sh
+sudo nca app logs web --tail 20
+sudo nca app logs web --follow
+```
+
+From Python: `for line in cluster.apps.logs("web", tail=20): print(line.pod_id, line.message)`.
+
+To remove the app: `sudo nca app remove web`.
+
+## Concepts
+
+### Machines and roles
+
+Machines are not declared. A host joins with a token, measures its CPU, memory, disk and
+architecture, and the cluster tracks what is allocatable, allocated and available on it.
+**Controllers** hold the replicated cluster state and vote on changes; join three so the
+cluster keeps accepting changes when one fails. **Workers** only run pods. A worker token can
+never make a controller.
+
+```sh
+sudo nca machine invite --role controller            # token for a controller
+sudo nca machine invite --label capacity_type=spot   # worker token; the host gets this label
+sudo nca join --peer 10.0.1.10:7400 --token-stdin --reserve-memory 1Gi < join-token
+```
+
+Each machine keeps a system reservation (by default 0.25 cores, 512Mi plus 5% of memory and
+10% of disk); `--reserve-cpu`, `--reserve-memory` and `--reserve-disk` on `nca init` and
+`nca join` change it. Labels never affect scheduling: they are for filtering and prices.
+
+### Apps and pod specs
+
+An `App` is one independently scalable workload, identified by an `id` you choose. Its
+`PodSpec` is what runs in each pod: the image, the port it listens on (also injected as
+`$PORT`), the CPU and memory it reserves, the environment, the command and the health check
+path.
+
+```python
+App(
+    "api",
+    pod_spec=PodSpec(
+        image="ghcr.io/acme/api:1.4.2",
+        port=8080,
+        cpu=0.5,
+        memory="512Mi",
+        max_memory="1Gi",          # may burst above the reservation
+        command=["/app/server", "--log-json"],
+        health="/health",          # GET /health?probe=ready and ?probe=live
+    ),
+    scale=3,
+    labels={"team": "core"},
+)
+```
+
+`deploy()` is an upsert: it never deletes an app you did not pass; `apps.remove()` does.
+Deploying an identical declaration is a no-op. Image tags are pinned to a digest at the first
+deploy; `deploy(app, refresh_images=True)` resolves them again. `cluster.deploy(api, worker)`
+commits several apps atomically, and `expected_revision=` makes it fail with `ConflictError` if
+someone else changed the cluster since you read its revision. There is no placement
+configuration: the scheduler places each pod where it fits, on an architecture its image
+supports, near its data, spread across machines and zones.
+
+### Rollouts
+
+Every deploy that changes the pods (image, environment, command, resources, volumes) is a
+rolling update with fixed rules: start one new pod, wait until it is ready and has stayed
+healthy for 10 seconds, send it traffic, retire one old pod, repeat. If the new pods are not
+healthy within 10 minutes, or crash-loop, the rollout stops with the old pods still serving and
+the deployment reports `failed`. Apps with a persistent volume roll out stop-then-start, one
+slot at a time.
+
+```python
+history = cluster.apps.history("api", limit=5)          # newest first
+cluster.apps.rollback("api", history[1].id).wait_ready()
+cluster.apps.restart("api")                             # new pods, same declaration
+cluster.apps.stop("api")                                # pods stop; declaration and data stay
+cluster.apps.start("api")
+```
+
+### Scaling and autoscaling
+
+`scale` is a fixed pod count or an `Autoscale` policy that the cluster runs. Without rules it
+targets 70% CPU of the reservation.
+
+```python
+from nabedra_container_apps import Autoscale, Metric
+
+App(
+    "api",
+    pod_spec=PodSpec(image="ghcr.io/acme/api:1.4.2", cpu=0.5, memory="512Mi"),
+    scale=Autoscale(min=2, max=20, rules=[Metric.cpu(target=70), Metric.memory(target=80)]),
+)
+```
+
+`Metric.custom(name, target=...)` scales on your own metric, scraped from the pod's
+`metrics_port` or pushed with `cluster.apps.metrics_push()`. Pods that do not fit anywhere stay
+pending; the cluster never waits for machines when it scales an app.
+
+### Routes and connections
+
+A `Route` serves an app on a domain through Caddy on the ingress machines, with a certificate
+issued automatically (`https=True`), a certificate from Caddy's own CA (`"internal"`) or plain
+HTTP (`False`). Only ready pods receive traffic.
+
+Inside the cluster, `<app-id>.internal` resolves to an app's ready pods. Traffic between apps is
+denied until a `Connection` allows it:
+
+```python
+from nabedra_container_apps import Connection
+
+cluster.connections.deploy(Connection("web", "api"))   # web may reach api.internal
+cluster.connections.deploy(Connection("api", "db"))    # id "api->db/tcp"
+```
+
+```sh
+sudo nca connection deploy web api
+sudo nca connection list --app api
+```
+
+### Volumes
+
+Volumes are declared inside an app, keyed by the path they mount at. `ephemeral` volumes live
+as long as their pod; `persistent` volumes belong to one replica slot and survive restarts,
+rollouts and redeploys; `shared` volumes are one NFS export mounted by every pod of the app.
+
+```python
+from nabedra_container_apps import Volume
+
+App(
+    "db",
+    pod_spec=PodSpec(image="postgres:16", port=5432, memory="2Gi"),
+    volumes={"/var/lib/postgresql/data": Volume("pgdata", type="persistent", size="50Gi")},
+)
+```
+
+Without a volume handler, a persistent volume is a directory on the machine's local disk and
+its pod always runs on that machine; shared volumes need a handler. With a handler for
+`volume.*` events, your code creates and attaches cloud disks (EBS, EFS) and answers with
+`cluster.volumes.ready()`. Removing a volume keeps its data unless it was declared with
+`retain=False`. `sudo nca volume status db pgdata` shows each slot.
+
+### Secrets and registries
+
+Secrets are stored encrypted and referenced by name; no call returns a value. Changing a
+secret's value rolls out the apps that use it. Private images pull with the registry login
+whose host matches the image.
+
+```python
+cluster.secrets.set("db-password", os.environ["DB_PASSWORD"])
+cluster.registries.set("ghcr.io", username="acme-bot", password=os.environ["GHCR_TOKEN"])
+print(cluster.registries.test("ghcr.io").ok)
+```
+
+```sh
+sudo nca registry set ghcr.io --username acme-bot --password-stdin < ghcr-token
+```
+
+### Crons
+
+A `Cron` runs a pod on a schedule (an interval such as `"5m"` or a five-field expression) or,
+with no schedule, only when you trigger it. A run succeeds when its process exits 0.
+
+```python
+from nabedra_container_apps import Cron
+
+cluster.crons.deploy(Cron(
+    "nightly-report",
+    pod_spec=PodSpec(image="ghcr.io/acme/report:2.1", command=["python", "report.py"]),
+    schedule="0 3 * * *",
+    timezone="Europe/Madrid",
+    retries=2,
+))
+cluster.crons.deploy(Cron("migrate", pod_spec=PodSpec(image="ghcr.io/acme/api:1.4.2", command=["/app/migrate"])))
+run = cluster.crons.runs.trigger("migrate")
+print(cluster.crons.runs.wait(run.id, timeout="10m").state)
+```
+
+```sh
+sudo nca cron trigger migrate
+sudo nca cron runs migrate
+```
+
+Occurrences missed while the cluster had no scheduler are skipped, not replayed. Every
+occurrence and every trigger is a run of its own, also while earlier runs are still going.
+
+### Handlers and machine autoscaling
+
+A `Handler` starts a small pod you specify for each matching cluster event, with the event in
+`NCA_EVENT` and a short-lived API key in `NCA_API_KEY`. Handler runs go on controllers, one at
+a time per app. This is how machines are added and removed: the cluster emits
+`capacity.needed` when pods have been pending for lack of room for 30 seconds and
+`machine.idle` when a worker could be removed, and your handler calls the cloud.
+
+```python
+from nabedra_container_apps import Handler
+
+infra = PodSpec(image="ghcr.io/acme/infra:1.0", cpu=0.1, memory="128Mi")
+cluster.deploy(App(
+    "infra",
+    handlers=[
+        Handler("capacity.needed", pod_spec=infra),
+        Handler("machine.idle", pod_spec=infra),
+        Handler("volume.*", pod_spec=infra),
+    ],
+))
+```
+
+```python
+# infra.py, the command of the handler image
+from nabedra_container_apps import Cluster, Event
+
+event = Event.from_env()
+cluster = Cluster.from_env()
+if event.type == "capacity.needed" and event.data["joining"] == 0:
+    token = cluster.machines.invite(max_uses=1)
+    ...  # boot an instance with token.bootstrap as its user data
+elif event.type == "machine.idle":
+    cluster.machines.drain(event.data["machine_id"])
+    ...  # terminate the instance
+    cluster.machines.remove(event.data["machine_id"])
+```
+
+`token.bootstrap` is a shell script that installs `nca` and joins the host. The daemon holds no
+cloud credentials and never creates or terminates hosts. A reference handler for EC2, EBS and
+EFS is in [`aws-handler/`](aws-handler/README.md).
+
+### Events and webhooks
+
+Every committed change is an event (`app.ready`, `pod.failed`, `machine.joined`, `run.failed`,
+...). Read them as a stream, or push them to an HTTPS URL with a signed webhook:
+
+```python
+from nabedra_container_apps import Secret, Webhook
+
+with cluster.watch(events=["app.*", "pod.failed"]) as watch:
+    for event in watch:
+        print(event.id, event.type, event.data)
+        break
+
+cluster.secrets.set("ops-webhook-key", os.environ["WEBHOOK_KEY"])
+cluster.webhooks.deploy(Webhook(
+    "ops", url="https://hooks.example.com/nca", events=["app.*"], secret=Secret("ops-webhook-key"),
+))
+```
+
+```sh
+sudo nca events --follow --types 'app.*,pod.failed'
+```
+
+A receiver checks each delivery with `nabedra_container_apps.webhook.verify(body, headers,
+secret=...)`. Deliveries are at least once: deduplicate by `event.id`. Events are kept 7 days.
+
+### Usage and costs
+
+Every machine measures the CPU, memory and disk that each app, cron and volume reserves and
+uses, per day. Declare prices and read costs grouped by any label:
+
+```python
+from datetime import date
+from nabedra_container_apps import Price, PriceSheet
+
+cluster.prices.deploy(PriceSheet(rules=[
+    Price(match={"capacity_type": "spot"}, cpu_core_hour="0.012", memory_gib_hour="0.0016"),
+    Price(cpu_core_hour="0.040", memory_gib_hour="0.0050", disk_gib_month="0.10"),
+]))
+for row in cluster.usage.costs(date(2026, 12, 1), date(2026, 12, 9), group_by=["label:team"]):
+    print(row.group, row.total, row.currency)
+```
+
+```sh
+sudo nca usage --start 2026-12-01 --end 2026-12-09 --group-by app_id
+sudo nca costs --start 2026-12-01 --end 2026-12-09 --group-by label:team
+```
+
+Costs are computed when you read them, so a new price sheet re-prices past usage. Usage rows are
+kept 400 days.
+
+### Backup and restore
+
+A backup holds the cluster state: declarations and their history, secrets, registry logins,
+usage, events and run history. It does not hold the data in volumes.
+
+```sh
+sudo nca cluster backup --out cluster.db
+sudo nca cluster restore-authority --out authority.json     # prints its SHA-256
+```
+
+Keep `authority.json` and its SHA-256 apart from the backup. To restore, start a new cluster on
+a fresh machine:
+
+```sh
+sudo nca init --name demo --advertise 10.0.1.20:7400 --restore cluster.db \
+  --restore-authority authority.json --restore-authority-sha256 "$AUTHORITY_SHA256"
+```
+
+The restored cluster has a new CA and prints a new API key; every key and token issued before
+the backup is refused, and every other machine joins again with a new token. A backup that was
+changed or damaged is refused before anything is written.
+
+## CLI at a glance
+
+Admin commands use the current context (`nca context add NAME --endpoint HOST:7400
+--api-key-stdin`, `nca context use NAME`), or the local socket on a controller. `--json`
+prints the API's response body. Secrets, passwords and keys are read only from stdin.
+
+| Area | Commands |
+|---|---|
+| This machine | `nca install`, `uninstall [--purge]`, `status`, `start`, `stop`, `restart`, `logs`, `version` |
+| Cluster | `nca init`, `join`, `cluster status`, `cluster resources`, `cluster backup`, `cluster restore-authority`, `events` |
+| Contexts | `nca context add`, `use`, `list` |
+| Machines | `nca machines [--label k=v] [--status S]`, `machine get`, `label ID k=v k-`, `drain ID [--timeout D]`, `remove ID [--force]`, `invite [--role R] [--label k=v] [--expires-in D] [--max-uses N]`, `leave` |
+| Apps | `nca apps`, `app get`, `status`, `pods`, `logs`, `history`, `deploy -f FILE [--wait D]`, `start`, `stop`, `restart`, `rollback ID REV`, `remove` |
+| Crons | `nca crons`, `cron get`, `deploy -f FILE`, `remove`, `pause`, `resume`, `trigger`, `runs`, `run get`, `run cancel`, `run logs` |
+| Access | `nca token create --scope S`, `token list`, `token revoke`; `secret set`, `rotate`, `list`, `get`, `remove`; `registry set`, `list`, `get`, `remove`, `test` |
+| Network | `nca connection list`, `get`, `deploy`, `remove` |
+| Storage | `nca volumes [--app A]`, `volume status APP NAME` |
+| Usage | `nca usage`, `costs`, `prices get`, `prices deploy -f FILE`, `prices remove` |
+
+Cluster webhooks, handlers and app autoscaling policies are declared from Python, or with the
+JSON they write (`nca app deploy -f`).
+
+## Requirements and limits
+
+- **Machines**: Linux with systemd, Docker Engine, nftables, kernel WireGuard support and `wg`
+  from `wireguard-tools`; x86_64 or arm64. The release binaries need glibc 2.35 or later. Every
+  machine runs the same `nca` version: a daemon refuses peers of another minor version, so
+  there are no rolling upgrades across versions.
+- **Network**: between machines, TCP and UDP 7400 (API, calls between machines, membership)
+  and UDP 51820 (WireGuard). Ingress machines take TCP 80 and 443. Clients reach a controller
+  on TCP 7400; the admin certificate covers the advertised IP and the names given with
+  `--admin-san` at `nca init`.
+- **Clients**: the CLI runs on Linux. The SDK runs anywhere with Python 3.11 or later.
+- **Data**: a local persistent volume stays on its machine: if the machine is lost, its slot
+  waits rather than starting with empty data. Volume snapshots are not taken; snapshot cloud
+  disks with your own tooling.
+- **Not supported**: interactive `exec` into a container, GPU scheduling, several containers in
+  one pod, waking an app from zero pods on a request, custom roles (scopes are `admin`, `read`,
+  `infrastructure`, `join-as-worker`, `join-as-controller`), automatic registry logins for ECR,
+  ACR or GAR, changing the admin certificate names after `nca init`, and managing external DNS
+  or load balancers.
+
+## More
+
+- [Python SDK](sdk/python/README.md): every collection and method.
+- [Admin API v2](docs/api/v2.md): the wire contract, every endpoint, event payloads and the CLI.
+- [Documentation](https://github.com/nabedra/docs/tree/main/container-apps): guides,
+  troubleshooting and references (the Container Apps pages of the Nabedra docs site).
+- [AWS handler](aws-handler/README.md): EC2 machine autoscaling and EBS/EFS volumes.
 
 ## Repository layout
 
 ```text
 daemon/        Rust daemon and CLI (crate nabedra-container-apps, binary nca)
 sdk/python/    Python SDK (nabedra-container-apps on PyPI)
-scripts/live/  Three-machine live check
-plans/         Design plans
+aws-handler/   Reference handler for EC2, EBS and EFS
+docs/api/      Admin API v2 contract
+plans/1.1.0/   Interface specification
 ```
 
 ## License

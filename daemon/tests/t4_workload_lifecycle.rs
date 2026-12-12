@@ -391,7 +391,8 @@ async fn workload_lifecycle() {
     );
     for m in [3, 4] {
         assert!(
-            dns_of(&c, m, "front.web.internal").is_empty(),
+            // 1.1.0 (DECISIONS 13): one name per app; only the ready db pod is listed.
+            dns_of(&c, m, "web.internal").len() == 1,
             "DNS lists unready instances"
         );
     }
@@ -413,7 +414,7 @@ async fn workload_lifecycle() {
                 .map(|l| l.len())
                 .unwrap_or(0);
             ready == 2
-                && dns_of(c, 3, "front.web.internal").len() == 2
+                && dns_of(c, 3, "web.internal").len() == 3
                 && c.nodes[3]
                     .proxy
                     .route("www")
@@ -679,15 +680,30 @@ async fn workload_lifecycle() {
         }
     })
     .await;
+    // The stateless fronts of the lost machine are released and placed again on the machine that
+    // is left (after the committed `reschedule_delay`, 2 s here). They are placed, but not ready:
+    // `front` has `depends_on: ["db"]` (the machine reconciler starts a pod only when its
+    // dependencies are ready in the view: `machine/reconciler.rs`, `deps_ready`), and the only
+    // `db` pod is on the unreachable machine, where it reads `unknown`, not ready (decision 43;
+    // before it, its stale `Ready` status satisfied the dependency, which is why this wait used to
+    // ask for four READY fronts). A replacement front that cannot start before its database is
+    // back is the dependency rule, not a pod that does not move: a run measured the two
+    // replacements `Scheduled` on the remaining worker and the two untouched ones `Ready` there.
+    // So this wait is for the placement; readiness of all four is waited for below, once `db` is
+    // back.
     wait_for(
         LONG,
         "stateless front instances moved off the lost machine",
         || {
             let a = admin.clone();
             async move {
-                a.ready_instances("web", "front")
+                a.instances("web", "front")
                     .await
-                    .map(|l| l.len() == 4 && l.iter().all(|i| i.machine != Some(db_machine)))
+                    .map(|l| {
+                        l.len() == 4
+                            && l.iter()
+                                .all(|i| i.machine.is_some() && i.machine != Some(db_machine))
+                    })
                     .unwrap_or(false)
             }
         },
@@ -722,6 +738,17 @@ async fn workload_lifecycle() {
             a.ready_instances("web", "db")
                 .await
                 .map(|l| l.len() == 1 && l[0].machine == Some(target))
+                .unwrap_or(false)
+        }
+    })
+    .await;
+    // `db` is ready again: the fronts that waited for it start, so all four are ready.
+    wait_for(LONG, "four ready fronts once db is back", || {
+        let a = admin.clone();
+        async move {
+            a.ready_instances("web", "front")
+                .await
+                .map(|l| l.len() == 4 && l.iter().all(|i| i.machine != Some(db_machine)))
                 .unwrap_or(false)
         }
     })

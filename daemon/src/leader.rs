@@ -199,6 +199,22 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     tasks.push(Box::new(crate::state::job_mounts::ActivationTask));
     tasks.push(Box::new(crate::state::restart_receipts::ActivationTask));
     tasks.push(Box::new(crate::state::cells::ActivationTask));
+    // 1.1.0: each task lives in its owning package's file (stubs until it lands).
+    // extend here: P1
+    tasks.push(Box::new(crate::state::tokens::TokenGcTask));
+    // extend here: P3
+    tasks.push(Box::new(crate::reconciler::rollout::RolloutTask));
+    tasks.push(Box::new(crate::state::StopGateTask));
+    // extend here: P6
+    tasks.push(Box::new(crate::state::shortage::CapacityTask));
+    tasks.push(Box::new(crate::state::shortage::IdleTask));
+    tasks.push(Box::new(crate::state::drain::DrainTask));
+    // extend here: P7
+    tasks.push(Box::new(crate::volumes::VolumeTask::default()));
+    // extend here: P8
+    tasks.push(Box::new(crate::handlers::HandlerTask::default()));
+    // extend here: P10
+    tasks.push(Box::new(crate::usage::UsageTask));
     tasks
 }
 

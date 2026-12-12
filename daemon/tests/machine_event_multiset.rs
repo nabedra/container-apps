@@ -155,8 +155,10 @@ async fn scenario(seed: u8) {
     let admin = cluster.admin_of(leader);
     admin.post("/v1/cells", json!({"name":CELL})).await.unwrap();
     let index = 3 + usize::from(seed % 2);
-    cluster.join(index).await;
-    cluster.join(7 - index).await;
+    // 1.1.0: only workers idle (a controller never does); `join` would enrol both as
+    // controllers.
+    cluster.join_as(index, "join").await;
+    cluster.join_as(7 - index, "join").await;
     let subject = cluster.nodes[index].id();
     let companion = cluster.nodes[7 - index].id();
     assert!(!voters.contains(&subject) && !voters.contains(&companion));
@@ -167,6 +169,12 @@ async fn scenario(seed: u8) {
             "SELECT COUNT(*) FROM state_meta WHERE value=1 AND key IN ('machine_idle_episodes','machine_suspicion','cell_transition_activation')")
             .is_ok_and(|rows| rows == [vec!["3".to_string()]]).then_some(())
     }).await;
+    let enrolled = admin
+        .events(0, &["machine.*", "cell.*"])
+        .await
+        .unwrap()
+        .last()
+        .map_or(0, |event| event.seq);
 
     admin
         .apply(
@@ -189,7 +197,7 @@ async fn scenario(seed: u8) {
         observe(
             &admin,
             event_type::MACHINE_IDLE,
-            "machine",
+            "machine_id",
             &machine.to_string(),
         )
         .await;
@@ -215,30 +223,59 @@ async fn scenario(seed: u8) {
         )
         .await
         .unwrap();
-    observe(
-        &admin,
-        event_type::POD_READY,
-        "instance",
-        "drain-work/web/0",
-    )
+    wait_until(LONG, "pod.ready naming drain-work/web/0", || async {
+        admin
+            .events(0, &[event_type::POD_READY])
+            .await
+            .ok()?
+            .into_iter()
+            .find(|row| support::pod_event_of(&row.data, "drain-work/web/0"))
+    })
     .await;
 
+    // Enrolling a worker restarts its daemon, so it is `lost` once at enrolment, with no
+    // suspicion before it. The pair under test is the one the partition causes.
+    let before_partition = admin
+        .events(0, &["machine.*"])
+        .await
+        .unwrap()
+        .last()
+        .map_or(0, |event| event.seq);
     cluster.partition(index);
-    let suspected = observe(
-        &admin,
-        event_type::MACHINE_SUSPECTED,
-        "machine",
-        &subject.to_string(),
-    )
-    .await;
-    let lost = observe(
-        &admin,
-        event_type::MACHINE_LOST,
-        "machine",
-        &subject.to_string(),
-    )
-    .await;
-    assert!(suspected.seq < lost.seq);
+    let after_partition = |kind: &'static str| {
+        let admin = admin.clone();
+        let subject = subject.to_string();
+        async move {
+            wait_until(
+                LONG,
+                &format!("{kind} naming {subject} after the partition"),
+                || async {
+                    admin
+                        .events(before_partition, &[kind])
+                        .await
+                        .ok()?
+                        .into_iter()
+                        .find(|row| row.data["machine_id"] == subject)
+                },
+            )
+            .await
+        }
+    };
+    let suspected = after_partition(event_type::MACHINE_SUSPECTED).await;
+    let lost = after_partition(event_type::MACHINE_LOST).await;
+    assert!(
+        suspected.seq < lost.seq,
+        "machine.suspected (seq {}) must precede machine.lost (seq {}); machine events: {:?}",
+        suspected.seq,
+        lost.seq,
+        admin
+            .events(0, &["machine.*"])
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .map(|e| (e.seq, e.event_type, e.data))
+            .collect::<Vec<_>>()
+    );
     observe(&admin, event_type::CELL_DEGRADED, "cell", CELL).await;
     cluster.heal(index);
     observe(&admin, event_type::CELL_RECOVERED, "cell", CELL).await;
@@ -252,6 +289,25 @@ async fn scenario(seed: u8) {
     )
     .await;
 
+    // 1.1.0 (decision 24): a drain moves a pod by placing a copy on another machine first and
+    // retiring the draining copy once the copy is ready. A pod pinned to the drained machine
+    // by a selector has nowhere to go, so the machine would never be empty and `machine.drained`
+    // would never come. The pin was there for the partition above (the recovered member serves
+    // the workload); lift it before the drains so the pod can move.
+    admin
+        .apply(
+            &Blueprint {
+                apps: vec![support::app(
+                    APP,
+                    &[("web", "fixture/machine-drain:1", 1, 0.1, "16Mi")],
+                )],
+                ..Default::default()
+            },
+            None,
+            None,
+        )
+        .await
+        .unwrap();
     for action in ["cordon", "drain"] {
         admin
             .post(&format!("/v1/machines/{subject}:{action}"), Value::Null)
@@ -261,7 +317,7 @@ async fn scenario(seed: u8) {
     observe(
         &admin,
         event_type::MACHINE_DRAINED,
-        "machine",
+        "machine_id",
         &subject.to_string(),
     )
     .await;
@@ -278,11 +334,16 @@ async fn scenario(seed: u8) {
         observe(
             &admin,
             event_type::MACHINE_LEFT,
-            "machine",
+            "machine_id",
             &machine.to_string(),
         )
         .await;
     }
+    // A cell still named by an autoscaling policy cannot be deleted (409): drop the policy.
+    admin
+        .delete(&format!("/v1/autoscaling/{POLICY}"))
+        .await
+        .unwrap();
     admin.delete(&format!("/v1/cells/{CELL}")).await.unwrap();
     observe(&admin, event_type::CELL_DELETED, "cell", CELL).await;
 
@@ -311,6 +372,8 @@ async fn scenario(seed: u8) {
     for kind in [
         event_type::MACHINE_SUSPECTED,
         event_type::MACHINE_LOST,
+        // The partitioned machine returns: `machine.ready` again (v2.md §12.2).
+        event_type::MACHINE_READY,
         event_type::MACHINE_CORDONED,
     ] {
         add(&mut expected, kind, &subject.to_string());
@@ -327,8 +390,22 @@ async fn scenario(seed: u8) {
     let mut observed = Inventory::new();
     let events = admin.events(0, &["machine.*", "cell.*"]).await.unwrap();
     for event in &events {
+        // Enrolling a worker restarts its daemon, so the machine is `lost` for a moment (and
+        // the cell degraded, then recovered), a number of times that depends on timing. These
+        // belong to the enrolment, not to the causes this inventory covers: count from the
+        // events that exist once both workers are enrolled (`enrolled`), keeping the enrolment
+        // events themselves.
+        if event.seq <= enrolled
+            && !matches!(
+                event.event_type.as_str(),
+                event_type::MACHINE_JOINED | event_type::MACHINE_READY | event_type::CELL_CREATED
+            )
+        {
+            continue;
+        }
+        // v2.md §12.2: every machine event (`machine.cordoned` too) carries `machine_id`.
         let field = if event.event_type.starts_with("machine.") {
-            "machine"
+            "machine_id"
         } else {
             "cell"
         };
@@ -342,18 +419,38 @@ async fn scenario(seed: u8) {
         let pair: Vec<_> = events
             .iter()
             .filter(|event| {
-                event.data["machine"] == machine
+                event.data["machine_id"] == machine
                     && matches!(
                         event.event_type.as_str(),
                         event_type::MACHINE_JOINED | event_type::MACHINE_READY
                     )
             })
-            .map(|event| event.event_type.as_str())
+            .map(|event| (event.seq, event.event_type.as_str()))
             .collect();
-        assert_eq!(
-            pair,
-            [event_type::MACHINE_JOINED, event_type::MACHINE_READY]
-        );
+        let kinds: Vec<_> = pair.iter().map(|(_, kind)| *kind).collect();
+        if machine == subject.to_string() {
+            // v2.md §12.2: a machine that was committed unreachable and returns is `active`
+            // again, and that emits `machine.ready` again, after its `machine.lost`.
+            assert_eq!(
+                kinds,
+                [
+                    event_type::MACHINE_JOINED,
+                    event_type::MACHINE_READY,
+                    event_type::MACHINE_READY
+                ]
+            );
+            assert!(
+                pair[2].0 > lost.seq,
+                "the second machine.ready (seq {}) must follow machine.lost (seq {})",
+                pair[2].0,
+                lost.seq
+            );
+        } else {
+            assert_eq!(
+                kinds,
+                [event_type::MACHINE_JOINED, event_type::MACHINE_READY]
+            );
+        }
     }
     eprintln!("COR-105 seed={seed} expected={expected:?}");
     eprintln!("COR-105 seed={seed} observed={observed:?}");
@@ -378,7 +475,7 @@ async fn cor105_first_enrollment_has_ready_event_before_any_cell_drain() {
     let machine = cluster.nodes[0].id().to_string();
     assert_eq!(
         rows.iter()
-            .filter(|e| e.data["machine"] == machine)
+            .filter(|e| e.data["machine_id"] == machine)
             .map(|e| e.event_type.as_str())
             .collect::<Vec<_>>(),
         expected,

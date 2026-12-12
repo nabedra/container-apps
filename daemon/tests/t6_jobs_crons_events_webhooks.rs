@@ -24,19 +24,60 @@ struct Delivery {
     answered: u16,
 }
 
-/// A plain HTTP/1.1 receiver: the first `fail_first` requests get 500, the rest 200.
+/// The PEM file of the CA that signed the receiver's certificate; the daemons trust it as an
+/// extra webhook root (`NodeConfig.extra_webhook_roots`, DECISIONS 7).
+static WEBHOOK_ROOT: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+
+/// An HTTPS/1.1 receiver (cluster webhooks are HTTPS only in 1.1.0): the first `fail_first`
+/// requests get 500, the rest 200. Its certificate is for 127.0.0.1 and signed by a CA that
+/// is written to [`WEBHOOK_ROOT`], so call this before starting the cluster.
 async fn receiver(fail_first: usize) -> (std::net::SocketAddr, Arc<Mutex<Vec<Delivery>>>) {
+    let ca_key = rcgen::KeyPair::generate().unwrap();
+    let mut ca_params = rcgen::CertificateParams::new(Vec::<String>::new()).unwrap();
+    ca_params.is_ca = rcgen::IsCa::Ca(rcgen::BasicConstraints::Constrained(0));
+    ca_params
+        .distinguished_name
+        .push(rcgen::DnType::CommonName, "t6 webhook CA");
+    let ca_cert = ca_params.clone().self_signed(&ca_key).unwrap();
+    let issuer = rcgen::Issuer::new(ca_params, ca_key);
+    let leaf_key = rcgen::KeyPair::generate().unwrap();
+    let leaf = rcgen::CertificateParams::new(vec!["127.0.0.1".to_string()])
+        .unwrap()
+        .signed_by(&leaf_key, &issuer)
+        .unwrap();
+    let root = std::env::temp_dir().join(format!("t6-webhook-root-{}.pem", std::process::id()));
+    std::fs::write(&root, ca_cert.pem()).unwrap();
+    WEBHOOK_ROOT.set(root).unwrap();
+    let server = rustls::ServerConfig::builder_with_provider(Arc::new(
+        rustls::crypto::ring::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .unwrap()
+    .with_no_client_auth()
+    .with_single_cert(
+        vec![leaf.der().clone(), ca_cert.der().clone()],
+        rustls::pki_types::PrivateKeyDer::Pkcs8(rustls::pki_types::PrivatePkcs8KeyDer::from(
+            leaf_key.serialize_der(),
+        )),
+    )
+    .unwrap();
+    let acceptor = tokio_rustls::TlsAcceptor::from(Arc::new(server));
+
     let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = l.local_addr().unwrap();
     let got: Arc<Mutex<Vec<Delivery>>> = Default::default();
     let g = got.clone();
     tokio::spawn(async move {
         loop {
-            let Ok((mut s, _)) = l.accept().await else {
+            let Ok((tcp, _)) = l.accept().await else {
                 continue;
             };
             let g = g.clone();
+            let acceptor = acceptor.clone();
             tokio::spawn(async move {
+                let Ok(mut s) = acceptor.accept(tcp).await else {
+                    return;
+                };
                 let mut buf = Vec::new();
                 let mut tmp = [0u8; 8192];
                 let head_end = loop {
@@ -88,6 +129,7 @@ async fn receiver(fail_first: usize) -> (std::net::SocketAddr, Arc<Mutex<Vec<Del
                     "HTTP/1.1 {status} X\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
                 );
                 let _ = s.write_all(resp.as_bytes()).await;
+                let _ = s.shutdown().await;
             });
         }
     });
@@ -271,7 +313,14 @@ async fn app_delete_fences_delayed_job_placement() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn jobs_crons_events_webhooks() {
+    // ── webhook receiver (HTTPS): fails three times, then accepts ──
+    let (hook_addr, deliveries) = receiver(3).await;
     let mut c = Cluster::new(6).await;
+    c.tweak = Some(|cfg: &mut nabedra_container_apps::NodeConfig| {
+        cfg.extra_webhook_roots = vec![WEBHOOK_ROOT.get().unwrap().clone()];
+        // The receiver is on loopback (DECISIONS 29).
+        cfg.allow_loopback_webhooks = true;
+    });
     for _ in 0..4 {
         c.add_node(NodeOpts::default()).await;
     }
@@ -282,9 +331,6 @@ async fn jobs_crons_events_webhooks() {
     c.wait_voters(3).await;
     let world = c.world.clone();
     let admin = c.admin().await;
-
-    // ── webhook receiver: fails three times, then accepts ──
-    let (hook_addr, deliveries) = receiver(3).await;
     let hook_secret = "t6-webhook-signing-secret";
     admin
         .set_secret("hook-secret", hook_secret)
@@ -308,7 +354,7 @@ async fn jobs_crons_events_webhooks() {
         apps: vec![batch.clone()],
         webhooks: vec![Webhook {
             name: "hook".into(),
-            url: format!("http://{hook_addr}/events"),
+            url: format!("https://{hook_addr}/events"),
             events: vec![
                 event_type::JOB_STARTED.into(),
                 event_type::JOB_COMPLETED.into(),
@@ -481,11 +527,11 @@ async fn jobs_crons_events_webhooks() {
             let d = d.lock().unwrap().clone();
             let mut seen = BTreeSet::new();
             for x in d.iter().filter(|x| x.answered == 200) {
-                if let Ok(evs) = serde_json::from_slice::<Vec<serde_json::Value>>(&x.body) {
-                    for e in evs {
-                        if let Some(s) = e.get("seq").and_then(|s| s.as_u64()) {
-                            seen.insert(s);
-                        }
+                // 1.1.0 (v2.md §14): one event envelope per request, its sequence number
+                // is `id`.
+                if let Ok(e) = serde_json::from_slice::<serde_json::Value>(&x.body) {
+                    if let Some(s) = e.get("id").and_then(|s| s.as_u64()) {
+                        seen.insert(s);
                     }
                 }
             }
@@ -522,14 +568,12 @@ async fn jobs_crons_events_webhooks() {
     // StableEventId: a redelivered event keeps its id and content.
     let mut by_seq: BTreeMap<u64, serde_json::Value> = BTreeMap::new();
     for d in &got_all {
-        if let Ok(evs) = serde_json::from_slice::<Vec<serde_json::Value>>(&d.body) {
-            for e in evs {
-                let Some(s) = e.get("seq").and_then(|s| s.as_u64()) else {
-                    continue;
-                };
-                if let Some(prev) = by_seq.insert(s, e.clone()) {
-                    assert_eq!(prev, e, "StableEventId: event {s} changed on redelivery");
-                }
+        if let Ok(e) = serde_json::from_slice::<serde_json::Value>(&d.body) {
+            let Some(s) = e.get("id").and_then(|s| s.as_u64()) else {
+                continue;
+            };
+            if let Some(prev) = by_seq.insert(s, e.clone()) {
+                assert_eq!(prev, e, "StableEventId: event {s} changed on redelivery");
             }
         }
     }

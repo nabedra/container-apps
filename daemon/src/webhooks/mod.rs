@@ -25,6 +25,7 @@ use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 mod cluster;
+pub(crate) mod target;
 
 /// Attempts per event before it is dead-lettered (W05: one poison event never blocks the
 /// webhook).
@@ -75,7 +76,7 @@ pub async fn deliver(
     events: &[Event],
     timeout: Duration,
 ) -> Result<u16> {
-    let response = delivery_response(url, secret, events, timeout).await?;
+    let response = delivery_response(url, secret, events, timeout, None).await?;
     let (status, _) = crate::api::http::collect(response, timeout).await?;
     Ok(status.as_u16())
 }
@@ -88,7 +89,41 @@ pub(crate) async fn deliver_test(
     event: &Event,
     timeout: Duration,
 ) -> Result<u16> {
-    let response = delivery_response(url, secret, std::slice::from_ref(event), timeout).await?;
+    let response =
+        delivery_response(url, secret, std::slice::from_ref(event), timeout, None).await?;
+    Ok(response.status().as_u16())
+}
+
+/// [`deliver`] for a daemon-local webhook: the address the host resolves to must pass
+/// `targets` ([`target::local_policy`]), and the request goes to that very address.
+async fn deliver_local(
+    url: &str,
+    secret: Option<&[u8]>,
+    events: &[Event],
+    timeout: Duration,
+    targets: &crate::v2::validate::webhook::TargetPolicy,
+) -> Result<u16> {
+    let response = delivery_response(url, secret, events, timeout, Some(targets)).await?;
+    let (status, _) = crate::api::http::collect(response, timeout).await?;
+    Ok(status.as_u16())
+}
+
+/// [`deliver_test`] for a daemon-local webhook (`POST /v2/local/webhooks/{name}:test`).
+pub(crate) async fn deliver_local_test(
+    url: &str,
+    secret: Option<&[u8]>,
+    event: &Event,
+    timeout: Duration,
+    targets: &crate::v2::validate::webhook::TargetPolicy,
+) -> Result<u16> {
+    let response = delivery_response(
+        url,
+        secret,
+        std::slice::from_ref(event),
+        timeout,
+        Some(targets),
+    )
+    .await?;
     Ok(response.status().as_u16())
 }
 
@@ -97,6 +132,7 @@ async fn delivery_response(
     secret: Option<&[u8]>,
     events: &[Event],
     timeout: Duration,
+    targets: Option<&crate::v2::validate::webhook::TargetPolicy>,
 ) -> Result<axum::http::Response<hyper::body::Incoming>> {
     let uri: axum::http::Uri = url
         .parse()
@@ -117,12 +153,17 @@ async fn delivery_response(
         .path_and_query()
         .map(|p| p.as_str().to_string())
         .unwrap_or_else(|| "/".into());
-    let addr = tokio::time::timeout(timeout, tokio::net::lookup_host((host.as_str(), port)))
-        .await
-        .map_err(|_| Error::unavailable("webhook host lookup timed out"))?
-        .map_err(|e| Error::unavailable(format!("webhook host lookup: {e}")))?
-        .next()
-        .ok_or_else(|| Error::unavailable("webhook host has no address"))?;
+    let mut resolved =
+        tokio::time::timeout(timeout, tokio::net::lookup_host((host.as_str(), port)))
+            .await
+            .map_err(|_| Error::unavailable("webhook host lookup timed out"))?
+            .map_err(|e| Error::unavailable(format!("webhook host lookup: {e}")))?;
+    let addr = match targets {
+        Some(targets) => target::pick(targets, &host, resolved)?,
+        None => resolved
+            .next()
+            .ok_or_else(|| Error::unavailable("webhook host has no address"))?,
+    };
     let body = serde_json::to_vec(&events.iter().map(event_json).collect::<Vec<_>>())
         .map_err(Error::internal)?;
     let ts = now_ms();
@@ -156,6 +197,156 @@ async fn delivery_response(
         None
     };
     crate::api::http::send(addr, tls, req, timeout).await
+}
+
+// ───────────────────────────── 1.1.0 cluster delivery (v2.md §14) ─────────────────────────────
+
+/// TLS for cluster webhooks: the system roots plus `NodeConfig.extra_webhook_roots` (PEM
+/// files), built once per distinct root list. A root file that cannot be read fails the
+/// attempt (and is read again on the next one); it is never skipped silently.
+fn cluster_tls(extra: &[std::path::PathBuf]) -> Result<Arc<rustls::ClientConfig>> {
+    use rustls::pki_types::{CertificateDer, pem::PemObject};
+    type Cache = std::sync::Mutex<HashMap<Vec<std::path::PathBuf>, Arc<rustls::ClientConfig>>>;
+    static CACHE: OnceLock<Cache> = OnceLock::new();
+    let cache = CACHE.get_or_init(Default::default);
+    if let Some(cfg) = cache.lock().ok().and_then(|c| c.get(extra).cloned()) {
+        return Ok(cfg);
+    }
+    let mut roots = rustls::RootCertStore::empty();
+    for cert in rustls_native_certs::load_native_certs().certs {
+        let _ = roots.add(cert);
+    }
+    for path in extra {
+        let certs = CertificateDer::pem_file_iter(path)
+            .and_then(|it| it.collect::<std::result::Result<Vec<_>, _>>())
+            .map_err(|e| {
+                Error::unavailable(format!(
+                    "extra webhook root {} cannot be read: {e}",
+                    path.display()
+                ))
+            })?;
+        if certs.is_empty() {
+            return Err(Error::unavailable(format!(
+                "extra webhook root {} holds no certificate",
+                path.display()
+            )));
+        }
+        for cert in certs {
+            roots.add(cert).map_err(|e| {
+                Error::unavailable(format!(
+                    "extra webhook root {} is not a usable CA certificate: {e}",
+                    path.display()
+                ))
+            })?;
+        }
+    }
+    let cfg = rustls::ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::ring::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .map(|b| Arc::new(b.with_root_certificates(roots).with_no_client_auth()))
+    .map_err(|e| Error::internal(e.to_string()))?;
+    if let Ok(mut c) = cache.lock() {
+        c.insert(extra.to_vec(), cfg.clone());
+    }
+    Ok(cfg)
+}
+
+/// One HTTPS `POST` of one event to a cluster webhook (v2.md §14): the §12.1 envelope as the
+/// body, `X-NCA-Event-Id`, `X-NCA-Delivery-Id` and, with a secret, `X-NCA-Signature:
+/// t=<ms>,v1=<hex HMAC-SHA256(secret, "<t>.<body>")>`. Answers the status of the final
+/// response head, which must arrive within `cfg.webhook_timeout`; redirects are not followed
+/// (a 3xx is just a status). Plain `http://` is refused: cluster webhooks are HTTPS only
+/// (DECISIONS 7). The host is resolved and the request goes to the first resolved address
+/// `targets` allows (`target::pick`); when it allows none, nothing is sent and the attempt
+/// fails saying why (SEC-040). Errors name the address, never the URL path or query (they can
+/// carry a receiver's token) and never the secret.
+pub(crate) async fn deliver_event(
+    cfg: &crate::NodeConfig,
+    targets: &crate::v2::validate::webhook::TargetPolicy,
+    url: &str,
+    secret: Option<&[u8]>,
+    event: &crate::v2::wire::Event,
+    delivery_id: &str,
+) -> Result<u16> {
+    let uri: axum::http::Uri = url
+        .parse()
+        .map_err(|_| Error::invalid("webhook url is not a URL"))?;
+    if uri.scheme_str() != Some("https") {
+        return Err(Error::invalid(
+            "cluster webhooks are HTTPS only; the url must start with https://",
+        ));
+    }
+    let host = uri
+        .host()
+        .ok_or_else(|| Error::invalid("webhook url has no host"))?
+        .trim_start_matches('[')
+        .trim_end_matches(']')
+        .to_string();
+    let port = uri.port_u16().unwrap_or(443);
+    let path = uri
+        .path_and_query()
+        .map(|p| p.as_str().to_string())
+        .unwrap_or_else(|| "/".into());
+    let host_header = match uri.port_u16() {
+        Some(p) if host.contains(':') => format!("[{host}]:{p}"),
+        Some(p) => format!("{host}:{p}"),
+        None if host.contains(':') => format!("[{host}]"),
+        None => host.clone(),
+    };
+    let name = rustls::pki_types::ServerName::try_from(host.clone())
+        .map_err(|_| Error::invalid("webhook host is not a valid TLS name"))?;
+    let tls = cluster_tls(&cfg.extra_webhook_roots)?;
+    let body = serde_json::to_vec(event).map_err(Error::internal)?;
+    let timeout = cfg.webhook_timeout;
+    let started = Instant::now();
+    let resolved = tokio::time::timeout(timeout, tokio::net::lookup_host((host.as_str(), port)))
+        .await
+        .map_err(|_| Error::unavailable("webhook host lookup timed out"))?
+        .map_err(|e| Error::unavailable(format!("webhook host lookup failed: {e}")))?;
+    let addr = target::pick(targets, &host, resolved)?;
+    let mut b = axum::http::Request::builder()
+        .method("POST")
+        .uri(path)
+        .header("host", host_header)
+        .header("content-type", "application/json")
+        .header("user-agent", format!("nca/{}", crate::VERSION))
+        .header("x-nca-event-id", event.id.to_string())
+        .header("x-nca-delivery-id", delivery_id);
+    if let Some(s) = secret {
+        b = b.header("x-nca-signature", sign(s, now_ms(), &body));
+    }
+    let req = b
+        .body(http_body_util::Full::new(Bytes::from(body)))
+        .map_err(|e| Error::invalid(format!("webhook request: {e}")))?;
+    let left = timeout.saturating_sub(started.elapsed());
+    let response = tokio::time::timeout(
+        left,
+        crate::api::http::send(addr, Some((tls, name)), req, left),
+    )
+    .await
+    .map_err(|_| Error::unavailable(format!("{addr} did not answer within {timeout:?}")))??;
+    Ok(response.status().as_u16())
+}
+
+/// The `webhook.test` event of `:test` (v2.md §12.2): never committed, so its `id` and
+/// `cursor` are 0.
+pub(crate) fn test_event(cluster_id: &str, webhook: &str) -> crate::v2::wire::Event {
+    crate::v2::wire::Event {
+        id: 0,
+        cursor: 0,
+        event_type: event_type::WEBHOOK_TEST.to_string(),
+        timestamp: now_ms(),
+        cluster_id: cluster_id.to_string(),
+        app_id: None,
+        machine_id: None,
+        data: serde_json::json!({ "webhook": webhook }),
+    }
+}
+
+/// The delivery ID of `(webhook, event)` (v2.md §9: `"<webhook>:<event_id>"`).
+pub(crate) fn delivery_id(webhook: &str, event: u64) -> String {
+    format!("{webhook}:{event}")
 }
 
 fn backoff(cfg: &crate::NodeConfig, attempts: u32) -> Duration {
@@ -314,12 +505,32 @@ pub fn deliveries(
     webhook: &str,
     limit: u32,
 ) -> Result<Vec<serde_json::Value>> {
-    read_deliveries(local, webhook, limit, None)
+    read_deliveries(local, webhook, None, limit, None)
 }
 
 pub(crate) fn delivery_page(
     local: &crate::local::LocalHandle,
     webhook: &str,
+    request: &PageRequest,
+) -> Result<Page<serde_json::Value>> {
+    scoped_delivery_page(local, webhook, None, request)
+}
+
+/// The delivery attempts of the daemon-local webhook `webhook` (`scope = daemon`), newest
+/// first: a cluster webhook of the same name, whose attempts this machine recorded while it
+/// led, is not mixed in.
+pub(crate) fn daemon_delivery_page(
+    local: &crate::local::LocalHandle,
+    webhook: &str,
+    request: &PageRequest,
+) -> Result<Page<serde_json::Value>> {
+    scoped_delivery_page(local, webhook, Some("daemon"), request)
+}
+
+fn scoped_delivery_page(
+    local: &crate::local::LocalHandle,
+    webhook: &str,
+    scope: Option<&str>,
     request: &PageRequest,
 ) -> Result<Page<serde_json::Value>> {
     let limit = request.limit.unwrap_or(100).clamp(1, 1000);
@@ -332,7 +543,7 @@ pub(crate) fn delivery_page(
                 .map_err(|_| Error::invalid("bad delivery page_token"))
         })
         .transpose()?;
-    let mut items = read_deliveries(local, webhook, limit + 1, before)?;
+    let mut items = read_deliveries(local, webhook, scope, limit + 1, before)?;
     let next_page_token = if items.len() > limit as usize {
         items.truncate(limit as usize);
         items
@@ -351,6 +562,7 @@ pub(crate) fn delivery_page(
 fn read_deliveries(
     local: &crate::local::LocalHandle,
     webhook: &str,
+    scope: Option<&str>,
     limit: u32,
     before: Option<i64>,
 ) -> Result<Vec<serde_json::Value>> {
@@ -360,9 +572,11 @@ fn read_deliveries(
         .map_err(|_| Error::internal("local.db lock poisoned"))?;
     let mut stmt = c.prepare_cached(
         "SELECT id, scope, event_seq, attempt, status, error, at FROM delivery
-         WHERE webhook = ?1 AND (?2 IS NULL OR id < ?2) ORDER BY id DESC LIMIT ?3",
+         WHERE webhook = ?1 AND (?2 IS NULL OR id < ?2) AND (?4 IS NULL OR scope = ?4)
+         ORDER BY id DESC LIMIT ?3",
     )?;
-    let rows = stmt.query_map(rusqlite::params![webhook, before, limit.max(1) as i64], |r| {
+    let params = rusqlite::params![webhook, before, limit.max(1) as i64, scope];
+    let rows = stmt.query_map(params, |r| {
         Ok(serde_json::json!({
             "id": r.get::<_, i64>(0)?,
             "scope": r.get::<_, String>(1)?,
@@ -787,6 +1001,7 @@ async fn daemon_deliver_one(
     };
     let secret = daemon_secret(w);
     let types = deliverable(&w.events);
+    let targets = target::local_policy(cfg);
     for _ in 0..EVENTS_PER_TICK {
         let (events, scanned) = match log.scan_local(cursor, &types, 1) {
             Ok(x) => x,
@@ -830,11 +1045,12 @@ async fn daemon_deliver_one(
         }
         p.attempts += 1;
         let attempt = p.attempts;
-        let result = deliver(
+        let result = deliver_local(
             &w.url,
             secret.as_deref(),
             std::slice::from_ref(&e),
             cfg.webhook_timeout,
+            &targets,
         )
         .await;
         let failure = match &result {

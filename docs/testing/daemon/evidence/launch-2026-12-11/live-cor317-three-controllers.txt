@@ -1,0 +1,32 @@
+COR-317 release retest, 2026-12-11
+
+Live harness: c0fefb9cfb336c118e4f151c94e4d505ec4a4201
+Daemon source: f5659809174de3f75f53edadcb70947f09d07fb5
+Daemon binary SHA-256: 93473f948270800860438c69840cbc844707b45c33c290805c5b3d830b59721f
+Python SDK handler image: 127.0.0.1:5511/cor317/sdk@sha256:579a2a5bb67fa10ec78b8094428c8b812a6be130de38e328ef84cbb3eee27ce3
+
+LIVE_PREFIX=nca-terra-c317 LIVE_SUBNET_PREFIX=172.31.242 WORK=/home/dev/nca-terra-c317 NCA_BIN=/home/dev/nca-final-release-target/release/nca NCA_FULL=1 BLK3_ONLY=COR317 bash scripts/live/blockers3.sh
+
+18 PASS, 0 FAIL, DONE 0 failed, 14 min rounded. Exactly three Docker machines, three controller voters. The webhook receiver and watch client ran in an auxiliary container.
+Committed events: 20 volume.create, 20 volume.attach, 20 volume.detach, 20 capacity.needed, one unmatched machine.joined.
+Per-handler runs: A=20, B=40, C=20, D=60, E=20. Zero wrong counts. Each of the 160 deliveries matched one Docker start and exited with code 0. Final state was delivered in all 160 cases.
+Docker start placement: m1=86, m2=74, m3=0. Zero start/placement or NCA_ENDPOINT mismatches.
+Unmatched join: zero handler deliveries, container starts, or listed handler pods in a 24,091 ms window.
+Webhook, SDK watch and every handler's NCA_EVENT: 20/20 equal for volume.create, 20/20 for volume.attach, 20/20 for volume.detach, and 20/20 for capacity.needed. Watch events 81, watch errors 0, HTTPS webhook requests 82 including its preflight request.
+Listener: 20/20 own control requests, zero outside requests including health probes. DNS: 0/19 infra.internal answers with an address, 19/19 control answers with an address.
+SDK handler: 20/20 runs parsed the corresponding event and listed the exact three controller IDs with Event.from_env() and Cluster.from_env().
+
+The per-event TSV retains only fixture event IDs, fixed event and handler labels, machine names, final state, attempt count, Docker exit code, and event equality. Full stdout, webhook payloads, and daemon logs were retained locally.
+
+In-process source 94cb6645d441b5676340feaa8073514425d597bc:
+NCA_FULL=1 cargo test --offline --manifest-path daemon/Cargo.toml --locked --features integration-faults,legacy-v1 --test gap_volumes cor317 -- --nocapture
+2 passed, 0 failed, 49.10 s.
+
+Pattern-first build control on a disposable snapshot of 94cb664:
+cargo test --offline --manifest-path daemon/Cargo.toml --locked --features integration-faults,legacy-v1 --test v2_handlers cor317_exact_type_beats_pattern_and_unmatched_events_start_nothing -- --exact --nocapture
+Clean build: 1 passed, 0 failed, 7.36 s.
+Changed build: reversed the exact and prefix matching searches in state/handlers.rs::select. 0 passed, 1 failed, 24.66 s. The test timed out waiting for the two exact-handler containers. The source was restored and hash checked.
+
+Supplemental in-process source 6d0f2770d73a1a5f6c7c0a029506eb7e5f8cfe83:
+NCA_FULL=1 cargo test --offline --manifest-path daemon/Cargo.toml --locked --features integration-faults,legacy-v1 --test v2_handlers cor317_environment_of_a_run_and_the_apps_own_pods_have_no_credential -- --exact --nocapture
+1 passed, 0 failed. With port, health and metrics_port declared, the runtime omitted both port variables and kept the handler running despite an unhealthy fake endpoint. The test observed pending while held, released the handler with exit code 0, and waited for delivered.

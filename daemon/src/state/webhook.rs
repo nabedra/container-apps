@@ -249,6 +249,17 @@ pub(crate) enum Work {
     Skip(u64),
 }
 
+/// (1.1.0) Whether a cluster webhook's filter selects `event_type` (v2.md §7.4, §12): an exact
+/// type matches itself; a `"<prefix>.*"` pattern matches the current catalog's types under
+/// that prefix (never a removed 1.0.0 type a `watch` would not show either); an empty filter
+/// (1.0.0 form) matches everything.
+pub(crate) fn subscribed(events: &[String], event_type: &str) -> bool {
+    events.is_empty()
+        || events.iter().any(|f| f == event_type)
+        || (event_type::CURRENT.contains(&event_type)
+            && crate::events::type_matches(events, event_type))
+}
+
 fn work(conn: &Connection, webhook: &Webhook, cursor: u64) -> Result<Option<Work>> {
     let mut stmt = conn.prepare_cached(
         "SELECT seq, type, ts, data FROM event WHERE seq > ?1 ORDER BY seq LIMIT ?2",
@@ -257,8 +268,8 @@ fn work(conn: &Connection, webhook: &Webhook, cursor: u64) -> Result<Option<Work
     let mut end = cursor;
     while let Some(row) = rows.next()? {
         end = db::u(row.get(0)?);
-        let event_type = row.get(1)?;
-        if webhook.events.is_empty() || webhook.events.contains(&event_type) {
+        let event_type: String = row.get(1)?;
+        if subscribed(&webhook.events, &event_type) {
             return Ok(Some(Work::Deliver(Event {
                 seq: end,
                 event_type,
@@ -304,6 +315,15 @@ fn claim(ctx: &Ctx<'_>, position: &WebhookPosition, event: u64) -> Response {
             db::i(ctx.idx)
         ],
     )?;
+    // Every grant authorizes one HTTP attempt: the delivery log counts it here, in Raft, so
+    // a new leader continues the count (at most `MAX_ATTEMPTS` across failovers).
+    ctx.c.execute(
+        "INSERT INTO webhook_delivery (webhook, event_seq, attempts, state, last_attempt_at, message)
+         VALUES (?1, ?2, 1, 'pending', ?3, NULL)
+         ON CONFLICT(webhook, event_seq) DO UPDATE SET attempts = attempts + 1, state = 'pending',
+            last_attempt_at = excluded.last_attempt_at",
+        params![position.webhook, db::i(event), ctx.at],
+    )?;
     Ok(Outcome::WebhookGranted {
         grant: Box::new(WebhookGrant {
             token: ctx.idx,
@@ -343,7 +363,46 @@ fn complete(
             params![position.webhook, db::i(event), dead_letter.attempts, dead_letter.error, ctx.at],
         )?;
     }
+    let (state, message, attempts) = match dead_letter {
+        None => ("delivered", None, None),
+        Some(d) => ("failed", Some(d.error.as_str()), Some(d.attempts)),
+    };
+    ctx.c.execute(
+        "INSERT INTO webhook_delivery (webhook, event_seq, attempts, state, last_attempt_at, message)
+         VALUES (?1, ?2, COALESCE(?5, 1), ?3, ?6, ?4)
+         ON CONFLICT(webhook, event_seq) DO UPDATE SET state = excluded.state,
+            message = excluded.message, attempts = COALESCE(?5, attempts)",
+        params![position.webhook, db::i(event), state, message, attempts, ctx.at],
+    )?;
     set_cursor(ctx.c, &position.webhook, event)?;
+    Ok(Outcome::Done)
+}
+
+/// (1.1.0) A granted attempt failed: its reason goes into the delivery log; the claim and the
+/// cursor stay (the next attempt claims again).
+fn attempt_failed(
+    ctx: &Ctx<'_>,
+    position: &WebhookPosition,
+    token: LogIndex,
+    event: u64,
+    error: &str,
+) -> Response {
+    validate_position(ctx, position)?;
+    let granted: bool = ctx.c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM webhook_claim WHERE webhook = ?1 AND term = ?2 AND revision = ?3
+           AND cursor = ?4 AND event = ?5 AND token = ?6)",
+        params![position.webhook, db::i(position.term), db::i(position.revision),
+            db::i(position.cursor), db::i(event), db::i(token)],
+        |r| r.get(0),
+    )?;
+    if !granted {
+        return Err(Error::conflict("cluster webhook claim was superseded"));
+    }
+    let message: String = error.chars().take(512).collect();
+    ctx.c.execute(
+        "UPDATE webhook_delivery SET message = ?3 WHERE webhook = ?1 AND event_seq = ?2",
+        params![position.webhook, db::i(event), message],
+    )?;
     Ok(Outcome::Done)
 }
 
@@ -372,6 +431,12 @@ fn trim(ctx: &Ctx<'_>, cutoff: Millis) -> Response {
         ctx.c.execute("DELETE FROM event WHERE seq < ?1", [bound])?;
         db::meta_set(ctx.c, "event_floor", bound)?;
     }
+    // (1.1.0) Delivery records are kept as long as events (v2.md §14: 7 days); the one a
+    // webhook is still working on stays.
+    ctx.c.execute(
+        "DELETE FROM webhook_delivery WHERE state != 'pending' AND last_attempt_at < ?1",
+        [cutoff],
+    )?;
     Ok(Outcome::Done)
 }
 
@@ -409,12 +474,95 @@ pub(super) fn apply(ctx: &Ctx<'_>, action: &WebhookCommand) -> Response {
             dead_letter,
         } => complete(ctx, position, *token, *event, dead_letter.as_ref()),
         WebhookCommand::Trim { cutoff } => trim(ctx, *cutoff),
+        WebhookCommand::Attempt {
+            position,
+            token,
+            event,
+            error,
+        } => attempt_failed(ctx, position, *token, *event, error),
     }
+}
+
+/// (1.1.0) The delivery log of one cluster webhook, newest event first, events below
+/// `before` (all when `None`), at most `limit` rows.
+pub(crate) fn deliveries(
+    conn: &Connection,
+    webhook: &str,
+    before: Option<u64>,
+    limit: u32,
+) -> Result<Vec<crate::v2::wire::Delivery>> {
+    use crate::v2::wire::{Delivery, DeliveryState};
+    let mut stmt = conn.prepare_cached(
+        "SELECT event_seq, attempts, state, last_attempt_at, message FROM webhook_delivery
+         WHERE webhook = ?1 AND event_seq < ?2 ORDER BY event_seq DESC LIMIT ?3",
+    )?;
+    let rows = stmt.query_map(
+        params![
+            webhook,
+            before.map(db::i).unwrap_or(i64::MAX),
+            i64::from(limit)
+        ],
+        |r| {
+            Ok((
+                r.get::<_, i64>(0)?,
+                r.get::<_, i64>(1)?,
+                r.get::<_, String>(2)?,
+                r.get::<_, Option<i64>>(3)?,
+                r.get::<_, Option<String>>(4)?,
+            ))
+        },
+    )?;
+    let mut out = Vec::new();
+    for row in rows {
+        let (seq, attempts, state, last_attempt_at, message) = row?;
+        let seq = db::u(seq);
+        out.push(Delivery {
+            id: format!("{webhook}:{seq}"),
+            event_id: seq,
+            attempts: u32::try_from(attempts).unwrap_or(u32::MAX),
+            state: match state.as_str() {
+                "delivered" => DeliveryState::Delivered,
+                "failed" => DeliveryState::Failed,
+                _ => DeliveryState::Pending,
+            },
+            last_attempt_at,
+            pod_id: None,
+            message,
+        });
+    }
+    Ok(out)
+}
+
+/// (1.1.0) Attempts already made for `(webhook, event)` and when the last one started: the
+/// dispatcher of a new leader continues from here.
+pub(crate) fn delivery_progress(
+    conn: &Connection,
+    webhook: &str,
+    event: u64,
+) -> Result<Option<(u32, Millis)>> {
+    Ok(conn
+        .query_row(
+            "SELECT attempts, last_attempt_at FROM webhook_delivery
+             WHERE webhook = ?1 AND event_seq = ?2 AND state = 'pending'",
+            params![webhook, db::i(event)],
+            |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Option<i64>>(1)?)),
+        )
+        .optional()?
+        .map(|(a, at)| (u32::try_from(a).unwrap_or(u32::MAX), at.unwrap_or(0))))
 }
 
 impl StateReader {
     pub fn webhook_protocol_active(&self) -> Result<bool> {
         self.read(protocol_active)
+    }
+
+    /// (1.1.0) Attempts made for `(webhook, event)` and when the last started, while pending.
+    pub(crate) fn webhook_delivery_progress(
+        &self,
+        webhook: &str,
+        event: u64,
+    ) -> Result<Option<(u32, Millis)>> {
+        self.read(|conn| delivery_progress(conn, webhook, event))
     }
 
     pub(crate) fn webhook_filter_migrations(&self) -> Result<BTreeMap<String, Vec<String>>> {

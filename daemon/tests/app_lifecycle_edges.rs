@@ -200,19 +200,47 @@ fn immutable_revisions(snapshot: &Path, path: &Path, members: &[MachineId], seed
     drop(fixture.store);
     let store = StateStore::open(path).unwrap();
     let rev = |kind: &str, revision| (kind.to_owned(), serde_json::json!({"revision": revision}));
-    let app = |kind: &str| (kind.to_owned(), serde_json::json!({"app": "receipt"}));
+    // 1.1.0 (docs/api/v2.md §12.2): app events carry `app_id`, not `app`; `app.ready` and
+    // `app.degraded` also carry the generation and the pod counts. The degraded `message` is
+    // free text: it must be there, and is compared apart from the rest.
+    let app = |kind: &str, extra: serde_json::Value| {
+        let mut data = serde_json::json!({"app_id": "receipt"});
+        if let Some(extra) = extra.as_object() {
+            data.as_object_mut().unwrap().extend(extra.clone());
+        }
+        (kind.to_owned(), data)
+    };
+    let ready = || {
+        app(
+            event_type::APP_READY,
+            serde_json::json!({"generation": 1, "ready_pods": 2}),
+        )
+    };
+    let mut committed = events(&store);
+    for (kind, data) in &mut committed {
+        if kind == event_type::APP_DEGRADED {
+            let message = data.as_object_mut().unwrap().remove("message");
+            assert!(
+                message.is_some_and(|m| m.as_str().is_some_and(|m| !m.is_empty())),
+                "app.degraded carries a message"
+            );
+        }
+    }
     assert_eq!(
-        events(&store),
+        committed,
         [
             rev(event_type::BLUEPRINT_APPLIED, original),
             rev(event_type::BLUEPRINT_FAILED, original),
-            app(event_type::APP_READY),
+            ready(),
             rev(event_type::BLUEPRINT_RECONCILED, original),
-            app(event_type::APP_DEGRADED),
-            app(event_type::APP_READY),
+            app(
+                event_type::APP_DEGRADED,
+                serde_json::json!({"generation": 1, "ready_pods": 1, "desired_pods": 2}),
+            ),
+            ready(),
             rev(event_type::BLUEPRINT_APPLIED, updated),
             rev(event_type::BLUEPRINT_RECONCILED, updated),
-            app(event_type::APP_STOPPED),
+            app(event_type::APP_STOPPED, serde_json::json!({})),
         ],
         "committed app and blueprint edges differ",
     );

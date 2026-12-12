@@ -22,6 +22,16 @@ pub struct DeadLetterRow {
     pub at: Millis,
 }
 
+use super::secrets::{RegistryLoginRecord, SecretInfoRow};
+
+fn secret_info_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<SecretInfoRow> {
+    Ok(SecretInfoRow {
+        name: r.get(0)?,
+        version: db::u(r.get(1)?),
+        updated_at: r.get(2)?,
+    })
+}
+
 pub(crate) struct PodAllocation {
     pub allocation: AllocationRecord,
     pub reachable: bool,
@@ -36,6 +46,10 @@ pub(crate) struct ViewCoreSource {
     pub apps: BTreeMap<String, String>,
     pub pods: BTreeMap<(String, String), String>,
     pub retired_pods: BTreeMap<(String, String), u64>,
+    /// The stop gates of this machine's allocations (decision 55).
+    pub stop_gates: Vec<super::alloc::StopGateRow>,
+    /// The withdrawal index of the newest stop gate that waits for other machines.
+    pub stop_gate_at: LogIndex,
 }
 
 /// A named cell and the machine and placement rows from the same committed snapshot.
@@ -69,7 +83,10 @@ impl StateReader {
 
     /// Everything the I/O-free cores need, read in one transaction.
     pub fn snapshot(&self) -> Result<ClusterSnapshot> {
-        self.read(Self::snapshot_from)
+        let mut snap = self.read(Self::snapshot_from)?;
+        // Decision 56: the leader's liveness view (leader memory; empty elsewhere).
+        super::machines::fill_liveness(self, &mut snap);
+        Ok(snap)
     }
 
     fn cell_view_from(c: &Connection, row: ResourceRow) -> Result<CellView> {
@@ -184,6 +201,11 @@ impl StateReader {
             allocations: db::allocs_where(c, "ORDER BY instance, generation", &[])?,
             secret_versions: db::secret_versions(c)?,
             volume_homes: db::volume_homes(c)?,
+            controllers: super::machines::controllers(c)?,
+            handler_reserve: super::machines::handler_reserve(c)?,
+            image_platforms: image_platforms(c)?,
+            volume_zones: super::volumes_v2::volume_zones(c)?,
+            volume_home_disk: super::volumes_v2::volume_home_disk(c)?,
             ..Default::default()
         };
         for row in db::list_kind(c, Kind::Cell)? {
@@ -232,12 +254,10 @@ impl StateReader {
         Ok(())
     }
 
-    /// The legacy cron pass uses schedules, their state, and their app and job specs.
-    pub(crate) fn legacy_cron_inputs(&self) -> Result<ClusterSnapshot> {
+    /// The cron pass uses schedules, their state, and their app and job specs. (1.1.0, P4:
+    /// always, whether or not the 1.0.0 replay protocol was activated.)
+    pub(crate) fn cron_inputs(&self) -> Result<ClusterSnapshot> {
         self.read(|c| {
-            if jobs::cron_protocol(c)?.is_some() {
-                return Ok(ClusterSnapshot::default());
-            }
             let mut snapshot = ClusterSnapshot::default();
             Self::read_crons(c, &mut snapshot)?;
             if !snapshot.crons.is_empty() {
@@ -315,12 +335,28 @@ impl StateReader {
     }
 
     pub(crate) fn job_inputs(&self) -> Result<(ClusterSnapshot, Vec<JobRunId>)> {
+        let (mut snap, stops) = self.job_inputs_committed()?;
+        // Decision 56: run attempts go only to machines the leader knows alive.
+        super::machines::fill_liveness(self, &mut snap);
+        Ok((snap, stops))
+    }
+
+    fn job_inputs_committed(&self) -> Result<(ClusterSnapshot, Vec<JobRunId>)> {
         self.read(|c| {
             let active: bool = c
                 .prepare_cached("SELECT EXISTS(SELECT 1 FROM run WHERE done = 0)")?
                 .query_row([], |r| r.get(0))?;
             if active {
-                return Ok((Self::snapshot_from(c)?, job_stop_ids(c)?));
+                let mut snapshot = Self::snapshot_from(c)?;
+                // (1.1.0, P4) The architectures of each cron's image, under its scope.
+                for (scope, images) in super::decl_cron::image_platforms(c)? {
+                    snapshot
+                        .image_platforms
+                        .entry(scope)
+                        .or_default()
+                        .extend(images);
+                }
+                return Ok((snapshot, job_stop_ids(c)?));
             }
             // Job attempts are app/job.run/attempt. The pattern includes every
             // instance whose pod component contains a dot, as in release_pass.
@@ -698,6 +734,8 @@ impl StateReader {
                 apps: app_specs,
                 pods: pod_specs,
                 retired_pods,
+                stop_gates: super::alloc::stop_gates(c, Some(machine), false)?,
+                stop_gate_at: db::u(db::meta_get(c, super::alloc::STOP_GATE_AT)?),
                 secret_pins: {
                     let mut query = c.prepare_cached(
                         "SELECT p.instance, p.generation, p.spec FROM allocation a
@@ -730,9 +768,12 @@ impl StateReader {
     }
 
     /// (D) What every view's endpoint section is made of, in one read transaction: the
-    /// applied index, every active allocation, and each pod's `(app, name, version, spec)`
-    /// (the spec only when its `version` is not `known`'s for that pod; versions are never
-    /// reused, so an unchanged version is an unchanged spec).
+    /// applied index, every allocation (the active ones are the endpoints; a stopping one's
+    /// machine stays a peer until it is gone), the machines committed unreachable (their pods
+    /// are not ready endpoints: no traffic, no DNS; decision 43), the pending rollout holds,
+    /// and each pod's
+    /// `(app, name, version, spec)` (the spec only when its `version` is not `known`'s for that
+    /// pod; versions are never reused, so an unchanged version is an unchanged spec).
     #[allow(clippy::type_complexity)]
     pub fn endpoint_source(
         &self,
@@ -740,13 +781,22 @@ impl StateReader {
     ) -> Result<(
         LogIndex,
         Vec<AllocationRecord>,
+        std::collections::BTreeSet<MachineId>,
+        BTreeMap<super::rollout::DetailKey, Millis>,
         Vec<(String, String, u64, Option<serde_json::Value>)>,
     )> {
         self.read(|c| {
             let at: Option<i64> = c
                 .query_row("SELECT log_idx FROM applied WHERE id = 1", [], |r| r.get(0))
                 .optional()?;
-            let allocs = db::allocs_where(c, "WHERE state = 'active'", &[])?;
+            let allocs = db::allocs_where(c, "", &[])?;
+            let unreachable = c
+                .prepare_cached("SELECT id FROM machine WHERE reachable = 0")?
+                .query_map([], |r| r.get::<_, String>(0))?
+                .collect::<rusqlite::Result<Vec<String>>>()?
+                .iter()
+                .filter_map(|m| m.parse::<MachineId>().ok())
+                .collect();
             let mut st =
                 c.prepare_cached("SELECT app, name, version FROM resource WHERE kind = ?1")?;
             let mut pods = Vec::new();
@@ -760,12 +810,23 @@ impl StateReader {
                     p.3 = db::get_resource(c, Kind::Pod, &p.0, &p.1)?.map(|r| r.spec);
                 }
             }
-            Ok((at.map(db::u).unwrap_or(0), allocs, pods))
+            Ok((
+                at.map(db::u).unwrap_or(0),
+                allocs,
+                unreachable,
+                super::rollout::traffic_holds(c)?,
+                pods,
+            ))
         })
     }
 
     pub fn allocations_of_app(&self, app: &str) -> Result<Vec<AllocationRecord>> {
         self.read(|c| db::allocs_with_prefix(c, &format!("{app}/")))
+    }
+
+    /// (P9) Every active allocation (pods and run attempts): `GET /v2/cluster/metrics`.
+    pub fn active_allocations(&self) -> Result<Vec<AllocationRecord>> {
+        self.read(|c| db::allocs_where(c, "WHERE state = 'active'", &[]))
     }
 
     /// The home machine of each instance's data of volume `name` of `app` ('' for a
@@ -1035,6 +1096,202 @@ impl StateReader {
         })
     }
 
+    // ── P2: v2 app declarations (`state/deploy.rs`) ──
+
+    /// `state_meta.cluster_revision` (v2.md §10.3).
+    pub fn cluster_revision(&self) -> Result<u64> {
+        self.read(super::deploy::cluster_revision)
+    }
+
+    /// The stored declaration of one app.
+    pub fn app_decl(&self, app: &str) -> Result<Option<AppDeclRow>> {
+        self.read(|c| super::deploy::load_decl(c, app))
+    }
+
+    /// Declarations in ID order whose labels match every `(key, value)` of `labels`.
+    pub fn app_decls(
+        &self,
+        page: &PageRequest,
+        labels: &[(String, String)],
+    ) -> Result<Page<AppDeclRow>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let items = super::deploy::list_decls(c, &after, labels, limit + 1)?;
+            Ok(db::page(items, limit, |d| d.app.clone()))
+        })
+    }
+
+    /// History of one app, newest first; `None` when the app does not exist (v2.md §10.3:
+    /// the rows outlive the app, so a re-created app sees its earlier history again).
+    pub fn app_history(
+        &self,
+        app: &str,
+        page: &PageRequest,
+    ) -> Result<Option<Page<DeclRevisionRow>>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        let before = if after.is_empty() {
+            None
+        } else {
+            Some(
+                after
+                    .parse::<u64>()
+                    .map_err(|_| Error::invalid("bad page_token"))?,
+            )
+        };
+        self.read(|c| {
+            if super::deploy::load_decl(c, app)?.is_none() {
+                return Ok(None);
+            }
+            let items = super::deploy::history(c, "app", app, before, limit + 1)?;
+            Ok(Some(db::page(items, limit, |r| r.revision.to_string())))
+        })
+    }
+
+    /// (P5b) The stored declaration of a connection, webhook or other `decl` kind.
+    pub fn decl_declared(&self, kind: &str, id: &str) -> Result<Option<serde_json::Value>> {
+        self.read(|c| super::decl_connection::declared(c, kind, id))
+    }
+
+    /// (P5b) Connections in ID order; with `app`, only those whose source or target it is.
+    pub fn connection_decls(
+        &self,
+        page: &PageRequest,
+        app: Option<&str>,
+    ) -> Result<Page<(String, serde_json::Value)>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let items = super::decl_connection::list(c, &after, app, limit + 1)?;
+            Ok(db::page(items, limit, |(id, _)| id.clone()))
+        })
+    }
+
+    /// (P5b) Cluster webhooks in name order.
+    pub fn webhook_decls(&self, page: &PageRequest) -> Result<Page<(String, serde_json::Value)>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let items = super::decl_webhook::list(c, &after, limit + 1)?;
+            Ok(db::page(items, limit, |(id, _)| id.clone()))
+        })
+    }
+
+    /// (P5b) The replicated delivery log of one webhook, newest event first; `None` when the
+    /// webhook does not exist.
+    pub fn webhook_deliveries(
+        &self,
+        webhook: &str,
+        page: &PageRequest,
+    ) -> Result<Option<Page<crate::v2::wire::Delivery>>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        let before = if after.is_empty() {
+            None
+        } else {
+            Some(
+                after
+                    .parse::<u64>()
+                    .map_err(|_| Error::invalid("bad page_token"))?,
+            )
+        };
+        self.read(|c| {
+            if super::decl_connection::declared(c, "webhook", webhook)?.is_none() {
+                return Ok(None);
+            }
+            let items = super::webhook::deliveries(c, webhook, before, limit + 1)?;
+            Ok(Some(db::page(items, limit, |d| d.event_id.to_string())))
+        })
+    }
+
+    /// `GET /v2/deployments/{id}` from one read transaction; `None` for an unknown ID or a
+    /// row older than the retention (v2.md §10.1).
+    pub fn deployment_status(
+        &self,
+        id: &str,
+        now: Millis,
+    ) -> Result<Option<crate::v2::wire::DeploymentStatus>> {
+        let Some(seq) = super::deploy::parse_deployment_id(id) else {
+            return Ok(None);
+        };
+        let not_before = now.saturating_sub(super::deploy::DEPLOYMENT_RETENTION_MS);
+        self.read(|c| {
+            let Some(mut status) = super::deploy::deployment_status(c, seq, not_before)? else {
+                return Ok(None);
+            };
+            // A pending app's entry says why, as `apps.status` does (v2.md §9 `AppStatus`
+            // counts): the reason of its first pod with no machine. One dry scheduling pass
+            // over this same read, only when some entry has a pod waiting for a machine.
+            let mut snapshot = None;
+            for app in &mut status.apps {
+                if app.state != crate::v2::wire::DeploymentState::Pending
+                    || app.message.is_some()
+                    || app.pending_pods == 0
+                {
+                    continue;
+                }
+                let snap = match &snapshot {
+                    Some(s) => s,
+                    None => snapshot.insert(Self::snapshot_from(c)?),
+                };
+                let unplaced =
+                    crate::scheduler::unplaced(snap, &app.app_id, super::deploy::MAIN_POD);
+                if let Some(first) = unplaced.into_iter().next() {
+                    app.message = Some(pending_reason(&first));
+                }
+            }
+            // v2.md §10.2: the `message` of a `pending` or `rolling_out` deployment names its
+            // first app entry in the deciding state and that entry's reason (`"<app_id>:
+            // <reason>"` in a batch, the reason alone for one app), as the deciding state of
+            // every other combined state does. A batch that is `rolling_out` because some apps
+            // are `ready` and none is `rolling_out` names its first app that is not `ready`
+            // (the one it waits for).
+            use crate::v2::wire::DeploymentState as S;
+            let batch = status.apps.len() > 1;
+            let named = |a: &crate::v2::wire::AppStatus| match (&a.message, batch) {
+                (Some(m), true) => Some(format!("{}: {m}", a.app_id)),
+                (Some(m), false) => Some(m.clone()),
+                (None, true) => Some(a.app_id.clone()),
+                (None, false) => None,
+            };
+            if status.message.is_none() {
+                let deciding = match status.state {
+                    S::Pending => status.apps.iter().find(|a| a.state == S::Pending),
+                    S::RollingOut => status
+                        .apps
+                        .iter()
+                        .find(|a| a.state == S::RollingOut)
+                        .or_else(|| status.apps.iter().find(|a| a.state == S::Degraded))
+                        .or_else(|| status.apps.iter().find(|a| a.state != S::Ready)),
+                    _ => None,
+                };
+                status.message = deciding.and_then(named);
+            }
+            Ok(Some(status))
+        })
+    }
+
+    /// (P3) What the reconciler and the rollout task read beside the snapshot.
+    pub fn rollout_inputs(&self) -> Result<super::rollout::RolloutInputs> {
+        self.read(super::rollout::inputs)
+    }
+
+    /// (P3) `apps.status`; `None` when the app is not declared.
+    pub fn app_status(&self, app: &str) -> Result<Option<crate::v2::wire::AppStatus>> {
+        self.read(|c| super::rollout::app_status(c, app))
+    }
+
+    /// (P3) An app's allocations with what their machines last reported.
+    pub fn pods_of_app(&self, app: &str) -> Result<Vec<super::rollout::PodRow>> {
+        self.read(|c| super::rollout::pods_of_app(c, app))
+    }
+
+    /// (P3) A machine's allocations with what it last reported about them.
+    pub fn pods_of_machine(&self, machine: MachineId) -> Result<Vec<super::rollout::PodRow>> {
+        self.read(|c| super::rollout::pods_of_machine(c, machine))
+    }
+
     pub fn token(&self, id: &TokenId) -> Result<Option<TokenRow>> {
         self.read(|c| db::get_token(c, id))
     }
@@ -1105,6 +1362,126 @@ impl StateReader {
             let items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
             Ok(db::page(items, limit, |s| s.0.clone()))
         })
+    }
+
+    // ───────────── (1.1.0, P5) secrets and registry logins ─────────────
+
+    /// `SecretInfo` of user secrets by name (registry passwords are not listed). Metadata
+    /// only; `updated_at` is 0 for a secret no 1.1.0 write has touched.
+    pub fn secret_infos(&self, page: &PageRequest) -> Result<Page<SecretInfoRow>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let mut st = c.prepare_cached(
+                "SELECT s.name, s.version, COALESCE(m.updated_at, 0) FROM secret s
+                 LEFT JOIN secret_meta m ON m.name = s.name
+                 WHERE s.name > ?1 AND substr(s.name, 1, ?2) != ?3
+                 ORDER BY s.name LIMIT ?4",
+            )?;
+            let prefix = super::secrets::REGISTRY_SECRET_PREFIX;
+            let rows = st.query_map(
+                params![after, prefix.len() as i64, prefix, i64::from(limit + 1)],
+                secret_info_row,
+            )?;
+            let items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(db::page(items, limit, |s| s.name.clone()))
+        })
+    }
+
+    /// `SecretInfo` of one user secret.
+    pub fn secret_info(&self, name: &str) -> Result<Option<SecretInfoRow>> {
+        if super::secrets::registry_host_of(name).is_some() {
+            return Ok(None);
+        }
+        self.read(|c| {
+            Ok(c.prepare_cached(
+                "SELECT s.name, s.version, COALESCE(m.updated_at, 0) FROM secret s
+                 LEFT JOIN secret_meta m ON m.name = s.name WHERE s.name = ?1",
+            )?
+            .query_row([name], secret_info_row)
+            .optional()?)
+        })
+    }
+
+    /// Every registry login (one per host, the first row in storage order for a host that
+    /// 1.0.0 declared twice), by host.
+    pub fn registry_logins(&self) -> Result<Vec<RegistryLoginRecord>> {
+        self.read(|c| {
+            let mut out: BTreeMap<String, RegistryLoginRecord> = BTreeMap::new();
+            for row in db::list_kind(c, Kind::Registry)? {
+                let Ok(r) = db::typed::<Registry>(&row) else {
+                    continue;
+                };
+                let host = super::secrets::registry_row_host(&r);
+                if out.contains_key(&host) {
+                    continue;
+                }
+                let Some(auth) = r.auth else { continue };
+                let updated_at = super::secrets::meta(c, &auth.password.secret)?
+                    .map(|m| m.updated_at)
+                    .unwrap_or(0);
+                let ciphertext = db::get_secret(c, &auth.password.secret)?.map(|s| s.ciphertext);
+                out.insert(
+                    host.clone(),
+                    RegistryLoginRecord {
+                        host,
+                        url: r.url,
+                        username: auth.username,
+                        updated_at,
+                        ciphertext,
+                    },
+                );
+            }
+            Ok(out.into_values().collect())
+        })
+    }
+
+    /// The login for `host` (normalized), if any.
+    pub fn registry_login(&self, host: &str) -> Result<Option<RegistryLoginRecord>> {
+        Ok(self.registry_logins()?.into_iter().find(|l| l.host == host))
+    }
+
+    /// The registry login an image pull or tag resolution of `image` uses (v2 registries:
+    /// "the login whose host matches the image reference's registry host"; Docker Hub images
+    /// match `docker.io`), with the password opened with the data key. `None`: anonymous.
+    /// The same row the machine pull path pins (`secrets::pin_assignment`) and the leader's
+    /// `scheduler::digest::RuntimeResolver::auth_for` pick.
+    pub fn registry_auth_for_image(
+        &self,
+        image: &str,
+        key: &crate::auth::DataKey,
+    ) -> Result<Option<RegistryAuth>> {
+        let found = self.read(|c| {
+            for row in db::list_kind(c, Kind::Registry)? {
+                let Ok(r) = db::typed::<Registry>(&row) else {
+                    continue;
+                };
+                if !crate::scheduler::digest::image_uses_registry(image, &r.url) {
+                    continue;
+                }
+                let Some(auth) = r.auth.clone() else {
+                    return Ok(None);
+                };
+                let secret = db::get_secret(c, &auth.password.secret)?.ok_or_else(|| {
+                    Error::unavailable(format!(
+                        "the password of the registry login for {:?} is missing",
+                        super::secrets::registry_row_host(&r)
+                    ))
+                })?;
+                return Ok(Some((auth.username, secret.ciphertext)));
+            }
+            Ok(None)
+        })?;
+        let Some((username, ciphertext)) = found else {
+            return Ok(None);
+        };
+        let password = String::from_utf8(key.open(&ciphertext)?)
+            .map_err(|_| Error::invalid("registry password is not UTF-8"))?;
+        Ok(Some(RegistryAuth {
+            server: crate::scheduler::digest::image_host(image).to_string(),
+            username,
+            password,
+        }))
     }
 
     pub fn idempotency(&self, key: &str) -> Result<Option<IdempotencyRow>> {
@@ -1562,7 +1939,8 @@ fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
     let mut st = c.prepare_cached(
         "SELECT r.id, r.app, r.job, r.cron, r.scheduled_at, j.attempt, j.state, a.machine, a.started_at,
                 (SELECT COUNT(*) FROM job_run p WHERE p.id = r.id AND p.attempt < j.attempt
-                   AND p.state = 'cancelled')
+                   AND p.state = 'cancelled'),
+                r.spec
          FROM run r
          LEFT JOIN job_run j ON j.id = r.id
               AND j.attempt = (SELECT MAX(attempt) FROM job_run WHERE id = r.id)
@@ -1581,11 +1959,31 @@ fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
             r.get::<_, Option<String>>(7)?,
             r.get::<_, Option<i64>>(8)?,
             r.get::<_, Option<i64>>(9)?,
+            r.get::<_, Option<String>>(10)?,
         ))
     })?;
     let mut out = Vec::new();
     for r in rows {
-        let (id, app, job, cron, scheduled_at, attempt, state, machine, started_at, preempted) = r?;
+        let (
+            id,
+            app,
+            job,
+            cron,
+            scheduled_at,
+            attempt,
+            state,
+            machine,
+            started_at,
+            preempted,
+            spec,
+        ) = r?;
+        // COR-217: what a cron run pinned at its creation.
+        let spec = spec
+            .map(|s| {
+                serde_json::from_str::<super::RunSpec>(&s)
+                    .map_err(|e| Error::internal(format!("bad stored spec of run {id}: {e}")))
+            })
+            .transpose()?;
         out.push(ActiveRun {
             app,
             job,
@@ -1602,7 +2000,390 @@ fn active_runs(c: &Connection) -> Result<Vec<ActiveRun>> {
                 _ => None,
             },
             preempted: preempted.and_then(|n| u32::try_from(n).ok()).unwrap_or(0),
+            spec,
         });
     }
     Ok(out)
+}
+
+// ───────────────────────────── 1.1.0 crons and runs (P4) ─────────────────────────────
+
+/// Where a cron run's pod is, for its logs and its cancellation.
+pub(crate) struct CronRunTarget {
+    /// The engine scope of the run's pod (the cron's app, or `_crons`).
+    pub scope: String,
+    pub job: String,
+    pub done: bool,
+    /// The latest attempt and its state (`None` before the first attempt).
+    pub latest: Option<(u32, JobRunState)>,
+    /// The latest attempt that was placed, and its machine.
+    pub placed: Option<(u32, MachineId)>,
+}
+
+impl StateReader {
+    /// `GET /v2/crons`: the stored declarations in ID order.
+    pub(crate) fn cron_decls(&self, page: &PageRequest) -> Result<Page<serde_json::Value>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        self.read(|c| {
+            let rows = super::decl_cron::list(c, &after, limit + 1)?;
+            let p = db::page(rows, limit, |d| d.id.clone());
+            Ok(Page {
+                items: p.items.into_iter().map(|d| d.declared).collect(),
+                next_page_token: p.next_page_token,
+            })
+        })
+    }
+
+    /// One cron: its stored declaration, its image pins and its engine key (`"scope/id"`).
+    pub(crate) fn cron_decl(
+        &self,
+        id: &str,
+    ) -> Result<Option<(serde_json::Value, StoredPins, String)>> {
+        self.read(|c| {
+            Ok(super::decl_cron::load(c, id)?.map(|d| {
+                let key = d.key();
+                (d.declared, d.pins, key)
+            }))
+        })
+    }
+
+    /// One run of a cron (`usage` unset).
+    pub(crate) fn cron_run(&self, id: &str) -> Result<Option<crate::v2::wire::CronRun>> {
+        self.read(|c| super::decl_cron::get_run(c, id))
+    }
+
+    /// `GET /v2/runs`: newest first, optionally of one cron and in one state.
+    pub(crate) fn cron_runs(
+        &self,
+        cron_id: Option<&str>,
+        state: Option<&str>,
+        page: &PageRequest,
+    ) -> Result<Page<crate::v2::wire::CronRun>> {
+        let limit = db::limit(page);
+        let after = db::after(page)?;
+        let (before_at, before_id) = if after.is_empty() {
+            (i64::MAX, String::new())
+        } else {
+            let (at, id) = after
+                .split_once(':')
+                .ok_or_else(|| Error::invalid("bad page_token"))?;
+            (
+                at.parse::<i64>()
+                    .map_err(|_| Error::invalid("bad page_token"))?,
+                id.to_string(),
+            )
+        };
+        self.read(|c| {
+            let mut st = c.prepare_cached(&format!(
+                "SELECT {} FROM cron_run
+                 WHERE (?1 IS NULL OR cron_id = ?1) AND (?2 IS NULL OR state = ?2)
+                   AND (?3 = '' OR (created_at, id) < (?4, ?3))
+                 ORDER BY created_at DESC, id DESC LIMIT ?5",
+                super::decl_cron::RUN_COLS
+            ))?;
+            let rows = st.query_map(
+                params![cron_id, state, before_id, before_at, i64::from(limit) + 1],
+                super::decl_cron::run_from_row,
+            )?;
+            let items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(db::page(items, limit, |r| {
+                format!("{}:{}", r.created_at, r.id)
+            }))
+        })
+    }
+
+    /// The pod side of cron run `id` (`None`: no such run of a cron).
+    pub(crate) fn cron_run_target(&self, id: &str) -> Result<Option<CronRunTarget>> {
+        self.read(|c| {
+            let run: Option<(String, String, i64)> = c
+                .query_row(
+                    "SELECT r.app, r.job, r.done FROM run r JOIN cron_run x ON x.id = r.id
+                     WHERE r.id = ?1",
+                    [id],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                )
+                .optional()?;
+            let Some((scope, job, done)) = run else {
+                return Ok(None);
+            };
+            let latest: Option<(i64, String)> = c
+                .query_row(
+                    "SELECT attempt, state FROM job_run WHERE id = ?1 ORDER BY attempt DESC LIMIT 1",
+                    [id],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .optional()?;
+            let placed: Option<(i64, String)> = c
+                .query_row(
+                    "SELECT attempt, machine FROM job_attempt WHERE id = ?1 AND machine IS NOT NULL
+                     ORDER BY attempt DESC LIMIT 1",
+                    [id],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .optional()?;
+            Ok(Some(CronRunTarget {
+                scope,
+                job,
+                done: done != 0,
+                latest: latest.and_then(|(n, s)| {
+                    u32::try_from(n).ok().map(|n| (n, jobs::state_parse(&s)))
+                }),
+                placed: placed.and_then(|(n, m)| {
+                    Some((u32::try_from(n).ok()?, m.parse::<MachineId>().ok()?))
+                }),
+            }))
+        })
+    }
+}
+
+// ───────────────────────────── 1.1.0 machines (P6) ─────────────────────────────
+
+/// The architectures of one `app_decl.resolved_images` document, keyed by both the image
+/// string as declared and its pinned reference: `{"<image>": {"ref": "...", "platforms":
+/// ["linux/amd64", ...]}}` (the deploy package's form; an empty list means any). A plain
+/// string value (a pin without platforms) also means any.
+fn platforms_from(raw: &str) -> BTreeMap<String, Vec<String>> {
+    let mut out = BTreeMap::new();
+    let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(raw) else {
+        return out;
+    };
+    for (image, pin) in map {
+        let (reference, platforms) = match &pin {
+            serde_json::Value::String(r) => (Some(r.clone()), Vec::new()),
+            serde_json::Value::Object(o) => (
+                o.get("ref").and_then(|r| r.as_str()).map(str::to_string),
+                o.get("platforms")
+                    .and_then(|p| p.as_array())
+                    .map(|a| {
+                        let mut v: Vec<String> = a
+                            .iter()
+                            .filter_map(|x| x.as_str())
+                            .map(crate::machine::facts::platform_architecture)
+                            .collect();
+                        v.sort();
+                        v.dedup();
+                        v
+                    })
+                    .unwrap_or_default(),
+            ),
+            _ => (None, Vec::new()),
+        };
+        if let Some(r) = reference {
+            out.insert(r, platforms.clone());
+        }
+        out.insert(image, platforms);
+    }
+    out
+}
+
+/// The image architectures of `app` (the one accessor of `app_decl.resolved_images` for
+/// the architecture rule): image (declared or pinned) -> architectures, `[]` for any.
+pub(crate) fn image_platforms_of(
+    c: &Connection,
+    app: &str,
+) -> Result<BTreeMap<String, Vec<String>>> {
+    let raw: Option<String> = c
+        .query_row(
+            "SELECT resolved_images FROM app_decl WHERE app = ?1",
+            [app],
+            |r| r.get(0),
+        )
+        .optional()?;
+    Ok(raw.as_deref().map(platforms_from).unwrap_or_default())
+}
+
+/// [`image_platforms_of`] for every app.
+pub(crate) fn image_platforms(
+    c: &Connection,
+) -> Result<BTreeMap<String, BTreeMap<String, Vec<String>>>> {
+    let mut st = c.prepare_cached("SELECT app, resolved_images FROM app_decl")?;
+    let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+    let mut out = BTreeMap::new();
+    for row in rows {
+        let (app, raw) = row?;
+        let p = platforms_from(&raw);
+        if !p.is_empty() {
+            out.insert(app, p);
+        }
+    }
+    Ok(out)
+}
+
+impl StateReader {
+    /// Image architectures of `app` (see [`image_platforms_of`]).
+    pub fn image_platforms(&self, app: &str) -> Result<BTreeMap<String, Vec<String>>> {
+        self.read(|c| image_platforms_of(c, app))
+    }
+
+    /// Capacity, allocatable and allocated of machine `id` from committed state, with its
+    /// record and whether it is a controller.
+    pub fn machine_resources(
+        &self,
+        id: MachineId,
+    ) -> Result<Option<(MachineRecord, bool, super::machines::MachineResources)>> {
+        self.read(|c| {
+            let Some(m) = db::get_machine(c, id)? else {
+                return Ok(None);
+            };
+            let controller = super::machines::is_controller(c, id)?;
+            let r = super::machines::machine_resources(c, &m)?;
+            Ok(Some((m, controller, r)))
+        })
+    }
+
+    /// Every machine with whether it is a controller and its resources, by ID.
+    pub fn machines_with_resources(
+        &self,
+    ) -> Result<Vec<(MachineRecord, bool, super::machines::MachineResources)>> {
+        self.read(|c| {
+            let controllers = super::machines::controllers(c)?;
+            let handlers = super::machines::handler_reserve(c)?;
+            let mut out = Vec::new();
+            for m in db::all_machines(c)? {
+                let controller = controllers.contains(&m.id);
+                let allocated = super::machines::allocated_on(c, m.id)?;
+                let r = super::machines::resources(&m.info, controller, &handlers, allocated);
+                out.push((m, controller, r));
+            }
+            Ok(out)
+        })
+    }
+
+    /// Whether machine `id` stores a local persistent volume (retained ones included).
+    pub fn holds_local_persistent(&self, id: MachineId) -> Result<bool> {
+        self.read(|c| super::machines::holds_local_persistent(c, id))
+    }
+
+    /// G14: the instances whose local persistent volume keeps its data on machine `id`
+    /// ([`db::volume_homes_on`]).
+    pub fn volume_homes_on(&self, id: MachineId) -> Result<BTreeSet<InstanceId>> {
+        self.read(|c| db::volume_homes_on(c, id))
+    }
+
+    /// The drain episode of machine `id`, if it ever had one.
+    pub fn drain_episode(&self, id: MachineId) -> Result<Option<super::drain::DrainEpisode>> {
+        self.read(|c| super::drain::episode(c, id))
+    }
+
+    /// Every drain episode still running.
+    pub fn running_drains(&self) -> Result<Vec<super::drain::DrainEpisode>> {
+        self.read(super::drain::running)
+    }
+
+    // ── P7: volumes (`state/volumes_v2.rs`) ──
+
+    /// The leader's volume task input: `None` when no app declares an externally provisioned
+    /// volume and none is left (nothing to decide), else the snapshot and every `volume_v2`
+    /// row from one transaction.
+    pub fn volume_inputs(
+        &self,
+    ) -> Result<Option<(ClusterSnapshot, Vec<super::volumes_v2::VolumeRow>)>> {
+        self.read(|c| {
+            if !super::volumes_v2::any_provisioned(c)? {
+                return Ok(None);
+            }
+            Ok(Some((
+                Self::snapshot_from(c)?,
+                super::volumes_v2::all_rows(c)?,
+            )))
+        })
+    }
+
+    /// `GET /v2/volumes`: declared volumes (and retained ones), by app then name.
+    pub fn volume_entries(&self, app: Option<&str>) -> Result<Vec<crate::v2::wire::VolumeEntry>> {
+        self.read(|c| super::volumes_v2::entries(c, app))
+    }
+
+    /// `GET /v2/apps/{app}/volumes/{name}/status`; `None` when no such volume.
+    pub fn volume_status(
+        &self,
+        app: &str,
+        name: &str,
+    ) -> Result<Option<Vec<crate::v2::wire::VolumeStatus>>> {
+        self.read(|c| super::volumes_v2::status(c, app, name))
+    }
+
+    /// View section `volumes_v2` of `machine`.
+    pub fn volume_view(&self, machine: MachineId) -> Result<Vec<ViewVolume>> {
+        self.read(|c| super::volumes_v2::view_section(c, machine))
+    }
+
+    // ── P10: usage and costs (`state/usage.rs`)
+
+    /// The usage report sequence committed for `machine` (0 before its first report).
+    pub fn usage_committed_seq(&self, machine: MachineId) -> Result<u64> {
+        self.read(|c| super::usage::report_seq(c, machine))
+    }
+
+    /// The committed stops `machine` must reconcile its meters to (`usage::UsageStop`).
+    pub fn usage_stops(&self, machine: MachineId) -> Result<Vec<crate::usage::UsageStop>> {
+        self.read(|c| super::usage::stops(c, machine))
+    }
+
+    /// Every machine's committed usage report sequence.
+    pub fn usage_report_seqs(&self) -> Result<Vec<(MachineId, u64)>> {
+        self.read(super::usage::report_seqs)
+    }
+
+    /// Whether a `RecordUsage` without reports has work (volumes, removed machines).
+    pub fn usage_leader_work(&self) -> Result<bool> {
+        self.read(super::usage::leader_work)
+    }
+
+    /// The oldest day with usage rows.
+    pub fn usage_oldest_day(&self) -> Result<Option<String>> {
+        self.read(super::usage::oldest_day)
+    }
+
+    /// Usage retention in days: the cluster setting, else `default` (node configuration).
+    pub fn usage_retention_days(&self, default: u32) -> Result<u32> {
+        self.read(|c| {
+            Ok(
+                super::cluster_config::get(c, super::cluster_config::USAGE_RETENTION_DAYS)?
+                    .and_then(|v| v.as_u64())
+                    .and_then(|v| u32::try_from(v).ok())
+                    .unwrap_or(default),
+            )
+        })
+    }
+
+    /// The view's usage section: attribution of each listed pod (`state::usage::attribution`).
+    pub fn usage_attribution(
+        &self,
+        pods: &[(InstanceId, u64, LogIndex)],
+    ) -> Result<serde_json::Value> {
+        self.read(|c| super::usage::attribution(c, pods))
+    }
+
+    /// `usage.query` / `usage.costs` rows (`prices` prices them).
+    pub fn usage_query(
+        &self,
+        q: &crate::usage::UsageQuery,
+        prices: Option<&crate::usage::Prices>,
+    ) -> Result<Vec<crate::usage::Grouped>> {
+        self.read(|c| super::usage::query(c, q, prices))
+    }
+
+    /// The deployed price sheet (normalized declaration).
+    pub fn price_sheet(&self) -> Result<Option<serde_json::Value>> {
+        self.read(super::usage::price_sheet)
+    }
+
+    /// Totals of a cron run over its attempts, and whether every attempt was metered to its end.
+    pub fn usage_run(&self, run: &str) -> Result<Option<(UsageRow, bool)>> {
+        self.read(|c| super::usage::run_totals(c, run))
+    }
+}
+
+/// `"pod <pending pod id>: <reason>"`, the message `apps.status` gives a pending app (the same
+/// pod id `apps.pods` lists: `<app>:<slot>:pending`, `api/v2/apps_read.rs`).
+fn pending_reason(u: &crate::scheduler::Unplaced) -> String {
+    let i = &u.instance;
+    let id = if i.pod == super::deploy::MAIN_POD {
+        format!("{}:{}:pending", i.app, i.ordinal)
+    } else {
+        format!("{}:{}-{}:pending", i.app, i.pod, i.ordinal)
+    };
+    format!("pod {id}: {}", u.reason)
 }

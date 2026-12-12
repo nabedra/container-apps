@@ -51,6 +51,42 @@ const JOURNAL_MAX: usize = 65_536;
 /// Diffs a book keeps, one per base asked for since its last refresh.
 const DIFF_CACHE: usize = 32;
 
+/// View `extra` key: the stop gates of this machine's pods ([`ViewStopGate`], decision 55).
+pub(crate) const STOP_GATES_KEY: &str = "stop_gates";
+/// View `extra` key: the withdrawal index of the newest stop gate that waits for other
+/// machines. A machine whose resolver and proxy loaded a view at or past it reports so.
+pub(crate) const STOP_GATE_AT_KEY: &str = "stop_gate_at";
+
+/// One stop gate of a pod on this machine: withdrawn from every view at `withdrawn_at`; its
+/// container is stopped once `passed` (every other reachable machine dropped it, or 5 s) and
+/// this machine's own resolver and proxy are past `withdrawn_at`.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub(crate) struct ViewStopGate {
+    pub instance: InstanceId,
+    pub generation: u64,
+    pub allocated_at: LogIndex,
+    pub withdrawn_at: LogIndex,
+    /// The withdrawing entry's time (the leader's clock).
+    pub withdrawn_ms: Millis,
+    pub passed: bool,
+}
+
+/// The stop gates a view lists.
+pub(crate) fn stop_gates(view: &View) -> Vec<ViewStopGate> {
+    view.extra
+        .get(STOP_GATES_KEY)
+        .and_then(|v| serde_json::from_value(v.clone()).ok())
+        .unwrap_or_default()
+}
+
+/// The stop gate index a view carries (0: none).
+pub(crate) fn stop_gate_at(view: &View) -> LogIndex {
+    view.extra
+        .get(STOP_GATE_AT_KEY)
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0)
+}
+
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
@@ -116,8 +152,8 @@ struct AppDiff {
     removed: Vec<EndpointKey>,
 }
 
-/// One voter's endpoint book: every active allocation's endpoint, exact at `at`, and the
-/// changes after `floor`, in order.
+/// One voter's endpoint book: every active allocation's endpoint, exact at `at`, the machines
+/// of the stopping ones, and the endpoint changes after `floor`, in order.
 #[derive(Default)]
 struct Book {
     ready: bool,
@@ -130,6 +166,12 @@ struct Book {
     ports: HashMap<String, HashMap<String, (u64, Vec<u16>)>>,
     /// Every machine's overlay route, read at the last refresh.
     routes: Arc<HashMap<MachineId, PeerRoute>>,
+    /// The machines that still run a withdrawn pod (a stopping allocation) of each app, at
+    /// `at`. A withdrawn pod has no endpoint, but it is a peer of every machine that reaches
+    /// its app until its allocation is gone: a proxy or a pod may send it a request until it
+    /// loads the withdrawal, and the stop gate keeps the pod serving until then (decision 55),
+    /// so its overlay route must outlive the withdrawal, not end with it.
+    draining: HashMap<String, BTreeSet<MachineId>>,
     diffs: VecDeque<(LogIndex, Arc<HashMap<String, AppDiff>>)>,
     refreshed: Option<std::time::Instant>,
 }
@@ -240,9 +282,10 @@ impl Voter {
                 })
                 .collect()
         };
-        let (at, allocs, pods) = state.endpoint_source(&|a: &str, p: &str| {
-            known.get(&(a.to_string(), p.to_string())).copied()
-        })?;
+        let (at, allocs, unreachable, pending, pods) =
+            state.endpoint_source(&|a: &str, p: &str| {
+                known.get(&(a.to_string(), p.to_string())).copied()
+            })?;
         let routes = state.overlay_routes()?;
 
         let mut guard = lock(&self.book);
@@ -278,9 +321,38 @@ impl Voter {
         }
         b.ports = ports;
 
+        let holds: std::collections::HashSet<_> = pending
+            .keys()
+            .map(|(instance, generation, allocated_at)| (instance, *generation, *allocated_at))
+            .collect();
+        let ready = |rec: &AllocationRecord| {
+            rec.status == CommittedStatus::Ready
+                && !unreachable.contains(&rec.machine)
+                && !holds.contains(&(&rec.instance, rec.generation, rec.allocated_at))
+        };
+        // A healthy old copy serves its slot until the roll-out commits its retirement.
+        // That commit (after the continuous readiness hold) withdraws the old endpoint
+        // and admits the new one in the same view. If the old copy is unavailable, only
+        // an eligible ready generation can serve this slot.
+        let mut serving_generation: HashMap<&InstanceId, u64> = HashMap::new();
+        for rec in allocs
+            .iter()
+            .filter(|rec| rec.state == AllocationState::Active && ready(rec))
+        {
+            serving_generation
+                .entry(&rec.instance)
+                .and_modify(|g| *g = (*g).min(rec.generation))
+                .or_insert(rec.generation);
+        }
+
         let mut fresh: HashMap<String, BTreeMap<EndpointKey, Endpoint>> = HashMap::new();
-        for rec in allocs {
+        let mut draining: HashMap<String, BTreeSet<MachineId>> = HashMap::new();
+        for rec in &allocs {
             if rec.state != AllocationState::Active {
+                draining
+                    .entry(rec.instance.app.clone())
+                    .or_default()
+                    .insert(rec.machine);
                 continue;
             }
             let p = b
@@ -289,9 +361,10 @@ impl Voter {
                 .and_then(|m| m.get(&rec.instance.pod))
                 .map(|(_, p)| p.clone())
                 .unwrap_or_default();
+            // Only eligible ready pods on reachable machines get traffic and DNS.
             let e = Endpoint {
-                ready: rec.status == CommittedStatus::Ready,
-                instance: rec.instance,
+                ready: ready(rec) && serving_generation.get(&rec.instance) == Some(&rec.generation),
+                instance: rec.instance.clone(),
                 machine: rec.machine,
                 ip: rec.ip,
                 ports: p,
@@ -301,6 +374,7 @@ impl Voter {
                 .or_default()
                 .insert(e.key(), e);
         }
+        b.draining = draining;
 
         if !b.ready {
             for (app, eps) in fresh {
@@ -434,10 +508,21 @@ fn answer(
     extra: &BTreeMap<String, serde_json::Value>,
 ) -> Result<Option<ViewDelta>> {
     let voter = voter_of(state);
-    let force = poll.base > lock(&voter.book).at;
-    voter.refresh(state, force)?;
     let applied = state.applied();
     let (mut sec, reach, mut peer_set) = build_sections(state, machine)?;
+    // A view that names a stop gate lists endpoints from at least that withdrawal: the
+    // machine that loads it reports it no longer sends to the withdrawn pods (decision 55).
+    // So does a view that names a stop gate of a pod on this machine: the machine stops
+    // the pod once its own resolver and proxy are past the withdrawal.
+    let gate_at = stop_gates(&sec)
+        .iter()
+        .map(|g| g.withdrawn_at)
+        .fold(stop_gate_at(&sec), LogIndex::max);
+    let force = {
+        let at = lock(&voter.book).at;
+        poll.base > at || gate_at > at
+    };
+    voter.refresh(state, force)?;
     sec.extra.extend(extra.clone());
 
     let mut b = lock(&voter.book);
@@ -445,9 +530,14 @@ fn answer(
         return Err(Error::unavailable("the endpoint book is not loaded yet"));
     }
     let at = b.at;
+    // Peers: the machines hosting the reached apps' pods, a withdrawn pod's machine included
+    // until the pod is gone (`Book::draining`).
     for app in &reach {
         if let Some(a) = b.apps.get(app) {
             peer_set.extend(a.machines.keys().copied().filter(|m| *m != machine));
+        }
+        if let Some(hosts) = b.draining.get(app) {
+            peer_set.extend(hosts.iter().copied().filter(|m| *m != machine));
         }
     }
     sec.peers = peer_set
@@ -674,10 +764,8 @@ fn job_workload(
     let Some((job_name, run)) = instance.pod.split_once('.') else {
         return Ok(None);
     };
-    let Some(row) = state.resource(Kind::Job, Some(&instance.app), job_name)? else {
-        return Ok(None);
-    };
-    let Some(job) = row_spec::<Job>(&row) else {
+    // COR-217: a cron run's attempt runs the spec the run pinned at its creation.
+    let Some(job) = state.attempt_job(&instance.app, job_name, run)? else {
         return Ok(None);
     };
     let pod = Pod {
@@ -911,6 +999,30 @@ fn build_sections(
             serde_json::json!(volume_versions),
         );
     }
+    // The stop gates of the pods here and the newest gate any machine waits on (decision 55).
+    if !source.stop_gates.is_empty() {
+        let gates: Vec<ViewStopGate> = source
+            .stop_gates
+            .iter()
+            .map(|g| ViewStopGate {
+                instance: g.allocation.instance.clone(),
+                generation: g.allocation.generation,
+                allocated_at: g.allocation.allocated_at,
+                withdrawn_at: g.withdrawn_at,
+                withdrawn_ms: g.withdrawn_ms,
+                passed: g.passed,
+            })
+            .collect();
+        extra.insert(STOP_GATES_KEY.into(), serde_json::json!(gates));
+    }
+    if source.stop_gate_at > 0 {
+        extra.insert(
+            STOP_GATE_AT_KEY.into(),
+            serde_json::json!(source.stop_gate_at),
+        );
+    }
+    // (1.1.0, P10) How the usage of each pod here is attributed (kind, resource, labels now).
+    crate::machine::usage::view_section(state, &allocations, &mut extra)?;
     if ingress && !route_rows.is_empty() {
         let versions: BTreeMap<_, _> = route_rows
             .iter()
@@ -933,6 +1045,8 @@ fn build_sections(
         connections,
         routes,
         peers: Vec::new(),
+        prepull: prepull_section(state, machine)?,
+        volumes_v2: volumes_v2_section(state, machine)?,
         extra,
         endpoints_at: 0,
         endpoints_digest: 0,
@@ -940,6 +1054,22 @@ fn build_sections(
         reach_hash: 0,
     };
     Ok((view, reach, peer_machines))
+}
+
+/// (1.1.0) View section `prepull`: handler images a controller pulls ahead of any run.
+/// extend here: P8
+fn prepull_section(state: &crate::state::StateReader, machine: MachineId) -> Result<Vec<ImageRef>> {
+    state.handler_images(machine)
+}
+
+/// (1.1.0) View section `volumes_v2`: provisioned volume slots this machine mounts.
+/// extend here: P7: the external disks and shared exports of the slots with an allocation
+/// here, and the disks attached here (`state::volumes_v2::view_section`).
+fn volumes_v2_section(
+    state: &crate::state::StateReader,
+    machine: MachineId,
+) -> Result<Vec<ViewVolume>> {
+    state.volume_view(machine)
 }
 
 fn workload_volumes(
@@ -1150,6 +1280,10 @@ pub struct ViewCache {
 /// `local.db` identity key holding the last known leader (JSON [`KnownLeader`]).
 pub const LAST_LEADER_KEY: &str = "last_leader";
 
+/// View `extra` key: the leader the answering voter knows (JSON [`KnownLeader`], id and
+/// address), which local status names on a machine outside the group (FT-036).
+pub const LEADER_KEY: &str = "leader";
+
 /// Kept independently of endpoint rows so the boot guard also covers a damaged view.
 const POD_CIDR_KEY: &str = "view_pod_cidr";
 
@@ -1251,7 +1385,7 @@ impl ViewCache {
             .and_then(|b| serde_json::from_slice::<KnownLeader>(&b).ok());
         let named = cache.current().and_then(|v| view_leader(&v));
         if let Ok(mut l) = cache.last_leader.lock() {
-            *l = recorded.or(named.map(|addr| KnownLeader { id: None, addr }));
+            *l = recorded.or(named);
         }
         if cache.current().is_some()
             && let Some(at) = stored_at
@@ -1397,8 +1531,8 @@ impl ViewCache {
         }
         let leader = view_leader(&view);
         self.tx.send_replace(Some(Arc::new(view)));
-        if let Some(addr) = leader {
-            self.note_leader(local, KnownLeader { id: None, addr });
+        if let Some(leader) = leader {
+            self.note_leader(local, leader);
         }
         Ok(())
     }
@@ -1419,8 +1553,15 @@ impl ViewCache {
 }
 
 /// Rule "Boot fencing": a removed machine removes all its `nca` containers and stops.
+/// (DECISIONS 36) It first records that it left (`cluster::mark_left`): from then on no start
+/// of this daemon acts as a member again (the next start forgets the old identity), and the
+/// daemon, once stopped, comes back answering only its Unix socket (`nca status`, `nca join`).
 pub async fn fence(ctx: &super::MachineContext) {
     tracing::warn!("this machine was removed from the cluster: removing all nca containers");
+    while let Err(e) = crate::cluster::mark_left(&ctx.local) {
+        tracing::warn!("recording that this machine left failed: {e}");
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
     loop {
         match ctx.runtime.list().await {
             Ok(list) => {
@@ -1612,10 +1753,22 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
     }
 }
 
-/// The leader address a voter put in `view` (`None` when it named none).
-fn view_leader(view: &View) -> Option<serde_json::Value> {
+/// The leader a voter put in `view`, by id and address ([`LEADER_KEY`]), else by the address
+/// of the receipt protocol alone (`None` when it named none).
+fn view_leader(view: &View) -> Option<KnownLeader> {
+    if let Some(l) = view
+        .extra
+        .get(LEADER_KEY)
+        .and_then(|v| serde_json::from_value::<KnownLeader>(v.clone()).ok())
+        .filter(|l| !l.addr.is_null())
+    {
+        return Some(l);
+    }
     view.extra
         .get(crate::machine::status::WORKER_RECEIPT_LEADER_KEY)
         .filter(|v| !v.is_null())
-        .cloned()
+        .map(|addr| KnownLeader {
+            id: None,
+            addr: addr.clone(),
+        })
 }

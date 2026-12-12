@@ -4,8 +4,10 @@
 //! The cluster reconciler: I/O-free, from a [`ClusterSnapshot`] and a clock to the commands
 //! that move committed allocations toward the desired state. Scale down and rolling update
 //! (stateful pods update in place one at a time, others surge by one, gated by readiness and
-//! `depends_on`), drain, release (stop intent first), reallocation of stateless instances
-//! on machines committed unreachable, `Unknown` for stateful ones.
+//! `depends_on`), drain (decision 24: a stateless copy on a draining or leaving machine goes
+//! once its move copy elsewhere is ready and held, [`rollout::retire_moved`]; a stateful one
+//! stops first), release (stop intent first), reallocation of stateless instances on machines
+//! committed unreachable, `Unknown` for stateful ones.
 //!
 //! The rules follow `archive/design-review-2026-12-07:specs/allocation/Allocation.tla` (`NeedsRelease`, `ReleaseInstance`,
 //! `Reallocate`, `TimerExpire`, `CommitUnreachable`, `HearFrom`). Placing the replacement of a
@@ -13,9 +15,12 @@
 //!
 //! Also the unreachable timers: [`Unreachable`] is leader memory, reset at every term.
 
+pub mod rollout; // P3: the rollout planner and task
+
 use crate::leader::{ContactTracker, LeaderContext, LeaderTask};
 use crate::scheduler::model::Model;
 use crate::state::ClusterSnapshot;
+use crate::state::rollout::RolloutInputs;
 use crate::types::*;
 use async_trait::async_trait;
 use std::collections::BTreeSet;
@@ -26,16 +31,23 @@ fn release(r: &AllocationRecord, confirmed: bool) -> Command {
         instance: r.instance.clone(),
         generation: r.generation,
         confirmed,
-        // Only a report-confirmed `Release` (from `machine::status::ingest`) names the
-        // allocation; a stop intent or an unreachable-stateless delete carries `None`.
-        allocated_at: None,
+        // The copy: a slot and generation has two while a drain moves it (decision 24).
+        allocated_at: Some(r.allocated_at),
     }
 }
 
 /// Commands for one pass: `Release` (a stop intent, or the confirmed delete of a stateless
 /// instance on a machine committed unreachable).
 pub fn reconcile(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
+    reconcile_with(snap, &RolloutInputs::default(), now)
+}
+
+/// [`reconcile`] with the rollout's committed inputs (failed rollouts, when new pods became
+/// ready): the release of outdated copies follows [`rollout::retire_outdated`] and
+/// [`rollout::plan_stateful_update`].
+pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Millis) -> Vec<Command> {
     let model = Model::build(snap);
+    let ready_in_pod = rollout::ready_counts(&model);
     let mut out = Vec::new();
     // OneCopyPerStatefulOrdinal: per stateful pod, at most one ordinal is between its old
     // and new copy. Pods with an instance already in transition release nothing more.
@@ -82,31 +94,35 @@ pub fn reconcile(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
                 )
             });
             let outdated = current.is_some_and(|g| r.generation < g);
-            let needs_release = if !desired || draining {
+            let ready = ready_in_pod
+                .get(&(instance.app.as_str(), instance.pod.as_str()))
+                .copied()
+                .unwrap_or(0);
+            let needs_release = if !desired || (draining && stateful) {
+                // Not wanted, or a slot with a persistent volume on a machine being vacated:
+                // stop, then start (its volume moves with it).
                 true
-            } else if outdated && !stateful {
-                // Surge (WorkloadRollout `RequestStop`): a newer copy is ready first
-                // (AtMostOneSurge is the scheduler's), or this outdated copy is not ready. A
-                // newer generation committed mid-surge (a secret rotation, CON-019) leaves
-                // the surge outdated too: without these, neither copy is ever released, the
-                // instance holds the pod's one surge forever and the rollout stalls.
-                r.status != CommittedStatus::Ready
-                    || rows.iter().any(|q| {
-                        q.generation > r.generation
-                            && q.state == AllocationState::Active
-                            && q.status == CommittedStatus::Ready
-                    })
-            } else if outdated {
+            } else if draining {
+                // Drain (decision 24): surge, then retire. The copy goes once a replacement
+                // on a machine that keeps it is ready and held healthy (the rollout rule).
+                rollout::retire_moved(&model, rows, r, ready, inputs, now)
+            } else if let (true, Some(g), false) = (outdated, current, stateful) {
+                // Surge (WorkloadRollout `RequestStop`), 1.1.0 rules (P3): a newer copy is
+                // ready and held healthy first (AtMostOneSurge is the scheduler's), or this
+                // outdated copy serves nothing. A newer generation committed mid-surge (a
+                // secret rotation, CON-019) leaves the surge outdated too: without this,
+                // neither copy is ever released and the rollout stalls.
+                // Under a halted rollout a drain moves the older copy itself (decision 24): a
+                // drain that ended mid-move leaves two kept copies of it, and one goes.
+                rollout::retire_outdated(&model, rows, r, g, ready, inputs, now)
+                    || rollout::retire_duplicate(&model, rows, r)
+            } else if let (true, Some(g)) = (outdated, current) {
                 // In place, one at a time: no other ordinal of the pod is in transition.
-                let key = (instance.app.as_str(), instance.pod.as_str());
-                if in_place_busy.contains(&key) {
-                    false
-                } else {
-                    in_place_busy.insert(key);
-                    true
-                }
+                rollout::plan_stateful_update(&mut in_place_busy, instance, g, inputs)
             } else {
-                false
+                // Two kept copies of one generation (a drain that ended while it moved the
+                // slot; `drain::finish_drain` retires the extra one itself): one goes.
+                rollout::retire_duplicate(&model, rows, r)
             };
             if needs_release {
                 out.push(release(r, false));
@@ -114,6 +130,31 @@ pub fn reconcile(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
         }
     }
     out
+}
+
+/// Decision 56: the copies to place again at once, (instance, generation, allocated_at): a
+/// stateless app pod (never a job or handler attempt, FT-029), active and still `scheduled`,
+/// on a machine the leader's failure detection suspects (`ClusterSnapshot::suspected`) that is
+/// still committed reachable (an unreachable one is released above). The caller drops the
+/// ones whose machine sent a start receipt: a pod the machine started waits for the
+/// committed `reschedule_delay` like any running pod; `apply` checks all of it again.
+pub fn unacknowledged_on_suspected(snap: &ClusterSnapshot) -> Vec<(InstanceId, u64, LogIndex)> {
+    if snap.suspected.is_empty() {
+        return Vec::new();
+    }
+    let model = Model::build(snap);
+    snap.allocations
+        .iter()
+        .filter(|r| {
+            r.state == AllocationState::Active
+                && r.status == CommittedStatus::Scheduled
+                && !r.instance.pod.contains('.')
+                && snap.suspected.contains(&r.machine)
+                && model.machines.get(&r.machine).is_some_and(|m| m.reachable)
+                && model.pod_of(&r.instance).is_some_and(|p| !p.stateful)
+        })
+        .map(|r| (r.instance.clone(), r.generation, r.allocated_at))
+        .collect()
 }
 
 /// Draining machines that hold no allocation any more (`machine.drained`).
@@ -140,18 +181,24 @@ fn empty_in_state(snap: &ClusterSnapshot, state: OperationalState) -> Vec<Machin
 pub struct Unreachable {
     /// Term start (every timer starts here at the latest).
     pub term_start: Millis,
+    /// When this term first saw each machine. A machine that joins during the term gets its
+    /// full `delay` from then: without it, a machine enrolled long after the term started and
+    /// not yet heard from (its daemon restarting right after enrolment) would be committed
+    /// unreachable at once.
+    first_seen: std::collections::HashMap<MachineId, Millis>,
 }
 
 impl Unreachable {
     pub fn start_term(&mut self, now: Millis) {
         self.term_start = now;
+        self.first_seen.clear();
     }
     /// `SetMachineState { reachable: Some(false) }` for every reachable machine with no
-    /// contact for `delay` since max(term start, last contact), and `reachable: Some(true)`
-    /// for every unreachable machine contacted since (a contact in this term, less than
-    /// `delay` ago).
+    /// contact for `delay` since max(term start, first seen in this term, last contact), and
+    /// `reachable: Some(true)` for every unreachable machine contacted since (a contact in
+    /// this term, less than `delay` ago).
     pub fn due(
-        &self,
+        &mut self,
         snap: &ClusterSnapshot,
         last_contact: &dyn Fn(MachineId) -> Option<Millis>,
         delay_ms: i64,
@@ -161,12 +208,17 @@ impl Unreachable {
     }
 
     fn due_for_machines(
-        &self,
+        &mut self,
         machines: &[MachineRecord],
         last_contact: &dyn Fn(MachineId) -> Option<Millis>,
         delay_ms: i64,
         now: Millis,
     ) -> Vec<Command> {
+        self.first_seen
+            .retain(|id, _| machines.iter().any(|m| m.id == *id));
+        for m in machines {
+            self.first_seen.entry(m.id).or_insert(now);
+        }
         let set = |id: MachineId, reachable: bool| Command::SetMachineState {
             id,
             state: None,
@@ -179,7 +231,15 @@ impl Unreachable {
             // A contact from an earlier term does not count: this leader did not see it.
             let last = last_contact(m.id).filter(|t| *t >= self.term_start);
             if m.reachable {
-                let since = last.unwrap_or(self.term_start).max(self.term_start);
+                let seen = self
+                    .first_seen
+                    .get(&m.id)
+                    .copied()
+                    .unwrap_or(self.term_start);
+                let since = last
+                    .unwrap_or(self.term_start)
+                    .max(self.term_start)
+                    .max(seen);
                 if now.saturating_sub(since) >= delay_ms {
                     out.push(set(m.id, false));
                 }
@@ -191,14 +251,31 @@ impl Unreachable {
     }
 }
 
+/// A wake-up of the reconciler task at a given time, besides commits and its period.
+type WakeAt = tokio::sync::watch::Sender<Option<tokio::time::Instant>>;
+
 /// Leader task wrapping [`reconcile`], plus drain completion and the removal of a leaving
 /// machine once it is empty and no longer in the Raft membership (the voter task replaces
-/// a leaving voter first).
-#[derive(Default)]
+/// a leaving voter first). Besides commits it wakes up when a replacement pod's healthy hold
+/// ends ([`rollout::next_hold_end`]): that is when its old copy may go, and no commit says so.
 pub struct ReconcilerTask {
     /// Draining machines whose `machine.drained` was emitted this term.
     drained_reported: BTreeSet<MachineId>,
+    /// The next hold end, set by every pass.
+    hold_ends: WakeAt,
 }
+
+impl Default for ReconcilerTask {
+    fn default() -> ReconcilerTask {
+        ReconcilerTask {
+            drained_reported: BTreeSet::new(),
+            hold_ends: tokio::sync::watch::channel(None).0,
+        }
+    }
+}
+
+/// A little after a hold ends, so the pass reads it as ended.
+const HOLD_WAKE_MARGIN: Duration = Duration::from_millis(20);
 
 #[async_trait]
 impl LeaderTask for ReconcilerTask {
@@ -211,24 +288,87 @@ impl LeaderTask for ReconcilerTask {
     fn wake_on_commit(&self) -> Option<crate::state::DispatchWake> {
         Some(crate::state::DispatchWake::Reconciliation)
     }
-    async fn start_term(&mut self, _ctx: &LeaderContext) -> crate::Result<()> {
+    /// Commits, and the hold end the last pass found. The forwarding task ends with the term
+    /// (when the task loop drops the receiver).
+    fn wake_updates(&self, ctx: &LeaderContext) -> Option<tokio::sync::watch::Receiver<()>> {
+        let mut commits = self
+            .wake_on_commit()
+            .map(|wake| ctx.state.dispatch_changes(wake))?;
+        let mut holds = self.hold_ends.subscribe();
+        let (tx, rx) = tokio::sync::watch::channel(());
+        tokio::spawn(async move {
+            let mut due: Option<tokio::time::Instant> = *holds.borrow_and_update();
+            let mut commits_open = true;
+            loop {
+                let at = due.unwrap_or_else(tokio::time::Instant::now);
+                tokio::select! {
+                    _ = tx.closed() => return,
+                    r = commits.changed(), if commits_open => match r {
+                        Ok(()) => {
+                            tx.send_replace(());
+                        }
+                        Err(_) => commits_open = false,
+                    },
+                    r = holds.changed() => {
+                        if r.is_err() {
+                            return;
+                        }
+                        due = *holds.borrow_and_update();
+                    }
+                    _ = tokio::time::sleep_until(at), if due.is_some() => {
+                        due = None;
+                        tx.send_replace(());
+                    }
+                }
+            }
+        });
+        Some(rx)
+    }
+    async fn start_term(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
         self.drained_reported.clear();
+        crate::scheduler::liveness::register(ctx);
         Ok(())
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> crate::Result<()> {
         let state = ctx.state.clone();
         let legacy_drains = !ctx.raft.cell_drain_active();
-        let (commands, empty, leaving) = crate::scheduler::placement_work(move || {
+        let (commands, empty, leaving, hold_end) = crate::scheduler::placement_work(move || {
             let snap = state.snapshot()?;
-            let commands = reconcile(&snap, now_ms());
+            let inputs = state.rollout_inputs()?;
+            let now = now_ms();
+            let (mut commands, promotion_due) = rollout::traffic_promotions(&snap, &inputs, now);
+            commands.extend(reconcile_with(&snap, &inputs, now));
+            // Decision 56: a pod its suspected machine never acknowledged is placed again now.
+            let unacknowledged = unacknowledged_on_suspected(&snap);
+            let started = state.started(&unacknowledged)?;
+            commands.extend(
+                unacknowledged
+                    .into_iter()
+                    .filter(|key| !started.contains(key))
+                    .map(
+                        |(instance, generation, allocated_at)| Command::ReleaseUnacknowledged {
+                            instance,
+                            generation,
+                            allocated_at,
+                        },
+                    ),
+            );
+            let hold_end = rollout::next_hold_end(&snap, &inputs, now)
+                .into_iter()
+                .chain(promotion_due)
+                .min()
+                .map(|end| Duration::from_millis(u64::try_from(end - now).unwrap_or(0)));
             let empty = if legacy_drains {
                 drained(&snap).into_iter().collect::<BTreeSet<_>>()
             } else {
                 BTreeSet::new()
             };
-            Ok::<_, crate::Error>((commands, empty, leavable(&snap)))
+            Ok::<_, crate::Error>((commands, empty, leavable(&snap), hold_end))
         })
         .await??;
+        self.hold_ends.send_replace(
+            hold_end.map(|wait| tokio::time::Instant::now() + wait + HOLD_WAKE_MARGIN),
+        );
         let mut first_err = None;
         for (cmd, res) in commands
             .iter()
@@ -251,7 +391,7 @@ impl LeaderTask for ReconcilerTask {
             }
             let ev = crate::events::event(
                 event_type::MACHINE_DRAINED,
-                serde_json::json!({ "machine": id }),
+                crate::state::machines::machine_data(id),
             );
             match ctx.propose(ev).await {
                 Ok(_) => {

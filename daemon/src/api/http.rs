@@ -93,11 +93,65 @@ pub struct RequestId(pub String);
 #[derive(Clone, Copy, Debug)]
 pub struct Relayed;
 
-/// Outermost middleware: assigns the request id and renders every error, including axum's
-/// own rejections (bad path, wrong method, body too large), as
+/// The header that carries a request id: on every response, and on a request one daemon
+/// relays to another (`relay::forward_to`).
+pub(crate) const REQUEST_ID_HEADER: &str = "x-request-id";
+
+/// `req_<32 lowercase hex>` (v2.md §1).
+fn well_formed_request_id(id: &str) -> bool {
+    id.len() == 36
+        && id.starts_with("req_")
+        && id.as_bytes()[4..]
+            .iter()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// A pod's log read for another daemon's request: `/peer/v1/instances/{app}/{pod}/{n}/logs`
+/// or `/peer/v1/jobs/{app}/{pod}/{n}/logs`.
+fn is_peer_log_path(path: &str) -> bool {
+    let Some(rest) = path
+        .strip_prefix("/peer/v1/instances/")
+        .or_else(|| path.strip_prefix("/peer/v1/jobs/"))
+    else {
+        return false;
+    };
+    let parts: Vec<&str> = rest.split('/').collect();
+    parts.len() == 4 && parts[3] == "logs" && parts[..3].iter().all(|p| !p.is_empty())
+}
+
+/// The id a relaying daemon already gave this request: one request has one id end to end
+/// (v2.md §1, §5). Kept only from a machine whose certificate was verified: an admin request
+/// relayed over `/peer/v1/admin` by a control-plane identity, and a pod's log read for an
+/// admin request (instance and job logs, [`is_peer_log_path`]) by a control-plane or machine
+/// identity; always well formed. A client never chooses its request id.
+fn relayed_request_id(req: &Request<Body>) -> Option<String> {
+    let path = req.uri().path();
+    let admin = path.starts_with("/peer/v1/admin/");
+    if !admin && !is_peer_log_path(path) {
+        return None;
+    }
+    let peer = req
+        .extensions()
+        .get::<axum::extract::ConnectInfo<ConnInfo>>()
+        .and_then(|c| c.0.peer.as_ref());
+    let trusted = match peer {
+        Some((_, control, _)) => !admin || *control,
+        None => false,
+    };
+    if !trusted {
+        return None;
+    }
+    let id = req.headers().get(REQUEST_ID_HEADER)?.to_str().ok()?;
+    well_formed_request_id(id).then(|| id.to_string())
+}
+
+/// Outermost middleware: assigns the request id (or keeps the one a relaying controller
+/// assigned, [`relayed_request_id`]) and renders every error, including axum's own
+/// rejections (bad path, wrong method, body too large), as
 /// `{"error": {"code", "message", "request_id"}}`.
 pub async fn request_id(mut req: Request<Body>, next: Next) -> Response<Body> {
-    let id = format!("req_{}", uuid::Uuid::new_v4().simple());
+    let id = relayed_request_id(&req)
+        .unwrap_or_else(|| format!("req_{}", uuid::Uuid::new_v4().simple()));
     req.extensions_mut().insert(RequestId(id.clone()));
     let method = req.method().clone();
     let path = req.uri().path().to_string();
@@ -126,10 +180,18 @@ pub async fn request_id(mut req: Request<Body>, next: Next) -> Response<Body> {
             header::CONTENT_TYPE,
             HeaderValue::from_static("application/json"),
         );
+        // (1.1.0) Keep the `X-NCA-*` headers inner layers set (API version, cluster id).
+        for (name, value) in resp.headers() {
+            if name.as_str().starts_with("x-nca-") {
+                r.headers_mut().insert(name.clone(), value.clone());
+            }
+        }
         resp = r;
     }
+    // A relayed answer carries the id this daemon sent with it, so the header and the body
+    // of a relayed error agree.
     if let Ok(v) = HeaderValue::from_str(&id) {
-        resp.headers_mut().insert("x-request-id", v);
+        resp.headers_mut().insert(REQUEST_ID_HEADER, v);
     }
     resp
 }
@@ -199,17 +261,24 @@ pub fn parse_body<T: serde::de::DeserializeOwned>(body: &[u8]) -> crate::Result<
     Ok(value)
 }
 
-/// Query string as a map (`axum::extract::Query` with our error shape).
+/// Query string as a map (`axum::extract::Query` with our error shape). A repeated name keeps
+/// its last value; [`query_pairs`] keeps every one.
 pub fn query_map(query: Option<&str>) -> HashMap<String, String> {
-    let mut m = HashMap::new();
+    query_pairs(query).into_iter().collect()
+}
+
+/// Every `name=value` pair of a query string, decoded, in request order (v2.md §1: `label`
+/// may be repeated, `label=a=b&label=c=d`).
+pub fn query_pairs(query: Option<&str>) -> Vec<(String, String)> {
+    let mut out = Vec::new();
     for pair in query.unwrap_or("").split('&') {
         if pair.is_empty() {
             continue;
         }
         let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
-        m.insert(percent_decode(k), percent_decode(v));
+        out.push((percent_decode(k), percent_decode(v)));
     }
-    m
+    out
 }
 
 fn percent_decode(s: &str) -> String {
@@ -306,7 +375,8 @@ pub fn bearer(headers: &HeaderMap) -> crate::Result<Option<String>> {
         .or_else(|| s.strip_prefix("bearer "))
         .ok_or_else(|| Error::unauthenticated("Authorization must be a Bearer token"))?
         .trim();
-    if token.is_empty() || token.len() > 4096 {
+    // (1.1.0) An `nca_v1` key carries the cluster CA certificate in its metadata (v2.md §3.1).
+    if token.is_empty() || token.len() > 16 * 1024 {
         return Err(Error::unauthenticated("malformed bearer token"));
     }
     Ok(Some(token.to_string()))
@@ -505,6 +575,7 @@ impl TlsListener {
                     continue; // too many handshakes in flight: drop the connection
                 };
                 let _ = sock.set_nodelay(true);
+                bound_silent_peer(&sock);
                 let acceptor = acceptor.clone();
                 let tx = tx.clone();
                 tokio::spawn(async move {
@@ -534,6 +605,55 @@ impl TlsListener {
         });
         Ok(TlsListener { rx, local })
     }
+}
+
+/// How long data this daemon sent may stay unacknowledged before the kernel drops an
+/// accepted connection (`TCP_USER_TIMEOUT`), and how long a silent one idles before
+/// keepalive probes start (FT-205). A client whose host or network vanished without a FIN or
+/// an RST is otherwise held for about 15 minutes of retransmissions: every stream writes a
+/// line at least every 15 s, so its connection now ends within about a minute.
+const SILENT_PEER_TIMEOUT: Duration = Duration::from_secs(45);
+const KEEPALIVE_IDLE: Duration = Duration::from_secs(30);
+const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(5);
+
+/// Bounds how long an accepted connection outlives a peer that went silent: TCP keepalive
+/// probes on an idle connection, and [`SILENT_PEER_TIMEOUT`] on unacknowledged data (which
+/// also bounds the probes). Best effort: a socket option that fails leaves the default.
+fn bound_silent_peer(sock: &tokio::net::TcpStream) {
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::fd::AsRawFd;
+        let fd = sock.as_raw_fd();
+        let set = |level: libc::c_int, name: libc::c_int, value: libc::c_int| {
+            // SAFETY: `fd` is an open socket owned by `sock` for this call; the value is a
+            // plain int of the size passed.
+            unsafe {
+                libc::setsockopt(
+                    fd,
+                    level,
+                    name,
+                    (&value as *const libc::c_int).cast(),
+                    std::mem::size_of::<libc::c_int>() as libc::socklen_t,
+                )
+            }
+        };
+        let secs = |d: Duration| d.as_secs() as libc::c_int;
+        set(libc::SOL_SOCKET, libc::SO_KEEPALIVE, 1);
+        set(libc::IPPROTO_TCP, libc::TCP_KEEPIDLE, secs(KEEPALIVE_IDLE));
+        set(
+            libc::IPPROTO_TCP,
+            libc::TCP_KEEPINTVL,
+            secs(KEEPALIVE_INTERVAL),
+        );
+        set(libc::IPPROTO_TCP, libc::TCP_KEEPCNT, 3);
+        set(
+            libc::IPPROTO_TCP,
+            libc::TCP_USER_TIMEOUT,
+            SILENT_PEER_TIMEOUT.as_millis() as libc::c_int,
+        );
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = sock;
 }
 
 impl axum::serve::Listener for TlsListener {
@@ -580,9 +700,13 @@ pub async fn send_from(
     bind: Option<std::net::IpAddr>,
     addr: SocketAddr,
     tls: Option<ClientTls>,
-    req: Request<Full<Bytes>>,
+    mut req: Request<Full<Bytes>>,
     timeout: Duration,
 ) -> crate::Result<Response<hyper::body::Incoming>> {
+    // (1.1.0) Every daemon-to-daemon call names this daemon's version (v2.md §16).
+    req.headers_mut()
+        .entry(crate::v2::DAEMON_VERSION_HEADER)
+        .or_insert(HeaderValue::from_static(crate::VERSION));
     let fut = async move {
         let tcp = tokio::time::timeout(
             CONNECT_TIMEOUT.min(timeout),
@@ -646,7 +770,11 @@ pub fn decode_peer<T: serde::de::DeserializeOwned>(
             .map_err(|e| Error::unavailable(format!("peer answer: {e}")));
     }
     match serde_json::from_slice::<crate::error::ErrorBody>(body) {
-        Ok(b) => Err(Error::new(b.error.code, b.error.message)),
+        Ok(b) => {
+            let mut e = Error::new(b.error.code, b.error.message);
+            e.path = b.error.path;
+            Err(e)
+        }
         Err(_) => Err(from_status(status, String::new())),
     }
 }
@@ -675,7 +803,9 @@ pub fn relay(resp: Response<hyper::body::Incoming>) -> Response<Body> {
     let (parts, body) = resp.into_parts();
     let mut r = Response::new(Body::new(body));
     *r.status_mut() = parts.status;
-    for name in [header::CONTENT_TYPE, header::ETAG] {
+    // (1.1.0, P5) A relayed `GET /v2/events?follow=true` keeps the cursor it starts after.
+    let event_cursor = header::HeaderName::from_static(crate::v2::EVENT_CURSOR_HEADER);
+    for name in [header::CONTENT_TYPE, header::ETAG, event_cursor] {
         if let Some(v) = parts.headers.get(&name) {
             r.headers_mut().insert(name, v.clone());
         }

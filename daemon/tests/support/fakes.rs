@@ -39,6 +39,24 @@ pub struct Call {
     pub generation: Option<u64>,
 }
 
+/// One registry access a runtime call made (`resolve_image`, `inspect_image` or `pull`): what
+/// the product presented and whether the fake registry accepted it. Passwords are kept for the
+/// tests' sake; the fake lives only in test processes.
+#[derive(Clone, Debug)]
+pub struct RegistryUse {
+    pub machine: usize,
+    /// `resolve`, `inspect` or `pull`.
+    pub call: &'static str,
+    /// The image string exactly as the runtime was given it.
+    pub image: String,
+    /// The registry host of `image` (`docker.io` when it names none).
+    pub host: String,
+    /// `(server, username, password)` presented; `None`: anonymous.
+    pub auth: Option<(String, String, String)>,
+    /// Whether the fake registry let the call through.
+    pub accepted: bool,
+}
+
 #[derive(Clone, Debug)]
 pub struct FakeContainer {
     pub id: String,
@@ -91,6 +109,8 @@ struct WorldState {
     containers: BTreeMap<String, FakeContainer>,
     /// Image tag -> digest. Missing tags resolve to a digest derived from the reference.
     tags: HashMap<String, String>,
+    /// Image reference -> architectures the registry reports (`inspect_image`); unset: none.
+    platforms: HashMap<String, Vec<String>>,
     /// Images in each machine's local runtime, indexed by repository and digest.
     images: BTreeSet<(usize, String, String)>,
     /// Image substring -> remaining pull failures (`u32::MAX`: forever).
@@ -105,6 +125,16 @@ struct WorldState {
     cpu: HashMap<String, u64>,
     /// Default cpu millicores for every container.
     cpu_default: u64,
+    /// `nca.alloc` label -> memory bytes reported by `stats` (default: 16 MiB).
+    mem: HashMap<String, u64>,
+    /// Memory bytes reported for every container without its own entry in `mem`.
+    mem_default: Option<u64>,
+    /// Containers whose `nca.alloc` label contains one of these answer `stats` with an error
+    /// (no usage sample is produced for them).
+    stats_failing: Vec<String>,
+    /// Image or `nca.alloc` substring -> how long `stop` takes before the container is gone
+    /// (`set_stop_delay`): a process that traps SIGTERM, or ignores it until the kill.
+    stop_delays: Vec<(String, Duration)>,
     /// Image substring -> (exit code, run for): job containers exit by themselves.
     exits: HashMap<String, (i64, Duration)>,
     /// Highest number of simultaneously running containers seen per `nca.alloc` label.
@@ -116,8 +146,36 @@ struct WorldState {
     stats_holds: Vec<Arc<CallHold>>,
     /// Machines whose runtime is down (every call fails).
     down: BTreeSet<usize>,
-    /// Log lines served for every container.
+    /// Log lines served for every container that has none of its own.
     log_lines: Vec<String>,
+    /// Container id -> the lines its runtime recorded (`append_log`); a container with at least
+    /// one line serves exactly these, in this order, with these streams and timestamps.
+    container_logs: HashMap<String, Vec<LogLine>>,
+    /// Substring of a container's image or `nca.alloc` label -> its health
+    /// (`set_health`); unmatched containers are healthy.
+    health: Vec<(String, FakeHealth)>,
+    /// Substring of a container's image or `nca.alloc` label -> the text its `/metrics`
+    /// endpoint serves (`set_metrics`); unmatched containers have no metrics endpoint.
+    metrics: Vec<(String, String)>,
+    /// Registries that demand a login: host -> (username, password). A call presenting
+    /// anything else (including no credentials) is refused with `forbidden`.
+    private_registries: HashMap<String, (String, String)>,
+    /// Image references (exactly as the runtime is given them) the registry has no manifest for:
+    /// resolving, inspecting or pulling one answers `not_found`, as Docker does for a tag or a
+    /// repository that does not exist. Empty unless a test names one.
+    missing_images: BTreeSet<String>,
+    /// Every registry access, in order.
+    registry_log: Vec<RegistryUse>,
+}
+
+/// How the fake answers the HTTP and TCP health probes of matching containers
+/// (`ContainerRuntime::probe`). An HTTP probe whose path asks `probe=live` gets `live`; any
+/// other HTTP probe gets `ready`; a TCP probe gets `ready && live`. Exec probes keep their
+/// exec answers (`set_exec_exit`, `set_cmd_exit`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FakeHealth {
+    pub ready: bool,
+    pub live: bool,
 }
 
 /// State shared by every fake of one test cluster.
@@ -137,7 +195,92 @@ pub fn digest_of(s: &str) -> String {
     out
 }
 
+/// The registry host of an image reference: its first path segment when that looks like a
+/// host (a dot, a port or `localhost`), else `docker.io`.
+pub fn registry_host_of(image: &str) -> String {
+    match image.split_once('/') {
+        Some((first, _)) if first.contains('.') || first.contains(':') || first == "localhost" => {
+            first.to_ascii_lowercase()
+        }
+        _ => "docker.io".to_string(),
+    }
+}
+
+impl WorldState {
+    /// Records one registry access and applies the fake registry's rule: a private host
+    /// accepts only its own username and password, presented for that very host.
+    fn registry_access(
+        &mut self,
+        machine: usize,
+        call: &'static str,
+        image: &str,
+        auth: Option<&RegistryAuth>,
+    ) -> Result<()> {
+        let host = registry_host_of(image);
+        let accepted = match self.private_registries.get(&host) {
+            None => true,
+            Some((user, password)) => auth.is_some_and(|a| {
+                a.username == *user && a.password == *password && a.server == host
+            }),
+        };
+        self.registry_log.push(RegistryUse {
+            machine,
+            call,
+            image: image.to_string(),
+            host: host.clone(),
+            auth: auth.map(|a| (a.server.clone(), a.username.clone(), a.password.clone())),
+            accepted,
+        });
+        if accepted && self.missing_images.contains(image) {
+            return Err(Error::not_found(format!(
+                "fake registry {host}: manifest unknown for {image}"
+            )));
+        }
+        if accepted {
+            Ok(())
+        } else {
+            Err(Error::forbidden(format!(
+                "fake registry {host}: authentication required"
+            )))
+        }
+    }
+}
+
 impl FakeWorld {
+    /// Makes `host` (normalized `host[:port]`) a private registry: resolving or pulling an
+    /// image of it succeeds only with exactly this login. Replaces an earlier login for it.
+    pub fn require_login(&self, host: &str, username: &str, password: &str) {
+        self.st.lock().unwrap().private_registries.insert(
+            host.to_string(),
+            (username.to_string(), password.to_string()),
+        );
+    }
+
+    /// Makes the registry answer `not_found` for `image` (the reference as the runtime receives
+    /// it, normalized: `docker.io/repo/name:tag`) while `missing`, as for a tag or a repository
+    /// that does not exist; `false` makes it resolve again. Nothing is missing by default.
+    pub fn set_image_missing(&self, image: &str, missing: bool) {
+        let mut st = self.st.lock().unwrap();
+        if missing {
+            st.missing_images.insert(image.to_string());
+        } else {
+            st.missing_images.remove(image);
+        }
+    }
+
+    /// Every registry access made so far, in order.
+    pub fn registry_uses(&self) -> Vec<RegistryUse> {
+        self.st.lock().unwrap().registry_log.clone()
+    }
+
+    /// Registry accesses so far whose image contains `image_substring`.
+    pub fn registry_uses_of(&self, image_substring: &str) -> Vec<RegistryUse> {
+        self.registry_uses()
+            .into_iter()
+            .filter(|u| u.image.contains(image_substring))
+            .collect()
+    }
+
     pub fn new() -> Arc<FakeWorld> {
         let w = FakeWorld::default();
         w.st.lock().unwrap().log_lines = vec!["fake log line\n".into()];
@@ -160,6 +303,13 @@ impl FakeWorld {
             .unwrap()
             .tags
             .insert(image.into(), digest.into());
+    }
+    /// The architectures the registry reports for `image` (deploy-time pinning).
+    pub fn set_platforms(&self, image: &str, platforms: &[&str]) {
+        self.st.lock().unwrap().platforms.insert(
+            image.into(),
+            platforms.iter().map(|p| p.to_string()).collect(),
+        );
     }
     /// What `pull(image)` resolves to now.
     pub fn resolve(&self, image: &str) -> String {
@@ -197,11 +347,66 @@ impl FakeWorld {
             .exec_cmd_exit
             .insert(cmd.join(" "), code);
     }
+    /// Health probes of containers whose image or `nca.alloc` label contains `pattern`
+    /// answer `health` from now on (the latest matching setting wins; default healthy).
+    pub fn set_health(&self, pattern: &str, health: FakeHealth) {
+        let mut st = self.st.lock().unwrap();
+        st.health.retain(|(p, _)| p != pattern);
+        st.health.push((pattern.into(), health));
+    }
+    /// [`Self::set_health`] with readiness and liveness both `healthy`.
+    pub fn set_healthy(&self, pattern: &str, healthy: bool) {
+        self.set_health(
+            pattern,
+            FakeHealth {
+                ready: healthy,
+                live: healthy,
+            },
+        );
+    }
+    /// The `/metrics` endpoint (`ContainerRuntime::scrape_metrics`) of running containers whose
+    /// image or `nca.alloc` label contains `pattern` serves `text` (Prometheus text format)
+    /// from now on; `None` removes it (the latest matching setting wins; default: no endpoint,
+    /// the scrape gets no answer).
+    pub fn set_metrics(&self, pattern: &str, text: Option<&str>) {
+        let mut st = self.st.lock().unwrap();
+        st.metrics.retain(|(p, _)| p != pattern);
+        if let Some(text) = text {
+            st.metrics.push((pattern.into(), text.into()));
+        }
+    }
     pub fn set_cpu(&self, alloc: &str, milli: u64) {
         self.st.lock().unwrap().cpu.insert(alloc.into(), milli);
     }
     pub fn set_cpu_default(&self, milli: u64) {
         self.st.lock().unwrap().cpu_default = milli;
+    }
+    /// Memory bytes `stats` reports for the container of `alloc` (an `app/pod/n` label).
+    pub fn set_memory(&self, alloc: &str, bytes: u64) {
+        self.st.lock().unwrap().mem.insert(alloc.into(), bytes);
+    }
+    /// Memory bytes `stats` reports for every container without its own `set_memory`.
+    pub fn set_memory_default(&self, bytes: u64) {
+        self.st.lock().unwrap().mem_default = Some(bytes);
+    }
+    /// While `failing`, `stats` of containers whose `nca.alloc` label contains `pattern`
+    /// answers an error, so the machine reports no usage sample for them (pods that do not
+    /// report). `false` ends it.
+    pub fn set_stats_failing(&self, pattern: &str, failing: bool) {
+        let mut st = self.st.lock().unwrap();
+        st.stats_failing.retain(|p| p != pattern);
+        if failing {
+            st.stats_failing.push(pattern.into());
+        }
+    }
+    /// `stop` of a container whose image or `nca.alloc` label contains `pattern` takes `delay`
+    /// before the container is gone (it stays `Running` meanwhile), as when its process traps
+    /// SIGTERM, or ignores it until Docker kills it after the grace. The latest setting for a
+    /// pattern wins; `Duration::ZERO` ends it.
+    pub fn set_stop_delay(&self, pattern: &str, delay: Duration) {
+        let mut st = self.st.lock().unwrap();
+        st.stop_delays.retain(|(p, _)| p != pattern);
+        st.stop_delays.push((pattern.into(), delay));
     }
     /// Containers whose image contains `image_substring` exit with `code` after `after`.
     pub fn exit_after(&self, image_substring: &str, code: i64, after: Duration) {
@@ -239,6 +444,22 @@ impl FakeWorld {
             release: Arc::new(Notify::new()),
         })
     }
+    /// The runtime of container `id` recorded one more line written to `stream` at `timestamp`
+    /// (Unix ms). From the first such line on, `logs` of that container serves only the lines
+    /// appended this way (filtered by stream and tail like Docker does), not the default line.
+    pub fn append_log(&self, id: &str, stream: LogSource, timestamp: Millis, message: &str) {
+        self.st
+            .lock()
+            .unwrap()
+            .container_logs
+            .entry(id.to_string())
+            .or_default()
+            .push(LogLine {
+                timestamp,
+                stream,
+                message: message.to_string(),
+            });
+    }
     /// The container of `alloc` on any machine dies (exit 137), as if the process crashed.
     pub fn crash(&self, alloc: &str) -> usize {
         let mut st = self.st.lock().unwrap();
@@ -247,6 +468,20 @@ impl FakeWorld {
             if c.running() && c.alloc().as_deref() == Some(alloc) {
                 c.state = ContainerState::Exited;
                 c.exit_code = Some(137);
+                n += 1;
+            }
+        }
+        n
+    }
+    /// The container of `alloc` on any machine ends with `code` by itself (a program that
+    /// finished while its daemon was away). Returns how many containers ended.
+    pub fn exit_with(&self, alloc: &str, code: i64) -> usize {
+        let mut st = self.st.lock().unwrap();
+        let mut n = 0;
+        for c in st.containers.values_mut() {
+            if c.running() && c.alloc().as_deref() == Some(alloc) {
+                c.state = ContainerState::Exited;
+                c.exit_code = Some(code);
                 n += 1;
             }
         }
@@ -438,11 +673,29 @@ impl ContainerRuntime for FakeRuntime {
     async fn resolve_image(
         &self,
         image: &ImageRef,
-        _auth: Option<&RegistryAuth>,
+        auth: Option<&RegistryAuth>,
     ) -> Result<ImageDigest> {
-        let state = self.world.st.lock().unwrap();
+        let mut state = self.world.st.lock().unwrap();
         self.check_up(&state)?;
+        state.registry_access(self.machine, "resolve", &image.0, auth)?;
         Ok(ImageDigest(resolve_locked(&state, &image.0)))
+    }
+
+    async fn inspect_image(
+        &self,
+        image: &ImageRef,
+        auth: Option<&RegistryAuth>,
+    ) -> Result<ResolvedImage> {
+        let mut state = self.world.st.lock().unwrap();
+        self.check_up(&state)?;
+        state.registry_access(self.machine, "inspect", &image.0, auth)?;
+        let mut platforms = state.platforms.get(&image.0).cloned().unwrap_or_default();
+        platforms.sort();
+        platforms.dedup();
+        Ok(ResolvedImage {
+            digest: ImageDigest(resolve_locked(&state, &image.0)),
+            platforms,
+        })
     }
 
     async fn image_present(&self, image: &ImageRef) -> Result<bool> {
@@ -453,11 +706,12 @@ impl ContainerRuntime for FakeRuntime {
         Ok(st.images.contains(&(self.machine, repo, digest)))
     }
 
-    async fn pull(&self, image: &ImageRef, _auth: Option<&RegistryAuth>) -> Result<ImageDigest> {
+    async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest> {
         let mut st = self.world.st.lock().unwrap();
         self.check_up(&st)?;
         self.world
             .record(&mut st, self.machine, Op::Pull(image.0.clone()), None);
+        st.registry_access(self.machine, "pull", &image.0, auth)?;
         if take_failure(&mut st.pull_failures, &image.0) {
             return Err(Error::unavailable(format!(
                 "fake docker: pull {} failed",
@@ -590,12 +844,26 @@ impl ContainerRuntime for FakeRuntime {
     }
 
     async fn stop(&self, id: &ContainerId, _grace: Duration) -> Result<()> {
+        let delay = {
+            let mut st = self.world.st.lock().unwrap();
+            self.check_up(&st)?;
+            let Some(c) = st.containers.get(&id.0).cloned() else {
+                return Err(Error::not_found("fake docker: no such container"));
+            };
+            self.world.record(&mut st, self.machine, Op::Stop, Some(&c));
+            let alloc = c.alloc().unwrap_or_default();
+            st.stop_delays
+                .iter()
+                .rev()
+                .find(|(p, _)| c.spec.image.0.contains(p.as_str()) || alloc.contains(p.as_str()))
+                .map(|(_, d)| *d)
+                .filter(|d| !d.is_zero() && c.state == ContainerState::Running)
+        };
+        if let Some(delay) = delay {
+            tokio::time::sleep(delay).await;
+        }
         let mut st = self.world.st.lock().unwrap();
         self.check_up(&st)?;
-        let Some(c) = st.containers.get(&id.0).cloned() else {
-            return Err(Error::not_found("fake docker: no such container"));
-        };
-        self.world.record(&mut st, self.machine, Op::Stop, Some(&c));
         if let Some(cm) = st.containers.get_mut(&id.0) {
             if cm.state == ContainerState::Running {
                 cm.state = ContainerState::Exited;
@@ -640,6 +908,7 @@ impl ContainerRuntime for FakeRuntime {
                 labels: c.spec.labels.clone(),
                 state: c.state,
                 exit_code: c.exit_code,
+                oom_killed: false,
                 started_at: c.started_at,
                 ip: c.spec.ip,
                 image_digest: c.digest.clone(),
@@ -669,19 +938,78 @@ impl ContainerRuntime for FakeRuntime {
         })
     }
 
-    async fn logs(&self, id: &ContainerId, _follow: bool) -> Result<LogStream> {
+    async fn probe(&self, id: &ContainerId, _ip: std::net::Ipv4Addr, check: &HealthCheck) -> bool {
+        if let Probe::Exec { command } = &check.probe {
+            return matches!(self.exec(id, command).await, Ok(out) if out.exit_code == 0);
+        }
+        let st = self.world.st.lock().unwrap();
+        if self.check_up(&st).is_err() {
+            return false;
+        }
+        let Some(c) = st.containers.get(&id.0).filter(|c| c.running()) else {
+            return false;
+        };
+        let alloc = c.alloc().unwrap_or_default();
+        let health = st
+            .health
+            .iter()
+            .rev()
+            .find(|(p, _)| c.spec.image.0.contains(p.as_str()) || alloc.contains(p.as_str()))
+            .map(|(_, h)| *h)
+            .unwrap_or(FakeHealth {
+                ready: true,
+                live: true,
+            });
+        match &check.probe {
+            Probe::Http { path, .. } if path.contains("probe=live") => health.live,
+            Probe::Http { .. } => health.ready,
+            _ => health.ready && health.live,
+        }
+    }
+
+    async fn scrape_metrics(
+        &self,
+        id: &ContainerId,
+        _ip: std::net::Ipv4Addr,
+        _port: u16,
+    ) -> Option<String> {
+        let st = self.world.st.lock().unwrap();
+        self.check_up(&st).ok()?;
+        let c = st.containers.get(&id.0).filter(|c| c.running())?;
+        let alloc = c.alloc().unwrap_or_default();
+        st.metrics
+            .iter()
+            .rev()
+            .find(|(p, _)| c.spec.image.0.contains(p.as_str()) || alloc.contains(p.as_str()))
+            .map(|(_, text)| text.clone())
+    }
+
+    async fn logs(&self, id: &ContainerId, query: &LogQuery) -> Result<LogLines> {
         let mut st = self.world.st.lock().unwrap();
         self.check_up(&st)?;
         let Some(c) = st.containers.get(&id.0).cloned() else {
             return Err(Error::not_found("fake docker: no such container"));
         };
         self.world.record(&mut st, self.machine, Op::Logs, Some(&c));
-        let lines: Vec<Result<bytes::Bytes>> = st
-            .log_lines
-            .iter()
-            .map(|l| Ok(bytes::Bytes::from(format!("{}: {l}", c.spec.name))))
-            .collect();
-        Ok(Box::pin(futures_util::stream::iter(lines)))
+        // The lines the test appended to this container, else the default line on stdout.
+        let mut lines: Vec<LogLine> = match st.container_logs.get(&c.id) {
+            Some(own) if !own.is_empty() => own.clone(),
+            _ => st
+                .log_lines
+                .iter()
+                .map(|l| LogLine {
+                    timestamp: now_ms(),
+                    stream: LogSource::Stdout,
+                    message: format!("{}: {}", c.spec.name, l.trim_end_matches('\n')),
+                })
+                .collect(),
+        };
+        // `tail` counts the lines of the selected streams (the `LogQuery` contract).
+        lines.retain(|l| query.wants(l.stream));
+        let skip = query.tail.map_or(0, |n| lines.len().saturating_sub(n));
+        Ok(Box::pin(futures_util::stream::iter(
+            lines.into_iter().skip(skip).map(Ok),
+        )))
     }
 
     async fn stats(&self, id: &ContainerId) -> Result<Usage> {
@@ -693,19 +1021,31 @@ impl ContainerRuntime for FakeRuntime {
             };
             self.world
                 .record(&mut st, self.machine, Op::Stats, Some(&c));
-            let cpu = c
-                .alloc()
-                .and_then(|a| st.cpu.get(&a).copied())
+            let alloc = c.alloc();
+            if let Some(a) = &alloc {
+                if st.stats_failing.iter().any(|p| a.contains(p.as_str())) {
+                    return Err(Error::unavailable("fake docker: stats unavailable"));
+                }
+            }
+            let cpu = alloc
+                .as_ref()
+                .and_then(|a| st.cpu.get(a).copied())
                 .unwrap_or(st.cpu_default);
+            let mem = alloc
+                .as_ref()
+                .and_then(|a| st.mem.get(a).copied())
+                .or(st.mem_default)
+                .unwrap_or(16 << 20);
             let pos = st
                 .stats_holds
                 .iter()
                 .position(|h| c.spec.name.contains(h.pattern.as_str()));
             (
-                if c.running() { cpu } else { 0 },
+                (if c.running() { cpu } else { 0 }, mem),
                 pos.map(|p| st.stats_holds.remove(p)),
             )
         };
+        let (cpu, mem) = cpu;
         if let Some(hold) = hold {
             hold.reached.notify_one();
             hold.release.notified().await;
@@ -713,7 +1053,7 @@ impl ContainerRuntime for FakeRuntime {
         Ok(Usage {
             at: nabedra_container_apps::types::now_ms(),
             cpu_milli: cpu,
-            memory_bytes: 16 << 20,
+            memory_bytes: mem,
             rx_bytes: 0,
             tx_bytes: 0,
         })
