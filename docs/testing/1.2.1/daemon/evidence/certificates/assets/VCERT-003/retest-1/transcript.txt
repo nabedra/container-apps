@@ -1,0 +1,1665 @@
+11:01:24.819 vcert: nca /home/dev/nca121/live/daemon/target/release/nca (full), prefix nca-vcert, subnet 172.31.240.0/24, work /tmp/vcert-work-9vjesnzq
+11:02:23.625 vcert.sh up -> rc 0 after 59 s  
+11:02:31.222 $ nca --json deploy -f deploy-web.json --wait 240s  -> rc 0 in 7.50 s
+11:02:31.222   stdout: {
+  "deployment": {
+    "action": "created",
+    "app_id": null,
+    "changes": [
+      {
+        "action": "create",
+        "diff": {
+          "connects_to": {
+            "after": [],
+            "before": null
+          },
+          "id": {
+            "after": "vcertweb",
+            "before": null
+          },
+          "labels": {
+            "after": {},
+            "before": null
+          },
+          "max_runtime": {
+            "after": null,
+            "before": null
+          },
+          "pod_spec": {
+            "after": {
+              "command": [
+                "sh",
+                "-c",
+                "mkdir -p /www && echo web-$(hostname) > /www/index.html && exec httpd -f -p 8080 -h /www"
+              ],
+              "cpu": 0.1,
+              "env": {},
+              "files": "[redacted]",
+              "health": "/",
+              "image": "docker.io/library/busybox:stable",
+              "max_cpu": null,
+              "max_memory": null,
+              "memory": 67108864,
+              "metrics_port": null,
+              "port": 8080,
+              "requires": {},
+              "stop_timeout": 30000
+            },
+            "before": null
+          },
+          "resolved_images[\"docker.io/library/busybox:stable\"]": {
+            "after": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+            "before": null
+          },
+          "scale": {
+            "after": 2,
+            "before": null
+          }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "vcertweb"
+      },
+      {
+        "action": "create",
+        "diff": {
+          "routes[0]": {
+            "after": {
+              "domain": "app.vcert.test",
+              "https": true,
+              "path": "/"
+            },
+            "before": null
+          }
+        },
+        "kind": "route",
+        "requires_rollout": false,
+        "resource_id": "app.vcert.test/"
+      },
+      {
+        "action": "create",
+        "diff": {
+          "routes[1]": {
+            "after": {
+              "domain": "deep.sub.vcert.test",
+              "https": true,
+              "path": "/"
+            },
+            "before": null
+          }
+        },
+        "kind": "route",
+        "requires_rollout": false,
+        "resource_id": "deep.sub.vcert.test/"
+      },
+      {
+        "action": "create",
+        "diff": {
+          "routes[2]": {
+            "after": {
+              "domain": "exact.vcert.test",
+              "https": true,
+              "path": "/"
+            },
+            "before": null
+          }
+        },
+        "kind": "route",
+        "requires_rollout": false,
+        "resource_id": "exact.vcert.test/"
+      },
+      {
+        "action": "create",
+        "diff": {
+          "routes[3]": {
+            "after": {
+              "domain": "internal.vcert.test",
+              "https": "internal",
+              "path": "/"
+            },
+           
+11:02:31.233 OBS PASS SETUP deploy the six routes: expected the six routes deployed, the plain-HTTP route answering through both ingress machines | observed deploy rc 0; plain route answering: True
+11:02:31.246 $ nca --json machines  -> rc 0 in 0.01 s
+11:02:31.247   stdout: {
+  "items": [
+    {
+      "address": "172.31.240.11:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_version": "1.2.1",
+      "id": "0000000000000001",
+      "idle_since": null,
+      "ingress": true,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+        "ingress": "true"
+      },
+      "last_seen": 1797159751244,
+      "raft_role": "leader",
+      "resources": {
+        "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "allocated": {
+          "cpu": 0.1,
+          "disk": 0,
+          "memory": 67108864
+        },
+        "available": {
+          "cpu": 1.65,
+          "disk": 972991059148,
+          "memory": 2456184423
+        },
+        "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+        },
+        "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        }
+      },
+      "role": "controller",
+      "state": "active",
+      "zone": null
+    },
+    {
+      "address": "172.31.240.12:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_version": "1.2.1",
+      "id": "0000000000000002",
+      "idle_since": 1797159748591,
+      "ingress": true,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+        "ingress": "true",
+        "vcert": "worker"
+      },
+      "last_seen": 1797159750702,
+      "raft_role": null,
+      "resources": {
+        "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "allocated": {
+          "cpu": 0.1,
+          "disk": 0,
+          "memory": 67108864
+        },
+        "available": {
+          "cpu": 1.65,
+          "disk": 972991059148,
+          "memory": 2456184423
+        },
+        "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+        },
+        "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        }
+      },
+      "role": "worker",
+      "state": "active",
+      "zone": null
+    },
+    {
+      "address": "172.31.240.13:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_version": "1.2.1",
+      "id": "0000000000000003",
+      "idle_since": 1797159743353,
+      "ingress": false,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+        "vcert": "worker"
+      },
+      "last_seen": 1797159750586,
+      "raft_role": null,
+      "resources": {
+        "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+         
+11:02:31.258 $ nca --json machines  -> rc 0 in 0.01 s
+11:02:31.258   stdout: {
+  "items": [
+    {
+      "address": "172.31.240.11:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_version": "1.2.1",
+      "id": "0000000000000001",
+      "idle_since": null,
+      "ingress": true,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+        "ingress": "true"
+      },
+      "last_seen": 1797159751256,
+      "raft_role": "leader",
+      "resources": {
+        "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "allocated": {
+          "cpu": 0.1,
+          "disk": 0,
+          "memory": 67108864
+        },
+        "available": {
+          "cpu": 1.65,
+          "disk": 972991059148,
+          "memory": 2456184423
+        },
+        "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+        },
+        "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        }
+      },
+      "role": "controller",
+      "state": "active",
+      "zone": null
+    },
+    {
+      "address": "172.31.240.12:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_version": "1.2.1",
+      "id": "0000000000000002",
+      "idle_since": 1797159748591,
+      "ingress": true,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+        "ingress": "true",
+        "vcert": "worker"
+      },
+      "last_seen": 1797159750702,
+      "raft_role": null,
+      "resources": {
+        "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "allocated": {
+          "cpu": 0.1,
+          "disk": 0,
+          "memory": 67108864
+        },
+        "available": {
+          "cpu": 1.65,
+          "disk": 972991059148,
+          "memory": 2456184423
+        },
+        "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+        },
+        "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        }
+      },
+      "role": "worker",
+      "state": "active",
+      "zone": null
+    },
+    {
+      "address": "172.31.240.13:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_version": "1.2.1",
+      "id": "0000000000000003",
+      "idle_since": 1797159743353,
+      "ingress": false,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+        "vcert": "worker"
+      },
+      "last_seen": 1797159750586,
+      "raft_role": null,
+      "resources": {
+        "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+         
+11:02:31.259 OBS PASS SETUP ingress machines: expected m1 and m2 ingress, m3 not | observed [('172.31.240.11:7400', 'controller', True), ('172.31.240.12:7400', 'worker', True), ('172.31.240.13:7400', 'worker', False)]
+11:02:31.267 HTTP GET /v3/events?cursor=0&limit=1000 -> 200 {"items": [{"id": 1, "cursor": 1, "type": "machine.joined", "timestamp": 1797159737646, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000001", "data": {"address": "172.31.240.11:7400", "architecture": "amd64", "cloud": null, "instance_id": null, "instance_type": null, "labels": {"ingress": "true"}, "machine_id": "0000000000000001", "role": "controller", "zone": null}}, {"id": 2, "cursor": 2, "type": "machine.ready", "timestamp": 1797159737646, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000001", "data": {"machine_id": "0000000000000001"}}, {"id": 3, "cursor": 3, "type": "machine.joined", "timestamp": 1797159740780, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000002", "data": {"address": "172.31.240.12:7400", "architecture": "amd64", "cloud": null, "instance_id": null, "instance_type": null, "labels": {"ingress": "true", "vcert": "worker"}, "machine_id": "0000000000000002", "role": "worker", "zone": null}}, {"id": 4, "cursor": 4, "type": "machine.ready", "timestamp": 1797159740780, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000002", "data": {"machine_id": "0000000000000002"}}, {"id": 5, "cursor": 5, "type": "machine.joined", "timestamp": 1797159743340, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000003", "data": {"address": "17
+11:02:31.278 $ nca --json app pods vcertweb  -> rc 0 in 0.01 s
+11:02:31.278   stdout: {
+  "items": [
+    {
+      "addresses": [
+        "100.64.0.2"
+      ],
+      "app_id": "vcertweb",
+      "cpu_usage": 0.002,
+      "created_at": 1797159745184,
+      "generation": 1,
+      "id": "vcertweb:0:38",
+      "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+      "job_id": null,
+      "machine_id": "0000000000000001",
+      "max_cpu": 0.1,
+      "max_memory": 67108864,
+      "memory_usage": 4833280,
+      "message": null,
+      "ready": true,
+      "reserved_cpu": 0.1,
+      "reserved_memory": 67108864,
+      "run_id": null,
+      "slot": 0,
+      "state": "ready"
+    },
+    {
+      "addresses": [
+        "100.64.1.2"
+      ],
+      "app_id": "vcertweb",
+      "cpu_usage": null,
+      "created_at": 1797159745184,
+      "generation": 1,
+      "id": "vcertweb:1:38",
+      "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+      "job_id": null,
+      "machine_id": "0000000000000002",
+      "max_cpu": 0.1,
+      "max_memory": 67108864,
+      "memory_usage": null,
+      "message": null,
+      "ready": true,
+      "reserved_cpu": 0.1,
+      "reserved_memory": 67108864,
+      "run_id": null,
+      "slot": 1,
+      "state": "ready"
+    }
+  ],
+  "next_page_token": null
+}
+11:02:31.295 $ nca --json app status vcertweb  -> rc 0 in 0.02 s
+11:02:31.295   stdout: {
+  "app_id": "vcertweb",
+  "desired_pods": 2,
+  "expires_at": null,
+  "generation": 1,
+  "max_runtime": null,
+  "message": null,
+  "pending_pods": 0,
+  "ready_pods": 2,
+  "reason": null,
+  "revision": 1,
+  "running_pods": 2,
+  "started_at": 1797159747692,
+  "state": "ready",
+  "stopped": false
+}
+11:02:32.162 $ nca --json cert add wildcard.crt chain.crt wildcard.key  -> rc 0 in 0.40 s
+11:02:32.162   stdout: {
+  "created_at": 1797159751784,
+  "domains": [
+    "*.vcert.test",
+    "vcert.test"
+  ],
+  "expires_at": 1828695684000,
+  "id": "6bdd9daf8dc4",
+  "issuer": "NCA vcert test",
+  "key_type": "ecdsa-p256",
+  "not_before": 1797156084000,
+  "replaced": [],
+  "routes": [
+    "app.vcert.test/",
+    "exact.vcert.test/"
+  ]
+}
+11:02:32.162 OBS PASS VCERT-002 add wildcard: nca cert add wildcard: expected answer with id 6bdd9daf8dc4 (covers ['*.vcert.test', 'vcert.test']) | observed rc 0, id 6bdd9daf8dc4, replaced [], routes ['app.vcert.test/', 'exact.vcert.test/']
+11:02:33.181 [add wildcard] expected leaves seen on both ingress machines after 1.0 s
+11:02:34.714 OBS PASS VCERT-002 add wildcard: exact.vcert.test SNI at m1: expected leaf sha256 6bdd9daf8dc40530 (wildcard) | observed 6bdd9daf8dc40530 (wildcard) / 6bdd9daf8dc40530 (wildcard)
+11:02:34.714 OBS PASS VCERT-002 add wildcard: app.vcert.test SNI at m1: expected leaf sha256 6bdd9daf8dc40530 (wildcard) | observed 6bdd9daf8dc40530 (wildcard) / 6bdd9daf8dc40530 (wildcard)
+11:02:34.714 OBS PASS VCERT-002 add wildcard: deep.sub.vcert.test SNI at m1: expected a leaf that is no stored certificate's (or a failed handshake) | observed - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))
+11:02:34.714 OBS PASS VCERT-002 add wildcard: uncovered.other.test SNI at m1: expected a leaf that is no stored certificate's (or a failed handshake) | observed - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))
+11:02:34.714 OBS PASS VCERT-002 add wildcard: internal.vcert.test SNI at m1: expected a leaf that is no stored certificate's (or a failed handshake) | observed e56e70f09771ae7a (other) / e56e70f09771ae7a (other)
+11:02:34.718 OBS PASS VCERT-002 add wildcard: plain.vcert.test plain HTTP at m1: expected 200 and the workload's body, as before | observed 200 'web-main-1\n'
+11:02:34.718 OBS PASS VCERT-002 add wildcard: exact.vcert.test SNI at m2: expected leaf sha256 6bdd9daf8dc40530 (wildcard) | observed 6bdd9daf8dc40530 (wildcard) / 6bdd9daf8dc40530 (wildcard)
+11:02:34.718 OBS PASS VCERT-002 add wildcard: app.vcert.test SNI at m2: expected leaf sha256 6bdd9daf8dc40530 (wildcard) | observed 6bdd9daf8dc40530 (wildcard) / 6bdd9daf8dc40530 (wildcard)
+11:02:34.718 OBS PASS VCERT-002 add wildcard: deep.sub.vcert.test SNI at m2: expected a leaf that is no stored certificate's (or a failed handshake) | observed - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))
+11:02:34.718 OBS PASS VCERT-002 add wildcard: uncovered.other.test SNI at m2: expected a leaf that is no stored certificate's (or a failed handshake) | observed - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))
+11:02:34.718 OBS PASS VCERT-002 add wildcard: internal.vcert.test SNI at m2: expected a leaf that is no stored certificate's (or a failed handshake) | observed 2f2171addd5e6dff (other) / 2f2171addd5e6dff (other)
+11:02:34.721 OBS PASS VCERT-002 add wildcard: plain.vcert.test plain HTTP at m2: expected 200 and the workload's body, as before | observed 200 'web-main-1\n'
+11:02:34.721 OBS PASS VCERT-002 add wildcard: checker over all handshakes: expected no mismatch | observed no mismatch
+11:02:34.734 $ nca --json app pods vcertweb  -> rc 0 in 0.01 s
+11:02:34.734   stdout: {
+  "items": [
+    {
+      "addresses": [
+        "100.64.0.2"
+      ],
+      "app_id": "vcertweb",
+      "cpu_usage": 0.002,
+      "created_at": 1797159745184,
+      "generation": 1,
+      "id": "vcertweb:0:38",
+      "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+      "job_id": null,
+      "machine_id": "0000000000000001",
+      "max_cpu": 0.1,
+      "max_memory": 67108864,
+      "memory_usage": 4833280,
+      "message": null,
+      "ready": true,
+      "reserved_cpu": 0.1,
+      "reserved_memory": 67108864,
+      "run_id": null,
+      "slot": 0,
+      "state": "ready"
+    },
+    {
+      "addresses": [
+        "100.64.1.2"
+      ],
+      "app_id": "vcertweb",
+      "cpu_usage": 0.001,
+      "created_at": 1797159745184,
+      "generation": 1,
+      "id": "vcertweb:1:38",
+      "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+      "job_id": null,
+      "machine_id": "0000000000000002",
+      "max_cpu": 0.1,
+      "max_memory": 67108864,
+      "memory_usage": 5042176,
+      "message": null,
+      "ready": true,
+      "reserved_cpu": 0.1,
+      "reserved_memory": 67108864,
+      "run_id": null,
+      "slot": 1,
+      "state": "ready"
+    }
+  ],
+  "next_page_token": null
+}
+11:02:34.744 $ nca --json app status vcertweb  -> rc 0 in 0.01 s
+11:02:34.744   stdout: {
+  "app_id": "vcertweb",
+  "desired_pods": 2,
+  "expires_at": null,
+  "generation": 1,
+  "max_runtime": null,
+  "message": null,
+  "pending_pods": 0,
+  "ready_pods": 2,
+  "reason": null,
+  "revision": 1,
+  "running_pods": 2,
+  "started_at": 1797159747692,
+  "state": "ready",
+  "stopped": false
+}
+11:02:35.046 HTTP GET /v3/events?cursor=20&limit=1000 -> 200 {"items": [{"id": 21, "cursor": 21, "type": "certificate.added", "timestamp": 1797159751784, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": null, "data": {"domains": ["*.vcert.test", "vcert.test"], "expires_at": 1828695684000, "id": "6bdd9daf8dc4", "replaced": []}}], "next_page_token": null}
+11:02:35.046 OBS PASS VCERT-002 add wildcard: pods unchanged and no deploy: expected same pod IDs, restart counts, containers and app revision; no deploy, app or pod event | observed identical; events ['certificate.added']
+11:02:35.057 $ nca --json cert list  -> rc 0 in 0.01 s
+11:02:35.057   stdout: {
+  "items": [
+    {
+      "created_at": 1797159751784,
+      "domains": [
+        "*.vcert.test",
+        "vcert.test"
+      ],
+      "expires_at": 1828695684000,
+      "id": "6bdd9daf8dc4",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": [
+        "app.vcert.test/",
+        "exact.vcert.test/"
+      ]
+    }
+  ],
+  "next_page_token": null
+}
+11:02:35.057 OBS PASS VCERT-002 add wildcard: routes in nca cert list equal the observed handshakes: expected routes in nca cert list = routes observed per leaf: {'6bdd9daf8dc4': ['app.vcert.test/', 'exact.vcert.test/']} | observed listed {'6bdd9daf8dc4': ['app.vcert.test/', 'exact.vcert.test/']}
+11:02:35.061 HTTP GET /v3/events?cursor=0&limit=1000 -> 200 {"items": [{"id": 1, "cursor": 1, "type": "machine.joined", "timestamp": 1797159737646, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000001", "data": {"address": "172.31.240.11:7400", "architecture": "amd64", "cloud": null, "instance_id": null, "instance_type": null, "labels": {"ingress": "true"}, "machine_id": "0000000000000001", "role": "controller", "zone": null}}, {"id": 2, "cursor": 2, "type": "machine.ready", "timestamp": 1797159737646, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000001", "data": {"machine_id": "0000000000000001"}}, {"id": 3, "cursor": 3, "type": "machine.joined", "timestamp": 1797159740780, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000002", "data": {"address": "172.31.240.12:7400", "architecture": "amd64", "cloud": null, "instance_id": null, "instance_type": null, "labels": {"ingress": "true", "vcert": "worker"}, "machine_id": "0000000000000002", "role": "worker", "zone": null}}, {"id": 4, "cursor": 4, "type": "machine.ready", "timestamp": 1797159740780, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000002", "data": {"machine_id": "0000000000000002"}}, {"id": 5, "cursor": 5, "type": "machine.joined", "timestamp": 1797159743340, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000003", "data": {"address": "17
+11:02:35.074 $ nca --json app pods vcertweb  -> rc 0 in 0.01 s
+11:02:35.074   stdout: {
+  "items": [
+    {
+      "addresses": [
+        "100.64.0.2"
+      ],
+      "app_id": "vcertweb",
+      "cpu_usage": 0.002,
+      "created_at": 1797159745184,
+      "generation": 1,
+      "id": "vcertweb:0:38",
+      "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+      "job_id": null,
+      "machine_id": "0000000000000001",
+      "max_cpu": 0.1,
+      "max_memory": 67108864,
+      "memory_usage": 4833280,
+      "message": null,
+      "ready": true,
+      "reserved_cpu": 0.1,
+      "reserved_memory": 67108864,
+      "run_id": null,
+      "slot": 0,
+      "state": "ready"
+    },
+    {
+      "addresses": [
+        "100.64.1.2"
+      ],
+      "app_id": "vcertweb",
+      "cpu_usage": 0.001,
+      "created_at": 1797159745184,
+      "generation": 1,
+      "id": "vcertweb:1:38",
+      "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+      "job_id": null,
+      "machine_id": "0000000000000002",
+      "max_cpu": 0.1,
+      "max_memory": 67108864,
+      "memory_usage": 5042176,
+      "message": null,
+      "ready": true,
+      "reserved_cpu": 0.1,
+      "reserved_memory": 67108864,
+      "run_id": null,
+      "slot": 1,
+      "state": "ready"
+    }
+  ],
+  "next_page_token": null
+}
+11:02:35.085 $ nca --json app status vcertweb  -> rc 0 in 0.01 s
+11:02:35.085   stdout: {
+  "app_id": "vcertweb",
+  "desired_pods": 2,
+  "expires_at": null,
+  "generation": 1,
+  "max_runtime": null,
+  "message": null,
+  "pending_pods": 0,
+  "ready_pods": 2,
+  "reason": null,
+  "revision": 1,
+  "running_pods": 2,
+  "started_at": 1797159747692,
+  "state": "ready",
+  "stopped": false
+}
+11:02:35.423 $ nca --json cert add exact.crt chain.crt exact.key  -> rc 0 in 0.03 s
+11:02:35.423   stdout: {
+  "created_at": 1797159755405,
+  "domains": [
+    "exact.vcert.test"
+  ],
+  "expires_at": 1814439684000,
+  "id": "d33a4ee72b39",
+  "issuer": "NCA vcert test",
+  "key_type": "ecdsa-p256",
+  "not_before": 1797156084000,
+  "replaced": [],
+  "routes": [
+    "exact.vcert.test/"
+  ]
+}
+11:02:35.423 OBS PASS VCERT-002 add exact-name (earlier expiry than the wildcard): nca cert add exact: expected answer with id d33a4ee72b39 (covers ['exact.vcert.test']) | observed rc 0, id d33a4ee72b39, replaced [], routes ['exact.vcert.test/']
+11:02:35.935 [add exact-name (earlier expiry than the wildcard)] expected leaves seen on both ingress machines after 0.5 s
+11:02:37.478 OBS PASS VCERT-002 add exact-name (earlier expiry than the wildcard): exact.vcert.test SNI at m1: expected leaf sha256 d33a4ee72b399104 (exact) | observed d33a4ee72b399104 (exact) / d33a4ee72b399104 (exact)
+11:02:37.478 OBS PASS VCERT-002 add exact-name (earlier expiry than the wildcard): app.vcert.test SNI at m1: expected leaf sha256 6bdd9daf8dc40530 (wildcard) | observed 6bdd9daf8dc40530 (wildcard) / 6bdd9daf8dc40530 (wildcard)
+11:02:37.478 OBS PASS VCERT-002 add exact-name (earlier expiry than the wildcard): deep.sub.vcert.test SNI at m1: expected a leaf that is no stored certificate's (or a failed handshake) | observed - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))
+11:02:37.478 OBS PASS VCERT-002 add exact-name (earlier expiry than the wildcard): uncovered.other.test SNI at m1: expected a leaf that is no stored certificate's (or a failed handshake) | observed - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))
+11:02:37.478 OBS PASS VCERT-002 add exact-name (earlier expiry than the wildcard): internal.vcert.test SNI at m1: expected a leaf that is no stored certificate's (or a failed handshake) | observed e56e70f09771ae7a (other) / e56e70f09771ae7a (other)
+11:02:37.482 OBS PASS VCERT-002 add exact-name (earlier expiry than the wildcard): plain.vcert.test plain HTTP at m1: expected 200 and the workload's body, as before | observed 200 'web-main-1\n'
+11:02:37.482 OBS PASS VCERT-002 add exact-name (earlier expiry than the wildcard): exact.vcert.test SNI at m2: expected leaf sha256 d33a4ee72b399104 (exact) | observed d33a4ee72b399104 (exact) / d33a4ee72b399104 (exact)
+11:02:37.482 OBS PASS VCERT-002 add exact-name (earlier expiry than the wildcard): app.vcert.test SNI at m2: expected leaf sha256 6bdd9daf8dc40530 (wildcard) | observed 6bdd9daf8dc40530 (wildcard) / 6bdd9daf8dc40530 (wildcard)
+11:02:37.482 OBS PASS VCERT-002 add exact-name (earlier expiry than the wildcard): deep.sub.vcert.test SNI at m2: expected a leaf that is no stored certificate's (or a failed handshake) | observed - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))
+11:02:37.482 OBS PASS VCERT-002 add exact-name (earlier expiry than the wildcard): uncovered.other.test SNI at m2: expected a leaf that is no stored certificate's (or a failed handshake) | observed - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))
+11:02:37.482 OBS PASS VCERT-002 add exact-name (earlier expiry than the wildcard): internal.vcert.test SNI at m2: expected a leaf that is no stored certificate's (or a failed handshake) | observed 2f2171addd5e6dff (other) / 2f2171addd5e6dff (other)
+11:02:37.486 OBS PASS VCERT-002 add exact-name (earlier expiry than the wildcard): plain.vcert.test plain HTTP at m2: expected 200 and the workload's body, as before | observed 200 'web-main-1\n'
+11:02:37.486 OBS PASS VCERT-002 add exact-name (earlier expiry than the wildcard): checker over all handshakes: expected no mismatch | observed no mismatch
+11:02:37.499 $ nca --json app pods vcertweb  -> rc 0 in 0.01 s
+11:02:37.500   stdout: {
+  "items": [
+    {
+      "addresses": [
+        "100.64.0.2"
+      ],
+      "app_id": "vcertweb",
+      "cpu_usage": 0.002,
+      "created_at": 1797159745184,
+      "generation": 1,
+      "id": "vcertweb:0:38",
+      "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+      "job_id": null,
+      "machine_id": "0000000000000001",
+      "max_cpu": 0.1,
+      "max_memory": 67108864,
+      "memory_usage": 4833280,
+      "message": null,
+      "ready": true,
+      "reserved_cpu": 0.1,
+      "reserved_memory": 67108864,
+      "run_id": null,
+      "slot": 0,
+      "state": "ready"
+    },
+    {
+      "addresses": [
+        "100.64.1.2"
+      ],
+      "app_id": "vcertweb",
+      "cpu_usage": 0.001,
+      "created_at": 1797159745184,
+      "generation": 1,
+      "id": "vcertweb:1:38",
+      "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+      "job_id": null,
+      "machine_id": "0000000000000002",
+      "max_cpu": 0.1,
+      "max_memory": 67108864,
+      "memory_usage": 5042176,
+      "message": null,
+      "ready": true,
+      "reserved_cpu": 0.1,
+      "reserved_memory": 67108864,
+      "run_id": null,
+      "slot": 1,
+      "state": "ready"
+    }
+  ],
+  "next_page_token": null
+}
+11:02:37.511 $ nca --json app status vcertweb  -> rc 0 in 0.01 s
+11:02:37.511   stdout: {
+  "app_id": "vcertweb",
+  "desired_pods": 2,
+  "expires_at": null,
+  "generation": 1,
+  "max_runtime": null,
+  "message": null,
+  "pending_pods": 0,
+  "ready_pods": 2,
+  "reason": null,
+  "revision": 1,
+  "running_pods": 2,
+  "started_at": 1797159747692,
+  "state": "ready",
+  "stopped": false
+}
+11:02:37.816 HTTP GET /v3/events?cursor=21&limit=1000 -> 200 {"items": [{"id": 22, "cursor": 22, "type": "certificate.added", "timestamp": 1797159755405, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": null, "data": {"domains": ["exact.vcert.test"], "expires_at": 1814439684000, "id": "d33a4ee72b39", "replaced": []}}], "next_page_token": null}
+11:02:37.816 OBS PASS VCERT-002 add exact-name (earlier expiry than the wildcard): pods unchanged and no deploy: expected same pod IDs, restart counts, containers and app revision; no deploy, app or pod event | observed identical; events ['certificate.added']
+11:02:37.828 $ nca --json cert list  -> rc 0 in 0.01 s
+11:02:37.828   stdout: {
+  "items": [
+    {
+      "created_at": 1797159751784,
+      "domains": [
+        "*.vcert.test",
+        "vcert.test"
+      ],
+      "expires_at": 1828695684000,
+      "id": "6bdd9daf8dc4",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": [
+        "app.vcert.test/"
+      ]
+    },
+    {
+      "created_at": 1797159755405,
+      "domains": [
+        "exact.vcert.test"
+      ],
+      "expires_at": 1814439684000,
+      "id": "d33a4ee72b39",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": [
+        "exact.vcert.test/"
+      ]
+    }
+  ],
+  "next_page_token": null
+}
+11:02:37.828 OBS PASS VCERT-002 add exact-name (earlier expiry than the wildcard): routes in nca cert list equal the observed handshakes: expected routes in nca cert list = routes observed per leaf: {'6bdd9daf8dc4': ['app.vcert.test/'], 'd33a4ee72b39': ['exact.vcert.test/']} | observed listed {'6bdd9daf8dc4': ['app.vcert.test/'], 'd33a4ee72b39': ['exact.vcert.test/']}
+11:02:37.832 HTTP GET /v3/events?cursor=0&limit=1000 -> 200 {"items": [{"id": 1, "cursor": 1, "type": "machine.joined", "timestamp": 1797159737646, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000001", "data": {"address": "172.31.240.11:7400", "architecture": "amd64", "cloud": null, "instance_id": null, "instance_type": null, "labels": {"ingress": "true"}, "machine_id": "0000000000000001", "role": "controller", "zone": null}}, {"id": 2, "cursor": 2, "type": "machine.ready", "timestamp": 1797159737646, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000001", "data": {"machine_id": "0000000000000001"}}, {"id": 3, "cursor": 3, "type": "machine.joined", "timestamp": 1797159740780, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000002", "data": {"address": "172.31.240.12:7400", "architecture": "amd64", "cloud": null, "instance_id": null, "instance_type": null, "labels": {"ingress": "true", "vcert": "worker"}, "machine_id": "0000000000000002", "role": "worker", "zone": null}}, {"id": 4, "cursor": 4, "type": "machine.ready", "timestamp": 1797159740780, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000002", "data": {"machine_id": "0000000000000002"}}, {"id": 5, "cursor": 5, "type": "machine.joined", "timestamp": 1797159743340, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000003", "data": {"address": "17
+11:02:37.849 $ nca --json app pods vcertweb  -> rc 0 in 0.02 s
+11:02:37.849   stdout: {
+  "items": [
+    {
+      "addresses": [
+        "100.64.0.2"
+      ],
+      "app_id": "vcertweb",
+      "cpu_usage": 0.002,
+      "created_at": 1797159745184,
+      "generation": 1,
+      "id": "vcertweb:0:38",
+      "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+      "job_id": null,
+      "machine_id": "0000000000000001",
+      "max_cpu": 0.1,
+      "max_memory": 67108864,
+      "memory_usage": 4833280,
+      "message": null,
+      "ready": true,
+      "reserved_cpu": 0.1,
+      "reserved_memory": 67108864,
+      "run_id": null,
+      "slot": 0,
+      "state": "ready"
+    },
+    {
+      "addresses": [
+        "100.64.1.2"
+      ],
+      "app_id": "vcertweb",
+      "cpu_usage": 0.001,
+      "created_at": 1797159745184,
+      "generation": 1,
+      "id": "vcertweb:1:38",
+      "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+      "job_id": null,
+      "machine_id": "0000000000000002",
+      "max_cpu": 0.1,
+      "max_memory": 67108864,
+      "memory_usage": 5042176,
+      "message": null,
+      "ready": true,
+      "reserved_cpu": 0.1,
+      "reserved_memory": 67108864,
+      "run_id": null,
+      "slot": 1,
+      "state": "ready"
+    }
+  ],
+  "next_page_token": null
+}
+11:02:37.860 $ nca --json app status vcertweb  -> rc 0 in 0.01 s
+11:02:37.861   stdout: {
+  "app_id": "vcertweb",
+  "desired_pods": 2,
+  "expires_at": null,
+  "generation": 1,
+  "max_runtime": null,
+  "message": null,
+  "pending_pods": 0,
+  "ready_pods": 2,
+  "reason": null,
+  "revision": 1,
+  "running_pods": 2,
+  "started_at": 1797159747692,
+  "state": "ready",
+  "stopped": false
+}
+11:02:38.176 $ nca --json cert add later.crt chain.crt later.key  -> rc 0 in 0.03 s
+11:02:38.176   stdout: {
+  "created_at": 1797159758157,
+  "domains": [
+    "app.vcert.test",
+    "q-only.vcert.test"
+  ],
+  "expires_at": 1825671684000,
+  "id": "3be4ff2d711f",
+  "issuer": "NCA vcert test",
+  "key_type": "ecdsa-p256",
+  "not_before": 1797156084000,
+  "replaced": [],
+  "routes": [
+    "app.vcert.test/"
+  ]
+}
+11:02:38.176 OBS PASS VCERT-002 add Q (later expiry, shares app.vcert.test): nca cert add later: expected answer with id 3be4ff2d711f (covers ['app.vcert.test', 'q-only.vcert.test']) | observed rc 0, id 3be4ff2d711f, replaced [], routes ['app.vcert.test/']
+11:02:38.689 [add Q (later expiry, shares app.vcert.test)] expected leaves seen on both ingress machines after 0.5 s
+11:02:40.259 OBS PASS VCERT-002 add Q (later expiry, shares app.vcert.test): exact.vcert.test SNI at m1: expected leaf sha256 d33a4ee72b399104 (exact) | observed d33a4ee72b399104 (exact) / d33a4ee72b399104 (exact)
+11:02:40.259 OBS PASS VCERT-002 add Q (later expiry, shares app.vcert.test): app.vcert.test SNI at m1: expected leaf sha256 3be4ff2d711fb073 (later) | observed 3be4ff2d711fb073 (later) / 3be4ff2d711fb073 (later)
+11:02:40.259 OBS PASS VCERT-002 add Q (later expiry, shares app.vcert.test): deep.sub.vcert.test SNI at m1: expected a leaf that is no stored certificate's (or a failed handshake) | observed - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))
+11:02:40.259 OBS PASS VCERT-002 add Q (later expiry, shares app.vcert.test): uncovered.other.test SNI at m1: expected a leaf that is no stored certificate's (or a failed handshake) | observed - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))
+11:02:40.259 OBS PASS VCERT-002 add Q (later expiry, shares app.vcert.test): internal.vcert.test SNI at m1: expected a leaf that is no stored certificate's (or a failed handshake) | observed e56e70f09771ae7a (other) / e56e70f09771ae7a (other)
+11:02:40.269 OBS PASS VCERT-002 add Q (later expiry, shares app.vcert.test): plain.vcert.test plain HTTP at m1: expected 200 and the workload's body, as before | observed 200 'web-main-1\n'
+11:02:40.269 OBS PASS VCERT-002 add Q (later expiry, shares app.vcert.test): exact.vcert.test SNI at m2: expected leaf sha256 d33a4ee72b399104 (exact) | observed d33a4ee72b399104 (exact) / d33a4ee72b399104 (exact)
+11:02:40.269 OBS PASS VCERT-002 add Q (later expiry, shares app.vcert.test): app.vcert.test SNI at m2: expected leaf sha256 3be4ff2d711fb073 (later) | observed 3be4ff2d711fb073 (later) / 3be4ff2d711fb073 (later)
+11:02:40.270 OBS PASS VCERT-002 add Q (later expiry, shares app.vcert.test): deep.sub.vcert.test SNI at m2: expected a leaf that is no stored certificate's (or a failed handshake) | observed - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))
+11:02:40.270 OBS PASS VCERT-002 add Q (later expiry, shares app.vcert.test): uncovered.other.test SNI at m2: expected a leaf that is no stored certificate's (or a failed handshake) | observed - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))
+11:02:40.270 OBS PASS VCERT-002 add Q (later expiry, shares app.vcert.test): internal.vcert.test SNI at m2: expected a leaf that is no stored certificate's (or a failed handshake) | observed 2f2171addd5e6dff (other) / 2f2171addd5e6dff (other)
+11:02:40.280 OBS PASS VCERT-002 add Q (later expiry, shares app.vcert.test): plain.vcert.test plain HTTP at m2: expected 200 and the workload's body, as before | observed 200 'web-main-1\n'
+11:02:40.280 OBS PASS VCERT-002 add Q (later expiry, shares app.vcert.test): checker over all handshakes: expected no mismatch | observed no mismatch
+11:02:40.302 $ nca --json app pods vcertweb  -> rc 0 in 0.02 s
+11:02:40.302   stdout: {
+  "items": [
+    {
+      "addresses": [
+        "100.64.0.2"
+      ],
+      "app_id": "vcertweb",
+      "cpu_usage": 0.002,
+      "created_at": 1797159745184,
+      "generation": 1,
+      "id": "vcertweb:0:38",
+      "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+      "job_id": null,
+      "machine_id": "0000000000000001",
+      "max_cpu": 0.1,
+      "max_memory": 67108864,
+      "memory_usage": 4833280,
+      "message": null,
+      "ready": true,
+      "reserved_cpu": 0.1,
+      "reserved_memory": 67108864,
+      "run_id": null,
+      "slot": 0,
+      "state": "ready"
+    },
+    {
+      "addresses": [
+        "100.64.1.2"
+      ],
+      "app_id": "vcertweb",
+      "cpu_usage": 0.001,
+      "created_at": 1797159745184,
+      "generation": 1,
+      "id": "vcertweb:1:38",
+      "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+      "job_id": null,
+      "machine_id": "0000000000000002",
+      "max_cpu": 0.1,
+      "max_memory": 67108864,
+      "memory_usage": 5042176,
+      "message": null,
+      "ready": true,
+      "reserved_cpu": 0.1,
+      "reserved_memory": 67108864,
+      "run_id": null,
+      "slot": 1,
+      "state": "ready"
+    }
+  ],
+  "next_page_token": null
+}
+11:02:40.329 $ nca --json app status vcertweb  -> rc 0 in 0.03 s
+11:02:40.329   stdout: {
+  "app_id": "vcertweb",
+  "desired_pods": 2,
+  "expires_at": null,
+  "generation": 1,
+  "max_runtime": null,
+  "message": null,
+  "pending_pods": 0,
+  "ready_pods": 2,
+  "reason": null,
+  "revision": 1,
+  "running_pods": 2,
+  "started_at": 1797159747692,
+  "state": "ready",
+  "stopped": false
+}
+11:02:40.933 HTTP GET /v3/events?cursor=22&limit=1000 -> 200 {"items": [{"id": 23, "cursor": 23, "type": "certificate.added", "timestamp": 1797159758157, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": null, "data": {"domains": ["app.vcert.test", "q-only.vcert.test"], "expires_at": 1825671684000, "id": "3be4ff2d711f", "replaced": []}}], "next_page_token": null}
+11:02:40.934 OBS PASS VCERT-002 add Q (later expiry, shares app.vcert.test): pods unchanged and no deploy: expected same pod IDs, restart counts, containers and app revision; no deploy, app or pod event | observed identical; events ['certificate.added']
+11:02:40.957 $ nca --json cert list  -> rc 0 in 0.02 s
+11:02:40.957   stdout: {
+  "items": [
+    {
+      "created_at": 1797159758157,
+      "domains": [
+        "app.vcert.test",
+        "q-only.vcert.test"
+      ],
+      "expires_at": 1825671684000,
+      "id": "3be4ff2d711f",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": [
+        "app.vcert.test/"
+      ]
+    },
+    {
+      "created_at": 1797159751784,
+      "domains": [
+        "*.vcert.test",
+        "vcert.test"
+      ],
+      "expires_at": 1828695684000,
+      "id": "6bdd9daf8dc4",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": []
+    },
+    {
+      "created_at": 1797159755405,
+      "domains": [
+        "exact.vcert.test"
+      ],
+      "expires_at": 1814439684000,
+      "id": "d33a4ee72b39",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": [
+        "exact.vcert.test/"
+      ]
+    }
+  ],
+  "next_page_token": null
+}
+11:02:40.957 OBS PASS VCERT-002 add Q (later expiry, shares app.vcert.test): routes in nca cert list equal the observed handshakes: expected routes in nca cert list = routes observed per leaf: {'3be4ff2d711f': ['app.vcert.test/'], '6bdd9daf8dc4': [], 'd33a4ee72b39': ['exact.vcert.test/']} | observed listed {'3be4ff2d711f': ['app.vcert.test/'], '6bdd9daf8dc4': [], 'd33a4ee72b39': ['exact.vcert.test/']}
+11:02:40.963 HTTP GET /v3/events?cursor=0&limit=1000 -> 200 {"items": [{"id": 1, "cursor": 1, "type": "machine.joined", "timestamp": 1797159737646, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000001", "data": {"address": "172.31.240.11:7400", "architecture": "amd64", "cloud": null, "instance_id": null, "instance_type": null, "labels": {"ingress": "true"}, "machine_id": "0000000000000001", "role": "controller", "zone": null}}, {"id": 2, "cursor": 2, "type": "machine.ready", "timestamp": 1797159737646, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000001", "data": {"machine_id": "0000000000000001"}}, {"id": 3, "cursor": 3, "type": "machine.joined", "timestamp": 1797159740780, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000002", "data": {"address": "172.31.240.12:7400", "architecture": "amd64", "cloud": null, "instance_id": null, "instance_type": null, "labels": {"ingress": "true", "vcert": "worker"}, "machine_id": "0000000000000002", "role": "worker", "zone": null}}, {"id": 4, "cursor": 4, "type": "machine.ready", "timestamp": 1797159740780, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000002", "data": {"machine_id": "0000000000000002"}}, {"id": 5, "cursor": 5, "type": "machine.joined", "timestamp": 1797159743340, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000003", "data": {"address": "17
+11:02:40.990 $ nca --json app pods vcertweb  -> rc 0 in 0.03 s
+11:02:40.990   stdout: {
+  "items": [
+    {
+      "addresses": [
+        "100.64.0.2"
+      ],
+      "app_id": "vcertweb",
+      "cpu_usage": 0.002,
+      "created_at": 1797159745184,
+      "generation": 1,
+      "id": "vcertweb:0:38",
+      "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+      "job_id": null,
+      "machine_id": "0000000000000001",
+      "max_cpu": 0.1,
+      "max_memory": 67108864,
+      "memory_usage": 4833280,
+      "message": null,
+      "ready": true,
+      "reserved_cpu": 0.1,
+      "reserved_memory": 67108864,
+      "run_id": null,
+      "slot": 0,
+      "state": "ready"
+    },
+    {
+      "addresses": [
+        "100.64.1.2"
+      ],
+      "app_id": "vcertweb",
+      "cpu_usage": 0.001,
+      "created_at": 1797159745184,
+      "generation": 1,
+      "id": "vcertweb:1:38",
+      "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+      "job_id": null,
+      "machine_id": "0000000000000002",
+      "max_cpu": 0.1,
+      "max_memory": 67108864,
+      "memory_usage": 5042176,
+      "message": null,
+      "ready": true,
+      "reserved_cpu": 0.1,
+      "reserved_memory": 67108864,
+      "run_id": null,
+      "slot": 1,
+      "state": "ready"
+    }
+  ],
+  "next_page_token": null
+}
+11:02:41.007 $ nca --json app status vcertweb  -> rc 0 in 0.02 s
+11:02:41.007   stdout: {
+  "app_id": "vcertweb",
+  "desired_pods": 2,
+  "expires_at": null,
+  "generation": 1,
+  "max_runtime": null,
+  "message": null,
+  "pending_pods": 0,
+  "ready_pods": 2,
+  "reason": null,
+  "revision": 1,
+  "running_pods": 2,
+  "started_at": 1797159747692,
+  "state": "ready",
+  "stopped": false
+}
+11:02:41.661 $ nca --json cert add earlier.crt chain.crt earlier.key  -> rc 0 in 0.05 s
+11:02:41.661   stdout: {
+  "created_at": 1797159761630,
+  "domains": [
+    "app.vcert.test",
+    "p-only.vcert.test"
+  ],
+  "expires_at": 1823079684000,
+  "id": "7de87eacd57f",
+  "issuer": "NCA vcert test",
+  "key_type": "ecdsa-p256",
+  "not_before": 1797156084000,
+  "replaced": [],
+  "routes": []
+}
+11:02:41.661 OBS PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): nca cert add earlier: expected answer with id 7de87eacd57f (covers ['app.vcert.test', 'p-only.vcert.test']) | observed rc 0, id 7de87eacd57f, replaced [], routes []
+11:02:41.684 [add P (earlier expiry, shares app.vcert.test, added after Q)] expected leaves seen on both ingress machines after 0.0 s
+11:02:43.249 OBS PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): exact.vcert.test SNI at m1: expected leaf sha256 d33a4ee72b399104 (exact) | observed d33a4ee72b399104 (exact) / d33a4ee72b399104 (exact)
+11:02:43.249 OBS PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): app.vcert.test SNI at m1: expected leaf sha256 3be4ff2d711fb073 (later) | observed 3be4ff2d711fb073 (later) / 3be4ff2d711fb073 (later)
+11:02:43.249 OBS PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): deep.sub.vcert.test SNI at m1: expected a leaf that is no stored certificate's (or a failed handshake) | observed - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))
+11:02:43.249 OBS PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): uncovered.other.test SNI at m1: expected a leaf that is no stored certificate's (or a failed handshake) | observed - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))
+11:02:43.249 OBS PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): internal.vcert.test SNI at m1: expected a leaf that is no stored certificate's (or a failed handshake) | observed e56e70f09771ae7a (other) / e56e70f09771ae7a (other)
+11:02:43.257 OBS PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): plain.vcert.test plain HTTP at m1: expected 200 and the workload's body, as before | observed 200 'web-main-0\n'
+11:02:43.257 OBS PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): exact.vcert.test SNI at m2: expected leaf sha256 d33a4ee72b399104 (exact) | observed d33a4ee72b399104 (exact) / d33a4ee72b399104 (exact)
+11:02:43.257 OBS PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): app.vcert.test SNI at m2: expected leaf sha256 3be4ff2d711fb073 (later) | observed 3be4ff2d711fb073 (later) / 3be4ff2d711fb073 (later)
+11:02:43.257 OBS PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): deep.sub.vcert.test SNI at m2: expected a leaf that is no stored certificate's (or a failed handshake) | observed - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))
+11:02:43.257 OBS PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): uncovered.other.test SNI at m2: expected a leaf that is no stored certificate's (or a failed handshake) | observed - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))
+11:02:43.257 OBS PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): internal.vcert.test SNI at m2: expected a leaf that is no stored certificate's (or a failed handshake) | observed 2f2171addd5e6dff (other) / 2f2171addd5e6dff (other)
+11:02:43.262 OBS PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): plain.vcert.test plain HTTP at m2: expected 200 and the workload's body, as before | observed 200 'web-main-0\n'
+11:02:43.262 OBS PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): checker over all handshakes: expected no mismatch | observed no mismatch
+11:02:43.279 $ nca --json app pods vcertweb  -> rc 0 in 0.02 s
+11:02:43.280   stdout: {
+  "items": [
+    {
+      "addresses": [
+        "100.64.0.2"
+      ],
+      "app_id": "vcertweb",
+      "cpu_usage": 0.002,
+      "created_at": 1797159745184,
+      "generation": 1,
+      "id": "vcertweb:0:38",
+      "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+      "job_id": null,
+      "machine_id": "0000000000000001",
+      "max_cpu": 0.1,
+      "max_memory": 67108864,
+      "memory_usage": 4833280,
+      "message": null,
+      "ready": true,
+      "reserved_cpu": 0.1,
+      "reserved_memory": 67108864,
+      "run_id": null,
+      "slot": 0,
+      "state": "ready"
+    },
+    {
+      "addresses": [
+        "100.64.1.2"
+      ],
+      "app_id": "vcertweb",
+      "cpu_usage": 0.001,
+      "created_at": 1797159745184,
+      "generation": 1,
+      "id": "vcertweb:1:38",
+      "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+      "job_id": null,
+      "machine_id": "0000000000000002",
+      "max_cpu": 0.1,
+      "max_memory": 67108864,
+      "memory_usage": 5042176,
+      "message": null,
+      "ready": true,
+      "reserved_cpu": 0.1,
+      "reserved_memory": 67108864,
+      "run_id": null,
+      "slot": 1,
+      "state": "ready"
+    }
+  ],
+  "next_page_token": null
+}
+11:02:43.304 $ nca --json app status vcertweb  -> rc 0 in 0.02 s
+11:02:43.304   stdout: {
+  "app_id": "vcertweb",
+  "desired_pods": 2,
+  "expires_at": null,
+  "generation": 1,
+  "max_runtime": null,
+  "message": null,
+  "pending_pods": 0,
+  "ready_pods": 2,
+  "reason": null,
+  "revision": 1,
+  "running_pods": 2,
+  "started_at": 1797159747692,
+  "state": "ready",
+  "stopped": false
+}
+11:02:43.912 HTTP GET /v3/events?cursor=23&limit=1000 -> 200 {"items": [{"id": 24, "cursor": 24, "type": "certificate.added", "timestamp": 1797159761630, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": null, "data": {"domains": ["app.vcert.test", "p-only.vcert.test"], "expires_at": 1823079684000, "id": "7de87eacd57f", "replaced": []}}], "next_page_token": null}
+11:02:43.912 OBS PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): pods unchanged and no deploy: expected same pod IDs, restart counts, containers and app revision; no deploy, app or pod event | observed identical; events ['certificate.added']
+11:02:43.934 $ nca --json cert list  -> rc 0 in 0.02 s
+11:02:43.934   stdout: {
+  "items": [
+    {
+      "created_at": 1797159758157,
+      "domains": [
+        "app.vcert.test",
+        "q-only.vcert.test"
+      ],
+      "expires_at": 1825671684000,
+      "id": "3be4ff2d711f",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": [
+        "app.vcert.test/"
+      ]
+    },
+    {
+      "created_at": 1797159751784,
+      "domains": [
+        "*.vcert.test",
+        "vcert.test"
+      ],
+      "expires_at": 1828695684000,
+      "id": "6bdd9daf8dc4",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": []
+    },
+    {
+      "created_at": 1797159761630,
+      "domains": [
+        "app.vcert.test",
+        "p-only.vcert.test"
+      ],
+      "expires_at": 1823079684000,
+      "id": "7de87eacd57f",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": []
+    },
+    {
+      "created_at": 1797159755405,
+      "domains": [
+        "exact.vcert.test"
+      ],
+      "expires_at": 1814439684000,
+      "id": "d33a4ee72b39",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": [
+        "exact.vcert.test/"
+      ]
+    }
+  ],
+  "next_page_token": null
+}
+11:02:43.934 OBS PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): routes in nca cert list equal the observed handshakes: expected routes in nca cert list = routes observed per leaf: {'3be4ff2d711f': ['app.vcert.test/'], '6bdd9daf8dc4': [], '7de87eacd57f': [], 'd33a4ee72b39': ['exact.vcert.test/']} | observed listed {'3be4ff2d711f': ['app.vcert.test/'], '6bdd9daf8dc4': [], '7de87eacd57f': [], 'd33a4ee72b39': ['exact.vcert.test/']}
+11:02:43.942 OBS PASS VCERT-002 control: wrong expected fingerprint is reported as a mismatch: expected no mismatch for the true fingerprint, a mismatch for a wrong one | observed true: no mismatch; wrong: 2 mismatches
+11:02:43.946 load started: 20 requests per second through each ingress machine to app.vcert.test
+11:03:09.172 $ nca --json cert add later-renewed.crt chain.crt later-renewed.key  -> rc 0 in 0.23 s
+11:03:09.172   stdout: {
+  "created_at": 1797159788955,
+  "domains": [
+    "app.vcert.test",
+    "q-only.vcert.test"
+  ],
+  "expires_at": 1828263684000,
+  "id": "bcd64a7eb966",
+  "issuer": "NCA vcert test",
+  "key_type": "ecdsa-p256",
+  "not_before": 1797156084000,
+  "replaced": [
+    "3be4ff2d711f"
+  ],
+  "routes": [
+    "app.vcert.test/"
+  ]
+}
+11:03:09.172 OBS PASS VCERT-003 renewal of Q under load: nca cert add later-renewed: expected answer with id bcd64a7eb966 (covers ['app.vcert.test', 'q-only.vcert.test']) | observed rc 0, id bcd64a7eb966, replaced ['3be4ff2d711f'], routes ['app.vcert.test/']
+11:03:09.172 renewal answer at +25.2 s
+11:03:44.192 $ nca --json deploy -f deploy-ctl.json --wait 120s  -> rc 0 in 2.24 s
+11:03:44.192   stdout: {
+  "deployment": {
+    "action": "created",
+    "app_id": null,
+    "changes": [
+      {
+        "action": "create",
+        "diff": {
+          "connects_to": {
+            "after": [],
+            "before": null
+          },
+          "id": {
+            "after": "vcertctl",
+            "before": null
+          },
+          "labels": {
+            "after": {},
+            "before": null
+          },
+          "max_runtime": {
+            "after": null,
+            "before": null
+          },
+          "pod_spec": {
+            "after": {
+              "command": [
+                "sh",
+                "-c",
+                "mkdir -p /www && echo web-$(hostname) > /www/index.html && exec httpd -f -p 8080 -h /www"
+              ],
+              "cpu": 0.1,
+              "env": {},
+              "files": "[redacted]",
+              "health": "/",
+              "image": "docker.io/library/busybox:stable",
+              "max_cpu": null,
+              "max_memory": null,
+              "memory": 67108864,
+              "metrics_port": null,
+              "port": 8080,
+              "requires": {},
+              "stop_timeout": 30000
+            },
+            "before": null
+          },
+          "resolved_images[\"docker.io/library/busybox:stable\"]": {
+            "after": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+            "before": null
+          },
+          "scale": {
+            "after": 1,
+            "before": null
+          }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "vcertctl"
+      },
+      {
+        "action": "create",
+        "diff": {
+          "routes[0]": {
+            "after": {
+              "domain": "ctl.vcert.test",
+              "https": false,
+              "path": "/"
+            },
+            "before": null
+          }
+        },
+        "kind": "route",
+        "requires_rollout": false,
+        "resource_id": "ctl.vcert.test/"
+      }
+    ],
+    "id": "d-2",
+    "kind": "batch",
+    "resource_id": "app/vcertctl",
+    "revision": 2
+  },
+  "status": {
+    "apps": [
+      {
+        "app_id": "vcertctl",
+        "desired_pods": 1,
+        "expires_at": null,
+        "generation": 1,
+        "max_runtime": null,
+        "message": null,
+        "pending_pods": 0,
+        "ready_pods": 1,
+        "reason": null,
+        "revision": 2,
+        "running_pods": 1,
+        "started_at": 1797159823687,
+        "state": "ready",
+        "stopped": false
+      }
+    ],
+    "deployment_id": "d-2",
+    "message": null,
+    "revision": 2,
+    "state": "ready"
+  }
+}
+11:03:44.192 control (deploy of an unrelated route) rc 0, answer at +60.2 s
+11:04:09.004 OBS PASS VCERT-003 load: duration and rate: expected a load of at least 60 s at 20 requests per second through each ingress machine | observed 85.1 s; requests per ingress {'m1': 1701, 'm2': 1701}; 40.0 per second in all
+11:04:09.005 OBS PASS VCERT-003 renewal: each ingress returns the new leaf within 10 s: expected each ingress machine first returns the new leaf at most 10 s after the add answer | observed m1: +0.17 s after the add answer; m2: +0.17 s after the add answer
+11:04:09.013 $ nca --json cert list  -> rc 0 in 0.01 s
+11:04:09.013   stdout: {
+  "items": [
+    {
+      "created_at": 1797159751784,
+      "domains": [
+        "*.vcert.test",
+        "vcert.test"
+      ],
+      "expires_at": 1828695684000,
+      "id": "6bdd9daf8dc4",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": []
+    },
+    {
+      "created_at": 1797159761630,
+      "domains": [
+        "app.vcert.test",
+        "p-only.vcert.test"
+      ],
+      "expires_at": 1823079684000,
+      "id": "7de87eacd57f",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": []
+    },
+    {
+      "created_at": 1797159788955,
+      "domains": [
+        "app.vcert.test",
+        "q-only.vcert.test"
+      ],
+      "expires_at": 1828263684000,
+      "id": "bcd64a7eb966",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": [
+        "app.vcert.test/"
+      ]
+    },
+    {
+      "created_at": 1797159755405,
+      "domains": [
+        "exact.vcert.test"
+      ],
+      "expires_at": 1814439684000,
+      "id": "d33a4ee72b39",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": [
+        "exact.vcert.test/"
+      ]
+    }
+  ],
+  "next_page_token": null
+}
+11:04:09.013 OBS PASS VCERT-003 renewal: replaced and list: expected replaced lists 3be4ff2d711f; nca cert list no longer holds it | observed replaced ['3be4ff2d711f']; list ['6bdd9daf8dc4', '7de87eacd57f', 'bcd64a7eb966', 'd33a4ee72b39']
+11:04:09.014 failed requests: whole run 5 of 3402
+11:04:09.014 OBS PASS VCERT-003 renewal vs control: failed requests in the 30 s windows: expected failed requests in the 30 s around the renewal <= those in the 30 s around the control | observed renewal window 2 of 1200; control window 3 of 1200; control deploy rc 0
+11:04:09.016 HTTP GET /v3/events?cursor=0&limit=1000 -> 200 {"items": [{"id": 1, "cursor": 1, "type": "machine.joined", "timestamp": 1797159737646, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000001", "data": {"address": "172.31.240.11:7400", "architecture": "amd64", "cloud": null, "instance_id": null, "instance_type": null, "labels": {"ingress": "true"}, "machine_id": "0000000000000001", "role": "controller", "zone": null}}, {"id": 2, "cursor": 2, "type": "machine.ready", "timestamp": 1797159737646, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000001", "data": {"machine_id": "0000000000000001"}}, {"id": 3, "cursor": 3, "type": "machine.joined", "timestamp": 1797159740780, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000002", "data": {"address": "172.31.240.12:7400", "architecture": "amd64", "cloud": null, "instance_id": null, "instance_type": null, "labels": {"ingress": "true", "vcert": "worker"}, "machine_id": "0000000000000002", "role": "worker", "zone": null}}, {"id": 4, "cursor": 4, "type": "machine.ready", "timestamp": 1797159740780, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000002", "data": {"machine_id": "0000000000000002"}}, {"id": 5, "cursor": 5, "type": "machine.joined", "timestamp": 1797159743340, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000003", "data": {"address": "17
+11:04:09.036 $ nca --json cert add wildcard-two.crt chain.crt wildcard-two.key  -> rc 0 in 0.02 s
+11:04:09.036   stdout: {
+  "created_at": 1797159849024,
+  "domains": [
+    "*.vcert.test"
+  ],
+  "expires_at": 1812711684000,
+  "id": "ba9de348bb19",
+  "issuer": "NCA vcert test",
+  "key_type": "ecdsa-p256",
+  "not_before": 1797156084000,
+  "replaced": [],
+  "routes": []
+}
+11:04:09.036 OBS PASS VCERT-003 add a covering wildcard (different name set): nca cert add wildcard-two: expected answer with id ba9de348bb19 (covers ['*.vcert.test']) | observed rc 0, id ba9de348bb19, replaced [], routes []
+11:04:09.051 $ nca --json cert list  -> rc 0 in 0.01 s
+11:04:09.051   stdout: {
+  "items": [
+    {
+      "created_at": 1797159751784,
+      "domains": [
+        "*.vcert.test",
+        "vcert.test"
+      ],
+      "expires_at": 1828695684000,
+      "id": "6bdd9daf8dc4",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": []
+    },
+    {
+      "created_at": 1797159761630,
+      "domains": [
+        "app.vcert.test",
+        "p-only.vcert.test"
+      ],
+      "expires_at": 1823079684000,
+      "id": "7de87eacd57f",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": []
+    },
+    {
+      "created_at": 1797159849024,
+      "domains": [
+        "*.vcert.test"
+      ],
+      "expires_at": 1812711684000,
+      "id": "ba9de348bb19",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": []
+    },
+    {
+      "created_at": 1797159788955,
+      "domains": [
+        "app.vcert.test",
+        "q-only.vcert.test"
+      ],
+      "expires_at": 1828263684000,
+      "id": "bcd64a7eb966",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": [
+        "app.vcert.test/"
+      ]
+    },
+    {
+      "created_at": 1797159755405,
+      "domains": [
+        "exact.vcert.test"
+      ],
+      "expires_at": 1814439684000,
+      "id": "d33a4ee72b39",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": [
+        "exact.vcert.test/"
+      ]
+    }
+  ],
+  "next_page_token": null
+}
+11:04:09.054 OBS PASS VCERT-003 specific certificate survives a covering wildcard: expected specific certificate d33a4ee72b39 still stored and served for exact.vcert.test | observed listed True; replaced []; served ['d33a4ee72b39', 'd33a4ee72b39']
+11:04:09.057 HTTP GET /v3/events?cursor=0&limit=1000 -> 200 {"items": [{"id": 1, "cursor": 1, "type": "machine.joined", "timestamp": 1797159737646, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000001", "data": {"address": "172.31.240.11:7400", "architecture": "amd64", "cloud": null, "instance_id": null, "instance_type": null, "labels": {"ingress": "true"}, "machine_id": "0000000000000001", "role": "controller", "zone": null}}, {"id": 2, "cursor": 2, "type": "machine.ready", "timestamp": 1797159737646, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000001", "data": {"machine_id": "0000000000000001"}}, {"id": 3, "cursor": 3, "type": "machine.joined", "timestamp": 1797159740780, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000002", "data": {"address": "172.31.240.12:7400", "architecture": "amd64", "cloud": null, "instance_id": null, "instance_type": null, "labels": {"ingress": "true", "vcert": "worker"}, "machine_id": "0000000000000002", "role": "worker", "zone": null}}, {"id": 4, "cursor": 4, "type": "machine.ready", "timestamp": 1797159740780, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000002", "data": {"machine_id": "0000000000000002"}}, {"id": 5, "cursor": 5, "type": "machine.joined", "timestamp": 1797159743340, "cluster_id": "72605a40-8a2f-42cb-8c18-54f2100103f1", "app_id": null, "machine_id": "0000000000000003", "data": {"address": "17
+11:04:09.066 HTTP POST /v3/certificates -> 200 {"id": "ba9de348bb19", "domains": ["*.vcert.test"], "issuer": "NCA vcert test", "key_type": "ecdsa-p256", "not_before": 1797156084000, "expires_at": 1812711684000, "created_at": 1797159849024, "routes": [], "replaced": []}
+11:04:09.069 HTTP GET /v3/events?cursor=32&limit=1000 -> 200 {"items": [], "next_page_token": null}
+11:04:09.069 OBS PASS VCERT-003 identical re-add: expected 200, the same ID, no new event | observed status 200, id ba9de348bb19, new events []
+11:04:09.102 $ nca --json cert add wildcard-two.crt chain.crt wildcard-two.key  -> rc 0 in 0.03 s
+11:04:09.102   stdout: {
+  "created_at": 1797159849024,
+  "domains": [
+    "*.vcert.test"
+  ],
+  "expires_at": 1812711684000,
+  "id": "ba9de348bb19",
+  "issuer": "NCA vcert test",
+  "key_type": "ecdsa-p256",
+  "not_before": 1797156084000,
+  "replaced": [],
+  "routes": []
+}
+11:04:09.102 OBS INFO VCERT-003 identical re-add through the CLI: expected id ba9de348bb19 | observed rc 0, id ba9de348bb19
+11:04:09.118 $ nca --json cert add unrelated.crt chain.crt unrelated.key  -> rc 0 in 0.02 s
+11:04:09.118   stdout: {
+  "created_at": 1797159849109,
+  "domains": [
+    "uncovered.other.test"
+  ],
+  "expires_at": 1818759684000,
+  "id": "82c0d0fefde8",
+  "issuer": "NCA vcert test",
+  "key_type": "ecdsa-p256",
+  "not_before": 1797156084000,
+  "replaced": [],
+  "routes": [
+    "uncovered.other.test/"
+  ]
+}
+11:04:09.118 OBS PASS VCERT-003 add the unrelated specific certificate: nca cert add unrelated: expected answer with id 82c0d0fefde8 (covers ['uncovered.other.test']) | observed rc 0, id 82c0d0fefde8, replaced [], routes ['uncovered.other.test/']
+11:04:10.132 HTTP DELETE /v3/certificates/82c0d0fefde8 -> 409 {"error": {"code": "conflict", "message": "certificate 82c0d0fefde8 is the only stored certificate for routes uncovered.other.test/; they would fall back to ACME: remove with force to do it anyway", "details": {"routes": ["uncovered.other.test/"]}, "request_id": "req_fe575101e3114776bc9dca12c061415e"}}
+11:04:10.132 OBS PASS VCERT-003 removal of the only covering certificate is refused: expected 409 conflict with details.routes ['uncovered.other.test/'] | observed 409 conflict details.routes ['uncovered.other.test/']
+11:04:10.144 $ nca --json cert list  -> rc 0 in 0.01 s
+11:04:10.144   stdout: {
+  "items": [
+    {
+      "created_at": 1797159751784,
+      "domains": [
+        "*.vcert.test",
+        "vcert.test"
+      ],
+      "expires_at": 1828695684000,
+      "id": "6bdd9daf8dc4",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": []
+    },
+    {
+      "created_at": 1797159761630,
+      "domains": [
+        "app.vcert.test",
+        "p-only.vcert.test"
+      ],
+      "expires_at": 1823079684000,
+      "id": "7de87eacd57f",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": []
+    },
+    {
+      "created_at": 1797159849109,
+      "domains": [
+        "uncovered.other.test"
+      ],
+      "expires_at": 1818759684000,
+      "id": "82c0d0fefde8",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": [
+        "uncovered.other.test/"
+      ]
+    },
+    {
+      "created_at": 1797159849024,
+      "domains": [
+        "*.vcert.test"
+      ],
+      "expires_at": 1812711684000,
+      "id": "ba9de348bb19",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": []
+    },
+    {
+      "created_at": 1797159788955,
+      "domains": [
+        "app.vcert.test",
+        "q-only.vcert.test"
+      ],
+      "expires_at": 1828263684000,
+      "id": "bcd64a7eb966",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": [
+        "app.vcert.test/"
+      ]
+    },
+    {
+      "created_at": 1797159755405,
+      "domains": [
+        "exact.vcert.test"
+      ],
+      "expires_at": 1814439684000,
+      "id": "d33a4ee72b39",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156084000,
+      "routes": [
+        "exact.vcert.test/"
+      ]
+    }
+  ],
+  "next_page_token": null
+}
+11:04:10.144 OBS PASS VCERT-003 refused removal leaves the certificate served: expected the certificate is still stored and served by both ingress machines | observed served ['82c0d0fefde8', '82c0d0fefde8']; stored True
+11:04:10.159 $ nca --json cert remove 82c0d0fefde8  -> rc 1 in 0.01 s
+11:04:10.159   stderr: {"error":{"code":"conflict","message":"certificate 82c0d0fefde8 is the only stored certificate for routes uncovered.other.test/; they would fall back to ACME: remove with force to do it anyway (request req_5cd12c0e022f4d3698724f34954286bf); routes: uncovered.other.test/; pass --force to remove it anyway","path":null}}
+11:04:10.159 OBS INFO VCERT-003 refused removal through the CLI: expected a nonzero exit naming the conflict | observed rc 1, {"error":{"code":"conflict","message":"certificate 82c0d0fefde8 is the only stored certificate for routes uncovered.other.test/; they would fall back to ACME: r
+11:04:10.168 HTTP DELETE /v3/certificates/82c0d0fefde8?force=true -> 200 {"removed": true}
+11:04:10.168 OBS PASS VCERT-003 forced removal: expected 200 {"removed": true} | observed 200 {'removed': True}
+11:04:10.191 HTTP DELETE /v3/certificates/82c0d0fefde8 -> 200 {"removed": false}
+11:04:10.191 OBS PASS VCERT-003 second removal: expected 200 {"removed": false} | observed 200 {'removed': False}
+11:04:15.354 vcert.sh down -> rc 0

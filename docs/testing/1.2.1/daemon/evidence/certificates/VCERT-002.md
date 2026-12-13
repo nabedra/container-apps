@@ -99,3 +99,102 @@ Everything else of the record passed: exact beats wildcard, later `expires_at` w
 ## Harness fixes between run 1 and run 2
 
 None. There was no run 2: no observation failed because of a harness mistake.
+
+## Retest after fix attempt 1 (binary eae440ee)
+
+- Date: 2026-12-13, run 11:01:24 to 11:04:15 UTC (170.5 s; 12:01 to 12:04 local). Binary `nca 1.2.1` built from `eae440ee` (includes PR #79 and PR #80). Harness: `scripts/live/vcert.py`, `scripts/live/vcert.sh` unchanged.
+- Command: `python3 scripts/live/vcert.py /home/dev/nca121/live/daemon/target/release/nca /home/dev/nca121/out/vcert-run3` (prefix `nca-vcert`, subnet `172.31.240.0/24`, defaults of the script). Run once. A first bring-up attempt at 11:59 local time (10:59 UTC) crashed before any observation was made (the host's inotify instance limit was exhausted by another session's containers; `vcert.sh up` failed at the m1 systemd boot); it is not counted as a run, and the limit was raised before the run below.
+- Host load (`uptime`) at the start: 13.41, 10.97, 8.98 (1, 5, 15 min); at the end: 12.56, 12.96, 10.18. Another session ran unrelated clusters on the same host during the run.
+- Same three machines and workload as the first run (m1 controller with ingress, m2 worker with `--ingress`, m3 worker without; six routes; internal route `internal.vcert.test`).
+- Evidence: `assets/VCERT-00N/retest-1/` (`results.json`: 82 observations, 2 setup, 65 VCERT-002, 15 VCERT-003; `transcript.txt`, `pki.txt`, `machines.log`; `assets/VCERT-003/retest-1/request-summary.txt`). Scanned before commit for the private-key PEM marker, join tokens and the API key: none present.
+
+**Result: 65 pass, 0 fail, 0 informational** for VCERT-002 (first run: 59 pass, 6 fail). The whole run: 80 pass, 0 fail, 2 informational (both informational are VCERT-003 CLI rows).
+
+The method is the one of the first run (see above): four certificates added one per step, every name handshaken as SNI at m1 and m2 twice after each add, plain HTTP, pod/revision/event checks, `routes` of `nca cert list` against the leaves seen. Fingerprints are the first 16 hex digits.
+
+The six observations that failed in the first run, now:
+
+| Step | Observation | Expected | Observed | Verdict |
+|---|---|---|---|---|
+| add wildcard | internal.vcert.test SNI at m1 | a leaf that is no stored certificate's | `e56e70f09771ae7a` (other) in both samples | pass |
+| add wildcard | internal.vcert.test SNI at m2 | same | `2f2171addd5e6dff` (other) in both samples | pass |
+| add wildcard | checker over all handshakes | no mismatch | no mismatch | pass |
+| add exact-name | internal.vcert.test SNI at m1 | same | `e56e70f09771ae7a` (other) | pass |
+| add exact-name | internal.vcert.test SNI at m2 | same | `2f2171addd5e6dff` (other) | pass |
+| add exact-name | checker over all handshakes | no mismatch | no mismatch | pass |
+
+The wildcard leaf was `6bdd9daf8dc4...` (SHA-256 `6bdd9daf8dc4053081b676f06bc9acf9c1bffe6d8915f963cfe76484baca8b64`); the internal name was never served with it. The leaf of the internal name is each machine's own internal-CA leaf and was the same one (per machine) in all four steps, including the two steps (wildcard, exact) that failed before.
+
+All 65 observations in order:
+
+| # | Observation | Expected | Observed | Verdict |
+|---|---|---|---|---|
+| 1 | add wildcard: nca cert add wildcard | answer with id 6bdd9daf8dc4 (covers ['*.vcert.test', 'vcert.test']) | rc 0, id 6bdd9daf8dc4, replaced [], routes ['app.vcert.test/', 'exact.vcert.test/'] | pass |
+| 2 | add wildcard: exact.vcert.test SNI at m1 | leaf sha256 6bdd9daf8dc40530 (wildcard) | 6bdd9daf8dc40530 (wildcard) / 6bdd9daf8dc40530 (wildcard) | pass |
+| 3 | add wildcard: app.vcert.test SNI at m1 | leaf sha256 6bdd9daf8dc40530 (wildcard) | 6bdd9daf8dc40530 (wildcard) / 6bdd9daf8dc40530 (wildcard) | pass |
+| 4 | add wildcard: deep.sub.vcert.test SNI at m1 | a leaf that is no stored certificate's (or a failed handshake) | - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) | pass |
+| 5 | add wildcard: uncovered.other.test SNI at m1 | a leaf that is no stored certificate's (or a failed handshake) | - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) | pass |
+| 6 | add wildcard: internal.vcert.test SNI at m1 | a leaf that is no stored certificate's (or a failed handshake) | e56e70f09771ae7a (other) / e56e70f09771ae7a (other) | pass |
+| 7 | add wildcard: plain.vcert.test plain HTTP at m1 | 200 and the workload's body, as before | 200 'web-main-1\n' | pass |
+| 8 | add wildcard: exact.vcert.test SNI at m2 | leaf sha256 6bdd9daf8dc40530 (wildcard) | 6bdd9daf8dc40530 (wildcard) / 6bdd9daf8dc40530 (wildcard) | pass |
+| 9 | add wildcard: app.vcert.test SNI at m2 | leaf sha256 6bdd9daf8dc40530 (wildcard) | 6bdd9daf8dc40530 (wildcard) / 6bdd9daf8dc40530 (wildcard) | pass |
+| 10 | add wildcard: deep.sub.vcert.test SNI at m2 | a leaf that is no stored certificate's (or a failed handshake) | - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) | pass |
+| 11 | add wildcard: uncovered.other.test SNI at m2 | a leaf that is no stored certificate's (or a failed handshake) | - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) | pass |
+| 12 | add wildcard: internal.vcert.test SNI at m2 | a leaf that is no stored certificate's (or a failed handshake) | 2f2171addd5e6dff (other) / 2f2171addd5e6dff (other) | pass |
+| 13 | add wildcard: plain.vcert.test plain HTTP at m2 | 200 and the workload's body, as before | 200 'web-main-1\n' | pass |
+| 14 | add wildcard: checker over all handshakes | no mismatch | no mismatch | pass |
+| 15 | add wildcard: pods unchanged and no deploy | same pod IDs, restart counts, containers and app revision; no deploy, app or pod event | identical; events ['certificate.added'] | pass |
+| 16 | add wildcard: routes in nca cert list equal the observed handshakes | routes in nca cert list = routes observed per leaf: {'6bdd9daf8dc4': ['app.vcert.test/', 'exact.vcert.test/']} | listed {'6bdd9daf8dc4': ['app.vcert.test/', 'exact.vcert.test/']} | pass |
+| 17 | add exact-name (earlier expiry than the wildcard): nca cert add exact | answer with id d33a4ee72b39 (covers ['exact.vcert.test']) | rc 0, id d33a4ee72b39, replaced [], routes ['exact.vcert.test/'] | pass |
+| 18 | add exact-name (earlier expiry than the wildcard): exact.vcert.test SNI at m1 | leaf sha256 d33a4ee72b399104 (exact) | d33a4ee72b399104 (exact) / d33a4ee72b399104 (exact) | pass |
+| 19 | add exact-name (earlier expiry than the wildcard): app.vcert.test SNI at m1 | leaf sha256 6bdd9daf8dc40530 (wildcard) | 6bdd9daf8dc40530 (wildcard) / 6bdd9daf8dc40530 (wildcard) | pass |
+| 20 | add exact-name (earlier expiry than the wildcard): deep.sub.vcert.test SNI at m1 | a leaf that is no stored certificate's (or a failed handshake) | - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) | pass |
+| 21 | add exact-name (earlier expiry than the wildcard): uncovered.other.test SNI at m1 | a leaf that is no stored certificate's (or a failed handshake) | - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) | pass |
+| 22 | add exact-name (earlier expiry than the wildcard): internal.vcert.test SNI at m1 | a leaf that is no stored certificate's (or a failed handshake) | e56e70f09771ae7a (other) / e56e70f09771ae7a (other) | pass |
+| 23 | add exact-name (earlier expiry than the wildcard): plain.vcert.test plain HTTP at m1 | 200 and the workload's body, as before | 200 'web-main-1\n' | pass |
+| 24 | add exact-name (earlier expiry than the wildcard): exact.vcert.test SNI at m2 | leaf sha256 d33a4ee72b399104 (exact) | d33a4ee72b399104 (exact) / d33a4ee72b399104 (exact) | pass |
+| 25 | add exact-name (earlier expiry than the wildcard): app.vcert.test SNI at m2 | leaf sha256 6bdd9daf8dc40530 (wildcard) | 6bdd9daf8dc40530 (wildcard) / 6bdd9daf8dc40530 (wildcard) | pass |
+| 26 | add exact-name (earlier expiry than the wildcard): deep.sub.vcert.test SNI at m2 | a leaf that is no stored certificate's (or a failed handshake) | - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) | pass |
+| 27 | add exact-name (earlier expiry than the wildcard): uncovered.other.test SNI at m2 | a leaf that is no stored certificate's (or a failed handshake) | - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) | pass |
+| 28 | add exact-name (earlier expiry than the wildcard): internal.vcert.test SNI at m2 | a leaf that is no stored certificate's (or a failed handshake) | 2f2171addd5e6dff (other) / 2f2171addd5e6dff (other) | pass |
+| 29 | add exact-name (earlier expiry than the wildcard): plain.vcert.test plain HTTP at m2 | 200 and the workload's body, as before | 200 'web-main-1\n' | pass |
+| 30 | add exact-name (earlier expiry than the wildcard): checker over all handshakes | no mismatch | no mismatch | pass |
+| 31 | add exact-name (earlier expiry than the wildcard): pods unchanged and no deploy | same pod IDs, restart counts, containers and app revision; no deploy, app or pod event | identical; events ['certificate.added'] | pass |
+| 32 | add exact-name (earlier expiry than the wildcard): routes in nca cert list equal the observed handshakes | routes in nca cert list = routes observed per leaf: {'6bdd9daf8dc4': ['app.vcert.test/'], 'd33a4ee72b39': ['exact.vcert.test/']} | listed {'6bdd9daf8dc4': ['app.vcert.test/'], 'd33a4ee72b39': ['exact.vcert.test/']} | pass |
+| 33 | add Q (later expiry, shares app.vcert.test): nca cert add later | answer with id 3be4ff2d711f (covers ['app.vcert.test', 'q-only.vcert.test']) | rc 0, id 3be4ff2d711f, replaced [], routes ['app.vcert.test/'] | pass |
+| 34 | add Q (later expiry, shares app.vcert.test): exact.vcert.test SNI at m1 | leaf sha256 d33a4ee72b399104 (exact) | d33a4ee72b399104 (exact) / d33a4ee72b399104 (exact) | pass |
+| 35 | add Q (later expiry, shares app.vcert.test): app.vcert.test SNI at m1 | leaf sha256 3be4ff2d711fb073 (later) | 3be4ff2d711fb073 (later) / 3be4ff2d711fb073 (later) | pass |
+| 36 | add Q (later expiry, shares app.vcert.test): deep.sub.vcert.test SNI at m1 | a leaf that is no stored certificate's (or a failed handshake) | - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) | pass |
+| 37 | add Q (later expiry, shares app.vcert.test): uncovered.other.test SNI at m1 | a leaf that is no stored certificate's (or a failed handshake) | - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) | pass |
+| 38 | add Q (later expiry, shares app.vcert.test): internal.vcert.test SNI at m1 | a leaf that is no stored certificate's (or a failed handshake) | e56e70f09771ae7a (other) / e56e70f09771ae7a (other) | pass |
+| 39 | add Q (later expiry, shares app.vcert.test): plain.vcert.test plain HTTP at m1 | 200 and the workload's body, as before | 200 'web-main-1\n' | pass |
+| 40 | add Q (later expiry, shares app.vcert.test): exact.vcert.test SNI at m2 | leaf sha256 d33a4ee72b399104 (exact) | d33a4ee72b399104 (exact) / d33a4ee72b399104 (exact) | pass |
+| 41 | add Q (later expiry, shares app.vcert.test): app.vcert.test SNI at m2 | leaf sha256 3be4ff2d711fb073 (later) | 3be4ff2d711fb073 (later) / 3be4ff2d711fb073 (later) | pass |
+| 42 | add Q (later expiry, shares app.vcert.test): deep.sub.vcert.test SNI at m2 | a leaf that is no stored certificate's (or a failed handshake) | - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) | pass |
+| 43 | add Q (later expiry, shares app.vcert.test): uncovered.other.test SNI at m2 | a leaf that is no stored certificate's (or a failed handshake) | - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) | pass |
+| 44 | add Q (later expiry, shares app.vcert.test): internal.vcert.test SNI at m2 | a leaf that is no stored certificate's (or a failed handshake) | 2f2171addd5e6dff (other) / 2f2171addd5e6dff (other) | pass |
+| 45 | add Q (later expiry, shares app.vcert.test): plain.vcert.test plain HTTP at m2 | 200 and the workload's body, as before | 200 'web-main-1\n' | pass |
+| 46 | add Q (later expiry, shares app.vcert.test): checker over all handshakes | no mismatch | no mismatch | pass |
+| 47 | add Q (later expiry, shares app.vcert.test): pods unchanged and no deploy | same pod IDs, restart counts, containers and app revision; no deploy, app or pod event | identical; events ['certificate.added'] | pass |
+| 48 | add Q (later expiry, shares app.vcert.test): routes in nca cert list equal the observed handshakes | routes in nca cert list = routes observed per leaf: {'3be4ff2d711f': ['app.vcert.test/'], '6bdd9daf8dc4': [], 'd33a4ee72b39': ['exact.vcert.test/']} | listed {'3be4ff2d711f': ['app.vcert.test/'], '6bdd9daf8dc4': [], 'd33a4ee72b39': ['exact.vcert.test/']} | pass |
+| 49 | add P (earlier expiry, shares app.vcert.test, added after Q): nca cert add earlier | answer with id 7de87eacd57f (covers ['app.vcert.test', 'p-only.vcert.test']) | rc 0, id 7de87eacd57f, replaced [], routes [] | pass |
+| 50 | add P (earlier expiry, shares app.vcert.test, added after Q): exact.vcert.test SNI at m1 | leaf sha256 d33a4ee72b399104 (exact) | d33a4ee72b399104 (exact) / d33a4ee72b399104 (exact) | pass |
+| 51 | add P (earlier expiry, shares app.vcert.test, added after Q): app.vcert.test SNI at m1 | leaf sha256 3be4ff2d711fb073 (later) | 3be4ff2d711fb073 (later) / 3be4ff2d711fb073 (later) | pass |
+| 52 | add P (earlier expiry, shares app.vcert.test, added after Q): deep.sub.vcert.test SNI at m1 | a leaf that is no stored certificate's (or a failed handshake) | - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) | pass |
+| 53 | add P (earlier expiry, shares app.vcert.test, added after Q): uncovered.other.test SNI at m1 | a leaf that is no stored certificate's (or a failed handshake) | - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) | pass |
+| 54 | add P (earlier expiry, shares app.vcert.test, added after Q): internal.vcert.test SNI at m1 | a leaf that is no stored certificate's (or a failed handshake) | e56e70f09771ae7a (other) / e56e70f09771ae7a (other) | pass |
+| 55 | add P (earlier expiry, shares app.vcert.test, added after Q): plain.vcert.test plain HTTP at m1 | 200 and the workload's body, as before | 200 'web-main-0\n' | pass |
+| 56 | add P (earlier expiry, shares app.vcert.test, added after Q): exact.vcert.test SNI at m2 | leaf sha256 d33a4ee72b399104 (exact) | d33a4ee72b399104 (exact) / d33a4ee72b399104 (exact) | pass |
+| 57 | add P (earlier expiry, shares app.vcert.test, added after Q): app.vcert.test SNI at m2 | leaf sha256 3be4ff2d711fb073 (later) | 3be4ff2d711fb073 (later) / 3be4ff2d711fb073 (later) | pass |
+| 58 | add P (earlier expiry, shares app.vcert.test, added after Q): deep.sub.vcert.test SNI at m2 | a leaf that is no stored certificate's (or a failed handshake) | - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) | pass |
+| 59 | add P (earlier expiry, shares app.vcert.test, added after Q): uncovered.other.test SNI at m2 | a leaf that is no stored certificate's (or a failed handshake) | - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) | pass |
+| 60 | add P (earlier expiry, shares app.vcert.test, added after Q): internal.vcert.test SNI at m2 | a leaf that is no stored certificate's (or a failed handshake) | 2f2171addd5e6dff (other) / 2f2171addd5e6dff (other) | pass |
+| 61 | add P (earlier expiry, shares app.vcert.test, added after Q): plain.vcert.test plain HTTP at m2 | 200 and the workload's body, as before | 200 'web-main-0\n' | pass |
+| 62 | add P (earlier expiry, shares app.vcert.test, added after Q): checker over all handshakes | no mismatch | no mismatch | pass |
+| 63 | add P (earlier expiry, shares app.vcert.test, added after Q): pods unchanged and no deploy | same pod IDs, restart counts, containers and app revision; no deploy, app or pod event | identical; events ['certificate.added'] | pass |
+| 64 | add P (earlier expiry, shares app.vcert.test, added after Q): routes in nca cert list equal the observed handshakes | routes in nca cert list = routes observed per leaf: {'3be4ff2d711f': ['app.vcert.test/'], '6bdd9daf8dc4': [], '7de87eacd57f': [], 'd33a4ee72b39': ['exact.vcert.test/']} | listed {'3be4ff2d711f': ['app.vcert.test/'], '6bdd9daf8dc4': [], '7de87eacd57f': [], 'd33a4ee72b39': ['exact.vcert.test/']} | pass |
+| 65 | control: wrong expected fingerprint is reported as a mismatch | no mismatch for the true fingerprint, a mismatch for a wrong one | true: no mismatch; wrong: 2 mismatches | pass |
+
+## What changed against the first run
+
+The internal route no longer gets the stored wildcard leaf: 6 observations that failed now pass, the other 59 pass as before, and no observation failed. In the first run the leaf served for the internal name differed between steps 1 and 2 (wildcard) and steps 3 and 4 (internal leaf); in this run it is the machine's internal leaf in all four steps. Not changed: fingerprints (the certificates are generated fresh every run), the three-machine layout and the limits listed above (m3 has no ingress; pod restarts observed through restart counts).
