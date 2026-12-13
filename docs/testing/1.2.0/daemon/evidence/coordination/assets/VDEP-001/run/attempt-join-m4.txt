@@ -1,0 +1,4 @@
+11:26:44.510 attempt join-m4: nca join on m4 via m2 (172.31.201.12), exit code 0
+{
+  "machine": "0000000000000004"
+}

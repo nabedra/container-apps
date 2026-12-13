@@ -1,0 +1,62 @@
+{
+  "action": "created",
+  "app_id": null,
+  "changes": [
+    {
+      "action": "create",
+      "diff": {
+        "connects_to": {
+          "after": [],
+          "before": null
+        },
+        "id": {
+          "after": "decl-a",
+          "before": null
+        },
+        "labels": {
+          "after": {
+            "owner": "vdep001"
+          },
+          "before": null
+        },
+        "max_runtime": {
+          "after": null,
+          "before": null
+        },
+        "pod_spec": {
+          "after": {
+            "command": null,
+            "cpu": 0.25,
+            "env": {},
+            "files": "[redacted]",
+            "health": null,
+            "image": "172.31.201.29:5000/live/busybox:stable",
+            "max_cpu": null,
+            "max_memory": null,
+            "memory": 268435456,
+            "metrics_port": null,
+            "port": 8080,
+            "requires": {},
+            "stop_timeout": 30000
+          },
+          "before": null
+        },
+        "resolved_images[\"172.31.201.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.201.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+        },
+        "scale": {
+          "after": 0,
+          "before": null
+        }
+      },
+      "kind": "app",
+      "requires_rollout": true,
+      "resource_id": "decl-a"
+    }
+  ],
+  "id": "d-1",
+  "kind": "batch",
+  "resource_id": "app/decl-a",
+  "revision": 1
+}

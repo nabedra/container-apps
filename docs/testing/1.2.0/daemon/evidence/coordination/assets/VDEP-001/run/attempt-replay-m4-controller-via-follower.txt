@@ -1,0 +1,8 @@
+11:28:16.756 attempt replay-m4-controller-via-follower: nca join on m6 via m2 (172.31.201.12), exit code 1
+{
+  "error": {
+    "code": "unauthenticated",
+    "message": "join token has no uses left (request req_b697ca66d1a544d081624dfa8b09f8fa) (request req_2d8c9f1e84544512b5b6987750ee181f)",
+    "path": null
+  }
+}

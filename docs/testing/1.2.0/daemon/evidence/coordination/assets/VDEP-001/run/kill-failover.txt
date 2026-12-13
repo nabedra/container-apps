@@ -1,0 +1,95 @@
+11:27:01.869 SIGKILL the leader m4 and keep it down (the unit restarts on failure, so it is stopped right after)
+leader m4 unit state: inactive
+new leader visible through m1 3333 ms after the kill command
+{
+  "action": "created",
+  "app_id": null,
+  "changes": [
+    {
+      "action": "create",
+      "diff": {
+        "connects_to": {
+          "after": [],
+          "before": null
+        },
+        "id": {
+          "after": "killed-leader-1797161220",
+          "before": null
+        },
+        "labels": {
+          "after": {},
+          "before": null
+        },
+        "max_runtime": {
+          "after": null,
+          "before": null
+        },
+        "pod_spec": {
+          "after": {
+            "command": null,
+            "cpu": 0.25,
+            "env": {},
+            "files": "[redacted]",
+            "health": null,
+            "image": "172.31.201.29:5000/live/busybox:stable",
+            "max_cpu": null,
+            "max_memory": null,
+            "memory": 268435456,
+            "metrics_port": null,
+            "port": 8080,
+            "requires": {},
+            "stop_timeout": 30000
+          },
+          "before": null
+        },
+        "resolved_images[\"172.31.201.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.201.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+        },
+        "scale": {
+          "after": 0,
+          "before": null
+        }
+      },
+      "kind": "app",
+      "requires_rollout": true,
+      "resource_id": "killed-leader-1797161220"
+    }
+  ],
+  "id": "d-4",
+  "kind": "batch",
+  "resource_id": "app/killed-leader-1797161220",
+  "revision": 5
+}
+{
+  "command": null,
+  "connects_to": [],
+  "env": {},
+  "files": {},
+  "health": null,
+  "id": "killed-leader-1797161220",
+  "image": "172.31.201.29:5000/live/busybox:stable",
+  "labels": {},
+  "max_cpu": null,
+  "max_memory": null,
+  "max_runtime": null,
+  "metrics_port": null,
+  "port": 8080,
+  "requires": {},
+  "reserved_cpu": 0.25,
+  "reserved_memory": 268435456,
+  "routes": [],
+  "scale": 0,
+  "stop_timeout": 30000,
+  "version": 5,
+  "volumes": {}
+}
+restarted m4 read the survivor write 3203 ms after the restart command
+after-kill-restart m1 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001,0000000000000002,0000000000000004 leader 0000000000000001 quorum True machines 4
+after-kill-restart m2 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001,0000000000000002,0000000000000004 leader 0000000000000001 quorum True machines 4
+after-kill-restart m4 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001,0000000000000002,0000000000000004 leader 0000000000000001 quorum True machines 4
+after-kill-restart raft roles (machines on m1): 1=controller/leader 2=controller/follower 3=worker/None 4=controller/follower
+{
+  "removed": true,
+  "revision": 6
+}

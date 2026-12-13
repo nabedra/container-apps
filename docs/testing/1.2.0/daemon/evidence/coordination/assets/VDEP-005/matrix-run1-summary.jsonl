@@ -1,0 +1,22 @@
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3189, "state_unchanged": true, "unrouted": 49}
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3190, "state_unchanged": true, "unrouted": 49}
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3191, "state_unchanged": true, "unrouted": 49}
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3192, "state_unchanged": true, "unrouted": 49}
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3193, "state_unchanged": true, "unrouted": 49}
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3194, "state_unchanged": true, "unrouted": 49}
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3195, "state_unchanged": true, "unrouted": 49}
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3196, "state_unchanged": true, "unrouted": 49}
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3197, "state_unchanged": true, "unrouted": 49}
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3198, "state_unchanged": true, "unrouted": 49}
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3199, "state_unchanged": true, "unrouted": 49}
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3200, "state_unchanged": false, "unrouted": 49}
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3201, "state_unchanged": true, "unrouted": 49}
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3202, "state_unchanged": true, "unrouted": 49}
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3203, "state_unchanged": true, "unrouted": 49}
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3204, "state_unchanged": true, "unrouted": 49}
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3205, "state_unchanged": true, "unrouted": 49}
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3206, "state_unchanged": true, "unrouted": 49}
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3207, "state_unchanged": true, "unrouted": 49}
+{"check": "seed done", "cli": 230, "deploy_refusal": 73, "http": 578, "join": 21, "leader": 1, "sdk": 250, "seed": 3208, "state_unchanged": true, "unrouted": 49}
+{"check": "final state", "unchanged": false}
+{"cells": 1212, "check": "summary", "failures": 3, "first_failures": [{"error": "durable state changed in the phase", "phase": "cli", "seed": 3200}, {"error": "durable state changed during the seed", "seed": 3200}, {"error": "durable state differs after the last seed"}], "seeds": 20}

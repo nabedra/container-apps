@@ -1,0 +1,14 @@
+{
+  "cluster": null,
+  "daemon": "running",
+  "error": {
+    "code": "unavailable",
+    "message": "this daemon is not initialised: run `nca init` or `nca join`"
+  },
+  "local": {
+    "api_version": 2,
+    "initialised": false,
+    "version": "1.1.0"
+  },
+  "unit": "active"
+}

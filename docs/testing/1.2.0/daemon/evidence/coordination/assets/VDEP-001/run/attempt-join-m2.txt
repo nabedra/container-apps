@@ -1,0 +1,4 @@
+11:26:41.219 attempt join-m2: nca join on m2 via m1 (172.31.201.11), exit code 0
+{
+  "machine": "0000000000000002"
+}

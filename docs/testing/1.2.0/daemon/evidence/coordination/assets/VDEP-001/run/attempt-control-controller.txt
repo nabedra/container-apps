@@ -1,0 +1,4 @@
+11:28:54.127 attempt control-controller: nca join on m7 via m1 (172.31.201.11), exit code 0
+{
+  "machine": "0000000000000006"
+}

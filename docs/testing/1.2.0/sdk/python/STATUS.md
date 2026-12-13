@@ -13,7 +13,7 @@
 
 | Guarantees | PASS | FAIL | PENDING | BLOCKED | PARTIAL_PASS |
 |---:|---:|---:|---:|---:|---:|
-| 6 | 4 | 0 | 0 | 0 | 2 |
+| 6 | 5 | 0 | 0 | 0 | 1 |
 
 ## Functional coverage
 
@@ -21,7 +21,7 @@
 |---|---:|---:|---:|---:|---:|---:|
 | Canonical declarations | 1 | 1 | 0 | 0 | 0 | 0 |
 | Confidential diagnostics | 1 | 0 | 0 | 0 | 0 | 1 |
-| Connection and trust | 1 | 0 | 0 | 0 | 0 | 1 |
+| Connection and trust | 1 | 1 | 0 | 0 | 0 | 0 |
 | Deployment outcomes | 1 | 1 | 0 | 0 | 0 | 0 |
 | Packaging and public API | 1 | 1 | 0 | 0 | 0 | 0 |
 | Temporary app lifecycle | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -32,14 +32,14 @@
 |---|---:|---:|---:|---:|---:|---:|
 | compatibility | 1 | 1 | 0 | 0 | 0 | 0 |
 | correctness | 3 | 3 | 0 | 0 | 0 | 0 |
-| security | 2 | 0 | 0 | 0 | 0 | 2 |
+| security | 2 | 1 | 0 | 0 | 0 | 1 |
 
 ## Guarantee status
 
 | ID | Functionality | Name | Status | Evidence or next check |
 |---|---|---|---|---|
 | PYV-001 | Packaging and public API | Release artifacts expose the v3 Python contract | PASS | [Evidence](evidence/compatibility/PYV-001.md) |
-| PYV-002 | Connection and trust | The SDK connects only to the authenticated v3 cluster | PARTIAL_PASS | [Evidence](evidence/security/PYV-002.md) |
+| PYV-002 | Connection and trust | The SDK connects only to the authenticated v3 cluster | PASS | [Evidence](evidence/security/PYV-002.md) |
 | PYV-003 | Confidential diagnostics | SDK output redacts credentials and secret file contents | PARTIAL_PASS | [Evidence](evidence/security/PYV-003.md) |
 | PYV-004 | Canonical declarations | Python and v3 admission agree on declarations | PASS | [Evidence](evidence/correctness/PYV-004.md) |
 | PYV-005 | Deployment outcomes | The SDK reports the committed generation and typed outcomes | PASS | [Evidence](evidence/correctness/PYV-005.md) |

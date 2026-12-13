@@ -1,0 +1,215 @@
+{"check": "fixture", "control_machine": "m6", "controllers": 3, "extra_machine": "m5", "fixture": "nca-p006", "sha256": "1170c46df4c6724979154f4522f9a6384de7c53dc5f516784ac677060cb84153", "started_utc": "2026-12-13T11:16:32+00:00", "workers": 1}
+{"check": "registry login stored", "host_is_fixture_registry": true, "test_message": "registry HTTPS request failed", "test_ok": false}
+{"check": "phase", "name": "registry login", "ok": true, "seconds": 0.3}
+{"api_keys_via_cli": 1, "api_keys_via_sdk": 4, "check": "credentials issued", "join_tokens": 1, "scopes": ["read", "infrastructure"], "short_lived_ok": true}
+{"check": "phase", "name": "API keys and join token issuance", "ok": true, "seconds": 0.5}
+{"check": "equal secret sets", "readback_version": 1, "returned_versions": [1, 1]}
+{"check": "webhooks registered", "webhooks": 2}
+{"check": "phase", "name": "secrets and webhooks", "ok": true, "seconds": 0.1}
+{"app_ready": true, "check": "deploy committed", "delivered_env_matches": true, "delivered_file_matches": true}
+{"check": "phase", "name": "successful deploy", "ok": true, "seconds": 13.0}
+{"changed_version": 2, "check": "secret update", "cli_equal_exit": 0, "delivered_file_matches_new_value": true, "replacement_new_pod": true, "replacement_pod_ready": true, "same_pod_before_change": true, "version_after_cli_equal": 1}
+{"check": "phase", "name": "secret update", "ok": true, "seconds": 14.4}
+{"check": "malformed deploys", "statuses": {"invalid port with secret reference": 400, "missing secret": 400, "truncated JSON": 400, "unknown field with literal": 400, "unresolvable image": 400, "wrong type": 400}}
+{"check": "phase", "name": "malformed deploy", "ok": true, "seconds": 0.4}
+{"check": "invalid authentication", "cli_second_command_exit": 1, "cli_with_revoked_key_exit": 1, "statuses": {"deploy key other app": 403, "expired key": 401, "forged key": 401, "infra key on backup": 403, "join bearer on admin route": 401, "join token on admin route": 403, "no key": 401, "read key deploy": 403, "read key on admin route": 403, "revoked key": 401, "revoked key on events": 401}}
+{"check": "phase", "name": "invalid authentication", "ok": true, "seconds": 0.1}
+{"check": "app failure", "failure_events": 1}
+{"attempts": 2, "check": "job failure", "exit_code": 7, "run_state": "failed"}
+{"check": "phase", "name": "app and job failure", "ok": true, "seconds": 16.4}
+{"check": "current provider event", "event": {"app_id": "p00638ab29-vol", "cluster_id": "411d5cee-39b0-45bc-92e3-cc2836308a66", "cursor": 45, "data": {"app_id": "p00638ab29-vol", "instance_id": null, "labels": {}, "machine_id": "0000000000000002", "name": "disk", "request_id": "vr-00000000000000de-v-019c4dd07ab94a20", "size": "128Mi", "slot": 0, "type": "persistent", "volume_id": "v-019c4dd07ab94a20", "zone": null}, "id": 45, "machine_id": "0000000000000002", "timestamp": 1797160644453, "type": "volume.create"}, "row": {"app_id": "p00638ab29-vol", "app_incarnation": 4, "backing": "external", "external_id": null, "machine_id": "0000000000000002", "message": null, "name": "disk", "request_id": "vr-00000000000000de-v-019c4dd07ab94a20", "size_bytes": 134217728, "slot": 0, "state": "creating", "type": "persistent", "volume_id": "v-019c4dd07ab94a20", "zone": null}}
+{"check": "provider attach", "device": "/dev/loop0", "filesystem_uuid": "0658c792-bcd7-436a-a391-ea61683ac3ce", "machine": "m2"}
+{"check": "current provider event", "event": {"app_id": "p00638ab29-vol", "cluster_id": "411d5cee-39b0-45bc-92e3-cc2836308a66", "cursor": 52, "data": {"app_id": "p00638ab29-vol", "external_id": "fixture-p00638ab29-vol", "force": false, "instance_id": null, "labels": {}, "machine_id": "0000000000000002", "name": "disk", "request_id": "vr-0000000000000101-v-019c4dd07ab94a20", "slot": 0, "type": "persistent", "volume_id": "v-019c4dd07ab94a20"}, "id": 52, "machine_id": "0000000000000002", "timestamp": 1797160649453, "type": "volume.detach"}, "row": {"app_id": "p00638ab29-vol", "app_incarnation": 4, "backing": "external", "external_id": "fixture-p00638ab29-vol", "machine_id": "0000000000000002", "message": null, "name": "disk", "request_id": "vr-0000000000000101-v-019c4dd07ab94a20", "size_bytes": 134217728, "slot": 0, "state": "detaching", "type": "persistent", "volume_id": "v-019c4dd07ab94a20", "zone": null}}
+{"check": "provider detach", "device": "/dev/loop0", "machine": "m2"}
+{"check": "current provider event", "event": {"app_id": "p00638ab29-vol", "cluster_id": "411d5cee-39b0-45bc-92e3-cc2836308a66", "cursor": 53, "data": {"app_id": "p00638ab29-vol", "external_id": "fixture-p00638ab29-vol", "labels": {}, "name": "disk", "request_id": "vr-0000000000000106-v-019c4dd07ab94a20", "slot": 0, "type": "persistent", "volume_id": "v-019c4dd07ab94a20"}, "id": 53, "machine_id": null, "timestamp": 1797160650278, "type": "volume.delete"}, "row": {"app_id": "p00638ab29-vol", "app_incarnation": 4, "backing": "external", "external_id": "fixture-p00638ab29-vol", "machine_id": null, "message": null, "name": "disk", "request_id": "vr-0000000000000106-v-019c4dd07ab94a20", "size_bytes": 134217728, "slot": 0, "state": "deleting", "type": "persistent", "volume_id": "v-019c4dd07ab94a20", "zone": null}}
+{"check": "provider callbacks", "create_status": 200, "delete_status": 200, "detach_status": 200, "refusals": {"malformed body": 400, "read key": 403, "unknown request": 404}}
+{"check": "current provider event", "event": {"app_id": "p00638ab29-shr", "cluster_id": "411d5cee-39b0-45bc-92e3-cc2836308a66", "cursor": 57, "data": {"app_id": "p00638ab29-shr", "instance_id": null, "labels": {}, "machine_id": null, "name": "shared", "request_id": "vr-0000000000000119-v-b2776e78a9643a7a", "size": "128Mi", "slot": null, "type": "shared", "volume_id": "v-b2776e78a9643a7a", "zone": null}, "id": 57, "machine_id": null, "timestamp": 1797160651453, "type": "volume.create"}, "row": {"app_id": "p00638ab29-shr", "app_incarnation": 5, "backing": "external", "external_id": null, "machine_id": null, "message": null, "name": "shared", "request_id": "vr-0000000000000119-v-b2776e78a9643a7a", "size_bytes": 134217728, "slot": null, "state": "creating", "type": "shared", "volume_id": "v-b2776e78a9643a7a", "zone": null}}
+{"check": "provider failure callback", "state": "failed", "status": 200}
+{"check": "phase", "name": "provider callback", "ok": true, "seconds": 7.7}
+{"check": "event delivery", "deliveries": {"delivered": 32}, "receiver_requests": 39}
+{"check": "phase", "name": "event delivery", "ok": true, "seconds": 0.1}
+{"check": "join", "cli_join_exit": 0, "machine_active": true, "reused_token_status": 410, "second_cli_join_exit": 1}
+{"check": "phase", "name": "join", "ok": true, "seconds": 1.4}
+{"check": "diagnostic exports read", "nca_logs_exit": 0, "restore_authority_exit": 0, "statuses": {"apps": 200, "cluster/metrics": 200, "cluster/resources": 200, "cluster/status": 200, "events": 200, "events?scope=daemon": 403, "info": 200, "jobs": 200, "machines": 200, "machines/0000000000000001": 200, "machines/0000000000000001/drain": 200, "machines/0000000000000001/metrics": 200, "machines/0000000000000001/pods": 200, "machines/0000000000000002": 200, "machines/0000000000000002/drain": 200, "machines/0000000000000002/metrics": 200, "machines/0000000000000002/pods": 200, "machines/0000000000000003": 200, "machines/0000000000000003/drain": 200, "machines/0000000000000003/metrics": 200, "machines/0000000000000003/pods": 200, "machines/0000000000000004": 200, "machines/0000000000000004/drain": 200, "machines/0000000000000004/metrics": 200, "machines/0000000000000004/pods": 200, "machines/0000000000000005": 200, "machines/0000000000000005/drain": 200, "machines/0000000000000005/metrics": 200, "machines/0000000000000005/pods": 200, "prices": 404, "registries": 200, "restore-authority": 200, "runs": 200, "secrets": 200, "tokens": 200, "usage:app_id": 200, "usage:job_id": 200, "volumes": 200, "webhooks": 200}}
+{"check": "phase", "name": "diagnostic exports", "ok": true, "seconds": 1.5}
+{"api_bytes": 921664, "backup_bytes_in_api_response": 921664, "check": "backup", "cli_bytes": 921664, "cli_exit": 0, "holds_app_ids": true, "sqlite_header": true}
+{"check": "phase", "name": "backup", "ok": true, "seconds": 0.1}
+{"apps_removed": true, "check": "cleanup"}
+{"check": "phase", "name": "cleanup", "ok": true, "seconds": 3.7}
+{"check": "watch stream", "event_lines": 47}
+{"check": "scan counts", "counts": {"bytes": 149, "captures": 5}, "matches": 0, "source": "api :: DELETE /v3/apps/{id} 2xx"}
+{"check": "scan counts", "counts": {"bytes": 30, "captures": 1}, "matches": 0, "source": "api :: DELETE /v3/jobs/{id} 2xx"}
+{"check": "scan counts", "counts": {"bytes": 16, "captures": 1}, "matches": 0, "source": "api :: DELETE /v3/registries/{id} 2xx"}
+{"check": "scan counts", "counts": {"bytes": 32, "captures": 2}, "matches": 0, "source": "api :: DELETE /v3/secrets/{id} 2xx"}
+{"check": "scan counts", "counts": {"bytes": 144, "captures": 9}, "matches": 0, "source": "api :: DELETE /v3/tokens/{id} 2xx"}
+{"check": "scan counts", "counts": {"bytes": 20, "captures": 1}, "matches": 0, "source": "api :: DELETE /v3/volumes/{id} 2xx"}
+{"check": "scan counts", "counts": {"bytes": 60, "captures": 2}, "matches": 0, "source": "api :: DELETE /v3/webhooks/{id} 2xx"}
+{"check": "scan counts", "counts": {"bytes": 1073, "captures": 1}, "matches": 0, "source": "api :: GET /v3/apps 2xx"}
+{"check": "scan counts", "counts": {"bytes": 543, "captures": 1}, "matches": 0, "source": "api :: GET /v3/apps/{id} 2xx"}
+{"check": "scan counts", "counts": {"bytes": 27895, "captures": 31}, "matches": 0, "source": "api :: GET /v3/apps/{id}/pods 2xx"}
+{"check": "scan counts", "counts": {"bytes": 563, "captures": 2}, "matches": 0, "source": "api :: GET /v3/apps/{id}/status 2xx"}
+{"check": "scan counts", "counts": {"bytes": 4424, "captures": 13}, "matches": 0, "source": "api :: GET /v3/deployments/{id} 2xx"}
+{"check": "scan counts", "counts": {"bytes": 524, "captures": 1}, "matches": 0, "source": "api :: GET /v3/jobs 2xx"}
+{"check": "scan counts", "counts": {"bytes": 489, "captures": 1}, "matches": 0, "source": "api :: GET /v3/jobs/{id} 2xx"}
+{"check": "scan counts", "counts": {"bytes": 226, "captures": 2}, "matches": 0, "source": "api :: GET /v3/registries 2xx"}
+{"check": "scan counts", "counts": {"bytes": 78, "captures": 1}, "matches": 0, "source": "api :: GET /v3/registries/{id} 2xx"}
+{"check": "scan counts", "counts": {"bytes": 2128, "captures": 2}, "matches": 0, "source": "api :: GET /v3/runs 2xx"}
+{"check": "scan counts", "counts": {"bytes": 6940, "captures": 9}, "matches": 0, "source": "api :: GET /v3/runs/{id} 2xx"}
+{"check": "scan counts", "counts": {"bytes": 328, "captures": 2}, "matches": 0, "source": "api :: GET /v3/secrets 2xx"}
+{"check": "scan counts", "counts": {"bytes": 256, "captures": 4}, "matches": 0, "source": "api :: GET /v3/secrets/{id} 2xx"}
+{"check": "scan counts", "counts": {"bytes": 2146, "captures": 2}, "matches": 0, "source": "api :: GET /v3/tokens 2xx"}
+{"check": "scan counts", "counts": {"bytes": 35, "captures": 1}, "matches": 0, "source": "api :: GET /v3/volumes 2xx"}
+{"check": "scan counts", "counts": {"bytes": 1656, "captures": 5}, "matches": 0, "source": "api :: GET /v3/volumes/{id} 2xx"}
+{"check": "scan counts", "counts": {"bytes": 792, "captures": 2}, "matches": 0, "source": "api :: GET /v3/webhooks 2xx"}
+{"check": "scan counts", "counts": {"bytes": 186, "captures": 1}, "matches": 0, "source": "api :: GET /v3/webhooks/{id} 2xx"}
+{"check": "scan counts", "counts": {"bytes": 6399, "captures": 6}, "matches": 0, "source": "api :: POST /v3/deploy 2xx"}
+{"check": "scan counts", "counts": {"bytes": 599, "captures": 1}, "matches": 0, "source": "api :: POST /v3/jobs/{id}/runs 2xx"}
+{"check": "scan counts", "counts": {"bytes": 54, "captures": 1}, "matches": 0, "source": "api :: POST /v3/registries/{id}:test 2xx"}
+{"check": "scan counts", "counts": {"bytes": 210, "captures": 6}, "matches": 0, "source": "api :: POST /v3/tokens/{id}:confirm 2xx"}
+{"check": "scan counts", "counts": {"bytes": 48, "captures": 3}, "matches": 0, "source": "api :: POST /v3/volumes/{id}:done 2xx"}
+{"check": "scan counts", "counts": {"bytes": 16, "captures": 1}, "matches": 0, "source": "api :: POST /v3/volumes/{id}:failed 2xx"}
+{"check": "scan counts", "counts": {"bytes": 45, "captures": 1}, "matches": 0, "source": "api :: POST /v3/webhooks/{id}:test 2xx"}
+{"check": "scan counts", "counts": {"bytes": 78, "captures": 1}, "matches": 0, "source": "api :: PUT /v3/registries/{id} 2xx"}
+{"check": "scan counts", "counts": {"bytes": 256, "captures": 4}, "matches": 0, "source": "api :: PUT /v3/secrets/{id} 2xx"}
+{"check": "scan counts", "counts": {"bytes": 131, "captures": 1}, "matches": 0, "source": "api_error :: DELETE /v3/volumes 4xx"}
+{"check": "scan counts", "counts": {"bytes": 142, "captures": 1}, "matches": 0, "source": "api_error :: GET /v3/backup 4xx"}
+{"check": "scan counts", "counts": {"bytes": 797, "captures": 6}, "matches": 0, "source": "api_error :: GET /v3/cluster/{id} 4xx"}
+{"check": "scan counts", "counts": {"bytes": 254, "captures": 2}, "matches": 0, "source": "api_error :: GET /v3/events 4xx"}
+{"check": "scan counts", "counts": {"bytes": 372, "captures": 3}, "matches": 0, "source": "api_error :: GET /v3/local/{id} 4xx"}
+{"check": "scan counts", "counts": {"bytes": 121, "captures": 1}, "matches": 0, "source": "api_error :: GET /v3/prices 4xx"}
+{"check": "scan counts", "counts": {"bytes": 133, "captures": 1}, "matches": 0, "source": "api_error :: GET /v3/secrets/{id} 4xx"}
+{"check": "scan counts", "counts": {"bytes": 132, "captures": 1}, "matches": 0, "source": "api_error :: GET /v3/tokens 4xx"}
+{"check": "scan counts", "counts": {"bytes": 1495, "captures": 9}, "matches": 0, "source": "api_error :: POST /v3/deploy 4xx"}
+{"check": "scan counts", "counts": {"bytes": 176, "captures": 1}, "matches": 0, "source": "api_error :: POST /v3/join 4xx"}
+{"check": "scan counts", "counts": {"bytes": 404, "captures": 3}, "matches": 0, "source": "api_error :: POST /v3/volumes/{id}:done 4xx"}
+{"check": "scan counts", "counts": {"bytes": 5045872, "captures": 1}, "matches": 0, "source": "at_rest :: m1 /var/lib/nca/state.db and wal"}
+{"check": "scan counts", "counts": {"bytes": 1882848, "captures": 1}, "matches": 0, "source": "at_rest :: m3 /var/lib/nca/state.db and wal"}
+{"check": "scan counts", "counts": {"bytes": 921664, "captures": 1}, "matches": 0, "source": "backup :: GET /v3/backup 2xx"}
+{"check": "scan counts", "counts": {"bytes": 921664, "captures": 1}, "matches": 0, "source": "backup :: nca cluster backup file (CLI, controller m1)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca app get (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca app history (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 2}, "matches": 0, "source": "cli_error :: nca app pods (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 2}, "matches": 0, "source": "cli_error :: nca app status (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca apps (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 138, "captures": 1}, "matches": 0, "source": "cli_error :: nca apps (exit nonzero)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca cluster backup (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca cluster resources (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca cluster restore-authority (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca cluster status (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 138, "captures": 1}, "matches": 0, "source": "cli_error :: nca cluster status (exit nonzero)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca context add (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 178, "captures": 1}, "matches": 0, "source": "cli_error :: nca costs 2026-12-13 (exit nonzero)"}
+{"check": "scan counts", "counts": {"bytes": 166, "captures": 1}, "matches": 0, "source": "cli_error :: nca deploy /tmp/p006-bad.json (exit nonzero)"}
+{"check": "scan counts", "counts": {"bytes": 124, "captures": 1}, "matches": 0, "source": "cli_error :: nca deploy /tmp/p006-trunc.json (exit nonzero)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 2}, "matches": 0, "source": "cli_error :: nca events 50 (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 2}, "matches": 0, "source": "cli_error :: nca job run (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca job runs (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca jobs (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca join 172.31.203.12:7400 (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 182, "captures": 1}, "matches": 0, "source": "cli_error :: nca join 172.31.203.12:7400 (exit nonzero)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca logs (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca machines (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 129, "captures": 1}, "matches": 0, "source": "cli_error :: nca prices get (exit nonzero)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca registry get (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca registry list (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca registry test (exit nonzero)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca secret get (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 141, "captures": 1}, "matches": 0, "source": "cli_error :: nca secret get (exit nonzero)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 2}, "matches": 0, "source": "cli_error :: nca secret list (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca secret set (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 3}, "matches": 0, "source": "cli_error :: nca status (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 95, "captures": 1}, "matches": 0, "source": "cli_error :: nca token create (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca token list (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca usage 2026-12-13 (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca volumes (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_error :: nca webhook deliveries (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 2}, "matches": 0, "source": "cli_error :: nca webhook list (exit 0)"}
+{"check": "scan counts", "counts": {"bytes": 691, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca app get"}
+{"check": "scan counts", "counts": {"bytes": 1253, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca app history"}
+{"check": "scan counts", "counts": {"bytes": 1432, "captures": 2}, "matches": 0, "source": "cli_stdout :: nca app pods"}
+{"check": "scan counts", "counts": {"bytes": 679, "captures": 2}, "matches": 0, "source": "cli_stdout :: nca app status"}
+{"check": "scan counts", "counts": {"bytes": 1662, "captures": 2}, "matches": 0, "source": "cli_stdout :: nca apps"}
+{"check": "scan counts", "counts": {"bytes": 55, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca cluster backup"}
+{"check": "scan counts", "counts": {"bytes": 513, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca cluster resources"}
+{"check": "scan counts", "counts": {"bytes": 124, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca cluster restore-authority"}
+{"check": "scan counts", "counts": {"bytes": 305, "captures": 2}, "matches": 0, "source": "cli_stdout :: nca cluster status"}
+{"check": "scan counts", "counts": {"bytes": 128, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca context add"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca costs 2026-12-13"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca deploy /tmp/p006-bad.json"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca deploy /tmp/p006-trunc.json"}
+{"check": "scan counts", "counts": {"bytes": 22467, "captures": 2}, "matches": 0, "source": "cli_stdout :: nca events 50"}
+{"check": "scan counts", "counts": {"bytes": 1481, "captures": 2}, "matches": 0, "source": "cli_stdout :: nca job run"}
+{"check": "scan counts", "counts": {"bytes": 1514, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca job runs"}
+{"check": "scan counts", "counts": {"bytes": 817, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca jobs"}
+{"check": "scan counts", "counts": {"bytes": 36, "captures": 2}, "matches": 0, "source": "cli_stdout :: nca join 172.31.203.12:7400"}
+{"check": "scan counts", "counts": {"bytes": 133619, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca logs"}
+{"check": "scan counts", "counts": {"bytes": 5786, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca machines"}
+{"check": "scan counts", "counts": {"bytes": 0, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca prices get"}
+{"check": "scan counts", "counts": {"bytes": 92, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca registry get"}
+{"check": "scan counts", "counts": {"bytes": 160, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca registry list"}
+{"check": "scan counts", "counts": {"bytes": 64, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca registry test"}
+{"check": "scan counts", "counts": {"bytes": 78, "captures": 2}, "matches": 0, "source": "cli_stdout :: nca secret get"}
+{"check": "scan counts", "counts": {"bytes": 490, "captures": 2}, "matches": 0, "source": "cli_stdout :: nca secret list"}
+{"check": "scan counts", "counts": {"bytes": 78, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca secret set"}
+{"check": "scan counts", "counts": {"bytes": 2402, "captures": 3}, "matches": 0, "source": "cli_stdout :: nca status"}
+{"check": "scan counts", "counts": {"bytes": 1608, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca token list"}
+{"check": "scan counts", "counts": {"bytes": 402, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca usage 2026-12-13"}
+{"check": "scan counts", "counts": {"bytes": 45, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca volumes"}
+{"check": "scan counts", "counts": {"bytes": 6327, "captures": 1}, "matches": 0, "source": "cli_stdout :: nca webhook deliveries"}
+{"check": "scan counts", "counts": {"bytes": 1026, "captures": 2}, "matches": 0, "source": "cli_stdout :: nca webhook list"}
+{"check": "scan counts", "counts": {"bytes": 182964, "captures": 1}, "matches": 0, "source": "controller_journal :: m1 all units cat"}
+{"check": "scan counts", "counts": {"bytes": 31289, "captures": 1}, "matches": 0, "source": "controller_journal :: m1 nca cat"}
+{"check": "scan counts", "counts": {"bytes": 171598, "captures": 1}, "matches": 0, "source": "controller_journal :: m1 nca export"}
+{"check": "scan counts", "counts": {"bytes": 190935, "captures": 1}, "matches": 0, "source": "controller_journal :: m1 nca json"}
+{"check": "scan counts", "counts": {"bytes": 180105, "captures": 1}, "matches": 0, "source": "controller_journal :: m2 all units cat"}
+{"check": "scan counts", "counts": {"bytes": 17806, "captures": 1}, "matches": 0, "source": "controller_journal :: m2 nca cat"}
+{"check": "scan counts", "counts": {"bytes": 97996, "captures": 1}, "matches": 0, "source": "controller_journal :: m2 nca export"}
+{"check": "scan counts", "counts": {"bytes": 109120, "captures": 1}, "matches": 0, "source": "controller_journal :: m2 nca json"}
+{"check": "scan counts", "counts": {"bytes": 155308, "captures": 1}, "matches": 0, "source": "controller_journal :: m4 all units cat"}
+{"check": "scan counts", "counts": {"bytes": 17231, "captures": 1}, "matches": 0, "source": "controller_journal :: m4 nca cat"}
+{"check": "scan counts", "counts": {"bytes": 94214, "captures": 1}, "matches": 0, "source": "controller_journal :: m4 nca export"}
+{"check": "scan counts", "counts": {"bytes": 104902, "captures": 1}, "matches": 0, "source": "controller_journal :: m4 nca json"}
+{"check": "scan counts", "counts": {"bytes": 687, "captures": 3}, "matches": 0, "source": "diagnostic :: GET /v3/cluster/{id} 2xx"}
+{"check": "scan counts", "counts": {"bytes": 336, "captures": 2}, "matches": 0, "source": "diagnostic :: GET /v3/info 2xx"}
+{"check": "scan counts", "counts": {"bytes": 10092, "captures": 3}, "matches": 0, "source": "diagnostic :: GET /v3/machines 2xx"}
+{"check": "scan counts", "counts": {"bytes": 3325, "captures": 5}, "matches": 0, "source": "diagnostic :: GET /v3/machines/{id} 2xx"}
+{"check": "scan counts", "counts": {"bytes": 695, "captures": 5}, "matches": 0, "source": "diagnostic :: GET /v3/machines/{id}/drain 2xx"}
+{"check": "scan counts", "counts": {"bytes": 381, "captures": 5}, "matches": 0, "source": "diagnostic :: GET /v3/machines/{id}/metrics 2xx"}
+{"check": "scan counts", "counts": {"bytes": 1157, "captures": 5}, "matches": 0, "source": "diagnostic :: GET /v3/machines/{id}/pods 2xx"}
+{"check": "scan counts", "counts": {"bytes": 2495, "captures": 1}, "matches": 0, "source": "diagnostic :: GET /v3/restore-authority 2xx"}
+{"check": "scan counts", "counts": {"bytes": 536, "captures": 2}, "matches": 0, "source": "diagnostic :: GET /v3/usage 2xx"}
+{"check": "scan counts", "counts": {"bytes": 2636, "captures": 1}, "matches": 0, "source": "diagnostic :: nca cluster restore-authority export file"}
+{"check": "scan counts", "counts": {"bytes": 23104, "captures": 26}, "matches": 0, "source": "events :: GET /v3/events 2xx"}
+{"check": "scan counts", "counts": {"bytes": 5040, "captures": 2}, "matches": 0, "source": "events :: GET /v3/webhooks/{id}/deliveries 2xx"}
+{"check": "scan counts", "counts": {"bytes": 1602, "captures": 2}, "matches": 0, "source": "history :: GET /v3/apps/{id}/history 2xx"}
+{"check": "scan counts", "counts": {"bytes": 2734, "captures": 2}, "matches": 0, "source": "preview :: POST /v3/deploy 2xx"}
+{"check": "scan counts", "counts": {"bytes": 109, "captures": 1}, "matches": 0, "source": "sdk_error :: SDK missing secret"}
+{"check": "scan counts", "counts": {"bytes": 152, "captures": 1}, "matches": 0, "source": "sdk_error :: SDK server-side refusal"}
+{"check": "scan counts", "counts": {"bytes": 50, "captures": 1}, "matches": 0, "source": "sdk_error :: SDK validation"}
+{"check": "scan counts", "counts": {"bytes": 13630, "captures": 1}, "matches": 0, "source": "watch :: GET /v3/events?follow=true (raw NDJSON)"}
+{"check": "scan counts", "counts": {"bytes": 9917, "captures": 36}, "matches": 0, "source": "webhook_receiver :: POST events body"}
+{"check": "scan counts", "counts": {"bytes": 10258, "captures": 36}, "matches": 0, "source": "webhook_receiver :: POST events headers"}
+{"check": "scan counts", "counts": {"bytes": 1686, "captures": 4}, "matches": 0, "source": "webhook_receiver :: POST volumes body"}
+{"check": "scan counts", "counts": {"bytes": 1144, "captures": 4}, "matches": 0, "source": "webhook_receiver :: POST volumes headers"}
+{"check": "scan counts", "counts": {"bytes": 141901, "captures": 1}, "matches": 0, "source": "worker_journal :: m3 all units cat"}
+{"check": "scan counts", "counts": {"bytes": 3112, "captures": 1}, "matches": 0, "source": "worker_journal :: m3 nca cat"}
+{"check": "scan counts", "counts": {"bytes": 16076, "captures": 1}, "matches": 0, "source": "worker_journal :: m3 nca export"}
+{"check": "scan counts", "counts": {"bytes": 17874, "captures": 1}, "matches": 0, "source": "worker_journal :: m3 nca json"}
+{"check": "scan counts", "counts": {"bytes": 138733, "captures": 1}, "matches": 0, "source": "worker_journal :: m5 all units cat"}
+{"check": "scan counts", "counts": {"bytes": 3113, "captures": 1}, "matches": 0, "source": "worker_journal :: m5 nca cat"}
+{"check": "scan counts", "counts": {"bytes": 16088, "captures": 1}, "matches": 0, "source": "worker_journal :: m5 nca export"}
+{"check": "scan counts", "counts": {"bytes": 17886, "captures": 1}, "matches": 0, "source": "worker_journal :: m5 nca json"}
+{"check": "scan counts", "counts": {"bytes": 28, "captures": 1}, "matches": 0, "source": "workload_logs :: SDK app logs"}
+{"check": "scan counts", "counts": {"bytes": 50, "captures": 1}, "matches": 0, "source": "workload_logs :: SDK crashing app logs"}
+{"check": "scan counts", "counts": {"bytes": 14, "captures": 1}, "matches": 0, "source": "workload_logs :: SDK job run logs"}
+{"check": "excluded capture", "counts": {"bytes": 3137, "captures": 1, "join_token.base64": 2, "join_token.plaintext": 2}, "source": "issuance :: POST /v3/machines:invite 2xx :: issuance response: the one-time API key, join token and bootstrap script are returned to the requester by design"}
+{"check": "excluded capture", "counts": {"api_key.plaintext": 5, "bytes": 6162, "captures": 5}, "source": "issuance :: POST /v3/tokens 2xx :: issuance response: the one-time API key, join token and bootstrap script are returned to the requester by design"}
+{"check": "excluded capture", "counts": {"api_key.plaintext": 1, "bytes": 1256, "captures": 1}, "source": "issuance :: nca token create stdout :: issuance output: the one-time API key is printed once to its requester"}
+{"check": "scan counts by group", "groups": {"api": {"bytes": 58438, "captures": 126}, "api_error": {"bytes": 4157, "captures": 29}, "at_rest": {"bytes": 6928720, "captures": 2}, "backup": {"bytes": 1843328, "captures": 2}, "cli_error": {"bytes": 1291, "captures": 46}, "cli_stdout": {"bytes": 185334, "captures": 45}, "controller_journal": {"bytes": 1353468, "captures": 12}, "diagnostic": {"bytes": 22340, "captures": 32}, "events": {"bytes": 28144, "captures": 28}, "history": {"bytes": 1602, "captures": 2}, "preview": {"bytes": 2734, "captures": 2}, "sdk_error": {"bytes": 311, "captures": 3}, "watch": {"bytes": 13630, "captures": 1}, "webhook_receiver": {"bytes": 23005, "captures": 80}, "worker_journal": {"bytes": 354783, "captures": 8}, "workload_logs": {"bytes": 92, "captures": 3}}}
+{"check": "excluded kinds", "kinds": {"issuance :: POST /v3/machines:invite 2xx": ["join_token"], "issuance :: POST /v3/tokens 2xx": ["api_key"], "issuance :: nca token create stdout": ["api_key"]}}
+{"by_kind": {"api_key": 7, "extra_provider_message": 1, "extra_submitted_literal": 1, "join_token": 1, "registry_password": 1, "secret": 2, "webhook_key": 1}, "check": "canaries", "count": 14}
+{"check": "facts", "equal_sets": {"first": 1, "readback": 1, "second": 1}, "journal_window": {"m1": {"lines_since_run_start": 108, "lines_total": 173, "suppressed_markers": 0}, "m2": {"lines_since_run_start": 78, "lines_total": 98, "suppressed_markers": 0}, "m3": {"lines_since_run_start": 0, "lines_total": 16, "suppressed_markers": 0}, "m4": {"lines_since_run_start": 76, "lines_total": 94, "suppressed_markers": 0}, "m5": {"lines_since_run_start": 12, "lines_total": 16, "suppressed_markers": 0}}, "pod1": "p00638ab29-ok:0:105", "receiver": {"requests": 40, "signature_verified_with_key": 40}}
+{"bytes": 10831932, "captures": 428, "check": "result", "extra_canary_matches": 0, "failed_phases": [], "informational_at_rest_matches": 0, "required_matches": 0}
+{"check": "control offline fixture", "encodings_identical_to_plaintext": 18, "missed_or_confused": 0, "pairs_seeded": 42, "per_kind_encoding": {"api_key.base64": true, "api_key.hex": true, "api_key.plaintext": true, "join_token.base64": true, "join_token.hex": true, "join_token.plaintext": true, "registry_password.base64": true, "registry_password.hex": true, "registry_password.json_escaped": true, "registry_password.plaintext": true, "registry_password.url": true, "secret.base64": true, "secret.hex": true, "secret.json_escaped": true, "secret.plaintext": true, "secret.url": true, "webhook_key.base64": true, "webhook_key.hex": true, "webhook_key.plaintext": true}, "shapes": ["api_body", "journal_text", "cli_stderr", "raw_db", "receiver"]}
+{"API response (app read returning declared literals)": {"canaries_detected_in_any_encoding": 12, "canaries_seeded": 12, "http_status": 200, "own_canary_and_encoding_detected": 42, "seeds_declared": 42}, "CLI stdout capture": {"confused": 0, "detected": 42, "missed": [], "seeds": 42, "segments_read_back": 42}, "check": "control live channels", "journal (journalctl -a -o cat)": {"confused": 0, "detected": 42, "missed": [], "seeds": 42, "segments_read_back": 42}, "raw backup (real backup of the control cluster + seeds)": {"confused": 0, "detected": 42, "missed": [], "seeds": 42, "segments_read_back": 42}, "separate fixture": {"cluster": "one-machine cluster initialised after the scan", "machine": "m6", "own_admin_key": true, "seeds": 42}}
+{"check": "asset self-scan", "matches": 0}
