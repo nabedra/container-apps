@@ -1,0 +1,34 @@
+    Finished `test` profile [optimized] target(s) in 0.22s
+     Running tests/v3_wake.rs (target/debug/deps/v3_wake-0802f8417397b1d7)
+
+running 4 tests
+
+thread 'silent_ingress_machine' (304455) panicked at tests/v3_wake.rs:274:33:
+deploy [Object {"kind": String("app"), "spec": Object {"env": Object {"V": String("1")}, "id": String("quiet"), "image": String("fixtures/quiet:1"), "port": Number(8080), "reserved_cpu": Number(0.1), "reserved_memory": Number(16777216), "routes": Array [Object {"domain": String("quiet.example.test"), "https": Bool(false), "path": String("/")}], "scale": Object {"max": Number(1), "min": Number(0), "rules": Array [Object {"target": Number(70), "type": String("cpu")}], "scale_down_cooldown": Number(2000), "scale_up_cooldown": Number(1)}}}] refused: invalid: resources[0].image: required (request req_378cca60add64ea69b123926244ab13d)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'wake_commands' (304465) panicked at tests/v3_wake.rs:274:33:
+deploy [Object {"kind": String("app"), "spec": Object {"env": Object {"V": String("1")}, "id": String("wmain"), "image": String("fixtures/wmain:1"), "port": Number(8080), "reserved_cpu": Number(0.1), "reserved_memory": Number(16777216), "routes": Array [Object {"domain": String("wmain.example.test"), "https": Bool(false), "path": String("/")}], "scale": Object {"max": Number(2), "min": Number(0), "rules": Array [Object {"target": Number(70), "type": String("cpu")}], "scale_down_cooldown": Number(2000), "scale_up_cooldown": Number(1)}}}, Object {"kind": String("app"), "spec": Object {"env": Object {"V": String("1")}, "id": String("wstop"), "image": String("fixtures/wstop:1"), "port": Number(8080), "reserved_cpu": Number(0.1), "reserved_memory": Number(16777216), "routes": Array [Object {"domain": String("wstop.example.test"), "https": Bool(false), "path": String("/")}], "scale": Object {"max": Number(2), "min": Number(0), "rules": Array [Object {"target": Number(70), "type": String("cpu")}], "scale_down_cooldown": Number(2000), "scale_up_cooldown": Number(1)}}}, Object {"kind": String("app"), "spec": Object {"env": Object {"V": String("1")}, "id": String("wexp"), "image": String("fixtures/wexp:1"), "max_runtime": Number(3000), "port": Number(8080), "reserved_cpu": Number(0.1), "reserved_memory": Number(16777216), "routes": Array [Object {"domain": String("wexp.example.test"), "https": Bool(false), "path": String("/")}], "scale": Object {"max": Number(2), "min": Number(0), "rules": Array [Object {"target": Number(70), "type": String("cpu")}], "scale_down_cooldown": Number(2000), "scale_up_cooldown": Number(1)}}}, Object {"kind": String("app"), "spec": Object {"env": Object {"V": String("1")}, "id": String("wfixed"), "image": String("fixtures/wfixed:1"), "port": Number(8080), "reserved_cpu": Number(0.1), "reserved_memory": Number(16777216), "routes": Array [Object {"domain": String("wfixed.example.test"), "https": Bool(false), "path": String("/")}], "scale": Number(0)}}] refused: invalid: resources[0].image: required (request req_3c9902021b28435abbdf35c2ff7ddac8)
+test silent_ingress_machine ... FAILED
+
+thread 'sleep_rules' (304457) panicked at tests/v3_wake.rs:274:33:
+deploy [Object {"kind": String("app"), "spec": Object {"env": Object {"V": String("1")}, "id": String("s-req"), "image": String("fixtures/s-req:1"), "port": Number(8080), "reserved_cpu": Number(0.1), "reserved_memory": Number(16777216), "routes": Array [Object {"domain": String("s-req.example.test"), "https": Bool(false), "path": String("/")}], "scale": Object {"max": Number(1), "min": Number(0), "rules": Array [Object {"target": Number(70), "type": String("cpu")}], "scale_down_cooldown": Number(2000), "scale_up_cooldown": Number(1)}}}, Object {"kind": String("app"), "spec": Object {"env": Object {"V": String("1")}, "id": String("s-cpu"), "image": String("fixtures/s-cpu:1"), "port": Number(8080), "reserved_cpu": Number(0.1), "reserved_memory": Number(16777216), "routes": Array [Object {"domain": String("s-cpu.example.test"), "https": Bool(false), "path": String("/")}], "scale": Object {"max": Number(1), "min": Number(0), "rules": Array [Object {"target": Number(70), "type": String("cpu")}, Object {"target": Number(70), "type": String("memory")}], "scale_down_cooldown": Number(6000), "scale_up_cooldown": Number(1)}}}, Object {"kind": String("app"), "spec": Object {"env": Object {"V": String("1")}, "id": String("s-min1"), "image": String("fixtures/s-min1:1"), "port": Number(8080), "reserved_cpu": Number(0.1), "reserved_memory": Number(16777216), "routes": Array [Object {"domain": String("s-min1.example.test"), "https": Bool(false), "path": String("/")}], "scale": Object {"max": Number(2), "min": Number(1), "rules": Array [Object {"target": Number(70), "type": String("cpu")}], "scale_down_cooldown": Number(2000), "scale_up_cooldown": Number(1)}}}] refused: invalid: resources[0].image: required (request req_cf2c3536b66948aaac2b6bc87bb13e1d)
+test wake_commands ... FAILED
+
+thread 'validation_and_deploy' (304459) panicked at tests/v3_wake.rs:525:5:
+VZERO-001 validation: the refusal is at scale.min: path Some("resources[0].image"), message "resources[0].image: required (request req_a65df95714944cc1ac13d2857bf6e09c)"
+test sleep_rules ... FAILED
+test validation_and_deploy ... FAILED
+
+failures:
+
+failures:
+    silent_ingress_machine
+    sleep_rules
+    validation_and_deploy
+    wake_commands
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.31s
+
+error: test failed, to rerun pass `--test v3_wake`
+exit 101
