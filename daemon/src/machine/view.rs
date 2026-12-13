@@ -295,7 +295,8 @@ fn voter_of(state: &crate::state::StateReader) -> Arc<Voter> {
 
 impl Voter {
     /// Brings the book up to the voter's applied state: at most once per [`BOOK_REFRESH`],
-    /// or now when `force` (a machine holds a newer base than the book).
+    /// or now when `force` (a machine holds a newer base than the book, or its last answer was
+    /// built from a book behind the applied state).
     fn refresh(&self, state: &crate::state::StateReader, force: bool) -> Result<()> {
         // One refresh at a time. A poll that can answer from the current book (it is loaded
         // and the poll's base is not newer) does not queue behind a running refresh.
@@ -548,13 +549,17 @@ fn reach_hash(reach: &BTreeSet<String>) -> u64 {
     fnv(&bytes)
 }
 
-/// One answer to `poll` for `machine`, or `None` when nothing changed for it.
+/// One answer to `poll` for `machine`, or `None` when nothing changed for it, and whether the
+/// endpoint book it was built from was behind the applied state (the refresh was skipped:
+/// another poll's refresh was running, or the last one was less than [`BOOK_REFRESH`] ago).
+/// `catch_up` brings the book up to the applied state first, waiting for a running refresh.
 fn answer(
     state: &crate::state::StateReader,
     machine: MachineId,
     poll: Poll,
     extra: &BTreeMap<String, serde_json::Value>,
-) -> Result<Option<ViewDelta>> {
+    catch_up: bool,
+) -> Result<(Option<ViewDelta>, bool)> {
     let voter = voter_of(state);
     let applied = state.applied();
     let (mut sec, reach, mut peer_set) = build_sections(state, machine)?;
@@ -568,7 +573,7 @@ fn answer(
         .fold(stop_gate_at(&sec), LogIndex::max);
     let force = {
         let at = lock(&voter.book).at;
-        poll.base > at || gate_at > at
+        catch_up || poll.base > at || gate_at > at
     };
     voter.refresh(state, force)?;
     sec.extra.extend(extra.clone());
@@ -578,6 +583,7 @@ fn answer(
         return Err(Error::unavailable("the endpoint book is not loaded yet"));
     }
     let at = b.at;
+    let behind = at < applied;
     // Peers: the machines hosting the reached apps' pods, a withdrawn pod's machine included
     // until the pod is gone (`Book::draining`).
     for app in &reach {
@@ -651,13 +657,13 @@ fn answer(
     }
     // A machine nothing changed for still moves its base forward before the book forgets it,
     // so a quiet machine in a busy cluster is not sent full views.
-    Ok((advance
+    let changed = advance
         || d.full.is_some()
         || d.sections.is_some()
         || d.endpoints.is_some()
         || !d.upsert_endpoints.is_empty()
-        || !d.removed_endpoints.is_empty())
-    .then_some(d))
+        || !d.removed_endpoints.is_empty();
+    Ok((changed.then_some(d), behind))
 }
 
 /// When `machine` was last answered (or its view last built) by the voter whose state
@@ -707,24 +713,40 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
         }
     }
     let extra = Arc::new(extra);
+    let mut catch_up = false;
     loop {
         changes.borrow_and_update();
         // Built on the blocking pool (reads and a serialisation): a busy read connection
         // never stalls a runtime worker and its Raft heartbeats.
         let st = state.clone();
         let ex = extra.clone();
-        let out = crate::api::http::blocking_read(&crate::api::http::PEER_VIEW_READS, move || {
-            let t = std::time::Instant::now();
-            let out = answer(&st, machine, poll, &ex);
-            crate::probe::VIEW_BUILD.since(t);
-            out.map(|delta| delta.map(respond))
-        })
-        .await?;
-        lock(last_answer()).insert(coalesce_key, tokio::time::Instant::now() + VIEW_COALESCE);
+        let (out, behind) =
+            crate::api::http::blocking_read(&crate::api::http::PEER_VIEW_READS, move || {
+                let t = std::time::Instant::now();
+                let out = answer(&st, machine, poll, &ex, catch_up);
+                crate::probe::VIEW_BUILD.since(t);
+                out.map(|(delta, behind)| (delta.map(respond), behind))
+            })
+            .await?;
+        let next_build = tokio::time::Instant::now() + VIEW_COALESCE;
+        lock(last_answer()).insert(coalesce_key, next_build);
         if let Some(d) = out {
             return Ok(d);
         }
-        match tokio::time::timeout_at(deadline, changes.changed()).await {
+        // An answer built from a book behind the applied state can miss an endpoint change
+        // that is already committed (a pod that became ready), and the commit that would wake
+        // this poll is already past: in an idle cluster no other commit may come before the
+        // long poll's timeout. Such a poll is built again once its coalescing interval is
+        // over, from a book brought up to the applied state, instead of waiting for the next
+        // commit.
+        catch_up = behind;
+        let wait = if behind {
+            next_build.min(deadline)
+        } else {
+            deadline
+        };
+        match tokio::time::timeout_at(wait, changes.changed()).await {
+            Err(_) if wait < deadline => {}
             Ok(Ok(())) => {
                 // Let a burst of commits settle: at least 20 ms, and until this machine's
                 // coalescing interval is over.
@@ -746,7 +768,7 @@ pub(crate) async fn build_delta_with<T: Send + 'static>(
 
 /// The full view for `machine` (also used by tests).
 pub fn build_view(state: &crate::state::StateReader, machine: MachineId) -> Result<View> {
-    match answer(state, machine, Poll::default(), &BTreeMap::new())? {
+    match answer(state, machine, Poll::default(), &BTreeMap::new(), false)?.0 {
         Some(ViewDelta {
             full: Some(view), ..
         }) => Ok(*view),
