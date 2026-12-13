@@ -63,8 +63,11 @@ def log(*args):
 
 
 # Receipts of retried writes (the SDK and CLI send an Idempotency-Key) are kept apart: an allowed write stores one,
-# a refused request must store none.
-STATE = tuple(t for t in TABLES if t != "idempotency")
+# a refused request must store none.  The usage meters are written by the clock, not by a request: an idle
+# fixture changes them about every five minutes (see the idle control in the evidence note), so they are
+# reported but not compared.
+CLOCK = ("usage_days", "usage_report", "usage_run", "usage_meter", "usage_volume")
+STATE = tuple(t for t in TABLES if t != "idempotency" and t not in CLOCK)
 
 
 def state_digest(http, machine="m2", tables=STATE):
@@ -324,20 +327,24 @@ def main():
                 return callers[(role, host, bearer)], ("leader" if int(host[1:]) == leader else "follower")
 
             seed_digest = state_digest(admin, node)
+            seed_tables = table_digests(admin)
             counts = Counter()
-            watch = {"digest": seed_digest, "idem": state_digest(admin, node, ("idempotency",))}
+            watch = {"tables": table_digests(admin)}
 
             def checkpoint(phase, receipts=False):
-                now = state_digest(admin, node)
-                same = now == watch["digest"]
-                idem = state_digest(admin, node, ("idempotency",))
-                receipts_same = idem == watch["idem"]
-                emit("phase", seed=seed, phase=phase, state_unchanged=same, receipts_unchanged=receipts_same)
-                if not same:
-                    matrix.failures.append({"seed": seed, "phase": phase, "error": "durable state changed in the phase"})
-                if not receipts and not receipts_same:
+                now = table_digests(admin)
+                changed = sorted(t for t in now if now[t] != watch["tables"][t])
+                state = [t for t in changed if t in STATE]
+                receipt = [t for t in changed if t == "idempotency"]
+                clock = [t for t in changed if t in CLOCK]
+                emit("phase", seed=seed, phase=phase, state_unchanged=not state, receipts_unchanged=not receipt,
+                     state_tables_changed=state, clock_tables_changed=clock)
+                if state:
+                    matrix.failures.append({"seed": seed, "phase": phase, "tables": state,
+                                            "error": "durable state changed in the phase"})
+                if receipt and not receipts:
                     matrix.failures.append({"seed": seed, "phase": phase, "error": "a request left an idempotency receipt"})
-                watch["digest"], watch["idem"] = now, idem
+                watch["tables"] = now
             # ---- 1. direct HTTP: every entry, every role ----
             work = [(role, entry) for role in (*routes.ROLES, ANONYMOUS) for entry in entries
                     if entry.template != "/v3/join"]
@@ -489,8 +496,7 @@ def main():
                         counts["cli"] += 1
                 shutil.rmtree(cli_dir, ignore_errors=True)
             checkpoint("cli", receipts=True)
-            end_digest = watch["digest"]
-            same = end_digest == seed_digest
+            same = all(watch["tables"][t] == seed_tables[t] for t in STATE)
             emit("seed done", seed=seed, leader=leader, state_unchanged=same, **counts)
             log(f"seed {seed} done: {dict(counts)} unchanged={same} failures={len(matrix.failures)}")
             if not same:
