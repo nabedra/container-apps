@@ -1,0 +1,28 @@
+{
+  "items": [
+    {
+      "handlers": [],
+      "id": "p302-keep",
+      "labels": {},
+      "pod_spec": {
+        "command": [
+          "sleep",
+          "3600"
+        ],
+        "cpu": 0.25,
+        "env": {},
+        "health": null,
+        "image": "docker.io/library/busybox:stable",
+        "max_cpu": null,
+        "max_memory": null,
+        "memory": 268435456,
+        "metrics_port": null,
+        "port": 8080
+      },
+      "routes": [],
+      "scale": 1,
+      "volumes": {}
+    }
+  ],
+  "next_page_token": null
+}

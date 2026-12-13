@@ -1,0 +1,92 @@
+{
+ "ca": {
+  "issuer": "CN=PYV-002 Key CA",
+  "not_after": "Dec 16 13:16:42 2026 GMT",
+  "not_before": "Dec 13 13:16:42 2026 GMT",
+  "san": null,
+  "serial": "43D293CEDAA2CB2700E3DE44C2F57776B5C184E4",
+  "sha256": "85f9c272d2234e1829a92a59fdd711464cdf7927c6c8a0c14085bf2ca6caaf88",
+  "subject": "CN=PYV-002 Key CA"
+ },
+ "expired": {
+  "issuer": "CN=PYV-002 Key CA",
+  "not_after": "Jan  2 00:00:00 2020 GMT",
+  "not_before": "Jan  1 00:00:00 2020 GMT",
+  "san": "IP Address:127.0.0.1, DNS:localhost",
+  "serial": "0FA1",
+  "sha256": "027f0bbe970e7f79a75ccccf4029a7abac9df1eb41a87f9c187ab41c30b8015b",
+  "subject": "CN=PYV-002 Expired Leaf"
+ },
+ "good": {
+  "issuer": "CN=PYV-002 Key CA",
+  "not_after": "Dec 15 13:16:42 2026 GMT",
+  "not_before": "Dec 13 13:16:42 2026 GMT",
+  "san": "IP Address:127.0.0.1, DNS:localhost",
+  "serial": "03E9",
+  "sha256": "3d6f65ee44efc4b9b2cb50b8ce1874e97cdfdf95afdf3ab650563dbfaa24e016",
+  "subject": "CN=PYV-002 Leaf"
+ },
+ "other-ca": {
+  "issuer": "CN=PYV-002 Other CA",
+  "not_after": "Dec 16 13:16:42 2026 GMT",
+  "not_before": "Dec 13 13:16:42 2026 GMT",
+  "san": null,
+  "serial": "1F73EE5207499C123526CE2E8A29FEF0BAEFD8EC",
+  "sha256": "f08a1705d6c5214eae582ce17d425da0c01ea877587d2d81b29fba27eb8114a6",
+  "subject": "CN=PYV-002 Other CA"
+ },
+ "other_ca": {
+  "issuer": "CN=PYV-002 Other CA",
+  "not_after": "Dec 15 13:16:42 2026 GMT",
+  "not_before": "Dec 13 13:16:42 2026 GMT",
+  "san": "IP Address:127.0.0.1, DNS:localhost",
+  "serial": "07D1",
+  "sha256": "ed654001bd7145deab753d5f0d045304ab6fb5cf56a21af198bd98619a40c91f",
+  "subject": "CN=PYV-002 Foreign Leaf"
+ },
+ "rotated": {
+  "issuer": "CN=PYV-002 Key CA",
+  "not_after": "Dec 15 13:16:42 2026 GMT",
+  "not_before": "Dec 13 13:16:42 2026 GMT",
+  "san": "IP Address:127.0.0.1, DNS:localhost",
+  "serial": "03EA",
+  "sha256": "d52221477e1fc038999070ee173a211d6461dcf9ad8769d2783c6b4b81ae578c",
+  "subject": "CN=PYV-002 Rotated Leaf"
+ },
+ "self_signed": {
+  "issuer": "CN=PYV-002 Self Signed",
+  "not_after": "Dec 15 13:16:42 2026 GMT",
+  "not_before": "Dec 13 13:16:42 2026 GMT",
+  "san": "IP Address:127.0.0.1, DNS:localhost",
+  "serial": "0BB9",
+  "sha256": "f931483533be88f3c0346d38f610e53491a0239d639bd3b150d528b6412c7aa7",
+  "subject": "CN=PYV-002 Self Signed"
+ },
+ "system-ca": {
+  "issuer": "CN=PYV-002 Process-Default CA",
+  "not_after": "Dec 16 13:16:42 2026 GMT",
+  "not_before": "Dec 13 13:16:42 2026 GMT",
+  "san": null,
+  "serial": "5A38551FB08790E7554856CEE3DE43B2ECC85AE5",
+  "sha256": "95f206255db619193b68e9b2603c9c7911cb973ca80f2f7d702553ca62f51e6f",
+  "subject": "CN=PYV-002 Process-Default CA"
+ },
+ "system_ca": {
+  "issuer": "CN=PYV-002 Process-Default CA",
+  "not_after": "Dec 15 13:16:42 2026 GMT",
+  "not_before": "Dec 13 13:16:42 2026 GMT",
+  "san": "IP Address:127.0.0.1, DNS:localhost",
+  "serial": "1771",
+  "sha256": "de4b9dc588fe856f749ba5b25742117c3a4355c22c86cc7719e4b0f78dd44110",
+  "subject": "CN=PYV-002 Default-Trust Leaf"
+ },
+ "wrong_san": {
+  "issuer": "CN=PYV-002 Key CA",
+  "not_after": "Dec 15 13:16:42 2026 GMT",
+  "not_before": "Dec 13 13:16:42 2026 GMT",
+  "san": "IP Address:127.0.0.2, DNS:wrong.invalid",
+  "serial": "1389",
+  "sha256": "829dfad3f87e4cf6a1f4eaba0a5399ebb02443057c7e2e6b23d4ae91d7836e74",
+  "subject": "CN=PYV-002 Wrong Name"
+ }
+}

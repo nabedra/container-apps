@@ -127,9 +127,9 @@ def main():
     client = Cluster(endpoint, api_key=key, timeout=5)
     original = client._transport._attempt
 
-    def traced(method, target, payload, idem, if_match, deadline, stream):
+    def traced(method, target, payload, idem, if_match, deadline, stream, *rest):
         try:
-            answer = original(method, target, payload, idem, if_match, deadline, stream)
+            answer = original(method, target, payload, idem, if_match, deadline, stream, *rest)
         except BaseException as error:
             trace.append({"method": method, "path": target, "outcome": type(error).__name__})
             raise
