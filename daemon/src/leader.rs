@@ -216,7 +216,35 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     tasks.push(Box::new(crate::handlers::HandlerTask::default()));
     // extend here: P10
     tasks.push(Box::new(crate::usage::UsageTask));
+    // extend here: 1.2.1 certificates
+    tasks.push(Box::new(CertificateExpiryTask));
     tasks
+}
+
+/// (1.2.1) Hourly, and at the start of every term: proposes `CertificateExpiry` with the
+/// smallest threshold of `[30, 14, 7, 1, 0]` days each stored certificate has reached and
+/// not yet announced (`state::certificates::due_expiries`). `apply` re-checks against
+/// `Entry.at`, so each event fires once across leader changes and restarts.
+pub struct CertificateExpiryTask;
+
+#[async_trait]
+impl LeaderTask for CertificateExpiryTask {
+    fn name(&self) -> &'static str {
+        "certificate-expiry"
+    }
+
+    fn interval(&self, _cfg: &crate::NodeConfig) -> Duration {
+        Duration::from_secs(3600)
+    }
+
+    async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
+        let now = now_ms();
+        let commands = ctx.state.due_certificate_expiries(now)?;
+        for result in ctx.propose_all(commands).await? {
+            result?;
+        }
+        Ok(())
+    }
 }
 
 /// Watches `raft.leader_watch()`; for each term this node leads, builds a [`LeaderContext`],

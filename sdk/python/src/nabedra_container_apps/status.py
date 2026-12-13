@@ -47,6 +47,7 @@ __all__ = [
     "Delivery",
     "SecretInfo",
     "RegistryInfo",
+    "Certificate",
     "Token",
     "UsageRow",
     "CostRow",
@@ -762,6 +763,36 @@ class RegistryInfo:
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
         wire = _Wire(data, path, "RegistryInfo")
         return cls(id=wire.text("host"), username=wire.text("username"), updated_at=wire.time("updated_at"))
+
+
+@dataclass(frozen=True)
+class Certificate:
+    """A stored certificate's metadata; never the private key. ``id`` is the first 12 hex
+    characters of the SHA-256 of the leaf certificate. ``domains`` are the DNS names it covers,
+    sorted (``"*.example.com"`` for a wildcard). ``routes`` are the route IDs served with it now."""
+
+    id: str
+    domains: tuple[str, ...]
+    issuer: str
+    key_type: str
+    not_before: datetime
+    expires_at: datetime
+    created_at: datetime
+    routes: tuple[str, ...]
+
+    @classmethod
+    def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+        wire = _Wire(data, path, "Certificate")
+        return cls(
+            id=wire.text("id"),
+            domains=tuple(wire.texts("domains")),
+            issuer=wire.text("issuer"),
+            key_type=wire.text("key_type"),
+            not_before=wire.time("not_before"),
+            expires_at=wire.time("expires_at"),
+            created_at=wire.time("created_at"),
+            routes=tuple(wire.texts("routes")) if wire.raw("routes") is not None else (),
+        )
 
 
 @dataclass(frozen=True)

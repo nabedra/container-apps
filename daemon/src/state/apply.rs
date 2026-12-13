@@ -613,6 +613,11 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             message.as_deref(),
         ),
         // end of 1.1.0 commands
+        // 1.2.1 certificates
+        Command::PutCertificate { row } => super::certificates::put(ctx, row),
+        Command::DeleteCertificate { id, force } => super::certificates::delete(ctx, id, *force),
+        Command::CertificateExpiry { id, days } => super::certificates::expiry(ctx, id, *days),
+        // end of 1.2.1 commands
         Command::Batch { commands } => batch(ctx, commands),
     }
 }

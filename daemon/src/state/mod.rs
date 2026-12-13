@@ -20,6 +20,7 @@ mod blueprint;
 pub mod capacity;
 pub(crate) mod cell_events;
 pub(crate) mod cells;
+pub(crate) mod certificates; // 1.2.1 P2
 mod db;
 mod decl_cron; // P4 (1.1.0 crons and their runs)
 mod dispatch;
@@ -517,6 +518,12 @@ impl StateStore {
             dispatch: self.dispatch.clone(),
         }
     }
+
+    /// The expiry announcements the leader would propose at `now`: for each stored certificate,
+    /// the smallest threshold of 30, 14, 7, 1 and 0 days it has reached and not announced.
+    pub fn due_certificate_expiries(&self, now: Millis) -> Result<Vec<Command>> {
+        self.reader().due_certificate_expiries(now)
+    }
 }
 
 fn apply_one(
@@ -888,6 +895,12 @@ pub struct IdempotencyRow {
 }
 
 impl StateReader {
+    /// What `leader::CertificateExpiryTask` proposes at `now`
+    /// ([`certificates::due_expiries`] in one read transaction).
+    pub(crate) fn due_certificate_expiries(&self, now: Millis) -> Result<Vec<Command>> {
+        self.read(|c| certificates::due_expiries(c, now))
+    }
+
     /// Last applied log index.
     pub fn applied(&self) -> LogIndex {
         *self.applied.borrow()

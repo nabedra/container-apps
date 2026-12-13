@@ -44,6 +44,7 @@ async fn main() {
         Command::Token(c) => cli::token(&g, c).await,
         Command::Secret(c) => cli::secret(&g, c).await,
         Command::Registry(c) => cli::registry(&g, c).await,
+        Command::Cert(c) => cli::cert(&g, c).await,
         Command::Deploy(a) => cli::deploy(&g, a).await,
         Command::Volumes(a) => cli::volumes(&g, a).await,
         Command::Volume(c) => cli::volume(&g, c).await,

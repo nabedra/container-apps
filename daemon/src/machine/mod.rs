@@ -8,6 +8,7 @@
 //! logs / exec / metrics paths the API calls on the machine that hosts an instance.
 
 pub(crate) mod authorization;
+pub(crate) mod certificates; // 1.2.1
 pub mod facts; // 1.1.0: P6
 pub mod health;
 pub mod joblogs;
@@ -274,7 +275,12 @@ async fn withdraw_timed_routes(ctx: &MachineContext) {
             changed = true;
         }
     }
-    if changed && let Err(e) = ctx.proxy.load(&routes).await {
+    if !changed {
+        return;
+    }
+    // The cached keys only: no voter call on the way out.
+    let certs = certificates::loaded(ctx, &v, &routes, None).await;
+    if let Err(e) = ctx.proxy.load(&routes, &certs).await {
         tracing::warn!("unable to withdraw temporary routes on shutdown: {e}");
     }
 }
@@ -297,6 +303,8 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
     // content digest), not for every new view. A machine whose apps reach thousands of
     // endpoints otherwise rebuilds thousands of names on a runtime worker per status change.
     let mut dns_of: Option<(usize, u64)> = None;
+    // (1.2.1) Stored certificates whose key is still missing (tried again every pass).
+    let mut keys = certificates::KeyState::default();
     loop {
         let current = views.borrow_and_update().clone();
         let mut next_deadline = None;
@@ -318,7 +326,8 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                 if ingress {
                     // Restart Caddy after an exit, even if its route config has not changed.
                     let routes = crate::net::routes_from_view(&v);
-                    match ctx.proxy.load(&routes).await {
+                    let certs = certificates::loaded(&ctx, &v, &routes, Some(&mut keys)).await;
+                    match ctx.proxy.load(&routes, &certs).await {
                         Ok(()) => ctx.status.routes_loaded(&v, &routes),
                         Err(e) => tracing::warn!("proxy load failed: {e}"),
                     }
@@ -345,7 +354,9 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                             }
                         }
                         if let Some(routes) = inputs.routes {
-                            match ctx.proxy.load(&routes).await {
+                            let certs =
+                                certificates::loaded(&ctx, &v, &routes, Some(&mut keys)).await;
+                            match ctx.proxy.load(&routes, &certs).await {
                                 Ok(()) if ok => ctx.status.routes_loaded(&v, &routes),
                                 // The resolver and proxy are past this view (decision 55).
                                 Ok(()) => ctx.status.view_loaded(&v),

@@ -1,0 +1,121 @@
+{
+ "summary": {
+  "run": {
+   "nca_bin": "/home/dev/nca121/live/daemon/target/release/nca",
+   "seconds": 239.3,
+   "observations": 48,
+   "failed": 2,
+   "passed": 38,
+   "info": 8
+  },
+  "record": "VCERT-005",
+  "failed": 0
+ },
+ "observations": [
+  {
+   "record": "SETUP",
+   "name": "deploy the app with app.vcert.test and exp.vcert.test",
+   "expected": "rc 0",
+   "observed": "rc 0",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "control: before the upload the handshake does not return the two-minute leaf",
+   "expected": "fingerprint other than 4dabb32198110296",
+   "observed": "m1 -, m2 -",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "two-minute certificate added",
+   "expected": "accepted",
+   "observed": "{'id': '4dabb3219811', 'domains': ['exp.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797154675000, 'expires_at': 1797158395000, 'created_at': 1797158275180, 'routes': ['exp.vcert.test/']}",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "before expires_at the handshake returns the uploaded leaf",
+   "expected": "leaf 4dabb32198110296 at m1 and m2",
+   "observed": "served: True",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "before the cut m2 returns the uploaded leaf",
+   "expected": "leaf 94549f2b7f9f8281",
+   "observed": "['94549f2b7f9f8281', '94549f2b7f9f8281']",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "m2 is cut off from the only voter m1",
+   "expected": "nft rule loaded, a request from m2 to m1:7400 fails",
+   "observed": "nft rc 0 b''; curl rc 28",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "the daemon of m2 restarted",
+   "expected": "a new main PID",
+   "observed": "pid 315 -> 750; restart rc 0",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "m2 keeps returning the uploaded leaf with no voter reachable, after the daemon restart",
+   "expected": "every handshake over 75 s returns 94549f2b7f9f8281",
+   "observed": "15 handshakes, matching 15, other []",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "the proxy container on m2 across the restart (info)",
+   "expected": "recorded",
+   "observed": "before: '7c5da397c88e caddy:2.10.2 Up 11 seconds\\nd95198ede585 coredns/coredns:1.13.1 Up 12 seconds'; after: '7c5da397c88e caddy:2.10.2 Up About a minute\\nd95198ede585 coredns/coredns:1.13.1 Up About a minute'",
+   "verdict": "info"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "after the cut is lifted m2 is active again (info)",
+   "expected": "3 active machines",
+   "observed": "True",
+   "verdict": "info"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "a certificate past its expires_at is still returned by a handshake and nca cert list holds it",
+   "expected": "handshake returns 4dabb32198110296 on m1 and m2, 4dabb3219811 in the list, at least 10 s after expires_at",
+   "observed": "10 s after expires_at: handshakes ['4dabb32198110296', '4dabb32198110296']; python list holds it True; nca cert list holds it True",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "restore into a fresh machine (new cluster)",
+   "expected": "init --restore succeeds",
+   "observed": "rc 0 b' is saved as context \"restored\" (https://172.31.241.14:7400), now the current context; copy it to other machines with `nca context add restored --endpoint https://172.31.241.14:7400 --api-key-stdin`.\\n'",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "the restored controller serves the covered route with the same fingerprint",
+   "expected": "leaf 94549f2b7f9f8281",
+   "observed": "served: True",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "m2 joins the restored cluster as an ingress machine",
+   "expected": "join succeeds",
+   "observed": "rc 0 b''",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "the joined ingress machine returns the same leaf for the covered route after restore",
+   "expected": "leaf 94549f2b7f9f8281",
+   "observed": "served: True (94549f2b7f9f8281 )",
+   "verdict": "pass"
+  }
+ ]
+}

@@ -47,6 +47,9 @@ PLAN: dict[str, dict[str, str]] = {
     "registries": {
         "set": "host, *, username, password", "list": "", "get": "host", "remove": "host", "test": "host",
     },
+    "certificates": {
+        "add": "*files, password=None", "list": "", "get": "id", "remove": "id, *, force=False",
+    },
     "images": {"resolve": "image"},
     "connections": {
         "list": "*, app_id=None", "get": "connection_id", "deploy": "connection, *, expected_revision=None",
@@ -81,7 +84,7 @@ PLAN: dict[str, dict[str, str]] = {
 DEPLOYMENT = {"status": "", "wait_ready": "*, timeout='5m'"}
 COLLECTION_CLASSES = {
     "apps": "AppCollection", "machines": "MachineCollection", "secrets": "SecretCollection",
-    "registries": "RegistryCollection", "images": "ImageCollection", "connections": "ConnectionCollection",
+    "registries": "RegistryCollection", "certificates": "CertificateCollection", "images": "ImageCollection", "connections": "ConnectionCollection",
     "volumes": "VolumeCollection", "crons": "CronCollection", "crons.runs": "CronRunCollection",
     "tokens": "TokenCollection", "usage": "UsageCollection", "prices": "PriceCollection",
     "webhooks": "WebhookCollection",
@@ -151,8 +154,8 @@ class SurfaceTests(unittest.TestCase):
             owner = walk(self.cluster, path)
             public = {n for n in dir(owner) if not n.startswith("_")}
             expected = {n for n in methods if not n.startswith("_")}
-            attributes = {"endpoint", "apps", "machines", "secrets", "registries", "images", "connections", "volumes",
-                          "crons", "tokens", "usage", "prices", "webhooks"} if path == "" else ({"runs"} if path == "crons" else set())
+            attributes = {"endpoint", "apps", "machines", "secrets", "registries", "certificates", "images", "connections",
+                          "volumes", "crons", "tokens", "usage", "prices", "webhooks"} if path == "" else ({"runs"} if path == "crons" else set())
             with self.subTest(path or "cluster"):
                 self.assertEqual(public, expected | attributes)
         public = {n for n in dir(nca.Deployment) if not n.startswith("_")}
@@ -189,8 +192,8 @@ class SurfaceTests(unittest.TestCase):
     def test_pycor_014_result_objects_have_no_methods_that_could_reach_the_network(self) -> None:
         """PYCOR-012*, PYCOR-014*: no remote handle: only ``Deployment`` (and ``Watch``) send requests."""
         for name in ["ClusterStatus", "ClusterResources", "Quantity", "Metrics", "Log", "CheckResult", "AppStatus", "Pod", "Machine",
-                     "DeploymentStatus", "Change", "Revision", "Delivery", "Token", "SecretInfo", "RegistryInfo", "VolumeStatus",
-                     "CronRun", "UsageRow", "CostRow"]:
+                     "DeploymentStatus", "Change", "Revision", "Delivery", "Token", "SecretInfo", "RegistryInfo", "Certificate",
+                     "VolumeStatus", "CronRun", "UsageRow", "CostRow"]:
             with self.subTest(name):
                 cls = getattr(nca, name)
                 methods = {n for n, v in vars(cls).items() if not n.startswith("_") and callable(v)}
