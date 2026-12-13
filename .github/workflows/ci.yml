@@ -178,6 +178,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Verify the 1.2.0 rubric freeze and evidence ledger
         run: python3 docs/testing/1.2.0/check.py
+      - name: Verify the 1.2.1 rubric freeze and evidence ledger
+        run: python3 docs/testing/1.2.1/check.py
       - name: Install the pinned toolchain
         run: |
           channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
