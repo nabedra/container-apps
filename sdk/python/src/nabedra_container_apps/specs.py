@@ -14,11 +14,14 @@ from collections.abc import Callable, Mapping, Sequence
 from decimal import Decimal
 from functools import partial
 from types import MappingProxyType
-from typing import Any, ClassVar, Literal, Self, TypeVar, cast
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self, TypeVar, cast
 from urllib.parse import urlsplit
 
 from ._units import JSON, Duration, Size, format_duration, format_size, invalid, parse_duration_ms, parse_size
 from .errors import ValidationError
+
+if TYPE_CHECKING:
+    from .aws import IAM
 
 __all__ = [
     "Secret",
@@ -26,11 +29,14 @@ __all__ = [
     "Autoscale",
     "Route",
     "Volume",
+    "Login",
+    "PrivateImage",
     "App",
     "Job",
     "Webhook",
     "Price",
     "PriceSheet",
+    "MachineScale",
 ]
 
 _T = TypeVar("_T")
@@ -762,6 +768,14 @@ class _Fields:
         """A required nested declaration, read at its turn."""
         return _nested(read, self._data[name], name) if name in self._data else _refused(name, "required")
 
+    def build_absolute(self, path: str, build: Callable[[], _T]) -> _T:
+        """As :meth:`build`, for a constructor whose errors already carry their whole path
+        (``image.credentials.password``): nothing is re-rooted."""
+        result = build()
+        if self._unknown:
+            raise invalid(_field(path, self._unknown[0]), "unknown field")
+        return result
+
 
 # ── repr ───────────────────────────────────────────────────────────────────────────────────
 
@@ -1027,8 +1041,9 @@ class Autoscale(_Spec):
     """App autoscaling policy for ``App(scale=...)`` (plan: ``app/scaling.md``).
 
     ``0 <= min <= max``, ``max >= 1``. ``rules`` defaults to ``[Metric.cpu(target=70)]`` and is
-    stored explicitly. At most one CPU and one memory rule; custom names are unique. ``min=0``
-    needs an ``external``, ``total`` custom rule (one that can be observed at zero pods).
+    stored explicitly. At most one CPU and one memory rule; custom names are unique. ``min=0`` is
+    checked by the app: it needs at least one route (the app sleeps at zero pods and a request
+    wakes it) or an ``external``, ``total`` custom rule (one that can be observed at zero pods).
     """
 
     min: int
@@ -1080,10 +1095,7 @@ class Autoscale(_Spec):
                 assert rule.name is not None
                 seen_names.add(rule.name)
             seen_types.add(rule.type)
-        # Relates min to the rules: reported at min, once the rules are known (as the daemon).
-        if lowest == 0 and not any(rule.source == "external" and rule.aggregation == "total" for rule in policy):
-            raise invalid("min", "min=0 needs a custom rule with source=\"external\" and aggregation=\"total\"")
-        up = _check_duration(_now(scale_up_cooldown), "scale_up_cooldown")
+        up =_check_duration(_now(scale_up_cooldown), "scale_up_cooldown")
         down = _check_duration(_now(scale_down_cooldown), "scale_down_cooldown")
         self._set(
             min=lowest,
@@ -1316,11 +1328,158 @@ def _values(entries: Mapping[str, str | Secret]) -> JSON:
     return {k: v.to_dict() if isinstance(v, Secret) else v for k, v in entries.items()}
 
 
+# ── private images ─────────────────────────────────────────────────────────────────────────
+#
+# A private image only ever stands at a workload's ``image``, so its classes report errors at
+# their whole path from there (``image.ref``, ``image.credentials.password``), also when they are
+# built on their own before the app that uses them.
+
+_IMAGE_AT = "image"
+_CREDENTIALS_AT = "image.credentials"
+_LITERAL_SECRET = "must be a Secret(\"name\") reference, never the value itself"
+_ECR_HOST = re.compile(r"[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com")
+
+
+def _secret_reference(value: object, path: str) -> Secret:
+    """A ``Secret`` that a credential names; any other value (a literal above all) is refused
+    without quoting it."""
+    if not isinstance(value, Secret):
+        raise invalid(path, _LITERAL_SECRET)
+    return value
+
+
+def _read_secret_reference(value: object, path: str) -> Any:
+    """A wire secret reference (``{"secret": "<name>"}``) read when the constructor reaches it;
+    anything else passes to the constructor, which refuses it."""
+    if isinstance(value, Mapping):
+        return _Later(lambda *_: Secret._read(value, path))
+    return value
+
+
+def _check_plain_text(value: object, path: str, reason: str, *, max_length: int) -> str:
+    if (not isinstance(value, str) or not value or len(value) > max_length
+            or any(_is_control(char) or char.isspace() for char in value)):
+        raise invalid(path, reason)
+    return value
+
+
+def _image_host(reference: str) -> str:
+    """The registry host of an image reference, lowercase (``docker.io`` when it names none)."""
+    return _normalize_image(reference).partition("/")[0]
+
+
+class _Credentials(_Spec):
+    """How a pull of a :class:`PrivateImage` is authorized: :class:`Login` or
+    ``nabedra_container_apps.aws.IAM``."""
+
+    _ecr_only: ClassVar[bool] = False
+
+
+class Login(_Credentials):
+    """A registry login for :class:`PrivateImage` (any registry): ``username`` and the current
+    value of the secret ``password`` names. Wire form:
+    ``{"type": "login", "username": "...", "password": {"secret": "<name>"}}``."""
+
+    username: str
+    password: Secret
+
+    def __init__(self, *, username: str, password: Secret) -> None:
+        username = _check_plain_text(
+            _now(username), f"{_CREDENTIALS_AT}.username",
+            "must be a non-empty string of at most 256 characters without spaces or control characters",
+            max_length=256,
+        )
+        self._set(username=username, password=_secret_reference(_now(password), f"{_CREDENTIALS_AT}.password"))
+
+    def to_dict(self) -> JSON:
+        return {"type": "login", "username": self.username, "password": self.password.to_dict()}
+
+    @classmethod
+    def _read(cls, data: object, path: str) -> Self:
+        fields = _Fields(data, path, ("type", "username", "password"))
+        username = fields.get("username", _refused(_field(path, "username"), "required"))
+        password = _read_secret_reference(
+            fields.get("password", _refused(_field(path, "password"), "required")), _field(path, "password")
+        )
+        return fields.build_absolute(path, lambda: cls(username=username, password=password))
+
+    def __repr__(self) -> str:
+        return f"Login(username={self.username!r}, password={self.password!r})"
+
+
+def _read_credentials(data: object, path: str) -> Any:
+    """``image.credentials`` on the wire: ``{"type": "login", ...}`` or ``{"type": "aws_iam", ...}``."""
+    if not isinstance(data, Mapping):
+        return data  # refused by PrivateImage at its turn
+    kind = data.get("type")
+    if kind == "login":
+        return Login._read(data, path)
+    if kind == "aws_iam":
+        from .aws import IAM
+
+        return IAM._read(data, path)
+    if "type" not in data:
+        raise invalid(_field(path, "type"), "required")
+    raise invalid(_field(path, "type"), "must be one of \"login\", \"aws_iam\"")
+
+
+class PrivateImage(_Spec):
+    """An image pulled with credentials, for ``App(image=...)`` and ``Job(image=...)``.
+
+    ``ref``: the OCI image reference. ``credentials``: :class:`Login` (any registry) or
+    ``nabedra_container_apps.aws.IAM`` (Amazon ECR only: a host
+    ``<account>.dkr.ecr.<region>.amazonaws.com``). Changing the credentials never restarts pods.
+    Wire form: ``{"ref": "...", "credentials": {...}}``.
+    """
+
+    ref: str
+    credentials: Login | IAM
+
+    def __init__(self, ref: str, *, credentials: Login | IAM) -> None:
+        ref = _check_image(_now(ref), f"{_IMAGE_AT}.ref")
+        credentials = _now(credentials)
+        if not isinstance(credentials, _Credentials):
+            raise invalid(_CREDENTIALS_AT, "must be Login(...) or IAM(...) from nabedra_container_apps.aws")
+        if credentials._ecr_only and _ECR_HOST.fullmatch(_image_host(ref)) is None:
+            raise invalid(
+                _CREDENTIALS_AT,
+                "IAM credentials need an Amazon ECR image whose host is <account>.dkr.ecr.<region>.amazonaws.com",
+            )
+        self._set(ref=ref, credentials=credentials)
+
+    def to_dict(self) -> JSON:
+        return {"ref": self.ref, "credentials": self.credentials.to_dict()}
+
+    def _canonical(self) -> Any:
+        return {"ref": _normalize_image(self.ref), "credentials": self.credentials._canonical()}
+
+    @classmethod
+    def _read(cls, data: object, path: str) -> Self:
+        fields = _Fields(data, path, ("ref", "credentials"))
+        ref = fields.get("ref", _refused(_field(path, "ref"), "required"))
+        given = fields.get("credentials", _refused(_field(path, "credentials"), "required"))
+        credentials: Any = given if isinstance(given, _Later) else _Later(
+            lambda *_: _read_credentials(given, _field(path, "credentials"))
+        )
+        return fields.build_absolute(path, lambda: cls(ref, credentials=credentials))
+
+    def __repr__(self) -> str:
+        return f"PrivateImage({self.ref!r}, credentials={self.credentials!r})"
+
+
+def _read_image(value: object) -> Any:
+    """A workload's wire ``image``: a reference string, or a private image object read when the
+    constructor reaches the field."""
+    if isinstance(value, Mapping):
+        return _Later(lambda *_: PrivateImage._read(value, _IMAGE_AT))
+    return value
+
+
 class _Workload(_Resource):
     """Shared template. Fields are flat in both declaration types."""
 
     id: str
-    image: str
+    image: str | PrivateImage
     command: tuple[str, ...] | None
     env: Mapping[str, str | Secret]
     reserved_cpu: float
@@ -1340,7 +1499,7 @@ class _Workload(_Resource):
         self,
         id: str,
         *,
-        image: str,
+        image: str | PrivateImage,
         command: Sequence[str] | None = None,
         env: Mapping[str, str | Secret] | None = None,
         reserved_cpu: float = 0.25,
@@ -1354,7 +1513,9 @@ class _Workload(_Resource):
         connects_to: Sequence[str] | None = None,
     ) -> None:
         id = _check_dns_label(_now(id), "id")
-        image = _check_image(_now(image), "image")
+        image = _now(image)
+        if not isinstance(image, PrivateImage):
+            image = _check_image(image, "image")
         argv = _sequence(command, "command", "strings")
         if command is not None and not argv:
             raise invalid("command", "must not be empty")
@@ -1397,7 +1558,7 @@ class _Workload(_Resource):
     @staticmethod
     def _template(fields: _Fields) -> JSON:
         return {
-            "id": fields.need("id"), "image": fields.need("image"), "command": fields.get("command"),
+            "id": fields.need("id"), "image": _read_image(fields.need("image")), "command": fields.get("command"),
             "env": _read_map(fields.optional("env"), "env", _read_env_value),
             "reserved_cpu": fields.get("reserved_cpu", 0.25), "max_cpu": fields.get("max_cpu"),
             "reserved_memory": _size_in(fields.get("reserved_memory", "256Mi"), "reserved_memory"),
@@ -1410,7 +1571,8 @@ class _Workload(_Resource):
 
     def to_dict(self) -> JSON:
         return {
-            "id": self.id, "image": self.image, "command": list(self.command) if self.command else None,
+            "id": self.id, "image": self.image.to_dict() if isinstance(self.image, PrivateImage) else self.image,
+            "command": list(self.command) if self.command else None,
             "env": _values(self.env), "reserved_cpu": self.reserved_cpu, "max_cpu": self.max_cpu,
             "reserved_memory": parse_size(self.reserved_memory),
             "max_memory": None if self.max_memory is None else parse_size(self.max_memory),
@@ -1420,7 +1582,9 @@ class _Workload(_Resource):
 
     def _canonical(self) -> JSON:
         data = self.to_dict()
-        data["image"] = _normalize_image(self.image)
+        data["image"] = (
+            self.image._canonical() if isinstance(self.image, PrivateImage) else _normalize_image(self.image)
+        )
         data["max_cpu"] = data["max_cpu"] or data["reserved_cpu"]
         data["max_memory"] = data["max_memory"] or data["reserved_memory"]
         data["connects_to"] = sorted(self.connects_to)
@@ -1451,7 +1615,7 @@ class App(_Workload):
         self,
         id: str,
         *,
-        image: str,
+        image: str | PrivateImage,
         command: Sequence[str] | None = None,
         env: Mapping[str, str | Secret] | None = None,
         reserved_cpu: float = 0.25,
@@ -1528,6 +1692,15 @@ class App(_Workload):
             for i, rule in enumerate(scale.rules):
                 if rule.source == "app" and metrics_port is None:
                     raise invalid(f"scale.rules[{i}].source", _NEEDS_METRICS_PORT)
+            # Zero pods is reachable only when something observable at zero pods brings the app
+            # back: a request on one of its routes, or an external total.
+            if scale.min == 0 and not ingress and not any(
+                rule.source == "external" and rule.aggregation == "total" for rule in scale.rules
+            ):
+                raise invalid(
+                    "scale.min",
+                    "min=0 needs at least one route or a custom rule with source=\"external\" and aggregation=\"total\"",
+                )
         else:
             _check_int(scale, "scale", minimum=0)
         if max_runtime is not None:
@@ -1602,7 +1775,7 @@ class Job(_Workload):
         self,
         id: str,
         *,
-        image: str,
+        image: str | PrivateImage,
         command: Sequence[str] | None = None,
         env: Mapping[str, str | Secret] | None = None,
         reserved_cpu: float = 0.25,
@@ -1859,3 +2032,40 @@ class PriceSheet(_Resource):
             [],
             [("currency", self.currency, "USD"), ("rules", self.rules, None), ("basis", self.basis, "reserved+burst")],
         )
+
+
+# ── machine scale ──────────────────────────────────────────────────────────────────────────
+
+
+class MachineScale(_Resource):
+    """The cluster's bounds on its number of workers (controllers are never counted); one per
+    cluster, deployed in a batch like any declaration and read with
+    ``cluster.machine_scale.get()``.
+
+    ``0 <= min <= max``, ``max >= 1``. Below ``min`` the cluster emits ``capacity.needed`` with
+    ``reason: "min"``; at ``max`` it emits none. ``min == max`` is a fixed fleet. A responder for
+    ``capacity.needed`` requires one. Wire form: ``{"min": 2, "max": 20}``.
+    """
+
+    min: int
+    max: int
+
+    def __init__(self, *, min: int = 0, max: int) -> None:
+        lowest = _check_int(_now(min), "min", minimum=0)
+        highest = _check_int(_now(max), "max", minimum=1)
+        if lowest > highest:
+            raise invalid("min", "must be at most max")
+        self._set(min=lowest, max=highest)
+
+    def to_dict(self) -> JSON:
+        return {"min": self.min, "max": self.max}
+
+    @classmethod
+    def _read(cls, data: object, path: str) -> Self:
+        fields = _Fields(data, path, ("min", "max"))
+        lowest = fields.optional("min")
+        highest = fields.need("max")
+        return fields.build(path, lambda: cls(min=0 if lowest is None else lowest, max=highest))
+
+    def __repr__(self) -> str:
+        return _call("MachineScale", [], [("min", self.min, 0), ("max", self.max, object())])
