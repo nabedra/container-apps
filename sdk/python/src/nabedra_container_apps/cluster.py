@@ -13,6 +13,7 @@ from types import TracebackType
 from typing import Any, Callable, Literal, Sequence, TypeVar, cast, overload
 
 from ._apps import AppCollection
+from ._certificates import CertificateCollection
 from ._common import check_flag, check_opaque_id
 from ._deployment import Deployment, Preview
 from ._jobs import JobCollection
@@ -70,7 +71,7 @@ class Cluster:
     request attempt (a ``Duration`` or numeric seconds).
 
     Each collection is an attribute: ``apps``, ``machines``, ``secrets``, ``registries``,
-    ``volumes``, ``jobs`` (with ``jobs.runs``), ``tokens``,
+    ``certificates``, ``volumes``, ``jobs`` (with ``jobs.runs``), ``tokens``,
     ``usage``, ``prices`` and ``webhooks``. Use the client as a context manager, or call
     :meth:`close`; afterwards every call raises ``TransportError``.
     """
@@ -79,6 +80,7 @@ class Cluster:
     machines: MachineCollection
     secrets: SecretCollection
     registries: RegistryCollection
+    certificates: CertificateCollection
     volumes: VolumeCollection
     jobs: JobCollection
     tokens: TokenCollection
@@ -101,6 +103,7 @@ class Cluster:
         self.machines = MachineCollection(transport)
         self.secrets = SecretCollection(transport)
         self.registries = RegistryCollection(transport)
+        self.certificates = CertificateCollection(transport)
         self.volumes = VolumeCollection(transport)
         self.jobs = JobCollection(transport)
         self.tokens = TokenCollection(transport)

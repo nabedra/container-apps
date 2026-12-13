@@ -67,6 +67,7 @@ from .specs import (  # noqa: E402
 )
 from .status import (  # noqa: E402
     AppStatus,
+    Certificate,
     Change,
     CheckResult,
     ClusterResources,
@@ -123,6 +124,7 @@ __all__ += [
     "SecretInfo",
     "Source",
     "RegistryInfo",
+    "Certificate",
     "Token",
     "UsageRow",
     "CostRow",
@@ -139,6 +141,7 @@ __all__ += [
 ]
 
 from ._apps import AppCollection  # noqa: E402
+from ._certificates import CertificateCollection  # noqa: E402
 from ._jobs import JobCollection, JobRunCollection  # noqa: E402
 from ._deployment import Deployment, Preview  # noqa: E402
 from ._machines import MachineCollection  # noqa: E402
@@ -158,6 +161,7 @@ __all__ += [
     "MachineCollection",
     "SecretCollection",
     "RegistryCollection",
+    "CertificateCollection",
     "VolumeCollection",
     "JobCollection",
     "JobRunCollection",

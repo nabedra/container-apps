@@ -114,6 +114,9 @@ pub enum Command {
     Secret(SecretCmd),
     #[command(subcommand)]
     Registry(RegistryCmd),
+    /// Certificates you already hold, served on the routes whose domains they cover.
+    #[command(subcommand, name = "cert", visible_alias = "certificate")]
+    Cert(CertCmd),
     // ── Volumes ──
     /// List physical volumes, including retained disks.
     Volumes(VolumesArgs),
@@ -563,6 +566,27 @@ pub enum RegistryCmd {
     /// Check the stored login against the registry.
     Test {
         host: String,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum CertCmd {
+    /// Check, store and start serving a certificate. Pass every file you were given
+    /// (certificate, chain, key, or one PEM or PFX bundle) in any order. A password for an
+    /// encrypted file is asked on the terminal, or read from stdin when stdin is not one.
+    Add {
+        #[arg(required = true, value_name = "FILE")]
+        files: Vec<PathBuf>,
+    },
+    /// Every stored certificate.
+    List,
+    /// One certificate.
+    Get { id: String },
+    /// Delete a certificate. Refused while a route depends on it, unless --force.
+    Remove {
+        id: String,
+        #[arg(long)]
+        force: bool,
     },
 }
 
