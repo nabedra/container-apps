@@ -518,49 +518,10 @@ fn connection(p: &mut Problems, path: &str, c: &Connection) {
     }
 }
 
-fn registry(p: &mut Problems, path: &str, r: &Registry) {
-    name(p, &field(path, "name"), &r.name);
-    if r.url.trim().is_empty() {
-        p.err(&field(path, "url"), "a registry needs a url");
-    }
-    if let Some(a) = &r.auth
-        && a.password.secret.is_empty()
-    {
-        p.err(
-            &field(path, "auth.password.secret"),
-            "a secret name is required",
-        );
-    }
-}
-
 fn webhook(p: &mut Problems, path: &str, w: &Webhook) {
     name(p, &field(path, "name"), &w.name);
     if let Err(e) = super::admin::check_webhook(&mut w.clone()) {
         p.err(path, e.message);
-    }
-}
-
-fn machine_autoscaling(p: &mut Problems, path: &str, a: &MachineAutoscaling) {
-    name(p, &field(path, "name"), &a.name);
-    // `max_machines: 0` (the default) sets no upper bound (`state::capacity`).
-    if a.max_machines > 0 && a.min_machines > a.max_machines {
-        p.err(
-            &field(path, "min_machines"),
-            format!(
-                "min_machines {} is above {} {}",
-                a.min_machines,
-                field(path, "max_machines"),
-                a.max_machines
-            ),
-        );
-    }
-    duration(p, &field(path, "idle_timeout"), &a.idle_timeout, false);
-    for (what, hook) in [("on_expand", &a.on_expand), ("on_shrink", &a.on_shrink)] {
-        if let Some(w) = hook
-            && let Err(e) = super::admin::check_webhook(&mut w.clone())
-        {
-            p.err(&field(path, what), e.message);
-        }
     }
 }
 
@@ -631,14 +592,8 @@ pub(crate) fn blueprint(bp: &Blueprint, root: &str) -> Result<()> {
         top_app(&mut p, &at("volumes", n), &x.app);
         volume(&mut p, &at("volumes", n), x);
     }
-    for (n, x) in bp.registries.iter().enumerate() {
-        registry(&mut p, &at("registries", n), x);
-    }
     for (n, x) in bp.webhooks.iter().enumerate() {
         webhook(&mut p, &at("webhooks", n), x);
-    }
-    for (n, x) in bp.autoscaling.iter().enumerate() {
-        machine_autoscaling(&mut p, &at("autoscaling", n), x);
     }
     for (n, x) in bp.jobs.iter().enumerate() {
         top_app(&mut p, &at("jobs", n), &x.app);
@@ -704,20 +659,10 @@ pub(crate) fn resource(kind: Kind, path_name: Option<&str>, raw: &Value) -> Resu
             let x: Connection = parse(raw, "")?;
             connection(&mut p, "", &x);
         }
-        Kind::Registry => {
-            let mut x: Registry = parse(raw, "")?;
-            fill(&mut x.name);
-            registry(&mut p, "", &x);
-        }
         Kind::Webhook => {
             let mut x: Webhook = parse(raw, "")?;
             fill(&mut x.name);
             webhook(&mut p, "", &x);
-        }
-        Kind::Autoscaling => {
-            let mut x: MachineAutoscaling = parse(raw, "")?;
-            fill(&mut x.name);
-            machine_autoscaling(&mut p, "", &x);
         }
         Kind::Role | Kind::Cluster => {}
     }
@@ -897,19 +842,6 @@ fn reference_problems(rows: &Rows, secrets: &BTreeSet<String>) -> Vec<String> {
                     }
                 }
             }
-            Kind::Registry => {
-                let Ok(x) = serde_json::from_value::<Registry>(spec) else {
-                    continue;
-                };
-                if let Some(a) = &x.auth
-                    && !secrets.contains(&a.password.secret)
-                {
-                    out.push(format!(
-                        "{at} auth.password.secret: secret {:?} is not set",
-                        a.password.secret
-                    ));
-                }
-            }
             Kind::Webhook => {
                 let Ok(x) = serde_json::from_value::<Webhook>(spec) else {
                     continue;
@@ -918,16 +850,6 @@ fn reference_problems(rows: &Rows, secrets: &BTreeSet<String>) -> Vec<String> {
                     && !secrets.contains(&s.secret)
                 {
                     out.push(format!("{at} secret: secret {:?} is not set", s.secret));
-                }
-            }
-            Kind::Autoscaling => {
-                let Ok(x) = serde_json::from_value::<MachineAutoscaling>(spec) else {
-                    continue;
-                };
-                if let Some(c) = &x.cell
-                    && !has(Kind::Cell, "", c)
-                {
-                    out.push(format!("{at} cell: cell {c:?} does not exist"));
                 }
             }
             _ => {}

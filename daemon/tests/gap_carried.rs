@@ -12,6 +12,8 @@
 //! Address lanes: the lanes of `support/v2_connections_webhooks.rs` (test ids 90..=97), at
 //! most four clusters at a time (DECISIONS 23).
 
+#![cfg(feature = "integration-faults")]
+
 #[path = "support/v2_autoscaling.rs"]
 mod asc;
 #[path = "support/v2_capacity.rs"]

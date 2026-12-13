@@ -153,6 +153,7 @@ impl DispatchChanges {
             (
                 Command::ScalePod { .. }
                 | Command::ScalePodBounded { .. }
+                | Command::WakeApp { .. }
                 | Command::SetStopped { .. }
                 | Command::SetMaxRuntime { .. }
                 | Command::ExpireApp { .. }
@@ -167,7 +168,7 @@ impl DispatchChanges {
                 _,
             ) => match kind {
                 Kind::App | Kind::Cell => &DispatchWake::ALL,
-                Kind::Pod | Kind::Registry | Kind::Volume => &[Placement, Reconciliation],
+                Kind::Pod | Kind::Volume => &[Placement, Reconciliation],
                 Kind::Job | Kind::Cron => &[Jobs],
                 _ => &[],
             },

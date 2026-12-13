@@ -23,6 +23,7 @@ pub mod certificates;
 pub mod cli;
 pub mod cluster;
 pub mod docker;
+pub mod ecr;
 pub mod error;
 pub mod events;
 pub mod handlers;
@@ -239,6 +240,9 @@ pub struct NodeConfig {
     pub advertise: Option<SocketAddr>,
     /// Caddy admin API, `127.0.0.1:2019`.
     pub caddy_admin: SocketAddr,
+    /// (1.2.2) The wake listener of an ingress machine, loopback only (`machine::wake`):
+    /// `127.0.0.1:2054`.
+    pub wake_listen: SocketAddr,
     /// DNS port on the bridge gateway (53).
     pub dns_port: u16,
     /// WireGuard UDP port, kept distinct from the SWIM port.
@@ -291,7 +295,6 @@ pub struct NodeConfig {
     pub machine_reconcile_interval: Duration,
     pub cron_interval: Duration,
     pub autoscale_interval: Duration,
-    pub capacity_interval: Duration,
     /// Start retry backoff (rule "Start failure").
     pub start_backoff_min: Duration,
     pub start_backoff_max: Duration,
@@ -326,6 +329,9 @@ pub struct NodeConfig {
     /// Base URL of the cloud instance metadata service (`http://169.254.169.254` when
     /// unset); tests point it at a fake service.
     pub metadata_url: Option<String>,
+    /// Amazon ECR API URL for every region (`https://api.ecr.{region}.amazonaws.com/` when
+    /// unset); tests point it at a fake service.
+    pub ecr_endpoint: Option<String>,
     // extend here: P10 (usage)
     /// Worker usage settle period (and the leader's batching tick).
     pub usage_settle: Duration,
@@ -369,6 +375,7 @@ impl Default for NodeConfig {
             listen: "0.0.0.0:7400".parse().unwrap(),
             advertise: None,
             caddy_admin: "127.0.0.1:2019".parse().unwrap(),
+            wake_listen: "127.0.0.1:2054".parse().unwrap(),
             dns_port: 53,
             wireguard_port: 51820,
             wireguard_device: "nca-wg".into(),
@@ -399,7 +406,6 @@ impl Default for NodeConfig {
             machine_reconcile_interval: Duration::from_secs(5),
             cron_interval: Duration::from_secs(1),
             autoscale_interval: Duration::from_secs(15),
-            capacity_interval: Duration::from_secs(10),
             start_backoff_min: Duration::from_secs(1),
             start_backoff_max: Duration::from_secs(300),
             webhook_backoff_min: Duration::from_secs(1),
@@ -416,6 +422,7 @@ impl Default for NodeConfig {
             idle_after: Duration::from_secs(5 * 60),
             reserve: Reserve::default(),
             metadata_url: None,
+            ecr_endpoint: None,
             usage_settle: Duration::from_secs(5 * 60),
             usage_retention_days: 400,
             usage_clock_offset_ms: 0,
@@ -814,11 +821,16 @@ impl Node {
             local: local.clone(),
             view,
             status: machine::status::StatusSender::new(local.clone()),
+            wake: machine::wake::Wake::default(),
             secret_cache_key: machine::secrets::local_key(&local)?,
             authorization,
             dns,
             peer_tls: tls.client.clone(),
             gone: Arc::new(gone_tx),
+            ecr: Arc::new(ecr::EcrTokens::new(
+                cfg.ecr_endpoint.clone(),
+                cfg.metadata_url.clone(),
+            )),
         };
         tasks.extend(machine::start(mctx.clone(), shutdown_rx.clone()).await?);
         {
@@ -877,6 +889,7 @@ impl Node {
                 rt,
                 state: reader.clone(),
                 data_key: key.clone(),
+                ecr: mctx.ecr.clone(),
             });
             tasks.push(tokio::spawn(machine::reconciler::prepull(
                 me,

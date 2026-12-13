@@ -10,6 +10,8 @@
 //! whose product defect is certain stays here as `#[ignore = "PRODUCT: ..."]` with the assertion
 //! intact. What needs a real machine (mkfs, mount, loop devices, cgroups) is not imitated here.
 
+#![cfg(feature = "integration-faults")]
+
 #[path = "support/v2_autoscaling.rs"]
 mod auto;
 #[path = "support/v2_capacity.rs"]

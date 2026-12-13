@@ -1,0 +1,2 @@
+    Checking nabedra-container-apps v1.2.2 (/home/dev/nca122/t2/daemon)
+    Finished `dev` profile [unoptimized] target(s) in 12.42s

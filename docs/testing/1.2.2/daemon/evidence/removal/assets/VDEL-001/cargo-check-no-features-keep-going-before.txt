@@ -1,0 +1,195 @@
+    Checking nabedra-container-apps v1.2.2 (/home/dev/nca122/t2/daemon)
+error[E0609]: no field `fake_block_devices` on type `NodeConfig`
+   --> tests/support/v2_volumes.rs:227:15
+    |
+227 |         n.cfg.fake_block_devices = Some(fake.clone());
+    |               ^^^^^^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `data_dir`, `config_path`, `socket_path`, `docker_socket`, `listen` ... and 59 others
+
+error[E0609]: no field `fake_block_devices` on type `&mut NodeConfig`
+   --> tests/support/v2_volumes.rs:305:13
+    |
+305 |         cfg.fake_block_devices = Some(fake);
+    |             ^^^^^^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `data_dir`, `config_path`, `socket_path`, `docker_socket`, `listen` ... and 59 others
+
+For more information about this error, try `rustc --explain E0609`.
+error: could not compile `nabedra-container-apps` (test "v2_volume_provisioning") due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `nabedra-container-apps` (test "gap_workloads") due to 2 previous errors
+error[E0609]: no field `fake_block_devices` on type `NodeConfig`
+   --> tests/support/v2_restore.rs:533:24
+    |
+533 |         c.nodes[i].cfg.fake_block_devices = Some(fake.clone());
+    |                        ^^^^^^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `data_dir`, `config_path`, `socket_path`, `docker_socket`, `listen` ... and 59 others
+
+error: could not compile `nabedra-container-apps` (test "gap_carried") due to 2 previous errors
+error: could not compile `nabedra-container-apps` (test "v2_restore") due to 1 previous error
+error[E0609]: no field `fake_block_devices` on type `NodeConfig`
+   --> tests/support/gap_volumes.rs:156:15
+    |
+156 |         n.cfg.fake_block_devices = Some(fake.clone());
+    |               ^^^^^^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `data_dir`, `config_path`, `socket_path`, `docker_socket`, `listen` ... and 59 others
+
+error[E0609]: no field `fake_block_devices` on type `&mut NodeConfig`
+   --> tests/support/gap_volumes.rs:255:15
+    |
+255 |             c.fake_block_devices = Some(fake.clone());
+    |               ^^^^^^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `data_dir`, `config_path`, `socket_path`, `docker_socket`, `listen` ... and 59 others
+
+error[E0609]: no field `fake_block_devices` on type `&mut NodeConfig`
+   --> tests/support/v2_usage.rs:144:15
+    |
+144 |             c.fake_block_devices = Some(fake.clone());
+    |               ^^^^^^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `data_dir`, `config_path`, `socket_path`, `docker_socket`, `listen` ... and 59 others
+
+error: could not compile `nabedra-container-apps` (test "gap_volumes") due to 5 previous errors
+error: could not compile `nabedra-container-apps` (test "v2_drain") due to 2 previous errors
+warning: value assigned to `held` is never read
+    --> tests/review_gap_sim.rs:1332:10
+     |
+1332 |     let (mut held, mut pending) = (0, 0);
+     |          ^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `pending` is never read
+    --> tests/review_gap_sim.rs:1332:20
+     |
+1332 |     let (mut held, mut pending) = (0, 0);
+     |                    ^^^^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+
+warning: `nabedra-container-apps` (test "review_gap_sim") generated 2 warnings
+error: could not compile `nabedra-container-apps` (test "gap_demo_path") due to 1 previous error
+warning: value assigned to `last` is never read
+   --> tests/review_status_rollout.rs:180:20
+    |
+180 |     let mut last = String::new();
+    |                    ^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nabedra-container-apps` (test "review_status_rollout") generated 1 warning
+error: could not compile `nabedra-container-apps` (test "v2_liveness_placement") due to 1 previous error
+warning: variable does not need to be mutable
+   --> tests/review_admission.rs:707:9
+    |
+707 |     let mut run =
+    |         ----^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nabedra-container-apps` (test "review_admission") generated 1 warning (run `cargo fix --test "review_admission" -p nabedra-container-apps` to apply 1 suggestion)
+warning: variable `lag` is assigned to, but never used
+   --> tests/v2_runtime.rs:336:9
+    |
+336 |     let mut lag = Duration::ZERO;
+    |         ^^^^^^^
+    |
+    = note: consider using `_lag` instead
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `lag` is never read
+   --> tests/v2_runtime.rs:343:17
+    |
+343 |                 lag = release.elapsed();
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nabedra-container-apps` (test "v2_runtime") generated 2 warnings
+error: could not compile `nabedra-container-apps` (test "v2_usage_stops") due to 1 previous error
+error[E0599]: no method named `fixture_committed_deploy_entries` found for reference `&RaftHandle` in the current scope
+    --> tests/gap_deploy.rs:1329:14
+     |
+1324 |           let entries_before = c.nodes[leader]
+     |  ______________________________-
+1325 | |             .cluster()
+1326 | |             .raft
+1327 | |             .as_ref()
+1328 | |             .expect("the leader runs raft")
+1329 | |             .fixture_committed_deploy_entries();
+     | |             -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `&RaftHandle`
+     | |_____________|
+     |
+
+error[E0599]: no method named `fixture_committed_deploy_entries` found for reference `&RaftHandle` in the current scope
+    --> tests/gap_deploy.rs:1342:14
+     |
+1337 |           let entries = c.nodes[leader]
+     |  _______________________-
+1338 | |             .cluster()
+1339 | |             .raft
+1340 | |             .as_ref()
+1341 | |             .expect("the leader runs raft")
+1342 | |             .fixture_committed_deploy_entries()
+     | |             -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `&RaftHandle`
+     | |_____________|
+     |
+
+error[E0599]: no method named `fixture_committed_deploy_entries` found for reference `&RaftHandle` in the current scope
+    --> tests/gap_deploy.rs:1372:14
+     |
+1372 |         raft.fixture_committed_deploy_entries(),
+     |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `&RaftHandle`
+
+error[E0599]: no method named `fixture_committed_deploy_entries` found for reference `&RaftHandle` in the current scope
+    --> tests/gap_deploy.rs:1385:14
+     |
+1385 |         raft.fixture_committed_deploy_entries() - entries_before,
+     |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `&RaftHandle`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `nabedra-container-apps` (test "gap_deploy") due to 4 previous errors
+warning: unused import: `BTreeMap`
+  --> tests/webhook_protocol.rs:18:24
+   |
+18 | use std::collections::{BTreeMap, BTreeSet};
+   |                        ^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+error[E0609]: no field `fake_block_devices` on type `NodeConfig`
+  --> tests/support/gap_faults.rs:99:15
+   |
+99 |         n.cfg.fake_block_devices = Some(fake.clone());
+   |               ^^^^^^^^^^^^^^^^^^ unknown field
+   |
+   = note: available fields are: `data_dir`, `config_path`, `socket_path`, `docker_socket`, `listen` ... and 59 others
+
+error: could not compile `nabedra-container-apps` (test "v2_pending_pods") due to 2 previous errors
+warning: field `at` is never read
+  --> tests/webhook_protocol.rs:40:5
+   |
+35 | struct Receipt {
+   |        ------- field in this struct
+...
+40 |     at: Instant,
+   |     ^^
+   |
+   = note: `Receipt` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nabedra-container-apps` (test "webhook_protocol") generated 2 warnings (run `cargo fix --test "webhook_protocol" -p nabedra-container-apps` to apply 1 suggestion)
+error: could not compile `nabedra-container-apps` (test "gap_faults") due to 4 previous errors
+error: could not compile `nabedra-container-apps` (test "v2_local_slot_pending") due to 2 previous errors
+error: could not compile `nabedra-container-apps` (test "v2_volumes") due to 2 previous errors
+error: could not compile `nabedra-container-apps` (test "v2_usage") due to 3 previous errors
+exit=101

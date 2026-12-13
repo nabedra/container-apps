@@ -1,10 +1,11 @@
 //! Secrets disclosed to a worker must come from the versions pinned to its allocation.
 //!
 //! (1.1.0, P5) Also: the keyed value digest behind the no-op `set`, `secret_meta`
-//! (`updated_at`), the one lookup of every place that references a secret
-//! ([`secret_users`], [`declared_secret_refs`]), and registry logins, stored where the 1.0.0
-//! pull path finds them: a `Kind::Registry` resource row named by the host whose password is
-//! the internal secret [`registry_secret_name`].
+//! (`updated_at`), and the one lookup of every place that references a secret
+//! ([`secret_users`], [`declared_secret_refs`]).
+//!
+//! (1.2.2) An allocation of a private image records the image's pull credentials
+//! ([`ImagePull`]) without a secret version: a pull always opens the secret's current value.
 
 use super::{StateReader, apply::Ctx, db};
 use crate::types::*;
@@ -16,20 +17,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 // ───────────────────────────── v2 secrets (P5) ─────────────────────────────
-
-/// Internal secrets holding registry passwords are named `nca.registry/<host>`: not a DNS
-/// label, so no user secret can take the name, and secret listings leave them out.
-pub(crate) const REGISTRY_SECRET_PREFIX: &str = "nca.registry/";
-
-/// The internal secret that holds the password of the login for `host` (normalized).
-pub(crate) fn registry_secret_name(host: &str) -> String {
-    format!("{REGISTRY_SECRET_PREFIX}{host}")
-}
-
-/// The host whose login password `secret` is, if it is one.
-pub(crate) fn registry_host_of(secret: &str) -> Option<&str> {
-    secret.strip_prefix(REGISTRY_SECRET_PREFIX)
-}
 
 /// Keyed digest of a secret value: HMAC-SHA256 under a key derived from the cluster data
 /// key, over the name and the value. Equal digests mean an identical value; `state.db` never
@@ -54,44 +41,19 @@ pub struct SecretInfoRow {
     pub updated_at: Millis,
 }
 
-/// One registry login as stored (`RegistryInfo` plus what `:test` needs).
-#[derive(Clone, PartialEq, Eq)]
-pub struct RegistryLoginRecord {
-    /// Normalized host.
-    pub host: String,
-    /// The stored `Registry.url` (`https://<host>` for a v2 login).
-    pub url: String,
-    pub username: String,
-    pub updated_at: Millis,
-    /// The password, sealed with the data key; `None` if its secret is missing.
-    pub ciphertext: Option<Vec<u8>>,
-}
-
-impl fmt::Debug for RegistryLoginRecord {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("RegistryLoginRecord")
-            .field("host", &self.host)
-            .field("username", &self.username)
-            .field("updated_at", &self.updated_at)
-            .finish_non_exhaustive()
-    }
-}
-
 /// `secret_meta` of one secret.
 pub(crate) struct SecretMeta {
     pub digest: Option<Vec<u8>>,
-    pub username: Option<String>,
     pub updated_at: Millis,
 }
 
 pub(super) fn meta(c: &Connection, name: &str) -> Result<Option<SecretMeta>> {
     Ok(
-        c.prepare_cached("SELECT digest, username, updated_at FROM secret_meta WHERE name = ?1")?
+        c.prepare_cached("SELECT digest, updated_at FROM secret_meta WHERE name = ?1")?
             .query_row([name], |r| {
                 Ok(SecretMeta {
                     digest: r.get(0)?,
-                    username: r.get(1)?,
-                    updated_at: r.get(2)?,
+                    updated_at: r.get(1)?,
                 })
             })
             .optional()?,
@@ -102,15 +64,14 @@ pub(super) fn put_meta(
     c: &Connection,
     name: &str,
     digest: Option<&[u8]>,
-    username: Option<&str>,
     at: Millis,
 ) -> Result<()> {
     c.prepare_cached(
-        "INSERT INTO secret_meta (name, digest, username, updated_at) VALUES (?1, ?2, ?3, ?4)
-         ON CONFLICT(name) DO UPDATE SET digest = excluded.digest, username = excluded.username,
+        "INSERT INTO secret_meta (name, digest, updated_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT(name) DO UPDATE SET digest = excluded.digest,
          updated_at = excluded.updated_at",
     )?
-    .execute(params![name, digest, username, at])?;
+    .execute(params![name, digest, at])?;
     Ok(())
 }
 
@@ -146,6 +107,9 @@ pub(crate) enum RefSite {
     Cron,
     /// `secret` of a webhook (its signing key).
     Webhook,
+    /// (1.2.2) `pod_spec.image_credentials` of an app or a cron: a pull opens the current
+    /// value, so a change rolls nothing out.
+    Image,
 }
 
 /// One secret reference inside a declaration.
@@ -182,9 +146,19 @@ pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<Decl
             }
         }
     }
+    fn image(out: &mut Vec<DeclaredRef>, prefix: &str, pod: Option<&Value>) {
+        for (path, secret) in crate::v2::validate::image_credential_refs(pod) {
+            out.push(DeclaredRef {
+                path: format!("{prefix}pod_spec.{path}"),
+                secret,
+                site: RefSite::Image,
+            });
+        }
+    }
     let mut out = Vec::new();
     match kind {
         DeclKind::App => {
+            image(&mut out, "", declared.get("pod_spec"));
             bindings(&mut out, "", declared.get("pod_spec"), RefSite::Pod);
             for (i, h) in declared
                 .get("handlers")
@@ -198,6 +172,7 @@ pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<Decl
                     .and_then(Value::as_str)
                     .unwrap_or_default()
                     .to_string();
+                image(&mut out, &format!("handlers[{i}]."), h.get("pod_spec"));
                 bindings(
                     &mut out,
                     &format!("handlers[{i}]."),
@@ -206,7 +181,10 @@ pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<Decl
                 );
             }
         }
-        DeclKind::Cron => bindings(&mut out, "", declared.get("pod_spec"), RefSite::Cron),
+        DeclKind::Cron => {
+            image(&mut out, "", declared.get("pod_spec"));
+            bindings(&mut out, "", declared.get("pod_spec"), RefSite::Cron);
+        }
         DeclKind::Webhook => {
             if let Some(secret) = declared
                 .get("secret")
@@ -220,7 +198,7 @@ pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<Decl
                 });
             }
         }
-        DeclKind::Connection | DeclKind::Prices => {}
+        DeclKind::Connection | DeclKind::Prices | DeclKind::MachineScale => {}
     }
     out
 }
@@ -236,8 +214,11 @@ pub(crate) enum SecretUser {
     },
     Cron(String),
     Webhook(String),
-    /// A 1.0.0 registry declaration whose password is this secret.
-    Registry(String),
+    /// (1.2.2) The pull credentials of an app's or a cron's image (`kind` is `app` or `job`).
+    Image {
+        kind: &'static str,
+        id: String,
+    },
     /// A cron run that is not finished and whose pinned revision (`run.spec`) names this
     /// secret (decision 65): its next attempt reads the secret's current version.
     Run {
@@ -253,7 +234,7 @@ impl fmt::Display for SecretUser {
             SecretUser::Handler { app, event } => write!(f, "handler {event:?} of app {app:?}"),
             SecretUser::Cron(c) => write!(f, "cron {c:?}"),
             SecretUser::Webhook(w) => write!(f, "webhook {w:?}"),
-            SecretUser::Registry(r) => write!(f, "registry {r:?}"),
+            SecretUser::Image { kind, id } => write!(f, "the image credentials of {kind} {id:?}"),
             SecretUser::Run { id, cron } => write!(
                 f,
                 "run {id:?} of cron {cron:?} (pinned to an earlier revision; it can be removed \
@@ -304,9 +285,9 @@ fn has_app_decl(c: &Connection, app: &str) -> Result<bool> {
     )
 }
 
-/// Every place that references secret `name`: apps (`PodSpec.env`), handlers, crons and
-/// webhooks of the v2 declarations (`app_decl`, `decl`), plus the 1.0.0 internal rows an app
-/// without a v2 declaration, a 1.0.0 registry or a 1.0.0 webhook may still hold. Sorted and
+/// Every place that references secret `name`: apps (`PodSpec.env` and the image credentials),
+/// handlers, crons and webhooks of the v2 declarations (`app_decl`, `decl`), plus the 1.0.0
+/// internal rows an app without a v2 declaration or a 1.0.0 webhook may still hold. Sorted and
 /// without duplicates. Empty: nothing references it.
 ///
 /// The one reference lookup: `DeleteSecret` refuses while it is non-empty. Another package
@@ -327,6 +308,10 @@ pub(crate) fn secret_users(c: &Connection, name: &str) -> Result<Vec<SecretUser>
                 },
                 RefSite::Cron => SecretUser::Cron(id.clone()),
                 RefSite::Webhook => SecretUser::Webhook(id.clone()),
+                RefSite::Image => SecretUser::Image {
+                    kind: if kind == DeclKind::Cron { "job" } else { "app" },
+                    id: id.clone(),
+                },
             });
         }
     }
@@ -334,12 +319,6 @@ pub(crate) fn secret_users(c: &Connection, name: &str) -> Result<Vec<SecretUser>
         let app: App = db::typed(&row)?;
         if app.secrets.values().any(|s| s == name) && !has_app_decl(c, &app.name)? {
             users.insert(SecretUser::App(app.name));
-        }
-    }
-    for row in db::list_kind(c, Kind::Registry)? {
-        let r: Registry = db::typed(&row)?;
-        if r.auth.is_some_and(|a| a.password.secret == name) {
-            users.insert(SecretUser::Registry(r.name));
         }
     }
     for row in db::list_kind(c, Kind::Webhook)? {
@@ -405,166 +384,6 @@ pub(super) fn apps_to_roll_out(c: &Connection, name: &str) -> Result<Vec<String>
     Ok(apps.into_iter().collect())
 }
 
-// ───────────────────────────── registry logins (P5) ─────────────────────────────
-
-const DOCKER_HUB: &str = "docker.io";
-const DOCKER_HUB_ALIASES: [&str; 3] = ["docker.io", "index.docker.io", "registry-1.docker.io"];
-
-/// v2.md §7.6: lowercase `host[:port]`; a scheme and a path are dropped, userinfo, query and
-/// fragment are refused; `index.docker.io` and `registry-1.docker.io` become `docker.io`.
-pub(crate) fn normalize_registry_host(input: &str) -> Result<String> {
-    let bad = |why: &str| Error::invalid(format!("registry host {input:?}: {why}"));
-    let mut s = input.trim().to_ascii_lowercase();
-    for scheme in ["https://", "http://"] {
-        if let Some(rest) = s.strip_prefix(scheme) {
-            s = rest.to_string();
-        }
-    }
-    if s.contains("://") {
-        return Err(bad("only https:// may prefix the host"));
-    }
-    if s.contains(['@', '?', '#']) {
-        return Err(bad("userinfo, query and fragment are not allowed"));
-    }
-    let host = s.split('/').next().unwrap_or_default().to_string();
-    if host.is_empty() || host.len() > 253 {
-        return Err(bad("a host name is required"));
-    }
-    let (name, port) = if let Some(rest) = host.strip_prefix('[') {
-        let (addr, tail) = rest
-            .split_once(']')
-            .ok_or_else(|| bad("unclosed IPv6 literal"))?;
-        addr.parse::<std::net::Ipv6Addr>()
-            .map_err(|_| bad("invalid IPv6 literal"))?;
-        if !tail.is_empty() && !tail.starts_with(':') {
-            return Err(bad("unexpected text after the IPv6 literal"));
-        }
-        (None, tail.strip_prefix(':'))
-    } else {
-        match host.split_once(':') {
-            Some((n, p)) => (Some(n), Some(p)),
-            None => (Some(host.as_str()), None),
-        }
-    };
-    if let Some(name) = name {
-        let label_ok = |l: &str| {
-            !l.is_empty()
-                && l.len() <= 63
-                && l.bytes()
-                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
-                && !l.starts_with('-')
-                && !l.ends_with('-')
-        };
-        if !name.split('.').all(label_ok) {
-            return Err(bad("not a valid host name"));
-        }
-    }
-    if let Some(p) = port {
-        if p.is_empty() || !p.bytes().all(|b| b.is_ascii_digit()) || p.len() > 5 {
-            return Err(bad("invalid port"));
-        }
-        if !(1..=65535).contains(&p.parse::<u32>().unwrap_or(0)) {
-            return Err(bad("port out of range"));
-        }
-    }
-    if DOCKER_HUB_ALIASES.contains(&host.as_str()) {
-        return Ok(DOCKER_HUB.into());
-    }
-    Ok(host)
-}
-
-/// The normalized host of a stored `Registry` (v2 rows are named by it; a 1.0.0 row names
-/// it in `url`).
-pub(crate) fn registry_row_host(r: &Registry) -> String {
-    normalize_registry_host(&r.url).unwrap_or_else(|_| r.url.to_ascii_lowercase())
-}
-
-/// Commits the `Kind::Registry` row of a v2 login (named by its host, its password the
-/// internal secret) and drops any other row for the same host, so one login per host.
-pub(super) fn write_registry_row(c: &Connection, login: &RegistryLoginRow) -> Result<()> {
-    for row in db::list_kind(c, Kind::Registry)? {
-        let r: Registry = db::typed(&row)?;
-        if row.name != login.host && registry_row_host(&r) == login.host {
-            db::delete_resource_row(
-                c,
-                Kind::Registry,
-                row.app.as_deref().unwrap_or(""),
-                &row.name,
-            )?;
-        }
-    }
-    let spec = Registry {
-        name: login.host.clone(),
-        url: format!("https://{}", login.host),
-        auth: Some(RegistryCredentials {
-            username: login.username.clone(),
-            password: SecretRef {
-                secret: registry_secret_name(&login.host),
-            },
-        }),
-    };
-    db::write_resource(
-        c,
-        Kind::Registry,
-        "",
-        &login.host,
-        &serde_json::to_value(&spec)?,
-        1,
-    )
-}
-
-/// Whether any `Kind::Registry` row is for `host`.
-pub(super) fn registry_rows_exist(c: &Connection, host: &str) -> Result<bool> {
-    for row in db::list_kind(c, Kind::Registry)? {
-        let r: Registry = db::typed(&row)?;
-        if row.name == host || registry_row_host(&r) == host {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
-/// Drops every `Kind::Registry` row for `host`.
-pub(super) fn delete_registry_rows(c: &Connection, host: &str) -> Result<()> {
-    for row in db::list_kind(c, Kind::Registry)? {
-        let r: Registry = db::typed(&row)?;
-        if row.name == host || registry_row_host(&r) == host {
-            db::delete_resource_row(
-                c,
-                Kind::Registry,
-                row.app.as_deref().unwrap_or(""),
-                &row.name,
-            )?;
-        }
-    }
-    Ok(())
-}
-
-/// Removes a registry password secret without touching running pods: versions pinned by an
-/// active allocation stay readable (its worker may still need them); every other version
-/// goes, and the version floor keeps numbers from being reused.
-pub(super) fn forget_registry_password(c: &Connection, name: &str, version: u64) -> Result<()> {
-    archive_current(c, name)?;
-    c.execute(
-        "INSERT INTO secret_version_floor (name, version) VALUES (?1, ?2)
-         ON CONFLICT(name) DO UPDATE SET version = MAX(version, excluded.version)",
-        params![name, db::i(version)],
-    )?;
-    c.execute(
-        "DELETE FROM secret_version WHERE name = ?1 AND version NOT IN (
-            SELECT json_extract(p.spec, '$.registry.password.number')
-            FROM allocation_secret_pins p
-            JOIN allocation a ON a.instance = p.instance AND a.generation = p.generation
-                AND a.allocated_at = p.allocated_at
-            WHERE a.state = 'active'
-              AND json_extract(p.spec, '$.registry.password.name') = ?1
-              AND json_extract(p.spec, '$.registry.password.number') IS NOT NULL)",
-        [name],
-    )?;
-    c.execute("DELETE FROM secret WHERE name = ?1", [name])?;
-    Ok(())
-}
-
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Assignment {
@@ -589,13 +408,6 @@ struct Version {
     number: u64,
 }
 
-#[derive(Serialize, Deserialize)]
-struct RegistryPin {
-    server: String,
-    username: String,
-    password: Version,
-}
-
 #[derive(Default, Serialize, Deserialize)]
 struct AssignmentPins {
     environment: BTreeMap<String, Version>,
@@ -604,7 +416,83 @@ struct AssignmentPins {
     files: BTreeMap<String, crate::v2::wire::EnvValue>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     file_versions: BTreeMap<String, u64>,
-    registry: Option<RegistryPin>,
+    /// (1.2.2) How the image of this allocation is pulled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    image: Option<ImagePull>,
+}
+
+/// (1.2.2) The pull credentials of an allocation's image as placement recorded them: the
+/// registry host and the names of the secrets, never a value and no secret version (a pull
+/// opens the current value).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub(crate) enum ImagePull {
+    Login {
+        server: String,
+        username: String,
+        password: String,
+    },
+    AwsKeys {
+        server: String,
+        access_key: String,
+        secret_key: String,
+        region: Option<String>,
+    },
+    AwsRole {
+        server: String,
+        region: Option<String>,
+    },
+}
+
+impl ImagePull {
+    /// What an allocation of `image` (as it runs) declared with `credentials` records.
+    pub(crate) fn of(
+        image: &str,
+        credentials: Option<&crate::v2::wire::ImageCredentials>,
+    ) -> Option<ImagePull> {
+        use crate::v2::wire::ImageCredentials as C;
+        let server = crate::scheduler::digest::image_host(image).to_string();
+        Some(match credentials? {
+            C::Login { username, password } => ImagePull::Login {
+                server,
+                username: username.clone(),
+                password: password.secret.clone(),
+            },
+            C::AwsIam {
+                access_key: Some(access_key),
+                secret_key: Some(secret_key),
+                region,
+            } => ImagePull::AwsKeys {
+                server,
+                access_key: access_key.clone(),
+                secret_key: secret_key.secret.clone(),
+                region: region.clone(),
+            },
+            C::AwsIam { region, .. } => ImagePull::AwsRole {
+                server,
+                region: region.clone(),
+            },
+        })
+    }
+
+    /// The kind a worker's view names.
+    fn auth(&self) -> ImageAuth {
+        match self {
+            ImagePull::Login { .. } => ImageAuth::Login,
+            ImagePull::AwsKeys { .. } => ImageAuth::AwsKeys,
+            ImagePull::AwsRole { region, .. } => ImageAuth::AwsRole {
+                region: region.clone(),
+            },
+        }
+    }
+}
+
+/// (1.2.2) An ECR password a voter still has to fetch for a worker, with keys opened from
+/// the declared secret. Never serialized and never printed with its key.
+pub(crate) struct EcrKeysRequest {
+    pub server: String,
+    pub keys: crate::ecr::AwsKeys,
+    pub region: Option<String>,
 }
 
 /// Kept in memory only on the issuer and in the TLS request/response path. A worker seals
@@ -617,13 +505,22 @@ pub(crate) struct WorkerSecrets {
     pub registry: Option<WorkerRegistryAuth>,
 }
 
+/// The login a worker pulls the allocation's image with: a user name and the current
+/// password, or `AWS` and an ECR password. Never an AWS key.
 #[derive(Serialize, Deserialize)]
 pub(crate) struct WorkerRegistryAuth {
     pub server: String,
     pub username: String,
     pub password: String,
-    pub secret: String,
-    pub version: u64,
+}
+
+impl fmt::Debug for WorkerRegistryAuth {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("WorkerRegistryAuth")
+            .field("server", &self.server)
+            .field("username", &self.username)
+            .finish_non_exhaustive()
+    }
 }
 
 pub(super) fn archive_current(conn: &Connection, name: &str) -> Result<()> {
@@ -658,8 +555,7 @@ pub(super) fn forget_unassigned(conn: &Connection, name: &str, version: u64) -> 
             JOIN allocation a ON a.instance = p.instance AND a.generation = p.generation
                 AND a.allocated_at = p.allocated_at
             WHERE a.state = 'active' AND (
-                json_extract(p.spec, '$.registry.password.name') = ?1
-                OR EXISTS (SELECT 1 FROM json_each(p.spec, '$.file_versions') f WHERE f.key = ?1)
+                EXISTS (SELECT 1 FROM json_each(p.spec, '$.file_versions') f WHERE f.key = ?1)
                 OR EXISTS (
                     SELECT 1 FROM json_each(p.spec, '$.environment') e
                     WHERE json_extract(e.value, '$.name') = ?1
@@ -710,6 +606,7 @@ pub(super) fn pin_assignment(
     generation: u64,
     app: Option<&App>,
     image: &str,
+    image_credentials: Option<&crate::v2::wire::ImageCredentials>,
     files: &BTreeMap<String, crate::v2::wire::EnvValue>,
     job: bool,
 ) -> Result<()> {
@@ -754,22 +651,8 @@ pub(super) fn pin_assignment(
         .ok_or_else(|| Error::invalid("missing file secret version for allocation"))?;
         pins.file_versions.insert(name.clone(), number);
     }
-    for row in db::list_kind(ctx.c, Kind::Registry)? {
-        let registry: Registry = db::typed(&row)?;
-        if crate::scheduler::digest::image_uses_registry(image, &registry.url) {
-            if let Some(creds) = registry.auth
-                && let Some(password) = current_version(ctx.c, &creds.password.secret)?
-            {
-                pins.registry = Some(RegistryPin {
-                    server: crate::scheduler::digest::image_host(image).into(),
-                    username: creds.username,
-                    password,
-                });
-            }
-            break;
-        }
-    }
-    if pins.environment.is_empty() && pins.files.is_empty() && pins.registry.is_none() {
+    pins.image = ImagePull::of(image, image_credentials);
+    if pins.environment.is_empty() && pins.files.is_empty() && pins.image.is_none() {
         return Ok(());
     }
     ctx.c.prepare_cached(
@@ -787,22 +670,38 @@ pub(crate) fn pin_versions(spec: &str, pod: &mut Pod) -> Result<BTreeMap<String,
         .map(|version| (version.name, version.number))
         .collect();
     versions.extend(pins.file_versions);
-    if let Some(registry) = pins.registry {
-        versions
-            .entry(registry.password.name)
-            .or_insert(registry.password.number);
-    }
     Ok(versions)
 }
 
+/// (1.2.2) The kind of pull credentials an allocation's pins record, as its view names it.
+pub(crate) fn image_auth(spec: &str) -> Result<Option<ImageAuth>> {
+    let pins: AssignmentPins = serde_json::from_str(spec)?;
+    Ok(pins.image.as_ref().map(ImagePull::auth))
+}
+
+/// The current value of secret `name`, opened with the data key.
+fn open_current(conn: &Connection, key: &crate::auth::DataKey, name: &str) -> Result<String> {
+    let secret = db::get_secret(conn, name)?.ok_or_else(|| {
+        Error::unavailable(format!(
+            "secret {name:?} of the image credentials is missing"
+        ))
+    })?;
+    String::from_utf8(key.open(&secret.ciphertext)?)
+        .map_err(|_| Error::invalid(format!("secret {name:?} is not UTF-8")))
+}
+
 impl StateReader {
+    /// The secrets of one allocation for its worker. A `login` image credential comes with
+    /// the secret's current value; for `aws_iam` keys the caller still has to turn the
+    /// returned keys into an ECR password (outside this read); a role credential needs
+    /// nothing here.
     pub(crate) fn assignment_secrets(
         &self,
         worker: MachineId,
         key_id: &str,
         assignment: &Assignment,
         key: &crate::auth::DataKey,
-    ) -> Result<WorkerSecrets> {
+    ) -> Result<(WorkerSecrets, Option<EcrKeysRequest>)> {
         self.read(|tx| {
             let Some(machine) = db::get_machine(tx, worker)?.filter(|machine| machine.joined) else {
                 return Err(Error::forbidden("the worker is not admitted"));
@@ -834,7 +733,7 @@ impl StateReader {
                 files: BTreeMap::new(),
                 registry: None,
             };
-            let Some(pins) = pins else { return Ok(secrets); };
+            let Some(pins) = pins else { return Ok((secrets, None)); };
             let pins: AssignmentPins = serde_json::from_str(&pins)?;
             for (name, number) in pins.file_versions {
                 let value = open(tx, key, &Version { name: name.clone(), number })?;
@@ -846,16 +745,29 @@ impl StateReader {
                     secrets.environment.insert(variable, open(tx, key, &version)?);
                 }
             }
-            if let Some(registry) = pins.registry {
-                secrets.registry = Some(WorkerRegistryAuth {
-                    server: registry.server,
-                    username: registry.username,
-                    password: open(tx, key, &registry.password)?,
-                    secret: registry.password.name,
-                    version: registry.password.number,
-                });
-            }
-            Ok(secrets)
+            let ecr = match pins.image {
+                Some(ImagePull::Login { server, username, password }) => {
+                    secrets.registry = Some(WorkerRegistryAuth {
+                        server,
+                        username,
+                        password: open_current(tx, key, &password)?,
+                    });
+                    None
+                }
+                Some(ImagePull::AwsKeys { server, access_key, secret_key, region }) => {
+                    Some(EcrKeysRequest {
+                        server,
+                        keys: crate::ecr::AwsKeys {
+                            id: access_key,
+                            secret: open_current(tx, key, &secret_key)?,
+                            token: None,
+                        },
+                        region,
+                    })
+                }
+                Some(ImagePull::AwsRole { .. }) | None => None,
+            };
+            Ok((secrets, ecr))
         })
     }
 }

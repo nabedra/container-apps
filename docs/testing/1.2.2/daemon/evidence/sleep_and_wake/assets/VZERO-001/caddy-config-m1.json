@@ -1,0 +1,1078 @@
+{
+ "admin": {
+  "listen": "127.0.0.1:2019"
+ },
+ "apps": {
+  "http": {
+   "metrics": {
+    "per_host": true
+   },
+   "servers": {
+    "nca_http": {
+     "automatic_https": {
+      "disable": true
+     },
+     "errors": {
+      "routes": [
+       {
+        "handle": [
+         {
+          "handle_response": [
+           {
+            "match": {
+             "status_code": [
+              2
+             ]
+            },
+            "routes": [
+             {
+              "handle": [
+               {
+                "handler": "vars"
+               }
+              ]
+             }
+            ]
+           }
+          ],
+          "handler": "reverse_proxy",
+          "rewrite": {
+           "method": "GET",
+           "uri": "/wake/vzcpu-b4ed045fb0b26789.upstreams.nca"
+          },
+          "transport": {
+           "protocol": "http",
+           "response_header_timeout": "35s"
+          },
+          "upstreams": [
+           {
+            "dial": "127.0.0.1:2054"
+           }
+          ]
+         },
+         {
+          "handler": "invoke",
+          "name": "wake:vzcpu-b4ed045fb0b26789.upstreams.nca"
+         }
+        ],
+        "match": [
+         {
+          "expression": "{http.error.status_code} == 503",
+          "host": [
+           "vzcpu.vzero.test"
+          ]
+         }
+        ],
+        "terminal": true
+       },
+       {
+        "handle": [
+         {
+          "handle_response": [
+           {
+            "match": {
+             "status_code": [
+              2
+             ]
+            },
+            "routes": [
+             {
+              "handle": [
+               {
+                "handler": "vars"
+               }
+              ]
+             }
+            ]
+           }
+          ],
+          "handler": "reverse_proxy",
+          "rewrite": {
+           "method": "GET",
+           "uri": "/wake/vzexp-9d8ceb17619f70bd.upstreams.nca"
+          },
+          "transport": {
+           "protocol": "http",
+           "response_header_timeout": "35s"
+          },
+          "upstreams": [
+           {
+            "dial": "127.0.0.1:2054"
+           }
+          ]
+         },
+         {
+          "handler": "invoke",
+          "name": "wake:vzexp-9d8ceb17619f70bd.upstreams.nca"
+         }
+        ],
+        "match": [
+         {
+          "expression": "{http.error.status_code} == 503",
+          "host": [
+           "vzexp.vzero.test"
+          ]
+         }
+        ],
+        "terminal": true
+       },
+       {
+        "handle": [
+         {
+          "handle_response": [
+           {
+            "match": {
+             "status_code": [
+              2
+             ]
+            },
+            "routes": [
+             {
+              "handle": [
+               {
+                "handler": "vars"
+               }
+              ]
+             }
+            ]
+           }
+          ],
+          "handler": "reverse_proxy",
+          "rewrite": {
+           "method": "GET",
+           "uri": "/wake/vzmin1-b14b6ba9e8a7246e.upstreams.nca"
+          },
+          "transport": {
+           "protocol": "http",
+           "response_header_timeout": "35s"
+          },
+          "upstreams": [
+           {
+            "dial": "127.0.0.1:2054"
+           }
+          ]
+         },
+         {
+          "handler": "invoke",
+          "name": "wake:vzmin1-b14b6ba9e8a7246e.upstreams.nca"
+         }
+        ],
+        "match": [
+         {
+          "expression": "{http.error.status_code} == 503",
+          "host": [
+           "vzmin1.vzero.test"
+          ]
+         }
+        ],
+        "terminal": true
+       },
+       {
+        "handle": [
+         {
+          "handle_response": [
+           {
+            "match": {
+             "status_code": [
+              2
+             ]
+            },
+            "routes": [
+             {
+              "handle": [
+               {
+                "handler": "vars"
+               }
+              ]
+             }
+            ]
+           }
+          ],
+          "handler": "reverse_proxy",
+          "rewrite": {
+           "method": "GET",
+           "uri": "/wake/vzsleep-a347191ae5560f35.upstreams.nca"
+          },
+          "transport": {
+           "protocol": "http",
+           "response_header_timeout": "35s"
+          },
+          "upstreams": [
+           {
+            "dial": "127.0.0.1:2054"
+           }
+          ]
+         },
+         {
+          "handler": "invoke",
+          "name": "wake:vzsleep-a347191ae5560f35.upstreams.nca"
+         }
+        ],
+        "match": [
+         {
+          "expression": "{http.error.status_code} == 503",
+          "host": [
+           "vzsleep.vzero.test"
+          ]
+         }
+        ],
+        "terminal": true
+       },
+       {
+        "handle": [
+         {
+          "handle_response": [
+           {
+            "match": {
+             "status_code": [
+              2
+             ]
+            },
+            "routes": [
+             {
+              "handle": [
+               {
+                "handler": "vars"
+               }
+              ]
+             }
+            ]
+           }
+          ],
+          "handler": "reverse_proxy",
+          "rewrite": {
+           "method": "GET",
+           "uri": "/wake/vzslow-dfc067ae796e6022.upstreams.nca"
+          },
+          "transport": {
+           "protocol": "http",
+           "response_header_timeout": "35s"
+          },
+          "upstreams": [
+           {
+            "dial": "127.0.0.1:2054"
+           }
+          ]
+         },
+         {
+          "handler": "invoke",
+          "name": "wake:vzslow-dfc067ae796e6022.upstreams.nca"
+         }
+        ],
+        "match": [
+         {
+          "expression": "{http.error.status_code} == 503",
+          "host": [
+           "vzslow.vzero.test"
+          ]
+         }
+        ],
+        "terminal": true
+       },
+       {
+        "handle": [
+         {
+          "handle_response": [
+           {
+            "match": {
+             "status_code": [
+              2
+             ]
+            },
+            "routes": [
+             {
+              "handle": [
+               {
+                "handler": "vars"
+               }
+              ]
+             }
+            ]
+           }
+          ],
+          "handler": "reverse_proxy",
+          "rewrite": {
+           "method": "GET",
+           "uri": "/wake/vzstop-d2cb43dec129fe52.upstreams.nca"
+          },
+          "transport": {
+           "protocol": "http",
+           "response_header_timeout": "35s"
+          },
+          "upstreams": [
+           {
+            "dial": "127.0.0.1:2054"
+           }
+          ]
+         },
+         {
+          "handler": "invoke",
+          "name": "wake:vzstop-d2cb43dec129fe52.upstreams.nca"
+         }
+        ],
+        "match": [
+         {
+          "expression": "{http.error.status_code} == 503",
+          "host": [
+           "vzstop.vzero.test"
+          ]
+         }
+        ],
+        "terminal": true
+       },
+       {
+        "handle": [
+         {
+          "handle_response": [
+           {
+            "match": {
+             "status_code": [
+              2
+             ]
+            },
+            "routes": [
+             {
+              "handle": [
+               {
+                "handler": "vars"
+               }
+              ]
+             }
+            ]
+           }
+          ],
+          "handler": "reverse_proxy",
+          "rewrite": {
+           "method": "GET",
+           "uri": "/wake/vzweb-a077eeac25c7d1ed.upstreams.nca"
+          },
+          "transport": {
+           "protocol": "http",
+           "response_header_timeout": "35s"
+          },
+          "upstreams": [
+           {
+            "dial": "127.0.0.1:2054"
+           }
+          ]
+         },
+         {
+          "handler": "invoke",
+          "name": "wake:vzweb-a077eeac25c7d1ed.upstreams.nca"
+         }
+        ],
+        "match": [
+         {
+          "expression": "{http.error.status_code} == 503",
+          "host": [
+           "vzweb.vzero.test"
+          ]
+         }
+        ],
+        "terminal": true
+       },
+       {
+        "handle": [
+         {
+          "handle_response": [
+           {
+            "match": {
+             "status_code": [
+              2
+             ]
+            },
+            "routes": [
+             {
+              "handle": [
+               {
+                "handler": "vars"
+               }
+              ]
+             }
+            ]
+           }
+          ],
+          "handler": "reverse_proxy",
+          "rewrite": {
+           "method": "GET",
+           "uri": "/wake/vzzero-7e131ea2c06fe698.upstreams.nca"
+          },
+          "transport": {
+           "protocol": "http",
+           "response_header_timeout": "35s"
+          },
+          "upstreams": [
+           {
+            "dial": "127.0.0.1:2054"
+           }
+          ]
+         },
+         {
+          "handler": "invoke",
+          "name": "wake:vzzero-7e131ea2c06fe698.upstreams.nca"
+         }
+        ],
+        "match": [
+         {
+          "expression": "{http.error.status_code} == 503",
+          "host": [
+           "vzzero.vzero.test"
+          ]
+         }
+        ],
+        "terminal": true
+       }
+      ]
+     },
+     "listen": [
+      ":80"
+     ],
+     "named_routes": {
+      "wake:vzcpu-b4ed045fb0b26789.upstreams.nca": {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "vzcpu-b4ed045fb0b26789.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "load_balancing": {
+          "selection_policy": {
+           "policy": "round_robin"
+          },
+          "try_duration": "5s",
+          "try_interval": "100ms"
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ]
+      },
+      "wake:vzexp-9d8ceb17619f70bd.upstreams.nca": {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "vzexp-9d8ceb17619f70bd.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "load_balancing": {
+          "selection_policy": {
+           "policy": "round_robin"
+          },
+          "try_duration": "5s",
+          "try_interval": "100ms"
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ]
+      },
+      "wake:vzmin1-b14b6ba9e8a7246e.upstreams.nca": {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "vzmin1-b14b6ba9e8a7246e.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "load_balancing": {
+          "selection_policy": {
+           "policy": "round_robin"
+          },
+          "try_duration": "5s",
+          "try_interval": "100ms"
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ]
+      },
+      "wake:vzsleep-a347191ae5560f35.upstreams.nca": {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "vzsleep-a347191ae5560f35.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "load_balancing": {
+          "selection_policy": {
+           "policy": "round_robin"
+          },
+          "try_duration": "5s",
+          "try_interval": "100ms"
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ]
+      },
+      "wake:vzslow-dfc067ae796e6022.upstreams.nca": {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "vzslow-dfc067ae796e6022.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "load_balancing": {
+          "selection_policy": {
+           "policy": "round_robin"
+          },
+          "try_duration": "5s",
+          "try_interval": "100ms"
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ]
+      },
+      "wake:vzstop-d2cb43dec129fe52.upstreams.nca": {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "vzstop-d2cb43dec129fe52.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "load_balancing": {
+          "selection_policy": {
+           "policy": "round_robin"
+          },
+          "try_duration": "5s",
+          "try_interval": "100ms"
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ]
+      },
+      "wake:vzweb-a077eeac25c7d1ed.upstreams.nca": {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "vzweb-a077eeac25c7d1ed.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "load_balancing": {
+          "selection_policy": {
+           "policy": "round_robin"
+          },
+          "try_duration": "5s",
+          "try_interval": "100ms"
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ]
+      },
+      "wake:vzzero-7e131ea2c06fe698.upstreams.nca": {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "vzzero-7e131ea2c06fe698.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "load_balancing": {
+          "selection_policy": {
+           "policy": "round_robin"
+          },
+          "try_duration": "5s",
+          "try_interval": "100ms"
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ]
+      }
+     },
+     "routes": [
+      {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "vzcpu-b4ed045fb0b26789.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "health_checks": {
+          "passive": {
+           "fail_duration": "10s",
+           "max_fails": 2
+          }
+         },
+         "load_balancing": {
+          "retries": 2,
+          "selection_policy": {
+           "policy": "round_robin"
+          }
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ],
+       "match": [
+        {
+         "host": [
+          "vzcpu.vzero.test"
+         ]
+        }
+       ],
+       "terminal": true
+      },
+      {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "vzexp-9d8ceb17619f70bd.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "health_checks": {
+          "passive": {
+           "fail_duration": "10s",
+           "max_fails": 2
+          }
+         },
+         "load_balancing": {
+          "retries": 2,
+          "selection_policy": {
+           "policy": "round_robin"
+          }
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ],
+       "match": [
+        {
+         "host": [
+          "vzexp.vzero.test"
+         ]
+        }
+       ],
+       "terminal": true
+      },
+      {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "vzmin1-b14b6ba9e8a7246e.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "health_checks": {
+          "passive": {
+           "fail_duration": "10s",
+           "max_fails": 2
+          }
+         },
+         "load_balancing": {
+          "retries": 2,
+          "selection_policy": {
+           "policy": "round_robin"
+          }
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ],
+       "match": [
+        {
+         "host": [
+          "vzmin1.vzero.test"
+         ]
+        }
+       ],
+       "terminal": true
+      },
+      {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "vzsleep-a347191ae5560f35.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "health_checks": {
+          "passive": {
+           "fail_duration": "10s",
+           "max_fails": 2
+          }
+         },
+         "load_balancing": {
+          "retries": 2,
+          "selection_policy": {
+           "policy": "round_robin"
+          }
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ],
+       "match": [
+        {
+         "host": [
+          "vzsleep.vzero.test"
+         ]
+        }
+       ],
+       "terminal": true
+      },
+      {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "vzslow-dfc067ae796e6022.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "health_checks": {
+          "passive": {
+           "fail_duration": "10s",
+           "max_fails": 2
+          }
+         },
+         "load_balancing": {
+          "retries": 2,
+          "selection_policy": {
+           "policy": "round_robin"
+          }
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ],
+       "match": [
+        {
+         "host": [
+          "vzslow.vzero.test"
+         ]
+        }
+       ],
+       "terminal": true
+      },
+      {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "vzstop-d2cb43dec129fe52.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "health_checks": {
+          "passive": {
+           "fail_duration": "10s",
+           "max_fails": 2
+          }
+         },
+         "load_balancing": {
+          "retries": 2,
+          "selection_policy": {
+           "policy": "round_robin"
+          }
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ],
+       "match": [
+        {
+         "host": [
+          "vzstop.vzero.test"
+         ]
+        }
+       ],
+       "terminal": true
+      },
+      {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "vzweb-a077eeac25c7d1ed.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "health_checks": {
+          "passive": {
+           "fail_duration": "10s",
+           "max_fails": 2
+          }
+         },
+         "load_balancing": {
+          "retries": 2,
+          "selection_policy": {
+           "policy": "round_robin"
+          }
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ],
+       "match": [
+        {
+         "host": [
+          "vzweb.vzero.test"
+         ]
+        }
+       ],
+       "terminal": true
+      },
+      {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "vzzero-7e131ea2c06fe698.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "health_checks": {
+          "passive": {
+           "fail_duration": "10s",
+           "max_fails": 2
+          }
+         },
+         "load_balancing": {
+          "retries": 2,
+          "selection_policy": {
+           "policy": "round_robin"
+          }
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ],
+       "match": [
+        {
+         "host": [
+          "vzzero.vzero.test"
+         ]
+        }
+       ],
+       "terminal": true
+      },
+      {
+       "handle": [
+        {
+         "handler": "static_response",
+         "status_code": 404
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}

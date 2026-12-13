@@ -11,7 +11,6 @@ use std::time::Duration;
 use support::{Admin, Cluster, LONG, NodeOpts, wait_until};
 
 const CELL: &str = "complete-cell";
-const POLICY: &str = "complete-idle";
 const APP: &str = "drain-work";
 
 type Inventory = BTreeMap<(String, String), u32>;
@@ -176,23 +175,6 @@ async fn scenario(seed: u8) {
         .last()
         .map_or(0, |event| event.seq);
 
-    admin
-        .apply(
-            &Blueprint {
-                autoscaling: vec![MachineAutoscaling {
-                    name: POLICY.into(),
-                    cell: Some(CELL.into()),
-                    idle_timeout: "2s".into(),
-                    min_machines: 2,
-                    ..Default::default()
-                }],
-                ..Default::default()
-            },
-            None,
-            None,
-        )
-        .await
-        .unwrap();
     for machine in [subject, companion] {
         observe(
             &admin,
@@ -202,10 +184,6 @@ async fn scenario(seed: u8) {
         )
         .await;
     }
-    admin
-        .post(&format!("/v1/autoscaling/{POLICY}:pause"), Value::Null)
-        .await
-        .unwrap();
 
     let mut app = support::app(APP, &[("web", "fixture/machine-drain:1", 1, 0.1, "16Mi")]);
     app.placement.selector = Some(MachineSelector {
@@ -339,11 +317,6 @@ async fn scenario(seed: u8) {
         )
         .await;
     }
-    // A cell still named by an autoscaling policy cannot be deleted (409): drop the policy.
-    admin
-        .delete(&format!("/v1/autoscaling/{POLICY}"))
-        .await
-        .unwrap();
     admin.delete(&format!("/v1/cells/{CELL}")).await.unwrap();
     observe(&admin, event_type::CELL_DELETED, "cell", CELL).await;
 

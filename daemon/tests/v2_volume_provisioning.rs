@@ -15,6 +15,8 @@
 //! attached). A disk is the directory `<fake>/<external_id>/`; two machines mounting one disk are
 //! two `_mounts` markers for one volume id. Machine sizes, zones and instance ids are injected.
 
+#![cfg(feature = "integration-faults")]
+
 #[path = "support/v2_machines.rs"]
 mod mach;
 mod support;

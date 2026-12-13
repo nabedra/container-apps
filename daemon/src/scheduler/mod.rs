@@ -647,7 +647,14 @@ const AWAITING_PLACEMENT: &str = "waiting to be placed on a machine";
 /// (the lowest slot still on an older generation; a slot with a persistent volume is replaced
 /// in place and waits for its old copy to be gone, after which it is an empty slot). A stopped
 /// app wants no pod. Read-only: one dry scheduling pass over `snap` (every image resolved).
-pub fn unplaced(snap: &ClusterSnapshot, app: &str, pod: &str) -> Vec<Unplaced> {
+/// `at_maximum` is the `MachineScale` maximum when the cluster is at it
+/// (`state::shortage::at_maximum`): a pod short of room then says so.
+pub fn unplaced(
+    snap: &ClusterSnapshot,
+    app: &str,
+    pod: &str,
+    at_maximum: Option<u64>,
+) -> Vec<Unplaced> {
     let model = Model::build(snap);
     let Some(p) = model.pod(app, pod) else {
         return Vec::new();
@@ -683,7 +690,7 @@ pub fn unplaced(snap: &ClusterSnapshot, app: &str, pod: &str) -> Vec<Unplaced> {
         .into_iter()
         .map(|i| Unplaced {
             resources: crate::v2::wire::PodResources::from_template(p.pod.resources.as_ref()),
-            reason: unplaced_reason(&model, &index, &snap.not_alive, &short, &i, p),
+            reason: unplaced_reason(&model, &index, &snap.not_alive, &short, &i, p, at_maximum),
             generation: p.generation,
             image: p.pod.image.clone(),
             instance: i,
@@ -703,6 +710,7 @@ fn unplaced_reason(
     short: &BTreeSet<InstanceId>,
     i: &InstanceId,
     p: &PodModel<'_>,
+    at_maximum: Option<u64>,
 ) -> String {
     let q = &p.request;
     let needs = format!(
@@ -800,6 +808,11 @@ fn unplaced_reason(
         let mut reason = lacks_room_reason(q, &architectures);
         if let Some(z) = zone {
             reason.push_str(&format!(" in zone {z}"));
+        }
+        if let Some(max) = at_maximum {
+            reason.push_str(&format!(
+                "; the cluster is at its maximum of {max} machines"
+            ));
         }
         return reason;
     }

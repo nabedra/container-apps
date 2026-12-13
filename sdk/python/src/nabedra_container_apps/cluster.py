@@ -18,9 +18,9 @@ from ._common import check_flag, check_opaque_id
 from ._deployment import Deployment, Preview
 from ._jobs import JobCollection
 from ._key import ApiKey
+from ._machine_scale import MachineScaleCollection
 from ._machines import MachineCollection
 from ._prices import PriceCollection
-from ._registries import RegistryCollection
 from ._secrets import SecretCollection
 from ._tokens import TokenCollection
 from ._transport import Transport, parse_endpoint
@@ -30,14 +30,17 @@ from ._volumes import VolumeCollection
 from ._webhooks import WebhookCollection
 from .errors import ValidationError
 from .events import Watch
-from .specs import App, Job, PriceSheet, Webhook, _Fields, _Resource, _sequence
+from .specs import App, Job, MachineScale, PriceSheet, Webhook, _Fields, _Resource, _sequence
 from .status import ClusterResources, ClusterStatus, Metrics
 
 __all__ = ["Cluster"]
 
 
-_Declaration = App | Job | Webhook | PriceSheet
-_KINDS: dict[str, type[_Declaration]] = {"app": App, "job": Job, "webhook": Webhook, "prices": PriceSheet}
+_Declaration = App | Job | Webhook | PriceSheet | MachineScale
+_KINDS: dict[str, type[_Declaration]] = {
+    "app": App, "job": Job, "webhook": Webhook, "prices": PriceSheet, "machine_scale": MachineScale,
+}
+_EXPECTED = "must be an App, Job, Webhook, PriceSheet or MachineScale"
 _Method = TypeVar("_Method", bound=Callable[..., Any])
 
 
@@ -54,12 +57,18 @@ def _review_args(method: _Method) -> _Method:
 def _identity(resource: _Declaration, index: int, seen: set[tuple[str, str]]) -> str:
     for kind, cls in _KINDS.items():
         if isinstance(resource, cls):
-            key = (kind, "prices" if isinstance(resource, PriceSheet) else resource.id)
+            # The one declaration of a singleton kind has a fixed identity.
+            if isinstance(resource, PriceSheet):
+                key = (kind, "prices")
+            elif isinstance(resource, MachineScale):
+                key = (kind, "machine_scale")
+            else:
+                key = (kind, resource.id)
             if key in seen:
                 raise invalid(f"resources[{index}]", "duplicate resource")
             seen.add(key)
             return kind
-    raise invalid(f"resources[{index}]", "must be an App, Job, Webhook or PriceSheet")
+    raise invalid(f"resources[{index}]", _EXPECTED)
 
 
 class Cluster:
@@ -70,7 +79,7 @@ class Cluster:
     self-contained key from ``nca init`` or ``tokens.create()``. ``timeout``: the deadline of each
     request attempt (a ``Duration`` or numeric seconds).
 
-    Each collection is an attribute: ``apps``, ``machines``, ``secrets``, ``registries``,
+    Each collection is an attribute: ``apps``, ``machines``, ``machine_scale``, ``secrets``,
     ``certificates``, ``volumes``, ``jobs`` (with ``jobs.runs``), ``tokens``,
     ``usage``, ``prices`` and ``webhooks``. Use the client as a context manager, or call
     :meth:`close`; afterwards every call raises ``TransportError``.
@@ -78,8 +87,8 @@ class Cluster:
 
     apps: AppCollection
     machines: MachineCollection
+    machine_scale: MachineScaleCollection
     secrets: SecretCollection
-    registries: RegistryCollection
     certificates: CertificateCollection
     volumes: VolumeCollection
     jobs: JobCollection
@@ -101,8 +110,8 @@ class Cluster:
         transport = self._transport
         self.apps = AppCollection(transport)
         self.machines = MachineCollection(transport)
+        self.machine_scale = MachineScaleCollection(transport)
         self.secrets = SecretCollection(transport)
-        self.registries = RegistryCollection(transport)
         self.certificates = CertificateCollection(transport)
         self.volumes = VolumeCollection(transport)
         self.jobs = JobCollection(transport)
@@ -157,7 +166,7 @@ class Cluster:
             fields = _Fields(item, path, ("kind", "spec"))
             kind = fields.get("kind")
             if not isinstance(kind, str) or kind not in _KINDS:
-                raise invalid(f"{path}.kind", "must be app, job, webhook or prices")
+                raise invalid(f"{path}.kind", "must be app, job, webhook, prices or machine_scale")
             if not isinstance(fields.get("spec"), dict):
                 raise invalid(f"{path}.spec", "must be an object")
             resource = _KINDS[kind]._read(fields.get("spec"), path)
@@ -200,7 +209,7 @@ class Cluster:
             entries = []
             for i, resource in enumerate(resources):
                 if not isinstance(resource, _Resource):
-                    raise invalid(f"resources[{i}]", "must be an App, Job, Webhook or PriceSheet")
+                    raise invalid(f"resources[{i}]", _EXPECTED)
                 kind = _identity(resource, i, seen)
                 entries.append({"kind": kind, "spec": resource.to_dict()})
             body = {

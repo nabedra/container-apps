@@ -8,6 +8,8 @@
 //! "simulated hour" is a few seconds. The voter group never exceeds three (`cluster/mod.rs`),
 //! so "5 voters" of the records is three voters here.
 
+#![cfg(feature = "integration-faults")]
+
 #[path = "support/v2_autoscaling.rs"]
 mod asc;
 #[path = "support/v2_capacity.rs"]

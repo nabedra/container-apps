@@ -112,8 +112,6 @@ pub enum Command {
     Token(TokenCmd),
     #[command(subcommand)]
     Secret(SecretCmd),
-    #[command(subcommand)]
-    Registry(RegistryCmd),
     /// Certificates you already hold, served on the routes whose domains they cover.
     #[command(subcommand, name = "cert", visible_alias = "certificate")]
     Cert(CertCmd),
@@ -129,6 +127,9 @@ pub enum Command {
     Costs(CostsArgs),
     #[command(subcommand)]
     Prices(PricesCmd),
+    /// The cluster's bounds on its workers (declared with `nca deploy`, kind machine_scale).
+    #[command(subcommand)]
+    MachineScale(MachineScaleCmd),
 }
 
 /// `--reserve-*`: resources kept for the system on this machine (both init and join).
@@ -547,29 +548,6 @@ pub enum SecretCmd {
 }
 
 #[derive(Subcommand, Debug)]
-pub enum RegistryCmd {
-    /// Store a login; the password is read from stdin.
-    Set {
-        host: String,
-        #[arg(long)]
-        username: String,
-        #[arg(long)]
-        password_stdin: bool,
-    },
-    List,
-    Get {
-        host: String,
-    },
-    Remove {
-        host: String,
-    },
-    /// Check the stored login against the registry.
-    Test {
-        host: String,
-    },
-}
-
-#[derive(Subcommand, Debug)]
 pub enum CertCmd {
     /// Check, store and start serving a certificate. Pass every file you were given
     /// (certificate, chain, key, or one PEM or PFX bundle) in any order. A password for an
@@ -657,6 +635,17 @@ pub struct CostsArgs {
 #[derive(Subcommand, Debug)]
 pub enum PricesCmd {
     Get,
+    Remove {
+        #[arg(long)]
+        if_version: Option<u64>,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum MachineScaleCmd {
+    /// min, max, workers and joining.
+    Get,
+    /// Remove the bounds; refused while a job or webhook handles capacity.needed.
     Remove {
         #[arg(long)]
         if_version: Option<u64>,

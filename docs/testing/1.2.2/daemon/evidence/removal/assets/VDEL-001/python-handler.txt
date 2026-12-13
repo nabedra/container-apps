@@ -1,0 +1,29 @@
+$ cd sdk/python/src && python3 -I -c '<script>'
+module file: /home/dev/nca122/t2/sdk/python/src/nabedra_container_apps/__init__.py
+version: 1.2.2
+hasattr(module, 'RegistryInfo'): False
+'RegistryInfo' in __all__: False
+names containing 'egistr' in dir(module): []
+hasattr(Cluster, 'registries'): False
+names containing 'egistr' in dir(Cluster): []
+import nabedra_container_apps._registries: ModuleNotFoundError No module named 'nabedra_container_apps._registries'
+from nabedra_container_apps import RegistryInfo: ImportError cannot import name 'RegistryInfo' from 'nabedra_container_apps' (/home/dev/nca122/t2/sdk/python/src/nabedra_container_apps/__init__.py)
+attributes Cluster.__init__ sets on self: ['apps', 'machines', 'machine_scale', 'secrets', 'certificates', 'volumes', 'jobs', 'tokens', 'usage', 'prices', 'webhooks']
+'registries' among them: False | 'registr' anywhere in the Cluster class source: False
+control: hasattr(module, 'MachineScale'): True | 'machine_scale' and 'secrets' set by __init__: True True
+exit code: 0
+
+$ ls sdk/python/src/nabedra_container_apps | grep -i registr
+grep exit code: 1 (1 = no such file)
+
+$ grep -n 'environ\|getenv\|env\.get\|env\[\|MACHINES' aws-handler/aws_handler.py
+22:Configuration (environment):
+31:pods only) or the usual boto3 environment.
+97:        env = os.environ
+98:        self.instance_types = [t.strip() for t in env.get("INSTANCE_TYPES", "t3.large").split(",") if t.strip()]
+101:        self.subnets = [s.strip() for s in env.get("SUBNETS", "").split(",") if s.strip()]
+102:        self.subnet_zones = json.loads(env.get("SUBNET_ZONES", "{}"))
+105:        self.launch_template = env.get("LAUNCH_TEMPLATE", "").strip()
+106:        self.efs = env.get("EFS", "").strip()
+112:        self.deadline = time.monotonic() + int(os.environ.get("NCA_ATTEMPT_TIMEOUT_MS", "900000")) / 1000
+grep exit code: 0

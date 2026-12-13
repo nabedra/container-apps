@@ -28,6 +28,8 @@
 //!
 //! Test ids 126-131 (lanes 0..=5 of `uh::fleet`).
 
+#![cfg(feature = "integration-faults")]
+
 #[path = "support/v2_machines.rs"]
 mod mach;
 mod support;

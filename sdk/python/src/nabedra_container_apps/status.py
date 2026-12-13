@@ -46,7 +46,7 @@ __all__ = [
     "Source",
     "Delivery",
     "SecretInfo",
-    "RegistryInfo",
+    "MachineScaleStatus",
     "Certificate",
     "Token",
     "UsageRow",
@@ -660,7 +660,7 @@ class CostRow:
         )
 
 
-# ── jobs, deliveries, secrets, registries, tokens ─────────────────────────────────────────
+# ── jobs, deliveries, secrets, machine scale, tokens ──────────────────────────────────────
 
 
 @dataclass(frozen=True)
@@ -752,17 +752,27 @@ class SecretInfo:
 
 
 @dataclass(frozen=True)
-class RegistryInfo:
-    """A registry login's metadata; never the password."""
+class MachineScaleStatus:
+    """The deployed :class:`~nabedra_container_apps.MachineScale` and the worker count it bounds:
+    ``workers`` enrolled workers (controllers are never counted) and ``joining`` workers that
+    have not finished joining. ``version`` is the declaration's version."""
 
-    id: str
-    username: str
-    updated_at: datetime
+    min: int
+    max: int
+    workers: int
+    joining: int
+    version: int | None = None
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
-        wire = _Wire(data, path, "RegistryInfo")
-        return cls(id=wire.text("host"), username=wire.text("username"), updated_at=wire.time("updated_at"))
+        wire = _Wire(data, path, "MachineScaleStatus")
+        return cls(
+            min=wire.integer("min"),
+            max=wire.integer("max"),
+            workers=wire.integer("workers"),
+            joining=wire.integer("joining"),
+            version=wire.opt_integer("version"),
+        )
 
 
 @dataclass(frozen=True)

@@ -418,6 +418,7 @@ fn run(outer: &Ctx<'_>, batch: &DeploymentBatch) -> Result<wire::Deployment> {
         }
     }
     super::responders::validate(c)?;
+    super::decl_machine_scale::check_provisioner(c, batch)?;
     for d in &apps {
         validate_incoming(c, &d.id, &d.declared)?;
     }
@@ -453,6 +454,7 @@ fn run(outer: &Ctx<'_>, batch: &DeploymentBatch) -> Result<wire::Deployment> {
 }
 
 pub(super) fn validate_incoming(c: &Db, id: &str, declared: &Value) -> Result<()> {
+    super::wake::check_incoming(c, id, declared)?;
     if declared
         .pointer("/pod_spec/port")
         .and_then(Value::as_u64)
@@ -544,6 +546,7 @@ pub(crate) fn replace_grants(c: &Db, kind: &str, id: &str, spec: &Value) -> Resu
                 format!("target {target:?} needs an app with a primary port"),
             ));
         }
+        super::wake::check_grant_target(c, target)?;
         let row = crate::types::Connection {
             name: Some(name.clone()),
             source: source.clone(),

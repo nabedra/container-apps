@@ -64,6 +64,7 @@ pub fn routes(ctx: ApiContext) -> Router {
             post(raft).layer(DefaultBodyLimit::max(http::RAFT_BODY_LIMIT)),
         )
         .route("/peer/v1/propose", post(propose))
+        .route(WAKE_PATH, post(wake))
         .route(crate::raft::net::USAGE_PATH, post(usage))
         .route(crate::raft::net::METRIC_PATH, post(metric))
         .route(crate::usage::REPORT_PATH, post(usage_report))
@@ -113,6 +114,7 @@ async fn peer_auth(
                 | "/peer/v1/status"
                 | "/peer/v1/ping"
                 | "/peer/v1/propose"
+                | WAKE_PATH
                 | OVERLAY_PATH
                 | ASSIGNMENT_SECRETS_PATH
                 | INGRESS_CERTIFICATE_KEYS_PATH
@@ -211,10 +213,26 @@ async fn assignment_secrets(
     let key = cluster.identity.keys.vault_key()?.clone();
     let state = state.clone();
     static SECRET_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
-    let values = http::blocking_read(&SECRET_READS, move || {
+    let (mut values, ecr) = http::blocking_read(&SECRET_READS, move || {
         state.assignment_secrets(machine, &key_id, &assignment, &key)
     })
     .await?;
+    // (1.2.2) `aws_iam` keys stay on this voter: the worker receives only the ECR login.
+    if let Some(request) = ecr {
+        let tokens = ctx
+            .machine
+            .as_ref()
+            .map(|m| m.ecr.clone())
+            .ok_or_else(|| Error::unavailable("this voter runs no machine context"))?;
+        let auth = tokens
+            .with_keys(&request.server, &request.keys, request.region.as_deref())
+            .await?;
+        values.registry = Some(crate::state::secrets::WorkerRegistryAuth {
+            server: auth.server,
+            username: auth.username,
+            password: auth.password,
+        });
+    }
     ok(&values)
 }
 
@@ -255,6 +273,47 @@ async fn ingress_certificate_keys(
     })
     .await?;
     ok(&IngressCertificateKeys { keys })
+}
+
+/// (1.2.2) `POST /peer/v1/wake`.
+pub(crate) const WAKE_PATH: &str = "/peer/v1/wake";
+
+/// The body of [`WAKE_PATH`].
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct WakeRequest {
+    pub app: String,
+}
+
+/// `POST /peer/v1/wake {"app": "web"}` answers the `WakeResult` of a `WakeApp` this voter
+/// proposes: only for a caller that is an ingress machine in committed state (after a read
+/// barrier), so the ingress machines that are not voters can start a request-woken app.
+async fn wake(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    let from = caller(me)?;
+    let request: WakeRequest = parse_body(&body)?;
+    let (cluster, state) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    raft.read_barrier().await?;
+    let state = state.clone();
+    static WAKE_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
+    let record = http::blocking_read(&WAKE_READS, move || state.machine(from)).await?;
+    if !record.is_some_and(|r| crate::proxy::is_ingress(&r)) {
+        return Err(Error::forbidden("only an ingress machine may wake an app").into());
+    }
+    match raft
+        .propose(Command::WakeApp { app: request.app }, None)
+        .await??
+    {
+        Outcome::Wake { result } => ok(&result),
+        other => Err(Error::internal(format!("unexpected wake outcome {other:?}")).into()),
+    }
 }
 
 /// Voters only (members hold no state): `gone` for a removed machine, joined on first call.
@@ -1007,6 +1066,10 @@ async fn take_proposal(
     if forwards_overlay(&req.command) && !raft.membership().voters.contains(&from) {
         return Err(Error::forbidden("only a voter may forward a machine overlay identity").into());
     }
+    // (1.2.2) A wake is proposed by the voter that checked its ingress caller.
+    if forwards_wake(&req.command) && !raft.membership().voters.contains(&from) {
+        return Err(Error::forbidden("only a voter may forward a wake").into());
+    }
     if own_leave {
         // A leave drains the machine: refused as a drain is when its data cannot move, with
         // the one message of `state::drain` that names each app and volume (decision 46,
@@ -1051,6 +1114,14 @@ fn forwards_overlay(command: &Command) -> bool {
     match command {
         Command::SetMachineOverlay { .. } => true,
         Command::Batch { commands } => commands.iter().any(forwards_overlay),
+        _ => false,
+    }
+}
+
+fn forwards_wake(command: &Command) -> bool {
+    match command {
+        Command::WakeApp { .. } => true,
+        Command::Batch { commands } => commands.iter().any(forwards_wake),
         _ => false,
     }
 }

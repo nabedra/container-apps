@@ -65,7 +65,7 @@ def check_opaque_id(value: object, path: str) -> str:
 
 
 def check_text(value: object, path: str, *, max_length: int = 1024) -> str:
-    """A non-empty string without control characters (connection IDs, registry hosts, messages)."""
+    """A non-empty string without control characters (names, messages)."""
     if not isinstance(value, str) or not value:
         raise invalid(path, "must be a non-empty string")
     if len(value) > max_length:

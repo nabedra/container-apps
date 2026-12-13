@@ -306,6 +306,11 @@ pub enum Command {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         observed_at: Option<LogIndex>,
     },
+    /// (1.2.2) Starts one pod of a request-woken app that runs none (`Outcome::Wake`).
+    /// Proposed by a voter for an ingress machine (`POST /peer/v1/wake`).
+    WakeApp {
+        app: String,
+    },
     /// Charges the token once per install_id and assigns the address block.
     RegisterMachine {
         install_id: Uuid,
@@ -480,10 +485,7 @@ pub enum Command {
         observed_at: Option<LogIndex>,
     },
     // A: extend here (backup/restore, cluster settings)
-    // C: extend here (job cancel, autoscaling requests)
-    Capacity {
-        op: crate::state::CapacityCommand,
-    },
+    // C: extend here (job cancel)
     // F: extend here
 
     // ── 1.1.0 commands (change-map 2.3). P0 adds them with a dispatch arm in `state/apply.rs`
@@ -742,7 +744,7 @@ pub enum TokenState {
 }
 
 // extend here: P5
-/// The v2 part of a [`Command::PutSecret`] (secrets and registry logins, v2.md §11.7-§11.8).
+/// The v2 part of a [`Command::PutSecret`] (v2.md §11.7).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SecretWrite {
     /// Keyed digest of the value (`state::secrets::value_digest`): equal digests mean an
@@ -752,18 +754,6 @@ pub struct SecretWrite {
     /// `:rotate`: a new version even for an identical value; the secret must exist.
     #[serde(default)]
     pub rotate: bool,
-    /// Set for a registry login: the secret is the login's password and is named
-    /// `state::secrets::registry_secret_name(host)`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub registry: Option<RegistryLoginRow>,
-}
-
-/// A registry login as `PutSecret` commits it (the password is the secret itself).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct RegistryLoginRow {
-    /// Normalized: lowercase `host[:port]`, Docker Hub aliases folded to `docker.io`.
-    pub host: String,
-    pub username: String,
 }
 
 // ───────────────────── 1.2.1 certificates (plans/1.2.1/implementation.md) ─────────────────────
@@ -947,6 +937,8 @@ pub enum DeclKind {
     Cron,
     Webhook,
     Prices,
+    /// The cluster's bounds on the number of workers (one per cluster).
+    MachineScale,
 }
 
 impl DeclKind {
@@ -957,6 +949,7 @@ impl DeclKind {
             DeclKind::Cron => "cron",
             DeclKind::Webhook => "webhook",
             DeclKind::Prices => "prices",
+            DeclKind::MachineScale => "machine_scale",
         }
     }
 }
@@ -1450,6 +1443,10 @@ pub enum Outcome {
     },
     /// `RecordStatus` or `Release` whose generation/machine is stale: ignored, nothing changed.
     Ignored,
+    /// (1.2.2) `WakeApp`.
+    Wake {
+        result: WakeResult,
+    },
     /// `PutSecret`: the version this entry committed (CON-019), not one read afterwards.
     SecretVersion {
         version: u64,
@@ -1501,6 +1498,21 @@ pub enum Outcome {
     Batch {
         results: Vec<Response>,
     },
+}
+
+/// (1.2.2) What `WakeApp` did: `Started` raised the count from zero to one, `Running` found
+/// pods already wanted; the others start nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WakeResult {
+    Started,
+    Running,
+    /// The app is stopped.
+    Stopped,
+    /// The app's activation ended at its `max_runtime`.
+    Expired,
+    /// No such app, or its scale is not `Autoscale` with `min == 0`.
+    NotWakeable,
 }
 
 /// Operator state of a machine (rule "Machine state"). Removal deletes the row.
@@ -1567,15 +1579,12 @@ pub enum Kind {
     Cell,
     App,
     Pod,
-    Registry,
     Connection,
     Route,
     Volume,
     Job,
     Cron,
     Webhook,
-    /// Pod autoscaling policy rows are part of the Pod spec; this kind is `MachineAutoscaling`.
-    Autoscaling,
     Role,
     /// (M0) One row, name `cluster`: [`ClusterSettings`], written by `nca init`.
     Cluster,
@@ -1587,14 +1596,12 @@ impl Kind {
             Kind::Cell => "cell",
             Kind::App => "app",
             Kind::Pod => "pod",
-            Kind::Registry => "registry",
             Kind::Connection => "connection",
             Kind::Route => "route",
             Kind::Volume => "volume",
             Kind::Job => "job",
             Kind::Cron => "cron",
             Kind::Webhook => "webhook",
-            Kind::Autoscaling => "autoscaling",
             Kind::Role => "role",
             Kind::Cluster => "cluster",
         }
@@ -1626,9 +1633,7 @@ pub struct Blueprint {
     pub connections: Vec<Connection>,
     pub routes: Vec<Route>,
     pub volumes: Vec<Volume>,
-    pub registries: Vec<Registry>,
     pub webhooks: Vec<Webhook>,
-    pub autoscaling: Vec<MachineAutoscaling>,
     pub jobs: Vec<Job>,
     pub crons: Vec<Cron>,
 }
@@ -1669,6 +1674,10 @@ pub struct Pod {
     pub files: BTreeMap<String, crate::v2::wire::EnvValue>,
     pub name: String,
     pub image: String,
+    /// (1.2.2) Pull credentials of `image`: references only, never sent to a worker. A
+    /// change starts no new generation (`state::blueprint::container_view`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub image_credentials: Option<crate::v2::wire::ImageCredentials>,
     pub replicas: u32,
     pub resources: Option<Resources>,
     /// Overrides the app's placement when set.
@@ -1967,6 +1976,9 @@ pub struct Job {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub app: Option<String>,
     pub image: String,
+    /// (1.2.2) Pull credentials of `image`: references only, never sent to a worker.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub image_credentials: Option<crate::v2::wire::ImageCredentials>,
     pub command: Vec<String>,
     pub args: Vec<String>,
     pub env: Env,
@@ -2014,21 +2026,6 @@ impl Default for Cron {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SecretRef {
     pub secret: String,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct RegistryCredentials {
-    pub username: String,
-    /// A password or a token.
-    pub password: SecretRef,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Registry {
-    pub name: String,
-    pub url: String,
-    pub auth: Option<RegistryCredentials>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -2146,35 +2143,6 @@ pub(crate) fn check_replica_names(name: &str, replicas: u32) -> Result<()> {
         }
     }
     Ok(())
-}
-
-/// `Blueprint.autoscaling` entries.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct MachineAutoscaling {
-    pub name: String,
-    pub cell: Option<String>,
-    pub min_machines: u32,
-    pub max_machines: u32,
-    pub idle_timeout: String,
-    pub on_expand: Option<Webhook>,
-    pub on_shrink: Option<Webhook>,
-    #[serde(skip_serializing_if = "is_false")]
-    pub paused: bool,
-}
-impl Default for MachineAutoscaling {
-    fn default() -> Self {
-        MachineAutoscaling {
-            name: String::new(),
-            cell: None,
-            min_machines: 0,
-            max_machines: 0,
-            idle_timeout: "10m".into(),
-            on_expand: None,
-            on_shrink: None,
-            paused: false,
-        }
-    }
 }
 
 /// Custom role (should-ship). Built-in roles are `admin`, `read` and `join`.
@@ -2315,8 +2283,6 @@ pub mod event_type {
             MACHINE_CORDONED = "machine.cordoned",
             CELL_CREATED = "cell.created", CELL_DEGRADED = "cell.degraded",
             CELL_RECOVERED = "cell.recovered", CELL_DRAINED = "cell.drained", CELL_DELETED = "cell.deleted",
-            CAPACITY_REQUIRED = "capacity.required", CAPACITY_REQUESTED = "capacity.requested",
-            CAPACITY_AVAILABLE = "capacity.available", CAPACITY_FAILED = "capacity.failed",
             VOLUME_CREATED = "volume.created", VOLUME_ATTACHED = "volume.attached",
             VOLUME_DETACHED = "volume.detached", VOLUME_FAILED = "volume.failed", VOLUME_DELETED = "volume.deleted",
             JOB_STARTED = "job.started", JOB_COMPLETED = "job.completed",
@@ -2342,7 +2308,7 @@ pub mod labels {
     pub const LIFECYCLE: &str = "nca.lifecycle";
 }
 
-/// Registry credentials after the secret is opened with the data key.
+/// A pull login after its secret is opened (or an ECR password fetched).
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RegistryAuth {
     pub server: String,
@@ -2587,6 +2553,8 @@ pub struct ResolvedRoute {
     pub domain: String,
     pub path: String,
     pub https: Https,
+    /// (1.2.2) The pods' port, from `Route.target`.
+    pub port: u16,
     pub upstreams: Vec<SocketAddr>,
     /// (1.2.1) ID of the stored certificate selected for `domain`, set by
     /// `net::routes_from_view`; `None` means ACME, `internal` or plain HTTP as `https` says.
@@ -2629,6 +2597,23 @@ pub struct ViewAllocation {
     pub secret_versions: BTreeMap<String, u64>,
     /// Set when the allocation belongs to a job run instead of a pod.
     pub job: Option<ViewJob>,
+    /// (1.2.2) How the worker authorizes the pull of the image; `None`: anonymous.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_auth: Option<ImageAuth>,
+}
+
+/// (1.2.2) The kind of a private image's pull credentials, as a worker's view names it.
+/// Never a secret name, key or value.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ImageAuth {
+    /// A user name and password, delivered with the allocation's secrets.
+    Login,
+    /// An ECR password a controller made with the declared keys, delivered with the
+    /// allocation's secrets (user name `AWS`).
+    AwsKeys,
+    /// The worker signs ECR `GetAuthorizationToken` with its own instance role.
+    AwsRole { region: Option<String> },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -2706,7 +2691,6 @@ pub struct View {
     pub record: MachineRecord,
     pub allocations: Vec<ViewAllocation>,
     pub secrets: Vec<SealedSecret>,
-    pub registries: Vec<Registry>,
     /// Endpoints of every app this machine's pods may reach, including their own apps.
     pub endpoints: Vec<Endpoint>,
     pub connections: Vec<Connection>,
@@ -2757,7 +2741,6 @@ pub struct ViewDelta {
     pub upsert_secrets: Vec<SealedSecret>,
     pub record: Option<MachineRecord>,
     /// `Some` replaces the whole section.
-    pub registries: Option<Vec<Registry>>,
     pub endpoints: Option<Vec<Endpoint>>,
     pub connections: Option<Vec<Connection>>,
     pub routes: Option<Vec<Route>>,
@@ -2870,6 +2853,11 @@ pub struct StatusReport {
     /// sent to every voter; nothing is proposed for them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scraped: Vec<ScrapedSample>,
+    /// (1.2.2) Ingress machines only: (app, last_request) for every app with a route, the
+    /// time this machine last saw a request on one of the app's route domains (`0`: none
+    /// since the daemon started). Sent to every voter; nothing is proposed for it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub route_activity: Vec<(String, Millis)>,
 }
 
 /// (P9) One value of a named metric read from a pod's `/metrics` (all series of the name

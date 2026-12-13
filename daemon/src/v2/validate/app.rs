@@ -12,7 +12,8 @@
 //!    duplicate `type`, `target` finite and in range, stray
 //!    `name`/`aggregation`/`source`/`max_age`; for custom: `name` present, format, duplicate,
 //!    then `target`, `source: "app"` without `metrics_port`, `max_age`), then the `min = 0`
-//!    rule (reported at `scale.min`), then `scale_up_cooldown`, `scale_down_cooldown`.
+//!    rule (a route or an external total rule; reported at `scale.min`), then
+//!    `scale_up_cooldown`, `scale_down_cooldown`.
 //! 4. `routes`: non-empty on a handler-only app; else each `routes[i]` (`domain`, `path`,
 //!    then a duplicate `(domain, path)`).
 //! 5. `volumes`: non-empty on a handler-only app; else by path: the path key, `name`
@@ -87,7 +88,9 @@ pub fn normalized_ordered(spec: &wire::App) -> Result<(Value, RequestOrder)> {
                 ));
             }
             Some(Scale::Fixed(n)) => Value::from(*n),
-            Some(Scale::Autoscale(a)) => autoscale(a, spec.pod_spec.as_ref())?,
+            Some(Scale::Autoscale(a)) => {
+                autoscale(a, spec.pod_spec.as_ref(), !spec.routes.is_empty())?
+            }
         }
     };
 
@@ -223,7 +226,8 @@ pub fn normalized_ordered(spec: &wire::App) -> Result<(Value, RequestOrder)> {
 /// Default `max_age` of a custom rule (plan `scaling.md`: `"60s"`).
 const DEFAULT_MAX_AGE_MS: u64 = 60_000;
 
-fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>) -> Result<Value> {
+/// `routed`: the app declares at least one route, so a request can wake it from zero pods.
+fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>, routed: bool) -> Result<Value> {
     // Decision 63: `min`'s own rule (`>= 0`, the type), then `max`'s (`>= 1`), then the rule
     // relating them, reported at the earlier field.
     if a.max < 1 {
@@ -369,10 +373,10 @@ fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>) -> Result<Value> 
         }
         rules.push(Value::Object(m));
     }
-    if a.min == 0 && !wakes_from_zero {
+    if a.min == 0 && !wakes_from_zero && !routed {
         return Err(bad(
             "scale.min",
-            "min 0 needs a custom rule with source \"external\" and aggregation \"total\" (the only kind observed at zero pods); CPU and memory rules cannot wake an app from zero",
+            "min 0 needs at least one route (a request wakes the app) or a custom rule with source \"external\" and aggregation \"total\" (the only kind observed at zero pods); CPU and memory rules cannot wake an app from zero",
         ));
     }
     if a.scale_up_cooldown == 0 {
@@ -572,6 +576,8 @@ pub fn requires_rollout(before: Option<Pinned<'_>>, after: Option<Pinned<'_>>) -
     let strip = |p: &Value| {
         let mut m = p.as_object().cloned().unwrap_or_default();
         m.remove("image");
+        // A pull reads the credentials when it happens: running pods keep running.
+        m.remove("image_credentials");
         m
     };
     if strip(before_pod) != strip(after_pod) || pod_image(&b) != pod_image(&a) {

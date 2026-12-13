@@ -1,4 +1,4 @@
-"""Nabedra Container Apps Python SDK (1.2.1).
+"""Nabedra Container Apps Python SDK (1.2.2).
 
 Declares apps and administers a cluster through the admin API v3 over HTTPS with one endpoint
 and one ``nca_v1`` API key. Standard library only; importing it does no I/O.
@@ -57,9 +57,12 @@ from .specs import (  # noqa: E402
     App,
     Autoscale,
     Job,
+    Login,
+    MachineScale,
     Metric,
     Price,
     PriceSheet,
+    PrivateImage,
     Route,
     Secret,
     Volume,
@@ -80,12 +83,12 @@ from .status import (  # noqa: E402
     DeploymentStatus,
     Log,
     Machine,
+    MachineScaleStatus,
     MachineState,
     Metrics,
     Pod,
     PodState,
     Quantity,
-    RegistryInfo,
     Revision,
     RunState,
     SecretInfo,
@@ -106,8 +109,11 @@ __all__ += [
     "Job",
     "Webhook",
     "Secret",
+    "PrivateImage",
+    "Login",
     "PriceSheet",
     "Price",
+    "MachineScale",
     # results
     "Quantity",
     "ClusterResources",
@@ -123,7 +129,7 @@ __all__ += [
     "Delivery",
     "SecretInfo",
     "Source",
-    "RegistryInfo",
+    "MachineScaleStatus",
     "Certificate",
     "Token",
     "UsageRow",
@@ -144,9 +150,9 @@ from ._apps import AppCollection  # noqa: E402
 from ._certificates import CertificateCollection  # noqa: E402
 from ._jobs import JobCollection, JobRunCollection  # noqa: E402
 from ._deployment import Deployment, Preview  # noqa: E402
+from ._machine_scale import MachineScaleCollection  # noqa: E402
 from ._machines import MachineCollection  # noqa: E402
 from ._prices import PriceCollection  # noqa: E402
-from ._registries import RegistryCollection  # noqa: E402
 from ._secrets import SecretCollection  # noqa: E402
 from ._tokens import TokenCollection  # noqa: E402
 from ._usage import UsageCollection  # noqa: E402
@@ -159,8 +165,8 @@ __all__ += [
     # collections (obtained from Cluster, named for type annotations)
     "AppCollection",
     "MachineCollection",
+    "MachineScaleCollection",
     "SecretCollection",
-    "RegistryCollection",
     "CertificateCollection",
     "VolumeCollection",
     "JobCollection",

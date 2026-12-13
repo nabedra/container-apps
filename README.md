@@ -14,7 +14,7 @@ It comes in two parts:
   declares apps and administers a cluster from any computer. It runs nothing itself and keeps no
   state file.
 
-**[1.2.0 beta candidate](docs/release-1.2.md).** The daemon, CLI and Python client use [admin API v3](docs/api/v3.md). The [launch review](docs/testing/1.2.0/LAUNCH.md) tracks outstanding release checks. Read the [offline upgrade guide](docs/upgrade-1.2.md) before touching a 1.1 cluster. [1.2.1](docs/release-1.2.1.md) adds your own certificates and upgrades from 1.2.0 by stopping every daemon.
+**[1.2.2](docs/release-1.2.2.md).** The daemon, CLI and Python client use [admin API v3](docs/api/v3.md). 1.2.2 bounds the number of machines with `MachineScale`, wakes a web app from zero pods on a request, and pulls private images with credentials declared on the image. It reads no state written by an earlier version: start a new cluster. The [release review](docs/testing/1.2.2/daemon/STATUS.md) tracks outstanding release checks. Earlier notes: [1.2.0](docs/release-1.2.md), [1.2.1](docs/release-1.2.1.md) (your own certificates).
 
 ## Quickstart
 
@@ -139,6 +139,29 @@ report = Job("report", image="ghcr.io/acme/report:2", schedule="0 3 * * *")
 
 Each API replica reserves half a core and 512 MiB. Three need 1.5 cores and 1.5 GiB. During a rollout a fourth needs another reservation. A missing maximum caps that resource at the reservation. A portless worker becomes ready when its process runs. Its two-hour budget starts when the first replica runs. After expiration the cluster suspends the app and gives its processes five minutes to shut down.
 
+### Scaling and private images
+
+Scaling happens at two levels. An app scales its pods with `scale=` or `Autoscale`. The cluster bounds its workers with one `MachineScale`, and an infrastructure responder boots and terminates hosts when the cluster asks through `capacity.needed` and `machine.idle`.
+
+```python
+from nabedra_container_apps import App, Autoscale, Cluster, Job, MachineScale, PrivateImage, Secret
+from nabedra_container_apps.aws import IAM
+
+ECR = "123456789012.dkr.ecr.eu-west-1.amazonaws.com"
+ecr = IAM(access_key="AKIAEXAMPLE", secret_key=Secret("aws-secret-key"))   # IAM() uses the machine's role
+
+with Cluster.from_env() as cluster:
+    cluster.deploy(
+        MachineScale(min=2, max=20),
+        Job("nca-machines", image=PrivateImage(f"{ECR}/nca-machines:1.0", credentials=ecr),
+            on=["capacity.needed", "machine.idle"], infrastructure=True),
+        App("web", image=PrivateImage(f"{ECR}/web:3", credentials=ecr), routes=["example.com"],
+            scale=Autoscale(min=0, max=20)),
+    )
+```
+
+Two workers stay warm even with no pods on them, and the cluster never asks for more than 20. `web` stops its last pod a little over five minutes after its last request. The next request to `example.com` starts one pod and is served by it, after as long as the image takes to start on the machine; if the pod is not ready within 30 seconds the request gets `503` with `Retry-After: 5`. Set the secret first with `cluster.secrets.set("aws-secret-key", value)`. A private image on any other registry uses `PrivateImage(ref, credentials=Login(username=..., password=Secret("name")))`. See [release 1.2.2](docs/release-1.2.2.md).
+
 ### Networking and storage
 
 Apps expose their primary port to explicitly granted sources. For example, `connects_to=["api", "statsd/udp"]` permits the source to connect to `api.internal` over TCP and `statsd.internal` over UDP. A serving replica also has a zero-based slot address such as `0.api.internal` and receives `NCA_SLOT`. See [networking and storage](plans/1.2.0/networking-and-storage.md) for grant removal, storage classes and retention.
@@ -162,8 +185,8 @@ Ordinary event jobs receive `NCA_EVENT`. Explicit infrastructure jobs can receiv
 
 ### Backup and restore
 
-A backup holds the cluster state: declarations and their history, secrets, registry logins,
-usage, events and run history. It does not hold the data in volumes.
+A backup holds the cluster state: declarations and their history, secrets, usage, events and
+run history. It does not hold the data in volumes.
 
 ```sh
 sudo nca cluster backup --out cluster.db
@@ -202,8 +225,7 @@ nca volumes --state retained
 - **Machines**: Linux with systemd, Docker Engine, nftables, kernel WireGuard support and `wg`
   from `wireguard-tools`; x86_64 or arm64. The release binaries need glibc 2.35 or later. Every
   machine runs the identical `nca` version: a daemon refuses peers of any other version, so
-  there are no rolling upgrades. Upgrade by stopping every daemon, installing the new version and
-  starting them.
+  there are no rolling upgrades. 1.2.2 reads no state of an earlier version: start a new cluster.
 - **Network**: between machines, TCP and UDP 7400 (API, calls between machines, membership)
   and UDP 51820 (WireGuard). Ingress machines take TCP 80 and 443. Clients reach a controller
   on TCP 7400; the admin certificate covers the advertised IP and the names given with
@@ -215,11 +237,14 @@ nca volumes --state retained
 - **Data**: a local persistent volume stays on its machine: if the machine is lost, its slot
   waits rather than starting with empty data. Volume snapshots are not taken; snapshot cloud
   disks with your own tooling.
+- **Requests**: nothing queues them. A request is held only while its app wakes from zero pods,
+  for at most 30 seconds; with pods running there is no per-pod request limit.
 - **Not supported**: interactive `exec` into a container, GPU scheduling, several containers in
-  one pod, waking an app from zero pods on a request, custom roles (scopes are `admin`, `read`,
-  `infrastructure`, `deploy`, `join-as-worker`, `join-as-controller`), automatic registry logins for ECR,
-  ACR or GAR, changing the admin certificate names after `nca init`, and managing external DNS
-  or load balancers.
+  one pod, custom roles (scopes are `admin`, `read`, `infrastructure`, `deploy`, `join-as-worker`,
+  `join-as-controller`), refreshing short-lived registry tokens other than ECR (use `Login` with a
+  long-lived token for ACR or GAR), several machine pools, changing the admin certificate names
+  after `nca init`, and managing external DNS or load balancers. ECR pulls were verified against
+  a stand-in endpoint, not against AWS.
 
 ## More
 
@@ -227,7 +252,7 @@ nca volumes --state retained
 - [Admin API v3](docs/api/v3.md): new routes and permissions.
 - [Documentation](https://github.com/nabedra/docs/tree/main/container-apps): guides,
   troubleshooting and references (the Container Apps pages of the Nabedra docs site).
-- [AWS handler](aws-handler/README.md): EC2 machine autoscaling and EBS/EFS volumes.
+- [AWS handler](aws-handler/README.md): EC2 machines within the `MachineScale` bounds, and EBS/EFS volumes.
 
 ## Repository layout
 

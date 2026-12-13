@@ -28,9 +28,9 @@ pub mod events; // P5
 pub mod images; // P2
 pub mod info; // P1
 pub mod local; // P0 (unowned routes, see the file)
+pub mod machine_scale; // 1.2.2
 pub mod machines; // P6 (P9: cluster_metrics, metrics)
 pub mod prices; // P10
-pub mod registries; // P5
 pub mod runs; // P4 (P10: run usage)
 pub mod scope; // P1
 pub mod secrets; // P5
@@ -130,15 +130,6 @@ pub fn router(ctx: ApiContext) -> Router {
             "/v3/secrets/{name}",
             get(secrets::get).put(secrets::put).delete(secrets::remove),
         )
-        // §11.8 registries
-        .route("/v3/registries", get(registries::list))
-        .route(
-            "/v3/registries/{host}",
-            get(registries::get)
-                .put(registries::put)
-                .delete(registries::remove)
-                .post(registries::action),
-        )
         // 1.2.1 certificates
         .route(
             "/v3/certificates",
@@ -171,6 +162,10 @@ pub fn router(ctx: ApiContext) -> Router {
         .route("/v3/usage", get(usage::usage))
         .route("/v3/usage:costs", post(usage::costs))
         .route("/v3/prices", get(prices::get).delete(prices::remove))
+        .route(
+            "/v3/machine-scale",
+            get(machine_scale::get).delete(machine_scale::remove),
+        )
         // §11.13 local socket only
         .route("/v3/local/status", get(local::status))
         .route("/v3/local/init", post(local::init))
@@ -259,7 +254,6 @@ const VERBS: &[(&str, &[&str])] = &[
     ("/v3/volumes/{volume_id}", &["done", "failed"]),
     ("/v3/tokens/{id}", &["confirm"]),
     ("/v3/secrets/{name}", &["rotate"]),
-    ("/v3/registries/{host}", &["test"]),
     ("/v3/jobs/{cron_id}", &["pause", "resume"]),
     ("/v3/runs/{run_id}", &["cancel"]),
     ("/v3/webhooks/{name}", &["test"]),
@@ -290,7 +284,8 @@ pub fn gate(
             | "/v3/cluster/status"
             | "/v3/cluster/resources"
             | "/v3/volumes"
-            | "/v3/volumes/{volume_id}" => ReadOrInfra,
+            | "/v3/volumes/{volume_id}"
+            | "/v3/machine-scale" => ReadOrInfra,
             _ if t == "/v3/machines" || t.starts_with("/v3/machines/") => ReadOrInfra,
             _ => Read,
         };

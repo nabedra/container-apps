@@ -20,6 +20,8 @@
 //! process no longer take each other's reports and the tests run side by side. Each test ends
 //! with its negative control or says where it is.
 
+#![cfg(feature = "integration-faults")]
+
 #[path = "support/v2_machines.rs"]
 mod mach;
 mod support;

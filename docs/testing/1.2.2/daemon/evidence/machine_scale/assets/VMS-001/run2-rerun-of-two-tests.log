@@ -1,0 +1,27 @@
+   Compiling nabedra-container-apps v1.2.2 (/home/dev/nca122/t1/daemon)
+    Finished `test` profile [optimized] target(s) in 26.71s
+     Running tests/v3_machine_scale.rs (target/debug/deps/v3_machine_scale-b16d746dd4298d7e)
+
+running 2 tests
+[S10] refused deploy: resources[0].on: job/provisioner handles capacity.needed, which requires a machine_scale declaration (MachineScale(min=..., max=...)) in this deployment or already deployed
+[S10] refused removal: job/provisioner handles capacity.needed, which requires a machine_scale declaration: remove job/provisioner first
+test machine_scale_responder_rules_and_unbounded_control ... ok
+[S1] floor event: {"app_id":null,"cluster_id":"653dcd22-bb1b-4f17-92cd-7652a994c520","cursor":7,"data":{"architectures":[],"joining":0,"largest_pod":{"cpu":0.0,"disk":"0","memory":"0"},"machines":0,"needed":2,"pending_pods":0,"pending_since":"2026-12-13T18:06:12Z","preferred_zone":null,"reason":"min","requested":{"cpu":0.0,"disk":"0","memory":"0"},"required_zone":null,"requires":{},"room":3,"shortage_id":"sh-1"},"id":7,"machine_id":null,"timestamp":1797185173089,"type":"capacity.needed"}
+2026-12-13T18:06:18.184818Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} task="housekeeping" term=2
+2026-12-13T18:06:18.420490Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader: has to forward request to: Some(3), Some(BasicNode { addr: "127.170.2.3:33085" }) task="housekeeping" term=2
+[S9] leader changed from node 0 (term 2) to node 2 (term 3)
+[S2] floor events: #7 "capacity.needed" {"architectures":[],"joining":0,"largest_pod":{"cpu":0.0,"disk":"0","memory":"0"},"machines":0,"needed":2,"pending_pods":0,"pending_since":"2026-12-13T18:06:12Z","preferred_zone":null,"reason":"min","requested":{"cpu":0.0,"disk":"0","memory":"0"},"required_zone":null,"requires":{},"room":3,"shortage_id":"sh-1"} | #10 "capacity.needed" {"architectures":[],"joining":0,"largest_pod":{"cpu":0.0,"disk":"0","memory":"0"},"machines":1,"needed":1,"pending_pods":0,"pending_since":"2026-12-13T18:06:12Z","preferred_zone":null,"reason":"min","requested":{"cpu":0.0,"disk":"0","memory":"0"},"required_zone":null,"requires":{},"room":2,"shortage_id":"sh-1"}
+[S3] held 22.563068336s without a floor event
+[S4] pending event: {"app_id":null,"cluster_id":"653dcd22-bb1b-4f17-92cd-7652a994c520","cursor":20,"data":{"architectures":[],"joining":0,"largest_pod":{"cpu":0.9,"disk":"0","memory":"64Mi"},"machines":2,"needed":null,"pending_pods":2,"pending_since":"2026-12-13T18:06:52Z","preferred_zone":null,"reason":"pending","requested":{"cpu":1.8,"disk":"0","memory":"128Mi"},"required_zone":null,"requires":{},"room":1,"shortage_id":"sh-2"},"id":20,"machine_id":null,"timestamp":1797185214875,"type":"capacity.needed"}
+test machine_scale_bounds_in_a_cluster has been running for over 60 seconds
+[S5] pending reason: no machine has room: needs 0.9 CPU, 64Mi memory, 0 disk; the cluster is at its maximum of 3 machines
+[S6] machine.idle: {"app_id":null,"cluster_id":"653dcd22-bb1b-4f17-92cd-7652a994c520","cursor":33,"data":{"idle_since":"2026-12-13T18:07:28Z","instance_id":null,"instance_type":null,"labels":{},"machine_id":"0000000000000004","machines":3,"pods":0,"zone":null},"id":33,"machine_id":"0000000000000004","timestamp":1797185258375,"type":"machine.idle"}
+2026-12-13T18:07:57.476240Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {3} task="housekeeping" term=3
+2026-12-13T18:07:57.851535Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader: has to forward request to: Some(2), Some(BasicNode { addr: "127.170.2.2:33085" }) task="housekeeping" term=3
+[S9] leader changed from node 2 (term 3) to node 1 (term 4)
+[S7] refused drain: cannot drain machine 0000000000000004: 1 staying workers would be left, below the cluster's minimum of 2 machines (an admin key may still drain it)
+test machine_scale_bounds_in_a_cluster ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 137.49s
+
+exit=0

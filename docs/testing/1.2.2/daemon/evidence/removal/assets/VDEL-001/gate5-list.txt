@@ -1,0 +1,13 @@
+machine_scale_bounds_in_a_cluster: test
+machine_scale_responder_rules_and_unbounded_control: test
+removed_machine_autoscaling_has_no_state_or_wire_path: test
+
+3 tests, 0 benchmarks
+aws_keys_pull: test
+aws_role_pull: test
+login_pull_and_rotation: test
+no_secret_leaks: test
+refusals_and_scope: test
+registries_collection_is_gone: test
+
+6 tests, 0 benchmarks

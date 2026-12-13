@@ -55,8 +55,6 @@ fn edit(base: &Value, edits: &[(&str, Option<Value>)]) -> Value {
 fn base() -> Value {
     json!({
       "cells": [{"name": "edge"}],
-      "registries": [{"name": "reg", "url": "registry.test",
-                      "auth": {"username": "u", "password": {"secret": "regpw"}}}],
       "apps": [
         {"name": "web",
          "secrets": {"TOKEN": "apitoken"},
@@ -86,9 +84,7 @@ fn base() -> Value {
                    "resources": {"cpu": 0.1, "memory": "32Mi"},
                    "autoscaling": {"min_replicas": 1, "max_replicas": 2,
                                    "metrics": [{"type": "cpu", "target": 0.9}], "cooldown": "60s"}}]}
-      ],
-      "autoscaling": [{"name": "scale1", "cell": "edge", "min_machines": 0, "max_machines": 1,
-                       "idle_timeout": "10m"}]
+      ]
     })
 }
 
@@ -126,11 +122,9 @@ async fn snapshot(c: &Cluster, admin: &Admin) -> Value {
     m.insert("apps".into(), json!(apps));
     for p in [
         "/v1/cells",
-        "/v1/registries",
         "/v1/secrets",
         "/v1/blueprint/history",
         "/v1/webhooks",
-        "/v1/autoscaling",
     ] {
         m.insert(p.into(), json!(admin.list_all(p).await.unwrap_or_default()));
     }
@@ -422,25 +416,11 @@ async fn edge010_malformed_blueprints() {
             "apps[0].connections[0].bogus",
         ),
         (
-            "unknown-registry-auth",
-            "/registries/0/auth/bogus",
-            n(1),
-            None,
-            "registries[0].auth.bogus",
-        ),
-        (
             "unknown-autoscaling",
             "/apps/2/pods/0/autoscaling/bogus",
             n(1),
             None,
             "apps[2].pods[0].autoscaling.bogus",
-        ),
-        (
-            "unknown-machine-autoscaling",
-            "/autoscaling/0/bogus",
-            n(1),
-            None,
-            "autoscaling[0].bogus",
         ),
         (
             "type-replicas-string",
@@ -574,13 +554,6 @@ async fn edge010_malformed_blueprints() {
             s("abc"),
             s("60s"),
             "apps[2].pods[0].autoscaling.cooldown",
-        ),
-        (
-            "dur-machine-idle",
-            "/autoscaling/0/idle_timeout",
-            s("10x"),
-            s("10m"),
-            "autoscaling[0].idle_timeout",
         ),
         (
             "size-volume-8GB2",
@@ -751,13 +724,6 @@ async fn edge012_dangling_and_cycles() {
             false,
         ),
         run(
-            "registry-secret-not-set",
-            edit(&b, &[("/registries/0/auth/password/secret", s("ghostpw"))]),
-            b.clone(),
-            vec!["ghostpw"],
-            false,
-        ),
-        run(
             "depends-on-missing-pod",
             edit(
                 &b,
@@ -793,13 +759,6 @@ async fn edge012_dangling_and_cycles() {
             edit(&b, &[("/apps/0/connections/0/target", s("ghostapp/srv"))]),
             b.clone(),
             vec!["ghostapp"],
-            false,
-        ),
-        run(
-            "machine-autoscaling-missing-cell",
-            edit(&b, &[("/autoscaling/0/cell", s("ghostcell1"))]),
-            b.clone(),
-            vec!["ghostcell1"],
             false,
         ),
         run(
@@ -979,8 +938,7 @@ async fn edge013_conflicts() {
                                     "resources": {"cpu": 0.1, "memory": "32Mi"},
                                     "autoscaling": {"min_replicas": 1, "max_replicas": 2, "metrics": [{"type": "cpu", "target": 0.9}], "cooldown": "60s"}},
                                     {"name": "noports", "image": "img/n:1", "replicas": 0}]}
-      ],
-      "autoscaling": [{"name": "scale1", "min_machines": 0, "max_machines": 2, "idle_timeout": "10m"}]
+      ]
     });
     let put = admin
         .call("PUT", "/v1/blueprint", Some(owner.clone()), &[])
@@ -1141,12 +1099,6 @@ async fn edge013_conflicts() {
             owner.clone(),
             vec!["min_replicas", "max_replicas"],
         ),
-        (
-            "min-machines-above-max",
-            edit(&owner, &[("/autoscaling/0/min_machines", Some(json!(5)))]),
-            owner.clone(),
-            vec!["min_machines", "max_machines"],
-        ),
     ];
     for (id, bad, twin, expect) in &list {
         case(&cluster, &admin, id, bad, twin, expect, false, &mut out).await;
@@ -1220,7 +1172,6 @@ async fn edge016_delete_referenced() {
     }
     let doc = json!({
       "cells": [{"name": "edge"}],
-      "registries": [{"name": "reg", "url": "registry.test", "auth": {"username": "u", "password": {"secret": "regpw"}}}],
       "apps": [
         {"name": "web", "secrets": {"TOKEN": "apitoken"},
          "pods": [
@@ -1247,9 +1198,7 @@ async fn edge016_delete_referenced() {
     };
     let targets: Vec<(&str, &str, &str)> = vec![
         ("secret apitoken (app web)", "/v1/secrets/apitoken", "web"),
-        ("secret regpw (registry reg)", "/v1/secrets/regpw", "reg"),
         ("volume data (pod be)", "/v1/apps/web/volumes/data", "be"),
-        ("registry reg (image of fe)", "/v1/registries/reg", "fe"),
         ("cell edge (pod cellpod)", "/v1/cells/edge", "cellpod"),
         ("pod be (depends_on of fe)", "/v1/apps/web/pods/be", "fe"),
         (
@@ -1302,8 +1251,6 @@ async fn edge016_delete_referenced() {
         ("volume data", "/v1/apps/web/volumes/data"),
         ("pod cellpod", "/v1/apps/web/pods/cellpod"),
         ("cell edge", "/v1/cells/edge"),
-        ("registry reg", "/v1/registries/reg"),
-        ("secret regpw", "/v1/secrets/regpw"),
         ("app web", "/v1/apps/web"),
         ("secret apitoken", "/v1/secrets/apitoken"),
     ];

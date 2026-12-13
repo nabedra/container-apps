@@ -132,9 +132,6 @@ CREATE TABLE IF NOT EXISTS machine_vacate (machine TEXT PRIMARY KEY, since INTEG
 CREATE TABLE IF NOT EXISTS machine_idle_episode (
     machine TEXT PRIMARY KEY, episode INTEGER NOT NULL, since INTEGER NOT NULL, emitted INTEGER NOT NULL
 );
-CREATE TABLE IF NOT EXISTS machine_idle_policy (
-    name TEXT PRIMARY KEY, version INTEGER NOT NULL, since INTEGER NOT NULL
-);
 CREATE TABLE IF NOT EXISTS webhook_cursor (webhook TEXT PRIMARY KEY, seq INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS webhook_claim (
     webhook TEXT PRIMARY KEY, term INTEGER NOT NULL, revision INTEGER NOT NULL,
@@ -152,8 +149,6 @@ CREATE TABLE IF NOT EXISTS removed_machine (id TEXT PRIMARY KEY, install_id TEXT
 -- generation, shared by its copies (they reserve the same); it goes with the last copy.
 CREATE TABLE IF NOT EXISTS allocation_extra (instance TEXT NOT NULL, generation INTEGER NOT NULL,
                          disk_bytes INTEGER NOT NULL, gpu INTEGER NOT NULL, PRIMARY KEY (instance, generation));
--- (A2) capacity.required de-duplication: one event per instance since its last allocation.
-CREATE TABLE IF NOT EXISTS capacity_required (instance TEXT PRIMARY KEY, seq INTEGER NOT NULL);
 -- (A2) One digest per generation (G22) and the secret versions a generation fixes (rule Secrets).
 CREATE TABLE IF NOT EXISTS generation_digest (app TEXT, pod TEXT, generation INTEGER, digest TEXT NOT NULL,
                          PRIMARY KEY (app, pod, generation));
@@ -189,10 +184,6 @@ CREATE INDEX IF NOT EXISTS cron_run_by_cron ON cron_run (cron_id, created_at, id
 CREATE INDEX IF NOT EXISTS cron_run_by_time ON cron_run (created_at, id);
 CREATE TABLE IF NOT EXISTS job_attempt (id TEXT, attempt INTEGER, machine TEXT, started_at INTEGER,
                          PRIMARY KEY (id, attempt));
--- (A2) Capacity requests (rule Capacity requests). kind: expand or shrink.
-CREATE TABLE IF NOT EXISTS capacity_request (id TEXT PRIMARY KEY, autoscaling TEXT NOT NULL, kind TEXT NOT NULL,
-                         instance TEXT, machine TEXT, state TEXT NOT NULL, token TEXT,
-                         deadline INTEGER NOT NULL, created_at INTEGER NOT NULL, reason TEXT);
 -- (A2, Webhook spec design bug) A dead letter commits in the AckWebhook entry whose cursor passes it.
 -- (B4, G14) Where the data of an instance's pod-scoped `local` persistent volume lives. `scope` is the
 -- app the volume row belongs to ('' for a top-level volume). Dropped with the volume. A machine's removal
@@ -214,7 +205,7 @@ CREATE TABLE IF NOT EXISTS app_activation (
 );
 CREATE INDEX IF NOT EXISTS app_expiries ON app_activation(expires_at)
     WHERE stopped = 0 AND expires_at IS NOT NULL;
--- kind: connection | cron | webhook | prices
+-- kind: connection | cron | webhook | prices | machine_scale
 CREATE TABLE IF NOT EXISTS decl (kind TEXT, id TEXT, declared TEXT NOT NULL, normalized_hash BLOB NOT NULL,
                          resolved_images TEXT NOT NULL DEFAULT '{}', revision INTEGER NOT NULL, PRIMARY KEY (kind, id));
 CREATE TABLE IF NOT EXISTS job_identity (id TEXT PRIMARY KEY, incarnation INTEGER NOT NULL);
@@ -298,10 +289,9 @@ CREATE TABLE IF NOT EXISTS handler_cursor (app TEXT PRIMARY KEY, seq INTEGER NOT
 CREATE TABLE IF NOT EXISTS handler_delivery (run TEXT PRIMARY KEY, app TEXT NOT NULL, event_seq INTEGER NOT NULL,
                          idx INTEGER NOT NULL, state TEXT NOT NULL, message TEXT, finished_at INTEGER);
 CREATE INDEX IF NOT EXISTS handler_delivery_by_app ON handler_delivery (app, idx);
--- P5: when a secret (or a registry login's password secret) last changed, and the keyed digest of
--- its value (`state::secrets::value_digest`, never the value) for the no-op check of `set`.
--- `username` is set for a registry login.
-CREATE TABLE IF NOT EXISTS secret_meta (name TEXT PRIMARY KEY, digest BLOB, username TEXT,
+-- P5: when a secret last changed, and the keyed digest of its value
+-- (`state::secrets::value_digest`, never the value) for the no-op check of `set`.
+CREATE TABLE IF NOT EXISTS secret_meta (name TEXT PRIMARY KEY, digest BLOB,
                          updated_at INTEGER NOT NULL);
 -- P5: the replicated delivery log of cluster webhooks (v2.md §14, `webhooks.deliveries`): one row per
 -- (webhook, event) the dispatcher claimed. state: pending | delivered | failed. Kept 7 days.
@@ -317,6 +307,8 @@ CREATE TABLE IF NOT EXISTS drain_episode (machine TEXT PRIMARY KEY, started_at I
                          reason TEXT);
 CREATE TABLE IF NOT EXISTS shortage (id INTEGER PRIMARY KEY, zone_key TEXT NOT NULL, opened_at INTEGER NOT NULL,
                          last_emit_at INTEGER NOT NULL, last_payload TEXT NOT NULL, closed_at INTEGER);
+-- (1.2.2) The deployed MachineScale: bounds on the number of workers (`state/decl_machine_scale.rs`).
+CREATE TABLE IF NOT EXISTS machine_scale (id INTEGER PRIMARY KEY CHECK (id = 1), min INTEGER NOT NULL, max INTEGER NOT NULL);
 -- extend here: P7 (volumes, `state/volumes_v2.rs`): one row per externally provisioned volume
 -- (a persistent slot's disk, or a shared export; `slot` NULL). `size_bytes` is the provisioned
 -- size, `target_size` the size of a pending resize. `removed`: no longer declared; `retained`:

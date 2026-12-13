@@ -1,0 +1,47 @@
+# commit: 48afba81 (the 1.2.1 head), in a temporary git worktree; CARGO_TARGET_DIR is the target of the clone
+$ cd daemon && CARGO_TARGET_DIR=<clone>/daemon/target ~/nca122/bin/cg check --locked --all-targets
+    Checking nabedra-container-apps v1.2.1 (/home/dev/nca122/t2/.run/wt-1.2.1/daemon)
+error[E0599]: no method named `fixture_committed_deploy_entries` found for reference `&RaftHandle` in the current scope
+    --> tests/gap_deploy.rs:1329:14
+     |
+1324 |           let entries_before = c.nodes[leader]
+     |  ______________________________-
+1325 | |             .cluster()
+1326 | |             .raft
+1327 | |             .as_ref()
+1328 | |             .expect("the leader runs raft")
+1329 | |             .fixture_committed_deploy_entries();
+     | |             -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `&RaftHandle`
+     | |_____________|
+     |
+
+error[E0599]: no method named `fixture_committed_deploy_entries` found for reference `&RaftHandle` in the current scope
+    --> tests/gap_deploy.rs:1342:14
+     |
+1337 |           let entries = c.nodes[leader]
+     |  _______________________-
+1338 | |             .cluster()
+1339 | |             .raft
+1340 | |             .as_ref()
+1341 | |             .expect("the leader runs raft")
+1342 | |             .fixture_committed_deploy_entries()
+     | |             -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `&RaftHandle`
+     | |_____________|
+     |
+
+error[E0599]: no method named `fixture_committed_deploy_entries` found for reference `&RaftHandle` in the current scope
+    --> tests/gap_deploy.rs:1372:14
+     |
+1372 |         raft.fixture_committed_deploy_entries(),
+     |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `&RaftHandle`
+
+error[E0599]: no method named `fixture_committed_deploy_entries` found for reference `&RaftHandle` in the current scope
+    --> tests/gap_deploy.rs:1385:14
+     |
+1385 |         raft.fixture_committed_deploy_entries() - entries_before,
+     |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `&RaftHandle`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `nabedra-container-apps` (test "gap_deploy") due to 4 previous errors
+warning: build failed, waiting for other jobs to finish...
+exit code: 101

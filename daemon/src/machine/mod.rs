@@ -14,6 +14,7 @@ pub mod health;
 pub mod joblogs;
 pub mod leave; // 1.1.0: DECISIONS 36
 pub mod reconciler;
+mod route_activity; // 1.2.2 sleep and wake
 pub mod scrape; // 1.1.0: P9
 pub(crate) mod secrets;
 pub(crate) mod start_occurrences;
@@ -22,6 +23,7 @@ pub mod usage; // 1.1.0: P10
 pub mod view;
 pub(crate) mod volume_observer;
 pub mod volumes;
+pub mod wake; // 1.2.2 sleep and wake
 
 use crate::types::*;
 use crate::{ContainerRuntime, Error, HostNet, Proxy, Result};
@@ -44,6 +46,8 @@ pub struct MachineContext {
     pub local: crate::local::LocalHandle,
     pub view: view::ViewCache,
     pub status: status::StatusSender,
+    /// (1.2.2) The wake listener's state: the routes of the last successful proxy load.
+    pub wake: wake::Wake,
     pub secret_cache_key: crate::auth::DataKey,
     pub(crate) authorization: Arc<authorization::Authorizer>,
     /// DNS table updates go to `net::dns`.
@@ -53,6 +57,9 @@ pub struct MachineContext {
     /// (D) Set to `true` when a voter answered `gone` and every `nca` container was removed
     /// (rule "Boot fencing"); `Node` watches it and shuts the daemon down.
     pub gone: Arc<tokio::sync::watch::Sender<bool>>,
+    /// Amazon ECR tokens: instance-role logins this machine signs, and (on a voter) logins
+    /// signed with keys from secrets for the machines it serves.
+    pub ecr: Arc<crate::ecr::EcrTokens>,
 }
 
 /// The voters' peer endpoints from `local.db`.
@@ -103,6 +110,12 @@ pub async fn start(
     tasks.push(tokio::spawn(health::run(ctx.clone(), shutdown.clone())));
     // (1.1.0, P10) Usage metering of this machine (`usage.db`).
     tasks.push(tokio::spawn(usage::run(ctx.clone(), shutdown.clone())));
+    // (1.2.2) On ingress machines: the wake listener and the route activity reports.
+    tasks.push(tokio::spawn(wake::serve(ctx.clone(), shutdown.clone())));
+    tasks.push(tokio::spawn(route_activity::run(
+        ctx.clone(),
+        shutdown.clone(),
+    )));
     tasks.push(tokio::spawn(feed(ctx, shutdown)));
     Ok(tasks)
 }
@@ -328,7 +341,10 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                     let routes = crate::net::routes_from_view(&v);
                     let certs = certificates::loaded(&ctx, &v, &routes, Some(&mut keys)).await;
                     match ctx.proxy.load(&routes, &certs).await {
-                        Ok(()) => ctx.status.routes_loaded(&v, &routes),
+                        Ok(()) => {
+                            ctx.wake.loaded(&routes);
+                            ctx.status.routes_loaded(&v, &routes);
+                        }
                         Err(e) => tracing::warn!("proxy load failed: {e}"),
                     }
                 }
@@ -357,9 +373,15 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                             let certs =
                                 certificates::loaded(&ctx, &v, &routes, Some(&mut keys)).await;
                             match ctx.proxy.load(&routes, &certs).await {
-                                Ok(()) if ok => ctx.status.routes_loaded(&v, &routes),
+                                Ok(()) if ok => {
+                                    ctx.wake.loaded(&routes);
+                                    ctx.status.routes_loaded(&v, &routes);
+                                }
                                 // The resolver and proxy are past this view (decision 55).
-                                Ok(()) => ctx.status.view_loaded(&v),
+                                Ok(()) => {
+                                    ctx.wake.loaded(&routes);
+                                    ctx.status.view_loaded(&v);
+                                }
                                 Err(e) => {
                                     tracing::warn!("proxy load failed: {e}");
                                     ok = false;

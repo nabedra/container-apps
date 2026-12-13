@@ -17,7 +17,6 @@ mod alloc;
 mod apply;
 pub(crate) mod batch;
 mod blueprint;
-pub mod capacity;
 pub(crate) mod cell_events;
 pub(crate) mod cells;
 pub(crate) mod certificates; // 1.2.1 P2
@@ -26,6 +25,7 @@ mod decl_cron; // P4 (1.1.0 crons and their runs)
 mod dispatch;
 pub(crate) mod event_jobs;
 pub(crate) mod idle_episodes;
+mod image_credentials; // 1.2.2
 pub(crate) mod job_mounts;
 mod jobs;
 pub(crate) mod lifecycle;
@@ -37,12 +37,14 @@ pub(crate) mod route_receipts;
 pub(crate) mod secrets;
 pub(crate) mod suspicion;
 pub(crate) mod volume_receipts;
+pub(crate) mod wake; // 1.2.2 sleep and wake
 pub(crate) mod webhook;
 pub(crate) mod worker_receipts;
 // 1.1.0 (change-map 2.3): one state file per owning package.
 pub mod cluster_config; // P0 (P6, P10 add keys)
 mod decl; // P2, P4, P5, P10 (one function each)
 mod decl_connection; // P5b
+mod decl_machine_scale; // 1.2.2
 mod decl_prices; // P10
 mod decl_webhook; // P5b
 mod deploy; // P2
@@ -58,11 +60,9 @@ pub(crate) use alloc::quota_limits;
 pub(crate) use alloc::{STOP_GATE_MS, StopGateTask};
 pub use blueprint::{PlanChange, plan_blueprint};
 pub(crate) use blueprint::{flatten as flatten_blueprint, put_rows};
-pub use capacity::{CapacityCommand, CapacityRequestRow};
 pub(crate) use decl_cron::NO_APP_SCOPE;
 pub use dispatch::DispatchWake;
 use dispatch::{AllocationViewWake, DispatchChanges, DispatchWatches};
-pub use idle_episodes::IdleObservation;
 pub(crate) use jobs::LATE_OCCURRENCE_MS;
 pub use jobs::{manual_run_id, manual_run_prefix};
 pub(crate) use read::CellView;
@@ -941,7 +941,6 @@ pub struct ClusterSnapshot {
     pub cron_state: Vec<CronRow>,
     /// Job runs not in a terminal state, with their latest attempt.
     pub active_runs: Vec<ActiveRun>,
-    pub machine_autoscaling: Vec<MachineAutoscaling>,
     /// Secret name -> version.
     pub secret_versions: BTreeMap<String, u64>,
     /// G14: (instance, machine) for every instance whose local persistent volume holds data

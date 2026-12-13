@@ -1,21 +1,17 @@
 #![cfg(feature = "integration-faults")]
 
-//! COR-104 volume, route, job and real provisioner request event histories.
+//! COR-104 volume, route and job event histories.
 
 mod support;
 
-use axum::{Json, Router, extract::State, http::StatusCode, routing::post};
 use nabedra_container_apps::{NodeConfig, types::*};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::time::Duration;
 use support::{Admin, Cluster, LONG, NodeOpts, wait_until};
-use tokio::sync::mpsc;
 
 const APP: &str = "resource-events";
 const PATH: &str = "/v1/apps/resource-events";
-const FULFILLED: &str = "capacity-events/fulfilled/0";
-const FAILED: &str = "capacity-events/failed/0";
 
 type Counts = BTreeMap<(String, String), u32>;
 
@@ -29,45 +25,6 @@ async fn observe(admin: &Admin, kind: &str, key: &str, subject: &str) -> Event {
             .find(|row| row.data[key] == subject)
     })
     .await
-}
-
-async fn provisioner(
-    State(sender): State<mpsc::Sender<Vec<Event>>>,
-    Json(events): Json<Vec<Event>>,
-) -> StatusCode {
-    if sender.send(events).await.is_ok() {
-        StatusCode::NO_CONTENT
-    } else {
-        StatusCode::SERVICE_UNAVAILABLE
-    }
-}
-
-async fn take_request(receiver: &mut mpsc::Receiver<Vec<Event>>, instance: &str) -> Value {
-    let delivery = tokio::time::timeout(LONG, receiver.recv())
-        .await
-        .unwrap()
-        .unwrap();
-    assert_eq!(delivery.len(), 1);
-    assert_eq!(delivery[0].event_type, event_type::CAPACITY_REQUESTED);
-    assert_eq!(delivery[0].data["instance"], instance);
-    assert_eq!(delivery[0].data["kind"], "expand");
-    delivery.into_iter().next().unwrap().data
-}
-
-fn workload_for(name: &str, label: &str) -> Pod {
-    Pod {
-        name: name.into(),
-        image: "fixture/scale-event:1".into(),
-        replicas: 1,
-        placement: Some(Placement {
-            selector: Some(MachineSelector {
-                labels: [("capacity-label".into(), label.into())].into(),
-                ..Default::default()
-            }),
-            ..Default::default()
-        }),
-        ..Default::default()
-    }
 }
 
 async fn run_job(admin: &Admin, job: &str) -> String {
@@ -99,10 +56,6 @@ fn inventory(rows: &[Event]) -> Counts {
             }
             Some("route") => row.data["route"].as_str().unwrap(),
             Some("job") => row.data["run"].as_str().unwrap(),
-            // `capacity.needed` is announced on its own timer (grace, growth, repeat) and
-            // names no request; its history is tested with the shortage task.
-            Some("capacity") if row.event_type == event_type::CAPACITY_NEEDED => continue,
-            Some("capacity") => row.data["request"].as_str().unwrap(),
             _ => continue,
         };
         *observed
@@ -125,108 +78,10 @@ async fn scenario(seed: u8, omit_retry_start: bool) {
         })
         .await;
     cluster.add_node(NodeOpts::default()).await;
-    cluster
-        .add_node(NodeOpts {
-            labels: [("capacity-label".into(), "fulfilled".into())].into(),
-            ..Default::default()
-        })
-        .await;
     cluster.init(0).await;
     cluster.join(1).await;
     let admin = cluster.admin_of(0);
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let receiver_addr = listener.local_addr().unwrap();
-    let (sender, mut receiver) = mpsc::channel(8);
-    let handler = tokio::spawn(async move {
-        axum::serve(
-            listener,
-            Router::new()
-                .route("/expand", post(provisioner))
-                .with_state(sender),
-        )
-        .await
-        .unwrap();
-    });
-    let mut blueprint = Blueprint {
-        autoscaling: vec![MachineAutoscaling {
-            name: "event-pool".into(),
-            max_machines: 5,
-            on_expand: Some(Webhook {
-                name: "expand".into(),
-                url: format!("http://{receiver_addr}/expand"),
-                ..Default::default()
-            }),
-            ..Default::default()
-        }],
-        apps: vec![App {
-            name: "capacity-events".into(),
-            pods: vec![workload_for("fulfilled", "fulfilled")],
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
-    admin.apply(&blueprint, None, None).await.unwrap();
-    // 1.1.0 has no `capacity.required`: the request delivered to the provisioner is the
-    // first observable edge of the shortage.
-    let request = take_request(&mut receiver, FULFILLED).await;
-    let fulfilled = request["request"].as_str().unwrap().to_string();
-    let credential = request["join_token"].as_str().unwrap();
-    // Keep the receiver's request inventory bounded while this real machine boots and
-    // the scheduler observes the enrolled capacity. Pause does not revoke its join token.
-    admin
-        .post("/v1/autoscaling/event-pool:pause", Value::Null)
-        .await
-        .unwrap();
-    let machine = cluster.try_join(2, 0, credential).await.unwrap();
-    cluster.restart(2).await;
-    cluster.wait_joined(machine).await;
-    // 1.1.0: a machine enrolled with the provisioner's token is a worker, never a voter, so
-    // there is no third voter to wait for (`wait_joined` is the enrolment).
-    let row = observe(
-        &admin,
-        event_type::CAPACITY_AVAILABLE,
-        "request",
-        &fulfilled,
-    )
-    .await;
-    assert_eq!(row.data["machine"], machine.to_string());
-    wait_until(
-        LONG,
-        "provisioned capacity serves the first shortage",
-        || async {
-            admin
-                .ready_instances("capacity-events", "fulfilled")
-                .await
-                .is_ok_and(|rows| rows.len() == 1)
-                .then_some(())
-        },
-    )
-    .await;
-
-    blueprint.apps[0]
-        .pods
-        .push(workload_for("failed", "unavailable"));
-    admin.apply(&blueprint, None, None).await.unwrap();
-    admin
-        .post("/v1/autoscaling/event-pool:resume", Value::Null)
-        .await
-        .unwrap();
-    let request = take_request(&mut receiver, FAILED).await;
-    let failed = request["request"].as_str().unwrap().to_string();
-    assert_ne!(fulfilled, failed);
-    admin
-        .post("/v1/autoscaling/event-pool:pause", Value::Null)
-        .await
-        .unwrap();
-    admin
-        .post(
-            &format!("/v1/autoscaling/requests/{failed}:fail"),
-            json!({"reason":"fixture provisioning failed"}),
-        )
-        .await
-        .unwrap();
-    observe(&admin, event_type::CAPACITY_FAILED, "request", &failed).await;
-    handler.abort();
+    let mut blueprint = Blueprint::default();
 
     let leader = cluster.leader().await;
     let state_path = cluster.nodes[leader].cfg.state_db();
@@ -235,8 +90,6 @@ async fn scenario(seed: u8, omit_retry_start: bool) {
             "SELECT COUNT(*) FROM state_meta WHERE value=1 AND key IN ('volume_receipts','job_volume_receipts','route_receipts','worker_receipts')")
             .is_ok_and(|rows| rows == [vec!["4".to_string()]]).then_some(())
     }).await;
-    // Keep the committed pause when applying the later app blueprint.
-    blueprint.autoscaling[0].paused = true;
     let directory = tempfile::tempdir().unwrap();
     let absent = directory.path().join("operator-missing-base");
     let mut app = support::app(
@@ -333,7 +186,7 @@ async fn scenario(seed: u8, omit_retry_start: bool) {
     observe(&admin, event_type::JOB_CANCELLED, "run", &cancel).await;
 
     let rows = admin
-        .events(0, &["volume.*", "route.*", "job.*", "capacity.*"])
+        .events(0, &["volume.*", "route.*", "job.*"])
         .await
         .unwrap();
     let starts: Vec<_> = rows
@@ -380,13 +233,6 @@ async fn scenario(seed: u8, omit_retry_start: bool) {
     ] {
         add(&mut expected, event_type::JOB_STARTED, run, times);
         add(&mut expected, terminal, run, 1);
-    }
-    for (id, outcome) in [
-        (&fulfilled, event_type::CAPACITY_AVAILABLE),
-        (&failed, event_type::CAPACITY_FAILED),
-    ] {
-        add(&mut expected, event_type::CAPACITY_REQUESTED, id, 1);
-        add(&mut expected, outcome, id, 1);
     }
     let observed = inventory(&rows);
     eprintln!("COR-104 seed={seed} expected={expected:?}");

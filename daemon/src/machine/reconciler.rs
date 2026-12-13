@@ -629,13 +629,72 @@ fn container_spec_with(
     })
 }
 
-/// Identity of a registry credential, without the opened secret.
+/// Identity of a pull login, without the password: the registry and the user name
+/// (`AWS` for every ECR login; a role login is its own scope).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct RegistryScope {
     server: String,
     username: String,
-    secret: String,
-    version: u64,
+    role: bool,
+}
+
+/// Where one pull's login comes from.
+enum PullAuth {
+    Anonymous,
+    /// Handed over by a voter with the allocation's secrets.
+    Delivered(RegistryAuth),
+    /// Signed here with the instance role's keys.
+    Role {
+        server: String,
+        region: Option<String>,
+    },
+}
+
+/// Pulls `image`; when the registry refuses the login, drops the cached one and asks once
+/// more (a voter for a delivered login, ECR for a role login).
+async fn pull_with(
+    ctx: super::MachineContext,
+    record: AllocationRecord,
+    image: ImageRef,
+    auth: PullAuth,
+) -> crate::Result<ImageDigest> {
+    let refused = |e: &Error| {
+        matches!(
+            e.code,
+            crate::error::ErrorCode::Forbidden | crate::error::ErrorCode::Unauthenticated
+        )
+    };
+    let first = match &auth {
+        PullAuth::Anonymous => return ctx.runtime.pull(&image, None).await,
+        PullAuth::Delivered(login) => ctx.runtime.pull(&image, Some(login)).await,
+        PullAuth::Role { server, region } => {
+            let login = ctx.ecr.with_role(server, region.as_deref()).await?;
+            ctx.runtime.pull(&image, Some(&login)).await
+        }
+    };
+    match first {
+        Err(e) if refused(&e) => {}
+        other => return other,
+    }
+    let login = match auth {
+        PullAuth::Anonymous => None,
+        PullAuth::Delivered(_) => {
+            super::secrets::forget(&ctx, &record).await?;
+            super::secrets::for_assignment(&ctx, &record)
+                .await?
+                .registry
+                .map(|creds| RegistryAuth {
+                    server: creds.server,
+                    username: creds.username,
+                    password: creds.password,
+                })
+        }
+        PullAuth::Role { server, region } => {
+            ctx.ecr.forget(&server);
+            Some(ctx.ecr.with_role(&server, region.as_deref()).await?)
+        }
+    };
+    ctx.runtime.pull(&image, login.as_ref()).await
 }
 
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
@@ -689,24 +748,43 @@ impl Pulls {
         &mut self,
         ctx: &super::MachineContext,
         memory: &mut LocalMemory,
-        view: &View,
         alloc: &ViewAllocation,
         key: &AllocKey,
         image: ImageRef,
     ) -> crate::Result<()> {
-        let registry = if super::secrets::needs_delivery(view, alloc) {
-            super::secrets::for_assignment(ctx, &alloc.record)
-                .await?
-                .registry
-        } else {
-            None
+        let auth = match &alloc.image_auth {
+            Some(ImageAuth::Login | ImageAuth::AwsKeys) => {
+                match super::secrets::for_assignment(ctx, &alloc.record)
+                    .await?
+                    .registry
+                {
+                    Some(creds) => PullAuth::Delivered(RegistryAuth {
+                        server: creds.server,
+                        username: creds.username,
+                        password: creds.password,
+                    }),
+                    None => PullAuth::Anonymous,
+                }
+            }
+            Some(ImageAuth::AwsRole { region }) => PullAuth::Role {
+                server: crate::scheduler::digest::image_host(&image.0).to_string(),
+                region: region.clone(),
+            },
+            None => PullAuth::Anonymous,
         };
-        let scope = registry.as_ref().map(|creds| RegistryScope {
-            server: creds.server.clone(),
-            username: creds.username.clone(),
-            secret: creds.secret.clone(),
-            version: creds.version,
-        });
+        let scope = match &auth {
+            PullAuth::Anonymous => None,
+            PullAuth::Delivered(login) => Some(RegistryScope {
+                server: login.server.clone(),
+                username: login.username.clone(),
+                role: false,
+            }),
+            PullAuth::Role { server, .. } => Some(RegistryScope {
+                server: server.clone(),
+                username: "AWS".to_string(),
+                role: true,
+            }),
+        };
         let pull = PullKey {
             app: key.instance.app.clone(),
             image,
@@ -720,16 +798,12 @@ impl Pulls {
                 // The next view, completion or periodic pass reconsiders this allocation.
                 return Ok(());
             }
-            let auth = registry.map(|creds| RegistryAuth {
-                server: creds.server,
-                username: creds.username,
-                password: creds.password,
-            });
-            let runtime = ctx.runtime.clone();
-            let image = pull.image.clone();
-            let task = self
-                .workers
-                .spawn(async move { runtime.pull(&image, auth.as_ref()).await });
+            let task = self.workers.spawn(pull_with(
+                ctx.clone(),
+                alloc.record.clone(),
+                pull.image.clone(),
+                auth,
+            ));
             self.pending.insert(
                 pull,
                 PendingPull {
@@ -987,7 +1061,7 @@ async fn create_and_start(
                 .job
                 .as_ref()
                 .is_some_and(|j| crate::state::handlers::is_handler_run_id(&j.run.0));
-            let secrets = if handler_run || super::secrets::needs_delivery(&view, alloc) {
+            let secrets = if handler_run || super::secrets::needs_delivery(alloc) {
                 super::secrets::for_assignment(ctx, &alloc.record).await?
             } else {
                 Default::default()
@@ -1550,7 +1624,7 @@ async fn execute(
                                         && pinned_image(a) == image
                                 }) {
                                     if let Err(e) =
-                                        pulls.request(ctx, memory, &view, alloc, &key, image).await
+                                        pulls.request(ctx, memory, alloc, &key, image).await
                                     {
                                         start_failed(
                                             ctx,
@@ -1621,7 +1695,7 @@ async fn execute(
 
 /// Warm only images pinned to this controller by committed responder declarations.
 /// The resolver is held by this controller task, never by a worker or in its view.
-/// Re-read registry credentials on retry and keep response bodies out of the log.
+/// Re-read the declared image credentials on retry and keep response bodies out of the log.
 pub(crate) async fn prepull(
     me: MachineId,
     view: super::view::ViewCache,
@@ -1654,7 +1728,8 @@ pub(crate) async fn prepull(
                 if !resolver.state.handler_images(me)?.contains(&image) {
                     return Ok(false);
                 }
-                let auth = resolver.auth_for(&image.0)?;
+                let credentials = resolver.state.handler_image_credentials(&image)?;
+                let auth = resolver.auth_for(&image.0, credentials.as_ref()).await?;
                 resolver.rt.pull(&image, auth.as_ref()).await?;
                 Ok(true)
             };

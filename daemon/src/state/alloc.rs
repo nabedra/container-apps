@@ -487,11 +487,6 @@ pub(crate) fn insert_alloc(
             qty.gpu
         ],
     )?;
-    // capacity.required may be emitted again once this instance needs placing again.
-    ctx.c.execute(
-        "DELETE FROM capacity_required WHERE instance = ?1",
-        [instance.to_string()],
-    )?;
     Ok(ip)
 }
 
@@ -828,6 +823,7 @@ pub(crate) fn allocate(
         generation,
         Some(&app),
         &pod.image,
+        pod.image_credentials.as_ref(),
         &pod.files,
         false,
     )?;

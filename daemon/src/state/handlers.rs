@@ -158,7 +158,11 @@ pub(super) fn check_action(
     {
         return Err(deny());
     }
-    authorize_run_in_term(c, id, term, method, &path)
+    authorize_run_in_term(c, id, term, method, &path)?;
+    if let Command::StartDrain { machine, .. } = command {
+        super::shortage::check_floor_drain(c, *machine)?;
+    }
+    Ok(())
 }
 
 pub(crate) fn authorize_run(c: &Connection, id: &TokenId, method: &str, path: &str) -> Result<()> {
@@ -199,6 +203,11 @@ fn authorize(
     let parts: Vec<_> = path.trim_matches('/').split('/').collect();
     let permitted = match (event.event_type.as_str(), method, parts.as_slice()) {
         (_, "GET", ["v3", "info"]) => true,
+        (
+            event_type::CAPACITY_NEEDED | event_type::MACHINE_IDLE,
+            "GET",
+            ["v3", "machine-scale"],
+        ) => true,
         (event_type::CAPACITY_NEEDED, "POST", ["v3", "machines:invite"]) => true,
         (event_type::CAPACITY_NEEDED, "POST", ["v3", "tokens", target]) => {
             target.ends_with(":confirm")

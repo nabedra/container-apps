@@ -141,6 +141,11 @@ fn normalize_resource(r: &Req, resource: Resource) -> Result<(DeclKind, AppDecl)
             "prices".into(),
             normalize::prices(&wire::from_value(&internal)?)?,
         ),
+        "machine_scale" => (
+            DeclKind::MachineScale,
+            "machine_scale".into(),
+            normalize::machine_scale(&wire::from_value(&internal)?)?,
+        ),
         _ => return Err(Error::invalid_at("kind", "unknown deployment resource")),
     };
     Ok((
@@ -161,7 +166,9 @@ fn normalize_resource(r: &Req, resource: Resource) -> Result<(DeclKind, AppDecl)
 
 async fn resolve(r: &Req, batch: &mut DeploymentBatch, refresh: bool) -> Result<()> {
     let (_, state) = voter(&r.ctx)?;
-    let mut resolved = BTreeMap::<String, ImagePin>::new();
+    // Keyed by the image and its credentials: two resources may pull one image with
+    // different logins.
+    let mut resolved = BTreeMap::<(String, String), ImagePin>::new();
     let mut pinner = None;
     for ((kind, resource), &pos) in batch.resources.iter_mut().zip(&batch.positions) {
         let stored = match kind {
@@ -173,7 +180,12 @@ async fn resolve(r: &Req, batch: &mut DeploymentBatch, refresh: bool) -> Result<
             if stored.as_ref().is_some_and(|p| p.contains_key(image)) {
                 continue;
             }
-            if let Some(p) = resolved.get(image) {
+            let credentials = deploy::image_credentials(&resource.declared, image);
+            let key = (
+                image.clone(),
+                serde_json::to_string(&credentials).unwrap_or_default(),
+            );
+            if let Some(p) = resolved.get(&key) {
                 *pin = p.clone();
                 continue;
             }
@@ -182,14 +194,14 @@ async fn resolve(r: &Req, batch: &mut DeploymentBatch, refresh: bool) -> Result<
                 None => pinner.insert(deploy::Pinner::new(r)?),
             };
             let p = resolver
-                .pin(image, "image")
+                .pin(image, "image", credentials.as_ref())
                 .await
                 .map_err(|e| batch::at(pos, e))?;
             *pin = ImagePin::Resolved {
                 reference: p.reference,
                 architectures: p.platforms,
             };
-            resolved.insert(image.clone(), pin.clone());
+            resolved.insert(key, pin.clone());
         }
     }
     Ok(())

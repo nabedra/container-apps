@@ -13,6 +13,7 @@
 //! What only real machines can show (processes exiting on SIGTERM, `docker ps` on a VM, host
 //! network state, a host reboot, a TLS impostor in front of a member) is `scripts/live/blockers.sh`.
 
+#![cfg(feature = "integration-faults")]
 #![allow(dead_code, unused_imports)]
 
 #[path = "support/v2_connections_webhooks.rs"]

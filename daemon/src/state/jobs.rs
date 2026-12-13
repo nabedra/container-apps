@@ -977,6 +977,7 @@ pub(crate) fn record_attempt(
                     u64::from(attempt),
                     secrets_app.as_ref(),
                     &spec.image,
+                    spec.image_credentials.as_ref(),
                     &spec.files,
                     true,
                 )?;

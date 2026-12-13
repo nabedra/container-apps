@@ -43,7 +43,6 @@ async fn main() {
         Command::Job(c) => cli::job(&g, c).await,
         Command::Token(c) => cli::token(&g, c).await,
         Command::Secret(c) => cli::secret(&g, c).await,
-        Command::Registry(c) => cli::registry(&g, c).await,
         Command::Cert(c) => cli::cert(&g, c).await,
         Command::Deploy(a) => cli::deploy(&g, a).await,
         Command::Volumes(a) => cli::volumes(&g, a).await,
@@ -51,6 +50,7 @@ async fn main() {
         Command::Usage(a) => cli::usage(&g, a).await,
         Command::Costs(a) => cli::costs(&g, a).await,
         Command::Prices(c) => cli::prices(&g, c).await,
+        Command::MachineScale(c) => cli::machine_scale(&g, c).await,
     };
     if let Err(e) = result {
         if g.json {

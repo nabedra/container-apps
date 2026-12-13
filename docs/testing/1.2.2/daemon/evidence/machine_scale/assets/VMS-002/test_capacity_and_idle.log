@@ -1,0 +1,40 @@
+test_min_machines_and_max_machines_are_not_parameters (tests.test_capacity_and_idle.AwsInfraHasNoBounds.test_min_machines_and_max_machines_are_not_parameters) ... ok
+test_the_job_has_neither_variable_in_env (tests.test_capacity_and_idle.AwsInfraHasNoBounds.test_the_job_has_neither_variable_in_env) ... ok
+test_a_pod_no_configured_type_fits_launches_nothing (tests.test_capacity_and_idle.CapacityNeeded.test_a_pod_no_configured_type_fits_launches_nothing) ... /home/dev/nca122/t4/.run/venv/lib/python3.14/site-packages/botocore/auth.py:424: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  datetime_now = datetime.datetime.utcnow()
+ok
+test_a_required_zone_picks_its_subnet_and_one_without_a_subnet_launches_nothing (tests.test_capacity_and_idle.CapacityNeeded.test_a_required_zone_picks_its_subnet_and_one_without_a_subnet_launches_nothing) ... ok
+test_a_transient_aws_error_exits_non_zero_and_prints_no_secret (tests.test_capacity_and_idle.CapacityNeeded.test_a_transient_aws_error_exits_non_zero_and_prints_no_secret) ... ok
+test_an_arm64_only_shortage_gets_the_arm64_type (tests.test_capacity_and_idle.CapacityNeeded.test_an_arm64_only_shortage_gets_the_arm64_type) ... ok
+test_launches_the_right_instances_with_the_invite_as_user_data (tests.test_capacity_and_idle.CapacityNeeded.test_launches_the_right_instances_with_the_invite_as_user_data)
+Count, type, zone, user data and tags (the control of the architecture test below: ... ok
+test_machines_that_are_still_joining_launch_nothing (tests.test_capacity_and_idle.CapacityNeeded.test_machines_that_are_still_joining_launch_nothing) ... ok
+test_the_same_event_again_creates_nothing_and_asks_for_no_second_invite (tests.test_capacity_and_idle.CapacityNeeded.test_the_same_event_again_creates_nothing_and_asks_for_no_second_invite) ... ok
+test_a_drain_the_cluster_undoes_keeps_the_instance (tests.test_capacity_and_idle.MachineIdle.test_a_drain_the_cluster_undoes_keeps_the_instance) ... ok
+test_an_instance_it_did_not_launch_is_left_alone (tests.test_capacity_and_idle.MachineIdle.test_an_instance_it_did_not_launch_is_left_alone) ... ok
+test_drains_terminates_and_removes_an_instance_it_launched (tests.test_capacity_and_idle.MachineIdle.test_drains_terminates_and_removes_an_instance_it_launched) ... ok
+test_the_run_can_be_repeated_after_it_finished (tests.test_capacity_and_idle.MachineIdle.test_the_run_can_be_repeated_after_it_finished) ... ok
+test_a_floor_event_launches_needed_instances_of_the_first_type (tests.test_capacity_and_idle.Vms002.test_a_floor_event_launches_needed_instances_of_the_first_type) ... ok
+test_a_pending_event_with_room_0_launches_none (tests.test_capacity_and_idle.Vms002.test_a_pending_event_with_room_0_launches_none) ... ok
+test_a_pending_event_with_room_1_launches_one (tests.test_capacity_and_idle.Vms002.test_a_pending_event_with_room_1_launches_one) ... ok
+test_a_repeated_floor_event_counts_launches_that_are_still_booting (tests.test_capacity_and_idle.Vms002.test_a_repeated_floor_event_counts_launches_that_are_still_booting)
+Not a sentence of the record: what the handler does with a floor event that is ... ok
+test_control_room_3_launches_the_three_machines_the_request_needs (tests.test_capacity_and_idle.Vms002.test_control_room_3_launches_the_three_machines_the_request_needs) ... ok
+test_idle_for_its_own_instance_drains_terminates_and_removes_it (tests.test_capacity_and_idle.Vms002.test_idle_for_its_own_instance_drains_terminates_and_removes_it) ... ok
+test_idle_with_a_conflicting_drain_keeps_the_instance_and_sends_no_removal (tests.test_capacity_and_idle.Vms002.test_idle_with_a_conflicting_drain_keeps_the_instance_and_sends_no_removal) ... ok
+test_room_less_the_launches_that_have_not_joined_bounds_a_pending_event (tests.test_capacity_and_idle.Vms002.test_room_less_the_launches_that_have_not_joined_bounds_a_pending_event) ... ok
+test_a_floor_event_launches_needed_instances_of_the_first_type (tests.test_capacity_and_idle.Vms002WithBoundsInTheEnvironment.test_a_floor_event_launches_needed_instances_of_the_first_type) ... ok
+test_a_pending_event_with_room_0_launches_none (tests.test_capacity_and_idle.Vms002WithBoundsInTheEnvironment.test_a_pending_event_with_room_0_launches_none) ... ok
+test_a_pending_event_with_room_1_launches_one (tests.test_capacity_and_idle.Vms002WithBoundsInTheEnvironment.test_a_pending_event_with_room_1_launches_one) ... ok
+test_a_repeated_floor_event_counts_launches_that_are_still_booting (tests.test_capacity_and_idle.Vms002WithBoundsInTheEnvironment.test_a_repeated_floor_event_counts_launches_that_are_still_booting)
+Not a sentence of the record: what the handler does with a floor event that is ... ok
+test_control_room_3_launches_the_three_machines_the_request_needs (tests.test_capacity_and_idle.Vms002WithBoundsInTheEnvironment.test_control_room_3_launches_the_three_machines_the_request_needs) ... ok
+test_idle_for_its_own_instance_drains_terminates_and_removes_it (tests.test_capacity_and_idle.Vms002WithBoundsInTheEnvironment.test_idle_for_its_own_instance_drains_terminates_and_removes_it) ... ok
+test_idle_with_a_conflicting_drain_keeps_the_instance_and_sends_no_removal (tests.test_capacity_and_idle.Vms002WithBoundsInTheEnvironment.test_idle_with_a_conflicting_drain_keeps_the_instance_and_sends_no_removal) ... ok
+test_room_less_the_launches_that_have_not_joined_bounds_a_pending_event (tests.test_capacity_and_idle.Vms002WithBoundsInTheEnvironment.test_room_less_the_launches_that_have_not_joined_bounds_a_pending_event) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 57.983s
+
+OK
+exit 0

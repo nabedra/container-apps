@@ -83,6 +83,16 @@ fn configured(c: &Connection) -> Result<(Owners, Pool)> {
     Ok((owners, pool))
 }
 
+/// The declaration that handles `capacity.needed` (`job/<id>` or `webhook/<id>`), paused or
+/// not: the `provision` responder a `MachineScale` must accompany.
+pub(super) fn provisioner(c: &Connection) -> Result<Option<String>> {
+    let (owners, _) = configured(c)?;
+    Ok(owners
+        .into_iter()
+        .find(|(action, _)| family(action) == "provision")
+        .map(|(_, (owner, _, _))| owner))
+}
+
 /// Include only actions the request claims or needs. An unrelated responder edit cannot
 /// invalidate the review of a different family.
 pub(super) fn dependencies<'a>(

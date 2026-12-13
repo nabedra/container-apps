@@ -205,19 +205,6 @@ class IdTests(FakeCase):
         self.client.connections.get("x/y")
         self.assertEqual(self.fake.api_requests()[-1].path, "/v2/connections/x%2Fy")
 
-    def test_pyedge_004_the_registry_host_is_lowercase_without_scheme_or_path(self) -> None:
-        """PYEDGE-004*: a scheme, a path, userinfo or a space is refused locally; upper case is accepted and
-        lower-cased (plan: host normalized), never refused and never sent as given."""
-        self.fake.on("PUT", "/v2/registries/ghcr.io", fx.REGISTRY)
-        for bad in ["https://ghcr.io", "ghcr.io/acme", "user@ghcr.io", "ghcr io", "", "ghcr.io\n"]:
-            with self.subTest(bad), self.assertRaises(nca.ValidationError):
-                self.client.registries.set(bad, username="u", password="p")
-        self.client.registries.set("GHCR.IO", username="u", password="p")
-        self.assertEqual(self.fake.api_requests()[-1].path, "/v2/registries/ghcr.io")
-        self.fake.on("GET", "/v2/registries/registry.local%3A5000", fx.REGISTRY)
-        self.client.registries.get("registry.local:5000")
-        self.assertEqual(self.fake.api_requests()[-1].path, "/v2/registries/registry.local%3A5000")
-
 
 # ── filters and values (v2.md section 1) ──────────────────────────────────────────────────────
 

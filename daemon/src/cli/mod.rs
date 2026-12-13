@@ -2505,7 +2505,7 @@ pub async fn job(g: &Global, c: JobCmd) -> Result<()> {
     Ok(())
 }
 
-// ───────────────────────────── tokens, secrets, registries ─────────────────────────────
+// ───────────────────────────── tokens and secrets ─────────────────────────────
 
 pub async fn token(g: &Global, c: TokenCmd) -> Result<()> {
     let cl = admin_client(g).await?;
@@ -2600,83 +2600,6 @@ pub async fn secret(g: &Global, c: SecretCmd) -> Result<()> {
                 format!("secret {name} removed")
             };
             done(g, msg, &v);
-        }
-    }
-    Ok(())
-}
-
-fn registry_path(host: &str) -> Result<String> {
-    nonempty(host, "registry host")?;
-    Ok(format!("/v3/registries/{}", encode(host.trim())))
-}
-
-pub async fn registry(g: &Global, c: RegistryCmd) -> Result<()> {
-    let cl = admin_client(g).await?;
-    match c {
-        RegistryCmd::Set {
-            host,
-            username,
-            password_stdin,
-        } => {
-            if !password_stdin {
-                return Err(Error::invalid(
-                    "pass --password-stdin and the password on stdin (passwords never go on the command line)",
-                ));
-            }
-            nonempty(&username, "--username")?;
-            let path = registry_path(&host)?;
-            let password = read_stdin("registry password")?;
-            let body = json!({ "username": username, "password": password });
-            let v = write(&cl, "PUT", &path, Some(&body), &[]).await?;
-            done(
-                g,
-                format!(
-                    "registry {} login set for {}",
-                    col(&v, "/host"),
-                    col(&v, "/username")
-                ),
-                &v,
-            );
-        }
-        RegistryCmd::List => {
-            let rows = list(&cl, "/v3/registries").await?;
-            show_list(
-                g,
-                rows,
-                &[
-                    ("HOST", "/host"),
-                    ("USERNAME", "/username"),
-                    ("UPDATED", "/updated_at"),
-                ],
-                None,
-            );
-        }
-        RegistryCmd::Get { host } => {
-            let v = get(&cl, &registry_path(&host)?).await?;
-            show(g, &v, kv);
-        }
-        RegistryCmd::Remove { host } => {
-            let v = write(&cl, "DELETE", &registry_path(&host)?, None, &[]).await?;
-            let msg = if v.get("removed") == Some(&json!(false)) {
-                format!("registry {host} had no login")
-            } else {
-                format!("registry {host} login removed")
-            };
-            done(g, msg, &v);
-        }
-        RegistryCmd::Test { host } => {
-            let path = format!("{}:test", registry_path(&host)?);
-            let v = write(&cl, "POST", &path, Some(&json!({})), &[]).await?;
-            let ok = v.get("ok") == Some(&json!(true));
-            let msg = if ok {
-                format!("registry {host}: login ok")
-            } else {
-                format!("registry {host}: login failed: {}", col(&v, "/message"))
-            };
-            done(g, msg, &v);
-            if !ok {
-                std::process::exit(1);
-            }
         }
     }
     Ok(())
@@ -2870,6 +2793,24 @@ pub async fn prices(g: &Global, c: PricesCmd) -> Result<()> {
                 "price sheet removed".to_string()
             } else {
                 "no price sheet was deployed".to_string()
+            };
+            done(g, msg, &v);
+        }
+    }
+    Ok(())
+}
+
+pub async fn machine_scale(g: &Global, c: MachineScaleCmd) -> Result<()> {
+    let cl = admin_client(g).await?;
+    match c {
+        MachineScaleCmd::Get => show(g, &get(&cl, "/v3/machine-scale").await?, kv),
+        MachineScaleCmd::Remove { if_version } => {
+            let rev = if_version.map(|r| r.to_string());
+            let v = write(&cl, "DELETE", "/v3/machine-scale", None, &if_match(&rev)).await?;
+            let msg = if v.get("removed") == Some(&json!(true)) {
+                "machine scale removed".to_string()
+            } else {
+                "no machine scale was deployed".to_string()
             };
             done(g, msg, &v);
         }

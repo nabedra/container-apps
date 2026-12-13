@@ -668,6 +668,7 @@ fn resolved(domain: &str, https: Https, certificate: Option<&str>) -> ResolvedRo
         domain: domain.into(),
         path: "/".into(),
         https,
+        port: 8080,
         upstreams: vec!["10.0.0.2:8080".parse().unwrap()],
         certificate: certificate.map(str::to_string),
     }
@@ -1399,19 +1400,15 @@ async fn authorization_and_secrecy() {
         let infrastructure = scoped_credential_v3(&cluster, 0, "infrastructure").await;
         // CONTRACT (frozen record VCERT-004 names the role `certificates.read`; the orchestrator
         // reports that clause as not observable): `/v3` refuses custom-role tokens since 1.1.0
-        // (`api/v2/scope.rs`) and the plan says the certificate routes behave "like `Registries`".
-        // So the observable requirement is that a `certificates.read` token gets on the two read
-        // routes the SAME status a `registries.read` token gets on `GET /v3/registries`, and that
-        // add and remove are refused.
+        // (`api/v2/scope.rs`) and the plan says the certificate routes behave like another
+        // read-only collection. 1.2.2 removed the registries collection that this comparison
+        // used, so it now uses `events` (read only, `GET /v3/events`). The observable requirement
+        // is that a `certificates.read` token gets on the two read routes the SAME status an
+        // `events.read` token gets on `GET /v3/events`, and that add and remove are refused.
         let custom =
             custom_role_key(&cluster, &admin_key, "cert-reader", &["certificates.read"]).await;
-        let registry_reader = custom_role_key(
-            &cluster,
-            &admin_key,
-            "registry-reader",
-            &["registries.read"],
-        )
-        .await;
+        let events_reader =
+            custom_role_key(&cluster, &admin_key, "events-reader", &["events.read"]).await;
         let responder = responder_attempt_key(&cluster, &api).await;
         // Control: the key is live. `GET /v3/machines` is a call a `capacity.needed` attempt may
         // make (`handlers::authorize`), so it must answer 200, not a refusal.
@@ -1436,25 +1433,22 @@ async fn authorization_and_secrecy() {
             ("infrastructure key", infrastructure, [403, 403, 403, 403]),
             ("join token", join, [403, 403, 403, 403]),
         ];
-        match (custom, registry_reader) {
-            (Some(custom), Some(registry_reader)) => {
-                let registry_status = v3(
-                    &api.with_bearer(Some(&registry_reader)),
-                    "GET",
-                    "/v3/registries",
-                )
-                .send()
-                .await
-                .status;
+        match (custom, events_reader) {
+            (Some(custom), Some(events_reader)) => {
+                let reference_status =
+                    v3(&api.with_bearer(Some(&events_reader)), "GET", "/v3/events")
+                        .send()
+                        .await
+                        .status;
                 // A custom-role token is refused on /v3 at authentication, so every route answers
-                // what the registries.read token gets on GET /v3/registries. The frozen record,
+                // what the events.read token gets on GET /v3/events. The frozen record,
                 // as corrected (STATUS.md, "Rubric change after the freeze"), says "A custom-role
                 // token is refused on all four routes": each status is also asserted below to be
                 // a refusal (401 or 403).
                 table.push((
-                    "custom role certificates.read (same as registries.read on /v3/registries)",
+                    "custom role certificates.read (same as events.read on /v3/events)",
                     custom,
-                    [registry_status; 4],
+                    [reference_status; 4],
                 ));
             }
             _ => {

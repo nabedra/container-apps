@@ -17,6 +17,8 @@
 //! production), so "a pod is released" takes about two seconds after its machine went silent.
 //! Seeded tests run 3 seeds by default and the record's 20 under `NCA_FULL=1` (in two parts).
 
+#![cfg(feature = "integration-faults")]
+
 #[path = "support/v2_machines.rs"]
 mod mach;
 mod support;

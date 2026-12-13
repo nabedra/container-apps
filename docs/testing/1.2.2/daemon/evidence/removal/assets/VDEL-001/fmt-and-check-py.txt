@@ -1,0 +1,7 @@
+$ cargo fmt --all -- --check   (from daemon/)
+exit code: 0
+
+$ python3 docs/testing/1.2.2/check.py
+daemon: 0/7 PASS
+Freeze and status checks passed.
+exit code: 0

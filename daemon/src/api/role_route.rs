@@ -137,16 +137,6 @@ fn matched_operation(template: &str, seg: &[&str], method: &Method) -> Option<Op
             };
             Some(Operation::new(Cells, Read).with_read(required))
         }
-        ("/v1/autoscaling/requests", ["autoscaling", "requests"], _) if access == Read => {
-            basic(Autoscaling)
-        }
-        ("/v1/autoscaling/requests/{id}", ["autoscaling", "requests", id], _) => match *method {
-            Method::GET | Method::HEAD if name(id) => basic(Autoscaling),
-            Method::POST if matches!(action(id), Some("acknowledge" | "fail")) => {
-                basic(Autoscaling)
-            }
-            _ => None,
-        },
         ("/v1/apps/{app}/job-runs", ["apps", app, "job-runs"], _)
             if access == Read && name(app) =>
         {
@@ -235,7 +225,7 @@ fn matched_operation(template: &str, seg: &[&str], method: &Method) -> Option<Op
         }
         (_, [collection], _) if template.strip_prefix("/v1/") == Some(*collection) => {
             let collection = generic_top_collection(collection)?;
-            if access == Read || (*method == Method::POST && collection != Registries) {
+            if access == Read || *method == Method::POST {
                 basic(collection)
             } else {
                 None
@@ -255,15 +245,8 @@ fn matched_operation(template: &str, seg: &[&str], method: &Method) -> Option<Op
                     "restart" => app_children(&[Pods]),
                     _ => None,
                 },
-                (&Method::POST, Autoscaling) if matches!(action(id), Some("pause" | "resume")) => {
-                    basic(Autoscaling)
-                }
                 (&Method::DELETE, Apps) if name(id) => app_children(APP_DELETE),
-                (&Method::PUT | &Method::DELETE, kind)
-                    if kind != Registries && resource(id, kind) =>
-                {
-                    basic(kind)
-                }
+                (&Method::PUT | &Method::DELETE, kind) if resource(id, kind) => basic(kind),
                 _ => None,
             }
         }
@@ -273,7 +256,7 @@ fn matched_operation(template: &str, seg: &[&str], method: &Method) -> Option<Op
 
 fn generic_top_collection(value: &str) -> Option<Collection> {
     match Collection::parse(value)? {
-        c @ (Apps | Autoscaling | Cells | Connections | Registries) => Some(c),
+        c @ (Apps | Cells | Connections) => Some(c),
         _ => None,
     }
 }

@@ -1,0 +1,11 @@
+Observed on the live cluster of the first bring-up (dry-run deploys, POST /v3/deploy, 2026-12-13 17:5x UTC), image given as a string and as an object:
+
+{"id":"a","image":"python:3.11-alpine","port":80}            -> 400 {"error":{"code":"invalid","message":"resources[0].image: required","path":"resources[0].image"}}
+{"id":"a","image":"nginx:stable-alpine","port":80}           -> 400 the same
+{"id":"a","image":"nginx","port":80,"routes":["a.example.com"]} -> 400 the same
+{"id":"report","image":"busybox","command":["date"],"schedule":"0 3 * * *"} (job) -> 400 the same
+{"id":"a","image":{"ref":"python:3.11-alpine"},"port":80}    -> 200, preview with pod_spec.image "docker.io/library/python:3.11-alpine"
+
+Dropping every other field of a full app one at a time changed nothing: the minimal {"id","image"} app is refused too. The cause is in
+daemon/src/v3.rs, function split_image: `let Some(Value::Object(mut image)) = pod.remove("image") else { return Ok(()); };` removes a
+string `image` from the pod map and returns without putting it back, so the later check finds no image.
