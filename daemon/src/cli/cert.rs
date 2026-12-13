@@ -6,7 +6,7 @@
 
 use super::args::CertCmd;
 use super::{
-    Global, admin_client, done, get, list, nonempty, print_json, read_stdin, show_list, write,
+    Global, MAX_STDIN, admin_client, done, get, list, nonempty, print_json, show_list, write,
 };
 use crate::api::client::{Client, encode};
 use crate::{Error, ErrorCode, Result};
@@ -129,7 +129,11 @@ async fn add(g: &Global, cl: &Client, files: &[PathBuf]) -> Result<()> {
     .await;
     let v = match first {
         Err(e) if e.code == ErrorCode::Invalid && e.path.as_deref() == Some("password") => {
-            let password = obtain_password(files, &contents, &e.message)?;
+            // No password to read: the daemon's own error stands, so the CLI reports the same
+            // kind, path and message as Python and direct HTTP.
+            let Some(password) = obtain_password(files, &contents, &e.message)? else {
+                return Err(e);
+            };
             let body = json!({ "files": encoded, "password": password });
             write(cl, "POST", "/v3/certificates", Some(&body), &[]).await?
         }
@@ -301,16 +305,43 @@ fn encrypted_file<'a>(files: &'a [PathBuf], contents: &[Vec<u8>], message: &str)
 }
 
 /// The password for an encrypted file: asked on the terminal when stdin is one, otherwise read
-/// from stdin. It is never printed.
-fn obtain_password(files: &[PathBuf], contents: &[Vec<u8>], message: &str) -> Result<String> {
+/// from stdin. It is never printed. `None`: no password was given (an empty answer, or nothing
+/// on stdin), so no retry is sent.
+fn obtain_password(
+    files: &[PathBuf],
+    contents: &[Vec<u8>],
+    message: &str,
+) -> Result<Option<String>> {
     let file = encrypted_file(files, contents, message);
     // SAFETY: isatty only inspects the descriptor.
     let interactive = unsafe { libc::isatty(libc::STDIN_FILENO) } == 1;
     if interactive {
         prompt_password(&format!("Password for {}: ", file.display()))
     } else {
-        read_stdin("certificate password")
+        stdin_password()
     }
+}
+
+/// The password on stdin, as `read_stdin` reads it (one trailing newline dropped); `None` when
+/// stdin holds nothing else.
+fn stdin_password() -> Result<Option<String>> {
+    let mut s = String::new();
+    std::io::stdin()
+        .take(MAX_STDIN + 1)
+        .read_to_string(&mut s)
+        .map_err(|e| Error::invalid(format!("reading certificate password from stdin: {e}")))?;
+    if s.len() as u64 > MAX_STDIN {
+        return Err(Error::invalid(
+            "certificate password on stdin is larger than 1 MiB",
+        ));
+    }
+    if s.ends_with('\n') {
+        s.pop();
+        if s.ends_with('\r') {
+            s.pop();
+        }
+    }
+    Ok((!s.is_empty()).then_some(s))
 }
 
 /// Restores the terminal's settings when dropped (also on an error while reading).
@@ -328,8 +359,8 @@ impl Drop for EchoOff {
     }
 }
 
-/// Prompts on `/dev/tty` with echo off and reads one line.
-fn prompt_password(prompt: &str) -> Result<String> {
+/// Prompts on `/dev/tty` with echo off and reads one line; `None` for an empty answer.
+fn prompt_password(prompt: &str) -> Result<Option<String>> {
     use std::os::fd::AsRawFd;
     let tty_err = |e: std::io::Error| Error::invalid(format!("reading the password: {e}"));
     let mut tty = std::fs::OpenOptions::new()
@@ -361,8 +392,5 @@ fn prompt_password(prompt: &str) -> Result<String> {
         return Err(Error::invalid("the password is larger than 64 KiB"));
     }
     let password = line.trim_end_matches(['\n', '\r']).to_string();
-    if password.is_empty() {
-        return Err(Error::invalid("no password given"));
-    }
-    Ok(password)
+    Ok((!password.is_empty()).then_some(password))
 }
