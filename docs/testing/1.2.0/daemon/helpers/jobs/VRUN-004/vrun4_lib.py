@@ -34,9 +34,13 @@ class Rec(Http):
 
     def call(self, method, path, body=None, headers=None):
         status, result, request_id = super().call(method, path, body, headers)
+        entry = {"method": method, "path": path, "status": status, "request_id": request_id,
+                 "body": json.dumps(result, sort_keys=True) if result is not None else ""}
         with _RECORDED_LOCK:
-            RECORDED.append({"method": method, "path": path, "status": status, "request_id": request_id,
-                             "body": json.dumps(result, sort_keys=True) if result is not None else ""})
+            RECORDED.append(entry)
+            if status >= 300:  # the "API errors" surface of the scan: kept apart for the scanning process
+                with (WORK / "api-errors.jsonl").open("a") as handle:
+                    handle.write(json.dumps(entry) + "\n")
         return status, result, request_id
 
 
@@ -188,7 +192,7 @@ class KeyProbe:
         return status
 
     def _loop(self, node):
-        http = Http(node, self.key, tls_key=self.admin_key)
+        http = Rec(node, self.key, tls_key=self.admin_key)
         http.node_name = node
         # `Http.call` keeps no state, so one instance per thread is enough
         while not self.stop_flag.is_set():
@@ -199,7 +203,7 @@ class KeyProbe:
 
     def effective(self, label, node=None):
         node = node or next(n for n in self.nodes)
-        http = Http(node, self.key, tls_key=self.admin_key)
+        http = Rec(node, self.key, tls_key=self.admin_key)
         sent = now_ns()
         try:
             status, reply, request_id = http.call("POST", "machines:invite", {"role": "worker", "expires_in": 600000})
@@ -218,13 +222,15 @@ class KeyProbe:
 
     @staticmethod
     def accepted(sample):
-        """True when the key passed authorization: any answer except the gate's 401 or 403."""
-        return sample["status"] is not None and sample["status"] not in (401, 403)
+        """True when the key passed authorization: an answer below 500 other than the gate's 401 or 403
+        (a 5xx while the cluster elects a leader says nothing about the key)."""
+        return sample["status"] is not None and sample["status"] < 500 and sample["status"] not in (401, 403)
 
     def timeline(self, since_ns):
         """For the samples received after `since_ns`: last accepted and first refused answer, overall and per voter."""
         out = {"voters": {}}
-        after = sorted((s for s in self.samples if s["received_ns"] >= since_ns and s["status"] is not None),
+        after = sorted((s for s in self.samples if s["received_ns"] >= since_ns and s["status"] is not None
+                        and s["status"] < 500),
                        key=lambda s: s["received_ns"])
         first_refused = next((s for s in after if not self.accepted(s)), None)
         out["first_refused_ns"] = first_refused["received_ns"] if first_refused else None
@@ -269,3 +275,14 @@ def remove_job(http, name, seconds=60):
         status = poll(lambda: s if (s := http.call("DELETE", f"jobs/{name}")[0]) in (200, 404) else None, seconds)
     assert status in (200, 404), (name, status)
     return status
+
+
+def attempt_key_of(job):
+    """The key, event, machine, run and number of the newest running attempt of an event job, or None."""
+    found = attempt_of(job)
+    if not found:
+        return None
+    pod, run, number = found
+    env = env_of(pod)
+    return {"key": env["NCA_API_KEY"], "event": json.loads(env["NCA_EVENT"]), "node": pod["node"], "run": run,
+            "attempt": number}
