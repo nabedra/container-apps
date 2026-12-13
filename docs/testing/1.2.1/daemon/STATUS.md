@@ -21,17 +21,17 @@ Each record gets at most two fix attempts. After the second failed attempt the r
 | VCERT-001 | Upload and client agreement | use-case | PASS | [Evidence](evidence/certificates/VCERT-001.md). One fix attempt: the CLI now reports the daemon's missing-password error (PR #79). |
 | VCERT-002 | Serving | invariant | PASS | [Evidence](evidence/certificates/VCERT-002.md). One fix attempt: an internal route was served the stored wildcard leaf (PR #80). The retest passed all 65 observations. |
 | VCERT-003 | Renewal and removal | liveness | PASS | [Evidence](evidence/certificates/VCERT-003.md). No fix needed. The renewed leaf was served 0.17 s after the add answer. |
-| VCERT-004 | Key confidentiality and access | invariant | PARTIAL_PASS | [Evidence](evidence/certificates/VCERT-004.md). Every observation made passed. Not observed: a custom role, which `/v3` refuses, and a responder attempt credential. |
+| VCERT-004 | Key confidentiality and access | invariant | PASS | [Evidence](evidence/certificates/VCERT-004.md). One attempt: the test now obtains a real responder attempt credential, which gets `403` on all four routes (PR #89). The custom role clause of the record was corrected (PR #87). |
 | VCERT-005 | Expiry and recovery | liveness | PASS | [Evidence](evidence/certificates/VCERT-005.md). One attempt, to close a gap in what was observed: the expiry test is now driven by the leader's own due list (PRs #84 and #85). Not run: a real election and the task's timer. |
 
-Verdicts set on 2026-12-13. Live runs used the binary from `eae440ee`; the six fixed tests ran on `87fdce94`, which adds only PRs #84 and #85. The rubric file changed once since the freeze, in VCERT-004; the old and new text are below.
+Verdicts set on 2026-12-13. Live runs used the binary from `eae440ee`; the six fixed tests last ran on the release head with PR #89. Later merges changed tests, documents and one method that exposes the expiry due list (PR #84), not behaviour. The rubric file changed once since the freeze, in VCERT-004; the old and new text are below.
 
 ## Release gates
 
 | Gate | State |
 |---|---|
 | `cargo fmt --all -- --check` | Passes, locally and in CI. |
-| Fixed tests, `daemon/tests/v3_certificates.rs` | All six pass in one run on `87fdce94` (`6 passed; 0 failed`). |
+| Fixed tests, `daemon/tests/v3_certificates.rs` | All six pass in one run on the release head with PR #89 (`6 passed; 0 failed`). |
 | Fixed Python tests, `sdk/python/tests/test_certificates.py` | 26 of 26 pass. |
 | Named live check, VCERT-002 then VCERT-003 on three Docker machines | Passes on the retest, with no failed observation. |
 | Full `cargo test --locked` | Not green, and not because of 1.2.1. The shared test helper `Cluster::wait_serving` still polls `/v2/local/status`, which the 1.2.0 base retired, so every older test that starts a cluster through it times out. The certificate tests use a new v3 helper, `tests/support/v3.rs`. The CI run on `release/1.2.1` had not finished when this was written. |
