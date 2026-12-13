@@ -1,0 +1,620 @@
+[
+ {
+  "trial": 1,
+  "t_go": 1797160208.7210822,
+  "t_clear": 1797160288.3931513,
+  "kills": [
+   {
+    "constraint": "CONSTRAINT_NONE",
+    "global_oom": true,
+    "task": "touch-pressure",
+    "task_memcg": "/system.slice/docker-df8e496a1c817f394874bbca549b71928a51bb6096edff322431ebde02b22730.scope",
+    "oom_memcg": null,
+    "container": "df8e496a1c817f394874bbca549b71928a51bb6096edff322431ebde02b22730",
+    "app": "p003t1-burst-a",
+    "pod_id": "p003t1-burst-a:0:42",
+    "kernel_kill_time": 1797160275.816827,
+    "kernel_line": "2026-12-13T11:11:15,816827+00:00 Out of memory: Killed process 15432 (touch-pressure) total-vm:721960kB, anon-rss:715264kB, file-rss:0kB, shmem-rss:0kB, UID:0 pgtables:1440kB oom_score_adj:968",
+    "last_sample": {
+     "seconds_before_kill": 1.111,
+     "memory.current": 694538240,
+     "events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 1,
+      "oom_group_kill": 0
+     }
+    },
+    "docker_oom_s_after_kill": -0.024,
+    "docker_die_s_after_kill": 15.964,
+    "docker_start_s_after_kill": [
+     8.968
+    ],
+    "failure_report": {
+     "message": "container exited with code 137 (OOM-killed: out of memory)",
+     "s_after_kill": 7.243
+    },
+    "ready_again_s_after_kill": 10.312,
+    "ready_again_s_after_release": 0.0,
+    "ready_again_before_release": true
+   }
+  ],
+  "pods": {
+   "burst-a": {
+    "container": "df8e496a1c817f394874bbca549b71928a51bb6096edff322431ebde02b22730",
+    "docker_OomScoreAdj": 968,
+    "memory.low": 67108864,
+    "memory.min": 0,
+    "memory.max": 1073741824,
+    "memory.oom.group": "0",
+    "max_memory.current_seen": 706703360,
+    "max_below_memory.max": true,
+    "last_events": {
+     "low": 0,
+     "high": 0,
+     "max": 0,
+     "oom": 0,
+     "oom_kill": 0,
+     "oom_group_kill": 0
+    },
+    "victim_of_kernel_oom": true
+   },
+   "burst-b": {
+    "container": "856fedc3aaa2b642eef6b683ffce5bd494b626de9bb43a1b62bce6d7fbe7cb18",
+    "docker_OomScoreAdj": 968,
+    "memory.low": 67108864,
+    "memory.min": 0,
+    "memory.max": 1073741824,
+    "memory.oom.group": "0",
+    "max_memory.current_seen": 842436608,
+    "max_below_memory.max": true,
+    "last_events": {
+     "low": 0,
+     "high": 0,
+     "max": 0,
+     "oom": 0,
+     "oom_kill": 0,
+     "oom_group_kill": 0
+    },
+    "victim_of_kernel_oom": false
+   },
+   "steady": {
+    "container": "9fa21a53f52df9bc6a589569cc5397182551a0ca230ebc60de4846e256598911",
+    "docker_OomScoreAdj": 870,
+    "memory.low": 268435456,
+    "memory.min": 0,
+    "memory.max": 536870912,
+    "memory.oom.group": "0",
+    "max_memory.current_seen": 204214272,
+    "max_below_memory.max": true,
+    "last_events": {
+     "low": 0,
+     "high": 0,
+     "max": 0,
+     "oom": 0,
+     "oom_kill": 0,
+     "oom_group_kill": 0
+    },
+    "victim_of_kernel_oom": false
+   }
+  },
+  "seconds_from_release_to_every_current_allocation_ready": {
+   "burst-a": 0.0,
+   "burst-b": 0.0,
+   "steady": 0.0
+  },
+  "api_down": [],
+  "services": {
+   "docker": "active",
+   "nca": "active"
+  }
+ },
+ {
+  "trial": 2,
+  "t_go": 1797160320.0431387,
+  "t_clear": 1797160384.424468,
+  "kills": [
+   {
+    "constraint": "CONSTRAINT_NONE",
+    "global_oom": true,
+    "task": "touch-pressure",
+    "task_memcg": "/system.slice/docker-05709d84dcc11fb1c31a54b706f5ca9828e37b4fa665cb750991ff7db6c49a6f.scope",
+    "oom_memcg": null,
+    "container": "05709d84dcc11fb1c31a54b706f5ca9828e37b4fa665cb750991ff7db6c49a6f",
+    "app": "p003t2-burst-b",
+    "pod_id": "p003t2-burst-b:0:73",
+    "kernel_kill_time": 1797160372.394615,
+    "kernel_line": "2026-12-13T11:12:52,394615+00:00 Out of memory: Killed process 16775 (touch-pressure) total-vm:705576kB, anon-rss:704512kB, file-rss:0kB, shmem-rss:0kB, UID:0 pgtables:1416kB oom_score_adj:968",
+    "last_sample": {
+     "seconds_before_kill": 1.108,
+     "memory.current": 631119872,
+     "events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 1,
+      "oom_group_kill": 0
+     }
+    },
+    "docker_oom_s_after_kill": -0.066,
+    "docker_die_s_after_kill": 15.278,
+    "docker_start_s_after_kill": [
+     6.368
+    ],
+    "failure_report": {
+     "message": "container exited with code 137 (OOM-killed: out of memory)",
+     "s_after_kill": 5.825
+    },
+    "ready_again_s_after_kill": 7.651,
+    "ready_again_s_after_release": 0.0,
+    "ready_again_before_release": true
+   }
+  ],
+  "pods": {
+   "burst-a": {
+    "container": "582e91fb83d7a79721490b725d602dfdc3672ca2c4f3fcf6957fc640817e50b7",
+    "docker_OomScoreAdj": 968,
+    "memory.low": 67108864,
+    "memory.min": 0,
+    "memory.max": 1073741824,
+    "memory.oom.group": "0",
+    "max_memory.current_seen": 926703616,
+    "max_below_memory.max": true,
+    "last_events": {
+     "low": 0,
+     "high": 0,
+     "max": 0,
+     "oom": 0,
+     "oom_kill": 0,
+     "oom_group_kill": 0
+    },
+    "victim_of_kernel_oom": false
+   },
+   "burst-b": {
+    "container": "05709d84dcc11fb1c31a54b706f5ca9828e37b4fa665cb750991ff7db6c49a6f",
+    "docker_OomScoreAdj": 968,
+    "memory.low": 67108864,
+    "memory.min": 0,
+    "memory.max": 1073741824,
+    "memory.oom.group": "0",
+    "max_memory.current_seen": 702595072,
+    "max_below_memory.max": true,
+    "last_events": {
+     "low": 0,
+     "high": 0,
+     "max": 0,
+     "oom": 0,
+     "oom_kill": 0,
+     "oom_group_kill": 0
+    },
+    "victim_of_kernel_oom": true
+   },
+   "steady": {
+    "container": "c70462c7cc04bb8c6d726cc6f8b27f2e00797d7132955febd80753220f6b3c49",
+    "docker_OomScoreAdj": 870,
+    "memory.low": 268435456,
+    "memory.min": 0,
+    "memory.max": 536870912,
+    "memory.oom.group": "0",
+    "max_memory.current_seen": 203669504,
+    "max_below_memory.max": true,
+    "last_events": {
+     "low": 0,
+     "high": 0,
+     "max": 0,
+     "oom": 0,
+     "oom_kill": 0,
+     "oom_group_kill": 0
+    },
+    "victim_of_kernel_oom": false
+   }
+  },
+  "seconds_from_release_to_every_current_allocation_ready": {
+   "burst-a": 0.0,
+   "burst-b": 0.0,
+   "steady": 0.0
+  },
+  "api_down": [
+   [
+    "2026-12-13T11:11:30.232572+00:00",
+    false,
+    "not_found: app \"p003t1-burst-a\" not found (request req_fa9fc18e493f403cae2679e13c81e2b7)"
+   ],
+   [
+    "2026-12-13T11:11:30.507108+00:00",
+    true
+   ]
+  ],
+  "services": {
+   "docker": "active",
+   "nca": "active"
+  }
+ },
+ {
+  "trial": 3,
+  "t_go": 1797160416.1467316,
+  "t_clear": 1797160476.76561,
+  "kills": [
+   {
+    "constraint": "CONSTRAINT_NONE",
+    "global_oom": true,
+    "task": "touch-pressure",
+    "task_memcg": "/system.slice/docker-dd6c3c34f79917fe899bea487d5d8525dd0e6263b540b4e8555ed844385987c1.scope",
+    "oom_memcg": null,
+    "container": "dd6c3c34f79917fe899bea487d5d8525dd0e6263b540b4e8555ed844385987c1",
+    "app": "p003t3-burst-a",
+    "pod_id": "p003t3-burst-a:0:97",
+    "kernel_kill_time": 1797160464.547305,
+    "kernel_line": "2026-12-13T11:14:24,547305+00:00 Out of memory: Killed process 17737 (touch-pressure) total-vm:705576kB, anon-rss:704384kB, file-rss:0kB, shmem-rss:0kB, UID:0 pgtables:1412kB oom_score_adj:968",
+    "last_sample": {
+     "seconds_before_kill": 1.312,
+     "memory.current": 603975680,
+     "events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 1,
+      "oom_group_kill": 0
+     }
+    },
+    "docker_oom_s_after_kill": 0.13,
+    "docker_die_s_after_kill": 14.83,
+    "docker_start_s_after_kill": [
+     5.769
+    ],
+    "failure_report": {
+     "message": "container exited with code 137 (OOM-killed: out of memory)",
+     "s_after_kill": 5.5
+    },
+    "ready_again_s_after_kill": 7.04,
+    "ready_again_s_after_release": 0.0,
+    "ready_again_before_release": true
+   }
+  ],
+  "pods": {
+   "burst-a": {
+    "container": "dd6c3c34f79917fe899bea487d5d8525dd0e6263b540b4e8555ed844385987c1",
+    "docker_OomScoreAdj": 968,
+    "memory.low": 67108864,
+    "memory.min": 0,
+    "memory.max": 1073741824,
+    "memory.oom.group": "0",
+    "max_memory.current_seen": 706338816,
+    "max_below_memory.max": true,
+    "last_events": {
+     "low": 0,
+     "high": 0,
+     "max": 0,
+     "oom": 0,
+     "oom_kill": 0,
+     "oom_group_kill": 0
+    },
+    "victim_of_kernel_oom": true
+   },
+   "burst-b": {
+    "container": "db3276515fdb0bf6450b57c56a20602003587174751fa8afdb7b3b5573cddcb4",
+    "docker_OomScoreAdj": 968,
+    "memory.low": 67108864,
+    "memory.min": 0,
+    "memory.max": 1073741824,
+    "memory.oom.group": "0",
+    "max_memory.current_seen": 911724544,
+    "max_below_memory.max": true,
+    "last_events": {
+     "low": 0,
+     "high": 0,
+     "max": 0,
+     "oom": 0,
+     "oom_kill": 0,
+     "oom_group_kill": 0
+    },
+    "victim_of_kernel_oom": false
+   },
+   "steady": {
+    "container": "520255df10104d11cf012862aad3fcedcf8d0bb6559e7446c34f869b917f1fa8",
+    "docker_OomScoreAdj": 870,
+    "memory.low": 268435456,
+    "memory.min": 0,
+    "memory.max": 536870912,
+    "memory.oom.group": "0",
+    "max_memory.current_seen": 203948032,
+    "max_below_memory.max": true,
+    "last_events": {
+     "low": 0,
+     "high": 0,
+     "max": 0,
+     "oom": 0,
+     "oom_kill": 0,
+     "oom_group_kill": 0
+    },
+    "victim_of_kernel_oom": false
+   }
+  },
+  "seconds_from_release_to_every_current_allocation_ready": {
+   "burst-a": 0.0,
+   "burst-b": 0.0,
+   "steady": 0.0
+  },
+  "api_down": [
+   [
+    "2026-12-13T11:11:30.232572+00:00",
+    false,
+    "not_found: app \"p003t1-burst-a\" not found (request req_fa9fc18e493f403cae2679e13c81e2b7)"
+   ],
+   [
+    "2026-12-13T11:11:30.507108+00:00",
+    true
+   ]
+  ],
+  "services": {
+   "docker": "active",
+   "nca": "active"
+  }
+ },
+ {
+  "trial": 4,
+  "t_go": 1797160505.792472,
+  "t_clear": 1797160569.7790456,
+  "kills": [
+   {
+    "constraint": "CONSTRAINT_NONE",
+    "global_oom": true,
+    "task": "touch-pressure",
+    "task_memcg": "/system.slice/docker-fa5af382efc327d0cd89520decfeec3dfbad187fdaabb887b045a44a37bc5d8b.scope",
+    "oom_memcg": null,
+    "container": "fa5af382efc327d0cd89520decfeec3dfbad187fdaabb887b045a44a37bc5d8b",
+    "app": "p003t4-burst-a",
+    "pod_id": "p003t4-burst-a:0:120",
+    "kernel_kill_time": 1797160557.278469,
+    "kernel_line": "2026-12-13T11:15:57,278469+00:00 Out of memory: Killed process 18655 (touch-pressure) total-vm:705576kB, anon-rss:704512kB, file-rss:0kB, shmem-rss:0kB, UID:0 pgtables:1416kB oom_score_adj:968",
+    "last_sample": {
+     "seconds_before_kill": 1.36,
+     "memory.current": 645779456,
+     "events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 1,
+      "oom_group_kill": 0
+     }
+    },
+    "docker_oom_s_after_kill": 0.395,
+    "docker_die_s_after_kill": 14.958,
+    "docker_start_s_after_kill": [
+     6.055
+    ],
+    "failure_report": {
+     "message": "container exited with code 137 (OOM-killed: out of memory)",
+     "s_after_kill": 5.618
+    },
+    "ready_again_s_after_kill": 7.193,
+    "ready_again_s_after_release": 0.0,
+    "ready_again_before_release": true
+   }
+  ],
+  "pods": {
+   "burst-a": {
+    "container": "fa5af382efc327d0cd89520decfeec3dfbad187fdaabb887b045a44a37bc5d8b",
+    "docker_OomScoreAdj": 968,
+    "memory.low": 67108864,
+    "memory.min": 0,
+    "memory.max": 1073741824,
+    "memory.oom.group": "0",
+    "max_memory.current_seen": 706351104,
+    "max_below_memory.max": true,
+    "last_events": {
+     "low": 0,
+     "high": 0,
+     "max": 0,
+     "oom": 0,
+     "oom_kill": 0,
+     "oom_group_kill": 0
+    },
+    "victim_of_kernel_oom": true
+   },
+   "burst-b": {
+    "container": "1b68ac4b0d5d293691cb2ac055f33499dac190afea1f3e867c76a5c081a5e498",
+    "docker_OomScoreAdj": 968,
+    "memory.low": 67108864,
+    "memory.min": 0,
+    "memory.max": 1073741824,
+    "memory.oom.group": "0",
+    "max_memory.current_seen": 908443648,
+    "max_below_memory.max": true,
+    "last_events": {
+     "low": 0,
+     "high": 0,
+     "max": 0,
+     "oom": 0,
+     "oom_kill": 0,
+     "oom_group_kill": 0
+    },
+    "victim_of_kernel_oom": false
+   },
+   "steady": {
+    "container": "9fdedee87118c15e1c307ee7323026b8c844822a70106942b4812e635b0d5443",
+    "docker_OomScoreAdj": 870,
+    "memory.low": 268435456,
+    "memory.min": 0,
+    "memory.max": 536870912,
+    "memory.oom.group": "0",
+    "max_memory.current_seen": 203849728,
+    "max_below_memory.max": true,
+    "last_events": {
+     "low": 0,
+     "high": 0,
+     "max": 0,
+     "oom": 0,
+     "oom_kill": 0,
+     "oom_group_kill": 0
+    },
+    "victim_of_kernel_oom": false
+   }
+  },
+  "seconds_from_release_to_every_current_allocation_ready": {
+   "burst-a": 0.0,
+   "burst-b": 0.0,
+   "steady": 0.0
+  },
+  "api_down": [
+   [
+    "2026-12-13T11:11:30.232572+00:00",
+    false,
+    "not_found: app \"p003t1-burst-a\" not found (request req_fa9fc18e493f403cae2679e13c81e2b7)"
+   ],
+   [
+    "2026-12-13T11:11:30.507108+00:00",
+    true
+   ],
+   [
+    "2026-12-13T11:14:38.140490+00:00",
+    false,
+    "not_found: app \"p003t3-steady\" not found (request req_64cdb642a8a34e6e881162c8faea9aac)"
+   ],
+   [
+    "2026-12-13T11:14:38.412060+00:00",
+    true
+   ]
+  ],
+  "services": {
+   "docker": "active",
+   "nca": "active"
+  }
+ },
+ {
+  "trial": 5,
+  "t_go": 1797160598.5936637,
+  "t_clear": 1797160661.5767465,
+  "kills": [
+   {
+    "constraint": "CONSTRAINT_NONE",
+    "global_oom": true,
+    "task": "touch-pressure",
+    "task_memcg": "/system.slice/docker-695e3aa2ab18ab60da7479e9c2dba906e7b14e89a9ef8bc7eef4279006e2c551.scope",
+    "oom_memcg": null,
+    "container": "695e3aa2ab18ab60da7479e9c2dba906e7b14e89a9ef8bc7eef4279006e2c551",
+    "app": "p003t5-burst-a",
+    "pod_id": "p003t5-burst-a:0:146",
+    "kernel_kill_time": 1797160648.571068,
+    "kernel_line": "2026-12-13T11:17:28,571068+00:00 Out of memory: Killed process 19476 (touch-pressure) total-vm:721960kB, anon-rss:706432kB, file-rss:0kB, shmem-rss:0kB, UID:0 pgtables:1424kB oom_score_adj:968",
+    "last_sample": {
+     "seconds_before_kill": 2.002,
+     "memory.current": 645804032,
+     "events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 1,
+      "oom_group_kill": 0
+     }
+    },
+    "docker_oom_s_after_kill": 0.551,
+    "docker_die_s_after_kill": 15.688,
+    "docker_start_s_after_kill": [
+     6.422
+    ],
+    "failure_report": {
+     "message": "container exited with code 137 (OOM-killed: out of memory)",
+     "s_after_kill": 5.966
+    },
+    "ready_again_s_after_kill": 7.621,
+    "ready_again_s_after_release": 0.0,
+    "ready_again_before_release": true
+   }
+  ],
+  "pods": {
+   "burst-a": {
+    "container": "695e3aa2ab18ab60da7479e9c2dba906e7b14e89a9ef8bc7eef4279006e2c551",
+    "docker_OomScoreAdj": 968,
+    "memory.low": 67108864,
+    "memory.min": 0,
+    "memory.max": 1073741824,
+    "memory.oom.group": "0",
+    "max_memory.current_seen": 706347008,
+    "max_below_memory.max": true,
+    "last_events": {
+     "low": 0,
+     "high": 0,
+     "max": 0,
+     "oom": 0,
+     "oom_kill": 0,
+     "oom_group_kill": 0
+    },
+    "victim_of_kernel_oom": true
+   },
+   "burst-b": {
+    "container": "186a48769494c2516e98f770ff473eaaea33331ce228c2a480d0ebbf085b2d41",
+    "docker_OomScoreAdj": 968,
+    "memory.low": 67108864,
+    "memory.min": 0,
+    "memory.max": 1073741824,
+    "memory.oom.group": "0",
+    "max_memory.current_seen": 908574720,
+    "max_below_memory.max": true,
+    "last_events": {
+     "low": 0,
+     "high": 0,
+     "max": 0,
+     "oom": 0,
+     "oom_kill": 0,
+     "oom_group_kill": 0
+    },
+    "victim_of_kernel_oom": false
+   },
+   "steady": {
+    "container": "e232e1d29ca1d5a747084436398eaa3aeac3bb1efadbe5b17f73e2e3915a5385",
+    "docker_OomScoreAdj": 870,
+    "memory.low": 268435456,
+    "memory.min": 0,
+    "memory.max": 536870912,
+    "memory.oom.group": "0",
+    "max_memory.current_seen": 205053952,
+    "max_below_memory.max": true,
+    "last_events": {
+     "low": 0,
+     "high": 0,
+     "max": 0,
+     "oom": 0,
+     "oom_kill": 0,
+     "oom_group_kill": 0
+    },
+    "victim_of_kernel_oom": false
+   }
+  },
+  "seconds_from_release_to_every_current_allocation_ready": {
+   "burst-a": 0.0,
+   "burst-b": 0.0,
+   "steady": 0.0
+  },
+  "api_down": [
+   [
+    "2026-12-13T11:11:30.232572+00:00",
+    false,
+    "not_found: app \"p003t1-burst-a\" not found (request req_fa9fc18e493f403cae2679e13c81e2b7)"
+   ],
+   [
+    "2026-12-13T11:11:30.507108+00:00",
+    true
+   ],
+   [
+    "2026-12-13T11:14:38.140490+00:00",
+    false,
+    "not_found: app \"p003t3-steady\" not found (request req_64cdb642a8a34e6e881162c8faea9aac)"
+   ],
+   [
+    "2026-12-13T11:14:38.412060+00:00",
+    true
+   ]
+  ],
+  "services": {
+   "docker": "active",
+   "nca": "active"
+  }
+ }
+]
