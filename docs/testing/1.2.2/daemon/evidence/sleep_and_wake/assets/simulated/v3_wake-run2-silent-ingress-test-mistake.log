@@ -1,0 +1,31 @@
+   Compiling nabedra-container-apps v1.2.2 (/home/dev/nca122/t3/daemon)
+    Finished `test` profile [optimized] target(s) in 30.48s
+     Running tests/v3_wake.rs (target/debug/deps/v3_wake-0802f8417397b1d7)
+
+running 4 tests
+s-cpu pod before it sleeps: {"addresses":["100.64.0.2"],"app_id":"s-cpu","cpu_usage":0.3,"created_at":1797184852692,"generation":1,"id":"s-cpu:0:43","image":"docker.io/fixtures/s-cpu@sha256:d9822729c16911c4c5963ee864a3c880d85e7dea3a5a61adbe2403f60d01bda2","job_id":null,"machine_id":"0000000000000001","max_cpu":0.1,"max_memory":16777216,"memory_usage":67108864,"message":null,"ready":true,"reserved_cpu":0.1,"reserved_memory":16777216,"run_id":null,"slot":0,"state":"ready"}
+wakes slept 2.417853376s after its deploy (cooldown 2000 ms)
+test validation_and_deploy ... ok
+
+thread 'silent_ingress_machine' (311096) panicked at tests/v3_wake.rs:328:13:
+VZERO-002 simulated: machine 1 sent no sample: quiet must keep one pod, observed {"app_id":"quiet","desired_pods":0,"expires_at":null,"generation":1,"max_runtime":null,"message":"sleeping: no request since 2026-12-13T18:00:55Z","pending_pods":0,"ready_pods":0,"reason":null,"revision":1,"running_pods":0,"started_at":1797184853103,"state":"ready","stopped":false}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test silent_ingress_machine ... FAILED
+20 peer wake calls at once answered {"running": 19, "started": 1}
+s-cpu asleep: {"app_id":"s-cpu","desired_pods":0,"expires_at":null,"generation":1,"max_runtime":null,"message":"sleeping: no request since 2026-12-13T18:00:52Z","pending_pods":0,"ready_pods":0,"reason":null,"revision":1,"running_pods":0,"started_at":1797184853104,"state":"ready","stopped":false}
+wake listener for wstop: 503 retry-after Some("5") body "app is stopped"
+wake listener for wexp: 503 retry-after Some("5") body "app is stopped"
+wake listener for wfixed: 503 retry-after Some("5") body "no ready upstream"
+test wake_commands ... ok
+s-req slept 1.426502989s after its last request: {"app_id":"s-req","desired_pods":0,"expires_at":null,"generation":1,"max_runtime":null,"message":"sleeping: no request since 2026-12-13T18:01:06Z","pending_pods":0,"ready_pods":0,"reason":null,"revision":1,"running_pods":0,"started_at":1797184853104,"state":"ready","stopped":false}
+test sleep_rules ... ok
+
+failures:
+
+failures:
+    silent_ingress_machine
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.86s
+
+error: test failed, to rerun pass `--test v3_wake`
+exit 101
