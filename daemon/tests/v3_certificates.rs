@@ -25,8 +25,8 @@ use nabedra_container_apps::{
     types::*,
 };
 use rcgen::{
-    BasicConstraints, CertificateParams, DnType, IsCa, Issuer, KeyPair, KeyUsagePurpose, SanType,
-    date_time_ymd,
+    BasicConstraints, CertificateParams, DnType, IsCa, Issuer, KeyPair, KeyUsagePurpose,
+    PublicKeyData, SanType, SubjectPublicKeyInfo, date_time_ymd,
 };
 use serde_json::{Value, json};
 use std::net::{IpAddr, Ipv4Addr};
@@ -57,8 +57,14 @@ const RSA1024: &str = "-----BEGIN PRIVATE KEY-----\nMIICdwIBADANBgkqhkiG9w0BAQEF
 
 // ───────────────────────────────────── fixtures ─────────────────────────────────────
 
+/// The public key of `RSA1024` (`openssl pkey -pubout`).
+const RSA1024_PUBLIC: &str = "-----BEGIN PUBLIC KEY-----\nMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC/G+XOSg1oQb3ndewpWwonN66C\npZcS/gI4vUOrstWvmR9tQUvS/tigPZUPYV0X1BXfAXy686BYmuiW7rYAg68etTvq\nZwlGAr60Il+XskmB6fp1RU+7Vfh4HT7Z/8IWKuq4gLbE36pJQNqWFzfu35pfK6/f\nklR84+591xF1YOAdQQIDAQAB\n-----END PUBLIC KEY-----\n";
+
 const DAY: Millis = 86_400_000;
 const ISSUER_ORG: &str = "NCA Test Issuing Org";
+/// The intermediate's common name: the incomplete-chain message names the missing issuer's
+/// common name, else its organization.
+const ISSUER_CN: &str = "NCA Test Intermediate";
 
 /// 2026-12-13 00:00 UTC: the `now` handed to `parse` in the pure tests.
 fn parse_now() -> Millis {
@@ -105,7 +111,7 @@ fn pki() -> Pki {
         .push(DnType::OrganizationName, ISSUER_ORG);
     inter_params
         .distinguished_name
-        .push(DnType::CommonName, "NCA Test Intermediate");
+        .push(DnType::CommonName, ISSUER_CN);
     inter_params.not_before = date_time_ymd(2020, 1, 1);
     inter_params.not_after = date_time_ymd(2090, 1, 1);
     let inter = inter_params.signed_by(&inter_key, &root_issuer).unwrap();
@@ -131,7 +137,7 @@ impl Leaf {
 
 /// A leaf for `names` issued by the test intermediate, valid from the start of `from` to the
 /// start of `to`.
-fn leaf_for(pki: &Pki, names: &[&str], key: &KeyPair, from: i32, to: i32) -> Leaf {
+fn leaf_for(pki: &Pki, names: &[&str], key: &impl PublicKeyData, from: i32, to: i32) -> Leaf {
     let mut params =
         CertificateParams::new(names.iter().map(|n| n.to_string()).collect::<Vec<_>>()).unwrap();
     params
@@ -148,7 +154,7 @@ fn leaf_for(pki: &Pki, names: &[&str], key: &KeyPair, from: i32, to: i32) -> Lea
 }
 
 /// A leaf valid for the whole life of the test host's clock.
-fn leaf(pki: &Pki, names: &[&str], key: &KeyPair) -> Leaf {
+fn leaf(pki: &Pki, names: &[&str], key: &impl PublicKeyData) -> Leaf {
     leaf_for(pki, names, key, 2020, 2060)
 }
 
@@ -484,7 +490,8 @@ async fn rejects_bad_input() {
             der: cert.der().to_vec(),
         }
     };
-    let weak_key = key_of(RSA1024);
+    // `ring` (so `rcgen::KeyPair`) refuses RSA under 2048 bits: issue the leaf for the public key.
+    let weak_key = SubjectPublicKeyInfo::from_pem(RSA1024_PUBLIC).unwrap();
     let weak = leaf(&pki, &["weak.example.com"], &weak_key);
 
     struct Case {
@@ -553,7 +560,7 @@ async fn rejects_bad_input() {
             files: vec![bytes(&good.pem), bytes(EC_PKCS8)],
             password: None,
             message: format!(
-                "the chain is incomplete: missing the certificate of \"{ISSUER_ORG}\". Ask your CA for the full chain file"
+                "the chain is incomplete: missing the certificate of \"{ISSUER_CN}\". Ask your CA for the full chain file"
             ),
             path: None,
         },
@@ -919,9 +926,6 @@ async fn selection_and_render() {
     cluster_shutdown(cluster).await;
 
     // ── the rendered proxy configuration ──
-    // CONTRACT: `proxy::render(routes, certificates)` renders the full Caddy config, taking the
-    // loaded certificates (the plan names `Proxy::load(routes, certificates)` and says "render,
-    // then post"; the function's name and arguments are not in the plan).
     let id = wildcard.id();
     let loaded = LoadedCertificate {
         id: id.clone(),
@@ -1016,6 +1020,11 @@ async fn selection_and_render() {
     let plain = render(&without, &[]);
     let unused = render(&without, std::slice::from_ref(&loaded));
     assert_eq!(
+        plain,
+        proxy::render(&without),
+        "`render(routes)` is `render_with_certificates(routes, &[])`"
+    );
+    assert_eq!(
         plain, unused,
         "a stored certificate no route selects changes nothing"
     );
@@ -1029,12 +1038,10 @@ async fn selection_and_render() {
     assert!(plain.pointer("/apps/tls/certificates").is_none());
 }
 
-/// CONTRACT: the plan names `Proxy::load(routes, certificates)` and says "render, then post" but
-/// not the render function's name or arguments. Today `proxy::render(routes)` takes no
-/// certificates; after P3 this wrapper must call whatever renders the full config for the routes
-/// and the loaded certificates (the plan's `/certs/<id>/...` paths come from `LoadedCertificate`).
-fn render(routes: &[ResolvedRoute], _certificates: &[LoadedCertificate]) -> Value {
-    proxy::render(routes)
+/// The full Caddy config for the routes and the loaded certificates; `proxy::render(routes)`
+/// equals this with no certificates.
+fn render(routes: &[ResolvedRoute], certificates: &[LoadedCertificate]) -> Value {
+    proxy::render_with_certificates(routes, certificates)
 }
 
 fn certificate_pem_chain(leaf: &Leaf, pki: &Pki) -> String {
@@ -1241,19 +1248,25 @@ async fn responder_attempt_key(cluster: &Cluster, api: &V2) -> String {
     attempt.spec.env["NCA_API_KEY"].clone()
 }
 
-async fn custom_role_key(cluster: &Cluster, admin_key: &str, permissions: &[&str]) -> String {
-    // CONTRACT: custom roles are created through the legacy-v1 role routes (no v3 route exists);
-    // `GET /v3/certificates` must then honour `certificates.read`.
+async fn custom_role_key(
+    cluster: &Cluster,
+    admin_key: &str,
+    name: &str,
+    permissions: &[&str],
+) -> String {
+    // Custom roles are created through the legacy-v1 role routes (no v3 route exists). `/v3`
+    // has refused custom-role tokens since 1.1.0, so what a token of such a role gets on the
+    // certificate routes is decided by the same rule as on the registry routes.
     let admin = Admin::tls(cluster.nodes[0].listen(), Some(admin_key));
     admin
         .post(
             "/v1/roles",
-            json!({"name": "cert-reader", "permissions": permissions}),
+            json!({"name": name, "permissions": permissions}),
         )
         .await
         .unwrap();
     admin
-        .post("/v1/tokens", json!({"role": "cert-reader"}))
+        .post("/v1/tokens", json!({"role": name}))
         .await
         .unwrap()["token"]
         .as_str()
@@ -1324,16 +1337,38 @@ async fn authorization_and_secrecy() {
         // CONTRACT: `POST /v3/tokens` accepts the scope `deploy` without an app list.
         let deploy = scoped_credential(&cluster, 0, "deploy").await;
         let infrastructure = scoped_credential(&cluster, 0, "infrastructure").await;
-        let custom = custom_role_key(&cluster, &admin_key, &["certificates.read"]).await;
+        // CONTRACT (frozen record VCERT-004 names the role `certificates.read`; the orchestrator
+        // reports that clause as not observable): `/v3` refuses custom-role tokens since 1.1.0
+        // (`api/v2/scope.rs`) and the plan says the certificate routes behave "like `Registries`".
+        // So the observable requirement is that a `certificates.read` token gets on the two read
+        // routes the SAME status a `registries.read` token gets on `GET /v3/registries`, and that
+        // add and remove are refused.
+        let custom =
+            custom_role_key(&cluster, &admin_key, "cert-reader", &["certificates.read"]).await;
+        let registry_reader = custom_role_key(
+            &cluster,
+            &admin_key,
+            "registry-reader",
+            &["registries.read"],
+        )
+        .await;
+        let registry_status = v3(
+            &api.with_bearer(Some(&registry_reader)),
+            "GET",
+            "/v3/registries",
+        )
+        .send()
+        .await
+        .status;
         let responder = responder_attempt_key(&cluster, &api).await;
         let join = inner_bearer(&cluster.join_token(None, None).await);
         // add, list, get, remove
         vec![
             ("read key", read, [403, 200, 200, 403]),
             (
-                "custom role certificates.read",
+                "custom role certificates.read (same as registries.read on /v3/registries)",
                 custom,
-                [403, 200, 200, 403],
+                [403, registry_status, registry_status, 403],
             ),
             ("deploy key", deploy, [403, 403, 403, 403]),
             ("infrastructure key", infrastructure, [403, 403, 403, 403]),
@@ -1396,6 +1431,8 @@ async fn authorization_and_secrecy() {
             &ident.cert.key_pem,
         )
     };
+    // `api::peer::INGRESS_CERTIFICATE_KEYS_PATH` is `pub(crate)`, so the literal is used; the
+    // request is `IngressCertificateKeysRequest { ids }`, the answer `IngressCertificateKeys`.
     let path = "/peer/v1/ingress-certificate-keys";
     let denied = |result: &Result<Value, nabedra_container_apps::Error>, what: &str| {
         let code = result.as_ref().err().map(|e| e.code);
@@ -1405,8 +1442,8 @@ async fn authorization_and_secrecy() {
             "{what}: a refusal leaks no key"
         );
     };
-    // CONTRACT: the peer route is served by every voter; here node 0 is both a voter and the
-    // ingress machine, and node 1 is a voter that is not ingress.
+    // The peer route is served by every voter; here node 0 is both a voter and the ingress
+    // machine, and node 1 is a voter that is not ingress.
     denied(
         &peer_as(1).post(path, json!({"ids": [served_id]})).await,
         "a machine that is not ingress",
@@ -1526,7 +1563,9 @@ async fn authorization_and_secrecy() {
 fn row_for(id: &str, created_at: Millis, not_after: Millis) -> CertificateRow {
     CertificateRow {
         id: id.into(),
-        fingerprint: vec![0xab; 32],
+        fingerprint: ring::digest::digest(&ring::digest::SHA256, id.as_bytes())
+            .as_ref()
+            .to_vec(),
         domains: vec!["*.mapfre.es".into(), "mapfre.es".into()],
         issuer: ISSUER_ORG.into(),
         key_type: "ecdsa-p256".into(),
