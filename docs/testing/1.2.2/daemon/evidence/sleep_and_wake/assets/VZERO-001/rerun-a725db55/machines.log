@@ -1,0 +1,47 @@
+18:55:29 building nca-vzero-machine:1
+sha256:c7610853e80a3502c6857ed471656c6c5ccfae360404e41ea760e80730d0163b
+a72d270fa589a749b0560bbe3306819c178c53e74ed818dc1d97ae68c8478cfd
+708de44777e72007ce492a23cbe41f5d2db73fbf9df2a0e9dc7ab3ce52e821bb
+Failed to connect to system scope bus via local transport: No such file or directory
+18:55:36 ok after 3s: systemd boot on m1
+2bb9586c3d47bb6947b09ed2ed2fec21ca698e3a12c63b374da3c5f9df0e50f9
+Failed to connect to system scope bus via local transport: No such file or directory
+18:55:40 ok after 3s: systemd boot on m2
+417b631ebd1a66d649a5fd216236a5e6b93e079b5e82b1faf5aacb0902b585df
+Failed to connect to system scope bus via local transport: No such file or directory
+18:55:44 ok after 4s: systemd boot on m3
+26.1.5+dfsg1
+18:55:44 ok after 0s: inner docker on m1
+18:55:44 loading images into m1
+Loaded image: python:3.11-alpine
+Loaded image: caddy:2.10.2
+Loaded image: coredns/coredns:1.13.1
+26.1.5+dfsg1
+18:55:52 ok after 0s: inner docker on m2
+18:55:52 loading images into m2
+Loaded image: python:3.11-alpine
+Loaded image: caddy:2.10.2
+Loaded image: coredns/coredns:1.13.1
+26.1.5+dfsg1
+18:55:59 ok after 0s: inner docker on m3
+18:55:59 loading images into m3
+Loaded image: python:3.11-alpine
+Loaded image: caddy:2.10.2
+Loaded image: coredns/coredns:1.13.1
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+18:56:05 ok after 0s: socket on m1
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+18:56:05 ok after 0s: socket on m2
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+18:56:06 ok after 0s: socket on m3
+The API key is shown once. It is saved as context "vzero" (https://172.31.246.11:7400), now the current context; copy it to other machines with `nca context add vzero --endpoint https://172.31.246.11:7400 --api-key-stdin`.
+token 1cb3370dc495 (join-as-worker); expires 2026-12-13T19:11:08Z; uses left 1; shown once, store it now
+{
+  "machine": "0000000000000002"
+}
+token cd840de672df (join-as-worker); expires 2026-12-13T19:11:09Z; uses left 1; shown once, store it now
+{
+  "machine": "0000000000000003"
+}
+18:56:11 ok after 0s: 3 machines active
+context vzero added (https://172.31.246.11:7400, cluster f361dee7-0a2b-4648-bec7-bff94b153eea)

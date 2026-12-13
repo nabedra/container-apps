@@ -14,6 +14,10 @@ and warning lines of each machine, Caddy's rendered configuration and the pod sa
 token is written to OUTDIR. Exit status: 0 when no observation failed, 1 otherwise, 2 when the machines did not
 come up.
 
+--only-burst runs only the 20-request burst of VZERO-001 (one app, deployed and let to sleep first) and a short
+confirmation (one GET through each ingress machine from zero pods, then zero pods again), and keeps the full
+journal of both ingress machines, Caddy's log, the wake calls and the per-request answers of the burst.
+
 --bootstrap-only brings up the machines, deploys one request-woken app and sends one request through each
 ingress machine, then tears everything down.
 
@@ -280,6 +284,14 @@ def counts(rows):
     return sorted({r[1] for r in rows})
 
 
+def norm_id(x):
+    """A machine id as an integer: `apps.pods` and `nca machines` write the same id differently."""
+    try:
+        return int(str(x), 16)
+    except ValueError:
+        return str(x)
+
+
 # ── the apps ──────────────────────────────────────────────────────────────────────────────────
 
 def app_dict(app, scale, routes=True, env=None, mode="ok", reserved_cpu=0.1, max_runtime=None, connects_to=None, health=True, max_cpu=None):
@@ -308,6 +320,7 @@ class Check:
         self.fast = None  # the fast sampler of the apps under test
         self.slow = None  # vzmin1, the whole run
         self.wake_n = {m: 0 for m in INGRESS}
+        self.burst_window = None  # (start, end) epoch seconds of the 20-request burst, for the journals
         self.t_start = time.time()
 
     def stage(self, record, name, fn):
@@ -455,14 +468,84 @@ class Check:
         ok200 = sum(1 for _, _, _, r in res if r.status == 200)
         intact = sum(1 for _, _, path, r in res if self.served_intact(r, "GET", path, b""))
         pod_names = sorted({str((r.json() or {}).get("pod")) for _, _, _, r in res})
+        wake_new = {m: self.new_wake_lines(m) for m in INGRESS}
+        self.burst_window = (t0 - 2, time.time() + 2)
+        # where the pod was placed, and when it first listed as ready (the machine ids are those of `nca machines`)
+        names = self.machine_names()
+        placed = sorted({names.get(norm_id(p[4]), f"id {p[4]}") for r in rows for p in r[2]})
+        first_ready = next((r[0] for r in rows if any(p[2] for p in r[2])), None)
+        non_hosting = [m for m in INGRESS if m not in placed]
+        per = {}
+        for _, m, _, r in res:
+            per.setdefault(m, []).append(r)
+        per_txt = "; ".join(
+            f"{m}: statuses {sorted({r.status for r in rs})}, answer times {min(r.secs for r in rs):.2f} to {max(r.secs for r in rs):.2f} s" for m, rs in sorted(per.items()))
+        calls = {m: [re.sub(r"^.*?wake call", "wake call", l) for l in wake_new[m]] for m in INGRESS}
+        with open(os.path.join(o.outdir, "burst-requests.txt"), "w") as f:
+            f.write("# i machine sent_at(UTC) status seconds retry_after pod\n")
+            for i, m, path, r in sorted(res, key=lambda x: (x[1], x[3].t1)):
+                f.write(f"{i} {m} {utc(r.t0)} {r.status} {r.secs:.3f} {r.headers.get('retry-after', '-')} {(r.json() or {}).get('pod')} {r.error or ''}\n")
+        o.say(f"BURST pod placement {placed}; machines id->name {names}; first listed ready {utc(first_ready) if first_ready else None}; "
+              f"ingress machines not hosting the pod {non_hosting}; {per_txt}")
         for m in INGRESS:
-            self.new_wake_lines(m)
+            for l in calls[m]:
+                o.say(f"BURST wake call on {m}: {l}")
         o.obs(R, "20 requests at once from zero pods", "app at zero pods before; all 20 answered 200 and apps.pods never lists more than one pod",
               f"zero before: {bool(zero)}; {ok200}/20 answered 200, {intact}/20 intact; {len(rows)} samples of apps.pods every 0.1 s from {utc(t0)}: counts seen {counts(rows)}, maximum {mx_pods}; "
-              f"pod ids seen {ids}; answering pods {pod_names}; slowest {max(r.secs for _, _, _, r in res):.2f} s",
+              f"pod ids seen {ids}; answering pods {pod_names}; slowest {max(r.secs for _, _, _, r in res):.2f} s; "
+              f"pod placed on {placed}, first listed ready {utc(first_ready) if first_ready else None}, ingress machines not hosting it {non_hosting}; {per_txt}; "
+              f"wake calls: " + ", ".join(f"{m} {len(calls[m])}" for m in INGRESS),
               "pass" if zero and ok200 == 20 and intact == 20 and mx_pods == 1 else "fail")
         samp.rows["vzweb"] and open(os.path.join(o.outdir, "burst-pod-samples.txt"), "w").write(
             "".join(f"{utc(t)} {n} {pods}\n" for t, n, pods in samp.rows["vzweb"]))
+
+    def machine_names(self):
+        """Machine id (as an integer) -> m1/m2/m3, from `nca machines` and the known addresses."""
+        rc, so, _ = self.cl.nca("machines")
+        names = {}
+        try:
+            for it in json.loads(so)["items"]:
+                ip = it.get("address", "").split(":")[0]
+                for m, a in IPS.items():
+                    if a == ip:
+                        names[norm_id(it.get("id"))] = m
+        except (ValueError, KeyError):
+            pass
+        return names
+
+    def confirm(self):
+        """Short confirmation on the final binary, not a sentence of the record: one GET through each ingress machine
+        from zero pods is answered 200 by the pod, and the app reaches zero pods again within 120 s with `sleeping`."""
+        o, cl = self.out, self.cl
+        R = "VZERO-001"
+        z0 = self.wait_zero("vzweb", 180, time.time())
+        o.say(f"CONFIRM: the app is at zero pods {z0 if z0 is None else round(z0, 1)} s after the end of the burst")
+        for m in INGRESS:
+            zero = cl.pods("vzweb") == []
+            path = f"/confirm/{m}"
+            r = self.wake_request(m, "vzweb", "GET", path, None, 90)
+            pods = self.pods_now("vzweb")
+            new = self.new_wake_lines(m)
+            zt = self.wait_zero("vzweb", 150, r.t1)
+            st = self.sleeping_message("vzweb")
+            o.obs(R, f"confirmation: GET through {m} from zero pods, then zero pods again", "zero before; 200 from the pod, intact; one pod listed; zero pods within 120 s of the response with sleeping in apps.status",
+                  f"zero before: {zero}; {r.short()}; intact {self.served_intact(r, 'GET', path, None)}; apps.pods right after: {[(p['id'], p['state'], p['ready'], p.get('machine_id')) for p in pods]}; "
+                  f"wake call lines on {m}: {[re.sub(r'^.*?wake call', 'wake call', l) for l in new]}; "
+                  + (f"zero pods {zt:.1f} s after the response; status message {(st or {}).get('message')!r}" if zt is not None else "not at zero pods in 150 s"),
+                  "pass" if zero and self.served_intact(r, "GET", path, None) and len(pods) == 1 and zt is not None and zt <= 120 and "sleeping" in ((st or {}).get("message") or "") else "fail")
+
+    def only_burst(self):
+        """Deploy vzweb, wait for it to sleep, send the 20-request burst once, then the short confirmation."""
+        o, cl = self.out, self.cl
+        t0 = time.time()
+        rc, _, _ = cl.deploy([app_dict("vzweb", (0, 3, COOLDOWN))], "vzweb")
+        pods = self.pods_now("vzweb")
+        o.obs("VZERO-001", "deploy: one pod runs", "deploy rc 0 and one ready pod", f"rc {rc} after {time.time() - t0:.1f} s; pods {[(p['id'], p['state'], p['ready'], p.get('machine_id')) for p in pods]}",
+              "pass" if rc == 0 and len(pods) == 1 else "fail")
+        z = self.wait_zero("vzweb", 150, t0)
+        o.obs("VZERO-001", "the idle app reaches zero pods", "zero pods with no request", f"{z:.1f} s after the start of the deploy command" if z else "not at zero in 150 s", "pass" if z else "fail")
+        self.stage("VZERO-001", "20 requests at once", self.burst)
+        self.stage("VZERO-001", "confirmation", self.confirm)
 
     def no_start_block(self):
         """vzstop (stopped), vzexp (max_runtime expired), vzzero (scale=0) and vzslow (never ready): one request each,
@@ -754,7 +837,7 @@ class Check:
 
 # ── evidence from the machines ──────────────────────────────────────────────────────────────────
 
-def collect(out, cl, outdir):
+def collect(out, cl, outdir, burst_window=None):
     for m in IPS:
         try:
             rc, so, _ = cl.mx(m, "sh", "-c", "journalctl -u nca --no-pager -o short-iso | grep -E 'wake call|WARN|ERROR' | tail -n 4000", timeout=180)
@@ -779,6 +862,47 @@ def collect(out, cl, outdir):
                             f.write(out.redact(lg))
         except Exception:  # noqa: BLE001
             out.say(f"collect {m}: {traceback.format_exc()}")
+    if burst_window:
+        collect_burst(out, cl, outdir, burst_window)
+
+
+def collect_burst(out, cl, outdir, window):
+    """The full daemon journal and Caddy's log of both ingress machines, and the part of each inside the burst window
+    (from 2 s before the first request to 2 s after the samples ended), with every `wake call` line of the window."""
+    iso = lambda t: datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")
+    lo, hi = iso(window[0]), iso(window[1])
+    for m in INGRESS:
+        try:
+            rc, journal, _ = cl.mx(m, "sh", "-c", "journalctl -u nca --no-pager -o short-iso-precise", timeout=300)
+            journal = out.redact(journal)
+            lines = journal.splitlines()
+            inside = [l for l in lines if lo <= l[:26] <= hi]
+            with open(os.path.join(outdir, f"daemon-journal-full-{m}.log"), "w") as f:
+                f.write(journal)
+            with open(os.path.join(outdir, f"daemon-journal-burst-window-{m}.log"), "w") as f:
+                f.write(f"# journalctl -u nca -o short-iso-precise, lines from {lo} to {hi} UTC, {len(inside)} of {len(lines)} lines\n" + "\n".join(inside) + "\n")
+            with open(os.path.join(outdir, f"wake-calls-{m}.txt"), "w") as f:
+                f.write(f"# every `wake call` line of {m} (the first three are not the burst); the burst window is {lo} to {hi} UTC\n")
+                for l in lines:
+                    if "wake call" in l:
+                        f.write(("BURST " if lo <= l[:26] <= hi else "      ") + l + "\n")
+            rc, lg, _ = cl.mx(m, "sh", "-c", "docker logs nca-caddy 2>&1", timeout=120)
+            lg = out.redact(lg)
+            with open(os.path.join(outdir, f"caddy-log-full-{m}.txt"), "w") as f:
+                f.write(lg)
+            keep = []
+            for l in lg.splitlines():
+                try:
+                    ts = json.loads(l).get("ts")
+                except (ValueError, AttributeError):
+                    ts = None
+                if isinstance(ts, (int, float)) and window[0] <= ts <= window[1]:
+                    keep.append(l)
+            with open(os.path.join(outdir, f"caddy-log-burst-window-{m}.txt"), "w") as f:
+                f.write(f"# docker logs nca-caddy on {m}, lines whose `ts` is in {lo} to {hi} UTC (epoch {window[0]:.3f} to {window[1]:.3f}): {len(keep)} of {len(lg.splitlines())} lines\n")
+                f.write("\n".join(keep) + "\n")
+        except Exception:  # noqa: BLE001
+            out.say(f"collect_burst {m}: {traceback.format_exc()}")
 
 
 # ── main ─────────────────────────────────────────────────────────────────────────────────────
@@ -790,6 +914,8 @@ def main():
     ap.add_argument("--bootstrap-only", dest="boot", action="store_true")
     ap.add_argument("--keep-work", action="store_true")
     ap.add_argument("--only-cpu", action="store_true", help="deploy only the CPU app and run only its observation")
+    ap.add_argument("--only-burst", dest="only_burst", action="store_true",
+                    help="deploy the wake app, let it sleep, send the 20-request burst once, then a GET through each ingress machine; keep the journals of the ingress machines")
     a = ap.parse_args()
     nca_bin = os.path.abspath(a.nca_bin)
     outdir = os.path.abspath(a.outdir)
@@ -827,6 +953,8 @@ def main():
                 ck.wake_request(m, "vzweb", "GET", "/boot", None, 60)
         elif a.only_cpu:
             ck.stage("VZERO-002", "busy CPU", ck.only_cpu)
+        elif a.only_burst:
+            ck.stage("VZERO-001", "burst and confirmation", ck.only_burst)
         else:
             ck.stage("VZERO-001", "VZERO-001", ck.vzero001)
             ck.stage("VZERO-002", "VZERO-002", ck.vzero002)
@@ -837,7 +965,7 @@ def main():
     finally:
         if ck is not None:
             try:
-                collect(out, ck.cl, outdir)
+                collect(out, ck.cl, outdir, ck.burst_window)
             except Exception:  # noqa: BLE001
                 out.say(traceback.format_exc())
         for s in (ck.fast if ck else None, ck.slow if ck else None):

@@ -1,0 +1,12 @@
+# every `wake call` line of m2 (the first three are not the burst); the burst window is 2026-12-13T18:57:21.960432 to 2026-12-13T18:57:38.882452 UTC
+BURST 2026-12-13T18:57:33.756097+00:00 m2 nca[316]: 2026-12-13T18:57:33.756000Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="started" waited_ms=9783
+BURST 2026-12-13T18:57:33.756097+00:00 m2 nca[316]: 2026-12-13T18:57:33.756000Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=9766
+BURST 2026-12-13T18:57:33.756716+00:00 m2 nca[316]: 2026-12-13T18:57:33.756190Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="started" waited_ms=9776
+BURST 2026-12-13T18:57:33.756716+00:00 m2 nca[316]: 2026-12-13T18:57:33.756191Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=9765
+BURST 2026-12-13T18:57:33.756716+00:00 m2 nca[316]: 2026-12-13T18:57:33.756226Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=9768
+BURST 2026-12-13T18:57:33.756716+00:00 m2 nca[316]: 2026-12-13T18:57:33.756260Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=9765
+BURST 2026-12-13T18:57:33.756716+00:00 m2 nca[316]: 2026-12-13T18:57:33.756305Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=9767
+BURST 2026-12-13T18:57:33.756716+00:00 m2 nca[316]: 2026-12-13T18:57:33.756328Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=9764
+BURST 2026-12-13T18:57:33.756716+00:00 m2 nca[316]: 2026-12-13T18:57:33.756332Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=9769
+BURST 2026-12-13T18:57:33.756716+00:00 m2 nca[316]: 2026-12-13T18:57:33.756358Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=9768
+      2026-12-13T19:00:01.250869+00:00 m2 nca[316]: 2026-12-13T19:00:01.250726Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="started" waited_ms=7454
