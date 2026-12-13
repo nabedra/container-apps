@@ -1665,7 +1665,7 @@ import inspect  # noqa: E402
 
 PLAN_DIR = REPO_ROOT / "plans" / "1.1.0"
 # qualified name in the plan -> path from a Cluster ("" for the Cluster itself)
-OWNERS = {"cluster": "", "apps": "apps", "machines": "machines", "secrets": "secrets", "registries": "registries", "images": "images",
+OWNERS = {"cluster": "", "apps": "apps", "machines": "machines", "secrets": "secrets", "registries": "registries", "certificates": "certificates", "images": "images",
           "connections": "connections", "volumes": "volumes", "crons": "crons", "runs": "crons.runs", "tokens": "tokens",
           "usage": "usage", "prices": "prices", "webhooks": "webhooks"}
 # plan text that is not a public signature of this SDK: ``Event.from_env`` is shown inside a webhook handler example, as
@@ -1822,8 +1822,8 @@ class SurfaceFromPlanTests(unittest.TestCase):
 RECORD_NAMES = {
     "Cluster", "App", "PodSpec", "Autoscale", "Metric", "Route", "Handler", "Volume", "Connection", "Cron", "Webhook", "Secret",
     "PriceSheet", "Price", "Deployment", "DeploymentStatus", "Change", "Revision", "AppStatus", "Pod", "Machine", "Event", "Delivery",
-    "Watch", "Token", "SecretInfo", "RegistryInfo", "VolumeStatus", "CronRun", "UsageRow", "CostRow", "ClusterStatus", "ClusterResources",
-    "Quantity", "Metrics", "Log", "CheckResult", "AppCollection", "MachineCollection", "SecretCollection", "RegistryCollection",
+    "Watch", "Token", "SecretInfo", "RegistryInfo", "Certificate", "VolumeStatus", "CronRun", "UsageRow", "CostRow", "ClusterStatus", "ClusterResources",
+    "Quantity", "Metrics", "Log", "CheckResult", "AppCollection", "MachineCollection", "SecretCollection", "RegistryCollection", "CertificateCollection",
     "ImageCollection", "ConnectionCollection", "VolumeCollection", "CronCollection", "CronRunCollection", "TokenCollection",
     "UsageCollection", "PriceCollection", "WebhookCollection", "ContainerAppsError", "ValidationError", "AuthenticationError",
     "ForbiddenError", "NotFoundError", "ConflictError", "UnavailableError", "TransportError", "UnknownOutcomeError", "TimeoutError",
