@@ -1,0 +1,215 @@
+[
+ {
+  "case": "crash",
+  "attempt": 1,
+  "run": "hr-a335c5708d4584f9",
+  "machine": "m2",
+  "trigger_ns": 1797165832641838302,
+  "trigger_at": "12:43:52.641Z",
+  "observed_end_ns": 1797165832813692245,
+  "observed_end_at": "12:43:52.813Z",
+  "observed_end_arrival_ns": 1797165832814515020,
+  "exit_code": "137",
+  "first_refused_at": "12:43:53.234Z",
+  "first_refused_by": "m1",
+  "first_refused_status": 401,
+  "refused_after_trigger_ms": 592.4,
+  "refused_after_observed_end_ms": 420.5,
+  "limit_ms": 5000,
+  "per_voter": {
+   "m1": {
+    "last_accepted_after_trigger_ms": 437.7,
+    "first_refused_after_trigger_ms": 592.4,
+    "first_refused_status": 401,
+    "answers": 74
+   },
+   "m2": {
+    "last_accepted_after_trigger_ms": 438.0,
+    "first_refused_after_trigger_ms": 593.4,
+    "first_refused_status": 401,
+    "answers": 74
+   },
+   "m4": {
+    "last_accepted_after_trigger_ms": 438.1,
+    "first_refused_after_trigger_ms": 592.9,
+    "first_refused_status": 401,
+    "answers": 74
+   }
+  },
+  "answers_that_accepted_after_first_refusal": [],
+  "real_writes_sent": 15,
+  "real_writes_accepted_after_observed_end": [
+   {
+    "sent_after_end_ms": 126.4,
+    "status": 201
+   }
+  ],
+  "real_writes_accepted_after_first_refusal": 0,
+  "handler_reaching_probes_accepted_after_observed_end": 6,
+  "probe_answers": 270,
+  "within_limit_of_observed_end": true,
+  "within_limit_of_trigger": true
+ },
+ {
+  "case": "timeout kill",
+  "attempt": 2,
+  "run": "hr-a335c5708d4584f9",
+  "machine": "m2",
+  "trigger_ns": 1797165916983740128,
+  "trigger_at": "12:45:16.983Z",
+  "observed_end_ns": 1797165916983740128,
+  "observed_end_at": "12:45:16.983Z",
+  "observed_end_arrival_ns": 1797165916985106537,
+  "exit_code": "137",
+  "first_refused_at": "12:45:15.866Z",
+  "first_refused_by": "m2",
+  "first_refused_status": 401,
+  "refused_after_trigger_ms": -1117.5,
+  "refused_after_observed_end_ms": -1117.5,
+  "limit_ms": 5000,
+  "per_voter": {
+   "m1": {
+    "last_accepted_after_trigger_ms": -1272.2,
+    "first_refused_after_trigger_ms": -1117.2,
+    "first_refused_status": 401,
+    "answers": 66
+   },
+   "m2": {
+    "last_accepted_after_trigger_ms": -1272.5,
+    "first_refused_after_trigger_ms": -1117.5,
+    "first_refused_status": 401,
+    "answers": 66
+   },
+   "m4": {
+    "last_accepted_after_trigger_ms": -1272.2,
+    "first_refused_after_trigger_ms": -1116.9,
+    "first_refused_status": 401,
+    "answers": 66
+   }
+  },
+  "answers_that_accepted_after_first_refusal": [],
+  "real_writes_sent": 95,
+  "real_writes_accepted_after_observed_end": [],
+  "real_writes_accepted_after_first_refusal": 0,
+  "handler_reaching_probes_accepted_after_observed_end": 0,
+  "probe_answers": 3120,
+  "within_limit_of_observed_end": true,
+  "within_limit_of_trigger": true
+ },
+ {
+  "case": "authority failover",
+  "attempt": 3,
+  "run": "hr-a335c5708d4584f9",
+  "machine": "m2",
+  "trigger_ns": 1797165924328382544,
+  "trigger_at": "12:45:24.328Z",
+  "observed_end_ns": 1797165928831747555,
+  "observed_end_at": "12:45:28.831Z",
+  "observed_end_arrival_ns": 1797165928832319805,
+  "exit_code": "137",
+  "first_refused_at": "12:45:27.751Z",
+  "first_refused_by": "m4",
+  "first_refused_status": 401,
+  "refused_after_trigger_ms": 3423.3,
+  "refused_after_observed_end_ms": -1080.1,
+  "limit_ms": 5000,
+  "per_voter": {
+   "m1": {
+    "last_accepted_after_trigger_ms": -34.2,
+    "first_refused_after_trigger_ms": null,
+    "first_refused_status": null,
+    "answers": 26
+   },
+   "m2": {
+    "last_accepted_after_trigger_ms": 3269.3,
+    "first_refused_after_trigger_ms": 3423.6,
+    "first_refused_status": 401,
+    "answers": 122
+   },
+   "m4": {
+    "last_accepted_after_trigger_ms": 3269.2,
+    "first_refused_after_trigger_ms": 3423.3,
+    "first_refused_status": 401,
+    "answers": 122
+   }
+  },
+  "answers_that_accepted_after_first_refusal": [],
+  "real_writes_sent": 17,
+  "real_writes_accepted_after_observed_end": [],
+  "real_writes_accepted_after_first_refusal": 0,
+  "handler_reaching_probes_accepted_after_observed_end": 0,
+  "probe_answers": 412,
+  "authority": {
+   "leader_killed": "m1",
+   "attempt_machine": "m2",
+   "attempt_on_killed_controller": false,
+   "new_leader_observed_ms_after_kill": 3306.7,
+   "new_leader": "0000000000000004",
+   "seen_by": "m2",
+   "old_key_refused_ms_after_new_leader_observed": 116.6,
+   "old_container_died_ms_after_kill": 4503.4,
+   "old_container_state_after_refusal": null
+  },
+  "within_limit_of_observed_end": true,
+  "within_limit_of_trigger": true
+ },
+ {
+  "case": "clean exit",
+  "attempt": 4,
+  "run": "hr-a335c5708d4584f9",
+  "machine": "m2",
+  "trigger_ns": 1797165939619544226,
+  "trigger_at": "12:45:39.619Z",
+  "observed_end_ns": 1797165940227628543,
+  "observed_end_at": "12:45:40.227Z",
+  "observed_end_arrival_ns": 1797165940228567815,
+  "exit_code": "0",
+  "first_refused_at": "12:45:41.163Z",
+  "first_refused_by": "m2",
+  "first_refused_status": 401,
+  "refused_after_trigger_ms": 1544.1,
+  "refused_after_observed_end_ms": 936.0,
+  "limit_ms": 5000,
+  "per_voter": {
+   "m1": {
+    "last_accepted_after_trigger_ms": 1390.7,
+    "first_refused_after_trigger_ms": 1544.4,
+    "first_refused_status": 401,
+    "answers": 86
+   },
+   "m2": {
+    "last_accepted_after_trigger_ms": 1390.6,
+    "first_refused_after_trigger_ms": 1544.1,
+    "first_refused_status": 401,
+    "answers": 86
+   },
+   "m4": {
+    "last_accepted_after_trigger_ms": 1390.7,
+    "first_refused_after_trigger_ms": 1544.6,
+    "first_refused_status": 401,
+    "answers": 86
+   }
+  },
+  "answers_that_accepted_after_first_refusal": [],
+  "real_writes_sent": 18,
+  "real_writes_accepted_after_observed_end": [
+   {
+    "sent_after_end_ms": 133.0,
+    "status": 201
+   },
+   {
+    "sent_after_end_ms": 399.1,
+    "status": 201
+   },
+   {
+    "sent_after_end_ms": 671.2,
+    "status": 201
+   }
+  ],
+  "real_writes_accepted_after_first_refusal": 0,
+  "handler_reaching_probes_accepted_after_observed_end": 15,
+  "probe_answers": 420,
+  "within_limit_of_observed_end": true,
+  "within_limit_of_trigger": true
+ }
+]

@@ -79,6 +79,19 @@ def job(name, events, infrastructure=True, delay=1, **options):
                command=["sleep", str(delay)], **options)
 
 
+def dispatched(http, job, event):
+    """Wait until the designated job has started an attempt for the event, before the request is answered.
+
+    A request that is answered first makes the responder's run obsolete: the daemon skips it without an
+    attempt, which is correct but would leave the helper's count of successful runs short."""
+    def started():
+        run = next((r for r in http.ok("GET", f"runs?job_id={job}")["items"]
+                    if r["event_id"] == event["id"]), None)
+        return run is not None and bool(run["attempts"])
+
+    poll(started, 25)
+
+
 def lifecycle_refusals(http, prefix, provider, volume, stage):
     assert http.ok("GET", f"volumes/{volume['volume_id']}") == volume
     for action, operation in [
@@ -168,7 +181,8 @@ def main():
         assert http.ok("GET", f"volumes/{volume}") == attached
         emit("coverage-preserving update retained live volume", deployment=change["id"], volume=volume)
         http.ok("DELETE", f"apps/{disk.id}")
-        _, detach = open_operation(http, disk.id, "detach")
+        detach_event, detach = open_operation(http, disk.id, "detach")
+        dispatched(http, driver, detach_event)
         provider.release(machine, volume)
         http.ok("POST", f"volumes/{detach['request_id']}:done", {})
         retained = http.ok("GET", f"volumes/{volume}")
@@ -177,7 +191,8 @@ def main():
             poll(lambda: len(http.ok("GET", f"runs?job_id={name}&state=succeeded")["items"]) >= 2, 25)
         lifecycle_refusals(http, p, driver, retained, "retained volume")
         http.ok("DELETE", f"volumes/{volume}")
-        _, delete = open_operation(http, disk.id, "delete")
+        delete_event, delete = open_operation(http, disk.id, "delete")
+        dispatched(http, driver, delete_event)
         http.ok("POST", f"volumes/{delete['request_id']}:done", {})
         assert http.call("GET", f"volumes/{volume}")[0] == 404
         poll(lambda: not http.ok("GET", f"runs?job_id={observer}&state=pending")["items"]
