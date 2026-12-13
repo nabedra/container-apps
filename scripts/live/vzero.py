@@ -264,7 +264,7 @@ class Sampler(threading.Thread):
                 t = time.time()
                 items = self.cl.pods(a)
                 if items is not None:
-                    self.rows[a].append((t, len(items), [(f"{p.get('id')}@{p.get('created_at')}", p.get("state"), p.get("ready"), p.get("cpu_usage")) for p in items]))
+                    self.rows[a].append((t, len(items), [(f"{p.get('id')}@{p.get('created_at')}", p.get("state"), p.get("ready"), p.get("cpu_usage"), p.get("machine_id")) for p in items]))
             self.stop_flag.wait(self.interval)
 
     def stop(self):
@@ -282,7 +282,7 @@ def counts(rows):
 
 # ── the apps ──────────────────────────────────────────────────────────────────────────────────
 
-def app_dict(app, scale, routes=True, env=None, mode="ok", reserved_cpu=0.1, max_runtime=None, connects_to=None, health=True):
+def app_dict(app, scale, routes=True, env=None, mode="ok", reserved_cpu=0.1, max_runtime=None, connects_to=None, health=True, max_cpu=None):
     sys.path.insert(0, os.path.join(ROOT, "sdk", "python", "src"))
     from nabedra_container_apps import App, Autoscale, Route
 
@@ -290,7 +290,7 @@ def app_dict(app, scale, routes=True, env=None, mode="ok", reserved_cpu=0.1, max
         lo, hi, cooldown = scale
         scale = Autoscale(min=lo, max=hi, scale_down_cooldown=cooldown)
     spec = App(
-        app, image=IMAGE, port=8080, health="/healthz" if health else None, reserved_cpu=reserved_cpu, reserved_memory="64Mi",
+        app, image=IMAGE, port=8080, health="/healthz" if health else None, reserved_cpu=reserved_cpu, max_cpu=max_cpu, reserved_memory="64Mi",
         scale=scale, command=["python", "-u", "-c", SERVER_CODE], env={"VZ_VALUE": env or "one", "VZ_MODE": mode},
         routes=[Route(route_host(app), https=False)] if routes else [], max_runtime=max_runtime, connects_to=connects_to,
     ).to_dict()
@@ -627,7 +627,7 @@ class Check:
         self.fast.start()
         # 1. deploy, no request, zero pods 30 to 120 s later, status sleeping
         t0 = time.time()
-        rc, _, _ = cl.deploy([app_dict("vzsleep", (0, 3, COOLDOWN)), app_dict("vzcpu", (0, 1, COOLDOWN), reserved_cpu=0.25)], "sleep")
+        rc, _, _ = cl.deploy([app_dict("vzsleep", (0, 3, COOLDOWN)), app_dict("vzcpu", (0, 1, COOLDOWN), reserved_cpu=0.25, max_cpu=1.0)], "sleep")
         t1 = time.time()
         zs = {}
         for a in ("vzsleep", "vzcpu"):
@@ -648,6 +648,16 @@ class Check:
         self.stage(R, "busy CPU", self.cpu_busy)
         # 5. control
         self.stage(R, "control min=1", self.min1_control)
+
+    def only_cpu(self):
+        o, cl = self.out, self.cl
+        self.fast = Sampler(cl, ["vzcpu"], 1.0)
+        self.fast.start()
+        t0 = time.time()
+        rc, _, _ = cl.deploy([app_dict("vzcpu", (0, 1, COOLDOWN), reserved_cpu=0.25, max_cpu=1.0)], "cpu")
+        z = wait_for(lambda: cl.pods("vzcpu") == [], 150, 0.5)
+        o.say(f"vzcpu deployed (rc {rc}) and asleep after {time.time() - t0:.1f} s: {bool(z)}")
+        self.cpu_busy()
 
     def steady(self):
         o, cl = self.out, self.cl
@@ -739,7 +749,7 @@ class Check:
               f"{len(rows)} samples every 2 s over {span:.0f} s ({utc(rows[0][0]) if rows else None} to {utc(rows[-1][0]) if rows else None}); counts {counts(rows)}; samples not equal to one {bad[:5]}; pod ids {ids}",
               "pass" if rows and not bad and len(ids) == 1 else "fail")
         o.obs(R, "missing activity sample from one ingress machine (simulated cluster)", "covered by daemon/tests/v3_wake.rs, not observed here",
-              "not observed in this live check", True, "info")
+              "not observed in this live check", "info")
 
 
 # ── evidence from the machines ──────────────────────────────────────────────────────────────────
@@ -763,7 +773,7 @@ def collect(out, cl, outdir):
                 with open(os.path.join(outdir, f"caddy-config-{m}.json"), "w") as f:
                     f.write(out.redact(cfg))
                 for n in names:
-                    if "caddy" in n.lower():
+                    if n == "nca-caddy":
                         rc, lg, _ = cl.mx(m, "sh", "-c", f"docker logs --tail 400 {n} 2>&1 | tail -n 400", timeout=120)
                         with open(os.path.join(outdir, f"caddy-log-{m}.txt"), "w") as f:
                             f.write(out.redact(lg))
@@ -779,6 +789,7 @@ def main():
     ap.add_argument("outdir")
     ap.add_argument("--bootstrap-only", dest="boot", action="store_true")
     ap.add_argument("--keep-work", action="store_true")
+    ap.add_argument("--only-cpu", action="store_true", help="deploy only the CPU app and run only its observation")
     a = ap.parse_args()
     nca_bin = os.path.abspath(a.nca_bin)
     outdir = os.path.abspath(a.outdir)
@@ -814,6 +825,8 @@ def main():
             rc, _, _ = cl.deploy([app_dict("vzweb", (0, 3, COOLDOWN))], "boot")
             for m in INGRESS:
                 ck.wake_request(m, "vzweb", "GET", "/boot", None, 60)
+        elif a.only_cpu:
+            ck.stage("VZERO-002", "busy CPU", ck.only_cpu)
         else:
             ck.stage("VZERO-001", "VZERO-001", ck.vzero001)
             ck.stage("VZERO-002", "VZERO-002", ck.vzero002)
