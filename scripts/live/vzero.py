@@ -310,6 +310,14 @@ class Check:
         self.wake_n = {m: 0 for m in INGRESS}
         self.t_start = time.time()
 
+    def stage(self, record, name, fn):
+        """A stage that raises is one failed observation; the next stage still runs."""
+        try:
+            fn()
+        except Exception as e:  # noqa: BLE001
+            self.out.say(traceback.format_exc())
+            self.out.obs(record, name, "(stage completes)", f"{type(e).__name__}: {e}", "fail")
+
     # -- helpers
     def new_wake_lines(self, m):
         lines = self.cl.wake_lines(m)
@@ -393,17 +401,17 @@ class Check:
                       f"{z:.1f} s after the response" if z else "not at zero pods in 180 s", "info" if z else "fail")
 
         # 3. twenty requests at once from zero pods
-        self.burst()
+        self.stage(R, "20 requests at once", self.burst)
         # 4. stopped, expired, scale=0; 5. a pod that never becomes ready (concurrently: each window is 30 s or more)
-        self.no_start_block()
+        self.stage(R, "stopped, expired, scale=0 and never-ready apps", self.no_start_block)
         # 6. fifty requests with a ready pod, then the ingress daemon stopped
-        self.ready_pod_path()
+        self.stage(R, "50 requests with a ready pod and the stopped ingress daemon", self.ready_pod_path)
         # 7. the two invalid deploys
-        self.invalid_deploys()
+        self.stage(R, "the two invalid deploys", self.invalid_deploys)
         # 8. redeploy the sleeping app with a changed environment variable
-        self.redeploy_env()
+        self.stage(R, "redeploy with a changed environment variable", self.redeploy_env)
         # 9. control
-        self.control_min1()
+        self.stage(R, "control min=1", self.control_min1)
 
     def deploy_others(self):
         o, cl = self.out, self.cl
@@ -446,7 +454,7 @@ class Check:
         ids = sorted({p[0] for r in rows for p in r[2]})
         ok200 = sum(1 for _, _, _, r in res if r.status == 200)
         intact = sum(1 for _, _, path, r in res if self.served_intact(r, "GET", path, b""))
-        pod_names = sorted({(r.json() or {}).get("pod") for _, _, _, r in res})
+        pod_names = sorted({str((r.json() or {}).get("pod")) for _, _, _, r in res})
         for m in INGRESS:
             self.new_wake_lines(m)
         o.obs(R, "20 requests at once from zero pods", "app at zero pods before; all 20 answered 200 and apps.pods never lists more than one pod",
@@ -545,7 +553,7 @@ class Check:
         rc2, so2, se2 = cl.mx(m, "systemctl", "start", "nca", timeout=120)
         o.say(f"systemctl start nca on {m}: rc {rc2}")
         o.obs(R, "route served while the ingress daemon is stopped", "after systemctl stop nca on the ingress machine (Caddy and CoreDNS running), the route answers 200",
-              f"daemon {active.strip()} after stop (rc {rc}); 6 requests through {m} over 10 s: statuses {[r.status for r in rs]}, served by pods {sorted({(r.json() or {}).get('pod') for r in rs})}; restart rc {rc2}",
+              f"daemon {active.strip()} after stop (rc {rc}); 6 requests through {m} over 10 s: statuses {[r.status for r in rs]}, served by pods {sorted({str((r.json() or {}).get('pod')) for r in rs})}; restart rc {rc2}",
               "pass" if active.strip() != "active" and ok == 6 else "fail")
         up = wait_for(lambda: (cl.machines_active() or {}).get(IPS[m]) == "active", 120, 3)
         o.say(f"{m} active again: {bool(up)} after {time.time() - ts:.0f} s since the stop")
@@ -633,13 +641,13 @@ class Check:
                   f"status {({k: st.get(k) for k in ('desired_pods', 'ready_pods', 'state', 'message')} if st else None)} ({lag:.1f} s later)" if z else f"not at zero pods in 150 s; status {st}",
                   "pass" if z and 30 <= zs[a] <= 120 and st and "sleeping" in (st.get("message") or "") else "fail")
         # 2. one request every 10 s for 3 minutes: exactly one pod
-        self.steady()
+        self.stage(R, "steady requests", self.steady)
         # 3. hold-open request
-        self.hold_open()
+        self.stage(R, "held request", self.hold_open)
         # 4. busy CPU
-        self.cpu_busy()
+        self.stage(R, "busy CPU", self.cpu_busy)
         # 5. control
-        self.min1_control()
+        self.stage(R, "control min=1", self.min1_control)
 
     def steady(self):
         o, cl = self.out, self.cl
@@ -807,14 +815,18 @@ def main():
             for m in INGRESS:
                 ck.wake_request(m, "vzweb", "GET", "/boot", None, 60)
         else:
-            ck.vzero001()
-            ck.vzero002()
-        collect(out, cl, outdir)
+            ck.stage("VZERO-001", "VZERO-001", ck.vzero001)
+            ck.stage("VZERO-002", "VZERO-002", ck.vzero002)
     except Exception:  # noqa: BLE001
         out.say(traceback.format_exc())
         out.obs("SETUP", "the check runs to its end", "no exception", traceback.format_exc().strip().splitlines()[-1], "fail")
         code = code or 1
     finally:
+        if ck is not None:
+            try:
+                collect(out, ck.cl, outdir)
+            except Exception:  # noqa: BLE001
+                out.say(traceback.format_exc())
         for s in (ck.fast if ck else None, ck.slow if ck else None):
             if s is not None and s.is_alive():
                 s.stop()
