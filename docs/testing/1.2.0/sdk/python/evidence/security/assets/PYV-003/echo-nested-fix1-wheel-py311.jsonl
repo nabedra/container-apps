@@ -1,0 +1,64 @@
+{"event": "installed SDK", "version": "1.2.0", "python": "3.11.18", "ssl": "OpenSSL 3.5.9 29 Sep 2026", "package": "/home/dev/nca120p/pyv003f-run/work/venvfix1-3.11/lib/python3.11/site-packages/nabedra_container_apps/__init__.py"}
+{"event": "probe", "target": "secret value", "form": "escaped twice (ascii, ascii)=escaped twice (ascii, unicode)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "secret value", "form": "escaped twice (unicode, ascii)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "secret value", "form": "escaped twice (unicode, unicode)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "secret value", "form": "escaped three times (ascii)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "secret value", "form": "escaped three times (unicode)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "secret value", "form": "percent-encoded after escaping twice", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "secret value", "form": "python repr text", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "secret value", "form": "json of python repr text", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "secret value", "form": "request body, raw", "leaked": false, "error": "ValidationError"}
+{"event": "probe", "target": "secret value", "form": "request body, escaped once", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "secret value", "form": "request body, escaped twice", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "secret value", "form": "request body, percent-encoded", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "secret value", "form": "request body, escaped once then percent-encoded", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "registry password", "form": "escaped twice (ascii, ascii)=escaped twice (ascii, unicode)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "registry password", "form": "escaped twice (unicode, ascii)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "registry password", "form": "escaped twice (unicode, unicode)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "registry password", "form": "escaped three times (ascii)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "registry password", "form": "escaped three times (unicode)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "registry password", "form": "percent-encoded after escaping twice", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "registry password", "form": "python repr text", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "registry password", "form": "json of python repr text", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "registry password", "form": "request body, raw", "leaked": false, "error": "ValidationError"}
+{"event": "probe", "target": "registry password", "form": "request body, escaped once", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "registry password", "form": "request body, escaped twice", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "registry password", "form": "request body, percent-encoded", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "registry password", "form": "request body, escaped once then percent-encoded", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "file literal", "form": "escaped twice (ascii, ascii)=escaped twice (ascii, unicode)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "file literal", "form": "escaped twice (unicode, ascii)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "file literal", "form": "escaped twice (unicode, unicode)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "file literal", "form": "escaped three times (ascii)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "file literal", "form": "escaped three times (unicode)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "file literal", "form": "percent-encoded after escaping twice", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "file literal", "form": "python repr text", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "file literal", "form": "json of python repr text", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "file literal", "form": "request body, raw", "leaked": false, "error": "ValidationError"}
+{"event": "probe", "target": "file literal", "form": "request body, escaped once", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "file literal", "form": "request body, escaped twice", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "file literal", "form": "request body, percent-encoded", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "file literal", "form": "request body, escaped once then percent-encoded", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "env value", "form": "escaped twice (ascii, ascii)=escaped twice (ascii, unicode)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "env value", "form": "escaped twice (unicode, ascii)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "env value", "form": "escaped twice (unicode, unicode)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "env value", "form": "escaped three times (ascii)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "env value", "form": "escaped three times (unicode)", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "env value", "form": "percent-encoded after escaping twice", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "env value", "form": "python repr text", "leaked": false, "error": "ValidationError"}
+{"event": "probe", "target": "env value", "form": "json of python repr text", "leaked": false, "error": "ValidationError"}
+{"event": "probe", "target": "env value", "form": "request body, raw", "leaked": false, "error": "ValidationError"}
+{"event": "probe", "target": "env value", "form": "request body, escaped once", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "env value", "form": "request body, escaped twice", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "env value", "form": "request body, percent-encoded", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "env value", "form": "request body, escaped once then percent-encoded", "leaked": true, "error": "ValidationError"}
+{"event": "probe", "target": "join token", "form": "escaped twice (ascii, ascii)=escaped twice (ascii, unicode)=escaped twice (unicode, ascii)=escaped twice (unicode, unicode)=escaped three times (ascii)=escaped three times (unicode)=percent-encoded after escaping twice=python repr text=json of python repr text", "leaked": false, "error": "ValidationError"}
+{"event": "probe", "target": "join token payload", "form": "escaped twice (ascii, ascii)=escaped twice (ascii, unicode)=escaped twice (unicode, ascii)=escaped twice (unicode, unicode)=escaped three times (ascii)=escaped three times (unicode)=percent-encoded after escaping twice=python repr text=json of python repr text", "leaked": false, "error": "ValidationError"}
+{"event": "probe", "target": "bootstrap script", "form": "escaped twice (ascii, ascii)=escaped twice (ascii, unicode)", "leaked": false, "error": "ValidationError"}
+{"event": "probe", "target": "bootstrap script", "form": "escaped twice (unicode, ascii)", "leaked": false, "error": "ValidationError"}
+{"event": "probe", "target": "bootstrap script", "form": "escaped twice (unicode, unicode)", "leaked": false, "error": "ValidationError"}
+{"event": "probe", "target": "bootstrap script", "form": "escaped three times (ascii)", "leaked": false, "error": "ValidationError"}
+{"event": "probe", "target": "bootstrap script", "form": "escaped three times (unicode)", "leaked": false, "error": "ValidationError"}
+{"event": "probe", "target": "bootstrap script", "form": "percent-encoded after escaping twice", "leaked": false, "error": "ValidationError"}
+{"event": "probe", "target": "bootstrap script", "form": "python repr text", "leaked": false, "error": "ValidationError"}
+{"event": "probe", "target": "bootstrap script", "form": "json of python repr text", "leaked": false, "error": "ValidationError"}
+{"event": "summary", "probes": 62, "by_target": {"secret value": {"masked": 1, "leaked": 12, "no error": 0}, "registry password": {"masked": 1, "leaked": 12, "no error": 0}, "file literal": {"masked": 1, "leaked": 12, "no error": 0}, "env value": {"masked": 3, "leaked": 10, "no error": 0}, "join token": {"masked": 1, "leaked": 0, "no error": 0}, "join token payload": {"masked": 1, "leaked": 0, "no error": 0}, "bootstrap script": {"masked": 8, "leaked": 0, "no error": 0}}}
