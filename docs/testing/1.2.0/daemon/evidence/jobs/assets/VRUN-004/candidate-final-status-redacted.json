@@ -1,0 +1,311 @@
+{
+ "cluster_status": {
+  "body": {
+   "app_count": 0,
+   "id": "d3b4c08c-b00f-48b1-bf0b-29605bc3969c",
+   "leader_id": "0000000000000004",
+   "machine_count": 3,
+   "name": "nca-p104",
+   "pod_count": 0,
+   "quorum_available": true,
+   "revision": 182,
+   "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+   ]
+  },
+  "status": 200
+ },
+ "events_idle_sample": {
+  "body": {
+   "items": [
+    {
+     "app_id": null,
+     "cluster_id": "d3b4c08c-b00f-48b1-bf0b-29605bc3969c",
+     "cursor": 1,
+     "data": {
+      "address": "172.31.204.11:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+       "ingress": "true"
+      },
+      "machine_id": "0000000000000001",
+      "role": "controller",
+      "zone": null
+     },
+     "id": 1,
+     "machine_id": "0000000000000001",
+     "timestamp": 1797164533658,
+     "type": "machine.joined"
+    },
+    {
+     "app_id": null,
+     "cluster_id": "d3b4c08c-b00f-48b1-bf0b-29605bc3969c",
+     "cursor": 2,
+     "data": {
+      "machine_id": "0000000000000001"
+     },
+     "id": 2,
+     "machine_id": "0000000000000001",
+     "timestamp": 1797164533658,
+     "type": "machine.ready"
+    },
+    {
+     "app_id": null,
+     "cluster_id": "d3b4c08c-b00f-48b1-bf0b-29605bc3969c",
+     "cursor": 3,
+     "data": {
+      "address": "172.31.204.12:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+       "ingress": "true"
+      },
+      "machine_id": "0000000000000002",
+      "role": "controller",
+      "zone": null
+     },
+     "id": 3,
+     "machine_id": "0000000000000002",
+     "timestamp": 1797164535438,
+     "type": "machine.joined"
+    },
+    {
+     "app_id": null,
+     "cluster_id": "d3b4c08c-b00f-48b1-bf0b-29605bc3969c",
+     "cursor": 4,
+     "data": {
+      "machine_id": "0000000000000002"
+     },
+     "id": 4,
+     "machine_id": "0000000000000002",
+     "timestamp": 1797164535438,
+     "type": "machine.ready"
+    },
+    {
+     "app_id": null,
+     "cluster_id": "d3b4c08c-b00f-48b1-bf0b-29605bc3969c",
+     "cursor": 5,
+     "data": {
+      "address": "172.31.204.13:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {},
+      "machine_id": "0000000000000003",
+      "role": "worker",
+      "zone": null
+     },
+     "id": 5,
+     "machine_id": "0000000000000003",
+     "timestamp": 1797164536766,
+     "type": "machine.joined"
+    }
+   ],
+   "next_page_token": "pc1.ejd-SisAj8CRsA3b6oImAMBjYlGw0BORVY4kkxfSpy8ANQ"
+  },
+  "status": 200
+ },
+ "jobs": {
+  "body": {
+   "items": [
+    {
+     "command": [
+      "sh",
+      "-c",
+      "while [ ! -e /tmp/vrun4-exit ]; do sleep 1; done"
+     ],
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "id": "vrun4-idle",
+     "image": "172.31.204.29:5000/live/busybox:stable",
+     "incarnation": 18,
+     "infrastructure": true,
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "on": [
+      "machine.idle"
+     ],
+     "paused": false,
+     "requires": {},
+     "reserved_cpu": 0.1,
+     "reserved_memory": 33554432,
+     "schedule": null,
+     "stop_timeout": 1000,
+     "timeout": 2400000,
+     "version": 18
+    }
+   ],
+   "next_page_token": null
+  },
+  "status": 200
+ },
+ "machines": {
+  "body": {
+   "items": [
+    {
+     "address": "172.31.204.11:7400",
+     "architecture": "amd64",
+     "cloud": null,
+     "daemon_version": "1.2.0",
+     "id": "0000000000000001",
+     "idle_since": null,
+     "ingress": true,
+     "instance_id": null,
+     "instance_type": null,
+     "labels": {
+      "ingress": "true"
+     },
+     "last_seen": 1797166925932,
+     "raft_role": "follower",
+     "resources": {
+      "allocatable": {
+       "cpu": 1.65,
+       "disk": 972991059148,
+       "memory": 2489738855
+      },
+      "allocated": {
+       "cpu": 0.0,
+       "disk": 0,
+       "memory": 0
+      },
+      "available": {
+       "cpu": 1.65,
+       "disk": 972991059148,
+       "memory": 2489738855
+      },
+      "capacity": {
+       "cpu": 2.0,
+       "disk": 1081101176832,
+       "memory": 3221225472
+      },
+      "responder_allocated": {
+       "cpu": 0.0,
+       "disk": 0,
+       "memory": 0
+      },
+      "responder_reserved": {
+       "cpu": 0.1,
+       "disk": 0,
+       "memory": 33554432
+      }
+     },
+     "role": "controller",
+     "state": "active",
+     "zone": null
+    },
+    {
+     "address": "172.31.204.12:7400",
+     "architecture": "amd64",
+     "cloud": null,
+     "daemon_version": "1.2.0",
+     "id": "0000000000000002",
+     "idle_since": null,
+     "ingress": true,
+     "instance_id": null,
+     "instance_type": null,
+     "labels": {
+      "ingress": "true"
+     },
+     "last_seen": 1797166910904,
+     "raft_role": "follower",
+     "resources": {
+      "allocatable": {
+       "cpu": 1.65,
+       "disk": 972991059148,
+       "memory": 2489738855
+      },
+      "allocated": {
+       "cpu": 0.0,
+       "disk": 0,
+       "memory": 0
+      },
+      "available": {
+       "cpu": 1.65,
+       "disk": 972991059148,
+       "memory": 2489738855
+      },
+      "capacity": {
+       "cpu": 2.0,
+       "disk": 1081101176832,
+       "memory": 3221225472
+      },
+      "responder_allocated": {
+       "cpu": 0.0,
+       "disk": 0,
+       "memory": 0
+      },
+      "responder_reserved": {
+       "cpu": 0.1,
+       "disk": 0,
+       "memory": 33554432
+      }
+     },
+     "role": "controller",
+     "state": "active",
+     "zone": null
+    },
+    {
+     "address": "172.31.204.14:7400",
+     "architecture": "amd64",
+     "cloud": null,
+     "daemon_version": "1.2.0",
+     "id": "0000000000000004",
+     "idle_since": null,
+     "ingress": false,
+     "instance_id": null,
+     "instance_type": null,
+     "labels": {},
+     "last_seen": 1797166925930,
+     "raft_role": "leader",
+     "resources": {
+      "allocatable": {
+       "cpu": 1.65,
+       "disk": 972991059148,
+       "memory": 2489738855
+      },
+      "allocated": {
+       "cpu": 0.0,
+       "disk": 0,
+       "memory": 0
+      },
+      "available": {
+       "cpu": 1.65,
+       "disk": 972991059148,
+       "memory": 2489738855
+      },
+      "capacity": {
+       "cpu": 2.0,
+       "disk": 1081101176832,
+       "memory": 3221225472
+      },
+      "responder_allocated": {
+       "cpu": 0.1,
+       "disk": 0,
+       "memory": 33554432
+      },
+      "responder_reserved": {
+       "cpu": 0.1,
+       "disk": 0,
+       "memory": 33554432
+      }
+     },
+     "role": "controller",
+     "state": "active",
+     "zone": null
+    }
+   ],
+   "next_page_token": null
+  },
+  "status": 200
+ }
+}

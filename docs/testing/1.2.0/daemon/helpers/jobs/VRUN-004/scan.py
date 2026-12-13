@@ -16,7 +16,7 @@ each. Surfaces:
 Control (the scanner must find these, or its silence means nothing): (1) a synthetic canary that goes through
 an app name (events and deliveries), the app's own output (app logs), a request for a missing app (API errors)
 and a `logger` line (daemon logs); (2) the real key of the fourth attempt, which that attempt printed to its own
-log on purpose: it must be found in the run logs and nowhere else. Every other credential must have zero hits.
+log on purpose: the daemon must have redacted it in the run log, and it must be found nowhere verbatim. Every other credential must have zero hits.
 """
 
 import base64
@@ -142,14 +142,19 @@ def main():
         emit("synthetic control found on", surfaces=sorted(control_hits),
              missing=[s for s in ("daemon logs", "API errors", "events", "webhook deliveries", "run logs", "API reads")
                       if s not in control_hits])
-        emit("printed attempt key found on", where=leak)
+        emit("printed attempt key found verbatim on", where=leak)
         labels = sorted({label for label, _ in needles if label != "synthetic control canary"})
         emit("real credentials with a hit outside the control", hits=real, credentials_scanned=len(labels))
         control_ok = all(s in control_hits for s in ("daemon logs", "API errors", "events", "webhook deliveries",
                                                     "run logs"))
-        leak_ok = bool(leak) and all(set(v) == {"run logs"} for v in leak.values())
+        # the fourth attempt printed its own key to its own log: the daemon must have redacted it in the run log
+        kept = json.loads((WORK / "scan" / "attempt-run-logs.json").read_text())
+        printed = [line for line in kept["logs"].get("4", [])]
+        redacted = any("[redacted API key]" in line for line in printed)
+        emit("printed attempt key as stored in the run log", lines=printed, redacted_by_daemon=redacted)
+        leak_ok = redacted and not leak
         emit("summary", scanner_control_found_on_every_channel=control_ok,
-             printed_key_found_only_in_run_logs=leak_ok, credentials_with_hits_outside_controls=len(real))
+             printed_key_redacted_and_absent_everywhere=leak_ok, credentials_with_hits_outside_controls=len(real))
         assert control_ok and leak_ok and not real, (control_hits.keys(), leak, real)
     finally:
         admin.call("DELETE", f"apps/{control}")
