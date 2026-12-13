@@ -1,0 +1,11 @@
+# journalctl -u nca -o short-iso-precise, lines from 2026-12-13T18:57:21.960432 to 2026-12-13T18:57:38.882452 UTC, 10 of 75 lines
+2026-12-13T18:57:33.777816+00:00 m1 nca[315]: 2026-12-13T18:57:33.777739Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=9789
+2026-12-13T18:57:33.777816+00:00 m1 nca[315]: 2026-12-13T18:57:33.777739Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=9787
+2026-12-13T18:57:33.778422+00:00 m1 nca[315]: 2026-12-13T18:57:33.777897Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=9788
+2026-12-13T18:57:33.778422+00:00 m1 nca[315]: 2026-12-13T18:57:33.777897Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=9787
+2026-12-13T18:57:33.778422+00:00 m1 nca[315]: 2026-12-13T18:57:33.777927Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=9803
+2026-12-13T18:57:33.778422+00:00 m1 nca[315]: 2026-12-13T18:57:33.777929Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=9790
+2026-12-13T18:57:33.778422+00:00 m1 nca[315]: 2026-12-13T18:57:33.777951Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=9793
+2026-12-13T18:57:33.778422+00:00 m1 nca[315]: 2026-12-13T18:57:33.777951Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=9789
+2026-12-13T18:57:33.778422+00:00 m1 nca[315]: 2026-12-13T18:57:33.777976Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=9786
+2026-12-13T18:57:33.778422+00:00 m1 nca[315]: 2026-12-13T18:57:33.777991Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=9786

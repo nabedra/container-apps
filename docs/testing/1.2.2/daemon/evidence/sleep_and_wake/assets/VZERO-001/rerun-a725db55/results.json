@@ -1,0 +1,55 @@
+{
+ "summary": {
+  "mode": "full",
+  "nca_bin": "/home/dev/nca122/rel/nca-a725db55",
+  "seconds": 354.5,
+  "observations": 6,
+  "failed": 0,
+  "passed": 6,
+  "info": 0
+ },
+ "observations": [
+  {
+   "record": "SETUP",
+   "name": "the three machines",
+   "expected": "m1 controller ingress, m2 worker ingress, m3 worker without ingress",
+   "observed": "[('172.31.246.11', 'controller', True), ('172.31.246.12', 'worker', True), ('172.31.246.13', 'worker', False)]",
+   "verdict": "pass"
+  },
+  {
+   "record": "VZERO-001",
+   "name": "deploy: one pod runs",
+   "expected": "deploy rc 0 and one ready pod",
+   "observed": "rc 0 after 17.7 s; pods [('vzweb:0:37', 'ready', True, '0000000000000001')]",
+   "verdict": "pass"
+  },
+  {
+   "record": "VZERO-001",
+   "name": "the idle app reaches zero pods",
+   "expected": "zero pods with no request",
+   "observed": "72.8 s after the start of the deploy command",
+   "verdict": "pass"
+  },
+  {
+   "record": "VZERO-001",
+   "name": "20 requests at once from zero pods",
+   "expected": "app at zero pods before; all 20 answered 200 and apps.pods never lists more than one pod",
+   "observed": "zero before: True; 20/20 answered 200, 20/20 intact; 121 samples of apps.pods every 0.1 s from 18:57:23.960: counts seen [1], maximum 1; pod ids seen ['vzweb:0:58@1797188243987']; answering pods ['main-0']; slowest 9.82 s; pod placed on ['m1'], first listed ready 18:57:33.148, ingress machines not hosting it ['m2']; m1: statuses [200], answer times 9.81 to 9.82 s; m2: statuses [200], answer times 9.79 to 9.81 s; wake calls: m1 10, m2 10",
+   "verdict": "pass"
+  },
+  {
+   "record": "VZERO-001",
+   "name": "confirmation: GET through m1 from zero pods, then zero pods again",
+   "expected": "zero before; 200 from the pod, intact; one pod listed; zero pods within 120 s of the response with sleeping in apps.status",
+   "observed": "zero before: True; status 200 in 7.52 s {'method': 'GET', 'path': '/confirm/m1', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}; intact True; apps.pods right after: [('vzweb:0:74', 'ready', True, '0000000000000001')]; wake call lines on m1: ['wake call app=\"vzweb\" route=\"r-652ce44c7a69\" outcome=\"woken\" wake=\"started\" waited_ms=7510']; zero pods 64.7 s after the response; status message 'sleeping: no request since 2026-12-13T18:58:52Z'",
+   "verdict": "pass"
+  },
+  {
+   "record": "VZERO-001",
+   "name": "confirmation: GET through m2 from zero pods, then zero pods again",
+   "expected": "zero before; 200 from the pod, intact; one pod listed; zero pods within 120 s of the response with sleeping in apps.status",
+   "observed": "zero before: True; status 200 in 7.46 s {'method': 'GET', 'path': '/confirm/m2', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}; intact True; apps.pods right after: [('vzweb:0:89', 'ready', True, '0000000000000001')]; wake call lines on m2: ['wake call app=\"vzweb\" route=\"r-652ce44c7a69\" outcome=\"woken\" wake=\"started\" waited_ms=7454']; zero pods 79.8 s after the response; status message 'sleeping: no request since 2026-12-13T19:00:20Z'",
+   "verdict": "pass"
+  }
+ ]
+}
