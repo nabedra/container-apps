@@ -1484,10 +1484,6 @@ async fn others(api: &V2, skip: &[&str]) -> Vec<(String, String)> {
         serde_json::to_string(&api.secrets_list().await).unwrap(),
     ));
     out.push((
-        "registries".into(),
-        serde_json::to_string(&api.registries_list().await).unwrap(),
-    ));
-    out.push((
         "webhooks".into(),
         serde_json::to_string(&api.wh_list().await).unwrap(),
     ));
@@ -1537,7 +1533,6 @@ async fn cor206_a_deploy_of_two_apps_and_the_remove_of_a_third_leave_every_other
         .await;
     set_secret(&api, "k1", "one").await;
     set_secret(&api, "k2", "two").await;
-    api.registry_put("reg.example.com", "u", "p").await.ok();
     api.wh_put(cw::wh_json("wh", &rcv.url, &["run.started"], "k1"))
         .await
         .ok();
@@ -1650,7 +1645,6 @@ async fn cor206_seed(lane: usize, hook_url: &str, seed: u64) {
         .await;
     set_secret(&api, "k1", "one").await;
     set_secret(&api, "k2", "two").await;
-    api.registry_put("reg.example.com", "u", "p").await.ok();
     api.wh_put(cw::wh_json("wh", hook_url, &["run.started"], "k1"))
         .await
         .ok();

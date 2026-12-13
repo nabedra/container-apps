@@ -150,11 +150,7 @@ async fn write(r: &Req, rotate: bool) -> ApiResult {
     let command = Command::PutSecret {
         name: name.clone(),
         ciphertext,
-        v2: Some(SecretWrite {
-            digest,
-            rotate,
-            registry: None,
-        }),
+        v2: Some(SecretWrite { digest, rotate }),
     };
     let (version, updated_at) = secret_outcome(propose(r, command, key).await?)?;
     http::ok(&SecretInfo {

@@ -40,6 +40,7 @@ fn fixture() -> View {
             pod: Pod::default(),
             volumes: Vec::new(),
             secret_versions: Default::default(),
+            image_auth: None,
             job: None,
         })
         .collect();
@@ -79,7 +80,6 @@ fn fixture() -> View {
         },
         allocations,
         secrets: Vec::new(),
-        registries: Vec::new(),
         endpoints,
         connections: Vec::new(),
         routes: Vec::new(),

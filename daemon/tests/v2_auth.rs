@@ -561,7 +561,6 @@ async fn keys_secrets_never_appear_in_outputs_or_stores() {
         "/v2/machines",
         "/v2/apps",
         "/v2/secrets",
-        "/v2/registries",
         "/v2/connections",
         "/v2/crons",
         "/v2/webhooks",
@@ -855,11 +854,6 @@ const ROUTES: &[(&str, &str, Class)] = &[
     ("PUT", "/v2/secrets/gate-x", Admin),
     ("DELETE", "/v2/secrets/gate-x", Admin),
     ("POST", "/v2/secrets/gate-x:rotate", Admin),
-    ("GET", "/v2/registries", Read),
-    ("GET", "/v2/registries/gate.example.com", Read),
-    ("PUT", "/v2/registries/gate.example.com", Admin),
-    ("DELETE", "/v2/registries/gate.example.com", Admin),
-    ("POST", "/v2/registries/gate.example.com:test", Admin),
     ("GET", "/v2/connections", Read),
     ("GET", "/v2/connections/a-%3Eb%2Ftcp", Read),
     ("PUT", "/v2/connections/a-%3Eb%2Ftcp", Admin),
@@ -1176,15 +1170,6 @@ async fn scopes_infrastructure_key_acts_on_workers_and_volumes_only() {
     add(
         "revoke the admin key",
         infra.delete(&format!("/v2/tokens/{admin_token_id}")).await,
-    );
-    add(
-        "set registry",
-        infra
-            .put(
-                "/v2/registries/ghcr.io",
-                json!({"username": "u", "password": "p"}),
-            )
-            .await,
     );
     add("deploy cron", infra.put("/v2/crons/c1", json!({})).await);
     add(

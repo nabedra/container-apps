@@ -23,6 +23,7 @@ pub mod certificates;
 pub mod cli;
 pub mod cluster;
 pub mod docker;
+pub mod ecr;
 pub mod error;
 pub mod events;
 pub mod handlers;
@@ -325,6 +326,9 @@ pub struct NodeConfig {
     /// Base URL of the cloud instance metadata service (`http://169.254.169.254` when
     /// unset); tests point it at a fake service.
     pub metadata_url: Option<String>,
+    /// Amazon ECR API URL for every region (`https://api.ecr.{region}.amazonaws.com/` when
+    /// unset); tests point it at a fake service.
+    pub ecr_endpoint: Option<String>,
     // extend here: P10 (usage)
     /// Worker usage settle period (and the leader's batching tick).
     pub usage_settle: Duration,
@@ -414,6 +418,7 @@ impl Default for NodeConfig {
             idle_after: Duration::from_secs(5 * 60),
             reserve: Reserve::default(),
             metadata_url: None,
+            ecr_endpoint: None,
             usage_settle: Duration::from_secs(5 * 60),
             usage_retention_days: 400,
             usage_clock_offset_ms: 0,
@@ -817,6 +822,10 @@ impl Node {
             dns,
             peer_tls: tls.client.clone(),
             gone: Arc::new(gone_tx),
+            ecr: Arc::new(ecr::EcrTokens::new(
+                cfg.ecr_endpoint.clone(),
+                cfg.metadata_url.clone(),
+            )),
         };
         tasks.extend(machine::start(mctx.clone(), shutdown_rx.clone()).await?);
         {
@@ -875,6 +884,7 @@ impl Node {
                 rt,
                 state: reader.clone(),
                 data_key: key.clone(),
+                ecr: mctx.ecr.clone(),
             });
             tasks.push(tokio::spawn(machine::reconciler::prepull(
                 me,

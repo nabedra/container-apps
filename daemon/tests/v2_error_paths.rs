@@ -615,17 +615,6 @@ async fn edge203_an_unresolvable_image_is_named_by_the_request_index() {
     let mut main = svc("aaa", 0.05, 32).image(bad).build();
     main["handlers"] = Value::Array(three(hdl(ok), hdl(bad), hdl(ok)));
     refused(&api, main, 400, "invalid", "pod_spec.image").await;
-
-    // Control: with the login the same declaration is accepted.
-    api.put(
-        "/v2/registries/priv-b.example.com",
-        json!({"username": "u", "password": "p"}),
-    )
-    .await
-    .ok();
-    api.deploy(happ("aaa", three(hdl(ok), hdl(bad), hdl(bad))))
-        .await
-        .ok();
     f.shutdown().await;
 }
 
@@ -1103,12 +1092,6 @@ async fn edge203_two_unresolvable_images_name_the_earlier_entry_in_every_order()
     let api = f.api();
     f.c.world.require_login("priv-a.example.com", "u", "p");
     f.c.world.require_login("priv-b.example.com", "u", "p");
-    api.put(
-        "/v2/registries/priv-b.example.com",
-        json!({"username": "u", "password": "wrong"}),
-    )
-    .await
-    .ok();
     let (a, b) = ("priv-a.example.com/x/a:1", "priv-b.example.com/x/b:1");
     let ok = "fixture/ok:1";
     let image_at = |k: usize| format!("handlers[{k}].pod_spec.image");
@@ -1175,26 +1158,6 @@ async fn edge203_two_unresolvable_images_name_the_earlier_entry_in_every_order()
         &path(1),
     )
     .await;
-
-    // The valid twin: both registries have the right login.
-    for host in ["priv-a.example.com", "priv-b.example.com"] {
-        api.put(
-            &format!("/v2/registries/{host}"),
-            json!({"username": "u", "password": "p"}),
-        )
-        .await
-        .ok();
-    }
-    api.deploy(happ(
-        "aaa",
-        vec![
-            named(REV[0], a, None),
-            named(REV[1], b, None),
-            named(REV[2], ok, None),
-        ],
-    ))
-    .await
-    .ok();
     f.shutdown().await;
 }
 
@@ -1842,14 +1805,5 @@ async fn edge012_mixed_kinds_follow_the_field_order_and_the_stages_win_in_order(
 
     // The valid twin of the mixed app: everything that was wrong is put right.
     secret(&api, "m-none").await;
-    api.put(
-        "/v2/registries/priv-b.example.com",
-        json!({"username": "u", "password": "p"}),
-    )
-    .await
-    .ok();
-    let mut fine = app(vec![free], Vec::new());
-    fine["handlers"] = Value::Array(vec![named(REV[0], bad_img, Some("m-none"))]);
-    api.deploy(fine).await.ok();
     f.shutdown().await;
 }

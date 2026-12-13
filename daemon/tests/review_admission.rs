@@ -55,8 +55,6 @@ fn edit(base: &Value, edits: &[(&str, Option<Value>)]) -> Value {
 fn base() -> Value {
     json!({
       "cells": [{"name": "edge"}],
-      "registries": [{"name": "reg", "url": "registry.test",
-                      "auth": {"username": "u", "password": {"secret": "regpw"}}}],
       "apps": [
         {"name": "web",
          "secrets": {"TOKEN": "apitoken"},
@@ -124,7 +122,6 @@ async fn snapshot(c: &Cluster, admin: &Admin) -> Value {
     m.insert("apps".into(), json!(apps));
     for p in [
         "/v1/cells",
-        "/v1/registries",
         "/v1/secrets",
         "/v1/blueprint/history",
         "/v1/webhooks",
@@ -417,13 +414,6 @@ async fn edge010_malformed_blueprints() {
             n(1),
             None,
             "apps[0].connections[0].bogus",
-        ),
-        (
-            "unknown-registry-auth",
-            "/registries/0/auth/bogus",
-            n(1),
-            None,
-            "registries[0].auth.bogus",
         ),
         (
             "unknown-autoscaling",
@@ -731,13 +721,6 @@ async fn edge012_dangling_and_cycles() {
             edit(&b, &[("/apps/0/secrets/TOKEN", s("ghostsecret"))]),
             b.clone(),
             vec!["ghostsecret"],
-            false,
-        ),
-        run(
-            "registry-secret-not-set",
-            edit(&b, &[("/registries/0/auth/password/secret", s("ghostpw"))]),
-            b.clone(),
-            vec!["ghostpw"],
             false,
         ),
         run(
@@ -1189,7 +1172,6 @@ async fn edge016_delete_referenced() {
     }
     let doc = json!({
       "cells": [{"name": "edge"}],
-      "registries": [{"name": "reg", "url": "registry.test", "auth": {"username": "u", "password": {"secret": "regpw"}}}],
       "apps": [
         {"name": "web", "secrets": {"TOKEN": "apitoken"},
          "pods": [
@@ -1216,9 +1198,7 @@ async fn edge016_delete_referenced() {
     };
     let targets: Vec<(&str, &str, &str)> = vec![
         ("secret apitoken (app web)", "/v1/secrets/apitoken", "web"),
-        ("secret regpw (registry reg)", "/v1/secrets/regpw", "reg"),
         ("volume data (pod be)", "/v1/apps/web/volumes/data", "be"),
-        ("registry reg (image of fe)", "/v1/registries/reg", "fe"),
         ("cell edge (pod cellpod)", "/v1/cells/edge", "cellpod"),
         ("pod be (depends_on of fe)", "/v1/apps/web/pods/be", "fe"),
         (
@@ -1271,8 +1251,6 @@ async fn edge016_delete_referenced() {
         ("volume data", "/v1/apps/web/volumes/data"),
         ("pod cellpod", "/v1/apps/web/pods/cellpod"),
         ("cell edge", "/v1/cells/edge"),
-        ("registry reg", "/v1/registries/reg"),
-        ("secret regpw", "/v1/secrets/regpw"),
         ("app web", "/v1/apps/web"),
         ("secret apitoken", "/v1/secrets/apitoken"),
     ];

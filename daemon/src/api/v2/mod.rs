@@ -31,7 +31,6 @@ pub mod local; // P0 (unowned routes, see the file)
 pub mod machine_scale; // 1.2.2
 pub mod machines; // P6 (P9: cluster_metrics, metrics)
 pub mod prices; // P10
-pub mod registries; // P5
 pub mod runs; // P4 (P10: run usage)
 pub mod scope; // P1
 pub mod secrets; // P5
@@ -130,15 +129,6 @@ pub fn router(ctx: ApiContext) -> Router {
         .route(
             "/v3/secrets/{name}",
             get(secrets::get).put(secrets::put).delete(secrets::remove),
-        )
-        // §11.8 registries
-        .route("/v3/registries", get(registries::list))
-        .route(
-            "/v3/registries/{host}",
-            get(registries::get)
-                .put(registries::put)
-                .delete(registries::remove)
-                .post(registries::action),
         )
         // 1.2.1 certificates
         .route(
@@ -264,7 +254,6 @@ const VERBS: &[(&str, &[&str])] = &[
     ("/v3/volumes/{volume_id}", &["done", "failed"]),
     ("/v3/tokens/{id}", &["confirm"]),
     ("/v3/secrets/{name}", &["rotate"]),
-    ("/v3/registries/{host}", &["test"]),
     ("/v3/jobs/{cron_id}", &["pause", "resume"]),
     ("/v3/runs/{run_id}", &["cancel"]),
     ("/v3/webhooks/{name}", &["test"]),

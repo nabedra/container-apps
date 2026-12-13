@@ -344,6 +344,7 @@ pub(super) fn job_of(id: &str, spec: &wire::Cron, pins: &StoredPins) -> Job {
         name: id.to_string(),
         app: None,
         image,
+        image_credentials: spec.pod_spec.image_credentials.clone(),
         command: spec.pod_spec.command.clone().unwrap_or_default(),
         args: Vec::new(),
         env: plain_env(&spec.pod_spec),

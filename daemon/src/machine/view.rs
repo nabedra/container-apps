@@ -7,7 +7,7 @@
 //! workloads keep running while voters are unreachable.
 //!
 //! A view has two parts. Its sections (the machine's record and allocations, secrets,
-//! registries, connections, routes, peers, settings) follow what the machine runs. Its
+//! connections, routes, peers, settings) follow what the machine runs. Its
 //! endpoint section lists every instance of every app the machine reaches, so it follows the
 //! size of the cluster. A poll names what the machine holds: `cursor` (the view's index),
 //! `base` (the index its endpoint section is exact at), `sections` and `reach` (the hashes
@@ -503,7 +503,6 @@ fn empty_delta(from: LogIndex, to: LogIndex) -> ViewDelta {
         removed_allocations: vec![],
         upsert_secrets: vec![],
         record: None,
-        registries: None,
         endpoints: None,
         connections: None,
         routes: None,
@@ -528,7 +527,6 @@ pub fn is_empty(d: &ViewDelta) -> bool {
         && d.removed_allocations.is_empty()
         && d.upsert_secrets.is_empty()
         && d.record.is_none()
-        && d.registries.is_none()
         && d.connections.is_none()
         && d.routes.is_none()
         && d.peers.is_none()
@@ -815,9 +813,11 @@ fn job_workload(
         return Ok(None);
     };
     // COR-217: a cron run's attempt runs the spec the run pinned at its creation.
-    let Some(job) = state.attempt_job(&instance.app, job_name, run)? else {
+    let Some(mut job) = state.attempt_job(&instance.app, job_name, run)? else {
         return Ok(None);
     };
+    // (1.2.2) A worker learns how to authorize the pull from `ViewAllocation::image_auth`.
+    job.image_credentials = None;
     let pod = Pod {
         name: job.name.clone(),
         image: job.image.clone(),
@@ -939,12 +939,20 @@ fn build_sections(
         // The current pod row may already describe a later rollout. Even an empty
         // file set belongs to this allocation and must not inherit newer bindings.
         pod.files.clear();
-        let secret_versions = source
+        // (1.2.2) The pull credentials name secrets and keys: the worker gets only their
+        // kind, recorded on the allocation at placement.
+        pod.image_credentials = None;
+        let pins = source
             .secret_pins
-            .get(&(rec.instance.to_string(), rec.generation))
+            .get(&(rec.instance.to_string(), rec.generation));
+        let secret_versions = pins
             .map(|spec| crate::state::secrets::pin_versions(spec, &mut pod))
             .transpose()?
             .unwrap_or_default();
+        let image_auth = pins
+            .map(|spec| crate::state::secrets::image_auth(spec))
+            .transpose()?
+            .flatten();
         allocations.push(ViewAllocation {
             record: rec,
             app_env: app.env.clone(),
@@ -953,13 +961,9 @@ fn build_sections(
             volumes,
             secret_versions,
             job,
+            image_auth,
         });
     }
-
-    let registries: Vec<Registry> = all_rows(state, Kind::Registry, None)?
-        .iter()
-        .filter_map(row_spec::<Registry>)
-        .collect();
 
     // Connections that touch this machine's apps, from the top level and from every app.
     let mut connections: Vec<Connection> = Vec::new();
@@ -1135,7 +1139,6 @@ fn build_sections(
         record: source.record,
         allocations,
         secrets: Vec::new(),
-        registries,
         endpoints: Vec::new(),
         connections,
         routes,
@@ -1323,9 +1326,6 @@ pub fn merge(view: &mut View, delta: ViewDelta) -> Merged {
     }
     if let Some(r) = delta.record {
         view.record = r;
-    }
-    if let Some(r) = delta.registries {
-        view.registries = r;
     }
     if let Some(mut e) = delta.endpoints {
         e.sort_by(cmp_ep);

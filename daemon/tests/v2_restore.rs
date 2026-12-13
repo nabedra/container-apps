@@ -131,7 +131,6 @@ async fn reads(api: &V2, skip: &[&str]) -> Value {
         "web_history": history,
         "secrets": list_soft(api, "/v2/secrets").await,
         "crons": list_soft(api, "/v2/crons").await,
-        "registries": list_soft(api, "/v2/registries").await,
         "prices": api.get("/v2/prices").await.json,
     })
 }
@@ -362,11 +361,6 @@ async fn restore_keeps_declarations_history_secrets_and_records() {
         "the secrets (names, versions) differ"
     );
     assert_eq!(
-        list_soft(&api, "/v2/registries").await,
-        e.registries,
-        "the registry logins differ"
-    );
-    assert_eq!(
         api.get("/v2/prices").await.json,
         e.prices,
         "the price sheet differs"
@@ -437,16 +431,6 @@ async fn restore_keeps_declarations_history_secrets_and_records() {
             .map(String::as_str),
         Some("rotated-after-restore-0b6d"),
         "a pod started after a rotation does not get the new value"
-    );
-    let d = api
-        .deploy(tiny("priv2").image(&format!("{HOST}/team/priv:2")).scale(1))
-        .await
-        .ok();
-    api.wait_ready(d["id"].as_str().unwrap(), secs(90)).await;
-    let uses = r.c.world.registry_uses_of("priv:2");
-    assert!(
-        uses.iter().any(|u| u.accepted && u.auth.is_some()),
-        "the restored registry login did not authenticate a pull: {uses:?}"
     );
 
     // Usage rows: at least what the source had (REC-301).
@@ -2497,12 +2481,6 @@ async fn a_backup_is_admin_only_0600_and_holds_no_key_material_or_token() {
     api.put(
         &format!("/v2/secrets/{SECRET}"),
         json!({"value": SECRET_V1}),
-    )
-    .await
-    .ok();
-    api.put(
-        &format!("/v2/registries/{HOST}"),
-        json!({"username": REG_USER, "password": REG_PASS}),
     )
     .await
     .ok();

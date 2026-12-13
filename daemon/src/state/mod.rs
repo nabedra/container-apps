@@ -25,6 +25,7 @@ mod decl_cron; // P4 (1.1.0 crons and their runs)
 mod dispatch;
 pub(crate) mod event_jobs;
 pub(crate) mod idle_episodes;
+mod image_credentials; // 1.2.2
 pub(crate) mod job_mounts;
 mod jobs;
 pub(crate) mod lifecycle;

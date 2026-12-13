@@ -2122,11 +2122,6 @@ async fn edge204_references_refuse_removal_through_every_controller_and_release_
     )
     .await;
 
-    // a registry login is not a referenced resource
-    v.registry_put("ghcr.io", "u", "p").await.ok();
-    let r = vs[1].delete("/v2/registries/ghcr.io").await;
-    assert_eq!(r.status, 200, "{}", r.summary());
-
     // released: dependents go, then the removals succeed (cancel, then wait, for the run)
     assert_eq!(
         v.post(&format!("/v2/runs/{run_id}:cancel"), json!({}))
@@ -3784,10 +3779,6 @@ const SEC_ROUTES: &[(&str, &str, SecClass)] = &{
         ("GET", "/v2/secrets/gate-x", Read),
         ("PUT", "/v2/secrets/gate-x", Admin),
         ("POST", "/v2/secrets/gate-x:rotate", Admin),
-        ("GET", "/v2/registries", Read),
-        ("GET", "/v2/registries/gate.example.com", Read),
-        ("PUT", "/v2/registries/gate.example.com", Admin),
-        ("POST", "/v2/registries/gate.example.com:test", Admin),
         ("GET", "/v2/connections", Read),
         ("GET", "/v2/connections/a-%3Eb%2Ftcp", Read),
         ("PUT", "/v2/connections/a-%3Eb%2Ftcp", Admin),
@@ -3827,7 +3818,6 @@ const SEC_ROUTES: &[(&str, &str, SecClass)] = &{
         ("DELETE", "/v2/machines/W1", InfraOrAdmin),
         ("DELETE", "/v2/tokens/TOK_D", Admin),
         ("DELETE", "/v2/secrets/gate-x", Admin),
-        ("DELETE", "/v2/registries/gate.example.com", Admin),
         ("DELETE", "/v2/connections/a-%3Eb%2Ftcp", Admin),
         ("DELETE", "/v2/crons/gate-x", Admin),
         ("DELETE", "/v2/webhooks/gate-x", Admin),
@@ -3996,7 +3986,6 @@ async fn sec_fixtures(f: &Rt, secret_value: &str, webhook_url: &str) -> (SecFix,
     .await
     .ok();
     api.secret_put("gate-x", secret_value).await.ok();
-    api.registry_put("gate.example.com", "u", "p").await.ok();
     api.put(
         "/v2/webhooks/gate-x",
         json!({"name": "gate-x", "url": webhook_url, "events": ["app.*", "volume.create"],
@@ -4560,10 +4549,6 @@ async fn sec204_no_secret_value_reaches_any_output_log_event_webhook_or_file_on_
     seen.keep(a.secret_put("s-two", &s2).await).ok();
     seen.keep(a.secret_put("s-three", &s3).await).ok();
     seen.keep(a.secret_put("gate-x", &wh).await).ok();
-    seen.keep(a.registry_put("reg1.example.test:5000", "u1", &g1).await)
-        .ok();
-    seen.keep(a.registry_put("reg2.example.test:5000", "u2", &g2).await)
-        .ok();
     seen.keep(
         a.put(
             "/v2/webhooks/gate-x",
@@ -4611,10 +4596,6 @@ async fn sec204_no_secret_value_reaches_any_output_log_event_webhook_or_file_on_
             .unwrap()
             > gen1
     );
-    seen.keep(a.registry_put("reg1.example.test:5000", "u1b", &g2).await)
-        .ok();
-    seen.keep(a.registry_remove("reg2.example.test:5000").await)
-        .ok();
     seen.keep(
         a.deploy(svc("sec-app2", "fixture/secapp2:1", 0).env_secret("X", "s-two"))
             .await,
@@ -4624,8 +4605,6 @@ async fn sec204_no_secret_value_reaches_any_output_log_event_webhook_or_file_on_
         a.secret_put("Bad Name", &bad1).await,
         a.put("/v2/secrets/s-one", json!({"value": bad1, "extra": bad1}))
             .await,
-        a.registry_put("bad host", "u", &bad2).await,
-        a.registry_put("reg1.example.test:5000", "", &bad2).await,
         a.deploy(
             svc("bad", "fixture/bad:1", 1)
                 .memory(1)
@@ -4639,10 +4618,6 @@ async fn sec204_no_secret_value_reaches_any_output_log_event_webhook_or_file_on_
         seen.keep(resp);
     }
     // a failing registry login and a pull forced with a wrong password
-    seen.keep(a.registry_put("127.0.0.1:1", "ux", &bad2).await)
-        .ok();
-    let test = seen.keep(a.registry_test("127.0.0.1:1").await).ok();
-    assert_eq!(test["ok"], json!(false), "{test}");
     f.c.world.fail_pulls("fixture/pullme", 1000);
     seen.keep(
         a.deploy(svc("pullme", "127.0.0.1:1/fixture/pullme:1", 1))
@@ -4779,7 +4754,6 @@ async fn sec_fixtures_after(api: &V2) -> SecFix {
     )
     .await
     .ok();
-    api.registry_put("gate.example.com", "u", "p").await.ok();
     api.put("/v2/crons/gate-x", cron_decl("gate-x")).await.ok();
     let gate = api.deploy(svc("gate-x", "fixture/gatex:1", 1)).await.ok();
     let run = api.post("/v2/crons/gate-x/runs", json!({})).await.ok();

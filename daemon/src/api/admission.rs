@@ -518,21 +518,6 @@ fn connection(p: &mut Problems, path: &str, c: &Connection) {
     }
 }
 
-fn registry(p: &mut Problems, path: &str, r: &Registry) {
-    name(p, &field(path, "name"), &r.name);
-    if r.url.trim().is_empty() {
-        p.err(&field(path, "url"), "a registry needs a url");
-    }
-    if let Some(a) = &r.auth
-        && a.password.secret.is_empty()
-    {
-        p.err(
-            &field(path, "auth.password.secret"),
-            "a secret name is required",
-        );
-    }
-}
-
 fn webhook(p: &mut Problems, path: &str, w: &Webhook) {
     name(p, &field(path, "name"), &w.name);
     if let Err(e) = super::admin::check_webhook(&mut w.clone()) {
@@ -607,9 +592,6 @@ pub(crate) fn blueprint(bp: &Blueprint, root: &str) -> Result<()> {
         top_app(&mut p, &at("volumes", n), &x.app);
         volume(&mut p, &at("volumes", n), x);
     }
-    for (n, x) in bp.registries.iter().enumerate() {
-        registry(&mut p, &at("registries", n), x);
-    }
     for (n, x) in bp.webhooks.iter().enumerate() {
         webhook(&mut p, &at("webhooks", n), x);
     }
@@ -676,11 +658,6 @@ pub(crate) fn resource(kind: Kind, path_name: Option<&str>, raw: &Value) -> Resu
         Kind::Connection => {
             let x: Connection = parse(raw, "")?;
             connection(&mut p, "", &x);
-        }
-        Kind::Registry => {
-            let mut x: Registry = parse(raw, "")?;
-            fill(&mut x.name);
-            registry(&mut p, "", &x);
         }
         Kind::Webhook => {
             let mut x: Webhook = parse(raw, "")?;
@@ -863,19 +840,6 @@ fn reference_problems(rows: &Rows, secrets: &BTreeSet<String>) -> Vec<String> {
                     {
                         out.push(format!("{at} {what}: pod {end:?} does not exist"));
                     }
-                }
-            }
-            Kind::Registry => {
-                let Ok(x) = serde_json::from_value::<Registry>(spec) else {
-                    continue;
-                };
-                if let Some(a) = &x.auth
-                    && !secrets.contains(&a.password.secret)
-                {
-                    out.push(format!(
-                        "{at} auth.password.secret: secret {:?} is not set",
-                        a.password.secret
-                    ));
                 }
             }
             Kind::Webhook => {

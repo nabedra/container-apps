@@ -530,6 +530,82 @@ async fn get_text(base: &Base, path: &str, headers: &[(&str, &str)]) -> Option<S
     }
 }
 
+/// The temporary keys of the instance role, read over AWS IMDSv2 at `url` (default
+/// `http://169.254.169.254`): a session token, the role name, then the role's keys.
+/// No error names a key.
+pub(crate) async fn instance_role_keys(url: Option<&str>) -> crate::Result<crate::ecr::AwsKeys> {
+    let url = url.unwrap_or(DEFAULT_METADATA_URL);
+    let base = Base::parse(url).ok_or_else(|| {
+        crate::Error::invalid(format!(
+            "metadata URL {url:?} is not http://host[:port][/path]"
+        ))
+    })?;
+    let miss = |what: &str| {
+        crate::Error::unavailable(format!(
+            "the instance metadata service at {url} gave no {what}; aws_iam credentials \
+             without keys need an instance role"
+        ))
+    };
+    let token = match request(
+        &base,
+        "PUT",
+        "/latest/api/token",
+        &[("X-aws-ec2-metadata-token-ttl-seconds", "60")],
+    )
+    .await
+    {
+        Ok(a) if a.status == 200 && !a.body.trim().is_empty() => a.body.trim().to_string(),
+        _ => return Err(miss("session token")),
+    };
+    let h = [("X-aws-ec2-metadata-token", token.as_str())];
+    let role = match request(
+        &base,
+        "GET",
+        "/latest/meta-data/iam/security-credentials/",
+        &h,
+    )
+    .await
+    {
+        Ok(a) if a.status == 200 => a
+            .body
+            .lines()
+            .map(str::trim)
+            .find(|l| !l.is_empty())
+            .map(str::to_string)
+            .ok_or_else(|| miss("instance role"))?,
+        _ => return Err(miss("instance role")),
+    };
+    if role.contains('/') || role.chars().any(char::is_control) {
+        return Err(miss("usable instance role name"));
+    }
+    let a = request(
+        &base,
+        "GET",
+        &format!("/latest/meta-data/iam/security-credentials/{role}"),
+        &h,
+    )
+    .await
+    .map_err(|_| miss("role credentials"))?;
+    if a.status != 200 {
+        return Err(miss("role credentials"));
+    }
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "PascalCase")]
+    struct RoleKeys {
+        access_key_id: String,
+        secret_access_key: String,
+        #[serde(default)]
+        token: Option<String>,
+    }
+    let k: RoleKeys =
+        serde_json::from_str(&a.body).map_err(|_| miss("readable role credentials"))?;
+    Ok(crate::ecr::AwsKeys {
+        id: k.access_key_id,
+        secret: k.secret_access_key,
+        token: k.token,
+    })
+}
+
 /// Reads the instance metadata at `url`: AWS IMDSv2, then GCP, Azure, Hetzner. A base that
 /// does not answer at all ends the probe after one short connect attempt.
 pub async fn cloud_metadata(url: &str) -> Cloud {

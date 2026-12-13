@@ -162,7 +162,6 @@ pub fn routes(ctx: ApiContext) -> Router {
 const TOP_KINDS: &[(&str, Kind)] = &[
     ("cells", Kind::Cell),
     ("apps", Kind::App),
-    ("registries", Kind::Registry),
     ("connections", Kind::Connection),
     ("roles", Kind::Role),
 ];
@@ -668,12 +667,6 @@ fn validate_spec(
             }
             check_pod_spec_bounds(p)?;
             p.stopped = false;
-            Ok(())
-        }),
-        Kind::Registry => typed!(Registry, |r: &mut Registry| -> crate::Result<()> {
-            if r.url.trim().is_empty() {
-                return Err(Error::invalid("registry url is required"));
-            }
             Ok(())
         }),
         Kind::Route => typed!(Route, |r: &mut Route| -> crate::Result<()> {
@@ -1294,9 +1287,6 @@ fn flatten(bp: &Blueprint) -> crate::Result<BTreeMap<(Kind, String, String), Val
     for x in &bp.crons {
         put(Kind::Cron, &app_of(&x.app), x.name.clone(), val(x))?;
     }
-    for x in &bp.registries {
-        put(Kind::Registry, "", x.name.clone(), val(x))?;
-    }
     for x in &bp.webhooks {
         put(Kind::Webhook, "", x.name.clone(), val(x))?;
     }
@@ -1746,9 +1736,6 @@ async fn top_action(
             pod: None,
             observed_at,
         },
-        (Kind::Registry, Some("test")) => {
-            return registry_test(&v, name).await;
-        }
         (Kind::Cell, Some("drain")) => Command::DrainCell {
             name: name.to_string(),
             membership_idx: v
@@ -1761,21 +1748,6 @@ async fn top_action(
         }
     };
     ok(&propose(&v, cmd, key).await?)
-}
-
-async fn registry_test(v: &Voter<'_>, name: &str) -> ApiResult {
-    let (registry, encrypted) = v.state.registry_for_test(name)?;
-    let password = match encrypted {
-        Some(ciphertext) => Some(v.cluster.identity.keys.vault_key()?.open(&ciphertext)?),
-        None => None,
-    };
-    let credentials = registry
-        .auth
-        .as_ref()
-        .zip(password.as_deref())
-        .map(|(auth, password)| (auth.username.as_str(), password));
-    super::registries::verify(&registry.url, credentials).await?;
-    ok(&json!({"ok": true}))
 }
 
 async fn blueprint_revision(
@@ -1808,19 +1780,12 @@ async fn image_resolve(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
         .machine
         .as_ref()
         .ok_or_else(|| Error::unavailable("this daemon runs no container runtime"))?;
-    let v = voter(&ctx)?;
-    let resolver = crate::scheduler::RuntimeResolver {
-        rt: m.runtime.clone(),
-        state: v.state.clone(),
-        data_key: v.cluster.identity.keys.vault_key()?.clone(),
-    };
+    voter(&ctx)?;
     let digest = if let Some(digest) = crate::scheduler::pinned_digest(&b.image) {
         digest
     } else {
-        let auth = resolver.auth_for(&b.image)?;
-        resolver
-            .rt
-            .resolve_image(&ImageRef(b.image.clone()), auth.as_ref())
+        m.runtime
+            .resolve_image(&ImageRef(b.image.clone()), None)
             .await?
     };
     ok(&json!({"image": b.image, "digest": digest}))

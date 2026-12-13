@@ -211,10 +211,26 @@ async fn assignment_secrets(
     let key = cluster.identity.keys.vault_key()?.clone();
     let state = state.clone();
     static SECRET_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
-    let values = http::blocking_read(&SECRET_READS, move || {
+    let (mut values, ecr) = http::blocking_read(&SECRET_READS, move || {
         state.assignment_secrets(machine, &key_id, &assignment, &key)
     })
     .await?;
+    // (1.2.2) `aws_iam` keys stay on this voter: the worker receives only the ECR login.
+    if let Some(request) = ecr {
+        let tokens = ctx
+            .machine
+            .as_ref()
+            .map(|m| m.ecr.clone())
+            .ok_or_else(|| Error::unavailable("this voter runs no machine context"))?;
+        let auth = tokens
+            .with_keys(&request.server, &request.keys, request.region.as_deref())
+            .await?;
+        values.registry = Some(crate::state::secrets::WorkerRegistryAuth {
+            server: auth.server,
+            username: auth.username,
+            password: auth.password,
+        });
+    }
     ok(&values)
 }
 
