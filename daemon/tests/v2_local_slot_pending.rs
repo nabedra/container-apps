@@ -17,6 +17,8 @@
 //!
 //! Test ids 110-117 (the lanes of `support/v2_volumes.rs`).
 
+#![cfg(feature = "integration-faults")]
+
 #[path = "support/v2_machines.rs"]
 mod mach;
 mod support;

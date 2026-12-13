@@ -16,6 +16,8 @@
 //! the same query that finds the thing a moment later, or a second run of the assertion on a
 //! case that must differ (named in each test).
 
+#![cfg(feature = "integration-faults")]
+
 #[path = "support/v2_machines.rs"]
 mod mach;
 mod support;

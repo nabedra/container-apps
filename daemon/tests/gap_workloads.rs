@@ -11,6 +11,8 @@
 //! sample) from the right one, or the same input with the one property switched gives the other
 //! outcome.
 
+#![cfg(feature = "integration-faults")]
+
 #[path = "support/v2_autoscaling.rs"]
 mod asc;
 #[path = "support/v2_capacity.rs"]

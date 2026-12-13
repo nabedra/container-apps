@@ -13,6 +13,8 @@
 //! Most tests restore the same rich "zoo" backup (see the helper module); what the backup
 //! holds is compared with what the live source said and with the backup file itself.
 
+#![cfg(feature = "integration-faults")]
+
 #[path = "support/v2_restore.rs"]
 mod rh;
 mod support;

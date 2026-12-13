@@ -14,6 +14,8 @@
 //! that need a machine back to `active` use the 1.0.0 `uncordon` of the `legacy-v1` build
 //! (`dr::uncordon`), which is test scaffolding and not a public interface.
 
+#![cfg(feature = "integration-faults")]
+
 #[path = "support/v2_drain.rs"]
 mod dr;
 #[path = "support/v2_machines.rs"]
