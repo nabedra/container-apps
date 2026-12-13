@@ -14,7 +14,7 @@ It comes in two parts:
   declares apps and administers a cluster from any computer. It runs nothing itself and keeps no
   state file.
 
-**[1.2.0 beta candidate](docs/release-1.2.md).** The daemon, CLI and Python client use [admin API v3](docs/api/v3.md). The [launch review](docs/testing/1.2.0/LAUNCH.md) tracks outstanding release checks. Read the [offline upgrade guide](docs/upgrade-1.2.md) before touching a 1.1 cluster.
+**[1.2.0 beta candidate](docs/release-1.2.md).** The daemon, CLI and Python client use [admin API v3](docs/api/v3.md). The [launch review](docs/testing/1.2.0/LAUNCH.md) tracks outstanding release checks. Read the [offline upgrade guide](docs/upgrade-1.2.md) before touching a 1.1 cluster. [1.2.1](docs/release-1.2.1.md) adds your own certificates and upgrades from 1.2.0 by stopping every daemon.
 
 ## Quickstart
 
@@ -145,6 +145,17 @@ Apps expose their primary port to explicitly granted sources. For example, `conn
 
 Persistent and shared storage require an infrastructure responder. A `local` volume pins a slot to one machine. Removing an app can leave billable retained data. Inspect `cluster.volumes.list(state="retained")` and review physical IDs before adoption or irreversible deletion.
 
+### Your own certificates
+
+Routes get a public certificate through ACME by default. To serve a certificate you already hold, such as one from your organization's CA, add its files. Matching routes switch to it without a deploy.
+
+```sh
+nca cert add site.crt chain.crt site.key
+nca cert list
+```
+
+See [release 1.2.1](docs/release-1.2.1.md) and the [certificates API](docs/api/v3.md#certificates).
+
 ### Automation
 
 Ordinary event jobs receive `NCA_EVENT`. Explicit infrastructure jobs can receive a short-lived credential for the request. Configure only trusted images as responders. The [AWS responder](aws-handler/README.md) requires its own cloud permissions and a verified image. Webhooks deliver signed notifications independently.
@@ -190,8 +201,9 @@ nca volumes --state retained
 
 - **Machines**: Linux with systemd, Docker Engine, nftables, kernel WireGuard support and `wg`
   from `wireguard-tools`; x86_64 or arm64. The release binaries need glibc 2.35 or later. Every
-  machine runs the same `nca` version: a daemon refuses peers of another minor version, so
-  there are no rolling upgrades across versions.
+  machine runs the identical `nca` version: a daemon refuses peers of any other version, so
+  there are no rolling upgrades. Upgrade by stopping every daemon, installing the new version and
+  starting them.
 - **Network**: between machines, TCP and UDP 7400 (API, calls between machines, membership)
   and UDP 51820 (WireGuard). Ingress machines take TCP 80 and 443. Clients reach a controller
   on TCP 7400; the admin certificate covers the advertised IP and the names given with
