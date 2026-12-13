@@ -1,6 +1,8 @@
 # VCERT-003: A renewal is served within ten seconds and removal protects dependent routes
 
-**Verdict observed: PASS** (13 pass, 2 informational, 0 fail). VCERT-003 ran on the state VCERT-002 left (see that record, which failed on the internal route).
+**Verdict: PASS.** No fix attempt was needed. Both live runs passed every observation: the first on `2a023ef9`, the [retest](#retest-after-fix-attempt-1-binary-eae440ee) on `eae440ee`. The fixed test `renewal_and_removal` in `daemon/tests/v3_certificates.rs` passes too. In the retest the renewed leaf was served 0.17 s after the add answer on both ingress machines, with 2 failed requests of 1200 around the renewal against 3 of 1200 around the control.
+
+**First run: PASS** (13 pass, 2 informational, 0 fail). VCERT-003 ran on the state VCERT-002 left (see that record, which failed on the internal route in that run).
 
 - Date: 2026-12-13 (run 10:32:49 to 10:35:13 UTC, 144 s).
 - Binary: `nca 1.2.1` built from commit `2a023ef9` (release/1.2.1), `daemon/target/release/nca`, unchanged. Harness: `scripts/live/vcert.py` and `scripts/live/vcert.sh` at the same commit, not modified.
