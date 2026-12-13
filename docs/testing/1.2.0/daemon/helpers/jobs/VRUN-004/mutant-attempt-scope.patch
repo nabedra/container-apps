@@ -1,0 +1,11 @@
+--- a/daemon/src/state/handlers.rs	2026-12-13 13:25:42.762355580 +0100
++++ b/daemon/src/state/handlers.rs	2026-12-13 13:25:42.746111714 +0100
+@@ -199,7 +199,7 @@
+     let parts: Vec<_> = path.trim_matches('/').split('/').collect();
+     let permitted = match (event.event_type.as_str(), method, parts.as_slice()) {
+         (_, "GET", ["v3", "info"]) => true,
+-        (event_type::CAPACITY_NEEDED, "POST", ["v3", "machines:invite"]) => true,
++        (_, "POST", ["v3", "machines:invite"]) => true,
+         (event_type::CAPACITY_NEEDED, "POST", ["v3", "tokens", target]) => {
+             target.ends_with(":confirm")
+         }

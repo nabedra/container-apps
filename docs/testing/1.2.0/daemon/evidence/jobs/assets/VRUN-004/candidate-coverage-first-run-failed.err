@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "/home/dev/nca120p/vrun004/docs/testing/1.2.0/daemon/helpers/jobs/VRUN-004/coverage.py", line 177, in main
+    poll(lambda: len(http.ok("GET", f"runs?job_id={name}&state=succeeded")["items"]) >= 2, 25)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca120p/vrun004/docs/testing/1.2.0/daemon/helpers/storage/VVOL-003/callbacks.py", line 41, in poll
+    raise AssertionError(f"condition did not settle within {seconds}s")
+AssertionError: condition did not settle within 25s
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/dev/nca120p/vrun004/docs/testing/1.2.0/daemon/helpers/jobs/VRUN-004/coverage.py", line 217, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/nca120p/vrun004/docs/testing/1.2.0/daemon/helpers/jobs/VRUN-004/coverage.py", line 213, in main
+    assert not pending, pending
+           ^^^^^^^^^^^
+AssertionError: [('jobs/vrun4-2af93958-observe', 409), ('jobs/vrun4-2af93958-driver', 409)]
