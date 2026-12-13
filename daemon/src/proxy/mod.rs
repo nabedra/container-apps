@@ -910,7 +910,7 @@ fn render_with<T>(
         if !stored.is_empty() {
             // Caddy manages no certificate for these domains; their handshakes take the
             // loaded file tagged with the certificate's ID. The catch-all `{}` keeps Caddy's
-            // default selection for every other name.
+            // default selection for every other name (see `automate` below).
             https["automatic_https"]["skip_certificates"] =
                 json!(stored.keys().collect::<Vec<_>>());
             let mut by_id: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
@@ -970,7 +970,18 @@ fn render_with<T>(
                 })
             })
             .collect();
+        // Every other HTTPS domain is named for management: Caddy's automatic HTTPS skips a
+        // name that a loaded certificate (a stored wildcard) already covers, and the catch-all
+        // connection policy would then serve that stored leaf. Its own managed certificate
+        // is an exact match, which wins over the wildcard.
+        let managed: Vec<&String> = tls
+            .keys()
+            .filter(|d| !stored.contains_key(d.as_str()))
+            .collect();
         let mut tls = json!({"certificates": {"load_files": load_files}});
+        if !managed.is_empty() {
+            tls["certificates"]["automate"] = json!(managed);
+        }
         if !policies.is_empty() {
             tls["automation"] = json!({"policies": policies});
         }
