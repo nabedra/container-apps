@@ -1,0 +1,7 @@
+# commit: a725db55
+$ cd daemon && ~/nca122/bin/cg check --locked   (library and binaries, no features)
+    Checking bitflags v2.13.2
+    Checking rusqlite v0.43.0
+    Checking nabedra-container-apps v1.2.2 (/home/dev/nca122/t2/daemon)
+    Finished `dev` profile [unoptimized] target(s) in 42.99s
+exit code: 0

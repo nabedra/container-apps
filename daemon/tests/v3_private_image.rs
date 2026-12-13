@@ -1889,7 +1889,7 @@ async fn registries_collection_is_gone() {
     let fx = Fx::start(237, 0, Aws::new()).await;
     let read = scoped_credential_v3(&fx.cluster, 0, "read").await;
     fx.put_secret("some-secret", "value").await;
-    fx.deploy(&app_spec("acme", json!({"ref": "fixtures/plain:1"}), false))
+    fx.deploy(&app_spec("acme", json!("fixtures/plain:1"), false))
         .await;
     let deploy = credential_v3(
         &fx.cluster,

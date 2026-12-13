@@ -1,0 +1,30 @@
+   Compiling nabedra-container-apps v1.2.2 (/home/dev/nca122/t2/daemon)
+    Finished `test` profile [optimized] target(s) in 2m 59s
+     Running tests/v3_private_image.rs (target/debug/deps/v3_private_image-d58e8be0d261f138)
+
+running 6 tests
+test aws_keys_pull ... keys: the single ECR call came from node 0 (controller is node 0, worker is node 1)
+short-lived token: 2 calls after the first pod
+ok
+test aws_role_pull ... role deploy: 1 ECR call(s) during the deploy, from nodes [0]; controller is node 0
+role: all ECR calls: nodes [0, 1]
+worker metadata calls since the deploy began: [("PUT", "/latest/api/token", false), ("GET", "/latest/meta-data/iam/security-credentials/", true), ("GET", "/latest/meta-data/iam/security-credentials/vimg-worker-role", true)]
+ok
+test login_pull_and_rotation ... events after the new value: ["pod.scheduled", "pod.ready", "pod.started", "pod.ready", "app.ready"]
+ok
+test no_secret_leaks ... leak search over 35111 bytes of answers and 21046519 bytes of daemon log
+ok
+test refusals_and_scope ... aws_iam on ghcr.io: resources[0].image.credentials: aws_iam credentials need an Amazon ECR image (<account>.dkr.ecr.<region>.amazonaws.com/...), not one on "ghcr.io" at path Some("resources[0].image.credentials")
+delete of a named secret: secret "registry-password" is referenced by the image credentials of app "acme"
+deploy token, credentials changed (another username): 403
+deploy token, credentials changed (another secret): 403
+ok
+test registries_collection_is_gone ... registries with the admin key: [("GET", "/v3/registries", 404), ("PUT", "/v3/registries", 404), ("DELETE", "/v3/registries", 404), ("GET", "/v3/registries/x", 404), ("PUT", "/v3/registries/x", 404), ("DELETE", "/v3/registries/x", 404)]
+registries with the read key: [("GET", "/v3/registries", 404), ("PUT", "/v3/registries", 404), ("DELETE", "/v3/registries", 404), ("GET", "/v3/registries/x", 404), ("PUT", "/v3/registries/x", 404), ("DELETE", "/v3/registries/x", 404)]
+registries with the deploy key: [("GET", "/v3/registries", 404), ("PUT", "/v3/registries", 404), ("DELETE", "/v3/registries", 404), ("GET", "/v3/registries/x", 404), ("PUT", "/v3/registries/x", 404), ("DELETE", "/v3/registries/x", 404)]
+registries with the no key: [("GET", "/v3/registries", 404), ("PUT", "/v3/registries", 404), ("DELETE", "/v3/registries", 404), ("GET", "/v3/registries/x", 404), ("PUT", "/v3/registries/x", 404), ("DELETE", "/v3/registries/x", 404)]
+ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.41s
+
+exit 0

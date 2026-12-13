@@ -1,0 +1,90 @@
+# binary: /home/dev/nca122/rel/nca-a725db55
+-rwxr-xr-x 1 dev dev 41809368 Dec 13 19:52 /home/dev/nca122/rel/nca-a725db55
+nca 1.2.2
+
+$ /home/dev/nca122/rel/nca-a725db55 registry list
+error: unrecognized subcommand 'registry'
+
+  tip: a similar subcommand exists: 'restart'
+
+Usage: nca-a725db55 [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+exit code: 2
+
+$ /home/dev/nca122/rel/nca-a725db55 registry --help
+error: unrecognized subcommand 'registry'
+
+  tip: a similar subcommand exists: 'restart'
+
+Usage: nca-a725db55 [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+exit code: 2
+
+$ /home/dev/nca122/rel/nca-a725db55 --help (command list)
+Nabedra Container Apps: daemon and CLI
+
+Usage: nca-a725db55 [OPTIONS] <COMMAND>
+
+Commands:
+  install        Write the systemd unit and start the daemon, uninitialised
+  uninstall      Stop and remove the daemon (--purge: also its data, containers and network setup)
+  status         This daemon's state and, when reachable, the cluster's
+  start          systemctl start nca
+  stop           systemctl stop nca (containers keep running)
+  restart        systemctl restart nca
+  logs           The daemon's journal (journalctl -u nca)
+  version        Print the nca version
+  init           Create a new cluster on this machine; prints its admin API key once
+  join           Join this machine to a cluster with a join token read from stdin
+  context        Remote clusters: one endpoint and one API key each
+  cluster        
+  events         Cluster events (one page, or --follow)
+  local-webhook  Daemon-local webhooks of this machine (http allowed)
+  webhook        Cluster webhooks. Register through deploy
+  machines       List machines
+  machine        
+  apps           List apps
+  app            
+  deploy         Apply a v3 JSON batch with a resources array
+  jobs           List jobs
+  job            
+  token          
+  secret         
+  cert           Certificates you already hold, served on the routes whose domains they cover [alias: certificate]
+  volumes        List physical volumes, including retained disks
+  volume         
+  usage          Measured usage rows
+  costs          Costs of the usage under the deployed (or a given) price sheet
+  prices         
+  machine-scale  The cluster's bounds on its workers (declared with `nca deploy`, kind machine_scale)
+  help           Print this message or the help of the given subcommand(s)
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+  -V, --version            Print version
+
+Admin commands use --context NAME, else the current context, else the local daemon's socket (/run/nca/nca.sock, as root).
+exit code: 0
+
+$ /home/dev/nca122/rel/nca-a725db55 foo list   (control: another unknown command)
+error: unrecognized subcommand 'foo'
+
+Usage: nca-a725db55 [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+exit code: 2
+
+$ /home/dev/nca122/rel/nca-a725db55 machine-scale --help   (control: a known command)
+The cluster's bounds on its workers (declared with `nca deploy`, kind machine_scale)
+
+Usage: nca-a725db55 machine-scale [OPTIONS] <COMMAND>
+
+Commands:
+  get     min, max, workers and joining
+  remove  Remove the bounds; refused while a job or webhook handles capacity.needed
+  help    Print this message or the help of the given subcommand(s)
+exit code: 0

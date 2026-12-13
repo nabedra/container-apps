@@ -1,0 +1,111 @@
+$ grep -rnE "fn (due|qualified|candidate|observe|activate|idle_inputs|sync_policy|delete_policy)\b|struct (IdleObservation|IdleInputs)" daemon/src/state/idle_episodes.rs
+50:pub(super) fn activate(ctx: &Ctx<'_>, membership_idx: LogIndex) -> Response {
+rc=0
+
+$ grep -rn "MACHINE_IDLE\|\"machine.idle\"" daemon/src
+daemon/src/state/handlers.rs:207:            event_type::CAPACITY_NEEDED | event_type::MACHINE_IDLE,
+daemon/src/state/handlers.rs:221:            event_type::MACHINE_IDLE,
+daemon/src/state/handlers.rs:225:        | (event_type::MACHINE_IDLE, "DELETE", ["v3", "machines", machine]) => {
+daemon/src/state/handlers.rs:228:        (event_type::MACHINE_IDLE, "POST", ["v3", "machines", target]) => target
+daemon/src/state/handlers.rs:574:                    || t == event_type::MACHINE_IDLE
+daemon/src/state/event_jobs.rs:77:                event_type::MACHINE_IDLE => ("drain", event.data["machine_id"].as_str()),
+daemon/src/state/event_jobs.rs:186:        event_type::MACHINE_IDLE => {
+daemon/src/state/shortage.rs:458:            event_type::MACHINE_IDLE => {
+daemon/src/state/shortage.rs:731:                ctx.event(event_type::MACHINE_IDLE, idle_data(ctx.c, &m, e.since)?)?;
+daemon/src/state/responders.rs:13:    "machine.idle",
+daemon/src/state/responders.rs:24:        "machine.idle" => "drain",
+daemon/src/api/peer.rs:13:    JOB_VOLUME_RECEIPTS_HEADER, JOB_VOLUME_RECEIPTS_VERSION, MACHINE_IDLE_HEADER,
+daemon/src/api/peer.rs:14:    MACHINE_IDLE_VERSION, POD_RESTARTS_HEADER, POD_RESTARTS_VERSION,
+daemon/src/api/peer.rs:726:            .get(MACHINE_IDLE_HEADER)
+daemon/src/api/peer.rs:728:            != Some(MACHINE_IDLE_VERSION)
+daemon/src/api/peer.rs:799:        MACHINE_IDLE_HEADER,
+daemon/src/api/peer.rs:800:        HeaderValue::from_static(MACHINE_IDLE_VERSION),
+daemon/src/api/peer.rs:899:        MACHINE_IDLE_HEADER,
+daemon/src/api/peer.rs:900:        HeaderValue::from_static(MACHINE_IDLE_VERSION),
+daemon/src/types.rs:2266:            MACHINE_IDLE = "machine.idle", MACHINE_LEFT = "machine.left",
+daemon/src/v3.rs:405:                    | "machine.idle"
+daemon/src/raft/net.rs:71:pub(crate) const MACHINE_IDLE_HEADER: &str = "x-nca-machine-idle-episodes";
+daemon/src/raft/net.rs:72:pub(crate) const MACHINE_IDLE_VERSION: &str = "1";
+daemon/src/raft/net.rs:639:        (MACHINE_IDLE_HEADER, MACHINE_IDLE_VERSION),
+daemon/src/raft/net.rs:759:                    .get(MACHINE_IDLE_HEADER)
+daemon/src/raft/net.rs:761:                    != Some(MACHINE_IDLE_VERSION)
+daemon/src/raft/mod.rs:523:                    net::MACHINE_IDLE_HEADER,
+daemon/src/raft/mod.rs:524:                    net::MACHINE_IDLE_VERSION,
+daemon/src/raft/mod.rs:1430:        self.require_protocol_peer(addr, net::MACHINE_IDLE_HEADER, net::MACHINE_IDLE_VERSION)
+daemon/src/raft/mod.rs:2129:                            | event_type::MACHINE_IDLE
+rc=0
+
+$ grep -n "pub struct Blueprint" -A10 daemon/src/types.rs
+1630:pub struct Blueprint {
+1631-    pub cells: Vec<Cell>,
+1632-    pub apps: Vec<App>,
+1633-    pub connections: Vec<Connection>,
+1634-    pub routes: Vec<Route>,
+1635-    pub volumes: Vec<Volume>,
+1636-    pub webhooks: Vec<Webhook>,
+1637-    pub jobs: Vec<Job>,
+1638-    pub crons: Vec<Cron>,
+1639-}
+1640-
+
+$ grep -n "pub enum Kind " -A14 daemon/src/types.rs
+1578:pub enum Kind {
+1579-    Cell,
+1580-    App,
+1581-    Pod,
+1582-    Connection,
+1583-    Route,
+1584-    Volume,
+1585-    Job,
+1586-    Cron,
+1587-    Webhook,
+1588-    Role,
+1589-    /// (M0) One row, name `cluster`: [`ClusterSettings`], written by `nca init`.
+1590-    Cluster,
+1591-}
+1592-
+
+$ sed -n 6,22p daemon/src/auth/roles.rs   (enum Collection)
+pub(crate) enum Collection {
+    Apps,
+    Cells,
+    /// (1.2.1) Uploaded certificates: read only.
+    Certificates,
+    Cluster,
+    Connections,
+    Crons,
+    Events,
+    Jobs,
+    Machines,
+    Pods,
+    Routes,
+    Secrets,
+    Volumes,
+    Webhooks,
+}
+
+$ grep -n "pub struct SecretWrite" -A9 daemon/src/types.rs
+749:pub struct SecretWrite {
+750-    /// Keyed digest of the value (`state::secrets::value_digest`): equal digests mean an
+751-    /// identical value. Never the value itself.
+752-    #[serde(with = "hex_bytes")]
+753-    pub digest: Vec<u8>,
+754-    /// `:rotate`: a new version even for an identical value; the secret must exist.
+755-    #[serde(default)]
+756-    pub rotate: bool,
+757-}
+758-
+
+$ grep -rn "pub struct Autoscaling" -B2 daemon/src   (the hit that shares the word)
+daemon/src/types.rs-2100-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+daemon/src/types.rs-2101-#[serde(default)]
+daemon/src/types.rs:2102:pub struct Autoscaling {
+
+$ grep -rn "fn registry()" -B3 -A3 daemon/src/raft/net.rs
+237-/// The live pools of this process (one per running daemon; a test process runs many), by
+238-/// the address of their TLS config. An entry whose pool was dropped is pruned on the next
+239-/// registration and never upgraded.
+240:fn registry() -> &'static Mutex<HashMap<usize, std::sync::Weak<Pool>>> {
+241-    static R: std::sync::OnceLock<Mutex<HashMap<usize, std::sync::Weak<Pool>>>> =
+242-        std::sync::OnceLock::new();
+243-    R.get_or_init(|| Mutex::new(HashMap::new()))
