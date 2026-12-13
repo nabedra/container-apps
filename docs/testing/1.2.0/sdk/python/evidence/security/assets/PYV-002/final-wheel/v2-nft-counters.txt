@@ -1,0 +1,7 @@
+table ip p302 {
+	chain out {
+		type filter hook output priority filter; policy accept;
+		ip daddr 172.31.209.41 tcp dport 7400 counter packets 66 bytes 24258
+		ip daddr 172.31.209.41 tcp dport 7400 tcp flags & (syn | ack) == syn counter packets 8 bytes 480
+	}
+}

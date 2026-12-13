@@ -1,0 +1,36 @@
+235df2132f4bb7656bbfe0f059f8bcd294de028d3f59fe09822fc93f6f855539  /home/dev/nca120p/bin/wheel-final/nabedra_container_apps-1.2.0-py3-none-any.whl
+== venvs start 13:16:37
+== venvs exit 0 13:16:42
+== certs start 13:16:42
+== certs exit 0 13:16:43
+== loopback start 13:16:43
+== loopback exit 0 13:16:43
+== matrix start 13:16:43
+== matrix exit 0 13:17:08
+== controls start 13:17:08
+== controls exit 0 13:17:10
+== nofallback start 13:17:10
+== nofallback exit 0 13:17:10
+== prepare start 13:17:10
+== prepare exit 0 13:17:39
+== enroll start 13:17:39
+== enroll exit 0 13:17:51
+== live start 13:17:51
+== live exit 0 13:19:19
+== pyv004freeze start 13:19:19
+== pyv004freeze exit 0 13:19:19
+== pyv004 start 13:19:19
+== pyv004 exit 0 13:19:26
+== pyv005 start 13:19:26
+== pyv005 exit 1 13:21:08
+== clean start 13:21:08
+== clean exit 0 13:21:11
+== v2up start 13:21:11
+== v2up exit 0 13:21:17
+== v2seed start 13:21:17
+== v2seed exit 0 13:21:38
+== v2run start 13:21:38
+== v2run exit 0 13:21:39
+== v2down start 13:21:39
+== v2down exit 0 13:21:40
+ALLDONE
