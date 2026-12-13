@@ -540,30 +540,6 @@ fn webhook(p: &mut Problems, path: &str, w: &Webhook) {
     }
 }
 
-fn machine_autoscaling(p: &mut Problems, path: &str, a: &MachineAutoscaling) {
-    name(p, &field(path, "name"), &a.name);
-    // `max_machines: 0` (the default) sets no upper bound (`state::capacity`).
-    if a.max_machines > 0 && a.min_machines > a.max_machines {
-        p.err(
-            &field(path, "min_machines"),
-            format!(
-                "min_machines {} is above {} {}",
-                a.min_machines,
-                field(path, "max_machines"),
-                a.max_machines
-            ),
-        );
-    }
-    duration(p, &field(path, "idle_timeout"), &a.idle_timeout, false);
-    for (what, hook) in [("on_expand", &a.on_expand), ("on_shrink", &a.on_shrink)] {
-        if let Some(w) = hook
-            && let Err(e) = super::admin::check_webhook(&mut w.clone())
-        {
-            p.err(&field(path, what), e.message);
-        }
-    }
-}
-
 fn app_fields(p: &mut Problems, path: &str, a: &App) {
     name(p, &field(path, "name"), &a.name);
     env(p, path, &a.env);
@@ -636,9 +612,6 @@ pub(crate) fn blueprint(bp: &Blueprint, root: &str) -> Result<()> {
     }
     for (n, x) in bp.webhooks.iter().enumerate() {
         webhook(&mut p, &at("webhooks", n), x);
-    }
-    for (n, x) in bp.autoscaling.iter().enumerate() {
-        machine_autoscaling(&mut p, &at("autoscaling", n), x);
     }
     for (n, x) in bp.jobs.iter().enumerate() {
         top_app(&mut p, &at("jobs", n), &x.app);
@@ -713,11 +686,6 @@ pub(crate) fn resource(kind: Kind, path_name: Option<&str>, raw: &Value) -> Resu
             let mut x: Webhook = parse(raw, "")?;
             fill(&mut x.name);
             webhook(&mut p, "", &x);
-        }
-        Kind::Autoscaling => {
-            let mut x: MachineAutoscaling = parse(raw, "")?;
-            fill(&mut x.name);
-            machine_autoscaling(&mut p, "", &x);
         }
         Kind::Role | Kind::Cluster => {}
     }
@@ -918,16 +886,6 @@ fn reference_problems(rows: &Rows, secrets: &BTreeSet<String>) -> Vec<String> {
                     && !secrets.contains(&s.secret)
                 {
                     out.push(format!("{at} secret: secret {:?} is not set", s.secret));
-                }
-            }
-            Kind::Autoscaling => {
-                let Ok(x) = serde_json::from_value::<MachineAutoscaling>(spec) else {
-                    continue;
-                };
-                if let Some(c) = &x.cell
-                    && !has(Kind::Cell, "", c)
-                {
-                    out.push(format!("{at} cell: cell {c:?} does not exist"));
                 }
             }
             _ => {}

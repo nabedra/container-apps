@@ -56,8 +56,6 @@ fn routes(machine: &str, token_id: &str) -> Vec<Route> {
         "/events?scope=daemon",
         "/backup",
         "/local/status",
-        "/autoscaling/requests",
-        "/autoscaling/requests/probe",
     ] {
         push("GET", format!("/v1{path}"), Neither);
     }
@@ -73,8 +71,6 @@ fn routes(machine: &str, token_id: &str) -> Vec<Route> {
         "/local/init",
         "/local/join",
         "/local/backup",
-        "/autoscaling/requests/probe:acknowledge",
-        "/autoscaling/requests/probe:fail",
     ] {
         push("POST", format!("/v1{path}"), Neither);
     }
@@ -84,7 +80,6 @@ fn routes(machine: &str, token_id: &str) -> Vec<Route> {
         ("cells", "office", true),
         ("registries", "probe", true),
         ("connections", "probe", true),
-        ("autoscaling", "probe", true),
         ("roles", "matrix-viewer", true),
         ("machines", machine, false),
         ("secrets", "probe", true),
@@ -107,7 +102,6 @@ fn routes(machine: &str, token_id: &str) -> Vec<Route> {
             "machines" => &["cordon", "uncordon", "drain", "leave", "label"],
             "cells" => &["drain"],
             "registries" | "webhooks" | "local/webhooks" => &["test"],
-            "autoscaling" => &["pause", "resume"],
             _ => &[],
         };
         for action in actions {

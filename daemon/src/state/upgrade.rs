@@ -119,7 +119,6 @@ fn quiescent(c: &Connection, r: &mut Report) -> Result<()> {
               JOIN upgrade_events u ON u.type=e.type WHERE e.seq>w.seq))",
          "drain undelivered webhook events in 1.1"),
         ("SELECT count(*) FROM token WHERE run IS NOT NULL OR state<>'active'","outstanding attempt credentials or pending tokens"),
-        ("SELECT count(*) FROM capacity_request WHERE state IN ('requested','acknowledged')","unfinished capacity requests"),
         ("SELECT count(*) FROM shortage WHERE closed_at IS NULL","unsettled capacity shortages"),
         ("SELECT count(*) FROM drain_episode WHERE finished_at IS NULL","unfinished machine drains"),
         ("SELECT count(*) FROM cell_drain WHERE completed_at IS NULL","unfinished cell drains"),

@@ -86,9 +86,7 @@ fn base() -> Value {
                    "resources": {"cpu": 0.1, "memory": "32Mi"},
                    "autoscaling": {"min_replicas": 1, "max_replicas": 2,
                                    "metrics": [{"type": "cpu", "target": 0.9}], "cooldown": "60s"}}]}
-      ],
-      "autoscaling": [{"name": "scale1", "cell": "edge", "min_machines": 0, "max_machines": 1,
-                       "idle_timeout": "10m"}]
+      ]
     })
 }
 
@@ -130,7 +128,6 @@ async fn snapshot(c: &Cluster, admin: &Admin) -> Value {
         "/v1/secrets",
         "/v1/blueprint/history",
         "/v1/webhooks",
-        "/v1/autoscaling",
     ] {
         m.insert(p.into(), json!(admin.list_all(p).await.unwrap_or_default()));
     }
@@ -436,13 +433,6 @@ async fn edge010_malformed_blueprints() {
             "apps[2].pods[0].autoscaling.bogus",
         ),
         (
-            "unknown-machine-autoscaling",
-            "/autoscaling/0/bogus",
-            n(1),
-            None,
-            "autoscaling[0].bogus",
-        ),
-        (
             "type-replicas-string",
             "/apps/0/pods/0/replicas",
             s("two"),
@@ -574,13 +564,6 @@ async fn edge010_malformed_blueprints() {
             s("abc"),
             s("60s"),
             "apps[2].pods[0].autoscaling.cooldown",
-        ),
-        (
-            "dur-machine-idle",
-            "/autoscaling/0/idle_timeout",
-            s("10x"),
-            s("10m"),
-            "autoscaling[0].idle_timeout",
         ),
         (
             "size-volume-8GB2",
@@ -796,13 +779,6 @@ async fn edge012_dangling_and_cycles() {
             false,
         ),
         run(
-            "machine-autoscaling-missing-cell",
-            edit(&b, &[("/autoscaling/0/cell", s("ghostcell1"))]),
-            b.clone(),
-            vec!["ghostcell1"],
-            false,
-        ),
-        run(
             "pod-placement-missing-cell",
             edit(
                 &b,
@@ -979,8 +955,7 @@ async fn edge013_conflicts() {
                                     "resources": {"cpu": 0.1, "memory": "32Mi"},
                                     "autoscaling": {"min_replicas": 1, "max_replicas": 2, "metrics": [{"type": "cpu", "target": 0.9}], "cooldown": "60s"}},
                                     {"name": "noports", "image": "img/n:1", "replicas": 0}]}
-      ],
-      "autoscaling": [{"name": "scale1", "min_machines": 0, "max_machines": 2, "idle_timeout": "10m"}]
+      ]
     });
     let put = admin
         .call("PUT", "/v1/blueprint", Some(owner.clone()), &[])
@@ -1140,12 +1115,6 @@ async fn edge013_conflicts() {
             ),
             owner.clone(),
             vec!["min_replicas", "max_replicas"],
-        ),
-        (
-            "min-machines-above-max",
-            edit(&owner, &[("/autoscaling/0/min_machines", Some(json!(5)))]),
-            owner.clone(),
-            vec!["min_machines", "max_machines"],
         ),
     ];
     for (id, bad, twin, expect) in &list {

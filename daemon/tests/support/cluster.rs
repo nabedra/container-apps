@@ -60,7 +60,6 @@ pub fn fast_config(dir: &std::path::Path, listen: SocketAddr, advertise: SocketA
         machine_reconcile_interval: ms(150),
         cron_interval: ms(100),
         autoscale_interval: ms(250),
-        capacity_interval: ms(250),
         start_backoff_min: ms(100),
         start_backoff_max: ms(800),
         webhook_backoff_min: ms(100),

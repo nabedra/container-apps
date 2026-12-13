@@ -741,7 +741,7 @@ pub fn next_attempt_delay(failed: u32) -> Duration {
 }
 
 /// What [`best_machine`] needs of each machine's allocations, read from a snapshot once:
-/// the capacity pass asks about every pending instance, and a scan of every allocation per
+/// the shortage pass asks about every pending instance, and a scan of every allocation per
 /// machine per instance is quadratic in the cluster size (seconds on the leader's runtime
 /// with 5,000 pending instances on 200 machines).
 pub(crate) struct MachineUsage<'a> {
@@ -785,7 +785,7 @@ impl<'a> MachineUsage<'a> {
 }
 
 /// The eligible machine with the most free CPU that has room for `cpu`/`mem` under
-/// `placement` (cells, selector, isolation, pod addresses). Shared with the capacity pass.
+/// `placement` (cells, selector, isolation, pod addresses). Shared with the shortage pass.
 pub(crate) fn best_machine(
     snap: &ClusterSnapshot,
     app: &str,

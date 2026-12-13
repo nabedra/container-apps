@@ -31,7 +31,6 @@ pub(crate) const BLUEPRINT_KINDS: &[Kind] = &[
     Kind::Job,
     Kind::Cron,
     Kind::Webhook,
-    Kind::Autoscaling,
 ];
 
 /// Names that end up in instance ids, container names and DNS labels.
@@ -175,18 +174,6 @@ pub(crate) fn flatten(bp: &Blueprint) -> Result<BTreeMap<Key, Value>> {
         check_name("webhook", &w.name)?;
         insert(&mut m, Kind::Webhook, "", &w.name, serde_json::to_value(w)?)?;
     }
-    for a in &bp.autoscaling {
-        check_name("autoscaling", &a.name)?;
-        let mut a = a.clone();
-        a.paused = false;
-        insert(
-            &mut m,
-            Kind::Autoscaling,
-            "",
-            &a.name,
-            serde_json::to_value(&a)?,
-        )?;
-    }
     // Crons name a job of their app.
     for ((kind, app, name), v) in &m {
         if *kind == Kind::Cron {
@@ -324,11 +311,6 @@ pub(crate) fn assemble(c: &Connection) -> Result<Blueprint> {
                 }
             }
             Kind::Webhook => bp.webhooks.push(db::typed(row)?),
-            Kind::Autoscaling => {
-                let mut a: MachineAutoscaling = db::typed(row)?;
-                a.paused = false;
-                bp.autoscaling.push(a)
-            }
             Kind::Role | Kind::Cluster => {}
         }
     }
@@ -547,23 +529,12 @@ fn upsert(
             Ok((false, env_changed))
         }
         _ => {
-            let mut v = spec.clone();
-            if *kind == Kind::Autoscaling {
-                if let Some(old) = existing {
-                    let mut a: MachineAutoscaling = serde_json::from_value(v)?;
-                    a.paused = db::typed::<MachineAutoscaling>(old)?.paused;
-                    v = serde_json::to_value(&a)?;
-                }
-            }
             let generation = match existing {
                 None => 1,
-                Some(old) if old.spec != v => old.generation + 1,
+                Some(old) if &old.spec != spec => old.generation + 1,
                 Some(old) => old.generation,
             };
-            db::write_resource(ctx.c, *kind, app, name, &v, generation)?;
-            if *kind == Kind::Autoscaling {
-                super::idle_episodes::sync_policy(ctx, name)?;
-            }
+            db::write_resource(ctx.c, *kind, app, name, spec, generation)?;
             if existing.is_none() {
                 created_side_effects(ctx, *kind, app, name)?;
             }
@@ -723,7 +694,6 @@ pub(super) fn delete_key_with(ctx: &Ctx<'_>, key: &Key, legacy_events: bool) -> 
                 serde_json::json!({ "cell": name }),
             )?;
         }
-        Kind::Autoscaling => super::idle_episodes::delete_policy(ctx, name)?,
         _ => {}
     }
     Ok(())
@@ -870,7 +840,6 @@ pub(crate) fn put_rows(
             bp.connections.push(c)
         }
         Kind::Webhook => bp.webhooks.push(serde_json::from_value(spec.clone())?),
-        Kind::Autoscaling => bp.autoscaling.push(serde_json::from_value(spec.clone())?),
         Kind::Pod => {
             let p: Pod = serde_json::from_value(spec.clone())?;
             check_name("pod", &p.name)?;
@@ -1073,21 +1042,6 @@ pub(crate) fn put_resource(
                 }
             }
             reconcile(ctx, &rows, false)?;
-            // `paused` is a server-side flag a blueprint never carries (and `upsert` keeps);
-            // a put that names it (pause, resume) sets it.
-            if kind == Kind::Autoscaling {
-                if let Some(paused) = spec.get("paused").and_then(Value::as_bool) {
-                    if let Some(row) = db::get_resource(ctx.c, kind, "", name)? {
-                        let mut a: MachineAutoscaling = db::typed(&row)?;
-                        if a.paused != paused {
-                            a.paused = paused;
-                            let v = serde_json::to_value(&a)?;
-                            db::write_resource(ctx.c, kind, "", name, &v, row.generation)?;
-                            super::idle_episodes::sync_policy(ctx, name)?;
-                        }
-                    }
-                }
-            }
             let revision = revision_after_change(ctx)?;
             let resource_version =
                 db::get_resource(ctx.c, kind, app_key, name)?.map(|row| row.version);
@@ -1257,11 +1211,6 @@ fn referrers(c: &Connection, kind: Kind, app: &str, name: &str) -> Result<Vec<St
                         &row.app.clone().unwrap_or_default(),
                         &row.name,
                     ));
-                }
-            }
-            for row in db::list_kind(c, Kind::Autoscaling)? {
-                if db::typed::<MachineAutoscaling>(&row)?.cell.as_deref() == Some(name) {
-                    users.push(label(Kind::Autoscaling, "", &row.name));
                 }
             }
         }

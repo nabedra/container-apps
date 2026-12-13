@@ -490,8 +490,22 @@ pub(super) fn idle_data(c: &Connection, m: &MachineRecord, since: Millis) -> Res
 fn may_idle(c: &Connection, m: &MachineRecord) -> Result<bool> {
     Ok(m.eligible()
         && !super::machines::is_controller(c, m.id)?
-        && !super::capacity::voters(c)?.contains(&m.id)
+        && !voters(c)?.contains(&m.id)
         && !super::machines::holds_local_persistent(c, m.id)?)
+}
+
+/// The committed Raft voter set (`raft_meta.voters`).
+fn voters(c: &Connection) -> Result<Vec<MachineId>> {
+    let blob: Option<Vec<u8>> = c
+        .query_row(
+            "SELECT value FROM raft_meta WHERE key = 'voters'",
+            [],
+            |r| r.get(0),
+        )
+        .optional()?;
+    Ok(blob
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default())
 }
 
 /// `IdleEpisode`.

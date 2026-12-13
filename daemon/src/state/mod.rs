@@ -17,7 +17,6 @@ mod alloc;
 mod apply;
 pub(crate) mod batch;
 mod blueprint;
-pub mod capacity;
 pub(crate) mod cell_events;
 pub(crate) mod cells;
 pub(crate) mod certificates; // 1.2.1 P2
@@ -58,11 +57,9 @@ pub(crate) use alloc::quota_limits;
 pub(crate) use alloc::{STOP_GATE_MS, StopGateTask};
 pub use blueprint::{PlanChange, plan_blueprint};
 pub(crate) use blueprint::{flatten as flatten_blueprint, put_rows};
-pub use capacity::{CapacityCommand, CapacityRequestRow};
 pub(crate) use decl_cron::NO_APP_SCOPE;
 pub use dispatch::DispatchWake;
 use dispatch::{AllocationViewWake, DispatchChanges, DispatchWatches};
-pub use idle_episodes::IdleObservation;
 pub(crate) use jobs::LATE_OCCURRENCE_MS;
 pub use jobs::{manual_run_id, manual_run_prefix};
 pub(crate) use read::CellView;
@@ -941,7 +938,6 @@ pub struct ClusterSnapshot {
     pub cron_state: Vec<CronRow>,
     /// Job runs not in a terminal state, with their latest attempt.
     pub active_runs: Vec<ActiveRun>,
-    pub machine_autoscaling: Vec<MachineAutoscaling>,
     /// Secret name -> version.
     pub secret_versions: BTreeMap<String, u64>,
     /// G14: (instance, machine) for every instance whose local persistent volume holds data

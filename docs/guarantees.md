@@ -23,7 +23,7 @@ wins over this file.
 | G15 | Not stated in the plan | Deferred: concerns multiple cells, deferred with them |
 | G16 | Durable webhook deliveries survive daemon failures | T6 `jobs_crons_events_webhooks` |
 | G17 | Each scheduled occurrence has one authoritative run record | T6 `jobs_crons_events_webhooks` |
-| G18 | Autoscaling accounts for outstanding capacity requests | T3 `blueprint_and_scheduling` |
+| G18 | A shortage is announced once: one `capacity.needed` per shortage, not one per pass | T3 `blueprint_and_scheduling` |
 | G19 | Secrets never appear in logs or blueprint exports | T7 `auth_and_secrets` (a secret's plaintext appears in no export, event, log line or database file) |
 | G20 | Concurrent blueprint updates cannot silently overwrite each other | T3 `blueprint_and_scheduling` |
 | G21 | Installation and enrolment are retry-safe | T1 `cluster_lifecycle` (repeated join keeps one identity) |

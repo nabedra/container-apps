@@ -291,7 +291,6 @@ pub struct NodeConfig {
     pub machine_reconcile_interval: Duration,
     pub cron_interval: Duration,
     pub autoscale_interval: Duration,
-    pub capacity_interval: Duration,
     /// Start retry backoff (rule "Start failure").
     pub start_backoff_min: Duration,
     pub start_backoff_max: Duration,
@@ -399,7 +398,6 @@ impl Default for NodeConfig {
             machine_reconcile_interval: Duration::from_secs(5),
             cron_interval: Duration::from_secs(1),
             autoscale_interval: Duration::from_secs(15),
-            capacity_interval: Duration::from_secs(10),
             start_backoff_min: Duration::from_secs(1),
             start_backoff_max: Duration::from_secs(300),
             webhook_backoff_min: Duration::from_secs(1),
