@@ -1,0 +1,377 @@
+{
+ "df8e496a1c817f394874bbca549b71928a51bb6096edff322431ebde02b22730": {
+  "State": {
+   "Status": "running",
+   "Running": true,
+   "Paused": false,
+   "Restarting": false,
+   "OOMKilled": true,
+   "Dead": false,
+   "Pid": 15432,
+   "ExitCode": 0,
+   "Error": "",
+   "StartedAt": "2026-12-13T11:09:48.360225274Z",
+   "FinishedAt": "0001-01-01T00:00:00Z"
+  },
+  "HostConfig": {
+   "Memory": 1073741824,
+   "MemorySwap": 1073741824,
+   "MemoryReservation": 67108864,
+   "OomScoreAdj": 968,
+   "OomKillDisable": null,
+   "CpuShares": 51,
+   "NanoCpus": 50000000
+  },
+  "Name": "/nca-p003t1-burst-a-main-0-g1"
+ },
+ "856fedc3aaa2b642eef6b683ffce5bd494b626de9bb43a1b62bce6d7fbe7cb18": {
+  "State": {
+   "Status": "removing",
+   "Running": false,
+   "Paused": false,
+   "Restarting": false,
+   "OOMKilled": false,
+   "Dead": true,
+   "Pid": 0,
+   "ExitCode": 137,
+   "Error": "",
+   "StartedAt": "2026-12-13T11:09:49.398173721Z",
+   "FinishedAt": "2026-12-13T11:11:31.791628859Z"
+  },
+  "HostConfig": {
+   "Memory": 1073741824,
+   "MemorySwap": 1073741824,
+   "MemoryReservation": 67108864,
+   "OomScoreAdj": 968,
+   "OomKillDisable": null,
+   "CpuShares": 51,
+   "NanoCpus": 50000000
+  },
+  "Name": "/nca-p003t1-burst-b-main-0-g1"
+ },
+ "9fa21a53f52df9bc6a589569cc5397182551a0ca230ebc60de4846e256598911": {
+  "State": {
+   "Status": "removing",
+   "Running": false,
+   "Paused": false,
+   "Restarting": false,
+   "OOMKilled": false,
+   "Dead": true,
+   "Pid": 0,
+   "ExitCode": 137,
+   "Error": "",
+   "StartedAt": "2026-12-13T11:09:49.389436419Z",
+   "FinishedAt": "2026-12-13T11:11:31.790253164Z"
+  },
+  "HostConfig": {
+   "Memory": 536870912,
+   "MemorySwap": 536870912,
+   "MemoryReservation": 268435456,
+   "OomScoreAdj": 870,
+   "OomKillDisable": null,
+   "CpuShares": 51,
+   "NanoCpus": 50000000
+  },
+  "Name": "/nca-p003t1-steady-main-0-g1"
+ },
+ "05709d84dcc11fb1c31a54b706f5ca9828e37b4fa665cb750991ff7db6c49a6f": {
+  "State": {
+   "Status": "running",
+   "Running": true,
+   "Paused": false,
+   "Restarting": false,
+   "OOMKilled": true,
+   "Dead": false,
+   "Pid": 16775,
+   "ExitCode": 0,
+   "Error": "",
+   "StartedAt": "2026-12-13T11:11:40.729309389Z",
+   "FinishedAt": "0001-01-01T00:00:00Z"
+  },
+  "HostConfig": {
+   "Memory": 1073741824,
+   "MemorySwap": 1073741824,
+   "MemoryReservation": 67108864,
+   "OomScoreAdj": 968,
+   "OomKillDisable": null,
+   "CpuShares": 51,
+   "NanoCpus": 50000000
+  },
+  "Name": "/nca-p003t2-burst-b-main-0-g1"
+ },
+ "582e91fb83d7a79721490b725d602dfdc3672ca2c4f3fcf6957fc640817e50b7": {
+  "State": {
+   "Status": "removing",
+   "Running": false,
+   "Paused": false,
+   "Restarting": false,
+   "OOMKilled": false,
+   "Dead": true,
+   "Pid": 0,
+   "ExitCode": 137,
+   "Error": "",
+   "StartedAt": "2026-12-13T11:11:39.735173124Z",
+   "FinishedAt": "2026-12-13T11:13:07.331571202Z"
+  },
+  "HostConfig": {
+   "Memory": 1073741824,
+   "MemorySwap": 1073741824,
+   "MemoryReservation": 67108864,
+   "OomScoreAdj": 968,
+   "OomKillDisable": null,
+   "CpuShares": 51,
+   "NanoCpus": 50000000
+  },
+  "Name": "/nca-p003t2-burst-a-main-0-g1"
+ },
+ "c70462c7cc04bb8c6d726cc6f8b27f2e00797d7132955febd80753220f6b3c49": {
+  "State": {
+   "Status": "removing",
+   "Running": false,
+   "Paused": false,
+   "Restarting": false,
+   "OOMKilled": false,
+   "Dead": true,
+   "Pid": 0,
+   "ExitCode": 137,
+   "Error": "",
+   "StartedAt": "2026-12-13T11:11:40.75029004Z",
+   "FinishedAt": "2026-12-13T11:13:07.523359108Z"
+  },
+  "HostConfig": {
+   "Memory": 536870912,
+   "MemorySwap": 536870912,
+   "MemoryReservation": 268435456,
+   "OomScoreAdj": 870,
+   "OomKillDisable": null,
+   "CpuShares": 51,
+   "NanoCpus": 50000000
+  },
+  "Name": "/nca-p003t2-steady-main-0-g1"
+ },
+ "dd6c3c34f79917fe899bea487d5d8525dd0e6263b540b4e8555ed844385987c1": {
+  "State": {
+   "Status": "running",
+   "Running": true,
+   "Paused": false,
+   "Restarting": false,
+   "OOMKilled": true,
+   "Dead": false,
+   "Pid": 17737,
+   "ExitCode": 0,
+   "Error": "",
+   "StartedAt": "2026-12-13T11:13:15.136035277Z",
+   "FinishedAt": "0001-01-01T00:00:00Z"
+  },
+  "HostConfig": {
+   "Memory": 1073741824,
+   "MemorySwap": 1073741824,
+   "MemoryReservation": 67108864,
+   "OomScoreAdj": 968,
+   "OomKillDisable": null,
+   "CpuShares": 51,
+   "NanoCpus": 50000000
+  },
+  "Name": "/nca-p003t3-burst-a-main-0-g1"
+ },
+ "db3276515fdb0bf6450b57c56a20602003587174751fa8afdb7b3b5573cddcb4": {
+  "State": {
+   "Status": "removing",
+   "Running": false,
+   "Paused": false,
+   "Restarting": false,
+   "OOMKilled": false,
+   "Dead": true,
+   "Pid": 0,
+   "ExitCode": 137,
+   "Error": "",
+   "StartedAt": "2026-12-13T11:13:15.125958506Z",
+   "FinishedAt": "2026-12-13T11:14:39.349289558Z"
+  },
+  "HostConfig": {
+   "Memory": 1073741824,
+   "MemorySwap": 1073741824,
+   "MemoryReservation": 67108864,
+   "OomScoreAdj": 968,
+   "OomKillDisable": null,
+   "CpuShares": 51,
+   "NanoCpus": 50000000
+  },
+  "Name": "/nca-p003t3-burst-b-main-0-g1"
+ },
+ "520255df10104d11cf012862aad3fcedcf8d0bb6559e7446c34f869b917f1fa8": {
+  "State": {
+   "Status": "removing",
+   "Running": false,
+   "Paused": false,
+   "Restarting": false,
+   "OOMKilled": false,
+   "Dead": true,
+   "Pid": 0,
+   "ExitCode": 137,
+   "Error": "",
+   "StartedAt": "2026-12-13T11:13:15.033287156Z",
+   "FinishedAt": "2026-12-13T11:14:39.608108589Z"
+  },
+  "HostConfig": {
+   "Memory": 536870912,
+   "MemorySwap": 536870912,
+   "MemoryReservation": 268435456,
+   "OomScoreAdj": 870,
+   "OomKillDisable": null,
+   "CpuShares": 51,
+   "NanoCpus": 50000000
+  },
+  "Name": "/nca-p003t3-steady-main-0-g1"
+ },
+ "fa5af382efc327d0cd89520decfeec3dfbad187fdaabb887b045a44a37bc5d8b": {
+  "State": {
+   "Status": "running",
+   "Running": true,
+   "Paused": false,
+   "Restarting": false,
+   "OOMKilled": true,
+   "Dead": false,
+   "Pid": 18655,
+   "ExitCode": 0,
+   "Error": "",
+   "StartedAt": "2026-12-13T11:14:46.210001683Z",
+   "FinishedAt": "0001-01-01T00:00:00Z"
+  },
+  "HostConfig": {
+   "Memory": 1073741824,
+   "MemorySwap": 1073741824,
+   "MemoryReservation": 67108864,
+   "OomScoreAdj": 968,
+   "OomKillDisable": null,
+   "CpuShares": 51,
+   "NanoCpus": 50000000
+  },
+  "Name": "/nca-p003t4-burst-a-main-0-g1"
+ },
+ "1b68ac4b0d5d293691cb2ac055f33499dac190afea1f3e867c76a5c081a5e498": {
+  "State": {
+   "Status": "removing",
+   "Running": false,
+   "Paused": false,
+   "Restarting": false,
+   "OOMKilled": false,
+   "Dead": true,
+   "Pid": 0,
+   "ExitCode": 137,
+   "Error": "",
+   "StartedAt": "2026-12-13T11:14:46.215549852Z",
+   "FinishedAt": "2026-12-13T11:16:12.387202594Z"
+  },
+  "HostConfig": {
+   "Memory": 1073741824,
+   "MemorySwap": 1073741824,
+   "MemoryReservation": 67108864,
+   "OomScoreAdj": 968,
+   "OomKillDisable": null,
+   "CpuShares": 51,
+   "NanoCpus": 50000000
+  },
+  "Name": "/nca-p003t4-burst-b-main-0-g1"
+ },
+ "9fdedee87118c15e1c307ee7323026b8c844822a70106942b4812e635b0d5443": {
+  "State": {
+   "Status": "removing",
+   "Running": false,
+   "Paused": false,
+   "Restarting": false,
+   "OOMKilled": false,
+   "Dead": true,
+   "Pid": 0,
+   "ExitCode": 137,
+   "Error": "",
+   "StartedAt": "2026-12-13T11:14:46.206349606Z",
+   "FinishedAt": "2026-12-13T11:16:12.37177915Z"
+  },
+  "HostConfig": {
+   "Memory": 536870912,
+   "MemorySwap": 536870912,
+   "MemoryReservation": 268435456,
+   "OomScoreAdj": 870,
+   "OomKillDisable": null,
+   "CpuShares": 51,
+   "NanoCpus": 50000000
+  },
+  "Name": "/nca-p003t4-steady-main-0-g1"
+ },
+ "695e3aa2ab18ab60da7479e9c2dba906e7b14e89a9ef8bc7eef4279006e2c551": {
+  "State": {
+   "Status": "running",
+   "Running": true,
+   "Paused": false,
+   "Restarting": false,
+   "OOMKilled": true,
+   "Dead": false,
+   "Pid": 19476,
+   "ExitCode": 0,
+   "Error": "",
+   "StartedAt": "2026-12-13T11:16:19.099960804Z",
+   "FinishedAt": "0001-01-01T00:00:00Z"
+  },
+  "HostConfig": {
+   "Memory": 1073741824,
+   "MemorySwap": 1073741824,
+   "MemoryReservation": 67108864,
+   "OomScoreAdj": 968,
+   "OomKillDisable": null,
+   "CpuShares": 51,
+   "NanoCpus": 50000000
+  },
+  "Name": "/nca-p003t5-burst-a-main-0-g1"
+ },
+ "e232e1d29ca1d5a747084436398eaa3aeac3bb1efadbe5b17f73e2e3915a5385": {
+  "State": {
+   "Status": "removing",
+   "Running": false,
+   "Paused": false,
+   "Restarting": false,
+   "OOMKilled": false,
+   "Dead": true,
+   "Pid": 0,
+   "ExitCode": 137,
+   "Error": "",
+   "StartedAt": "2026-12-13T11:16:19.108142381Z",
+   "FinishedAt": "2026-12-13T11:17:44.389163586Z"
+  },
+  "HostConfig": {
+   "Memory": 536870912,
+   "MemorySwap": 536870912,
+   "MemoryReservation": 268435456,
+   "OomScoreAdj": 870,
+   "OomKillDisable": null,
+   "CpuShares": 51,
+   "NanoCpus": 50000000
+  },
+  "Name": "/nca-p003t5-steady-main-0-g1"
+ },
+ "186a48769494c2516e98f770ff473eaaea33331ce228c2a480d0ebbf085b2d41": {
+  "State": {
+   "Status": "removing",
+   "Running": false,
+   "Paused": false,
+   "Restarting": false,
+   "OOMKilled": false,
+   "Dead": true,
+   "Pid": 0,
+   "ExitCode": 137,
+   "Error": "",
+   "StartedAt": "2026-12-13T11:16:19.111173953Z",
+   "FinishedAt": "2026-12-13T11:17:44.389166561Z"
+  },
+  "HostConfig": {
+   "Memory": 1073741824,
+   "MemorySwap": 1073741824,
+   "MemoryReservation": 67108864,
+   "OomScoreAdj": 968,
+   "OomKillDisable": null,
+   "CpuShares": 51,
+   "NanoCpus": 50000000
+  },
+  "Name": "/nca-p003t5-burst-b-main-0-g1"
+ }
+}
