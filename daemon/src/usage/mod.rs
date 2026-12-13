@@ -104,7 +104,7 @@ impl GroupKey {
         Some(match s {
             "kind" => GroupKey::Kind,
             "app_id" => GroupKey::AppId,
-            "cron" => GroupKey::Cron,
+            "job_id" => GroupKey::Cron,
             "volume" => GroupKey::Volume,
             "machine_id" => GroupKey::MachineId,
             "instance_type" => GroupKey::InstanceType,
@@ -125,7 +125,7 @@ impl GroupKey {
         match self {
             GroupKey::Kind => "kind".into(),
             GroupKey::AppId => "app_id".into(),
-            GroupKey::Cron => "cron".into(),
+            GroupKey::Cron => "job_id".into(),
             GroupKey::Volume => "volume".into(),
             GroupKey::MachineId => "machine_id".into(),
             GroupKey::InstanceType => "instance_type".into(),

@@ -1,0 +1,20 @@
+Review date: 2026-12-12
+Candidate: nabedra-container-apps 1.2.0 workspace
+Base commit: 9b8f5b27d9ca80310ed6fdea6bd239395b627466
+Daemon source manifest SHA-256: 4fe4238f3bd9027ef7a4ac1c778a5139a5c515eb51768b40e0051f3def3be852
+Cargo.lock SHA-256: 74c3b233dc41830904665b018abbcf696381d230311f071d3f9843e1d063a89b
+Integration test source SHA-256: 110638f5de186319dcc6129d0193113837a7efbf00d894dbd5ddeb9a3cc8d770
+Integration test executable SHA-256: c26dbca052ccd8651fb28df00d718d338008c8e896df2f3d3e0db57f0e61cc78
+Toolchain: rustc 1.94.1 (e408947bf 2026-03-25), x86_64-unknown-linux-gnu, WSL
+Source fingerprint command: (cd daemon && find src -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum)
+Baseline command: CARGO_TARGET_DIR=/home/dev/.cache/nca120-cargo bash docs/testing/1.2.0/daemon/helpers/lifecycle/run-clock.sh
+Baseline result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 109.04s.
+Baseline build: Cargo test profile optimized + debuginfo, locked dependencies, offline, two build jobs.
+Topology per test: three voting controllers over loopback, each with a simulated container engine.
+Clock: per-test-process CLOCK_REALTIME steps, monotonic clocks run normally, expiry interval 1 s.
+Evidence extraction: python3 docs/testing/1.2.0/daemon/helpers/lifecycle/extract-clock.py /tmp/nca120-clock-baseline-v2.log
+Negative control command: TMPDIR=/home/dev/.cache bash docs/testing/1.2.0/daemon/helpers/lifecycle/run-clock-controls.sh
+Negative control build: temporary source copy and separate target directory, Cargo test profile optimized, debug info disabled, offline locked dependencies, two build jobs, runtime 9.51s.
+Negative control result: starting the clock on deploy failed the pending timestamp assertion. Removing the deadline guard failed seed 0's stale timer assertion. The control wrapper returned success after both expected failures.
+Control extraction: python3 docs/testing/1.2.0/daemon/helpers/lifecycle/extract-clock.py --controls /tmp/nca120-clock-controls.log
+Post-control daemon source manifest SHA-256: 4fe4238f3bd9027ef7a4ac1c778a5139a5c515eb51768b40e0051f3def3be852

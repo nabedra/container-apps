@@ -58,7 +58,7 @@ pub(super) fn deploy(
             Vec::new(),
         );
     }
-    let revision = bump_cluster_revision(ctx.c)?;
+    let revision = bump_cluster_revision(ctx)?;
     write_decl_row(ctx.c, KIND, id, &n.declared, &n.hash, revision)?;
     append_revision(ctx, KIND, id, revision, &n.declared, &StoredPins::new())?;
     let row: wire::Webhook = wire::from_value(&n.declared)?;
@@ -116,11 +116,12 @@ pub(super) fn remove(ctx: &Ctx<'_>, id: &str, expected_revision: Option<u64>) ->
         });
     }
     delete_decl_row(ctx.c, KIND, id)?;
+    super::responders::validate(ctx.c)?;
     if db::get_resource(ctx.c, Kind::Webhook, "", id)?.is_some() {
         blueprint::delete_key_with(ctx, &(Kind::Webhook, String::new(), id.to_string()), false)?;
     }
     clear_log(ctx.c, id)?;
-    let revision = bump_cluster_revision(ctx.c)?;
+    let revision = bump_cluster_revision(ctx)?;
     Ok(Outcome::Removed {
         revision,
         removed: true,

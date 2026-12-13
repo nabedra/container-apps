@@ -10,8 +10,8 @@ Checks, for every file under docs/testing/daemon/rubrics and docs/testing/sdk/py
     equal the number of distinct ids that are actually listed;
   - no retired id (RETIRED-1.1.0.md of either set) is still a record or a blocker.
 
-With --frozen it also checks the rubric freeze (DECISIONS 77): the SHA-256 of every file
-docs/testing/**/rubrics/*.csv must equal its line in docs/testing/RUBRIC-FREEZE.sha256, and no such
+With --frozen it also checks the 1.1 rubric freeze (DECISIONS 77): the SHA-256 of every file
+in the two original rubric roots must equal its line in docs/testing/RUBRIC-FREEZE.sha256, and no such
 file may be added or removed. A difference is reported with the file's name. The lock lists the
 files of the merged tree at the commit that froze the rubric; it is changed only by the
 orchestrator, together with the record it changes.
@@ -28,7 +28,7 @@ import sys
 HEADER = ["id", "type", "functionality", "name", "specification", "pass_criteria"]
 ID = r"[A-Z]+-\d+"
 FREEZE = "docs/testing/RUBRIC-FREEZE.sha256"
-RUBRIC_GLOB = "docs/testing/**/rubrics/*.csv"
+RUBRIC_GLOBS = ("docs/testing/daemon/rubrics/*.csv", "docs/testing/sdk/python/rubrics/*.csv")
 
 
 def repo_root(args):
@@ -40,7 +40,8 @@ def repo_root(args):
 
 def sha256_of(path):
     with open(path, "rb") as fh:
-        return hashlib.sha256(fh.read()).hexdigest()
+        # Hash repository line endings even on a core.autocrlf checkout.
+        return hashlib.sha256(fh.read().replace(b"\r\n", b"\n")).hexdigest()
 
 
 def check_frozen(errors):
@@ -60,7 +61,7 @@ def check_frozen(errors):
             if m.group(2) in lock:
                 errors.append(f"{FREEZE} line {n}: {m.group(2)} is listed twice")
             lock[m.group(2)] = m.group(1)
-    actual = {f.replace(os.sep, "/") for f in glob.glob(RUBRIC_GLOB, recursive=True)}
+    actual = {f.replace(os.sep, "/") for pattern in RUBRIC_GLOBS for f in glob.glob(pattern)}
     for f in sorted(actual - set(lock)):
         errors.append(f"FROZEN: {f} is not in {FREEZE} (a rubric file was added)")
     for f in sorted(set(lock) - actual):

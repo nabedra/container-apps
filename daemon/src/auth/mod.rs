@@ -28,6 +28,7 @@ pub const PEER_SERVER_NAME: &str = "nca-peer";
 #[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Role {
+    Deploy,
     Admin,
     Read,
     /// May call only `POST /v1/join`.
@@ -50,6 +51,7 @@ impl Role {
             Role::Join => "join",
             Role::JoinControlPlane => "join-control-plane",
             Role::Custom(s) => s,
+            Role::Deploy => "deploy",
             Role::Infrastructure => "infrastructure",
         }
     }
@@ -59,6 +61,7 @@ impl Role {
             "read" => Role::Read,
             "join" => Role::Join,
             "join-control-plane" => Role::JoinControlPlane,
+            "deploy" => Role::Deploy,
             "infrastructure" => Role::Infrastructure,
             other => Role::Custom(other.to_string()),
         }
@@ -70,6 +73,7 @@ impl Role {
         match scope {
             Scope::Admin => Role::Admin,
             Scope::Read => Role::Read,
+            Scope::Deploy => Role::Deploy,
             Scope::Infrastructure => Role::Infrastructure,
             Scope::JoinAsWorker => Role::Join,
             Scope::JoinAsController => Role::JoinControlPlane,
@@ -82,6 +86,7 @@ impl Role {
         match self {
             Role::Admin => Some(Scope::Admin),
             Role::Read => Some(Scope::Read),
+            Role::Deploy => Some(Scope::Deploy),
             Role::Infrastructure => Some(Scope::Infrastructure),
             Role::Join => Some(Scope::JoinAsWorker),
             Role::JoinControlPlane => Some(Scope::JoinAsController),
@@ -321,7 +326,7 @@ pub fn authorize(principal: &Principal, access: Access) -> Result<()> {
             // Scoped grants are evaluated by each API's explicit route policy.
             Role::Custom(_) => false,
             // A 1.1.0 scope: the v2 route gates decide (`api::v2::scope`); never `/v1`.
-            Role::Infrastructure => false,
+            Role::Infrastructure | Role::Deploy => false,
         },
     };
     if ok {

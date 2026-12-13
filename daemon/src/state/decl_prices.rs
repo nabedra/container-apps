@@ -27,7 +27,7 @@ pub(super) fn deploy(ctx: &Ctx<'_>, declared: &Value, expected_revision: Option<
     if stored.as_ref().is_some_and(|s| s.hash == n.hash) {
         return deployment(ctx, current, wire::DeploymentAction::Unchanged, Vec::new());
     }
-    let revision = bump_cluster_revision(ctx.c)?;
+    let revision = bump_cluster_revision(ctx)?;
     write_decl_row(ctx.c, KIND, ID, &n.declared, &n.hash, revision)?;
     append_revision(ctx, KIND, ID, revision, &n.declared, &StoredPins::new())?;
     write_sheet(ctx.c, &n.declared)?;
@@ -56,7 +56,7 @@ pub(super) fn remove(ctx: &Ctx<'_>, expected_revision: Option<u64>) -> Response 
     }
     delete_decl_row(ctx.c, KIND, ID)?;
     ctx.c.execute("DELETE FROM price_sheet WHERE id = 1", [])?;
-    let revision = bump_cluster_revision(ctx.c)?;
+    let revision = bump_cluster_revision(ctx)?;
     Ok(Outcome::Removed {
         revision,
         removed: true,

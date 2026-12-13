@@ -1,20 +1,16 @@
-//! Owner: P4. Crons (v2.md §7.3, §11.10): list, get, deploy (`PUT`, images pinned on this
-//! node as for apps, §8), remove, pause and resume. Everything state-dependent is decided in
-//! apply (`state/decl_cron.rs`), so concurrent deploys converge there.
-
-use super::deploy::{Pinner, propose, read_barrier};
+//! Job declarations and runtime controls. Deployments use the batch endpoint.
+use super::deploy::{propose, read_barrier};
 use super::events::cluster_pagination;
 use super::{Req, voter};
 use crate::api::http::{self, ApiResult};
 use crate::error::Error;
 use crate::types::*;
-use crate::v2::{normalize, wire};
+use crate::v2::wire;
 use axum::http::Uri;
 use serde_json::json;
-use std::collections::BTreeMap;
 
 fn not_found(id: &str) -> Error {
-    Error::not_found(format!("cron {id:?} not found"))
+    Error::not_found(format!("job {id:?} not found"))
 }
 
 /// An action body: `{}` or nothing.
@@ -34,72 +30,48 @@ pub(super) fn cron_key(r: &Req, id: &str) -> crate::Result<String> {
         .ok_or_else(|| not_found(id))
 }
 
-/// `GET /v2/crons`.
+fn job_dto(
+    c: &rusqlite::Connection,
+    declared: serde_json::Value,
+) -> crate::Result<serde_json::Value> {
+    let mut dto = crate::v3::read_decl(c, "job", declared)?;
+    let (paused, incarnation): (bool, i64) = c.query_row(
+        "SELECT COALESCE(s.paused,0),i.incarnation FROM job_identity i
+        LEFT JOIN cron_state s ON s.cron='_crons/'||i.id WHERE i.id=?1",
+        [dto["id"].as_str()],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    dto["paused"] = json!(paused);
+    dto["incarnation"] = json!(incarnation);
+    Ok(dto)
+}
+
+/// `GET /v3/jobs`.
 pub async fn list(r: Req) -> ApiResult {
-    let page = cluster_pagination(&r, "crons")?;
+    let page = cluster_pagination(&r, "jobs")?;
     read_barrier(&r).await?;
     let (_, state) = voter(&r.ctx)?;
     let rows = state.cron_decls(&page.request)?;
     let next = page.next_token(rows.next_page_token)?;
-    http::ok(&json!({"items": rows.items, "next_page_token": next}))
+    let items = state.read(|c| {
+        rows.items
+            .into_iter()
+            .map(|d| job_dto(c, d))
+            .collect::<crate::Result<Vec<_>>>()
+    })?;
+    http::ok(&json!({"items": items, "next_page_token": next}))
 }
 
-/// `GET /v2/crons/{cron_id}`.
+/// `GET /v3/jobs/{id}`.
 pub async fn get(r: Req) -> ApiResult {
     let id = r.id()?.to_string();
     read_barrier(&r).await?;
     let (_, state) = voter(&r.ctx)?;
     let (declared, _, _) = state.cron_decl(&id)?.ok_or_else(|| not_found(&id))?;
-    http::ok(&declared)
+    http::ok(&state.read(|c| job_dto(c, declared))?)
 }
 
-/// `PUT /v2/crons/{cron_id}`: normalize, pin the image (reusing the stored pin of an
-/// unchanged image string unless `refresh_images`), propose one `DeployDecl`.
-pub async fn put(uri: Uri, r: Req) -> ApiResult {
-    let id = r.id()?.to_string();
-    let cron: wire::Cron = r.json()?;
-    if cron.cron_id != id {
-        return Err(Error::invalid_at("cron_id", "must equal the cron ID in the path").into());
-    }
-    let n = normalize::cron(&cron)?;
-    let refresh = http::flag(&r.query, "refresh_images");
-    let (_, state) = voter(&r.ctx)?;
-    let stored = state.cron_decl(&id)?.map(|(_, pins, _)| pins);
-    let mut images = BTreeMap::new();
-    let mut pinner: Option<Pinner> = None;
-    for image in &n.images {
-        if !refresh && stored.as_ref().is_some_and(|p| p.contains_key(image)) {
-            images.insert(image.clone(), ImagePin::Reuse);
-            continue;
-        }
-        if pinner.is_none() {
-            pinner = Some(Pinner::new(&r)?);
-        }
-        let pin = pinner
-            .as_ref()
-            .ok_or_else(|| Error::internal("no image resolver"))?
-            .pin(image, "pod_spec.image")
-            .await?;
-        images.insert(
-            image.clone(),
-            ImagePin::Resolved {
-                reference: pin.reference,
-                architectures: pin.platforms,
-            },
-        );
-    }
-    let cmd = Command::DeployDecl {
-        kind: DeclKind::Cron,
-        id,
-        declared: n.declared,
-        normalized_hash: n.hash.to_vec(),
-        resolved_images: images,
-        expected_revision: http::if_match(&r.headers)?,
-    };
-    http::ok(&propose(&r, &uri, cmd).await?)
-}
-
-/// `DELETE /v2/crons/{cron_id}`.
+/// `DELETE /v3/jobs/{id}`.
 pub async fn remove(uri: Uri, r: Req) -> ApiResult {
     let cmd = Command::RemoveDecl {
         kind: DeclKind::Cron,
@@ -109,7 +81,7 @@ pub async fn remove(uri: Uri, r: Req) -> ApiResult {
     http::ok(&propose(&r, &uri, cmd).await?)
 }
 
-/// `POST /v2/crons/{cron_id}:pause|resume`: runtime state, kept across deploys. Resuming
+/// `POST /v3/jobs/{id}:pause|resume`. Runtime state is kept across deploys. Resuming
 /// fires the next occurrence after it; nothing missed while paused is replayed.
 pub async fn action(uri: Uri, r: Req) -> ApiResult {
     let id = r.id()?.to_string();
@@ -117,9 +89,10 @@ pub async fn action(uri: Uri, r: Req) -> ApiResult {
     let paused = match verb.as_str() {
         "pause" => true,
         "resume" => false,
-        _ => return Err(Error::not_found(format!("no action {verb:?} on a cron")).into()),
+        _ => return Err(Error::not_found(format!("no action {verb:?} on a job")).into()),
     };
     empty_body(&r)?;
+    read_barrier(&r).await?;
     let cmd = Command::SetCronPaused {
         cron: cron_key(&r, &id)?,
         paused,

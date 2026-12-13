@@ -60,7 +60,7 @@ pub struct DnsTable {
 /// Builds the table from the view's endpoints.
 ///
 /// (1.1.0, P3; DECISIONS 13) `<app>.internal` holds the app's ready pods (possibly none: the
-/// name exists, with no address). There are no per-pod names, and run pods (cron and
+/// name exists, with no address). Slots have one owner. Run pods (cron and
 /// handler runs) are never listed.
 pub fn table_from_view(view: &View) -> DnsTable {
     let mut records: BTreeMap<String, Vec<Ipv4Addr>> = BTreeMap::new();
@@ -72,6 +72,9 @@ pub fn table_from_view(view: &View) -> DnsTable {
         let all = records.entry(format!("{app}.{ZONE}")).or_default();
         if e.ready {
             all.push(e.ip);
+            records
+                .entry(format!("{}.{app}.{ZONE}", e.instance.ordinal))
+                .or_insert_with(|| vec![e.ip]);
         }
     }
     for ips in records.values_mut() {

@@ -321,6 +321,46 @@ pub fn all_details(c: &Connection) -> crate::Result<BTreeMap<DetailKey, PodDetai
     details_where(c, "", &[])
 }
 
+/// Capture the ports and resource limits of the template that owns this copy.
+/// Offline conversion only calls this for a verified current app generation.
+pub(super) fn pin_allocation(
+    c: &Connection,
+    instance: &InstanceId,
+    generation: u64,
+    allocated_at: LogIndex,
+) -> crate::Result<()> {
+    // Pin limits to the allocation. A rollout may already have changed the desired template.
+    let template = if let Some((job, run)) = instance.pod.split_once('.') {
+        super::jobs::attempt_job(c, &instance.app, job, run)?.and_then(|j| j.resources)
+    } else {
+        let pod = db::get_typed::<Pod>(c, Kind::Pod, &instance.app, &instance.pod)?.map(|(p, _)| p);
+        if let Some(p) = &pod {
+            c.execute(
+                "INSERT OR REPLACE INTO allocation_ports VALUES (?1,?2,?3,?4)",
+                params![
+                    instance.to_string(),
+                    db::i(generation),
+                    db::i(allocated_at),
+                    serde_json::to_string(&p.ports)?
+                ],
+            )?;
+        }
+        pod.and_then(|p| p.resources)
+    };
+    let caps = crate::v2::wire::PodResources::from_template(template.as_ref());
+    c.execute(
+        "INSERT OR REPLACE INTO allocation_limits VALUES (?1,?2,?3,?4,?5)",
+        params![
+            instance.to_string(),
+            db::i(generation),
+            db::i(allocated_at),
+            caps.max_cpu,
+            db::i(caps.max_memory)
+        ],
+    )?;
+    Ok(())
+}
+
 /// Hook of `alloc::insert_alloc`: a placed pod starts waiting now.
 pub(crate) fn allocated(
     ctx: &Ctx<'_>,
@@ -328,6 +368,7 @@ pub(crate) fn allocated(
     generation: u64,
     allocated_at: LogIndex,
 ) -> crate::Result<()> {
+    pin_allocation(ctx.c, instance, generation, allocated_at)?;
     ctx.c.execute(
         "INSERT OR REPLACE INTO pod_detail (instance, generation, allocated_at, created_at,
          waiting_since) VALUES (?1, ?2, ?3, ?4, ?4)",
@@ -550,14 +591,18 @@ pub fn app_status(c: &Connection, app: &str) -> crate::Result<Option<crate::v2::
     let target = DeploymentTarget {
         app: app.to_string(),
         incarnation: decl.incarnation,
+        activation: None,
         generation,
     };
-    Ok(Some(super::deploy::target_status(c, &target)?.0))
+    Ok(Some(
+        super::deploy::target_status(c, &target, crate::types::now_ms())?.0,
+    ))
 }
 
 /// One placed pod as `apps.pods` shows it.
 #[derive(Clone, Debug)]
 pub struct PodRow {
+    pub resources: crate::v2::wire::PodResources,
     pub alloc: AllocationRecord,
     pub detail: Option<PodDetail>,
     /// The digest-pinned reference it runs (`repository@sha256:...`).
@@ -586,6 +631,24 @@ fn pinned_image(c: &Connection, a: &AllocationRecord) -> crate::Result<String> {
     )
 }
 
+fn allocation_resources(
+    c: &Connection,
+    a: &AllocationRecord,
+) -> crate::Result<crate::v2::wire::PodResources> {
+    let reserved_cpu = a.cpu_milli as f64 / 1000.;
+    let reserved_memory = a.memory_bytes;
+    let (max_cpu,max_memory):(f64,u64) = c.prepare_cached(
+        "SELECT max_cpu,max_memory FROM allocation_limits WHERE instance=?1 AND generation=?2 AND allocated_at=?3")?
+        .query_row(params![a.instance.to_string(),db::i(a.generation),db::i(a.allocated_at)],
+            |r| Ok((r.get(0)?,r.get::<_,i64>(1)? as u64))).optional()?.unwrap_or((reserved_cpu,reserved_memory));
+    Ok(crate::v2::wire::PodResources {
+        reserved_cpu,
+        reserved_memory,
+        max_cpu: max_cpu.max(reserved_cpu),
+        max_memory: max_memory.max(reserved_memory),
+    })
+}
+
 /// An app's allocations (app pods and runs) with their details.
 pub fn pods_of_app(c: &Connection, app: &str) -> crate::Result<Vec<PodRow>> {
     let mut details = details_of_app(c, app)?;
@@ -595,6 +658,7 @@ pub fn pods_of_app(c: &Connection, app: &str) -> crate::Result<Vec<PodRow>> {
             Ok(PodRow {
                 detail: details.remove(&detail_key(&a)),
                 image: pinned_image(c, &a)?,
+                resources: allocation_resources(c, &a)?,
                 alloc: a,
             })
         })
@@ -605,7 +669,7 @@ pub fn pods_of_app(c: &Connection, app: &str) -> crate::Result<Vec<PodRow>> {
 /// own pods and its handler runs' attempts; a cron run's attempt is listed by `machines.pods`
 /// only (v2.md §9).
 pub fn listed_by_app_pods(instance: &InstanceId) -> bool {
-    !is_run(instance) || super::handlers::is_handler_run(instance)
+    !is_run(instance)
 }
 
 /// How many pods `apps.pods` of `app` lists (decision 54, COR-125): its allocations that
@@ -613,14 +677,45 @@ pub fn listed_by_app_pods(instance: &InstanceId) -> bool {
 /// (`AppStatus.pending_pods`, the pods `scheduler::unplaced` lists). `0` for an app that is
 /// not declared (its list is `404`).
 pub fn listed_pod_count(c: &Connection, app: &str) -> crate::Result<u64> {
-    let Some(status) = app_status(c, app)? else {
+    // A count needs neither a deployment verdict nor readiness, probes, machine
+    // reachability or activation details. Use the same live replica count and
+    // pending-slot rule as target_status, including terminating copies.
+    let target = c
+        .prepare_cached(
+            "SELECT coalesce(p.generation, 0),
+                CASE WHEN json_extract(a.spec, '$.stopped') OR json_extract(p.spec, '$.stopped')
+                     THEN 0 ELSE coalesce(json_extract(p.spec, '$.replicas'), 0) END
+         FROM app_decl d
+         LEFT JOIN resource a ON a.kind='app' AND a.app='' AND a.name=d.app
+         LEFT JOIN resource p ON p.kind='pod' AND p.app=d.app AND p.name=?2
+         WHERE d.app=?1",
+        )?
+        .query_row(params![app, MAIN_POD], |r| {
+            Ok((db::u(r.get(0)?), r.get::<_, u32>(1)?))
+        })
+        .optional()?;
+    let Some((generation, wanted)) = target else {
         return Ok(0);
     };
-    let placed = db::allocs_with_prefix(c, &format!("{app}/"))?
+    let mut allocs = db::allocs_with_prefix(c, &format!("{app}/"))?;
+    let placed = allocs
         .iter()
         .filter(|a| listed_by_app_pods(&a.instance))
-        .count();
-    Ok((placed as u64).saturating_add(u64::from(status.pending_pods)))
+        .count() as u64;
+    if wanted == 0 || placed == 0 {
+        return Ok(placed + u64::from(wanted));
+    }
+    allocs.retain(|a| a.instance.pod == MAIN_POD);
+    let stateful = if allocs.iter().any(|a| a.generation != generation) {
+        match db::get_typed::<Pod>(c, Kind::Pod, app, MAIN_POD)? {
+            Some((pod, _)) => super::alloc::is_stateful(c, app, &pod)?,
+            None => false,
+        }
+    } else {
+        false
+    };
+    let pending = super::deploy::pending_pods(&allocs, generation, wanted, stateful);
+    Ok(placed.saturating_add(u64::from(pending)))
 }
 
 /// A machine's allocations with their details.
@@ -631,6 +726,7 @@ pub fn pods_of_machine(c: &Connection, machine: MachineId) -> crate::Result<Vec<
             Ok(PodRow {
                 detail: detail_at(c, &a.instance, a.generation, a.allocated_at)?,
                 image: pinned_image(c, &a)?,
+                resources: allocation_resources(c, &a)?,
                 alloc: a,
             })
         })

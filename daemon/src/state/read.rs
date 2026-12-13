@@ -39,6 +39,7 @@ pub(crate) struct PodAllocation {
 }
 
 pub(crate) struct ViewCoreSource {
+    pub runtimes: BTreeMap<String, ViewRuntime>,
     pub secret_pins: BTreeMap<(String, u64), String>,
     pub record: MachineRecord,
     pub settings: ClusterSettings,
@@ -73,7 +74,7 @@ fn rev_key(id: u64) -> String {
 
 impl StateReader {
     /// Runs `f` inside one read transaction, so multi-table reads are consistent.
-    pub(super) fn read<T>(&self, f: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
+    pub(crate) fn read<T>(&self, f: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
         let conn = lock(&self.conn)?;
         let tx = conn.unchecked_transaction()?;
         let out = f(&tx)?;
@@ -684,6 +685,36 @@ impl StateReader {
         self.read(|c| db::allocs_of_machine(c, id))
     }
 
+    /// Attach only the active deadlines needed by this host's resolver or proxy.
+    pub(crate) fn add_remote_runtimes(
+        &self,
+        reach: &BTreeSet<String>,
+        own: &BTreeSet<String>,
+        runtimes: &mut BTreeMap<String, ViewRuntime>,
+    ) -> Result<()> {
+        self.read(|c| {
+            let mut query = c.prepare_cached(
+                "SELECT app, activation, max_runtime, expires_at FROM app_activation
+                 WHERE stopped = 0 AND expires_at IS NOT NULL",
+            )?;
+            let mut rows = query.query([])?;
+            while let Some(row) = rows.next()? {
+                let app: String = row.get(0)?;
+                if reach.contains(&app) && !own.contains(&app) {
+                    runtimes.insert(
+                        app,
+                        ViewRuntime {
+                            activation: db::u(row.get(1)?),
+                            max_runtime: row.get(2)?,
+                            expires_at: row.get(3)?,
+                        },
+                    );
+                }
+            }
+            Ok(())
+        })
+    }
+
     /// Reads the machine and the specs its allocations reference at one SQLite snapshot.
     /// Keep the specs as JSON text so decoding does not occupy the shared reader.
     pub(crate) fn view_core_source(&self, machine: MachineId) -> Result<ViewCoreSource> {
@@ -705,7 +736,21 @@ impl StateReader {
                 "SELECT spec FROM resource WHERE kind = ?1 AND app = ?2 AND name = ?3",
             )?;
             let mut app_specs = BTreeMap::new();
+            let mut runtimes = BTreeMap::new();
             for name in apps {
+                if let Some(run) = super::activation::load(c, name)?
+                    && !run.stopped
+                    && let Some(max_runtime) = run.max_runtime
+                {
+                    runtimes.insert(
+                        name.to_owned(),
+                        ViewRuntime {
+                            activation: run.id,
+                            max_runtime,
+                            expires_at: run.expires_at,
+                        },
+                    );
+                }
                 if let Some(raw) = query
                     .query_row(params![Kind::App.as_str(), "", name], |row| row.get(0))
                     .optional()?
@@ -728,6 +773,7 @@ impl StateReader {
                 }
             }
             Ok(ViewCoreSource {
+                runtimes,
                 record,
                 settings,
                 allocations,
@@ -783,6 +829,7 @@ impl StateReader {
         Vec<AllocationRecord>,
         std::collections::BTreeSet<MachineId>,
         BTreeMap<super::rollout::DetailKey, Millis>,
+        BTreeMap<super::rollout::DetailKey, Vec<u16>>,
         Vec<(String, String, u64, Option<serde_json::Value>)>,
     )> {
         self.read(|c| {
@@ -810,11 +857,25 @@ impl StateReader {
                     p.3 = db::get_resource(c, Kind::Pod, &p.0, &p.1)?.map(|r| r.spec);
                 }
             }
+            let mut ports = BTreeMap::new();
+            let mut query = c.prepare_cached(
+                "SELECT instance,generation,allocated_at,ports FROM allocation_ports",
+            )?;
+            let mut rows = query.query([])?;
+            while let Some(row) = rows.next()? {
+                let key = (
+                    row.get::<_, String>(0)?.parse()?,
+                    db::u(row.get(1)?),
+                    db::u(row.get(2)?),
+                );
+                ports.insert(key, serde_json::from_str(&row.get::<_, String>(3)?)?);
+            }
             Ok((
                 at.map(db::u).unwrap_or(0),
                 allocs,
                 unreachable,
                 super::rollout::traffic_holds(c)?,
+                ports,
                 pods,
             ))
         })
@@ -1217,7 +1278,8 @@ impl StateReader {
         };
         let not_before = now.saturating_sub(super::deploy::DEPLOYMENT_RETENTION_MS);
         self.read(|c| {
-            let Some(mut status) = super::deploy::deployment_status(c, seq, not_before)? else {
+            let Some(mut status) = super::deploy::deployment_status(c, seq, not_before, now)?
+            else {
                 return Ok(None);
             };
             // A pending app's entry says why, as `apps.status` does (v2.md §9 `AppStatus`
@@ -1902,7 +1964,8 @@ fn to_revision(raw: (i64, String, i64)) -> Result<RevisionRow> {
 fn cron_row(c: &Connection, cron: &str) -> Result<CronRow> {
     let (paused, cursor) = c
         .query_row(
-            "SELECT paused, cursor FROM cron_state WHERE cron = ?1",
+            "SELECT paused, MAX(cursor, COALESCE((SELECT value FROM state_meta WHERE key='upgrade_ms'),0))
+               FROM cron_state WHERE cron = ?1",
             [cron],
             |r| Ok((r.get::<_, i64>(0)? != 0, r.get::<_, i64>(1)?)),
         )
@@ -2013,9 +2076,6 @@ pub(crate) struct CronRunTarget {
     /// The engine scope of the run's pod (the cron's app, or `_crons`).
     pub scope: String,
     pub job: String,
-    pub done: bool,
-    /// The latest attempt and its state (`None` before the first attempt).
-    pub latest: Option<(u32, JobRunState)>,
     /// The latest attempt that was placed, and its machine.
     pub placed: Option<(u32, MachineId)>,
 }
@@ -2096,24 +2156,17 @@ impl StateReader {
     /// The pod side of cron run `id` (`None`: no such run of a cron).
     pub(crate) fn cron_run_target(&self, id: &str) -> Result<Option<CronRunTarget>> {
         self.read(|c| {
-            let run: Option<(String, String, i64)> = c
+            let run: Option<(String, String)> = c
                 .query_row(
-                    "SELECT r.app, r.job, r.done FROM run r JOIN cron_run x ON x.id = r.id
+                    "SELECT r.app, r.job FROM run r JOIN cron_run x ON x.id = r.id
                      WHERE r.id = ?1",
-                    [id],
-                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-                )
-                .optional()?;
-            let Some((scope, job, done)) = run else {
-                return Ok(None);
-            };
-            let latest: Option<(i64, String)> = c
-                .query_row(
-                    "SELECT attempt, state FROM job_run WHERE id = ?1 ORDER BY attempt DESC LIMIT 1",
                     [id],
                     |r| Ok((r.get(0)?, r.get(1)?)),
                 )
                 .optional()?;
+            let Some((scope, job)) = run else {
+                return Ok(None);
+            };
             let placed: Option<(i64, String)> = c
                 .query_row(
                     "SELECT attempt, machine FROM job_attempt WHERE id = ?1 AND machine IS NOT NULL
@@ -2125,10 +2178,6 @@ impl StateReader {
             Ok(Some(CronRunTarget {
                 scope,
                 job,
-                done: done != 0,
-                latest: latest.and_then(|(n, s)| {
-                    u32::try_from(n).ok().map(|n| (n, jobs::state_parse(&s)))
-                }),
                 placed: placed.and_then(|(n, m)| {
                     Some((u32::try_from(n).ok()?, m.parse::<MachineId>().ok()?))
                 }),
@@ -2242,8 +2291,7 @@ impl StateReader {
             let mut out = Vec::new();
             for m in db::all_machines(c)? {
                 let controller = controllers.contains(&m.id);
-                let allocated = super::machines::allocated_on(c, m.id)?;
-                let r = super::machines::resources(&m.info, controller, &handlers, allocated);
+                let r = super::machines::resources_with_pool(c, &m, controller, &handlers)?;
                 out.push((m, controller, r));
             }
             Ok(out)

@@ -10,9 +10,12 @@
 //! [`ClusterSnapshot`] for the I/O-free cores (scheduler, reconciler, jobs, scaling).
 
 pub mod schema;
+pub(crate) mod upgrade;
 
+pub(crate) mod activation;
 mod alloc;
 mod apply;
+pub(crate) mod batch;
 mod blueprint;
 pub mod capacity;
 pub(crate) mod cell_events;
@@ -20,12 +23,14 @@ pub(crate) mod cells;
 mod db;
 mod decl_cron; // P4 (1.1.0 crons and their runs)
 mod dispatch;
+pub(crate) mod event_jobs;
 pub(crate) mod idle_episodes;
 pub(crate) mod job_mounts;
 mod jobs;
 pub(crate) mod lifecycle;
 pub mod machines; // 1.1.0: public for P6 resources (allocatable, resources)
 mod read;
+pub(crate) mod responders;
 pub(crate) mod restart_receipts;
 pub(crate) mod route_receipts;
 pub(crate) mod secrets;
@@ -53,9 +58,11 @@ pub(crate) use alloc::{STOP_GATE_MS, StopGateTask};
 pub use blueprint::{PlanChange, plan_blueprint};
 pub(crate) use blueprint::{flatten as flatten_blueprint, put_rows};
 pub use capacity::{CapacityCommand, CapacityRequestRow};
+pub(crate) use decl_cron::NO_APP_SCOPE;
 pub use dispatch::DispatchWake;
 use dispatch::{AllocationViewWake, DispatchChanges, DispatchWatches};
 pub use idle_episodes::IdleObservation;
+pub(crate) use jobs::LATE_OCCURRENCE_MS;
 pub use jobs::{manual_run_id, manual_run_prefix};
 pub(crate) use read::CellView;
 pub use read::DeadLetterRow;
@@ -176,6 +183,13 @@ pub struct StateStore {
 impl StateStore {
     pub fn open(path: &Path) -> Result<StateStore> {
         let conn = open_conn(path)?;
+        if let Some(found) = foreign_state_format(&conn, "main")? {
+            return Err(Error::invalid(state_format_refusal(
+                "state.db",
+                found,
+                "preserve the original directory and use the matching daemon",
+            )));
+        }
         conn.execute_batch(schema::STATE_DB)?;
         mark_state_format(&conn)?;
         let applied = read_applied(&conn)?;
@@ -513,7 +527,10 @@ fn apply_one(
     entry: Option<&Entry>,
     meta: &[(&str, Vec<u8>)],
 ) -> Result<Option<Response>> {
-    let tx = conn.transaction()?;
+    // A deployment preview on the reader connection is a rollback-only writer.
+    // Reserve the writer before reading the cursor. A deferred read-to-write
+    // upgrade can fail immediately with SQLITE_BUSY even with a busy timeout.
+    let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     if log_idx <= read_applied(&tx)? && log_idx != 0 {
         return Ok(None);
     }
@@ -561,11 +578,11 @@ fn apply_one(
 
 /// (1.1.0, change-map 2.8) `state_meta.state_format` of a 1.1.0 state database. nca 1.0.0
 /// wrote no mark: its state is format 1.
-pub const STATE_FORMAT: i64 = 2;
+pub const STATE_FORMAT: i64 = 3;
 const STATE_FORMAT_KEY: &str = "state_format";
 
 /// The state format of the database `schema` (`main` or `snap`, of `conn`) when it holds a
-/// cluster this build cannot read: machines but no format 2 mark. `None` when it is format 2
+/// cluster this build cannot read: machines but no format 3 mark. `None` when it is format 3
 /// or holds no cluster yet (a new database).
 pub(crate) fn foreign_state_format(
     conn: &rusqlite::Connection,
@@ -603,26 +620,27 @@ pub(crate) fn foreign_state_format(
 /// The refusal of state in format `found` (DECISIONS 22: no backwards compatibility).
 /// `what` names it ("state.db", "this backup"); `remedy` says what to do instead.
 pub(crate) fn state_format_refusal(what: &str, found: i64, remedy: &str) -> String {
-    let writer = if found < STATE_FORMAT {
+    let writer = if found == 2 {
+        "nca 1.1"
+    } else if found < STATE_FORMAT {
         "nca 1.0.0"
     } else {
         "a later nca"
     };
     format!(
         "{what} holds state format {found} (written by {writer}); nca {} reads state format \
-         {STATE_FORMAT} only and does not migrate 1.0.0 state: {remedy}",
+         {STATE_FORMAT} only and requires offline conversion: {remedy}",
         crate::VERSION
     )
 }
 
-/// Refuses a database of another format, then marks this one as format 2.
+/// Refuses a database of another format, then marks this one as format 3.
 fn mark_state_format(conn: &rusqlite::Connection) -> Result<()> {
     if let Some(found) = foreign_state_format(conn, "main")? {
         return Err(Error::invalid(state_format_refusal(
             "state.db",
             found,
-            "remove this machine's data with `nca uninstall --purge`, then create or join a \
-             cluster with this version",
+            "preserve the source directory and use the matching daemon or an offline converted copy",
         )));
     }
     conn.execute(
@@ -633,7 +651,7 @@ fn mark_state_format(conn: &rusqlite::Connection) -> Result<()> {
 }
 
 fn copy_from_snap(conn: &mut rusqlite::Connection) -> Result<()> {
-    let tx = conn.transaction()?;
+    let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     // Installation copies complete tables. Check worker-receipt allocation references at
     // commit, independent of sqlite_master enumeration order.
     tx.pragma_update(None, "defer_foreign_keys", true)?;
@@ -980,6 +998,12 @@ pub struct ActiveRun {
 /// placed.
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct RunSpec {
+    #[serde(default)]
+    pub infrastructure: bool,
+    #[serde(default)]
+    pub family: Option<String>,
+    #[serde(default)]
+    pub secret_versions: BTreeMap<String, u64>,
     pub job: Job,
     /// Architectures the pinned image supports (`[]`: any).
     #[serde(default)]

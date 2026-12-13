@@ -1,0 +1,41 @@
+2026-12-12T16:49:56+00:00
+9b8f5b27d9ca80310ed6fdea6bd239395b627466
+9b8f5b27d9ca80310ed6fdea6bd239395b627466
+1.2 working-source fingerprint (daemon and SDK files):
+f50542fb77a87cba55a998a1bd194d34520a12368d2877c54e6c137bc4f20b71  -
+Selected benchmark stages: admin sdk
+rustc 1.94.1 (e408947bf 2026-03-25)
+cargo 1.94.1 (29ea6fb6a 2026-03-24)
+Python 3.14.4
+93473f948270800860438c69840cbc844707b45c33c290805c5b3d830b59721f  nca-1.1
+5688cde54e59848f56b20a1ff78e80d4ec29ab7e4e448c9aca225468fdfa2d5f  nca-1.2
+c11499518bc511b66b144bce8d02bb550f7d245c3ea0e05e6c572553390c1e40  fixture.sh
+c41d259592e945305504c78929bac5e51ab8ce4c730510b487ebe91832c954af  benchmark.py
+c0a334818d4ee2180483d2ffdd90867e3dfa074f4d8474bd26bb93fde1a8777e  compare.py
+47c9ae91b3b1cfe02844f34cade6d77e3854f4737e0e013958f9d8fdd6afdda0  current-admin/run.sh
+afae09d731fbe78699b7dbdc113f83d19f6b8dc1d767391f56e0ca1c0cca148e  current-admin/report.py
+708346f3048fde1b1bf08f4e6e4d8f18e92bd11a3a41512d5227bc366e563c11  current-admin/health.py
+Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 GNU/Linux
+Architecture:                            x86_64
+CPU(s):                                  16
+Model name:                              AMD Ryzen 9 8945HS w/ Radeon 780M Graphics
+Thread(s) per core:                      2
+Core(s) per socket:                      8
+               total        used        free      shared  buff/cache   available
+Mem:           24033        2549        7927        1110       15001       21483
+Swap:           8192         967        7224
+Clock source: tsc
+Host Docker 29.1.3
+Machine image sha256:586d91fba965e03c33616318aabde59f8f82ff87f5a88f879d6f66a85a7c3af1
+Registry image sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
+Machine container /nca-v3batch-m1 2dd35073fe0671630f0e123fd8444d34ac0c04fad2fdebac6240ae54cf5773bd
+Machine container /nca-v3batch-m2 ae3a7801d75bb613d7ab745db2f4801864d28855103fe807acf212a7f02e84ae
+Machine container /nca-v3batch-m3 d12a40fa2ce42887e09dca18f3fad9321b0a0f3c6f3a47fefc331a102c5e56d2
+Machine container /nca-v3batch-m4 758f00aa805e017e1f15f49deab13bcc99c6c4ced5bb2a434c65934cc31888d1
+Bridge internal=true
+busybox:stable 172.31.237.29:5000/live/busybox@sha256:5b0745afdfec8efe7225bbe20cd87dc9139381e676400707ea979ec5406de3a8
+nginx:stable-alpine 172.31.237.29:5000/live/nginx@sha256:c08ef7aaf01806f5fa0f33abff84df8fce852b5f7324ac4a3b688d56b0a69497
+nginx:mainline-alpine 172.31.237.29:5000/live/nginx@sha256:149bd83cf862023d8189bb46aa5f10e54283d4c49bdd133c68983665f8698d57
+python:3.11 172.31.237.29:5000/live/python@sha256:43c045d3636f8fc2efc83d0c23de9afcb51d0ad412fae92b6630df86ac106daa
+1.2 working-source fingerprint after measurement:
+f50542fb77a87cba55a998a1bd194d34520a12368d2877c54e6c137bc4f20b71  -

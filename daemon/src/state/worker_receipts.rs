@@ -54,6 +54,7 @@ pub(super) fn record_pod_start(
     ctx: &Ctx<'_>,
     machine: MachineId,
     start: &PodStartReceipt,
+    started_at: Option<Millis>,
 ) -> Response {
     if !active(ctx.c)? {
         return Err(Error::unavailable("worker receipts are inactive"));
@@ -87,6 +88,7 @@ pub(super) fn record_pod_start(
     if let Some(a) = db::get_alloc_at(ctx.c, &start.instance, start.generation, start.allocated_at)?
     {
         super::rollout::pod_event(ctx, event_type::POD_STARTED, &a)?;
+        super::activation::started(ctx, &a, started_at)?;
     }
     Ok(Outcome::Done)
 }

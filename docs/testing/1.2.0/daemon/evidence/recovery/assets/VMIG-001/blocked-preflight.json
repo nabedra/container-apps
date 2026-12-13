@@ -1,0 +1,479 @@
+{
+  "at_ms": 1797077337336,
+  "blockers": [
+    "unfinished provider operations (2)",
+    "inconsistent backing, slot or ownership for v-07f32193b4cd4ac5",
+    "inconsistent backing, slot or ownership for v-5783ae25e8530dc5",
+    "review original incarnation and machine for local_disks/local/disk/0",
+    "missing physical binding for a placed replica of external/disk",
+    "review split, trigger authority, grants and suspension for handlers/provider/volume.*",
+    "overlapping legacy handlers for provider/volume.create, narrow on explicitly",
+    "review split, trigger authority, grants and suspension for handlers/provider/volume.create",
+    "missing physical binding for a placed replica of retained/disk",
+    "supply positive crons/nightly/timeout_ms for unlimited attempts",
+    "review crons/nightly/connects_to for previous scope stopped",
+    "map historical handler run history/hr-6d39ec1d2118c50a to a reviewed job identity",
+    "map historical handler run history/hr-bb51087f776568ef to a reviewed job identity",
+    "unmapped legacy runs (4)",
+    "external storage requires an active responder for volume.create",
+    "unconverted engine jobs or schedules (2)"
+  ],
+  "cluster": "cdc5e394-aabe-4417-91db-434e43199901",
+  "controller_reservation": {
+    "cpu_milli": 0,
+    "memory_bytes": 0
+  },
+  "external_volumes": [
+    {
+      "app": "external",
+      "external_id": null,
+      "incarnation": 4,
+      "machine": "0000000000000001",
+      "name": "disk",
+      "pending": "create",
+      "retained": false,
+      "slot": 0,
+      "state": "creating",
+      "type": "persistent",
+      "volume_id": "v-07f32193b4cd4ac5",
+      "zone": null
+    },
+    {
+      "app": "retained",
+      "external_id": null,
+      "incarnation": 5,
+      "machine": "0000000000000001",
+      "name": "disk",
+      "pending": "create",
+      "retained": false,
+      "slot": 0,
+      "state": "creating",
+      "type": "persistent",
+      "volume_id": "v-5783ae25e8530dc5",
+      "zone": null
+    }
+  ],
+  "ignored": [
+    {
+      "default": true,
+      "field": "handler/provider/volume.*/port",
+      "reviewed": false
+    },
+    {
+      "default": true,
+      "field": "handler/provider/volume.*/health",
+      "reviewed": false
+    },
+    {
+      "default": true,
+      "field": "handler/provider/volume.*/metrics_port",
+      "reviewed": false
+    },
+    {
+      "default": true,
+      "field": "handler/provider/volume.create/port",
+      "reviewed": false
+    },
+    {
+      "default": true,
+      "field": "handler/provider/volume.create/health",
+      "reviewed": false
+    },
+    {
+      "default": true,
+      "field": "handler/provider/volume.create/metrics_port",
+      "reviewed": false
+    },
+    {
+      "default": true,
+      "field": "cron/nightly/port",
+      "reviewed": false
+    },
+    {
+      "default": true,
+      "field": "cron/nightly/health",
+      "reviewed": false
+    },
+    {
+      "default": true,
+      "field": "cron/nightly/metrics_port",
+      "reviewed": false
+    }
+  ],
+  "legacy_runs": [
+    {
+      "app": "provider",
+      "event_seq": 32,
+      "incarnation": null,
+      "job": null,
+      "legacy_job": "H-b231f6c1b9ac",
+      "revision": null,
+      "run": "hr-6d39ec1d2118c50a"
+    },
+    {
+      "app": "provider",
+      "event_seq": 31,
+      "incarnation": null,
+      "job": null,
+      "legacy_job": "H-b231f6c1b9ac",
+      "revision": null,
+      "run": "hr-bb51087f776568ef"
+    }
+  ],
+  "local_disks": [
+    {
+      "app": "local",
+      "declared_incarnation": 1,
+      "incarnation": null,
+      "instance": "local/main/0",
+      "machine": "0000000000000001",
+      "name": "disk",
+      "retained": false,
+      "slot": 0,
+      "tree_sha256": "2bac3714c774cf7dba00ac3393b6717c73c3cb24960d0299beb3f942f1ef1b87",
+      "volume_id": "v-83536853655b93f0",
+      "zone": null
+    }
+  ],
+  "machines": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003",
+    "0000000000000004"
+  ],
+  "mappings": [
+    {
+      "from": "connection/legacy-mesh",
+      "to": [
+        {
+          "connects_to": "stopped",
+          "source": "local"
+        },
+        {
+          "connects_to": "local",
+          "source": "stopped"
+        }
+      ]
+    },
+    {
+      "driver": "external",
+      "from": "volume/external/disk",
+      "retain": true,
+      "size": 67108864,
+      "to": "volume/external/disk",
+      "type": "persistent"
+    },
+    {
+      "connects_to": [],
+      "from": "app/external",
+      "generation": 1,
+      "hash": "aee8649345f0fa961abef77197fb7169e009c0d2bea6fbecf63f8a5add1b7c7d",
+      "images": {
+        "172.31.236.29:5000/live/busybox:stable": {
+          "platforms": [
+            "amd64"
+          ],
+          "ref": "172.31.236.29:5000/live/busybox@sha256:5b0745afdfec8efe7225bbe20cd87dc9139381e676400707ea979ec5406de3a8"
+        }
+      },
+      "incarnation": 4,
+      "max_runtime": null,
+      "old_hash": "348f206c304eaab381357058785ab06217819e9290f81b868a5b150f746b1b81",
+      "reserved_cpu": 0.02,
+      "reserved_memory": 16777216,
+      "revision": 6,
+      "stopped": false,
+      "to": "app/external"
+    },
+    {
+      "driver": "local",
+      "from": "volume/local/disk",
+      "retain": true,
+      "size": 67108864,
+      "to": "volume/local/disk",
+      "type": "local"
+    },
+    {
+      "connects_to": [
+        "stopped"
+      ],
+      "from": "app/local",
+      "generation": 1,
+      "hash": "bafb062ff44fcefff01d94c283410c13182bb46767b4639a502f26444121a685",
+      "images": {
+        "172.31.236.29:5000/live/busybox:stable": {
+          "platforms": [
+            "amd64"
+          ],
+          "ref": "172.31.236.29:5000/live/busybox@sha256:5b0745afdfec8efe7225bbe20cd87dc9139381e676400707ea979ec5406de3a8"
+        }
+      },
+      "incarnation": 1,
+      "max_runtime": null,
+      "old_hash": "eaa6793366b9754dff71fd33821bd9599d03d7ca2a13f91941108510b0373cf4",
+      "reserved_cpu": 0.02,
+      "reserved_memory": 16777216,
+      "revision": 1,
+      "stopped": false,
+      "to": "app/local"
+    },
+    {
+      "from": "handler/provider/volume.*",
+      "incarnation": 3,
+      "legacy_job": "H-83ea6f5b6263",
+      "pin": {
+        "platforms": [
+          "amd64"
+        ],
+        "ref": "172.31.236.29:5000/live/busybox@sha256:5b0745afdfec8efe7225bbe20cd87dc9139381e676400707ea979ec5406de3a8"
+      },
+      "reserved_cpu": 0.02,
+      "reserved_memory": 16777216,
+      "revision": 5,
+      "stopped": false,
+      "timeout": 30000,
+      "to": null
+    },
+    {
+      "from": "handler/provider/volume.create",
+      "incarnation": 3,
+      "legacy_job": "H-b231f6c1b9ac",
+      "pin": {
+        "platforms": [
+          "amd64"
+        ],
+        "ref": "172.31.236.29:5000/live/busybox@sha256:5b0745afdfec8efe7225bbe20cd87dc9139381e676400707ea979ec5406de3a8"
+      },
+      "reserved_cpu": 0.02,
+      "reserved_memory": 16777216,
+      "revision": 5,
+      "stopped": false,
+      "timeout": 30000,
+      "to": null
+    },
+    {
+      "from": "app/provider",
+      "incarnation": 3,
+      "reason": "handler-only",
+      "stopped": false,
+      "to": null
+    },
+    {
+      "driver": "external",
+      "from": "volume/retained/disk",
+      "retain": true,
+      "size": 67108864,
+      "to": "volume/retained/disk",
+      "type": "persistent"
+    },
+    {
+      "connects_to": [],
+      "from": "app/retained",
+      "generation": 1,
+      "hash": "befd0056ee9c2c081419ae43577b732403afe7cf2e27f78844b372d809bfd8f3",
+      "images": {
+        "172.31.236.29:5000/live/busybox:stable": {
+          "platforms": [
+            "amd64"
+          ],
+          "ref": "172.31.236.29:5000/live/busybox@sha256:5b0745afdfec8efe7225bbe20cd87dc9139381e676400707ea979ec5406de3a8"
+        }
+      },
+      "incarnation": 5,
+      "max_runtime": null,
+      "old_hash": "dca56f8d438a032c435d75ef53383b244301d89a13f37920a08b7e69e7074bf5",
+      "reserved_cpu": 0.02,
+      "reserved_memory": 16777216,
+      "revision": 6,
+      "stopped": false,
+      "to": "app/retained"
+    },
+    {
+      "connects_to": [
+        "local"
+      ],
+      "from": "app/stopped",
+      "generation": 1,
+      "hash": "351946da02950830b6f2f9eb0104501d9c224a8a483e84e5c91793dd52aa7ac1",
+      "images": {
+        "172.31.236.29:5000/live/busybox:stable": {
+          "platforms": [
+            "amd64"
+          ],
+          "ref": "172.31.236.29:5000/live/busybox@sha256:5b0745afdfec8efe7225bbe20cd87dc9139381e676400707ea979ec5406de3a8"
+        }
+      },
+      "incarnation": 2,
+      "max_runtime": null,
+      "old_hash": "cbfbd503352ef9704d26a090e8ed110c40a710aeb258dfa95e43687778b0f30d",
+      "reserved_cpu": 0.02,
+      "reserved_memory": 16777216,
+      "revision": 1,
+      "stopped": true,
+      "to": "app/stopped"
+    },
+    {
+      "app_id": "stopped",
+      "cursor": 1797076776458,
+      "from": "cron/nightly",
+      "images": {
+        "172.31.236.29:5000/live/busybox:stable": {
+          "platforms": [
+            "amd64"
+          ],
+          "ref": "172.31.236.29:5000/live/busybox@sha256:5b0745afdfec8efe7225bbe20cd87dc9139381e676400707ea979ec5406de3a8"
+        }
+      },
+      "old_hash": "fbccbd006aaa6cb00585f6879270f3db7dc678693a8b55093bf13919ac051645",
+      "overlap": "allow",
+      "retries": 1,
+      "timeout_ms": null,
+      "to": "job/nightly"
+    }
+  ],
+  "preserved": {
+    "allocation": {
+      "rows": 3,
+      "sha256": "a5b79d74adc83e360b269fcbf3d375a6042c23357be3d75237dd8bd97681ae93"
+    },
+    "allocation_extra": {
+      "rows": 3,
+      "sha256": "8c13ea238ff7626a739046a790f9da202204482f1c2b6ff2db8260d6b1369697"
+    },
+    "allocation_secret_pins": {
+      "rows": 1,
+      "sha256": "cf17640a1f0c08cb07c389a0f98fe84f6b5f4034cef9897b91f18abad5da8ea5"
+    },
+    "deployment": {
+      "rows": 6,
+      "sha256": "8d59827660bed1d4abadcdd006c326bccfdb9b4d059855f68ddecc3c286df8ec"
+    },
+    "event": {
+      "rows": 32,
+      "sha256": "635fa8a80f44c7200ee902cf4288ff98f4f6993c3752b14c7fc6177b1fae2b1d"
+    },
+    "generation_digest": {
+      "rows": 4,
+      "sha256": "d6695ad3177173d5e6e5a8eb707a3d2d9b78f0a5d5b756517a1eef573dbe1511"
+    },
+    "handler_cursor": {
+      "rows": 1,
+      "sha256": "70b7d1432cbae79284c00e726689e74b8ee1bad1c614ab20cf4b3e1dd0f3b817"
+    },
+    "handler_delivery": {
+      "rows": 2,
+      "sha256": "9752dfb02f7904b85ec03f8b496016d29937bda64dcbbc575927306a292ae24a"
+    },
+    "idempotency": {
+      "rows": 21,
+      "sha256": "1752533df4a4aa26e17bd574e0da66303e027e48a3668292375ef869cdc8d021"
+    },
+    "job_attempt": {
+      "rows": 5,
+      "sha256": "20588e24bce4addfa74089c84d3d16c2d977c2398f7bac83a2822a14466544be"
+    },
+    "job_run": {
+      "rows": 5,
+      "sha256": "44f8fa8b37fd95d350839d9c6336abb0601f4b11f4b38fe032ef789d5cb49c5b"
+    },
+    "machine": {
+      "rows": 4,
+      "sha256": "7cc50bb8a4d338241ffa3d39174e0cba378c1ab361774bad270550ecf0ab0a89"
+    },
+    "machine_identity": {
+      "rows": 4,
+      "sha256": "8e6ea58077c4f96ad78408d806cbdc61db15e4c1e9e3dcbb842d32fb1cafa72b"
+    },
+    "machine_overlay": {
+      "rows": 4,
+      "sha256": "3fde9d1da8d1daaab0130c31581cfb1c62d5f47d83721243c98ef551b94a51c9"
+    },
+    "observed_volume": {
+      "rows": 1,
+      "sha256": "4212aa1116af0571eeca14f88c2b8f8a86284235459a28d5441e91f9a0758ddd"
+    },
+    "pinned_secret": {
+      "rows": 1,
+      "sha256": "5d7a6cc89ccc365c3977e7ba3296cf8870532e533a2d40352302c6080eb65f69"
+    },
+    "revision_v2": {
+      "rows": 8,
+      "sha256": "356549a1afdf2eb8ad8079f9d84a88cdab56cd5c45782938d0f72be3bd6ea74b"
+    },
+    "run": {
+      "rows": 4,
+      "sha256": "0ea35680ec82f67a8ee01997b2badfca9bc65b9ff492187d1a96673cffc8d9a1"
+    },
+    "secret": {
+      "rows": 1,
+      "sha256": "57f3664dd864391fe2353f71ff5bcfe647e350a6dd5a4ba68d52160974ad9975"
+    },
+    "secret_meta": {
+      "rows": 1,
+      "sha256": "49a71c4221a310e652b5a7f9070798e8a27ed989f04bcab272e295602d1b594b"
+    },
+    "secret_version": {
+      "rows": 1,
+      "sha256": "f278232d0bf232d3b6c183a793ac568041c6062fac6e81d55d8473af6a73fabb"
+    },
+    "secret_version_floor": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "token": {
+      "rows": 6,
+      "sha256": "40131534dee079345e7e5195436bcf912a2ed5794df32f478423613ef3a7c38a"
+    },
+    "usage_days": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "usage_meter": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "usage_report": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "usage_run": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "usage_volume": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "usage_volume_bytes": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "volume_home": {
+      "rows": 1,
+      "sha256": "1a297e154cf07d5b5bd3b75c560e75a84aec3dc3f3903429f65899c116626e9c"
+    },
+    "volume_v2": {
+      "rows": 2,
+      "sha256": "281b87e1b88cd29186375c4db8a6af8bd94c0702560f86d4fc422603e2882a95"
+    },
+    "webhook_cursor": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "webhook_dead_letter": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "webhook_delivery": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "raft_boundary": {
+    "index": 106,
+    "leader_id": {
+      "node_id": 1,
+      "term": 2
+    }
+  }
+}

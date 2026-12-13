@@ -1,0 +1,4 @@
+{"event": "deployment state observed", "time_ns": 1797080535938102941, "state": "rolling_out", "message": "pod vnet-route-68ce8b-api:0:2574: container running: readiness check failing"}
+{"event": "deployment state observed", "time_ns": 1797080665804745314, "state": "failed", "message": "pod vnet-route-68ce8b-api:0:2574 did not become healthy within 10 minutes: container running: readiness check failing"}
+{"event": "deployment state observed", "time_ns": 1797080666319598179, "state": "superseded", "message": "app was removed"}
+{"event": "cleanup negative control observed", "time_ns": 1797080666724593151, "revision": 450, "retained_reads": 562, "requests": 40, "api_failures": 40}

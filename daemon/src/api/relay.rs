@@ -217,7 +217,7 @@ pub(crate) fn is_stream(path_and_query: &str) -> bool {
         .unwrap_or((path_and_query, ""));
     path.ends_with("/logs")
         || path.starts_with("/v1/backup")
-        || path.starts_with("/v2/backup")
+        || path.starts_with("/v3/backup")
         || query
             .split('&')
             .any(|kv| kv.split('=').next() == Some("follow"))

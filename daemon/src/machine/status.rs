@@ -72,19 +72,30 @@ impl From<StatusReport> for MachineReport {
     }
 }
 
+/// Keep timing separate from allocation identity, also used by gate and volume receipts.
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+pub(crate) struct TimedStart {
+    #[serde(flatten)]
+    allocation: PodStartReceipt,
+    #[serde(default)]
+    started_at: Option<Millis>,
+}
+
 /// Older peers consume the original report fields and acknowledge only status.
 #[derive(serde::Serialize, serde::Deserialize)]
 pub(crate) struct WorkerStatus {
     #[serde(flatten)]
     pub report: MachineReport,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub starts: Vec<PodStartReceipt>,
+    pub starts: Vec<TimedStart>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub restarts: Vec<PodRestartReceipt>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub routes: Vec<RouteReadyReceipt>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub volumes: Vec<VolumeReceipt>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub deleted_disks: Vec<String>,
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -92,13 +103,15 @@ pub(crate) struct WorkerAck {
     #[serde(flatten)]
     pub status: StatusAck,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub starts: Vec<PodStartReceipt>,
+    pub starts: Vec<TimedStart>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub restarts: Vec<PodRestartReceipt>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub routes: Vec<RouteReadyReceipt>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub volumes: Vec<VolumeReceipt>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub deleted_disks: Vec<String>,
 }
 
 /// Instance, generation, `allocated_at`.
@@ -120,11 +133,12 @@ struct Pending {
     queue: BTreeMap<Key, InstanceReport>,
     /// The last status reported per allocation, resent on the resync.
     latest: BTreeMap<Key, InstanceReport>,
-    starts: BTreeSet<PodStartReceipt>,
+    starts: BTreeMap<PodStartReceipt, Option<Millis>>,
     restarts: BTreeSet<PodRestartReceipt>,
     armed_restarts: BTreeMap<ContainerId, PodStartReceipt>,
     routes: BTreeSet<RouteReadyReceipt>,
     volumes: BTreeSet<VolumeReceipt>,
+    deleted_disks: BTreeSet<String>,
     loaded_routes: BTreeMap<String, u64>,
     start_inventory_complete: bool,
     resync: bool,
@@ -177,25 +191,31 @@ impl StatusSender {
                 }
             }
             let starts = conn
-                .prepare("SELECT instance, generation, allocated_at FROM pending_pod_start")
+                .prepare(
+                    "SELECT instance, generation, allocated_at, started_at FROM pending_pod_start",
+                )
                 .and_then(|mut s| {
                     s.query_map([], |r| {
                         Ok((
                             r.get::<_, String>(0)?,
                             r.get::<_, i64>(1)?,
                             r.get::<_, i64>(2)?,
+                            r.get::<_, Option<i64>>(3)?,
                         ))
                     })
                     .and_then(|rows| rows.collect::<rusqlite::Result<Vec<_>>>())
                 });
             match starts {
                 Ok(starts) => pending.starts.extend(starts.into_iter().filter_map(
-                    |(instance, generation, allocated_at)| {
-                        Some(PodStartReceipt {
-                            instance: instance.parse().ok()?,
-                            generation: u64::try_from(generation).ok()?,
-                            allocated_at: u64::try_from(allocated_at).ok()?,
-                        })
+                    |(instance, generation, allocated_at, started_at)| {
+                        Some((
+                            PodStartReceipt {
+                                instance: instance.parse().ok()?,
+                                generation: u64::try_from(generation).ok()?,
+                                allocated_at: u64::try_from(allocated_at).ok()?,
+                            },
+                            started_at,
+                        ))
                     },
                 )),
                 Err(e) => tracing::error!("could not reload pending pod-start receipts: {e}"),
@@ -309,17 +329,17 @@ impl StatusSender {
             .is_ok_and(|p| p.starts.len() < MAX_PENDING_RECEIPTS)
     }
 
-    pub(crate) fn pod_started(&self, start: PodStartReceipt) -> bool {
+    pub(crate) fn pod_started(&self, start: PodStartReceipt, started_at: Millis) -> bool {
         let Ok(mut pending) = self.inner.lock() else {
             return false;
         };
-        if pending.starts.contains(&start) {
+        if pending.starts.contains_key(&start) {
             return true;
         }
         if pending.starts.len() >= MAX_PENDING_RECEIPTS {
             return false;
         }
-        pending.starts.insert(start);
+        pending.starts.insert(start, Some(started_at));
         self.notify.notify_one();
         true
     }
@@ -379,6 +399,17 @@ impl StatusSender {
         }
         if let Ok(mut pending) = self.inner.lock() {
             pending.volumes.extend(volumes);
+            self.notify.notify_one();
+        }
+    }
+
+    // On restart the deletion claim is still in the view. A missing directory
+    // produces another receipt until its home has committed release.
+    pub(super) fn deleted_disks(&self, ids: Vec<String>) {
+        if !ids.is_empty()
+            && let Ok(mut p) = self.inner.lock()
+        {
+            p.deleted_disks.extend(ids);
             self.notify.notify_one();
         }
     }
@@ -486,7 +517,7 @@ impl StatusSender {
     fn persist_starts(
         &self,
         local: &crate::local::LocalHandle,
-        starts: &[PodStartReceipt],
+        starts: &[TimedStart],
         acknowledged: bool,
     ) -> Result<()> {
         if starts.is_empty() {
@@ -500,18 +531,27 @@ impl StatusSender {
         let sql = if acknowledged {
             "DELETE FROM pending_pod_start WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3"
         } else {
-            "INSERT OR IGNORE INTO pending_pod_start (instance, generation, allocated_at) VALUES (?1, ?2, ?3)"
+            "INSERT OR IGNORE INTO pending_pod_start (instance, generation, allocated_at, started_at) VALUES (?1, ?2, ?3, ?4)"
         };
         {
             let mut statement = tx.prepare_cached(sql)?;
-            for start in starts {
-                statement.execute(rusqlite::params![
-                    start.instance.to_string(),
-                    i64::try_from(start.generation)
-                        .map_err(|_| Error::invalid("invalid receipt generation"))?,
-                    i64::try_from(start.allocated_at)
-                        .map_err(|_| Error::invalid("invalid receipt allocation index"))?,
-                ])?;
+            for TimedStart {
+                allocation: start,
+                started_at,
+            } in starts
+            {
+                let generation = i64::try_from(start.generation)
+                    .map_err(|_| Error::invalid("invalid receipt generation"))?;
+                let allocated = i64::try_from(start.allocated_at)
+                    .map_err(|_| Error::invalid("invalid receipt allocation index"))?;
+                let instance = start.instance.to_string();
+                if acknowledged {
+                    statement.execute(rusqlite::params![instance, generation, allocated])?;
+                } else {
+                    statement.execute(rusqlite::params![
+                        instance, generation, allocated, started_at
+                    ])?;
+                }
             }
         }
         tx.commit()?;
@@ -592,6 +632,7 @@ async fn send_reports(
                     || !p.restarts.is_empty()
                     || !p.routes.is_empty()
                     || !p.volumes.is_empty()
+                    || !p.deleted_disks.is_empty()
                     || sender.view_to_report(&p).is_some()
             })
             .unwrap_or(false);
@@ -643,10 +684,10 @@ async fn send_reports(
         sender.persist(&ctx.local);
         let view = ctx.view.current();
         let active = view.as_deref().is_some_and(observes_starts);
-        let (batch, starts, restarts, routes, volumes, resync, view_loaded) =
+        let (batch, starts, restarts, routes, volumes, deleted_disks, resync, view_loaded) =
             match sender.inner.lock() {
                 Ok(p) => {
-                    let selected: BTreeSet<_> = p.starts.iter().take(BATCH).cloned().collect();
+                    let selected: BTreeSet<_> = p.starts.keys().take(BATCH).cloned().collect();
                     let restarts: Vec<_> = p.restarts.iter().take(BATCH).cloned().collect();
                     let held_restarts: BTreeSet<_> = p
                         .armed_restarts
@@ -687,7 +728,7 @@ async fn send_reports(
                                 allocated_at: r.allocated_at,
                             };
                             !unsent_volumes.contains(&start)
-                                && (!p.starts.contains(&start) || selected.contains(&start))
+                                && (!p.starts.contains_key(&start) || selected.contains(&start))
                                 && (r.status != InstanceStatus::Ready
                                     || !held_restarts.contains(&start))
                         })
@@ -697,10 +738,21 @@ async fn send_reports(
                     let routes = p.routes.iter().take(BATCH).cloned().collect::<Vec<_>>();
                     (
                         batch,
-                        selected.into_iter().collect::<Vec<_>>(),
+                        selected
+                            .into_iter()
+                            .map(|allocation| TimedStart {
+                                started_at: p.starts[&allocation],
+                                allocation,
+                            })
+                            .collect::<Vec<_>>(),
                         restarts,
                         routes,
                         volumes,
+                        p.deleted_disks
+                            .iter()
+                            .take(BATCH)
+                            .cloned()
+                            .collect::<Vec<_>>(),
                         p.resync,
                         sender.view_to_report(&p),
                     )
@@ -713,6 +765,7 @@ async fn send_reports(
             && restarts.is_empty()
             && routes.is_empty()
             && volumes.is_empty()
+            && deleted_disks.is_empty()
             && facts.is_none()
             && view_loaded.is_none()
         {
@@ -737,7 +790,8 @@ async fn send_reports(
         let receipt_leader = if (!starts.is_empty()
             || !restarts.is_empty()
             || !routes.is_empty()
-            || !volumes.is_empty())
+            || !volumes.is_empty()
+            || !deleted_disks.is_empty())
             && next_voter == 0
         {
             view.as_ref()
@@ -766,6 +820,7 @@ async fn send_reports(
             restarts: restarts.clone(),
             routes: routes.clone(),
             volumes: volumes.clone(),
+            deleted_disks: deleted_disks.clone(),
         };
         let Ok(body) = serde_json::to_value(&body) else {
             continue;
@@ -778,13 +833,18 @@ async fn send_reports(
                     || !ack.restarts.is_empty()
                     || !ack.routes.is_empty()
                     || !ack.volumes.is_empty()
+                    || !ack.deleted_disks.is_empty()
                 {
                     next_voter = 0;
                 }
                 let acknowledged: Vec<_> = ack
                     .starts
                     .into_iter()
-                    .filter(|start| starts.binary_search(start).is_ok())
+                    .filter(|start| {
+                        starts
+                            .binary_search_by(|s| s.allocation.cmp(&start.allocation))
+                            .is_ok()
+                    })
                     .collect();
                 let start_ack = sender.persist_starts(&ctx.local, &acknowledged, true);
                 if let Err(e) = &start_ack {
@@ -825,7 +885,7 @@ async fn send_reports(
                     }
                     if start_ack.is_ok() {
                         for receipt in acknowledged {
-                            p.starts.remove(&receipt);
+                            p.starts.remove(&receipt.allocation);
                         }
                     }
                     if restart_ack.is_ok() {
@@ -841,6 +901,11 @@ async fn send_reports(
                     if volume_ack.is_ok() {
                         for receipt in acknowledged_volumes {
                             p.volumes.remove(&receipt);
+                        }
+                    }
+                    for id in ack.deleted_disks {
+                        if deleted_disks.binary_search(&id).is_ok() {
+                            p.deleted_disks.remove(&id);
                         }
                     }
                     let acked: BTreeSet<(InstanceId, u64)> =
@@ -1291,8 +1356,8 @@ pub async fn ingest(
 pub(crate) async fn ingest_starts(
     raft: &crate::raft::RaftHandle,
     machine: MachineId,
-    starts: &[PodStartReceipt],
-) -> Result<Vec<PodStartReceipt>> {
+    starts: &[TimedStart],
+) -> Result<Vec<TimedStart>> {
     if starts.len() > BATCH {
         return Err(Error::invalid("too many worker receipts in one report"));
     }
@@ -1304,7 +1369,8 @@ pub(crate) async fn ingest_starts(
     }
     submit_receipts(raft, starts, |start| Command::RecordPodStart {
         machine,
-        start: start.clone(),
+        start: start.allocation.clone(),
+        started_at: start.started_at,
     })
     .await
 }
@@ -1370,6 +1436,24 @@ pub(crate) async fn ingest_volumes(
     submit_receipts(raft, volumes, |receipt| Command::RecordVolumeReceipt {
         machine,
         receipt: receipt.clone(),
+    })
+    .await
+}
+
+pub(crate) async fn ingest_deleted_disks(
+    raft: &crate::raft::RaftHandle,
+    machine: MachineId,
+    ids: &[String],
+) -> Result<Vec<String>> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    if ids.len() > BATCH || ids.iter().any(|id| id.len() != 18 || !id.starts_with("v-")) {
+        return Err(Error::invalid("invalid local disk receipts"));
+    }
+    submit_receipts(raft, ids, |id| Command::LocalDiskDeleted {
+        machine,
+        volume_id: id.clone(),
     })
     .await
 }

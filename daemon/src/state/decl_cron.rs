@@ -1,24 +1,7 @@
-//! Owner: P4. Crons of the public API (v2.md §7.3, §11.10): `DeployDecl` and `RemoveDecl` of
-//! kind `cron` (called from `decl.rs`), their materialization into the 1.0.0 rows the engine
-//! already drives, and the `cron_run` rows behind the public `CronRun`.
-//!
-//! Materialization (change-map 2.1): a cron with `app_id = A` (or none: the reserved scope
-//! [`NO_APP_SCOPE`]) is the row `(job, A, cron_id)` plus, when it has a schedule,
-//! `(cron, A, cron_id)` with `concurrency: allow` (no concurrency limit, DECISIONS 25: every
-//! scheduled occurrence and every trigger is a run of its own, also while earlier runs of the
-//! cron are `pending` or `running`; each follows its own attempts, retries and timeout, and
-//! nothing is stopped or skipped because another run is active). The engine key of the cron is
-//! `"A/cron_id"`. Occurrences stay deduplicated by cron and occurrence time in apply
-//! (`cron_occurrence`, and the run id derived from both: [`occurrence_run_id`]).
-//! Runtime state (`cron_state`: paused flag and resume cursor) survives every redeploy; a
-//! schedule set to `null` drops the cron row but keeps that state.
-//!
-//! Runs: every run of a v2 cron, scheduled or triggered, has `run.cron` set to the cron's key
-//! and one `cron_run` row (id `r-<16 hex>`, the cron's revision when the run was created,
-//! state, latest attempt, timestamps, exit code, message). [`sync_run`] brings that row up to
-//! date whenever an attempt changes and emits the `run.*` events (v2.md §12). The newest
-//! [`RUNS_KEPT`] finished runs and [`OCCURRENCES_KEPT`] recorded occurrences of each cron are
-//! kept.
+//! Materialize declarations into executable jobs and optional schedules.
+//! Every run pins the job incarnation, revision, execution inputs and trigger.
+//! A schedule's pause state and cursor survive a redeploy. Completed runs
+//! remain queryable by job and incarnation after removal.
 
 use super::apply::Ctx;
 use super::db;
@@ -141,12 +124,7 @@ fn effective_hash(declared: &Value, pins: &StoredPins) -> Vec<u8> {
 
 /// Whether a run of the cron with key `key` is still pending or running.
 fn active_run(c: &Connection, key: &str) -> Result<Option<String>> {
-    Ok(c.query_row(
-        "SELECT id FROM run WHERE cron = ?1 AND done = 0 ORDER BY created_at, id LIMIT 1",
-        [key],
-        |r| r.get(0),
-    )
-    .optional()?)
+    Ok(super::jobs::busy_runs(c, key)?.into_iter().next())
 }
 
 // ───────────────────────────── DeployDecl ─────────────────────────────
@@ -243,7 +221,7 @@ pub(crate) fn deploy(
         }
     }
 
-    let revision = deploy::bump_cluster_revision(ctx.c)?;
+    let revision = deploy::bump_cluster_revision(ctx)?;
     ctx.c.execute(
         "INSERT INTO decl (kind, id, declared, normalized_hash, resolved_images, revision)
          VALUES ('cron', ?1, ?2, ?3, ?4, ?5)
@@ -259,6 +237,10 @@ pub(crate) fn deploy(
         ],
     )?;
     materialize(ctx, id, &spec, declared, &pins, stored.as_ref())?;
+    ctx.c.execute(
+        "INSERT OR IGNORE INTO job_identity(id,incarnation) VALUES(?1,?2)",
+        rusqlite::params![id, db::i(revision)],
+    )?;
     deploy::append_revision(ctx, "cron", id, revision, declared, &pins)?;
 
     let after_images = deploy::plain_images(&pins);
@@ -300,7 +282,7 @@ fn outcome(d: wire::Deployment) -> Response {
     })
 }
 
-/// Plain env of a cron's pod spec (secret references are pinned per attempt).
+/// Plain env of a job's pod spec. Secret references are pinned per run.
 fn plain_env(spec: &wire::PodSpec) -> Env {
     let mut env = Env::new();
     for (k, v) in &spec.env {
@@ -353,7 +335,7 @@ fn upsert_row(ctx: &Ctx<'_>, kind: Kind, app: &str, name: &str, spec: &Value) ->
 
 /// The engine job of cron `id` as declared in `spec` with the image pins `pins`: what each
 /// attempt of a run runs (its job row, and the spec a run pins at its creation).
-fn job_of(id: &str, spec: &wire::Cron, pins: &StoredPins) -> Job {
+pub(super) fn job_of(id: &str, spec: &wire::Cron, pins: &StoredPins) -> Job {
     let image = pins
         .get(&spec.pod_spec.image)
         .map(|p| p.reference.clone())
@@ -367,8 +349,17 @@ fn job_of(id: &str, spec: &wire::Cron, pins: &StoredPins) -> Job {
         env: plain_env(&spec.pod_spec),
         resources: Some(resources(&spec.pod_spec)),
         mounts: Vec::new(),
-        retries: spec.retries,
-        timeout: spec.timeout.map(|t| format!("{t}ms")),
+        retries: if spec.infrastructure {
+            u32::MAX - 1
+        } else if spec.on.is_empty() {
+            spec.retries
+        } else {
+            super::handlers::MAX_ATTEMPTS - 1
+        },
+        timeout: Some(format!("{}ms", spec.timeout.unwrap_or(3_600_000))),
+        stop_timeout: spec.pod_spec.stop_timeout,
+        files: spec.pod_spec.files.clone(),
+        requires: spec.pod_spec.requires.clone(),
     }
 }
 
@@ -419,8 +410,11 @@ fn materialize(
                 schedule: schedule.to_string(),
                 job: id.to_string(),
                 timezone: spec.timezone.clone(),
-                // DECISIONS 25: no concurrency limit.
-                concurrency: Concurrency::Allow,
+                concurrency: if spec.overlap == "allow" {
+                    Concurrency::Allow
+                } else {
+                    Concurrency::Forbid
+                },
             };
             let changed = upsert_row(ctx, Kind::Cron, &scope, id, &serde_json::to_value(&cron)?)?;
             // A new or rescheduled cron fires nothing at or before this commit.
@@ -442,7 +436,7 @@ fn materialize(
 // ───────────────────────────── RemoveDecl ─────────────────────────────
 
 /// `RemoveDecl { kind: cron }`: idempotent; `conflict` while a run is pending or running.
-/// Deletes the rows, the runtime state, the recorded occurrences and the finished runs.
+/// Drops the schedule and runtime state. Completed runs retain their incarnation.
 pub(crate) fn remove(ctx: &Ctx<'_>, id: &str, expected_revision: Option<u64>) -> Response {
     let current = deploy::check_expected_revision(ctx.c, expected_revision)?;
     let Some(stored) = load(ctx.c, id)? else {
@@ -467,19 +461,13 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: &str, expected_revision: Option<u64>) ->
         .execute("DELETE FROM cron_state WHERE cron = ?1", [&key])?;
     ctx.c
         .execute("DELETE FROM cron_occurrence WHERE cron = ?1", [&key])?;
-    let runs: Vec<String> = {
-        let mut st = ctx
-            .c
-            .prepare_cached("SELECT id FROM cron_run WHERE cron_id = ?1")?;
-        st.query_map([id], |r| r.get(0))?
-            .collect::<rusqlite::Result<_>>()?
-    };
-    for run in &runs {
-        delete_run(ctx.c, run)?;
-    }
     ctx.c
         .execute("DELETE FROM decl WHERE kind = 'cron' AND id = ?1", [id])?;
-    let revision = deploy::bump_cluster_revision(ctx.c)?;
+    ctx.c
+        .execute("DELETE FROM job_identity WHERE id=?1", [id])?;
+    super::batch::replace_grants(ctx.c, "job", id, &Value::Null)?;
+    super::responders::validate(ctx.c)?;
+    let revision = deploy::bump_cluster_revision(ctx)?;
     Ok(Outcome::Removed {
         revision,
         removed: true,
@@ -516,12 +504,24 @@ pub fn occurrence_run_id(key: &str, scheduled_at: Millis) -> JobRunId {
 /// deployed afterwards.
 pub(crate) fn run_created(ctx: &Ctx<'_>, run: &JobRunId, decl: &CronDecl) -> Result<()> {
     ctx.c.execute(
+        "INSERT INTO run_trigger(id,job,incarnation) VALUES (?1,?2,COALESCE((SELECT incarnation FROM job_identity WHERE id=?2),?3))",
+        params![run.0,decl.id,db::i(decl.revision)])?;
+    ctx.c.execute(
         "INSERT INTO cron_run (id, cron_id, revision, state, attempt, created_at)
          VALUES (?1, ?2, ?3, 'pending', 1, ?4)",
         params![run.0, decl.id, db::i(decl.revision), ctx.at],
     )?;
     let spec = decl.spec()?;
+    let mut secret_versions = BTreeMap::new();
+    for (path, name) in crate::v2::validate::secret_refs(&decl.declared) {
+        let secret = db::get_secret(ctx.c, &name)?
+            .ok_or_else(|| Error::invalid_at(path, "secret no longer exists"))?;
+        secret_versions.insert(name, secret.version);
+    }
     let pinned = super::RunSpec {
+        secret_versions,
+        infrastructure: spec.infrastructure,
+        family: None,
         job: job_of(&decl.id, &spec, &decl.pins),
         architectures: image_architectures(decl),
         secrets: secret_env(&spec.pod_spec),
@@ -539,11 +539,13 @@ pub(crate) fn run_created(ctx: &Ctx<'_>, run: &JobRunId, decl: &CronDecl) -> Res
 /// Keeps the newest [`RUNS_KEPT`] finished runs of cron `cron_id` (newest by creation, as
 /// `runs.list` orders them); a pending or running run is never trimmed. Called when a run
 /// finishes, so the count holds as soon as it ends.
-fn trim_runs(c: &Connection, cron_id: &str) -> Result<()> {
+pub(super) fn trim_runs(c: &Connection, cron_id: &str) -> Result<()> {
     let old: Vec<String> = {
         let mut st = c.prepare_cached(
             "SELECT id FROM cron_run WHERE cron_id = ?1
-               AND state IN ('succeeded', 'failed', 'cancelled')
+               AND state IN ('succeeded', 'failed', 'cancelled', 'skipped')
+               AND NOT EXISTS (SELECT 1 FROM allocation a
+                 WHERE a.instance = '_crons/' || cron_id || '.' || cron_run.id || '/' || cron_run.attempt)
              ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET ?2",
         )?;
         st.query_map(params![cron_id, RUNS_KEPT], |r| r.get(0))?
@@ -637,7 +639,7 @@ pub(crate) fn image_platforms(
 }
 
 fn finished(state: &str) -> bool {
-    matches!(state, "succeeded" | "failed" | "cancelled")
+    matches!(state, "succeeded" | "failed" | "cancelled" | "skipped")
 }
 
 /// Brings the `cron_run` row of `run` (if it is a run of a v2 cron) up to date with its
@@ -682,21 +684,32 @@ pub(crate) fn sync_run(
         .optional()?;
     let (attempt, attempt_state) = latest
         .map(|(n, s)| (n, super::jobs::state_parse(&s)))
-        .unwrap_or((old_attempt.max(1), JobRunState::Pending));
-    let state = if done {
+        .unwrap_or((0, JobRunState::Pending));
+    let cancelled: bool = ctx
+        .c
+        .query_row("SELECT stop FROM run WHERE id=?1", [&run.0], |r| r.get(0))?;
+    let state = if done && cancelled {
+        "cancelled"
+    } else if done {
         match attempt_state {
             JobRunState::Succeeded => "succeeded",
             JobRunState::Cancelled => "cancelled",
             _ => "failed",
         }
-    } else if matches!(attempt_state, JobRunState::Running | JobRunState::Unknown) {
+    } else if attempt_state == JobRunState::Unknown {
+        "unknown"
+    } else if attempt_state == JobRunState::Running {
         "running"
     } else {
         "pending"
     };
-    let started_at = match (state, started_at) {
-        ("running", None) => Some(ctx.at),
-        (_, s) => s,
+    let started_at = match started_at {
+        Some(at) => Some(at),
+        None => ctx.c.query_row(
+            "SELECT MIN(started_at) FROM job_attempt WHERE id=?1",
+            [&run.0],
+            |r| r.get(0),
+        )?,
     };
     let end = finished(state);
     let exit_code = match state {
@@ -741,7 +754,7 @@ pub(crate) fn sync_run(
     let data = |exit_code: Option<i64>, message: Option<&str>| {
         crate::events::with_subject(
             json!({
-                "run_id": run.0, "cron_id": cron_id, "attempt": attempt,
+                "run_id": run.0, "job_id": cron_id, "attempt": attempt,
                 "exit_code": exit_code, "message": message,
             }),
             app.as_deref(),
@@ -772,9 +785,11 @@ pub(crate) fn run_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<wire::Cron
         id: r.get(0)?,
         cron_id: r.get(1)?,
         revision: db::u(r.get(2)?),
-        attempt: u32::try_from(r.get::<_, i64>(4)?).unwrap_or(1).max(1),
+        attempt: u32::try_from(r.get::<_, i64>(4)?).unwrap_or_default(),
         state: match state.as_str() {
             "running" => wire::CronRunState::Running,
+            "unknown" => wire::CronRunState::Unknown,
+            "skipped" => wire::CronRunState::Skipped,
             "succeeded" => wire::CronRunState::Succeeded,
             "failed" => wire::CronRunState::Failed,
             "cancelled" => wire::CronRunState::Cancelled,

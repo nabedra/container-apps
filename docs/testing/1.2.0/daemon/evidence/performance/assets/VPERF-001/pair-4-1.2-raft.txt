@@ -1,0 +1,37 @@
+2026-12-12T16:00:23+00:00
+m1
+2026-12-12T16:00:36+00:00
+m1
+{"error":{"code":"unavailable","message":"connecting to 172.31.237.11:7400: Connection refused (os error 111)","path":null}}
+-- No entries --
+m2
+{"error":{"code":"unavailable","message":"cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root?","path":null}}
+-- No entries --
+m4
+{
+  "app_count": 12,
+  "id": "388f8832-32ba-4bc0-933a-20e83b95ac46",
+  "leader_id": "0000000000000004",
+  "machine_count": 4,
+  "name": "nca-v3batch",
+  "pod_count": 6,
+  "quorum_available": true,
+  "revision": 311,
+  "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+  ]
+}
+-- No entries --
+Recent host pressure
+11.09 10.86 7.82 6/2041 2102704
+some avg10=3.30 avg60=9.69 avg300=9.85 total=793438890
+full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+2026-12-12T16:01:15+00:00
+m1 retrospective
+-- No entries --
+m2 retrospective
+-- No entries --
+m4 retrospective
+-- No entries --

@@ -1,0 +1,22 @@
+baseline 9b8f5b27d9ca80310ed6fdea6bd239395b627466
+release/1.2.0
+Candidate daemon source fingerprint
+7782c55e375c4da1a9b819090b7707d222d07629b399f993d723ff0948a9deae  -
+9fe0a941bbc6f8d5be99d452a3b341808f2a726db04e615a67f7a5b2f12729d8  daemon/Cargo.toml
+74c3b233dc41830904665b018abbcf696381d230311f071d3f9843e1d063a89b  daemon/Cargo.lock
+d7ea8b5e21f8d3e5a432e9e3296486d8f3fa49059e2177865896948df2f98fb3  daemon/tests/v3_scale_meter.rs
+369eb8789404de6bb88ffe0f24f050cd6b7be4319ec45a816c7adaadcb74dc4d  docs/testing/1.2.0/daemon/helpers/resource_management/VPOD-004/clock.c
+968ab5aba4e24d36466ff47f5a5c662bd8f08e5af548442d4af82245eb9c0764  docs/testing/1.2.0/daemon/helpers/resource_management/VPOD-004/run.sh
+bff09083734ce41991578cdba3299665e82dc6b62ed00fc49e9e2d1df42d6f9e  docs/testing/1.2.0/daemon/helpers/resource_management/VPOD-004/test-exec.sh
+eecbe87124d489bf4eeda241837340832d7e62e5d0a49cd83b29fd817c53f362  /home/dev/.cache/nca120-cargo/debug/deps/v3_scale_meter-b53b1c35fc423241
+Control copied test source before adding no-op revision and no-start checks: b7315be1d101daddc5e456271f3701a48e652564722d5e2b07e3cef85f349f73
+Linux 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 GNU/Linux
+rustc 1.94.1 (e408947bf 2026-03-25)
+binary: rustc
+commit-hash: e408947bfd200af42db322daf0fadfe7e26d3bd1
+commit-date: 2026-03-25
+host: x86_64-unknown-linux-gnu
+release: 1.94.1
+LLVM version: 21.1.8
+cargo 1.94.1 (29ea6fb6a 2026-03-24)
+cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0

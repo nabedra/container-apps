@@ -114,6 +114,9 @@ impl DispatchChanges {
         response: &Response,
     ) {
         let Ok(outcome) = response else { return };
+        if let Command::InfrastructureAction { command, .. } = command {
+            return self.include(c, index, command, response);
+        }
         if matches!(outcome, Outcome::Ignored | Outcome::Replayed { .. }) {
             return;
         }
@@ -128,6 +131,9 @@ impl DispatchChanges {
             }
             (
                 Command::ApplyBlueprint { .. }
+                | Command::DeployResources { .. }
+                | Command::RollbackApp { .. }
+                | Command::RemoveDecl { .. }
                 | Command::Rollback { .. }
                 | Command::RegisterMachine { .. }
                 | Command::SetMachineState { .. }
@@ -148,6 +154,8 @@ impl DispatchChanges {
                 Command::ScalePod { .. }
                 | Command::ScalePodBounded { .. }
                 | Command::SetStopped { .. }
+                | Command::SetMaxRuntime { .. }
+                | Command::ExpireApp { .. }
                 | Command::Restart { .. }
                 | Command::PutSecret { .. },
                 _,
@@ -172,6 +180,8 @@ impl DispatchChanges {
                     state: JobRunState::Pending,
                     ..
                 }
+                | Command::CancelRun { .. }
+                | Command::FenceResponders
                 | Command::RecordCronOccurrence { skipped: false, .. }
                 | Command::RecordNextCronOccurrence { .. }
                 | Command::RecoverCron { .. },
@@ -190,7 +200,11 @@ impl DispatchChanges {
             self.tasks |= 1 << *wake as usize;
         }
         match command {
-            Command::RecordJobAttempt {
+            Command::DispatchEventJob {
+                machine: Some(machine),
+                ..
+            }
+            | Command::RecordJobAttempt {
                 machine: Some(machine),
                 state: JobRunState::Pending,
                 ..

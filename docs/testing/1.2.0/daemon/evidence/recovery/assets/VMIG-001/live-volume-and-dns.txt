@@ -1,0 +1,12 @@
+6788e91159bb1d475b65f163ef20c22a52dab84adfe3396336f270d2b9632d97  /data/sentinel
+Server:		127.0.0.11
+Address:	127.0.0.11:53
+
+Name:	local.internal
+Address: 100.64.0.2
+
+One local volume writer on m1, expected secret version and Docker limits verified
+{"addresses": ["100.64.0.2"], "app_id": "local", "cpu_usage": 0.001, "created_at": 1797076738712, "generation": 1, "id": "local:0:53", "image": "172.31.236.29:5000/live/busybox@sha256:5b0745afdfec8efe7225bbe20cd87dc9139381e676400707ea979ec5406de3a8", "job_id": null, "machine_id": "0000000000000001", "max_cpu": 0.04, "max_memory": 25165824, "memory_usage": 753664, "message": null, "ready": true, "reserved_cpu": 0.02, "reserved_memory": 16777216, "run_id": null, "slot": 0, "state": "ready"}
+Original and staged sentinel digests
+6788e91159bb1d475b65f163ef20c22a52dab84adfe3396336f270d2b9632d97  /tmp/nca-v3upgrade/final/m1/volumes/local/disk/main/0/sentinel
+6788e91159bb1d475b65f163ef20c22a52dab84adfe3396336f270d2b9632d97  /tmp/nca-v3upgrade/v3-final/0000000000000001/volumes/local/disk/main/0/sentinel

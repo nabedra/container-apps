@@ -248,12 +248,16 @@ pub(crate) fn plan(
                 continue;
             }
         }
-        if row.state == rows::FAILED {
-            // Waits for a redeploy of its app. On a removed volume it is final: the removal
-            // reset the failures before it (`volume_removed`).
+        // Removing the app before a failed attach/resize still leaves a
+        // physical disk to detach. Reuse the normal writer and fencing gates.
+        let state = if row.removed && row.needs_cleanup_detach() {
+            rows::AVAILABLE
+        } else if row.state == rows::FAILED {
             continue;
-        }
-        match (row.state.as_str(), row.instance()) {
+        } else {
+            row.state.as_str()
+        };
+        match (state, row.instance()) {
             (rows::PENDING, instance) => {
                 if row.removed {
                     out.push(command(
@@ -308,11 +312,7 @@ pub(crate) fn plan(
                 });
                 idle_seen.insert(id.to_string());
                 let idle = *task.idle_since.entry(id.to_string()).or_insert(now);
-                if moved
-                    || leaving
-                    || unretained_removal
-                    || now.saturating_sub(idle) >= t.idle_detach_ms
-                {
+                if moved || leaving || row.removed || now.saturating_sub(idle) >= t.idle_detach_ms {
                     out.push(command(id, VolumeOp::Detach, RequestPayload::default()));
                 }
             }
@@ -334,7 +334,13 @@ pub(crate) fn plan(
             }
             (rows::AVAILABLE, None) => {
                 if unretained_removal {
-                    if !apps_running.contains(row.app.as_str()) {
+                    if !snap.allocations.iter().any(|a| {
+                        a.instance.app == row.app
+                            && a.instance.pod == MAIN_POD
+                            && generation_of
+                                .get(row.app.as_str())
+                                .is_none_or(|g| a.generation < *g)
+                    }) {
                         out.push(command(id, VolumeOp::Delete, RequestPayload::default()));
                     }
                 } else if !row.removed

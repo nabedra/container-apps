@@ -1030,7 +1030,7 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
                 tls: Some(tls.clone()),
                 bind: crate::api::client::listen_bind(node.cfg.listen),
             };
-            let call = client.request::<JoinResponse>("POST", "/v2/join", Some(&body), &[]);
+            let call = client.request::<JoinResponse>("POST", "/v3/join", Some(&body), &[]);
             match tokio::time::timeout(Duration::from_secs(30), call).await {
                 Ok(Ok(r)) => {
                     resp = Some(r);
@@ -1844,7 +1844,7 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 /// tokens and per-run handler keys, machine identities and overlay keys; the restored cluster
 /// has new signing roots, see [`init`]), Raft positions, and the old machines' membership:
 /// every machine record is `leaving`, not joined and committed unreachable, and is fenced by
-/// a tombstone. No old machine is listed (`GET /v2/machines` skips tombstoned records,
+/// a tombstone. No old machine is listed (`GET /v3/machines` skips tombstoned records,
 /// DECISIONS 27 and 40). A fenced machine never reports again, so its allocations are released
 /// at once, as in a forced removal, and the restored leader removes each old machine as an
 /// empty leaving machine (`machine.left`), exactly as a forced removal does

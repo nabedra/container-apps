@@ -1,0 +1,304 @@
+//! Event admission is part of the transaction that appends the event. The trigger
+//! survives event-log compaction. Only placement needs a leader and a fresh key.
+use super::{apply::Ctx, db, decl_cron, handlers, jobs};
+use crate::types::*;
+use crate::{Error, Result};
+use rusqlite::{Connection, OptionalExtension, params};
+use serde_json::Value;
+use std::collections::BTreeSet;
+
+const MAX_PENDING: i64 = 256;
+const MAX_WAIT_MS: i64 = 24 * 60 * 60 * 1000;
+
+pub(super) fn skip(ctx: &Ctx<'_>, run: &JobRunId, job: &str, reason: &str) -> Result<()> {
+    ctx.c
+        .execute("UPDATE run SET done=1 WHERE id=?1", [&run.0])?;
+    ctx.c.execute("UPDATE cron_run SET state='skipped',attempt=COALESCE((SELECT MAX(attempt) FROM job_run WHERE id=?1),0),
+        finished_at=?2,message=?3 WHERE id=?1",params![run.0,ctx.at,reason])?;
+    decl_cron::trim_runs(ctx.c, job)
+}
+
+pub(super) fn admit(ctx: &Ctx<'_>, event: Event) -> Result<()> {
+    if !event_type::CURRENT.contains(&event.event_type.as_str()) {
+        return Ok(());
+    }
+    let c = ctx.c;
+    // Use the committed event type to narrow subscriptions before reading or
+    // deserializing their execution inputs.
+    let mut st = c.prepare_cached(
+        "SELECT DISTINCT d.id FROM decl d, json_each(d.declared,'$.on') pat
+        WHERE d.kind='cron' AND (?1=pat.value OR ?1 GLOB pat.value)
+          AND NOT EXISTS(SELECT 1 FROM cron_state WHERE cron=?2||'/'||d.id AND paused=1)
+        ORDER BY d.id",
+    )?;
+    let ids = st
+        .query_map(params![event.event_type, decl_cron::NO_APP_SCOPE], |row| {
+            row.get::<_, String>(0)
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    if ids.is_empty() {
+        return Ok(());
+    }
+    let mut ancestors = BTreeSet::<String>::new();
+    if let Some(parent) = event.data.get("run_id").and_then(Value::as_str) {
+        if let Some(lineage) = c
+            .query_row(
+                "SELECT COALESCE(ancestry,'[]') FROM run_trigger WHERE id=?1",
+                [parent],
+                |row| row.get::<_, String>(0),
+            )
+            .optional()?
+        {
+            ancestors = serde_json::from_str(&lineage)?;
+        }
+    }
+    let cluster = db::settings(c)?
+        .map(|s| s.id.to_string())
+        .unwrap_or_default();
+    let envelope = serde_json::to_string(&crate::events::envelope(&cluster, &event))?;
+    for id in ids {
+        if ancestors.contains(&id) {
+            continue;
+        }
+        let Some(decl) = decl_cron::load(c, &id)? else {
+            continue;
+        };
+        let spec = decl.spec()?;
+        if !spec
+            .on
+            .iter()
+            .any(|p| crate::v3::matches_event(p, &event.event_type))
+        {
+            continue;
+        }
+        let (family, subject) = if spec.infrastructure {
+            match event.event_type.as_str() {
+                event_type::CAPACITY_NEEDED => ("provision", event.data["shortage_id"].as_str()),
+                event_type::MACHINE_IDLE => ("drain", event.data["machine_id"].as_str()),
+                _ => ("volume", event.data["volume_id"].as_str()),
+            }
+        } else {
+            ("ordinary", None)
+        };
+        let digest = ring::digest::digest(
+            &ring::digest::SHA256,
+            format!("event/{id}/{}", event.seq).as_bytes(),
+        );
+        let prefix = if spec.infrastructure {
+            handlers::RUN_PREFIX
+        } else {
+            "r-"
+        };
+        let run = JobRunId(format!("{prefix}{}", hex::encode(&digest.as_ref()[..8])));
+        let pending: i64 = c.query_row(
+            "SELECT COUNT(*) FROM run WHERE cron=?1 AND done=0",
+            [decl.key()],
+            |r| r.get(0),
+        )?;
+        let inserted = c.execute(
+            "INSERT OR IGNORE INTO run(id,app,job,cron,created_at) VALUES(?1,?2,?3,?4,?5)",
+            params![run.0, decl.scope(), id, decl.key(), ctx.at],
+        )?;
+        if inserted == 0 {
+            continue;
+        }
+        decl_cron::run_created(ctx, &run, &decl)?;
+        let mut lineage = ancestors.clone();
+        lineage.insert(id.clone());
+        c.execute("UPDATE run_trigger SET event_seq=?2,event=?3,ancestry=?4,family=?5,subject=?6 WHERE id=?1",
+            params![run.0,db::i(event.seq),serde_json::to_string(&event)?,serde_json::to_string(&lineage)?,family,subject])?;
+        if !spec.infrastructure && pending >= MAX_PENDING {
+            skip(ctx, &run, &id, "event queue overloaded (256 pending runs)")?;
+            continue;
+        }
+        let mut pinned =
+            jobs::run_spec(c, &run.0)?.ok_or_else(|| Error::internal("missing event job spec"))?;
+        pinned.family = Some(family.to_owned());
+        pinned.job.env.insert("NCA_EVENT".into(), envelope.clone());
+        if let Some(timeout) = spec.timeout {
+            pinned
+                .job
+                .env
+                .insert("NCA_ATTEMPT_TIMEOUT_MS".into(), timeout.to_string());
+        }
+        c.execute(
+            "UPDATE run SET spec=?2 WHERE id=?1",
+            params![run.0, serde_json::to_string(&pinned)?],
+        )?;
+    }
+    Ok(())
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Decision {
+    Wait,
+    Place,
+    Skip(&'static str),
+}
+
+/// Keep ordinary jobs strictly ordered. Responders can yield a family during
+/// backoff to an unrelated subject. A live or stopping owner always wins.
+pub(crate) fn decision(c: &Connection, run: &JobRunId, now: Millis) -> Result<Decision> {
+    use Decision::*;
+    let Some((job,family,seq,raw,subject,retry))=c.query_row(
+        "SELECT t.job,t.family,t.event_seq,t.event,t.subject,t.retry_at FROM run_trigger t JOIN run r USING(id)
+         WHERE t.id=?1 AND t.event_seq IS NOT NULL AND r.done=0 AND r.stop=0",
+        [&run.0],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,i64>(2)?,
+            r.get::<_,String>(3)?,r.get::<_,Option<String>>(4)?,r.get::<_,Option<i64>>(5)?))).optional()? else{return Ok(Wait)};
+    let event: Event = serde_json::from_str(&raw)?;
+    let held: bool = c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM allocation WHERE instance = '_crons/'||?1||'.'||?2||'/'||
+             (SELECT dispatched FROM run_trigger WHERE id=?2))",
+        params![job, run.0],
+        |r| r.get(0),
+    )?;
+    if held {
+        return Ok(Wait);
+    }
+    if family == "ordinary" {
+        if now.saturating_sub(event.ts) >= MAX_WAIT_MS {
+            return Ok(Skip("event expired after 24 hours"));
+        }
+    } else if !applies(c, &event)? {
+        return Ok(Skip("infrastructure request is obsolete"));
+    }
+    if retry.is_some_and(|at| at > now) {
+        return Ok(Wait);
+    }
+    let blocked:bool=c.query_row("SELECT EXISTS(
+        SELECT 1 FROM run_trigger t JOIN run r USING(id)
+        WHERE t.id<>?1 AND t.family=?2 AND (t.job=?3 OR (?2='volume' AND t.subject=?4))
+        AND ((r.done=0 AND t.event_seq<?5 AND
+            (?2='ordinary' OR t.subject=?4 OR COALESCE(t.retry_at,0)<=?6))
+            OR EXISTS(SELECT 1 FROM allocation a WHERE a.instance=r.app||'/'||r.job||'.'||r.id||'/'||t.dispatched)))",
+        params![run.0,family,job,subject,seq,now],|r|r.get(0))?;
+    Ok(if blocked { Wait } else { Place })
+}
+
+fn applies(c: &Connection, event: &Event) -> Result<bool> {
+    let d = &event.data;
+    match event.event_type.as_str() {
+        event_type::CAPACITY_NEEDED => Ok(c.query_row(
+            "SELECT EXISTS(SELECT 1 FROM shortage WHERE 'sh-'||id=?1 AND closed_at IS NULL)",
+            [d["shortage_id"].as_str()],
+            |r| r.get(0),
+        )?),
+        event_type::MACHINE_IDLE => {
+            let since = c
+                .query_row(
+                    "SELECT since FROM machine_idle_episode WHERE machine=?1",
+                    [d["machine_id"].as_str()],
+                    |r| r.get::<_, i64>(0),
+                )
+                .optional()?;
+            Ok(since.is_some_and(|s| d["idle_since"] == super::shortage::iso8601(s)))
+        }
+        _ => handlers::volume_applies(c, event),
+    }
+}
+
+pub(super) fn check_placement(ctx: &Ctx<'_>, run: &JobRunId, attempt: u32) -> Result<()> {
+    let authorized: bool = ctx.c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM run_trigger WHERE id=?1 AND dispatched=?2)",
+        params![run.0, attempt],
+        |r| r.get(0),
+    )?;
+    if !authorized {
+        return Err(Error::conflict("event job requires a dispatch decision"));
+    }
+    Ok(())
+}
+
+pub(super) fn dispatch(
+    ctx: &Ctx<'_>,
+    run: &JobRunId,
+    attempt: u32,
+    machine: Option<MachineId>,
+    key: Option<&HandlerRunKey>,
+) -> Response {
+    let Some(pinned) = jobs::run_spec(ctx.c, &run.0)? else {
+        return Ok(Outcome::Ignored);
+    };
+    let job = &pinned.job;
+    let next: u32 = ctx.c.query_row(
+        "SELECT 1+COALESCE(MAX(attempt),0) FROM job_run WHERE id=?1",
+        [&run.0],
+        |r| r.get(0),
+    )?;
+    if attempt != next {
+        return Ok(Outcome::Ignored);
+    }
+    match decision(ctx.c, run, ctx.at)? {
+        Decision::Wait => return Ok(Outcome::Ignored),
+        Decision::Skip(reason) => {
+            skip(ctx, run, &job.name, reason)?;
+            return Ok(Outcome::Done);
+        }
+        Decision::Place => {}
+    }
+    let Some(machine) = machine else {
+        return Ok(Outcome::Ignored);
+    };
+    if pinned.infrastructure {
+        let key = key.ok_or_else(|| Error::invalid("missing responder key"))?;
+        super::tokens::revoke_run_keys(ctx, &run.0)?;
+        super::tokens::put_run_key(
+            ctx,
+            key,
+            crate::v2::wire::Scope::Infrastructure,
+            &run.0,
+            handlers::key_expiry(Some(job), ctx.at),
+        )?;
+    }
+    ctx.c.execute(
+        "UPDATE run_trigger SET dispatched=?2, retry_at=NULL,authority_term=?3 WHERE id=?1",
+        params![
+            run.0,
+            attempt,
+            pinned.infrastructure.then_some(db::i(ctx.term))
+        ],
+    )?;
+    jobs::record_attempt(
+        ctx,
+        decl_cron::NO_APP_SCOPE,
+        &job.name,
+        run,
+        attempt,
+        JobRunState::Pending,
+        Some(machine),
+        None,
+    )
+}
+
+/// Fence stale credentials at the first commit in a new term, even when the
+/// previous controller is unreachable. The allocation remains until released.
+pub(super) fn fence(ctx: &Ctx<'_>) -> Response {
+    let mut st=ctx.c.prepare_cached("SELECT id,job,dispatched FROM run_trigger WHERE authority_term IS NOT NULL AND authority_term<>?1 ORDER BY id")?;
+    let stale = st
+        .query_map([db::i(ctx.term)], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, u32>(2)?,
+            ))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for (id, job, attempt) in stale {
+        super::tokens::revoke_run_keys(ctx, &id)?;
+        ctx.c.execute(
+            "UPDATE run_trigger SET authority_term=NULL WHERE id=?1",
+            [&id],
+        )?;
+        jobs::record_attempt(
+            ctx,
+            decl_cron::NO_APP_SCOPE,
+            &job,
+            &JobRunId(id),
+            attempt,
+            JobRunState::Failed,
+            None,
+            None,
+        )?;
+    }
+    Ok(Outcome::Done)
+}

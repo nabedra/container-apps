@@ -1,0 +1,34 @@
+2026-12-12T14:22:11+00:00
+9b8f5b27d9ca80310ed6fdea6bd239395b627466
+9b8f5b27d9ca80310ed6fdea6bd239395b627466
+1.2 working-source fingerprint (daemon and SDK files):
+c972d6b83953711927303b8808563e41c0fb3e82a88f3b1f0490f8a88f501bd5  -
+Both builds used --offline --locked --release --jobs 3 --bin nca.
+rustc 1.94.1 (e408947bf 2026-03-25)
+cargo 1.94.1 (29ea6fb6a 2026-03-24)
+Python 3.14.4
+93473f948270800860438c69840cbc844707b45c33c290805c5b3d830b59721f  nca-1.1
+165d5f02e3a06cb8f7bf3f9af640d39a0ca51cd6936ee262047c246a1fe365f4  nca-1.2
+c11499518bc511b66b144bce8d02bb550f7d245c3ea0e05e6c572553390c1e40  fixture.sh
+d05ffb1821a6d34c884060eee09522a29398e3c522717079ce955a2d1230e17d  run.sh
+c41d259592e945305504c78929bac5e51ab8ce4c730510b487ebe91832c954af  benchmark.py
+ac4a6998940df0c052bbed6ae181439e131dcd15213545a30b0004390e7ea723  dns_probe.py
+c0a334818d4ee2180483d2ffdd90867e3dfa074f4d8474bd26bb93fde1a8777e  compare.py
+Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 GNU/Linux
+Architecture:                            x86_64
+CPU(s):                                  16
+Model name:                              AMD Ryzen 9 8945HS w/ Radeon 780M Graphics
+Thread(s) per core:                      2
+Core(s) per socket:                      8
+               total        used        free      shared  buff/cache   available
+Mem:           24033        7203         611        4156       20681       16830
+Swap:           8192         621        7570
+Clock source: tsc
+Host Docker 29.1.3
+Machine image sha256:586d91fba965e03c33616318aabde59f8f82ff87f5a88f879d6f66a85a7c3af1
+Registry image sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
+Bridge internal=true
+busybox:stable 172.31.237.29:5000/live/busybox@sha256:5b0745afdfec8efe7225bbe20cd87dc9139381e676400707ea979ec5406de3a8
+nginx:stable-alpine 172.31.237.29:5000/live/nginx@sha256:c08ef7aaf01806f5fa0f33abff84df8fce852b5f7324ac4a3b688d56b0a69497
+nginx:mainline-alpine 172.31.237.29:5000/live/nginx@sha256:149bd83cf862023d8189bb46aa5f10e54283d4c49bdd133c68983665f8698d57
+python:3.11 172.31.237.29:5000/live/python@sha256:43c045d3636f8fc2efc83d0c23de9afcb51d0ad412fae92b6630df86ac106daa

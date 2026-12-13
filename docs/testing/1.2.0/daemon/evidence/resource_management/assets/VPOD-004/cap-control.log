@@ -1,0 +1,258 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling libc v0.2.191
+   Compiling syn v3.0.10
+   Compiling autocfg v1.5.1
+   Compiling cfg-if v1.0.5
+   Compiling syn v2.0.119
+   Compiling serde_core v1.0.229
+   Compiling find-msvc-tools v0.1.17
+   Compiling shlex v2.0.1
+   Compiling cc v1.13.0
+   Compiling num-traits v0.2.19
+   Compiling pin-project-lite v0.2.19
+   Compiling serde v1.0.229
+   Compiling bytes v1.12.1
+   Compiling serde_derive v1.0.229
+   Compiling futures-core v0.3.34
+   Compiling once_cell v1.21.4
+   Compiling itoa v1.0.19
+   Compiling errno v0.3.15
+   Compiling memchr v2.8.3
+   Compiling version_check v0.9.5
+   Compiling generic-array v0.14.7
+   Compiling signal-hook-registry v1.4.9
+   Compiling ring v0.17.14
+   Compiling tokio-macros v2.7.2
+   Compiling mio v1.2.5
+   Compiling socket2 v0.6.5
+   Compiling getrandom v0.4.3
+   Compiling time-core v0.1.9
+   Compiling num-conv v0.2.2
+   Compiling thiserror v2.0.21
+   Compiling rand_core v0.10.1
+   Compiling time-macros v0.2.32
+   Compiling tokio v1.54.1
+   Compiling thiserror-impl v2.0.21
+   Compiling futures-macro v0.3.34
+   Compiling slab v0.4.12
+   Compiling deranged v0.5.9
+   Compiling powerfmt v0.2.1
+   Compiling futures-task v0.3.34
+   Compiling typenum v1.20.1
+   Compiling minimal-lexical v0.2.1
+   Compiling nom v7.1.3
+   Compiling futures-util v0.3.34
+   Compiling time v0.3.55
+   Compiling http v1.6.0
+   Compiling synstructure v0.13.2
+   Compiling getrandom v0.2.17
+   Compiling siphasher v1.0.4
+   Compiling untrusted v0.9.0
+   Compiling zeroize v1.9.2
+   Compiling rustls-pki-types v1.16.0
+   Compiling asn1-rs-derive v0.6.0
+   Compiling http-body v1.1.0
+   Compiling rusticata-macros v4.1.0
+   Compiling tracing-core v0.1.36
+   Compiling futures-channel v0.3.34
+   Compiling asn1-rs-impl v0.2.0
+   Compiling displaydoc v0.2.7
+   Compiling httparse v1.10.1
+   Compiling rand_core v0.6.4
+   Compiling cpufeatures v0.3.1
+   Compiling iana-time-zone v0.1.65
+   Compiling smallvec v1.16.6
+   Compiling chrono v0.4.45
+   Compiling rand v0.8.8
+   Compiling chacha20 v0.10.2
+   Compiling asn1-rs v0.7.2
+   Compiling phf_shared v0.11.3
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling num-integer v0.1.47
+   Compiling tracing-attributes v0.1.31
+   Compiling pkg-config v0.3.34
+   Compiling vcpkg v0.2.15
+   Compiling oid-registry v0.8.1
+   Compiling semver v1.0.28
+   Compiling lazy_static v1.5.1
+   Compiling zmij v1.0.23
+   Compiling tower-service v0.3.3
+   Compiling utf8parse v0.2.2
+   Compiling unicode-segmentation v1.13.3
+   Compiling try-lock v0.2.5
+   Compiling want v0.3.2
+   Compiling convert_case v0.10.0
+   Compiling anstyle-parse v1.0.1
+   Compiling openraft-macros v0.10.0
+   Compiling libsqlite3-sys v0.40.0
+   Compiling tracing v0.1.44
+   Compiling num-bigint v0.4.8
+   Compiling digest v0.10.7
+   Compiling phf_generator v0.11.3
+   Compiling rand v0.10.4
+   Compiling anyerror v0.1.14
+   Compiling bitflags v2.13.2
+   Compiling atomic-waker v1.1.2
+   Compiling anstyle-query v1.1.6
+   Compiling unicode-xid v0.2.6
+   Compiling httpdate v1.0.3
+   Compiling tower-layer v0.3.3
+   Compiling cpufeatures v0.2.17
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle v1.0.15
+   Compiling foldhash v0.2.0
+   Compiling serde_json v1.0.154
+   Compiling colorchoice v1.0.6
+   Compiling sync_wrapper v1.0.3
+   Compiling rustls v0.23.46
+   Compiling percent-encoding v2.3.2
+   Compiling anstream v1.0.1
+   Compiling form_urlencoded v1.2.3
+   Compiling hashbrown v0.17.2
+   Compiling sha2 v0.10.9
+   Compiling hyper v1.12.0
+   Compiling derive_more-impl v2.1.1
+   Compiling validit v0.2.6
+   Compiling der-parser v10.0.0
+   Compiling openraft-rt v0.10.0
+   Compiling phf_macros v0.11.3
+   Compiling rustls-webpki v0.103.17
+   Compiling http-body-util v0.1.5
+   Compiling phf_shared v0.12.1
+   Compiling ryu v1.0.23
+   Compiling base64 v0.23.1
+   Compiling clap_lex v1.1.2
+   Compiling mime v0.3.18
+   Compiling either v1.19.0
+   Compiling heck v0.5.0
+   Compiling strsim v0.11.1
+   Compiling subtle v2.6.1
+   Compiling chrono-tz v0.10.4
+   Compiling data-encoding v2.11.1
+   Compiling clap_builder v4.6.7
+   Compiling x509-parser v0.18.1
+   Compiling clap_derive v4.6.7
+   Compiling axum-core v0.5.6
+   Compiling itertools v0.15.0
+   Compiling pem v4.0.0
+   Compiling serde_urlencoded v0.7.1
+   Compiling phf v0.11.3
+   Compiling phf v0.12.1
+   Compiling openraft-rt-tokio v0.10.0
+   Compiling hyper-util v0.1.21
+   Compiling quorum-set v0.6.2
+   Compiling derive_more v2.1.1
+   Compiling hashlink v0.12.2
+   Compiling tower v0.5.3
+   Compiling sharded-slab v0.1.7
+   Compiling yasna v0.6.0
+   Compiling serde_path_to_error v0.1.20
+   Compiling thread_local v1.1.10
+   Compiling peel-off v0.1.1
+   Compiling display-more v0.2.7
+   Compiling openssl-probe v0.2.2
+   Compiling backoff-series v0.1.1
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling rustix v1.1.6
+   Compiling base2histogram v0.2.3
+   Compiling fallible-iterator v0.3.0
+   Compiling winnow v0.7.15
+   Compiling maplit v1.0.2
+   Compiling matchit v0.8.4
+   Compiling axum v0.8.9
+   Compiling cron v0.17.0
+   Compiling openraft v0.10.0
+   Compiling rusqlite v0.43.0
+   Compiling rustls-native-certs v0.8.5
+   Compiling tracing-subscriber v0.3.23
+   Compiling rcgen v0.14.11
+   Compiling tokio-rustls v0.26.6
+   Compiling clap v4.6.7
+   Compiling uuid v1.29.2
+   Compiling ipnet v2.12.3
+   Compiling async-trait v0.1.92
+   Compiling linux-raw-sys v0.12.1
+   Compiling hex v0.4.3
+   Compiling nabedra-container-apps v1.2.0 (/tmp/tmp.FTZ1WsX16L/daemon)
+   Compiling fastrand v2.5.0
+   Compiling tempfile v3.27.0
+warning: unnecessary parentheses around pattern
+   --> tests/v3_scale_meter.rs:254:24
+    |
+254 |                 && let (Command::ScalePod { app, replicas, .. }
+    |                        ^
+255 |                 | Command::ScalePodBounded { app, replicas, .. }) = entry.command
+    |                                                                 ^
+    |
+    = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+    |
+254 ~                 && let Command::ScalePod { app, replicas, .. }
+255 ~                 | Command::ScalePodBounded { app, replicas, .. } = entry.command
+    |
+
+warning: `nabedra-container-apps` (test "v3_scale_meter") generated 1 warning (run `cargo fix --test "v3_scale_meter" -p nabedra-container-apps` to apply 1 suggestion)
+    Finished `test` profile [optimized] target(s) in 4m 04s
+     Running tests/v3_scale_meter.rs (/tmp/tmp.FTZ1WsX16L/target/debug/deps/v3_scale_meter-4387e04e61849c0d)
+
+running 2 tests
+test autoscaling ... {"at_ms":1797069600000,"data":{"at_ms":1797069600000},"stage":"clock"}
+{"at_ms":1797069600000,"data":{"applied":40,"evaluation_ms":2000,"leader":0,"nodes":[{"addr":"127.56.2.1:37501","id":"0000000000000001","up":true},{"addr":"127.56.2.2:37501","id":"0000000000000002","up":true},{"addr":"127.56.2.3:37501","id":"0000000000000003","up":true}],"term":2,"voters":["0000000000000001","0000000000000002","0000000000000003"]},"stage":"fixture ready"}
+{"at_ms":1797069600000,"data":{"code":"invalid","message":"resources[0].scale.min: min 0 needs a custom rule with source \"external\" and aggregation \"total\" (the only kind observed at zero pods); CPU and memory rules cannot wake an app from zero (request req_b22bac18ca52452aa9cb575023a497cb)","request":{"resources":[{"kind":"app","spec":{"id":"invalid-cpu","image":"fixture/vpod-004:1","max_cpu":2,"max_memory":1073741824,"port":null,"reserved_cpu":0.5,"reserved_memory":536870912,"scale":{"max":2,"min":0,"rules":[{"target":70,"type":"cpu"}],"scale_down_cooldown":60000,"scale_up_cooldown":1}}}]}},"stage":"unobservable zero policy rejected"}
+{"at_ms":1797069600000,"data":{"code":"invalid","message":"resources[0].scale.min: min 0 needs a custom rule with source \"external\" and aggregation \"total\" (the only kind observed at zero pods); CPU and memory rules cannot wake an app from zero (request req_d7bc8f41ac44435f8d03d1afa23b2302)","request":{"resources":[{"kind":"app","spec":{"id":"invalid-memory","image":"fixture/vpod-004:1","max_cpu":2,"max_memory":1073741824,"port":null,"reserved_cpu":0.5,"reserved_memory":536870912,"scale":{"max":2,"min":0,"rules":[{"target":70,"type":"memory"}],"scale_down_cooldown":60000,"scale_up_cooldown":1}}}]}},"stage":"unobservable zero policy rejected"}
+{"at_ms":1797069600000,"data":{"node":0,"request":{"resources":[{"kind":"app","spec":{"id":"cpu-vpod","image":"fixture/vpod-004:1","max_cpu":2,"max_memory":1073741824,"port":null,"reserved_cpu":0.5,"reserved_memory":536870912,"scale":{"max":2,"min":1,"rules":[{"target":70,"type":"cpu"}],"scale_down_cooldown":60000,"scale_up_cooldown":1}}},{"kind":"app","spec":{"id":"memory-vpod","image":"fixture/vpod-004:1","max_cpu":2,"max_memory":1073741824,"port":null,"reserved_cpu":0.5,"reserved_memory":536870912,"scale":{"max":2,"min":1,"rules":[{"target":70,"type":"memory"}],"scale_down_cooldown":60000,"scale_up_cooldown":1}}}]},"response":{"action":"created","app_id":null,"changes":[{"action":"create","diff":{"connects_to":{"after":[],"before":null},"id":{"after":"cpu-vpod","before":null},"labels":{"after":{},"before":null},"max_runtime":{"after":null,"before":null},"pod_spec":{"after":{"command":null,"cpu":0.5,"env":{},"files":"[redacted]","health":null,"image":"docker.io/fixture/vpod-004:1","max_cpu":2.0,"max_memory":1073741824,"memory":536870912,"metrics_port":null,"port":0,"requires":{},"stop_timeout":30000},"before":null},"resolved_images[\"docker.io/fixture/vpod-004:1\"]":{"after":"docker.io/fixture/vpod-004@sha256:8474e00cd45f8bd77d036c9021852e70d3b29a60337bbffca93d3adacb4b60ef","before":null},"scale":{"after":{"max":2,"min":1,"rules":[{"target":70.0,"type":"cpu"}],"scale_down_cooldown":60000,"scale_up_cooldown":1},"before":null}},"kind":"app","requires_rollout":true,"resource_id":"cpu-vpod"},{"action":"create","diff":{"connects_to":{"after":[],"before":null},"id":{"after":"memory-vpod","before":null},"labels":{"after":{},"before":null},"max_runtime":{"after":null,"before":null},"pod_spec":{"after":{"command":null,"cpu":0.5,"env":{},"files":"[redacted]","health":null,"image":"docker.io/fixture/vpod-004:1","max_cpu":2.0,"max_memory":1073741824,"memory":536870912,"metrics_port":null,"port":0,"requires":{},"stop_timeout":30000},"before":null},"resolved_images[\"docker.io/fixture/vpod-004:1\"]":{"after":"docker.io/fixture/vpod-004@sha256:8474e00cd45f8bd77d036c9021852e70d3b29a60337bbffca93d3adacb4b60ef","before":null},"scale":{"after":{"max":2,"min":1,"rules":[{"target":70.0,"type":"memory"}],"scale_down_cooldown":60000,"scale_up_cooldown":1},"before":null}},"kind":"app","requires_rollout":true,"resource_id":"memory-vpod"}],"id":"d-1","kind":"batch","resource_id":"app/cpu-vpod,app/memory-vpod","revision":1}},"stage":"deploy"}
+
+thread 'autoscaling' (997426) panicked at tests/v3_scale_meter.rs:330:13:
+cpu-vpod: reservation ratio must reach 2, observed {"app_id":"cpu-vpod","desired_pods":1,"expires_at":null,"generation":1,"max_runtime":null,"message":null,"pending_pods":0,"ready_pods":1,"reason":null,"revision":1,"running_pods":1,"started_at":1797069600000,"state":"rolling_out","stopped":false}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test metering ... {"at_ms":1797073200000,"data":{"at_ms":1797073200000},"stage":"clock"}
+{"at_ms":1797073200000,"data":{"applied":40,"evaluation_ms":2000,"leader":0,"nodes":[{"addr":"127.57.2.1:34825","id":"0000000000000001","up":true},{"addr":"127.57.2.2:34825","id":"0000000000000002","up":true},{"addr":"127.57.2.3:34825","id":"0000000000000003","up":true}],"term":2,"voters":["0000000000000001","0000000000000002","0000000000000003"]},"stage":"fixture ready"}
+{"at_ms":1797073200000,"data":{"node":0,"request":{"resources":[{"kind":"app","spec":{"health":"/ready","id":"meter-app-vpod","image":"fixture/meter-app:1","max_cpu":2,"max_memory":1073741824,"port":8080,"requires":{"meter":"eligible"},"reserved_cpu":0.5,"reserved_memory":536870912,"scale":1}},{"kind":"job","spec":{"command":["fixture"],"id":"meter-job-vpod","image":"fixture/meter-job:1","max_cpu":2,"max_memory":1073741824,"requires":{"meter":"eligible"},"reserved_cpu":0.5,"reserved_memory":536870912}}]},"response":{"action":"created","app_id":null,"changes":[{"action":"create","diff":{"connects_to":{"after":[],"before":null},"id":{"after":"meter-app-vpod","before":null},"labels":{"after":{},"before":null},"max_runtime":{"after":null,"before":null},"pod_spec":{"after":{"command":null,"cpu":0.5,"env":{},"files":"[redacted]","health":"/ready","image":"docker.io/fixture/meter-app:1","max_cpu":2.0,"max_memory":1073741824,"memory":536870912,"metrics_port":null,"port":8080,"requires":{"meter":"eligible"},"stop_timeout":30000},"before":null},"resolved_images[\"docker.io/fixture/meter-app:1\"]":{"after":"docker.io/fixture/meter-app@sha256:9eb1b99f8e4786ec6b2e67c6f857a41c21eedecaab8d2bdfdde2b7b1b01e4563","before":null},"scale":{"after":1,"before":null}},"kind":"app","requires_rollout":true,"resource_id":"meter-app-vpod"},{"action":"create","diff":{"app_id":{"after":null,"before":null},"connects_to":{"after":[],"before":null},"id":{"after":"meter-job-vpod","before":null},"infrastructure":{"after":false,"before":null},"labels":{"after":{},"before":null},"on":{"after":[],"before":null},"overlap":{"after":"skip","before":null},"pod_spec":{"after":{"command":["fixture"],"cpu":0.5,"env":{},"files":"[redacted]","health":null,"image":"docker.io/fixture/meter-job:1","max_cpu":2.0,"max_memory":1073741824,"memory":536870912,"metrics_port":null,"port":8080,"requires":{"meter":"eligible"},"stop_timeout":30000},"before":null},"resolved_images[\"docker.io/fixture/meter-job:1\"]":{"after":"docker.io/fixture/meter-job@sha256:2ae4b9a890406530c2b412a678c383340118ae3427bab30e9b7edc31435e73eb","before":null},"retries":{"after":0,"before":null},"schedule":{"after":null,"before":null},"timeout":{"after":3600000,"before":null},"timezone":{"after":"UTC","before":null}},"kind":"job","requires_rollout":false,"resource_id":"meter-job-vpod"}],"id":"d-1","kind":"batch","resource_id":"app/meter-app-vpod,job/meter-job-vpod","revision":1}},"stage":"deploy"}
+{"at_ms":1797073229000,"data":{"at_ms":1797073229000},"stage":"clock"}
+{"at_ms":1797073229000,"data":{"app":{"app_id":"meter-app-vpod","desired_pods":1,"expires_at":null,"generation":1,"max_runtime":null,"message":"pod meter-app-vpod:0:pending: no eligible machine satisfies required labels meter=eligible (no machine has room: needs 0.5 CPU, 512Mi memory, 0 disk)","pending_pods":1,"ready_pods":0,"reason":null,"revision":1,"running_pods":0,"started_at":null,"state":"pending","stopped":false},"from_ms":1797073200000,"rows":[null,null],"run":{"attempt":1,"attempts":[{"attempt":1,"created_at":1797073200000,"exit_code":null,"finished_at":null,"machine_id":null,"message":null,"pending_ms":null,"pod_id":null,"started_at":null,"state":"pending"}],"created_at":1797073200000,"event_id":null,"exit_code":null,"finished_at":null,"id":"r-cc47ef79d83fa10b","image":"docker.io/fixture/meter-job@sha256:2ae4b9a890406530c2b412a678c383340118ae3427bab30e9b7edc31435e73eb","job_id":"meter-job-vpod","job_incarnation":1,"message":null,"reason":null,"revision":1,"scheduled_at":null,"started_at":null,"state":"pending","trigger":"manual","usage":null}},"stage":"pending workload usage"}
+{"at_ms":1797073230000,"data":{"at_ms":1797073230000},"stage":"clock"}
+{"at_ms":1797073230000,"data":{"allocations":[{"allocated_at":58,"changed_at":58,"cpu_milli":500,"digest":"","generation":1,"instance":"_crons/meter-job-vpod.r-cc47ef79d83fa10b/1","ip":"100.64.0.2","machine":"0000000000000001","memory_bytes":536870912,"state":"active","status":"scheduled"},{"allocated_at":60,"changed_at":60,"cpu_milli":500,"digest":"sha256:9eb1b99f8e4786ec6b2e67c6f857a41c21eedecaab8d2bdfdde2b7b1b01e4563","generation":1,"instance":"meter-app-vpod/main/0","ip":"100.64.0.3","machine":"0000000000000001","memory_bytes":536870912,"state":"active","status":"scheduled"}],"meters":[{"closed":false,"closed_seq":null,"cpu_milli":2000,"id":"_crons/meter-job-vpod.r-cc47ef79d83fa10b/1@1@58","kind":"cron","labels":{},"machine_labels":{"ingress":"true","meter":"eligible"},"memory_bytes":1073741824,"resource_id":"meter-job-vpod","run":"r-cc47ef79d83fa10b","settled_ms":1797073230000,"stop":null,"totals":{"cpu_burst":0,"cpu_reserved":0,"cpu_used":0,"memory_burst":0,"memory_reserved":0,"memory_used":0,"pod_ms":0}},{"closed":false,"closed_seq":null,"cpu_milli":2000,"id":"meter-app-vpod/main/0@1@60","kind":"app","labels":{},"machine_labels":{"ingress":"true","meter":"eligible"},"memory_bytes":1073741824,"resource_id":"meter-app-vpod","run":null,"settled_ms":1797073230000,"stop":null,"totals":{"cpu_burst":0,"cpu_reserved":0,"cpu_used":0,"memory_burst":0,"memory_reserved":0,"memory_used":0,"pod_ms":0}}]},"stage":"placements and meter openings"}
+{"at_ms":1797073245000,"data":{"at_ms":1797073245000},"stage":"clock"}
+{"at_ms":1797073245000,"data":{"elapsed_ms":15000,"rows":[{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":30000,"cpu_used_core_ms":0,"day":null,"disk_mib_ms":0,"group":{"app_id":"meter-app-vpod","job_id":null},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":15360000,"memory_used_mib_ms":0,"pod_ms":15000},{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":30000,"cpu_used_core_ms":0,"day":null,"disk_mib_ms":0,"group":{"app_id":null,"job_id":"meter-job-vpod"},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":15360000,"memory_used_mib_ms":0,"pod_ms":15000}]},"stage":"usage settle"}
+{"at_ms":1797073245000,"data":{"app":{"app_id":"meter-app-vpod","desired_pods":1,"expires_at":null,"generation":1,"max_runtime":null,"message":null,"pending_pods":0,"ready_pods":0,"reason":null,"revision":1,"running_pods":1,"started_at":null,"state":"rolling_out","stopped":false},"run":{"attempt":1,"attempts":[{"attempt":1,"created_at":1797073200000,"exit_code":null,"finished_at":null,"machine_id":"0000000000000001","message":null,"pending_ms":null,"pod_id":"_crons:meter-job-vpod.r-cc47ef79d83fa10b:1","started_at":null,"state":"pending"}],"created_at":1797073200000,"event_id":null,"exit_code":null,"finished_at":null,"id":"r-cc47ef79d83fa10b","image":"docker.io/fixture/meter-job@sha256:2ae4b9a890406530c2b412a678c383340118ae3427bab30e9b7edc31435e73eb","job_id":"meter-job-vpod","job_incarnation":1,"message":null,"reason":null,"revision":1,"scheduled_at":null,"started_at":null,"state":"pending","trigger":"manual","usage":null}},"stage":"reservation before readiness and start"}
+{"at_ms":1797073245000,"data":{"app_id":"meter-app-vpod","desired_pods":1,"expires_at":null,"generation":1,"max_runtime":null,"message":null,"pending_pods":0,"ready_pods":1,"reason":null,"revision":1,"running_pods":1,"started_at":1797073245000,"state":"ready","stopped":false},"stage":"app ready"}
+{"at_ms":1797073245000,"data":{"attempt":1,"attempts":[{"attempt":1,"created_at":1797073200000,"exit_code":null,"finished_at":null,"machine_id":"0000000000000001","message":null,"pending_ms":45000,"pod_id":"_crons:meter-job-vpod.r-cc47ef79d83fa10b:1","started_at":1797073245000,"state":"running"}],"created_at":1797073200000,"event_id":null,"exit_code":null,"finished_at":null,"id":"r-cc47ef79d83fa10b","image":"docker.io/fixture/meter-job@sha256:2ae4b9a890406530c2b412a678c383340118ae3427bab30e9b7edc31435e73eb","job_id":"meter-job-vpod","job_incarnation":1,"message":null,"reason":null,"revision":1,"scheduled_at":null,"started_at":1797073245000,"state":"running","trigger":"manual","usage":null},"stage":"job running"}
+{"at_ms":1797073260000,"data":{"at_ms":1797073260000},"stage":"clock"}
+{"at_ms":1797073260000,"data":{"elapsed_ms":30000,"rows":[{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":60000,"cpu_used_core_ms":6000,"day":null,"disk_mib_ms":0,"group":{"app_id":"meter-app-vpod","job_id":null},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":30720000,"memory_used_mib_ms":5760000,"pod_ms":30000},{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":60000,"cpu_used_core_ms":6000,"day":null,"disk_mib_ms":0,"group":{"app_id":null,"job_id":"meter-job-vpod"},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":30720000,"memory_used_mib_ms":5760000,"pod_ms":30000}]},"stage":"usage settle"}
+{"at_ms":1797073275000,"data":{"at_ms":1797073275000},"stage":"clock"}
+{"at_ms":1797073275000,"data":{"elapsed_ms":45000,"rows":[{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":90000,"cpu_used_core_ms":12000,"day":null,"disk_mib_ms":0,"group":{"app_id":"meter-app-vpod","job_id":null},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":46080000,"memory_used_mib_ms":11520000,"pod_ms":45000},{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":90000,"cpu_used_core_ms":12000,"day":null,"disk_mib_ms":0,"group":{"app_id":null,"job_id":"meter-job-vpod"},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":46080000,"memory_used_mib_ms":11520000,"pod_ms":45000}]},"stage":"usage settle"}
+{"at_ms":1797073290000,"data":{"at_ms":1797073290000},"stage":"clock"}
+{"at_ms":1797073290000,"data":{"elapsed_ms":60000,"rows":[{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":120000,"cpu_used_core_ms":18000,"day":null,"disk_mib_ms":0,"group":{"app_id":"meter-app-vpod","job_id":null},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":61440000,"memory_used_mib_ms":17280000,"pod_ms":60000},{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":120000,"cpu_used_core_ms":18000,"day":null,"disk_mib_ms":0,"group":{"app_id":null,"job_id":"meter-job-vpod"},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":61440000,"memory_used_mib_ms":17280000,"pod_ms":60000}]},"stage":"usage settle"}
+{"at_ms":1797073305000,"data":{"at_ms":1797073305000},"stage":"clock"}
+{"at_ms":1797073305000,"data":{"elapsed_ms":75000,"rows":[{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":150000,"cpu_used_core_ms":24000,"day":null,"disk_mib_ms":0,"group":{"app_id":"meter-app-vpod","job_id":null},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":76800000,"memory_used_mib_ms":23040000,"pod_ms":75000},{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":150000,"cpu_used_core_ms":24000,"day":null,"disk_mib_ms":0,"group":{"app_id":null,"job_id":"meter-job-vpod"},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":76800000,"memory_used_mib_ms":23040000,"pod_ms":75000}]},"stage":"usage settle"}
+{"at_ms":1797073320000,"data":{"at_ms":1797073320000},"stage":"clock"}
+{"at_ms":1797073320000,"data":{"elapsed_ms":90000,"rows":[{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":180000,"cpu_used_core_ms":30000,"day":null,"disk_mib_ms":0,"group":{"app_id":"meter-app-vpod","job_id":null},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":92160000,"memory_used_mib_ms":28800000,"pod_ms":90000},{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":180000,"cpu_used_core_ms":30000,"day":null,"disk_mib_ms":0,"group":{"app_id":null,"job_id":"meter-job-vpod"},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":92160000,"memory_used_mib_ms":28800000,"pod_ms":90000}]},"stage":"usage settle"}
+{"at_ms":1797073335000,"data":{"at_ms":1797073335000},"stage":"clock"}
+{"at_ms":1797073335000,"data":{"elapsed_ms":105000,"rows":[{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":210000,"cpu_used_core_ms":36000,"day":null,"disk_mib_ms":0,"group":{"app_id":"meter-app-vpod","job_id":null},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":107520000,"memory_used_mib_ms":34560000,"pod_ms":105000},{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":210000,"cpu_used_core_ms":36000,"day":null,"disk_mib_ms":0,"group":{"app_id":null,"job_id":"meter-job-vpod"},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":107520000,"memory_used_mib_ms":34560000,"pod_ms":105000}]},"stage":"usage settle"}
+{"at_ms":1797073335000,"data":{"allocations":[{"allocated_at":58,"changed_at":142,"cpu_milli":500,"digest":"","generation":1,"instance":"_crons/meter-job-vpod.r-cc47ef79d83fa10b/1","ip":"100.64.0.2","machine":"0000000000000001","memory_bytes":536870912,"state":"stopping","status":"scheduled"},{"allocated_at":60,"changed_at":141,"cpu_milli":500,"digest":"sha256:9eb1b99f8e4786ec6b2e67c6f857a41c21eedecaab8d2bdfdde2b7b1b01e4563","generation":1,"instance":"meter-app-vpod/main/0","ip":"100.64.0.3","machine":"0000000000000001","memory_bytes":536870912,"state":"stopping","status":"ready"}],"app":{},"run":{"attempt":1,"attempts":[{"attempt":1,"created_at":1797073200000,"exit_code":null,"finished_at":null,"machine_id":"0000000000000001","message":null,"pending_ms":45000,"pod_id":"_crons:meter-job-vpod.r-cc47ef79d83fa10b:1","started_at":1797073245000,"state":"running"}],"created_at":1797073200000,"event_id":null,"exit_code":null,"finished_at":null,"id":"r-cc47ef79d83fa10b","image":"docker.io/fixture/meter-job@sha256:2ae4b9a890406530c2b412a678c383340118ae3427bab30e9b7edc31435e73eb","job_id":"meter-job-vpod","job_incarnation":1,"message":null,"reason":null,"revision":1,"scheduled_at":null,"started_at":1797073245000,"state":"running","trigger":"manual","usage":null},"stop_calls":[{"alloc":"meter-app-vpod/main/0","machine":0,"seq":69},{"alloc":"_crons/meter-job-vpod.r-cc47ef79d83fa10b/1","machine":0,"seq":70}]},"stage":"termination began"}
+{"at_ms":1797073345000,"data":{"at_ms":1797073345000},"stage":"clock"}
+{"at_ms":1797073345000,"data":{"elapsed_ms":115000,"rows":[{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":230000,"cpu_used_core_ms":36000,"day":null,"disk_mib_ms":0,"group":{"app_id":"meter-app-vpod","job_id":null},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":117760000,"memory_used_mib_ms":34560000,"pod_ms":115000},{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":230000,"cpu_used_core_ms":36000,"day":null,"disk_mib_ms":0,"group":{"app_id":null,"job_id":"meter-job-vpod"},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":117760000,"memory_used_mib_ms":34560000,"pod_ms":115000}]},"stage":"usage settle"}
+{"at_ms":1797073350000,"data":{"at_ms":1797073350000},"stage":"clock"}
+{"at_ms":1797073350000,"data":{"elapsed_ms":120000,"rows":[{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":240000,"cpu_used_core_ms":36000,"day":null,"disk_mib_ms":0,"group":{"app_id":"meter-app-vpod","job_id":null},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":122880000,"memory_used_mib_ms":34560000,"pod_ms":120000},{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":240000,"cpu_used_core_ms":36000,"day":null,"disk_mib_ms":0,"group":{"app_id":null,"job_id":"meter-job-vpod"},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":122880000,"memory_used_mib_ms":34560000,"pod_ms":120000}]},"stage":"usage settle"}
+{"at_ms":1797073350000,"data":{"closed_reports":[["meter-app-vpod",{"at_ms":1797073350000,"index":192,"meter":{"closed":true,"cpu_milli":2000,"id":"meter-app-vpod/main/0@1@60","kind":"app","labels":{},"machine_labels":{"ingress":"true","meter":"eligible"},"measured_bytes":null,"memory_bytes":1073741824,"resource_id":"meter-app-vpod","run":null,"settled_ms":1797073350000,"stop":null,"totals":{"cpu_burst_core_ms":0,"cpu_reserved_core_ms":240000,"cpu_used_core_ms":36000,"day":"","disk_mib_ms":0,"kind":"","labels":{},"machine_labels":{},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":122880000,"memory_used_mib_ms":34560000,"pod_ms":120000,"resource_id":""}},"row":null,"sequence":28,"worker":"0000000000000001"}],["meter-job-vpod",{"at_ms":1797073350000,"index":192,"meter":{"closed":true,"cpu_milli":2000,"id":"_crons/meter-job-vpod.r-cc47ef79d83fa10b/1@1@58","kind":"cron","labels":{},"machine_labels":{"ingress":"true","meter":"eligible"},"measured_bytes":null,"memory_bytes":1073741824,"resource_id":"meter-job-vpod","run":"r-cc47ef79d83fa10b","settled_ms":1797073350000,"stop":null,"totals":{"cpu_burst_core_ms":0,"cpu_reserved_core_ms":240000,"cpu_used_core_ms":36000,"day":"","disk_mib_ms":0,"kind":"","labels":{},"machine_labels":{},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":122880000,"memory_used_mib_ms":34560000,"pod_ms":120000,"resource_id":""}},"row":null,"sequence":28,"worker":"0000000000000001"}]],"final_usage":[{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":240000,"cpu_used_core_ms":36000,"day":null,"disk_mib_ms":0,"group":{"app_id":"meter-app-vpod","job_id":null},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":122880000,"memory_used_mib_ms":34560000,"pod_ms":120000},{"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":240000,"cpu_used_core_ms":36000,"day":null,"disk_mib_ms":0,"group":{"app_id":null,"job_id":"meter-job-vpod"},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":122880000,"memory_used_mib_ms":34560000,"pod_ms":120000}],"from_ms":1797073230000,"run":{"attempt":1,"attempts":[{"attempt":1,"created_at":1797073200000,"exit_code":null,"finished_at":1797073350000,"machine_id":"0000000000000001","message":"the run was cancelled","pending_ms":45000,"pod_id":"_crons:meter-job-vpod.r-cc47ef79d83fa10b:1","started_at":1797073245000,"state":"cancelled"}],"created_at":1797073200000,"event_id":null,"exit_code":null,"finished_at":1797073350000,"id":"r-cc47ef79d83fa10b","image":"docker.io/fixture/meter-job@sha256:2ae4b9a890406530c2b412a678c383340118ae3427bab30e9b7edc31435e73eb","job_id":"meter-job-vpod","job_incarnation":1,"message":"the run was cancelled","reason":"the run was cancelled","revision":1,"scheduled_at":null,"started_at":1797073245000,"state":"cancelled","trigger":"manual","usage":{"complete":true,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":240000,"cpu_used_core_ms":36000,"day":null,"disk_mib_ms":0,"group":{"job_id":"meter-job-vpod"},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":122880000,"memory_used_mib_ms":34560000,"pod_ms":120000}},"state":{"app_id":"meter-app-vpod","desired_pods":1,"expires_at":null,"generation":1,"max_runtime":null,"message":"app activation stopped","pending_pods":0,"ready_pods":0,"reason":null,"revision":1,"running_pods":0,"started_at":1797073245000,"state":"stopped","stopped":true},"through_ms":1797073350000},"stage":"first sealed usage reports and release"}
+{"at_ms":1797073350000,"data":{"cpu_cents":100,"memory_cents":200,"request":{"end":"2026-12-12","group_by":["app_id","job_id"],"prices":{"basis":"reserved","currency":"USD","rules":[{"cpu_core_hour":"60","disk_gib_month":"0","memory_gib_hour":"120"}]},"start":"2026-12-12"},"rows":[{"complete":false,"cpu":"4.00","currency":"USD","day":null,"disk":"0.00","group":{"app_id":"meter-app-vpod","job_id":null},"memory":"4.00","total":"8.00"},{"complete":false,"cpu":"4.00","currency":"USD","day":null,"disk":"0.00","group":{"app_id":null,"job_id":"meter-job-vpod"},"memory":"4.00","total":"8.00"}],"total_cents":300},"stage":"reserved cost"}
+
+thread 'metering' (997614) panicked at tests/v3_scale_meter.rs:913:13:
+assertion `left == right` failed: reservation and actual amounts for row {"complete":false,"cpu_burst_core_ms":0,"cpu_reserved_core_ms":30000,"cpu_used_core_ms":0,"day":null,"disk_mib_ms":0,"group":{"app_id":"meter-app-vpod","job_id":null},"memory_burst_mib_ms":0,"memory_reserved_mib_ms":15360000,"memory_used_mib_ms":0,"pod_ms":15000}
+  left: [30000, 15360000, 0, 0]
+ right: [7500, 7680000, 0, 0]
+FAILED
+
+failures:
+
+failures:
+    autoscaling
+    metering
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 43.77s
+
+error: test failed, to rerun pass `--test v3_scale_meter`

@@ -163,7 +163,9 @@ pub(crate) fn local_volumes_on(
         out.insert(row?);
     }
     // 1.0.0 local volumes (`volume_home`): the app is the instance's first segment.
-    let mut st = c.prepare_cached("SELECT instance, volume FROM volume_home WHERE machine = ?1")?;
+    let mut st = c.prepare_cached("SELECT h.instance, h.volume || COALESCE(' ('||d.volume_id||')','')
+        FROM volume_home h LEFT JOIN local_disk d ON d.instance=h.instance AND d.app=h.scope AND d.name=h.volume
+        WHERE h.machine = ?1")?;
     for row in st.query_map([machine.to_string()], |r| {
         Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
     })? {
@@ -206,10 +208,8 @@ pub(crate) fn local_volume_refusal<'a>(
     };
     Some(Error::conflict(format!(
         "machine {machine} cannot {what}: it stores {noun} {}, whose data cannot move to another \
-         machine. The machine is held until that data is deleted: remove {each} with \
-         retain=false (from its app's declaration, or with its app). A volume removed with \
-         retain=true is kept on this machine as a retained volume and still holds it: declare \
-         it again in its app and remove it with retain=false",
+         machine. To release this machine after backing up the data, remove {each} from \
+         its app and use volumes.remove(id) for retained disks. Wait for cleanup to finish.",
         named.join(", ")
     )))
 }

@@ -1,0 +1,8 @@
+nca 1.2.0
+Enrolled nca-v3batch, controllers m1/m2/m4 and worker m3
+Proxy observation at 2026-12-12T17:37:22+00:00: ready
+Machine Container Running Image ID
+m1 nca-caddy true sha256:aac61abc4024c323602ccb9ee38bd68b147601f518626b2a055e06944e01c510
+m1 nca-caddy-dns true sha256:aa5e3ebc0dfed0566805186b9e47110d8f9122291d8bad1497e78873ad291139
+m2 nca-caddy true sha256:aac61abc4024c323602ccb9ee38bd68b147601f518626b2a055e06944e01c510
+m2 nca-caddy-dns true sha256:aa5e3ebc0dfed0566805186b9e47110d8f9122291d8bad1497e78873ad291139

@@ -182,7 +182,13 @@ fn env_name_ok(s: &str) -> bool {
 pub(crate) fn pod_spec(path: &str, p: &wire::PodSpec) -> Result<Value> {
     let at = |f: &str| field(path, f);
     let image = normalize_image(&p.image).map_err(|why| bad(at("image"), why))?;
-    port(&at("port"), p.port)?;
+    if p.port != 0 {
+        port(&at("port"), p.port)?;
+    }
+    if p.stop_timeout == 0 || p.stop_timeout > i64::MAX as u64 {
+        return Err(bad(&at("stop_timeout"), "expected a positive duration"));
+    }
+    crate::v3::check_files(&p.files, &[])?;
     let cpu = millicores(&at("cpu"), p.cpu)?;
     if p.memory < MIN_MEMORY {
         return Err(bad(
@@ -309,10 +315,18 @@ pub(crate) fn pod_spec(path: &str, p: &wire::PodSpec) -> Result<Value> {
     out.insert("port".into(), Value::from(p.port));
     out.insert("cpu".into(), cores(cpu));
     out.insert("memory".into(), Value::from(p.memory));
-    out.insert("max_cpu".into(), max_cpu.map_or(Value::Null, cores));
+    out.insert("stop_timeout".into(), Value::from(p.stop_timeout));
+    out.insert("requires".into(), labels(&at("requires"), &p.requires)?);
+    out.insert("files".into(), serde_json::to_value(&p.files)?);
+    out.insert(
+        "max_cpu".into(),
+        max_cpu.filter(|n| *n != cpu).map_or(Value::Null, cores),
+    );
     out.insert(
         "max_memory".into(),
-        p.max_memory.map_or(Value::Null, Value::from),
+        p.max_memory
+            .filter(|n| *n != p.memory)
+            .map_or(Value::Null, Value::from),
     );
     out.insert("env".into(), Value::Object(env));
     out.insert("command".into(), command);
@@ -559,10 +573,12 @@ pub(crate) fn event_pattern(path: &str, s: &str) -> Result<()> {
 pub fn secret_refs(declared: &Value) -> Vec<(String, String)> {
     let mut out = Vec::new();
     let mut from_env = |base: &str, pod: Option<&Value>| {
-        if let Some(env) = pod.and_then(|p| p.get("env")).and_then(Value::as_object) {
-            for (k, v) in env {
-                if let Some(name) = v.get("secret").and_then(Value::as_str) {
-                    out.push((key(&field(base, "env"), k), name.to_string()));
+        for group in ["env", "files"] {
+            if let Some(env) = pod.and_then(|p| p.get(group)).and_then(Value::as_object) {
+                for (k, v) in env {
+                    if let Some(name) = v.get("secret").and_then(Value::as_str) {
+                        out.push((key(&field(base, group), k), name.to_string()));
+                    }
                 }
             }
         }
@@ -602,7 +618,14 @@ pub struct Pinned<'a> {
 }
 
 /// Fields whose object keys are data (rendered `["key"]`).
-const MAP_FIELDS: &[&str] = &["env", "labels", "volumes", "match", "resolved_images"];
+const MAP_FIELDS: &[&str] = &[
+    "env",
+    "files",
+    "labels",
+    "volumes",
+    "match",
+    "resolved_images",
+];
 
 fn last_field(path: &str) -> &str {
     path.rsplit('.').next().unwrap_or(path)
@@ -622,7 +645,7 @@ pub(crate) fn redact(v: &Value, in_env: bool) -> Value {
         Value::Object(m) => {
             let mut out = Map::new();
             for (k, child) in m {
-                let child_is_env = !in_env && k == "env" && child.is_object();
+                let child_is_env = !in_env && (k == "env" || k == "files") && child.is_object();
                 let red = if child_is_env {
                     let mut env = Map::new();
                     for (n, ev) in child.as_object().into_iter().flatten() {
@@ -660,7 +683,7 @@ pub(crate) fn diff_into(
     match (before, after) {
         (Value::Object(b), Value::Object(a)) if !in_env => {
             let is_map = MAP_FIELDS.contains(&last_field(path)) && !path.ends_with(']');
-            let is_env = is_map && last_field(path) == "env";
+            let is_env = is_map && matches!(last_field(path), "env" | "files");
             let mut keys: Vec<&String> = b.keys().chain(a.keys()).collect();
             keys.sort();
             keys.dedup();

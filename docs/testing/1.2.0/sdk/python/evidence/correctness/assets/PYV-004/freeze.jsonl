@@ -1,0 +1,1 @@
+{"event": "corpus", "image": "172.31.238.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f", "invalid": 40, "permutation_seed": 120004, "sha256": "c82636a9f874f7d211e28dfe9e7ba17c6f17e951bb0aa546eade40ea3e7e4778", "valid": 20}

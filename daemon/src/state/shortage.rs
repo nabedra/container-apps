@@ -6,7 +6,7 @@
 //! Both kinds of episode are committed state, so a leader change neither restarts a grace
 //! or idle clock nor repeats or loses an event (rubric FT-302):
 //!
-//! - A **shortage episode** (`shortage` row, one open per zone requirement) opens with
+//! - A **shortage episode** (`shortage` row, one open per zone and label requirement) opens with
 //!   `ShortageOp::Open` as soon as pods are pending for lack of room; its `opened_at` is the
 //!   payload's `pending_since`. After `capacity_grace` the first `capacity.needed` is emitted
 //!   (`Emit`); within the episode it is emitted again only when the shortage grows (`Grow`),
@@ -269,6 +269,17 @@ fn joining_invites(c: &Connection, now: Millis) -> Result<u64> {
 }
 
 impl StateReader {
+    /// Apply the same worker definition used in idle events to a fresh membership
+    /// snapshot. A queued idle notification can predate an earlier scale-in.
+    pub(crate) fn current_worker_count(&self) -> Result<u64> {
+        self.read(|c| {
+            Ok(worker_count(
+                db::all_machines(c)?.iter(),
+                &super::machines::controllers(c)?,
+            ))
+        })
+    }
+
     /// The open shortage episodes, by id.
     pub fn open_shortages(&self) -> Result<Vec<ShortageRow>> {
         self.read(open_shortages)
@@ -544,6 +555,7 @@ pub struct PendingPod {
     /// Architectures its image runs on; empty: unknown (any).
     pub architectures: Vec<String>,
     pub required_zone: Option<String>,
+    pub requires: Labels,
 }
 
 /// Every pod a new machine could place (plan: "Only pods that a new machine could fix are
@@ -563,6 +575,7 @@ pub fn pending_pods(
             request: p.request,
             architectures: p.architectures,
             required_zone: p.required_zone,
+            requires: p.requires,
         })
         .collect();
     let jobs: BTreeMap<(&str, &str), &Job> = snap
@@ -586,7 +599,10 @@ pub fn pending_pods(
                 None
             ) | (JobRunState::Cancelled, _)
         );
-        if !waiting || handler_jobs.contains(&(r.app.clone(), r.job.clone())) {
+        if !waiting
+            || r.spec.as_ref().is_some_and(|p| p.infrastructure)
+            || handler_jobs.contains(&(r.app.clone(), r.job.clone()))
+        {
             continue;
         }
         // COR-217: a cron run waits with the spec it pinned at its creation.
@@ -599,14 +615,31 @@ pub fn pending_pods(
             continue;
         };
         let (cpu, memory) = crate::jobs::resources_request(job.resources.as_ref());
-        let placement = placements
+        let mut placement = placements
             .get(r.app.as_str())
             .copied()
-            .unwrap_or(&default_placement);
-        if crate::jobs::best_machine_in(snap, &usage, &r.app, placement, cpu, memory).is_some() {
-            continue;
+            .unwrap_or(&default_placement)
+            .clone();
+        if !job.requires.is_empty() {
+            placement.selector = Some(MachineSelector {
+                labels: job.requires.clone(),
+                ..Default::default()
+            });
         }
         let architectures = crate::jobs::run_architectures(snap, r, job).to_vec();
+        if crate::jobs::best_machine_with(
+            snap,
+            &usage,
+            &r.app,
+            &placement,
+            (cpu, memory),
+            &architectures,
+            false,
+        )
+        .is_some()
+        {
+            continue;
+        }
         out.push(PendingPod {
             app: r.app.clone(),
             request: Quantity {
@@ -617,6 +650,7 @@ pub fn pending_pods(
             },
             architectures,
             required_zone: None,
+            requires: placement.selector.map(|s| s.labels).unwrap_or_default(),
         });
     }
     out
@@ -694,6 +728,7 @@ fn emission(
         "architectures": raw.architectures.iter().collect::<Vec<_>>(),
         "preferred_zone": preferred,
         "required_zone": required_zone,
+        "requires": pods.first().map(|p| &p.requires),
         "joining": joining,
         "machines": worker_count(snap.machines.iter(), &snap.controllers),
     });
@@ -718,10 +753,14 @@ pub fn shortage_pass(
 ) -> Vec<Command> {
     let mut groups: BTreeMap<String, Vec<&PendingPod>> = BTreeMap::new();
     for p in pending {
-        groups
-            .entry(p.required_zone.clone().unwrap_or_default())
-            .or_default()
-            .push(p);
+        // Preserve the zone-only episode ID when there is no label constraint.
+        // A length-independent encoding prevents delimiters in labels colliding.
+        let key = if p.requires.is_empty() {
+            p.required_zone.clone().unwrap_or_default()
+        } else {
+            json!([p.required_zone, p.requires]).to_string()
+        };
+        groups.entry(key).or_default().push(p);
     }
     let mut out = Vec::new();
     for row in open {
@@ -748,7 +787,7 @@ pub fn shortage_pass(
             });
             continue;
         };
-        let required = (!zone_key.is_empty()).then_some(zone_key.as_str());
+        let required = pods.first().and_then(|p| p.required_zone.as_deref());
         let (raw, payload) = emission(snap, pods, required, joining, t.capacity_repeat);
         let op = if !row.emitted {
             (now.saturating_sub(row.opened_at) >= t.capacity_grace).then_some(ShortageOp::Emit)

@@ -1,0 +1,156 @@
+{"arch": "x86_64", "binary_sha256": "93473f948270800860438c69840cbc844707b45c33c290805c5b3d830b59721f", "clock": "clock_gettime(CLOCK_REALTIME)", "clocksource": "tsc", "follower": "m2", "images": {"busybox:stable": "172.31.237.29:5000/live/busybox@sha256:5b0745afdfec8efe7225bbe20cd87dc9139381e676400707ea979ec5406de3a8", "nginx:mainline-alpine": "172.31.237.29:5000/live/nginx@sha256:149bd83cf862023d8189bb46aa5f10e54283d4c49bdd133c68983665f8698d57", "nginx:stable-alpine": "172.31.237.29:5000/live/nginx@sha256:c08ef7aaf01806f5fa0f33abff84df8fce852b5f7324ac4a3b688d56b0a69497", "python:3.11": "172.31.237.29:5000/live/python@sha256:43c045d3636f8fc2efc83d0c23de9afcb51d0ad412fae92b6630df86ac106daa"}, "kernel": "6.18.58.1-microsoft-standard-WSL2", "kind": "fixture", "leader": "m1", "limits": {"m1": {"cpu_max": "400000 100000", "docker": "26.1.5+dfsg1", "memory_bytes": 4294967296, "nca": "nca 1.1.0", "nca_sha256": "93473f948270800860438c69840cbc844707b45c33c290805c5b3d830b59721f"}, "m2": {"cpu_max": "400000 100000", "docker": "26.1.5+dfsg1", "memory_bytes": 4294967296, "nca": "nca 1.1.0", "nca_sha256": "93473f948270800860438c69840cbc844707b45c33c290805c5b3d830b59721f"}, "m3": {"cpu_max": "400000 100000", "docker": "26.1.5+dfsg1", "memory_bytes": 4294967296, "nca": "nca 1.1.0", "nca_sha256": "93473f948270800860438c69840cbc844707b45c33c290805c5b3d830b59721f"}, "m4": {"cpu_max": "400000 100000", "docker": "26.1.5+dfsg1", "memory_bytes": 4294967296, "nca": "nca 1.1.0", "nca_sha256": "93473f948270800860438c69840cbc844707b45c33c290805c5b3d830b59721f"}}, "python": "3.14.4", "sdk": "1.1.0", "version": "1.1"}
+{"host_loadavg": ["5.01", "4.70", "5.40"], "kind": "stage_start", "stage": "admin", "utc_ns": 1797084865804242704}
+{"elapsed_ns": 1080094, "kind": "sample", "revision": 1, "sample": 1, "send_lateness_ns": 117859, "series": "admin_status_leader", "status": 200, "warmup": true}
+{"elapsed_ns": 1017282, "kind": "sample", "revision": 1, "sample": 2, "send_lateness_ns": 142668, "series": "admin_status_leader", "status": 200, "warmup": true}
+{"elapsed_ns": 1055947, "kind": "sample", "revision": 1, "sample": 3, "send_lateness_ns": 131728, "series": "admin_status_leader", "status": 200, "warmup": true}
+{"elapsed_ns": 1004487, "kind": "sample", "revision": 1, "sample": 4, "send_lateness_ns": 130025, "series": "admin_status_leader", "status": 200, "warmup": true}
+{"elapsed_ns": 1945500, "kind": "sample", "revision": null, "sample": 1, "send_lateness_ns": 100585, "series": "admin_app_leader", "status": 200, "warmup": true}
+{"elapsed_ns": 1798283, "kind": "sample", "revision": null, "sample": 2, "send_lateness_ns": 139983, "series": "admin_app_leader", "status": 200, "warmup": true}
+{"elapsed_ns": 2921960, "kind": "sample", "revision": null, "sample": 3, "send_lateness_ns": 225912, "series": "admin_app_leader", "status": 200, "warmup": true}
+{"elapsed_ns": 1695712, "kind": "sample", "revision": null, "sample": 4, "send_lateness_ns": 142820, "series": "admin_app_leader", "status": 200, "warmup": true}
+{"elapsed_ns": 16579576, "kind": "sample", "revision": 2, "sample": 1, "send_lateness_ns": 113591, "series": "admin_write_leader", "status": 200, "warmup": true}
+{"elapsed_ns": 16835293, "kind": "sample", "revision": 3, "sample": 2, "send_lateness_ns": 163901, "series": "admin_write_leader", "status": 200, "warmup": true}
+{"elapsed_ns": 14606832, "kind": "sample", "revision": 4, "sample": 3, "send_lateness_ns": 179782, "series": "admin_write_leader", "status": 200, "warmup": true}
+{"elapsed_ns": 16718626, "kind": "sample", "revision": 5, "sample": 4, "send_lateness_ns": 254889, "series": "admin_write_leader", "status": 200, "warmup": true}
+{"elapsed_ns": 671588, "kind": "sample", "revision": 5, "sample": 1, "send_lateness_ns": 84655, "series": "admin_status_follower", "status": 200, "warmup": true}
+{"elapsed_ns": 865355, "kind": "sample", "revision": 5, "sample": 2, "send_lateness_ns": 122180, "series": "admin_status_follower", "status": 200, "warmup": true}
+{"elapsed_ns": 949399, "kind": "sample", "revision": 5, "sample": 3, "send_lateness_ns": 138361, "series": "admin_status_follower", "status": 200, "warmup": true}
+{"elapsed_ns": 1021359, "kind": "sample", "revision": 5, "sample": 4, "send_lateness_ns": 128073, "series": "admin_status_follower", "status": 200, "warmup": true}
+{"elapsed_ns": 2410074, "kind": "sample", "revision": null, "sample": 1, "send_lateness_ns": 95987, "series": "admin_app_follower", "status": 200, "warmup": true}
+{"elapsed_ns": 2423370, "kind": "sample", "revision": null, "sample": 2, "send_lateness_ns": 139883, "series": "admin_app_follower", "status": 200, "warmup": true}
+{"elapsed_ns": 3058689, "kind": "sample", "revision": null, "sample": 3, "send_lateness_ns": 136166, "series": "admin_app_follower", "status": 200, "warmup": true}
+{"elapsed_ns": 2433149, "kind": "sample", "revision": null, "sample": 4, "send_lateness_ns": 146007, "series": "admin_app_follower", "status": 200, "warmup": true}
+{"elapsed_ns": 18190150, "kind": "sample", "revision": 6, "sample": 1, "send_lateness_ns": 155172, "series": "admin_write_follower", "status": 200, "warmup": true}
+{"elapsed_ns": 18429596, "kind": "sample", "revision": 7, "sample": 2, "send_lateness_ns": 193247, "series": "admin_write_follower", "status": 200, "warmup": true}
+{"elapsed_ns": 22736826, "kind": "sample", "revision": 8, "sample": 3, "send_lateness_ns": 182998, "series": "admin_write_follower", "status": 200, "warmup": true}
+{"elapsed_ns": 20490712, "kind": "sample", "revision": 9, "sample": 4, "send_lateness_ns": 418377, "series": "admin_write_follower", "status": 200, "warmup": true}
+{"host_loadavg": ["5.01", "4.70", "5.40"], "kind": "stage_end", "stage": "admin", "utc_ns": 1797084866794882078}
+{"host_loadavg": ["5.01", "4.70", "5.40"], "kind": "stage_start", "stage": "dns", "utc_ns": 1797084866795083520}
+{"error": "unexpected DNS response ID, flags or question count (2048, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084878391929241}
+{"error": "unexpected DNS response ID, flags or question count (2049, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084878642490899}
+{"error": "unexpected DNS response ID, flags or question count (2050, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084878892974245}
+{"error": "unexpected DNS response ID, flags or question count (2051, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084879143774127}
+{"error": "unexpected DNS response ID, flags or question count (2052, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084879394390446}
+{"error": "unexpected DNS response ID, flags or question count (2053, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084879644988361}
+{"error": "unexpected DNS response ID, flags or question count (2054, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084879895883864}
+{"error": "unexpected DNS response ID, flags or question count (2055, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084880147258992}
+{"error": "unexpected DNS response ID, flags or question count (2056, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084880397923406}
+{"error": "unexpected DNS response ID, flags or question count (2057, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084880648434250}
+{"error": "unexpected DNS response ID, flags or question count (2058, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084880898814721}
+{"error": "unexpected DNS response ID, flags or question count (2059, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084881149185793}
+{"error": "unexpected DNS response ID, flags or question count (2060, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084881399718720}
+{"error": "unexpected DNS response ID, flags or question count (2061, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084881650079402}
+{"error": "unexpected DNS response ID, flags or question count (2062, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084881900431858}
+{"error": "unexpected DNS response ID, flags or question count (2063, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084882150869119}
+{"error": "unexpected DNS response ID, flags or question count (2064, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084882401320909}
+{"error": "unexpected DNS response ID, flags or question count (2065, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084882651809730}
+{"error": "unexpected DNS response ID, flags or question count (2066, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084882902372737}
+{"error": "unexpected DNS response ID, flags or question count (2067, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084883152909992}
+{"error": "unexpected DNS response ID, flags or question count (2068, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084883403552053}
+{"error": "unexpected DNS response ID, flags or question count (2069, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084883654117413}
+{"error": "unexpected DNS response ID, flags or question count (2070, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084883904647775}
+{"error": "unexpected DNS response ID, flags or question count (2071, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084884155073264}
+{"error": "unexpected DNS response ID, flags or question count (2072, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084884405497429}
+{"error": "unexpected DNS response ID, flags or question count (2073, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084884655950071}
+{"error": "unexpected DNS response ID, flags or question count (2074, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084884906349137}
+{"error": "unexpected DNS response ID, flags or question count (2075, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084885156807851}
+{"error": "unexpected DNS response ID, flags or question count (2076, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084885407497693}
+{"error": "unexpected DNS response ID, flags or question count (2077, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084885658446630}
+{"error": "unexpected DNS response ID, flags or question count (2078, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084885908970782}
+{"error": "unexpected DNS response ID, flags or question count (2079, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084886159595117}
+{"error": "unexpected DNS response ID, flags or question count (2080, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084886410131632}
+{"error": "unexpected DNS response ID, flags or question count (2081, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084886660762910}
+{"error": "unexpected DNS response ID, flags or question count (2082, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084886911212616}
+{"error": "unexpected DNS response ID, flags or question count (2083, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084887161636800}
+{"error": "unexpected DNS response ID, flags or question count (2084, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084887412183711}
+{"error": "unexpected DNS response ID, flags or question count (2085, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084887662624756}
+{"error": "unexpected DNS response ID, flags or question count (2086, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084887913034065}
+{"error": "unexpected DNS response ID, flags or question count (2087, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084888163456016}
+{"error": "unexpected DNS response ID, flags or question count (2088, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084888413933572}
+{"error": "unexpected DNS response ID, flags or question count (2089, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084888664492947}
+{"error": "unexpected DNS response ID, flags or question count (2090, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084888915041501}
+{"error": "unexpected DNS response ID, flags or question count (2091, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084889165586157}
+{"error": "unexpected DNS response ID, flags or question count (2092, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084889415998156}
+{"error": "unexpected DNS response ID, flags or question count (2093, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084889666594022}
+{"error": "unexpected DNS response ID, flags or question count (2094, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084889917095484}
+{"error": "unexpected DNS response ID, flags or question count (2095, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084890167811673}
+{"error": "unexpected DNS response ID, flags or question count (2096, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084890418331683}
+{"error": "unexpected DNS response ID, flags or question count (2097, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084890668889414}
+{"error": "unexpected DNS response ID, flags or question count (2098, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084890919311131}
+{"error": "unexpected DNS response ID, flags or question count (2099, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084891169852492}
+{"error": "unexpected DNS response ID, flags or question count (2100, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084891420374534}
+{"error": "unexpected DNS response ID, flags or question count (2101, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084891670873821}
+{"error": "unexpected DNS response ID, flags or question count (2102, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084891921971193}
+{"error": "unexpected DNS response ID, flags or question count (2103, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084892173704776}
+{"error": "unexpected DNS response ID, flags or question count (2104, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084892424876544}
+{"error": "unexpected DNS response ID, flags or question count (2105, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084892676610677}
+{"error": "unexpected DNS response ID, flags or question count (2106, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084892927229077}
+{"error": "unexpected DNS response ID, flags or question count (2107, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084893177832328}
+{"error": "unexpected DNS response ID, flags or question count (2108, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084893428351694}
+{"error": "unexpected DNS response ID, flags or question count (2109, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084893678787528}
+{"error": "unexpected DNS response ID, flags or question count (2110, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084893929383245}
+{"error": "unexpected DNS response ID, flags or question count (2111, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084894179864106}
+{"error": "unexpected DNS response ID, flags or question count (2112, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084894430429834}
+{"error": "unexpected DNS response ID, flags or question count (2113, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084894680891910}
+{"error": "unexpected DNS response ID, flags or question count (2114, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084894931411477}
+{"error": "unexpected DNS response ID, flags or question count (2115, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084895181885587}
+{"error": "unexpected DNS response ID, flags or question count (2116, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084895432449623}
+{"error": "unexpected DNS response ID, flags or question count (2117, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084895682829172}
+{"error": "unexpected DNS response ID, flags or question count (2118, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084895933332550}
+{"error": "unexpected DNS response ID, flags or question count (2119, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084896183782325}
+{"error": "unexpected DNS response ID, flags or question count (2120, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084896434368134}
+{"error": "unexpected DNS response ID, flags or question count (2121, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084896684823519}
+{"error": "unexpected DNS response ID, flags or question count (2122, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084896935387774}
+{"error": "unexpected DNS response ID, flags or question count (2123, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084897185832341}
+{"error": "unexpected DNS response ID, flags or question count (2124, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084897436244292}
+{"error": "unexpected DNS response ID, flags or question count (2125, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084897686688265}
+{"error": "unexpected DNS response ID, flags or question count (2126, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084897937151456}
+{"error": "unexpected DNS response ID, flags or question count (2127, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084898187913398}
+{"error": "unexpected DNS response ID, flags or question count (2128, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084898438808441}
+{"error": "unexpected DNS response ID, flags or question count (2129, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084898689422153}
+{"error": "unexpected DNS response ID, flags or question count (2130, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084898939899723}
+{"error": "unexpected DNS response ID, flags or question count (2131, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084899190448801}
+{"error": "unexpected DNS response ID, flags or question count (2132, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084899440935848}
+{"error": "unexpected DNS response ID, flags or question count (2133, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084899691904011}
+{"error": "unexpected DNS response ID, flags or question count (2134, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084899943092415}
+{"error": "unexpected DNS response ID, flags or question count (2135, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084900193556687}
+{"error": "unexpected DNS response ID, flags or question count (2136, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084900444016342}
+{"error": "unexpected DNS response ID, flags or question count (2137, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084900694586320}
+{"error": "unexpected DNS response ID, flags or question count (2138, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084900945188171}
+{"error": "unexpected DNS response ID, flags or question count (2139, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084901195756818}
+{"error": "unexpected DNS response ID, flags or question count (2140, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084901446367495}
+{"error": "unexpected DNS response ID, flags or question count (2141, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084901696931020}
+{"error": "unexpected DNS response ID, flags or question count (2142, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084901947478576}
+{"error": "unexpected DNS response ID, flags or question count (2143, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084902198244406}
+{"error": "unexpected DNS response ID, flags or question count (2144, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084902448822320}
+{"error": "unexpected DNS response ID, flags or question count (2145, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084902699255282}
+{"error": "unexpected DNS response ID, flags or question count (2146, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084902949769401}
+{"error": "unexpected DNS response ID, flags or question count (2147, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084903200210209}
+{"error": "unexpected DNS response ID, flags or question count (2148, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084903450886729}
+{"error": "unexpected DNS response ID, flags or question count (2149, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084903701393286}
+{"error": "unexpected DNS response ID, flags or question count (2150, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084903951900968}
+{"error": "unexpected DNS response ID, flags or question count (2151, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084904202490127}
+{"error": "unexpected DNS response ID, flags or question count (2152, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084904453053075}
+{"error": "unexpected DNS response ID, flags or question count (2153, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084904703427496}
+{"error": "unexpected DNS response ID, flags or question count (2154, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084904953819851}
+{"error": "unexpected DNS response ID, flags or question count (2155, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084905204356098}
+{"error": "unexpected DNS response ID, flags or question count (2156, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084905454795907}
+{"error": "unexpected DNS response ID, flags or question count (2157, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084905705149687}
+{"error": "unexpected DNS response ID, flags or question count (2158, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084905955613062}
+{"error": "unexpected DNS response ID, flags or question count (2159, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084906206262448}
+{"error": "unexpected DNS response ID, flags or question count (2160, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084906456701595}
+{"error": "unexpected DNS response ID, flags or question count (2161, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084906707117978}
+{"error": "unexpected DNS response ID, flags or question count (2162, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084906957639816}
+{"error": "unexpected DNS response ID, flags or question count (2163, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084907208150603}
+{"error": "unexpected DNS response ID, flags or question count (2164, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084907458603295}
+{"error": "unexpected DNS response ID, flags or question count (2165, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084907709224778}
+{"error": "unexpected DNS response ID, flags or question count (2166, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084907959724242}
+{"error": "unexpected DNS response ID, flags or question count (2167, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084908210233275}
+{"error": "unexpected DNS response ID, flags or question count (2168, 34179, 1)", "kind": "dns_precondition", "precondition": true, "resolver": "100.64.0.1", "utc_ns": 1797084908460769332}
+{"error": "Traceback (most recent call last):\n  File \"<stdin>\", line 85, in <module>\n  File \"<stdin>\", line 60, in main\nTimeoutError: gateway did not publish the three Ready DNS addresses", "error_type": "RuntimeError", "kind": "stage_error", "stage": "dns"}
+{"host_loadavg": ["3.94", "4.47", "5.29"], "kind": "stage_end", "stage": "dns", "utc_ns": 1797084908477632155}
+{"action": "start", "alloc": "bench-dns/main/1", "container": "934ff3782046a8a25810cc3ed1e9929c7ce6eef3c2cd9fbe518df41a439c1cfa", "event_ns": 1797084868427862915, "image": "172.31.237.29:5000/live/busybox@sha256:5b0745afdfec8efe7225bbe20cd87dc9139381e676400707ea979ec5406de3a8", "kind": "runtime", "machine": "m2"}
+{"action": "start", "alloc": "bench-dns-client/main/0", "container": "236ea20d5c7cd651e0be1889a704dcc95515388af7b724c23697a8d0e10de9db", "event_ns": 1797084868499403212, "image": "172.31.237.29:5000/live/python@sha256:43c045d3636f8fc2efc83d0c23de9afcb51d0ad412fae92b6630df86ac106daa", "kind": "runtime", "machine": "m1"}
+{"action": "start", "alloc": "bench-dns/main/0", "container": "fed94c65b87d92a69c66b60deaea22202485d9659d6cf0981a05bc194a1a1e0e", "event_ns": 1797084868528707010, "image": "172.31.237.29:5000/live/busybox@sha256:5b0745afdfec8efe7225bbe20cd87dc9139381e676400707ea979ec5406de3a8", "kind": "runtime", "machine": "m1"}
+{"action": "start", "alloc": "bench-dns/main/2", "container": "2aa77f96811de1ea4ec1f0f1af1f4e1142b20ac33d41f6e894a475edaced538d", "event_ns": 1797084868565718811, "image": "172.31.237.29:5000/live/busybox@sha256:5b0745afdfec8efe7225bbe20cd87dc9139381e676400707ea979ec5406de3a8", "kind": "runtime", "machine": "m3"}
+{"failed": true, "kind": "arm_end"}

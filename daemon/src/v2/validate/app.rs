@@ -140,7 +140,7 @@ pub fn normalized_ordered(spec: &wire::App) -> Result<(Value, RequestOrder)> {
             (_, Some(0)) => {
                 return Err(bad(field(&at, "size"), "must be greater than 0"));
             }
-            (VolumeType::Persistent, None) => {
+            (VolumeType::Persistent | VolumeType::Local, None) => {
                 return Err(bad(
                     field(&at, "size"),
                     "required for a persistent volume (e.g. \"10Gi\")",
@@ -188,12 +188,31 @@ pub fn normalized_ordered(spec: &wire::App) -> Result<(Value, RequestOrder)> {
 
     let mut out = Map::new();
     out.insert("id".into(), Value::String(spec.id.clone()));
+    if let Some(limit) = spec.max_runtime {
+        if limit <= 0 {
+            return Err(bad("max_runtime", "must be greater than 0"));
+        }
+        if handler_only {
+            return Err(bad("max_runtime", "requires an application pod"));
+        }
+    }
+    out.insert("max_runtime".into(), Value::from(spec.max_runtime));
     out.insert("pod_spec".into(), pod);
     out.insert("scale".into(), scale);
     out.insert("routes".into(), Value::Array(routes));
     out.insert("volumes".into(), Value::Object(volumes));
     out.insert("labels".into(), labels);
     out.insert("handlers".into(), Value::Array(handlers));
+    if let Some(p) = &spec.pod_spec {
+        crate::v3::check_files(
+            &p.files,
+            &spec.volumes.keys().map(String::as_str).collect::<Vec<_>>(),
+        )?;
+    }
+    out.insert(
+        "connects_to".into(),
+        serde_json::to_value(&spec.connects_to)?,
+    );
     let order = RequestOrder {
         handlers: handler_order,
         routes: route_order,
@@ -500,6 +519,7 @@ fn volume_type(t: VolumeType) -> &'static str {
     match t {
         VolumeType::Ephemeral => "ephemeral",
         VolumeType::Persistent => "persistent",
+        VolumeType::Local => "local",
         VolumeType::Shared => "shared",
     }
 }

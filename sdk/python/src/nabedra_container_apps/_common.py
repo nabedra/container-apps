@@ -18,7 +18,7 @@ from typing import Any, Callable, TypeVar
 from ._transport import Stream, Transport, retries_exhausted
 from ._units import Timeout, invalid, ms_from_datetime, parse_duration_ms, parse_timeout
 from .errors import ContainerAppsError, TransportError, UnknownOutcomeError, ValidationError, _malformed_answer
-from .specs import _check_dns_label, _check_labels, _Spec
+from .specs import Job, _check_dns_label, _check_labels, _Spec
 from .status import Log
 
 __all__ = [
@@ -45,7 +45,7 @@ __all__ = [
 _S = TypeVar("_S", bound=_Spec)
 _R = TypeVar("_R")
 
-# Server-issued IDs (machine, pod, run, token, deployment, volume, delivery): v2.md §1.
+# Server-issued IDs (machine, pod, run, token, deployment, volume, delivery): admin API v3.
 OPAQUE_ID = re.compile(r"[A-Za-z0-9._:-]{1,255}")
 
 
@@ -53,7 +53,7 @@ OPAQUE_ID = re.compile(r"[A-Za-z0-9._:-]{1,255}")
 
 
 def check_dns_id(value: object, path: str) -> str:
-    """An app ID, cron ID, secret name, webhook name or volume name: a lowercase DNS label."""
+    """An app ID, job ID, secret name, webhook name or volume name: a lowercase DNS label."""
     return _check_dns_label(value, path)
 
 
@@ -93,7 +93,7 @@ def check_limit(value: object, path: str = "limit") -> int | None:
 
 
 def label_query(labels: Mapping[str, str] | None, path: str = "labels") -> list[tuple[str, str]]:
-    """The ``label=<key>=<value>`` query pairs of a label filter (v2.md §1, all must match)."""
+    """The ``label=<key>=<value>`` query pairs of a label filter (admin API v3, all must match)."""
     checked = _check_labels(labels, path)
     return [("label", f"{key}={value}") for key, value in sorted(checked.items())]
 
@@ -130,7 +130,22 @@ def spec_from_wire(cls: type[_S], data: Any, what: str) -> _S:
     if not isinstance(data, dict):
         raise malformed(what, "expected a JSON object")
     try:
-        return cls.from_dict(data)
+        fields = dict(data)
+        version = fields.pop("version", None)
+        if version is not None and (isinstance(version, bool) or not isinstance(version, int) or version < 0):
+            raise malformed(what, "version must be a nonnegative integer", "version")
+        metadata: dict[str, object] = {"version": version}
+        if cls is Job:
+            paused = fields.pop("paused", None)
+            incarnation = fields.pop("incarnation", None)
+            if paused is not None and not isinstance(paused, bool):
+                raise malformed(what, "paused must be a boolean", "paused")
+            if incarnation is not None and (type(incarnation) is not int or incarnation < 0):
+                raise malformed(what, "incarnation must be a nonnegative integer", "incarnation")
+            metadata.update(paused=paused, incarnation=incarnation)
+        declaration = cls.from_dict(fields)
+        declaration._set(**metadata)
+        return declaration
     except ValidationError as error:
         raise malformed(what, error.message, error.path) from None
 
@@ -246,7 +261,7 @@ def wait_until(
 
 
 class LogStream(Iterator[Log]):
-    """The iterator of ``apps.logs()`` and ``crons.runs.logs()``: one :class:`Log` per line.
+    """The iterator of ``apps.logs()`` and ``jobs.runs.logs()``: one :class:`Log` per line.
 
     It holds one HTTPS connection of its own. The connection is released when the server ends
     the stream, on the first error, on :meth:`close`, at the end of a ``with`` block, and when

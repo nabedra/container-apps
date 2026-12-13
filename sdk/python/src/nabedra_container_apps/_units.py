@@ -1,4 +1,4 @@
-"""Units and shared type aliases (wire: ``docs/api/v2.md`` §1).
+"""Units and shared type aliases (wire: ``docs/api/v3.md`` §1).
 
 The spec and result modules import exactly these names:
 
@@ -42,11 +42,11 @@ __all__ = [
 ]
 
 # ── type aliases of the plan's signature conventions ────────────────────────────────────────
-Duration = str
+Duration = Union[str, int, float, timedelta]
 """``"30s"``, ``"5m"``, ``"2h"``: ``<int><unit>`` with units ``ms s m h d``."""
-Timeout = Union[str, int, float]
+Timeout = Duration
 """A ``Duration`` string or numeric seconds."""
-Size = str
+Size = Union[str, int]
 """``"512Mi"``, ``"2Gi"``: ``<number><unit>`` with binary (``Ki``..``Pi``) or decimal units."""
 JSONValue = Any
 """A JSON-compatible value."""
@@ -100,6 +100,8 @@ def parse_size(value: object, *, path: str = "") -> int:
         if match is None:
             raise invalid(path, "must be a size such as \"512Mi\", \"2Gi\", \"1G\" or a number of bytes")
         whole, fraction, unit = match.groups()
+        if len(whole) > 1024 or (fraction and len(fraction) > 1024):
+            raise invalid(path, "is too large")
         number = Fraction(int(whole))
         if fraction:
             number += Fraction(int(fraction), 10 ** len(fraction))
@@ -117,7 +119,7 @@ def parse_size(value: object, *, path: str = "") -> int:
 
 
 def format_size(n: int) -> str:
-    """The canonical size string of ``n`` bytes (v2.md §1): the largest of ``Pi Ti Gi Mi Ki``
+    """The canonical size string of ``n`` bytes (admin API v3): the largest of ``Pi Ti Gi Mi Ki``
     that divides ``n`` exactly, else plain digits (``3221225472`` -> ``"3Gi"``, ``1000`` ->
     ``"1000"``, ``0`` -> ``"0"``)."""
     if not _is_int(n) or n < 0:
@@ -131,18 +133,26 @@ def format_size(n: int) -> str:
 
 
 def parse_duration_ms(value: object, *, path: str = "") -> int:
-    """Milliseconds from a ``Duration`` string ``<int><unit>``, units ``ms s m h d``.
-
-    Only strings are accepted (wire integers are already milliseconds; numeric seconds are a
-    ``Timeout``, see :func:`parse_timeout`). The result must be positive and fit a signed 64-bit
-    integer.
-    """
-    if not isinstance(value, str):
-        raise invalid(path, "must be a duration string such as \"30s\", \"5m\" or \"2h\"")
-    match = _DURATION.fullmatch(value)
-    if match is None:
-        raise invalid(path, "must be a duration such as \"250ms\", \"30s\", \"5m\", \"2h\" or \"1d\"")
-    ms = int(match.group(1)) * _DURATION_MS[match.group(2)]
+    """Exact milliseconds from a duration string, numeric seconds or timedelta."""
+    if isinstance(value, timedelta):
+        if value.microseconds % 1000:
+            raise invalid(path, "must be a whole number of milliseconds")
+        ms = (value.days * 86400 + value.seconds) * 1000 + value.microseconds // 1000
+    elif isinstance(value, (float, int)) and not isinstance(value, bool):
+        if isinstance(value, float) and not math.isfinite(value):
+            raise invalid(path, "must be finite")
+        if abs(value) > _I64_MAX:
+            raise invalid(path, "is too large")
+        exact = Fraction(str(value)) * 1000
+        if exact.denominator != 1:
+            raise invalid(path, "must be a whole number of milliseconds")
+        ms = int(exact)
+    elif isinstance(value, str) and (match := _DURATION.fullmatch(value)):
+        if len(match.group(1)) > 1024:
+            raise invalid(path, "is too large")
+        ms = int(match.group(1)) * _DURATION_MS[match.group(2)]
+    else:
+        raise invalid(path, "must be a duration such as '30s', numeric seconds or a timedelta")
     if ms <= 0:
         raise invalid(path, "must be positive")
     if ms > _I64_MAX:
@@ -168,21 +178,7 @@ def parse_timeout(value: object, *, path: str = "") -> float | None:
 
     ``None`` stays ``None`` (no deadline); callers that require a deadline reject it themselves.
     """
-    if value is None:
-        return None
-    if isinstance(value, str):
-        return parse_duration_ms(value, path=path) / 1000.0
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise invalid(path, "must be a duration string such as \"30s\" or a number of seconds")
-    try:
-        seconds = float(value)
-    except OverflowError:
-        raise invalid(path, "is too large") from None
-    if not math.isfinite(seconds) or seconds <= 0:
-        raise invalid(path, "must be a positive finite number of seconds")
-    if seconds * 1000 > _I64_MAX:
-        raise invalid(path, "is too large")
-    return seconds
+    return None if value is None else parse_duration_ms(value, path=path) / 1000.0
 
 
 def datetime_from_ms(ms: object, *, path: str = "") -> datetime:

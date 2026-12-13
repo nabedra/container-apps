@@ -129,18 +129,14 @@ pub(super) fn pod_dto(
     let ready = machine_reachable
         && a.state == AllocationState::Active
         && a.status == CommittedStatus::Ready;
+    let run = a.instance.pod.split_once('.');
     wire::Pod {
         id: pod_id(&a.instance, a.allocated_at),
-        app_id: a.instance.app.clone(),
-        // P8: handler-run pods are `kind: handler`; any other run's attempt is a cron run's
-        // (decision 38: listed by `machines.pods` as `kind: cron`).
-        kind: if crate::state::handlers::is_handler_run(&a.instance) {
-            wire::PodKind::Handler
-        } else if is_run(&a.instance) {
-            wire::PodKind::Cron
-        } else {
-            wire::PodKind::App
-        },
+        app_id: run.is_none().then(|| a.instance.app.clone()),
+        slot: run.is_none().then_some(a.instance.ordinal),
+        job_id: run.map(|(job, _)| job.to_owned()),
+        run_id: run.map(|(_, id)| id.to_owned()),
+        resources: row.resources.clone(),
         machine_id: Some(a.machine.to_string()),
         generation: a.generation,
         image: row.image.clone(),
@@ -326,8 +322,11 @@ async fn unplaced_pods(r: &Req, app: &str) -> crate::Result<Vec<wire::Pod>> {
         .into_iter()
         .map(|u| wire::Pod {
             id: pending_pod_id(&u.instance),
-            app_id: u.instance.app.clone(),
-            kind: wire::PodKind::App,
+            app_id: Some(u.instance.app.clone()),
+            slot: Some(u.instance.ordinal),
+            job_id: None,
+            run_id: None,
+            resources: u.resources,
             machine_id: None,
             generation: u.generation,
             image: u.image,

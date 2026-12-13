@@ -1,7 +1,7 @@
 """Committed cluster events: ``Event`` and the ``Watch`` stream (plan: ``cluster/webhooks.md``;
-wire: ``docs/api/v2.md`` §12.1, §13.1, §15).
+wire: ``docs/api/v3.md`` §12.1, §13.1, §15).
 
-The same ``Event`` comes from ``cluster.watch()``, from ``webhook.verify()`` and, inside a handler
+The same ``Event`` comes from ``cluster.watch()``, from ``webhook.verify()`` and, inside an event job
 pod, from ``Event.from_env()``.
 """
 
@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 __all__ = ["Event", "Watch"]
 
 _MAX_TYPES = 64
-# The reconnect budget of a watch (v2.md §6.2 and §13.1, decisions 34 and 41; the same budget as
+# The reconnect budget of a watch (admin API v3, decisions 34 and 41; the same budget as
 # ``nca events --follow``): at most 5 consecutive failed attempts, waiting 0.5, 1, 2, 4 s (doubling,
 # at most 8 s) plus 0-20 % jitter after each, all within 5 minutes of the break. The budget starts
 # again once a stream delivers an event or has stayed open 45 s.
@@ -59,13 +59,15 @@ class Event:
     app_id: str | None
     machine_id: str | None
     data: JSON
+    job_id: str | None = None
+    run_id: str | None = None
 
     def __hash__(self) -> int:
         return hash((self.cluster_id, self.id))
 
     @classmethod
     def from_env(cls) -> Event:
-        """The event of a handler pod, parsed from ``NCA_EVENT``. Raises ``ValidationError`` when
+        """The event of an event job pod, parsed from ``NCA_EVENT``. Raises ``ValidationError`` when
         the variable is missing, empty or not an event."""
         raw = os.environ.get("NCA_EVENT")
         if raw is None or not raw.strip():
@@ -115,6 +117,8 @@ class Event:
             app_id=need_str("app_id", nullable=True),
             machine_id=need_str("machine_id", nullable=True),
             data=payload,
+            job_id=need_str("job_id", nullable=True),
+            run_id=need_str("run_id", nullable=True),
         )
 
 
@@ -195,7 +199,7 @@ class Watch:
             query.append(("types", self._types))
         if self._last is not None:
             query.append(("cursor", self._last))
-        stream = self._transport.stream("/v2/events", query=query, retry=retry, budget=budget)
+        stream = self._transport.stream("/v3/events", query=query, retry=retry, budget=budget)
         self._opened_at = time.monotonic()
         if self._last is None:
             header = stream.headers.get("x-nca-event-cursor")

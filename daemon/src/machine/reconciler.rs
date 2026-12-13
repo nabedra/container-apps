@@ -15,8 +15,8 @@
 //! allocation (or one made before the `nca.allocated_at` label existed) is unlisted.
 //!
 //! Properties carried from `archive/design-review-2026-12-07:specs/allocation` (names as in the spec):
-//! - `NoStopWithoutCommit`: only the view (committed state) removes a container; with no
-//!   view, or voters unreachable, nothing is stopped.
+//! - `NoStopWithoutCommit`: only the view (including a committed execution budget) removes
+//!   a container. A cached deadline still applies while voters are unreachable.
 //! - `G08_NoDuplicateContainer`: a container is adopted only for the allocation on its
 //!   labels, and at most one container per allocation survives a pass.
 //! - `ViewNeverRunsReleasedAllocation`: a start re-reads the view (`view::merge` never moves
@@ -94,6 +94,72 @@ pub struct LocalMemory {
     /// [`crate::state::STOP_GATE_MS`] from then, also while no leader passes the gate), and
     /// whether the gate let the container go.
     gate_seen: BTreeMap<AllocKey, (Millis, bool)>,
+    /// Earliest local start until the replicated first start reaches this machine.
+    first_starts: BTreeMap<String, (LogIndex, Millis)>,
+    expired: BTreeSet<AllocKey>,
+}
+
+/// Keep the usual traffic-withdrawal gate when connected. A worker missing that
+/// commit still starts graceful removal after at most one extra reconciliation interval.
+/// Only a real stop intent can release the allocation, its reservations and its disk.
+fn reconcile_deadlines(
+    view: &View,
+    observed: &[ContainerStatus],
+    memory: &mut LocalMemory,
+    now: Millis,
+    interval: Duration,
+) -> Option<Millis> {
+    memory.first_starts.retain(|app, (id, _)| {
+        super::view::app_runtime(view, app)
+            .is_some_and(|r| r.activation == *id && r.expires_at.is_none())
+    });
+    for container in observed {
+        if let Some(at) = container.started_at
+            && let Some(key) = AllocKey::of_container(container)
+            && !key.instance.pod.contains('.')
+            && let Some(run) = super::view::app_runtime(view, &key.instance.app)
+            && run.expires_at.is_none()
+            && key.allocated_at >= run.activation
+        {
+            memory
+                .first_starts
+                .entry(key.instance.app)
+                .and_modify(|(_, first)| *first = (*first).min(at))
+                .or_insert((run.activation, at));
+        }
+    }
+    memory.expired.clear();
+    let mut next = None;
+    for a in &view.allocations {
+        let app = &a.record.instance.app;
+        if a.job.is_some() || a.record.state != AllocationState::Active {
+            continue;
+        }
+        let Some(run) = super::view::app_runtime(view, app) else {
+            continue;
+        };
+        let Some(end) = run.expires_at.or_else(|| {
+            memory
+                .first_starts
+                .get(app)
+                .map(|(_, start)| start.saturating_add(run.max_runtime))
+        }) else {
+            continue;
+        };
+        let fallback = end.saturating_add(interval.as_millis() as i64);
+        if now >= end {
+            let key = AllocKey::of(a);
+            memory.expired.insert(key.clone());
+            if now < fallback && a.record.status == CommittedStatus::Ready {
+                memory.held.insert(key);
+            }
+        }
+        let wake = if now < end { end } else { fallback };
+        if wake > now {
+            next = Some(next.map_or(wake, |t: Millis| t.min(wake)));
+        }
+    }
+    next
 }
 
 /// Decision 55: holds the containers of stopping allocations whose stop gate has not passed,
@@ -219,6 +285,7 @@ pub fn plan(
         .iter()
         .filter(|a| a.record.state == AllocationState::Active)
         .map(|a| (AllocKey::of(a), a))
+        .filter(|(k, a)| !memory.expired.contains(k) && !super::view::expired(view, a, now))
         .collect();
     let stopping: BTreeSet<AllocKey> = view
         .allocations
@@ -255,7 +322,11 @@ pub fn plan(
             }
             k => {
                 let graceful = c.state == ContainerState::Running
-                    && k.as_ref().is_some_and(|k| stopping.contains(k));
+                    && k.as_ref().is_some_and(|k| {
+                        stopping.contains(k)
+                            || memory.expired.contains(k)
+                            || row(view, k).is_some_and(|a| super::view::expired(view, a, now))
+                    });
                 actions.push(Action::Remove {
                     id: c.id.clone(),
                     key: k,
@@ -288,7 +359,9 @@ pub fn plan(
     // 3. Start what is missing: each listed active allocation, independently.
     for (k, a) in &active {
         if let Some(c) = kept.get(k) {
-            if c.state == ContainerState::Running {
+            // Docker pause leaves the process alive. Starting it again returns
+            // 409 and can strand a restart receipt waiting for a new start.
+            if matches!(c.state, ContainerState::Running | ContainerState::Paused) {
                 continue;
             }
             if a.job.is_some() && c.state == ContainerState::Exited {
@@ -396,9 +469,19 @@ pub fn container_spec(
     data_key: &crate::auth::DataKey,
     cfg: &crate::NodeConfig,
 ) -> crate::Result<ContainerSpec> {
-    let mut secrets = Env::new();
+    let mut secrets = crate::state::secrets::WorkerSecrets::default();
     for (variable, name) in &alloc.app_secrets {
-        secrets.insert(variable.clone(), open_secret(view, name, data_key)?);
+        secrets
+            .environment
+            .insert(variable.clone(), open_secret(view, name, data_key)?);
+    }
+    for value in alloc.pod.files.values() {
+        if let crate::v2::wire::EnvValue::Secret(binding) = value {
+            let name = &binding.secret;
+            secrets
+                .files
+                .insert(name.clone(), open_secret(view, name, data_key)?);
+        }
     }
     container_spec_with(view, alloc, &secrets, cfg, |_| {})
 }
@@ -406,7 +489,7 @@ pub fn container_spec(
 fn container_spec_with(
     view: &View,
     alloc: &ViewAllocation,
-    secrets: &Env,
+    secrets: &crate::state::secrets::WorkerSecrets,
     cfg: &crate::NodeConfig,
     on_mount_failure: impl Fn(&VolumeBindingReceipt),
 ) -> crate::Result<ContainerSpec> {
@@ -417,7 +500,28 @@ fn container_spec_with(
     if let Some(job) = &alloc.job {
         env.extend(job.job.env.clone());
     }
-    env.extend(secrets.clone());
+    env.extend(secrets.environment.clone());
+    crate::v3::check_files(
+        &pod.files,
+        &pod.mounts
+            .iter()
+            .map(|m| m.path.as_str())
+            .collect::<Vec<_>>(),
+    )?;
+    let mut files = BTreeMap::new();
+    for (path, value) in &pod.files {
+        let contents = match value {
+            crate::v2::wire::EnvValue::Plain(text) => text,
+            crate::v2::wire::EnvValue::Secret(binding) => secrets
+                .files
+                .get(&binding.secret)
+                .ok_or_else(|| Error::unavailable("missing pinned file secret"))?,
+        };
+        files.insert(path.clone(), WorkloadFile(contents.clone()));
+    }
+    if alloc.job.is_none() {
+        env.insert("NCA_SLOT".into(), rec.instance.ordinal.to_string());
+    }
 
     let mut labels = Labels::new();
     labels.insert(labels::ALLOC.into(), rec.instance.to_string());
@@ -520,6 +624,7 @@ fn container_spec_with(
         cpu_reserved_milli: rec.cpu_milli,
         memory_reserved_bytes: rec.memory_bytes,
         binds,
+        files,
         tmpfs,
     })
 }
@@ -830,7 +935,9 @@ fn current_start<'a>(
     image: &ImageRef,
 ) -> Option<&'a ViewAllocation> {
     row(view, key).filter(|alloc| {
-        alloc.record.state == AllocationState::Active && pinned_image(alloc) == *image
+        alloc.record.state == AllocationState::Active
+            && !super::view::expired(view, alloc, now_ms())
+            && pinned_image(alloc) == *image
     })
 }
 
@@ -881,17 +988,15 @@ async fn create_and_start(
                 .as_ref()
                 .is_some_and(|j| crate::state::handlers::is_handler_run_id(&j.run.0));
             let secrets = if handler_run || super::secrets::needs_delivery(&view, alloc) {
-                super::secrets::for_assignment(ctx, &alloc.record)
-                    .await?
-                    .environment
+                super::secrets::for_assignment(ctx, &alloc.record).await?
             } else {
-                Env::new()
+                Default::default()
             };
             if !handler_run
                 && alloc
                     .app_secrets
                     .keys()
-                    .any(|variable| !secrets.contains_key(variable))
+                    .any(|variable| !secrets.environment.contains_key(variable))
             {
                 return Err(Error::unavailable(
                     "the allocation has an application secret without a committed version",
@@ -932,17 +1037,29 @@ async fn create_and_start(
         ctx.runtime.start(&id).await?;
     }
     if receipt_enabled {
-        queue_start(ctx, key);
+        let observed_at = now_ms();
+        let started_at = ctx
+            .runtime
+            .last_start_identity(&id)
+            .await
+            .ok()
+            .flatten()
+            .map(|ns| ns / 1_000_000)
+            .unwrap_or(observed_at);
+        queue_start(ctx, key, started_at);
     }
     Ok(Some(id))
 }
 
-fn queue_start(ctx: &super::MachineContext, key: &AllocKey) -> bool {
-    ctx.status.pod_started(PodStartReceipt {
-        instance: key.instance.clone(),
-        generation: key.generation,
-        allocated_at: key.allocated_at,
-    })
+fn queue_start(ctx: &super::MachineContext, key: &AllocKey, started_at: Millis) -> bool {
+    ctx.status.pod_started(
+        PodStartReceipt {
+            instance: key.instance.clone(),
+            generation: key.generation,
+            allocated_at: key.allocated_at,
+        },
+        started_at,
+    )
 }
 
 /// Recover a start that succeeded before its receipt reached the local outbox. Only
@@ -976,7 +1093,7 @@ async fn recover_starts(
             continue;
         }
         match ctx.runtime.container_started(container).await {
-            Ok(true) if queue_start(ctx, &key) => {
+            Ok(true) if queue_start(ctx, &key, container.started_at.unwrap_or_else(now_ms)) => {
                 memory.observed_starts.insert(key);
             }
             Ok(false) => {}
@@ -1059,28 +1176,45 @@ struct Stops {
 
 /// When this machine began the stop grace of container `id` (`local.db` `stop_began`), if it
 /// did before (a daemon restart in the middle of the stop).
-fn stop_began(local: &crate::local::LocalHandle, id: &ContainerId) -> Option<Millis> {
+fn stop_began(
+    local: &crate::local::LocalHandle,
+    id: &ContainerId,
+) -> Option<(Millis, Option<Millis>)> {
     use rusqlite::OptionalExtension;
     let conn = local.conn.lock().ok()?;
     conn.query_row(
-        "SELECT at FROM stop_began WHERE container = ?1",
+        "SELECT at, duration_ms FROM stop_began LEFT JOIN stop_grace USING(container) WHERE container = ?1",
         [&id.0],
-        |r| r.get(0),
+        |r| Ok((r.get(0)?, r.get(1)?)),
     )
     .optional()
     .ok()
     .flatten()
 }
 
-fn record_stop_began(local: &crate::local::LocalHandle, id: &ContainerId, at: Millis) {
-    let Ok(conn) = local.conn.lock() else {
+fn record_stop_began(
+    local: &crate::local::LocalHandle,
+    id: &ContainerId,
+    at: Millis,
+    grace: Duration,
+) {
+    let Ok(mut conn) = local.conn.lock() else {
         return;
     };
-    if let Err(e) = conn.execute(
-        "INSERT OR IGNORE INTO stop_began (container, at) VALUES (?1, ?2)",
-        rusqlite::params![id.0, at],
-    ) {
-        tracing::warn!(container = %id, "could not record the start of a stop: {e}");
+    let mut record = || -> rusqlite::Result<()> {
+        let tx = conn.transaction()?;
+        tx.execute(
+            "INSERT OR IGNORE INTO stop_began (container, at) VALUES (?1, ?2)",
+            rusqlite::params![id.0, at],
+        )?;
+        tx.execute(
+            "INSERT OR IGNORE INTO stop_grace(container,duration_ms) VALUES (?,?)",
+            rusqlite::params![id.0, i64::try_from(grace.as_millis()).unwrap_or(i64::MAX)],
+        )?;
+        tx.commit()
+    };
+    if let Err(e) = record() {
+        tracing::warn!(container = %id, "could not record stop deadline: {e}");
     }
 }
 
@@ -1115,32 +1249,31 @@ async fn stop_container(
     let (lc, grace, drain) = lifecycle;
     if running {
         let stop_grace = match stop_began(&ctx.local, id) {
-            Some(at) => {
+            Some((at, original)) => {
                 let spent = Duration::from_millis(u64::try_from(now_ms() - at).unwrap_or(0));
-                grace.saturating_sub(spent)
+                // After a restart the allocation can have left the machine view. Use
+                // the grace captured with the first signal, even for an orphan.
+                original
+                    .and_then(|ms| u64::try_from(ms).ok())
+                    .map(Duration::from_millis)
+                    .unwrap_or(*grace)
+                    .saturating_sub(spent)
             }
             None => {
                 if graceful {
                     hook(ctx, id, "on_drain", &lc.on_drain, *drain).await;
-                }
-                record_stop_began(&ctx.local, id, now_ms());
-                let mut stop_grace = *grace;
-                if graceful
-                    && lc
-                        .on_stop
-                        .as_ref()
-                        .is_some_and(|command| !command.is_empty())
-                {
-                    let started = tokio::time::Instant::now();
+                    // Both hooks run before the signal. Preserve the full shutdown budget.
                     hook(ctx, id, "on_stop", &lc.on_stop, *grace).await;
-                    stop_grace = grace.saturating_sub(started.elapsed());
                 }
-                stop_grace
+                record_stop_began(&ctx.local, id, now_ms(), *grace);
+                *grace
             }
         };
         if let Err(e) = ctx.runtime.stop(id, stop_grace).await {
             if e.code != ErrorCode::NotFound {
-                tracing::warn!(container = %id, "stop failed: {e}");
+                // Removal is forced. A transport failure does not prove that
+                // the process exited or that Docker finished its grace period.
+                return Err(e);
             }
         }
     }
@@ -1177,6 +1310,26 @@ async fn begin_removals(
             continue;
         };
         if stops.running.contains_key(&id) {
+            continue;
+        }
+        // A newer view can clear or extend the budget or carry a new stop gate.
+        // Re-plan against that view before acting on a local fallback.
+        if let Some(key) = key.as_ref().filter(|k| memory.expired.contains(*k))
+            && let Some(view) = ctx.view.current()
+            && let Some(a) = row(&view, key)
+            && (a.record.state == AllocationState::Stopping
+                || !super::view::app_runtime(&view, &key.instance.app).is_some_and(|run| {
+                    run.expires_at
+                        .or_else(|| {
+                            memory
+                                .first_starts
+                                .get(&key.instance.app)
+                                .filter(|(id, _)| *id == run.activation)
+                                .map(|(_, start)| start.saturating_add(run.max_runtime))
+                        })
+                        .is_some_and(|end| now_ms() >= end)
+                }))
+        {
             continue;
         }
         let guard = match super::start_occurrences::before_removal(ctx, &id).await {
@@ -1466,28 +1619,66 @@ async fn execute(
     removed_any
 }
 
-/// (P8) Pulls the view's `prepull` images (a controller's handler images) once each, in the
-/// background, so a handler run does not wait for its image. An image behind registry
-/// credentials is left to the run's own pull, which is handed them with its allocation.
-fn prepull(ctx: &super::MachineContext, view: &View, tried: &mut BTreeSet<ImageRef>) {
-    tried.retain(|image| view.prepull.contains(image));
-    for image in &view.prepull {
-        let private = view.registries.iter().any(|registry| {
-            registry.auth.is_some()
-                && crate::scheduler::digest::image_uses_registry(&image.0, &registry.url)
-        });
-        if private || !tried.insert(image.clone()) {
-            continue;
+/// Warm only images pinned to this controller by committed responder declarations.
+/// The resolver is held by this controller task, never by a worker or in its view.
+/// Re-read registry credentials on retry and keep response bodies out of the log.
+pub(crate) async fn prepull(
+    me: MachineId,
+    view: super::view::ViewCache,
+    resolver: std::sync::Arc<crate::scheduler::RuntimeResolver>,
+    mut shutdown: tokio::sync::watch::Receiver<bool>,
+) {
+    use tokio::time::Instant;
+    let mut changes = view.subscribe();
+    let mut cached = BTreeSet::new();
+    let mut retry = BTreeMap::new();
+    loop {
+        if *shutdown.borrow() {
+            return;
         }
-        let runtime = ctx.runtime.clone();
-        let image = image.clone();
-        tokio::spawn(async move {
-            if !runtime.image_present(&image).await.unwrap_or(false)
-                && let Err(error) = runtime.pull(&image, None).await
-            {
-                tracing::debug!(%image, %error, "handler image pre-pull failed");
+        let images = changes
+            .borrow_and_update()
+            .as_ref()
+            .map(|v| v.prepull.clone())
+            .unwrap_or_default();
+        cached.retain(|i| images.contains(i));
+        retry.retain(|i, _| images.contains(i));
+        for image in images {
+            if cached.contains(&image) || retry.get(&image).is_some_and(|t| *t > Instant::now()) {
+                continue;
             }
-        });
+            let warm = async {
+                if resolver.rt.image_present(&image).await? {
+                    return Ok::<_, Error>(true);
+                }
+                if !resolver.state.handler_images(me)?.contains(&image) {
+                    return Ok(false);
+                }
+                let auth = resolver.auth_for(&image.0)?;
+                resolver.rt.pull(&image, auth.as_ref()).await?;
+                Ok(true)
+            };
+            let result = tokio::select! {
+                _ = shutdown.changed() => return,
+                result = warm => result,
+            };
+            match result {
+                Ok(true) => {
+                    retry.remove(&image);
+                    cached.insert(image);
+                }
+                Ok(false) => {}
+                Err(error) => {
+                    tracing::warn!(%image, code=?error.code, "responder image pre-pull failed; retrying in 30s");
+                    retry.insert(image, Instant::now() + Duration::from_secs(30));
+                }
+            }
+        }
+        tokio::select! {
+            _ = shutdown.changed() => return,
+            r = changes.changed() => if r.is_err() { return; },
+            _ = tokio::time::sleep(Duration::from_secs(5)) => {}
+        }
     }
 }
 
@@ -1510,7 +1701,6 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
     let mut loaded = ctx.status.subscribe_loaded();
     // Committed volume names of the views seen so far (persistent data collection).
     let mut seen_volumes = std::collections::BTreeSet::new();
-    let mut prepulled = BTreeSet::new();
     loop {
         if *shutdown.borrow() || *ctx.gone.borrow() {
             return;
@@ -1524,7 +1714,6 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         let mut again = false;
         // NoStopWithoutCommit: without a view nothing is removed or started.
         if let Some(view) = ctx.view.current() {
-            prepull(&ctx, &view, &mut prepulled);
             pulls.retain_current(&view);
             while let Some(outcome) = pulls.workers.try_join_next_with_id() {
                 pulls.complete(&ctx, &mut memory, outcome);
@@ -1578,6 +1767,16 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                     forget_stop_began(&ctx.local, &|id| observed.iter().any(|c| c.id.0 == id));
                     gate_until =
                         hold_for_gates(&view, &mut memory, ctx.status.loaded_view(), now_ms());
+                    gate_until = gate_until
+                        .into_iter()
+                        .chain(reconcile_deadlines(
+                            &view,
+                            &observed,
+                            &mut memory,
+                            now,
+                            ctx.cfg.machine_reconcile_interval,
+                        ))
+                        .min();
                     let actions = plan(&view, &observed, &memory, ctx.view.confirmed(), now);
                     again = execute(
                         &ctx,
@@ -1598,15 +1797,19 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                         let mut names = std::mem::take(&mut seen_volumes);
                         match tokio::task::spawn_blocking(move || {
                             let result =
-                                super::volumes::collect(&cfg, &latest, &observed, &mut names);
+                                super::volumes::collect(&cfg, &latest, &observed, &mut names)
+                                    .and_then(|()| {
+                                        super::volumes::clean_local(&cfg, &latest, &observed)
+                                    });
                             (result, names)
                         })
                         .await
                         {
                             Ok((result, names)) => {
                                 seen_volumes = names;
-                                if let Err(e) = result {
-                                    tracing::warn!("volume collection failed: {e}");
+                                match result {
+                                    Ok(ids) => ctx.status.deleted_disks(ids),
+                                    Err(e) => tracing::warn!("volume collection failed: {e}"),
                                 }
                             }
                             Err(e) => tracing::warn!("volume collection stopped: {e}"),

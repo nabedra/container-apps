@@ -1,0 +1,6 @@
+-- Relevant rows extracted from the m2 event table after the 477451bd run.
+INSERT INTO event VALUES(2584,'run.started',1797081391531,'{"_subject":{"app_id":null,"machine_id":"0000000000000001"},"attempt":1,"exit_code":null,"job_id":"vrun5-0ae6010e","message":null,"run_id":"hr-ea723d756a6a22e5"}');
+INSERT INTO event VALUES(2589,'pod.scheduled',1797081392963,'{"app_id":"vrun5-0ae6010e-fill-m2","generation":1,"machine_id":"0000000000000002","pod_id":"vrun5-0ae6010e-fill-m2:0:2822"}');
+INSERT INTO event VALUES(2590,'pod.scheduled',1797081392963,'{"app_id":"vrun5-0ae6010e-fill-m3","generation":1,"machine_id":"0000000000000003","pod_id":"vrun5-0ae6010e-fill-m3:0:2822"}');
+INSERT INTO event VALUES(2591,'pod.scheduled',1797081392963,'{"app_id":"vrun5-0ae6010e-fill-m4","generation":1,"machine_id":"0000000000000004","pod_id":"vrun5-0ae6010e-fill-m4:0:2822"}');
+INSERT INTO event VALUES(2601,'capacity.needed',1797081423176,'{"architectures":[],"joining":0,"largest_pod":{"cpu":1.45,"disk":"0","memory":"2120640103"},"machines":1,"pending_pods":1,"pending_since":"2026-12-12T13:16:32Z","preferred_zone":null,"requested":{"cpu":1.45,"disk":"0","memory":"2120640103"},"required_zone":null,"requires":{"vrun5-0ae6010e":"m1"},"shortage_id":"sh-3"}');

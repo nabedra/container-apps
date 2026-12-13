@@ -1,0 +1,36 @@
+Dec 12 11:57:33 m1 nca[530]: 2026-12-12T11:57:33.733396Z  INFO nabedra_container_apps: daemon started machine=0000000000000001
+Dec 12 12:00:17 m1 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 12 12:01:11 m1 nca[1417]: 2026-12-12T12:01:11.161713Z  INFO nabedra_container_apps: daemon started machine=0000000000000001
+Dec 12 12:02:58 m1 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 12 12:03:43 m1 nca[1656]: 2026-12-12T12:03:43.036738Z  INFO nabedra_container_apps: daemon started machine=0000000000000001
+Dec 12 12:04:25 m1 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 12 12:05:12 m1 nca[1914]: 2026-12-12T12:05:12.820109Z  INFO nabedra_container_apps: daemon started machine=0000000000000001
+Dec 12 12:08:33 m1 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 12 12:09:54 m1 nca[2470]: 2026-12-12T12:09:54.869115Z  INFO nabedra_container_apps: daemon started machine=0000000000000001
+Dec 12 11:57:35 m2 nca[502]: 2026-12-12T11:57:35.894089Z  INFO nabedra_container_apps: daemon started machine=0000000000000002
+Dec 12 12:00:17 m2 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 12 12:01:11 m2 nca[735]: 2026-12-12T12:01:11.194864Z  INFO nabedra_container_apps: daemon started machine=0000000000000002
+Dec 12 12:02:58 m2 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 12 12:03:43 m2 nca[808]: 2026-12-12T12:03:43.111887Z  INFO nabedra_container_apps: daemon started machine=0000000000000002
+Dec 12 12:04:25 m2 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 12 12:05:12 m2 nca[905]: 2026-12-12T12:05:12.852922Z  INFO nabedra_container_apps: daemon started machine=0000000000000002
+Dec 12 12:08:33 m2 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 12 12:09:54 m2 nca[1033]: 2026-12-12T12:09:54.611294Z  INFO nabedra_container_apps: daemon started machine=0000000000000002
+Dec 12 11:57:38 m3 nca[504]: 2026-12-12T11:57:38.313498Z  INFO nabedra_container_apps: daemon started machine=0000000000000003
+Dec 12 12:00:12 m3 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 12 12:01:11 m3 nca[689]: 2026-12-12T12:01:11.314055Z  INFO nabedra_container_apps: daemon started machine=0000000000000003
+Dec 12 12:02:53 m3 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 12 12:03:43 m3 nca[784]: 2026-12-12T12:03:43.216968Z  INFO nabedra_container_apps: daemon started machine=0000000000000003
+Dec 12 12:04:20 m3 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 12 12:05:12 m3 nca[894]: 2026-12-12T12:05:12.970346Z  INFO nabedra_container_apps: daemon started machine=0000000000000003
+Dec 12 12:08:28 m3 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 12 12:09:55 m3 nca[1152]: 2026-12-12T12:09:55.057553Z  INFO nabedra_container_apps: daemon started machine=0000000000000003
+Dec 12 11:57:40 m4 nca[501]: 2026-12-12T11:57:40.461464Z  INFO nabedra_container_apps: daemon started machine=0000000000000004
+Dec 12 12:00:12 m4 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 12 12:01:11 m4 nca[672]: 2026-12-12T12:01:11.263860Z  INFO nabedra_container_apps: daemon started machine=0000000000000004
+Dec 12 12:02:53 m4 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 12 12:03:43 m4 nca[773]: 2026-12-12T12:03:43.192266Z  INFO nabedra_container_apps: daemon started machine=0000000000000004
+Dec 12 12:04:20 m4 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 12 12:05:12 m4 nca[881]: 2026-12-12T12:05:12.912205Z  INFO nabedra_container_apps: daemon started machine=0000000000000004
+Dec 12 12:08:28 m4 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 12 12:09:54 m4 nca[1043]: 2026-12-12T12:09:54.611314Z  INFO nabedra_container_apps: daemon started machine=0000000000000004

@@ -1,10 +1,10 @@
-"""``cluster.secrets`` (plan: ``cluster/secrets.md``; wire: ``docs/api/v2.md`` §7.6, §11.7)."""
+"""``cluster.secrets`` (plan: ``cluster/secrets.md``; wire: ``docs/api/v3.md`` §7.6, §11.7)."""
 
 from __future__ import annotations
 
 import builtins
 
-from ._common import check_dns_id, items_of, written_result
+from ._common import check_dns_id, items_of
 from ._transport import Transport, seg
 from ._units import invalid
 from .status import SecretInfo
@@ -15,7 +15,7 @@ _MAX_VALUE_BYTES = 1024 * 1024
 
 
 def _path(name: str, suffix: str = "") -> str:
-    return f"/v2/secrets/{seg(check_dns_id(name, 'name'))}{suffix}"
+    return f"/v3/secrets/{seg(check_dns_id(name, 'name'))}{suffix}"
 
 
 def _value(value: object) -> str:
@@ -42,7 +42,7 @@ class SecretCollection:
 
     def list(self) -> builtins.list[SecretInfo]:
         """Metadata of every secret."""
-        items = self._transport.paginate("/v2/secrets")
+        items = self._transport.paginate("/v3/secrets")
         return items_of(items, lambda item, path: SecretInfo._from_wire(item, path=path))
 
     def get(self, name: str) -> SecretInfo:
@@ -57,19 +57,7 @@ class SecretCollection:
         data = self._transport.request("PUT", path, {"value": secret}, write="repeatable", redact=[secret])
         return SecretInfo._from_wire(data)
 
-    def rotate(self, name: str, value: str) -> SecretInfo:
-        """Writes a new version even when the value is unchanged. Raises ``NotFoundError`` for a
-        missing secret.
-
-        Not repeatable: if the outcome is unknown after the retries it raises
-        ``UnknownOutcomeError``; compare ``secrets.get(name).version`` before calling again.
-        """
-        path = _path(name, ":rotate")
-        secret = _value(value)
-        data = self._transport.request("POST", path, {"value": secret}, write="non_repeatable", redact=[secret])
-        return written_result(lambda: SecretInfo._from_wire(data))
-
     def remove(self, name: str) -> None:
         """Removes the secret (idempotent for a missing one). Raises ``ConflictError`` while an
-        app, handler, cron or webhook references it."""
+        app, job or webhook references it."""
         self._transport.request("DELETE", _path(name), write="repeatable")

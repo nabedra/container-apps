@@ -1,8 +1,8 @@
-//! Owner: F (1.1.0: P11). Plan: CLI reference; wire: `docs/api/v2.md` §17 (one command per
+//! Owner: F (1.1.0: P11). Plan: CLI reference; wire: `docs/api/v3.md` §17 (one command per
 //! endpoint). Every command accepts `--json` and `--context`.
 //!
 //! Operator commands talk to the local daemon over its Unix socket; the admin commands map
-//! one to one onto the `/v2` collections. Secrets, passwords, tokens and API keys are only
+//! one to one onto the `/v3` collections. Secrets, passwords, tokens and API keys are only
 //! read from stdin, never from the command line.
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
@@ -31,6 +31,16 @@ pub struct Cli {
 
 #[derive(Subcommand, Debug)]
 pub enum Command {
+    /// Internal offline conversion step for scripts/upgrade_1_2.py.
+    #[command(hide = true)]
+    ConvertState {
+        #[arg(long)]
+        copy: PathBuf,
+        #[arg(long)]
+        at_ms: i64,
+        #[arg(long)]
+        resolutions: Option<PathBuf>,
+    },
     // ── Daemon (this machine) ──
     /// Write the systemd unit and start the daemon, uninitialised.
     Install,
@@ -77,7 +87,10 @@ pub enum Command {
     Events(EventsArgs),
     /// Daemon-local webhooks of this machine (http allowed).
     #[command(subcommand)]
-    Webhook(WebhookCmd),
+    LocalWebhook(WebhookCmd),
+    /// Cluster webhooks. Register through deploy.
+    #[command(subcommand)]
+    Webhook(ClusterWebhookCmd),
     // ── Machines ──
     /// List machines.
     Machines(MachinesArgs),
@@ -88,11 +101,12 @@ pub enum Command {
     Apps(LabelArgs),
     #[command(subcommand)]
     App(AppCmd),
-    // ── Crons and runs ──
-    /// List crons.
-    Crons,
+    /// Apply a v3 JSON batch with a resources array.
+    Deploy(DeployArgs),
+    /// List jobs.
+    Jobs,
     #[command(subcommand)]
-    Cron(CronCmd),
+    Job(JobCmd),
     // ── Credentials ──
     #[command(subcommand)]
     Token(TokenCmd),
@@ -100,11 +114,8 @@ pub enum Command {
     Secret(SecretCmd),
     #[command(subcommand)]
     Registry(RegistryCmd),
-    // ── Networking ──
-    #[command(subcommand)]
-    Connection(ConnectionCmd),
     // ── Volumes ──
-    /// List declared volumes.
+    /// List physical volumes, including retained disks.
     Volumes(VolumesArgs),
     #[command(subcommand)]
     Volume(VolumeCmd),
@@ -203,9 +214,9 @@ pub enum ContextCmd {
 
 #[derive(Subcommand, Debug)]
 pub enum ClusterCmd {
-    /// GET /v2/cluster/status
+    /// GET /v3/cluster/status
     Status,
-    /// GET /v2/cluster/resources
+    /// GET /v3/cluster/resources
     Resources,
     /// Write a backup of the control-plane state.
     Backup {
@@ -238,6 +249,25 @@ pub struct EventsArgs {
     /// This daemon's own events, over the local socket.
     #[arg(long)]
     pub daemon: bool,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum ClusterWebhookCmd {
+    List,
+    Get {
+        id: String,
+    },
+    Remove {
+        id: String,
+        #[arg(long)]
+        if_version: Option<u64>,
+    },
+    Test {
+        id: String,
+    },
+    Deliveries {
+        id: String,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -282,7 +312,7 @@ pub struct MachinesArgs {
     pub labels: LabelArgs,
     /// joining, active, suspect, unreachable, draining or left.
     #[arg(long)]
-    pub status: Option<String>,
+    pub state: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, ValueEnum)]
@@ -345,7 +375,7 @@ pub enum LogStreamArg {
 
 #[derive(Subcommand, Debug)]
 pub enum AppCmd {
-    /// The app's declaration (the JSON `app deploy -f` reads).
+    /// The app's declaration (v3 JSON).
     Get {
         id: String,
     },
@@ -359,7 +389,7 @@ pub enum AppCmd {
         id: String,
         #[arg(long, short)]
         follow: bool,
-        /// One pod (also a handler-run pod of this app).
+        /// One app replica.
         #[arg(long)]
         pod: Option<String>,
         /// Last N lines per pod.
@@ -381,7 +411,9 @@ pub enum AppCmd {
     Remove {
         id: String,
         #[arg(long)]
-        expected_revision: Option<u64>,
+        if_version: Option<u64>,
+        #[arg(long)]
+        disconnect: bool,
     },
     History {
         id: String,
@@ -391,40 +423,29 @@ pub enum AppCmd {
         id: String,
         revision: u64,
         #[arg(long)]
-        expected_revision: Option<u64>,
+        if_version: Option<u64>,
     },
-    /// Create or update an app from a JSON file (an App's to_dict(); `-` reads stdin).
-    Deploy {
-        #[arg(long, short = 'f', value_name = "APP_JSON")]
-        file: PathBuf,
-        /// Resolve image tags again even when the image string did not change.
-        #[arg(long)]
-        refresh_images: bool,
-        #[arg(long)]
-        expected_revision: Option<u64>,
-        /// Wait until the deployment is ready, at most this long (e.g. 5m).
-        #[arg(long, value_name = "DURATION")]
-        wait: Option<String>,
+    /// Inspect inbound grants.
+    Sources {
+        id: String,
+    },
+    /// Set the total runtime for this activation, or use "none" to clear it.
+    SetMaxRuntime {
+        id: String,
+        duration: String,
     },
 }
 
 #[derive(Subcommand, Debug)]
-pub enum CronCmd {
-    /// The cron's declaration (the JSON `cron deploy -f` reads).
+pub enum JobCmd {
+    /// The job's declaration (v3 JSON).
     Get {
         id: String,
-    },
-    /// Create or update a cron from a JSON file (a Cron's to_dict(); `-` reads stdin).
-    Deploy {
-        #[arg(long, short = 'f', value_name = "CRON_JSON")]
-        file: PathBuf,
-        #[arg(long)]
-        expected_revision: Option<u64>,
     },
     Remove {
         id: String,
         #[arg(long)]
-        expected_revision: Option<u64>,
+        if_version: Option<u64>,
     },
     Pause {
         id: String,
@@ -436,10 +457,10 @@ pub enum CronCmd {
     Trigger {
         id: String,
     },
-    /// Runs, newest first (of one cron when ID is given).
+    /// Runs, newest first (of one job when ID is given).
     Runs {
         id: Option<String>,
-        /// pending, running, succeeded, failed or cancelled.
+        /// pending, running, unknown, succeeded, failed, cancelled or skipped.
         #[arg(long)]
         state: Option<String>,
         #[arg(long)]
@@ -459,6 +480,8 @@ pub enum RunCmd {
     },
     Logs {
         run: String,
+        #[arg(long)]
+        attempt: Option<u32>,
         #[arg(long, short)]
         follow: bool,
         #[arg(long)]
@@ -471,8 +494,7 @@ pub enum TokenScope {
     Admin,
     Read,
     Infrastructure,
-    JoinAsWorker,
-    JoinAsController,
+    Deploy,
 }
 
 impl TokenScope {
@@ -481,36 +503,22 @@ impl TokenScope {
             TokenScope::Admin => "admin",
             TokenScope::Read => "read",
             TokenScope::Infrastructure => "infrastructure",
-            TokenScope::JoinAsWorker => "join-as-worker",
-            TokenScope::JoinAsController => "join-as-controller",
+            TokenScope::Deploy => "deploy",
         }
-    }
-    pub fn is_join(self) -> bool {
-        matches!(
-            self,
-            TokenScope::JoinAsWorker | TokenScope::JoinAsController
-        )
     }
 }
 
 #[derive(Subcommand, Debug)]
 pub enum TokenCmd {
-    /// Issue an API key or a join token (printed once, alone on stdout).
+    /// Issue an API key (printed once, alone on stdout).
     Create {
         #[arg(long, value_enum)]
         scope: TokenScope,
-        /// Lifetime, e.g. 15m (join tokens default to 15m).
         #[arg(long)]
         expires_in: Option<String>,
-        /// Join tokens only (default 1).
-        #[arg(long)]
-        max_uses: Option<u32>,
-        /// join-as-worker only: label of the new worker, k=v (repeatable).
-        #[arg(long = "label", value_name = "K=V")]
-        labels: Vec<String>,
-        /// Join scopes: also write the bootstrap script to this file, mode 0700.
-        #[arg(long, value_name = "FILE")]
-        bootstrap_out: Option<PathBuf>,
+        /// Allow an existing app/ID or job/ID (repeatable, deploy scope only).
+        #[arg(long = "workload")]
+        workloads: Vec<String>,
     },
     List,
     Revoke {
@@ -522,12 +530,6 @@ pub enum TokenCmd {
 pub enum SecretCmd {
     /// Set a value read from stdin (an identical value changes nothing).
     Set {
-        name: String,
-        #[arg(long)]
-        value_stdin: bool,
-    },
-    /// Set a new version from stdin, always.
-    Rotate {
         name: String,
         #[arg(long)]
         value_stdin: bool,
@@ -564,56 +566,39 @@ pub enum RegistryCmd {
     },
 }
 
-#[derive(Clone, Copy, Debug, ValueEnum)]
-pub enum ProtocolArg {
-    Tcp,
-    Udp,
-}
-
-#[derive(Subcommand, Debug)]
-pub enum ConnectionCmd {
-    List {
-        /// Connections from or to this app.
-        #[arg(long)]
-        app: Option<String>,
-    },
-    Get {
-        id: String,
-    },
-    /// From a JSON file (a Connection's to_dict()) or from SOURCE TARGET.
-    Deploy {
-        #[arg(long, short = 'f', value_name = "CONNECTION_JSON", conflicts_with_all = ["source", "target", "protocol", "bidirectional", "name"])]
-        file: Option<PathBuf>,
-        #[arg(required_unless_present = "file")]
-        source: Option<String>,
-        #[arg(required_unless_present = "file")]
-        target: Option<String>,
-        #[arg(long, value_enum)]
-        protocol: Option<ProtocolArg>,
-        #[arg(long)]
-        bidirectional: bool,
-        #[arg(long)]
-        name: Option<String>,
-        #[arg(long)]
-        expected_revision: Option<u64>,
-    },
-    Remove {
-        id: String,
-        #[arg(long)]
-        expected_revision: Option<u64>,
-    },
+#[derive(Args, Debug)]
+pub struct DeployArgs {
+    #[arg(long, short = 'f')]
+    pub file: PathBuf,
+    #[arg(long, conflicts_with_all=["wait","review_token"])]
+    pub dry_run: bool,
+    #[arg(long)]
+    pub refresh_images: bool,
+    #[arg(long)]
+    pub review_token: Option<String>,
+    #[arg(long)]
+    pub adopt: Vec<String>,
+    #[arg(long)]
+    pub wait: Option<String>,
 }
 
 #[derive(Args, Debug)]
 pub struct VolumesArgs {
     #[arg(long)]
     pub app: Option<String>,
+    #[arg(long)]
+    pub state: Option<String>,
 }
 
 #[derive(Subcommand, Debug)]
 pub enum VolumeCmd {
-    /// Per-slot state of one app volume.
-    Status { app: String, name: String },
+    Get {
+        id: String,
+    },
+    /// Irreversibly dispose of a retained disk.
+    Remove {
+        id: String,
+    },
 }
 
 #[derive(Args, Debug)]
@@ -624,7 +609,7 @@ pub struct UsageArgs {
     /// Last day, YYYY-MM-DD (inclusive).
     #[arg(long)]
     pub end: String,
-    /// kind, app_id, cron, volume, machine_id, instance_type, label:<key>,
+    /// kind, app_id, job_id, volume, machine_id, instance_type, label:<key>,
     /// machine_label:<key> (repeatable or comma-separated; default app_id).
     #[arg(long, value_delimiter = ',')]
     pub group_by: Vec<String>,
@@ -648,14 +633,8 @@ pub struct CostsArgs {
 #[derive(Subcommand, Debug)]
 pub enum PricesCmd {
     Get,
-    Deploy {
-        #[arg(long, short = 'f', value_name = "SHEET_JSON")]
-        file: PathBuf,
-        #[arg(long)]
-        expected_revision: Option<u64>,
-    },
     Remove {
         #[arg(long)]
-        expected_revision: Option<u64>,
+        if_version: Option<u64>,
     },
 }

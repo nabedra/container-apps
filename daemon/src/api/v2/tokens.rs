@@ -75,7 +75,7 @@ pub async fn list(r: Req) -> ApiResult {
 pub async fn create(r: Req) -> ApiResult {
     let req: TokenCreate = r.json()?;
     if scope::is_join_scope(req.scope) {
-        return issue_join(&r, req.scope, req.expires_in, req.max_uses, req.labels).await;
+        return Err(Error::invalid_at("scope", "use machines.invite to issue join tokens").into());
     }
     if req.max_uses.is_some() {
         return Err(
@@ -89,7 +89,17 @@ pub async fn create(r: Req) -> ApiResult {
         .expires_in
         .map(|ms| expiry("expires_in", ms))
         .transpose()?;
-    issue(&r, req.scope, expires_at, None, Labels::new()).await
+    let grants = if req.scope == Scope::Deploy {
+        super::deploy::read_barrier(&r).await?;
+        let (_, state) = voter(&r.ctx)?;
+        state.read(|c| crate::v3::deployment_grants(c, &req.workloads))?
+    } else {
+        if !req.workloads.is_empty() {
+            return Err(Error::invalid_at("workloads", "only for deploy keys").into());
+        }
+        Labels::new()
+    };
+    issue(&r, req.scope, expires_at, None, grants).await
 }
 
 /// `POST /v2/tokens/{id}:confirm`: activates a token its caller created; a no-op when active.
@@ -386,11 +396,24 @@ fn raft_of(cluster: &crate::NodeCluster) -> crate::Result<&crate::raft::RaftHand
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))
 }
 
+pub(super) fn guard_infrastructure(r: &Req, command: Command) -> Command {
+    if r.scope == Scope::Infrastructure {
+        Command::InfrastructureAction {
+            caller: r.caller.token_id(),
+            command: Box::new(command),
+        }
+    } else {
+        command
+    }
+}
+
 /// Proposes `command` with the request's `Idempotency-Key`; a rejection is its error.
 async fn propose(r: &Req, command: Command) -> crate::Result<Outcome> {
     let (cluster, _) = voter(&r.ctx)?;
     let key = idempotency(r)?;
-    raft_of(cluster)?.propose(command, key).await?
+    raft_of(cluster)?
+        .propose(guard_infrastructure(r, command), key)
+        .await?
 }
 
 /// The request's `Idempotency-Key`, bound to the caller and to

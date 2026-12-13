@@ -1,4 +1,4 @@
-"""The ``nca_v1`` API key (wire: ``docs/api/v2.md`` §3).
+"""The ``nca_v1`` API key (wire: ``docs/api/v3.md`` §3).
 
 ``nca_v1.<base64url(metadata_json)>.<base64url(secret)>``: three parts, prefix exactly
 ``nca_v1``, base64url without padding (padding accepted). The metadata is a JSON object with
@@ -76,6 +76,7 @@ def _tls_context(cadata: str | bytes) -> ssl.SSLContext:
     ctx.minimum_version = ssl.TLSVersion.TLSv1_2
     ctx.verify_mode = ssl.CERT_REQUIRED
     ctx.check_hostname = True
+    ctx.hostname_checks_common_name = False
     if sys.version_info >= (3, 13):
         ctx.verify_flags |= ssl.VERIFY_X509_STRICT
     ctx.load_verify_locations(cadata=cadata)
@@ -156,7 +157,7 @@ class ApiKey:
             ctx = _tls_context(cadata)
         except (ssl.SSLError, ValueError, TypeError):
             raise _malformed("ca_certificate is not a certificate") from None
-        if ctx.cert_store_stats().get("x509", 0) < 1:
+        if ctx.cert_store_stats().get("x509_ca", 0) < 1:
             raise _malformed("ca_certificate is not a certificate")
 
         key = object.__new__(cls)
@@ -187,7 +188,7 @@ class ApiKey:
         return text
 
     def __repr__(self) -> str:
-        return f"ApiKey(cluster_id={self.cluster_id!r}, token_id={self.token_id!r}, key='nca_v1.***')"
+        return "ApiKey(<redacted>)"
 
     __str__ = __repr__
 

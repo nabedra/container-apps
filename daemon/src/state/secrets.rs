@@ -163,27 +163,29 @@ pub(crate) struct DeclaredRef {
 /// crons, webhooks) and the removal check use this one function, so a new place that can hold
 /// a reference is added here once.
 pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<DeclaredRef> {
-    fn env(out: &mut Vec<DeclaredRef>, prefix: &str, spec: Option<&Value>, site: RefSite) {
-        let Some(env) = spec.and_then(|s| s.get("env")).and_then(Value::as_object) else {
-            return;
-        };
-        for (var, value) in env {
-            if let Some(secret) = value.get("secret").and_then(Value::as_str) {
-                out.push(DeclaredRef {
-                    path: format!(
-                        "{prefix}pod_spec.env[{}]",
-                        serde_json::to_string(var).unwrap_or_default()
-                    ),
-                    secret: secret.to_string(),
-                    site: site.clone(),
-                });
+    fn bindings(out: &mut Vec<DeclaredRef>, prefix: &str, spec: Option<&Value>, site: RefSite) {
+        for field in ["env", "files"] {
+            let Some(values) = spec.and_then(|s| s.get(field)).and_then(Value::as_object) else {
+                continue;
+            };
+            for (var, value) in values {
+                if let Some(secret) = value.get("secret").and_then(Value::as_str) {
+                    out.push(DeclaredRef {
+                        path: format!(
+                            "{prefix}pod_spec.{field}[{}]",
+                            serde_json::to_string(var).unwrap_or_default()
+                        ),
+                        secret: secret.to_string(),
+                        site: site.clone(),
+                    });
+                }
             }
         }
     }
     let mut out = Vec::new();
     match kind {
         DeclKind::App => {
-            env(&mut out, "", declared.get("pod_spec"), RefSite::Pod);
+            bindings(&mut out, "", declared.get("pod_spec"), RefSite::Pod);
             for (i, h) in declared
                 .get("handlers")
                 .and_then(Value::as_array)
@@ -196,7 +198,7 @@ pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<Decl
                     .and_then(Value::as_str)
                     .unwrap_or_default()
                     .to_string();
-                env(
+                bindings(
                     &mut out,
                     &format!("handlers[{i}]."),
                     h.get("pod_spec"),
@@ -204,7 +206,7 @@ pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<Decl
                 );
             }
         }
-        DeclKind::Cron => env(&mut out, "", declared.get("pod_spec"), RefSite::Cron),
+        DeclKind::Cron => bindings(&mut out, "", declared.get("pod_spec"), RefSite::Cron),
         DeclKind::Webhook => {
             if let Some(secret) = declared
                 .get("secret")
@@ -372,7 +374,7 @@ fn unfinished_runs_naming(c: &Connection, name: &str) -> Result<Vec<(String, Str
     })? {
         let (id, cron, spec) = row?;
         let spec: super::RunSpec = serde_json::from_str(&spec)?;
-        if spec.secrets.values().any(|s| s == name) {
+        if spec.secret_versions.contains_key(name) || spec.secrets.values().any(|s| s == name) {
             out.push((id, cron));
         }
     }
@@ -597,6 +599,11 @@ struct RegistryPin {
 #[derive(Default, Serialize, Deserialize)]
 struct AssignmentPins {
     environment: BTreeMap<String, Version>,
+    /// The current pod row may have changed by the time the worker starts this generation.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    files: BTreeMap<String, crate::v2::wire::EnvValue>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    file_versions: BTreeMap<String, u64>,
     registry: Option<RegistryPin>,
 }
 
@@ -605,6 +612,8 @@ struct AssignmentPins {
 #[derive(Default, Serialize, Deserialize)]
 pub(crate) struct WorkerSecrets {
     pub environment: Env,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub files: BTreeMap<String, String>,
     pub registry: Option<WorkerRegistryAuth>,
 }
 
@@ -650,6 +659,7 @@ pub(super) fn forget_unassigned(conn: &Connection, name: &str, version: u64) -> 
                 AND a.allocated_at = p.allocated_at
             WHERE a.state = 'active' AND (
                 json_extract(p.spec, '$.registry.password.name') = ?1
+                OR EXISTS (SELECT 1 FROM json_each(p.spec, '$.file_versions') f WHERE f.key = ?1)
                 OR EXISTS (
                     SELECT 1 FROM json_each(p.spec, '$.environment') e
                     WHERE json_extract(e.value, '$.name') = ?1
@@ -700,11 +710,25 @@ pub(super) fn pin_assignment(
     generation: u64,
     app: Option<&App>,
     image: &str,
+    files: &BTreeMap<String, crate::v2::wire::EnvValue>,
     job: bool,
 ) -> Result<()> {
     let mut pins = AssignmentPins::default();
+    let run_spec = if job && let Some((_, run)) = instance.pod.split_once('.') {
+        super::jobs::run_spec(ctx.c, run)?
+    } else {
+        None
+    };
     for (variable, name) in app.into_iter().flat_map(|app| &app.secrets) {
-        let version = if job {
+        let version = if let Some(number) = run_spec
+            .as_ref()
+            .and_then(|spec| spec.secret_versions.get(name))
+        {
+            Some(Version {
+                name: name.clone(),
+                number: *number,
+            })
+        } else if job {
             current_version(ctx.c, name)?
         } else {
             pod_version(ctx.c, instance, generation, name)?
@@ -712,6 +736,23 @@ pub(super) fn pin_assignment(
         if let Some(version) = version {
             pins.environment.insert(variable.clone(), version);
         }
+    }
+    pins.files = files.clone();
+    for value in files.values() {
+        let crate::v2::wire::EnvValue::Secret(binding) = value else {
+            continue;
+        };
+        let name = &binding.secret;
+        let number = if job {
+            run_spec
+                .as_ref()
+                .and_then(|spec| spec.secret_versions.get(name))
+                .copied()
+        } else {
+            pod_version(ctx.c, instance, generation, name)?.map(|v| v.number)
+        }
+        .ok_or_else(|| Error::invalid("missing file secret version for allocation"))?;
+        pins.file_versions.insert(name.clone(), number);
     }
     for row in db::list_kind(ctx.c, Kind::Registry)? {
         let registry: Registry = db::typed(&row)?;
@@ -728,7 +769,7 @@ pub(super) fn pin_assignment(
             break;
         }
     }
-    if pins.environment.is_empty() && pins.registry.is_none() {
+    if pins.environment.is_empty() && pins.files.is_empty() && pins.registry.is_none() {
         return Ok(());
     }
     ctx.c.prepare_cached(
@@ -737,13 +778,15 @@ pub(super) fn pin_assignment(
     Ok(())
 }
 
-pub(crate) fn pin_versions(spec: &str) -> Result<BTreeMap<String, u64>> {
+pub(crate) fn pin_versions(spec: &str, pod: &mut Pod) -> Result<BTreeMap<String, u64>> {
     let pins: AssignmentPins = serde_json::from_str(spec)?;
+    pod.files = pins.files;
     let mut versions: BTreeMap<_, _> = pins
         .environment
         .into_values()
         .map(|version| (version.name, version.number))
         .collect();
+    versions.extend(pins.file_versions);
     if let Some(registry) = pins.registry {
         versions
             .entry(registry.password.name)
@@ -788,10 +831,15 @@ impl StateReader {
             // P8: a handler attempt's NCA_EVENT, NCA_ENDPOINT and NCA_API_KEY.
             let mut secrets = WorkerSecrets {
                 environment: super::handlers::run_environment(tx, &assignment.instance, &machine, key)?,
+                files: BTreeMap::new(),
                 registry: None,
             };
             let Some(pins) = pins else { return Ok(secrets); };
             let pins: AssignmentPins = serde_json::from_str(&pins)?;
+            for (name, number) in pins.file_versions {
+                let value = open(tx, key, &Version { name: name.clone(), number })?;
+                secrets.files.insert(name, value);
+            }
             for (variable, version) in pins.environment {
                 // P8: the NCA_* variables of a handler attempt win over its own secret env.
                 if !secrets.environment.contains_key(&variable) {

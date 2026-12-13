@@ -1,7 +1,7 @@
 """Benchmark P4 (plans/1.0.0.md, "Unattended run", Benchmarks): admin API latency on the live
-cluster. 200 sequential `GET /v2/cluster/status` and 200 sequential `PUT /v2/apps/bench` of the
+cluster. 200 sequential `GET /v3/cluster/status` and 200 sequential `POST /v3/deploy` of the
 same small app over one keep-alive HTTPS connection, with the API key as the bearer and TLS that
-trusts only the CA inside the key (admin API v2). Prints `bench:` lines; exit 1 when a p99 is
+trusts only the CA inside the key (admin API v3). Prints `bench:` lines; exit 1 when a p99 is
 1 s or more, or when a request failed.
 
   NCA_API_KEY=nca_v1... python3 bench.py HOST:PORT
@@ -18,10 +18,12 @@ import time
 import uuid
 
 N = 200
-# The same body each time: after the first deploy an identical declaration is a no-op (v2.md
-# section 8), so the 200 writes roll nothing out. Scale 0: no pod runs.
+# The same body each time: after the first deploy an identical declaration is a no-op, so the 200 writes roll nothing out. Scale 0: no pod runs.
 BODY = json.dumps(
-    {"id": "bench", "pod_spec": {"image": "busybox:stable", "cpu": 0.01, "memory": 6291456}, "scale": 0}
+    {"resources": [{"kind": "app", "spec": {
+        "id": "bench", "image": "busybox:stable", "reserved_cpu": 0.01,
+        "reserved_memory": 6291456, "scale": 0,
+    }}]}
 ).encode()
 
 
@@ -43,7 +45,7 @@ def key_ca(key):
 def run(conn, method, path, body, key):
     times, errors = [], 0
     for _ in range(N):
-        headers = {"Authorization": "Bearer " + key, "X-NCA-API-Version": "2"}
+        headers = {"Authorization": "Bearer " + key, "X-NCA-API-Version": "3"}
         if body is not None:
             headers["Content-Type"] = "application/json"
             headers["Idempotency-Key"] = uuid.uuid4().hex
@@ -65,14 +67,12 @@ def main():
     host, port = sys.argv[1].rsplit(":", 1)
     key = os.environ["NCA_API_KEY"]
     ctx = ssl.create_default_context(cadata=key_ca(key))
-    # The CA is verified; the machine certificate's names are not part of this measurement.
-    ctx.check_hostname = False
     conn = http.client.HTTPSConnection(host, int(port), context=ctx, timeout=10)
     worst = 0.0
     failed = 0
     for name, method, path, body in (
-        ("get_cluster_status", "GET", "/v2/cluster/status", None),
-        ("put_app", "PUT", "/v2/apps/bench", BODY),
+        ("get_cluster_status", "GET", "/v3/cluster/status", None),
+        ("deploy_app", "POST", "/v3/deploy", BODY),
     ):
         times, errors = run(conn, method, path, body, key)
         p50, p99 = pct(times, 0.50) * 1000, pct(times, 0.99) * 1000

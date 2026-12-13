@@ -23,6 +23,7 @@ on:
           - standard
           - install-smoke
           - review-format
+          - review-v3
           - review-daemon-core
           - review-daemon-replay
           - review-daemon-ops
@@ -125,6 +126,49 @@ jobs:
           path: ${{ runner.temp }}/rustfmt.patch
           if-no-files-found: warn
 
+  review-v3:
+    if: inputs.suite == 'review-v3'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the current and historical freezes
+        run: |
+          python3 docs/testing/1.2.0/check.py
+          python3 docs/testing/daemon/helpers/shared/check_rubrics.py --frozen
+      - name: Install the pinned toolchain
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --component rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Prepare offline fixtures and check formatting
+        working-directory: daemon
+        run: |
+          cargo fmt --all -- --check
+          cargo fetch --locked
+      - name: Check workload lifecycle, resource use and failover on three voters
+        run: |
+          set -o pipefail
+          base=docs/testing/1.2.0/daemon/helpers
+          cargo test --manifest-path daemon/Cargo.toml --offline --locked --jobs 2 \
+            --features integration-faults --test v3_placement -- --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/v3-placement.log"
+          bash "$base/storage/VVOL-003/run-clock.sh" 2>&1 | tee "$RUNNER_TEMP/v3-volume.log"
+          bash "$base/lifecycle/run-clock.sh" 2>&1 | tee "$RUNNER_TEMP/v3-activation.log"
+          bash "$base/jobs/VRUN-002/run-clock.sh" 2>&1 | tee "$RUNNER_TEMP/v3-jobs.log"
+          bash "$base/resource_management/VPOD-004/run.sh" 2>&1 | tee "$RUNNER_TEMP/v3-scale-meter.log"
+      - name: Collect v3 integration traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v3-integration
+          path: ${{ runner.temp }}/v3-*.log
+          if-no-files-found: warn
+
   test:
     if: inputs.suite == 'standard' || inputs.suite == ''
     runs-on: ubuntu-24.04
@@ -132,6 +176,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      - name: Verify the 1.2.0 rubric freeze and evidence ledger
+        run: python3 docs/testing/1.2.0/check.py
       - name: Install the pinned toolchain
         run: |
           channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
@@ -237,7 +283,7 @@ jobs:
       - name: COR-007, deploy one app, pod ready within 60 s
         run: |
           cat > "$RUNNER_TEMP/smoke.json" <<'EOF'
-          {"id": "smoke", "pod_spec": {"image": "nginx:stable-alpine", "port": 80, "health": "/"}, "scale": 1}
+          {"resources":[{"kind":"app","spec":{"id":"smoke","image":"nginx:stable-alpine","port":80,"health":"/","scale":1}}]}
           EOF
           python3 scripts/ci/cor007_check.py deploy
           sudo nca app status smoke

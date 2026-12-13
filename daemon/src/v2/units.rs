@@ -109,8 +109,11 @@ pub fn cpu_to_milli(cores: f64) -> Result<u64> {
     if !cores.is_finite() || cores <= 0.0 {
         return Err(Error::invalid("must be greater than 0"));
     }
+    if cores > 1e12 {
+        return Err(Error::invalid("CPU exceeds 10^12 cores"));
+    }
     let milli = (cores * 1000.0).round();
-    if (cores * 1000.0 - milli).abs() > 1e-6 || milli < 1.0 || milli > u64::MAX as f64 {
+    if milli < 1.0 || milli / 1000.0 != cores {
         return Err(Error::invalid("must be a multiple of 0.001"));
     }
     Ok(milli as u64)

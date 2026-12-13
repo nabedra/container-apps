@@ -1,0 +1,190 @@
+{
+  "immutable_tables": {
+    "allocation": {
+      "rows": 1,
+      "sha256": "bb0f2bbfd5b8c8178a751e01d9d6f2f48c159237895118202e32d94b217fe928"
+    },
+    "allocation_extra": {
+      "rows": 1,
+      "sha256": "236ad5d632758b44f53dbf04623f9eecd07b27274857cc310b9dce458ba6ed47"
+    },
+    "allocation_secret_pins": {
+      "rows": 1,
+      "sha256": "38098fd2bc9c843ce68c58a24837432c00eef09ef3c79785366a9428eabb8dd1"
+    },
+    "deployment": {
+      "rows": 6,
+      "sha256": "59c3ca1639ae6ce416b17f3eecf64254c11cdc296c458d369fea3a109d2167fa"
+    },
+    "event": {
+      "rows": 49,
+      "sha256": "49fcf268744167e17a1b930f8367db58db2d4b02d90f5036a7d773a8af633534"
+    },
+    "generation_digest": {
+      "rows": 3,
+      "sha256": "96da0978c7be0729dfcde1424222c703542f1e91ddbdce9afbee45f5e0d4d56b"
+    },
+    "handler_cursor": {
+      "rows": 1,
+      "sha256": "c5cf006419d96b6bc5fbeccd41ba0e6a3fd897605a80514ac98f68f2ac44d82a"
+    },
+    "handler_delivery": {
+      "rows": 2,
+      "sha256": "a78e651112bbfc4703f9d24b542c3448b06fcc4a93bcbf3a7ac11055cf1d2774"
+    },
+    "idempotency": {
+      "rows": 25,
+      "sha256": "016b542397b0528597a950b7500d4b4e4312e789cca119a51bce6e4925ca6a18"
+    },
+    "job_attempt": {
+      "rows": 5,
+      "sha256": "ea24bdb8dc726adf0d01e2e0913d99d57a14d54afd1d6ec409b8ee826e1eb7e3"
+    },
+    "job_run": {
+      "rows": 5,
+      "sha256": "1ecbeb888cd8cc661fe92687fe4199e8547c4611c34fe01bf6dc12c6579ea908"
+    },
+    "machine": {
+      "rows": 4,
+      "sha256": "3f35eb62e33fcdef1b1346300c11248ca5b954cc70759fc2327f9ef66b4163d9"
+    },
+    "machine_identity": {
+      "rows": 4,
+      "sha256": "3a050ade4d217b874d259e2f418355fe6a31c622d1676579851b83f066d72bc5"
+    },
+    "machine_overlay": {
+      "rows": 4,
+      "sha256": "b9e23d7b9353b08b6426f1ead5fc1e24cc475390c85bc8dad1d4c5198a7114bc"
+    },
+    "observed_volume": {
+      "rows": 1,
+      "sha256": "1161054989d89220f657b88fad933f24a3411354e21b4fc10f612431a1dfd678"
+    },
+    "pinned_secret": {
+      "rows": 1,
+      "sha256": "acf24474011ff96afa19c5ece07a209eecbe7a59d88c6706906ece7557e8bf59"
+    },
+    "revision_v2": {
+      "rows": 8,
+      "sha256": "c28c3fcbcdfd42cd8d8f163334d2e67eaecb86d92b00610327a6e711d98b47dd"
+    },
+    "run": {
+      "rows": 4,
+      "sha256": "f32132a69364ecd409442873d529cee007d0aec6dbcfbc29ec303ad040a75a66"
+    },
+    "secret": {
+      "rows": 1,
+      "sha256": "7ef6b3feb671e78e990b09c4698a255efefa139a6f2c38cd8cd33661343895a9"
+    },
+    "secret_meta": {
+      "rows": 1,
+      "sha256": "1d29df614ee0f9127232196f45b295de3a89e58d5078134a38a8e2c09e3cf9e6"
+    },
+    "secret_version": {
+      "rows": 1,
+      "sha256": "a1fa2e7967cdb37a0b2fd00c851517c10f71dc75cbb07a738b6484e0c69f1fa9"
+    },
+    "secret_version_floor": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "token": {
+      "rows": 6,
+      "sha256": "f46722af7e5f9eda62bcac9fd0e1770d070a90de52e00ad90a32b737b7ed0525"
+    },
+    "usage_days": {
+      "rows": 2,
+      "sha256": "5734316a0c0f77bbb6890905ff934ffd30fced3a786b8801343a122c6c452534"
+    },
+    "usage_meter": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "usage_report": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "usage_run": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "usage_volume": {
+      "rows": 3,
+      "sha256": "f9ef4c07daf1244f088d1b14daad3b8b660d72ce83e20097256a934bef64fd69"
+    },
+    "usage_volume_bytes": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "volume_home": {
+      "rows": 1,
+      "sha256": "9cfaed78cba13ecf86b0d61cdd558c96e3cd0474b4657fbb8f3bca576038c3d6"
+    },
+    "volume_v2": {
+      "rows": 2,
+      "sha256": "58d2665b7abb10cb39c396eef3beaa9d25a3495971fefec656ae1fce9c6aad37"
+    },
+    "webhook_cursor": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "webhook_dead_letter": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "webhook_delivery": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "legacy_cron_runs": 2,
+  "legacy_event_head": 49,
+  "legacy_handler_runs": 2,
+  "legacy_run_ids": [
+    "hr-6d39ec1d2118c50a",
+    "hr-bb51087f776568ef",
+    "r-5fca34297fde092e",
+    "r-dab4f1ea991a474e"
+  ],
+  "old_apps_without_runtime_limit": [
+    "app/external",
+    "app/local",
+    "app/stopped"
+  ],
+  "secret_versions": 1,
+  "snapshots": {
+    "m1": "099f637a728cc1685a4736c3ea53873fc2f9bfb621062b7aeb1c720fabffcfb4",
+    "m2": "9c420dde6bf9046285fd086606e4757ac6cd03531209df888478924c3c62d3c8",
+    "m4": "9c420dde6bf9046285fd086606e4757ac6cd03531209df888478924c3c62d3c8"
+  },
+  "usage": [
+    {
+      "kind": "volume",
+      "resource": "local/disk",
+      "totals": {
+        "cpu_burst_core_ms": 0,
+        "cpu_reserved_core_ms": 0,
+        "cpu_used_core_ms": 0,
+        "disk_mib_ms": 9689664,
+        "memory_burst_mib_ms": 0,
+        "memory_reserved_mib_ms": 0,
+        "memory_used_mib_ms": 0,
+        "pod_ms": 0
+      }
+    },
+    {
+      "kind": "volume",
+      "resource": "retained/disk",
+      "totals": {
+        "cpu_burst_core_ms": 0,
+        "cpu_reserved_core_ms": 0,
+        "cpu_used_core_ms": 0,
+        "disk_mib_ms": 9629568,
+        "memory_burst_mib_ms": 0,
+        "memory_reserved_mib_ms": 0,
+        "memory_used_mib_ms": 0,
+        "pod_ms": 0
+      }
+    }
+  ]
+}

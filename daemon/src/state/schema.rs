@@ -168,6 +168,19 @@ CREATE TABLE IF NOT EXISTS run (id TEXT PRIMARY KEY, app TEXT NOT NULL, job TEXT
                          -- every attempt runs, whatever is deployed after the run was created
                          spec TEXT);
 CREATE INDEX IF NOT EXISTS run_by_cron ON run (cron, done);
+CREATE TABLE IF NOT EXISTS run_trigger (
+    id TEXT PRIMARY KEY REFERENCES run(id) ON DELETE CASCADE,
+    job TEXT NOT NULL, incarnation INTEGER NOT NULL, event_seq INTEGER, event TEXT, ancestry TEXT,
+    family TEXT, subject TEXT, retry_at INTEGER, authority_term INTEGER, dispatched INTEGER
+);
+CREATE UNIQUE INDEX IF NOT EXISTS event_job_once ON run_trigger(job, incarnation, event_seq)
+    WHERE event_seq IS NOT NULL;
+CREATE INDEX IF NOT EXISTS event_family_order ON run_trigger(family,job,event_seq);
+CREATE TABLE IF NOT EXISTS attempt_history (
+    id TEXT REFERENCES run(id) ON DELETE CASCADE, attempt INTEGER,
+    created_at INTEGER NOT NULL, finished_at INTEGER, message TEXT, exit_code INTEGER,
+    PRIMARY KEY (id,attempt)
+);
 -- (1.1.0, P4) The public CronRun of a run of a v2 cron (`state/decl_cron.rs`); `run` keeps the engine side.
 CREATE TABLE IF NOT EXISTS cron_run (id TEXT PRIMARY KEY, cron_id TEXT NOT NULL, revision INTEGER NOT NULL,
                          state TEXT NOT NULL, attempt INTEGER NOT NULL, created_at INTEGER NOT NULL,
@@ -193,9 +206,20 @@ CREATE TABLE IF NOT EXISTS webhook_dead_letter (webhook TEXT, seq INTEGER, attem
 -- extend here: P2 (declarations and history)
 CREATE TABLE IF NOT EXISTS app_decl (app TEXT PRIMARY KEY, incarnation INTEGER NOT NULL, declared TEXT NOT NULL,
                          normalized_hash BLOB NOT NULL, resolved_images TEXT NOT NULL, revision INTEGER NOT NULL);
+-- The effective limit may be explicitly unlimited even when the declaration is finite.
+CREATE TABLE IF NOT EXISTS app_activation (
+    app TEXT PRIMARY KEY, activation INTEGER NOT NULL, max_runtime INTEGER,
+    overridden INTEGER NOT NULL, started_at INTEGER, expires_at INTEGER,
+    stopped INTEGER NOT NULL, reason TEXT
+);
+CREATE INDEX IF NOT EXISTS app_expiries ON app_activation(expires_at)
+    WHERE stopped = 0 AND expires_at IS NOT NULL;
 -- kind: connection | cron | webhook | prices
 CREATE TABLE IF NOT EXISTS decl (kind TEXT, id TEXT, declared TEXT NOT NULL, normalized_hash BLOB NOT NULL,
                          resolved_images TEXT NOT NULL DEFAULT '{}', revision INTEGER NOT NULL, PRIMARY KEY (kind, id));
+CREATE TABLE IF NOT EXISTS job_identity (id TEXT PRIMARY KEY, incarnation INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS infrastructure_declarations ON decl(kind,id)
+    WHERE json_extract(declared,'$.infrastructure')=1;
 CREATE TABLE IF NOT EXISTS revision_v2 (kind TEXT, resource_id TEXT, revision INTEGER, spec TEXT NOT NULL,
                          resolved_images TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (kind, resource_id, revision));
 -- targets: [{app, incarnation, generation}]
@@ -206,6 +230,18 @@ CREATE TABLE IF NOT EXISTS rollout_state (app TEXT, pod TEXT, generation INTEGER
                          message TEXT, since INTEGER NOT NULL, PRIMARY KEY (app, pod, generation));
 -- What a machine last reported about one placed pod (`state::rollout::PodDetail`); times in ms.
 -- One row per copy (`allocated_at` names it).
+CREATE TABLE IF NOT EXISTS allocation_ports (
+    instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL,
+    ports TEXT NOT NULL,
+    PRIMARY KEY (instance, generation, allocated_at),
+    FOREIGN KEY (instance, generation, allocated_at)
+        REFERENCES allocation (instance, generation, allocated_at) ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS allocation_limits (
+    instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL,
+    max_cpu REAL NOT NULL, max_memory INTEGER NOT NULL,
+    PRIMARY KEY (instance, generation, allocated_at),
+    FOREIGN KEY (instance, generation, allocated_at)
+        REFERENCES allocation (instance, generation, allocated_at) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS pod_detail (instance TEXT NOT NULL, generation INTEGER NOT NULL,
                          allocated_at INTEGER NOT NULL,
                          created_at INTEGER NOT NULL, status TEXT, message TEXT,
@@ -294,6 +330,19 @@ CREATE TABLE IF NOT EXISTS volume_v2 (volume_id TEXT PRIMARY KEY, app TEXT NOT N
                          force INTEGER NOT NULL DEFAULT 0, target_size INTEGER, labels TEXT NOT NULL DEFAULT '{}',
                          UNIQUE (app, name, slot));
 CREATE INDEX IF NOT EXISTS volume_v2_by_machine ON volume_v2 (machine);
+-- The original target and terminal digest outlive the event log and the disk itself.
+CREATE TABLE IF NOT EXISTS volume_operation (
+    request_id TEXT PRIMARY KEY, volume_id TEXT NOT NULL, op TEXT NOT NULL,
+    target TEXT NOT NULL, receipt TEXT, current INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS current_volume_operation ON volume_operation(volume_id) WHERE current=1;
+CREATE TABLE IF NOT EXISTS local_disk (
+    volume_id TEXT PRIMARY KEY, instance TEXT NOT NULL, app TEXT NOT NULL, name TEXT NOT NULL,
+    incarnation INTEGER NOT NULL, machine TEXT NOT NULL, zone TEXT, removed_at INTEGER, deleting INTEGER NOT NULL DEFAULT 0,
+    legacy_path INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(instance,app,name)
+);
+CREATE INDEX IF NOT EXISTS local_disk_by_machine ON local_disk(machine,deleting);
 -- Deleted volumes, so a late answer is `applied: false` rather than `404` (kept 7 days).
 CREATE TABLE IF NOT EXISTS volume_gone (volume_id TEXT PRIMARY KEY, at INTEGER NOT NULL);
 -- extend here: P10 (usage, plan cluster/usage.md; price sheet)
@@ -350,6 +399,7 @@ CREATE TABLE IF NOT EXISTS pending_report (instance TEXT PRIMARY KEY, generation
                          body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS pending_pod_start (
     instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL,
+    started_at INTEGER,
     PRIMARY KEY (instance, generation, allocated_at)
 );
 CREATE TABLE IF NOT EXISTS armed_pod_restart (
@@ -365,6 +415,10 @@ CREATE TABLE IF NOT EXISTS closing_volume_container (id TEXT PRIMARY KEY, body T
 -- D: when this machine began the stop grace of a container it is stopping (Unix ms): a daemon
 -- restart resumes the stop with what is left of the grace instead of starting it again
 CREATE TABLE IF NOT EXISTS stop_began (container TEXT PRIMARY KEY, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS stop_grace (
+    container TEXT PRIMARY KEY REFERENCES stop_began(container) ON DELETE CASCADE,
+    duration_ms INTEGER NOT NULL
+);
 -- F: daemon-scope events (daemon.*) and webhooks; cursor is over local_event.seq
 CREATE TABLE IF NOT EXISTS local_event (seq INTEGER PRIMARY KEY, type TEXT NOT NULL, ts INTEGER NOT NULL,
                          data TEXT NOT NULL);

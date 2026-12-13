@@ -57,8 +57,14 @@ pub(crate) fn cluster_revision(c: &Connection) -> Result<u64> {
 
 /// Bumps the cluster revision and returns the new value. Packages committing other
 /// declarative changes (connections, crons, webhooks, prices) call this once per command.
-pub(crate) fn bump_cluster_revision(c: &Connection) -> Result<u64> {
-    next_meta(c, "cluster_revision")
+pub(crate) fn bump_cluster_revision(ctx: &Ctx<'_>) -> Result<u64> {
+    if let Some(batch) = &ctx.batch {
+        let current = cluster_revision(ctx.c)?;
+        if current > batch.base {
+            return Ok(current);
+        }
+    }
+    next_meta(ctx.c, "cluster_revision")
 }
 
 fn next_meta(c: &Connection, key: &str) -> Result<u64> {
@@ -164,7 +170,7 @@ pub(crate) fn list_decls(
     Ok(out)
 }
 
-fn write_decl(c: &Connection, row: &AppDeclRow) -> Result<()> {
+pub(super) fn write_decl(c: &Connection, row: &AppDeclRow) -> Result<()> {
     c.execute(
         "INSERT INTO app_decl (app, incarnation, declared, normalized_hash, resolved_images, revision)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6)
@@ -317,6 +323,11 @@ pub(crate) fn record_deployment(
     revision: u64,
     targets: &[DeploymentTarget],
 ) -> Result<String> {
+    if let Some(batch) = &ctx.batch {
+        batch.targets.borrow_mut().extend_from_slice(targets);
+        // This sub-result is consumed only by the batch. The outer call allocates the ID.
+        return Ok(String::new());
+    }
     let seq = next_meta(ctx.c, "deployment_seq")?;
     ctx.c.execute(
         "INSERT INTO deployment (seq, kind, resource_id, revision, targets, created_at)
@@ -355,7 +366,12 @@ fn stopped_flag(row: &ResourceRow) -> bool {
 /// waiting for their replacement add one pending pod while no surge is under way, and none
 /// while one is; a stateful slot is replaced in place (stop, then start) and waits for its old
 /// copy to be gone, after which it has no allocation and counts like any empty slot.
-fn pending_pods(allocs: &[AllocationRecord], generation: u64, wanted: u32, stateful: bool) -> u32 {
+pub(super) fn pending_pods(
+    allocs: &[AllocationRecord],
+    generation: u64,
+    wanted: u32,
+    stateful: bool,
+) -> u32 {
     let mut rows: BTreeMap<u32, Vec<&AllocationRecord>> = BTreeMap::new();
     for a in allocs {
         rows.entry(a.instance.ordinal).or_default().push(a);
@@ -384,6 +400,7 @@ fn pending_pods(allocs: &[AllocationRecord], generation: u64, wanted: u32, state
 pub(crate) fn target_status(
     c: &Connection,
     t: &DeploymentTarget,
+    now: Millis,
 ) -> Result<(wire::AppStatus, wire::DeploymentState, Option<String>)> {
     use wire::DeploymentState as S;
     let decl = load_decl(c, &t.app)?;
@@ -418,6 +435,10 @@ pub(crate) fn target_status(
         .filter(counted)
         .filter(|a| a.status == CommittedStatus::Ready)
         .count();
+    // Portless replicas have no probe to distinguish a running worker from a
+    // crash loop between exits. Keep the process visible as running, but wait
+    // for the same continuous healthy interval used for a surge hand-off.
+    let stabilize = pod.as_ref().is_some_and(|p| p.ports.is_empty());
     let mut ready_slots = BTreeSet::new();
     let mut placed_slots = BTreeSet::new();
     let mut older_left = false;
@@ -436,6 +457,13 @@ pub(crate) fn target_status(
         if a.generation == t.generation && a.state == AllocationState::Active {
             placed_slots.insert(a.instance.ordinal);
             if a.status == CommittedStatus::Ready && a.instance.ordinal < wanted {
+                if stabilize {
+                    let detail =
+                        super::rollout::detail_at(c, &a.instance, a.generation, a.allocated_at)?;
+                    if !super::rollout::PodDetail::held(detail.as_ref(), now) {
+                        continue;
+                    }
+                }
                 ready_slots.insert(a.instance.ordinal);
                 if live {
                     live_slots.insert(a.instance.ordinal);
@@ -444,8 +472,13 @@ pub(crate) fn target_status(
         }
     }
     let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+    let activation = super::activation::load(c, &t.app)?.unwrap_or_default();
     let mut status = wire::AppStatus {
         app_id: t.app.clone(),
+        max_runtime: activation.max_runtime,
+        started_at: activation.started_at,
+        expires_at: activation.expires_at,
+        reason: activation.reason,
         revision: decl.as_ref().map(|d| d.revision).unwrap_or(0),
         // The deployment's own generation (v2.md §10.2); for `apps.status` the current one.
         generation: t.generation,
@@ -474,8 +507,8 @@ pub(crate) fn target_status(
                 t.generation
             )),
         )
-    } else if stopped {
-        (S::Stopped, Some("app is stopped".to_string()))
+    } else if stopped || t.activation.is_some_and(|id| id != activation.id) {
+        (S::Stopped, Some("app activation stopped".to_string()))
     } else if let Some((_, message)) = failed.filter(|(s, _)| s == "failed") {
         (
             S::Failed,
@@ -559,9 +592,10 @@ pub(crate) fn target_status(
                 let current = DeploymentTarget {
                     app: t.app.clone(),
                     incarnation: d.incarnation,
+                    activation: None,
                     generation,
                 };
-                let (now, _, _) = target_status(c, &current)?;
+                let (now, _, _) = target_status(c, &current, now)?;
                 (now.state, now.message)
             }
             None => (S::Ready, Some("app was removed".to_string())),
@@ -576,6 +610,7 @@ pub(crate) fn deployment_status(
     c: &Connection,
     seq: u64,
     not_before: Millis,
+    now: Millis,
 ) -> Result<Option<wire::DeploymentStatus>> {
     use wire::DeploymentState as S;
     let row: Option<(String, i64, String, i64)> = c
@@ -596,7 +631,7 @@ pub(crate) fn deployment_status(
     let mut apps = Vec::with_capacity(targets.len());
     let mut states = Vec::with_capacity(targets.len());
     for t in &targets {
-        let (status, state, message) = target_status(c, t)?;
+        let (status, state, message) = target_status(c, t, now)?;
         apps.push(status);
         states.push((t.app.clone(), state, message));
     }
@@ -669,7 +704,7 @@ impl Candidate {
 
 /// The no-op hash (v2.md §8 step 7): the canonical normalized declaration plus the canonical
 /// image -> pinned reference map. Platforms are registry facts of the digest, not part of it.
-fn effective_hash(declared: &Value, pins: &StoredPins) -> Vec<u8> {
+pub(super) fn effective_hash(declared: &Value, pins: &StoredPins) -> Vec<u8> {
     let images = serde_json::to_value(plain_images(pins)).unwrap_or(Value::Null);
     let mut ctx = ring::digest::Context::new(&ring::digest::SHA256);
     ctx.update(&crate::v2::normalize::canonical_bytes(declared));
@@ -769,19 +804,13 @@ fn commit(ctx: &Ctx<'_>, kind: &str, current: u64, candidates: Vec<Candidate>) -
     validate_state(ctx, &candidates)?;
     let any_changed = candidates.iter().any(Candidate::changed);
     let revision = if any_changed {
-        bump_cluster_revision(ctx.c)?
+        bump_cluster_revision(ctx)?
     } else {
         current
     };
     let mut targets = Vec::with_capacity(candidates.len());
     let mut changes = Vec::new();
     let mut actions = Vec::with_capacity(candidates.len());
-    // P7: the volume handlers this command deploys decide a new persistent volume's backing.
-    let batch_handlers: Vec<&wire::HandlerDecl> = candidates
-        .iter()
-        .filter(|c| c.changed())
-        .flat_map(|c| c.spec.handlers.iter())
-        .collect();
     for cand in &candidates {
         if !cand.changed() {
             let stored = cand
@@ -789,10 +818,13 @@ fn commit(ctx: &Ctx<'_>, kind: &str, current: u64, candidates: Vec<Candidate>) -
                 .as_ref()
                 .ok_or_else(|| Error::internal("no stored app"))?;
             // P7: a redeploy, even an unchanged one, retries the app's failed volumes.
-            super::volumes_v2::retry_failed(ctx, &cand.id)?;
+            if ctx.batch.is_none() {
+                super::volumes_v2::retry_failed(ctx, &cand.id)?;
+            }
             targets.push(DeploymentTarget {
                 app: cand.id.clone(),
                 incarnation: stored.incarnation,
+                activation: super::activation::load(ctx.c, &cand.id)?.map(|a| a.id),
                 generation: pod_generation(ctx.c, &cand.id)?,
             });
             actions.push(wire::DeploymentAction::Unchanged);
@@ -817,14 +849,7 @@ fn commit(ctx: &Ctx<'_>, kind: &str, current: u64, candidates: Vec<Candidate>) -
                 revision,
             },
         )?;
-        let m = materialize_app(
-            ctx,
-            &cand.id,
-            &cand.spec,
-            &cand.pins,
-            before.as_ref(),
-            &batch_handlers,
-        )?;
+        let m = materialize_app(ctx, &cand.id, &cand.spec, &cand.pins, before.as_ref())?;
         append_revision(ctx, "app", &cand.id, revision, &cand.declared, &cand.pins)?;
         let after_images = plain_images(&cand.pins);
         let before_images = cand
@@ -870,6 +895,7 @@ fn commit(ctx: &Ctx<'_>, kind: &str, current: u64, candidates: Vec<Candidate>) -
         targets.push(DeploymentTarget {
             app: cand.id.clone(),
             incarnation,
+            activation: super::activation::load(ctx.c, &cand.id)?.map(|a| a.id),
             generation: m.generation,
         });
     }
@@ -893,6 +919,9 @@ fn commit(ctx: &Ctx<'_>, kind: &str, current: u64, candidates: Vec<Candidate>) -
     };
     // P8: new handlers start after this deploy's own events.
     super::handlers::handlers_deployed(ctx)?;
+    if ctx.batch.is_none() {
+        super::batch::public_changes(&mut changes);
+    }
     let id = record_deployment(ctx, kind, &resource_id, revision, &targets)?;
     deployment_outcome(wire::Deployment {
         id,
@@ -1072,10 +1101,7 @@ fn route_taken(cand: &Candidate, j: usize, r: &wire::Route, owner: &str) -> Erro
     .with_path(path)
 }
 
-/// Call site for the volumes package (P7): a `shared` volume needs a volume handler at commit
-/// (some app, this batch included, with a handler matching `volume.create`, or a webhook
-/// subscribed to it); otherwise `invalid` at `<prefix>volumes["<path>"].type`. `apps` are the
-/// changed apps of this command (their new declarations), `prefixes` their §5 path prefixes.
+/// External coverage is checked against the entire final graph in responders.rs.
 /// Against the stored volume rows (declared or retained): the same type, never smaller, and a
 /// local persistent volume grows only if every machine storing one of its slots has the
 /// growth free (EDGE-024, `conflict` naming the machine, the needed and the free size).
@@ -1105,6 +1131,7 @@ fn check_shared_volume_handlers(
                 continue;
             };
             let kept_kind = match kept.kind {
+                VolumeType::Persistent if kept.driver.name == "local" => wire::VolumeType::Local,
                 VolumeType::Persistent => wire::VolumeType::Persistent,
                 VolumeType::Shared => wire::VolumeType::Shared,
                 VolumeType::Ephemeral | VolumeType::Memory => wire::VolumeType::Ephemeral,
@@ -1168,51 +1195,6 @@ fn check_shared_volume_handlers(
                 .with_path(path),
             );
         }
-    }
-    let shared: Vec<(usize, &String)> = apps
-        .iter()
-        .enumerate()
-        .flat_map(|(i, (_, a))| {
-            a.volumes
-                .iter()
-                .filter(|(_, v)| v.kind == wire::VolumeType::Shared)
-                .map(move |(p, _)| (i, p))
-        })
-        .collect();
-    let Some(&(i, path)) = shared.first() else {
-        return Ok(());
-    };
-    // The handlers as they are after this command: the batch's own, and the committed ones
-    // of apps this command does not redeploy.
-    let batch: Vec<&wire::HandlerDecl> = apps.iter().flat_map(|(_, a)| a.handlers.iter()).collect();
-    let matches = |e: &str| e == "volume.create" || e == "volume.*";
-    let mut handled = batch.iter().any(|h| matches(&h.event));
-    if !handled {
-        let mut st = ctx.c.prepare_cached(
-            "SELECT DISTINCT app FROM handler WHERE event IN ('volume.create', 'volume.*')",
-        )?;
-        let owners = st
-            .query_map([], |r| r.get::<_, String>(0))?
-            .collect::<rusqlite::Result<Vec<String>>>()?;
-        handled = owners
-            .iter()
-            .any(|o| !apps.iter().any(|(id, _)| *id == o.as_str()));
-    }
-    if !handled {
-        handled = ctx.c.query_row(
-            "SELECT EXISTS(SELECT 1 FROM decl WHERE kind = 'webhook' AND EXISTS (
-               SELECT 1 FROM json_each(declared, '$.events')
-               WHERE value IN ('volume.create', 'volume.*')))",
-            [],
-            |r| r.get(0),
-        )?;
-    }
-    if !handled {
-        first.offer(Error::invalid_at(
-            at(i, path, "type"),
-            "a shared volume needs a volume handler: deploy an app with a handler for \
-             volume.create (or volume.*), or a webhook subscribed to it",
-        ));
     }
     Ok(())
 }
@@ -1381,7 +1363,9 @@ fn plain_env(spec: &wire::PodSpec, with_ports: bool) -> Env {
         }
     }
     if with_ports {
-        env.insert("PORT".into(), spec.port.to_string());
+        if spec.port != 0 {
+            env.insert("PORT".into(), spec.port.to_string());
+        }
         if let Some(m) = spec.metrics_port {
             env.insert("METRICS_PORT".into(), m.to_string());
         }
@@ -1511,28 +1495,6 @@ fn replicas(scale: Option<&wire::Scale>, current: Option<u32>) -> u32 {
     }
 }
 
-/// Whether some app (committed `handler` rows, or `batch`) handles `volume.create`.
-fn volume_handler_exists(c: &Connection, batch: &[&wire::HandlerDecl]) -> Result<bool> {
-    let matches = |e: &str| e == "volume.create" || e == "volume.*";
-    if batch.iter().any(|h| matches(&h.event)) {
-        return Ok(true);
-    }
-    let n: i64 = c.query_row(
-        "SELECT COUNT(*) FROM handler WHERE event IN ('volume.create', 'volume.*')",
-        [],
-        |r| r.get(0),
-    )?;
-    // extend here: P5/P7 (a cluster webhook subscribed to `volume.create` also counts)
-    let webhooks: i64 = c.query_row(
-        "SELECT COUNT(*) FROM decl WHERE kind = 'webhook' AND EXISTS (
-           SELECT 1 FROM json_each(declared, '$.events')
-           WHERE value IN ('volume.create', 'volume.*'))",
-        [],
-        |r| r.get(0),
-    )?;
-    Ok(n > 0 || webhooks > 0)
-}
-
 /// Writes one resource row with the 1.0.0 generation rule for non-pod rows (+1 on change).
 fn upsert_row(ctx: &Ctx<'_>, kind: Kind, app: &str, name: &str, spec: &Value) -> Result<()> {
     let generation = match db::get_resource(ctx.c, kind, app, name)? {
@@ -1553,7 +1515,6 @@ pub(crate) fn materialize_app(
     app: &wire::App,
     pins: &StoredPins,
     _before: Option<&wire::App>,
-    batch_handlers: &[&wire::HandlerDecl],
 ) -> Result<Materialized> {
     let c = ctx.c;
     let incarnation = load_decl(c, id)?.map_or(0, |d| d.incarnation);
@@ -1574,48 +1535,28 @@ pub(crate) fn materialize_app(
         Some(row) => row.generation,
     };
     db::write_resource(c, Kind::App, "", id, &app_value, app_generation)?;
+    super::activation::deploy(ctx, id, app.max_runtime, a.stopped)?;
     if existing_app.is_none() {
         // EDGE-019 (as `blueprint::upsert`): an app created again under an old name shows
         // no finished run of the removed one.
         for sql in [
-            "DELETE FROM job_run WHERE id IN (SELECT id FROM run WHERE app = ?1 AND done = 1)",
-            "DELETE FROM job_attempt WHERE id IN (SELECT id FROM run WHERE app = ?1 AND done = 1)",
-            "DELETE FROM run WHERE app = ?1 AND done = 1",
+            "DELETE FROM job_run WHERE id IN (SELECT id FROM run WHERE app = ?1 AND done = 1 AND id NOT IN (SELECT id FROM run_trigger))",
+            "DELETE FROM job_attempt WHERE id IN (SELECT id FROM run WHERE app = ?1 AND done = 1 AND id NOT IN (SELECT id FROM run_trigger))",
+            "DELETE FROM run WHERE app = ?1 AND done = 1 AND id NOT IN (SELECT id FROM run_trigger)",
         ] {
             c.execute(sql, [id])?;
         }
     }
 
     // ── (volume, X, <name>)
-    // The handlers of this command's other changed apps count too (P7: a volume handler
-    // deployed in the same batch makes a new persistent volume external).
-    let handler_refs: Vec<&wire::HandlerDecl> = app
-        .handlers
-        .iter()
-        .chain(batch_handlers.iter().copied())
-        .collect();
     let mut wanted_volumes = BTreeSet::new();
     let mut mounts = Vec::new();
     for (path, v) in &app.volumes {
         wanted_volumes.insert(v.name.clone());
-        let existing = db::get_typed::<Volume>(c, Kind::Volume, id, &v.name)?.map(|(v, _)| v);
         let (kind, scope, driver) = match v.kind {
             wire::VolumeType::Ephemeral => (VolumeType::Ephemeral, VolumeScope::Pod, "local"),
-            wire::VolumeType::Persistent => {
-                // The backing is decided at first creation and kept (change-map 2.1).
-                let external = match existing
-                    .as_ref()
-                    .filter(|x| x.kind == VolumeType::Persistent)
-                {
-                    Some(x) => x.driver.name == "external",
-                    None => volume_handler_exists(c, &handler_refs)?,
-                };
-                (
-                    VolumeType::Persistent,
-                    VolumeScope::Pod,
-                    if external { "external" } else { "local" },
-                )
-            }
+            wire::VolumeType::Local => (VolumeType::Persistent, VolumeScope::Pod, "local"),
+            wire::VolumeType::Persistent => (VolumeType::Persistent, VolumeScope::Pod, "external"),
             wire::VolumeType::Shared => (VolumeType::Shared, VolumeScope::App, "nfs"),
         };
         // Disk: a local volume's `size` is reserved once, by the scheduler's and the apply's
@@ -1640,6 +1581,11 @@ pub(crate) fn materialize_app(
         upsert_row(ctx, Kind::Volume, id, &v.name, &serde_json::to_value(&row)?)?;
         if driver != "local" {
             super::volumes_v2::volume_declared(ctx, id, &v.name, &app.labels, incarnation)?;
+        } else if v.kind == wire::VolumeType::Local {
+            ctx.c.execute(
+                "UPDATE local_disk SET removed_at=NULL WHERE app=?1 AND name=?2 AND deleting=0",
+                params![id, v.name],
+            )?;
         }
         mounts.push(Mount {
             volume: v.name.clone(),
@@ -1657,6 +1603,9 @@ pub(crate) fn materialize_app(
             retain_volume(ctx, id, &row.name)?;
         } else {
             super::volumes_v2::volume_removed(ctx, id, &row.name, false)?;
+            if super::volumes_v2::local_cleanup_pending(ctx.c, id, &row.name)? {
+                continue;
+            }
             blueprint::delete_key_with(ctx, &(Kind::Volume, id.to_string(), row.name), false)?;
         }
     }
@@ -1672,22 +1621,29 @@ pub(crate) fn materialize_app(
             let old_pod: Option<Pod> = pod_row.as_ref().map(db::typed).transpose()?;
             let (startup, readiness, liveness) = probes(spec);
             let mut pod = Pod {
+                files: spec.files.clone(),
                 name: MAIN_POD.into(),
                 image: pinned(pins, &spec.image),
                 replicas: replicas(app.scale.as_ref(), old_pod.as_ref().map(|p| p.replicas)),
                 resources: Some(resources(spec, 0)),
-                placement: None,
+                placement: (!spec.requires.is_empty()).then(|| Placement {
+                    selector: Some(MachineSelector {
+                        labels: spec.requires.clone(),
+                        architecture: None,
+                    }),
+                    ..Default::default()
+                }),
                 command: spec.command.clone().unwrap_or_default(),
                 args: Vec::new(),
                 env: plain_env(spec, true),
-                ports: vec![spec.port],
+                ports: (spec.port != 0).then_some(spec.port).into_iter().collect(),
                 mounts,
                 depends_on: Vec::new(),
-                startup: Some(startup),
-                readiness: Some(readiness),
-                liveness: Some(liveness),
+                startup: (spec.port != 0).then_some(startup),
+                readiness: (spec.port != 0).then_some(readiness),
+                liveness: (spec.port != 0).then_some(liveness),
                 lifecycle: Some(Lifecycle {
-                    grace_period: "30s".into(),
+                    grace_period: format!("{}ms", spec.stop_timeout),
                     ..Default::default()
                 }),
                 autoscaling: match &app.scale {
@@ -1809,6 +1765,7 @@ pub(crate) fn materialize_app(
             mounts: Vec::new(),
             retries: 0,
             timeout: Some(format!("{}ms", h.timeout)),
+            ..Job::default()
         };
         upsert_row(ctx, Kind::Job, id, &name, &serde_json::to_value(&job)?)?;
         c.execute(
@@ -1877,7 +1834,8 @@ pub(crate) fn rollback_app(
     revision: u64,
     expected_revision: Option<u64>,
 ) -> Response {
-    let current = check_expected_revision(ctx.c, expected_revision)?;
+    check_version(ctx.c, "app", app, expected_revision)?;
+    let current = cluster_revision(ctx.c)?;
     let Some(stored) = load_decl(ctx.c, app)? else {
         return Err(Error::not_found(format!("app {app:?} not found")));
     };
@@ -1887,9 +1845,23 @@ pub(crate) fn rollback_app(
         )));
     };
     // History is never mutated: the old spec and its digests become a new revision.
+    if old.spec.get("connects_to").is_none() {
+        return Err(Error::conflict(
+            "1.1 revisions lack independently versioned grants and storage bindings. Review and deploy the converted specification instead.",
+        ));
+    }
     let spec = parse_declared("", &old.spec)?;
+    for v in spec.volumes.values() {
+        if !super::batch::retained(ctx.c, app, &v.name)?.is_empty() {
+            return Err(Error::conflict(
+                "rollback cannot implicitly adopt retained volumes",
+            ));
+        }
+    }
+    super::batch::validate_incoming(ctx.c, app, &old.spec)?;
+    super::batch::replace_grants(ctx.c, "app", app, &old.spec)?;
     let hash = effective_hash(&old.spec, &old.resolved_images);
-    commit(
+    let result = commit(
         ctx,
         "app",
         current,
@@ -1903,12 +1875,97 @@ pub(crate) fn rollback_app(
             stored: Some(stored),
             order: RequestOrder::default(),
         }],
-    )
+    )?;
+    super::responders::validate(ctx.c)?;
+    Ok(result)
 }
 
 // ───────────────────────────── RemoveDecl (app) ─────────────────────────────
 
 /// Connections and crons that name `app` (v2.md §11.2: removal is refused while they exist).
+pub(super) fn check_version(
+    c: &Connection,
+    kind: &str,
+    id: &str,
+    version: Option<u64>,
+) -> Result<()> {
+    let Some(expected) = version else {
+        return Ok(());
+    };
+    let actual = if kind == "app" {
+        c.query_row("SELECT revision FROM app_decl WHERE app=?", [id], |r| {
+            r.get::<_, i64>(0)
+        })
+        .optional()?
+    } else {
+        c.query_row(
+            "SELECT revision FROM decl WHERE kind=? AND id=?",
+            [kind, id],
+            |r| r.get::<_, i64>(0),
+        )
+        .optional()?
+    };
+    if actual.map(db::u) != Some(expected) {
+        return Err(Error::conflict(format!("stale {kind} version for {id}")));
+    }
+    Ok(())
+}
+
+/// Revoke incoming grants, rewrite their owning declarations and delete the target
+/// in one replicated transaction. No source container generation is changed.
+pub(super) fn disconnect_app(ctx: &Ctx<'_>, id: &str, version: Option<u64>) -> Response {
+    check_version(ctx.c, "app", id, version)?;
+    let c = ctx.c;
+    let sources = {
+        let mut stmt=c.prepare("SELECT DISTINCT json_extract(spec,'$.source') FROM resource WHERE kind='connection' AND json_extract(spec,'$.target')=? AND name LIKE 'grant:%' ORDER BY 1")?;
+        stmt.query_map([id], |r| r.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?
+    };
+    let revision = cluster_revision(c)? + 1;
+    let mut changes = Vec::new();
+    for source in sources {
+        let (kind, key) = source
+            .strip_prefix("_job-")
+            .map(|s| ("cron", s))
+            .unwrap_or(("app", source.as_str()));
+        let mut spec;
+        let pins;
+        if kind == "app" {
+            let row = load_decl(c, key)?.ok_or_else(|| Error::conflict("grant source missing"))?;
+            spec = row.declared;
+            pins = row.resolved_images;
+        } else {
+            let row = super::decl_cron::load(c, key)?
+                .ok_or_else(|| Error::conflict("grant source missing"))?;
+            spec = row.declared;
+            pins = row.pins;
+        }
+        let grants = spec["connects_to"]
+            .as_array_mut()
+            .ok_or_else(|| Error::conflict("grant has no declaration"))?;
+        let before = grants.clone();
+        grants.retain(|v| v.as_str().and_then(|v| v.split('/').next()) != Some(id));
+        let public_kind = if kind == "cron" { "job" } else { kind };
+        changes.push(json!({"kind":public_kind,"resource_id":key,"action":"update","requires_rollout":false,"diff":{"connects_to":{"before":before,"after":grants}}}));
+        let hash = effective_hash(&spec, &pins);
+        let sql = if kind == "app" {
+            "UPDATE app_decl SET declared=?, normalized_hash=?, revision=? WHERE app=?"
+        } else {
+            "UPDATE decl SET declared=?, normalized_hash=?, revision=? WHERE kind='cron' AND id=?"
+        };
+        c.execute(sql, params![spec.to_string(), hash, db::i(revision), key])?;
+        append_revision(ctx, kind, key, revision, &spec, &pins)?;
+        super::batch::replace_grants(c, public_kind, key, &spec)?;
+    }
+    let outcome = remove_app(ctx, id, None)?;
+    let Outcome::Removed { revision, removed } = outcome else {
+        return Ok(outcome);
+    };
+    Ok(Outcome::Deployment {
+        deployment: json!({"revision":revision,"removed":removed,"changes":changes}),
+    })
+}
+
 fn referrers(c: &Connection, app: &str) -> Result<Vec<String>> {
     let mut users = Vec::new();
     let mut st = c.prepare_cached(
@@ -1940,7 +1997,8 @@ fn referrers(c: &Connection, app: &str) -> Result<Vec<String>> {
 type Connection_ = crate::types::Connection;
 
 pub(crate) fn remove_app(ctx: &Ctx<'_>, app: &str, expected_revision: Option<u64>) -> Response {
-    let current = check_expected_revision(ctx.c, expected_revision)?;
+    check_version(ctx.c, "app", app, expected_revision)?;
+    let current = cluster_revision(ctx.c)?;
     if load_decl(ctx.c, app)?.is_none() {
         // Idempotent: a missing app is not an error and changes nothing.
         return Ok(Outcome::Removed {
@@ -1948,6 +2006,7 @@ pub(crate) fn remove_app(ctx: &Ctx<'_>, app: &str, expected_revision: Option<u64
             removed: false,
         });
     }
+    super::batch::replace_grants(ctx.c, "app", app, &Value::Null)?;
     let users = referrers(ctx.c, app)?;
     if !users.is_empty() {
         return Err(Error::conflict(format!(
@@ -1966,6 +2025,9 @@ pub(crate) fn remove_app(ctx: &Ctx<'_>, app: &str, expected_revision: Option<u64
                     continue;
                 }
                 super::volumes_v2::volume_removed(ctx, app, &child.name, false)?;
+                if super::volumes_v2::local_cleanup_pending(ctx.c, app, &child.name)? {
+                    continue;
+                }
             }
             blueprint::delete_key_with(ctx, &(kind, app.to_string(), child.name), false)?;
         }
@@ -1979,7 +2041,9 @@ pub(crate) fn remove_app(ctx: &Ctx<'_>, app: &str, expected_revision: Option<u64
     }
     ctx.c
         .execute("DELETE FROM app_decl WHERE app = ?1", [app])?;
-    let revision = bump_cluster_revision(ctx.c)?;
+    ctx.c
+        .execute("DELETE FROM app_activation WHERE app = ?1", [app])?;
+    let revision = bump_cluster_revision(ctx)?;
     ctx.event(
         event_type::APP_DELETED,
         json!({"app_id": app, "revision": revision}),
@@ -2025,6 +2089,7 @@ pub(crate) fn restart(
     let target = DeploymentTarget {
         app: app.to_string(),
         incarnation: decl.incarnation,
+        activation: super::activation::load(ctx.c, app)?.map(|a| a.id),
         generation: pod_generation(ctx.c, app)?,
     };
     let id = record_deployment(ctx, "app", app, revision, &[target])?;

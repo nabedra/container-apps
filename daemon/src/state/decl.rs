@@ -47,6 +47,8 @@ pub(crate) fn remove_decl(
     id: &str,
     expected_revision: Option<u64>,
 ) -> Response {
+    super::deploy::check_version(ctx.c, kind.as_str(), id, expected_revision)?;
+    let expected_revision = None;
     match kind {
         // extend here: P2
         DeclKind::App => super::deploy::remove_app(ctx, id, expected_revision),

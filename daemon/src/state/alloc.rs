@@ -193,8 +193,11 @@ impl Reservations {
         ip: Ipv4Addr,
         qty: Quantity,
     ) {
-        self.used.cpu_milli = self.used.cpu_milli.saturating_add(qty.cpu_milli);
-        self.used.memory_bytes = self.used.memory_bytes.saturating_add(qty.memory_bytes);
+        // Controller attempts already consume the dedicated responder pool.
+        if !super::handlers::is_handler_run(&instance) {
+            self.used.cpu_milli = self.used.cpu_milli.saturating_add(qty.cpu_milli);
+            self.used.memory_bytes = self.used.memory_bytes.saturating_add(qty.memory_bytes);
+        }
         self.used.disk_bytes = self.used.disk_bytes.saturating_add(qty.disk_bytes);
         self.used.gpu = self.used.gpu.saturating_add(qty.gpu);
         self.instances.insert((key, generation), instance);
@@ -305,8 +308,11 @@ fn check_fit_with(
 
     // Hard constraints: selector, architecture, cells.
     if let Some(sel) = &placement.selector {
-        let labels = &machine.info.labels;
-        if sel.labels.iter().any(|(k, v)| labels.get(k) != Some(v)) {
+        if sel
+            .labels
+            .iter()
+            .any(|(k, v)| !crate::scheduler::label_matches(machine, k, v))
+        {
             return Err(Error::conflict(format!(
                 "machine {} does not match the selector of {instance}",
                 machine.id
@@ -735,6 +741,26 @@ pub(crate) fn allocate(
         }
     }
 
+    // A disk can acquire a zone after the scheduler takes its snapshot. Recheck
+    // every physical disk for this slot before committing any replacement.
+    if instance.pod == super::volumes_v2::MAIN_POD && !pod.mounts.is_empty() {
+        let incompatible: Option<(String, String)> = ctx
+            .c
+            .query_row(
+                "SELECT name, zone FROM volume_v2
+             WHERE app=?1 AND slot=?2 AND removed=0 AND zone IS NOT NULL AND zone<>''
+               AND zone IS NOT ?3 ORDER BY name LIMIT 1",
+                params![instance.app, instance.ordinal, m.info.facts.zone],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?;
+        if let Some((volume, zone)) = incompatible {
+            return Err(Error::conflict(format!(
+                "{instance}: volume {volume:?} requires zone {zone:?}"
+            )));
+        }
+    }
+
     // G14_PersistentStorageSurvivesReplacement: an instance whose local persistent volume
     // already holds data on a machine is placed on that machine only, until the machine is
     // removed or the volume deleted.
@@ -796,13 +822,24 @@ pub(crate) fn allocate(
     if pod.replicas >= 2 && generation > 1 {
         super::rollout::hold_traffic(ctx, instance, generation)?;
     }
-    super::secrets::pin_assignment(ctx, instance, generation, Some(&app), &pod.image, false)?;
+    super::secrets::pin_assignment(
+        ctx,
+        instance,
+        generation,
+        Some(&app),
+        &pod.image,
+        &pod.files,
+        false,
+    )?;
     for (scope, volume) in &bound {
-        ctx.c.execute(
+        let fresh = ctx.c.execute(
             "INSERT OR IGNORE INTO volume_home (instance, scope, volume, machine)
              VALUES (?1, ?2, ?3, ?4)",
             params![instance.to_string(), scope, volume, machine.to_string()],
         )?;
+        if scope == &instance.app && instance.pod == super::deploy::MAIN_POD {
+            super::volumes_v2::bind_local(ctx, instance, volume, &m, fresh == 1)?;
+        }
     }
     if let Some(a) = db::get_alloc_at(ctx.c, instance, generation, ctx.idx)? {
         super::rollout::pod_event(ctx, event_type::POD_SCHEDULED, &a)?;
@@ -1361,6 +1398,10 @@ pub(crate) fn record_status(
     }
     if committed == CommittedStatus::Ready || a.status == CommittedStatus::Ready {
         super::route_receipts::target_changed(ctx, &a.instance.app, &a.instance.pod)?;
+    }
+    // Older workers may report readiness without a timestamped first-start receipt.
+    if committed == CommittedStatus::Ready {
+        super::activation::started(ctx, &a, None)?;
     }
     Ok(Outcome::Done)
 }

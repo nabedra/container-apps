@@ -1,8 +1,5 @@
-"""The SDK's exception hierarchy (plan: ``cluster.md`` "Errors"; wire: ``docs/api/v2.md`` §5).
+"""The SDK's exception hierarchy (plan: ``cluster.md`` "Errors"; wire: ``docs/api/v3.md`` §5).
 
-Every exception a public call raises is a :class:`ContainerAppsError`. Each class derives
-directly from it and from nothing else, so catching one never catches a sibling. The SDK's
-:class:`TimeoutError` is not the builtin ``TimeoutError``.
 
 Every instance carries ``code`` (the wire code, or an SDK code for errors the SDK raises on its
 own), ``message``, ``request_id`` (the ``X-Request-Id`` of the answer, if one arrived), ``status``
@@ -12,7 +9,10 @@ Messages never contain API keys, token values or secret payloads.
 
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import TYPE_CHECKING, Any, Mapping
+
+if TYPE_CHECKING:
+    from .status import AppStatus
 
 __all__ = [
     "ContainerAppsError",
@@ -24,10 +24,8 @@ __all__ = [
     "UnavailableError",
     "TransportError",
     "UnknownOutcomeError",
-    "TimeoutError",
-    "DeploymentFailedError",
-    "SupersededError",
-    "DeploymentStoppedError",
+    "WaitTimeoutError",
+    "DeploymentError",
     "CursorExpiredError",
 ]
 
@@ -102,7 +100,7 @@ class NotFoundError(ContainerAppsError):
 
 
 class ConflictError(ContainerAppsError):
-    """``conflict``: stale ``expected_revision``, ownership or uniqueness collision, a reference
+    """``conflict``: stale ``if_version``, ownership or uniqueness collision, a reference
     that prevents removal, or a state that forbids the action."""
 
     code = "conflict"
@@ -128,28 +126,25 @@ class UnknownOutcomeError(ContainerAppsError):
     code = "unknown_outcome"
 
 
-class TimeoutError(ContainerAppsError):  # noqa: A001 - the plan's name; not the builtin
-    """A bounded wait (``wait_ready``, ``runs.wait``, ``drain``) expired."""
+class WaitTimeoutError(ContainerAppsError, TimeoutError):
+    """The caller's run or drain wait expired."""
 
     code = "timeout"
 
 
-class DeploymentFailedError(ContainerAppsError):
-    """The target rollout generation failed."""
+class DeploymentError(ContainerAppsError):
+    """A failed, superseded or stopped rollout, or a caller's wait timeout."""
 
-    code = "deployment_failed"
+    code = "deployment"
 
+    def __init__(self, message: str, state: str, deployment_id: str, targets: tuple[AppStatus, ...]) -> None:
+        super().__init__(message)
+        self.state = state
+        self.deployment_id = deployment_id
+        self.targets = targets
 
-class SupersededError(ContainerAppsError):
-    """The target generation was replaced before it became ready."""
-
-    code = "superseded"
-
-
-class DeploymentStoppedError(ContainerAppsError):
-    """The target app was explicitly stopped."""
-
-    code = "deployment_stopped"
+    def __reduce__(self) -> tuple[Any, ...]:
+        return (type(self), (self.message, self.state, self.deployment_id, self.targets))
 
 
 class CursorExpiredError(ContainerAppsError):
@@ -169,8 +164,8 @@ def _malformed_answer(
     return TransportError(message, code="invalid_response", path=path, request_id=request_id, status=status)
 
 
-# Wire code -> class (v2.md §5). ``internal`` and unknown codes raise ``ContainerAppsError``
-# itself; ``incompatible_api`` is an ``UnavailableError`` (v2.md §2, §5) and the transport also
+# Wire code -> class (admin API v3). ``internal`` and unknown codes raise ``ContainerAppsError``
+# itself; ``incompatible_api`` is an ``UnavailableError`` (admin API v3) and the transport also
 # makes the client unusable after it.
 _BY_CODE: Mapping[str, type[ContainerAppsError]] = {
     "invalid": ValidationError,

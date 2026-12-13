@@ -1,0 +1,104 @@
+m1 before e7453fe3-ea3f-449a-ac44-93f065517029 ['0000000000000001', '0000000000000002', '0000000000000004'] 4
+m1 controller socket /v2/deploy: 410 incompatible_api
+m1 controller socket /v3/deploy: 410 incompatible_api
+m2 before e7453fe3-ea3f-449a-ac44-93f065517029 ['0000000000000001', '0000000000000002', '0000000000000004'] 4
+m2 controller socket /v2/deploy: 410 incompatible_api
+m2 controller socket /v3/deploy: 410 incompatible_api
+m4 before e7453fe3-ea3f-449a-ac44-93f065517029 ['0000000000000001', '0000000000000002', '0000000000000004'] 4
+m4 controller socket /v2/deploy: 410 incompatible_api
+m4 controller socket /v3/deploy: 410 incompatible_api
+172.31.237.11 /v2/deploy: 410 incompatible_api
+172.31.237.11 /v3/deploy: 410 incompatible_api
+172.31.237.12 /v2/deploy: 410 incompatible_api
+172.31.237.12 /v3/deploy: 410 incompatible_api
+172.31.237.14 /v2/deploy: 410 incompatible_api
+172.31.237.14 /v3/deploy: 410 incompatible_api
+{
+  "action": "created",
+  "app_id": null,
+  "changes": [
+    {
+      "action": "create",
+      "diff": {
+        "connects_to": {
+          "after": [],
+          "before": null
+        },
+        "id": {
+          "after": "bootstrap-1797076431",
+          "before": null
+        },
+        "labels": {
+          "after": {},
+          "before": null
+        },
+        "max_runtime": {
+          "after": null,
+          "before": null
+        },
+        "pod_spec": {
+          "after": {
+            "command": null,
+            "cpu": 0.25,
+            "env": {},
+            "files": "[redacted]",
+            "health": null,
+            "image": "172.31.237.29:5000/live/busybox:stable",
+            "max_cpu": null,
+            "max_memory": null,
+            "memory": 268435456,
+            "metrics_port": null,
+            "port": 8080,
+            "requires": {},
+            "stop_timeout": 30000
+          },
+          "before": null
+        },
+        "resolved_images[\"172.31.237.29:5000/live/busybox:stable\"]": {
+          "after": "172.31.237.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+          "before": null
+        },
+        "scale": {
+          "after": 0,
+          "before": null
+        }
+      },
+      "kind": "app",
+      "requires_rollout": true,
+      "resource_id": "bootstrap-1797076431"
+    }
+  ],
+  "id": "d-4",
+  "kind": "batch",
+  "resource_id": "app/bootstrap-1797076431",
+  "revision": 5
+}
+{
+  "command": null,
+  "connects_to": [],
+  "env": {},
+  "files": {},
+  "health": null,
+  "id": "bootstrap-1797076431",
+  "image": "172.31.237.29:5000/live/busybox:stable",
+  "labels": {},
+  "max_cpu": null,
+  "max_memory": null,
+  "max_runtime": null,
+  "metrics_port": null,
+  "port": 8080,
+  "requires": {},
+  "reserved_cpu": 0.25,
+  "reserved_memory": 268435456,
+  "routes": [],
+  "scale": 0,
+  "stop_timeout": 30000,
+  "version": 5,
+  "volumes": {}
+}
+Former leader m1 observed the survivor write in 3450ms after restart
+{
+  "removed": true,
+  "revision": 6
+}
+worker 0000000000000003 cluster e7453fe3-ea3f-449a-ac44-93f065517029 voter False

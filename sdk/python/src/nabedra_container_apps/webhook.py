@@ -1,4 +1,4 @@
-"""Verifying webhook deliveries (plan: ``cluster/webhooks.md``; wire: ``docs/api/v2.md`` §14).
+"""Verifying webhook deliveries (plan: ``cluster/webhooks.md``; wire: ``docs/api/v3.md`` §14).
 
 A delivery carries ``X-NCA-Signature: t=<unix ms>,v1=<hex>[,v1=<hex>...]`` where
 ``v1 = lowercase hex(HMAC-SHA256(key = UTF-8 bytes of the secret value, msg = ASCII(t) + "." +

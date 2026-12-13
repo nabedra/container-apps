@@ -1,0 +1,4 @@
+{"event": "two-owner control rejected", "time_ns": 1797087244144503364, "forged": [[33920, ["100.64.1.2", "100.64.2.2", "100.64.3.2"]], [33920, ["100.64.1.2", "100.127.255.254"]], [33920, ["100.64.2.2"]], [33920, ["100.64.3.2"]], [33923, []]], "error": "('multiple slot owners', 0, ['100.64.1.2', '100.127.255.254'])"}
+{"event": "DNS oracle comparisons", "time_ns": 1797087244220261898, "host": "m2", "rounds": 2216, "checked": 7415, "unique_expected_set": 6689, "timeouts": 3610, "before_recovery": 55, "max_gap_ms": 102.463}
+{"event": "DNS oracle comparisons", "time_ns": 1797087244499094653, "host": "m3", "rounds": 2248, "checked": 11240, "unique_expected_set": 9078, "timeouts": 0, "before_recovery": 0, "max_gap_ms": 100.939}
+{"event": "DNS oracle comparisons", "time_ns": 1797087244784081572, "host": "m4", "rounds": 2235, "checked": 11175, "unique_expected_set": 9067, "timeouts": 0, "before_recovery": 0, "max_gap_ms": 102.508}

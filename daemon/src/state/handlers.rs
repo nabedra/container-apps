@@ -114,6 +114,124 @@ pub fn key_scope(event: &str) -> Scope {
     }
 }
 
+/// User-issued infrastructure keys use the standard route gate. An attempt
+/// key is narrower: one action and the target named by the committed event.
+pub(super) fn check_action(
+    c: &Connection,
+    id: &TokenId,
+    term: u64,
+    at: Millis,
+    command: &Command,
+) -> Result<()> {
+    let deny = || Error::forbidden("infrastructure action not authorized");
+    let token = super::tokens::get_record(c, id)?.ok_or_else(deny)?;
+    if !token.usable(at) || token.scope() != Some(Scope::Infrastructure) {
+        return Err(deny());
+    }
+    let (method, path, machine) = match command {
+        Command::StartDrain { machine, .. } => (
+            "POST",
+            format!("/v3/machines/{machine}:drain"),
+            Some(*machine),
+        ),
+        Command::RemoveMachine { id, force: false }
+        | Command::SetMachineState {
+            id,
+            state: Some(OperationalState::Leaving),
+            ..
+        } => ("DELETE", format!("/v3/machines/{id}"), Some(*id)),
+        Command::RemoveMachine { id, .. } if token.run.is_none() => {
+            ("DELETE", format!("/v3/machines/{id}"), Some(*id))
+        }
+        Command::PutToken { v2: Some(v), .. }
+            if v.created_by.as_ref() == Some(id) && v.scope == Scope::JoinAsWorker.as_str() =>
+        {
+            ("POST", "/v3/machines:invite".to_string(), None)
+        }
+        Command::ConfirmToken { id: target, by } if by == id => {
+            ("POST", format!("/v3/tokens/{target}:confirm"), None)
+        }
+        _ => return Err(deny()),
+    };
+    if let Some(machine) = machine
+        && super::machines::is_controller(c, machine)?
+    {
+        return Err(deny());
+    }
+    authorize_run_in_term(c, id, term, method, &path)
+}
+
+pub(crate) fn authorize_run(c: &Connection, id: &TokenId, method: &str, path: &str) -> Result<()> {
+    authorize(c, id, None, method, path)
+}
+
+pub(crate) fn authorize_run_in_term(
+    c: &Connection,
+    id: &TokenId,
+    term: u64,
+    method: &str,
+    path: &str,
+) -> Result<()> {
+    authorize(c, id, Some(term), method, path)
+}
+
+fn authorize(
+    c: &Connection,
+    id: &TokenId,
+    term: Option<u64>,
+    method: &str,
+    path: &str,
+) -> Result<()> {
+    let deny = || Error::forbidden("outside responder attempt scope");
+    let token = super::tokens::get_record(c, id)?.ok_or_else(deny)?;
+    let Some(run) = token.run else { return Ok(()) };
+    let raw: String = c
+        .query_row(
+            "SELECT t.event FROM run_trigger t JOIN run r USING(id)
+        WHERE t.id=?1 AND t.authority_term IS NOT NULL AND r.done=0 AND r.stop=0
+         AND (?2 IS NULL OR t.authority_term=?2)",
+            params![run, term.map(db::i)],
+            |r| r.get(0),
+        )
+        .optional()?
+        .ok_or_else(deny)?;
+    let event: Event = serde_json::from_str(&raw)?;
+    let parts: Vec<_> = path.trim_matches('/').split('/').collect();
+    let permitted = match (event.event_type.as_str(), method, parts.as_slice()) {
+        (_, "GET", ["v3", "info"]) => true,
+        (event_type::CAPACITY_NEEDED, "POST", ["v3", "machines:invite"]) => true,
+        (event_type::CAPACITY_NEEDED, "POST", ["v3", "tokens", target]) => {
+            target.ends_with(":confirm")
+        }
+        (
+            event_type::CAPACITY_NEEDED,
+            "GET",
+            ["v3", "machines"] | ["v3", "cluster", "resources" | "status"],
+        ) => true,
+        (
+            event_type::MACHINE_IDLE,
+            "GET",
+            ["v3", "machines", machine] | ["v3", "machines", machine, "drain"],
+        )
+        | (event_type::MACHINE_IDLE, "DELETE", ["v3", "machines", machine]) => {
+            event.data["machine_id"] == *machine
+        }
+        (event_type::MACHINE_IDLE, "POST", ["v3", "machines", target]) => target
+            .strip_suffix(":drain")
+            .is_some_and(|m| event.data["machine_id"] == m),
+        (kind, "GET", ["v3", "volumes"]) => kind.starts_with("volume."),
+        (kind, "POST", ["v3", "volumes", target]) => {
+            target.rsplit_once(':').is_some_and(|(request, verb)| {
+                kind.starts_with("volume.")
+                    && event.data["request_id"] == request
+                    && matches!(verb, "failed" | "done")
+            })
+        }
+        _ => false,
+    };
+    if permitted { Ok(()) } else { Err(deny()) }
+}
+
 /// The state of a handler run, from its `run` row and its latest attempt.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HandlerRunState {
@@ -232,29 +350,23 @@ fn app_stopped(c: &Connection, app: &str) -> Result<bool> {
     Ok(db::get_typed::<App>(c, Kind::App, "", app)?.is_some_and(|(a, _)| a.stopped))
 }
 
-/// `volume.*` applies while that request is the volume's pending request: the volume exists,
-/// its `pending_op` is the event's verb, and no later emission of it superseded this event
-/// (a re-emission records a newer `pending_event`).
-fn volume_applies(c: &Connection, e: &Event) -> Result<bool> {
+/// Only the most recent notice for the same still-open operation is actionable.
+pub(super) fn volume_applies(c: &Connection, e: &Event) -> Result<bool> {
     let Some(op) = e.event_type.strip_prefix("volume.") else {
         return Ok(false);
     };
-    let Some(volume) = e.data.get("volume_id").and_then(Value::as_str) else {
-        return Ok(false);
-    };
-    let row: Option<(Option<String>, Option<i64>)> = c
-        .query_row(
-            "SELECT pending_op, pending_event FROM volume_v2 WHERE volume_id = ?1",
-            [volume],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )
-        .optional()?;
-    Ok(match row {
-        Some((Some(pending), emitted)) => {
-            pending == op && emitted.is_none_or(|at| db::u(at) <= e.seq)
-        }
-        _ => false,
-    })
+    Ok(c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM volume_operation o JOIN volume_v2 v USING(volume_id)
+        WHERE o.volume_id=?1 AND o.request_id=?2 AND o.current=1 AND o.receipt IS NULL
+          AND o.op=?3 AND v.pending_op=o.op AND v.pending_event=?4 AND v.state!='failed')",
+        params![
+            e.data["volume_id"].as_str(),
+            e.data["request_id"].as_str(),
+            op,
+            db::i(e.seq)
+        ],
+        |r| r.get(0),
+    )?)
 }
 
 /// A fresh handler run id, decided in apply so a replayed proposal never makes two runs.
@@ -627,7 +739,7 @@ pub(crate) fn check_run_fit(
             format!("{instance}: machine {} is not a controller", machine.id),
         ));
     }
-    let room = reserve(c)?;
+    let room = super::machines::handler_reserve(c)?;
     let (mut cpu, mut memory) = (0u64, 0u64);
     let mut ips = BTreeSet::new();
     let mut st = c.prepare_cached(
@@ -714,14 +826,13 @@ pub(crate) fn run_environment(
             |r| r.get(0),
         )
         .optional()?;
-    let Some(Some(seq)) = seq else {
-        return Ok(env);
+    let event = if let Some(Some(seq)) = seq {
+        event_row(c, db::u(seq))?.ok_or_else(|| Error::unavailable("event no longer retained"))?
+    } else {
+        let raw:String=c.query_row("SELECT event FROM run_trigger WHERE id=?1 AND dispatched=?2 AND authority_term IS NOT NULL",
+            params![run,instance.ordinal],|r|r.get(0)).optional()?.ok_or_else(||Error::forbidden("responder attempt has ended"))?;
+        serde_json::from_str(&raw)?
     };
-    let event = event_row(c, db::u(seq))?.ok_or_else(|| {
-        Error::unavailable(format!(
-            "the event of handler run {run} is no longer retained"
-        ))
-    })?;
     let cluster = db::settings(c)?
         .map(|s| s.id.to_string())
         .unwrap_or_default();
@@ -970,7 +1081,11 @@ impl StateReader {
             if !super::machines::is_controller(c, machine)? {
                 return Ok(Vec::new());
             }
-            let mut st = c.prepare_cached("SELECT app, job FROM handler ORDER BY app, job")?;
+            let mut st = c.prepare_cached(
+                "SELECT app, job FROM handler
+                 UNION SELECT '_crons', id FROM decl WHERE kind='cron'
+                     AND json_extract(declared,'$.infrastructure')=1 ORDER BY 1, 2",
+            )?;
             let rows: Vec<(String, String)> = st
                 .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
                 .collect::<rusqlite::Result<_>>()?;

@@ -80,7 +80,8 @@ pub fn manual_run_id(cron: &str) -> JobRunId {
 
 fn cron_state(c: &Connection, cron: &str) -> Result<(bool, Millis)> {
     Ok(c.query_row(
-        "SELECT paused, cursor FROM cron_state WHERE cron = ?1",
+        "SELECT paused, MAX(cursor, COALESCE((SELECT value FROM state_meta WHERE key='upgrade_ms'),0))
+           FROM cron_state WHERE cron = ?1",
         [cron],
         |r| Ok((r.get::<_, i64>(0)? != 0, r.get::<_, i64>(1)?)),
     )
@@ -88,8 +89,15 @@ fn cron_state(c: &Connection, cron: &str) -> Result<(bool, Millis)> {
     .unwrap_or((false, 0)))
 }
 
-fn busy_runs(c: &Connection, cron: &str) -> Result<Vec<String>> {
-    let mut st = c.prepare_cached("SELECT id FROM run WHERE cron = ?1 AND done = 0")?;
+pub(super) fn busy_runs(c: &Connection, cron: &str) -> Result<Vec<String>> {
+    // A terminal timeout can still own its pod while the stop grace elapses.
+    let mut st = c.prepare_cached(
+        "SELECT id FROM run WHERE cron = ?1 AND
+       (done = 0 OR EXISTS (SELECT 1 FROM allocation
+         WHERE instance = run.app || '/' || run.job || '.' || run.id || '/' ||
+             (SELECT attempt FROM cron_run WHERE id=run.id)))
+       ORDER BY created_at,id",
+    )?;
     let rows = st.query_map([cron], |r| r.get::<_, String>(0))?;
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
@@ -371,6 +379,14 @@ pub(crate) fn record_occurrence(
         )));
     }
     let late = ctx.at.saturating_sub(scheduled_at) > LATE_OCCURRENCE_MS;
+    if super::decl_cron::by_key(ctx.c, cron)?.is_some()
+        && (late
+            || skipped
+            || crate::jobs::latest_at_or_before(&spec.schedule, &spec.timezone, ctx.at)?
+                != Some(scheduled_at))
+    {
+        return Ok(Outcome::Ignored);
+    }
     write_occurrence(ctx, app, &spec, cron, scheduled_at, skipped || late)?;
     Ok(Outcome::Done)
 }
@@ -388,14 +404,11 @@ fn write_occurrence(
     let v2 = super::decl_cron::by_key(ctx.c, cron)?;
     // ForbidNeverOverlaps: under forbid, a running or unknown run turns this into a skip.
     let skip = skipped || (spec.concurrency == Concurrency::Forbid && !busy.is_empty());
-    if skip {
+    if skip && v2.is_none() {
         ctx.c.execute(
             "INSERT INTO cron_occurrence (cron, scheduled_at, job_run) VALUES (?1, ?2, NULL)",
             params![cron, scheduled_at],
         )?;
-        if v2.is_some() {
-            super::decl_cron::trim_occurrences(ctx, cron)?;
-        }
         return Ok(None);
     }
     if db::get_resource(ctx.c, Kind::Job, app, &spec.job)?.is_none() {
@@ -413,7 +426,18 @@ fn write_occurrence(
         )?;
     }
     let run = match &v2 {
-        Some(_) => super::decl_cron::occurrence_run_id(cron, scheduled_at),
+        Some(d) => {
+            let incarnation: i64 = ctx
+                .c
+                .query_row(
+                    "SELECT incarnation FROM job_identity WHERE id=?1",
+                    [&d.id],
+                    |r| r.get(0),
+                )
+                .optional()?
+                .unwrap_or(db::i(d.revision));
+            super::decl_cron::occurrence_run_id(&format!("{cron}/{incarnation}"), scheduled_at)
+        }
         None => occurrence_run_id(cron, scheduled_at),
     };
     ctx.c.execute(
@@ -426,6 +450,9 @@ fn write_occurrence(
     )?;
     if let Some(decl) = &v2 {
         super::decl_cron::run_created(ctx, &run, decl)?;
+        if skip {
+            super::event_jobs::skip(ctx, &run, &decl.id, "overlap: a previous run is unfinished")?;
+        }
         super::decl_cron::trim_occurrences(ctx, cron)?;
     }
     Ok(Some(run))
@@ -451,6 +478,7 @@ pub(crate) fn set_paused(ctx: &Ctx<'_>, cron: &str, paused: bool) -> Response {
          ON CONFLICT(cron) DO UPDATE SET paused = excluded.paused, cursor = excluded.cursor",
         params![cron, paused as i64, cursor],
     )?;
+    super::responders::validate(ctx.c)?;
     if cron_protocol(ctx.c)?.is_some() {
         let version = db::meta_get(ctx.c, "resource_version")?
             .checked_add(1)
@@ -507,12 +535,18 @@ pub(crate) fn allocation_released(ctx: &Ctx<'_>, instance: &InstanceId) -> Resul
     };
     let preempted = ctx.c.execute(
         "UPDATE job_run SET state = 'cancelled' WHERE id = ?1 AND attempt = ?2
-         AND state IN ('pending', 'running')
+         AND state IN ('pending', 'running', 'unknown')
          AND attempt = (SELECT MAX(attempt) FROM job_run WHERE id = ?1)
          AND EXISTS (SELECT 1 FROM run WHERE id = ?1 AND app = ?3 AND stop = 0 AND done = 0)",
         params![run, instance.ordinal, instance.app],
     )?;
     if preempted > 0 {
+        ctx.c.execute("UPDATE attempt_history SET finished_at=?3,message='attempt preempted' WHERE id=?1 AND attempt=?2",
+            params![run,instance.ordinal,ctx.at])?;
+        ctx.c.execute(
+            "UPDATE run_trigger SET authority_term=NULL WHERE id=?1",
+            [run],
+        )?;
         // (1.1.0, P8) A handler attempt's key is refused once the attempt ends (SEC-302).
         super::handlers::attempt_ended(ctx, run)?;
     }
@@ -549,6 +583,48 @@ impl super::StateReader {
     pub(crate) fn attempt_job(&self, app: &str, job: &str, run: &str) -> Result<Option<Job>> {
         self.read(|c| attempt_job(c, app, job, run))
     }
+}
+
+/// Cancellation fences future starts immediately. Keep any allocation until
+/// the owner confirms the stop. Between attempts no dummy retry is created.
+pub(crate) fn cancel(ctx: &Ctx<'_>, run: &JobRunId) -> Response {
+    let r = get_run(ctx.c, run)?.ok_or_else(|| Error::not_found("unknown run"))?;
+    if r.done {
+        return Ok(Outcome::Ignored);
+    }
+    ctx.c
+        .execute("UPDATE run SET stop=1 WHERE id=?1", [&run.0])?;
+    super::handlers::attempt_ended(ctx, &run.0)?;
+    let last: Option<(u32, String)> = ctx
+        .c
+        .query_row(
+            "SELECT attempt,state FROM job_run WHERE id=?1 ORDER BY attempt DESC LIMIT 1",
+            [&run.0],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()?;
+    if let Some((attempt, state)) = last {
+        let instance = alloc::job_instance(&r.app, &r.job, run, attempt);
+        if let Some(a) = db::get_alloc(ctx.c, &instance, u64::from(attempt))? {
+            return alloc::stop_intent(ctx, &a);
+        }
+        if !terminal(state_parse(&state)) {
+            return record_attempt(
+                ctx,
+                &r.app,
+                &r.job,
+                run,
+                attempt,
+                JobRunState::Cancelled,
+                None,
+                None,
+            );
+        }
+    }
+    ctx.c
+        .execute("UPDATE run SET done=1 WHERE id=?1", [&run.0])?;
+    super::decl_cron::sync_run(ctx, run, None, None)?;
+    Ok(Outcome::Done)
 }
 
 struct RunRow {
@@ -618,6 +694,18 @@ pub(crate) fn record_attempt(
             // (DECISIONS 25: no concurrency limit).
             let v2 = super::decl_cron::by_job(ctx.c, app, job)?;
             let cron_key = v2.as_ref().map(super::decl_cron::CronDecl::key);
+            if let Some(decl) = &v2 {
+                let spec = decl.spec()?;
+                if !spec.on.is_empty() {
+                    return Err(Error::invalid("event jobs only accept committed events"));
+                }
+                if spec.schedule.is_some()
+                    && spec.overlap != "allow"
+                    && !busy_runs(ctx.c, &decl.key())?.is_empty()
+                {
+                    return Err(Error::conflict("a previous run of this job is unfinished"));
+                }
+            }
             ctx.c.execute(
                 "INSERT INTO run (id, app, job, cron, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
                 params![run.0, app, job, cron_key, ctx.at],
@@ -645,6 +733,14 @@ pub(crate) fn record_attempt(
     // creation (command, env, image digest, resources, timeout, retries), whatever was
     // deployed since; any other run runs its job row.
     let pinned = run_spec(ctx.c, &run.0)?;
+    let responder = pinned.as_ref().is_some_and(|p| p.infrastructure);
+    let event = pinned.as_ref().is_some_and(|p| p.family.is_some());
+    if r.done {
+        return Ok(Outcome::Ignored);
+    }
+    if r.stop && state != JobRunState::Cancelled {
+        return Ok(Outcome::Ignored);
+    }
     let job_spec = match &pinned {
         Some(p) => Some(p.job.clone()),
         None => current_job,
@@ -792,6 +888,12 @@ pub(crate) fn record_attempt(
             "INSERT INTO job_attempt (id, attempt, machine, started_at) VALUES (?1, ?2, NULL, NULL)",
             params![run.0, attempt],
         )?;
+        if v2_run {
+            ctx.c.execute(
+                "INSERT INTO attempt_history(id,attempt,created_at) VALUES(?1,?2,?3)",
+                params![run.0, attempt, ctx.at],
+            )?;
+        }
     } else if !(previous_state == Some(JobRunState::Running) && state == JobRunState::Pending) {
         ctx.c.execute(
             "UPDATE job_run SET state = ?3 WHERE id = ?1 AND attempt = ?2",
@@ -821,10 +923,19 @@ pub(crate) fn record_attempt(
                 .ok_or_else(|| Error::not_found(format!("job {app}/{job}")))?;
             let rec = alloc::eligible_machine(ctx.c, m)?;
             let app_spec = db::get_typed::<App>(ctx.c, Kind::App, "", app)?.map(|(a, _)| a);
-            let placement = app_spec
+            let mut placement = app_spec
                 .as_ref()
                 .map(|a| a.placement.clone())
                 .unwrap_or_default();
+            if !spec.requires.is_empty() {
+                placement.selector = Some(MachineSelector {
+                    labels: spec.requires.clone(),
+                    ..Default::default()
+                });
+            }
+            if event {
+                super::event_jobs::check_placement(ctx, run, attempt)?;
+            }
             let qty = alloc::resources_quantity(spec.resources.as_ref())?;
             if db::get_alloc(ctx.c, &instance, u64::from(attempt))?.is_none() {
                 if let Some(a) = &app_spec {
@@ -854,7 +965,7 @@ pub(crate) fn record_attempt(
                     }
                     (None, _) => app_spec.clone(),
                 };
-                let ip = if handler_run {
+                let ip = if handler_run || responder {
                     super::handlers::check_run_fit(ctx.c, &rec, &instance, qty)?
                 } else {
                     alloc::check_fit(ctx.c, &rec, &instance, &placement, qty)?
@@ -866,14 +977,15 @@ pub(crate) fn record_attempt(
                     u64::from(attempt),
                     secrets_app.as_ref(),
                     &spec.image,
+                    &spec.files,
                     true,
                 )?;
                 super::job_mounts::configure(ctx, m, &instance, spec)?;
             }
-            // `started_at` is when the attempt was placed (timeouts count from it).
+            // Pull and placement time belong to pending. Start on the first running report.
             ctx.c.execute(
-                "UPDATE job_attempt SET machine = ?3, started_at = ?4 WHERE id = ?1 AND attempt = ?2",
-                params![run.0, attempt, m.to_string(), ctx.at],
+                "UPDATE job_attempt SET machine = ?3 WHERE id = ?1 AND attempt = ?2",
+                params![run.0, attempt, m.to_string()],
             )?;
             if handler_run {
                 // The run's key lasts until this attempt's timeout + 60 s (v2.md §15).
@@ -892,6 +1004,13 @@ pub(crate) fn record_attempt(
                 "attempt {attempt} of {run} runs on {p}"
             )));
         }
+    }
+    if matches!(
+        state,
+        JobRunState::Running | JobRunState::Succeeded | JobRunState::Failed
+    ) {
+        ctx.c.execute("UPDATE job_attempt SET started_at=COALESCE(started_at,?3) WHERE id=?1 AND attempt=?2 AND machine IS NOT NULL",
+            params![run.0,attempt,ctx.at])?;
     }
     if state == JobRunState::Running
         && previous_state != Some(JobRunState::Running)
@@ -963,7 +1082,7 @@ pub(crate) fn record_attempt(
             ctx.c
                 .execute("UPDATE run SET done = 1 WHERE id = ?1", [&run.0])?;
         }
-        if handler_run {
+        if handler_run || responder {
             // The attempt ended: its key stops working now (v2.md §15); a next attempt gets
             // its own (`StartHandlerRun`), so an orphan left on a lost controller holds none.
             super::tokens::revoke_run_keys(ctx, &run.0)?;
@@ -996,6 +1115,24 @@ pub(crate) fn record_attempt(
             JobRunState::Cancelled => (Some("the run was cancelled".to_string()), None),
             _ => (None, None),
         };
+        if terminal(state) {
+            let code = if state == JobRunState::Succeeded {
+                Some(0)
+            } else {
+                exit_code
+            };
+            ctx.c.execute("UPDATE attempt_history SET finished_at=?3, message=?4, exit_code=?5 WHERE id=?1 AND attempt=?2",
+                params![run.0,attempt,ctx.at,message,code])?;
+            if event {
+                let retry_at = ctx
+                    .at
+                    .saturating_add(crate::jobs::next_attempt_delay(attempt).as_millis() as i64);
+                ctx.c.execute(
+                    "UPDATE run_trigger SET retry_at=?2,authority_term=NULL WHERE id=?1",
+                    params![run.0, retry_at],
+                )?;
+            }
+        }
         super::decl_cron::sync_run(ctx, run, message, exit_code)?;
     }
     Ok(Outcome::Done)

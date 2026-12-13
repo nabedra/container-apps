@@ -158,7 +158,7 @@ fn read_removed(store: &crate::state::StateStore) -> crate::Result<HashSet<Machi
 #[cfg(feature = "integration-faults")]
 fn is_deploy(command: &Command) -> bool {
     match command {
-        Command::DeployApps { .. } => true,
+        Command::DeployApps { .. } | Command::DeployResources { .. } => true,
         Command::Batch { commands } => commands
             .iter()
             .any(|c| matches!(c, Command::DeployApps { .. })),

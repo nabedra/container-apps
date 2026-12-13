@@ -41,6 +41,7 @@ pub mod swim;
 pub mod types;
 pub mod usage;
 pub mod v2;
+pub mod v3;
 pub mod volumes;
 pub mod webhooks;
 
@@ -866,12 +867,17 @@ impl Node {
         };
 
         if let Some(key) = &identity.keys.data_key {
-            let resolver: Arc<dyn scheduler::DigestResolver> =
-                Arc::new(scheduler::RuntimeResolver {
-                    rt,
-                    state: reader.clone(),
-                    data_key: key.clone(),
-                });
+            let resolver = Arc::new(scheduler::RuntimeResolver {
+                rt,
+                state: reader.clone(),
+                data_key: key.clone(),
+            });
+            tasks.push(tokio::spawn(machine::reconciler::prepull(
+                me,
+                mctx.view.clone(),
+                resolver.clone(),
+                shutdown_rx.clone(),
+            )));
             tasks.push(tokio::spawn(leader::run(
                 cfg.clone(),
                 raft.clone(),
@@ -1100,8 +1106,7 @@ fn refuse_foreign_data_dir(cfg: &NodeConfig, local: &local::LocalHandle) -> Resu
     Err(Error::invalid(state::state_format_refusal(
         &format!("the data directory {}", cfg.data_dir.display()),
         found,
-        "remove this machine's data with `nca uninstall --purge`, then create or join a cluster \
-         with this version",
+        "preserve the source directory and use the matching daemon or an offline converted copy",
     )))
 }
 
@@ -1127,6 +1132,13 @@ pub mod local {
             conn.execute_batch(crate::state::schema::PRAGMAS)?;
             // Every table (identity, view, pending_report, ...) exists before any reader.
             conn.execute_batch(crate::state::schema::LOCAL_DB)?;
+            if !conn.query_row(
+                "SELECT EXISTS(SELECT 1 FROM pragma_table_info('pending_pod_start') WHERE name = 'started_at')",
+                [],
+                |r| r.get::<_, bool>(0),
+            )? {
+                conn.execute_batch("ALTER TABLE pending_pod_start ADD COLUMN started_at INTEGER")?;
+            }
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;

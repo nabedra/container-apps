@@ -1,0 +1,39 @@
+2026-12-12T14:20:21+00:00
+nca-v3batch-m1
+[{"ifindex":124,"ifname":"nca0","flags":["BROADCAST","MULTICAST","UP","LOWER_UP"],"mtu":1450,"qdisc":"noqueue","operstate":"UP","group":"default","addr_info":[{"family":"inet","local":"100.64.0.1","prefixlen":24,"broadcast":"100.64.0.255","scope":"global","label":"nca0","valid_life_time":4294967295,"preferred_life_time":4294967295}]}]
+{"instance":"bench-dns/main/0","machine":"0000000000000001","ip":"100.64.0.2","ready":true,"ports":[8080]}
+{"instance":"bench-dns/main/1","machine":"0000000000000002","ip":"100.64.1.2","ready":true,"ports":[8080]}
+{"instance":"bench-dns/main/2","machine":"0000000000000003","ip":"100.64.2.2","ready":true,"ports":[8080]}
+{"instance":"bench-dns-client/main/0","machine":"0000000000000001","ip":"100.64.0.3","ready":true,"ports":[8080]}
+Server:		100.64.0.1
+Address:	100.64.0.1:53
+
+** server can't find bench-dns.internal: NXDOMAIN
+
+nca-v3batch-m2
+[{"ifindex":126,"ifname":"nca0","flags":["BROADCAST","MULTICAST","UP","LOWER_UP"],"mtu":1450,"qdisc":"noqueue","operstate":"UP","group":"default","addr_info":[{"family":"inet","local":"100.64.1.1","prefixlen":24,"broadcast":"100.64.1.255","scope":"global","label":"nca0","valid_life_time":4294967295,"preferred_life_time":4294967295}]}]
+{"instance":"bench-dns/main/0","machine":"0000000000000001","ip":"100.64.0.2","ready":true,"ports":[8080]}
+{"instance":"bench-dns/main/1","machine":"0000000000000002","ip":"100.64.1.2","ready":true,"ports":[8080]}
+{"instance":"bench-dns/main/2","machine":"0000000000000003","ip":"100.64.2.2","ready":true,"ports":[8080]}
+{"instance":"bench-dns-client/main/0","machine":"0000000000000001","ip":"100.64.0.3","ready":true,"ports":[8080]}
+Server:		100.64.1.1
+Address:	100.64.1.1:53
+
+** server can't find bench-dns.internal: NXDOMAIN
+
+nca-v3batch-m3
+[{"ifindex":126,"ifname":"nca0","flags":["BROADCAST","MULTICAST","UP","LOWER_UP"],"mtu":1450,"qdisc":"noqueue","operstate":"UP","group":"default","addr_info":[{"family":"inet","local":"100.64.2.1","prefixlen":24,"broadcast":"100.64.2.255","scope":"global","label":"nca0","valid_life_time":4294967295,"preferred_life_time":4294967295}]}]
+{"instance":"bench-dns/main/0","machine":"0000000000000001","ip":"100.64.0.2","ready":true,"ports":[8080]}
+{"instance":"bench-dns/main/1","machine":"0000000000000002","ip":"100.64.1.2","ready":true,"ports":[8080]}
+{"instance":"bench-dns/main/2","machine":"0000000000000003","ip":"100.64.2.2","ready":true,"ports":[8080]}
+{"instance":"bench-dns-client/main/0","machine":"0000000000000001","ip":"100.64.0.3","ready":true,"ports":[8080]}
+Server:		100.64.2.1
+Address:	100.64.2.1:53
+
+Name:	bench-dns.internal
+Address: 100.64.2.2
+Name:	bench-dns.internal
+Address: 100.64.0.2
+Name:	bench-dns.internal
+Address: 100.64.1.2
+
