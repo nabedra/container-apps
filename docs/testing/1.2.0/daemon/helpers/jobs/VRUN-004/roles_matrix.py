@@ -147,9 +147,11 @@ def main():
             ("drain an unknown worker", "POST", "machines/0000000000000099:drain", {}, 404),
             ("mint a key", "POST", "tokens", {"scope": "read", "expires_in": 600000}, 201),
         ]
-        infra_raw_ok = {"drain an unknown worker": 404}
 
         def expected(role, label, deploy_status, admin_status, raw):
+            if role == "admin" and label in ("pause the infrastructure job", "resume the infrastructure job"):
+                # a pause that would leave an outstanding request without its responder fails atomically (409)
+                return {200, 409}
             if role == "admin":
                 return {admin_status}
             if role == "deploy" and not raw:
