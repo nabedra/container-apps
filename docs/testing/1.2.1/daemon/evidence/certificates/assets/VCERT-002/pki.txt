@@ -1,0 +1,7 @@
+wildcard         id da3581ec06f8 sha256 da3581ec06f809de99a4b13b9815d6a03895ed74bfdff852267fbd72b76f6ad0 expires 2027-12-13T10:32:49+00:00 names ['*.vcert.test', 'vcert.test']
+exact            id 6f0f23596d19 sha256 6f0f23596d19c741f9dbd3312af6c0b543cee04e8de6c7cd2b1934894eaadb41 expires 2027-07-01T10:32:49+00:00 names ['exact.vcert.test']
+later            id 4eb182ecd8d8 sha256 4eb182ecd8d8c127e3897fdb9832df45c16efccb214afba4550704726fa7f4f2 expires 2027-11-08T10:32:49+00:00 names ['app.vcert.test', 'q-only.vcert.test']
+earlier          id d2a343e94a6b sha256 d2a343e94a6b67f287f9fed4a192842ed6635bdccfa275de289de6668ef75cb3 expires 2027-10-09T10:32:49+00:00 names ['app.vcert.test', 'p-only.vcert.test']
+later-renewed    id 4c3449379452 sha256 4c34493794520af7a559400fc02ca09163d660f6882cdbfb0bfa95c2edd1e5b3 expires 2027-12-08T10:32:49+00:00 names ['app.vcert.test', 'q-only.vcert.test']
+wildcard-two     id c9aee9a815f7 sha256 c9aee9a815f77b2b562452acd0ce5d7ff3bef573188581c2a6eca482d0012911 expires 2027-06-11T10:32:49+00:00 names ['*.vcert.test']
+unrelated        id 6e1ca0f6466e sha256 6e1ca0f6466e0e3b535a4e7e1ad20d6a3d36b12a5f4e5031bcdce72d1c939393 expires 2027-08-20T10:32:49+00:00 names ['uncovered.other.test']

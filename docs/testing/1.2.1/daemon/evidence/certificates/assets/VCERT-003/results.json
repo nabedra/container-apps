@@ -1,0 +1,587 @@
+{
+ "summary": {
+  "mode": "full",
+  "nca_bin": "/home/dev/nca121/live/daemon/target/release/nca",
+  "seconds": 144.2,
+  "observations": 82,
+  "failed": 6,
+  "passed": 74,
+  "info": 2
+ },
+ "observations": [
+  {
+   "record": "SETUP",
+   "name": "deploy the six routes",
+   "expected": "the six routes deployed, the plain-HTTP route answering through both ingress machines",
+   "observed": "deploy rc 0; plain route answering: True",
+   "verdict": "pass"
+  },
+  {
+   "record": "SETUP",
+   "name": "ingress machines",
+   "expected": "m1 and m2 ingress, m3 not",
+   "observed": "[('172.31.240.11:7400', 'controller', True), ('172.31.240.12:7400', 'worker', True), ('172.31.240.13:7400', 'worker', False)]",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add wildcard: nca cert add wildcard",
+   "expected": "answer with id da3581ec06f8 (covers ['*.vcert.test', 'vcert.test'])",
+   "observed": "rc 0, id da3581ec06f8, replaced [], routes ['app.vcert.test/', 'exact.vcert.test/']",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add wildcard: exact.vcert.test SNI at m1",
+   "expected": "leaf sha256 da3581ec06f809de (wildcard)",
+   "observed": "da3581ec06f809de (wildcard) / da3581ec06f809de (wildcard)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add wildcard: app.vcert.test SNI at m1",
+   "expected": "leaf sha256 da3581ec06f809de (wildcard)",
+   "observed": "da3581ec06f809de (wildcard) / da3581ec06f809de (wildcard)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add wildcard: deep.sub.vcert.test SNI at m1",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "- (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add wildcard: uncovered.other.test SNI at m1",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "- (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add wildcard: internal.vcert.test SNI at m1",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "da3581ec06f809de (wildcard) / da3581ec06f809de (wildcard)",
+   "verdict": "fail"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add wildcard: plain.vcert.test plain HTTP at m1",
+   "expected": "200 and the workload's body, as before",
+   "observed": "200 'web-main-1\\n'",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add wildcard: exact.vcert.test SNI at m2",
+   "expected": "leaf sha256 da3581ec06f809de (wildcard)",
+   "observed": "da3581ec06f809de (wildcard) / da3581ec06f809de (wildcard)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add wildcard: app.vcert.test SNI at m2",
+   "expected": "leaf sha256 da3581ec06f809de (wildcard)",
+   "observed": "da3581ec06f809de (wildcard) / da3581ec06f809de (wildcard)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add wildcard: deep.sub.vcert.test SNI at m2",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "- (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add wildcard: uncovered.other.test SNI at m2",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "- (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add wildcard: internal.vcert.test SNI at m2",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "da3581ec06f809de (wildcard) / da3581ec06f809de (wildcard)",
+   "verdict": "fail"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add wildcard: plain.vcert.test plain HTTP at m2",
+   "expected": "200 and the workload's body, as before",
+   "observed": "200 'web-main-1\\n'",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add wildcard: checker over all handshakes",
+   "expected": "no mismatch",
+   "observed": "2 mismatches [(('m1', 'internal'), 'stored leaf served', 'da3581ec06f809de99a4b13b9815d6a03895ed74bfdff852267fbd72b76f6ad0'), (('m2', 'internal'), 'stored leaf served', 'da3581ec06f809de99a4b13b9815d6a03895ed74bfdff852267fbd72b76f6ad0')]",
+   "verdict": "fail"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add wildcard: pods unchanged and no deploy",
+   "expected": "same pod IDs, restart counts, containers and app revision; no deploy, app or pod event",
+   "observed": "identical; events ['certificate.added']",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add wildcard: routes in nca cert list equal the observed handshakes",
+   "expected": "routes in nca cert list = routes observed per leaf: {'da3581ec06f8': ['app.vcert.test/', 'exact.vcert.test/']}",
+   "observed": "listed {'da3581ec06f8': ['app.vcert.test/', 'exact.vcert.test/']}",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add exact-name (earlier expiry than the wildcard): nca cert add exact",
+   "expected": "answer with id 6f0f23596d19 (covers ['exact.vcert.test'])",
+   "observed": "rc 0, id 6f0f23596d19, replaced [], routes ['exact.vcert.test/']",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add exact-name (earlier expiry than the wildcard): exact.vcert.test SNI at m1",
+   "expected": "leaf sha256 6f0f23596d19c741 (exact)",
+   "observed": "6f0f23596d19c741 (exact) / 6f0f23596d19c741 (exact)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add exact-name (earlier expiry than the wildcard): app.vcert.test SNI at m1",
+   "expected": "leaf sha256 da3581ec06f809de (wildcard)",
+   "observed": "da3581ec06f809de (wildcard) / da3581ec06f809de (wildcard)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add exact-name (earlier expiry than the wildcard): deep.sub.vcert.test SNI at m1",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "- (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add exact-name (earlier expiry than the wildcard): uncovered.other.test SNI at m1",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "- (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add exact-name (earlier expiry than the wildcard): internal.vcert.test SNI at m1",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "da3581ec06f809de (wildcard) / da3581ec06f809de (wildcard)",
+   "verdict": "fail"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add exact-name (earlier expiry than the wildcard): plain.vcert.test plain HTTP at m1",
+   "expected": "200 and the workload's body, as before",
+   "observed": "200 'web-main-1\\n'",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add exact-name (earlier expiry than the wildcard): exact.vcert.test SNI at m2",
+   "expected": "leaf sha256 6f0f23596d19c741 (exact)",
+   "observed": "6f0f23596d19c741 (exact) / 6f0f23596d19c741 (exact)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add exact-name (earlier expiry than the wildcard): app.vcert.test SNI at m2",
+   "expected": "leaf sha256 da3581ec06f809de (wildcard)",
+   "observed": "da3581ec06f809de (wildcard) / da3581ec06f809de (wildcard)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add exact-name (earlier expiry than the wildcard): deep.sub.vcert.test SNI at m2",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "- (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add exact-name (earlier expiry than the wildcard): uncovered.other.test SNI at m2",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "- (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add exact-name (earlier expiry than the wildcard): internal.vcert.test SNI at m2",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "da3581ec06f809de (wildcard) / da3581ec06f809de (wildcard)",
+   "verdict": "fail"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add exact-name (earlier expiry than the wildcard): plain.vcert.test plain HTTP at m2",
+   "expected": "200 and the workload's body, as before",
+   "observed": "200 'web-main-1\\n'",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add exact-name (earlier expiry than the wildcard): checker over all handshakes",
+   "expected": "no mismatch",
+   "observed": "2 mismatches [(('m1', 'internal'), 'stored leaf served', 'da3581ec06f809de99a4b13b9815d6a03895ed74bfdff852267fbd72b76f6ad0'), (('m2', 'internal'), 'stored leaf served', 'da3581ec06f809de99a4b13b9815d6a03895ed74bfdff852267fbd72b76f6ad0')]",
+   "verdict": "fail"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add exact-name (earlier expiry than the wildcard): pods unchanged and no deploy",
+   "expected": "same pod IDs, restart counts, containers and app revision; no deploy, app or pod event",
+   "observed": "identical; events ['certificate.added']",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add exact-name (earlier expiry than the wildcard): routes in nca cert list equal the observed handshakes",
+   "expected": "routes in nca cert list = routes observed per leaf: {'6f0f23596d19': ['exact.vcert.test/'], 'da3581ec06f8': ['app.vcert.test/']}",
+   "observed": "listed {'6f0f23596d19': ['exact.vcert.test/'], 'da3581ec06f8': ['app.vcert.test/']}",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add Q (later expiry, shares app.vcert.test): nca cert add later",
+   "expected": "answer with id 4eb182ecd8d8 (covers ['app.vcert.test', 'q-only.vcert.test'])",
+   "observed": "rc 0, id 4eb182ecd8d8, replaced [], routes ['app.vcert.test/']",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add Q (later expiry, shares app.vcert.test): exact.vcert.test SNI at m1",
+   "expected": "leaf sha256 6f0f23596d19c741 (exact)",
+   "observed": "6f0f23596d19c741 (exact) / 6f0f23596d19c741 (exact)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add Q (later expiry, shares app.vcert.test): app.vcert.test SNI at m1",
+   "expected": "leaf sha256 4eb182ecd8d8c127 (later)",
+   "observed": "4eb182ecd8d8c127 (later) / 4eb182ecd8d8c127 (later)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add Q (later expiry, shares app.vcert.test): deep.sub.vcert.test SNI at m1",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "- (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add Q (later expiry, shares app.vcert.test): uncovered.other.test SNI at m1",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "- (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add Q (later expiry, shares app.vcert.test): internal.vcert.test SNI at m1",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "336d8538df0b4cd5 (other) / 336d8538df0b4cd5 (other)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add Q (later expiry, shares app.vcert.test): plain.vcert.test plain HTTP at m1",
+   "expected": "200 and the workload's body, as before",
+   "observed": "200 'web-main-1\\n'",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add Q (later expiry, shares app.vcert.test): exact.vcert.test SNI at m2",
+   "expected": "leaf sha256 6f0f23596d19c741 (exact)",
+   "observed": "6f0f23596d19c741 (exact) / 6f0f23596d19c741 (exact)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add Q (later expiry, shares app.vcert.test): app.vcert.test SNI at m2",
+   "expected": "leaf sha256 4eb182ecd8d8c127 (later)",
+   "observed": "4eb182ecd8d8c127 (later) / 4eb182ecd8d8c127 (later)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add Q (later expiry, shares app.vcert.test): deep.sub.vcert.test SNI at m2",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "- (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add Q (later expiry, shares app.vcert.test): uncovered.other.test SNI at m2",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "- (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add Q (later expiry, shares app.vcert.test): internal.vcert.test SNI at m2",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "e1502c1882a744ca (other) / e1502c1882a744ca (other)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add Q (later expiry, shares app.vcert.test): plain.vcert.test plain HTTP at m2",
+   "expected": "200 and the workload's body, as before",
+   "observed": "200 'web-main-1\\n'",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add Q (later expiry, shares app.vcert.test): checker over all handshakes",
+   "expected": "no mismatch",
+   "observed": "no mismatch",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add Q (later expiry, shares app.vcert.test): pods unchanged and no deploy",
+   "expected": "same pod IDs, restart counts, containers and app revision; no deploy, app or pod event",
+   "observed": "identical; events ['certificate.added']",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add Q (later expiry, shares app.vcert.test): routes in nca cert list equal the observed handshakes",
+   "expected": "routes in nca cert list = routes observed per leaf: {'4eb182ecd8d8': ['app.vcert.test/'], '6f0f23596d19': ['exact.vcert.test/'], 'da3581ec06f8': []}",
+   "observed": "listed {'4eb182ecd8d8': ['app.vcert.test/'], '6f0f23596d19': ['exact.vcert.test/'], 'da3581ec06f8': []}",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add P (earlier expiry, shares app.vcert.test, added after Q): nca cert add earlier",
+   "expected": "answer with id d2a343e94a6b (covers ['app.vcert.test', 'p-only.vcert.test'])",
+   "observed": "rc 0, id d2a343e94a6b, replaced [], routes []",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add P (earlier expiry, shares app.vcert.test, added after Q): exact.vcert.test SNI at m1",
+   "expected": "leaf sha256 6f0f23596d19c741 (exact)",
+   "observed": "6f0f23596d19c741 (exact) / 6f0f23596d19c741 (exact)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add P (earlier expiry, shares app.vcert.test, added after Q): app.vcert.test SNI at m1",
+   "expected": "leaf sha256 4eb182ecd8d8c127 (later)",
+   "observed": "4eb182ecd8d8c127 (later) / 4eb182ecd8d8c127 (later)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add P (earlier expiry, shares app.vcert.test, added after Q): deep.sub.vcert.test SNI at m1",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "- (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add P (earlier expiry, shares app.vcert.test, added after Q): uncovered.other.test SNI at m1",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "- (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add P (earlier expiry, shares app.vcert.test, added after Q): internal.vcert.test SNI at m1",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "336d8538df0b4cd5 (other) / 336d8538df0b4cd5 (other)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add P (earlier expiry, shares app.vcert.test, added after Q): plain.vcert.test plain HTTP at m1",
+   "expected": "200 and the workload's body, as before",
+   "observed": "200 'web-main-0\\n'",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add P (earlier expiry, shares app.vcert.test, added after Q): exact.vcert.test SNI at m2",
+   "expected": "leaf sha256 6f0f23596d19c741 (exact)",
+   "observed": "6f0f23596d19c741 (exact) / 6f0f23596d19c741 (exact)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add P (earlier expiry, shares app.vcert.test, added after Q): app.vcert.test SNI at m2",
+   "expected": "leaf sha256 4eb182ecd8d8c127 (later)",
+   "observed": "4eb182ecd8d8c127 (later) / 4eb182ecd8d8c127 (later)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add P (earlier expiry, shares app.vcert.test, added after Q): deep.sub.vcert.test SNI at m2",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "- (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add P (earlier expiry, shares app.vcert.test, added after Q): uncovered.other.test SNI at m2",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "- (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081))",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add P (earlier expiry, shares app.vcert.test, added after Q): internal.vcert.test SNI at m2",
+   "expected": "a leaf that is no stored certificate's (or a failed handshake)",
+   "observed": "e1502c1882a744ca (other) / e1502c1882a744ca (other)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add P (earlier expiry, shares app.vcert.test, added after Q): plain.vcert.test plain HTTP at m2",
+   "expected": "200 and the workload's body, as before",
+   "observed": "200 'web-main-0\\n'",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add P (earlier expiry, shares app.vcert.test, added after Q): checker over all handshakes",
+   "expected": "no mismatch",
+   "observed": "no mismatch",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add P (earlier expiry, shares app.vcert.test, added after Q): pods unchanged and no deploy",
+   "expected": "same pod IDs, restart counts, containers and app revision; no deploy, app or pod event",
+   "observed": "identical; events ['certificate.added']",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "add P (earlier expiry, shares app.vcert.test, added after Q): routes in nca cert list equal the observed handshakes",
+   "expected": "routes in nca cert list = routes observed per leaf: {'4eb182ecd8d8': ['app.vcert.test/'], '6f0f23596d19': ['exact.vcert.test/'], 'd2a343e94a6b': [], 'da3581ec06f8': []}",
+   "observed": "listed {'4eb182ecd8d8': ['app.vcert.test/'], '6f0f23596d19': ['exact.vcert.test/'], 'd2a343e94a6b': [], 'da3581ec06f8': []}",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-002",
+   "name": "control: wrong expected fingerprint is reported as a mismatch",
+   "expected": "no mismatch for the true fingerprint, a mismatch for a wrong one",
+   "observed": "true: no mismatch; wrong: 2 mismatches",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-003",
+   "name": "renewal of Q under load: nca cert add later-renewed",
+   "expected": "answer with id 4c3449379452 (covers ['app.vcert.test', 'q-only.vcert.test'])",
+   "observed": "rc 0, id 4c3449379452, replaced ['4eb182ecd8d8'], routes ['app.vcert.test/']",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-003",
+   "name": "load: duration and rate",
+   "expected": "a load of at least 60 s at 20 requests per second through each ingress machine",
+   "observed": "85.1 s; requests per ingress {'m1': 1701, 'm2': 1700}; 40.0 per second in all",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-003",
+   "name": "renewal: each ingress returns the new leaf within 10 s",
+   "expected": "each ingress machine first returns the new leaf at most 10 s after the add answer",
+   "observed": "m1: +0.21 s after the add answer; m2: +0.16 s after the add answer",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-003",
+   "name": "renewal: replaced and list",
+   "expected": "replaced lists 4eb182ecd8d8; nca cert list no longer holds it",
+   "observed": "replaced ['4eb182ecd8d8']; list ['4c3449379452', '6f0f23596d19', 'd2a343e94a6b', 'da3581ec06f8']",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-003",
+   "name": "renewal vs control: failed requests in the 30 s windows",
+   "expected": "failed requests in the 30 s around the renewal <= those in the 30 s around the control",
+   "observed": "renewal window 1 of 1200; control window 3 of 1200; control deploy rc 0",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-003",
+   "name": "add a covering wildcard (different name set): nca cert add wildcard-two",
+   "expected": "answer with id c9aee9a815f7 (covers ['*.vcert.test'])",
+   "observed": "rc 0, id c9aee9a815f7, replaced [], routes []",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-003",
+   "name": "specific certificate survives a covering wildcard",
+   "expected": "specific certificate 6f0f23596d19 still stored and served for exact.vcert.test",
+   "observed": "listed True; replaced []; served ['6f0f23596d19', '6f0f23596d19']",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-003",
+   "name": "identical re-add",
+   "expected": "200, the same ID, no new event",
+   "observed": "status 200, id c9aee9a815f7, new events []",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-003",
+   "name": "identical re-add through the CLI",
+   "expected": "id c9aee9a815f7",
+   "observed": "rc 0, id c9aee9a815f7",
+   "verdict": "info"
+  },
+  {
+   "record": "VCERT-003",
+   "name": "add the unrelated specific certificate: nca cert add unrelated",
+   "expected": "answer with id 6e1ca0f6466e (covers ['uncovered.other.test'])",
+   "observed": "rc 0, id 6e1ca0f6466e, replaced [], routes ['uncovered.other.test/']",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-003",
+   "name": "removal of the only covering certificate is refused",
+   "expected": "409 conflict with details.routes ['uncovered.other.test/']",
+   "observed": "409 conflict details.routes ['uncovered.other.test/']",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-003",
+   "name": "refused removal leaves the certificate served",
+   "expected": "the certificate is still stored and served by both ingress machines",
+   "observed": "served ['6e1ca0f6466e', '6e1ca0f6466e']; stored True",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-003",
+   "name": "refused removal through the CLI",
+   "expected": "a nonzero exit naming the conflict",
+   "observed": "rc 1, {\"error\":{\"code\":\"conflict\",\"message\":\"certificate 6e1ca0f6466e is the only stored certificate for routes uncovered.other.test/; they would fall back to ACME: r",
+   "verdict": "info"
+  },
+  {
+   "record": "VCERT-003",
+   "name": "forced removal",
+   "expected": "200 {\"removed\": true}",
+   "observed": "200 {'removed': True}",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-003",
+   "name": "second removal",
+   "expected": "200 {\"removed\": false}",
+   "observed": "200 {'removed': False}",
+   "verdict": "pass"
+  }
+ ]
+}
