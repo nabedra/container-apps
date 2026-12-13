@@ -1,0 +1,4 @@
+maxprocs: Leaving GOMAXPROCS=16: CPU quota undefined
+upstreams.nca.:2053 on 127.0.0.1
+CoreDNS-1.13.1
+linux/amd64, go1.25.2, 1db4568

@@ -1,0 +1,151 @@
+18:30:02.104 vzero: nca /home/dev/nca122/t5/daemon/target/release/nca (full), prefix nca-vzero, subnet 172.31.246.0/24, work /tmp/vzero-work-rcqa2h7l, image python:3.11-alpine
+18:30:34.996 vzero.sh up -> rc 0 after 33 s  
+18:30:35.005 $ nca --json machines  -> rc 0 in 0.01 s
+18:30:35.005   stdout: {
+  "items": [
+    {
+      "address": "172.31.246.11:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_version": "1.2.2",
+      "id": "0000000000000001",
+      "idle_since": null,
+      "ingress": true,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+        "ingress": "true"
+      },
+      "last_seen": 1797186635003,
+      "raft_role": "leader",
+      "resources": {
+        "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "available": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+        },
+        "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        }
+      },
+      "role": "controller",
+      "state": "active",
+      "zone": null
+    },
+    {
+      "address": "172.31.246.12:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_version": "1.2.2",
+      "id": "0000000000000002",
+      "idle_since": 1797186633911,
+      "ingress": true,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+        "ingress": "true",
+        "vzero": "worker"
+      },
+      "last_seen": 1797186634907,
+      "raft_role": null,
+      "resources": {
+        "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "available": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+        },
+        "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        }
+      },
+      "role": "worker",
+      "state": "active",
+      "zone": null
+    },
+    {
+      "address": "172.31.246.13:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_version": 
+18:30:35.005 OBS PASS SETUP the three machines: expected m1 controller ingress, m2 worker ingress, m3 worker without ingress | observed [('172.31.246.11', 'controller', True), ('172.31.246.12', 'worker', True), ('172.31.246.13', 'worker', False)]
+18:30:43.604 $ nca --json deploy -f deploy-cpu.json --wait 240s  -> rc 0 in 8.56 s
+18:30:43.604   stdout: {
+  "deployment": {
+    "action": "created",
+    "app_id": null,
+    "changes": [
+      {
+        "action": "create",
+        "diff": {
+          "connects_to": {
+            "after": [],
+            "before": null
+          },
+          "id": {
+            "after": "vzcpu",
+            "before": null
+          },
+          "labels": {
+            "after": {},
+            "before": null
+          },
+          "max_runtime": {
+            "after": null,
+            "before": null
+          },
+          "pod_spec": {
+            "after": {
+              "command": [
+                "python",
+                "-u",
+                "-c",
+                "\"\"\"The workload of the VZERO-001 / VZERO-002 live check (scripts/live/vzero.py): a small HTTP server\non the Python standard library, run in the pod as `python -u -c <this file>`.\n\nAny method on any path except /healthz answers 200 with a JSON object:\n\n  method, path       the request line as received (path and query)\n  probe              the value of the request header X-Vzero-Probe (null when absent)\n  body_sha256        SHA-256 of the request body; body_len its length\n  env                the environment variable VZ_VALUE (null when unset)\n  pod                the container's hostname; started: when the server started (epoch seconds)\n  held               the seconds the request was held open\n\nA request is held open for N seconds before the answer when its path starts with /hold/N or its\nquery has hold=N. /burn (or burn=1) starts one process that keeps a CPU core busy, once per pod.\n/healthz answers 200, or 503 forever when VZ_MODE is never-ready (a pod that never becomes ready).\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport socket\nimport subprocess\nimport sys\nimport threading\nimport time\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom urllib.parse import parse_qs, urlsplit\n\nSTARTED = time.time()\nMODE = os.environ.get(\"VZ_MODE\", \"ok\")\nBURNER = []\nLOCK = threading.Lock()\n\n\ndef burn():\n    with LOCK:\n        if not BURNER:\n            BURNER.append(subprocess.Popen([sys.executable, \"-c\", \"while True: pass\"]))\n        return BURNER[0].pid\n\n\nclass Handler(BaseHTTPRequestHandler):\n    protocol_version = \"HTTP/1.1\"\n\n    def log_message(self, fmt, *args):\n        sys.stdout.write(\"%.3f %s %s\\n\" % (time.time(), self.client_address[0], fmt % args))\n\n    def read_body(self):\n        if \"chunked\" in (self.headers.get(\"Transf
+18:31:37.739 vzcpu deployed (rc 0) and asleep after 62.7 s: True
+18:31:40.080 REQ GET /wake via m1 to vzcpu.vzero.test at 18:31:37.741 -> status 200 in 2.34 s {'method': 'GET', 'path': '/wake', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:31:40.082 REQ GET /burn via m1 to vzcpu.vzero.test at 18:31:40.080 -> status 200 in 0.00 s {'method': 'GET', 'path': '/burn', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:32:58.321 OBS PASS VZERO-002 one CPU core kept busy in the pod and no request: zero pods within 120 s: expected zero pods before; the pod burns one core (cpu_usage near 1.0); zero pods within 120 s of the last request | observed zero before: True; wake status 200 in 2.34 s {'method': 'GET', 'path': '/wake', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}; burn status 200 in 0.00 s {'method': 'GET', 'path': '/burn', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}; last request answered 18:31:40.082; peak cpu_usage seen 1.0; zero pods 78.2 s after the last request; pod ids ['vzcpu:0:55']
+18:33:00.933 vzero.sh down -> rc 0

@@ -1,0 +1,27 @@
+{
+ "summary": {
+  "mode": "full",
+  "nca_bin": "/home/dev/nca122/t5/daemon/target/release/nca",
+  "seconds": 178.8,
+  "observations": 2,
+  "failed": 0,
+  "passed": 2,
+  "info": 0
+ },
+ "observations": [
+  {
+   "record": "SETUP",
+   "name": "the three machines",
+   "expected": "m1 controller ingress, m2 worker ingress, m3 worker without ingress",
+   "observed": "[('172.31.246.11', 'controller', True), ('172.31.246.12', 'worker', True), ('172.31.246.13', 'worker', False)]",
+   "verdict": "pass"
+  },
+  {
+   "record": "VZERO-002",
+   "name": "one CPU core kept busy in the pod and no request: zero pods within 120 s",
+   "expected": "zero pods before; the pod burns one core (cpu_usage near 1.0); zero pods within 120 s of the last request",
+   "observed": "zero before: True; wake status 200 in 2.34 s {'method': 'GET', 'path': '/wake', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}; burn status 200 in 0.00 s {'method': 'GET', 'path': '/burn', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}; last request answered 18:31:40.082; peak cpu_usage seen 1.0; zero pods 78.2 s after the last request; pod ids ['vzcpu:0:55']",
+   "verdict": "pass"
+  }
+ ]
+}

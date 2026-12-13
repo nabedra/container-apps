@@ -1,0 +1,142 @@
+{"level":"info","ts":1797186635.2363293,"msg":"maxprocs: Leaving GOMAXPROCS=16: CPU quota undefined"}
+{"level":"info","ts":1797186635.236492,"msg":"GOMEMLIMIT is updated","package":"github.com/KimMachineGun/automemlimit/memlimit","GOMEMLIMIT":22681199001,"previous":9223372036854775807}
+{"level":"info","ts":1797186635.236544,"msg":"no autosave file exists","autosave_file":"/config/caddy/autosave.json"}
+{"level":"info","ts":1797186635.2399213,"logger":"admin","msg":"admin endpoint started","address":"localhost:2019","enforce_origin":false,"origins":["//localhost:2019","//[::1]:2019","//127.0.0.1:2019"]}
+{"level":"info","ts":1797186635.2399626,"msg":"serving initial configuration"}
+{"level":"info","ts":1797186636.210203,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"42064","headers":{"Content-Length":["232"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186636.2148387,"logger":"admin","msg":"admin endpoint started","address":"127.0.0.1:2019","enforce_origin":false,"origins":["//localhost:2019","//[::1]:2019","//127.0.0.1:2019"]}
+{"level":"info","ts":1797186636.2170727,"logger":"http.auto_https","msg":"automatic HTTPS is completely disabled for server","server_name":"nca_http"}
+{"level":"info","ts":1797186636.2171361,"logger":"tls.cache.maintenance","msg":"started background certificate maintenance","cache":"0xc000595180"}
+{"level":"warn","ts":1797186636.2174633,"logger":"http","msg":"HTTP/2 skipped because it requires TLS","network":"tcp","addr":":80"}
+{"level":"warn","ts":1797186636.2174854,"logger":"http","msg":"HTTP/3 skipped because it requires TLS","network":"tcp","addr":":80"}
+{"level":"info","ts":1797186636.217489,"logger":"http.log","msg":"server running","name":"nca_http","protocols":["h1","h2","h3"]}
+{"level":"info","ts":1797186636.21824,"msg":"autosaved config (load with --resume flag)","file":"/config/caddy/autosave.json"}
+{"level":"info","ts":1797186636.2182639,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186636.219935,"logger":"admin","msg":"stopped previous server","address":"localhost:2019"}
+{"level":"info","ts":1797186636.2201471,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"42080","headers":{"Content-Length":["232"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186636.2202394,"msg":"config is unchanged"}
+{"level":"info","ts":1797186636.2202568,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186636.2212505,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"42088","headers":{"Content-Length":["232"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186636.2213314,"msg":"config is unchanged"}
+{"level":"info","ts":1797186636.2213514,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186636.2435114,"logger":"tls","msg":"cleaning storage unit","storage":"FileStorage:/data/caddy"}
+{"level":"info","ts":1797186636.2462814,"logger":"tls","msg":"finished cleaning storage units"}
+{"level":"info","ts":1797186636.8775382,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"42110","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186636.8782098,"logger":"admin","msg":"admin endpoint started","address":"127.0.0.1:2019","enforce_origin":false,"origins":["//[::1]:2019","//127.0.0.1:2019","//localhost:2019"]}
+{"level":"info","ts":1797186636.8783307,"logger":"http.auto_https","msg":"automatic HTTPS is completely disabled for server","server_name":"nca_http"}
+{"level":"warn","ts":1797186636.8808584,"logger":"http","msg":"HTTP/2 skipped because it requires TLS","network":"tcp","addr":":80"}
+{"level":"warn","ts":1797186636.8808835,"logger":"http","msg":"HTTP/3 skipped because it requires TLS","network":"tcp","addr":":80"}
+{"level":"info","ts":1797186636.8808868,"logger":"http.log","msg":"server running","name":"nca_http","protocols":["h1","h2","h3"]}
+{"level":"info","ts":1797186636.8809102,"logger":"http","msg":"servers shutting down with eternal grace period"}
+{"level":"info","ts":1797186636.881072,"msg":"autosaved config (load with --resume flag)","file":"/config/caddy/autosave.json"}
+{"level":"info","ts":1797186636.8810813,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186636.8817008,"logger":"admin","msg":"stopped previous server","address":"127.0.0.1:2019"}
+{"level":"info","ts":1797186637.3930283,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"42112","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186637.3933313,"msg":"config is unchanged"}
+{"level":"info","ts":1797186637.3933513,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186637.9106789,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"42126","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186637.9108589,"msg":"config is unchanged"}
+{"level":"info","ts":1797186637.91088,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186638.4101295,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"42142","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186638.4104548,"msg":"config is unchanged"}
+{"level":"info","ts":1797186638.4104824,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186640.4404063,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"45808","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186640.4406004,"msg":"config is unchanged"}
+{"level":"info","ts":1797186640.4406216,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186643.4570742,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"45816","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186643.4573677,"msg":"config is unchanged"}
+{"level":"info","ts":1797186643.4573886,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186648.337597,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"45870","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186648.3378086,"msg":"config is unchanged"}
+{"level":"info","ts":1797186648.3378296,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186653.3433301,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"49846","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186653.344151,"msg":"config is unchanged"}
+{"level":"info","ts":1797186653.3441844,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186658.3512294,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"49860","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186658.3515193,"msg":"config is unchanged"}
+{"level":"info","ts":1797186658.35155,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186663.3391874,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"49810","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186663.339371,"msg":"config is unchanged"}
+{"level":"info","ts":1797186663.339392,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186666.7634463,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"49828","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186666.7637143,"msg":"config is unchanged"}
+{"level":"info","ts":1797186666.763735,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186672.3667688,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"37370","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186672.3670285,"msg":"config is unchanged"}
+{"level":"info","ts":1797186672.367057,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186677.3753614,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"37416","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186677.3756113,"msg":"config is unchanged"}
+{"level":"info","ts":1797186677.3756318,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186678.3398113,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"37432","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186678.3400092,"msg":"config is unchanged"}
+{"level":"info","ts":1797186678.3400311,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186683.3449786,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"51220","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186683.3453655,"msg":"config is unchanged"}
+{"level":"info","ts":1797186683.3453999,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186688.348563,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"51234","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186688.3488753,"msg":"config is unchanged"}
+{"level":"info","ts":1797186688.3488977,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186693.3379006,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"54414","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186693.3380766,"msg":"config is unchanged"}
+{"level":"info","ts":1797186693.3380973,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186697.7377467,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"54428","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186697.7379422,"msg":"config is unchanged"}
+{"level":"info","ts":1797186697.737968,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186698.740818,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"54436","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186698.741108,"msg":"config is unchanged"}
+{"level":"info","ts":1797186698.7411299,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186699.7661269,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"54440","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186699.7663102,"msg":"config is unchanged"}
+{"level":"info","ts":1797186699.7663295,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186705.3709393,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"36150","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186705.371282,"msg":"config is unchanged"}
+{"level":"info","ts":1797186705.3713078,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186708.3393252,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"36182","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186708.3396347,"msg":"config is unchanged"}
+{"level":"info","ts":1797186708.3396559,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186713.3446178,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"49066","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186713.344976,"msg":"config is unchanged"}
+{"level":"info","ts":1797186713.345011,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186718.3476627,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"49080","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186718.3478377,"msg":"config is unchanged"}
+{"level":"info","ts":1797186718.3478813,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186723.3376834,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"35578","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186723.3380456,"msg":"config is unchanged"}
+{"level":"info","ts":1797186723.338056,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186728.3453414,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"35592","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186728.3459635,"msg":"config is unchanged"}
+{"level":"info","ts":1797186728.3460093,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186733.3549933,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"50556","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186733.3552601,"msg":"config is unchanged"}
+{"level":"info","ts":1797186733.3552864,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186738.3379312,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"50582","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186738.3382077,"msg":"config is unchanged"}
+{"level":"info","ts":1797186738.338228,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186743.3444564,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"47518","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186743.344925,"msg":"config is unchanged"}
+{"level":"info","ts":1797186743.3449502,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186745.556787,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"47524","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186745.5570762,"msg":"config is unchanged"}
+{"level":"info","ts":1797186745.5571058,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186751.1608877,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"52996","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186751.1612074,"msg":"config is unchanged"}
+{"level":"info","ts":1797186751.1612272,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186753.340141,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"53052","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186753.340839,"msg":"config is unchanged"}
+{"level":"info","ts":1797186753.34087,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186758.3474934,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"53064","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186758.3479278,"msg":"config is unchanged"}
+{"level":"info","ts":1797186758.3479671,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186763.3510532,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"54160","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186763.351387,"msg":"config is unchanged"}
+{"level":"info","ts":1797186763.3514178,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186768.3382428,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"54196","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186768.3385372,"msg":"config is unchanged"}
+{"level":"info","ts":1797186768.338561,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186773.3441944,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"59886","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186773.3445406,"msg":"config is unchanged"}
+{"level":"info","ts":1797186773.3445709,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186776.487119,"logger":"admin.api","msg":"received request","method":"POST","host":"127.0.0.1:2019","uri":"/load","remote_ip":"127.0.0.1","remote_port":"59902","headers":{"Content-Length":["1709"],"Content-Type":["application/json"]}}
+{"level":"info","ts":1797186776.4873517,"msg":"config is unchanged"}
+{"level":"info","ts":1797186776.4873738,"logger":"admin.api","msg":"load complete"}
+{"level":"info","ts":1797186778.6777258,"logger":"admin.api","msg":"received request","method":"GET","host":"127.0.0.1:2019","uri":"/config/","remote_ip":"127.0.0.1","remote_port":"59950","headers":{"Accept":["*/*"],"User-Agent":["curl/8.14.1"]}}

@@ -1,0 +1,715 @@
+18:11:11.102 vzero: nca /home/dev/nca122/t5/daemon/target/release/nca (full), prefix nca-vzero, subnet 172.31.246.0/24, work /tmp/vzero-work-d7cngs6o, image python:3.11-alpine
+18:11:40.873 vzero.sh up -> rc 0 after 30 s  
+18:11:40.881 $ nca --json machines  -> rc 0 in 0.01 s
+18:11:40.881   stdout: {
+  "items": [
+    {
+      "address": "172.31.246.11:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_version": "1.2.2",
+      "id": "0000000000000001",
+      "idle_since": null,
+      "ingress": true,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+        "ingress": "true"
+      },
+      "last_seen": 1797185500880,
+      "raft_role": "leader",
+      "resources": {
+        "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "available": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+        },
+        "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        }
+      },
+      "role": "controller",
+      "state": "active",
+      "zone": null
+    },
+    {
+      "address": "172.31.246.12:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_version": "1.2.2",
+      "id": "0000000000000002",
+      "idle_since": 1797185499948,
+      "ingress": true,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+        "ingress": "true",
+        "vzero": "worker"
+      },
+      "last_seen": 1797185500802,
+      "raft_role": null,
+      "resources": {
+        "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "available": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+        },
+        "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        }
+      },
+      "role": "worker",
+      "state": "active",
+      "zone": null
+    },
+    {
+      "address": "172.31.246.13:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_version": 
+18:11:40.881 OBS PASS SETUP the three machines: expected m1 controller ingress, m2 worker ingress, m3 worker without ingress | observed [('172.31.246.11', 'controller', True), ('172.31.246.12', 'worker', True), ('172.31.246.13', 'worker', False)]
+18:11:53.246 $ nca --json deploy -f deploy-vzweb.json --wait 240s  -> rc 0 in 12.33 s
+18:11:53.246   stdout: {
+  "deployment": {
+    "action": "created",
+    "app_id": null,
+    "changes": [
+      {
+        "action": "create",
+        "diff": {
+          "connects_to": {
+            "after": [],
+            "before": null
+          },
+          "id": {
+            "after": "vzweb",
+            "before": null
+          },
+          "labels": {
+            "after": {},
+            "before": null
+          },
+          "max_runtime": {
+            "after": null,
+            "before": null
+          },
+          "pod_spec": {
+            "after": {
+              "command": [
+                "python",
+                "-u",
+                "-c",
+                "\"\"\"The workload of the VZERO-001 / VZERO-002 live check (scripts/live/vzero.py): a small HTTP server\non the Python standard library, run in the pod as `python -u -c <this file>`.\n\nAny method on any path except /healthz answers 200 with a JSON object:\n\n  method, path       the request line as received (path and query)\n  probe              the value of the request header X-Vzero-Probe (null when absent)\n  body_sha256        SHA-256 of the request body; body_len its length\n  env                the environment variable VZ_VALUE (null when unset)\n  pod                the container's hostname; started: when the server started (epoch seconds)\n  held               the seconds the request was held open\n\nA request is held open for N seconds before the answer when its path starts with /hold/N or its\nquery has hold=N. /burn (or burn=1) starts one process that keeps a CPU core busy, once per pod.\n/healthz answers 200, or 503 forever when VZ_MODE is never-ready (a pod that never becomes ready).\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport socket\nimport subprocess\nimport sys\nimport threading\nimport time\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom urllib.parse import parse_qs, urlsplit\n\nSTARTED = time.time()\nMODE = os.environ.get(\"VZ_MODE\", \"ok\")\nBURNER = []\nLOCK = threading.Lock()\n\n\ndef burn():\n    with LOCK:\n        if not BURNER:\n            BURNER.append(subprocess.Popen([sys.executable, \"-c\", \"while True: pass\"]))\n        return BURNER[0].pid\n\n\nclass Handler(BaseHTTPRequestHandler):\n    protocol_version = \"HTTP/1.1\"\n\n    def log_message(self, fmt, *args):\n        sys.stdout.write(\"%.3f %s %s\\n\" % (time.time(), self.client_address[0], fmt % args))\n\n    def read_body(self):\n        if \"chunked\" in (self.headers.get(\"Transf
+18:11:53.252 OBS PASS VZERO-001 deploy: one pod runs: expected deploy rc 0 and apps.pods lists one ready pod | observed rc 0 after 12.4 s; pods [('vzweb:0:37', 'ready', True, '0000000000000001')]; status {'desired_pods': 1, 'ready_pods': 1, 'state': 'ready', 'message': None}
+18:11:59.487 $ nca --json deploy -f deploy-others.json --wait 240s  -> rc 0 in 6.23 s
+18:11:59.487   stdout: {
+  "deployment": {
+    "action": "created",
+    "app_id": null,
+    "changes": [
+      {
+        "action": "create",
+        "diff": {
+          "connects_to": {
+            "after": [],
+            "before": null
+          },
+          "id": {
+            "after": "vzexp",
+            "before": null
+          },
+          "labels": {
+            "after": {},
+            "before": null
+          },
+          "max_runtime": {
+            "after": 60000,
+            "before": null
+          },
+          "pod_spec": {
+            "after": {
+              "command": [
+                "python",
+                "-u",
+                "-c",
+                "\"\"\"The workload of the VZERO-001 / VZERO-002 live check (scripts/live/vzero.py): a small HTTP server\non the Python standard library, run in the pod as `python -u -c <this file>`.\n\nAny method on any path except /healthz answers 200 with a JSON object:\n\n  method, path       the request line as received (path and query)\n  probe              the value of the request header X-Vzero-Probe (null when absent)\n  body_sha256        SHA-256 of the request body; body_len its length\n  env                the environment variable VZ_VALUE (null when unset)\n  pod                the container's hostname; started: when the server started (epoch seconds)\n  held               the seconds the request was held open\n\nA request is held open for N seconds before the answer when its path starts with /hold/N or its\nquery has hold=N. /burn (or burn=1) starts one process that keeps a CPU core busy, once per pod.\n/healthz answers 200, or 503 forever when VZ_MODE is never-ready (a pod that never becomes ready).\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport socket\nimport subprocess\nimport sys\nimport threading\nimport time\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom urllib.parse import parse_qs, urlsplit\n\nSTARTED = time.time()\nMODE = os.environ.get(\"VZ_MODE\", \"ok\")\nBURNER = []\nLOCK = threading.Lock()\n\n\ndef burn():\n    with LOCK:\n        if not BURNER:\n            BURNER.append(subprocess.Popen([sys.executable, \"-c\", \"while True: pass\"]))\n        return BURNER[0].pid\n\n\nclass Handler(BaseHTTPRequestHandler):\n    protocol_version = \"HTTP/1.1\"\n\n    def log_message(self, fmt, *args):\n        sys.stdout.write(\"%.3f %s %s\\n\" % (time.time(), self.client_address[0], fmt % args))\n\n    def read_body(self):\n        if \"chunked\" in (self.headers.get(\"Trans
+18:11:59.487 deploy of vzmin1, vzstop, vzexp, vzzero: rc 0
+18:12:00.734 $ nca --json deploy -f deploy-vzslow.json  -> rc 0 in 1.25 s
+18:12:00.735   stdout: {
+  "action": "created",
+  "app_id": null,
+  "changes": [
+    {
+      "action": "create",
+      "diff": {
+        "connects_to": {
+          "after": [],
+          "before": null
+        },
+        "id": {
+          "after": "vzslow",
+          "before": null
+        },
+        "labels": {
+          "after": {},
+          "before": null
+        },
+        "max_runtime": {
+          "after": null,
+          "before": null
+        },
+        "pod_spec": {
+          "after": {
+            "command": [
+              "python",
+              "-u",
+              "-c",
+              "\"\"\"The workload of the VZERO-001 / VZERO-002 live check (scripts/live/vzero.py): a small HTTP server\non the Python standard library, run in the pod as `python -u -c <this file>`.\n\nAny method on any path except /healthz answers 200 with a JSON object:\n\n  method, path       the request line as received (path and query)\n  probe              the value of the request header X-Vzero-Probe (null when absent)\n  body_sha256        SHA-256 of the request body; body_len its length\n  env                the environment variable VZ_VALUE (null when unset)\n  pod                the container's hostname; started: when the server started (epoch seconds)\n  held               the seconds the request was held open\n\nA request is held open for N seconds before the answer when its path starts with /hold/N or its\nquery has hold=N. /burn (or burn=1) starts one process that keeps a CPU core busy, once per pod.\n/healthz answers 200, or 503 forever when VZ_MODE is never-ready (a pod that never becomes ready).\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport socket\nimport subprocess\nimport sys\nimport threading\nimport time\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom urllib.parse import parse_qs, urlsplit\n\nSTARTED = time.time()\nMODE = os.environ.get(\"VZ_MODE\", \"ok\")\nBURNER = []\nLOCK = threading.Lock()\n\n\ndef burn():\n    with LOCK:\n        if not BURNER:\n            BURNER.append(subprocess.Popen([sys.executable, \"-c\", \"while True: pass\"]))\n        return BURNER[0].pid\n\n\nclass Handler(BaseHTTPRequestHandler):\n    protocol_version = \"HTTP/1.1\"\n\n    def log_message(self, fmt, *args):\n        sys.stdout.write(\"%.3f %s %s\\n\" % (time.time(), self.client_address[0], fmt % args))\n\n    def read_body(self):\n        if \"chunked\" in (self.headers.get(\"Transfer-Encoding\") or \"\").lower():\n            data = b\"\"\n            whi
+18:12:00.735 deploy of vzslow (a pod that never becomes ready, no wait): rc 0
+18:12:00.749 $ nca --json app stop vzstop  -> rc 0 in 0.01 s
+18:12:00.749   stdout: {}
+18:12:00.749 app stop vzstop: rc 0
+18:12:45.064 OBS PASS VZERO-001 deploy: the idle app reaches zero pods: expected zero pods listed after the deploy, with no request | observed zero pods 64.2 s after the start of the deploy command (51.8 s after it returned)
+18:12:51.127 REQ GET /probe/m1?q=1 via m1 to vzweb.vzero.test at 18:12:45.070 -> status 200 in 6.06 s {'method': 'GET', 'path': '/probe/m1?q=1', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:12:51.202   [m1 daemon] 2026-12-13T18:12:51+00:00 m1 nca[329]: 2026-12-13T18:12:51.124449Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="started" waited_ms=6051
+18:12:51.202 OBS PASS VZERO-001 GET through m1 from zero pods: expected app at zero pods before; 200 from the pod with the same method, path, header and SHA-256 of the body; apps.pods lists one pod | observed at zero before: True (0 pods); status 200 in 6.06 s {'method': 'GET', 'path': '/probe/m1?q=1', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}; served intact True; apps.pods after: [('vzweb:0:79', 'ready', True)]; 1 wake call line(s) on m1
+18:13:54.307 OBS INFO VZERO-001 sleeps again after the GET through m1: expected zero pods within 180 s of the response | observed 63.2 s after the response
+18:14:06.349 REQ POST /upload/m1 via m1 to vzweb.vzero.test at 18:13:54.313 -> status 200 in 12.04 s {'method': 'POST', 'path': '/upload/m1', 'probe': 'vzero-probe-7f3a', 'body_sha256': '9b44614c478c4db62483fe15639a073d0dddf98c84776bce8b730a1b7704a6f3', 'body_len': 1048576, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:14:06.424   [m1 daemon] 2026-12-13T18:14:06+00:00 m1 nca[329]: 2026-12-13T18:14:06.339464Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="started" waited_ms=12023
+18:14:06.425 OBS PASS VZERO-001 POST through m1 from zero pods: expected app at zero pods before; 200 from the pod with the same method, path, header and SHA-256 of the body; apps.pods lists one pod | observed at zero before: True (0 pods); status 200 in 12.04 s {'method': 'POST', 'path': '/upload/m1', 'probe': 'vzero-probe-7f3a', 'body_sha256': '9b44614c478c4db62483fe15639a073d0dddf98c84776bce8b730a1b7704a6f3', 'body_len': 1048576, 'env': 'one', 'pod': 'main-0', 'held': 0.0}; served intact True; apps.pods after: [('vzweb:0:99', 'ready', True)]; 1 wake call line(s) on m1
+18:15:09.166 OBS INFO VZERO-001 sleeps again after the POST through m1: expected zero pods within 180 s of the response | observed 62.8 s after the response
+18:15:15.714 REQ GET /probe/m2?q=1 via m2 to vzweb.vzero.test at 18:15:09.172 -> status 200 in 6.54 s {'method': 'GET', 'path': '/probe/m2?q=1', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:15:15.782   [m2 daemon] 2026-12-13T18:15:15+00:00 m2 nca[325]: 2026-12-13T18:15:15.708559Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="started" waited_ms=6531
+18:15:15.782 OBS PASS VZERO-001 GET through m2 from zero pods: expected app at zero pods before; 200 from the pod with the same method, path, header and SHA-256 of the body; apps.pods lists one pod | observed at zero before: True (0 pods); status 200 in 6.54 s {'method': 'GET', 'path': '/probe/m2?q=1', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}; served intact True; apps.pods after: [('vzweb:0:114', 'ready', True)]; 1 wake call line(s) on m2
+18:16:26.611 OBS INFO VZERO-001 sleeps again after the GET through m2: expected zero pods within 180 s of the response | observed 70.9 s after the response
+18:16:38.642 REQ POST /upload/m2 via m2 to vzweb.vzero.test at 18:16:26.615 -> status 200 in 12.03 s {'method': 'POST', 'path': '/upload/m2', 'probe': 'vzero-probe-7f3a', 'body_sha256': '9b44614c478c4db62483fe15639a073d0dddf98c84776bce8b730a1b7704a6f3', 'body_len': 1048576, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:16:38.725   [m2 daemon] 2026-12-13T18:16:38+00:00 m2 nca[325]: 2026-12-13T18:16:38.620532Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="started" waited_ms=12001
+18:16:38.726 OBS PASS VZERO-001 POST through m2 from zero pods: expected app at zero pods before; 200 from the pod with the same method, path, header and SHA-256 of the body; apps.pods lists one pod | observed at zero before: True (0 pods); status 200 in 12.03 s {'method': 'POST', 'path': '/upload/m2', 'probe': 'vzero-probe-7f3a', 'body_sha256': '9b44614c478c4db62483fe15639a073d0dddf98c84776bce8b730a1b7704a6f3', 'body_len': 1048576, 'env': 'one', 'pod': 'main-0', 'held': 0.0}; served intact True; apps.pods after: [('vzweb:0:129', 'ready', True)]; 1 wake call line(s) on m2
+18:17:47.516 OBS INFO VZERO-001 sleeps again after the POST through m2: expected zero pods within 180 s of the response | observed 68.9 s after the response
+18:17:56.444 REQ burst 0 via m1 at 18:17:47.527 -> status 200 in 5.81 s {'method': 'GET', 'path': '/burst/0', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.444 REQ burst 1 via m2 at 18:17:47.528 -> status 200 in 5.91 s {'method': 'GET', 'path': '/burst/1', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.444 REQ burst 2 via m1 at 18:17:47.527 -> status 200 in 5.82 s {'method': 'GET', 'path': '/burst/2', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.444 REQ burst 3 via m2 at 18:17:47.528 -> status 200 in 5.91 s {'method': 'GET', 'path': '/burst/3', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.444 REQ burst 4 via m1 at 18:17:47.529 -> status 200 in 5.81 s {'method': 'GET', 'path': '/burst/4', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.444 REQ burst 5 via m2 at 18:17:47.528 -> status 200 in 5.91 s {'method': 'GET', 'path': '/burst/5', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.444 REQ burst 6 via m1 at 18:17:47.528 -> status 200 in 5.81 s {'method': 'GET', 'path': '/burst/6', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.444 REQ burst 7 via m2 at 18:17:47.528 -> status 200 in 5.91 s {'method': 'GET', 'path': '/burst/7', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.444 REQ burst 8 via m1 at 18:17:47.530 -> status 200 in 5.81 s {'method': 'GET', 'path': '/burst/8', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.444 REQ burst 9 via m2 at 18:17:47.529 -> status 200 in 5.91 s {'method': 'GET', 'path': '/burst/9', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.444 REQ burst 10 via m1 at 18:17:47.528 -> status 200 in 5.82 s {'method': 'GET', 'path': '/burst/10', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.444 REQ burst 11 via m2 at 18:17:47.529 -> status 200 in 5.91 s {'method': 'GET', 'path': '/burst/11', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.444 REQ burst 12 via m1 at 18:17:47.528 -> status 200 in 5.81 s {'method': 'GET', 'path': '/burst/12', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.445 REQ burst 13 via m2 at 18:17:47.528 -> status 200 in 5.91 s {'method': 'GET', 'path': '/burst/13', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.445 REQ burst 14 via m1 at 18:17:47.530 -> status 200 in 5.81 s {'method': 'GET', 'path': '/burst/14', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.445 REQ burst 15 via m2 at 18:17:47.529 -> status 200 in 5.90 s {'method': 'GET', 'path': '/burst/15', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.445 REQ burst 16 via m1 at 18:17:47.528 -> status 200 in 5.81 s {'method': 'GET', 'path': '/burst/16', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.445 REQ burst 17 via m2 at 18:17:47.528 -> status 200 in 5.90 s {'method': 'GET', 'path': '/burst/17', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.445 REQ burst 18 via m1 at 18:17:47.530 -> status 200 in 5.81 s {'method': 'GET', 'path': '/burst/18', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.445 REQ burst 19 via m2 at 18:17:47.527 -> status 200 in 5.90 s {'method': 'GET', 'path': '/burst/19', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:17:56.522   [m1 daemon] 2026-12-13T18:17:53+00:00 m1 nca[329]: 2026-12-13T18:17:53.335525Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="started" waited_ms=5802
+18:17:56.522   [m1 daemon] 2026-12-13T18:17:53+00:00 m1 nca[329]: 2026-12-13T18:17:53.336142Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="started" waited_ms=5793
+18:17:56.522   [m1 daemon] 2026-12-13T18:17:53+00:00 m1 nca[329]: 2026-12-13T18:17:53.336267Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5787
+18:17:56.522   [m1 daemon] 2026-12-13T18:17:53+00:00 m1 nca[329]: 2026-12-13T18:17:53.336391Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5789
+18:17:56.522   [m1 daemon] 2026-12-13T18:17:53+00:00 m1 nca[329]: 2026-12-13T18:17:53.336502Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5789
+18:17:56.522   [m1 daemon] 2026-12-13T18:17:53+00:00 m1 nca[329]: 2026-12-13T18:17:53.336625Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5791
+18:17:56.522   [m1 daemon] 2026-12-13T18:17:53+00:00 m1 nca[329]: 2026-12-13T18:17:53.336737Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5790
+18:17:56.522   [m1 daemon] 2026-12-13T18:17:53+00:00 m1 nca[329]: 2026-12-13T18:17:53.336784Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5791
+18:17:56.522   [m1 daemon] 2026-12-13T18:17:53+00:00 m1 nca[329]: 2026-12-13T18:17:53.336816Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5788
+18:17:56.522   [m1 daemon] 2026-12-13T18:17:53+00:00 m1 nca[329]: 2026-12-13T18:17:53.337233Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5788
+18:17:56.561   [m2 daemon] 2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.420823Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5875
+18:17:56.562   [m2 daemon] 2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.420823Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5880
+18:17:56.562   [m2 daemon] 2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.421116Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5877
+18:17:56.562   [m2 daemon] 2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.421118Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5876
+18:17:56.562   [m2 daemon] 2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.421151Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5882
+18:17:56.562   [m2 daemon] 2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.421167Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5874
+18:17:56.562   [m2 daemon] 2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.421183Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5874
+18:17:56.562   [m2 daemon] 2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.421203Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5873
+18:17:56.562   [m2 daemon] 2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.421211Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5873
+18:17:56.562   [m2 daemon] 2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.421238Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5875
+18:17:56.562 OBS PASS VZERO-001 20 requests at once from zero pods: expected app at zero pods before; all 20 answered 200 and apps.pods never lists more than one pod | observed zero before: True; 20/20 answered 200, 20/20 intact; 84 samples of apps.pods every 0.1 s from 18:17:47.519: counts seen [1], maximum 1; pod ids seen ['vzweb:0:148@1797185867545']; answering pods ['main-0']; slowest 5.91 s
+18:17:56.586 before the request: vzstop: pods 0, status {"app_id": "vzstop", "max_runtime": null, "started_at": 1797185514875, "expires_at": null, "reason": null, "revision": 2, "generation": 1, "desired_pods": 1, "ready_pods": 0, "running_pods": 0, "pending_pods": 0, "stopped": true, "state": "stopped", "message": "app activation stopped"}
+18:17:56.593 before the request: vzexp: pods 0, status {"app_id": "vzexp", "max_runtime": 60000, "started_at": 1797185514885, "expires_at": 1797185574885, "reason": "max_runtime", "revision": 2, "generation": 1, "desired_pods": 1, "ready_pods": 0, "running_pods": 0, "pending_pods": 0, "stopped": true, "state": "stopped", "message": "app activation stopped"}
+18:17:56.597 before the request: vzzero: pods 0, status {"app_id": "vzzero", "max_runtime": null, "started_at": null, "expires_at": null, "reason": null, "revision": 2, "generation": 1, "desired_pods": 0, "ready_pods": 0, "running_pods": 0, "pending_pods": 0, "stopped": false, "state": "ready", "message": null}
+18:17:56.600 before the request: vzslow: pods 0, status {"app_id": "vzslow", "max_runtime": null, "started_at": 1797185521097, "expires_at": null, "reason": null, "revision": 3, "generation": 1, "desired_pods": 0, "ready_pods": 0, "running_pods": 0, "pending_pods": 0, "stopped": false, "state": "ready", "message": "sleeping: no request since 2026-12-13T18:12:06Z"}
+18:17:56.617 REQ GET /vzzero via m1 to vzzero.vzero.test at 18:17:56.601 -> status 503 in 0.02 s retry-after 5 no ready upstream
+18:17:56.631 REQ GET /vzexp via m1 to vzexp.vzero.test at 18:17:56.601 -> status 503 in 0.03 s retry-after 5 app is stopped
+18:17:56.631 REQ GET /vzstop via m1 to vzstop.vzero.test at 18:17:56.601 -> status 503 in 0.03 s retry-after 5 app is stopped
+18:18:11.620 REQ GET /vzzero/second via m2 to vzzero.vzero.test at 18:18:11.603 -> status 503 in 0.02 s retry-after 5 no ready upstream
+18:18:11.624 REQ GET /vzstop/second via m2 to vzstop.vzero.test at 18:18:11.602 -> status 503 in 0.02 s retry-after 5 app is stopped
+18:18:11.629 REQ GET /vzexp/second via m2 to vzexp.vzero.test at 18:18:11.603 -> status 503 in 0.03 s retry-after 5 app is stopped
+18:18:26.613 REQ GET /vzslow via m1 to vzslow.vzero.test at 18:17:56.602 -> status 503 in 30.01 s retry-after 5 app is starting
+18:18:41.706   [m1 daemon] 2026-12-13T18:17:56+00:00 m1 nca[329]: 2026-12-13T18:17:56.616377Z  INFO nabedra_container_apps::machine::wake: wake call app="vzzero" route="r-bee818568d24" outcome="not wakeable"
+18:18:41.706   [m1 daemon] 2026-12-13T18:17:56+00:00 m1 nca[329]: 2026-12-13T18:17:56.630507Z  INFO nabedra_container_apps::machine::wake: wake call app="vzstop" route="r-45008a9c8d4d" outcome="stopped"
+18:18:41.706   [m1 daemon] 2026-12-13T18:17:56+00:00 m1 nca[329]: 2026-12-13T18:17:56.630518Z  INFO nabedra_container_apps::machine::wake: wake call app="vzexp" route="r-e2d76f86d6a5" outcome="expired"
+18:18:41.706   [m1 daemon] 2026-12-13T18:18:26+00:00 m1 nca[329]: 2026-12-13T18:18:26.612156Z  INFO nabedra_container_apps::machine::wake: wake call app="vzslow" route="r-8408047336bb" outcome="not ready in time" wake="started"
+18:18:41.746   [m2 daemon] 2026-12-13T18:18:11+00:00 m2 nca[325]: 2026-12-13T18:18:11.619692Z  INFO nabedra_container_apps::machine::wake: wake call app="vzzero" route="r-bee818568d24" outcome="not wakeable"
+18:18:41.746   [m2 daemon] 2026-12-13T18:18:11+00:00 m2 nca[325]: 2026-12-13T18:18:11.624285Z  INFO nabedra_container_apps::machine::wake: wake call app="vzstop" route="r-45008a9c8d4d" outcome="stopped"
+18:18:41.746   [m2 daemon] 2026-12-13T18:18:11+00:00 m2 nca[325]: 2026-12-13T18:18:11.628642Z  INFO nabedra_container_apps::machine::wake: wake call app="vzexp" route="r-e2d76f86d6a5" outcome="expired"
+18:18:41.750 OBS PASS VZERO-001 the stopped app: 503 and nothing starts: expected zero pods before; 503 for the request; no pod listed within 30 s (we watched 45 s) | observed pods before 0; status before {'stopped': True, 'reason': None, 'state': 'stopped', 'message': 'app activation stopped'}; request: status 503 in 0.03 s retry-after 5 app is stopped; second request via m2 at +15 s: status 503 in 0.02 s retry-after 5 app is stopped; counts of apps.pods over 87 samples: [0]; status after {'stopped': True, 'reason': None, 'desired_pods': 1}
+18:18:41.753 OBS PASS VZERO-001 the app whose max_runtime expired: 503 and nothing starts: expected zero pods before; 503 for the request; no pod listed within 30 s (we watched 45 s) | observed pods before 0; status before {'stopped': True, 'reason': 'max_runtime', 'state': 'stopped', 'message': 'app activation stopped'}; request: status 503 in 0.03 s retry-after 5 app is stopped; second request via m2 at +15 s: status 503 in 0.03 s retry-after 5 app is stopped; counts of apps.pods over 88 samples: [0]; status after {'stopped': True, 'reason': 'max_runtime', 'desired_pods': 1}
+18:18:41.755 OBS PASS VZERO-001 the app with scale=0: 503 and nothing starts: expected zero pods before; 503 for the request; no pod listed within 30 s (we watched 45 s) | observed pods before 0; status before {'stopped': False, 'reason': None, 'state': 'ready', 'message': None}; request: status 503 in 0.02 s retry-after 5 no ready upstream; second request via m2 at +15 s: status 503 in 0.02 s retry-after 5 no ready upstream; counts of apps.pods over 88 samples: [0]; status after {'stopped': False, 'reason': None, 'desired_pods': 0}
+18:18:41.755 OBS PASS VZERO-001 a pod that never becomes ready: 503 with Retry-After 5 between 30 and 40 s: expected zero pods before; 503, Retry-After: 5, answered 30 to 40 s after the request was sent | observed pods before 0; status 503 in 30.01 s retry-after 5 app is starting; answered at 18:18:26.613, 30.01 s after sent at 18:17:56.602; apps.pods over the 45 s: counts [0, 1] states ['pending', 'running', 'starting']
+18:18:42.874 REQ GET /ready/0 via m1 to vzweb.vzero.test at 18:18:42.871 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/0', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:42.877 REQ GET /ready/1 via m2 to vzweb.vzero.test at 18:18:42.874 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/1', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:42.926 REQ GET /ready/2 via m1 to vzweb.vzero.test at 18:18:42.877 -> status 200 in 0.05 s {'method': 'GET', 'path': '/ready/2', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:42.929 REQ GET /ready/3 via m2 to vzweb.vzero.test at 18:18:42.926 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/3', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:42.976 REQ GET /ready/4 via m1 to vzweb.vzero.test at 18:18:42.929 -> status 200 in 0.05 s {'method': 'GET', 'path': '/ready/4', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:42.980 REQ GET /ready/5 via m2 to vzweb.vzero.test at 18:18:42.977 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/5', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.025 REQ GET /ready/6 via m1 to vzweb.vzero.test at 18:18:42.980 -> status 200 in 0.05 s {'method': 'GET', 'path': '/ready/6', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.028 REQ GET /ready/7 via m2 to vzweb.vzero.test at 18:18:43.025 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/7', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.073 REQ GET /ready/8 via m1 to vzweb.vzero.test at 18:18:43.028 -> status 200 in 0.04 s {'method': 'GET', 'path': '/ready/8', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.076 REQ GET /ready/9 via m2 to vzweb.vzero.test at 18:18:43.073 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/9', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.121 REQ GET /ready/10 via m1 to vzweb.vzero.test at 18:18:43.076 -> status 200 in 0.04 s {'method': 'GET', 'path': '/ready/10', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.124 REQ GET /ready/11 via m2 to vzweb.vzero.test at 18:18:43.121 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/11', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.169 REQ GET /ready/12 via m1 to vzweb.vzero.test at 18:18:43.124 -> status 200 in 0.04 s {'method': 'GET', 'path': '/ready/12', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.172 REQ GET /ready/13 via m2 to vzweb.vzero.test at 18:18:43.169 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/13', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.217 REQ GET /ready/14 via m1 to vzweb.vzero.test at 18:18:43.172 -> status 200 in 0.04 s {'method': 'GET', 'path': '/ready/14', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.225 REQ GET /ready/15 via m2 to vzweb.vzero.test at 18:18:43.217 -> status 200 in 0.01 s {'method': 'GET', 'path': '/ready/15', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.269 REQ GET /ready/16 via m1 to vzweb.vzero.test at 18:18:43.225 -> status 200 in 0.04 s {'method': 'GET', 'path': '/ready/16', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.272 REQ GET /ready/17 via m2 to vzweb.vzero.test at 18:18:43.269 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/17', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.317 REQ GET /ready/18 via m1 to vzweb.vzero.test at 18:18:43.272 -> status 200 in 0.04 s {'method': 'GET', 'path': '/ready/18', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.326 REQ GET /ready/19 via m2 to vzweb.vzero.test at 18:18:43.317 -> status 200 in 0.01 s {'method': 'GET', 'path': '/ready/19', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.373 REQ GET /ready/20 via m1 to vzweb.vzero.test at 18:18:43.326 -> status 200 in 0.05 s {'method': 'GET', 'path': '/ready/20', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.376 REQ GET /ready/21 via m2 to vzweb.vzero.test at 18:18:43.373 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/21', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.425 REQ GET /ready/22 via m1 to vzweb.vzero.test at 18:18:43.376 -> status 200 in 0.05 s {'method': 'GET', 'path': '/ready/22', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.428 REQ GET /ready/23 via m2 to vzweb.vzero.test at 18:18:43.425 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/23', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.477 REQ GET /ready/24 via m1 to vzweb.vzero.test at 18:18:43.428 -> status 200 in 0.05 s {'method': 'GET', 'path': '/ready/24', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.480 REQ GET /ready/25 via m2 to vzweb.vzero.test at 18:18:43.477 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/25', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.528 REQ GET /ready/26 via m1 to vzweb.vzero.test at 18:18:43.480 -> status 200 in 0.05 s {'method': 'GET', 'path': '/ready/26', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.530 REQ GET /ready/27 via m2 to vzweb.vzero.test at 18:18:43.528 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/27', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.577 REQ GET /ready/28 via m1 to vzweb.vzero.test at 18:18:43.530 -> status 200 in 0.05 s {'method': 'GET', 'path': '/ready/28', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.580 REQ GET /ready/29 via m2 to vzweb.vzero.test at 18:18:43.577 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/29', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.626 REQ GET /ready/30 via m1 to vzweb.vzero.test at 18:18:43.580 -> status 200 in 0.05 s {'method': 'GET', 'path': '/ready/30', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.629 REQ GET /ready/31 via m2 to vzweb.vzero.test at 18:18:43.626 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/31', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.673 REQ GET /ready/32 via m1 to vzweb.vzero.test at 18:18:43.629 -> status 200 in 0.04 s {'method': 'GET', 'path': '/ready/32', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.676 REQ GET /ready/33 via m2 to vzweb.vzero.test at 18:18:43.673 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/33', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.725 REQ GET /ready/34 via m1 to vzweb.vzero.test at 18:18:43.676 -> status 200 in 0.05 s {'method': 'GET', 'path': '/ready/34', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.728 REQ GET /ready/35 via m2 to vzweb.vzero.test at 18:18:43.725 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/35', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.773 REQ GET /ready/36 via m1 to vzweb.vzero.test at 18:18:43.728 -> status 200 in 0.04 s {'method': 'GET', 'path': '/ready/36', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.776 REQ GET /ready/37 via m2 to vzweb.vzero.test at 18:18:43.773 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/37', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.825 REQ GET /ready/38 via m1 to vzweb.vzero.test at 18:18:43.776 -> status 200 in 0.05 s {'method': 'GET', 'path': '/ready/38', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.828 REQ GET /ready/39 via m2 to vzweb.vzero.test at 18:18:43.825 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/39', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.873 REQ GET /ready/40 via m1 to vzweb.vzero.test at 18:18:43.828 -> status 200 in 0.04 s {'method': 'GET', 'path': '/ready/40', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.876 REQ GET /ready/41 via m2 to vzweb.vzero.test at 18:18:43.873 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/41', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.926 REQ GET /ready/42 via m1 to vzweb.vzero.test at 18:18:43.876 -> status 200 in 0.05 s {'method': 'GET', 'path': '/ready/42', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.929 REQ GET /ready/43 via m2 to vzweb.vzero.test at 18:18:43.926 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/43', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.973 REQ GET /ready/44 via m1 to vzweb.vzero.test at 18:18:43.929 -> status 200 in 0.04 s {'method': 'GET', 'path': '/ready/44', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:43.976 REQ GET /ready/45 via m2 to vzweb.vzero.test at 18:18:43.973 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/45', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:44.025 REQ GET /ready/46 via m1 to vzweb.vzero.test at 18:18:43.976 -> status 200 in 0.05 s {'method': 'GET', 'path': '/ready/46', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:44.028 REQ GET /ready/47 via m2 to vzweb.vzero.test at 18:18:44.025 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/47', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:44.073 REQ GET /ready/48 via m1 to vzweb.vzero.test at 18:18:44.028 -> status 200 in 0.04 s {'method': 'GET', 'path': '/ready/48', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:44.076 REQ GET /ready/49 via m2 to vzweb.vzero.test at 18:18:44.073 -> status 200 in 0.00 s {'method': 'GET', 'path': '/ready/49', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:44.194 OBS PASS VZERO-001 50 requests with one ready pod: no wake call: expected one ready pod before; 50 answered 200; no new wake call line in either ingress daemon's log | observed ready pod before: True ([('vzweb:0:148', 'ready', True)]); 50/50 answered 200 between 18:18:42.871 and 18:18:44.076; wake call lines before {'m1': 16, 'm2': 15}, after {'m1': 16, 'm2': 15}
+18:18:44.273 systemctl stop nca on m2: rc 0 in 0.1 s 
+18:18:44.386 daemon state on m2: inactive; containers: nca-caddy caddy:2.10.2 Up 7 minutes | nca-caddy-dns coredns/coredns:1.13.1 Up 7 minutes
+18:18:44.388 REQ GET /daemon-stopped/0 via m2 to vzweb.vzero.test at 18:18:44.386 -> status 200 in 0.00 s {'method': 'GET', 'path': '/daemon-stopped/0', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:46.398 REQ GET /daemon-stopped/1 via m2 to vzweb.vzero.test at 18:18:46.389 -> status 200 in 0.01 s {'method': 'GET', 'path': '/daemon-stopped/1', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:48.401 REQ GET /daemon-stopped/2 via m2 to vzweb.vzero.test at 18:18:48.398 -> status 200 in 0.00 s {'method': 'GET', 'path': '/daemon-stopped/2', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:50.404 REQ GET /daemon-stopped/3 via m2 to vzweb.vzero.test at 18:18:50.402 -> status 200 in 0.00 s {'method': 'GET', 'path': '/daemon-stopped/3', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:52.410 REQ GET /daemon-stopped/4 via m2 to vzweb.vzero.test at 18:18:52.405 -> status 200 in 0.01 s {'method': 'GET', 'path': '/daemon-stopped/4', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:54.414 REQ GET /daemon-stopped/5 via m2 to vzweb.vzero.test at 18:18:54.411 -> status 200 in 0.00 s {'method': 'GET', 'path': '/daemon-stopped/5', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:18:56.484 systemctl start nca on m2: rc 0
+18:18:56.484 OBS PASS VZERO-001 route served while the ingress daemon is stopped: expected after systemctl stop nca on the ingress machine (Caddy and CoreDNS running), the route answers 200 | observed daemon inactive after stop (rc 0); 6 requests through m2 over 10 s: statuses [200, 200, 200, 200, 200, 200], served by pods ['main-0']; restart rc 0
+18:18:56.493 $ nca --json machines  -> rc 0 in 0.01 s
+18:18:56.493   stdout: {
+  "items": [
+    {
+      "address": "172.31.246.11:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_version": "1.2.2",
+      "id": "0000000000000001",
+      "idle_since": null,
+      "ingress": true,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+        "ingress": "true"
+      },
+      "last_seen": 1797185936491,
+      "raft_role": "leader",
+      "resources": {
+        "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "allocated": {
+          "cpu": 0.3,
+          "disk": 0,
+          "memory": 201326592
+        },
+        "available": {
+          "cpu": 1.45,
+          "disk": 972991059148,
+          "memory": 2321966695
+        },
+        "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+        },
+        "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        }
+      },
+      "role": "controller",
+      "state": "active",
+      "zone": null
+    },
+    {
+      "address": "172.31.246.12:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_version": "1.2.2",
+      "id": "0000000000000002",
+      "idle_since": 1797185499948,
+      "ingress": true,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+        "ingress": "true",
+        "vzero": "worker"
+      },
+      "last_seen": 1797185927950,
+      "raft_role": null,
+      "resources": {
+        "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "available": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+        },
+        "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        }
+      },
+      "role": "worker",
+      "state": "suspect",
+      "zone": null
+    },
+    {
+      "address": "172.31.246.13:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_v
+18:18:59.508 $ nca --json machines  -> rc 0 in 0.01 s
+18:18:59.508   stdout: {
+  "items": [
+    {
+      "address": "172.31.246.11:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_version": "1.2.2",
+      "id": "0000000000000001",
+      "idle_since": null,
+      "ingress": true,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+        "ingress": "true"
+      },
+      "last_seen": 1797185939506,
+      "raft_role": "leader",
+      "resources": {
+        "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "allocated": {
+          "cpu": 0.3,
+          "disk": 0,
+          "memory": 201326592
+        },
+        "available": {
+          "cpu": 1.45,
+          "disk": 972991059148,
+          "memory": 2321966695
+        },
+        "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+        },
+        "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        }
+      },
+      "role": "controller",
+      "state": "active",
+      "zone": null
+    },
+    {
+      "address": "172.31.246.12:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_version": "1.2.2",
+      "id": "0000000000000002",
+      "idle_since": 1797185499948,
+      "ingress": true,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+        "ingress": "true",
+        "vzero": "worker"
+      },
+      "last_seen": 1797185938949,
+      "raft_role": null,
+      "resources": {
+        "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "available": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+        },
+        "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        }
+      },
+      "role": "worker",
+      "state": "active",
+      "zone": null
+    },
+    {
+      "address": "172.31.246.13:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_ve
+18:18:59.508 m2 active again: True after 15 s since the stop
+18:19:04.622 $ nca --json deploy -f deploy-vzinv1.json  -> rc 1 in 0.01 s
+18:19:04.622   stderr: {"error":{"code":"invalid","message":"resources[0].scale.min: min 0 needs at least one route (a request wakes the app) or a custom rule with source \"external\" and aggregation \"total\" (the only kind observed at zero pods); CPU and memory rules cannot wake an app from zero (request req_2c89218a70364275bc3aa3073d89d2e8)","path":"resources[0].scale.min"}}
+18:19:04.622 OBS PASS VZERO-001 Autoscale(min=0) with no route and no external total rule is refused: expected refused as invalid at scale.min | observed rc 1; routes []; scale {"min": 0, "max": 2, "rules": [{"type": "cpu", "target": 70.0}], "scale_up_cooldown": 30000, "scale_down_cooldown": 30000}; answer {"error":{"code":"invalid","message":"resources[0].scale.min: min 0 needs at least one route (a request wakes the app) or a custom rule with source \"external\" and aggregation \"total\" (the only kind observed at zero pods); CPU and memory rules cannot wake an app from zero (request req_2c89218a70364275bc3aa3073d89d2e8)","path":"resources[0].scale.min"}}
+18:19:04.624 vzinv1 declared after the refusal: False
+18:19:05.876 $ nca --json deploy -f deploy-vzinv2.json  -> rc 1 in 1.25 s
+18:19:05.876   stderr: {"error":{"code":"invalid","message":"resources[0].connects_to: target \"vzweb\" sleeps at zero pods (Autoscale min 0 with a route) and only a request through its routes wakes it; private traffic does not pass the ingress and cannot wake it (request req_f5b5e269c8a6420a91593041a8b85fab)","path":"resources[0].connects_to"}}
+18:19:05.876 OBS PASS VZERO-001 connects_to naming a request-woken app is refused: expected refused as invalid, at connects_to | observed rc 1; connects_to ['vzweb']; answer {"error":{"code":"invalid","message":"resources[0].connects_to: target \"vzweb\" sleeps at zero pods (Autoscale min 0 with a route) and only a request through its routes wakes it; private traffic does not pass the ingress and cannot wake it (request req_f5b5e269c8a6420a91593041a8b85fab)","path":"resources[0].connects_to"}}
+18:19:27.028 $ nca --json deploy -f deploy-vzweb-env.json --wait 240s  -> rc 0 in 7.06 s
+18:19:27.028   stdout: {
+  "deployment": {
+    "action": "updated",
+    "app_id": null,
+    "changes": [
+      {
+        "action": "update",
+        "diff": {
+          "env[\"VZ_VALUE\"]": {
+            "after": "sha256:3fc4ccfe7458",
+            "before": "sha256:7692c3ad3540"
+          }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "vzweb"
+      }
+    ],
+    "id": "d-4",
+    "kind": "batch",
+    "resource_id": "app/vzweb",
+    "revision": 4
+  },
+  "status": {
+    "apps": [
+      {
+        "app_id": "vzweb",
+        "desired_pods": 1,
+        "expires_at": null,
+        "generation": 2,
+        "max_runtime": null,
+        "message": null,
+        "pending_pods": 0,
+        "ready_pods": 1,
+        "reason": null,
+        "revision": 4,
+        "running_pods": 1,
+        "started_at": 1797185507426,
+        "state": "ready",
+        "stopped": false
+      }
+    ],
+    "deployment_id": "d-4",
+    "message": null,
+    "revision": 4,
+    "state": "ready"
+  }
+}
+18:19:27.035 REQ GET /env-check via m1 to vzweb.vzero.test at 18:19:27.031 -> status 200 in 0.00 s {'method': 'GET', 'path': '/env-check', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'two', 'pod': 'main-0', 'held': 0.0}
+18:19:27.265 OBS PASS VZERO-001 redeploy of the sleeping app with a changed environment variable: expected app at zero pods before; one pod runs after the deploy, with VZ_VALUE=two | observed zero before: True (status 'sleeping: no request since 2026-12-13T18:18:17Z'); deploy rc 0 in 7.1 s; apps.pods after: [('vzweb:0:185', 'ready', True, 2)]; the pod answers env='two' (status 200 in 0.00 s {'method': 'GET', 'path': '/env-check', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'two', 'pod': 'main-0', 'held': 0.0}); pod environments on the machines: /nca-vzweb-main-0-g2 NCA_SLOT=0 VZ_VALUE=two /nca-vzmin1-main-0-g1 NCA_SLOT=0 VZ_VALUE=one
+18:19:27.413 REQ GET /control/m1 via m1 to vzmin1.vzero.test at 18:19:27.409 -> status 200 in 0.00 s {'method': 'GET', 'path': '/control/m1', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:19:27.496 REQ GET /control/m2 via m2 to vzmin1.vzero.test at 18:19:27.493 -> status 200 in 0.00 s {'method': 'GET', 'path': '/control/m2', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:19:27.573 OBS PASS VZERO-001 control: min=1 with one ready pod, first request, no wake call: expected one ready pod; the first request through each ingress machine answered 200 with no new wake call line | observed ready pod: True ([('vzmin1:0:49', 'ready', True)]); via m1: wake call lines 16 -> 16, status 200 in 0.00 s {'method': 'GET', 'path': '/control/m1', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}; via m2: wake call lines 15 -> 15, status 200 in 0.00 s {'method': 'GET', 'path': '/control/m2', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:19:34.831 $ nca --json deploy -f deploy-sleep.json --wait 240s  -> rc 0 in 7.26 s
+18:19:34.831   stdout: {
+  "deployment": {
+    "action": "created",
+    "app_id": null,
+    "changes": [
+      {
+        "action": "create",
+        "diff": {
+          "connects_to": {
+            "after": [],
+            "before": null
+          },
+          "id": {
+            "after": "vzcpu",
+            "before": null
+          },
+          "labels": {
+            "after": {},
+            "before": null
+          },
+          "max_runtime": {
+            "after": null,
+            "before": null
+          },
+          "pod_spec": {
+            "after": {
+              "command": [
+                "python",
+                "-u",
+                "-c",
+                "\"\"\"The workload of the VZERO-001 / VZERO-002 live check (scripts/live/vzero.py): a small HTTP server\non the Python standard library, run in the pod as `python -u -c <this file>`.\n\nAny method on any path except /healthz answers 200 with a JSON object:\n\n  method, path       the request line as received (path and query)\n  probe              the value of the request header X-Vzero-Probe (null when absent)\n  body_sha256        SHA-256 of the request body; body_len its length\n  env                the environment variable VZ_VALUE (null when unset)\n  pod                the container's hostname; started: when the server started (epoch seconds)\n  held               the seconds the request was held open\n\nA request is held open for N seconds before the answer when its path starts with /hold/N or its\nquery has hold=N. /burn (or burn=1) starts one process that keeps a CPU core busy, once per pod.\n/healthz answers 200, or 503 forever when VZ_MODE is never-ready (a pod that never becomes ready).\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport socket\nimport subprocess\nimport sys\nimport threading\nimport time\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom urllib.parse import parse_qs, urlsplit\n\nSTARTED = time.time()\nMODE = os.environ.get(\"VZ_MODE\", \"ok\")\nBURNER = []\nLOCK = threading.Lock()\n\n\ndef burn():\n    with LOCK:\n        if not BURNER:\n            BURNER.append(subprocess.Popen([sys.executable, \"-c\", \"while True: pass\"]))\n        return BURNER[0].pid\n\n\nclass Handler(BaseHTTPRequestHandler):\n    protocol_version = \"HTTP/1.1\"\n\n    def log_message(self, fmt, *args):\n        sys.stdout.write(\"%.3f %s %s\\n\" % (time.time(), self.client_address[0], fmt % args))\n\n    def read_body(self):\n        if \"chunked\" in (self.headers.get(\"Transf
+18:20:40.076 OBS PASS VZERO-002 vzsleep: deploy, no request, zero pods 30 to 120 s later, status sleeping: expected deploy rc 0; zero pods between 30 and 120 s after the deploy; apps.status contains sleeping | observed deploy rc 0 (7.3 s, command ran 18:19:27.574 to 18:19:34.831); zero pods listed 72.5 s after the start of the deploy command (65.2 s after it returned) at 18:20:40.073; status {'desired_pods': 0, 'ready_pods': 0, 'state': 'ready', 'message': 'sleeping: no request since 2026-12-13T18:19:37Z'} (0.0 s later)
+18:20:40.080 OBS PASS VZERO-002 vzcpu: deploy, no request, zero pods 30 to 120 s later, status sleeping: expected deploy rc 0; zero pods between 30 and 120 s after the deploy; apps.status contains sleeping | observed deploy rc 0 (7.3 s, command ran 18:19:27.574 to 18:19:34.831); zero pods listed 72.5 s after the start of the deploy command (65.2 s after it returned) at 18:20:40.078; status {'desired_pods': 0, 'ready_pods': 0, 'state': 'ready', 'message': 'sleeping: no request since 2026-12-13T18:19:37Z'} (0.0 s later)
+18:20:46.247 REQ GET /wake via m1 to vzsleep.vzero.test at 18:20:40.084 -> status 200 in 6.16 s {'method': 'GET', 'path': '/wake', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:20:56.253 REQ GET /tick/1 via m2 to vzsleep.vzero.test at 18:20:56.247 -> status 200 in 0.01 s {'method': 'GET', 'path': '/tick/1', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:21:06.252 REQ GET /tick/2 via m1 to vzsleep.vzero.test at 18:21:06.247 -> status 200 in 0.00 s {'method': 'GET', 'path': '/tick/2', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:21:16.252 REQ GET /tick/3 via m2 to vzsleep.vzero.test at 18:21:16.247 -> status 200 in 0.00 s {'method': 'GET', 'path': '/tick/3', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:21:26.253 REQ GET /tick/4 via m1 to vzsleep.vzero.test at 18:21:26.248 -> status 200 in 0.01 s {'method': 'GET', 'path': '/tick/4', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:21:36.252 REQ GET /tick/5 via m2 to vzsleep.vzero.test at 18:21:36.248 -> status 200 in 0.00 s {'method': 'GET', 'path': '/tick/5', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:21:46.251 REQ GET /tick/6 via m1 to vzsleep.vzero.test at 18:21:46.248 -> status 200 in 0.00 s {'method': 'GET', 'path': '/tick/6', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:21:56.258 REQ GET /tick/7 via m2 to vzsleep.vzero.test at 18:21:56.247 -> status 200 in 0.01 s {'method': 'GET', 'path': '/tick/7', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:22:06.252 REQ GET /tick/8 via m1 to vzsleep.vzero.test at 18:22:06.247 -> status 200 in 0.00 s {'method': 'GET', 'path': '/tick/8', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:22:16.252 REQ GET /tick/9 via m2 to vzsleep.vzero.test at 18:22:16.247 -> status 200 in 0.00 s {'method': 'GET', 'path': '/tick/9', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:22:26.251 REQ GET /tick/10 via m1 to vzsleep.vzero.test at 18:22:26.247 -> status 200 in 0.00 s {'method': 'GET', 'path': '/tick/10', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:22:36.251 REQ GET /tick/11 via m2 to vzsleep.vzero.test at 18:22:36.247 -> status 200 in 0.00 s {'method': 'GET', 'path': '/tick/11', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:22:46.254 REQ GET /tick/12 via m1 to vzsleep.vzero.test at 18:22:46.248 -> status 200 in 0.01 s {'method': 'GET', 'path': '/tick/12', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:22:56.252 REQ GET /tick/13 via m2 to vzsleep.vzero.test at 18:22:56.247 -> status 200 in 0.00 s {'method': 'GET', 'path': '/tick/13', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:23:06.251 REQ GET /tick/14 via m1 to vzsleep.vzero.test at 18:23:06.247 -> status 200 in 0.00 s {'method': 'GET', 'path': '/tick/14', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:23:16.252 REQ GET /tick/15 via m2 to vzsleep.vzero.test at 18:23:16.247 -> status 200 in 0.00 s {'method': 'GET', 'path': '/tick/15', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:23:26.249 REQ GET /tick/16 via m1 to vzsleep.vzero.test at 18:23:26.247 -> status 200 in 0.00 s {'method': 'GET', 'path': '/tick/16', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:23:36.250 REQ GET /tick/17 via m2 to vzsleep.vzero.test at 18:23:36.247 -> status 200 in 0.00 s {'method': 'GET', 'path': '/tick/17', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:23:46.251 REQ GET /tick/18 via m1 to vzsleep.vzero.test at 18:23:46.247 -> status 200 in 0.00 s {'method': 'GET', 'path': '/tick/18', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:23:46.251 OBS PASS VZERO-002 wake, then one request every 10 s for 3 minutes: exactly one pod throughout: expected zero pods before; 19 requests over 3 minutes all 200; every sample of apps.pods lists exactly one pod, the same pod | observed zero before: True; first request 18:20:40.084 answered 6.16 s later; 19 requests from 18:20:40.084 to 18:23:46.251 statuses [200]; 185 samples (every 1 s), first with a pod at 18:20:40.247; counts [1], samples not equal to one []; pod ids ['vzsleep:0:225@1797186040098']
+18:24:56.009 OBS PASS VZERO-002 stop the requests: zero pods within 120 s: expected zero pods within 120 s of the last request | observed last request answered at 18:23:46.251; zero pods 69.8 s later; status message 'sleeping: no request since 2026-12-13T18:23:54Z'
+18:26:32.248 REQ GET /hold/90 via m1 to vzsleep.vzero.test at 18:24:56.012 -> status 200 in 96.24 s {'method': 'GET', 'path': '/hold/90', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 90.0}
+18:26:32.249 OBS PASS VZERO-002 wake with a request the pod holds open for 90 s: the pod is not stopped, the answer is 200: expected zero pods before; the pod stays listed (never zero, one pod id) while the request is open; the response completes with 200 | observed zero before: True; request sent 18:24:56.012, answered 18:26:32.247 after 96.2 s: status 200 in 96.24 s {'method': 'GET', 'path': '/hold/90', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 90.0}; held 90.0; samples while open: 95, counts [1], zero-pod samples []; pod ids ['vzsleep:0:250@1797186296022']
+18:27:39.003 OBS INFO VZERO-002 after the held request: the app sleeps again: expected zero pods within 120 s of the response | observed 66.8 s after the response
+18:27:44.046 REQ GET /wake via m1 to vzcpu.vzero.test at 18:27:39.006 -> status 200 in 5.04 s {'method': 'GET', 'path': '/wake', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:27:44.049 REQ GET /burn via m1 to vzcpu.vzero.test at 18:27:44.046 -> status 200 in 0.00 s {'method': 'GET', 'path': '/burn', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}
+18:29:04.316 OBS PASS VZERO-002 one CPU core kept busy in the pod and no request: zero pods within 120 s: expected zero pods before; the pod burns one core (cpu_usage near 1.0); zero pods within 120 s of the last request | observed zero before: True; wake status 200 in 5.04 s {'method': 'GET', 'path': '/wake', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}; burn status 200 in 0.00 s {'method': 'GET', 'path': '/burn', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}; last request answered 18:27:44.049; peak cpu_usage seen 0.253; zero pods 80.3 s after the last request; pod ids ['vzcpu:0:270']
+18:29:04.317 OBS PASS VZERO-002 control: min=1 with the same cooldown keeps one pod for the whole run: expected one pod, the same pod, in every sample from its deploy to the end of the run | observed 512 samples every 2 s over 1025 s (18:11:59.487 to 18:29:04.312); counts [1]; samples not equal to one []; pod ids ['vzmin1:0:49@1797185514468']
+18:29:04.318 Traceback (most recent call last):
+  File "/home/dev/nca122/t5/scripts/live/vzero.py", line 316, in stage
+    fn()
+    ~~^^
+  File "/home/dev/nca122/t5/scripts/live/vzero.py", line 741, in min1_control
+    o.obs(R, "missing activity sample from one ingress machine (simulated cluster)", "covered by daemon/tests/v3_wake.rs, not observed here",
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+          "not observed in this live check", True, "info")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: Out.obs() takes 6 positional arguments but 7 were given
+
+18:29:04.318 OBS FAIL VZERO-002 control min=1: expected (stage completes) | observed TypeError: Out.obs() takes 6 positional arguments but 7 were given
+18:29:07.036 vzero.sh down -> rc 0
