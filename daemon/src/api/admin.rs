@@ -92,11 +92,6 @@ pub fn routes(ctx: ApiContext) -> Router {
         )
         .route("/v1/blueprint/history/{rev}", get(blueprint_revision))
         .route("/v1/images:resolve", post(image_resolve))
-        .route("/v1/autoscaling/requests", get(capacity_requests_list))
-        .route(
-            "/v1/autoscaling/requests/{id}",
-            get(capacity_request_get).post(capacity_request_action),
-        )
         .route(
             "/v1/apps/{app}/{kind}/{name}/{sub}",
             get(child_sub).post(child_sub_post),
@@ -169,7 +164,6 @@ const TOP_KINDS: &[(&str, Kind)] = &[
     ("apps", Kind::App),
     ("registries", Kind::Registry),
     ("connections", Kind::Connection),
-    ("autoscaling", Kind::Autoscaling),
     ("roles", Kind::Role),
 ];
 
@@ -716,7 +710,6 @@ fn validate_spec(
         Kind::Webhook => typed!(Webhook, |w: &mut Webhook| -> crate::Result<()> {
             check_webhook(w)
         }),
-        Kind::Autoscaling => typed!(MachineAutoscaling, none),
         Kind::Role => typed!(AuthRoleSpec, |role: &mut AuthRoleSpec| {
             Grants::parse(&role.permissions).map(|_| ())
         }),
@@ -1307,9 +1300,6 @@ fn flatten(bp: &Blueprint) -> crate::Result<BTreeMap<(Kind, String, String), Val
     for x in &bp.webhooks {
         put(Kind::Webhook, "", x.name.clone(), val(x))?;
     }
-    for x in &bp.autoscaling {
-        put(Kind::Autoscaling, "", x.name.clone(), val(x))?;
-    }
     Ok(m)
 }
 
@@ -1756,24 +1746,6 @@ async fn top_action(
             pod: None,
             observed_at,
         },
-        (Kind::Autoscaling, Some(a @ ("pause" | "resume"))) => {
-            let row = v
-                .state
-                .resource(kind, None, name)?
-                .ok_or_else(|| Error::not_found(format!("autoscaling {name:?} not found")))?;
-            let mut spec = row.spec.clone();
-            if let Some(o) = spec.as_object_mut() {
-                o.insert("paused".into(), Value::Bool(a == "pause"));
-            }
-            Command::PutResource {
-                kind,
-                app: None,
-                name: name.to_string(),
-                spec,
-                expected_version: Some(row.version),
-                observed_at: None,
-            }
-        }
         (Kind::Registry, Some("test")) => {
             return registry_test(&v, name).await;
         }
@@ -1804,79 +1776,6 @@ async fn registry_test(v: &Voter<'_>, name: &str) -> ApiResult {
         .map(|(auth, password)| (auth.username.as_str(), password));
     super::registries::verify(&registry.url, credentials).await?;
     ok(&json!({"ok": true}))
-}
-
-// Machine autoscaling requests (C2's capacity pass, A2's `capacity_request` table).
-
-async fn capacity_requests_list(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
-    let v = voter(&ctx)?;
-    let paging = pagination(&ctx, &v, &r, "capacity_requests")?;
-    let page = v.state.capacity_requests(&paging.request)?;
-    page_response(&paging, page.items, page.next_page_token)
-}
-
-fn find_capacity_request(
-    state: &crate::state::StateReader,
-    id: &str,
-) -> crate::Result<crate::state::CapacityRequestRow> {
-    let mut page = PageRequest {
-        limit: Some(1000),
-        page_token: None,
-    };
-    loop {
-        let p = state.capacity_requests(&page)?;
-        if let Some(row) = p.items.into_iter().find(|x| x.id == id) {
-            return Ok(row);
-        }
-        match p.next_page_token {
-            Some(t) if !t.is_empty() => page.page_token = Some(t),
-            _ => {
-                return Err(Error::not_found(format!(
-                    "autoscaling request {id:?} not found"
-                )));
-            }
-        }
-    }
-}
-
-async fn capacity_request_get(
-    State(ctx): State<ApiContext>,
-    Path(id): Path<String>,
-    _r: Req,
-) -> ApiResult {
-    let v = voter(&ctx)?;
-    ok(&find_capacity_request(&v.state, &id)?)
-}
-
-/// `POST /v1/autoscaling/requests/{id}:acknowledge` and `{id}:fail` (`{"reason"}`).
-async fn capacity_request_action(
-    State(ctx): State<ApiContext>,
-    Path(seg): Path<String>,
-    r: Req,
-) -> ApiResult {
-    let v = voter(&ctx)?;
-    let (id, action) = split_action(&seg);
-    let op = match action {
-        Some("acknowledge") => crate::state::CapacityCommand::Acknowledge { id: id.to_string() },
-        Some("fail") => {
-            let reason = r
-                .json::<Value>()
-                .ok()
-                .and_then(|b| b.get("reason").and_then(Value::as_str).map(str::to_string))
-                .unwrap_or_else(|| "failed by the provisioner".to_string());
-            crate::state::CapacityCommand::Fail {
-                id: id.to_string(),
-                reason,
-            }
-        }
-        _ => {
-            return Err(
-                Error::not_found(format!("no action {seg:?} on an autoscaling request")).into(),
-            );
-        }
-    };
-    let key = r.key()?;
-    ok(&propose(&v, Command::Capacity { op }, key).await?)
 }
 
 async fn blueprint_revision(

@@ -5,7 +5,6 @@ use std::collections::HashSet;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum Collection {
     Apps,
-    Autoscaling,
     Cells,
     /// (1.2.1) Uploaded certificates: read only, like `Registries`.
     Certificates,
@@ -27,7 +26,6 @@ impl Collection {
     pub(crate) fn parse(value: &str) -> Option<Self> {
         Some(match value {
             "apps" => Self::Apps,
-            "autoscaling" => Self::Autoscaling,
             "cells" => Self::Cells,
             "certificates" => Self::Certificates,
             "cluster" => Self::Cluster,

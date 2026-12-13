@@ -42,8 +42,6 @@
 //!   them as `capacity.needed`).
 
 pub mod api;
-pub mod capacity;
-pub use capacity::{CapacityTask, capacity_pass};
 
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::state::ClusterSnapshot;

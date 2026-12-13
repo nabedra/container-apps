@@ -434,32 +434,7 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             if event_type.is_empty() || event_type.len() > 128 {
                 return Err(Error::invalid("bad event type"));
             }
-            // OneCapacityEventPerShortage (the spec's ApplyShortage): one capacity.required
-            // per instance since its last allocation, whichever leader proposes it.
-            let instance = (event_type == event_type::CAPACITY_REQUIRED)
-                .then(|| data.get("instance").and_then(|v| v.as_str()))
-                .flatten();
-            if let Some(i) = instance {
-                let seen = ctx
-                    .c
-                    .query_row(
-                        "SELECT 1 FROM capacity_required WHERE instance = ?1",
-                        [i],
-                        |_| Ok(()),
-                    )
-                    .optional()?
-                    .is_some();
-                if seen {
-                    return Ok(Outcome::Ignored);
-                }
-            }
             let seq = ctx.event(event_type, data.clone())?;
-            if let Some(i) = instance {
-                ctx.c.execute(
-                    "INSERT INTO capacity_required (instance, seq) VALUES (?1, ?2)",
-                    params![i, db::i(seq)],
-                )?;
-            }
             Ok(Outcome::Event { seq })
         }
         Command::AckWebhook {
@@ -489,7 +464,6 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             // (1.1.0, P2) A v2 app's restart also writes its `deployment` row; a 1.0.0 app's is
             // `blueprint::restart` unchanged.
         } => super::deploy::restart(ctx, app, pod.as_deref(), *observed_at),
-        Command::Capacity { op } => super::capacity::apply(ctx, op),
         // ── 1.1.0 commands: one arm each, calling the owning package's state file.
         // extend here: P2
         Command::DeployResources { batch } => super::batch::apply(ctx, batch),

@@ -179,12 +179,11 @@ pub fn leader_tasks(cfg: &crate::NodeConfig) -> Vec<Box<dyn LeaderTask>> {
     tasks.push(Box::new(crate::cluster::VoterTask::default()));
     // C: extend here (scheduler::SchedulerTask, reconciler::ReconcilerTask,
     //    reconciler::UnreachableTask, jobs::CronTask, jobs::JobTask,
-    //    scaling::AutoscaleTask, scaling::CapacityTask)
+    //    scaling::AutoscaleTask)
     // C (c2): jobs and scaling
     tasks.push(Box::new(crate::jobs::CronTask));
     tasks.push(Box::new(crate::jobs::JobTask::default()));
     tasks.push(Box::new(crate::scaling::AutoscaleTask::default()));
-    tasks.push(Box::new(crate::scaling::CapacityTask::default()));
     // F: extend here (webhooks::DeliveryTask, events::HousekeepingTask)
     tasks.push(Box::new(crate::webhooks::DeliveryTask::new()));
     tasks.push(Box::new(crate::events::HousekeepingTask));

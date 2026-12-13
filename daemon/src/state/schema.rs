@@ -132,9 +132,6 @@ CREATE TABLE IF NOT EXISTS machine_vacate (machine TEXT PRIMARY KEY, since INTEG
 CREATE TABLE IF NOT EXISTS machine_idle_episode (
     machine TEXT PRIMARY KEY, episode INTEGER NOT NULL, since INTEGER NOT NULL, emitted INTEGER NOT NULL
 );
-CREATE TABLE IF NOT EXISTS machine_idle_policy (
-    name TEXT PRIMARY KEY, version INTEGER NOT NULL, since INTEGER NOT NULL
-);
 CREATE TABLE IF NOT EXISTS webhook_cursor (webhook TEXT PRIMARY KEY, seq INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS webhook_claim (
     webhook TEXT PRIMARY KEY, term INTEGER NOT NULL, revision INTEGER NOT NULL,
@@ -152,8 +149,6 @@ CREATE TABLE IF NOT EXISTS removed_machine (id TEXT PRIMARY KEY, install_id TEXT
 -- generation, shared by its copies (they reserve the same); it goes with the last copy.
 CREATE TABLE IF NOT EXISTS allocation_extra (instance TEXT NOT NULL, generation INTEGER NOT NULL,
                          disk_bytes INTEGER NOT NULL, gpu INTEGER NOT NULL, PRIMARY KEY (instance, generation));
--- (A2) capacity.required de-duplication: one event per instance since its last allocation.
-CREATE TABLE IF NOT EXISTS capacity_required (instance TEXT PRIMARY KEY, seq INTEGER NOT NULL);
 -- (A2) One digest per generation (G22) and the secret versions a generation fixes (rule Secrets).
 CREATE TABLE IF NOT EXISTS generation_digest (app TEXT, pod TEXT, generation INTEGER, digest TEXT NOT NULL,
                          PRIMARY KEY (app, pod, generation));
@@ -189,10 +184,6 @@ CREATE INDEX IF NOT EXISTS cron_run_by_cron ON cron_run (cron_id, created_at, id
 CREATE INDEX IF NOT EXISTS cron_run_by_time ON cron_run (created_at, id);
 CREATE TABLE IF NOT EXISTS job_attempt (id TEXT, attempt INTEGER, machine TEXT, started_at INTEGER,
                          PRIMARY KEY (id, attempt));
--- (A2) Capacity requests (rule Capacity requests). kind: expand or shrink.
-CREATE TABLE IF NOT EXISTS capacity_request (id TEXT PRIMARY KEY, autoscaling TEXT NOT NULL, kind TEXT NOT NULL,
-                         instance TEXT, machine TEXT, state TEXT NOT NULL, token TEXT,
-                         deadline INTEGER NOT NULL, created_at INTEGER NOT NULL, reason TEXT);
 -- (A2, Webhook spec design bug) A dead letter commits in the AckWebhook entry whose cursor passes it.
 -- (B4, G14) Where the data of an instance's pod-scoped `local` persistent volume lives. `scope` is the
 -- app the volume row belongs to ('' for a top-level volume). Dropped with the volume. A machine's removal

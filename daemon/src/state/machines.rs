@@ -204,10 +204,6 @@ pub(crate) fn register(
             ctx.event(event_type::MACHINE_READY, data)?;
         }
     }
-    // Rule "Capacity requests": the join that spends a request's token fulfils it.
-    if let Some(t) = token_used {
-        super::capacity::fulfil_by_token(ctx, &t, id)?;
-    }
     wake_authorization(ctx)?;
     Ok(Outcome::Machine { id, block })
 }

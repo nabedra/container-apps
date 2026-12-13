@@ -2083,14 +2083,9 @@ impl RaftHandle {
                         "lifecycle activation is internal to the leader",
                     ));
                 }
-                Command::ActivateMachineIdle { .. }
-                | Command::Capacity {
-                    op:
-                        crate::state::CapacityCommand::ObserveIdle { .. }
-                        | crate::state::CapacityCommand::ShrinkObserved { .. },
-                } => {
+                Command::ActivateMachineIdle { .. } => {
                     return Err(Error::forbidden(
-                        "idle observations are internal to the leader",
+                        "machine idle activation is internal to the leader",
                     ));
                 }
                 Command::ActivateMachineSuspicion { .. }

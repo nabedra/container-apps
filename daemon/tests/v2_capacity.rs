@@ -850,7 +850,7 @@ async fn ft302_no_quorum_no_events_then_one_each_from_committed_state() {
     // under the partition, would time out and `pending_since` would start at the heal (the idle
     // episode above is already open, so its wait returns at once). The committed `shortage`
     // row (read from the leader's state database, as `v2_restore.rs` does) is the signal; the
-    // capacity task opens it within one `capacity_interval` of the pending pod.
+    // capacity task opens it within one of its periods of the pending pod.
     let leader = f.c.leader().await;
     wait_until(secs(20), "the shortage episode is committed", || async {
         let open = support::db::rows(

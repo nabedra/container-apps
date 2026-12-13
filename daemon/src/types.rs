@@ -480,10 +480,7 @@ pub enum Command {
         observed_at: Option<LogIndex>,
     },
     // A: extend here (backup/restore, cluster settings)
-    // C: extend here (job cancel, autoscaling requests)
-    Capacity {
-        op: crate::state::CapacityCommand,
-    },
+    // C: extend here (job cancel)
     // F: extend here
 
     // ── 1.1.0 commands (change-map 2.3). P0 adds them with a dispatch arm in `state/apply.rs`
@@ -1574,8 +1571,6 @@ pub enum Kind {
     Job,
     Cron,
     Webhook,
-    /// Pod autoscaling policy rows are part of the Pod spec; this kind is `MachineAutoscaling`.
-    Autoscaling,
     Role,
     /// (M0) One row, name `cluster`: [`ClusterSettings`], written by `nca init`.
     Cluster,
@@ -1594,7 +1589,6 @@ impl Kind {
             Kind::Job => "job",
             Kind::Cron => "cron",
             Kind::Webhook => "webhook",
-            Kind::Autoscaling => "autoscaling",
             Kind::Role => "role",
             Kind::Cluster => "cluster",
         }
@@ -1628,7 +1622,6 @@ pub struct Blueprint {
     pub volumes: Vec<Volume>,
     pub registries: Vec<Registry>,
     pub webhooks: Vec<Webhook>,
-    pub autoscaling: Vec<MachineAutoscaling>,
     pub jobs: Vec<Job>,
     pub crons: Vec<Cron>,
 }
@@ -2148,35 +2141,6 @@ pub(crate) fn check_replica_names(name: &str, replicas: u32) -> Result<()> {
     Ok(())
 }
 
-/// `Blueprint.autoscaling` entries.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct MachineAutoscaling {
-    pub name: String,
-    pub cell: Option<String>,
-    pub min_machines: u32,
-    pub max_machines: u32,
-    pub idle_timeout: String,
-    pub on_expand: Option<Webhook>,
-    pub on_shrink: Option<Webhook>,
-    #[serde(skip_serializing_if = "is_false")]
-    pub paused: bool,
-}
-impl Default for MachineAutoscaling {
-    fn default() -> Self {
-        MachineAutoscaling {
-            name: String::new(),
-            cell: None,
-            min_machines: 0,
-            max_machines: 0,
-            idle_timeout: "10m".into(),
-            on_expand: None,
-            on_shrink: None,
-            paused: false,
-        }
-    }
-}
-
 /// Custom role (should-ship). Built-in roles are `admin`, `read` and `join`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -2315,8 +2279,6 @@ pub mod event_type {
             MACHINE_CORDONED = "machine.cordoned",
             CELL_CREATED = "cell.created", CELL_DEGRADED = "cell.degraded",
             CELL_RECOVERED = "cell.recovered", CELL_DRAINED = "cell.drained", CELL_DELETED = "cell.deleted",
-            CAPACITY_REQUIRED = "capacity.required", CAPACITY_REQUESTED = "capacity.requested",
-            CAPACITY_AVAILABLE = "capacity.available", CAPACITY_FAILED = "capacity.failed",
             VOLUME_CREATED = "volume.created", VOLUME_ATTACHED = "volume.attached",
             VOLUME_DETACHED = "volume.detached", VOLUME_FAILED = "volume.failed", VOLUME_DELETED = "volume.deleted",
             JOB_STARTED = "job.started", JOB_COMPLETED = "job.completed",

@@ -1,6 +1,5 @@
 //! Owner: A. The declared [`StateReader`] queries and [`StateReader::snapshot`].
 
-use super::capacity::{self, CapacityRequestRow};
 use super::jobs;
 use super::{
     ActiveRun, ClusterSnapshot, CronRow, IdempotencyRow, JobRunRow, ResourceRow, RevisionRow,
@@ -238,9 +237,6 @@ impl StateReader {
                 .push((row.app.clone().unwrap_or_default(), db::typed(&row)?));
         }
         Self::read_crons(c, &mut s)?;
-        for row in db::list_kind(c, Kind::Autoscaling)? {
-            s.machine_autoscaling.push(db::typed(&row)?);
-        }
         s.active_runs = active_runs(c)?;
         Ok(s)
     }
@@ -1934,20 +1930,6 @@ impl StateReader {
             )
             .optional()?
             .is_some())
-        })
-    }
-
-    pub fn capacity_requests(&self, page: &PageRequest) -> Result<Page<CapacityRequestRow>> {
-        let limit = db::limit(page);
-        let after = db::after(page)?;
-        self.read(|c| {
-            let mut st = c.prepare_cached(&format!(
-                "SELECT {} FROM capacity_request WHERE id > ?1 ORDER BY id LIMIT ?2",
-                capacity::ROW_COLS
-            ))?;
-            let rows = st.query_map(params![after, i64::from(limit + 1)], capacity::row)?;
-            let items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
-            Ok(db::page(items, limit, |r| r.id.clone()))
         })
     }
 }

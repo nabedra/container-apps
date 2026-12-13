@@ -1,8 +1,7 @@
 //! T3 `blueprint_and_scheduling` (plan, Tests): idempotent apply, `expected_revision`
 //! conflict, prune only when asked, rollback; pack, spread, app and pod isolation, selectors,
 //! distinct machines, cells; capacity never exceeded after any commit; unschedulable stays
-//! pending with exactly one `capacity.needed` (1.1.0; `capacity.required` is gone) and one
-//! capacity request.
+//! pending with exactly one `capacity.needed`.
 //! Guarantees: G05 G06 G18 G20. Spec properties: Blueprint B01–B08 (the three design bugs:
 //! rollback `If-Match`, scale merged in apply, idempotency on every write), Allocation A12.
 
@@ -343,7 +342,7 @@ async fn blueprint_and_scheduling() {
     .await;
     check_capacity_and_isolation(&placed);
 
-    // ── unschedulable: stays pending, one capacity.needed, one capacity request ──
+    // ── unschedulable: stays pending, one capacity.needed ──
     let cursor = admin
         .events(0, &[])
         .await
@@ -356,17 +355,6 @@ async fn blueprint_and_scheduling() {
         "huge",
         &[("h", "img/h:1", 1, unit * 4.0 * 100.0, "16Mi")],
     ));
-    big.autoscaling.push(MachineAutoscaling {
-        name: "pool".into(),
-        min_machines: 0,
-        max_machines: 10,
-        on_expand: Some(Webhook {
-            name: "expand".into(),
-            url: "http://127.0.0.1:9/expand".into(),
-            ..Default::default()
-        }),
-        ..Default::default()
-    });
     let cur = admin.revision().await.unwrap();
     admin
         .apply(&big, Some(cur), None)
@@ -383,20 +371,20 @@ async fn blueprint_and_scheduling() {
         }
     })
     .await;
-    // Many scheduler and capacity passes later, still one of each.
+    // Many scheduler and shortage passes later, still one capacity.needed.
     tokio::time::sleep(Duration::from_secs(3)).await;
     let ev = admin.events(cursor, &[]).await.unwrap();
     hold(
         "OneCapacityEventPerShortage",
         OneCapacityEventPerShortage(&ev, 1),
     );
-    let requested = ev
+    let needed = ev
         .iter()
-        .filter(|e| e.event_type == event_type::CAPACITY_REQUESTED)
+        .filter(|e| e.event_type == event_type::CAPACITY_NEEDED)
         .count();
     assert_eq!(
-        requested, 1,
-        "G18_NoDuplicateRequest: {requested} capacity requests"
+        needed, 1,
+        "G18_NoDuplicateRequest: {needed} capacity.needed events"
     );
     let huge = admin.instances("huge", "h").await.unwrap();
     assert!(
