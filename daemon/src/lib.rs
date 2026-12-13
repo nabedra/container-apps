@@ -19,6 +19,7 @@
 
 pub mod api;
 pub mod auth;
+pub mod certificates;
 pub mod cli;
 pub mod cluster;
 pub mod docker;
@@ -203,10 +204,15 @@ pub trait HostNet: Send + Sync + 'static {
     }
 }
 
-/// Caddy in the product (`proxy/`). Loads the full route set each time.
+/// Caddy in the product (`proxy/`). Loads the full route set each time, with the stored
+/// certificates its routes select (1.2.1).
 #[async_trait]
 pub trait Proxy: Send + Sync + 'static {
-    async fn load(&self, routes: &[ResolvedRoute]) -> Result<()>;
+    async fn load(
+        &self,
+        routes: &[ResolvedRoute],
+        certificates: &[proxy::LoadedCertificate],
+    ) -> Result<()>;
 }
 
 // ───────────────────────────── configuration ─────────────────────────────

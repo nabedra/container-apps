@@ -476,6 +476,7 @@ pub fn routes_from_view(view: &View) -> Vec<ResolvedRoute> {
             },
             https: r.https,
             upstreams,
+            certificate: None,
         });
     }
     out.sort_by(|a, b| {

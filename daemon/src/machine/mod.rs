@@ -274,7 +274,7 @@ async fn withdraw_timed_routes(ctx: &MachineContext) {
             changed = true;
         }
     }
-    if changed && let Err(e) = ctx.proxy.load(&routes).await {
+    if changed && let Err(e) = ctx.proxy.load(&routes, &[]).await {
         tracing::warn!("unable to withdraw temporary routes on shutdown: {e}");
     }
 }
@@ -318,7 +318,7 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                 if ingress {
                     // Restart Caddy after an exit, even if its route config has not changed.
                     let routes = crate::net::routes_from_view(&v);
-                    match ctx.proxy.load(&routes).await {
+                    match ctx.proxy.load(&routes, &[]).await {
                         Ok(()) => ctx.status.routes_loaded(&v, &routes),
                         Err(e) => tracing::warn!("proxy load failed: {e}"),
                     }
@@ -345,7 +345,7 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                             }
                         }
                         if let Some(routes) = inputs.routes {
-                            match ctx.proxy.load(&routes).await {
+                            match ctx.proxy.load(&routes, &[]).await {
                                 Ok(()) if ok => ctx.status.routes_loaded(&v, &routes),
                                 // The resolver and proxy are past this view (decision 55).
                                 Ok(()) => ctx.status.view_loaded(&v),

@@ -20,6 +20,7 @@ mod blueprint;
 pub mod capacity;
 pub(crate) mod cell_events;
 pub(crate) mod cells;
+pub(crate) mod certificates; // 1.2.1 P2
 mod db;
 mod decl_cron; // P4 (1.1.0 crons and their runs)
 mod dispatch;

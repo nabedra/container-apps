@@ -87,7 +87,7 @@ async fn peer_auth(
         ))
         .into_response();
     };
-    // (1.1.0) A peer of another major.minor is refused, Raft included (v2.md §16).
+    // A peer of another daemon version is refused, Raft included (v2.md §16).
     let version = req
         .headers()
         .get(crate::v2::DAEMON_VERSION_HEADER)

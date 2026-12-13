@@ -25,27 +25,16 @@ pub const EVENT_CURSOR_HEADER: &str = "x-nca-event-cursor";
 /// The `/v1` answer of a build without `legacy-v1` (v2.md §2).
 pub const V1_REMOVED: &str = "admin API v1 was removed in nca 1.1.0; use a client for API v3 (nabedra-container-apps >= 1.2.0)";
 
-/// `major.minor` of a `x.y.z[-pre]` version string.
-fn major_minor(v: &str) -> Option<(u64, u64)> {
-    let mut it = v.trim().split(['.', '-', '+']);
-    let major = it.next()?.parse().ok()?;
-    let minor = it.next()?.parse().ok()?;
-    Some((major, minor))
-}
-
-/// Whether a peer's daemon version may talk to this one: same major.minor (v2.md §16;
-/// mixed-version operation is deferred).
+/// Whether a peer's daemon version may talk to this one: the identical version string
+/// (v2.md §16; mixed-version operation is not supported).
 pub fn daemon_version_compatible(peer: &str) -> bool {
-    match (major_minor(peer), major_minor(crate::VERSION)) {
-        (Some(a), Some(b)) => a == b,
-        _ => false,
-    }
+    peer.trim() == crate::VERSION
 }
 
 /// The `incompatible_api` error for a peer whose daemon version is absent or differs.
 pub fn daemon_version_error(peer: Option<&str>) -> crate::Error {
     crate::Error::incompatible_api(format!(
-        "daemon version {} cannot talk to nca {} (same major.minor required)",
+        "daemon version {} cannot talk to nca {} (same version required)",
         peer.unwrap_or("(none)"),
         crate::VERSION
     ))
