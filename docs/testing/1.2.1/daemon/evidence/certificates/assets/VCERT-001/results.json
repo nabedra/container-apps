@@ -1,0 +1,114 @@
+{
+ "summary": {
+  "run": {
+   "nca_bin": "/home/dev/nca121/live/daemon/target/release/nca",
+   "seconds": 239.3,
+   "observations": 48,
+   "failed": 2,
+   "passed": 38,
+   "info": 8
+  },
+  "record": "VCERT-001",
+  "failed": 1
+ },
+ "observations": [
+  {
+   "record": "SETUP",
+   "name": "deploy the app with app.vcert.test and exp.vcert.test",
+   "expected": "rc 0",
+   "observed": "rc 0",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "add: Python, CLI and HTTP answers equal (Python first add, CLI and HTTP identical re-add)",
+   "expected": "equal on ('id', 'domains', 'issuer', 'key_type', 'not_before', 'expires_at', 'created_at', 'routes'); CLI rc 0; HTTP 200",
+   "observed": "python {'id': 'bcac3f129654', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797154675000, 'expires_at': 1823078275000, 'created_at': 1797158277211, 'routes': []}; cli rc 0 {'id': 'bcac3f129654', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797154675000, 'expires_at': 1823078275000, 'created_at': 1797158277211, 'routes': []}; http 200 {'id': 'bcac3f129654', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797154675000, 'expires_at': 1823078275000, 'created_at': 1797158277211, 'routes': []}",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "add: the answer's id is the first 12 hex of the leaf SHA-256",
+   "expected": "bcac3f129654",
+   "observed": "bcac3f129654",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "list: the same certificate and the same set of ids from all three",
+   "expected": "equal entries on ('id', 'domains', 'issuer', 'key_type', 'not_before', 'expires_at', 'created_at', 'routes'); equal id sets",
+   "observed": "python {'id': 'bcac3f129654', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797154675000, 'expires_at': 1823078275000, 'created_at': 1797158277211, 'routes': []}; cli {'id': 'bcac3f129654', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797154675000, 'expires_at': 1823078275000, 'created_at': 1797158277211, 'routes': []}; http {'id': 'bcac3f129654', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797154675000, 'expires_at': 1823078275000, 'created_at': 1797158277211, 'routes': []}; id sets ['4dabb3219811', 'bcac3f129654'] / ['4dabb3219811', 'bcac3f129654'] / ['4dabb3219811', 'bcac3f129654']",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "get: equal objects",
+   "expected": "equal on ('id', 'domains', 'issuer', 'key_type', 'not_before', 'expires_at', 'created_at', 'routes')",
+   "observed": "python {'id': 'bcac3f129654', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797154675000, 'expires_at': 1823078275000, 'created_at': 1797158277211, 'routes': []}; cli {'id': 'bcac3f129654', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797154675000, 'expires_at': 1823078275000, 'created_at': 1797158277211, 'routes': []}; http 200 {'id': 'bcac3f129654', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797154675000, 'expires_at': 1823078275000, 'created_at': 1797158277211, 'routes': []}",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "remove: Python removes it (get is then not_found)",
+   "expected": "remove returns, then NotFoundError",
+   "observed": "remove error None; get after: NotFoundError",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "remove: CLI and HTTP answer {removed: true}, then {removed: false}",
+   "expected": "{\"removed\": true} then {\"removed\": false} from both",
+   "observed": "cli {'removed': True} then {'removed': False}; http 200 {'removed': True} then 200 {'removed': False}",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "error: missing password: kind and path equal across Python, CLI and HTTP",
+   "expected": "kind invalid and path password from all three",
+   "observed": "python ('ValidationError', 'invalid', 400, 'password') | cli (1, 'invalid', None, 'no certificate password on stdin') | http (400, 'invalid', 'password', 'file 3 is encrypted: a password is required')",
+   "verdict": "fail"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "error: missing password: messages (info)",
+   "expected": "the plan's message",
+   "observed": "python 'file 3 is encrypted: a password is required' | cli 'no certificate password on stdin' | http 'file 3 is encrypted: a password is required'",
+   "verdict": "info"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "error: wrong password: kind and path equal across Python, CLI and HTTP",
+   "expected": "kind invalid and path password from all three",
+   "observed": "python ('ValidationError', 'invalid', 400, 'password') | cli (1, 'invalid', 'password', 'wrong password for file 3 (request req_0d6d5cdfe87347bfa5153f381650c279)') | http (400, 'invalid', 'password', 'wrong password for file 3')",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "error: wrong password: messages (info)",
+   "expected": "the plan's message",
+   "observed": "python 'wrong password for file 3' | cli 'wrong password for file 3 (request req_0d6d5cdfe87347bfa5153f381650c279)' | http 'wrong password for file 3'",
+   "verdict": "info"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "error: get of an unknown id: kind and path equal",
+   "expected": "not_found, no path, from all three",
+   "observed": "python ('NotFoundError', 'not_found', None); cli not_found None; http 404 not_found None",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "error: removal conflict: kind and path equal across Python, CLI and HTTP",
+   "expected": "conflict, same path (none), from all three",
+   "observed": "python ('ConflictError', 'conflict', 409, None); cli rc 1 conflict None; http 409 conflict None details {'routes': ['app.vcert.test/']}",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "error: removal conflict: messages (info)",
+   "expected": "names the routes",
+   "observed": "python 'certificate 94549f2b7f9f is the only stored certificate for routes app.vcert.test/; they would fall back to ACME: remove with force to do it anyway' | cli 'certificate 94549f2b7f9f is the only stored certificate for routes app.vcert.test/; they would fall back to ACME: remove with force to do it anyway (request req_981579b0f4ed4837b49a3a1b00b3ffd9); routes: app.vcert.test/; pass --force to remove it anyway' | http 'certificate 94549f2b7f9f is the only stored certificate for routes app.vcert.test/; they would fall back to ACME: remove with force to do it anyway'",
+   "verdict": "info"
+  }
+ ]
+}

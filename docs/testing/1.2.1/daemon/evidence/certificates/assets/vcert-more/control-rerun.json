@@ -1,0 +1,41 @@
+{
+ "record": "VCERT-004",
+ "name": "control: the search finds planted copies of the key (offline rerun with a fresh key)",
+ "needles": [
+  "PFX password",
+  "encrypted-key password",
+  "key DER bytes (PKCS#8)",
+  "key base64 body (PKCS#8 PEM, newlines removed)",
+  "key base64 line chunks (24 characters from offset 56)",
+  "private scalar (32 bytes)"
+ ],
+ "found": [
+  "PFX password",
+  "encrypted-key password",
+  "key DER bytes (PKCS#8)",
+  "key base64 body (PKCS#8 PEM, newlines removed)",
+  "key base64 line chunks (24 characters from offset 56)",
+  "private scalar (32 bytes)"
+ ],
+ "hits_per_planted_file": {
+  "planted/key.pem": [
+   "key base64 line chunks (24 characters from offset 56)"
+  ],
+  "planted/oneline.txt": [
+   "key base64 body (PKCS#8 PEM, newlines removed)",
+   "key base64 line chunks (24 characters from offset 56)"
+  ],
+  "planted/key.der": [
+   "key DER bytes (PKCS#8)",
+   "private scalar (32 bytes)"
+  ],
+  "planted/pw.txt": [
+   "PFX password",
+   "encrypted-key password"
+  ],
+  "planted/rewrapped.pem": [
+   "key base64 line chunks (24 characters from offset 56)"
+  ]
+ },
+ "verdict": "pass"
+}
