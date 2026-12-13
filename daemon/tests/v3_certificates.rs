@@ -1215,12 +1215,15 @@ async fn renewal_and_removal() {
 
 // ───────────────────────────── 5. authorization_and_secrecy ─────────────────────────────
 
-/// A job responder's attempt key: the `NCA_API_KEY` of a running attempt, or `None` when no
-/// attempt starts within `SHORT` on this cluster (a fixture gap, reported by the caller).
-// CONTRACT: a job with `on: ["app.*"]` is started by an app event on a controller of the test
-// cluster; an infrastructure job accepts only volume events ("not an actionable infrastructure
-// event"), so this is an ordinary job, and both controllers get roomy machine facts first.
-async fn responder_attempt_key(cluster: &Cluster, api: &V2) -> Option<String> {
+/// A job responder's attempt key: the `NCA_API_KEY` of a running attempt the cluster started
+/// for an event. Panics (with the cause) when no attempt with a key starts.
+// CONTRACT: only an infrastructure job's attempt gets `NCA_API_KEY` (`handlers::run_environment`
+// adds the `NCA_*` variables to `hr-` handler runs only; an ordinary event job's attempt has no
+// key at all). An infrastructure job accepts `capacity.needed`, which the cluster emits once an
+// app has been unplaceable for `capacity_grace` (30 s): an app requiring a machine label no
+// machine has stays pending. Both controllers get roomy machine facts first, and the leader must
+// report them, or the job has no capacity to run on.
+async fn responder_attempt_key(cluster: &Cluster, api: &V2) -> String {
     for node in &cluster.nodes {
         let local = &node.node.as_ref().unwrap().local;
         wait_until(LONG, "local facts initialized", || async {
@@ -1234,30 +1237,52 @@ async fn responder_attempt_key(cluster: &Cluster, api: &V2) -> Option<String> {
             )
             .unwrap();
     }
+    let state = cluster.nodes[0].cluster().group_state().unwrap();
+    wait_until(
+        LONG,
+        "infrastructure capacity reported by both controllers",
+        || async {
+            cluster
+                .nodes
+                .iter()
+                .all(|node| {
+                    state
+                        .machine(node.id())
+                        .unwrap()
+                        .is_some_and(|machine| machine.info.facts.cpu_milli == Some(8_000))
+                })
+                .then_some(())
+        },
+    )
+    .await;
     let job = json!({"kind": "job", "spec": {
-        "id": "cert-responder", "image": "fixture/cert-responder:1", "on": ["app.*"],
-        "reserved_cpu": 0.1, "reserved_memory": 32 * 1024 * 1024, "timeout": 120_000,
+        "id": "cert-responder", "image": "fixture/cert-responder:1", "on": ["capacity.needed"],
+        "reserved_cpu": 0.1, "reserved_memory": 32 * 1024 * 1024, "timeout": 300_000,
+        "infrastructure": true,
+    }});
+    let unplaceable = json!({"kind": "app", "spec": {
+        "id": "cert-unplaceable", "image": "fixtures/web:1", "port": 8080,
+        "reserved_cpu": 0.1, "reserved_memory": 32 * 1024 * 1024,
+        "requires": {"pool": "certificate-responder-test"},
     }});
     v3(api, "POST", "/v3/deploy")
-        .json(json!({"resources": [job]}))
+        .json(json!({"resources": [job, unplaceable]}))
         .send()
         .await
         .ok();
-    deploy_app(api, "event-source", json!([])).await.ok();
-    let deadline = std::time::Instant::now() + SHORT;
-    while std::time::Instant::now() < deadline {
-        // An attempt may be listed before its environment is complete: wait for the key itself.
-        if let Some(key) = cluster
-            .world
-            .running_of("_crons/cert-responder.")
-            .into_iter()
-            .find_map(|attempt| attempt.spec.env.get("NCA_API_KEY").cloned())
-        {
-            return Some(key);
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
-    }
-    None
+    // An attempt may be listed before its environment is complete: wait for the key itself.
+    wait_until(
+        LONG + LONG,
+        "a responder attempt with an API key (capacity.needed starts one after the grace period)",
+        || async {
+            cluster
+                .world
+                .running_of("_crons/cert-responder.")
+                .into_iter()
+                .find_map(|attempt| attempt.spec.env.get("NCA_API_KEY").cloned())
+        },
+    )
+    .await
 }
 
 /// A token of a custom role, or `None` when no custom-role credential can be minted. Custom
@@ -1388,6 +1413,21 @@ async fn authorization_and_secrecy() {
         )
         .await;
         let responder = responder_attempt_key(&cluster, &api).await;
+        // Control: the key is live. `GET /v3/machines` is a call a `capacity.needed` attempt may
+        // make (`handlers::authorize`), so it must answer 200, not a refusal.
+        let control = v3(&api.with_bearer(Some(&responder)), "GET", "/v3/machines")
+            .send()
+            .await;
+        println!(
+            "responder attempt: control GET /v3/machines status {}",
+            control.status
+        );
+        assert_eq!(
+            control.status,
+            200,
+            "the responder key is live and may list machines: {}",
+            control.summary()
+        );
         let join = invite_v3(&cluster, 0, "worker").await;
         // add, list, get, remove
         let mut table: Vec<(&str, String, [u16; 4])> = vec![
@@ -1407,9 +1447,10 @@ async fn authorization_and_secrecy() {
                 .await
                 .status;
                 // A custom-role token is refused on /v3 at authentication, so every route answers
-                // what the registries.read token gets on GET /v3/registries. VCERT-004's clause that
-                // such a role can read certificates is not observable on /v3.
-
+                // what the registries.read token gets on GET /v3/registries. The frozen record,
+                // as corrected (STATUS.md, "Rubric change after the freeze"), says "A custom-role
+                // token is refused on all four routes": each status is also asserted below to be
+                // a refusal (401 or 403).
                 table.push((
                     "custom role certificates.read (same as registries.read on /v3/registries)",
                     custom,
@@ -1430,12 +1471,7 @@ async fn authorization_and_secrecy() {
                 assert_eq!(err.code, ErrorCode::Invalid, "custom-role scope: {err}");
             }
         }
-        match responder {
-            Some(responder) => table.push(("responder attempt", responder, [403, 403, 403, 403])),
-            None => {
-                println!("responder attempt: no attempt started within 20 s; its rows are skipped")
-            }
-        }
+        table.push(("responder attempt", responder, [403, 403, 403, 403]));
         table
     };
     for (name, bearer, expected) in &credentials {
@@ -1462,6 +1498,13 @@ async fn authorization_and_secrecy() {
         for (index, (resp, want)) in got.iter().zip(expected).enumerate() {
             let route = ["POST", "GET list", "GET one", "DELETE"][index];
             assert_eq!(resp.status, *want, "{name}: {route}: {}", resp.summary());
+            if name.starts_with("custom role") {
+                assert!(
+                    [401, 403].contains(&resp.status),
+                    "{name}: {route}: a custom-role token is refused (401 or 403): {}",
+                    resp.summary()
+                );
+            }
             if *want == 403 {
                 resp.expect_error(403, "forbidden");
             }
