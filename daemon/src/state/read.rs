@@ -1293,8 +1293,12 @@ impl StateReader {
                     Some(s) => s,
                     None => snapshot.insert(Self::snapshot_from(c)?),
                 };
-                let unplaced =
-                    crate::scheduler::unplaced(snap, &app.app_id, super::deploy::MAIN_POD);
+                let unplaced = crate::scheduler::unplaced(
+                    snap,
+                    &app.app_id,
+                    super::deploy::MAIN_POD,
+                    super::shortage::at_maximum(c, now)?,
+                );
                 if let Some(first) = unplaced.into_iter().next() {
                     app.message = Some(pending_reason(&first));
                 }

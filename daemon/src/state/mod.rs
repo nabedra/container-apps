@@ -42,6 +42,7 @@ pub(crate) mod worker_receipts;
 pub mod cluster_config; // P0 (P6, P10 add keys)
 mod decl; // P2, P4, P5, P10 (one function each)
 mod decl_connection; // P5b
+mod decl_machine_scale; // 1.2.2
 mod decl_prices; // P10
 mod decl_webhook; // P5b
 mod deploy; // P2

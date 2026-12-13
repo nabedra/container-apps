@@ -605,6 +605,16 @@ fn default_price() -> String {
     "0".into()
 }
 
+/// `MachineScale`: the bounds on the cluster's workers. `min` defaults to 0; `max` is
+/// required (`normalize::machine_scale` checks `min <= max` and `max >= 1`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MachineScale {
+    #[serde(default)]
+    pub min: u64,
+    pub max: u64,
+}
+
 /// §7.5 `PriceSheet`. Prices are decimal strings (`v2::decimal`). `currency`, `basis` and
 /// each price are optional with the plan's defaults (`usage.md`: `"USD"`, `reserved+burst`,
 /// `"0"`).
@@ -1295,6 +1305,7 @@ pub enum DeploymentKind {
     Cron,
     Webhook,
     Prices,
+    MachineScale,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]

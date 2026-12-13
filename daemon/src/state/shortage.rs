@@ -25,6 +25,22 @@
 //! not know, a repeat is `capacity_repeat` after the last emission), so a stale or deposed
 //! leader's proposal is a no-op, never a second event.
 //!
+//! A `MachineScale` (`machine_scale` row, [`MachineBounds`]) bounds the workers:
+//!
+//! - **Ceiling.** `room = max - (workers + joining)`. At `room == 0` a pending episode still
+//!   opens and closes but emits nothing, and a pod pending for room says the cluster is at its
+//!   maximum ([`at_maximum`]).
+//! - **Floor up.** `below = min - (staying + joining)`, `staying` being the workers eligible
+//!   for pods. While `below > 0` the floor episode ([`FLOOR_KEY`]) is open: it emits at once
+//!   with `reason: "min"` and `needed: below`, then every `capacity_repeat`.
+//! - **Floor down.** Idle episodes open and emit for at most `staying - min` machines, and an
+//!   infrastructure key's drain that would leave fewer than `min` staying workers is refused
+//!   ([`check_floor_drain`]).
+//!
+//! `apply` computes `room`, `below` and `staying - min` again from committed state, so a
+//! deposed leader's proposal can neither cross a bound nor repeat an event. Without a
+//! `MachineScale` the payload carries `room: null` and no floor episode ever opens.
+//!
 //! Timings: `capacity_grace` (30 s), `capacity_repeat` (10 min), `idle_after` (5 min) come
 //! from `cluster_config` (milliseconds, committed); a key that is absent takes the leader's
 //! `NodeConfig` value, and the first leader of a term writes its values for absent keys, so
@@ -268,6 +284,103 @@ fn joining_invites(c: &Connection, now: Millis) -> Result<u64> {
     Ok(db::u(n))
 }
 
+// ───────────────────────────── machine bounds ─────────────────────────────
+
+/// The deployed `MachineScale`; `None` when there is no `machine_scale` row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MachineBounds {
+    pub min: u64,
+    pub max: u64,
+}
+
+/// `shortage.zone_key` of the floor episode. No zone or label key of pending pods starts
+/// with a NUL.
+pub const FLOOR_KEY: &str = "\u{0}min";
+
+/// `staying`: workers eligible for pods (joined, reachable, active; not controllers).
+fn staying(snap: &ClusterSnapshot) -> u64 {
+    staying_of(&snap.machines, &snap.controllers)
+}
+
+/// `workers`, `staying` and `joining` of committed state at `now`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Counts {
+    pub workers: u64,
+    pub staying: u64,
+    pub joining: u64,
+}
+
+impl Counts {
+    /// Machines that may still be added: `max - (workers + joining)`.
+    fn room(&self, b: &MachineBounds) -> u64 {
+        b.max
+            .saturating_sub(self.workers.saturating_add(self.joining))
+    }
+
+    /// Machines the floor misses: `min - (staying + joining)`.
+    fn below(&self, b: &MachineBounds) -> u64 {
+        b.min
+            .saturating_sub(self.staying.saturating_add(self.joining))
+    }
+}
+
+pub(crate) fn committed_counts(c: &Connection, now: Millis) -> Result<Counts> {
+    let controllers = super::machines::controllers(c)?;
+    let machines = db::all_machines(c)?;
+    Ok(Counts {
+        workers: worker_count(machines.iter(), &controllers),
+        staying: staying_of(&machines, &controllers),
+        joining: joining_invites(c, now)?,
+    })
+}
+
+fn staying_of(machines: &[MachineRecord], controllers: &BTreeSet<MachineId>) -> u64 {
+    machines
+        .iter()
+        .filter(|m| m.eligible() && !controllers.contains(&m.id))
+        .count() as u64
+}
+
+/// `staying` of committed state.
+fn committed_staying(c: &Connection) -> Result<u64> {
+    Ok(staying_of(
+        &db::all_machines(c)?,
+        &super::machines::controllers(c)?,
+    ))
+}
+
+/// `max` when the cluster is at its maximum (`workers + joining >= max`): a pod pending for
+/// room says so. `None` below the maximum or without a `MachineScale`.
+pub(crate) fn at_maximum(c: &Connection, now: Millis) -> Result<Option<u64>> {
+    let Some(b) = super::decl_machine_scale::bounds(c)? else {
+        return Ok(None);
+    };
+    Ok((committed_counts(c, now)?.room(&b) == 0).then_some(b.max))
+}
+
+/// Refuses an infrastructure key's drain of `machine` when it would leave fewer than `min`
+/// staying workers (`conflict`). A machine that is not staying (a controller, or one already
+/// draining, unreachable or not joined) changes nothing.
+pub(crate) fn check_floor_drain(c: &Connection, machine: MachineId) -> Result<()> {
+    let Some(b) = super::decl_machine_scale::bounds(c)? else {
+        return Ok(());
+    };
+    let staying_machine = db::get_machine(c, machine)?.is_some_and(|m| m.eligible())
+        && !super::machines::is_controller(c, machine)?;
+    if !staying_machine {
+        return Ok(());
+    }
+    let left = committed_staying(c)?.saturating_sub(1);
+    if left < b.min {
+        return Err(Error::conflict(format!(
+            "cannot drain machine {machine}: {left} staying workers would be left, below the \
+             cluster's minimum of {} machines (an admin key may still drain it)",
+            b.min
+        )));
+    }
+    Ok(())
+}
+
 impl StateReader {
     /// Apply the same worker definition used in idle events to a fresh membership
     /// snapshot. A queued idle notification can predate an earlier scale-in.
@@ -373,6 +486,14 @@ fn joined_since(c: &Connection, seen: &[MachineId]) -> Result<bool> {
         .any(|m| m.eligible() && !seen.contains(&m.id)))
 }
 
+/// `below` of committed state at the entry's time; 0 without a `MachineScale`.
+fn floor_below(ctx: &Ctx<'_>) -> Result<u64> {
+    Ok(match super::decl_machine_scale::bounds(ctx.c)? {
+        Some(b) => committed_counts(ctx.c, ctx.at)?.below(&b),
+        None => 0,
+    })
+}
+
 /// `Shortage`.
 pub(crate) fn apply(ctx: &Ctx<'_>, op: ShortageOp, id: Option<u64>, payload: &Value) -> Response {
     match op {
@@ -387,6 +508,9 @@ pub(crate) fn apply(ctx: &Ctx<'_>, op: ShortageOp, id: Option<u64>, payload: &Va
                 |r| r.get(0),
             )?;
             if open {
+                return Ok(Outcome::Ignored);
+            }
+            if zone_key == FLOOR_KEY && floor_below(ctx)? == 0 {
                 return Ok(Outcome::Ignored);
             }
             let id = db::meta_get(ctx.c, SHORTAGE_SEQ)?.saturating_add(1);
@@ -405,6 +529,12 @@ pub(crate) fn apply(ctx: &Ctx<'_>, op: ShortageOp, id: Option<u64>, payload: &Va
         }
         ShortageOp::Close => {
             let id = id.ok_or_else(|| Error::invalid("Shortage Close needs an id"))?;
+            // The floor episode stays open while the floor is not met.
+            if shortage_by_id(ctx.c, id)?.is_some_and(|(row, _)| row.zone_key == FLOOR_KEY)
+                && floor_below(ctx)? > 0
+            {
+                return Ok(Outcome::Ignored);
+            }
             // A closed episode is forgotten: only open ones are ever read.
             let n = ctx
                 .c
@@ -441,6 +571,31 @@ pub(crate) fn apply(ctx: &Ctx<'_>, op: ShortageOp, id: Option<u64>, payload: &Va
                 return Ok(Outcome::Ignored);
             }
             let mut data = new.data;
+            // The bounds, from committed state: no emission at the ceiling, a floor emission
+            // only while the floor is not met, with the counts as of this entry.
+            let floor = row.zone_key == FLOOR_KEY;
+            let bounds = super::decl_machine_scale::bounds(ctx.c)?;
+            if let Some(b) = &bounds {
+                let counts = committed_counts(ctx.c, ctx.at)?;
+                let room = counts.room(b);
+                let below = counts.below(b);
+                if room == 0
+                    || (floor
+                        && (below == 0 || !matches!(op, ShortageOp::Emit | ShortageOp::Repeat)))
+                {
+                    return Ok(Outcome::Ignored);
+                }
+                if let Some(map) = data.as_object_mut() {
+                    map.insert("room".into(), json!(room));
+                    map.insert("joining".into(), json!(counts.joining));
+                    map.insert("machines".into(), json!(counts.workers));
+                    if floor {
+                        map.insert("needed".into(), json!(below));
+                    }
+                }
+            } else if floor {
+                return Ok(Outcome::Ignored);
+            }
             if let Some(map) = data.as_object_mut() {
                 map.insert("shortage_id".into(), json!(shortage_id(id)));
                 map.insert("pending_since".into(), json!(iso8601(row.opened_at)));
@@ -510,6 +665,22 @@ fn voters(c: &Connection) -> Result<Vec<MachineId>> {
 
 /// `IdleEpisode`.
 pub(crate) fn idle_episode(ctx: &Ctx<'_>, machines: &[MachineId], op: EpisodeOp) -> Response {
+    // Floor down: at most `staying - min` machines hold an episode, and at most that many
+    // have had their `machine.idle`, counted in committed state.
+    let spare = match (op, super::decl_machine_scale::bounds(ctx.c)?) {
+        (EpisodeOp::Open | EpisodeOp::Emit, Some(b)) => {
+            Some(committed_staying(ctx.c)?.saturating_sub(b.min))
+        }
+        _ => None,
+    };
+    let held = |emitted_only: bool| -> Result<u64> {
+        let n: i64 = ctx.c.query_row(
+            "SELECT COUNT(*) FROM machine_idle_episode WHERE ?1 = 0 OR emitted = 1",
+            [emitted_only],
+            |r| r.get(0),
+        )?;
+        Ok(db::u(n))
+    };
     let mut changed = false;
     for &machine in machines {
         match op {
@@ -524,6 +695,11 @@ pub(crate) fn idle_episode(ctx: &Ctx<'_>, machines: &[MachineId], op: EpisodeOp)
                     continue;
                 };
                 if idle_episode_of(ctx.c, machine)?.is_some() || !may_idle(ctx.c, &m)? {
+                    continue;
+                }
+                if let Some(s) = spare
+                    && held(false)? >= s
+                {
                     continue;
                 }
                 ctx.c.execute(
@@ -541,6 +717,11 @@ pub(crate) fn idle_episode(ctx: &Ctx<'_>, machines: &[MachineId], op: EpisodeOp)
                     continue;
                 };
                 if e.emitted || !may_idle(ctx.c, &m)? {
+                    continue;
+                }
+                if let Some(s) = spare
+                    && held(true)? >= s
+                {
                     continue;
                 }
                 ctx.c.execute(
@@ -704,6 +885,7 @@ fn emission(
     pods: &[&PendingPod],
     required_zone: Option<&str>,
     joining: u64,
+    room: Option<u64>,
     repeat_ms: Millis,
 ) -> (ShortageSummary, Value) {
     let mut raw = ShortageSummary::default();
@@ -745,6 +927,9 @@ fn emission(
         "requires": pods.first().map(|p| &p.requires),
         "joining": joining,
         "machines": worker_count(snap.machines.iter(), &snap.controllers),
+        "reason": "pending",
+        "room": room,
+        "needed": Value::Null,
     });
     let payload = json!({
         "data": data,
@@ -755,16 +940,80 @@ fn emission(
     (raw, payload)
 }
 
-/// The shortage pass (I/O-free): open shortage episodes and pending pods in, `Shortage`
-/// commands out (at most one per episode).
+/// `preferred_zone` of a floor event: the zone with the fewest workers (ties: the lowest
+/// name), among the zones machines report; `None` when none reports one.
+fn emptiest_zone(snap: &ClusterSnapshot) -> Option<String> {
+    let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
+    for m in &snap.machines {
+        if !m.joined || m.state == OperationalState::Leaving {
+            continue;
+        }
+        if let Some(z) = m.info.facts.zone.as_deref().filter(|z| !z.is_empty()) {
+            let n = counts.entry(z).or_default();
+            if !snap.controllers.contains(&m.id) {
+                *n += 1;
+            }
+        }
+    }
+    counts
+        .into_iter()
+        .min_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(b.0)))
+        .map(|(z, _)| z.to_string())
+}
+
+/// The emission payload of the floor episode: no pod, `needed` machines to reach `min`.
+fn floor_emission(
+    snap: &ClusterSnapshot,
+    joining: u64,
+    room: Option<u64>,
+    needed: u64,
+    repeat_ms: Millis,
+) -> Value {
+    let none = json!({"cpu": cores(0), "memory": size(0), "disk": size(0)});
+    let data = json!({
+        "shortage_id": Value::Null,
+        "pending_since": Value::Null,
+        "pending_pods": 0,
+        "requested": none,
+        "largest_pod": none,
+        "architectures": Vec::<String>::new(),
+        "preferred_zone": emptiest_zone(snap),
+        "required_zone": Value::Null,
+        "requires": Labels::new(),
+        "joining": joining,
+        "machines": worker_count(snap.machines.iter(), &snap.controllers),
+        "reason": "min",
+        "room": room,
+        "needed": needed,
+    });
+    json!({
+        "data": data,
+        "raw": ShortageSummary::default(),
+        "seen": snap.machines.iter().map(|m| m.id).collect::<Vec<_>>(),
+        "repeat_ms": repeat_ms,
+    })
+}
+
+/// The shortage pass (I/O-free): open shortage episodes, pending pods and the bounds in,
+/// `Shortage` commands out (at most one per episode). At the ceiling (`room == 0`) episodes
+/// open and close but emit nothing; while the floor is not met (`below > 0`) the floor
+/// episode is open and emits at once, then every `capacity_repeat`.
 pub fn shortage_pass(
     snap: &ClusterSnapshot,
     open: &[ShortageRow],
     pending: &[PendingPod],
     joining: u64,
+    bounds: Option<&MachineBounds>,
     t: &Timings,
     now: Millis,
 ) -> Vec<Command> {
+    let counts = Counts {
+        workers: worker_count(snap.machines.iter(), &snap.controllers),
+        staying: staying(snap),
+        joining,
+    };
+    let room = bounds.map(|b| counts.room(b));
+    let below = bounds.map_or(0, |b| counts.below(b));
     let mut groups: BTreeMap<String, Vec<&PendingPod>> = BTreeMap::new();
     for p in pending {
         // Preserve the zone-only episode ID when there is no label constraint.
@@ -778,7 +1027,12 @@ pub fn shortage_pass(
     }
     let mut out = Vec::new();
     for row in open {
-        if !groups.contains_key(&row.zone_key) {
+        let wanted = if row.zone_key == FLOOR_KEY {
+            below > 0
+        } else {
+            groups.contains_key(&row.zone_key)
+        };
+        if !wanted {
             out.push(Command::Shortage {
                 op: ShortageOp::Close,
                 id: Some(row.id),
@@ -801,8 +1055,11 @@ pub fn shortage_pass(
             });
             continue;
         };
+        if room == Some(0) {
+            continue;
+        }
         let required = pods.first().and_then(|p| p.required_zone.as_deref());
-        let (raw, payload) = emission(snap, pods, required, joining, t.capacity_repeat);
+        let (raw, payload) = emission(snap, pods, required, joining, room, t.capacity_repeat);
         let op = if !row.emitted {
             (now.saturating_sub(row.opened_at) >= t.capacity_grace).then_some(ShortageOp::Emit)
         } else if row.summary.grown_by(&raw) {
@@ -822,6 +1079,32 @@ pub fn shortage_pass(
             });
         }
     }
+    if below > 0 {
+        match open.iter().find(|r| r.zone_key == FLOOR_KEY) {
+            None => out.push(Command::Shortage {
+                op: ShortageOp::Open,
+                id: None,
+                payload: json!({"zone_key": FLOOR_KEY}),
+            }),
+            Some(row) if room != Some(0) => {
+                let op = if !row.emitted {
+                    Some(ShortageOp::Emit)
+                } else if now.saturating_sub(row.last_emit_at) >= t.capacity_repeat {
+                    Some(ShortageOp::Repeat)
+                } else {
+                    None
+                };
+                if let Some(op) = op {
+                    out.push(Command::Shortage {
+                        op,
+                        id: Some(row.id),
+                        payload: floor_emission(snap, joining, room, below, t.capacity_repeat),
+                    });
+                }
+            }
+            Some(_) => {}
+        }
+    }
     out
 }
 
@@ -830,12 +1113,16 @@ pub fn shortage_pass(
 /// The idle pass (I/O-free): which machines' episodes open, emit or close. `candidates`
 /// are the workers that may be idle at all (eligible, not a controller or voter, no local
 /// persistent volume). Open episodes come first in the greedy order (oldest first) so a set
-/// that qualifies stays stable while its clock runs; then the emptiest machines.
+/// that qualifies stays stable while its clock runs; then the emptiest machines. Of the
+/// removable set only the first `staying - min` machines in that order hold an episode, so
+/// `machine.idle` never names a machine the floor needs (`min` is 0 without a
+/// `MachineScale`).
 pub fn idle_pass(
     snap: &ClusterSnapshot,
     candidates: &BTreeSet<MachineId>,
     episodes: &BTreeMap<MachineId, IdleEpisodeRow>,
     idle_after: Millis,
+    min: u64,
     now: Millis,
 ) -> Vec<Command> {
     let mut load: BTreeMap<MachineId, (u64, u64)> = BTreeMap::new();
@@ -853,6 +1140,13 @@ pub fn idle_pass(
         }
     });
     let removable = crate::scheduler::removable_set(snap, &order);
+    let spare = usize::try_from(staying(snap).saturating_sub(min)).unwrap_or(usize::MAX);
+    let removable: BTreeSet<MachineId> = order
+        .iter()
+        .filter(|m| removable.contains(m))
+        .take(spare)
+        .copied()
+        .collect();
     let close: Vec<MachineId> = episodes
         .keys()
         .filter(|m| !removable.contains(m))
@@ -963,12 +1257,21 @@ impl LeaderTask for CapacityTask {
             let open = state.open_shortages()?;
             let handler_jobs = state.handler_jobs()?;
             let pending = pending_pods(&snap, &handler_jobs);
-            if pending.is_empty() && open.is_empty() {
+            let bounds = state.machine_bounds()?;
+            if pending.is_empty() && open.is_empty() && bounds.is_none_or(|b| b.min == 0) {
                 return Ok(Vec::new());
             }
             let joining = state.joining_invites(now)?;
             let t = state.capacity_timings(&cfg)?;
-            Ok(shortage_pass(&snap, &open, &pending, joining, &t, now))
+            Ok(shortage_pass(
+                &snap,
+                &open,
+                &pending,
+                joining,
+                bounds.as_ref(),
+                &t,
+                now,
+            ))
         })
         .await??;
         propose_logged(ctx, "capacity_v2", commands).await
@@ -1015,7 +1318,15 @@ impl LeaderTask for IdleTask {
                 return Ok(Vec::new());
             }
             let t = state.capacity_timings(&cfg)?;
-            Ok(idle_pass(&snap, &candidates, &episodes, t.idle_after, now))
+            let min = state.machine_bounds()?.map_or(0, |b| b.min);
+            Ok(idle_pass(
+                &snap,
+                &candidates,
+                &episodes,
+                t.idle_after,
+                min,
+                now,
+            ))
         })
         .await??;
         propose_logged(ctx, "idle_v2", commands).await

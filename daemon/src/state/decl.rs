@@ -37,6 +37,9 @@ pub(crate) fn deploy_decl(
         DeclKind::Webhook => deploy_webhook(ctx, id, declared, expected_revision),
         // extend here: P10
         DeclKind::Prices => deploy_prices(ctx, id, declared, expected_revision),
+        DeclKind::MachineScale => {
+            super::decl_machine_scale::deploy(ctx, id, declared, expected_revision)
+        }
     }
 }
 
@@ -60,6 +63,7 @@ pub(crate) fn remove_decl(
         DeclKind::Webhook => super::decl_webhook::remove(ctx, id, expected_revision),
         // extend here: P10
         DeclKind::Prices => remove_prices(ctx, id, expected_revision),
+        DeclKind::MachineScale => super::decl_machine_scale::remove(ctx, id, expected_revision),
     }
 }
 
