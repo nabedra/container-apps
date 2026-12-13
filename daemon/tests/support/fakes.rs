@@ -273,6 +273,17 @@ impl FakeWorld {
         self.st.lock().unwrap().registry_log.clone()
     }
 
+    /// Empties `machine`'s local image store of the images whose repository contains
+    /// `repository_substring`, so the next pod placed there pulls again (as a machine whose Docker
+    /// pruned the image). Returns how many images went.
+    pub fn evict_images(&self, machine: usize, repository_substring: &str) -> usize {
+        let mut st = self.st.lock().unwrap();
+        let before = st.images.len();
+        st.images
+            .retain(|(m, repo, _)| !(*m == machine && repo.contains(repository_substring)));
+        before - st.images.len()
+    }
+
     /// Registry accesses so far whose image contains `image_substring`.
     pub fn registry_uses_of(&self, image_substring: &str) -> Vec<RegistryUse> {
         self.registry_uses()
