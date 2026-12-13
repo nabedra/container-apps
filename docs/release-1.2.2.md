@@ -35,11 +35,11 @@ A pod that fits nowhere stays pending, and pending pods produce `capacity.needed
 
 ### `MachineScale`
 
-- **Ceiling.** With `workers + joining >= max` the cluster emits no `capacity.needed`. A pod pending for room reports `... ; the cluster is at its maximum of 20 machines`.
-- **Floor.** Below `min` workers the cluster emits `capacity.needed` with `reason: "min"` and `needed`, at once and with no pending pod. `machine.idle` is never emitted for a machine the floor needs. An infrastructure key's `machines.drain()` raises `ConflictError` when it would leave fewer than `min` workers; an admin drain is still allowed.
+- **Ceiling.** With `workers + joining >= max` the cluster emits no `capacity.needed`, not even a floor event. A pod pending for room reports `... ; the cluster is at its maximum of 20 machines`.
+- **Floor.** While fewer than `min` workers stay (joined, reachable and active), counting machines that are booting, the cluster emits `capacity.needed` with `reason: "min"` and `needed`, at once and with no pending pod. `machine.idle` is never emitted for a machine the floor needs. An infrastructure key's `machines.drain()` raises `ConflictError` when it would leave fewer than `min` workers; an admin drain is still allowed.
 - **Events.** `capacity.needed` gains `reason` (`"pending"` or `"min"`), `room` (machines that may still be added, `null` without a `MachineScale`) and `needed` (the missing count for `"min"`).
 - **Required with a provisioner.** A deploy that leaves a responder for `capacity.needed` without a `MachineScale` is refused, and so is removing the `MachineScale` while that responder exists.
-- `cluster.machine_scale.get()` and `nca machine-scale get` return `min`, `max`, `workers` and `joining`. `cluster.machine_scale.remove()` and `nca machine-scale remove` remove it. The admin API is `GET` and `DELETE /v3/machine-scale`.
+- `cluster.machine_scale.get()` and `nca machine-scale get` return `min`, `max`, `workers`, `joining` and `version`. `cluster.machine_scale.remove()` and `nca machine-scale remove [--if-version N]` remove it. The admin API is `GET` and `DELETE /v3/machine-scale`.
 - The AWS handler reads `room` and `needed` from the event and keeps no bounds of its own.
 
 A fixed fleet is `min == max`.
@@ -52,6 +52,7 @@ A fixed fleet is `min == max`.
 - A request to an app at zero pods starts one pod and is held until the pod is ready, then served by it with its method, headers and body unchanged. Requests that arrive meanwhile wait for the same pod.
 - If the pod is not ready within 30 seconds, the answer is `503` with `Retry-After: 5`. The pod keeps starting, so a retry succeeds.
 - A stopped app, an app expired by `max_runtime` and an app with `scale=0` answer `503` and are never started by a request.
+- How long a wake takes depends on the image and the machine. In testing on small machines with the image already present, a request from zero pods was answered after about 6 to 10 seconds, and an app with a 30 second cooldown reached zero pods 60 to 80 seconds after its last request.
 - With a pod ready, requests take the 1.2.0 proxy path.
 - CPU, memory and per-pod rules still scale between 1 and `max`, but no longer decide whether the last pod stops.
 - Another app cannot `connects_to` a request-woken app: private traffic does not pass the ingress and cannot wake it.
@@ -72,7 +73,7 @@ App("web", image=PrivateImage("123456789012.dkr.ecr.eu-west-1.amazonaws.com/web:
 App("jobs", image=PrivateImage("123456789012.dkr.ecr.eu-west-1.amazonaws.com/jobs:3", credentials=IAM()))
 ```
 
-- `Login` works with any registry. `IAM` works with Amazon ECR: with keys, a controller obtains the 12-hour pull password and hands only that to the machine; `IAM()` has each machine use its own instance role.
+- `Login` works with any registry. `IAM` works with Amazon ECR: with keys, a controller obtains the 12-hour pull password and hands only that to the machine; `IAM()` has each machine use its own instance role, and the controller that takes a deploy uses its own role to resolve the tag.
 - `password` and `secret_key` must be `Secret("name")`. A literal value is refused.
 - Pulls use the secret's current value. Rotating a key is one `cluster.secrets.set()`, with no deploy and no pod restart.
 - A deploy token may change the image reference but not its credentials.
@@ -91,9 +92,10 @@ See [admin API v3](api/v3.md#private-images) for the wire form and every error.
 
 - Nothing queues requests. A request is held only while its app wakes from zero pods, for at most 30 seconds. With pods running, every request goes to a pod at once: there is no per-pod request limit. A woken pod that fits on no machine stays pending, and the request gets the `503`. Keep `MachineScale(min=...)` above zero so a woken pod fits at once.
 - The wait for a waking pod is fixed at 30 seconds.
+- While the ingress daemon of a machine is stopped, requests through that machine still reach running pods but cannot wake an app at zero pods.
 - Activity is counted per domain, not per path: two apps that share a domain keep each other awake.
 - `MachineScale` bounds one pool of workers. It keeps no spare CPU or memory free (headroom) and has no separate pools with their own bounds.
-- Pulls from ECR were verified against a stand-in ECR endpoint and metadata service, not against AWS.
+- Pulls from ECR were verified against a stand-in ECR endpoint and metadata service, including an independent check of the request signature, not against AWS.
 - Short-lived tokens of other registries (Azure, Google) are not refreshed for you: use `Login` with a long-lived token.
 
 ## A new cluster is required

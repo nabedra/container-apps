@@ -4,7 +4,7 @@ The reference handler for running Nabedra Container Apps on AWS. Deployed as an 
 
 | Event | What it does | Answer |
 |---|---|---|
-| `capacity.needed` | Launches EC2 instances with a `machines.invite()` bootstrap as user data; they join as workers. For `reason` `"min"` it launches exactly `needed` instances of the first instance type. For `reason` `"pending"` it launches the count it computes from `requested`, never more than `room` less its own launches that have not joined yet. At `room` 0 it launches nothing. | (the joins) |
+| `capacity.needed` | Launches EC2 instances with a `machines.invite()` bootstrap as user data; they join as workers. For `reason` `"min"` it launches `needed` instances of the first instance type, less its own launches that the cluster does not count yet (booted, not joined and not in `joining`), so a repeated floor event does not launch the same machines twice. For `reason` `"pending"` it launches the count it computes from `requested`. Either way it never launches more than `room` less those launches, and nothing when that is 0 or less. With `room` null (no `MachineScale`) there is no such limit. | (the joins) |
 | `machine.idle` | Drains the machine, terminates its instance, removes the machine. When the cluster refuses the drain, the instance keeps running and nothing is removed. | (the removal) |
 | `volume.create` | Persistent: creates a gp3 EBS volume in the slot's zone and attaches it. Shared: creates an EFS access point for `/nca/<cluster>/<volume-id>`. | `volumes.done(request_id)` |
 | `volume.attach` | Attaches the EBS volume to the instance. | `volumes.done(request_id)` |
@@ -42,7 +42,7 @@ convergence remains a release prerequisite.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `INSTANCE_TYPES` | `t3.large` | Comma-separated EC2 types. The smallest one that fits the largest pending pod (and one of its architectures) is launched. A floor event launches the first one. |
+| `INSTANCE_TYPES` | `t3.large` | Comma-separated EC2 types. The smallest one that fits the largest pending pod (and one of its architectures) is launched. A floor event launches the first one. A value that names no type is refused: the run fails. |
 | `SUBNETS` | (none) | Comma-separated subnet ids. The one in the required or preferred zone is used. Unset: the launch template's network settings. |
 | `LAUNCH_TEMPLATE` | (none) | Launch template name, or id (`lt-...`): the AMI (any Linux with `curl`), the security group (hosts reach the cluster on port 7400) and the workers' instance profile. |
 | `EFS` | (none) | EFS file system id (`fs-...`) for shared volumes. Unset: a shared volume is answered `failed`. |
@@ -149,7 +149,8 @@ workers' role):
 An image declared as `PrivateImage(..., credentials=IAM())` is pulled with the instance role of
 each machine that runs it, so that role needs ECR read access (for example the managed policy
 `AmazonEC2ContainerRegistryReadOnly`). Workers use the role of the launch template's instance
-profile; responder jobs run on controllers and use theirs.
+profile; responder jobs run on controllers and use theirs. The controllers need it in any case:
+the controller that takes a deploy resolves the image's tag with its own role.
 
 `ec2:RunInstances` with a launch template also needs `ec2:CreateTags` on the instances it
 creates (covered above) and read access to the template (`ec2:DescribeLaunchTemplateVersions`
@@ -162,7 +163,7 @@ when the template is given by name in some setups).
   so create the directory once (or mount the access point once with the EFS mount helper)
   before the first pod uses the volume. `volume.delete` deletes the access point; the files
   under the directory are kept.
-- For a pending event the handler subtracts its own launches that have not joined from `room`.
+- For every `capacity.needed` event the handler subtracts its own launches that have not joined, and that the event's `joining` does not count, from `room`, and for a floor event from `needed` too.
 - A host that boots but never joins is not cleaned up by this handler; terminate instances
   tagged `nca-cluster` that are not machines of the cluster from your own tooling.
 - The handler has been run against moto, not against live EC2, EBS and EFS. An isolated AWS
