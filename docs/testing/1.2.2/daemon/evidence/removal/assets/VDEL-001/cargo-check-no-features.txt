@@ -1,0 +1,32 @@
+# commit: a725db55 (working tree: the test edit of v3_private_image.rs only)
+$ cd daemon && ~/nca122/bin/cg check --locked --all-targets
+    Checking nabedra-container-apps v1.2.2 (/home/dev/nca122/t2/daemon)
+error[E0609]: no field `fake_block_devices` on type `&mut NodeConfig`
+   --> tests/support/v2_usage.rs:144:15
+    |
+144 |             c.fake_block_devices = Some(fake.clone());
+    |               ^^^^^^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `data_dir`, `config_path`, `socket_path`, `docker_socket`, `listen` ... and 59 others
+
+error[E0609]: no field `fake_block_devices` on type `NodeConfig`
+   --> tests/support/v2_volumes.rs:227:15
+    |
+227 |         n.cfg.fake_block_devices = Some(fake.clone());
+    |               ^^^^^^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `data_dir`, `config_path`, `socket_path`, `docker_socket`, `listen` ... and 59 others
+
+error[E0609]: no field `fake_block_devices` on type `&mut NodeConfig`
+   --> tests/support/v2_volumes.rs:305:13
+    |
+305 |         cfg.fake_block_devices = Some(fake);
+    |             ^^^^^^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `data_dir`, `config_path`, `socket_path`, `docker_socket`, `listen` ... and 59 others
+
+For more information about this error, try `rustc --explain E0609`.
+error: could not compile `nabedra-container-apps` (test "v2_usage") due to 3 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `nabedra-container-apps` (test "v2_volume_provisioning") due to 2 previous errors
+exit code: 101

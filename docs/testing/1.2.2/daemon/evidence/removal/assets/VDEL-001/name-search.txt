@@ -1,0 +1,620 @@
+# git: a725db55  searched: daemon/src sdk/python/src aws-handler/aws_handler.py
+# grep -rnw takes whole identifiers (-w); -F means fixed string. 'rc' is grep's exit code (1 = no match).
+
+$ grep -rnw -e MachineAutoscaling daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e Autoscaling daemon/src sdk/python/src aws-handler/aws_handler.py
+daemon/src/state/deploy.rs:1456:pub(crate) fn materialize_autoscale(a: &wire::Autoscale) -> Autoscaling {
+daemon/src/state/deploy.rs:1485:    Autoscaling {
+daemon/src/machine/scrape.rs:54:fn scraped_names(policy: &Autoscaling) -> BTreeSet<String> {
+daemon/src/scaling/sleep.rs:78:    pub(super) fn request_woken(&self, app: &str, pod: &Pod, policy: &Autoscaling) -> bool {
+daemon/src/scaling/sleep.rs:112:    policy: &Autoscaling,
+daemon/src/scaling/mod.rs:557:    policy: &Autoscaling,
+daemon/src/types.rs:1696:    pub autoscaling: Option<Autoscaling>,
+daemon/src/types.rs:2102:pub struct Autoscaling {
+daemon/src/types.rs:2116:impl Default for Autoscaling {
+daemon/src/types.rs:2118:        Autoscaling {
+daemon/src/types.rs:2130:impl Autoscaling {
+rc=0
+
+$ grep -rnw -e autoscaling daemon/src sdk/python/src aws-handler/aws_handler.py
+daemon/src/state/read.rs:292:    /// Active placements and autoscaling policies as of the same applied index.
+daemon/src/state/read.rs:318:                 WHERE kind = 'pod' AND json_type(spec, '$.autoscaling') = 'object'",
+daemon/src/state/blueprint.rs:7://! changes: its spec other than `replicas`, `autoscaling` and `stopped`, its app's `env` or
+daemon/src/state/blueprint.rs:355:    p.autoscaling = None;
+daemon/src/state/blueprint.rs:1253:            .autoscaling
+daemon/src/state/blueprint.rs:1278:    if bounded && p.autoscaling.is_some() {
+daemon/src/state/deploy.rs:1452:/// `Autoscale` -> the internal pod autoscaling policy (P9, `scaling`): `min`/`max`, the
+daemon/src/state/deploy.rs:1661:                autoscaling: match &app.scale {
+daemon/src/state/deploy.rs:1687:                    .autoscaling
+daemon/src/state/deploy.rs:1691:            if let Some(p) = &mut pod.autoscaling {
+daemon/src/state/deploy.rs:1694:                    .and_then(|o| o.autoscaling.as_ref())
+daemon/src/state/wake.rs:95:        .autoscaling
+daemon/src/state/shortage.rs:1://! Owner: P6 (machines; P6b). The cluster's side of machine autoscaling (plan
+daemon/src/state/shortage.rs:2://! `cluster/machines/autoscaling.md`, v2.md §12.2): shortage episodes and `capacity.needed`,
+daemon/src/scheduler/mod.rs:893:/// `machines/autoscaling.md`, `machine.idle`): every pod on them finds room on the eligible
+daemon/src/machine/status.rs:1013:            (all || a.pod.autoscaling.is_some()) && a.record.state == AllocationState::Active
+daemon/src/machine/status.rs:1176:    // Every voter serves the reported usage; the leader also uses it for autoscaling.
+daemon/src/machine/scrape.rs:1://! Owner: P9 (autoscaling and metrics). `/metrics` scraping of app pods (plan `pod_spec.md`
+daemon/src/machine/scrape.rs:5://! `http://<pod-ip>:<metrics_port>/metrics` of each of its active pods whose autoscaling policy
+daemon/src/machine/scrape.rs:83:        let Some(policy) = a.pod.autoscaling.as_ref().filter(|p| !p.paused) else {
+daemon/src/machine/mod.rs:524:/// Usage of this machine's instances (`/v1/metrics`, autoscaling input).
+daemon/src/scaling/mod.rs:1://! Owner: P9 (app autoscaling and metrics). Plan: `plans/1.1.0/cluster/app/scaling.md`,
+daemon/src/scaling/mod.rs:348:                && pod.autoscaling.as_ref().is_some_and(|policy| {
+daemon/src/scaling/mod.rs:621:        let Some(policy) = &pod.autoscaling else {
+daemon/src/v2/validate/mod.rs:17://! (an autoscaling rule's `type` or `name`, a volume `name`, a handler `event`, a route) is
+daemon/src/v2/wire.rs:408:/// One autoscaling rule. One flat object for all three types so a bad field keeps its path;
+daemon/src/api/admission.rs:323:        .autoscaling
+daemon/src/api/admission.rs:375:    if let Some(a) = &pod.autoscaling {
+daemon/src/api/admission.rs:376:        let at = field(path, "autoscaling");
+daemon/src/api/admin.rs:613:        .autoscaling
+daemon/src/api/admin.rs:2100:                    .and_then(|pod| pod.autoscaling)
+daemon/src/types.rs:1044:/// One step of a shortage episode (`state::shortage`, plan `machines/autoscaling.md`).
+daemon/src/types.rs:1696:    pub autoscaling: Option<Autoscaling>,
+daemon/src/types.rs:2051:/// One autoscaling rule (P9: materialized from the v2 `Metric`, `state::deploy`).
+daemon/src/types.rs:2099:/// Pod autoscaling policy (`Pod.autoscaling`).
+daemon/src/types.rs:2112:    /// Server-side (`cluster.autoscaling.pause`).
+daemon/src/raft/mod.rs:690:                if let Some(policy) = spec.autoscaling {
+sdk/python/src/nabedra_container_apps/specs.py:640:    (a duplicate route, volume name or autoscaling rule)."""
+sdk/python/src/nabedra_container_apps/specs.py:884:# ── autoscaling ────────────────────────────────────────────────────────────────────────────
+sdk/python/src/nabedra_container_apps/specs.py:888:    """An app autoscaling rule (plan: ``app/scaling.md``). Build it with :meth:`cpu`,
+sdk/python/src/nabedra_container_apps/specs.py:1026:    """``(type, name)`` of an autoscaling rule not read yet whose leading fields are valid
+sdk/python/src/nabedra_container_apps/specs.py:1041:    """App autoscaling policy for ``App(scale=...)`` (plan: ``app/scaling.md``).
+rc=0
+
+$ grep -rnw -e CapacityCommand daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e CapacityRequestRow daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e IdleObservation daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e IdleInputs daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e idle_inputs daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e sync_policy daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e delete_policy daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e machine_autoscaling daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e capacity_requests daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e fulfil_by_token daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e capacity_interval daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e capacity_request daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e capacity_required daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e machine_idle_policy daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e MIN_MACHINES daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e MAX_MACHINES daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e RegistryCredentials daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e RegistryLoginRow daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e RegistryCmd daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e RegistryInfo daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e Registry daemon/src sdk/python/src aws-handler/aws_handler.py
+daemon/src/docker.rs:871:            headers.push(("X-Registry-Auth", registry_auth_header(auth)?));
+daemon/src/docker.rs:978:            headers.push(("X-Registry-Auth", registry_auth_header(a)?));
+rc=0
+
+$ grep -rnw -e Registries daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e registries daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e registry daemon/src sdk/python/src aws-handler/aws_handler.py
+daemon/src/state/secrets.rs:425:/// registry host and the names of the secrets, never a value and no secret version (a pull
+daemon/src/state/secrets.rs:505:    pub registry: Option<WorkerRegistryAuth>,
+daemon/src/state/secrets.rs:734:                registry: None,
+daemon/src/state/secrets.rs:750:                    secrets.registry = Some(WorkerRegistryAuth {
+daemon/src/state/deploy.rs:717:/// image -> pinned reference map. Platforms are registry facts of the digest, not part of it.
+daemon/src/scheduler/digest.rs:38:/// digest; its platforms are looked up when the registry answers and left unknown (empty)
+daemon/src/scheduler/digest.rs:39:/// when it does not, so a digest-pinned deploy never needs the registry.
+daemon/src/scheduler/digest.rs:59:            "the registry answered without a sha256 manifest digest",
+daemon/src/scheduler/digest.rs:68:/// The registry host of an image reference (`docker.io` when none is named).
+daemon/src/scheduler/mod.rs:40:/// (tag to digest via the registry). Keyed by (app, pod, generation).
+daemon/src/scheduler/mod.rs:1025:/// first, then a pinned `@sha256:` reference, then the registry (G22).
+daemon/src/machine/secrets.rs:37:/// voter again (the registry refused the login it held).
+daemon/src/machine/reconciler.rs:632:/// Identity of a pull login, without the password: the registry and the user name
+daemon/src/machine/reconciler.rs:653:/// Pulls `image`; when the registry refuses the login, drops the cached one and asks once
+daemon/src/machine/reconciler.rs:685:                .registry
+daemon/src/machine/reconciler.rs:759:                    .registry
+daemon/src/docker.rs:10://! query value is percent-encoded. Secret values (registry passwords, env) never reach a log
+daemon/src/docker.rs:144:/// Image references: registry, path, tag and digest characters only.
+daemon/src/docker.rs:859:    /// image supports, without pulling. With `auth_errors`, a registry that refuses the
+daemon/src/docker.rs:877:                return Err(Error::not_found("registry image not found"));
+daemon/src/docker.rs:883:                    "the registry refused access to the image (HTTP {})",
+daemon/src/docker.rs:888:                // Docker answers 500 for registry errors it relays, unauthorised pulls
+daemon/src/docker.rs:904:                        "the registry refused access to the image (authentication failed)",
+daemon/src/docker.rs:910:                    return Err(Error::not_found("registry image not found"));
+daemon/src/docker.rs:913:                    "Docker registry inspection failed with HTTP {status}"
+daemon/src/docker.rs:951:            .map_err(|_| Error::unavailable("Docker registry inspection timed out"))?
+daemon/src/ecr.rs:72:/// ECR tokens per registry host and identity.
+daemon/src/ecr.rs:134:    /// Drops every cached token for `host` (the registry refused one).
+daemon/src/ecr.rs:243:                "{host:?} is not an Amazon ECR registry (<account>.dkr.ecr.<region>.amazonaws.com)"
+daemon/src/v2/validate/mod.rs:521:/// registry host, `library/` for single-segment Docker Hub repositories, `:latest` when
+daemon/src/v2/validate/mod.rs:523:/// `registry-1.docker.io` written `docker.io`. `postgres` ->
+daemon/src/v2/validate/mod.rs:526:    const FORM: &str = "expected [registry[:port]/]repository[:tag][@sha256:<64 hex>]";
+daemon/src/v2/validate/mod.rs:572:    // The first component names a registry only when it has a dot or a port or is
+daemon/src/v2/validate/mod.rs:574:    // with upper-case letters (refused below), never a registry host lower-cased in silence.
+daemon/src/v2/validate/mod.rs:588:                "index.docker.io" | "registry-1.docker.io" => "docker.io".to_string(),
+daemon/src/api/v2/images.rs:10:/// unknown image or refused access, `unavailable` for an unreachable registry). Writes nothing.
+daemon/src/api/v2/batch.rs:1://! Heterogeneous v3 deployments. No registry I/O occurs while holding a state transaction.
+daemon/src/api/v2/batch.rs:47:// checked locally, before consulting a registry or writing any state.
+daemon/src/api/v2/deploy.rs:158:        // A digest-pinned reference never needs the registry: without a login it is used as is.
+daemon/src/api/v2/deploy.rs:187:/// else (registry unreachable) is `unavailable`. The message never carries credentials.
+daemon/src/api/v2/deploy.rs:194:            format!("the registry refused access to image {image:?}: check the registry login"),
+daemon/src/api/v2/deploy.rs:198:            "could not resolve image {image:?}: the registry is unreachable"
+daemon/src/api/peer.rs:230:        values.registry = Some(crate::state::secrets::WorkerRegistryAuth {
+daemon/src/lib.rs:67:    /// Checks the local image store without contacting a registry.
+daemon/src/lib.rs:71:    /// Resolves a registry reference without modifying the local image store.
+daemon/src/lib.rs:83:    /// pinning (v2.md §8). `not_found` for an unknown image, `forbidden` when the registry
+daemon/src/types.rs:434:        /// (1.1.0, P5) `PUT /v2/secrets`, `:rotate` and registry logins: an identical value
+daemon/src/types.rs:887:/// What an image registry says about one image reference (`ContainerRuntime::inspect_image`).
+daemon/src/types.rs:892:    /// when the registry did not say.
+daemon/src/raft/net.rs:240:fn registry() -> &'static Mutex<HashMap<usize, std::sync::Weak<Pool>>> {
+daemon/src/raft/net.rs:252:    let pool = registry()
+daemon/src/raft/net.rs:272:        if let Ok(mut r) = registry().lock() {
+sdk/python/src/nabedra_container_apps/specs.py:58:# OCI image reference: [registry[:port]/]repository[:tag][@sha256:<64 hex>]. The first component
+sdk/python/src/nabedra_container_apps/specs.py:59:# is a registry host only when it has a "." or a port, or is "localhost" (Docker's rule).
+sdk/python/src/nabedra_container_apps/specs.py:273:    reason = "must be an OCI image reference [registry[:port]/]repository[:tag][@sha256:<64 hex>] with a lowercase repository"
+sdk/python/src/nabedra_container_apps/specs.py:286:    ``docker.io/library/postgres:latest``; the registry host is lowercase."""
+sdk/python/src/nabedra_container_apps/specs.py:1367:    """The registry host of an image reference, lowercase (``docker.io`` when it names none)."""
+sdk/python/src/nabedra_container_apps/specs.py:1379:    """A registry login for :class:`PrivateImage` (any registry): ``username`` and the current
+sdk/python/src/nabedra_container_apps/specs.py:1429:    ``ref``: the OCI image reference. ``credentials``: :class:`Login` (any registry) or
+rc=0
+
+$ grep -rnw -e _registries daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnw -e registry_auth_for_image daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnF -e 'Kind::Autoscaling' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnF -e 'Kind::Registry' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnF -e 'Blueprint.autoscaling' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnF -e 'Blueprint.registries' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnF -e 'Command::Capacity' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnF -e 'Collection::Autoscaling' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnF -e 'Collection::Registries' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnF -e 'capacity.required' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnF -e 'capacity.requested' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnF -e 'capacity.available' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnF -e 'capacity.failed' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnF -e '/v1/autoscaling' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnF -e '/v3/registries' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnF -e 'nca.registry/' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnF -e 'view.registries' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnF -e 'SecretWrite.registry' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnF -e 'autoscaling.' daemon/src sdk/python/src aws-handler/aws_handler.py
+daemon/src/state/blueprint.rs:1278:    if bounded && p.autoscaling.is_some() {
+daemon/src/state/deploy.rs:1694:                    .and_then(|o| o.autoscaling.as_ref())
+daemon/src/state/shortage.rs:2://! `cluster/machines/autoscaling.md`, v2.md §12.2): shortage episodes and `capacity.needed`,
+daemon/src/scheduler/mod.rs:893:/// `machines/autoscaling.md`, `machine.idle`): every pod on them finds room on the eligible
+daemon/src/machine/status.rs:1013:            (all || a.pod.autoscaling.is_some()) && a.record.state == AllocationState::Active
+daemon/src/machine/status.rs:1176:    // Every voter serves the reported usage; the leader also uses it for autoscaling.
+daemon/src/machine/scrape.rs:83:        let Some(policy) = a.pod.autoscaling.as_ref().filter(|p| !p.paused) else {
+daemon/src/scaling/mod.rs:348:                && pod.autoscaling.as_ref().is_some_and(|policy| {
+daemon/src/types.rs:1044:/// One step of a shortage episode (`state::shortage`, plan `machines/autoscaling.md`).
+daemon/src/types.rs:2112:    /// Server-side (`cluster.autoscaling.pause`).
+rc=0
+
+$ grep -rnFi -e 'autoscal' daemon/src sdk/python/src aws-handler/aws_handler.py
+daemon/src/state/read.rs:66:    pub autoscaled: BTreeMap<String, BTreeSet<String>>,
+daemon/src/state/read.rs:183:    pub fn autoscaling_inputs(&self) -> Result<(ClusterSnapshot, Vec<(String, String, Millis)>)> {
+daemon/src/state/read.rs:292:    /// Active placements and autoscaling policies as of the same applied index.
+daemon/src/state/read.rs:318:                 WHERE kind = 'pod' AND json_type(spec, '$.autoscaling') = 'object'",
+daemon/src/state/read.rs:321:            let mut autoscaled = BTreeMap::<String, BTreeSet<String>>::new();
+daemon/src/state/read.rs:324:                autoscaled.entry(app).or_default().insert(pod);
+daemon/src/state/read.rs:328:                autoscaled,
+daemon/src/state/batch.rs:248:/// global revision, placement decisions, autoscaled counts or the wall clock.
+daemon/src/state/lifecycle.rs:378:/// Pod name -> the new slots of that pod (ordinal -> added by the autoscaler).
+daemon/src/state/lifecycle.rs:385:        "SELECT pod, ordinal, autoscaled FROM lifecycle_new_slot WHERE app = ?1 ORDER BY pod, ordinal",
+daemon/src/state/lifecycle.rs:395:        let (pod, ordinal, autoscaled) = row?;
+daemon/src/state/lifecycle.rs:397:        out.entry(pod).or_default().insert(ordinal, autoscaled);
+daemon/src/state/lifecycle.rs:404:/// `autoscaled`: the autoscaler raised it (the app keeps its state); else a deploy or a
+daemon/src/state/lifecycle.rs:412:    autoscaled: bool,
+daemon/src/state/lifecycle.rs:415:        "INSERT INTO lifecycle_new_slot (app, pod, ordinal, autoscaled) VALUES (?1, ?2, ?3, ?4)
+daemon/src/state/lifecycle.rs:416:         ON CONFLICT(app, pod, ordinal) DO UPDATE SET autoscaled = excluded.autoscaled",
+daemon/src/state/lifecycle.rs:419:        st.execute(params![app, pod, ordinal, autoscaled])?;
+daemon/src/state/lifecycle.rs:440:/// The new slots of `app/pod` the autoscaler added (decision 61): while only they lack a
+daemon/src/state/lifecycle.rs:442:pub(super) fn autoscaled_new_slots(c: &Connection, app: &str, pod: &str) -> Result<BTreeSet<u32>> {
+daemon/src/state/lifecycle.rs:447:        .filter_map(|(o, autoscaled)| autoscaled.then_some(o))
+daemon/src/state/schema.rs:92:-- not failed yet: it does not make the app `degraded`. `autoscaled`: added by `ScalePod` (the
+daemon/src/state/schema.rs:93:-- autoscaler), not by a deploy or rollback: the app keeps its state while it starts.
+daemon/src/state/schema.rs:95:                         autoscaled INTEGER NOT NULL, PRIMARY KEY (app, pod, ordinal));
+daemon/src/state/blueprint.rs:7://! changes: its spec other than `replicas`, `autoscaling` and `stopped`, its app's `env` or
+daemon/src/state/blueprint.rs:355:    p.autoscaling = None;
+daemon/src/state/blueprint.rs:1219:/// apply: `ScalePod` (legacy API, autoscaler) and an app deploy, batch deploy or rollback
+daemon/src/state/blueprint.rs:1253:            .autoscaling
+daemon/src/state/blueprint.rs:1264:    // Decision 61: slots the autoscaler adds do not degrade the app before their pod reports.
+daemon/src/state/blueprint.rs:1278:    if bounded && p.autoscaling.is_some() {
+daemon/src/state/deploy.rs:26://! routes, scale, the autoscale policy, `retain`, volume growth and handler-only changes never
+daemon/src/state/deploy.rs:27://! restart the app's pods. The `stopped` flag and the autoscaled count are runtime state and
+daemon/src/state/deploy.rs:395:/// declared (or autoscaled) count, also while the app is stopped; `ready_pods` and
+daemon/src/state/deploy.rs:531:    // Decision 61: while the autoscaler adds pods the app keeps its state. When the only
+daemon/src/state/deploy.rs:532:    // desired slots without a ready pod of the generation are new slots the autoscaler added
+daemon/src/state/deploy.rs:537:        super::lifecycle::autoscaled_new_slots(c, &t.app, MAIN_POD)?
+daemon/src/state/deploy.rs:1452:/// `Autoscale` -> the internal pod autoscaling policy (P9, `scaling`): `min`/`max`, the
+daemon/src/state/deploy.rs:1456:pub(crate) fn materialize_autoscale(a: &wire::Autoscale) -> Autoscaling {
+daemon/src/state/deploy.rs:1485:    Autoscaling {
+daemon/src/state/deploy.rs:1496:/// The replica count to commit: a fixed `scale`, or for `Autoscale` the current (autoscaled)
+daemon/src/state/deploy.rs:1501:        Some(wire::Scale::Autoscale(a)) => match current {
+daemon/src/state/deploy.rs:1521:/// string of `app` to its pinned reference. Runtime state (the `stopped` flags, the autoscaled
+daemon/src/state/deploy.rs:1661:                autoscaling: match &app.scale {
+daemon/src/state/deploy.rs:1662:                    Some(wire::Scale::Autoscale(policy)) => Some(materialize_autoscale(policy)),
+daemon/src/state/deploy.rs:1687:                    .autoscaling
+daemon/src/state/deploy.rs:1691:            if let Some(p) = &mut pod.autoscaling {
+daemon/src/state/deploy.rs:1694:                    .and_then(|o| o.autoscaling.as_ref())
+daemon/src/state/wake.rs:4://! An app is request-woken when its scale is `Autoscale` with `min == 0` and it declares at
+daemon/src/state/wake.rs:9://! autoscaler (`scaling::sleep`) stops the last pod again after a quiet cooldown.
+daemon/src/state/wake.rs:18:/// A normalized app declaration with `Autoscale(min=0)` and at least one route.
+daemon/src/state/wake.rs:26:    matches!(&app.scale, Some(wire::Scale::Autoscale(a)) if a.min == 0) && !app.routes.is_empty()
+daemon/src/state/wake.rs:46:                "target {target:?} sleeps at zero pods (Autoscale min 0 with a route) and only a request through its routes wakes it; private traffic does not pass the ingress and cannot wake it"
+daemon/src/state/wake.rs:95:        .autoscaling
+daemon/src/state/wake.rs:117:/// zero pods) starts its idle clock: the time is the autoscaler's last change of the count.
+daemon/src/state/shortage.rs:1://! Owner: P6 (machines; P6b). The cluster's side of machine autoscaling (plan
+daemon/src/state/shortage.rs:2://! `cluster/machines/autoscaling.md`, v2.md §12.2): shortage episodes and `capacity.needed`,
+daemon/src/scheduler/mod.rs:893:/// `machines/autoscaling.md`, `machine.idle`): every pod on them finds room on the eligible
+daemon/src/machine/route_activity.rs:4://! Every `autoscale_interval` the daemon reads Caddy's metrics (`GET /metrics` on the admin
+daemon/src/machine/route_activity.rs:154:/// Scrapes and reports every `autoscale_interval` while this machine is an ingress machine.
+daemon/src/machine/route_activity.rs:156:    let mut timer = tokio::time::interval(ctx.cfg.autoscale_interval);
+daemon/src/machine/status.rs:950:/// Best-effort telemetry. A slow full resync coalesces later requests, while the autoscaler
+daemon/src/machine/status.rs:957:    // Leave room for runtime stats and delivery within an autoscale interval.
+daemon/src/machine/status.rs:958:    let interval = ctx.cfg.autoscale_interval;
+daemon/src/machine/status.rs:964:    // ticks in between sample only autoscaled pods.
+daemon/src/machine/status.rs:995:/// 60 s); an autoscaled pod's instances are sampled every `autoscale_interval`.
+daemon/src/machine/status.rs:1002:/// Usage of the instances of autoscaled pods, and with `all` of every active instance
+daemon/src/machine/status.rs:1013:            (all || a.pod.autoscaling.is_some()) && a.record.state == AllocationState::Active
+daemon/src/machine/status.rs:1176:    // Every voter serves the reported usage; the leader also uses it for autoscaling.
+daemon/src/machine/scrape.rs:1://! Owner: P9 (autoscaling and metrics). `/metrics` scraping of app pods (plan `pod_spec.md`
+daemon/src/machine/scrape.rs:4://! Every `autoscale_interval` (15 s by default) the machine reads
+daemon/src/machine/scrape.rs:5://! `http://<pod-ip>:<metrics_port>/metrics` of each of its active pods whose autoscaling policy
+daemon/src/machine/scrape.rs:38:/// Whether a scrape is due on this machine (at most one per `autoscale_interval`).
+daemon/src/machine/scrape.rs:45:        Some(at) if now.saturating_duration_since(*at) < ctx.cfg.autoscale_interval => false,
+daemon/src/machine/scrape.rs:54:fn scraped_names(policy: &Autoscaling) -> BTreeSet<String> {
+daemon/src/machine/scrape.rs:83:        let Some(policy) = a.pod.autoscaling.as_ref().filter(|p| !p.paused) else {
+daemon/src/machine/mod.rs:524:/// Usage of this machine's instances (`/v1/metrics`, autoscaling input).
+daemon/src/scaling/sleep.rs:1://! (1.2.2) Sleep of request-woken apps: an app with `Autoscale(min=0)` and a route stops its
+daemon/src/scaling/sleep.rs:4://! Each ingress machine reports, every `autoscale_interval`, when it last saw a request on the
+daemon/src/scaling/sleep.rs:78:    pub(super) fn request_woken(&self, app: &str, pod: &Pod, policy: &Autoscaling) -> bool {
+daemon/src/scaling/sleep.rs:112:    policy: &Autoscaling,
+daemon/src/scaling/api.rs:181:    // Every voter holds every push, so the next leader's autoscaler has it (COR-127).
+daemon/src/scaling/mod.rs:1://! Owner: P9 (app autoscaling and metrics). Plan: `plans/1.1.0/cluster/app/scaling.md`,
+daemon/src/scaling/mod.rs:4://! I/O-free core of the app autoscaler, the in-memory metrics store every voter keeps, and the
+daemon/src/scaling/mod.rs:5://! leader task that runs the autoscaler ([`AutoscaleTask`]). The read and push routes are in
+daemon/src/scaling/mod.rs:15://! **Autoscaler** (the leader, every `autoscale_interval` and when a full wave of usage
+daemon/src/scaling/mod.rs:16://! samples arrived). For each autoscaled pod set of a running app, each rule recommends a
+daemon/src/scaling/mod.rs:61:/// most, autoscaled pods every `autoscale_interval`).
+daemon/src/scaling/mod.rs:348:                && pod.autoscaling.as_ref().is_some_and(|policy| {
+daemon/src/scaling/mod.rs:381:/// Autoscaler memory: last change per pod set.
+daemon/src/scaling/mod.rs:383:pub struct AutoscaleMemory {
+daemon/src/scaling/mod.rs:387:impl AutoscaleMemory {
+daemon/src/scaling/mod.rs:557:    policy: &Autoscaling,
+daemon/src/scaling/mod.rs:589:pub fn autoscale(
+daemon/src/scaling/mod.rs:592:    memory: &mut AutoscaleMemory,
+daemon/src/scaling/mod.rs:601:    memory: &mut AutoscaleMemory,
+daemon/src/scaling/mod.rs:621:        let Some(policy) = &pod.autoscaling else {
+daemon/src/scaling/mod.rs:672:        tracing::info!(app = %app, pod = %pod.name, from = current, to = desired, "autoscale");
+daemon/src/scaling/mod.rs:688:/// Leader task running [`autoscale`] periodically and when a complete sample wave arrives.
+daemon/src/scaling/mod.rs:690:pub struct AutoscaleTask {
+daemon/src/scaling/mod.rs:691:    memory: AutoscaleMemory,
+daemon/src/scaling/mod.rs:695:impl LeaderTask for AutoscaleTask {
+daemon/src/scaling/mod.rs:697:        "autoscale"
+daemon/src/scaling/mod.rs:700:        cfg.autoscale_interval
+daemon/src/scaling/mod.rs:711:            .map_err(|_| Error::internal("autoscaler metrics lock poisoned"))?
+daemon/src/scaling/mod.rs:725:impl AutoscaleTask {
+daemon/src/scaling/mod.rs:728:        let (snap, times) = tokio::task::spawn_blocking(move || reader.autoscaling_inputs())
+daemon/src/scaling/mod.rs:737:                .map_err(|_| Error::internal("autoscaler metrics lock poisoned"))?;
+daemon/src/scaling/mod.rs:750:                autoscale(&snap, &metrics, &mut self.memory, now)
+daemon/src/scaling/mod.rs:757:                tracing::debug!(error = %e, "autoscale proposal rejected by apply");
+daemon/src/v2/validate/app.rs:10://!    `pod_spec`; else for an Autoscale: `max` (`>= 1`), then `min <= max` (reported at
+daemon/src/v2/validate/app.rs:43:/// references normalized, the default Autoscale rule explicit, `routes` sorted by
+daemon/src/v2/validate/app.rs:44:/// `(domain, path)`, `handlers` by `event`, Autoscale `rules` by their canonical JSON; maps
+daemon/src/v2/validate/app.rs:87:                    "must be a pod count or an Autoscale object (null is only for an app without pod_spec)",
+daemon/src/v2/validate/app.rs:91:            Some(Scale::Autoscale(a)) => {
+daemon/src/v2/validate/app.rs:92:                autoscale(a, spec.pod_spec.as_ref(), !spec.routes.is_empty())?
+daemon/src/v2/validate/app.rs:230:fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>, routed: bool) -> Result<Value> {
+daemon/src/v2/validate/app.rs:559:/// any other `pod_spec` field, or the volume set (paths, names, types). `scale`, Autoscale
+daemon/src/v2/validate/mod.rs:17://! (an autoscaling rule's `type` or `name`, a volume `name`, a handler `event`, a route) is
+daemon/src/v2/normalize.rs:10://! What normalization does (v2.md §8): every default filled (the default Autoscale rule and
+daemon/src/v2/normalize.rs:15://! `match` sorted by key, `routes` by `(domain, path)`, `handlers` by `event`, Autoscale
+daemon/src/v2/normalize.rs:49:/// The other lists normalization sorts (Autoscale `rules`, webhook `events`) are never named
+daemon/src/v2/wire.rs:352:/// `scale`: a fixed count or an [`Autoscale`] policy.
+daemon/src/v2/wire.rs:357:    Autoscale(Autoscale),
+daemon/src/v2/wire.rs:366:                f.write_str("an integer pod count or an Autoscale object")
+daemon/src/v2/wire.rs:379:                Autoscale::deserialize(de::value::MapAccessDeserializer::new(map))
+daemon/src/v2/wire.rs:380:                    .map(Scale::Autoscale)
+daemon/src/v2/wire.rs:389:pub struct Autoscale {
+daemon/src/v2/wire.rs:408:/// One autoscaling rule. One flat object for all three types so a bad field keeps its path;
+daemon/src/api/admission.rs:323:        .autoscaling
+daemon/src/api/admission.rs:375:    if let Some(a) = &pod.autoscaling {
+daemon/src/api/admission.rs:376:        let at = field(path, "autoscaling");
+daemon/src/api/admin.rs:613:        .autoscaling
+daemon/src/api/admin.rs:1030:    let autoscale_age = MAX_AGE_MS
+daemon/src/api/admin.rs:1031:        .min(Millis::try_from(ctx.cfg.autoscale_interval.as_millis()).unwrap_or(Millis::MAX));
+daemon/src/api/admin.rs:1062:                    .autoscaled
+daemon/src/api/admin.rs:1066:                    autoscale_age
+daemon/src/api/admin.rs:1816:    // next (its autoscaler reads its own memory). The receiving voter stamps the push time,
+daemon/src/api/admin.rs:2100:                    .and_then(|pod| pod.autoscaling)
+daemon/src/lib.rs:297:    pub autoscale_interval: Duration,
+daemon/src/lib.rs:408:            autoscale_interval: Duration::from_secs(15),
+daemon/src/leader.rs:44:    /// Usage and custom metrics fed by status reports and `metrics_push` (autoscaler input).
+daemon/src/leader.rs:182:    //    scaling::AutoscaleTask)
+daemon/src/leader.rs:186:    tasks.push(Box::new(crate::scaling::AutoscaleTask::default()));
+daemon/src/types.rs:1044:/// One step of a shortage episode (`state::shortage`, plan `machines/autoscaling.md`).
+daemon/src/types.rs:1514:    /// No such app, or its scale is not `Autoscale` with `min == 0`.
+daemon/src/types.rs:1696:    pub autoscaling: Option<Autoscaling>,
+daemon/src/types.rs:2051:/// One autoscaling rule (P9: materialized from the v2 `Metric`, `state::deploy`).
+daemon/src/types.rs:2099:/// Pod autoscaling policy (`Pod.autoscaling`).
+daemon/src/types.rs:2102:pub struct Autoscaling {
+daemon/src/types.rs:2108:    /// The scale-up cooldown (v2 `Autoscale.scale_up_cooldown`).
+daemon/src/types.rs:2112:    /// Server-side (`cluster.autoscaling.pause`).
+daemon/src/types.rs:2116:impl Default for Autoscaling {
+daemon/src/types.rs:2118:        Autoscaling {
+daemon/src/types.rs:2130:impl Autoscaling {
+daemon/src/types.rs:2844:    /// (D) Usage of instances of autoscaled pods, sent every `autoscale_interval` without a
+daemon/src/types.rs:2845:    /// status change (the autoscaler's input; nothing is proposed for it).
+daemon/src/raft/net.rs:91:/// Instance usage a voter received, handed to the leader's autoscaler.
+daemon/src/raft/mod.rs:690:                if let Some(policy) = spec.autoscaling {
+daemon/src/raft/mod.rs:1133:    /// Shares a machine's usage with the other voters, including the leader's autoscaler.
+sdk/python/src/nabedra_container_apps/_machines.py:112:        ``join-as-controller`` token (highly privileged; never for autoscaled hosts). ``labels``
+sdk/python/src/nabedra_container_apps/specs.py:29:    "Autoscale",
+sdk/python/src/nabedra_container_apps/specs.py:640:    (a duplicate route, volume name or autoscaling rule)."""
+sdk/python/src/nabedra_container_apps/specs.py:884:# ── autoscaling ────────────────────────────────────────────────────────────────────────────
+sdk/python/src/nabedra_container_apps/specs.py:888:    """An app autoscaling rule (plan: ``app/scaling.md``). Build it with :meth:`cpu`,
+sdk/python/src/nabedra_container_apps/specs.py:1026:    """``(type, name)`` of an autoscaling rule not read yet whose leading fields are valid
+sdk/python/src/nabedra_container_apps/specs.py:1040:class Autoscale(_Spec):
+sdk/python/src/nabedra_container_apps/specs.py:1041:    """App autoscaling policy for ``App(scale=...)`` (plan: ``app/scaling.md``).
+sdk/python/src/nabedra_container_apps/specs.py:1139:            "Autoscale",
+sdk/python/src/nabedra_container_apps/specs.py:1611:    scale: int | Autoscale
+sdk/python/src/nabedra_container_apps/specs.py:1635:        scale: int | Autoscale = 1,
+sdk/python/src/nabedra_container_apps/specs.py:1691:        if isinstance(scale, Autoscale):
+sdk/python/src/nabedra_container_apps/specs.py:1716:            "scale": self.scale.to_dict() if isinstance(self.scale, Autoscale) else self.scale,
+sdk/python/src/nabedra_container_apps/specs.py:1722:        if isinstance(self.scale, Autoscale):
+sdk/python/src/nabedra_container_apps/specs.py:1737:            scale=_Later(lambda scrapes: Autoscale._read(scale, "scale", scrapes)) if isinstance(scale, Mapping) else scale,
+sdk/python/src/nabedra_container_apps/__init__.py:58:    Autoscale,
+sdk/python/src/nabedra_container_apps/__init__.py:105:    "Autoscale",
+rc=0
+
+$ grep -rnFi -e 'capacity.req' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnFi -e 'capacity.avail' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnFi -e 'capacity.fail' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnFi -e 'registr' daemon/src sdk/python/src aws-handler/aws_handler.py
+daemon/src/state/secrets.rs:425:/// registry host and the names of the secrets, never a value and no secret version (a pull
+daemon/src/state/secrets.rs:505:    pub registry: Option<WorkerRegistryAuth>,
+daemon/src/state/secrets.rs:511:pub(crate) struct WorkerRegistryAuth {
+daemon/src/state/secrets.rs:517:impl fmt::Debug for WorkerRegistryAuth {
+daemon/src/state/secrets.rs:519:        f.debug_struct("WorkerRegistryAuth")
+daemon/src/state/secrets.rs:734:                registry: None,
+daemon/src/state/secrets.rs:750:                    secrets.registry = Some(WorkerRegistryAuth {
+daemon/src/state/deploy.rs:717:/// image -> pinned reference map. Platforms are registry facts of the digest, not part of it.
+daemon/src/scheduler/digest.rs:38:/// digest; its platforms are looked up when the registry answers and left unknown (empty)
+daemon/src/scheduler/digest.rs:39:/// when it does not, so a digest-pinned deploy never needs the registry.
+daemon/src/scheduler/digest.rs:42:    auth: Option<&RegistryAuth>,
+daemon/src/scheduler/digest.rs:59:            "the registry answered without a sha256 manifest digest",
+daemon/src/scheduler/digest.rs:68:/// The registry host of an image reference (`docker.io` when none is named).
+daemon/src/scheduler/digest.rs:96:    ) -> Result<Option<RegistryAuth>> {
+daemon/src/scheduler/digest.rs:101:            Some(ImageCredentials::Login { username, password }) => Ok(Some(RegistryAuth {
+daemon/src/scheduler/mod.rs:40:/// (tag to digest via the registry). Keyed by (app, pod, generation).
+daemon/src/scheduler/mod.rs:1025:/// first, then a pinned `@sha256:` reference, then the registry (G22).
+daemon/src/machine/secrets.rs:37:/// voter again (the registry refused the login it held).
+daemon/src/machine/reconciler.rs:632:/// Identity of a pull login, without the password: the registry and the user name
+daemon/src/machine/reconciler.rs:635:struct RegistryScope {
+daemon/src/machine/reconciler.rs:645:    Delivered(RegistryAuth),
+daemon/src/machine/reconciler.rs:653:/// Pulls `image`; when the registry refuses the login, drops the cached one and asks once
+daemon/src/machine/reconciler.rs:685:                .registry
+daemon/src/machine/reconciler.rs:686:                .map(|creds| RegistryAuth {
+daemon/src/machine/reconciler.rs:704:    scope: Option<RegistryScope>,
+daemon/src/machine/reconciler.rs:759:                    .registry
+daemon/src/machine/reconciler.rs:761:                    Some(creds) => PullAuth::Delivered(RegistryAuth {
+daemon/src/machine/reconciler.rs:777:            PullAuth::Delivered(login) => Some(RegistryScope {
+daemon/src/machine/reconciler.rs:782:            PullAuth::Role { server, .. } => Some(RegistryScope {
+daemon/src/docker.rs:10://! query value is percent-encoded. Secret values (registry passwords, env) never reach a log
+daemon/src/docker.rs:144:/// Image references: registry, path, tag and digest characters only.
+daemon/src/docker.rs:200:fn registry_auth_header(auth: &RegistryAuth) -> Result<String> {
+daemon/src/docker.rs:859:    /// image supports, without pulling. With `auth_errors`, a registry that refuses the
+daemon/src/docker.rs:865:        auth: Option<&RegistryAuth>,
+daemon/src/docker.rs:871:            headers.push(("X-Registry-Auth", registry_auth_header(auth)?));
+daemon/src/docker.rs:877:                return Err(Error::not_found("registry image not found"));
+daemon/src/docker.rs:883:                    "the registry refused access to the image (HTTP {})",
+daemon/src/docker.rs:888:                // Docker answers 500 for registry errors it relays, unauthorised pulls
+daemon/src/docker.rs:904:                        "the registry refused access to the image (authentication failed)",
+daemon/src/docker.rs:910:                    return Err(Error::not_found("registry image not found"));
+daemon/src/docker.rs:913:                    "Docker registry inspection failed with HTTP {status}"
+daemon/src/docker.rs:951:            .map_err(|_| Error::unavailable("Docker registry inspection timed out"))?
+daemon/src/docker.rs:968:    async fn pull_inner(&self, image: &str, auth: Option<&RegistryAuth>) -> Result<ImageDigest> {
+daemon/src/docker.rs:978:            headers.push(("X-Registry-Auth", registry_auth_header(a)?));
+daemon/src/docker.rs:1168:        auth: Option<&RegistryAuth>,
+daemon/src/docker.rs:1182:        auth: Option<&RegistryAuth>,
+daemon/src/docker.rs:1201:    async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest> {
+daemon/src/auth/signed.rs:9:use x509_parser::oid_registry::{OID_EC_P256, OID_KEY_TYPE_EC_PUBLIC_KEY, OID_NIST_EC_P384};
+daemon/src/auth/mod.rs:252:/// (with `apply(RegisterMachine)`) enforces both for a first registration.
+daemon/src/ecr.rs:5://! `X-Amz-Target: AmazonEC2ContainerRegistry_V20150921.GetAuthorizationToken`,
+daemon/src/ecr.rs:14:use crate::types::RegistryAuth;
+daemon/src/ecr.rs:29:const TARGET: &str = "AmazonEC2ContainerRegistry_V20150921.GetAuthorizationToken";
+daemon/src/ecr.rs:64:    auth: RegistryAuth,
+daemon/src/ecr.rs:72:/// ECR tokens per registry host and identity.
+daemon/src/ecr.rs:105:    ) -> Result<RegistryAuth> {
+daemon/src/ecr.rs:122:    pub async fn with_role(&self, host: &str, region: Option<&str>) -> Result<RegistryAuth> {
+daemon/src/ecr.rs:134:    /// Drops every cached token for `host` (the registry refused one).
+daemon/src/ecr.rs:141:    fn cached(&self, key: &CacheKey) -> Option<RegistryAuth> {
+daemon/src/ecr.rs:149:    fn store(&self, key: CacheKey, auth: &RegistryAuth, expires_at_ms: i64) {
+daemon/src/ecr.rs:164:    async fn fetch(&self, host: &str, keys: &AwsKeys, region: &str) -> Result<(RegistryAuth, i64)> {
+daemon/src/ecr.rs:227:            RegistryAuth {
+daemon/src/ecr.rs:243:                "{host:?} is not an Amazon ECR registry (<account>.dkr.ecr.<region>.amazonaws.com)"
+daemon/src/v2/validate/mod.rs:521:/// registry host, `library/` for single-segment Docker Hub repositories, `:latest` when
+daemon/src/v2/validate/mod.rs:523:/// `registry-1.docker.io` written `docker.io`. `postgres` ->
+daemon/src/v2/validate/mod.rs:526:    const FORM: &str = "expected [registry[:port]/]repository[:tag][@sha256:<64 hex>]";
+daemon/src/v2/validate/mod.rs:572:    // The first component names a registry only when it has a dot or a port or is
+daemon/src/v2/validate/mod.rs:574:    // with upper-case letters (refused below), never a registry host lower-cased in silence.
+daemon/src/v2/validate/mod.rs:588:                "index.docker.io" | "registry-1.docker.io" => "docker.io".to_string(),
+daemon/src/api/v2/images.rs:10:/// unknown image or refused access, `unavailable` for an unreachable registry). Writes nothing.
+daemon/src/api/v2/batch.rs:1://! Heterogeneous v3 deployments. No registry I/O occurs while holding a state transaction.
+daemon/src/api/v2/batch.rs:47:// checked locally, before consulting a registry or writing any state.
+daemon/src/api/v2/deploy.rs:158:        // A digest-pinned reference never needs the registry: without a login it is used as is.
+daemon/src/api/v2/deploy.rs:187:/// else (registry unreachable) is `unavailable`. The message never carries credentials.
+daemon/src/api/v2/deploy.rs:194:            format!("the registry refused access to image {image:?}: check the registry login"),
+daemon/src/api/v2/deploy.rs:198:            "could not resolve image {image:?}: the registry is unreachable"
+daemon/src/api/peer.rs:230:        values.registry = Some(crate::state::secrets::WorkerRegistryAuth {
+daemon/src/cluster/mod.rs:1186:    // The lookup refuses inactive tokens. A token's role is fixed at issuance, and registration
+daemon/src/cluster/mod.rs:1248:                        .ok_or_else(|| Error::unavailable("registration not visible yet"))?;
+daemon/src/cluster/mod.rs:1336:            // Stale local state could miss a fresh registration: confirm before `gone`.
+daemon/src/lib.rs:67:    /// Checks the local image store without contacting a registry.
+daemon/src/lib.rs:71:    /// Resolves a registry reference without modifying the local image store.
+daemon/src/lib.rs:76:        _auth: Option<&RegistryAuth>,
+daemon/src/lib.rs:83:    /// pinning (v2.md §8). `not_found` for an unknown image, `forbidden` when the registry
+daemon/src/lib.rs:88:        auth: Option<&RegistryAuth>,
+daemon/src/lib.rs:95:    async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest>;
+daemon/src/types.rs:434:        /// (1.1.0, P5) `PUT /v2/secrets`, `:rotate` and registry logins: an identical value
+daemon/src/types.rs:887:/// What an image registry says about one image reference (`ContainerRuntime::inspect_image`).
+daemon/src/types.rs:892:    /// when the registry did not say.
+daemon/src/types.rs:2313:pub struct RegistryAuth {
+daemon/src/types.rs:2318:impl fmt::Debug for RegistryAuth {
+daemon/src/types.rs:2322:            "RegistryAuth {{ server: {:?}, username: {:?}, .. }}",
+daemon/src/raft/net.rs:239:/// registration and never upgraded.
+daemon/src/raft/net.rs:240:fn registry() -> &'static Mutex<HashMap<usize, std::sync::Weak<Pool>>> {
+daemon/src/raft/net.rs:252:    let pool = registry()
+daemon/src/raft/net.rs:272:        if let Ok(mut r) = registry().lock() {
+sdk/python/src/nabedra_container_apps/specs.py:58:# OCI image reference: [registry[:port]/]repository[:tag][@sha256:<64 hex>]. The first component
+sdk/python/src/nabedra_container_apps/specs.py:59:# is a registry host only when it has a "." or a port, or is "localhost" (Docker's rule).
+sdk/python/src/nabedra_container_apps/specs.py:273:    reason = "must be an OCI image reference [registry[:port]/]repository[:tag][@sha256:<64 hex>] with a lowercase repository"
+sdk/python/src/nabedra_container_apps/specs.py:286:    ``docker.io/library/postgres:latest``; the registry host is lowercase."""
+sdk/python/src/nabedra_container_apps/specs.py:1367:    """The registry host of an image reference, lowercase (``docker.io`` when it names none)."""
+sdk/python/src/nabedra_container_apps/specs.py:1379:    """A registry login for :class:`PrivateImage` (any registry): ``username`` and the current
+sdk/python/src/nabedra_container_apps/specs.py:1429:    ``ref``: the OCI image reference. ``credentials``: :class:`Login` (any registry) or
+rc=0
+
+$ grep -rnFi -e 'Command::Capacity' daemon/src sdk/python/src aws-handler/aws_handler.py
+rc=1
+
+$ grep -rnFi -e 'Capacity(' daemon/src sdk/python/src aws-handler/aws_handler.py
+daemon/src/cli/cert.rs:112:    let mut contents: Vec<Vec<u8>> = Vec::with_capacity(files.len());
+daemon/src/certificates/parse.rs:506:    let mut octets = Zeroizing::new(Vec::with_capacity(capacity));
+daemon/src/certificates/parse.rs:508:    let mut body = Zeroizing::new(Vec::with_capacity(capacity));
+daemon/src/certificates/parse.rs:512:    let mut out = Zeroizing::new(Vec::with_capacity(capacity + 8));
+daemon/src/state/machines.rs:134:        info.capacity = measured_capacity(&info.facts, &info.capacity);
+daemon/src/state/machines.rs:522:    m.info.capacity = measured_capacity(facts, &before.info.capacity);
+daemon/src/state/machines.rs:574:pub fn measured_capacity(facts: &MachineFacts, fallback: &Quantity) -> Quantity {
+daemon/src/state/read.rs:397:            let mut crons = Vec::with_capacity(rows.len().min(limit));
+daemon/src/state/handlers.rs:988:            let mut out = Vec::with_capacity(cursors.len());
+daemon/src/state/deploy.rs:642:    let mut apps = Vec::with_capacity(targets.len());
+daemon/src/state/deploy.rs:643:    let mut states = Vec::with_capacity(targets.len());
+daemon/src/state/deploy.rs:754:    let mut candidates = Vec::with_capacity(apps.len());
+daemon/src/state/deploy.rs:822:    let mut targets = Vec::with_capacity(candidates.len());
+daemon/src/state/deploy.rs:824:    let mut actions = Vec::with_capacity(candidates.len());
+daemon/src/state/apply.rs:636:    let mut results = Vec::with_capacity(commands.len());
+daemon/src/state/mod.rs:263:        let mut out = Vec::with_capacity(entries.len());
+daemon/src/usage/mod.rs:220:        let mut rules = Vec::with_capacity(sheet.rules.len());
+daemon/src/scheduler/mod.rs:44:fn address_capacity(block: &Ipv4Net) -> u64 {
+daemon/src/scheduler/mod.rs:105:            addresses: address_capacity(&m.block),
+daemon/src/machine/facts.rs:383:    let mut out = Vec::with_capacity(b.len());
+daemon/src/machine/view.rs:1279:    let mut out = Vec::with_capacity(old.len() + upserts.len());
+daemon/src/machine/certificates.rs:146:    let mut sealed = Vec::with_capacity(keys.len());
+daemon/src/machine/reconciler.rs:1208:    let mut starts = Vec::with_capacity(pending.len());
+daemon/src/machine/reconciler.rs:1579:    let mut cached_starts = Vec::with_capacity(MAX_CACHED_STARTS);
+daemon/src/swim/mod.rs:358:        let mut v = Vec::with_capacity(self.members.len() + 1);
+daemon/src/swim/mod.rs:665:        let mut picked = Vec::with_capacity(k);
+daemon/src/swim/mod.rs:1340:    let mut packet = Vec::with_capacity(TAG_LEN + payload.len());
+daemon/src/swim/mod.rs:1403:                    Vec::with_capacity(2 + key.len() + signature.as_ref().len() + payload.len());
+daemon/src/jobs/mod.rs:661:fn block_capacity(block: &Ipv4Net) -> u64 {
+daemon/src/jobs/mod.rs:864:        if conflict || count >= block_capacity(&m.block) {
+daemon/src/docker.rs:164:    let mut out = String::with_capacity(s.len());
+daemon/src/docker.rs:1216:        let mut env = Vec::with_capacity(spec.env.len());
+daemon/src/docker.rs:1223:        let mut binds = Vec::with_capacity(spec.binds.len());
+daemon/src/auth/admin_cert.rs:87:    let mut out: Vec<String> = Vec::with_capacity(list.len());
+daemon/src/auth/mod.rs:836:        let mut out = Vec::with_capacity(NONCE_LEN + buf.len());
+daemon/src/proxy/mod.rs:650:    let mut query = Vec::with_capacity(16 + name.len());
+daemon/src/v2/validate/app.rs:103:    let mut routes = Vec::with_capacity(spec.routes.len());
+daemon/src/v2/validate/app.rs:164:    let mut handlers = Vec::with_capacity(spec.handlers.len());
+daemon/src/v2/validate/app.rs:245:    let mut rules = Vec::with_capacity(a.rules.len());
+daemon/src/v2/validate/prices.rs:79:    let mut rules = Vec::with_capacity(spec.rules.len());
+daemon/src/api/pagination.rs:83:        let mut payload = Vec::with_capacity(cursor.len() + 1);
+daemon/src/api/admission.rs:184:fn capacity(p: &mut Problems, path: &str, c: &Capacity) {
+daemon/src/api/admission.rs:542:        capacity(p, &field(path, "resources"), q);
+daemon/src/api/client.rs:605:    let mut out = String::with_capacity(s.len());
+daemon/src/api/http.rs:286:    let mut out = Vec::with_capacity(b.len());
+daemon/src/api/admin.rs:2335:    let mut measured = Vec::with_capacity(candidates.len());
+daemon/src/api/admin.rs:2337:        let mut asks = Vec::with_capacity(chunk.len());
+daemon/src/api/admin.rs:2609:    let mut keys = Vec::with_capacity(allocs.len());
+daemon/src/api/admin.rs:2627:    let mut out = Vec::with_capacity(end - start);
+daemon/src/api/v2/deploy.rs:255:    let mut normalized = Vec::with_capacity(apps.len());
+daemon/src/api/v2/deploy.rs:262:    let mut out = Vec::with_capacity(apps.len());
+daemon/src/api/v2/usage.rs:40:    let mut out: Vec<GroupKey> = Vec::with_capacity(keys.len());
+daemon/src/api/v2/mod.rs:356:    let mut out = Vec::with_capacity(b.len());
+daemon/src/cluster/mod.rs:515:    let capacity = crate::state::machines::measured_capacity(&facts, &Quantity::default());
+daemon/src/net/dns.rs:266:            let mut framed = Vec::with_capacity(resp.len() + 2);
+daemon/src/net/dns.rs:352:                let mut framed = Vec::with_capacity(query.len() + 2);
+daemon/src/net/dns.rs:503:    let mut out = Vec::with_capacity(12);
+daemon/src/net/dns.rs:530:    let mut out = Vec::with_capacity(12 + question.len() + n * 16 + opt);
+rc=0
