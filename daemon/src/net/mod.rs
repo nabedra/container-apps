@@ -442,6 +442,21 @@ pub fn policy_from_view(view: &View) -> PolicySet {
 
 /// Ready upstreams for each route (ingress machines).
 pub fn routes_from_view(view: &View) -> Vec<ResolvedRoute> {
+    // (1.2.1) The stored certificates the view carries, in the shape `select` takes; the
+    // fields the view leaves out are empty.
+    let stored: Vec<CertificateMeta> = view
+        .certificates
+        .iter()
+        .map(|c| CertificateMeta {
+            id: c.id.clone(),
+            domains: c.domains.clone(),
+            issuer: String::new(),
+            key_type: String::new(),
+            not_before: 0,
+            not_after: c.not_after,
+            created_at: 0,
+        })
+        .collect();
     let mut out = Vec::new();
     for r in &view.routes {
         let Some(app) = r.app.as_deref().filter(|a| !a.is_empty()) else {
@@ -465,10 +480,17 @@ pub fn routes_from_view(view: &View) -> Vec<ResolvedRoute> {
             .collect();
         upstreams.sort();
         upstreams.dedup();
+        let domain = r.domain.trim().trim_end_matches('.').to_ascii_lowercase();
+        // Only an ACME route (`https=True`) uses a stored certificate; `"internal"` and
+        // `False` never do.
+        let certificate = (r.https == Https::Bool(true) && !domain.is_empty())
+            .then(|| crate::certificates::select::select(&domain, &stored))
+            .flatten()
+            .map(|c| c.id.clone());
         out.push(ResolvedRoute {
             app: app.to_string(),
             name: r.name.clone(),
-            domain: r.domain.trim().trim_end_matches('.').to_ascii_lowercase(),
+            domain,
             path: if r.path.is_empty() {
                 "/".into()
             } else {
@@ -476,7 +498,7 @@ pub fn routes_from_view(view: &View) -> Vec<ResolvedRoute> {
             },
             https: r.https,
             upstreams,
-            certificate: None,
+            certificate,
         });
     }
     out.sort_by(|a, b| {

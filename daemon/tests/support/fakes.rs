@@ -1091,10 +1091,12 @@ impl HostNet for FakeNet {
     }
 }
 
-/// `trait Proxy`: records every full route set loaded.
+/// `trait Proxy`: records every full route set loaded, and (1.2.1) the stored certificates
+/// given with it.
 #[derive(Default)]
 pub struct FakeProxy {
     pub loads: Mutex<Vec<Vec<ResolvedRoute>>>,
+    pub certificate_loads: Mutex<Vec<Vec<nabedra_container_apps::proxy::LoadedCertificate>>>,
 }
 
 impl FakeProxy {
@@ -1112,6 +1114,15 @@ impl FakeProxy {
     pub fn route(&self, name: &str) -> Option<ResolvedRoute> {
         self.last_routes().into_iter().find(|r| r.name == name)
     }
+    /// The stored certificates given with the last load.
+    pub fn last_certificates(&self) -> Vec<nabedra_container_apps::proxy::LoadedCertificate> {
+        self.certificate_loads
+            .lock()
+            .unwrap()
+            .last()
+            .cloned()
+            .unwrap_or_default()
+    }
 }
 
 #[async_trait]
@@ -1119,9 +1130,13 @@ impl Proxy for FakeProxy {
     async fn load(
         &self,
         routes: &[ResolvedRoute],
-        _certificates: &[nabedra_container_apps::proxy::LoadedCertificate],
+        certificates: &[nabedra_container_apps::proxy::LoadedCertificate],
     ) -> Result<()> {
         self.loads.lock().unwrap().push(routes.to_vec());
+        self.certificate_loads
+            .lock()
+            .unwrap()
+            .push(certificates.to_vec());
         Ok(())
     }
 }
