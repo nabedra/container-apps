@@ -1,0 +1,103 @@
+1797161211729 m1 before 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 ['0000000000000001', '0000000000000002', '0000000000000004'] 4
+1797161211795 m1 controller socket /v2/deploy: 410 incompatible_api
+1797161211853 m1 controller socket /v3/deploy: 410 incompatible_api
+1797161211958 m2 before 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 ['0000000000000001', '0000000000000002', '0000000000000004'] 4
+1797161212335 m2 controller socket /v2/deploy: 410 incompatible_api
+1797161212105 m2 controller socket /v3/deploy: 410 incompatible_api
+1797161212212 m4 before 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 ['0000000000000001', '0000000000000002', '0000000000000004'] 4
+1797161212269 m4 controller socket /v2/deploy: 410 incompatible_api
+1797161212360 m4 controller socket /v3/deploy: 410 incompatible_api
+1797161212758 172.31.201.11 /v2/deploy: 410 incompatible_api
+1797161212761 172.31.201.11 /v3/deploy: 410 incompatible_api
+1797161212765 172.31.201.12 /v2/deploy: 410 incompatible_api
+1797161212768 172.31.201.12 /v3/deploy: 410 incompatible_api
+1797161212772 172.31.201.14 /v2/deploy: 410 incompatible_api
+1797161212776 172.31.201.14 /v3/deploy: 410 incompatible_api
+1797161216285 {
+1797161216289   "action": "created",
+1797161216293   "app_id": null,
+1797161216297   "changes": [
+1797161216300     {
+1797161216305       "action": "create",
+1797161216309       "diff": {
+1797161216314         "connects_to": {
+1797161216317           "after": [],
+1797161216322           "before": null
+1797161216326         },
+1797161216330         "id": {
+1797161216333           "after": "bootstrap-1797161211",
+1797161216337           "before": null
+1797161216341         },
+1797161216345         "labels": {
+1797161216349           "after": {},
+1797161216353           "before": null
+1797161216358         },
+1797161216361         "max_runtime": {
+1797161216365           "after": null,
+1797161216369           "before": null
+1797161216372         },
+1797161216376         "pod_spec": {
+1797161216380           "after": {
+1797161216384             "command": null,
+1797161216388             "cpu": 0.25,
+1797161216391             "env": {},
+1797161216395             "files": "[redacted]",
+1797161216398             "health": null,
+1797161216402             "image": "172.31.201.29:5000/live/busybox:stable",
+1797161216407             "max_cpu": null,
+1797161216411             "max_memory": null,
+1797161216415             "memory": 268435456,
+1797161216418             "metrics_port": null,
+1797161216422             "port": 8080,
+1797161216425             "requires": {},
+1797161216429             "stop_timeout": 30000
+1797161216432           },
+1797161216435           "before": null
+1797161216438         },
+1797161216441         "resolved_images[\"172.31.201.29:5000/live/busybox:stable\"]": {
+1797161216444           "after": "172.31.201.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+1797161216448           "before": null
+1797161216452         },
+1797161216456         "scale": {
+1797161216460           "after": 0,
+1797161216464           "before": null
+1797161216467         }
+1797161216470       },
+1797161216474       "kind": "app",
+1797161216476       "requires_rollout": true,
+1797161216479       "resource_id": "bootstrap-1797161211"
+1797161216483     }
+1797161216486   ],
+1797161216489   "id": "d-3",
+1797161216492   "kind": "batch",
+1797161216495   "resource_id": "app/bootstrap-1797161211",
+1797161216498   "revision": 3
+1797161216500 }
+1797161216503 {
+1797161216506   "command": null,
+1797161216509   "connects_to": [],
+1797161216512   "env": {},
+1797161216515   "files": {},
+1797161216518   "health": null,
+1797161216521   "id": "bootstrap-1797161211",
+1797161216524   "image": "172.31.201.29:5000/live/busybox:stable",
+1797161216526   "labels": {},
+1797161216530   "max_cpu": null,
+1797161216533   "max_memory": null,
+1797161216536   "max_runtime": null,
+1797161216539   "metrics_port": null,
+1797161216542   "port": 8080,
+1797161216545   "requires": {},
+1797161216548   "reserved_cpu": 0.25,
+1797161216551   "reserved_memory": 268435456,
+1797161216554   "routes": [],
+1797161216557   "scale": 0,
+1797161216561   "stop_timeout": 30000,
+1797161216564   "version": 3,
+1797161216567   "volumes": {}
+1797161216570 }
+1797161219696 Former leader m1 observed the survivor write in 3361ms after restart
+1797161219769 {
+1797161219773   "removed": true,
+1797161219777   "revision": 4
+1797161219780 }

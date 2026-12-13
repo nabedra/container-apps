@@ -1,0 +1,1014 @@
+{
+ "api": {
+  "172.31.201.11": {
+   "app_ids": [
+    "decl-a",
+    "decl-b"
+   ],
+   "cluster": {
+    "app_count": 2,
+    "id": "257eb3d1-d85e-4bb4-a95b-c8f306ee7655",
+    "leader_id": "0000000000000001",
+    "machine_count": 4,
+    "name": "nca-p001",
+    "pod_count": 0,
+    "quorum_available": true,
+    "revision": 2,
+    "voter_ids": [
+     "0000000000000001",
+     "0000000000000002",
+     "0000000000000004"
+    ]
+   },
+   "declarations": {
+    "decl-a": {
+     "command": null,
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "decl-a",
+     "image": "172.31.201.29:5000/live/busybox:stable",
+     "labels": {
+      "owner": "vdep001"
+     },
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": 8080,
+     "requires": {},
+     "reserved_cpu": 0.25,
+     "reserved_memory": 268435456,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 30000,
+     "version": 1,
+     "volumes": {}
+    },
+    "decl-b": {
+     "command": null,
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "decl-b",
+     "image": "172.31.201.29:5000/live/busybox:stable",
+     "labels": {
+      "owner": "vdep001"
+     },
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": 8080,
+     "requires": {},
+     "reserved_cpu": 0.25,
+     "reserved_memory": 268435456,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 30000,
+     "version": 2,
+     "volumes": {}
+    }
+   },
+   "machines": [
+    {
+     "address": "172.31.201.11:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000001",
+     "ingress": true,
+     "labels": {
+      "ingress": "true"
+     },
+     "raft_role": "leader",
+     "role": "controller",
+     "state": "active"
+    },
+    {
+     "address": "172.31.201.12:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000002",
+     "ingress": true,
+     "labels": {
+      "ingress": "true"
+     },
+     "raft_role": "follower",
+     "role": "controller",
+     "state": "active"
+    },
+    {
+     "address": "172.31.201.13:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000003",
+     "ingress": false,
+     "labels": {},
+     "raft_role": null,
+     "role": "worker",
+     "state": "active"
+    },
+    {
+     "address": "172.31.201.14:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000004",
+     "ingress": false,
+     "labels": {},
+     "raft_role": "follower",
+     "role": "controller",
+     "state": "active"
+    }
+   ],
+   "statuses": {
+    "apps": 200,
+    "cluster": 200,
+    "machines": 200,
+    "tokens": 200
+   },
+   "tokens": [
+    {
+     "expires_at": 1797162099856,
+     "id": "1dfabec85fbd",
+     "scope": "join-as-controller",
+     "uses_left": 0
+    },
+    {
+     "expires_at": 1797162103179,
+     "id": "5ce80760b4d8",
+     "scope": "join-as-controller",
+     "uses_left": 0
+    },
+    {
+     "expires_at": 1797162101542,
+     "id": "79bd224cf4b9",
+     "scope": "join-as-worker",
+     "uses_left": 0
+    },
+    {
+     "expires_at": null,
+     "id": "f5934251d7ee",
+     "scope": "admin",
+     "uses_left": null
+    }
+   ],
+   "tokens_db": null
+  },
+  "172.31.201.12": {
+   "app_ids": [
+    "decl-a",
+    "decl-b"
+   ],
+   "cluster": {
+    "app_count": 2,
+    "id": "257eb3d1-d85e-4bb4-a95b-c8f306ee7655",
+    "leader_id": "0000000000000001",
+    "machine_count": 4,
+    "name": "nca-p001",
+    "pod_count": 0,
+    "quorum_available": true,
+    "revision": 2,
+    "voter_ids": [
+     "0000000000000001",
+     "0000000000000002",
+     "0000000000000004"
+    ]
+   },
+   "declarations": {
+    "decl-a": {
+     "command": null,
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "decl-a",
+     "image": "172.31.201.29:5000/live/busybox:stable",
+     "labels": {
+      "owner": "vdep001"
+     },
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": 8080,
+     "requires": {},
+     "reserved_cpu": 0.25,
+     "reserved_memory": 268435456,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 30000,
+     "version": 1,
+     "volumes": {}
+    },
+    "decl-b": {
+     "command": null,
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "decl-b",
+     "image": "172.31.201.29:5000/live/busybox:stable",
+     "labels": {
+      "owner": "vdep001"
+     },
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": 8080,
+     "requires": {},
+     "reserved_cpu": 0.25,
+     "reserved_memory": 268435456,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 30000,
+     "version": 2,
+     "volumes": {}
+    }
+   },
+   "machines": [
+    {
+     "address": "172.31.201.11:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000001",
+     "ingress": true,
+     "labels": {
+      "ingress": "true"
+     },
+     "raft_role": "leader",
+     "role": "controller",
+     "state": "active"
+    },
+    {
+     "address": "172.31.201.12:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000002",
+     "ingress": true,
+     "labels": {
+      "ingress": "true"
+     },
+     "raft_role": "follower",
+     "role": "controller",
+     "state": "active"
+    },
+    {
+     "address": "172.31.201.13:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000003",
+     "ingress": false,
+     "labels": {},
+     "raft_role": null,
+     "role": "worker",
+     "state": "active"
+    },
+    {
+     "address": "172.31.201.14:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000004",
+     "ingress": false,
+     "labels": {},
+     "raft_role": "follower",
+     "role": "controller",
+     "state": "active"
+    }
+   ],
+   "statuses": {
+    "apps": 200,
+    "cluster": 200,
+    "machines": 200,
+    "tokens": 200
+   },
+   "tokens": [
+    {
+     "expires_at": 1797162099856,
+     "id": "1dfabec85fbd",
+     "scope": "join-as-controller",
+     "uses_left": 0
+    },
+    {
+     "expires_at": 1797162103179,
+     "id": "5ce80760b4d8",
+     "scope": "join-as-controller",
+     "uses_left": 0
+    },
+    {
+     "expires_at": 1797162101542,
+     "id": "79bd224cf4b9",
+     "scope": "join-as-worker",
+     "uses_left": 0
+    },
+    {
+     "expires_at": null,
+     "id": "f5934251d7ee",
+     "scope": "admin",
+     "uses_left": null
+    }
+   ],
+   "tokens_db": null
+  },
+  "172.31.201.14": {
+   "app_ids": [
+    "decl-a",
+    "decl-b"
+   ],
+   "cluster": {
+    "app_count": 2,
+    "id": "257eb3d1-d85e-4bb4-a95b-c8f306ee7655",
+    "leader_id": "0000000000000001",
+    "machine_count": 4,
+    "name": "nca-p001",
+    "pod_count": 0,
+    "quorum_available": true,
+    "revision": 2,
+    "voter_ids": [
+     "0000000000000001",
+     "0000000000000002",
+     "0000000000000004"
+    ]
+   },
+   "declarations": {
+    "decl-a": {
+     "command": null,
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "decl-a",
+     "image": "172.31.201.29:5000/live/busybox:stable",
+     "labels": {
+      "owner": "vdep001"
+     },
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": 8080,
+     "requires": {},
+     "reserved_cpu": 0.25,
+     "reserved_memory": 268435456,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 30000,
+     "version": 1,
+     "volumes": {}
+    },
+    "decl-b": {
+     "command": null,
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "decl-b",
+     "image": "172.31.201.29:5000/live/busybox:stable",
+     "labels": {
+      "owner": "vdep001"
+     },
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": 8080,
+     "requires": {},
+     "reserved_cpu": 0.25,
+     "reserved_memory": 268435456,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 30000,
+     "version": 2,
+     "volumes": {}
+    }
+   },
+   "machines": [
+    {
+     "address": "172.31.201.11:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000001",
+     "ingress": true,
+     "labels": {
+      "ingress": "true"
+     },
+     "raft_role": "leader",
+     "role": "controller",
+     "state": "active"
+    },
+    {
+     "address": "172.31.201.12:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000002",
+     "ingress": true,
+     "labels": {
+      "ingress": "true"
+     },
+     "raft_role": "follower",
+     "role": "controller",
+     "state": "active"
+    },
+    {
+     "address": "172.31.201.13:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000003",
+     "ingress": false,
+     "labels": {},
+     "raft_role": null,
+     "role": "worker",
+     "state": "active"
+    },
+    {
+     "address": "172.31.201.14:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000004",
+     "ingress": false,
+     "labels": {},
+     "raft_role": "follower",
+     "role": "controller",
+     "state": "active"
+    }
+   ],
+   "statuses": {
+    "apps": 200,
+    "cluster": 200,
+    "machines": 200,
+    "tokens": 200
+   },
+   "tokens": [
+    {
+     "expires_at": 1797162099856,
+     "id": "1dfabec85fbd",
+     "scope": "join-as-controller",
+     "uses_left": 0
+    },
+    {
+     "expires_at": 1797162103179,
+     "id": "5ce80760b4d8",
+     "scope": "join-as-controller",
+     "uses_left": 0
+    },
+    {
+     "expires_at": 1797162101542,
+     "id": "79bd224cf4b9",
+     "scope": "join-as-worker",
+     "uses_left": 0
+    },
+    {
+     "expires_at": null,
+     "id": "f5934251d7ee",
+     "scope": "admin",
+     "uses_left": null
+    }
+   ],
+   "tokens_db": null
+  }
+ },
+ "cli": {
+  "m1": {
+   "app_ids": [
+    "decl-a",
+    "decl-b"
+   ],
+   "cluster": {
+    "app_count": 2,
+    "id": "257eb3d1-d85e-4bb4-a95b-c8f306ee7655",
+    "leader_id": "0000000000000001",
+    "machine_count": 4,
+    "name": "nca-p001",
+    "pod_count": 0,
+    "quorum_available": true,
+    "revision": 2,
+    "voter_ids": [
+     "0000000000000001",
+     "0000000000000002",
+     "0000000000000004"
+    ]
+   },
+   "declarations": {
+    "decl-a": {
+     "command": null,
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "decl-a",
+     "image": "172.31.201.29:5000/live/busybox:stable",
+     "labels": {
+      "owner": "vdep001"
+     },
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": 8080,
+     "requires": {},
+     "reserved_cpu": 0.25,
+     "reserved_memory": 268435456,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 30000,
+     "version": 1,
+     "volumes": {}
+    },
+    "decl-b": {
+     "command": null,
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "decl-b",
+     "image": "172.31.201.29:5000/live/busybox:stable",
+     "labels": {
+      "owner": "vdep001"
+     },
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": 8080,
+     "requires": {},
+     "reserved_cpu": 0.25,
+     "reserved_memory": 268435456,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 30000,
+     "version": 2,
+     "volumes": {}
+    }
+   },
+   "machines": [
+    {
+     "address": "172.31.201.11:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000001",
+     "ingress": true,
+     "labels": {
+      "ingress": "true"
+     },
+     "raft_role": "leader",
+     "role": "controller",
+     "state": "active"
+    },
+    {
+     "address": "172.31.201.12:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000002",
+     "ingress": true,
+     "labels": {
+      "ingress": "true"
+     },
+     "raft_role": "follower",
+     "role": "controller",
+     "state": "active"
+    },
+    {
+     "address": "172.31.201.13:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000003",
+     "ingress": false,
+     "labels": {},
+     "raft_role": null,
+     "role": "worker",
+     "state": "active"
+    },
+    {
+     "address": "172.31.201.14:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000004",
+     "ingress": false,
+     "labels": {},
+     "raft_role": "follower",
+     "role": "controller",
+     "state": "active"
+    }
+   ],
+   "tokens": [
+    {
+     "expires_at": 1797162099856,
+     "id": "1dfabec85fbd",
+     "scope": "join-as-controller",
+     "uses_left": 0
+    },
+    {
+     "expires_at": 1797162103179,
+     "id": "5ce80760b4d8",
+     "scope": "join-as-controller",
+     "uses_left": 0
+    },
+    {
+     "expires_at": 1797162101542,
+     "id": "79bd224cf4b9",
+     "scope": "join-as-worker",
+     "uses_left": 0
+    },
+    {
+     "expires_at": null,
+     "id": "f5934251d7ee",
+     "scope": "admin",
+     "uses_left": null
+    }
+   ],
+   "tokens_db": [
+    {
+     "expires_at": "1797162099856",
+     "id": "1dfabec85fbd",
+     "role": "join-control-plane",
+     "state": "active",
+     "uses_left": 0
+    },
+    {
+     "expires_at": "1797162103179",
+     "id": "5ce80760b4d8",
+     "role": "join-control-plane",
+     "state": "active",
+     "uses_left": 0
+    },
+    {
+     "expires_at": "1797162101542",
+     "id": "79bd224cf4b9",
+     "role": "join",
+     "state": "active",
+     "uses_left": 0
+    },
+    {
+     "expires_at": null,
+     "id": "f5934251d7ee",
+     "role": "admin",
+     "state": "active",
+     "uses_left": null
+    },
+    {
+     "expires_at": "1797161798487",
+     "id": "tok_11e70cc41a82",
+     "role": "join-control-plane",
+     "state": "active",
+     "uses_left": 1
+    }
+   ]
+  },
+  "m2": {
+   "app_ids": [
+    "decl-a",
+    "decl-b"
+   ],
+   "cluster": {
+    "app_count": 2,
+    "id": "257eb3d1-d85e-4bb4-a95b-c8f306ee7655",
+    "leader_id": "0000000000000001",
+    "machine_count": 4,
+    "name": "nca-p001",
+    "pod_count": 0,
+    "quorum_available": true,
+    "revision": 2,
+    "voter_ids": [
+     "0000000000000001",
+     "0000000000000002",
+     "0000000000000004"
+    ]
+   },
+   "declarations": {
+    "decl-a": {
+     "command": null,
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "decl-a",
+     "image": "172.31.201.29:5000/live/busybox:stable",
+     "labels": {
+      "owner": "vdep001"
+     },
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": 8080,
+     "requires": {},
+     "reserved_cpu": 0.25,
+     "reserved_memory": 268435456,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 30000,
+     "version": 1,
+     "volumes": {}
+    },
+    "decl-b": {
+     "command": null,
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "decl-b",
+     "image": "172.31.201.29:5000/live/busybox:stable",
+     "labels": {
+      "owner": "vdep001"
+     },
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": 8080,
+     "requires": {},
+     "reserved_cpu": 0.25,
+     "reserved_memory": 268435456,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 30000,
+     "version": 2,
+     "volumes": {}
+    }
+   },
+   "machines": [
+    {
+     "address": "172.31.201.11:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000001",
+     "ingress": true,
+     "labels": {
+      "ingress": "true"
+     },
+     "raft_role": "leader",
+     "role": "controller",
+     "state": "active"
+    },
+    {
+     "address": "172.31.201.12:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000002",
+     "ingress": true,
+     "labels": {
+      "ingress": "true"
+     },
+     "raft_role": "follower",
+     "role": "controller",
+     "state": "active"
+    },
+    {
+     "address": "172.31.201.13:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000003",
+     "ingress": false,
+     "labels": {},
+     "raft_role": null,
+     "role": "worker",
+     "state": "active"
+    },
+    {
+     "address": "172.31.201.14:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000004",
+     "ingress": false,
+     "labels": {},
+     "raft_role": "follower",
+     "role": "controller",
+     "state": "active"
+    }
+   ],
+   "tokens": [
+    {
+     "expires_at": 1797162099856,
+     "id": "1dfabec85fbd",
+     "scope": "join-as-controller",
+     "uses_left": 0
+    },
+    {
+     "expires_at": 1797162103179,
+     "id": "5ce80760b4d8",
+     "scope": "join-as-controller",
+     "uses_left": 0
+    },
+    {
+     "expires_at": 1797162101542,
+     "id": "79bd224cf4b9",
+     "scope": "join-as-worker",
+     "uses_left": 0
+    },
+    {
+     "expires_at": null,
+     "id": "f5934251d7ee",
+     "scope": "admin",
+     "uses_left": null
+    }
+   ],
+   "tokens_db": [
+    {
+     "expires_at": "1797162099856",
+     "id": "1dfabec85fbd",
+     "role": "join-control-plane",
+     "state": "active",
+     "uses_left": 0
+    },
+    {
+     "expires_at": "1797162103179",
+     "id": "5ce80760b4d8",
+     "role": "join-control-plane",
+     "state": "active",
+     "uses_left": 0
+    },
+    {
+     "expires_at": "1797162101542",
+     "id": "79bd224cf4b9",
+     "role": "join",
+     "state": "active",
+     "uses_left": 0
+    },
+    {
+     "expires_at": null,
+     "id": "f5934251d7ee",
+     "role": "admin",
+     "state": "active",
+     "uses_left": null
+    },
+    {
+     "expires_at": "1797161798487",
+     "id": "tok_11e70cc41a82",
+     "role": "join-control-plane",
+     "state": "active",
+     "uses_left": 1
+    }
+   ]
+  },
+  "m4": {
+   "app_ids": [
+    "decl-a",
+    "decl-b"
+   ],
+   "cluster": {
+    "app_count": 2,
+    "id": "257eb3d1-d85e-4bb4-a95b-c8f306ee7655",
+    "leader_id": "0000000000000001",
+    "machine_count": 4,
+    "name": "nca-p001",
+    "pod_count": 0,
+    "quorum_available": true,
+    "revision": 2,
+    "voter_ids": [
+     "0000000000000001",
+     "0000000000000002",
+     "0000000000000004"
+    ]
+   },
+   "declarations": {
+    "decl-a": {
+     "command": null,
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "decl-a",
+     "image": "172.31.201.29:5000/live/busybox:stable",
+     "labels": {
+      "owner": "vdep001"
+     },
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": 8080,
+     "requires": {},
+     "reserved_cpu": 0.25,
+     "reserved_memory": 268435456,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 30000,
+     "version": 1,
+     "volumes": {}
+    },
+    "decl-b": {
+     "command": null,
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "decl-b",
+     "image": "172.31.201.29:5000/live/busybox:stable",
+     "labels": {
+      "owner": "vdep001"
+     },
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": 8080,
+     "requires": {},
+     "reserved_cpu": 0.25,
+     "reserved_memory": 268435456,
+     "routes": [],
+     "scale": 0,
+     "stop_timeout": 30000,
+     "version": 2,
+     "volumes": {}
+    }
+   },
+   "machines": [
+    {
+     "address": "172.31.201.11:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000001",
+     "ingress": true,
+     "labels": {
+      "ingress": "true"
+     },
+     "raft_role": "leader",
+     "role": "controller",
+     "state": "active"
+    },
+    {
+     "address": "172.31.201.12:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000002",
+     "ingress": true,
+     "labels": {
+      "ingress": "true"
+     },
+     "raft_role": "follower",
+     "role": "controller",
+     "state": "active"
+    },
+    {
+     "address": "172.31.201.13:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000003",
+     "ingress": false,
+     "labels": {},
+     "raft_role": null,
+     "role": "worker",
+     "state": "active"
+    },
+    {
+     "address": "172.31.201.14:7400",
+     "daemon_version": "1.2.0",
+     "id": "0000000000000004",
+     "ingress": false,
+     "labels": {},
+     "raft_role": "follower",
+     "role": "controller",
+     "state": "active"
+    }
+   ],
+   "tokens": [
+    {
+     "expires_at": 1797162099856,
+     "id": "1dfabec85fbd",
+     "scope": "join-as-controller",
+     "uses_left": 0
+    },
+    {
+     "expires_at": 1797162103179,
+     "id": "5ce80760b4d8",
+     "scope": "join-as-controller",
+     "uses_left": 0
+    },
+    {
+     "expires_at": 1797162101542,
+     "id": "79bd224cf4b9",
+     "scope": "join-as-worker",
+     "uses_left": 0
+    },
+    {
+     "expires_at": null,
+     "id": "f5934251d7ee",
+     "scope": "admin",
+     "uses_left": null
+    }
+   ],
+   "tokens_db": [
+    {
+     "expires_at": "1797162099856",
+     "id": "1dfabec85fbd",
+     "role": "join-control-plane",
+     "state": "active",
+     "uses_left": 0
+    },
+    {
+     "expires_at": "1797162103179",
+     "id": "5ce80760b4d8",
+     "role": "join-control-plane",
+     "state": "active",
+     "uses_left": 0
+    },
+    {
+     "expires_at": "1797162101542",
+     "id": "79bd224cf4b9",
+     "role": "join",
+     "state": "active",
+     "uses_left": 0
+    },
+    {
+     "expires_at": null,
+     "id": "f5934251d7ee",
+     "role": "admin",
+     "state": "active",
+     "uses_left": null
+    },
+    {
+     "expires_at": "1797161798487",
+     "id": "tok_11e70cc41a82",
+     "role": "join-control-plane",
+     "state": "active",
+     "uses_left": 1
+    }
+   ]
+  }
+ },
+ "worker_m3_local": {
+  "cluster_id": "257eb3d1-d85e-4bb4-a95b-c8f306ee7655",
+  "leader": "0000000000000001",
+  "machine": "0000000000000003",
+  "voter": false
+ }
+}

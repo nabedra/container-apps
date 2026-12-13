@@ -1,0 +1,4 @@
+11:28:47.266 attempt control-worker: nca join on m6 via m2 (172.31.201.12), exit code 0
+{
+  "machine": "0000000000000005"
+}

@@ -1,0 +1,8 @@
+11:28:08.402 attempt expired-worker-via-leader: nca join on m6 via m1 (172.31.201.11), exit code 1
+{
+  "error": {
+    "code": "unauthenticated",
+    "message": "join token expired (request req_547e1e7809e945ce885b2a7cba297273) (request req_5c29fd803856426a8302f569df8c5ac5)",
+    "path": null
+  }
+}

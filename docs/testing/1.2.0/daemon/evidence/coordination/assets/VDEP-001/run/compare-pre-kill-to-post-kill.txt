@@ -1,0 +1,1 @@
+same cluster ID, voters and machines before and after: True

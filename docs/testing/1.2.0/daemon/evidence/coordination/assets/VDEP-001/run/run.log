@@ -1,0 +1,24 @@
+11:26:05.213 === stage prepare
+11:26:35.336 === stage enroll
+11:26:38.200 init m1
+11:26:39.821 leader after init: m1
+11:26:39.942 m2 joins as controller through leader m1 with invite 1dfabec85fbd
+11:26:41.611 m3 joins as worker through leader m1 with invite 79bd224cf4b9
+11:26:43.250 m4 joins as controller through m2 (a learner that relays to leader m1) with invite 5ce80760b4d8
+11:26:48.371 === stage declare
+11:26:50.196 === stage failover
+11:27:00.129 === stage killfailover
+11:27:01.869 SIGKILL the leader m4 and keep it down (the unit restarts on failure, so it is stopped right after)
+11:27:10.424 === stage versions
+11:27:15.984 === stage invites
+11:27:16.535 invites through leader m1 and follower m2
+11:27:20.601 m5 runs nca 1.1.0
+11:27:24.183 m6 runs nca 1.2.0
+11:28:06.424 invites ec092a117de1 and 24f568c7bdb5 are now past their expiry (1797161284481 ms)
+11:28:19.275 worker invite 697b03d40d8a (2 uses), controller invite 60640dcaef4a (1 use)
+11:28:46.286 control: m6 (1.2.0) joins with worker invite 697b03d40d8a through follower m2
+11:28:52.840 m7 runs nca 1.2.0
+11:28:52.876 control: m7 (1.2.0) joins with controller invite 60640dcaef4a through leader m1
+11:28:55.983 === stage final
+11:29:40.310 === stage recheck
+11:31:24.312 === stage cleanup

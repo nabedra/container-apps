@@ -1,0 +1,24 @@
+m1 socket POST /v2/deploy X-NCA-API-Version 2: 410 incompatible_api
+m1 socket POST /v2/deploy X-NCA-API-Version 4: 410 incompatible_api
+m1 socket POST /v2/deploy X-NCA-API-Version abc: 410 incompatible_api
+m1 socket POST /v3/deploy X-NCA-API-Version 2: 410 incompatible_api
+m1 socket POST /v3/deploy X-NCA-API-Version 4: 410 incompatible_api
+m1 socket POST /v3/deploy X-NCA-API-Version abc: 410 incompatible_api
+m1 socket GET /v3/cluster/status X-NCA-API-Version 4: 410
+m1 socket GET /v3/cluster/status X-NCA-API-Version 3 (control): 200
+m2 socket POST /v2/deploy X-NCA-API-Version 2: 410 incompatible_api
+m2 socket POST /v2/deploy X-NCA-API-Version 4: 410 incompatible_api
+m2 socket POST /v2/deploy X-NCA-API-Version abc: 410 incompatible_api
+m2 socket POST /v3/deploy X-NCA-API-Version 2: 410 incompatible_api
+m2 socket POST /v3/deploy X-NCA-API-Version 4: 410 incompatible_api
+m2 socket POST /v3/deploy X-NCA-API-Version abc: 410 incompatible_api
+m2 socket GET /v3/cluster/status X-NCA-API-Version 4: 410
+m2 socket GET /v3/cluster/status X-NCA-API-Version 3 (control): 200
+m4 socket POST /v2/deploy X-NCA-API-Version 2: 410 incompatible_api
+m4 socket POST /v2/deploy X-NCA-API-Version 4: 410 incompatible_api
+m4 socket POST /v2/deploy X-NCA-API-Version abc: 410 incompatible_api
+m4 socket POST /v3/deploy X-NCA-API-Version 2: 410 incompatible_api
+m4 socket POST /v3/deploy X-NCA-API-Version 4: 410 incompatible_api
+m4 socket POST /v3/deploy X-NCA-API-Version abc: 410 incompatible_api
+m4 socket GET /v3/cluster/status X-NCA-API-Version 4: 410
+m4 socket GET /v3/cluster/status X-NCA-API-Version 3 (control): 200

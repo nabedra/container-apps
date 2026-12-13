@@ -1,0 +1,8 @@
+11:28:12.178 attempt replay-m2-controller-via-leader: nca join on m6 via m1 (172.31.201.11), exit code 1
+{
+  "error": {
+    "code": "unauthenticated",
+    "message": "join token has no uses left (request req_0fae64754b684ffbbc86e20aebc65e27) (request req_4a0cf17b8eae454b9b593bad463e4bed)",
+    "path": null
+  }
+}
