@@ -2308,6 +2308,8 @@ pub mod event_type {
             RUN_STARTED = "run.started", RUN_SUCCEEDED = "run.succeeded",
             RUN_FAILED = "run.failed", RUN_CANCELLED = "run.cancelled",
             WEBHOOK_TEST = "webhook.test",
+            CERTIFICATE_ADDED = "certificate.added", CERTIFICATE_REMOVED = "certificate.removed",
+            CERTIFICATE_EXPIRING = "certificate.expiring", CERTIFICATE_EXPIRED = "certificate.expired",
         }
         legacy {
             MACHINE_CORDONED = "machine.cordoned",

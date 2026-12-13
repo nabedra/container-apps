@@ -7,6 +7,8 @@ pub(crate) enum Collection {
     Apps,
     Autoscaling,
     Cells,
+    /// (1.2.1) Uploaded certificates: read only, like `Registries`.
+    Certificates,
     Cluster,
     Connections,
     Crons,
@@ -27,6 +29,7 @@ impl Collection {
             "apps" => Self::Apps,
             "autoscaling" => Self::Autoscaling,
             "cells" => Self::Cells,
+            "certificates" => Self::Certificates,
             "cluster" => Self::Cluster,
             "connections" => Self::Connections,
             "crons" => Self::Crons,
@@ -48,7 +51,11 @@ impl Collection {
             Access::Read => true,
             Access::Write => !matches!(
                 self,
-                Self::Cluster | Self::Events | Self::Registries | Self::Webhooks
+                Self::Certificates
+                    | Self::Cluster
+                    | Self::Events
+                    | Self::Registries
+                    | Self::Webhooks
             ),
             Access::Join => false,
         }

@@ -70,6 +70,10 @@ pub struct Error {
     /// so errors committed in the Raft log by 1.0.0 decode unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
+    /// (1.2.1) Structured facts about the error, such as the routes a refused certificate
+    /// removal names (`{"routes": [...]}`). Absent from the encoding when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub details: Option<serde_json::Value>,
 }
 
 pub type Result<T, E = Error> = std::result::Result<T, E>;
@@ -80,6 +84,7 @@ impl Error {
             code,
             message: message.into(),
             path: None,
+            details: None,
         }
     }
     /// `invalid` about one field: the message is `"<path>: <reason>"` (v2.md §5).
@@ -89,11 +94,17 @@ impl Error {
             code: ErrorCode::Invalid,
             message: format!("{path}: {reason}"),
             path: Some(path),
+            details: None,
         }
     }
     /// The same error naming `path` (kept as is when the message already starts with it).
     pub fn with_path(mut self, path: impl Into<String>) -> Self {
         self.path = Some(path.into());
+        self
+    }
+    /// (1.2.1) The same error carrying `details` in its wire body.
+    pub fn with_details(mut self, details: serde_json::Value) -> Self {
+        self.details = Some(details);
         self
     }
     pub fn incompatible_api(m: impl Into<String>) -> Self {
@@ -138,6 +149,7 @@ impl Error {
                 code: self.code,
                 message: self.message.clone(),
                 path: self.path.clone(),
+                details: self.details.clone(),
                 request_id: request_id.to_string(),
             },
         }
@@ -165,6 +177,9 @@ pub struct ErrorDetail {
     /// v2.md §5: set for declaration errors.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
+    /// (1.2.1) See [`Error::details`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub details: Option<serde_json::Value>,
     pub request_id: String,
 }
 

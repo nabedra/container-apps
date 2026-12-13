@@ -376,6 +376,16 @@ CREATE TABLE IF NOT EXISTS usage_volume (volume_id TEXT PRIMARY KEY, at INTEGER 
 CREATE TABLE IF NOT EXISTS usage_volume_bytes (volume_id TEXT PRIMARY KEY, bytes INTEGER NOT NULL,
                          measured_ms INTEGER NOT NULL, machine TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS price_sheet (id INTEGER PRIMARY KEY CHECK (id = 1), spec TEXT NOT NULL);
+-- (1.2.1) Uploaded certificates (`state/certificates.rs`).
+CREATE TABLE IF NOT EXISTS certificate (
+    id TEXT PRIMARY KEY, fingerprint BLOB NOT NULL UNIQUE,   -- SHA-256 of the leaf DER
+    domains TEXT NOT NULL,                                   -- JSON array, sorted
+    issuer TEXT NOT NULL, key_type TEXT NOT NULL,
+    not_before INTEGER NOT NULL, not_after INTEGER NOT NULL, created_at INTEGER NOT NULL,
+    chain TEXT NOT NULL,                                     -- PEM, public
+    key BLOB NOT NULL,                                       -- PKCS#8 PEM sealed with the data key
+    warned INTEGER                                           -- smallest day threshold already announced
+);
 ";
 
 /// Every machine, never replicated: identity, cached view, daemon-local events and
