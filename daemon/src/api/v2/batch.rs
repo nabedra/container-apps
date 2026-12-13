@@ -141,6 +141,11 @@ fn normalize_resource(r: &Req, resource: Resource) -> Result<(DeclKind, AppDecl)
             "prices".into(),
             normalize::prices(&wire::from_value(&internal)?)?,
         ),
+        "machine_scale" => (
+            DeclKind::MachineScale,
+            "machine_scale".into(),
+            normalize::machine_scale(&wire::from_value(&internal)?)?,
+        ),
         _ => return Err(Error::invalid_at("kind", "unknown deployment resource")),
     };
     Ok((

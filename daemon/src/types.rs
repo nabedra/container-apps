@@ -944,6 +944,8 @@ pub enum DeclKind {
     Cron,
     Webhook,
     Prices,
+    /// The cluster's bounds on the number of workers (one per cluster).
+    MachineScale,
 }
 
 impl DeclKind {
@@ -954,6 +956,7 @@ impl DeclKind {
             DeclKind::Cron => "cron",
             DeclKind::Webhook => "webhook",
             DeclKind::Prices => "prices",
+            DeclKind::MachineScale => "machine_scale",
         }
     }
 }

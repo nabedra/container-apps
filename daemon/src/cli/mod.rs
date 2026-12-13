@@ -2876,3 +2876,21 @@ pub async fn prices(g: &Global, c: PricesCmd) -> Result<()> {
     }
     Ok(())
 }
+
+pub async fn machine_scale(g: &Global, c: MachineScaleCmd) -> Result<()> {
+    let cl = admin_client(g).await?;
+    match c {
+        MachineScaleCmd::Get => show(g, &get(&cl, "/v3/machine-scale").await?, kv),
+        MachineScaleCmd::Remove { if_version } => {
+            let rev = if_version.map(|r| r.to_string());
+            let v = write(&cl, "DELETE", "/v3/machine-scale", None, &if_match(&rev)).await?;
+            let msg = if v.get("removed") == Some(&json!(true)) {
+                "machine scale removed".to_string()
+            } else {
+                "no machine scale was deployed".to_string()
+            };
+            done(g, msg, &v);
+        }
+    }
+    Ok(())
+}

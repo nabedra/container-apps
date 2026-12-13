@@ -578,6 +578,11 @@ async fn drain(r: Req) -> ApiResult {
         return Err(not_found(id).into());
     };
     infrastructure_worker_only(&r, id, *controller)?;
+    if r.scope == wire::Scope::Infrastructure {
+        // MachineScale floor: an admin drain is still allowed.
+        let reader = state.clone();
+        blocking(move || reader.read(|c| crate::state::shortage::check_floor_drain(c, id))).await?;
+    }
     if m.state == OperationalState::Leaving {
         return Err(Error::conflict(format!("machine {id} is leaving")).into());
     }

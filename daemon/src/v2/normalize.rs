@@ -288,6 +288,24 @@ pub fn prices(spec: &wire::PriceSheet) -> Result<Normalized, Error> {
     validate::prices::normalized(spec).map(Normalized::new)
 }
 
+/// Validates and normalizes a `MachineScale`: `max >= 1`, `min <= max`, both stored as
+/// SQLite integers.
+pub fn machine_scale(spec: &wire::MachineScale) -> Result<Normalized, Error> {
+    let limit = i64::MAX as u64;
+    if spec.max < 1 {
+        return Err(Error::invalid_at("max", "must be at least 1"));
+    }
+    if spec.max > limit {
+        return Err(Error::invalid_at("max", format!("must be at most {limit}")));
+    }
+    if spec.min > spec.max {
+        return Err(Error::invalid_at("min", "must not exceed max"));
+    }
+    Ok(Normalized::new(
+        serde_json::json!({"min": spec.min, "max": spec.max}),
+    ))
+}
+
 /// The one canonical JSON encoding (v2.md §8.7): object keys sorted by their UTF-8 bytes, no
 /// insignificant whitespace, strings escaped as `serde_json` escapes them, numbers as
 /// `serde_json` prints them. Independent of `serde_json`'s map ordering features.
