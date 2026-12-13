@@ -329,8 +329,19 @@ pub fn internal(kind: &str, spec: Value) -> Result<Value> {
 /// is named (`{"secret": name}`), never written: a value would stay in the history and show
 /// in previews.
 fn split_image(pod: &mut Map<String, Value>) -> Result<()> {
-    let Some(Value::Object(mut image)) = pod.remove("image") else {
-        return Ok(());
+    let mut image = match pod.remove("image") {
+        None => return Ok(()),
+        Some(Value::String(reference)) => {
+            pod.insert("image".into(), Value::String(reference));
+            return Ok(());
+        }
+        Some(Value::Object(image)) => image,
+        Some(_) => {
+            return Err(Error::invalid_at(
+                "image",
+                "expected an image reference string or {\"ref\": ..., \"credentials\": ...}",
+            ));
+        }
     };
     if let Some(key) = image.keys().find(|k| *k != "ref" && *k != "credentials") {
         return Err(Error::invalid_at(format!("image.{key}"), "unknown field"));
