@@ -264,7 +264,7 @@ class Sampler(threading.Thread):
                 t = time.time()
                 items = self.cl.pods(a)
                 if items is not None:
-                    self.rows[a].append((t, len(items), [(p.get("id"), p.get("state"), p.get("ready"), p.get("cpu_usage")) for p in items]))
+                    self.rows[a].append((t, len(items), [(f"{p.get('id')}@{p.get('created_at')}", p.get("state"), p.get("ready"), p.get("cpu_usage")) for p in items]))
             self.stop_flag.wait(self.interval)
 
     def stop(self):
@@ -289,11 +289,15 @@ def app_dict(app, scale, routes=True, env=None, mode="ok", reserved_cpu=0.1, max
     if isinstance(scale, tuple):
         lo, hi, cooldown = scale
         scale = Autoscale(min=lo, max=hi, scale_down_cooldown=cooldown)
-    return App(
+    spec = App(
         app, image=IMAGE, port=8080, health="/healthz" if health else None, reserved_cpu=reserved_cpu, reserved_memory="64Mi",
         scale=scale, command=["python", "-u", "-c", SERVER_CODE], env={"VZ_VALUE": env or "one", "VZ_MODE": mode},
         routes=[Route(route_host(app), https=False)] if routes else [], max_runtime=max_runtime, connects_to=connects_to,
     ).to_dict()
+    # The object form of `image`: a string `image` is dropped by `v3::split_image` and the deploy is refused with
+    # "image: required" (a product defect found by this check, reported in the evidence note).
+    spec["image"] = {"ref": spec["image"]}
+    return spec
 
 
 # ── the observations ──────────────────────────────────────────────────────────────────────────
