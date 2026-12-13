@@ -18,7 +18,7 @@ Interface for the other SDK modules (everything else here is private):
 - ``transport.close()``, ``transport.closed``, ``transport.endpoint``, ``transport.cluster_id``,
   ``transport.server_info``.
 - ``transport.mask(text, redact=())`` and ``transport.mask_error(error, redact=())``: the one
-  masking of wire values in errors (the key, its parts and caller-named secrets become ``***``).
+  masking of wire values in errors (the key, caller-named secrets and their parts become ``***``).
   Every error built here passes through it; collection code that quotes a wire field in an
   error of its own does the same (``_common.wait_until`` does it for every wait).
 - ``seg(value) -> str``: one percent-encoded path segment.
@@ -48,7 +48,7 @@ closed client raise ``TransportError``. An ``incompatible_api`` answer or handsh
 (code ``incompatible_api``) and a cluster-ID mismatch ``AuthenticationError``; after either the
 transport refuses every later call with the same error and sends nothing.
 
-The key, its parts and caller-named secret values never appear in an exception; low-level
+The key, caller-named secret values and their parts never appear in an exception; low-level
 exceptions are never chained into public ones. The SDK logs nothing.
 """
 
@@ -1353,15 +1353,10 @@ class Transport:
         )
 
     def mask(self, text: str, redact: Sequence[str] = ()) -> str:
-        """``text`` with the API key (and its parts) and every non-empty string of ``redact``
-        replaced by ``***``: plain text replacement, so any character in a secret is fine."""
-        text = self._key.redact(text)
-        for secret in redact:
-            if not isinstance(secret, str) or not secret:
-                continue
-            for value in (secret, json.dumps(secret)[1:-1], json.dumps(secret, ensure_ascii=False)[1:-1]):
-                text = text.replace(value, "***")
-        return text
+        """``text`` with the API key, every non-empty string of ``redact`` and the components of
+        each (an issued key's or join token's parts, ``_key.components``) replaced by ``***``, raw,
+        JSON-escaped or percent-encoded (``_key.mask``)."""
+        return self._key.redact(text, redact)
 
     def mask_error(self, error: ContainerAppsError, redact: Sequence[str] = ()) -> ContainerAppsError:
         """The one place an error is masked: every field of ``error`` that can carry text from the
