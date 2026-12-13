@@ -48,8 +48,8 @@ def deployment_error(deployment, state, names, timeout="90s"):
 def captured_attempts(cluster, observe):
     attempt = cluster._transport._attempt
 
-    def record(method, target, payload, idempotency_key, if_match, deadline, stream):
-        answer = attempt(method, target, payload, idempotency_key, if_match, deadline, stream)
+    def record(method, target, payload, idempotency_key, if_match, deadline, stream, *extra):
+        answer = attempt(method, target, payload, idempotency_key, if_match, deadline, stream, *extra)
         observe(method, target, idempotency_key, answer)
         return answer
 

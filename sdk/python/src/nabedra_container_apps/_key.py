@@ -15,20 +15,32 @@ from __future__ import annotations
 
 import base64
 import binascii
+import json
 import os
 import re
 import ssl
 import sys
+from collections.abc import Iterable
+from urllib.parse import quote
 
 from ._json import NotJSON, decode
 from .errors import ValidationError
 
-__all__ = ["ApiKey"]
+__all__ = ["ApiKey", "components", "mask"]
 
 _PREFIX = "nca_v1"
+_JOIN_PREFIX = "ncaj_"
+_BEARER_PREFIX = "nca_tok_"
 _B64URL = re.compile(r"[A-Za-z0-9_-]+={0,2}")
 _B64STD = re.compile(r"[A-Za-z0-9+/]+={0,2}")
 _REDACT_MIN = 8
+_MASK = "***"
+# How many times a secret can be JSON-escaped where the SDK finds it: once in the request body
+# the SDK sends, twice when a peer quotes that body as a string in its error, three times when
+# that error is itself quoted from raw response text (a proxy or wrapper reporting an upstream
+# answer). Each level escapes both ways (``\uXXXX`` and literal non-ASCII), so every mix is
+# covered.
+_ESCAPE_DEPTH = 3
 
 
 class _Sealed:
@@ -69,6 +81,82 @@ def _b64decode(text: str, *, urlsafe: bool) -> bytes | None:
         return None
 
 
+def _secret_part(part: str) -> list[str]:
+    """A base64url secret part and the hex and standard base64 of its bytes."""
+    secret = _b64decode(part, urlsafe=True)
+    return [part, secret.hex(), base64.b64encode(secret).decode("ascii")] if secret else [part]
+
+
+def components(text: str) -> list[str]:
+    """The pieces of a credential that are secret on their own, so that an echo of one piece is
+    masked like the whole: for an ``nca_v1`` key its metadata part, its secret part and the hex
+    and standard base64 of the secret bytes; for an ``ncaj_`` join token its base64url payload
+    and the bearer inside it; for a bearer ``nca_tok_<id>_<secret>`` (alone or inside a join
+    token) its secret and the hex and standard base64 of the secret bytes. Any other text has
+    none. Pieces shorter than 8 characters are left out, base64 padding is dropped."""
+    text = text.strip()
+    pieces: list[str] = []
+    bearer = text if text.startswith(_BEARER_PREFIX) else None
+    if text.startswith(_PREFIX + "."):
+        parts = text.split(".")
+        if len(parts) == 3:
+            pieces += [parts[1], *_secret_part(parts[2])]
+    elif text.startswith(_JOIN_PREFIX):
+        payload = text[len(_JOIN_PREFIX):]
+        pieces.append(payload)
+        raw = _b64decode(payload, urlsafe=True)
+        try:
+            data = decode(raw) if raw else None
+        except NotJSON:
+            data = None
+        if isinstance(data, dict) and isinstance(data.get("bearer"), str):
+            bearer = data["bearer"]
+            pieces.append(bearer)
+    if bearer is not None and bearer.startswith(_BEARER_PREFIX):
+        # The id is hex and ends at the first ``_``; the secret is base64url and may hold ``_``.
+        _, sep, secret = bearer[len(_BEARER_PREFIX):].partition("_")
+        if sep and secret:
+            pieces += _secret_part(secret)
+    pieces = [piece.rstrip("=") for piece in pieces]
+    return [piece for piece in pieces if len(piece) >= _REDACT_MIN]
+
+
+def _forms(piece: str) -> set[str]:
+    """``piece`` raw and JSON-escaped up to ``_ESCAPE_DEPTH`` times, with and without
+    ``ensure_ascii`` at each level, and the percent-encoding of each of these."""
+    level = {piece}
+    forms = set(level)
+    for _ in range(_ESCAPE_DEPTH):
+        level = {json.dumps(form, ensure_ascii=ascii_only)[1:-1] for form in level for ascii_only in (True, False)}
+        forms |= level
+    return forms | {quote(form, safe="") for form in forms}
+
+
+def mask(text: str, secrets: Iterable[object]) -> str:
+    """``text`` with every non-empty string of ``secrets`` and each of its :func:`components`
+    replaced by ``***``, raw, JSON-escaped up to ``_ESCAPE_DEPTH`` times (a body a peer quotes
+    in its error) or percent-encoded: plain text replacement, so any character in a secret is
+    fine. Longer forms go first, so a whole value is masked before the pieces inside it. A form
+    that the mask text contains is never matched, and the replacement repeats until nothing
+    changes, so masking twice changes nothing."""
+    if not text:
+        return text
+    forms: set[str] = set()
+    for secret in secrets:
+        if not isinstance(secret, str) or not secret:
+            continue
+        for piece in (secret, *components(secret)):
+            forms |= _forms(piece)
+    ordered = sorted((form for form in forms if form not in _MASK), key=len, reverse=True)
+    while True:
+        masked = text
+        for form in ordered:
+            masked = masked.replace(form, _MASK)
+        if masked == text:
+            return text
+        text = masked
+
+
 def _tls_context(cadata: str | bytes) -> ssl.SSLContext:
     """A client context that trusts only ``cadata``: TLS 1.2+, chain and host name/IP SAN
     verified, never the system store, no key log, strict X.509 where Python defaults to it."""
@@ -90,17 +178,16 @@ class ApiKey:
     - ``ca_certificate``: the metadata's CA text (PEM or base64 DER), public data.
     - :meth:`bearer`: the full key text for ``Authorization: Bearer``.
     - :meth:`tls_context`: the ``SSLContext`` that trusts only the key's CA.
-    - :meth:`redact`: removes the key, its metadata part and its secret part from a text.
+    - :meth:`redact`: removes the key, other secrets and the components of each from a text.
     """
 
-    __slots__ = ("cluster_id", "token_id", "ca_certificate", "_ctx", "_key", "_parts")
+    __slots__ = ("cluster_id", "token_id", "ca_certificate", "_ctx", "_key")
 
     cluster_id: str
     token_id: str
     ca_certificate: str
     _ctx: ssl.SSLContext
     _key: _Sealed
-    _parts: tuple[_Sealed, ...]
 
     def __init__(self) -> None:  # use ApiKey.parse
         raise TypeError("use ApiKey.parse(text)")
@@ -166,7 +253,6 @@ class ApiKey:
         key.ca_certificate = ca_text
         key._ctx = ctx
         key._key = _Sealed(text)
-        key._parts = tuple(_Sealed(p) for p in (meta_part, secret_part) if len(p) >= _REDACT_MIN)
         return key
 
     def bearer(self) -> str:
@@ -177,15 +263,10 @@ class ApiKey:
         """The client ``SSLContext`` trusting only the key's CA."""
         return self._ctx
 
-    def redact(self, text: str) -> str:
-        """``text`` with the key, its metadata part and its secret part replaced by ``***``."""
-        if not text:
-            return text
-        for sealed in (self._key, *self._parts):
-            value = sealed.reveal()
-            if value in text:
-                text = text.replace(value, "***")
-        return text
+    def redact(self, text: str, others: Iterable[object] = ()) -> str:
+        """``text`` with the key, every string of ``others`` and the components of each
+        (:func:`mask`) replaced by ``***``."""
+        return mask(text, (self._key.reveal(), *others))
 
     def __repr__(self) -> str:
         return "ApiKey(<redacted>)"

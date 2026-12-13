@@ -1,0 +1,51 @@
+Traceback (most recent call last):
+  File "/home/dev/nca120p/pyv002c/docs/testing/1.2.0/sdk/python/helpers/security/PYV-002-v2.py", line 174, in <module>
+    main()
+  File "/home/dev/nca120p/pyv002c/docs/testing/1.2.0/sdk/python/helpers/security/PYV-002-v2.py", line 147, in main
+    client.deploy(app)
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/cluster.py", line 49, in checked
+    return method(self, *resources, **options)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/cluster.py", line 219, in deploy
+    data = self._transport.request("POST", "/v3/deploy", body, write="repeatable", redact=redact)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/_transport.py", line 962, in request
+    return self.exchange(
+           ^^^^^^^^^^^^^^
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/_transport.py", line 996, in exchange
+    self._ensure_handshake(call_deadline)
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/_transport.py", line 1427, in _ensure_handshake
+    answer = self._call("GET", "/v3/info", "/v3/info", None, None, None, (), call_deadline, stream=False)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/_transport.py", line 1265, in _call
+    answer = self._attempt(method, target, payload, key, if_match, deadline, stream, redact)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: main.<locals>.traced() takes 7 positional arguments but 8 were given
+v2 py3.11 exit 1
+Traceback (most recent call last):
+  File "/home/dev/nca120p/pyv002c/docs/testing/1.2.0/sdk/python/helpers/security/PYV-002-v2.py", line 174, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/nca120p/pyv002c/docs/testing/1.2.0/sdk/python/helpers/security/PYV-002-v2.py", line 147, in main
+    client.deploy(app)
+    ~~~~~~~~~~~~~^^^^^
+  File "/home/dev/p322tmp/venv3.14/lib/python3.14/site-packages/nabedra_container_apps/cluster.py", line 49, in checked
+    return method(self, *resources, **options)
+  File "/home/dev/p322tmp/venv3.14/lib/python3.14/site-packages/nabedra_container_apps/cluster.py", line 219, in deploy
+    data = self._transport.request("POST", "/v3/deploy", body, write="repeatable", redact=redact)
+  File "/home/dev/p322tmp/venv3.14/lib/python3.14/site-packages/nabedra_container_apps/_transport.py", line 962, in request
+    return self.exchange(
+           ~~~~~~~~~~~~~^
+        method, path, body, query=query, write=write, if_match=if_match, redact=redact, budget=budget
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ).data
+    ^
+  File "/home/dev/p322tmp/venv3.14/lib/python3.14/site-packages/nabedra_container_apps/_transport.py", line 996, in exchange
+    self._ensure_handshake(call_deadline)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/home/dev/p322tmp/venv3.14/lib/python3.14/site-packages/nabedra_container_apps/_transport.py", line 1427, in _ensure_handshake
+    answer = self._call("GET", "/v3/info", "/v3/info", None, None, None, (), call_deadline, stream=False)
+  File "/home/dev/p322tmp/venv3.14/lib/python3.14/site-packages/nabedra_container_apps/_transport.py", line 1265, in _call
+    answer = self._attempt(method, target, payload, key, if_match, deadline, stream, redact)
+TypeError: main.<locals>.traced() takes 7 positional arguments but 8 were given
+v2 py3.14 exit 1

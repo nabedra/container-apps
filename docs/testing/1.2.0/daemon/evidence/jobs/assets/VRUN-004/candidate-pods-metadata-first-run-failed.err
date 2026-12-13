@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "/home/dev/nca120p/vrun004/docs/testing/1.2.0/daemon/helpers/jobs/VRUN-004/pods_metadata.py", line 247, in main
+    daemon_nft_rule=rules)
+      ^^^^^^^^^^^^^^^^^^^^
+AssertionError: ([], {'m1': ([], ['236016edc325-http', '236016edc325-tcp']), 'm2': ([], ['5b172e1a39bc-http', '5b172e1a39bc-tcp']), 'm4': ([], ['89789015dd34-http', '89789015dd34-tcp'])})
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/dev/nca120p/vrun004/docs/testing/1.2.0/daemon/helpers/jobs/VRUN-004/pods_metadata.py", line 272, in <module>
+    cluster.close()
+    ^^
+  File "/home/dev/nca120p/vrun004/docs/testing/1.2.0/daemon/helpers/jobs/VRUN-004/pods_metadata.py", line 263, in main
+    for node in PINNED:
+        ^^^^^^^^^^^^^^^
+  File "/home/dev/nca120p/vrun004/docs/testing/1.2.0/daemon/helpers/storage/VVOL-003/callbacks.py", line 41, in poll
+    raise AssertionError(f"condition did not settle within {seconds}s")
+AssertionError: condition did not settle within 60s

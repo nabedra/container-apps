@@ -1,0 +1,83 @@
+{"candidate": "1170c46df4c6724979154f4522f9a6384de7c53dc5f516784ac677060cb84153", "check": "fixture", "image": "172.31.209.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f", "observed_at": "2026-12-13 13:19:26.244875+00:00", "package": "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/__init__.py", "prefix": "nca-p322", "sdk": "1.2.0", "subnet": "172.31.209"}
+{"check": "cluster", "observed_at": "2026-12-13 13:19:26.252229+00:00", "status": {"app_count": 0, "id": "3cb35260-7faf-4350-81f7-b93b90b9bdad", "leader_id": "0000000000000001", "machine_count": 4, "name": "nca-p322", "pod_count": 0, "quorum_available": true, "revision": 49, "voter_ids": ["0000000000000001", "0000000000000002", "0000000000000004"]}}
+{"apps": [{"desired_pods": 3, "expires_at": null, "generation": 2, "id": "pyv5-419dc14a-service", "max_runtime": null, "message": "pod pyv5-419dc14a-service:0:179 is crash-looping: container exited with code 17 (3 exits)", "pending_pods": 0, "ready_pods": 3, "reason": null, "revision": 51, "running_pods": 4, "started_at": "2026-12-13 13:19:27.178000+00:00", "state": "failed", "stopped": false}], "check": "deployment error", "id": "d-50", "observed_at": "2026-12-13 13:19:39.361047+00:00", "seconds": 11.031882318002317, "state": "failed"}
+{"check": "failed successor kept previous three replicas serving", "id": "d-50", "observed_at": "2026-12-13 13:19:39.365693+00:00", "old_generation": 1, "pods": ["pyv5-419dc14a-service:0:165", "pyv5-419dc14a-service:1:165", "pyv5-419dc14a-service:2:165"]}
+{"check": "never-ready app commit", "commit_seconds": 0.01830195899674436, "id": "d-51", "observed_at": "2026-12-13 13:19:39.388508+00:00", "status": {"apps": [{"desired_pods": 1, "expires_at": null, "generation": 1, "id": "pyv5-419dc14a-never-ready", "max_runtime": null, "message": "pod pyv5-419dc14a-never-ready:0:pending: no eligible machine satisfies required labels pyv005-unavailable=pyv5-419dc14a-never-ready (no machine has room: needs 0.08 CPU, 32Mi memory, 0 disk)", "pending_pods": 1, "ready_pods": 0, "reason": null, "revision": 52, "running_pods": 0, "started_at": null, "state": "pending", "stopped": false}], "id": "d-51", "message": "pod pyv5-419dc14a-never-ready:0:pending: no eligible machine satisfies required labels pyv005-unavailable=pyv5-419dc14a-never-ready (no machine has room: needs 0.08 CPU, 32Mi memory, 0 disk)", "revision": 52, "state": "pending"}}
+{"apps": [{"desired_pods": 1, "expires_at": null, "generation": 1, "id": "pyv5-419dc14a-timed", "max_runtime": null, "message": null, "pending_pods": 0, "ready_pods": 0, "reason": null, "revision": 54, "running_pods": 1, "started_at": null, "state": "rolling_out", "stopped": false}], "check": "deployment error", "id": "d-52", "observed_at": "2026-12-13 13:19:40.446024+00:00", "seconds": 1.0025393300020369, "state": "timeout"}
+{"check": "delayed commit and unchanged generation ready after caller timeout", "commit_seconds": 0.017867385999124963, "id": "d-52", "no_op": "d-53", "observed_at": "2026-12-13 13:20:11.525332+00:00", "state": {"apps": [{"desired_pods": 1, "expires_at": null, "generation": 1, "id": "pyv5-419dc14a-timed", "max_runtime": null, "message": null, "pending_pods": 0, "ready_pods": 1, "reason": null, "revision": 54, "running_pods": 1, "started_at": "2026-12-13 13:19:40.680000+00:00", "state": "ready", "stopped": false}], "id": "d-52", "message": null, "revision": 54, "state": "ready"}}
+{"apps": [{"desired_pods": 1, "expires_at": null, "generation": 1, "id": "pyv5-419dc14a-sup", "max_runtime": null, "message": null, "pending_pods": 0, "ready_pods": 1, "reason": null, "revision": 56, "running_pods": 1, "started_at": "2026-12-13 13:20:12.119000+00:00", "state": "ready", "stopped": false}], "check": "deployment error", "id": "d-54", "observed_at": "2026-12-13 13:20:13.567519+00:00", "seconds": 0.0014476860014838167, "state": "superseded"}
+{"check": "current app status polling control failed deployment oracle", "control_state": "ready", "new": "d-55", "observed_at": "2026-12-13 13:20:13.570806+00:00", "old": "d-54", "old_status": {"apps": [{"desired_pods": 1, "expires_at": null, "generation": 1, "id": "pyv5-419dc14a-sup", "max_runtime": null, "message": "pod pyv5-419dc14a-sup:0:pending: waiting to be placed on a machine", "pending_pods": 1, "ready_pods": 0, "reason": null, "revision": 55, "running_pods": 0, "started_at": null, "state": "pending", "stopped": false}], "id": "d-54", "message": "pod pyv5-419dc14a-sup:0:pending: waiting to be placed on a machine", "revision": 55, "state": "pending"}, "successor": {"apps": [{"desired_pods": 1, "expires_at": null, "generation": 2, "id": "pyv5-419dc14a-sup", "max_runtime": null, "message": null, "pending_pods": 0, "ready_pods": 1, "reason": null, "revision": 56, "running_pods": 1, "started_at": "2026-12-13 13:20:12.119000+00:00", "state": "ready", "stopped": false}], "id": "d-55", "message": null, "revision": 56, "state": "ready"}}
+{"apps": [{"desired_pods": 1, "expires_at": null, "generation": 1, "id": "pyv5-419dc14a-stop", "max_runtime": null, "message": "app activation stopped", "pending_pods": 0, "ready_pods": 0, "reason": null, "revision": 57, "running_pods": 0, "started_at": "2026-12-13 13:20:14.751000+00:00", "state": "stopped", "stopped": true}], "check": "deployment error", "id": "d-56", "observed_at": "2026-12-13 13:20:15.604807+00:00", "seconds": 2.0133624269983557, "state": "stopped"}
+{"apps": [{"desired_pods": 1, "expires_at": null, "generation": 1, "id": "pyv5-419dc14a-stop", "max_runtime": null, "message": "app activation stopped", "pending_pods": 0, "ready_pods": 1, "reason": null, "revision": 57, "running_pods": 1, "started_at": "2026-12-13 13:20:17.772000+00:00", "state": "stopped", "stopped": false}], "check": "deployment error", "id": "d-56", "observed_at": "2026-12-13 13:20:47.935289+00:00", "seconds": 0.0014917619992047548, "state": "stopped"}
+{"apps": [{"desired_pods": 1, "expires_at": null, "generation": 1, "id": "pyv5-419dc14a-bad", "max_runtime": null, "message": "pod pyv5-419dc14a-bad:0:256 is crash-looping: container exited with code 17 (3 exits)", "pending_pods": 0, "ready_pods": 0, "reason": null, "revision": 58, "running_pods": 1, "started_at": "2026-12-13 13:20:48.816000+00:00", "state": "failed", "stopped": false}, {"desired_pods": 1, "expires_at": null, "generation": 1, "id": "pyv5-419dc14a-good", "max_runtime": null, "message": null, "pending_pods": 0, "ready_pods": 1, "reason": null, "revision": 58, "running_pods": 1, "started_at": "2026-12-13 13:20:48.813000+00:00", "state": "rolling_out", "stopped": false}], "check": "deployment error", "id": "d-57", "observed_at": "2026-12-13 13:20:54.978075+00:00", "seconds": 7.0236935619977885, "state": "failed"}
+{"check": "mixed batch localizes the failed app", "commit_seconds": 0.01889587999903597, "failed": "pyv5-419dc14a-bad", "good": "pyv5-419dc14a-good", "id": "d-57", "observed_at": "2026-12-13 13:21:08.028468+00:00", "result": "d-58"}
+{"changes": ["job", "webhook", "prices"], "check": "job, webhook and sheet ready at commit", "id": "d-59", "observed_at": "2026-12-13 13:21:08.146420+00:00", "revision": 66, "runs": 0}
+{"check": "result", "failures": ["revisions", "job", "server_errors"], "observed_at": "2026-12-13 13:21:08.248516+00:00"}
+--- stderr (tracebacks) ---
+Traceback (most recent call last):
+  File "/home/dev/nca120p/pyv002c/docs/testing/1.2.0/sdk/python/helpers/pyv005_live.py", line 372, in main
+    run(cluster, name)
+  File "/home/dev/nca120p/pyv002c/docs/testing/1.2.0/sdk/python/helpers/pyv005_live.py", line 82, in revisions
+    changed(*(app(name, scale=0) for name in names))
+  File "/home/dev/nca120p/pyv002c/docs/testing/1.2.0/sdk/python/helpers/pyv005_live.py", line 70, in changed
+    receipt = cluster.deploy(*resources)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/cluster.py", line 49, in checked
+    return method(self, *resources, **options)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/cluster.py", line 219, in deploy
+    data = self._transport.request("POST", "/v3/deploy", body, write="repeatable", redact=redact)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/_transport.py", line 962, in request
+    return self.exchange(
+           ^^^^^^^^^^^^^^
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/_transport.py", line 997, in exchange
+    answer = self._call(method, path, target, payload, write, if_match, tuple(redact), call_deadline, stream=False)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/_transport.py", line 1265, in _call
+    answer = self._attempt(method, target, payload, key, if_match, deadline, stream, redact)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: captured_attempts.<locals>.record() takes 7 positional arguments but 8 were given
+Traceback (most recent call last):
+  File "/home/dev/nca120p/pyv002c/docs/testing/1.2.0/sdk/python/helpers/pyv005_live.py", line 372, in main
+    run(cluster, name)
+  File "/home/dev/nca120p/pyv002c/docs/testing/1.2.0/sdk/python/helpers/pyv005_live.py", line 263, in job
+    run = cluster.jobs.run(name)
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/_jobs.py", line 149, in run
+    data = self._transport.request("POST", _job_path(job_id, "/runs"), {}, write="non_repeatable")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/_transport.py", line 962, in request
+    return self.exchange(
+           ^^^^^^^^^^^^^^
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/_transport.py", line 997, in exchange
+    answer = self._call(method, path, target, payload, write, if_match, tuple(redact), call_deadline, stream=False)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/_transport.py", line 1265, in _call
+    answer = self._attempt(method, target, payload, key, if_match, deadline, stream, redact)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: captured_attempts.<locals>.record() takes 7 positional arguments but 8 were given
+Traceback (most recent call last):
+  File "/home/dev/nca120p/pyv002c/docs/testing/1.2.0/sdk/python/helpers/pyv005_live.py", line 372, in main
+    run(cluster, name)
+  File "/home/dev/nca120p/pyv002c/docs/testing/1.2.0/sdk/python/helpers/pyv005_live.py", line 320, in server_errors
+    compare(limited, errors.ForbiddenError, "POST", f"apps/{name}:set-max-runtime",
+  File "/home/dev/nca120p/pyv002c/docs/testing/1.2.0/sdk/python/helpers/pyv005_live.py", line 301, in compare
+    call()
+  File "/home/dev/nca120p/pyv002c/docs/testing/1.2.0/sdk/python/helpers/pyv005_live.py", line 321, in <lambda>
+    lambda: limited.apps.set_max_runtime(name, "1s"),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/_apps.py", line 83, in set_max_runtime
+    self._transport.request("POST", _path(app_id, ":set-max-runtime"), body, write="repeatable")
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/_transport.py", line 962, in request
+    return self.exchange(
+           ^^^^^^^^^^^^^^
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/_transport.py", line 996, in exchange
+    self._ensure_handshake(call_deadline)
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/_transport.py", line 1427, in _ensure_handshake
+    answer = self._call("GET", "/v3/info", "/v3/info", None, None, None, (), call_deadline, stream=False)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/p322tmp/venv3.11/lib/python3.11/site-packages/nabedra_container_apps/_transport.py", line 1265, in _call
+    answer = self._attempt(method, target, payload, key, if_match, deadline, stream, redact)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: captured_attempts.<locals>.record() takes 7 positional arguments but 8 were given

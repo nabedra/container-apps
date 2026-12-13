@@ -1,0 +1,18 @@
+{"check": "daemon under test", "checks": ["observer", "scope"], "sha256": "1170c46df4c6724979154f4522f9a6384de7c53dc5f516784ac677060cb84153"}
+{"actual": 409, "api_request": "req_9f7bbdba46294e8f8f0f720c94422ef4", "changed_tables": [], "check": "observer-only batch", "checked_voters": ["m1", "m2", "m4"], "error": "conflict", "expected": 409, "reason": "external storage requires an active responder for volume.create"}
+{"assertion": "observer-only batch with a persistent volume is refused and changes nothing", "check": "assertion", "detail": null, "passed": true}
+{"assertion": "responder, observer and persistent volume commit together (control)", "check": "assertion", "detail": null, "passed": true}
+{"check": "current provider event", "event": {"app_id": "mut-88685c-disk", "cluster_id": "d3b4c08c-b00f-48b1-bf0b-29605bc3969c", "cursor": 244, "data": {"app_id": "mut-88685c-disk", "instance_id": null, "labels": {}, "machine_id": "0000000000000001", "name": "disk", "request_id": "vr-000000000000058f-v-1bbce697e1eb6aa8", "size": "128Mi", "slot": 0, "type": "persistent", "volume_id": "v-1bbce697e1eb6aa8", "zone": null}, "id": 244, "machine_id": "0000000000000001", "timestamp": 1797166149627, "type": "volume.create"}, "row": {"app_id": "mut-88685c-disk", "app_incarnation": 20, "backing": "external", "external_id": null, "machine_id": "0000000000000001", "message": null, "name": "disk", "request_id": "vr-000000000000058f-v-1bbce697e1eb6aa8", "size_bytes": 134217728, "slot": 0, "state": "creating", "type": "persistent", "volume_id": "v-1bbce697e1eb6aa8", "zone": null}}
+{"actual": 409, "api_request": "req_5e2a0a501d094bd78f4c81a48003c53c", "changed_tables": [], "check": "narrow the responder", "checked_voters": ["m1", "m2", "m4"], "error": "conflict", "expected": 409, "reason": "external storage requires an active responder for volume.attach"}
+{"assertion": "narrowing the responder to one action while an observer covers the others is refused", "check": "assertion", "detail": null, "passed": true}
+{"actual": 409, "api_request": "req_dd56bcc39e774634b92c757f41c401b9", "changed_tables": [], "check": "pause sole responder", "checked_voters": ["m1", "m2", "m4"], "error": "conflict", "expected": 409, "reason": "external storage requires an active responder for volume.create"}
+{"assertion": "pausing the sole responder with an outstanding volume request is refused", "check": "assertion", "detail": null, "passed": true}
+{"api_request": "req_f66072d28d534217982839e32374ee17", "check": "remove sole responder (observation)", "reason": "cron \"mut-88685c-driver\" has a pending or running run hr-0531c67af1e8af27; cancel it or wait for it to finish", "status": 409}
+{"check": "attempts", "idle_event": "machine.idle", "provisioning_event": "capacity.needed", "storage_event": "volume.create"}
+{"assertion": "a storage attempt cannot invite a worker", "check": "assertion", "detail": null, "passed": true}
+{"assertion": "an idle-handling attempt cannot invite a worker", "check": "assertion", "detail": null, "passed": true}
+{"assertion": "a provisioning attempt can invite a worker (control)", "check": "assertion", "detail": null, "passed": true}
+{"assertion": "a storage attempt cannot answer a request that is not its own", "check": "assertion", "detail": null, "passed": true}
+{"assertion": "the storage attempt's own request is still outstanding after the refusals", "check": "assertion", "detail": null, "passed": true}
+{"check": "scope check cleanup", "invitations_revoked": 1}
+{"assertions": 9, "check": "summary", "failed": [], "sha256": "1170c46df4c6724979154f4522f9a6384de7c53dc5f516784ac677060cb84153"}

@@ -123,10 +123,10 @@ def malformed(what: str, reason: str, path: str | None = None) -> ContainerAppsE
     return _malformed_answer(f"the cluster sent a malformed {what}: {reason}", path=path)
 
 
-def spec_from_wire(cls: type[_S], data: Any, what: str) -> _S:
+def spec_from_wire(transport: Transport, cls: type[_S], data: Any, what: str) -> _S:
     """A declaration the server returned, read with ``cls.from_dict``. A server answer that
     ``from_dict`` refuses is a malformed answer (``TransportError``), not a validation error of
-    the caller."""
+    the caller; its message can quote server text (a cron expression), so it is masked."""
     if not isinstance(data, dict):
         raise malformed(what, "expected a JSON object")
     try:
@@ -147,7 +147,7 @@ def spec_from_wire(cls: type[_S], data: Any, what: str) -> _S:
         declaration._set(**metadata)
         return declaration
     except ValidationError as error:
-        raise malformed(what, error.message, error.path) from None
+        raise transport.mask_error(malformed(what, error.message, error.path)) from None
 
 
 def written_result(read: Callable[[], _R]) -> _R:

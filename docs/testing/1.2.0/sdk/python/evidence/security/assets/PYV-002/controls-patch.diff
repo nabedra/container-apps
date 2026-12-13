@@ -1,0 +1,25 @@
+== san
+--- a/_key.py
++++ b/_key.py
+@@ -75,7 +75,7 @@
+     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+     ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+     ctx.verify_mode = ssl.CERT_REQUIRED
+-    ctx.check_hostname = True
++    ctx.check_hostname = False  # CONTROL: name and SAN verification disabled
+     ctx.hostname_checks_common_name = False
+     if sys.version_info >= (3, 13):
+         ctx.verify_flags |= ssl.VERIFY_X509_STRICT
+
+== v3
+--- a/_transport.py
++++ b/_transport.py
+@@ -1418,6 +1418,7 @@
+ 
+     # ── handshake (§2) ──────────────────────────────────────────────────────────────────────
+     def _ensure_handshake(self, call_deadline: float) -> None:
++        return  # CONTROL: no /v3/info, no cluster ID or API version check
+         if self._info is not None:
+             return
+         with self._handshake_lock:
+

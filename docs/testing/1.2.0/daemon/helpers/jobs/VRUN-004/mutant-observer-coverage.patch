@@ -1,0 +1,32 @@
+--- a/daemon/src/state/responders.rs	2026-12-13 13:25:42.762735066 +0100
++++ b/daemon/src/state/responders.rs	2026-12-13 13:25:42.745907387 +0100
+@@ -186,7 +186,7 @@
+     )?;
+     if external {
+         for action in ACTIONS.into_iter().filter(|a| family(a) == "volume") {
+-            if !owners.get(action).is_some_and(|(_, _, paused)| !paused) {
++            if !owners.get(action).is_some_and(|(_, _, paused)| !paused) && !observed(c, action)? {
+                 return Err(Error::conflict(format!(
+                     "external storage requires an active responder for {action}"
+                 )));
+@@ -208,3 +208,20 @@
+     }
+     Ok(())
+ }
++
++/// Control mutation: a subscriber that is not designated counts as coverage.
++fn observed(c: &Connection, action: &str) -> Result<bool> {
++    let mut statement = c.prepare_cached(
++        "SELECT json_object('events', json_extract(declared,'$.events'),
++                            'on', json_extract(declared,'$.on'))
++         FROM decl WHERE COALESCE(json_extract(declared,'$.infrastructure'),0)<>1",
++    )?;
++    let mut rows = statement.query([])?;
++    while let Some(row) = rows.next()? {
++        let spec: Value = serde_json::from_str(&row.get::<_, String>(0)?)?;
++        if actions(&spec).any(|a| a == action) {
++            return Ok(true);
++        }
++    }
++    Ok(false)
++}

@@ -1,0 +1,8 @@
+{"check": "control canary", "fingerprint": "073207", "length": 20}
+{"check": "needles", "count": 60, "credentials": ["authority failover attempt 3", "clean exit attempt 4", "crash attempt 1", "roles matrix keys", "synthetic control canary", "timeout kill attempt 2", "worker invitation of attempt 1"]}
+{"check": "surfaces", "events": 393, "run_log_reads": 56, "runs": 82, "sizes": {"API errors": 1186350, "API reads": 81039, "daemon logs": 1836914, "events": 124758, "run logs": 195, "webhook deliveries": 101574}}
+{"check": "synthetic control found on", "missing": [], "surfaces": ["API errors", "API reads", "daemon logs", "events", "run logs", "webhook deliveries"]}
+{"check": "printed attempt key found verbatim on", "where": {}}
+{"check": "real credentials with a hit outside the control", "credentials_scanned": 6, "hits": {}}
+{"check": "printed attempt key as stored in the run log", "lines": ["LEAK-CONTROL [redacted API key]"], "redacted_by_daemon": true}
+{"check": "summary", "credentials_with_hits_outside_controls": 0, "printed_key_redacted_and_absent_everywhere": true, "scanner_control_found_on_every_channel": true}

@@ -1,0 +1,51 @@
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-1.1-peer-1 -> after-1.1-peer-2
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-1.1-peer-2 -> after-1.1-peer-3
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-expired-controller -> after-replay-1
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-expired-worker -> after-expired-controller
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-join-version-1 -> after-join-version-2
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-join-version-2 -> after-join-version-3
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-join-version-3 -> after-join-version-4
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-join-version-4 -> after-join-version-5
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-join-version-5 -> after-1.1-peer-1
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-replay-1 -> after-replay-2
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-replay-2 -> after-replay-3
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-role-control -> after-join-version-1
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-wrong-role-1 -> after-wrong-role-2
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-wrong-role-2 -> after-wrong-role-3
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-wrong-role-3 -> after-wrong-role-4
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-wrong-role-4 -> after-wrong-role-5
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-wrong-role-5 -> after-wrong-role-6
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-wrong-role-6 -> after-wrong-role-7
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-wrong-role-7 -> after-wrong-role-8
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  after-wrong-role-8 -> after-role-control
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  expired-before -> expired-pre
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  expired-pre -> after-expired-worker
+same cluster ID, voters and machines before and after: True
+ok  pre-kill -> post-kill
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  versions-before -> versions-after
+unchanged membership, invite uses and declarations on m1 m2 m4 (CLI and API): True
+ok  wrong-role-before -> after-wrong-role-1
+chain comparisons rechecked: all unchanged

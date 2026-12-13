@@ -29,11 +29,11 @@ class WebhookCollection:
     def list(self) -> builtins.list[Webhook]:
         """Every webhook, as its stored declaration."""
         items = self._transport.paginate("/v3/webhooks")
-        return items_of(items, lambda item, path: spec_from_wire(Webhook, item, f"Webhook ({path})"))
+        return items_of(items, lambda item, path: spec_from_wire(self._transport, Webhook, item, f"Webhook ({path})"))
 
     def get(self, id: str) -> Webhook:
         """The webhook's stored declaration. Raises ``NotFoundError`` when absent."""
-        return spec_from_wire(Webhook, self._transport.request("GET", _path(id)), "Webhook")
+        return spec_from_wire(self._transport, Webhook, self._transport.request("GET", _path(id)), "Webhook")
 
     def remove(self, id: str, *, if_version: int | None = None) -> None:
         """Removes the webhook (idempotent for a missing one)."""

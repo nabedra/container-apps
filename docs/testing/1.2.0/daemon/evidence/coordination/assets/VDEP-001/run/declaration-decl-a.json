@@ -1,0 +1,25 @@
+{
+  "command": null,
+  "connects_to": [],
+  "env": {},
+  "files": {},
+  "health": null,
+  "id": "decl-a",
+  "image": "172.31.201.29:5000/live/busybox:stable",
+  "labels": {
+    "owner": "vdep001"
+  },
+  "max_cpu": null,
+  "max_memory": null,
+  "max_runtime": null,
+  "metrics_port": null,
+  "port": 8080,
+  "requires": {},
+  "reserved_cpu": 0.25,
+  "reserved_memory": 268435456,
+  "routes": [],
+  "scale": 0,
+  "stop_timeout": 30000,
+  "version": 1,
+  "volumes": {}
+}

@@ -8,7 +8,7 @@ and conversion uses the daemon. Compare both component hashes in those cases.
 | Component | Files | SHA-256 of source manifest |
 |---|---:|---|
 | Daemon and CLI | 152 | `2a52c95e64447a62032cffc9a72c999ad73ecfd264857fa4654dcb6cc87ed5a1` |
-| Python distribution | 28 | `4ecbf31647ea13d35e32130ddde3d6ba1fa27c181e65cf7617ddb6600df2b270` |
+| Python distribution | 28 | `6a1ebe1c04c60193b05909af28aa6d2ff37f449ecbfc729626850e713cd8ff26` |
 | AWS responder | 3 | `b5b4e00a862c6eb97d89ac367dbef4126907f6eb688c3a321615f585dfa0cf66` |
 | Offline conversion driver | 1 | `491ead95909d57473ad6dbd8fa720b01a8a71f0c58f6baaaaaeb883f417494ec` |
 
@@ -24,6 +24,8 @@ Cluster status reads settings and counts in a single transaction. It uses the
 rollout pending-slot calculation without evaluating health for every app.
 Ingress uses cached Caddy and CoreDNS images when present. Resolver startup
 failures return to the network loop so new service records can still propagate.
+The Python client masks the parts of issued credentials and secret values that a
+peer echoes in nested JSON in its errors.
 
 A pass on an earlier build still needs confirmation on the final release artifacts
 before publication. The [frozen review](LAUNCH.md) remains in force.
@@ -33,12 +35,16 @@ before publication. The [frozen review](LAUNCH.md) remains in force.
 | Artifact | SHA-256 |
 |---|---|
 | Linux x86-64 release binary | `1170c46df4c6724979154f4522f9a6384de7c53dc5f516784ac677060cb84153` |
-| [Python wheel](sdk/python/evidence/compatibility/PYV-001.md) | `982ab3feca58d92a6065e3f18c5a1c32c232dd1f70db0e364f89dbcb4adfaf7c` |
-| [Python source distribution](sdk/python/evidence/compatibility/PYV-001.md) | `18b18ef54c4274b5fcfd5941f0fe6b87feb013c73ce84001fb24a7505cbb042a` |
+| [Python wheel](sdk/python/evidence/compatibility/PYV-001.md) | `235df2132f4bb7656bbfe0f059f8bcd294de028d3f59fe09822fc93f6f855539` |
+| [Python source distribution](sdk/python/evidence/compatibility/PYV-001.md) | `4d78816458c8593adf85a4042ad595a8015a5fa6b280836649fce497db48ab21` |
 | [AWS responder local image ID](daemon/evidence/storage/VVOL-004.md) | `c80ae466998e5ff8a0379009b9500352799b85598cd1859905906146cd554a7f` |
 
 These are local build identities. Publication remains blocked. The Linux executable,
 wheel, source archive and `SHA256SUMS` are staged locally in `target/1.2.0/`.
+The wheel and source archive were rebuilt on 2026-12-13 from `032a2918` after the two
+masking fixes for PYV-003. PYV-001 to PYV-005 were exercised on them, and PYV-006
+without its three-hour real-time case. The earlier wheel `982ab3fe…` is the one the
+older SDK observations name.
 The [latency report](daemon/evidence/performance/VPERF-001.md) identifies the
 executable held fixed for each set of pairs. The
 [supplemental deploy measurements](daemon/evidence/coordination/VDEP-002.md)
@@ -46,16 +52,11 @@ exercise the preceding `7c75af8` build separately. The manual `review-v3` CI sui
 
 ## Release decision
 
-**Hold the public beta.** The ledgers record 26 passes across 37 frozen checks. One performance check failed, nine checks have partial evidence and the live AWS rehearsal is blocked. Run `python docs/testing/1.2.0/check.py --release` to list the outstanding IDs. The binary release workflow runs the same check for `v1.2.0`.
+**Hold the public beta.** The ledgers record 33 passes across 37 frozen checks. One performance check failed, two checks have partial evidence and the live AWS rehearsal is blocked. VDEP-001, VDEP-005, VDEP-006, VPOD-003, VRUN-004, PYV-002 and PYV-003 passed on 2026-12-13 on the release binary and the rebuilt wheel listed above. Run `python docs/testing/1.2.0/check.py --release` to list the outstanding IDs. The binary release workflow runs the same check for `v1.2.0`.
 
 | Unresolved checks | Evidence still needed |
 |---|---|
 | [VPERF-001](daemon/evidence/performance/VPERF-001.md) | All five pairs completed. Leader app reads exceeded the 10% limit at 3.886 ms against 3.448 ms. The other eleven operations met the limit. |
-| [VDEP-001](daemon/evidence/coordination/VDEP-001.md) | Enrollment limits and rejection of an incompatible 1.1 peer. |
-| [VDEP-005](daemon/evidence/coordination/VDEP-005.md), [VRUN-004](daemon/evidence/jobs/VRUN-004.md) | Complete role, route and responder authority coverage, including verification of revocation timing. |
-| [VDEP-006](daemon/evidence/coordination/VDEP-006.md), [PYV-003](sdk/python/evidence/security/PYV-003.md) | Full live diagnostic redaction checks including populated journals, SDK output, file cleanup and recovery. |
-| [PYV-002](sdk/python/evidence/security/PYV-002.md) | Live compatibility, identity and transport verification across first use and reconnects. |
-| [VPOD-003](daemon/evidence/resource_management/VPOD-003.md) | Five memory pressure trials on a dedicated host with its own kernel. |
 | [VVOL-001](daemon/evidence/storage/VVOL-001.md), [VVOL-002](daemon/evidence/storage/VVOL-002.md) | Shared NFS, independent host failure and writer fencing, retained-data accounting, disposal failure and control cases. |
 | [VVOL-004](daemon/evidence/storage/VVOL-004.md) | The provider rehearsal remains local by request. Live EC2, EBS and EFS evidence is required before publication. |
 

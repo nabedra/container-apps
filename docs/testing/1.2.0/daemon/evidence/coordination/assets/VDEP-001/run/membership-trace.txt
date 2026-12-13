@@ -1,0 +1,32 @@
+after-init m1 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001 leader 0000000000000001 quorum True machines 1
+after-init m2 unreachable
+after-init m4 unreachable
+after-init raft roles (machines on m1): 1=controller/leader
+after-m2 m1 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001 leader 0000000000000001 quorum True machines 2
+after-m2 m2 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001 leader 0000000000000001 quorum True machines 1
+after-m2 m4 unreachable
+after-m2 raft roles (machines on m1): 1=controller/leader 2=controller/learner
+after-m3 m1 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001 leader 0000000000000001 quorum True machines 3
+after-m3 m2 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001 leader 0000000000000001 quorum True machines 3
+after-m3 m4 unreachable
+after-m3 raft roles (machines on m1): 1=controller/leader 2=controller/learner 3=worker/None
+after-m4 m1 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001,0000000000000002,0000000000000004 leader 0000000000000001 quorum True machines 4
+after-m4 m2 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001,0000000000000002,0000000000000004 leader 0000000000000001 quorum True machines 4
+after-m4 m4 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001,0000000000000002,0000000000000004 leader 0000000000000001 quorum True machines 4
+after-m4 raft roles (machines on m1): 1=controller/leader 2=controller/follower 3=worker/None 4=controller/follower
+after-failover m1 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001,0000000000000002,0000000000000004 leader 0000000000000004 quorum True machines 4
+after-failover m2 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001,0000000000000002,0000000000000004 leader 0000000000000004 quorum True machines 4
+after-failover m4 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001,0000000000000002,0000000000000004 leader 0000000000000004 quorum True machines 4
+after-failover raft roles (machines on m1): 1=controller/follower 2=controller/follower 3=worker/None 4=controller/leader
+before-kill m1 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001,0000000000000002,0000000000000004 leader 0000000000000004 quorum True machines 4
+before-kill m2 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001,0000000000000002,0000000000000004 leader 0000000000000004 quorum True machines 4
+before-kill m4 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001,0000000000000002,0000000000000004 leader 0000000000000004 quorum True machines 4
+before-kill raft roles (machines on m1): 1=controller/follower 2=controller/follower 3=worker/None 4=controller/leader
+after-kill-restart m1 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001,0000000000000002,0000000000000004 leader 0000000000000001 quorum True machines 4
+after-kill-restart m2 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001,0000000000000002,0000000000000004 leader 0000000000000001 quorum True machines 4
+after-kill-restart m4 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001,0000000000000002,0000000000000004 leader 0000000000000001 quorum True machines 4
+after-kill-restart raft roles (machines on m1): 1=controller/leader 2=controller/follower 3=worker/None 4=controller/follower
+after-controls m1 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001,0000000000000002,0000000000000004 leader 0000000000000001 quorum True machines 6
+after-controls m2 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001,0000000000000002,0000000000000004 leader 0000000000000001 quorum True machines 6
+after-controls m4 id 257eb3d1-d85e-4bb4-a95b-c8f306ee7655 voters 0000000000000001,0000000000000002,0000000000000004 leader 0000000000000001 quorum True machines 6
+after-controls raft roles (machines on m1): 1=controller/leader 2=controller/follower 3=worker/None 4=controller/follower 5=worker/None 6=controller/learner

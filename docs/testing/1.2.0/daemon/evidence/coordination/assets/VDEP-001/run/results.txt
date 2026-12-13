@@ -1,0 +1,57 @@
+PASS init created one voter; joins gave exactly three voters and one worker with one cluster ID
+PASS failover.sh (socket 410s, TLS 410s, leader m1 stopped, write via survivor, restart) exit 0
+PASS failover.sh: all three controllers agree within 60 s of the restart
+PASS SIGKILL of leader m4: all three controllers agree within 60 s of the daemon answering again
+PASS SIGKILL of leader m4: same cluster ID, voters and machines after restart
+PASS controller socket: 18 refused writes and 3 refused reads with 410 on m1 m2 m4, 3 matching-header controls served
+PASS TLS listener: v2 paths and mismatched version headers refused with 410 on m1 m2 m4, matching header served
+PASS peer listener (m2, m4): missing, 1.1.0, 1.3.0, 2.0.0 daemon versions refused for ping, propose and raft; relayed v2 and API-2 paths refused; 1.2.0 controls reach their handlers
+PASS unchanged membership, invite uses and declarations after: versions-after
+FAIL state changed after: expired-pre (see compare-expired-before-to-expired-pre.txt)
+PASS explicit refusal (join token expired): expired-worker-via-leader
+PASS unchanged membership, invite uses and declarations after: after-expired-worker
+PASS explicit refusal (join token expired): expired-controller-via-follower
+PASS unchanged membership, invite uses and declarations after: after-expired-controller
+PASS explicit refusal (no uses left): replay-m2-controller-via-leader
+PASS unchanged membership, invite uses and declarations after: after-replay-1
+PASS explicit refusal (no uses left): replay-m3-worker-via-follower
+PASS unchanged membership, invite uses and declarations after: after-replay-2
+PASS explicit refusal (no uses left): replay-m4-controller-via-follower
+PASS unchanged membership, invite uses and declarations after: after-replay-3
+PASS worker invite asking for role controller via leader -> 403 forbidden
+PASS unchanged membership, invite uses and declarations after: after-wrong-role-1
+PASS controller invite asking for role worker via follower -> 403 forbidden
+PASS unchanged membership, invite uses and declarations after: after-wrong-role-2
+PASS worker invite asking for role controller via follower -> 403 forbidden
+PASS unchanged membership, invite uses and declarations after: after-wrong-role-3
+PASS controller invite asking for role worker via leader -> 403 forbidden
+PASS unchanged membership, invite uses and declarations after: after-wrong-role-4
+PASS admin API key as join credential via leader -> 403 forbidden
+PASS unchanged membership, invite uses and declarations after: after-wrong-role-5
+PASS read API key as join credential via follower -> 403 forbidden
+PASS unchanged membership, invite uses and declarations after: after-wrong-role-6
+PASS infrastructure API key as join credential via leader -> 403 forbidden
+PASS unchanged membership, invite uses and declarations after: after-wrong-role-7
+PASS malformed credential via follower -> 401 unauthenticated
+PASS unchanged membership, invite uses and declarations after: after-wrong-role-8
+PASS control: worker invite asking for role worker passes the role check (stops at the empty CSR) -> 400 invalid
+PASS unchanged membership, invite uses and declarations after: after-role-control
+PASS worker invite, daemon version header 1.1.0 via leader -> 410 incompatible_api
+PASS unchanged membership, invite uses and declarations after: after-join-version-1
+PASS worker invite, no daemon version header via follower -> 410 incompatible_api
+PASS unchanged membership, invite uses and declarations after: after-join-version-2
+PASS worker invite, body daemon_version 1.1.0 via leader -> 410 incompatible_api
+PASS unchanged membership, invite uses and declarations after: after-join-version-3
+PASS controller invite, daemon version header 1.1.0 via follower -> 410 incompatible_api
+PASS unchanged membership, invite uses and declarations after: after-join-version-4
+PASS worker invite, API version header 2 via leader -> 410 incompatible_api
+PASS unchanged membership, invite uses and declarations after: after-join-version-5
+PASS explicit refusal (incompatible_api): peer-1.1-controller-invite-via-follower
+PASS unchanged membership, invite uses and declarations after: after-1.1-peer-1
+PASS explicit refusal (incompatible_api): peer-1.1-worker-invite-via-leader
+PASS unchanged membership, invite uses and declarations after: after-1.1-peer-2
+PASS explicit refusal (incompatible_api): peer-1.1-worker-invite-via-follower
+PASS unchanged membership, invite uses and declarations after: after-1.1-peer-3
+PASS control: unused worker invite 697b03d40d8a admitted exactly one worker and lost exactly one use (2 to 1)
+PASS control: unused controller invite 60640dcaef4a admitted exactly one controller and lost exactly one use (1 to 0)
+PASS recheck of every stored before/after comparison with the final comparator: all unchanged

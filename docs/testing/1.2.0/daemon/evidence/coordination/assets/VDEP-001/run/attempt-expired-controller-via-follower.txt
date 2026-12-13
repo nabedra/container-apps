@@ -1,0 +1,8 @@
+11:28:10.272 attempt expired-controller-via-follower: nca join on m6 via m2 (172.31.201.12), exit code 1
+{
+  "error": {
+    "code": "unauthenticated",
+    "message": "join token expired (request req_36ff8f56261a45378423a0133535161a) (request req_39d61a47421a46d7a21a1ecf012bf0e1)",
+    "path": null
+  }
+}

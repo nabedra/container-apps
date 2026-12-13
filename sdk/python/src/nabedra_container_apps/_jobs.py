@@ -138,11 +138,11 @@ class JobCollection:
     def list(self) -> builtins.list[Job]:
         """Every job, as its stored declaration."""
         items = self._transport.paginate("/v3/jobs")
-        return items_of(items, lambda item, path: spec_from_wire(Job, item, f"Job ({path})"))
+        return items_of(items, lambda item, path: spec_from_wire(self._transport, Job, item, f"Job ({path})"))
 
     def get(self, job_id: str) -> Job:
         """The job's stored declaration. Raises ``NotFoundError`` when absent."""
-        return spec_from_wire(Job, self._transport.request("GET", _job_path(job_id)), "Job")
+        return spec_from_wire(self._transport, Job, self._transport.request("GET", _job_path(job_id)), "Job")
 
     def run(self, job_id: str) -> JobRun:
         """Start one logical run. A lost response retries with the same idempotency key."""

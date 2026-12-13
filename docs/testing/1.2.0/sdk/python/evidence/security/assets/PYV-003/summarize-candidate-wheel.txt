@@ -1,0 +1,30 @@
+live-py311.jsonl
+    19  isolated echo: issuance confirmation: issued-metadata
+    19  isolated echo: issuance confirmation: issued-secret
+    19  isolated echo: issuance confirmation: join-bearer
+    19  isolated echo: issuance confirmation: join-payload
+    18  isolated echo: issuance confirmation: bootstrap-head
+    12  echo bundle (write bodies): literal
+    12  isolated echo: issuance confirmation: bootstrap-head, bootstrap-tail
+    12  isolated echo: issuance confirmation: bootstrap-tail
+     6  echo bundle (issuance confirmation): bootstrap-head, bootstrap-tail, join-payload
+     6  echo bundle (issuance confirmation): issued-metadata, issued-secret
+     6  echo bundle (write bodies): password-1
+     6  echo bundle (write bodies): password-2
+     6  echo bundle (write bodies): secret-2
+  failed checks: ['zero hits outside the explicit issuance fields (all contexts except foreign values)', 'zero hits for hex and standard-base64 re-encodings of a key secret', 'the foreign-value context has zero hits']
+live-py314.jsonl
+    19  isolated echo: issuance confirmation: issued-metadata
+    19  isolated echo: issuance confirmation: issued-secret
+    19  isolated echo: issuance confirmation: join-bearer
+    19  isolated echo: issuance confirmation: join-payload
+    18  isolated echo: issuance confirmation: bootstrap-head
+    12  echo bundle (write bodies): literal
+    12  isolated echo: issuance confirmation: bootstrap-head, bootstrap-tail
+    12  isolated echo: issuance confirmation: bootstrap-tail
+     6  echo bundle (issuance confirmation): bootstrap-head, bootstrap-tail, join-payload
+     6  echo bundle (issuance confirmation): issued-metadata, issued-secret
+     6  echo bundle (write bodies): password-1
+     6  echo bundle (write bodies): password-2
+     6  echo bundle (write bodies): secret-2
+  failed checks: ['zero hits outside the explicit issuance fields (all contexts except foreign values)', 'zero hits for hex and standard-base64 re-encodings of a key secret', 'the foreign-value context has zero hits']

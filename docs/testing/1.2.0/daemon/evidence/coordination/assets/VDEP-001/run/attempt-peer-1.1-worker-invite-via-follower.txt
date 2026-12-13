@@ -1,0 +1,8 @@
+11:28:44.746 attempt peer-1.1-worker-invite-via-follower: nca join on m5 via m2 (172.31.201.12), exit code 1
+{
+  "error": {
+    "code": "incompatible_api",
+    "message": "admin API v2 is retired; use v3 (request req_fd78cdebfa8741c0bc3344c9656fc32c) (request req_7e70d08b76444bc48514017e4f5f8a90)",
+    "path": null
+  }
+}

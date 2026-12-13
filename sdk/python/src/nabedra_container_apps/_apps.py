@@ -51,11 +51,11 @@ class AppCollection:
     def list(self, *, labels: Mapping[str, str] | None = None) -> builtins.list[App]:
         """Every app, as its stored declaration; ``labels`` keeps only apps carrying all of them."""
         items = self._transport.paginate("/v3/apps", query=label_query(labels))
-        return items_of(items, lambda item, path: spec_from_wire(App, item, f"App ({path})"))
+        return items_of(items, lambda item, path: spec_from_wire(self._transport, App, item, f"App ({path})"))
 
     def get(self, app_id: str) -> App:
         """The app's stored declaration. Raises ``NotFoundError`` when it does not exist."""
-        return spec_from_wire(App, self._transport.request("GET", _path(app_id)), "App")
+        return spec_from_wire(self._transport, App, self._transport.request("GET", _path(app_id)), "App")
 
     def remove(
         self, app_id: str, *, disconnect: bool = False, if_version: int | None = None,

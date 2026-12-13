@@ -1,0 +1,8 @@
+live-py311.jsonl
+    19  isolated echo: issuance confirmation: bootstrap-head
+    19  isolated echo: issuance confirmation: bootstrap-tail
+  failed checks: ['zero hits outside the explicit issuance fields (all contexts except foreign values)', 'the foreign-value context has zero hits']
+live-py314.jsonl
+    19  isolated echo: issuance confirmation: bootstrap-head
+    19  isolated echo: issuance confirmation: bootstrap-tail
+  failed checks: ['zero hits outside the explicit issuance fields (all contexts except foreign values)', 'the foreign-value context has zero hits']
