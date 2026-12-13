@@ -24,7 +24,7 @@ Each record gets at most two fix attempts. After the second failed attempt the r
 | VCERT-004 | Key confidentiality and access | invariant | PARTIAL_PASS | [Evidence](evidence/certificates/VCERT-004.md). Every observation made passed. Not observed: a custom role, which `/v3` refuses, and a responder attempt credential. |
 | VCERT-005 | Expiry and recovery | liveness | PASS | [Evidence](evidence/certificates/VCERT-005.md). One attempt, to close a gap in what was observed: the expiry test is now driven by the leader's own due list (PRs #84 and #85). Not run: a real election and the task's timer. |
 
-Verdicts set on 2026-12-13. Live runs used the binary from `eae440ee`; the six fixed tests ran on `87fdce94`, which adds only PRs #84 and #85. The rubric file is unchanged since the freeze.
+Verdicts set on 2026-12-13. Live runs used the binary from `eae440ee`; the six fixed tests ran on `87fdce94`, which adds only PRs #84 and #85. The rubric file changed once since the freeze, in VCERT-004; the old and new text are below.
 
 ## Release gates
 
@@ -36,6 +36,17 @@ Verdicts set on 2026-12-13. Live runs used the binary from `eae440ee`; the six f
 | Named live check, VCERT-002 then VCERT-003 on three Docker machines | Passes on the retest, with no failed observation. |
 | Full `cargo test --locked` | Not green, and not because of 1.2.1. The shared test helper `Cluster::wait_serving` still polls `/v2/local/status`, which the 1.2.0 base retired, so every older test that starts a cluster through it times out. The certificate tests use a new v3 helper, `tests/support/v3.rs`. The CI run on `release/1.2.1` had not finished when this was written. |
 | Older Python tests | `test_surface.py`, `test_package.py`, `test_gap_a.py` and `test_readme.py` already failed on the 1.2.0 base and still do. |
+
+## Rubric change after the freeze
+
+One change, on 2026-12-13, in VCERT-004. The record contradicted the product, not the other way round: custom roles were removed in 1.1.0 (`daemon/src/api/v2/scope.rs`: "custom roles were removed in nca 1.1.0"), the README lists them under "Not supported", a release build has no route that creates one, and the 1.2.0 authorization oracle does not name them. The 1.2.1 plan took the clause from the older role model. Of the two ways to resolve it, keeping `/v3` closed to custom roles is the safer one, so the record was corrected and the product was not.
+
+| Column | Old text | New text |
+|---|---|---|
+| specification | List and get accept read keys and the custom role `certificates.read`. | List and get accept read keys. A custom-role token is refused on all four routes, as on every `/v3` route since 1.1.0. |
+| pass_criteria | Call the four routes with an admin key, a read key, a `certificates.read` role key, a deploy key, an infrastructure key, a responder attempt credential and a join token, and compare each status with the access table. | Call the four routes with an admin key, a read key, a custom-role token granted `certificates.read`, a deploy key, an infrastructure key, a responder attempt credential and a join token, and compare each status with the access table. The custom-role token is refused on all four. |
+
+Freeze hash before: `9aa6007a52a0316b4308947ac1ac856bc7c9572fe6a137bf6c15eb0184f08542`. After: `c9f3148dd41a8b0800ffa147644d2a2cfbd3dd487235ced53150f6ec2e33a9d1`. No other cell changed.
 
 ## Plan statements settled at the freeze
 
