@@ -1,6 +1,6 @@
 # Nabedra Container Apps Python SDK
 
-The 1.2.0 candidate uses admin API v3. It requires Python 3.11 or newer and uses the standard library. Install from the repository root with `python -m pip install ./sdk/python`.
+Release 1.2.2 uses admin API v3. It requires Python 3.11 or newer and uses the standard library. Install from the repository root with `python -m pip install ./sdk/python`.
 
 ## Connect and deploy
 
@@ -68,6 +68,33 @@ Create secrets with `cluster.secrets.set(name, value)`. An equal value leaves th
 
 Use `Volume("data", type="local", size="50Gi")` for host-pinned storage. Persistent and shared storage require configured infrastructure responders. Inspect `cluster.volumes.list(state="retained")` and use `cluster.deploy(app, adopt=[volume_id])` to claim a compatible retained disk. `cluster.volumes.remove(volume_id)` requests irreversible disposal.
 
+## Bound the machines, sleep at zero pods, pull private images
+
+```python
+from nabedra_container_apps import App, Autoscale, Cluster, Job, MachineScale, PrivateImage, Secret
+from nabedra_container_apps.aws import IAM
+
+ECR = "123456789012.dkr.ecr.eu-west-1.amazonaws.com"
+ecr = IAM(access_key="AKIAEXAMPLE", secret_key=Secret("aws-secret-key"))   # IAM() uses the machine's role
+
+with Cluster.from_env() as cluster:
+    cluster.deploy(
+        MachineScale(min=2, max=20),                                       # machines, cluster level
+        Job("nca-machines", image=PrivateImage(f"{ECR}/nca-machines:1.0", credentials=ecr),
+            on=["capacity.needed", "machine.idle"], infrastructure=True),
+        App("web", image=PrivateImage(f"{ECR}/web:3", credentials=ecr), routes=["example.com"],
+            scale=Autoscale(min=0, max=20)),                               # pods, app level
+    )
+    scale = cluster.machine_scale.get()
+    print(scale.min, scale.max, scale.workers, scale.joining)
+```
+
+`MachineScale(min=..., max=...)` is one declaration per cluster, with `0 <= min <= max` and `max >= 1`; `min` defaults to 0. Below `min` workers the cluster emits `capacity.needed` with `reason="min"` and `needed`; at `max` it emits none, and a pod pending for room says the cluster is at its maximum. `machine.idle` is never emitted for a machine the floor needs, and `cluster.machines.drain()` with an infrastructure key raises `ConflictError` when it would go below `min`. A deploy with a responder for `capacity.needed` and no `MachineScale` raises `ValidationError`; `cluster.machine_scale.remove()` raises `ConflictError` while that responder exists.
+
+`Autoscale(min=0)` needs a route or a custom rule with `source="external"` and `aggregation="total"`; otherwise `App()` raises `ValidationError` at `scale.min`. After `scale_down_cooldown` with no request the last pod stops, and `cluster.apps.status("web")` reports `sleeping: no request since <time>`. A request at zero pods starts one pod and is served by it. If the pod is not ready within 30 seconds the request gets `503` with `Retry-After: 5`. Another app cannot `connects_to` a request-woken app.
+
+`image` is a string or a `PrivateImage(ref, credentials=...)`. `Login(username=..., password=Secret("name"))` works with any registry; `IAM` from `nabedra_container_apps.aws` works with ECR hosts only, with keys or, as `IAM()`, with each machine's instance role. `password` and `secret_key` must be `Secret("name")`: a literal raises `ValidationError` at `image.credentials.password` or `image.credentials.secret_key`. Pulls use the secret's current value, so `cluster.secrets.set()` rotates a key with no deploy and no restart. `aws.infra()` no longer takes `min_machines` or `max_machines`, and `cluster.registries` is gone.
+
 ## Serve your own certificate
 
 ```python
@@ -95,4 +122,4 @@ A fetched declaration's `version` is read-only. Pass it as `if_version` for remo
 
 `DeploymentError` carries the deployment ID, target details and `state` of `failed`, `stopped`, `superseded` or `timeout`. A caller timeout leaves the workload running. Other waits raise `WaitTimeoutError`, which also inherits Python's `TimeoutError`. After `UnknownOutcomeError` reconcile run history or other state before issuing another non-repeatable command.
 
-See [admin API v3](../../docs/api/v3.md), the [upgrade procedure](../../docs/upgrade-1.2.md) and [launch gates](../../docs/testing/1.2.0/LAUNCH.md).
+See [admin API v3](../../docs/api/v3.md), [release 1.2.2](../../docs/release-1.2.2.md) and the [release review](../../docs/testing/1.2.2/daemon/STATUS.md).

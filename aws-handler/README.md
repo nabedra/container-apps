@@ -4,8 +4,8 @@ The reference handler for running Nabedra Container Apps on AWS. Deployed as an 
 
 | Event | What it does | Answer |
 |---|---|---|
-| `capacity.needed` | Launches EC2 instances with a `machines.invite()` bootstrap as user data; they join as workers. | (the joins) |
-| `machine.idle` | Drains the machine, terminates its instance, removes the machine. | (the removal) |
+| `capacity.needed` | Launches EC2 instances with a `machines.invite()` bootstrap as user data; they join as workers. For `reason` `"min"` it launches exactly `needed` instances of the first instance type. For `reason` `"pending"` it launches the count it computes from `requested`, never more than `room` less its own launches that have not joined yet. At `room` 0 it launches nothing. | (the joins) |
+| `machine.idle` | Drains the machine, terminates its instance, removes the machine. When the cluster refuses the drain, the instance keeps running and nothing is removed. | (the removal) |
 | `volume.create` | Persistent: creates a gp3 EBS volume in the slot's zone and attaches it. Shared: creates an EFS access point for `/nca/<cluster>/<volume-id>`. | `volumes.done(request_id)` |
 | `volume.attach` | Attaches the EBS volume to the instance. | `volumes.done(request_id)` |
 | `volume.detach` | Detaches it (forced when the event says `force`). | `volumes.done(request_id)` |
@@ -30,8 +30,10 @@ cluster membership and provider state before retrying.
   also carry the `nca-request` tag.
 - Attach, detach and delete check current provider state. A missing resource
   satisfies a delete request.
-- Idle removal checks the cluster and shortage tags and the minimum worker count
-  before terminating an instance.
+- Idle removal checks the cluster and shortage tags before terminating an instance. The
+  machine bounds belong to the cluster: it never reports a machine its `MachineScale` floor
+  needs, and it refuses a drain that would go below the floor.
+- A redelivered event launches nothing new.
 
 The local provider rehearsal uses simulated AWS responses. Live EC2, EBS and EFS
 convergence remains a release prerequisite.
@@ -40,12 +42,14 @@ convergence remains a release prerequisite.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `MIN_MACHINES` | `0` | `machine.idle` keeps the machine when the cluster has this many workers or fewer. |
-| `MAX_MACHINES` | `10` | `capacity.needed` never takes the worker count above this. |
-| `INSTANCE_TYPES` | `t3.large` | Comma-separated EC2 types. The smallest one that fits the largest pending pod (and one of its architectures) is launched. |
+| `INSTANCE_TYPES` | `t3.large` | Comma-separated EC2 types. The smallest one that fits the largest pending pod (and one of its architectures) is launched. A floor event launches the first one. |
 | `SUBNETS` | (none) | Comma-separated subnet ids. The one in the required or preferred zone is used. Unset: the launch template's network settings. |
 | `LAUNCH_TEMPLATE` | (none) | Launch template name, or id (`lt-...`): the AMI (any Linux with `curl`), the security group (hosts reach the cluster on port 7400) and the workers' instance profile. |
 | `EFS` | (none) | EFS file system id (`fs-...`) for shared volumes. Unset: a shared volume is answered `failed`. |
+
+The handler holds no machine bounds. The minimum and maximum number of workers are the
+cluster's `MachineScale`, and the handler reads `room` and `needed` from each event.
+`MIN_MACHINES` and `MAX_MACHINES` no longer exist: the handler ignores them if they are set.
 
 The AWS region and credentials come from the controller's instance profile through IMDS
 (handler pods are the only pods that may reach it), or from the usual `AWS_*` variables.
@@ -60,18 +64,20 @@ docker build -f aws-handler/Dockerfile -t nca-aws-handler:1.2.2 .
 
 ```python
 import os
-from nabedra_container_apps import Cluster, aws
+from nabedra_container_apps import Cluster, MachineScale, aws
 
 with Cluster.from_env() as cluster:
-    cluster.deploy(aws.infra(
-        image=os.environ["NCA_AWS_IMAGE"],
-        launch_template="nca-worker",
-        subnets={"eu-west-1a": "subnet-aaa"},
-        max_machines=20,
-    ))
+    cluster.deploy(
+        MachineScale(min=2, max=20),
+        aws.infra(
+            image=os.environ["NCA_AWS_IMAGE"],
+            launch_template="nca-worker",
+            subnets={"eu-west-1a": "subnet-aaa"},
+        ),
+    )
 ```
 
-The factory sets `SUBNET_ZONES` as sorted JSON. Each configured zone must match EC2. Make sure the controllers have an AWS region, provider credentials and the IAM permissions below. Workers must reach the controllers on port 7400 and any EFS mount targets over NFS. Reserve 0.3 core and 384 MiB on each controller for three concurrent event families.
+The responder answers `capacity.needed`, so the cluster needs a `MachineScale`: a deploy of `aws.infra()` without one is refused, and so is removing the `MachineScale` while the responder exists. `aws.infra()` has no `min_machines` or `max_machines` parameter. The factory sets `SUBNET_ZONES` as sorted JSON. Each configured zone must match EC2. Make sure the controllers have an AWS region, provider credentials and the IAM permissions below. Workers must reach the controllers on port 7400 and any EFS mount targets over NFS. Reserve 0.3 core and 384 MiB on each controller for three concurrent event families.
 
 ## IAM policy
 
@@ -140,6 +146,11 @@ workers' role):
 }
 ```
 
+An image declared as `PrivateImage(..., credentials=IAM())` is pulled with the instance role of
+each machine that runs it, so that role needs ECR read access (for example the managed policy
+`AmazonEC2ContainerRegistryReadOnly`). Workers use the role of the launch template's instance
+profile; responder jobs run on controllers and use theirs.
+
 `ec2:RunInstances` with a launch template also needs `ec2:CreateTags` on the instances it
 creates (covered above) and read access to the template (`ec2:DescribeLaunchTemplateVersions`
 when the template is given by name in some setups).
@@ -151,7 +162,8 @@ when the template is given by name in some setups).
   so create the directory once (or mount the access point once with the EFS mount helper)
   before the first pod uses the volume. `volume.delete` deletes the access point; the files
   under the directory are kept.
-- `capacity.needed` subtracts pending joins from the shortage and the machine bound.
+- For a pending event the handler subtracts its own launches that have not joined from `room`.
 - A host that boots but never joins is not cleaned up by this handler; terminate instances
   tagged `nca-cluster` that are not machines of the cluster from your own tooling.
-- The 1.2.0 candidate still requires an isolated EC2, EBS and EFS rehearsal before publication.
+- The handler has been run against moto, not against live EC2, EBS and EFS. An isolated AWS
+  rehearsal is still required before publication.
