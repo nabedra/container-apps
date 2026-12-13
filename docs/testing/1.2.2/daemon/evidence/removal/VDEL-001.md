@@ -1,15 +1,15 @@
 # VDEL-001 Removed surfaces
 
-**Verdict: FAIL** (proposed, by the scale), because one sentence is false as written: `cargo check --locked --all-targets` with no features does not pass (exit code 101, errors in two test targets). Date: 2026-12-13. Product: `release/1.2.2` at `a725db55`. Every other sentence was observed true, and the failure is in test targets that need the `integration-faults` feature, not in the product: the library and the binaries compile with no features, and `--all-targets` with no features also failed at the 1.2.1 head `48afba81`. See "The failing sentence" and "A contradiction for the orchestrator".
+**Verdict: PASS** (proposed, by the scale). At `a725db55` one sentence was false as written: `cargo check --locked --all-targets` with no features did not pass (exit code 101, errors in test targets that need the `integration-faults` feature), and the verdict then was FAIL. Fix attempt 1 declares those test targets as needing the feature (a crate-level `#![cfg(feature = "integration-faults")]` at the top of 15 test files, test targets only). With it the sentence is true: exit code 0 with no features and with `integration-faults,legacy-v1`, over the same 100 test targets. Every other sentence was observed true at `a725db55`, and the product code of this commit is identical to `a725db55` (no file under `daemon/src` changed, nor `daemon/Cargo.toml`). Date: 2026-12-13. See "The failing sentence at a725db55", "The change (fix attempt 1)" and "Observation after the change".
 
 ## What was observed
 
-All outputs are under `assets/VDEL-001/`. The tree was `a725db55` plus the one test edit of the VIMG-001 note.
+All outputs are under `assets/VDEL-001/`. The tree was `a725db55` plus the one test edit of the VIMG-001 note. The rows below are the observations at `a725db55`; the no-feature row is superseded by "Observation after the change".
 
 | Sentence of the pass criteria | Where | Result |
 |---|---|---|
 | `cargo check --locked --all-targets` passes with `integration-faults,legacy-v1` | [cargo-check-features.txt](assets/VDEL-001/cargo-check-features.txt) | pass, exit code 0 (warnings only, in four test targets) |
-| `cargo check --locked --all-targets` passes with no features | [cargo-check-no-features.txt](assets/VDEL-001/cargo-check-no-features.txt) | **fail**, exit code 101 |
+| `cargo check --locked --all-targets` passes with no features | [cargo-check-no-features.txt](assets/VDEL-001/cargo-check-no-features.txt) | **fail** at `a725db55`, exit code 101; **pass**, exit code 0, after the change (see below) |
 | (same, product code only) `cargo check --locked`, no features | [cargo-check-plain.txt](assets/VDEL-001/cargo-check-plain.txt) | pass, exit code 0 |
 | A search of `daemon/src`, `sdk/python/src` and `aws-handler/aws_handler.py` for each removed name of sections 1 and 4 of the plan finds no definition and no use | [name-search.txt](assets/VDEL-001/name-search.txt), [definitions-checked.txt](assets/VDEL-001/definitions-checked.txt) | pass, see "The search" |
 | A new cluster's `state.db` has no table `capacity_request`, `capacity_required` or `machine_idle_policy` | `daemon/tests/v3_machine_scale.rs`, test `removed_machine_autoscaling_has_no_state_or_wire_path`, step `[D1]` | pass, on each of the three nodes; control: `machine_scale`, `shortage` and `machine_idle_episode` are there |
@@ -25,7 +25,7 @@ All outputs are under `assets/VDEL-001/`. The tree was `a725db55` plus the one t
 
 `cargo fmt --all -- --check`: exit code 0. `python3 docs/testing/1.2.2/check.py`: `daemon: 0/7 PASS`, `Freeze and status checks passed.`, exit code 0 ([fmt-and-check-py.txt](assets/VDEL-001/fmt-and-check-py.txt)).
 
-## The failing sentence
+## The failing sentence at a725db55
 
 `~/nca122/bin/cg check --locked --all-targets` with no features, from `daemon/`, once: exit code 101.
 
@@ -43,9 +43,40 @@ error: could not compile `nabedra-container-apps` (test "v2_volume_provisioning"
 - The product with no features compiles: `~/nca122/bin/cg check --locked` (library and binaries) finished with exit code 0, which is the plain-build check the rules file asks for.
 - Old or new: at the 1.2.1 head `48afba81`, in a temporary git worktree with the same `target` directory (removed afterwards), the same command failed with exit code 101 as well, with different errors in the test target `gap_deploy`: `no method named fixture_committed_deploy_entries found for reference &RaftHandle` at `tests/gap_deploy.rs:1329`, `1342`, `1372`, `1385`; that method exists only with the feature too ([cargo-check-no-features-at-1.2.1.txt](assets/VDEL-001/cargo-check-no-features-at-1.2.1.txt)). So the condition is not new in 1.2.2: test targets did not compile without the features before it either.
 
-## A contradiction for the orchestrator
+## The change (fix attempt 1)
 
-The rules file says that test targets compile only with `--features integration-faults,legacy-v1` and that "the plain build (`cg check --locked`) must compile". The record asks for `cargo check --locked --all-targets` with no features to pass. The two cannot both hold. The record is frozen, so this note reports it as observed: the sentence is false as written, and the plain build the rules file asks for passes. Whether the sentence is read as the product check (pass) or as written (fail) is the orchestrator's decision. Nothing was changed in product code or test support code to make it pass.
+Test targets only. Nothing under `daemon/src` and not `daemon/Cargo.toml` was touched; no assertion, test body or support file was edited. The mechanism is the one the crate already uses (17 existing test files begin with `#![cfg(feature = "integration-faults")]`, for example `v3_private_image.rs` and `v3_machine_scale.rs`): the same one-line crate attribute, placed after the leading `//!` documentation block, in 15 more files. Without the feature such a file is an empty test binary; with it the file is compiled exactly as before.
+
+The list came from one pass, `~/nca122/bin/cg check --locked --all-targets --keep-going` with no features at `0a398aff` ([cargo-check-no-features-keep-going-before.txt](assets/VDEL-001/cargo-check-no-features-keep-going-before.txt)), which failed 15 test targets. Every error was one of two kinds, and both items exist only with `integration-faults`: `NodeConfig.fake_block_devices` (set by the shared helpers `support/v2_volumes.rs`, `support/v2_usage.rs`, `support/v2_restore.rs`, `support/gap_volumes.rs`, `support/gap_faults.rs`, which several test files include through `#[path]`/`mod`), and `RaftHandle::fixture_committed_deploy_entries` (`gap_deploy`). The warnings in the same output (unused `mut`, unused import and the like in other targets) are not errors and were left alone.
+
+Gated on `integration-faults` (the only feature any of them needs):
+
+| Test target | Reason without the feature |
+|---|---|
+| `v2_volume_provisioning`, `v2_volumes`, `v2_usage`, `v2_usage_stops`, `v2_restore`, `v2_drain`, `v2_pending_pods`, `v2_local_slot_pending`, `v2_liveness_placement` | `fake_block_devices` through the included support helpers |
+| `gap_workloads`, `gap_carried`, `gap_volumes`, `gap_faults`, `gap_demo_path` | `fake_block_devices` through the included support helpers |
+| `gap_deploy` | `RaftHandle::fixture_committed_deploy_entries` |
+
+I gated the test files rather than the support helpers: each of the 15 includes a helper that sets the field in its setup path, so a gate on the helper item would change what the tests do. `legacy-v1`: no test target failed to compile for want of it (no error in the no-feature pass names an item that exists only with `legacy-v1`; the tests that depend on it at run time, for example `v2_drain`'s `uncordon` helper, compile without it), so no target is gated on it and none needs the pair. The other 68 targets (100 minus 15 minus the 17 already gated) compile with no feature and stay ungated.
+
+## Observation after the change
+
+All at the commit of this note (parent `0a398aff`, product code equal to `a725db55`), from `daemon/`, each once:
+
+| Command | Exit code | Output |
+|---|---|---|
+| `cg check --locked --all-targets` (no features) | 0 | [cargo-check-no-features-after.txt](assets/VDEL-001/cargo-check-no-features-after.txt) (warnings only) |
+| `cg check --locked --all-targets --features integration-faults,legacy-v1` | 0 | [cargo-check-features-after.txt](assets/VDEL-001/cargo-check-features-after.txt) |
+| `cg check --locked` | 0 | [cargo-check-plain-after.txt](assets/VDEL-001/cargo-check-plain-after.txt) |
+| `cargo fmt --all -- --check` | 0 (the first run exited 1 over one blank line between two inner attributes in `gap_demo_path.rs`, [cargo-fmt-first-run.txt](assets/VDEL-001/cargo-fmt-first-run.txt); the blank line was removed and the rerun passed, [cargo-fmt-after.txt](assets/VDEL-001/cargo-fmt-after.txt)) | |
+| `cg test --locked --features integration-faults,legacy-v1 --test v3_machine_scale --test v3_private_image --no-run`, then `--list` of both | 0 | [gate5-build.txt](assets/VDEL-001/gate5-build.txt), [gate5-list.txt](assets/VDEL-001/gate5-list.txt): 3 tests and 6 tests, as before; they were not run again |
+| `python3 docs/testing/1.2.2/check.py` | 0 | `daemon: 0/7 PASS`, `Freeze and status checks passed.` ([check-py-after.txt](assets/VDEL-001/check-py-after.txt)) |
+
+The set of test targets was compared like this: the build of the second row was run with `--message-format=json`, and the `compiler-artifact` messages of kind `test` give 100 names ([test-targets-compiled-with-features.txt](assets/VDEL-001/test-targets-compiled-with-features.txt)). That list equals the `[[test]]` targets of `cargo metadata --no-deps` (100) and the files `tests/*.rs` of `0a398aff` (100); the change adds, removes and renames no test file and does not touch `Cargo.toml`, so the set is the one it was. With both features the attribute is true, so each of the 15 files compiles whole, as before.
+
+CI: no workflow invokes a now-gated target without the feature it needs. Every `cargo test` in `.github/workflows/*.yml` that names a test target passes `--features integration-faults,legacy-v1`, except `ci.yml` line 157, which runs `v3_placement` with `--features integration-faults`; `v3_placement` is not among the 15. `ci.yml` line 209 runs the whole suite with both features. The other `cargo build` lines have no `--all-targets` and no test targets. No workflow was edited or run.
+
+Not done, by design: the rules-file contradiction noted at `a725db55` (test targets compile only with the features) is now moot for this command, since the targets that need a feature are empty without it.
 
 ## The search
 
@@ -98,4 +129,5 @@ Both files were run once at `a725db55` with `--features integration-faults,legac
 - `nca registry list` was run on the release build `/home/dev/nca122/rel/nca-a725db55` (`nca 1.2.2`), built from this commit; the build itself was not repeated here.
 - The default build (`cg check --locked`) was checked, not run. The statement "absent from the default build and from a build with `legacy-v1`" is observed by the search of the sources, by the compile of both builds, and by the tests for the `legacy-v1` build only; no test ran against a build without `legacy-v1`.
 - The search is textual. A removed concept renamed to another name would not show.
-- The first run of the no-feature check is the only one: the 101 result was not repeated.
+- The 101 result at `a725db55` was not repeated; the `--keep-going` pass at `0a398aff` (same product code) is the second observation of that failure and gave the list of 15 targets. The warnings of the no-feature and feature builds (unused imports or `mut` in test files) are not errors and were not fixed.
+- Without a feature, the 15 gated test binaries hold no tests: a no-feature `cargo test` runs the 68 ungated targets only (the 17 files that were already gated are empty there too). The tests were not run in this fix; the gate is compilation.

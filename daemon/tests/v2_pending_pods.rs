@@ -19,6 +19,8 @@
 //! build that lists nothing for it fails the first assertions, one that lists a pending entry
 //! for every replica of a rollout fails the count of one surge pod.
 
+#![cfg(feature = "integration-faults")]
+
 #[path = "support/v2_machines.rs"]
 mod mach;
 mod support;

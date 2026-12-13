@@ -1,0 +1,3 @@
+    Finished `test` profile [optimized] target(s) in 0.32s
+  Executable tests/v3_machine_scale.rs (target/debug/deps/v3_machine_scale-b16d746dd4298d7e)
+  Executable tests/v3_private_image.rs (target/debug/deps/v3_private_image-d58e8be0d261f138)

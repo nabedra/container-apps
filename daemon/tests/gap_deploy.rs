@@ -15,6 +15,8 @@
 //!
 //! Run: `~/nca110/bin/cg test --locked --features integration-faults,legacy-v1 --test gap_deploy`.
 
+#![cfg(feature = "integration-faults")]
+
 #[path = "support/v2_crons.rs"]
 mod crons;
 #[path = "support/v2_connections_webhooks.rs"]
