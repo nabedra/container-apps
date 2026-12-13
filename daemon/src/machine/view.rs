@@ -799,7 +799,7 @@ fn side_app(side: &str) -> &str {
     side.split('/').next().unwrap_or(side)
 }
 
-fn is_ingress(record: &MachineRecord) -> bool {
+pub(crate) fn is_ingress(record: &MachineRecord) -> bool {
     record.info.ingress || record.info.labels.get("ingress").map(String::as_str) == Some("true")
 }
 
@@ -1123,6 +1123,11 @@ fn build_sections(
             serde_json::json!(versions),
         );
     }
+    let certificates = if ingress {
+        certificates_section(state, &routes)?
+    } else {
+        Vec::new()
+    };
     let view = View {
         machine,
         cursor: 0,
@@ -1137,7 +1142,7 @@ fn build_sections(
         peers: Vec::new(),
         prepull: prepull_section(state, machine)?,
         volumes_v2: volumes_v2_section(state, machine)?,
-        certificates: Vec::new(),
+        certificates,
         extra,
         endpoints_at: 0,
         endpoints_digest: 0,
@@ -1145,6 +1150,38 @@ fn build_sections(
         reach_hash: 0,
     };
     Ok((view, reach, peer_machines))
+}
+
+/// (1.2.1) View section `certificates`, ingress machines only: the public parts of the
+/// stored certificates `select` picks for an `https=true` route of this view, by ID.
+fn certificates_section(
+    state: &crate::state::StateReader,
+    routes: &[Route],
+) -> Result<Vec<ViewCertificate>> {
+    if !routes.iter().any(|r| r.https == Https::Bool(true)) {
+        return Ok(Vec::new());
+    }
+    let rows = state.read(crate::state::certificates::rows)?;
+    if rows.is_empty() {
+        return Ok(Vec::new());
+    }
+    let metas: Vec<_> = rows.iter().map(CertificateRow::meta).collect();
+    let selected: BTreeSet<&str> = routes
+        .iter()
+        .filter(|r| r.https == Https::Bool(true))
+        .filter_map(|r| crate::certificates::select::select(&r.domain, &metas))
+        .map(|m| m.id.as_str())
+        .collect();
+    Ok(rows
+        .iter()
+        .filter(|row| selected.contains(row.id.as_str()))
+        .map(|row| ViewCertificate {
+            id: row.id.clone(),
+            domains: row.domains.clone(),
+            not_after: row.not_after,
+            chain: row.chain.clone(),
+        })
+        .collect())
 }
 
 /// (1.1.0) View section `prepull`: handler images a controller pulls ahead of any run.

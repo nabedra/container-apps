@@ -102,6 +102,14 @@ const RESOLVER_MOUNT: &str = "/etc/nca-upstreams";
 const HOSTS_HEADER: &str =
     "# Written by nca: the ready pods of each ingress route, for the proxy's resolver.\n";
 
+/// (1.2.1) The directory under `caddy_dir()` holding one `<id>/` directory per stored
+/// certificate in use (`fullchain.pem` 0644, `key.pem` 0600, the directories 0700).
+const CERTS_DIR: &str = "certs";
+/// Where the Caddy container sees [`CERTS_DIR`] (read only).
+const CERTS_MOUNT: &str = "/certs";
+const CHAIN_FILE: &str = "fullchain.pem";
+const KEY_FILE: &str = "key.pem";
+
 const LOAD_TIMEOUT: Duration = Duration::from_secs(10);
 /// Attempts of one `load` while Caddy is still starting.
 const LOAD_ATTEMPTS: u32 = 5;
@@ -136,31 +144,48 @@ impl Caddy {
         for sub in ["data", "config"] {
             tokio::fs::create_dir_all(dir.join(sub)).await?;
         }
+        let certs = dir.join(CERTS_DIR);
+        tokio::fs::create_dir_all(&certs).await?;
+        set_mode(&certs, 0o700).await?;
         let mut env = Env::new();
         env.insert("XDG_DATA_HOME".into(), "/data".into());
         env.insert("XDG_CONFIG_HOME".into(), "/config".into());
+        let binds = vec![
+            BindMount {
+                source: dir.join("data").to_string_lossy().into_owned(),
+                target: "/data".into(),
+                read_only: false,
+            },
+            BindMount {
+                source: dir.join("config").to_string_lossy().into_owned(),
+                target: "/config".into(),
+                read_only: false,
+            },
+            // (1.2.1) The stored certificates the config loads by path.
+            BindMount {
+                source: certs.to_string_lossy().into_owned(),
+                target: CERTS_MOUNT.into(),
+                read_only: true,
+            },
+        ];
+        // The mounts are part of the container's version: a container created with another
+        // mount set (one from before 1.2.1) is replaced once by `replace_outdated`.
+        let mounts: Vec<String> = binds
+            .iter()
+            .map(|b| format!("{}\0{}\0{}\0", b.source, b.target, b.read_only))
+            .collect();
+        let mounts: Vec<&[u8]> = mounts.iter().map(|m| m.as_bytes()).collect();
         let spec = host_container(
             CONTAINER_NAME,
             OP_PROXY,
             CADDY_IMAGE,
-            CADDY_IMAGE.to_string(),
+            format!("{CADDY_IMAGE} {:016x}", fnv1a(&mounts)),
             // `--resume` reloads the last config Caddy autosaved under /config after a
             // restart, so routes keep serving before the daemon posts again.
             vec!["caddy".into(), "run".into(), "--resume".into()],
             vec![],
             env,
-            vec![
-                BindMount {
-                    source: dir.join("data").to_string_lossy().into_owned(),
-                    target: "/data".into(),
-                    read_only: false,
-                },
-                BindMount {
-                    source: dir.join("config").to_string_lossy().into_owned(),
-                    target: "/config".into(),
-                    read_only: false,
-                },
-            ],
+            binds,
         );
         Ok(spec)
     }
@@ -215,7 +240,7 @@ impl Caddy {
         }
         let caddy = self.caddy_spec().await?;
         if outdated(&caddy) {
-            tracing::info!(image = %caddy.image.0, "replacing the proxy: its image changed");
+            tracing::info!(image = %caddy.image.0, "replacing the proxy: its image or mounts changed");
             self.ensure_container(caddy).await?;
         }
         Ok(())
@@ -580,6 +605,62 @@ async fn write_atomic(path: &Path, content: &[u8]) -> Result<()> {
     Ok(())
 }
 
+/// (1.2.1) Writes `dir/<id>/fullchain.pem` (0644) and `key.pem` (0600) in a 0700 directory,
+/// each by a temporary file and a rename; a file that already holds the same bytes is left
+/// alone. Errors name paths only, never the content.
+async fn write_certificate(dir: &Path, cert: &LoadedCertificate) -> Result<()> {
+    tokio::fs::create_dir_all(dir).await?;
+    set_mode(dir, 0o700).await?;
+    let own = dir.join(&cert.id);
+    tokio::fs::create_dir_all(&own).await?;
+    set_mode(&own, 0o700).await?;
+    write_if_changed(&own.join(CHAIN_FILE), cert.chain_pem.as_bytes(), 0o644).await?;
+    write_if_changed(&own.join(KEY_FILE), cert.key_pem.as_bytes(), 0o600).await
+}
+
+async fn write_if_changed(path: &Path, content: &[u8], mode: u32) -> Result<()> {
+    use tokio::io::AsyncWriteExt;
+    if tokio::fs::read(path).await.ok().as_deref() == Some(content) {
+        return Ok(());
+    }
+    let tmp = path.with_extension("tmp");
+    let _ = tokio::fs::remove_file(&tmp).await;
+    // Created with its final mode, so the key is never readable by others, even briefly.
+    let mut file = tokio::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(mode)
+        .open(&tmp)
+        .await?;
+    file.write_all(content).await?;
+    file.sync_all().await?;
+    drop(file);
+    set_mode(&tmp, mode).await?;
+    tokio::fs::rename(&tmp, path).await?;
+    Ok(())
+}
+
+/// (1.2.1) Removes every entry of `dir` but the directories of `used`.
+async fn remove_unused_certificates<T>(dir: &Path, used: &BTreeMap<&str, T>) {
+    let Ok(mut entries) = tokio::fs::read_dir(dir).await else {
+        return;
+    };
+    while let Ok(Some(entry)) = entries.next_entry().await {
+        let name = entry.file_name();
+        if used.contains_key(name.to_string_lossy().as_ref()) {
+            continue;
+        }
+        let path = entry.path();
+        let removed = match entry.file_type().await {
+            Ok(t) if t.is_dir() => tokio::fs::remove_dir_all(&path).await,
+            _ => tokio::fs::remove_file(&path).await,
+        };
+        if let Err(e) = removed {
+            tracing::warn!(path = %path.display(), error = %e, "cannot remove an unused stored certificate");
+        }
+    }
+}
+
 /// Whether the resolver at `addr` answers `name` with an address (`Ok(false)`: it answers,
 /// without one); an error when nothing answers.
 async fn resolver_answers(addr: SocketAddr, name: &str) -> Result<bool> {
@@ -687,21 +768,73 @@ fn proxy_route(r: &ResolvedRoute, resolver: SocketAddr, port: Option<u16>) -> Va
 /// Caddy's local CA), with the resolver on its default address. It depends on the routes and
 /// their ports, never on which pods are ready: those are in the resolver's hosts file.
 pub fn render(routes: &[ResolvedRoute]) -> serde_json::Value {
+    render_with_certificates(routes, &[])
+}
+
+/// (1.2.1) [`render`] with the stored certificates given to a load: a route whose selected
+/// certificate (`ResolvedRoute::certificate`) is among them is served with it; one whose
+/// certificate is missing renders as without one. The keys never enter the config, only the
+/// paths of the files [`Caddy`] writes.
+pub fn render_with_certificates(
+    routes: &[ResolvedRoute],
+    certificates: &[LoadedCertificate],
+) -> serde_json::Value {
     let ports = route_ports(routes, &BTreeMap::new());
     render_with(
         routes,
         "127.0.0.1:2019",
         SocketAddr::new(Ipv4Addr::LOCALHOST.into(), RESOLVER_PORT),
         &ports,
+        &usable_certificates(certificates),
     )
 }
 
-fn render_with(
+/// The given certificates by ID, without one whose ID cannot name a directory.
+fn usable_certificates(certificates: &[LoadedCertificate]) -> BTreeMap<&str, &LoadedCertificate> {
+    certificates
+        .iter()
+        .filter(|c| !c.id.is_empty() && c.id.bytes().all(|b| b.is_ascii_alphanumeric()))
+        .map(|c| (c.id.as_str(), c))
+        .collect()
+}
+
+/// (1.2.1) Domain -> ID of the stored certificate serving it: a domain with an ACME route
+/// whose selected certificate is `loaded`. Empty when no stored certificate is in use.
+fn stored_certificates<T>(
+    routes: &[ResolvedRoute],
+    loaded: &BTreeMap<&str, T>,
+) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    for r in routes
+        .iter()
+        .filter(|r| !r.domain.is_empty() && r.https == Https::Bool(true))
+    {
+        if let Some(id) = r
+            .certificate
+            .as_deref()
+            .filter(|id| loaded.contains_key(id))
+        {
+            out.entry(r.domain.clone())
+                .or_insert_with(|| id.to_string());
+        }
+    }
+    out
+}
+
+fn certificate_tag(id: &str) -> String {
+    format!("nca:{id}")
+}
+
+fn render_with<T>(
     routes: &[ResolvedRoute],
     admin: &str,
     resolver: SocketAddr,
     ports: &BTreeMap<String, u16>,
+    loaded: &BTreeMap<&str, T>,
 ) -> Value {
+    // (1.2.1) Domain -> stored certificate. When it is empty every `stored` branch below is
+    // skipped and the config is byte for byte the 1.2.0 one.
+    let stored = stored_certificates(routes, loaded);
     // Longest path first within a domain, so the most specific route wins.
     let mut sorted: Vec<&ResolvedRoute> = routes.iter().filter(|r| !r.domain.is_empty()).collect();
     sorted.sort_by(|a, b| {
@@ -769,14 +902,34 @@ fn render_with(
     );
     if !https_routes.is_empty() {
         https_routes.push(not_found);
-        servers.insert(
-            "nca_https".into(),
-            json!({
-                "listen": [":443"],
-                "routes": https_routes,
-                "automatic_https": {"disable_redirects": true},
-            }),
-        );
+        let mut https = json!({
+            "listen": [":443"],
+            "routes": https_routes,
+            "automatic_https": {"disable_redirects": true},
+        });
+        if !stored.is_empty() {
+            // Caddy manages no certificate for these domains; their handshakes take the
+            // loaded file tagged with the certificate's ID. The catch-all `{}` keeps Caddy's
+            // default selection for every other name.
+            https["automatic_https"]["skip_certificates"] =
+                json!(stored.keys().collect::<Vec<_>>());
+            let mut by_id: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+            for (domain, id) in &stored {
+                by_id.entry(id.as_str()).or_default().push(domain.as_str());
+            }
+            let mut policies: Vec<Value> = by_id
+                .iter()
+                .map(|(id, domains)| {
+                    json!({
+                        "match": {"sni": domains},
+                        "certificate_selection": {"any_tag": [certificate_tag(id)]},
+                    })
+                })
+                .collect();
+            policies.push(json!({}));
+            https["tls_connection_policies"] = json!(policies);
+        }
+        servers.insert("nca_https".into(), https);
     }
 
     let internal: Vec<&String> = tls
@@ -784,9 +937,10 @@ fn render_with(
         .filter(|(_, h)| **h == Https::Named(HttpsNamed::Internal))
         .map(|(d, _)| d)
         .collect();
+    // A domain served by a stored certificate is not an ACME subject.
     let acme: Vec<&String> = tls
         .iter()
-        .filter(|(_, h)| **h == Https::Bool(true))
+        .filter(|(d, h)| **h == Https::Bool(true) && !stored.contains_key(d.as_str()))
         .map(|(d, _)| d)
         .collect();
     let mut policies = Vec::new();
@@ -799,8 +953,28 @@ fn render_with(
 
     let mut apps = serde_json::Map::new();
     apps.insert("http".into(), json!({"servers": servers}));
-    if !policies.is_empty() {
-        apps.insert("tls".into(), json!({"automation": {"policies": policies}}));
+    if stored.is_empty() {
+        // 1.2.0.
+        if !policies.is_empty() {
+            apps.insert("tls".into(), json!({"automation": {"policies": policies}}));
+        }
+    } else {
+        let ids: BTreeSet<&String> = stored.values().collect();
+        let load_files: Vec<Value> = ids
+            .iter()
+            .map(|id| {
+                json!({
+                    "certificate": format!("{CERTS_MOUNT}/{id}/{CHAIN_FILE}"),
+                    "key": format!("{CERTS_MOUNT}/{id}/{KEY_FILE}"),
+                    "tags": [certificate_tag(id)],
+                })
+            })
+            .collect();
+        let mut tls = json!({"certificates": {"load_files": load_files}});
+        if !policies.is_empty() {
+            tls["automation"] = json!({"policies": policies});
+        }
+        apps.insert("tls".into(), tls);
     }
     json!({
         "admin": {"listen": admin},
@@ -819,10 +993,15 @@ impl Proxy for Caddy {
     ///    finds its pods;
     /// 4. when the pods changed, one full Caddy refresh after step 2: every lookup Caddy uses
     ///    from then on was answered from the new file.
+    ///
+    /// (1.2.1) Before the config is posted, the files of each stored certificate a route uses
+    /// are written under `caddy_dir()/certs/<id>/`; after it loaded, the directories of the
+    /// others are removed. A certificate whose files cannot be written is left out (its
+    /// routes render as without one) and the load goes on.
     async fn load(
         &self,
         routes: &[ResolvedRoute],
-        _certificates: &[LoadedCertificate],
+        certificates: &[LoadedCertificate],
     ) -> Result<()> {
         let dir = self.prepare_resolver_dir().await?;
         if !IMAGES_CHECKED.load(std::sync::atomic::Ordering::Acquire) {
@@ -848,10 +1027,32 @@ impl Proxy for Caddy {
         self.await_resolver(&dir, serial, &body).await?;
         let served = Instant::now();
 
+        let mut loaded = usable_certificates(certificates);
+        let used: BTreeSet<String> = stored_certificates(routes, &loaded).into_values().collect();
+        loaded.retain(|id, _| used.contains(*id));
+        let certs_dir = self.cfg.caddy_dir().join(CERTS_DIR);
+        let mut written = BTreeMap::new();
+        for (id, cert) in loaded {
+            match write_certificate(&certs_dir, cert).await {
+                Ok(()) => {
+                    written.insert(id, ());
+                }
+                Err(e) => {
+                    tracing::warn!(certificate = %id, error = %e, "cannot write a stored certificate's files; its routes are loaded without it")
+                }
+            }
+        }
+
         let admin = self.cfg.caddy_admin.to_string();
-        let config =
-            serde_json::to_vec(&render_with(routes, &admin, self.resolver_addr(), &ports))?;
+        let config = serde_json::to_vec(&render_with(
+            routes,
+            &admin,
+            self.resolver_addr(),
+            &ports,
+            &written,
+        ))?;
         self.post_config(config, routes.len()).await?;
+        remove_unused_certificates(&certs_dir, &written).await;
         if changed {
             tokio::time::sleep_until(served + REFRESH + REFRESH_MARGIN).await;
         }

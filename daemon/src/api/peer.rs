@@ -28,6 +28,8 @@ use std::sync::{Mutex, OnceLock};
 const PEER_BODY_LIMIT: usize = 8 << 20;
 pub(crate) const OVERLAY_PATH: &str = "/peer/v1/overlay";
 pub(crate) const ASSIGNMENT_SECRETS_PATH: &str = "/peer/v1/assignment-secrets";
+/// (1.2.1) An ingress machine fetches the keys of the certificates its view selects.
+pub(crate) const INGRESS_CERTIFICATE_KEYS_PATH: &str = "/peer/v1/ingress-certificate-keys";
 
 /// The verified calling machine, set by [`peer_auth`].
 #[derive(Clone, Debug)]
@@ -48,6 +50,10 @@ pub fn routes(ctx: ApiContext) -> Router {
         )
         .route(OVERLAY_PATH, post(publish_overlay))
         .route(ASSIGNMENT_SECRETS_PATH, post(assignment_secrets))
+        .route(
+            INGRESS_CERTIFICATE_KEYS_PATH,
+            post(ingress_certificate_keys),
+        )
         .route("/peer/v1/status", post(status))
         .route(
             crate::raft::net::WEBHOOK_PROTOCOL_PATH,
@@ -109,6 +115,7 @@ async fn peer_auth(
                 | "/peer/v1/propose"
                 | OVERLAY_PATH
                 | ASSIGNMENT_SECRETS_PATH
+                | INGRESS_CERTIFICATE_KEYS_PATH
                 | crate::usage::REPORT_PATH
         )
     {
@@ -209,6 +216,45 @@ async fn assignment_secrets(
     })
     .await?;
     ok(&values)
+}
+
+/// `POST /peer/v1/ingress-certificate-keys` `{"ids": [...]}` answers
+/// `{"keys": {"<id>": "<PKCS#8 PEM>"}}` (1.2.1): voters only, after a read barrier, for a
+/// committed ingress machine and IDs a route selects (`state::certificates::ingress_keys`).
+/// No `Debug` on either body: the answer holds private keys.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct IngressCertificateKeysRequest {
+    pub ids: Vec<String>,
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+pub(crate) struct IngressCertificateKeys {
+    pub keys: std::collections::BTreeMap<String, String>,
+}
+
+async fn ingress_certificate_keys(
+    State(ctx): State<ApiContext>,
+    axum::Extension(PeerMachine(machine, key_id)): axum::Extension<PeerMachine>,
+    body: Bytes,
+) -> ApiResult {
+    let request: IngressCertificateKeysRequest = parse_body(&body)?;
+    let (cluster, state) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+    raft.read_barrier().await?;
+    let key = cluster.identity.keys.vault_key()?.clone();
+    let state = state.clone();
+    static KEY_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
+    let keys = http::blocking_read(&KEY_READS, move || {
+        state.read(|c| {
+            crate::state::certificates::ingress_keys(c, machine, &key_id, &request.ids, &key)
+        })
+    })
+    .await?;
+    ok(&IngressCertificateKeys { keys })
 }
 
 /// Voters only (members hold no state): `gone` for a removed machine, joined on first call.

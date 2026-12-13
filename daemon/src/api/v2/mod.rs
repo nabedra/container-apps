@@ -19,6 +19,7 @@
 pub mod apps_read; // P3 (P8: deliveries, P9: app_metrics)
 pub mod apps_write; // P2 (P9: metrics_push)
 pub mod batch;
+pub mod certificates; // 1.2.1 P2
 pub mod connections; // P5
 pub mod crons; // P4
 pub mod deploy; // P2
@@ -137,6 +138,15 @@ pub fn router(ctx: ApiContext) -> Router {
                 .put(registries::put)
                 .delete(registries::remove)
                 .post(registries::action),
+        )
+        // 1.2.1 certificates
+        .route(
+            "/v3/certificates",
+            get(certificates::list).post(certificates::add),
+        )
+        .route(
+            "/v3/certificates/{id}",
+            get(certificates::get).delete(certificates::remove),
         )
         // §11.10 crons and runs
         .route("/v3/jobs", get(crons::list))
