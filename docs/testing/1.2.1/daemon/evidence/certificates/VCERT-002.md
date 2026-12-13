@@ -1,6 +1,10 @@
 # VCERT-002: Each HTTPS route is served with the stored certificate selected for its domain
 
-**Verdict observed: FAIL** (59 of 65 observations pass; 6 fail, all on one criterion: an `https="internal"` route never uses a stored certificate).
+**Verdict: PASS**, after one fix attempt. The [retest](#retest-after-fix-attempt-1-binary-eae440ee) on the binary from `eae440ee` passed all 65 observations, and the fixed test `selection_and_render` in `daemon/tests/v3_certificates.rs` passes (selection order, the one-label wildcard rule, `routes` on reads, the view section and the rendered proxy config). Fix: PR #80.
+
+Limit: a name under a stored wildcard that has no route at all is answered with the wildcard leaf. The record does not ask about names without a route.
+
+**First run, before the fix: FAIL** (59 of 65 observations pass; 6 fail, all on one criterion: an `https="internal"` route never uses a stored certificate).
 
 - Date: 2026-12-13 (run 10:32:49 to 10:35:13 UTC, 144 s).
 - Binary: `nca 1.2.1` built from commit `2a023ef9` (release/1.2.1), `daemon/target/release/nca`, unchanged. Harness: `scripts/live/vcert.py` and `scripts/live/vcert.sh` at the same commit, not modified.
