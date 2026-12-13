@@ -1,0 +1,37 @@
+{"check": "fixture", "controllers": 3, "fixture": "nca-p006", "sha256": "1170c46df4c6724979154f4522f9a6384de7c53dc5f516784ac677060cb84153", "workers": 1}
+{"check": "positive controls", "detections": {"base64": 2, "json_escaped": 4, "plaintext": 2}}
+{"check": "run start", "time_utc": "2026-12-13T11:15:59+00:00"}
+{"check": "equal configuration sets", "generation": 1, "readback_version": 1, "returned_versions": [1, 1], "same_pod": true}
+{"check": "changed configuration control", "readable_files": 2, "ready_generations": [1, 2], "version": 2}
+{"app_absent": true, "check": "cleanup", "secret_absent": true, "workload_containers": 0}
+{"base64": 0, "bytes": 29, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "API DELETE apps 200"}
+{"base64": 0, "bytes": 16, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "API DELETE secrets 200"}
+{"base64": 0, "bytes": 565, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "API GET apps 200"}
+{"base64": 0, "bytes": 258, "captures": 2, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "API GET apps 404"}
+{"base64": 0, "bytes": 844, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "API GET apps/history 200"}
+{"base64": 0, "bytes": 26130, "captures": 28, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "API GET apps/pods 200"}
+{"base64": 0, "bytes": 259, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "API GET apps/status 200"}
+{"base64": 0, "bytes": 4924, "captures": 14, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "API GET deployments 200"}
+{"base64": 0, "bytes": 146, "captures": 2, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "API GET secrets 200"}
+{"base64": 0, "bytes": 278, "captures": 2, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "API GET secrets 404"}
+{"base64": 0, "bytes": 2639, "captures": 2, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "API POST deploy 200"}
+{"base64": 0, "bytes": 219, "captures": 3, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "API PUT secrets 200"}
+{"base64": 0, "bytes": 0, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "CLI app get stderr"}
+{"base64": 0, "bytes": 691, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "CLI app get stdout"}
+{"base64": 0, "bytes": 0, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "CLI app history stderr"}
+{"base64": 0, "bytes": 1227, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "CLI app history stdout"}
+{"base64": 0, "bytes": 0, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "CLI app pods stderr"}
+{"base64": 0, "bytes": 699, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "CLI app pods stdout"}
+{"base64": 0, "bytes": 0, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "CLI app status stderr"}
+{"base64": 0, "bytes": 317, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "CLI app status stdout"}
+{"base64": 0, "bytes": 147, "captures": 2, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "CLI secret get stderr"}
+{"base64": 0, "bytes": 87, "captures": 2, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "CLI secret get stdout"}
+{"base64": 0, "bytes": 0, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "NCA journal m1"}
+{"base64": 0, "bytes": 0, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "NCA journal m2"}
+{"base64": 0, "bytes": 0, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "NCA journal m3"}
+{"base64": 0, "bytes": 1050, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "NCA journal m4"}
+{"base64": 0, "bytes": 779, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "SDK app declaration, status and history repr"}
+{"base64": 0, "bytes": 441, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "SDK equal-write metadata repr"}
+{"base64": 0, "bytes": 522, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "SDK preview and receipt repr"}
+{"base64": 0, "bytes": 230, "captures": 1, "check": "scan counts", "json_escaped": 0, "plaintext": 0, "surface": "watch raw app.created event"}
+{"check": "result", "matches": 0}

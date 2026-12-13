@@ -1,0 +1,139 @@
+== m1: 108 lines since the start, 44 distinct shapes
+   6 WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=N, target=N) failed to send a heartbeat: 
+   6 INFO openraft::core::raft_core: received Notification::VoteResponse: openraft::core::raft_core::Raft
+   4 INFO openraft::replication: ReplicationCore: canceled while waiting response: Err(RecvError { .. })
+   4 INFO openraft::replication: ReplicationCore: canceled, quit
+   4 INFO openraft::core::heartbeat::worker: HeartbeatWorker(id=N, target=N) is shutdown.
+   4 INFO openraft::core::heartbeat::worker: HeartbeatWorker finished with result: Err(ReceivedShutdown)
+   4 INFO openraft::engine::engine_impl: openraft::engine::engine_impl::Engine<_, _>::handle_vote_resp: r
+   4 INFO openraft::proposer::candidate: openraft::proposer::candidate::Candidate<_, _>::grant_by: voting
+   2 Stopping nca.service - Nabedra Container Apps daemon...
+   2 INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+   2 INFO nabedra_container_apps::net::dns: pod DNS stopped
+   2 INFO nabedra_container_apps::swim: swim: stopped
+   2 INFO openraft::raft: sending shutdown signal to RaftCore, sending res: Ok(())
+   2 INFO openraft::core::raft_core: recv from rx_shutdown
+   2 INFO openraft::core::raft_core: RaftCore shutdown complete
+   2 INFO openraft::core::step_down_watcher: RaftCore terminated, quit step_down_watcher
+   2 INFO openraft::core::sm::worker: openraft::core::sm::worker::Worker<_, _, _>::worker_loop: rx closed
+   2 INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))
+   2 INFO openraft::core::tick: Timer shutdown signal sent: Ok(())
+   2 INFO openraft::core::tick: TickLoop received cancel signal, quit
+   2 INFO openraft::core::tick: Raft tick exited: Ok(())
+   2 nca.service: Deactivated successfully.
+   2 Stopped nca.service - Nabedra Container Apps daemon.
+   2 nca.service: Consumed N.Ns CPU time, N.NM memory peak.
+   2 Started nca.service - Nabedra Container Apps daemon.
+   2 INFO nabedra_container_apps::cli: nca daemon starting version="N.N.N"
+   2 INFO openraft::storage::helper: get_initial_state: vote: <TN-NN:Q>, last_purged_log_id: None, last_a
+   2 INFO openraft::storage::helper: load membership from log: [N..N)
+   2 INFO openraft::storage::helper: load key log ids from (None,TN-NN.N]
+   2 INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { le
+   2 INFO openraft::engine::engine_impl: openraft::engine::engine_impl::Engine<_, _>::do_elect: new candi
+   2 INFO openraft::engine::handler::vote_handler: vote is changing from <TN-NN:-> to <TN-NN:->
+   2 INFO openraft::engine::engine_impl: startup done, id=N, target_state: Candidate
+   2 INFO openraft::engine::engine_impl: a quorum granted my vote
+   2 INFO openraft::engine::engine_impl: openraft::engine::engine_impl::Engine<_, _>::establish_leader
+   2 INFO openraft::engine::handler::vote_handler: vote is changing from <TN-NN:-> to <TN-NN:Q>
+   2 INFO openraft::engine::handler::server_state_handler: id=N becomes leader
+   2 INFO nabedra_container_apps::swim: swim: started listen=N.N.N.N:N
+   2 INFO nabedra_container_apps::net::dns: pod DNS listening listen=N.N.N.N:N upstreams=N
+   2 INFO nabedra_container_apps: DNS serving listen=N.N.N.N:N
+   2 INFO nabedra_container_apps::leader: became leader; starting leader tasks term=N
+   2 INFO nabedra_container_apps: daemon started machine=N
+   2 INFO nabedra_container_apps::cli: nca daemon started
+   2 INFO nabedra_container_apps::auth::admin_cert: issued the admin certificate machine=N names=[]
+== m2: 78 lines since the start, 40 distinct shapes
+   2 Stopping nca.service - Nabedra Container Apps daemon...
+   2 INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+   2 INFO nabedra_container_apps::net::dns: pod DNS stopped
+   2 INFO nabedra_container_apps::swim: swim: stopped
+   2 INFO openraft::raft: sending shutdown signal to RaftCore, sending res: Ok(())
+   2 INFO openraft::core::raft_core: recv from rx_shutdown
+   2 INFO openraft::core::raft_core: RaftCore shutdown complete
+   2 INFO openraft::core::step_down_watcher: RaftCore terminated, quit step_down_watcher
+   2 INFO openraft::core::sm::worker: openraft::core::sm::worker::Worker<_, _, _>::worker_loop: rx closed
+   2 INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))
+   2 INFO openraft::core::tick: Timer shutdown signal sent: Ok(())
+   2 INFO openraft::core::tick: TickLoop received cancel signal, quit
+   2 INFO openraft::core::tick: Raft tick exited: Ok(())
+   2 nca.service: Deactivated successfully.
+   2 Stopped nca.service - Nabedra Container Apps daemon.
+   2 nca.service: Consumed N.Ns CPU time, N.NM memory peak.
+   2 Started nca.service - Nabedra Container Apps daemon.
+   2 INFO nabedra_container_apps::cli: nca daemon starting version="N.N.N"
+   2 INFO openraft::storage::helper: get_initial_state: vote: <TN-NN:Q>, last_purged_log_id: None, last_a
+   2 INFO openraft::storage::helper: load membership from log: [N..N)
+   2 INFO openraft::storage::helper: load key log ids from (None,TN-NN.N]
+   2 INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { le
+   2 INFO openraft::engine::engine_impl: startup done, id=N, target_state: Follower
+   2 INFO nabedra_container_apps::swim: swim: started listen=N.N.N.N:N
+   2 INFO nabedra_container_apps::net::dns: pod DNS listening listen=N.N.N.N:N upstreams=N
+   2 INFO nabedra_container_apps: DNS serving listen=N.N.N.N:N
+   2 INFO nabedra_container_apps: daemon started machine=N
+   2 INFO nabedra_container_apps::cli: nca daemon started
+   2 INFO nabedra_container_apps::auth::admin_cert: issued the admin certificate machine=N names=[]
+   2 INFO openraft::raft::api::protocol: Raft::vote(): rpc: {vote:<TN-NN:->, last_log:TN-NN.N, leadership
+   2 INFO openraft::core::raft_core: received RaftMsg::RequestVote: openraft::core::raft_core::RaftCore<_
+   2 INFO openraft::core::raft_core: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_vote_request
+   2 INFO openraft::engine::engine_impl: handle vote request: req: {vote:<TN-NN:->, last_log:TN-NN.N, lea
+   2 INFO openraft::engine::engine_impl: handle vote request: my_vote: <TN-NN:Q>, my_last_log_id: TN-NN.N
+   2 INFO openraft::engine::handler::vote_handler: vote is changing from <TN-NN:Q> to <TN-NN:->
+   2 INFO openraft::engine::engine_impl: handle vote request result: req: {vote:<TN-NN:->, last_log:TN-NN
+   2 INFO openraft::core::raft_core: received Notification::VoteResponse: openraft::core::raft_core::Raft
+   2 INFO openraft::engine::handler::vote_handler: vote is changing from <TN-NN:-> to <TN-NN:Q>
+   1 INFO nabedra_container_apps::machine::volumes: mounted a provisioned volume volume=v-N path=/var/lib
+   1 INFO nabedra_container_apps::machine::volumes: unmounted a provisioned volume volume=v-N
+== m4: 77 lines since the start, 38 distinct shapes
+   3 INFO nabedra_container_apps::auth::admin_cert: issued the admin certificate machine=N names=[]
+   2 Stopping nca.service - Nabedra Container Apps daemon...
+   2 INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+   2 INFO nabedra_container_apps::net::dns: pod DNS stopped
+   2 INFO nabedra_container_apps::swim: swim: stopped
+   2 INFO openraft::raft: sending shutdown signal to RaftCore, sending res: Ok(())
+   2 INFO openraft::core::raft_core: recv from rx_shutdown
+   2 INFO openraft::core::raft_core: RaftCore shutdown complete
+   2 INFO openraft::core::step_down_watcher: RaftCore terminated, quit step_down_watcher
+   2 INFO openraft::core::sm::worker: openraft::core::sm::worker::Worker<_, _, _>::worker_loop: rx closed
+   2 INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))
+   2 INFO openraft::core::tick: Timer shutdown signal sent: Ok(())
+   2 INFO openraft::core::tick: TickLoop received cancel signal, quit
+   2 INFO openraft::core::tick: Raft tick exited: Ok(())
+   2 nca.service: Deactivated successfully.
+   2 Stopped nca.service - Nabedra Container Apps daemon.
+   2 nca.service: Consumed N.Ns CPU time, N.NM memory peak.
+   2 Started nca.service - Nabedra Container Apps daemon.
+   2 INFO nabedra_container_apps::cli: nca daemon starting version="N.N.N"
+   2 INFO openraft::storage::helper: get_initial_state: vote: <TN-NN:Q>, last_purged_log_id: None, last_a
+   2 INFO openraft::storage::helper: load membership from log: [N..N)
+   2 INFO openraft::storage::helper: load key log ids from (None,TN-NN.N]
+   2 INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { le
+   2 INFO openraft::engine::engine_impl: startup done, id=N, target_state: Follower
+   2 INFO nabedra_container_apps::swim: swim: started listen=N.N.N.N:N
+   2 INFO nabedra_container_apps::net::dns: pod DNS listening listen=N.N.N.N:N upstreams=N
+   2 INFO nabedra_container_apps: DNS serving listen=N.N.N.N:N
+   2 INFO nabedra_container_apps: daemon started machine=N
+   2 INFO nabedra_container_apps::cli: nca daemon started
+   2 INFO openraft::raft::api::protocol: Raft::vote(): rpc: {vote:<TN-NN:->, last_log:TN-NN.N, leadership
+   2 INFO openraft::core::raft_core: received RaftMsg::RequestVote: openraft::core::raft_core::RaftCore<_
+   2 INFO openraft::core::raft_core: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_vote_request
+   2 INFO openraft::engine::engine_impl: handle vote request: req: {vote:<TN-NN:->, last_log:TN-NN.N, lea
+   2 INFO openraft::engine::engine_impl: handle vote request: my_vote: <TN-NN:Q>, my_last_log_id: TN-NN.N
+   2 INFO openraft::engine::handler::vote_handler: vote is changing from <TN-NN:Q> to <TN-NN:->
+   2 INFO openraft::engine::engine_impl: handle vote request result: req: {vote:<TN-NN:->, last_log:TN-NN
+   2 INFO openraft::core::raft_core: received Notification::VoteResponse: openraft::core::raft_core::Raft
+   2 INFO openraft::engine::handler::vote_handler: vote is changing from <TN-NN:-> to <TN-NN:Q>
+== m3: 0 lines since the start, 0 distinct shapes
+== m5: 12 lines since the start, 12 distinct shapes
+   1 INFO nabedra_container_apps::cluster: joined the cluster machine=N
+   1 INFO nabedra_container_apps::cli: enrolled; restarting the node
+   1 INFO openraft::storage::helper: get_initial_state: vote: <TN-NN:->, last_purged_log_id: None, last_a
+   1 INFO openraft::storage::helper: load membership from log: [N..N)
+   1 INFO openraft::storage::helper: load key log ids from (None,None]
+   1 INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { le
+   1 INFO openraft::engine::engine_impl: startup done, id=N, target_state: Learner
+   1 INFO nabedra_container_apps::swim: swim: started listen=N.N.N.N:N
+   1 INFO nabedra_container_apps::net::dns: pod DNS listening listen=N.N.N.N:N upstreams=N
+   1 INFO nabedra_container_apps: DNS serving listen=N.N.N.N:N
+   1 INFO nabedra_container_apps: daemon started machine=N
+   1 INFO nabedra_container_apps::cli: nca daemon started (enrolled)
