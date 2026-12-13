@@ -1,6 +1,6 @@
 [package]
 name = "nabedra-container-apps"
-version = "1.2.0"
+version = "1.2.1"
 edition = "2024"
 rust-version = "1.94.1"
 license = "MIT"
@@ -52,7 +52,9 @@ ring = "=0.17.14"
 tokio-rustls = { version = "=0.26.6", default-features = false, features = ["tls12", "ring"] }
 rustls-native-certs = "=0.8.5"
 rcgen = { version = "=0.14.11", default-features = false, features = ["crypto", "ring", "pem", "x509-parser"] }
-x509-parser = "=0.18.1"
+x509-parser = { version = "=0.18.1", features = ["verify"] }
+p12-keystore = "=0.4.2"
+pkcs8 = { version = "=0.11.0", features = ["pem", "encryption"] }
 
 # HTTP: admin API, peer RPC, Docker Engine over its Unix socket, Caddy admin API, webhooks
 hyper = { version = "=1.12.0", default-features = false, features = ["client", "server", "http1"] }

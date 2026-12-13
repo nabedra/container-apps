@@ -21,7 +21,7 @@ pub enum ErrorCode {
     /// Peer API only: the calling machine was removed (rule "Boot fencing").
     Gone,
     /// (1.1.0) A `/v1` path, an `X-NCA-API-Version` other than 2, or a peer whose daemon
-    /// version differs in major.minor (v2.md §2, §16).
+    /// version is not identical (v2.md §2, §16).
     IncompatibleApi,
     /// (1.1.0) An event cursor older than the retained log (v2.md §13.1).
     CursorExpired,

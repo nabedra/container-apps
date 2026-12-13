@@ -657,6 +657,24 @@ pub enum Command {
         allocations: Vec<PodStartReceipt>,
     },
     // end of 1.1.0 commands
+    // 1.2.1 certificates (`state/certificates.rs`)
+    /// Stores an uploaded certificate. `row.key` is already sealed with the data key.
+    /// Answers [`Outcome::Certificate`].
+    PutCertificate {
+        row: CertificateRow,
+    },
+    /// Removes a stored certificate; without `force`, refused while a route depends on it.
+    DeleteCertificate {
+        id: String,
+        force: bool,
+    },
+    /// Proposed by the leader's expiry task: announce the `days` threshold (30, 14, 7, 1, 0)
+    /// once.
+    CertificateExpiry {
+        id: String,
+        days: u32,
+    },
+    // end of 1.2.1 commands
     /// Several independent commands in one log entry (a scheduler pass's placements, one
     /// status report): `apply` runs and checks each exactly as if it were its own entry, in
     /// order, and a rejected one changes nothing while the others still apply. Answers
@@ -746,6 +764,80 @@ pub struct RegistryLoginRow {
     /// Normalized: lowercase `host[:port]`, Docker Hub aliases folded to `docker.io`.
     pub host: String,
     pub username: String,
+}
+
+// ───────────────────── 1.2.1 certificates (plans/1.2.1/implementation.md) ─────────────────────
+
+/// What a stored certificate is, without its chain or key: the input of
+/// `certificates::select::select` and the basis of every read.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CertificateMeta {
+    /// First 12 lowercase hex characters of SHA-256 over the leaf DER.
+    pub id: String,
+    /// DNS subject alternative names, lowercased, deduplicated and sorted; may hold
+    /// `*.example.com`.
+    pub domains: Vec<String>,
+    /// Organization of the issuer, or its common name.
+    pub issuer: String,
+    /// `rsa-2048`, `rsa-3072`, `rsa-4096`, `ecdsa-p256`, `ecdsa-p384` or `ed25519`.
+    pub key_type: String,
+    pub not_before: Millis,
+    pub not_after: Millis,
+    pub created_at: Millis,
+}
+
+/// One row of the `certificate` table, as `PutCertificate` commits it. `Debug` leaves the
+/// sealed key out.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CertificateRow {
+    pub id: String,
+    /// SHA-256 of the leaf DER.
+    #[serde(with = "hex_bytes")]
+    pub fingerprint: Vec<u8>,
+    /// Sorted, as in [`CertificateMeta::domains`]; a JSON array in the table.
+    pub domains: Vec<String>,
+    pub issuer: String,
+    pub key_type: String,
+    pub not_before: Millis,
+    pub not_after: Millis,
+    pub created_at: Millis,
+    /// PEM, leaf first, then intermediates in order; public.
+    pub chain: String,
+    /// PKCS#8 PEM sealed with the data key.
+    #[serde(with = "hex_bytes")]
+    pub key: Vec<u8>,
+    /// Smallest day threshold already announced by `CertificateExpiry`.
+    pub warned: Option<u32>,
+}
+
+impl CertificateRow {
+    pub fn meta(&self) -> CertificateMeta {
+        CertificateMeta {
+            id: self.id.clone(),
+            domains: self.domains.clone(),
+            issuer: self.issuer.clone(),
+            key_type: self.key_type.clone(),
+            not_before: self.not_before,
+            not_after: self.not_after,
+            created_at: self.created_at,
+        }
+    }
+}
+
+impl fmt::Debug for CertificateRow {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("CertificateRow")
+            .field("id", &self.id)
+            .field("domains", &self.domains)
+            .field("issuer", &self.issuer)
+            .field("key_type", &self.key_type)
+            .field("not_before", &self.not_before)
+            .field("not_after", &self.not_after)
+            .field("created_at", &self.created_at)
+            .field("key", &"..")
+            .field("warned", &self.warned)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Sorted by kind and id. All declarations use the same normalized spec and pin envelope.
@@ -1398,6 +1490,13 @@ pub enum Outcome {
         changed: bool,
     },
     // end of 1.1.0 outcomes
+    /// (1.2.1) `PutCertificate`: the stored ID, whether this entry stored it (`false`: the
+    /// identical certificate was already stored), and the IDs it replaced.
+    Certificate {
+        id: String,
+        created: bool,
+        replaced: Vec<String>,
+    },
     /// `Batch`: the response of each command, in order.
     Batch {
         results: Vec<Response>,
@@ -2487,6 +2586,21 @@ pub struct ResolvedRoute {
     pub path: String,
     pub https: Https,
     pub upstreams: Vec<SocketAddr>,
+    /// (1.2.1) ID of the stored certificate selected for `domain`, set by
+    /// `net::routes_from_view`; `None` means ACME, `internal` or plain HTTP as `https` says.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub certificate: Option<String>,
+}
+
+/// (1.2.1) A stored certificate in an ingress machine's view: public parts only. The key is
+/// fetched from a voter over `/peer/v1/ingress-certificate-keys`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ViewCertificate {
+    pub id: String,
+    pub domains: Vec<String>,
+    pub not_after: Millis,
+    /// PEM, leaf first, then intermediates.
+    pub chain: String,
 }
 
 // ───────────────────────────── view and status (peer API) ─────────────────────────────
@@ -2605,6 +2719,10 @@ pub struct View {
     // extend here: P7 (1.1.0) Provisioned volume slots this machine mounts.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub volumes_v2: Vec<ViewVolume>,
+    // extend here: 1.2.1 Ingress machines only: certificates selected by a route in this
+    // view. Part of `sections_hash`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub certificates: Vec<ViewCertificate>,
     #[serde(default)]
     pub extra: BTreeMap<String, Value>,
     /// (D) Log index the endpoint section is exact at; endpoint deltas are cut from it.

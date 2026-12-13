@@ -1116,7 +1116,11 @@ impl FakeProxy {
 
 #[async_trait]
 impl Proxy for FakeProxy {
-    async fn load(&self, routes: &[ResolvedRoute]) -> Result<()> {
+    async fn load(
+        &self,
+        routes: &[ResolvedRoute],
+        _certificates: &[nabedra_container_apps::proxy::LoadedCertificate],
+    ) -> Result<()> {
         self.loads.lock().unwrap().push(routes.to_vec());
         Ok(())
     }

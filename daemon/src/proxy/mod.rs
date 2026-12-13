@@ -61,6 +61,25 @@ pub const RESOLVER_PORT: u16 = 2053;
 /// The zone of the names Caddy looks up; the resolver answers nothing else.
 pub const UPSTREAM_ZONE: &str = "upstreams.nca";
 
+/// (1.2.1) A stored certificate selected by a loaded route, with its opened key. `Debug`
+/// leaves the key out.
+#[derive(Clone, PartialEq, Eq)]
+pub struct LoadedCertificate {
+    pub id: String,
+    /// PEM, leaf first, then intermediates.
+    pub chain_pem: String,
+    /// Unencrypted PKCS#8 PEM.
+    pub key_pem: String,
+}
+
+impl std::fmt::Debug for LoadedCertificate {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LoadedCertificate")
+            .field("id", &self.id)
+            .finish_non_exhaustive()
+    }
+}
+
 /// How long Caddy uses a lookup before it asks again (`AUpstreams.Refresh`; Caddy looks up again
 /// on the first request after it, so an idle route costs nothing).
 const REFRESH: Duration = Duration::from_millis(500);
@@ -800,7 +819,11 @@ impl Proxy for Caddy {
     ///    finds its pods;
     /// 4. when the pods changed, one full Caddy refresh after step 2: every lookup Caddy uses
     ///    from then on was answered from the new file.
-    async fn load(&self, routes: &[ResolvedRoute]) -> Result<()> {
+    async fn load(
+        &self,
+        routes: &[ResolvedRoute],
+        _certificates: &[LoadedCertificate],
+    ) -> Result<()> {
         let dir = self.prepare_resolver_dir().await?;
         if !IMAGES_CHECKED.load(std::sync::atomic::Ordering::Acquire) {
             match self.replace_outdated().await {

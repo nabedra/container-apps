@@ -655,7 +655,7 @@ struct JoinRequest {
 }
 
 /// `POST /v3/join` (replaces `/v1/join`): the 1.0.0 join, refused for another daemon
-/// major.minor. extend here: P1/P6 (facts, reserve, admin SANs of the joiner)
+/// version. extend here: P1/P6 (facts, reserve, admin SANs of the joiner)
 async fn join(r: Req) -> ApiResult {
     let (cluster, _) = voter(&r.ctx)?;
     let bearer = http::bearer(&r.headers)?

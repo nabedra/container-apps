@@ -1137,6 +1137,7 @@ fn build_sections(
         peers: Vec::new(),
         prepull: prepull_section(state, machine)?,
         volumes_v2: volumes_v2_section(state, machine)?,
+        certificates: Vec::new(),
         extra,
         endpoints_at: 0,
         endpoints_digest: 0,
