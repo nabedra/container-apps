@@ -1828,4 +1828,177 @@ fn expiry_events() {
         "a skipped threshold is not announced afterwards: {announced:?}"
     );
     assert_eq!(announced[0].data["days_left"], json!(1));
+
+    // Phase 2: the same behaviour driven by the leader's own due list. From here the test never
+    // builds a `CertificateExpiry` command: at each controlled time it asks the state which
+    // announcements are due (`due_certificate_expiries`, what the leader task proposes) and
+    // applies exactly what comes back, stamped with that time.
+    let dir2 = tempfile::tempdir().unwrap();
+    let path2 = dir2.path().join("state.db");
+    let mut leader = Log {
+        store: StateStore::open(&path2).unwrap(),
+        path: path2.clone(),
+    };
+    // The announced thresholds of one certificate, in the order returned.
+    fn due_days(due: &[Command], cert: &str) -> Vec<u32> {
+        due.iter()
+            .filter_map(|c| match c {
+                Command::CertificateExpiry { id, days } if id == cert => Some(*days),
+                _ => None,
+            })
+            .collect()
+    }
+    // Applies exactly the commands returned, at `now`.
+    fn apply_due(log: &Log, term: u64, now: Millis, due: Vec<Command>) {
+        for command in due {
+            let response = log.apply(term, now, command);
+            assert!(response.is_ok(), "applying a due command: {response:?}");
+        }
+    }
+    let c0 = year_ms(2028);
+    let lna = c0 + 45 * DAY;
+    let lid = "b52c88d1f034";
+    let put = leader.apply(
+        1,
+        c0,
+        Command::PutCertificate {
+            row: row_for(lid, c0, lna),
+        },
+    );
+    assert!(
+        matches!(put, Ok(Outcome::Certificate { created: true, .. })),
+        "stored: {put:?}"
+    );
+    let lid_events = |log: &Log| -> Vec<Event> {
+        log.events()
+            .into_iter()
+            .filter(|e| e.data["id"] == json!(lid))
+            .collect()
+    };
+
+    // Before the 30-day threshold the leader proposes nothing: not when the certificate is new,
+    // not 31 days before expiry, not a moment before the 30-day mark.
+    for now in [c0, lna - 31 * DAY, lna - 30 * DAY - 1_000] {
+        let due = leader.store.due_certificate_expiries(now).unwrap();
+        assert!(
+            due.is_empty(),
+            "nothing is due before the first threshold (now = not_after - {} ms): {due:?}",
+            lna - now
+        );
+        assert!(lid_events(&leader).is_empty());
+    }
+
+    let mut term = 1;
+    for days in [30u32, 14, 7, 1, 0] {
+        let now = lna - days as i64 * DAY;
+        if days == 7 {
+            // The leader changes: the next one proposes from the same state.
+            term = 2;
+        }
+        if days == 1 {
+            // The daemon restarts: the reopened store proposes the same single announcement.
+            drop(std::mem::replace(
+                &mut leader.store,
+                StateStore::open(&leader.path).unwrap(),
+            ));
+            term = 3;
+        }
+        let due = leader.store.due_certificate_expiries(now).unwrap();
+        assert_eq!(
+            due_days(&due, lid),
+            [days],
+            "the {days}-day step proposes exactly one command for the certificate: {due:?}"
+        );
+        assert_eq!(due.len(), 1, "nothing else is due at the {days}-day step");
+        // Proposing is a read: asking again before applying returns the same list.
+        assert_eq!(
+            due_days(&leader.store.due_certificate_expiries(now).unwrap(), lid),
+            [days],
+            "asking twice proposes the same thing at the {days}-day step"
+        );
+        apply_due(&leader, term, now, due);
+        let after = leader.store.due_certificate_expiries(now).unwrap();
+        assert!(
+            after.is_empty(),
+            "after applying, nothing is due again at the {days}-day step: {after:?}"
+        );
+        // A second leader, or the same one after a restart, proposes nothing new.
+        leader.store = StateStore::open(&leader.path).unwrap();
+        let again = leader.store.due_certificate_expiries(now).unwrap();
+        assert!(
+            again.is_empty(),
+            "after reopening, nothing is due at the {days}-day step: {again:?}"
+        );
+        // Neither does the same moment a little later.
+        let later = leader.store.due_certificate_expiries(now + 1_000).unwrap();
+        assert!(
+            later.is_empty(),
+            "nothing new a moment after the {days}-day step: {later:?}"
+        );
+    }
+    // Long after expiry, from any leader and after another restart, nothing is repeated.
+    leader.store = StateStore::open(&leader.path).unwrap();
+    for now in [lna + 5 * DAY, lna + 400 * DAY] {
+        let due = leader.store.due_certificate_expiries(now).unwrap();
+        assert!(due.is_empty(), "an expired, announced certificate: {due:?}");
+    }
+    let seen = lid_events(&leader);
+    assert_eq!(
+        seen.iter()
+            .map(|e| e.event_type.as_str())
+            .collect::<Vec<_>>(),
+        [
+            "certificate.expiring",
+            "certificate.expiring",
+            "certificate.expiring",
+            "certificate.expiring",
+            "certificate.expired"
+        ],
+        "the leader's own commands produce one event per threshold: {seen:?}"
+    );
+    assert_eq!(
+        seen.iter()
+            .filter_map(|e| e.data["days_left"].as_u64())
+            .collect::<Vec<_>>(),
+        [30, 14, 7, 1]
+    );
+    assert!(seen[4].data.get("days_left").is_none_or(Value::is_null));
+    assert!(seen.windows(2).all(|w| w[0].seq < w[1].seq), "in order");
+
+    // A jump: a certificate first looked at with 10 days left gets one command, the 14-day
+    // threshold, and its event reports the 10 whole days remaining (rounded up).
+    let jid = "c63d99e2a145";
+    let jat = lna + 20 * DAY;
+    let jump_not_after = jat + 10 * DAY;
+    let put = leader.apply(
+        4,
+        jat,
+        Command::PutCertificate {
+            row: row_for(jid, jat - 60 * DAY, jump_not_after),
+        },
+    );
+    assert!(
+        matches!(put, Ok(Outcome::Certificate { created: true, .. })),
+        "stored: {put:?}"
+    );
+    let now = jump_not_after - 9 * DAY - DAY / 2;
+    let before = leader.events().len();
+    let due = leader.store.due_certificate_expiries(now).unwrap();
+    assert_eq!(
+        due_days(&due, jid),
+        [14],
+        "a certificate with 10 days left gets only the 14-day command: {due:?}"
+    );
+    assert_eq!(due.len(), 1, "and nothing else is due: {due:?}");
+    apply_due(&leader, 4, now, due);
+    let announced: Vec<Event> = leader.events().into_iter().skip(before).collect();
+    assert_eq!(announced.len(), 1, "exactly one event: {announced:?}");
+    assert_eq!(announced[0].event_type, "certificate.expiring");
+    assert_eq!(announced[0].data["id"], json!(jid));
+    assert_eq!(announced[0].data["days_left"], json!(10));
+    let again = leader.store.due_certificate_expiries(now).unwrap();
+    assert!(again.is_empty(), "nothing more at the same time: {again:?}");
+    leader.store = StateStore::open(&leader.path).unwrap();
+    let again = leader.store.due_certificate_expiries(now).unwrap();
+    assert!(again.is_empty(), "nor after a restart: {again:?}");
 }
