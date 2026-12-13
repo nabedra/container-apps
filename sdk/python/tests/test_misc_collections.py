@@ -171,36 +171,6 @@ class SecretAndRegistryTests(FakeCase):
         self.assertFalse(hasattr(info, "value"))
         self.assertEqual((info.name, info.version), ("db-password", 3))
 
-    def test_pyedge_004_registry_hosts_are_lower_cased_and_ports_are_kept(self) -> None:
-        self.fake.on("GET", "/v2/registries/ghcr.io", fx.REGISTRY)
-        self.fake.on("GET", "/v2/registries/registry.local%3A5000", dict(fx.REGISTRY, host="registry.local:5000"))
-        self.client.registries.get("GHCR.IO")
-        self.client.registries.get("registry.local:5000")
-        self.assertEqual([r.path for r in self.fake.api_requests()], ["/v2/registries/ghcr.io", "/v2/registries/registry.local%3A5000"])
-
-    def test_pyedge_004_bad_hosts_are_refused_before_any_request(self) -> None:
-        for host in ("", "https://ghcr.io", "ghcr.io/acme", "user@ghcr.io", "ghcr io", "a..b", "-a.io", None, 5, "x" * 300, "ghcr.io:99999999"):
-            with self.subTest(repr(host)):
-                with self.assertRaises(nca.ValidationError):
-                    self.client.registries.get(host)  # type: ignore[arg-type]
-        self.assertEqual(self.fake.api_requests(), [])
-
-    def test_pycor_025_registry_login_needs_non_empty_strings(self) -> None:
-        for kwargs, path in [({"username": "", "password": "p"}, "username"), ({"username": "u", "password": ""}, "password"),
-                             ({"username": 3, "password": "p"}, "username"), ({"username": "u", "password": None}, "password"),
-                             ({"username": "u" * 257, "password": "p"}, "username")]:
-            with self.subTest(kwargs):
-                with self.assertRaises(nca.ValidationError) as caught:
-                    self.client.registries.set("ghcr.io", **kwargs)  # type: ignore[arg-type]
-                self.assertEqual(caught.exception.path, path)
-        self.assertEqual(self.fake.api_requests(), [])
-
-    def test_pycor_017_registry_info_never_has_a_password(self) -> None:
-        self.fake.on("GET", "/v2/registries", fx.page(dict(fx.REGISTRY, password="oops")))
-        info = self.client.registries.list()[0]
-        self.assertFalse(hasattr(info, "password"))
-        self.assertEqual(info.host, "ghcr.io")
-
 
 class ConnectionVolumeTests(FakeCase):
     def setUp(self) -> None:

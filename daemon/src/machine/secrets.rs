@@ -4,7 +4,7 @@
 use super::MachineContext;
 use crate::auth::DataKey;
 use crate::state::secrets::{Assignment, WorkerSecrets};
-use crate::types::{AllocationRecord, AllocationState, View, ViewAllocation};
+use crate::types::{AllocationRecord, AllocationState, ImageAuth, View, ViewAllocation};
 use crate::{Error, Result};
 use rusqlite::{OptionalExtension, params};
 
@@ -22,13 +22,32 @@ pub(crate) fn local_key(local: &crate::local::LocalHandle) -> Result<DataKey> {
     Ok(key)
 }
 
-pub(crate) fn needs_delivery(view: &View, alloc: &ViewAllocation) -> bool {
+/// Whether a voter must hand this allocation secrets: its own, or the login its image is
+/// pulled with (`login`, or an ECR login signed with keys). A role login is made locally.
+pub(crate) fn needs_delivery(alloc: &ViewAllocation) -> bool {
     !alloc.app_secrets.is_empty()
         || !alloc.secret_versions.is_empty()
-        || view.registries.iter().any(|registry| {
-            registry.auth.is_some()
-                && crate::scheduler::digest::image_uses_registry(&alloc.pod.image, &registry.url)
-        })
+        || matches!(
+            alloc.image_auth,
+            Some(ImageAuth::Login | ImageAuth::AwsKeys)
+        )
+}
+
+/// Drops the sealed copy of one allocation's secrets, so the next [`for_assignment`] asks a
+/// voter again (the registry refused the login it held).
+pub(crate) async fn forget(ctx: &MachineContext, allocation: &AllocationRecord) -> Result<()> {
+    let record = Assignment::from(allocation);
+    let local = ctx.local.clone();
+    crate::probe::blocking(move || -> Result<()> {
+        let conn = local.conn.lock().map_err(|_| Error::internal("local.db lock poisoned"))?;
+        conn.execute(
+            "DELETE FROM worker_secret_cache WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3",
+            params![record.instance.to_string(), record.generation as i64, record.allocated_at as i64],
+        )?;
+        Ok(())
+    })
+    .await
+    .map_err(Error::internal)?
 }
 
 /// Remove the sealed copy together with the view that authorized it. Avoid parsing

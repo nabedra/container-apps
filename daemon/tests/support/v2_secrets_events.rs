@@ -285,32 +285,6 @@ impl V2 {
         self.list_all("/v2/secrets", &[]).await
     }
 
-    /// `PUT /v2/registries/{host}`.
-    pub async fn registry_put(&self, host: &str, username: &str, password: &str) -> Resp {
-        self.put(
-            &format!("/v2/registries/{}", enc(host)),
-            json!({"username": username, "password": password}),
-        )
-        .await
-    }
-    /// `GET /v2/registries/{host}`.
-    pub async fn registry_get(&self, host: &str) -> Resp {
-        self.get(&format!("/v2/registries/{}", enc(host))).await
-    }
-    /// `DELETE /v2/registries/{host}`.
-    pub async fn registry_remove(&self, host: &str) -> Resp {
-        self.delete(&format!("/v2/registries/{}", enc(host))).await
-    }
-    /// `POST /v2/registries/{host}:test`.
-    pub async fn registry_test(&self, host: &str) -> Resp {
-        self.post(&format!("/v2/registries/{}:test", enc(host)), json!({}))
-            .await
-    }
-    /// Every `RegistryInfo`.
-    pub async fn registries_list(&self) -> Vec<Value> {
-        self.list_all("/v2/registries", &[]).await
-    }
-
     /// `POST /v2/images:resolve`.
     pub async fn images_resolve(&self, image: &str) -> Resp {
         self.post("/v2/images:resolve", json!({ "image": image }))

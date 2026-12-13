@@ -2,10 +2,7 @@
 
 mod support;
 
-use nabedra_container_apps::{
-    ErrorCode,
-    types::{Blueprint, Command, Kind},
-};
+use nabedra_container_apps::{ErrorCode, types::Blueprint};
 use serde_json::json;
 use std::path::Path;
 use support::*;
@@ -171,7 +168,6 @@ async fn edge_011_resource_names_and_ordinal_limits() {
         )
         .await
         .unwrap();
-    let registry = json!({"url": "https://registry.test"});
     let routes = [
         ("/v1/apps", json!({})),
         ("/v1/apps/names/pods", json!({"image": "test/web:1"})),
@@ -185,7 +181,6 @@ async fn edge_011_resource_names_and_ordinal_limits() {
             json!({"domain": "review.test", "target": "web:80"}),
         ),
         ("/v1/apps/names/volumes", json!({})),
-        ("/v1/registries", registry),
         ("/v1/cells", json!({})),
         ("/v1/secrets", json!({"value": "review-fixture-value"})),
         (
@@ -271,10 +266,6 @@ async fn edge_011_resource_names_and_ordinal_limits() {
         ("apps", json!({"name": "twice"})),
         ("cells", json!({"name": "twice"})),
         (
-            "registries",
-            json!({"name": "twice", "url": "https://registry.test"}),
-        ),
-        (
             "webhooks",
             json!({"name": "twice", "url": "http://localhost:9000"}),
         ),
@@ -293,24 +284,6 @@ async fn edge_011_resource_names_and_ordinal_limits() {
     }
     assert_eq!(admin.revision().await.unwrap(), before);
 
-    // Apply the original wire command to simulate an older admission endpoint.
-    let raft = cluster.nodes[leader].cluster().raft.as_ref().unwrap();
-    raft.propose(
-        Command::PutResource {
-            kind: Kind::Registry,
-            app: None,
-            name: "Old_Registry".into(),
-            spec: json!({"name": "Old_Registry", "url": "https://registry.test"}),
-            expected_version: None,
-            observed_at: None,
-        },
-        None,
-    )
-    .await
-    .unwrap()
-    .unwrap();
-    assert!(admin.get("/v1/registries/Old_Registry").await.is_ok());
-    admin.delete("/v1/registries/Old_Registry").await.unwrap();
     eprintln!("EDGE-011 resource, blueprint, scale, duplicate and legacy-name cases passed");
     cluster.shutdown_all().await;
 }

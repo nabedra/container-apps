@@ -1635,6 +1635,7 @@ pub(crate) fn materialize_app(
                 files: spec.files.clone(),
                 name: MAIN_POD.into(),
                 image: pinned(pins, &spec.image),
+                image_credentials: spec.image_credentials.clone(),
                 replicas: replicas(app.scale.as_ref(), old_pod.as_ref().map(|p| p.replicas)),
                 resources: Some(resources(spec, 0)),
                 placement: (!spec.requires.is_empty()).then(|| Placement {
@@ -1782,6 +1783,7 @@ pub(crate) fn materialize_app(
             name: name.clone(),
             app: None,
             image: pinned(pins, &h.pod_spec.image),
+            image_credentials: h.pod_spec.image_credentials.clone(),
             command: h.pod_spec.command.clone().unwrap_or_default(),
             args: Vec::new(),
             // Secret references of handler pods are pinned per attempt from the declaration

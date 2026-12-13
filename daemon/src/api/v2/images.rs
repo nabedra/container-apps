@@ -6,12 +6,12 @@ use crate::api::http::{self, ApiResult};
 use crate::v2::{validate, wire};
 
 /// `POST /v2/images:resolve`: the pinned reference and platforms of one image, resolved as a
-/// deploy would (§8: registry logins, `invalid` at `image` for an unknown image or refused
-/// login, `unavailable` for an unreachable registry). Writes nothing.
+/// deploy would for an image declared without credentials (§8: `invalid` at `image` for an
+/// unknown image or refused access, `unavailable` for an unreachable registry). Writes nothing.
 pub async fn resolve(r: Req) -> ApiResult {
     let req: wire::ImageResolveRequest = r.json()?;
     let image = normalized_image(&req.image)?;
-    let pin = Pinner::new(&r)?.pin(&image, "image").await?;
+    let pin = Pinner::new(&r)?.pin(&image, "image", None).await?;
     http::ok(&wire::ImageResolved {
         image: pin.reference,
         architectures: pin.platforms,

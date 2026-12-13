@@ -6,7 +6,7 @@ use std::collections::HashSet;
 pub(crate) enum Collection {
     Apps,
     Cells,
-    /// (1.2.1) Uploaded certificates: read only, like `Registries`.
+    /// (1.2.1) Uploaded certificates: read only.
     Certificates,
     Cluster,
     Connections,
@@ -15,7 +15,6 @@ pub(crate) enum Collection {
     Jobs,
     Machines,
     Pods,
-    Registries,
     Routes,
     Secrets,
     Volumes,
@@ -35,7 +34,6 @@ impl Collection {
             "jobs" => Self::Jobs,
             "machines" => Self::Machines,
             "pods" => Self::Pods,
-            "registries" => Self::Registries,
             "routes" => Self::Routes,
             "secrets" => Self::Secrets,
             "volumes" => Self::Volumes,
@@ -49,11 +47,7 @@ impl Collection {
             Access::Read => true,
             Access::Write => !matches!(
                 self,
-                Self::Certificates
-                    | Self::Cluster
-                    | Self::Events
-                    | Self::Registries
-                    | Self::Webhooks
+                Self::Certificates | Self::Cluster | Self::Events | Self::Webhooks
             ),
             Access::Join => false,
         }

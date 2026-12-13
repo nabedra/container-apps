@@ -744,7 +744,7 @@ pub enum TokenState {
 }
 
 // extend here: P5
-/// The v2 part of a [`Command::PutSecret`] (secrets and registry logins, v2.md §11.7-§11.8).
+/// The v2 part of a [`Command::PutSecret`] (v2.md §11.7).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SecretWrite {
     /// Keyed digest of the value (`state::secrets::value_digest`): equal digests mean an
@@ -754,18 +754,6 @@ pub struct SecretWrite {
     /// `:rotate`: a new version even for an identical value; the secret must exist.
     #[serde(default)]
     pub rotate: bool,
-    /// Set for a registry login: the secret is the login's password and is named
-    /// `state::secrets::registry_secret_name(host)`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub registry: Option<RegistryLoginRow>,
-}
-
-/// A registry login as `PutSecret` commits it (the password is the secret itself).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct RegistryLoginRow {
-    /// Normalized: lowercase `host[:port]`, Docker Hub aliases folded to `docker.io`.
-    pub host: String,
-    pub username: String,
 }
 
 // ───────────────────── 1.2.1 certificates (plans/1.2.1/implementation.md) ─────────────────────
@@ -1591,7 +1579,6 @@ pub enum Kind {
     Cell,
     App,
     Pod,
-    Registry,
     Connection,
     Route,
     Volume,
@@ -1609,7 +1596,6 @@ impl Kind {
             Kind::Cell => "cell",
             Kind::App => "app",
             Kind::Pod => "pod",
-            Kind::Registry => "registry",
             Kind::Connection => "connection",
             Kind::Route => "route",
             Kind::Volume => "volume",
@@ -1647,7 +1633,6 @@ pub struct Blueprint {
     pub connections: Vec<Connection>,
     pub routes: Vec<Route>,
     pub volumes: Vec<Volume>,
-    pub registries: Vec<Registry>,
     pub webhooks: Vec<Webhook>,
     pub jobs: Vec<Job>,
     pub crons: Vec<Cron>,
@@ -1689,6 +1674,10 @@ pub struct Pod {
     pub files: BTreeMap<String, crate::v2::wire::EnvValue>,
     pub name: String,
     pub image: String,
+    /// (1.2.2) Pull credentials of `image`: references only, never sent to a worker. A
+    /// change starts no new generation (`state::blueprint::container_view`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub image_credentials: Option<crate::v2::wire::ImageCredentials>,
     pub replicas: u32,
     pub resources: Option<Resources>,
     /// Overrides the app's placement when set.
@@ -1987,6 +1976,9 @@ pub struct Job {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub app: Option<String>,
     pub image: String,
+    /// (1.2.2) Pull credentials of `image`: references only, never sent to a worker.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub image_credentials: Option<crate::v2::wire::ImageCredentials>,
     pub command: Vec<String>,
     pub args: Vec<String>,
     pub env: Env,
@@ -2034,21 +2026,6 @@ impl Default for Cron {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SecretRef {
     pub secret: String,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct RegistryCredentials {
-    pub username: String,
-    /// A password or a token.
-    pub password: SecretRef,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Registry {
-    pub name: String,
-    pub url: String,
-    pub auth: Option<RegistryCredentials>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -2331,7 +2308,7 @@ pub mod labels {
     pub const LIFECYCLE: &str = "nca.lifecycle";
 }
 
-/// Registry credentials after the secret is opened with the data key.
+/// A pull login after its secret is opened (or an ECR password fetched).
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RegistryAuth {
     pub server: String,
@@ -2620,6 +2597,23 @@ pub struct ViewAllocation {
     pub secret_versions: BTreeMap<String, u64>,
     /// Set when the allocation belongs to a job run instead of a pod.
     pub job: Option<ViewJob>,
+    /// (1.2.2) How the worker authorizes the pull of the image; `None`: anonymous.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_auth: Option<ImageAuth>,
+}
+
+/// (1.2.2) The kind of a private image's pull credentials, as a worker's view names it.
+/// Never a secret name, key or value.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ImageAuth {
+    /// A user name and password, delivered with the allocation's secrets.
+    Login,
+    /// An ECR password a controller made with the declared keys, delivered with the
+    /// allocation's secrets (user name `AWS`).
+    AwsKeys,
+    /// The worker signs ECR `GetAuthorizationToken` with its own instance role.
+    AwsRole { region: Option<String> },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -2697,7 +2691,6 @@ pub struct View {
     pub record: MachineRecord,
     pub allocations: Vec<ViewAllocation>,
     pub secrets: Vec<SealedSecret>,
-    pub registries: Vec<Registry>,
     /// Endpoints of every app this machine's pods may reach, including their own apps.
     pub endpoints: Vec<Endpoint>,
     pub connections: Vec<Connection>,
@@ -2748,7 +2741,6 @@ pub struct ViewDelta {
     pub upsert_secrets: Vec<SealedSecret>,
     pub record: Option<MachineRecord>,
     /// `Some` replaces the whole section.
-    pub registries: Option<Vec<Registry>>,
     pub endpoints: Option<Vec<Endpoint>>,
     pub connections: Option<Vec<Connection>>,
     pub routes: Option<Vec<Route>>,

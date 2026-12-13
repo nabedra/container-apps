@@ -311,6 +311,12 @@ pub(crate) fn pod_spec(path: &str, p: &wire::PodSpec) -> Result<Value> {
         }
     }
     let mut out = Map::new();
+    if let Some(credentials) = &p.image_credentials {
+        out.insert(
+            "image_credentials".into(),
+            image_credentials(&at("image_credentials"), &image, credentials)?,
+        );
+    }
     out.insert("image".into(), Value::String(image));
     out.insert("port".into(), Value::from(p.port));
     out.insert("cpu".into(), cores(cpu));
@@ -339,6 +345,95 @@ pub(crate) fn pod_spec(path: &str, p: &wire::PodSpec) -> Result<Value> {
         p.metrics_port.map_or(Value::Null, Value::from),
     );
     Ok(Value::Object(out))
+}
+
+/// (1.2.2) The pull credentials of the normalized `image`, at `path`
+/// (`pod_spec.image_credentials`): secret names are DNS labels, `aws_iam` needs an Amazon
+/// ECR host, and keys come as a pair (none: the pulling machine's instance role).
+fn image_credentials(path: &str, image: &str, c: &wire::ImageCredentials) -> Result<Value> {
+    let at = |f: &str| field(path, f);
+    match c {
+        wire::ImageCredentials::Login { username, password } => {
+            if username.is_empty()
+                || username.len() > 255
+                || username.contains(':')
+                || username.chars().any(char::is_control)
+            {
+                return Err(bad(
+                    at("username"),
+                    "expected 1-255 characters without ':' or control characters",
+                ));
+            }
+            dns_label(&at("password"), &password.secret, "secret name")?;
+        }
+        wire::ImageCredentials::AwsIam {
+            access_key,
+            secret_key,
+            region,
+        } => {
+            let host = crate::scheduler::digest::image_host(image);
+            if crate::ecr::parse_host(host).is_none() {
+                return Err(bad(
+                    path,
+                    format!(
+                        "aws_iam credentials need an Amazon ECR image \
+                         (<account>.dkr.ecr.<region>.amazonaws.com/...), not one on {host:?}"
+                    ),
+                ));
+            }
+            match (access_key, secret_key) {
+                (Some(id), Some(key)) => {
+                    if !(16..=128).contains(&id.len())
+                        || !id.bytes().all(|b| b.is_ascii_alphanumeric())
+                    {
+                        return Err(bad(
+                            at("access_key"),
+                            "expected an AWS access key ID: 16-128 letters and digits",
+                        ));
+                    }
+                    dns_label(&at("secret_key"), &key.secret, "secret name")?;
+                }
+                (None, None) => {}
+                (Some(_), None) => {
+                    return Err(bad(at("secret_key"), "required with access_key"));
+                }
+                (None, Some(_)) => {
+                    return Err(bad(at("access_key"), "required with secret_key"));
+                }
+            }
+            if let Some(r) = region
+                && (r.is_empty()
+                    || r.len() > 32
+                    || !r
+                        .bytes()
+                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-'))
+            {
+                return Err(bad(
+                    at("region"),
+                    "expected an AWS region such as \"eu-west-1\"",
+                ));
+            }
+        }
+    }
+    Ok(serde_json::to_value(c)?)
+}
+
+/// (1.2.2) The secrets the `image_credentials` of a normalized pod spec names, with their
+/// path inside the pod spec: `image_credentials.password` or `image_credentials.secret_key`.
+pub(crate) fn image_credential_refs(pod: Option<&Value>) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    if let Some(c) = pod.and_then(|p| p.get("image_credentials")) {
+        for f in ["password", "secret_key"] {
+            if let Some(name) = c
+                .get(f)
+                .and_then(|v| v.get("secret"))
+                .and_then(Value::as_str)
+            {
+                out.push((format!("image_credentials.{f}"), name.to_string()));
+            }
+        }
+    }
+    out
 }
 
 /// `{"secret": name}`.
@@ -566,13 +661,17 @@ pub(crate) fn event_pattern(path: &str, s: &str) -> Result<()> {
 
 /// Every secret a normalized declaration references, in document order of the normalized
 /// declaration, with its §5 path: `pod_spec.env["X"]`, `handlers[i].pod_spec.env["X"]`
-/// (indices of the normalized `handlers`, sorted by event) and a webhook's `secret`. For the
+/// (indices of the normalized `handlers`, sorted by event), `pod_spec.image_credentials.password`
+/// and `.secret_key` (1.2.2), and a webhook's `secret`. For the
 /// state machine's existence check (`invalid` at that path when missing) and for the
 /// "referenced by" check of `secrets.remove`. An error about a deploy's request rewrites the
 /// path to the request's own index first (`normalize::RequestOrder::path`, v2.md §5).
 pub fn secret_refs(declared: &Value) -> Vec<(String, String)> {
     let mut out = Vec::new();
     let mut from_env = |base: &str, pod: Option<&Value>| {
+        for (path, name) in image_credential_refs(pod) {
+            out.push((field(base, &path), name));
+        }
         for group in ["env", "files"] {
             if let Some(env) = pod.and_then(|p| p.get(group)).and_then(Value::as_object) {
                 for (k, v) in env {

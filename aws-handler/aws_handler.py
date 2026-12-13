@@ -3,8 +3,11 @@
 One run handles one event, read from ``NCA_EVENT``, with the per-run key in ``NCA_API_KEY``:
 
 - ``capacity.needed``: launches EC2 instances that join as workers (``machines.invite``
-  bootstrap as user data).
-- ``machine.idle``: drains the machine, terminates its instance and removes it.
+  bootstrap as user data): ``needed`` instances of the first configured type for a floor event
+  (``reason: "min"``), or the count the pending request needs (``reason: "pending"``); never more
+  than the event's ``room`` less this handler's launches that have not joined yet.
+- ``machine.idle``: drains the machine, terminates its instance and removes it; a refused drain
+  keeps it.
 - ``volume.*``: creates, attaches, detaches, resizes and deletes EBS volumes (persistent) and
   EFS access points (shared), and answers with ``volumes.done(request_id)`` or ``volumes.failed(request_id)``.
 
@@ -13,10 +16,13 @@ exit asks the cluster to retry. Check provider tags before provisioning. EC2 lau
 tokens include the shortage, fleet size and count. Storage tokens use the stable
 request id. Both are scoped to this cluster.
 
+The handler keeps no machine bounds of its own: the cluster's ``MachineScale`` decides them and
+each event carries what is left of them (``room``, ``needed``).
+
 Configuration (environment):
 
-- ``MIN_MACHINES`` (default 0), ``MAX_MACHINES`` (default 10): worker count bounds.
-- ``INSTANCE_TYPES``: comma-separated EC2 types, tried smallest first (default ``t3.large``).
+- ``INSTANCE_TYPES``: comma-separated EC2 types, tried smallest first for pending pods; floor
+  events launch the first one (default ``t3.large``).
 - ``SUBNETS``: comma-separated subnet ids; their zones are looked up.
 - ``LAUNCH_TEMPLATE``: launch template name or id (``lt-...``): AMI, security group, profile.
 - ``EFS``: EFS file system id (``fs-...``) for shared volumes; unset refuses them.
@@ -89,15 +95,13 @@ def token(cluster_id: str, event_id: int | str, what: str = "") -> str:
 class Config:
     def __init__(self) -> None:
         env = os.environ
-        self.min_machines = int(env.get("MIN_MACHINES", "0"))
-        self.max_machines = int(env.get("MAX_MACHINES", "10"))
         self.instance_types = [t.strip() for t in env.get("INSTANCE_TYPES", "t3.large").split(",") if t.strip()]
+        if not self.instance_types:
+            raise ValueError("INSTANCE_TYPES must name at least one instance type")
         self.subnets = [s.strip() for s in env.get("SUBNETS", "").split(",") if s.strip()]
         self.subnet_zones = json.loads(env.get("SUBNET_ZONES", "{}"))
         if self.subnet_zones and sorted(self.subnet_zones.values()) != sorted(self.subnets):
             raise ValueError("SUBNET_ZONES must identify every configured subnet exactly once")
-        if not 0 <= self.min_machines <= self.max_machines or self.max_machines == 0:
-            raise ValueError("invalid MIN_MACHINES or MAX_MACHINES")
         self.launch_template = env.get("LAUNCH_TEMPLATE", "").strip()
         self.efs = env.get("EFS", "").strip()
 
@@ -131,9 +135,11 @@ class Handler:
     # ── capacity ───────────────────────────────────────────────────────────────────────────
 
     def fleet(self) -> tuple[int, int, bool]:
-        """Count each enrolled worker and each outstanding launch only once."""
+        """(enrolled workers, this handler's launches that have not joined, whether this event
+        already launched). A launch has joined once its machine is enrolled and past
+        ``joining``; one still joining counts here and in the event's ``joining``."""
         workers = [m for m in self.cluster.machines.list() if m.role == "worker"]
-        enrolled = {m.instance_id for m in workers if m.instance_id}
+        joined = {m.instance_id for m in workers if m.instance_id and m.state != "joining"}
         outstanding = 0
         repeated = False
         pages = self.ec2.get_paginator("describe_instances").paginate(Filters=[
@@ -147,7 +153,7 @@ class Handler:
                     labels = {t["Key"]: t["Value"] for t in instance.get("Tags", [])}
                     if labels.get("nca-event") == str(self.event.id):
                         repeated = True
-                    if instance["InstanceId"] not in enrolled:
+                    if instance["InstanceId"] not in joined:
                         outstanding += 1
         return len(workers), outstanding, repeated
 
@@ -190,25 +196,38 @@ class Handler:
         if repeated:
             log(f"event {self.event.id}: launch already recorded")
             return
-        joining = max(outstanding, int(d.get("joining", 0)))
-        observed = int(d.get("machines", workers))
-        room = self.config.max_machines - max(observed, workers) - joining
-        if room <= 0:
-            log(f"event {self.event.id}: at machine limit including pending joins")
+        joining = int(d.get("joining") or 0)
+        # This handler's launches the cluster does not count yet, not even as joining.
+        unjoined = max(0, outstanding - joining)
+        # The cluster's room under its MachineScale maximum (null: no maximum is declared).
+        room = None if d.get("room") is None else int(d["room"]) - unjoined
+        if room is not None and room <= 0:
+            log(f"event {self.event.id}: no room under the cluster's maximum, counting {unjoined} launches not joined yet")
             return
-        largest, requested = d.get("largest_pod") or {}, d.get("requested") or {}
-        fits = [t for t in self.instance_types(d.get("architectures") or [])
-                if t[1] >= float(largest.get("cpu", 0)) and t[2] >= bytes_of(largest.get("memory"))]
-        if not fits:
-            log(f"event {self.event.id}: no configured instance type fits the largest pending pod")
-            return
-        itype, cores, memory = fits[0]
-        count = max(1, math.ceil(float(requested.get("cpu", 0)) / cores),
-                    math.ceil(bytes_of(requested.get("memory")) / memory))
-        count = min(room, count - joining - max(0, workers - observed))
+        if d.get("reason") == "min":
+            # The floor: the missing workers, of the first configured type. ``needed`` already
+            # counts the machines the cluster sees joining.
+            itype = self.config.instance_types[0]
+            count = int(d.get("needed") or 0) - unjoined
+        else:
+            largest, requested = d.get("largest_pod") or {}, d.get("requested") or {}
+            fits = [t for t in self.instance_types(d.get("architectures") or [])
+                    if t[1] >= float(largest.get("cpu", 0)) and t[2] >= bytes_of(largest.get("memory"))]
+            if not fits:
+                log(f"event {self.event.id}: no configured instance type fits the largest pending pod")
+                return
+            itype, cores, memory = fits[0]
+            count = max(1, math.ceil(float(requested.get("cpu", 0)) / cores),
+                        math.ceil(bytes_of(requested.get("memory")) / memory))
+            # Machines on their way, and workers the event did not count yet, take part of it.
+            observed = int(d.get("machines", workers))
+            count -= max(outstanding, joining) + max(0, workers - observed)
+        if room is not None:
+            count = min(room, count)
         if count <= 0:
             log(f"event {self.event.id}: outstanding launches cover this request")
             return
+        shortage = str(d.get("shortage_id") or f"event-{self.event.id}")
         zone = d.get("required_zone") or d.get("preferred_zone")
         subnet = self.subnet_for(zone, required=bool(d.get("required_zone")))
         if d.get("required_zone") and self.config.subnets and subnet is None:
@@ -217,15 +236,15 @@ class Handler:
         self.require_time(60)
         invite = self.cluster.machines.invite(max_uses=count, labels=labels)
         request: dict[str, Any] = {
-            "ClientToken": token(self.event.cluster_id, d["shortage_id"],
-                                 f"/{workers + joining}/{count}"),
+            "ClientToken": token(self.event.cluster_id, shortage,
+                                 f"/{workers + max(outstanding, joining)}/{count}"),
             "InstanceType": itype,
             "MinCount": count,
             "MaxCount": count,
             "UserData": invite.bootstrap or "",
             "TagSpecifications": [{"ResourceType": "instance", "Tags": tags(
                 nca_cluster=self.event.cluster_id, nca_event=str(self.event.id),
-                nca_shortage=str(d.get("shortage_id", "")))}],
+                nca_shortage=shortage)}],
         }
         if self.config.launch_template:
             key = "LaunchTemplateId" if self.config.launch_template.startswith("lt-") else "LaunchTemplateName"
@@ -246,24 +265,14 @@ class Handler:
     def machine_idle(self) -> None:
         d = self.event.data
         machine, instance = d["machine_id"], d.get("instance_id")
-        if int(d.get("machines", 0)) <= self.config.min_machines:
-            log(f"event {self.event.id}: keeping {machine}: at MIN_MACHINES={self.config.min_machines}")
-            return
         if not instance or not self.ours(instance):
             log(f"event {self.event.id}: keeping {machine}: its instance was not launched by this handler")
             return
         try:
-            # Several idle notifications can carry the same pre-drain count.
-            # Recheck the live floor without granting access to other machines.
-            status = self.cluster.machines.drain_status(machine)
-            if status["worker_count"] <= self.config.min_machines:
-                log(f"event {self.event.id}: worker minimum reached before drain")
-                return
+            # The cluster keeps its floor: it refuses (conflict) a drain that would leave fewer
+            # workers than its MachineScale minimum, and the machine then stays.
             self.require_time(660)
             self.cluster.machines.drain(machine, timeout="10m")
-            if self.cluster.machines.drain_status(machine)["worker_count"] <= self.config.min_machines:
-                log(f"event {self.event.id}: worker minimum reached during drain, keeping instance")
-                return
         except nca_errors.NotFoundError:
             return  # the worker no longer belongs to this cluster
         except (nca_errors.ConflictError, nca_errors.WaitTimeoutError) as e:

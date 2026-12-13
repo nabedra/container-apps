@@ -576,6 +576,8 @@ pub fn requires_rollout(before: Option<Pinned<'_>>, after: Option<Pinned<'_>>) -
     let strip = |p: &Value| {
         let mut m = p.as_object().cloned().unwrap_or_default();
         m.remove("image");
+        // A pull reads the credentials when it happens: running pods keep running.
+        m.remove("image_credentials");
         m
     };
     if strip(before_pod) != strip(after_pod) || pod_image(&b) != pod_image(&a) {

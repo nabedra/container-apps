@@ -149,14 +149,6 @@ class Count(CapacityCase):
         pod = {"cpu": 0.5, "memory": "1Gi", "disk": "0"}
         self.launch(210, "t3.large", 1, largest_pod=pod, requested={"cpu": 0.0, "memory": "0", "disk": "0"})
 
-    def test_the_count_never_goes_above_the_room_up_to_max_machines(self) -> None:
-        small = {"cpu": 1.0, "memory": "2Gi", "disk": "1Gi"}
-        want = {"cpu": 14.0, "memory": "5Gi", "disk": "1Gi"}  # 8 t3.large by cpu
-        # room 3 (17 of 20), room 1 (19 of 20); control: room 8 or more gives the 8 the formula states
-        self.launch(220, "t3.large", 3, label="room 3", largest_pod=small, requested=want, machines=17)
-        self.launch(221, "t3.large", 1, label="room 1", largest_pod=small, requested=want, machines=19)
-        self.launch(222, "t3.large", 8, label="room 16: the formula", largest_pod=small, requested=want, machines=4)
-
     def test_nothing_is_launched_while_machines_join_or_when_the_maximum_is_reached(self) -> None:
         small = {"cpu": 1.0, "memory": "2Gi", "disk": "1Gi"}
         for n, (what, over) in enumerate([

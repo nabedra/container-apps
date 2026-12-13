@@ -209,16 +209,6 @@ class MachineIdle(HandlerCase):
         self.assertExit(self.idle(mine, event_id=201))
         self.assertIn(self.state_of(mine), ("shutting-down", "terminated"))
 
-    def test_the_minimum_is_kept(self) -> None:
-        mine = self.launched()
-        result = self.idle(mine, machines=3, MIN_MACHINES="3")
-        self.assertExit(result)
-        self.assertEqual(self.state_of(mine), "running")
-        self.assertEqual(self.api.requests("POST", ":drain"), [])
-        # control: one more than the minimum
-        self.assertExit(self.idle(mine, machines=4, MIN_MACHINES="3", event_id=201))
-        self.assertIn(self.state_of(mine), ("shutting-down", "terminated"))
-
     def test_a_drain_the_cluster_undoes_keeps_the_instance(self) -> None:
         mine = self.launched()
         machine = "00000000000000b1"

@@ -1830,7 +1830,7 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 /// Kept, because it is what the cluster is: the declarations and their history (`resource`,
 /// `revision`, `app_decl`, `decl`, `revision_v2`, `deployment`, `rollout_state`,
 /// `generation_digest`, `pinned_secret`, `pod_scale_clock`, `handler`), secrets and their
-/// versions and registry logins (`secret`, `secret_version`, `secret_version_floor`,
+/// versions (`secret`, `secret_version`, `secret_version_floor`,
 /// `secret_meta`; the data key comes with the backup), `cluster_config` (the cluster-wide
 /// admin SANs among it), `price_sheet`, usage (`usage_days`, `usage_run`, `usage_report`,
 /// `usage_volume`), the event log and every counter in `state_meta` (event, machine,

@@ -125,7 +125,7 @@ pub(super) async fn read_barrier(r: &Req) -> Result<()> {
         .await
 }
 
-/// Resolves images through this voter's runtime with the matching registry login.
+/// Resolves images through this voter's runtime with the credentials declared on them.
 pub(super) struct Pinner {
     resolver: crate::scheduler::RuntimeResolver,
 }
@@ -143,17 +143,44 @@ impl Pinner {
                 rt: m.runtime.clone(),
                 state: state.clone(),
                 data_key: cluster.identity.keys.vault_key()?.clone(),
+                ecr: m.ecr.clone(),
             },
         })
     }
 
     /// The pin of one normalized image string; resolution errors as v2.md §8 at `path`.
-    pub(super) async fn pin(&self, image: &str, path: &str) -> Result<StoredPin> {
-        let auth = self.resolver.auth_for(image)?;
+    pub(super) async fn pin(
+        &self,
+        image: &str,
+        path: &str,
+        credentials: Option<&wire::ImageCredentials>,
+    ) -> Result<StoredPin> {
+        // A digest-pinned reference never needs the registry: without a login it is used as is.
+        let auth = match self.resolver.auth_for(image, credentials).await {
+            Ok(auth) => auth,
+            Err(_) if crate::scheduler::pinned_digest(image).is_some() => None,
+            Err(e) => return Err(image_error(e, image, path)),
+        };
         crate::scheduler::digest::pin_image(self.resolver.rt.as_ref(), auth.as_ref(), image)
             .await
             .map_err(|e| image_error(e, image, path))
     }
+}
+
+/// The credentials declared for `image` in a normalized declaration: those of its first use
+/// (`pod_spec`, then the handlers in order).
+pub(super) fn image_credentials(declared: &Value, image: &str) -> Option<wire::ImageCredentials> {
+    let main = declared.get("pod_spec").into_iter();
+    let handlers = declared
+        .get("handlers")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|h| h.get("pod_spec"));
+    main.chain(handlers)
+        .find(|p| p.get("image").and_then(Value::as_str) == Some(image))
+        .and_then(|p| p.get("image_credentials"))
+        .and_then(|c| serde_json::from_value(c.clone()).ok())
 }
 
 /// §8: "not found" and authentication failures are `invalid` at the image's path; anything
@@ -230,7 +257,8 @@ pub(super) async fn prepare(
         normalized.push(normalize::app(a).map_err(|e| at(i, e))?);
     }
     let mut pinner: Option<Pinner> = None;
-    let mut resolved: BTreeMap<String, StoredPin> = BTreeMap::new();
+    // Keyed by the image and its credentials: two apps may pull one image with different logins.
+    let mut resolved: BTreeMap<(String, String), StoredPin> = BTreeMap::new();
     let mut out = Vec::with_capacity(apps.len());
     for (i, (a, n)) in apps.iter().zip(normalized).enumerate() {
         let stored = state.app_decl(&a.id)?;
@@ -254,7 +282,12 @@ pub(super) async fn prepare(
                 images.insert(image.clone(), ImagePin::Reuse);
                 continue;
             }
-            let pin = match resolved.get(image) {
+            let credentials = image_credentials(&n.declared, image);
+            let key = (
+                image.clone(),
+                serde_json::to_string(&credentials).unwrap_or_default(),
+            );
+            let pin = match resolved.get(&key) {
                 Some(p) => p.clone(),
                 None => {
                     if pinner.is_none() {
@@ -267,10 +300,10 @@ pub(super) async fn prepare(
                     let p = pinner
                         .as_ref()
                         .ok_or_else(|| Error::internal("no image resolver"))?
-                        .pin(image, &path)
+                        .pin(image, &path, credentials.as_ref())
                         .await
                         .map_err(|e| at(i, e))?;
-                    resolved.insert(image.clone(), p.clone());
+                    resolved.insert(key, p.clone());
                     p
                 }
             };

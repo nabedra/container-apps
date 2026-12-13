@@ -57,6 +57,9 @@ pub struct MachineContext {
     /// (D) Set to `true` when a voter answered `gone` and every `nca` container was removed
     /// (rule "Boot fencing"); `Node` watches it and shuts the daemon down.
     pub gone: Arc<tokio::sync::watch::Sender<bool>>,
+    /// Amazon ECR tokens: instance-role logins this machine signs, and (on a voter) logins
+    /// signed with keys from secrets for the machines it serves.
+    pub ecr: Arc<crate::ecr::EcrTokens>,
 }
 
 /// The voters' peer endpoints from `local.db`.

@@ -1450,7 +1450,6 @@ async fn decision64_every_list_and_get_needs_a_leader() {
         "/v2/apps/rd".to_string(),
         "/v2/secrets".to_string(),
         "/v2/secrets/s1".to_string(),
-        "/v2/registries".to_string(),
         "/v2/tokens".to_string(),
         "/v2/connections".to_string(),
         "/v2/crons".to_string(),

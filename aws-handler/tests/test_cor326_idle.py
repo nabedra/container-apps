@@ -83,19 +83,6 @@ class Order(IdleCase):
             self.order(DRAIN, REMOVE, TERMINATE)
         self.assertNotEqual(self.writes_and_answers(), [DRAIN, REMOVE, TERMINATE])
 
-    def test_at_the_minimum_nothing_is_done_and_one_above_it_the_machine_goes(self) -> None:
-        instance = self.tagged_instance()
-        self.assertExit(self.idle(instance, machines=3, expect=Expect(writes=[], cluster=[], reads=set()),
-                                  label="3 machines, minimum 3", MIN_MACHINES="3"))
-        self.assertEqual(self.instance_state(instance), "running")
-        self.assertExit(self.idle(instance, machines=2, expect=Expect(writes=[], cluster=[], reads=set()),
-                                  label="2 machines, minimum 3", MIN_MACHINES="3"))
-        self.assertEqual(self.instance_state(instance), "running")
-        # control: one above the minimum
-        self.assertExit(self.idle(instance, machines=4, event_id=201, expect=DONE, label="4 machines, minimum 3",
-                                  MIN_MACHINES="3"))
-        self.assertIn(self.instance_state(instance), GONE)
-
 
 class FailureOfAStep(IdleCase):
     """A failure of one step leaves the next ones undone."""

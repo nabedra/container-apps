@@ -1,5 +1,7 @@
 # Upgrading 1.1 state to the 1.2 candidate
 
+This conversion targets 1.2.0. [1.2.2](release-1.2.2.md) reads no state written by an earlier version: start a new cluster.
+
 **Rehearsal only.** Check [VMIG-001](testing/1.2.0/daemon/STATUS.md) before considering a real cutover. The converter handles state format 2 only. The new daemon refuses to open a live format 2 cluster. Running different minor versions together is unsupported.
 
 ## Translate declarations

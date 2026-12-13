@@ -78,7 +78,6 @@ fn routes(machine: &str, token_id: &str) -> Vec<Route> {
     for (collection, name, writes) in [
         ("apps", "matrix", true),
         ("cells", "office", true),
-        ("registries", "probe", true),
         ("connections", "probe", true),
         ("roles", "matrix-viewer", true),
         ("machines", machine, false),
@@ -101,7 +100,7 @@ fn routes(machine: &str, token_id: &str) -> Vec<Route> {
             "apps" => &["start", "stop", "restart"],
             "machines" => &["cordon", "uncordon", "drain", "leave", "label"],
             "cells" => &["drain"],
-            "registries" | "webhooks" | "local/webhooks" => &["test"],
+            "webhooks" | "local/webhooks" => &["test"],
             _ => &[],
         };
         for action in actions {

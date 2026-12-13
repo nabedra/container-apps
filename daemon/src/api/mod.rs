@@ -28,7 +28,6 @@ pub mod client;
 pub mod http;
 mod pagination;
 pub mod peer;
-mod registries;
 pub(crate) mod relay;
 #[cfg(feature = "legacy-v1")]
 mod role_route;
