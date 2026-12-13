@@ -13,7 +13,7 @@
 
 | Guarantees | PASS | FAIL | PENDING | BLOCKED | PARTIAL_PASS |
 |---:|---:|---:|---:|---:|---:|
-| 31 | 26 | 1 | 0 | 1 | 3 |
+| 31 | 27 | 1 | 0 | 1 | 2 |
 
 ## Functional coverage
 
@@ -31,7 +31,7 @@
 | Deployment | 3 | 3 | 0 | 0 | 0 | 0 |
 | Deployment cost | 1 | 1 | 0 | 0 | 0 | 0 |
 | Graceful termination | 1 | 1 | 0 | 0 | 0 | 0 |
-| Infrastructure responder authorization | 1 | 0 | 0 | 0 | 0 | 1 |
+| Infrastructure responder authorization | 1 | 1 | 0 | 0 | 0 | 0 |
 | Infrastructure responder execution | 1 | 1 | 0 | 0 | 0 | 0 |
 | Manual job runs | 1 | 1 | 0 | 0 | 0 | 0 |
 | Memory limits | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -54,7 +54,7 @@
 | Group | Total | Pass | Fail | Pending | Blocked | Partial pass |
 |---|---:|---:|---:|---:|---:|---:|
 | coordination | 6 | 6 | 0 | 0 | 0 | 0 |
-| jobs | 5 | 4 | 0 | 0 | 0 | 1 |
+| jobs | 5 | 5 | 0 | 0 | 0 | 0 |
 | lifecycle | 3 | 3 | 0 | 0 | 0 | 0 |
 | networking | 3 | 3 | 0 | 0 | 0 | 0 |
 | performance | 2 | 1 | 1 | 0 | 0 | 0 |
@@ -91,7 +91,7 @@
 | VRUN-001 | Manual job runs | A manual request has one durable run with an inspectable attempt history | PASS | [Evidence](evidence/jobs/VRUN-001.md) |
 | VRUN-002 | Scheduled job runs | Each scheduled instant has one durable overlap decision | PASS | [Evidence](evidence/jobs/VRUN-002.md) |
 | VRUN-003 | Ordinary event jobs | Committed event lineage controls run admission and retries | PASS | [Evidence](evidence/jobs/VRUN-003.md) |
-| VRUN-004 | Infrastructure responder authorization | Only a designated responder can hold action-scoped authority | PARTIAL_PASS | [Evidence](evidence/jobs/VRUN-004.md) |
+| VRUN-004 | Infrastructure responder authorization | Only a designated responder can hold action-scoped authority | PASS | [Evidence](evidence/jobs/VRUN-004.md) |
 | VRUN-005 | Infrastructure responder execution | Responder families run concurrently within reserved controller capacity | PASS | [Evidence](evidence/jobs/VRUN-005.md) |
 | VVOL-001 | Volume backing and slot ownership | Each slot keeps its declared backing and exclusive writer | PARTIAL_PASS | [Evidence](evidence/storage/VVOL-001.md) |
 | VVOL-002 | Retained volume disposition | A retained volume can be claimed once for adoption or confirmed disposal | PARTIAL_PASS | [Evidence](evidence/storage/VVOL-002.md) |
