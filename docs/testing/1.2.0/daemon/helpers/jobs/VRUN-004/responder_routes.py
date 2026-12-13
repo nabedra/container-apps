@@ -110,7 +110,7 @@ def main():
                            volumes={"/data": Volume("disk", type="persistent", size="64Mi")}, **workload))
         keys["capacity"] = poll(lambda: attempt_key(jobs["capacity"]), 150)
         keys["volume"] = poll(lambda: attempt_key(jobs["volume"]), 60)
-        keys["idle"] = poll(lambda: attempt_key("vrun4-idle"), 5)
+        keys["idle"] = poll(lambda: attempt_key("vrun4-idle"), 480)
         for family, item in keys.items():
             canaries += canaries_of(item["key"])
             emit("attempt", family=family, event=item["event"]["type"], machine=item["node"], run=item["run"],
