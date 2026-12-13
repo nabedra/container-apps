@@ -418,6 +418,7 @@ fn run(outer: &Ctx<'_>, batch: &DeploymentBatch) -> Result<wire::Deployment> {
         }
     }
     super::responders::validate(c)?;
+    super::decl_machine_scale::check_provisioner(c, batch)?;
     for d in &apps {
         validate_incoming(c, &d.id, &d.declared)?;
     }

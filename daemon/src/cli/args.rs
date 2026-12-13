@@ -127,6 +127,9 @@ pub enum Command {
     Costs(CostsArgs),
     #[command(subcommand)]
     Prices(PricesCmd),
+    /// The cluster's bounds on its workers (declared with `nca deploy`, kind machine_scale).
+    #[command(subcommand)]
+    MachineScale(MachineScaleCmd),
 }
 
 /// `--reserve-*`: resources kept for the system on this machine (both init and join).
@@ -632,6 +635,17 @@ pub struct CostsArgs {
 #[derive(Subcommand, Debug)]
 pub enum PricesCmd {
     Get,
+    Remove {
+        #[arg(long)]
+        if_version: Option<u64>,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum MachineScaleCmd {
+    /// min, max, workers and joining.
+    Get,
+    /// Remove the bounds; refused while a job or webhook handles capacity.needed.
     Remove {
         #[arg(long)]
         if_version: Option<u64>,

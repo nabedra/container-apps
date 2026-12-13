@@ -205,7 +205,7 @@ CREATE TABLE IF NOT EXISTS app_activation (
 );
 CREATE INDEX IF NOT EXISTS app_expiries ON app_activation(expires_at)
     WHERE stopped = 0 AND expires_at IS NOT NULL;
--- kind: connection | cron | webhook | prices
+-- kind: connection | cron | webhook | prices | machine_scale
 CREATE TABLE IF NOT EXISTS decl (kind TEXT, id TEXT, declared TEXT NOT NULL, normalized_hash BLOB NOT NULL,
                          resolved_images TEXT NOT NULL DEFAULT '{}', revision INTEGER NOT NULL, PRIMARY KEY (kind, id));
 CREATE TABLE IF NOT EXISTS job_identity (id TEXT PRIMARY KEY, incarnation INTEGER NOT NULL);
@@ -307,6 +307,8 @@ CREATE TABLE IF NOT EXISTS drain_episode (machine TEXT PRIMARY KEY, started_at I
                          reason TEXT);
 CREATE TABLE IF NOT EXISTS shortage (id INTEGER PRIMARY KEY, zone_key TEXT NOT NULL, opened_at INTEGER NOT NULL,
                          last_emit_at INTEGER NOT NULL, last_payload TEXT NOT NULL, closed_at INTEGER);
+-- (1.2.2) The deployed MachineScale: bounds on the number of workers (`state/decl_machine_scale.rs`).
+CREATE TABLE IF NOT EXISTS machine_scale (id INTEGER PRIMARY KEY CHECK (id = 1), min INTEGER NOT NULL, max INTEGER NOT NULL);
 -- extend here: P7 (volumes, `state/volumes_v2.rs`): one row per externally provisioned volume
 -- (a persistent slot's disk, or a shared export; `slot` NULL). `size_bytes` is the provisioned
 -- size, `target_size` the size of a pending resize. `removed`: no longer declared; `retained`:

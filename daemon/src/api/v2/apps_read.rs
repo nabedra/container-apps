@@ -309,15 +309,17 @@ async fn unplaced_pods(r: &Req, app: &str) -> crate::Result<Vec<wire::Pod>> {
     let (_, state) = voter(&r.ctx)?;
     let reader = state.clone();
     let name = app.to_string();
+    let now = now_ms();
     let unplaced = blocking(move || {
+        let at_maximum = reader.read(|c| crate::state::shortage::at_maximum(c, now))?;
         Ok(crate::scheduler::unplaced(
             &reader.snapshot()?,
             &name,
             MAIN_POD,
+            at_maximum,
         ))
     })
     .await?;
-    let now = now_ms();
     Ok(unplaced
         .into_iter()
         .map(|u| wire::Pod {

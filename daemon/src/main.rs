@@ -50,6 +50,7 @@ async fn main() {
         Command::Usage(a) => cli::usage(&g, a).await,
         Command::Costs(a) => cli::costs(&g, a).await,
         Command::Prices(c) => cli::prices(&g, c).await,
+        Command::MachineScale(c) => cli::machine_scale(&g, c).await,
     };
     if let Err(e) = result {
         if g.json {
