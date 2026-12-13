@@ -46,3 +46,45 @@ The machines' own client certificate and key were read from each machine's `loca
 ## Not observed or limited
 
 Custom role key and responder attempt credential (above). The in-process test covers the peer route's committed-state rule; the "not in committed state" case was not tried live. Request bodies were not searched, only answers. The conflict body search uses the HTTP raw text and the CLI raw text.
+
+## Retest after fix attempt 1 (binary eae440ee)
+
+- Date: 2026-12-13, run 11:01:24 to 11:05:04 UTC (219.4 s; 12:01 to 12:05 local). Binary `nca 1.2.1` built from `eae440ee` (includes PR #79 and PR #80). Harness: `scripts/live/vcert_more.py`, `scripts/live/vcert_more.sh` unchanged.
+- Command: `python3 scripts/live/vcert_more.py /home/dev/nca121/live/daemon/target/release/nca /home/dev/nca121/out/vcert-more-run3` (prefix `nca-vcertb`, subnet `172.31.241.0/24`, defaults of the script). Run once, in parallel with the `vcert.py` run on its own prefix and subnet. A first bring-up attempt at 11:59 local time (10:59 UTC) crashed before any observation was made (the host's inotify instance limit was exhausted by another session's containers; `vcert.sh up` failed at the m1 systemd boot); it is not counted as a run, and the limit was raised before the run below.
+- Host load (`uptime`) at the start: 13.41, 10.97, 8.98 (1, 5, 15 min); at the end: 6.93, 11.36, 9.78.
+- Evidence: `assets/VCERT-00N/retest-1/` (`results.json` for the whole run: 48 observations, 1 setup, 13 VCERT-001, 20 VCERT-004, 14 VCERT-005; `transcript.txt`, `pki.txt`, `search.json`). Scanned before commit for the private-key PEM marker, join tokens, passwords and the API key: none present.
+
+**Result: 17 pass, 0 fail, 3 informational (2 of them not observed)** for VCERT-004's live part (first run: 16 pass, 1 fail, 3 informational; the failure was the search control, which passed only on an offline rerun).
+
+Method as in the first run (above): P-256 leaf for `app.vcert.test` uploaded as a password-protected PFX (id `80d99a64669c`), route deployed, handshakes to m1 and m2 returned the leaf; then the search over all sources, the access table, the peer key route.
+
+Not observed (same two as in the first run, spelled out): custom role `certificates.read`: `POST /v3/tokens` with scope `certificates.read` answered 400 `invalid` ("scope: unknown variant `certificates.read`, expected one of `deploy`, `admin`, `read`, `infrastructure`, `join-as-worker`, `join-as-controller`"), so no such key; responder attempt credential: no way to mint one on a running cluster. Informational: what was searched (32 admin API answers, the event stream, 14 daemon logs, `GET :2019/config` 2104 bytes on both ingress machines, autosave 2103 bytes, `state.db`/`local.db` of three machines, a 897,088-byte backup, the peer view).
+
+All 20 observations in order (the search row is cut at 400 characters; the full text is in `assets/VCERT-004/retest-1/results.json`):
+
+| # | Observation | Expected | Observed | Verdict |
+|---|---|---|---|---|
+| 1 | upload of the password-protected PFX | stored with id 80d99a64669c | {'id': '80d99a64669c', 'domains': ['app.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754515, 'routes': ['app.vcert.test/']} | pass |
+| 2 | handshake to m1 and m2 returns the uploaded leaf | leaf 80d99a64669ccc50 | served at both: True | pass |
+| 3 | control: the search finds planted copies of the key (PEM, DER, re-wrapped PEM, passwords) | every needle found in a planted file | found ['PFX password', 'encrypted-key password', 'key DER bytes (PKCS#8)', 'key base64 body (PKCS#8 PEM, newlines removed)', 'key base64 line chunks (24 characters from offset 56)', 'private scalar (32 bytes)']; missing [] | pass |
+| 4 | backup archive taken | rc 0 and a file | rc 0, 897088 bytes | pass |
+| 5 | the key (base64, DER, scalar) and the passwords are found only in certs/<id>/key.pem on m1 and m2 | hits only in ['m1:/var/lib/nca/caddy/certs/80d99a64669c/key.pem', 'm2:/var/lib/nca/caddy/certs/80d99a64669c/key.pem'] | hits in ['m1:/var/lib/nca/caddy/certs/80d99a64669c/key.pem', 'm2:/var/lib/nca/caddy/certs/80d99a64669c/key.pem']; needles per hit [('m1:/var/lib/nca/caddy/certs/80d99a64669c/key.pem', ['key base64 line chunks (24 characters from offset 56)']), ('m2:/var/lib/nca/caddy/certs/80d99a64669c/key.pem', ['key base64 line chunks (24 characters from offset 56)'])] | pass |
+| 6 | what was searched (info) | Caddy config and autosave non-empty on m1 and m2 | {"admin API answers": 32, "event stream": 1, "daemon logs": 14, "GET :2019/config": [2104, 2104], "autosave": [2103, 2103], "state.db/local.db": [["m1:/var/lib/nca/local.db", "m1:/var/lib/nca/state.db", "m2:/var/lib/nca/local.db", "m2:/var/lib/nca/state.db", "m3:/var/lib/nca/local.db", "m3:/var/lib/nca/state.db"]], "backup": true, "view": "GET /peer/v1/view with m3's peer credentials"} | info |
+| 7 | m1: key.pem mode 0600 inside a 0700 directory | ('0o600', 'file') in ('0o700', 'dir') | file ('0o600', 'file'), directory ('0o700', 'dir') | pass |
+| 8 | m2: key.pem mode 0600 inside a 0700 directory | ('0o600', 'file') in ('0o700', 'dir') | file ('0o600', 'file'), directory ('0o700', 'dir') | pass |
+| 9 | m3 (no ingress): no certs directory, no key.pem | no file | tree []; find [] | pass |
+| 10 | access: admin credential: list, get, add, remove statuses | (200, 200, 200, 200) (admin and read: success is 200 or 201) | (200, 200, 200, 200) | pass |
+| 11 | access: read credential: list, get, add, remove statuses | (200, 200, 403, 403) (admin and read: success is 200 or 201) | (200, 200, 403, 403) | pass |
+| 12 | access: deploy credential: list, get, add, remove statuses | (403, 403, 403, 403) (admin and read: success is 200 or 201) | (403, 403, 403, 403) | pass |
+| 13 | access: infrastructure credential: list, get, add, remove statuses | (403, 403, 403, 403) (admin and read: success is 200 or 201) | (403, 403, 403, 403) | pass |
+| 14 | access: join token credential: list, get, add, remove statuses | (403, 403, 403, 403) (admin and read: success is 200 or 201) | (403, 403, 403, 403) | pass |
+| 15 | access: custom role certificates.read key | a key can be minted (if /v3 allows it), else not observed | POST /v3/tokens scope certificates.read -> 400 {"error": {"code": "invalid", "message": "scope: unknown variant `certificates.read`, expected one of `deploy`, `admin`, `read`, `infrastructure`, `join-as-worker`, `join-as-controller`", "path": "sco; not observed (no key minted) | info |
+| 16 | access: responder attempt credential | 403 on all four, if one can be minted | not observed: no way to mint a responder attempt credential on a running cluster | info |
+| 17 | peer key route: non-ingress machine m3, the selected ID | 403 and no key in the body | 403, 132 bytes, key in body: False | pass |
+| 18 | peer key route: ingress machine m2, an unselected ID | 403 and no key in the body | 403, 166 bytes, key in body: False | pass |
+| 19 | peer key route: ingress machine m2, one selected plus one unselected ID | 403 and no key in the body | 403, 166 bytes, key in body: False | pass |
+| 20 | control: m2's request for its selected ID returns the key | 200 and the uploaded key | 200, key equals the uploaded key: True | pass |
+
+## What changed against the first run
+
+The search control now passes inside the live run (all six needles found in the planted files, including the whole-body needle that the first run's harness bug missed), so no offline rerun is needed; the search found the key only in `certs/80d99a64669c/key.pem` on m1 and m2 (the same pattern as before, a different id because the leaf is fresh). Modes, m3, access table and peer key route are unchanged. Still not observed: the two items above. The fix of VCERT-001 did not change anything here.

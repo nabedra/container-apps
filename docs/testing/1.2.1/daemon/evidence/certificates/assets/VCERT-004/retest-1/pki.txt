@@ -1,0 +1,5 @@
+exp      id 08711f74d4ec sha256 08711f74d4ecb34f18da9164f9a3cd8b1b7f9d7df8075f0855b36857fd04e4c4 expires 2026-12-13T11:04:33+00:00 names ['exp.vcert.test']
+cmp      id 77ae6a95292b sha256 77ae6a95292b3bf22c9e32404d7d305ea33c168ad201cc7daf33ac854487456a expires 2027-10-09T11:02:33+00:00 names ['cmp.vcert.test', 'cmp2.vcert.test']
+enc      id 13e144a4177f sha256 13e144a4177fd73ca11ad03f8e71b5bea1bdd0ee6d3c233809dee71e188796b3 expires 2027-10-09T11:02:33+00:00 names ['enc.vcert.test']
+pfx      id 80d99a64669c sha256 80d99a64669ccc50f1de87017216e0bbca8e06d9d44ee3cb7b6ae41e29115139 expires 2027-10-09T11:02:33+00:00 names ['app.vcert.test']
+unsel    id bcbdbc1315b3 sha256 bcbdbc1315b39cd9025d3b1742a62b7827f6a02e6caabc9874b0d0acede6367a expires 2027-10-09T11:02:33+00:00 names ['unsel.vcert.test']
