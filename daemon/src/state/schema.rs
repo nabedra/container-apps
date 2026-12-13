@@ -394,6 +394,9 @@ CREATE TABLE IF NOT EXISTS worker_secret_cache (
     instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL, ciphertext BLOB NOT NULL,
     PRIMARY KEY (instance, generation, allocated_at)
 );
+-- 1.2.1: the keys of the stored certificates this ingress machine serves, sealed with
+-- `worker_secret_cache_key`; a row whose ID left the view is deleted
+CREATE TABLE IF NOT EXISTS ingress_certificate_key (id TEXT PRIMARY KEY, ciphertext BLOB NOT NULL);
 -- D: status reports not yet acknowledged by a voter, resent until committed
 CREATE TABLE IF NOT EXISTS pending_report (instance TEXT PRIMARY KEY, generation INTEGER NOT NULL,
                          body TEXT NOT NULL);
