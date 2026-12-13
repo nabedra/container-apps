@@ -153,6 +153,7 @@ impl DispatchChanges {
             (
                 Command::ScalePod { .. }
                 | Command::ScalePodBounded { .. }
+                | Command::WakeApp { .. }
                 | Command::SetStopped { .. }
                 | Command::SetMaxRuntime { .. }
                 | Command::ExpireApp { .. }

@@ -26,6 +26,11 @@
 //! the rest, and the ACME HTTP-01 challenges Caddy answers there itself) and `nca_https` on
 //! :443. `Route.https = true` gets a certificate from ACME, `"internal"` from Caddy's local
 //! CA.
+//!
+//! (1.2.2) Every route has an error route: a request its proxy answers `503` (the route has
+//! no ready pod) asks this machine's wake listener (`machine::wake`) first, and is proxied to
+//! the pod once the listener says one is ready. Caddy counts requests per host, which the
+//! daemon reads to know when each app last had a request (`machine::route_activity`).
 
 use crate::types::*;
 use crate::{Error, Proxy, Result};
@@ -516,27 +521,8 @@ fn next_serial(previous: u64) -> u64 {
     now.max(previous.saturating_add(1))
 }
 
-/// The port of each route that has one: its ready pods' port, else the port it had when the
-/// file was last written (`known`). A route that never had a ready pod has none.
-fn route_ports(routes: &[ResolvedRoute], known: &BTreeMap<String, u16>) -> BTreeMap<String, u16> {
-    let mut out = BTreeMap::new();
-    for r in routes.iter().filter(|r| !r.domain.is_empty()) {
-        let name = upstream_name(r);
-        let port = r
-            .upstreams
-            .first()
-            .map(SocketAddr::port)
-            .or_else(|| known.get(&name).copied());
-        if let Some(port) = port {
-            out.insert(name, port);
-        }
-    }
-    out
-}
-
-/// The hosts file's content without its serial: one `# port NAME PORT` line per route with a
-/// port, one `IP NAME` line per ready pod of a route.
-fn hosts_body(routes: &[ResolvedRoute], ports: &BTreeMap<String, u16>) -> String {
+/// The hosts file's content without its serial: one `IP NAME` line per ready pod of a route.
+fn hosts_body(routes: &[ResolvedRoute]) -> String {
     let mut names: BTreeMap<String, BTreeSet<IpAddr>> = BTreeMap::new();
     for r in routes.iter().filter(|r| !r.domain.is_empty()) {
         let ips = names.entry(upstream_name(r)).or_default();
@@ -548,9 +534,6 @@ fn hosts_body(routes: &[ResolvedRoute], ports: &BTreeMap<String, u16>) -> String
         );
     }
     let mut out = String::new();
-    for (name, port) in ports {
-        out.push_str(&format!("# port {name} {port}\n"));
-    }
     for (name, ips) in &names {
         for ip in ips {
             out.push_str(&format!("{ip} {name}\n"));
@@ -575,18 +558,6 @@ fn parse_hosts(text: &str) -> Option<(u64, &str)> {
     let serial: u64 = serial_line.strip_prefix("# serial ")?.parse().ok()?;
     let (sentinel, body) = rest.split_once('\n')?;
     (sentinel == format!("127.0.0.1 {}", sentinel_name(serial))).then_some((serial, body))
-}
-
-/// The `# port` lines of a body.
-fn ports_in(body: &str) -> BTreeMap<String, u16> {
-    body.lines()
-        .filter_map(|l| {
-            let mut w = l.strip_prefix("# port ")?.split_whitespace();
-            let name = w.next()?.to_string();
-            let port = w.next()?.parse().ok()?;
-            Some((name, port))
-        })
-        .collect()
 }
 
 async fn set_mode(path: &Path, mode: u32) -> Result<()> {
@@ -723,53 +694,119 @@ fn path_matcher(path: &str) -> Option<Vec<String>> {
     Some(vec![p.clone(), format!("{p}/*")])
 }
 
-fn proxy_route(r: &ResolvedRoute, resolver: SocketAddr, port: Option<u16>) -> Value {
+/// The host and path matcher of a route.
+fn route_matcher(r: &ResolvedRoute) -> serde_json::Map<String, Value> {
     let mut m = serde_json::Map::new();
     m.insert("host".into(), json!([r.domain]));
     if let Some(p) = path_matcher(&r.path) {
         m.insert("path".into(), json!(p));
     }
-    let handle = match port {
-        // A route that never had a ready pod has no port yet: the config changes once, when
-        // its first pod is ready. Afterwards its port is kept, and a route whose pods are all
-        // gone is answered 503 by the reverse proxy itself (the lookup fails, no upstream).
-        None => {
-            json!({"handler": "static_response", "status_code": 503, "body": "no ready upstream"})
-        }
-        // An ingress whose view lags can still list a pod whose container the hosting
-        // machine already removed; a SYN to that vanished address gets no answer until ARP
-        // gives up (about 3 s, Caddy's default dial timeout). A short dial timeout turns it
-        // into a dial error, which `retries` sends to another upstream. The upstreams come
-        // from the resolver (Caddy `AUpstreams`: cached for `refresh`, looked up again by the
-        // first request after it), so a change of pods never changes this config.
-        Some(port) => json!({
-            "handler": "reverse_proxy",
-            "transport": {"protocol": "http", "dial_timeout": UPSTREAM_DIAL_TIMEOUT},
-            "dynamic_upstreams": {
-                "source": "a",
-                "name": format!("{}.", upstream_name(r)),
-                "port": port.to_string(),
-                "refresh": format!("{}ms", REFRESH.as_millis()),
-                "resolver": {"addresses": [format!("udp/{resolver}")]},
-                "dial_timeout": "1s",
-                "versions": {"ipv4": true},
+    m
+}
+
+/// A reverse proxy to the route's ready pods. The upstreams come from the resolver (Caddy
+/// `AUpstreams`: cached for `refresh`, looked up again by the first request after it), so a
+/// change of pods never changes this config. A route with no ready pod fails the lookup and
+/// the proxy answers the error `503 no upstreams available`, which the error route of
+/// [`wake_route`] handles.
+fn upstream_proxy(r: &ResolvedRoute, resolver: SocketAddr, load_balancing: Value) -> Value {
+    json!({
+        "handler": "reverse_proxy",
+        "transport": {"protocol": "http", "dial_timeout": UPSTREAM_DIAL_TIMEOUT},
+        "dynamic_upstreams": {
+            "source": "a",
+            "name": format!("{}.", upstream_name(r)),
+            "port": r.port.to_string(),
+            "refresh": format!("{}ms", REFRESH.as_millis()),
+            "resolver": {"addresses": [format!("udp/{resolver}")]},
+            "dial_timeout": "1s",
+            "versions": {"ipv4": true},
+        },
+        "load_balancing": load_balancing,
+    })
+}
+
+fn proxy_route(r: &ResolvedRoute, resolver: SocketAddr) -> Value {
+    // An ingress whose view lags can still list a pod whose container the hosting machine
+    // already removed; a SYN to that vanished address gets no answer until ARP gives up
+    // (about 3 s, Caddy's default dial timeout). A short dial timeout turns it into a dial
+    // error, which `retries` sends to another upstream.
+    let mut handle = upstream_proxy(
+        r,
+        resolver,
+        json!({"selection_policy": {"policy": "round_robin"}, "retries": 2}),
+    );
+    handle["health_checks"] = json!({"passive": {"fail_duration": "10s", "max_fails": 2}});
+    json!({"match": [Value::Object(route_matcher(r))], "handle": [handle], "terminal": true})
+}
+
+/// (1.2.2) How long the error route's second proxy keeps looking for the pod the wake
+/// listener answered for (the resolver serves it before the listener answers).
+const WOKEN_TRY_DURATION: &str = "5s";
+/// The wake listener answers within 30 s; this is Caddy's bound on waiting for it.
+const WAKE_RESPONSE_TIMEOUT: &str = "35s";
+
+/// (1.2.2) The error route of `r` and the named route it invokes, `(name, route)`: a request
+/// the route's proxy answered `503` (no ready pod) goes to the wake listener as
+/// `GET /wake/<upstream name>` (no body; the original request is kept). A `2xx` answer (the
+/// route has a ready pod loaded) lets the original request, method, headers and body
+/// unchanged, through a second proxy to that pod; any other answer (`503` with
+/// `Retry-After: 5`) is the client's answer. A request to a route with a ready pod never
+/// reaches this route.
+///
+/// The second proxy is a named route reached with `invoke`: Caddy 2.10 counts the handlers of
+/// named routes in its per-host metrics but not those of error routes, and a woken request
+/// held open must show in `caddy_http_requests_in_flight` to keep its app awake
+/// (`machine::route_activity`).
+fn wake_route(
+    r: &ResolvedRoute,
+    resolver: SocketAddr,
+    wake: SocketAddr,
+) -> (Value, (String, Value)) {
+    let name = upstream_name(r);
+    let named = format!("wake:{name}");
+    let mut m = route_matcher(r);
+    m.insert(
+        "expression".into(),
+        json!("{http.error.status_code} == 503"),
+    );
+    let error_route = json!({
+        "match": [Value::Object(m)],
+        "handle": [
+            {
+                "handler": "reverse_proxy",
+                "upstreams": [{"dial": wake.to_string()}],
+                "rewrite": {"method": "GET", "uri": format!("/wake/{name}")},
+                "transport": {"protocol": "http", "response_header_timeout": WAKE_RESPONSE_TIMEOUT},
+                "handle_response": [{
+                    "match": {"status_code": [2]},
+                    "routes": [{"handle": [{"handler": "vars"}]}],
+                }],
             },
-            "load_balancing": {
-                "selection_policy": {"policy": "round_robin"},
-                "retries": 2,
-            },
-            "health_checks": {"passive": {"fail_duration": "10s", "max_fails": 2}},
-        }),
-    };
-    json!({"match": [Value::Object(m)], "handle": [handle], "terminal": true})
+            {"handler": "invoke", "name": named},
+        ],
+        "terminal": true,
+    });
+    let woken = json!({
+        "handle": [upstream_proxy(r, resolver, json!({
+            "selection_policy": {"policy": "round_robin"},
+            "try_duration": WOKEN_TRY_DURATION,
+            "try_interval": "100ms",
+        }))],
+    });
+    (error_route, (named, woken))
 }
 
 /// The Caddy JSON config for `routes` (`https`: `true` ACME, `false` HTTP only, `"internal"`
-/// Caddy's local CA), with the resolver on its default address. It depends on the routes and
-/// their ports, never on which pods are ready: those are in the resolver's hosts file.
+/// Caddy's local CA), with the resolver and the wake listener on their default addresses. It
+/// depends on the routes and their ports, never on which pods are ready: those are in the
+/// resolver's hosts file.
 pub fn render(routes: &[ResolvedRoute]) -> serde_json::Value {
     render_with_certificates(routes, &[])
 }
+
+/// The default wake listener (`NodeConfig.wake_listen`).
+const DEFAULT_WAKE: SocketAddr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 2054);
 
 /// (1.2.1) [`render`] with the stored certificates given to a load: a route whose selected
 /// certificate (`ResolvedRoute::certificate`) is among them is served with it; one whose
@@ -779,12 +816,11 @@ pub fn render_with_certificates(
     routes: &[ResolvedRoute],
     certificates: &[LoadedCertificate],
 ) -> serde_json::Value {
-    let ports = route_ports(routes, &BTreeMap::new());
     render_with(
         routes,
         "127.0.0.1:2019",
         SocketAddr::new(Ipv4Addr::LOCALHOST.into(), RESOLVER_PORT),
-        &ports,
+        DEFAULT_WAKE,
         &usable_certificates(certificates),
     )
 }
@@ -829,7 +865,7 @@ fn render_with<T>(
     routes: &[ResolvedRoute],
     admin: &str,
     resolver: SocketAddr,
-    ports: &BTreeMap<String, u16>,
+    wake: SocketAddr,
     loaded: &BTreeMap<&str, T>,
 ) -> Value {
     // (1.2.1) Domain -> stored certificate. When it is empty every `stored` branch below is
@@ -848,18 +884,30 @@ fn render_with<T>(
             )
             .then(a.name.cmp(&b.name))
     });
-    let route = |r: &ResolvedRoute| proxy_route(r, resolver, ports.get(&upstream_name(r)).copied());
+    let route = |r: &ResolvedRoute| proxy_route(r, resolver);
 
     let mut http_routes: Vec<Value> = Vec::new();
     let mut https_routes: Vec<Value> = Vec::new();
+    // (1.2.2) The error routes, in the same order, and the named routes they invoke.
+    let mut http_errors: Vec<Value> = Vec::new();
+    let mut https_errors: Vec<Value> = Vec::new();
+    let mut http_named = serde_json::Map::new();
+    let mut https_named = serde_json::Map::new();
     // Domain -> issuer for the HTTPS ones (a domain with both kinds of routes takes the
     // stronger: ACME over internal).
     let mut tls: BTreeMap<String, Https> = BTreeMap::new();
     for r in &sorted {
+        let (error_route, (name, named)) = wake_route(r, resolver, wake);
         match r.https {
-            Https::Bool(false) => http_routes.push(route(r)),
+            Https::Bool(false) => {
+                http_routes.push(route(r));
+                http_errors.push(error_route);
+                http_named.insert(name, named);
+            }
             h => {
                 https_routes.push(route(r));
+                https_errors.push(error_route);
+                https_named.insert(name, named);
                 let e = tls.entry(r.domain.clone()).or_insert(h);
                 if h == Https::Bool(true) {
                     *e = h;
@@ -892,20 +940,24 @@ fn render_with<T>(
     http_routes.push(not_found.clone());
 
     let mut servers = serde_json::Map::new();
-    servers.insert(
-        "nca_http".into(),
-        json!({
-            "listen": [":80"],
-            "routes": http_routes,
-            "automatic_https": {"disable": true},
-        }),
-    );
+    let mut http = json!({
+        "listen": [":80"],
+        "routes": http_routes,
+        "automatic_https": {"disable": true},
+    });
+    if !http_errors.is_empty() {
+        http["errors"] = json!({"routes": http_errors});
+        http["named_routes"] = Value::Object(http_named);
+    }
+    servers.insert("nca_http".into(), http);
     if !https_routes.is_empty() {
         https_routes.push(not_found);
         let mut https = json!({
             "listen": [":443"],
             "routes": https_routes,
             "automatic_https": {"disable_redirects": true},
+            "errors": {"routes": https_errors},
+            "named_routes": https_named,
         });
         if !stored.is_empty() {
             // Caddy manages no certificate for these domains; their handshakes take the
@@ -952,7 +1004,12 @@ fn render_with<T>(
     }
 
     let mut apps = serde_json::Map::new();
-    apps.insert("http".into(), json!({"servers": servers}));
+    // (1.2.2) Per-host request counters: each ingress daemon reads them to report when the
+    // apps of each route domain last had a request (`machine::route_activity`).
+    apps.insert(
+        "http".into(),
+        json!({"metrics": {"per_host": true}, "servers": servers}),
+    );
     if stored.is_empty() {
         // 1.2.0.
         if !policies.is_empty() {
@@ -1024,9 +1081,7 @@ impl Proxy for Caddy {
         let hosts = dir.join(HOSTS_FILE);
         let previous = tokio::fs::read_to_string(&hosts).await.ok();
         let previous = previous.as_deref().and_then(parse_hosts);
-        let known = previous.map(|(_, body)| ports_in(body)).unwrap_or_default();
-        let ports = route_ports(routes, &known);
-        let body = hosts_body(routes, &ports);
+        let body = hosts_body(routes);
         let (serial, changed) = match previous {
             Some((serial, old)) if old == body => (serial, false),
             _ => {
@@ -1059,7 +1114,7 @@ impl Proxy for Caddy {
             routes,
             &admin,
             self.resolver_addr(),
-            &ports,
+            self.cfg.wake_listen,
             &written,
         ))?;
         self.post_config(config, routes.len()).await?;

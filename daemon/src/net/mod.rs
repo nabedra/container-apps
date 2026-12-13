@@ -497,6 +497,7 @@ pub fn routes_from_view(view: &View) -> Vec<ResolvedRoute> {
                 r.path.clone()
             },
             https: r.https,
+            port,
             upstreams,
             certificate,
         });

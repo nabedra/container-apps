@@ -579,6 +579,7 @@ impl Dirty {
             }
             | Command::ScalePod { app, .. }
             | Command::ScalePodBounded { app, .. }
+            | Command::WakeApp { app }
             | Command::SetStopped { app, .. }
             | Command::SetMaxRuntime { app, .. }
             | Command::ExpireApp { app, .. }

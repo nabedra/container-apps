@@ -240,6 +240,9 @@ pub struct NodeConfig {
     pub advertise: Option<SocketAddr>,
     /// Caddy admin API, `127.0.0.1:2019`.
     pub caddy_admin: SocketAddr,
+    /// (1.2.2) The wake listener of an ingress machine, loopback only (`machine::wake`):
+    /// `127.0.0.1:2054`.
+    pub wake_listen: SocketAddr,
     /// DNS port on the bridge gateway (53).
     pub dns_port: u16,
     /// WireGuard UDP port, kept distinct from the SWIM port.
@@ -372,6 +375,7 @@ impl Default for NodeConfig {
             listen: "0.0.0.0:7400".parse().unwrap(),
             advertise: None,
             caddy_admin: "127.0.0.1:2019".parse().unwrap(),
+            wake_listen: "127.0.0.1:2054".parse().unwrap(),
             dns_port: 53,
             wireguard_port: 51820,
             wireguard_device: "nca-wg".into(),
@@ -817,6 +821,7 @@ impl Node {
             local: local.clone(),
             view,
             status: machine::status::StatusSender::new(local.clone()),
+            wake: machine::wake::Wake::default(),
             secret_cache_key: machine::secrets::local_key(&local)?,
             authorization,
             dns,

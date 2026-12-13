@@ -297,6 +297,7 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             replicas,
             observed_at,
         } => blueprint::scale(ctx, app, pod, *replicas, true, *observed_at),
+        Command::WakeApp { app } => super::wake::wake(ctx, app),
         Command::RegisterMachine {
             install_id,
             token,

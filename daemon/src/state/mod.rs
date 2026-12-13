@@ -37,6 +37,7 @@ pub(crate) mod route_receipts;
 pub(crate) mod secrets;
 pub(crate) mod suspicion;
 pub(crate) mod volume_receipts;
+pub(crate) mod wake; // 1.2.2 sleep and wake
 pub(crate) mod webhook;
 pub(crate) mod worker_receipts;
 // 1.1.0 (change-map 2.3): one state file per owning package.

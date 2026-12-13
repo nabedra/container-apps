@@ -813,6 +813,7 @@ async fn send_reports(
                     usage: Vec::new(),
                     facts,
                     scraped: Vec::new(),
+                    route_activity: Vec::new(),
                 },
                 view_loaded,
             },
@@ -1086,6 +1087,7 @@ async fn send_usage(ctx: &super::MachineContext, next_voter: usize, full: bool, 
             usage: chunk.to_vec(),
             facts: None,
             scraped: Vec::new(),
+            route_activity: Vec::new(),
         };
         let Ok(body) = serde_json::to_value(&body) else {
             return true;
@@ -1197,6 +1199,12 @@ pub async fn ingest(
         && let Ok(mut m) = metrics.lock()
     {
         m.record_scraped(report.machine, scraped);
+    }
+    // 1.2.2: an ingress machine's route activity; it sends it to every voter itself.
+    if !report.route_activity.is_empty()
+        && let Ok(mut m) = metrics.lock()
+    {
+        m.record_route_activity(report.machine, &report.route_activity, now_ms());
     }
     // 1.1.0 (P6): facts measured at the machine's start; `apply` ignores unchanged ones. The
     // machine resends them until its view shows them, so a failure here only waits.
