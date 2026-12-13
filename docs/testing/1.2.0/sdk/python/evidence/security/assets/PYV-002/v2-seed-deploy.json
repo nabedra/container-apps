@@ -1,8 +1,51 @@
 {
-  "action": "unchanged",
+  "action": "created",
   "app_id": "p302-keep",
-  "changes": [],
-  "id": "d-2",
+  "changes": [
+    {
+      "action": "create",
+      "diff": {
+        "id": {
+          "after": "p302-keep",
+          "before": null
+        },
+        "labels": {
+          "after": {},
+          "before": null
+        },
+        "pod_spec": {
+          "after": {
+            "command": [
+              "sleep",
+              "3600"
+            ],
+            "cpu": 0.25,
+            "env": {},
+            "health": null,
+            "image": "docker.io/library/busybox:stable",
+            "max_cpu": null,
+            "max_memory": null,
+            "memory": 268435456,
+            "metrics_port": null,
+            "port": 8080
+          },
+          "before": null
+        },
+        "resolved_images[\"docker.io/library/busybox:stable\"]": {
+          "after": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+          "before": null
+        },
+        "scale": {
+          "after": 1,
+          "before": null
+        }
+      },
+      "kind": "app",
+      "requires_rollout": true,
+      "resource_id": "p302-keep"
+    }
+  ],
+  "id": "d-1",
   "kind": "app",
   "resource_id": "p302-keep",
   "revision": 1
