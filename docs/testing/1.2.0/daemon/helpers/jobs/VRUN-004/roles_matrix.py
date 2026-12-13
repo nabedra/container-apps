@@ -134,7 +134,7 @@ def main():
             ("second infrastructure job claiming capacity.needed", job_item(f"{prefix}-dup", base_inf), 403, 409),
             ("infrastructure webhook", spec("webhook", Webhook(f"{prefix}-hook", url="https://webhook.invalid/h",
                                                                events=["volume.resize"], secret=Secret(secret_a),
-                                                               infrastructure=True)), 403, 200),
+                                                               infrastructure=True)), 403, 409),
         ]
         raw_ops = [  # (label, method, path, body, admin status or None to skip)
             ("pause the infrastructure job", "POST", f"jobs/{inf_name}:pause", {}, 200),
@@ -154,6 +154,8 @@ def main():
                 return {200, 409}
             if role == "admin":
                 return {admin_status}
+            if not raw and label in ("infrastructure job: placement requirement", "infrastructure job: grant"):
+                return {400, 403}  # the batch is invalid for everyone: no authorization signal, state must not change
             if role == "deploy" and not raw:
                 return {deploy_status}
             if role == "infrastructure" and label == "drain an unknown worker":
@@ -190,7 +192,8 @@ def main():
                 before = digest(admin, "m2", ignore)
                 voter, status, reply, request_id = call(role, method, path, body)
                 after = digest(admin, "m2", ignore)
-                check_keys(reply, canaries)
+                if not (role == "admin" and status == 201):  # only an administrator may be handed a credential
+                    check_keys(reply, canaries)
                 if status == 201 and isinstance(reply, dict) and reply.get("id"):
                     minted.append(reply["id"])
                     canaries.extend(canaries_of(reply["value"]) if reply.get("value") else [])

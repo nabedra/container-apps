@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "/home/dev/nca120p/vrun004/docs/testing/1.2.0/daemon/helpers/jobs/VRUN-004/roles_matrix.py", line 269, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/nca120p/vrun004/docs/testing/1.2.0/daemon/helpers/jobs/VRUN-004/roles_matrix.py", line 241, in main
+    run_role("admin")
+    ~~~~~~~~^^^^^^^^^
+  File "/home/dev/nca120p/vrun004/docs/testing/1.2.0/daemon/helpers/jobs/VRUN-004/roles_matrix.py", line 193, in run_role
+    check_keys(reply, canaries)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca120p/vrun004/docs/testing/1.2.0/daemon/helpers/coordination/VDEP-005/protected.py", line 39, in check_keys
+    assert not re.search(rb'"(?:value|bootstrap|api_key)"\s*:\s*"[^"]*(?:nca_v1\.|ncaj_)', body), (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: response contained a credential field
+exit 1
