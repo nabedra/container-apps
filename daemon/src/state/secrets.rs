@@ -220,7 +220,7 @@ pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<Decl
                 });
             }
         }
-        DeclKind::Connection | DeclKind::Prices => {}
+        DeclKind::Connection | DeclKind::Prices | DeclKind::MachineScale => {}
     }
     out
 }

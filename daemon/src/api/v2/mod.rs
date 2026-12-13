@@ -28,6 +28,7 @@ pub mod events; // P5
 pub mod images; // P2
 pub mod info; // P1
 pub mod local; // P0 (unowned routes, see the file)
+pub mod machine_scale; // 1.2.2
 pub mod machines; // P6 (P9: cluster_metrics, metrics)
 pub mod prices; // P10
 pub mod registries; // P5
@@ -171,6 +172,10 @@ pub fn router(ctx: ApiContext) -> Router {
         .route("/v3/usage", get(usage::usage))
         .route("/v3/usage:costs", post(usage::costs))
         .route("/v3/prices", get(prices::get).delete(prices::remove))
+        .route(
+            "/v3/machine-scale",
+            get(machine_scale::get).delete(machine_scale::remove),
+        )
         // §11.13 local socket only
         .route("/v3/local/status", get(local::status))
         .route("/v3/local/init", post(local::init))
@@ -290,7 +295,8 @@ pub fn gate(
             | "/v3/cluster/status"
             | "/v3/cluster/resources"
             | "/v3/volumes"
-            | "/v3/volumes/{volume_id}" => ReadOrInfra,
+            | "/v3/volumes/{volume_id}"
+            | "/v3/machine-scale" => ReadOrInfra,
             _ if t == "/v3/machines" || t.starts_with("/v3/machines/") => ReadOrInfra,
             _ => Read,
         };
