@@ -294,3 +294,60 @@ pub fn due_expiries(c: &Connection, now: Millis) -> crate::Result<Vec<Command>> 
     }
     Ok(out)
 }
+
+/// Most IDs one `/peer/v1/ingress-certificate-keys` call may ask for.
+pub const MAX_KEY_REQUEST: usize = MAX_CERTIFICATES as usize;
+
+/// `/peer/v1/ingress-certificate-keys` on a voter after a read barrier: the opened PKCS#8
+/// PEM of each requested certificate, only for a joined ingress machine calling with its
+/// committed TLS key, and only when a route selects every requested ID. Anything else is
+/// `forbidden`, with no key.
+pub(crate) fn ingress_keys(
+    c: &Connection,
+    machine: MachineId,
+    key_id: &str,
+    ids: &[String],
+    data_key: &crate::auth::DataKey,
+) -> crate::Result<BTreeMap<String, String>> {
+    let Some(record) = super::db::get_machine(c, machine)?.filter(|m| m.joined) else {
+        return Err(Error::forbidden("the machine is not admitted"));
+    };
+    let authorized: bool = c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM machine_identity WHERE machine = ?1 AND recipient_key = ?2)",
+        params![machine.to_string(), key_id],
+        |r| r.get(0),
+    )?;
+    if !authorized {
+        return Err(Error::forbidden(
+            "the TLS key is not the committed recipient",
+        ));
+    }
+    if !crate::machine::view::is_ingress(&record) {
+        return Err(Error::forbidden("the machine is not an ingress machine"));
+    }
+    if ids.len() > MAX_KEY_REQUEST {
+        return Err(Error::forbidden("too many certificate IDs"));
+    }
+    let stored = metas(c)?;
+    let routes = https_routes(c)?;
+    let selected: std::collections::BTreeSet<String> = selections(&routes, &stored)
+        .into_iter()
+        .map(|(_, id)| id)
+        .collect();
+    if let Some(id) = ids.iter().find(|id| !selected.contains(*id)) {
+        return Err(Error::forbidden(format!(
+            "certificate {id:?} is not selected by a route of this machine"
+        )));
+    }
+    let mut keys = BTreeMap::new();
+    for id in ids {
+        let Some(row) = row(c, id)? else {
+            return Err(Error::forbidden(format!("no certificate {id:?}")));
+        };
+        let plain = data_key.open(&row.key)?;
+        let pem = String::from_utf8(plain)
+            .map_err(|_| Error::internal("a sealed certificate key is not text"))?;
+        keys.insert(row.id, pem);
+    }
+    Ok(keys)
+}
