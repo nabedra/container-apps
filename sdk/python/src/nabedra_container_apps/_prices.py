@@ -21,7 +21,7 @@ class PriceCollection:
 
     def get(self) -> PriceSheet:
         """The deployed price sheet. Raises ``NotFoundError`` when none is deployed."""
-        return spec_from_wire(PriceSheet, self._transport.request("GET", "/v3/prices"), "PriceSheet")
+        return spec_from_wire(self._transport, PriceSheet, self._transport.request("GET", "/v3/prices"), "PriceSheet")
 
     def remove(self, *, if_version: int | None = None) -> None:
         """Removes the price sheet (idempotent when none is deployed)."""

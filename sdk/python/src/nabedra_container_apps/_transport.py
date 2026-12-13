@@ -1154,27 +1154,30 @@ class Transport:
                 return
         conn.close()
 
-    def _check_cluster_header(self, conn: _Conn, headers: Mapping[str, str]) -> None:
+    def _check_cluster_header(self, conn: _Conn, headers: Mapping[str, str], redact: Sequence[str]) -> None:
         if conn.checked:
             return
         conn.checked = True
         reported = headers.get("x-nca-cluster-id")
         if reported is not None and reported != self._key.cluster_id:
-            raise self._cluster_mismatch(reported)
+            raise self._cluster_mismatch(reported, redact)
 
-    def _cluster_mismatch(self, reported: str) -> ContainerAppsError:
+    def _cluster_mismatch(self, reported: str, redact: Sequence[str] = ()) -> ContainerAppsError:
+        # The header is the peer's text: masked, with the values of the call it answered too,
+        # before ``repr`` escapes it into a form the masking would no longer recognise.
+        shown = self.mask(reported, redact)
         return self._poison(
             AuthenticationError,
             "unauthenticated",
             self.mask(
-                f"the endpoint {self.endpoint} belongs to cluster {reported!r}, "
+                f"the endpoint {self.endpoint} belongs to cluster {shown!r}, "
                 f"but the API key is for cluster {self._key.cluster_id!r}"
             ),
         )
 
     def _attempt(
         self, method: str, target: str, payload: bytes | None, key: str | None, if_match: int | None,
-        deadline: float, stream: bool,
+        deadline: float, stream: bool, redact: Sequence[str],
     ) -> _Answer:
         """One attempt. Raises ``_AttemptFailed`` (no complete answer), ``_VerifyFailed`` (TLS
         verification), ``_Cancelled`` (client closed) or a ``ContainerAppsError`` (cluster ID)."""
@@ -1191,7 +1194,7 @@ class Transport:
                 conn.send_all(self._head(method, target, payload, key, if_match, stream), payload, deadline)
                 sent = True
                 status, headers, http11 = _read_head(conn, deadline)
-                self._check_cluster_header(conn, headers)
+                self._check_cluster_header(conn, headers, redact)
                 reader = _Body(conn, method, status, headers, http11)
                 if stream and 200 <= status < 300:
                     answer = _Answer(status, headers, conn=conn, reader=reader)
@@ -1259,7 +1262,7 @@ class Transport:
             cancelled = False
             while True:
                 try:
-                    answer = self._attempt(method, target, payload, key, if_match, deadline, stream)
+                    answer = self._attempt(method, target, payload, key, if_match, deadline, stream, redact)
                 except _AttemptFailed as failure:
                     if failure.fresh and not fresh_used and time.monotonic() < deadline:
                         fresh_used = True
@@ -1355,7 +1358,7 @@ class Transport:
     def mask(self, text: str, redact: Sequence[str] = ()) -> str:
         """``text`` with the API key, every non-empty string of ``redact`` and the components of
         each (an issued key's or join token's parts, ``_key.components``) replaced by ``***``, raw,
-        JSON-escaped or percent-encoded (``_key.mask``)."""
+        JSON-escaped up to three times or percent-encoded (``_key.mask``)."""
         return self._key.redact(text, redact)
 
     def mask_error(self, error: ContainerAppsError, redact: Sequence[str] = ()) -> ContainerAppsError:
