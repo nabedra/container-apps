@@ -68,6 +68,16 @@ Create secrets with `cluster.secrets.set(name, value)`. An equal value leaves th
 
 Use `Volume("data", type="local", size="50Gi")` for host-pinned storage. Persistent and shared storage require configured infrastructure responders. Inspect `cluster.volumes.list(state="retained")` and use `cluster.deploy(app, adopt=[volume_id])` to claim a compatible retained disk. `cluster.volumes.remove(volume_id)` requests irreversible disposal.
 
+## Serve your own certificate
+
+```python
+with Cluster.from_env() as cluster:
+    cert = cluster.certificates.add("site.crt", "chain.crt", "site.key")
+    print(cert.id, cert.domains, cert.expires_at, cert.routes)
+```
+
+Pass every file you were given, in any order, as paths or `bytes`. Add `password=` for an encrypted key or a PFX bundle. Every `https=True` route whose domain the certificate covers serves it at once. A failed check raises `ValidationError` and stores nothing. Renew by adding the new files. `cluster.certificates.remove(cert.id)` raises `ConflictError` while a route depends on it, unless `force=True`. The private key is never returned.
+
 ## Runs and permissions
 
 ```python
