@@ -46,16 +46,13 @@ exercise the preceding `7c75af8` build separately. The manual `review-v3` CI sui
 
 ## Release decision
 
-**Hold the public beta.** The ledgers record 26 passes across 37 frozen checks. One performance check failed, nine checks have partial evidence and the live AWS rehearsal is blocked. Run `python docs/testing/1.2.0/check.py --release` to list the outstanding IDs. The binary release workflow runs the same check for `v1.2.0`.
+**Hold the public beta.** The ledgers record 31 passes across 37 frozen checks. One performance check failed, four checks have partial evidence and the live AWS rehearsal is blocked. VDEP-001, VDEP-005, VDEP-006, VPOD-003 and PYV-002 passed on 2026-12-13 on the release binary and wheel listed above. Run `python docs/testing/1.2.0/check.py --release` to list the outstanding IDs. The binary release workflow runs the same check for `v1.2.0`.
 
 | Unresolved checks | Evidence still needed |
 |---|---|
 | [VPERF-001](daemon/evidence/performance/VPERF-001.md) | All five pairs completed. Leader app reads exceeded the 10% limit at 3.886 ms against 3.448 ms. The other eleven operations met the limit. |
-| [VDEP-001](daemon/evidence/coordination/VDEP-001.md) | Enrollment limits and rejection of an incompatible 1.1 peer. |
-| [VDEP-005](daemon/evidence/coordination/VDEP-005.md), [VRUN-004](daemon/evidence/jobs/VRUN-004.md) | Complete role, route and responder authority coverage, including verification of revocation timing. |
-| [VDEP-006](daemon/evidence/coordination/VDEP-006.md), [PYV-003](sdk/python/evidence/security/PYV-003.md) | Full live diagnostic redaction checks including populated journals, SDK output, file cleanup and recovery. |
-| [PYV-002](sdk/python/evidence/security/PYV-002.md) | Live compatibility, identity and transport verification across first use and reconnects. |
-| [VPOD-003](daemon/evidence/resource_management/VPOD-003.md) | Five memory pressure trials on a dedicated host with its own kernel. |
+| [VRUN-004](daemon/evidence/jobs/VRUN-004.md) | Complete responder authority coverage, including verification of revocation timing. |
+| [PYV-003](sdk/python/evidence/security/PYV-003.md) | The live run found that parts of a newly issued key or join token echoed by a peer were not masked in SDK errors. The fix is merged. The full retest on a wheel built from it is required. |
 | [VVOL-001](daemon/evidence/storage/VVOL-001.md), [VVOL-002](daemon/evidence/storage/VVOL-002.md) | Shared NFS, independent host failure and writer fencing, retained-data accounting, disposal failure and control cases. |
 | [VVOL-004](daemon/evidence/storage/VVOL-004.md) | The provider rehearsal remains local by request. Live EC2, EBS and EFS evidence is required before publication. |
 
