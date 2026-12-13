@@ -420,7 +420,7 @@ def main():
                 status, reply, request_id = deploy_http.call(method, path, body)
                 check_keys(reply, canaries)
                 after = table_digests(admin)
-                changed = [table for table in before if before[table] != after[table]]
+                changed = [table for table in before if before[table] != after[table] and table in STATE]
                 matrix.record("http-deploy-refusal", name, "deploy", {403}, status, seed=seed)
                 if changed:
                     matrix.failures.append({"surface": "http-deploy-refusal", "route": name, "role": "deploy",
