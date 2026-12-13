@@ -1,5 +1,7 @@
 # Reviewing a 1.1 cluster for the 1.2 beta
 
+This conversion targets 1.2.0. [1.2.2](release-1.2.2.md) reads no state written by an earlier version: start a new cluster.
+
 Run `scripts/upgrade_1_2.py` against an isolated copy of every enrolled machine. Supply one `--source` directory per machine and point `--nca` at the matching 1.2 binary. Omit `--output` for preflight. The script runs conversion in private copies and prints a JSON report. Any entry in `blockers` prevents conversion. Store the report privately because it identifies machines, images and disks.
 
 Check `mappings`, `ignored`, `local_disks`, `external_volumes`, `legacy_runs` and the extra reservation required on **each** controller. The `preserved` section gives row counts and SHA-256 digests of the tables that conversion must leave unchanged. The digests cover typed SQLite values in primary-key order. They do not verify volume contents. Verify independent backups, file ownership, disk checksums and the host mapping separately.
