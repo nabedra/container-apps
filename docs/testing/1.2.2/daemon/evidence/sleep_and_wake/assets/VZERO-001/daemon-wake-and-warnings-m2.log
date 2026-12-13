@@ -1,0 +1,15 @@
+2026-12-13T18:15:15+00:00 m2 nca[325]: 2026-12-13T18:15:15.708559Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="started" waited_ms=6531
+2026-12-13T18:16:38+00:00 m2 nca[325]: 2026-12-13T18:16:38.620532Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="started" waited_ms=12001
+2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.420823Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5875
+2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.420823Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5880
+2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.421116Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5877
+2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.421118Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5876
+2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.421151Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5882
+2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.421167Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5874
+2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.421183Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5874
+2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.421203Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5873
+2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.421211Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5873
+2026-12-13T18:17:53+00:00 m2 nca[325]: 2026-12-13T18:17:53.421238Z  INFO nabedra_container_apps::machine::wake: wake call app="vzweb" route="r-652ce44c7a69" outcome="woken" wake="running" waited_ms=5875
+2026-12-13T18:18:11+00:00 m2 nca[325]: 2026-12-13T18:18:11.619692Z  INFO nabedra_container_apps::machine::wake: wake call app="vzzero" route="r-bee818568d24" outcome="not wakeable"
+2026-12-13T18:18:11+00:00 m2 nca[325]: 2026-12-13T18:18:11.624285Z  INFO nabedra_container_apps::machine::wake: wake call app="vzstop" route="r-45008a9c8d4d" outcome="stopped"
+2026-12-13T18:18:11+00:00 m2 nca[325]: 2026-12-13T18:18:11.628642Z  INFO nabedra_container_apps::machine::wake: wake call app="vzexp" route="r-e2d76f86d6a5" outcome="expired"

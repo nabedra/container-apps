@@ -1,0 +1,1 @@
+2026-12-13T18:31:40+00:00 m1 nca[326]: 2026-12-13T18:31:40.075441Z  INFO nabedra_container_apps::machine::wake: wake call app="vzcpu" route="r-8d0bcec1f113" outcome="woken" wake="started" waited_ms=2329

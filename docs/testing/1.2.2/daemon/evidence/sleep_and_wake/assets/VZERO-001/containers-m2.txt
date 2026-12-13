@@ -1,0 +1,2 @@
+nca-caddy caddy:2.10.2 Up 17 minutes
+nca-caddy-dns coredns/coredns:1.13.1 Up 17 minutes

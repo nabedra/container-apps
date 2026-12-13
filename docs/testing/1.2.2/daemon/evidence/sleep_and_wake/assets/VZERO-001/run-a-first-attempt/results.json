@@ -1,0 +1,97 @@
+{
+ "summary": {
+  "mode": "full",
+  "nca_bin": "/home/dev/nca122/t5/daemon/target/release/nca",
+  "seconds": 444.6,
+  "observations": 12,
+  "failed": 1,
+  "passed": 7,
+  "info": 4
+ },
+ "observations": [
+  {
+   "record": "SETUP",
+   "name": "the three machines",
+   "expected": "m1 controller ingress, m2 worker ingress, m3 worker without ingress",
+   "observed": "[('172.31.246.11', 'controller', True), ('172.31.246.12', 'worker', True), ('172.31.246.13', 'worker', False)]",
+   "verdict": "pass"
+  },
+  {
+   "record": "VZERO-001",
+   "name": "deploy: one pod runs",
+   "expected": "deploy rc 0 and apps.pods lists one ready pod",
+   "observed": "rc 0 after 11.3 s; pods [('vzweb:0:37', 'ready', True, '0000000000000001')]; status {'desired_pods': 1, 'ready_pods': 1, 'state': 'ready', 'message': None}",
+   "verdict": "pass"
+  },
+  {
+   "record": "VZERO-001",
+   "name": "deploy: the idle app reaches zero pods",
+   "expected": "zero pods listed after the deploy, with no request",
+   "observed": "zero pods 63.8 s after the start of the deploy command (52.5 s after it returned)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VZERO-001",
+   "name": "GET through m1 from zero pods",
+   "expected": "app at zero pods before; 200 from the pod with the same method, path, header and SHA-256 of the body; apps.pods lists one pod",
+   "observed": "at zero before: True (0 pods); status 200 in 7.03 s {'method': 'GET', 'path': '/probe/m1?q=1', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}; served intact True; apps.pods after: [('vzweb:0:80', 'ready', True)]; 1 wake call line(s) on m1",
+   "verdict": "pass"
+  },
+  {
+   "record": "VZERO-001",
+   "name": "sleeps again after the GET through m1",
+   "expected": "zero pods within 180 s of the response",
+   "observed": "62.1 s after the response",
+   "verdict": "info"
+  },
+  {
+   "record": "VZERO-001",
+   "name": "POST through m1 from zero pods",
+   "expected": "app at zero pods before; 200 from the pod with the same method, path, header and SHA-256 of the body; apps.pods lists one pod",
+   "observed": "at zero before: True (0 pods); status 200 in 6.12 s {'method': 'POST', 'path': '/upload/m1', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'd6e80fa567aed683e3159dbae89f451d9bac9384196b347eb70cedb9fa2160e8', 'body_len': 1048576, 'env': 'one', 'pod': 'main-0', 'held': 0.0}; served intact True; apps.pods after: [('vzweb:0:101', 'ready', True)]; 1 wake call line(s) on m1",
+   "verdict": "pass"
+  },
+  {
+   "record": "VZERO-001",
+   "name": "sleeps again after the POST through m1",
+   "expected": "zero pods within 180 s of the response",
+   "observed": "71.1 s after the response",
+   "verdict": "info"
+  },
+  {
+   "record": "VZERO-001",
+   "name": "GET through m2 from zero pods",
+   "expected": "app at zero pods before; 200 from the pod with the same method, path, header and SHA-256 of the body; apps.pods lists one pod",
+   "observed": "at zero before: True (0 pods); status 200 in 6.00 s {'method': 'GET', 'path': '/probe/m2?q=1', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'body_len': 0, 'env': 'one', 'pod': 'main-0', 'held': 0.0}; served intact True; apps.pods after: [('vzweb:0:115', 'ready', True)]; 1 wake call line(s) on m2",
+   "verdict": "pass"
+  },
+  {
+   "record": "VZERO-001",
+   "name": "sleeps again after the GET through m2",
+   "expected": "zero pods within 180 s of the response",
+   "observed": "72.6 s after the response",
+   "verdict": "info"
+  },
+  {
+   "record": "VZERO-001",
+   "name": "POST through m2 from zero pods",
+   "expected": "app at zero pods before; 200 from the pod with the same method, path, header and SHA-256 of the body; apps.pods lists one pod",
+   "observed": "at zero before: True (0 pods); status 200 in 5.66 s {'method': 'POST', 'path': '/upload/m2', 'probe': 'vzero-probe-7f3a', 'body_sha256': 'd6e80fa567aed683e3159dbae89f451d9bac9384196b347eb70cedb9fa2160e8', 'body_len': 1048576, 'env': 'one', 'pod': 'main-0', 'held': 0.0}; served intact True; apps.pods after: [('vzweb:0:129', 'ready', True)]; 1 wake call line(s) on m2",
+   "verdict": "pass"
+  },
+  {
+   "record": "VZERO-001",
+   "name": "sleeps again after the POST through m2",
+   "expected": "zero pods within 180 s of the response",
+   "observed": "73.1 s after the response",
+   "verdict": "info"
+  },
+  {
+   "record": "SETUP",
+   "name": "the check runs to its end",
+   "expected": "no exception",
+   "observed": "TypeError: '<' not supported between instances of 'str' and 'NoneType'",
+   "verdict": "fail"
+  }
+ ]
+}
