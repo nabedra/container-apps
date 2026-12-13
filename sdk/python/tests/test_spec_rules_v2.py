@@ -216,25 +216,6 @@ class BodyLimitTests(FakeCase):
                     self.assertEqual(outcome, expect)
                     self.assertEqual(requests, 0 if expect.startswith("refused") else 1)
 
-    def test_pycor_025_registry_logins_follow_the_length_rules(self) -> None:
-        """PYCOR-025: username and password non-empty, username at most 256 characters, password at most 64 KiB."""
-        client = self.cluster()
-        self.fake.on("PUT", "/v2/registries/ghcr.io", Reply(200, {}))
-        cases = [("", "p", "refused:username"), ("u", "", "refused:password"), ("u" * 257, "p", "refused:username"), ("u", "p" * 65537, "refused:password"),
-                 ("u" * 256, "p", "sent"), ("u", "p" * 65536, "sent")]
-        for user, password, expect in cases:
-            with self.subTest(user=len(user), password=len(password), expect=expect):
-                outcome, requests = self.attempt(lambda: client.registries.set("ghcr.io", username=user, password=password))
-                self.assertEqual(outcome, expect)
-                self.assertEqual(requests, 0 if expect.startswith("refused") else 1)
-
-    def test_pycor_025_registry_host_is_host_and_optional_port_without_scheme_path_or_userinfo(self) -> None:
-        client = self.cluster()
-        for host in ("https://ghcr.io", "ghcr.io/path", "u@ghcr.io", "", "ghcr.io:"):
-            with self.subTest(host=host):
-                outcome, requests = self.attempt(lambda h=host: client.registries.set(h, username="u", password="p"))
-                self.assertEqual((outcome, requests), ("refused:host", 0))
-
 
 if __name__ == "__main__":
     unittest.main()

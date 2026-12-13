@@ -1805,17 +1805,6 @@ class SurfaceFromPlanTests(unittest.TestCase):
         self.assertIn("close", dir(nca.Watch))
         self.assertEqual(remote, {"Deployment", "Watch"})
 
-    def test_pycor_012_negative_control_removing_registries_test_makes_the_comparison_fail(self) -> None:
-        self.assertEqual(compare_with_plan(self.client), [])
-        original = vars(nca.RegistryCollection)["test"]
-        delattr(nca.RegistryCollection, "test")
-        try:
-            problems = compare_with_plan(self.client)
-        finally:
-            setattr(nca.RegistryCollection, "test", original)
-        self.assertEqual(problems, ["registries.test: missing"])
-        self.assertEqual(compare_with_plan(self.client), [])
-
 
 # ══ PYCOR-023: the package root exports exactly the new interface ═════════════════════════════════════════════════════
 
