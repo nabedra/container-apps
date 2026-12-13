@@ -251,6 +251,10 @@ pub struct PodSpec {
     )]
     pub stop_timeout: u64,
     pub image: String,
+    /// (1.2.2) The pull credentials of `image`: the `credentials` of the public
+    /// `{"ref", "credentials"}` form, split off by `v3::internal`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_credentials: Option<ImageCredentials>,
     #[serde(default = "default_port")]
     pub port: u16,
     /// Cores, a positive multiple of 0.001.
@@ -322,6 +326,27 @@ impl<'de> Deserialize<'de> for EnvValue {
 #[serde(deny_unknown_fields)]
 pub struct SecretRef {
     pub secret: String,
+}
+
+/// (1.2.2) How a private image is pulled. Secrets are named, never held: a pull opens the
+/// secret's current value. `{"type": "login", "username": "u", "password": {"secret": "s"}}`
+/// or `{"type": "aws_iam", "access_key": "AKIA...", "secret_key": {"secret": "s"},
+/// "region": "eu-west-1"}`; `aws_iam` without keys uses the pulling machine's instance role.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ImageCredentials {
+    Login {
+        username: String,
+        password: SecretRef,
+    },
+    AwsIam {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        access_key: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        secret_key: Option<SecretRef>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        region: Option<String>,
+    },
 }
 
 /// `scale`: a fixed count or an [`Autoscale`] policy.
@@ -655,22 +680,6 @@ pub struct SecretValue {
 impl fmt::Debug for SecretValue {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("SecretValue { value: *** }")
-    }
-}
-
-/// `PUT /v2/registries/{host}`. The password is never printed.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RegistryLogin {
-    pub username: String,
-    pub password: String,
-}
-
-impl fmt::Debug for RegistryLogin {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("RegistryLogin")
-            .field("username", &self.username)
-            .finish_non_exhaustive()
     }
 }
 
@@ -1115,13 +1124,6 @@ pub struct SecretInfo {
     pub updated_at: Millis,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct RegistryInfo {
-    pub host: String,
-    pub username: String,
-    pub updated_at: Millis,
-}
-
 /// `GET /v2/volumes` item and `GET /v2/apps/{app_id}/volumes/{name}`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VolumeEntry {
@@ -1261,7 +1263,7 @@ pub struct Removed {
     pub removed: bool,
 }
 
-/// `DELETE` answers without a revision (secrets, registries, machines).
+/// `DELETE` answers without a revision (secrets, machines).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RemovedOnly {
     pub removed: bool,

@@ -289,10 +289,9 @@ CREATE TABLE IF NOT EXISTS handler_cursor (app TEXT PRIMARY KEY, seq INTEGER NOT
 CREATE TABLE IF NOT EXISTS handler_delivery (run TEXT PRIMARY KEY, app TEXT NOT NULL, event_seq INTEGER NOT NULL,
                          idx INTEGER NOT NULL, state TEXT NOT NULL, message TEXT, finished_at INTEGER);
 CREATE INDEX IF NOT EXISTS handler_delivery_by_app ON handler_delivery (app, idx);
--- P5: when a secret (or a registry login's password secret) last changed, and the keyed digest of
--- its value (`state::secrets::value_digest`, never the value) for the no-op check of `set`.
--- `username` is set for a registry login.
-CREATE TABLE IF NOT EXISTS secret_meta (name TEXT PRIMARY KEY, digest BLOB, username TEXT,
+-- P5: when a secret last changed, and the keyed digest of its value
+-- (`state::secrets::value_digest`, never the value) for the no-op check of `set`.
+CREATE TABLE IF NOT EXISTS secret_meta (name TEXT PRIMARY KEY, digest BLOB,
                          updated_at INTEGER NOT NULL);
 -- P5: the replicated delivery log of cluster webhooks (v2.md §14, `webhooks.deliveries`): one row per
 -- (webhook, event) the dispatcher claimed. state: pending | delivered | failed. Kept 7 days.

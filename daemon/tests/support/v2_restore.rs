@@ -393,7 +393,6 @@ pub struct Expect {
     pub histories: BTreeMap<String, Vec<Value>>,
     pub crons: Vec<Value>,
     pub secrets: Vec<Value>,
-    pub registries: Vec<Value>,
     pub prices: Value,
     /// Every deployment id the zoo was given and its revision.
     pub deployments: Vec<(String, u64)>,
@@ -632,12 +631,6 @@ async fn build_zoo() -> Zoo {
         .await
         .ok();
     api.put(
-        &format!("/v2/registries/{HOST}"),
-        json!({"username": REG_USER, "password": REG_PASS}),
-    )
-    .await
-    .ok();
-    api.put(
         "/v2/prices",
         json!({"currency": "USD", "basis": "reserved", "rules": [
             {"match": {}, "cpu_core_hour": "0.04", "memory_gib_hour": "0.005",
@@ -712,7 +705,6 @@ async fn build_zoo() -> Zoo {
             .scale(1)
             .route("api.zoo.example.com", "/")
             .label("team", "zoo"),
-        tiny("priv").image(&format!("{HOST}/team/priv:1")).scale(1),
         tiny("ev").scale(1),
         // A pod no machine can ever hold: a shortage opens.
         tiny("huge").cpu(500.0).scale(1),
@@ -889,7 +881,6 @@ async fn build_zoo() -> Zoo {
     }
     e.crons = list_soft(&api, "/v2/crons").await;
     e.secrets = list_soft(&api, "/v2/secrets").await;
-    e.registries = list_soft(&api, "/v2/registries").await;
     e.prices = api.get("/v2/prices").await.json;
     e.usage = pod_ms_by_app(&usage_rows(&api).await);
 

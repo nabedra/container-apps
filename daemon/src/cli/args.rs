@@ -112,8 +112,6 @@ pub enum Command {
     Token(TokenCmd),
     #[command(subcommand)]
     Secret(SecretCmd),
-    #[command(subcommand)]
-    Registry(RegistryCmd),
     /// Certificates you already hold, served on the routes whose domains they cover.
     #[command(subcommand, name = "cert", visible_alias = "certificate")]
     Cert(CertCmd),
@@ -543,29 +541,6 @@ pub enum SecretCmd {
     },
     Remove {
         name: String,
-    },
-}
-
-#[derive(Subcommand, Debug)]
-pub enum RegistryCmd {
-    /// Store a login; the password is read from stdin.
-    Set {
-        host: String,
-        #[arg(long)]
-        username: String,
-        #[arg(long)]
-        password_stdin: bool,
-    },
-    List,
-    Get {
-        host: String,
-    },
-    Remove {
-        host: String,
-    },
-    /// Check the stored login against the registry.
-    Test {
-        host: String,
     },
 }
 

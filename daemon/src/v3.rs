@@ -123,6 +123,7 @@ pub fn authorize_deploy(
     if validate::secret_refs(&old) != validate::secret_refs(spec) {
         return Err(deny());
     }
+    // `image_credentials` stays: a deploy token may change the reference, not how it is pulled.
     let restricted = |mut v: Value| {
         if let Some(pod) = v["pod_spec"].as_object_mut() {
             for field in ["image", "command", "env", "files"] {
@@ -138,7 +139,8 @@ pub fn authorize_deploy(
 }
 
 pub fn field_path(path: &str) -> String {
-    path.replace("pod_spec.cpu", "reserved_cpu")
+    path.replace("pod_spec.image_credentials", "image.credentials")
+        .replace("pod_spec.cpu", "reserved_cpu")
         .replace("pod_spec.memory", "reserved_memory")
         .replace("pod_spec.", "")
         .replace("cron_id", "id")
@@ -201,6 +203,7 @@ pub fn internal(kind: &str, spec: Value) -> Result<Value> {
             pod.insert(key.into(), v);
         }
     }
+    split_image(&mut pod)?;
     rename(&mut pod, "reserved_cpu", "cpu");
     rename(&mut pod, "reserved_memory", "memory");
     if app {
@@ -321,6 +324,62 @@ pub fn internal(kind: &str, spec: Value) -> Result<Value> {
     Ok(Value::Object(m))
 }
 
+/// (1.2.2) `image` is a reference or `{"ref": "...", "credentials": {...}}`. The object
+/// becomes `image` and `image_credentials` of the stored pod spec. A secret in `credentials`
+/// is named (`{"secret": name}`), never written: a value would stay in the history and show
+/// in previews.
+fn split_image(pod: &mut Map<String, Value>) -> Result<()> {
+    let Some(Value::Object(mut image)) = pod.remove("image") else {
+        return Ok(());
+    };
+    if let Some(key) = image.keys().find(|k| *k != "ref" && *k != "credentials") {
+        return Err(Error::invalid_at(format!("image.{key}"), "unknown field"));
+    }
+    let reference = match image.remove("ref") {
+        Some(Value::String(s)) => s,
+        Some(_) => {
+            return Err(Error::invalid_at(
+                "image.ref",
+                "expected an image reference string",
+            ));
+        }
+        None => return Err(Error::invalid_at("image.ref", "required")),
+    };
+    pod.insert("image".into(), Value::String(reference));
+    let credentials = match image.remove("credentials") {
+        None | Some(Value::Null) => return Ok(()),
+        Some(Value::Object(c)) => c,
+        Some(_) => {
+            return Err(Error::invalid_at(
+                "image.credentials",
+                "expected {\"type\": \"login\" | \"aws_iam\", ...}",
+            ));
+        }
+    };
+    match credentials.get("type").and_then(Value::as_str) {
+        Some("login" | "aws_iam") => {}
+        _ => {
+            return Err(Error::invalid_at(
+                "image.credentials.type",
+                "expected \"login\" or \"aws_iam\"",
+            ));
+        }
+    }
+    for secret in ["password", "secret_key"] {
+        if credentials
+            .get(secret)
+            .is_some_and(|v| !v.is_null() && !v.is_object())
+        {
+            return Err(Error::invalid_at(
+                format!("image.credentials.{secret}"),
+                "must be a secret reference {\"secret\": name}, never the value itself",
+            ));
+        }
+    }
+    pod.insert("image_credentials".into(), Value::Object(credentials));
+    Ok(())
+}
+
 pub fn validate_patterns(patterns: &[Value], infra: bool) -> Result<()> {
     let mut seen = BTreeSet::new();
     for (i, p) in patterns.iter().enumerate() {
@@ -376,6 +435,14 @@ pub fn public(kind: &str, mut spec: Value, version: Option<u64>) -> Value {
         return spec;
     }
     if let Some(Value::Object(mut pod)) = m.remove("pod_spec") {
+        if let Some(credentials) = pod.remove("image_credentials").filter(|c| !c.is_null())
+            && let Some(reference) = pod.remove("image")
+        {
+            pod.insert(
+                "image".into(),
+                json!({"ref": reference, "credentials": credentials}),
+            );
+        }
         rename(&mut pod, "cpu", "reserved_cpu");
         rename(&mut pod, "memory", "reserved_memory");
         if kind == "job" {

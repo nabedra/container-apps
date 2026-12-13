@@ -823,6 +823,7 @@ pub(crate) fn allocate(
         generation,
         Some(&app),
         &pod.image,
+        pod.image_credentials.as_ref(),
         &pod.files,
         false,
     )?;

@@ -225,7 +225,7 @@ fn matched_operation(template: &str, seg: &[&str], method: &Method) -> Option<Op
         }
         (_, [collection], _) if template.strip_prefix("/v1/") == Some(*collection) => {
             let collection = generic_top_collection(collection)?;
-            if access == Read || (*method == Method::POST && collection != Registries) {
+            if access == Read || *method == Method::POST {
                 basic(collection)
             } else {
                 None
@@ -246,11 +246,7 @@ fn matched_operation(template: &str, seg: &[&str], method: &Method) -> Option<Op
                     _ => None,
                 },
                 (&Method::DELETE, Apps) if name(id) => app_children(APP_DELETE),
-                (&Method::PUT | &Method::DELETE, kind)
-                    if kind != Registries && resource(id, kind) =>
-                {
-                    basic(kind)
-                }
+                (&Method::PUT | &Method::DELETE, kind) if resource(id, kind) => basic(kind),
                 _ => None,
             }
         }
@@ -260,7 +256,7 @@ fn matched_operation(template: &str, seg: &[&str], method: &Method) -> Option<Op
 
 fn generic_top_collection(value: &str) -> Option<Collection> {
     match Collection::parse(value)? {
-        c @ (Apps | Cells | Connections | Registries) => Some(c),
+        c @ (Apps | Cells | Connections) => Some(c),
         _ => None,
     }
 }

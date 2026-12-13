@@ -24,7 +24,6 @@ pub(crate) const BLUEPRINT_KINDS: &[Kind] = &[
     Kind::Cell,
     Kind::App,
     Kind::Pod,
-    Kind::Registry,
     Kind::Connection,
     Kind::Route,
     Kind::Volume,
@@ -160,16 +159,6 @@ pub(crate) fn flatten(bp: &Blueprint) -> Result<BTreeMap<Key, Value>> {
     for c in &bp.crons {
         push_cron(&mut m, c.app.as_deref().unwrap_or(""), c)?;
     }
-    for r in &bp.registries {
-        check_name("registry", &r.name)?;
-        insert(
-            &mut m,
-            Kind::Registry,
-            "",
-            &r.name,
-            serde_json::to_value(r)?,
-        )?;
-    }
     for w in &bp.webhooks {
         check_name("webhook", &w.name)?;
         insert(&mut m, Kind::Webhook, "", &w.name, serde_json::to_value(w)?)?;
@@ -268,7 +257,6 @@ pub(crate) fn assemble(c: &Connection) -> Result<Blueprint> {
                     a.pods.push(p);
                 }
             }
-            Kind::Registry => bp.registries.push(db::typed(row)?),
             Kind::Connection => bp.connections.push(db::typed(row)?),
             Kind::Route => {
                 let mut r: Route = db::typed(row)?;
@@ -366,6 +354,8 @@ pub(super) fn container_view(p: &Pod) -> Result<Value> {
     p.replicas = 0;
     p.autoscaling = None;
     p.stopped = false;
+    // A pull reads the credentials when it happens: a change starts no new generation.
+    p.image_credentials = None;
     Ok(serde_json::to_value(&p)?)
 }
 
@@ -833,7 +823,6 @@ pub(crate) fn put_rows(
     match kind {
         Kind::Cell => bp.cells.push(serde_json::from_value(spec.clone())?),
         Kind::App => bp.apps.push(serde_json::from_value(spec.clone())?),
-        Kind::Registry => bp.registries.push(serde_json::from_value(spec.clone())?),
         Kind::Connection => {
             let mut c: Connection_ = serde_json::from_value(spec.clone())?;
             c.name.get_or_insert_with(|| name.to_string());
@@ -1172,23 +1161,6 @@ fn referrers(c: &Connection, kind: Kind, app: &str, name: &str) -> Result<Vec<St
                 }
             }
         }
-        Kind::Registry => {
-            let Some(row) = db::get_resource(c, Kind::Registry, "", name)? else {
-                return Ok(users);
-            };
-            let registry: Registry = db::typed(&row)?;
-            for k in [Kind::Pod, Kind::Job] {
-                for row in db::list_kind(c, k)? {
-                    let image = match k {
-                        Kind::Pod => db::typed::<Pod>(&row)?.image,
-                        _ => db::typed::<Job>(&row)?.image,
-                    };
-                    if crate::scheduler::digest::image_uses_registry(&image, &registry.url) {
-                        users.push(label(k, &row.app.clone().unwrap_or_default(), &row.name));
-                    }
-                }
-            }
-        }
         Kind::Cell => {
             for m in db::all_machines(c)? {
                 if m.info.cell.as_deref() == Some(name) {
@@ -1331,8 +1303,7 @@ fn roll_out_secret(ctx: &Ctx<'_>, name: &str) -> Result<()> {
 
 /// `PutSecret`. Without `v2` (1.0.0 `/v1`): always a new version. With `v2` (P5):
 /// `set` of an identical value (same keyed digest) changes nothing and rolls nothing out;
-/// `rotate` always writes a new version and needs the secret to exist; a registry login
-/// writes its `Kind::Registry` row and never restarts a pod.
+/// `rotate` always writes a new version and needs the secret to exist.
 pub(crate) fn put_secret(
     ctx: &Ctx<'_>,
     name: &str,
@@ -1345,30 +1316,17 @@ pub(crate) fn put_secret(
     }
     let Some(w) = v2 else {
         let version = s::write_version(ctx.c, name, ciphertext)?;
-        s::put_meta(ctx.c, name, None, None, ctx.at)?;
+        s::put_meta(ctx.c, name, None, ctx.at)?;
         roll_out_secret(ctx, name)?;
         return Ok(Outcome::SecretVersion { version });
     };
-    match (&w.registry, s::registry_host_of(name)) {
-        (Some(login), Some(host)) if host == login.host => {}
-        (None, None) => {}
-        _ => return Err(Error::invalid("registry login and secret name disagree")),
-    }
     let current = db::get_secret(ctx.c, name)?;
     if w.rotate && current.is_none() {
         return Err(Error::not_found(format!("secret {name:?} not found")));
     }
     let meta = s::meta(ctx.c, name)?;
     if let (Some(current), Some(meta), false) = (&current, &meta, w.rotate) {
-        let same_value = meta.digest.as_deref() == Some(w.digest.as_slice());
-        let same_login = match &w.registry {
-            None => true,
-            Some(login) => {
-                meta.username.as_deref() == Some(login.username.as_str())
-                    && db::get_resource(ctx.c, Kind::Registry, "", &login.host)?.is_some()
-            }
-        };
-        if same_value && same_login {
+        if meta.digest.as_deref() == Some(w.digest.as_slice()) {
             return Ok(Outcome::Secret {
                 version: current.version,
                 updated_at: meta.updated_at,
@@ -1377,12 +1335,8 @@ pub(crate) fn put_secret(
         }
     }
     let version = s::write_version(ctx.c, name, ciphertext)?;
-    let username = w.registry.as_ref().map(|l| l.username.as_str());
-    s::put_meta(ctx.c, name, Some(&w.digest), username, ctx.at)?;
-    match &w.registry {
-        Some(login) => s::write_registry_row(ctx.c, login)?,
-        None => roll_out_secret(ctx, name)?,
-    }
+    s::put_meta(ctx.c, name, Some(&w.digest), ctx.at)?;
+    roll_out_secret(ctx, name)?;
     Ok(Outcome::Secret {
         version,
         updated_at: ctx.at,
@@ -1391,27 +1345,11 @@ pub(crate) fn put_secret(
 }
 
 /// `DeleteSecret`. Refused (`conflict`, naming every user) while anything references the
-/// secret ([`super::secrets::secret_users`]); `not_found` when absent. A registry login's
-/// password secret takes its `Kind::Registry` row with it and never stops a running pod.
+/// secret ([`super::secrets::secret_users`]); `not_found` when absent.
 pub(crate) fn delete_secret(ctx: &Ctx<'_>, name: &str) -> Response {
     let Some(secret) = db::get_secret(ctx.c, name)? else {
-        // A login a 1.0.0 `Registry` resource declared (its password a user secret, kept):
-        // removing the login for its host drops the row.
-        if let Some(host) = super::secrets::registry_host_of(name) {
-            if super::secrets::registry_rows_exist(ctx.c, host)? {
-                super::secrets::delete_registry_rows(ctx.c, host)?;
-                super::secrets::delete_meta(ctx.c, name)?;
-                return Ok(Outcome::Done);
-            }
-        }
         return Err(Error::not_found(format!("secret {name:?} not found")));
     };
-    if let Some(host) = super::secrets::registry_host_of(name) {
-        super::secrets::delete_registry_rows(ctx.c, host)?;
-        super::secrets::forget_registry_password(ctx.c, name, secret.version)?;
-        super::secrets::delete_meta(ctx.c, name)?;
-        return Ok(Outcome::Done);
-    }
     let users = super::secrets::secret_users(ctx.c, name)?;
     if !users.is_empty() {
         let users: Vec<String> = users.iter().map(ToString::to_string).collect();
