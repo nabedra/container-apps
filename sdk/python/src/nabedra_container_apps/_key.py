@@ -15,17 +15,21 @@ from __future__ import annotations
 
 import base64
 import binascii
+import json
 import os
 import re
 import ssl
 import sys
+from collections.abc import Iterable
+from urllib.parse import quote
 
 from ._json import NotJSON, decode
 from .errors import ValidationError
 
-__all__ = ["ApiKey"]
+__all__ = ["ApiKey", "components", "mask"]
 
 _PREFIX = "nca_v1"
+_JOIN_PREFIX = "ncaj_"
 _B64URL = re.compile(r"[A-Za-z0-9_-]+={0,2}")
 _B64STD = re.compile(r"[A-Za-z0-9+/]+={0,2}")
 _REDACT_MIN = 8
@@ -69,6 +73,54 @@ def _b64decode(text: str, *, urlsafe: bool) -> bytes | None:
         return None
 
 
+def components(text: str) -> list[str]:
+    """The pieces of a credential that are secret on their own, so that an echo of one piece is
+    masked like the whole: for an ``nca_v1`` key its metadata part, its secret part and the hex
+    and standard base64 of the secret bytes; for an ``ncaj_`` join token its base64url payload
+    and the bearer inside it. Any other text has none. Pieces shorter than 8 characters are left
+    out, base64 padding is dropped."""
+    text = text.strip()
+    pieces: list[str] = []
+    if text.startswith(_PREFIX + "."):
+        parts = text.split(".")
+        if len(parts) == 3:
+            pieces += parts[1:]
+            secret = _b64decode(parts[2], urlsafe=True)
+            if secret:
+                pieces += [secret.hex(), base64.b64encode(secret).decode("ascii")]
+    elif text.startswith(_JOIN_PREFIX):
+        payload = text[len(_JOIN_PREFIX):]
+        pieces.append(payload)
+        raw = _b64decode(payload, urlsafe=True)
+        try:
+            data = decode(raw) if raw else None
+        except NotJSON:
+            data = None
+        if isinstance(data, dict) and isinstance(data.get("bearer"), str):
+            pieces.append(data["bearer"])
+    pieces = [piece.rstrip("=") for piece in pieces]
+    return [piece for piece in pieces if len(piece) >= _REDACT_MIN]
+
+
+def mask(text: str, secrets: Iterable[object]) -> str:
+    """``text`` with every non-empty string of ``secrets`` and each of its :func:`components`
+    replaced by ``***``, raw, JSON-escaped or percent-encoded: plain text replacement, so any
+    character in a secret is fine. Longer forms go first, so a whole value is masked before the
+    pieces inside it."""
+    if not text:
+        return text
+    forms: set[str] = set()
+    for secret in secrets:
+        if not isinstance(secret, str) or not secret:
+            continue
+        for piece in (secret, *components(secret)):
+            escaped = (json.dumps(piece)[1:-1], json.dumps(piece, ensure_ascii=False)[1:-1])
+            forms.update((piece, *escaped, quote(piece, safe="")))
+    for form in sorted(forms, key=len, reverse=True):
+        text = text.replace(form, "***")
+    return text
+
+
 def _tls_context(cadata: str | bytes) -> ssl.SSLContext:
     """A client context that trusts only ``cadata``: TLS 1.2+, chain and host name/IP SAN
     verified, never the system store, no key log, strict X.509 where Python defaults to it."""
@@ -90,17 +142,16 @@ class ApiKey:
     - ``ca_certificate``: the metadata's CA text (PEM or base64 DER), public data.
     - :meth:`bearer`: the full key text for ``Authorization: Bearer``.
     - :meth:`tls_context`: the ``SSLContext`` that trusts only the key's CA.
-    - :meth:`redact`: removes the key, its metadata part and its secret part from a text.
+    - :meth:`redact`: removes the key, other secrets and the components of each from a text.
     """
 
-    __slots__ = ("cluster_id", "token_id", "ca_certificate", "_ctx", "_key", "_parts")
+    __slots__ = ("cluster_id", "token_id", "ca_certificate", "_ctx", "_key")
 
     cluster_id: str
     token_id: str
     ca_certificate: str
     _ctx: ssl.SSLContext
     _key: _Sealed
-    _parts: tuple[_Sealed, ...]
 
     def __init__(self) -> None:  # use ApiKey.parse
         raise TypeError("use ApiKey.parse(text)")
@@ -166,7 +217,6 @@ class ApiKey:
         key.ca_certificate = ca_text
         key._ctx = ctx
         key._key = _Sealed(text)
-        key._parts = tuple(_Sealed(p) for p in (meta_part, secret_part) if len(p) >= _REDACT_MIN)
         return key
 
     def bearer(self) -> str:
@@ -177,15 +227,10 @@ class ApiKey:
         """The client ``SSLContext`` trusting only the key's CA."""
         return self._ctx
 
-    def redact(self, text: str) -> str:
-        """``text`` with the key, its metadata part and its secret part replaced by ``***``."""
-        if not text:
-            return text
-        for sealed in (self._key, *self._parts):
-            value = sealed.reveal()
-            if value in text:
-                text = text.replace(value, "***")
-        return text
+    def redact(self, text: str, others: Iterable[object] = ()) -> str:
+        """``text`` with the key, every string of ``others`` and the components of each
+        (:func:`mask`) replaced by ``***``."""
+        return mask(text, (self._key.reveal(), *others))
 
     def __repr__(self) -> str:
         return "ApiKey(<redacted>)"
