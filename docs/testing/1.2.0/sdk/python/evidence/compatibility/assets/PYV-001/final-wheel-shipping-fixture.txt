@@ -1,0 +1,14 @@
+Fixture for the final-wheel shipping run, 2026-12-13 (prefix nca-p331, subnet 172.31.211)
+source commit of wheel and sdist: 032a2918506a12ae19a137bf1c4c1d26768140e2
+1170c46df4c6724979154f4522f9a6384de7c53dc5f516784ac677060cb84153  nca nca
+one-controller cluster: nca init on m1 only (ingress=true by init); m2, m3, m4 containers running but not enrolled; machine label pool=batch set on m1
+provider image: local image nca-v3provider:477451bd (index digest sha256:c80ae466998e5ff8a0379009b9500352799b85598cd1859905906146cd554a7f) pushed to the fixture registry; digest unchanged after push
+m1 pulled 172.31.211.29:5000/live/busybox@sha256:b7f3d86d... and 172.31.211.29:5000/live/aws@sha256:c80ae466... by digest
+DNS: CoreDNS 1.13.1 container nca-p331-dns at 172.31.211.27, hosts entry 172.31.211.11 web.example.com
+webhook: throwaway CA installed in m1 system store, server cert IP SAN 172.31.211.1 (bridge gateway), listener 172.31.211.1:8443
+egress rules on m1 (iptables v4, ip6tables v6): OUTPUT and FORWARD reject non-fixture traffic out of eth0
+-A OUTPUT ! -d 172.31.211.0/24 -o eth0 -j REJECT --reject-with icmp-port-unreachable
+-A FORWARD ! -d 172.31.211.0/24 -o eth0 -j REJECT --reject-with icmp-port-unreachable
+-A OUTPUT -o eth0 -j REJECT --reject-with icmp6-port-unreachable
+-A FORWARD -o eth0 -j REJECT --reject-with icmp6-port-unreachable
+Two earlier shipping attempts failed at the 'SDK replica budget and live override' example (DeploymentError: deployment d-3 / d-7 was not ready within 90s). Cause: fixture omission of mine, the controller lacked the label pool=batch that the example's worker requires (pod message: no eligible machine satisfies required labels pool=batch). After labelling, the third run passed; its trace is final-wheel-shipping-examples.jsonl.

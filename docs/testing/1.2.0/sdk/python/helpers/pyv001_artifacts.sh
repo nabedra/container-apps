@@ -25,7 +25,14 @@ cd "$work"
 export PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 unset PYTHONPATH
 "$build_python" -m build --version
-"$build_python" -m build --no-isolation --sdist --wheel --outdir "$work/dist" source >"$work/build.log" 2>&1
+if [[ -n ${PYV001_FINAL_DIST:-} ]]; then
+    # Use prebuilt release artifacts instead of building from the source copy.
+    mkdir "$work/dist"
+    cp "$PYV001_FINAL_DIST"/*.whl "$PYV001_FINAL_DIST"/*.tar.gz "$work/dist"
+    : >"$work/build.log"
+else
+    "$build_python" -m build --no-isolation --sdist --wheel --outdir "$work/dist" source >"$work/build.log" 2>&1
+fi
 wheel=(dist/*.whl)
 sdist=(dist/*.tar.gz)
 tar -xzf "${sdist[0]}" -C rebuilt-source

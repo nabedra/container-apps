@@ -254,11 +254,13 @@ def main():
     for flag in ("key-file", "webhook-cert", "webhook-key"):
         parser.add_argument(f"--{flag}", type=Path, required=True)
     args = parser.parse_args()
+    subnet = os.environ.get("LIVE_SUBNET_PREFIX", "172.31.234")
+    prefix = os.environ.get("LIVE_PREFIX", "nca-v3pkg")
     for image in (args.image, args.provider_image):
-        assert re.fullmatch(r"172\.31\.234\.\d+:5000/[a-z/]+@sha256:[0-9a-f]{64}", image)
-    assert args.endpoint == "https://172.31.234.11:7400"
-    assert args.controller == "nca-v3pkg-m1" and args.fixture_network == "nca-v3pkg-net"
-    assert args.dns_server == "172.31.234.27" and args.webhook_address == "172.31.234.1"
+        assert re.fullmatch(re.escape(subnet) + r"\.\d+:5000/[a-z/]+@sha256:[0-9a-f]{64}", image)
+    assert args.endpoint == f"https://{subnet}.11:7400"
+    assert args.controller == f"{prefix}-m1" and args.fixture_network == f"{prefix}-net"
+    assert args.dns_server == f"{subnet}.27" and args.webhook_address == f"{subnet}.1"
     dist = metadata.distribution("nabedra-container-apps")
     assert sdk.__version__ == dist.version == "1.2.0"
     assert Path(sdk.__file__).resolve() == Path(dist.locate_file("nabedra_container_apps/__init__.py")).resolve()
