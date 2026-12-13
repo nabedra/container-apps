@@ -239,9 +239,7 @@ impl LeaderTask for CertificateExpiryTask {
 
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
         let now = now_ms();
-        let commands = ctx
-            .state
-            .read(|c| crate::state::certificates::due_expiries(c, now))?;
+        let commands = ctx.state.due_certificate_expiries(now)?;
         for result in ctx.propose_all(commands).await? {
             result?;
         }

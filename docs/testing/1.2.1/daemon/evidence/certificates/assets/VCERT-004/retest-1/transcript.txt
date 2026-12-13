@@ -1,0 +1,469 @@
+11:01:24.910 vcert_more: nca /home/dev/nca121/live/daemon/target/release/nca, prefix nca-vcertb, subnet 172.31.241.0/24, work /tmp/vcertmore-work-e4o7fki1
+11:01:24.944 nca --version: nca 1.2.1
+11:02:25.745 vcert.sh up -> rc 0 after 61 s 
+11:02:33.222 $ nca --json deploy -f deploy-more.json --wait 240s  -> rc 0 in 7.46 s
+11:02:33.222   stdout: {
+  "deployment": {
+    "action": "created",
+    "app_id": null,
+    "changes": [
+      {
+        "action": "create",
+        "diff": {
+          "connects_to": {
+            "after": [],
+            "before": null
+          },
+          "id": {
+            "after": "vcertmore",
+            "before": null
+          },
+          "labels": {
+            "after": {},
+            "before": null
+          },
+          "max_runtime": {
+            "after": null,
+            "before": null
+          },
+          "pod_spec": {
+            "after": {
+              "command": [
+                "sh",
+                "-c",
+                "mkdir -p /www && echo web-$(hostname) > /www/index.html && exec httpd -f -p 8080 -h /www"
+              ],
+              "cpu": 0.1,
+              "env": {},
+              "files": "[redacted]",
+              "health": "/",
+              "image": "docker.io/library/busybox:stable",
+              "max_cpu": null,
+              "max_memory": null,
+              "memory": 67108864,
+              "metrics_port": null,
+              "port": 8080,
+              "requires": {},
+              "stop_timeout": 30000
+            },
+            "before": null
+          },
+          "resolved_images[\"docker.io/library/busybox:stable\"]": {
+            "after": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+            "before": null
+          },
+          "scale": {
+            "after": 1,
+            "before": null
+          }
+        },
+        "kind": "app",
+        "requires_rollout": true,
+        "resource_id": "vcertmore"
+      },
+      {
+        "action": "create",
+        "diff": {
+          "routes[0]": {
+            "after": {
+              "domain": "app.vcert.test",
+              "https": true,
+              "path": "/"
+            },
+            "before": null
+          }
+        },
+        "kind": "route",
+        "requires_rollout": false,
+        "resource_id": "app.vcert.test/"
+      },
+      {
+        "action": "create",
+        "diff": {
+          "routes[1]": {
+            "after": {
+              "domain": "exp.vcert.test",
+              "https": true,
+              "path": "/"
+            },
+            "before": null
+          }
+        },
+        "kind": "route",
+        "requires_rollout": false,
+        "resource_id": "exp.vcert.test/"
+      }
+    ],
+    "id": "d-1",
+    "kind": "batch",
+    "resource_id": "app/vcertmore",
+    "revision": 1
+  },
+  "status": {
+    "apps": [
+      {
+        "app_id": "vcertmore",
+        "desired_pods": 1,
+        "expires_at": null,
+        "generation": 1,
+        "max_runtime": null,
+        "message": null,
+        "pending_pods": 0,
+        "ready_pods": 1,
+        "reason": null,
+        "revision": 1,
+        "running_pods": 1,
+        "started_at": 1797159750336,
+        "state": "ready",
+        "stopped": false
+      }
+    ],
+    "deployment_id": "d-1",
+    "message": null,
+    "revision": 1,
+    "state": "ready"
+
+11:02:33.222 OBS PASS SETUP deploy the app with app.vcert.test and exp.vcert.test: expected rc 0 | observed rc 0
+11:02:33.231 OBS PASS VCERT-005 control: before the upload the handshake does not return the two-minute leaf: expected fingerprint other than 08711f74d4ecb34f | observed m1 -, m2 -
+11:02:33.252 OBS PASS VCERT-005 two-minute certificate added: expected accepted | observed {'id': '08711f74d4ec', 'domains': ['exp.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1797159873000, 'created_at': 1797159753237, 'routes': ['exp.vcert.test/']}
+11:02:33.252 exp certificate expires_at 2026-12-13T11:04:33+00:00 (120 s from now)
+11:02:34.260 OBS PASS VCERT-005 before expires_at the handshake returns the uploaded leaf: expected leaf 08711f74d4ecb34f at m1 and m2 | observed served: True
+11:02:34.298 $ nca --json cert add cmp.crt chain.crt cmp.key -> rc 0 stdout {
+  "created_at": 1797159754262,
+  "domains": [
+    "cmp.vcert.test",
+    "cmp2.vcert.test"
+  ],
+  "expires_at": 1823079753000,
+  "id": "77ae6a95292b",
+  "issuer": "NCA vcert test",
+  "key_type": "ecdsa-p256",
+  "not_before": 1797156153000,
+  "replaced": [],
+  "routes": []
+} stderr 
+11:02:34.316 HTTP POST /v3/certificates -> 200 {"id":"77ae6a95292b","domains":["cmp.vcert.test","cmp2.vcert.test"],"issuer":"NCA vcert test","key_type":"ecdsa-p256","not_before":1797156153000,"expires_at":1823079753000,"created_at":1797159754262,"routes":[],"replaced":[]}
+11:02:34.317 OBS PASS VCERT-001 add: Python, CLI and HTTP answers equal (Python first add, CLI and HTTP identical re-add): expected equal on ('id', 'domains', 'issuer', 'key_type', 'not_before', 'expires_at', 'created_at', 'routes'); CLI rc 0; HTTP 200 | observed python {'id': '77ae6a95292b', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754262, 'routes': []}; cli rc 0 {'id': '77ae6a95292b', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754262, 'routes': []}; http 200 {'id': '77ae6a95292b', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754262, 'routes': []}
+11:02:34.317 OBS PASS VCERT-001 add: the answer's id is the first 12 hex of the leaf SHA-256: expected 77ae6a95292b | observed 77ae6a95292b
+11:02:34.327 $ nca --json cert list -> rc 0 stdout {
+  "items": [
+    {
+      "created_at": 1797159753237,
+      "domains": [
+        "exp.vcert.test"
+      ],
+      "expires_at": 1797159873000,
+      "id": "08711f74d4ec",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156153000,
+      "routes": [
+        "exp.vcert.test/"
+      ]
+    },
+    {
+      "created_at": 1797159754262,
+      "domains": [
+        "cmp.vcert.test",
+        "cmp2.vcert.test"
+      ],
+      "expires_at": 1823079753000,
+      "id":  stderr 
+11:02:34.330 HTTP GET /v3/certificates -> 200 {"items":[{"id":"08711f74d4ec","domains":["exp.vcert.test"],"issuer":"NCA vcert test","key_type":"ecdsa-p256","not_before":1797156153000,"expires_at":1797159873000,"created_at":1797159753237,"routes":["exp.vcert.test/"]},{"id":"77ae6a95292b","domains":["cmp.vcert.test","cmp2.vcert.test"],"issuer":"NCA vcert test","key_type":"ecdsa-p256","not_before":1797156153000,"expires_at":1823079753000,"created_at":1797159754262,"routes":[]}],"next_page_token":null}
+11:02:34.331 OBS PASS VCERT-001 list: the same certificate and the same set of ids from all three: expected equal entries on ('id', 'domains', 'issuer', 'key_type', 'not_before', 'expires_at', 'created_at', 'routes'); equal id sets | observed python {'id': '77ae6a95292b', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754262, 'routes': []}; cli {'id': '77ae6a95292b', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754262, 'routes': []}; http {'id': '77ae6a95292b', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754262, 'routes': []}; id sets ['08711f74d4ec', '77ae6a95292b'] / ['08711f74d4ec', '77ae6a95292b'] / ['08711f74d4ec', '77ae6a95292b']
+11:02:34.342 $ nca --json cert get 77ae6a95292b -> rc 0 stdout {
+  "created_at": 1797159754262,
+  "domains": [
+    "cmp.vcert.test",
+    "cmp2.vcert.test"
+  ],
+  "expires_at": 1823079753000,
+  "id": "77ae6a95292b",
+  "issuer": "NCA vcert test",
+  "key_type": "ecdsa-p256",
+  "not_before": 1797156153000,
+  "routes": []
+} stderr 
+11:02:34.346 HTTP GET /v3/certificates/77ae6a95292b -> 200 {"id":"77ae6a95292b","domains":["cmp.vcert.test","cmp2.vcert.test"],"issuer":"NCA vcert test","key_type":"ecdsa-p256","not_before":1797156153000,"expires_at":1823079753000,"created_at":1797159754262,"routes":[]}
+11:02:34.346 OBS PASS VCERT-001 get: equal objects: expected equal on ('id', 'domains', 'issuer', 'key_type', 'not_before', 'expires_at', 'created_at', 'routes') | observed python {'id': '77ae6a95292b', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754262, 'routes': []}; cli {'id': '77ae6a95292b', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754262, 'routes': []}; http 200 {'id': '77ae6a95292b', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754262, 'routes': []}
+11:02:34.357 $ nca --json cert get 000000000000 -> rc 1 stdout  stderr {"error":{"code":"not_found","message":"no certificate \"000000000000\" (request req_4f2ba5f2c5c143d8a4a2705682f8a9f1)","path":null}}
+11:02:34.360 HTTP GET /v3/certificates/000000000000 -> 404 {"error":{"code":"not_found","message":"no certificate \"000000000000\"","request_id":"req_eb7f492ec7f54b26a57d2ab70e3112e4"}}
+11:02:34.373 OBS PASS VCERT-001 remove: Python removes it (get is then not_found): expected remove returns, then NotFoundError | observed remove error None; get after: NotFoundError
+11:02:34.405 $ nca --json cert remove 77ae6a95292b -> rc 0 stdout {
+  "removed": true
+} stderr 
+11:02:34.429 HTTP DELETE /v3/certificates/77ae6a95292b -> 200 {"removed":true}
+11:02:34.447 $ nca --json cert remove 77ae6a95292b -> rc 0 stdout {
+  "removed": false
+} stderr 
+11:02:34.458 HTTP DELETE /v3/certificates/77ae6a95292b -> 200 {"removed":false}
+11:02:34.458 OBS PASS VCERT-001 remove: CLI and HTTP answer {removed: true}, then {removed: false}: expected {"removed": true} then {"removed": false} from both | observed cli {'removed': True} then {'removed': False}; http 200 {'removed': True} then 200 {'removed': False}
+11:02:34.472 $ nca --json cert add enc.crt chain.crt enc.p8 -> rc 1 stdout  stderr {"error":{"code":"invalid","message":"file 3 is encrypted: a password is required (request req_83fc936dcf954eb086f63fa50ebb85f7)","path":"password"}}
+11:02:34.475 HTTP POST /v3/certificates -> 400 {"error":{"code":"invalid","message":"file 3 is encrypted: a password is required","path":"password","request_id":"req_298aed58d32249be8dea1987f7a9767e"}}
+11:02:34.476 OBS PASS VCERT-001 error: missing password: kind and path equal across Python, CLI and HTTP: expected kind invalid and path password from all three | observed python ('ValidationError', 'invalid', 400, 'password') | cli (1, 'invalid', 'password', 'file 3 is encrypted: a password is required (request req_83fc936dcf954eb086f63fa50ebb85f7)') | http (400, 'invalid', 'password', 'file 3 is encrypted: a password is required')
+11:02:34.476 OBS INFO VCERT-001 error: missing password: messages (info): expected the plan's message | observed python 'file 3 is encrypted: a password is required' | cli 'file 3 is encrypted: a password is required (request req_83fc936dcf954eb086f63fa50ebb85f7)' | http 'file 3 is encrypted: a password is required'
+11:02:34.492 $ nca --json cert add enc.crt chain.crt enc.p8 -> rc 1 stdout  stderr {"error":{"code":"invalid","message":"wrong password for file 3 (request req_eb30fe360a9f43f0a9a1d1e1a70925f5)","path":"password"}}
+11:02:34.495 HTTP POST /v3/certificates -> 400 {"error":{"code":"invalid","message":"wrong password for file 3","path":"password","request_id":"req_2a5badbafd1b436d8bdd122fb3965dda"}}
+11:02:34.495 OBS PASS VCERT-001 error: wrong password: kind and path equal across Python, CLI and HTTP: expected kind invalid and path password from all three | observed python ('ValidationError', 'invalid', 400, 'password') | cli (1, 'invalid', 'password', 'wrong password for file 3 (request req_eb30fe360a9f43f0a9a1d1e1a70925f5)') | http (400, 'invalid', 'password', 'wrong password for file 3')
+11:02:34.495 OBS INFO VCERT-001 error: wrong password: messages (info): expected the plan's message | observed python 'wrong password for file 3' | cli 'wrong password for file 3 (request req_eb30fe360a9f43f0a9a1d1e1a70925f5)' | http 'wrong password for file 3'
+11:02:34.495 OBS PASS VCERT-001 error: get of an unknown id: kind and path equal: expected not_found, no path, from all three | observed python ('NotFoundError', 'not_found', None); cli not_found None; http 404 not_found None
+11:02:34.535 OBS PASS VCERT-004 upload of the password-protected PFX: expected stored with id 80d99a64669c | observed {'id': '80d99a64669c', 'domains': ['app.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754515, 'routes': ['app.vcert.test/']}
+11:02:35.567 OBS PASS VCERT-004 handshake to m1 and m2 returns the uploaded leaf: expected leaf 80d99a64669ccc50 | observed served at both: True
+11:02:35.611 $ nca --json cert remove 80d99a64669c -> rc 1 stdout  stderr {"error":{"code":"conflict","message":"certificate 80d99a64669c is the only stored certificate for routes app.vcert.test/; they would fall back to ACME: remove with force to do it anyway (request req_6118a66825b04e6b84b82b2c9a14e09e); routes: app.vcert.test/; pass --force to remove it anyway","path"
+11:02:35.642 HTTP DELETE /v3/certificates/80d99a64669c -> 409 {"error":{"code":"conflict","message":"certificate 80d99a64669c is the only stored certificate for routes app.vcert.test/; they would fall back to ACME: remove with force to do it anyway","details":{"routes":["app.vcert.test/"]},"request_id":"req_82920cf903984fdcbdd15215f3655e99"}}
+11:02:35.642 OBS PASS VCERT-001 error: removal conflict: kind and path equal across Python, CLI and HTTP: expected conflict, same path (none), from all three | observed python ('ConflictError', 'conflict', 409, None); cli rc 1 conflict None; http 409 conflict None details {'routes': ['app.vcert.test/']}
+11:02:35.642 OBS INFO VCERT-001 error: removal conflict: messages (info): expected names the routes | observed python 'certificate 80d99a64669c is the only stored certificate for routes app.vcert.test/; they would fall back to ACME: remove with force to do it anyway' | cli 'certificate 80d99a64669c is the only stored certificate for routes app.vcert.test/; they would fall back to ACME: remove with force to do it anyway (request req_6118a66825b04e6b84b82b2c9a14e09e); routes: app.vcert.test/; pass --force to remove it anyway' | http 'certificate 80d99a64669c is the only stored certificate for routes app.vcert.test/; they would fall back to ACME: remove with force to do it anyway'
+11:02:35.642 OBS PASS VCERT-004 control: the search finds planted copies of the key (PEM, DER, re-wrapped PEM, passwords): expected every needle found in a planted file | observed found ['PFX password', 'encrypted-key password', 'key DER bytes (PKCS#8)', 'key base64 body (PKCS#8 PEM, newlines removed)', 'key base64 line chunks (24 characters from offset 56)', 'private scalar (32 bytes)']; missing []
+11:02:39.803 HTTP GET /v3/events?cursor=0&limit=1000 -> 200 {"items": [{"id": 1, "cursor": 1, "type": "machine.joined", "timestamp": 1797159740763, "cluster_id": "f3d3ef72-9dc0-4296-9a34-110c5a32a518", "app_id": null, "machine_id": "0000000000000001", "data": {"address": "172.31.241.11:7400", "architecture": "amd64", "cloud": null, "instance_id": null, "instance_type": null, "labels": {"ingress": "true"}, "machine_id": "0000000000000001", "role": "controller", "zone": null}}, {"id": 2, "cursor": 2, "type": "machine.ready", "timestamp": 1797159740763, "cluster_id": "f3d3ef72-9dc0-4296-9a34-110c5a32a518", "app_id": null, "machine_id": "0000000000000001", "data": {"machine_id": "0000000000000001"}}, {"id": 3, "cursor": 3, "type": "machine.joined", "timestamp": 1797159743605, "cluster_id": "f3d3ef72-9dc0-4296-9a34-110c5a32a518", "app_id": null, "machine_id": "0000000000000002", "data": {"address": "172.31.241.12:7400", "architecture": "amd64", "cloud": null, "instance_id": null, "instance_type": null, "labels": {"ingress": "true", "vcert": "worker"}, "machine_id": "0000000000000002", "role": "worker", "zone": null}}, {"id": 4, "cursor": 4, "type": "machine.ready", "timestamp": 1797159743605, "cluster_id": "f3d3ef72-9dc0-4296-9a34-110c5a32a518", "app_id": null, "machine_id": "0000000000000002", "data": {"machine_id": "0000000000000002"}}, {"id": 5, "cursor": 5, "type": "machine.joined", "timestamp": 1797159745532, "cluster_id": "f3d3ef72-9dc0-4296-9a34-110c5a32a518", "app_id": null, "machine_id": "0000000000000003", "data": {"address": "17
+11:02:39.816 peer identity m1: found
+11:02:39.817 peer identity m2: found
+11:02:39.818 peer identity m3: found
+11:02:39.825 GET /peer/v1/view as m2 -> 200, 5129 bytes
+11:02:39.830 GET /peer/v1/view as m3 -> 200, 1799 bytes
+11:02:39.921 $ nca --json cluster backup -o backup.db -> rc 0 stdout {
+  "bytes": 897088,
+  "file": "/tmp/vcertmore-work-e4o7fki1/backup.db"
+} stderr 
+11:02:39.922 OBS PASS VCERT-004 backup archive taken: expected rc 0 and a file | observed rc 0, 897088 bytes
+11:02:39.933 OBS PASS VCERT-004 the key (base64, DER, scalar) and the passwords are found only in certs/<id>/key.pem on m1 and m2: expected hits only in ['m1:/var/lib/nca/caddy/certs/80d99a64669c/key.pem', 'm2:/var/lib/nca/caddy/certs/80d99a64669c/key.pem'] | observed hits in ['m1:/var/lib/nca/caddy/certs/80d99a64669c/key.pem', 'm2:/var/lib/nca/caddy/certs/80d99a64669c/key.pem']; needles per hit [('m1:/var/lib/nca/caddy/certs/80d99a64669c/key.pem', ['key base64 line chunks (24 characters from offset 56)']), ('m2:/var/lib/nca/caddy/certs/80d99a64669c/key.pem', ['key base64 line chunks (24 characters from offset 56)'])]
+11:02:39.934 OBS INFO VCERT-004 what was searched (info): expected Caddy config and autosave non-empty on m1 and m2 | observed {"admin API answers": 32, "event stream": 1, "daemon logs": 14, "GET :2019/config": [2104, 2104], "autosave": [2103, 2103], "state.db/local.db": [["m1:/var/lib/nca/local.db", "m1:/var/lib/nca/state.db", "m2:/var/lib/nca/local.db", "m2:/var/lib/nca/state.db", "m3:/var/lib/nca/local.db", "m3:/var/lib/nca/state.db"]], "backup": true, "view": "GET /peer/v1/view with m3's peer credentials"}
+11:02:39.934 OBS PASS VCERT-004 m1: key.pem mode 0600 inside a 0700 directory: expected ('0o600', 'file') in ('0o700', 'dir') | observed file ('0o600', 'file'), directory ('0o700', 'dir')
+11:02:39.934 OBS PASS VCERT-004 m2: key.pem mode 0600 inside a 0700 directory: expected ('0o600', 'file') in ('0o700', 'dir') | observed file ('0o600', 'file'), directory ('0o700', 'dir')
+11:02:40.044 OBS PASS VCERT-004 m3 (no ingress): no certs directory, no key.pem: expected no file | observed tree []; find []
+11:02:40.087 $ nca --json token create --scope read -> rc 0 stdout {
+  "bootstrap": null,
+  "expires_at": null,
+  "id": "b8507e8315ec",
+  "scope": "read",
+  "uses_left": null,
+  "value": "[token] stderr token b8507e8315ec (read); expires -; uses left -; shown once, store it now
+11:02:40.125 $ nca --json token create --scope infrastructure -> rc 0 stdout {
+  "bootstrap": null,
+  "expires_at": null,
+  "id": "e566392baec8",
+  "scope": "infrastructure",
+  "uses_left": null,
+  "value": "[token] stderr token e566392baec8 (infrastructure); expires -; uses left -; shown once, store it now
+11:02:40.163 $ nca --json token create --scope deploy --workload app/vcertmore -> rc 0 stdout {
+  "bootstrap": null,
+  "expires_at": null,
+  "id": "359d8c4425f2",
+  "scope": "deploy",
+  "uses_left": null,
+  "value": "[token] stderr token 359d8c4425f2 (deploy); expires -; uses left -; shown once, store it now
+11:02:40.238 $ nca --json machine invite --role worker -> rc 0 stdout {
+  "bootstrap": "#!/bin/sh\n# nca bootstrap: joins this host to cluster f3d3ef72-9dc0-4296-9a34-110c5a32a518 as a worker.\n# The join token below pins the cluster CA (SHA-256 29c7bba400f928886a775e440481a88bd5db7c5b9b3a7ff83b45e9bb51f88474).\n# Run as root (cloud-init user-data, or `sh` on the host). NCA_INSTALL_URL overrides where nca\n# is downloaded from when the host has none.\nset -eu\nNCA_VERSION='1.2.1'\nNCA_PEER='172.31.241.11:7400'\nNCA_JOIN_TOKEN='[token] stderr token 6a2417c88412 (join-as-worker); expires 2026-12-13T11:17:40Z; uses left 1; shown once, store it now
+11:02:40.246 HTTP POST /v3/tokens -> 400 {"error":{"code":"invalid","message":"scope: unknown variant `certificates.read`, expected one of `deploy`, `admin`, `read`, `infrastructure`, `join-as-worker`, `join-as-controller`","path":"scope","request_id":"req_c41207be852149cfbd1c930d42cede40"}}
+11:02:40.254 HTTP GET /v3/certificates -> 200 {"items":[{"id":"08711f74d4ec","domains":["exp.vcert.test"],"issuer":"NCA vcert test","key_type":"ecdsa-p256","not_before":1797156153000,"expires_at":1797159873000,"created_at":1797159753237,"routes":["exp.vcert.test/"]},{"id":"80d99a64669c","domains":["app.vcert.test"],"issuer":"NCA vcert test","key_type":"ecdsa-p256","not_before":1797156153000,"expires_at":1823079753000,"created_at":1797159754515,"routes":["app.vcert.test/"]},{"id":"bcbdbc1315b3","domains":["unsel.vcert.test"],"issuer":"NCA vcert test","key_type":"ecdsa-p256","not_before":1797156153000,"expires_at":1823079753000,"created_at"
+11:02:40.260 HTTP GET /v3/certificates/80d99a64669c -> 200 {"id":"80d99a64669c","domains":["app.vcert.test"],"issuer":"NCA vcert test","key_type":"ecdsa-p256","not_before":1797156153000,"expires_at":1823079753000,"created_at":1797159754515,"routes":["app.vcert.test/"]}
+11:02:40.281 HTTP POST /v3/certificates -> 200 {"id":"80d99a64669c","domains":["app.vcert.test"],"issuer":"NCA vcert test","key_type":"ecdsa-p256","not_before":1797156153000,"expires_at":1823079753000,"created_at":1797159754515,"routes":["app.vcert.test/"],"replaced":[]}
+11:02:40.303 HTTP DELETE /v3/certificates/000000000000 -> 200 {"removed":false}
+11:02:40.303 OBS PASS VCERT-004 access: admin credential: list, get, add, remove statuses: expected (200, 200, 200, 200) (admin and read: success is 200 or 201) | observed (200, 200, 200, 200)
+11:02:40.312 HTTP GET /v3/certificates -> 200 {"items":[{"id":"08711f74d4ec","domains":["exp.vcert.test"],"issuer":"NCA vcert test","key_type":"ecdsa-p256","not_before":1797156153000,"expires_at":1797159873000,"created_at":1797159753237,"routes":["exp.vcert.test/"]},{"id":"80d99a64669c","domains":["app.vcert.test"],"issuer":"NCA vcert test","key_type":"ecdsa-p256","not_before":1797156153000,"expires_at":1823079753000,"created_at":1797159754515,"routes":["app.vcert.test/"]},{"id":"bcbdbc1315b3","domains":["unsel.vcert.test"],"issuer":"NCA vcert test","key_type":"ecdsa-p256","not_before":1797156153000,"expires_at":1823079753000,"created_at"
+11:02:40.316 HTTP GET /v3/certificates/80d99a64669c -> 200 {"id":"80d99a64669c","domains":["app.vcert.test"],"issuer":"NCA vcert test","key_type":"ecdsa-p256","not_before":1797156153000,"expires_at":1823079753000,"created_at":1797159754515,"routes":["app.vcert.test/"]}
+11:02:40.321 HTTP POST /v3/certificates -> 403 {"error":{"code":"forbidden","message":"scope read cannot call POST /v3/certificates","request_id":"req_c5a974c70d8d47fea8852fa72ebf0d77"}}
+11:02:40.341 HTTP DELETE /v3/certificates/000000000000 -> 403 {"error":{"code":"forbidden","message":"scope read cannot call DELETE /v3/certificates/{id}","request_id":"req_4409120e49694d8daff09a3e538d6081"}}
+11:02:40.341 OBS PASS VCERT-004 access: read credential: list, get, add, remove statuses: expected (200, 200, 403, 403) (admin and read: success is 200 or 201) | observed (200, 200, 403, 403)
+11:02:40.352 HTTP GET /v3/certificates -> 403 {"error":{"code":"forbidden","message":"outside deploy scope","request_id":"req_45ce9a60222d421d9db3ad1996db0ef5"}}
+11:02:40.362 HTTP GET /v3/certificates/80d99a64669c -> 403 {"error":{"code":"forbidden","message":"outside deploy scope","request_id":"req_7685c9f306f7466e8f1a56a9be64cc44"}}
+11:02:40.371 HTTP POST /v3/certificates -> 403 {"error":{"code":"forbidden","message":"outside deploy scope","request_id":"req_d14a202811944509be9591a0ed044bc0"}}
+11:02:40.382 HTTP DELETE /v3/certificates/000000000000 -> 403 {"error":{"code":"forbidden","message":"outside deploy scope","request_id":"req_632cc77cde614c42a5a866c0636ae52b"}}
+11:02:40.383 OBS PASS VCERT-004 access: deploy credential: list, get, add, remove statuses: expected (403, 403, 403, 403) (admin and read: success is 200 or 201) | observed (403, 403, 403, 403)
+11:02:40.391 HTTP GET /v3/certificates -> 403 {"error":{"code":"forbidden","message":"scope infrastructure cannot call GET /v3/certificates","request_id":"req_9034774319dd45faa44a15aedeeb52d9"}}
+11:02:40.400 HTTP GET /v3/certificates/80d99a64669c -> 403 {"error":{"code":"forbidden","message":"scope infrastructure cannot call GET /v3/certificates/{id}","request_id":"req_2a50528404fd4ea89df5b0cee01f5524"}}
+11:02:40.407 HTTP POST /v3/certificates -> 403 {"error":{"code":"forbidden","message":"scope infrastructure cannot call POST /v3/certificates","request_id":"req_db2b3a8cf3f84c55870e673ff771da44"}}
+11:02:40.412 HTTP DELETE /v3/certificates/000000000000 -> 403 {"error":{"code":"forbidden","message":"scope infrastructure cannot call DELETE /v3/certificates/{id}","request_id":"req_1ee52f3de96744d495d3138e3af061fb"}}
+11:02:40.412 OBS PASS VCERT-004 access: infrastructure credential: list, get, add, remove statuses: expected (403, 403, 403, 403) (admin and read: success is 200 or 201) | observed (403, 403, 403, 403)
+11:02:40.418 HTTP GET /v3/certificates -> 403 {"error":{"code":"forbidden","message":"scope join-as-worker cannot call GET /v3/certificates","request_id":"req_5bdc3f63a0904e45958678998970df91"}}
+11:02:40.423 HTTP GET /v3/certificates/80d99a64669c -> 403 {"error":{"code":"forbidden","message":"scope join-as-worker cannot call GET /v3/certificates/{id}","request_id":"req_4ea2ade4172642e3a7756d54fb44bb6f"}}
+11:02:40.429 HTTP POST /v3/certificates -> 403 {"error":{"code":"forbidden","message":"scope join-as-worker cannot call POST /v3/certificates","request_id":"req_60304497caf546f6870a2444ce4ef15b"}}
+11:02:40.437 HTTP DELETE /v3/certificates/000000000000 -> 403 {"error":{"code":"forbidden","message":"scope join-as-worker cannot call DELETE /v3/certificates/{id}","request_id":"req_ec76acfbd42549c1a3563505c59b8a94"}}
+11:02:40.438 OBS PASS VCERT-004 access: join token credential: list, get, add, remove statuses: expected (403, 403, 403, 403) (admin and read: success is 200 or 201) | observed (403, 403, 403, 403)
+11:02:40.438 OBS INFO VCERT-004 access: custom role certificates.read key: expected a key can be minted (if /v3 allows it), else not observed | observed POST /v3/tokens scope certificates.read -> 400 {"error": {"code": "invalid", "message": "scope: unknown variant `certificates.read`, expected one of `deploy`, `admin`, `read`, `infrastructure`, `join-as-worker`, `join-as-controller`", "path": "sco; not observed (no key minted)
+11:02:40.438 OBS INFO VCERT-004 access: responder attempt credential: expected 403 on all four, if one can be minted | observed not observed: no way to mint a responder attempt credential on a running cluster
+11:02:40.445 peer non-ingress machine m3, the selected ID -> 403 b'{"error":{"code":"forbidden","message":"the machine is not an ingress machine","request_id":"req_425fcdadd36a46e4af092e0fb28d1ec5"}}'
+11:02:40.445 OBS PASS VCERT-004 peer key route: non-ingress machine m3, the selected ID: expected 403 and no key in the body | observed 403, 132 bytes, key in body: False
+11:02:40.454 peer ingress machine m2, an unselected ID -> 403 b'{"error":{"code":"forbidden","message":"certificate \\"bcbdbc1315b3\\" is not selected by a route of this machine","request_id":"req_bea22ab22b1e429aa4a27e7ccb3e4e85"}}'
+11:02:40.454 OBS PASS VCERT-004 peer key route: ingress machine m2, an unselected ID: expected 403 and no key in the body | observed 403, 166 bytes, key in body: False
+11:02:40.461 peer ingress machine m2, one selected plus one unselected ID -> 403 b'{"error":{"code":"forbidden","message":"certificate \\"bcbdbc1315b3\\" is not selected by a route of this machine","request_id":"req_f90ff571870947f9bf741f1ee428af7d"}}'
+11:02:40.461 OBS PASS VCERT-004 peer key route: ingress machine m2, one selected plus one unselected ID: expected 403 and no key in the body | observed 403, 166 bytes, key in body: False
+11:02:40.468 OBS PASS VCERT-004 control: m2's request for its selected ID returns the key: expected 200 and the uploaded key | observed 200, key equals the uploaded key: True
+11:02:40.477 OBS PASS VCERT-005 before the cut m2 returns the uploaded leaf: expected leaf 80d99a64669ccc50 | observed ['80d99a64669ccc50', '80d99a64669ccc50']
+11:02:48.186 OBS PASS VCERT-005 m2 is cut off from the only voter m1: expected nft rule loaded, a request from m2 to m1:7400 fails | observed nft rc 0 b''; curl rc 28
+11:02:53.583 OBS PASS VCERT-005 the daemon of m2 restarted: expected a new main PID | observed pid 322 -> 753; restart rc 0
+11:04:08.715 OBS PASS VCERT-005 m2 keeps returning the uploaded leaf with no voter reachable, after the daemon restart: expected every handshake over 75 s returns 80d99a64669ccc50 | observed 15 handshakes, matching 15, other []
+11:04:08.716 OBS INFO VCERT-005 the proxy container on m2 across the restart (info): expected recorded | observed before: '68931bd9b6fb caddy:2.10.2 Up 14 seconds\n402edd18338e coredns/coredns:1.13.1 Up 15 seconds'; after: '68931bd9b6fb caddy:2.10.2 Up About a minute\n402edd18338e coredns/coredns:1.13.1 Up About a minute'
+11:04:08.764 nca status on m2 during the cut: rc 0 b'daemon      running (unit: active)\nversion     1.2.1\napi         v3\nmachine     0000000000000002\ncluster id  f3d3ef72-9dc0-4296-9a34-110c5a32a518\nrole        member\nleader      0000000000000001\nview a' b''
+11:04:08.873 $ nca --json machines  -> rc 0 in 0.01 s
+11:04:08.873   stdout: {
+  "items": [
+    {
+      "address": "172.31.241.11:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_version": "1.2.1",
+      "id": "0000000000000001",
+      "idle_since": null,
+      "ingress": true,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+        "ingress": "true"
+      },
+      "last_seen": 1797159848872,
+      "raft_role": "leader",
+      "resources": {
+        "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "allocated": {
+          "cpu": 0.1,
+          "disk": 0,
+          "memory": 67108864
+        },
+        "available": {
+          "cpu": 1.65,
+          "disk": 972991059148,
+          "memory": 2456184423
+        },
+        "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+        },
+        "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        }
+      },
+      "role": "controller",
+      "state": "active",
+      "zone": null
+    },
+    {
+      "address": "172.31.241.12:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_version": "1.2.1",
+      "id": "0000000000000002",
+      "idle_since": 1797159743619,
+      "ingress": true,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+        "ingress": "true",
+        "vcert": "worker"
+      },
+      "last_seen": 1797159847980,
+      "raft_role": null,
+      "resources": {
+        "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "available": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+        },
+        "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        },
+        "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+        }
+      },
+      "role": "worker",
+      "state": "active",
+      "zone": null
+    },
+    {
+      "address": "172.31.241.13:7400",
+      "architecture": "amd64",
+      "cloud": null,
+      "daemon_version": "1.2.1",
+      "id": "0000000000000003",
+      "idle_since": 1797159745643,
+      "ingress": false,
+      "instance_id": null,
+      "instance_type": null,
+      "labels": {
+        "vcert": "worker"
+      },
+      "last_seen": 1797159847980,
+      "raft_role": null,
+      "resources": {
+        "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+        },
+        "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memor
+11:04:08.874 OBS INFO VCERT-005 after the cut is lifted m2 is active again (info): expected 3 active machines | observed True
+11:04:43.012 $ nca --json cert list -> rc 0 stdout {
+  "items": [
+    {
+      "created_at": 1797159753237,
+      "domains": [
+        "exp.vcert.test"
+      ],
+      "expires_at": 1797159873000,
+      "id": "08711f74d4ec",
+      "issuer": "NCA vcert test",
+      "key_type": "ecdsa-p256",
+      "not_before": 1797156153000,
+      "routes": [
+        "exp.vcert.test/"
+      ]
+    },
+    {
+      "created_at": 1797159754515,
+      "domains": [
+        "app.vcert.test"
+      ],
+      "expires_at": 1823079753000,
+      "id": "80d99a64669c",
+      "issu stderr 
+11:04:43.013 OBS PASS VCERT-005 a certificate past its expires_at is still returned by a handshake and nca cert list holds it: expected handshake returns 08711f74d4ecb34f on m1 and m2, 08711f74d4ec in the list, at least 10 s after expires_at | observed 10 s after expires_at: handshakes ['08711f74d4ecb34f', '08711f74d4ecb34f']; python list holds it True; nca cert list holds it True
+11:04:43.027 $ nca --json cert remove 08711f74d4ec --force -> rc 0 stdout {
+  "removed": true
+} stderr 
+11:04:43.090 $ nca --json cluster backup -o backup2.db -> rc 0 stdout {
+  "bytes": 897088,
+  "file": "/tmp/vcertmore-work-e4o7fki1/backup2.db"
+} stderr 
+11:04:43.099 $ nca --json cluster restore-authority --out restore-authority.json -> rc 0 stdout {
+  "file": "/tmp/vcertmore-work-e4o7fki1/restore-authority.json",
+  "sha256": "3a7f4b7aa47cd7e17efc4e57b665bb61f72a94a3f654a89f2b031dba11af9404"
+} stderr 
+11:04:52.923 OBS PASS VCERT-005 restore into a fresh machine (new cluster): expected init --restore succeeds | observed rc 0 b' is saved as context "restored" (https://172.31.241.14:7400), now the current context; copy it to other machines with `nca context add restored --endpoint https://172.31.241.14:7400 --api-key-stdin`.\n'
+11:04:55.925 OBS PASS VCERT-005 the restored controller serves the covered route with the same fingerprint: expected leaf 80d99a64669ccc50 | observed served: True
+11:04:58.869 OBS PASS VCERT-005 m2 joins the restored cluster as an ingress machine: expected join succeeds | observed rc 0 b''
+11:05:01.873 OBS PASS VCERT-005 the joined ingress machine returns the same leaf for the covered route after restore: expected leaf 80d99a64669ccc50 | observed served: True (80d99a64669ccc50 )
+11:05:04.351 vcert_more.sh down -> rc 0 

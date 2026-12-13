@@ -1,0 +1,505 @@
+{
+ "needles": {
+  "key base64 body (PKCS#8 PEM, newlines removed)": 1,
+  "key base64 line chunks (24 characters from offset 56)": 5,
+  "key DER bytes (PKCS#8)": 1,
+  "private scalar (32 bytes)": 1,
+  "PFX password": 1,
+  "encrypted-key password": 1
+ },
+ "sources": {
+  "admin api answer: cli cert add cmp.crt chain.crt cmp.key#2": {
+   "bytes": 277,
+   "hits": []
+  },
+  "admin api answer: cli cert add enc.crt chain.crt enc.p8#22": {
+   "bytes": 151,
+   "hits": []
+  },
+  "admin api answer: cli cert add enc.crt chain.crt enc.p8#25": {
+   "bytes": 133,
+   "hits": []
+  },
+  "admin api answer: cli cert get 000000000000#11": {
+   "bytes": 135,
+   "hits": []
+  },
+  "admin api answer: cli cert get 77ae6a95292b#8": {
+   "bytes": 259,
+   "hits": []
+  },
+  "admin api answer: cli cert list#5": {
+   "bytes": 676,
+   "hits": []
+  },
+  "admin api answer: cli cert remove 77ae6a95292b#16": {
+   "bytes": 23,
+   "hits": []
+  },
+  "admin api answer: cli cert remove 77ae6a95292b#19": {
+   "bytes": 24,
+   "hits": []
+  },
+  "admin api answer: cli cert remove 80d99a64669c#30": {
+   "bytes": 309,
+   "hits": []
+  },
+  "admin api answer: conflict error#31": {
+   "bytes": 282,
+   "hits": []
+  },
+  "admin api answer: http DELETE /v3/certificates/77ae6a95292b#18": {
+   "bytes": 16,
+   "hits": []
+  },
+  "admin api answer: http DELETE /v3/certificates/77ae6a95292b#20": {
+   "bytes": 17,
+   "hits": []
+  },
+  "admin api answer: http GET /v3/certificates#6": {
+   "bytes": 457,
+   "hits": []
+  },
+  "admin api answer: http GET /v3/certificates/000000000000#12": {
+   "bytes": 126,
+   "hits": []
+  },
+  "admin api answer: http GET /v3/certificates/77ae6a95292b#9": {
+   "bytes": 211,
+   "hits": []
+  },
+  "admin api answer: http POST /v3/certificates#23": {
+   "bytes": 154,
+   "hits": []
+  },
+  "admin api answer: http POST /v3/certificates#26": {
+   "bytes": 136,
+   "hits": []
+  },
+  "admin api answer: http POST /v3/certificates#3": {
+   "bytes": 225,
+   "hits": []
+  },
+  "admin api answer: py add cmp#1": {
+   "bytes": 398,
+   "hits": []
+  },
+  "admin api answer: py add exp#0": {
+   "bytes": 399,
+   "hits": []
+  },
+  "admin api answer: py add pfx#27": {
+   "bytes": 398,
+   "hits": []
+  },
+  "admin api answer: py add unsel#28": {
+   "bytes": 382,
+   "hits": []
+  },
+  "admin api answer: py error#21": {
+   "bytes": 80,
+   "hits": []
+  },
+  "admin api answer: py error#24": {
+   "bytes": 62,
+   "hits": []
+  },
+  "admin api answer: py get after remove#14": {
+   "bytes": 62,
+   "hits": []
+  },
+  "admin api answer: py get unknown#10": {
+   "bytes": 62,
+   "hits": []
+  },
+  "admin api answer: py get#7": {
+   "bytes": 398,
+   "hits": []
+  },
+  "admin api answer: py list#4": {
+   "bytes": 801,
+   "hits": []
+  },
+  "admin api answer: py re-add cmp 2#17": {
+   "bytes": 398,
+   "hits": []
+  },
+  "admin api answer: py re-add cmp#15": {
+   "bytes": 398,
+   "hits": []
+  },
+  "admin api answer: py remove conflict#29": {
+   "bytes": 179,
+   "hits": []
+  },
+  "admin api answer: py remove#13": {
+   "bytes": 4,
+   "hits": []
+  },
+  "backup archive": {
+   "bytes": 897088,
+   "hits": []
+  },
+  "event stream (GET /v3/events from 0)": {
+   "bytes": 6447,
+   "hits": []
+  },
+  "events with certificate types": {
+   "bytes": 2603,
+   "hits": []
+  },
+  "m1:/var/lib/nca/caddy/certs/08711f74d4ec/fullchain.pem": {
+   "bytes": 1226,
+   "hits": []
+  },
+  "m1:/var/lib/nca/caddy/certs/08711f74d4ec/key.pem": {
+   "bytes": 241,
+   "hits": []
+  },
+  "m1:/var/lib/nca/caddy/certs/80d99a64669c/fullchain.pem": {
+   "bytes": 1230,
+   "hits": []
+  },
+  "m1:/var/lib/nca/caddy/certs/80d99a64669c/key.pem": {
+   "bytes": 241,
+   "hits": [
+    "key base64 line chunks (24 characters from offset 56)"
+   ]
+  },
+  "m1:/var/lib/nca/caddy/config/caddy/autosave.json": {
+   "bytes": 2103,
+   "hits": []
+  },
+  "m1:/var/lib/nca/caddy/data/caddy/instance.uuid": {
+   "bytes": 36,
+   "hits": []
+  },
+  "m1:/var/lib/nca/caddy/data/caddy/last_clean.json": {
+   "bytes": 107,
+   "hits": []
+  },
+  "m1:/var/lib/nca/caddy/upstreams/Corefile": {
+   "bytes": 139,
+   "hits": []
+  },
+  "m1:/var/lib/nca/caddy/upstreams/hosts": {
+   "bytes": 354,
+   "hits": []
+  },
+  "m1:/var/lib/nca/local.db": {
+   "bytes": 135168,
+   "hits": []
+  },
+  "m1:/var/lib/nca/local.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m1:/var/lib/nca/local.db-wal": {
+   "bytes": 300792,
+   "hits": []
+  },
+  "m1:/var/lib/nca/overlay.key": {
+   "bytes": 45,
+   "hits": []
+  },
+  "m1:/var/lib/nca/raft.db": {
+   "bytes": 16384,
+   "hits": []
+  },
+  "m1:/var/lib/nca/raft.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m1:/var/lib/nca/raft.db-wal": {
+   "bytes": 753992,
+   "hits": []
+  },
+  "m1:/var/lib/nca/state.db": {
+   "bytes": 864256,
+   "hits": []
+  },
+  "m1:/var/lib/nca/state.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m1:/var/lib/nca/state.db-wal": {
+   "bytes": 1133032,
+   "hits": []
+  },
+  "m1:/var/lib/nca/tls/ca.pem": {
+   "bytes": 676,
+   "hits": []
+  },
+  "m1:/var/lib/nca/usage.db": {
+   "bytes": 4096,
+   "hits": []
+  },
+  "m1:/var/lib/nca/usage.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m1:/var/lib/nca/usage.db-wal": {
+   "bytes": 53592,
+   "hits": []
+  },
+  "m1:GET :2019/config": {
+   "bytes": 2104,
+   "hits": []
+  },
+  "m1:GET :2019/config rc": {
+   "bytes": 4,
+   "hits": []
+  },
+  "m1:autosave": {
+   "bytes": 2103,
+   "hits": []
+  },
+  "m1:docker logs": {
+   "bytes": 0,
+   "hits": []
+  },
+  "m1:inner container 0dd733b57b64 logs": {
+   "bytes": 132,
+   "hits": []
+  },
+  "m1:inner container 22d83b0d2c58 logs": {
+   "bytes": 0,
+   "hits": []
+  },
+  "m1:inner container fc6bb8c00305 logs": {
+   "bytes": 25505,
+   "hits": []
+  },
+  "m1:journal all": {
+   "bytes": 128362,
+   "hits": []
+  },
+  "m1:journal nca": {
+   "bytes": 54033,
+   "hits": []
+  },
+  "m1:nca events --daemon": {
+   "bytes": 1147,
+   "hits": []
+  },
+  "m2:/var/lib/nca/caddy/certs/08711f74d4ec/fullchain.pem": {
+   "bytes": 1226,
+   "hits": []
+  },
+  "m2:/var/lib/nca/caddy/certs/08711f74d4ec/key.pem": {
+   "bytes": 241,
+   "hits": []
+  },
+  "m2:/var/lib/nca/caddy/certs/80d99a64669c/fullchain.pem": {
+   "bytes": 1230,
+   "hits": []
+  },
+  "m2:/var/lib/nca/caddy/certs/80d99a64669c/key.pem": {
+   "bytes": 241,
+   "hits": [
+    "key base64 line chunks (24 characters from offset 56)"
+   ]
+  },
+  "m2:/var/lib/nca/caddy/config/caddy/autosave.json": {
+   "bytes": 2103,
+   "hits": []
+  },
+  "m2:/var/lib/nca/caddy/data/caddy/instance.uuid": {
+   "bytes": 36,
+   "hits": []
+  },
+  "m2:/var/lib/nca/caddy/data/caddy/last_clean.json": {
+   "bytes": 107,
+   "hits": []
+  },
+  "m2:/var/lib/nca/caddy/upstreams/Corefile": {
+   "bytes": 139,
+   "hits": []
+  },
+  "m2:/var/lib/nca/caddy/upstreams/hosts": {
+   "bytes": 354,
+   "hits": []
+  },
+  "m2:/var/lib/nca/local.db": {
+   "bytes": 135168,
+   "hits": []
+  },
+  "m2:/var/lib/nca/local.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m2:/var/lib/nca/local.db-wal": {
+   "bytes": 201912,
+   "hits": []
+  },
+  "m2:/var/lib/nca/overlay.key": {
+   "bytes": 45,
+   "hits": []
+  },
+  "m2:/var/lib/nca/raft.db": {
+   "bytes": 4096,
+   "hits": []
+  },
+  "m2:/var/lib/nca/raft.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m2:/var/lib/nca/raft.db-wal": {
+   "bytes": 20632,
+   "hits": []
+  },
+  "m2:/var/lib/nca/state.db": {
+   "bytes": 4096,
+   "hits": []
+  },
+  "m2:/var/lib/nca/state.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m2:/var/lib/nca/state.db-wal": {
+   "bytes": 1899352,
+   "hits": []
+  },
+  "m2:/var/lib/nca/tls/ca.pem": {
+   "bytes": 676,
+   "hits": []
+  },
+  "m2:/var/lib/nca/usage.db": {
+   "bytes": 4096,
+   "hits": []
+  },
+  "m2:/var/lib/nca/usage.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m2:/var/lib/nca/usage.db-wal": {
+   "bytes": 45352,
+   "hits": []
+  },
+  "m2:GET :2019/config": {
+   "bytes": 2104,
+   "hits": []
+  },
+  "m2:GET :2019/config rc": {
+   "bytes": 4,
+   "hits": []
+  },
+  "m2:autosave": {
+   "bytes": 2103,
+   "hits": []
+  },
+  "m2:docker logs": {
+   "bytes": 0,
+   "hits": []
+  },
+  "m2:inner container 402edd18338e logs": {
+   "bytes": 132,
+   "hits": []
+  },
+  "m2:inner container 68931bd9b6fb logs": {
+   "bytes": 23857,
+   "hits": []
+  },
+  "m2:journal all": {
+   "bytes": 118740,
+   "hits": []
+  },
+  "m2:journal nca": {
+   "bytes": 17704,
+   "hits": []
+  },
+  "m2:nca events --daemon": {
+   "bytes": 1147,
+   "hits": []
+  },
+  "m3:/var/lib/nca/local.db": {
+   "bytes": 135168,
+   "hits": []
+  },
+  "m3:/var/lib/nca/local.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m3:/var/lib/nca/local.db-wal": {
+   "bytes": 107152,
+   "hits": []
+  },
+  "m3:/var/lib/nca/overlay.key": {
+   "bytes": 45,
+   "hits": []
+  },
+  "m3:/var/lib/nca/raft.db": {
+   "bytes": 4096,
+   "hits": []
+  },
+  "m3:/var/lib/nca/raft.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m3:/var/lib/nca/raft.db-wal": {
+   "bytes": 20632,
+   "hits": []
+  },
+  "m3:/var/lib/nca/state.db": {
+   "bytes": 4096,
+   "hits": []
+  },
+  "m3:/var/lib/nca/state.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m3:/var/lib/nca/state.db-wal": {
+   "bytes": 1899352,
+   "hits": []
+  },
+  "m3:/var/lib/nca/tls/ca.pem": {
+   "bytes": 676,
+   "hits": []
+  },
+  "m3:/var/lib/nca/usage.db": {
+   "bytes": 4096,
+   "hits": []
+  },
+  "m3:/var/lib/nca/usage.db-shm": {
+   "bytes": 32768,
+   "hits": []
+  },
+  "m3:/var/lib/nca/usage.db-wal": {
+   "bytes": 45352,
+   "hits": []
+  },
+  "m3:GET :2019/config": {
+   "bytes": 0,
+   "hits": []
+  },
+  "m3:GET :2019/config rc": {
+   "bytes": 4,
+   "hits": []
+  },
+  "m3:docker logs": {
+   "bytes": 0,
+   "hits": []
+  },
+  "m3:journal all": {
+   "bytes": 116034,
+   "hits": []
+  },
+  "m3:journal nca": {
+   "bytes": 15871,
+   "hits": []
+  },
+  "m3:nca events --daemon": {
+   "bytes": 1147,
+   "hits": []
+  },
+  "serialized view (GET /peer/v1/view as m2)": {
+   "bytes": 5129,
+   "hits": []
+  },
+  "serialized view (GET /peer/v1/view as m3)": {
+   "bytes": 1799,
+   "hits": []
+  }
+ },
+ "serialized_view": "GET /peer/v1/view with m3's peer credentials"
+}

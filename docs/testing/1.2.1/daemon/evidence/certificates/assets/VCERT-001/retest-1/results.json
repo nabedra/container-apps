@@ -1,0 +1,348 @@
+{
+ "summary": {
+  "nca_bin": "/home/dev/nca121/live/daemon/target/release/nca",
+  "seconds": 219.4,
+  "observations": 48,
+  "failed": 0,
+  "passed": 40,
+  "info": 8
+ },
+ "observations": [
+  {
+   "record": "SETUP",
+   "name": "deploy the app with app.vcert.test and exp.vcert.test",
+   "expected": "rc 0",
+   "observed": "rc 0",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "control: before the upload the handshake does not return the two-minute leaf",
+   "expected": "fingerprint other than 08711f74d4ecb34f",
+   "observed": "m1 -, m2 -",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "two-minute certificate added",
+   "expected": "accepted",
+   "observed": "{'id': '08711f74d4ec', 'domains': ['exp.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1797159873000, 'created_at': 1797159753237, 'routes': ['exp.vcert.test/']}",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "before expires_at the handshake returns the uploaded leaf",
+   "expected": "leaf 08711f74d4ecb34f at m1 and m2",
+   "observed": "served: True",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "add: Python, CLI and HTTP answers equal (Python first add, CLI and HTTP identical re-add)",
+   "expected": "equal on ('id', 'domains', 'issuer', 'key_type', 'not_before', 'expires_at', 'created_at', 'routes'); CLI rc 0; HTTP 200",
+   "observed": "python {'id': '77ae6a95292b', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754262, 'routes': []}; cli rc 0 {'id': '77ae6a95292b', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754262, 'routes': []}; http 200 {'id': '77ae6a95292b', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754262, 'routes': []}",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "add: the answer's id is the first 12 hex of the leaf SHA-256",
+   "expected": "77ae6a95292b",
+   "observed": "77ae6a95292b",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "list: the same certificate and the same set of ids from all three",
+   "expected": "equal entries on ('id', 'domains', 'issuer', 'key_type', 'not_before', 'expires_at', 'created_at', 'routes'); equal id sets",
+   "observed": "python {'id': '77ae6a95292b', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754262, 'routes': []}; cli {'id': '77ae6a95292b', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754262, 'routes': []}; http {'id': '77ae6a95292b', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754262, 'routes': []}; id sets ['08711f74d4ec', '77ae6a95292b'] / ['08711f74d4ec', '77ae6a95292b'] / ['08711f74d4ec', '77ae6a95292b']",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "get: equal objects",
+   "expected": "equal on ('id', 'domains', 'issuer', 'key_type', 'not_before', 'expires_at', 'created_at', 'routes')",
+   "observed": "python {'id': '77ae6a95292b', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754262, 'routes': []}; cli {'id': '77ae6a95292b', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754262, 'routes': []}; http 200 {'id': '77ae6a95292b', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754262, 'routes': []}",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "remove: Python removes it (get is then not_found)",
+   "expected": "remove returns, then NotFoundError",
+   "observed": "remove error None; get after: NotFoundError",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "remove: CLI and HTTP answer {removed: true}, then {removed: false}",
+   "expected": "{\"removed\": true} then {\"removed\": false} from both",
+   "observed": "cli {'removed': True} then {'removed': False}; http 200 {'removed': True} then 200 {'removed': False}",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "error: missing password: kind and path equal across Python, CLI and HTTP",
+   "expected": "kind invalid and path password from all three",
+   "observed": "python ('ValidationError', 'invalid', 400, 'password') | cli (1, 'invalid', 'password', 'file 3 is encrypted: a password is required (request req_83fc936dcf954eb086f63fa50ebb85f7)') | http (400, 'invalid', 'password', 'file 3 is encrypted: a password is required')",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "error: missing password: messages (info)",
+   "expected": "the plan's message",
+   "observed": "python 'file 3 is encrypted: a password is required' | cli 'file 3 is encrypted: a password is required (request req_83fc936dcf954eb086f63fa50ebb85f7)' | http 'file 3 is encrypted: a password is required'",
+   "verdict": "info"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "error: wrong password: kind and path equal across Python, CLI and HTTP",
+   "expected": "kind invalid and path password from all three",
+   "observed": "python ('ValidationError', 'invalid', 400, 'password') | cli (1, 'invalid', 'password', 'wrong password for file 3 (request req_eb30fe360a9f43f0a9a1d1e1a70925f5)') | http (400, 'invalid', 'password', 'wrong password for file 3')",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "error: wrong password: messages (info)",
+   "expected": "the plan's message",
+   "observed": "python 'wrong password for file 3' | cli 'wrong password for file 3 (request req_eb30fe360a9f43f0a9a1d1e1a70925f5)' | http 'wrong password for file 3'",
+   "verdict": "info"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "error: get of an unknown id: kind and path equal",
+   "expected": "not_found, no path, from all three",
+   "observed": "python ('NotFoundError', 'not_found', None); cli not_found None; http 404 not_found None",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "upload of the password-protected PFX",
+   "expected": "stored with id 80d99a64669c",
+   "observed": "{'id': '80d99a64669c', 'domains': ['app.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1797156153000, 'expires_at': 1823079753000, 'created_at': 1797159754515, 'routes': ['app.vcert.test/']}",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "handshake to m1 and m2 returns the uploaded leaf",
+   "expected": "leaf 80d99a64669ccc50",
+   "observed": "served at both: True",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "error: removal conflict: kind and path equal across Python, CLI and HTTP",
+   "expected": "conflict, same path (none), from all three",
+   "observed": "python ('ConflictError', 'conflict', 409, None); cli rc 1 conflict None; http 409 conflict None details {'routes': ['app.vcert.test/']}",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-001",
+   "name": "error: removal conflict: messages (info)",
+   "expected": "names the routes",
+   "observed": "python 'certificate 80d99a64669c is the only stored certificate for routes app.vcert.test/; they would fall back to ACME: remove with force to do it anyway' | cli 'certificate 80d99a64669c is the only stored certificate for routes app.vcert.test/; they would fall back to ACME: remove with force to do it anyway (request req_6118a66825b04e6b84b82b2c9a14e09e); routes: app.vcert.test/; pass --force to remove it anyway' | http 'certificate 80d99a64669c is the only stored certificate for routes app.vcert.test/; they would fall back to ACME: remove with force to do it anyway'",
+   "verdict": "info"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "control: the search finds planted copies of the key (PEM, DER, re-wrapped PEM, passwords)",
+   "expected": "every needle found in a planted file",
+   "observed": "found ['PFX password', 'encrypted-key password', 'key DER bytes (PKCS#8)', 'key base64 body (PKCS#8 PEM, newlines removed)', 'key base64 line chunks (24 characters from offset 56)', 'private scalar (32 bytes)']; missing []",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "backup archive taken",
+   "expected": "rc 0 and a file",
+   "observed": "rc 0, 897088 bytes",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "the key (base64, DER, scalar) and the passwords are found only in certs/<id>/key.pem on m1 and m2",
+   "expected": "hits only in ['m1:/var/lib/nca/caddy/certs/80d99a64669c/key.pem', 'm2:/var/lib/nca/caddy/certs/80d99a64669c/key.pem']",
+   "observed": "hits in ['m1:/var/lib/nca/caddy/certs/80d99a64669c/key.pem', 'm2:/var/lib/nca/caddy/certs/80d99a64669c/key.pem']; needles per hit [('m1:/var/lib/nca/caddy/certs/80d99a64669c/key.pem', ['key base64 line chunks (24 characters from offset 56)']), ('m2:/var/lib/nca/caddy/certs/80d99a64669c/key.pem', ['key base64 line chunks (24 characters from offset 56)'])]",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "what was searched (info)",
+   "expected": "Caddy config and autosave non-empty on m1 and m2",
+   "observed": "{\"admin API answers\": 32, \"event stream\": 1, \"daemon logs\": 14, \"GET :2019/config\": [2104, 2104], \"autosave\": [2103, 2103], \"state.db/local.db\": [[\"m1:/var/lib/nca/local.db\", \"m1:/var/lib/nca/state.db\", \"m2:/var/lib/nca/local.db\", \"m2:/var/lib/nca/state.db\", \"m3:/var/lib/nca/local.db\", \"m3:/var/lib/nca/state.db\"]], \"backup\": true, \"view\": \"GET /peer/v1/view with m3's peer credentials\"}",
+   "verdict": "info"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "m1: key.pem mode 0600 inside a 0700 directory",
+   "expected": "('0o600', 'file') in ('0o700', 'dir')",
+   "observed": "file ('0o600', 'file'), directory ('0o700', 'dir')",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "m2: key.pem mode 0600 inside a 0700 directory",
+   "expected": "('0o600', 'file') in ('0o700', 'dir')",
+   "observed": "file ('0o600', 'file'), directory ('0o700', 'dir')",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "m3 (no ingress): no certs directory, no key.pem",
+   "expected": "no file",
+   "observed": "tree []; find []",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "access: admin credential: list, get, add, remove statuses",
+   "expected": "(200, 200, 200, 200) (admin and read: success is 200 or 201)",
+   "observed": "(200, 200, 200, 200)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "access: read credential: list, get, add, remove statuses",
+   "expected": "(200, 200, 403, 403) (admin and read: success is 200 or 201)",
+   "observed": "(200, 200, 403, 403)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "access: deploy credential: list, get, add, remove statuses",
+   "expected": "(403, 403, 403, 403) (admin and read: success is 200 or 201)",
+   "observed": "(403, 403, 403, 403)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "access: infrastructure credential: list, get, add, remove statuses",
+   "expected": "(403, 403, 403, 403) (admin and read: success is 200 or 201)",
+   "observed": "(403, 403, 403, 403)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "access: join token credential: list, get, add, remove statuses",
+   "expected": "(403, 403, 403, 403) (admin and read: success is 200 or 201)",
+   "observed": "(403, 403, 403, 403)",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "access: custom role certificates.read key",
+   "expected": "a key can be minted (if /v3 allows it), else not observed",
+   "observed": "POST /v3/tokens scope certificates.read -> 400 {\"error\": {\"code\": \"invalid\", \"message\": \"scope: unknown variant `certificates.read`, expected one of `deploy`, `admin`, `read`, `infrastructure`, `join-as-worker`, `join-as-controller`\", \"path\": \"sco; not observed (no key minted)",
+   "verdict": "info"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "access: responder attempt credential",
+   "expected": "403 on all four, if one can be minted",
+   "observed": "not observed: no way to mint a responder attempt credential on a running cluster",
+   "verdict": "info"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "peer key route: non-ingress machine m3, the selected ID",
+   "expected": "403 and no key in the body",
+   "observed": "403, 132 bytes, key in body: False",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "peer key route: ingress machine m2, an unselected ID",
+   "expected": "403 and no key in the body",
+   "observed": "403, 166 bytes, key in body: False",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "peer key route: ingress machine m2, one selected plus one unselected ID",
+   "expected": "403 and no key in the body",
+   "observed": "403, 166 bytes, key in body: False",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-004",
+   "name": "control: m2's request for its selected ID returns the key",
+   "expected": "200 and the uploaded key",
+   "observed": "200, key equals the uploaded key: True",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "before the cut m2 returns the uploaded leaf",
+   "expected": "leaf 80d99a64669ccc50",
+   "observed": "['80d99a64669ccc50', '80d99a64669ccc50']",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "m2 is cut off from the only voter m1",
+   "expected": "nft rule loaded, a request from m2 to m1:7400 fails",
+   "observed": "nft rc 0 b''; curl rc 28",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "the daemon of m2 restarted",
+   "expected": "a new main PID",
+   "observed": "pid 322 -> 753; restart rc 0",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "m2 keeps returning the uploaded leaf with no voter reachable, after the daemon restart",
+   "expected": "every handshake over 75 s returns 80d99a64669ccc50",
+   "observed": "15 handshakes, matching 15, other []",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "the proxy container on m2 across the restart (info)",
+   "expected": "recorded",
+   "observed": "before: '68931bd9b6fb caddy:2.10.2 Up 14 seconds\\n402edd18338e coredns/coredns:1.13.1 Up 15 seconds'; after: '68931bd9b6fb caddy:2.10.2 Up About a minute\\n402edd18338e coredns/coredns:1.13.1 Up About a minute'",
+   "verdict": "info"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "after the cut is lifted m2 is active again (info)",
+   "expected": "3 active machines",
+   "observed": "True",
+   "verdict": "info"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "a certificate past its expires_at is still returned by a handshake and nca cert list holds it",
+   "expected": "handshake returns 08711f74d4ecb34f on m1 and m2, 08711f74d4ec in the list, at least 10 s after expires_at",
+   "observed": "10 s after expires_at: handshakes ['08711f74d4ecb34f', '08711f74d4ecb34f']; python list holds it True; nca cert list holds it True",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "restore into a fresh machine (new cluster)",
+   "expected": "init --restore succeeds",
+   "observed": "rc 0 b' is saved as context \"restored\" (https://172.31.241.14:7400), now the current context; copy it to other machines with `nca context add restored --endpoint https://172.31.241.14:7400 --api-key-stdin`.\\n'",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "the restored controller serves the covered route with the same fingerprint",
+   "expected": "leaf 80d99a64669ccc50",
+   "observed": "served: True",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "m2 joins the restored cluster as an ingress machine",
+   "expected": "join succeeds",
+   "observed": "rc 0 b''",
+   "verdict": "pass"
+  },
+  {
+   "record": "VCERT-005",
+   "name": "the joined ingress machine returns the same leaf for the covered route after restore",
+   "expected": "leaf 80d99a64669ccc50",
+   "observed": "served: True (80d99a64669ccc50 )",
+   "verdict": "pass"
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+11:01:25 building nca-vcert-machine:1
+sha256:f710e26da13b32268811390e5a214729c605b76b7e688261633eebf61142364f
+e4c5798e16035bdf70395913f355627fe40996189eba83dc206296bead690b5c
+73e4a10dd2d6753befd98a567a4623d06f16f5f9f37ce7307b11ec46c139968f
+Failed to connect to system scope bus via local transport: No such file or directory
+11:01:40 ok after 4s: systemd boot on m1
+abac436606bfdb89f822d82da70410ccd6761f0de3a1b7bd1f6999e0675906ef
+Failed to connect to system scope bus via local transport: No such file or directory
+11:01:44 ok after 4s: systemd boot on m2
+8e2c6605cc44f64b8dc5ae298edafa8e78d685c6a8663db0fe8fe9f92d4728fe
+Failed to connect to system scope bus via local transport: No such file or directory
+11:01:48 ok after 3s: systemd boot on m3
+26.1.5+dfsg1
+11:01:49 ok after 1s: inner docker on m1
+11:01:49 loading images into m1
+Loaded image: busybox:stable
+Loaded image: caddy:2.10.2
+Loaded image: coredns/coredns:1.13.1
+26.1.5+dfsg1
+11:01:56 ok after 0s: inner docker on m2
+11:01:56 loading images into m2
+Loaded image: busybox:stable
+Loaded image: caddy:2.10.2
+Loaded image: coredns/coredns:1.13.1
+26.1.5+dfsg1
+11:02:03 ok after 0s: inner docker on m3
+11:02:03 loading images into m3
+Loaded image: busybox:stable
+Loaded image: caddy:2.10.2
+Loaded image: coredns/coredns:1.13.1
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+11:02:11 ok after 0s: socket on m1
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+11:02:12 ok after 0s: socket on m2
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+11:02:15 ok after 0s: socket on m3
+The API key is shown once. It is saved as context "vcert" (https://172.31.240.11:7400), now the current context; copy it to other machines with `nca context add vcert --endpoint https://172.31.240.11:7400 --api-key-stdin`.
+token 6bcae4154f9d (join-as-worker); expires 2026-12-13T11:17:18Z; uses left 1; shown once, store it now
+{
+  "machine": "0000000000000002"
+}
+token bb428dc4f0f8 (join-as-worker); expires 2026-12-13T11:17:21Z; uses left 1; shown once, store it now
+{
+  "machine": "0000000000000003"
+}
+11:02:23 ok after 0s: 3 machines active
+context vcert added (https://172.31.240.11:7400, cluster 72605a40-8a2f-42cb-8c18-54f2100103f1)
