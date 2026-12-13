@@ -27,6 +27,7 @@ pub mod v2;
 pub mod v2_auth;
 pub mod v2_deploy;
 pub mod v2_secrets_events;
+pub mod v3;
 
 pub use api::*;
 pub use cluster::*;

@@ -32,7 +32,8 @@ use serde_json::{Value, json};
 use std::net::{IpAddr, Ipv4Addr};
 use support::v2::*;
 use support::v2_auth::{find_needles, inner_bearer, scan_tree};
-use support::{Admin, Cluster, LONG, NodeOpts, SHORT, db, wait_until};
+use support::v3::{credential_v3, invite_v3, scoped_credential_v3, start_cluster_v3};
+use support::{Admin, Cluster, LONG, SHORT, db, wait_until};
 
 // ─────────────────────── fixed TEST-ONLY keys (never used outside this file) ───────────────────────
 
@@ -370,22 +371,11 @@ fn v3<'a>(api: &'a V2, method: &str, path: &str) -> Call<'a> {
     api.call(method, path).version("3")
 }
 
-/// A cluster whose nodes are voters; `ingress[i]` marks node `i` as an ingress machine.
+/// A cluster whose nodes are voters; `ingress[i]` marks node `i` as an ingress machine. It is
+/// started on the v3 API (`support::v3`): the daemon of this base refuses every `/v2` path, which
+/// the v2-era `Cluster::init`, `join` and `wait_serving` use.
 async fn cluster_of(test_id: u8, ingress: &[bool]) -> (Cluster, V2) {
-    let mut cluster = Cluster::new(test_id).await;
-    for &flag in ingress {
-        cluster
-            .add_node(NodeOpts {
-                ingress: flag,
-                ..Default::default()
-            })
-            .await;
-    }
-    cluster.init(0).await;
-    for node in 1..ingress.len() {
-        cluster.join(node).await;
-    }
-    cluster.wait_voters(ingress.len()).await;
+    let cluster = start_cluster_v3(test_id, ingress).await;
     let key = admin_credential(&cluster);
     let api = V2::node_tls(&cluster, 0, Some(&key));
     (cluster, api)
@@ -1333,10 +1323,16 @@ async fn authorization_and_secrecy() {
 
     // The access table.
     let credentials: Vec<(&str, String, [u16; 4])> = {
-        let read = scoped_credential(&cluster, 0, "read").await;
-        // CONTRACT: `POST /v3/tokens` accepts the scope `deploy` without an app list.
-        let deploy = scoped_credential(&cluster, 0, "deploy").await;
-        let infrastructure = scoped_credential(&cluster, 0, "infrastructure").await;
+        let read = scoped_credential_v3(&cluster, 0, "read").await;
+        // `POST /v3/tokens` refuses a `deploy` key without workloads ("supply at least one
+        // existing app or ordinary job"): the key is issued for the deployed app `portal`.
+        let deploy = credential_v3(
+            &cluster,
+            0,
+            json!({"scope": "deploy", "workloads": ["app/portal"]}),
+        )
+        .await;
+        let infrastructure = scoped_credential_v3(&cluster, 0, "infrastructure").await;
         // CONTRACT (frozen record VCERT-004 names the role `certificates.read`; the orchestrator
         // reports that clause as not observable): `/v3` refuses custom-role tokens since 1.1.0
         // (`api/v2/scope.rs`) and the plan says the certificate routes behave "like `Registries`".
@@ -1361,7 +1357,7 @@ async fn authorization_and_secrecy() {
         .await
         .status;
         let responder = responder_attempt_key(&cluster, &api).await;
-        let join = inner_bearer(&cluster.join_token(None, None).await);
+        let join = inner_bearer(&invite_v3(&cluster, 0, "worker").await);
         // add, list, get, remove
         vec![
             ("read key", read, [403, 200, 200, 403]),
