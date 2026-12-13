@@ -141,6 +141,7 @@ pub fn status_report(
         usage: Vec::new(),
         facts: None,
         scraped: Vec::new(),
+        route_activity: Vec::new(),
     }
 }
 

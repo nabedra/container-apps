@@ -306,6 +306,11 @@ pub enum Command {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         observed_at: Option<LogIndex>,
     },
+    /// (1.2.2) Starts one pod of a request-woken app that runs none (`Outcome::Wake`).
+    /// Proposed by a voter for an ingress machine (`POST /peer/v1/wake`).
+    WakeApp {
+        app: String,
+    },
     /// Charges the token once per install_id and assigns the address block.
     RegisterMachine {
         install_id: Uuid,
@@ -1447,6 +1452,10 @@ pub enum Outcome {
     },
     /// `RecordStatus` or `Release` whose generation/machine is stale: ignored, nothing changed.
     Ignored,
+    /// (1.2.2) `WakeApp`.
+    Wake {
+        result: WakeResult,
+    },
     /// `PutSecret`: the version this entry committed (CON-019), not one read afterwards.
     SecretVersion {
         version: u64,
@@ -1498,6 +1507,21 @@ pub enum Outcome {
     Batch {
         results: Vec<Response>,
     },
+}
+
+/// (1.2.2) What `WakeApp` did: `Started` raised the count from zero to one, `Running` found
+/// pods already wanted; the others start nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WakeResult {
+    Started,
+    Running,
+    /// The app is stopped.
+    Stopped,
+    /// The app's activation ended at its `max_runtime`.
+    Expired,
+    /// No such app, or its scale is not `Autoscale` with `min == 0`.
+    NotWakeable,
 }
 
 /// Operator state of a machine (rule "Machine state"). Removal deletes the row.
@@ -2549,6 +2573,8 @@ pub struct ResolvedRoute {
     pub domain: String,
     pub path: String,
     pub https: Https,
+    /// (1.2.2) The pods' port, from `Route.target`.
+    pub port: u16,
     pub upstreams: Vec<SocketAddr>,
     /// (1.2.1) ID of the stored certificate selected for `domain`, set by
     /// `net::routes_from_view`; `None` means ACME, `internal` or plain HTTP as `https` says.
@@ -2832,6 +2858,11 @@ pub struct StatusReport {
     /// sent to every voter; nothing is proposed for them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scraped: Vec<ScrapedSample>,
+    /// (1.2.2) Ingress machines only: (app, last_request) for every app with a route, the
+    /// time this machine last saw a request on one of the app's route domains (`0`: none
+    /// since the daemon started). Sent to every voter; nothing is proposed for it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub route_activity: Vec<(String, Millis)>,
 }
 
 /// (P9) One value of a named metric read from a pod's `/metrics` (all series of the name

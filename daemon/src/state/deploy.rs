@@ -601,6 +601,17 @@ pub(crate) fn target_status(
             None => (S::Ready, Some("app was removed".to_string())),
         }
     };
+    // (1.2.2) A request-woken app at zero pods is asleep, not missing pods.
+    if !stopped
+        && replicas == 0
+        && status.state == S::Ready
+        && status.message.is_none()
+        && let Some(d) = decl
+            .as_ref()
+            .filter(|d| super::wake::request_woken(&d.declared))
+    {
+        status.message = Some(super::wake::sleeping_message(c, &t.app, &d.declared)?);
+    }
     Ok((status, state, message))
 }
 
@@ -1664,6 +1675,18 @@ pub(crate) fn materialize_app(
                 // G22: a pod created again starts above every generation the name had.
                 _ => (db::pod_generation_mark(c, id, MAIN_POD)? + 1, true),
             };
+            // (1.2.2) A request-woken app runs one pod when this deploy creates it or changes
+            // its pod template, so the rollout is observed; it sleeps again after the
+            // cooldown, counted from now.
+            let woken = (bumped || secrets_changed)
+                && pod.replicas == 0
+                && super::wake::request_woken_spec(app);
+            if woken {
+                pod.replicas = pod
+                    .autoscaling
+                    .as_ref()
+                    .map_or(1, |p| p.min_replicas.max(1));
+            }
             if let Some(p) = &mut pod.autoscaling {
                 p.paused = old_pod
                     .as_ref()
@@ -1671,6 +1694,9 @@ pub(crate) fn materialize_app(
                     .is_some_and(|o| o.paused);
             }
             db::write_resource(c, Kind::Pod, id, MAIN_POD, &serde_json::to_value(&pod)?, g)?;
+            if woken {
+                super::wake::deployed_awake(ctx, id)?;
+            }
             // Decision 62 (CON-014): a lower count releases the dropped slots in this commit,
             // also in the middle of a rollout and when this deploy changes the image.
             // No copy at or above the count is left active, whatever the count was before.

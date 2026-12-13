@@ -30,7 +30,9 @@
 //!   some of the pods, is not valid for a scale-down: the count may then rise on the other
 //!   rules but never fall. A rollout in progress (pods of an older generation still active)
 //!   also holds scale-downs. With no valid rule the count is only clamped.
-//! - Only `total` rules work at zero pods, so only they wake an app scaled to zero.
+//! - Only `total` rules work at zero pods, so only they wake an app scaled to zero. (1.2.2) A
+//!   request-woken app (`min == 0` with a route) is also woken by `WakeApp`, and its step
+//!   from one pod to zero follows [`sleep`].
 //! - Cooldowns: a scale-up waits until `scale_up_cooldown` has passed since the last change
 //!   of the count (either direction), a scale-down until `scale_down_cooldown` has. The time
 //!   of every committed change is persisted (`pod_scale_clock`, written by the apply of
@@ -42,6 +44,7 @@
 //!   them as `capacity.needed`).
 
 pub mod api;
+pub mod sleep; // 1.2.2 sleep and wake
 
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::state::ClusterSnapshot;
@@ -95,6 +98,8 @@ pub struct Metrics {
     pub custom: BTreeMap<(String, String, String), (f64, Millis)>,
     /// Scraped samples: (app, pod ID, name) -> (value, at, machine that scraped it).
     pub scraped: BTreeMap<(String, String, String), (f64, Millis, MachineId)>,
+    /// (1.2.2) Ingress reports: (machine, app) -> its latest activity ([`sleep`]).
+    pub route_activity: BTreeMap<(MachineId, String), sleep::RouteActivity>,
     usage_wave: UsageWave,
     pruned_at: Millis,
 }
@@ -185,6 +190,7 @@ impl Metrics {
         let keep = |at: Millis| now.saturating_sub(at) <= RETAIN_MS;
         self.custom.retain(|_, (_, at)| keep(*at));
         self.scraped.retain(|_, (_, at, _)| keep(*at));
+        self.route_activity.retain(|_, a| keep(a.sampled_at));
         let old: Vec<InstanceId> = self
             .usage
             .iter()
@@ -597,6 +603,7 @@ fn evaluate_pods(
     sampled_pods: Option<&BTreeSet<(&str, &str)>>,
 ) -> Vec<Command> {
     let mut out = Vec::new();
+    let woken = sleep::Inputs::of(snap);
     let mut allocs: BTreeMap<(&str, &str), Vec<&AllocationRecord>> = BTreeMap::new();
     for a in &snap.allocations {
         if a.state == AllocationState::Active {
@@ -622,11 +629,30 @@ fn evaluate_pods(
             .get(&(app.as_str(), pod.name.as_str()))
             .map(Vec::as_slice)
             .unwrap_or_default();
-        let desired = decide(policy, metrics, app, pod, *generation, mine, now);
+        let mut desired = decide(policy, metrics, app, pod, *generation, mine, now);
+        let down = millis(&policy.cooldown, 300_000);
+        if woken.request_woken(app, pod, policy) {
+            let last_change = memory
+                .last_change
+                .get(&(app.clone(), pod.name.clone()))
+                .copied();
+            desired = sleep::request_woken_count(
+                &woken,
+                policy,
+                metrics,
+                app,
+                pod,
+                *generation,
+                mine,
+                desired,
+                last_change,
+                down,
+                now,
+            );
+        }
         if desired == current {
             continue;
         }
-        let down = millis(&policy.cooldown, 300_000);
         let cooldown = if desired > current {
             policy
                 .scale_up_cooldown
