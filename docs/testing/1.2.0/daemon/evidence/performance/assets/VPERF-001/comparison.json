@@ -1,0 +1,1144 @@
+{
+  "arms": {
+    "1.1": [
+      {
+        "errors": [],
+        "name": "pair-1-1.1",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 3618348,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 2744785,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 2721190,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 3911077,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 19990626,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 23713595,
+            "samples": 100,
+            "successes": 100
+          },
+          "cached_start": {
+            "complete": true,
+            "p95_ns": 3684569369,
+            "samples": 21,
+            "successes": 21
+          },
+          "dns_a": {
+            "complete": true,
+            "p95_ns": 458843,
+            "samples": 100,
+            "successes": 100
+          },
+          "manual_run_start": {
+            "complete": true,
+            "p95_ns": 1809532985,
+            "samples": 20,
+            "successes": 20
+          },
+          "rollout_6": {
+            "complete": true,
+            "p95_ns": 112710746704,
+            "samples": 5,
+            "successes": 5
+          },
+          "schedule_fire_20": {
+            "complete": true,
+            "p95_ns": 7215480952,
+            "samples": 20,
+            "successes": 20
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 18268569,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      },
+      {
+        "errors": [],
+        "name": "pair-2-1.1",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 3491120,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 4166303,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 3788250,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 1941260,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 21480096,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 19176960,
+            "samples": 100,
+            "successes": 100
+          },
+          "cached_start": {
+            "complete": true,
+            "p95_ns": 3628847284,
+            "samples": 21,
+            "successes": 21
+          },
+          "dns_a": {
+            "complete": true,
+            "p95_ns": 303194,
+            "samples": 100,
+            "successes": 100
+          },
+          "manual_run_start": {
+            "complete": true,
+            "p95_ns": 656412365,
+            "samples": 20,
+            "successes": 20
+          },
+          "rollout_6": {
+            "complete": true,
+            "p95_ns": 108771893426,
+            "samples": 5,
+            "successes": 5
+          },
+          "schedule_fire_20": {
+            "complete": true,
+            "p95_ns": 5767699502,
+            "samples": 20,
+            "successes": 20
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 18455375,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      },
+      {
+        "errors": [],
+        "name": "pair-3-1.1",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 7154803,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 2822337,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 1932084,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 1791570,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 24229867,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 19340377,
+            "samples": 100,
+            "successes": 100
+          },
+          "cached_start": {
+            "complete": true,
+            "p95_ns": 3649689263,
+            "samples": 21,
+            "successes": 21
+          },
+          "dns_a": {
+            "complete": true,
+            "p95_ns": 392535,
+            "samples": 100,
+            "successes": 100
+          },
+          "manual_run_start": {
+            "complete": true,
+            "p95_ns": 607219206,
+            "samples": 20,
+            "successes": 20
+          },
+          "rollout_6": {
+            "complete": true,
+            "p95_ns": 110587187280,
+            "samples": 5,
+            "successes": 5
+          },
+          "schedule_fire_20": {
+            "complete": true,
+            "p95_ns": 6912654013,
+            "samples": 20,
+            "successes": 20
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 24434350,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      },
+      {
+        "errors": [
+          {
+            "error": "missing successful run for bench-minute-07 at 1797092100000",
+            "error_type": "TimeoutError",
+            "kind": "sample",
+            "sample": 8,
+            "series": "schedule_fire_20",
+            "warmup": true
+          },
+          {
+            "error": "missing successful run for bench-minute-08 at 1797092100000",
+            "error_type": "TimeoutError",
+            "kind": "sample",
+            "sample": 9,
+            "series": "schedule_fire_20",
+            "warmup": true
+          },
+          {
+            "error": "missing successful run for bench-minute-09 at 1797092100000",
+            "error_type": "TimeoutError",
+            "kind": "sample",
+            "sample": 10,
+            "series": "schedule_fire_20",
+            "warmup": true
+          },
+          {
+            "error": "missing successful run for bench-minute-10 at 1797092100000",
+            "error_type": "TimeoutError",
+            "kind": "sample",
+            "sample": 11,
+            "series": "schedule_fire_20",
+            "warmup": true
+          },
+          {
+            "error": "missing successful run for bench-minute-11 at 1797092100000",
+            "error_type": "TimeoutError",
+            "kind": "sample",
+            "sample": 12,
+            "series": "schedule_fire_20",
+            "warmup": true
+          },
+          {
+            "error": "missing successful run for bench-minute-12 at 1797092100000",
+            "error_type": "TimeoutError",
+            "kind": "sample",
+            "sample": 13,
+            "series": "schedule_fire_20",
+            "warmup": true
+          },
+          {
+            "error": "missing successful run for bench-minute-13 at 1797092100000",
+            "error_type": "TimeoutError",
+            "kind": "sample",
+            "sample": 14,
+            "series": "schedule_fire_20",
+            "warmup": true
+          },
+          {
+            "error": "missing successful run for bench-minute-14 at 1797092100000",
+            "error_type": "TimeoutError",
+            "kind": "sample",
+            "sample": 15,
+            "series": "schedule_fire_20",
+            "warmup": true
+          },
+          {
+            "error": "missing successful run for bench-minute-15 at 1797092100000",
+            "error_type": "TimeoutError",
+            "kind": "sample",
+            "sample": 16,
+            "series": "schedule_fire_20",
+            "warmup": true
+          },
+          {
+            "error": "missing successful run for bench-minute-16 at 1797092100000",
+            "error_type": "TimeoutError",
+            "kind": "sample",
+            "sample": 17,
+            "series": "schedule_fire_20",
+            "warmup": true
+          },
+          {
+            "error": "missing successful run for bench-minute-17 at 1797092100000",
+            "error_type": "TimeoutError",
+            "kind": "sample",
+            "sample": 18,
+            "series": "schedule_fire_20",
+            "warmup": true
+          },
+          {
+            "error": "missing successful run for bench-minute-18 at 1797092100000",
+            "error_type": "TimeoutError",
+            "kind": "sample",
+            "sample": 19,
+            "series": "schedule_fire_20",
+            "warmup": true
+          },
+          {
+            "error": "missing successful run for bench-minute-19 at 1797092100000",
+            "error_type": "TimeoutError",
+            "kind": "sample",
+            "sample": 20,
+            "series": "schedule_fire_20",
+            "warmup": true
+          },
+          "orchestration did not finish with exit zero"
+        ],
+        "name": "pair-4-1.1",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 2874168,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 2362481,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 1715220,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 1482818,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 43358458,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 23937154,
+            "samples": 100,
+            "successes": 100
+          },
+          "cached_start": {
+            "complete": true,
+            "p95_ns": 4156941086,
+            "samples": 21,
+            "successes": 21
+          },
+          "dns_a": {
+            "complete": true,
+            "p95_ns": 297520,
+            "samples": 100,
+            "successes": 100
+          },
+          "manual_run_start": {
+            "complete": true,
+            "p95_ns": 722017065,
+            "samples": 20,
+            "successes": 20
+          },
+          "rollout_6": {
+            "complete": true,
+            "p95_ns": 113978863553,
+            "samples": 5,
+            "successes": 5
+          },
+          "schedule_fire_20": {
+            "complete": true,
+            "p95_ns": 6367547210,
+            "samples": 20,
+            "successes": 20
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 22344962,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      },
+      {
+        "errors": [],
+        "name": "pair-5-1.1",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 3209690,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 3005916,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 1908077,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 1732504,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 19019584,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 22253442,
+            "samples": 100,
+            "successes": 100
+          },
+          "cached_start": {
+            "complete": true,
+            "p95_ns": 3779849345,
+            "samples": 21,
+            "successes": 21
+          },
+          "dns_a": {
+            "complete": true,
+            "p95_ns": 222654,
+            "samples": 100,
+            "successes": 100
+          },
+          "manual_run_start": {
+            "complete": true,
+            "p95_ns": 632716455,
+            "samples": 20,
+            "successes": 20
+          },
+          "rollout_6": {
+            "complete": true,
+            "p95_ns": 113671829241,
+            "samples": 5,
+            "successes": 5
+          },
+          "schedule_fire_20": {
+            "complete": true,
+            "p95_ns": 5538481984,
+            "samples": 20,
+            "successes": 20
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 17103131,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      }
+    ],
+    "1.2": [
+      {
+        "errors": [],
+        "name": "pair-1-1.2",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 3289551,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 3122030,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 1815135,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 1839652,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 42400674,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 20721599,
+            "samples": 100,
+            "successes": 100
+          },
+          "cached_start": {
+            "complete": true,
+            "p95_ns": 3710303533,
+            "samples": 21,
+            "successes": 21
+          },
+          "dns_a": {
+            "complete": true,
+            "p95_ns": 322267,
+            "samples": 100,
+            "successes": 100
+          },
+          "manual_run_start": {
+            "complete": true,
+            "p95_ns": 711680575,
+            "samples": 20,
+            "successes": 20
+          },
+          "rollout_6": {
+            "complete": true,
+            "p95_ns": 113956336085,
+            "samples": 5,
+            "successes": 5
+          },
+          "schedule_fire_20": {
+            "complete": true,
+            "p95_ns": 6186889001,
+            "samples": 20,
+            "successes": 20
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 72491910,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      },
+      {
+        "errors": [],
+        "name": "pair-2-1.2",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 4283794,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 3151378,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 1846437,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 1919167,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 20925006,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 19744547,
+            "samples": 100,
+            "successes": 100
+          },
+          "cached_start": {
+            "complete": true,
+            "p95_ns": 3623844198,
+            "samples": 21,
+            "successes": 21
+          },
+          "dns_a": {
+            "complete": true,
+            "p95_ns": 385230,
+            "samples": 100,
+            "successes": 100
+          },
+          "manual_run_start": {
+            "complete": true,
+            "p95_ns": 717794786,
+            "samples": 20,
+            "successes": 20
+          },
+          "rollout_6": {
+            "complete": true,
+            "p95_ns": 108148862603,
+            "samples": 5,
+            "successes": 5
+          },
+          "schedule_fire_20": {
+            "complete": true,
+            "p95_ns": 6088460853,
+            "samples": 20,
+            "successes": 20
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 31615689,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      },
+      {
+        "errors": [],
+        "name": "pair-3-1.2",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 3935365,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 2675692,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 1817389,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 1956701,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 23215879,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 19570077,
+            "samples": 100,
+            "successes": 100
+          },
+          "cached_start": {
+            "complete": true,
+            "p95_ns": 3729903122,
+            "samples": 21,
+            "successes": 21
+          },
+          "dns_a": {
+            "complete": true,
+            "p95_ns": 340674,
+            "samples": 100,
+            "successes": 100
+          },
+          "manual_run_start": {
+            "complete": true,
+            "p95_ns": 647520883,
+            "samples": 20,
+            "successes": 20
+          },
+          "rollout_6": {
+            "complete": true,
+            "p95_ns": 112893930434,
+            "samples": 5,
+            "successes": 5
+          },
+          "schedule_fire_20": {
+            "complete": true,
+            "p95_ns": 7499683862,
+            "samples": 20,
+            "successes": 20
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 23517575,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      },
+      {
+        "errors": [
+          {
+            "error": "fixture leadership, quorum or membership changed",
+            "error_type": "RuntimeError",
+            "kind": "stage_error",
+            "stage": "rollout"
+          },
+          "orchestration did not finish with exit zero",
+          "rollout_6 had 1 successful measured samples, requires 5"
+        ],
+        "name": "pair-4-1.2",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 2903687,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 2271746,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 1636287,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 2155428,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 93402404,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 33061472,
+            "samples": 100,
+            "successes": 100
+          },
+          "cached_start": {
+            "complete": true,
+            "p95_ns": 3753408327,
+            "samples": 21,
+            "successes": 21
+          },
+          "dns_a": {
+            "complete": true,
+            "p95_ns": 572488,
+            "samples": 100,
+            "successes": 100
+          },
+          "manual_run_start": {
+            "complete": true,
+            "p95_ns": 1464418111,
+            "samples": 20,
+            "successes": 20
+          },
+          "rollout_6": {
+            "complete": false,
+            "p95_ns": 115172294748,
+            "samples": 1,
+            "successes": 1
+          },
+          "schedule_fire_20": {
+            "complete": true,
+            "p95_ns": 9884910081,
+            "samples": 20,
+            "successes": 20
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 74187375,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      },
+      {
+        "errors": [],
+        "name": "pair-5-1.2",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 3870448,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 3133593,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 1826447,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 1898217,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 19335146,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 17083864,
+            "samples": 100,
+            "successes": 100
+          },
+          "cached_start": {
+            "complete": true,
+            "p95_ns": 3924926561,
+            "samples": 21,
+            "successes": 21
+          },
+          "dns_a": {
+            "complete": true,
+            "p95_ns": 363388,
+            "samples": 100,
+            "successes": 100
+          },
+          "manual_run_start": {
+            "complete": true,
+            "p95_ns": 685930029,
+            "samples": 20,
+            "successes": 20
+          },
+          "rollout_6": {
+            "complete": true,
+            "p95_ns": 118296493128,
+            "samples": 5,
+            "successes": 5
+          },
+          "schedule_fire_20": {
+            "complete": true,
+            "p95_ns": 6554421205,
+            "samples": 20,
+            "successes": 20
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 72487789,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      }
+    ]
+  },
+  "comparisons": {
+    "admin_app_follower": {
+      "baseline_p95_median_ns": 3491120,
+      "baseline_run_p95_ns": [
+        3618348,
+        3491120,
+        7154803,
+        2874168,
+        3209690
+      ],
+      "candidate_p95_median_ns": 3870448,
+      "candidate_run_p95_ns": [
+        3289551,
+        4283794,
+        3935365,
+        2903687,
+        3870448
+      ],
+      "passed": false,
+      "ratio": 1.1086551020875821
+    },
+    "admin_app_leader": {
+      "baseline_p95_median_ns": 2822337,
+      "baseline_run_p95_ns": [
+        2744785,
+        4166303,
+        2822337,
+        2362481,
+        3005916
+      ],
+      "candidate_p95_median_ns": 3122030,
+      "candidate_run_p95_ns": [
+        3122030,
+        3151378,
+        2675692,
+        2271746,
+        3133593
+      ],
+      "passed": false,
+      "ratio": 1.106186114556837
+    },
+    "admin_status_follower": {
+      "baseline_p95_median_ns": 1932084,
+      "baseline_run_p95_ns": [
+        2721190,
+        3788250,
+        1932084,
+        1715220,
+        1908077
+      ],
+      "candidate_p95_median_ns": 1817389,
+      "candidate_run_p95_ns": [
+        1815135,
+        1846437,
+        1817389,
+        1636287,
+        1826447
+      ],
+      "passed": true,
+      "ratio": 0.9406366389867107
+    },
+    "admin_status_leader": {
+      "baseline_p95_median_ns": 1791570,
+      "baseline_run_p95_ns": [
+        3911077,
+        1941260,
+        1791570,
+        1482818,
+        1732504
+      ],
+      "candidate_p95_median_ns": 1919167,
+      "candidate_run_p95_ns": [
+        1839652,
+        1919167,
+        1956701,
+        2155428,
+        1898217
+      ],
+      "passed": true,
+      "ratio": 1.0712207728416976
+    },
+    "admin_write_follower": {
+      "baseline_p95_median_ns": 21480096,
+      "baseline_run_p95_ns": [
+        19990626,
+        21480096,
+        24229867,
+        43358458,
+        19019584
+      ],
+      "candidate_p95_median_ns": 23215879,
+      "candidate_run_p95_ns": [
+        42400674,
+        20925006,
+        23215879,
+        93402404,
+        19335146
+      ],
+      "passed": true,
+      "ratio": 1.0808089032749202
+    },
+    "admin_write_leader": {
+      "baseline_p95_median_ns": 22253442,
+      "baseline_run_p95_ns": [
+        23713595,
+        19176960,
+        19340377,
+        23937154,
+        22253442
+      ],
+      "candidate_p95_median_ns": 19744547,
+      "candidate_run_p95_ns": [
+        20721599,
+        19744547,
+        19570077,
+        33061472,
+        17083864
+      ],
+      "passed": true,
+      "ratio": 0.8872581149468922
+    },
+    "cached_start": {
+      "baseline_p95_median_ns": 3684569369,
+      "baseline_run_p95_ns": [
+        3684569369,
+        3628847284,
+        3649689263,
+        4156941086,
+        3779849345
+      ],
+      "candidate_p95_median_ns": 3729903122,
+      "candidate_run_p95_ns": [
+        3710303533,
+        3623844198,
+        3729903122,
+        3753408327,
+        3924926561
+      ],
+      "passed": true,
+      "ratio": 1.0123036774341703
+    },
+    "dns_a": {
+      "baseline_p95_median_ns": 303194,
+      "baseline_run_p95_ns": [
+        458843,
+        303194,
+        392535,
+        297520,
+        222654
+      ],
+      "candidate_p95_median_ns": 363388,
+      "candidate_run_p95_ns": [
+        322267,
+        385230,
+        340674,
+        572488,
+        363388
+      ],
+      "passed": false,
+      "ratio": 1.19853295249906
+    },
+    "manual_run_start": {
+      "baseline_p95_median_ns": 656412365,
+      "baseline_run_p95_ns": [
+        1809532985,
+        656412365,
+        607219206,
+        722017065,
+        632716455
+      ],
+      "candidate_p95_median_ns": 711680575,
+      "candidate_run_p95_ns": [
+        711680575,
+        717794786,
+        647520883,
+        1464418111,
+        685930029
+      ],
+      "passed": true,
+      "ratio": 1.0841973932041942
+    },
+    "schedule_fire_20": {
+      "baseline_p95_median_ns": 6367547210,
+      "baseline_run_p95_ns": [
+        7215480952,
+        5767699502,
+        6912654013,
+        6367547210,
+        5538481984
+      ],
+      "candidate_p95_median_ns": 6554421205,
+      "candidate_run_p95_ns": [
+        6186889001,
+        6088460853,
+        7499683862,
+        9884910081,
+        6554421205
+      ],
+      "passed": true,
+      "ratio": 1.0293478774223332
+    },
+    "sdk_deploy_10": {
+      "baseline_p95_median_ns": 18455375,
+      "baseline_run_p95_ns": [
+        18268569,
+        18455375,
+        24434350,
+        22344962,
+        17103131
+      ],
+      "candidate_p95_median_ns": 72487789,
+      "candidate_run_p95_ns": [
+        72491910,
+        31615689,
+        23517575,
+        74187375,
+        72487789
+      ],
+      "passed": false,
+      "ratio": 3.927733194259125
+    }
+  },
+  "complete": false,
+  "control": {
+    "injected": {
+      "baseline_p95_median_ns": 1791570,
+      "candidate_p95_median_ns": 2239462.5,
+      "passed": false,
+      "ratio": 1.25
+    },
+    "passed": true,
+    "series": "admin_status_leader",
+    "unchanged": {
+      "baseline_p95_median_ns": 1791570,
+      "candidate_p95_median_ns": 1791570,
+      "passed": true,
+      "ratio": 1.0
+    }
+  },
+  "passed": false,
+  "threshold": 1.1
+}

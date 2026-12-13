@@ -29,7 +29,7 @@ use std::collections::{BTreeMap, HashMap};
 
 const MIB: u128 = 1 << 20;
 /// Volume states that hold storage (charged while the volume exists).
-const UNCHARGED_VOLUME_STATES: &[&str] = &["pending", "creating", "failed"];
+const UNCHARGED_VOLUME_STATES: &[&str] = &["pending", "creating"];
 
 fn labels_json(l: &Labels) -> Result<String> {
     Ok(serde_json::to_string(l)?)
@@ -530,7 +530,7 @@ fn held_volumes(c: &Connection, only: Option<(&str, &str)>) -> Result<Vec<HeldVo
                     COALESCE(v.size_bytes, CASE WHEN v.slot IS NULL THEN b.bytes END),
                     v.machine, v.state
              FROM volume_v2 v LEFT JOIN usage_volume_bytes b ON b.volume_id = v.volume_id
-             WHERE ?1 OR (v.app = ?2 AND v.name = ?3) ORDER BY v.volume_id",
+             WHERE (?1 OR (v.app = ?2 AND v.name = ?3)) AND v.external_id IS NOT NULL ORDER BY v.volume_id",
         )?;
         let rows = st.query_map(params![all, app_filter, name_filter], |r| {
             Ok((
@@ -560,7 +560,9 @@ fn held_volumes(c: &Connection, only: Option<(&str, &str)>) -> Result<Vec<HeldVo
     let homes: Vec<(String, String, String, String)> = {
         let mut st = c.prepare_cached(
             "SELECT instance, scope, volume, machine FROM volume_home
-             WHERE scope != '' AND machine IN (SELECT id FROM machine)
+             WHERE scope != '' AND (machine IN (SELECT id FROM machine)
+                 OR EXISTS(SELECT 1 FROM local_disk d WHERE d.instance=volume_home.instance
+                    AND d.name=volume_home.volume AND d.app=volume_home.scope))
                AND (?1 OR (scope = ?2 AND volume = ?3))
              ORDER BY scope, volume, instance",
         )?;
@@ -586,7 +588,16 @@ fn held_volumes(c: &Connection, only: Option<(&str, &str)>) -> Result<Vec<HeldVo
             continue;
         };
         out.push(HeldVolume {
-            id: super::volumes_v2::local_volume_id(&app, &name, Some(i.ordinal)),
+            id: c
+                .query_row(
+                    "SELECT volume_id FROM local_disk WHERE instance=?1 AND app=?2 AND name=?3",
+                    params![instance, app, name],
+                    |r| r.get(0),
+                )
+                .optional()?
+                .unwrap_or_else(|| {
+                    super::volumes_v2::local_volume_id(&app, &name, Some(i.ordinal))
+                }),
             app,
             name,
             fallback_size: None,
@@ -1136,7 +1147,11 @@ fn group_value(
     instance_types: &HashMap<String, Option<String>>,
 ) -> Option<String> {
     match k {
-        GroupKey::Kind => Some(r.kind.clone()),
+        GroupKey::Kind => Some(if r.kind == "cron" {
+            "job".into()
+        } else {
+            r.kind.clone()
+        }),
         GroupKey::AppId => match r.kind.as_str() {
             "app" => Some(r.resource_id.clone()),
             "volume" => r.resource_id.split_once('/').map(|(a, _)| a.to_string()),

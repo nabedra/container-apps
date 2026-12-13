@@ -38,14 +38,14 @@ const SCAN_PAGES: usize = 10;
 
 /// What a key is made of: the cluster id, the CA certificate (both inside the key) and the
 /// data key that seals it for the log.
-struct KeyMaterial {
+pub(crate) struct KeyMaterial {
     cluster: uuid::Uuid,
     ca_pem: String,
     data_key: crate::auth::DataKey,
 }
 
 impl KeyMaterial {
-    fn load(ctx: &LeaderContext) -> Result<KeyMaterial> {
+    pub(crate) fn load(ctx: &LeaderContext) -> Result<KeyMaterial> {
         let cluster = ctx
             .state
             .settings()?
@@ -62,7 +62,7 @@ impl KeyMaterial {
         })
     }
 
-    fn issue(&self) -> Result<HandlerRunKey> {
+    pub(crate) fn issue(&self) -> Result<HandlerRunKey> {
         crate::auth::keys::issue_run_key(self.cluster, &self.ca_pem, &self.data_key)
     }
 }

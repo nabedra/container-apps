@@ -1,5 +1,5 @@
 """Read-only results the cluster returns (plan: "Shared result types" of ``cluster.md`` and the
-"Result types" of each module; wire: ``docs/api/v2.md`` §9 and §10).
+"Result types" of each module; wire: ``docs/api/v3.md`` §9 and §10).
 
 Every class is a frozen snapshot: no field reads the network. Timestamps are timezone-aware UTC
 ``datetime`` (integer Unix milliseconds on the wire), dates are ``datetime.date`` and money is
@@ -17,12 +17,12 @@ from __future__ import annotations
 
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any, Literal, Self, cast
 
-from ._units import JSON, datetime_from_ms
+from ._units import JSON, datetime_from_ms, format_duration
 from .errors import ContainerAppsError, ValidationError, _malformed_answer
 
 __all__ = [
@@ -42,7 +42,8 @@ __all__ = [
     "Pod",
     "Machine",
     "VolumeStatus",
-    "CronRun",
+    "JobRun",
+    "Source",
     "Delivery",
     "SecretInfo",
     "RegistryInfo",
@@ -56,18 +57,16 @@ __all__ = [
 
 PodState = Literal["pending", "pulling", "starting", "running", "ready", "draining", "stopped", "failed", "unknown"]
 MachineState = Literal["joining", "active", "suspect", "unreachable", "draining", "left"]
-RunState = Literal["pending", "running", "succeeded", "failed", "cancelled"]
+RunState = Literal["pending", "running", "succeeded", "failed", "cancelled", "skipped", "unknown"]
 DeploymentAction = Literal["created", "updated", "unchanged", "restarted"]
 DeploymentState = Literal["pending", "rolling_out", "ready", "failed", "superseded", "stopped"]
-TokenScope = Literal["admin", "read", "infrastructure", "join-as-worker", "join-as-controller"]
+TokenScope = Literal["admin", "read", "infrastructure", "deploy", "join-as-worker", "join-as-controller"]
 
-# ``AppStatus.state`` (v2.md §9, §10.2): the deployment states of the app's current generation
+# ``AppStatus.state`` (admin API v3): the deployment states of the app's current generation
 # (never ``superseded``) plus ``degraded`` (decision 47). A deployment's own state is a
 # ``DeploymentState`` and is never ``degraded``.
 _AppState = Literal["pending", "rolling_out", "ready", "failed", "stopped", "degraded"]
 _RaftRole = Literal["leader", "follower", "learner"]
-# Decision 38: ``machines.pods`` lists a cron run attempt with ``kind: "cron"``.
-_PodKind = Literal["app", "handler", "cron"]
 _VolumeState = Literal[
     "pending", "creating", "attaching", "available", "detaching", "detached",
     "resizing", "retained", "deleting", "failed", "unknown",
@@ -259,6 +258,8 @@ class ClusterResources:
     allocatable: Quantity
     allocated: Quantity
     available: Quantity
+    responder_reserved: Quantity | None = None
+    responder_allocated: Quantity | None = None
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
@@ -268,13 +269,17 @@ class ClusterResources:
             allocatable=Quantity._from_wire(wire.sub("allocatable"), path=wire.at("allocatable")),
             allocated=Quantity._from_wire(wire.sub("allocated"), path=wire.at("allocated")),
             available=Quantity._from_wire(wire.sub("available"), path=wire.at("available")),
+            responder_reserved=None if wire.raw("responder_reserved") is None else Quantity._from_wire(
+                wire.sub("responder_reserved"), path=wire.at("responder_reserved")),
+            responder_allocated=None if wire.raw("responder_allocated") is None else Quantity._from_wire(
+                wire.sub("responder_allocated"), path=wire.at("responder_allocated")),
         )
 
 
 @dataclass(frozen=True)
 class ClusterStatus:
-    """Logical cluster health. ``revision`` goes up on every deploy and remove; pass it as
-    ``expected_revision`` to make a deploy fail instead of overwriting a change made since."""
+    """Logical cluster health. Revision counts committed changes to desired state.
+    Conditional operations use the fetched resource's own version."""
 
     id: str
     name: str
@@ -334,6 +339,9 @@ class Log:
     pod_id: str | None
     stream: Literal["stdout", "stderr", "unknown"]
     message: str
+    job_id: str | None = None
+    run_id: str | None = None
+    attempt: int | None = None
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
@@ -353,6 +361,9 @@ class Log:
             app_id=wire.opt_text("app_id"),
             pod_id=wire.opt_text("pod_id"),
             stream=stream,
+            job_id=wire.opt_text("job_id"),
+            run_id=wire.opt_text("run_id"),
+            attempt=wire.opt_integer("attempt"),
             message=message,
         )
 
@@ -388,7 +399,11 @@ class AppStatus:
     of its apps later turns ``"degraded"``, and ``Deployment.wait_ready`` returns it.
     """
 
-    app_id: str
+    id: str
+    max_runtime: str | None
+    started_at: datetime | None
+    expires_at: datetime | None
+    reason: str | None
     revision: int
     generation: int
     desired_pods: int
@@ -402,8 +417,15 @@ class AppStatus:
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
         wire = _Wire(data, path, "AppStatus")
+        duration = wire.opt_integer("max_runtime")
+        if duration is not None and duration <= 0:
+            raise wire._bad("max_runtime", "must be positive")
         return cls(
-            app_id=wire.text("app_id"),
+            id=wire.text("app_id"),
+            max_runtime=None if duration is None else format_duration(duration),
+            started_at=wire.opt_time("started_at"),
+            expires_at=wire.opt_time("expires_at"),
+            reason=wire.opt_text("reason"),
             revision=wire.integer("revision"),
             generation=wire.integer("generation"),
             desired_pods=wire.integer("desired_pods"),
@@ -417,20 +439,37 @@ class AppStatus:
 
 
 @dataclass(frozen=True)
+class Source:
+    """An incoming grant on the target app's primary port."""
+
+    kind: Literal["app", "job"]
+    id: str
+    protocol: Literal["tcp", "udp"]
+
+    @classmethod
+    def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+        wire = _Wire(data, path, "Source")
+        return cls(cast(Literal["app", "job"], wire.text("kind")), wire.text("id"),
+                   cast(Literal["tcp", "udp"], wire.text("protocol")))
+
+
+@dataclass(frozen=True)
 class Pod:
-    """One replica of an app's ``PodSpec`` (``kind="app"``), one handler run
-    (``kind="handler"``) or one cron run attempt (``kind="cron"``, listed by
-    ``machines.pods``); a kind this SDK does not know is kept as sent. ``image`` is the
-    digest-pinned reference. A pod the app should run that has no machine yet has
-    ``machine_id=None`` and ``status="pending"``, with the reason in ``message``."""
+    """An app replica or job attempt with its own effective resource limits."""
 
     id: str
-    app_id: str
-    kind: _PodKind
+    app_id: str | None
+    slot: int | None
+    job_id: str | None
+    run_id: str | None
+    reserved_cpu: float
+    max_cpu: float
+    reserved_memory: int
+    max_memory: int
     machine_id: str | None
     generation: int
     image: str
-    status: PodState
+    state: PodState
     ready: bool
     addresses: list[str]
     created_at: datetime
@@ -443,12 +482,18 @@ class Pod:
         wire = _Wire(data, path, "Pod")
         return cls(
             id=wire.text("id"),
-            app_id=wire.text("app_id"),
-            kind=cast(_PodKind, wire.text("kind")),
+            app_id=wire.opt_text("app_id"),
+            slot=wire.opt_integer("slot"),
+            job_id=wire.opt_text("job_id"),
+            run_id=wire.opt_text("run_id"),
+            reserved_cpu=wire.number("reserved_cpu"),
+            max_cpu=wire.number("max_cpu"),
+            reserved_memory=wire.integer("reserved_memory"),
+            max_memory=wire.integer("max_memory"),
             machine_id=wire.opt_text("machine_id"),
             generation=wire.integer("generation"),
             image=wire.text("image"),
-            status=cast(PodState, wire.text("status")),
+            state=cast(PodState, wire.text("state")),
             ready=wire.flag("ready"),
             addresses=wire.texts("addresses"),
             created_at=wire.time("created_at"),
@@ -477,7 +522,7 @@ class Machine:
     labels: dict[str, str]
     architecture: str
     daemon_version: str
-    status: MachineState
+    state: MachineState
     idle_since: datetime | None
     last_seen: datetime | None
     resources: ClusterResources
@@ -498,7 +543,7 @@ class Machine:
             labels=wire.text_map("labels"),
             architecture=wire.text("architecture"),
             daemon_version=wire.text("daemon_version"),
-            status=cast(MachineState, wire.text("status")),
+            state=cast(MachineState, wire.text("state")),
             idle_since=wire.opt_time("idle_since"),
             last_seen=wire.opt_time("last_seen"),
             resources=ClusterResources._from_wire(wire.sub("resources"), path=wire.at("resources")),
@@ -510,7 +555,10 @@ class VolumeStatus:
     """Placement and health of one volume: one per replica slot of a persistent volume, one for a
     shared volume."""
 
-    volume_id: str
+    id: str
+    type: str | None
+    app_incarnation: int | str | None
+    request_id: str | None
     app_id: str
     name: str
     slot: int | None
@@ -526,7 +574,11 @@ class VolumeStatus:
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
         wire = _Wire(data, path, "VolumeStatus")
         return cls(
-            volume_id=wire.text("volume_id"),
+            id=wire.text("volume_id"),
+            type=wire.opt_text("type"),
+            app_incarnation=(wire.opt_text("app_incarnation") if isinstance(wire.raw("app_incarnation"), str)
+                             else wire.opt_integer("app_incarnation")),
+            request_id=wire.opt_text("request_id"),
             app_id=wire.text("app_id"),
             name=wire.text("name"),
             slot=wire.opt_integer("slot"),
@@ -607,16 +659,23 @@ class CostRow:
         )
 
 
-# ── crons, deliveries, secrets, registries, tokens ─────────────────────────────────────────
+# ── jobs, deliveries, secrets, registries, tokens ─────────────────────────────────────────
 
 
 @dataclass(frozen=True)
-class CronRun:
-    """One run of a cron. ``attempt`` is the latest attempt (1-based); ``usage`` is set when the
+class JobRun:
+    """One run of a job. ``attempt`` is the latest attempt (1-based); ``usage`` is set when the
     run finishes."""
 
     id: str
-    cron_id: str
+    job_id: str
+    trigger: str
+    job_incarnation: int | None
+    image: str | None
+    event_id: int | None
+    scheduled_at: datetime | None
+    attempts: tuple[JSON, ...]
+    reason: str | None
     revision: int
     attempt: int
     state: RunState
@@ -629,11 +688,18 @@ class CronRun:
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
-        wire = _Wire(data, path, "CronRun")
+        wire = _Wire(data, path, "JobRun")
         usage = wire.raw("usage")
         return cls(
             id=wire.text("id"),
-            cron_id=wire.text("cron_id"),
+            job_id=wire.text("job_id"),
+            trigger=wire.text("trigger"),
+            job_incarnation=wire.opt_integer("job_incarnation"),
+            image=wire.opt_text("image"),
+            event_id=wire.opt_integer("event_id"),
+            scheduled_at=wire.opt_time("scheduled_at"),
+            attempts=tuple(wire.items("attempts")) if wire.raw("attempts") is not None else (),
+            reason=wire.opt_text("reason"),
             revision=wire.integer("revision"),
             attempt=wire.integer("attempt"),
             state=cast(RunState, wire.text("state")),
@@ -648,15 +714,13 @@ class CronRun:
 
 @dataclass(frozen=True)
 class Delivery:
-    """One webhook delivery or handler run of an event. ``pod_id`` is the pod of a handler run's
-    last attempt."""
+    """One signed webhook delivery."""
 
     id: str
     event_id: int
     attempts: int
     state: Literal["pending", "delivered", "failed"]
     last_attempt_at: datetime | None
-    pod_id: str | None
     message: str | None
 
     @classmethod
@@ -668,7 +732,6 @@ class Delivery:
             attempts=wire.integer("attempts"),
             state=cast(Literal["pending", "delivered", "failed"], wire.text("state")),
             last_attempt_at=wire.opt_time("last_attempt_at"),
-            pod_id=wire.opt_text("pod_id"),
             message=wire.opt_text("message"),
         )
 
@@ -677,28 +740,28 @@ class Delivery:
 class SecretInfo:
     """Secret metadata; never the value."""
 
-    name: str
+    id: str
     version: int
     updated_at: datetime
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
         wire = _Wire(data, path, "SecretInfo")
-        return cls(name=wire.text("name"), version=wire.integer("version"), updated_at=wire.time("updated_at"))
+        return cls(id=wire.text("name"), version=wire.integer("version"), updated_at=wire.time("updated_at"))
 
 
 @dataclass(frozen=True)
 class RegistryInfo:
     """A registry login's metadata; never the password."""
 
-    host: str
+    id: str
     username: str
     updated_at: datetime
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
         wire = _Wire(data, path, "RegistryInfo")
-        return cls(host=wire.text("host"), username=wire.text("username"), updated_at=wire.time("updated_at"))
+        return cls(id=wire.text("host"), username=wire.text("username"), updated_at=wire.time("updated_at"))
 
 
 @dataclass(frozen=True)
@@ -713,6 +776,7 @@ class Token:
     bootstrap: str | None
     expires_at: datetime | None
     uses_left: int | None
+    workloads: tuple[str, ...]
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
@@ -724,6 +788,7 @@ class Token:
             bootstrap=wire.opt_text("bootstrap"),
             expires_at=wire.opt_time("expires_at"),
             uses_left=wire.opt_integer("uses_left"),
+            workloads=tuple(wire.texts("workloads")) if wire.raw("workloads") is not None else (),
         )
 
     def __repr__(self) -> str:
@@ -748,7 +813,7 @@ class Revision:
     kind: str
     resource_id: str
     created_at: datetime
-    spec: JSON
+    spec: JSON = field(repr=False)
     resolved_images: dict[str, str]
 
     @classmethod
@@ -772,7 +837,7 @@ class Change:
     action: Literal["create", "update", "remove"]
     kind: str
     resource_id: str
-    diff: JSON
+    diff: JSON = field(repr=False)
     requires_rollout: bool
 
     @classmethod
@@ -791,7 +856,7 @@ class Change:
 class DeploymentStatus:
     """Rollout progress of one deployment's target generation."""
 
-    deployment_id: str
+    id: str
     revision: int
     state: DeploymentState
     apps: list[AppStatus]
@@ -802,7 +867,7 @@ class DeploymentStatus:
         wire = _Wire(data, path, "DeploymentStatus")
         apps_path = wire.at("apps")
         return cls(
-            deployment_id=wire.text("deployment_id"),
+            id=wire.text("deployment_id"),
             revision=wire.integer("revision"),
             state=cast(DeploymentState, wire.text("state")),
             apps=[

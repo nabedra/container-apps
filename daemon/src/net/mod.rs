@@ -281,12 +281,24 @@ struct AppAddresses<'a> {
     pods: HashMap<&'a str, Vec<Ipv4Addr>>,
 }
 
-type Addresses<'a> = BTreeMap<&'a str, AppAddresses<'a>>;
+type Addresses<'a> = BTreeMap<std::borrow::Cow<'a, str>, AppAddresses<'a>>;
 
-fn group_addresses(instances: HashMap<&InstanceId, Ipv4Addr>) -> Addresses<'_> {
+/// Jobs share a storage scope, never a network identity. Only ordinary runs use
+/// their job's declared grants. Infrastructure runs cannot inherit those grants.
+pub(crate) fn network_owner(instance: &InstanceId) -> std::borrow::Cow<'_, str> {
+    if instance.app == "_crons"
+        && !crate::state::handlers::is_handler_run(instance)
+        && let Some((job, _)) = instance.pod.split_once('.')
+    {
+        return format!("_job-{job}").into();
+    }
+    instance.app.as_str().into()
+}
+
+fn group_addresses(instances: HashMap<Ipv4Addr, &InstanceId>) -> Addresses<'_> {
     let mut groups = Addresses::new();
-    for (instance, ip) in instances {
-        let app = groups.entry(instance.app.as_str()).or_default();
+    for (ip, instance) in instances {
+        let app = groups.entry(network_owner(instance)).or_default();
         app.all.push(ip);
         app.pods.entry(instance.pod.as_str()).or_default().push(ip);
     }
@@ -316,20 +328,25 @@ fn pick<'a>(groups: &'a Addresses<'_>, selector: (&str, Option<&str>)) -> &'a [I
 /// the pods that may reach them). A rule's `from` is always local pod addresses.
 pub fn policy_from_view(view: &View) -> PolicySet {
     let block = view.record.block.trunc();
-    // The last address for an instance wins independently in the local and reachable sets.
-    // Keep that choice before grouping addresses: two surge generations can have different IPs.
+    // A surge has two copies with the same logical slot. Key by the address
+    // currently assigned to each copy so both retain their outgoing grants,
+    // and each destination keeps its own primary port. Stop intents must not
+    // inherit the grants of a new source incarnation with the same name.
     let mut local = HashMap::new();
     for a in &view.allocations {
-        if a.record.machine == view.machine && block.contains(&a.record.ip) {
-            local.insert(&a.record.instance, a.record.ip);
+        if a.record.state == AllocationState::Active
+            && a.record.machine == view.machine
+            && block.contains(&a.record.ip)
+        {
+            local.insert(a.record.ip, &a.record.instance);
         }
     }
     let mut all = local.clone();
     for e in &view.endpoints {
         if e.machine == view.machine && block.contains(&e.ip) {
-            local.insert(&e.instance, e.ip);
+            local.insert(e.ip, &e.instance);
         }
-        all.insert(&e.instance, e.ip);
+        all.insert(e.ip, &e.instance);
     }
     let local = group_addresses(local);
     let all = group_addresses(all);
@@ -351,8 +368,9 @@ pub fn policy_from_view(view: &View) -> PolicySet {
         }
     };
 
-    // Same app: every protocol, every port.
-    for app in local.keys() {
+    // Same app: every protocol, every port. Jobs (including runs of the same
+    // declaration) have no implicit peer access.
+    for app in local.keys().filter(|name| !name.starts_with('_')) {
         let from = pick(&local, (app, None));
         let to = pick(&all, (app, None));
         push(from, to, &[], Protocol::Tcp);

@@ -1,0 +1,8 @@
+# Build the responder from the repository root without sending worktrees,
+# local fixture files, test artifacts or unrelated source to the builder.
+**
+!aws-handler/aws_handler.py
+!sdk/python/README.md
+!sdk/python/pyproject.toml
+!sdk/python/src/nabedra_container_apps/*.py
+!sdk/python/src/nabedra_container_apps/py.typed

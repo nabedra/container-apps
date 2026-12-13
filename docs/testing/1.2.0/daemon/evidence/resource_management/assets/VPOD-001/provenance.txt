@@ -1,0 +1,20 @@
+Baseline: 9b8f5b27d9ca80310ed6fdea6bd239395b627466
+Branch: release/1.2.0
+Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
+rustc 1.94.1 (e408947bf 2026-03-25)
+cargo 1.94.1 (29ea6fb6a 2026-03-24)
+9fe0a941bbc6f8d5be99d452a3b341808f2a726db04e615a67f7a5b2f12729d8  daemon/Cargo.toml
+74c3b233dc41830904665b018abbcf696381d230311f071d3f9843e1d063a89b  daemon/Cargo.lock
+01f18c782bc942df83820753e9d2b4be04bfdef9db71f8f2ffbbd3de1516aa07  daemon/tests/v3_placement.rs (20-seed campaign)
+Daemon source manifest SHA-256: 0de92303cb874dbd179b79b888371d03ca21d2b7f727885539201b41118c86bf
+Source fingerprint: (cd daemon && find src -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum)
+fa75dea8567dbd191c779fa829ab928eda8e2bfb9f9c92566a20577d24d5aab5  /home/dev/.cache/nca120-cargo/debug/deps/v3_placement-387f7c36259bcd71 (campaign executable)
+2269507a28a73c8439ee7a19df1a9716a0ce4a0b53bbfda5cb3a7d3b73d2451c  /home/dev/.cache/nca120-cargo/debug/deps/v3_placement-8d87fc62f1bc6916 (default features compile-only executable)
+835b66f1e9cf92e90bb9da77bf557dd30a3a80d2df796ac23bb782f0697dffda  placement.log
+Campaign command: CARGO_TARGET_DIR=/home/dev/.cache/nca120-cargo CARGO_INCREMENTAL=0 cargo test --manifest-path daemon/Cargo.toml --offline --locked --jobs 2 --features integration-faults --test v3_placement -- --nocapture --test-threads=1
+Compile-only command: CARGO_TARGET_DIR=/home/dev/.cache/nca120-cargo CARGO_INCREMENTAL=0 cargo test --manifest-path daemon/Cargo.toml --offline --locked --jobs 2 --test v3_placement --no-run
+1a3149b80069c38451bf1fd5021d292bb8c82176893105abf1eba8ac514d13f9  daemon/tests/v3_placement.rs (volume-locality test added)
+be7c1adc08e8f4248d978ebb33363f03dba303cfe338bede398e130ec94a5dde  /home/dev/.cache/nca120-cargo/debug/deps/v3_placement-387f7c36259bcd71 (relinked for volume locality)
+c01dfce7832d028838977f1e35fd12931c1666a4d5da2f67f5fdd8b0ca4adcec  volume-locality.log
+c597daca4c18830e82639fceefb41eedf4fcdf3a9c802b784ecd10d2d4a6a369  terminating-control.jsonl
+Locality command: CARGO_TARGET_DIR=/home/dev/.cache/nca120-cargo CARGO_INCREMENTAL=0 cargo test --manifest-path daemon/Cargo.toml --offline --locked --jobs 2 --features integration-faults --test v3_placement placement_volume_locality -- --nocapture --test-threads=1

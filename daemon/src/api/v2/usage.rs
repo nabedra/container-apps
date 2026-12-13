@@ -43,7 +43,7 @@ fn group_keys(keys: &[String]) -> Result<Vec<GroupKey>> {
             Error::invalid_at(
                 format!("group_by[{i}]"),
                 format!(
-                    "{k:?} is not a grouping key: kind, app_id, cron, volume, machine_id, \
+                    "{k:?} is not a grouping key: kind, app_id, job_id, volume, machine_id, \
                      instance_type, label:<key> or machine_label:<key>"
                 ),
             )
@@ -170,7 +170,7 @@ pub async fn costs(r: Req) -> ApiResult {
             Some(declared) => Prices::from_declared(&declared)?,
             None => {
                 return Err(Error::not_found(
-                    "no price sheet is deployed: deploy one (PUT /v2/prices) or pass \"prices\"",
+                    "no price sheet is deployed: deploy one (POST /v3/deploy) or pass \"prices\"",
                 )
                 .into());
             }

@@ -64,6 +64,18 @@ pub fn normalized(spec: &wire::Webhook) -> Result<Value> {
                 .collect(),
         ),
     );
+    if spec.infrastructure {
+        crate::v3::validate_patterns(
+            &spec
+                .events
+                .iter()
+                .cloned()
+                .map(Value::from)
+                .collect::<Vec<_>>(),
+            true,
+        )?;
+    }
+    m.insert("infrastructure".into(), Value::from(spec.infrastructure));
     m.insert("secret".into(), secret_ref(&spec.secret.secret));
     Ok(Value::Object(m))
 }

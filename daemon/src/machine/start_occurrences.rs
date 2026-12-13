@@ -134,7 +134,9 @@ fn settle(
 
 fn eligible(ctx: &MachineContext, key: &AllocKey) -> bool {
     ctx.view.current().is_some_and(|view| {
-        reconciler::row(&view, key).is_some_and(|a| a.record.state == AllocationState::Active)
+        reconciler::row(&view, key).is_some_and(|a| {
+            a.record.state == AllocationState::Active && !super::view::expired(&view, a, now_ms())
+        })
     })
 }
 
@@ -170,7 +172,13 @@ pub(super) async fn start_existing(
             == Some(true)
     });
     if !enabled {
+        if !eligible(ctx, key) {
+            return Ok(false);
+        }
         prepare.await;
+        if !eligible(ctx, key) {
+            return Ok(false);
+        }
         ctx.runtime.start(id).await?;
         return Ok(true);
     }

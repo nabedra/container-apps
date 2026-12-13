@@ -1,0 +1,55 @@
+{
+  "hold": {
+    "seconds": 720.3500042060004,
+    "samples": 136,
+    "max_sample_gap": 5.94549521099907,
+    "old_container_ids": [
+      "449b67d6eebb5e870576e630c6b9a898dd35a66b48d4db3d6e183e10f1cc87b0",
+      "97b056a2d1761698136707ad5ce206669cab2e4b29f4d99b63e14335a6c69ac8",
+      "c3ea2b8726a4232a3bc333d2d11932dba2c507fe84a615037edbe708b1270d20"
+    ]
+  },
+  "recovery": {
+    "seconds": 45.41235400900041,
+    "samples": 142,
+    "minimum_ready_slots": 3,
+    "observed_stages": [
+      {
+        "old": 3,
+        "new": 1,
+        "cpu_milli": 1875,
+        "memory_mib": 1920
+      },
+      {
+        "old": 3,
+        "new": 0,
+        "cpu_milli": 1500,
+        "memory_mib": 1536
+      },
+      {
+        "old": 2,
+        "new": 2,
+        "cpu_milli": 1750,
+        "memory_mib": 1792
+      },
+      {
+        "old": 1,
+        "new": 3,
+        "cpu_milli": 1625,
+        "memory_mib": 1664
+      },
+      {
+        "old": 0,
+        "new": 3,
+        "cpu_milli": 1125,
+        "memory_mib": 1152
+      }
+    ]
+  },
+  "steady_allocation_indices": [
+    434,
+    434,
+    434
+  ],
+  "held_surge_allocation_index": 462
+}

@@ -514,17 +514,24 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
         }
         if let (Some(view), Ok(observed)) = (ctx.view.current(), ctx.runtime.list().await) {
             let mut wanted = HashMap::new();
+            let mut paused = Vec::new();
             for c in observed
                 .iter()
-                .filter(|c| c.state == ContainerState::Running)
+                .filter(|c| matches!(c.state, ContainerState::Running | ContainerState::Paused))
             {
                 let Some(k) = AllocKey::of_container(c) else {
                     continue;
                 };
-                if let Some(a) = super::reconciler::row(&view, &k)
-                    .filter(|a| a.record.state == AllocationState::Active && a.job.is_none())
-                {
-                    wanted.insert((k, c.id.clone()), a.clone());
+                if let Some(a) = super::reconciler::row(&view, &k).filter(|a| {
+                    a.record.state == AllocationState::Active
+                        && a.job.is_none()
+                        && !super::view::expired(&view, a, now_ms())
+                }) {
+                    if c.state == ContainerState::Paused {
+                        paused.push(a);
+                    } else {
+                        wanted.insert((k, c.id.clone()), a.clone());
+                    }
                 }
             }
             watchers.retain(|k, (h, seen)| {
@@ -537,6 +544,16 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                 }
                 keep
             });
+            // A paused process cannot serve, even on a portless worker. Drop
+            // the old watcher before publishing the withdrawal. On resume a
+            // fresh watcher proves readiness without recording a restart.
+            for a in paused {
+                ctx.status.report(report(
+                    a,
+                    InstanceStatus::Starting,
+                    Some("container paused".into()),
+                ));
+            }
             for (k, a) in wanted {
                 if !watchers.contains_key(&k) {
                     let seen = last(&k.0);

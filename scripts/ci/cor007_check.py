@@ -213,8 +213,8 @@ def bootstrap(_: argparse.Namespace) -> None:
         value, error = json_of(("machine", "get", mid))
         if error:
             return error
-        if value.get("status") != "active":
-            return f"machine status {value.get('status')!r}, expected 'active'"
+        if value.get("state") != "active":
+            return f"machine status {value.get('state')!r}, expected 'active'"
         if not isinstance(value.get("last_seen"), int):
             return "the machine has no last_seen: not reachable"
         if value.get("raft_role") != "leader" or value.get("role") != "controller":
@@ -281,14 +281,14 @@ def deploy(_: argparse.Namespace) -> None:
         say(f"  {IMAGE} is not on the machine: the image pull is inside the {READY_LIMIT:.0f} s")
 
     started = time.monotonic()
-    code, out, err = nca("--json", "app", "deploy", "-f", str(app_file))
+    code, out, err = nca("--json", "deploy", "-f", str(app_file))
     answered = time.monotonic() - started
     if code:
-        raise Failure(f"nca app deploy exited {code}: {first_line(err) or first_line(out)}")
+        raise Failure(f"nca deploy exited {code}: {first_line(err) or first_line(out)}")
     deployment = json.loads(out)
     revision = deployment.get("revision")
     if not (isinstance(revision, int) and not isinstance(revision, bool) and revision >= 1
-            and deployment.get("kind") == "app" and deployment.get("app_id") == APP_ID and deployment.get("id")):
+            and deployment.get("kind") == "batch" and deployment.get("resource_id") == f"app/{APP_ID}" and deployment.get("id")):
         raise Failure(f"the answer is not a deployment of {APP_ID} with a revision: {json.dumps(deployment)[:400]}")
     say(f"  deployment {deployment['id']}: revision {revision}, action {deployment.get('action')!r}, "
         f"answered {answered:.1f} s after the command started")
@@ -303,14 +303,14 @@ def deploy(_: argparse.Namespace) -> None:
         pods = value["items"]
         last_pods[:] = pods
         for pod in pods:
-            seen.setdefault(str(pod.get("status")), time.monotonic() - started)
+            seen.setdefault(str(pod.get("state")), time.monotonic() - started)
         if len(pods) != 1:
             return f"{len(pods)} pods, expected 1"
         pod = pods[0]
-        if pod.get("kind") != "app" or pod.get("machine_id") != state["machine"]:
-            return f"pod {pod.get('id')} is {pod.get('kind')!r} on machine {pod.get('machine_id')!r}, expected app on {state['machine']}"
-        if pod.get("status") != "ready" or pod.get("ready") is not True:
-            return f"pod status {pod.get('status')!r}" + (f": {pod['message']}" if pod.get("message") else "")
+        if pod.get("app_id") != APP_ID or pod.get("slot") != 0 or pod.get("machine_id") != state["machine"]:
+            return f"pod {pod.get('id')} belongs to {pod.get('app_id')!r} slot {pod.get('slot')!r} on machine {pod.get('machine_id')!r}, expected app on {state['machine']}"
+        if pod.get("state") != "ready" or pod.get("ready") is not True:
+            return f"pod status {pod.get('state')!r}" + (f": {pod['message']}" if pod.get("message") else "")
         return None
 
     at = poll("the pod to be ready", started + READY_LIMIT, probe_pod)

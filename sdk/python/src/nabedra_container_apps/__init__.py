@@ -1,10 +1,10 @@
-"""Nabedra Container Apps Python SDK (1.1.0).
+"""Nabedra Container Apps Python SDK (1.2.0).
 
-Declares apps and administers a cluster through the admin API v2 over HTTPS with one endpoint
+Declares apps and administers a cluster through the admin API v3 over HTTPS with one endpoint
 and one ``nca_v1`` API key. Standard library only; importing it does no I/O.
 """
 
-from . import webhook
+from . import aws, webhook
 from ._units import JSON, Duration, JSONValue, Size, Timeout
 from ._version import __version__
 from .cluster import Cluster
@@ -13,12 +13,10 @@ from .errors import (
     ConflictError,
     ContainerAppsError,
     CursorExpiredError,
-    DeploymentFailedError,
-    DeploymentStoppedError,
+    DeploymentError,
     ForbiddenError,
     NotFoundError,
-    SupersededError,
-    TimeoutError,
+    WaitTimeoutError,
     TransportError,
     UnavailableError,
     UnknownOutcomeError,
@@ -33,6 +31,7 @@ __all__ = [
     "Watch",
     "Event",
     "webhook",
+    "aws",
     # type aliases
     "Duration",
     "Timeout",
@@ -49,22 +48,16 @@ __all__ = [
     "UnavailableError",
     "TransportError",
     "UnknownOutcomeError",
-    "TimeoutError",
-    "DeploymentFailedError",
-    "SupersededError",
-    "DeploymentStoppedError",
+    "WaitTimeoutError",
+    "DeploymentError",
     "CursorExpiredError",
 ]
 
-# ── specs and results (P14a; edit only this block) ─────────────────────────────────────────
 from .specs import (  # noqa: E402
     App,
     Autoscale,
-    Connection,
-    Cron,
-    Handler,
+    Job,
     Metric,
-    PodSpec,
     Price,
     PriceSheet,
     Route,
@@ -79,7 +72,7 @@ from .status import (  # noqa: E402
     ClusterResources,
     ClusterStatus,
     CostRow,
-    CronRun,
+    JobRun,
     Delivery,
     DeploymentAction,
     DeploymentState,
@@ -95,6 +88,7 @@ from .status import (  # noqa: E402
     Revision,
     RunState,
     SecretInfo,
+    Source,
     Token,
     TokenScope,
     UsageRow,
@@ -104,14 +98,11 @@ from .status import (  # noqa: E402
 __all__ += [
     # declarations
     "App",
-    "PodSpec",
     "Autoscale",
     "Metric",
     "Route",
-    "Handler",
     "Volume",
-    "Connection",
-    "Cron",
+    "Job",
     "Webhook",
     "Secret",
     "PriceSheet",
@@ -127,9 +118,10 @@ __all__ += [
     "Pod",
     "Machine",
     "VolumeStatus",
-    "CronRun",
+    "JobRun",
     "Delivery",
     "SecretInfo",
+    "Source",
     "RegistryInfo",
     "Token",
     "UsageRow",
@@ -145,14 +137,10 @@ __all__ += [
     "DeploymentState",
     "TokenScope",
 ]
-# ── end of specs and results ───────────────────────────────────────────────────────────────
 
-# ── deployments and collections (P14b) ─────────────────────────────────────────────────────
 from ._apps import AppCollection  # noqa: E402
-from ._connections import ConnectionCollection  # noqa: E402
-from ._crons import CronCollection, CronRunCollection  # noqa: E402
-from ._deployment import Deployment  # noqa: E402
-from ._images import ImageCollection  # noqa: E402
+from ._jobs import JobCollection, JobRunCollection  # noqa: E402
+from ._deployment import Deployment, Preview  # noqa: E402
 from ._machines import MachineCollection  # noqa: E402
 from ._prices import PriceCollection  # noqa: E402
 from ._registries import RegistryCollection  # noqa: E402
@@ -164,19 +152,17 @@ from ._webhooks import WebhookCollection  # noqa: E402
 
 __all__ += [
     "Deployment",
+    "Preview",
     # collections (obtained from Cluster, named for type annotations)
     "AppCollection",
     "MachineCollection",
     "SecretCollection",
     "RegistryCollection",
-    "ImageCollection",
-    "ConnectionCollection",
     "VolumeCollection",
-    "CronCollection",
-    "CronRunCollection",
+    "JobCollection",
+    "JobRunCollection",
     "TokenCollection",
     "UsageCollection",
     "PriceCollection",
     "WebhookCollection",
 ]
-# ── end of deployments and collections ─────────────────────────────────────────────────────

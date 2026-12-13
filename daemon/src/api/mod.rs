@@ -3,7 +3,7 @@
 //! Architecture ("api forwards to the Raft leader").
 //!
 //! One `axum` router per listener:
-//! - [`admin_router`]: `/v2/...` (1.1.0, [`v2`]) on TLS 7400 (bearer) and on
+//! - [`admin_router`]: `/v3/...` (1.1.0, [`v2`]) on TLS 7400 (bearer) and on
 //!   `/run/nca/nca.sock` (local root, `Principal::Local`); `/v1/...` is the 1.0.0 API with
 //!   the `legacy-v1` feature and `410 incompatible_api` without it.
 //! - [`peer_router`]: `/peer/v1/...` on TLS 7400 with a cluster client certificate:
@@ -72,7 +72,7 @@ pub struct ForwardRequest {
     pub idempotency: Option<IdempotencyKey>,
 }
 
-/// The admin routes: `/v2/...`, plus `/v1/...` (the 1.0.0 API with `legacy-v1`, else a
+/// The admin routes: `/v3/...`, plus `/v1/...` (the 1.0.0 API with `legacy-v1`, else a
 /// `410 incompatible_api` for every `/v1` path). Also nested under `/peer/v1/admin` for
 /// relays.
 pub fn admin_routes(ctx: ApiContext) -> axum::Router {
@@ -84,7 +84,7 @@ pub fn admin_routes(ctx: ApiContext) -> axum::Router {
     routes
 }
 
-/// `/v2/...` and `/v1/...` on the Unix socket.
+/// `/v3/...` and `/v1/...` on the Unix socket.
 pub fn admin_router(ctx: ApiContext) -> axum::Router {
     outer_layers(admin_routes(ctx.clone()).fallback(http::fallback), ctx)
 }
@@ -149,7 +149,7 @@ const WORKER_TLS: &str = "this machine is a worker: it serves no admin API; call
 /// worker holds no cluster state to check one against); anything else is `404`.
 async fn worker_tls_fallback(uri: axum::http::Uri) -> http::ApiError {
     let path = uri.path();
-    if path == "/v2" || path.starts_with("/v2/") || path.starts_with("/v2:") {
+    if path == "/v3" || path.starts_with("/v3/") || path.starts_with("/v3:") {
         http::ApiError(crate::Error::forbidden(WORKER_TLS))
     } else {
         http::fallback().await

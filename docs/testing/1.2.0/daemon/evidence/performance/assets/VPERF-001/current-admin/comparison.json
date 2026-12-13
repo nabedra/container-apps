@@ -1,0 +1,653 @@
+{
+  "arms": {
+    "1.1": [
+      {
+        "errors": [],
+        "name": "pair-1-1.1",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 3504897,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 2924777,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 2741229,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 1901874,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 20408360,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 33359401,
+            "samples": 100,
+            "successes": 100
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 14777873,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      },
+      {
+        "errors": [],
+        "name": "pair-2-1.1",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 8538640,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 3055311,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 3615232,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 1855112,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 18569047,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 20098495,
+            "samples": 100,
+            "successes": 100
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 14273429,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      },
+      {
+        "errors": [],
+        "name": "pair-3-1.1",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 4817644,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 3347719,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 3908142,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 1859000,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 20154994,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 19983722,
+            "samples": 100,
+            "successes": 100
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 21191205,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      },
+      {
+        "errors": [],
+        "name": "pair-4-1.1",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 6883437,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 3799970,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 7271995,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 2182301,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 17890164,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 18626728,
+            "samples": 100,
+            "successes": 100
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 17412594,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      },
+      {
+        "errors": [],
+        "name": "pair-5-1.1",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 3807135,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 3299286,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 1937593,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 1955959,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 33958989,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 18056759,
+            "samples": 100,
+            "successes": 100
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 20312523,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      }
+    ],
+    "1.2": [
+      {
+        "errors": [],
+        "name": "pair-1-1.2",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 3468366,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 2848878,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 7134915,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 1935018,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 19264064,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 17997311,
+            "samples": 100,
+            "successes": 100
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 19290596,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      },
+      {
+        "errors": [],
+        "name": "pair-2-1.2",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 4938067,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 2874289,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 1825055,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 1894199,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 18110283,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 19276874,
+            "samples": 100,
+            "successes": 100
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 16893342,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      },
+      {
+        "errors": [],
+        "name": "pair-3-1.2",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 3441703,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 6868779,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 2527442,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 4023638,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 21733290,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 15442438,
+            "samples": 100,
+            "successes": 100
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 18416349,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      },
+      {
+        "errors": [],
+        "name": "pair-4-1.2",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 9136105,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 6623229,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 1768013,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 5556443,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 18464852,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 18413524,
+            "samples": 100,
+            "successes": 100
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 16312621,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      },
+      {
+        "errors": [],
+        "name": "pair-5-1.2",
+        "series": {
+          "admin_app_follower": {
+            "complete": true,
+            "p95_ns": 3712133,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_app_leader": {
+            "complete": true,
+            "p95_ns": 3611675,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_follower": {
+            "complete": true,
+            "p95_ns": 2526349,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_status_leader": {
+            "complete": true,
+            "p95_ns": 3001857,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_follower": {
+            "complete": true,
+            "p95_ns": 20180704,
+            "samples": 100,
+            "successes": 100
+          },
+          "admin_write_leader": {
+            "complete": true,
+            "p95_ns": 18018755,
+            "samples": 100,
+            "successes": 100
+          },
+          "sdk_deploy_10": {
+            "complete": true,
+            "p95_ns": 22005890,
+            "samples": 20,
+            "successes": 20
+          }
+        }
+      }
+    ]
+  },
+  "comparisons": {
+    "admin_app_follower": {
+      "baseline_p95_median_ns": 4817644,
+      "baseline_run_p95_ns": [
+        3504897,
+        8538640,
+        4817644,
+        6883437,
+        3807135
+      ],
+      "candidate_p95_median_ns": 3712133,
+      "candidate_run_p95_ns": [
+        3468366,
+        4938067,
+        3441703,
+        9136105,
+        3712133
+      ],
+      "passed": true,
+      "ratio": 0.7705287065627929
+    },
+    "admin_app_leader": {
+      "baseline_p95_median_ns": 3299286,
+      "baseline_run_p95_ns": [
+        2924777,
+        3055311,
+        3347719,
+        3799970,
+        3299286
+      ],
+      "candidate_p95_median_ns": 3611675,
+      "candidate_run_p95_ns": [
+        2848878,
+        2874289,
+        6868779,
+        6623229,
+        3611675
+      ],
+      "passed": true,
+      "ratio": 1.0946838194688184
+    },
+    "admin_status_follower": {
+      "baseline_p95_median_ns": 3615232,
+      "baseline_run_p95_ns": [
+        2741229,
+        3615232,
+        3908142,
+        7271995,
+        1937593
+      ],
+      "candidate_p95_median_ns": 2526349,
+      "candidate_run_p95_ns": [
+        7134915,
+        1825055,
+        2527442,
+        1768013,
+        2526349
+      ],
+      "passed": true,
+      "ratio": 0.6988068815500638
+    },
+    "admin_status_leader": {
+      "baseline_p95_median_ns": 1901874,
+      "baseline_run_p95_ns": [
+        1901874,
+        1855112,
+        1859000,
+        2182301,
+        1955959
+      ],
+      "candidate_p95_median_ns": 3001857,
+      "candidate_run_p95_ns": [
+        1935018,
+        1894199,
+        4023638,
+        5556443,
+        3001857
+      ],
+      "passed": false,
+      "ratio": 1.5783679675940678
+    },
+    "admin_write_follower": {
+      "baseline_p95_median_ns": 20154994,
+      "baseline_run_p95_ns": [
+        20408360,
+        18569047,
+        20154994,
+        17890164,
+        33958989
+      ],
+      "candidate_p95_median_ns": 19264064,
+      "candidate_run_p95_ns": [
+        19264064,
+        18110283,
+        21733290,
+        18464852,
+        20180704
+      ],
+      "passed": true,
+      "ratio": 0.9557960672178816
+    },
+    "admin_write_leader": {
+      "baseline_p95_median_ns": 19983722,
+      "baseline_run_p95_ns": [
+        33359401,
+        20098495,
+        19983722,
+        18626728,
+        18056759
+      ],
+      "candidate_p95_median_ns": 18018755,
+      "candidate_run_p95_ns": [
+        17997311,
+        19276874,
+        15442438,
+        18413524,
+        18018755
+      ],
+      "passed": true,
+      "ratio": 0.9016716205319509
+    },
+    "sdk_deploy_10": {
+      "baseline_p95_median_ns": 17412594,
+      "baseline_run_p95_ns": [
+        14777873,
+        14273429,
+        21191205,
+        17412594,
+        20312523
+      ],
+      "candidate_p95_median_ns": 18416349,
+      "candidate_run_p95_ns": [
+        19290596,
+        16893342,
+        18416349,
+        16312621,
+        22005890
+      ],
+      "passed": true,
+      "ratio": 1.0576453456618813
+    }
+  },
+  "complete": true,
+  "control": {
+    "injected": {
+      "baseline_p95_median_ns": 1901874,
+      "candidate_p95_median_ns": 2377342.5,
+      "passed": false,
+      "ratio": 1.25
+    },
+    "passed": true,
+    "series": "admin_status_leader",
+    "unchanged": {
+      "baseline_p95_median_ns": 1901874,
+      "candidate_p95_median_ns": 1901874,
+      "passed": true,
+      "ratio": 1.0
+    }
+  },
+  "passed": false,
+  "stages": [
+    "admin",
+    "sdk"
+  ],
+  "threshold": 1.1
+}

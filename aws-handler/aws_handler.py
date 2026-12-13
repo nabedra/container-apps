@@ -1,4 +1,4 @@
-"""Reference AWS handler for Nabedra Container Apps (v2.md §15).
+"""Reference AWS handler for Nabedra Container Apps (admin API v3).
 
 One run handles one event, read from ``NCA_EVENT``, with the per-run key in ``NCA_API_KEY``:
 
@@ -6,12 +6,12 @@ One run handles one event, read from ``NCA_EVENT``, with the per-run key in ``NC
   bootstrap as user data).
 - ``machine.idle``: drains the machine, terminates its instance and removes it.
 - ``volume.*``: creates, attaches, detaches, resizes and deletes EBS volumes (persistent) and
-  EFS access points (shared), and answers with ``volumes.ready()`` and the other verbs.
+  EFS access points (shared), and answers with ``volumes.done(request_id)`` or ``volumes.failed(request_id)``.
 
 Exit 0 means the event is handled (also when there was deliberately nothing to do); any other
-exit makes the cluster run it again, so every step is idempotent: resources carry the tags
-``nca-cluster``, ``nca-event`` and ``nca-volume`` and are looked up before anything is
-created, and EC2 requests carry a ``ClientToken`` made from the cluster and event ids.
+exit asks the cluster to retry. Check provider tags before provisioning. EC2 launch
+tokens include the shortage, fleet size and count. Storage tokens use the stable
+request id. Both are scoped to this cluster.
 
 Configuration (environment):
 
@@ -27,6 +27,8 @@ pods only) or the usual boto3 environment.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 import os
 import sys
@@ -78,9 +80,10 @@ def tags(**items: str) -> list[dict[str, str]]:
     return [{"Key": key.replace("_", "-"), "Value": value} for key, value in items.items()]
 
 
-def token(cluster_id: str, event_id: int, what: str = "") -> str:
+def token(cluster_id: str, event_id: int | str, what: str = "") -> str:
     """An idempotency token (EC2 allows 64 ASCII characters)."""
-    return f"nca-{cluster_id}-{event_id}{what}"[:64]
+    raw = json.dumps([cluster_id, str(event_id), what], separators=(",", ":"))
+    return hashlib.sha256(raw.encode()).hexdigest()
 
 
 class Config:
@@ -90,6 +93,11 @@ class Config:
         self.max_machines = int(env.get("MAX_MACHINES", "10"))
         self.instance_types = [t.strip() for t in env.get("INSTANCE_TYPES", "t3.large").split(",") if t.strip()]
         self.subnets = [s.strip() for s in env.get("SUBNETS", "").split(",") if s.strip()]
+        self.subnet_zones = json.loads(env.get("SUBNET_ZONES", "{}"))
+        if self.subnet_zones and sorted(self.subnet_zones.values()) != sorted(self.subnets):
+            raise ValueError("SUBNET_ZONES must identify every configured subnet exactly once")
+        if not 0 <= self.min_machines <= self.max_machines or self.max_machines == 0:
+            raise ValueError("invalid MIN_MACHINES or MAX_MACHINES")
         self.launch_template = env.get("LAUNCH_TEMPLATE", "").strip()
         self.efs = env.get("EFS", "").strip()
 
@@ -97,12 +105,17 @@ class Config:
 class Handler:
     def __init__(self, event: Event, cluster: Cluster, config: Config, session: Any = None) -> None:
         session = session or boto3.session.Session()
+        self.deadline = time.monotonic() + int(os.environ.get("NCA_ATTEMPT_TIMEOUT_MS", "900000")) / 1000
         self.event = event
         self.cluster = cluster
         self.config = config
         self.ec2 = session.client("ec2")
         self.efs_client = session.client("efs") if config.efs else None
         self.region = session.region_name or "us-east-1"
+
+    def require_time(self, seconds: int) -> None:
+        if self.deadline - time.monotonic() < seconds:
+            raise RuntimeError(f"attempt needs at least {seconds} seconds for this operation")
 
     def run(self) -> None:
         kind = self.event.type
@@ -117,14 +130,26 @@ class Handler:
 
     # ── capacity ───────────────────────────────────────────────────────────────────────────
 
-    def launched_for_event(self) -> list[str]:
-        """Instances already launched for this event (a run done before, then redelivered)."""
+    def fleet(self) -> tuple[int, int, bool]:
+        """Count each enrolled worker and each outstanding launch only once."""
+        workers = [m for m in self.cluster.machines.list() if m.role == "worker"]
+        enrolled = {m.instance_id for m in workers if m.instance_id}
+        outstanding = 0
+        repeated = False
         pages = self.ec2.get_paginator("describe_instances").paginate(Filters=[
             {"Name": "tag:nca-cluster", "Values": [self.event.cluster_id]},
-            {"Name": "tag:nca-event", "Values": [str(self.event.id)]},
+            {"Name": "tag-key", "Values": ["nca-shortage"]},
             {"Name": "instance-state-name", "Values": ["pending", "running", "stopping", "stopped"]},
         ])
-        return [i["InstanceId"] for page in pages for r in page["Reservations"] for i in r["Instances"]]
+        for page in pages:
+            for reservation in page["Reservations"]:
+                for instance in reservation["Instances"]:
+                    labels = {t["Key"]: t["Value"] for t in instance.get("Tags", [])}
+                    if labels.get("nca-event") == str(self.event.id):
+                        repeated = True
+                    if instance["InstanceId"] not in enrolled:
+                        outstanding += 1
+        return len(workers), outstanding, repeated
 
     def instance_types(self, architectures: list[str]) -> list[tuple[str, float, float]]:
         """(type, approx. allocatable cores, approx. allocatable bytes), smallest first, of the
@@ -146,6 +171,8 @@ class Handler:
             return None
         answer = self.ec2.describe_subnets(SubnetIds=self.config.subnets)
         by_zone = {s["AvailabilityZone"]: s["SubnetId"] for s in answer["Subnets"]}
+        if self.config.subnet_zones and self.config.subnet_zones != by_zone:
+            raise ValueError("configured subnet zones do not match EC2")
         if zone and zone in by_zone:
             return by_zone[zone]
         if required:
@@ -154,16 +181,20 @@ class Handler:
 
     def capacity_needed(self) -> None:
         d = self.event.data
-        if d.get("joining", 0) > 0:
-            log(f"event {self.event.id}: {d['joining']} machine(s) still joining; nothing to do")
+        # A launch template does not by itself guarantee labels or devices.
+        labels = {"nca-launched-by": "aws-handler"}
+        if any(labels.get(k) != v for k, v in (d.get("requires") or {}).items()):
+            log(f"event {self.event.id}: unsupported required machine labels")
             return
-        room = self.config.max_machines - int(d.get("machines", 0))
+        workers, outstanding, repeated = self.fleet()
+        if repeated:
+            log(f"event {self.event.id}: launch already recorded")
+            return
+        joining = max(outstanding, int(d.get("joining", 0)))
+        observed = int(d.get("machines", workers))
+        room = self.config.max_machines - max(observed, workers) - joining
         if room <= 0:
-            log(f"event {self.event.id}: already at MAX_MACHINES={self.config.max_machines}")
-            return
-        done = self.launched_for_event()
-        if done:
-            log(f"event {self.event.id}: already launched {', '.join(done)}")
+            log(f"event {self.event.id}: at machine limit including pending joins")
             return
         largest, requested = d.get("largest_pod") or {}, d.get("requested") or {}
         fits = [t for t in self.instance_types(d.get("architectures") or [])
@@ -174,15 +205,20 @@ class Handler:
         itype, cores, memory = fits[0]
         count = max(1, math.ceil(float(requested.get("cpu", 0)) / cores),
                     math.ceil(bytes_of(requested.get("memory")) / memory))
-        count = min(room, count)
+        count = min(room, count - joining - max(0, workers - observed))
+        if count <= 0:
+            log(f"event {self.event.id}: outstanding launches cover this request")
+            return
         zone = d.get("required_zone") or d.get("preferred_zone")
         subnet = self.subnet_for(zone, required=bool(d.get("required_zone")))
         if d.get("required_zone") and self.config.subnets and subnet is None:
             log(f"event {self.event.id}: no configured subnet in required zone {zone}")
             return
-        invite = self.cluster.machines.invite(max_uses=count, labels={"nca-launched-by": "aws-handler"})
+        self.require_time(60)
+        invite = self.cluster.machines.invite(max_uses=count, labels=labels)
         request: dict[str, Any] = {
-            "ClientToken": token(self.event.cluster_id, self.event.id),
+            "ClientToken": token(self.event.cluster_id, d["shortage_id"],
+                                 f"/{workers + joining}/{count}"),
             "InstanceType": itype,
             "MinCount": count,
             "MaxCount": count,
@@ -217,12 +253,23 @@ class Handler:
             log(f"event {self.event.id}: keeping {machine}: its instance was not launched by this handler")
             return
         try:
+            # Several idle notifications can carry the same pre-drain count.
+            # Recheck the live floor without granting access to other machines.
+            status = self.cluster.machines.drain_status(machine)
+            if status["worker_count"] <= self.config.min_machines:
+                log(f"event {self.event.id}: worker minimum reached before drain")
+                return
+            self.require_time(660)
             self.cluster.machines.drain(machine, timeout="10m")
+            if self.cluster.machines.drain_status(machine)["worker_count"] <= self.config.min_machines:
+                log(f"event {self.event.id}: worker minimum reached during drain, keeping instance")
+                return
         except nca_errors.NotFoundError:
-            pass  # removed by an earlier run of this event
-        except (nca_errors.ConflictError, nca_errors.TimeoutError) as e:
+            return  # the worker no longer belongs to this cluster
+        except (nca_errors.ConflictError, nca_errors.WaitTimeoutError) as e:
             log(f"event {self.event.id}: keeping {machine}: {e}")
             return
+        self.require_time(30)
         self.ec2.terminate_instances(InstanceIds=[instance])
         self.cluster.machines.remove(machine)
         log(f"event {self.event.id}: drained {machine}, terminated {instance} and removed it")
@@ -236,7 +283,8 @@ class Handler:
             raise
         for r in answer["Reservations"]:
             for i in r["Instances"]:
-                if {"Key": "nca-cluster", "Value": self.event.cluster_id} in i.get("Tags", []):
+                labels = {t["Key"]: t["Value"] for t in i.get("Tags", [])}
+                if labels.get("nca-cluster") == self.event.cluster_id and labels.get("nca-shortage"):
                     return True
         return False
 
@@ -246,6 +294,9 @@ class Handler:
         d = self.event.data
         volume_id = d["volume_id"]
         verb = self.event.type.removeprefix("volume.")
+        if not d.get("request_id"):
+            raise ValueError("volume operation requires a request_id")
+        self.require_time(330)
         shared = d.get("type") == "shared"
         try:
             if shared:
@@ -258,7 +309,7 @@ class Handler:
                 raise
             message = f"{verb} failed: {code}: {e.response['Error'].get('Message', '')}".strip()
             log(f"event {self.event.id}: volume {volume_id}: {message}")
-            self.cluster.volumes.failed(volume_id, message[:1000])
+            self.cluster.volumes.failed(d["request_id"], message[:1000])
 
     def find_volume(self, volume_id: str) -> dict[str, Any] | None:
         answer = self.ec2.describe_volumes(Filters=[
@@ -266,6 +317,8 @@ class Handler:
             {"Name": "tag:nca-volume", "Values": [volume_id]},
         ])
         live = [v for v in answer["Volumes"] if v["State"] not in ("deleting", "deleted", "error")]
+        if len(live) > 1:
+            raise RuntimeError("ambiguous disk ownership")
         return live[0] if live else None
 
     def describe(self, ebs_id: str) -> dict[str, Any] | None:
@@ -306,27 +359,27 @@ class Handler:
             vol = self.find_volume(volume_id)
             if vol is None:
                 vol = self.ec2.create_volume(
-                    ClientToken=token(self.event.cluster_id, self.event.id),
+                    ClientToken=token(self.event.cluster_id, d["request_id"]),
                     AvailabilityZone=d["zone"],
                     Size=gib_up(d.get("size")),
                     VolumeType="gp3",
                     TagSpecifications=[{"ResourceType": "volume", "Tags": tags(
                         nca_cluster=self.event.cluster_id, nca_volume=volume_id,
-                        nca_app=d["app_id"], nca_name=d["name"], nca_event=str(self.event.id))}],
+                        nca_app=d["app_id"], nca_name=d["name"], nca_request=d["request_id"])}],
                 )
                 log(f"event {self.event.id}: created {vol['VolumeId']} for volume {volume_id}")
                 self.ec2.get_waiter("volume_available").wait(VolumeIds=[vol["VolumeId"]], WaiterConfig=WAIT)
             self.attach(vol["VolumeId"], d["instance_id"])
-            self.cluster.volumes.ready(volume_id, external_id=vol["VolumeId"])
+            self.cluster.volumes.done(d["request_id"], external_id=vol["VolumeId"])
         elif verb == "attach":
             self.attach(d["external_id"], d["instance_id"])
-            self.cluster.volumes.ready(volume_id, external_id=d["external_id"])
+            self.cluster.volumes.done(d["request_id"], external_id=d["external_id"])
         elif verb == "detach":
             self.detach(d["external_id"], d.get("instance_id"), bool(d.get("force")))
-            self.cluster.volumes.detached(volume_id)
+            self.cluster.volumes.done(d["request_id"])
         elif verb == "resize":
             self.resize(d["external_id"], gib_up(d.get("size")))
-            self.cluster.volumes.resized(volume_id)
+            self.cluster.volumes.done(d["request_id"])
         elif verb == "delete":
             if d.get("external_id"):
                 self.detach(d["external_id"], None, True)
@@ -335,7 +388,7 @@ class Handler:
                 except ClientError as e:
                     if e.response["Error"]["Code"] != "InvalidVolume.NotFound":
                         raise
-            self.cluster.volumes.deleted(volume_id)
+            self.cluster.volumes.done(d["request_id"])
         else:
             log(f"event {self.event.id}: unknown volume request {verb}")
 
@@ -366,19 +419,19 @@ class Handler:
         volume_id = d["volume_id"]
         if verb in ("attach", "detach", "resize"):
             # Shared volumes are not attached to machines and have no size to grow.
-            {"attach": lambda: self.cluster.volumes.ready(volume_id, external_id=d["external_id"],
+            {"attach": lambda: self.cluster.volumes.done(d["request_id"], external_id=d["external_id"],
                                                           nfs=self.nfs(d)),
-             "detach": lambda: self.cluster.volumes.detached(volume_id),
-             "resize": lambda: self.cluster.volumes.resized(volume_id)}[verb]()
+             "detach": lambda: self.cluster.volumes.done(d["request_id"]),
+             "resize": lambda: self.cluster.volumes.done(d["request_id"])}[verb]()
             return
         if self.efs_client is None:
-            self.cluster.volumes.failed(volume_id, "the AWS handler has no EFS file system configured")
+            self.cluster.volumes.failed(d["request_id"], "the AWS handler has no EFS file system configured")
             return
         if verb == "create":
             point = self.find_access_point(volume_id)
             if point is None:
                 point = self.efs_client.create_access_point(
-                    ClientToken=token(self.event.cluster_id, self.event.id),
+                    ClientToken=token(self.event.cluster_id, d["request_id"]),
                     FileSystemId=self.config.efs,
                     RootDirectory={"Path": self.path(d), "CreationInfo": {
                         "OwnerUid": 0, "OwnerGid": 0, "Permissions": "0777"}},
@@ -386,7 +439,7 @@ class Handler:
                               nca_app=d["app_id"], nca_name=d["name"]),
                 )
                 log(f"event {self.event.id}: created {point['AccessPointId']} for volume {volume_id}")
-            self.cluster.volumes.ready(volume_id, external_id=point["AccessPointId"], nfs=self.nfs(d))
+            self.cluster.volumes.done(d["request_id"], external_id=point["AccessPointId"], nfs=self.nfs(d))
         elif verb == "delete":
             if d.get("external_id"):
                 try:
@@ -394,19 +447,20 @@ class Handler:
                 except ClientError as e:
                     if e.response["Error"]["Code"] != "AccessPointNotFound":
                         raise
-            self.cluster.volumes.deleted(volume_id)
+            self.cluster.volumes.done(d["request_id"])
 
     def find_access_point(self, volume_id: str) -> dict[str, Any] | None:
         pages = self.efs_client.get_paginator("describe_access_points").paginate(FileSystemId=self.config.efs)
         for page in pages:
             for point in page["AccessPoints"]:
-                if {"Key": "nca-volume", "Value": volume_id} in point.get("Tags", []) and \
+                if {"Key": "nca-cluster", "Value": self.event.cluster_id} in point.get("Tags", []) and \
+                        {"Key": "nca-volume", "Value": volume_id} in point.get("Tags", []) and \
                         point.get("LifeCycleState") not in ("deleting", "deleted"):
                     return point
         return None
 
     def path(self, d: dict[str, Any]) -> str:
-        return f"/nca/{d['app_id']}/{d['name']}"
+        return f"/nca/{self.event.cluster_id}/{d['volume_id']}"
 
     def nfs(self, d: dict[str, Any]) -> str:
         return f"{self.config.efs}.efs.{self.region}.amazonaws.com:{self.path(d)}"

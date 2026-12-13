@@ -9,9 +9,9 @@ pub mod validate; // P2, P4, P5, P10 (one file each)
 pub mod wire; // P0
 
 /// The admin API version (v2.md §2).
-pub const API_VERSION: u32 = 2;
+pub const API_VERSION: u32 = 3;
 /// The same, as the `X-NCA-API-Version` header value.
-pub const API_VERSION_STR: &str = "2";
+pub const API_VERSION_STR: &str = "3";
 
 /// Request and response header naming the admin API version (v2.md §2).
 pub const API_VERSION_HEADER: &str = "x-nca-api-version";
@@ -23,7 +23,7 @@ pub const DAEMON_VERSION_HEADER: &str = "x-nca-daemon-version";
 pub const EVENT_CURSOR_HEADER: &str = "x-nca-event-cursor";
 
 /// The `/v1` answer of a build without `legacy-v1` (v2.md §2).
-pub const V1_REMOVED: &str = "admin API v1 was removed in nca 1.1.0; use a client for API v2 (nabedra-container-apps >= 1.1.0)";
+pub const V1_REMOVED: &str = "admin API v1 was removed in nca 1.1.0; use a client for API v3 (nabedra-container-apps >= 1.2.0)";
 
 /// `major.minor` of a `x.y.z[-pre]` version string.
 fn major_minor(v: &str) -> Option<(u64, u64)> {

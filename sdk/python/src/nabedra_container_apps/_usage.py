@@ -1,4 +1,4 @@
-"""``cluster.usage`` (plan: ``cluster/usage.md``; wire: ``docs/api/v2.md`` §11.12)."""
+"""``cluster.usage`` (plan: ``cluster/usage.md``; wire: ``docs/api/v3.md`` §11.12)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from .status import CostRow, UsageRow
 
 __all__ = ["UsageCollection"]
 
-_GROUP_KEYS = ("kind", "app_id", "cron", "volume", "machine_id", "instance_type")
+_GROUP_KEYS = ("kind", "app_id", "job_id", "volume", "machine_id", "instance_type")
 _LABEL_GROUP = re.compile(r"(?:label|machine_label):[a-z0-9](?:[a-z0-9._-]{0,61}[a-z0-9])?")
 
 
@@ -84,7 +84,7 @@ class UsageCollection:
         query += label_query(labels)
         if check_flag(daily, "daily"):
             query.append(("daily", True))
-        items = self._transport.paginate("/v2/usage", query=query)
+        items = self._transport.paginate("/v3/usage", query=query)
         return items_of(items, lambda item, path: UsageRow._from_wire(item, path=path))
 
     def costs(
@@ -116,7 +116,7 @@ class UsageCollection:
         token: str | None = None
         while True:
             query: builtins.list[tuple[str, QueryValue]] = [] if token is None else [("page_token", token)]
-            page = object_of(self._transport.request("POST", "/v2/usage:costs", body, query=query), "cost list")
+            page = object_of(self._transport.request("POST", "/v3/usage:costs", body, query=query), "cost list")
             items = page.get("items")
             if not isinstance(items, builtins.list):
                 raise malformed("cost list", "items is missing or not a list", "items")

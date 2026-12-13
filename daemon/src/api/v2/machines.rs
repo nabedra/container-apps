@@ -105,6 +105,8 @@ fn resources_dto(r: &MachineResources) -> wire::ClusterResources {
         capacity: quantity(&r.capacity),
         allocatable: quantity(&r.allocatable),
         allocated: quantity(&r.allocated),
+        responder_reserved: quantity(&r.responder_reserved),
+        responder_allocated: quantity(&r.responder_allocated),
         available: wire::Quantity {
             cpu: cores(cpu),
             memory: bytes(memory),
@@ -239,11 +241,11 @@ fn label_filter(r: &Req) -> crate::Result<Vec<(String, String)>> {
 
 fn status_filter(r: &Req) -> crate::Result<Option<wire::MachineStatus>> {
     r.query
-        .get("status")
+        .get("state")
         .map(|s| {
             serde_json::from_value(serde_json::Value::String(s.clone())).map_err(|_| {
                 Error::invalid(format!(
-                    "status must be one of joining, active, suspect, unreachable, draining, \
+                    "state must be one of joining, active, suspect, unreachable, draining, \
                      left; got {s:?}"
                 ))
             })
@@ -359,6 +361,8 @@ pub async fn cluster_resources(r: Req) -> ApiResult {
         crate::types::Quantity::default(),
     );
     let mut avail = (0i128, 0i128, 0i128);
+    let mut reserved = crate::types::Quantity::default();
+    let mut responders = crate::types::Quantity::default();
     let add = |a: &mut crate::types::Quantity, b: &crate::types::Quantity| {
         a.cpu_milli = a.cpu_milli.saturating_add(b.cpu_milli);
         a.memory_bytes = a.memory_bytes.saturating_add(b.memory_bytes);
@@ -371,6 +375,8 @@ pub async fn cluster_resources(r: Req) -> ApiResult {
         add(&mut cap, &res.capacity);
         add(&mut alloc, &res.allocatable);
         add(&mut used, &res.allocated);
+        add(&mut reserved, &res.responder_reserved);
+        add(&mut responders, &res.responder_allocated);
         let (c, mem, d) = res.available();
         avail = (avail.0 + c, avail.1 + mem, avail.2 + d);
     }
@@ -378,6 +384,8 @@ pub async fn cluster_resources(r: Req) -> ApiResult {
         capacity: quantity(&cap),
         allocatable: quantity(&alloc),
         allocated: quantity(&used),
+        responder_reserved: quantity(&reserved),
+        responder_allocated: quantity(&responders),
         available: wire::Quantity {
             cpu: cores(avail.0),
             memory: bytes(avail.1),
@@ -602,10 +610,13 @@ async fn drain(r: Req) -> ApiResult {
         .map(|t| now_ms().saturating_add(i64::try_from(t).unwrap_or(i64::MAX)));
     propose(
         cluster,
-        Command::StartDrain {
-            machine: id,
-            deadline,
-        },
+        super::tokens::guard_infrastructure(
+            &r,
+            Command::StartDrain {
+                machine: id,
+                deadline,
+            },
+        ),
         key(&r)?,
     )
     .await?;
@@ -683,7 +694,12 @@ pub async fn remove(r: Req) -> ApiResult {
         ))
         .into());
     };
-    propose(cluster, command, key(&r)?).await?;
+    propose(
+        cluster,
+        super::tokens::guard_infrastructure(&r, command),
+        key(&r)?,
+    )
+    .await?;
     http::ok(&serde_json::json!({"removed": true}))
 }
 
@@ -742,10 +758,63 @@ pub async fn drain_status(r: Req) -> ApiResult {
     super::deploy::read_barrier(&r).await?;
     let id = machine_id(&r)?;
     let reader = state.clone();
-    let (m, episode) =
-        blocking(move || Ok((reader.machine(id)?, reader.drain_episode(id)?))).await?;
-    if m.is_none() {
-        return Err(not_found(id).into());
+    let (m, episode, workers) = blocking(move || {
+        Ok((
+            reader.machine(id)?,
+            reader.drain_episode(id)?,
+            reader.current_worker_count()?,
+        ))
+    })
+    .await?;
+    let m = m.ok_or_else(|| not_found(id))?;
+    let mut dto = serde_json::to_value(drain_dto(id, episode.as_ref())).map_err(Error::internal)?;
+    let remaining = if episode.as_ref().is_some_and(|e| e.state == RUNNING) {
+        termination_remaining(&r, &m).await
+    } else {
+        Some(0)
+    };
+    dto["worker_count"] = serde_json::json!(workers);
+    dto["termination_remaining_ms"] = serde_json::json!(remaining);
+    http::ok(&dto)
+}
+
+/// Incomplete diagnostics must not hide a definitive drain outcome.
+async fn termination_remaining(r: &Req, m: &MachineRecord) -> Option<Millis> {
+    use axum::{
+        body::Bytes,
+        http::{Request, header},
+    };
+    use http_body_util::BodyExt;
+    let cluster = r.ctx.cluster.as_ref()?;
+    if m.id == cluster.identity.machine {
+        return crate::api::peer::local_termination(&r.ctx).ok();
     }
-    http::ok(&drain_dto(id, episode.as_ref()))
+    if !m.joined || !m.reachable {
+        return None;
+    }
+    let addr = m.info.advertise;
+    let req = Request::builder()
+        .uri("/peer/v1/termination")
+        .header(header::HOST, addr.to_string())
+        .body(http_body_util::Full::new(Bytes::new()))
+        .ok()?;
+    let tls = http::member_tls(cluster, m.id).ok()?;
+    let resp = http::send_from(
+        crate::api::client::listen_bind(r.ctx.cfg.listen),
+        addr,
+        Some(tls),
+        req,
+        std::time::Duration::from_secs(1),
+    )
+    .await
+    .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let bytes = http_body_util::Limited::new(resp.into_body(), 128)
+        .collect()
+        .await
+        .ok()?
+        .to_bytes();
+    serde_json::from_slice(&bytes).ok()
 }

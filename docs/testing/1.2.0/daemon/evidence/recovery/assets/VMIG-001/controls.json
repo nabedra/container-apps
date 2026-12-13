@@ -1,0 +1,50 @@
+{
+  "conversion_after": {
+    "m1": "4dd937a65d7110673a69871acfbaff1d402736cdbf520ae4f773e82553afac2c",
+    "m2": "cbc53d775eaadc107280fb6e3a4c9aef02228f4d58df810d6fdd5b3ac37cc9e5",
+    "m3": "1377e7b76d8ad1bfe88fd14a3d5806365244f3d8f4783edbcc732de9358fbf86",
+    "m4": "3a58302f699b12a8a82c42a9c510cfe1b70c3b9038ff91f7cfd702c66fd2e44e"
+  },
+  "conversion_before": {
+    "m1": "4dd937a65d7110673a69871acfbaff1d402736cdbf520ae4f773e82553afac2c",
+    "m2": "cbc53d775eaadc107280fb6e3a4c9aef02228f4d58df810d6fdd5b3ac37cc9e5",
+    "m3": "1377e7b76d8ad1bfe88fd14a3d5806365244f3d8f4783edbcc732de9358fbf86",
+    "m4": "3a58302f699b12a8a82c42a9c510cfe1b70c3b9038ff91f7cfd702c66fd2e44e"
+  },
+  "interruption": {
+    "controller_1_snapshot_staged": true,
+    "controller_2_snapshot_staged": false,
+    "destination_published": false,
+    "private_stage": ".nca-stage-1_8r4rwd",
+    "signal": "SIGKILL",
+    "source_fingerprints_unchanged": true
+  },
+  "missing_backing": "upgrade stopped: missing original local disk",
+  "preflight_after": {
+    "m1": "128737d9d6e69751541d133a1e3145d3929d754798e2b2089345d9fb63d173d5",
+    "m2": "624fa4431d3eee21a757102552a9dd4e34e2f297ee7517e0a2d94e391b7e0ba7",
+    "m3": "f069cdb2eecf9b00a3200083012cef6dfe194d3359afb33a9bbe198a74fa1a43",
+    "m4": "5ac920869f6e745313b287551bb7899c937f1f0446bb4c8e491990be37b146e4"
+  },
+  "preflight_before": {
+    "m1": "128737d9d6e69751541d133a1e3145d3929d754798e2b2089345d9fb63d173d5",
+    "m2": "624fa4431d3eee21a757102552a9dd4e34e2f297ee7517e0a2d94e391b7e0ba7",
+    "m3": "f069cdb2eecf9b00a3200083012cef6dfe194d3359afb33a9bbe198a74fa1a43",
+    "m4": "5ac920869f6e745313b287551bb7899c937f1f0446bb4c8e491990be37b146e4"
+  },
+  "rollback": {
+    "app_count": 4,
+    "id": "cdc5e394-aabe-4417-91db-434e43199901",
+    "leader_id": "0000000000000001",
+    "machine_count": 4,
+    "name": "nca-v3upgrade",
+    "pod_count": 1,
+    "quorum_available": true,
+    "revision": 7,
+    "voter_ids": [
+      "0000000000000001",
+      "0000000000000002",
+      "0000000000000004"
+    ]
+  }
+}

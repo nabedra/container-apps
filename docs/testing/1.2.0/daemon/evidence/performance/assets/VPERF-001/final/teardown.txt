@@ -1,0 +1,11 @@
+Pre-cleanup inspection at 2026-12-12T19:29:09+00:00
+Bridge internal=true
+nca-v3batch-m1 joined nca-v3batch-net. Registry mirror ["http://172.31.237.29:5000/"]
+nca-v3batch-m2 joined nca-v3batch-net. Registry mirror ["http://172.31.237.29:5000/"]
+nca-v3batch-m3 joined nca-v3batch-net. Registry mirror ["http://172.31.237.29:5000/"]
+nca-v3batch-m4 joined nca-v3batch-net. Registry mirror ["http://172.31.237.29:5000/"]
+nca-v3batch-registry joined nca-v3batch-net.
+Final arm reset removed the fixture API-key file.
+Post-cleanup inspection at 2026-12-12T19:29:15+00:00
+Removed fixture containers, bridge and all five attached volumes.
+Fixture API-key file is absent. Original campaign data remains in the WSL build directory.

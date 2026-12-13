@@ -1,5 +1,9 @@
 # Public beta blockers
 
+## 1.2.0 public beta
+
+The [1.2.0 launch review](1.2.0/LAUNCH.md) defines 37 release blockers and maps them to the previous campaign. Track current evidence in the [daemon ledger](1.2.0/daemon/STATUS.md) and [Python ledger](1.2.0/sdk/python/STATUS.md). Run `python docs/testing/1.2.0/check.py --release` to check the freeze and required evidence links.
+
 ## 1.1.0 public beta
 
 ### Launch set

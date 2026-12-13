@@ -1,0 +1,337 @@
+//! Heterogeneous v3 deployments. No registry I/O occurs while holding a state transaction.
+
+use super::{Req, deploy, voter};
+use crate::api::http::{self, ApiResult};
+use crate::state::batch;
+use crate::types::*;
+use crate::v2::{normalize, wire};
+use crate::{Error, Result};
+use axum::http::Uri;
+use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Request {
+    resources: Vec<Resource>,
+    #[serde(default)]
+    refresh_images: bool,
+    #[serde(default)]
+    dry_run: bool,
+    #[serde(default)]
+    adopt: Vec<String>,
+    review_token: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Resource {
+    kind: String,
+    spec: Value,
+}
+
+/// Authenticated by the cluster's vault key. Carry only hashes and resolved pins, never
+/// copies of declarations, uploaded files or secrets.
+#[derive(Serialize, Deserialize)]
+struct Review {
+    request: String,
+    dependencies: String,
+    pins: Vec<StoredPins>,
+}
+
+// Serde may encounter a late shape error before an earlier semantic error.
+// For rejected workloads only, rebuild the document in public field order.
+// This keeps the successful path to a single normalization. Each prefix is
+// checked locally, before consulting a registry or writing any state.
+fn workload(kind: &str, value: &Value) -> Result<(DeclKind, String, normalize::Normalized)> {
+    let internal = crate::v3::internal(kind, value.clone())?;
+    if kind == "app" {
+        let spec: wire::App = wire::from_value(&internal)?;
+        Ok((DeclKind::App, spec.id.clone(), normalize::app(&spec)?))
+    } else {
+        let spec: wire::Cron = wire::from_value(&internal)?;
+        Ok((
+            DeclKind::Cron,
+            spec.cron_id.clone(),
+            normalize::cron(&spec)?,
+        ))
+    }
+}
+
+fn first_workload_error(kind: &str, value: &Value, original: Error) -> Error {
+    let Some(input) = value.as_object() else {
+        return original;
+    };
+    let mut prefix = json!({});
+    let common = [
+        "id",
+        "image",
+        "command",
+        "env",
+        "reserved_cpu",
+        "max_cpu",
+        "reserved_memory",
+        "max_memory",
+        "files",
+        "stop_timeout",
+        "labels",
+        "requires",
+        "connects_to",
+    ];
+    let specific: &[&str] = if kind == "app" {
+        &[
+            "port",
+            "health",
+            "metrics_port",
+            "routes",
+            "volumes",
+            "scale",
+            "max_runtime",
+        ]
+    } else {
+        &[
+            "schedule",
+            "timezone",
+            "on",
+            "infrastructure",
+            "timeout",
+            "retries",
+            "overlap",
+        ]
+    };
+    for &key in common.iter().chain(specific) {
+        if let Some(field) = input.get(key) {
+            prefix[key] = field.clone();
+        } else if key != "image" {
+            continue;
+        }
+        if key == "id" {
+            continue;
+        }
+        if let Err(e) = workload(kind, &prefix) {
+            return e;
+        }
+    }
+    if let Some(field) = input.keys().filter(|k| prefix.get(k).is_none()).min() {
+        return Error::invalid_at(field, "unknown field");
+    }
+    original
+}
+
+fn normalize_resource(r: &Req, resource: Resource) -> Result<(DeclKind, AppDecl)> {
+    let internal = if matches!(resource.kind.as_str(), "app" | "job") {
+        resource.spec
+    } else {
+        crate::v3::internal(&resource.kind, resource.spec)?
+    };
+    let (kind, id, n) = match resource.kind.as_str() {
+        "app" | "job" => workload(&resource.kind, &internal)
+            .map_err(|e| first_workload_error(&resource.kind, &internal, e))?,
+        "webhook" => {
+            let spec: wire::Webhook = wire::from_value(&internal)?;
+            let normalized = normalize::webhook(&spec)?;
+            let (_, state) = voter(&r.ctx)?;
+            crate::webhooks::target::check_declared(&r.ctx.cfg, state, &spec.url)?;
+            (DeclKind::Webhook, spec.name, normalized)
+        }
+        "prices" => (
+            DeclKind::Prices,
+            "prices".into(),
+            normalize::prices(&wire::from_value(&internal)?)?,
+        ),
+        _ => return Err(Error::invalid_at("kind", "unknown deployment resource")),
+    };
+    Ok((
+        kind,
+        AppDecl {
+            id,
+            declared: n.declared,
+            normalized_hash: n.hash.to_vec(),
+            images: n
+                .images
+                .into_iter()
+                .map(|name| (name, ImagePin::Reuse))
+                .collect(),
+            order: n.order,
+        },
+    ))
+}
+
+async fn resolve(r: &Req, batch: &mut DeploymentBatch, refresh: bool) -> Result<()> {
+    let (_, state) = voter(&r.ctx)?;
+    let mut resolved = BTreeMap::<String, ImagePin>::new();
+    let mut pinner = None;
+    for ((kind, resource), &pos) in batch.resources.iter_mut().zip(&batch.positions) {
+        let stored = match kind {
+            DeclKind::App if !refresh => state.app_decl(&resource.id)?.map(|s| s.resolved_images),
+            DeclKind::Cron if !refresh => state.cron_decl(&resource.id)?.map(|(_, p, _)| p),
+            _ => None,
+        };
+        for (image, pin) in &mut resource.images {
+            if stored.as_ref().is_some_and(|p| p.contains_key(image)) {
+                continue;
+            }
+            if let Some(p) = resolved.get(image) {
+                *pin = p.clone();
+                continue;
+            }
+            let resolver = match &pinner {
+                Some(p) => p,
+                None => pinner.insert(deploy::Pinner::new(r)?),
+            };
+            let p = resolver
+                .pin(image, "image")
+                .await
+                .map_err(|e| batch::at(pos, e))?;
+            *pin = ImagePin::Resolved {
+                reference: p.reference,
+                architectures: p.platforms,
+            };
+            resolved.insert(image.clone(), pin.clone());
+        }
+    }
+    Ok(())
+}
+
+fn invalid_review() -> Error {
+    Error::conflict("review token does not match this cluster, caller or deployment")
+}
+
+pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
+    let req: Request = r.json()?;
+    let (cluster, state) = voter(&r.ctx)?;
+    let actor = r.caller.token_id();
+    // Direct app updates can be linearized by the write itself. Only defer
+    // ReadIndex when no preview, external lookup, adoption, scoped preflight or
+    // local receipt can influence the response.
+    let direct = r.scope == wire::Scope::Admin
+        && !req.dry_run
+        && !req.refresh_images
+        && req.review_token.is_none()
+        && req.adopt.is_empty()
+        && req.resources.iter().all(|d| d.kind == "app")
+        && matches!(deploy::receipt(&r, &uri), Ok(None));
+    if !direct {
+        deploy::read_barrier(&r).await?;
+    }
+    if req.resources.is_empty() || (req.dry_run && req.review_token.is_some()) {
+        return Err(
+            Error::invalid("supply resources and use a review token only on commit").into(),
+        );
+    }
+    let mut seen = BTreeSet::new();
+    let mut resources = Vec::new();
+    for (i, resource) in req.resources.into_iter().enumerate() {
+        let (kind, decl) = normalize_resource(&r, resource).map_err(|e| batch::at(i, e))?;
+        if !seen.insert((kind, decl.id.clone())) {
+            return Err(Error::invalid_at(format!("resources[{i}]"), "duplicate resource").into());
+        }
+        resources.push((kind, decl, i));
+    }
+    resources.sort_by(|(ka, a, _), (kb, b, _)| (ka, &a.id).cmp(&(kb, &b.id)));
+    let (resources, positions) = resources.into_iter().map(|(k, d, i)| ((k, d), i)).unzip();
+    let mut batch = DeploymentBatch {
+        actor,
+        resources,
+        positions,
+        adopt: req.adopt,
+        expected: None,
+    };
+    batch.adopt.sort();
+    if direct {
+        if batch::reusable_apps(state, &batch)? {
+            // The state machine authenticates the actor, checks idempotency
+            // and requires each image pin still to exist, all in one commit.
+            return http::ok(&deploy::propose(&r, &uri, Command::DeployResources { batch }).await?);
+        }
+        deploy::read_barrier(&r).await?;
+    }
+    // A fresh receipt check precedes all external image resolution.
+    let receipt = if req.dry_run {
+        None
+    } else {
+        deploy::receipt(&r, &uri)?
+    };
+    // A prior receipt authenticates the request bytes, not present-day authority.
+    // Recheck the workload incarnation and protected bindings even on a replay.
+    batch::preflight(state, &batch)?;
+    if let Some(saved) = receipt {
+        let outcome: Response = serde_json::from_value(saved).map_err(Error::internal)?;
+        return http::ok(&deploy::outcome_value(outcome?)?);
+    }
+    let request = || {
+        let hashes: Vec<_> = batch
+            .resources
+            .iter()
+            .map(|(k, d)| (k, &d.normalized_hash))
+            .collect();
+        let value = json!([
+            "nca-v3-deploy",
+            cluster.identity.cluster,
+            batch.actor,
+            hashes,
+            batch.adopt,
+            req.refresh_images
+        ]);
+        hex::encode(ring::digest::digest(
+            &ring::digest::SHA256,
+            &normalize::canonical_bytes(&value),
+        ))
+    };
+    let fingerprint = (req.dry_run || req.review_token.is_some()).then(request);
+    if let Some(token) = req.review_token {
+        let sealed = URL_SAFE_NO_PAD
+            .decode(token)
+            .map_err(|_| invalid_review())?;
+        let bytes = cluster
+            .identity
+            .keys
+            .vault_key()?
+            .open(&sealed)
+            .map_err(|_| invalid_review())?;
+        let review: Review = serde_json::from_slice(&bytes).map_err(|_| invalid_review())?;
+        if Some(review.request) != fingerprint || review.pins.len() != batch.resources.len() {
+            return Err(invalid_review().into());
+        }
+        for ((_, decl), pins) in batch.resources.iter_mut().zip(review.pins) {
+            if !decl.images.keys().eq(pins.keys()) {
+                return Err(invalid_review().into());
+            }
+            for (image, pin) in pins {
+                decl.images.insert(
+                    image,
+                    ImagePin::Resolved {
+                        reference: pin.reference,
+                        architectures: pin.platforms,
+                    },
+                );
+            }
+        }
+        batch.expected = Some(review.dependencies);
+    } else {
+        resolve(&r, &mut batch, req.refresh_images).await?;
+        if let Some(request) = fingerprint {
+            let (changes, pins, dependencies) = batch::preview(state, &batch)?;
+            let resolved_images: BTreeMap<_, _> = batch
+                .resources
+                .iter()
+                .zip(&pins)
+                .filter(|(_, p)| !p.is_empty())
+                .map(|((kind, d), p)| (batch::name(*kind, &d.id), batch::plain_images(p)))
+                .collect();
+            let review = Review {
+                request,
+                dependencies,
+                pins,
+            };
+            let bytes = serde_json::to_vec(&review).map_err(Error::internal)?;
+            let token = URL_SAFE_NO_PAD.encode(cluster.identity.keys.vault_key()?.seal(&bytes)?);
+            return http::ok(
+                &json!({"changes": changes, "resolved_images": resolved_images, "review_token":token}),
+            );
+        }
+    }
+    http::ok(&deploy::propose(&r, &uri, Command::DeployResources { batch }).await?)
+}

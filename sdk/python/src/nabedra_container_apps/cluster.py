@@ -1,39 +1,64 @@
 """``Cluster``: the authenticated client for one cluster (plan: ``cluster.md`` "Cluster").
 
 The constructor only validates its arguments; the first remote call opens the connection and
-checks the cluster identity and the API version (``docs/api/v2.md`` §2). Closing the client never
+checks the cluster identity and the API version (``docs/api/v3.md`` §2). Closing the client never
 stops anything in the cluster.
 """
 
 from __future__ import annotations
 
 import os
+from functools import wraps
 from types import TracebackType
-from typing import Sequence
+from typing import Any, Callable, Literal, Sequence, TypeVar, cast, overload
 
 from ._apps import AppCollection
-from ._common import check_flag
-from ._connections import ConnectionCollection
-from ._crons import CronCollection
-from ._deployment import Deployment
-from ._images import ImageCollection
+from ._common import check_flag, check_opaque_id
+from ._deployment import Deployment, Preview
+from ._jobs import JobCollection
 from ._key import ApiKey
 from ._machines import MachineCollection
 from ._prices import PriceCollection
 from ._registries import RegistryCollection
 from ._secrets import SecretCollection
 from ._tokens import TokenCollection
-from ._transport import QueryValue, Transport, parse_endpoint
-from ._units import Timeout, invalid, parse_timeout
+from ._transport import Transport, parse_endpoint
+from ._units import JSON, Timeout, invalid, parse_timeout
 from ._usage import UsageCollection
 from ._volumes import VolumeCollection
 from ._webhooks import WebhookCollection
 from .errors import ValidationError
 from .events import Watch
-from .specs import App
+from .specs import App, Job, PriceSheet, Webhook, _Fields, _Resource, _sequence
 from .status import ClusterResources, ClusterStatus, Metrics
 
 __all__ = ["Cluster"]
+
+
+_Declaration = App | Job | Webhook | PriceSheet
+_KINDS: dict[str, type[_Declaration]] = {"app": App, "job": Job, "webhook": Webhook, "prices": PriceSheet}
+_Method = TypeVar("_Method", bound=Callable[..., Any])
+
+
+def _review_args(method: _Method) -> _Method:
+    """Distinguish omitted keywords from explicitly passed defaults on a review commit."""
+    @wraps(method)
+    def checked(self: Cluster, *resources: _Declaration | Preview, **options: Any) -> Any:
+        if resources and isinstance(resources[0], Preview) and (len(resources) != 1 or options):
+            raise invalid("resources", "a preview must be passed alone without options")
+        return method(self, *resources, **options)
+    return cast(_Method, checked)
+
+
+def _identity(resource: _Declaration, index: int, seen: set[tuple[str, str]]) -> str:
+    for kind, cls in _KINDS.items():
+        if isinstance(resource, cls):
+            key = (kind, "prices" if isinstance(resource, PriceSheet) else resource.id)
+            if key in seen:
+                raise invalid(f"resources[{index}]", "duplicate resource")
+            seen.add(key)
+            return kind
+    raise invalid(f"resources[{index}]", "must be an App, Job, Webhook or PriceSheet")
 
 
 class Cluster:
@@ -45,7 +70,7 @@ class Cluster:
     request attempt (a ``Duration`` or numeric seconds).
 
     Each collection is an attribute: ``apps``, ``machines``, ``secrets``, ``registries``,
-    ``images``, ``connections``, ``volumes``, ``crons`` (with ``crons.runs``), ``tokens``,
+    ``volumes``, ``jobs`` (with ``jobs.runs``), ``tokens``,
     ``usage``, ``prices`` and ``webhooks``. Use the client as a context manager, or call
     :meth:`close`; afterwards every call raises ``TransportError``.
     """
@@ -54,10 +79,8 @@ class Cluster:
     machines: MachineCollection
     secrets: SecretCollection
     registries: RegistryCollection
-    images: ImageCollection
-    connections: ConnectionCollection
     volumes: VolumeCollection
-    crons: CronCollection
+    jobs: JobCollection
     tokens: TokenCollection
     usage: UsageCollection
     prices: PriceCollection
@@ -78,10 +101,8 @@ class Cluster:
         self.machines = MachineCollection(transport)
         self.secrets = SecretCollection(transport)
         self.registries = RegistryCollection(transport)
-        self.images = ImageCollection(transport)
-        self.connections = ConnectionCollection(transport)
         self.volumes = VolumeCollection(transport)
-        self.crons = CronCollection(transport)
+        self.jobs = JobCollection(transport)
         self.tokens = TokenCollection(transport)
         self.usage = UsageCollection(transport)
         self.prices = PriceCollection(transport)
@@ -89,7 +110,7 @@ class Cluster:
 
     @classmethod
     def from_env(cls) -> Cluster:
-        """The client of a handler pod: ``Cluster(NCA_ENDPOINT, api_key=NCA_API_KEY)``. Raises
+        """The client configured by environment variables: ``Cluster(NCA_ENDPOINT, api_key=NCA_API_KEY)``. Raises
         ``ValidationError`` naming a missing or empty variable (never its value)."""
         values: dict[str, str] = {}
         for name in ("NCA_ENDPOINT", "NCA_API_KEY"):
@@ -107,54 +128,97 @@ class Cluster:
     # ── cluster-level calls ─────────────────────────────────────────────────────────────────
 
     def status(self) -> ClusterStatus:
-        """The authoritative cluster status, including the cluster ``revision`` to pass as
-        ``expected_revision``."""
-        return ClusterStatus._from_wire(self._transport.request("GET", "/v2/cluster/status"))
+        """The authoritative cluster status and current cluster revision."""
+        return ClusterStatus._from_wire(self._transport.request("GET", "/v3/cluster/status"))
 
     def resources(self) -> ClusterResources:
         """Capacity, allocatable, allocated and available resources summed over the machines
         that run workloads."""
-        return ClusterResources._from_wire(self._transport.request("GET", "/v2/cluster/resources"))
+        return ClusterResources._from_wire(self._transport.request("GET", "/v3/cluster/resources"))
 
     def metrics(self) -> Metrics:
         """Observed usage summed over every pod."""
-        return Metrics._from_wire(self._transport.request("GET", "/v2/cluster/metrics"))
+        return Metrics._from_wire(self._transport.request("GET", "/v3/cluster/metrics"))
 
+    @staticmethod
+    def resources_from_dict(data: JSON) -> tuple[_Declaration, ...]:
+        """Decode a resources document with validation paths rooted at resources[i]."""
+        root = _Fields(data, "", ("resources",))
+        items = _sequence(root.get("resources"), "resources", "resource objects")
+        if not items:
+            raise invalid("resources", "pass at least one resource")
+        seen: set[tuple[str, str]] = set()
+        result: list[_Declaration] = []
+        for i, item in enumerate(items):
+            path = f"resources[{i}]"
+            fields = _Fields(item, path, ("kind", "spec"))
+            kind = fields.get("kind")
+            if not isinstance(kind, str) or kind not in _KINDS:
+                raise invalid(f"{path}.kind", "must be app, job, webhook or prices")
+            if not isinstance(fields.get("spec"), dict):
+                raise invalid(f"{path}.spec", "must be an object")
+            resource = _KINDS[kind]._read(fields.get("spec"), path)
+            _identity(resource, i, seen)
+            result.append(fields.build(path, lambda: resource))
+        return root.build("", lambda: tuple(result))
+
+    @overload
+    def deploy(self, preview: Preview, /) -> Deployment: ...
+
+    @overload
+    def deploy(self, *resources: _Declaration, refresh_images: bool = False,
+               dry_run: Literal[False] = False, adopt: Sequence[str] | None = None) -> Deployment: ...
+
+    @overload
+    def deploy(self, *resources: _Declaration, refresh_images: bool = False,
+               dry_run: Literal[True], adopt: Sequence[str] | None = None) -> Preview: ...
+
+    @overload
+    def deploy(self, *resources: _Declaration, refresh_images: bool = False,
+               dry_run: bool, adopt: Sequence[str] | None = None) -> Deployment | Preview: ...
+
+    @_review_args
     def deploy(
         self,
-        *apps: App,
+        *resources: _Declaration | Preview,
         refresh_images: bool = False,
-        expected_revision: int | None = None,
-    ) -> Deployment:
-        """Creates or updates every app passed, in one atomic commit (all or none), and returns
-        once committed.
+        dry_run: bool = False,
+        adopt: Sequence[str] | None = None,
+    ) -> Deployment | Preview:
+        """Atomically replace supplied declarations, preview them, or commit a reviewed Preview."""
+        if not resources:
+            raise invalid("resources", "pass at least one resource")
+        if isinstance(resources[0], Preview):
+            if len(resources) != 1 or refresh_images is not False or dry_run is not False or adopt is not None:
+                raise invalid("resources", "a reviewed preview must be committed alone without overrides")
+            body = resources[0]._commit()
+        else:
+            seen: set[tuple[str, str]] = set()
+            entries = []
+            for i, resource in enumerate(resources):
+                if not isinstance(resource, _Resource):
+                    raise invalid(f"resources[{i}]", "must be an App, Job, Webhook or PriceSheet")
+                kind = _identity(resource, i, seen)
+                entries.append({"kind": kind, "spec": resource.to_dict()})
+            body = {
+                "resources": entries,
+                "refresh_images": check_flag(refresh_images, "refresh_images"),
+                "dry_run": check_flag(dry_run, "dry_run"),
+                "adopt": [],
+            }
+            for i, volume_id in enumerate(_sequence(adopt, "adopt", "retained volume IDs")):
+                check_opaque_id(volume_id, f"adopt[{i}]")
+                if volume_id in body["adopt"]:
+                    raise invalid(f"adopt[{i}]", "duplicate volume ID")
+                body["adopt"].append(volume_id)
 
-        Upsert only: apps not passed are left untouched; delete with ``apps.remove()``. The order
-        of the apps does not matter; the same app ID twice is refused (``ValidationError`` at
-        ``apps[i].id``). ``refresh_images=True`` re-resolves image tags; ``expected_revision``
-        makes the call fail with ``ConflictError`` if the cluster revision changed since you read
-        it. Use ``Deployment.wait_ready()`` to wait for the rollout of every passed app.
-        """
-        if not apps:
-            raise invalid("apps", "pass at least one App")
-        seen: set[str] = set()
-        for index, app in enumerate(apps):
-            if not isinstance(app, App):
-                raise invalid(f"apps[{index}]", "must be an App")
-            if app.id in seen:
-                raise invalid(f"apps[{index}].id", f"the app {app.id!r} is passed more than once")
-            seen.add(app.id)
-        query: list[tuple[str, QueryValue]] = []
-        if check_flag(refresh_images, "refresh_images"):
-            query.append(("refresh_images", True))
-        data = self._transport.request(
-            "POST",
-            "/v2/apps:deploy",
-            {"apps": [app.to_dict() for app in apps]},
-            query=query,
-            write="repeatable",
-            if_match=expected_revision,
-        )
+        redact = [value for entry in body["resources"] for field in ("files", "env")
+                  for value in entry["spec"].get(field, {}).values() if isinstance(value, str)]
+        if "review_token" in body:
+            redact.append(body["review_token"])
+        data = self._transport.request("POST", "/v3/deploy", body, write="repeatable", redact=redact)
+        if dry_run:
+            return Preview._from_wire(data, body)
         return Deployment._from_wire(data, self._transport)
 
     def watch(self, *, events: Sequence[str] | None = None, cursor: int | None = None) -> Watch:

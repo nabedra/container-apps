@@ -1,0 +1,7 @@
+2026-12-12T16:47:11+00:00
+Pending event-reader processes on m1 before container removal: 18
+Pending event-reader processes on m2 before container removal: 18
+Pending event-reader processes on m3 before container removal: 18
+Pending event-reader processes on m4 before container removal: 18
+Fixture containers, bridge and all 5 attached volumes removed.
+Both fixture API-key files are absent.

@@ -1,0 +1,16 @@
+m1
+1797079617.632176 IP 100.64.0.41.38050 > 100.64.2.38.8080: Flags [S], seq 4256634294, win 64860, options [mss 1410,sackOK,TS val 1679270539 ecr 0,nop,wscale 10], length 0
+1797079617.632634 IP 100.64.2.38.8080 > 100.64.0.41.38050: Flags [S.], seq 174902620, ack 4256634295, win 64308, options [mss 1410,sackOK,TS val 1254745652 ecr 1679270539,nop,wscale 10], length 0
+1797079617.632660 IP 100.64.0.41.38050 > 100.64.2.38.8080: Flags [.], ack 1, win 64, options [nop,nop,TS val 1679270540 ecr 1254745652], length 0
+1797079617.883477 IP 100.64.2.38.8080 > 100.64.0.41.38050: Flags [F.], seq 1, ack 1, win 63, options [nop,nop,TS val 1254745902 ecr 1679270540], length 0
+1797079617.885607 IP 100.64.0.41.38050 > 100.64.2.38.8080: Flags [.], ack 2, win 64, options [nop,nop,TS val 1679270793 ecr 1254745902], length 0
+1797079617.932238 IP 100.64.0.41.38050 > 100.64.2.38.8080: Flags [P.], seq 1:10, ack 2, win 64, options [nop,nop,TS val 1679270839 ecr 1254745902], length 9: HTTP
+1797079617.932883 IP 100.64.2.38.8080 > 100.64.0.41.38050: Flags [R], seq 174902622, win 0, length 0
+m3
+1797079617.632490 IP 100.64.0.41.38050 > 100.64.2.38.8080: Flags [S], seq 4256634294, win 64860, options [mss 1410,sackOK,TS val 1679270539 ecr 0,nop,wscale 10], length 0
+1797079617.632532 IP 100.64.2.38.8080 > 100.64.0.41.38050: Flags [S.], seq 174902620, ack 4256634295, win 64308, options [mss 1410,sackOK,TS val 1254745652 ecr 1679270539,nop,wscale 10], length 0
+1797079617.632790 IP 100.64.0.41.38050 > 100.64.2.38.8080: Flags [.], ack 1, win 64, options [nop,nop,TS val 1679270540 ecr 1254745652], length 0
+1797079617.883262 IP 100.64.2.38.8080 > 100.64.0.41.38050: Flags [F.], seq 1, ack 1, win 63, options [nop,nop,TS val 1254745902 ecr 1679270540], length 0
+1797079617.885825 IP 100.64.0.41.38050 > 100.64.2.38.8080: Flags [.], ack 2, win 64, options [nop,nop,TS val 1679270793 ecr 1254745902], length 0
+1797079617.932324 IP 100.64.0.41.38050 > 100.64.2.38.8080: Flags [P.], seq 1:10, ack 2, win 64, options [nop,nop,TS val 1679270839 ecr 1254745902], length 9: HTTP
+1797079617.932345 IP 100.64.2.38.8080 > 100.64.0.41.38050: Flags [R], seq 174902622, win 0, length 0

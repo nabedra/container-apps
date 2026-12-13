@@ -15,6 +15,7 @@ pub(crate) struct Ctx<'a> {
     pub term: u64,
     pub membership_idx: Option<LogIndex>,
     pub at: Millis,
+    pub(super) batch: Option<super::batch::Writes>,
     /// Specs, eligibility and reservations reused by placements within this entry.
     /// Each successful allocation adds its reservation. Any other command clears the
     /// cache before it can change those inputs.
@@ -23,7 +24,17 @@ pub(crate) struct Ctx<'a> {
 
 impl Ctx<'_> {
     pub fn event(&self, event_type: &str, data: serde_json::Value) -> Result<u64> {
-        db::append_event(self.c, self.at, event_type, data)
+        let seq = db::append_event(self.c, self.at, event_type, data.clone())?;
+        super::event_jobs::admit(
+            self,
+            Event {
+                seq,
+                event_type: event_type.into(),
+                ts: self.at,
+                data,
+            },
+        )?;
+        Ok(seq)
     }
 }
 
@@ -45,6 +56,21 @@ pub(crate) fn run(
     membership_idx: Option<LogIndex>,
     entry: &Entry,
 ) -> Response {
+    // Authorization must precede even a replay of a sealed issuance response.
+    if let Command::InfrastructureAction { caller, command } = &entry.command {
+        super::handlers::check_action(c, caller, term, entry.at, command)?;
+        return run(
+            c,
+            log_idx,
+            term,
+            membership_idx,
+            &Entry {
+                at: entry.at,
+                idempotency: entry.idempotency.clone(),
+                command: (**command).clone(),
+            },
+        );
+    }
     // RetryAppliesOnce: a recorded key with the same request returns the stored response.
     if let Some(k) = &entry.idempotency {
         let stored: Option<(String, Vec<u8>, String)> = c
@@ -55,6 +81,10 @@ pub(crate) fn run(
             )
             .optional()?;
         if let Some((token, hash, response)) = stored {
+            super::volumes_v2::authorize(c, term, entry.at, &entry.command)?;
+            if let Command::DeployResources { batch } = &entry.command {
+                super::batch::authorize(c, batch, entry.at)?;
+            }
             if token != k.token.0 || hash != k.request_hash {
                 return Err(Error::conflict(
                     "Idempotency-Key was already used for a different request",
@@ -78,6 +108,7 @@ pub(crate) fn run(
         term,
         membership_idx,
         at: entry.at,
+        batch: None,
         allocations: Default::default(),
     };
     c.execute_batch("SAVEPOINT nca_cmd")?;
@@ -147,7 +178,11 @@ pub(crate) fn run(
 }
 
 fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
+    super::volumes_v2::authorize(ctx.c, ctx.term, ctx.at, command)?;
     match command {
+        Command::InfrastructureAction { .. } => {
+            Err(Error::invalid("unexpected nested infrastructure command"))
+        }
         Command::ActivateLifecycleEvents { membership_idx } => {
             super::lifecycle::activate(ctx, *membership_idx)
         }
@@ -160,9 +195,21 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::ActivateWorkerReceipts { membership_idx } => {
             super::worker_receipts::activate(ctx, *membership_idx)
         }
-        Command::RecordPodStart { machine, start } => {
-            super::worker_receipts::record_pod_start(ctx, *machine, start)
-        }
+        Command::RecordPodStart {
+            machine,
+            start,
+            started_at,
+        } => super::worker_receipts::record_pod_start(ctx, *machine, start, *started_at),
+        Command::SetMaxRuntime {
+            app,
+            activation,
+            max_runtime,
+        } => super::activation::set_limit(ctx, app, *activation, *max_runtime),
+        Command::ExpireApp {
+            app,
+            activation,
+            expires_at,
+        } => super::activation::expire(ctx, app, *activation, *expires_at),
         Command::RecordPodRestart { machine, restart } => {
             super::restart_receipts::record(ctx, *machine, restart)
         }
@@ -445,6 +492,7 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::Capacity { op } => super::capacity::apply(ctx, op),
         // ── 1.1.0 commands: one arm each, calling the owning package's state file.
         // extend here: P2
+        Command::DeployResources { batch } => super::batch::apply(ctx, batch),
         Command::DeployApps {
             apps,
             expected_revision,
@@ -473,6 +521,10 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             resolved_images,
             *expected_revision,
         ),
+        Command::DisconnectApp {
+            id,
+            expected_version,
+        } => super::deploy::disconnect_app(ctx, id, *expected_version),
         Command::RemoveDecl {
             kind,
             id,
@@ -505,10 +557,27 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             op,
             payload,
         } => super::volumes_v2::request(ctx, volume_id, *op, payload),
-        Command::VolumeAnswer { volume_id, answer } => {
-            super::volumes_v2::answer(ctx, volume_id, answer)
+        Command::VolumeAnswer { .. } => {
+            Err(Error::invalid("a volume callback requires a request ID"))
+        }
+        Command::AnswerVolumeRequest {
+            request_id, answer, ..
+        } => super::volumes_v2::answer(ctx, request_id, answer),
+        Command::RemoveRetainedVolume { volume_id, .. } => {
+            super::volumes_v2::remove(ctx, volume_id)
+        }
+        Command::LocalDiskDeleted { machine, volume_id } => {
+            super::volumes_v2::cleaned(ctx, *machine, volume_id)
         }
         // extend here: P8
+        Command::CancelRun { run } => jobs::cancel(ctx, run),
+        Command::FenceResponders => super::event_jobs::fence(ctx),
+        Command::DispatchEventJob {
+            run,
+            attempt,
+            machine,
+            key,
+        } => super::event_jobs::dispatch(ctx, run, *attempt, *machine, key.as_ref()),
         Command::StartHandlerRun {
             app,
             event_seq,

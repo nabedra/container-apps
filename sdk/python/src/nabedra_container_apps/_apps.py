@@ -1,4 +1,4 @@
-"""``cluster.apps`` (plan: ``cluster/app.md``; wire: ``docs/api/v2.md`` §11.2)."""
+"""``cluster.apps`` (plan: ``cluster/app.md``; wire: ``docs/api/v3.md`` §11.2)."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from typing import Any, Literal
 from ._common import (
     LogStream,
     check_dns_id,
+    duration_ms,
     check_flag,
     check_limit,
     check_opaque_id,
@@ -23,9 +24,9 @@ from ._common import (
 )
 from ._deployment import Deployment
 from ._transport import QueryValue, Transport, seg
-from ._units import invalid
+from ._units import Duration, invalid
 from .specs import App
-from .status import AppStatus, Delivery, Metrics, Pod, Revision
+from .status import AppStatus, Change, Metrics, Pod, Revision, Source, _Wire
 
 __all__ = ["AppCollection"]
 
@@ -33,7 +34,7 @@ _METRIC_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_:]{0,127}")
 
 
 def _path(app_id: str, suffix: str = "") -> str:
-    return f"/v2/apps/{seg(check_dns_id(app_id, 'app_id'))}{suffix}"
+    return f"/v3/apps/{seg(check_dns_id(app_id, 'app_id'))}{suffix}"
 
 
 class AppCollection:
@@ -49,51 +50,44 @@ class AppCollection:
 
     def list(self, *, labels: Mapping[str, str] | None = None) -> builtins.list[App]:
         """Every app, as its stored declaration; ``labels`` keeps only apps carrying all of them."""
-        items = self._transport.paginate("/v2/apps", query=label_query(labels))
+        items = self._transport.paginate("/v3/apps", query=label_query(labels))
         return items_of(items, lambda item, path: spec_from_wire(App, item, f"App ({path})"))
 
     def get(self, app_id: str) -> App:
         """The app's stored declaration. Raises ``NotFoundError`` when it does not exist."""
         return spec_from_wire(App, self._transport.request("GET", _path(app_id)), "App")
 
-    def deploy(
-        self,
-        app: App,
-        *,
-        refresh_images: bool = False,
-        expected_revision: int | None = None,
-    ) -> Deployment:
-        """Creates or updates ``app`` (an upsert; identical effective state is a no-op).
-
-        ``refresh_images=True`` re-resolves image tags to digests. ``expected_revision``: the
-        cluster revision you read; the deploy fails with ``ConflictError`` if it changed since.
-        Returns once committed; use ``Deployment.wait_ready()`` to wait for the rollout.
-        """
-        if not isinstance(app, App):
-            raise invalid("app", "must be an App")
-        query: list[tuple[str, QueryValue]] = []
-        if check_flag(refresh_images, "refresh_images"):
-            query.append(("refresh_images", True))
+    def remove(
+        self, app_id: str, *, disconnect: bool = False, if_version: int | None = None,
+    ) -> builtins.list[Change]:
+        """Remove an app. With disconnect, revoke incoming grants in the same commit."""
+        query: builtins.list[tuple[str, QueryValue]] = []
+        if check_flag(disconnect, "disconnect"):
+            query.append(("disconnect", True))
         data = self._transport.request(
-            "PUT", _path(app.id), app.to_dict(), query=query, write="repeatable", if_match=expected_revision
+            "DELETE", _path(app_id), query=query, write="repeatable", if_match=if_version,
         )
-        return Deployment._from_wire(data, self._transport)
+        if data is None or (isinstance(data, dict) and "changes" not in data):
+            return []
+        return items_of(_Wire(data, "", "Removal").items("changes"),
+                        lambda item, path: Change._from_wire(item, path=path))
 
-    def remove(self, app_id: str, *, expected_revision: int | None = None) -> None:
-        """Removes the app (idempotent for a missing app). Retained volumes keep their data.
-        Raises ``ConflictError`` while a connection or cron references the app."""
-        self._transport.request("DELETE", _path(app_id), write="repeatable", if_match=expected_revision)
+    def sources(self, app_id: str) -> builtins.list[Source]:
+        """List app and job grants to this app's primary port."""
+        items = self._transport.paginate(_path(app_id, "/sources"))
+        return items_of(items, lambda item, path: Source._from_wire(item, path=path))
 
-    # ── runtime operations ──────────────────────────────────────────────────────────────────
+    def set_max_runtime(self, app_id: str, duration: Duration | None) -> None:
+        """Override the running activation's total duration. None clears the limit."""
+        body = {"max_runtime": None if duration is None else duration_ms(duration, "duration")}
+        self._transport.request("POST", _path(app_id, ":set-max-runtime"), body, write="repeatable")
 
     def start(self, app_id: str) -> None:
         """Resumes an explicitly stopped app."""
         self._transport.request("POST", _path(app_id, ":start"), {}, write="repeatable")
 
     def stop(self, app_id: str) -> None:
-        """Stops every pod and handler run of the app, keeping its declaration and data. Deploys do
-        not resume it; only :meth:`start` does. Crons with this ``app_id`` are not affected: they
-        keep their schedule (``crons.pause`` holds a cron)."""
+        """Stop all replicas while retaining the declaration and durable data."""
         self._transport.request("POST", _path(app_id, ":stop"), {}, write="repeatable")
 
     def restart(self, app_id: str) -> Deployment:
@@ -105,7 +99,7 @@ class AppCollection:
         data = self._transport.request("POST", _path(app_id, ":restart"), {}, write="non_repeatable")
         return written_result(lambda: Deployment._from_wire(data, self._transport))
 
-    def rollback(self, app_id: str, revision: int, *, expected_revision: int | None = None) -> Deployment:
+    def rollback(self, app_id: str, revision: int, *, if_version: int | None = None) -> Deployment:
         """Deploys the app's declaration and pinned images of ``revision`` (from
         :meth:`history`) as a new revision.
 
@@ -119,7 +113,7 @@ class AppCollection:
             _path(app_id, ":rollback"),
             {"revision": revision},
             write="non_repeatable",
-            if_match=expected_revision,
+            if_match=if_version,
         )
         return written_result(lambda: Deployment._from_wire(data, self._transport))
 
@@ -134,16 +128,9 @@ class AppCollection:
         return Metrics._from_wire(self._transport.request("GET", _path(app_id, "/metrics")))
 
     def pods(self, app_id: str) -> builtins.list[Pod]:
-        """The app's replicas, including the ones it should run that have no machine yet
-        (``status="pending"``, ``machine_id=None``, the reason in ``message``), and its running
-        handler-run pods (``Pod.kind``)."""
+        """The app replicas, including unplaced pending pods."""
         items = self._transport.paginate(_path(app_id, "/pods"))
         return items_of(items, lambda item, path: Pod._from_wire(item, path=path))
-
-    def deliveries(self, app_id: str, *, limit: int | None = None) -> builtins.list[Delivery]:
-        """The app's handler runs, newest first (at most ``limit``)."""
-        items = self._transport.paginate(_path(app_id, "/deliveries"), limit=check_limit(limit))
-        return items_of(items, lambda item, path: Delivery._from_wire(item, path=path))
 
     def history(self, app_id: str, *, limit: int | None = None) -> builtins.list[Revision]:
         """The app's committed revisions, newest first (at most ``limit``)."""
@@ -159,8 +146,7 @@ class AppCollection:
         tail: int | None = None,
         stream: Literal["stdout", "stderr", "all"] = "all",
     ) -> LogStream:
-        """The app's logs, best effort: every current app pod, or one pod (``pod_id``, which may
-        be a handler-run pod). ``tail``: the last lines per pod before following (``None``:
+        """The app's logs, best effort: every current app pod, or one pod (``pod_id``). ``tail``: the last lines per pod before following (``None``:
         everything retained). ``follow=True`` keeps the stream open for new lines.
 
         Returns an iterator of :class:`Log` that holds its own connection: use it in a ``with``

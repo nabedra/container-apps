@@ -1,4 +1,4 @@
-"""HTTPS transport to one admin API endpoint (wire: ``docs/api/v2.md`` §1-§6, §13).
+"""HTTPS transport to one admin API endpoint (wire: ``docs/api/v3.md`` §1-§6, §13).
 
 Interface for the other SDK modules (everything else here is private):
 
@@ -101,7 +101,7 @@ __all__ = [
     "seg",
 ]
 
-API_VERSION = 2
+API_VERSION = 3
 DEFAULT_PORT = 7400
 MAX_ATTEMPTS = 5
 BUDGET_SECONDS = 300.0
@@ -154,7 +154,7 @@ def _bad_endpoint(reason: str) -> ValidationError:
 
 
 def parse_endpoint(value: object) -> Endpoint:
-    """Normalizes ``https://host``, ``https://host:port``, ``host:port`` or ``host`` (v2.md §1).
+    """Normalizes ``https://host``, ``https://host:port``, ``host:port`` or ``host`` (admin API v3).
 
     A bare host means port 7400, an ``https://`` URL without a port means 443. Refuses other
     schemes, userinfo, query, fragment, a non-root path, whitespace, a missing host and a port
@@ -907,7 +907,7 @@ class Transport:
 
     @property
     def server_info(self) -> dict[str, Any] | None:
-        """The ``GET /v2/info`` answer of the handshake, once it has happened."""
+        """The ``GET /v3/info`` answer of the handshake, once it has happened."""
         return None if self._info is None else dict(self._info)
 
     def __repr__(self) -> str:
@@ -981,7 +981,7 @@ class Transport:
         JSON value (``None``: no body). ``query``: a mapping or a sequence of pairs (see
         ``_encode_query``). ``write``: ``"repeatable"``, ``"non_repeatable"`` or ``None`` (a read,
         also for a ``POST``: no ``Idempotency-Key``).
-        ``if_match``: the expected cluster revision. ``redact``: secret values sent in this
+        ``if_match``: the expected resource version. ``redact``: secret values sent in this
         call (a secret value, a password) that must never appear in an error message.
         ``budget``: when set, the call's time budget is at most that many seconds (a poll of a
         wait never runs far past the wait's deadline).
@@ -990,7 +990,7 @@ class Transport:
         self._check_usable()
         payload = self._encode_body(body)
         if if_match is not None and (not isinstance(if_match, int) or isinstance(if_match, bool) or if_match < 0):
-            raise ValidationError("expected_revision must be a nonnegative integer", path="expected_revision")
+            raise ValidationError("if_version must be a nonnegative integer", path="if_version")
         target = path + self._query(query)
         call_deadline = self._call_deadline(budget)
         self._ensure_handshake(call_deadline)
@@ -1296,12 +1296,12 @@ class Transport:
             except NotJSON:
                 decoded = None
             wire_error = self._wire_error(status, decoded, request_id, redact)
-            if status == 503:
+            if status == 503 and isinstance(wire_error, UnavailableError):
                 outcomes.append("unavailable")
                 last_error = wire_error
                 last_detail = wire_error.message
                 continue
-            if status == 504:
+            if isinstance(wire_error, UnknownOutcomeError):
                 outcomes.append("reached")
                 last_error = unknown_answer = wire_error
                 last_detail = wire_error.message
@@ -1357,8 +1357,10 @@ class Transport:
         replaced by ``***``: plain text replacement, so any character in a secret is fine."""
         text = self._key.redact(text)
         for secret in redact:
-            if isinstance(secret, str) and secret and secret in text:
-                text = text.replace(secret, "***")
+            if not isinstance(secret, str) or not secret:
+                continue
+            for value in (secret, json.dumps(secret)[1:-1], json.dumps(secret, ensure_ascii=False)[1:-1]):
+                text = text.replace(value, "***")
         return text
 
     def mask_error(self, error: ContainerAppsError, redact: Sequence[str] = ()) -> ContainerAppsError:
@@ -1424,20 +1426,20 @@ class Transport:
                 return
             missing = False
             try:
-                answer = self._call("GET", "/v2/info", "/v2/info", None, None, None, (), call_deadline, stream=False)
-            except NotFoundError:
+                answer = self._call("GET", "/v3/info", "/v3/info", None, None, None, (), call_deadline, stream=False)
+            except ContainerAppsError as error:
+                if not isinstance(error, NotFoundError) and error.status != 404:
+                    raise
                 missing = True
             if missing:
                 raise self._poison(
                     UnavailableError,
                     "incompatible_api",
-                    f"the daemon at {self.endpoint} does not serve admin API v2: it runs nca older than 1.1.0 "
-                    f"(daemon version unknown), and this SDK is nabedra-container-apps {__version__}; use "
-                    "nabedra-container-apps 1.0.x with an nca 1.0 daemon, or upgrade the cluster to nca 1.1",
+                    f"the daemon at {self.endpoint} does not serve admin API v3. Use a matching 1.2 daemon.",
                 )
             info = self._success(answer, None).data
             if not isinstance(info, dict):
-                raise _malformed_answer(f"the /v2/info answer of {self.endpoint} is malformed: expected a JSON object")
+                raise _malformed_answer(f"the /v3/info answer of {self.endpoint} is malformed: expected a JSON object")
             api_version = info.get("api_version")
             daemon_version = info.get("daemon_version")
             shown = daemon_version if isinstance(daemon_version, str) else "unknown"
@@ -1459,7 +1461,7 @@ class Transport:
                 )
             cluster_id = info.get("cluster_id")
             if not isinstance(cluster_id, str) or not cluster_id:
-                raise _malformed_answer(f"the /v2/info answer of {self.endpoint} has no cluster_id", path="cluster_id")
+                raise _malformed_answer(f"the /v3/info answer of {self.endpoint} has no cluster_id", path="cluster_id")
             if cluster_id != self._key.cluster_id:
                 raise self._cluster_mismatch(cluster_id)
             self._info = dict(info)

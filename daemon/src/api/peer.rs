@@ -65,6 +65,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route("/peer/v1/instances/{app}/{pod}/{n}/exec", post(exec))
         .route("/peer/v1/jobs/{app}/{pod}/{n}/logs", get(job_logs))
         .route("/peer/v1/volumes/usage", get(volume_usage))
+        .route("/peer/v1/termination", get(termination))
         .nest_service("/peer/v1/admin", super::admin_routes(ctx.clone()))
         .route_layer(axum::middleware::from_fn_with_state(ctx.clone(), peer_auth))
         .layer(DefaultBodyLimit::max(PEER_BODY_LIMIT))
@@ -471,6 +472,7 @@ async fn status(
         restarts,
         routes,
         volumes,
+        deleted_disks,
     } = parse_body(&body)?;
     if report.machine != from {
         return Err(Error::forbidden("a machine may only report its own instances").into());
@@ -484,6 +486,8 @@ async fn status(
     let restarts = crate::machine::status::ingest_restarts(raft, from, &restarts).await?;
     let routes = crate::machine::status::ingest_routes(raft, from, &routes).await?;
     let volumes = crate::machine::status::ingest_volumes(raft, from, &volumes).await?;
+    let deleted_disks =
+        crate::machine::status::ingest_deleted_disks(raft, from, &deleted_disks).await?;
     let status = crate::machine::status::ingest(raft, &ctx.metrics, report).await?;
     ok(&crate::machine::status::WorkerAck {
         status,
@@ -491,6 +495,7 @@ async fn status(
         restarts,
         routes,
         volumes,
+        deleted_disks,
     })
 }
 
@@ -1248,6 +1253,30 @@ pub async fn local_logs(
 
 /// `GET /peer/v1/volumes/usage?app=&name=&scope=`: what this machine holds of a `local`
 /// persistent volume and its free disk (EDGE-024 resize admission). Old daemons answer 404.
+async fn termination(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+) -> ApiResult {
+    caller(me)?;
+    ok(&local_termination(&ctx)?)
+}
+
+/// Longest remaining stop grace as observed by the machine delivering the signal.
+/// Do not count time waiting for route withdrawal or volume detachment.
+pub(crate) fn local_termination(ctx: &ApiContext) -> crate::Result<Millis> {
+    let c = ctx
+        .local
+        .conn
+        .lock()
+        .map_err(|_| Error::internal("local store unavailable"))?;
+    Ok(c.query_row(
+        "SELECT COALESCE(MAX(MAX(0,duration_ms-MAX(0,?1-at))),0)
+         FROM stop_began JOIN stop_grace USING(container)",
+        [now_ms()],
+        |r| r.get(0),
+    )?)
+}
+
 async fn volume_usage(
     State(ctx): State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,

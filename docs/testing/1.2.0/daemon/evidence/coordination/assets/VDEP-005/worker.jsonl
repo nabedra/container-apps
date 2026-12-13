@@ -1,0 +1,6 @@
+{"check": "fixture", "cluster": "e7453fe3-ea3f-449a-ac44-93f065517029", "revision": 440, "sha256": "35af98cbc9ab4a363c1dc5c244340baa97ce967a7911d04093a3b2375d214ae1", "voters": ["0000000000000001", "0000000000000002", "0000000000000004"]}
+{"check": "worker remote refusal", "method": "GET", "path": "cluster/status", "request_id": "req_10a6189d8f054a3ea7bc41e162aa6540", "state_unchanged": true, "status": 403}
+{"check": "worker remote refusal", "method": "GET", "path": "tokens", "request_id": "req_e9fa86456118446da884cf4c21381d13", "state_unchanged": true, "status": 403}
+{"check": "worker remote refusal", "method": "POST", "path": "deploy", "request_id": "req_4cd9ac2affd249eebb7602c87cfba363", "state_unchanged": true, "status": 403}
+{"check": "worker remote refusal", "method": "POST", "path": "tokens", "request_id": "req_9b9e7e246272492f914a0cb3a01efc24", "state_unchanged": true, "status": 403}
+{"check": "worker local status control", "exit": 0}

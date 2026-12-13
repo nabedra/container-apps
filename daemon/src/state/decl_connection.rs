@@ -209,7 +209,7 @@ pub(super) fn deploy(
             Vec::new(),
         );
     }
-    let revision = bump_cluster_revision(ctx.c)?;
+    let revision = bump_cluster_revision(ctx)?;
     write_decl_row(ctx.c, KIND, id, &n.declared, &n.hash, revision)?;
     append_revision(ctx, KIND, id, revision, &n.declared, &StoredPins::new())?;
     upsert_row(
@@ -257,7 +257,7 @@ pub(super) fn remove(ctx: &Ctx<'_>, id: &str, expected_revision: Option<u64>) ->
             false,
         )?;
     }
-    let revision = bump_cluster_revision(ctx.c)?;
+    let revision = bump_cluster_revision(ctx)?;
     Ok(Outcome::Removed {
         revision,
         removed: true,

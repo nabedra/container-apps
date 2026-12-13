@@ -1,4 +1,4 @@
-"""``cluster.registries`` (plan: ``cluster/registries.md``; wire: ``docs/api/v2.md`` §7.6,
+"""``cluster.registries`` (plan: ``cluster/registries.md``; wire: ``docs/api/v3.md`` §7.6,
 §11.8)."""
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ def _host(value: object) -> str:
 
 
 def _path(host: str, suffix: str = "") -> str:
-    return f"/v2/registries/{seg(_host(host))}{suffix}"
+    return f"/v3/registries/{seg(_host(host))}{suffix}"
 
 
 class RegistryCollection:
@@ -64,7 +64,7 @@ class RegistryCollection:
 
     def list(self) -> builtins.list[RegistryInfo]:
         """Every registry login (never the passwords)."""
-        items = self._transport.paginate("/v2/registries")
+        items = self._transport.paginate("/v3/registries")
         return items_of(items, lambda item, path: RegistryInfo._from_wire(item, path=path))
 
     def get(self, host: str) -> RegistryInfo:

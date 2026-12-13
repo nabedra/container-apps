@@ -390,7 +390,15 @@ pub(super) fn container_view(p: &Pod) -> Result<Value> {
 /// Pins the current versions of the secrets `app` references for `generation`, and drops
 /// pins and digests of older generations no allocation holds any more.
 pub(crate) fn pin_generation(c: &Connection, app: &App, pod: &str, generation: u64) -> Result<()> {
-    for secret in app.secrets.values() {
+    let template = db::get_typed::<Pod>(c, Kind::Pod, &app.name, pod)?;
+    let file_secrets = template
+        .iter()
+        .flat_map(|(p, _)| p.files.values())
+        .filter_map(|v| match v {
+            crate::v2::wire::EnvValue::Secret(binding) => Some(&binding.secret),
+            crate::v2::wire::EnvValue::Plain(_) => None,
+        });
+    for secret in app.secrets.values().chain(file_secrets) {
         if let Some(s) = db::get_secret(c, secret)? {
             c.execute(
                 "INSERT OR REPLACE INTO pinned_secret (app, pod, generation, secret, version)
@@ -1509,6 +1517,9 @@ pub(crate) fn set_stopped(
                 &serde_json::to_value(&spec)?,
                 row.generation,
             )?;
+            if was_stopped != stopped {
+                super::activation::suspension(ctx, app, stopped)?;
+            }
             // Before the lifecycle protocol is active (`lifecycle::observe` emits it then),
             // once per stop: a repeated stop of a stopped app announces nothing.
             if stopped && !was_stopped && !super::lifecycle::active(ctx.c)? {

@@ -81,6 +81,39 @@ pub(super) fn outcome_value(o: Outcome) -> Result<Value> {
     }
 }
 
+/// Look up a committed request after the read barrier, before resolving a tag
+/// or creating a fresh run. The caller must still check resource-level rights.
+pub(super) fn receipt(r: &Req, uri: &Uri) -> Result<Option<Value>> {
+    let actor = r.caller.token_id();
+    let Some(key) = http::idempotency_key(
+        &r.headers,
+        &actor,
+        &r.method,
+        &path_and_query(r, uri),
+        &r.body,
+    )?
+    else {
+        return Ok(None);
+    };
+    let (_, state) = voter(&r.ctx)?;
+    let Some(saved) = state.idempotency(&key.key)? else {
+        return Ok(None);
+    };
+    if actor.0 != "local"
+        && !state.read(|c| {
+            Ok(crate::state::tokens::get_record(c, &actor)?.is_some_and(|t| t.usable(now_ms())))
+        })?
+    {
+        return Err(Error::unauthenticated("invalid or expired credential"));
+    }
+    if saved.token != actor || saved.request_hash != key.request_hash {
+        return Err(Error::conflict(
+            "Idempotency-Key was already used for a different request",
+        ));
+    }
+    Ok(Some(saved.response))
+}
+
 /// A linearizable read point on this voter.
 pub(super) async fn read_barrier(r: &Req) -> Result<()> {
     let (cluster, _) = voter(&r.ctx)?;

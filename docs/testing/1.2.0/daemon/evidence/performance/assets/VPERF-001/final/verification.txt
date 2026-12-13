@@ -1,0 +1,11 @@
+Archived 10 complete timing files and 10 setup logs.
+Every arm stderr file was empty.
+Credential-pattern replacements in archived records: 0.
+Recalculated comparison from the extracted archive: byte-identical, exit status 1.
+Wrapper exit marker was absent. The ten workload arms each recorded exit status 0.
+Post-run daemon/SDK source fingerprint matched:
+08d07daa106a13b31a92af0711cfa9bf1ff1df23a9d877c66d9b3478e8aa1405
+Post-run harness hashes matched provenance.txt.
+1.1 measured/warm-up: 3930/1425. 1.2 measured/warm-up: 3930/1425.
+Measured DNS sends at least 5 ms late: 124 on 1.1 and 242 on 1.2.
+timings.tar.gz SHA-256 b3379fbc0967ada8527ecc6599bbd3250b689ac5760b2bea09567f1e7ba73fa6

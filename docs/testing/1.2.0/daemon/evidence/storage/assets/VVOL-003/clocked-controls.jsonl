@@ -1,0 +1,6 @@
+{"case": "negative control injected", "clock_ms": 1797099000000, "data": {"control": "match callback by volume ID only", "forwarded_request": "vr-0000000000000197-v-0b15b5d49536aeb9", "old_request": "vr-0000000000000193-v-0b15b5d49536aeb9"}}
+{"case": "volume disappeared after the remapped callback"}
+{"assertion": "late detach must leave current delete untouched", "case": "negative control rejected", "control": "match-volume"}
+{"case": "negative control injected", "clock_ms": 1797094200000, "data": {"control": "drop terminal receipt on promotion", "request": "vr-000000000000003b-v-d336cba81f1f6496", "term": 4}}
+{"case": "terminal replay after discarded HTTP reply", "clock_ms": 1797094200000, "data": {"answer_action": "done", "controllers": [0, 2], "http_statuses": [409, 409, 409, 409, 409], "leader_term": 3, "receipt_persisted": false, "request": "vr-000000000000003b-v-d336cba81f1f6496", "successor_term": 4, "type": "volume.create"}}
+{"assertion": "terminal callback replay must return original outcome", "case": "negative control rejected", "control": "drop-receipt"}

@@ -1,0 +1,9 @@
+{"binary_sha256": "1170c46df4c6724979154f4522f9a6384de7c53dc5f516784ac677060cb84153", "installed": {"m1": "1170c46df4c6724979154f4522f9a6384de7c53dc5f516784ac677060cb84153", "m2": "1170c46df4c6724979154f4522f9a6384de7c53dc5f516784ac677060cb84153", "m3": "1170c46df4c6724979154f4522f9a6384de7c53dc5f516784ac677060cb84153", "m4": "1170c46df4c6724979154f4522f9a6384de7c53dc5f516784ac677060cb84153"}, "kind": "fixture"}
+{"internal": true, "kind": "isolation", "networks": {"m1": ["nca-v3batch-net"], "m2": ["nca-v3batch-net"], "m3": ["nca-v3batch-net"], "m4": ["nca-v3batch-net"], "registry": ["nca-v3batch-net"]}, "registry_mirror_enabled": {"m1": false, "m2": false, "m3": false, "m4": false}, "utc_ns": 1797096089833828712}
+{"container": "nca-caddy", "image_id": "sha256:aac61abc4024c323602ccb9ee38bd68b147601f518626b2a055e06944e01c510", "kind": "proxy_running", "machine": "m1", "tag": "caddy:2.10.2"}
+{"container": "nca-caddy-dns", "image_id": "sha256:aa5e3ebc0dfed0566805186b9e47110d8f9122291d8bad1497e78873ad291139", "kind": "proxy_running", "machine": "m1", "tag": "coredns/coredns:1.13.1"}
+{"container": "nca-caddy", "image_id": "sha256:aac61abc4024c323602ccb9ee38bd68b147601f518626b2a055e06944e01c510", "kind": "proxy_running", "machine": "m2", "tag": "caddy:2.10.2"}
+{"container": "nca-caddy-dns", "image_id": "sha256:aa5e3ebc0dfed0566805186b9e47110d8f9122291d8bad1497e78873ad291139", "kind": "proxy_running", "machine": "m2", "tag": "coredns/coredns:1.13.1"}
+{"body": "vperf offline ingress\n", "client": "m4", "host": "offline-ingress.example.test", "ingress": "m1", "kind": "http", "path": "/probe", "status": 200}
+{"body": "vperf offline ingress\n", "client": "m4", "host": "offline-ingress.example.test", "ingress": "m2", "kind": "http", "path": "/probe", "status": 200}
+{"kind": "passed"}

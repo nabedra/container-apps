@@ -1,0 +1,47 @@
+2026-12-12T17:14:09+00:00
+
+m1 cached proxy images and containers
+cached ["caddy:2.10.2"]
+cached ["coredns/coredns:1.13.1"]
+m1 selected Daemon log messages
+    157 cannot start the proxy's resolver
+     11 pod DNS listening
+     10 pod DNS stopped
+m1 DNS listeners
+Netid State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                       
+udp   UNCONN 0      0         100.64.0.1:53        0.0.0.0:*    users:(("nca",pid=395,fd=23))
+tcp   LISTEN 0      128       100.64.0.1:53        0.0.0.0:*    users:(("nca",pid=395,fd=24))
+
+m2 cached proxy images and containers
+cached ["caddy:2.10.2"]
+cached ["coredns/coredns:1.13.1"]
+m2 selected Daemon log messages
+    168 cannot start the proxy's resolver
+     12 pod DNS listening
+     11 pod DNS stopped
+m2 DNS listeners
+Netid State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                       
+udp   UNCONN 0      0         100.64.1.1:53        0.0.0.0:*    users:(("nca",pid=552,fd=23))
+tcp   LISTEN 0      128       100.64.1.1:53        0.0.0.0:*    users:(("nca",pid=552,fd=24))
+
+m3 cached proxy images and containers
+cached ["caddy:2.10.2"]
+cached ["coredns/coredns:1.13.1"]
+m3 selected Daemon log messages
+     11 pod DNS listening
+     10 pod DNS stopped
+m3 DNS listeners
+Netid State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                       
+udp   UNCONN 0      0         100.64.2.1:53        0.0.0.0:*    users:(("nca",pid=346,fd=23))
+tcp   LISTEN 0      128       100.64.2.1:53        0.0.0.0:*    users:(("nca",pid=346,fd=24))
+
+m4 cached proxy images and containers
+cached ["caddy:2.10.2"]
+cached ["coredns/coredns:1.13.1"]
+m4 selected Daemon log messages
+     11 pod DNS listening
+     10 pod DNS stopped
+m4 DNS listeners
+Netid State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                       
+udp   UNCONN 0      0         100.64.3.1:53        0.0.0.0:*    users:(("nca",pid=348,fd=23))
+tcp   LISTEN 0      128       100.64.3.1:53        0.0.0.0:*    users:(("nca",pid=348,fd=24))

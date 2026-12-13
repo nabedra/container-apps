@@ -612,6 +612,13 @@ pub fn cron_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             }
         };
         let floor = newest.map_or(cursor, |n| n.max(cursor));
+        // The apply path discards missed occurrences. Avoid repeatedly writing an
+        // ignored Raft entry on each tick until the next calendar instant.
+        if app == crate::state::NO_APP_SCOPE
+            && now.saturating_sub(due) > crate::state::LATE_OCCURRENCE_MS
+        {
+            continue;
+        }
         if due > floor {
             out.push(Command::RecordCronOccurrence {
                 cron: key,
@@ -662,12 +669,18 @@ fn block_capacity(block: &Ipv4Net) -> u64 {
 /// the architectures of the job's image (rule 2, from the app's or the cron's pins).
 fn place(snap: &ClusterSnapshot, app: &str, job: &Job, archs: &[String]) -> Option<MachineId> {
     let (cpu, mem) = job_request(job);
-    let placement = snap
+    let mut placement = snap
         .apps
         .iter()
         .find(|a| a.name == app)
         .map(|a| a.placement.clone())
         .unwrap_or_default();
+    if !job.requires.is_empty() {
+        placement.selector = Some(MachineSelector {
+            labels: job.requires.clone(),
+            ..Default::default()
+        });
+    }
     // Decision 56: an attempt goes only to a machine the leader knows alive.
     best_machine_with(
         snap,
@@ -750,8 +763,12 @@ impl<'a> MachineUsage<'a> {
             std::collections::HashMap::new();
         for a in &snap.allocations {
             let u = by_machine.entry(a.machine).or_default();
-            u.cpu = u.cpu.saturating_add(a.cpu_milli);
-            u.mem = u.mem.saturating_add(a.memory_bytes);
+            // The controller pool was subtracted from ordinary allocatable once.
+            // Retain every IP and isolation claim even for a pooled attempt.
+            if !crate::state::handlers::is_handler_run(&a.instance) {
+                u.cpu = u.cpu.saturating_add(a.cpu_milli);
+                u.mem = u.mem.saturating_add(a.memory_bytes);
+            }
             u.count += 1;
             u.apps.insert(a.instance.app.as_str());
         }
@@ -793,7 +810,7 @@ pub(crate) fn best_machine_in(
 
 /// [`best_machine_in`] limited to machines of one of `archs` (`[]`: any), and with
 /// `alive_only` to those the leader knows alive (`ClusterSnapshot::placeable`).
-fn best_machine_with(
+pub(crate) fn best_machine_with(
     snap: &ClusterSnapshot,
     usage: &MachineUsage<'_>,
     app: &str,
@@ -825,7 +842,7 @@ fn best_machine_with(
             if !sel
                 .labels
                 .iter()
-                .all(|(k, v)| m.info.labels.get(k) == Some(v))
+                .all(|(k, v)| crate::scheduler::label_matches(m, k, v))
             {
                 continue;
             }
@@ -928,7 +945,7 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
         // SEC-302), and only `StartHandlerRun` issues one: the job pass never starts a handler
         // run's next attempt. It places the attempt `StartHandlerRun` recorded, times it out
         // and ends it; the handler task (`crate::handlers`) starts the one after it.
-        let handler_run = crate::state::handlers::is_handler_run_id(&r.run.0);
+        let handler_run = r.spec.is_none() && crate::state::handlers::is_handler_run_id(&r.run.0);
         // The next attempt on a fresh machine, or the run ends. The last attempt on a machine
         // committed unreachable is `unknown`, not failed: its container may still run there,
         // so the run stays busy (`ForbidNeverOverlaps`, `ReplaceStopsBeforeStart`) until the
@@ -984,7 +1001,7 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
             (JobRunState::Pending | JobRunState::Running | JobRunState::Unknown, Some(_))
                 if machine_removed =>
             {
-                retry(&mut out)
+                out.push(attempt_cmd(r, r.attempt, JobRunState::Failed, r.machine));
             }
             // (1.1.0, P8) A handler run is at-least-once (v2.md §15): its attempt on a machine
             // committed unreachable fails now, so the handler task starts the next attempt on
@@ -1006,7 +1023,7 @@ pub fn job_pass(snap: &ClusterSnapshot, now: Millis) -> Vec<Command> {
                     out.push(attempt_cmd(r, r.attempt, JobRunState::Unknown, Some(m)));
                 }
             }
-            // Reachable (again): the timeout counts from the attempt's placement.
+            // Reachable (again): the timeout counts from the first running report.
             (JobRunState::Pending | JobRunState::Running | JobRunState::Unknown, Some(m)) => {
                 let timeout = job
                     .timeout
@@ -1151,6 +1168,10 @@ pub struct JobTask {
 
 #[async_trait]
 impl LeaderTask for JobTask {
+    async fn start_term(&mut self, ctx: &LeaderContext) -> Result<()> {
+        ctx.propose(Command::FenceResponders).await??;
+        Ok(())
+    }
     fn name(&self) -> &'static str {
         "jobs"
     }
@@ -1162,13 +1183,34 @@ impl LeaderTask for JobTask {
     }
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
         let reader = ctx.state.clone();
-        let (snap, stopping, vacating, drains) = crate::probe::blocking(move || {
+        let (snap, stopping, vacating, drains, events) = crate::probe::blocking(move || {
             let (snap, stopping) = reader.job_inputs()?;
+            let events = reader.read(|c| {
+                let mut decisions = BTreeMap::new();
+                for r in &snap.active_runs {
+                    if let Some(p) = &r.spec
+                        && p.family.is_some()
+                        && (r.attempt == 0
+                            || matches!(r.state, JobRunState::Failed | JobRunState::Cancelled))
+                    {
+                        decisions.insert(
+                            r.run.clone(),
+                            (
+                                r.attempt + 1,
+                                p.infrastructure,
+                                crate::state::event_jobs::decision(c, &r.run, now_ms())?,
+                            ),
+                        );
+                    }
+                }
+                Ok(decisions)
+            })?;
             Ok::<_, Error>((
                 snap,
                 stopping,
                 reader.vacating_since()?,
                 reader.running_drains()?,
+                events,
             ))
         })
         .await
@@ -1215,6 +1257,54 @@ impl LeaderTask for JobTask {
                 _ => true,
             })
             .collect();
+        // The same admission check runs again in apply, in the transaction that
+        // consumes a key, chooses an owner and records the new attempt.
+        use crate::state::event_jobs::Decision;
+        let mut keys = None;
+        let mut placements = BTreeMap::new();
+        commands.retain(|cmd| {
+            if let Command::RecordJobAttempt {
+                run,
+                state: JobRunState::Pending,
+                machine: Some(machine),
+                ..
+            } = cmd
+                && events.contains_key(run)
+            {
+                placements.insert(run.clone(), *machine);
+                return false;
+            }
+            true
+        });
+        for (run, (attempt, infra, decision)) in events {
+            if decision == Decision::Wait || stopping.contains(&run) {
+                continue;
+            }
+            let machine = placements.remove(&run);
+            let key = if decision == Decision::Place {
+                if machine.is_none() {
+                    continue;
+                }
+                if infra {
+                    if keys.is_none() {
+                        keys = Some(crate::handlers::KeyMaterial::load(ctx)?)
+                    }
+                    keys.as_ref()
+                        .map(crate::handlers::KeyMaterial::issue)
+                        .transpose()?
+                } else {
+                    None
+                }
+            } else {
+                None
+            };
+            commands.push(Command::DispatchEventJob {
+                run,
+                attempt,
+                machine,
+                key,
+            });
+        }
         // EDGE-019: the stop intents of one pass (every run of a deleted app, say) commit
         // in one entry, so each machine sees them in one view and stops those containers
         // concurrently instead of one grace period after another.
@@ -1273,6 +1363,21 @@ pub fn stop_pass(
         .filter(|r| stopping.contains(&r.run))
     {
         if r.state == JobRunState::Succeeded {
+            continue;
+        }
+        if r.spec.is_some() {
+            if !attempt_still_held(snap, r) {
+                out.push(Command::CancelRun { run: r.run.clone() });
+            } else {
+                let i = InstanceId::new(r.app.clone(), format!("{}.{}", r.job, r.run.0), r.attempt);
+                if snap
+                    .allocations
+                    .iter()
+                    .any(|a| a.instance == i && a.state == AllocationState::Active)
+                {
+                    out.push(Command::CancelRun { run: r.run.clone() });
+                }
+            }
             continue;
         }
         let machine_row = r

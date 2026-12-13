@@ -56,6 +56,49 @@ pub(crate) const STOP_GATES_KEY: &str = "stop_gates";
 /// View `extra` key: the withdrawal index of the newest stop gate that waits for other
 /// machines. A machine whose resolver and proxy loaded a view at or past it reports so.
 pub(crate) const STOP_GATE_AT_KEY: &str = "stop_gate_at";
+const APP_RUNTIMES_KEY: &str = "app_runtimes";
+
+pub(super) fn app_runtime(view: &View, app: &str) -> Option<ViewRuntime> {
+    let value = view.extra.get(APP_RUNTIMES_KEY)?.get(app)?;
+    serde_json::from_value(value.clone()).ok()
+}
+
+/// Withdraw services at the last observed deadline even without a new voter
+/// response. Never modify the cached endpoints: a later extension or explicit
+/// clear must restore the voters' ready set even without an endpoint delta.
+/// For a given view the elapsed deadlines form a prefix, so its length can
+/// invalidate the installed network feed without hashing the entire view.
+pub(super) fn service_view(mut view: Arc<View>, now: Millis) -> (Arc<View>, usize, Option<Millis>) {
+    let Some(runs) = view.extra.get(APP_RUNTIMES_KEY).and_then(|v| v.as_object()) else {
+        return (view, 0, None);
+    };
+    let mut next = None;
+    let mut elapsed = BTreeSet::new();
+    for (app, run) in runs {
+        if let Some(end) = run.get("expires_at").and_then(|v| v.as_i64()) {
+            if end <= now {
+                elapsed.insert(app.clone());
+            } else {
+                next = Some(next.map_or(end, |t: Millis| t.min(end)));
+            }
+        }
+    }
+    if !elapsed.is_empty() {
+        for endpoint in &mut Arc::make_mut(&mut view).endpoints {
+            if elapsed.contains(&endpoint.instance.app) {
+                endpoint.ready = false;
+            }
+        }
+    }
+    (view, elapsed.len(), next)
+}
+
+pub(super) fn expired(view: &View, a: &ViewAllocation, now: Millis) -> bool {
+    a.job.is_none()
+        && app_runtime(view, &a.record.instance.app)
+            .and_then(|run| run.expires_at)
+            .is_some_and(|end| now >= end)
+}
 
 /// One stop gate of a pod on this machine: withdrawn from every view at `withdrawn_at`; its
 /// container is stopped once `passed` (every other reachable machine dropped it, or 5 s) and
@@ -282,7 +325,7 @@ impl Voter {
                 })
                 .collect()
         };
-        let (at, allocs, unreachable, pending, pods) =
+        let (at, allocs, unreachable, pending, mut published, pods) =
             state.endpoint_source(&|a: &str, p: &str| {
                 known.get(&(a.to_string(), p.to_string())).copied()
             })?;
@@ -334,15 +377,15 @@ impl Voter {
         // That commit (after the continuous readiness hold) withdraws the old endpoint
         // and admits the new one in the same view. If the old copy is unavailable, only
         // an eligible ready generation can serve this slot.
-        let mut serving_generation: HashMap<&InstanceId, u64> = HashMap::new();
+        let mut serving_generation: HashMap<&InstanceId, (u64, u64)> = HashMap::new();
         for rec in allocs
             .iter()
             .filter(|rec| rec.state == AllocationState::Active && ready(rec))
         {
             serving_generation
                 .entry(&rec.instance)
-                .and_modify(|g| *g = (*g).min(rec.generation))
-                .or_insert(rec.generation);
+                .and_modify(|g| *g = (*g).min((rec.generation, rec.allocated_at)))
+                .or_insert((rec.generation, rec.allocated_at));
         }
 
         let mut fresh: HashMap<String, BTreeMap<EndpointKey, Endpoint>> = HashMap::new();
@@ -350,27 +393,34 @@ impl Voter {
         for rec in &allocs {
             if rec.state != AllocationState::Active {
                 draining
-                    .entry(rec.instance.app.clone())
+                    .entry(crate::net::network_owner(&rec.instance).into_owned())
                     .or_default()
                     .insert(rec.machine);
                 continue;
             }
-            let p = b
-                .ports
-                .get(&rec.instance.app)
-                .and_then(|m| m.get(&rec.instance.pod))
-                .map(|(_, p)| p.clone())
-                .unwrap_or_default();
+            // Keep the old public port during a surge. The successor may have
+            // repurposed the same number for private metrics.
+            let p = published
+                .remove(&crate::state::rollout::detail_key(rec))
+                .unwrap_or_else(|| {
+                    b.ports
+                        .get(&rec.instance.app)
+                        .and_then(|m| m.get(&rec.instance.pod))
+                        .map(|(_, p)| p.clone())
+                        .unwrap_or_default()
+                });
             // Only eligible ready pods on reachable machines get traffic and DNS.
             let e = Endpoint {
-                ready: ready(rec) && serving_generation.get(&rec.instance) == Some(&rec.generation),
+                ready: ready(rec)
+                    && serving_generation.get(&rec.instance)
+                        == Some(&(rec.generation, rec.allocated_at)),
                 instance: rec.instance.clone(),
                 machine: rec.machine,
                 ip: rec.ip,
                 ports: p,
             };
             fresh
-                .entry(e.instance.app.clone())
+                .entry(crate::net::network_owner(&e.instance).into_owned())
                 .or_default()
                 .insert(e.key(), e);
         }
@@ -777,6 +827,11 @@ fn job_workload(
         args: job.args.clone(),
         env: job.env.clone(),
         mounts: job.mounts.clone(),
+        files: job.files.clone(),
+        lifecycle: Some(Lifecycle {
+            grace_period: format!("{}ms", job.stop_timeout),
+            ..Default::default()
+        }),
         ..Pod::default()
     };
     let view_job = ViewJob {
@@ -801,10 +856,11 @@ fn build_sections(
     let mut own = BTreeSet::new();
     let mut allocations = Vec::new();
     let mut volume_versions = BTreeMap::new();
+    let disks = state.read(|c| crate::state::volumes_v2::disks_on(c, machine))?;
 
     for rec in source.allocations {
         let app_name = rec.instance.app.clone();
-        own.insert(app_name.clone());
+        own.insert(crate::net::network_owner(&rec.instance).into_owned());
         let pod_key = (app_name.clone(), rec.instance.pod.clone());
         let retired = source
             .retired_pods
@@ -848,7 +904,22 @@ fn build_sections(
                 .collect();
             (volumes, mounts)
         } else {
-            let (volumes, mut mounts) = workload_volumes(state, &app_name, &pod.mounts)?;
+            let (mut volumes, mut mounts) = workload_volumes(state, &app_name, &pod.mounts)?;
+            for v in &mut volumes {
+                if v.kind == VolumeType::Persistent
+                    && v.driver.name == "local"
+                    && let Some(disk) = disks
+                        .iter()
+                        .find(|d| d.instance == rec.instance && d.name == v.name)
+                {
+                    let key = if disk.legacy_path {
+                        "converted_disk_id"
+                    } else {
+                        "local_disk_id"
+                    };
+                    v.driver.config.insert(key.into(), disk.id.clone());
+                }
+            }
             if job.is_some() {
                 // Attempts placed before activation have no committed mount authority.
                 mounts.clear();
@@ -865,10 +936,13 @@ fn build_sections(
                 mounts,
             );
         }
+        // The current pod row may already describe a later rollout. Even an empty
+        // file set belongs to this allocation and must not inherit newer bindings.
+        pod.files.clear();
         let secret_versions = source
             .secret_pins
             .get(&(rec.instance.to_string(), rec.generation))
-            .map(|spec| crate::state::secrets::pin_versions(spec))
+            .map(|spec| crate::state::secrets::pin_versions(spec, &mut pod))
             .transpose()?
             .unwrap_or_default();
         allocations.push(ViewAllocation {
@@ -982,6 +1056,22 @@ fn build_sections(
     }
 
     let mut extra = BTreeMap::new();
+    let cleanup: Vec<_> = disks.into_iter().filter(|d| d.cleanup).collect();
+    if !cleanup.is_empty() {
+        extra.insert(
+            super::volumes::LOCAL_CLEANUP_KEY.into(),
+            serde_json::to_value(cleanup)?,
+        );
+    }
+    // A resolver or ingress need not host a replica. Include remote service
+    // deadlines for the apps this machine reaches, via the sparse expiry index.
+    let mut runtimes = source.runtimes;
+    if reach.len() > own.len() {
+        state.add_remote_runtimes(&reach, &own, &mut runtimes)?;
+    }
+    if !runtimes.is_empty() {
+        extra.insert(APP_RUNTIMES_KEY.into(), serde_json::json!(runtimes));
+    }
     // Every committed volume by name, on every machine: a machine deletes the local data of
     // a volume it saw here once the volume is gone (deleted with `retain = false`, or an
     // explicit delete), also on machines that no longer host the app.
@@ -1492,6 +1582,7 @@ impl ViewCache {
                 .lock()
                 .map_err(|_| Error::internal("local.db lock poisoned"))?;
             let tx = conn.unchecked_transaction()?;
+            super::secrets::prune(&tx, &view)?;
             tx.execute(
                 "INSERT INTO view (id, cursor, body, confirmed_at) VALUES (1, ?1, ?2, ?3)
                  ON CONFLICT (id) DO UPDATE SET cursor = ?1, body = ?2, confirmed_at = ?3",
@@ -1547,6 +1638,7 @@ impl ViewCache {
         if let Ok(conn) = local.conn.lock() {
             let _ = conn.execute("DELETE FROM view", []);
             let _ = conn.execute("DELETE FROM view_endpoint", []);
+            let _ = conn.execute("DELETE FROM worker_secret_cache", []);
         }
         self.tx.send_replace(None);
     }

@@ -1,4 +1,4 @@
-"""``cluster.machines`` (plan: ``cluster/machines.md``; wire: ``docs/api/v2.md`` §11.4)."""
+"""``cluster.machines`` (plan: ``cluster/machines.md``; wire: ``docs/api/v3.md`` §11.4)."""
 
 from __future__ import annotations
 
@@ -16,25 +16,24 @@ from ._common import (
     label_query,
     malformed,
     object_of,
-    timeout_seconds,
     wait_until,
 )
 from ._tokens import issue
 from ._transport import QueryValue, Transport, seg
 from ._units import Duration, Timeout, invalid
 from .specs import _check_labels
-from .status import ClusterResources, Machine, MachineState, Metrics, Pod, Token
+from .status import Machine, MachineState, Metrics, Pod, Token
 
 __all__ = ["MachineCollection"]
 
-# v2.md §11.4: the SDK polls the drain state every 2 s.
+# admin API v3: the SDK polls the drain state every 2 s.
 _DRAIN_POLL_SECONDS = 2.0
 # How long past the requested timeout the SDK keeps polling for the daemon to report the
 # (reverted) timeout before giving up on its own (PYFT-007: no later than the timeout + 30 s).
 _DRAIN_GRACE_SECONDS = 30.0
 
 
-# v2.md §9 ``DrainStatus.reason``: why a ``failed`` drain failed (``null`` otherwise).
+# admin API v3 ``DrainStatus.reason``: why a ``failed`` drain failed (``null`` otherwise).
 _DRAIN_REASONS = ("timeout", "unsafe", "cancelled")
 
 
@@ -50,7 +49,7 @@ def _drain_timed_out(answer: Mapping[str, Any]) -> bool:
 
 
 def _path(machine_id: str, suffix: str = "") -> str:
-    return f"/v2/machines/{seg(check_opaque_id(machine_id, 'machine_id'))}{suffix}"
+    return f"/v3/machines/{seg(check_opaque_id(machine_id, 'machine_id'))}{suffix}"
 
 
 class MachineCollection:
@@ -67,35 +66,35 @@ class MachineCollection:
         self,
         *,
         labels: Mapping[str, str] | None = None,
-        status: MachineState | None = None,
+        state: MachineState | None = None,
     ) -> builtins.list[Machine]:
-        """Every enrolled machine; ``labels`` and ``status`` filter the list."""
+        """Every enrolled machine; ``labels`` and ``state`` filter the list."""
         query: builtins.list[tuple[str, QueryValue]] = list(label_query(labels))
-        if status is not None:
-            if status not in get_args(MachineState):
-                raise invalid("status", "must be one of " + ", ".join(get_args(MachineState)))
-            query.append(("status", status))
-        items = self._transport.paginate("/v2/machines", query=query)
+        if state is not None:
+            if state not in get_args(MachineState):
+                raise invalid("state", "must be one of " + ", ".join(get_args(MachineState)))
+            query.append(("state", state))
+        items = self._transport.paginate("/v3/machines", query=query)
         return items_of(items, lambda item, path: Machine._from_wire(item, path=path))
 
     def get(self, machine_id: str) -> Machine:
         """The machine. Raises ``NotFoundError`` when it is not enrolled."""
         return Machine._from_wire(self._transport.request("GET", _path(machine_id)))
 
-    def status(self, machine_id: str) -> Machine:
-        """The machine's current observed state (the same snapshot as :meth:`get`)."""
-        return Machine._from_wire(self._transport.request("GET", _path(machine_id)))
+    def drain_status(self, machine_id: str) -> dict[str, Any]:
+        """Read drain progress, including the longest remaining SIGTERM grace in milliseconds.
 
-    def resources(self, machine_id: str) -> ClusterResources:
-        """The machine's capacity, allocatable, allocated and available resources."""
-        return ClusterResources._from_wire(self._transport.request("GET", _path(machine_id, "/resources")))
+        worker_count excludes controllers and leaving workers.
+        A null termination_remaining_ms means the machine did not answer the diagnostic poll.
+        """
+        return object_of(self._transport.request("GET", _path(machine_id, "/drain")), "drain state")
 
     def metrics(self, machine_id: str) -> Metrics:
         """Observed usage on the machine."""
         return Metrics._from_wire(self._transport.request("GET", _path(machine_id, "/metrics")))
 
     def pods(self, machine_id: str) -> builtins.list[Pod]:
-        """The pods placed on the machine, handler-run pods included."""
+        """The pods placed on the machine, job attempts included."""
         items = self._transport.paginate(_path(machine_id, "/pods"))
         return items_of(items, lambda item, path: Pod._from_wire(item, path=path))
 
@@ -129,7 +128,7 @@ class MachineCollection:
             "expires_in": duration_ms(expires_in, "expires_in"),
             "max_uses": max_uses,
         }
-        return issue(self._transport, "/v2/machines:invite", body)
+        return issue(self._transport, "/v3/machines:invite", body)
 
     def label(self, machine_id: str, labels: Mapping[str, str | None]) -> None:
         """Sets the machine's labels; a ``None`` value deletes that label. Labels are for
@@ -151,7 +150,7 @@ class MachineCollection:
 
         A drain either completes or is undone: when evacuation is unsafe it raises
         ``ConflictError``, when ``timeout`` (``None``: no deadline) passes it raises
-        ``TimeoutError``, and in both cases the cluster puts the machine back to ``active``.
+        ``WaitTimeoutError``, and in both cases the cluster puts the machine back to ``active``.
         Refused (``ConflictError``) for a machine holding local persistent volumes. A completed
         drain leaves the machine ``draining`` until it is removed.
 
@@ -159,11 +158,11 @@ class MachineCollection:
         answer, ``503``, ``504``) is absorbed and polling goes on with back-off; any other error
         of a poll (``NotFoundError``, ``ForbiddenError``, a closed client...) ends the wait. If the
         daemon has not reported the end of the drain by the timeout plus 30 s, it raises
-        ``TimeoutError`` (with the last such poll error as its ``__cause__``); check
+        ``WaitTimeoutError`` (with the last such poll error as its ``__cause__``); check
         ``machines.get()`` before acting on the machine then.
         """
-        seconds = timeout_seconds(timeout)
-        timeout_ms = None if seconds is None else max(1, round(seconds * 1000))
+        timeout_ms = None if timeout is None else duration_ms(timeout, "timeout")
+        seconds = None if timeout_ms is None else timeout_ms / 1000
         started = time.monotonic()
         answer = object_of(
             self._transport.request("POST", _path(machine_id, ":drain"), {"timeout": timeout_ms}, write="repeatable"),
@@ -186,7 +185,7 @@ class MachineCollection:
             if state == "failed":
                 text = detail or "the drain failed"
                 if _drain_timed_out(answer):
-                    raise errors.TimeoutError(f"draining machine {machine_id} timed out: {text}; it is active again")
+                    raise errors.WaitTimeoutError(f"draining machine {machine_id} timed out: {text}; it is active again")
                 raise errors.ConflictError(f"draining machine {machine_id} failed: {text}; it is active again")
             if state == "none":
                 raise errors.ConflictError(f"machine {machine_id} has no drain in progress")
@@ -206,7 +205,7 @@ class MachineCollection:
             return settled(object_of(data, "drain state"))
 
         def expired() -> errors.ContainerAppsError:
-            return errors.TimeoutError(
+            return errors.WaitTimeoutError(
                 f"draining machine {machine_id} is still {last_state[0]} {_DRAIN_GRACE_SECONDS:g} s after its "
                 f"timeout ({timeout}); check machines.get() before acting on it"
             )

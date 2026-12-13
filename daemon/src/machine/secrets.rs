@@ -4,7 +4,7 @@
 use super::MachineContext;
 use crate::auth::DataKey;
 use crate::state::secrets::{Assignment, WorkerSecrets};
-use crate::types::{AllocationRecord, View, ViewAllocation};
+use crate::types::{AllocationRecord, AllocationState, View, ViewAllocation};
 use crate::{Error, Result};
 use rusqlite::{OptionalExtension, params};
 
@@ -29,6 +29,42 @@ pub(crate) fn needs_delivery(view: &View, alloc: &ViewAllocation) -> bool {
             registry.auth.is_some()
                 && crate::scheduler::digest::image_uses_registry(&alloc.pod.image, &registry.url)
         })
+}
+
+/// Remove the sealed copy together with the view that authorized it. Avoid parsing
+/// the serialized view (potentially containing large literal files) in SQLite.
+pub(super) fn prune(conn: &rusqlite::Connection, view: &View) -> Result<()> {
+    let mut query =
+        conn.prepare_cached("SELECT instance, generation, allocated_at FROM worker_secret_cache")?;
+    let mut cached = query
+        .query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, i64>(1)?,
+                r.get::<_, i64>(2)?,
+            ))
+        })?
+        .collect::<rusqlite::Result<std::collections::BTreeSet<_>>>()?;
+    for allocation in &view.allocations {
+        if cached.is_empty() {
+            return Ok(());
+        }
+        let rec = &allocation.record;
+        if rec.state == AllocationState::Active {
+            cached.remove(&(
+                rec.instance.to_string(),
+                rec.generation as i64,
+                rec.allocated_at as i64,
+            ));
+        }
+    }
+    for (instance, generation, allocated_at) in cached {
+        conn.execute(
+            "DELETE FROM worker_secret_cache WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3",
+            params![instance, generation, allocated_at],
+        )?;
+    }
+    Ok(())
 }
 
 pub(crate) async fn for_assignment(
@@ -65,11 +101,17 @@ pub(crate) async fn for_assignment(
             Ok(Ok(secrets)) => {
                 let ciphertext = ctx.secret_cache_key.seal(&serde_json::to_vec(&secrets)?)?;
                 let local = ctx.local.clone();
+                let cache = ctx.view.clone();
                 crate::probe::blocking(move || -> Result<()> {
                     let conn = local.conn.lock().map_err(|_| Error::internal("local.db lock poisoned"))?;
+                    // A release may have committed while the voter request was in flight.
+                    let Some(view) = cache.current().filter(|v| v.allocations.iter().any(|a|
+                        a.record.state == AllocationState::Active && Assignment::from(&a.record) == assignment
+                    )) else { return Ok(()) };
                     conn.execute(
-                        "INSERT OR IGNORE INTO worker_secret_cache (instance, generation, allocated_at, ciphertext) VALUES (?1, ?2, ?3, ?4)",
-                        params![assignment.instance.to_string(), assignment.generation as i64, assignment.allocated_at as i64, ciphertext],
+                        "INSERT OR IGNORE INTO worker_secret_cache (instance, generation, allocated_at, ciphertext)
+                            SELECT ?1, ?2, ?3, ?4 FROM view WHERE id = 1 AND cursor = ?5",
+                        params![assignment.instance.to_string(), assignment.generation as i64, assignment.allocated_at as i64, ciphertext, view.cursor as i64],
                     )?;
                     Ok(())
                 }).await.map_err(Error::internal)??;

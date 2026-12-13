@@ -25,6 +25,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 use tokio::time::{Instant, timeout_at};
 
+mod files;
+
 /// Upper bound of a plain API call.
 const CALL_TIMEOUT: Duration = Duration::from_secs(60);
 /// Upper bound of an image pull.
@@ -111,6 +113,7 @@ impl PullProgress {
 
 pub struct Docker {
     pub socket: PathBuf,
+    files: files::Snapshots,
     /// [`Docker::mem_total`], once read.
     mem_total: std::sync::OnceLock<u64>,
     /// What `list` read with an inspect, by container id: kept while the listed state and
@@ -599,6 +602,7 @@ impl Docker {
     pub fn new(socket: PathBuf) -> Docker {
         Docker {
             socket,
+            files: Default::default(),
             mem_total: std::sync::OnceLock::new(),
             inspected: std::sync::Mutex::default(),
         }
@@ -1301,6 +1305,7 @@ impl ContainerRuntime for Docker {
         } else if !spec.args.is_empty() {
             body["Cmd"] = json!(spec.args);
         }
+        let snapshot = self.prepare_files(spec, &mut body).await?;
         let v = self
             .call_json(
                 "POST",
@@ -1308,11 +1313,16 @@ impl ContainerRuntime for Docker {
                 Some(body),
             )
             .await?;
-        v.get("Id")
+        let id = v
+            .get("Id")
             .and_then(|i| i.as_str())
             .filter(|i| valid_name(i))
             .map(|i| ContainerId(i.to_string()))
-            .ok_or_else(|| Error::unavailable("docker create: no id"))
+            .ok_or_else(|| Error::unavailable("docker create: no id"))?;
+        if let Some(snapshot) = snapshot {
+            snapshot.commit(&id);
+        }
+        Ok(id)
     }
 
     async fn start(&self, id: &ContainerId) -> Result<()> {
@@ -1328,12 +1338,13 @@ impl ContainerRuntime for Docker {
 
     async fn stop(&self, id: &ContainerId, grace: Duration) -> Result<()> {
         let id = check_name(&id.0)?;
-        let secs = grace.as_secs().max(1);
+        // Docker accepts whole seconds. Never shorten a fractional grace.
+        let secs = grace.as_secs() + u64::from(grace.subsec_nanos() != 0);
         let fut = async {
             let resp = self
                 .send(
                     "POST",
-                    &format!("/containers/{id}/stop?t={secs}"),
+                    &format!("/containers/{id}/stop?t={secs}&signal=SIGTERM"),
                     None,
                     &[],
                 )
@@ -1362,9 +1373,9 @@ impl ContainerRuntime for Docker {
             )
             .await
         {
-            Ok(_) => Ok(()),
+            Ok(_) => self.files.release(id),
             // Already gone: removal is idempotent.
-            Err(e) if e.code == crate::ErrorCode::NotFound => Ok(()),
+            Err(e) if e.code == crate::ErrorCode::NotFound => self.files.release(id),
             Err(e) => Err(e),
         }
     }
@@ -1372,12 +1383,26 @@ impl ContainerRuntime for Docker {
     async fn list(&self) -> Result<Vec<ContainerStatus>> {
         // Docker ANDs label filters and has no prefix match: list all, keep `nca.*` below
         // (workloads carry `nca.alloc`, the proxy only `nca.op=proxy`).
+        let sweep = self.files.gate.try_write().ok();
         let v = self
             .call_json("GET", "/containers/json?all=true", None)
             .await?;
+        let containers = v
+            .as_array()
+            .ok_or_else(|| Error::unavailable("docker: invalid list"))?;
+        if sweep.is_some()
+            && let Err(e) = self.sweep_files(containers).await
+        {
+            // Retry next pass. An unavailable tmpfs must not block unrelated pods.
+            tracing::warn!("workload file cleanup failed: {e}");
+        }
+        drop(sweep);
         let mut out = Vec::new();
         let mut listed = std::collections::HashSet::new();
-        for c in v.as_array().cloned().unwrap_or_default() {
+        for c in containers {
+            if files::is_probe(c) {
+                continue;
+            }
             let Some(id) = c.get("Id").and_then(|i| i.as_str()) else {
                 continue;
             };

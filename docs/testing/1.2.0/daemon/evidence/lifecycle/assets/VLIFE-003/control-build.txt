@@ -1,0 +1,42 @@
+Patched release binary SHA-256 cdbd37939e74843e800c3d74e7689b0a6d1ed71d55c7da1678cc649ab54e5d5b
+Control binary SHA-256 c218a59ddef3a7669a6ba6bf9b5aeee399346c3b75749f02a9b899aaaf27e690
+daemon/src/machine/mod.rs SHA-256 b3b56cbae18a50c17fe669b4604d2ce2dc9875d3169823575d8ebc99f7089600 in both source copies
+
+9b8f5b27d9ca80310ed6fdea6bd239395b627466
+--- "<repo>/daemon/src/state/activation.rs"	2026-12-12 12:24:19.878600100 +0100
++++ <control-stage>/source/daemon/src/state/activation.rs	2026-12-12 17:01:06.487835437 +0100
+@@ -205,7 +205,7 @@
+         let commands = ctx.state.read(|c| {
+             let mut query = c.prepare_cached(
+                 "SELECT app, activation, expires_at FROM app_activation
+-                 WHERE stopped = 0 AND expires_at <= ?1 ORDER BY expires_at, app",
++                 WHERE stopped = 0 AND expires_at <= ?1 AND app NOT LIKE 'vlife003-recovery-control-%' ORDER BY expires_at, app",
+             )?;
+             let rows = query.query_map([now_ms()], |row| {
+                 Ok(Command::ExpireApp {
+--- "<repo>/daemon/src/machine/reconciler.rs"	2026-12-12 13:39:57.516260300 +0100
++++ <control-stage>/source/daemon/src/machine/reconciler.rs	2026-12-12 17:01:06.488277137 +0100
+@@ -132,7 +132,9 @@
+     let mut next = None;
+     for a in &view.allocations {
+         let app = &a.record.instance.app;
+-        if a.job.is_some() || a.record.state != AllocationState::Active {
++        if a.job.is_some() || a.record.state != AllocationState::Active
++            || app.starts_with("vlife003-worker-control-")
++        {
+             continue;
+         }
+         let Some(run) = super::view::app_runtime(view, app) else {
+--- "<repo>/daemon/src/machine/view.rs"	2026-12-12 16:44:14.446076900 +0100
++++ <control-stage>/source/daemon/src/machine/view.rs	2026-12-12 17:01:06.489183984 +0100
+@@ -95,6 +95,7 @@
+ 
+ pub(super) fn expired(view: &View, a: &ViewAllocation, now: Millis) -> bool {
+     a.job.is_none()
++        && !a.record.instance.app.starts_with("vlife003-worker-control-")
+         && app_runtime(view, &a.record.instance.app)
+             .and_then(|run| run.expires_at)
+             .is_some_and(|end| now >= end)
+   Compiling nabedra-container-apps v1.2.0 (<control-stage>/source/daemon)
+    Finished `release` profile [optimized] target(s) in 4m 17s
+c218a59ddef3a7669a6ba6bf9b5aeee399346c3b75749f02a9b899aaaf27e690  <control-stage>/target/release/nca

@@ -1,6 +1,4 @@
-//! Owner: P4 (P10: run usage). Runs of crons (v2.md §11.10, §13.2): trigger, list, get,
-//! cancel and logs. A run is the engine's job run of the cron's job row; its public state is
-//! the `cron_run` row apply keeps (`state/decl_cron.rs`).
+//! Job triggers and attempt history for the public runs API.
 
 use super::crons::{cron_key, empty_body};
 use super::deploy::{path_and_query, read_barrier};
@@ -15,6 +13,7 @@ use axum::body::{Body, Bytes};
 use axum::extract::Path;
 use axum::http::{HeaderValue, Method, Request, Response, StatusCode, Uri, header};
 use futures_util::StreamExt;
+use rusqlite::{OptionalExtension, params};
 use serde_json::{Value, json};
 use std::time::Duration;
 
@@ -26,7 +25,7 @@ fn not_found(id: &str) -> Error {
 }
 
 /// The `usage` of a run (plan `usage.md`): what its attempts' pods consumed, summed over
-/// attempts, `group` `{"cron": <cron_id>}`, `day` null. Filled in once the run finished and
+/// attempts, grouped by job. Filled in once the run finished and
 /// its machine reported the run's metering; `complete` once every attempt was metered to the
 /// removal of its pod. `None` before that (and for a run that never got a pod). A lookup
 /// failure leaves it `None` rather than failing the read of the run.
@@ -37,7 +36,7 @@ fn run_usage(state: &crate::state::StateReader, run: &wire::CronRun) -> Option<w
     let (t, closed) = state.usage_run(&run.id).ok()??;
     Some(wire::UsageRow {
         day: None,
-        group: [("cron".to_string(), Some(run.cron_id.clone()))].into(),
+        group: [("job_id".to_string(), Some(run.cron_id.clone()))].into(),
         pod_ms: t.pod_ms,
         cpu_reserved_core_ms: t.cpu_reserved_core_ms,
         cpu_used_core_ms: t.cpu_used_core_ms,
@@ -50,15 +49,49 @@ fn run_usage(state: &crate::state::StateReader, run: &wire::CronRun) -> Option<w
     })
 }
 
-fn with_usage(state: &crate::state::StateReader, mut run: wire::CronRun) -> wire::CronRun {
+fn with_usage(state: &crate::state::StateReader, mut run: wire::CronRun) -> Result<Value> {
     run.usage = run_usage(state, &run);
-    run
+    state.read(|c|{
+        let mut dto=serde_json::to_value(&run)?;
+        if let Some(fields)=dto.as_object_mut(){
+            fields.remove("cron_id");
+        }
+        dto["job_id"]=json!(run.cron_id);
+        let (incarnation,event,scheduled,scope,owner,image):(i64,Option<i64>,Option<i64>,String,String,Option<String>)=c.query_row(
+            "SELECT COALESCE(t.incarnation,x.revision),t.event_seq,r.scheduled_at,r.app,r.job,json_extract(r.spec,'$.job.image') FROM run r
+              JOIN cron_run x USING(id) LEFT JOIN run_trigger t USING(id) WHERE r.id=?1",
+            [&run.id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?)))?;
+        dto["job_incarnation"]=json!(incarnation);
+        dto["image"]=json!(image);
+        dto["reason"]=json!(run.message);
+        dto["trigger"]=json!(if event.is_some(){"event"}else if scheduled.is_some(){"schedule"}else{"manual"});
+        dto["event_id"]=json!(event);
+        dto["scheduled_at"]=json!(scheduled);
+        let mut st=c.prepare_cached("SELECT j.attempt,j.state,a.machine,a.started_at,h.created_at,h.finished_at,h.message,h.exit_code
+            FROM job_run j JOIN job_attempt a USING(id,attempt) LEFT JOIN attempt_history h USING(id,attempt)
+            WHERE j.id=?1 ORDER BY j.attempt")?;
+        let attempts=st.query_map([&run.id],|r|{
+            let attempt:u32=r.get(0)?;
+            let machine:Option<String>=r.get(2)?;
+            let pod=machine.as_ref().map(|_|format!("{scope}:{owner}.{}:{attempt}",run.id));
+            let created=r.get::<_,Option<i64>>(4)?.unwrap_or(run.created_at);
+            let started=r.get::<_,Option<i64>>(3)?;
+            Ok(json!({"attempt":attempt,"state":r.get::<_,String>(1)?,"machine_id":machine,"pod_id":pod,
+                "created_at":created,"started_at":started,"pending_ms":started.map(|s|s.saturating_sub(created).max(0)),
+                "finished_at":r.get::<_,Option<i64>>(5)?,"message":r.get::<_,Option<String>>(6)?,"exit_code":r.get::<_,Option<i64>>(7)?}))
+        })?.collect::<rusqlite::Result<Vec<_>>>()?;
+        dto["attempts"]=Value::Array(attempts);
+        Ok(dto)
+    })
 }
 
 fn terminal(state: wire::CronRunState) -> bool {
     matches!(
         state,
-        wire::CronRunState::Succeeded | wire::CronRunState::Failed | wire::CronRunState::Cancelled
+        wire::CronRunState::Succeeded
+            | wire::CronRunState::Failed
+            | wire::CronRunState::Cancelled
+            | wire::CronRunState::Skipped
     )
 }
 
@@ -79,19 +112,24 @@ async fn propose_raw(r: &Req, uri: &Uri, cmd: Command) -> Result<Outcome> {
     raft.propose(cmd, key).await?
 }
 
-/// `POST /v2/crons/{cron_id}/runs`: one run now, `201` with the run as created. Not
-/// repeatable: with the same `Idempotency-Key` the original run is answered again. Allowed
-/// while the cron is paused and while other runs of the cron are pending or running (no
-/// concurrency limit: each trigger is a run of its own).
+/// Trigger one logical run. A retry resolves to the original committed ID.
 pub async fn trigger(Path(cron_id): Path<String>, uri: Uri, r: Req) -> ApiResult {
     empty_body(&r)?;
-    let key = cron_key(&r, &cron_id)?;
-    let (scope, _) = key
-        .split_once('/')
-        .ok_or_else(|| Error::internal("bad cron key"))?;
+    read_barrier(&r).await?;
     let fresh = crate::jobs::new_run_id();
-    let cmd = crate::jobs::start_run(scope, &cron_id, fresh.clone());
-    let run_id = match propose_raw(&r, &uri, cmd).await? {
+    let outcome = if let Some(saved) = super::deploy::receipt(&r, &uri)? {
+        // The job may have since been deleted. Its run history and the original
+        // receipt remain valid, and replay should not append another Raft entry.
+        serde_json::from_value::<crate::types::Response>(saved).map_err(Error::internal)??
+    } else {
+        let key = cron_key(&r, &cron_id)?;
+        let (scope, _) = key
+            .split_once('/')
+            .ok_or_else(|| Error::internal("bad cron key"))?;
+        let cmd = crate::jobs::start_run(scope, &cron_id, fresh.clone());
+        propose_raw(&r, &uri, cmd).await?
+    };
+    let run_id = match outcome {
         Outcome::Replayed { response } => response
             .get("run_id")
             .and_then(Value::as_str)
@@ -118,24 +156,24 @@ pub async fn trigger(Path(cron_id): Path<String>, uri: Uri, r: Req) -> ApiResult
         message: None,
         ..run
     };
-    Ok(http::json_response(
-        StatusCode::CREATED,
-        &with_usage(state, created),
-    ))
+    let mut dto = with_usage(state, created)?;
+    dto["attempts"] = json!([{"attempt":1,"state":"pending","created_at":dto["created_at"],
+        "started_at":null,"finished_at":null,"pending_ms":null,"message":null,"exit_code":null,"pod_id":null,"machine_id":null}]);
+    Ok(http::json_response(StatusCode::CREATED, &dto))
 }
 
-/// `GET /v2/runs?cron_id=&state=`: newest first.
+/// `GET /v3/runs?job_id=&state=`, newest first.
 pub async fn list(r: Req) -> ApiResult {
-    let cron_id = r.query.get("cron_id").filter(|s| !s.is_empty()).cloned();
+    let cron_id = r.query.get("job_id").filter(|s| !s.is_empty()).cloned();
     let run_state = r.query.get("state").filter(|s| !s.is_empty()).cloned();
     if let Some(s) = &run_state {
         if !matches!(
             s.as_str(),
-            "pending" | "running" | "succeeded" | "failed" | "cancelled"
+            "pending" | "running" | "succeeded" | "failed" | "cancelled" | "skipped" | "unknown"
         ) {
             return Err(Error::invalid_at(
                 "state",
-                "one of pending, running, succeeded, failed, cancelled",
+                "one of pending, running, unknown, succeeded, failed, cancelled, skipped",
             )
             .into());
         }
@@ -143,31 +181,26 @@ pub async fn list(r: Req) -> ApiResult {
     let page = cluster_pagination(&r, ("runs", &cron_id, &run_state))?;
     read_barrier(&r).await?;
     let (_, state) = voter(&r.ctx)?;
-    if let Some(id) = &cron_id {
-        if state.cron_decl(id)?.is_none() {
-            return Err(Error::not_found(format!("cron {id:?} not found")).into());
-        }
-    }
     let rows = state.cron_runs(cron_id.as_deref(), run_state.as_deref(), &page.request)?;
-    let items: Vec<wire::CronRun> = rows
+    let items = rows
         .items
         .into_iter()
         .map(|run| with_usage(state, run))
-        .collect();
+        .collect::<Result<Vec<_>>>()?;
     let next = page.next_token(rows.next_page_token)?;
     http::ok(&json!({"items": items, "next_page_token": next}))
 }
 
-/// `GET /v2/runs/{run_id}`.
+/// `GET /v3/runs/{run_id}`.
 pub async fn get(r: Req) -> ApiResult {
     let id = r.id()?.to_string();
     read_barrier(&r).await?;
     let (_, state) = voter(&r.ctx)?;
     let run = state.cron_run(&id)?.ok_or_else(|| not_found(&id))?;
-    http::ok(&with_usage(state, run))
+    http::ok(&with_usage(state, run)?)
 }
 
-/// `POST /v2/runs/{run_id}:cancel`: idempotent; a finished run is answered unchanged. A
+/// `POST /v3/runs/{run_id}:cancel` is idempotent. A finished run is answered unchanged. A
 /// running attempt's pod is stopped (its allocation ends with the attempt).
 pub async fn action(uri: Uri, r: Req) -> ApiResult {
     let id = r.id()?.to_string();
@@ -183,40 +216,22 @@ pub async fn action(uri: Uri, r: Req) -> ApiResult {
     let (_, state) = voter(&r.ctx)?;
     let run = state.cron_run(&id)?.ok_or_else(|| not_found(&id))?;
     if terminal(run.state) {
-        return http::ok(&with_usage(state, run));
+        return http::ok(&with_usage(state, run)?);
     }
-    let target = state.cron_run_target(&id)?.ok_or_else(|| not_found(&id))?;
-    if !target.done {
-        // The latest attempt ends `cancelled`; between attempts (the last one failed or
-        // was preempted) the cancellation is recorded as the next attempt, which runs
-        // nothing.
-        let attempt = match target.latest {
-            None => 1,
-            Some((n, JobRunState::Failed | JobRunState::Cancelled)) => n + 1,
-            Some((n, _)) => n,
-        };
-        let cmd = Command::RecordJobAttempt {
-            app: target.scope,
-            job: target.job,
+    propose_raw(
+        &r,
+        &uri,
+        Command::CancelRun {
             run: JobRunId(id.clone()),
-            attempt,
-            state: JobRunState::Cancelled,
-            machine: None,
-            cron: None,
-        };
-        // A run that ended meanwhile is answered as it ended.
-        match propose_raw(&r, &uri, cmd).await {
-            Ok(_) => {}
-            Err(e) if e.code == crate::error::ErrorCode::Conflict => {}
-            Err(e) => return Err(e.into()),
-        }
-        read_barrier(&r).await?;
-    }
+        },
+    )
+    .await?;
+    read_barrier(&r).await?;
     let run = state.cron_run(&id)?.ok_or_else(|| not_found(&id))?;
-    http::ok(&with_usage(state, run))
+    http::ok(&with_usage(state, run)?)
 }
 
-/// `GET /v2/runs/{run_id}/logs?follow=&tail=`: NDJSON `Log` lines of the latest attempt
+/// `GET /v3/runs/{run_id}/logs?follow=&tail=&attempt=` returns lines of the latest attempt
 /// that was placed (§13.2). Each line has the stream it was written to and the time the
 /// container runtime recorded it (kept with the line when the attempt's container is gone).
 /// `tail` counts the last lines retained and applies with and without `follow`; `stream`
@@ -233,7 +248,19 @@ pub async fn logs(
     let target = state
         .cron_run_target(&run_id)?
         .ok_or_else(|| not_found(&run_id))?;
-    let Some((attempt, machine)) = target.placed else {
+    let placed = if let Some(value) = r.query.get("attempt") {
+        let n = value
+            .parse::<u32>()
+            .ok()
+            .filter(|n| *n > 0)
+            .ok_or_else(|| Error::invalid_at("attempt", "expected a positive attempt number"))?;
+        let machine=state.read(|c|Ok(c.query_row("SELECT machine FROM job_attempt WHERE id=?1 AND attempt=?2 AND machine IS NOT NULL",
+            params![run_id,n],|row|row.get::<_,String>(0)).optional()?))?;
+        machine.and_then(|m| Some((n, m.parse::<MachineId>().ok()?)))
+    } else {
+        target.placed
+    };
+    let Some((attempt, machine)) = placed else {
         return Err(
             Error::not_found(format!("run {run_id:?} has not started a pod yet: no logs")).into(),
         );
@@ -270,7 +297,15 @@ pub async fn logs(
         .await?
     };
     let pod_id = format!("{}:{}.{run_id}:{attempt}", target.scope, target.job);
-    let lines = ndjson(lines, target.scope, pod_id, query.follow, request_id);
+    let lines = ndjson(
+        lines,
+        target.job,
+        run_id,
+        attempt,
+        pod_id,
+        query.follow,
+        request_id,
+    );
     let mut resp = Response::new(Body::from_stream(lines));
     resp.headers_mut().insert(
         header::CONTENT_TYPE,
@@ -335,13 +370,16 @@ async fn peer_logs(
 /// following, an empty line keeps a silent stream open.
 fn ndjson(
     lines: LogLines,
-    app_id: String,
+    job_id: String,
+    run_id: String,
+    attempt: u32,
     pod_id: String,
     follow: bool,
     request_id: String,
 ) -> impl futures_util::Stream<Item = std::result::Result<Bytes, std::io::Error>> {
     futures_util::stream::unfold(Some(lines), move |lines| {
-        let app_id = app_id.clone();
+        let job_id = job_id.clone();
+        let run_id = run_id.clone();
         let pod_id = pod_id.clone();
         let request_id = request_id.clone();
         async move {
@@ -356,7 +394,9 @@ fn ndjson(
             };
             match next? {
                 Ok(line) => {
-                    let log = super::apps_read::log_dto(&app_id, &pod_id, line);
+                    let log = json!({"job_id":job_id,"run_id":run_id,"attempt":attempt,"pod_id":pod_id,
+                        "timestamp":line.timestamp,"message":line.message,
+                        "stream":match line.stream{LogSource::Stdout=>"stdout",LogSource::Stderr=>"stderr"}});
                     let mut bytes = serde_json::to_vec(&log).unwrap_or_default();
                     bytes.push(b'\n');
                     Some((Ok(Bytes::from(bytes)), Some(lines)))

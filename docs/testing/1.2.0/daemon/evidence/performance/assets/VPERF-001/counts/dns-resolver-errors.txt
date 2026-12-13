@@ -1,0 +1,11 @@
+2026-12-12T17:14:28+00:00
+
+m1 current-run proxy resolver errors
+2026-12-12T17:14:15.953852Z  WARN nabedra_container_apps::proxy: cannot start the proxy's resolver error=unavailable: docker: 500 Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.11:53: server misbehaving
+2026-12-12T17:14:20.965064Z  WARN nabedra_container_apps::proxy: cannot start the proxy's resolver error=unavailable: docker: 500 Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.11:53: server misbehaving
+2026-12-12T17:14:25.991359Z  WARN nabedra_container_apps::proxy: cannot start the proxy's resolver error=unavailable: docker: 500 Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.11:53: server misbehaving
+
+m2 current-run proxy resolver errors
+2026-12-12T17:14:15.609152Z  WARN nabedra_container_apps::proxy: cannot start the proxy's resolver error=unavailable: docker: 500 Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.11:53: server misbehaving
+2026-12-12T17:14:20.629095Z  WARN nabedra_container_apps::proxy: cannot start the proxy's resolver error=unavailable: docker: 500 Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.11:53: server misbehaving
+2026-12-12T17:14:25.656831Z  WARN nabedra_container_apps::proxy: cannot start the proxy's resolver error=unavailable: docker: 500 Get "https://registry-1.docker.io/v2/": dial tcp: lookup registry-1.docker.io on 127.0.0.11:53: server misbehaving

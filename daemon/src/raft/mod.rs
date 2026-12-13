@@ -1340,23 +1340,37 @@ impl RaftHandle {
         // be removed from the group before the index reaches it, and then never applies it:
         // it waits at most one election timeout, as [`Self::wait_applied`] does, and the read
         // is refused (COR-018/EDGE-006: a write that reads first is answered promptly).
+        // Observe and wait on the same watch. SQLite can publish its apply
+        // notification before Raft publishes last_applied. Waiting for the
+        // next SQLite change in that gap used to add a 50 ms poll delay.
+        let mut metrics = self.inner.raft.metrics();
+        let caught_up = |m: &Metrics| m.last_applied.map_or(0, |l| l.index) >= index;
+        if caught_up(&metrics.borrow_watched()) {
+            return Ok(());
+        }
         let mut wait = self.inner.cfg.propose_timeout;
-        if self.metrics().last_applied.map(|l| l.index).unwrap_or(0) < index && self.leaving() {
+        if self.leaving() {
             wait = wait.min(self.inner.cfg.election_timeout_max);
         }
         let reached = async {
-            loop {
-                let applied = self.metrics().last_applied.map(|l| l.index).unwrap_or(0);
-                if applied >= index {
-                    return;
+            while metrics.changed().await.is_ok() {
+                if caught_up(&metrics.borrow_watched()) {
+                    return Ok(());
                 }
-                let mut rx = self.inner.store.reader().changes();
-                let _ = tokio::time::timeout(Duration::from_millis(50), rx.changed()).await;
             }
+            Err(Error::unavailable("read barrier: raft stopped"))
         };
         tokio::time::timeout(wait, reached)
             .await
-            .map_err(|_| Error::unavailable("read barrier: this node lags the leader"))
+            .map_err(|_| Error::unavailable("read barrier: this node lags the leader"))?
+    }
+
+    /// Read both fields from one metrics update so a leader election cannot
+    /// splice two different views into a single cluster status response.
+    pub(crate) fn leader_and_membership(&self) -> (Option<LeaderInfo>, Membership) {
+        let metrics = self.inner.raft.metrics();
+        let m = metrics.borrow_watched();
+        (leader_from(&m, self.inner.me), membership_from(&m))
     }
 
     pub fn membership(&self) -> Membership {
@@ -2095,6 +2109,7 @@ impl RaftHandle {
                 | Command::ActivateJobVolumeReceipts { .. }
                 | Command::ActivatePodRestarts { .. }
                 | Command::ActivateCellTransitions { .. }
+                | Command::LocalDiskDeleted { .. }
                 | Command::RecordVolumeReceipt { .. } => {
                     return Err(Error::forbidden(
                         "worker receipts require the original enrolled peer",

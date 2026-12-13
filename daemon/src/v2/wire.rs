@@ -156,6 +156,12 @@ pub struct Empty {}
 
 // ───────────────────────────── §7 specs ─────────────────────────────
 
+fn default_stop_timeout() -> u64 {
+    30_000
+}
+fn default_overlap() -> String {
+    "skip".into()
+}
 fn default_port() -> u16 {
     8080
 }
@@ -207,7 +213,12 @@ fn default_group_by() -> Vec<String> {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct App {
+    #[serde(default)]
+    pub connects_to: Vec<String>,
     pub id: String,
+    /// Application-wide execution budget in milliseconds.
+    #[serde(default)]
+    pub max_runtime: Option<Millis>,
     /// `null` for a handler-only app.
     #[serde(default)]
     pub pod_spec: Option<PodSpec>,
@@ -230,6 +241,15 @@ pub struct App {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PodSpec {
+    #[serde(default)]
+    pub requires: Labels,
+    #[serde(default)]
+    pub files: BTreeMap<String, EnvValue>,
+    #[serde(
+        default = "default_stop_timeout",
+        deserialize_with = "crate::v2::units::de_duration"
+    )]
+    pub stop_timeout: u64,
     pub image: String,
     #[serde(default = "default_port")]
     pub port: u16,
@@ -473,6 +493,7 @@ pub struct VolumeDecl {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum VolumeType {
+    Local,
     #[default]
     Ephemeral,
     Persistent,
@@ -538,6 +559,14 @@ pub enum Protocol {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Cron {
+    #[serde(default)]
+    pub connects_to: Vec<String>,
+    #[serde(default)]
+    pub on: Vec<String>,
+    #[serde(default)]
+    pub infrastructure: bool,
+    #[serde(default = "default_overlap")]
+    pub overlap: String,
     pub cron_id: String,
     pub pod_spec: PodSpec,
     /// `null`: manual only.
@@ -561,6 +590,8 @@ pub struct Cron {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Webhook {
+    #[serde(default)]
+    pub infrastructure: bool,
     pub name: String,
     pub url: String,
     pub events: Vec<String>,
@@ -767,6 +798,8 @@ pub struct VolumeFailed {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TokenCreate {
+    #[serde(default)]
+    pub workloads: Vec<String>,
     pub scope: Scope,
     #[serde(default)]
     pub expires_in: Option<u64>,
@@ -798,6 +831,7 @@ pub struct CostsRequest {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Scope {
+    Deploy,
     Admin,
     Read,
     Infrastructure,
@@ -809,6 +843,7 @@ impl Scope {
     pub fn as_str(self) -> &'static str {
         match self {
             Scope::Admin => "admin",
+            Scope::Deploy => "deploy",
             Scope::Read => "read",
             Scope::Infrastructure => "infrastructure",
             Scope::JoinAsWorker => "join-as-worker",
@@ -851,6 +886,10 @@ pub struct ClusterResources {
     pub allocatable: Quantity,
     pub allocated: Quantity,
     pub available: Quantity,
+    #[serde(default)]
+    pub responder_reserved: Quantity,
+    #[serde(default)]
+    pub responder_allocated: Quantity,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -902,6 +941,10 @@ pub struct CheckResult {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AppStatus {
     pub app_id: String,
+    pub max_runtime: Option<Millis>,
+    pub started_at: Option<Millis>,
+    pub expires_at: Option<Millis>,
+    pub reason: Option<String>,
     pub revision: u64,
     pub generation: u64,
     pub desired_pods: u32,
@@ -916,11 +959,16 @@ pub struct AppStatus {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Pod {
     pub id: String,
-    pub app_id: String,
-    pub kind: PodKind,
+    pub app_id: Option<String>,
+    pub slot: Option<u32>,
+    pub job_id: Option<String>,
+    pub run_id: Option<String>,
+    #[serde(flatten)]
+    pub resources: PodResources,
     pub machine_id: Option<String>,
     pub generation: u64,
     pub image: String,
+    #[serde(rename = "state")]
     pub status: PodStatus,
     pub ready: bool,
     pub addresses: Vec<String>,
@@ -930,13 +978,32 @@ pub struct Pod {
     pub memory_usage: Option<i64>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum PodKind {
-    App,
-    Handler,
-    /// A cron run's attempt; listed by `machines.pods` only (decision 38).
-    Cron,
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PodResources {
+    pub reserved_cpu: f64,
+    pub reserved_memory: u64,
+    pub max_cpu: f64,
+    pub max_memory: u64,
+}
+
+impl PodResources {
+    pub fn from_template(resources: Option<&crate::types::Resources>) -> Self {
+        let request = resources.and_then(|r| r.requests.as_ref());
+        let limit = resources.and_then(|r| r.limits.as_ref());
+        let memory = |cap: &crate::types::Capacity| {
+            cap.memory
+                .as_deref()
+                .and_then(|v| crate::types::parse_bytes(v).ok())
+        };
+        let reserved_cpu = request.and_then(|r| r.cpu).unwrap_or_default();
+        let reserved_memory = request.and_then(memory).unwrap_or_default();
+        Self {
+            reserved_cpu,
+            reserved_memory,
+            max_cpu: limit.and_then(|r| r.cpu).unwrap_or(reserved_cpu),
+            max_memory: limit.and_then(memory).unwrap_or(reserved_memory),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -967,6 +1034,7 @@ pub struct Machine {
     pub labels: Labels,
     pub architecture: String,
     pub daemon_version: String,
+    #[serde(rename = "state")]
     pub status: MachineStatus,
     pub idle_since: Option<Millis>,
     pub last_seen: Option<Millis>,
@@ -1065,6 +1133,10 @@ pub struct VolumeEntry {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VolumeStatus {
     pub volume_id: String,
+    #[serde(rename = "type")]
+    pub kind: VolumeType,
+    pub app_incarnation: u64,
+    pub request_id: Option<String>,
     pub app_id: String,
     pub name: String,
     pub slot: Option<u32>,
@@ -1125,6 +1197,8 @@ pub struct CronRun {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CronRunState {
+    Skipped,
+    Unknown,
     Pending,
     Running,
     Succeeded,

@@ -25,6 +25,7 @@ use std::path::{Path, PathBuf};
 /// Its presence makes the list authoritative for collecting persistent data; a view from a
 /// voter that does not send it deletes nothing.
 pub const VOLUME_NAMES_KEY: &str = "volume_names_v1";
+pub(super) const LOCAL_CLEANUP_KEY: &str = "local_cleanup";
 
 /// A path component from user input: `[A-Za-z0-9_.-]`, not `.` or `..`, at most 128 bytes.
 fn component(s: &str) -> Result<&str> {
@@ -90,7 +91,26 @@ pub fn host_path(
                     _ => cfg.volumes_dir().join(app).join(name),
                 };
                 match volume.scope {
-                    VolumeScope::Pod => base.join(pod).join(&ordinal),
+                    VolumeScope::Pod => match volume.driver.config.get("local_disk_id") {
+                        Some(id) => base.join(pod).join(format!("{ordinal}.{}", component(id)?)),
+                        None if volume.driver.config.contains_key("converted_disk_id") => {
+                            let existing = base.join(pod).join(&ordinal);
+                            if !existing.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+                                return Err(Error::conflict(
+                                    "converted local volume directory is unavailable",
+                                ));
+                            }
+                            return Ok(existing);
+                        }
+                        None if volume
+                            .driver
+                            .config
+                            .contains_key(crate::state::volumes_v2::MOUNT_PATH_KEY) =>
+                        {
+                            return Err(Error::conflict("local volume identity is unavailable"));
+                        }
+                        None => base.join(pod).join(&ordinal),
+                    },
                     _ => base,
                 }
             }
@@ -266,6 +286,50 @@ pub fn collect(
     collect_persistent(cfg, view, observed, seen);
     sweep_mounts(cfg, view, observed);
     Ok(())
+}
+
+/// Only remove the physical directory named by a committed claim. A stale
+/// view can never erase a new disk with the same app, name and slot.
+pub(super) fn clean_local(
+    cfg: &crate::NodeConfig,
+    view: &View,
+    observed: &[ContainerStatus],
+) -> Result<Vec<String>> {
+    let Some(value) = view.extra.get(LOCAL_CLEANUP_KEY) else {
+        return Ok(Vec::new());
+    };
+    let disks: Vec<crate::state::volumes_v2::LocalDisk> = serde_json::from_value(value.clone())?;
+    let mut cleaned = Vec::new();
+    for disk in disks {
+        if !disk.cleanup
+            || observed.iter().any(|c| {
+                c.alloc().as_ref() == Some(&disk.instance)
+                    && AllocKey::of_container(c)
+                        .and_then(|k| row(view, &k))
+                        .is_none_or(|a| {
+                            a.pod.image.is_empty() || a.volumes.iter().any(|v| v.name == disk.name)
+                        })
+            })
+        {
+            continue;
+        }
+        let path = cfg
+            .volumes_dir()
+            .join(component(&disk.instance.app)?)
+            .join(component(&disk.name)?)
+            .join(component(&disk.instance.pod)?)
+            .join(if disk.legacy_path {
+                disk.instance.ordinal.to_string()
+            } else {
+                format!("{}.{}", disk.instance.ordinal, component(&disk.id)?)
+            });
+        match std::fs::remove_dir_all(&path) {
+            Ok(()) => cleaned.push(disk.id),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => cleaned.push(disk.id),
+            Err(e) => tracing::warn!(volume_id=%disk.id,"pending local cleanup: {e}"),
+        }
+    }
+    Ok(cleaned)
 }
 
 // ───────────────────────── provisioned volumes (P7) ─────────────────────────

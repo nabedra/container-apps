@@ -27,6 +27,20 @@ pub const JOB_LOG_MAX_AGE: Duration = Duration::from_secs(7 * 24 * 3600);
 /// Reading a finished container's log may take this long before removal goes on.
 const CAPTURE_TIMEOUT: Duration = Duration::from_secs(10);
 
+/// Never persist or forward an API key accidentally printed by a responder.
+/// The metadata and secret are unpadded base64url separated by a period.
+fn redact(mut line: LogLine) -> LogLine {
+    while let Some(at) = line.message.find("nca_v1.") {
+        let len = line.message[at..]
+            .bytes()
+            .take_while(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+            .count();
+        line.message
+            .replace_range(at..at + len, "[redacted API key]");
+    }
+    line
+}
+
 /// A job attempt's instance: pod `"<job>.<run>"` (`state::alloc::job_instance`).
 pub fn is_job(instance: &InstanceId) -> bool {
     instance.pod.contains('.')
@@ -95,7 +109,7 @@ async fn read_tail(runtime: &dyn ContainerRuntime, id: &ContainerId) -> Result<V
     let mut kept: VecDeque<Vec<u8>> = VecDeque::new();
     let mut size = 0usize;
     while let Some(line) = lines.next().await {
-        let mut encoded = serde_json::to_vec(&line?)?;
+        let mut encoded = serde_json::to_vec(&redact(line?))?;
         encoded.push(b'\n');
         if encoded.len() > JOB_LOG_CAP {
             continue;
@@ -154,6 +168,7 @@ fn stored_lines(data: &[u8], query: &LogQuery) -> Vec<Result<LogLine>> {
         .filter(|l| !l.is_empty())
         .filter_map(|l| serde_json::from_slice::<LogLine>(l).ok())
         .filter(|l| query.wants(l.stream))
+        .map(redact)
         .collect();
     let skip = query.tail.map_or(0, |n| lines.len().saturating_sub(n));
     lines.into_iter().skip(skip).map(Ok).collect()
@@ -166,6 +181,10 @@ pub async fn stream(
     query: &LogQuery,
 ) -> Result<LogLines> {
     match super::logs(ctx, instance, None, query).await {
+        Ok(lines) => {
+            use futures_util::TryStreamExt;
+            return Ok(Box::pin(lines.map_ok(redact)));
+        }
         Err(e) if e.code == ErrorCode::NotFound => {}
         other => return other,
     }

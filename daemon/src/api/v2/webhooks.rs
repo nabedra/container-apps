@@ -29,7 +29,12 @@ pub async fn list(r: Req) -> ApiResult {
     read_barrier(&r).await?;
     let (_, state) = voter(&r.ctx)?;
     let rows = state.webhook_decls(&page.request)?;
-    let items: Vec<Value> = rows.items.into_iter().map(|(_, d)| d).collect();
+    let items = state.read(|c| {
+        rows.items
+            .into_iter()
+            .map(|(_, d)| crate::v3::read_decl(c, "webhook", d))
+            .collect::<crate::Result<Vec<_>>>()
+    })?;
     let next = page.next_token(rows.next_page_token)?;
     http::ok(&json!({"items": items, "next_page_token": next}))
 }
@@ -42,7 +47,7 @@ pub async fn get(r: Req) -> ApiResult {
     let decl = state
         .decl_declared("webhook", &name)?
         .ok_or_else(|| not_found(&name))?;
-    http::ok(&decl)
+    http::ok(&state.read(|c| crate::v3::read_decl(c, "webhook", decl))?)
 }
 
 /// `PUT /v2/webhooks/{name}`.

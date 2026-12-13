@@ -534,6 +534,13 @@ impl Dirty {
             return;
         }
         match command {
+            Command::DeployResources { batch } => {
+                for (kind, d) in &batch.resources {
+                    if *kind == crate::types::DeclKind::App {
+                        self.apps.insert(d.id.clone());
+                    }
+                }
+            }
             Command::ApplyBlueprint { .. }
             | Command::Rollback { .. }
             | Command::RemoveMachine { .. }
@@ -573,10 +580,16 @@ impl Dirty {
             | Command::ScalePod { app, .. }
             | Command::ScalePodBounded { app, .. }
             | Command::SetStopped { app, .. }
+            | Command::SetMaxRuntime { app, .. }
+            | Command::ExpireApp { app, .. }
             | Command::Restart { app, .. } => {
                 self.apps.insert(app.clone());
             }
-            Command::Allocate { instance, .. }
+            Command::RecordPodStart {
+                start: PodStartReceipt { instance, .. },
+                ..
+            }
+            | Command::Allocate { instance, .. }
             | Command::Release { instance, .. }
             | Command::ReleaseUnacknowledged { instance, .. }
             | Command::RecordStatus { instance, .. } => {

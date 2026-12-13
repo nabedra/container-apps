@@ -10,6 +10,7 @@ use crate::error::Error;
 use crate::types::*;
 use crate::v2::{normalize, wire};
 use axum::http::Uri;
+use rusqlite::OptionalExtension;
 
 const ID: &str = "prices";
 
@@ -17,10 +18,20 @@ const ID: &str = "prices";
 pub async fn get(r: Req) -> ApiResult {
     read_barrier(&r).await?;
     let (_, state) = voter(&r.ctx)?;
-    let sheet = state
-        .decl_declared("prices", ID)?
-        .ok_or_else(|| Error::not_found("no price sheet is deployed"))?;
-    http::ok(&sheet)
+    let (raw, version): (String, i64) = state.read(|c| {
+        Ok(c.query_row(
+            "SELECT declared,revision FROM decl WHERE kind='prices' AND id='prices'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()?
+        .ok_or_else(|| Error::not_found("no price sheet is deployed"))?)
+    })?;
+    http::ok(&crate::v3::public(
+        "prices",
+        serde_json::from_str(&raw).map_err(Error::internal)?,
+        Some(version as u64),
+    ))
 }
 
 /// `PUT /v2/prices`.

@@ -223,6 +223,8 @@ pub enum Command {
     RecordPodStart {
         machine: MachineId,
         start: PodStartReceipt,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        started_at: Option<Millis>,
     },
     RecordPodRestart {
         machine: MachineId,
@@ -460,6 +462,16 @@ pub enum Command {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         observed_at: Option<LogIndex>,
     },
+    SetMaxRuntime {
+        app: String,
+        activation: LogIndex,
+        max_runtime: Option<Millis>,
+    },
+    ExpireApp {
+        app: String,
+        activation: LogIndex,
+        expires_at: Millis,
+    },
     /// (M0) `:restart`: bumps the generation of the pod (or every pod of the app).
     Restart {
         app: String,
@@ -484,6 +496,10 @@ pub enum Command {
         refresh: bool,
         batch: bool,
     },
+    /// One v3 desired-state write, with an optional reviewed dependency fingerprint.
+    DeployResources {
+        batch: DeploymentBatch,
+    },
     RollbackApp {
         app: String,
         revision: u64,
@@ -499,6 +515,10 @@ pub enum Command {
         #[serde(default)]
         resolved_images: BTreeMap<String, ImagePin>,
         expected_revision: Option<u64>,
+    },
+    DisconnectApp {
+        id: String,
+        expected_version: Option<u64>,
     },
     /// Removal of an app (P2) or of another declaration (its package).
     RemoveDecl {
@@ -556,12 +576,41 @@ pub enum Command {
         volume_id: String,
         answer: VolumeAnswer,
     },
+    AnswerVolumeRequest {
+        actor: TokenId,
+        request_id: String,
+        answer: VolumeReply,
+    },
+    RemoveRetainedVolume {
+        actor: TokenId,
+        volume_id: String,
+    },
+    LocalDiskDeleted {
+        machine: MachineId,
+        volume_id: String,
+    },
     // extend here: P8 (handlers, `state/handlers.rs`)
     StartHandlerRun {
         app: String,
         event_seq: u64,
         job: String,
         key: HandlerRunKey,
+    },
+    /// Apply rechecks queue order and episode validity before consuming the sealed key.
+    DispatchEventJob {
+        run: JobRunId,
+        attempt: u32,
+        machine: Option<MachineId>,
+        key: Option<HandlerRunKey>,
+    },
+    CancelRun {
+        run: JobRunId,
+    },
+    FenceResponders,
+    /// Carry infrastructure callers through the same commit as their mutation.
+    InfrastructureAction {
+        caller: TokenId,
+        command: Box<Command>,
     },
     AckHandler {
         app: String,
@@ -699,6 +748,16 @@ pub struct RegistryLoginRow {
     pub username: String,
 }
 
+/// Sorted by kind and id. All declarations use the same normalized spec and pin envelope.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct DeploymentBatch {
+    pub actor: TokenId,
+    pub resources: Vec<(DeclKind, AppDecl)>,
+    pub positions: Vec<usize>,
+    pub adopt: Vec<String>,
+    pub expected: Option<String>,
+}
+
 // extend here: P2
 /// One app of a [`Command::DeployApps`]: the normalized declaration and its image pins.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -780,6 +839,9 @@ pub struct DeclRevisionRow {
 pub struct DeploymentTarget {
     pub app: String,
     pub incarnation: u64,
+    /// Missing for imported pre-activation deployment history.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub activation: Option<LogIndex>,
     /// The app's pod generation after the commit (0 for a handler-only app).
     pub generation: u64,
 }
@@ -933,6 +995,21 @@ pub enum VolumeOp {
     Detach,
     Resize,
     Delete,
+}
+
+/// Public callbacks address a single operation. Only a digest of a provider's
+/// arbitrary error text enters the replicated log.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum VolumeReply {
+    Done {
+        external_id: Option<String>,
+        nfs: Option<String>,
+        device: Option<String>,
+    },
+    Failed {
+        digest: String,
+    },
 }
 
 /// A volume handler's answer to the pending request (v2.md §11 volume answers).
@@ -1490,6 +1567,7 @@ pub struct App {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Pod {
+    pub files: BTreeMap<String, crate::v2::wire::EnvValue>,
     pub name: String,
     pub image: String,
     pub replicas: u32,
@@ -1783,6 +1861,9 @@ impl Default for Route {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Job {
+    pub requires: Labels,
+    pub stop_timeout: u64,
+    pub files: BTreeMap<String, crate::v2::wire::EnvValue>,
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub app: Option<String>,
@@ -2185,6 +2266,16 @@ pub struct BindMount {
     pub read_only: bool,
 }
 
+/// Opened for a single create call. Never include bytes in diagnostics or metadata.
+#[derive(Clone, PartialEq, Eq)]
+pub struct WorkloadFile(pub String);
+
+impl std::fmt::Debug for WorkloadFile {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("<redacted>")
+    }
+}
+
 /// Everything `ContainerRuntime::create` needs. Restart policy is always `no` (rule "Boot fencing").
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ContainerSpec {
@@ -2212,6 +2303,8 @@ pub struct ContainerSpec {
     /// 0 = none.
     pub memory_reserved_bytes: u64,
     pub binds: Vec<BindMount>,
+    #[serde(skip)]
+    pub files: BTreeMap<String, WorkloadFile>,
     /// `memory` volumes: container path -> size bytes.
     pub tmpfs: BTreeMap<String, u64>,
 }
@@ -2565,6 +2658,15 @@ pub struct ViewDelta {
     /// (D) The voter's [`View::endpoints_digest`] after this delta.
     #[serde(default)]
     pub endpoints_digest: Option<u64>,
+}
+
+/// A finite app limit in the cached worker view. Before the first receipt returns
+/// from the voters a worker can enforce the same budget from local start evidence.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct ViewRuntime {
+    pub activation: LogIndex,
+    pub max_runtime: Millis,
+    pub expires_at: Option<Millis>,
 }
 
 /// One changed instance in a status report.

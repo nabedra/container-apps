@@ -176,7 +176,7 @@ impl Caddy {
     /// from another image (or, for the resolver, another config) than this build wants is
     /// replaced now, resolver first. Before, a new `CADDY_IMAGE` or `RESOLVER_IMAGE` was
     /// applied only once the old container stopped answering. The replacement interrupts
-    /// this machine's ingress for the swap (the new image is pulled before the old container
+    /// this machine's ingress for the swap (the new image is available before the old container
     /// goes); other ingress machines keep serving, which is why an operator upgrades one
     /// machine at a time. A container that is already current is not touched.
     async fn replace_outdated(&self) -> Result<()> {
@@ -204,7 +204,7 @@ impl Caddy {
 
     /// Keeps exactly one container named `spec.name` created from `spec`'s image label,
     /// running; removes the others of its `nca.op` and older ones of its name. When a new
-    /// container is needed, its image is pulled before any old one is removed.
+    /// container is needed, its image must be available before any old one is removed.
     async fn ensure_container(&self, spec: ContainerSpec) -> Result<()> {
         let op = spec.labels.get(labels::OP).cloned().unwrap_or_default();
         let wanted = spec.labels.get(IMAGE_LABEL).cloned().unwrap_or_default();
@@ -229,8 +229,10 @@ impl Caddy {
                 outdated.push(c);
             }
         }
-        if keep.is_none() && !outdated.is_empty() {
-            // The old container keeps serving while the new image is fetched.
+        // These are the daemon's versioned Caddy and CoreDNS images. A machine
+        // provisioned with both must be able to start on an offline network.
+        // Check before retiring an older proxy, and pull at most once.
+        if keep.is_none() && !self.runtime.image_present(&spec.image).await? {
             self.runtime.pull(&spec.image, None).await?;
         }
         for c in outdated {
@@ -252,7 +254,6 @@ impl Caddy {
                 }
             }
         }
-        self.runtime.pull(&spec.image, None).await?;
         let id = self.runtime.create(&spec).await?;
         self.runtime.start(&id).await?;
         tracing::info!(name = %spec.name, image = %spec.image.0, "proxy container started");
@@ -299,12 +300,16 @@ impl Caddy {
                 Err(e) => {
                     if started.is_none_or(|t| t.elapsed() >= Duration::from_secs(5)) {
                         tracing::debug!(error = %e, "the proxy's resolver does not answer; (re)starting it");
-                        if let Err(e) = self.ensure_resolver().await {
-                            tracing::warn!(error = %e, "cannot start the proxy's resolver");
+                        // Return startup errors to the machine feed. It must be
+                        // able to refresh service DNS and policy between retries.
+                        self.ensure_resolver().await?;
+                        let now = Instant::now();
+                        // Allow one full startup interval after the initial pull.
+                        // Repeated restarts must not extend the wait forever.
+                        if started.is_none() {
+                            deadline = now + RESOLVER_WAIT;
                         }
-                        // A pull may have taken a while: the wait starts again from here.
-                        started = Some(Instant::now());
-                        deadline = Instant::now() + RESOLVER_WAIT;
+                        started = Some(now);
                     }
                 }
             }
@@ -411,6 +416,7 @@ fn host_container(
         cpu_reserved_milli: 0,
         memory_reserved_bytes: 0,
         binds,
+        files: Default::default(),
         tmpfs: Default::default(),
     }
 }

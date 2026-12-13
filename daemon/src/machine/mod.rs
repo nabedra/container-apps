@@ -256,6 +256,29 @@ async fn check_overlay_sessions(ctx: &MachineContext, view: &View, peers: &[Peer
     }
 }
 
+/// CoreDNS and Caddy outlive a graceful daemon shutdown. Their static hosts
+/// file cannot enforce future deadlines. Drain only time-limited routes here
+/// and let the next feed restore any that are still live after restart.
+async fn withdraw_timed_routes(ctx: &MachineContext) {
+    let Some(v) = ctx.view.current() else {
+        return;
+    };
+    if *ctx.gone.borrow() || !crate::proxy::is_ingress(&v.record) {
+        return;
+    }
+    let mut routes = crate::net::routes_from_view(&v);
+    let mut changed = false;
+    for route in &mut routes {
+        if view::app_runtime(&v, &route.app).is_some() {
+            route.upstreams.clear();
+            changed = true;
+        }
+    }
+    if changed && let Err(e) = ctx.proxy.load(&routes).await {
+        tracing::warn!("unable to withdraw temporary routes on shutdown: {e}");
+    }
+}
+
 /// Feeds DNS, the overlay and policy, and (on ingress machines) the proxy from each new
 /// view; retries a failed host call on the next change or every reconcile interval.
 async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
@@ -269,18 +292,21 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
     let mut authorization_changed = false;
     let mut authorization_updates = ctx.authorization.changed();
     let mut views = ctx.view.subscribe();
-    let mut last_ok: Option<((LogIndex, u64, u64), Vec<PeerRoute>)> = None;
+    let mut last_ok: Option<((LogIndex, u64, u64, usize), Vec<PeerRoute>)> = None;
     // The DNS table depends on the endpoints alone: rebuilt only when they change (count and
     // content digest), not for every new view. A machine whose apps reach thousands of
     // endpoints otherwise rebuilds thousands of names on a runtime worker per status change.
     let mut dns_of: Option<(usize, u64)> = None;
     loop {
         let current = views.borrow_and_update().clone();
+        let mut next_deadline = None;
         if let Some(v) = current {
+            let (v, elapsed, next) = view::service_view(v, now_ms());
+            next_deadline = next;
             let ingress = v.record.info.ingress
                 || v.record.info.labels.get("ingress").map(String::as_str) == Some("true");
             // The voter can advance the endpoint book after the rest of the same view.
-            let stamp = (v.cursor, v.sections_hash, v.endpoints_digest);
+            let stamp = (v.cursor, v.sections_hash, v.endpoints_digest, elapsed);
             if let Some((_, peers)) = last_ok.as_ref().filter(|(loaded, _)| *loaded == stamp) {
                 if (repair_overlay || authorization_changed)
                     && peers.iter().any(|peer| peer.overlay.is_some())
@@ -345,17 +371,24 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
         }
         repair_overlay = false;
         authorization_changed = false;
+        let interval = ctx.cfg.machine_reconcile_interval;
+        let wait = next_deadline.map_or(interval, |end| {
+            interval.min(Duration::from_millis(
+                end.saturating_sub(now_ms()).max(0) as u64
+            ))
+        });
         tokio::select! {
             r = views.changed() => if r.is_err() { return },
-            _ = tokio::time::sleep(ctx.cfg.machine_reconcile_interval) => {}
+            _ = tokio::time::sleep(wait) => {}
             _ = maintenance.tick() => repair_overlay = true,
             _ = authorization_updates.changed() => authorization_changed = true,
-            _ = shutdown.changed() => return,
+            _ = shutdown.changed() => break,
         }
         if *shutdown.borrow() {
-            return;
+            break;
         }
     }
+    withdraw_timed_routes(&ctx).await;
 }
 
 /// The container of `instance` for the API: during a rolling update two allocations of one

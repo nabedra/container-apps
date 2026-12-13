@@ -1,36 +1,7 @@
-"""Declarations: the values you build and deploy (plan: ``cluster/app.md`` and its submodules,
-``connections.md``, ``crons.md``, ``webhooks.md``, ``secrets.md``, ``usage.md``; wire:
-``docs/api/v2.md`` §7 and §8).
+"""Read-only, validated v3 declarations. Wire durations use integer milliseconds.
 
-Every class here validates its arguments when it is built and raises
-:class:`~nabedra_container_apps.ValidationError` with the field path of v2.md §5 (relative to the
-object being built: ``PodSpec(memory="1Ki")`` fails at ``memory``; ``App.from_dict(...)`` reports
-``pod_spec.memory``). Only the first defect is reported, in document order (v2.md §5): the fields
-in the order of v2.md §7, a field before the fields inside it, list items by index and map
-entries (``env``, ``volumes``, ``labels``, ``match``) by key, whether the object is built with
-keywords, from nested objects already built, or by ``from_dict``. Only rules that do not depend
-on cluster state are checked locally; the daemon checks the rest (secrets and apps that must
-exist, volume handlers, controller room).
-
-Conventions shared by every class:
-
-- ``to_dict()`` returns the wire JSON of v2.md §7: every field, defaults filled, ``None`` as
-  ``null``, sizes as integer bytes, durations as integer milliseconds. Derived properties
-  (``Route.id``, ``Connection.id``) are not emitted. ``Cls.from_dict(data)`` reads that form (and
-  what the server returns from ``get``), applies the defaults of omitted fields, also accepts size
-  and duration strings, and rejects unknown fields. ``from_dict(x.to_dict()) == x``.
-- Objects are read-only. Lists you pass are stored as tuples and mappings as read-only mappings,
-  both copied, so changing your list or dict afterwards changes nothing. ``None`` for a list or
-  mapping means an empty one.
-- Sizes and durations are stored in their canonical spelling: ``memory="0.5Gi"`` reads back as
-  ``"512Mi"``, ``timeout="300s"`` as ``"5m"`` (v2.md §1). CPU is stored in whole millicores.
-- Equality and hashing follow the daemon's no-op rules (v2.md §8): two declarations are equal when
-  the daemon would treat deploying one over the other as a no-op apart from image pinning, so
-  ``PodSpec("postgres") == PodSpec("docker.io/library/postgres:latest")`` and the order of routes,
-  handlers, env, labels and Autoscale rules does not matter, while ``command`` and price rules keep
-  their order.
-- A :class:`Secret` is a reference by name. No ``repr``, ``to_dict()`` or error message contains a
-  secret value, and ``repr`` hides plain ``env`` values too.
+Validation walks known fields in document order, then unknown fields in lexical
+order. Mapping entries are ordered by key. Stateful checks belong to admission.
 """
 
 from __future__ import annotations
@@ -43,7 +14,7 @@ from collections.abc import Callable, Mapping, Sequence
 from decimal import Decimal
 from functools import partial
 from types import MappingProxyType
-from typing import Any, ClassVar, Literal, Self, TypeVar
+from typing import Any, ClassVar, Literal, Self, TypeVar, cast
 from urllib.parse import urlsplit
 
 from ._units import JSON, Duration, Size, format_duration, format_size, invalid, parse_duration_ms, parse_size
@@ -51,15 +22,12 @@ from .errors import ValidationError
 
 __all__ = [
     "Secret",
-    "PodSpec",
     "Metric",
     "Autoscale",
     "Route",
     "Volume",
-    "Handler",
     "App",
-    "Connection",
-    "Cron",
+    "Job",
     "Webhook",
     "Price",
     "PriceSheet",
@@ -68,7 +36,7 @@ __all__ = [
 _T = TypeVar("_T")
 
 _U32_MAX = 2**32 - 1
-_MIN_MEMORY = 6 * 2**20  # Docker's minimum (v2.md §7.1)
+_MIN_MEMORY = 6 * 2**20  # Docker's minimum (admin API v3)
 
 _DNS_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?")
 _LABEL_KEY = re.compile(r"[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?")
@@ -94,7 +62,7 @@ _IMAGE = re.compile(
     r"(?::[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?(?:@sha256:[0-9a-f]{64})?"
 )
 
-# Committed event types (v2.md §12.2) and the prefixes of "<prefix>.*" patterns. ``webhook.test``
+# Committed event types (admin API v3) and the prefixes of "<prefix>.*" patterns. ``webhook.test``
 # is never committed, so nothing can subscribe to it.
 _EVENT_TYPES = frozenset(
     {
@@ -111,7 +79,7 @@ _EVENT_TYPES = frozenset(
 _EVENT_PREFIXES = ("app", "pod", "machine", "capacity", "volume", "route", "run")
 
 _MONTH_DAYS = (0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)  # by month number; February 29 apart
-# The five fields of a cron expression (v2.md §7.3), as the daemon has them (``jobs::CRONTAB_FIELDS``):
+# The five fields of a cron expression (admin API v3), as the daemon has them (``jobs::CRONTAB_FIELDS``):
 # (name in messages, lowest, highest, names; ``names[i]`` is the value ``lowest + i``).
 _CRON_FIELDS: tuple[tuple[str, int, int, tuple[str, ...]], ...] = (
     ("minute", 0, 59, ()),
@@ -125,7 +93,7 @@ _CRON_FIELDS: tuple[tuple[str, int, int, tuple[str, ...]], ...] = (
 _CRON_SPACE = re.compile("[\t\n\x0b\x0c\r \x85\xa0  -     　]+")
 
 
-# ── paths (v2.md §5) ────────────────────────────────────────────────────────────────────────
+# ── paths (admin API v3) ────────────────────────────────────────────────────────────────────────
 
 
 def _field(path: str, name: str) -> str:
@@ -141,7 +109,7 @@ def _key(path: str, key: str) -> str:
 
 
 def _moved(prefix: str, error: ValidationError) -> ValidationError:
-    """``error`` re-rooted under ``prefix`` (``memory`` under ``pod_spec`` is ``pod_spec.memory``)."""
+    """``error`` re-rooted under ``prefix`` (``reserved_memory`` is ``reserved_memory``)."""
     inner = error.path or ""
     reason = error.message
     if inner and reason.startswith(f"{inner}: "):
@@ -201,14 +169,15 @@ def _check_number(value: object, path: str) -> float:
 
 
 def _check_millicores(value: object, path: str) -> int:
-    """Cores as whole millicores: positive and a multiple of 0.001 (v2.md §1)."""
+    """Cores as whole millicores: positive and a multiple of 0.001 (admin API v3)."""
     cores = _check_number(value, path)
     if cores <= 0:
         raise invalid(path, "must be greater than 0")
     if cores > 1e12:
         raise invalid(path, "is too large")
-    milli = round(cores * 1000)
-    if abs(cores * 1000 - milli) > 1e-6 or milli < 1:
+    exact = Decimal(str(cores)) * 1000
+    milli = int(exact)
+    if milli != exact or milli < 1:
         raise invalid(path, "must be a multiple of 0.001 cores")
     return milli
 
@@ -261,7 +230,7 @@ def _mapping(value: object, path: str, what: str) -> dict[Any, Any]:
 
 
 def _string_keys(entries: Mapping[Any, Any], path: str, reason: str) -> list[str]:
-    """The keys of a mapping field in document order (v2.md §5: map entries by key), after
+    """The keys of a mapping field in document order (admin API v3: map entries by key), after
     checking that every key is a string (a defect of the field itself, reported at ``path``)."""
     if any(not isinstance(key, str) for key in entries):
         raise invalid(path, reason)
@@ -269,7 +238,7 @@ def _string_keys(entries: Mapping[Any, Any], path: str, reason: str) -> list[str
 
 
 def _check_labels(value: object, path: str) -> dict[str, str]:
-    """Labels (v2.md §1): keys 1-63 of ``[a-z0-9]([a-z0-9._-]*[a-z0-9])?``, values at most 255
+    """Labels (admin API v3): keys 1-63 of ``[a-z0-9]([a-z0-9._-]*[a-z0-9])?``, values at most 255
     characters without control characters. Checked by key; returned in the caller's order."""
     given = _mapping(value, path, "label keys to values")
     for key in _string_keys(given, path, "label keys must be strings"):
@@ -307,7 +276,7 @@ def _check_image(value: object, path: str) -> str:
 
 
 def _normalize_image(reference: str) -> str:
-    """The image reference as the daemon compares it (v2.md §8.3): ``postgres`` is
+    """The image reference as the daemon compares it (admin API v3): ``postgres`` is
     ``docker.io/library/postgres:latest``; the registry host is lowercase."""
     name, _, digest = reference.partition("@")
     tag = ""
@@ -327,7 +296,7 @@ def _normalize_image(reference: str) -> str:
 
 
 def _check_event(value: object, path: str) -> str:
-    """An event type of v2.md §12 or a ``"<prefix>.*"`` pattern."""
+    """An event type of admin API v3 or a ``"<prefix>.*"`` pattern."""
     if not isinstance(value, str):
         raise invalid(path, "must be a string")
     if value.endswith(".*"):
@@ -404,7 +373,7 @@ def _check_price(value: object, path: str) -> str:
 
 
 def _canonical_price(value: str) -> str:
-    """``"0.040"`` and ``"0.04"`` are the same price (v2.md §8.6)."""
+    """``"0.040"`` and ``"0.04"`` are the same price (admin API v3)."""
     return format(Decimal(value).normalize(), "f")
 
 
@@ -443,7 +412,7 @@ def _quoted(text: str) -> str:
 
 def _cron_values(text: str, field: tuple[str, int, int, tuple[str, ...]]) -> set[int]:
     """The values one field of a five-field expression selects (``jobs::crontab_values``), or
-    ``ValueError`` saying why it is not in the grammar of v2.md §7.3: a comma-separated list of
+    ``ValueError`` saying why it is not in the grammar of admin API v3: a comma-separated list of
     ``*``, a value, a range ``a-b`` (``a <= b``; two numbers or two names), ``*/n`` or ``a-b/n``
     (``n >= 1``). A value is a decimal number in the field's range or, in the month and
     day-of-week fields, a three-letter name in any case."""
@@ -523,7 +492,7 @@ def _cron_value(token: str, field: tuple[str, int, int, tuple[str, ...]]) -> tup
 # - each field is the set of values it selects (``_cron_values``, the daemon's ``jobs::crontab``,
 #   which hands the ``cron`` crate these sets as explicit lists); in the day of week 7 is Sunday,
 #   as 0 is (``*/2`` and ``0-7/2`` are 0, 2, 4, 6; ``5-7`` is Friday to Sunday);
-# - a day matches when its day of month AND its day of week are both in their sets (v2.md §7.3:
+# - a day matches when its day of month AND its day of week are both in their sets (admin API v3:
 #   not classic cron's "either" rule), in a month of its real length (February has 29 days in a
 #   year divisible by 4, except a century not divisible by 400);
 # - the calendar ends with the year 2100, and the zone rules (from tzdb) change the clocks only
@@ -650,8 +619,8 @@ def _cron_never_occurs(expression: str, zone_name: object) -> str | None:
 
 # ── reading wire JSON ──────────────────────────────────────────────────────────────────────
 #
-# ``from_dict`` reports the first defect in document order (v2.md §5, decision 59): the fields of
-# a declaration in the order of v2.md §7, a field before the fields inside it, list items by
+# ``from_dict`` reports the first defect in document order (admin API v3, decision 59): the fields of
+# a declaration in the order of admin API v3, a field before the fields inside it, list items by
 # index and map entries by key. ``Cls._read`` therefore never reads anything that can fail
 # ahead of the constructor: a missing required field, a wire size or duration, and every nested
 # declaration (one, or each item of a list or map) become a ``_Later``, which the constructor
@@ -662,7 +631,7 @@ def _cron_never_occurs(expression: str, zone_name: object) -> str | None:
 class _Later:
     """A part of a ``from_dict`` input read when the constructor reaches its field. ``data``
     is the wire JSON of a nested declaration, for a parent rule that looks ahead into it
-    (a duplicate route, volume name, handler event or autoscaling rule)."""
+    (a duplicate route, volume name or autoscaling rule)."""
 
     __slots__ = ("_read", "data")
 
@@ -704,6 +673,8 @@ def _bytes_to_size(value: object, path: str) -> Any:
     assert isinstance(value, int)
     if value <= 0:
         raise invalid(path, "must be positive")
+    if value >= 1 << 63:
+        raise invalid(path, "is too large")
     return format_size(value)
 
 
@@ -714,6 +685,8 @@ def _ms_to_duration(value: object, path: str) -> Any:
     assert isinstance(value, int)
     if value <= 0:
         raise invalid(path, "must be positive")
+    if value >= 1 << 63:
+        raise invalid(path, "is too large")
     return format_duration(value)
 
 
@@ -744,16 +717,16 @@ def _read_map(value: object, name: str, read: Callable[[object, str], Any]) -> A
     the constructor reaches its key. Anything else passes to the constructor."""
     if not isinstance(value, Mapping):
         return value
-    return {str(key): _nested(read, item, _key(name, str(key))) for key, item in value.items()}
+    return {key: _nested(read, item, _key(name, str(key))) for key, item in value.items()}
 
 
 def _ahead(item: object, names: Sequence[str]) -> Mapping[Any, Any] | None:
     """The wire JSON behind ``item`` when it is a nested declaration not read yet whose shape
-    is valid (a JSON object with known fields only), else ``None``. A parent rule about the
+    is a JSON object, else ``None``. A parent rule about the
     item's leading fields (a duplicate) uses it to report at that field before the item's later
     fields are read; when the shape or a leading field is wrong, reading the item reports it."""
     data = item.data if isinstance(item, _Later) else None
-    if not isinstance(data, Mapping) or any(name not in names for name in data):
+    if not isinstance(data, Mapping):
         return None
     return data
 
@@ -765,16 +738,25 @@ class _Fields:
     def __init__(self, data: object, path: str, names: Sequence[str]) -> None:
         if not isinstance(data, Mapping):
             raise invalid(path, "must be a JSON object")
-        for name in data:
-            if name not in names:
-                raise invalid(_field(path, str(name)), "unknown field")
         self._data: Mapping[Any, Any] = data
+        self._unknown = sorted(str(name) for name in data if name not in names)
+
+    def build(self, path: str, build: Callable[[], _T]) -> _T:
+        result = _within(path, build)
+        if self._unknown:
+            raise invalid(_field(path, self._unknown[0]), "unknown field")
+        return result
 
     def need(self, name: str) -> Any:
         return self._data[name] if name in self._data else _refused(name, "required")
 
     def get(self, name: str, default: Any = None) -> Any:
         return self._data[name] if name in self._data else default
+
+    def optional(self, name: str) -> Any:
+        """A field that may be omitted but cannot be explicitly null on the wire."""
+        value = self.get(name)
+        return _refused(name, "cannot be null") if name in self._data and value is None else value
 
     def spec(self, name: str, read: Callable[[object, str], Any]) -> Any:
         """A required nested declaration, read at its turn."""
@@ -811,7 +793,7 @@ def _rebuild(cls: type[_Spec], data: JSON) -> _Spec:
 
 
 class _Spec:
-    """Read-only declaration compared by its normalized form (v2.md §8)."""
+    """Read-only declaration compared by its normalized form (admin API v3)."""
 
     def __setattr__(self, name: str, value: object) -> None:
         raise AttributeError(f"{type(self).__name__} is read-only; build a new one instead")
@@ -824,12 +806,12 @@ class _Spec:
             object.__setattr__(self, name, value)
 
     def to_dict(self) -> JSON:
-        """The wire JSON of v2.md §7: every field, defaults filled, ``None`` as ``null``."""
+        """The wire JSON of admin API v3: every field, defaults filled, ``None`` as ``null``."""
         raise NotImplementedError
 
     @classmethod
     def from_dict(cls, data: JSON) -> Self:
-        """Reads the wire JSON of v2.md §7 (``to_dict()`` output or a server answer). Omitted
+        """Reads the wire JSON of admin API v3 (``to_dict()`` output or a server answer). Omitted
         fields take their defaults; unknown fields and invalid values raise ``ValidationError``."""
         return cls._read(data, "")
 
@@ -873,200 +855,10 @@ class Secret(_Spec):
         fields = _Fields(data, path, ("secret",))
         name = fields.need("secret")
         # The wire field is "secret", the constructor's argument "name": check at the wire path.
-        return _within(path, lambda: cls(_check_dns_label(_now(name), "secret")))
+        return fields.build(path, lambda: cls(_check_dns_label(_now(name), "secret")))
 
     def __repr__(self) -> str:
         return f"Secret({self.name!r})"
-
-
-# ── PodSpec ────────────────────────────────────────────────────────────────────────────────
-
-
-class PodSpec(_Spec):
-    """What runs in each pod of an app, a handler run or a cron run (plan: ``app/pod_spec.md``).
-
-    ``image``: a plain OCI reference; the daemon pins its digest at deploy. ``port``: where the
-    process listens (``$PORT``). ``cpu``/``memory``: reserved, and the hard cap unless
-    ``max_cpu``/``max_memory`` allow bursting. ``env``: plain strings or :class:`Secret`
-    references. ``command``: argv replacing the image's entrypoint and cmd. ``health``: an HTTP
-    path probed with ``?probe=ready|live`` (``None``: TCP check on ``port``). ``metrics_port``:
-    scraped at ``/metrics`` for ``Metric.custom(source="app")`` rules.
-    """
-
-    image: str
-    port: int
-    cpu: float
-    memory: Size
-    max_cpu: float | None
-    max_memory: Size | None
-    env: Mapping[str, str | Secret]
-    command: tuple[str, ...] | None
-    health: str | None
-    metrics_port: int | None
-
-    def __init__(
-        self,
-        image: str,
-        *,
-        port: int = 8080,
-        cpu: float = 0.25,
-        memory: Size = "256Mi",
-        max_cpu: float | None = None,
-        max_memory: Size | None = None,
-        env: Mapping[str, str | Secret] | None = None,
-        command: Sequence[str] | None = None,
-        health: str | None = None,
-        metrics_port: int | None = None,
-    ) -> None:
-        image = _check_image(_now(image), "image")
-        port = _check_port(port, "port")
-        cpu_milli = _check_millicores(cpu, "cpu")
-        memory_bytes = _check_size(_now(memory), "memory")
-        if memory_bytes < _MIN_MEMORY:
-            raise invalid("memory", "must be at least 6Mi")
-        max_cpu_milli: int | None = None
-        if max_cpu is not None:
-            max_cpu_milli = _check_millicores(max_cpu, "max_cpu")
-            if max_cpu_milli < cpu_milli:
-                raise invalid("max_cpu", "must be at least cpu")
-        max_memory = _now(max_memory)
-        max_memory_bytes: int | None = None
-        if max_memory is not None:
-            max_memory_bytes = _check_size(max_memory, "max_memory")
-            if max_memory_bytes < memory_bytes:
-                raise invalid("max_memory", "must be at least memory")
-        given = _mapping(env, "env", "variable names to strings or Secrets")
-        for name in _string_keys(given, "env", "variable names must be strings"):
-            at = _key("env", name)
-            if _ENV_NAME.fullmatch(name) is None:
-                raise invalid(at, "a variable name is letters, digits and '_', not starting with a digit")
-            if name in ("PORT", "METRICS_PORT") or name.startswith("NCA_"):
-                raise invalid(at, "PORT, METRICS_PORT and names starting with NCA_ are set by the daemon")
-            value = given[name] = _now(given[name])
-            if isinstance(value, str):
-                if "\x00" in value:
-                    raise invalid(at, "must not contain NUL characters")
-            elif not isinstance(value, Secret):
-                raise invalid(at, "must be a string or a Secret")
-        variables: dict[str, str | Secret] = given  # checked by name, kept in the caller's order
-        argv: tuple[str, ...] | None = None
-        if command is not None:
-            items = _sequence(command, "command", "strings (an argv list, not one string)")
-            if not items:
-                raise invalid("command", "must not be empty; use None for the image's own command")
-            for index, item in enumerate(items):
-                if not isinstance(item, str):
-                    raise invalid(_index("command", index), "must be a string")
-                if "\x00" in item:
-                    raise invalid(_index("command", index), "must not contain NUL characters")
-            argv = tuple(items)
-        if health is not None:
-            if not isinstance(health, str) or not health.startswith("/"):
-                raise invalid("health", "must be an HTTP path starting with \"/\"")
-            if "?" in health or "#" in health:
-                raise invalid("health", "must not contain \"?\" or \"#\"")
-            if len(health) > 1024:
-                raise invalid("health", "must be at most 1024 characters")
-        if metrics_port is not None:
-            metrics_port = _check_port(metrics_port, "metrics_port")
-            if metrics_port == port:
-                raise invalid("metrics_port", "must differ from port")
-        self._set(
-            image=image,
-            port=port,
-            cpu=cpu_milli / 1000,
-            memory=format_size(memory_bytes),
-            max_cpu=None if max_cpu_milli is None else max_cpu_milli / 1000,
-            max_memory=None if max_memory_bytes is None else format_size(max_memory_bytes),
-            env=MappingProxyType(variables),
-            command=argv,
-            health=health,
-            metrics_port=metrics_port,
-            _cpu_milli=cpu_milli,
-            _max_cpu_milli=max_cpu_milli,
-            _memory_bytes=memory_bytes,
-            _max_memory_bytes=max_memory_bytes,
-        )
-
-    _cpu_milli: int
-    _max_cpu_milli: int | None
-    _memory_bytes: int
-    _max_memory_bytes: int | None
-
-    def to_dict(self) -> JSON:
-        return {
-            "image": self.image,
-            "port": self.port,
-            "cpu": self.cpu,
-            "memory": self._memory_bytes,
-            "max_cpu": self.max_cpu,
-            "max_memory": self._max_memory_bytes,
-            "env": {name: value.to_dict() if isinstance(value, Secret) else value for name, value in self.env.items()},
-            "command": None if self.command is None else list(self.command),
-            "health": self.health,
-            "metrics_port": self.metrics_port,
-        }
-
-    def _canonical(self) -> Any:
-        data = self.to_dict()
-        data["image"] = _normalize_image(self.image)
-        data["cpu"] = self._cpu_milli
-        data["max_cpu"] = self._max_cpu_milli
-        return data
-
-    @classmethod
-    def _read(cls, data: object, path: str) -> Self:
-        fields = _Fields(
-            data,
-            path,
-            ("image", "port", "cpu", "memory", "max_cpu", "max_memory", "env", "command", "health", "metrics_port"),
-        )
-        image = fields.need("image")
-        port = fields.get("port", 8080)
-        cpu = fields.get("cpu", 0.25)
-        memory = _size_in(fields.get("memory", 268_435_456), "memory")
-        max_cpu = fields.get("max_cpu")
-        max_memory = _size_in(fields.get("max_memory"), "max_memory")
-        env = _read_map(fields.get("env"), "env", _read_env_value)
-        command = fields.get("command")
-        health = fields.get("health")
-        metrics_port = fields.get("metrics_port")
-        return _within(
-            path,
-            lambda: cls(
-                image,
-                port=port,
-                cpu=cpu,
-                memory=memory,
-                max_cpu=max_cpu,
-                max_memory=max_memory,
-                env=env,
-                command=command,
-                health=health,
-                metrics_port=metrics_port,
-            ),
-        )
-
-    def __repr__(self) -> str:
-        env = "{" + ", ".join(f"{name!r}: {value!r}" if isinstance(value, Secret) else f"{name!r}: '***'"
-                              for name, value in self.env.items()) + "}"
-        text = _call(
-            "PodSpec",
-            [self.image],
-            [
-                ("port", self.port, 8080),
-                ("cpu", self.cpu, 0.25),
-                ("memory", self.memory, "256Mi"),
-                ("max_cpu", self.max_cpu, None),
-                ("max_memory", self.max_memory, None),
-                ("command", self.command, None),
-                ("health", self.health, None),
-                ("metrics_port", self.metrics_port, None),
-            ],
-        )
-        if self.env:  # plain values may be sensitive: names only
-            text = text[:-1] + f", env={env})"
-        return text
 
 
 def _read_env_value(value: object, path: str) -> Any:
@@ -1106,7 +898,7 @@ class Metric(_Spec):
         source: Literal["app", "external"] | None = None,
         max_age: Duration | None = None,
     ) -> None:
-        # Document order (v2.md §7.1): type, then name, target, aggregation, source, max_age.
+        # Document order (admin API v3): type, then name, target, aggregation, source, max_age.
         kind = _check_choice(_now(type), "type", ("cpu", "memory", "custom"))
         if kind == "custom":
             _check_metric_name(name, "name")
@@ -1171,7 +963,7 @@ class Metric(_Spec):
 
     @classmethod
     def _read(cls, data: object, path: str, scrapes: bool | None = None) -> Self:
-        """``scrapes``: whether the app this rule belongs to has a ``pod_spec.metrics_port``
+        """``scrapes``: whether the app this rule belongs to has a ``metrics_port``
         (``None``: read outside an app). Without one, a custom rule's ``source="app"`` is
         refused at its own ``source`` field, in document order."""
         fields = _Fields(data, path, cls._FIELDS)
@@ -1183,7 +975,7 @@ class Metric(_Spec):
         max_age = _duration_in(fields.get("max_age"), "max_age")
         if scrapes is False and kind == "custom":
             source = _Later(partial(_unscraped_source, source))
-        return _within(
+        return fields.build(
             path,
             lambda: cls(kind, target=target, name=name, aggregation=aggregation, source=source, max_age=max_age),
         )
@@ -1203,7 +995,7 @@ class Metric(_Spec):
         )
 
 
-_NEEDS_METRICS_PORT = "a rule with source=\"app\" needs pod_spec.metrics_port"
+_NEEDS_METRICS_PORT = "a rule with source=\"app\" needs metrics_port"
 
 
 def _unscraped_source(value: object, *_: Any) -> Any:
@@ -1321,10 +1113,10 @@ class Autoscale(_Spec):
         fields = _Fields(data, path, ("min", "max", "rules", "scale_up_cooldown", "scale_down_cooldown"))
         lowest = fields.get("min", 1)
         highest = fields.need("max")
-        rules = _read_list(fields.get("rules"), "rules", partial(Metric._read, scrapes=scrapes))
+        rules = _read_list(fields.optional("rules"), "rules", partial(Metric._read, scrapes=scrapes))
         up = _duration_in(fields.get("scale_up_cooldown", 30_000), "scale_up_cooldown")
         down = _duration_in(fields.get("scale_down_cooldown", 300_000), "scale_down_cooldown")
-        return _within(
+        return fields.build(
             path,
             lambda: cls(min=lowest, max=highest, rules=rules, scale_up_cooldown=up, scale_down_cooldown=down),
         )
@@ -1344,7 +1136,7 @@ class Autoscale(_Spec):
         )
 
 
-# ── routes, volumes, handlers ──────────────────────────────────────────────────────────────
+# ── routes and volumes ──────────────────────────────────────────────────────────────
 
 
 class Route(_Spec):
@@ -1383,10 +1175,13 @@ class Route(_Spec):
         domain = fields.need("domain")
         prefix = fields.get("path", "/")
         https = fields.get("https", True)
-        return _within(path, lambda: cls(domain, path=prefix, https=https))
+        return fields.build(path, lambda: cls(domain, path=prefix, https=https))
 
     def __repr__(self) -> str:
         return _call("Route", [self.domain], [("path", self.path, "/"), ("https", self.https, True)])
+
+
+_UNSET = object()
 
 
 class Volume(_Spec):
@@ -1394,13 +1189,13 @@ class Volume(_Spec):
     ``app/volumes.md``).
 
     ``name``: a DNS label, unique within the app. ``type``: ``"ephemeral"`` (one per pod, gone
-    with it), ``"persistent"`` (one per replica slot; ``size`` required) or ``"shared"`` (one per
-    app, from a volume handler). ``retain``: keep persistent or shared data when the volume is
+    with it), ``"local"`` or ``"persistent"`` (one per replica slot; ``size`` required) or ``"shared"`` (one per
+    app, from a volume responder). ``retain``: keep persistent or shared data when the volume is
     removed.
     """
 
     name: str
-    type: Literal["ephemeral", "persistent", "shared"]
+    type: Literal["ephemeral", "local", "persistent", "shared"]
     size: Size | None
     retain: bool
 
@@ -1410,19 +1205,21 @@ class Volume(_Spec):
         self,
         name: str,
         *,
-        type: Literal["ephemeral", "persistent", "shared"] = "ephemeral",
+        type: Literal["ephemeral", "local", "persistent", "shared"] = "ephemeral",
         size: Size | None = None,
-        retain: bool = True,
+        retain: bool = cast(bool, _UNSET),
     ) -> None:
         name = _check_dns_label(_now(name), "name")
-        kind = _check_choice(type, "type", ("ephemeral", "persistent", "shared"))
+        kind = _check_choice(type, "type", ("ephemeral", "local", "persistent", "shared"))
         size = _now(size)
         size_bytes: int | None = None
         if size is not None:
             size_bytes = _check_size(size, "size")
-        elif kind == "persistent":
-            raise invalid("size", "is required for a persistent volume")
-        retain = _check_bool(retain, "retain")
+        elif kind in ("persistent", "local"):
+            raise invalid("size", "is required for local and persistent volumes")
+        if kind == "ephemeral" and retain is not _UNSET:
+            raise invalid("retain", "does not apply to ephemeral volumes")
+        retain = kind != "ephemeral" if retain is _UNSET else _check_bool(retain, "retain")
         self._set(name=name, type=kind, size=None if size_bytes is None else format_size(size_bytes), retain=retain)
 
     def to_dict(self) -> JSON:
@@ -1430,7 +1227,7 @@ class Volume(_Spec):
             "name": self.name,
             "type": self.type,
             "size": None if self.size is None else parse_size(self.size),
-            "retain": self.retain,
+            **({} if self.type == "ephemeral" else {"retain": self.retain}),
         }
 
     @classmethod
@@ -1439,57 +1236,15 @@ class Volume(_Spec):
         name = fields.need("name")
         kind = fields.get("type", "ephemeral")
         size = _size_in(fields.get("size"), "size")
-        retain = fields.get("retain", True)
-        return _within(path, lambda: cls(name, type=kind, size=size, retain=retain))
+        retain = fields.get("retain", _UNSET)
+        return fields.build(path, lambda: cls(name, type=kind, size=size, retain=retain))
 
     def __repr__(self) -> str:
         return _call(
             "Volume",
             [self.name],
-            [("type", self.type, "ephemeral"), ("size", self.size, None), ("retain", self.retain, True)],
+            [("type", self.type, "ephemeral"), ("size", self.size, None), ("retain", self.retain, self.type != "ephemeral")],
         )
-
-
-class Handler(_Spec):
-    """A pod started for each matching cluster event (plan: ``app/handlers.md``).
-
-    ``event``: an event type (``"capacity.needed"``) or ``"<prefix>.*"`` (``"volume.*"``).
-    ``pod_spec``: the pod; its ``port``, ``health`` and ``metrics_port`` are ignored. ``timeout``:
-    a run still going after this is killed and counts as failed.
-    """
-
-    event: str
-    pod_spec: PodSpec
-    timeout: Duration
-
-    _FIELDS: ClassVar[tuple[str, ...]] = ("event", "pod_spec", "timeout")
-
-    def __init__(self, event: str, *, pod_spec: PodSpec, timeout: Duration = "5m") -> None:
-        event = _check_event(_now(event), "event")
-        pod_spec = _now(pod_spec)
-        if not isinstance(pod_spec, PodSpec):
-            raise invalid("pod_spec", "must be a PodSpec")
-        ms = _check_duration(_now(timeout), "timeout")
-        self._set(event=event, pod_spec=pod_spec, timeout=format_duration(ms))
-
-    def to_dict(self) -> JSON:
-        return {"event": self.event, "pod_spec": self.pod_spec.to_dict(), "timeout": parse_duration_ms(self.timeout)}
-
-    def _canonical(self) -> Any:
-        data = self.to_dict()
-        data["pod_spec"] = self.pod_spec._canonical()
-        return data
-
-    @classmethod
-    def _read(cls, data: object, path: str) -> Self:
-        fields = _Fields(data, path, cls._FIELDS)
-        event = fields.need("event")
-        pod_spec = fields.spec("pod_spec", PodSpec._read)
-        timeout = _duration_in(fields.get("timeout", 300_000), "timeout")
-        return _within(path, lambda: cls(event, pod_spec=pod_spec, timeout=timeout))
-
-    def __repr__(self) -> str:
-        return _call("Handler", [self.event], [("pod_spec", self.pod_spec, None), ("timeout", self.timeout, "5m")])
 
 
 def _route_lead(item: object) -> tuple[str, str] | None:
@@ -1510,473 +1265,478 @@ def _volume_lead(item: object) -> str | None:
     return name if _passes(_check_dns_label, name) else None
 
 
-def _handler_lead(item: object) -> str | None:
-    """``event`` of a handler not read yet whose event is valid."""
-    data = _ahead(item, Handler._FIELDS)
-    event = None if data is None else data.get("event")
-    return event if _passes(_check_event, event) else None
+class _Resource(_Spec):
+    """Version metadata comes from reads and is excluded from writes and equality."""
+
+    version: int | None = None
 
 
-# ── App ────────────────────────────────────────────────────────────────────────────────────
+def _check_path(path: str, at: str, used: Sequence[str]) -> None:
+    if (not path.startswith("/") or any(p in ("", ".", "..") for p in path.split("/")[1:])
+            or any(_is_control(c) for c in path) or "\\" in path):
+        raise invalid(at, "must be a normalized absolute container path")
+    for reserved in ("/proc", "/sys", "/dev", "/etc/hosts", "/etc/hostname", "/etc/resolv.conf"):
+        if path == reserved or path.startswith(reserved + "/") or reserved.startswith(path + "/"):
+            raise invalid(at, "reserved system path")
+    if any(path == p or p.startswith(path + "/") or path.startswith(p + "/") for p in used):
+        raise invalid(at, "overlaps another file or mount")
 
 
-class App(_Spec):
-    """One independently deployable and scalable workload, identified by ``id`` (plan:
-    ``app.md``).
+def _contents(value: object, field: str) -> Mapping[str, str | Secret]:
+    entries = _mapping(value, field, "strings or Secret references")
+    result: dict[str, str | Secret] = {}
+    total = 0
+    for name in _string_keys(entries, field, "keys must be strings"):
+        at = _key(field, name)
+        if field == "env":
+            if not _ENV_NAME.fullmatch(name) or name in ("PORT", "METRICS_PORT") or name.startswith("NCA_"):
+                raise invalid(at, "invalid or reserved environment variable")
+        else:
+            _check_path(name, at, tuple(result))
+        item = _now(entries[name])
+        if isinstance(item, str):
+            if field == "env" and "\x00" in item:
+                raise invalid(at, "must not contain NUL")
+            try:
+                length = len(item.encode())
+                total += length
+            except UnicodeError:
+                raise invalid(at, "must be UTF-8") from None
+            if field == "env" and len(name) + length + 2 > 128 * 1024:
+                raise invalid(at, "environment entry exceeds 128 KiB")
+            if field == "files" and total > 2**20:
+                raise invalid(at, "combined file content exceeds 1 MiB")
+        elif not isinstance(item, Secret):
+            raise invalid(at, "must be a string or Secret")
+        result[name] = item
+    return MappingProxyType(result)
 
-    ``pod_spec``: the replica template; required unless the app has only ``handlers``.
-    ``scale``: a fixed pod count (``0`` is valid) or an :class:`Autoscale` policy.
-    ``routes``: public ingress. ``volumes``: container path -> :class:`Volume`. ``labels``: for
-    filtering and cost grouping. ``handlers``: pods started on cluster events.
 
-    An app with only handlers takes no ``pod_spec``, ``routes`` or ``volumes`` and keeps the
-    default ``scale``; its ``scale`` attribute is ``None`` and ``to_dict()`` emits ``null``.
-    """
+def _values(entries: Mapping[str, str | Secret]) -> JSON:
+    return {k: v.to_dict() if isinstance(v, Secret) else v for k, v in entries.items()}
+
+
+class _Workload(_Resource):
+    """Shared template. Fields are flat in both declaration types."""
 
     id: str
-    pod_spec: PodSpec | None
-    scale: int | Autoscale | None
-    routes: tuple[Route, ...]
-    volumes: Mapping[str, Volume]
+    image: str
+    command: tuple[str, ...] | None
+    env: Mapping[str, str | Secret]
+    reserved_cpu: float
+    max_cpu: float | None
+    reserved_memory: Size
+    max_memory: Size | None
+    files: Mapping[str, str | Secret]
+    stop_timeout: Duration
     labels: Mapping[str, str]
-    handlers: tuple[Handler, ...]
+    requires: Mapping[str, str]
+    connects_to: tuple[str, ...]
+
+    _FIELDS = ("id", "image", "command", "env", "reserved_cpu", "max_cpu",
+               "reserved_memory", "max_memory", "files", "stop_timeout", "labels", "requires", "connects_to")
 
     def __init__(
         self,
         id: str,
         *,
-        pod_spec: PodSpec | None = None,
-        scale: int | Autoscale = 1,
-        routes: Sequence[Route] | None = None,
-        volumes: Mapping[str, Volume] | None = None,
+        image: str,
+        command: Sequence[str] | None = None,
+        env: Mapping[str, str | Secret] | None = None,
+        reserved_cpu: float = 0.25,
+        max_cpu: float | None = None,
+        reserved_memory: Size = "256Mi",
+        max_memory: Size | None = None,
+        files: Mapping[str, str | Secret] | None = None,
+        stop_timeout: Duration = "30s",
         labels: Mapping[str, str] | None = None,
-        handlers: Sequence[Handler] | None = None,
+        requires: Mapping[str, str] | None = None,
+        connects_to: Sequence[str] | None = None,
     ) -> None:
-        # Document order (v2.md §5, §7.1): id, pod_spec, scale, routes, volumes (by path), labels
-        # (by key), handlers; each nested object's fields before the next field. A rule that
-        # relates a nested item to an earlier one (a duplicate) is reported at the item's own
-        # field, before the item's later fields.
-        app_id = _check_dns_label(_now(id), "id")
-
-        if pod_spec is None:
-            has_handlers = isinstance(handlers, Sequence) and not isinstance(handlers, (str, bytes)) and len(handlers) > 0
-            if not has_handlers:
-                raise invalid("pod_spec", "is required unless the app has only handlers")
-        else:
-            pod_spec = _now(pod_spec)
-            if not isinstance(pod_spec, PodSpec):
-                raise invalid("pod_spec", "must be a PodSpec or None")
-
-        stored_scale: int | Autoscale | None
-        if pod_spec is None:
-            if not (_is_int(scale) and scale == 1):
-                raise invalid("scale", "an app with only handlers (no pod_spec) takes no scale")
-            stored_scale = None
-        else:
-            # A scale read from wire JSON refuses a source="app" rule at the rule's own source.
-            scale = _now(scale, pod_spec.metrics_port is not None)
-            if isinstance(scale, Autoscale):
-                for index, rule in enumerate(scale.rules):
-                    if rule.source == "app" and pod_spec.metrics_port is None:
-                        raise invalid(_field(_index("scale.rules", index), "source"), _NEEDS_METRICS_PORT)
-                stored_scale = scale
-            elif _is_int(scale):
-                stored_scale = _check_int(scale, "scale", minimum=0)
-            else:
-                raise invalid("scale", "must be an integer pod count or an Autoscale")
-
-        route_items = _sequence(routes, "routes", "Route")
-        if route_items and pod_spec is None:
-            raise invalid("routes", "an app with only handlers (no pod_spec) takes no routes")
-        seen_routes: set[tuple[str, str]] = set()
-        for index, item in enumerate(route_items):
-            at = _index("routes", index)
-            if _route_lead(item) in seen_routes:
-                raise invalid(at, "another route of this app has the same domain and path")
-            route = route_items[index] = _now(item)
-            if not isinstance(route, Route):
-                raise invalid(at, "must be a Route")
-            if (route.domain, route.path) in seen_routes:
-                raise invalid(at, "another route of this app has the same domain and path")
-            seen_routes.add((route.domain, route.path))
-
-        volume_items = _mapping(volumes, "volumes", "container paths to Volumes")
-        if volume_items and pod_spec is None:
-            raise invalid("volumes", "an app with only handlers (no pod_spec) takes no volumes")
-        seen_volumes: set[str] = set()
-        for mount in _string_keys(volume_items, "volumes", "keys must be container paths"):
-            at = _key("volumes", mount)
-            if (
-                not mount.startswith("/")
-                or mount == "/"
-                or mount.endswith("/")
-                or ".." in mount.split("/")
-                or "\x00" in mount
-            ):
-                raise invalid(at, "must be an absolute container path other than \"/\", without \"..\" or a trailing \"/\"")
-            if _volume_lead(volume_items[mount]) in seen_volumes:
-                raise invalid(_field(at, "name"), "another volume of this app has the same name")
-            volume = volume_items[mount] = _now(volume_items[mount])
-            if not isinstance(volume, Volume):
-                raise invalid(at, "must be a Volume")
-            if volume.name in seen_volumes:
-                raise invalid(_field(at, "name"), "another volume of this app has the same name")
-            seen_volumes.add(volume.name)
-
-        label_map = _check_labels(labels, "labels")
-
-        handler_items = _sequence(handlers, "handlers", "Handler")
-        seen_events: set[str] = set()
-        for index, item in enumerate(handler_items):
-            at = _index("handlers", index)
-            if _handler_lead(item) in seen_events:
-                raise invalid(_field(at, "event"), "another handler of this app has the same event")
-            handler = handler_items[index] = _now(item)
-            if not isinstance(handler, Handler):
-                raise invalid(at, "must be a Handler")
-            if handler.event in seen_events:
-                raise invalid(_field(at, "event"), "another handler of this app has the same event")
-            seen_events.add(handler.event)
-
+        id = _check_dns_label(_now(id), "id")
+        image = _check_image(_now(image), "image")
+        argv = _sequence(command, "command", "strings")
+        if command is not None and not argv:
+            raise invalid("command", "must not be empty")
+        for i, arg in enumerate(argv):
+            if not isinstance(arg, str) or "\x00" in arg:
+                raise invalid(_index("command", i), "must be a string without NUL")
+        env = _contents(env, "env")
+        cpu = _check_millicores(reserved_cpu, "reserved_cpu")
+        cap = None if max_cpu is None else _check_millicores(max_cpu, "max_cpu")
+        if cap is not None and cap < cpu:
+            raise invalid("max_cpu", "must be at least reserved_cpu")
+        memory = _check_size(_now(reserved_memory), "reserved_memory")
+        if memory < _MIN_MEMORY:
+            raise invalid("reserved_memory", "must be at least 6Mi")
+        limit = None if max_memory is None else _check_size(_now(max_memory), "max_memory")
+        if limit is not None and limit < memory:
+            raise invalid("max_memory", "must be at least reserved_memory")
+        files = _contents(files, "files")
+        grace = _check_duration(_now(stop_timeout), "stop_timeout")
+        labels = _check_labels(labels, "labels")
+        requires = _check_labels(requires, "requires")
+        grants = _sequence(connects_to, "connects_to", "app IDs")
+        seen: set[str] = set()
+        for i, target in enumerate(grants):
+            at = _index("connects_to", i)
+            app_id = _check_dns_label(_check_string(target, at).removesuffix("/udp"), at)
+            if isinstance(self, App) and app_id == id:
+                raise invalid(at, "cannot grant access to itself")
+            if target in seen:
+                raise invalid(at, "duplicate grant")
+            seen.add(target)
         self._set(
-            id=app_id,
-            pod_spec=pod_spec,
-            scale=stored_scale,
-            routes=tuple(route_items),
-            volumes=MappingProxyType(volume_items),
-            labels=MappingProxyType(label_map),
-            handlers=tuple(handler_items),
+            id=id, image=image, command=tuple(argv) if argv else None, env=env,
+            reserved_cpu=cpu / 1000, max_cpu=None if cap is None else cap / 1000,
+            reserved_memory=format_size(memory), max_memory=None if limit is None else format_size(limit),
+            files=files, stop_timeout=format_duration(grace), labels=MappingProxyType(labels),
+            requires=MappingProxyType(requires), connects_to=tuple(grants),
         )
 
-    def to_dict(self) -> JSON:
-        scale: Any = self.scale.to_dict() if isinstance(self.scale, Autoscale) else self.scale
+    @staticmethod
+    def _template(fields: _Fields) -> JSON:
         return {
-            "id": self.id,
-            "pod_spec": None if self.pod_spec is None else self.pod_spec.to_dict(),
-            "scale": scale,
-            "routes": [route.to_dict() for route in self.routes],
-            "volumes": {mount: volume.to_dict() for mount, volume in self.volumes.items()},
-            "labels": dict(self.labels),
-            "handlers": [handler.to_dict() for handler in self.handlers],
+            "id": fields.need("id"), "image": fields.need("image"), "command": fields.get("command"),
+            "env": _read_map(fields.optional("env"), "env", _read_env_value),
+            "reserved_cpu": fields.get("reserved_cpu", 0.25), "max_cpu": fields.get("max_cpu"),
+            "reserved_memory": _size_in(fields.get("reserved_memory", "256Mi"), "reserved_memory"),
+            "max_memory": _size_in(fields.get("max_memory"), "max_memory"),
+            "files": _read_map(fields.optional("files"), "files", _read_env_value),
+            "stop_timeout": _duration_in(fields.get("stop_timeout", "30s"), "stop_timeout"),
+            "labels": fields.optional("labels"), "requires": fields.optional("requires"),
+            "connects_to": fields.optional("connects_to"),
         }
 
-    def _canonical(self) -> Any:
+    def to_dict(self) -> JSON:
+        return {
+            "id": self.id, "image": self.image, "command": list(self.command) if self.command else None,
+            "env": _values(self.env), "reserved_cpu": self.reserved_cpu, "max_cpu": self.max_cpu,
+            "reserved_memory": parse_size(self.reserved_memory),
+            "max_memory": None if self.max_memory is None else parse_size(self.max_memory),
+            "files": _values(self.files), "stop_timeout": parse_duration_ms(self.stop_timeout),
+            "labels": dict(self.labels), "requires": dict(self.requires), "connects_to": list(self.connects_to),
+        }
+
+    def _canonical(self) -> JSON:
         data = self.to_dict()
-        if self.pod_spec is not None:
-            data["pod_spec"] = self.pod_spec._canonical()
+        data["image"] = _normalize_image(self.image)
+        data["max_cpu"] = data["max_cpu"] or data["reserved_cpu"]
+        data["max_memory"] = data["max_memory"] or data["reserved_memory"]
+        data["connects_to"] = sorted(self.connects_to)
+        return data
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}({self.id!r}, image={self.image!r})"
+
+
+def _read_route(value: object, path: str) -> Route:
+    if isinstance(value, str):
+        return _within(path, lambda: Route(value))
+    return Route._read(value, path)
+
+
+class App(_Workload):
+    """A service or portless worker with an optional runtime limit per activation."""
+
+    port: int | None
+    health: str | None
+    metrics_port: int | None
+    routes: tuple[Route, ...]
+    volumes: Mapping[str, Volume]
+    scale: int | Autoscale
+    max_runtime: Duration | None
+
+    def __init__(
+        self,
+        id: str,
+        *,
+        image: str,
+        command: Sequence[str] | None = None,
+        env: Mapping[str, str | Secret] | None = None,
+        reserved_cpu: float = 0.25,
+        max_cpu: float | None = None,
+        reserved_memory: Size = "256Mi",
+        max_memory: Size | None = None,
+        files: Mapping[str, str | Secret] | None = None,
+        stop_timeout: Duration = "30s",
+        labels: Mapping[str, str] | None = None,
+        requires: Mapping[str, str] | None = None,
+        connects_to: Sequence[str] | None = None,
+        port: int | None = 8080,
+        health: str | None = None,
+        metrics_port: int | None = None,
+        routes: Sequence[str | Route] | None = None,
+        volumes: Mapping[str, Volume] | None = None,
+        scale: int | Autoscale = 1,
+        max_runtime: Duration | None = None,
+    ) -> None:
+        super().__init__(
+            id, image=image, command=command, env=env, reserved_cpu=reserved_cpu, max_cpu=max_cpu,
+            reserved_memory=reserved_memory, max_memory=max_memory, files=files, stop_timeout=stop_timeout,
+            labels=labels, requires=requires, connects_to=connects_to,
+        )
+        if port is not None:
+            _check_port(port, "port")
+        if health is not None:
+            if port is None:
+                raise invalid("health", "requires a port")
+            if (not isinstance(health, str) or not health.startswith("/") or len(health) > 1024
+                    or "?" in health or "#" in health or any(c.isspace() or _is_control(c) for c in health)):
+                raise invalid("health", "must be an HTTP path of at most 1024 characters")
+        if metrics_port is not None and _check_port(metrics_port, "metrics_port") == port:
+            raise invalid("metrics_port", "must differ from port")
+
+        ingress = _sequence(routes, "routes", "domains or Routes")
+        if ingress and port is None:
+            raise invalid("routes", "require a port")
+        seen: set[tuple[str, str]] = set()
+        for i, item in enumerate(ingress):
+            at = _index("routes", i)
+            if _route_lead(item) in seen:
+                raise invalid(at, "duplicate domain and path")
+            route = _read_route(item, at) if isinstance(item, str) else _now(item)
+            if not isinstance(route, Route):
+                raise invalid(at, "must be a domain or Route")
+            if (route.domain, route.path) in seen:
+                raise invalid(at, "duplicate domain and path")
+            seen.add((route.domain, route.path))
+            ingress[i] = route
+
+        mounts = _mapping(volumes, "volumes", "paths to Volumes")
+        names: set[str] = set()
+        paths: list[str] = []
+        for mount in _string_keys(mounts, "volumes", "keys must be container paths"):
+            at = _key("volumes", mount)
+            _check_path(mount, at, paths)
+            if _volume_lead(mounts[mount]) in names:
+                raise invalid(_field(at, "name"), "duplicate volume name")
+            volume = mounts[mount] = _now(mounts[mount])
+            if not isinstance(volume, Volume):
+                raise invalid(at, "must be a Volume")
+            if volume.name in names:
+                raise invalid(_field(at, "name"), "duplicate volume name")
+            names.add(volume.name)
+            paths.append(mount)
+
+        if paths:
+            for file in self.files:
+                _check_path(file, _key("files", file), paths)
+
+        scale = _now(scale, metrics_port is not None)
+        if isinstance(scale, Autoscale):
+            for i, rule in enumerate(scale.rules):
+                if rule.source == "app" and metrics_port is None:
+                    raise invalid(f"scale.rules[{i}].source", _NEEDS_METRICS_PORT)
+        else:
+            _check_int(scale, "scale", minimum=0)
+        if max_runtime is not None:
+            max_runtime = format_duration(_check_duration(_now(max_runtime), "max_runtime"))
+        self._set(port=port, health=health, metrics_port=metrics_port, routes=tuple(ingress),
+                  volumes=MappingProxyType(mounts), scale=scale, max_runtime=max_runtime)
+
+    def to_dict(self) -> JSON:
+        return {
+            **super().to_dict(), "port": self.port, "health": self.health, "metrics_port": self.metrics_port,
+            "routes": [route.to_dict() for route in self.routes],
+            "volumes": {path: volume.to_dict() for path, volume in self.volumes.items()},
+            "scale": self.scale.to_dict() if isinstance(self.scale, Autoscale) else self.scale,
+            "max_runtime": None if self.max_runtime is None else parse_duration_ms(self.max_runtime),
+        }
+
+    def _canonical(self) -> JSON:
+        data = super()._canonical()
         if isinstance(self.scale, Autoscale):
             data["scale"] = self.scale._canonical()
-        data["routes"] = [route.to_dict() for route in sorted(self.routes, key=lambda r: (r.domain, r.path))]
-        data["handlers"] = [handler._canonical() for handler in sorted(self.handlers, key=lambda h: h.event)]
+        data["routes"] = [r.to_dict() for r in sorted(self.routes, key=lambda route: route.id)]
         return data
 
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
-        fields = _Fields(data, path, ("id", "pod_spec", "scale", "routes", "volumes", "labels", "handlers"))
-        app_id = fields.need("id")
-        raw_pod_spec = fields.get("pod_spec")
-        pod_spec: Any = None if raw_pod_spec is None else _nested(PodSpec._read, raw_pod_spec, "pod_spec")
-        raw_scale = fields.get("scale", 1)
-        scale: Any
-        if isinstance(raw_scale, Mapping):
-            # Read by the constructor with whether pod_spec has a metrics_port (Metric._read).
-            scale = _Later(lambda scrapes: Autoscale._read(raw_scale, "scale", scrapes), raw_scale)
-        elif raw_scale is None and raw_pod_spec is None:
-            scale = 1  # a handler-only app: the constructor stores None
-        elif _is_int(raw_scale):
-            scale = raw_scale
-        else:
-            scale = _refused("scale", "must be an integer pod count or an Autoscale object")
-        routes = _read_list(fields.get("routes"), "routes", Route._read)
-        volumes = _read_map(fields.get("volumes"), "volumes", Volume._read)
-        labels = fields.get("labels")
-        handlers = _read_list(fields.get("handlers"), "handlers", Handler._read)
-        return _within(
-            path,
-            lambda: cls(
-                app_id,
-                pod_spec=pod_spec,
-                scale=scale,
-                routes=routes,
-                volumes=volumes,
-                labels=labels,
-                handlers=handlers,
-            ),
-        )
-
-    def __repr__(self) -> str:
-        return _call(
-            "App",
-            [self.id],
-            [
-                ("pod_spec", self.pod_spec, None),
-                ("scale", self.scale, 1 if self.pod_spec is not None else None),
-                ("routes", self.routes, ()),
-                ("volumes", self.volumes, {}),
-                ("labels", self.labels, {}),
-                ("handlers", self.handlers, ()),
-            ],
-        )
+        fields = _Fields(data, path, cls._FIELDS + (
+            "port", "health", "metrics_port", "routes", "volumes", "scale", "max_runtime",
+        ))
+        scale = fields.get("scale", 1)
+        return fields.build(path, lambda: cls(
+            **cls._template(fields), port=fields.get("port", 8080), health=fields.get("health"),
+            metrics_port=fields.get("metrics_port"), routes=_read_list(fields.optional("routes"), "routes", _read_route),
+            volumes=_read_map(fields.optional("volumes"), "volumes", Volume._read),
+            scale=_Later(lambda scrapes: Autoscale._read(scale, "scale", scrapes)) if isinstance(scale, Mapping) else scale,
+            max_runtime=_duration_in(fields.get("max_runtime"), "max_runtime"),
+        ))
 
 
-# ── Connection ─────────────────────────────────────────────────────────────────────────────
+def _subscriptions(value: object, field: str, infrastructure: bool) -> tuple[str, ...]:
+    items = _sequence(_now(value), field, "event types")
+    if not items:
+        raise invalid(field, "must name at least one event type or pattern")
+    covered: set[str] = set()
+    for i, item in enumerate(items):
+        at = _index(field, i)
+        pattern = _check_event(item, at)
+        events = {e for e in _EVENT_TYPES if e.startswith(pattern[:-1])} if pattern.endswith(".*") else {pattern}
+        if infrastructure and any(e not in ("capacity.needed", "machine.idle") and not e.startswith("volume.")
+                                  for e in events):
+            raise invalid(at, "infrastructure responders require actionable events")
+        if events & covered:
+            raise invalid(at, "overlapping event patterns")
+        covered.update(events)
+    return tuple(items)
 
 
-class Connection(_Spec):
-    """Allows app ``source`` to reach app ``target``'s ``port`` (plan: ``connections.md``).
+class Job(_Workload):
+    """Run a command manually, on a schedule or on matching committed events."""
 
-    ``protocol``: ``"tcp"`` or ``"udp"``. ``bidirectional``: both sides may open connections.
-    ``id`` is ``name`` when given, else ``"<source>-><target>/<protocol>"``.
-    """
-
-    source: str
-    target: str
-    protocol: Literal["tcp", "udp"]
-    bidirectional: bool
-    name: str | None
-
-    def __init__(
-        self,
-        source: str,
-        target: str,
-        *,
-        protocol: Literal["tcp", "udp"] = "tcp",
-        bidirectional: bool = False,
-        name: str | None = None,
-    ) -> None:
-        source = _check_dns_label(_now(source), "source")
-        target = _check_dns_label(_now(target), "target")
-        if source == target:
-            raise invalid("target", "must differ from source")
-        kind = _check_choice(protocol, "protocol", ("tcp", "udp"))
-        bidirectional = _check_bool(bidirectional, "bidirectional")
-        if name is not None:
-            name = _check_dns_label(name, "name")
-        self._set(source=source, target=target, protocol=kind, bidirectional=bidirectional, name=name)
-
-    @property
-    def id(self) -> str:
-        """``name`` if set, else ``"<source>-><target>/<protocol>"``; read-only."""
-        return self.name if self.name is not None else f"{self.source}->{self.target}/{self.protocol}"
-
-    def to_dict(self) -> JSON:
-        return {
-            "source": self.source,
-            "target": self.target,
-            "protocol": self.protocol,
-            "bidirectional": self.bidirectional,
-            "name": self.name,
-        }
-
-    @classmethod
-    def _read(cls, data: object, path: str) -> Self:
-        fields = _Fields(data, path, ("source", "target", "protocol", "bidirectional", "name"))
-        source = fields.need("source")
-        target = fields.need("target")
-        protocol = fields.get("protocol", "tcp")
-        bidirectional = fields.get("bidirectional", False)
-        name = fields.get("name")
-        return _within(
-            path, lambda: cls(source, target, protocol=protocol, bidirectional=bidirectional, name=name)
-        )
-
-    def __repr__(self) -> str:
-        return _call(
-            "Connection",
-            [self.source, self.target],
-            [("protocol", self.protocol, "tcp"), ("bidirectional", self.bidirectional, False), ("name", self.name, None)],
-        )
-
-
-# ── Cron ───────────────────────────────────────────────────────────────────────────────────
-
-
-class Cron(_Spec):
-    """A container that runs on a schedule or on demand (plan: ``crons.md``).
-
-    ``schedule``: an interval (``"5m"``, ``"1h"``, ``"1d"``; at least ``"1m"``; anchored to the
-    Unix epoch), a five-field cron expression (``"0 3 * * *"``), or ``None`` for manual runs only.
-    ``timezone``: an IANA name for cron expressions; it must stay ``"UTC"`` otherwise.
-    ``app_id``: the app whose network and ownership the runs use. ``retries``: retries after the
-    first attempt. ``timeout``: per attempt. ``labels``: filtering and cost grouping.
-    """
-
-    cron_id: str
-    pod_spec: PodSpec
+    paused: bool | None = None
+    incarnation: int | None = None
     schedule: str | None
-    timezone: str
-    app_id: str | None
-    retries: int
-    timeout: Duration | None
-    labels: Mapping[str, str]
+    timezone: str | None
+    on: tuple[str, ...]
+    infrastructure: bool
+    timeout: Duration
+    retries: int | None
+    overlap: Literal["skip", "allow"] | None
+    _schedule: int | str | None
 
     def __init__(
         self,
-        cron_id: str,
+        id: str,
         *,
-        pod_spec: PodSpec,
-        schedule: str | None = None,
-        timezone: str = "UTC",
-        app_id: str | None = None,
-        retries: int = 0,
-        timeout: Duration | None = None,
+        image: str,
+        command: Sequence[str] | None = None,
+        env: Mapping[str, str | Secret] | None = None,
+        reserved_cpu: float = 0.25,
+        max_cpu: float | None = None,
+        reserved_memory: Size = "256Mi",
+        max_memory: Size | None = None,
+        files: Mapping[str, str | Secret] | None = None,
+        stop_timeout: Duration = "30s",
         labels: Mapping[str, str] | None = None,
+        requires: Mapping[str, str] | None = None,
+        connects_to: Sequence[str] | None = None,
+        schedule: str | None = None,
+        timezone: str | None = None,
+        on: Sequence[str] | None = None,
+        infrastructure: bool = False,
+        timeout: Duration = "1h",
+        retries: int | None = None,
+        overlap: Literal["skip", "allow"] | None = None,
     ) -> None:
-        cron_id = _check_dns_label(_now(cron_id), "cron_id")
-        pod_spec = _now(pod_spec)
-        if not isinstance(pod_spec, PodSpec):
-            raise invalid("pod_spec", "must be a PodSpec")
-        normalized: int | str | None = None
-        if schedule is not None:
-            normalized = _check_schedule(schedule, "schedule")
-        if not isinstance(timezone, str) or len(timezone) > 255 or _TIMEZONE.fullmatch(timezone) is None:
-            raise invalid("timezone", "must be an IANA time zone name such as \"Europe/Madrid\"")
+        super().__init__(
+            id, image=image, command=command, env=env, reserved_cpu=reserved_cpu, max_cpu=max_cpu,
+            reserved_memory=reserved_memory, max_memory=max_memory, files=files, stop_timeout=stop_timeout,
+            labels=labels, requires=requires, connects_to=connects_to,
+        )
+        if infrastructure is True:
+            if self.requires:
+                raise invalid("requires", "controller jobs do not support placement requirements")
+            if self.connects_to:
+                raise invalid("connects_to", "controller jobs cannot grant traffic")
+        normalized = None if schedule is None else _check_schedule(schedule, "schedule")
+        if schedule is not None and on is not None:
+            raise invalid("schedule", "cannot combine events and a schedule")
         if isinstance(normalized, str):
-            # Decision 63: whether the expression occurs depends on `schedule` and `timezone`, so
-            # it is checked after the own rules of both and reported at `schedule`. A zone this
-            # machine's tzdb lacks is the daemon's to refuse, at `timezone`, first.
+            timezone = "UTC" if timezone is None else timezone
+            if not isinstance(timezone, str) or len(timezone) > 255 or not _TIMEZONE.fullmatch(timezone):
+                raise invalid("timezone", "must be an IANA time zone name")
             never = _cron_never_occurs(normalized, timezone)
             if never is not None and not _zone_missing(timezone):
                 raise invalid("schedule", never)
-        if timezone != "UTC" and not isinstance(normalized, str):
-            raise invalid("timezone", "only applies to cron expressions; leave it \"UTC\" for intervals and manual crons")
-        if app_id is not None:
-            app_id = _check_dns_label(app_id, "app_id")
-        retries = _check_int(retries, "retries", minimum=0)
-        timeout = _now(timeout)
-        timeout_ms: int | None = None
-        if timeout is not None:
-            timeout_ms = _check_duration(timeout, "timeout")
-        label_map = _check_labels(labels, "labels")
-        self._set(
-            cron_id=cron_id,
-            pod_spec=pod_spec,
-            schedule=schedule,
-            timezone=timezone,
-            app_id=app_id,
-            retries=retries,
-            timeout=None if timeout_ms is None else format_duration(timeout_ms),
-            labels=MappingProxyType(label_map),
-            _schedule=normalized,
-        )
-
-    _schedule: int | str | None
+        elif timezone is not None:
+            raise invalid("timezone", "requires a calendar expression")
+        events = () if on is None else _subscriptions(on, "on", infrastructure is True)
+        if _check_bool(infrastructure, "infrastructure") and not events:
+            raise invalid("infrastructure", "requires event mode")
+        timeout = format_duration(_check_duration(_now(timeout), "timeout"))
+        if events:
+            if retries is not None:
+                raise invalid("retries", "event jobs have their own retry policy")
+        else:
+            retries = _check_int(0 if retries is None else retries, "retries", minimum=0)
+        if schedule is None:
+            if overlap is not None:
+                raise invalid("overlap", "requires a schedule")
+        else:
+            overlap = "skip" if overlap is None else overlap
+            _check_choice(overlap, "overlap", ("skip", "allow"))
+        self._set(schedule=schedule, timezone=timezone, on=events, infrastructure=infrastructure,
+                  timeout=timeout, retries=retries, overlap=overlap, _schedule=normalized)
 
     def to_dict(self) -> JSON:
-        return {
-            "cron_id": self.cron_id,
-            "pod_spec": self.pod_spec.to_dict(),
-            "schedule": self.schedule,
-            "timezone": self.timezone,
-            "app_id": self.app_id,
-            "retries": self.retries,
-            "timeout": None if self.timeout is None else parse_duration_ms(self.timeout),
-            "labels": dict(self.labels),
-        }
+        data = super().to_dict()
+        data["schedule"] = self.schedule
+        if self.timezone is not None:
+            data["timezone"] = self.timezone
+        if self.on:
+            data["on"] = list(self.on)
+        data["infrastructure"] = self.infrastructure
+        data["timeout"] = parse_duration_ms(self.timeout)
+        if self.retries is not None:
+            data["retries"] = self.retries
+        if self.overlap is not None:
+            data["overlap"] = self.overlap
+        return data
 
-    def _canonical(self) -> Any:
-        data = self.to_dict()
-        data["pod_spec"] = self.pod_spec._canonical()
+    def _canonical(self) -> JSON:
+        data = super()._canonical()
         data["schedule"] = self._schedule
+        if self.on:
+            data["on"] = sorted(self.on)
         return data
 
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
-        fields = _Fields(
-            data, path, ("cron_id", "pod_spec", "schedule", "timezone", "app_id", "retries", "timeout", "labels")
-        )
-        cron_id = fields.need("cron_id")
-        pod_spec = fields.spec("pod_spec", PodSpec._read)
-        schedule = fields.get("schedule")
-        timezone = fields.get("timezone", "UTC")
-        app_id = fields.get("app_id")
-        retries = fields.get("retries", 0)
-        timeout = _duration_in(fields.get("timeout"), "timeout")
-        labels = fields.get("labels")
-        return _within(
-            path,
-            lambda: cls(
-                cron_id,
-                pod_spec=pod_spec,
-                schedule=schedule,
-                timezone=timezone,
-                app_id=app_id,
-                retries=retries,
-                timeout=timeout,
-                labels=labels,
-            ),
-        )
-
-    def __repr__(self) -> str:
-        return _call(
-            "Cron",
-            [self.cron_id],
-            [
-                ("pod_spec", self.pod_spec, None),
-                ("schedule", self.schedule, None),
-                ("timezone", self.timezone, "UTC"),
-                ("app_id", self.app_id, None),
-                ("retries", self.retries, 0),
-                ("timeout", self.timeout, None),
-                ("labels", self.labels, {}),
-            ],
-        )
+        fields = _Fields(data, path, cls._FIELDS + (
+            "schedule", "timezone", "on", "infrastructure", "timeout", "retries", "overlap",
+        ))
+        return fields.build(path, lambda: cls(
+            **cls._template(fields), schedule=fields.get("schedule"), timezone=fields.optional("timezone"),
+            on=fields.optional("on"), infrastructure=fields.get("infrastructure", False),
+            timeout=_duration_in(fields.get("timeout", "1h"), "timeout"), retries=fields.optional("retries"),
+            overlap=fields.optional("overlap"),
+        ))
 
 
-# ── Webhook ────────────────────────────────────────────────────────────────────────────────
+class Webhook(_Resource):
+    """Send signed events to an HTTPS endpoint."""
 
-
-class Webhook(_Spec):
-    """Posts committed events to an HTTPS URL outside the cluster (plan: ``webhooks.md``).
-
-    ``events``: event types or ``"<prefix>.*"`` patterns, no duplicates. ``secret``: the
-    :class:`Secret` whose value signs each delivery.
-    """
-
-    name: str
+    id: str
     url: str
     events: tuple[str, ...]
     secret: Secret
+    infrastructure: bool
 
-    def __init__(self, name: str, *, url: str, events: Sequence[str], secret: Secret) -> None:
-        name = _check_dns_label(_now(name), "name")
+    def __init__(
+        self, id: str, *, url: str, events: Sequence[str], secret: Secret, infrastructure: bool = False,
+    ) -> None:
+        id = _check_dns_label(_now(id), "id")
         url = _check_https_url(_now(url), "url")
-        items = _sequence(_now(events), "events", "event types")
-        if not items:
-            raise invalid("events", "must name at least one event type or pattern")
-        seen: set[str] = set()
-        for index, event in enumerate(items):
-            _check_event(event, _index("events", index))
-            if event in seen:
-                raise invalid(_index("events", index), "is listed twice")
-            seen.add(event)
+        patterns = _subscriptions(events, "events", infrastructure is True)
         secret = _now(secret)
         if not isinstance(secret, Secret):
-            raise invalid("secret", "must be a Secret reference such as Secret(\"ops-webhook-key\")")
-        self._set(name=name, url=url, events=tuple(items), secret=secret)
+            raise invalid("secret", "must be a Secret reference")
+        self._set(id=id, url=url, events=patterns, secret=secret,
+                  infrastructure=_check_bool(infrastructure, "infrastructure"))
 
     def to_dict(self) -> JSON:
-        return {"name": self.name, "url": self.url, "events": list(self.events), "secret": self.secret.to_dict()}
+        return {"id": self.id, "url": self.url, "events": list(self.events), "secret": self.secret.to_dict(),
+                "infrastructure": self.infrastructure}
 
-    def _canonical(self) -> Any:
+    def _canonical(self) -> JSON:
         data = self.to_dict()
         data["events"] = sorted(self.events)
         return data
 
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
-        fields = _Fields(data, path, ("name", "url", "events", "secret"))
-        name = fields.need("name")
-        url = fields.need("url")
-        events = fields.need("events")
-        secret = fields.spec("secret", Secret._read)
-        return _within(path, lambda: cls(name, url=url, events=events, secret=secret))
+        fields = _Fields(data, path, ("id", "url", "events", "secret", "infrastructure"))
+        return fields.build(path, lambda: cls(
+            fields.need("id"), url=fields.need("url"), events=fields.need("events"),
+            secret=fields.spec("secret", Secret._read), infrastructure=fields.get("infrastructure", False),
+        ))
 
     def __repr__(self) -> str:
-        # The URL's path and query may carry a token (Slack and similar): show the origin only.
-        parts = urlsplit(self.url)
-        shown = f"{parts.scheme}://{parts.netloc}" + ("/***" if parts.path not in ("", "/") or parts.query else "")
-        return f"Webhook({self.name!r}, url={shown!r}, events={list(self.events)!r}, secret={self.secret!r})"
+        return f"Webhook({self.id!r}, events={list(self.events)!r})"
 
 
 # ── prices ─────────────────────────────────────────────────────────────────────────────────
@@ -2025,11 +1785,11 @@ class Price(_Spec):
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
         fields = _Fields(data, path, ("match", "cpu_core_hour", "memory_gib_hour", "disk_gib_month"))
-        match = fields.get("match")
+        match = fields.optional("match")
         cpu = fields.get("cpu_core_hour", "0")
         memory = fields.get("memory_gib_hour", "0")
         disk = fields.get("disk_gib_month", "0")
-        return _within(
+        return fields.build(
             path, lambda: cls(match=match, cpu_core_hour=cpu, memory_gib_hour=memory, disk_gib_month=disk)
         )
 
@@ -2046,7 +1806,7 @@ class Price(_Spec):
         )
 
 
-class PriceSheet(_Spec):
+class PriceSheet(_Resource):
     """The cluster's prices (plan: ``usage.md``). ``rules`` are tried in order and the first whose
     ``match`` labels are all on the row's machine applies; the last rule must have an empty
     ``match``. ``basis``: ``"reserved"``, ``"used"`` or ``"reserved+burst"``."""
@@ -2062,7 +1822,7 @@ class PriceSheet(_Spec):
         rules: Sequence[Price],
         basis: Literal["reserved", "used", "reserved+burst"] = "reserved+burst",
     ) -> None:
-        # Document order (v2.md §7.5): currency, basis, rules.
+        # Document order (admin API v3): currency, basis, rules.
         if not isinstance(currency, str) or _CURRENCY.fullmatch(currency) is None:
             raise invalid("currency", "must be an ISO 4217 code of three uppercase letters such as \"USD\"")
         kind = _check_choice(basis, "basis", ("reserved", "used", "reserved+burst"))
@@ -2091,7 +1851,7 @@ class PriceSheet(_Spec):
         currency = fields.get("currency", "USD")
         basis = fields.get("basis", "reserved+burst")
         rules = _read_list(fields.need("rules"), "rules", Price._read)
-        return _within(path, lambda: cls(currency=currency, rules=rules, basis=basis))
+        return fields.build(path, lambda: cls(currency=currency, rules=rules, basis=basis))
 
     def __repr__(self) -> str:
         return _call(

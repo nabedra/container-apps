@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "./docs/testing/1.2.0/daemon/helpers/performance/VPERF-001/benchmark.py", line 610, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "./docs/testing/1.2.0/daemon/helpers/performance/VPERF-001/benchmark.py", line 602, in main
+    bench.check_roles()
+    ~~~~~~~~~~~~~~~~~^^
+  File "./docs/testing/1.2.0/daemon/helpers/performance/VPERF-001/benchmark.py", line 247, in check_roles
+    check(status.leader_id == self.leader_id and status.quorum_available
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+          and len(status.voter_ids) == 3 and status.machine_count == 4,
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+          "fixture leadership, quorum or membership changed")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "./docs/testing/1.2.0/daemon/helpers/performance/VPERF-001/benchmark.py", line 40, in check
+    raise RuntimeError(message)
+RuntimeError: fixture leadership, quorum or membership changed

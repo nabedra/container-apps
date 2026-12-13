@@ -134,6 +134,14 @@ pub(crate) fn register(
         info.capacity = measured_capacity(&info.facts, &info.capacity);
         info.allocatable = system_allocatable(&info.capacity, &info.reserve);
     }
+    if control_plane {
+        super::responders::check_fit(
+            id,
+            &info.allocatable,
+            &handler_reserve(ctx.c)?,
+            &Quantity::default(),
+        )?;
+    }
     // (1.1.0, P6) The machine gets the labels of the token it joined with.
     if let Some(t) = &token_used {
         let raw: Option<String> = ctx
@@ -489,7 +497,9 @@ fn forget_volume_homes(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
         });
         if !declared {
             ctx.c.execute(
-                "DELETE FROM volume_home WHERE machine = ?1 AND scope = ?2 AND volume = ?3",
+                "DELETE FROM volume_home WHERE machine = ?1 AND scope = ?2 AND volume = ?3
+                 AND NOT EXISTS(SELECT 1 FROM local_disk d WHERE d.instance=volume_home.instance
+                   AND d.app=?2 AND d.name=?3)",
                 params![machine.to_string(), scope, volume],
             )?;
         }
@@ -578,7 +588,11 @@ pub fn measured_capacity(facts: &MachineFacts, fallback: &Quantity) -> Quantity 
 /// handler `cpu` and `memory`, summed over apps (plan `cluster/machines.md`).
 /// (P8) Read from the `handler` table (`state::handlers::reserve`).
 pub(crate) fn handler_reserve(c: &Connection) -> Result<Quantity> {
-    super::handlers::reserve(c)
+    let mut room = super::handlers::reserve(c)?;
+    let pool = super::responders::reserve(c)?;
+    room.cpu_milli = room.cpu_milli.saturating_add(pool.cpu_milli);
+    room.memory_bytes = room.memory_bytes.saturating_add(pool.memory_bytes);
+    Ok(room)
 }
 
 /// THE allocatable of a machine, used by the scheduler, the apply-side placement check and
@@ -601,6 +615,8 @@ pub struct MachineResources {
     pub capacity: Quantity,
     pub allocatable: Quantity,
     pub allocated: Quantity,
+    pub responder_reserved: Quantity,
+    pub responder_allocated: Quantity,
 }
 
 impl MachineResources {
@@ -626,6 +642,12 @@ pub fn resources(
         capacity: info.capacity,
         allocatable: allocatable(info, controller, handler_reserve),
         allocated,
+        responder_reserved: if controller {
+            *handler_reserve
+        } else {
+            Quantity::default()
+        },
+        responder_allocated: Quantity::default(),
     }
 }
 
@@ -761,7 +783,7 @@ pub(crate) fn allocated_on(c: &Connection, machine: MachineId) -> Result<Quantit
                 COALESCE(SUM(COALESCE(e.disk_bytes, 0)), 0)
          FROM allocation a LEFT JOIN allocation_extra e
            ON e.instance = a.instance AND e.generation = a.generation
-         WHERE a.machine = ?1",
+         WHERE a.machine = ?1 AND a.instance NOT GLOB '*/*.hr-*/*'",
         [machine.to_string()],
         |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
     )?;
@@ -775,12 +797,33 @@ pub(crate) fn allocated_on(c: &Connection, machine: MachineId) -> Result<Quantit
 
 /// The resources of `m` from committed state.
 pub(crate) fn machine_resources(c: &Connection, m: &MachineRecord) -> Result<MachineResources> {
-    Ok(resources(
-        &m.info,
-        is_controller(c, m.id)?,
-        &handler_reserve(c)?,
-        allocated_on(c, m.id)?,
-    ))
+    resources_with_pool(c, m, is_controller(c, m.id)?, &handler_reserve(c)?)
+}
+
+/// A live or stopping responder consumes the controller pool, never ordinary
+/// allocatable capacity. Return both sides of that accounting from the same read.
+pub(crate) fn resources_with_pool(
+    c: &Connection,
+    m: &MachineRecord,
+    controller: bool,
+    pool: &Quantity,
+) -> Result<MachineResources> {
+    let mut res = resources(&m.info, controller, pool, allocated_on(c, m.id)?);
+    if controller {
+        res.responder_allocated = c
+            .prepare_cached(
+                "SELECT COALESCE(SUM(cpu_milli),0), COALESCE(SUM(memory_bytes),0)
+             FROM allocation WHERE machine=?1 AND instance GLOB '*/*.hr-*/*'",
+            )?
+            .query_row([m.id.to_string()], |r| {
+                Ok(Quantity {
+                    cpu_milli: db::u(r.get(0)?),
+                    memory_bytes: db::u(r.get(1)?),
+                    ..Default::default()
+                })
+            })?;
+    }
+    Ok(res)
 }
 
 /// Whether `machine` stores a local persistent volume (retained ones included): such a

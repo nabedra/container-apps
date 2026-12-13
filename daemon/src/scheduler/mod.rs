@@ -50,7 +50,7 @@ fn address_capacity(block: &Ipv4Net) -> u64 {
 
 /// Labels a selector matches against: the machine's labels plus `ingress=true` on ingress
 /// machines.
-fn label_matches(m: &MachineRecord, key: &str, value: &str) -> bool {
+pub(crate) fn label_matches(m: &MachineRecord, key: &str, value: &str) -> bool {
     match m.info.labels.get(key) {
         Some(v) => v == value,
         None => key == "ingress" && value == "true" && m.info.ingress,
@@ -288,12 +288,19 @@ impl<'a> Index<'a> {
                 })
                 .unwrap_or((Quantity::default(), Isolation::Shared, r.cpu_milli));
             if let Some(slot) = slots.get_mut(n) {
+                // A responder still holds an address and participates in isolation.
+                // Its CPU and memory are already excluded by Slot::new.
+                let (cpu, memory) = if crate::state::handlers::is_handler_run(&r.instance) {
+                    (0, 0)
+                } else {
+                    (cpu, r.memory_bytes)
+                };
                 slot.add(
                     &r.instance.app,
                     &r.instance.pod,
                     r.instance.ordinal,
                     cpu,
-                    r.memory_bytes,
+                    memory,
                     q,
                     iso,
                 );
@@ -565,6 +572,8 @@ pub struct PendingForRoom {
     pub architectures: Vec<String>,
     /// The zone it must run in (its external disk's zone). extend here: P7 (volume_rule).
     pub required_zone: Option<String>,
+    /// Required worker labels carried into a capacity request.
+    pub requires: Labels,
     /// The pending reason shown for the pod.
     pub reason: String,
 }
@@ -598,6 +607,12 @@ pub fn pending_for_room(snap: &ClusterSnapshot) -> Vec<PendingForRoom> {
                 app: i.app.clone(),
                 generation: p.generation,
                 request: p.request,
+                requires: p
+                    .placement
+                    .selector
+                    .as_ref()
+                    .map(|s| s.labels.clone())
+                    .unwrap_or_default(),
                 reason: lacks_room_reason(&p.request, &architectures),
                 architectures,
                 required_zone: volume_rule::required_zone(&i, p).map(str::to_string),
@@ -611,6 +626,7 @@ pub fn pending_for_room(snap: &ClusterSnapshot) -> Vec<PendingForRoom> {
 /// `machine_id: null`, status `pending`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Unplaced {
+    pub resources: crate::v2::wire::PodResources,
     pub instance: InstanceId,
     /// The pod's current generation.
     pub generation: u64,
@@ -666,6 +682,7 @@ pub fn unplaced(snap: &ClusterSnapshot, app: &str, pod: &str) -> Vec<Unplaced> {
     wanted
         .into_iter()
         .map(|i| Unplaced {
+            resources: crate::v2::wire::PodResources::from_template(p.pod.resources.as_ref()),
             reason: unplaced_reason(&model, &index, &snap.not_alive, &short, &i, p),
             generation: p.generation,
             image: p.pod.image.clone(),
@@ -694,6 +711,20 @@ fn unplaced_reason(
         crate::v2::units::canonical_size(q.memory_bytes),
         crate::v2::units::canonical_size(q.disk_bytes),
     );
+    let labels = p
+        .placement
+        .selector
+        .as_ref()
+        .map(|s| &s.labels)
+        .filter(|m| !m.is_empty());
+    let label_description = || {
+        labels
+            .into_iter()
+            .flat_map(|m| m.iter())
+            .map(|(k, v)| format!("{k}={v}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
     if let Some(home) = model.home(i) {
         return match index.slot_of(home).and_then(|n| index.slots.get(n)) {
             // The machine is no member any more (a forced removal, or a machine of the cluster
@@ -710,6 +741,12 @@ fn unplaced_reason(
                 "waiting for machine {home}, which holds its local volume, to answer again \
                  (it is not known to be alive)"
             ),
+            Some(s) if labels.is_some_and(|m| !m.iter().all(|(k, v)| label_matches(s.m, k, v))) => {
+                format!(
+                    "local volume requires machine {home}, which lacks required labels {}",
+                    label_description()
+                )
+            }
             Some(s) if !s.fits(i, p) => {
                 format!("no room on machine {home}, which holds its local volume: {needs}")
             }
@@ -718,6 +755,13 @@ fn unplaced_reason(
     }
     let architectures = p.platforms.map(<[String]>::to_vec).unwrap_or_default();
     let admitted: Vec<&Slot<'_>> = index.slots.iter().filter(|s| s.admits(p)).collect();
+    if admitted.is_empty() && labels.is_some() {
+        return format!(
+            "no eligible machine satisfies required labels {} ({})",
+            label_description(),
+            lacks_room_reason(q, &architectures)
+        );
+    }
     if admitted.is_empty() && !architectures.is_empty() && !index.slots.is_empty() {
         return format!(
             "no machine has an architecture its image supports ({})",

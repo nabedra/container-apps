@@ -1,8 +1,8 @@
 //! Owner: P1. Cluster identity and status (v2.md §2, §11.1).
 //!
-//! `GET /v2/info` is the SDK's first call (the handshake): it names the API version, the
+//! `GET /v3/info` is the SDK's first call (the handshake): it names the API version, the
 //! cluster and the caller's scope from this voter's memory and one settings read, without
-//! listing machines. `GET /v2/cluster/status` adds the Raft view and counts read in one
+//! listing machines. `GET /v3/cluster/status` adds the Raft view and counts read in one
 //! transaction.
 
 use super::{Req, voter};
@@ -10,7 +10,7 @@ use crate::api::http::{ApiResult, ok};
 use crate::error::Error;
 use crate::v2::wire::{ClusterStatus, Info};
 
-/// `GET /v2/info` (scopes `admin`, `read`, `infrastructure`).
+/// `GET /v3/info` (scopes `admin`, `read`, `infrastructure`).
 pub async fn info(r: Req) -> ApiResult {
     let (cluster, state) = voter(&r.ctx)?;
     let settings = state
@@ -26,24 +26,16 @@ pub async fn info(r: Req) -> ApiResult {
     })
 }
 
-/// `GET /v2/cluster/status`.
+/// `GET /v3/cluster/status`.
 pub async fn cluster_status(r: Req) -> ApiResult {
     let (cluster, state) = voter(&r.ctx)?;
     let raft = cluster
         .raft
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
-    let settings = state
-        .settings()?
-        .ok_or_else(|| Error::unavailable("the cluster settings are not committed yet"))?;
-    let counts = state.cluster_counts()?;
-    let leader = raft.leader();
-    let mut voters: Vec<String> = raft
-        .membership()
-        .voters
-        .iter()
-        .map(|v| v.to_string())
-        .collect();
+    let (settings, counts) = state.cluster_overview()?;
+    let (leader, membership) = raft.leader_and_membership();
+    let mut voters: Vec<String> = membership.voters.iter().map(|v| v.to_string()).collect();
     voters.sort();
     ok(&ClusterStatus {
         id: settings.id.hyphenated().to_string(),

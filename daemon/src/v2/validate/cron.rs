@@ -151,6 +151,18 @@ pub fn normalized(spec: &wire::Cron) -> Result<Value> {
     let labels = labels("labels", &spec.labels)?;
 
     let mut m = Map::new();
+    if !matches!(spec.overlap.as_str(), "allow" | "skip") {
+        return Err(bad("overlap", "expected skip or allow"));
+    }
+    let mut on = spec.on.clone();
+    on.sort();
+    m.insert(
+        "connects_to".into(),
+        serde_json::to_value(&spec.connects_to)?,
+    );
+    m.insert("on".into(), serde_json::to_value(on)?);
+    m.insert("infrastructure".into(), Value::from(spec.infrastructure));
+    m.insert("overlap".into(), Value::from(spec.overlap.clone()));
     m.insert("cron_id".into(), Value::String(spec.cron_id.clone()));
     m.insert("pod_spec".into(), pod);
     m.insert(

@@ -6,18 +6,19 @@
 //! Packages add handlers only inside their own file; a route whose package has not landed
 //! answers `unavailable` naming the feature (RULES: never silently ignored).
 //!
-//! Gate order for every route: a `/v2/local/...` route (and `GET /v2/events?scope=daemon`)
+//! Gate order for every route: a `/v3/local/...` route (and `GET /v3/events?scope=daemon`)
 //! is served on the Unix socket only; then the daemon must be initialised and a
-//! control-plane machine (a worker's socket serves `/v2/local/...` only and says so); a
+//! control-plane machine (a worker's socket serves `/v3/local/...` only and says so); a
 //! controller outside the serving group relays the request to a voter, a keyless call on its
 //! Unix socket as its local operator (`admin`, v2.md §4: "the Unix socket caller is admin"),
 //! which the voter accepts only from a control-plane certificate on `/peer/v1/admin`;
-//! `POST /v2/join` needs a join token and is checked by the join itself; every other route
+//! `POST /v3/join` needs a join token and is checked by the join itself; every other route
 //! authenticates the bearer (401) and checks the caller's scope against the route's gate
 //! (403) before the body is read.
 
 pub mod apps_read; // P3 (P8: deliveries, P9: app_metrics)
 pub mod apps_write; // P2 (P9: metrics_push)
+pub mod batch;
 pub mod connections; // P5
 pub mod crons; // P4
 pub mod deploy; // P2
@@ -69,141 +70,120 @@ const WORKER_SOCKET: &str = "this machine is a worker: its local socket serves o
 pub fn router(ctx: ApiContext) -> Router {
     let r: Router<ApiContext> = Router::new()
         // §11.1 cluster
-        .route("/v2/info", get(info::info))
-        .route("/v2/cluster/status", get(info::cluster_status))
-        .route("/v2/cluster/resources", get(machines::cluster_resources))
-        .route("/v2/cluster/metrics", get(machines::cluster_metrics))
-        .route("/v2/apps:deploy", post(deploy::deploy_batch))
-        .route("/v2/deployments/{deployment_id}", get(deployments::get))
-        .route("/v2/events", get(events::events))
-        .route("/v2/backup", get(local::backup_download))
-        .route("/v2/restore-authority", get(local::restore_authority))
+        .route("/v3/info", get(info::info))
+        .route("/v3/cluster/status", get(info::cluster_status))
+        .route("/v3/cluster/resources", get(machines::cluster_resources))
+        .route("/v3/cluster/metrics", get(machines::cluster_metrics))
+        .route("/v3/deploy", post(batch::deploy))
+        .route("/v3/deployments/{deployment_id}", get(deployments::get))
+        .route("/v3/events", get(events::events))
+        .route("/v3/backup", get(local::backup_download))
+        .route("/v3/restore-authority", get(local::restore_authority))
         // §11.2 apps
-        .route("/v2/apps", get(apps_write::list))
+        .route("/v3/apps", get(apps_write::list))
         .route(
-            "/v2/apps/{app_id}",
+            "/v3/apps/{app_id}",
             get(apps_write::get)
-                .put(apps_write::put)
                 .delete(apps_write::remove)
                 .post(apps_write::action),
         )
-        .route("/v2/apps/{app_id}/status", get(apps_read::status))
+        .route("/v3/apps/{app_id}/status", get(apps_read::status))
         .route(
-            "/v2/apps/{app_id}/metrics",
+            "/v3/apps/{app_id}/metrics",
             get(apps_read::app_metrics).post(apps_write::metrics_push),
         )
-        .route("/v2/apps/{app_id}/pods", get(apps_read::pods))
-        .route("/v2/apps/{app_id}/logs", get(apps_read::logs))
-        .route("/v2/apps/{app_id}/history", get(apps_write::history))
-        .route("/v2/apps/{app_id}/deliveries", get(apps_read::deliveries))
-        .route("/v2/apps/{app_id}/volumes/{name}", get(volumes::get))
-        .route(
-            "/v2/apps/{app_id}/volumes/{name}/status",
-            get(volumes::status),
-        )
+        .route("/v3/apps/{app_id}/pods", get(apps_read::pods))
+        .route("/v3/apps/{app_id}/logs", get(apps_read::logs))
+        .route("/v3/apps/{app_id}/history", get(apps_write::history))
+        .route("/v3/apps/{app_id}/sources", get(apps_write::sources))
         // §11.3 images
-        .route("/v2/images:resolve", post(images::resolve))
         // §11.4 machines
-        .route("/v2/machines", get(machines::list))
-        .route("/v2/machines:invite", post(machines::invite))
+        .route("/v3/machines", get(machines::list))
+        .route("/v3/machines:invite", post(machines::invite))
         .route(
-            "/v2/machines/{id}",
+            "/v3/machines/{id}",
             get(machines::get)
                 .post(machines::action)
                 .delete(machines::remove),
         )
-        .route("/v2/machines/{id}/resources", get(machines::resources))
-        .route("/v2/machines/{id}/metrics", get(machines::metrics))
-        .route("/v2/machines/{id}/pods", get(machines::pods))
-        .route("/v2/machines/{id}/drain", get(machines::drain_status))
+        .route("/v3/machines/{id}/metrics", get(machines::metrics))
+        .route("/v3/machines/{id}/pods", get(machines::pods))
+        .route("/v3/machines/{id}/drain", get(machines::drain_status))
         // §11.5 volumes
-        .route("/v2/volumes", get(volumes::list))
-        .route("/v2/volumes/{volume_id}", post(volumes::answer))
-        // §11.6 tokens
-        .route("/v2/tokens", get(tokens::list).post(tokens::create))
+        .route("/v3/volumes", get(volumes::list))
         .route(
-            "/v2/tokens/{id}",
+            "/v3/volumes/{volume_id}",
+            get(volumes::get)
+                .post(volumes::answer)
+                .delete(volumes::remove),
+        )
+        // §11.6 tokens
+        .route("/v3/tokens", get(tokens::list).post(tokens::create))
+        .route(
+            "/v3/tokens/{id}",
             post(tokens::confirm).delete(tokens::revoke),
         )
         // §11.7 secrets
-        .route("/v2/secrets", get(secrets::list))
+        .route("/v3/secrets", get(secrets::list))
         .route(
-            "/v2/secrets/{name}",
-            get(secrets::get)
-                .put(secrets::put)
-                .delete(secrets::remove)
-                .post(secrets::action),
+            "/v3/secrets/{name}",
+            get(secrets::get).put(secrets::put).delete(secrets::remove),
         )
         // §11.8 registries
-        .route("/v2/registries", get(registries::list))
+        .route("/v3/registries", get(registries::list))
         .route(
-            "/v2/registries/{host}",
+            "/v3/registries/{host}",
             get(registries::get)
                 .put(registries::put)
                 .delete(registries::remove)
                 .post(registries::action),
         )
-        // §11.9 connections
-        .route("/v2/connections", get(connections::list))
-        .route(
-            "/v2/connections/{id}",
-            get(connections::get)
-                .put(connections::put)
-                .delete(connections::remove),
-        )
         // §11.10 crons and runs
-        .route("/v2/crons", get(crons::list))
+        .route("/v3/jobs", get(crons::list))
         .route(
-            "/v2/crons/{cron_id}",
-            get(crons::get)
-                .put(crons::put)
-                .delete(crons::remove)
-                .post(crons::action),
+            "/v3/jobs/{cron_id}",
+            get(crons::get).delete(crons::remove).post(crons::action),
         )
-        .route("/v2/crons/{cron_id}/runs", post(runs::trigger))
-        .route("/v2/runs", get(runs::list))
-        .route("/v2/runs/{run_id}", get(runs::get).post(runs::action))
-        .route("/v2/runs/{run_id}/logs", get(runs::logs))
+        .route("/v3/jobs/{cron_id}/runs", post(runs::trigger))
+        .route("/v3/runs", get(runs::list))
+        .route("/v3/runs/{run_id}", get(runs::get).post(runs::action))
+        .route("/v3/runs/{run_id}/logs", get(runs::logs))
         // §11.11 webhooks
-        .route("/v2/webhooks", get(webhooks::list))
+        .route("/v3/webhooks", get(webhooks::list))
         .route(
-            "/v2/webhooks/{name}",
+            "/v3/webhooks/{name}",
             get(webhooks::get)
-                .put(webhooks::put)
                 .delete(webhooks::remove)
                 .post(webhooks::action),
         )
-        .route("/v2/webhooks/{name}/deliveries", get(webhooks::deliveries))
+        .route("/v3/webhooks/{name}/deliveries", get(webhooks::deliveries))
         // §11.12 usage, costs and prices
-        .route("/v2/usage", get(usage::usage))
-        .route("/v2/usage:costs", post(usage::costs))
-        .route(
-            "/v2/prices",
-            get(prices::get).put(prices::put).delete(prices::remove),
-        )
+        .route("/v3/usage", get(usage::usage))
+        .route("/v3/usage:costs", post(usage::costs))
+        .route("/v3/prices", get(prices::get).delete(prices::remove))
         // §11.13 local socket only
-        .route("/v2/local/status", get(local::status))
-        .route("/v2/local/init", post(local::init))
-        .route("/v2/local/join", post(local::join))
-        .route("/v2/local/leave", post(local::leave))
-        .route("/v2/local/backup", post(local::backup))
+        .route("/v3/local/status", get(local::status))
+        .route("/v3/local/init", post(local::init))
+        .route("/v3/local/join", post(local::join))
+        .route("/v3/local/leave", post(local::leave))
+        .route("/v3/local/backup", post(local::backup))
         .route(
-            "/v2/local/webhooks",
+            "/v3/local/webhooks",
             get(webhooks::local_list).post(webhooks::local_create),
         )
         .route(
-            "/v2/local/webhooks/{name}",
+            "/v3/local/webhooks/{name}",
             get(webhooks::local_get)
                 .put(webhooks::local_put)
                 .delete(webhooks::local_remove)
                 .post(webhooks::local_action),
         )
         .route(
-            "/v2/local/webhooks/{name}/deliveries",
+            "/v3/local/webhooks/{name}/deliveries",
             get(webhooks::local_deliveries),
         )
         // §16 daemon to daemon
-        .route("/v2/join", post(join));
+        .route("/v3/join", post(join));
     // extend here: P0 only (new routes go through the foundation's route table)
 
     r.route_layer(axum::middleware::from_fn_with_state(ctx.clone(), auth))
@@ -237,12 +217,12 @@ pub enum Gate {
     ReadOrInfra,
     /// `I` (admin too). Worker-only limits of `infrastructure` are the handler's check.
     InfraOrAdmin,
-    /// `POST /v2/tokens/{id}:confirm`: a scope that can issue tokens; the handler checks
+    /// `POST /v3/tokens/{id}:confirm`: a scope that can issue tokens; the handler checks
     /// that the caller created this one.
     TokenCreator,
     /// The Unix socket (`Principal::Local`) only; `403` over TLS.
     Local,
-    /// `POST /v2/join`: a join token, checked by the join itself.
+    /// `POST /v3/join`: a join token, checked by the join itself.
     Join,
 }
 
@@ -262,21 +242,18 @@ impl Gate {
 /// The actions (`POST {item}:{verb}`) of each item route.
 const VERBS: &[(&str, &[&str])] = &[
     (
-        "/v2/apps/{app_id}",
-        &["start", "stop", "restart", "rollback"],
+        "/v3/apps/{app_id}",
+        &["start", "stop", "restart", "rollback", "set-max-runtime"],
     ),
-    ("/v2/machines/{id}", &["label", "drain"]),
-    (
-        "/v2/volumes/{volume_id}",
-        &["ready", "detached", "resized", "deleted", "failed"],
-    ),
-    ("/v2/tokens/{id}", &["confirm"]),
-    ("/v2/secrets/{name}", &["rotate"]),
-    ("/v2/registries/{host}", &["test"]),
-    ("/v2/crons/{cron_id}", &["pause", "resume"]),
-    ("/v2/runs/{run_id}", &["cancel"]),
-    ("/v2/webhooks/{name}", &["test"]),
-    ("/v2/local/webhooks/{name}", &["test"]),
+    ("/v3/machines/{id}", &["label", "drain"]),
+    ("/v3/volumes/{volume_id}", &["done", "failed"]),
+    ("/v3/tokens/{id}", &["confirm"]),
+    ("/v3/secrets/{name}", &["rotate"]),
+    ("/v3/registries/{host}", &["test"]),
+    ("/v3/jobs/{cron_id}", &["pause", "resume"]),
+    ("/v3/runs/{run_id}", &["cancel"]),
+    ("/v3/webhooks/{name}", &["test"]),
+    ("/v3/local/webhooks/{name}", &["test"]),
 ];
 
 /// The gate of one request: `template` is the matched route.
@@ -288,35 +265,34 @@ pub fn gate(
 ) -> Gate {
     use Gate::*;
     let t = template;
-    if t == "/v2/join" {
+    if t == "/v3/join" {
         return Join;
     }
-    if t.starts_with("/v2/local/")
-        || (t == "/v2/events" && query.get("scope").is_some_and(|s| s == "daemon"))
+    if t.starts_with("/v3/local/")
+        || (t == "/v3/events" && query.get("scope").is_some_and(|s| s == "daemon"))
     {
         return Local;
     }
     if *method == Method::GET || *method == Method::HEAD {
         return match t {
-            "/v2/tokens" | "/v2/backup" | "/v2/restore-authority" => Admin,
-            "/v2/info"
-            | "/v2/cluster/status"
-            | "/v2/cluster/resources"
-            | "/v2/volumes"
-            | "/v2/apps/{app_id}/volumes/{name}"
-            | "/v2/apps/{app_id}/volumes/{name}/status" => ReadOrInfra,
-            _ if t == "/v2/machines" || t.starts_with("/v2/machines/") => ReadOrInfra,
+            "/v3/tokens" | "/v3/backup" | "/v3/restore-authority" => Admin,
+            "/v3/info"
+            | "/v3/cluster/status"
+            | "/v3/cluster/resources"
+            | "/v3/volumes"
+            | "/v3/volumes/{volume_id}" => ReadOrInfra,
+            _ if t == "/v3/machines" || t.starts_with("/v3/machines/") => ReadOrInfra,
             _ => Read,
         };
     }
     match (t, verb) {
         // A read sent as POST.
-        ("/v2/usage:costs", _) => Read,
-        ("/v2/machines:invite", _) => InfraOrAdmin,
-        ("/v2/machines/{id}", Some("drain")) => InfraOrAdmin,
-        ("/v2/machines/{id}", None) if *method == Method::DELETE => InfraOrAdmin,
-        ("/v2/volumes/{volume_id}", Some(_)) => InfraOrAdmin,
-        ("/v2/tokens/{id}", Some("confirm")) => TokenCreator,
+        ("/v3/usage:costs", _) => Read,
+        ("/v3/machines:invite", _) => InfraOrAdmin,
+        ("/v3/machines/{id}", Some("drain")) => InfraOrAdmin,
+        ("/v3/machines/{id}", None) if *method == Method::DELETE => InfraOrAdmin,
+        ("/v3/volumes/{volume_id}", Some(_)) => InfraOrAdmin,
+        ("/v3/tokens/{id}", Some("confirm")) => TokenCreator,
         _ => Admin,
     }
 }
@@ -491,12 +467,28 @@ async fn authenticate(
         None => return Err(Error::unauthenticated("a bearer token is required")),
     };
     let caller_scope = scope::scope_of(&principal)?;
-    if !gate.allows(caller_scope) {
+    if caller_scope == Scope::Deploy {
+        let caller = Caller(principal.clone());
+        state.read(|c| {
+            crate::v3::authorize_route(c, &caller.token_id(), req.method().as_str(), &path)
+        })?;
+    } else if !gate.allows(caller_scope) {
         return Err(Error::forbidden(format!(
             "scope {} cannot call {} {template}",
             caller_scope.as_str(),
             req.method()
         )));
+    }
+    if caller_scope == Scope::Infrastructure {
+        let caller = Caller(principal.clone());
+        state.read(|c| {
+            crate::state::handlers::authorize_run(
+                c,
+                &caller.token_id(),
+                req.method().as_str(),
+                &path,
+            )
+        })?;
     }
     req.extensions_mut().insert(Caller(principal));
     req.extensions_mut().insert(CallerScope(caller_scope));
@@ -505,9 +497,9 @@ async fn authenticate(
 
 // ───────────────────────────── handshake (v2.md §2) ─────────────────────────────
 
-fn is_v2(path: &str) -> bool {
+fn is_v3(path: &str) -> bool {
     let p = strip_relay(path);
-    p == "/v2" || p.starts_with("/v2/") || p.starts_with("/v2:")
+    p == "/v3" || p.starts_with("/v3/") || p.starts_with("/v3:")
 }
 
 /// Refuses a `/v2` request asking for another API version (`410 incompatible_api`) and
@@ -517,7 +509,12 @@ pub async fn handshake(
     req: Request<Body>,
     next: Next,
 ) -> Response<Body> {
-    if !is_v2(req.uri().path()) {
+    let path = strip_relay(req.uri().path());
+    if path == "/v2" || path.starts_with("/v2/") {
+        return ApiError(Error::incompatible_api("admin API v2 is retired; use v3"))
+            .into_response();
+    }
+    if !is_v3(req.uri().path()) {
         return next.run(req).await;
     }
     let asked = req
@@ -605,7 +602,7 @@ impl Req {
     pub fn json<T: serde::de::DeserializeOwned>(&self) -> crate::Result<T> {
         crate::v2::wire::parse(&self.body)
     }
-    /// The item id of an item route (`/v2/apps/{app_id}`), without its action verb.
+    /// The item id of an item route (`/v3/apps/{app_id}`), without its action verb.
     pub fn id(&self) -> crate::Result<&str> {
         self.target
             .id
@@ -657,7 +654,7 @@ struct JoinRequest {
     expected_role: Option<crate::v2::wire::MachineRole>,
 }
 
-/// `POST /v2/join` (replaces `/v1/join`): the 1.0.0 join, refused for another daemon
+/// `POST /v3/join` (replaces `/v1/join`): the 1.0.0 join, refused for another daemon
 /// major.minor. extend here: P1/P6 (facts, reserve, admin SANs of the joiner)
 async fn join(r: Req) -> ApiResult {
     let (cluster, _) = voter(&r.ctx)?;

@@ -1,34 +1,40 @@
 # AWS handler
 
-The reference handler for running Nabedra Container Apps on AWS. Deployed as the handlers of
-an app, it turns cluster events into AWS calls:
+The reference handler for running Nabedra Container Apps on AWS. Deployed as an infrastructure job, it turns cluster events into AWS calls:
 
 | Event | What it does | Answer |
 |---|---|---|
 | `capacity.needed` | Launches EC2 instances with a `machines.invite()` bootstrap as user data; they join as workers. | (the joins) |
 | `machine.idle` | Drains the machine, terminates its instance, removes the machine. | (the removal) |
-| `volume.create` | Persistent: creates a gp3 EBS volume in the slot's zone and attaches it. Shared: creates an EFS access point for `/nca/<app>/<volume>`. | `volumes.ready()` |
-| `volume.attach` | Attaches the EBS volume to the instance. | `volumes.ready()` |
-| `volume.detach` | Detaches it (forced when the event says `force`). | `volumes.detached()` |
-| `volume.resize` | Grows the EBS volume and waits until AWS reports the new size. | `volumes.resized()` |
-| `volume.delete` | Detaches and deletes the EBS volume, or deletes the access point. | `volumes.deleted()` |
+| `volume.create` | Persistent: creates a gp3 EBS volume in the slot's zone and attaches it. Shared: creates an EFS access point for `/nca/<cluster>/<volume-id>`. | `volumes.done(request_id)` |
+| `volume.attach` | Attaches the EBS volume to the instance. | `volumes.done(request_id)` |
+| `volume.detach` | Detaches it (forced when the event says `force`). | `volumes.done(request_id)` |
+| `volume.resize` | Grows the EBS volume and waits until AWS reports the new size. | `volumes.done(request_id)` |
+| `volume.delete` | Detaches and deletes the EBS volume, or deletes the access point. | `volumes.done(request_id)` |
 
 A request AWS refuses for good (quota, bad zone, unsupported size) is answered with
 `volumes.failed()`; anything else makes the run exit non-zero and the cluster runs it again.
 
 ## Idempotency
 
-The cluster delivers every event at least once, and `volume.*` and `capacity.needed` are
-emitted again while they are unanswered. Every step is safe to repeat:
+An unanswered request can arrive more than once. The handler reconciles against
+cluster membership and provider state before retrying.
 
-- Instances carry the tags `nca-cluster` and `nca-event` and are looked up before launching;
-  `run_instances` also carries `ClientToken=nca-<cluster>-<event>`.
-- EBS volumes and access points carry `nca-cluster` and `nca-volume` (the cluster's volume id)
-  and are looked up before creating; `create_volume` and `create_access_point` also carry a
-  client token.
-- Attach, detach and delete look at the current state first; "already gone" counts as done.
-- `machine.idle` only touches instances tagged with this cluster's id, so it never terminates
-  a host it did not launch (controllers, hosts you added by hand).
+- Instances carry `nca-cluster`, `nca-shortage` and `nca-event`. The handler checks
+  for the event tag and counts pending joins. The EC2 client token incorporates the
+  cluster, shortage, observed fleet size including joins, and launch count.
+- New workers receive the label `nca-launched-by=aws-handler`. If a placement request
+  needs any other label, the handler logs the mismatch and skips the launch.
+- EBS volumes and EFS access points use `nca-cluster` and `nca-volume` for discovery.
+  The create token derives from the cluster and the stable request ID. EBS volumes
+  also carry the `nca-request` tag.
+- Attach, detach and delete check current provider state. A missing resource
+  satisfies a delete request.
+- Idle removal checks the cluster and shortage tags and the minimum worker count
+  before terminating an instance.
+
+The local provider rehearsal uses simulated AWS responses. Live EC2, EBS and EFS
+convergence remains a release prerequisite.
 
 ## Configuration
 
@@ -44,49 +50,28 @@ emitted again while they are unanswered. Every step is safe to repeat:
 The AWS region and credentials come from the controller's instance profile through IMDS
 (handler pods are the only pods that may reach it), or from the usual `AWS_*` variables.
 
-## Deploy it as a handler-only app
+## Deploy the responder
 
-Build the image from the repository root and push it where the cluster can pull it:
+Build the candidate from this repository's root. Use a private, digest-pinned image after verifying it in an isolated environment. The factory has no published default image.
 
 ```sh
-docker build -f aws-handler/Dockerfile -t ghcr.io/acme/nca-aws-handler:1.1.0 .
-docker push ghcr.io/acme/nca-aws-handler:1.1.0
+docker build -f aws-handler/Dockerfile -t nca-aws-handler:1.2.0 .
 ```
-
-Then declare an app that has only handlers:
 
 ```python
 import os
-from nabedra_container_apps import App, Cluster, Handler, PodSpec
+from nabedra_container_apps import Cluster, aws
 
-spec = PodSpec(
-    image="ghcr.io/acme/nca-aws-handler:1.1.0",
-    cpu=0.1,
-    memory="128Mi",
-    env={
-        "MIN_MACHINES": "2",
-        "MAX_MACHINES": "20",
-        "INSTANCE_TYPES": "t3.large,m6i.xlarge,m6i.2xlarge",
-        "SUBNETS": "subnet-aaa,subnet-bbb,subnet-ccc",
-        "LAUNCH_TEMPLATE": "nca-worker",
-        "EFS": "fs-0123456789abcdef0",
-    },
-)
-with Cluster("https://cluster.example.com", api_key=os.environ["NCA_API_KEY"]) as cluster:
-    cluster.deploy(App("aws", handlers=[
-        Handler("capacity.needed", pod_spec=spec, timeout="10m"),
-        Handler("machine.idle", pod_spec=spec, timeout="15m"),   # drains wait up to 10 minutes
-        Handler("volume.*", pod_spec=spec, timeout="15m"),
-    ]))
+with Cluster.from_env() as cluster:
+    cluster.deploy(aws.infra(
+        image=os.environ["NCA_AWS_IMAGE"],
+        launch_template="nca-worker",
+        subnets={"eu-west-1a": "subnet-aaa"},
+        max_machines=20,
+    ))
 ```
 
-Each run gets its own short-lived API key (`infrastructure` scope for these events), so the app
-needs no key or secret of its own. Runs go on controllers, so the controllers' instance profile
-is what the handler acts as.
-
-IMDSv2 from a container needs one more network hop: give the controllers' instances
-`HttpPutResponseHopLimit` 2 (`aws ec2 modify-instance-metadata-options --instance-id ...
---http-put-response-hop-limit 2`), or set it in their launch template.
+The factory sets `SUBNET_ZONES` as sorted JSON. Each configured zone must match EC2. Make sure the controllers have an AWS region, provider credentials and the IAM permissions below. Workers must reach the controllers on port 7400 and any EFS mount targets over NFS. Reserve 0.3 core and 384 MiB on each controller for three concurrent event families.
 
 ## IAM policy
 
@@ -161,14 +146,12 @@ when the template is given by name in some setups).
 
 ## Limits
 
-- A shared volume is the EFS directory `/nca/<app>/<volume>`, which the hosts mount over plain
+- A shared volume is the EFS directory `/nca/<cluster>/<volume-id>`, which the hosts mount over plain
   NFS. EFS creates an access point's root directory only on a mount through that access point,
   so create the directory once (or mount the access point once with the EFS mount helper)
   before the first pod uses the volume. `volume.delete` deletes the access point; the files
   under the directory are kept.
-- `capacity.needed` launches nothing while machines are still joining (`joining > 0`); it is
-  asked again when they join or when their tokens expire.
+- `capacity.needed` subtracts pending joins from the shortage and the machine bound.
 - A host that boots but never joins is not cleaned up by this handler; terminate instances
   tagged `nca-cluster` that are not machines of the cluster from your own tooling.
-- Verified against moto (a local fake of the EC2 and EFS APIs) only, never against an AWS
-  account.
+- The 1.2.0 candidate still requires an isolated EC2, EBS and EFS rehearsal before publication.

@@ -1,0 +1,573 @@
+//! All desired-state writes for a deployment share the enclosing command savepoint.
+//! The first changed declaration advances the revision. The outer call alone records
+//! the deployment, including the generations of unchanged apps.
+
+pub(crate) use super::deploy::plain_images;
+use super::{StateReader, apply::Ctx, db, decl, decl_cron, deploy, volumes_v2};
+use crate::types::*;
+use crate::v2::{validate, wire};
+use crate::{Error, Result};
+use rusqlite::{Connection as Db, OptionalExtension, params};
+use serde_json::{Value, json};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
+
+pub(super) struct Writes {
+    pub base: u64,
+    pub targets: RefCell<Vec<DeploymentTarget>>,
+}
+
+fn public(kind: DeclKind) -> &'static str {
+    if kind == DeclKind::Cron {
+        "job"
+    } else {
+        kind.as_str()
+    }
+}
+
+pub(crate) fn name(kind: DeclKind, id: &str) -> String {
+    format!("{}/{id}", public(kind))
+}
+
+pub(crate) fn at(i: usize, mut e: Error) -> Error {
+    if let Some(path) = &e.path {
+        let public_path = crate::v3::field_path(path);
+        e.message = e.message.replacen(path, &public_path, 1);
+        e.path = Some(public_path);
+    }
+    let code = e.code;
+    let mut error = wire::prefix_path(&format!("resources[{i}]"), e);
+    error.code = code;
+    error
+}
+
+fn deploy_scope(c: &Db, actor: &TokenId, adopt: bool, now: Millis) -> Result<Option<wire::Labels>> {
+    if actor.0 == "local" {
+        return Ok(None);
+    }
+    let record = super::tokens::get_record(c, actor)?
+        .filter(|t| t.usable(now))
+        .ok_or_else(|| Error::unauthenticated("invalid or expired credential"))?;
+    match record.scope() {
+        Some(wire::Scope::Admin) => Ok(None),
+        _ if adopt => Err(Error::forbidden("adoption requires admin")),
+        Some(wire::Scope::Deploy) => Ok(Some(record.labels)),
+        _ => Err(Error::forbidden("deployment exceeds workload scope")),
+    }
+}
+
+pub(super) fn authorize(c: &Db, batch: &DeploymentBatch, now: Millis) -> Result<()> {
+    let scope = deploy_scope(c, &batch.actor, !batch.adopt.is_empty(), now)?;
+    if batch.resources.is_empty() || batch.positions.len() != batch.resources.len() {
+        return Err(Error::invalid("invalid deployment resources"));
+    }
+    let mut seen = BTreeSet::new();
+    for (kind, d) in &batch.resources {
+        if *kind == DeclKind::Connection || !seen.insert((*kind, &d.id)) {
+            return Err(Error::invalid("unknown or duplicate deployment resource"));
+        }
+        if let Some(labels) = &scope {
+            crate::v3::authorize_deploy(c, labels, public(*kind), &d.id, &d.declared)?;
+        }
+    }
+    Ok(())
+}
+
+/// Only a hint for choosing the direct proposal path. No pin leaves the
+/// replica here. Apply resolves every Reuse instruction in committed state.
+pub(crate) fn reusable_apps(state: &StateReader, batch: &DeploymentBatch) -> Result<bool> {
+    state.read(|c| {
+        let mut query = c.prepare_cached("SELECT resolved_images FROM app_decl WHERE app=?1")?;
+        for (kind, d) in &batch.resources {
+            if *kind != DeclKind::App {
+                return Ok(false);
+            }
+            let Some(images) = query
+                .query_row([&d.id], |r| r.get::<_, String>(0))
+                .optional()?
+            else {
+                return Ok(false);
+            };
+            let pins: StoredPins = serde_json::from_str(&images)?;
+            if !d.images.keys().all(|image| pins.contains_key(image)) {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    })
+}
+
+pub(crate) fn preflight(state: &StateReader, batch: &DeploymentBatch) -> Result<()> {
+    state.read(|c| authorize(c, batch, now_ms()))
+}
+
+/// Include the last historical revision for absent resources. A create/delete pair
+/// between preview and commit must not turn a reviewed absence back into a match.
+fn version(c: &Db, kind: DeclKind, id: &str) -> Result<Value> {
+    let last: Option<i64> = c.query_row(
+        "SELECT max(revision) FROM revision_v2 WHERE kind=?1 AND resource_id=?2",
+        params![kind.as_str(), id],
+        |r| r.get(0),
+    )?;
+    if kind == DeclKind::App {
+        let version = c
+            .query_row(
+                "SELECT revision, incarnation FROM app_decl WHERE app=?1",
+                [id],
+                |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)),
+            )
+            .optional()?;
+        Ok(json!([version, last]))
+    } else {
+        let version: Option<i64> = c
+            .query_row(
+                "SELECT revision FROM decl WHERE kind=?1 AND id=?2",
+                params![kind.as_str(), id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        Ok(json!([version, last]))
+    }
+}
+
+fn grants(spec: &Value) -> impl Iterator<Item = &str> {
+    spec["connects_to"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+}
+
+pub(super) fn retained(c: &Db, app: &str, name: &str) -> Result<Vec<wire::VolumeStatus>> {
+    if deploy::load_decl(c, app)?.is_some_and(|s| {
+        s.declared["volumes"]
+            .as_object()
+            .is_some_and(|v| v.values().any(|d| d["name"] == name))
+    }) {
+        return Ok(Vec::new());
+    }
+    let mut rows = volumes_v2::status(c, app, name)?.unwrap_or_default();
+    rows.sort_by(|a, b| a.volume_id.cmp(&b.volume_id));
+    Ok(rows)
+}
+
+/// Materialization rebinds retained rows by (app, volume, slot). Before it does so,
+/// require the exact unclaimed set and reject any volume still in use or in transition.
+fn adoption_changes(c: &Db, batch: &DeploymentBatch) -> Result<Vec<wire::Change>> {
+    let mut ids = BTreeSet::new();
+    let mut changes = Vec::new();
+    for (kind, d) in &batch.resources {
+        if *kind != DeclKind::App {
+            continue;
+        }
+        for volume in d.declared["volumes"]
+            .as_object()
+            .into_iter()
+            .flat_map(|m| m.values())
+        {
+            let volume: wire::VolumeDecl = wire::from_value(volume)?;
+            let rows = retained(c, &d.id, &volume.name)?;
+            if rows.is_empty() {
+                continue;
+            }
+            let matches = volumes_v2::entry(c, &d.id, &volume.name)?
+                .is_some_and(|e| e.volume.kind == volume.kind && e.volume.size == volume.size);
+            let max_slots = d.declared["scale"]
+                .as_u64()
+                .or_else(|| d.declared["scale"]["max"].as_u64())
+                .unwrap_or(1);
+            let requires = d
+                .declared
+                .pointer("/pod_spec/requires")
+                .and_then(Value::as_object);
+            for row in rows {
+                if let Some(machine) = &row.machine_id {
+                    let id = machine
+                        .parse()
+                        .map_err(|_| Error::conflict("invalid retained host"))?;
+                    let home = db::get_machine(c, id)?
+                        .ok_or_else(|| Error::conflict("retained host was removed"))?;
+                    if requires.is_some_and(|labels| {
+                        labels.iter().any(|(k, v)| {
+                            v.as_str().is_none_or(|value| {
+                                !crate::scheduler::label_matches(&home, k, value)
+                            })
+                        })
+                    }) {
+                        return Err(Error::conflict("retained host does not satisfy placement"));
+                    }
+                }
+                if let Some(zone) = &row.zone
+                    && let Some(required) = requires.and_then(|m| m.get("zone"))
+                    && required != zone
+                {
+                    return Err(Error::conflict("retained disk has a different zone"));
+                }
+                if !matches
+                    || row.state != wire::VolumeState::Retained
+                    || row.slot.is_some_and(|s| u64::from(s) >= max_slots)
+                    || !ids.insert(row.volume_id.clone())
+                    || !db::allocs_with_prefix(c, &format!("{}/main/", d.id))?.is_empty()
+                    || volumes_v2::load(c, &row.volume_id)?.is_some_and(|v| {
+                        !v.removed
+                            || !v.retained
+                            || v.pending_op.is_some()
+                            || (v.persistent() && v.machine.is_some())
+                    })
+                {
+                    return Err(Error::conflict(format!(
+                        "volume {} cannot be adopted",
+                        row.volume_id
+                    )));
+                }
+                changes.push(wire::Change {
+                    kind: "volume".into(),
+                    resource_id: row.volume_id,
+                    action: wire::ChangeAction::Update,
+                    requires_rollout: false,
+                    diff: BTreeMap::from([(
+                        "adopt".into(),
+                        wire::DiffEntry {
+                            before: Value::Null,
+                            after: json!({"app": d.id, "volume": volume.name, "slot": row.slot}),
+                        },
+                    )]),
+                });
+            }
+        }
+    }
+    if !ids.iter().eq(&batch.adopt) {
+        return Err(Error::conflict(format!(
+            "adopt must name the exact retained volume IDs {ids:?}"
+        )));
+    }
+    Ok(changes)
+}
+
+/// Read only dependency versions, ownership and absence. Never bind a preview to the
+/// global revision, placement decisions, autoscaled counts or the wall clock.
+fn dependencies(c: &Db, batch: &DeploymentBatch) -> Result<String> {
+    let mut inputs = BTreeMap::new();
+    inputs.insert(
+        "responders".to_owned(),
+        super::responders::dependencies(c, batch.resources.iter().map(|(_, d)| &d.declared))?,
+    );
+    for (kind, d) in &batch.resources {
+        inputs.insert(name(*kind, &d.id), version(c, *kind, &d.id)?);
+        for secret in validate::secret_names(&d.declared) {
+            let version: Option<(i64, Option<i64>)> = c.query_row(
+                "SELECT version, updated_at FROM secret LEFT JOIN secret_meta USING(name) WHERE name=?1",
+                [&secret], |r| Ok((r.get(0)?, r.get(1)?)),
+            ).optional()?;
+            inputs.insert(format!("secret/{secret}"), json!(version));
+        }
+        for grant in grants(&d.declared) {
+            let target = grant.strip_suffix("/udp").unwrap_or(grant);
+            inputs.insert(
+                name(DeclKind::App, target),
+                version(c, DeclKind::App, target)?,
+            );
+        }
+        for route in d.declared["routes"].as_array().into_iter().flatten() {
+            let (domain, path) = (
+                route["domain"].as_str().unwrap_or_default(),
+                route["path"].as_str().unwrap_or_default(),
+            );
+            let owner = c.query_row(
+                "SELECT app, version FROM resource WHERE kind='route'
+                 AND json_extract(spec, '$.domain')=?1 AND json_extract(spec, '$.path')=?2 ORDER BY app LIMIT 1",
+                params![domain, path], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)),
+            ).optional()?;
+            inputs.insert(format!("route/{domain}{path}"), json!(owner));
+        }
+        for volume in d.declared["volumes"]
+            .as_object()
+            .into_iter()
+            .flat_map(|m| m.values())
+        {
+            let name = volume["name"].as_str().unwrap_or_default();
+            let retained = retained(c, &d.id, name)?;
+            inputs.insert(format!("retained/{}/{name}", d.id), json!(retained));
+        }
+    }
+    let bytes = serde_json::to_vec(&inputs)?;
+    Ok(hex::encode(ring::digest::digest(
+        &ring::digest::SHA256,
+        &bytes,
+    )))
+}
+
+/// Use the same state transitions and diff generation as apply. The private transaction
+/// is always rolled back, including on early return. Never propose a preview to Raft.
+pub(crate) fn preview(
+    state: &StateReader,
+    batch: &DeploymentBatch,
+) -> Result<(Vec<wire::Change>, Vec<StoredPins>, String)> {
+    let mut conn = super::lock(&state.conn)?;
+    let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+    let ctx = Ctx {
+        c: &tx,
+        idx: super::read_applied(&tx)?.saturating_add(1),
+        term: 0,
+        membership_idx: None,
+        at: now_ms(),
+        batch: None,
+        allocations: Default::default(),
+    };
+    let fingerprint = dependencies(&tx, batch)?;
+    let outcome = run(&ctx, batch)?;
+    let mut pins = Vec::new();
+    for (kind, d) in &batch.resources {
+        pins.push(
+            match kind {
+                DeclKind::App => deploy::load_decl(&tx, &d.id)?.map(|s| s.resolved_images),
+                DeclKind::Cron => decl_cron::load(&tx, &d.id)?.map(|s| s.pins),
+                _ => None,
+            }
+            .unwrap_or_default(),
+        );
+    }
+    drop(ctx);
+    tx.rollback()?;
+    Ok((outcome.changes, pins, fingerprint))
+}
+
+pub(super) fn apply(ctx: &Ctx<'_>, batch: &DeploymentBatch) -> Response {
+    let deployment = run(ctx, batch)?;
+    Ok(Outcome::Deployment {
+        deployment: serde_json::to_value(deployment)?,
+    })
+}
+
+fn run(outer: &Ctx<'_>, batch: &DeploymentBatch) -> Result<wire::Deployment> {
+    let c = outer.c;
+    authorize(c, batch, outer.at)?;
+    if let Some(expected) = &batch.expected
+        && expected != &dependencies(c, batch)?
+    {
+        return Err(Error::conflict("reviewed deployment or dependency changed"));
+    }
+    let mut changes = adoption_changes(c, batch)?;
+    let base = deploy::cluster_revision(c)?;
+    let ctx = Ctx {
+        c,
+        idx: outer.idx,
+        term: outer.term,
+        membership_idx: outer.membership_idx,
+        at: outer.at,
+        batch: Some(Writes {
+            base,
+            targets: RefCell::default(),
+        }),
+        allocations: Default::default(),
+    };
+    let mut created = true;
+    let mut merge = |outcome| -> Result<()> {
+        let Outcome::Deployment { deployment } = outcome else {
+            return Err(Error::internal("missing deployment outcome"));
+        };
+        let part: wire::Deployment = serde_json::from_value(deployment)?;
+        created &= part.action == wire::DeploymentAction::Created;
+        changes.extend(part.changes);
+        Ok(())
+    };
+    let apps: Vec<_> = batch
+        .resources
+        .iter()
+        .filter(|(k, _)| *k == DeclKind::App)
+        .map(|(_, d)| d.clone())
+        .collect();
+    if !apps.is_empty() {
+        merge(
+            deploy::deploy_apps(&ctx, &apps, None, false, true).map_err(|mut e| {
+                if let Some((i, field)) = e
+                    .path
+                    .as_deref()
+                    .and_then(|p| p.strip_prefix("apps["))
+                    .and_then(|p| p.split_once("]."))
+                    .and_then(|(i, f)| Some((i.parse::<usize>().ok()?, f.to_owned())))
+                    && let Some(&pos) = batch.positions.get(i)
+                {
+                    if let Some(path) = &e.path {
+                        e.message = e.message.replacen(path, &field, 1);
+                    }
+                    e.path = Some(field);
+                    return at(pos, e);
+                }
+                e
+            })?,
+        )?;
+    }
+    for ((kind, d), &pos) in batch.resources.iter().zip(&batch.positions) {
+        if *kind != DeclKind::App {
+            merge(
+                decl::deploy_decl(
+                    &ctx,
+                    *kind,
+                    &d.id,
+                    &d.declared,
+                    &d.normalized_hash,
+                    &d.images,
+                    None,
+                )
+                .map_err(|e| at(pos, e))?,
+            )?;
+        }
+        if matches!(kind, DeclKind::App | DeclKind::Cron) {
+            replace_grants(c, public(*kind), &d.id, &d.declared).map_err(|e| at(pos, e))?;
+        }
+    }
+    super::responders::validate(c)?;
+    for d in &apps {
+        validate_incoming(c, &d.id, &d.declared)?;
+    }
+    public_changes(&mut changes);
+    let revision = deploy::cluster_revision(c)?;
+    let resource_id = batch
+        .resources
+        .iter()
+        .map(|(k, d)| name(*k, &d.id))
+        .collect::<Vec<_>>()
+        .join(",");
+    let targets = ctx
+        .batch
+        .ok_or_else(|| Error::internal("missing deployment batch"))?
+        .targets
+        .into_inner();
+    let id = deploy::record_deployment(outer, "batch", &resource_id, revision, &targets)?;
+    Ok(wire::Deployment {
+        id,
+        kind: wire::DeploymentKind::Batch,
+        resource_id,
+        app_id: None,
+        revision,
+        changes,
+        action: if revision == base {
+            wire::DeploymentAction::Unchanged
+        } else if created {
+            wire::DeploymentAction::Created
+        } else {
+            wire::DeploymentAction::Updated
+        },
+    })
+}
+
+pub(super) fn validate_incoming(c: &Db, id: &str, declared: &Value) -> Result<()> {
+    if declared
+        .pointer("/pod_spec/port")
+        .and_then(Value::as_u64)
+        .unwrap_or_default()
+        == 0
+        && c.query_row(
+            "SELECT EXISTS(SELECT 1 FROM resource WHERE kind='connection'
+                AND json_extract(spec,'$.target')=?1)",
+            [id],
+            |r| r.get::<_, bool>(0),
+        )?
+    {
+        return Err(Error::conflict(
+            "cannot remove the primary port of a referenced app",
+        ));
+    }
+    Ok(())
+}
+
+pub(super) fn public_changes(changes: &mut [wire::Change]) {
+    for change in changes {
+        if change.kind == "cron" {
+            change.kind = "job".into();
+        }
+        change.diff = std::mem::take(&mut change.diff)
+            .into_iter()
+            .map(|(path, mut diff)| {
+                redact(&path, &mut diff.before);
+                redact(&path, &mut diff.after);
+                (crate::v3::field_path(&path), diff)
+            })
+            .collect();
+    }
+}
+
+fn redact(path: &str, value: &mut Value) {
+    if value.is_null() {
+        return;
+    }
+    if path
+        .split('.')
+        .any(|p| p == "files" || p.starts_with("files["))
+    {
+        *value = Value::String("[redacted]".into());
+    } else if let Some(fields) = value.as_object_mut() {
+        for (k, v) in fields {
+            redact(k, v);
+        }
+    } else if let Some(items) = value.as_array_mut() {
+        for v in items {
+            redact("", v);
+        }
+    }
+}
+
+/// Derived rows are owned by the source. They do not have a second independent lifecycle.
+pub(crate) fn replace_grants(c: &Db, kind: &str, id: &str, spec: &Value) -> Result<()> {
+    let source = if kind == "job" {
+        format!("_job-{id}")
+    } else {
+        id.to_owned()
+    };
+    let prefix = format!("grant:{source}:");
+    let mut wanted = BTreeSet::new();
+    for grant in grants(spec) {
+        let (target, protocol, scheme) = match grant.strip_suffix("/udp") {
+            Some(target) => (target, Protocol::Udp, "udp"),
+            None => (grant, Protocol::Tcp, "tcp"),
+        };
+        let name = format!("{prefix}{target}:{scheme}");
+        if target == source
+            || target.contains('/')
+            || !wanted.insert(name.clone())
+            || spec["infrastructure"].as_bool() == Some(true)
+        {
+            return Err(Error::invalid_at(
+                "connects_to",
+                "invalid, duplicate or self grant",
+            ));
+        }
+        if !deploy::load_decl(c, target)?.is_some_and(|s| {
+            s.declared
+                .pointer("/pod_spec/port")
+                .and_then(Value::as_u64)
+                .is_some_and(|p| p > 0)
+        }) {
+            return Err(Error::invalid_at(
+                "connects_to",
+                format!("target {target:?} needs an app with a primary port"),
+            ));
+        }
+        let row = crate::types::Connection {
+            name: Some(name.clone()),
+            source: source.clone(),
+            target: target.into(),
+            protocol,
+            ..Default::default()
+        };
+        let spec = serde_json::to_value(row)?;
+        let generation = db::get_resource(c, Kind::Connection, "", &name)?
+            .map_or(1, |r| r.generation + u64::from(r.spec != spec));
+        db::write_resource(c, Kind::Connection, "", &name, &spec, generation)?;
+    }
+    let mut statement = c.prepare_cached(
+        "SELECT name FROM resource WHERE kind='connection' AND app='' AND name>=?1 AND name<?2 ORDER BY name"
+    )?;
+    let existing = statement
+        .query_map(params![prefix, format!("grant:{source};")], |r| {
+            r.get::<_, String>(0)
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for name in existing {
+        if !wanted.contains(&name) {
+            db::delete_resource_row(c, Kind::Connection, "", &name)?;
+        }
+    }
+    Ok(())
+}

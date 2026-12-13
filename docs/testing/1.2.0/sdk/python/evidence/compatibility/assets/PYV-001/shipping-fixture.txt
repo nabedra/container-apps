@@ -1,0 +1,16 @@
+9b8f5b27d9ca80310ed6fdea6bd239395b627466
+477451bd883872c998b0c7794bba20bf9d06ebec4f54340a5ca6451bf25cc679  /home/dev/.cache/nca120-cargo/debug/nca
+nca 1.2.0
+outer image sha256:c80ae466998e5ff8a0379009b9500352799b85598cd1859905906146cd554a7f ["python","/app/aws_handler.py"] UID:GID 65534:65534
+controller image sha256:79228d785232813c403e098853d1c1e81235c33017e76799373abb9cbb19aea9 repo digests ["172.31.234.28:5000/live/aws@sha256:c80ae466998e5ff8a0379009b9500352799b85598cd1859905906146cd554a7f"] ["python","/app/aws_handler.py"] UID:GID 65534:65534
+c80ae466998e5ff8a0379009b9500352799b85598cd1859905906146cd554a7f  /tmp/nca-v3pkg/provider-manifest.json
+-P OUTPUT ACCEPT
+-A OUTPUT ! -d 172.31.234.0/24 -o eth0 -j REJECT --reject-with icmp-port-unreachable
+-P FORWARD ACCEPT
+-A FORWARD ! -d 172.31.234.0/24 -o eth0 -j REJECT --reject-with icmp-port-unreachable
+-P OUTPUT ACCEPT
+-A OUTPUT -o eth0 -j REJECT --reject-with icmp6-port-unreachable
+-P FORWARD ACCEPT
+-A FORWARD -o eth0 -j REJECT --reject-with icmp6-port-unreachable
+retained candidate image sha256:c80ae466998e5ff8a0379009b9500352799b85598cd1859905906146cd554a7f
+Cleanup inventory: 0 fixture containers, 0 fixture volumes, 0 fixture networks, 0 fixture API or TLS private-key files.
