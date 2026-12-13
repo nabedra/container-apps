@@ -1,0 +1,3 @@
+daemon: 0/7 PASS
+Freeze and status checks passed.
+exit 0
