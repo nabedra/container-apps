@@ -131,6 +131,7 @@ def main():
             step("run cancel", "POST /v3/runs/{}:cancel", lambda: admin.call("POST", f"runs/{slow_run['id']}:cancel", {}))
             step("job pause", "POST /v3/jobs/{}:pause", lambda: admin.call("POST", f"jobs/{cron.id}:pause", {}))
             step("job resume", "POST /v3/jobs/{}:resume", lambda: admin.call("POST", f"jobs/{cron.id}:resume", {}))
+            matrix.settle(admin, node)   # the job pods above finish before the read-only steps compare state
             step("webhook test", "POST /v3/webhooks/{}:test", lambda: admin.call("POST", f"webhooks/{hook.id}:test", {}),
                  writes=False, ok=(200, 502, 503, 504))
             step("price costs", "POST /v3/usage:costs", lambda: admin.call("POST", "usage:costs", {
@@ -177,6 +178,7 @@ def main():
                 time.sleep(2)
             matrix.settle(admin, node)
             step("volume disposal", "DELETE /v3/volumes/{}", lambda: admin.call("DELETE", f"volumes/{volume}"))
+            matrix.settle(admin, node)   # the disposal of the volume finishes in the background
             # ---- reads whose bodies are never kept ----
             step("backup download", "GET /v3/backup", lambda: admin.call("GET", "backup"), writes=False, keep=True)
             step("restore authority", "GET /v3/restore-authority", lambda: admin.call("GET", "restore-authority"),
@@ -188,11 +190,11 @@ def main():
             step("secret remove", "DELETE /v3/secrets/{}", lambda: admin.call("DELETE", f"secrets/{secret_name}-b"))
 
             # ---- deploy key: an allowed image update over HTTP, through a follower and the leader ----
-            tag = MutableTag(f"{prefix}-update")
             deploy_key = tokens["deploy"].value
             runner_f = matrix.Caller(node, deploy_key, key_for())
             runner_l = matrix.Caller(leader_node, deploy_key, key_for())
             for index, (runner, label) in enumerate(((runner_f, "follower"), (runner_l, "leader")), start=1):
+                tag = MutableTag(f"{prefix}-update{index}")  # a new tag name is a new image reference
                 digest = tag.set(index)
                 update = App(app.id, image=tag.image, scale=0, env={"BOUND": Secret(secret_name), "LITERAL": "v2"})
                 body = {"resources": [spec("app", update)]}

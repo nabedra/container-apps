@@ -1,0 +1,29 @@
+seed 3189 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=True failures=0
+seed 3190 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=True failures=0
+seed 3191 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=True failures=0
+seed 3192 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=True failures=0
+seed 3193 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=True failures=0
+seed 3194 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=True failures=0
+seed 3195 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=True failures=0
+seed 3196 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=True failures=0
+seed 3197 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=True failures=0
+seed 3198 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=True failures=0
+seed 3199 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=True failures=0
+seed 3200 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=False failures=1
+seed 3201 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=True failures=2
+seed 3202 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=True failures=2
+seed 3203 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=True failures=2
+seed 3204 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=True failures=2
+seed 3205 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=True failures=2
+seed 3206 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=True failures=2
+seed 3207 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=True failures=2
+seed 3208 done: {'http': 578, 'unrouted': 49, 'join': 21, 'deploy_refusal': 73, 'sdk': 250, 'cli': 230} unchanged=True failures=2
+Traceback (most recent call last):
+  File "/home/dev/nca120p/vdep005/docs/testing/1.2.0/daemon/helpers/coordination/VDEP-005/matrix.py", line 529, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/nca120p/vdep005/docs/testing/1.2.0/daemon/helpers/coordination/VDEP-005/matrix.py", line 525, in main
+    assert not matrix.failures, f"{len(matrix.failures)} scope disagreements; first: {matrix.failures[:3]}"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: 3 scope disagreements; first: [{'seed': 3200, 'phase': 'cli', 'error': 'durable state changed in the phase'}, {'seed': 3200, 'error': 'durable state changed during the seed'}, {'error': 'durable state differs after the last seed'}]
+exit 1

@@ -376,3 +376,19 @@ UNROUTED = (
     ("DELETE", lambda t: "deploy", None),
     ("GET", lambda t: "nothing-here", None),
 )
+
+
+if __name__ == "__main__":
+    import json
+    table = build_entries()
+    pairs, verbs = router_surface()
+    print(json.dumps({
+        "problems": coverage(table),
+        **counts(table),
+        "router_pairs": sorted(f"{m} {t}" for m, t in pairs),
+        "router_verbs": {t: v for t, v in sorted(verbs.items())},
+        "without_sdk_method": sorted(e.key for e in table if e.sdk is None and not e.local and e.template != "/v3/join"),
+        "without_cli_command": sorted(e.key for e in table if e.cli is None and not e.local and e.template != "/v3/join"),
+        "local_socket_only": sorted(e.key for e in table if e.local),
+        "unrouted_operations": [m for m, _, _ in UNROUTED],
+    }, indent=1))
