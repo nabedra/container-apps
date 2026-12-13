@@ -1,0 +1,173 @@
+{
+ "cgroup_local_oom": [
+  {
+   "scenario": "omitted",
+   "cgroup_cap_mib": 64.0,
+   "pod_reserved_mib": 64.0,
+   "pod_max_mib": 64.0,
+   "pod_max_cpu": 0.05,
+   "docker_oom_s": [
+    3.892
+   ],
+   "docker_die_s": [
+    4.038
+   ],
+   "docker_die_exit_codes": [
+    "137"
+   ],
+   "docker_start_s": [
+    6.224
+   ],
+   "failure_report_s": 5.315,
+   "recovery_s": 5.911,
+   "oom_to_report_s": 1.423,
+   "oom_to_recovery_s": 2.019,
+   "report_message": "container exited with code 137 (OOM-killed: out of memory)",
+   "job_attempts": null,
+   "job_exit_code": null
+  },
+  {
+   "scenario": "null",
+   "cgroup_cap_mib": 64.0,
+   "pod_reserved_mib": 64.0,
+   "pod_max_mib": 64.0,
+   "pod_max_cpu": 0.05,
+   "docker_oom_s": [
+    4.587
+   ],
+   "docker_die_s": [
+    4.881
+   ],
+   "docker_die_exit_codes": [
+    "137"
+   ],
+   "docker_start_s": [
+    6.325
+   ],
+   "failure_report_s": 5.07,
+   "recovery_s": 5.892,
+   "oom_to_report_s": 0.483,
+   "oom_to_recovery_s": 1.305,
+   "report_message": "container exited with code 137 (OOM-killed: out of memory)",
+   "job_attempts": null,
+   "job_exit_code": null
+  },
+  {
+   "scenario": "independent-cpu",
+   "cgroup_cap_mib": 64.0,
+   "pod_reserved_mib": 64.0,
+   "pod_max_mib": 64.0,
+   "pod_max_cpu": 0.5,
+   "docker_oom_s": [
+    3.121
+   ],
+   "docker_die_s": [
+    3.356
+   ],
+   "docker_die_exit_codes": [
+    "137"
+   ],
+   "docker_start_s": [
+    6.627
+   ],
+   "failure_report_s": 6.581,
+   "recovery_s": 6.884,
+   "oom_to_report_s": 3.46,
+   "oom_to_recovery_s": 3.763,
+   "report_message": "container exited with code 137 (OOM-killed: out of memory)",
+   "job_attempts": null,
+   "job_exit_code": null
+  },
+  {
+   "scenario": "manual",
+   "cgroup_cap_mib": 64.0,
+   "pod_reserved_mib": 64.0,
+   "pod_max_mib": 64.0,
+   "pod_max_cpu": 0.05,
+   "docker_oom_s": [
+    4.384
+   ],
+   "docker_die_s": [
+    4.792
+   ],
+   "docker_die_exit_codes": [
+    "137"
+   ],
+   "docker_start_s": [],
+   "failure_report_s": 4.799,
+   "recovery_s": null,
+   "oom_to_report_s": 0.415,
+   "oom_to_recovery_s": null,
+   "report_message": "container exited with code 137 (OOM-killed: out of memory)",
+   "job_attempts": 1,
+   "job_exit_code": 137
+  }
+ ],
+ "burst": {
+  "first_resident_mib": 165.6,
+  "samples": [
+   [
+    3.105,
+    165.6,
+    0
+   ],
+   [
+    6.242,
+    164.8,
+    0
+   ],
+   [
+    9.385,
+    165.6,
+    0
+   ],
+   [
+    12.523,
+    166.1,
+    0
+   ],
+   [
+    15.607,
+    164.9,
+    0
+   ],
+   [
+    18.718,
+    165.6,
+    0
+   ],
+   [
+    21.836,
+    165.4,
+    0
+   ],
+   [
+    24.961,
+    165.0,
+    0
+   ],
+   [
+    28.08,
+    164.8,
+    0
+   ],
+   [
+    31.183,
+    165.3,
+    0
+   ]
+  ]
+ },
+ "control": {
+  "resident_mib": 131.8,
+  "cap": null,
+  "events": {
+   "high": 0,
+   "low": 0,
+   "max": 0,
+   "oom": 0,
+   "oom_group_kill": 0,
+   "oom_kill": 0
+  }
+ }
+}
