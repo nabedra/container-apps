@@ -65,3 +65,7 @@ After the control the clone has no change in `sdk`, `daemon` or `aws-handler` (`
 - The rollback of an app that was removed and created again, and a rollback of a revision after the app's declaration was removed, were not run.
 - The `Deployment` of a rollback was not waited on in the scripted cases (nothing to wait for); the live `wait_ready` returned `ready`.
 - Python 3.11 only; the 95 scripted and 24 live checks ran once each.
+
+## Verdict
+
+PASS. 119 of 119 checks hold on the scripted endpoint and the live cluster: the history is complete and in the server's order, a rollback is one write that returns the new revision and brings back the old env and image in the running container, and a revision that does not exist or belongs to another app raises `NotFoundError` and changes nothing. `expected_revision` is read as `if_version`, as the reading table says. The control that returns the requested revision fails 20 checks.
