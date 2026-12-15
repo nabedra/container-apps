@@ -1,0 +1,38 @@
+2026-12-15T19:49:45+00:00 m4 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-15T19:50:54+00:00 m4 nca[492]: 2026-12-15T19:50:54.595998Z  INFO leader: became leader; starting leader tasks term=4
+2026-12-15T19:51:54+00:00 m4 nca[492]: 2026-12-15T19:51:54.653671Z  INFO reconciler: committed machine reachability machine=0000000000000001 reachable=false
+2026-12-15T19:52:10+00:00 m4 nca[492]: 2026-12-15T19:52:10.440040Z  INFO reconciler: committed machine reachability machine=0000000000000003 reachable=false
+2026-12-15T19:52:49+00:00 m4 nca[492]: 2026-12-15T19:52:49.370307Z  INFO reconciler: committed machine reachability machine=0000000000000001 reachable=true
+2026-12-15T19:53:06+00:00 m4 nca[492]: 2026-12-15T19:53:06.617590Z  INFO reconciler: committed machine reachability machine=0000000000000003 reachable=true
+2026-12-15T19:55:02+00:00 m4 nca[492]: 2026-12-15T19:55:02.508951Z  INFO reconciler: committed machine reachability machine=0000000000000001 reachable=false
+2026-12-15T19:55:21+00:00 m4 nca[492]: 2026-12-15T19:55:21.521518Z  INFO reconciler: committed machine reachability machine=0000000000000003 reachable=false
+2026-12-15T19:56:00+00:00 m4 nca[492]: 2026-12-15T19:56:00.480007Z  INFO reconciler: committed machine reachability machine=0000000000000001 reachable=true
+2026-12-15T19:56:17+00:00 m4 nca[492]: 2026-12-15T19:56:17.521910Z  INFO reconciler: committed machine reachability machine=0000000000000003 reachable=true
+2026-12-15T19:57:38+00:00 m4 nca[492]: 2026-12-15T19:57:38.243160Z  INFO reconciler: committed machine reachability machine=0000000000000001 reachable=false
+2026-12-15T19:57:46+00:00 m4 nca[492]: 2026-12-15T19:57:46.279266Z  INFO reconciler: committed machine reachability machine=0000000000000003 reachable=false
+2026-12-15T19:58:34+00:00 m4 nca[492]: 2026-12-15T19:58:34.255647Z  INFO reconciler: committed machine reachability machine=0000000000000001 reachable=true
+2026-12-15T19:58:44+00:00 m4 nca[492]: 2026-12-15T19:58:44.257565Z  INFO reconciler: committed machine reachability machine=0000000000000003 reachable=true
+2026-12-15T20:00:25+00:00 m4 nca[492]: 2026-12-15T20:00:25.259180Z  INFO reconciler: committed machine reachability machine=0000000000000001 reachable=false
+2026-12-15T20:00:32+00:00 m4 nca[492]: 2026-12-15T20:00:32.271091Z  INFO reconciler: committed machine reachability machine=0000000000000003 reachable=false
+2026-12-15T20:01:22+00:00 m4 nca[492]: 2026-12-15T20:01:22.285267Z  INFO reconciler: committed machine reachability machine=0000000000000001 reachable=true
+2026-12-15T20:01:30+00:00 m4 nca[492]: 2026-12-15T20:01:30.271644Z  INFO reconciler: committed machine reachability machine=0000000000000003 reachable=true
+2026-12-15T20:02:54+00:00 m4 nca[492]: 2026-12-15T20:02:54.291457Z  INFO reconciler: committed machine reachability machine=0000000000000003 reachable=false
+2026-12-15T20:03:49+00:00 m4 nca[492]: 2026-12-15T20:03:49.270276Z  INFO reconciler: committed machine reachability machine=0000000000000003 reachable=true
+2026-12-15T20:05:15+00:00 m4 nca[492]: 2026-12-15T20:05:15.279757Z  INFO reconciler: committed machine reachability machine=0000000000000003 reachable=false
+2026-12-15T20:06:12+00:00 m4 nca[492]: 2026-12-15T20:06:12.266350Z  INFO reconciler: committed machine reachability machine=0000000000000003 reachable=true
+2026-12-15T20:18:46+00:00 m4 nca[492]: 2026-12-15T20:18:46.485654Z  INFO leader: became leader; starting leader tasks term=7
+2026-12-15T20:25:18+00:00 m4 nca[492]: 2026-12-15T20:25:18.364210Z  INFO leader: became leader; starting leader tasks term=10
+2026-12-15T20:26:18+00:00 m4 nca[492]: 2026-12-15T20:26:18.416539Z  INFO reconciler: committed machine reachability machine=0000000000000002 reachable=false
+2026-12-15T20:27:16+00:00 m4 nca[492]: 2026-12-15T20:27:16.384428Z  INFO reconciler: committed machine reachability machine=0000000000000002 reachable=true
+2026-12-15T20:29:12+00:00 m4 nca[492]: 2026-12-15T20:29:12.881661Z  INFO reconciler: committed machine reachability machine=0000000000000002 reachable=false
+2026-12-15T20:30:08+00:00 m4 nca[492]: 2026-12-15T20:30:08.895390Z  INFO reconciler: committed machine reachability machine=0000000000000002 reachable=true
+2026-12-15T20:31:39+00:00 m4 nca[492]: 2026-12-15T20:31:39.892736Z  INFO reconciler: committed machine reachability machine=0000000000000002 reachable=false
+2026-12-15T20:32:37+00:00 m4 nca[492]: 2026-12-15T20:32:37.883774Z  INFO reconciler: committed machine reachability machine=0000000000000002 reachable=true
+2026-12-15T20:34:24+00:00 m4 nca[492]: 2026-12-15T20:34:24.883949Z  INFO reconciler: committed machine reachability machine=0000000000000002 reachable=false
+2026-12-15T20:35:23+00:00 m4 nca[492]: 2026-12-15T20:35:23.950191Z  INFO reconciler: committed machine reachability machine=0000000000000002 reachable=true
+2026-12-15T20:36:49+00:00 m4 nca[492]: 2026-12-15T20:36:49.887544Z  INFO reconciler: committed machine reachability machine=0000000000000002 reachable=false
+2026-12-15T20:37:46+00:00 m4 nca[492]: 2026-12-15T20:37:46.894745Z  INFO reconciler: committed machine reachability machine=0000000000000002 reachable=true
+2026-12-15T20:39:06+00:00 m4 nca[492]: 2026-12-15T20:39:06.894047Z  INFO reconciler: committed machine reachability machine=0000000000000001 reachable=false
+2026-12-15T20:40:03+00:00 m4 nca[492]: 2026-12-15T20:40:03.395353Z  INFO reconciler: committed machine reachability machine=0000000000000001 reachable=true
+2026-12-15T20:41:33+00:00 m4 nca[492]: 2026-12-15T20:41:33.426015Z  INFO reconciler: committed machine reachability machine=0000000000000001 reachable=false
+2026-12-15T20:42:30+00:00 m4 nca[492]: 2026-12-15T20:42:30.409265Z  INFO reconciler: committed machine reachability machine=0000000000000001 reachable=true

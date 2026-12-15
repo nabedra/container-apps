@@ -1,0 +1,195 @@
+{
+ "cli_after_kill": "{\"error\":{\"code\":\"unavailable\",\"message\":\"connecting to 172.31.253.11:7400: Connection refused (os error 111)\",\"path\":null}}\n",
+ "cli_before_end": "{\"error\":{\"code\":\"unavailable\",\"message\":\"connecting to 172.31.253.11:7400: Connection refused (os error 111)\",\"path\":null}}\n",
+ "control": true,
+ "dropin_show": "Restart=no\nRestartUSec=2s\nMainPID=352283\nActiveState=active\nDropInPaths=/run/systemd/system/nca.service.d/ft001-hold.conf\n",
+ "dry": false,
+ "end_activity_containers": "",
+ "end_images": [
+  "172.31.253.29:5000/live/ft001-pull:<none>",
+  "caddy:2.10.2",
+  "coredns/coredns:1.13.1",
+  "172.31.253.29:5000/live/busybox:stable"
+ ],
+ "engine_restart_at": 1797367258.7246392,
+ "engine_restart_done_at": 1797367277.2307007,
+ "engine_restart_out": "active\n",
+ "events_before": 0,
+ "finished_at": 1797367349.8991904,
+ "has_proxy": true,
+ "healthy_after_s": 0.1,
+ "hold_ended_at": 1797367349.1079178,
+ "id": "m1-idle-t1-control",
+ "kind": "idle",
+ "landed": true,
+ "landed_facts": {
+  "container_events_in_previous_10s": 0,
+  "seconds_since_last_api_write": 2995.0
+ },
+ "last_write_at": 1797364233.540304,
+ "load_end": [
+  "7.10",
+  "7.16",
+  "9.45"
+ ],
+ "load_start": [
+  "5.14",
+  "6.92",
+  "9.74"
+ ],
+ "machine": "m1",
+ "method": "kill9",
+ "pods_changed_vs_start": [
+  "db-m1:0:51",
+  "db-m1:1:51",
+  "db-m1:2:51",
+  "web-m1:0:51",
+  "web-m1:0:pending",
+  "web-m1:1:51",
+  "web-m1:1:pending",
+  "web-m1:2:51",
+  "web-m1:2:pending",
+  "web-m2:0:25355",
+  "web-m2:0:51",
+  "web-m2:1:25355",
+  "web-m2:1:51",
+  "web-m2:2:25355",
+  "web-m2:2:51",
+  "web-m3:0:17880",
+  "web-m3:0:51",
+  "web-m3:1:17880",
+  "web-m3:1:51",
+  "web-m3:2:17880",
+  "web-m3:2:51"
+ ],
+ "pre": {
+  "api_ready_here": {
+   "db": 3,
+   "total": 6,
+   "web": 3
+  },
+  "at": 1797367219.8060527,
+  "containers": [
+   {
+    "alloc": "web-m1/main/0",
+    "id": "0f1387c41da74b1d838ec41a2a6b82df40ed74f012d31540e3baa97ee85f78cc",
+    "ip": "100.64.0.43",
+    "name": "/nca-web-m1-main-0-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T20:40:09.091803327Z"
+   },
+   {
+    "alloc": "web-m1/main/1",
+    "id": "a0bbbf6e2b99ce28c479a4e176f3a9d75a2ae40db2dcfb7b3d2fbe93c410b080",
+    "ip": "100.64.0.44",
+    "name": "/nca-web-m1-main-1-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T20:40:09.064167459Z"
+   },
+   {
+    "alloc": "web-m1/main/2",
+    "id": "16985a29a1f8206a8a861f5d2b68feffea177169d5613af587836a719ad788d1",
+    "ip": "100.64.0.45",
+    "name": "/nca-web-m1-main-2-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T20:40:08.960427537Z"
+   },
+   {
+    "alloc": "db-m1/main/2",
+    "id": "1bcf509c39437b035e2d64ae19c04eec841e63dfbebf96225a83cff7c9402964",
+    "ip": "100.64.0.4",
+    "name": "/nca-db-m1-main-2-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:50:08.386393451Z"
+   },
+   {
+    "alloc": "db-m1/main/1",
+    "id": "4adb28e089f6691e8c6f217cb2895e6d974e972407c20a1407f4a4058524a192",
+    "ip": "100.64.0.3",
+    "name": "/nca-db-m1-main-1-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:50:06.891509828Z"
+   },
+   {
+    "alloc": "db-m1/main/0",
+    "id": "862fe53fe739f81b4df6c70bc53292ea71da131e3f27f370b76d24c2421247d2",
+    "ip": "100.64.0.2",
+    "name": "/nca-db-m1-main-0-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:50:05.984342269Z"
+   },
+   {
+    "alloc": "-",
+    "id": "692c87ab100550ba3215b02db1c5778068660204889d4349e4cad67775243888",
+    "ip": "",
+    "name": "/nca-caddy",
+    "op": "proxy",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:49:50.33362779Z"
+   },
+   {
+    "alloc": "-",
+    "id": "0af2853b2876d9bd2eb8135c5a5121c3463a646394ede170eb57eb0a28516dac",
+    "ip": "",
+    "name": "/nca-caddy-dns",
+    "op": "proxy-dns",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:49:49.986195518Z"
+   }
+  ],
+  "docker_watched_running": [
+   "db-m1/main/0",
+   "db-m1/main/1",
+   "db-m1/main/2",
+   "proxy",
+   "proxy-dns",
+   "web-m1/main/0",
+   "web-m1/main/1",
+   "web-m1/main/2"
+  ],
+  "docker_watched_running_count": 8
+ },
+ "procs_at_end": "",
+ "ready_wait_s": 0.3,
+ "restore_start": 1797367349.3226082,
+ "route_precheck": [
+  "200",
+  "200",
+  "200"
+ ],
+ "smoke": false,
+ "start_out": "MainPID=367508\nActiveState=active\n",
+ "started_at": 1797367219.5523517,
+ "t_end": 1797367348.551714,
+ "t_kill": 1797367228.551714,
+ "targets": [
+  "http://100.64.0.43:8080/",
+  "http://100.64.0.44:8080/",
+  "http://100.64.0.45:8080/",
+  "http://100.64.0.4:8080/marker",
+  "http://100.64.0.3:8080/marker",
+  "http://100.64.0.2:8080/marker"
+ ],
+ "trigger": {
+  "ev": [],
+  "kill": {
+   "dry": false,
+   "method": "kill9",
+   "pid": "352283",
+   "t_after": 1797367228.5529394,
+   "t_before": 1797367228.551714
+  },
+  "ready": 1797367228.550412,
+  "snap_at": 1797367228.5540283,
+  "timeout": false,
+  "trigger": null
+ },
+ "try": 1,
+ "unit_at_end": "MainPID=0\nResult=signal\nNRestarts=0\nActiveState=failed\nSubState=failed\n"
+}
