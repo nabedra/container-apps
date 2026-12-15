@@ -1,0 +1,13 @@
+diff --git a/daemon/src/types.rs b/daemon/src/types.rs
+index 0bbb5dce..91db819f 100644
+--- a/daemon/src/types.rs
++++ b/daemon/src/types.rs
+@@ -2300,7 +2300,7 @@ pub mod event_type {
+ pub mod labels {
+     pub const ALLOC: &str = "nca.alloc";
+     pub const GENERATION: &str = "nca.generation";
+-    pub const ALLOCATED_AT: &str = "nca.allocated_at";
++    pub const ALLOCATED_AT: &str = "nca.alloc_at";
+     /// `instance`, `job` or `hook`.
+     pub const OP: &str = "nca.op";
+     /// The pod's `lifecycle` (JSON) the container was created with: hooks and grace stay

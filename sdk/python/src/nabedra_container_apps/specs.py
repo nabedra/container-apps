@@ -11,6 +11,7 @@ import json
 import math
 import re
 from collections.abc import Callable, Mapping, Sequence
+from contextvars import ContextVar
 from decimal import Decimal
 from functools import partial
 from types import MappingProxyType
@@ -651,15 +652,20 @@ def _ahead(item: object, names: Sequence[str]) -> Mapping[Any, Any] | None:
     return data
 
 
+# True while ``_Spec._from_answer`` reads a declaration the server returned. A ``ContextVar``:
+# each thread and each asyncio task sees only its own value.
+_ANSWER: ContextVar[bool] = ContextVar("_ANSWER", default=False)
+
+
 class _Fields:
-    """One JSON object of a ``from_dict`` input: rejects unknown fields; a missing required
-    field is reported when the constructor reaches it."""
+    """One JSON object of a ``from_dict`` input: rejects unknown fields (ignores them in a server
+    answer); a missing required field is reported when the constructor reaches it."""
 
     def __init__(self, data: object, path: str, names: Sequence[str]) -> None:
         if not isinstance(data, Mapping):
             raise invalid(path, "must be a JSON object")
         self._data: Mapping[Any, Any] = data
-        self._unknown = sorted(str(name) for name in data if name not in names)
+        self._unknown = [] if _ANSWER.get() else sorted(str(name) for name in data if name not in names)
 
     def build(self, path: str, build: Callable[[], _T]) -> _T:
         result = _within(path, build)
@@ -742,6 +748,16 @@ class _Spec:
         """Reads the wire JSON of admin API v3 (``to_dict()`` output or a server answer). Omitted
         fields take their defaults; unknown fields and invalid values raise ``ValidationError``."""
         return cls._read(data, "")
+
+    @classmethod
+    def _from_answer(cls, data: JSON) -> Self:
+        """As :meth:`from_dict`, for a declaration the server returned: a field this SDK does not
+        know is ignored at every level, as a newer server may send one."""
+        token = _ANSWER.set(True)
+        try:
+            return cls._read(data, "")
+        finally:
+            _ANSWER.reset(token)
 
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
@@ -1197,15 +1213,40 @@ class _Resource(_Spec):
     version: int | None = None
 
 
+def _segments(path: str) -> list[str]:
+    """The components of an absolute path as the daemon compares them: empty and ``.`` segments drop out."""
+    return [s for s in path.split("/")[1:] if s not in ("", ".")]
+
+
 def _check_path(path: str, at: str, used: Sequence[str]) -> None:
+    """A file path: normalized, not reserved, not at, above or below another file or a volume key in ``used``."""
     if (not path.startswith("/") or any(p in ("", ".", "..") for p in path.split("/")[1:])
             or any(_is_control(c) for c in path) or "\\" in path):
         raise invalid(at, "must be a normalized absolute container path")
     for reserved in ("/proc", "/sys", "/dev", "/etc/hosts", "/etc/hostname", "/etc/resolv.conf"):
         if path == reserved or path.startswith(reserved + "/") or reserved.startswith(path + "/"):
             raise invalid(at, "reserved system path")
-    if any(path == p or p.startswith(path + "/") or path.startswith(p + "/") for p in used):
+    own = _segments(path)
+    if any(own[:len(other)] == other or other[:len(own)] == own for other in map(_segments, used)):
         raise invalid(at, "overlaps another file or mount")
+
+
+def _check_volume_path(path: str, at: str) -> None:
+    """A volume key (admin API v2 section 7.1): absolute, not ``/``, no trailing ``/``, no ``//``, no ``..``
+    segment and no control character. Reserved paths and overlaps are rules of the files, not of the mounts."""
+    if not path.startswith("/"):
+        raise invalid(at, "must be an absolute container path")
+    if path == "/":
+        raise invalid(at, "cannot mount a volume at '/'")
+    if path.endswith("/"):
+        raise invalid(at, "must not end with '/'")
+    segments = path.split("/")[1:]
+    if "" in segments:
+        raise invalid(at, "must not contain '//'")
+    if ".." in segments:
+        raise invalid(at, "must not contain a '..' segment")
+    if any(_is_control(c) for c in path):
+        raise invalid(at, "must not contain control characters")
 
 
 def _contents(value: object, field: str) -> Mapping[str, str | Secret]:
@@ -1584,7 +1625,7 @@ class App(_Workload):
         paths: list[str] = []
         for mount in _string_keys(mounts, "volumes", "keys must be container paths"):
             at = _key("volumes", mount)
-            _check_path(mount, at, paths)
+            _check_volume_path(mount, at)
             if _volume_lead(mounts[mount]) in names:
                 raise invalid(_field(at, "name"), "duplicate volume name")
             volume = mounts[mount] = _now(mounts[mount])
@@ -1652,11 +1693,14 @@ class App(_Workload):
         ))
 
 
-def _subscriptions(value: object, field: str, infrastructure: bool) -> tuple[str, ...]:
+def _subscriptions(value: object, field: str, infrastructure: bool, overlap: bool = True) -> tuple[str, ...]:
+    """Event types and ``prefix.*`` patterns. ``overlap``: two patterns that match a common event
+    are refused (a job, an infrastructure webhook); otherwise only an exact repeat is."""
     items = _sequence(_now(value), field, "event types")
     if not items:
         raise invalid(field, "must name at least one event type or pattern")
     covered: set[str] = set()
+    listed: set[str] = set()
     for i, item in enumerate(items):
         at = _index(field, i)
         pattern = _check_event(item, at)
@@ -1664,9 +1708,12 @@ def _subscriptions(value: object, field: str, infrastructure: bool) -> tuple[str
         if infrastructure and any(e not in ("capacity.needed", "machine.idle") and not e.startswith("volume.")
                                   for e in events):
             raise invalid(at, "infrastructure responders require actionable events")
-        if events & covered:
+        if overlap and events & covered:
             raise invalid(at, "overlapping event patterns")
+        if pattern in listed:
+            raise invalid(at, "listed twice")
         covered.update(events)
+        listed.add(pattern)
     return tuple(items)
 
 
@@ -1797,7 +1844,7 @@ class Webhook(_Resource):
     ) -> None:
         id = _check_dns_label(_now(id), "id")
         url = _check_https_url(_now(url), "url")
-        patterns = _subscriptions(events, "events", infrastructure is True)
+        patterns = _subscriptions(events, "events", infrastructure is True, overlap=infrastructure is True)
         secret = _now(secret)
         if not isinstance(secret, Secret):
             raise invalid("secret", "must be a Secret reference")
@@ -1871,7 +1918,7 @@ class Price(_Spec):
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
         fields = _Fields(data, path, ("match", "cpu_core_hour", "memory_gib_hour", "disk_gib_month"))
-        match = fields.optional("match")
+        match = fields.get("match")  # admin API v2 section 7.5: null is the empty match
         cpu = fields.get("cpu_core_hour", "0")
         memory = fields.get("memory_gib_hour", "0")
         disk = fields.get("disk_gib_month", "0")
