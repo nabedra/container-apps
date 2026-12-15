@@ -108,12 +108,27 @@ fn leader_at(
     (view.record.info.advertise == addr).then_some(view.record.id)
 }
 
+/// EDGE-003: the cluster this daemon is enrolled in, by name when known, always by id. The
+/// name comes from the replicated settings on a voter, else from the machine's view (a
+/// worker's view, cached in `local.db`, carries the settings).
+pub(crate) fn enrolled_cluster(c: &crate::NodeCluster) -> String {
+    let name = c
+        .group_state()
+        .and_then(|s| s.settings().ok().flatten())
+        .map(|s| s.name)
+        .or_else(|| c.view.current().map(|v| v.settings.name.clone()));
+    match name {
+        Some(n) => format!("cluster {n:?} (id {})", c.identity.cluster),
+        None => format!("cluster {}", c.identity.cluster),
+    }
+}
+
 /// `POST /v2/local/init`.
 pub async fn init(r: Req) -> ApiResult {
     if let Some(c) = &r.ctx.cluster {
         return Err(Error::conflict(format!(
-            "this machine already belongs to cluster {}; nca init does not start another cluster here",
-            c.identity.cluster
+            "this machine already belongs to {}; nca init does not start another cluster here",
+            enrolled_cluster(c)
         ))
         .into());
     }
@@ -130,8 +145,8 @@ pub async fn init(r: Req) -> ApiResult {
 pub async fn join(r: Req) -> ApiResult {
     if let Some(c) = &r.ctx.cluster {
         return Err(Error::conflict(format!(
-            "this machine is already enrolled in cluster {}",
-            c.identity.cluster
+            "this machine is already enrolled in {}",
+            enrolled_cluster(c)
         ))
         .into());
     }

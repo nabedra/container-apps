@@ -120,7 +120,9 @@ impl Docker {
                     "Image": spec.image.0,
                     "Entrypoint": ["/"],
                     "Labels": { (PROBE): key },
-                    "HostConfig": {"NetworkMode": "none"}
+                    // Never started, so it logs nothing; the same driver keeps its create
+                    // independent of the host's default.
+                    "HostConfig": {"NetworkMode": "none", "LogConfig": log_config()}
                 })),
             )
             .await?;

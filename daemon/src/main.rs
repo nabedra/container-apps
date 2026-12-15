@@ -2,13 +2,20 @@
 //!
 //! Exit code 0 on success, 1 on any error (journalctl's code for `logs`). Errors go to stderr
 //! as `error: <code>: <message> (request <id>)`, or as the API's error body with `--json`.
+//! A command line the parser rejects exits 2 with clap's message and the usage of the
+//! subcommand concerned on stderr; `--help` and `--version` print to stdout and exit 0.
 
-use clap::Parser;
+use clap::builder::StyledStr;
+use clap::error::{ContextKind, ContextValue, ErrorKind};
+use clap::{ArgMatches, CommandFactory, Parser};
 use nabedra_container_apps::cli::{self, Global, args::*};
 
 #[tokio::main]
 async fn main() {
-    let parsed = Cli::parse();
+    let parsed = match Cli::try_parse() {
+        Ok(parsed) => parsed,
+        Err(e) => parse_failed(e),
+    };
     let g = Global {
         json: parsed.json,
         context: parsed.context,
@@ -63,4 +70,55 @@ async fn main() {
         }
         std::process::exit(1);
     }
+}
+
+/// Prints clap's error and exits (2, stderr; `--help`, `--version`: 0, stdout). Clap leaves
+/// the usage out of some errors (an invalid or unparseable value); those get the usage of the
+/// subcommand concerned, in clap's place for it, so every rejected command line shows it once.
+fn parse_failed(mut e: clap::Error) -> ! {
+    if e.use_stderr()
+        && e.kind() != ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand
+        && e.get(ContextKind::Usage).is_none()
+    {
+        e.insert(
+            ContextKind::Usage,
+            ContextValue::StyledStr(subcommand_usage()),
+        );
+    }
+    e.exit()
+}
+
+/// The usage of the deepest subcommand named on the command line, found by a second parse
+/// that ignores errors (and `--help`/`--version`, which would end it early).
+fn subcommand_usage() -> StyledStr {
+    let lenient = Cli::command()
+        .ignore_errors(true)
+        .disable_help_flag(true)
+        .disable_version_flag(true)
+        .try_get_matches()
+        .ok();
+    let mut names = Vec::new();
+    let mut m = lenient.as_ref();
+    while let Some((name, sub)) = m.and_then(ArgMatches::subcommand) {
+        names.push(name.to_string());
+        m = Some(sub);
+    }
+    // Named as clap names it in its own usage lines: the file name the binary was run as.
+    let mut cmd = Cli::command();
+    let argv0 = std::env::args_os().next().unwrap_or_default();
+    if let Some(bin) = std::path::Path::new(&argv0)
+        .file_name()
+        .and_then(|f| f.to_str())
+    {
+        cmd = cmd.bin_name(bin);
+    }
+    cmd.build();
+    let mut at = &mut cmd;
+    for name in &names {
+        if at.find_subcommand(name).is_none() {
+            break;
+        }
+        at = at.find_subcommand_mut(name).expect("found above");
+    }
+    at.render_usage()
 }
