@@ -103,3 +103,4 @@ Left out: anything that needs AWS (VVOL-004, COR-326), and hosts this laptop doe
 | COR-072 | Pods reach destinations outside the cluster | PASS | 0 | [Evidence](evidence/COR-072.md). 30 of 30 HTTP and 30 of 30 UDP replies, source always the pod's machine; 0 replies without the masquerade rule |
 | EDGE-018 | Zero pods and back | PASS | 0 | [Evidence](evidence/EDGE-018.md). scale 2 to 0 to 2: containers gone in 32.7 s, CPU and memory released, route 503, then the same slots, machines and volume data |
 | COR-026 | Exit status reports success or failure | PASS | 1 | [Evidence](evidence/COR-026.md). 100 of 100 runs exit as documented with clean output; rejected writes never exit 0 (fix #171) |
+| COR-068 | Missing or exited listed container runs again | PASS | 0 | [Evidence](evidence/COR-068.md). 15 of 15 killed, stopped or crashed containers ready again within 5.2 s, same allocation and machine |
