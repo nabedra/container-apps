@@ -1,0 +1,28 @@
+2026-12-15T21:31:25.823356916Z python 3.14.11 pid=1 interpreter_rss_at_start=9.8MiB
+2026-12-15T21:31:25.925366028Z alloc t=0.10 held=16MiB rss=26.1MiB cg_current=21.1MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=21.1MiB
+2026-12-15T21:31:26.832895538Z alloc t=1.01 held=32MiB rss=42.2MiB cg_current=37.1MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=37.1MiB
+2026-12-15T21:31:27.833378438Z alloc t=2.01 held=48MiB rss=58.2MiB cg_current=53.2MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=53.2MiB
+2026-12-15T21:31:32.474566961Z python 3.14.11 pid=1 interpreter_rss_at_start=8.7MiB
+2026-12-15T21:31:32.484895386Z alloc t=0.01 held=16MiB rss=25.0MiB cg_current=20.0MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=20.0MiB
+2026-12-15T21:31:33.483695331Z alloc t=1.01 held=32MiB rss=41.1MiB cg_current=36.0MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=36.0MiB
+2026-12-15T21:31:34.482610660Z alloc t=2.01 held=48MiB rss=57.1MiB cg_current=52.1MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=52.1MiB
+2026-12-15T21:31:38.907232229Z python 3.14.11 pid=1 interpreter_rss_at_start=8.9MiB
+2026-12-15T21:31:39.002033481Z alloc t=0.09 held=16MiB rss=25.1MiB cg_current=20.0MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=20.0MiB
+2026-12-15T21:31:39.914357901Z alloc t=1.01 held=32MiB rss=41.2MiB cg_current=36.0MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=36.0MiB
+2026-12-15T21:31:40.915130861Z alloc t=2.01 held=48MiB rss=57.2MiB cg_current=52.1MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=52.1MiB
+2026-12-15T21:31:46.701358439Z python 3.14.11 pid=1 interpreter_rss_at_start=8.7MiB
+2026-12-15T21:31:46.804594627Z alloc t=0.10 held=16MiB rss=25.0MiB cg_current=20.0MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=20.0MiB
+2026-12-15T21:31:47.725202082Z alloc t=1.02 held=32MiB rss=41.1MiB cg_current=36.0MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=36.0MiB
+2026-12-15T21:31:48.804510613Z alloc t=2.10 held=48MiB rss=57.1MiB cg_current=52.1MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=52.1MiB
+2026-12-15T21:31:56.428644421Z python 3.14.11 pid=1 interpreter_rss_at_start=8.6MiB
+2026-12-15T21:31:56.524704564Z alloc t=0.10 held=16MiB rss=25.0MiB cg_current=19.9MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=19.9MiB
+2026-12-15T21:31:57.438350574Z alloc t=1.01 held=32MiB rss=41.2MiB cg_current=36.0MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=36.0MiB
+2026-12-15T21:31:58.620169071Z alloc t=2.10 held=48MiB rss=57.2MiB cg_current=52.1MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=52.1MiB
+2026-12-15T21:32:05.083084745Z python 3.14.11 pid=1 interpreter_rss_at_start=8.7MiB
+2026-12-15T21:32:05.092425516Z alloc t=0.01 held=16MiB rss=25.0MiB cg_current=19.9MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=19.9MiB
+2026-12-15T21:32:06.096909972Z alloc t=1.02 held=32MiB rss=41.1MiB cg_current=36.0MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=36.0MiB
+2026-12-15T21:32:07.091511146Z alloc t=2.01 held=48MiB rss=57.1MiB cg_current=52.1MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=52.1MiB
+2026-12-15T21:32:21.373621000Z python 3.14.11 pid=1 interpreter_rss_at_start=8.7MiB
+2026-12-15T21:32:21.380383797Z alloc t=0.01 held=16MiB rss=24.9MiB cg_current=19.8MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=19.8MiB
+2026-12-15T21:32:22.380402552Z alloc t=1.01 held=32MiB rss=41.0MiB cg_current=36.0MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=36.0MiB
+2026-12-15T21:32:23.383731255Z alloc t=2.01 held=48MiB rss=57.0MiB cg_current=52.1MiB cg_max=64.0MiB cg_swap_max=0.0MiB cg_peak=52.1MiB
