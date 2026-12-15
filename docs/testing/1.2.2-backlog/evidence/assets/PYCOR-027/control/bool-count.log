@@ -1,7 +1,7 @@
 == negative control bool-count ==
---- sdk/python/src/nabedra_container_apps/specs.py	2026-12-15 18:17:06.007918355 +0100
-+++ /tmp/nca-bl-pycor027.2f6y0G/src/nabedra_container_apps/specs.py	2026-12-15 18:29:15.951118727 +0100
-@@ -147,7 +147,7 @@
+--- sdk/python/src/nabedra_container_apps/specs.py	2026-12-15 19:02:48.288756998 +0100
++++ /tmp/nca-bl-pycor027.uQHe9W/src/nabedra_container_apps/specs.py	2026-12-15 19:03:59.723465790 +0100
+@@ -149,7 +149,7 @@
  
  
  def _check_int(value: object, path: str, *, minimum: int, maximum: int = _U32_MAX) -> int:
@@ -10,8 +10,8 @@
          raise invalid(path, "must be an integer")
      if value < minimum:
          raise invalid(path, f"must be at least {minimum}")
-sdk 1.2.2 from /tmp/nca-bl-pycor027.2f6y0G/src/nabedra_container_apps tree sha256 fe9795c08e95e74fa2aa5fb5b29c82c8ef45784166903475b3231d7053397669
-table: 939 rows (879 rule rows: 606 invalid, 273 valid; 60 info rows); distinct (kind, rule, values) 939, repeated 0; by kind {'AS': 168, 'AA': 39, 'ME': 175, 'APP': 111, 'JOB': 12, 'PAIR': 4, 'WH': 224, 'PS': 76, 'PR': 130}; rules 49; marked 223
+sdk 1.2.2 from /tmp/nca-bl-pycor027.uQHe9W/src/nabedra_container_apps tree sha256 2801a3094800cdbdc0d8afe9643696c268e719b5df1e229a20125ed4b8ac27b4
+table: 955 rows (898 rule rows: 615 invalid, 283 valid; 57 info rows); distinct (kind, rule, values) 955, repeated 0; by kind {'AS': 168, 'AA': 39, 'ME': 175, 'APP': 111, 'JOB': 18, 'PAIR': 4, 'WH': 234, 'PS': 76, 'PR': 130}; rules 51; marked 223
 FAIL row 16 min AS(min=True, max=3): ctor gave accepted, wanted ValidationError naming min; deploy gave accepted, wanted ValidationError naming min; from_dict gave accepted, wanted ValidationError naming min; 1 request(s) reached the endpoint: POST /v3/deploy
 FAIL row 17 min AS(min=False, max=3): ctor gave accepted, wanted ValidationError naming min; from_dict gave accepted, wanted ValidationError naming min
 FAIL row 38 max AS(min=1, max=True): ctor gave accepted, wanted ValidationError naming max; deploy gave accepted, wanted ValidationError naming max; from_dict gave accepted, wanted ValidationError naming max; 1 request(s) reached the endpoint: POST /v3/deploy
@@ -30,9 +30,7 @@ INFO row 595 url.host WH(url='https://-a.example.com/x'): not as the note expect
 INFO row 596 url.host WH(url='https://a..example.com/x'): not as the note expects (ctor gave accepted, wanted ValidationError naming url; deploy gave accepted, wanted ValidationError naming url; from_dict gave accepted, wanted ValidationError naming url; 1 request(s) reached the endpoint: POST /v3/deploy)
 INFO row 597 url.host WH(url='https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example.com/x'): not as the note expects (ctor gave accepted, wanted ValidationError naming url; deploy gave accepted, wanted ValidationError naming url; from_dict gave accepted, wanted ValidationError naming url; 1 request(s) reached the endpoint: POST /v3/deploy)
 INFO row 598 url.host WH(url='https://example.com./x'): not as the note expects (ctor gave accepted, wanted ValidationError naming url; deploy gave accepted, wanted ValidationError naming url; from_dict gave accepted, wanted ValidationError naming url; 1 request(s) reached the endpoint: POST /v3/deploy)
-FAIL row 785 rules PS(rules=[P(match=None, cpu_core_hour='0.04')]): from_dict refused: ValidationError@rules[0].match: rules[0].match: must be a mapping of label keys to values
-FAIL row 918 price.match PR(match=None): from_dict refused: ValidationError@match: match: must be a mapping of label keys to values
-endpoint log: 299 requests in all: 298 POST /v3/deploy for 281 rows built as valid (PAIR rows send one request for two apps) and 15 info rows expected invalid that the SDK accepted, 1 other (GET /v3/info); rule rows expected invalid that sent a request: 2; the plain signing key text appears in 0 logged requests
+endpoint log: 309 requests in all: 308 POST /v3/deploy for 291 rows built as valid (PAIR rows send one request for two apps) and 15 info rows expected invalid that the SDK accepted, 1 other (GET /v3/info); rule rows expected invalid that sent a request: 2; the plain signing key text appears in 0 logged requests
 rows marked 1.2: 1.2:1 17 (17 as expected), 1.2:2 3 (3 as expected), 1.2:3 35 (35 as expected), 1.2:4 26 (26 as expected), 1.2:5 1 (1 as expected), 1.2:6 127 (127 as expected), 1.2:7 14 (14 as expected)
-FAIL: 5 rule rows with another outcome than demanded (874 of 879 rule rows as demanded; info rows 60, 15 not as noted)
+FAIL: 3 rule rows with another outcome than demanded (895 of 898 rule rows as demanded; info rows 57, 15 not as noted)
 exit code 1 (must not be 0)

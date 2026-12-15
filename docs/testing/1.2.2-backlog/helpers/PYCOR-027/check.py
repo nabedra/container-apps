@@ -664,9 +664,20 @@ row("events.invalid", "WH", {"events": 5}, "events")
 for ev in [["app.created", "app.created"], ["app.*", "app.*"], ["pod.failed", "app.ready", "pod.failed"], ["capacity.needed", "capacity.needed"],
            ["run.*", "volume.*", "run.*"]]:
     row("events.duplicate", "WH", {"events": ev}, "events", note="no duplicates")
-for ev in [["app.*", "app.created"], ["app.created", "app.*"], ["volume.*", "volume.create"]]:
-    row("events.overlap", "WH", {"events": ev}, "events", info=True,
-        note="a pattern and an event it covers: v2.md 7.4 says 'no duplicates'; the daemon refuses overlap only for an infrastructure webhook")
+for ev in [["app.*", "app.created"], ["app.created", "app.*"], ["volume.*", "volume.create"], ["pod.*", "pod.failed", "app.*"]]:
+    row("events.overlap", "WH", {"events": ev},
+        note="a pattern and an event it covers: v2.md 7.4 says 'no duplicates' (an exact repeat); an ordinary webhook accepts the overlap")
+# an infrastructure webhook and a job refuse any overlap (jobs.md:36 'overlapping patterns within one job'; daemon v3.rs validate_patterns)
+for ev in [["volume.*"], ["volume.create", "volume.attach"], ["machine.idle"], ["volume.*", "machine.idle"]]:
+    row("events.infra", "WH", {"infrastructure": True, "events": ev}, note="an infrastructure webhook with actionable events")
+for ev in [["volume.*", "volume.create"], ["volume.create", "volume.*"], ["volume.attach", "volume.attach"], ["volume.*", "volume.*"]]:
+    row("events.infra", "WH", {"infrastructure": True, "events": ev}, "events", note="an infrastructure webhook refuses any overlap and any repeat")
+row("events.infra", "WH", {"infrastructure": True, "events": ["app.created"]}, "events", info=True,
+    note="infrastructure needs actionable events (v3.md Job row, 'Only actionable event subscriptions accept infrastructure=true'); not in the record")
+for ev in [["app.*", "app.created"], ["app.created", "app.*"], ["volume.*", "volume.create"], ["app.created", "app.created"]]:
+    row("events.job", "JOB", {"on": ev}, "on", note="a job refuses overlapping patterns within its `on` (plans/1.2.0/jobs.md:36)")
+for ev in [["app.*", "pod.*"], ["app.created", "pod.failed", "run.*"]]:
+    row("events.job", "JOB", {"on": ev}, note="a job with patterns that do not overlap")
 row("events.type", "WH", {"events": ["webhook.test"]}, "events", info=True,
     note="v2.md 12.2: 'sent only by :test, never committed'; the record reads 'event types of section 12'")
 # -- secret (R: must be a Secret; a plain string is refused and never reaches a request)
@@ -676,8 +687,8 @@ row("secret", "WH", {"secret": nca.Secret("a" * 63)})
 for v in [PLAIN_KEY, "hook-key", "", " ", "s3cret", None, 5, True, b"key", {"secret": "hook-key"}, ["hook-key"], PLAIN_KEY.encode()]:
     row("secret", "WH", {"secret": v}, "secret", nofd=v in ({"secret": "hook-key"},),
         note="a string where a Secret belongs" if isinstance(v, str) else "")
-row("secret", "WH", {"secret": DEL}, "secret", ctor=TypeError, mark="1.2:5", info=True,
-    note="v3.md: 'optional signing key reference'; the SDK and the daemon's wire type require it")
+row("secret", "WH", {"secret": DEL}, "secret", ctor=TypeError, mark="1.2:5",
+    note="v3.md (after the fix): the webhook's `secret` is required; a missing secret is TypeError for the constructor, ValidationError at `secret` from from_dict")
 row("infrastructure", "WH", {"infrastructure": False}, note="explicit False")
 for v in ["yes", 1, 0, None, "true"]:
     row("infrastructure", "WH", {"infrastructure": v}, "infrastructure", info=True, note="not in the record: the flag is a bool")
@@ -759,8 +770,9 @@ QUOTES = {
               'strings. v2.md:36 limits numeric seconds to `Timeout`. Tested against the 1.2 rule: a number or timedelta of whole milliseconds is accepted.'),
     "1.2:4": ('v3.md:34 (Webhook row): "Use `id`, `url` and `events`"; plans/1.2.0/cluster.md:105: `Webhook("alerts", url=..., events=[...], secret=Secret(...))`; '
               'plans/1.2.0/README.md:54: "Standardize `id`". The record calls the DNS label `name`; on 1.2.2 it is `id` and the path is `id`.'),
-    "1.2:5": ('v3.md:34: "with optional signing key reference". The record: `secret` must be a `Secret`. Nothing in the record says a webhook without a '
-              'secret is refused, v3.md says the reference is optional; the SDK requires it and so does the daemon\'s wire type (`secret: SecretRef`). Measured as `info`.'),
+    "1.2:5": ('v3.md:34 as first read (first run): "Use `id`, `url` and `events` with optional signing key reference". After the fix of the documents: '
+              '"Required `id`, `url`, `events` and `secret` (the signing key reference). The infrastructure designation is explicit and optional." '
+              'The record: `secret` must be a `Secret`. A missing secret is refused (the first run measured it as info; it is a rule row now).'),
     "1.2:6": ('v3.md:81: "The separate connections collection ... have been removed." release-1.2.md:14: "Declare outgoing access with `connects_to`." '
               'plans/1.2.0/networking-and-storage.md:21: "`\\"db\\"` means TCP to the target app\'s primary port. `\\"statsd/udp\\"` means UDP to that port ... Reject malformed '
               'protocols, duplicates, self-grants, missing targets and targets with `port=None`." :22: "Only a source app or ordinary job owns grants. Replies work '

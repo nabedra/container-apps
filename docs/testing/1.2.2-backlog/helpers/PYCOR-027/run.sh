@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # PYCOR-027: the check on the SDK of this clone, then the same check on patched copies of the package (the negative control
 # of the record: a float price is accepted; three more: a bool is accepted as a count, a plain string is accepted as a
-# webhook secret and sent, min=0 is accepted for an app with no route and no external total rule).
+# webhook secret and sent, min=0 is accepted for an app with no route and no external total rule; and the two fixes of attempt 2
+# put back: a null match refused by from_dict, an ordinary webhook refusing overlapping events).
 # Usage: bash run.sh   (from anywhere; python3 = 3.14)
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -59,3 +60,9 @@ mutant plain-secret \
 mutant min-zero-no-route \
   $'if scale.min == 0 and not ingress and not any(' \
   $'if False and scale.min == 0 and not ingress and not any('
+mutant match-null-refused \
+  $'        match = fields.get("match")  # admin API v2 section 7.5: null is the empty match' \
+  $'        match = fields.optional("match")'
+mutant webhook-overlap-refused \
+  $'overlap=infrastructure is True)' \
+  $'overlap=True)'
