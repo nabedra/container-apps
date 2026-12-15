@@ -81,6 +81,15 @@ else:
           s0["machines"].get(ID2, {}).get("role") == "worker", machines=s0["machines"], voter_ids=s0["voter_ids"])
 
 # ---------------------------------------------------------------------------------------------- P1
+if os.environ.get("EDGE002_WAIT_SEEN"):
+    # Diagnostic rerun of the worker case only: wait until the leader reports a last_seen for m2 before the deploy.
+    t_seen = time.perf_counter()
+    while time.perf_counter() - t_seen < 90:
+        rows = {m["id"]: m for m in (parsed(cli(M1, "--json", "machines")[1]) or {}).get("items", [])}
+        if rows.get(ID2, {}).get("last_seen") is not None:
+            break
+        time.sleep(1)
+    note("waited for last_seen of m2", seconds=round(time.perf_counter() - t_seen, 1), last_seen=rows.get(ID2, {}).get("last_seen"))
 a2, a4 = app("a2", 2), app("a4", 4)
 status, text, secs = T1_TLS.call("POST", "/v3/deploy", deploy_body(a2, a4), step="P1 deploy a2 (scale 2) and a4 (scale 4)")
 body = parsed(text) or {}
