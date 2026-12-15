@@ -1,0 +1,4 @@
+Probe with the fixture as delivered (app res015-probe on m1, writer idle), before the Docker default was changed:
+machine /etc/docker/daemon.json: {"bip": "10.210.0.1/24", "storage-driver": "overlay2", "log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "2"}, "insecure-registries": ["172.31.253.29:5000"]}
+docker info LoggingDriver: json-file
+docker inspect <nca container> HostConfig.LogConfig: {"Type":"json-file","Config":{"max-file":"2","max-size":"10m"}}
