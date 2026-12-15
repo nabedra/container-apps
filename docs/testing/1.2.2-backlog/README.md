@@ -36,6 +36,15 @@ Each record gets at most two fix attempts. After the second failed attempt it is
 
 A part of a record that describes something 1.2 removed on purpose, with nothing in its place, is left out of the judgement and named in the evidence. A record whose whole guarantee was removed is marked RETIRED with the release note that removed it, and is not counted as a pass.
 
+### Readings settled later
+
+A record can meet a rule that 1.2 changed and the table above does not list. The newer specification then applies, and the case is listed here with both texts. These were settled after the record was observed.
+
+| Record | The record says | The 1.2 specification says | Source |
+|---|---|---|---|
+| PYCMP-003 | Exception hierarchy as the plan draws it | PASS | 0 | [Evidence](evidence/PYCMP-003.md). 1,200 of 1,200 fault cases raise only SDK errors and none hangs. `WaitTimeoutError` also derives from the builtin `TimeoutError`, as 1.2.0 specifies (see Readings settled later). The control that lets `ssl.SSLError` out fails. |
+| PYFT-006 | A cut response never hangs or passes | PASS | 0 | [Evidence](evidence/PYFT-006.md). 960 of 960 cut cases: no partial answer returned, no hang, no cut log stream ends as complete. The control that treats a cut as the end of the stream fails 61 of 240 log cases. |
+
 ## Order
 
 By how sure a pass looks and how little product code it can disturb:
@@ -57,3 +66,5 @@ Left out: anything that needs AWS (VVOL-004, COR-326), and hosts this laptop doe
 | PYFT-004 | Writes are resent only when safe | PASS | 0 | [Evidence](evidence/PYFT-004.md). 36 of 36 refusals sent once; closed, `unknown_outcome` and `unavailable` on every attempt give exactly 5 requests with one key. The control that retries on `conflict` fails. |
 | PYFT-010 | Watch raises CursorExpiredError on a trimmed cursor | PASS | 0 | [Evidence](evidence/PYFT-010.md). 80 of 80 new watches and 40 of 40 cut watches raise `CursorExpiredError` and yield nothing past the gap. The error body was recorded from a daemon built with a 5 s event retention. The control that restarts from the newest event fails. |
 | PYCOR-007 | Specs are independent local values | PASS | 2 | [Evidence](evidence/PYCOR-007.md). Equal, copyable and independent across 14 classes; 0 file, socket or thread events. Fixed: a `Job` with a timezone read the tz database (PR #134). That PR also carried a test mutation that shared `labels` between apps, removed in PR #135. |
+| PYCOR-008 | to_dict writes the canonical wire form | PASS | 0 | [Evidence](evidence/PYCOR-008.md). 70 of 70 values exact in the deploy body: durations in ms, sizes in bytes, CPU in cores, images, schedules and prices as given. Three controls (millicores, size as text, re-spelled image) fail. |
+| PYEDGE-012 | Unknown event types are delivered | PASS | 1 | [Evidence](evidence/PYEDGE-012.md). 100 of 100 events delivered, 20 of unknown types, sync, async and across a reconnect. Fixed: a filter with a non-ASCII type name was refused locally (PR #137). |

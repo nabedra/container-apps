@@ -1642,12 +1642,13 @@ class App(_Workload):
         fields = _Fields(data, path, cls._FIELDS + (
             "port", "health", "metrics_port", "routes", "volumes", "scale", "max_runtime",
         ))
-        scale = fields.get("scale", 1)
+        given = fields.get("scale", 1)
+        scale: Any = _Later(lambda scrapes: Autoscale._read(given, "scale", scrapes)) if isinstance(given, Mapping) else given
         return fields.build(path, lambda: cls(
             **cls._template(fields), port=fields.get("port", 8080), health=fields.get("health"),
             metrics_port=fields.get("metrics_port"), routes=_read_list(fields.optional("routes"), "routes", _read_route),
             volumes=_read_map(fields.optional("volumes"), "volumes", Volume._read),
-            scale=_Later(lambda scrapes: Autoscale._read(scale, "scale", scrapes)) if isinstance(scale, Mapping) else scale,
+            scale=scale,
             max_runtime=_duration_in(fields.get("max_runtime"), "max_runtime"),
         ))
 

@@ -1,0 +1,241 @@
+case	way	framing	at	wire_len	attempts	outcome	status	yielded	elapsed_s	problems
+apps.logs/after-headers/0/every	fin	length	160	2000	1	stream-ended-clean	None	0	0.07	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/1/every	reset	chunked	166	2059	1	stream-ended-clean	None	0	0.11	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/2/every	tls	length	160	2000	1	stream-ended-clean	None	0	0.11	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/3/every	fin	chunked	166	2059	1	stream-ended-clean	None	0	0.05	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/4/every	reset	length	160	2000	1	stream-ended-clean	None	0	0.11	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/5/every	tls	chunked	166	2059	1	stream-ended-clean	None	0	0.11	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/6/every	fin	length	160	2000	1	stream-ended-clean	None	0	0.06	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/7/every	reset	chunked	166	2059	1	stream-ended-clean	None	0	0.11	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/8/every	tls	length	160	2000	1	stream-ended-clean	None	0	0.10	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/9/every	fin	chunked	166	2059	1	stream-ended-clean	None	0	0.06	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/10/every	reset	length	160	2000	1	stream-ended-clean	None	0	0.11	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/11/every	tls	chunked	166	2059	1	stream-ended-clean	None	0	0.10	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/12/every	fin	length	160	2000	1	stream-ended-clean	None	0	0.06	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/13/every	reset	chunked	166	2059	1	stream-ended-clean	None	0	0.11	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/14/every	tls	length	160	2000	1	stream-ended-clean	None	0	0.10	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/15/every	fin	chunked	166	2059	1	stream-ended-clean	None	0	0.06	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/16/every	reset	length	160	2000	1	stream-ended-clean	None	0	0.09	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/17/every	tls	chunked	166	2059	1	stream-ended-clean	None	0	0.09	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/18/every	fin	length	160	2000	1	stream-ended-clean	None	0	0.05	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/19/every	reset	chunked	166	2059	1	stream-ended-clean	None	0	0.10	the stream ended without an exception after 0 of 8 records
+apps.logs/content-length/0/every	fin	length	1997	2000	1	TransportError	None	7	0.05	
+apps.logs/content-length/1/every	reset	length	1996	2000	1	TransportError	None	7	0.10	
+apps.logs/content-length/2/every	tls	length	1997	2000	1	TransportError	None	7	0.09	
+apps.logs/content-length/3/every	fin	length	1992	2000	1	TransportError	None	7	0.05	
+apps.logs/content-length/4/every	reset	length	1996	2000	1	TransportError	None	7	0.10	
+apps.logs/content-length/5/every	tls	length	1995	2000	1	TransportError	None	7	0.09	
+apps.logs/content-length/6/every	fin	length	1996	2000	1	TransportError	None	7	0.05	
+apps.logs/content-length/7/every	reset	length	1997	2000	1	TransportError	None	7	0.10	
+apps.logs/content-length/8/every	tls	length	1992	2000	1	TransportError	None	7	0.09	
+apps.logs/content-length/9/every	fin	length	1994	2000	1	TransportError	None	7	0.06	
+apps.logs/content-length/10/every	reset	length	1992	2000	1	TransportError	None	7	0.10	
+apps.logs/content-length/11/every	tls	length	1999	2000	1	stream-ended-clean	None	8	0.10	the stream ended without an exception after 8 of 8 records
+apps.logs/content-length/12/every	fin	length	1998	2000	1	TransportError	None	7	0.05	
+apps.logs/content-length/13/every	reset	length	1995	2000	1	TransportError	None	7	0.10	
+apps.logs/content-length/14/every	tls	length	1998	2000	1	TransportError	None	7	0.09	
+apps.logs/content-length/15/every	fin	length	1994	2000	1	TransportError	None	7	0.05	
+apps.logs/content-length/16/every	reset	length	1994	2000	1	TransportError	None	7	0.10	
+apps.logs/content-length/17/every	tls	length	1995	2000	1	TransportError	None	7	0.09	
+apps.logs/content-length/18/every	fin	length	1993	2000	1	TransportError	None	7	0.04	
+apps.logs/content-length/19/every	reset	length	1997	2000	1	TransportError	None	7	0.09	
+apps.logs/inside-chunk/0/every	fin	chunked	1813	2059	1	TransportError	None	6	0.05	
+apps.logs/inside-chunk/1/every	reset	chunked	1310	2059	1	TransportError	None	4	0.10	
+apps.logs/inside-chunk/2/every	tls	chunked	194	2059	1	TransportError	None	0	0.09	
+apps.logs/inside-chunk/3/every	fin	chunked	1197	2059	1	TransportError	None	4	0.05	
+apps.logs/inside-chunk/4/every	reset	chunked	310	2059	1	TransportError	None	0	0.10	
+apps.logs/inside-chunk/5/every	tls	chunked	1637	2059	1	TransportError	None	6	0.09	
+apps.logs/inside-chunk/6/every	fin	chunked	1139	2059	1	TransportError	None	4	0.04	
+apps.logs/inside-chunk/7/every	reset	chunked	2010	2059	1	TransportError	None	7	0.09	
+apps.logs/inside-chunk/8/every	tls	chunked	341	2059	1	TransportError	None	0	0.09	
+apps.logs/inside-chunk/9/every	fin	chunked	1373	2059	1	TransportError	None	5	0.05	
+apps.logs/inside-chunk/10/every	reset	chunked	1263	2059	1	TransportError	None	4	0.10	
+apps.logs/inside-chunk/11/every	tls	chunked	1159	2059	1	TransportError	None	4	0.09	
+apps.logs/inside-chunk/12/every	fin	chunked	331	2059	1	TransportError	None	0	0.05	
+apps.logs/inside-chunk/13/every	reset	chunked	1531	2059	1	TransportError	None	5	0.10	
+apps.logs/inside-chunk/14/every	tls	chunked	263	2059	1	TransportError	None	0	0.09	
+apps.logs/inside-chunk/15/every	fin	chunked	1659	2059	1	TransportError	None	6	0.05	
+apps.logs/inside-chunk/16/every	reset	chunked	1572	2059	1	TransportError	None	5	0.10	
+apps.logs/inside-chunk/17/every	tls	chunked	699	2059	1	TransportError	None	2	0.09	
+apps.logs/inside-chunk/18/every	fin	chunked	548	2059	1	TransportError	None	1	0.04	
+apps.logs/inside-chunk/19/every	reset	chunked	992	2059	1	TransportError	None	3	0.10	
+apps.logs/before-terminator/0/every	fin	chunked	2057	2059	1	stream-ended-clean	None	8	0.05	the stream ended without an exception after 8 of 8 records
+apps.logs/before-terminator/1/every	reset	chunked	2058	2059	1	stream-ended-clean	None	8	0.10	the stream ended without an exception after 8 of 8 records
+apps.logs/before-terminator/2/every	tls	chunked	2058	2059	1	stream-ended-clean	None	8	0.09	the stream ended without an exception after 8 of 8 records
+apps.logs/before-terminator/3/every	fin	chunked	2055	2059	1	stream-ended-clean	None	8	0.05	the stream ended without an exception after 8 of 8 records
+apps.logs/before-terminator/4/every	reset	chunked	2058	2059	1	stream-ended-clean	None	8	0.10	the stream ended without an exception after 8 of 8 records
+apps.logs/before-terminator/5/every	tls	chunked	2055	2059	1	stream-ended-clean	None	8	0.09	the stream ended without an exception after 8 of 8 records
+apps.logs/before-terminator/6/every	fin	chunked	2057	2059	1	stream-ended-clean	None	8	0.05	the stream ended without an exception after 8 of 8 records
+apps.logs/before-terminator/7/every	reset	chunked	2054	2059	1	stream-ended-clean	None	8	0.10	the stream ended without an exception after 8 of 8 records
+apps.logs/before-terminator/8/every	tls	chunked	2055	2059	1	stream-ended-clean	None	8	0.09	the stream ended without an exception after 8 of 8 records
+apps.logs/before-terminator/9/every	fin	chunked	2054	2059	1	stream-ended-clean	None	8	0.05	the stream ended without an exception after 8 of 8 records
+apps.logs/before-terminator/10/every	reset	chunked	2055	2059	1	stream-ended-clean	None	8	0.09	the stream ended without an exception after 8 of 8 records
+apps.logs/before-terminator/11/every	tls	chunked	2054	2059	1	stream-ended-clean	None	8	0.10	the stream ended without an exception after 8 of 8 records
+apps.logs/before-terminator/12/every	fin	chunked	2056	2059	1	stream-ended-clean	None	8	0.06	the stream ended without an exception after 8 of 8 records
+apps.logs/before-terminator/13/every	reset	chunked	2054	2059	1	stream-ended-clean	None	8	0.11	the stream ended without an exception after 8 of 8 records
+apps.logs/before-terminator/14/every	tls	chunked	2054	2059	1	stream-ended-clean	None	8	0.09	the stream ended without an exception after 8 of 8 records
+apps.logs/before-terminator/15/every	fin	chunked	2057	2059	1	stream-ended-clean	None	8	0.05	the stream ended without an exception after 8 of 8 records
+apps.logs/before-terminator/16/every	reset	chunked	2058	2059	1	stream-ended-clean	None	8	0.10	the stream ended without an exception after 8 of 8 records
+apps.logs/before-terminator/17/every	tls	chunked	2054	2059	1	stream-ended-clean	None	8	0.09	the stream ended without an exception after 8 of 8 records
+apps.logs/before-terminator/18/every	fin	chunked	2054	2059	1	stream-ended-clean	None	8	0.05	the stream ended without an exception after 8 of 8 records
+apps.logs/before-terminator/19/every	reset	chunked	2057	2059	1	stream-ended-clean	None	8	0.10	the stream ended without an exception after 8 of 8 records
+apps.logs/mid-json/0/every	fin	length	1202	2000	1	TransportError	None	4	0.05	
+apps.logs/mid-json/1/every	reset	chunked	1248	2059	1	TransportError	None	4	0.10	
+apps.logs/mid-json/2/every	tls	length	1928	2000	1	TransportError	None	7	0.09	
+apps.logs/mid-json/3/every	fin	chunked	1481	2059	1	TransportError	None	5	0.05	
+apps.logs/mid-json/4/every	reset	length	1790	2000	1	TransportError	None	7	0.10	
+apps.logs/mid-json/5/every	tls	chunked	1221	2059	1	TransportError	None	4	0.09	
+apps.logs/mid-json/6/every	fin	length	982	2000	1	TransportError	None	3	0.05	
+apps.logs/mid-json/7/every	reset	chunked	1889	2059	1	TransportError	None	7	0.10	
+apps.logs/mid-json/8/every	tls	length	410	2000	1	TransportError	None	1	0.09	
+apps.logs/mid-json/9/every	fin	chunked	1211	2059	1	TransportError	None	4	0.05	
+apps.logs/mid-json/10/every	reset	length	1547	2000	1	TransportError	None	6	0.10	
+apps.logs/mid-json/11/every	tls	chunked	1977	2059	1	TransportError	None	7	0.09	
+apps.logs/mid-json/12/every	fin	length	1459	2000	1	TransportError	None	5	0.05	
+apps.logs/mid-json/13/every	reset	chunked	1848	2059	1	TransportError	None	7	0.10	
+apps.logs/mid-json/14/every	tls	length	1354	2000	1	TransportError	None	5	0.09	
+apps.logs/mid-json/15/every	fin	chunked	1984	2059	1	TransportError	None	7	0.05	
+apps.logs/mid-json/16/every	reset	length	683	2000	1	TransportError	None	2	0.10	
+apps.logs/mid-json/17/every	tls	chunked	1279	2059	1	TransportError	None	4	0.09	
+apps.logs/mid-json/18/every	fin	length	454	2000	1	TransportError	None	1	0.04	
+apps.logs/mid-json/19/every	reset	chunked	479	2059	1	TransportError	None	1	0.10	
+apps.logs/mid-line/0/every	fin	length	1976	2000	1	TransportError	None	7	0.05	
+apps.logs/mid-line/1/every	reset	chunked	1286	2059	1	TransportError	None	4	0.10	
+apps.logs/mid-line/2/every	tls	length	821	2000	1	TransportError	None	2	0.09	
+apps.logs/mid-line/3/every	fin	chunked	1084	2059	1	TransportError	None	3	0.05	
+apps.logs/mid-line/4/every	reset	length	1713	2000	1	TransportError	None	6	0.10	
+apps.logs/mid-line/5/every	tls	chunked	828	2059	1	TransportError	None	2	0.09	
+apps.logs/mid-line/6/every	fin	length	576	2000	1	TransportError	None	1	0.04	
+apps.logs/mid-line/7/every	reset	chunked	1997	2059	1	TransportError	None	7	0.09	
+apps.logs/mid-line/8/every	tls	length	1508	2000	1	TransportError	None	5	0.09	
+apps.logs/mid-line/9/every	fin	chunked	583	2059	1	TransportError	None	1	0.04	
+apps.logs/mid-line/10/every	reset	length	1959	2000	1	TransportError	None	7	0.09	
+apps.logs/mid-line/11/every	tls	chunked	1098	2059	1	TransportError	None	3	0.09	
+apps.logs/mid-line/12/every	fin	length	1961	2000	1	TransportError	None	7	0.05	
+apps.logs/mid-line/13/every	reset	chunked	1560	2059	1	TransportError	None	5	0.10	
+apps.logs/mid-line/14/every	tls	length	1057	2000	1	TransportError	None	3	0.09	
+apps.logs/mid-line/15/every	fin	chunked	1794	2059	1	TransportError	None	6	0.05	
+apps.logs/mid-line/16/every	reset	length	579	2000	1	TransportError	None	1	0.10	
+apps.logs/mid-line/17/every	tls	chunked	1763	2059	1	TransportError	None	6	0.09	
+apps.logs/mid-line/18/every	fin	length	839	2000	1	TransportError	None	2	0.05	
+apps.logs/mid-line/19/every	reset	chunked	1087	2059	1	TransportError	None	3	0.10	
+apps.logs/after-headers/0/first	fin	length	160	2000	1	stream-ended-clean	None	0	0.05	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/1/first	reset	chunked	166	2059	1	stream-ended-clean	None	0	0.10	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/2/first	tls	length	160	2000	1	stream-ended-clean	None	0	0.09	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/3/first	fin	chunked	166	2059	1	stream-ended-clean	None	0	0.05	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/4/first	reset	length	160	2000	1	stream-ended-clean	None	0	0.10	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/5/first	tls	chunked	166	2059	1	stream-ended-clean	None	0	0.09	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/6/first	fin	length	160	2000	1	stream-ended-clean	None	0	0.04	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/7/first	reset	chunked	166	2059	1	stream-ended-clean	None	0	0.09	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/8/first	tls	length	160	2000	1	stream-ended-clean	None	0	0.09	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/9/first	fin	chunked	166	2059	1	stream-ended-clean	None	0	0.05	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/10/first	reset	length	160	2000	1	stream-ended-clean	None	0	0.09	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/11/first	tls	chunked	166	2059	1	stream-ended-clean	None	0	0.09	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/12/first	fin	length	160	2000	1	stream-ended-clean	None	0	0.05	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/13/first	reset	chunked	166	2059	1	stream-ended-clean	None	0	0.10	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/14/first	tls	length	160	2000	1	stream-ended-clean	None	0	0.10	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/15/first	fin	chunked	166	2059	1	stream-ended-clean	None	0	0.05	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/16/first	reset	length	160	2000	1	stream-ended-clean	None	0	0.10	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/17/first	tls	chunked	166	2059	1	stream-ended-clean	None	0	0.09	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/18/first	fin	length	160	2000	1	stream-ended-clean	None	0	0.05	the stream ended without an exception after 0 of 8 records
+apps.logs/after-headers/19/first	reset	chunked	166	2059	1	stream-ended-clean	None	0	0.10	the stream ended without an exception after 0 of 8 records
+apps.logs/content-length/0/first	fin	length	1997	2000	1	TransportError	None	7	0.04	
+apps.logs/content-length/1/first	reset	length	1996	2000	1	TransportError	None	7	0.09	
+apps.logs/content-length/2/first	tls	length	1997	2000	1	TransportError	None	7	0.09	
+apps.logs/content-length/3/first	fin	length	1992	2000	1	TransportError	None	7	0.05	
+apps.logs/content-length/4/first	reset	length	1996	2000	1	TransportError	None	7	0.10	
+apps.logs/content-length/5/first	tls	length	1995	2000	1	TransportError	None	7	0.09	
+apps.logs/content-length/6/first	fin	length	1996	2000	1	TransportError	None	7	0.05	
+apps.logs/content-length/7/first	reset	length	1997	2000	1	TransportError	None	7	0.10	
+apps.logs/content-length/8/first	tls	length	1992	2000	1	TransportError	None	7	0.09	
+apps.logs/content-length/9/first	fin	length	1994	2000	1	TransportError	None	7	0.04	
+apps.logs/content-length/10/first	reset	length	1992	2000	1	TransportError	None	7	0.10	
+apps.logs/content-length/11/first	tls	length	1999	2000	1	stream-complete	None	8	0.09	
+apps.logs/content-length/12/first	fin	length	1998	2000	1	TransportError	None	7	0.05	
+apps.logs/content-length/13/first	reset	length	1995	2000	1	TransportError	None	7	0.10	
+apps.logs/content-length/14/first	tls	length	1998	2000	1	TransportError	None	7	0.10	
+apps.logs/content-length/15/first	fin	length	1994	2000	1	TransportError	None	7	0.06	
+apps.logs/content-length/16/first	reset	length	1994	2000	1	TransportError	None	7	0.10	
+apps.logs/content-length/17/first	tls	length	1995	2000	1	TransportError	None	7	0.09	
+apps.logs/content-length/18/first	fin	length	1993	2000	1	TransportError	None	7	0.05	
+apps.logs/content-length/19/first	reset	length	1997	2000	1	TransportError	None	7	0.10	
+apps.logs/inside-chunk/0/first	fin	chunked	1813	2059	1	TransportError	None	6	0.05	
+apps.logs/inside-chunk/1/first	reset	chunked	1310	2059	1	TransportError	None	4	0.10	
+apps.logs/inside-chunk/2/first	tls	chunked	194	2059	1	TransportError	None	0	0.09	
+apps.logs/inside-chunk/3/first	fin	chunked	1197	2059	1	TransportError	None	4	0.06	
+apps.logs/inside-chunk/4/first	reset	chunked	310	2059	1	TransportError	None	0	0.11	
+apps.logs/inside-chunk/5/first	tls	chunked	1637	2059	1	TransportError	None	6	0.10	
+apps.logs/inside-chunk/6/first	fin	chunked	1139	2059	1	TransportError	None	4	0.06	
+apps.logs/inside-chunk/7/first	reset	chunked	2010	2059	1	TransportError	None	7	0.10	
+apps.logs/inside-chunk/8/first	tls	chunked	341	2059	1	TransportError	None	0	0.10	
+apps.logs/inside-chunk/9/first	fin	chunked	1373	2059	1	TransportError	None	5	0.05	
+apps.logs/inside-chunk/10/first	reset	chunked	1263	2059	1	TransportError	None	4	0.10	
+apps.logs/inside-chunk/11/first	tls	chunked	1159	2059	1	TransportError	None	4	0.09	
+apps.logs/inside-chunk/12/first	fin	chunked	331	2059	1	TransportError	None	0	0.04	
+apps.logs/inside-chunk/13/first	reset	chunked	1531	2059	1	TransportError	None	5	0.10	
+apps.logs/inside-chunk/14/first	tls	chunked	263	2059	1	TransportError	None	0	0.09	
+apps.logs/inside-chunk/15/first	fin	chunked	1659	2059	1	TransportError	None	6	0.05	
+apps.logs/inside-chunk/16/first	reset	chunked	1572	2059	1	TransportError	None	5	0.10	
+apps.logs/inside-chunk/17/first	tls	chunked	699	2059	1	TransportError	None	2	0.10	
+apps.logs/inside-chunk/18/first	fin	chunked	548	2059	1	TransportError	None	1	0.05	
+apps.logs/inside-chunk/19/first	reset	chunked	992	2059	1	TransportError	None	3	0.10	
+apps.logs/before-terminator/0/first	fin	chunked	2057	2059	1	stream-complete	None	8	0.06	
+apps.logs/before-terminator/1/first	reset	chunked	2058	2059	1	stream-complete	None	8	0.10	
+apps.logs/before-terminator/2/first	tls	chunked	2058	2059	1	stream-complete	None	8	0.09	
+apps.logs/before-terminator/3/first	fin	chunked	2055	2059	1	stream-complete	None	8	0.06	
+apps.logs/before-terminator/4/first	reset	chunked	2058	2059	1	stream-complete	None	8	0.11	
+apps.logs/before-terminator/5/first	tls	chunked	2055	2059	1	stream-complete	None	8	0.10	
+apps.logs/before-terminator/6/first	fin	chunked	2057	2059	1	stream-complete	None	8	0.06	
+apps.logs/before-terminator/7/first	reset	chunked	2054	2059	1	stream-complete	None	8	0.11	
+apps.logs/before-terminator/8/first	tls	chunked	2055	2059	1	stream-complete	None	8	0.11	
+apps.logs/before-terminator/9/first	fin	chunked	2054	2059	1	stream-complete	None	8	0.06	
+apps.logs/before-terminator/10/first	reset	chunked	2055	2059	1	stream-complete	None	8	0.11	
+apps.logs/before-terminator/11/first	tls	chunked	2054	2059	1	stream-complete	None	8	0.09	
+apps.logs/before-terminator/12/first	fin	chunked	2056	2059	1	stream-complete	None	8	0.04	
+apps.logs/before-terminator/13/first	reset	chunked	2054	2059	1	stream-complete	None	8	0.10	
+apps.logs/before-terminator/14/first	tls	chunked	2054	2059	1	stream-complete	None	8	0.09	
+apps.logs/before-terminator/15/first	fin	chunked	2057	2059	1	stream-complete	None	8	0.05	
+apps.logs/before-terminator/16/first	reset	chunked	2058	2059	1	stream-complete	None	8	0.10	
+apps.logs/before-terminator/17/first	tls	chunked	2054	2059	1	stream-complete	None	8	0.09	
+apps.logs/before-terminator/18/first	fin	chunked	2054	2059	1	stream-complete	None	8	0.06	
+apps.logs/before-terminator/19/first	reset	chunked	2057	2059	1	stream-complete	None	8	0.10	
+apps.logs/mid-json/0/first	fin	length	1202	2000	1	TransportError	None	4	0.06	
+apps.logs/mid-json/1/first	reset	chunked	1248	2059	1	TransportError	None	4	0.10	
+apps.logs/mid-json/2/first	tls	length	1928	2000	1	TransportError	None	7	0.09	
+apps.logs/mid-json/3/first	fin	chunked	1481	2059	1	TransportError	None	5	0.04	
+apps.logs/mid-json/4/first	reset	length	1790	2000	1	TransportError	None	7	0.10	
+apps.logs/mid-json/5/first	tls	chunked	1221	2059	1	TransportError	None	4	0.09	
+apps.logs/mid-json/6/first	fin	length	982	2000	1	TransportError	None	3	0.05	
+apps.logs/mid-json/7/first	reset	chunked	1889	2059	1	TransportError	None	7	0.11	
+apps.logs/mid-json/8/first	tls	length	410	2000	1	TransportError	None	1	0.10	
+apps.logs/mid-json/9/first	fin	chunked	1211	2059	1	TransportError	None	4	0.05	
+apps.logs/mid-json/10/first	reset	length	1547	2000	1	TransportError	None	6	0.10	
+apps.logs/mid-json/11/first	tls	chunked	1977	2059	1	TransportError	None	7	0.09	
+apps.logs/mid-json/12/first	fin	length	1459	2000	1	TransportError	None	5	0.05	
+apps.logs/mid-json/13/first	reset	chunked	1848	2059	1	TransportError	None	7	0.10	
+apps.logs/mid-json/14/first	tls	length	1354	2000	1	TransportError	None	5	0.09	
+apps.logs/mid-json/15/first	fin	chunked	1984	2059	1	TransportError	None	7	0.05	
+apps.logs/mid-json/16/first	reset	length	683	2000	1	TransportError	None	2	0.10	
+apps.logs/mid-json/17/first	tls	chunked	1279	2059	1	TransportError	None	4	0.09	
+apps.logs/mid-json/18/first	fin	length	454	2000	1	TransportError	None	1	0.05	
+apps.logs/mid-json/19/first	reset	chunked	479	2059	1	TransportError	None	1	0.10	
+apps.logs/mid-line/0/first	fin	length	1976	2000	1	TransportError	None	7	0.06	
+apps.logs/mid-line/1/first	reset	chunked	1286	2059	1	TransportError	None	4	0.11	
+apps.logs/mid-line/2/first	tls	length	821	2000	1	TransportError	None	2	0.09	
+apps.logs/mid-line/3/first	fin	chunked	1084	2059	1	TransportError	None	3	0.05	
+apps.logs/mid-line/4/first	reset	length	1713	2000	1	TransportError	None	6	0.10	
+apps.logs/mid-line/5/first	tls	chunked	828	2059	1	TransportError	None	2	0.09	
+apps.logs/mid-line/6/first	fin	length	576	2000	1	TransportError	None	1	0.05	
+apps.logs/mid-line/7/first	reset	chunked	1997	2059	1	TransportError	None	7	0.10	
+apps.logs/mid-line/8/first	tls	length	1508	2000	1	TransportError	None	5	0.10	
+apps.logs/mid-line/9/first	fin	chunked	583	2059	1	TransportError	None	1	0.06	
+apps.logs/mid-line/10/first	reset	length	1959	2000	1	TransportError	None	7	0.11	
+apps.logs/mid-line/11/first	tls	chunked	1098	2059	1	TransportError	None	3	0.10	
+apps.logs/mid-line/12/first	fin	length	1961	2000	1	TransportError	None	7	0.05	
+apps.logs/mid-line/13/first	reset	chunked	1560	2059	1	TransportError	None	5	0.10	
+apps.logs/mid-line/14/first	tls	length	1057	2000	1	TransportError	None	3	0.09	
+apps.logs/mid-line/15/first	fin	chunked	1794	2059	1	TransportError	None	6	0.05	
+apps.logs/mid-line/16/first	reset	length	579	2000	1	TransportError	None	1	0.10	
+apps.logs/mid-line/17/first	tls	chunked	1763	2059	1	TransportError	None	6	0.09	
+apps.logs/mid-line/18/first	fin	length	839	2000	1	TransportError	None	2	0.04	
+apps.logs/mid-line/19/first	reset	chunked	1087	2059	1	TransportError	None	3	0.09	

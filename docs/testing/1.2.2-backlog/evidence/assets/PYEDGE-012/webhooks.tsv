@@ -1,0 +1,14 @@
+case	result
+webhook 'machine.hibernated' utf-8	Event 7005
+webhook 'machine.hibernated' escaped	Event 7005
+webhook 'x.y' utf-8	Event 7010
+webhook 'x.y' escaped	Event 7010
+webhook 'future.ttttttttttttttttt' utf-8	Event 7015
+webhook 'future.ttttttttttttttttt' escaped	Event 7015
+webhook 'app.überlastet.日本語' utf-8	Event 7020
+webhook 'app.überlastet.日本語' escaped	Event 7020
+webhook 'app.empty_data' utf-8	Event 7025
+webhook 'app.empty_data' escaped	Event 7025
+webhook 'known:app.ready' utf-8	Event 7001
+webhook 'known:app.ready' escaped	Event 7001
+webhook altered unknown-type body	AuthenticationError
