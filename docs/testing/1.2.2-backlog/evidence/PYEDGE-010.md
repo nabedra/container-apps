@@ -36,3 +36,7 @@ The fix (`git diff e8b3221d..7e278323 -- sdk/python/src`): `spec_from_wire` call
 Not observed: M3 on the 10 templates above (no state string, no enumerated string), so 25 routes with all three mutations were not reached (20 were); a daemon producing an unknown state (states are mutated in the recordings); a failed pod, an `unreachable` or `draining` machine (the cluster was in its steady state when recorded); the recordings were not remade on the fixed tree.
 
 Rerun: `bash docs/testing/1.2.2-backlog/helpers/PYEDGE-010/run.sh` (about 1 minute for the check and the five controls; no cluster needed). The recordings are remade with `live.sh up|setup|record` under `LIVE_PREFIX=nca-bl-pyedge010 LIVE_SUBNET_PREFIX=172.31.248 LIVE_CLONE=t`. The `lenient` control was run on its own after `run.sh` (same command as in the script) and is in `control/lenient.log`.
+
+## Verdict
+
+PARTIAL_PASS. Every behaviour the record describes was observed on the fixed SDK: unknown fields are ignored on all 37 read routes, an unknown state comes back as given on every route that returns one, and only a missing or wrongly typed field raises, always as `TransportError`. What is missing is the count in the criteria. They ask for 25 routes with all three mutations each, and only 20 read routes of API v3 return a state or another enumerated string, so five of the 25 state mutations have nothing to change. The number was not lowered and the reading was not changed.
