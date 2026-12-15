@@ -93,8 +93,14 @@ fn outcome_type(o: &Outcome) -> String {
 /// `DeleteSecret` as `{"removed": bool}`: a missing secret is `removed: false`.
 pub(super) async fn remove_secret(r: &Req, name: String) -> ApiResult {
     let key = idempotency_key(r)?;
+    let subject = format!("secret/{name}");
     let removed = match propose(r, Command::DeleteSecret { name }, key).await {
-        Ok(_) => true,
+        Ok(outcome) => {
+            if !matches!(outcome, Outcome::Replayed { .. }) {
+                r.audit("secret.removed", &subject);
+            }
+            true
+        }
         Err(e) if e.code == ErrorCode::NotFound => false,
         Err(e) => return Err(e.into()),
     };
@@ -152,7 +158,15 @@ async fn write(r: &Req, rotate: bool) -> ApiResult {
         ciphertext,
         v2: Some(SecretWrite { digest, rotate }),
     };
-    let (version, updated_at) = secret_outcome(propose(r, command, key).await?)?;
+    let outcome = propose(r, command, key).await?;
+    // A retry with the same `Idempotency-Key` committed nothing new; an identical value
+    // committed and changed nothing.
+    if let Outcome::Secret { changed, .. } = &outcome {
+        let subject = format!("secret/{name}");
+        let result = if *changed { "ok" } else { "unchanged" };
+        r.audit_outcome("secret.set", &subject, result);
+    }
+    let (version, updated_at) = secret_outcome(outcome)?;
     http::ok(&SecretInfo {
         name,
         version,
