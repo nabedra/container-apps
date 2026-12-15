@@ -1,0 +1,7 @@
+Checking patch daemon/src/scheduler/liveness.rs...
+Applied patch daemon/src/scheduler/liveness.rs cleanly.
+ daemon/src/scheduler/liveness.rs | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+   Compiling nabedra-container-apps v1.2.2 (/home/dev/nca123/mut/daemon)
+    Finished `dev` profile [unoptimized] target(s) in 2m 07s
+6893c0303a3a9859ea14c191db57521e243947846426d16126075ffd9a08a59b  /home/dev/nca123/rel/mut-EDGE-002

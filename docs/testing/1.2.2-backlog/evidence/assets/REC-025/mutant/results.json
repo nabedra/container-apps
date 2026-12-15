@@ -1,0 +1,129 @@
+[
+ {
+  "rep": 1,
+  "config": {
+   "cycles": 7,
+   "idle_s": 5,
+   "inflight": false,
+   "dead_s": 5
+  },
+  "ok": false,
+  "checks": {
+   "P1": {
+    "ok": true,
+    "missing": []
+   },
+   "P2": {
+    "ok": true,
+    "subscribed_events_before_kill": 21,
+    "ids": [
+     5,
+     25
+    ]
+   },
+   "P3": {
+    "ok": true,
+    "reachable_after_stop": false,
+    "reachable_before_kill": false,
+    "accepted_before_T": 0
+   },
+   "P4": {
+    "ok": true,
+    "unit_after_kill": "Restart=no MainPID=0 Result=signal ExecMainCode=2 ExecMainStatus=9 ActiveState=failed SubState=failed",
+    "procs_after_kill": "",
+    "start_rc": 0
+   },
+   "P5": {
+    "ok": true,
+    "before": 21,
+    "after": 23,
+    "added": [
+     [
+      26,
+      "daemon.started"
+     ],
+     [
+      27,
+      "daemon.ready"
+     ]
+    ]
+   },
+   "P6": {
+    "ok": false,
+    "base": 4,
+    "before_kill": 24,
+    "while_dead": 24,
+    "after": 27,
+    "newest_subscribed": 27
+   },
+   "C1": {
+    "ok": false,
+    "subscribed": 23,
+    "accepted": 1,
+    "missing": [
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26
+    ],
+    "bad": []
+   },
+   "C2": {
+    "ok": true,
+    "first_acceptance_order": [
+     27
+    ]
+   },
+   "C3": {
+    "ok": true,
+    "min_s": 1.127,
+    "max_s": 1.127
+   },
+   "C4": {
+    "ok": true,
+    "accepted_not_in_list": []
+   }
+  },
+  "report": {
+   "failed_attempts_of_oldest_event_in_the_last_daemon_life_before_kill": 0,
+   "attempt_numbers": [],
+   "last_failed_attempt_to_kill_s": null,
+   "next_attempt_due_after_last_s_unjittered": null,
+   "receiver_down_to_kill_s": 39.3,
+   "receiver_down_to_up_s": 45.6,
+   "kill_to_T_s": 6.3,
+   "socket_up_after_T_s": 0.5,
+   "events_before_kill": [
+    5,
+    "...",
+    25
+   ],
+   "accepted_events": 1,
+   "duplicate_acceptances": {},
+   "latency_after_T_s": {
+    "min": 1.127,
+    "max": 1.127
+   },
+   "uptime_start": "22:32:31 up  6:37,  1 user,  load average: 18.59, 18.99, 21.13",
+   "uptime_end": "22:33:53 up  6:38,  1 user,  load average: 18.17, 19.21, 21.06"
+  }
+ }
+]

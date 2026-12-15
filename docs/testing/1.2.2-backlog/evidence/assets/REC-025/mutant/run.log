@@ -1,0 +1,13 @@
+[22:32:30] uptime {'text': '22:32:30 up  6:37,  1 user,  load average: 18.59, 18.99, 21.13'}
+[22:32:31] receiver_up {'url': 'http://172.31.252.30:9080/m2'}
+[22:32:31] create {'rc': 0}
+[22:32:31] put-secret {'rc': 0, 'answer': '{"events":["daemon.started","daemon.ready","daemon.stopping"],"name":"rec025-m2","scope":"daemon","secret":"(set)","url":"http://172.31.252.30:9080/m2"}'}
+[22:32:31] webhook_start {'head': 4}
+[22:32:31] rep.begin {'rep': 1, 'cycles': 7, 'idle_s': 5, 'inflight': False, 'dead_s': 5}
+[22:32:32] receiver.down {'rep': 1}
+[22:33:04] cycles.done {'rep': 1}
+[22:33:11] daemon.killed {'rep': 1, 'pid': '1226', 'rc': 0}
+[22:33:17] receiver.up {'rep': 1}
+[22:33:18] daemon.start {'rep': 1, 'rc': 0}
+[22:33:53] rep.end {'rep': 1}
+[22:33:53] done {'uptime': '22:33:53 up  6:38,  1 user,  load average: 18.17, 19.21, 21.06'}

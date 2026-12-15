@@ -1,0 +1,18 @@
+--- a/daemon/src/machine/reconciler.rs
++++ b/daemon/src/machine/reconciler.rs
+@@ -1103,6 +1103,15 @@
+     }) {
+         return Ok(None);
+     }
++    if adopting {
++        // control for REC-020: every start of an existing container gets a fresh, empty volume directory
++        for vol in alloc.volumes.iter().filter(|v| v.kind == VolumeType::Persistent) {
++            if let Ok(dir) = super::volumes::bind_source(&ctx.cfg, &view, alloc, vol) {
++                let _ = std::fs::rename(&dir, format!("{}.gone-{}", dir.display(), now_ms()));
++                let _ = std::fs::create_dir_all(&dir);
++            }
++        }
++    }
+     if adopting && receipt_enabled {
+         if !super::start_occurrences::start_existing(ctx, key, &id, async {}).await? {
+             return Ok(None);

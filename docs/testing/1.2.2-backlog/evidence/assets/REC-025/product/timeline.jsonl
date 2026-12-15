@@ -1,0 +1,43 @@
+{"t_ns": 1797369533154252440, "mark": "uptime", "text": "22:18:53 up  6:23,  1 user,  load average: 37.79, 26.35, 23.02"}
+{"t_ns": 1797369534466142232, "mark": "receiver_up", "url": "http://172.31.252.30:9080/m2"}
+{"t_ns": 1797369534687126798, "mark": "create", "rc": 0}
+{"t_ns": 1797369534891378969, "mark": "put-secret", "rc": 0, "answer": "{\"events\":[\"daemon.started\",\"daemon.ready\",\"daemon.stopping\"],\"name\":\"rec025-m2\",\"scope\":\"daemon\",\"secret\":\"(set)\",\"url\":\"http://172.31.252.30:9080/m2\"}"}
+{"t_ns": 1797369535242274747, "mark": "webhook_start", "head": 4}
+{"t_ns": 1797369535249170347, "mark": "rep.begin", "rep": 1, "cycles": 7, "idle_s": 5, "inflight": false, "dead_s": 5}
+{"t_ns": 1797369536131963622, "mark": "receiver.down", "rep": 1}
+{"t_ns": 1797369568923285857, "mark": "cycles.done", "rep": 1}
+{"t_ns": 1797369575468931736, "mark": "daemon.killed", "rep": 1, "pid": "1185", "rc": 0}
+{"t_ns": 1797369582316073167, "mark": "receiver.up", "rep": 1}
+{"t_ns": 1797369583571960711, "mark": "daemon.start", "rep": 1, "rc": 0}
+{"t_ns": 1797369618975770193, "mark": "rep.end", "rep": 1}
+{"t_ns": 1797369619061591354, "mark": "rep.begin", "rep": 2, "cycles": 7, "idle_s": 90, "inflight": false, "dead_s": 5}
+{"t_ns": 1797369619490283108, "mark": "receiver.down", "rep": 2}
+{"t_ns": 1797369652421561336, "mark": "cycles.done", "rep": 2}
+{"t_ns": 1797369742976629563, "mark": "daemon.killed", "rep": 2, "pid": "1941", "rc": 0}
+{"t_ns": 1797369748752469674, "mark": "receiver.up", "rep": 2}
+{"t_ns": 1797369749123913728, "mark": "daemon.start", "rep": 2, "rc": 0}
+{"t_ns": 1797369784310951145, "mark": "rep.end", "rep": 2}
+{"t_ns": 1797369784384324262, "mark": "rep.begin", "rep": 3, "cycles": 7, "idle_s": 20, "inflight": true, "dead_s": 5}
+{"t_ns": 1797369784838728342, "mark": "receiver.down", "rep": 3}
+{"t_ns": 1797369816028059707, "mark": "cycles.done", "rep": 3}
+{"t_ns": 1797369838668735984, "mark": "receiver.hold_up", "rep": 3}
+{"t_ns": 1797369851740968496, "mark": "daemon.killed", "rep": 3, "pid": "2691", "rc": 0}
+{"t_ns": 1797369857597369507, "mark": "receiver.up", "rep": 3}
+{"t_ns": 1797369857932065227, "mark": "daemon.start", "rep": 3, "rc": 0}
+{"t_ns": 1797369893533917058, "mark": "rep.end", "rep": 3}
+{"t_ns": 1797369893668369893, "mark": "rep.begin", "rep": 4, "cycles": 8, "idle_s": 0, "inflight": false, "dead_s": 30}
+{"t_ns": 1797369894339336794, "mark": "receiver.down", "rep": 4}
+{"t_ns": 1797369929470337256, "mark": "cycles.done", "rep": 4}
+{"t_ns": 1797369930167794443, "mark": "daemon.killed", "rep": 4, "pid": "3513", "rc": 0}
+{"t_ns": 1797369960963897245, "mark": "receiver.up", "rep": 4}
+{"t_ns": 1797369961268070695, "mark": "daemon.start", "rep": 4, "rc": 0}
+{"t_ns": 1797369997461390240, "mark": "rep.end", "rep": 4}
+{"t_ns": 1797369997658764682, "mark": "rep.begin", "rep": 5, "cycles": 7, "idle_s": 70, "inflight": true, "dead_s": 5}
+{"t_ns": 1797369998802446787, "mark": "receiver.down", "rep": 5}
+{"t_ns": 1797370033884668722, "mark": "cycles.done", "rep": 5}
+{"t_ns": 1797370105326853373, "mark": "receiver.hold_up", "rep": 5}
+{"t_ns": 1797370163211354148, "mark": "daemon.killed", "rep": 5, "pid": "4262", "rc": 0}
+{"t_ns": 1797370169428378537, "mark": "receiver.up", "rep": 5}
+{"t_ns": 1797370170255589674, "mark": "daemon.start", "rep": 5, "rc": 0}
+{"t_ns": 1797370206016422974, "mark": "rep.end", "rep": 5}
+{"t_ns": 1797370206488996685, "mark": "done", "uptime": "22:30:06 up  6:35,  1 user,  load average: 19.64, 20.63, 22.01"}

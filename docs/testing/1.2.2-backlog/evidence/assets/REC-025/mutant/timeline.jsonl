@@ -1,0 +1,13 @@
+{"t_ns": 1797370350199905041, "mark": "uptime", "text": "22:32:30 up  6:37,  1 user,  load average: 18.59, 18.99, 21.13"}
+{"t_ns": 1797370351205384845, "mark": "receiver_up", "url": "http://172.31.252.30:9080/m2"}
+{"t_ns": 1797370351337955382, "mark": "create", "rc": 0}
+{"t_ns": 1797370351477229532, "mark": "put-secret", "rc": 0, "answer": "{\"events\":[\"daemon.started\",\"daemon.ready\",\"daemon.stopping\"],\"name\":\"rec025-m2\",\"scope\":\"daemon\",\"secret\":\"(set)\",\"url\":\"http://172.31.252.30:9080/m2\"}"}
+{"t_ns": 1797370351702529536, "mark": "webhook_start", "head": 4}
+{"t_ns": 1797370351706126100, "mark": "rep.begin", "rep": 1, "cycles": 7, "idle_s": 5, "inflight": false, "dead_s": 5}
+{"t_ns": 1797370352172495328, "mark": "receiver.down", "rep": 1}
+{"t_ns": 1797370384962060029, "mark": "cycles.done", "rep": 1}
+{"t_ns": 1797370391710808400, "mark": "daemon.killed", "rep": 1, "pid": "1226", "rc": 0}
+{"t_ns": 1797370397820723249, "mark": "receiver.up", "rep": 1}
+{"t_ns": 1797370398149247941, "mark": "daemon.start", "rep": 1, "rc": 0}
+{"t_ns": 1797370433363397721, "mark": "rep.end", "rep": 1}
+{"t_ns": 1797370433571817795, "mark": "done", "uptime": "22:33:53 up  6:38,  1 user,  load average: 18.17, 19.21, 21.06"}
