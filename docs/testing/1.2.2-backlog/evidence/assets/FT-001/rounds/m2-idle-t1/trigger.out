@@ -1,0 +1,15 @@
+READY 1797365317.696739962
+KILL 1797365317.698567195 1797365317.706140028 490 kill9 dry=0
+SNAP 1797365317.707452963
+C 430e744cd7925de455d9cddcf0a361d8470bb0008ff90628a54509d8ef539ad8 nca-web-m2-main-2-g1 running 1 web-m2/main/2
+C 9bbe777d4f245212b8c88dc226bf4051225bda5287816aed694f372692dc4711 nca-web-m2-main-0-g1 running 1 web-m2/main/0
+C b5f3bc07712945afd871c380d10a1b9a9195260fb3259181dac764c077c46e47 nca-web-m2-main-1-g1 running 1 web-m2/main/1
+C ba84ae54a16511e9b863a1a6edc1060b09b64e888fba23945c987f766c1e79b8 nca-db-m2-main-2-g1 running 1 db-m2/main/2
+C 59ad734abf6e5caf5fe1c7d3e5a417cf71179679ffa6c9a1681e74b371552b74 nca-db-m2-main-1-g1 running 1 db-m2/main/1
+C 549145a68399777e6a661e04d2cd157979b0d21a6f01a3e8a354bdd9c5c03e89 nca-db-m2-main-0-g1 running 1 db-m2/main/0
+C fb2117e0c9bc37e8131dd66c06d7dc2dc0dd8ccb5101451e1bfebeaaa6d1772a nca-caddy running  
+C cc9061eff57f784cd5485bf194083eb87f855e0ac7f6ecb111470bc6941d4c8a nca-caddy-dns running  
+I caddy:2.10.2 aac61abc4024
+I coredns/coredns:1.13.1 aa5e3ebc0dfe
+I 172.31.253.29:5000/live/busybox:stable b116e1550744
+SNAP_END 1797365317.764578020
