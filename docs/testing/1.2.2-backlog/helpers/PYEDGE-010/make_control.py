@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """PYEDGE-010: patch a COPY of the package (never the product tree) for a negative control.
 
-    python3 make_control.py {strict|states|coerce|keyerror} COPY_OF_nabedra_container_apps_DIR
+    python3 make_control.py {strict|states|coerce|keyerror|lenient} COPY_OF_nabedra_container_apps_DIR
 
   strict    parses the status objects strictly: after each class of status.py read an object, any key of the answer that
             the class did not read raises the malformed-answer error (the "build that parses status objects strictly").
   states    maps a state string the SDK does not list to "unknown" (the three Literals of status.py).
   coerce    accepts a numeric string where an integer is expected (a revision given as a string reads as a number).
   keyerror  a missing required field raises KeyError instead of TransportError.
+  lenient   (specs.py) from_dict and resources_from_dict ignore unknown fields: what a user writes is no longer strict.
 
 The target must be a copy made with ``cp -rL``; the script refuses a path that is a symlink or lies under sdk/python/src.
 """
@@ -109,6 +110,12 @@ elif mode == "keyerror":
     old = '''            raise self._bad(name, "is missing")'''
     assert text.count(old) == 1
     text = text.replace(old, "            raise KeyError(name)  # control")
+elif mode == "lenient":
+    path = target / "specs.py"
+    text = path.read_text(encoding="utf-8")
+    old = "self._unknown = [] if _ANSWER.get() else sorted(str(name) for name in data if name not in names)"
+    assert text.count(old) == 1
+    text = text.replace(old, "self._unknown = []  # control: unknown fields are ignored everywhere")
 else:
     raise SystemExit("unknown mode")
 path.write_text(text, encoding="utf-8")

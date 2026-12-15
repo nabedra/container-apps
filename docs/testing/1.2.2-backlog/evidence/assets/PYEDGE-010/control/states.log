@@ -1,6 +1,6 @@
 == negative control 'states': a copy of the package, patched (diff below) ==
---- sdk/python/src/nabedra_container_apps/status.py	2026-12-15 15:59:56.657132514 +0100
-+++ /tmp/nca-bl-pyedge010.tQOOkG/src/nabedra_container_apps/status.py	2026-12-15 18:51:42.023234514 +0100
+--- sdk/python/src/nabedra_container_apps/status.py	2026-12-15 19:02:42.470799761 +0100
++++ /tmp/nca-bl-pyedge010.qr24Ss/src/nabedra_container_apps/status.py	2026-12-15 19:04:30.192426269 +0100
 @@ -76,6 +76,12 @@
  _DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
  
@@ -50,7 +50,7 @@
              message=wire.opt_text("message"),
          )
  
-@@ -703,7 +709,7 @@
+@@ -724,7 +730,7 @@
              reason=wire.opt_text("reason"),
              revision=wire.integer("revision"),
              attempt=wire.integer("attempt"),
@@ -59,7 +59,7 @@
              created_at=wire.time("created_at"),
              started_at=wire.opt_time("started_at"),
              finished_at=wire.opt_time("finished_at"),
-@@ -731,7 +737,7 @@
+@@ -752,7 +758,7 @@
              id=wire.text("id"),
              event_id=wire.integer("event_id"),
              attempts=wire.integer("attempts"),
@@ -68,7 +68,7 @@
              last_attempt_at=wire.opt_time("last_attempt_at"),
              message=wire.opt_text("message"),
          )
-@@ -910,7 +916,7 @@
+@@ -931,7 +937,7 @@
          return cls(
              id=wire.text("deployment_id"),
              revision=wire.integer("revision"),
@@ -77,50 +77,34 @@
              apps=[
                  AppStatus._from_wire(item, path=f"{apps_path}[{index}]")
                  for index, item in enumerate(wire.items("apps"))
-package tree sha256 of the copy: e026d1a1c811c37bca7b5f2faf2227fe185520a2ee6b29f287516f5a98b7d4b3
-load 14.54 17.21 12.92 at start
-sdk: /tmp/nca-bl-pyedge010.tQOOkG/src/nabedra_container_apps/__init__.py  python 3.14.4  recordings: /home/dev/nca123/t/docs/testing/1.2.2-backlog/evidence/assets/PYEDGE-010/recordings  (48 files)
+package tree sha256 of the copy: 8a5b46c5ca8dbdb73bd42a96cf9343cc8fbb0fdcb0042d4581e7474ef0fff0fd
+load 11.72 9.88 10.70 at start
+sdk: /tmp/nca-bl-pyedge010.qr24Ss/src/nabedra_container_apps/__init__.py  python 3.14.4  recordings: /home/dev/nca123/t/docs/testing/1.2.2-backlog/evidence/assets/PYEDGE-010/recordings  (48 files)
 == ROUTES: every recorded read route, replayed unmutated and with three mutations ==
-  apps_list              M2 nested        RAISED TransportError: invalid_response: the cluster sent a malformed App (items[0]): x_new_nested: unknown field
-  app_get                M1 top           RAISED TransportError: invalid_response: the cluster sent a malformed App: x_new_top: unknown field
-  app_get                M2 nested        RAISED TransportError: invalid_response: the cluster sent a malformed App: env["DB"].x_new_nested: unknown field
   app_status             M3 state         returned, 2 attributes DIFFER: [('.state', ('str', 'ready'), ('str', 'unknown')), ('returned as given', 0, 1)]; 0 of 1 mutated strings came back as given
   app_pods               M3 state         returned, 3 attributes DIFFER: [('[0].state', ('str', 'ready'), ('str', 'unknown')), ('[1].state', ('str', 'ready'), ('str', 'unknown'))]; 0 of 2 mutated strings came back as given
-  jobs_list              M2 nested        RAISED TransportError: invalid_response: the cluster sent a malformed Job (items[0]): x_new_nested: unknown field
-  job_get                M1 top           RAISED TransportError: invalid_response: the cluster sent a malformed Job: x_new_top: unknown field
-  job_get                M2 nested        RAISED TransportError: invalid_response: the cluster sent a malformed Job: x_new_nested: unknown field
-  job_get_scheduled      M1 top           RAISED TransportError: invalid_response: the cluster sent a malformed Job: x_new_top: unknown field
-  job_get_scheduled      M2 nested        RAISED TransportError: invalid_response: the cluster sent a malformed Job: x_new_nested: unknown field
-  runs_list              M3 state         returned, 6 attributes DIFFER: [('[0].state', ('str', 'succeeded'), ('str', 'unknown')), ('[1].state', ('str', 'succeeded'), ('str', 'unknown'))]; 0 of 5 mutated strings came back as given
-  run_get                M3 state         returned, 2 attributes DIFFER: [('.state', ('str', 'succeeded'), ('str', 'unknown')), ('returned as given', 0, 1)]; 0 of 1 mutated strings came back as given
+  runs_list              M3 state         returned, 6 attributes DIFFER: [('[0].state', ('str', 'succeeded'), ('str', 'unknown')), ('[1].state', ('str', 'succeeded'), ('str', 'unknown'))]; 5 of 10 mutated strings came back as given
+  run_get                M3 state         returned, 2 attributes DIFFER: [('.state', ('str', 'succeeded'), ('str', 'unknown')), ('returned as given', 1, 2)]; 1 of 2 mutated strings came back as given
   machines_list          M3 state         returned, 5 attributes DIFFER: [('[0].state', ('str', 'active'), ('str', 'unknown')), ('[1].state', ('str', 'active'), ('str', 'unknown'))]; 0 of 4 mutated strings came back as given
   machine_get            M3 state         returned, 2 attributes DIFFER: [('.state', ('str', 'active'), ('str', 'unknown')), ('returned as given', 0, 1)]; 0 of 1 mutated strings came back as given
   machine_pods           M3 state         returned, 4 attributes DIFFER: [('[0].state', ('str', 'ready'), ('str', 'unknown')), ('[1].state', ('str', 'ready'), ('str', 'unknown'))]; 0 of 3 mutated strings came back as given
   volumes_list           M3 state         returned, 3 attributes DIFFER: [('[0].state', ('str', 'available'), ('str', 'unknown')), ('[1].state', ('str', 'available'), ('str', 'unknown'))]; 0 of 2 mutated strings came back as given
   volume_get             M3 state         returned, 2 attributes DIFFER: [('.state', ('str', 'available'), ('str', 'unknown')), ('returned as given', 0, 1)]; 0 of 1 mutated strings came back as given
-  webhooks_list          M2 nested        RAISED TransportError: invalid_response: the cluster sent a malformed Webhook (items[0]): secret.x_new_nested: unknown fiel
-  webhook_get            M1 top           RAISED TransportError: invalid_response: the cluster sent a malformed Webhook: x_new_top: unknown field
-  webhook_get            M2 nested        RAISED TransportError: invalid_response: the cluster sent a malformed Webhook: secret.x_new_nested: unknown field
   webhook_deliveries     M3 state         returned, 3 attributes DIFFER: [('[0].state', ('str', 'pending'), ('str', 'unknown')), ('[1].state', ('str', 'failed'), ('str', 'unknown'))]; 0 of 2 mutated strings came back as given
-  prices_get             M1 top           RAISED TransportError: invalid_response: the cluster sent a malformed PriceSheet: x_new_top: unknown field
-  prices_get             M2 nested        RAISED TransportError: invalid_response: the cluster sent a malformed PriceSheet: rules[0].x_new_nested: unknown field
   deployment_get         M3 state         returned, 3 attributes DIFFER: [('.apps[0].state', ('str', 'pending'), ('str', 'unknown')), ('.state', ('str', 'pending'), ('str', 'unknown'))]; 0 of 2 mutated strings came back as given
   deployment_get_ready   M3 state         returned, 3 attributes DIFFER: [('.apps[0].state', ('str', 'ready'), ('str', 'unknown')), ('.state', ('str', 'ready'), ('str', 'unknown'))]; 0 of 2 mutated strings came back as given
   recorded routes: 40 recordings on 37 route templates; 30 templates return result classes or raw JSON, 7 return declarations
-  tally: {'M1 top calls': 31, 'M1 top ok': 31, 'M2 nested calls': 31, 'M2 nested ok': 31, 'no M3 possible': 18, 'decl M1 top returned': 3, 'decl raised': 13, 'M2 nested raised': 8, 'M1 top raised': 5, 'M3 state calls': 12, 'M3 state ok': 0, 'M3e enumerated calls': 9, 'M3e enumerated ok': 9, 'raw M1 top verbatim': 1, 'raw M2 nested verbatim': 1, 'raw M3 state verbatim': 1}
+  tally: {'M1 top calls': 31, 'M1 top ok': 31, 'M2 nested calls': 31, 'M2 nested ok': 31, 'no M3 possible': 18, 'decl M1 top returned': 8, 'decl M2 nested returned': 8, 'M3 state calls': 12, 'M3 state ok': 0, 'M3e enumerated calls': 9, 'M3e enumerated ok': 9, 'raw M1 top verbatim': 1, 'raw M2 nested verbatim': 1, 'raw M3 state verbatim': 1}
   note: a log line with stream "kernel" (not a state string) reads stream='unknown'
   mutated calls on the 30 non-declaration templates: 86 made, 74 returned with every attribute equal (failing: 12)
   templates that took all three mutations: 20; counted apart (M1 and M2 only: no state string and no enumerated string): 10: ['/v3/apps/{id}/logs', '/v3/apps/{id}/metrics', '/v3/cluster/metrics', '/v3/cluster/resources', '/v3/cluster/status', '/v3/machine-scale', '/v3/machines/{id}/metrics', '/v3/runs/{id}/logs', '/v3/secrets', '/v3/secrets/{name}']
 -- ROUTES: FAIL (0.2 s)
 
 == SHAPE: a missing required field and a known field of the wrong type, for every result class ==
-  coverage: 22 classes with _from_wire in status.py, 25 classes in the table (status.py's, plus Deployment, Preview, Event); field counts agree for all: True
-  FAIL JobRun.attempts wrong [1]: returned: returned
-  FAIL JobRun.attempts wrong ['x']: returned: returned
+  coverage: 22 classes with _from_wire in status.py, 25 classes in the table (status.py's, plus Deployment, Preview, Event; and the entry of JobRun.attempts); field counts agree for all: True
   Delivery: keys the daemon sends that the SDK does not read (unknown to it today): ['pod_id']
-  FAIL Event.id missing None: CursorExpiredError: cursor_expired: end (request req_script_cursor_expired)
-  TransportError.path names the field in 1734 of 1736 such errors
-  24 result classes, 274 fields (nested included), 1813 calls (268 with a field missing, 1545 with a wrong type or null): outcomes {'TransportError': 1736, 'returned': 76, 'CursorExpiredError': 1}; failing 3
+  TransportError.path names the field in 1794 of 1796 such errors
+  24 result classes, 284 fields (nested included), 1877 calls (278 with a field missing, 1599 with a wrong type or null): outcomes {'TransportError': 1796, 'returned': 81}; failing 0
     ClusterResources      24 fields  154 calls  {'TransportError': 152, 'returned': 2}
     ClusterStatus          9 fields   64 calls  {'TransportError': 63, 'returned': 1}
     Metrics                4 fields   24 calls  {'TransportError': 22, 'returned': 2}
@@ -133,7 +117,7 @@ sdk: /tmp/nca-bl-pyedge010.tQOOkG/src/nabedra_container_apps/__init__.py  python
     VolumeStatus          14 fields   88 calls  {'TransportError': 79, 'returned': 9}
     UsageRow              11 fields   77 calls  {'returned': 1, 'TransportError': 76}
     CostRow                8 fields   52 calls  {'returned': 1, 'TransportError': 51}
-    JobRun                29 fields  191 calls  {'TransportError': 177, 'returned': 14}
+    JobRun                39 fields  255 calls  {'TransportError': 236, 'returned': 19}
     Delivery               6 fields   40 calls  {'TransportError': 38, 'returned': 2}
     SecretInfo             3 fields   21 calls  {'TransportError': 21}
     MachineScaleStatus     5 fields   34 calls  {'TransportError': 33, 'returned': 1}
@@ -144,7 +128,7 @@ sdk: /tmp/nca-bl-pyedge010.tQOOkG/src/nabedra_container_apps/__init__.py  python
     DeploymentStatus      19 fields  129 calls  {'TransportError': 123, 'returned': 6}
     Deployment            12 fields   84 calls  {'TransportError': 83, 'returned': 1}
     Preview                8 fields   57 calls  {'TransportError': 57}
-    Event                 10 fields   61 calls  {'CursorExpiredError': 1, 'TransportError': 56, 'returned': 4}
+    Event                 10 fields   61 calls  {'TransportError': 57, 'returned': 4}
   a revision given as a string ("7"):
     ClusterStatus.revision = "7" -> TransportError
     AppStatus.revision = "7" -> TransportError
@@ -158,23 +142,13 @@ sdk: /tmp/nca-bl-pyedge010.tQOOkG/src/nabedra_container_apps/__init__.py  python
     revision "7": jobs.run -> JobRun: UnknownOutcomeError
     revision "7": apps.restart -> Deployment: UnknownOutcomeError
     revision "7": apps.rollback -> Deployment: UnknownOutcomeError
--- SHAPE: FAIL (1.1 s)
+-- SHAPE: PASS (1.5 s)
 
 == DECL: declarations that reads return (App, Job, Webhook, PriceSheet) ==
-  unknown field in a declaration the server returned: refused 15 times ({'app_get': 4, 'apps_list': 1, 'job_get': 1, 'job_get_scheduled': 1, 'jobs_list': 1, 'webhook_get': 2, 'webhooks_list': 2, 'prices_get': 3}), tally {'TransportError': 15, 'missing: returned': 101, 'wrong: TransportError': 122, 'missing: TransportError': 21}
-    app_get: unknown field at (top level): TransportError
-    app_get: unknown field at env.DB: TransportError
-    app_get: unknown field at routes.0: TransportError
-    app_get: unknown field at volumes./data: TransportError
-    apps_list: unknown field at (top level): TransportError
-    job_get: unknown field at (top level): TransportError
-    job_get_scheduled: unknown field at (top level): TransportError
-    jobs_list: unknown field at (top level): TransportError
-    webhook_get: unknown field at (top level): TransportError
-    webhook_get: unknown field at secret: TransportError
-    webhooks_list: unknown field at (top level): TransportError
-    webhooks_list: unknown field at secret: TransportError
--- DECL: FAIL (0.2 s)
+  unknown field in a declaration the server returned: refused 0 times ({}), tally {'returned': 15, 'missing: returned': 101, 'wrong: TransportError': 122, 'missing: TransportError': 21}
+  user-written declarations stay strict: 23 of 23 unknown fields refused with ValidationError (from_dict and resources_from_dict, App, Job, Webhook, PriceSheet, MachineScale)
+  unknown field in a declaration the server returned: ignored (returned, every attribute equal) in 15 places; wrong-type or missing outcomes other than TransportError/returned: none
+-- DECL: PASS (0.3 s)
 
 == MAPS: user-data maps. An added key is data and must come back ==
   Machine.labels                 added key 'new-label': came back
@@ -197,6 +171,6 @@ sdk: /tmp/nca-bl-pyedge010.tQOOkG/src/nabedra_container_apps/__init__.py  python
   Change.diff                    added key 'new.path': came back
 -- MAPS: PASS (0.1 s)
 
-the scripted endpoint logged 2383 requests (1 of them the /v3/info handshake)
-sections: ROUTES FAIL, SHAPE FAIL, DECL FAIL, MAPS PASS
-exit code 3
+the scripted endpoint logged 2446 requests (1 of them the /v3/info handshake)
+sections: ROUTES FAIL, SHAPE PASS, DECL PASS, MAPS PASS
+exit code 1

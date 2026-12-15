@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # PYEDGE-010: the check on the SDK of this clone against the recordings from the live cluster, then the same check
-# on four patched copies of the package (negative controls). The recordings are made by live.sh (needs a cluster);
+# on five patched copies of the package (negative controls). The recordings are made by live.sh (needs a cluster);
 # this script needs none: it replays them through the scripted endpoint of shared/endpoint.py.
 # Usage: bash run.sh   (from anywhere; python3 = 3.14; about 1 minute for the five runs)
-# Exit codes of check.py: the number of failing sections. On the product SHAPE and DECL fail (findings, see the evidence
-# note); each control must fail the section that its patch breaks.
+# Exit codes of check.py: the number of failing sections. The product passes all four (the first run failed SHAPE and DECL,
+# see the evidence note); each control must fail the section that its patch breaks.
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../../../../.." && pwd)"
@@ -23,7 +23,7 @@ python3 "$HERE/check.py" --rec "$REC" --out "$OUT/tables" 2>&1 | tee -a "$OUT/ru
 echo "exit code ${PIPESTATUS[0]}" | tee -a "$OUT/run.log"
 gzip -f "$OUT/tables/shape.tsv"
 
-for MODE in strict states coerce keyerror; do
+for MODE in strict states coerce keyerror lenient; do
     TMP="$(mktemp -d /tmp/nca-bl-pyedge010.XXXXXX)"
     cp -rL sdk/python/src "$TMP/src"
     find "$TMP/src" -name __pycache__ -prune -exec rm -rf {} +
@@ -31,6 +31,7 @@ for MODE in strict states coerce keyerror; do
     {
     echo "== negative control '$MODE': a copy of the package, patched (diff below) =="
     diff -u sdk/python/src/nabedra_container_apps/status.py "$TMP/src/nabedra_container_apps/status.py"
+    diff -u sdk/python/src/nabedra_container_apps/specs.py "$TMP/src/nabedra_container_apps/specs.py"
     echo "package tree sha256 of the copy: $(cd "$TMP/src/nabedra_container_apps" && find . -name '*.py' | sort | xargs sha256sum | sha256sum | cut -d' ' -f1)"
     echo "load $(cut -d' ' -f1-3 /proc/loadavg) at start"
     } > "$OUT/control/$MODE.log"

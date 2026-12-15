@@ -361,7 +361,7 @@ def witness(raw, node, stats, path=""):
 
 # -- mutations ---------------------------------------------------------------------------------------------------
 # keys whose own keys are data, or whose content is passed through as JSON: never given a new field
-OPAQUE = {"spec", "diff", "attempts", "data", "resolved_images", "custom", "group", "labels", "requires", "match"}
+OPAQUE = {"spec", "diff", "data", "resolved_images", "custom", "group", "labels", "requires", "match"}
 # declaration maps by user key whose values are objects: the map is data, each value is an object with fields
 MAP_OF_OBJECTS = {"env", "files", "volumes"}
 ENUM_KEYS = {"role", "raft_role", "scope", "protocol", "backing", "action", "trigger", "key_type", "kind", "type"}
@@ -480,7 +480,8 @@ def routes(rig):
             new = snap(result2)
             changes = diff(base, new)
             if mode in ("top", "nested"):
-                bad = changes
+                # JobRun.attempts entries are returned as the JSON the server sent: a field added to one stays in it
+                bad = [c for c in changes if not (".attempts[" in c[0] and c[0].endswith(".x_new_nested") and c[1] is None)]
                 shown = 0
             else:
                 key = "state" if mode == "state" else None
@@ -558,8 +559,11 @@ SCHEMAS = {
                      memory_reserved_mib_ms="i", memory_used_mib_ms="i", memory_burst_mib_ms="i", disk_mib_ms="i", complete="b"),
     "CostRow": dict(day="d?", group="{s?}", currency="s", cpu="m", memory="m", disk="m", total="m", complete="b"),
     "JobRun": dict(id="s", job_id="s", trigger="s", job_incarnation="i?", image="s?", event_id="i?", scheduled_at="t?",
-                   attempts="[o]?", reason="s?", revision="i", attempt="i", state="s", created_at="t", started_at="t?",
+                   attempts="[Attempt]?", reason="s?", revision="i", attempt="i", state="s", created_at="t", started_at="t?",
                    finished_at="t?", exit_code="i?", message="s?", usage="UsageRow?"),
+    # one entry of JobRun.attempts: the entries are returned as the JSON the server sent, so fields added to them stay in them
+    "Attempt": dict(attempt="i", state="s", machine_id="s?", pod_id="s?", created_at="t", started_at="t?", pending_ms="i?",
+                    finished_at="t?", message="s?", exit_code="i?"),
     "Delivery": dict(id="s", event_id="i", attempts="i", state="s", last_attempt_at="t?", message="s?"),
     "SecretInfo": dict(name="s", version="i", updated_at="t"),
     "MachineScaleStatus": dict(min="i", max="i", workers="i", joining="i", version="i?"),
@@ -684,13 +688,15 @@ def coverage():
         lines.append(f"class {name} has _from_wire and is NOT in the schema table")
         ok_ = False
     for name, schema in SCHEMAS.items():
+        if name == "Attempt":
+            continue  # an entry of JobRun.attempts, not a class
         cls = getattr(status, name, None) or getattr(_deployment, name, None) or getattr(events, name, None)
         public = [f.name for f in dataclasses.fields(cls) if not f.name.startswith("_")]
         if len(public) != len(schema):
             lines.append(f"{name}: {len(public)} public fields, {len(schema)} in the table")
             ok_ = False
-    say(f"  coverage: {len(present)} classes with _from_wire in status.py, {len(SCHEMAS)} classes in the table "
-        f"(status.py's, plus Deployment, Preview, Event); field counts agree for all: {ok_}")
+    say(f"  coverage: {len(present)} classes with _from_wire in status.py, {len(SCHEMAS) - 1} classes in the table "
+        f"(status.py's, plus Deployment, Preview, Event; and the entry of JobRun.attempts); field counts agree for all: {ok_}")
     for line in lines:
         say("    " + line)
     return ok_
@@ -873,6 +879,7 @@ def decl(rig):
             say(f"  {name}: unmutated answer raised {type(exc).__name__}: {str(exc)[:100]}")
             tally["unmutated raised"] += 1
             continue
+        base = snap(result)
         for loc in object_locations(obj):
             mdoc = copy.deepcopy(doc)
             target = get_at(mdoc, path + loc)
@@ -880,6 +887,11 @@ def decl(rig):
             result2, exc2, _ = rig.call(name, answer_for(name, doc=mdoc))
             where = ".".join(str(s) for s in loc) or "(top level)"
             outcome = "returned" if exc2 is None else f"{type(exc2).__name__}: {str(exc2)[:80]}"
+            if exc2 is None:
+                changed = diff(base, snap(result2))
+                if changed:
+                    outcome = f"returned, {len(changed)} attributes DIFFER: {changed[:2]}"
+                    refused_locations.append((name, where, "attributes differ"))
             table("decl.tsv", f"{name}\t{cls}\tunknown field at {where}\t{outcome}")
             tally["returned" if exc2 is None else type(exc2).__name__] += 1
             if exc2 is not None:
@@ -906,8 +918,61 @@ def decl(rig):
     for name, where, kind in unknown[:12]:
         say(f"    {name}: unknown field at {where}: {kind}")
     OUT_LINES["decl.summary"] = [json.dumps({"tally": dict(tally), "refused": len(unknown)})]
-    # the section reports a finding: it passes only when no unknown field was refused
-    return len(unknown) == 0 and not any(k.startswith("unmutated") for k in tally)
+    tolerated = sum(1 for line in OUT_LINES["decl.tsv"] if "unknown field at" in line and line.endswith("\treturned"))
+    strict_ok = strict_from_dict()
+    odd = [k for k in tally if k.startswith("wrong:") and k != "wrong: TransportError"] + \
+          [k for k in tally if k.startswith("missing:") and k not in ("missing: returned", "missing: TransportError")]
+    say(f"  unknown field in a declaration the server returned: ignored (returned, every attribute equal) in {tolerated} places; "
+        f"wrong-type or missing outcomes other than TransportError/returned: {odd or 'none'}")
+    OUT_LINES["decl.summary"] = [json.dumps({"tally": dict(tally), "refused_or_changed": len(unknown), "tolerated": tolerated, "strict": strict_ok})]
+    # passes only when no unknown field was refused or changed anything, from_dict stays strict, and no other error class shows
+    return len(unknown) == 0 and not any(k.startswith("unmutated") for k in tally) and strict_ok and not odd
+
+
+def strict_from_dict():
+    """``from_dict`` and ``Cluster.resources_from_dict`` (what a user writes) stay strict: an unknown field at any level raises
+    ValidationError. The same recorded declarations, without the read metadata, are the input."""
+    meta = ("version", "paused", "incarnation")
+    sources = [("app_get", nca.App, "app"), ("job_get", nca.Job, "job"), ("job_get_scheduled", nca.Job, "job"),
+               ("webhook_get", nca.Webhook, "webhook"), ("prices_get", nca.PriceSheet, "prices")]
+    good = True
+    tried = refused = 0
+    for name, cls, kind in sources:
+        doc = {k: v for k, v in load(name).items() if k not in meta}
+        try:
+            cls.from_dict(doc)
+            nca.Cluster.resources_from_dict({"resources": [{"kind": kind, "spec": doc}]})
+        except Exception as e:  # noqa: BLE001
+            say(f"    strict baseline: {name} without its metadata is refused by from_dict: {type(e).__name__}: {str(e)[:100]}")
+            good = False
+            continue
+        for loc in object_locations(doc):
+            for via in ("from_dict", "resources_from_dict"):
+                mdoc = copy.deepcopy(doc)
+                get_at(mdoc, loc)["x_new_field"] = {"new": True}
+                tried += 1
+                try:
+                    cls.from_dict(mdoc) if via == "from_dict" else nca.Cluster.resources_from_dict({"resources": [{"kind": kind, "spec": mdoc}]})
+                    outcome = "returned"
+                except errors.ValidationError:
+                    outcome = "ValidationError"
+                    refused += 1
+                except Exception as e:  # noqa: BLE001
+                    outcome = type(e).__name__
+                table("decl.tsv", f"{name}\t{cls.__name__}\t{via}: unknown field at {'.'.join(str(x) for x in loc) or '(top level)'}\t{outcome}")
+                if outcome != "ValidationError":
+                    good = False
+                    say(f"    {via} accepted or mis-raised {name} at {loc}: {outcome}")
+    try:
+        nca.MachineScale.from_dict({"min": 1, "max": 5, "x_new_field": 1})
+        good = False
+        tried += 1
+    except errors.ValidationError:
+        tried += 1
+        refused += 1
+    say(f"  user-written declarations stay strict: {refused} of {tried} unknown fields refused with ValidationError "
+        f"(from_dict and resources_from_dict, App, Job, Webhook, PriceSheet, MachineScale)")
+    return good
 
 
 # -- section MAPS --------------------------------------------------------------------------------------------------------

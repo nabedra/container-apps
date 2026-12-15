@@ -1,7 +1,7 @@
-app_get	App	unknown field at (top level)	TransportError: invalid_response: the cluster sent a malformed App: x_new_field: unknown field
-app_get	App	unknown field at env.DB	TransportError: invalid_response: the cluster sent a malformed App: env["DB"].x_new_field: unkno
-app_get	App	unknown field at routes.0	TransportError: invalid_response: the cluster sent a malformed App: routes[0].x_new_field: unkno
-app_get	App	unknown field at volumes./data	TransportError: invalid_response: the cluster sent a malformed App: volumes["/data"].x_new_field
+app_get	App	unknown field at (top level)	returned
+app_get	App	unknown field at env.DB	returned
+app_get	App	unknown field at routes.0	returned
+app_get	App	unknown field at volumes./data	returned
 app_get	App	missing command	returned
 app_get	App	wrong command	TransportError
 app_get	App	missing connects_to	returned
@@ -44,7 +44,7 @@ app_get	App	missing version	returned
 app_get	App	wrong version	TransportError
 app_get	App	missing volumes	returned
 app_get	App	wrong volumes	TransportError
-apps_list	App	unknown field at (top level)	TransportError: invalid_response: the cluster sent a malformed App (items[0]): x_new_field: unkn
+apps_list	App	unknown field at (top level)	returned
 apps_list	App	missing command	returned
 apps_list	App	wrong command	TransportError
 apps_list	App	missing connects_to	returned
@@ -87,7 +87,7 @@ apps_list	App	missing version	returned
 apps_list	App	wrong version	TransportError
 apps_list	App	missing volumes	returned
 apps_list	App	wrong volumes	TransportError
-job_get	Job	unknown field at (top level)	TransportError: invalid_response: the cluster sent a malformed Job: x_new_field: unknown field
+job_get	Job	unknown field at (top level)	returned
 job_get	Job	missing command	returned
 job_get	Job	wrong command	TransportError
 job_get	Job	missing connects_to	returned
@@ -128,7 +128,7 @@ job_get	Job	missing timeout	returned
 job_get	Job	wrong timeout	TransportError
 job_get	Job	missing version	returned
 job_get	Job	wrong version	TransportError
-job_get_scheduled	Job	unknown field at (top level)	TransportError: invalid_response: the cluster sent a malformed Job: x_new_field: unknown field
+job_get_scheduled	Job	unknown field at (top level)	returned
 job_get_scheduled	Job	missing command	returned
 job_get_scheduled	Job	wrong command	TransportError
 job_get_scheduled	Job	missing connects_to	returned
@@ -173,7 +173,7 @@ job_get_scheduled	Job	missing timezone	returned
 job_get_scheduled	Job	wrong timezone	TransportError
 job_get_scheduled	Job	missing version	returned
 job_get_scheduled	Job	wrong version	TransportError
-jobs_list	Job	unknown field at (top level)	TransportError: invalid_response: the cluster sent a malformed Job (items[0]): x_new_field: unkn
+jobs_list	Job	unknown field at (top level)	returned
 jobs_list	Job	missing command	returned
 jobs_list	Job	wrong command	TransportError
 jobs_list	Job	missing connects_to	returned
@@ -218,8 +218,8 @@ jobs_list	Job	missing timezone	returned
 jobs_list	Job	wrong timezone	TransportError
 jobs_list	Job	missing version	returned
 jobs_list	Job	wrong version	TransportError
-webhook_get	Webhook	unknown field at (top level)	TransportError: invalid_response: the cluster sent a malformed Webhook: x_new_field: unknown fie
-webhook_get	Webhook	unknown field at secret	TransportError: invalid_response: the cluster sent a malformed Webhook: secret.x_new_field: unkn
+webhook_get	Webhook	unknown field at (top level)	returned
+webhook_get	Webhook	unknown field at secret	returned
 webhook_get	Webhook	missing events	TransportError
 webhook_get	Webhook	wrong events	TransportError
 webhook_get	Webhook	missing id	TransportError
@@ -232,8 +232,8 @@ webhook_get	Webhook	missing url	TransportError
 webhook_get	Webhook	wrong url	TransportError
 webhook_get	Webhook	missing version	returned
 webhook_get	Webhook	wrong version	TransportError
-webhooks_list	Webhook	unknown field at (top level)	TransportError: invalid_response: the cluster sent a malformed Webhook (items[0]): x_new_field: 
-webhooks_list	Webhook	unknown field at secret	TransportError: invalid_response: the cluster sent a malformed Webhook (items[0]): secret.x_new_
+webhooks_list	Webhook	unknown field at (top level)	returned
+webhooks_list	Webhook	unknown field at secret	returned
 webhooks_list	Webhook	missing events	TransportError
 webhooks_list	Webhook	wrong events	TransportError
 webhooks_list	Webhook	missing id	TransportError
@@ -246,9 +246,9 @@ webhooks_list	Webhook	missing url	TransportError
 webhooks_list	Webhook	wrong url	TransportError
 webhooks_list	Webhook	missing version	returned
 webhooks_list	Webhook	wrong version	TransportError
-prices_get	PriceSheet	unknown field at (top level)	TransportError: invalid_response: the cluster sent a malformed PriceSheet: x_new_field: unknown 
-prices_get	PriceSheet	unknown field at rules.0	TransportError: invalid_response: the cluster sent a malformed PriceSheet: rules[0].x_new_field:
-prices_get	PriceSheet	unknown field at rules.1	TransportError: invalid_response: the cluster sent a malformed PriceSheet: rules[1].x_new_field:
+prices_get	PriceSheet	unknown field at (top level)	returned
+prices_get	PriceSheet	unknown field at rules.0	returned
+prices_get	PriceSheet	unknown field at rules.1	returned
 prices_get	PriceSheet	missing basis	returned
 prices_get	PriceSheet	wrong basis	TransportError
 prices_get	PriceSheet	missing currency	returned
@@ -257,3 +257,25 @@ prices_get	PriceSheet	missing rules	TransportError
 prices_get	PriceSheet	wrong rules	TransportError
 prices_get	PriceSheet	missing version	returned
 prices_get	PriceSheet	wrong version	TransportError
+app_get	App	from_dict: unknown field at (top level)	ValidationError
+app_get	App	resources_from_dict: unknown field at (top level)	ValidationError
+app_get	App	from_dict: unknown field at env.DB	ValidationError
+app_get	App	resources_from_dict: unknown field at env.DB	ValidationError
+app_get	App	from_dict: unknown field at routes.0	ValidationError
+app_get	App	resources_from_dict: unknown field at routes.0	ValidationError
+app_get	App	from_dict: unknown field at volumes./data	ValidationError
+app_get	App	resources_from_dict: unknown field at volumes./data	ValidationError
+job_get	Job	from_dict: unknown field at (top level)	ValidationError
+job_get	Job	resources_from_dict: unknown field at (top level)	ValidationError
+job_get_scheduled	Job	from_dict: unknown field at (top level)	ValidationError
+job_get_scheduled	Job	resources_from_dict: unknown field at (top level)	ValidationError
+webhook_get	Webhook	from_dict: unknown field at (top level)	ValidationError
+webhook_get	Webhook	resources_from_dict: unknown field at (top level)	ValidationError
+webhook_get	Webhook	from_dict: unknown field at secret	ValidationError
+webhook_get	Webhook	resources_from_dict: unknown field at secret	ValidationError
+prices_get	PriceSheet	from_dict: unknown field at (top level)	ValidationError
+prices_get	PriceSheet	resources_from_dict: unknown field at (top level)	ValidationError
+prices_get	PriceSheet	from_dict: unknown field at rules.0	ValidationError
+prices_get	PriceSheet	resources_from_dict: unknown field at rules.0	ValidationError
+prices_get	PriceSheet	from_dict: unknown field at rules.1	ValidationError
+prices_get	PriceSheet	resources_from_dict: unknown field at rules.1	ValidationError

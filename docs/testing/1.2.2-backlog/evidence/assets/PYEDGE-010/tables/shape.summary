@@ -1,4 +1,4 @@
-1813 calls; Counter({'TransportError': 1736, 'returned': 76, 'CursorExpiredError': 1}); failing 3
+1877 calls; Counter({'TransportError': 1796, 'returned': 81}); failing 0
 ClusterStatus.revision = "7" -> TransportError
 AppStatus.revision = "7" -> TransportError
 JobRun.revision = "7" -> TransportError
