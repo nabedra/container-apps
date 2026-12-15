@@ -746,7 +746,7 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-latest, label: linux }
-          - { os: macos-latest, label: macos }
+          - { os: macos-15, label: macos }
           - { os: windows-latest, label: windows }
     steps:
       - uses: actions/checkout@v4
