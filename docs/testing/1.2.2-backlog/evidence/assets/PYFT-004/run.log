@@ -1,0 +1,13 @@
+commit aa4c8a70bbe86ba23f3e4457ff995449d5d8923b  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+== check on the SDK of this clone ==
+sdk 1.2.2 from /home/dev/nca123/t/sdk/python/src/nabedra_container_apps tree sha256 b5d23a0006060545312509ed4b9899a9067f77a9f1ad0f8ab25767c2a12a3543
+== cluster.deploy (repeatable) ==
+== apps.stop (repeatable) ==
+== secrets.set (repeatable) ==
+== apps.remove (repeatable) ==
+== jobs.run (non-repeatable) ==
+== apps.restart (non-repeatable) ==
+== cluster.status (read) ==
+90 rows; request counts by scenario (min-max): invalid 1-1; unauthenticated 1-1; forbidden 1-1; not_found 1-1; conflict 1-1; incompatible_api 1-1; success 1-1; local-validation 0-0; closed-every-attempt 5-5; unknown-every-attempt 5-5; unavail-every-attempt 5-5; closed-then-success 2-2; unknown-then-success 2-2; unavail-then-success 2-2; refused-every-attempt 5-5
+PASS: 0 failures
+exit code 0
