@@ -1677,11 +1677,14 @@ class App(_Workload):
         ))
 
 
-def _subscriptions(value: object, field: str, infrastructure: bool) -> tuple[str, ...]:
+def _subscriptions(value: object, field: str, infrastructure: bool, overlap: bool = True) -> tuple[str, ...]:
+    """Event types and ``prefix.*`` patterns. ``overlap``: two patterns that match a common event
+    are refused (a job, an infrastructure webhook); otherwise only an exact repeat is."""
     items = _sequence(_now(value), field, "event types")
     if not items:
         raise invalid(field, "must name at least one event type or pattern")
     covered: set[str] = set()
+    listed: set[str] = set()
     for i, item in enumerate(items):
         at = _index(field, i)
         pattern = _check_event(item, at)
@@ -1689,9 +1692,12 @@ def _subscriptions(value: object, field: str, infrastructure: bool) -> tuple[str
         if infrastructure and any(e not in ("capacity.needed", "machine.idle") and not e.startswith("volume.")
                                   for e in events):
             raise invalid(at, "infrastructure responders require actionable events")
-        if events & covered:
+        if overlap and events & covered:
             raise invalid(at, "overlapping event patterns")
+        if pattern in listed:
+            raise invalid(at, "listed twice")
         covered.update(events)
+        listed.add(pattern)
     return tuple(items)
 
 
@@ -1822,7 +1828,7 @@ class Webhook(_Resource):
     ) -> None:
         id = _check_dns_label(_now(id), "id")
         url = _check_https_url(_now(url), "url")
-        patterns = _subscriptions(events, "events", infrastructure is True)
+        patterns = _subscriptions(events, "events", infrastructure is True, overlap=infrastructure is True)
         secret = _now(secret)
         if not isinstance(secret, Secret):
             raise invalid("secret", "must be a Secret reference")
@@ -1896,7 +1902,7 @@ class Price(_Spec):
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
         fields = _Fields(data, path, ("match", "cpu_core_hour", "memory_gib_hour", "disk_gib_month"))
-        match = fields.optional("match")
+        match = fields.get("match")  # admin API v2 section 7.5: null is the empty match
         cpu = fields.get("cpu_core_hour", "0")
         memory = fields.get("memory_gib_hour", "0")
         disk = fields.get("disk_gib_month", "0")
