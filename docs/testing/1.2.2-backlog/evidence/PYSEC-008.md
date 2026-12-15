@@ -25,11 +25,15 @@ The record allows opening only the package's own `.py` and `.pyc` files. In a co
 - IMPORT-LISTDIR: `os.listdir` of 8 directories: the `sys.path` entry holding the package, the package directory, and the directories of the stdlib packages `asyncio`, `concurrent`, `concurrent/futures`, `json`, `re`, `urllib` (the finder's directory cache). In the warm interpreters: 2, the first two. The record lists `os.listdir` among the events that must be 0 and says 0 events other than the package's own files; this is not 0 in either mode.
 - COLD-STATE-CHANGE: in a cold interpreter the atexit callback count goes 0 -> 1 on all 26 targets. A bare `import logging`, with no package code, does the same (0 -> 1), and in the warm interpreters the count is 1 before and 1 after. The package imports `logging` (the standard library registers its shutdown handler on import). Thread count, signal handlers, profile and trace were unchanged cold too.
 
-The check's exit code ignores these three categories; the verdict on them is left to the owner.
+The check's exit code ignores these three categories.
+
+## Verdict
+
+PARTIAL_PASS, with no defect found in the package. Two sentences of the criteria were not met as written: "0 events other than opening the package's own `.py` and `.pyc` files" (a package that imports standard-library modules cannot meet it in a fresh interpreter), and the macOS run (no runner). Everything the package itself controls was observed as the record asks.
 
 ## Not observed, and limits
 
-- macOS: the `macos-latest` job waited for a runner for 15 minutes with no step started and was cancelled by Actions; after a rerun of the failed job (not a new dispatch) it did the same again. No macOS log exists.
+- macOS: the `macos-latest` job waited for a runner for 15 minutes with no step started and was cancelled by Actions, and so did its rerun. A third try with `macos-15` ([run 49597754276](https://github.com/nabedra/container-apps/actions/runs/49597754276)) ended the same way. No macOS log exists. In that run the check step passed again on Linux and Windows; the Windows job is red because its artifact upload step failed.
 - "The first network I/O happens inside a `Cluster` method" (from the SPEC, not the PASS line) was not run here; construction and first call are covered by PYEDGE-014.
 - `os.exec` was probed with a missing program (the audit event fires before the call), not by replacing the process. `os.fork` was not probed.
 - The unreadable home was a mode-000 directory (Linux) or a missing directory (Windows); whether the package ever reads home was not looked at in the source. Environment values were placeholders (`NCA_API_KEY` is not a real key).
