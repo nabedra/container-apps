@@ -1,0 +1,27 @@
+== phase a: stalled deploy answered at epoch 1797366406.797, port 5000
+   pod state at t0-0.18 s: None ready=None message=None
+   pod state at t0+0.82 s: pulling ready=False message=None
+   pod state at t0+25.82 s: failed ready=False message='pull failed: docker: 500 Get "http://172.31.237.31:5000/v2/": net/http: request canceled (Client.Timeout exceeded while awaiting headers)'
+   stalled pod ready at any of 728 samples: False; last sample at t0+730 s
+   attempts (first connection of each, s after t0): [0.0, 26.1, 53.1, 82.8, 115.9, 156.9, 213.9, 302.9, 455.9]
+   gaps between attempts: [26.0, 27.1, 29.7, 33.1, 41.0, 57.0, 89.0, 153.0]
+   pause between the end of an attempt (HTTP connection closed by Docker) and the next attempt: [1.03, 2.05, 4.72, 8.05, 16.01, 32.01, 64.01, 128.01] s
+   dockerd POST /images/create at t0[0.03, 26.05, 53.11, 82.83, 115.88, 156.9, 213.92, 302.93, 455.94]; 'Not continuing with pull after error: context canceled' at t0[]
+   peer rounds: 72, http codes ['404'], slowest curl m1->m2 0.288 s, m2 'nca status' max 0.24 s, m1's view of m2 ['active'], m2 admin API max 0.02 s
+== phase b: stalled deploy answered at epoch 1797367139.468, port 5001
+   pod state at t0-0.18 s: None ready=None message=None
+   pod state at t0+0.82 s: pulling ready=False message=None
+   pod state at t0+300.86 s: failed ready=False message='pull failed: pull 172.31.237.31:5001/stall/half@sha256:fc925729a6c3feebb7266089626cfe4bf3c2e5e2d9a8ce0a22d087ee26190071: no progress for 5 minutes'
+   stalled pod ready at any of 730 samples: False; last sample at t0+731 s
+   attempts (first connection of each, s after t0): [0.1, 301.1, 604.7]
+   gaps between attempts: [301.1, 303.6]
+   layer connection 29: opened t0+0.1 s, half (4194484 bytes) sent, ended by stub-stopped after 874.205 s
+   layer connection 33: opened t0+302.6 s, half (4194484 bytes) sent, ended by stub-stopped after 571.714 s
+   layer connection 37: opened t0+604.8 s, half (4194484 bytes) sent, ended by stub-stopped after 269.528 s
+   dockerd POST /images/create at t0[0.07, 301.11, 604.72]; 'Not continuing with pull after error: context canceled' at t0[300.11, 602.71]
+   pull runs (POST to cancel): [300.04, 301.6] s; next POST after a cancel: [1.0, 2.01] s
+   peer rounds: 71, http codes ['404'], slowest curl m1->m2 0.028 s, m2 'nca status' max 0.41 s, m1's view of m2 ['active'], m2 admin API max 0.03 s
+== stub connections left open when the stub was stopped
+   port 5001 id 29 from 172.31.237.12:44718: open 874.205 s, 4194484 bytes sent
+   port 5001 id 33 from 172.31.237.12:39864: open 571.714 s, 4194484 bytes sent
+   port 5001 id 37 from 172.31.237.12:46092: open 269.528 s, 4194484 bytes sent
