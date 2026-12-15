@@ -1,0 +1,11 @@
+--- a/daemon/src/docker.rs	2026-12-15 19:55:03.414801743 +0100
++++ b/daemon/src/docker.rs	2026-12-15 19:55:03.417654454 +0100
+@@ -866,7 +866,7 @@
+                         "com.docker.network.bridge.gateway_mode_ipv4": "nat-unprotected",
+                         // The overlay's MTU: a pod packet that fits the pod interface
+                         // also fits the WireGuard device to another machine.
+-                        "com.docker.network.driver.mtu": crate::net::overlay::MTU.to_string(),
++                        "com.docker.network.driver.mtu": "1500",
+                     },
+                 });
+                 match self.call("POST", "/networks/create", Some(body), &[]).await {

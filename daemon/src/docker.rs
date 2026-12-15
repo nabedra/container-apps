@@ -50,6 +50,10 @@ const LOG_DRIVER: &str = "json-file";
 const LOG_MAX_SIZE: &str = "10m";
 const LOG_MAX_FILES: &str = "5";
 
+/// Processes and threads of every container `nca` creates, the proxy included: a fork bomb
+/// or a runaway process stops here and cannot exhaust the machine's process table.
+const PIDS_LIMIT: i64 = 4096;
+
 /// `HostConfig.LogConfig` of a container `nca` creates.
 fn log_config() -> Value {
     json!({"Type": LOG_DRIVER, "Config": {"max-size": LOG_MAX_SIZE, "max-file": LOG_MAX_FILES}})
@@ -860,8 +864,9 @@ impl Docker {
                         "com.docker.network.bridge.enable_ip_masquerade": "false",
                         // Docker 28 otherwise drops traffic arriving from the overlay.
                         "com.docker.network.bridge.gateway_mode_ipv4": "nat-unprotected",
-                        // VXLAN adds 50 bytes; keep pod packets from fragmenting.
-                        "com.docker.network.driver.mtu": "1450",
+                        // The overlay's MTU: a pod packet that fits the pod interface
+                        // also fits the WireGuard device to another machine.
+                        "com.docker.network.driver.mtu": crate::net::overlay::MTU.to_string(),
                     },
                 });
                 match self.call("POST", "/networks/create", Some(body), &[]).await {
@@ -1265,18 +1270,13 @@ impl ContainerRuntime for Docker {
         let mut host = json!({
             "RestartPolicy": {"Name": "no"},
             "LogConfig": log_config(),
+            "PidsLimit": PIDS_LIMIT,
             "NetworkMode": network,
             "Binds": binds,
             "Tmpfs": tmpfs,
         });
         if !host_network && !spec.dns.is_empty() {
             host["Dns"] = json!(spec.dns.iter().map(|d| d.to_string()).collect::<Vec<_>>());
-        }
-        if matches!(
-            spec.labels.get(labels::OP).map(String::as_str),
-            Some("instance" | "job")
-        ) {
-            host["PidsLimit"] = json!(4096);
         }
         // 0 means unlimited.
         if spec.cpu_milli > 0 {

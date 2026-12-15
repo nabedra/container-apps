@@ -1,0 +1,349 @@
+{
+ "sample": {
+  "at": 1797358885.7876327,
+  "uptime": "19:21:25 up  3:26,  1 user,  load average: 13.07, 14.87, 13.32",
+  "api_machines": {
+   "0000000000000001": "172.31.241.11:7400",
+   "0000000000000002": "172.31.241.12:7400",
+   "0000000000000003": "172.31.241.13:7400"
+  },
+  "api": {
+   "addr:0:40": {
+    "machine_id": "0000000000000001",
+    "slot": 0,
+    "state": "ready",
+    "addresses": [
+     "100.64.0.2"
+    ]
+   },
+   "addr:1:40": {
+    "machine_id": "0000000000000002",
+    "slot": 1,
+    "state": "failed",
+    "addresses": [
+     "100.64.0.2"
+    ]
+   },
+   "addr:2:40": {
+    "machine_id": "0000000000000003",
+    "slot": 2,
+    "state": "failed",
+    "addresses": [
+     "100.64.0.2"
+    ]
+   },
+   "addr:3:40": {
+    "machine_id": "0000000000000001",
+    "slot": 3,
+    "state": "ready",
+    "addresses": [
+     "100.64.0.3"
+    ]
+   },
+   "addr:4:40": {
+    "machine_id": "0000000000000002",
+    "slot": 4,
+    "state": "failed",
+    "addresses": [
+     "100.64.0.3"
+    ]
+   },
+   "addr:5:40": {
+    "machine_id": "0000000000000003",
+    "slot": 5,
+    "state": "failed",
+    "addresses": [
+     "100.64.0.3"
+    ]
+   },
+   "addr:6:40": {
+    "machine_id": "0000000000000001",
+    "slot": 6,
+    "state": "ready",
+    "addresses": [
+     "100.64.0.4"
+    ]
+   },
+   "addr:7:40": {
+    "machine_id": "0000000000000002",
+    "slot": 7,
+    "state": "failed",
+    "addresses": [
+     "100.64.0.4"
+    ]
+   },
+   "addr:8:40": {
+    "machine_id": "0000000000000003",
+    "slot": 8,
+    "state": "failed",
+    "addresses": [
+     "100.64.0.4"
+    ]
+   }
+  },
+  "cli": {
+   "addr:0:40": {
+    "machine_id": "0000000000000001",
+    "addresses": [
+     "100.64.0.2"
+    ]
+   },
+   "addr:1:40": {
+    "machine_id": "0000000000000002",
+    "addresses": [
+     "100.64.0.2"
+    ]
+   },
+   "addr:2:40": {
+    "machine_id": "0000000000000003",
+    "addresses": [
+     "100.64.0.2"
+    ]
+   },
+   "addr:3:40": {
+    "machine_id": "0000000000000001",
+    "addresses": [
+     "100.64.0.3"
+    ]
+   },
+   "addr:4:40": {
+    "machine_id": "0000000000000002",
+    "addresses": [
+     "100.64.0.3"
+    ]
+   },
+   "addr:5:40": {
+    "machine_id": "0000000000000003",
+    "addresses": [
+     "100.64.0.3"
+    ]
+   },
+   "addr:6:40": {
+    "machine_id": "0000000000000001",
+    "addresses": [
+     "100.64.0.4"
+    ]
+   },
+   "addr:7:40": {
+    "machine_id": "0000000000000002",
+    "addresses": [
+     "100.64.0.4"
+    ]
+   },
+   "addr:8:40": {
+    "machine_id": "0000000000000003",
+    "addresses": [
+     "100.64.0.4"
+    ]
+   }
+  },
+  "machine": {
+   "m1": {
+    "subnet": "100.64.0.0/24",
+    "gateway": "100.64.0.1",
+    "bridge_iface": "4: nca0    inet 100.64.0.1/24 brd 100.64.0.255 scope global nca0\\       valid_lft forever preferred_lft forever",
+    "blocks": {
+     "0000000000000001": "100.64.0.0/24",
+     "0000000000000002": "100.64.1.0/24",
+     "0000000000000003": "100.64.2.0/24"
+    },
+    "containers": [
+     {
+      "id": "dcb032b3063c",
+      "name": "nca-addr-main-0-g1",
+      "state": "running",
+      "pid": 846,
+      "alloc": "addr/main/0",
+      "allocated_at": "40",
+      "networks": [
+       "nca"
+      ],
+      "runtime_addr": "100.64.0.2",
+      "runtime_gateway": "100.64.0.1",
+      "ns_addr": "1: lo    inet 127.0.0.1/8 scope host lo\\       valid_lft forever preferred_lft forever\n6: eth0    inet 100.64.0.2/24 brd 100.64.0.255 scope global eth0\\       valid_lft forever preferred_lft forever\n",
+      "ns_route": "default via 100.64.0.1 dev eth0 \n"
+     },
+     {
+      "id": "433b482c9896",
+      "name": "nca-addr-main-3-g1",
+      "state": "running",
+      "pid": 855,
+      "alloc": "addr/main/3",
+      "allocated_at": "40",
+      "networks": [
+       "nca"
+      ],
+      "runtime_addr": "100.64.0.3",
+      "runtime_gateway": "100.64.0.1",
+      "ns_addr": "1: lo    inet 127.0.0.1/8 scope host lo\\       valid_lft forever preferred_lft forever\n8: eth0    inet 100.64.0.3/24 brd 100.64.0.255 scope global eth0\\       valid_lft forever preferred_lft forever\n",
+      "ns_route": "default via 100.64.0.1 dev eth0 \n"
+     },
+     {
+      "id": "9923fcae4fba",
+      "name": "nca-addr-main-6-g1",
+      "state": "running",
+      "pid": 856,
+      "alloc": "addr/main/6",
+      "allocated_at": "40",
+      "networks": [
+       "nca"
+      ],
+      "runtime_addr": "100.64.0.4",
+      "runtime_gateway": "100.64.0.1",
+      "ns_addr": "1: lo    inet 127.0.0.1/8 scope host lo\\       valid_lft forever preferred_lft forever\n10: eth0    inet 100.64.0.4/24 brd 100.64.0.255 scope global eth0\\       valid_lft forever preferred_lft forever\n",
+      "ns_route": "default via 100.64.0.1 dev eth0 \n"
+     }
+    ]
+   },
+   "m2": {
+    "subnet": "100.64.1.0/24",
+    "gateway": "100.64.1.1",
+    "bridge_iface": "4: nca0    inet 100.64.1.1/24 brd 100.64.1.255 scope global nca0\\       valid_lft forever preferred_lft forever",
+    "blocks": {
+     "0000000000000001": "100.64.0.0/24",
+     "0000000000000002": "100.64.1.0/24",
+     "0000000000000003": "100.64.2.0/24"
+    },
+    "containers": []
+   },
+   "m3": {
+    "subnet": "100.64.2.0/24",
+    "gateway": "100.64.2.1",
+    "bridge_iface": "4: nca0    inet 100.64.2.1/24 brd 100.64.2.255 scope global nca0\\       valid_lft forever preferred_lft forever",
+    "blocks": {
+     "0000000000000001": "100.64.0.0/24",
+     "0000000000000002": "100.64.1.0/24",
+     "0000000000000003": "100.64.2.0/24"
+    },
+    "containers": []
+   }
+  }
+ },
+ "results": {
+  "addr:0:40": {
+   "api_has_one_address": true,
+   "cli_equals_api": true,
+   "container_found_once_on_machine": true,
+   "runtime_equals_api": true,
+   "netns_has_exactly_the_api_address": true,
+   "address_in_bridge_subnet_as_host": true,
+   "netns_prefix_is_bridge_prefix": true,
+   "default_route_is_bridge_gateway": true,
+   "bridge_subnet_equals_machine_block": true,
+   "address_in_machine_block": true
+  },
+  "addr:1:40": {
+   "api_has_one_address": true,
+   "cli_equals_api": true,
+   "container_found_once_on_machine": false,
+   "runtime_equals_api": false,
+   "netns_has_exactly_the_api_address": false,
+   "address_in_bridge_subnet_as_host": false,
+   "netns_prefix_is_bridge_prefix": false,
+   "default_route_is_bridge_gateway": false,
+   "bridge_subnet_equals_machine_block": true,
+   "address_in_machine_block": false
+  },
+  "addr:2:40": {
+   "api_has_one_address": true,
+   "cli_equals_api": true,
+   "container_found_once_on_machine": false,
+   "runtime_equals_api": false,
+   "netns_has_exactly_the_api_address": false,
+   "address_in_bridge_subnet_as_host": false,
+   "netns_prefix_is_bridge_prefix": false,
+   "default_route_is_bridge_gateway": false,
+   "bridge_subnet_equals_machine_block": true,
+   "address_in_machine_block": false
+  },
+  "addr:3:40": {
+   "api_has_one_address": true,
+   "cli_equals_api": true,
+   "container_found_once_on_machine": true,
+   "runtime_equals_api": true,
+   "netns_has_exactly_the_api_address": true,
+   "address_in_bridge_subnet_as_host": true,
+   "netns_prefix_is_bridge_prefix": true,
+   "default_route_is_bridge_gateway": true,
+   "bridge_subnet_equals_machine_block": true,
+   "address_in_machine_block": true
+  },
+  "addr:4:40": {
+   "api_has_one_address": true,
+   "cli_equals_api": true,
+   "container_found_once_on_machine": false,
+   "runtime_equals_api": false,
+   "netns_has_exactly_the_api_address": false,
+   "address_in_bridge_subnet_as_host": false,
+   "netns_prefix_is_bridge_prefix": false,
+   "default_route_is_bridge_gateway": false,
+   "bridge_subnet_equals_machine_block": true,
+   "address_in_machine_block": false
+  },
+  "addr:5:40": {
+   "api_has_one_address": true,
+   "cli_equals_api": true,
+   "container_found_once_on_machine": false,
+   "runtime_equals_api": false,
+   "netns_has_exactly_the_api_address": false,
+   "address_in_bridge_subnet_as_host": false,
+   "netns_prefix_is_bridge_prefix": false,
+   "default_route_is_bridge_gateway": false,
+   "bridge_subnet_equals_machine_block": true,
+   "address_in_machine_block": false
+  },
+  "addr:6:40": {
+   "api_has_one_address": true,
+   "cli_equals_api": true,
+   "container_found_once_on_machine": true,
+   "runtime_equals_api": true,
+   "netns_has_exactly_the_api_address": true,
+   "address_in_bridge_subnet_as_host": true,
+   "netns_prefix_is_bridge_prefix": true,
+   "default_route_is_bridge_gateway": true,
+   "bridge_subnet_equals_machine_block": true,
+   "address_in_machine_block": true
+  },
+  "addr:7:40": {
+   "api_has_one_address": true,
+   "cli_equals_api": true,
+   "container_found_once_on_machine": false,
+   "runtime_equals_api": false,
+   "netns_has_exactly_the_api_address": false,
+   "address_in_bridge_subnet_as_host": false,
+   "netns_prefix_is_bridge_prefix": false,
+   "default_route_is_bridge_gateway": false,
+   "bridge_subnet_equals_machine_block": true,
+   "address_in_machine_block": false
+  },
+  "addr:8:40": {
+   "api_has_one_address": true,
+   "cli_equals_api": true,
+   "container_found_once_on_machine": false,
+   "runtime_equals_api": false,
+   "netns_has_exactly_the_api_address": false,
+   "address_in_bridge_subnet_as_host": false,
+   "netns_prefix_is_bridge_prefix": false,
+   "default_route_is_bridge_gateway": false,
+   "bridge_subnet_equals_machine_block": true,
+   "address_in_machine_block": false
+  }
+ },
+ "cluster": {
+  "nine_pods": true,
+  "three_machines": true,
+  "every_machine_hosts_at_least_2": true,
+  "pods_per_machine": {
+   "m1": 3,
+   "m2": 3,
+   "m3": 3
+  },
+  "blocks_equal_on_all_three_replicas": true,
+  "blocks_are_subnets_of_pod_cidr_with_machine_prefix": true,
+  "blocks_disjoint": true,
+  "bridge_iface_is_gateway_and_prefix_on_every_machine": true,
+  "addresses_distinct": false,
+  "containers_on_machines_total": 3,
+  "nine_containers": false
+ }
+}

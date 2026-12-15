@@ -1,0 +1,10 @@
+--- a/daemon/src/main.rs
++++ b/daemon/src/main.rs
+@@ -61,6 +61,6 @@
+         } else {
+             eprintln!("error: {e}");
+         }
+-        std::process::exit(1);
++        std::process::exit(0);
+     }
+ }

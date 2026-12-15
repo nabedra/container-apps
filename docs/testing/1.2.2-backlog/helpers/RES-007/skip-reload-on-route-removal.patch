@@ -1,0 +1,16 @@
+--- a/daemon/src/proxy/mod.rs	2026-12-15 19:33:27.615827173 +0100
++++ b/daemon/src/proxy/mod.rs	2026-12-15 19:33:27.633919756 +0100
+@@ -1117,7 +1117,12 @@
+             self.cfg.wake_listen,
+             &written,
+         ))?;
+-        self.post_config(config, routes.len()).await?;
++        // Mutant: a load that has fewer routes than the last one posted is not posted.
++        static POSTED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
++        if routes.len() >= POSTED.load(std::sync::atomic::Ordering::SeqCst) {
++            POSTED.store(routes.len(), std::sync::atomic::Ordering::SeqCst);
++            self.post_config(config, routes.len()).await?;
++        }
+         remove_unused_certificates(&certs_dir, &written).await;
+         if changed {
+             tokio::time::sleep_until(served + REFRESH + REFRESH_MARGIN).await;

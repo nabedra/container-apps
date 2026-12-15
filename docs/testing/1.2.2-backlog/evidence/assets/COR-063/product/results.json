@@ -1,0 +1,5559 @@
+{
+ "apps": {
+  "ex1": {
+   "containers": [
+    "c9a5e9aa1a25"
+   ],
+   "log_files": [
+    "2968692 /var/lib/docker/containers/c9a5e9aa1a252d32d89667ba279b91fc88f6c2c0afecf6ed80e2bab802b2c60d/c9a5e9aa1a252d32d89667ba279b91fc88f6c2c0afecf6ed80e2bab802b2c60d-json.log",
+    "10000019 /var/lib/docker/containers/c9a5e9aa1a252d32d89667ba279b91fc88f6c2c0afecf6ed80e2bab802b2c60d/c9a5e9aa1a252d32d89667ba279b91fc88f6c2c0afecf6ed80e2bab802b2c60d-json.log.1"
+   ],
+   "new_generation_read": {
+    "lines": 65536,
+    "malformed": 0,
+    "pod": "ex1:0:161",
+    "segments": [
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex1 R01 bce85917 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex1 R01 bce85917 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 1,
+      "sha256": "0498806b427ba31402580cd9e6c29d8f12bfeb0eefbed7fd7638023384f76503",
+      "token": "bce85917"
+     },
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex1 R02 778f8020 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex1 R02 778f8020 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 2,
+      "sha256": "6bdbf5c8a0abd994dca8ee1c8ada0bf6a901ded9b866399e805ac3acd617fb90",
+      "token": "778f8020"
+     },
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex1 R03 9bd3d799 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex1 R03 9bd3d799 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 3,
+      "sha256": "29527cdb774e0a3df79a787a27ea434c6785f45990ab902c4a226f6dd1ef57d8",
+      "token": "9bd3d799"
+     },
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex1 R04 6b3af04f L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex1 R04 6b3af04f L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 4,
+      "sha256": "b8cb156b60383bc4116e62cbb00a815b02a96f6e2688a9a84f9cfcc88b2d1f93",
+      "token": "6b3af04f"
+     }
+    ]
+   },
+   "pod_ids": [
+    "ex1:0:57",
+    "ex1:0:57"
+   ],
+   "reads": {
+    "m1/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 65536,
+     "malformed": 0,
+     "older_bytes": 4194304,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      },
+      "2": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "seconds": 2.79,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex1 R01 19119c47 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex1 R01 19119c47 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "877bbf9076a7cc5632e4dd6117d9d4350f34e80abc1ea9f160e5027d36421f64",
+       "token": "19119c47"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex1 R02 6b492db6 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex1 R02 6b492db6 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "43f8480e8bb6138fab69a94cd56cfe387a9b543b6907faf1e39df3103105dcaa",
+       "token": "6b492db6"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex1 R03 3f8b4301 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex1 R03 3f8b4301 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "683267e3721e3ff34835cb62b9b7d1b18985313ee9a12ac7656067977e61c781",
+       "token": "3f8b4301"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex1 R04 11a73915 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex1 R04 11a73915 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "84002fc50158e397dd5d39f8215cd85753d4f4fdc7692d576b7a59f26f5377da",
+       "token": "11a73915"
+      }
+     ],
+     "stream_sha256": "cd6be0c694c1135d7ea730f2ee9491d81e7836182cbd51ffe48581b159b2f63b",
+     "timestamps_non_decreasing": true
+    },
+    "m1/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      3,
+      4
+     ],
+     "seconds": 1.29,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "ex1 R03 3f8b4301 L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex1 R03 3f8b4301 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "10a060bba0b3acb7c5f7e2ba630fe907fb69cd19b570e721974e9d132d11a984",
+       "token": "3f8b4301"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex1 R04 11a73915 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex1 R04 11a73915 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "84002fc50158e397dd5d39f8215cd85753d4f4fdc7692d576b7a59f26f5377da",
+       "token": "11a73915"
+      }
+     ],
+     "stream_sha256": "2d466f9bee3a15e3ff12cc47aea582d89b5b9cd89fedb818695a1e6341eb41e9",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    },
+    "m4/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 65536,
+     "malformed": 0,
+     "older_bytes": 4194304,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      },
+      "2": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "seconds": 3.09,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex1 R01 19119c47 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex1 R01 19119c47 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "877bbf9076a7cc5632e4dd6117d9d4350f34e80abc1ea9f160e5027d36421f64",
+       "token": "19119c47"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex1 R02 6b492db6 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex1 R02 6b492db6 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "43f8480e8bb6138fab69a94cd56cfe387a9b543b6907faf1e39df3103105dcaa",
+       "token": "6b492db6"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex1 R03 3f8b4301 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex1 R03 3f8b4301 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "683267e3721e3ff34835cb62b9b7d1b18985313ee9a12ac7656067977e61c781",
+       "token": "3f8b4301"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex1 R04 11a73915 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex1 R04 11a73915 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "84002fc50158e397dd5d39f8215cd85753d4f4fdc7692d576b7a59f26f5377da",
+       "token": "11a73915"
+      }
+     ],
+     "stream_sha256": "cd6be0c694c1135d7ea730f2ee9491d81e7836182cbd51ffe48581b159b2f63b",
+     "timestamps_non_decreasing": true
+    },
+    "m4/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      3,
+      4
+     ],
+     "seconds": 1.48,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "ex1 R03 3f8b4301 L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex1 R03 3f8b4301 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "10a060bba0b3acb7c5f7e2ba630fe907fb69cd19b570e721974e9d132d11a984",
+       "token": "3f8b4301"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex1 R04 11a73915 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex1 R04 11a73915 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "84002fc50158e397dd5d39f8215cd85753d4f4fdc7692d576b7a59f26f5377da",
+       "token": "11a73915"
+      }
+     ],
+     "stream_sha256": "2d466f9bee3a15e3ff12cc47aea582d89b5b9cd89fedb818695a1e6341eb41e9",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    }
+   },
+   "removed": {
+    "last_line_before": "ex1 R04 6b3af04f L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "pod": "ex1:0:161",
+    "readable_for_s": null,
+    "refused": {
+     "after_s": 0.0,
+     "error": "NotFoundError",
+     "message": "not_found: app \"ex1\" not found (request req_d0887fa6180249b99f4519240c8a0e25)",
+     "ok": false
+    }
+   },
+   "replaced": {
+    "before_deploy": {
+     "last": "ex1 R04 11a73915 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "lines": 1,
+     "ok": true
+    },
+    "new_pods": [
+     "ex1:0:161",
+     "ex1:0:57"
+    ],
+    "old_pod": "ex1:0:57",
+    "readable_for_s": 239.6,
+    "refused": null
+   },
+   "restart_counts": [
+    0
+   ],
+   "runs": 4,
+   "starts": {
+    "runs": 4,
+    "started_at_seen": {
+     "2026-12-15T18:19:29.988546884Z": {
+      "after_s": 7.7,
+      "container": "c9a5e9aa1a25",
+      "run": null
+     },
+     "2026-12-15T18:19:37.420445109Z": {
+      "after_s": 15.0,
+      "container": "c9a5e9aa1a25",
+      "run": null
+     },
+     "2026-12-15T18:19:45.366000325Z": {
+      "after_s": 21.8,
+      "container": "c9a5e9aa1a25",
+      "run": 4
+     }
+    }
+   }
+  },
+  "ex2": {
+   "containers": [
+    "d9d4be0828aa"
+   ],
+   "log_files": [
+    "2968801 /var/lib/docker/containers/d9d4be0828aac8560b3c7236d5a5b5c9813b514eb082725820bc7081ad02b1e8/d9d4be0828aac8560b3c7236d5a5b5c9813b514eb082725820bc7081ad02b1e8-json.log",
+    "10000036 /var/lib/docker/containers/d9d4be0828aac8560b3c7236d5a5b5c9813b514eb082725820bc7081ad02b1e8/d9d4be0828aac8560b3c7236d5a5b5c9813b514eb082725820bc7081ad02b1e8-json.log.1"
+   ],
+   "new_generation_read": {
+    "lines": 65536,
+    "malformed": 0,
+    "pod": "ex2:0:161",
+    "segments": [
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex2 R01 98832101 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex2 R01 98832101 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 1,
+      "sha256": "ed1fc9a87320bfef94d8244d96c229dcfa3595c64c7a5e2b62493935a591c8c4",
+      "token": "98832101"
+     },
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex2 R02 15e425e4 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex2 R02 15e425e4 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 2,
+      "sha256": "146032ab2257db0943d661f386f3578a745be32b9e0af62f178388a51f645e5d",
+      "token": "15e425e4"
+     },
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex2 R03 cbc92646 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex2 R03 cbc92646 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 3,
+      "sha256": "327e5399018e8694f348d21b6297e5183b94822aaa9fb9842bb9c7238b9a89a9",
+      "token": "cbc92646"
+     },
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex2 R04 3f3b15db L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex2 R04 3f3b15db L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 4,
+      "sha256": "7cbb273ab9482252ae9572b8c67868de1635789861c46edeea42134925f29b76",
+      "token": "3f3b15db"
+     }
+    ]
+   },
+   "pod_ids": [
+    "ex2:0:57",
+    "ex2:0:57"
+   ],
+   "reads": {
+    "m1/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 65536,
+     "malformed": 0,
+     "older_bytes": 4194304,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      },
+      "2": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "seconds": 3.05,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex2 R01 fae3085c L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex2 R01 fae3085c L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "c91eca9ca5c0970707d4b2730ef796d497935e4b889fcc46e2a67ac6b6d9268a",
+       "token": "fae3085c"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex2 R02 c6322556 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex2 R02 c6322556 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "80867f6d4fc0df9f335c8d7db338b469320eca7a782910d0a124df47606f7f17",
+       "token": "c6322556"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex2 R03 420a936c L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex2 R03 420a936c L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "a6f6d478b3e5f8031c58b74865fb07ac81162a493c52c3b09b663cf0a3eff8ba",
+       "token": "420a936c"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex2 R04 834daa89 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex2 R04 834daa89 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "bd09ff6729b4110c1c67ed4136d7f2fc251adfc9a8d04452d6b5621f2ad4bda7",
+       "token": "834daa89"
+      }
+     ],
+     "stream_sha256": "4aa8b33b374832a1888d81388c8917e931e0a1e3a55bcdab8167108bbf2dd768",
+     "timestamps_non_decreasing": true
+    },
+    "m1/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      3,
+      4
+     ],
+     "seconds": 1.37,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "ex2 R03 420a936c L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex2 R03 420a936c L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "e6c0c56781b9852522b2c3cdd64b9345d1ee9ad84542d58315cc9fab239c5992",
+       "token": "420a936c"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex2 R04 834daa89 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex2 R04 834daa89 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "bd09ff6729b4110c1c67ed4136d7f2fc251adfc9a8d04452d6b5621f2ad4bda7",
+       "token": "834daa89"
+      }
+     ],
+     "stream_sha256": "8dccf562367b378e280576bba2dc399e94fe3d020149a0ab462ac62a932a5a59",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    },
+    "m4/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 65536,
+     "malformed": 0,
+     "older_bytes": 4194304,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      },
+      "2": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "seconds": 3.0,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex2 R01 fae3085c L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex2 R01 fae3085c L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "c91eca9ca5c0970707d4b2730ef796d497935e4b889fcc46e2a67ac6b6d9268a",
+       "token": "fae3085c"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex2 R02 c6322556 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex2 R02 c6322556 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "80867f6d4fc0df9f335c8d7db338b469320eca7a782910d0a124df47606f7f17",
+       "token": "c6322556"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex2 R03 420a936c L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex2 R03 420a936c L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "a6f6d478b3e5f8031c58b74865fb07ac81162a493c52c3b09b663cf0a3eff8ba",
+       "token": "420a936c"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex2 R04 834daa89 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex2 R04 834daa89 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "bd09ff6729b4110c1c67ed4136d7f2fc251adfc9a8d04452d6b5621f2ad4bda7",
+       "token": "834daa89"
+      }
+     ],
+     "stream_sha256": "4aa8b33b374832a1888d81388c8917e931e0a1e3a55bcdab8167108bbf2dd768",
+     "timestamps_non_decreasing": true
+    },
+    "m4/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      3,
+      4
+     ],
+     "seconds": 1.48,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "ex2 R03 420a936c L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex2 R03 420a936c L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "e6c0c56781b9852522b2c3cdd64b9345d1ee9ad84542d58315cc9fab239c5992",
+       "token": "420a936c"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex2 R04 834daa89 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex2 R04 834daa89 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "bd09ff6729b4110c1c67ed4136d7f2fc251adfc9a8d04452d6b5621f2ad4bda7",
+       "token": "834daa89"
+      }
+     ],
+     "stream_sha256": "8dccf562367b378e280576bba2dc399e94fe3d020149a0ab462ac62a932a5a59",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    }
+   },
+   "removed": {
+    "last_line_before": "ex2 R04 3f3b15db L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "pod": "ex2:0:161",
+    "readable_for_s": null,
+    "refused": {
+     "after_s": 0.0,
+     "error": "NotFoundError",
+     "message": "not_found: app \"ex2\" not found (request req_55c1295298b240f1af29a545d26fa091)",
+     "ok": false
+    }
+   },
+   "replaced": {
+    "before_deploy": {
+     "last": "ex2 R04 834daa89 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "lines": 1,
+     "ok": true
+    },
+    "new_pods": [
+     "ex2:0:161",
+     "ex2:0:57"
+    ],
+    "old_pod": "ex2:0:57",
+    "readable_for_s": 239.6,
+    "refused": null
+   },
+   "restart_counts": [
+    0
+   ],
+   "runs": 4,
+   "starts": {
+    "runs": 4,
+    "started_at_seen": {
+     "2026-12-15T18:19:30.430399112Z": {
+      "after_s": 7.7,
+      "container": "d9d4be0828aa",
+      "run": null
+     },
+     "2026-12-15T18:19:37.882258081Z": {
+      "after_s": 15.0,
+      "container": "d9d4be0828aa",
+      "run": null
+     },
+     "2026-12-15T18:19:46.806835572Z": {
+      "after_s": 21.8,
+      "container": "d9d4be0828aa",
+      "run": 4
+     }
+    }
+   }
+  },
+  "ex3": {
+   "containers": [
+    "cd617b5af2b4"
+   ],
+   "log_files": [
+    "2968684 /var/lib/docker/containers/cd617b5af2b45897c113036cd2a73f08958e891030756145d38680f293229efe/cd617b5af2b45897c113036cd2a73f08958e891030756145d38680f293229efe-json.log",
+    "10000015 /var/lib/docker/containers/cd617b5af2b45897c113036cd2a73f08958e891030756145d38680f293229efe/cd617b5af2b45897c113036cd2a73f08958e891030756145d38680f293229efe-json.log.1"
+   ],
+   "new_generation_read": {
+    "lines": 65536,
+    "malformed": 0,
+    "pod": "ex3:0:161",
+    "segments": [
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex3 R01 cfc0ad27 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex3 R01 cfc0ad27 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 1,
+      "sha256": "3cadaf1570ab7cac82eb213394904a28cf69e2593adb9911d07ee31b43d4f3ae",
+      "token": "cfc0ad27"
+     },
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex3 R02 61c7c508 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex3 R02 61c7c508 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 2,
+      "sha256": "17597ccc7afc9b6040e6af25c6a163927f0b4f79b14bf113a42c100096631eaf",
+      "token": "61c7c508"
+     },
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex3 R03 a3e84d79 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex3 R03 a3e84d79 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 3,
+      "sha256": "c790fc3fe64ba09285fc4b719d7daeb00a2cf92abf0986e6dcb3aa7cb30bd3aa",
+      "token": "a3e84d79"
+     },
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex3 R04 de0eac0a L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex3 R04 de0eac0a L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 4,
+      "sha256": "f32661bb1bc63f48ed0ce592521f3f710ef62f8d8e1b5850a935f1dd09fe1e6d",
+      "token": "de0eac0a"
+     }
+    ]
+   },
+   "pod_ids": [
+    "ex3:0:57",
+    "ex3:0:57"
+   ],
+   "reads": {
+    "m1/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 65536,
+     "malformed": 0,
+     "older_bytes": 4194304,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      },
+      "2": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "seconds": 2.98,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex3 R01 ed9ab4e9 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex3 R01 ed9ab4e9 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "8700f843efe4e6525dd05b8019ac2338d0768326ddca8823d96899f64f2837d3",
+       "token": "ed9ab4e9"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex3 R02 84d71b9c L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex3 R02 84d71b9c L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "915a1cec1130f12459b8cb562357588f82d47a9f467034aac32d1d40216fbcc3",
+       "token": "84d71b9c"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex3 R03 416fbfa5 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex3 R03 416fbfa5 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "c2ca1814f46175e0ccbe9bae8c5230fd41dd8dd3e63c9d2c6e1c7d0d62f260e0",
+       "token": "416fbfa5"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex3 R04 9ed0151b L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex3 R04 9ed0151b L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "0ae94b73ae15ddab4730f8360fee8a0eb4427baefb2554dbacf9b09c132a8320",
+       "token": "9ed0151b"
+      }
+     ],
+     "stream_sha256": "f4331fc42ca844c649eef987307898ce23ca0757e7bb425f6dea150509559936",
+     "timestamps_non_decreasing": true
+    },
+    "m1/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      3,
+      4
+     ],
+     "seconds": 1.49,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "ex3 R03 416fbfa5 L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex3 R03 416fbfa5 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "67757e1e01d88ff1db1224d3ad4d56a18a61a428750bba80797f67205b5e2a54",
+       "token": "416fbfa5"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex3 R04 9ed0151b L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex3 R04 9ed0151b L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "0ae94b73ae15ddab4730f8360fee8a0eb4427baefb2554dbacf9b09c132a8320",
+       "token": "9ed0151b"
+      }
+     ],
+     "stream_sha256": "e83b8c9d6799d473d4af5f17357b560db63aa9dd7702aea18fbf49fbddc79095",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    },
+    "m4/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 65536,
+     "malformed": 0,
+     "older_bytes": 4194304,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      },
+      "2": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "seconds": 3.12,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex3 R01 ed9ab4e9 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex3 R01 ed9ab4e9 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "8700f843efe4e6525dd05b8019ac2338d0768326ddca8823d96899f64f2837d3",
+       "token": "ed9ab4e9"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex3 R02 84d71b9c L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex3 R02 84d71b9c L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "915a1cec1130f12459b8cb562357588f82d47a9f467034aac32d1d40216fbcc3",
+       "token": "84d71b9c"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex3 R03 416fbfa5 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex3 R03 416fbfa5 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "c2ca1814f46175e0ccbe9bae8c5230fd41dd8dd3e63c9d2c6e1c7d0d62f260e0",
+       "token": "416fbfa5"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex3 R04 9ed0151b L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex3 R04 9ed0151b L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "0ae94b73ae15ddab4730f8360fee8a0eb4427baefb2554dbacf9b09c132a8320",
+       "token": "9ed0151b"
+      }
+     ],
+     "stream_sha256": "f4331fc42ca844c649eef987307898ce23ca0757e7bb425f6dea150509559936",
+     "timestamps_non_decreasing": true
+    },
+    "m4/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      3,
+      4
+     ],
+     "seconds": 1.47,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "ex3 R03 416fbfa5 L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex3 R03 416fbfa5 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "67757e1e01d88ff1db1224d3ad4d56a18a61a428750bba80797f67205b5e2a54",
+       "token": "416fbfa5"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex3 R04 9ed0151b L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex3 R04 9ed0151b L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "0ae94b73ae15ddab4730f8360fee8a0eb4427baefb2554dbacf9b09c132a8320",
+       "token": "9ed0151b"
+      }
+     ],
+     "stream_sha256": "e83b8c9d6799d473d4af5f17357b560db63aa9dd7702aea18fbf49fbddc79095",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    }
+   },
+   "removed": {
+    "last_line_before": "ex3 R04 de0eac0a L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "pod": "ex3:0:161",
+    "readable_for_s": null,
+    "refused": {
+     "after_s": 0.0,
+     "error": "NotFoundError",
+     "message": "not_found: app \"ex3\" not found (request req_9567b9bc108a4cc9b13ec9e965f3f233)",
+     "ok": false
+    }
+   },
+   "replaced": {
+    "before_deploy": {
+     "last": "ex3 R04 9ed0151b L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "lines": 1,
+     "ok": true
+    },
+    "new_pods": [
+     "ex3:0:161"
+    ],
+    "old_pod": "ex3:0:57",
+    "readable_for_s": 23.8,
+    "refused": {
+     "after_s": 24.8,
+     "error": "NotFoundError",
+     "message": "not_found: pod \"ex3:0:57\" is not a pod of app \"ex3\" (request req_628a6a53adcd4077aaa97d0538e2a8e9)",
+     "ok": false
+    }
+   },
+   "restart_counts": [
+    0
+   ],
+   "runs": 4,
+   "starts": {
+    "runs": 4,
+    "started_at_seen": {
+     "2026-12-15T18:19:29.949835722Z": {
+      "after_s": 7.7,
+      "container": "cd617b5af2b4",
+      "run": null
+     },
+     "2026-12-15T18:19:38.535324941Z": {
+      "after_s": 15.0,
+      "container": "cd617b5af2b4",
+      "run": null
+     },
+     "2026-12-15T18:19:43.05437299Z": {
+      "after_s": 21.8,
+      "container": "cd617b5af2b4",
+      "run": null
+     },
+     "2026-12-15T18:19:47.383286984Z": {
+      "after_s": 29.2,
+      "container": "cd617b5af2b4",
+      "run": 4
+     }
+    }
+   }
+  },
+  "ex4": {
+   "containers": [
+    "4691a8bad2c6"
+   ],
+   "log_files": [
+    "2968732 /var/lib/docker/containers/4691a8bad2c64f0289e968a67a2c154c3ed07bca9525a5c7ecb2828cb2433524/4691a8bad2c64f0289e968a67a2c154c3ed07bca9525a5c7ecb2828cb2433524-json.log",
+    "10000051 /var/lib/docker/containers/4691a8bad2c64f0289e968a67a2c154c3ed07bca9525a5c7ecb2828cb2433524/4691a8bad2c64f0289e968a67a2c154c3ed07bca9525a5c7ecb2828cb2433524-json.log.1"
+   ],
+   "new_generation_read": {
+    "lines": 65536,
+    "malformed": 0,
+    "pod": "ex4:0:161",
+    "segments": [
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex4 R01 de284358 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex4 R01 de284358 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 1,
+      "sha256": "3266f55038d74e855c85ceb8949dbf31359a314ac6659df61beaf5325357c0d9",
+      "token": "de284358"
+     },
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex4 R02 3b549991 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex4 R02 3b549991 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 2,
+      "sha256": "62ece6306e7be94924fb3820250ec99abad635655500886f8094f05d3dd55180",
+      "token": "3b549991"
+     },
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex4 R03 5f84ee7b L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex4 R03 5f84ee7b L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 3,
+      "sha256": "068c70db0afb8a72b083c0dfc9d9cce13e07c2dc9a8cfb67ef70432dcfbcd8e5",
+      "token": "5f84ee7b"
+     },
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex4 R04 43e8afd2 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex4 R04 43e8afd2 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 4,
+      "sha256": "e8421bcb44bee2fca30ef7096eacab538743ea6b817f915e10888e3acc9f0484",
+      "token": "43e8afd2"
+     }
+    ]
+   },
+   "pod_ids": [
+    "ex4:0:57",
+    "ex4:0:57"
+   ],
+   "reads": {
+    "m1/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 65536,
+     "malformed": 0,
+     "older_bytes": 4194304,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      },
+      "2": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "seconds": 3.04,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex4 R01 671a0f5e L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex4 R01 671a0f5e L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "af5da1e87c627d7663a13ba0d97103fc24a49366578c9f2dd10c4294026b6831",
+       "token": "671a0f5e"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex4 R02 a89308a2 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex4 R02 a89308a2 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "d2584f4435ecbcf91b79d164393a46b95661071631172672766f4f2a79d8fabd",
+       "token": "a89308a2"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex4 R03 3572280c L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex4 R03 3572280c L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "6d52363043fd56cf7f0f66b1702b7f9a2efb2fd601fb2e5bb52c2f709188491d",
+       "token": "3572280c"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex4 R04 cac302da L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex4 R04 cac302da L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "6ab48b4f91f059586ec67daa8cf6e776a6b1549d15e081e9d03ff5060e707a39",
+       "token": "cac302da"
+      }
+     ],
+     "stream_sha256": "d96275a8bb00621a359bad29f42d2ea2234c3f595990e0986e2da5147d4eb61b",
+     "timestamps_non_decreasing": true
+    },
+    "m1/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      3,
+      4
+     ],
+     "seconds": 1.39,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "ex4 R03 3572280c L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex4 R03 3572280c L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "d3dec7d4c5438dd1afe680d8f518d6067fb9e2675e456cd1244b10a75035d0db",
+       "token": "3572280c"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex4 R04 cac302da L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex4 R04 cac302da L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "6ab48b4f91f059586ec67daa8cf6e776a6b1549d15e081e9d03ff5060e707a39",
+       "token": "cac302da"
+      }
+     ],
+     "stream_sha256": "83a43d0fdd84b09e2c0d8259c9841d39cc9383ce061cc36516df75f09344bc32",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    },
+    "m4/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 65536,
+     "malformed": 0,
+     "older_bytes": 4194304,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      },
+      "2": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "seconds": 3.0,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex4 R01 671a0f5e L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex4 R01 671a0f5e L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "af5da1e87c627d7663a13ba0d97103fc24a49366578c9f2dd10c4294026b6831",
+       "token": "671a0f5e"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex4 R02 a89308a2 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex4 R02 a89308a2 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "d2584f4435ecbcf91b79d164393a46b95661071631172672766f4f2a79d8fabd",
+       "token": "a89308a2"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex4 R03 3572280c L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex4 R03 3572280c L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "6d52363043fd56cf7f0f66b1702b7f9a2efb2fd601fb2e5bb52c2f709188491d",
+       "token": "3572280c"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex4 R04 cac302da L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex4 R04 cac302da L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "6ab48b4f91f059586ec67daa8cf6e776a6b1549d15e081e9d03ff5060e707a39",
+       "token": "cac302da"
+      }
+     ],
+     "stream_sha256": "d96275a8bb00621a359bad29f42d2ea2234c3f595990e0986e2da5147d4eb61b",
+     "timestamps_non_decreasing": true
+    },
+    "m4/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      3,
+      4
+     ],
+     "seconds": 1.42,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "ex4 R03 3572280c L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex4 R03 3572280c L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "d3dec7d4c5438dd1afe680d8f518d6067fb9e2675e456cd1244b10a75035d0db",
+       "token": "3572280c"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex4 R04 cac302da L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex4 R04 cac302da L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "6ab48b4f91f059586ec67daa8cf6e776a6b1549d15e081e9d03ff5060e707a39",
+       "token": "cac302da"
+      }
+     ],
+     "stream_sha256": "83a43d0fdd84b09e2c0d8259c9841d39cc9383ce061cc36516df75f09344bc32",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    }
+   },
+   "removed": {
+    "last_line_before": "ex4 R04 43e8afd2 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "pod": "ex4:0:161",
+    "readable_for_s": null,
+    "refused": {
+     "after_s": 0.0,
+     "error": "NotFoundError",
+     "message": "not_found: app \"ex4\" not found (request req_8fea5a44433444cf8d8280980b46abb2)",
+     "ok": false
+    }
+   },
+   "replaced": {
+    "before_deploy": {
+     "last": "ex4 R04 cac302da L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "lines": 1,
+     "ok": true
+    },
+    "new_pods": [
+     "ex4:0:161"
+    ],
+    "old_pod": "ex4:0:57",
+    "readable_for_s": 24.8,
+    "refused": {
+     "after_s": 25.9,
+     "error": "NotFoundError",
+     "message": "not_found: pod \"ex4:0:57\" is not a pod of app \"ex4\" (request req_7ab3de8f76034e6aa14c7c3161700040)",
+     "ok": false
+    }
+   },
+   "restart_counts": [
+    0
+   ],
+   "runs": 4,
+   "starts": {
+    "runs": 4,
+    "started_at_seen": {
+     "2026-12-15T18:19:30.299386019Z": {
+      "after_s": 7.7,
+      "container": "4691a8bad2c6",
+      "run": null
+     },
+     "2026-12-15T18:19:39.133776194Z": {
+      "after_s": 15.0,
+      "container": "4691a8bad2c6",
+      "run": null
+     },
+     "2026-12-15T18:19:43.656503711Z": {
+      "after_s": 21.8,
+      "container": "4691a8bad2c6",
+      "run": null
+     },
+     "2026-12-15T18:19:49.295302695Z": {
+      "after_s": 29.2,
+      "container": "4691a8bad2c6",
+      "run": 4
+     }
+    }
+   }
+  },
+  "ex5": {
+   "containers": [
+    "a343882d0756"
+   ],
+   "log_files": [
+    "2968719 /var/lib/docker/containers/a343882d0756ee0958d1f9ad9edfa7b235637e8a0f5ebe3f07f68768dfe77d26/a343882d0756ee0958d1f9ad9edfa7b235637e8a0f5ebe3f07f68768dfe77d26-json.log",
+    "10000027 /var/lib/docker/containers/a343882d0756ee0958d1f9ad9edfa7b235637e8a0f5ebe3f07f68768dfe77d26/a343882d0756ee0958d1f9ad9edfa7b235637e8a0f5ebe3f07f68768dfe77d26-json.log.1"
+   ],
+   "new_generation_read": {
+    "lines": 65536,
+    "malformed": 0,
+    "pod": "ex5:0:161",
+    "segments": [
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex5 R01 e9668e98 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex5 R01 e9668e98 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 1,
+      "sha256": "c117b2b3c89120d10b13e2078c2f7a41f9c2d338cdd81bdaa28deafefa597d61",
+      "token": "e9668e98"
+     },
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex5 R02 6fb97214 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex5 R02 6fb97214 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 2,
+      "sha256": "a2029d82f8a5a9a605ec422467d1c9372c633b1697f514d647d8d851acac9517",
+      "token": "6fb97214"
+     },
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex5 R03 3367376d L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex5 R03 3367376d L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 3,
+      "sha256": "27feddde5dcd2a2e11ee617bde3b33cc447e48ea40300bac6a5aa0e800601ee2",
+      "token": "3367376d"
+     },
+     {
+      "bytes": 2097152,
+      "count": 16384,
+      "first": 1,
+      "first_line": "ex5 R04 c8e854ad L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last": 16384,
+      "last_line": "ex5 R04 c8e854ad L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "run": 4,
+      "sha256": "00f63fdf72401acad43d32b773271dfb2fc2947a7ed71a67a189b8049a2364a9",
+      "token": "c8e854ad"
+     }
+    ]
+   },
+   "pod_ids": [
+    "ex5:0:57",
+    "ex5:0:57"
+   ],
+   "reads": {
+    "m1/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 65536,
+     "malformed": 0,
+     "older_bytes": 4194304,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      },
+      "2": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "seconds": 3.14,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex5 R01 3e7378a4 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex5 R01 3e7378a4 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "8dda05be3cd36b847b5188713b24f8de6615399d8c55a4a7110890b008a76d3f",
+       "token": "3e7378a4"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex5 R02 a4ec51d1 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex5 R02 a4ec51d1 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "67ee44de4a494a96e3ca7a4206267b7adfd8bd0887cfd0d2045e675518ae11f6",
+       "token": "a4ec51d1"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex5 R03 98e29e5d L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex5 R03 98e29e5d L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "d5860903bfe7be906f02c3edd1af3f80fc706c8fb0d9c16afc60c8048582473d",
+       "token": "98e29e5d"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex5 R04 1d04d3cf L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex5 R04 1d04d3cf L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "80ae634bec648745b40cfb17644d2b2abfe0c72e53f3e99864ff88eaa43f1d33",
+       "token": "1d04d3cf"
+      }
+     ],
+     "stream_sha256": "369e12006bcdeea486e0ffdd59215da53a4ca96875075fc423595162d7ca74cd",
+     "timestamps_non_decreasing": true
+    },
+    "m1/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      3,
+      4
+     ],
+     "seconds": 1.4,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "ex5 R03 98e29e5d L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex5 R03 98e29e5d L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "9628766f3e0ff7d454118e62d22430cf52c039e400248cab60428a8e11d0c8b0",
+       "token": "98e29e5d"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex5 R04 1d04d3cf L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex5 R04 1d04d3cf L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "80ae634bec648745b40cfb17644d2b2abfe0c72e53f3e99864ff88eaa43f1d33",
+       "token": "1d04d3cf"
+      }
+     ],
+     "stream_sha256": "c360ba05d231387161db1c58338d3c36746d87ca998e977778017344e24c7afc",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    },
+    "m4/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 65536,
+     "malformed": 0,
+     "older_bytes": 4194304,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      },
+      "2": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "seconds": 1.46,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex5 R01 3e7378a4 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex5 R01 3e7378a4 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "8dda05be3cd36b847b5188713b24f8de6615399d8c55a4a7110890b008a76d3f",
+       "token": "3e7378a4"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex5 R02 a4ec51d1 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex5 R02 a4ec51d1 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "67ee44de4a494a96e3ca7a4206267b7adfd8bd0887cfd0d2045e675518ae11f6",
+       "token": "a4ec51d1"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex5 R03 98e29e5d L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex5 R03 98e29e5d L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "d5860903bfe7be906f02c3edd1af3f80fc706c8fb0d9c16afc60c8048582473d",
+       "token": "98e29e5d"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex5 R04 1d04d3cf L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex5 R04 1d04d3cf L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "80ae634bec648745b40cfb17644d2b2abfe0c72e53f3e99864ff88eaa43f1d33",
+       "token": "1d04d3cf"
+      }
+     ],
+     "stream_sha256": "369e12006bcdeea486e0ffdd59215da53a4ca96875075fc423595162d7ca74cd",
+     "timestamps_non_decreasing": true
+    },
+    "m4/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      3,
+      4
+     ],
+     "seconds": 1.39,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "ex5 R03 98e29e5d L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex5 R03 98e29e5d L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "9628766f3e0ff7d454118e62d22430cf52c039e400248cab60428a8e11d0c8b0",
+       "token": "98e29e5d"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "ex5 R04 1d04d3cf L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "ex5 R04 1d04d3cf L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 4,
+       "sha256": "80ae634bec648745b40cfb17644d2b2abfe0c72e53f3e99864ff88eaa43f1d33",
+       "token": "1d04d3cf"
+      }
+     ],
+     "stream_sha256": "c360ba05d231387161db1c58338d3c36746d87ca998e977778017344e24c7afc",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    }
+   },
+   "removed": {
+    "last_line_before": "ex5 R04 c8e854ad L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "pod": "ex5:0:161",
+    "readable_for_s": null,
+    "refused": {
+     "after_s": 0.1,
+     "error": "NotFoundError",
+     "message": "not_found: app \"ex5\" not found (request req_42514c89af0e4144a69e827a4538f053)",
+     "ok": false
+    }
+   },
+   "replaced": {
+    "before_deploy": {
+     "last": "ex5 R04 1d04d3cf L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "lines": 1,
+     "ok": true
+    },
+    "new_pods": [
+     "ex5:0:161",
+     "ex5:0:57"
+    ],
+    "old_pod": "ex5:0:57",
+    "readable_for_s": 239.6,
+    "refused": null
+   },
+   "restart_counts": [
+    0
+   ],
+   "runs": 4,
+   "starts": {
+    "runs": 4,
+    "started_at_seen": {
+     "2026-12-15T18:19:32.177896881Z": {
+      "after_s": 7.7,
+      "container": "a343882d0756",
+      "run": null
+     },
+     "2026-12-15T18:19:39.677114916Z": {
+      "after_s": 15.0,
+      "container": "a343882d0756",
+      "run": null
+     },
+     "2026-12-15T18:19:44.607097339Z": {
+      "after_s": 21.8,
+      "container": "a343882d0756",
+      "run": null
+     },
+     "2026-12-15T18:19:49.710203315Z": {
+      "after_s": 29.2,
+      "container": "a343882d0756",
+      "run": 4
+     }
+    }
+   }
+  },
+  "lv1": {
+   "containers": [
+    "0a04ec8739c6"
+   ],
+   "first_500_age_s": 146.4,
+   "log_files": [
+    "9726568 /var/lib/docker/containers/0a04ec8739c64d0c52a3c70a154974f99420e84d80a104d34f6daba40b988f9d/0a04ec8739c64d0c52a3c70a154974f99420e84d80a104d34f6daba40b988f9d-json.log"
+   ],
+   "pod_ids": [
+    "lv1:0:57",
+    "lv1:0:57"
+   ],
+   "probe_log_sample": [
+    "1797358913 probe=live 500 run=1",
+    "1797358923 probe=live 500 run=1",
+    "1797358933 probe=live 500 run=1"
+   ],
+   "reads": {
+    "m1/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 49152,
+     "malformed": 0,
+     "older_bytes": 2097152,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3
+     ],
+     "seconds": 2.21,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv1 R01 30382f62 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv1 R01 30382f62 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "4af33494023476d886d325d455e021e95ea632cefbb941a442b528baea241b62",
+       "token": "30382f62"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv1 R02 5402a46d L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv1 R02 5402a46d L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "96d7aeede40f0acd386aa436b9a75e698d630fa3f5cef2b7f8e0385f7f490b32",
+       "token": "5402a46d"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv1 R03 4258c926 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv1 R03 4258c926 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "2b5916364c6acf44e3d42f1eafabb0338fc2738329a976ab8fce50fdcdaab4ea",
+       "token": "4258c926"
+      }
+     ],
+     "stream_sha256": "2270a2845aeb83565928d84ff7e16dd3e752cfd30de4261f5b75e11b15352d8b",
+     "timestamps_non_decreasing": true
+    },
+    "m1/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      2,
+      3
+     ],
+     "seconds": 1.49,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "lv1 R02 5402a46d L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv1 R02 5402a46d L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "7e91909f352ecc561d37dceb884ae879f88273f855a28ba2c9b78aaa57fe57de",
+       "token": "5402a46d"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv1 R03 4258c926 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv1 R03 4258c926 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "2b5916364c6acf44e3d42f1eafabb0338fc2738329a976ab8fce50fdcdaab4ea",
+       "token": "4258c926"
+      }
+     ],
+     "stream_sha256": "86b178fa0a38bb5f82854b66e186585a1acd95a8283d892c8292943a8d6fcb6f",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    },
+    "m4/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 49152,
+     "malformed": 0,
+     "older_bytes": 2097152,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3
+     ],
+     "seconds": 2.48,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv1 R01 30382f62 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv1 R01 30382f62 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "4af33494023476d886d325d455e021e95ea632cefbb941a442b528baea241b62",
+       "token": "30382f62"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv1 R02 5402a46d L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv1 R02 5402a46d L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "96d7aeede40f0acd386aa436b9a75e698d630fa3f5cef2b7f8e0385f7f490b32",
+       "token": "5402a46d"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv1 R03 4258c926 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv1 R03 4258c926 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "2b5916364c6acf44e3d42f1eafabb0338fc2738329a976ab8fce50fdcdaab4ea",
+       "token": "4258c926"
+      }
+     ],
+     "stream_sha256": "2270a2845aeb83565928d84ff7e16dd3e752cfd30de4261f5b75e11b15352d8b",
+     "timestamps_non_decreasing": true
+    },
+    "m4/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      2,
+      3
+     ],
+     "seconds": 1.48,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "lv1 R02 5402a46d L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv1 R02 5402a46d L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "7e91909f352ecc561d37dceb884ae879f88273f855a28ba2c9b78aaa57fe57de",
+       "token": "5402a46d"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv1 R03 4258c926 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv1 R03 4258c926 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "2b5916364c6acf44e3d42f1eafabb0338fc2738329a976ab8fce50fdcdaab4ea",
+       "token": "4258c926"
+      }
+     ],
+     "stream_sha256": "86b178fa0a38bb5f82854b66e186585a1acd95a8283d892c8292943a8d6fcb6f",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    }
+   },
+   "removed": {
+    "last_line_before": "lv1 R03 4258c926 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "pod": "lv1:0:57",
+    "readable_for_s": null,
+    "refused": {
+     "after_s": 0.1,
+     "error": "NotFoundError",
+     "message": "not_found: app \"lv1\" not found (request req_fb6fce8047b2421e84a9dc6ec68cba38)",
+     "ok": false
+    }
+   },
+   "restart_counts": [
+    0
+   ],
+   "runs": 3,
+   "starts": {
+    "runs": 3,
+    "started_at_seen": {
+     "2026-12-15T18:19:32.473628955Z": {
+      "after_s": 7.7,
+      "container": "0a04ec8739c6",
+      "run": 1
+     },
+     "2026-12-15T18:22:15.764094766Z": {
+      "after_s": 176.8,
+      "container": "0a04ec8739c6",
+      "run": 2
+     },
+     "2026-12-15T18:22:52.427302766Z": {
+      "after_s": 209.3,
+      "container": "0a04ec8739c6",
+      "run": 3
+     }
+    }
+   }
+  },
+  "lv2": {
+   "containers": [
+    "c4189ff7ed5f"
+   ],
+   "first_500_age_s": 146.4,
+   "log_files": [
+    "9726674 /var/lib/docker/containers/c4189ff7ed5f2682aaa3a138b32862b69409e160f7bd7a851f02bd3daa5b9f41/c4189ff7ed5f2682aaa3a138b32862b69409e160f7bd7a851f02bd3daa5b9f41-json.log"
+   ],
+   "pod_ids": [
+    "lv2:0:57",
+    "lv2:0:57"
+   ],
+   "probe_log_sample": [
+    "1797358913 probe=live 500 run=1",
+    "1797358923 probe=live 500 run=1",
+    "1797358933 probe=live 500 run=1"
+   ],
+   "reads": {
+    "m1/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 49152,
+     "malformed": 0,
+     "older_bytes": 2097152,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3
+     ],
+     "seconds": 2.27,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv2 R01 1dc2561a L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv2 R01 1dc2561a L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "0f2c1506d4fae3c48c366f700aa2581ff36855d1f75783c3eb07059df5aca70e",
+       "token": "1dc2561a"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv2 R02 c50bb016 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv2 R02 c50bb016 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "bf05dd99bf008993eb5f9f7f10bb269b8ef464c964eea6812770c602a74bfef2",
+       "token": "c50bb016"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv2 R03 0f8005ea L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv2 R03 0f8005ea L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "2b001edd902adf4afa38409d3124abcb855879372a93529fd8f68f1bdae923f4",
+       "token": "0f8005ea"
+      }
+     ],
+     "stream_sha256": "7844a5d34a3114c81a545df295a32f702b6f2a875536819df9f0fcdc34a11244",
+     "timestamps_non_decreasing": true
+    },
+    "m1/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      2,
+      3
+     ],
+     "seconds": 1.47,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "lv2 R02 c50bb016 L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv2 R02 c50bb016 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "16d3b4f9d59992e4ee4224ecb0e5f67c8cf91b697f7f404e247a7734844dc2ae",
+       "token": "c50bb016"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv2 R03 0f8005ea L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv2 R03 0f8005ea L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "2b001edd902adf4afa38409d3124abcb855879372a93529fd8f68f1bdae923f4",
+       "token": "0f8005ea"
+      }
+     ],
+     "stream_sha256": "8b6431fd140944c7cbb29e0814c53d58a2bb9cef908a2519071a21aa6fce64de",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    },
+    "m4/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 49152,
+     "malformed": 0,
+     "older_bytes": 2097152,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3
+     ],
+     "seconds": 2.24,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv2 R01 1dc2561a L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv2 R01 1dc2561a L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "0f2c1506d4fae3c48c366f700aa2581ff36855d1f75783c3eb07059df5aca70e",
+       "token": "1dc2561a"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv2 R02 c50bb016 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv2 R02 c50bb016 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "bf05dd99bf008993eb5f9f7f10bb269b8ef464c964eea6812770c602a74bfef2",
+       "token": "c50bb016"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv2 R03 0f8005ea L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv2 R03 0f8005ea L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "2b001edd902adf4afa38409d3124abcb855879372a93529fd8f68f1bdae923f4",
+       "token": "0f8005ea"
+      }
+     ],
+     "stream_sha256": "7844a5d34a3114c81a545df295a32f702b6f2a875536819df9f0fcdc34a11244",
+     "timestamps_non_decreasing": true
+    },
+    "m4/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      2,
+      3
+     ],
+     "seconds": 1.51,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "lv2 R02 c50bb016 L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv2 R02 c50bb016 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "16d3b4f9d59992e4ee4224ecb0e5f67c8cf91b697f7f404e247a7734844dc2ae",
+       "token": "c50bb016"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv2 R03 0f8005ea L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv2 R03 0f8005ea L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "2b001edd902adf4afa38409d3124abcb855879372a93529fd8f68f1bdae923f4",
+       "token": "0f8005ea"
+      }
+     ],
+     "stream_sha256": "8b6431fd140944c7cbb29e0814c53d58a2bb9cef908a2519071a21aa6fce64de",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    }
+   },
+   "removed": {
+    "last_line_before": "lv2 R03 0f8005ea L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "pod": "lv2:0:57",
+    "readable_for_s": null,
+    "refused": {
+     "after_s": 0.1,
+     "error": "NotFoundError",
+     "message": "not_found: app \"lv2\" not found (request req_6d0c9404b5af4b9cbae5911337a0846e)",
+     "ok": false
+    }
+   },
+   "restart_counts": [
+    0
+   ],
+   "runs": 3,
+   "starts": {
+    "runs": 3,
+    "started_at_seen": {
+     "2026-12-15T18:19:32.481283129Z": {
+      "after_s": 7.7,
+      "container": "c4189ff7ed5f",
+      "run": 1
+     },
+     "2026-12-15T18:22:15.970207205Z": {
+      "after_s": 176.8,
+      "container": "c4189ff7ed5f",
+      "run": 2
+     },
+     "2026-12-15T18:22:52.414456469Z": {
+      "after_s": 209.3,
+      "container": "c4189ff7ed5f",
+      "run": 3
+     }
+    }
+   }
+  },
+  "lv3": {
+   "containers": [
+    "142024a9f6f1"
+   ],
+   "first_500_age_s": 147.4,
+   "log_files": [
+    "9726707 /var/lib/docker/containers/142024a9f6f1ee732b6da45ed18f211df3b8e207b5ab34187821c26bd4186a81/142024a9f6f1ee732b6da45ed18f211df3b8e207b5ab34187821c26bd4186a81-json.log"
+   ],
+   "pod_ids": [
+    "lv3:0:57",
+    "lv3:0:57"
+   ],
+   "probe_log_sample": [
+    "1797358914 probe=live 500 run=1",
+    "1797358924 probe=live 500 run=1",
+    "1797358934 probe=live 500 run=1"
+   ],
+   "reads": {
+    "m1/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 49152,
+     "malformed": 0,
+     "older_bytes": 2097152,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3
+     ],
+     "seconds": 2.14,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv3 R01 7988d5fc L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv3 R01 7988d5fc L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "d591bc24274d2bee4da35211aa4bbb58f15c29fe461f82c81615468fd4283ef8",
+       "token": "7988d5fc"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv3 R02 49e2d94c L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv3 R02 49e2d94c L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "82a95609c94ee6d040ee319e387a8c830e93268b4352f191edfecc31122bd237",
+       "token": "49e2d94c"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv3 R03 ddea65b8 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv3 R03 ddea65b8 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "7a11091e34bd64fae927871c466cf4a50eed34cb677422cc6c7b743969666059",
+       "token": "ddea65b8"
+      }
+     ],
+     "stream_sha256": "9e25eb1e579e4078bf45fea8239a89e9d04ebe433fc34b08d4b98596d6bb6cbd",
+     "timestamps_non_decreasing": true
+    },
+    "m1/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      2,
+      3
+     ],
+     "seconds": 1.47,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "lv3 R02 49e2d94c L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv3 R02 49e2d94c L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "7797416139f8a9eab5a4ee5a9a17a72ce4ecd8de9c53c2d868f8c29118dc8594",
+       "token": "49e2d94c"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv3 R03 ddea65b8 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv3 R03 ddea65b8 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "7a11091e34bd64fae927871c466cf4a50eed34cb677422cc6c7b743969666059",
+       "token": "ddea65b8"
+      }
+     ],
+     "stream_sha256": "f347f79ca147a77a2f921ecfb52f56942c118ff30cdcec941f93e0f8b5b800d2",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    },
+    "m4/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 49152,
+     "malformed": 0,
+     "older_bytes": 2097152,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3
+     ],
+     "seconds": 2.2,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv3 R01 7988d5fc L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv3 R01 7988d5fc L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "d591bc24274d2bee4da35211aa4bbb58f15c29fe461f82c81615468fd4283ef8",
+       "token": "7988d5fc"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv3 R02 49e2d94c L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv3 R02 49e2d94c L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "82a95609c94ee6d040ee319e387a8c830e93268b4352f191edfecc31122bd237",
+       "token": "49e2d94c"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv3 R03 ddea65b8 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv3 R03 ddea65b8 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "7a11091e34bd64fae927871c466cf4a50eed34cb677422cc6c7b743969666059",
+       "token": "ddea65b8"
+      }
+     ],
+     "stream_sha256": "9e25eb1e579e4078bf45fea8239a89e9d04ebe433fc34b08d4b98596d6bb6cbd",
+     "timestamps_non_decreasing": true
+    },
+    "m4/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      2,
+      3
+     ],
+     "seconds": 1.44,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "lv3 R02 49e2d94c L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv3 R02 49e2d94c L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "7797416139f8a9eab5a4ee5a9a17a72ce4ecd8de9c53c2d868f8c29118dc8594",
+       "token": "49e2d94c"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv3 R03 ddea65b8 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv3 R03 ddea65b8 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "7a11091e34bd64fae927871c466cf4a50eed34cb677422cc6c7b743969666059",
+       "token": "ddea65b8"
+      }
+     ],
+     "stream_sha256": "f347f79ca147a77a2f921ecfb52f56942c118ff30cdcec941f93e0f8b5b800d2",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    }
+   },
+   "removed": {
+    "last_line_before": "lv3 R03 ddea65b8 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "pod": "lv3:0:57",
+    "readable_for_s": null,
+    "refused": {
+     "after_s": 0.1,
+     "error": "NotFoundError",
+     "message": "not_found: app \"lv3\" not found (request req_7a977257c6894c27a19a04971bf393b3)",
+     "ok": false
+    }
+   },
+   "restart_counts": [
+    0
+   ],
+   "runs": 3,
+   "starts": {
+    "runs": 3,
+    "started_at_seen": {
+     "2026-12-15T18:19:32.232705231Z": {
+      "after_s": 7.7,
+      "container": "142024a9f6f1",
+      "run": 1
+     },
+     "2026-12-15T18:22:15.923396397Z": {
+      "after_s": 176.8,
+      "container": "142024a9f6f1",
+      "run": 2
+     },
+     "2026-12-15T18:22:52.352281781Z": {
+      "after_s": 209.3,
+      "container": "142024a9f6f1",
+      "run": 3
+     }
+    }
+   }
+  },
+  "lv4": {
+   "containers": [
+    "7f337fc0cec8"
+   ],
+   "first_500_age_s": 150.4,
+   "log_files": [
+    "9726648 /var/lib/docker/containers/7f337fc0cec85c6983a6b9df2042a1af3388929ab819b85faeb0acdcd05d0e19/7f337fc0cec85c6983a6b9df2042a1af3388929ab819b85faeb0acdcd05d0e19-json.log"
+   ],
+   "pod_ids": [
+    "lv4:0:57",
+    "lv4:0:57"
+   ],
+   "probe_log_sample": [
+    "1797358917 probe=live 500 run=1",
+    "1797358927 probe=live 500 run=1",
+    "1797358937 probe=live 500 run=1"
+   ],
+   "reads": {
+    "m1/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 49152,
+     "malformed": 0,
+     "older_bytes": 2097152,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3
+     ],
+     "seconds": 2.31,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv4 R01 eda5fcb9 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv4 R01 eda5fcb9 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "ce0b92870ebfdc54a4e670b96a2eff1c8a4674e3cf765f393b21e340bdd46cbf",
+       "token": "eda5fcb9"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv4 R02 a09fba37 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv4 R02 a09fba37 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "d77b16da762342c2ae7b59623ce50ef3bfe731bc7d493fc1414b09b7e8b80930",
+       "token": "a09fba37"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv4 R03 46a56d24 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv4 R03 46a56d24 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "e9659f9e2150e4659a38e05c6bfd44b64b4248c348eaf8af36f5d46564a01deb",
+       "token": "46a56d24"
+      }
+     ],
+     "stream_sha256": "ff599cc0ce8e80ff01a479be4baf4630a74803a615ca51d97d57ba4449fbccdc",
+     "timestamps_non_decreasing": true
+    },
+    "m1/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      2,
+      3
+     ],
+     "seconds": 1.52,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "lv4 R02 a09fba37 L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv4 R02 a09fba37 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "2dca538f880c6bb0485de42d953d523338755c3b5cec4aea7f083132cd89deea",
+       "token": "a09fba37"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv4 R03 46a56d24 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv4 R03 46a56d24 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "e9659f9e2150e4659a38e05c6bfd44b64b4248c348eaf8af36f5d46564a01deb",
+       "token": "46a56d24"
+      }
+     ],
+     "stream_sha256": "9addabbac3ea0abdee937dc370e3c06f766865006f0cc7804bfca97c584864ad",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    },
+    "m4/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 49152,
+     "malformed": 0,
+     "older_bytes": 2097152,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3
+     ],
+     "seconds": 2.28,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv4 R01 eda5fcb9 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv4 R01 eda5fcb9 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "ce0b92870ebfdc54a4e670b96a2eff1c8a4674e3cf765f393b21e340bdd46cbf",
+       "token": "eda5fcb9"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv4 R02 a09fba37 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv4 R02 a09fba37 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "d77b16da762342c2ae7b59623ce50ef3bfe731bc7d493fc1414b09b7e8b80930",
+       "token": "a09fba37"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv4 R03 46a56d24 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv4 R03 46a56d24 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "e9659f9e2150e4659a38e05c6bfd44b64b4248c348eaf8af36f5d46564a01deb",
+       "token": "46a56d24"
+      }
+     ],
+     "stream_sha256": "ff599cc0ce8e80ff01a479be4baf4630a74803a615ca51d97d57ba4449fbccdc",
+     "timestamps_non_decreasing": true
+    },
+    "m4/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      2,
+      3
+     ],
+     "seconds": 1.6,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "lv4 R02 a09fba37 L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv4 R02 a09fba37 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "2dca538f880c6bb0485de42d953d523338755c3b5cec4aea7f083132cd89deea",
+       "token": "a09fba37"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv4 R03 46a56d24 L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv4 R03 46a56d24 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "e9659f9e2150e4659a38e05c6bfd44b64b4248c348eaf8af36f5d46564a01deb",
+       "token": "46a56d24"
+      }
+     ],
+     "stream_sha256": "9addabbac3ea0abdee937dc370e3c06f766865006f0cc7804bfca97c584864ad",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    }
+   },
+   "removed": {
+    "last_line_before": "lv4 R03 46a56d24 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "pod": "lv4:0:57",
+    "readable_for_s": null,
+    "refused": {
+     "after_s": 0.1,
+     "error": "NotFoundError",
+     "message": "not_found: app \"lv4\" not found (request req_050fa0a9031f459e8f465725b01b7921)",
+     "ok": false
+    }
+   },
+   "restart_counts": [
+    0
+   ],
+   "runs": 3,
+   "starts": {
+    "runs": 3,
+    "started_at_seen": {
+     "2026-12-15T18:19:33.76041507Z": {
+      "after_s": 15.0,
+      "container": "7f337fc0cec8",
+      "run": 1
+     },
+     "2026-12-15T18:22:19.290156731Z": {
+      "after_s": 176.8,
+      "container": "7f337fc0cec8",
+      "run": 2
+     },
+     "2026-12-15T18:22:53.359376654Z": {
+      "after_s": 209.3,
+      "container": "7f337fc0cec8",
+      "run": 3
+     }
+    }
+   }
+  },
+  "lv5": {
+   "containers": [
+    "47f190f23e44"
+   ],
+   "first_500_age_s": 150.4,
+   "log_files": [
+    "9726528 /var/lib/docker/containers/47f190f23e44d60a39c8764a2519e54b94bc35d9c58613e0de5aa796c507471e/47f190f23e44d60a39c8764a2519e54b94bc35d9c58613e0de5aa796c507471e-json.log"
+   ],
+   "pod_ids": [
+    "lv5:0:57",
+    "lv5:0:57"
+   ],
+   "probe_log_sample": [
+    "1797358917 probe=live 500 run=1",
+    "1797358927 probe=live 500 run=1",
+    "1797358937 probe=live 500 run=1"
+   ],
+   "reads": {
+    "m1/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 49152,
+     "malformed": 0,
+     "older_bytes": 2097152,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3
+     ],
+     "seconds": 2.2,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv5 R01 34a5313c L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv5 R01 34a5313c L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "9712cf3a12e01bea480de9d13e26c372440cc0a95e25911e6447fc9449539f6e",
+       "token": "34a5313c"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv5 R02 992011cf L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv5 R02 992011cf L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "9bb601756fa22fdbc4ea916a428c303f5d411d98d67c53a6b135156cec9212d0",
+       "token": "992011cf"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv5 R03 6009a24e L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv5 R03 6009a24e L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "6b59a94566d89c207a07149bb159aa14f7306bdf3c3218d497edceca228e2e43",
+       "token": "6009a24e"
+      }
+     ],
+     "stream_sha256": "329e5b0ccff4f4d2da3708631af621edadb5d7a7c66d85702830083524d91093",
+     "timestamps_non_decreasing": true
+    },
+    "m1/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      2,
+      3
+     ],
+     "seconds": 1.41,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "lv5 R02 992011cf L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv5 R02 992011cf L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "751da7648fe208f2affbcb8a1b9a0db77586b17d65919701218febadc869579b",
+       "token": "992011cf"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv5 R03 6009a24e L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv5 R03 6009a24e L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "6b59a94566d89c207a07149bb159aa14f7306bdf3c3218d497edceca228e2e43",
+       "token": "6009a24e"
+      }
+     ],
+     "stream_sha256": "c304d9c19b4a7bdbab148523bc47c14c4dd7fd64a82c51bdcf43271b1eda77ed",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    },
+    "m4/default": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 49152,
+     "malformed": 0,
+     "older_bytes": 2097152,
+     "older_runs": {
+      "1": {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "last": 16384
+      }
+     },
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 2097152,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 16384,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      1,
+      2,
+      3
+     ],
+     "seconds": 2.32,
+     "segments": [
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv5 R01 34a5313c L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv5 R01 34a5313c L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 1,
+       "sha256": "9712cf3a12e01bea480de9d13e26c372440cc0a95e25911e6447fc9449539f6e",
+       "token": "34a5313c"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv5 R02 992011cf L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv5 R02 992011cf L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "9bb601756fa22fdbc4ea916a428c303f5d411d98d67c53a6b135156cec9212d0",
+       "token": "992011cf"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv5 R03 6009a24e L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv5 R03 6009a24e L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "6b59a94566d89c207a07149bb159aa14f7306bdf3c3218d497edceca228e2e43",
+       "token": "6009a24e"
+      }
+     ],
+     "stream_sha256": "329e5b0ccff4f4d2da3708631af621edadb5d7a7c66d85702830083524d91093",
+     "timestamps_non_decreasing": true
+    },
+    "m4/tail=24576": {
+     "current_is_last": true,
+     "current_whole": true,
+     "duplicates": 0,
+     "lines": 24576,
+     "malformed": 0,
+     "older_bytes": 0,
+     "older_runs": {},
+     "one_segment_per_run": true,
+     "previous_at_least_1mib": true,
+     "previous_bytes": 1048576,
+     "previous_ends_at_final_line": true,
+     "previous_lines": 8192,
+     "previous_one_run": true,
+     "previous_then_current": true,
+     "required_ok": true,
+     "runs_ascending": true,
+     "runs_returned": [
+      2,
+      3
+     ],
+     "seconds": 1.51,
+     "segments": [
+      {
+       "bytes": 1048576,
+       "count": 8192,
+       "first": 8193,
+       "first_line": "lv5 R02 992011cf L008193 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv5 R02 992011cf L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 2,
+       "sha256": "751da7648fe208f2affbcb8a1b9a0db77586b17d65919701218febadc869579b",
+       "token": "992011cf"
+      },
+      {
+       "bytes": 2097152,
+       "count": 16384,
+       "first": 1,
+       "first_line": "lv5 R03 6009a24e L000001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "last": 16384,
+       "last_line": "lv5 R03 6009a24e L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "run": 3,
+       "sha256": "6b59a94566d89c207a07149bb159aa14f7306bdf3c3218d497edceca228e2e43",
+       "token": "6009a24e"
+      }
+     ],
+     "stream_sha256": "c304d9c19b4a7bdbab148523bc47c14c4dd7fd64a82c51bdcf43271b1eda77ed",
+     "tail_exact": true,
+     "timestamps_non_decreasing": true
+    }
+   },
+   "removed": {
+    "last_line_before": "lv5 R03 6009a24e L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "pod": "lv5:0:57",
+    "readable_for_s": null,
+    "refused": {
+     "after_s": 0.1,
+     "error": "NotFoundError",
+     "message": "not_found: app \"lv5\" not found (request req_c335659448d048408357a5014d7587d8)",
+     "ok": false
+    }
+   },
+   "restart_counts": [
+    0
+   ],
+   "runs": 3,
+   "starts": {
+    "runs": 3,
+    "started_at_seen": {
+     "2026-12-15T18:19:33.825327464Z": {
+      "after_s": 15.0,
+      "container": "47f190f23e44",
+      "run": 1
+     },
+     "2026-12-15T18:22:19.20463865Z": {
+      "after_s": 176.8,
+      "container": "47f190f23e44",
+      "run": 2
+     },
+     "2026-12-15T18:22:53.313136905Z": {
+      "after_s": 209.3,
+      "container": "47f190f23e44",
+      "run": 3
+     }
+    }
+   }
+  }
+ },
+ "checks": [
+  {
+   "check": "all 10 pods are on machine m3",
+   "machines": {
+    "ex1": "0000000000000003",
+    "ex2": "0000000000000003",
+    "ex3": "0000000000000003",
+    "ex4": "0000000000000003",
+    "ex5": "0000000000000003",
+    "lv1": "0000000000000003",
+    "lv2": "0000000000000003",
+    "lv3": "0000000000000003",
+    "lv4": "0000000000000003",
+    "lv5": "0000000000000003"
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "age_s": 146.35700011253357,
+   "check": "lv1: first live 500 came when the pod was older than 2 minutes",
+   "ok": true,
+   "required": true
+  },
+  {
+   "age_s": 146.35700011253357,
+   "check": "lv2: first live 500 came when the pod was older than 2 minutes",
+   "ok": true,
+   "required": true
+  },
+  {
+   "age_s": 147.35700011253357,
+   "check": "lv3: first live 500 came when the pod was older than 2 minutes",
+   "ok": true,
+   "required": true
+  },
+  {
+   "age_s": 150.35700011253357,
+   "check": "lv4: first live 500 came when the pod was older than 2 minutes",
+   "ok": true,
+   "required": true
+  },
+  {
+   "age_s": 150.35700011253357,
+   "check": "lv5: first live 500 came when the pod was older than 2 minutes",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "ex1: one pod id, one container id for all 4 starts",
+   "containers": [
+    "c9a5e9aa1a25"
+   ],
+   "ok": true,
+   "pod": "ex1:0:57",
+   "required": false
+  },
+  {
+   "check": "ex1 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 65536,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 4194304,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex1 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex1 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 65536,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 4194304,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex1 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex1: m1 and m4 return byte-identical streams",
+   "default": true,
+   "ok": true,
+   "required": false,
+   "tail": true
+  },
+  {
+   "check": "ex2: one pod id, one container id for all 4 starts",
+   "containers": [
+    "d9d4be0828aa"
+   ],
+   "ok": true,
+   "pod": "ex2:0:57",
+   "required": false
+  },
+  {
+   "check": "ex2 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 65536,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 4194304,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex2 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex2 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 65536,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 4194304,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex2 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex2: m1 and m4 return byte-identical streams",
+   "default": true,
+   "ok": true,
+   "required": false,
+   "tail": true
+  },
+  {
+   "check": "ex3: one pod id, one container id for all 4 starts",
+   "containers": [
+    "cd617b5af2b4"
+   ],
+   "ok": true,
+   "pod": "ex3:0:57",
+   "required": false
+  },
+  {
+   "check": "ex3 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 65536,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 4194304,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex3 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex3 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 65536,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 4194304,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex3 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex3: m1 and m4 return byte-identical streams",
+   "default": true,
+   "ok": true,
+   "required": false,
+   "tail": true
+  },
+  {
+   "check": "ex4: one pod id, one container id for all 4 starts",
+   "containers": [
+    "4691a8bad2c6"
+   ],
+   "ok": true,
+   "pod": "ex4:0:57",
+   "required": false
+  },
+  {
+   "check": "ex4 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 65536,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 4194304,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex4 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex4 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 65536,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 4194304,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex4 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex4: m1 and m4 return byte-identical streams",
+   "default": true,
+   "ok": true,
+   "required": false,
+   "tail": true
+  },
+  {
+   "check": "ex5: one pod id, one container id for all 4 starts",
+   "containers": [
+    "a343882d0756"
+   ],
+   "ok": true,
+   "pod": "ex5:0:57",
+   "required": false
+  },
+  {
+   "check": "ex5 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 65536,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 4194304,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex5 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex5 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 65536,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 4194304,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex5 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    3,
+    4
+   ]
+  },
+  {
+   "check": "ex5: m1 and m4 return byte-identical streams",
+   "default": true,
+   "ok": true,
+   "required": false,
+   "tail": true
+  },
+  {
+   "check": "lv1: one pod id, one container id for all 3 starts",
+   "containers": [
+    "0a04ec8739c6"
+   ],
+   "ok": true,
+   "pod": "lv1:0:57",
+   "required": false
+  },
+  {
+   "check": "lv1 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 49152,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 2097152,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv1 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv1 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 49152,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 2097152,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv1 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv1: m1 and m4 return byte-identical streams",
+   "default": true,
+   "ok": true,
+   "required": false,
+   "tail": true
+  },
+  {
+   "check": "lv2: one pod id, one container id for all 3 starts",
+   "containers": [
+    "c4189ff7ed5f"
+   ],
+   "ok": true,
+   "pod": "lv2:0:57",
+   "required": false
+  },
+  {
+   "check": "lv2 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 49152,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 2097152,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv2 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv2 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 49152,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 2097152,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv2 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv2: m1 and m4 return byte-identical streams",
+   "default": true,
+   "ok": true,
+   "required": false,
+   "tail": true
+  },
+  {
+   "check": "lv3: one pod id, one container id for all 3 starts",
+   "containers": [
+    "142024a9f6f1"
+   ],
+   "ok": true,
+   "pod": "lv3:0:57",
+   "required": false
+  },
+  {
+   "check": "lv3 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 49152,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 2097152,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv3 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv3 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 49152,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 2097152,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv3 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv3: m1 and m4 return byte-identical streams",
+   "default": true,
+   "ok": true,
+   "required": false,
+   "tail": true
+  },
+  {
+   "check": "lv4: one pod id, one container id for all 3 starts",
+   "containers": [
+    "7f337fc0cec8"
+   ],
+   "ok": true,
+   "pod": "lv4:0:57",
+   "required": false
+  },
+  {
+   "check": "lv4 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 49152,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 2097152,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv4 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv4 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 49152,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 2097152,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv4 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv4: m1 and m4 return byte-identical streams",
+   "default": true,
+   "ok": true,
+   "required": false,
+   "tail": true
+  },
+  {
+   "check": "lv5: one pod id, one container id for all 3 starts",
+   "containers": [
+    "47f190f23e44"
+   ],
+   "ok": true,
+   "pod": "lv5:0:57",
+   "required": false
+  },
+  {
+   "check": "lv5 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 49152,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 2097152,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv5 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv5 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 49152,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 2097152,
+   "previous_bytes": 2097152,
+   "required": true,
+   "runs_returned": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv5 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap",
+   "duplicates": 0,
+   "lines": 24576,
+   "malformed": 0,
+   "ok": true,
+   "older_bytes": 0,
+   "previous_bytes": 1048576,
+   "required": true,
+   "runs_returned": [
+    2,
+    3
+   ]
+  },
+  {
+   "check": "lv5: m1 and m4 return byte-identical streams",
+   "default": true,
+   "ok": true,
+   "required": false,
+   "tail": true
+  },
+  {
+   "check": "ex1: the old pod id was readable until the pod was replaced, then refused",
+   "new_pods": [
+    "ex1:0:161",
+    "ex1:0:57"
+   ],
+   "ok": false,
+   "readable_for_s": 239.6,
+   "refused": null,
+   "required": false
+  },
+  {
+   "check": "ex2: the old pod id was readable until the pod was replaced, then refused",
+   "new_pods": [
+    "ex2:0:161",
+    "ex2:0:57"
+   ],
+   "ok": false,
+   "readable_for_s": 239.6,
+   "refused": null,
+   "required": false
+  },
+  {
+   "check": "ex3: the old pod id was readable until the pod was replaced, then refused",
+   "new_pods": [
+    "ex3:0:161"
+   ],
+   "ok": true,
+   "readable_for_s": 23.8,
+   "refused": {
+    "after_s": 24.8,
+    "error": "NotFoundError",
+    "message": "not_found: pod \"ex3:0:57\" is not a pod of app \"ex3\" (request req_628a6a53adcd4077aaa97d0538e2a8e9)",
+    "ok": false
+   },
+   "required": false
+  },
+  {
+   "check": "ex4: the old pod id was readable until the pod was replaced, then refused",
+   "new_pods": [
+    "ex4:0:161"
+   ],
+   "ok": true,
+   "readable_for_s": 24.8,
+   "refused": {
+    "after_s": 25.9,
+    "error": "NotFoundError",
+    "message": "not_found: pod \"ex4:0:57\" is not a pod of app \"ex4\" (request req_7ab3de8f76034e6aa14c7c3161700040)",
+    "ok": false
+   },
+   "required": false
+  },
+  {
+   "check": "ex5: the old pod id was readable until the pod was replaced, then refused",
+   "new_pods": [
+    "ex5:0:161",
+    "ex5:0:57"
+   ],
+   "ok": false,
+   "readable_for_s": 239.6,
+   "refused": null,
+   "required": false
+  },
+  {
+   "check": "ex1: after the app is removed the pod id is refused",
+   "ok": true,
+   "readable_for_s": null,
+   "refused": {
+    "after_s": 0.0,
+    "error": "NotFoundError",
+    "message": "not_found: app \"ex1\" not found (request req_d0887fa6180249b99f4519240c8a0e25)",
+    "ok": false
+   },
+   "required": false
+  },
+  {
+   "check": "ex2: after the app is removed the pod id is refused",
+   "ok": true,
+   "readable_for_s": null,
+   "refused": {
+    "after_s": 0.0,
+    "error": "NotFoundError",
+    "message": "not_found: app \"ex2\" not found (request req_55c1295298b240f1af29a545d26fa091)",
+    "ok": false
+   },
+   "required": false
+  },
+  {
+   "check": "ex3: after the app is removed the pod id is refused",
+   "ok": true,
+   "readable_for_s": null,
+   "refused": {
+    "after_s": 0.0,
+    "error": "NotFoundError",
+    "message": "not_found: app \"ex3\" not found (request req_9567b9bc108a4cc9b13ec9e965f3f233)",
+    "ok": false
+   },
+   "required": false
+  },
+  {
+   "check": "ex4: after the app is removed the pod id is refused",
+   "ok": true,
+   "readable_for_s": null,
+   "refused": {
+    "after_s": 0.0,
+    "error": "NotFoundError",
+    "message": "not_found: app \"ex4\" not found (request req_8fea5a44433444cf8d8280980b46abb2)",
+    "ok": false
+   },
+   "required": false
+  },
+  {
+   "check": "ex5: after the app is removed the pod id is refused",
+   "ok": true,
+   "readable_for_s": null,
+   "refused": {
+    "after_s": 0.1,
+    "error": "NotFoundError",
+    "message": "not_found: app \"ex5\" not found (request req_42514c89af0e4144a69e827a4538f053)",
+    "ok": false
+   },
+   "required": false
+  },
+  {
+   "check": "lv1: after the app is removed the pod id is refused",
+   "ok": true,
+   "readable_for_s": null,
+   "refused": {
+    "after_s": 0.1,
+    "error": "NotFoundError",
+    "message": "not_found: app \"lv1\" not found (request req_fb6fce8047b2421e84a9dc6ec68cba38)",
+    "ok": false
+   },
+   "required": false
+  },
+  {
+   "check": "lv2: after the app is removed the pod id is refused",
+   "ok": true,
+   "readable_for_s": null,
+   "refused": {
+    "after_s": 0.1,
+    "error": "NotFoundError",
+    "message": "not_found: app \"lv2\" not found (request req_6d0c9404b5af4b9cbae5911337a0846e)",
+    "ok": false
+   },
+   "required": false
+  },
+  {
+   "check": "lv3: after the app is removed the pod id is refused",
+   "ok": true,
+   "readable_for_s": null,
+   "refused": {
+    "after_s": 0.1,
+    "error": "NotFoundError",
+    "message": "not_found: app \"lv3\" not found (request req_7a977257c6894c27a19a04971bf393b3)",
+    "ok": false
+   },
+   "required": false
+  },
+  {
+   "check": "lv4: after the app is removed the pod id is refused",
+   "ok": true,
+   "readable_for_s": null,
+   "refused": {
+    "after_s": 0.1,
+    "error": "NotFoundError",
+    "message": "not_found: app \"lv4\" not found (request req_050fa0a9031f459e8f465725b01b7921)",
+    "ok": false
+   },
+   "required": false
+  },
+  {
+   "check": "lv5: after the app is removed the pod id is refused",
+   "ok": true,
+   "readable_for_s": null,
+   "refused": {
+    "after_s": 0.1,
+    "error": "NotFoundError",
+    "message": "not_found: app \"lv5\" not found (request req_c335659448d048408357a5014d7587d8)",
+    "ok": false
+   },
+   "required": false
+  }
+ ],
+ "load_after_reads": "6.89 10.11 11.68 3/2717 2733894",
+ "load_settled": "4.44 11.21 12.16 3/5269 2712617",
+ "meta": {
+  "exits": 3,
+  "fail_runs": 2,
+  "image": "172.31.249.29:5000/live/busybox:stable",
+  "line_bytes": 128,
+  "lines_per_run": 16384,
+  "live_after_s": 135,
+  "load_start": "20.78 15.62 13.28 9/6292 2505234",
+  "nca_bin": "/home/dev/nca123/rel/nca-7b0a9d6d",
+  "prefix": "nca-bl-cor063",
+  "skip_replace": false,
+  "tail": 24576
+ },
+ "starts": {
+  "ex1": {
+   "runs": 4,
+   "started_at_seen": {
+    "2026-12-15T18:19:29.988546884Z": {
+     "after_s": 7.7,
+     "container": "c9a5e9aa1a25",
+     "run": null
+    },
+    "2026-12-15T18:19:37.420445109Z": {
+     "after_s": 15.0,
+     "container": "c9a5e9aa1a25",
+     "run": null
+    },
+    "2026-12-15T18:19:45.366000325Z": {
+     "after_s": 21.8,
+     "container": "c9a5e9aa1a25",
+     "run": 4
+    }
+   }
+  },
+  "ex2": {
+   "runs": 4,
+   "started_at_seen": {
+    "2026-12-15T18:19:30.430399112Z": {
+     "after_s": 7.7,
+     "container": "d9d4be0828aa",
+     "run": null
+    },
+    "2026-12-15T18:19:37.882258081Z": {
+     "after_s": 15.0,
+     "container": "d9d4be0828aa",
+     "run": null
+    },
+    "2026-12-15T18:19:46.806835572Z": {
+     "after_s": 21.8,
+     "container": "d9d4be0828aa",
+     "run": 4
+    }
+   }
+  },
+  "ex3": {
+   "runs": 4,
+   "started_at_seen": {
+    "2026-12-15T18:19:29.949835722Z": {
+     "after_s": 7.7,
+     "container": "cd617b5af2b4",
+     "run": null
+    },
+    "2026-12-15T18:19:38.535324941Z": {
+     "after_s": 15.0,
+     "container": "cd617b5af2b4",
+     "run": null
+    },
+    "2026-12-15T18:19:43.05437299Z": {
+     "after_s": 21.8,
+     "container": "cd617b5af2b4",
+     "run": null
+    },
+    "2026-12-15T18:19:47.383286984Z": {
+     "after_s": 29.2,
+     "container": "cd617b5af2b4",
+     "run": 4
+    }
+   }
+  },
+  "ex4": {
+   "runs": 4,
+   "started_at_seen": {
+    "2026-12-15T18:19:30.299386019Z": {
+     "after_s": 7.7,
+     "container": "4691a8bad2c6",
+     "run": null
+    },
+    "2026-12-15T18:19:39.133776194Z": {
+     "after_s": 15.0,
+     "container": "4691a8bad2c6",
+     "run": null
+    },
+    "2026-12-15T18:19:43.656503711Z": {
+     "after_s": 21.8,
+     "container": "4691a8bad2c6",
+     "run": null
+    },
+    "2026-12-15T18:19:49.295302695Z": {
+     "after_s": 29.2,
+     "container": "4691a8bad2c6",
+     "run": 4
+    }
+   }
+  },
+  "ex5": {
+   "runs": 4,
+   "started_at_seen": {
+    "2026-12-15T18:19:32.177896881Z": {
+     "after_s": 7.7,
+     "container": "a343882d0756",
+     "run": null
+    },
+    "2026-12-15T18:19:39.677114916Z": {
+     "after_s": 15.0,
+     "container": "a343882d0756",
+     "run": null
+    },
+    "2026-12-15T18:19:44.607097339Z": {
+     "after_s": 21.8,
+     "container": "a343882d0756",
+     "run": null
+    },
+    "2026-12-15T18:19:49.710203315Z": {
+     "after_s": 29.2,
+     "container": "a343882d0756",
+     "run": 4
+    }
+   }
+  },
+  "lv1": {
+   "runs": 3,
+   "started_at_seen": {
+    "2026-12-15T18:19:32.473628955Z": {
+     "after_s": 7.7,
+     "container": "0a04ec8739c6",
+     "run": 1
+    },
+    "2026-12-15T18:22:15.764094766Z": {
+     "after_s": 176.8,
+     "container": "0a04ec8739c6",
+     "run": 2
+    },
+    "2026-12-15T18:22:52.427302766Z": {
+     "after_s": 209.3,
+     "container": "0a04ec8739c6",
+     "run": 3
+    }
+   }
+  },
+  "lv2": {
+   "runs": 3,
+   "started_at_seen": {
+    "2026-12-15T18:19:32.481283129Z": {
+     "after_s": 7.7,
+     "container": "c4189ff7ed5f",
+     "run": 1
+    },
+    "2026-12-15T18:22:15.970207205Z": {
+     "after_s": 176.8,
+     "container": "c4189ff7ed5f",
+     "run": 2
+    },
+    "2026-12-15T18:22:52.414456469Z": {
+     "after_s": 209.3,
+     "container": "c4189ff7ed5f",
+     "run": 3
+    }
+   }
+  },
+  "lv3": {
+   "runs": 3,
+   "started_at_seen": {
+    "2026-12-15T18:19:32.232705231Z": {
+     "after_s": 7.7,
+     "container": "142024a9f6f1",
+     "run": 1
+    },
+    "2026-12-15T18:22:15.923396397Z": {
+     "after_s": 176.8,
+     "container": "142024a9f6f1",
+     "run": 2
+    },
+    "2026-12-15T18:22:52.352281781Z": {
+     "after_s": 209.3,
+     "container": "142024a9f6f1",
+     "run": 3
+    }
+   }
+  },
+  "lv4": {
+   "runs": 3,
+   "started_at_seen": {
+    "2026-12-15T18:19:33.76041507Z": {
+     "after_s": 15.0,
+     "container": "7f337fc0cec8",
+     "run": 1
+    },
+    "2026-12-15T18:22:19.290156731Z": {
+     "after_s": 176.8,
+     "container": "7f337fc0cec8",
+     "run": 2
+    },
+    "2026-12-15T18:22:53.359376654Z": {
+     "after_s": 209.3,
+     "container": "7f337fc0cec8",
+     "run": 3
+    }
+   }
+  },
+  "lv5": {
+   "runs": 3,
+   "started_at_seen": {
+    "2026-12-15T18:19:33.825327464Z": {
+     "after_s": 15.0,
+     "container": "47f190f23e44",
+     "run": 1
+    },
+    "2026-12-15T18:22:19.20463865Z": {
+     "after_s": 176.8,
+     "container": "47f190f23e44",
+     "run": 2
+    },
+    "2026-12-15T18:22:53.313136905Z": {
+     "after_s": 209.3,
+     "container": "47f190f23e44",
+     "run": 3
+    }
+   }
+  }
+ },
+ "summary": {
+  "exit_pass": 5,
+  "failing_required": 0,
+  "liveness_pass": 5
+ },
+ "timeline": [
+  {
+   "event": "labelled m3 vm=3",
+   "t": 0.3
+  },
+  {
+   "event": "deployed 10 apps",
+   "exit_apps": [
+    "ex1",
+    "ex2",
+    "ex3",
+    "ex4",
+    "ex5"
+   ],
+   "live_apps": [
+    "lv1",
+    "lv2",
+    "lv3",
+    "lv4",
+    "lv5"
+   ],
+   "t": 0.4
+  },
+  {
+   "app": "ex1",
+   "created_at": "2026-12-15T18:19:26.643000+00:00",
+   "event": "pod",
+   "machine": "0000000000000003",
+   "pod": "ex1:0:57",
+   "state": "pending",
+   "t": 0.6
+  },
+  {
+   "app": "ex2",
+   "created_at": "2026-12-15T18:19:26.643000+00:00",
+   "event": "pod",
+   "machine": "0000000000000003",
+   "pod": "ex2:0:57",
+   "state": "pending",
+   "t": 0.6
+  },
+  {
+   "app": "ex3",
+   "created_at": "2026-12-15T18:19:26.643000+00:00",
+   "event": "pod",
+   "machine": "0000000000000003",
+   "pod": "ex3:0:57",
+   "state": "pending",
+   "t": 0.6
+  },
+  {
+   "app": "ex4",
+   "created_at": "2026-12-15T18:19:26.643000+00:00",
+   "event": "pod",
+   "machine": "0000000000000003",
+   "pod": "ex4:0:57",
+   "state": "pending",
+   "t": 0.6
+  },
+  {
+   "app": "ex5",
+   "created_at": "2026-12-15T18:19:26.643000+00:00",
+   "event": "pod",
+   "machine": "0000000000000003",
+   "pod": "ex5:0:57",
+   "state": "pending",
+   "t": 0.6
+  },
+  {
+   "app": "lv1",
+   "created_at": "2026-12-15T18:19:26.643000+00:00",
+   "event": "pod",
+   "machine": "0000000000000003",
+   "pod": "lv1:0:57",
+   "state": "pending",
+   "t": 0.6
+  },
+  {
+   "app": "lv2",
+   "created_at": "2026-12-15T18:19:26.643000+00:00",
+   "event": "pod",
+   "machine": "0000000000000003",
+   "pod": "lv2:0:57",
+   "state": "pending",
+   "t": 0.6
+  },
+  {
+   "app": "lv3",
+   "created_at": "2026-12-15T18:19:26.643000+00:00",
+   "event": "pod",
+   "machine": "0000000000000003",
+   "pod": "lv3:0:57",
+   "state": "pending",
+   "t": 0.6
+  },
+  {
+   "app": "lv4",
+   "created_at": "2026-12-15T18:19:26.643000+00:00",
+   "event": "pod",
+   "machine": "0000000000000003",
+   "pod": "lv4:0:57",
+   "state": "pending",
+   "t": 0.6
+  },
+  {
+   "app": "lv5",
+   "created_at": "2026-12-15T18:19:26.643000+00:00",
+   "event": "pod",
+   "machine": "0000000000000003",
+   "pod": "lv5:0:57",
+   "state": "pending",
+   "t": 0.6
+  },
+  {
+   "event": "waiting",
+   "load": [
+    "20.78",
+    "15.62",
+    "13.28"
+   ],
+   "runs": {
+    "ex1": null,
+    "ex2": null,
+    "ex3": null,
+    "ex4": null,
+    "ex5": null,
+    "lv1": null,
+    "lv2": null,
+    "lv3": null,
+    "lv4": null,
+    "lv5": null
+   },
+   "t": 0.9
+  },
+  {
+   "app": "lv2",
+   "container": "c4189ff7ed5f",
+   "event": "container start seen",
+   "run": 1,
+   "started_at": "2026-12-15T18:19:32.481283129Z",
+   "state": "running",
+   "t": 8.0
+  },
+  {
+   "app": "ex5",
+   "container": "a343882d0756",
+   "event": "container start seen",
+   "run": null,
+   "started_at": "2026-12-15T18:19:32.177896881Z",
+   "state": "running",
+   "t": 8.0
+  },
+  {
+   "app": "lv3",
+   "container": "142024a9f6f1",
+   "event": "container start seen",
+   "run": 1,
+   "started_at": "2026-12-15T18:19:32.232705231Z",
+   "state": "running",
+   "t": 8.0
+  },
+  {
+   "app": "lv1",
+   "container": "0a04ec8739c6",
+   "event": "container start seen",
+   "run": 1,
+   "started_at": "2026-12-15T18:19:32.473628955Z",
+   "state": "running",
+   "t": 8.0
+  },
+  {
+   "app": "ex4",
+   "container": "4691a8bad2c6",
+   "event": "container start seen",
+   "run": null,
+   "started_at": "2026-12-15T18:19:30.299386019Z",
+   "state": "exited",
+   "t": 8.0
+  },
+  {
+   "app": "ex3",
+   "container": "cd617b5af2b4",
+   "event": "container start seen",
+   "run": null,
+   "started_at": "2026-12-15T18:19:29.949835722Z",
+   "state": "exited",
+   "t": 8.0
+  },
+  {
+   "app": "ex1",
+   "container": "c9a5e9aa1a25",
+   "event": "container start seen",
+   "run": null,
+   "started_at": "2026-12-15T18:19:29.988546884Z",
+   "state": "exited",
+   "t": 8.0
+  },
+  {
+   "app": "ex2",
+   "container": "d9d4be0828aa",
+   "event": "container start seen",
+   "run": null,
+   "started_at": "2026-12-15T18:19:30.430399112Z",
+   "state": "exited",
+   "t": 8.0
+  },
+  {
+   "app": "lv5",
+   "container": "47f190f23e44",
+   "event": "container start seen",
+   "run": 1,
+   "started_at": "2026-12-15T18:19:33.825327464Z",
+   "state": "running",
+   "t": 15.3
+  },
+  {
+   "app": "lv4",
+   "container": "7f337fc0cec8",
+   "event": "container start seen",
+   "run": 1,
+   "started_at": "2026-12-15T18:19:33.76041507Z",
+   "state": "running",
+   "t": 15.3
+  },
+  {
+   "app": "ex5",
+   "container": "a343882d0756",
+   "event": "container start seen",
+   "run": null,
+   "started_at": "2026-12-15T18:19:39.677114916Z",
+   "state": "running",
+   "t": 15.3
+  },
+  {
+   "app": "ex4",
+   "container": "4691a8bad2c6",
+   "event": "container start seen",
+   "run": null,
+   "started_at": "2026-12-15T18:19:39.133776194Z",
+   "state": "exited",
+   "t": 15.3
+  },
+  {
+   "app": "ex3",
+   "container": "cd617b5af2b4",
+   "event": "container start seen",
+   "run": null,
+   "started_at": "2026-12-15T18:19:38.535324941Z",
+   "state": "exited",
+   "t": 15.3
+  },
+  {
+   "app": "ex1",
+   "container": "c9a5e9aa1a25",
+   "event": "container start seen",
+   "run": null,
+   "started_at": "2026-12-15T18:19:37.420445109Z",
+   "state": "exited",
+   "t": 15.3
+  },
+  {
+   "app": "ex2",
+   "container": "d9d4be0828aa",
+   "event": "container start seen",
+   "run": null,
+   "started_at": "2026-12-15T18:19:37.882258081Z",
+   "state": "exited",
+   "t": 15.3
+  },
+  {
+   "app": "ex5",
+   "container": "a343882d0756",
+   "event": "container start seen",
+   "run": null,
+   "started_at": "2026-12-15T18:19:44.607097339Z",
+   "state": "exited",
+   "t": 22.1
+  },
+  {
+   "app": "ex4",
+   "container": "4691a8bad2c6",
+   "event": "container start seen",
+   "run": null,
+   "started_at": "2026-12-15T18:19:43.656503711Z",
+   "state": "exited",
+   "t": 22.1
+  },
+  {
+   "app": "ex3",
+   "container": "cd617b5af2b4",
+   "event": "container start seen",
+   "run": null,
+   "started_at": "2026-12-15T18:19:43.05437299Z",
+   "state": "exited",
+   "t": 22.1
+  },
+  {
+   "app": "ex1",
+   "container": "c9a5e9aa1a25",
+   "event": "container start seen",
+   "run": 4,
+   "started_at": "2026-12-15T18:19:45.366000325Z",
+   "state": "running",
+   "t": 22.1
+  },
+  {
+   "app": "ex2",
+   "container": "d9d4be0828aa",
+   "event": "container start seen",
+   "run": 4,
+   "started_at": "2026-12-15T18:19:46.806835572Z",
+   "state": "running",
+   "t": 22.1
+  },
+  {
+   "app": "ex5",
+   "container": "a343882d0756",
+   "event": "container start seen",
+   "run": 4,
+   "started_at": "2026-12-15T18:19:49.710203315Z",
+   "state": "running",
+   "t": 29.5
+  },
+  {
+   "app": "ex4",
+   "container": "4691a8bad2c6",
+   "event": "container start seen",
+   "run": 4,
+   "started_at": "2026-12-15T18:19:49.295302695Z",
+   "state": "running",
+   "t": 29.5
+  },
+  {
+   "app": "ex3",
+   "container": "cd617b5af2b4",
+   "event": "container start seen",
+   "run": 4,
+   "started_at": "2026-12-15T18:19:47.383286984Z",
+   "state": "running",
+   "t": 29.5
+  },
+  {
+   "event": "waiting",
+   "load": [
+    "18.32",
+    "15.93",
+    "13.54"
+   ],
+   "runs": {
+    "ex1": 4,
+    "ex2": 4,
+    "ex3": 4,
+    "ex4": 4,
+    "ex5": 4,
+    "lv1": 1,
+    "lv2": 1,
+    "lv3": 1,
+    "lv4": 1,
+    "lv5": 1
+   },
+   "t": 63.7
+  },
+  {
+   "event": "waiting",
+   "load": [
+    "12.91",
+    "14.81",
+    "13.31"
+   ],
+   "runs": {
+    "ex1": 4,
+    "ex2": 4,
+    "ex3": 4,
+    "ex4": 4,
+    "ex5": 4,
+    "lv1": 1,
+    "lv2": 1,
+    "lv3": 1,
+    "lv4": 1,
+    "lv5": 1
+   },
+   "t": 124.0
+  },
+  {
+   "app": "lv5",
+   "container": "47f190f23e44",
+   "event": "container start seen",
+   "run": 2,
+   "started_at": "2026-12-15T18:22:19.20463865Z",
+   "state": "running",
+   "t": 177.1
+  },
+  {
+   "app": "lv4",
+   "container": "7f337fc0cec8",
+   "event": "container start seen",
+   "run": 2,
+   "started_at": "2026-12-15T18:22:19.290156731Z",
+   "state": "running",
+   "t": 177.1
+  },
+  {
+   "app": "lv2",
+   "container": "c4189ff7ed5f",
+   "event": "container start seen",
+   "run": 2,
+   "started_at": "2026-12-15T18:22:15.970207205Z",
+   "state": "running",
+   "t": 177.1
+  },
+  {
+   "app": "lv3",
+   "container": "142024a9f6f1",
+   "event": "container start seen",
+   "run": 2,
+   "started_at": "2026-12-15T18:22:15.923396397Z",
+   "state": "running",
+   "t": 177.1
+  },
+  {
+   "app": "lv1",
+   "container": "0a04ec8739c6",
+   "event": "container start seen",
+   "run": 2,
+   "started_at": "2026-12-15T18:22:15.764094766Z",
+   "state": "running",
+   "t": 177.1
+  },
+  {
+   "event": "waiting",
+   "load": [
+    "5.91",
+    "12.37",
+    "12.57"
+   ],
+   "runs": {
+    "ex1": 4,
+    "ex2": 4,
+    "ex3": 4,
+    "ex4": 4,
+    "ex5": 4,
+    "lv1": 2,
+    "lv2": 2,
+    "lv3": 2,
+    "lv4": 2,
+    "lv5": 2
+   },
+   "t": 190.0
+  },
+  {
+   "app": "lv5",
+   "container": "47f190f23e44",
+   "event": "container start seen",
+   "run": 3,
+   "started_at": "2026-12-15T18:22:53.313136905Z",
+   "state": "running",
+   "t": 209.6
+  },
+  {
+   "app": "lv4",
+   "container": "7f337fc0cec8",
+   "event": "container start seen",
+   "run": 3,
+   "started_at": "2026-12-15T18:22:53.359376654Z",
+   "state": "running",
+   "t": 209.6
+  },
+  {
+   "app": "lv2",
+   "container": "c4189ff7ed5f",
+   "event": "container start seen",
+   "run": 3,
+   "started_at": "2026-12-15T18:22:52.414456469Z",
+   "state": "running",
+   "t": 209.6
+  },
+  {
+   "app": "lv3",
+   "container": "142024a9f6f1",
+   "event": "container start seen",
+   "run": 3,
+   "started_at": "2026-12-15T18:22:52.352281781Z",
+   "state": "running",
+   "t": 209.6
+  },
+  {
+   "app": "lv1",
+   "container": "0a04ec8739c6",
+   "event": "container start seen",
+   "run": 3,
+   "started_at": "2026-12-15T18:22:52.427302766Z",
+   "state": "running",
+   "t": 209.6
+  },
+  {
+   "app": "ex1",
+   "event": "read",
+   "lines": 65536,
+   "older_bytes": 4194304,
+   "previous_bytes": 2097152,
+   "runs": 4,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "t": 240.5,
+   "ts_ok": true
+  },
+  {
+   "app": "ex2",
+   "event": "read",
+   "lines": 65536,
+   "older_bytes": 4194304,
+   "previous_bytes": 2097152,
+   "runs": 4,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "t": 249.8,
+   "ts_ok": true
+  },
+  {
+   "app": "ex3",
+   "event": "read",
+   "lines": 65536,
+   "older_bytes": 4194304,
+   "previous_bytes": 2097152,
+   "runs": 4,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "t": 259.3,
+   "ts_ok": true
+  },
+  {
+   "app": "ex4",
+   "event": "read",
+   "lines": 65536,
+   "older_bytes": 4194304,
+   "previous_bytes": 2097152,
+   "runs": 4,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "t": 268.6,
+   "ts_ok": true
+  },
+  {
+   "app": "ex5",
+   "event": "read",
+   "lines": 65536,
+   "older_bytes": 4194304,
+   "previous_bytes": 2097152,
+   "runs": 4,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "t": 276.5,
+   "ts_ok": true
+  },
+  {
+   "app": "lv1",
+   "event": "read",
+   "lines": 49152,
+   "older_bytes": 2097152,
+   "previous_bytes": 2097152,
+   "runs": 3,
+   "runs_returned": [
+    1,
+    2,
+    3
+   ],
+   "t": 284.6,
+   "ts_ok": true
+  },
+  {
+   "app": "lv2",
+   "event": "read",
+   "lines": 49152,
+   "older_bytes": 2097152,
+   "previous_bytes": 2097152,
+   "runs": 3,
+   "runs_returned": [
+    1,
+    2,
+    3
+   ],
+   "t": 292.4,
+   "ts_ok": true
+  },
+  {
+   "app": "lv3",
+   "event": "read",
+   "lines": 49152,
+   "older_bytes": 2097152,
+   "previous_bytes": 2097152,
+   "runs": 3,
+   "runs_returned": [
+    1,
+    2,
+    3
+   ],
+   "t": 300.1,
+   "ts_ok": true
+  },
+  {
+   "app": "lv4",
+   "event": "read",
+   "lines": 49152,
+   "older_bytes": 2097152,
+   "previous_bytes": 2097152,
+   "runs": 3,
+   "runs_returned": [
+    1,
+    2,
+    3
+   ],
+   "t": 308.2,
+   "ts_ok": true
+  },
+  {
+   "app": "lv5",
+   "event": "read",
+   "lines": 49152,
+   "older_bytes": 2097152,
+   "previous_bytes": 2097152,
+   "runs": 3,
+   "runs_returned": [
+    1,
+    2,
+    3
+   ],
+   "t": 316.0,
+   "ts_ok": true
+  },
+  {
+   "event": "redeploy ex* with a new generation",
+   "t": 316.0
+  },
+  {
+   "after_s": 0.0,
+   "app": "ex1",
+   "event": "replaced: old pod read",
+   "last": "ex1 R04 11a73915 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "lines": 1,
+   "ok": true,
+   "pod": "ex1:0:57",
+   "t": 316.1
+  },
+  {
+   "after_s": 0.0,
+   "app": "ex2",
+   "event": "replaced: old pod read",
+   "last": "ex2 R04 834daa89 L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "lines": 1,
+   "ok": true,
+   "pod": "ex2:0:57",
+   "t": 316.2
+  },
+  {
+   "after_s": 0.1,
+   "app": "ex3",
+   "event": "replaced: old pod read",
+   "last": "ex3 R04 9ed0151b L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "lines": 1,
+   "ok": true,
+   "pod": "ex3:0:57",
+   "t": 316.2
+  },
+  {
+   "after_s": 0.1,
+   "app": "ex4",
+   "event": "replaced: old pod read",
+   "last": "ex4 R04 cac302da L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "lines": 1,
+   "ok": true,
+   "pod": "ex4:0:57",
+   "t": 316.2
+  },
+  {
+   "after_s": 0.1,
+   "app": "ex5",
+   "event": "replaced: old pod read",
+   "last": "ex5 R04 1d04d3cf L016384 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "lines": 1,
+   "ok": true,
+   "pod": "ex5:0:57",
+   "t": 316.2
+  },
+  {
+   "after_s": 24.8,
+   "app": "ex3",
+   "error": "NotFoundError",
+   "event": "replaced: old pod read",
+   "message": "not_found: pod \"ex3:0:57\" is not a pod of app \"ex3\" (request req_628a6a53adcd4077aaa97d0538e2a8e9)",
+   "ok": false,
+   "pod": "ex3:0:57",
+   "t": 341.0
+  },
+  {
+   "after_s": 25.9,
+   "app": "ex4",
+   "error": "NotFoundError",
+   "event": "replaced: old pod read",
+   "message": "not_found: pod \"ex4:0:57\" is not a pod of app \"ex4\" (request req_7ab3de8f76034e6aa14c7c3161700040)",
+   "ok": false,
+   "pod": "ex4:0:57",
+   "t": 342.0
+  },
+  {
+   "app": "ex1",
+   "event": "new generation read",
+   "lines": 65536,
+   "pod": "ex1:0:161",
+   "runs": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "t": 618.5,
+   "tokens": [
+    "bce85917",
+    "778f8020",
+    "9bd3d799",
+    "6b3af04f"
+   ]
+  },
+  {
+   "app": "ex2",
+   "event": "new generation read",
+   "lines": 65536,
+   "pod": "ex2:0:161",
+   "runs": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "t": 621.6,
+   "tokens": [
+    "98832101",
+    "15e425e4",
+    "cbc92646",
+    "3f3b15db"
+   ]
+  },
+  {
+   "app": "ex3",
+   "event": "new generation read",
+   "lines": 65536,
+   "pod": "ex3:0:161",
+   "runs": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "t": 624.7,
+   "tokens": [
+    "cfc0ad27",
+    "61c7c508",
+    "a3e84d79",
+    "de0eac0a"
+   ]
+  },
+  {
+   "app": "ex4",
+   "event": "new generation read",
+   "lines": 65536,
+   "pod": "ex4:0:161",
+   "runs": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "t": 627.5,
+   "tokens": [
+    "de284358",
+    "3b549991",
+    "5f84ee7b",
+    "43e8afd2"
+   ]
+  },
+  {
+   "app": "ex5",
+   "event": "new generation read",
+   "lines": 65536,
+   "pod": "ex5:0:161",
+   "runs": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "t": 630.5,
+   "tokens": [
+    "e9668e98",
+    "6fb97214",
+    "3367376d",
+    "c8e854ad"
+   ]
+  },
+  {
+   "event": "removed 10 apps",
+   "t": 631.2
+  },
+  {
+   "after_s": 0.0,
+   "app": "ex1",
+   "error": "NotFoundError",
+   "event": "removed: old pod read",
+   "message": "not_found: app \"ex1\" not found (request req_d0887fa6180249b99f4519240c8a0e25)",
+   "ok": false,
+   "pod": "ex1:0:161",
+   "t": 631.2
+  },
+  {
+   "after_s": 0.0,
+   "app": "ex2",
+   "error": "NotFoundError",
+   "event": "removed: old pod read",
+   "message": "not_found: app \"ex2\" not found (request req_55c1295298b240f1af29a545d26fa091)",
+   "ok": false,
+   "pod": "ex2:0:161",
+   "t": 631.2
+  },
+  {
+   "after_s": 0.0,
+   "app": "ex3",
+   "error": "NotFoundError",
+   "event": "removed: old pod read",
+   "message": "not_found: app \"ex3\" not found (request req_9567b9bc108a4cc9b13ec9e965f3f233)",
+   "ok": false,
+   "pod": "ex3:0:161",
+   "t": 631.2
+  },
+  {
+   "after_s": 0.0,
+   "app": "ex4",
+   "error": "NotFoundError",
+   "event": "removed: old pod read",
+   "message": "not_found: app \"ex4\" not found (request req_8fea5a44433444cf8d8280980b46abb2)",
+   "ok": false,
+   "pod": "ex4:0:161",
+   "t": 631.2
+  },
+  {
+   "after_s": 0.1,
+   "app": "ex5",
+   "error": "NotFoundError",
+   "event": "removed: old pod read",
+   "message": "not_found: app \"ex5\" not found (request req_42514c89af0e4144a69e827a4538f053)",
+   "ok": false,
+   "pod": "ex5:0:161",
+   "t": 631.3
+  },
+  {
+   "after_s": 0.1,
+   "app": "lv1",
+   "error": "NotFoundError",
+   "event": "removed: old pod read",
+   "message": "not_found: app \"lv1\" not found (request req_fb6fce8047b2421e84a9dc6ec68cba38)",
+   "ok": false,
+   "pod": "lv1:0:57",
+   "t": 631.3
+  },
+  {
+   "after_s": 0.1,
+   "app": "lv2",
+   "error": "NotFoundError",
+   "event": "removed: old pod read",
+   "message": "not_found: app \"lv2\" not found (request req_6d0c9404b5af4b9cbae5911337a0846e)",
+   "ok": false,
+   "pod": "lv2:0:57",
+   "t": 631.3
+  },
+  {
+   "after_s": 0.1,
+   "app": "lv3",
+   "error": "NotFoundError",
+   "event": "removed: old pod read",
+   "message": "not_found: app \"lv3\" not found (request req_7a977257c6894c27a19a04971bf393b3)",
+   "ok": false,
+   "pod": "lv3:0:57",
+   "t": 631.3
+  },
+  {
+   "after_s": 0.1,
+   "app": "lv4",
+   "error": "NotFoundError",
+   "event": "removed: old pod read",
+   "message": "not_found: app \"lv4\" not found (request req_050fa0a9031f459e8f465725b01b7921)",
+   "ok": false,
+   "pod": "lv4:0:57",
+   "t": 631.3
+  },
+  {
+   "after_s": 0.1,
+   "app": "lv5",
+   "error": "NotFoundError",
+   "event": "removed: old pod read",
+   "message": "not_found: app \"lv5\" not found (request req_c335659448d048408357a5014d7587d8)",
+   "ok": false,
+   "pod": "lv5:0:57",
+   "t": 631.3
+  }
+ ]
+}

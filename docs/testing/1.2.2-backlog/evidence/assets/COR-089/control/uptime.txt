@@ -1,0 +1,4 @@
+ 20:07:19 up  4:12,  1 user,  load average: 4.10, 7.72, 9.08
+collect exit 0
+ 20:11:34 up  4:16,  1 user,  load average: 8.35, 8.19, 8.96
+analyze exit 1

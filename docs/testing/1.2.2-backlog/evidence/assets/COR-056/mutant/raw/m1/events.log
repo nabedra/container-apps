@@ -1,0 +1,14 @@
+1797360187281204287 create nca-hdelay-main-0-g1 signal=<no value> exit=<no value>
+1797360187629547301 start nca-hdelay-main-0-g1 signal=<no value> exit=<no value>
+1797360218667426932 kill nca-hdelay-main-0-g1 signal=15 exit=<no value>
+1797360218853953189 stop nca-hdelay-main-0-g1 signal=<no value> exit=<no value>
+1797360218858346539 die nca-hdelay-main-0-g1 signal=<no value> exit=0
+1797360219174716117 start nca-hdelay-main-0-g1 signal=<no value> exit=<no value>
+1797360250209847779 kill nca-hdelay-main-0-g1 signal=15 exit=<no value>
+1797360250351194159 stop nca-hdelay-main-0-g1 signal=<no value> exit=<no value>
+1797360250357694422 die nca-hdelay-main-0-g1 signal=<no value> exit=0
+1797360250812485273 start nca-hdelay-main-0-g1 signal=<no value> exit=<no value>
+1797360282845613491 kill nca-hdelay-main-0-g1 signal=15 exit=<no value>
+1797360283078580532 stop nca-hdelay-main-0-g1 signal=<no value> exit=<no value>
+1797360283099167856 die nca-hdelay-main-0-g1 signal=<no value> exit=0
+1797360283449680852 start nca-hdelay-main-0-g1 signal=<no value> exit=<no value>

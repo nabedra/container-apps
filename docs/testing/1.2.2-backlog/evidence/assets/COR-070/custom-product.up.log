@@ -1,0 +1,4 @@
+commit ef86bcbbd0d05be8d38e2ae3db056ef1f42e58a9; binary /home/dev/nca123/rel/nca-7b0a9d6d sha256 5ee5a38aa90a82be09c54eb9844fa70567b29054f3e1c89c0d758673baa08b87; init flags: --pod-cidr 10.200.0.0/16 --machine-prefix 26
+ 19:10:53 up  3:15,  1 user,  load average: 14.69, 12.36, 11.45
+Prepared nca-bl-cor070 at 172.31.241.29:5000; log /home/dev/nca123/live-nca-bl-cor070/fixture.log
+three machines active;  19:12:57 up  3:17,  1 user,  load average: 16.13, 13.80, 12.10
