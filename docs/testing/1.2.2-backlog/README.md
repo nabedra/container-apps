@@ -43,6 +43,7 @@ A record can meet a rule that 1.2 changed and the table above does not list. The
 | Record | The record says | The 1.2 specification says | Source |
 |---|---|---|---|
 | PYCMP-003 | Exception hierarchy as the plan draws it | PASS | 0 | [Evidence](evidence/PYCMP-003.md). 1,200 of 1,200 fault cases raise only SDK errors and none hangs. `WaitTimeoutError` also derives from the builtin `TimeoutError`, as 1.2.0 specifies (see Readings settled later). The control that lets `ssl.SSLError` out fails. |
+| PYFT-006 | Its pass criteria say each case cut on the first attempt only "returns the complete answer", and also that no cut log stream "ends without an exception". Its specification says a cut `apps.logs` stream raises `TransportError`. | Not a 1.2 change: the record contradicts itself for logs. The specification sentence applies to `apps.logs`, the other sentence to the three calls that are not streams. | The record itself |
 
 ## Order
 
