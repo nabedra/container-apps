@@ -38,7 +38,7 @@ def _walk(a, b, path, out, skip, seen):
             if key not in a or key not in b:
                 out.append({"path": p, "sock": a.get(key, "<absent>"), "tls": b.get(key, "<absent>")})
                 continue
-            if key in skip:
+            if key in skip or p in skip:
                 seen.add(p)
                 if type(a[key]) is not type(b[key]) and not (isinstance(a[key], (int, float)) and isinstance(b[key], (int, float))):
                     out.append({"path": p, "sock": f"<type {type(a[key]).__name__}>", "tls": f"<type {type(b[key]).__name__}>"})
@@ -54,7 +54,7 @@ def _walk(a, b, path, out, skip, seen):
 
 
 def skip_keys(route):
-    return set(VOLATILE["body_keys"]) | set(VOLATILE["by_route"].get(route, []))
+    return set(VOLATILE["body_paths"]) | set(VOLATILE["by_route"].get(route, []))
 
 
 def compare(sock, tls, route):
@@ -94,7 +94,10 @@ def compare(sock, tls, route):
             bdiff.append({"path": "<lines>", "sock": len(ls), "tls": len(lt)})
         for i, (x, y) in enumerate(zip(ls, lt)):
             try:
-                _walk(json.loads(x), json.loads(y), f"line{i}", bdiff, skip, seen)
+                before = len(bdiff)
+                _walk(json.loads(x), json.loads(y), "", bdiff, skip, seen)
+                for d in bdiff[before:]:
+                    d["line"] = i
             except ValueError:
                 if x != y:
                     bdiff.append({"path": f"line{i}", "sock": x[:80], "tls": y[:80]})
@@ -108,6 +111,8 @@ def compare(sock, tls, route):
         if cs != ct and not seen:
             hdiff.append({"header": "content-length", "sock": cs, "tls": ct})
         for answer, value in ((sock, cs), (tls, ct)):
+            if answer.method == "HEAD":
+                continue
             if value is not None and value != [str(len(answer.body))]:
                 hdiff.append({"header": "content-length", "note": f"{answer.transport}: header {value} but body {len(answer.body)} bytes"})
     res["body_diffs"] = bdiff

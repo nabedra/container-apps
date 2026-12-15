@@ -109,7 +109,8 @@ class Transport:
             a += ["--cacert", CA_FILE]
             if auth:
                 a += ["-H", f"@{AUTH_FILE}"]
-        a += ["-X", method]
+        if "-I" not in (extra or []):
+            a += ["-X", method]
         if version is not None:
             a += ["-H", f"X-NCA-API-Version: {version}"]
         if body is not None:

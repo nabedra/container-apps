@@ -10,7 +10,7 @@ the concrete GET requests for every GET template of the router (a template witho
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[4]
+ROOT = Path(__file__).resolve().parents[5]
 ROUTER = ROOT / "daemon/src/api/v2/mod.rs"
 DOCS = [ROOT / "docs/api/v3.md", ROOT / "docs/api/v2.md"]
 METHODS = ("get", "post", "put", "delete")
@@ -55,6 +55,8 @@ def doc_routes():
         for m in pattern.finditer(doc.read_text()):
             for method in m.group(1).split("/"):
                 path = m.group(2)
+                if path.endswith("."):
+                    continue          # "/v3/machines`, `/v3/machines/{id}`..." is a list, not a path
                 path = re.sub(r"^/v2", "/v3", path)
                 path = path.split("?")[0]
                 path = re.sub(r"(\{[^}]*\}):[a-z-]+$", r"\1", path)     # POST {item}:verb is the item route
