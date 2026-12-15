@@ -1,0 +1,99 @@
+{
+ "set": {
+  "m1": {
+   "key": "start_backoff_max",
+   "before": {
+    "secs": 300,
+    "nanos": 0
+   },
+   "read_back": {
+    "secs": 20,
+    "nanos": 0
+   },
+   "other_keys_unchanged": true,
+   "main_pid_before": "491",
+   "main_pid_after": "788",
+   "active_enter": "Tue 2026-12-15 20:17:58 UTC",
+   "edited_epoch": 1797365878.584137
+  },
+  "m2": {
+   "key": "start_backoff_max",
+   "before": {
+    "secs": 300,
+    "nanos": 0
+   },
+   "read_back": {
+    "secs": 20,
+    "nanos": 0
+   },
+   "other_keys_unchanged": true,
+   "main_pid_before": "500",
+   "main_pid_after": "639",
+   "active_enter": "Tue 2026-12-15 20:18:01 UTC",
+   "edited_epoch": 1797365881.5895042
+  },
+  "m3": {
+   "key": "start_backoff_max",
+   "before": {
+    "secs": 300,
+    "nanos": 0
+   },
+   "read_back": {
+    "secs": 20,
+    "nanos": 0
+   },
+   "other_keys_unchanged": true,
+   "main_pid_before": "490",
+   "main_pid_after": "641",
+   "active_enter": "Tue 2026-12-15 20:18:04 UTC",
+   "edited_epoch": 1797365884.4772775
+  }
+ },
+ "installed": {
+  "m1": {
+   "start_backoff_min": {
+    "secs": 1,
+    "nanos": 0
+   },
+   "start_backoff_max": {
+    "secs": 20,
+    "nanos": 0
+   },
+   "machine_reconcile_interval": {
+    "secs": 5,
+    "nanos": 0
+   },
+   "unit_active": "active"
+  },
+  "m2": {
+   "start_backoff_min": {
+    "secs": 1,
+    "nanos": 0
+   },
+   "start_backoff_max": {
+    "secs": 20,
+    "nanos": 0
+   },
+   "machine_reconcile_interval": {
+    "secs": 5,
+    "nanos": 0
+   },
+   "unit_active": "active"
+  },
+  "m3": {
+   "start_backoff_min": {
+    "secs": 1,
+    "nanos": 0
+   },
+   "start_backoff_max": {
+    "secs": 20,
+    "nanos": 0
+   },
+   "machine_reconcile_interval": {
+    "secs": 5,
+    "nanos": 0
+   },
+   "unit_active": "active"
+  }
+ }
+}

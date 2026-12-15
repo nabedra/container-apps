@@ -1,0 +1,39 @@
+== m1 (journalctl -u nca, 20:24:55 to 20:25:08, lines without the heartbeat warnings; heartbeat warnings counted)
+heartbeat warnings: 24
+Dec 15 20:25:02 m1 nca[505]: 2026-12-15T20:25:02.704810Z  INFO openraft::raft::api::protocol: Raft::vote(): rpc: {vote:<T3-N2:->, last_log:T2-N1.105, leadership_transfer_from:None}
+Dec 15 20:25:02 m1 nca[505]: 2026-12-15T20:25:02.716798Z  INFO openraft::core::raft_core: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_vote_request: req: {vote:<T3-N2:->, last_log:T2-N1.105, leadership_transfer_from:Non
+Dec 15 20:25:02 m1 nca[505]: 2026-12-15T20:25:02.716805Z  INFO openraft::engine::engine_impl: handle vote request: req: {vote:<T3-N2:->, last_log:T2-N1.105, leadership_transfer_from:None}
+Dec 15 20:25:02 m1 nca[505]: 2026-12-15T20:25:02.717343Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T2-N1:Q> to <T3-N2:->
+Dec 15 20:25:02 m1 nca[505]: 2026-12-15T20:25:02.717356Z  INFO openraft::engine::handler::server_state_handler: id=1 steps down from leader
+Dec 15 20:25:02 m1 nca[505]: 2026-12-15T20:25:02.717365Z  WARN openraft::core::raft_core: A message will be ignored because this node is no longer Leader: msg sent by vote: <T2-N1:Q>; when (HigherVote)
+Dec 15 20:25:02 m1 nca[505]: 2026-12-15T20:25:02.738296Z  INFO nabedra_container_apps::leader: leader term ended; leader tasks stopped term=2
+Dec 15 20:25:04 m1 nca[505]: 2026-12-15T20:25:04.124525Z  INFO openraft::core::raft_core: election timeout expired, triggering election
+Dec 15 20:25:04 m1 nca[505]: 2026-12-15T20:25:04.124584Z  INFO openraft::core::raft_core: trigger election
+Dec 15 20:25:04 m1 nca[505]: 2026-12-15T20:25:04.124641Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T3-N2:-> to <T4-N1:->
+Dec 15 20:25:04 m1 nca[505]: 2026-12-15T20:25:04.343442Z  INFO openraft::engine::engine_impl: openraft::engine::engine_impl::Engine<_, _>::establish_leader
+Dec 15 20:25:04 m1 nca[505]: 2026-12-15T20:25:04.343464Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T4-N1:-> to <T4-N1:Q>
+Dec 15 20:25:04 m1 nca[505]: 2026-12-15T20:25:04.343479Z  INFO openraft::engine::handler::server_state_handler: id=1 becomes leader
+Dec 15 20:25:04 m1 nca[505]: 2026-12-15T20:25:04.375349Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=4
+== m2 (journalctl -u nca, 20:24:55 to 20:25:08, lines without the heartbeat warnings; heartbeat warnings counted)
+heartbeat warnings: 0
+Dec 15 20:25:02 m2 nca[501]: 2026-12-15T20:25:02.636708Z  INFO openraft::core::raft_core: election timeout expired, triggering election
+Dec 15 20:25:02 m2 nca[501]: 2026-12-15T20:25:02.636770Z  INFO openraft::core::raft_core: trigger election
+Dec 15 20:25:02 m2 nca[501]: 2026-12-15T20:25:02.636955Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T2-N1:Q> to <T3-N2:->
+Dec 15 20:25:04 m2 nca[501]: 2026-12-15T20:25:04.318114Z  INFO openraft::raft::api::protocol: Raft::vote(): rpc: {vote:<T4-N1:->, last_log:T2-N1.106, leadership_transfer_from:None}
+Dec 15 20:25:04 m2 nca[501]: 2026-12-15T20:25:04.318252Z  INFO openraft::core::raft_core: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_vote_request: req: {vote:<T4-N1:->, last_log:T2-N1.106, leadership_transfer_from:Non
+Dec 15 20:25:04 m2 nca[501]: 2026-12-15T20:25:04.318259Z  INFO openraft::engine::engine_impl: handle vote request: req: {vote:<T4-N1:->, last_log:T2-N1.106, leadership_transfer_from:None}
+Dec 15 20:25:04 m2 nca[501]: 2026-12-15T20:25:04.318277Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T3-N2:-> to <T4-N1:->
+Dec 15 20:25:04 m2 nca[501]: 2026-12-15T20:25:04.318305Z  INFO openraft::engine::engine_impl: handle vote request result: req: {vote:<T4-N1:->, last_log:T2-N1.106, leadership_transfer_from:None}, result: Ok(())
+Dec 15 20:25:04 m2 nca[501]: 2026-12-15T20:25:04.376023Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T4-N1:-> to <T4-N1:Q>
+== m4 (journalctl -u nca, 20:24:55 to 20:25:08, lines without the heartbeat warnings; heartbeat warnings counted)
+heartbeat warnings: 0
+Dec 15 20:25:02 m4 nca[503]: 2026-12-15T20:25:02.703980Z  INFO openraft::raft::api::protocol: Raft::vote(): rpc: {vote:<T3-N2:->, last_log:T2-N1.105, leadership_transfer_from:None}
+Dec 15 20:25:02 m4 nca[503]: 2026-12-15T20:25:02.704254Z  INFO openraft::core::raft_core: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_vote_request: req: {vote:<T3-N2:->, last_log:T2-N1.105, leadership_transfer_from:Non
+Dec 15 20:25:02 m4 nca[503]: 2026-12-15T20:25:02.704259Z  INFO openraft::engine::engine_impl: handle vote request: req: {vote:<T3-N2:->, last_log:T2-N1.105, leadership_transfer_from:None}
+Dec 15 20:25:02 m4 nca[503]: 2026-12-15T20:25:02.704275Z  INFO openraft::engine::engine_impl: reject vote-request: leader lease has not yet expire: now: 20:25:02.704258, last_update: 20:25:02.665164(39.094375ms ago), lease: 2s, ex
+Dec 15 20:25:04 m4 nca[503]: 2026-12-15T20:25:04.320681Z  INFO openraft::raft::api::protocol: Raft::vote(): rpc: {vote:<T4-N1:->, last_log:T2-N1.106, leadership_transfer_from:None}
+Dec 15 20:25:04 m4 nca[503]: 2026-12-15T20:25:04.320929Z  INFO openraft::core::raft_core: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_vote_request: req: {vote:<T4-N1:->, last_log:T2-N1.106, leadership_transfer_from:Non
+Dec 15 20:25:04 m4 nca[503]: 2026-12-15T20:25:04.320933Z  INFO openraft::engine::engine_impl: handle vote request: req: {vote:<T4-N1:->, last_log:T2-N1.106, leadership_transfer_from:None}
+Dec 15 20:25:04 m4 nca[503]: 2026-12-15T20:25:04.320948Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T2-N1:Q> to <T4-N1:->
+Dec 15 20:25:04 m4 nca[503]: 2026-12-15T20:25:04.320956Z  INFO openraft::engine::engine_impl: handle vote request result: req: {vote:<T4-N1:->, last_log:T2-N1.106, leadership_transfer_from:None}, result: Ok(())
+Dec 15 20:25:04 m4 nca[503]: 2026-12-15T20:25:04.375776Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T4-N1:-> to <T4-N1:Q>

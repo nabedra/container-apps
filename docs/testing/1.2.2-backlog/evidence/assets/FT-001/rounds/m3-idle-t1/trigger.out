@@ -1,0 +1,13 @@
+READY 1797364264.154693975
+KILL 1797364264.158194123 1797364264.161569307 494 kill9 dry=0
+SNAP 1797364264.163769773
+C 8009302426b1e2a67d4f72a3890124932c8815f73a7e841d9b83d06d2c79591f nca-web-m3-main-2-g1 running 1 web-m3/main/2
+C 58dd766f30c57a0a4431f7d4053d6aee23a1b2135d27e84aa864e08dab3f2495 nca-web-m3-main-1-g1 running 1 web-m3/main/1
+C db6c539d916243cf6be123c4caeb368507c0d14a769b936fcd6d267bd7120ad3 nca-web-m3-main-0-g1 running 1 web-m3/main/0
+C 7197a2c80b2128e8eae5d33d83221bd81a955e9bdeffcad48471c5a1899db809 nca-db-m3-main-2-g1 running 1 db-m3/main/2
+C 96412eeff33499020cba5083283c82589aad62cc467a424d3175785ac3a5839b nca-db-m3-main-1-g1 running 1 db-m3/main/1
+C 77ecfb61daeef9bef55ed3ce0bfbb91041fdad285034f74694d63b55586805f2 nca-db-m3-main-0-g1 running 1 db-m3/main/0
+I caddy:2.10.2 aac61abc4024
+I coredns/coredns:1.13.1 aa5e3ebc0dfe
+I 172.31.253.29:5000/live/busybox:stable b116e1550744
+SNAP_END 1797364264.214776566

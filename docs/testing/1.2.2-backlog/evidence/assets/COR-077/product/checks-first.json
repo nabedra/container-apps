@@ -1,0 +1,292 @@
+[
+ {
+  "check": "declaration A: no connection, no port",
+  "ok": true,
+  "id": "same",
+  "image": "172.31.249.29:5000/live/py077:1",
+  "scale": 4,
+  "port": null,
+  "connects_to": [],
+  "labels": {},
+  "requires": {},
+  "routes": [],
+  "metrics_port": null,
+  "health": null,
+  "other_connects_to": [],
+  "sources_same": []
+ },
+ {
+  "check": "declaration B: no connection, no port",
+  "ok": true,
+  "id": "same",
+  "image": "172.31.249.29:5000/live/py077:2",
+  "scale": 4,
+  "port": null,
+  "connects_to": [],
+  "labels": {},
+  "requires": {},
+  "routes": [],
+  "metrics_port": null,
+  "health": null,
+  "other_connects_to": [],
+  "sources_same": []
+ },
+ {
+  "check": "declaration C: no connection, no port",
+  "ok": true,
+  "id": "same",
+  "image": "172.31.249.29:5000/live/py077:2",
+  "scale": 6,
+  "port": null,
+  "connects_to": [],
+  "labels": {},
+  "requires": {},
+  "routes": [],
+  "metrics_port": null,
+  "health": null,
+  "other_connects_to": [],
+  "sources_same": []
+ },
+ {
+  "check": "declarations recorded before each probe set",
+  "ok": true
+ },
+ {
+  "check": "A: one probe per ordered pair and port",
+  "ok": true,
+  "probes": 48,
+  "expected": 48
+ },
+ {
+  "check": "A: the pods span at least 2 machines",
+  "ok": true,
+  "machines": [
+   "m1",
+   "m2",
+   "m3",
+   "m4"
+  ],
+  "placement": {
+   "0": "m1 100.64.0.5 same:0:93",
+   "1": "m2 100.64.1.3 same:1:93",
+   "2": "m3 100.64.2.3 same:2:93",
+   "3": "m4 100.64.3.3 same:3:93"
+  }
+ },
+ {
+  "check": "A: at least 24 of 48 probes cross machines",
+  "ok": true,
+  "cross": 48,
+  "local": 0,
+  "cross_pairs": 12
+ },
+ {
+  "check": "A: the receiver logged every passed probe once",
+  "ok": true,
+  "passed": 0,
+  "logged_nonces": 48,
+  "logged_total": 48
+ },
+ {
+  "check": "A: 48 of 48 probes succeed",
+  "ok": false,
+  "passed": 0,
+  "failed": 48,
+  "probes": 48,
+  "cross_passed": "0/48",
+  "local_passed": "0/0",
+  "per_port": {
+   "tcp/80": "0/12",
+   "tcp/5432": "0/12",
+   "tcp/40000": "0/12",
+   "udp/5353": "0/12"
+  },
+  "reasons": {
+   "reply host='main-1', want 'a527cee1d050'": 12,
+   "reply host='main-2', want '758853dc7913'": 12,
+   "reply host='main-3', want 'e5502d186b4c'": 12,
+   "reply host='main-0', want '62d78350a60a'": 12
+  },
+  "sec_max": 0.1995,
+  "sec_median": 0.0937
+ },
+ {
+  "check": "dA: probes from the pod of the other app all fail",
+  "ok": true,
+  "probes": 16,
+  "refused": 16,
+  "through": 0,
+  "reasons": {
+   "tcp: ConnectionRefusedError: [Errno 111] Connection refused": 12,
+   "udp: OSError: [Errno 113] Host is unreachable": 4
+  },
+  "other_pod": "m1 100.64.0.4",
+  "to_other_machine": 4,
+  "to_a_different_machine": 12
+ },
+ {
+  "check": "B: one probe per ordered pair and port",
+  "ok": true,
+  "probes": 48,
+  "expected": 48
+ },
+ {
+  "check": "B: the pods span at least 2 machines",
+  "ok": true,
+  "machines": [
+   "m1",
+   "m2",
+   "m3"
+  ],
+  "placement": {
+   "0": "m1 100.64.0.6 same:0:116",
+   "1": "m1 100.64.0.7 same:1:127",
+   "2": "m2 100.64.1.4 same:2:143",
+   "3": "m3 100.64.2.4 same:3:160"
+  }
+ },
+ {
+  "check": "B: at least 24 of 48 probes cross machines",
+  "ok": true,
+  "cross": 40,
+  "local": 8,
+  "cross_pairs": 10
+ },
+ {
+  "check": "B: the receiver logged every passed probe once",
+  "ok": true,
+  "passed": 0,
+  "logged_nonces": 48,
+  "logged_total": 48
+ },
+ {
+  "check": "B: 48 of 48 probes succeed",
+  "ok": false,
+  "passed": 0,
+  "failed": 48,
+  "probes": 48,
+  "cross_passed": "0/40",
+  "local_passed": "0/8",
+  "per_port": {
+   "tcp/80": "0/12",
+   "tcp/5432": "0/12",
+   "tcp/40000": "0/12",
+   "udp/5353": "0/12"
+  },
+  "reasons": {
+   "reply host='main-1', want '26f08d293f55'": 12,
+   "reply host='main-2', want '4d31b05a64ff'": 12,
+   "reply host='main-3', want '7039c9caec2a'": 12,
+   "reply host='main-0', want '00795a6e84bf'": 12
+  },
+  "sec_max": 0.1716,
+  "sec_median": 0.0696
+ },
+ {
+  "check": "dB: probes from the pod of the other app all fail",
+  "ok": true,
+  "probes": 16,
+  "refused": 16,
+  "through": 0,
+  "reasons": {
+   "tcp: ConnectionRefusedError: [Errno 111] Connection refused": 12,
+   "udp: OSError: [Errno 113] Host is unreachable": 4
+  },
+  "other_pod": "m1 100.64.0.4",
+  "to_other_machine": 8,
+  "to_a_different_machine": 8
+ },
+ {
+  "check": "C: one probe per ordered pair and port",
+  "ok": true,
+  "probes": 120,
+  "expected": 120
+ },
+ {
+  "check": "C: the pods span at least 2 machines",
+  "ok": true,
+  "machines": [
+   "m1",
+   "m2",
+   "m3",
+   "m4"
+  ],
+  "placement": {
+   "0": "m1 100.64.0.6 same:0:116",
+   "1": "m1 100.64.0.7 same:1:127",
+   "2": "m2 100.64.1.4 same:2:143",
+   "3": "m3 100.64.2.4 same:3:160",
+   "4": "m4 100.64.3.4 same:4:176",
+   "5": "m2 100.64.1.5 same:5:176"
+  }
+ },
+ {
+  "check": "C: crossing probes",
+  "ok": true,
+  "cross": 104,
+  "local": 16,
+  "cross_pairs": 26
+ },
+ {
+  "check": "C: the receiver logged every passed probe once",
+  "ok": true,
+  "passed": 0,
+  "logged_nonces": 120,
+  "logged_total": 120
+ },
+ {
+  "check": "C: 120 of 120 probes succeed",
+  "ok": false,
+  "passed": 0,
+  "failed": 120,
+  "probes": 120,
+  "cross_passed": "0/104",
+  "local_passed": "0/16",
+  "per_port": {
+   "tcp/80": "0/30",
+   "tcp/5432": "0/30",
+   "tcp/40000": "0/30",
+   "udp/5353": "0/30"
+  },
+  "reasons": {
+   "reply host='main-1', want '26f08d293f55'": 20,
+   "reply host='main-2', want '4d31b05a64ff'": 20,
+   "reply host='main-3', want '7039c9caec2a'": 20,
+   "reply host='main-4', want '3d4e306359c6'": 20,
+   "reply host='main-5', want '9184ba8f274b'": 20,
+   "reply host='main-0', want '00795a6e84bf'": 20
+  },
+  "sec_max": 0.7187,
+  "sec_median": 0.0991
+ },
+ {
+  "check": "dC: probes from the pod of the other app all fail",
+  "ok": true,
+  "probes": 24,
+  "refused": 24,
+  "through": 0,
+  "reasons": {
+   "tcp: ConnectionRefusedError: [Errno 111] Connection refused": 18,
+   "udp: OSError: [Errno 113] Host is unreachable": 6
+  },
+  "other_pod": "m1 100.64.0.4",
+  "to_other_machine": 8,
+  "to_a_different_machine": 16
+ },
+ {
+  "check": "B: the deploy rolled to a new image and new pod ids",
+  "ok": true,
+  "before": {
+   "same:0:93": "172.31.249.29:5000/live/py077@sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5",
+   "same:1:93": "172.31.249.29:5000/live/py077@sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5",
+   "same:2:93": "172.31.249.29:5000/live/py077@sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5",
+   "same:3:93": "172.31.249.29:5000/live/py077@sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5"
+  },
+  "after": {
+   "same:0:116": "172.31.249.29:5000/live/py077@sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898",
+   "same:1:127": "172.31.249.29:5000/live/py077@sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898",
+   "same:2:143": "172.31.249.29:5000/live/py077@sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898",
+   "same:3:160": "172.31.249.29:5000/live/py077@sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898"
+  }
+ }
+]
