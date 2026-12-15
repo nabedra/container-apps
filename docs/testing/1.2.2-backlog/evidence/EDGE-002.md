@@ -79,3 +79,9 @@ First worker run (`assets/EDGE-002/worker/`): m2 joined as a worker, P0 holds (`
     bash docs/testing/1.2.2-backlog/helpers/EDGE-002/run.sh control OUT_DIR
 
 Raw data: `assets/EDGE-002/product/`, `control/`, `worker/`, `worker-rerun/`: `check.log` (every check), `results.json.gz` (every answer with channel, status, seconds, load; snapshots; timeline), `machines-*.txt`, `cluster-status-*.txt`, `binary.sha256`, `env.txt`, `up.log`; `product/outage.log`, `product/outage.json` and `product/raw/events.json.gz`.
+
+## Verdict
+
+PASS. In a cluster of two controllers only the first votes, and the second takes pods and admin requests like the first: one pod of the app with `scale=2` and two of the app with `scale=4` on each machine, ready within 4.4 s, and 8 of 8 writes through machine 2, by its socket and by its TLS port, answered success, were visible to the next read there and equal through machine 1. Rolling updates and job runs finish and nothing asks for a third machine. The control that places pods on voters only leaves machine 2 empty.
+
+The 3 failing checks of the run are not about the record. Two expected an app's `version` to rise by one, while it is the cluster revision of its deploy. The third is the worker variant, which the record does not name: pods deployed in the first second after a worker joins go to the first machine, because the leader has not heard from the worker yet.
