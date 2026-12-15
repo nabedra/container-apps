@@ -18,6 +18,7 @@ use crate::{Error, HostNet, Result};
 use async_trait::async_trait;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::AsyncWriteExt;
 
@@ -321,17 +322,15 @@ fn pick<'a>(groups: &'a Addresses<'_>, selector: (&str, Option<&str>)) -> &'a [I
     }
 }
 
-/// The policy set for this machine: same-app allowed, cross-app only through `Connection`s.
+/// This machine's pods by address: the active allocations placed here and the endpoints the
+/// view lists here. The sources of the packet filter's rules and the pods the resolver
+/// answers per asker are both this set, so names and traffic agree.
 ///
-/// Rules are enforced where the connection starts: this machine decides which new
-/// connections its own pods may open (the view holds the endpoints they may reach, not
-/// the pods that may reach them). A rule's `from` is always local pod addresses.
-pub fn policy_from_view(view: &View) -> PolicySet {
+/// A surge has two copies with the same logical slot. Keyed by the address currently
+/// assigned to each copy, both retain their outgoing grants. Stop intents must not inherit
+/// the grants of a new source incarnation with the same name.
+fn local_pods(view: &View) -> HashMap<Ipv4Addr, &InstanceId> {
     let block = view.record.block.trunc();
-    // A surge has two copies with the same logical slot. Key by the address
-    // currently assigned to each copy so both retain their outgoing grants,
-    // and each destination keeps its own primary port. Stop intents must not
-    // inherit the grants of a new source incarnation with the same name.
     let mut local = HashMap::new();
     for a in &view.allocations {
         if a.record.state == AllocationState::Active
@@ -341,11 +340,79 @@ pub fn policy_from_view(view: &View) -> PolicySet {
             local.insert(a.record.ip, &a.record.instance);
         }
     }
-    let mut all = local.clone();
     for e in &view.endpoints {
         if e.machine == view.machine && block.contains(&e.ip) {
             local.insert(e.ip, &e.instance);
         }
+    }
+    local
+}
+
+/// The apps (lower case) whose `.internal` names each pod of this machine may resolve, by
+/// the pod's address: its own app, and every app its workload has a connection to as
+/// [`policy_from_view`] opens it (source to target, and target to source when
+/// `bidirectional`). A job's runs use their job's `connects_to` and have no name of their
+/// own; handler and infrastructure runs resolve no `.internal` name.
+pub fn name_grants(view: &View) -> HashMap<Ipv4Addr, Arc<BTreeSet<String>>> {
+    let local = local_pods(view);
+    // (network owner, pod) -> names. Few groups per machine; a connection side naming a pod
+    // (`app/pod`) grants that pod's addresses only, as the filter's `from` does.
+    let mut groups: HashMap<std::borrow::Cow<'_, str>, Vec<(&str, BTreeSet<String>)>> =
+        HashMap::new();
+    for instance in local.values() {
+        let owner = network_owner(instance);
+        let pods = groups.entry(owner.clone()).or_default();
+        if !pods.iter().any(|(pod, _)| *pod == instance.pod) {
+            let mut names = BTreeSet::new();
+            if !owner.starts_with('_') {
+                names.insert(owner.to_ascii_lowercase());
+            }
+            pods.push((instance.pod.as_str(), names));
+        }
+    }
+    let mut grant = |from: (&str, Option<&str>), to: &str| {
+        for (pod, names) in groups.get_mut(from.0).into_iter().flatten() {
+            if from.1.is_none_or(|p| p == *pod) {
+                names.insert(to.to_ascii_lowercase());
+            }
+        }
+    };
+    for c in &view.connections {
+        let (Some(src), Some(dst)) = (selector(&c.source), selector(&c.target)) else {
+            continue;
+        };
+        grant(src, dst.0);
+        if c.bidirectional {
+            grant(dst, src.0);
+        }
+    }
+    let shared: HashMap<(&str, &str), Arc<BTreeSet<String>>> = groups
+        .iter()
+        .flat_map(|(owner, pods)| {
+            pods.iter()
+                .map(|(pod, names)| ((owner.as_ref(), *pod), Arc::new(names.clone())))
+        })
+        .collect();
+    local
+        .into_iter()
+        .filter_map(|(ip, instance)| {
+            let owner = network_owner(instance);
+            let names = shared.get(&(owner.as_ref(), instance.pod.as_str()))?;
+            Some((ip, names.clone()))
+        })
+        .collect()
+}
+
+/// The policy set for this machine: same-app allowed, cross-app only through `Connection`s.
+///
+/// Rules are enforced where the connection starts: this machine decides which new
+/// connections its own pods may open (the view holds the endpoints they may reach, not
+/// the pods that may reach them). A rule's `from` is always local pod addresses.
+pub fn policy_from_view(view: &View) -> PolicySet {
+    let block = view.record.block.trunc();
+    let local = local_pods(view);
+    let mut all = local.clone();
+    for e in &view.endpoints {
         all.insert(e.ip, &e.instance);
     }
     let local = group_addresses(local);
