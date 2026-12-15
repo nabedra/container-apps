@@ -260,7 +260,8 @@ impl Demux {
     }
 }
 
-/// A longer run of log bytes without a line break is cut into lines of this size.
+/// A longer run of log bytes without a line break is cut into lines of this size. A line of
+/// an exact multiple of this size ends with its last cut piece: its line break adds no empty line.
 const LOG_LINE_MAX: usize = 64 * 1024;
 
 /// Turns the frames of `GET /containers/{id}/logs?timestamps=1` into lines. Each frame is
@@ -272,6 +273,8 @@ struct LogAssembler {
     demux: Demux,
     /// The unfinished line of stdout and of stderr, with its time (ns).
     partial: [Option<(i64, Vec<u8>)>; 2],
+    /// Per stream: the last line went out as a cut piece and no byte has come since.
+    at_cut: [bool; 2],
 }
 
 /// One assembled line and Docker's time of it in nanoseconds (what `since` takes).
@@ -313,27 +316,27 @@ impl LogAssembler {
             };
             let (at, mut rest) = Self::timestamped(&payload);
             while !rest.is_empty() {
-                let (time, buf) = self.partial[slot].get_or_insert_with(|| (at, Vec::new()));
-                match rest.iter().position(|b| *b == b'\n') {
-                    Some(end) => {
-                        buf.extend_from_slice(&rest[..end]);
-                        out.push(Self::line(*time, source, buf));
-                        self.partial[slot] = None;
-                        rest = &rest[end + 1..];
-                    }
-                    None => {
-                        buf.extend_from_slice(rest);
-                        rest = &[];
-                    }
+                let end = rest.iter().position(|b| *b == b'\n');
+                let bytes = &rest[..end.unwrap_or(rest.len())];
+                rest = end.map_or(&[][..], |end| &rest[end + 1..]);
+                // A line break right after a cut ends the line that was cut: no empty line.
+                if std::mem::take(&mut self.at_cut[slot]) && bytes.is_empty() {
+                    continue;
                 }
-                if let Some((time, buf)) = &mut self.partial[slot] {
-                    while buf.len() >= LOG_LINE_MAX {
-                        let head: Vec<u8> = buf.drain(..LOG_LINE_MAX).collect();
-                        out.push(Self::line(*time, source, &head));
+                let (time, buf) = self.partial[slot].get_or_insert_with(|| (at, Vec::new()));
+                buf.extend_from_slice(bytes);
+                while buf.len() >= LOG_LINE_MAX {
+                    let head: Vec<u8> = buf.drain(..LOG_LINE_MAX).collect();
+                    out.push(Self::line(*time, source, &head));
+                    self.at_cut[slot] = buf.is_empty();
+                }
+                if end.is_some() {
+                    if !std::mem::take(&mut self.at_cut[slot]) {
+                        out.push(Self::line(*time, source, buf));
                     }
-                    if buf.is_empty() && rest.is_empty() {
-                        self.partial[slot] = None;
-                    }
+                    self.partial[slot] = None;
+                } else if buf.is_empty() {
+                    self.partial[slot] = None;
                 }
             }
         }
@@ -342,6 +345,7 @@ impl LogAssembler {
     /// The unfinished lines at the end of the log.
     fn finish(&mut self, out: &mut Vec<TimedLine>) {
         for (slot, source) in [(0, LogSource::Stdout), (1, LogSource::Stderr)] {
+            self.at_cut[slot] = false;
             if let Some((time, buf)) = self.partial[slot].take() {
                 if !buf.is_empty() {
                     out.push(Self::line(time, source, &buf));
