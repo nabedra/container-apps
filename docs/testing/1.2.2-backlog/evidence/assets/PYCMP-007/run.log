@@ -1,16 +1,15 @@
-commit e06b5dc29383199ba5b794aad096b9990347b913  uptime 18:09:47 up  2:14,  1 user,  load average: 4.11, 2.65, 1.62
+commit f171a12c8f906a5fb3db5129505d24fac48b5e0d  uptime 18:11:34 up  2:16,  1 user,  load average: 2.24, 2.58, 1.71
 python 3.14.4  mypy mypy 2.4.1 (compiled: yes)  pyright pyright 1.1.414  build 1.6.1
-sdk/python/src tree sha256 (sorted relative names and bytes of all *.py): c4bcf0665fd072e324b2c7270a4f93d30322e8dab09fc3161a454f05bf906f4e
+sdk/python/src tree sha256 (sorted relative names and bytes of all *.py): 2662f321ea3f579361f1abac065a809b6b2a6f6823a0d66290580039adc488a4
 built nabedra_container_apps-1.2.2-py3-none-any.whl (31 files) and nabedra_container_apps-1.2.2.tar.gz (73 files)
 py.typed in wheel: ['nabedra_container_apps/py.typed']; in sdist: ['nabedra_container_apps-1.2.2/src/nabedra_container_apps/py.typed']
-installed package: /tmp/nca-bl-pycmp007.t9zwxeqn/venv/lib/python3.14/site-packages/nabedra_container_apps/__init__.py 1.2.2  (python Python 3.14.4)
+installed package: /tmp/nca-bl-pycmp007.rq0r7n_0/venv/lib/python3.14/site-packages/nabedra_container_apps/__init__.py 1.2.2  (python Python 3.14.4)
 
 == C1  mypy --strict -p nabedra_container_apps (installed wheel) ==
-mypy package: Found 1 error in 1 file (checked 26 source files)
-  <venv>/nabedra_container_apps/specs.py:1650: Argument "scale" to "App" has incompatible type "_Later | Any"; expected "int | Autoscale"  [arg-type]
+mypy package: Success: no issues found in 26 source files
 errors are in the installed tree, not the source tree: True
 
-supplementary (not a criterion): pyright strict on the installed package files: 253 errors, 0 warnings, 0 informations; by rule {'reportPrivateUsage': 105, 'reportUnknownVariableType': 46, 'reportUnknownArgumentType': 40, 'reportUnknownMemberType': 27, 'reportUnnecessaryIsInstance': 20, 'reportPossiblyUnboundVariable': 6, 'reportArgumentType': 3, 'reportUnnecessaryContains': 1, 'reportUnusedImport': 1, 'reportAttributeAccessIssue': 1, 'reportGeneralTypeIssues': 1, 'reportUnusedFunction': 1, 'reportUnknownLambdaType': 1}; list in pyright-package.txt
+supplementary (not a criterion): pyright strict on the installed package files: 253 errors, 0 warnings, 0 informations; by rule {'reportPrivateUsage': 105, 'reportUnknownVariableType': 46, 'reportUnknownArgumentType': 41, 'reportUnknownMemberType': 27, 'reportUnnecessaryIsInstance': 20, 'reportPossiblyUnboundVariable': 6, 'reportArgumentType': 2, 'reportUnnecessaryContains': 1, 'reportUnusedImport': 1, 'reportAttributeAccessIssue': 1, 'reportGeneralTypeIssues': 1, 'reportUnusedFunction': 1, 'reportUnknownLambdaType': 1}; list in pyright-package.txt
 supplementary (not a criterion): pyright --verifytypes exit 1: Symbols exported by "nabedra_container_apps": 654 | With known type: 612 | With ambiguous type: 33 | With unknown type: 9 | With known type: 931 | With ambiguous type: 52 | With unknown type: 26 | Type completeness score: 93.6%; full output in pyright-verifytypes.txt
 
 == C2  client script under mypy --strict and strict pyright ==
@@ -68,7 +67,7 @@ control: with py.typed the client has 0 mypy errors, without it 1 (1 import-unty
 
 == result ==
 TRUE  C5 wheel and sdist contain py.typed: wheel ['nabedra_container_apps/py.typed'], sdist ['nabedra_container_apps-1.2.2/src/nabedra_container_apps/py.typed']
-FALSE C1 mypy --strict -p reports 0 errors: 1 errors; Found 1 error in 1 file (checked 26 source files)
+TRUE  C1 mypy --strict -p reports 0 errors: 0 errors; Success: no issues found in 26 source files
 TRUE  C2 client passes mypy --strict and strict pyright with 0 errors: mypy 0 errors, pyright 0 errors, 0 calls missing
 TRUE  C3 25 reveal_type values print the record's types, none Any: 25 values, 0 mismatches
 TRUE  C4 all 10 mistakes reported by both checkers: mypy 10/10, pyright 10/10, unmarked-line errors 0

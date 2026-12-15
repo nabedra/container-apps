@@ -219,5 +219,5 @@ Symbols without documentation:
 
 Type completeness score: 93.6%
 
-Completed in 1.363sec
+Completed in 1.158sec
 
