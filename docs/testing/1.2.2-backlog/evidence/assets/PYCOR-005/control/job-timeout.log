@@ -1,0 +1,68 @@
+== negative control job-timeout ==
+--- sdk/python/src/nabedra_container_apps/specs.py	2026-12-15 18:24:07.460523798 +0100
++++ /tmp/nca-bl-pycor005.ku3CcE/src/nabedra_container_apps/specs.py	2026-12-15 18:40:44.830614611 +0100
+@@ -1757,7 +1757,6 @@
+         if self.on:
+             data["on"] = list(self.on)
+         data["infrastructure"] = self.infrastructure
+-        data["timeout"] = parse_duration_ms(self.timeout)
+         if self.retries is not None:
+             data["retries"] = self.retries
+         if self.overlap is not None:
+sdk 1.2.2 from /tmp/nca-bl-pycor005.ku3CcE/src/nabedra_container_apps tree sha256 eec19ad4b0156f98020cb3231f8717a51111f2c2fec647a6ab41c0a1c39d8c15
+mapping of the record's classes:
+  App         -> App                same name
+  PodSpec     -> (none)             table: `PodSpec.x` is the flat field `x` of `App` or `Job`; covered by the App and Job cases
+  Autoscale   -> Autoscale          same name
+  Metric      -> Metric             same name, 3 factories
+  Route       -> Route              same name
+  Handler     -> Job(on=[...])      table: `Handler(event, ...)` in an app is `Job(on=[...])`
+  Volume      -> Volume             same name
+  Connection  -> (none)             table: `Connection(a, b)` is `connects_to` on the source app; v3.md: the separate connections collection was removed
+  Cron        -> Job(schedule=...)  table: `Cron(...)` is `Job(schedule=...)` or a manual `Job`
+  Webhook     -> Webhook            same name
+  Secret      -> Secret             same name
+  PriceSheet  -> PriceSheet         same name
+  Price       -> Price              same name
+  (added)     -> Job                1.2: replaces Cron and Handler; manual, scheduled or on events
+  (added)     -> MachineScale       1.2.2: cluster-level worker bounds
+  (added)     -> PrivateImage       1.2.2: image with credentials
+  (added)     -> Login              1.2.2: registry login of a PrivateImage
+  (added)     -> IAM                1.2.2: ECR credentials of a PrivateImage (nabedra_container_apps.aws)
+== phase A: in-process round trips ==
+FAIL A Job/full-cron: the field timeout given to the constructor is not in to_dict()
+FAIL A Job/full-cron: after from_dict(to_dict()) the attribute timeout is '1h', it was '30m'
+FAIL A Job/full-cron: leaving timeout out gives the same to_dict(): the value is the effective default
+FAIL A Job/full-interval: the field timeout given to the constructor is not in to_dict()
+FAIL A Job/full-interval: after from_dict(to_dict()) the attribute timeout is '1h', it was '10m'
+FAIL A Job/full-interval: leaving timeout out gives the same to_dict(): the value is the effective default
+FAIL A Job/full-event: the field timeout given to the constructor is not in to_dict()
+FAIL A Job/full-event: after from_dict(to_dict()) the attribute timeout is '1h', it was '15m'
+FAIL A Job/full-event: leaving timeout out gives the same to_dict(): the value is the effective default
+FAIL A Job/full-infrastructure: the field timeout given to the constructor is not in to_dict()
+FAIL A Job/full-infrastructure: after from_dict(to_dict()) the attribute timeout is '1h', it was '20m'
+FAIL A Job/full-infrastructure: leaving timeout out gives the same to_dict(): the value is the effective default
+phase A: 54 specs (16 minimal, 29 full, 9 other) of 14 classes ['App', 'Autoscale', 'IAM', 'Job', 'Login', 'MachineScale', 'Metric', 'Price', 'PriceSheet', 'PrivateImage', 'Route', 'Secret', 'Volume', 'Webhook']; 54 distinct
+  named case: Metric factories cpu, memory, custom: yes
+  named case: Autoscale without rules (rules not passed): yes
+  named case: Autoscale with rules: yes
+  named case: App scale as int: yes
+  named case: App scale as Autoscale: yes
+  named case: handler-only App (Job with on= and nothing else): yes
+  named case: volumes keyed by container path: yes
+  named case: Price(match=None) passed explicitly: yes
+phase A: 185 optional-parameter rows, 60 class parameters, all covered: True
+== phase B: deploy bodies on the scripted endpoint ==
+phase B: the batch body is 9181 bytes, 17 documents
+phase B: 23 deploy requests, 41 documents compared with to_dict() and with their nested to_dict()
+== phase C: reads return from_dict of the answer ==
+FAIL C Job/full-cron: the fetched object differs from the spec: the attribute timeout is '1h', it was '30m'
+FAIL C Job/full-interval: the fetched object differs from the spec: the attribute timeout is '1h', it was '10m'
+FAIL C Job/full-event: the fetched object differs from the spec: the attribute timeout is '1h', it was '15m'
+FAIL C Job/full-infrastructure: the fetched object differs from the spec: the attribute timeout is '1h', it was '20m'
+phase C: 39 reads
+== observations ==
+App.from_dict(to_dict() + version) raises ValidationError at 'version': version: unknown field
+Webhook.from_dict(without secret) raises ValidationError at 'secret': secret: required
+FAIL: 16 failures
+exit code 1 (must not be 0)

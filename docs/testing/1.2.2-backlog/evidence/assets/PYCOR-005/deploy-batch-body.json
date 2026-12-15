@@ -1,0 +1,703 @@
+{
+ "adopt": [],
+ "dry_run": false,
+ "refresh_images": false,
+ "resources": [
+  {
+   "kind": "webhook",
+   "spec": {
+    "events": [
+     "app.*"
+    ],
+    "id": "hook-min",
+    "infrastructure": false,
+    "secret": {
+     "secret": "hook-key"
+    },
+    "url": "https://hooks.example.com/nca"
+   }
+  },
+  {
+   "kind": "webhook",
+   "spec": {
+    "events": [
+     "capacity.needed",
+     "machine.idle"
+    ],
+    "id": "hook-infra",
+    "infrastructure": true,
+    "secret": {
+     "secret": "hook-key-2"
+    },
+    "url": "https://hooks.example.com/nca/infra"
+   }
+  },
+  {
+   "kind": "webhook",
+   "spec": {
+    "events": [
+     "app.ready",
+     "run.*",
+     "pod.failed"
+    ],
+    "id": "hook-events",
+    "infrastructure": false,
+    "secret": {
+     "secret": "hook-key-3"
+    },
+    "url": "https://hooks.example.com/nca/events"
+   }
+  },
+  {
+   "kind": "job",
+   "spec": {
+    "command": null,
+    "connects_to": [],
+    "env": {},
+    "files": {},
+    "id": "job-manual",
+    "image": "busybox",
+    "infrastructure": false,
+    "labels": {},
+    "max_cpu": null,
+    "max_memory": null,
+    "requires": {},
+    "reserved_cpu": 0.25,
+    "reserved_memory": 268435456,
+    "retries": 0,
+    "schedule": null,
+    "stop_timeout": 30000,
+    "timeout": 3600000
+   }
+  },
+  {
+   "kind": "job",
+   "spec": {
+    "command": null,
+    "connects_to": [],
+    "env": {},
+    "files": {},
+    "id": "job-handler",
+    "image": "busybox",
+    "infrastructure": false,
+    "labels": {},
+    "max_cpu": null,
+    "max_memory": null,
+    "on": [
+     "run.failed"
+    ],
+    "requires": {},
+    "reserved_cpu": 0.25,
+    "reserved_memory": 268435456,
+    "schedule": null,
+    "stop_timeout": 30000,
+    "timeout": 3600000
+   }
+  },
+  {
+   "kind": "job",
+   "spec": {
+    "command": [
+     "/bin/report",
+     "--all"
+    ],
+    "connects_to": [
+     "db",
+     "statsd/udp"
+    ],
+    "env": {
+     "MODE": "prod",
+     "TOKEN": {
+      "secret": "cron-token"
+     }
+    },
+    "files": {
+     "/etc/app.ini": "x=1\n",
+     "/run/key.pem": {
+      "secret": "cron-key"
+     }
+    },
+    "id": "job-cron",
+    "image": "ghcr.io/acme/report:3",
+    "infrastructure": false,
+    "labels": {
+     "team": "data"
+    },
+    "max_cpu": 2.0,
+    "max_memory": 2147483648,
+    "overlap": "allow",
+    "requires": {
+     "pool": "batch"
+    },
+    "reserved_cpu": 0.5,
+    "reserved_memory": 536870912,
+    "retries": 3,
+    "schedule": "0 3 * * *",
+    "stop_timeout": 120000,
+    "timeout": 1800000,
+    "timezone": "Europe/Madrid"
+   }
+  },
+  {
+   "kind": "job",
+   "spec": {
+    "command": [
+     "/bin/report",
+     "--all"
+    ],
+    "connects_to": [
+     "db",
+     "statsd/udp"
+    ],
+    "env": {
+     "MODE": "prod",
+     "TOKEN": {
+      "secret": "interval-token"
+     }
+    },
+    "files": {
+     "/etc/app.ini": "x=1\n",
+     "/run/key.pem": {
+      "secret": "interval-key"
+     }
+    },
+    "id": "job-interval",
+    "image": {
+     "credentials": {
+      "password": {
+       "secret": "reg"
+      },
+      "type": "login",
+      "username": "bot"
+     },
+     "ref": "registry.example.com/acme/report:3"
+    },
+    "infrastructure": false,
+    "labels": {
+     "team": "data"
+    },
+    "max_cpu": 2.0,
+    "max_memory": 2147483648,
+    "overlap": "allow",
+    "requires": {
+     "pool": "batch"
+    },
+    "reserved_cpu": 0.5,
+    "reserved_memory": 536870912,
+    "retries": 1,
+    "schedule": "5m",
+    "stop_timeout": 120000,
+    "timeout": 600000
+   }
+  },
+  {
+   "kind": "job",
+   "spec": {
+    "command": [
+     "/bin/report",
+     "--all"
+    ],
+    "connects_to": [
+     "db",
+     "statsd/udp"
+    ],
+    "env": {
+     "MODE": "prod",
+     "TOKEN": {
+      "secret": "event-token"
+     }
+    },
+    "files": {
+     "/etc/app.ini": "x=1\n",
+     "/run/key.pem": {
+      "secret": "event-key"
+     }
+    },
+    "id": "job-event",
+    "image": {
+     "credentials": {
+      "access_key": null,
+      "region": null,
+      "secret_key": null,
+      "type": "aws_iam"
+     },
+     "ref": "123456789012.dkr.ecr.eu-west-1.amazonaws.com/audit:2"
+    },
+    "infrastructure": false,
+    "labels": {
+     "team": "data"
+    },
+    "max_cpu": 2.0,
+    "max_memory": 2147483648,
+    "on": [
+     "app.degraded",
+     "run.failed"
+    ],
+    "requires": {
+     "pool": "batch"
+    },
+    "reserved_cpu": 0.5,
+    "reserved_memory": 536870912,
+    "schedule": null,
+    "stop_timeout": 120000,
+    "timeout": 900000
+   }
+  },
+  {
+   "kind": "job",
+   "spec": {
+    "command": [
+     "/bin/responder"
+    ],
+    "connects_to": [],
+    "env": {
+     "MODE": "prod",
+     "TOKEN": {
+      "secret": "infra-token"
+     }
+    },
+    "files": {
+     "/etc/app.ini": "x=1\n",
+     "/run/key.pem": {
+      "secret": "infra-key"
+     }
+    },
+    "id": "job-infra",
+    "image": "busybox",
+    "infrastructure": true,
+    "labels": {
+     "team": "infra"
+    },
+    "max_cpu": 1.0,
+    "max_memory": 1073741824,
+    "on": [
+     "capacity.needed",
+     "machine.idle"
+    ],
+    "requires": {},
+    "reserved_cpu": 0.5,
+    "reserved_memory": 536870912,
+    "schedule": null,
+    "stop_timeout": 120000,
+    "timeout": 1200000
+   }
+  },
+  {
+   "kind": "app",
+   "spec": {
+    "command": null,
+    "connects_to": [],
+    "env": {},
+    "files": {},
+    "health": null,
+    "id": "app-min",
+    "image": "nginx",
+    "labels": {},
+    "max_cpu": null,
+    "max_memory": null,
+    "max_runtime": null,
+    "metrics_port": null,
+    "port": 8080,
+    "requires": {},
+    "reserved_cpu": 0.25,
+    "reserved_memory": 268435456,
+    "routes": [],
+    "scale": 1,
+    "stop_timeout": 30000,
+    "volumes": {}
+   }
+  },
+  {
+   "kind": "app",
+   "spec": {
+    "command": null,
+    "connects_to": [],
+    "env": {},
+    "files": {},
+    "health": null,
+    "id": "app-scale0",
+    "image": "nginx:1.27",
+    "labels": {},
+    "max_cpu": null,
+    "max_memory": null,
+    "max_runtime": null,
+    "metrics_port": null,
+    "port": 8080,
+    "requires": {},
+    "reserved_cpu": 0.25,
+    "reserved_memory": 268435456,
+    "routes": [],
+    "scale": 0,
+    "stop_timeout": 30000,
+    "volumes": {}
+   }
+  },
+  {
+   "kind": "app",
+   "spec": {
+    "command": [
+     "/bin/report",
+     "--all"
+    ],
+    "connects_to": [
+     "db",
+     "statsd/udp"
+    ],
+    "env": {
+     "MODE": "prod",
+     "TOKEN": {
+      "secret": "web-token"
+     }
+    },
+    "files": {
+     "/etc/app.ini": "x=1\n",
+     "/run/key.pem": {
+      "secret": "web-key"
+     }
+    },
+    "health": "/healthz",
+    "id": "app-full",
+    "image": "ghcr.io/acme/web:3",
+    "labels": {
+     "team": "data"
+    },
+    "max_cpu": 2.0,
+    "max_memory": 2147483648,
+    "max_runtime": 7200000,
+    "metrics_port": 9102,
+    "port": 80,
+    "requires": {
+     "pool": "batch"
+    },
+    "reserved_cpu": 0.5,
+    "reserved_memory": 536870912,
+    "routes": [
+     {
+      "domain": "web.example.com",
+      "https": true,
+      "path": "/"
+     },
+     {
+      "domain": "api.example.com",
+      "https": false,
+      "path": "/v1"
+     },
+     {
+      "domain": "adm.example.com",
+      "https": "internal",
+      "path": "/a"
+     }
+    ],
+    "scale": {
+     "max": 8,
+     "min": 0,
+     "rules": [
+      {
+       "target": 65.0,
+       "type": "cpu"
+      },
+      {
+       "target": 70.0,
+       "type": "memory"
+      },
+      {
+       "aggregation": "mean",
+       "max_age": 30000,
+       "name": "rps",
+       "source": "app",
+       "target": 100.0,
+       "type": "custom"
+      },
+      {
+       "aggregation": "total",
+       "max_age": 60000,
+       "name": "queue",
+       "source": "external",
+       "target": 10.0,
+       "type": "custom"
+      }
+     ],
+     "scale_down_cooldown": 600000,
+     "scale_up_cooldown": 15000
+    },
+    "stop_timeout": 120000,
+    "volumes": {
+     "/cache": {
+      "name": "cache",
+      "retain": false,
+      "size": 10737418240,
+      "type": "local"
+     },
+     "/data": {
+      "name": "data",
+      "retain": false,
+      "size": 53687091200,
+      "type": "persistent"
+     },
+     "/tmp/scratch": {
+      "name": "scratch",
+      "size": null,
+      "type": "ephemeral"
+     }
+    }
+   }
+  },
+  {
+   "kind": "app",
+   "spec": {
+    "command": [
+     "/bin/report",
+     "--all"
+    ],
+    "connects_to": [
+     "db",
+     "statsd/udp"
+    ],
+    "env": {
+     "MODE": "prod",
+     "TOKEN": {
+      "secret": "webint-token"
+     }
+    },
+    "files": {
+     "/etc/app.ini": "x=1\n",
+     "/run/key.pem": {
+      "secret": "webint-key"
+     }
+    },
+    "health": "/healthz",
+    "id": "app-full-int",
+    "image": {
+     "credentials": {
+      "password": {
+       "secret": "registry-password"
+      },
+      "type": "login",
+      "username": "acme-bot"
+     },
+     "ref": "registry.example.com/acme/web:4"
+    },
+    "labels": {
+     "team": "data"
+    },
+    "max_cpu": 2.0,
+    "max_memory": 2147483648,
+    "max_runtime": 7200000,
+    "metrics_port": 9102,
+    "port": 80,
+    "requires": {
+     "pool": "batch"
+    },
+    "reserved_cpu": 0.5,
+    "reserved_memory": 536870912,
+    "routes": [
+     {
+      "domain": "int.example.com",
+      "https": "internal",
+      "path": "/x"
+     }
+    ],
+    "scale": 3,
+    "stop_timeout": 120000,
+    "volumes": {
+     "/cache": {
+      "name": "cache",
+      "retain": false,
+      "size": 10737418240,
+      "type": "local"
+     },
+     "/data": {
+      "name": "data",
+      "retain": false,
+      "size": 53687091200,
+      "type": "persistent"
+     },
+     "/tmp/scratch": {
+      "name": "scratch",
+      "size": null,
+      "type": "ephemeral"
+     }
+    }
+   }
+  },
+  {
+   "kind": "app",
+   "spec": {
+    "command": [
+     "/bin/report",
+     "--all"
+    ],
+    "connects_to": [
+     "db",
+     "statsd/udp"
+    ],
+    "env": {
+     "MODE": "prod",
+     "TOKEN": {
+      "secret": "webiam-token"
+     }
+    },
+    "files": {
+     "/etc/app.ini": "x=1\n",
+     "/run/key.pem": {
+      "secret": "webiam-key"
+     }
+    },
+    "health": "/healthz",
+    "id": "app-full-iam",
+    "image": {
+     "credentials": {
+      "access_key": "AKIAEXAMPLE",
+      "region": "eu-west-1",
+      "secret_key": {
+       "secret": "aws-secret-key"
+      },
+      "type": "aws_iam"
+     },
+     "ref": "123456789012.dkr.ecr.eu-west-1.amazonaws.com/web:3"
+    },
+    "labels": {
+     "team": "data"
+    },
+    "max_cpu": 2.0,
+    "max_memory": 2147483648,
+    "max_runtime": 7200000,
+    "metrics_port": 9102,
+    "port": 80,
+    "requires": {
+     "pool": "batch"
+    },
+    "reserved_cpu": 0.5,
+    "reserved_memory": 536870912,
+    "routes": [
+     {
+      "domain": "iam.example.com",
+      "https": true,
+      "path": "/"
+     }
+    ],
+    "scale": {
+     "max": 3,
+     "min": 1,
+     "rules": [
+      {
+       "target": 70.0,
+       "type": "cpu"
+      }
+     ],
+     "scale_down_cooldown": 300000,
+     "scale_up_cooldown": 30000
+    },
+    "stop_timeout": 120000,
+    "volumes": {
+     "/cache": {
+      "name": "cache",
+      "retain": false,
+      "size": 10737418240,
+      "type": "local"
+     },
+     "/data": {
+      "name": "data",
+      "retain": false,
+      "size": 53687091200,
+      "type": "persistent"
+     },
+     "/tmp/scratch": {
+      "name": "scratch",
+      "size": null,
+      "type": "ephemeral"
+     }
+    }
+   }
+  },
+  {
+   "kind": "app",
+   "spec": {
+    "command": [
+     "/bin/report",
+     "--all"
+    ],
+    "connects_to": [
+     "db",
+     "statsd/udp"
+    ],
+    "env": {
+     "MODE": "prod",
+     "TOKEN": {
+      "secret": "worker-token"
+     }
+    },
+    "files": {
+     "/etc/app.ini": "x=1\n",
+     "/run/key.pem": {
+      "secret": "worker-key"
+     }
+    },
+    "health": null,
+    "id": "app-worker",
+    "image": "busybox",
+    "labels": {
+     "team": "data"
+    },
+    "max_cpu": 2.0,
+    "max_memory": 2147483648,
+    "max_runtime": 1800000,
+    "metrics_port": 9102,
+    "port": null,
+    "requires": {
+     "pool": "batch"
+    },
+    "reserved_cpu": 0.5,
+    "reserved_memory": 536870912,
+    "routes": [],
+    "scale": {
+     "max": 4,
+     "min": 0,
+     "rules": [
+      {
+       "aggregation": "total",
+       "max_age": 30000,
+       "name": "queue",
+       "source": "external",
+       "target": 20.0,
+       "type": "custom"
+      }
+     ],
+     "scale_down_cooldown": 300000,
+     "scale_up_cooldown": 30000
+    },
+    "stop_timeout": 120000,
+    "volumes": {
+     "/data": {
+      "name": "data",
+      "retain": false,
+      "size": 5368709120,
+      "type": "local"
+     }
+    }
+   }
+  },
+  {
+   "kind": "prices",
+   "spec": {
+    "basis": "reserved+burst",
+    "currency": "USD",
+    "rules": [
+     {
+      "cpu_core_hour": "0",
+      "disk_gib_month": "0",
+      "match": {},
+      "memory_gib_hour": "0"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "machine_scale",
+   "spec": {
+    "max": 5,
+    "min": 0
+   }
+  }
+ ]
+}

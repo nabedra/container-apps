@@ -1,0 +1,248 @@
+full instance	parameter	state	signature default	value given / refusal of the excluded value	leaving it out changes to_dict()
+Metric.custom/full	aggregation	set	'total'	'mean'	yes
+Metric.custom/full	source	set	'app'	'external'	yes
+Metric.custom/full	max_age	set	'60s'	'90s'	yes
+Metric()/custom-full	name	set	None	'latency'	yes
+Metric()/custom-full	aggregation	set	None	'mean'	yes
+Metric()/custom-full	source	set	None	'external'	yes
+Metric()/custom-full	max_age	set	None	'2h'	yes
+Autoscale/full	min	set	1	2	yes
+Autoscale/full	rules	set	None	[Metric.cpu(target=60.0), Metric.memory(target=75.0), Met...	yes
+Autoscale/full	scale_up_cooldown	set	'30s'	'10s'	yes
+Autoscale/full	scale_down_cooldown	set	'5m'	'10m'	yes
+Autoscale/zero	min	set	1	0	yes
+Autoscale/zero	rules	set	None	[Metric.custom('queue', target=20.0, source='external', m...	yes
+Autoscale/zero	scale_up_cooldown	set	'30s'	'45s'	yes
+Autoscale/zero	scale_down_cooldown	set	'5m'	'1h'	yes
+Route/full-http	path	set	'/'	'/v1'	yes
+Route/full-http	https	set	True	False	yes
+Route/full-internal	path	set	'/'	'/admin'	yes
+Route/full-internal	https	set	True	'internal'	yes
+Volume/persistent	type	set	'ephemeral'	'persistent'	yes
+Volume/persistent	size	set	None	'50Gi'	yes
+Volume/persistent	retain	set	<object object at 0x7f6606310bf0>	False	yes
+Volume/local	type	set	'ephemeral'	'local'	yes
+Volume/local	size	set	None	'10Gi'	yes
+Volume/local	retain	set	<object object at 0x7f6606310bf0>	False	yes
+Volume/shared	type	set	'ephemeral'	'shared'	yes
+Volume/shared	size	set	None	'1Gi'	yes
+Volume/shared	retain	set	<object object at 0x7f6606310bf0>	False	yes
+IAM/full	access_key	set	None	'AKIAEXAMPLE'	yes
+IAM/full	secret_key	set	None	Secret('aws-secret-key')	yes
+IAM/full	region	set	None	'eu-west-1'	yes
+MachineScale/full	min	set	0	2	yes
+Price/full	match	set	None	{'tier': 'gpu', 'zone': 'a'}	yes
+Price/full	cpu_core_hour	set	'0'	'0.012'	yes
+Price/full	memory_gib_hour	set	'0'	'0.0016'	yes
+Price/full	disk_gib_month	set	'0'	'0.10'	yes
+PriceSheet/full	currency	set	'USD'	'EUR'	yes
+PriceSheet/full	basis	set	'reserved+burst'	'used'	yes
+PriceSheet/reserved	currency	set	'USD'	'GBP'	yes
+PriceSheet/reserved	basis	set	'reserved+burst'	'reserved'	yes
+Webhook/full	infrastructure	set	False	True	yes
+Job/full-cron	command	set	None	['/bin/report', '--all']	yes
+Job/full-cron	env	set	None	{'MODE': 'prod', 'TOKEN': Secret('cron-token')}	yes
+Job/full-cron	reserved_cpu	set	0.25	0.5	yes
+Job/full-cron	max_cpu	set	None	2	yes
+Job/full-cron	reserved_memory	set	'256Mi'	'512Mi'	yes
+Job/full-cron	max_memory	set	None	'2Gi'	yes
+Job/full-cron	files	set	None	{'/etc/app.ini': 'x=1\n', '/run/key.pem': Secret('cron-ke...	yes
+Job/full-cron	stop_timeout	set	'30s'	'2m'	yes
+Job/full-cron	labels	set	None	{'team': 'data'}	yes
+Job/full-cron	requires	set	None	{'pool': 'batch'}	yes
+Job/full-cron	connects_to	set	None	['db', 'statsd/udp']	yes
+Job/full-cron	schedule	set	None	'0 3 * * *'	yes
+Job/full-cron	timezone	set	None	'Europe/Madrid'	yes
+Job/full-cron	on	excluded	None	adding ['app.*'] is refused: schedule: cannot combine events and a schedule	
+Job/full-cron	infrastructure	excluded	False	adding True is refused: requires: controller jobs do not support placement requirements	
+Job/full-cron	timeout	set	'1h'	'30m'	yes
+Job/full-cron	retries	set	None	3	yes
+Job/full-cron	overlap	set	None	'allow'	yes
+Job/full-interval	command	set	None	['/bin/report', '--all']	yes
+Job/full-interval	env	set	None	{'MODE': 'prod', 'TOKEN': Secret('interval-token')}	yes
+Job/full-interval	reserved_cpu	set	0.25	0.5	yes
+Job/full-interval	max_cpu	set	None	2	yes
+Job/full-interval	reserved_memory	set	'256Mi'	'512Mi'	yes
+Job/full-interval	max_memory	set	None	'2Gi'	yes
+Job/full-interval	files	set	None	{'/etc/app.ini': 'x=1\n', '/run/key.pem': Secret('interva...	yes
+Job/full-interval	stop_timeout	set	'30s'	'2m'	yes
+Job/full-interval	labels	set	None	{'team': 'data'}	yes
+Job/full-interval	requires	set	None	{'pool': 'batch'}	yes
+Job/full-interval	connects_to	set	None	['db', 'statsd/udp']	yes
+Job/full-interval	schedule	set	None	'5m'	yes
+Job/full-interval	timezone	excluded	None	adding 'UTC' is refused: timezone: requires a calendar expression	
+Job/full-interval	on	excluded	None	adding ['app.*'] is refused: schedule: cannot combine events and a schedule	
+Job/full-interval	infrastructure	excluded	False	adding True is refused: requires: controller jobs do not support placement requirements	
+Job/full-interval	timeout	set	'1h'	'10m'	yes
+Job/full-interval	retries	set	None	1	yes
+Job/full-interval	overlap	set	None	'allow'	yes
+Job/full-event	command	set	None	['/bin/report', '--all']	yes
+Job/full-event	env	set	None	{'MODE': 'prod', 'TOKEN': Secret('event-token')}	yes
+Job/full-event	reserved_cpu	set	0.25	0.5	yes
+Job/full-event	max_cpu	set	None	2	yes
+Job/full-event	reserved_memory	set	'256Mi'	'512Mi'	yes
+Job/full-event	max_memory	set	None	'2Gi'	yes
+Job/full-event	files	set	None	{'/etc/app.ini': 'x=1\n', '/run/key.pem': Secret('event-k...	yes
+Job/full-event	stop_timeout	set	'30s'	'2m'	yes
+Job/full-event	labels	set	None	{'team': 'data'}	yes
+Job/full-event	requires	set	None	{'pool': 'batch'}	yes
+Job/full-event	connects_to	set	None	['db', 'statsd/udp']	yes
+Job/full-event	schedule	excluded	None	adding '5m' is refused: schedule: cannot combine events and a schedule	
+Job/full-event	timezone	excluded	None	adding 'UTC' is refused: timezone: requires a calendar expression	
+Job/full-event	on	set	None	['app.degraded', 'run.failed']	yes
+Job/full-event	infrastructure	excluded	False	adding True is refused: requires: controller jobs do not support placement requirements	
+Job/full-event	timeout	set	'1h'	'15m'	yes
+Job/full-event	retries	excluded	None	adding 1 is refused: retries: event jobs have their own retry policy	
+Job/full-event	overlap	excluded	None	adding 'allow' is refused: overlap: requires a schedule	
+Job/full-infrastructure	command	set	None	['/bin/responder']	yes
+Job/full-infrastructure	env	set	None	{'MODE': 'prod', 'TOKEN': Secret('infra-token')}	yes
+Job/full-infrastructure	reserved_cpu	set	0.25	0.5	yes
+Job/full-infrastructure	max_cpu	set	None	1	yes
+Job/full-infrastructure	reserved_memory	set	'256Mi'	'512Mi'	yes
+Job/full-infrastructure	max_memory	set	None	'1Gi'	yes
+Job/full-infrastructure	files	set	None	{'/etc/app.ini': 'x=1\n', '/run/key.pem': Secret('infra-k...	yes
+Job/full-infrastructure	stop_timeout	set	'30s'	'2m'	yes
+Job/full-infrastructure	labels	set	None	{'team': 'infra'}	yes
+Job/full-infrastructure	requires	excluded	None	adding {'pool': 'batch'} is refused: requires: controller jobs do not support placement requirements	
+Job/full-infrastructure	connects_to	excluded	None	adding ['db'] is refused: connects_to: controller jobs cannot grant traffic	
+Job/full-infrastructure	schedule	excluded	None	adding '5m' is refused: schedule: cannot combine events and a schedule	
+Job/full-infrastructure	timezone	excluded	None	adding 'UTC' is refused: timezone: requires a calendar expression	
+Job/full-infrastructure	on	set	None	['capacity.needed', 'machine.idle']	yes
+Job/full-infrastructure	infrastructure	set	False	True	yes
+Job/full-infrastructure	timeout	set	'1h'	'20m'	yes
+Job/full-infrastructure	retries	excluded	None	adding 1 is refused: retries: event jobs have their own retry policy	
+Job/full-infrastructure	overlap	excluded	None	adding 'allow' is refused: overlap: requires a schedule	
+App/full-autoscale	command	set	None	['/bin/report', '--all']	yes
+App/full-autoscale	env	set	None	{'MODE': 'prod', 'TOKEN': Secret('web-token')}	yes
+App/full-autoscale	reserved_cpu	set	0.25	0.5	yes
+App/full-autoscale	max_cpu	set	None	2	yes
+App/full-autoscale	reserved_memory	set	'256Mi'	'512Mi'	yes
+App/full-autoscale	max_memory	set	None	'2Gi'	yes
+App/full-autoscale	files	set	None	{'/etc/app.ini': 'x=1\n', '/run/key.pem': Secret('web-key')}	yes
+App/full-autoscale	stop_timeout	set	'30s'	'2m'	yes
+App/full-autoscale	labels	set	None	{'team': 'data'}	yes
+App/full-autoscale	requires	set	None	{'pool': 'batch'}	yes
+App/full-autoscale	connects_to	set	None	['db', 'statsd/udp']	yes
+App/full-autoscale	port	set	8080	80	yes
+App/full-autoscale	health	set	None	'/healthz'	yes
+App/full-autoscale	metrics_port	set	None	9102	yes
+App/full-autoscale	routes	set	None	['web.example.com', Route('api.example.com', path='/v1', ...	yes
+App/full-autoscale	volumes	set	None	{'/data': Volume('data', type='persistent', size='50Gi', ...	yes
+App/full-autoscale	scale	set	1	Autoscale(min=0, max=8, rules=[Metric.cpu(target=65.0), M...	yes
+App/full-autoscale	max_runtime	set	None	'2h'	yes
+App/full-int	command	set	None	['/bin/report', '--all']	yes
+App/full-int	env	set	None	{'MODE': 'prod', 'TOKEN': Secret('webint-token')}	yes
+App/full-int	reserved_cpu	set	0.25	0.5	yes
+App/full-int	max_cpu	set	None	2	yes
+App/full-int	reserved_memory	set	'256Mi'	'512Mi'	yes
+App/full-int	max_memory	set	None	'2Gi'	yes
+App/full-int	files	set	None	{'/etc/app.ini': 'x=1\n', '/run/key.pem': Secret('webint-...	yes
+App/full-int	stop_timeout	set	'30s'	'2m'	yes
+App/full-int	labels	set	None	{'team': 'data'}	yes
+App/full-int	requires	set	None	{'pool': 'batch'}	yes
+App/full-int	connects_to	set	None	['db', 'statsd/udp']	yes
+App/full-int	port	set	8080	80	yes
+App/full-int	health	set	None	'/healthz'	yes
+App/full-int	metrics_port	set	None	9102	yes
+App/full-int	routes	set	None	[Route('int.example.com', path='/x', https='internal')]	yes
+App/full-int	volumes	set	None	{'/data': Volume('data', type='persistent', size='50Gi', ...	yes
+App/full-int	scale	set	1	3	yes
+App/full-int	max_runtime	set	None	'2h'	yes
+App/full-iam	command	set	None	['/bin/report', '--all']	yes
+App/full-iam	env	set	None	{'MODE': 'prod', 'TOKEN': Secret('webiam-token')}	yes
+App/full-iam	reserved_cpu	set	0.25	0.5	yes
+App/full-iam	max_cpu	set	None	2	yes
+App/full-iam	reserved_memory	set	'256Mi'	'512Mi'	yes
+App/full-iam	max_memory	set	None	'2Gi'	yes
+App/full-iam	files	set	None	{'/etc/app.ini': 'x=1\n', '/run/key.pem': Secret('webiam-...	yes
+App/full-iam	stop_timeout	set	'30s'	'2m'	yes
+App/full-iam	labels	set	None	{'team': 'data'}	yes
+App/full-iam	requires	set	None	{'pool': 'batch'}	yes
+App/full-iam	connects_to	set	None	['db', 'statsd/udp']	yes
+App/full-iam	port	set	8080	80	yes
+App/full-iam	health	set	None	'/healthz'	yes
+App/full-iam	metrics_port	set	None	9102	yes
+App/full-iam	routes	set	None	['iam.example.com']	yes
+App/full-iam	volumes	set	None	{'/data': Volume('data', type='persistent', size='50Gi', ...	yes
+App/full-iam	scale	set	1	Autoscale(max=3)	yes
+App/full-iam	max_runtime	set	None	'2h'	yes
+App/full-portless	command	set	None	['/bin/report', '--all']	yes
+App/full-portless	env	set	None	{'MODE': 'prod', 'TOKEN': Secret('worker-token')}	yes
+App/full-portless	reserved_cpu	set	0.25	0.5	yes
+App/full-portless	max_cpu	set	None	2	yes
+App/full-portless	reserved_memory	set	'256Mi'	'512Mi'	yes
+App/full-portless	max_memory	set	None	'2Gi'	yes
+App/full-portless	files	set	None	{'/etc/app.ini': 'x=1\n', '/run/key.pem': Secret('worker-...	yes
+App/full-portless	stop_timeout	set	'30s'	'2m'	yes
+App/full-portless	labels	set	None	{'team': 'data'}	yes
+App/full-portless	requires	set	None	{'pool': 'batch'}	yes
+App/full-portless	connects_to	set	None	['db', 'statsd/udp']	yes
+App/full-portless	port	set	8080	None	yes
+App/full-portless	health	excluded	None	adding '/healthz' is refused: health: requires a port	
+App/full-portless	metrics_port	set	None	9102	yes
+App/full-portless	routes	excluded	None	adding ['w.example.com'] is refused: routes: require a port	
+App/full-portless	volumes	set	None	{'/data': Volume('data', type='local', size='5Gi', retain...	yes
+App/full-portless	scale	set	1	Autoscale(min=0, max=4, rules=[Metric.custom('queue', tar...	yes
+App/full-portless	max_runtime	set	None	'30m'	yes
+
+coverage	class	parameter	default	full instances setting it	first
+coverage	App	command	None	4	App/full-autoscale
+coverage	App	env	None	4	App/full-autoscale
+coverage	App	reserved_cpu	0.25	4	App/full-autoscale
+coverage	App	max_cpu	None	4	App/full-autoscale
+coverage	App	reserved_memory	'256Mi'	4	App/full-autoscale
+coverage	App	max_memory	None	4	App/full-autoscale
+coverage	App	files	None	4	App/full-autoscale
+coverage	App	stop_timeout	'30s'	4	App/full-autoscale
+coverage	App	labels	None	4	App/full-autoscale
+coverage	App	requires	None	4	App/full-autoscale
+coverage	App	connects_to	None	4	App/full-autoscale
+coverage	App	port	8080	4	App/full-autoscale
+coverage	App	health	None	3	App/full-autoscale
+coverage	App	metrics_port	None	4	App/full-autoscale
+coverage	App	routes	None	3	App/full-autoscale
+coverage	App	volumes	None	4	App/full-autoscale
+coverage	App	scale	1	4	App/full-autoscale
+coverage	App	max_runtime	None	4	App/full-autoscale
+coverage	Autoscale	min	1	2	Autoscale/full
+coverage	Autoscale	rules	None	2	Autoscale/full
+coverage	Autoscale	scale_up_cooldown	'30s'	2	Autoscale/full
+coverage	Autoscale	scale_down_cooldown	'5m'	2	Autoscale/full
+coverage	IAM	access_key	None	1	IAM/full
+coverage	IAM	secret_key	None	1	IAM/full
+coverage	IAM	region	None	1	IAM/full
+coverage	Job	command	None	4	Job/full-cron
+coverage	Job	env	None	4	Job/full-cron
+coverage	Job	reserved_cpu	0.25	4	Job/full-cron
+coverage	Job	max_cpu	None	4	Job/full-cron
+coverage	Job	reserved_memory	'256Mi'	4	Job/full-cron
+coverage	Job	max_memory	None	4	Job/full-cron
+coverage	Job	files	None	4	Job/full-cron
+coverage	Job	stop_timeout	'30s'	4	Job/full-cron
+coverage	Job	labels	None	4	Job/full-cron
+coverage	Job	requires	None	3	Job/full-cron
+coverage	Job	connects_to	None	3	Job/full-cron
+coverage	Job	schedule	None	2	Job/full-cron
+coverage	Job	timezone	None	1	Job/full-cron
+coverage	Job	on	None	2	Job/full-event
+coverage	Job	infrastructure	False	1	Job/full-infrastructure
+coverage	Job	timeout	'1h'	4	Job/full-cron
+coverage	Job	retries	None	2	Job/full-cron
+coverage	Job	overlap	None	2	Job/full-cron
+coverage	MachineScale	min	0	1	MachineScale/full
+coverage	Metric	name	None	1	Metric()/custom-full
+coverage	Metric	aggregation	None	2	Metric.custom/full
+coverage	Metric	source	None	2	Metric.custom/full
+coverage	Metric	max_age	None	2	Metric.custom/full
+coverage	Price	match	None	1	Price/full
+coverage	Price	cpu_core_hour	'0'	1	Price/full
+coverage	Price	memory_gib_hour	'0'	1	Price/full
+coverage	Price	disk_gib_month	'0'	1	Price/full
+coverage	PriceSheet	currency	'USD'	2	PriceSheet/full
+coverage	PriceSheet	basis	'reserved+burst'	2	PriceSheet/full
+coverage	Route	path	'/'	2	Route/full-http
+coverage	Route	https	True	2	Route/full-http
+coverage	Volume	type	'ephemeral'	3	Volume/persistent
+coverage	Volume	size	None	3	Volume/persistent
+coverage	Volume	retain	<object object at 0x7f6606310bf0>	3	Volume/persistent
+coverage	Webhook	infrastructure	False	1	Webhook/full

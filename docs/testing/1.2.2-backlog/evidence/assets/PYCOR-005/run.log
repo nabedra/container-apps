@@ -1,0 +1,43 @@
+commit cb65eb7a5664c1270fd1eaea69a178146f4d6dc1  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)  uptime  18:40:44 up  2:45,  1 user,  load average: 15.55, 12.11, 7.17
+== check on the SDK of this clone ==
+sdk 1.2.2 from /home/dev/nca123/t4/sdk/python/src/nabedra_container_apps tree sha256 2662f321ea3f579361f1abac065a809b6b2a6f6823a0d66290580039adc488a4
+mapping of the record's classes:
+  App         -> App                same name
+  PodSpec     -> (none)             table: `PodSpec.x` is the flat field `x` of `App` or `Job`; covered by the App and Job cases
+  Autoscale   -> Autoscale          same name
+  Metric      -> Metric             same name, 3 factories
+  Route       -> Route              same name
+  Handler     -> Job(on=[...])      table: `Handler(event, ...)` in an app is `Job(on=[...])`
+  Volume      -> Volume             same name
+  Connection  -> (none)             table: `Connection(a, b)` is `connects_to` on the source app; v3.md: the separate connections collection was removed
+  Cron        -> Job(schedule=...)  table: `Cron(...)` is `Job(schedule=...)` or a manual `Job`
+  Webhook     -> Webhook            same name
+  Secret      -> Secret             same name
+  PriceSheet  -> PriceSheet         same name
+  Price       -> Price              same name
+  (added)     -> Job                1.2: replaces Cron and Handler; manual, scheduled or on events
+  (added)     -> MachineScale       1.2.2: cluster-level worker bounds
+  (added)     -> PrivateImage       1.2.2: image with credentials
+  (added)     -> Login              1.2.2: registry login of a PrivateImage
+  (added)     -> IAM                1.2.2: ECR credentials of a PrivateImage (nabedra_container_apps.aws)
+== phase A: in-process round trips ==
+phase A: 54 specs (16 minimal, 29 full, 9 other) of 14 classes ['App', 'Autoscale', 'IAM', 'Job', 'Login', 'MachineScale', 'Metric', 'Price', 'PriceSheet', 'PrivateImage', 'Route', 'Secret', 'Volume', 'Webhook']; 54 distinct
+  named case: Metric factories cpu, memory, custom: yes
+  named case: Autoscale without rules (rules not passed): yes
+  named case: Autoscale with rules: yes
+  named case: App scale as int: yes
+  named case: App scale as Autoscale: yes
+  named case: handler-only App (Job with on= and nothing else): yes
+  named case: volumes keyed by container path: yes
+  named case: Price(match=None) passed explicitly: yes
+phase A: 185 optional-parameter rows, 60 class parameters, all covered: True
+== phase B: deploy bodies on the scripted endpoint ==
+phase B: the batch body is 9299 bytes, 17 documents
+phase B: 23 deploy requests, 41 documents compared with to_dict() and with their nested to_dict()
+== phase C: reads return from_dict of the answer ==
+phase C: 39 reads
+== observations ==
+App.from_dict(to_dict() + version) raises ValidationError at 'version': version: unknown field
+Webhook.from_dict(without secret) raises ValidationError at 'secret': secret: required
+PASS: 0 failures
+exit code 0

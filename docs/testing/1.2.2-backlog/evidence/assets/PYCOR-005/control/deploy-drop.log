@@ -1,0 +1,102 @@
+== negative control deploy-drop ==
+--- sdk/python/src/nabedra_container_apps/cluster.py	2026-12-15 17:55:21.998148939 +0100
++++ /tmp/nca-bl-pycor005.faRSYS/src/nabedra_container_apps/cluster.py	2026-12-15 18:40:45.575889603 +0100
+@@ -211,7 +211,7 @@
+                 if not isinstance(resource, _Resource):
+                     raise invalid(f"resources[{i}]", _EXPECTED)
+                 kind = _identity(resource, i, seen)
+-                entries.append({"kind": kind, "spec": resource.to_dict()})
++                entries.append({"kind": kind, "spec": {k: v for k, v in resource.to_dict().items() if k != "labels"}})
+             body = {
+                 "resources": entries,
+                 "refresh_images": check_flag(refresh_images, "refresh_images"),
+sdk 1.2.2 from /tmp/nca-bl-pycor005.faRSYS/src/nabedra_container_apps tree sha256 32d320681a539c54c9f0079c66797cd2532cde849bf9a167afb08d5f7be6ef2c
+mapping of the record's classes:
+  App         -> App                same name
+  PodSpec     -> (none)             table: `PodSpec.x` is the flat field `x` of `App` or `Job`; covered by the App and Job cases
+  Autoscale   -> Autoscale          same name
+  Metric      -> Metric             same name, 3 factories
+  Route       -> Route              same name
+  Handler     -> Job(on=[...])      table: `Handler(event, ...)` in an app is `Job(on=[...])`
+  Volume      -> Volume             same name
+  Connection  -> (none)             table: `Connection(a, b)` is `connects_to` on the source app; v3.md: the separate connections collection was removed
+  Cron        -> Job(schedule=...)  table: `Cron(...)` is `Job(schedule=...)` or a manual `Job`
+  Webhook     -> Webhook            same name
+  Secret      -> Secret             same name
+  PriceSheet  -> PriceSheet         same name
+  Price       -> Price              same name
+  (added)     -> Job                1.2: replaces Cron and Handler; manual, scheduled or on events
+  (added)     -> MachineScale       1.2.2: cluster-level worker bounds
+  (added)     -> PrivateImage       1.2.2: image with credentials
+  (added)     -> Login              1.2.2: registry login of a PrivateImage
+  (added)     -> IAM                1.2.2: ECR credentials of a PrivateImage (nabedra_container_apps.aws)
+== phase A: in-process round trips ==
+phase A: 54 specs (16 minimal, 29 full, 9 other) of 14 classes ['App', 'Autoscale', 'IAM', 'Job', 'Login', 'MachineScale', 'Metric', 'Price', 'PriceSheet', 'PrivateImage', 'Route', 'Secret', 'Volume', 'Webhook']; 54 distinct
+  named case: Metric factories cpu, memory, custom: yes
+  named case: Autoscale without rules (rules not passed): yes
+  named case: Autoscale with rules: yes
+  named case: App scale as int: yes
+  named case: App scale as Autoscale: yes
+  named case: handler-only App (Job with on= and nothing else): yes
+  named case: volumes keyed by container path: yes
+  named case: Price(match=None) passed explicitly: yes
+phase A: 185 optional-parameter rows, 60 class parameters, all covered: True
+== phase B: deploy bodies on the scripted endpoint ==
+FAIL B Job/min Job: spec in the body differs from to_dict(): {"command":null,"connects_to":[],"env":{},"files":{},"id":"job-manual","image":"busybox","infrastruc vs {"command":null,"connects_to":[],"env":{},"files":{},"id":"job-manual","image":"busybox","infrastruc
+FAIL B Job/handler-only Job: spec in the body differs from to_dict(): {"command":null,"connects_to":[],"env":{},"files":{},"id":"job-handler","image":"busybox","infrastru vs {"command":null,"connects_to":[],"env":{},"files":{},"id":"job-handler","image":"busybox","infrastru
+FAIL B Job/full-cron Job: spec in the body differs from to_dict(): {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{" vs {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{"
+FAIL B Job/full-cron: resources_from_dict(body) is not equal to the arguments
+FAIL B Job/full-interval Job: spec in the body differs from to_dict(): {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{" vs {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{"
+FAIL B Job/full-interval: resources_from_dict(body) is not equal to the arguments
+FAIL B Job/full-event Job: spec in the body differs from to_dict(): {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{" vs {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{"
+FAIL B Job/full-event: resources_from_dict(body) is not equal to the arguments
+FAIL B Job/full-infrastructure Job: spec in the body differs from to_dict(): {"command":["/bin/responder"],"connects_to":[],"env":{"MODE":"prod","TOKEN":{"secret":"infra-token"} vs {"command":["/bin/responder"],"connects_to":[],"env":{"MODE":"prod","TOKEN":{"secret":"infra-token"}
+FAIL B Job/full-infrastructure: resources_from_dict(body) is not equal to the arguments
+FAIL B App/min App: spec in the body differs from to_dict(): {"command":null,"connects_to":[],"env":{},"files":{},"health":null,"id":"app-min","image":"nginx","m vs {"command":null,"connects_to":[],"env":{},"files":{},"health":null,"id":"app-min","image":"nginx","l
+FAIL B App/scale-int-zero App: spec in the body differs from to_dict(): {"command":null,"connects_to":[],"env":{},"files":{},"health":null,"id":"app-scale0","image":"nginx: vs {"command":null,"connects_to":[],"env":{},"files":{},"health":null,"id":"app-scale0","image":"nginx:
+FAIL B App/full-autoscale App: spec in the body differs from to_dict(): {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{" vs {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{"
+FAIL B App/full-autoscale: resources_from_dict(body) is not equal to the arguments
+FAIL B App/full-int App: spec in the body differs from to_dict(): {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{" vs {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{"
+FAIL B App/full-int: resources_from_dict(body) is not equal to the arguments
+FAIL B App/full-iam App: spec in the body differs from to_dict(): {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{" vs {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{"
+FAIL B App/full-iam: resources_from_dict(body) is not equal to the arguments
+FAIL B App/full-portless App: spec in the body differs from to_dict(): {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{" vs {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{"
+FAIL B App/full-portless: resources_from_dict(body) is not equal to the arguments
+FAIL B batch of 3 apps App: spec in the body differs from to_dict(): {"command":null,"connects_to":[],"env":{},"files":{},"health":null,"id":"app-min","image":"nginx","m vs {"command":null,"connects_to":[],"env":{},"files":{},"health":null,"id":"app-min","image":"nginx","l
+FAIL B batch of 3 apps App: spec in the body differs from to_dict(): {"command":null,"connects_to":[],"env":{},"files":{},"health":null,"id":"app-scale0","image":"nginx: vs {"command":null,"connects_to":[],"env":{},"files":{},"health":null,"id":"app-scale0","image":"nginx:
+FAIL B batch of 3 apps App: spec in the body differs from to_dict(): {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{" vs {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{"
+FAIL B batch of 3 apps: resources_from_dict(body) is not equal to the arguments
+FAIL B one batch of every kind Job: spec in the body differs from to_dict(): {"command":null,"connects_to":[],"env":{},"files":{},"id":"job-manual","image":"busybox","infrastruc vs {"command":null,"connects_to":[],"env":{},"files":{},"id":"job-manual","image":"busybox","infrastruc
+FAIL B one batch of every kind Job: spec in the body differs from to_dict(): {"command":null,"connects_to":[],"env":{},"files":{},"id":"job-handler","image":"busybox","infrastru vs {"command":null,"connects_to":[],"env":{},"files":{},"id":"job-handler","image":"busybox","infrastru
+FAIL B one batch of every kind Job: spec in the body differs from to_dict(): {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{" vs {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{"
+FAIL B one batch of every kind Job: spec in the body differs from to_dict(): {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{" vs {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{"
+FAIL B one batch of every kind Job: spec in the body differs from to_dict(): {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{" vs {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{"
+FAIL B one batch of every kind Job: spec in the body differs from to_dict(): {"command":["/bin/responder"],"connects_to":[],"env":{"MODE":"prod","TOKEN":{"secret":"infra-token"} vs {"command":["/bin/responder"],"connects_to":[],"env":{"MODE":"prod","TOKEN":{"secret":"infra-token"}
+FAIL B one batch of every kind App: spec in the body differs from to_dict(): {"command":null,"connects_to":[],"env":{},"files":{},"health":null,"id":"app-min","image":"nginx","m vs {"command":null,"connects_to":[],"env":{},"files":{},"health":null,"id":"app-min","image":"nginx","l
+FAIL B one batch of every kind App: spec in the body differs from to_dict(): {"command":null,"connects_to":[],"env":{},"files":{},"health":null,"id":"app-scale0","image":"nginx: vs {"command":null,"connects_to":[],"env":{},"files":{},"health":null,"id":"app-scale0","image":"nginx:
+FAIL B one batch of every kind App: spec in the body differs from to_dict(): {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{" vs {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{"
+FAIL B one batch of every kind App: spec in the body differs from to_dict(): {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{" vs {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{"
+FAIL B one batch of every kind App: spec in the body differs from to_dict(): {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{" vs {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{"
+FAIL B one batch of every kind App: spec in the body differs from to_dict(): {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{" vs {"command":["/bin/report","--all"],"connects_to":["db","statsd/udp"],"env":{"MODE":"prod","TOKEN":{"
+FAIL B one batch of every kind: resources_from_dict(body) is not equal to the arguments
+phase B: the batch body is 9018 bytes, 17 documents
+phase B: 23 deploy requests, 41 documents compared with to_dict() and with their nested to_dict()
+== phase C: reads return from_dict of the answer ==
+FAIL C App/min: deploying the fetched declaration sent something other than to_dict()
+FAIL C App/scale-int-zero: deploying the fetched declaration sent something other than to_dict()
+FAIL C App/full-autoscale: deploying the fetched declaration sent something other than to_dict()
+FAIL C App/full-int: deploying the fetched declaration sent something other than to_dict()
+FAIL C App/full-iam: deploying the fetched declaration sent something other than to_dict()
+FAIL C App/full-portless: deploying the fetched declaration sent something other than to_dict()
+FAIL C Job/min: deploying the fetched declaration sent something other than to_dict()
+FAIL C Job/handler-only: deploying the fetched declaration sent something other than to_dict()
+FAIL C Job/full-cron: deploying the fetched declaration sent something other than to_dict()
+FAIL C Job/full-interval: deploying the fetched declaration sent something other than to_dict()
+FAIL C Job/full-event: deploying the fetched declaration sent something other than to_dict()
+FAIL C Job/full-infrastructure: deploying the fetched declaration sent something other than to_dict()
+phase C: 39 reads
+== observations ==
+App.from_dict(to_dict() + version) raises ValidationError at 'version': version: unknown field
+Webhook.from_dict(without secret) raises ValidationError at 'secret': secret: required
+FAIL: 49 failures
+exit code 1 (must not be 0)
