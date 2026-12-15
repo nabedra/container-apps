@@ -1,0 +1,12 @@
+diff --git a/daemon/src/machine/joblogs.rs b/daemon/src/machine/joblogs.rs
+--- a/daemon/src/machine/joblogs.rs
++++ b/daemon/src/machine/joblogs.rs
+@@ -185,7 +185,7 @@ pub async fn stream(
+             use futures_util::TryStreamExt;
+             return Ok(Box::pin(lines.map_ok(redact)));
+         }
+-        Err(e) if e.code == ErrorCode::NotFound => {}
++        Err(e) if e.code == ErrorCode::NotFound => return Ok(Box::pin(futures_util::stream::empty())),
+         other => return other,
+     }
+     let path = file_for(&ctx.cfg, instance)
