@@ -1,0 +1,67 @@
+== negative control: a copy of the package that skips the timestamp check ==
+--- sdk/python/src/nabedra_container_apps/webhook.py	2026-12-15 15:59:56.657132514 +0100
++++ /tmp/nca-bl-pysec011.gMSHML/src/nabedra_container_apps/webhook.py	2026-12-15 16:25:50.503418840 +0100
+@@ -107,7 +107,7 @@
+         raise AuthenticationError("the X-NCA-Signature header has no v1 signature")
+ 
+     now_ms = time.time_ns() // 1_000_000
+-    if abs(now_ms - int(timestamp)) > skew_ms:
++    if False and abs(now_ms - int(timestamp)) > skew_ms:
+         raise AuthenticationError("the delivery's timestamp is outside the allowed clock skew")
+ 
+     expected = hmac.new(key, timestamp.encode("ascii") + b"." + raw, hashlib.sha256).hexdigest()
+SDK under test: /tmp/nca-bl-pysec011.gMSHML/src/nabedra_container_apps  package tree sha256 1722d18edd1f86f1cad512d084b6f376dfca90aed506c9b0e05f2a3978d97fcf
+python 3.14.4
+ok   M00                    genuine delivery (control)                                         -> accepted Event id=1042 type=app.ready
+ok   M01                    wrong secret                                                       -> AuthenticationError
+ok   M02                    body changed by 1 byte                                             -> AuthenticationError
+ok   M03                    body with a trailing newline                                       -> AuthenticationError
+ok   M04                    timestamp changed by +1000 ms (v1 kept, inside max_skew)           -> AuthenticationError
+ok   M05                    no X-NCA-Signature header                                          -> AuthenticationError
+ok   M06                    header form: bare hex value                                        -> AuthenticationError
+ok   M07                    header form: sha256=<hex>                                          -> AuthenticationError
+ok   M08                    header form: signature and timestamp in two headers                -> AuthenticationError
+ok   M09                    header form: t missing                                             -> AuthenticationError
+ok   M10                    header form: v1 missing                                            -> AuthenticationError
+ok   M11                    header form: t repeated (both numeric and fresh)                   -> AuthenticationError
+ok   M12                    malformed signature: 64 characters, not hex                        -> AuthenticationError
+ok   M13                    wrong-length signature: 63 hex digits                              -> AuthenticationError
+ok   M14                    wrong-length signature: 65 hex digits                              -> AuthenticationError
+ok   M15                    wrong-length signature: 32 hex digits (half)                       -> AuthenticationError
+ok   M16                    signature of another delivery replayed with this body              -> AuthenticationError
+ok   M17                    non-numeric timestamp t=abc, signed over 'abc.<body>'              -> AuthenticationError
+FAIL M18                    timestamp 1 hour old (signed), default max_skew                    -> returned Event
+FAIL M18: timestamp 1 hour old (signed), default max_skew: expected AuthenticationError, got returned Event
+FAIL M19                    timestamp 1 hour ahead (signed), default max_skew                  -> returned Event
+FAIL M19: timestamp 1 hour ahead (signed), default max_skew: expected AuthenticationError, got returned Event
+ok   M20                    unparsable body with a wrong signature (not ValidationError)       -> AuthenticationError
+ok   M21                    empty timestamp t=, signed over '.<body>'                          -> AuthenticationError
+ok   M22                    empty signature v1=                                                -> AuthenticationError
+ok   M23                    two v1 entries, neither matching                                   -> AuthenticationError
+matrix: 24 cases = 1 genuine + 23 non-genuine variants
+ok   B-5m-default-older-in  max_skew 5m-default: timestamp 299 s older than the clock          -> accepted Event id=1042 type=app.ready
+FAIL B-5m-default-older-out max_skew 5m-default: timestamp 301 s older than the clock          -> returned Event
+FAIL B-5m-default-older-out: max_skew 5m-default: timestamp 301 s older than the clock: expected AuthenticationError, got returned Event
+ok   B-5m-default-newer-in  max_skew 5m-default: timestamp 299 s newer than the clock          -> accepted Event id=1042 type=app.ready
+FAIL B-5m-default-newer-out max_skew 5m-default: timestamp 301 s newer than the clock          -> returned Event
+FAIL B-5m-default-newer-out: max_skew 5m-default: timestamp 301 s newer than the clock: expected AuthenticationError, got returned Event
+ok   B-30s-older-in         max_skew 30s: timestamp 29 s older than the clock                  -> accepted Event id=1042 type=app.ready
+FAIL B-30s-older-out        max_skew 30s: timestamp 31 s older than the clock                  -> returned Event
+FAIL B-30s-older-out: max_skew 30s: timestamp 31 s older than the clock: expected AuthenticationError, got returned Event
+ok   B-30s-newer-in         max_skew 30s: timestamp 29 s newer than the clock                  -> accepted Event id=1042 type=app.ready
+FAIL B-30s-newer-out        max_skew 30s: timestamp 31 s newer than the clock                  -> returned Event
+FAIL B-30s-newer-out: max_skew 30s: timestamp 31 s newer than the clock: expected AuthenticationError, got returned Event
+ok   B-1h-older-in          max_skew 1h: timestamp 3599 s older than the clock                 -> accepted Event id=1042 type=app.ready
+FAIL B-1h-older-out         max_skew 1h: timestamp 3601 s older than the clock                 -> returned Event
+FAIL B-1h-older-out: max_skew 1h: timestamp 3601 s older than the clock: expected AuthenticationError, got returned Event
+ok   B-1h-newer-in          max_skew 1h: timestamp 3599 s newer than the clock                 -> accepted Event id=1042 type=app.ready
+FAIL B-1h-newer-out         max_skew 1h: timestamp 3601 s newer than the clock                 -> returned Event
+FAIL B-1h-newer-out: max_skew 1h: timestamp 3601 s newer than the clock: expected AuthenticationError, got returned Event
+ok   X01                    signed body that is not JSON (parsed only after the signature)     -> ValidationError
+ok   X02                    empty secret                                                       -> ValidationError
+ok   X03                    two v1 entries, the second one genuine                             -> accepted Event id=1042 type=app.ready
+ok   X04                    header name in lower case                                          -> accepted Event id=1042 type=app.ready
+L: 23 exceptions scanned (str, repr, args, attributes, formatted traceback with chain); the secret, the expected signature and the genuine signature were found 0 times
+FAIL L: 23 exceptions were scanned, 31 rows expected one
+FAIL: 40 rows, 9 failures
+exit code 1 (must not be 0)

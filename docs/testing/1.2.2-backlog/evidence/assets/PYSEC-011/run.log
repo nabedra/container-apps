@@ -1,0 +1,48 @@
+commit cb4112b917aca23912adeb392d5e1411ad3d1c41  python Python 3.14.4
+== check on the SDK of this clone ==
+SDK under test: /home/dev/nca123/t/sdk/python/src/nabedra_container_apps  package tree sha256 b5d23a0006060545312509ed4b9899a9067f77a9f1ad0f8ab25767c2a12a3543
+python 3.14.4
+ok   M00                    genuine delivery (control)                                         -> accepted Event id=1042 type=app.ready
+ok   M01                    wrong secret                                                       -> AuthenticationError
+ok   M02                    body changed by 1 byte                                             -> AuthenticationError
+ok   M03                    body with a trailing newline                                       -> AuthenticationError
+ok   M04                    timestamp changed by +1000 ms (v1 kept, inside max_skew)           -> AuthenticationError
+ok   M05                    no X-NCA-Signature header                                          -> AuthenticationError
+ok   M06                    header form: bare hex value                                        -> AuthenticationError
+ok   M07                    header form: sha256=<hex>                                          -> AuthenticationError
+ok   M08                    header form: signature and timestamp in two headers                -> AuthenticationError
+ok   M09                    header form: t missing                                             -> AuthenticationError
+ok   M10                    header form: v1 missing                                            -> AuthenticationError
+ok   M11                    header form: t repeated (both numeric and fresh)                   -> AuthenticationError
+ok   M12                    malformed signature: 64 characters, not hex                        -> AuthenticationError
+ok   M13                    wrong-length signature: 63 hex digits                              -> AuthenticationError
+ok   M14                    wrong-length signature: 65 hex digits                              -> AuthenticationError
+ok   M15                    wrong-length signature: 32 hex digits (half)                       -> AuthenticationError
+ok   M16                    signature of another delivery replayed with this body              -> AuthenticationError
+ok   M17                    non-numeric timestamp t=abc, signed over 'abc.<body>'              -> AuthenticationError
+ok   M18                    timestamp 1 hour old (signed), default max_skew                    -> AuthenticationError
+ok   M19                    timestamp 1 hour ahead (signed), default max_skew                  -> AuthenticationError
+ok   M20                    unparsable body with a wrong signature (not ValidationError)       -> AuthenticationError
+ok   M21                    empty timestamp t=, signed over '.<body>'                          -> AuthenticationError
+ok   M22                    empty signature v1=                                                -> AuthenticationError
+ok   M23                    two v1 entries, neither matching                                   -> AuthenticationError
+matrix: 24 cases = 1 genuine + 23 non-genuine variants
+ok   B-5m-default-older-in  max_skew 5m-default: timestamp 299 s older than the clock          -> accepted Event id=1042 type=app.ready
+ok   B-5m-default-older-out max_skew 5m-default: timestamp 301 s older than the clock          -> AuthenticationError
+ok   B-5m-default-newer-in  max_skew 5m-default: timestamp 299 s newer than the clock          -> accepted Event id=1042 type=app.ready
+ok   B-5m-default-newer-out max_skew 5m-default: timestamp 301 s newer than the clock          -> AuthenticationError
+ok   B-30s-older-in         max_skew 30s: timestamp 29 s older than the clock                  -> accepted Event id=1042 type=app.ready
+ok   B-30s-older-out        max_skew 30s: timestamp 31 s older than the clock                  -> AuthenticationError
+ok   B-30s-newer-in         max_skew 30s: timestamp 29 s newer than the clock                  -> accepted Event id=1042 type=app.ready
+ok   B-30s-newer-out        max_skew 30s: timestamp 31 s newer than the clock                  -> AuthenticationError
+ok   B-1h-older-in          max_skew 1h: timestamp 3599 s older than the clock                 -> accepted Event id=1042 type=app.ready
+ok   B-1h-older-out         max_skew 1h: timestamp 3601 s older than the clock                 -> AuthenticationError
+ok   B-1h-newer-in          max_skew 1h: timestamp 3599 s newer than the clock                 -> accepted Event id=1042 type=app.ready
+ok   B-1h-newer-out         max_skew 1h: timestamp 3601 s newer than the clock                 -> AuthenticationError
+ok   X01                    signed body that is not JSON (parsed only after the signature)     -> ValidationError
+ok   X02                    empty secret                                                       -> ValidationError
+ok   X03                    two v1 entries, the second one genuine                             -> accepted Event id=1042 type=app.ready
+ok   X04                    header name in lower case                                          -> accepted Event id=1042 type=app.ready
+L: 31 exceptions scanned (str, repr, args, attributes, formatted traceback with chain); the secret, the expected signature and the genuine signature were found 0 times
+PASS: 40 rows, 0 failures
+exit code 0

@@ -1,0 +1,25 @@
+# PYSEC-011: webhook.verify rejects forged, altered and stale deliveries
+
+Python SDK 1.2.2, `sdk/python/src` at commit `cb4112b917aca23912adeb392d5e1411ad3d1c41` of branch `bl/PYSEC-011` (the helpers and this note are committed on top; no product file changed). sha256 over the relative names and bytes of all `*.py` files of `sdk/python/src/nabedra_container_apps`: `b5d23a0006060545312509ed4b9899a9067f77a9f1ad0f8ab25767c2a12a3543`. Python 3.14.4, WSL Ubuntu, in-process, no network. No name of the reading table was needed. Expectations were taken from the record. The deliveries are signed by `check.py` with its own `hmac`/`hashlib` code from the scheme in `docs/api/v2.md` section 14 (`v1 = hex(HMAC-SHA256(secret, ASCII(t) + "." + body))`, header `X-NCA-Signature: t=<ms>,v1=<hex>`); v3.md has no webhook section, it says deliveries keep the earlier scheme.
+
+Rerun: `bash docs/testing/1.2.2-backlog/helpers/PYSEC-011/run.sh` (the check on the real SDK, then on a patched copy). Logs and the case table: `assets/PYSEC-011/run.log`, `cases.tsv`, `control/`.
+
+## Observations (real package, `check.py` exit 0, `PASS: 40 rows, 0 failures`)
+
+1. The matrix has 24 cases against one genuine delivery (event `id` 1042, `app.ready`, fresh `t`, only header `X-NCA-Signature`). The genuine delivery was accepted and returned an `Event` with `id` 1042.
+2. The 23 non-genuine variants each raised `AuthenticationError` of exactly that class (`type(exc) is AuthenticationError`) and returned nothing: wrong secret; body changed by 1 byte (one digit); body plus a trailing newline; timestamp changed by +1000 ms with `v1` kept (still inside the skew); no signature header; the 6 other header forms (bare hex, `sha256=<hex>`, signature and timestamp in two headers, `t` missing, `v1` missing, `t` repeated with both values fresh); 64 non-hex characters; wrong length at 63, 65 and 32 hex digits; the signature of another delivery (id 1043) replayed with this body; `t=abc` signed over `abc.<body>`; a signed delivery 1 hour old and one 1 hour ahead at the default skew; the unparsable body `{not json` with a wrong signature (`AuthenticationError`, not `ValidationError`); an empty `t=` signed over the empty string; an empty `v1=`; two `v1` entries, neither matching.
+3. Boundary, `max_skew` default (5m), `"30s"`, `"1h"`, signed deliveries: at skew minus 1 s (299 s, 29 s, 3599 s) accepted, older and newer; at skew plus 1 s (301 s, 31 s, 3601 s) `AuthenticationError`, older and newer. 12 of 12 rows as expected.
+4. Beyond the 23, named in the SPEC: a correctly signed body that is not JSON raised `ValidationError` (so parsing comes after the signature); an empty `secret` raised `ValidationError`. Two `v1` entries with the genuine one second were accepted; a lower-case header name was accepted.
+5. Leak scan: all 31 exceptions raised in the run (23 matrix, 6 boundary, 2 extras) were scanned for the secret, the signature the verifier would compute for that header's `t` and body, and the genuine delivery's signature, in `str`, `repr`, `args`, `vars()` and the formatted traceback with its chain. Found 0 times.
+
+## Negative control
+
+`run.sh` copies `sdk/python/src` to a temporary directory and patches `webhook.py` there: `if abs(now_ms - int(timestamp)) > skew_ms:` became `if False and abs(...) > skew_ms:` (diff at the top of `control/run.log`; tree sha256 `1722d18edd1f86f1cad512d084b6f376dfca90aed506c9b0e05f2a3978d97fcf`). The same `check.py` exited 1 with 9 failures: `FAIL M18 timestamp 1 hour old (signed), default max_skew -> returned Event`, `FAIL M19 ... 1 hour ahead ... -> returned Event`, and the 6 `...-out` boundary rows (301 s, 31 s, 3601 s, older and newer, all `returned Event`); the 9th is the leak scan's own count (23 exceptions where 31 were expected). The rows that need no clock (M01 to M17, M20 to M23) and the 6 `-in` rows still passed, so the control isolates the timestamp check.
+
+## Not observed, and limits
+
+- Each delivery was signed and verified within microseconds of each other and the boundary margin is 1 s; the clock was the host's, read once per delivery. No test with a skewed clock was made.
+- The headers were passed as a `dict`. A repeated `X-NCA-Signature` field (two header lines) cannot be expressed in a dict and was not tested; "repeated `t`" was tested inside one header value, and "two headers" as `X-NCA-Signature` plus `X-NCA-Timestamp`.
+- The leak scan reads formatted text, not frame locals: `secret` is an argument of `verify` and is visible to a debugger or a traceback printer that dumps locals; the record asks about messages and tracebacks only.
+- The expected signature scanned for is the one for the header's numeric `t` (for `t=0` when the header has none); `cases.tsv` was written by the run itself.
+- One earlier run of the same command failed only on a threshold of my own in the leak-scan count (it asked for at least 40 exceptions; the run raises 31); the threshold was replaced by "equals the number of rows that expect an exception" and the whole command was rerun. The logs kept are from that second run. The rows of the two runs were identical.
