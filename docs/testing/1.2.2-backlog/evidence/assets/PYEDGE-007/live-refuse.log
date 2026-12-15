@@ -1,0 +1,7 @@
+CHECK {"check": "state before", "entries": {"E": 131069, "NAMEDLONGENTRY": 131056}, "ok": true, "revision": 2, "version": 2}
+CHECK {"check": "refused: one more byte in the one-letter entry", "entry_bytes": 131073, "exception": "ValidationError", "message": "invalid: resources[0].env[\"E\"]: the entry NAME=value with its terminating byte is 131073 bytes; at most 131072 (128 KiB) (request req_a2d430acc01c451580b2e5c96d1d7416)", "ok": true, "path": "resources[0].env[\"E\"]", "request_id": "req_a2d430acc01c451580b2e5c96d1d7416", "status": 400}
+CHECK {"check": "unchanged after: one more byte in the one-letter entry", "env_equal": true, "ok": true, "revision": 2, "version": 2}
+CHECK {"check": "refused: one more byte in the 14-letter entry", "entry_bytes": 131073, "exception": "ValidationError", "message": "invalid: resources[0].env[\"NAMEDLONGENTRY\"]: the entry NAME=value with its terminating byte is 131073 bytes; at most 131072 (128 KiB) (request req_e9d9d6e7c95342d1838d9eb0665d7bb2)", "ok": true, "path": "resources[0].env[\"NAMEDLONGENTRY\"]", "request_id": "req_e9d9d6e7c95342d1838d9eb0665d7bb2", "status": 400}
+CHECK {"check": "unchanged after: one more byte in the 14-letter entry", "env_equal": true, "ok": true, "revision": 2, "version": 2}
+removed both apps
+RESULT all checks held

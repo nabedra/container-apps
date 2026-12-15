@@ -331,8 +331,9 @@ class Watch:
                         raise TransportError("the client is closed")
                     self._resume(broken)
                     continue
-                if not isinstance(value, dict) or "id" not in value:
-                    continue  # not an event line
+                # The daemon's only lines that are not events, the empty keepalive line and the
+                # ``{"error": {...}}`` line that ends the stream, never get here (``Stream``): this
+                # is an event, and one that cannot be read ends the watch.
                 event_or_error: Event | ContainerAppsError
                 try:
                     event_or_error = Event._from_wire(value)

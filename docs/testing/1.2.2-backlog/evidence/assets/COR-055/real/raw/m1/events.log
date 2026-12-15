@@ -1,0 +1,30 @@
+1797357798551106740 exec_create: python3 -c import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/info',timeout=5).read().decode()) nca-hlive-main-0-g1 signal=<no value> exit=<no value>
+1797357798552094004 exec_start: python3 -c import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/info',timeout=5).read().decode()) nca-hlive-main-0-g1 signal=<no value> exit=<no value>
+1797357800713209574 exec_die nca-hlive-main-0-g1 signal=<no value> exit=0
+1797357803009017924 exec_create: python3 -c import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/info',timeout=5).read().decode()) nca-hstub-main-0-g1 signal=<no value> exit=<no value>
+1797357803017403743 exec_start: python3 -c import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/info',timeout=5).read().decode()) nca-hstub-main-0-g1 signal=<no value> exit=<no value>
+1797357804617938573 exec_die nca-hstub-main-0-g1 signal=<no value> exit=0
+1797357805403700913 exec_create: python3 -c import sys,urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/ctl?'+sys.argv[1],timeout=5).status) live=500&for=15 nca-hlive-main-0-g1 signal=<no value> exit=<no value>
+1797357805404844800 exec_start: python3 -c import sys,urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/ctl?'+sys.argv[1],timeout=5).status) live=500&for=15 nca-hlive-main-0-g1 signal=<no value> exit=<no value>
+1797357806912028159 exec_die nca-hlive-main-0-g1 signal=<no value> exit=0
+1797357882065415478 exec_create: python3 -c import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/info',timeout=5).read().decode()) nca-hlive-main-0-g1 signal=<no value> exit=<no value>
+1797357882066410969 exec_start: python3 -c import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/info',timeout=5).read().decode()) nca-hlive-main-0-g1 signal=<no value> exit=<no value>
+1797357882905929705 exec_die nca-hlive-main-0-g1 signal=<no value> exit=0
+1797357883123735187 exec_create: python3 -c import sys,urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/ctl?'+sys.argv[1],timeout=5).status) live=500&for=forever nca-hlive-main-0-g1 signal=<no value> exit=<no value>
+1797357883124340009 exec_start: python3 -c import sys,urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/ctl?'+sys.argv[1],timeout=5).status) live=500&for=forever nca-hlive-main-0-g1 signal=<no value> exit=<no value>
+1797357883917790083 exec_die nca-hlive-main-0-g1 signal=<no value> exit=0
+1797357923940989605 kill nca-hlive-main-0-g1 signal=15 exit=<no value>
+1797357924086045441 stop nca-hlive-main-0-g1 signal=<no value> exit=<no value>
+1797357924091904320 die nca-hlive-main-0-g1 signal=<no value> exit=0
+1797357924358907837 start nca-hlive-main-0-g1 signal=<no value> exit=<no value>
+1797357954996810972 exec_create: python3 -c import sys,urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/ctl?'+sys.argv[1],timeout=5).status) live_delay=1.5&for=45 nca-hstub-main-0-g1 signal=<no value> exit=<no value>
+1797357954998925131 exec_start: python3 -c import sys,urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/ctl?'+sys.argv[1],timeout=5).status) live_delay=1.5&for=45 nca-hstub-main-0-g1 signal=<no value> exit=<no value>
+1797357956310772973 exec_die nca-hstub-main-0-g1 signal=<no value> exit=0
+1797358014547748833 exec_create: python3 -c import sys,urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/ctl?'+sys.argv[1],timeout=5).status) live_delay=3&for=forever nca-hstub-main-0-g1 signal=<no value> exit=<no value>
+1797358014548761236 exec_start: python3 -c import sys,urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/ctl?'+sys.argv[1],timeout=5).status) live_delay=3&for=forever nca-hstub-main-0-g1 signal=<no value> exit=<no value>
+1797358015610303877 exec_die nca-hstub-main-0-g1 signal=<no value> exit=0
+1797358052146674481 kill nca-hstub-main-0-g1 signal=15 exit=<no value>
+1797358082293159743 kill nca-hstub-main-0-g1 signal=9 exit=<no value>
+1797358082530686519 stop nca-hstub-main-0-g1 signal=<no value> exit=<no value>
+1797358082551874743 die nca-hstub-main-0-g1 signal=<no value> exit=137
+1797358083038190073 start nca-hstub-main-0-g1 signal=<no value> exit=<no value>

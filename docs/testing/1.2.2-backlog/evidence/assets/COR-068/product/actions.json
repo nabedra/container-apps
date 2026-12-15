@@ -1,0 +1,2071 @@
+[
+ {
+  "i": 0,
+  "case": "a",
+  "slot": 1,
+  "t0_epoch": 1797357718.425,
+  "command": "docker rm -f ...",
+  "command_s": 0.275,
+  "age_before_s": 65.1,
+  "waited_for_age_s": 50.0,
+  "recovered": true,
+  "recovery_s": 2.58,
+  "recovery_from_command_return_s": 2.305,
+  "within_bound": true,
+  "first_not_ready_s": 1.457,
+  "pod_before": {
+   "id": "svc:1:51",
+   "slot": 1,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.2"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "pod_after": {
+   "id": "svc:1:51",
+   "slot": 1,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.2"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "same_pod_id": true,
+  "same_slot": true,
+  "same_generation": true,
+  "same_machine": true,
+  "same_address": true,
+  "container_before": {
+   "id": "797a64a2c485",
+   "started_at": "2026-12-15T18:00:52.997511757Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/1",
+   "restart_policy": "no"
+  },
+  "container_after": {
+   "id": "cde0d0c63bb5",
+   "started_at": "2026-12-15T18:01:59.862053744Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/1"
+  },
+  "same_container_id": false,
+  "same_allocated_at_label": true,
+  "containers_of_alloc_after": [
+   [
+    "cde0d0c63bb5",
+    "running"
+   ]
+  ],
+  "die_events": [
+   {
+    "exit_code": "137",
+    "at_s": 0.261
+   }
+  ],
+  "immediate_inspect": null,
+  "revision_before": 1,
+  "revision_after": 1,
+  "events_in_window": {
+   "app.degraded": 1,
+   "pod.ready": 1,
+   "app.ready": 1
+  },
+  "events_ids": [
+   83,
+   84,
+   85
+  ],
+  "pod_scheduled_events": 0,
+  "other_pods_changed": [],
+  "load_before": [
+   "6.45",
+   "8.74",
+   "10.58"
+  ],
+  "load_after": [
+   "7.38",
+   "8.90",
+   "10.62"
+  ],
+  "trace": [
+   {
+    "t": 0.346,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": []
+   },
+   {
+    "t": 1.457,
+    "pod_state": "starting",
+    "ready": false,
+    "containers": [
+     [
+      "cde0d0c63bb5",
+      "running"
+     ]
+    ]
+   },
+   {
+    "t": 2.58,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "cde0d0c63bb5",
+      "running"
+     ]
+    ]
+   }
+  ],
+  "cleanup": null
+ },
+ {
+  "i": 1,
+  "case": "b",
+  "slot": 5,
+  "t0_epoch": 1797357734.134,
+  "command": "docker stop -t ...",
+  "command_s": 1.227,
+  "age_before_s": 80.3,
+  "waited_for_age_s": 0.0,
+  "recovered": true,
+  "recovery_s": 3.068,
+  "recovery_from_command_return_s": 1.841,
+  "within_bound": true,
+  "first_not_ready_s": 2.739,
+  "pod_before": {
+   "id": "svc:5:51",
+   "slot": 5,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.3"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "pod_after": {
+   "id": "svc:5:51",
+   "slot": 5,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.3"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "same_pod_id": true,
+  "same_slot": true,
+  "same_generation": true,
+  "same_machine": true,
+  "same_address": true,
+  "container_before": {
+   "id": "9e88b5a89f15",
+   "started_at": "2026-12-15T18:00:53.555977635Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/5",
+   "restart_policy": "no"
+  },
+  "container_after": {
+   "id": "9e88b5a89f15",
+   "started_at": "2026-12-15T18:02:16.838685387Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/5"
+  },
+  "same_container_id": true,
+  "same_allocated_at_label": true,
+  "containers_of_alloc_after": [
+   [
+    "9e88b5a89f15",
+    "running"
+   ]
+  ],
+  "die_events": [
+   {
+    "exit_code": "137",
+    "at_s": 1.225
+   }
+  ],
+  "immediate_inspect": null,
+  "revision_before": 1,
+  "revision_after": 1,
+  "events_in_window": {
+   "pod.failed": 1,
+   "app.degraded": 1,
+   "pod.started": 1,
+   "pod.ready": 1,
+   "app.ready": 1
+  },
+  "events_ids": [
+   86,
+   87,
+   88,
+   89,
+   90
+  ],
+  "pod_scheduled_events": 0,
+  "other_pods_changed": [],
+  "load_before": [
+   "6.75",
+   "8.69",
+   "10.52"
+  ],
+  "load_after": [
+   "6.53",
+   "8.61",
+   "10.49"
+  ],
+  "trace": [
+   {
+    "t": 1.321,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "9e88b5a89f15",
+      "exited"
+     ]
+    ]
+   },
+   {
+    "t": 2.739,
+    "pod_state": "failed",
+    "ready": false,
+    "containers": [
+     [
+      "9e88b5a89f15",
+      "running"
+     ]
+    ]
+   },
+   {
+    "t": 3.068,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "9e88b5a89f15",
+      "running"
+     ]
+    ]
+   }
+  ],
+  "cleanup": null
+ },
+ {
+  "i": 2,
+  "case": "c",
+  "slot": 9,
+  "t0_epoch": 1797357750.316,
+  "command": "docker exec bd4fb68b6a368c48ac2d00432978b7c38dc6a9741cfb107eef0aca61b9113aef ...",
+  "command_s": 0.363,
+  "age_before_s": 96.9,
+  "waited_for_age_s": 0.0,
+  "recovered": true,
+  "recovery_s": 2.326,
+  "recovery_from_command_return_s": 1.964,
+  "within_bound": true,
+  "first_not_ready_s": 1.181,
+  "pod_before": {
+   "id": "svc:9:51",
+   "slot": 9,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.4"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "pod_after": {
+   "id": "svc:9:51",
+   "slot": 9,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.4"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "same_pod_id": true,
+  "same_slot": true,
+  "same_generation": true,
+  "same_machine": true,
+  "same_address": true,
+  "container_before": {
+   "id": "bd4fb68b6a36",
+   "started_at": "2026-12-15T18:00:53.093477968Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/9",
+   "restart_policy": "no"
+  },
+  "container_after": {
+   "id": "bd4fb68b6a36",
+   "started_at": "2026-12-15T18:02:31.478981228Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/9"
+  },
+  "same_container_id": true,
+  "same_allocated_at_label": true,
+  "containers_of_alloc_after": [
+   [
+    "bd4fb68b6a36",
+    "running"
+   ]
+  ],
+  "die_events": [
+   {
+    "exit_code": "1",
+    "at_s": 0.514
+   }
+  ],
+  "immediate_inspect": [
+   {
+    "id": "bd4fb68b6a36",
+    "status": "exited",
+    "exit_code": 1
+   }
+  ],
+  "revision_before": 1,
+  "revision_after": 1,
+  "events_in_window": {
+   "pod.failed": 1,
+   "app.degraded": 1,
+   "pod.started": 1,
+   "pod.ready": 1,
+   "app.ready": 1
+  },
+  "events_ids": [
+   91,
+   92,
+   93,
+   94,
+   95
+  ],
+  "pod_scheduled_events": 0,
+  "other_pods_changed": [],
+  "load_before": [
+   "5.76",
+   "8.38",
+   "10.39"
+  ],
+  "load_after": [
+   "5.86",
+   "8.35",
+   "10.37"
+  ],
+  "trace": [
+   {
+    "t": 0.607,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "bd4fb68b6a36",
+      "exited"
+     ]
+    ]
+   },
+   {
+    "t": 1.181,
+    "pod_state": "failed",
+    "ready": false,
+    "containers": [
+     [
+      "bd4fb68b6a36",
+      "running"
+     ]
+    ]
+   },
+   {
+    "t": 2.326,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "bd4fb68b6a36",
+      "running"
+     ]
+    ]
+   }
+  ],
+  "cleanup": null
+ },
+ {
+  "i": 3,
+  "case": "a",
+  "slot": 13,
+  "t0_epoch": 1797357765.728,
+  "command": "docker rm -f ...",
+  "command_s": 0.281,
+  "age_before_s": 111.9,
+  "waited_for_age_s": 0.0,
+  "recovered": true,
+  "recovery_s": 1.964,
+  "recovery_from_command_return_s": 1.682,
+  "within_bound": true,
+  "first_not_ready_s": 1.658,
+  "pod_before": {
+   "id": "svc:13:51",
+   "slot": 13,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.5"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "pod_after": {
+   "id": "svc:13:51",
+   "slot": 13,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.5"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "same_pod_id": true,
+  "same_slot": true,
+  "same_generation": true,
+  "same_machine": true,
+  "same_address": true,
+  "container_before": {
+   "id": "a837b96ab77e",
+   "started_at": "2026-12-15T18:00:53.499225656Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/13",
+   "restart_policy": "no"
+  },
+  "container_after": {
+   "id": "737d4adb8547",
+   "started_at": "2026-12-15T18:02:47.372128586Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/13"
+  },
+  "same_container_id": false,
+  "same_allocated_at_label": true,
+  "containers_of_alloc_after": [
+   [
+    "737d4adb8547",
+    "running"
+   ]
+  ],
+  "die_events": [
+   {
+    "exit_code": "137",
+    "at_s": 0.267
+   }
+  ],
+  "immediate_inspect": null,
+  "revision_before": 1,
+  "revision_after": 1,
+  "events_in_window": {
+   "app.degraded": 1,
+   "pod.ready": 1,
+   "app.ready": 1
+  },
+  "events_ids": [
+   96,
+   97,
+   98
+  ],
+  "pod_scheduled_events": 0,
+  "other_pods_changed": [],
+  "load_before": [
+   "5.56",
+   "8.21",
+   "10.30"
+  ],
+  "load_after": [
+   "5.76",
+   "8.20",
+   "10.29"
+  ],
+  "trace": [
+   {
+    "t": 0.354,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": []
+   },
+   {
+    "t": 1.658,
+    "pod_state": "starting",
+    "ready": false,
+    "containers": [
+     [
+      "737d4adb8547",
+      "running"
+     ]
+    ]
+   },
+   {
+    "t": 1.964,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "737d4adb8547",
+      "running"
+     ]
+    ]
+   }
+  ],
+  "cleanup": null
+ },
+ {
+  "i": 4,
+  "case": "b",
+  "slot": 17,
+  "t0_epoch": 1797357780.746,
+  "command": "docker stop -t ...",
+  "command_s": 1.353,
+  "age_before_s": 125.8,
+  "waited_for_age_s": 0.0,
+  "recovered": true,
+  "recovery_s": 4.519,
+  "recovery_from_command_return_s": 3.166,
+  "within_bound": true,
+  "first_not_ready_s": 3.407,
+  "pod_before": {
+   "id": "svc:17:51",
+   "slot": 17,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.6"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "pod_after": {
+   "id": "svc:17:51",
+   "slot": 17,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.6"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "same_pod_id": true,
+  "same_slot": true,
+  "same_generation": true,
+  "same_machine": true,
+  "same_address": true,
+  "container_before": {
+   "id": "a486f69fa118",
+   "started_at": "2026-12-15T18:00:54.6719459Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/17",
+   "restart_policy": "no"
+  },
+  "container_after": {
+   "id": "a486f69fa118",
+   "started_at": "2026-12-15T18:03:04.073919097Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/17"
+  },
+  "same_container_id": true,
+  "same_allocated_at_label": true,
+  "containers_of_alloc_after": [
+   [
+    "a486f69fa118",
+    "running"
+   ]
+  ],
+  "die_events": [
+   {
+    "exit_code": "137",
+    "at_s": 1.347
+   }
+  ],
+  "immediate_inspect": null,
+  "revision_before": 1,
+  "revision_after": 1,
+  "events_in_window": {
+   "pod.failed": 1,
+   "app.degraded": 1,
+   "pod.started": 1,
+   "pod.ready": 1,
+   "app.ready": 1
+  },
+  "events_ids": [
+   99,
+   100,
+   101,
+   102,
+   103
+  ],
+  "pod_scheduled_events": 0,
+  "other_pods_changed": [],
+  "load_before": [
+   "5.26",
+   "8.02",
+   "10.21"
+  ],
+  "load_after": [
+   "6.44",
+   "8.22",
+   "10.26"
+  ],
+  "trace": [
+   {
+    "t": 1.505,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "a486f69fa118",
+      "exited"
+     ]
+    ]
+   },
+   {
+    "t": 3.407,
+    "pod_state": "failed",
+    "ready": false,
+    "containers": [
+     [
+      "a486f69fa118",
+      "running"
+     ]
+    ]
+   },
+   {
+    "t": 4.519,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "a486f69fa118",
+      "running"
+     ]
+    ]
+   }
+  ],
+  "cleanup": null
+ },
+ {
+  "i": 5,
+  "case": "c",
+  "slot": 1,
+  "t0_epoch": 1797357798.975,
+  "command": "docker exec cde0d0c63bb53fb9cf01577e50623807d06f0f446e2f66c3c96e5500377bf281 ...",
+  "command_s": 0.822,
+  "age_before_s": 78.7,
+  "waited_for_age_s": 0.0,
+  "recovered": true,
+  "recovery_s": 3.368,
+  "recovery_from_command_return_s": 2.547,
+  "within_bound": true,
+  "first_not_ready_s": 2.037,
+  "pod_before": {
+   "id": "svc:1:51",
+   "slot": 1,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.2"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "pod_after": {
+   "id": "svc:1:51",
+   "slot": 1,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.2"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "same_pod_id": true,
+  "same_slot": true,
+  "same_generation": true,
+  "same_machine": true,
+  "same_address": true,
+  "container_before": {
+   "id": "cde0d0c63bb5",
+   "started_at": "2026-12-15T18:01:59.862053744Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/1",
+   "restart_policy": "no"
+  },
+  "container_after": {
+   "id": "cde0d0c63bb5",
+   "started_at": "2026-12-15T18:03:20.946233984Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/1"
+  },
+  "same_container_id": true,
+  "same_allocated_at_label": true,
+  "containers_of_alloc_after": [
+   [
+    "cde0d0c63bb5",
+    "running"
+   ]
+  ],
+  "die_events": [
+   {
+    "exit_code": "1",
+    "at_s": 1.075
+   }
+  ],
+  "immediate_inspect": [
+   {
+    "id": "cde0d0c63bb5",
+    "status": "exited",
+    "exit_code": 1
+   }
+  ],
+  "revision_before": 1,
+  "revision_after": 1,
+  "events_in_window": {
+   "pod.failed": 1,
+   "app.degraded": 1,
+   "pod.started": 1,
+   "pod.ready": 1,
+   "app.ready": 1
+  },
+  "events_ids": [
+   104,
+   105,
+   106,
+   107,
+   108
+  ],
+  "pod_scheduled_events": 0,
+  "other_pods_changed": [],
+  "load_before": [
+   "11.80",
+   "9.32",
+   "10.59"
+  ],
+  "load_after": [
+   "13.50",
+   "9.71",
+   "10.71"
+  ],
+  "trace": [
+   {
+    "t": 2.037,
+    "pod_state": "failed",
+    "ready": false,
+    "containers": [
+     [
+      "cde0d0c63bb5",
+      "running"
+     ]
+    ]
+   },
+   {
+    "t": 3.368,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "cde0d0c63bb5",
+      "running"
+     ]
+    ]
+   }
+  ],
+  "cleanup": null
+ },
+ {
+  "i": 6,
+  "case": "a",
+  "slot": 5,
+  "t0_epoch": 1797357815.63,
+  "command": "docker rm -f ...",
+  "command_s": 1.095,
+  "age_before_s": 78.5,
+  "waited_for_age_s": 0.0,
+  "recovered": true,
+  "recovery_s": 2.549,
+  "recovery_from_command_return_s": 1.453,
+  "within_bound": true,
+  "first_not_ready_s": 1.796,
+  "pod_before": {
+   "id": "svc:5:51",
+   "slot": 5,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.3"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "pod_after": {
+   "id": "svc:5:51",
+   "slot": 5,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.3"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "same_pod_id": true,
+  "same_slot": true,
+  "same_generation": true,
+  "same_machine": true,
+  "same_address": true,
+  "container_before": {
+   "id": "9e88b5a89f15",
+   "started_at": "2026-12-15T18:02:16.838685387Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/5",
+   "restart_policy": "no"
+  },
+  "container_after": {
+   "id": "abdeebc372d1",
+   "started_at": "2026-12-15T18:03:37.985824722Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/5"
+  },
+  "same_container_id": false,
+  "same_allocated_at_label": true,
+  "containers_of_alloc_after": [
+   [
+    "abdeebc372d1",
+    "running"
+   ]
+  ],
+  "die_events": [
+   {
+    "exit_code": "137",
+    "at_s": 1.08
+   }
+  ],
+  "immediate_inspect": null,
+  "revision_before": 1,
+  "revision_after": 1,
+  "events_in_window": {
+   "app.degraded": 1,
+   "pod.ready": 1,
+   "app.ready": 1
+  },
+  "events_ids": [
+   109,
+   110,
+   111
+  ],
+  "pod_scheduled_events": 0,
+  "other_pods_changed": [],
+  "load_before": [
+   "14.69",
+   "10.11",
+   "10.83"
+  ],
+  "load_after": [
+   "13.91",
+   "10.02",
+   "10.80"
+  ],
+  "trace": [
+   {
+    "t": 1.18,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": []
+   },
+   {
+    "t": 1.796,
+    "pod_state": "starting",
+    "ready": false,
+    "containers": []
+   },
+   {
+    "t": 2.397,
+    "pod_state": "starting",
+    "ready": false,
+    "containers": [
+     [
+      "abdeebc372d1",
+      "running"
+     ]
+    ]
+   },
+   {
+    "t": 2.549,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "abdeebc372d1",
+      "running"
+     ]
+    ]
+   }
+  ],
+  "cleanup": null
+ },
+ {
+  "i": 7,
+  "case": "b",
+  "slot": 9,
+  "t0_epoch": 1797357831.323,
+  "command": "docker stop -t ...",
+  "command_s": 1.234,
+  "age_before_s": 79.5,
+  "waited_for_age_s": 0.0,
+  "recovered": true,
+  "recovery_s": 2.868,
+  "recovery_from_command_return_s": 1.634,
+  "within_bound": true,
+  "first_not_ready_s": 2.58,
+  "pod_before": {
+   "id": "svc:9:51",
+   "slot": 9,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.4"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "pod_after": {
+   "id": "svc:9:51",
+   "slot": 9,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.4"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "same_pod_id": true,
+  "same_slot": true,
+  "same_generation": true,
+  "same_machine": true,
+  "same_address": true,
+  "container_before": {
+   "id": "bd4fb68b6a36",
+   "started_at": "2026-12-15T18:02:31.478981228Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/9",
+   "restart_policy": "no"
+  },
+  "container_after": {
+   "id": "bd4fb68b6a36",
+   "started_at": "2026-12-15T18:03:53.877053316Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/9"
+  },
+  "same_container_id": true,
+  "same_allocated_at_label": true,
+  "containers_of_alloc_after": [
+   [
+    "bd4fb68b6a36",
+    "running"
+   ]
+  ],
+  "die_events": [
+   {
+    "exit_code": "137",
+    "at_s": 1.232
+   }
+  ],
+  "immediate_inspect": null,
+  "revision_before": 1,
+  "revision_after": 1,
+  "events_in_window": {
+   "pod.failed": 1,
+   "app.degraded": 1,
+   "pod.started": 1,
+   "pod.ready": 1,
+   "app.ready": 1
+  },
+  "events_ids": [
+   112,
+   113,
+   114,
+   115,
+   116
+  ],
+  "pod_scheduled_events": 0,
+  "other_pods_changed": [],
+  "load_before": [
+   "12.75",
+   "9.91",
+   "10.75"
+  ],
+  "load_after": [
+   "12.29",
+   "9.86",
+   "10.73"
+  ],
+  "trace": [
+   {
+    "t": 1.374,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "bd4fb68b6a36",
+      "exited"
+     ]
+    ]
+   },
+   {
+    "t": 2.58,
+    "pod_state": "failed",
+    "ready": false,
+    "containers": [
+     [
+      "bd4fb68b6a36",
+      "running"
+     ]
+    ]
+   },
+   {
+    "t": 2.868,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "bd4fb68b6a36",
+      "running"
+     ]
+    ]
+   }
+  ],
+  "cleanup": null
+ },
+ {
+  "i": 8,
+  "case": "c",
+  "slot": 13,
+  "t0_epoch": 1797357847.24,
+  "command": "docker exec 737d4adb8547f8f2b6687754447fa495db5ec56834f6766a5d7de2334cfb992e ...",
+  "command_s": 0.341,
+  "age_before_s": 79.6,
+  "waited_for_age_s": 0.0,
+  "recovered": true,
+  "recovery_s": 2.408,
+  "recovery_from_command_return_s": 2.067,
+  "within_bound": true,
+  "first_not_ready_s": 1.333,
+  "pod_before": {
+   "id": "svc:13:51",
+   "slot": 13,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.5"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "pod_after": {
+   "id": "svc:13:51",
+   "slot": 13,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.5"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "same_pod_id": true,
+  "same_slot": true,
+  "same_generation": true,
+  "same_machine": true,
+  "same_address": true,
+  "container_before": {
+   "id": "737d4adb8547",
+   "started_at": "2026-12-15T18:02:47.372128586Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/13",
+   "restart_policy": "no"
+  },
+  "container_after": {
+   "id": "737d4adb8547",
+   "started_at": "2026-12-15T18:04:08.526407295Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/13"
+  },
+  "same_container_id": true,
+  "same_allocated_at_label": true,
+  "containers_of_alloc_after": [
+   [
+    "737d4adb8547",
+    "running"
+   ]
+  ],
+  "die_events": [
+   {
+    "exit_code": "1",
+    "at_s": 0.554
+   }
+  ],
+  "immediate_inspect": [
+   {
+    "id": "737d4adb8547",
+    "status": "exited",
+    "exit_code": 1
+   }
+  ],
+  "revision_before": 1,
+  "revision_after": 1,
+  "events_in_window": {
+   "pod.failed": 1,
+   "app.degraded": 1,
+   "pod.started": 1,
+   "pod.ready": 1,
+   "app.ready": 1
+  },
+  "events_ids": [
+   117,
+   118,
+   119,
+   120,
+   121
+  ],
+  "pod_scheduled_events": 0,
+  "other_pods_changed": [],
+  "load_before": [
+   "10.85",
+   "9.63",
+   "10.65"
+  ],
+  "load_after": [
+   "10.62",
+   "9.60",
+   "10.63"
+  ],
+  "trace": [
+   {
+    "t": 0.67,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "737d4adb8547",
+      "exited"
+     ]
+    ]
+   },
+   {
+    "t": 1.333,
+    "pod_state": "failed",
+    "ready": false,
+    "containers": [
+     [
+      "737d4adb8547",
+      "running"
+     ]
+    ]
+   },
+   {
+    "t": 2.408,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "737d4adb8547",
+      "running"
+     ]
+    ]
+   }
+  ],
+  "cleanup": null
+ },
+ {
+  "i": 9,
+  "case": "a",
+  "slot": 17,
+  "t0_epoch": 1797357862.647,
+  "command": "docker rm -f ...",
+  "command_s": 0.267,
+  "age_before_s": 78.3,
+  "waited_for_age_s": 0.0,
+  "recovered": true,
+  "recovery_s": 1.088,
+  "recovery_from_command_return_s": 0.821,
+  "within_bound": true,
+  "first_not_ready_s": 0.929,
+  "pod_before": {
+   "id": "svc:17:51",
+   "slot": 17,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.6"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "pod_after": {
+   "id": "svc:17:51",
+   "slot": 17,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.6"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "same_pod_id": true,
+  "same_slot": true,
+  "same_generation": true,
+  "same_machine": true,
+  "same_address": true,
+  "container_before": {
+   "id": "a486f69fa118",
+   "started_at": "2026-12-15T18:03:04.073919097Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/17",
+   "restart_policy": "no"
+  },
+  "container_after": {
+   "id": "9c982d39cbdc",
+   "started_at": "2026-12-15T18:04:23.558957186Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/17"
+  },
+  "same_container_id": false,
+  "same_allocated_at_label": true,
+  "containers_of_alloc_after": [
+   [
+    "9c982d39cbdc",
+    "running"
+   ]
+  ],
+  "die_events": [
+   {
+    "exit_code": "137",
+    "at_s": 0.254
+   }
+  ],
+  "immediate_inspect": null,
+  "revision_before": 1,
+  "revision_after": 1,
+  "events_in_window": {
+   "app.degraded": 1,
+   "pod.ready": 1,
+   "app.ready": 1
+  },
+  "events_ids": [
+   122,
+   123,
+   124
+  ],
+  "pod_scheduled_events": 0,
+  "other_pods_changed": [],
+  "load_before": [
+   "9.61",
+   "9.42",
+   "10.56"
+  ],
+  "load_after": [
+   "11.00",
+   "9.71",
+   "10.65"
+  ],
+  "trace": [
+   {
+    "t": 0.348,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": []
+   },
+   {
+    "t": 0.929,
+    "pod_state": "starting",
+    "ready": false,
+    "containers": [
+     [
+      "9c982d39cbdc",
+      "running"
+     ]
+    ]
+   },
+   {
+    "t": 1.088,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "9c982d39cbdc",
+      "running"
+     ]
+    ]
+   }
+  ],
+  "cleanup": null
+ },
+ {
+  "i": 10,
+  "case": "b",
+  "slot": 1,
+  "t0_epoch": 1797357876.893,
+  "command": "docker stop -t ...",
+  "command_s": 1.326,
+  "age_before_s": 75.6,
+  "waited_for_age_s": 0.0,
+  "recovered": true,
+  "recovery_s": 4.434,
+  "recovery_from_command_return_s": 3.108,
+  "within_bound": true,
+  "first_not_ready_s": 3.159,
+  "pod_before": {
+   "id": "svc:1:51",
+   "slot": 1,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.2"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "pod_after": {
+   "id": "svc:1:51",
+   "slot": 1,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.2"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "same_pod_id": true,
+  "same_slot": true,
+  "same_generation": true,
+  "same_machine": true,
+  "same_address": true,
+  "container_before": {
+   "id": "cde0d0c63bb5",
+   "started_at": "2026-12-15T18:03:20.946233984Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/1",
+   "restart_policy": "no"
+  },
+  "container_after": {
+   "id": "cde0d0c63bb5",
+   "started_at": "2026-12-15T18:04:40.014153416Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/1"
+  },
+  "same_container_id": true,
+  "same_allocated_at_label": true,
+  "containers_of_alloc_after": [
+   [
+    "cde0d0c63bb5",
+    "running"
+   ]
+  ],
+  "die_events": [
+   {
+    "exit_code": "137",
+    "at_s": 1.34
+   }
+  ],
+  "immediate_inspect": null,
+  "revision_before": 1,
+  "revision_after": 1,
+  "events_in_window": {
+   "pod.failed": 1,
+   "app.degraded": 1,
+   "pod.started": 1,
+   "pod.ready": 1,
+   "app.ready": 1
+  },
+  "events_ids": [
+   125,
+   126,
+   127,
+   128,
+   129
+  ],
+  "pod_scheduled_events": 0,
+  "other_pods_changed": [],
+  "load_before": [
+   "11.27",
+   "9.82",
+   "10.67"
+  ],
+  "load_after": [
+   "11.03",
+   "9.81",
+   "10.66"
+  ],
+  "trace": [
+   {
+    "t": 1.411,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "cde0d0c63bb5",
+      "exited"
+     ]
+    ]
+   },
+   {
+    "t": 3.159,
+    "pod_state": "failed",
+    "ready": false,
+    "containers": [
+     [
+      "cde0d0c63bb5",
+      "running"
+     ]
+    ]
+   },
+   {
+    "t": 4.434,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "cde0d0c63bb5",
+      "running"
+     ]
+    ]
+   }
+  ],
+  "cleanup": null
+ },
+ {
+  "i": 11,
+  "case": "c",
+  "slot": 5,
+  "t0_epoch": 1797357894.718,
+  "command": "docker exec abdeebc372d168186292e3197addc662aeced6959fec51f1ae76a78a8f37410e ...",
+  "command_s": 0.357,
+  "age_before_s": 76.4,
+  "waited_for_age_s": 0.0,
+  "recovered": true,
+  "recovery_s": 1.821,
+  "recovery_from_command_return_s": 1.464,
+  "within_bound": true,
+  "first_not_ready_s": 1.377,
+  "pod_before": {
+   "id": "svc:5:51",
+   "slot": 5,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.3"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "pod_after": {
+   "id": "svc:5:51",
+   "slot": 5,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.3"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "same_pod_id": true,
+  "same_slot": true,
+  "same_generation": true,
+  "same_machine": true,
+  "same_address": true,
+  "container_before": {
+   "id": "abdeebc372d1",
+   "started_at": "2026-12-15T18:03:37.985824722Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/5",
+   "restart_policy": "no"
+  },
+  "container_after": {
+   "id": "abdeebc372d1",
+   "started_at": "2026-12-15T18:04:56.074576439Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/5"
+  },
+  "same_container_id": true,
+  "same_allocated_at_label": true,
+  "containers_of_alloc_after": [
+   [
+    "abdeebc372d1",
+    "running"
+   ]
+  ],
+  "die_events": [
+   {
+    "exit_code": "1",
+    "at_s": 0.586
+   }
+  ],
+  "immediate_inspect": [
+   {
+    "id": "abdeebc372d1",
+    "status": "exited",
+    "exit_code": 1
+   }
+  ],
+  "revision_before": 1,
+  "revision_after": 1,
+  "events_in_window": {
+   "pod.failed": 1,
+   "app.degraded": 1,
+   "pod.started": 1,
+   "pod.ready": 1,
+   "app.ready": 1
+  },
+  "events_ids": [
+   130,
+   131,
+   132,
+   133,
+   134
+  ],
+  "pod_scheduled_events": 0,
+  "other_pods_changed": [],
+  "load_before": [
+   "10.80",
+   "9.80",
+   "10.65"
+  ],
+  "load_after": [
+   "10.90",
+   "9.84",
+   "10.66"
+  ],
+  "trace": [
+   {
+    "t": 1.377,
+    "pod_state": "failed",
+    "ready": false,
+    "containers": [
+     [
+      "abdeebc372d1",
+      "running"
+     ]
+    ]
+   },
+   {
+    "t": 1.821,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "abdeebc372d1",
+      "running"
+     ]
+    ]
+   }
+  ],
+  "cleanup": null
+ },
+ {
+  "i": 12,
+  "case": "a",
+  "slot": 9,
+  "t0_epoch": 1797357909.665,
+  "command": "docker rm -f ...",
+  "command_s": 0.424,
+  "age_before_s": 75.5,
+  "waited_for_age_s": 0.0,
+  "recovered": true,
+  "recovery_s": 2.73,
+  "recovery_from_command_return_s": 2.306,
+  "within_bound": true,
+  "first_not_ready_s": 1.58,
+  "pod_before": {
+   "id": "svc:9:51",
+   "slot": 9,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.4"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "pod_after": {
+   "id": "svc:9:51",
+   "slot": 9,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.4"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "same_pod_id": true,
+  "same_slot": true,
+  "same_generation": true,
+  "same_machine": true,
+  "same_address": true,
+  "container_before": {
+   "id": "bd4fb68b6a36",
+   "started_at": "2026-12-15T18:03:53.877053316Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/9",
+   "restart_policy": "no"
+  },
+  "container_after": {
+   "id": "c25d4be96153",
+   "started_at": "2026-12-15T18:05:11.212110727Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/9"
+  },
+  "same_container_id": false,
+  "same_allocated_at_label": true,
+  "containers_of_alloc_after": [
+   [
+    "c25d4be96153",
+    "running"
+   ]
+  ],
+  "die_events": [
+   {
+    "exit_code": "137",
+    "at_s": 0.41
+   }
+  ],
+  "immediate_inspect": null,
+  "revision_before": 1,
+  "revision_after": 1,
+  "events_in_window": {
+   "app.degraded": 1,
+   "pod.ready": 1,
+   "app.ready": 1
+  },
+  "events_ids": [
+   135,
+   136,
+   137
+  ],
+  "pod_scheduled_events": 0,
+  "other_pods_changed": [],
+  "load_before": [
+   "11.19",
+   "9.94",
+   "10.68"
+  ],
+  "load_after": [
+   "10.85",
+   "9.89",
+   "10.66"
+  ],
+  "trace": [
+   {
+    "t": 0.499,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": []
+   },
+   {
+    "t": 1.58,
+    "pod_state": "starting",
+    "ready": false,
+    "containers": [
+     [
+      "c25d4be96153",
+      "running"
+     ]
+    ]
+   },
+   {
+    "t": 2.73,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "c25d4be96153",
+      "running"
+     ]
+    ]
+   }
+  ],
+  "cleanup": null
+ },
+ {
+  "i": 13,
+  "case": "b",
+  "slot": 13,
+  "t0_epoch": 1797357925.432,
+  "command": "docker stop -t ...",
+  "command_s": 2.597,
+  "age_before_s": 76.6,
+  "waited_for_age_s": 0.0,
+  "recovered": true,
+  "recovery_s": 5.167,
+  "recovery_from_command_return_s": 2.57,
+  "within_bound": true,
+  "first_not_ready_s": 4.019,
+  "pod_before": {
+   "id": "svc:13:51",
+   "slot": 13,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.5"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "pod_after": {
+   "id": "svc:13:51",
+   "slot": 13,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.5"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "same_pod_id": true,
+  "same_slot": true,
+  "same_generation": true,
+  "same_machine": true,
+  "same_address": true,
+  "container_before": {
+   "id": "737d4adb8547",
+   "started_at": "2026-12-15T18:04:08.526407295Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/13",
+   "restart_policy": "no"
+  },
+  "container_after": {
+   "id": "737d4adb8547",
+   "started_at": "2026-12-15T18:05:29.404676293Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/13"
+  },
+  "same_container_id": true,
+  "same_allocated_at_label": true,
+  "containers_of_alloc_after": [
+   [
+    "737d4adb8547",
+    "running"
+   ]
+  ],
+  "die_events": [
+   {
+    "exit_code": "137",
+    "at_s": 2.599
+   }
+  ],
+  "immediate_inspect": null,
+  "revision_before": 1,
+  "revision_after": 1,
+  "events_in_window": {
+   "pod.failed": 1,
+   "app.degraded": 1,
+   "pod.started": 1,
+   "pod.ready": 1,
+   "app.ready": 1
+  },
+  "events_ids": [
+   138,
+   139,
+   140,
+   141,
+   142
+  ],
+  "pod_scheduled_events": 0,
+  "other_pods_changed": [],
+  "load_before": [
+   "10.66",
+   "9.88",
+   "10.65"
+  ],
+  "load_after": [
+   "10.52",
+   "9.86",
+   "10.64"
+  ],
+  "trace": [
+   {
+    "t": 2.708,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "737d4adb8547",
+      "exited"
+     ]
+    ]
+   },
+   {
+    "t": 4.019,
+    "pod_state": "failed",
+    "ready": false,
+    "containers": [
+     [
+      "737d4adb8547",
+      "running"
+     ]
+    ]
+   },
+   {
+    "t": 5.167,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "737d4adb8547",
+      "running"
+     ]
+    ]
+   }
+  ],
+  "cleanup": null
+ },
+ {
+  "i": 14,
+  "case": "c",
+  "slot": 17,
+  "t0_epoch": 1797357943.656,
+  "command": "docker exec 9c982d39cbdccd46cd3babd872279bc59aa4e6b2daacba93ffd2dc47154b4188 ...",
+  "command_s": 0.402,
+  "age_before_s": 79.8,
+  "waited_for_age_s": 0.0,
+  "recovered": true,
+  "recovery_s": 4.267,
+  "recovery_from_command_return_s": 3.865,
+  "within_bound": true,
+  "first_not_ready_s": 3.102,
+  "pod_before": {
+   "id": "svc:17:51",
+   "slot": 17,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.6"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "pod_after": {
+   "id": "svc:17:51",
+   "slot": 17,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.6"
+   ],
+   "created_at": "2026-12-15T18:00:50.827000+00:00",
+   "message": null
+  },
+  "same_pod_id": true,
+  "same_slot": true,
+  "same_generation": true,
+  "same_machine": true,
+  "same_address": true,
+  "container_before": {
+   "id": "9c982d39cbdc",
+   "started_at": "2026-12-15T18:04:23.558957186Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/17",
+   "restart_policy": "no"
+  },
+  "container_after": {
+   "id": "9c982d39cbdc",
+   "started_at": "2026-12-15T18:05:46.714779651Z",
+   "allocated_at": "51",
+   "generation": "1",
+   "alloc": "svc/main/17"
+  },
+  "same_container_id": true,
+  "same_allocated_at_label": true,
+  "containers_of_alloc_after": [
+   [
+    "9c982d39cbdc",
+    "running"
+   ]
+  ],
+  "die_events": [
+   {
+    "exit_code": "1",
+    "at_s": 1.279
+   }
+  ],
+  "immediate_inspect": [
+   {
+    "id": "9c982d39cbdc",
+    "status": "exited",
+    "exit_code": 1
+   }
+  ],
+  "revision_before": 1,
+  "revision_after": 1,
+  "events_in_window": {
+   "pod.failed": 1,
+   "app.degraded": 1,
+   "pod.started": 1,
+   "pod.ready": 1,
+   "app.ready": 1
+  },
+  "events_ids": [
+   143,
+   144,
+   145,
+   146,
+   147
+  ],
+  "pod_scheduled_events": 0,
+  "other_pods_changed": [],
+  "load_before": [
+   "10.54",
+   "9.88",
+   "10.64"
+  ],
+  "load_after": [
+   "9.98",
+   "9.79",
+   "10.60"
+  ],
+  "trace": [
+   {
+    "t": 1.424,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "9c982d39cbdc",
+      "exited"
+     ]
+    ]
+   },
+   {
+    "t": 3.102,
+    "pod_state": "failed",
+    "ready": false,
+    "containers": [
+     [
+      "9c982d39cbdc",
+      "running"
+     ]
+    ]
+   },
+   {
+    "t": 4.267,
+    "pod_state": "ready",
+    "ready": true,
+    "containers": [
+     [
+      "9c982d39cbdc",
+      "running"
+     ]
+    ]
+   }
+  ],
+  "cleanup": null
+ }
+]

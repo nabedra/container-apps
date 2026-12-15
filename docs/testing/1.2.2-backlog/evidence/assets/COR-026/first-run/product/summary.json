@@ -1,0 +1,36 @@
+{
+ "runs": 100,
+ "success_runs": 50,
+ "failure_runs": 50,
+ "success_exit0_and_empty_stderr": 47,
+ "failure_exit_histogram": {
+  "1": 36,
+  "2": 14
+ },
+ "failures_with_exit_as_expected": 50,
+ "failures_with_empty_stdout": 50,
+ "failures_with_literal_stderr_form_by_exit": {
+  "1": [
+   36,
+   36
+  ],
+  "2": [
+   0,
+   14
+  ]
+ },
+ "api_error_runs": 18,
+ "api_code_equal": 18,
+ "json_message_with_request_suffix": [
+  9,
+  9
+ ],
+ "logs_passthrough_runs": 8,
+ "disagreeing_runs": [
+  "6 cluster backup [json]: exit 1, expected 0; stderr is not empty",
+  "18 token create (write) [plain]: stderr is not empty",
+  "18 token create (write) [json]: stderr is not empty",
+  "30 invalid enum value [plain]: stderr has no usage text",
+  "30 invalid enum value [json]: stderr has no usage text"
+ ]
+}

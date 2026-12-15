@@ -1,0 +1,10 @@
+--- a/daemon/src/net/policy.rs	2026-12-15 19:05:11.163587460 +0100
++++ b/daemon/src/net/policy.rs	2026-12-15 19:05:11.171354338 +0100
+@@ -315,7 +315,6 @@
+         out,
+         "\t\ttype nat hook postrouting priority srcnat; policy accept;"
+     );
+-    let _ = writeln!(out, "\t\tip saddr {block} ip daddr != {cidr} masquerade");
+     let _ = writeln!(out, "\t}}");
+     if devices.is_some() {
+         let fingerprint = close_with_fingerprint(&mut out);

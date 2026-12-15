@@ -1,0 +1,1 @@
+{"id":"07553f24-8071-451d-87c0-9ed1e75cdf75","name":"nca-bl-pyedge010","revision":10,"leader_id":"0000000000000004","voter_ids":["0000000000000001","0000000000000002","0000000000000004"],"quorum_available":true,"machine_count":4,"app_count":3,"pod_count":5}
