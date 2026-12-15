@@ -1421,7 +1421,7 @@ class _Workload(_Resource):
         max_memory: Size | None = None,
         files: Mapping[str, str | Secret] | None = None,
         stop_timeout: Duration = "30s",
-        labels: Mapping[str, str] = {},
+        labels: Mapping[str, str] | None = None,
         requires: Mapping[str, str] | None = None,
         connects_to: Sequence[str] | None = None,
     ) -> None:
@@ -1448,7 +1448,7 @@ class _Workload(_Resource):
             raise invalid("max_memory", "must be at least reserved_memory")
         files = _contents(files, "files")
         grace = _check_duration(_now(stop_timeout), "stop_timeout")
-        _check_labels(labels, "labels")
+        labels = _check_labels(labels, "labels")
         requires = _check_labels(requires, "requires")
         grants = _sequence(connects_to, "connects_to", "app IDs")
         seen: set[str] = set()
@@ -1464,7 +1464,7 @@ class _Workload(_Resource):
             id=id, image=image, command=tuple(argv) if argv else None, env=env,
             reserved_cpu=cpu / 1000, max_cpu=None if cap is None else cap / 1000,
             reserved_memory=format_size(memory), max_memory=None if limit is None else format_size(limit),
-            files=files, stop_timeout=format_duration(grace), labels=labels,
+            files=files, stop_timeout=format_duration(grace), labels=MappingProxyType(labels),
             requires=MappingProxyType(requires), connects_to=tuple(grants),
         )
 
@@ -1537,7 +1537,7 @@ class App(_Workload):
         max_memory: Size | None = None,
         files: Mapping[str, str | Secret] | None = None,
         stop_timeout: Duration = "30s",
-        labels: Mapping[str, str] = {},
+        labels: Mapping[str, str] | None = None,
         requires: Mapping[str, str] | None = None,
         connects_to: Sequence[str] | None = None,
         port: int | None = 8080,
@@ -1697,7 +1697,7 @@ class Job(_Workload):
         max_memory: Size | None = None,
         files: Mapping[str, str | Secret] | None = None,
         stop_timeout: Duration = "30s",
-        labels: Mapping[str, str] = {},
+        labels: Mapping[str, str] | None = None,
         requires: Mapping[str, str] | None = None,
         connects_to: Sequence[str] | None = None,
         schedule: str | None = None,
