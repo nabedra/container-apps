@@ -7,5 +7,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 export NCA_ADMIN_KEY=$(~/nca123/bin/live key)
 export NCA_ENDPOINT=https://${LIVE_SUBNET_PREFIX}.11:7400
 export NCA_REGISTRY_IMAGE=${LIVE_SUBNET_PREFIX}.29:5000/live/busybox:stable
-uptime >"$out.uptime" 2>/dev/null || true
-python3 -I "$here/check.py" --bin "$bin" --out "$out"
+# the usage text names the binary by the name it was run as: run it as `nca` through a symlink
+linkdir=$(mktemp -d); ln -s "$(realpath "$bin")" "$linkdir/nca"
+trap 'rm -rf "$linkdir"' EXIT
+sha256sum "$(realpath "$bin")"; uptime
+python3 -I "$here/check.py" --bin "$linkdir/nca" --out "$out"

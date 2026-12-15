@@ -296,6 +296,9 @@ def summarize(runs, extras):
         "failures_with_literal_stderr_form_by_exit": {
             str(k): [sum(1 for r in fails if r["exit"] == k and literal_form(r)),
                      sum(1 for r in fails if r["exit"] == k)] for k in exits},
+        "parser_runs_with_one_usage_line": [sum(1 for r in fails if r["exit"] == 2 and r.get("usage_lines") == 1),
+                                            sum(1 for r in fails if r["exit"] == 2)],
+        "parser_runs_usage_binary_names": sorted({str(r.get("usage_binary")) for r in fails if r["exit"] == 2}),
         "api_error_runs": len(api),
         "api_code_equal": sum(1 for r in api if not any(("differs" in d or "no code" in d) for d in r["disagreements"])),
         "json_message_with_request_suffix": [
@@ -322,7 +325,7 @@ def main():
     assert a.bin and a.out, "--bin and --out are required"
     os.makedirs(a.out, exist_ok=True)
     work = tempfile.mkdtemp(prefix="cor026-")
-    env = Env(os.path.realpath(a.bin), work)
+    env = Env(os.path.abspath(a.bin), work)  # not resolved: the usage names the binary by the name it was run as
     log: list = []
     runs: list = []
     try:
@@ -384,7 +387,9 @@ def main():
                                  argv=[redact(x) if x.startswith("nca_v1") else x.replace(work, "$W") for x in argv],
                                  expected_exit=c["exp"], exit=rc, secs=secs,
                                  stdout=redact(out).replace(work, "$W")[:300],
-                                 stderr=redact(err).replace(work, "$W")[:300],
+                                 stderr=redact(err).replace(work, "$W")[:1000],
+                                 usage_lines=len(re.findall(r"^Usage: ", err, re.M)),
+                                 usage_binary=(re.search(r"^Usage: (\S+)", err, re.M) or [None, None])[1],
                                  api_status=oracle and oracle["status"], api_code=oracle and oracle["code"],
                                  disagreements=bad))
                 log.append(runs[-1])
@@ -411,6 +416,14 @@ def main():
                 bad = [] if rc == code else [f"exit {rc}, journalctl exited {code}"]
                 extras.append(dict(name=f"logs with journalctl exiting {code}", mode=mode, expected_exit=code,
                                    exit=rc, stdout=out[:100], stderr=err[:200], disagreements=bad))
+        # observation only: a followed event stream against a closed endpoint, with --json
+        for mode in ("plain", "json"):
+            try:
+                rc, out, err, secs = env.run(["events", "--follow", "--context", "dead"] + (["--json"] if mode == "json" else []), timeout=20)
+            except subprocess.TimeoutExpired:
+                rc, out, err, secs = "still running after 20 s", "", "", 20
+            extras.append(dict(name="events --follow with a closed endpoint (observation)", mode=mode, expected_exit=1,
+                               exit=rc, stdout=out[:300], stderr=redact(err)[:1000], disagreements=[]))
         empty = os.path.join(shim, "none")
         os.makedirs(empty)
         for mode in ("plain", "json"):
