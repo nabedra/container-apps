@@ -1,0 +1,82 @@
+commit ce23dd08717fc5fc97f567c65fd6059942bb1431  python Python 3.14.4  uptime  18:20:13 up  2:25,  1 user,  load average: 4.22, 2.36, 1.80
+== check on the SDK of this clone ==
+sdk 1.2.2 from /home/dev/nca123/t4/sdk/python/src/nabedra_container_apps tree sha256 c4bcf0665fd072e324b2c7270a4f93d30322e8dab09fc3161a454f05bf906f4e; python 3.14.4
+A: expected.txt has 135 rows ({'method': 83, 'property': 1, 'attribute': 12, 'classmethod': 2, 'absent': 35, 'absent-param': 2}); 174 of 174 document lines found by their anchor; levels {'block': 74, 'name': 14, 'example': 10, 'named25': 25, 'extra': 12}
+B: 98 documented members found, 0 missing; 84 signatures compared (74 from signature blocks, 10 from examples, 2 by name only)
+B: extra public members of Cluster, the collections, Watch and Deployment: 3
+C: names checked absent: 25 of the list of 25 and 12 further; present: 0
+D: create, update or delete on 9 declarative collections: 0 (tokens.create issues a key, it declares nothing)
+D: signatures scanned for a parameter named expected_revision: 99, found 0
+E: audit hook, socket.* and ssl.* events; the SDK objects come from a scripted HTTPS endpoint, which is then stopped
+E: scripted endpoint stopped after 4 requests (GET /v3/info, POST /v3/deploy, GET /v3/apps/web/logs, GET /v3/events); a connection to its port now: connect refused (ConnectionRefusedError)
+E: 27 result classes (exports built from answers, plus LogStream); 23 have no public method; the others: Watch: __aiter__, __anext__, __enter__, __exit__, __iter__, __next__, close, cursor; Event: from_env; Deployment: status, wait_ready; LogStream: __enter__, __exit__, __iter__, __next__, close
+E: 14 declaration classes (returned by apps.get, jobs.get and the like): App: to_dict; Job: to_dict; Autoscale: to_dict; Metric: cpu, custom, memory, to_dict; Route: id, to_dict; Volume: to_dict; Webhook: to_dict; Secret: to_dict; PrivateImage: to_dict; Login: to_dict; PriceSheet: to_dict; Price: to_dict; MachineScale: to_dict; IAM: to_dict
+E:   Deployment.status                  events 12  (may)  returned -            raised TransportError          3.99s
+E:   Deployment.wait_ready              events 15  (may)  returned -            raised DeploymentError         2.51s
+E:   Watch.cursor                       events  0  (may)  returned NoneType     raised -                       0.00s
+E:   Watch.__iter__                     events  0  (may)  returned Watch        raised -                       0.00s
+E:   Watch.__aiter__                    events  0  (may)  returned Watch        raised -                       0.00s
+E:   Watch.__enter__                    events  0  (may)  returned Watch        raised -                       0.00s
+E:   Watch.__exit__                     events  0  (may)  returned NoneType     raised -                       0.00s
+E:   Watch.close                        events  0  (may)  returned NoneType     raised -                       0.00s
+E:   Watch.__next__ (after close)       events  0  (may)  returned NoneType     raised -                       0.00s
+E:   LogStream.__iter__                 events  0         returned LogStream    raised -                       0.00s
+E:   LogStream.__next__                 events  0         returned Log          raised -                       0.00s
+E:   LogStream.__enter__                events  0         returned LogStream    raised -                       0.00s
+E:   LogStream.__exit__                 events  0         returned NoneType     raised -                       0.00s
+E:   LogStream.close                    events  0         returned NoneType     raised -                       0.00s
+E:   App.to_dict                        events  0         returned dict         raised -                       0.00s
+E:   Job.to_dict                        events  0         returned dict         raised -                       0.00s
+E:   Autoscale.to_dict                  events  0         returned dict         raised -                       0.00s
+E:   Metric.cpu                         events  0         returned Metric       raised -                       0.00s
+E:   Metric.custom                      events  0         returned Metric       raised -                       0.00s
+E:   Metric.memory                      events  0         returned Metric       raised -                       0.00s
+E:   Metric.to_dict                     events  0         returned dict         raised -                       0.00s
+E:   Route.id                           events  0         returned str          raised -                       0.00s
+E:   Route.to_dict                      events  0         returned dict         raised -                       0.00s
+E:   Volume.to_dict                     events  0         returned dict         raised -                       0.00s
+E:   Webhook.to_dict                    events  0         returned dict         raised -                       0.00s
+E:   Secret.to_dict                     events  0         returned dict         raised -                       0.00s
+E:   PrivateImage.to_dict               events  0         returned dict         raised -                       0.00s
+E:   Login.to_dict                      events  0         returned dict         raised -                       0.00s
+E:   PriceSheet.to_dict                 events  0         returned dict         raised -                       0.00s
+E:   Price.to_dict                      events  0         returned dict         raised -                       0.00s
+E:   MachineScale.to_dict               events  0         returned dict         raised -                       0.00s
+E:   IAM.to_dict                        events  0         returned dict         raised -                       0.00s
+E:   Event.from_env                     events  0         returned Event        raised -                       0.00s
+E: 33 calls under the hook with no network: Deployment and Watch 27 events; every other result or declaration class 0 events; endpoint requests before it stopped: 4; public methods not called: none
+E: hook alive: Deployment.status, a method that must send a request, recorded 12 events
+
+FINDING 1 [signature] MachineCollection.list
+    document: plans/1.1.0/cluster/machines.md:52 `machines.list(` [the 1.1.0 filter is `status`; plans/1.2.0/cluster.md "Standardize runtime `.state`" is about fields and is not applied]
+    code:     _machines.py:65: parameter status is called state in the code (same kind and default); code is (self, *, labels: 'Mapping[str, str] | None' = None, state: 'MachineState | None' = None) -> 'builtins.list[Machine]'
+FINDING 2 [signature] TokenCollection.create
+    document: plans/1.1.0/cluster/tokens.md:10 `tokens.create(`; plans/1.2.0/cluster.md:129 `- Require an explicit workload allowlist for `tokens.create(scope="deploy", workloads=["ap` [the 1.1.0 block; 1.2.0 states that machines.invite alone issues join tokens but does not restate this block]
+    code:     _tokens.py:51: parameter max_uses is in the document, absent from the code; code is (self, *, scope: "Literal['admin', 'read', 'infrastructure', 'deploy']", expires_in: 'Duration | None' = None, workloads: 'Sequence[str] | None' = None) -> 'Token'
+FINDING 3 [signature] TokenCollection.create
+    document: plans/1.1.0/cluster/tokens.md:10 `tokens.create(`; plans/1.2.0/cluster.md:129 `- Require an explicit workload allowlist for `tokens.create(scope="deploy", workloads=["ap` [the 1.1.0 block; 1.2.0 states that machines.invite alone issues join tokens but does not restate this block]
+    code:     _tokens.py:51: parameter labels is in the document, absent from the code; code is (self, *, scope: "Literal['admin', 'read', 'infrastructure', 'deploy']", expires_in: 'Duration | None' = None, workloads: 'Sequence[str] | None' = None) -> 'Token'
+FINDING 4 [signature] WebhookCollection.get
+    document: plans/1.1.0/cluster/webhooks.md:43 `webhooks.get(name: str) -> Webhook`
+    code:     _webhooks.py:34: parameter name is called id in the code (same kind and default); code is (self, id: 'str') -> 'Webhook'
+FINDING 5 [signature] WebhookCollection.remove
+    document: plans/1.1.0/cluster/webhooks.md:45 `webhooks.remove(name: str, *, expected_revision: int | None = None) -> None # optional CAS` [expected_revision becomes if_version]
+    code:     _webhooks.py:38: parameter name is called id in the code (same kind and default); code is (self, id: 'str', *, if_version: 'int | None' = None) -> 'None'
+FINDING 6 [signature] WebhookCollection.test
+    document: plans/1.1.0/cluster/webhooks.md:46 `webhooks.test(name: str) -> CheckResult`
+    code:     _webhooks.py:42: parameter name is called id in the code (same kind and default); code is (self, id: 'str') -> 'CheckResult'
+FINDING 7 [signature] WebhookCollection.deliveries
+    document: plans/1.1.0/cluster/webhooks.md:47 `webhooks.deliveries(name: str, *, limit: int | None = None) -> list[Delivery] # optional l`; plans/1.2.0/jobs.md:45 `- `apps.pods` lists app replicas only. `machines.pods` identifies the owner by `app_id` an`
+    code:     _webhooks.py:47: parameter name is called id in the code (same kind and default); code is (self, id: 'str', *, limit: 'int | None' = None) -> 'builtins.list[Delivery]'
+FINDING 8 [extra public member] Cluster.resources_from_dict
+    document: no row in expected.txt (no document names it)
+    code:     cluster.py:155
+FINDING 9 [extra public member] Watch.cursor
+    document: no row in expected.txt (no document names it)
+    code:     events.py:190
+FINDING 10 [extra public member] MachineCollection.drain_status
+    document: no row in expected.txt (no document names it)
+    code:     _machines.py:84
+
+FAIL: 10 differences {'signature': 7, 'extra public member': 3}; 0 unresolved source lines
+exit code 1
