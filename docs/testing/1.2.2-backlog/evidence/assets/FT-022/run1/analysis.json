@@ -1,0 +1,238 @@
+{
+ "checks": [
+  {
+   "check": "precondition: m3 docker ps exited 0 and listed >= 2 ready stateless instances right before the cut",
+   "instances": [
+    "nca-svc-main-2-g1",
+    "nca-svc-main-5-g1",
+    "nca-svc-main-8-g1"
+   ],
+   "ok": true,
+   "rc": 0
+  },
+  {
+   "check": "held: the cut lasted >= 3 x the installed reschedule delay (60 s)",
+   "held_s": 187.7,
+   "ok": true,
+   "required_s": 180.0
+  },
+  {
+   "changes": 0,
+   "check": "leaders: the leader seen by the voters changed >= 2 times inside the cut",
+   "leader_sequence": [
+    "m1"
+   ],
+   "ok": false,
+   "restarts": [
+    {
+     "changed": false,
+     "leader_after": "m1",
+     "leader_before": "m1",
+     "n": 1
+    },
+    {
+     "changed": false,
+     "leader_after": "m1",
+     "leader_before": "m1",
+     "n": 2
+    }
+   ]
+  },
+  {
+   "check": "m3 docker ps: exit status 0 and the old copies unchanged in every sample of the cut",
+   "ok": true,
+   "old_copies": 3,
+   "samples": 93,
+   "unanswered": 0,
+   "violations": 0
+  },
+  {
+   "answered": {
+    "m1": 91,
+    "m2": 93
+   },
+   "check": "pods: each pod listed once in every answered sample of the cut",
+   "ok": true,
+   "samples": 93,
+   "violations": 0
+  },
+  {
+   "check": "pods: at the end of the cut every pod of m3 is listed ready, once, on m1 or m2",
+   "ok": true,
+   "violations": 0
+  },
+  {
+   "answered": {
+    "m1": 93,
+    "m2": 93
+   },
+   "check": "committed: one allocation per instance and generation, on the new machine, unchanged through the cut",
+   "instances_moved": 3,
+   "new_allocation": {
+    "svc/main/2": [
+     "0000000000000001",
+     "1",
+     "91"
+    ],
+    "svc/main/5": [
+     "0000000000000002",
+     "1",
+     "91"
+    ],
+    "svc/main/8": [
+     "0000000000000001",
+     "1",
+     "91"
+    ]
+   },
+   "of": 3,
+   "ok": true,
+   "violations": 0
+  },
+  {
+   "check": "new copies: container id unchanged from first ready through the cut, no die/kill/stop/destroy/restart/oom event",
+   "copies": 3,
+   "first_ready_s_after_cut": {
+    "nca-svc-main-2-g1": 69.4,
+    "nca-svc-main-5-g1": 69.4,
+    "nca-svc-main-8-g1": 69.4
+   },
+   "of": 3,
+   "ok": true,
+   "violations": 0
+  }
+ ],
+ "heal": {
+  "committed_violations": 0,
+  "m3_ps_not_answered": 0,
+  "new_ids_violations": 0,
+  "old_copies_gone_from_m3_s_after_lift": {
+   "nca-svc-main-2-g1": 8.0,
+   "nca-svc-main-5-g1": 8.0,
+   "nca-svc-main-8-g1": 8.0
+  },
+  "old_copy_events_on_m3_after_lift": [
+   [
+    1.4,
+    "kill",
+    "nca-svc-main-2-g1"
+   ],
+   [
+    1.4,
+    "kill",
+    "nca-svc-main-8-g1"
+   ],
+   [
+    1.5,
+    "kill",
+    "nca-svc-main-5-g1"
+   ],
+   [
+    2.5,
+    "kill",
+    "nca-svc-main-2-g1"
+   ],
+   [
+    2.5,
+    "kill",
+    "nca-svc-main-8-g1"
+   ],
+   [
+    2.5,
+    "kill",
+    "nca-svc-main-5-g1"
+   ],
+   [
+    5.9,
+    "stop",
+    "nca-svc-main-8-g1"
+   ],
+   [
+    5.9,
+    "die",
+    "nca-svc-main-8-g1"
+   ],
+   [
+    5.9,
+    "stop",
+    "nca-svc-main-5-g1"
+   ],
+   [
+    5.9,
+    "stop",
+    "nca-svc-main-2-g1"
+   ],
+   [
+    5.9,
+    "die",
+    "nca-svc-main-5-g1"
+   ],
+   [
+    5.9,
+    "die",
+    "nca-svc-main-2-g1"
+   ],
+   [
+    5.9,
+    "destroy",
+    "nca-svc-main-8-g1"
+   ],
+   [
+    6.0,
+    "destroy",
+    "nca-svc-main-5-g1"
+   ],
+   [
+    6.0,
+    "destroy",
+    "nca-svc-main-2-g1"
+   ]
+  ],
+  "pods_once_violations": 0,
+  "pods_unanswered": {
+   "m1": 0,
+   "m2": 0
+  },
+  "samples": 89
+ },
+ "judged_ok": false,
+ "new_copy_ids": {
+  "nca-svc-main-2-g1": {
+   "id": "c199ce36564d0ff1e507f7227cc70071311066911afa06d9c4ee36d8c4c175e8",
+   "machine": "m1"
+  },
+  "nca-svc-main-5-g1": {
+   "id": "8203949b14e2cb4ab29e1d4f92443b3669ee2f51986fa2f2053e9b9723cf9127",
+   "machine": "m2"
+  },
+  "nca-svc-main-8-g1": {
+   "id": "3eef0f44fec5b54a8e9d7501435a2fc152608c4b17f851c5493ef20e824c71f2",
+   "machine": "m1"
+  }
+ },
+ "sample_gap_s": {
+  "max": 5.69,
+  "mean": 2.02
+ },
+ "samples": {
+  "cut": 93,
+  "heal": 89
+ },
+ "unanswered": {
+  "pods_m1_cut": 2
+ },
+ "violation_counts": {
+  "committed": 0,
+  "m3_ps": 0,
+  "new_ids": 0,
+  "pods_moved": 0,
+  "pods_once": 0
+ },
+ "violations": {
+  "committed": [],
+  "m3_ps": [],
+  "new_ids": [],
+  "pods_moved": [],
+  "pods_once": []
+ }
+}
