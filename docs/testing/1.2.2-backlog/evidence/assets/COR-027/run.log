@@ -1,0 +1,154 @@
+# COR-027 check, started 2026-12-15 18:51:14
+uptime: 18:51:14 up  2:56,  1 user,  load average: 17.38, 17.90, 13.02
+nca in the client: nca 1.2.2
+cluster 1 id 072102c2-cf1d-4dac-a1d4-a0507affd208 name nca-bl-cor027-one (machines m1 m2 m3); cluster 2 id 09ab2a15-29c6-4142-9fb3-aec7ce897440 name nca-bl-cor027-two (machine m4)
+PASS fixture: cluster 1 has 3 machines, cluster 2 has 1, ids differ: 3 and 1
+baseline sha256 of /etc/nca/config.json: m1=68b105f9583c749f5f3bcc49af41777612eb0f27240a7d158737ba1b055f9535 m2=68b105f9583c749f5f3bcc49af41777612eb0f27240a7d158737ba1b055f9535 m3=68b105f9583c749f5f3bcc49af41777612eb0f27240a7d158737ba1b055f9535 m4=68b105f9583c749f5f3bcc49af41777612eb0f27240a7d158737ba1b055f9535
+baseline revisions: cluster 1 0, cluster 2 0
+$ nca context add --help
+Save a context; the API key is read from stdin
+
+Usage: nca context add [OPTIONS] --endpoint <ENDPOINT> <NAME>
+
+Arguments:
+  <NAME>  
+
+Options:
+      --endpoint <ENDPOINT>  https://host[:port], host:port or host (port 7400)
+      --json                 Machine-readable output: the API's response body, unchanged
+      --api-key-stdin        Read the nca_v1 API key from stdin (keys never go on the command line)
+      --context <CONTEXT>    Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help                 Print help
+$ nca context use --help
+Make a context the current one (`local`: the local socket)
+
+Usage: nca context use [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>  
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+$ nca context list --help
+Usage: nca context list [OPTIONS]
+
+Options:
+      --json               Machine-readable output: the API's response body, unchanged
+      --context <CONTEXT>  Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; `local` names the socket)
+  -h, --help               Print help
+PASS [S0] bob, no contexts file, client has no socket: a command uses the local socket and fails to reach it: {"error":{"code":"unavailable","message":"cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and runni
+PASS [S0] bob's list shows only the local socket, marked current: [["local", true]]
+PASS [S0] context add without --api-key-stdin is refused and stores nothing: error: invalid: pass --api-key-stdin and the nca_v1 API key on stdin (keys never go on the command line)
+PASS [S1] add a and add b succeed; each reports the id of its own cluster: a -> 072102c2-cf1d-4dac-a1d4-a0507affd208, b -> 09ab2a15-29c6-4142-9fb3-aec7ce897440
+PASS [S1] alice contexts.json parses, mode 600: mode 600 owner alice names ['a', 'b'] current a
+     [S1] bob: no contexts.json
+PASS [S1] /etc/nca/config.json unchanged on m1..m4: m1=68b105f9583c m2=68b105f9583c m3=68b105f9583c m4=68b105f9583c
+PASS [S1] contexts.json holds exactly a and b, with the endpoints given: names ['a', 'b'] endpoints {'a': 'https://172.31.246.11:7400', 'b': 'https://172.31.246.14:7400'} shape {"current": "str", "contexts": {"a": {"endpoint": "str", "api_key": "str"}, "b": {"endpoint": "str", "api_key": "str"}}}
+PASS [S1] context list --json lists a and b and marks exactly one current (the file's): items ['local', 'a', 'b'], marked ['a'], file current a
+     [S2] alice: current ['a'], status id 072102c2-cf1d-4dac-a1d4-a0507affd208
+PASS [S2] after use a: list marks a, a is cluster 1, cluster status returns cluster 1's id: status id = 072102c2-cf1d-4dac-a1d4-a0507affd208
+PASS [S2] the text list marks a with * and b with -: 
+PASS [S2] alice contexts.json parses, mode 600: mode 600 owner alice names ['a', 'b'] current a
+     [S2] bob: no contexts.json
+PASS [S2] /etc/nca/config.json unchanged on m1..m4: m1=68b105f9583c m2=68b105f9583c m3=68b105f9583c m4=68b105f9583c
+     [S3] alice: current ['b'], status id 09ab2a15-29c6-4142-9fb3-aec7ce897440
+PASS [S3] after use b: list marks b, b is cluster 2, cluster status returns cluster 2's id: status id = 09ab2a15-29c6-4142-9fb3-aec7ce897440
+PASS [S3] --context a overrides for one call (cluster 1's id) without moving the current mark or the file: id 072102c2-cf1d-4dac-a1d4-a0507affd208, marked b, file hash same
+PASS [S3] alice contexts.json parses, mode 600: mode 600 owner alice names ['a', 'b'] current b
+     [S3] bob: no contexts.json
+PASS [S3] /etc/nca/config.json unchanged on m1..m4: m1=68b105f9583c m2=68b105f9583c m3=68b105f9583c m4=68b105f9583c
+     [S4a] deploy web-a rc 0; revision cluster1 0 -> 1, cluster2 0 -> 0
+PASS [S4] deploy after use a advances only cluster 1's revision: cluster 1 0 -> 1, cluster 2 0 -> 0
+PASS [S4a] alice contexts.json parses, mode 600: mode 600 owner alice names ['a', 'b'] current a
+     [S4a] bob: no contexts.json
+PASS [S4a] /etc/nca/config.json unchanged on m1..m4: m1=68b105f9583c m2=68b105f9583c m3=68b105f9583c m4=68b105f9583c
+     [S4b] deploy web-b rc 0; revision cluster1 1 -> 1, cluster2 0 -> 1
+PASS [S4] deploy after use b advances only cluster 2's revision: cluster 1 1 -> 1, cluster 2 0 -> 1
+PASS [S4b] alice contexts.json parses, mode 600: mode 600 owner alice names ['a', 'b'] current b
+     [S4b] bob: no contexts.json
+PASS [S4b] /etc/nca/config.json unchanged on m1..m4: m1=68b105f9583c m2=68b105f9583c m3=68b105f9583c m4=68b105f9583c
+     web-a on cluster 1: pods running False ['ready']
+     web-b on cluster 2: pods running False ['ready']
+     [S5] context a (cluster 1):
+       ok   nca cluster status  ~  GET /v3/cluster/status: equal to the direct 200 body
+       ok   nca cluster resources  ~  GET /v3/cluster/resources: equal to the direct 200 body
+       ok   nca machines  ~  GET /v3/machines: equal to the direct 200 body
+       ok   nca machine get 0000000000000001  ~  GET /v3/machines/0000000000000001: equal to the direct 200 body
+       ok   nca apps  ~  GET /v3/apps: equal to the direct 200 body
+       ok   nca app get web-a  ~  GET /v3/apps/web-a: equal to the direct 200 body
+       ok   nca app status web-a  ~  GET /v3/apps/web-a/status: equal to the direct 200 body
+       ok   nca app pods web-a  ~  GET /v3/apps/web-a/pods: equal to the direct 200 body
+       ok   nca app history web-a  ~  GET /v3/apps/web-a/history: equal to the direct 200 body
+       ok   nca app get web-b  ~  GET /v3/apps/web-b: direct 404 not_found; cli rc 1 not_found
+       ok   nca jobs  ~  GET /v3/jobs: equal to the direct 200 body
+       ok   nca volumes  ~  GET /v3/volumes: equal to the direct 200 body
+       ok   nca token list  ~  GET /v3/tokens: equal to the direct 200 body
+       ok   nca secret list  ~  GET /v3/secrets: equal to the direct 200 body
+       ok   nca cert list  ~  GET /v3/certificates: equal to the direct 200 body
+       ok   nca webhook list  ~  GET /v3/webhooks: equal to the direct 200 body (items only)
+       ok   nca machine-scale get  ~  GET /v3/machine-scale: direct 404 not_found; cli rc 1 not_found
+       ok   nca prices get  ~  GET /v3/prices: direct 404 not_found; cli rc 1 not_found
+       ok   nca events --limit 5  ~  GET /v3/events?limit=5: equal to the direct 200 body (items only)
+PASS [S5] under context a: every one of 19 commands equals the same request sent to cluster 1's API: 19 of 19; 7 of them differ from cluster 2's answer
+     [S5] context b (cluster 2):
+       ok   nca cluster status  ~  GET /v3/cluster/status: equal to the direct 200 body
+       ok   nca cluster resources  ~  GET /v3/cluster/resources: equal to the direct 200 body
+       ok   nca machines  ~  GET /v3/machines: equal to the direct 200 body
+       ok   nca machine get 0000000000000001  ~  GET /v3/machines/0000000000000001: equal to the direct 200 body
+       ok   nca apps  ~  GET /v3/apps: equal to the direct 200 body
+       ok   nca app get web-b  ~  GET /v3/apps/web-b: equal to the direct 200 body
+       ok   nca app status web-b  ~  GET /v3/apps/web-b/status: equal to the direct 200 body
+       ok   nca app pods web-b  ~  GET /v3/apps/web-b/pods: equal to the direct 200 body
+       ok   nca app history web-b  ~  GET /v3/apps/web-b/history: equal to the direct 200 body
+       ok   nca app get web-a  ~  GET /v3/apps/web-a: direct 404 not_found; cli rc 1 not_found
+       ok   nca jobs  ~  GET /v3/jobs: equal to the direct 200 body
+       ok   nca volumes  ~  GET /v3/volumes: equal to the direct 200 body
+       ok   nca token list  ~  GET /v3/tokens: equal to the direct 200 body
+       ok   nca secret list  ~  GET /v3/secrets: equal to the direct 200 body
+       ok   nca cert list  ~  GET /v3/certificates: equal to the direct 200 body
+       ok   nca webhook list  ~  GET /v3/webhooks: equal to the direct 200 body (items only)
+       ok   nca machine-scale get  ~  GET /v3/machine-scale: direct 404 not_found; cli rc 1 not_found
+       ok   nca prices get  ~  GET /v3/prices: direct 404 not_found; cli rc 1 not_found
+       ok   nca events --limit 5  ~  GET /v3/events?limit=5: equal to the direct 200 body (items only)
+PASS [S5] under context b: every one of 19 commands equals the same request sent to cluster 2's API: 19 of 19; 7 of them differ from cluster 1's answer
+PASS [S5] alice contexts.json parses, mode 600: mode 600 owner alice names ['a', 'b'] current b
+     [S5] bob: no contexts.json
+PASS [S5] /etc/nca/config.json unchanged on m1..m4: m1=68b105f9583c m2=68b105f9583c m3=68b105f9583c m4=68b105f9583c
+     [S6 bob] bob: current ['a'], status id 09ab2a15-29c6-4142-9fb3-aec7ce897440
+     [S6 alice] alice: current ['a'], status id 072102c2-cf1d-4dac-a1d4-a0507affd208
+PASS [S6] same name a: bob's reaches cluster 2, alice's reaches cluster 1, and bob's changes left alice's file byte for byte: bob a -> 09ab2a15-29c6-4142-9fb3-aec7ce897440, alice a -> 072102c2-cf1d-4dac-a1d4-a0507affd208; alice's file hash unchanged
+PASS [S6] bob cannot read alice's contexts.json: cat: /home/alice/.config/nca/contexts.json: Permission denied
+PASS [S6] the files are in each user's own home, 2 files, bob's lists only a: 
+PASS [S6] alice contexts.json parses, mode 600: mode 600 owner alice names ['a', 'b'] current a
+PASS [S6] bob contexts.json parses, mode 600: mode 600 owner bob names ['a'] current a
+PASS [S6] /etc/nca/config.json unchanged on m1..m4: m1=68b105f9583c m2=68b105f9583c m3=68b105f9583c m4=68b105f9583c
+     [S7] control: contexts.json edited so that current is b while a is expected
+PASS [S7] the edited file still parses, mode 600, current b: mode 600 current b
+     [S7 mutated] alice: current ['b'], status id 09ab2a15-29c6-4142-9fb3-aec7ce897440
+PASS (control) [S7 control] the select assertion for 'a' fails on the edited file: list marks ['b'], expected [a]; cluster status returned 09ab2a15-29c6-4142-9fb3-aec7ce897440, expected 072102c2-cf1d-4dac-a1d4-a0507affd208
+     [S7 mutated] deploy web-ctl rc 0; revision cluster1 1 -> 1, cluster2 1 -> 2
+PASS (control) [S7 control] the deploy-isolation assertion for cluster 1 fails on the edited file: cluster 1 1 -> 1, cluster 2 1 -> 2; cluster 1 revision did not advance (1 -> 1); cluster 2 revision moved (1 -> 2); app web-ctl on cluster 1: False, on cluster 2: True
+PASS [S7] file restored byte for byte: 
+     [S7 restored] alice: current ['a'], status id 072102c2-cf1d-4dac-a1d4-a0507affd208
+PASS [S7] the same select assertion passes again on the restored file: ok
+PASS [S7] alice contexts.json parses, mode 600: mode 600 owner alice names ['a', 'b'] current a
+PASS [S7] bob contexts.json parses, mode 600: mode 600 owner bob names ['a'] current a
+PASS [S7] /etc/nca/config.json unchanged on m1..m4: m1=68b105f9583c m2=68b105f9583c m3=68b105f9583c m4=68b105f9583c
+     [S8] m1: /root/.config/nca/contexts.json before: {"exists": true, "parses": true, "mode": "600", "names": ["nca-bl-cor027-one"], "current": "nca-bl-cor027-one"}
+PASS [S8] m1 with no contexts file: cluster status returns cluster 1's id, also in a network namespace with no interface (the socket is the only way): id 072102c2-cf1d-4dac-a1d4-a0507affd208; in empty netns 072102c2-cf1d-4dac-a1d4-a0507affd208
+PASS (control) [S8 control] m1 with the init-made contexts file back: the same call in the empty namespace fails, so the file sends the CLI to the network: {"error":{"code":"unavailable","message":"connecting to 172.31.246.11:7400: Network is unreachable (os error 101)","path
+     [S8] m1 --context local: id 072102c2-cf1d-4dac-a1d4-a0507affd208
+     [S8] m4: /root/.config/nca/contexts.json before: {"exists": true, "parses": true, "mode": "600", "names": ["nca-bl-cor027-two"], "current": "nca-bl-cor027-two"}
+PASS [S8] m4 with no contexts file: cluster status returns cluster 2's id, also in a network namespace with no interface (the socket is the only way): id 09ab2a15-29c6-4142-9fb3-aec7ce897440; in empty netns 09ab2a15-29c6-4142-9fb3-aec7ce897440
+PASS (control) [S8 control] m4 with the init-made contexts file back: the same call in the empty namespace fails, so the file sends the CLI to the network: {"error":{"code":"unavailable","message":"connecting to 172.31.246.14:7400: Network is unreachable (os error 101)","path
+     [S8] m4 --context local: id 09ab2a15-29c6-4142-9fb3-aec7ce897440
+PASS [end] alice contexts.json parses, mode 600: mode 600 owner alice names ['a', 'b'] current a
+PASS [end] bob contexts.json parses, mode 600: mode 600 owner bob names ['a'] current a
+PASS [end] /etc/nca/config.json unchanged on m1..m4: m1=68b105f9583c m2=68b105f9583c m3=68b105f9583c m4=68b105f9583c
+final revisions: cluster 1 1, cluster 2 2 (baseline 0, 0)
+final sha256 of /etc/nca/config.json: m1=68b105f9583c749f5f3bcc49af41777612eb0f27240a7d158737ba1b055f9535 m2=68b105f9583c749f5f3bcc49af41777612eb0f27240a7d158737ba1b055f9535 m3=68b105f9583c749f5f3bcc49af41777612eb0f27240a7d158737ba1b055f9535 m4=68b105f9583c749f5f3bcc49af41777612eb0f27240a7d158737ba1b055f9535
+uptime: 18:56:34 up  3:01,  1 user,  load average: 8.36, 12.37, 12.04
+
+assertions: 48; not holding: 0
