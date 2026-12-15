@@ -1110,6 +1110,9 @@ async fn create_and_start(
     } else {
         ctx.runtime.start(&id).await?;
     }
+    if super::joblogs::is_job(&key.instance) {
+        ctx.job_started.send_modify(|n| *n = n.wrapping_add(1));
+    }
     if receipt_enabled {
         let observed_at = now_ms();
         let started_at = ctx
