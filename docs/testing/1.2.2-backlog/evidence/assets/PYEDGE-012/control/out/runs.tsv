@@ -1,0 +1,9 @@
+scenario	yielded	unknown_yielded	cursor_after	cursors_asked	step_after_last	seconds
+sync plain	80	0	None	7000,7099,7099,7099,7099,7099	None	8.36
+sync cut50	80	0	None	7000,7049,7099,7099,7099,7099,7099	None	8.02
+sync blank	80	0	None	7000,7000,7099,7099,7099,7099,7099	None	8.16
+sync filter	80	0	None	7000,7099,7099,7099,7099,7099	None	8.13
+async plain	80	0	None	7000,7099,7099,7099,7099,7099	None	8.61
+async cut50	80	0	None	7000,7049,7099,7099,7099,7099,7099	None	8.72
+async blank	80	0	None	7000,7000,7099,7099,7099,7099,7099	None	8.67
+async filter	80	0	None	7000,7099,7099,7099,7099,7099	None	7.84

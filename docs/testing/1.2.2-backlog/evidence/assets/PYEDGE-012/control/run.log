@@ -1,0 +1,148 @@
+== negative control: a copy of the package that keeps a fixed list of types ==
+diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/events.py /tmp/nca-bl-pyedge012.ZRsWBs/src/nabedra_container_apps/events.py
+--- sdk/python/src/nabedra_container_apps/events.py	2026-12-15 17:55:20.181680920 +0100
++++ /tmp/nca-bl-pyedge012.ZRsWBs/src/nabedra_container_apps/events.py	2026-12-15 17:58:23.824566465 +0100
+@@ -334,6 +334,8 @@
+                     continue
+                 if not isinstance(value, dict) or "id" not in value:
+                     continue  # not an event line
++                if value.get("type") not in ("app.created", "app.ready", "app.degraded", "app.stopped", "pod.started", "pod.ready", "machine.ready", "route.ready", "run.succeeded"):
++                    continue  # fixed list of types
+                 event_or_error: Event | ContainerAppsError
+                 try:
+                     event_or_error = Event._from_wire(value)
+diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/webhook.py /tmp/nca-bl-pyedge012.ZRsWBs/src/nabedra_container_apps/webhook.py
+--- sdk/python/src/nabedra_container_apps/webhook.py	2026-12-15 17:55:20.181680920 +0100
++++ /tmp/nca-bl-pyedge012.ZRsWBs/src/nabedra_container_apps/webhook.py	2026-12-15 17:58:23.824727638 +0100
+@@ -124,4 +124,6 @@
+         data = decode(raw)
+     except NotJSON as error:
+         raise ValidationError(f"the delivery body is not JSON: {error.reason}", path="body") from None
++    if isinstance(data, dict) and data.get("type") not in ("app.created", "app.ready", "app.degraded", "app.stopped", "pod.started", "pod.ready", "machine.ready", "route.ready", "run.succeeded"):
++        raise ValidationError("unknown event type", path="body.type")
+     return Event._from_wire(data, path="body")
+sdk 1.2.2 from /tmp/nca-bl-pyedge012.ZRsWBs/src/nabedra_container_apps tree sha256 d7fc08cc87daf8923730d5c017b27d6c55b516aa8d8f19a6991984e14afbfb7b
+script: 100 events, cursors 7001..7100, 20 of unknown types ['machine.hibernated', 'x.y', 200, 'app.überlastet.日本語', 'app.empty_data'], type lengths of the unknown: [18, 3, 200, 18, 14]
+FAIL sync plain: raised TransportError: transport: the event stream could not be resumed after 5 attempts: the server ended the stream; a new watch can resume with cursor=7099
+FAIL sync plain: yielded 80 events, expected 100 in order; missing [7005, 7010, 7015, 7020, 7025, 7030, 7035, 7040, 7045, 7050, 7055, 7060, 7065, 7070, 7075, 7080, 7085, 7090, 7095, 7100]
+FAIL sync plain: event 7005 ('machine.hibernated') differs: type 'app.created', data, id/cursor 7006/7006, timestamp, envelope
+FAIL sync plain: event 7006 ('app.created') differs: type 'app.ready', data, id/cursor 7007/7007, timestamp, envelope
+FAIL sync plain: event 7007 ('app.ready') differs: type 'pod.started', data, id/cursor 7008/7008, timestamp, envelope
+FAIL sync plain: event 7008 ('pod.started') differs: type 'machine.ready', data, id/cursor 7009/7009, timestamp, envelope
+FAIL sync plain: event 7009 ('machine.ready') differs: type 'run.succeeded', data, id/cursor 7011/7011, timestamp, envelope
+FAIL sync plain: 76 events differ in all
+FAIL sync plain: watch.cursor after the last event is None, expected 7100
+FAIL sync plain: the step after the last event gave None
+FAIL sync plain: cursors asked [7000, 7099, 7099, 7099, 7099, 7099], expected [7000, 7100]
+FAIL sync plain: 0 unknown-type events delivered, expected 20
+sync plain     yielded  80 (unknown 0) cursor after None asked [7000, 7099, 7099, 7099, 7099, 7099] next-step None in 8.36 s
+FAIL sync cut50: raised TransportError: transport: the event stream could not be resumed after 5 attempts: the server ended the stream; a new watch can resume with cursor=7099
+FAIL sync cut50: yielded 80 events, expected 100 in order; missing [7005, 7010, 7015, 7020, 7025, 7030, 7035, 7040, 7045, 7050, 7055, 7060, 7065, 7070, 7075, 7080, 7085, 7090, 7095, 7100]
+FAIL sync cut50: event 7005 ('machine.hibernated') differs: type 'app.created', data, id/cursor 7006/7006, timestamp, envelope
+FAIL sync cut50: event 7006 ('app.created') differs: type 'app.ready', data, id/cursor 7007/7007, timestamp, envelope
+FAIL sync cut50: event 7007 ('app.ready') differs: type 'pod.started', data, id/cursor 7008/7008, timestamp, envelope
+FAIL sync cut50: event 7008 ('pod.started') differs: type 'machine.ready', data, id/cursor 7009/7009, timestamp, envelope
+FAIL sync cut50: event 7009 ('machine.ready') differs: type 'run.succeeded', data, id/cursor 7011/7011, timestamp, envelope
+FAIL sync cut50: 76 events differ in all
+FAIL sync cut50: watch.cursor after the last event is None, expected 7100
+FAIL sync cut50: the step after the last event gave None
+FAIL sync cut50: cursors asked [7000, 7049, 7099, 7099, 7099, 7099, 7099], expected [7000, 7050, 7100]
+FAIL sync cut50: 0 unknown-type events delivered, expected 20
+FAIL sync cut50: the event after the cut is 7063, expected 7051
+sync cut50     yielded  80 (unknown 0) cursor after None asked [7000, 7049, 7099, 7099, 7099, 7099, 7099] next-step None in 8.02 s
+FAIL sync blank: raised TransportError: transport: the event stream could not be resumed after 5 attempts: the server ended the stream; a new watch can resume with cursor=7099
+FAIL sync blank: yielded 80 events, expected 100 in order; missing [7005, 7010, 7015, 7020, 7025, 7030, 7035, 7040, 7045, 7050, 7055, 7060, 7065, 7070, 7075, 7080, 7085, 7090, 7095, 7100]
+FAIL sync blank: event 7005 ('machine.hibernated') differs: type 'app.created', data, id/cursor 7006/7006, timestamp, envelope
+FAIL sync blank: event 7006 ('app.created') differs: type 'app.ready', data, id/cursor 7007/7007, timestamp, envelope
+FAIL sync blank: event 7007 ('app.ready') differs: type 'pod.started', data, id/cursor 7008/7008, timestamp, envelope
+FAIL sync blank: event 7008 ('pod.started') differs: type 'machine.ready', data, id/cursor 7009/7009, timestamp, envelope
+FAIL sync blank: event 7009 ('machine.ready') differs: type 'run.succeeded', data, id/cursor 7011/7011, timestamp, envelope
+FAIL sync blank: 76 events differ in all
+FAIL sync blank: watch.cursor after the last event is None, expected 7100
+FAIL sync blank: the step after the last event gave None
+FAIL sync blank: cursors asked [7000, 7000, 7099, 7099, 7099, 7099, 7099], expected [7000, 7000, 7100]
+FAIL sync blank: 0 unknown-type events delivered, expected 20
+sync blank     yielded  80 (unknown 0) cursor after None asked [7000, 7000, 7099, 7099, 7099, 7099, 7099] next-step None in 8.16 s
+FAIL sync filter: raised TransportError: transport: the event stream could not be resumed after 5 attempts: the server ended the stream; a new watch can resume with cursor=7099
+FAIL sync filter: yielded 80 events, expected 100 in order; missing [7005, 7010, 7015, 7020, 7025, 7030, 7035, 7040, 7045, 7050, 7055, 7060, 7065, 7070, 7075, 7080, 7085, 7090, 7095, 7100]
+FAIL sync filter: event 7005 ('machine.hibernated') differs: type 'app.created', data, id/cursor 7006/7006, timestamp, envelope
+FAIL sync filter: event 7006 ('app.created') differs: type 'app.ready', data, id/cursor 7007/7007, timestamp, envelope
+FAIL sync filter: event 7007 ('app.ready') differs: type 'pod.started', data, id/cursor 7008/7008, timestamp, envelope
+FAIL sync filter: event 7008 ('pod.started') differs: type 'machine.ready', data, id/cursor 7009/7009, timestamp, envelope
+FAIL sync filter: event 7009 ('machine.ready') differs: type 'run.succeeded', data, id/cursor 7011/7011, timestamp, envelope
+FAIL sync filter: 76 events differ in all
+FAIL sync filter: watch.cursor after the last event is None, expected 7100
+FAIL sync filter: the step after the last event gave None
+FAIL sync filter: cursors asked [7000, 7099, 7099, 7099, 7099, 7099], expected [7000, 7100]
+FAIL sync filter: 0 unknown-type events delivered, expected 20
+sync filter    yielded  80 (unknown 0) cursor after None asked [7000, 7099, 7099, 7099, 7099, 7099] next-step None in 8.13 s
+FAIL async plain: raised TransportError: transport: the event stream could not be resumed after 5 attempts: the server ended the stream; a new watch can resume with cursor=7099
+FAIL async plain: yielded 80 events, expected 100 in order; missing [7005, 7010, 7015, 7020, 7025, 7030, 7035, 7040, 7045, 7050, 7055, 7060, 7065, 7070, 7075, 7080, 7085, 7090, 7095, 7100]
+FAIL async plain: event 7005 ('machine.hibernated') differs: type 'app.created', data, id/cursor 7006/7006, timestamp, envelope
+FAIL async plain: event 7006 ('app.created') differs: type 'app.ready', data, id/cursor 7007/7007, timestamp, envelope
+FAIL async plain: event 7007 ('app.ready') differs: type 'pod.started', data, id/cursor 7008/7008, timestamp, envelope
+FAIL async plain: event 7008 ('pod.started') differs: type 'machine.ready', data, id/cursor 7009/7009, timestamp, envelope
+FAIL async plain: event 7009 ('machine.ready') differs: type 'run.succeeded', data, id/cursor 7011/7011, timestamp, envelope
+FAIL async plain: 76 events differ in all
+FAIL async plain: watch.cursor after the last event is None, expected 7100
+FAIL async plain: the step after the last event gave None
+FAIL async plain: cursors asked [7000, 7099, 7099, 7099, 7099, 7099], expected [7000, 7100]
+FAIL async plain: 0 unknown-type events delivered, expected 20
+async plain    yielded  80 (unknown 0) cursor after None asked [7000, 7099, 7099, 7099, 7099, 7099] next-step None in 8.61 s
+FAIL async cut50: raised TransportError: transport: the event stream could not be resumed after 5 attempts: the server ended the stream; a new watch can resume with cursor=7099
+FAIL async cut50: yielded 80 events, expected 100 in order; missing [7005, 7010, 7015, 7020, 7025, 7030, 7035, 7040, 7045, 7050, 7055, 7060, 7065, 7070, 7075, 7080, 7085, 7090, 7095, 7100]
+FAIL async cut50: event 7005 ('machine.hibernated') differs: type 'app.created', data, id/cursor 7006/7006, timestamp, envelope
+FAIL async cut50: event 7006 ('app.created') differs: type 'app.ready', data, id/cursor 7007/7007, timestamp, envelope
+FAIL async cut50: event 7007 ('app.ready') differs: type 'pod.started', data, id/cursor 7008/7008, timestamp, envelope
+FAIL async cut50: event 7008 ('pod.started') differs: type 'machine.ready', data, id/cursor 7009/7009, timestamp, envelope
+FAIL async cut50: event 7009 ('machine.ready') differs: type 'run.succeeded', data, id/cursor 7011/7011, timestamp, envelope
+FAIL async cut50: 76 events differ in all
+FAIL async cut50: watch.cursor after the last event is None, expected 7100
+FAIL async cut50: the step after the last event gave None
+FAIL async cut50: cursors asked [7000, 7049, 7099, 7099, 7099, 7099, 7099], expected [7000, 7050, 7100]
+FAIL async cut50: 0 unknown-type events delivered, expected 20
+FAIL async cut50: the event after the cut is 7063, expected 7051
+async cut50    yielded  80 (unknown 0) cursor after None asked [7000, 7049, 7099, 7099, 7099, 7099, 7099] next-step None in 8.72 s
+FAIL async blank: raised TransportError: transport: the event stream could not be resumed after 5 attempts: the server ended the stream; a new watch can resume with cursor=7099
+FAIL async blank: yielded 80 events, expected 100 in order; missing [7005, 7010, 7015, 7020, 7025, 7030, 7035, 7040, 7045, 7050, 7055, 7060, 7065, 7070, 7075, 7080, 7085, 7090, 7095, 7100]
+FAIL async blank: event 7005 ('machine.hibernated') differs: type 'app.created', data, id/cursor 7006/7006, timestamp, envelope
+FAIL async blank: event 7006 ('app.created') differs: type 'app.ready', data, id/cursor 7007/7007, timestamp, envelope
+FAIL async blank: event 7007 ('app.ready') differs: type 'pod.started', data, id/cursor 7008/7008, timestamp, envelope
+FAIL async blank: event 7008 ('pod.started') differs: type 'machine.ready', data, id/cursor 7009/7009, timestamp, envelope
+FAIL async blank: event 7009 ('machine.ready') differs: type 'run.succeeded', data, id/cursor 7011/7011, timestamp, envelope
+FAIL async blank: 76 events differ in all
+FAIL async blank: watch.cursor after the last event is None, expected 7100
+FAIL async blank: the step after the last event gave None
+FAIL async blank: cursors asked [7000, 7000, 7099, 7099, 7099, 7099, 7099], expected [7000, 7000, 7100]
+FAIL async blank: 0 unknown-type events delivered, expected 20
+async blank    yielded  80 (unknown 0) cursor after None asked [7000, 7000, 7099, 7099, 7099, 7099, 7099] next-step None in 8.67 s
+FAIL async filter: raised TransportError: transport: the event stream could not be resumed after 5 attempts: the server ended the stream; a new watch can resume with cursor=7099
+FAIL async filter: yielded 80 events, expected 100 in order; missing [7005, 7010, 7015, 7020, 7025, 7030, 7035, 7040, 7045, 7050, 7055, 7060, 7065, 7070, 7075, 7080, 7085, 7090, 7095, 7100]
+FAIL async filter: event 7005 ('machine.hibernated') differs: type 'app.created', data, id/cursor 7006/7006, timestamp, envelope
+FAIL async filter: event 7006 ('app.created') differs: type 'app.ready', data, id/cursor 7007/7007, timestamp, envelope
+FAIL async filter: event 7007 ('app.ready') differs: type 'pod.started', data, id/cursor 7008/7008, timestamp, envelope
+FAIL async filter: event 7008 ('pod.started') differs: type 'machine.ready', data, id/cursor 7009/7009, timestamp, envelope
+FAIL async filter: event 7009 ('machine.ready') differs: type 'run.succeeded', data, id/cursor 7011/7011, timestamp, envelope
+FAIL async filter: 76 events differ in all
+FAIL async filter: watch.cursor after the last event is None, expected 7100
+FAIL async filter: the step after the last event gave None
+FAIL async filter: cursors asked [7000, 7099, 7099, 7099, 7099, 7099], expected [7000, 7100]
+FAIL async filter: 0 unknown-type events delivered, expected 20
+async filter   yielded  80 (unknown 0) cursor after None asked [7000, 7099, 7099, 7099, 7099, 7099] next-step None in 7.84 s
+probe: watch(events=[non-ASCII type]) raised ValidationError: invalid: events[0]: must be an event type or a 'prefix.*' pattern
+FAIL webhook 'machine.hibernated' utf-8: raised ValidationError: invalid: unknown event type
+FAIL webhook 'machine.hibernated' escaped: raised ValidationError: invalid: unknown event type
+FAIL webhook 'x.y' utf-8: raised ValidationError: invalid: unknown event type
+FAIL webhook 'x.y' escaped: raised ValidationError: invalid: unknown event type
+FAIL webhook 'future.ttttttttttttttttt' utf-8: raised ValidationError: invalid: unknown event type
+FAIL webhook 'future.ttttttttttttttttt' escaped: raised ValidationError: invalid: unknown event type
+FAIL webhook 'app.überlastet.日本語' utf-8: raised ValidationError: invalid: unknown event type
+FAIL webhook 'app.überlastet.日本語' escaped: raised ValidationError: invalid: unknown event type
+FAIL webhook 'app.empty_data' utf-8: raised ValidationError: invalid: unknown event type
+FAIL webhook 'app.empty_data' escaped: raised ValidationError: invalid: unknown event type
+webhook 'known:app.ready' utf-8                      -> Event id 7001, type length 9, data {"app_id":"web-1","generation":2,"ready_
+webhook 'known:app.ready' escaped                    -> Event id 7001, type length 9, data {"app_id":"web-1","generation":2,"ready_
+webhook altered unknown-type body                    -> AuthenticationError
+FAIL: 8 watch runs, 13 webhook rows, 108 failures
+exit code 1 (must not be 0)   17:59:32 up  2:04,  1 user,  load average: 1.76, 0.97, 0.52
+git diff of the product trees after the control:
