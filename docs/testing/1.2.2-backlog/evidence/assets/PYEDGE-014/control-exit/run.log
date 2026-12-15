@@ -1,0 +1,29 @@
+== negative control: a copy of the package whose __exit__ returns True ==
+--- sdk/python/src/nabedra_container_apps/cluster.py	2026-12-15 15:59:56.657132514 +0100
++++ /tmp/nca-bl-pyedge014.djrkKK/src/nabedra_container_apps/cluster.py	2026-12-15 16:21:45.513788108 +0100
+@@ -257,6 +257,7 @@
+         traceback: TracebackType | None,
+     ) -> None:
+         self.close()
++        return True
+ 
+     def __repr__(self) -> str:
+         return f"Cluster({self.endpoint!r})"
+sdk 1.2.2 from /tmp/nca-bl-pyedge014.djrkKK/src/nabedra_container_apps tree sha256 978802749975f0fc117f2968f9918ae14cabd07e06605e45fdeebc38178c77df
+A: 100 constructions (34 unreachable host, 33 wrong key, 33 valid key): raised 0, socket.* and open events 0
+B1: after construction: events 0, requests/connections/failed/lookups (0, 0, 0, 0); requests of the first call [('GET', '/v3/info'), ('GET', '/v3/cluster/status')]; socket events during the first call 7; /v3/info requests after 2 calls 1
+B2: rejected key: constructed quietly True; first call -> AuthenticationError(code=unauthenticated); requests [('GET', '/v3/info')]
+B3: unreachable 127.0.0.1:48141 (nothing listens): constructed without error; first call -> TransportError(transport: GET /v3/info: no answer from https://127.0.0.1:48141 after 5 attempt(s): c after 8.05s
+C1: with-block binds the same object True; call inside worked (revision 1); nothing propagated out of the block
+FAIL C1: the block's exception did not propagate unchanged: None
+C2 after the raising block: 26 of 26 calls raised TransportError; requests that reached the endpoint after close: 0; other outcomes: []
+C3 after the normal exit: 26 of 26 calls raised TransportError; requests that reached the endpoint after close: 0; other outcomes: []
+C4: __exit__ (exception) returned True; cluster afterwards closed
+FAIL C4: __exit__(exception) returned True, cluster closed
+C4: __exit__ (normal) returned True; cluster afterwards closed
+FAIL C4: __exit__(normal) returned True, cluster closed
+D1 silent listener: call blocked for 0.55s before close (still running: True); after close() from a second thread: TransportError: transport: the client is closed in 0.052s
+D1: the listener accepted 1 connection(s) and sent nothing
+D2 endpoint that never answers a request: call blocked for 0.60s before close (still running: True); after close() from a second thread: TransportError: transport: the client is closed in 0.054s
+FAIL: 3 failures
+exit code 1 (must not be 0)

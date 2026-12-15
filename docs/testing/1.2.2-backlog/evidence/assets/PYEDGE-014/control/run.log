@@ -1,0 +1,132 @@
+== negative control: a copy of the package that connects in Cluster.__init__ ==
+--- sdk/python/src/nabedra_container_apps/cluster.py	2026-12-15 15:59:56.657132514 +0100
++++ /tmp/nca-bl-pyedge014.UTD65n/src/nabedra_container_apps/cluster.py	2026-12-15 16:20:59.241190300 +0100
+@@ -106,6 +106,11 @@
+         # The one transport of this client. Collections and cluster-level calls send every
+         # request through it (see ``_transport`` for its interface).
+         self._transport = Transport(endpoint, key, seconds)
++        import socket as _s
++        try:
++            _s.create_connection((self._transport._endpoint.host, self._transport._endpoint.port), timeout=0.2).close()
++        except OSError:
++            pass
+ 
+         transport = self._transport
+         self.apps = AppCollection(transport)
+sdk 1.2.2 from /tmp/nca-bl-pyedge014.UTD65n/src/nabedra_container_apps tree sha256 bbd75b531c0314b95a3e0bcda577b5b8f5e24ac81a1177ce8d5b2caa98101cd6
+FAIL A1 unreachable host unreachable.invalid:7400: 3 audit events: [('open', "('/usr/lib/python3.14/encodings/__pycache__/idna.cpython-314.pyc', 'r', 524288)"), ('open', "('/usr/lib/python3.14/__pycache__/stringprep.cpython-314.pyc', 'r', 524288)"), ('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A2 wrong key 127.0.0.1:7401: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7401, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7401))")]
+FAIL A3 valid key https://cluster.example.com:7402: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7402, 0, 1, 0)")]
+FAIL A4 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A5 wrong key 127.0.0.1:7404: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7404, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7404))")]
+FAIL A6 valid key https://cluster.example.com:7405: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7405, 0, 1, 0)")]
+FAIL A7 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A8 wrong key 127.0.0.1:7407: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7407, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7407))")]
+FAIL A9 valid key https://cluster.example.com:7408: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7408, 0, 1, 0)")]
+FAIL A10 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A11 wrong key 127.0.0.1:7410: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7410, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7410))")]
+FAIL A12 valid key https://cluster.example.com:7411: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7411, 0, 1, 0)")]
+FAIL A13 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A14 wrong key 127.0.0.1:7413: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7413, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7413))")]
+FAIL A15 valid key https://cluster.example.com:7414: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7414, 0, 1, 0)")]
+FAIL A16 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A17 wrong key 127.0.0.1:7416: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7416, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7416))")]
+FAIL A18 valid key https://cluster.example.com:7417: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7417, 0, 1, 0)")]
+FAIL A19 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A20 wrong key 127.0.0.1:7419: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7419, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7419))")]
+FAIL A21 valid key https://cluster.example.com:7420: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7420, 0, 1, 0)")]
+FAIL A22 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A23 wrong key 127.0.0.1:7422: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7422, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7422))")]
+FAIL A24 valid key https://cluster.example.com:7423: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7423, 0, 1, 0)")]
+FAIL A25 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A26 wrong key 127.0.0.1:7425: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7425, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7425))")]
+FAIL A27 valid key https://cluster.example.com:7426: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7426, 0, 1, 0)")]
+FAIL A28 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A29 wrong key 127.0.0.1:7428: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7428, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7428))")]
+FAIL A30 valid key https://cluster.example.com:7429: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7429, 0, 1, 0)")]
+FAIL A31 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A32 wrong key 127.0.0.1:7431: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7431, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7431))")]
+FAIL A33 valid key https://cluster.example.com:7432: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7432, 0, 1, 0)")]
+FAIL A34 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A35 wrong key 127.0.0.1:7434: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7434, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7434))")]
+FAIL A36 valid key https://cluster.example.com:7435: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7435, 0, 1, 0)")]
+FAIL A37 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A38 wrong key 127.0.0.1:7437: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7437, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7437))")]
+FAIL A39 valid key https://cluster.example.com:7438: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7438, 0, 1, 0)")]
+FAIL A40 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A41 wrong key 127.0.0.1:7440: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7440, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7440))")]
+FAIL A42 valid key https://cluster.example.com:7441: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7441, 0, 1, 0)")]
+FAIL A43 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A44 wrong key 127.0.0.1:7443: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7443, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7443))")]
+FAIL A45 valid key https://cluster.example.com:7444: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7444, 0, 1, 0)")]
+FAIL A46 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A47 wrong key 127.0.0.1:7446: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7446, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7446))")]
+FAIL A48 valid key https://cluster.example.com:7447: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7447, 0, 1, 0)")]
+FAIL A49 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A50 wrong key 127.0.0.1:7449: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7449, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7449))")]
+FAIL A51 valid key https://cluster.example.com:7450: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7450, 0, 1, 0)")]
+FAIL A52 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A53 wrong key 127.0.0.1:7452: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7452, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7452))")]
+FAIL A54 valid key https://cluster.example.com:7453: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7453, 0, 1, 0)")]
+FAIL A55 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A56 wrong key 127.0.0.1:7455: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7455, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7455))")]
+FAIL A57 valid key https://cluster.example.com:7456: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7456, 0, 1, 0)")]
+FAIL A58 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A59 wrong key 127.0.0.1:7458: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7458, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7458))")]
+FAIL A60 valid key https://cluster.example.com:7459: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7459, 0, 1, 0)")]
+FAIL A61 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A62 wrong key 127.0.0.1:7461: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7461, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7461))")]
+FAIL A63 valid key https://cluster.example.com:7462: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7462, 0, 1, 0)")]
+FAIL A64 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A65 wrong key 127.0.0.1:7464: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7464, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7464))")]
+FAIL A66 valid key https://cluster.example.com:7465: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7465, 0, 1, 0)")]
+FAIL A67 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A68 wrong key 127.0.0.1:7467: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7467, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7467))")]
+FAIL A69 valid key https://cluster.example.com:7468: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7468, 0, 1, 0)")]
+FAIL A70 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A71 wrong key 127.0.0.1:7470: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7470, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7470))")]
+FAIL A72 valid key https://cluster.example.com:7471: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7471, 0, 1, 0)")]
+FAIL A73 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A74 wrong key 127.0.0.1:7473: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7473, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7473))")]
+FAIL A75 valid key https://cluster.example.com:7474: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7474, 0, 1, 0)")]
+FAIL A76 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A77 wrong key 127.0.0.1:7476: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7476, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7476))")]
+FAIL A78 valid key https://cluster.example.com:7477: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7477, 0, 1, 0)")]
+FAIL A79 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A80 wrong key 127.0.0.1:7479: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7479, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7479))")]
+FAIL A81 valid key https://cluster.example.com:7480: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7480, 0, 1, 0)")]
+FAIL A82 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A83 wrong key 127.0.0.1:7482: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7482, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7482))")]
+FAIL A84 valid key https://cluster.example.com:7483: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7483, 0, 1, 0)")]
+FAIL A85 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A86 wrong key 127.0.0.1:7485: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7485, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7485))")]
+FAIL A87 valid key https://cluster.example.com:7486: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7486, 0, 1, 0)")]
+FAIL A88 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A89 wrong key 127.0.0.1:7488: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7488, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7488))")]
+FAIL A90 valid key https://cluster.example.com:7489: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7489, 0, 1, 0)")]
+FAIL A91 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A92 wrong key 127.0.0.1:7491: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7491, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7491))")]
+FAIL A93 valid key https://cluster.example.com:7492: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7492, 0, 1, 0)")]
+FAIL A94 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A95 wrong key 127.0.0.1:7494: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7494, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7494))")]
+FAIL A96 valid key https://cluster.example.com:7495: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7495, 0, 1, 0)")]
+FAIL A97 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+FAIL A98 wrong key 127.0.0.1:7497: 3 audit events: [('socket.getaddrinfo', "('127.0.0.1', 7497, 0, 1, 0)"), ('socket.__new__', '(<socket.socket fd=-1, family=0, type=0, proto=0>, 2, 1, 6)'), ('socket.connect', "(<socket.socket fd=5, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>, ('127.0.0.1', 7497))")]
+FAIL A99 valid key https://cluster.example.com:7498: 1 audit events: [('socket.getaddrinfo', "('cluster.example.com', 7498, 0, 1, 0)")]
+FAIL A100 unreachable host unreachable.invalid:7400: 1 audit events: [('socket.getaddrinfo', "('unreachable.invalid', 7400, 0, 1, 0)")]
+A: 100 constructions (34 unreachable host, 33 wrong key, 33 valid key): raised 0, socket.* and open events 168
+B1: after construction: events 2, requests/connections/failed/lookups (0, 1, 1, 1); requests of the first call [('GET', '/v3/info'), ('GET', '/v3/cluster/status')]; socket events during the first call 7; /v3/info requests after 2 calls 1
+FAIL B1: construction was not silent: events 2, (requests, connections, failed, lookups) (0, 1, 1, 1)
+B2: rejected key: constructed quietly False; first call -> AuthenticationError(code=unauthenticated); requests [('GET', '/v3/info')]
+FAIL B2: the endpoint saw a request or connection before the first call
+B3: unreachable 127.0.0.1:47895 (nothing listens): constructed without error; first call -> TransportError(transport: GET /v3/info: no answer from https://127.0.0.1:47895 after 5 attempt(s): c after 8.15s
+C1: with-block binds the same object True; call inside worked (revision 1); raised KeyError is the raised object: True, args ('boom',), context None, cause None
+C2 after the raising block: 26 of 26 calls raised TransportError; requests that reached the endpoint after close: 0; other outcomes: []
+C3 after the normal exit: 26 of 26 calls raised TransportError; requests that reached the endpoint after close: 0; other outcomes: []
+C4: __exit__ (exception) returned None; cluster afterwards closed
+C4: __exit__ (normal) returned None; cluster afterwards closed
+D1 silent listener: call blocked for 0.50s before close (still running: True); after close() from a second thread: TransportError: transport: the client is closed in 0.002s
+D1: the listener accepted 1 connection(s) and sent nothing
+D2 endpoint that never answers a request: call blocked for 0.55s before close (still running: True); after close() from a second thread: TransportError: transport: the client is closed in 0.001s
+FAIL: 102 failures
+exit code 1 (must not be 0)

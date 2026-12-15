@@ -1,0 +1,18 @@
+commit e97dd16524c3da5950ec0f02a39e31b44a227363  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+package source sha256 (file list of sha256s): de88429986ca1e869cb5f87c5773d818425dea5cf29f090043888f05c38f8a28  -
+== check on the SDK of this clone ==
+sdk 1.2.2 from /home/dev/nca123/t/sdk/python/src/nabedra_container_apps tree sha256 b5d23a0006060545312509ed4b9899a9067f77a9f1ad0f8ab25767c2a12a3543
+A: 100 constructions (34 unreachable host, 33 wrong key, 33 valid key): raised 0, socket.* and open events 0
+B1: after construction: events 0, requests/connections/failed/lookups (0, 0, 0, 0); requests of the first call [('GET', '/v3/info'), ('GET', '/v3/cluster/status')]; socket events during the first call 7; /v3/info requests after 2 calls 1
+B2: rejected key: constructed quietly True; first call -> AuthenticationError(code=unauthenticated); requests [('GET', '/v3/info')]
+B3: unreachable 127.0.0.1:37397 (nothing listens): constructed without error; first call -> TransportError(transport: GET /v3/info: no answer from https://127.0.0.1:37397 after 5 attempt(s): c after 8.00s
+C1: with-block binds the same object True; call inside worked (revision 1); raised KeyError is the raised object: True, args ('boom',), context None, cause None
+C2 after the raising block: 26 of 26 calls raised TransportError; requests that reached the endpoint after close: 0; other outcomes: []
+C3 after the normal exit: 26 of 26 calls raised TransportError; requests that reached the endpoint after close: 0; other outcomes: []
+C4: __exit__ (exception) returned None; cluster afterwards closed
+C4: __exit__ (normal) returned None; cluster afterwards closed
+D1 silent listener: call blocked for 0.55s before close (still running: True); after close() from a second thread: TransportError: transport: the client is closed in 0.051s
+D1: the listener accepted 1 connection(s) and sent nothing
+D2 endpoint that never answers a request: call blocked for 0.55s before close (still running: True); after close() from a second thread: TransportError: transport: the client is closed in 0.095s
+PASS: 0 failures
+exit code 0
