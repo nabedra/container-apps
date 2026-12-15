@@ -301,8 +301,9 @@ for sched in [None, "5m", "1h", "1d", "60s"]:
 for v in ["", "Europe Madrid", "/Europe", "Europe/", "123", "Europe//Madrid", "a" * 300, "Europe/Mad rid", "Europe/Madrid\n", "Eu!rope",
           "../etc/passwd", "Europe/Madrid/", 5, True, b"UTC", ["UTC"], "Zone$"]:
     row("timezone", "J", {"schedule": "0 3 * * *", "timezone": v}, "timezone")
-row("timezone", "J", {"schedule": "0 3 * * *", "timezone": "UTC+"}, "timezone", kind="info",
-    note="ends in '+': what 'shaped like an IANA name' excludes is not defined by the record")
+row("timezone", "J", {"schedule": "0 3 * * *", "timezone": "UTC+"}, kind="info",
+    note="observed: accepted. The name ends in '+'; the record does not define 'shaped like an IANA name' beyond "
+         "its form, and whether the name exists in the tz database is the daemon's check")
 row("timezone", "J", {"schedule": "5m", "timezone": "UTC"}, "timezone", kind="info", mark="1.2:9",
     note="the record demands only that a non-UTC timezone is refused with an interval; v2.md 7.3 says it must be UTC, v3.md says "
          "'A calendar schedule can include timezone'")
@@ -349,7 +350,9 @@ QUOTES = {
     "1.2:5": ('release-1.2.md: "Use `Job` for manual runs, schedules and event subscriptions." A handler is no member of an app: the '
               'handlers of the record are the `on` list of one Job. The record: "two handlers of one app with the same `event` are refused".'),
     "1.2:6": ('v3.md Job row: "`timeout` defaults to one hour per attempt." release-1.2.md: "Manual and scheduled attempts have a one-hour default timeout." '
-              'The record: Cron `timeout` is `None` or a positive duration. No document states that None is refused.'),
+              'The record: Cron `timeout` is `None` or a positive duration. Accepted as the 1.2 rule (plans/1.2.0/jobs.md): '
+              '"Manual and scheduled jobs default to `timeout=\"1h\"` per attempt and `retries=0`. Allow explicit positive timeouts." and '
+              '"The default timeout is one hour per attempt in every mode." So `timeout=None` is refused (daemon too, v3.rs).'),
     "1.2:7": 'release-1.2.2.md: "`image` on an `App` or a `Job` is a string or a `PrivateImage` that carries its own credentials."',
     "1.2:8": ('v3.md Job row and "App and job" row list no `app_id` and no `pod_spec`: the image is flat and required ("Required `id` and `image`"). '
               'The record: Cron `pod_spec` is required, `app_id` when set is a DNS label. Nothing replaces `app_id`.'),
