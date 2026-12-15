@@ -1,0 +1,87 @@
+{
+ "daemon_version": {
+  "api_version": 3,
+  "cluster_id": "69ed0075-34ec-41f6-8ea4-79bdb806bd0b",
+  "cluster_name": "nca-blx",
+  "daemon_version": "1.2.2",
+  "machine_id": "0000000000000002",
+  "scope": "admin"
+ },
+ "taken_at": "2026-12-15T16:02:00Z",
+ "head_cursor_from_now": "8",
+ "sample_event_lines": [
+  "{\"id\":9,\"cursor\":9,\"type\":\"app.created\",\"timestamp\":1797350520937,\"cluster_id\":\"69ed0075-34ec-41f6-8ea4-79bdb806bd0b\",\"app_id\":\"rec-sample\",\"machine_id\":null,\"data\":{\"app_id\":\"rec-sample\",\"generation\":1,\"revision\":1}}\n"
+ ],
+ "oldest_retained_event": 9,
+ "first_page_ids": [
+  9
+ ],
+ "answers": [
+  {
+   "path": "/v3/events?follow=true&cursor=0",
+   "status": 410,
+   "reason": "Gone",
+   "headers": {
+    "content-type": "application/json",
+    "x-nca-cluster-id": "69ed0075-34ec-41f6-8ea4-79bdb806bd0b",
+    "x-request-id": "req_984fcebdbf9041aa8baa0d2d0060e896"
+   },
+   "body": "{\"error\":{\"code\":\"cursor_expired\",\"message\":\"cursor 0 is older than the oldest retained event 9; events were trimmed after the retention period: start a new watch without a cursor\",\"request_id\":\"req_984fcebdbf9041aa8baa0d2d0060e896\"}}",
+   "cursor": 0
+  },
+  {
+   "path": "/v3/events?follow=true&cursor=6",
+   "status": 410,
+   "reason": "Gone",
+   "headers": {
+    "content-type": "application/json",
+    "x-nca-cluster-id": "69ed0075-34ec-41f6-8ea4-79bdb806bd0b",
+    "x-request-id": "req_c3d405c6409442e8963ba2fdf9f365b7"
+   },
+   "body": "{\"error\":{\"code\":\"cursor_expired\",\"message\":\"cursor 6 is older than the oldest retained event 9; events were trimmed after the retention period: start a new watch without a cursor\",\"request_id\":\"req_c3d405c6409442e8963ba2fdf9f365b7\"}}",
+   "cursor": 6
+  },
+  {
+   "path": "/v3/events?follow=true&cursor=7",
+   "status": 410,
+   "reason": "Gone",
+   "headers": {
+    "content-type": "application/json",
+    "x-nca-cluster-id": "69ed0075-34ec-41f6-8ea4-79bdb806bd0b",
+    "x-request-id": "req_3b7769da95cb4dc79bac5db84b88d886"
+   },
+   "body": "{\"error\":{\"code\":\"cursor_expired\",\"message\":\"cursor 7 is older than the oldest retained event 9; events were trimmed after the retention period: start a new watch without a cursor\",\"request_id\":\"req_3b7769da95cb4dc79bac5db84b88d886\"}}",
+   "cursor": 7
+  },
+  {
+   "path": "/v3/events?follow=true&cursor=8",
+   "status": 200,
+   "reason": "OK",
+   "headers": {
+    "content-type": "application/x-ndjson",
+    "x-nca-event-cursor": "8",
+    "x-nca-cluster-id": "69ed0075-34ec-41f6-8ea4-79bdb806bd0b",
+    "x-request-id": "req_f5952d474de2465ea4ef863efb21e9d7"
+   },
+   "first_stream_lines": [
+    "{\"id\":9,\"cursor\":9,\"type\":\"app.created\",\"timestamp\":1797350520937,\"cluster_id\":\"69ed0075-34ec-41f6-8ea4-79bdb806bd0b\",\"app_id\":\"rec-sample\",\"machine_id\":null,\"data\":{\"app_id\":\"rec-sample\",\"generation\":1,\"revision\":1}}\n"
+   ],
+   "cursor": 8
+  },
+  {
+   "path": "/v3/events?follow=true&cursor=9",
+   "status": 200,
+   "reason": "OK",
+   "headers": {
+    "content-type": "application/x-ndjson",
+    "x-nca-event-cursor": "9",
+    "x-nca-cluster-id": "69ed0075-34ec-41f6-8ea4-79bdb806bd0b",
+    "x-request-id": "req_6d9a0d1dd2a2446e962ad4b92d9703b4"
+   },
+   "first_stream_lines": [
+    "{\"id\":10,\"cursor\":10,\"type\":\"pod.scheduled\",\"timestamp\":1797350520962,\"cluster_id\":\"69ed0075-34ec-41f6-8ea4-79bdb806bd0b\",\"app_id\":\"rec-sample\",\"machine_id\":\"0000000000000001\",\"data\":{\"app_id\":\"rec-sample\",\"generation\":1,\"machine_id\":\"0000000000000001\",\"pod_id\":\"rec-sample:0:52\"}}\n"
+   ],
+   "cursor": 9
+  }
+ ]
+}

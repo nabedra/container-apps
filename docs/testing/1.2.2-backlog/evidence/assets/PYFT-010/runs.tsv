@@ -1,0 +1,121 @@
+scenario	run	cursor	floor	error	events_yielded	watch_returned_ms	raised_ms	requests	error_ok
+new-watch sync next	1	98	100	CursorExpiredError	0	3.5	3.7	1	True
+new-watch sync next	2	109	113	CursorExpiredError	0	3.6	3.8	1	True
+new-watch sync next	3	120	126	CursorExpiredError	0	4.0	4.2	1	True
+new-watch sync next	4	131	139	CursorExpiredError	0	4.0	4.3	1	True
+new-watch sync next	5	0	152	CursorExpiredError	0	4.1	4.4	1	True
+new-watch sync next	6	161	165	CursorExpiredError	0	4.5	4.8	1	True
+new-watch sync next	7	172	178	CursorExpiredError	0	5.1	5.4	1	True
+new-watch sync next	8	183	191	CursorExpiredError	0	4.4	4.7	1	True
+new-watch sync next	9	202	204	CursorExpiredError	0	4.0	4.3	1	True
+new-watch sync next	10	0	217	CursorExpiredError	0	4.9	5.1	1	True
+new-watch sync next	11	224	230	CursorExpiredError	0	4.2	4.4	1	True
+new-watch sync next	12	235	243	CursorExpiredError	0	3.6	4.0	1	True
+new-watch sync next	13	254	256	CursorExpiredError	0	3.9	4.2	1	True
+new-watch sync next	14	265	269	CursorExpiredError	0	3.5	3.7	1	True
+new-watch sync next	15	0	282	CursorExpiredError	0	4.0	4.3	1	True
+new-watch sync next	16	287	295	CursorExpiredError	0	3.9	4.2	1	True
+new-watch sync next	17	306	308	CursorExpiredError	0	4.0	4.3	1	True
+new-watch sync next	18	317	321	CursorExpiredError	0	3.5	3.7	1	True
+new-watch sync next	19	328	334	CursorExpiredError	0	4.4	4.7	1	True
+new-watch sync next	20	0	347	CursorExpiredError	0	4.3	4.6	1	True
+new-watch sync loop	1	98	100	CursorExpiredError	0	4.9	5.1	1	True
+new-watch sync loop	2	109	113	CursorExpiredError	0	4.1	4.4	1	True
+new-watch sync loop	3	120	126	CursorExpiredError	0	3.4	3.6	1	True
+new-watch sync loop	4	131	139	CursorExpiredError	0	3.8	4.1	1	True
+new-watch sync loop	5	0	152	CursorExpiredError	0	3.9	4.2	1	True
+new-watch sync loop	6	161	165	CursorExpiredError	0	3.7	4.0	1	True
+new-watch sync loop	7	172	178	CursorExpiredError	0	5.2	5.5	1	True
+new-watch sync loop	8	183	191	CursorExpiredError	0	4.7	4.9	1	True
+new-watch sync loop	9	202	204	CursorExpiredError	0	3.8	4.0	1	True
+new-watch sync loop	10	0	217	CursorExpiredError	0	3.8	4.0	1	True
+new-watch sync loop	11	224	230	CursorExpiredError	0	3.8	4.1	1	True
+new-watch sync loop	12	235	243	CursorExpiredError	0	4.2	4.4	1	True
+new-watch sync loop	13	254	256	CursorExpiredError	0	3.9	4.1	1	True
+new-watch sync loop	14	265	269	CursorExpiredError	0	4.1	4.3	1	True
+new-watch sync loop	15	0	282	CursorExpiredError	0	4.4	4.7	1	True
+new-watch sync loop	16	287	295	CursorExpiredError	0	3.9	4.1	1	True
+new-watch sync loop	17	306	308	CursorExpiredError	0	3.8	4.1	1	True
+new-watch sync loop	18	317	321	CursorExpiredError	0	4.0	4.2	1	True
+new-watch sync loop	19	328	334	CursorExpiredError	0	5.0	5.2	1	True
+new-watch sync loop	20	0	347	CursorExpiredError	0	4.4	4.7	1	True
+new-watch async next	1	98	100	CursorExpiredError	0	3.5	4.1	1	True
+new-watch async next	2	109	113	CursorExpiredError	0	4.3	4.9	1	True
+new-watch async next	3	120	126	CursorExpiredError	0	3.9	4.5	1	True
+new-watch async next	4	131	139	CursorExpiredError	0	3.9	4.4	1	True
+new-watch async next	5	0	152	CursorExpiredError	0	3.9	4.5	1	True
+new-watch async next	6	161	165	CursorExpiredError	0	4.3	5.0	1	True
+new-watch async next	7	172	178	CursorExpiredError	0	3.9	4.6	1	True
+new-watch async next	8	183	191	CursorExpiredError	0	10.2	11.7	1	True
+new-watch async next	9	202	204	CursorExpiredError	0	6.2	6.6	1	True
+new-watch async next	10	0	217	CursorExpiredError	0	3.6	4.2	1	True
+new-watch async next	11	224	230	CursorExpiredError	0	3.7	4.2	1	True
+new-watch async next	12	235	243	CursorExpiredError	0	3.7	4.3	1	True
+new-watch async next	13	254	256	CursorExpiredError	0	3.8	4.4	1	True
+new-watch async next	14	265	269	CursorExpiredError	0	3.8	4.4	1	True
+new-watch async next	15	0	282	CursorExpiredError	0	4.0	4.6	1	True
+new-watch async next	16	287	295	CursorExpiredError	0	3.8	4.2	1	True
+new-watch async next	17	306	308	CursorExpiredError	0	3.1	3.5	1	True
+new-watch async next	18	317	321	CursorExpiredError	0	3.8	4.4	1	True
+new-watch async next	19	328	334	CursorExpiredError	0	3.3	3.8	1	True
+new-watch async next	20	0	347	CursorExpiredError	0	2.8	3.2	1	True
+new-watch async loop	1	98	100	CursorExpiredError	0	3.4	3.9	1	True
+new-watch async loop	2	109	113	CursorExpiredError	0	3.3	3.7	1	True
+new-watch async loop	3	120	126	CursorExpiredError	0	3.3	3.9	1	True
+new-watch async loop	4	131	139	CursorExpiredError	0	3.5	3.9	1	True
+new-watch async loop	5	0	152	CursorExpiredError	0	3.6	4.1	1	True
+new-watch async loop	6	161	165	CursorExpiredError	0	3.3	4.0	1	True
+new-watch async loop	7	172	178	CursorExpiredError	0	3.3	3.8	1	True
+new-watch async loop	8	183	191	CursorExpiredError	0	3.4	3.9	1	True
+new-watch async loop	9	202	204	CursorExpiredError	0	2.8	3.3	1	True
+new-watch async loop	10	0	217	CursorExpiredError	0	3.5	4.0	1	True
+new-watch async loop	11	224	230	CursorExpiredError	0	3.4	3.8	1	True
+new-watch async loop	12	235	243	CursorExpiredError	0	3.4	3.8	1	True
+new-watch async loop	13	254	256	CursorExpiredError	0	3.5	3.9	1	True
+new-watch async loop	14	265	269	CursorExpiredError	0	3.3	3.9	1	True
+new-watch async loop	15	0	282	CursorExpiredError	0	3.4	4.0	1	True
+new-watch async loop	16	287	295	CursorExpiredError	0	2.7	3.2	1	True
+new-watch async loop	17	306	308	CursorExpiredError	0	2.9	3.4	1	True
+new-watch async loop	18	317	321	CursorExpiredError	0	3.4	3.9	1	True
+new-watch async loop	19	328	334	CursorExpiredError	0	4.6	5.3	1	True
+new-watch async loop	20	0	347	CursorExpiredError	0	4.2	4.7	1	True
+reconnect sync for	1	10	1000	CursorExpiredError	3		508.1	2	True
+reconnect sync for	2	11	1007	CursorExpiredError	3		508.0	2	True
+reconnect sync for	3	12	1014	CursorExpiredError	3		507.8	2	True
+reconnect sync for	4	13	1021	CursorExpiredError	3		508.3	2	True
+reconnect sync for	5	14	1028	CursorExpiredError	3		508.7	2	True
+reconnect sync for	6	15	1035	CursorExpiredError	3		507.9	2	True
+reconnect sync for	7	16	1042	CursorExpiredError	3		509.1	2	True
+reconnect sync for	8	17	1049	CursorExpiredError	3		507.3	2	True
+reconnect sync for	9	18	1056	CursorExpiredError	3		508.9	2	True
+reconnect sync for	10	19	1063	CursorExpiredError	3		508.2	2	True
+reconnect sync for	11	20	1070	CursorExpiredError	3		507.5	2	True
+reconnect sync for	12	21	1077	CursorExpiredError	3		508.8	2	True
+reconnect sync for	13	22	1084	CursorExpiredError	3		507.8	2	True
+reconnect sync for	14	23	1091	CursorExpiredError	3		507.8	2	True
+reconnect sync for	15	24	1098	CursorExpiredError	3		507.9	2	True
+reconnect sync for	16	25	1105	CursorExpiredError	3		508.9	2	True
+reconnect sync for	17	26	1112	CursorExpiredError	3		508.7	2	True
+reconnect sync for	18	27	1119	CursorExpiredError	3		508.9	2	True
+reconnect sync for	19	28	1126	CursorExpiredError	3		507.8	2	True
+reconnect sync for	20	29	1133	CursorExpiredError	3		508.0	2	True
+reconnect async async for	1	10	1000	CursorExpiredError	3		507.7	2	True
+reconnect async async for	2	11	1007	CursorExpiredError	3		508.0	2	True
+reconnect async async for	3	12	1014	CursorExpiredError	3		507.5	2	True
+reconnect async async for	4	13	1021	CursorExpiredError	3		508.6	2	True
+reconnect async async for	5	14	1028	CursorExpiredError	3		508.2	2	True
+reconnect async async for	6	15	1035	CursorExpiredError	3		507.6	2	True
+reconnect async async for	7	16	1042	CursorExpiredError	3		508.8	2	True
+reconnect async async for	8	17	1049	CursorExpiredError	3		508.9	2	True
+reconnect async async for	9	18	1056	CursorExpiredError	3		509.0	2	True
+reconnect async async for	10	19	1063	CursorExpiredError	3		507.9	2	True
+reconnect async async for	11	20	1070	CursorExpiredError	3		509.3	2	True
+reconnect async async for	12	21	1077	CursorExpiredError	3		508.0	2	True
+reconnect async async for	13	22	1084	CursorExpiredError	3		507.9	2	True
+reconnect async async for	14	23	1091	CursorExpiredError	3		508.6	2	True
+reconnect async async for	15	24	1098	CursorExpiredError	3		507.6	2	True
+reconnect async async for	16	25	1105	CursorExpiredError	3		506.2	2	True
+reconnect async async for	17	26	1112	CursorExpiredError	3		507.6	2	True
+reconnect async async for	18	27	1119	CursorExpiredError	3		507.9	2	True
+reconnect async async for	19	28	1126	CursorExpiredError	3		508.9	2	True
+reconnect async async for	20	29	1133	CursorExpiredError	3		507.3	2	True
