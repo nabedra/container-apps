@@ -1196,15 +1196,40 @@ class _Resource(_Spec):
     version: int | None = None
 
 
+def _segments(path: str) -> list[str]:
+    """The components of an absolute path as the daemon compares them: empty and ``.`` segments drop out."""
+    return [s for s in path.split("/")[1:] if s not in ("", ".")]
+
+
 def _check_path(path: str, at: str, used: Sequence[str]) -> None:
+    """A file path: normalized, not reserved, not at, above or below another file or a volume key in ``used``."""
     if (not path.startswith("/") or any(p in ("", ".", "..") for p in path.split("/")[1:])
             or any(_is_control(c) for c in path) or "\\" in path):
         raise invalid(at, "must be a normalized absolute container path")
     for reserved in ("/proc", "/sys", "/dev", "/etc/hosts", "/etc/hostname", "/etc/resolv.conf"):
         if path == reserved or path.startswith(reserved + "/") or reserved.startswith(path + "/"):
             raise invalid(at, "reserved system path")
-    if any(path == p or p.startswith(path + "/") or path.startswith(p + "/") for p in used):
+    own = _segments(path)
+    if any(own[:len(other)] == other or other[:len(own)] == own for other in map(_segments, used)):
         raise invalid(at, "overlaps another file or mount")
+
+
+def _check_volume_path(path: str, at: str) -> None:
+    """A volume key (admin API v2 section 7.1): absolute, not ``/``, no trailing ``/``, no ``//``, no ``..``
+    segment and no control character. Reserved paths and overlaps are rules of the files, not of the mounts."""
+    if not path.startswith("/"):
+        raise invalid(at, "must be an absolute container path")
+    if path == "/":
+        raise invalid(at, "cannot mount a volume at '/'")
+    if path.endswith("/"):
+        raise invalid(at, "must not end with '/'")
+    segments = path.split("/")[1:]
+    if "" in segments:
+        raise invalid(at, "must not contain '//'")
+    if ".." in segments:
+        raise invalid(at, "must not contain a '..' segment")
+    if any(_is_control(c) for c in path):
+        raise invalid(at, "must not contain control characters")
 
 
 def _contents(value: object, field: str) -> Mapping[str, str | Secret]:
@@ -1585,7 +1610,7 @@ class App(_Workload):
         paths: list[str] = []
         for mount in _string_keys(mounts, "volumes", "keys must be container paths"):
             at = _key("volumes", mount)
-            _check_path(mount, at, paths)
+            _check_volume_path(mount, at)
             if _volume_lead(mounts[mount]) in names:
                 raise invalid(_field(at, "name"), "duplicate volume name")
             volume = mounts[mount] = _now(mounts[mount])
