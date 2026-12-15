@@ -1,0 +1,86 @@
+commit 7c03131a4ea718e130aa592703e7f709b24ae5eb  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+load 2.62 1.62 0.83 at start
+== check on the SDK of this clone ==
+sdk 1.2.2 from /home/dev/nca123/t4/sdk/python/src/nabedra_container_apps tree sha256 179808de8d7f53f39511820af2a11cc0c253199672596d842a0525f6b264be96; python 3.14.4
+== HIERARCHY ==
+exported by errors.__all__: 12 classes: ContainerAppsError, ValidationError, AuthenticationError, ForbiddenError, NotFoundError, ConflictError, UnavailableError, TransportError, UnknownOutcomeError, WaitTimeoutError, DeploymentError, CursorExpiredError
+the same names exported by the package: True
+  mro ContainerAppsError     ContainerAppsError > Exception > BaseException > object  ok
+  mro ValidationError        ValidationError > ContainerAppsError > Exception > BaseException > object  ok
+  mro AuthenticationError    AuthenticationError > ContainerAppsError > Exception > BaseException > object  ok
+  mro ForbiddenError         ForbiddenError > ContainerAppsError > Exception > BaseException > object  ok
+  mro NotFoundError          NotFoundError > ContainerAppsError > Exception > BaseException > object  ok
+  mro ConflictError          ConflictError > ContainerAppsError > Exception > BaseException > object  ok
+  mro UnavailableError       UnavailableError > ContainerAppsError > Exception > BaseException > object  ok
+  mro TransportError         TransportError > ContainerAppsError > Exception > BaseException > object  ok
+  mro UnknownOutcomeError    UnknownOutcomeError > ContainerAppsError > Exception > BaseException > object  ok
+  mro WaitTimeoutError       WaitTimeoutError > ContainerAppsError > TimeoutError > OSError > Exception > BaseException > object  DIFFERS
+  mro DeploymentError        DeploymentError > ContainerAppsError > Exception > BaseException > object  ok
+  mro CursorExpiredError     CursorExpiredError > ContainerAppsError > Exception > BaseException > object  ok
+FAIL mro: 1 of 12 classes differ from [class, ContainerAppsError, Exception, BaseException, object]: WaitTimeoutError
+ordered pairs of distinct subclasses where one derives from the other: 0 of 110  []
+issubclass(WaitTimeoutError, builtins.TimeoutError) = True (the record wants False)
+FAIL: WaitTimeoutError derives from builtins.TimeoutError
+issubclass(WaitTimeoutError, OSError) = True (the record wants False)
+FAIL: WaitTimeoutError derives from OSError
+an instance of WaitTimeoutError is caught by `except builtins.TimeoutError`
+base carries code='c' message='m'; DeploymentError state/deployment_id/targets: True
+section HIERARCHY: FAIL
+== FAULTS ==
+fault  1 net/refused                                  4.1 s  TransportError 29, WaitTimeoutError 1
+fault  2 net/reset-on-connect                         4.2 s  TransportError 29, WaitTimeoutError 1
+fault  3 net/accept-then-close                        4.2 s  TransportError 29, WaitTimeoutError 1
+fault  4 net/plain-text-for-tls                       4.2 s  TransportError 29, WaitTimeoutError 1
+fault  5 net/certificate-of-another-ca                1.6 s  TransportError 30
+fault  6 net/host-name-mismatch                       1.6 s  TransportError 30
+fault  7 net/handshake-silent                         4.7 s  TransportError 29, WaitTimeoutError 1
+fault  8 net/answer-stalls-after-10-bytes             4.8 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault  9 http/hang-up-after-request                   4.2 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault 10 http/head-cut-at-20-bytes                    4.1 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault 11 http/body-shorter-than-content-length        4.1 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault 12 http/status-line-not-a-number                4.3 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault 13 http/header-line-without-colon               4.2 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault 14 http/content-length-abc                      4.1 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault 15 http/chunk-size-not-hex                      4.1 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault 16 http/chunked-body-cut                        4.2 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault 17 http/302-redirect                            1.7 s  TransportError 30
+fault 18 http/200-empty-body                          1.7 s  TransportError 22, UnknownOutcomeError 3, success 5
+fault 19 body/truncated-json                          1.7 s  TransportError 27, UnknownOutcomeError 3
+fault 20 body/html                                    1.7 s  TransportError 27, UnknownOutcomeError 3
+fault 21 body/invalid-utf8-in-string                  1.7 s  TransportError 25, UnknownOutcomeError 3, success 2
+fault 22 body/invalid-utf8-raw                        1.7 s  TransportError 27, UnknownOutcomeError 3
+fault 23 body/json-array                              1.7 s  TransportError 25, UnknownOutcomeError 3, success 2
+fault 24 body/json-null                               1.7 s  TransportError 24, UnknownOutcomeError 3, success 3
+fault 25 body/empty-object                            1.7 s  TransportError 24, UnknownOutcomeError 3, success 3
+fault 26 body/wrong-field-types                       1.7 s  TransportError 24, UnknownOutcomeError 3, success 3
+fault 27 body/nested-100000-deep                      1.7 s  TransportError 27, UnknownOutcomeError 3
+fault 28 body/integer-of-6000-digits                  1.7 s  TransportError 27, UnknownOutcomeError 3
+fault 29 body/nan-and-infinity                        1.7 s  TransportError 27, UnknownOutcomeError 3
+fault 30 error/400-invalid                            1.7 s  ValidationError 30
+fault 31 error/401-unauthenticated                    1.6 s  AuthenticationError 30
+fault 32 error/403-forbidden                          1.7 s  ForbiddenError 30
+fault 33 error/404-not_found                          1.7 s  NotFoundError 30
+fault 34 error/409-conflict                           1.7 s  ConflictError 30
+fault 35 error/503-unavailable                        4.3 s  UnavailableError 29, WaitTimeoutError 1
+fault 36 error/504-unknown_outcome                    4.2 s  TransportError 26, UnknownOutcomeError 3, WaitTimeoutError 1
+fault 37 error/410-incompatible_api                   1.7 s  UnavailableError 30
+fault 38 error/410-cursor_expired                     1.7 s  CursorExpiredError 30
+fault 39 error/500-internal                           1.7 s  ContainerAppsError 30
+fault 40 error/500-envelope-with-wrong-types          1.7 s  ContainerAppsError 30
+1200 calls; outcomes: AuthenticationError 30, ConflictError 30, ContainerAppsError 60, CursorExpiredError 30, ForbiddenError 30, NotFoundError 30, TransportError 801, UnavailableError 59, UnknownOutcomeError 66, ValidationError 30, WaitTimeoutError 16, success 18
+raised exceptions that are also instances of a standard exception type (16): WaitTimeoutError
+slowest call: 4.8 s (net/answer-stalls-after-10-bytes / apps.remove)
+every exception raised is a ContainerAppsError: True; escaped or hung: 0 of 1200
+section FAULTS: PASS
+== SPECS ==
+50 cases; ValidationError: 50; other: 0
+section SPECS: PASS
+== ARGS ==
+  cluster.status(1): TypeError
+  cluster.apps.get(): TypeError
+  cluster.apps.get('a', 'b'): TypeError
+  cluster.apps.list(nope=1): TypeError
+  cluster.secrets.set('a'): TypeError
+section ARGS: PASS
+summary: HIERARCHY FAIL; FAULTS PASS; SPECS PASS; ARGS PASS
+exit code 1
