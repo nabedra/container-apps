@@ -1,0 +1,18 @@
+== differences of each control against the real run (findings.tsv, subject and kind) ==
+-- control-a: findings that the real run does not have
+> missing method	WebhookCollection.test
+-- control-a: findings of the real run that are gone
+< 
+-- control-b: findings that the real run does not have
+> create/update/delete	cluster.apps.create
+> extra public member	AppCollection.create
+> extra public member	SecretCollection.rotate
+> present but removed or deferred	SecretCollection.rotate
+> signature	CertificateCollection.remove
+> signature	MachineCollection.drain
+> socket events	LogStream.__exit__
+> socket events	LogStream.close
+-- control-b: findings of the real run that are gone
+< 
+== git diff of the product tree after the controls (must be empty) ==
+(end)
