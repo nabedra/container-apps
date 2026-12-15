@@ -177,7 +177,6 @@ class Watch:
                 if (
                     not isinstance(item, str)
                     or not item
-                    or not item.isascii()
                     or not item.isprintable()
                     or any(c in item for c in ", \t\r\n")
                 ):

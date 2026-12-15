@@ -1,0 +1,43 @@
+== negative control: a copy of the package whose usage.query returns [] on unavailable ==
+--- sdk/python/src/nabedra_container_apps/_usage.py	2026-12-15 17:55:20.181680920 +0100
++++ /tmp/nca-bl-pycor033.Mjz1Gh/src/nabedra_container_apps/_usage.py	2026-12-15 18:08:41.116921088 +0100
+@@ -11,6 +11,7 @@
+ from ._common import check_flag, items_of, label_query, malformed, object_of
+ from ._transport import QueryValue, Transport
+ from ._units import invalid
++from .errors import UnavailableError
+ from .specs import PriceSheet, _check_labels
+ from .status import CostRow, UsageRow
+ 
+@@ -84,7 +85,10 @@
+         query += label_query(labels)
+         if check_flag(daily, "daily"):
+             query.append(("daily", True))
+-        items = self._transport.paginate("/v3/usage", query=query)
++        try:
++            items = self._transport.paginate("/v3/usage", query=query)
++        except UnavailableError:  # mutant: an unsupported feature answers an empty list
++            return []
+         return items_of(items, lambda item, path: UsageRow._from_wire(item, path=path))
+ 
+     def costs(
+sdk 1.2.2 from /tmp/nca-bl-pycor033.Mjz1Gh/src/nabedra_container_apps tree sha256 02631617adae353878f162b697ae3200c17f094b7a75ae9106468859f724b202
+01 App(scale=Autoscale(...)): A 5 requests, UnavailableError; B ok
+02 apps.metrics_push: A 5 requests, UnavailableError; B ok
+FAIL 03 usage.query [A]: raised -: None
+FAIL 03 usage.query [A value]: the call returned [] instead of raising
+03 usage.query: A 5 requests, -; B ok
+04 usage.costs: A 5 requests, UnavailableError; B ok
+05 prices.get: A 5 requests, UnavailableError; B ok
+06 prices.deploy: A 5 requests, UnavailableError; B ok
+07 prices.remove: A 5 requests, UnavailableError; B ok
+08 webhooks.list: A 5 requests, UnavailableError; B ok
+09 webhooks.get: A 5 requests, UnavailableError; B ok
+10 webhooks.deploy: A 5 requests, UnavailableError; B ok
+11 webhooks.remove: A 5 requests, UnavailableError; B ok
+12 webhooks.test: A 5 requests, UnavailableError; B ok
+13 webhooks.deliveries: A 5 requests, UnavailableError; B ok
+13 calls; attempts under unavailable: min 5 max 5
+FAIL: 2 failures
+exit code 1 (must not be 0)
+git status of sdk/python/src after the control: '' (must be empty)

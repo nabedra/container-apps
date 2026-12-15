@@ -1,0 +1,10 @@
+commit 7c03131a4ea718e130aa592703e7f709b24ae5eb  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)  uptime  17:59:35 up  2:04,  1 user,  load average: 1.76, 0.97, 0.52
+package source sha256 (file list of sha256s): 8a16192d0ce8c376f68113bf9fa457b7e79c92ac8a6ee20f089a62e8e6943e82  -
+== check on the SDK of this clone ==
+sdk 1.2.2 from /home/dev/nca123/t5/sdk/python/src/nabedra_container_apps tree sha256 179808de8d7f53f39511820af2a11cc0c253199672596d842a0525f6b264be96
+table: 70 values {'image': 30, 'duration': 14, 'size': 10, 'cpu': 6, 'schedule': 4, 'decimal': 6}
+phase A: 70 of 70 values exact in to_dict(), 54 of 54 resources round-trip, failures 0
+phase B: POST /v3/deploy body of 19668 bytes, 54 resources
+phase B: 70 of 70 values exact in the body sent, failures 0
+PASS: 0 failures (A 0, B 0)
+exit code 0
