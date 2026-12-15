@@ -29,9 +29,10 @@ PASS 0 answers miss a ready pod: 0 of 3714 evaluated queries; per phase {'Tp1': 
 FAIL every evaluated query was answered within 1 s: 9 without an answer; lateness of their send time (ms): [0, 836, 0, 1637, 801, 0, 165, 966, 1768]
 PASS every answer is NOERROR without duplicate addresses: rcodes of evaluated answers {'Tp2:0': 291, 'Tp2:None': 5, 'Tp3:0': 73, 'Tp5:0': 174, 'p1:0': 636, 'p2:0': 629, 'p3:0': 639, 'p4:0': 635, 'p5:0': 628, 'p5:None': 4}
 PASS last phase: no address in 100 percent of the answers (rcode NOERROR): 628 of 628 answers in the settled phase had no address (632 queries, 4 without answer); rcodes {0: 628, None: 4}
+PASS queries inside a poll bracket (excluded above) are consistent with the state before or after the change: 23 answered queries touch a bracket [lo, hi]; 23 hold every pod listed both before and after the changes whose window holds the query, and only pods listed before or after; 0 do not []
 PASS every committed change reached every querier's answers within 5 s: 21 (change, querier) pairs; lag from the earliest possible commit: median 0.874 s, max 2.013 s; 0 above 5 s from lo, 0 above 5 s from hi, 0 never followed
 PASS precision of the commit times (poll bracket): 5701 reads of apps.pods, 0 failed; read latency median 4 ms, max 2718 ms; interval between reads median 50 ms, max 2718 ms; bracket of the 10 changes: median 112 ms, max 855 ms
-PASS event timestamps agree with the poll brackets: 8 changes have a pod.ready or pod.draining event; 1 of them have ts inside [lo, hi]; events exist for the ready-to-not-ready toggles: 5 not-listed changes, 3 with a pod.draining event
+PASS event timestamps agree with the poll brackets: 7 changes have a pod.ready or pod.draining event; 1 of them have ts inside [lo, hi]; 5 pod.ready and 2 pod.draining events matched; changes without an event within 2 s: [('web:2:48', 'not listed'), ('web:0:48', 'not listed'), ('web:1:48', 'not listed')] (a readiness failure emits no event)
 PASS states of web pods seen in the reads: reads by (state, ready): {"draining/False": 111, "pending/False": 119, "ready/True": 12727, "running/False": 3939, "starting/False": 240}; answer addresses by the state of their pod in the last read before the query, all queries: {"ready ready=true": 9023, "running": 17}; outside windows: {"ready ready=true": 8359}
 PASS no address of a pod that is pending, pulling, starting, running, draining or stopped appears outside the windows: {}
 PASS timing of the queriers: 4036 queries in the sequence; lateness (sent minus planned) median 0.1 ms, p99 913.4 ms, max 3112.1 ms; 114 later than 50 ms, 88 later than 200 ms; answer time median 1.10 ms, p99 14.24 ms, max 972.38 ms; 9 without an answer in 1 s
@@ -45,4 +46,4 @@ PASS host-resolver leg: no packet to the machine's upstream resolver carries web
 PASS capture control: a query for a name outside .internal does reach the upstream resolver: pod query result: answer rcode 3 sent at 1797361049.7205174 after 0.022; packets to the upstream with fwd-control in the payload: ['1797361049.721253 lo    In  IP 127.0.0.1.43800 > 127.0.0.11.50651: UDP, length 45']
 machine resolv.conf nameservers: {'m1': ['127.0.0.11'], 'm2': ['127.0.0.11'], 'm3': ['127.0.0.11'], 'm4': ['127.0.0.11']}
 other names seen on port 53: {"m1 fwd-control.example.invalid. -> 100.64.0.1": 2}
-32 checks, 1 required checks fail
+33 checks, 1 required checks fail

@@ -1,0 +1,5 @@
+ 20:08:05 up  4:13,  1 user,  load average: 6.08, 7.77, 9.04
+run exit 0
+ 20:12:53 up  4:17,  1 user,  load average: 11.77, 9.37, 9.32
+analyze exit 1
+mutant analyze exit 1

@@ -108,6 +108,12 @@
   "detail": "628 of 628 answers in the settled phase had no address (632 queries, 4 without answer); rcodes {0: 628, None: 4}"
  },
  {
+  "name": "queries inside a poll bracket (excluded above) are consistent with the state before or after the change",
+  "ok": true,
+  "required": false,
+  "detail": "23 answered queries touch a bracket [lo, hi]; 23 hold every pod listed both before and after the changes whose window holds the query, and only pods listed before or after; 0 do not []"
+ },
+ {
   "name": "every committed change reached every querier's answers within 5 s",
   "ok": true,
   "required": true,
@@ -123,7 +129,7 @@
   "name": "event timestamps agree with the poll brackets",
   "ok": true,
   "required": false,
-  "detail": "8 changes have a pod.ready or pod.draining event; 1 of them have ts inside [lo, hi]; events exist for the ready-to-not-ready toggles: 5 not-listed changes, 3 with a pod.draining event"
+  "detail": "7 changes have a pod.ready or pod.draining event; 1 of them have ts inside [lo, hi]; 5 pod.ready and 2 pod.draining events matched; changes without an event within 2 s: [('web:2:48', 'not listed'), ('web:0:48', 'not listed'), ('web:1:48', 'not listed')] (a readiness failure emits no event)"
  },
  {
   "name": "states of web pods seen in the reads",

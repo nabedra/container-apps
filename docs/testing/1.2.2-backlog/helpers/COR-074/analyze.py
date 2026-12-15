@@ -216,6 +216,28 @@ p5_answers = p5["evaluated"] - p5["no_answer"]
 check("last phase: no address in 100 percent of the answers (rcode NOERROR)", p5_answers > 0 and p5["no_address"] == p5_answers and not p5["rcode_not_noerror"],
       f"{p5['no_address']} of {p5_answers} answers in the settled phase had no address ({p5['evaluated']} queries, {p5['no_answer']} without answer); rcodes {p5_rcodes}")
 
+# ---- queries inside a change's bracket [lo, hi]: excluded above, judged here only for information ----
+band_ok = band_bad = 0
+band_examples = []
+for r in queries:
+    s = r["sent"]
+    rr = r["recv"] if r["recv"] else s + 1.0
+    if phase_of(s) is None or not r["recv"] or not in_band(s, rr):
+        continue
+    touching = [c for c in changes if s <= c["hi"] + EXCLUDE_AFTER and rr >= c["lo"]]
+    k0 = bisect.bisect_right(t1s, min(c["lo"] for c in touching)) - 1
+    k1 = bisect.bisect_right(t1s, max(c["hi"] for c in touching) + 1e-9) - 1
+    old = {ids_ip[p] for p in sig_listed[polls[max(k0, 0)][2]]}
+    new = {ids_ip[p] for p in sig_listed[polls[k1][2]]}
+    got = set(r["addrs"])
+    if (old & new) <= got <= (old | new):
+        band_ok += 1
+    else:
+        band_bad += 1
+        band_examples.append((round(s, 3), sorted(got), sorted(old), sorted(new)))
+check("queries inside a poll bracket (excluded above) are consistent with the state before or after the change", band_bad == 0,
+      f"{band_ok + band_bad} answered queries touch a bracket [lo, hi]; {band_ok} hold every pod listed both before and after the changes whose window holds the query, and only pods listed before or after; {band_bad} do not {band_examples[:3]}", required=False)
+
 # ---- follow-up time of each committed change, per querier -------------------------------------
 by_q = collections.defaultdict(list)
 for r in queries:
@@ -266,12 +288,15 @@ for e in raw["events"]:
     if e["type"] in ("pod.ready", "pod.draining", "pod.stopped") and e["app_id"] == "web":
         ev_rows.append(e)
 cmp_rows = []
+no_event = []
 for c in changes:
     want = "pod.ready" if c["to"] else "pod.draining"
     for e in ev_rows:
-        if e["data"].get("pod_id") == c["pod"] and e["type"] == want:
+        if e["data"].get("pod_id") == c["pod"] and e["type"] == want and c["lo"] - 2.0 <= e["ts"] <= c["hi"] + 2.0:
             cmp_rows.append((c["pod"], want, e["ts"] - c["lo"], c["hi"] - e["ts"], e["recv"] - e["ts"]))
             break
+    else:
+        no_event.append((c["pod"], "listed" if c["to"] else "not listed"))
 with open(os.path.join(OUT, "events-vs-polls.tsv"), "w") as f:
     f.write("pod\tevent\tts_minus_lo_s\thi_minus_ts_s\trecv_minus_ts_s\n")
     for row in cmp_rows:
@@ -279,8 +304,8 @@ with open(os.path.join(OUT, "events-vs-polls.tsv"), "w") as f:
 inside = [r for r in cmp_rows if r[2] >= -0.001 and r[3] >= -0.001]
 check("event timestamps agree with the poll brackets", True,
       f"{len(cmp_rows)} changes have a pod.ready or pod.draining event; {len(inside)} of them have ts inside [lo, hi]; "
-      f"events exist for the ready-to-not-ready toggles: {sum(1 for c in changes if not c['to'])} not-listed changes, "
-      f"{sum(1 for r in cmp_rows if r[1] == 'pod.draining')} with a pod.draining event", required=False)
+      f"{sum(1 for r in cmp_rows if r[1] == 'pod.ready')} pod.ready and {sum(1 for r in cmp_rows if r[1] == 'pod.draining')} pod.draining events matched; "
+      f"changes without an event within 2 s: {no_event} (a readiness failure emits no event)", required=False)
 
 # ---- pods starting, pulling or draining --------------------------------------------------------
 state_polls = collections.Counter()

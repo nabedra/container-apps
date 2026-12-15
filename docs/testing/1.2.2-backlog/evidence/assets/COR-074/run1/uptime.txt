@@ -2,3 +2,4 @@
 run exit 0
  19:57:34 up  4:02,  1 user,  load average: 14.25, 12.13, 10.31
 analyze exit 1
+product-1 analyze exit 1
