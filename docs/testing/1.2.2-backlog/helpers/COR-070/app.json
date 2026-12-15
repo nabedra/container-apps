@@ -1,0 +1,1 @@
+{"resources": [{"kind": "app", "spec": {"id": "addr", "image": "@REGISTRY@/live/busybox:stable", "command": ["sleep", "3600"], "port": null, "scale": 9, "reserved_cpu": 0.1, "reserved_memory": 67108864}}]}
