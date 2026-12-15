@@ -1,0 +1,27 @@
+== negative control memory-text ==
+--- sdk/python/src/nabedra_container_apps/specs.py	2026-12-15 17:55:23.819695183 +0100
++++ /tmp/nca-bl-pycor008.PH5971/src/nabedra_container_apps/specs.py	2026-12-15 17:59:36.360255714 +0100
+@@ -1487,7 +1487,7 @@
+             "id": self.id, "image": self.image.to_dict() if isinstance(self.image, PrivateImage) else self.image,
+             "command": list(self.command) if self.command else None,
+             "env": _values(self.env), "reserved_cpu": self.reserved_cpu, "max_cpu": self.max_cpu,
+-            "reserved_memory": parse_size(self.reserved_memory),
++            "reserved_memory": self.reserved_memory,
+             "max_memory": None if self.max_memory is None else parse_size(self.max_memory),
+             "files": _values(self.files), "stop_timeout": parse_duration_ms(self.stop_timeout),
+             "labels": dict(self.labels), "requires": dict(self.requires), "connects_to": list(self.connects_to),
+sdk 1.2.2 from /tmp/nca-bl-pycor008.PH5971/src/nabedra_container_apps tree sha256 ec527b5e1fe2fd6e96488ce236ff949d42238e0cb1c90d80753743032c6cb4d9
+table: 70 values {'image': 30, 'duration': 14, 'size': 10, 'cpu': 6, 'schedule': 4, 'decimal': 6}
+FAIL A S01: reserved_memory given '512Mi': to_dict has '512Mi' (str), the record demands 536870912
+FAIL A S02: reserved_memory given '0.5Gi': to_dict has '512Mi' (str), the record demands 536870912
+FAIL A S03: reserved_memory given '1G': to_dict has '1000000000' (str), the record demands 1000000000
+FAIL A S04: reserved_memory given '8Gi': to_dict has '8Gi' (str), the record demands 8589934592
+phase A: 66 of 70 values exact in to_dict(), 54 of 54 resources round-trip, failures 4
+phase B: POST /v3/deploy body of 19563 bytes, 54 resources
+FAIL B S01: reserved_memory given '512Mi': the body has '512Mi' (str), the record demands 536870912
+FAIL B S02: reserved_memory given '0.5Gi': the body has '512Mi' (str), the record demands 536870912
+FAIL B S03: reserved_memory given '1G': the body has '1000000000' (str), the record demands 1000000000
+FAIL B S04: reserved_memory given '8Gi': the body has '8Gi' (str), the record demands 8589934592
+phase B: 66 of 70 values exact in the body sent, failures 4
+FAIL: 8 failures (A 4, B 4)
+exit code 1 (must not be 0)
