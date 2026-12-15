@@ -1,0 +1,26 @@
+--- a/daemon/src/v2/wire.rs	2026-12-15 18:23:59.519552431 +0100
++++ b/daemon/src/v2/wire.rs	2026-12-15 18:23:59.523167219 +0100
+@@ -211,7 +211,6 @@
+ 
+ /// §7.1 `App`.
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct App {
+     #[serde(default)]
+     pub connects_to: Vec<String>,
+@@ -239,7 +238,6 @@
+ 
+ /// §7.1 PodSpec, also used by handlers and crons.
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct PodSpec {
+     #[serde(default)]
+     pub requires: Labels,
+@@ -582,7 +580,6 @@
+ 
+ /// §7.3 `Cron`.
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct Cron {
+     #[serde(default)]
+     pub connects_to: Vec<String>,
