@@ -102,3 +102,4 @@ Left out: anything that needs AWS (VVOL-004, COR-326), and hosts this laptop doe
 | EDGE-003 | Init or join on enrolled machine refused | PASS | 1 | [Evidence](evidence/EDGE-003.md). 14 of 14 `init` and `join` attempts on enrolled machines refused, naming the cluster by name and id, nothing changed on 6 machines (fix #170) |
 | COR-072 | Pods reach destinations outside the cluster | PASS | 0 | [Evidence](evidence/COR-072.md). 30 of 30 HTTP and 30 of 30 UDP replies, source always the pod's machine; 0 replies without the masquerade rule |
 | EDGE-018 | Zero pods and back | PASS | 0 | [Evidence](evidence/EDGE-018.md). scale 2 to 0 to 2: containers gone in 32.7 s, CPU and memory released, route 503, then the same slots, machines and volume data |
+| COR-026 | Exit status reports success or failure | PASS | 1 | [Evidence](evidence/COR-026.md). 100 of 100 runs exit as documented with clean output; rejected writes never exit 0 (fix #171) |
