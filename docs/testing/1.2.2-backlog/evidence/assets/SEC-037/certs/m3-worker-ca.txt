@@ -1,0 +1,39 @@
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number:
+            6e:7b:d4:89:ca:6f:76:6e:53:db:5e:a6:b4:43:de:76:af:13:0b:87
+        Signature Algorithm: ecdsa-with-SHA384
+        Issuer: CN=nca cluster CA nca-bl-sec037 workers
+        Validity
+            Not Before: Jan  1 00:00:00 1975 GMT
+            Not After : Jan  1 00:00:00 4096 GMT
+        Subject: CN=nca cluster CA nca-bl-sec037 workers
+        Subject Public Key Info:
+            Public Key Algorithm: id-ecPublicKey
+                Public-Key: (384 bit)
+                pub:
+                    04:23:89:37:3b:22:32:bb:89:b4:2f:ba:ed:ae:be:
+                    ff:6e:18:6b:eb:21:95:31:3b:04:49:e8:06:86:ab:
+                    16:0d:3b:39:49:2c:bf:d5:96:3a:dd:af:b5:dd:e2:
+                    97:29:41:5c:1e:79:38:18:73:90:47:ed:80:10:93:
+                    31:9e:9f:a9:19:c1:c8:57:62:c4:4a:9c:10:2e:1b:
+                    57:3c:22:be:4c:6e:b5:46:79:ee:e2:df:9b:0c:6a:
+                    0e:b8:0e:1c:9e:6e:33
+                ASN1 OID: secp384r1
+                NIST CURVE: P-384
+        X509v3 extensions:
+            X509v3 Key Usage: critical
+                Digital Signature, Certificate Sign, CRL Sign
+            X509v3 Subject Key Identifier: 
+                0E:6F:56:DE:DD:00:BD:39:AF:19:C0:D8:DB:79:06:33:31:BC:86:25
+            X509v3 Basic Constraints: critical
+                CA:TRUE, pathlen:0
+    Signature Algorithm: ecdsa-with-SHA384
+    Signature Value:
+        30:65:02:30:30:9b:97:9f:7a:60:f6:de:94:21:9d:c5:a5:a4:
+        19:3a:91:de:66:0a:35:f0:17:b4:7f:cb:f5:3c:f6:a5:d4:66:
+        d1:2e:e0:cb:75:a5:d7:60:79:f4:75:47:ff:73:e5:be:02:31:
+        00:fb:7f:f8:58:9c:3f:6f:48:df:da:a8:1d:76:08:fd:61:a9:
+        57:fc:c3:28:b9:48:d2:46:09:2d:d0:1c:8f:78:6c:27:b3:f1:
+        15:2f:85:87:55:7f:fd:ae:ad:0f:61:2d:db
