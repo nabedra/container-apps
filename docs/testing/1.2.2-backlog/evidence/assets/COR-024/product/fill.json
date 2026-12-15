@@ -1,0 +1,21 @@
+{
+ "runs_report": [
+  "r-96f5caabf8a728c4",
+  "r-4c1e4b212c22e1bc",
+  "r-672fd901f7b03fdf"
+ ],
+ "machines": [
+  "0000000000000001",
+  "0000000000000002",
+  "0000000000000003",
+  "0000000000000004"
+ ],
+ "revision": 2,
+ "last_event": 36,
+ "head_revision": 2,
+ "certificate": "b3868861f1e6",
+ "deployment_ids": [
+  "d-1",
+  "d-2"
+ ]
+}
