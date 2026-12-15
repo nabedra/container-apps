@@ -1,0 +1,4 @@
+CHECK {"check": "run succeeded", "exit_code": 0, "ok": true, "run_id": "r-feea1866aeb7f792", "state": "succeeded"}
+CHECK {"check": "cron run log is exactly the two values", "expected_sha_first_12": ["596a7b0a1ab7", "5a3a967ab0ed"], "lengths": [64, 64], "line_count": 2, "ok": true, "sha_first_12": ["596a7b0a1ab7", "5a3a967ab0ed"]}
+CHECK {"check": "job report exists", "ok": true}
+RESULT all checks held

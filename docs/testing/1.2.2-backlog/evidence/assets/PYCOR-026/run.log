@@ -1,0 +1,9 @@
+commit d7740f68b6ca05001c0c2a4ecfe1c152c6620819  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)  uptime  18:32:42 up  2:37,  1 user,  load average: 7.94, 5.79, 3.46
+package source sha256 (file list of sha256s): b137e51ea636e29acee67cea7bbcefd2172040a6141833c97a60a8352feb1aa7  -
+== check on the SDK of this clone ==
+sdk 1.2.2 from /home/dev/nca123/t5/sdk/python/src/nabedra_container_apps tree sha256 ec2aedc34ccd45df0453802b7e3eb1da88c95fc76706a19bd204f0be9087a6e1
+table: 985 rows (942 rule rows: 602 invalid, 340 valid; 43 info rows); distinct (class, values) 983; classes App 331, Job 654; rules 28
+endpoint log: 349 requests in all, 348 POST /v3/deploy for 348 valid rows (every invalid row logged 0 requests)
+rows marked 1.2: 1.2:1 3 (3 as expected), 1.2:2 1 (1 as expected), 1.2:3 4 (4 as expected), 1.2:4 19 (19 as expected), 1.2:5 4 (4 as expected), 1.2:6 2 (2 as expected), 1.2:7 2 (2 as expected), 1.2:8 4 (4 as expected), 1.2:9 2 (2 as expected), 1.2:10 1 (1 as expected), 1.2:11 2 (2 as expected)
+PASS: 0 rule rows with another outcome than demanded (942 of 942 rule rows as demanded; info rows 43, 0 not as noted)
+exit code 0

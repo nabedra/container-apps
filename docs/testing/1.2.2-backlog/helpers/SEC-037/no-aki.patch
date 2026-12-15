@@ -1,0 +1,22 @@
+--- a/daemon/src/auth/admin_cert.rs
++++ b/daemon/src/auth/admin_cert.rs
+@@ -171,7 +171,7 @@
+     serial[0] &= 0x7f;
+     params.serial_number = Some(rcgen::SerialNumber::from_slice(&serial));
+     // Strict verifiers (Python 3.13+) require the Authority Key Identifier.
+-    params.use_authority_key_identifier_extension = true;
++    params.use_authority_key_identifier_extension = false;
+     let cert = params.signed_by(&key, &issuer).map_err(rcgen_err)?;
+     Ok(MachineCert {
+         cert_pem: cert.pem(),
+--- a/daemon/src/auth/mod.rs
++++ b/daemon/src/auth/mod.rs
+@@ -527,7 +527,7 @@
+     // Strict verifiers (Python 3.13+ sets VERIFY_X509_STRICT by default) reject a leaf
+     // without it, so the SDK and any `ssl.create_default_context()` client could not
+     // talk to the admin API on port 7400.
+-    params.use_authority_key_identifier_extension = true;
++    params.use_authority_key_identifier_extension = false;
+     Ok(params)
+ }
+ 

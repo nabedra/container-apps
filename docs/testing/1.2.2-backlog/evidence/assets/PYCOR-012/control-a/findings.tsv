@@ -1,0 +1,2 @@
+n	kind	subject	document	code
+1	missing method	WebhookCollection.test	docs/api/v3.md:34 `| Webhook | Use `id`, `url` and `events` with optional signing key reference and explicit `; plans/1.2.0/cluster.md:127 `- `machines.get(id)` returns `state` and `resources`. Keep live `metrics` and `pods`. Drop`; (superseded) plans/1.1.0/cluster/webhooks.md:46 `webhooks.test(name: str) -> CheckResult` [amended: the identifier is `id`; the 1.1.0 parameter `name` is superseded (the later sources name the declaration field, the amendment applies it to the parameter that carries it).]	absent
