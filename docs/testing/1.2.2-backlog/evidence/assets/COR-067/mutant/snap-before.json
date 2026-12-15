@@ -1,0 +1,187 @@
+{
+ "m1": {
+  "A": {
+   "id": "695ccb74cf60734b3ad5e67f532716fcf7060987a2cdfaa504f6402bb2cce2d8",
+   "name": "nca-lookalike-main-0-g1",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:38:05.094687945Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 1122,
+   "policy": "no",
+   "nets": {
+    "bridge": "10.210.0.2"
+   }
+  },
+  "B": {
+   "id": "38599e092160d6f1fe60217010b0c585d1294494e497322bc8f4d125c4702824",
+   "name": "nca-bl-own-always",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:38:05.470744983Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 1188,
+   "policy": "always",
+   "nets": {
+    "bridge": "10.210.0.3"
+   }
+  },
+  "C": {
+   "missing": true,
+   "error": "Error: No such object: nca-bl-own-exited"
+  },
+  "D": {
+   "id": "0e797ca8b7f14a99eaee22bc679971c499af5dc9f617245828edc888304c6dc6",
+   "name": "nca-bl-own-onnet",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:38:06.406573121Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 1356,
+   "policy": "no",
+   "nets": {
+    "bridge": "10.210.0.4",
+    "nca": "100.64.0.250"
+   }
+  }
+ },
+ "m2": {
+  "A": {
+   "missing": true,
+   "error": "Error: No such object: nca-lookalike-main-0-g1"
+  },
+  "B": {
+   "id": "cfed3cbd867db94cdbc79b4d22f4cafa520ffaf5f87b14576c5883ff2535215c",
+   "name": "nca-bl-own-always",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:38:09.096119412Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 1249,
+   "policy": "always",
+   "nets": {
+    "bridge": "10.210.0.2"
+   }
+  },
+  "C": {
+   "missing": true,
+   "error": "Error: No such object: nca-bl-own-exited"
+  },
+  "D": {
+   "missing": true,
+   "error": "Error: No such object: nca-bl-own-onnet"
+  }
+ },
+ "m3": {
+  "A": {
+   "id": "cbfa24c6baaed0b9ccd67d85ab8869d6589aa65efc27d468aab2e9e44f86cf1d",
+   "name": "nca-lookalike-main-0-g1",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:38:19.446031841Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 734,
+   "policy": "no",
+   "nets": {
+    "bridge": "10.210.0.2"
+   }
+  },
+  "B": {
+   "id": "694f98c456d7dee80184f1763f3ce31042a1904796040b7bd6cde074b9f35160",
+   "name": "nca-bl-own-always",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:38:19.990836762Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 801,
+   "policy": "always",
+   "nets": {
+    "bridge": "10.210.0.3"
+   }
+  },
+  "C": {
+   "missing": true,
+   "error": "Error: No such object: nca-bl-own-exited"
+  },
+  "D": {
+   "id": "70b6844be5f15536f3151856e28c8f9e956dc143d041844113a56781239e228e",
+   "name": "nca-bl-own-onnet",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:38:21.295361459Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 966,
+   "policy": "no",
+   "nets": {
+    "bridge": "10.210.0.4",
+    "nca": "100.64.2.250"
+   }
+  }
+ },
+ "m4": {
+  "A": {
+   "id": "39557fdb859e560f543dc2ca3a9cc37422f50d8da694bb475c071615f80e1979",
+   "name": "nca-lookalike-main-0-g1",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:38:21.949265501Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 763,
+   "policy": "no",
+   "nets": {
+    "bridge": "10.210.0.2"
+   }
+  },
+  "B": {
+   "id": "558570e9137d3ed113b5331251fb92df4675321f89475c5cce6defd5f41d1f9a",
+   "name": "nca-bl-own-always",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:38:22.404339319Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 830,
+   "policy": "always",
+   "nets": {
+    "bridge": "10.210.0.3"
+   }
+  },
+  "C": {
+   "missing": true,
+   "error": "Error: No such object: nca-bl-own-exited"
+  },
+  "D": {
+   "id": "42d57ab76c4551cfeb30040b884a6c3c6e01849134f5677217f3a0323a9bb82b",
+   "name": "nca-bl-own-onnet",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:38:23.623626512Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 996,
+   "policy": "no",
+   "nets": {
+    "bridge": "10.210.0.4",
+    "nca": "100.64.3.250"
+   }
+  }
+ }
+}

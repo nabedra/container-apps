@@ -1,0 +1,22 @@
+--- a/daemon/src/docker.rs
++++ b/daemon/src/docker.rs
+@@ -1410,9 +1410,6 @@
+                 .get("Labels")
+                 .and_then(|l| serde_json::from_value(l.clone()).ok())
+                 .unwrap_or_default();
+-            if !labels.keys().any(|k| k.starts_with("nca.")) {
+-                continue;
+-            }
+             let name = c
+                 .get("Names")
+                 .and_then(|n| n.get(0))
+--- a/daemon/src/machine/reconciler.rs
++++ b/daemon/src/machine/reconciler.rs
+@@ -303,7 +303,6 @@
+     //    A container its stop gate holds (decision 55) waits for the gate.
+     let mut ordered: Vec<&ContainerStatus> = observed
+         .iter()
+-        .filter(|c| c.labels.contains_key(labels::ALLOC))
+         .filter(|c| c.labels.get(labels::OP).map(String::as_str) != Some("proxy"))
+         .filter(|c| !memory.stopping.contains(&c.id))
+         .filter(|c| {
