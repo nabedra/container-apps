@@ -279,8 +279,9 @@ fn registry_refusal(message: &str) -> bool {
     REFUSALS.iter().any(|r| lower.contains(r))
 }
 
-/// The daemon's words for a registry that refused access to `image`, with what to do:
-/// declare a login when none was given, check it when one was. Never Docker's text, which is
+/// The daemon's words for a registry that refused access to `image`, with what to do: check
+/// the name (Docker Hub refuses one that does not exist the same way) or declare a login when
+/// none was given, check the login when one was. Never Docker's text, which is
 /// the registry's, and never a credential.
 pub(crate) fn registry_refused(image: &str, login: bool) -> String {
     if login {
@@ -291,7 +292,7 @@ pub(crate) fn registry_refused(image: &str, login: bool) -> String {
     } else {
         format!(
             "the registry refused access to image {image:?}, which was given no credentials: \
-             declare the registry login in the image's credentials"
+             check the image's name, or declare the registry login in its credentials"
         )
     }
 }
