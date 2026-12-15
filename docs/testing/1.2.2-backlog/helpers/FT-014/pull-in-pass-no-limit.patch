@@ -1,0 +1,39 @@
+--- a/daemon/src/docker.rs
++++ b/daemon/src/docker.rs
+@@ -30,9 +30,9 @@
+ /// Upper bound of a plain API call.
+ const CALL_TIMEOUT: Duration = Duration::from_secs(60);
+ /// Upper bound of an image pull.
+-const PULL_TIMEOUT: Duration = Duration::from_secs(30 * 60);
++const PULL_TIMEOUT: Duration = Duration::from_secs(365 * 24 * 3600);
+ /// Maximum time between substantive updates in the Docker pull stream.
+-const PULL_IDLE_TIMEOUT: Duration = Duration::from_secs(5 * 60);
++const PULL_IDLE_TIMEOUT: Duration = Duration::from_secs(365 * 24 * 3600);
+ /// Upper bound of a non-interactive exec (hooks and probes pass their own, shorter).
+ const EXEC_TIMEOUT: Duration = Duration::from_secs(10 * 60);
+ /// Captured output of an exec, per stream.
+--- a/daemon/src/machine/reconciler.rs
++++ b/daemon/src/machine/reconciler.rs
+@@ -1623,15 +1623,17 @@
+                                     a.record.state == AllocationState::Active
+                                         && pinned_image(a) == image
+                                 }) {
+-                                    if let Err(e) =
+-                                        pulls.request(ctx, memory, alloc, &key, image).await
+-                                    {
+-                                        start_failed(
++                                    // Mutant: the pull runs inside the pass, with no time limit.
++                                    match ctx.runtime.pull(&image, None).await {
++                                        Ok(_) => {
++                                            memory.prepared.insert(key.clone(), image.clone());
++                                        }
++                                        Err(e) => start_failed(
+                                             ctx,
+                                             memory,
+                                             &key,
+                                             format!("pull failed: {}", e.message),
+-                                        );
++                                        ),
+                                     }
+                                 }
+                             }

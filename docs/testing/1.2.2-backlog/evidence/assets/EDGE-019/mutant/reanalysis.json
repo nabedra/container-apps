@@ -1,0 +1,165 @@
+[
+ {
+  "check": "RECORD: no container of infra in any state on any machine within 120 s of the removal",
+  "ok": false,
+  "required": true,
+  "gone_at_s": null,
+  "per_machine": {
+   "m1": {
+    "samples_total": 361,
+    "samples_after_removal": 338,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 1.07
+   },
+   "m2": {
+    "samples_total": 362,
+    "samples_after_removal": 340,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 1.02
+   },
+   "m3": {
+    "samples_total": 362,
+    "samples_after_removal": 340,
+    "listed_infra_before_removal": true,
+    "samples_listing_infra_after_removal": 207,
+    "last_listed_start_s": 179.58,
+    "first_absent_end_s": null,
+    "max_sample_gap_s": 1.03
+   },
+   "m4": {
+    "samples_total": 361,
+    "samples_after_removal": 339,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 1.01
+   },
+   "m5": {
+    "samples_total": 362,
+    "samples_after_removal": 341,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 1.0
+   },
+   "m6": {
+    "samples_total": 361,
+    "samples_after_removal": 340,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 1.07
+   }
+  }
+ },
+ {
+  "check": "RECORD: no new container for infra in the 180 s after the removal (samples of every machine, docker create events)",
+  "ok": true,
+  "required": true,
+  "new_in_samples": 0,
+  "new_create_events": 0,
+  "old_ids": [
+   "d629a7dccf52"
+  ]
+ },
+ {
+  "check": "RECORD: m5's machine.joined event was committed inside the window (after the removal)",
+  "ok": true,
+  "required": true,
+  "event": {
+   "id": 20,
+   "timestamp": 1797368315882
+  }
+ },
+ {
+  "check": "web keeps its containers: same ids, StartedAt, restarts and state at every snapshot; running in every sample",
+  "ok": true,
+  "required": true,
+  "snapshots": [
+   "before_removal",
+   "end",
+   "start",
+   "window_end"
+  ],
+  "per_container": {
+   "149a1affe0cb": {
+    "machine": "m1",
+    "samples": 361,
+    "samples_not_running": 0
+   },
+   "ad85c595b620": {
+    "machine": "m2",
+    "samples": 362,
+    "samples_not_running": 0
+   }
+  }
+ },
+ {
+  "samplers": {
+   "m1": {
+    "samples_total": 361,
+    "samples_after_removal": 338,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 1.07
+   },
+   "m2": {
+    "samples_total": 362,
+    "samples_after_removal": 340,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 1.02
+   },
+   "m3": {
+    "samples_total": 362,
+    "samples_after_removal": 340,
+    "listed_infra_before_removal": true,
+    "samples_listing_infra_after_removal": 207,
+    "last_listed_start_s": 179.58,
+    "first_absent_end_s": null,
+    "max_sample_gap_s": 1.03
+   },
+   "m4": {
+    "samples_total": 361,
+    "samples_after_removal": 339,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 1.01
+   },
+   "m5": {
+    "samples_total": 362,
+    "samples_after_removal": 341,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 1.0
+   },
+   "m6": {
+    "samples_total": 361,
+    "samples_after_removal": 340,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 1.07
+   }
+  },
+  "old_container_events": []
+ }
+]

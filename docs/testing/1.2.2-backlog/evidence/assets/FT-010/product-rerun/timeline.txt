@@ -1,0 +1,5 @@
+== ft010: first sample with a pod at 20:36:03.560000
+  pod  t+    0.0s  state=failed    ready=False message=pull failed: docker: 404 manifest for 172.31.240.29:5000/live/ft010@sha256:70a21345b7e73254a5cbf818deab494d52e
+  pod  t+  315.0s  state=ready     ready=True  message=
+  dep  t+    4.0s  deployment=rolling_out app=rolling_out ready_pods=0 message=pod ft010:0:50: pull failed: docker: 404 manifest for 172.31.240.29:5000/live/ft010@sha256:70a21345b
+  dep  t+  319.0s  deployment=ready       app=ready ready_pods=1 message=

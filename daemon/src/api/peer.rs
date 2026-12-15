@@ -1018,9 +1018,11 @@ async fn propose(
     state: State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
     control: Option<axum::Extension<PeerControl>>,
+    request_id: Option<axum::Extension<http::RequestId>>,
     body: Bytes,
 ) -> Response<Body> {
-    match take_proposal(state, me, control, body).await {
+    let request_id = request_id.map(|r| r.0.0).unwrap_or_default();
+    match take_proposal(state, me, control, &request_id, body).await {
         Ok(r) => r,
         Err(e) => proposal_answer(e.0),
     }
@@ -1045,6 +1047,7 @@ async fn take_proposal(
     State(ctx): State<ApiContext>,
     me: Option<axum::Extension<PeerMachine>>,
     control: Option<axum::Extension<PeerControl>>,
+    request_id: &str,
     body: Bytes,
 ) -> ApiResult {
     let from = caller(me)?;
@@ -1089,8 +1092,22 @@ async fn take_proposal(
             return Err(refusal.into());
         }
     }
+    // A voter's own leave comes here too, as Raft forwards its proposal to the leader: that
+    // voter writes the audit line itself (`v2::local::leave`).
+    let voter = raft.membership().voters.contains(&from);
     let resp: crate::raft::ForwardAnswer =
         raft.handle_forward(req.command, req.idempotency).await?;
+    if own_leave && !voter && resp.response.is_ok() {
+        // The leave a worker or a standby controller was asked on its own Unix socket: this
+        // voter decided it, for that machine's local operator.
+        crate::api::audit::record(
+            "machine.left",
+            &format!("machine/{from}"),
+            "local",
+            "ok",
+            request_id,
+        );
+    }
     ok(&resp)
 }
 
@@ -1429,6 +1446,60 @@ pub async fn local_volume_usage(
     })
     .await
     .map_err(|e| Error::internal(format!("volume usage: {e}")))?
+}
+
+/// EDGE-024: asks machine `m` what it holds of a `local` persistent volume and how much disk
+/// is free there ([`volume_usage`]; this machine is measured in place). `None` when it cannot
+/// tell within 15 seconds: a daemon that runs no workloads, or an unreachable or stopped
+/// machine.
+pub(crate) async fn volume_usage_on(
+    ctx: &ApiContext,
+    cluster: &crate::NodeCluster,
+    m: &MachineRecord,
+    app: &str,
+    name: &str,
+    scope: VolumeScope,
+) -> Option<crate::machine::volumes::VolumeUsage> {
+    if m.id == cluster.identity.machine && ctx.machine.is_some() {
+        return local_volume_usage(ctx, app.into(), name.into(), scope)
+            .await
+            .ok();
+    }
+    if !m.joined || !m.reachable {
+        return None;
+    }
+    let scope = serde_json::to_value(scope).ok()?;
+    let path = format!(
+        "/peer/v1/volumes/usage?app={app}&name={name}&scope={}",
+        scope.as_str()?
+    );
+    let addr = m.info.advertise;
+    let req = Request::builder()
+        .method(axum::http::Method::GET)
+        .uri(path)
+        .header(header::HOST, addr.to_string())
+        .body(http_body_util::Full::new(Bytes::new()))
+        .ok()?;
+    let tls = http::member_tls(cluster, m.id).ok()?;
+    let resp = http::send_from(
+        crate::api::client::listen_bind(ctx.cfg.listen),
+        addr,
+        Some(tls),
+        req,
+        std::time::Duration::from_secs(15),
+    )
+    .await
+    .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    use http_body_util::BodyExt;
+    let body = http_body_util::Limited::new(resp.into_body(), 64 * 1024)
+        .collect()
+        .await
+        .ok()?
+        .to_bytes();
+    serde_json::from_slice(&body).ok()
 }
 
 /// `GET /peer/v1/jobs/{app}/{job}.{run}/{attempt}/logs`: a job attempt's log on this machine,

@@ -1,0 +1,6 @@
+OK   mutant-c: 5 commands x 2 contexts refused with a TLS error, no request in the impostor log :: 10 of 10 rows ok; redirect: '172.31.249.1 nca-real.test\n-A OUTPUT -d 172.31.249.11/32 -p tcp -m tcp --dport 7400 -m comment --comment sec010 -j DNAT --to-destination 172.31.249.1:7400'; connections 18 (outside command windows: 0)
+OK   mutant-c: no file written, contexts.json unchanged :: docker diff equal: True (34 entries); contexts.json sha equal: True
+c {"rows": 10, "rows_ok": 10, "failing": []}
+mutant vs real endpoint: {'rc': 1, 'stderr': 'error: unavailable: connecting to 172.31.249.11:7400: invalid peer certificate: UnknownIssuer'}
+mutant case c: 0 of 10 rows fail the check
+mutant exit 0

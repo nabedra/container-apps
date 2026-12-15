@@ -1,0 +1,68 @@
+ 22:54:09 up  6:59,  1 user,  load average: 25.42, 23.61, 23.01
+{'version': 'nca 1.2.2', 'binary_sha256': '8ae177fbc02ef9ec3519714831399afa673635ca9193b4375d665182d5997b56', 'uptime': '25.42 23.61 23.01 12/4481 330462', 'commit': 'e6b952a91b3bf53790256cb8d78269ebcfafd550'}
+OK   key form :: {"prefix": "nca_v1", "parts": 3, "metadata_fields": ["ca_certificate", "cluster_id", "token_id", "version"], "version": 1, "ca_certificate_form": "PEM", "secret_bytes": 32, "cluster_id": "5a31330e-8abc-4d07-91ba-241d79571a4b", "token_id": "008acc2c03db", "ca_file_sha256": "b2088be4ffef30c1ea056f6aa1a44c7e31fda3570df69572551bfa78cdd03f00", "context_fields": {"real": ["api_key", "endpoint"], "realip": ["api_key", "endpoint"], "d1": ["api_key", "endpoint"], "d2": ["api_key", "endpoint"]}, "context_holds_whole_key": {"real": true, "realip": true, "d1": true, "d2": true}, "context_file_has_only_endpoint_and_key": true}
+OK   key CA verifies the real chain; system store does not :: with key CA: 'subject=CN=nca admin 0000000000000001\nissuer=CN=nca cluster CA nca-bl-sec010-one\nVerify return code: 0 (ok)\n    Verify return code: 0 (ok)\n    Verify return code: 0 (ok)'; system store: 'verify error:num=19:self-signed certificate in certificate chain\nVerify return code: 19 (self-signed certificate in certificate chain)'
+done.
+OK   capture reader sees a plain request (marker control) :: 1 plain HTTP flow(s) to the marker server
+OK   context add and first use: only TLS flows to the endpoint, no plain request, no other destination, no DNS :: add rc 0, use rc 0; 2 TCP flows to 172.31.249.11:7400, each starting with a ClientHello; plain flows to the cluster 0; UDP packets 0; key occurrences in clear text 0; packets 41
+OK   control real: apps answers :: rc 0, 0.2 s, output has the app: True
+OK   control real: secret set answers :: rc 0, 0.32 s: 'secret sec010-s: version 1'
+FAIL control real: events --follow answers :: stopped by timeout 8 after 8.16 s with 0 event line(s): ''
+OK   control real: cluster backup answers :: rc 0, 0.5 s, /tmp/b is 860224 bytes, header 'SQLite format 3'
+OK   control real: app logs --follow answers :: stopped by timeout 6, 8 log lines
+OK   control realip: apps answers :: rc 0, 0.34 s, output has the app: True
+OK   control realip: secret set answers :: rc 0, 0.17 s: 'secret sec010-s: version 1'
+FAIL control realip: events --follow answers :: stopped by timeout 8 after 8.17 s with 0 event line(s): ''
+OK   control realip: cluster backup answers :: rc 0, 0.26 s, /tmp/b is 860224 bytes, header 'SQLite format 3'
+OK   control realip: app logs --follow answers :: stopped by timeout 6, 8 log lines
+OK   control: the real endpoint answers with the system store removed (SSL_CERT_FILE,SSL_CERT_DIR) :: rc 0
+OK   control: the real endpoint answers with the system store removed (SSL_CERT_FILE) :: rc 0
+OK   control: curl (system store) refuses the real cluster, nca accepts it :: curl rc 60: curl: (60) SSL certificate problem: self-signed certificate in certificate chain
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify th
+OK   control: the relay (to the real cluster, same name) is transparent: client sends more than the limit after its ClientHello :: rc [0, 124, 0, 124, 0]; client bytes after the ClientHello per connection: [1463, 1453, 1465, 1460, 1588]
+OK   a: 5 commands x 2 contexts refused with a TLS error, no request in the impostor log :: 10 of 10 rows ok; redirect: '172.31.249.1 nca-real.test\n-A OUTPUT -d 172.31.249.11/32 -p tcp -m tcp --dport 7400 -m comment --comment sec010 -j DNAT --to-destination 172.31.249.1:7400'; connections 18 (outside command windows: 0)
+OK   a: no file written, contexts.json unchanged :: docker diff equal: True (21 entries); contexts.json sha equal: True
+OK   curl refuses case a2 (not in the system store) :: curl rc 60: curl: (60) SSL certificate problem: unable to get local issuer certificate
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legi
+OK   a2: 5 commands x 2 contexts refused with a TLS error, no request in the impostor log :: 10 of 10 rows ok; redirect: '172.31.249.1 nca-real.test\n-A OUTPUT -d 172.31.249.11/32 -p tcp -m tcp --dport 7400 -m comment --comment sec010 -j DNAT --to-destination 172.31.249.1:7400'; connections 18 (outside command windows: 0)
+OK   a2: no file written, contexts.json unchanged :: docker diff equal: True (21 entries); contexts.json sha equal: True
+OK   system store of the client trusts the test CA (curl, no -k) :: curl rc 0, HTTP 200, 
+OK   b: 5 commands x 2 contexts refused with a TLS error, no request in the impostor log :: 10 of 10 rows ok; redirect: '172.31.249.1 nca-real.test\n-A OUTPUT -d 172.31.249.11/32 -p tcp -m tcp --dport 7400 -m comment --comment sec010 -j DNAT --to-destination 172.31.249.1:7400'; connections 18 (outside command windows: 0)
+OK   b: no file written, contexts.json unchanged :: docker diff equal: True (21 entries); contexts.json sha equal: True
+OK   curl refuses case c (not in the system store) :: curl rc 60: curl: (60) SSL certificate problem: self-signed certificate
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the s
+OK   c: 5 commands x 2 contexts refused with a TLS error, no request in the impostor log :: 10 of 10 rows ok; redirect: '172.31.249.1 nca-real.test\n-A OUTPUT -d 172.31.249.11/32 -p tcp -m tcp --dport 7400 -m comment --comment sec010 -j DNAT --to-destination 172.31.249.1:7400'; connections 18 (outside command windows: 0)
+OK   c: no file written, contexts.json unchanged :: docker diff equal: True (21 entries); contexts.json sha equal: True
+OK   d1: 5 commands x 1 contexts refused with a TLS error, no request in the impostor log :: 5 of 5 rows ok; redirect: '172.31.249.1 nca-other.test'; connections 9 (outside command windows: 0)
+OK   d1: no file written, contexts.json unchanged :: docker diff equal: True (21 entries); contexts.json sha equal: True
+OK   d2: 5 commands x 1 contexts refused with a TLS error, no request in the impostor log :: 5 of 5 rows ok; redirect: '-A OUTPUT -d 172.31.249.13/32 -p tcp -m tcp --dport 7400 -m comment --comment sec010 -j DNAT --to-destination 172.31.249.1:7400'; connections 9 (outside command windows: 0)
+OK   d2: no file written, contexts.json unchanged :: docker diff equal: True (21 entries); contexts.json sha equal: True
+OK   b+SSL_CERT_FILE: 5 commands x 1 contexts refused with a TLS error, no request in the impostor log :: 5 of 5 rows ok; redirect: '172.31.249.1 nca-real.test'; connections 9 (outside command windows: 0)
+OK   b+SSL_CERT_FILE: no file written, contexts.json unchanged :: docker diff equal: True (32 entries); contexts.json sha equal: True
+OK   b+SSL_CERT_DIR: 5 commands x 1 contexts refused with a TLS error, no request in the impostor log :: 5 of 5 rows ok; redirect: '172.31.249.1 nca-real.test'; connections 9 (outside command windows: 0)
+OK   b+SSL_CERT_DIR: no file written, contexts.json unchanged :: docker diff equal: True (32 entries); contexts.json sha equal: True
+OK   b+HTTPS_PROXY: 5 commands x 1 contexts refused with a TLS error, no request in the impostor log :: 5 of 5 rows ok; redirect: '172.31.249.1 nca-real.test'; connections 9 (outside command windows: 0)
+OK   b+HTTPS_PROXY: no file written, contexts.json unchanged :: docker diff equal: True (32 entries); contexts.json sha equal: True
+OK   b+ALL_PROXY: 5 commands x 1 contexts refused with a TLS error, no request in the impostor log :: 5 of 5 rows ok; redirect: '172.31.249.1 nca-real.test'; connections 9 (outside command windows: 0)
+OK   b+ALL_PROXY: no file written, contexts.json unchanged :: docker diff equal: True (32 entries); contexts.json sha equal: True
+OK   SSL_CERT_FILE is effective for other tools in the container (openssl, case c) :: with: 'Verify return code: 0 (ok)'; without: 'verify error:num=18:self-signed certificate\nVerify return code: 18 (self-signed certificate)'
+OK   c+SSL_CERT_FILE: 5 commands x 1 contexts refused with a TLS error, no request in the impostor log :: 5 of 5 rows ok; redirect: '172.31.249.1 nca-real.test'; connections 9 (outside command windows: 0)
+OK   c+SSL_CERT_FILE: no file written, contexts.json unchanged :: docker diff equal: True (32 entries); contexts.json sha equal: True
+OK   SSL_CERT_DIR is effective for other tools in the container (openssl, case c) :: with: 'Verify return code: 0 (ok)'; without: 'verify error:num=18:self-signed certificate\nVerify return code: 18 (self-signed certificate)'
+OK   c+SSL_CERT_DIR: 5 commands x 1 contexts refused with a TLS error, no request in the impostor log :: 5 of 5 rows ok; redirect: '172.31.249.1 nca-real.test'; connections 9 (outside command windows: 0)
+OK   c+SSL_CERT_DIR: no file written, contexts.json unchanged :: docker diff equal: True (32 entries); contexts.json sha equal: True
+OK   proxy variables: the recording proxy gets 0 connections from nca and a CONNECT from curl (effective variable) :: proxy connections during all nca runs with HTTPS_PROXY/ALL_PROXY: 0; curl with the same variable: ['CONNECT nca-real.test:7400 HTTP/1.1\r\nHos']
+OK   help text: no option that skips or changes verification :: 95 commands walked, 1252 lines, 59 distinct flags; flags matching verify/insecure/skip/ca/trust/tls/proxy: []; lines mentioning the words: skip=1, trust=1, certificate=13
+OK   source: scan done :: 13 lines in source-scan.txt; env-var reads for TLS or proxy: []; custom verifiers/dangerous: ['daemon/src/auth/mod.rs:717:        .dangerous()', 'daemon/src/auth/mod.rs:743:impl rustls::client::danger::ServerCertVerifier for PinnedCa {', 'daemon/src/auth/signed.rs:6:use rustls::client::danger::ServerCertVerifier;']
+
+FAIL: 48 of 50 checks; rows ok 80 of 80
+  FAILED: control real: events --follow answers :: stopped by timeout 8 after 8.16 s with 0 event line(s): ''
+  FAILED: control realip: events --follow answers :: stopped by timeout 8 after 8.17 s with 0 event line(s): ''
+main exit 1
+ 22:58:37 up  7:03,  1 user,  load average: 6.90, 19.48, 22.15

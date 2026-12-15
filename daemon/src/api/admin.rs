@@ -2250,59 +2250,6 @@ fn resize_fits(v: &Voter<'_>, app: &str, name: &str, size: u64) -> crate::Result
     Ok(())
 }
 
-/// EDGE-024: asks machine `m` what it holds of a `local` persistent volume and how much disk
-/// is free there. `None` when it cannot tell: an older daemon (no such route), a daemon that
-/// runs no workloads, or an unreachable machine.
-async fn measure_volume(
-    ctx: &ApiContext,
-    v: &Voter<'_>,
-    m: &MachineRecord,
-    app: &str,
-    name: &str,
-    scope: VolumeScope,
-) -> Option<crate::machine::volumes::VolumeUsage> {
-    if m.id == v.cluster.identity.machine && ctx.machine.is_some() {
-        return super::peer::local_volume_usage(ctx, app.into(), name.into(), scope)
-            .await
-            .ok();
-    }
-    if !m.joined || !m.reachable {
-        return None;
-    }
-    let scope = serde_json::to_value(scope).ok()?;
-    let path = format!(
-        "/peer/v1/volumes/usage?app={app}&name={name}&scope={}",
-        scope.as_str()?
-    );
-    let addr = m.info.advertise;
-    let req = Request::builder()
-        .method(Method::GET)
-        .uri(path)
-        .header(header::HOST, addr.to_string())
-        .body(http_body_util::Full::new(Bytes::new()))
-        .ok()?;
-    let tls = http::member_tls(v.cluster, m.id).ok()?;
-    let resp = http::send_from(
-        crate::api::client::listen_bind(ctx.cfg.listen),
-        addr,
-        Some(tls),
-        req,
-        std::time::Duration::from_secs(15),
-    )
-    .await
-    .ok()?;
-    if !resp.status().is_success() {
-        return None;
-    }
-    use http_body_util::BodyExt;
-    let body = http_body_util::Limited::new(resp.into_body(), 64 * 1024)
-        .collect()
-        .await
-        .ok()?
-        .to_bytes();
-    serde_json::from_slice(&body).ok()
-}
-
 /// EDGE-024: a resize of a `local` persistent volume is refused with `conflict` when the size
 /// is below the bytes a copy already holds, or when the copies on a machine would need more
 /// than that machine's current free disk. Each machine is asked at the time of the request:
@@ -2336,7 +2283,14 @@ async fn volume_fits(
     for chunk in candidates.chunks(32) {
         let mut asks = Vec::with_capacity(chunk.len());
         for m in chunk {
-            asks.push(measure_volume(ctx, v, m, app, name, volume.scope));
+            asks.push(super::peer::volume_usage_on(
+                ctx,
+                v.cluster,
+                m,
+                app,
+                name,
+                volume.scope,
+            ));
         }
         let answers = futures_util::future::join_all(asks).await;
         measured.extend(chunk.iter().zip(answers));
@@ -3637,11 +3591,8 @@ fn leader_at(c: &crate::NodeCluster, addr: std::net::SocketAddr) -> Option<Machi
 
 async fn local_init(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     if let Some(c) = &ctx.cluster {
-        return Err(Error::conflict(format!(
-            "this machine already belongs to {}; nca init does not start another cluster here",
-            crate::api::v2::local::enrolled_cluster(c)
-        ))
-        .into());
+        use crate::api::v2::local::{enrolled_cluster, init_refused};
+        return Err(init_refused(&enrolled_cluster(c)).into());
     }
     let enrol = ctx
         .enrol
@@ -3653,11 +3604,8 @@ async fn local_init(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
 
 async fn local_join(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     if let Some(c) = &ctx.cluster {
-        return Err(Error::conflict(format!(
-            "this machine is already enrolled in {}",
-            crate::api::v2::local::enrolled_cluster(c)
-        ))
-        .into());
+        use crate::api::v2::local::{enrolled_cluster, join_refused};
+        return Err(join_refused(&enrolled_cluster(c)).into());
     }
     let enrol = ctx
         .enrol

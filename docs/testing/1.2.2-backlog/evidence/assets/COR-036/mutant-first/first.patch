@@ -1,0 +1,10 @@
+--- a/daemon/src/reconciler/mod.rs	2026-12-15 20:24:56.739780900 +0100
++++ b/daemon/src/reconciler/mod.rs	2026-12-15 20:24:56.757991315 +0100
+@@ -116,6 +116,7 @@
+                 // drain that ended mid-move leaves two kept copies of it, and one goes.
+                 rollout::retire_outdated(&model, rows, r, g, ready, inputs, now)
+                     || rollout::retire_duplicate(&model, rows, r)
++                    || true
+             } else if let (true, Some(g)) = (outdated, current) {
+                 // In place, one at a time: no other ordinal of the pod is in transition.
+                 rollout::plan_stateful_update(&mut in_place_busy, instance, g, inputs)
