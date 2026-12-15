@@ -4,18 +4,20 @@
 //! forwarded as raw packets to the host resolver). `<app>.internal` answers the app's ready
 //! pods (1.1.0: no per-pod names).
 //!
-//! Only names under `.internal` are answered here: A records from the table, `NXDOMAIN` for
-//! an unknown name, an empty `NOERROR` for another record type of a known name. Every other
-//! query is relayed unchanged to the host resolvers. A malformed packet is answered
+//! Only names under `.internal` are answered here: A records from the table, an empty
+//! `NOERROR` for another record type of a known name. Every other query is relayed unchanged
+//! to the host resolvers, whose answer the client gets. A malformed packet is answered
 //! `FORMERR` when its header is readable and dropped otherwise; nothing here panics on
 //! input. Forwarding is bounded by a semaphore; local answers need no permit.
 //!
-//! A pod of this machine (found by the source address of its query) resolves only its own
-//! app's names and those of the apps its workload has a connection to
-//! ([`crate::net::name_grants`], the same set the packet filter opens). Such a name with no
-//! endpoint is an empty `NOERROR`; any other `.internal` name is `NXDOMAIN` for it, as an
-//! unknown name is. A query from any other address (the host) is answered from the whole
-//! table.
+//! For a pod of this machine (found by the source address of its query) the known names are
+//! those of its own app and of the apps its workload has a connection to
+//! ([`crate::net::name_grants`], the same set the packet filter opens): `<app>.internal` is
+//! answered here even with no endpoint (no address, never forwarded), and
+//! `<slot>.<app>.internal` of a slot the app does not have is `NXDOMAIN` here. Every other
+//! `.internal` name a pod asks for is forwarded. For any other address (the host) the known
+//! names are the whole table. The host resolvers never include the gateway itself, so a
+//! forwarded query does not come back here.
 //!
 //! An answer over UDP fits the client's EDNS buffer size (512 bytes without EDNS, at most
 //! [`EDNS_PAYLOAD`] bytes); one that does not fit carries as many addresses as fit and the
@@ -329,6 +331,32 @@ impl Server {
         if !in_zone(&q.name) {
             return None;
         }
+        // The watch's lock is held for the clone of an `Arc` only.
+        let state = self.state.borrow().clone();
+        let found = state.table.records.get(&q.name);
+        let grants = match peer {
+            IpAddr::V4(ip) => state.askers.by_ip.get(&ip),
+            IpAddr::V6(ip) => ip
+                .to_ipv4_mapped()
+                .and_then(|ip| state.askers.by_ip.get(&ip)),
+        };
+        // `None`: not answered here, forwarded unchanged like any other name.
+        let found = match grants {
+            // Not a pod of this machine: the names of the table.
+            None => found.map(Some),
+            Some(names) => match name_app(&q.name) {
+                Some((app, bare)) if names.contains(app) => match found {
+                    Some(ips) => Some(Some(ips)),
+                    // The pod's own app or one it connects to, with no endpoint (yet):
+                    // the name exists, with no address.
+                    None if bare => Some(Some(&NO_ADDRESS)),
+                    // A slot the granted app does not have.
+                    None => Some(None),
+                },
+                _ => None,
+            },
+        };
+        let found = found?;
         if h.opcode != 0 {
             return Some(Some(error_reply(query, &h, RCODE_NOTIMP)));
         }
@@ -339,29 +367,6 @@ impl Server {
             (true, Some(size)) => usize::from(size.clamp(UDP_LIMIT as u16, EDNS_PAYLOAD)),
         };
         let edns = edns.is_some();
-        // The watch's lock is held for the clone of an `Arc` only.
-        let state = self.state.borrow().clone();
-        let found = state.table.records.get(&q.name);
-        let grants = match peer {
-            IpAddr::V4(ip) => state.askers.by_ip.get(&ip),
-            IpAddr::V6(ip) => ip
-                .to_ipv4_mapped()
-                .and_then(|ip| state.askers.by_ip.get(&ip)),
-        };
-        let found = match grants {
-            // Not a pod of this machine: the whole table.
-            None => found,
-            Some(names) => match name_app(&q.name) {
-                Some((app, bare)) if names.contains(app) => match found {
-                    Some(ips) => Some(ips),
-                    // The pod's own app or one it connects to, with no endpoint (yet):
-                    // the name exists, with no address.
-                    None if bare => Some(&NO_ADDRESS),
-                    None => None,
-                },
-                _ => None,
-            },
-        };
         let Some(ips) = found else {
             return Some(Some(reply(query, &h, &q, RCODE_NXDOMAIN, &[], limit, edns)));
         };
