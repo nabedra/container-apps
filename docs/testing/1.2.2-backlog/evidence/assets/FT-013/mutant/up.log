@@ -1,0 +1,4 @@
+commit 2416e074bc434abd7b1d2aea2642eb7c97a2d37a; binary /home/dev/nca123/rel/mut-FT-013 sha256 927d0c564fb5228b25b8ad0874740767dd64ff24327529be6bd9506d36568c24; machines m1 m2 m3
+ 20:54:31 up  4:59,  1 user,  load average: 17.68, 18.25, 15.86
+Prepared nca-bl-ft013 at 172.31.252.29:5000; log /home/dev/nca123/live-nca-bl-ft013/fixture.log
+three machines active, three voters;  20:55:36 up  5:00,  1 user,  load average: 18.84, 18.51, 16.11
