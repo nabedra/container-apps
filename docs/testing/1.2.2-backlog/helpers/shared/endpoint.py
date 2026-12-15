@@ -2,7 +2,7 @@
 """A scripted HTTPS endpoint for checks of the Python SDK (admin API v3). Standard library only,
 plus the ``openssl`` command line for the throwaway certificates (as the old test stub did).
 
-    from endpoint import Endpoint, ok, error, raw, cut, stall, stream, use_sdk
+    from endpoint import Endpoint, ok, error, raw, cut, stall, trickle, stream, use_sdk
     nca = use_sdk()                           # imports the SDK under test (see below)
     with Endpoint(names=["cluster.example.com"]) as ep:
         cluster = nca.Cluster(ep.url, api_key=ep.api_key)   # TLS verified against ep's test CA
@@ -33,8 +33,12 @@ returning one:
   ok(body=None, status=200, headers=None)        JSON body (dict/list), or bytes sent verbatim
   error(status, code, message=None, request_id=None, headers=None)   {"error": {code, message, request_id}}
   raw(data, close=False)                         exactly these bytes, nothing added (close: then hang up)
-  cut(answer, at)                                the first ``at`` bytes of ``answer`` as sent, then hang up with no TLS close
+  cut(answer, at, how="fin")                     the first ``at`` bytes of ``answer`` as sent, then hang up. ``how``: "fin" (default:
+                                                 TCP FIN, no TLS close_notify), "reset" (TCP RST, SO_LINGER 0) or "tls" (TLS
+                                                 close_notify, then FIN: an early, clean-looking TLS close)
   stall(seconds, then=None, after=0)             send ``after`` bytes of ``then``, wait, send the rest (``then`` None: wait, then hang up)
+  trickle(then, gap, step=1, after=0)            send ``after`` bytes of ``then`` at once, then ``step`` bytes every ``gap`` seconds,
+                                                 then hang up (a slow body that never finishes within a timeout)
   stream(lines, gap=0.0, end=True, hold=0.0)     200 chunked newline-delimited JSON; ``gap`` seconds between lines;
                                                  end=False leaves the body open for ``hold`` seconds, then hangs up
 ``ep.clear()`` drops the script (except /v3/info) and the log. ``ep.redirect(host, port)`` is a
@@ -59,6 +63,7 @@ import shutil
 import socket
 import socketserver
 import ssl
+import struct
 import subprocess
 import sys
 import tempfile
@@ -108,6 +113,7 @@ class Reply:
     seconds: float = 0.0
     lines: tuple = ()
     close: bool = False
+    how: str = "fin"
 
 
 def ok(body=None, status=200, headers=None):
@@ -123,12 +129,18 @@ def raw(data: bytes, close=False):
     return Reply("raw", data=data, close=close)
 
 
-def cut(answer: Reply, at: int):
-    return Reply("cut", inner=answer, at=at)
+def cut(answer: Reply, at: int, how: str = "fin"):
+    if how not in ("fin", "reset", "tls"):
+        raise ValueError(f"unknown way to hang up: {how}")
+    return Reply("cut", inner=answer, at=at, how=how)
 
 
 def stall(seconds: float, then: Reply | None = None, after: int = 0):
     return Reply("stall", inner=then, at=after, seconds=seconds)
+
+
+def trickle(then: Reply, gap: float, step: int = 1, after: int = 0):
+    return Reply("trickle", inner=then, at=after, seconds=gap, lines=(step,))
 
 
 def stream(lines, gap=0.0, end=True, hold=0.0, status=200):
@@ -276,6 +288,7 @@ class Endpoint:
             conn = self._conns
             self._socks.add(sock)
         self._tl.sni = None
+        self._tl.how = "fin"
         sock.settimeout(10)
         served = 0
         tls = None
@@ -304,7 +317,16 @@ class Endpoint:
         finally:
             with self._lock:
                 self._socks.discard(sock)
-            (tls or sock).close()  # no TLS close_notify: an abrupt hang-up
+            how = getattr(self._tl, "how", "fin")
+            end = tls or sock
+            with contextlib.suppress(OSError, ValueError):
+                if how == "reset":
+                    time.sleep(0.05)  # let the client read what was sent before the RST reaches it
+                    end.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+                elif how == "tls" and tls is not None:
+                    tls.settimeout(2)
+                    tls.unwrap()  # sends close_notify
+            end.close()  # "fin": no TLS close_notify, an abrupt hang-up
 
     def _read(self, tls, conn, sni):
         buf = b""
@@ -364,7 +386,7 @@ class Endpoint:
         if reply.kind == "json":
             body = reply.body if isinstance(reply.body, bytes) else json.dumps(reply.body).encode()
             return self._head(reply.status, reply.headers, {"Content-Length": str(len(body))}) + body
-        if reply.kind in ("cut", "stall") and reply.inner is not None:
+        if reply.kind in ("cut", "stall", "trickle") and reply.inner is not None:
             return self._wire(reply.inner)
         return b""
 
@@ -386,6 +408,7 @@ class Endpoint:
             return True
         if reply.kind == "cut":
             tls.sendall(self._wire(reply)[:reply.at])
+            self._tl.how = reply.how
             return True
         if reply.kind == "stall":
             wire = self._wire(reply)
@@ -395,6 +418,15 @@ class Endpoint:
                 return True
             tls.sendall(wire[reply.at:])
             return False
+        if reply.kind == "trickle":
+            wire = self._wire(reply)
+            tls.sendall(wire[:reply.at])
+            step = reply.lines[0]
+            for i in range(reply.at, len(wire), step):
+                if self._stop.wait(reply.seconds):
+                    break
+                tls.sendall(wire[i:i + step])
+            return True
         tls.sendall(self._wire(reply))
         return reply.close
 
@@ -413,6 +445,26 @@ def _exchange(ep, request: bytes, limit=1 << 16, timeout=5.0) -> bytes:
             except (ssl.SSLError, OSError):
                 pass
     return out
+
+
+def _end_of(ep, request: bytes, want: int, timeout=5.0) -> str:
+    """Reads ``want`` bytes of an answer, then reports how the connection ended."""
+    ctx = ssl.create_default_context(cadata=ep.ca_pem)
+    with socket.create_connection(("127.0.0.1", ep.port), timeout=timeout) as plain:
+        with ctx.wrap_socket(plain, server_hostname="localhost", suppress_ragged_eofs=False) as tls:
+            tls.sendall(request)
+            got = b""
+            try:
+                while True:
+                    chunk = tls.recv(4096)
+                    if not chunk:
+                        assert len(got) == want, (len(got), want)
+                        return "clean EOF"
+                    got += chunk
+            except ssl.SSLEOFError:
+                return "SSLEOFError"
+            except ConnectionResetError:
+                return "ConnectionResetError"
 
 
 def _selfcheck():
@@ -441,9 +493,16 @@ def _selfcheck():
         ep.on("GET", "/cut", cut(ok({"a": 1}), 20))
         full = ok({"a": 1})
         assert _exchange(ep, get("/cut")) == ep._wire(full)[:20]
+        for how, ended in (("fin", "SSLEOFError"), ("reset", "ConnectionResetError"), ("tls", "clean EOF")):
+            ep.on("GET", "/cut-" + how, cut(ok({"a": 1}), 20, how=how))
+            assert _end_of(ep, get("/cut-" + how), 20) == ended, how
         ep.on("GET", "/stall", stall(0.3, ok({"a": 1})))
         t0 = time.monotonic()
         assert b"200 OK" in _exchange(ep, get("/stall")) and time.monotonic() - t0 >= 0.3
+        ep.on("GET", "/trickle", trickle(raw(b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nabcdef"), 0.3, step=2, after=38))
+        t0 = time.monotonic()
+        got = _exchange(ep, get("/trickle"))
+        assert got.endswith(b"abcdef") and 0.55 <= time.monotonic() - t0 < 2.0, (got, time.monotonic() - t0)
         ep.on("GET", "/s", stream([{"n": 1}, {"n": 2}]))
         assert _exchange(ep, get("/s")).endswith(b'{"n": 1}\n\r\n9\r\n{"n": 2}\n\r\n0\r\n\r\n')
         # the log keeps exact body bytes; connections that fail before a request are counted

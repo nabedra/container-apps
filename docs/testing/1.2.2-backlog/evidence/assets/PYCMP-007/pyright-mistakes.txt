@@ -1,0 +1,13 @@
+error mistakes.py:15: Argument missing for parameter "image" [reportCallIssue]
+error mistakes.py:16: Argument of type "Literal['3']" cannot be assigned to parameter "scale" of type "int | Autoscale" in function "__init__"   Type "Literal['3']" is not assignable to type "int | Autoscale"     "Literal['3']" is not assignable to "int"     "Literal['3']" is not assignable to "Autoscale" [reportArgumentType]
+error mistakes.py:17: Argument of type "None" cannot be assigned to parameter "image" of type "str | PrivateImage" in function "__init__"   Type "None" is not assignable to type "str | PrivateImage"     "None" is not assignable to "str"     "None" is not assignable to "PrivateImage" [reportArgumentType]
+error mistakes.py:18: Expected 0 positional arguments [reportCallIssue]
+error mistakes.py:19: No overloads for "deploy" match the provided arguments [reportCallIssue]
+error mistakes.py:19: Argument of type "Literal['x']" cannot be assigned to parameter "resources" of type "_Declaration" in function "deploy"   Type "Literal['x']" is not assignable to type "_Declaration"     "Literal['x']" is not assignable to "App"     "Literal['x']" is not assignable to "Job"     "Literal['x']" is not assignable to "Webhook"     "Literal['x']" is not assignable to "PriceSheet"     "Literal['x']" is not assignable to "MachineScale" [reportArgumentType]
+error mistakes.py:20: Expected 1 positional argument [reportCallIssue]
+error mistakes.py:21: Expected 1 positional argument [reportCallIssue]
+error mistakes.py:22: Type "list[Job]" is not assignable to declared type "list[App]"   "list[Job]" is not assignable to "list[App]"     Type parameter "_T@list" is invariant, but "Job" is not the same as "App"     Consider switching from "list" to "Sequence" which is covariant [reportAssignmentType]
+error mistakes.py:23: Argument of type "Literal[1]" cannot be assigned to parameter "app_id" of type "str" in function "get"   "Literal[1]" is not assignable to "str" [reportArgumentType]
+error mistakes.py:24: Type of "_total" is unknown [reportUnknownVariableType]
+error mistakes.py:24: Operator "+" not supported for types "Decimal" and "float" [reportOperatorIssue]
+12 errors, 0 warnings, 0 informations

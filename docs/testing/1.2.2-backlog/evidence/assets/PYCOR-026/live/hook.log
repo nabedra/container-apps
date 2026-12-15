@@ -1,0 +1,4 @@
+{"at": 1797356485.572, "verified": true, "type": "certificate.added", "id": 9, "signed": true, "data_keys": ["domains", "expires_at", "id", "replaced"]}
+{"at": 1797356485.791, "verified": true, "type": "certificate.removed", "id": 10, "signed": true, "data_keys": ["domains", "expires_at", "id"]}
+{"at": 1797356500.215, "verified": true, "type": "certificate.added", "id": 19, "signed": true, "data_keys": ["domains", "expires_at", "id", "replaced"]}
+{"at": 1797356789.59, "verified": true, "type": "certificate.expiring", "id": 26, "signed": true, "data_keys": ["days_left", "domains", "expires_at", "id"]}

@@ -1,0 +1,34 @@
+PYCOR-023  commit 8c1f24c629e2fefe0d202e7cab43c3c8ac5d6f67  python 3.14.4  uptime ['7.85', '6.04', '3.64']
+sdk/python/src tree sha256 2662f321ea3f579361f1abac065a809b6b2a6f6823a0d66290580039adc488a4
+STEP 1 264 candidate tokens written to /home/dev/nca123/t12/docs/testing/1.2.2-backlog/helpers/PYCOR-023/../../evidence/assets/PYCOR-023/names-raw.tsv  sha256 3842ed76530e6c43  (written before any comparison with __all__)
+STEP 1 classes: {'OTHER': 167, 'EXPORTED': 70, 'OLD': 10, 'REMOVED_12': 15, 'SUBMODULE': 1, 'RETURNED': 1}
+STEP 1 names expected at the root: 71; shown in a fenced block: 65; only in inline code: 6
+STEP 1 quotes checked against their lines: 17, wrong: []
+STEP 1 removed list: record 29 - Job + 1.2 itself 15 = 43
+STEP 2 wheel nabedra_container_apps-1.2.2-py3-none-any.whl sha256 206d361308f45125a8154ce02a93aa5808615a514dd8fe4c33990899898404fb (31 files)
+STEP 2 installed in venv/lib/python3.14/site-packages/nabedra_container_apps (a fresh venv, python Python 3.14.4)
+STEP 3 fresh interpreter, `from nabedra_container_apps import X` for 71 documented names: 70 import, failures ['InvalidError']
+STEP 3 the same for 44 removed names (Job included): importable ['Job']
+STEP 3 package imported from <tmp>/venv/lib/python3.14/site-packages/nabedra_container_apps; __all__ has 78 names; version 1.2.2; 26 modules walked; import failures {}
+STEP 3 modules: <root>, _apps, _certificates, _common, _deployment, _jobs, _json, _key, _machine_scale, _machines, _prices, _secrets, _tokens, _transport, _units, _usage, _version, _volumes, _webhooks, aws, cluster, errors, events, specs, status, webhook
+VERDICT FALSE S1 every documented name imports from the root (0 failures)
+VERDICT FALSE S2 set difference with __all__ empty both ways (webhook and __version__ apart)
+VERDICT TRUE  S3 no removed or deferred name in dir() of the root or any module, none importable
+VERDICT FALSE S4 each exported class is the type the methods return (same object, none unexported)
+  import_failures=['InvalidError']  among the 65 names shown in a fenced block: []
+  docs_not_in_all=['InvalidError']
+  all_not_in_docs=['JobCollection', 'JobRun', 'JobRunCollection', 'MachineScaleCollection', 'Source', 'aws']
+  removed_in_dir=[]  removed_importable_from_root=[]  (removed names checked: 43, modules scanned: 26)
+  returned_classes_not_in_all=['nabedra_container_apps._common.LogStream']  class_not_same_object=[]  hint_errors=0
+  public attributes of the root that are not in __all__: ['cluster', 'errors', 'events', 'specs', 'status']
+  direct subclasses of ContainerAppsError in __all__: 11 ['AuthenticationError', 'ConflictError', 'CursorExpiredError', 'DeploymentError', 'ForbiddenError', 'NotFoundError', 'TransportError', 'UnavailableError', 'UnknownOutcomeError', 'ValidationError', 'WaitTimeoutError']
+CONTROL package <tmp>/control/nabedra_container_apps with `from .aws import _Credentials as Credentials` and `__all__ += ['Credentials']`
+CONTROL FALSE S1 every documented name imports from the root (0 failures)  (product: FALSE)
+CONTROL FALSE S2 set difference with __all__ empty both ways (webhook and __version__ apart)  (product: FALSE)
+CONTROL FALSE S3 no removed or deferred name in dir() of the root or any module, none importable  (product: TRUE)
+CONTROL FALSE S4 each exported class is the type the methods return (same object, none unexported)  (product: FALSE)
+  control removed_in_dir=[('nabedra_container_apps', 'Credentials')]  removed_importable_from_root=['Credentials']
+  control all_not_in_docs=['Credentials', 'JobCollection', 'JobRun', 'JobRunCollection', 'MachineScaleCollection', 'Source', 'aws']
+CONTROL FAILS the check the product passes (S3), and Credentials joins the set difference (S2)
+FINDINGS 10 written to findings.md
+STEP 5 live: client exit 0; 37 calls made; SUMMARY {"calls_counted": 30, "distinct_calls": 30, "empty_result": ["cluster.webhooks.deliveries('pycor023-hook')", "cluster.usage.query(...)", "cluster.usage.costs(...)"], "not_ok": [], "root_types_seen": ["App", "AppStatus", "Certificate", "Change", "CheckResult", "ClusterResources", "ClusterStatus", "Deployment", "DeploymentStatus", "Event", "Job", "JobRun", "Log", "Machine", "MachineScaleStatus", "Metrics", "Pod", "Preview", "PriceSheet", "Quantity", "Revision", "SecretInfo", "Source", "Token", "VolumeStatus", "Watch", "Webhook"]}

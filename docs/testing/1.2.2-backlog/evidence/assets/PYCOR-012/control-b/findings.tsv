@@ -1,0 +1,9 @@
+n	kind	subject	document	code
+1	signature	MachineCollection.drain	plans/1.1.0/cluster/machines.md:77 `machines.drain(`; plans/1.2.2/README.md:49 `- **Floor down.** `machine.idle` is never emitted for a machine the floor needs. An infras`	_machines.py:148: parameter timeout: default '10m' in the document, '5m' in the code; code is (self, machine_id: 'str', *, timeout: 'Timeout | None' = '5m') -> 'None'
+2	signature	CertificateCollection.remove	plans/1.2.1/README.md:34 `| `remove(id, *, force=False) -> None` | `nca cert remove <id> [--force]` | Delete. Refuse`	_certificates.py:94: parameter force: kind K in the document, P in the code (P positional, K keyword-only, V *args); code is (self, id: 'str', force: 'bool' = False) -> 'None'
+3	extra public member	AppCollection.create	no row in expected.txt (no document names it)	_apps.py:85
+4	extra public member	SecretCollection.rotate	no row in expected.txt (no document names it)	_secrets.py:60
+5	present but removed or deferred	SecretCollection.rotate	plans/1.2.0/cluster.md:130 `- `secrets.set` is idempotent on equal values. Use `apps.restart` for a deliberate restart`; docs/api/v3.md:81 `For secrets, webhook deliveries, prices, events, cluster status and metrics, usage, backup`	the name exists
+6	create/update/delete	cluster.apps.create	plans/1.1.0/cluster.md: No separate `create()` or `update()` for declarative resources	present
+7	socket events	LogStream.__exit__	plans/1.1.0/cluster.md: Returned specs are detached values, not remote handles	1 socket or ssl events {'socket.getaddrinfo': 1}
+8	socket events	LogStream.close	plans/1.1.0/cluster.md: Returned specs are detached values, not remote handles	1 socket or ssl events {'socket.getaddrinfo': 1}
