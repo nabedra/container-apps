@@ -1,0 +1,1221 @@
+[
+ {
+  "check": "baseline.web_three_pods_on_three_machines",
+  "ok": true,
+  "required": true,
+  "data": {
+   "machines": {
+    "0": "m1",
+    "1": "m2",
+    "2": "m3"
+   },
+   "generation": 1,
+   "declaration_scale": 3,
+   "declaration_health": "/health",
+   "declaration_image": "172.31.243.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+   "pod_images": [
+    "172.31.243.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f"
+   ],
+   "container_images": [
+    "172.31.243.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f"
+   ]
+  }
+ },
+ {
+  "check": "baseline.db_one_pod_ready",
+  "ok": true,
+  "required": true,
+  "data": {
+   "db_machine": "m1",
+   "generation": 1
+  }
+ },
+ {
+  "check": "baseline.image_by_digest",
+  "ok": true,
+  "required": true,
+  "data": {
+   "image": "172.31.243.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f"
+  }
+ },
+ {
+  "check": "baseline.health_path",
+  "ok": true,
+  "required": true,
+  "data": {
+   "health": "/health"
+  }
+ },
+ {
+  "check": "A.web.deployment_action_restarted",
+  "ok": true,
+  "required": true,
+  "data": {
+   "action": "restarted",
+   "kind": "app",
+   "resource_id": "web",
+   "via": "sdk",
+   "changes": 0,
+   "deployment_revision": 1,
+   "deployment_state_after": "ready"
+  }
+ },
+ {
+  "check": "A.web.exactly_one_new_generation",
+  "ok": true,
+  "required": true,
+  "data": {
+   "generation_before": 1,
+   "generation_after": 2,
+   "status_generations_in_window": [
+    1,
+    2
+   ],
+   "pod_generations_in_window": [
+    1,
+    2
+   ],
+   "created_container_generations": [
+    2
+   ]
+  }
+ },
+ {
+  "check": "A.web.spec_revision_unchanged",
+  "ok": true,
+  "required": true,
+  "data": {
+   "field": "AppStatus.revision (GET /v3/apps/{id}/status, key revision)",
+   "revision_before": 1,
+   "revision_after": 1,
+   "revisions_in_window": [
+    1
+   ],
+   "history_ids_before": [
+    1
+   ],
+   "history_ids_after": [
+    1
+   ],
+   "stored_declaration_equal": true,
+   "cluster_revision_before": 1,
+   "cluster_revision_after": 1,
+   "deployment_revision": 1
+  }
+ },
+ {
+  "check": "A.web.new_containers_no_old_left",
+  "ok": true,
+  "required": true,
+  "data": {
+   "containers_before": [
+    "00b5bc738ea2",
+    "13d57908f947",
+    "a8b4e82b1fe4"
+   ],
+   "containers_after": [
+    "39b8929427b4",
+    "8eaef8c5392e",
+    "d0ff1ae6d38a"
+   ],
+   "old_ids_still_listed_by_docker_ps_a": [],
+   "machines_after": {
+    "8eaef8c5392e": "m1",
+    "d0ff1ae6d38a": "m2",
+    "39b8929427b4": "m4"
+   }
+  }
+ },
+ {
+  "check": "A.web.api_pods_new",
+  "ok": true,
+  "required": true,
+  "data": {
+   "pods_before": [
+    [
+     "web:0:48",
+     1
+    ],
+    [
+     "web:1:48",
+     1
+    ],
+    [
+     "web:2:48",
+     1
+    ]
+   ],
+   "pods_after": [
+    [
+     "web:0:77",
+     2,
+     "ready"
+    ],
+    [
+     "web:1:89",
+     2,
+     "ready"
+    ],
+    [
+     "web:2:99",
+     2,
+     "ready"
+    ]
+   ]
+  }
+ },
+ {
+  "check": "A.web.completes_within_180s",
+  "ok": true,
+  "required": true,
+  "data": {
+   "seconds": 47.36548709869385,
+   "last_failing_probe_at": 46.686392307281494,
+   "call_to_ack": 0.10974454879760742
+  }
+ },
+ {
+  "check": "A.web.one_create_per_slot",
+  "ok": true,
+  "required": true,
+  "data": {
+   "creates": {
+    "0": [
+     "39b8929427b4"
+    ],
+    "1": [
+     "8eaef8c5392e"
+    ],
+    "2": [
+     "d0ff1ae6d38a"
+    ]
+   },
+   "starts": {
+    "0": [
+     "39b8929427b4"
+    ],
+    "1": [
+     "8eaef8c5392e"
+    ],
+    "2": [
+     "d0ff1ae6d38a"
+    ]
+   },
+   "destroys": {
+    "0": [
+     "a8b4e82b1fe4"
+    ],
+    "1": [
+     "13d57908f947"
+    ],
+    "2": [
+     "00b5bc738ea2"
+    ]
+   },
+   "restart_or_oom_events": 0,
+   "new_container_deaths": 0,
+   "window_seconds": 68.4,
+   "tail_after_completion_seconds": 20.0
+  }
+ },
+ {
+  "check": "A.web.sigterm_exit_within_2s",
+  "ok": false,
+  "required": true,
+  "data": {
+   "old_containers": [
+    {
+     "container": "a8b4e82b1fe4",
+     "signals": [
+      "15"
+     ],
+     "kill_to_die": 2.330195903778076,
+     "exit": "0"
+    },
+    {
+     "container": "00b5bc738ea2",
+     "signals": [
+      "15"
+     ],
+     "kill_to_die": 0.25817012786865234,
+     "exit": "0"
+    },
+    {
+     "container": "13d57908f947",
+     "signals": [
+      "15"
+     ],
+     "kill_to_die": 0.22983551025390625,
+     "exit": "0"
+    }
+   ]
+  }
+ },
+ {
+  "check": "A.web.surge_then_retire",
+  "ok": true,
+  "required": true,
+  "data": {
+   "old_die_minus_new_start_seconds": {
+    "0": 13.971,
+    "1": 15.342,
+    "2": 13.194
+   }
+  }
+ },
+ {
+  "check": "A.web.running_containers_from_docker_events",
+  "ok": true,
+  "required": false,
+  "data": {
+   "at_start": 3,
+   "peak": 4,
+   "lowest": 3
+  }
+ },
+ {
+  "check": "A.web.sampling_interval",
+  "ok": false,
+  "required": true,
+  "data": {
+   "samples": 300,
+   "samples_before_the_call": 45,
+   "window_start_rel_call": -10,
+   "window_end_rel_call": 57.4,
+   "max_gap_s": 3.539,
+   "median_gap_s": 0.2,
+   "gaps_over_1s": 2,
+   "read_errors": 0
+  }
+ },
+ {
+  "check": "A.web.ready_count_never_below_3",
+  "ok": true,
+  "required": true,
+  "data": {
+   "min_status_ready_pods": 3,
+   "min_api_ready_pods": 3,
+   "max_status_ready_pods": 4,
+   "samples": 300,
+   "samples_below": 0,
+   "first_below_rel_call": null
+  }
+ },
+ {
+  "check": "A.other_apps_untouched",
+  "ok": true,
+  "required": true,
+  "data": {
+   "db": {
+    "same_ids": true,
+    "events_in_window": 0,
+    "started_at_same": true,
+    "generation": [
+     1,
+     1
+    ],
+    "ids": [
+     "0c1ee7e39c2e"
+    ]
+   },
+   "cli": {
+    "same_ids": true,
+    "events_in_window": 0,
+    "started_at_same": true,
+    "generation": [
+     1,
+     1
+    ],
+    "ids": [
+     "d96d9b59e53e"
+    ]
+   },
+   "kv": {
+    "same_ids": true,
+    "events_in_window": 0,
+    "started_at_same": true,
+    "generation": [
+     1,
+     1
+    ],
+    "ids": [
+     "3ff2d59281f2",
+     "8d8ed14c3dc7"
+    ]
+   }
+  }
+ },
+ {
+  "check": "A.requests_before_the_call_10s",
+  "ok": true,
+  "required": false,
+  "data": {
+   "window": "before_the_call_10s",
+   "requests": 100,
+   "failed": 0,
+   "first_attempt_failed": 0,
+   "max_seconds": 0.6,
+   "errors": []
+  }
+ },
+ {
+  "check": "A.requests_during_restart_plus_10s",
+  "ok": true,
+  "required": false,
+  "data": {
+   "window": "during_restart_plus_10s",
+   "requests": 574,
+   "failed": 0,
+   "first_attempt_failed": 0,
+   "max_seconds": 1.07,
+   "errors": []
+  }
+ },
+ {
+  "check": "A.requests_whole_sampling_window",
+  "ok": true,
+  "required": false,
+  "data": {
+   "window": "whole_sampling_window",
+   "requests": 674,
+   "failed": 0,
+   "first_attempt_failed": 0,
+   "max_seconds": 1.07,
+   "errors": []
+  }
+ },
+ {
+  "check": "B.web.deployment_action_restarted",
+  "ok": true,
+  "required": true,
+  "data": {
+   "action": "restarted",
+   "kind": "app",
+   "resource_id": "web",
+   "via": "sdk",
+   "changes": 0,
+   "deployment_revision": 1,
+   "deployment_state_after": "ready"
+  }
+ },
+ {
+  "check": "B.web.exactly_one_new_generation",
+  "ok": true,
+  "required": true,
+  "data": {
+   "generation_before": 2,
+   "generation_after": 3,
+   "status_generations_in_window": [
+    2,
+    3
+   ],
+   "pod_generations_in_window": [
+    2,
+    3
+   ],
+   "created_container_generations": [
+    3
+   ]
+  }
+ },
+ {
+  "check": "B.web.spec_revision_unchanged",
+  "ok": true,
+  "required": true,
+  "data": {
+   "field": "AppStatus.revision (GET /v3/apps/{id}/status, key revision)",
+   "revision_before": 1,
+   "revision_after": 1,
+   "revisions_in_window": [
+    1
+   ],
+   "history_ids_before": [
+    1
+   ],
+   "history_ids_after": [
+    1
+   ],
+   "stored_declaration_equal": true,
+   "cluster_revision_before": 1,
+   "cluster_revision_after": 1,
+   "deployment_revision": 1
+  }
+ },
+ {
+  "check": "B.web.new_containers_no_old_left",
+  "ok": true,
+  "required": true,
+  "data": {
+   "containers_before": [
+    "39b8929427b4",
+    "8eaef8c5392e",
+    "d0ff1ae6d38a"
+   ],
+   "containers_after": [
+    "2027d1db065d",
+    "c85579a9e872",
+    "d2c7ae11b64f"
+   ],
+   "old_ids_still_listed_by_docker_ps_a": [],
+   "machines_after": {
+    "d2c7ae11b64f": "m1",
+    "c85579a9e872": "m3",
+    "2027d1db065d": "m4"
+   }
+  }
+ },
+ {
+  "check": "B.web.api_pods_new",
+  "ok": true,
+  "required": true,
+  "data": {
+   "pods_before": [
+    [
+     "web:0:77",
+     2
+    ],
+    [
+     "web:1:89",
+     2
+    ],
+    [
+     "web:2:99",
+     2
+    ]
+   ],
+   "pods_after": [
+    [
+     "web:0:115",
+     3,
+     "ready"
+    ],
+    [
+     "web:1:135",
+     3,
+     "ready"
+    ],
+    [
+     "web:2:149",
+     3,
+     "ready"
+    ]
+   ]
+  }
+ },
+ {
+  "check": "B.web.completes_within_180s",
+  "ok": true,
+  "required": false,
+  "data": {
+   "seconds": 41.776482582092285,
+   "last_failing_probe_at": 41.17246460914612,
+   "call_to_ack": 0.02554011344909668
+  }
+ },
+ {
+  "check": "B.web.one_create_per_slot",
+  "ok": true,
+  "required": true,
+  "data": {
+   "creates": {
+    "0": [
+     "c85579a9e872"
+    ],
+    "1": [
+     "2027d1db065d"
+    ],
+    "2": [
+     "d2c7ae11b64f"
+    ]
+   },
+   "starts": {
+    "0": [
+     "c85579a9e872"
+    ],
+    "1": [
+     "2027d1db065d"
+    ],
+    "2": [
+     "d2c7ae11b64f"
+    ]
+   },
+   "destroys": {
+    "0": [
+     "39b8929427b4"
+    ],
+    "1": [
+     "8eaef8c5392e"
+    ],
+    "2": [
+     "d0ff1ae6d38a"
+    ]
+   },
+   "restart_or_oom_events": 0,
+   "new_container_deaths": 0,
+   "window_seconds": 62.8,
+   "tail_after_completion_seconds": 20.0
+  }
+ },
+ {
+  "check": "B.web.sigterm_exit_within_2s",
+  "ok": false,
+  "required": false,
+  "data": {
+   "old_containers": [
+    {
+     "container": "8eaef8c5392e",
+     "signals": [
+      "15"
+     ],
+     "kill_to_die": 0.6224253177642822,
+     "exit": "0"
+    },
+    {
+     "container": "d0ff1ae6d38a",
+     "signals": [
+      "15"
+     ],
+     "kill_to_die": 0.40593504905700684,
+     "exit": "0"
+    },
+    {
+     "container": "39b8929427b4",
+     "signals": [
+      "15"
+     ],
+     "kill_to_die": 4.788069486618042,
+     "exit": "0"
+    }
+   ]
+  }
+ },
+ {
+  "check": "B.web.surge_then_retire",
+  "ok": true,
+  "required": false,
+  "data": {
+   "old_die_minus_new_start_seconds": {
+    "0": 15.534,
+    "1": 11.981,
+    "2": 11.02
+   }
+  }
+ },
+ {
+  "check": "B.web.running_containers_from_docker_events",
+  "ok": true,
+  "required": false,
+  "data": {
+   "at_start": 3,
+   "peak": 4,
+   "lowest": 3
+  }
+ },
+ {
+  "check": "B.web.sampling_interval",
+  "ok": false,
+  "required": false,
+  "data": {
+   "samples": 292,
+   "samples_before_the_call": 50,
+   "window_start_rel_call": -10,
+   "window_end_rel_call": 51.8,
+   "max_gap_s": 3.142,
+   "median_gap_s": 0.2,
+   "gaps_over_1s": 1,
+   "read_errors": 0
+  }
+ },
+ {
+  "check": "B.web.ready_count_never_below_3",
+  "ok": true,
+  "required": true,
+  "data": {
+   "min_status_ready_pods": 3,
+   "min_api_ready_pods": 3,
+   "max_status_ready_pods": 4,
+   "samples": 292,
+   "samples_below": 0,
+   "first_below_rel_call": null
+  }
+ },
+ {
+  "check": "B.db.deployment_action_restarted",
+  "ok": true,
+  "required": true,
+  "data": {
+   "action": "restarted",
+   "kind": "app",
+   "resource_id": "db",
+   "via": "cli",
+   "changes": 0,
+   "deployment_revision": 1,
+   "deployment_state_after": "ready"
+  }
+ },
+ {
+  "check": "B.db.exactly_one_new_generation",
+  "ok": true,
+  "required": true,
+  "data": {
+   "generation_before": 1,
+   "generation_after": 2,
+   "status_generations_in_window": [
+    1,
+    2
+   ],
+   "pod_generations_in_window": [
+    1,
+    2
+   ],
+   "created_container_generations": [
+    2
+   ]
+  }
+ },
+ {
+  "check": "B.db.spec_revision_unchanged",
+  "ok": true,
+  "required": true,
+  "data": {
+   "field": "AppStatus.revision (GET /v3/apps/{id}/status, key revision)",
+   "revision_before": 1,
+   "revision_after": 1,
+   "revisions_in_window": [
+    1
+   ],
+   "history_ids_before": [
+    1
+   ],
+   "history_ids_after": [
+    1
+   ],
+   "stored_declaration_equal": true,
+   "cluster_revision_before": 1,
+   "cluster_revision_after": 1,
+   "deployment_revision": 1
+  }
+ },
+ {
+  "check": "B.db.new_containers_no_old_left",
+  "ok": true,
+  "required": true,
+  "data": {
+   "containers_before": [
+    "0c1ee7e39c2e"
+   ],
+   "containers_after": [
+    "4615a5e2810b"
+   ],
+   "old_ids_still_listed_by_docker_ps_a": [],
+   "machines_after": {
+    "4615a5e2810b": "m2"
+   }
+  }
+ },
+ {
+  "check": "B.db.api_pods_new",
+  "ok": true,
+  "required": true,
+  "data": {
+   "pods_before": [
+    [
+     "db:0:48",
+     1
+    ]
+   ],
+   "pods_after": [
+    [
+     "db:0:118",
+     2,
+     "ready"
+    ]
+   ]
+  }
+ },
+ {
+  "check": "B.db.completes_within_180s",
+  "ok": true,
+  "required": false,
+  "data": {
+   "seconds": 41.776482582092285,
+   "last_failing_probe_at": 41.146854639053345,
+   "call_to_ack": 0.2091386318206787
+  }
+ },
+ {
+  "check": "B.db.one_create_per_slot",
+  "ok": true,
+  "required": true,
+  "data": {
+   "creates": {
+    "0": [
+     "4615a5e2810b"
+    ]
+   },
+   "starts": {
+    "0": [
+     "4615a5e2810b"
+    ]
+   },
+   "destroys": {
+    "0": [
+     "0c1ee7e39c2e"
+    ]
+   },
+   "restart_or_oom_events": 0,
+   "new_container_deaths": 0,
+   "window_seconds": 62.8,
+   "tail_after_completion_seconds": 20.0
+  }
+ },
+ {
+  "check": "B.db.sigterm_exit_within_2s",
+  "ok": true,
+  "required": false,
+  "data": {
+   "old_containers": [
+    {
+     "container": "0c1ee7e39c2e",
+     "signals": [
+      "15"
+     ],
+     "kill_to_die": 0.9376306533813477,
+     "exit": "0"
+    }
+   ]
+  }
+ },
+ {
+  "check": "B.db.surge_then_retire",
+  "ok": true,
+  "required": false,
+  "data": {
+   "old_die_minus_new_start_seconds": {
+    "0": 16.685
+   }
+  }
+ },
+ {
+  "check": "B.db.running_containers_from_docker_events",
+  "ok": true,
+  "required": false,
+  "data": {
+   "at_start": 1,
+   "peak": 2,
+   "lowest": 1
+  }
+ },
+ {
+  "check": "B.db.sampling_interval",
+  "ok": false,
+  "required": false,
+  "data": {
+   "samples": 291,
+   "samples_before_the_call": 50,
+   "window_start_rel_call": -10,
+   "window_end_rel_call": 51.8,
+   "max_gap_s": 3.16,
+   "median_gap_s": 0.2,
+   "gaps_over_1s": 1,
+   "read_errors": 0
+  }
+ },
+ {
+  "check": "B.db.ready_count_never_below_1",
+  "ok": true,
+  "required": false,
+  "data": {
+   "min_status_ready_pods": 1,
+   "min_api_ready_pods": 1,
+   "max_status_ready_pods": 2,
+   "samples": 291,
+   "samples_below": 0,
+   "first_below_rel_call": null
+  }
+ },
+ {
+  "check": "B.both_moved_one_generation_and_every_id_changed",
+  "ok": true,
+  "required": true,
+  "data": {
+   "web_generation": [
+    2,
+    3
+   ],
+   "db_generation": [
+    1,
+    2
+   ],
+   "web_ids_before": [
+    "39b8929427b4",
+    "8eaef8c5392e",
+    "d0ff1ae6d38a"
+   ],
+   "web_ids_after": [
+    "2027d1db065d",
+    "c85579a9e872",
+    "d2c7ae11b64f"
+   ],
+   "db_id_before": [
+    "0c1ee7e39c2e"
+   ],
+   "db_id_after": [
+    "4615a5e2810b"
+   ],
+   "db_call_via": "cli",
+   "db_action": "restarted"
+  }
+ },
+ {
+  "check": "B.other_apps_untouched",
+  "ok": true,
+  "required": true,
+  "data": {
+   "cli": {
+    "same_ids": true,
+    "events_in_window": 0
+   },
+   "kv": {
+    "same_ids": true,
+    "events_in_window": 0
+   }
+  }
+ },
+ {
+  "check": "B.requests_whole_sampling_window",
+  "ok": true,
+  "required": false,
+  "data": {
+   "window": "whole_sampling_window",
+   "requests": 618,
+   "failed": 0,
+   "first_attempt_failed": 0,
+   "max_seconds": 0.471,
+   "errors": []
+  }
+ },
+ {
+  "check": "C.kv.deployment_action_restarted",
+  "ok": true,
+  "required": true,
+  "data": {
+   "action": "restarted",
+   "kind": "app",
+   "resource_id": "kv",
+   "via": "sdk",
+   "changes": 0,
+   "deployment_revision": 1,
+   "deployment_state_after": "ready"
+  }
+ },
+ {
+  "check": "C.kv.exactly_one_new_generation",
+  "ok": true,
+  "required": true,
+  "data": {
+   "generation_before": 1,
+   "generation_after": 2,
+   "status_generations_in_window": [
+    1,
+    2
+   ],
+   "pod_generations_in_window": [
+    1,
+    2
+   ],
+   "created_container_generations": [
+    2
+   ]
+  }
+ },
+ {
+  "check": "C.kv.spec_revision_unchanged",
+  "ok": true,
+  "required": true,
+  "data": {
+   "field": "AppStatus.revision (GET /v3/apps/{id}/status, key revision)",
+   "revision_before": 1,
+   "revision_after": 1,
+   "revisions_in_window": [
+    1
+   ],
+   "history_ids_before": [
+    1
+   ],
+   "history_ids_after": [
+    1
+   ],
+   "stored_declaration_equal": true,
+   "cluster_revision_before": 1,
+   "cluster_revision_after": 1,
+   "deployment_revision": 1
+  }
+ },
+ {
+  "check": "C.kv.new_containers_no_old_left",
+  "ok": true,
+  "required": true,
+  "data": {
+   "containers_before": [
+    "3ff2d59281f2",
+    "8d8ed14c3dc7"
+   ],
+   "containers_after": [
+    "8e13af5462f1",
+    "c1177efbc2f2"
+   ],
+   "old_ids_still_listed_by_docker_ps_a": [],
+   "machines_after": {
+    "c1177efbc2f2": "m1",
+    "8e13af5462f1": "m2"
+   }
+  }
+ },
+ {
+  "check": "C.kv.api_pods_new",
+  "ok": true,
+  "required": true,
+  "data": {
+   "pods_before": [
+    [
+     "kv:0:48",
+     1
+    ],
+    [
+     "kv:1:48",
+     1
+    ]
+   ],
+   "pods_after": [
+    [
+     "kv:0:173",
+     2,
+     "ready"
+    ],
+    [
+     "kv:1:185",
+     2,
+     "ready"
+    ]
+   ]
+  }
+ },
+ {
+  "check": "C.kv.completes_within_300s",
+  "ok": true,
+  "required": false,
+  "data": {
+   "seconds": 7.682875394821167,
+   "last_failing_probe_at": 7.066144227981567,
+   "call_to_ack": 0.06400537490844727
+  }
+ },
+ {
+  "check": "C.kv.one_create_per_slot",
+  "ok": true,
+  "required": true,
+  "data": {
+   "creates": {
+    "0": [
+     "c1177efbc2f2"
+    ],
+    "1": [
+     "8e13af5462f1"
+    ]
+   },
+   "starts": {
+    "0": [
+     "c1177efbc2f2"
+    ],
+    "1": [
+     "8e13af5462f1"
+    ]
+   },
+   "destroys": {
+    "0": [
+     "3ff2d59281f2"
+    ],
+    "1": [
+     "8d8ed14c3dc7"
+    ]
+   },
+   "restart_or_oom_events": 0,
+   "new_container_deaths": 0,
+   "window_seconds": 28.7,
+   "tail_after_completion_seconds": 20.0
+  }
+ },
+ {
+  "check": "C.kv.sigterm_exit_within_2s",
+  "ok": true,
+  "required": false,
+  "data": {
+   "old_containers": [
+    {
+     "container": "3ff2d59281f2",
+     "signals": [
+      "15"
+     ],
+     "kill_to_die": 0.5063698291778564,
+     "exit": "0"
+    },
+    {
+     "container": "8d8ed14c3dc7",
+     "signals": [
+      "15"
+     ],
+     "kill_to_die": 0.24077844619750977,
+     "exit": "0"
+    }
+   ]
+  }
+ },
+ {
+  "check": "C.kv.running_containers_from_docker_events",
+  "ok": true,
+  "required": false,
+  "data": {
+   "at_start": 2,
+   "peak": 2,
+   "lowest": 1
+  }
+ },
+ {
+  "check": "C.kv.sampling_interval",
+  "ok": true,
+  "required": false,
+  "data": {
+   "samples": 138,
+   "samples_before_the_call": 50,
+   "window_start_rel_call": -10,
+   "window_end_rel_call": 17.7,
+   "max_gap_s": 0.213,
+   "median_gap_s": 0.2,
+   "gaps_over_1s": 0,
+   "read_errors": 0
+  }
+ },
+ {
+  "check": "C.kv.ready_count_report",
+  "ok": true,
+  "required": false,
+  "data": {
+   "min_status_ready_pods": 1,
+   "min_api_ready_pods": 1,
+   "max_slots_down_at_once": 1
+  }
+ },
+ {
+  "check": "C.kv.stop_then_start_per_slot",
+  "ok": true,
+  "required": true,
+  "data": {
+   "die_to_create_seconds": {
+    "0": 1.615,
+    "1": 0.92
+   },
+   "machines": {
+    "0": [
+     "m1",
+     "m1"
+    ],
+    "1": [
+     "m2",
+     "m2"
+    ]
+   }
+  }
+ },
+ {
+  "check": "C.kv.next_slot_stopped_only_after_previous_ready",
+  "ok": true,
+  "required": true,
+  "data": {
+   "order": [
+    0,
+    1
+   ],
+   "ready_evidence": "pod.ready event",
+   "first_slot_pod_ready_event_to_second_kill_seconds": 0.337,
+   "first_slot_first_seen_ready_sample_t1_to_second_kill": 0.227,
+   "samples_with_both_slots_down": 0,
+   "samples": 143,
+   "first_slot_back_up_seen_rel_call": 4.545,
+   "second_slot_first_down_sample_rel_call": 4.52,
+   "second_kill_rel_call": 4.772,
+   "first_slot_last_down_sample_t1_rel_call": 4.328,
+   "pod_ready_event_ts_rel_call": 4.435
+  }
+ },
+ {
+  "check": "C.kv.data_stays",
+  "ok": true,
+  "required": true,
+  "data": {
+   "kv/main/0": {
+    "marker_same": true,
+    "blob_same": true,
+    "boots_before": "1",
+    "boots_after": "2",
+    "first_boot_line_kept": true,
+    "container_changed": true
+   },
+   "kv/main/1": {
+    "marker_same": true,
+    "blob_same": true,
+    "boots_before": "1",
+    "boots_after": "2",
+    "first_boot_line_kept": true,
+    "container_changed": true
+   }
+  }
+ },
+ {
+  "check": "C.kv.same_machines",
+  "ok": true,
+  "required": false,
+  "data": {
+   "machines": {
+    "0": [
+     "m1",
+     "m1"
+    ],
+    "1": [
+     "m2",
+     "m2"
+    ]
+   }
+  }
+ },
+ {
+  "check": "whole_run.generations",
+  "ok": true,
+  "required": false,
+  "data": {
+   "start": [
+    1,
+    1,
+    1
+   ],
+   "end": [
+    3,
+    2,
+    2
+   ]
+  }
+ },
+ {
+  "check": "whole_run.requests_from_idle_to_end",
+  "ok": true,
+  "required": false,
+  "data": {
+   "window": "from_idle_to_end",
+   "requests": 1916,
+   "failed": 0,
+   "first_attempt_failed": 0,
+   "max_seconds": 1.07,
+   "errors": []
+  }
+ }
+]

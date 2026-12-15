@@ -1,0 +1,5 @@
+app	slot	container	role	machine	generation	create	start	kill(signal)	die(exit)	destroy	first_ready_seen(t1)
+kv	0	3ff2d59281f2	old	m1	1	-205.374	-204.907	+0.731(15)	+1.237(0)	+1.272	-
+kv	0	c1177efbc2f2	new	m1	2	+2.851	+3.405	-	-	-	+4.545
+kv	1	8d8ed14c3dc7	old	m2	1	-205.975	-205.535	+4.772(15)	+5.013(0)	+5.029	-
+kv	1	8e13af5462f1	new	m2	2	+5.933	+6.573	-	-	-	+7.742
