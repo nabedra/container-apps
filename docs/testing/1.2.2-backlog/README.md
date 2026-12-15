@@ -44,7 +44,7 @@ A record can meet a rule that 1.2 changed and the table above does not list. The
 |---|---|---|---|
 | PYCMP-003 | Exception hierarchy as the plan draws it | PASS | 0 | [Evidence](evidence/PYCMP-003.md). 1,200 of 1,200 fault cases raise only SDK errors and none hangs. `WaitTimeoutError` also derives from the builtin `TimeoutError`, as 1.2.0 specifies (see Readings settled later). The control that lets `ssl.SSLError` out fails. |
 | PYFT-006 | A cut response never hangs or passes | PASS | 0 | [Evidence](evidence/PYFT-006.md). 960 of 960 cut cases: no partial answer returned, no hang, no cut log stream ends as complete. The control that treats a cut as the end of the stream fails 61 of 240 log cases. |
-| COR-041 | `D` is "a value of 128 KiB" (131,072 bytes). | Not a 1.2 change: the record contradicts PYEDGE-007 and the API, which limit the whole entry (name, `=`, value and the final zero byte) to 131,072 bytes, as the Linux kernel does. The largest value for the name `D` is 131,069 bytes, and that is what is observed. | PYEDGE-007, [API v2](../../api/v2.md) |
+| COR-041 | Container receives declared command and env | PASS | 0 | [Evidence](evidence/COR-041.md). Argv and env reach the process byte for byte, up to the largest entry the API and the kernel allow (131,069 bytes for a one-letter name). The control that joins `command` through a shell fails. |
 
 ## Order
 
