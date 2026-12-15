@@ -1,0 +1,6 @@
+[18:24:14] uptime:  18:24:14 up  2:29,  1 user,  load average: 1.52, 2.03, 1.80
+[18:24:14] daemon: nca 1.2.2  sha256 e15c395479d302225695bd41b891a9a8bcac1b290eecea289d802db843a584c7
+[18:24:17] test CA installed in the system store of m1 m2 m3 m4
+[18:24:18] receiver listening on 172.31.248.30:9443 and cluster.watch() running
+[18:27:30] deliveries recorded: 54  events watched: 53
+[18:27:30] uptime at the end:  18:27:30 up  2:32,  1 user,  load average: 1.74, 2.03, 1.86

@@ -1,0 +1,8 @@
+commit 7c03131a4ea718e130aa592703e7f709b24ae5eb  python Python 3.14.4
+package source sha256 (file list of sha256s): 8a16192d0ce8c376f68113bf9fa457b7e79c92ac8a6ee20f089a62e8e6943e82  -
+== check on the SDK of this clone ==
+events that are neither (counted, not judged: import-system bookkeeping): {'builtins.id': 10920, 'code.__new__': 130, 'compile': 7410, 'exec': 23530, 'function.__new__': 520, 'import': 21705, 'marshal.loads': 16120, 'object.__getattr__': 9100, 'object.__setattr__': 5590, 'sys._getframemodulename': 2730}
+totals: {'children': 260, 'violations': 0, 'state_changes': 0, 'stdlib': 12480, 'listdir': 1040, 'own': 3380, 'warm_stdlib': 0, 'warm_listdir': 260, 'warm_own': 3380}
+negative-control mode: this tree is under test
+PASS: 0 failures
+exit code 0

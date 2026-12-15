@@ -1,0 +1,41 @@
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number:
+            11:f7:e4:63:10:76:48:ed:77:41:a9:dd:b7:83:b1:2a
+        Signature Algorithm: ecdsa-with-SHA384
+        Issuer: CN=nca cluster CA nca-bl-sec037
+        Validity
+            Not Before: Jan  1 00:00:00 1975 GMT
+            Not After : Jan  1 00:00:00 4096 GMT
+        Subject: CN=0000000000000002, OU=nca control plane
+        Subject Public Key Info:
+            Public Key Algorithm: id-ecPublicKey
+                Public-Key: (256 bit)
+                pub:
+                    04:0c:4f:50:e4:e8:59:d4:03:81:31:fd:25:a3:a9:
+                    ea:38:33:e5:2f:63:75:ab:9b:d4:d9:b2:67:99:47:
+                    6b:28:d4:83:80:f0:a8:96:3f:2c:ff:25:13:47:d2:
+                    32:9a:d1:b3:8a:82:a3:df:f2:02:79:72:38:22:f7:
+                    e9:1a:00:e7:1b
+                ASN1 OID: prime256v1
+                NIST CURVE: P-256
+        X509v3 extensions:
+            X509v3 Subject Alternative Name: 
+                DNS:nca-peer, DNS:m0000000000000002.nca, IP Address:172.31.241.12
+            X509v3 Key Usage: critical
+                Digital Signature, Key Encipherment
+            X509v3 Extended Key Usage: 
+                TLS Web Server Authentication, TLS Web Client Authentication
+            X509v3 Subject Key Identifier: 
+                62:6D:EE:87:38:83:E2:B5:68:7A:04:60:93:D8:AD:AC:48:85:BF:FA
+            X509v3 Basic Constraints: critical
+                CA:FALSE
+    Signature Algorithm: ecdsa-with-SHA384
+    Signature Value:
+        30:65:02:31:00:b9:b7:20:e9:94:73:4f:f0:7b:f9:75:e6:67:
+        35:64:45:e3:33:05:45:f5:d7:bc:c9:92:84:2a:0f:d9:17:d1:
+        50:12:c9:7a:e5:bd:5e:8d:95:9e:a5:33:4b:25:b4:d2:15:02:
+        30:24:91:0c:68:5d:a7:da:ab:31:24:65:c8:16:17:40:42:bd:
+        65:dc:8f:f8:34:36:cd:15:fe:63:a8:ee:94:b3:e4:7e:d8:70:
+        41:e6:a9:25:54:6f:1e:2a:dd:07:39:3d:75

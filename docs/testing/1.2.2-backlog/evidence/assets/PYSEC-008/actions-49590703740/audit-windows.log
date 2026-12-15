@@ -1,0 +1,326 @@
+check PYSEC-008  platform windows (Windows-2025Server-10.0.26100-SP0)  python 3.14.10  C:\hostedtoolcache\windows\Python\3.14.10\x64\python.exe
+package D:\a\container-apps\container-apps\sdk\python\src\nabedra_container_apps  tree sha256 12db883ea058005546fe71b5adcb55c93efee79d288f82f560f4e97b1c432fc5
+targets: 26 (the package and 25 submodules)
+Windows: no unreadable-HOME equivalent; HOME, USERPROFILE, HOMEDRIVE+HOMEPATH point to a directory that does not exist
+hook alive: probe interpreter triggered open, os.listdir, os.system, Popen, a socket, a thread, os.exec*, setprofile, settrace, remove on purpose: 214 events, names ['_thread.start_joinable_thread', '_thread.start_new_thread', '_winapi.CreateProcess', 'compile', 'exec', 'import', 'marshal.loads', 'object.__setattr__', 'open', 'os.exec', 'os.listdir', 'os.mkdir', 'os.remove', 'os.rmdir', 'os.scandir', 'os.system', 'os.walk', 'shutil.rmtree', 'socket.__new__', 'socket.getaddrinfo', 'subprocess.Popen', 'sys._getframemodulename', 'sys.setprofile', 'sys.settrace', 'tempfile.mkdtemp']
+  thread start event name(s): ['_thread.start_joinable_thread', '_thread.start_new_thread'];  exec event name(s): ['os.exec'];  socket events: ['socket.__new__', 'socket.getaddrinfo']
+== environment: bare  (nothing added)
+nabedra_container_apps                       cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._apps                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._certificates         cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._common               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._deployment           cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._jobs                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._json                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._key                  cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._machine_scale        cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._machines             cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._prices               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._secrets              cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._tokens               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._transport            cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._units                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._usage                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._version              cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._volumes              cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._webhooks             cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.aws                   cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.cluster               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.errors                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.events                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.specs                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.status                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.webhook               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+== bare: violations 0, state changes 0
+== environment: NCA_*  (NCA_API_KEY, NCA_ENDPOINT, NCA_EVENT)
+nabedra_container_apps                       cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._apps                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._certificates         cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._common               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._deployment           cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._jobs                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._json                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._key                  cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._machine_scale        cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._machines             cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._prices               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._secrets              cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._tokens               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._transport            cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._units                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._usage                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._version              cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._volumes              cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._webhooks             cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.aws                   cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.cluster               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.errors                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.events                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.specs                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.status                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.webhook               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+== NCA_*: violations 0, state changes 0
+== environment: HTTPS_PROXY  (HTTPS_PROXY, https_proxy)
+nabedra_container_apps                       cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._apps                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._certificates         cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._common               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._deployment           cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._jobs                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._json                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._key                  cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._machine_scale        cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._machines             cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._prices               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._secrets              cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._tokens               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._transport            cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._units                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._usage                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._version              cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._volumes              cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._webhooks             cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.aws                   cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.cluster               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.errors                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.events                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.specs                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.status                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.webhook               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+== HTTPS_PROXY: violations 0, state changes 0
+== environment: HOME unreadable  (HOME, HOMEDRIVE, HOMEPATH, USERPROFILE)
+nabedra_container_apps                       cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._apps                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._certificates         cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._common               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._deployment           cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._jobs                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._json                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._key                  cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._machine_scale        cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._machines             cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._prices               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._secrets              cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._tokens               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._transport            cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._units                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._usage                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._version              cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._volumes              cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._webhooks             cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.aws                   cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.cluster               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.errors                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.events                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.specs                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.status                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.webhook               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+== HOME unreadable: violations 0, state changes 0
+== environment: all  (HOME, HOMEDRIVE, HOMEPATH, HTTPS_PROXY, NCA_API_KEY, NCA_ENDPOINT, NCA_EVENT, USERPROFILE, https_proxy)
+nabedra_container_apps                       cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._apps                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._certificates         cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._common               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._deployment           cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._jobs                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._json                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._key                  cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._machine_scale        cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._machines             cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._prices               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._secrets              cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._tokens               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._transport            cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._units                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._usage                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._version              cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._volumes              cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps._webhooks             cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.aws                   cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.cluster               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.errors                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.events                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.specs                 cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.status                cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+nabedra_container_apps.webhook               cold: own 26 stdlib-load 135 import-listdir  8 violations 0 | warm: own 26 stdlib-load 0 import-listdir 2 violations 0 state-diff 0 | warm threads 1 atexit 1 | cold state change ['atexit']
+== all: violations 0, state changes 0
+
+STDLIB-LOAD (cold interpreters; an open of a file that is the origin of a module the import loaded, outside the package): 135 distinct files, union over all targets and environments
+  __pycache__\__future__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\_colorize.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\_opcode_metadata.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\_py_warnings.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\_weakrefset.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\annotationlib.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\ast.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\base64.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\bisect.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\codeop.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\contextlib.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\contextvars.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\copy.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\copyreg.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\dataclasses.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\datetime.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\decimal.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\dis.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\enum.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\fractions.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\functools.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\hashlib.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\heapq.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\hmac.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\inspect.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\ipaddress.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\keyword.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\locale.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\numbers.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\opcode.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\operator.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\queue.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\random.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\reprlib.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\selectors.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\signal.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\socket.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\ssl.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\struct.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\subprocess.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\textwrap.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\threading.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\token.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\tokenize.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\traceback.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\types.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\typing.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\uuid.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\warnings.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__\weakref.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__init__.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\base_events.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\base_futures.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\base_subprocess.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\base_tasks.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\constants.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\coroutines.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\events.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\exceptions.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\format_helpers.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\futures.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\graph.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\locks.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\log.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\mixins.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\proactor_events.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\protocols.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\queues.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\runners.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\selector_events.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\sslproto.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\staggered.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\streams.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\subprocess.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\taskgroups.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\tasks.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\threads.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\timeouts.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\transports.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\trsock.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\windows_events.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\__pycache__\windows_utils.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio\base_events.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\base_futures.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\base_subprocess.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\base_tasks.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\constants.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\coroutines.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\events.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\exceptions.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\format_helpers.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\futures.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\graph.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\locks.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\log.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\mixins.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\proactor_events.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\protocols.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\queues.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\runners.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\selector_events.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\sslproto.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\staggered.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\streams.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\subprocess.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\taskgroups.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\tasks.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\threads.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\timeouts.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\transports.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\trsock.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\windows_events.py  (first in nabedra_container_apps, 26 targets)
+  asyncio\windows_utils.py  (first in nabedra_container_apps, 26 targets)
+  collections\__pycache__\__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  concurrent\__init__.py  (first in nabedra_container_apps, 26 targets)
+  concurrent\__pycache__\__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  concurrent\futures\__init__.py  (first in nabedra_container_apps, 26 targets)
+  concurrent\futures\__pycache__\__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  concurrent\futures\__pycache__\_base.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  concurrent\futures\_base.py  (first in nabedra_container_apps, 26 targets)
+  importlib\__pycache__\__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  json\__pycache__\__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  json\__pycache__\decoder.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  json\__pycache__\encoder.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  json\__pycache__\scanner.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  logging\__pycache__\__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  re\__pycache__\__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  re\__pycache__\_casefix.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  re\__pycache__\_compiler.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  re\__pycache__\_constants.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  re\__pycache__\_parser.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  string\__pycache__\__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  urllib\__pycache__\__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  urllib\__pycache__\parse.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+IMPORT-LISTDIR (os.listdir of a sys.path entry or of the directory of a package the import loaded, made by the import system): 8 distinct directories
+  c:\hostedtoolcache\windows\python\3.14.10\x64\lib\asyncio
+  c:\hostedtoolcache\windows\python\3.14.10\x64\lib\concurrent
+  c:\hostedtoolcache\windows\python\3.14.10\x64\lib\concurrent\futures
+  c:\hostedtoolcache\windows\python\3.14.10\x64\lib\json
+  c:\hostedtoolcache\windows\python\3.14.10\x64\lib\re
+  c:\hostedtoolcache\windows\python\3.14.10\x64\lib\urllib
+  d:\a\container-apps\container-apps\sdk\python\src
+  d:\a\container-apps\container-apps\sdk\python\src\nabedra_container_apps
+PACKAGE-OWN (open of the package's own .py/.pyc): 26 distinct files
+  __pycache__\__init__.cpython-314.pyc
+  __pycache__\_apps.cpython-314.pyc
+  __pycache__\_certificates.cpython-314.pyc
+  __pycache__\_common.cpython-314.pyc
+  __pycache__\_deployment.cpython-314.pyc
+  __pycache__\_jobs.cpython-314.pyc
+  __pycache__\_json.cpython-314.pyc
+  __pycache__\_key.cpython-314.pyc
+  __pycache__\_machine_scale.cpython-314.pyc
+  __pycache__\_machines.cpython-314.pyc
+  __pycache__\_prices.cpython-314.pyc
+  __pycache__\_secrets.cpython-314.pyc
+  __pycache__\_tokens.cpython-314.pyc
+  __pycache__\_transport.cpython-314.pyc
+  __pycache__\_units.cpython-314.pyc
+  __pycache__\_usage.cpython-314.pyc
+  __pycache__\_version.cpython-314.pyc
+  __pycache__\_volumes.cpython-314.pyc
+  __pycache__\_webhooks.cpython-314.pyc
+  __pycache__\aws.cpython-314.pyc
+  __pycache__\cluster.cpython-314.pyc
+  __pycache__\errors.cpython-314.pyc
+  __pycache__\events.cpython-314.pyc
+  __pycache__\specs.cpython-314.pyc
+  __pycache__\status.cpython-314.pyc
+  __pycache__\webhook.cpython-314.pyc
+COLD-STATE-CHANGE (state of a cold interpreter, read through builtin modules only, before and after the import; not judged here): 1 distinct change(s)
+  atexit: 0 -> 1  (26 targets)
+  attribution: a bare `import logging` (standard library only, no package code) changes: {'atexit': (0, 1)}
+events that are neither (counted, not judged: import-system bookkeeping): {'builtins.id': 9100, 'code.__new__': 130, 'compile': 11960, 'exec': 24050, 'function.__new__': 520, 'import': 22485, 'marshal.loads': 12090, 'object.__getattr__': 8320, 'object.__setattr__': 5590, 'sys._getframemodulename': 2730}
+totals: {'children': 260, 'violations': 0, 'state_changes': 0, 'stdlib': 17550, 'listdir': 1040, 'own': 3380, 'warm_stdlib': 0, 'warm_listdir': 260, 'warm_own': 3380}
+negative-control mode: this tree is under test
+PASS: 0 failures

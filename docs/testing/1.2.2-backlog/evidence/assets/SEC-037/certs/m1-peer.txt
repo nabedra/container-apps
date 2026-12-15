@@ -1,0 +1,43 @@
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number:
+            23:b3:35:3f:3f:27:e8:73:50:36:84:f8:6b:f2:a4:cc
+        Signature Algorithm: ecdsa-with-SHA384
+        Issuer: CN=nca cluster CA nca-bl-sec037
+        Validity
+            Not Before: Jan  1 00:00:00 1975 GMT
+            Not After : Jan  1 00:00:00 4096 GMT
+        Subject: CN=0000000000000001, OU=nca control plane
+        Subject Public Key Info:
+            Public Key Algorithm: id-ecPublicKey
+                Public-Key: (256 bit)
+                pub:
+                    04:ba:cc:dc:d8:c3:98:f3:8b:46:48:32:8f:c3:8e:
+                    16:72:0e:c8:d5:8e:80:5b:11:51:15:af:d6:cd:d5:
+                    74:c1:ab:46:6d:d1:46:06:cc:e8:16:75:5c:1e:f5:
+                    67:22:6f:64:23:1d:0a:17:12:98:e8:5c:bf:df:34:
+                    2c:d9:e1:47:8c
+                ASN1 OID: prime256v1
+                NIST CURVE: P-256
+        X509v3 extensions:
+            X509v3 Authority Key Identifier: 
+                B2:65:DD:9C:93:81:A7:BC:85:9C:57:FC:12:5C:67:7D:93:E2:C8:51
+            X509v3 Subject Alternative Name: 
+                DNS:nca-peer, DNS:m0000000000000001.nca, IP Address:172.31.241.11
+            X509v3 Key Usage: critical
+                Digital Signature, Key Encipherment
+            X509v3 Extended Key Usage: 
+                TLS Web Server Authentication, TLS Web Client Authentication
+            X509v3 Subject Key Identifier: 
+                3B:EF:B6:FA:43:4C:A5:6E:5B:9A:E8:B8:08:26:16:74:B2:D4:79:68
+            X509v3 Basic Constraints: critical
+                CA:FALSE
+    Signature Algorithm: ecdsa-with-SHA384
+    Signature Value:
+        30:64:02:30:01:13:e0:c3:8b:d9:42:f6:d4:7e:c9:00:a6:a2:
+        c5:77:54:1b:ac:3b:e8:7b:66:3f:a8:77:b5:8e:c5:3e:4f:7a:
+        7e:d3:2b:3a:20:88:ef:a4:8b:fa:9d:f2:b1:74:9d:14:02:30:
+        3a:ad:e6:07:46:9f:d7:ad:d4:cc:32:26:85:dc:3b:28:31:5f:
+        cb:8c:05:bb:47:11:5d:eb:2f:01:69:d7:11:0a:53:07:de:66:
+        65:14:bf:76:78:5a:29:4c:a3:e7:4a:b8

@@ -1,0 +1,139 @@
+owner	name	kind	level	signature	sources	first_source_text	note
+Cluster	__init__	method	block	(endpoint, *, api_key, timeout="30s")	plans/1.1.0/cluster.md:96 ; plans/1.2.0/cluster.md:15 ; sdk/python/README.md:7	endpoint: str,                         # HTTPS URL or host:port	
+Cluster	endpoint	property	name		plans/1.1.0/cluster.md:104	cluster.endpoint: str                      # normalized HTTPS origin; read-only	
+Cluster	apps	attribute	name		plans/1.1.0/cluster.md:105	cluster.apps: AppCollection	
+Cluster	machines	attribute	name		plans/1.1.0/cluster.md:106	cluster.machines: MachineCollection	
+Cluster	secrets	attribute	name		plans/1.1.0/cluster.md:107	cluster.secrets: SecretCollection	
+Cluster	volumes	attribute	name		plans/1.1.0/cluster.md:111	cluster.volumes: VolumeCollection	
+Cluster	tokens	attribute	name		plans/1.1.0/cluster.md:113	cluster.tokens: TokenCollection	
+Cluster	usage	attribute	name		plans/1.1.0/cluster.md:114	cluster.usage: UsageCollection             # planned; metered usage and computed costs	
+Cluster	prices	attribute	name		plans/1.1.0/cluster.md:115	cluster.prices: PriceCollection            # planned; the cluster's PriceSheet	
+Cluster	webhooks	attribute	name		plans/1.1.0/cluster.md:116	cluster.webhooks: WebhookCollection        # planned where unsupported; push delivery of events	
+Cluster	jobs	attribute	name		plans/1.2.0/jobs.md:43 ; docs/testing/1.2.2-backlog/README.md:25	- Keep `jobs.list/get/pause/resume/remove` and `jobs.runs.list/get/wait/logs/cancel`. List by job and optional	cluster.crons of the 1.1.0 plan is cluster.jobs on 1.2.2
+Cluster	certificates	attribute	name		plans/1.2.1/README.md:29	| Python (`cluster.certificates`) | CLI | Effect |	
+Cluster	machine_scale	attribute	name		plans/1.2.2/README.md:43 ; docs/release-1.2.2.md:42	cluster.machine_scale.get() -> MachineScaleStatus   # min, max, workers, joining	
+Cluster	status	method	block	()	plans/1.1.0/cluster.md:120	cluster.status() -> ClusterStatus           # authoritative cluster status	
+Cluster	resources	method	block	()	plans/1.1.0/cluster.md:121	cluster.resources() -> ClusterResources    # capacity / allocation totals	
+Cluster	metrics	method	block	()	plans/1.1.0/cluster.md:122	cluster.metrics() -> Metrics               # aggregate cluster metrics	
+Cluster	deploy	method	block	(*resources, refresh_images=False, dry_run=False, adopt=None)	plans/1.2.0/cluster.md:116 ; plans/1.2.0/cluster.md:119	1. `cluster.deploy(*resources, refresh_images=False, dry_run=False, adopt=None)` accepts a nonempty mix of `Ap	expected_revision dropped: plans/1.2.0/cluster.md "Drop global `expected_revision`"
+Cluster	watch	method	block	(*, events=None, cursor=None)	plans/1.1.0/cluster.md:132	events: Sequence[str] | None = None,    # optional; all event types	
+Cluster	resources_from_dict	classcall	example	(_)	sdk/python/README.md:123	A fetched declaration's `version` is read-only. Pass it as `if_version` for removal or rollback. `to_dict()` e	documented by PR 151 after the first run found it undocumented
+Cluster	close	method	block	()	plans/1.1.0/cluster.md:136	cluster.close() -> None                    # idempotent; closes connections and streams	
+Cluster	from_env	classmethod	block	()	plans/1.1.0/cluster.md:139 ; plans/1.2.0/cluster.md:15	Cluster.from_env() -> Cluster              # inside a handler pod: uses NCA_ENDPOINT and NCA_API_KEY	
+Cluster	__enter__	method	block	()	plans/1.1.0/cluster.md:140	cluster.__enter__() -> Cluster	
+Cluster	__exit__	method	block	(exc_type, exc_value, traceback)	plans/1.1.0/cluster.md:141	cluster.__exit__(	
+AppCollection	list	method	block	(*, labels=None)	plans/1.1.0/cluster/app.md:56	apps.list(	
+AppCollection	get	method	block	(app_id)	plans/1.1.0/cluster/app.md:61	apps.get(app_id: str) -> App	
+AppCollection	remove	method	block	(app_id, *, if_version=None, disconnect?)	plans/1.1.0/cluster/app.md:70 ; plans/1.2.0/cluster.md:119 ; plans/1.2.0/networking-and-storage.md:24	apps.remove(	expected_revision becomes if_version; disconnect is named by prose only
+AppCollection	start	method	block	(app_id)	plans/1.1.0/cluster/app.md:76	apps.start(app_id: str) -> None             # resume explicitly stopped app	
+AppCollection	stop	method	block	(app_id)	plans/1.1.0/cluster/app.md:77	apps.stop(app_id: str) -> None              # stop all pods without deleting spec/data	
+AppCollection	restart	method	block	(app_id)	plans/1.1.0/cluster/app.md:78	apps.restart(app_id: str) -> Deployment     # explicit rolling restart; same spec revision	
+AppCollection	status	method	block	(app_id)	plans/1.1.0/cluster/app.md:79	apps.status(app_id: str) -> AppStatus	
+AppCollection	metrics	method	block	(app_id)	plans/1.1.0/cluster/app.md:80	apps.metrics(app_id: str) -> Metrics	
+AppCollection	pods	method	block	(app_id)	plans/1.1.0/cluster/app.md:81 ; plans/1.2.0/jobs.md:45	apps.pods(app_id: str) -> list[Pod]	
+AppCollection	logs	method	block	(app_id, *, follow=False, pod_id=None, tail=None, stream="all")	plans/1.1.0/cluster/app.md:84	apps.logs(	
+AppCollection	history	method	block	(app_id, *, limit=None)	plans/1.1.0/cluster/app.md:93	apps.history(	
+AppCollection	rollback	method	block	(app_id, revision, *, if_version=None)	plans/1.1.0/cluster/app.md:39 ; plans/1.2.0/cluster.md:119	4. **Failure stops the rollout.** If new pods don't become healthy within 10 minutes, or crash-loop, the rollo	expected_revision becomes if_version
+AppCollection	metrics_push	method	block	(app_id, name, value, *, pod_id=None, timestamp=None)	plans/1.1.0/cluster/app.md:106	apps.metrics_push(                         # planned; trusted producer	
+AppCollection	sources	method	example	(_)	plans/1.2.0/networking-and-storage.md:22 ; sdk/python/README.md:67	- Only a source app or ordinary job owns grants. Replies work automatically. Two initiators need two declarati	
+AppCollection	set_max_runtime	method	example	(_, _)	plans/1.2.0/cluster.md:75 ; sdk/python/README.md:46	cluster.apps.set_max_runtime("demo", "3h")  # three hours total from first start	
+MachineCollection	list	method	block	(*, labels=None, state=None)	docs/api/v3.md:69 ; plans/1.2.0/cluster.md:127 ; plans/1.1.0/cluster/machines.md:52 ; superseded plans/1.1.0/cluster/machines.md:55	`:set-max-runtime` takes `{"max_runtime":7200000}` or `{"max_runtime":null}`. The limit is total time from the	amended by a later document: the filter on the machine's lifecycle is `state`; the 1.1.0 line `status` is superseded (the later sources name the field, the amendment applies it to the filter)
+MachineCollection	drain_status	method	example	(_)	sdk/python/README.md:117	Use `cluster.machines.invite()` for enrollment. `cluster.tokens.create(scope="deploy", workloads=["app/web", "	documented by PR 151 after the first run found it undocumented
+MachineCollection	get	method	block	(machine_id)	plans/1.1.0/cluster/machines.md:58 ; plans/1.2.0/cluster.md:127	machines.get(machine_id: str) -> Machine	
+MachineCollection	metrics	method	block	(machine_id)	plans/1.1.0/cluster/machines.md:61 ; plans/1.2.0/cluster.md:127	machines.metrics(machine_id: str) -> Metrics	
+MachineCollection	pods	method	block	(machine_id)	plans/1.1.0/cluster/machines.md:62 ; plans/1.2.0/jobs.md:45	machines.pods(machine_id: str) -> list[Pod]	
+MachineCollection	invite	method	block	(*, role="worker", labels=None, expires_in="15m", max_uses=1)	plans/1.1.0/cluster/machines.md:47 ; plans/1.2.0/cluster.md:128	Machines carry labels for filtering and price matching ([usage](usage.md)), e.g. `{"capacity_type": "spot"}`. 	
+MachineCollection	label	method	block	(machine_id, labels)	plans/1.1.0/cluster/machines.md:47	Machines carry labels for filtering and price matching ([usage](usage.md)), e.g. `{"capacity_type": "spot"}`. 	
+MachineCollection	drain	method	block	(machine_id, *, timeout="10m")	plans/1.1.0/cluster/machines.md:77 ; plans/1.2.2/README.md:49	machines.drain(	
+MachineCollection	remove	method	block	(machine_id, *, force=False)	plans/1.1.0/cluster/machines.md:83	machines.remove(	
+SecretCollection	list	method	block	()	plans/1.1.0/cluster/secrets.md:19	secrets.list() -> list[SecretInfo]	
+SecretCollection	get	method	block	(name)	plans/1.1.0/cluster/secrets.md:20	secrets.get(name: str) -> SecretInfo         # metadata only	
+SecretCollection	set	method	block	(name, value)	plans/1.1.0/cluster/secrets.md:21 ; plans/1.2.0/cluster.md:130	secrets.set(name: str, value: str) -> SecretInfo # idempotent create/change	
+SecretCollection	remove	method	block	(name)	plans/1.1.0/cluster/secrets.md:23	secrets.remove(name: str) -> None	
+VolumeCollection	list	method	block	(*, app_id=None, state?)	plans/1.1.0/cluster/app/volumes.md:177 ; plans/1.2.0/networking-and-storage.md:60	volumes.list(	state is named by the 1.2.0 example only
+VolumeCollection	get	method	example	(_)	plans/1.2.0/networking-and-storage.md:65	List physical records, including detached records after app removal. Keep opaque ID, original app incarnation,	
+VolumeCollection	remove	method	example	(_)	plans/1.2.0/networking-and-storage.md:77	For irreversible disposal, `cluster.volumes.remove(volume_id)` accepts only an unclaimed retained ID with no l	
+VolumeCollection	done	method	example	(_, external_id, nfs, device)	plans/1.2.0/networking-and-storage.md:93 ; plans/1.2.0/networking-and-storage.md:86	| `done(request_id, external_id=..., nfs=..., device=...)` | Create or attach requires matching external ident	
+VolumeCollection	failed	method	block	(request_id, message)	plans/1.2.0/networking-and-storage.md:95	| `failed(request_id, message)` | Record a permanent failure for the current request. Sanitize messages. Trans	
+JobCollection	list	method	block	()	plans/1.1.0/cluster/crons.md:30 ; plans/1.2.0/jobs.md:43	crons.list() -> list[Cron]	crons.list of the 1.1.0 plan
+JobCollection	get	method	example	(_)	plans/1.1.0/cluster/crons.md:31 ; plans/1.2.0/jobs.md:43	crons.get(cron_id: str) -> Cron	
+JobCollection	run	method	example	(_)	plans/1.2.0/jobs.md:32 ; plans/1.2.0/jobs.md:20	| Manual | Omit `schedule` and `on` | `jobs.run(id)` creates one logical run per caller request. |	replaces runs.trigger of the 1.1.0 plan
+JobCollection	remove	method	example	(_, if_version)	plans/1.1.0/cluster/crons.md:33 ; plans/1.2.0/cluster.md:119	crons.remove(cron_id: str, *, expected_revision: int | None = None) -> None # optional CAS	expected_revision becomes if_version
+JobCollection	pause	method	example	(_)	plans/1.1.0/cluster/crons.md:25 ; plans/1.2.0/jobs.md:43	Deploying a cron registers its definition; it executes only on its schedule or via `crons.runs.trigger()`. Eac	
+JobCollection	resume	method	example	(_)	plans/1.1.0/cluster/crons.md:35 ; plans/1.2.0/jobs.md:43	crons.resume(cron_id: str) -> None	
+JobCollection	runs	attribute	name		plans/1.2.0/jobs.md:43	- Keep `jobs.list/get/pause/resume/remove` and `jobs.runs.list/get/wait/logs/cancel`. List by job and optional	cluster.crons.runs of the 1.1.0 plan
+JobRunCollection	list	method	block	(job_id=None, *, state=None, limit=None)	plans/1.1.0/cluster/crons.md:25 ; plans/1.2.0/jobs.md:43	Deploying a cron registers its definition; it executes only on its schedule or via `crons.runs.trigger()`. Eac	cron_id becomes job_id (Cron to Job)
+JobRunCollection	get	method	block	(run_id)	plans/1.1.0/cluster/crons.md:52	runs.get(run_id: str) -> CronRun	
+JobRunCollection	cancel	method	block	(run_id)	plans/1.1.0/cluster/crons.md:53	runs.cancel(run_id: str) -> None	
+JobRunCollection	wait	method	block	(run_id, *, timeout="5m")	plans/1.1.0/cluster/crons.md:54 ; plans/1.2.0/jobs.md:21	runs.wait(	
+JobRunCollection	logs	method	block	(run_id, *, follow=False, tail=None, attempt?)	plans/1.1.0/cluster/crons.md:60 ; plans/1.2.0/jobs.md:43	runs.logs(	attempt is named by prose only
+TokenCollection	create	method	block	(*, scope, expires_in=None, workloads?)	plans/1.2.0/cluster.md:128 ; plans/1.2.0/cluster.md:129 ; plans/1.1.0/cluster/tokens.md:10 ; superseded plans/1.1.0/cluster/tokens.md:14 ; superseded plans/1.1.0/cluster/tokens.md:15	- `machines.invite(role=...)` alone issues join tokens with the existing expiry, use limits, labels and confir	amended: use limits and labels belong to machines.invite alone; max_uses and labels of the 1.1.0 block are superseded
+TokenCollection	list	method	block	()	plans/1.1.0/cluster/tokens.md:18	tokens.list() -> list[Token]                 # metadata; value=None	
+TokenCollection	revoke	method	block	(token_id)	plans/1.1.0/cluster/tokens.md:19	tokens.revoke(token_id: str) -> None	
+UsageCollection	query	method	block	(start, end, *, group_by=("app_id",), labels=None, daily=False)	plans/1.1.0/cluster/usage.md:127	usage.query(	
+UsageCollection	costs	method	block	(start, end, *, group_by=("app_id",), labels=None, daily=False, prices=None)	plans/1.1.0/cluster/usage.md:136	usage.costs(	
+PriceCollection	get	method	block	()	plans/1.1.0/cluster/usage.md:154	prices.get() -> PriceSheet                  # NotFoundError if none deployed	
+PriceCollection	remove	method	block	(*, if_version=None)	plans/1.1.0/cluster/usage.md:160 ; plans/1.2.0/cluster.md:119	prices.remove(*, expected_revision: int | None = None) -> None	expected_revision becomes if_version
+WebhookCollection	list	method	block	()	plans/1.1.0/cluster/webhooks.md:42	webhooks.list() -> list[Webhook]	
+WebhookCollection	get	method	block	(id)	docs/api/v3.md:34 ; plans/1.2.0/cluster.md:127 ; superseded plans/1.1.0/cluster/webhooks.md:43	| Webhook | Use `id`, `url` and `events` with optional signing key reference and explicit infrastructure desig	amended: the identifier is `id`; the 1.1.0 parameter `name` is superseded (the later sources name the declaration field, the amendment applies it to the parameter that carries it).
+WebhookCollection	remove	method	block	(id, *, if_version=None)	docs/api/v3.md:34 ; plans/1.2.0/cluster.md:127 ; superseded plans/1.1.0/cluster/webhooks.md:45	| Webhook | Use `id`, `url` and `events` with optional signing key reference and explicit infrastructure desig	amended: the identifier is `id`; the 1.1.0 parameter `name` is superseded (the later sources name the declaration field, the amendment applies it to the parameter that carries it). expected_revision becomes if_version.
+WebhookCollection	test	method	block	(id)	docs/api/v3.md:34 ; plans/1.2.0/cluster.md:127 ; superseded plans/1.1.0/cluster/webhooks.md:46	| Webhook | Use `id`, `url` and `events` with optional signing key reference and explicit infrastructure desig	amended: the identifier is `id`; the 1.1.0 parameter `name` is superseded (the later sources name the declaration field, the amendment applies it to the parameter that carries it).
+WebhookCollection	deliveries	method	block	(id, *, limit=None)	docs/api/v3.md:34 ; plans/1.2.0/cluster.md:127 ; superseded plans/1.1.0/cluster/webhooks.md:47 ; plans/1.2.0/jobs.md:45	| Webhook | Use `id`, `url` and `events` with optional signing key reference and explicit infrastructure desig	amended: the identifier is `id`; the 1.1.0 parameter `name` is superseded (the later sources name the declaration field, the amendment applies it to the parameter that carries it).
+CertificateCollection	add	method	block	(*files, password=None)	plans/1.2.1/README.md:31	| `add(*files, password=None) -> Certificate` | `nca cert add <files...>` | Check, store and start serving. |	
+CertificateCollection	list	method	block	()	plans/1.2.1/README.md:32	| `list() -> list[Certificate]` | `nca cert list` | Every stored certificate. |	
+CertificateCollection	get	method	block	(id)	plans/1.2.1/README.md:33	| `get(id) -> Certificate` | `nca cert get <id>` | One certificate. `NotFoundError` when absent. |	
+CertificateCollection	remove	method	block	(id, *, force=False)	plans/1.2.1/README.md:34	| `remove(id, *, force=False) -> None` | `nca cert remove <id> [--force]` | Delete. Refused while a route depe	
+MachineScaleCollection	get	method	block	()	plans/1.2.2/README.md:43	cluster.machine_scale.get() -> MachineScaleStatus   # min, max, workers, joining	
+MachineScaleCollection	remove	method	block	()	plans/1.2.2/README.md:44	cluster.machine_scale.remove() -> None	docs/api/v3.md "With `If-Match` it removes only the machine scale of that `version`" and docs/release-1.2.2.md "nca machine-scale remove [--if-version N]" describe the wire and the CLI, not this signature
+Watch	cursor	property	name		sdk/python/README.md:119	`cluster.watch()` yields events. Its `cursor` property is the cursor of the last event yielded. Pass that valu	documented by PR 151 after the first run found it undocumented
+Watch	close	method	block	()	plans/1.1.0/cluster/webhooks.md:55	watch.close() -> None	
+Watch	__iter__	method	block	()	plans/1.1.0/cluster/webhooks.md:56	watch.__iter__() -> Iterator[Event]	
+Watch	__next__	method	block	()	plans/1.1.0/cluster/webhooks.md:57	watch.__next__() -> Event	
+Watch	__aiter__	method	block	()	plans/1.1.0/cluster/webhooks.md:58	watch.__aiter__() -> AsyncIterator[Event]	
+Watch	__anext__	method	block	()	plans/1.1.0/cluster/webhooks.md:59	async watch.__anext__() -> Event	
+Watch	__enter__	method	block	()	plans/1.1.0/cluster/webhooks.md:60	watch.__enter__() -> Watch	
+Watch	__exit__	method	block	(exc_type, exc_value, traceback)	plans/1.1.0/cluster/webhooks.md:61	watch.__exit__(	
+Deployment	status	method	block	()	plans/1.1.0/cluster/deployments.md:45	deployment.status() -> DeploymentStatus	
+Deployment	wait_ready	method	block	(*, timeout="5m")	plans/1.1.0/cluster/deployments.md:47 ; plans/1.2.0/cluster.md:113	deployment.wait_ready(	
+Event	from_env	classmethod	name		plans/1.2.0/jobs.md:49	Ordinary `Job(on=[...])` runs on normal workload capacity with `NCA_EVENT`. No ambient API key or instance pro	
+MachineScale	__init__	method	block	(*, min=0, max)	plans/1.2.2/README.md:42	MachineScale(*, min: int = 0, max: int)      # 0 <= min <= max, max >= 1	
+PrivateImage	__init__	method	block	(ref, *, credentials)	plans/1.2.2/README.md:78	PrivateImage(ref: str, *, credentials: Login | IAM)	
+Login	__init__	method	block	(*, username, password)	plans/1.2.2/README.md:79	Login(*, username: str, password: Secret)                    # any registry	
+IAM	__init__	method	block	(*, access_key=None, secret_key=None, region=None)	plans/1.2.2/README.md:80	IAM(*, access_key: str | None = None, secret_key: Secret | None = None, region: str | None = None)	
+Cluster	exec	absent	named25		plans/1.2.0/README.md:65	| Interactive exec | Design separate authorization, audit records, pod selection, stream flow control and disc	deferred: "Interactive exec ... Design separate authorization" under "Scope beyond 1.2.0"
+Cluster	roles	absent	named25		docs/api/v3.md:94	Deploy keys, infrastructure keys, responder attempt credentials and join tokens get `403` on all four. Custom 	custom roles
+Cluster	cells	absent	named25		plans/1.2.2/README.md:114	| Wider 1.0.0 surface (the `/v1` API behind `legacy-v1`, blueprint commands, cells, roles) | Not in this plan.	cells: "Not in this plan"
+Cluster	placement	absent	named25		plans/1.2.0/README.md:68	| Sidecars, init steps, device allocation and advanced placement | Establish lifecycle, summed reservations, e	deferred: "advanced placement"
+Cluster	snapshots	absent	named25		plans/1.1.0/cluster.md:35	- Images are plain OCI reference strings; the daemon pins digests. `Snapshot` is reserved for persistent stora	no document of 1.2 defines an SDK snapshots surface
+nabedra_container_apps	PodSpec	absent	named25		plans/1.2.0/README.md:5	Teach two workloads first. An `App` keeps replicas running. A `Job` runs a command to completion. Both describ	the declarable pod: flat fields on App and Job
+Cluster	registries	absent	named25		docs/release-1.2.2.md:87	| `cluster.registries`, `RegistryInfo`, `nca registry`, `/v3/registries` | `PrivateImage(..., credentials=Logi	
+nabedra_container_apps	RegistryInfo	absent	named25		docs/release-1.2.2.md:87	| `cluster.registries`, `RegistryInfo`, `nca registry`, `/v3/registries` | `PrivateImage(..., credentials=Logi	
+nabedra_container_apps	MachineAutoscaling	absent	named25		docs/release-1.2.2.md:89	| 1.0.0 machine autoscaling: `MachineAutoscaling`, capacity requests, `on_expand` and `on_shrink`, the `/v1/au	
+aws	infra	absent-param	named25	min_machines	docs/release-1.2.2.md:88	| `aws.infra(min_machines=, max_machines=)`, the AWS handler's `MIN_MACHINES` and `MAX_MACHINES` | `MachineSca	
+aws	infra	absent-param	named25	max_machines	docs/release-1.2.2.md:88	| `aws.infra(min_machines=, max_machines=)`, the AWS handler's `MIN_MACHINES` and `MAX_MACHINES` | `MachineSca	
+Cluster	crons	absent	named25		docs/testing/1.2.2-backlog/README.md:25	| `Cron(...)`, `cluster.crons`, `nca cron` | `Job(schedule=...)`, or a manual `Job`; `cluster.jobs`, `nca job`	
+Cluster	connections	absent	named25		docs/api/v3.md:81	For secrets, webhook deliveries, prices, events, cluster status and metrics, usage, backup and machine-local r	
+Cluster	images	absent	named25		docs/api/v3.md:81 ; plans/1.2.0/cluster.md:130	For secrets, webhook deliveries, prices, events, cluster status and metrics, usage, backup and machine-local r	
+nabedra_container_apps	Cron	absent	named25		docs/testing/1.2.2-backlog/README.md:25	| `Cron(...)`, `cluster.crons`, `nca cron` | `Job(schedule=...)`, or a manual `Job`; `cluster.jobs`, `nca job`	
+nabedra_container_apps	CronRun	absent	named25		docs/testing/1.2.2-backlog/README.md:26	| `CronRun`, `crons.runs` | `JobRun`, `jobs.runs` |	
+nabedra_container_apps	Connection	absent	named25		docs/testing/1.2.2-backlog/README.md:28	| `Connection(a, b)` | `connects_to` on the source app |	
+nabedra_container_apps	Handler	absent	named25		docs/testing/1.2.2-backlog/README.md:27 ; plans/1.2.0/jobs.md:36	| `Handler(event, ...)` in an app | `Job(on=[...])` |	
+AppCollection	deploy	absent	named25		plans/1.2.0/cluster.md:116	1. `cluster.deploy(*resources, refresh_images=False, dry_run=False, adopt=None)` accepts a nonempty mix of `Ap	
+WebhookCollection	deploy	absent	named25		plans/1.2.0/cluster.md:116 ; docs/testing/1.2.2-backlog/README.md:29	1. `cluster.deploy(*resources, refresh_images=False, dry_run=False, adopt=None)` accepts a nonempty mix of `Ap	
+PriceCollection	deploy	absent	named25		plans/1.2.0/cluster.md:116	1. `cluster.deploy(*resources, refresh_images=False, dry_run=False, adopt=None)` accepts a nonempty mix of `Ap	
+SecretCollection	rotate	absent	named25		plans/1.2.0/cluster.md:130 ; docs/api/v3.md:81	- `secrets.set` is idempotent on equal values. Use `apps.restart` for a deliberate restart with unchanged data	
+AppCollection	deliveries	absent	named25		plans/1.2.0/jobs.md:45	- `apps.pods` lists app replicas only. `machines.pods` identifies the owner by `app_id` and `slot` or by `job_	
+MachineCollection	status	absent	named25		plans/1.2.0/cluster.md:127	- `machines.get(id)` returns `state` and `resources`. Keep live `metrics` and `pods`. Drop redundant machine s	
+MachineCollection	resources	absent	named25		plans/1.2.0/cluster.md:127 ; docs/api/v3.md:81	- `machines.get(id)` returns `state` and `resources`. Keep live `metrics` and `pods`. Drop redundant machine s	
+nabedra_container_apps	Snapshot	absent	extra		plans/1.1.0/cluster.md:35	- Images are plain OCI reference strings; the daemon pins digests. `Snapshot` is reserved for persistent stora	
+nabedra_container_apps	DeploymentFailedError	absent	extra		docs/testing/1.2.2-backlog/README.md:33	| `DeploymentFailedError`, `SupersededError`, `DeploymentStoppedError` | `DeploymentError` with the matching `	
+nabedra_container_apps	SupersededError	absent	extra		docs/testing/1.2.2-backlog/README.md:33	| `DeploymentFailedError`, `SupersededError`, `DeploymentStoppedError` | `DeploymentError` with the matching `	
+nabedra_container_apps	DeploymentStoppedError	absent	extra		docs/testing/1.2.2-backlog/README.md:33	| `DeploymentFailedError`, `SupersededError`, `DeploymentStoppedError` | `DeploymentError` with the matching `	
+nabedra_container_apps	TimeoutError	absent	extra		docs/testing/1.2.2-backlog/README.md:32	| SDK `TimeoutError` | `WaitTimeoutError`, or `DeploymentError` with state `timeout` for a deployment wait |	the SDK class; the builtin is not an attribute of the package
+VolumeCollection	status	absent	extra		plans/1.2.0/networking-and-storage.md:65	List physical records, including detached records after app removal. Keep opaque ID, original app incarnation,	the 1.1.0 volumes.status(app_id, name); 1.2.0 reads physical records through volumes.get
+VolumeCollection	ready	absent	extra		plans/1.2.0/networking-and-storage.md:93	| `done(request_id, external_id=..., nfs=..., device=...)` | Create or attach requires matching external ident	the record's volumes.ready: the 1.2.0 plan replaces the answers by done and failed
+VolumeCollection	detached	absent	extra		plans/1.2.0/networking-and-storage.md:94	| `done(request_id)` | Detach, resize or delete only. Confirm the corresponding pending operation. |	the record's volumes.detached
+VolumeCollection	resized	absent	extra		plans/1.2.0/networking-and-storage.md:94	| `done(request_id)` | Detach, resize or delete only. Confirm the corresponding pending operation. |	the record's volumes.resized
+VolumeCollection	deleted	absent	extra		plans/1.2.0/networking-and-storage.md:94	| `done(request_id)` | Detach, resize or delete only. Confirm the corresponding pending operation. |	the record's volumes.deleted
+JobCollection	deploy	absent	extra		plans/1.2.0/cluster.md:116 ; docs/testing/1.2.2-backlog/README.md:29	1. `cluster.deploy(*resources, refresh_images=False, dry_run=False, adopt=None)` accepts a nonempty mix of `Ap	
+JobRunCollection	trigger	absent	extra		plans/1.2.0/jobs.md:32	| Manual | Omit `schedule` and `on` | `jobs.run(id)` creates one logical run per caller request. |	runs.trigger of the 1.1.0 plan is jobs.run
