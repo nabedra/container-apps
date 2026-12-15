@@ -1,0 +1,45 @@
+[    0.1s] deployed {"apps": ["a1", "b1", "a2", "a3"]}
+[   17.7s] samplers running {"placement": {"default": {"a1": ["0000000000000001", "0000000000000002", "0000000000000003"], "b1": ["0000000000000001", "0000000000000002", "0000000000000003"], "a2": ["0000000000000001", "0000000000000002", "0000000000000003"], "a3": ["0000000000000001", "0000000000000002", "0000000000000003"]}, "requires": null}}
+CHECK {"check": "a1 before: 3 pods ready on 3 different machines, at least 1 container of it on each of those 3 machines", "containers_per_machine": {"m1": 1, "m2": 1, "m3": 1, "m4": 0}, "machines": ["0000000000000001", "0000000000000002", "0000000000000003"], "ok": true, "required": true}
+[   18.2s] a1: removed via sdk {"returned_after": 0.029, "exit": 0}
+CHECK {"check": "a1: the removal call succeeds (sdk)", "ok": true, "required": true, "returned_after": "[]"}
+CHECK {"check": "a1: apps.get raises NotFoundError", "ok": true, "required": true, "result": "NotFoundError: not_found: app \"a1\" not found (request req_483f140f7ae24d3f98ea57b14f7f2f12)"}
+CHECK {"check": "a1: `nca app get a1` answers not_found (exit 1, error: not_found)", "exit": 1, "ok": true, "required": true, "stderr": "error: not_found: app \"a1\" not found (request req_fa56b7f659bb45d8b372338ffdb5ba4f)"}
+CHECK {"check": "a1: no pod of a1 in apps.pods (SDK and CLI), and not in apps.list", "cli_exit": 1, "in_list": false, "ok": true, "required": true, "sdk_error": "NotFoundError", "sdk_pods": []}
+CHECK {"check": "a1: within 60 s no VM lists a container of a1 (docker ps -a on each of the 4 machines)", "gone_by_s": null, "last_listed_until_s": 63.14, "ok": false, "per_machine": {"m1": {"first_absent_end": null, "last_listed_start": 62.99, "still_listed_at_end": true}, "m2": {"first_absent_end": null, "last_listed_start": 63.08, "still_listed_at_end": true}, "m3": {"first_absent_end": null, "last_listed_start": 63.14, "still_listed_at_end": true}, "m4": {"first_absent_end": null, "last_listed_start": null, "still_listed_at_end": null}}, "required": true}
+CHECK {"check": "a1: each of its 3 containers got SIGTERM (docker kill, signal 15), exited with code 0, and was removed; no SIGKILL", "containers": 0, "ok": false, "required": true}
+CHECK {"check": "a1: each process exited within 2 s of SIGTERM", "ok": false, "required": true, "sigterm_to_exit_s": {}}
+CHECK {"apps": ["a2", "a3", "b1"], "check": "a1: every container of every other app has the same id, StartedAt, restart count and state after as before", "ok": true, "required": true}
+CHECK {"a2_pods_after": ["a2:0:48", "a2:1:48", "a2:2:48"], "a2_pods_before": ["a2:0:48", "a2:1:48", "a2:2:48"], "check": "a1: a2's 3 container ids are unchanged and its pods are the same", "ok": true, "required": true}
+CHECK {"check": "a1: exactly one app.deleted event with app_id a1 is listed (nca events)", "events": [{"after_t0": 0.0, "data": {"app_id": "a1", "revision": 2}, "id": 53}], "ok": true, "required": true}
+CHECK {"after": 2, "before": 1, "check": "a1: the cluster revision moved by exactly 1 (1 -> 2)", "ok": true, "required": false}
+CHECK {"check": "a1: second removal (a1) via sdk succeeds, revision and event log do not move", "event_head": [53, 53], "events": [53, 53], "ok": true, "required": true, "result": "[]", "revision": [2, 2]}
+CHECK {"check": "a1: never existed (ghost-sdk) via sdk succeeds, revision and event log do not move", "event_head": [53, 53], "events": [53, 53], "ok": true, "required": true, "result": "[]", "revision": [2, 2]}
+CHECK {"check": "b1 before: 3 pods ready on 3 different machines, at least 1 container of it on each of those 3 machines", "containers_per_machine": {"m1": 1, "m2": 1, "m3": 1, "m4": 0}, "machines": ["0000000000000001", "0000000000000002", "0000000000000003"], "ok": true, "required": true}
+[   89.3s] b1: removed via cli {"returned_after": 0.196, "exit": 0}
+CHECK {"check": "b1: the removal call succeeds (cli)", "ok": true, "required": true, "returned_after": {"exit": 0, "stderr": "", "stdout": "app b1 removed (revision 3)"}}
+CHECK {"check": "b1: apps.get raises NotFoundError", "ok": true, "required": true, "result": "NotFoundError: not_found: app \"b1\" not found (request req_113c302a634f4ac6a1f7dbb6536a27ba)"}
+CHECK {"check": "b1: `nca app get b1` answers not_found (exit 1, error: not_found)", "exit": 1, "ok": true, "required": true, "stderr": "error: not_found: app \"b1\" not found (request req_62314a5d82ec43eea82194c150b49380)"}
+CHECK {"check": "b1: no pod of b1 in apps.pods (SDK and CLI), and not in apps.list", "cli_exit": 1, "in_list": false, "ok": true, "required": true, "sdk_error": "NotFoundError", "sdk_pods": []}
+CHECK {"check": "b1: within 60 s no VM lists a container of b1 (docker ps -a on each of the 4 machines)", "gone_by_s": null, "last_listed_until_s": 63.9, "ok": false, "per_machine": {"m1": {"first_absent_end": null, "last_listed_start": 63.9, "still_listed_at_end": true}, "m2": {"first_absent_end": null, "last_listed_start": 63.31, "still_listed_at_end": true}, "m3": {"first_absent_end": null, "last_listed_start": 63.43, "still_listed_at_end": true}, "m4": {"first_absent_end": null, "last_listed_start": null, "still_listed_at_end": null}}, "required": true}
+CHECK {"check": "b1: each of its 3 containers got SIGTERM (docker kill, signal 15), exited with code 0, and was removed; no SIGKILL", "containers": 0, "ok": false, "required": true}
+CHECK {"check": "b1: each process exited within 2 s of SIGTERM", "ok": false, "required": true, "sigterm_to_exit_s": {}}
+CHECK {"apps": ["a1", "a2", "a3"], "check": "b1: every container of every other app has the same id, StartedAt, restart count and state after as before", "ok": true, "required": true}
+CHECK {"a2_pods_after": ["a2:0:48", "a2:1:48", "a2:2:48"], "a2_pods_before": ["a2:0:48", "a2:1:48", "a2:2:48"], "check": "b1: a2's 3 container ids are unchanged and its pods are the same", "ok": true, "required": true}
+CHECK {"check": "b1: exactly one app.deleted event with app_id b1 is listed (nca events)", "events": [{"after_t0": 0.09, "data": {"app_id": "b1", "revision": 3}, "id": 54}], "ok": true, "required": true}
+CHECK {"after": 3, "before": 2, "check": "b1: the cluster revision moved by exactly 1 (2 -> 3)", "ok": true, "required": false}
+CHECK {"check": "b1: second removal (b1) via cli succeeds, revision and event log do not move", "event_head": [54, 54], "events": [54, 54], "ok": true, "required": true, "result": {"exit": 0, "stderr": "", "stdout": "app b1 did not exist"}, "revision": [3, 3]}
+CHECK {"check": "b1: never existed (ghost-cli) via cli succeeds, revision and event log do not move", "event_head": [54, 54], "events": [54, 54], "ok": true, "required": true, "result": {"exit": 0, "stderr": "", "stdout": "app ghost-cli did not exist"}, "revision": [3, 3]}
+CHECK {"check": "a3 before: 3 pods ready, containers on 3 machines", "containers_per_machine": {"m1": 1, "m2": 1, "m3": 1, "m4": 0}, "ok": true, "required": true}
+[  160.3s] a3: removed via sdk (ignores SIGTERM) {"returned_after": 0.026}
+CHECK {"check": "a3 (ignores SIGTERM): SIGTERM, then SIGKILL 29.5 to 34 s later, on each of its 3 containers", "ok": false, "required": true, "signal_gaps": {}}
+CHECK {"check": "a3 (ignores SIGTERM): no VM lists a container of a3 within 60 s of the removal", "gone_by_s": null, "ok": false, "required": true, "still_listed": ["m1", "m2", "m3"]}
+SUMMARY required checks failing 8 of 29
+FAILED a1: within 60 s no VM lists a container of a1 (docker ps -a on each of the 4 machines)
+FAILED a1: each of its 3 containers got SIGTERM (docker kill, signal 15), exited with code 0, and was removed; no SIGKILL
+FAILED a1: each process exited within 2 s of SIGTERM
+FAILED b1: within 60 s no VM lists a container of b1 (docker ps -a on each of the 4 machines)
+FAILED b1: each of its 3 containers got SIGTERM (docker kill, signal 15), exited with code 0, and was removed; no SIGKILL
+FAILED b1: each process exited within 2 s of SIGTERM
+FAILED a3 (ignores SIGTERM): SIGTERM, then SIGKILL 29.5 to 34 s later, on each of its 3 containers
+FAILED a3 (ignores SIGTERM): no VM lists a container of a3 within 60 s of the removal
