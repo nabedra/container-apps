@@ -39,7 +39,7 @@ uptime >"$OUT/uptime.txt"
 if [ "$MODE" = control ]; then
   "$PY" "$SELF/check.py" --out "$OUT" --stages inventory,matrix,post --control 2>&1 | tee -a "$OUT/run.log"
 else
-  "$PY" "$SELF/check.py" --out "$OUT" 2>&1 | tee -a "$OUT/run.log"
+  "$PY" "$SELF/check.py" --out "$OUT" ${STAGES:+--stages "$STAGES"} 2>&1 | tee -a "$OUT/run.log"   # STAGES=infra reruns one part
 fi
 rc=${PIPESTATUS[0]}
 echo "exit $rc" | tee -a "$OUT/run.log"

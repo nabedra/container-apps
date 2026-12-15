@@ -412,8 +412,14 @@ def stage_infra():
             mach, cid = m, c
     rec(cid is not None, f"the run {run['id']} has a container on {mach}")
     calls = [
-        {"label": "allowed: machine inventory", "method": "GET", "path": "/v3/machines"},
-        {"label": "allowed: cluster status", "method": "GET", "path": "/v3/cluster/status"},
+        # A run credential is "limited to its current responder action and target" (docs/api/v3.md, Routes and
+        # authorization; daemon/src/state/handlers.rs `authorize`): for a `volume.*` event that is the daemon's info,
+        # the volume list and the answer of its own request. The first version of this check also listed the
+        # machine inventory and the cluster status as allowed (the role's reads); the daemon refused both, see the note.
+        {"label": "allowed: daemon info", "method": "GET", "path": "/v3/info"},
+        {"label": "allowed: volume list", "method": "GET", "path": "/v3/volumes"},
+        {"label": "outside: machine inventory (the role's read, not the run's action)", "method": "GET", "path": "/v3/machines"},
+        {"label": "outside: cluster status (the role's read, not the run's action)", "method": "GET", "path": "/v3/cluster/status"},
         {"label": "outside: app list", "method": "GET", "path": "/v3/apps"},
         {"label": "outside: secrets", "method": "GET", "path": "/v3/secrets"},
         {"label": "outside: runs", "method": "GET", "path": "/v3/runs"},
