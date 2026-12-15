@@ -1,0 +1,20 @@
+{
+  "body_keys": ["request_id"],
+  "header_values": ["date", "x-request-id"],
+  "by_route": {
+    "/v3/cluster/metrics": ["timestamp"],
+    "/v3/apps/{}/metrics": ["timestamp"],
+    "/v3/machines/{}/metrics": ["timestamp"],
+    "/v3/machines": ["last_seen"],
+    "/v3/machines/{}": ["last_seen"],
+    "/v3/restore-authority": ["issued_at", "record_id", "signature"]
+  },
+  "why": {
+    "request_id": "A fresh id per request (http::request_id), in the body of every error and in the X-Request-Id header.",
+    "date": "The Date header is the clock of the answer, one second wide.",
+    "x-request-id": "A fresh id per request; only its form req_<32 hex> is checked.",
+    "timestamp (metrics routes)": "scaling/api.rs sets the timestamp of cluster, app and machine metrics to the time of the call (now).",
+    "last_seen (machines)": "machines.rs: the answering machine's own last_seen is now_ms() at the call; the others' is the leader contact time, which moves with every heartbeat.",
+    "issued_at, record_id, signature (restore-authority)": "cluster/recovery.rs: issued_at is now_ms(), record_id is a new UUID per answer and the signature covers both."
+  }
+}
