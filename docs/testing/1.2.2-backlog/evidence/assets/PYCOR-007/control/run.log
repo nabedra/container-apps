@@ -1,0 +1,65 @@
+== negative control: copy of the package whose labels default to one shared {} ==
+--- sdk/python/src/nabedra_container_apps/specs.py	2026-12-15 15:59:56.657132514 +0100
++++ /tmp/nca-bl-pycor007.iQlwBE/src/nabedra_container_apps/specs.py	2026-12-15 17:15:17.840581792 +0100
+@@ -1508,7 +1508,7 @@
+         max_memory: Size | None = None,
+         files: Mapping[str, str | Secret] | None = None,
+         stop_timeout: Duration = "30s",
+-        labels: Mapping[str, str] | None = None,
++        labels: Mapping[str, str] = {},
+         requires: Mapping[str, str] | None = None,
+         connects_to: Sequence[str] | None = None,
+     ) -> None:
+@@ -1535,7 +1535,7 @@
+             raise invalid("max_memory", "must be at least reserved_memory")
+         files = _contents(files, "files")
+         grace = _check_duration(_now(stop_timeout), "stop_timeout")
+-        labels = _check_labels(labels, "labels")
++        _check_labels(labels, "labels")
+         requires = _check_labels(requires, "requires")
+         grants = _sequence(connects_to, "connects_to", "app IDs")
+         seen: set[str] = set()
+@@ -1551,7 +1551,7 @@
+             id=id, image=image, command=tuple(argv) if argv else None, env=env,
+             reserved_cpu=cpu / 1000, max_cpu=None if cap is None else cap / 1000,
+             reserved_memory=format_size(memory), max_memory=None if limit is None else format_size(limit),
+-            files=files, stop_timeout=format_duration(grace), labels=MappingProxyType(labels),
++            files=files, stop_timeout=format_duration(grace), labels=labels,
+             requires=MappingProxyType(requires), connects_to=tuple(grants),
+         )
+ 
+@@ -1624,7 +1624,7 @@
+         max_memory: Size | None = None,
+         files: Mapping[str, str | Secret] | None = None,
+         stop_timeout: Duration = "30s",
+-        labels: Mapping[str, str] | None = None,
++        labels: Mapping[str, str] = {},
+         requires: Mapping[str, str] | None = None,
+         connects_to: Sequence[str] | None = None,
+         port: int | None = 8080,
+@@ -1784,7 +1784,7 @@
+         max_memory: Size | None = None,
+         files: Mapping[str, str | Secret] | None = None,
+         stop_timeout: Duration = "30s",
+-        labels: Mapping[str, str] | None = None,
++        labels: Mapping[str, str] = {},
+         requires: Mapping[str, str] | None = None,
+         connects_to: Sequence[str] | None = None,
+         schedule: str | None = None,
+sdk 1.2.2 from /tmp/nca-bl-pycor007.iQlwBE/src/nabedra_container_apps tree sha256 bf411d68487512ba958519af1261b4ce9c613fa1d8ddb66f63dcd46c188294cc; python 3.14.4
+classes: 14 exported by the package root (App, Job, Autoscale, Metric, Route, Volume, Webhook, Secret, PrivateImage, Login, PriceSheet, Price, MachineScale, aws.IAM)
+D: every-field App x 1000 (build, to_dict, from_dict, ==, deepcopy, pickle): round trips 1000; invalid constructions 200: ValidationError 200; recorded socket.*/open/Popen/system/thread-start events 0
+D: hook alive, events counted for a real probe: socket.* 2, open 1, subprocess.Popen 1, os.system 1, _thread.start_new_thread 1, _thread.start_joinable_thread 1
+FAIL D2 other classes: 6 audit events: {'open': 6}; by class {'Job': 6, 'Autoscale': 0, 'Metric': 0, 'Route': 0, 'Volume': 0, 'Webhook': 0, 'Secret': 0, 'PrivateImage': 0, 'Login': 0, 'PriceSheet': 0, 'Price': 0, 'MachineScale': 0, 'aws.IAM': 0}; opened ['/usr/lib/python3.14/zoneinfo/__pycache__/__init__.cpython-314.pyc', '/usr/lib/python3.14/zoneinfo/__pycache__/_tzpath.cpython-314.pyc', '/usr/lib/python3.14/sysconfig/__pycache__/__init__.cpython-314.pyc', '/usr/lib/python3.14/__pycache__/_sysconfigdata__linux_x86_64-linux-gnu.cpython-314.pyc', '/usr/lib/python3.14/zoneinfo/__pycache__/_common.cpython-314.pyc', '/usr/share/zoneinfo/Europe/Rome']
+D2: 13 other classes, 1730 constructions (valid rounds and invalid, 130 ValidationError of 130 invalid): recorded events 6
+A: 17 cases over 14 classes, one-field variants unequal 81 of 81, every constructor parameter varied for all 14 classes (80 parameters)
+FAIL B App.labels: second equals default False, third equals default False, empty False, shares storage with the first True; accepted mutations ['update', 'setitem']
+FAIL B Job.labels: second equals default False, third equals default False, empty False, shares storage with the first True; accepted mutations ['update', 'setitem']
+B: 17 collection parameters over 4 classes (omitted in 3 instances each): second and third built afterwards equal a fresh default in 15 of 17
+B: stored types: NoneType, dict, mappingproxy, tuple; omitted `command` stores None; omitted Autoscale `rules` stores (Metric.cpu(target=70.0),)
+FAIL C defaults: nabedra_container_apps.specs._Workload.__init__: dict {}
+FAIL C defaults: nabedra_container_apps.specs.App.__init__: dict {'zz': '1'}
+FAIL C defaults: nabedra_container_apps.specs.Job.__init__: dict {'zz': '1'}
+C: scanned 656 callables in 26 modules (215 public, 441 private): list, dict or set defaults found 3
+FAIL: 6 failures
+exit code 1 (must not be 0)
