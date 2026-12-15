@@ -1,0 +1,109 @@
+n	group	mode	command	expected	exit	api_status	api_code	stdout_bytes	stderr (first 160)	disagreements
+1	success	plain	nca version	0	0	-	-	25		-
+1	success	json	nca version --json	0	0	-	-	45		-
+2	success	plain	nca context list	0	0	-	-	300		-
+2	success	json	nca context list --json	0	0	-	-	300		-
+3	success	plain	nca context use c1	0	0	-	-	17		-
+3	success	json	nca context use c1 --json	0	0	-	-	22		-
+4	success	plain	nca context add c2 --endpoint https://172.31.245.12:7400 --api-key-stdin	0	0	-	-	92		-
+4	success	json	nca context add c2 --endpoint https://172.31.245.12:7400 --api-key-stdin --json	0	0	-	-	119		-
+5	success	plain	nca cluster status	0	0	200	-	300		-
+5	success	json	nca cluster status --json	0	0	200	-	300		-
+6	success	plain	nca cluster backup	0	0	200	-	67		-
+6	success	json	nca cluster backup --json	0	0	200	-	69		-
+7	success	plain	nca machines --state active	0	0	200	-	300		-
+7	success	json	nca machines --state active --json	0	0	200	-	300		-
+8	success	plain	nca machine get 0000000000000001	0	0	200	-	300		-
+8	success	json	nca machine get 0000000000000001 --json	0	0	200	-	300		-
+9	success	plain	nca machine label 0000000000000003 tier=cor026	0	0	200	-	45		-
+9	success	json	nca machine label 0000000000000003 tier=cor026 --json	0	0	200	-	300		-
+10	success	plain	nca events --limit 3	0	0	200	-	300		-
+10	success	json	nca events --limit 3 --json	0	0	200	-	300		-
+11	success	plain	nca apps	0	0	200	-	50		-
+11	success	json	nca apps --json	0	0	200	-	45		-
+12	success	plain	nca deploy -f $W/good.json	0	0	200	-	171		-
+12	success	json	nca deploy -f $W/good.json --json	0	0	200	-	164		-
+13	success	plain	nca deploy -f $W/good.json --dry-run	0	0	200	-	300		-
+13	success	json	nca deploy -f $W/good.json --dry-run --json	0	0	200	-	300		-
+14	success	plain	nca app get cor026-web	0	0	200	-	300		-
+14	success	json	nca app get cor026-web --json	0	0	200	-	300		-
+15	success	plain	nca app logs cor026-web --tail 5	0	0	200	-	0		-
+15	success	json	nca app logs cor026-web --tail 5 --json	0	0	200	-	0		-
+16	success	plain	nca job trigger cor026-job	0	0	-	-	50		-
+16	success	json	nca job trigger cor026-job --json	0	0	-	-	300		-
+17	success	plain	nca job runs	0	0	200	-	276		-
+17	success	json	nca job runs --json	0	0	200	-	300		-
+18	success	plain	nca token create --scope read	0	0	-	-	16	token c65537994f48 (read); expires -; uses left -; shown once, store it now\n	stderr is not empty
+18	success	json	nca token create --scope read --json	0	0	-	-	140	token f4b011818e81 (read); expires -; uses left -; shown once, store it now\n	stderr is not empty
+19	success	plain	nca secret set cor026-s --value-stdin	0	0	200	-	27		-
+19	success	json	nca secret set cor026-s --value-stdin --json	0	0	200	-	72		-
+20	success	plain	nca secret list	0	0	200	-	67		-
+20	success	json	nca secret list --json	0	0	200	-	140		-
+21	success	plain	nca cert list	0	0	200	-	37		-
+21	success	json	nca cert list --json	0	0	200	-	45		-
+22	success	plain	nca app remove nope	0	0	200	-	23		-
+22	success	json	nca app remove nope --json	0	0	200	-	40		-
+23	success	plain	nca usage --start 2026-12-01 --end 2026-12-15	0	0	200	-	114		-
+23	success	json	nca usage --start 2026-12-01 --end 2026-12-15 --json	0	0	200	-	45		-
+24	success	plain	nca job get cor026-job	0	0	200	-	300		-
+24	success	json	nca job get cor026-job --json	0	0	200	-	300		-
+25	success	plain	nca webhook list	0	0	200	-	3		-
+25	success	json	nca webhook list --json	0	0	200	-	3		-
+26	failure	plain	nca --bogus cluster status	2	2	-	-	0	error: unexpected argument '--bogus' found\n\nUsage: mut-COR-026 [OPTIONS] <COMMAND>\n\nFor more information, try '--help'.\n	-
+26	failure	json	nca --bogus cluster status --json	2	2	-	-	0	error: unexpected argument '--bogus' found\n\nUsage: mut-COR-026 [OPTIONS] <COMMAND>\n\nFor more information, try '--help'.\n	-
+27	failure	plain	nca frobnicate	2	2	-	-	0	error: unrecognized subcommand 'frobnicate'\n\n  tip: a similar subcommand exists: 'certificate'\n\nUsage: mut-COR-026 [OPTIONS] <COMMAND>\n\nFor more information, tr	-
+27	failure	json	nca frobnicate --json	2	2	-	-	0	error: unrecognized subcommand 'frobnicate'\n\n  tip: a similar subcommand exists: 'certificate'\n\nUsage: mut-COR-026 [OPTIONS] <COMMAND>\n\nFor more information, tr	-
+28	failure	plain	nca app get	2	2	-	-	0	error: the following required arguments were not provided:\n  <ID>\n\nUsage: mut-COR-026 app get <ID>\n\nFor more information, try '--help'.\n	-
+28	failure	json	nca app get --json	2	2	-	-	0	error: the following required arguments were not provided:\n  <ID>\n\nUsage: mut-COR-026 app get --json <ID>\n\nFor more information, try '--help'.\n	-
+29	failure	plain	nca deploy	2	2	-	-	0	error: the following required arguments were not provided:\n  --file <FILE>\n\nUsage: mut-COR-026 deploy --file <FILE>\n\nFor more information, try '--help'.\n	-
+29	failure	json	nca deploy --json	2	2	-	-	0	error: the following required arguments were not provided:\n  --file <FILE>\n\nUsage: mut-COR-026 deploy --file <FILE> --json\n\nFor more information, try '--help'.\n	-
+30	failure	plain	nca token create --scope bogus	2	2	-	-	0	error: invalid value 'bogus' for '--scope <SCOPE>'\n  [possible values: admin, read, infrastructure, deploy]\n\nFor more information, try '--help'.\n	stderr has no usage text
+30	failure	json	nca token create --scope bogus --json	2	2	-	-	0	error: invalid value 'bogus' for '--scope <SCOPE>'\n  [possible values: admin, read, infrastructure, deploy]\n\nFor more information, try '--help'.\n	stderr has no usage text
+31	failure	plain	nca usage --start 2026-12-01	2	2	-	-	0	error: the following required arguments were not provided:\n  --end <END>\n\nUsage: mut-COR-026 usage --start <START> --end <END>\n\nFor more information, try '--hel	-
+31	failure	json	nca usage --start 2026-12-01 --json	2	2	-	-	0	error: the following required arguments were not provided:\n  --end <END>\n\nUsage: mut-COR-026 usage --start <START> --end <END> --json\n\nFor more information, try	-
+32	failure	plain	nca 	2	2	-	-	0	Nabedra Container Apps: daemon and CLI\n\nUsage: mut-COR-026 [OPTIONS] <COMMAND>\n\nCommands:\n  install        Write the systemd unit and start the daemon, uninitia	-
+32	failure	json	nca --json	2	2	-	-	0	error: 'mut-COR-026' requires a subcommand but one was not provided\n  [subcommands: convert-state, install, uninstall, status, start, stop, restart, logs, versi	-
+33	failure	plain	nca deploy -f $W/does-not-exist.json	1	0	-	-	0	error: invalid: $W/does-not-exist.json: No such file or directory (os error 2)\n	exit 0, expected 1
+33	failure	json	nca deploy -f $W/does-not-exist.json --json	1	0	-	-	0	{"error":{"code":"invalid","message":"$W/does-not-exist.json: No such file or directory (os error 2)","path":null}}\n	exit 0, expected 1
+34	failure	plain	nca deploy -f $W/notjson.txt	1	0	-	-	0	error: invalid: $W/notjson.txt: expected ident at line 1 column 2\n	exit 0, expected 1
+34	failure	json	nca deploy -f $W/notjson.txt --json	1	0	-	-	0	{"error":{"code":"invalid","message":"$W/notjson.txt: expected ident at line 1 column 2","path":null}}\n	exit 0, expected 1
+35	failure	plain	nca deploy -f $W/locked.json	1	0	-	-	0	error: invalid: $W/locked.json: Permission denied (os error 13)\n	exit 0, expected 1
+35	failure	json	nca deploy -f $W/locked.json --json	1	0	-	-	0	{"error":{"code":"invalid","message":"$W/locked.json: Permission denied (os error 13)","path":null}}\n	exit 0, expected 1
+36	failure	plain	nca cert add $W/does-not-exist.json	1	0	-	-	0	error: invalid: cannot read $W/does-not-exist.json: No such file or directory (os error 2)\n	exit 0, expected 1
+36	failure	json	nca cert add $W/does-not-exist.json --json	1	0	-	-	0	{"error":{"code":"invalid","message":"cannot read $W/does-not-exist.json: No such file or directory (os error 2)","path":null}}\n	exit 0, expected 1
+37	failure	plain	nca costs --start 2026-12-01 --end 2026-12-15 -f $W/does-not-exist.json	1	0	-	-	0	error: invalid: $W/does-not-exist.json: No such file or directory (os error 2)\n	exit 0, expected 1
+37	failure	json	nca costs --start 2026-12-01 --end 2026-12-15 -f $W/does-not-exist.json --json	1	0	-	-	0	{"error":{"code":"invalid","message":"$W/does-not-exist.json: No such file or directory (os error 2)","path":null}}\n	exit 0, expected 1
+38	failure	plain	nca local-webhook list	1	0	-	-	0	error: unavailable: cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root?\n	exit 0, expected 1
+38	failure	json	nca local-webhook list --json	1	0	-	-	0	{"error":{"code":"unavailable","message":"cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and runni	exit 0, expected 1
+39	failure	plain	nca cluster status --context dead	1	0	-	-	0	error: unavailable: connecting to 172.31.245.11:7999: Connection refused (os error 111)\n	exit 0, expected 1
+39	failure	json	nca cluster status --context dead --json	1	0	-	-	0	{"error":{"code":"unavailable","message":"connecting to 172.31.245.11:7999: Connection refused (os error 111)","path":null}}\n	exit 0, expected 1
+40	failure	plain	nca apps --context nosuch	1	0	-	-	0	error: not_found: no context named "nosuch"\n	exit 0, expected 1
+40	failure	json	nca apps --context nosuch --json	1	0	-	-	0	{"error":{"code":"not_found","message":"no context named \"nosuch\"","path":null}}\n	exit 0, expected 1
+41	failure	plain	nca context use nosuch	1	0	-	-	0	error: not_found: no context named "nosuch"\n	exit 0, expected 1
+41	failure	json	nca context use nosuch --json	1	0	-	-	0	{"error":{"code":"not_found","message":"no context named \"nosuch\"","path":null}}\n	exit 0, expected 1
+42	failure	plain	nca costs --start 2026-12-01 --end 2026-12-15	1	0	404	not_found	0	error: not_found: no price sheet is deployed: deploy one (POST /v3/deploy) or pass "prices" (request req_368400005cb3493598f89902166c9195)\n	exit 0, expected 1
+42	failure	json	nca costs --start 2026-12-01 --end 2026-12-15 --json	1	0	404	not_found	0	{"error":{"code":"not_found","message":"no price sheet is deployed: deploy one (POST /v3/deploy) or pass \"prices\" (request req_79969ad6a0e943f2905e851fd7f05cb	exit 0, expected 1
+43	failure	plain	nca prices get	1	0	404	not_found	0	error: not_found: no price sheet is deployed (request req_acc59e69cfb946348493e09452a8bbd9)\n	exit 0, expected 1
+43	failure	json	nca prices get --json	1	0	404	not_found	0	{"error":{"code":"not_found","message":"no price sheet is deployed (request req_9fd788bd0c9842168b518416ef5bbeb4)","path":null}}\n	exit 0, expected 1
+44	failure	plain	nca app get nope	1	0	404	not_found	0	error: not_found: app "nope" not found (request req_64e618c490d54764ad90c5f6a9d5fa83)\n	exit 0, expected 1
+44	failure	json	nca app get nope --json	1	0	404	not_found	0	{"error":{"code":"not_found","message":"app \"nope\" not found (request req_f483ca4591824e1f96c2acac029f07a8)","path":null}}\n	exit 0, expected 1
+45	failure	plain	nca deploy -f $W/upper.json	1	0	400	invalid	0	error: invalid: resources[0].id: expected a DNS label (request req_450fb9b04de64caea88f68849d8c630e)\n	exit 0, expected 1
+45	failure	json	nca deploy -f $W/upper.json --json	1	0	400	invalid	0	{"error":{"code":"invalid","message":"resources[0].id: expected a DNS label (request req_3a47d8ef12a54887aca46ede50d89823)","path":"resources[0].id"}}\n	exit 0, expected 1
+46	failure	plain	nca deploy -f $W/good.json --context ro	1	0	403	forbidden	0	error: forbidden: scope read cannot call POST /v3/deploy (request req_ff9f82e2c2ee425f8925d49e95b7cbcb)\n	exit 0, expected 1
+46	failure	json	nca deploy -f $W/good.json --context ro --json	1	0	403	forbidden	0	{"error":{"code":"forbidden","message":"scope read cannot call POST /v3/deploy (request req_c13a2da43a1d46f9b58d3a9f6d9c02a6)","path":null}}\n	exit 0, expected 1
+47	failure	plain	nca apps --context revoked	1	0	401	unauthenticated	0	error: unauthenticated: invalid or expired credential (request req_a09da730e0c74336a56b7ea6d9414485)\n	exit 0, expected 1
+47	failure	json	nca apps --context revoked --json	1	0	401	unauthenticated	0	{"error":{"code":"unauthenticated","message":"invalid or expired credential (request req_5935ccc4f1494699a0a38d853b8e768a)","path":null}}\n	exit 0, expected 1
+48	failure	plain	nca usage --start 2026-13-45 --end 2026-12-31	1	0	400	invalid	0	error: invalid: start: "2026-13-45" is not a YYYY-MM-DD date (request req_120ba6799e4a4d57accc276bd545b3c9)\n	exit 0, expected 1
+48	failure	json	nca usage --start 2026-13-45 --end 2026-12-31 --json	1	0	400	invalid	0	{"error":{"code":"invalid","message":"start: \"2026-13-45\" is not a YYYY-MM-DD date (request req_efec811dd4174499aaee104f5d8b3619)","path":"start"}}\n	exit 0, expected 1
+49	failure	plain	nca machine label nope x=y	1	0	404	not_found	0	error: not_found: machine "nope" not found (request req_a90fa549f5cc4243862e1ac2413dcaad)\n	exit 0, expected 1
+49	failure	json	nca machine label nope x=y --json	1	0	404	not_found	0	{"error":{"code":"not_found","message":"machine \"nope\" not found (request req_fea20e9e9eb34881acd37e45afb66312)","path":null}}\n	exit 0, expected 1
+50	failure	plain	nca app remove cor026-web --if-version 999	1	0	409	conflict	0	error: conflict: stale app version for cor026-web (request req_37a6e77683894cc79abf7787ca65d0f5)\n	exit 0, expected 1
+50	failure	json	nca app remove cor026-web --if-version 999 --json	1	0	409	conflict	0	{"error":{"code":"conflict","message":"stale app version for cor026-web (request req_614f881677c047a98795ba8c499ecdcf)","path":null}}\n	exit 0, expected 1
+x	logs	plain	logs with journalctl exiting 0	0	0	-	-	13		-
+x	logs	json	logs with journalctl exiting 0	0	0	-	-	13		-
+x	logs	plain	logs with journalctl exiting 3	3	3	-	-	13		-
+x	logs	json	logs with journalctl exiting 3	3	3	-	-	13		-
+x	logs	plain	logs with journalctl exiting 7	7	7	-	-	13		-
+x	logs	json	logs with journalctl exiting 7	7	7	-	-	13		-
+x	logs	plain	logs with no journalctl	1	0	-	-	0	error: unavailable: journalctl: No such file or directory (os error 2)\n	exit 0, expected 1
+x	logs	json	logs with no journalctl	1	0	-	-	0	{"error":{"code":"unavailable","message":"journalctl: No such file or directory (os error 2)","path":null}}\n	exit 0, expected 1
