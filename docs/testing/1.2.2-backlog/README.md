@@ -36,6 +36,16 @@ Each record gets at most two fix attempts. After the second failed attempt it is
 
 A part of a record that describes something 1.2 removed on purpose, with nothing in its place, is left out of the judgement and named in the evidence. A record whose whole guarantee was removed is marked RETIRED with the release note that removed it, and is not counted as a pass.
 
+### Readings settled later
+
+A record can meet a rule that 1.2 changed and the table above does not list. The newer specification then applies, and the case is listed here with both texts. These were settled after the record was observed.
+
+| Record | The record says | The 1.2 specification says | Source |
+|---|---|---|---|
+| PYCMP-003 | Exception hierarchy as the plan draws it | PASS | 0 | [Evidence](evidence/PYCMP-003.md). 1,200 of 1,200 fault cases raise only SDK errors and none hangs. `WaitTimeoutError` also derives from the builtin `TimeoutError`, as 1.2.0 specifies (see Readings settled later). The control that lets `ssl.SSLError` out fails. |
+| PYFT-006 | A cut response never hangs or passes | PASS | 0 | [Evidence](evidence/PYFT-006.md). 960 of 960 cut cases: no partial answer returned, no hang, no cut log stream ends as complete. The control that treats a cut as the end of the stream fails 61 of 240 log cases. |
+| COR-041 | Container receives declared command and env | PASS | 0 | [Evidence](evidence/COR-041.md). Argv and env reach the process byte for byte, up to the largest entry the API and the kernel allow (131,069 bytes for a one-letter name). The control that joins `command` through a shell fails. |
+
 ## Order
 
 By how sure a pass looks and how little product code it can disturb:
