@@ -1,0 +1,43 @@
+[22:18:53] uptime {'text': '22:18:53 up  6:23,  1 user,  load average: 37.79, 26.35, 23.02'}
+[22:18:54] receiver_up {'url': 'http://172.31.252.30:9080/m2'}
+[22:18:54] create {'rc': 0}
+[22:18:54] put-secret {'rc': 0, 'answer': '{"events":["daemon.started","daemon.ready","daemon.stopping"],"name":"rec025-m2","scope":"daemon","secret":"(set)","url":"http://172.31.252.30:9080/m2"}'}
+[22:18:55] webhook_start {'head': 4}
+[22:18:55] rep.begin {'rep': 1, 'cycles': 7, 'idle_s': 5, 'inflight': False, 'dead_s': 5}
+[22:18:56] receiver.down {'rep': 1}
+[22:19:28] cycles.done {'rep': 1}
+[22:19:35] daemon.killed {'rep': 1, 'pid': '1185', 'rc': 0}
+[22:19:42] receiver.up {'rep': 1}
+[22:19:43] daemon.start {'rep': 1, 'rc': 0}
+[22:20:18] rep.end {'rep': 1}
+[22:20:19] rep.begin {'rep': 2, 'cycles': 7, 'idle_s': 90, 'inflight': False, 'dead_s': 5}
+[22:20:19] receiver.down {'rep': 2}
+[22:20:52] cycles.done {'rep': 2}
+[22:22:22] daemon.killed {'rep': 2, 'pid': '1941', 'rc': 0}
+[22:22:28] receiver.up {'rep': 2}
+[22:22:29] daemon.start {'rep': 2, 'rc': 0}
+[22:23:04] rep.end {'rep': 2}
+[22:23:04] rep.begin {'rep': 3, 'cycles': 7, 'idle_s': 20, 'inflight': True, 'dead_s': 5}
+[22:23:04] receiver.down {'rep': 3}
+[22:23:36] cycles.done {'rep': 3}
+[22:23:58] receiver.hold_up {'rep': 3}
+[22:24:11] daemon.killed {'rep': 3, 'pid': '2691', 'rc': 0}
+[22:24:17] receiver.up {'rep': 3}
+[22:24:17] daemon.start {'rep': 3, 'rc': 0}
+[22:24:53] rep.end {'rep': 3}
+[22:24:53] rep.begin {'rep': 4, 'cycles': 8, 'idle_s': 0, 'inflight': False, 'dead_s': 30}
+[22:24:54] receiver.down {'rep': 4}
+[22:25:29] cycles.done {'rep': 4}
+[22:25:30] daemon.killed {'rep': 4, 'pid': '3513', 'rc': 0}
+[22:26:00] receiver.up {'rep': 4}
+[22:26:01] daemon.start {'rep': 4, 'rc': 0}
+[22:26:37] rep.end {'rep': 4}
+[22:26:37] rep.begin {'rep': 5, 'cycles': 7, 'idle_s': 70, 'inflight': True, 'dead_s': 5}
+[22:26:38] receiver.down {'rep': 5}
+[22:27:13] cycles.done {'rep': 5}
+[22:28:25] receiver.hold_up {'rep': 5}
+[22:29:23] daemon.killed {'rep': 5, 'pid': '4262', 'rc': 0}
+[22:29:29] receiver.up {'rep': 5}
+[22:29:30] daemon.start {'rep': 5, 'rc': 0}
+[22:30:06] rep.end {'rep': 5}
+[22:30:06] done {'uptime': '22:30:06 up  6:35,  1 user,  load average: 19.64, 20.63, 22.01'}

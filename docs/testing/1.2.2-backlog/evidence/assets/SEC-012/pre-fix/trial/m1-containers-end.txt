@@ -1,0 +1,6 @@
+nca-trig-main-0-g1 Up 8 minutes
+nca-web-b-main-0-g1 Up 8 minutes
+nca-web-a-main-0-g1 Up 8 minutes
+nca-grow-main-0-g1 Up 9 minutes
+nca-caddy Up 10 minutes
+nca-caddy-dns Up 10 minutes

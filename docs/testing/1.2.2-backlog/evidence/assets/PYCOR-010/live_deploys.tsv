@@ -1,0 +1,24 @@
+n	v	action	kind	resource_id	app_id	changes	revision returned	previous+1	status().revision	seconds	load
+0	(create)	created	batch	app/p10-web-3b66	None	create:app:p10-web-3b66:['connects_to', 'id', 'labels', 'max_runtime', 'pod_spec', 'resolved_images["172.31.247.29:5000/live/busybox:stable"]', 'scale']	1	1	1	0.076	9.32 10.90 10.47
+1	1	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	2	2	2	0.144	9.32 10.90 10.47
+2	2	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	3	3	3	0.204	9.32 10.90 10.47
+3	3	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	4	4	4	0.150	9.32 10.90 10.47
+4	4	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	5	5	5	0.098	9.32 10.90 10.47
+5	5	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	6	6	6	0.129	9.32 10.90 10.47
+6	6	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	7	7	7	0.093	9.32 10.90 10.47
+7	7	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	8	8	8	0.075	9.32 10.90 10.47
+8	8	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	9	9	9	0.092	9.32 10.90 10.47
+9	9	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	10	10	10	0.102	9.32 10.90 10.47
+10	10	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	11	11	11	0.174	9.32 10.90 10.47
+11	11	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	12	12	12	0.172	9.32 10.90 10.47
+12	12	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	13	13	13	0.154	9.32 10.90 10.47
+13	13	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	14	14	14	0.174	9.32 10.90 10.47
+14	14	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	15	15	15	0.168	9.32 10.90 10.47
+15	15	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	16	16	16	0.278	9.32 10.90 10.47
+16	16	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	17	17	17	0.223	9.32 10.90 10.47
+17	17	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	18	18	18	0.104	9.32 10.90 10.47
+18	18	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	19	19	19	0.062	9.32 10.90 10.47
+19	19	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	20	20	20	0.087	9.32 10.90 10.47
+20	20	updated	batch	app/p10-web-3b66	None	update:app:p10-web-3b66:['env["V"]']	21	21	21	0.093	9.32 10.90 10.47
+noop	20	unchanged	batch	app/p10-web-3b66	None		21	21	21		9.32 10.90 10.47
+stuck	-	created	batch	app/p10-stuck-3b66	None		22	22	22	0.081	9.54 10.91 10.47

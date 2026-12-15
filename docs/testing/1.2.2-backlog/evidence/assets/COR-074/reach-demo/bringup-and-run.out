@@ -1,0 +1,11 @@
+Prepared nca-bl-cor074 at 172.31.243.29:5000; log /home/dev/nca123/live-nca-bl-cor074/fixture.log
+nca 1.2.2
+Enrolled nca-bl-cor074, controllers m1/m2/m4 and worker m3
+5ee5a38aa90a82be09c54eb9844fa70567b29054f3e1c89c0d758673baa08b87  /home/dev/nca123/live-nca-bl-cor074/nca
+ 20:14:45 up  4:19,  1 user,  load average: 11.33, 9.78, 9.46
+web pod on m1 ['100.64.0.3'] ; qry pods on ['m1', 'm2', 'm3', 'm4']
+m1 last 80 answers: {"rcode=0 addrs=['100.64.0.3']": 80}
+m2 last 80 answers: {'rcode=3 addrs=[]': 80}
+m3 last 80 answers: {'rcode=3 addrs=[]': 80}
+m4 last 80 answers: {'rcode=3 addrs=[]': 80}
+exit 0

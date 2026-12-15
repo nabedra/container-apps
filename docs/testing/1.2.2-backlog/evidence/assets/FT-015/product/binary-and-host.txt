@@ -1,0 +1,5 @@
+5ee5a38aa90a82be09c54eb9844fa70567b29054f3e1c89c0d758673baa08b87  /home/dev/nca123/live-nca-bl-ft015/nca
+ 20:05:08 up  4:10,  1 user,  load average: 8.83, 9.77, 9.84
+nca 1.2.2
+Docker version 29.1.3, build 29.1.3-0ubuntu4.1
+ 20:32:37 up  4:37,  1 user,  load average: 17.96, 11.92, 10.69

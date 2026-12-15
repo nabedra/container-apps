@@ -1,0 +1,3 @@
+ID                ROLE        RAFT     STATE   ADDRESS             ZONE  ARCH   VERSION  INGRESS  LAST_SEEN
+0000000000000001  controller  leader   active  172.31.237.11:7400  -     amd64  1.2.2    true     2026-12-15T21:35:20Z
+0000000000000002  controller  learner  active  172.31.237.12:7400  -     amd64  1.2.2    false    2026-12-15T21:35:20Z

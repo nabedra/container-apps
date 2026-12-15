@@ -1,0 +1,13 @@
+== baseline (python 3.14.4) environment {"SSL_CERT_FILE": "/tmp/nca-bl-pysec001.y60rfzme/ca-default.pem"}
+ssl.create_default_context() vs good: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs default_store: trusted
+ssl.create_default_context() vs other_ca: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs self_signed: refused (self-signed certificate)
+ssl.create_default_context() vs expired: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs wrong_ip: refused (unable to get local issuer certificate)
+http.client.HTTPSConnection default context vs self_signed: refused (self-signed certificate)
+ssl._create_default_https_context: create_default_context
+ssl.create_default_context: create_default_context
+ssl.get_default_verify_paths: DefaultVerifyPaths(cafile='/tmp/nca-bl-pysec001.y60rfzme/ca-default.pem', capath='/usr/lib/ssl/certs', openssl_cafile_env='SSL_CERT_FILE', openssl_cafile='/usr/lib/ssl/cert.pem', openssl_capath_env='SSL_CERT_DIR', openssl_capath='/usr/lib/ssl/certs')
+ok   precondition: the default store trusts the default-store CA (ssl.create_default_context accepts that certificate)
+ok   precondition: the default store does not trust the key's CA (ssl.create_default_context refuses `good`)

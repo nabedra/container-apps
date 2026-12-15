@@ -1,0 +1,18 @@
+2026-12-15T21:34:38.160314385Z python 3.14.11 pid=1 interpreter_rss_at_start=9.8MiB
+2026-12-15T21:34:38.254605471Z alloc t=0.09 held=16MiB rss=26.2MiB cg_current=21.4MiB cg_max=max cg_swap_max=max cg_peak=21.4MiB
+2026-12-15T21:34:39.169336338Z alloc t=1.01 held=32MiB rss=42.3MiB cg_current=37.4MiB cg_max=max cg_swap_max=max cg_peak=37.4MiB
+2026-12-15T21:34:40.167821725Z alloc t=2.01 held=48MiB rss=58.3MiB cg_current=53.2MiB cg_max=max cg_swap_max=max cg_peak=53.2MiB
+2026-12-15T21:34:41.167863024Z alloc t=3.01 held=64MiB rss=74.3MiB cg_current=69.2MiB cg_max=max cg_swap_max=max cg_peak=69.2MiB
+2026-12-15T21:34:42.167257913Z alloc t=4.01 held=80MiB rss=90.3MiB cg_current=85.2MiB cg_max=max cg_swap_max=max cg_peak=85.2MiB
+2026-12-15T21:34:43.169187718Z alloc t=5.01 held=96MiB rss=106.3MiB cg_current=101.3MiB cg_max=max cg_swap_max=max cg_peak=101.3MiB
+2026-12-15T21:34:44.168998150Z alloc t=6.01 held=112MiB rss=122.3MiB cg_current=117.3MiB cg_max=max cg_swap_max=max cg_peak=117.3MiB
+2026-12-15T21:34:45.168338873Z alloc t=7.01 held=128MiB rss=138.3MiB cg_current=133.3MiB cg_max=max cg_swap_max=max cg_peak=133.3MiB
+2026-12-15T21:34:46.168644629Z alloc t=8.01 held=144MiB rss=154.3MiB cg_current=149.6MiB cg_max=max cg_swap_max=max cg_peak=149.6MiB
+2026-12-15T21:34:47.258000192Z alloc t=9.02 held=160MiB rss=170.3MiB cg_current=165.6MiB cg_max=max cg_swap_max=max cg_peak=165.6MiB
+2026-12-15T21:34:48.173571865Z alloc t=10.01 held=176MiB rss=186.3MiB cg_current=181.5MiB cg_max=max cg_swap_max=max cg_peak=181.5MiB
+2026-12-15T21:34:49.169201791Z alloc t=11.01 held=192MiB rss=202.3MiB cg_current=197.5MiB cg_max=max cg_swap_max=max cg_peak=197.5MiB
+2026-12-15T21:34:50.264854676Z alloc t=12.10 held=208MiB rss=218.3MiB cg_current=213.5MiB cg_max=max cg_swap_max=max cg_peak=213.5MiB
+2026-12-15T21:34:51.262987706Z alloc t=13.10 held=224MiB rss=234.3MiB cg_current=229.6MiB cg_max=max cg_swap_max=max cg_peak=229.6MiB
+2026-12-15T21:34:52.356446618Z alloc t=14.11 held=240MiB rss=250.3MiB cg_current=245.6MiB cg_max=max cg_swap_max=max cg_peak=245.6MiB
+2026-12-15T21:34:53.273358317Z alloc t=15.11 held=256MiB rss=266.3MiB cg_current=261.6MiB cg_max=max cg_swap_max=max cg_peak=261.6MiB
+2026-12-15T21:34:54.465296814Z stopped-at-256MiB-freed t=16.30 held=0MiB rss=10.3MiB cg_current=5.0MiB cg_max=max cg_swap_max=max cg_peak=261.7MiB

@@ -1,0 +1,2 @@
+INFO {"bomb_ready_after_s": 11.08, "pods": [{"id": "bomb:0:360", "machine": "0000000000000004", "ready": true, "slot": 0, "state": "ready"}]}
+INFO {"removed": "bomb"}

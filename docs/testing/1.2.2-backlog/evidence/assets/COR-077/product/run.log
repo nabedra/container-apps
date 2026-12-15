@@ -1,0 +1,30 @@
+[    0.0s] machines: [{"id": "0000000000000001", "address": "172.31.249.11:7400", "role": "controller", "state": "active"}, {"id": "0000000000000002", "address": "172.31.249.12:7400", "role": "controller", "state": "active"}, {"id": "0000000000000003", "address": "172.31.249.13:7400", "role": "worker", "state": "active"}, {"id": "0000000000000004", "address": "172.31.249.14:7400", "role": "controller", "state": "active"}]
+[    0.0s] mark A-deploy {"images": ["172.31.249.29:5000/live/py077:1"], "scale": 4}
+[    0.0s] uptime A-deploy: 21:45:05 up  5:50,  1 user,  load average: 11.54, 8.21, 9.44
+[   11.4s] A: ready after 11.3s: same:0:93@m1, same:1:93@m2, same:2:93@m3, same:3:93@m4
+[   13.4s] mark A-ready {"pods": ["same:0:93", "same:1:93", "same:2:93", "same:3:93"]}
+[   13.4s] uptime A-ready: 21:45:18 up  5:50,  1 user,  load average: 13.30, 8.76, 9.60
+[   13.9s] declaration A: same keys ['command', 'connects_to', 'env', 'files', 'health', 'id', 'image', 'labels', 'max_cpu', 'max_memory', 'max_runtime', 'metrics_port', 'port', 'requires', 'reserved_cpu', 'reserved_memory', 'routes', 'scale', 'stop_timeout', 'version', 'volumes']; connects_to=[] port=None
+[   14.4s] set A: placement 0@m1=100.64.0.5, 1@m2=100.64.1.3, 2@m3=100.64.2.3, 3@m4=100.64.3.3; other m1=100.64.0.4; cross pairs 12 of 12
+[   17.6s] set A: 64 rows, 48 same-app replies (judged later), t=1.7s
+[   17.6s] uptime set-A: 21:45:23 up  5:50,  1 user,  load average: 13.20, 8.81, 9.61
+[   54.7s] mark B-deploy {"images": ["172.31.249.29:5000/live/py077:2"], "scale": 4, "before": {"same:0:93": "172.31.249.29:5000/live/py077@sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5", "same:1:93": "172.31.249.29:5000/live/py077@sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c
+[   54.7s] uptime B-deploy: 21:46:00 up  5:51,  1 user,  load average: 12.82, 9.18, 9.70
+[  149.9s] B: ready after 95.1s: same:0:116@m1, same:1:127@m1, same:2:143@m2, same:3:160@m3
+[  149.9s] mark B-ready {"pods": ["same:0:116", "same:1:127", "same:2:143", "same:3:160"], "roll": {"before": {"same:0:93": "172.31.249.29:5000/live/py077@sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5", "same:1:93": "172.31.249.29:5000/live/py077@sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286
+[  149.9s] uptime B-ready: 21:47:35 up  5:52,  1 user,  load average: 13.63, 10.43, 10.09
+[  150.2s] declaration B: same keys ['command', 'connects_to', 'env', 'files', 'health', 'id', 'image', 'labels', 'max_cpu', 'max_memory', 'max_runtime', 'metrics_port', 'port', 'requires', 'reserved_cpu', 'reserved_memory', 'routes', 'scale', 'stop_timeout', 'version', 'volumes']; connects_to=[] port=None
+[  150.8s] set B: placement 0@m1=100.64.0.6, 1@m1=100.64.0.7, 2@m2=100.64.1.4, 3@m3=100.64.2.4; other m1=100.64.0.4; cross pairs 10 of 12
+[  153.4s] set B: 64 rows, 48 same-app replies (judged later), t=1.2s
+[  153.4s] uptime set-B: 21:47:38 up  5:52,  1 user,  load average: 13.50, 10.45, 10.10
+[  180.3s] mark C-deploy {"scale": 6, "before": ["same:0:116", "same:1:127", "same:2:143", "same:3:160"]}
+[  180.3s] uptime C-deploy: 21:48:05 up  5:53,  1 user,  load average: 17.24, 11.51, 10.46
+[  203.2s] C: ready after 22.8s: same:0:116@m1, same:1:127@m1, same:2:143@m2, same:3:160@m3, same:4:176@m4, same:5:176@m2
+[  203.3s] mark C-ready {"pods": ["same:0:116", "same:1:127", "same:2:143", "same:3:160", "same:4:176", "same:5:176"]}
+[  203.3s] uptime C-ready: 21:48:28 up  5:53,  1 user,  load average: 18.89, 12.36, 10.77
+[  204.8s] declaration C: same keys ['command', 'connects_to', 'env', 'files', 'health', 'id', 'image', 'labels', 'max_cpu', 'max_memory', 'max_runtime', 'metrics_port', 'port', 'requires', 'reserved_cpu', 'reserved_memory', 'routes', 'scale', 'stop_timeout', 'version', 'volumes']; connects_to=[] port=None
+[  206.8s] set C: placement 0@m1=100.64.0.6, 1@m1=100.64.0.7, 2@m2=100.64.1.4, 3@m3=100.64.2.4, 4@m4=100.64.3.4, 5@m2=100.64.1.5; other m1=100.64.0.4; cross pairs 26 of 30
+[  211.9s] set C: 144 rows, 120 same-app replies (judged later), t=2.4s
+[  211.9s] uptime set-C: 21:48:37 up  5:53,  1 user,  load average: 19.27, 12.66, 10.88
+[  243.4s] mark end {}
+[  243.4s] uptime end: 21:49:08 up  5:54,  1 user,  load average: 21.44, 13.72, 11.29

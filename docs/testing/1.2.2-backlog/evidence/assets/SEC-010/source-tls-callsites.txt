@@ -1,0 +1,21 @@
+daemon/src/api/client.rs:121:    pub async fn from_context(name: &str, ctx: &Context) -> Result<Client> {
+daemon/src/api/client.rs:130:        Client::with_key(&ctx.endpoint, &key).await
+daemon/src/api/client.rs:134:    pub async fn with_key(endpoint: &str, key: &ApiKey) -> Result<Client> {
+daemon/src/api/client.rs:148:            tls: Some(key.tls()?),
+daemon/src/api/client.rs:439:                    None => native_tls()?,
+daemon/src/api/client.rs:631:pub fn pinned_tls(ca_pem: &[u8]) -> Result<Arc<rustls::ClientConfig>> {
+daemon/src/api/client.rs:653:pub fn native_tls() -> Result<Arc<rustls::ClientConfig>> {
+daemon/src/api/client.rs:666:fn tls_trusting(certs: &[CertificateDer<'static>]) -> Result<Arc<rustls::ClientConfig>> {
+daemon/src/api/client.rs:852:        tls_trusting(&self.ca)
+daemon/src/auth/mod.rs:725:pub fn ca_client_config(ca_pem: &str) -> Result<Arc<rustls::ClientConfig>> {
+daemon/src/cli/mod.rs:92:        Some((name, ctx)) => Client::from_context(&name, &ctx).await,
+daemon/src/cli/mod.rs:114:    write_with_key(c, method, path, body, extra, &idem_key(), false).await
+daemon/src/cli/mod.rs:117:async fn write_with_key(
+daemon/src/cli/mod.rs:1218:        let c = Client::with_key(endpoint, key).await?;
+daemon/src/cli/mod.rs:1321:                    let cl = Client::from_context(&name, &ctx).await?;
+daemon/src/cli/mod.rs:2057:    write_with_key(
+daemon/src/ecr.rs:196:            Some((crate::api::client::native_tls()?, name))
+daemon/src/state/secrets.rs:29:    let mut ctx = hmac::Context::with_key(&key);
+daemon/src/webhooks/mod.rs:39:    let mut ctx = ring::hmac::Context::with_key(&key);
+daemon/src/webhooks/mod.rs:46:fn native_tls() -> Result<Arc<rustls::ClientConfig>> {
+daemon/src/webhooks/mod.rs:195:        Some((native_tls()?, name))

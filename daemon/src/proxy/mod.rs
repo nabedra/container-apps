@@ -680,26 +680,38 @@ async fn resolver_answers(addr: SocketAddr, name: &str) -> Result<bool> {
     }
 }
 
-/// `/api` -> `["/api", "/api/*"]`; `/` -> no path matcher.
-fn path_matcher(path: &str) -> Option<Vec<String>> {
+/// `/api` -> `^/api(?:/|\z)`: the path itself or the path followed by `/` and anything,
+/// compared case sensitively; `/` -> no path matcher. Caddy's `path` matcher lowercases both
+/// sides, so the route uses `path_regexp`, which reads the same form of the request path
+/// (decoded, dot segments resolved, repeated slashes merged) without changing its case. Every
+/// character the regular expression treats as special is escaped, so the route's path is
+/// compared literally (`*`, `[` and `{` included; a `%` is a percent sign, not an escape).
+fn path_regexp(path: &str) -> Option<String> {
     let p = path.trim().trim_end_matches('/');
     if p.is_empty() {
         return None;
     }
-    let p = if p.starts_with('/') {
-        p.to_string()
-    } else {
-        format!("/{p}")
-    };
-    Some(vec![p.clone(), format!("{p}/*")])
+    let mut re = String::with_capacity(p.len() + 12);
+    re.push('^');
+    if !p.starts_with('/') {
+        re.push('/');
+    }
+    for c in p.chars() {
+        if r"\.+*?()|[]{}^$".contains(c) {
+            re.push('\\');
+        }
+        re.push(c);
+    }
+    re.push_str(r"(?:/|\z)");
+    Some(re)
 }
 
 /// The host and path matcher of a route.
 fn route_matcher(r: &ResolvedRoute) -> serde_json::Map<String, Value> {
     let mut m = serde_json::Map::new();
     m.insert("host".into(), json!([r.domain]));
-    if let Some(p) = path_matcher(&r.path) {
-        m.insert("path".into(), json!(p));
+    if let Some(re) = path_regexp(&r.path) {
+        m.insert("path_regexp".into(), json!({ "pattern": re }));
     }
     m
 }

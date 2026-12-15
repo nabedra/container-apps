@@ -2,7 +2,7 @@
 //! The first changed declaration advances the revision. The outer call alone records
 //! the deployment, including the generations of unchanged apps.
 
-pub(crate) use super::deploy::plain_images;
+pub(crate) use super::deploy::{LocalGrowth, plain_images};
 use super::{StateReader, apply::Ctx, db, decl, decl_cron, deploy, volumes_v2};
 use crate::types::*;
 use crate::v2::{validate, wire};
@@ -15,6 +15,8 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) struct Writes {
     pub base: u64,
     pub targets: RefCell<Vec<DeploymentTarget>>,
+    /// EDGE-024: [`DeploymentBatch::measured`].
+    pub measured: Vec<MeasuredVolume>,
 }
 
 fn public(kind: DeclKind) -> &'static str {
@@ -99,6 +101,25 @@ pub(crate) fn reusable_apps(state: &StateReader, batch: &DeploymentBatch) -> Res
 
 pub(crate) fn preflight(state: &StateReader, batch: &DeploymentBatch) -> Result<()> {
     state.read(|c| authorize(c, batch, now_ms()))
+}
+
+/// EDGE-024: the `local` persistent volumes the apps of `batch` grow, with the machines that
+/// store their slots, for the API node to measure before it proposes the batch. No state is
+/// read when no app of the batch declares a `local` volume.
+pub(crate) fn local_growths(
+    state: &StateReader,
+    batch: &DeploymentBatch,
+) -> Result<Vec<LocalGrowth>> {
+    let apps: Vec<&AppDecl> = batch
+        .resources
+        .iter()
+        .filter(|(k, d)| *k == DeclKind::App && !deploy::local_volumes(&d.declared).is_empty())
+        .map(|(_, d)| d)
+        .collect();
+    if apps.is_empty() {
+        return Ok(Vec::new());
+    }
+    state.read(|c| deploy::local_growths(c, &apps))
 }
 
 /// Include the last historical revision for absent resources. A create/delete pair
@@ -358,6 +379,7 @@ fn run(outer: &Ctx<'_>, batch: &DeploymentBatch) -> Result<wire::Deployment> {
         batch: Some(Writes {
             base,
             targets: RefCell::default(),
+            measured: batch.measured.clone(),
         }),
         allocations: Default::default(),
     };

@@ -1,0 +1,15 @@
+when	app	slot	machine	container	docker_generation	docker_state	docker_started_at	docker_allocated_at	api_pod_id	api_generation	api_machine	api_state	api_ready	api_created_at
+before	cli	0	m1	d96d9b59e53e	1	running	2026-12-15T19:35:20.940412648Z	48	cli:0:48	1	m1	ready	True	2026-12-15T19:35:14.691000+00:00
+before	db	0	m1	0c1ee7e39c2e	1	running	2026-12-15T19:35:16.245966626Z	48	db:0:48	1	m1	ready	True	2026-12-15T19:35:14.691000+00:00
+before	kv	0	m1	3ff2d59281f2	1	running	2026-12-15T19:35:16.888012635Z	48	kv:0:48	1	m1	ready	True	2026-12-15T19:35:14.691000+00:00
+before	web	1	m1	8eaef8c5392e	2	running	2026-12-15T19:36:20.787379589Z	89	web:1:89	2	m1	ready	True	2026-12-15T19:36:18.902000+00:00
+before	kv	1	m2	8d8ed14c3dc7	1	running	2026-12-15T19:35:16.252457848Z	48	kv:1:48	1	m2	ready	True	2026-12-15T19:35:14.691000+00:00
+before	web	2	m2	d0ff1ae6d38a	2	running	2026-12-15T19:36:36.833548832Z	99	web:2:99	2	m2	ready	True	2026-12-15T19:36:36.228000+00:00
+before	web	0	m4	39b8929427b4	2	running	2026-12-15T19:36:04.554748497Z	77	web:0:77	2	m4	ready	True	2026-12-15T19:36:02.927000+00:00
+after	cli	0	m1	d96d9b59e53e	1	running	2026-12-15T19:35:20.940412648Z	48	cli:0:48	1	m1	ready	True	2026-12-15T19:35:14.691000+00:00
+after	kv	0	m1	3ff2d59281f2	1	running	2026-12-15T19:35:16.888012635Z	48	kv:0:48	1	m1	ready	True	2026-12-15T19:35:14.691000+00:00
+after	web	2	m1	d2c7ae11b64f	3	running	2026-12-15T19:37:53.337501086Z	149	web:2:149	3	m1	ready	True	2026-12-15T19:37:52.783000+00:00
+after	db	0	m2	4615a5e2810b	2	running	2026-12-15T19:37:23.71792123Z	118	db:0:118	2	m2	ready	True	2026-12-15T19:37:23.193000+00:00
+after	kv	1	m2	8d8ed14c3dc7	1	running	2026-12-15T19:35:16.252457848Z	48	kv:1:48	1	m2	ready	True	2026-12-15T19:35:14.691000+00:00
+after	web	0	m3	c85579a9e872	3	running	2026-12-15T19:37:23.567403669Z	115	web:0:115	3	m3	ready	True	2026-12-15T19:37:22.997000+00:00
+after	web	1	m4	2027d1db065d	3	running	2026-12-15T19:37:40.728168212Z	135	web:1:135	3	m4	ready	True	2026-12-15T19:37:39.258000+00:00
