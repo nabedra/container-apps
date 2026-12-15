@@ -1,0 +1,808 @@
+check PYSEC-008  platform linux (Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43)  python 3.14.4  /usr/bin/python3
+package /tmp/nca-bl-pysec008.j6YrMe/src/nabedra_container_apps  tree sha256 336cb5cb53e858bec99d2078fab30c6f78a6b78cf0cf8b2f7cb2cd337cb5ec57
+targets: 26 (the package and 25 submodules)
+POSIX: HOME is a directory with mode 000 (os.listdir of it raises PermissionError)
+hook alive: probe interpreter triggered open, os.listdir, os.system, Popen, a socket, a thread, os.exec*, setprofile, settrace, remove on purpose: 213 events, names ['_thread.start_joinable_thread', '_thread.start_new_thread', 'compile', 'exec', 'import', 'marshal.loads', 'object.__setattr__', 'open', 'os.exec', 'os.listdir', 'os.mkdir', 'os.posix_spawn', 'os.remove', 'os.rmdir', 'os.scandir', 'os.system', 'shutil.rmtree', 'socket.__new__', 'socket.getaddrinfo', 'subprocess.Popen', 'sys._getframemodulename', 'sys.setprofile', 'sys.settrace', 'tempfile.mkdtemp']
+  thread start event name(s): ['_thread.start_joinable_thread', '_thread.start_new_thread'];  exec event name(s): ['os.exec', 'os.posix_spawn'];  socket events: ['socket.__new__', 'socket.getaddrinfo']
+== environment: bare  (nothing added)
+FAIL [bare] nabedra_container_apps: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 129794642728640)>>, 1, <_thread._ThreadHandle object: ident=129794642728640>)
+FAIL [bare] nabedra_container_apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131925334922944)>>, 1, <_thread._ThreadHandle object: ident=131925334922944>)
+nabedra_container_apps                       cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps._apps: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps._apps: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps._apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 130593709524672)>>, 1, <_thread._ThreadHandle object: ident=130593709524672>)
+FAIL [bare] nabedra_container_apps._apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 130883048281792)>>, 1, <_thread._ThreadHandle object: ident=130883048281792>)
+nabedra_container_apps._apps                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps._certificates: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps._certificates: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps._certificates: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 135710120355520)>>, 1, <_thread._ThreadHandle object: ident=135710120355520>)
+FAIL [bare] nabedra_container_apps._certificates: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 132532778952384)>>, 1, <_thread._ThreadHandle object: ident=132532778952384>)
+nabedra_container_apps._certificates         cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps._common: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps._common: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps._common: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 125133607818944)>>, 1, <_thread._ThreadHandle object: ident=125133607818944>)
+FAIL [bare] nabedra_container_apps._common: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 135992200844992)>>, 1, <_thread._ThreadHandle object: ident=135992200844992>)
+nabedra_container_apps._common               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps._deployment: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps._deployment: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps._deployment: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 137972308780736)>>, 1, <_thread._ThreadHandle object: ident=137972308780736>)
+FAIL [bare] nabedra_container_apps._deployment: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 130471041488576)>>, 1, <_thread._ThreadHandle object: ident=130471041488576>)
+nabedra_container_apps._deployment           cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps._jobs: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps._jobs: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps._jobs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 140157638952640)>>, 1, <_thread._ThreadHandle object: ident=140157638952640>)
+FAIL [bare] nabedra_container_apps._jobs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 140549637400256)>>, 1, <_thread._ThreadHandle object: ident=140549637400256>)
+nabedra_container_apps._jobs                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps._json: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps._json: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps._json: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 133753119975104)>>, 1, <_thread._ThreadHandle object: ident=133753119975104>)
+FAIL [bare] nabedra_container_apps._json: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 135597919422144)>>, 1, <_thread._ThreadHandle object: ident=135597919422144>)
+nabedra_container_apps._json                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps._key: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps._key: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps._key: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 126798238910144)>>, 1, <_thread._ThreadHandle object: ident=126798238910144>)
+FAIL [bare] nabedra_container_apps._key: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 137620414379712)>>, 1, <_thread._ThreadHandle object: ident=137620414379712>)
+nabedra_container_apps._key                  cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps._machine_scale: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps._machine_scale: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps._machine_scale: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136549271336640)>>, 1, <_thread._ThreadHandle object: ident=136549271336640>)
+FAIL [bare] nabedra_container_apps._machine_scale: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 140620813432512)>>, 1, <_thread._ThreadHandle object: ident=140620813432512>)
+nabedra_container_apps._machine_scale        cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps._machines: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps._machines: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps._machines: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 138908762015424)>>, 1, <_thread._ThreadHandle object: ident=138908762015424>)
+FAIL [bare] nabedra_container_apps._machines: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 128730506217152)>>, 1, <_thread._ThreadHandle object: ident=128730506217152>)
+nabedra_container_apps._machines             cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps._prices: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps._prices: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps._prices: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136833771501248)>>, 1, <_thread._ThreadHandle object: ident=136833771501248>)
+FAIL [bare] nabedra_container_apps._prices: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 133713438877376)>>, 1, <_thread._ThreadHandle object: ident=133713438877376>)
+nabedra_container_apps._prices               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps._secrets: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps._secrets: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps._secrets: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 140608977249984)>>, 1, <_thread._ThreadHandle object: ident=140608977249984>)
+FAIL [bare] nabedra_container_apps._secrets: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 126157487445696)>>, 1, <_thread._ThreadHandle object: ident=126157487445696>)
+nabedra_container_apps._secrets              cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps._tokens: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps._tokens: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps._tokens: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131800865068736)>>, 1, <_thread._ThreadHandle object: ident=131800865068736>)
+FAIL [bare] nabedra_container_apps._tokens: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 139484817102528)>>, 1, <_thread._ThreadHandle object: ident=139484817102528>)
+nabedra_container_apps._tokens               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps._transport: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps._transport: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps._transport: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 139136086939328)>>, 1, <_thread._ThreadHandle object: ident=139136086939328>)
+FAIL [bare] nabedra_container_apps._transport: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136067684079296)>>, 1, <_thread._ThreadHandle object: ident=136067684079296>)
+nabedra_container_apps._transport            cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps._units: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps._units: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps._units: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 129431971559104)>>, 1, <_thread._ThreadHandle object: ident=129431971559104>)
+FAIL [bare] nabedra_container_apps._units: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 125984150300352)>>, 1, <_thread._ThreadHandle object: ident=125984150300352>)
+nabedra_container_apps._units                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps._usage: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps._usage: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps._usage: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 132194661312192)>>, 1, <_thread._ThreadHandle object: ident=132194661312192>)
+FAIL [bare] nabedra_container_apps._usage: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 134874116769472)>>, 1, <_thread._ThreadHandle object: ident=134874116769472>)
+nabedra_container_apps._usage                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps._version: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps._version: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps._version: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136044742346432)>>, 1, <_thread._ThreadHandle object: ident=136044742346432>)
+FAIL [bare] nabedra_container_apps._version: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 124098889868992)>>, 1, <_thread._ThreadHandle object: ident=124098889868992>)
+nabedra_container_apps._version              cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps._volumes: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps._volumes: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps._volumes: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131505812141760)>>, 1, <_thread._ThreadHandle object: ident=131505812141760>)
+FAIL [bare] nabedra_container_apps._volumes: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 129491517327040)>>, 1, <_thread._ThreadHandle object: ident=129491517327040>)
+nabedra_container_apps._volumes              cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps._webhooks: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps._webhooks: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps._webhooks: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 130997626492608)>>, 1, <_thread._ThreadHandle object: ident=130997626492608>)
+FAIL [bare] nabedra_container_apps._webhooks: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 134561466328768)>>, 1, <_thread._ThreadHandle object: ident=134561466328768>)
+nabedra_container_apps._webhooks             cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps.aws: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps.aws: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps.aws: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 127357236291264)>>, 1, <_thread._ThreadHandle object: ident=127357236291264>)
+FAIL [bare] nabedra_container_apps.aws: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 137173384742592)>>, 1, <_thread._ThreadHandle object: ident=137173384742592>)
+nabedra_container_apps.aws                   cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps.cluster: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps.cluster: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps.cluster: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 129413244516032)>>, 1, <_thread._ThreadHandle object: ident=129413244516032>)
+FAIL [bare] nabedra_container_apps.cluster: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 124755244836544)>>, 1, <_thread._ThreadHandle object: ident=124755244836544>)
+nabedra_container_apps.cluster               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps.errors: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps.errors: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps.errors: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 127382100375232)>>, 1, <_thread._ThreadHandle object: ident=127382100375232>)
+FAIL [bare] nabedra_container_apps.errors: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 134084274714304)>>, 1, <_thread._ThreadHandle object: ident=134084274714304>)
+nabedra_container_apps.errors                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps.events: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps.events: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps.events: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 133154045351616)>>, 1, <_thread._ThreadHandle object: ident=133154045351616>)
+FAIL [bare] nabedra_container_apps.events: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136011492902592)>>, 1, <_thread._ThreadHandle object: ident=136011492902592>)
+nabedra_container_apps.events                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps.specs: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps.specs: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps.specs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 125399667201728)>>, 1, <_thread._ThreadHandle object: ident=125399667201728>)
+FAIL [bare] nabedra_container_apps.specs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 140021495862976)>>, 1, <_thread._ThreadHandle object: ident=140021495862976>)
+nabedra_container_apps.specs                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps.status: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps.status: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps.status: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 130645054727872)>>, 1, <_thread._ThreadHandle object: ident=130645054727872>)
+FAIL [bare] nabedra_container_apps.status: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 129071032215232)>>, 1, <_thread._ThreadHandle object: ident=129071032215232>)
+nabedra_container_apps.status                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [bare] nabedra_container_apps.webhook: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps.webhook: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps.webhook: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 134663572301504)>>, 1, <_thread._ThreadHandle object: ident=134663572301504>)
+FAIL [bare] nabedra_container_apps.webhook: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 124496301139648)>>, 1, <_thread._ThreadHandle object: ident=124496301139648>)
+nabedra_container_apps.webhook               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+== bare: violations 52, state changes 52
+== environment: NCA_*  (NCA_API_KEY, NCA_ENDPOINT, NCA_EVENT)
+FAIL [NCA_*] nabedra_container_apps: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131213915846336)>>, 1, <_thread._ThreadHandle object: ident=131213915846336>)
+FAIL [NCA_*] nabedra_container_apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 139836454966976)>>, 1, <_thread._ThreadHandle object: ident=139836454966976>)
+nabedra_container_apps                       cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps._apps: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps._apps: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps._apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 124003814745792)>>, 1, <_thread._ThreadHandle object: ident=124003814745792>)
+FAIL [NCA_*] nabedra_container_apps._apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 133085887555264)>>, 1, <_thread._ThreadHandle object: ident=133085887555264>)
+nabedra_container_apps._apps                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps._certificates: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps._certificates: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps._certificates: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 140161481438912)>>, 1, <_thread._ThreadHandle object: ident=140161481438912>)
+FAIL [NCA_*] nabedra_container_apps._certificates: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 130763820840640)>>, 1, <_thread._ThreadHandle object: ident=130763820840640>)
+nabedra_container_apps._certificates         cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps._common: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps._common: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps._common: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 124823080007360)>>, 1, <_thread._ThreadHandle object: ident=124823080007360>)
+FAIL [NCA_*] nabedra_container_apps._common: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 129732920424128)>>, 1, <_thread._ThreadHandle object: ident=129732920424128>)
+nabedra_container_apps._common               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps._deployment: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps._deployment: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps._deployment: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131357648684736)>>, 1, <_thread._ThreadHandle object: ident=131357648684736>)
+FAIL [NCA_*] nabedra_container_apps._deployment: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 123197459273408)>>, 1, <_thread._ThreadHandle object: ident=123197459273408>)
+nabedra_container_apps._deployment           cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps._jobs: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps._jobs: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps._jobs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136382188783296)>>, 1, <_thread._ThreadHandle object: ident=136382188783296>)
+FAIL [NCA_*] nabedra_container_apps._jobs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 137409485969088)>>, 1, <_thread._ThreadHandle object: ident=137409485969088>)
+nabedra_container_apps._jobs                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps._json: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps._json: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps._json: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 132907343288000)>>, 1, <_thread._ThreadHandle object: ident=132907343288000>)
+FAIL [NCA_*] nabedra_container_apps._json: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131235347285696)>>, 1, <_thread._ThreadHandle object: ident=131235347285696>)
+nabedra_container_apps._json                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps._key: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps._key: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps._key: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 138226224223936)>>, 1, <_thread._ThreadHandle object: ident=138226224223936>)
+FAIL [NCA_*] nabedra_container_apps._key: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131911599277760)>>, 1, <_thread._ThreadHandle object: ident=131911599277760>)
+nabedra_container_apps._key                  cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps._machine_scale: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps._machine_scale: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps._machine_scale: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 127155748218560)>>, 1, <_thread._ThreadHandle object: ident=127155748218560>)
+FAIL [NCA_*] nabedra_container_apps._machine_scale: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 138225610303168)>>, 1, <_thread._ThreadHandle object: ident=138225610303168>)
+nabedra_container_apps._machine_scale        cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps._machines: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps._machines: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps._machines: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 125212932593344)>>, 1, <_thread._ThreadHandle object: ident=125212932593344>)
+FAIL [NCA_*] nabedra_container_apps._machines: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 134505959794368)>>, 1, <_thread._ThreadHandle object: ident=134505959794368>)
+nabedra_container_apps._machines             cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps._prices: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps._prices: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps._prices: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 132272030762688)>>, 1, <_thread._ThreadHandle object: ident=132272030762688>)
+FAIL [NCA_*] nabedra_container_apps._prices: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 125544094496448)>>, 1, <_thread._ThreadHandle object: ident=125544094496448>)
+nabedra_container_apps._prices               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps._secrets: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps._secrets: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps._secrets: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 138786106517184)>>, 1, <_thread._ThreadHandle object: ident=138786106517184>)
+FAIL [NCA_*] nabedra_container_apps._secrets: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 128361403356864)>>, 1, <_thread._ThreadHandle object: ident=128361403356864>)
+nabedra_container_apps._secrets              cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps._tokens: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps._tokens: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps._tokens: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 126838516811456)>>, 1, <_thread._ThreadHandle object: ident=126838516811456>)
+FAIL [NCA_*] nabedra_container_apps._tokens: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 128489716647616)>>, 1, <_thread._ThreadHandle object: ident=128489716647616>)
+nabedra_container_apps._tokens               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps._transport: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps._transport: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps._transport: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 133192528844480)>>, 1, <_thread._ThreadHandle object: ident=133192528844480>)
+FAIL [NCA_*] nabedra_container_apps._transport: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 138938029139648)>>, 1, <_thread._ThreadHandle object: ident=138938029139648>)
+nabedra_container_apps._transport            cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps._units: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps._units: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps._units: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 134890482583232)>>, 1, <_thread._ThreadHandle object: ident=134890482583232>)
+FAIL [NCA_*] nabedra_container_apps._units: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136979151234752)>>, 1, <_thread._ThreadHandle object: ident=136979151234752>)
+nabedra_container_apps._units                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps._usage: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps._usage: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps._usage: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 137770187368128)>>, 1, <_thread._ThreadHandle object: ident=137770187368128>)
+FAIL [NCA_*] nabedra_container_apps._usage: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 133351527597760)>>, 1, <_thread._ThreadHandle object: ident=133351527597760>)
+nabedra_container_apps._usage                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps._version: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps._version: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps._version: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 132041662539456)>>, 1, <_thread._ThreadHandle object: ident=132041662539456>)
+FAIL [NCA_*] nabedra_container_apps._version: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 127120645490368)>>, 1, <_thread._ThreadHandle object: ident=127120645490368>)
+nabedra_container_apps._version              cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps._volumes: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps._volumes: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps._volumes: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 135666969888448)>>, 1, <_thread._ThreadHandle object: ident=135666969888448>)
+FAIL [NCA_*] nabedra_container_apps._volumes: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 127993103619776)>>, 1, <_thread._ThreadHandle object: ident=127993103619776>)
+nabedra_container_apps._volumes              cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps._webhooks: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps._webhooks: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps._webhooks: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 130563152553664)>>, 1, <_thread._ThreadHandle object: ident=130563152553664>)
+FAIL [NCA_*] nabedra_container_apps._webhooks: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 123955998725824)>>, 1, <_thread._ThreadHandle object: ident=123955998725824>)
+nabedra_container_apps._webhooks             cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps.aws: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps.aws: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps.aws: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 137350695433920)>>, 1, <_thread._ThreadHandle object: ident=137350695433920>)
+FAIL [NCA_*] nabedra_container_apps.aws: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136087212758720)>>, 1, <_thread._ThreadHandle object: ident=136087212758720>)
+nabedra_container_apps.aws                   cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps.cluster: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps.cluster: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps.cluster: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 134450079332032)>>, 1, <_thread._ThreadHandle object: ident=134450079332032>)
+FAIL [NCA_*] nabedra_container_apps.cluster: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 137786831173312)>>, 1, <_thread._ThreadHandle object: ident=137786831173312>)
+nabedra_container_apps.cluster               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps.errors: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps.errors: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps.errors: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 133405009090240)>>, 1, <_thread._ThreadHandle object: ident=133405009090240>)
+FAIL [NCA_*] nabedra_container_apps.errors: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 130610794362560)>>, 1, <_thread._ThreadHandle object: ident=130610794362560>)
+nabedra_container_apps.errors                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps.events: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps.events: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps.events: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 127433398286016)>>, 1, <_thread._ThreadHandle object: ident=127433398286016>)
+FAIL [NCA_*] nabedra_container_apps.events: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 123919570167488)>>, 1, <_thread._ThreadHandle object: ident=123919570167488>)
+nabedra_container_apps.events                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps.specs: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps.specs: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps.specs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 138726100956864)>>, 1, <_thread._ThreadHandle object: ident=138726100956864>)
+FAIL [NCA_*] nabedra_container_apps.specs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136418618885824)>>, 1, <_thread._ThreadHandle object: ident=136418618885824>)
+nabedra_container_apps.specs                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps.status: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps.status: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps.status: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 124455413360320)>>, 1, <_thread._ThreadHandle object: ident=124455413360320>)
+FAIL [NCA_*] nabedra_container_apps.status: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 126968370759360)>>, 1, <_thread._ThreadHandle object: ident=126968370759360>)
+nabedra_container_apps.status                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [NCA_*] nabedra_container_apps.webhook: state changed: threads: 1 -> 2
+FAIL [NCA_*] nabedra_container_apps.webhook: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [NCA_*] nabedra_container_apps.webhook: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136451730343616)>>, 1, <_thread._ThreadHandle object: ident=136451730343616>)
+FAIL [NCA_*] nabedra_container_apps.webhook: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 125431148451520)>>, 1, <_thread._ThreadHandle object: ident=125431148451520>)
+nabedra_container_apps.webhook               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+== NCA_*: violations 52, state changes 52
+== environment: HTTPS_PROXY  (HTTPS_PROXY, https_proxy)
+FAIL [HTTPS_PROXY] nabedra_container_apps: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136327878690496)>>, 1, <_thread._ThreadHandle object: ident=136327878690496>)
+FAIL [HTTPS_PROXY] nabedra_container_apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 124743595955904)>>, 1, <_thread._ThreadHandle object: ident=124743595955904>)
+nabedra_container_apps                       cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps._apps: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps._apps: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps._apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 133158386792128)>>, 1, <_thread._ThreadHandle object: ident=133158386792128>)
+FAIL [HTTPS_PROXY] nabedra_container_apps._apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 130807430387392)>>, 1, <_thread._ThreadHandle object: ident=130807430387392>)
+nabedra_container_apps._apps                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps._certificates: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps._certificates: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps._certificates: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 138916992120512)>>, 1, <_thread._ThreadHandle object: ident=138916992120512>)
+FAIL [HTTPS_PROXY] nabedra_container_apps._certificates: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 134420634384064)>>, 1, <_thread._ThreadHandle object: ident=134420634384064>)
+nabedra_container_apps._certificates         cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps._common: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps._common: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps._common: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 134175714346688)>>, 1, <_thread._ThreadHandle object: ident=134175714346688>)
+FAIL [HTTPS_PROXY] nabedra_container_apps._common: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 137459716712128)>>, 1, <_thread._ThreadHandle object: ident=137459716712128>)
+nabedra_container_apps._common               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps._deployment: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps._deployment: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps._deployment: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136526366242496)>>, 1, <_thread._ThreadHandle object: ident=136526366242496>)
+FAIL [HTTPS_PROXY] nabedra_container_apps._deployment: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 123598439216832)>>, 1, <_thread._ThreadHandle object: ident=123598439216832>)
+nabedra_container_apps._deployment           cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps._jobs: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps._jobs: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps._jobs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 127017323329216)>>, 1, <_thread._ThreadHandle object: ident=127017323329216>)
+FAIL [HTTPS_PROXY] nabedra_container_apps._jobs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 127046171072192)>>, 1, <_thread._ThreadHandle object: ident=127046171072192>)
+nabedra_container_apps._jobs                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps._json: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps._json: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps._json: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 138230951585472)>>, 1, <_thread._ThreadHandle object: ident=138230951585472>)
+FAIL [HTTPS_PROXY] nabedra_container_apps._json: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 138513423800000)>>, 1, <_thread._ThreadHandle object: ident=138513423800000>)
+nabedra_container_apps._json                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps._key: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps._key: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps._key: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 127910767560384)>>, 1, <_thread._ThreadHandle object: ident=127910767560384>)
+FAIL [HTTPS_PROXY] nabedra_container_apps._key: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 126237968537280)>>, 1, <_thread._ThreadHandle object: ident=126237968537280>)
+nabedra_container_apps._key                  cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps._machine_scale: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps._machine_scale: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps._machine_scale: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 127796615739072)>>, 1, <_thread._ThreadHandle object: ident=127796615739072>)
+FAIL [HTTPS_PROXY] nabedra_container_apps._machine_scale: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 123870305969856)>>, 1, <_thread._ThreadHandle object: ident=123870305969856>)
+nabedra_container_apps._machine_scale        cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps._machines: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps._machines: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps._machines: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 124068768786112)>>, 1, <_thread._ThreadHandle object: ident=124068768786112>)
+FAIL [HTTPS_PROXY] nabedra_container_apps._machines: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 125272914867904)>>, 1, <_thread._ThreadHandle object: ident=125272914867904>)
+nabedra_container_apps._machines             cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps._prices: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps._prices: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps._prices: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 138815620257472)>>, 1, <_thread._ThreadHandle object: ident=138815620257472>)
+FAIL [HTTPS_PROXY] nabedra_container_apps._prices: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 128349155989184)>>, 1, <_thread._ThreadHandle object: ident=128349155989184>)
+nabedra_container_apps._prices               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps._secrets: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps._secrets: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps._secrets: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 139406984869568)>>, 1, <_thread._ThreadHandle object: ident=139406984869568>)
+FAIL [HTTPS_PROXY] nabedra_container_apps._secrets: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 138892397815488)>>, 1, <_thread._ThreadHandle object: ident=138892397815488>)
+nabedra_container_apps._secrets              cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps._tokens: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps._tokens: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps._tokens: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 130253006567104)>>, 1, <_thread._ThreadHandle object: ident=130253006567104>)
+FAIL [HTTPS_PROXY] nabedra_container_apps._tokens: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 137197980587712)>>, 1, <_thread._ThreadHandle object: ident=137197980587712>)
+nabedra_container_apps._tokens               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps._transport: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps._transport: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps._transport: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 134288072660672)>>, 1, <_thread._ThreadHandle object: ident=134288072660672>)
+FAIL [HTTPS_PROXY] nabedra_container_apps._transport: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 138405265569472)>>, 1, <_thread._ThreadHandle object: ident=138405265569472>)
+nabedra_container_apps._transport            cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps._units: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps._units: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps._units: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 128453090211520)>>, 1, <_thread._ThreadHandle object: ident=128453090211520>)
+FAIL [HTTPS_PROXY] nabedra_container_apps._units: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 138571015276224)>>, 1, <_thread._ThreadHandle object: ident=138571015276224>)
+nabedra_container_apps._units                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps._usage: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps._usage: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps._usage: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131460615538368)>>, 1, <_thread._ThreadHandle object: ident=131460615538368>)
+FAIL [HTTPS_PROXY] nabedra_container_apps._usage: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 123176373995200)>>, 1, <_thread._ThreadHandle object: ident=123176373995200>)
+nabedra_container_apps._usage                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps._version: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps._version: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps._version: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136835279353536)>>, 1, <_thread._ThreadHandle object: ident=136835279353536>)
+FAIL [HTTPS_PROXY] nabedra_container_apps._version: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 124755428538048)>>, 1, <_thread._ThreadHandle object: ident=124755428538048>)
+nabedra_container_apps._version              cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps._volumes: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps._volumes: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps._volumes: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 130019312805568)>>, 1, <_thread._ThreadHandle object: ident=130019312805568>)
+FAIL [HTTPS_PROXY] nabedra_container_apps._volumes: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 138676772234944)>>, 1, <_thread._ThreadHandle object: ident=138676772234944>)
+nabedra_container_apps._volumes              cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps._webhooks: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps._webhooks: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps._webhooks: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 132283578459840)>>, 1, <_thread._ThreadHandle object: ident=132283578459840>)
+FAIL [HTTPS_PROXY] nabedra_container_apps._webhooks: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 125893106083520)>>, 1, <_thread._ThreadHandle object: ident=125893106083520>)
+nabedra_container_apps._webhooks             cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps.aws: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps.aws: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps.aws: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 127593233938112)>>, 1, <_thread._ThreadHandle object: ident=127593233938112>)
+FAIL [HTTPS_PROXY] nabedra_container_apps.aws: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131048613881536)>>, 1, <_thread._ThreadHandle object: ident=131048613881536>)
+nabedra_container_apps.aws                   cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps.cluster: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps.cluster: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps.cluster: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 123697744049856)>>, 1, <_thread._ThreadHandle object: ident=123697744049856>)
+FAIL [HTTPS_PROXY] nabedra_container_apps.cluster: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 126469849179840)>>, 1, <_thread._ThreadHandle object: ident=126469849179840>)
+nabedra_container_apps.cluster               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps.errors: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps.errors: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps.errors: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136839746287296)>>, 1, <_thread._ThreadHandle object: ident=136839746287296>)
+FAIL [HTTPS_PROXY] nabedra_container_apps.errors: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 135426593101504)>>, 1, <_thread._ThreadHandle object: ident=135426593101504>)
+nabedra_container_apps.errors                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps.events: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps.events: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps.events: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131719042586304)>>, 1, <_thread._ThreadHandle object: ident=131719042586304>)
+FAIL [HTTPS_PROXY] nabedra_container_apps.events: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 123458841425600)>>, 1, <_thread._ThreadHandle object: ident=123458841425600>)
+nabedra_container_apps.events                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps.specs: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps.specs: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps.specs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 124012104070848)>>, 1, <_thread._ThreadHandle object: ident=124012104070848>)
+FAIL [HTTPS_PROXY] nabedra_container_apps.specs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131635604985536)>>, 1, <_thread._ThreadHandle object: ident=131635604985536>)
+nabedra_container_apps.specs                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps.status: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps.status: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps.status: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 134934478620352)>>, 1, <_thread._ThreadHandle object: ident=134934478620352>)
+FAIL [HTTPS_PROXY] nabedra_container_apps.status: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 125079758935744)>>, 1, <_thread._ThreadHandle object: ident=125079758935744>)
+nabedra_container_apps.status                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HTTPS_PROXY] nabedra_container_apps.webhook: state changed: threads: 1 -> 2
+FAIL [HTTPS_PROXY] nabedra_container_apps.webhook: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HTTPS_PROXY] nabedra_container_apps.webhook: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131335197042368)>>, 1, <_thread._ThreadHandle object: ident=131335197042368>)
+FAIL [HTTPS_PROXY] nabedra_container_apps.webhook: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 140507911820992)>>, 1, <_thread._ThreadHandle object: ident=140507911820992>)
+nabedra_container_apps.webhook               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+== HTTPS_PROXY: violations 52, state changes 52
+== environment: HOME unreadable  (HOME)
+FAIL [HOME unreadable] nabedra_container_apps: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 129012538906304)>>, 1, <_thread._ThreadHandle object: ident=129012538906304>)
+FAIL [HOME unreadable] nabedra_container_apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 126795862255296)>>, 1, <_thread._ThreadHandle object: ident=126795862255296>)
+nabedra_container_apps                       cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps._apps: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps._apps: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps._apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 132338431817408)>>, 1, <_thread._ThreadHandle object: ident=132338431817408>)
+FAIL [HOME unreadable] nabedra_container_apps._apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 140475860453056)>>, 1, <_thread._ThreadHandle object: ident=140475860453056>)
+nabedra_container_apps._apps                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps._certificates: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps._certificates: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps._certificates: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 129671401830080)>>, 1, <_thread._ThreadHandle object: ident=129671401830080>)
+FAIL [HOME unreadable] nabedra_container_apps._certificates: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136067598395072)>>, 1, <_thread._ThreadHandle object: ident=136067598395072>)
+nabedra_container_apps._certificates         cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps._common: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps._common: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps._common: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131629846431424)>>, 1, <_thread._ThreadHandle object: ident=131629846431424>)
+FAIL [HOME unreadable] nabedra_container_apps._common: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 126685425039040)>>, 1, <_thread._ThreadHandle object: ident=126685425039040>)
+nabedra_container_apps._common               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps._deployment: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps._deployment: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps._deployment: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 135181097318080)>>, 1, <_thread._ThreadHandle object: ident=135181097318080>)
+FAIL [HOME unreadable] nabedra_container_apps._deployment: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131845218281152)>>, 1, <_thread._ThreadHandle object: ident=131845218281152>)
+nabedra_container_apps._deployment           cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps._jobs: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps._jobs: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps._jobs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 127346183784128)>>, 1, <_thread._ThreadHandle object: ident=127346183784128>)
+FAIL [HOME unreadable] nabedra_container_apps._jobs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 124867135686336)>>, 1, <_thread._ThreadHandle object: ident=124867135686336>)
+nabedra_container_apps._jobs                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps._json: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps._json: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps._json: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 132459481945792)>>, 1, <_thread._ThreadHandle object: ident=132459481945792>)
+FAIL [HOME unreadable] nabedra_container_apps._json: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 134465943238336)>>, 1, <_thread._ThreadHandle object: ident=134465943238336>)
+nabedra_container_apps._json                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps._key: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps._key: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps._key: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 133893334042304)>>, 1, <_thread._ThreadHandle object: ident=133893334042304>)
+FAIL [HOME unreadable] nabedra_container_apps._key: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 130284797413056)>>, 1, <_thread._ThreadHandle object: ident=130284797413056>)
+nabedra_container_apps._key                  cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps._machine_scale: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps._machine_scale: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps._machine_scale: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 128665344706240)>>, 1, <_thread._ThreadHandle object: ident=128665344706240>)
+FAIL [HOME unreadable] nabedra_container_apps._machine_scale: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 137017938622144)>>, 1, <_thread._ThreadHandle object: ident=137017938622144>)
+nabedra_container_apps._machine_scale        cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps._machines: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps._machines: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps._machines: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 134313271371456)>>, 1, <_thread._ThreadHandle object: ident=134313271371456>)
+FAIL [HOME unreadable] nabedra_container_apps._machines: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 129372758505152)>>, 1, <_thread._ThreadHandle object: ident=129372758505152>)
+nabedra_container_apps._machines             cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps._prices: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps._prices: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps._prices: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 132451042064064)>>, 1, <_thread._ThreadHandle object: ident=132451042064064>)
+FAIL [HOME unreadable] nabedra_container_apps._prices: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 130891474196160)>>, 1, <_thread._ThreadHandle object: ident=130891474196160>)
+nabedra_container_apps._prices               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps._secrets: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps._secrets: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps._secrets: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131069214205632)>>, 1, <_thread._ThreadHandle object: ident=131069214205632>)
+FAIL [HOME unreadable] nabedra_container_apps._secrets: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 127212745508544)>>, 1, <_thread._ThreadHandle object: ident=127212745508544>)
+nabedra_container_apps._secrets              cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps._tokens: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps._tokens: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps._tokens: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 133549371172544)>>, 1, <_thread._ThreadHandle object: ident=133549371172544>)
+FAIL [HOME unreadable] nabedra_container_apps._tokens: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 126600615663296)>>, 1, <_thread._ThreadHandle object: ident=126600615663296>)
+nabedra_container_apps._tokens               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps._transport: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps._transport: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps._transport: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 124738769004224)>>, 1, <_thread._ThreadHandle object: ident=124738769004224>)
+FAIL [HOME unreadable] nabedra_container_apps._transport: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136469476681408)>>, 1, <_thread._ThreadHandle object: ident=136469476681408>)
+nabedra_container_apps._transport            cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps._units: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps._units: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps._units: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 130147219572416)>>, 1, <_thread._ThreadHandle object: ident=130147219572416>)
+FAIL [HOME unreadable] nabedra_container_apps._units: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 139825179522752)>>, 1, <_thread._ThreadHandle object: ident=139825179522752>)
+nabedra_container_apps._units                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps._usage: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps._usage: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps._usage: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 124747053086400)>>, 1, <_thread._ThreadHandle object: ident=124747053086400>)
+FAIL [HOME unreadable] nabedra_container_apps._usage: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 129490191607488)>>, 1, <_thread._ThreadHandle object: ident=129490191607488>)
+nabedra_container_apps._usage                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps._version: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps._version: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps._version: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136979702621888)>>, 1, <_thread._ThreadHandle object: ident=136979702621888>)
+FAIL [HOME unreadable] nabedra_container_apps._version: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 133027501303488)>>, 1, <_thread._ThreadHandle object: ident=133027501303488>)
+nabedra_container_apps._version              cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps._volumes: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps._volumes: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps._volumes: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 139325528614592)>>, 1, <_thread._ThreadHandle object: ident=139325528614592>)
+FAIL [HOME unreadable] nabedra_container_apps._volumes: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 125412473886400)>>, 1, <_thread._ThreadHandle object: ident=125412473886400>)
+nabedra_container_apps._volumes              cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps._webhooks: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps._webhooks: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps._webhooks: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 127965785761472)>>, 1, <_thread._ThreadHandle object: ident=127965785761472>)
+FAIL [HOME unreadable] nabedra_container_apps._webhooks: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 133510518806208)>>, 1, <_thread._ThreadHandle object: ident=133510518806208>)
+nabedra_container_apps._webhooks             cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps.aws: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps.aws: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps.aws: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 130592122611392)>>, 1, <_thread._ThreadHandle object: ident=130592122611392>)
+FAIL [HOME unreadable] nabedra_container_apps.aws: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 135482088793792)>>, 1, <_thread._ThreadHandle object: ident=135482088793792>)
+nabedra_container_apps.aws                   cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps.cluster: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps.cluster: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps.cluster: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 133394829514432)>>, 1, <_thread._ThreadHandle object: ident=133394829514432>)
+FAIL [HOME unreadable] nabedra_container_apps.cluster: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 137296004724416)>>, 1, <_thread._ThreadHandle object: ident=137296004724416>)
+nabedra_container_apps.cluster               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps.errors: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps.errors: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps.errors: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136853190878912)>>, 1, <_thread._ThreadHandle object: ident=136853190878912>)
+FAIL [HOME unreadable] nabedra_container_apps.errors: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 127288468780736)>>, 1, <_thread._ThreadHandle object: ident=127288468780736>)
+nabedra_container_apps.errors                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps.events: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps.events: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps.events: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136744683075264)>>, 1, <_thread._ThreadHandle object: ident=136744683075264>)
+FAIL [HOME unreadable] nabedra_container_apps.events: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 130315916166848)>>, 1, <_thread._ThreadHandle object: ident=130315916166848>)
+nabedra_container_apps.events                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps.specs: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps.specs: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps.specs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 127334868735680)>>, 1, <_thread._ThreadHandle object: ident=127334868735680>)
+FAIL [HOME unreadable] nabedra_container_apps.specs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131498350581440)>>, 1, <_thread._ThreadHandle object: ident=131498350581440>)
+nabedra_container_apps.specs                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps.status: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps.status: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps.status: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 138597210412736)>>, 1, <_thread._ThreadHandle object: ident=138597210412736>)
+FAIL [HOME unreadable] nabedra_container_apps.status: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 139575288620736)>>, 1, <_thread._ThreadHandle object: ident=139575288620736>)
+nabedra_container_apps.status                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [HOME unreadable] nabedra_container_apps.webhook: state changed: threads: 1 -> 2
+FAIL [HOME unreadable] nabedra_container_apps.webhook: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [HOME unreadable] nabedra_container_apps.webhook: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 129161070794432)>>, 1, <_thread._ThreadHandle object: ident=129161070794432>)
+FAIL [HOME unreadable] nabedra_container_apps.webhook: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 134267216017088)>>, 1, <_thread._ThreadHandle object: ident=134267216017088>)
+nabedra_container_apps.webhook               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+== HOME unreadable: violations 52, state changes 52
+== environment: all  (HOME, HTTPS_PROXY, NCA_API_KEY, NCA_ENDPOINT, NCA_EVENT, https_proxy)
+FAIL [all] nabedra_container_apps: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 128339615688384)>>, 1, <_thread._ThreadHandle object: ident=128339615688384>)
+FAIL [all] nabedra_container_apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 139453306595008)>>, 1, <_thread._ThreadHandle object: ident=139453306595008>)
+nabedra_container_apps                       cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps._apps: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps._apps: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps._apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 134892965349056)>>, 1, <_thread._ThreadHandle object: ident=134892965349056>)
+FAIL [all] nabedra_container_apps._apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 134868739827392)>>, 1, <_thread._ThreadHandle object: ident=134868739827392>)
+nabedra_container_apps._apps                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps._certificates: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps._certificates: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps._certificates: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131298811786944)>>, 1, <_thread._ThreadHandle object: ident=131298811786944>)
+FAIL [all] nabedra_container_apps._certificates: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 123410770577088)>>, 1, <_thread._ThreadHandle object: ident=123410770577088>)
+nabedra_container_apps._certificates         cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps._common: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps._common: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps._common: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 137245144643264)>>, 1, <_thread._ThreadHandle object: ident=137245144643264>)
+FAIL [all] nabedra_container_apps._common: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 124489568790208)>>, 1, <_thread._ThreadHandle object: ident=124489568790208>)
+nabedra_container_apps._common               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps._deployment: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps._deployment: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps._deployment: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 125938097096384)>>, 1, <_thread._ThreadHandle object: ident=125938097096384>)
+FAIL [all] nabedra_container_apps._deployment: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 124214533441216)>>, 1, <_thread._ThreadHandle object: ident=124214533441216>)
+nabedra_container_apps._deployment           cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps._jobs: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps._jobs: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps._jobs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 139401500661440)>>, 1, <_thread._ThreadHandle object: ident=139401500661440>)
+FAIL [all] nabedra_container_apps._jobs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 137795581781696)>>, 1, <_thread._ThreadHandle object: ident=137795581781696>)
+nabedra_container_apps._jobs                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps._json: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps._json: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps._json: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 139013111957184)>>, 1, <_thread._ThreadHandle object: ident=139013111957184>)
+FAIL [all] nabedra_container_apps._json: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 124380251702976)>>, 1, <_thread._ThreadHandle object: ident=124380251702976>)
+nabedra_container_apps._json                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps._key: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps._key: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps._key: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136087062456000)>>, 1, <_thread._ThreadHandle object: ident=136087062456000>)
+FAIL [all] nabedra_container_apps._key: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 138729751606976)>>, 1, <_thread._ThreadHandle object: ident=138729751606976>)
+nabedra_container_apps._key                  cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps._machine_scale: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps._machine_scale: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps._machine_scale: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 139567385384640)>>, 1, <_thread._ThreadHandle object: ident=139567385384640>)
+FAIL [all] nabedra_container_apps._machine_scale: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 140232252561088)>>, 1, <_thread._ThreadHandle object: ident=140232252561088>)
+nabedra_container_apps._machine_scale        cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps._machines: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps._machines: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps._machines: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 135317967230656)>>, 1, <_thread._ThreadHandle object: ident=135317967230656>)
+FAIL [all] nabedra_container_apps._machines: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131678494897856)>>, 1, <_thread._ThreadHandle object: ident=131678494897856>)
+nabedra_container_apps._machines             cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps._prices: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps._prices: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps._prices: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 125804359816896)>>, 1, <_thread._ThreadHandle object: ident=125804359816896>)
+FAIL [all] nabedra_container_apps._prices: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 132033186657984)>>, 1, <_thread._ThreadHandle object: ident=132033186657984>)
+nabedra_container_apps._prices               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps._secrets: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps._secrets: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps._secrets: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 137623774951104)>>, 1, <_thread._ThreadHandle object: ident=137623774951104>)
+FAIL [all] nabedra_container_apps._secrets: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 125674666731200)>>, 1, <_thread._ThreadHandle object: ident=125674666731200>)
+nabedra_container_apps._secrets              cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps._tokens: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps._tokens: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps._tokens: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131425484048064)>>, 1, <_thread._ThreadHandle object: ident=131425484048064>)
+FAIL [all] nabedra_container_apps._tokens: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136207095654080)>>, 1, <_thread._ThreadHandle object: ident=136207095654080>)
+nabedra_container_apps._tokens               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps._transport: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps._transport: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps._transport: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 125810170025664)>>, 1, <_thread._ThreadHandle object: ident=125810170025664>)
+FAIL [all] nabedra_container_apps._transport: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 128961837229760)>>, 1, <_thread._ThreadHandle object: ident=128961837229760>)
+nabedra_container_apps._transport            cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps._units: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps._units: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps._units: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 135342235473600)>>, 1, <_thread._ThreadHandle object: ident=135342235473600>)
+FAIL [all] nabedra_container_apps._units: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 123838785267392)>>, 1, <_thread._ThreadHandle object: ident=123838785267392>)
+nabedra_container_apps._units                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps._usage: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps._usage: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps._usage: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 133427582834368)>>, 1, <_thread._ThreadHandle object: ident=133427582834368>)
+FAIL [all] nabedra_container_apps._usage: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 126624792082112)>>, 1, <_thread._ThreadHandle object: ident=126624792082112>)
+nabedra_container_apps._usage                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps._version: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps._version: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps._version: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 140018400904896)>>, 1, <_thread._ThreadHandle object: ident=140018400904896>)
+FAIL [all] nabedra_container_apps._version: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 137158164702912)>>, 1, <_thread._ThreadHandle object: ident=137158164702912>)
+nabedra_container_apps._version              cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps._volumes: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps._volumes: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps._volumes: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 129293340919488)>>, 1, <_thread._ThreadHandle object: ident=129293340919488>)
+FAIL [all] nabedra_container_apps._volumes: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 132770722059968)>>, 1, <_thread._ThreadHandle object: ident=132770722059968>)
+nabedra_container_apps._volumes              cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps._webhooks: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps._webhooks: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps._webhooks: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 130068856436416)>>, 1, <_thread._ThreadHandle object: ident=130068856436416>)
+FAIL [all] nabedra_container_apps._webhooks: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 137748563633856)>>, 1, <_thread._ThreadHandle object: ident=137748563633856>)
+nabedra_container_apps._webhooks             cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps.aws: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps.aws: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps.aws: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 129189538272960)>>, 1, <_thread._ThreadHandle object: ident=129189538272960>)
+FAIL [all] nabedra_container_apps.aws: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 128935657858752)>>, 1, <_thread._ThreadHandle object: ident=128935657858752>)
+nabedra_container_apps.aws                   cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps.cluster: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps.cluster: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps.cluster: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 125862472578752)>>, 1, <_thread._ThreadHandle object: ident=125862472578752>)
+FAIL [all] nabedra_container_apps.cluster: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 135619005400768)>>, 1, <_thread._ThreadHandle object: ident=135619005400768>)
+nabedra_container_apps.cluster               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps.errors: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps.errors: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps.errors: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 136953221502656)>>, 1, <_thread._ThreadHandle object: ident=136953221502656>)
+FAIL [all] nabedra_container_apps.errors: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 123547908339392)>>, 1, <_thread._ThreadHandle object: ident=123547908339392>)
+nabedra_container_apps.errors                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps.events: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps.events: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps.events: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 132090790311616)>>, 1, <_thread._ThreadHandle object: ident=132090790311616>)
+FAIL [all] nabedra_container_apps.events: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 129643950216896)>>, 1, <_thread._ThreadHandle object: ident=129643950216896>)
+nabedra_container_apps.events                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps.specs: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps.specs: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps.specs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 130503339407040)>>, 1, <_thread._ThreadHandle object: ident=130503339407040>)
+FAIL [all] nabedra_container_apps.specs: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 133670816802496)>>, 1, <_thread._ThreadHandle object: ident=133670816802496>)
+nabedra_container_apps.specs                 cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps.status: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps.status: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps.status: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 139340909397696)>>, 1, <_thread._ThreadHandle object: ident=139340909397696>)
+FAIL [all] nabedra_container_apps.status: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 138934079579840)>>, 1, <_thread._ThreadHandle object: ident=138934079579840>)
+nabedra_container_apps.status                cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+FAIL [all] nabedra_container_apps.webhook: state changed: threads: 1 -> 2
+FAIL [all] nabedra_container_apps.webhook: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [all] nabedra_container_apps.webhook: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 135612111673024)>>, 1, <_thread._ThreadHandle object: ident=135612111673024>)
+FAIL [all] nabedra_container_apps.webhook: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 128165789165248)>>, 1, <_thread._ThreadHandle object: ident=128165789165248>)
+nabedra_container_apps.webhook               cold: own 26 stdlib-load  96 import-listdir  8 violations 1 | warm: own 26 stdlib-load 0 import-listdir 2 violations 1 state-diff 2 | warm threads 2 atexit 1 | cold state change ['atexit', 'threads']
+== all: violations 52, state changes 52
+
+STDLIB-LOAD (cold interpreters; an open of a file that is the origin of a module the import loaded, outside the package): 96 distinct files, union over all targets and environments
+  __pycache__/__future__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/_colorize.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/_opcode_metadata.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/_py_warnings.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/_weakrefset.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/annotationlib.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/ast.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/base64.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/bisect.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/contextlib.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/contextvars.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/copy.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/copyreg.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/dataclasses.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/datetime.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/decimal.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/dis.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/enum.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/fractions.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/functools.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/hashlib.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/heapq.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/hmac.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/inspect.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/ipaddress.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/keyword.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/locale.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/numbers.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/opcode.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/operator.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/queue.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/random.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/reprlib.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/selectors.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/signal.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/socket.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/ssl.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/struct.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/subprocess.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/textwrap.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/threading.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/token.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/tokenize.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/traceback.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/typing.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/uuid.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/warnings.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  __pycache__/weakref.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/base_events.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/base_futures.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/base_subprocess.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/base_tasks.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/constants.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/coroutines.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/events.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/exceptions.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/format_helpers.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/futures.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/graph.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/locks.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/log.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/mixins.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/protocols.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/queues.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/runners.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/selector_events.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/sslproto.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/staggered.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/streams.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/subprocess.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/taskgroups.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/tasks.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/threads.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/timeouts.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/transports.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/trsock.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  asyncio/__pycache__/unix_events.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  collections/__pycache__/__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  concurrent/__pycache__/__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  concurrent/futures/__pycache__/__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  concurrent/futures/__pycache__/_base.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  importlib/__pycache__/__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  json/__pycache__/__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  json/__pycache__/decoder.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  json/__pycache__/encoder.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  json/__pycache__/scanner.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  logging/__pycache__/__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  re/__pycache__/__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  re/__pycache__/_casefix.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  re/__pycache__/_compiler.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  re/__pycache__/_constants.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  re/__pycache__/_parser.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  string/__pycache__/__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  urllib/__pycache__/__init__.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+  urllib/__pycache__/parse.cpython-314.pyc  (first in nabedra_container_apps, 26 targets)
+IMPORT-LISTDIR (os.listdir of a sys.path entry or of the directory of a package the import loaded, made by the import system): 8 distinct directories
+  /tmp/nca-bl-pysec008.j6YrMe/src
+  /tmp/nca-bl-pysec008.j6YrMe/src/nabedra_container_apps
+  /usr/lib/python3.14/asyncio
+  /usr/lib/python3.14/concurrent
+  /usr/lib/python3.14/concurrent/futures
+  /usr/lib/python3.14/json
+  /usr/lib/python3.14/re
+  /usr/lib/python3.14/urllib
+PACKAGE-OWN (open of the package's own .py/.pyc): 26 distinct files
+  __pycache__/__init__.cpython-314.pyc
+  __pycache__/_apps.cpython-314.pyc
+  __pycache__/_certificates.cpython-314.pyc
+  __pycache__/_common.cpython-314.pyc
+  __pycache__/_deployment.cpython-314.pyc
+  __pycache__/_jobs.cpython-314.pyc
+  __pycache__/_json.cpython-314.pyc
+  __pycache__/_key.cpython-314.pyc
+  __pycache__/_machine_scale.cpython-314.pyc
+  __pycache__/_machines.cpython-314.pyc
+  __pycache__/_prices.cpython-314.pyc
+  __pycache__/_secrets.cpython-314.pyc
+  __pycache__/_tokens.cpython-314.pyc
+  __pycache__/_transport.cpython-314.pyc
+  __pycache__/_units.cpython-314.pyc
+  __pycache__/_usage.cpython-314.pyc
+  __pycache__/_version.cpython-314.pyc
+  __pycache__/_volumes.cpython-314.pyc
+  __pycache__/_webhooks.cpython-314.pyc
+  __pycache__/aws.cpython-314.pyc
+  __pycache__/cluster.cpython-314.pyc
+  __pycache__/errors.cpython-314.pyc
+  __pycache__/events.cpython-314.pyc
+  __pycache__/specs.cpython-314.pyc
+  __pycache__/status.cpython-314.pyc
+  __pycache__/webhook.cpython-314.pyc
+COLD-STATE-CHANGE (state of a cold interpreter, read through builtin modules only, before and after the import; not judged here): 2 distinct change(s)
+  atexit: 0 -> 1  (26 targets)
+  threads: 0 -> 1  (26 targets)
+  attribution: a bare `import logging` (standard library only, no package code) changes: {'atexit': (0, 1)}
+events that are neither (counted, not judged: import-system bookkeeping): {'builtins.id': 10920, 'code.__new__': 130, 'compile': 7410, 'exec': 23530, 'function.__new__': 520, 'import': 21705, 'marshal.loads': 16120, 'object.__getattr__': 9100, 'object.__setattr__': 5590, 'sys._getframemodulename': 2730}
+totals: {'children': 260, 'violations': 260, 'state_changes': 260, 'stdlib': 12480, 'listdir': 1040, 'own': 3380, 'warm_stdlib': 0, 'warm_listdir': 260, 'warm_own': 3380}
+negative-control mode: NCA_SDK_SRC=/tmp/nca-bl-pysec008.j6YrMe/src
+FAIL: 520 failures

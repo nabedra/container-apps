@@ -1,0 +1,135 @@
+commit 7c03131a4ea718e130aa592703e7f709b24ae5eb; binary /home/dev/nca123/rel/mut-SEC-037 sha256 2150b8a85942dfdc0483eac0f527d8e75fe59692b7d4430689e34166e81ea37f;  18:19:31 up  2:24,  1 user,  load average: 2.00, 1.77, 1.59
+== stage first: three machines (m1, m2 controllers, m3 worker)
+python 3.13.18, OpenSSL 3.5.10 1 Dec 2026; openssl cli OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+ok   Python is 3.13 or later
+ok   CA basic constraints: (True, 'CA:TRUE, pathlen:0') (critical, body)
+ok   CA key usage: (True, 'Digital Signature, Certificate Sign, CRL Sign')
+ok   CA subject key identifier: 5B:B0:15:61:A3:4B:7B:AC:9B:B0:9B:55:73:A3:17:38:F5:15:D4:C4
+ok   openssl verify -x509_strict of the CA by itself: /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/ca.pem: OK
+ok   CA in the API key equals tls/ca.pem on m1 (sha256 of DER 767f6927f1af41f1)
+     CA serial 65993aa277b37939865e4e057534b79cf1912865, 159 bits; Not Before: Jan  1 00:00:00 1975 GMT; Not After : Jan  1 00:00:00 4096 GMT
+== m1 at 172.31.241.11 (controller), machine id 0000000000000001
+ok   m1: certificates read (chains of 2 and 2)
+ok   m1: the chain's last certificate is the cluster CA
+FAIL m1 peer: openssl verify -x509_strict -CAfile ca.pem -> CN=0000000000000001, OU=nca control plane | error 85 at 0 depth lookup: Missing Authority Key Identifier | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/m1-peer.pem: verification failed
+FAIL m1 peer: same with -purpose sslserver -verify_ip 172.31.241.11 -> Missing Authority Key Identifier | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/m1-peer.pem: verification failed
+FAIL m1 peer: same with -purpose sslclient -> Missing Authority Key Identifier | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/m1-peer.pem: verification failed
+ok   m1 peer: basic constraints (True, 'CA:FALSE')
+FAIL m1 peer: Authority Key Identifier None == CA Subject Key Identifier 5B:B0:15:61:A3:4B:7B:AC:9B:B0:9B:55:73:A3:17:38:F5:15:D4:C4
+ok   m1 peer: key usage (True, 'Digital Signature, Key Encipherment')
+ok   m1 peer: extended key usage (False, 'TLS Web Server Authentication, TLS Web Client Authentication')
+ok   m1 peer: serial 34447af4da48943085e189bbc92b82f9 has 126 bits
+ok   m1 peer: SAN DNS ['nca-peer', 'm0000000000000001.nca'] IP ['172.31.241.11']; expected ['nca-peer', 'm0000000000000001.nca', '172.31.241.11']; missing []
+     m1 peer: Not Before: Jan  1 00:00:00 1975 GMT; Not After : Jan  1 00:00:00 4096 GMT; subject Subject: CN=0000000000000001, OU=nca control plane; Signature Algorithm: ecdsa-with-SHA384; SKI present True
+FAIL m1 admin: openssl verify -x509_strict -CAfile ca.pem -> CN=nca admin 0000000000000001 | error 85 at 0 depth lookup: Missing Authority Key Identifier | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/m1-admin.pem: verification failed
+FAIL m1 admin: same with -purpose sslserver -verify_ip 172.31.241.11 -> Missing Authority Key Identifier | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/m1-admin.pem: verification failed
+ok   m1 admin: basic constraints (True, 'CA:FALSE')
+FAIL m1 admin: Authority Key Identifier None == CA Subject Key Identifier 5B:B0:15:61:A3:4B:7B:AC:9B:B0:9B:55:73:A3:17:38:F5:15:D4:C4
+ok   m1 admin: key usage (True, 'Digital Signature, Key Encipherment')
+ok   m1 admin: extended key usage (False, 'TLS Web Server Authentication') (server authentication required; client authentication absent)
+ok   m1 admin: serial 74b022495c1b31d14d4dc448088d4af3 has 127 bits
+ok   m1 admin: SAN DNS ['api.sec037.test'] IP ['172.31.241.11']; expected ['172.31.241.11', 'api.sec037.test']; missing []
+     m1 admin: Not Before: Jan  1 00:00:00 1975 GMT; Not After : Jan  1 00:00:00 4096 GMT; subject Subject: CN=nca admin 0000000000000001; Signature Algorithm: ecdsa-with-SHA384; SKI present True
+FAIL m1: Python handshake to 172.31.241.11 with server_hostname=172.31.241.11 failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Missing Authority Key Identifier (_ssl.c:1035)
+FAIL m1: Python handshake to 172.31.241.11 with server_hostname=api.sec037.test failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Missing Authority Key Identifier (_ssl.c:1035)
+FAIL m1: Python handshake to 172.31.241.11 with server_hostname=nca-peer failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Missing Authority Key Identifier (_ssl.c:1035)
+FAIL m1: Python handshake to 172.31.241.11 with server_hostname=m0000000000000001.nca failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Missing Authority Key Identifier (_ssl.c:1035)
+     m1: IPv4 addresses of the machine ['127.0.0.1', '172.31.241.11', '10.210.0.1', '100.64.0.1']; in a SAN: ['172.31.241.11']; not in a SAN: ['127.0.0.1', '10.210.0.1', '100.64.0.1'] (information only: clients dial the advertise address)
+== m2 at 172.31.241.12 (controller), machine id 0000000000000002
+ok   m2: certificates read (chains of 2 and 2)
+ok   m2: the chain's last certificate is the cluster CA
+FAIL m2 peer: openssl verify -x509_strict -CAfile ca.pem -> CN=0000000000000002, OU=nca control plane | error 85 at 0 depth lookup: Missing Authority Key Identifier | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/m2-peer.pem: verification failed
+FAIL m2 peer: same with -purpose sslserver -verify_ip 172.31.241.12 -> Missing Authority Key Identifier | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/m2-peer.pem: verification failed
+FAIL m2 peer: same with -purpose sslclient -> Missing Authority Key Identifier | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/m2-peer.pem: verification failed
+ok   m2 peer: basic constraints (True, 'CA:FALSE')
+FAIL m2 peer: Authority Key Identifier None == CA Subject Key Identifier 5B:B0:15:61:A3:4B:7B:AC:9B:B0:9B:55:73:A3:17:38:F5:15:D4:C4
+ok   m2 peer: key usage (True, 'Digital Signature, Key Encipherment')
+ok   m2 peer: extended key usage (False, 'TLS Web Server Authentication, TLS Web Client Authentication')
+ok   m2 peer: serial 11f7e463107648ed7741a9ddb783b12a has 125 bits
+ok   m2 peer: SAN DNS ['nca-peer', 'm0000000000000002.nca'] IP ['172.31.241.12']; expected ['nca-peer', 'm0000000000000002.nca', '172.31.241.12']; missing []
+     m2 peer: Not Before: Jan  1 00:00:00 1975 GMT; Not After : Jan  1 00:00:00 4096 GMT; subject Subject: CN=0000000000000002, OU=nca control plane; Signature Algorithm: ecdsa-with-SHA384; SKI present True
+FAIL m2 admin: openssl verify -x509_strict -CAfile ca.pem -> CN=nca admin 0000000000000002 | error 85 at 0 depth lookup: Missing Authority Key Identifier | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/m2-admin.pem: verification failed
+FAIL m2 admin: same with -purpose sslserver -verify_ip 172.31.241.12 -> Missing Authority Key Identifier | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/m2-admin.pem: verification failed
+ok   m2 admin: basic constraints (True, 'CA:FALSE')
+FAIL m2 admin: Authority Key Identifier None == CA Subject Key Identifier 5B:B0:15:61:A3:4B:7B:AC:9B:B0:9B:55:73:A3:17:38:F5:15:D4:C4
+ok   m2 admin: key usage (True, 'Digital Signature, Key Encipherment')
+ok   m2 admin: extended key usage (False, 'TLS Web Server Authentication') (server authentication required; client authentication absent)
+ok   m2 admin: serial 4acb449dc3db17e6d57bb955a487c142 has 127 bits
+ok   m2 admin: SAN DNS ['api.sec037.test'] IP ['172.31.241.12']; expected ['172.31.241.12', 'api.sec037.test']; missing []
+     m2 admin: Not Before: Jan  1 00:00:00 1975 GMT; Not After : Jan  1 00:00:00 4096 GMT; subject Subject: CN=nca admin 0000000000000002; Signature Algorithm: ecdsa-with-SHA384; SKI present True
+FAIL m2: Python handshake to 172.31.241.12 with server_hostname=172.31.241.12 failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Missing Authority Key Identifier (_ssl.c:1035)
+FAIL m2: Python handshake to 172.31.241.12 with server_hostname=api.sec037.test failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Missing Authority Key Identifier (_ssl.c:1035)
+FAIL m2: Python handshake to 172.31.241.12 with server_hostname=nca-peer failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Missing Authority Key Identifier (_ssl.c:1035)
+FAIL m2: Python handshake to 172.31.241.12 with server_hostname=m0000000000000002.nca failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Missing Authority Key Identifier (_ssl.c:1035)
+     m2: IPv4 addresses of the machine ['127.0.0.1', '172.31.241.12', '10.210.0.1', '100.64.1.1']; in a SAN: ['172.31.241.12']; not in a SAN: ['127.0.0.1', '10.210.0.1', '100.64.1.1'] (information only: clients dial the advertise address)
+== m3 at 172.31.241.13 (worker), machine id 0000000000000003
+ok   m3: certificates read (chains of 2 and 2)
+FAIL m3: the chain's last certificate is the cluster CA
+FAIL m3 peer: openssl verify -x509_strict -CAfile ca.pem -> CN=0000000000000003 | error 20 at 0 depth lookup: unable to get local issuer certificate | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/m3-peer.pem: verification failed
+FAIL m3 peer: same with -purpose sslserver -verify_ip 172.31.241.13 -> unable to get local issuer certificate | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/m3-peer.pem: verification failed
+FAIL m3 peer: same with -purpose sslclient -> unable to get local issuer certificate | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/m3-peer.pem: verification failed
+ok   m3 peer: basic constraints (True, 'CA:FALSE')
+FAIL m3 peer: Authority Key Identifier None == CA Subject Key Identifier 5B:B0:15:61:A3:4B:7B:AC:9B:B0:9B:55:73:A3:17:38:F5:15:D4:C4
+ok   m3 peer: key usage (True, 'Digital Signature, Key Encipherment')
+ok   m3 peer: extended key usage (False, 'TLS Web Server Authentication, TLS Web Client Authentication')
+ok   m3 peer: serial 29eec8290653144b90d45f1d41ace738 has 126 bits
+ok   m3 peer: SAN DNS ['nca-peer', 'm0000000000000003.nca'] IP ['172.31.241.13']; expected ['nca-peer', 'm0000000000000003.nca', '172.31.241.13']; missing []
+     m3 peer: Not Before: Jan  1 00:00:00 1975 GMT; Not After : Jan  1 00:00:00 4096 GMT; subject Subject: CN=0000000000000003; Signature Algorithm: ecdsa-with-SHA384; SKI present True
+     m3: issuer of the worker certificate: Subject: CN=nca cluster CA nca-bl-sec037 workers; basic constraints (True, 'CA:TRUE, pathlen:0'); key usage (True, 'Digital Signature, Certificate Sign, CRL Sign'); SKI B8:6B:CE:7D:BA:52:64:7D:2E:BA:14:16:AB:B3:48:99:FA:D0:05:FD; same as the cluster CA: False
+FAIL m3 peer (extra): openssl verify -x509_strict against its own worker CA -> Missing Authority Key Identifier | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/m3-peer.pem: verification failed
+FAIL m3 peer (extra): AKI None == worker CA SKI B8:6B:CE:7D:BA:52:64:7D:2E:BA:14:16:AB:B3:48:99:FA:D0:05:FD
+FAIL m3 (extra): Python handshake with only the worker CA: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Missing Authority Key Identifier (_ssl.c:1035)
+     m3: the certificate served without SNI is the machine certificate (no separate admin certificate)
+FAIL m3: Python handshake to 172.31.241.13 with server_hostname=172.31.241.13 failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1035)
+FAIL m3: Python handshake to 172.31.241.13 with server_hostname=nca-peer failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1035)
+FAIL m3: Python handshake to 172.31.241.13 with server_hostname=m0000000000000003.nca failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1035)
+     m3: IPv4 addresses of the machine ['127.0.0.1', '172.31.241.13', '10.210.0.1', '100.64.2.1']; in a SAN: ['172.31.241.13']; not in a SAN: ['127.0.0.1', '10.210.0.1', '100.64.2.1'] (information only: clients dial the advertise address)
+ok   serials of the 3 machine certificates distinct: ['34447af4da48943085e189bbc92b82f9', '11f7e463107648ed7741a9ddb783b12a', '29eec8290653144b90d45f1d41ace738']
+FAIL: 33 failing lines
+== stage fourth: m4 after it joined
+python 3.13.18, OpenSSL 3.5.10 1 Dec 2026; openssl cli OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+ok   Python is 3.13 or later
+ok   CA basic constraints: (True, 'CA:TRUE, pathlen:0') (critical, body)
+ok   CA key usage: (True, 'Digital Signature, Certificate Sign, CRL Sign')
+ok   CA subject key identifier: 5B:B0:15:61:A3:4B:7B:AC:9B:B0:9B:55:73:A3:17:38:F5:15:D4:C4
+ok   openssl verify -x509_strict of the CA by itself: /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/ca.pem: OK
+ok   CA in the API key equals tls/ca.pem on m4 (sha256 of DER 767f6927f1af41f1)
+     CA serial 65993aa277b37939865e4e057534b79cf1912865, 159 bits; Not Before: Jan  1 00:00:00 1975 GMT; Not After : Jan  1 00:00:00 4096 GMT
+== m4 at 172.31.241.14 (controller), machine id 0000000000000004
+ok   m4: certificates read (chains of 2 and 2)
+ok   m4: the chain's last certificate is the cluster CA
+FAIL m4 peer: openssl verify -x509_strict -CAfile ca.pem -> CN=0000000000000004, OU=nca control plane | error 85 at 0 depth lookup: Missing Authority Key Identifier | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/m4-peer.pem: verification failed
+FAIL m4 peer: same with -purpose sslserver -verify_ip 172.31.241.14 -> Missing Authority Key Identifier | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/m4-peer.pem: verification failed
+FAIL m4 peer: same with -purpose sslclient -> Missing Authority Key Identifier | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/m4-peer.pem: verification failed
+ok   m4 peer: basic constraints (True, 'CA:FALSE')
+FAIL m4 peer: Authority Key Identifier None == CA Subject Key Identifier 5B:B0:15:61:A3:4B:7B:AC:9B:B0:9B:55:73:A3:17:38:F5:15:D4:C4
+ok   m4 peer: key usage (True, 'Digital Signature, Key Encipherment')
+ok   m4 peer: extended key usage (False, 'TLS Web Server Authentication, TLS Web Client Authentication')
+ok   m4 peer: serial 2a4973ad79fc2b4f25859b209c66fca8 has 126 bits
+ok   m4 peer: SAN DNS ['nca-peer', 'm0000000000000004.nca'] IP ['172.31.241.14']; expected ['nca-peer', 'm0000000000000004.nca', '172.31.241.14']; missing []
+     m4 peer: Not Before: Jan  1 00:00:00 1975 GMT; Not After : Jan  1 00:00:00 4096 GMT; subject Subject: CN=0000000000000004, OU=nca control plane; Signature Algorithm: ecdsa-with-SHA384; SKI present True
+FAIL m4 admin: openssl verify -x509_strict -CAfile ca.pem -> CN=nca admin 0000000000000004 | error 85 at 0 depth lookup: Missing Authority Key Identifier | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/m4-admin.pem: verification failed
+FAIL m4 admin: same with -purpose sslserver -verify_ip 172.31.241.14 -> Missing Authority Key Identifier | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/control/certs/m4-admin.pem: verification failed
+ok   m4 admin: basic constraints (True, 'CA:FALSE')
+FAIL m4 admin: Authority Key Identifier None == CA Subject Key Identifier 5B:B0:15:61:A3:4B:7B:AC:9B:B0:9B:55:73:A3:17:38:F5:15:D4:C4
+ok   m4 admin: key usage (True, 'Digital Signature, Key Encipherment')
+ok   m4 admin: extended key usage (False, 'TLS Web Server Authentication') (server authentication required; client authentication absent)
+ok   m4 admin: serial 683a026eeb4d62b05051d86832b92128 has 127 bits
+ok   m4 admin: SAN DNS ['api.sec037.test'] IP ['172.31.241.14']; expected ['172.31.241.14', 'api.sec037.test']; missing []
+     m4 admin: Not Before: Jan  1 00:00:00 1975 GMT; Not After : Jan  1 00:00:00 4096 GMT; subject Subject: CN=nca admin 0000000000000004; Signature Algorithm: ecdsa-with-SHA384; SKI present True
+FAIL m4: Python handshake to 172.31.241.14 with server_hostname=172.31.241.14 failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Missing Authority Key Identifier (_ssl.c:1035)
+FAIL m4: Python handshake to 172.31.241.14 with server_hostname=api.sec037.test failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Missing Authority Key Identifier (_ssl.c:1035)
+FAIL m4: Python handshake to 172.31.241.14 with server_hostname=nca-peer failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Missing Authority Key Identifier (_ssl.c:1035)
+FAIL m4: Python handshake to 172.31.241.14 with server_hostname=m0000000000000004.nca failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Missing Authority Key Identifier (_ssl.c:1035)
+     m4: IPv4 addresses of the machine ['127.0.0.1', '172.31.241.14', '10.210.0.1', '100.64.3.1']; in a SAN: ['172.31.241.14']; not in a SAN: ['127.0.0.1', '10.210.0.1', '100.64.3.1'] (information only: clients dial the advertise address)
+ok   7 certificate files, 7 distinct serials (a serial shared only by byte-identical files); CA serial 65993aa277b37939865e4e057534b79cf1912865 not among them: True
+     m1-admin.pem: 74b022495c1b31d14d4dc448088d4af3 (127 bits)
+     m1-peer.pem: 34447af4da48943085e189bbc92b82f9 (126 bits)
+     m2-admin.pem: 4acb449dc3db17e6d57bb955a487c142 (127 bits)
+     m2-peer.pem: 11f7e463107648ed7741a9ddb783b12a (125 bits)
+     m3-peer.pem: 29eec8290653144b90d45f1d41ace738 (126 bits)
+     m4-admin.pem: 683a026eeb4d62b05051d86832b92128 (127 bits)
+     m4-peer.pem: 2a4973ad79fc2b4f25859b209c66fca8 (126 bits)
+FAIL: 11 failing lines
+exit codes: first 1, fourth 1
+exit 1
