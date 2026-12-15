@@ -53,3 +53,7 @@ Names and positions only were scanned in all 31 + 68 members; values were not pr
 - Windows and macOS installs and the conda or uv installers were not run; only pip on Linux.
 - `status()` was called once per venv; no other call was made from the installed packages.
 - The wheel was built on 3.11 only; being `py3-none-any` it was not rebuilt per version.
+
+## Verdict
+
+PASS. "1.1.0 for this release" is read as 1.2.2. The wheel and the sdist install with pip and import on Python 3.11 to 3.14, report the version of their metadata, install the same files with `py.typed`, and reach the live cluster from all 8 environments; the sdist builds with no network. The control without `py.typed` fails on every version. The difference in `dist-info/WHEEL` is the version of setuptools that built it and concerns no module.
