@@ -1,0 +1,1157 @@
+{
+ "C1_event": 1797360480.01,
+ "C1_call_return": 1797360480.0491412,
+ "C2_event": 1797360525.055,
+ "C2_call_return": 1797360525.0905128,
+ "rows": [
+  {
+   "kind": "dns",
+   "machine": "m1",
+   "item": "ra.internal",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.81,
+   "last_present_s_after_C2": -0.23,
+   "gone_s_after_C1": 45.82,
+   "gone_s_after_C2": 0.77,
+   "samples": 160
+  },
+  {
+   "kind": "dns",
+   "machine": "m1",
+   "item": "0.ra.internal",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.82,
+   "last_present_s_after_C2": -0.22,
+   "gone_s_after_C1": 45.83,
+   "gone_s_after_C2": 0.78,
+   "samples": 160
+  },
+  {
+   "kind": "dns",
+   "machine": "m1",
+   "item": "1.ra.internal",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.83,
+   "last_present_s_after_C2": -0.22,
+   "gone_s_after_C1": 45.83,
+   "gone_s_after_C2": 0.79,
+   "samples": 160
+  },
+  {
+   "kind": "dns",
+   "machine": "m1",
+   "item": "2.ra.internal",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.83,
+   "last_present_s_after_C2": -0.21,
+   "gone_s_after_C1": 45.84,
+   "gone_s_after_C2": 0.79,
+   "samples": 160
+  },
+  {
+   "kind": "dns",
+   "machine": "m2",
+   "item": "ra.internal",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.93,
+   "last_present_s_after_C2": -0.12,
+   "gone_s_after_C1": 45.92,
+   "gone_s_after_C2": 0.88,
+   "samples": 160
+  },
+  {
+   "kind": "dns",
+   "machine": "m2",
+   "item": "0.ra.internal",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.93,
+   "last_present_s_after_C2": -0.11,
+   "gone_s_after_C1": 45.93,
+   "gone_s_after_C2": 0.88,
+   "samples": 160
+  },
+  {
+   "kind": "dns",
+   "machine": "m2",
+   "item": "1.ra.internal",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.94,
+   "last_present_s_after_C2": -0.11,
+   "gone_s_after_C1": 45.94,
+   "gone_s_after_C2": 0.89,
+   "samples": 160
+  },
+  {
+   "kind": "dns",
+   "machine": "m2",
+   "item": "2.ra.internal",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.95,
+   "last_present_s_after_C2": -0.09,
+   "gone_s_after_C1": 45.94,
+   "gone_s_after_C2": 0.9,
+   "samples": 160
+  },
+  {
+   "kind": "dns",
+   "machine": "m3",
+   "item": "ra.internal",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.93,
+   "last_present_s_after_C2": -0.11,
+   "gone_s_after_C1": 45.94,
+   "gone_s_after_C2": 0.9,
+   "samples": 160
+  },
+  {
+   "kind": "dns",
+   "machine": "m3",
+   "item": "0.ra.internal",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.94,
+   "last_present_s_after_C2": -0.1,
+   "gone_s_after_C1": 45.95,
+   "gone_s_after_C2": 0.91,
+   "samples": 160
+  },
+  {
+   "kind": "dns",
+   "machine": "m3",
+   "item": "1.ra.internal",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.96,
+   "last_present_s_after_C2": -0.09,
+   "gone_s_after_C1": 45.96,
+   "gone_s_after_C2": 0.91,
+   "samples": 160
+  },
+  {
+   "kind": "dns",
+   "machine": "m3",
+   "item": "2.ra.internal",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.97,
+   "last_present_s_after_C2": -0.08,
+   "gone_s_after_C1": 45.96,
+   "gone_s_after_C2": 0.92,
+   "samples": 160
+  },
+  {
+   "kind": "dns",
+   "machine": "m4",
+   "item": "ra.internal",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.17,
+   "last_present_s_after_C2": -45.21,
+   "gone_s_after_C1": 0.84,
+   "gone_s_after_C2": -44.21,
+   "samples": 160
+  },
+  {
+   "kind": "dns",
+   "machine": "m4",
+   "item": "0.ra.internal",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.16,
+   "last_present_s_after_C2": -45.21,
+   "gone_s_after_C1": 0.84,
+   "gone_s_after_C2": -44.2,
+   "samples": 160
+  },
+  {
+   "kind": "dns",
+   "machine": "m4",
+   "item": "1.ra.internal",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.16,
+   "last_present_s_after_C2": -45.2,
+   "gone_s_after_C1": 0.85,
+   "gone_s_after_C2": -44.2,
+   "samples": 160
+  },
+  {
+   "kind": "dns",
+   "machine": "m4",
+   "item": "2.ra.internal",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.15,
+   "last_present_s_after_C2": -45.2,
+   "gone_s_after_C1": 0.85,
+   "gone_s_after_C2": -44.19,
+   "samples": 160
+  },
+  {
+   "kind": "proxy",
+   "machine": "m1",
+   "item": "res007.test",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 150.6,
+   "last_present_s_after_C2": 105.55,
+   "gone_s_after_C1": null,
+   "gone_s_after_C2": null,
+   "samples": 160
+  },
+  {
+   "kind": "proxy",
+   "machine": "m2",
+   "item": "res007.test",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 150.4,
+   "last_present_s_after_C2": 105.36,
+   "gone_s_after_C1": null,
+   "gone_s_after_C2": null,
+   "samples": 160
+  },
+  {
+   "kind": "fw_connection",
+   "machine": "m1",
+   "item": "rules naming rb and ra",
+   "present_before_any_removal": false,
+   "last_present_s_after_C1": null,
+   "last_present_s_after_C2": null,
+   "gone_s_after_C1": -9.33,
+   "gone_s_after_C2": -54.37,
+   "samples": 160
+  },
+  {
+   "kind": "fw_address",
+   "machine": "m1",
+   "item": "100.64.0.2",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.85,
+   "last_present_s_after_C2": -0.2,
+   "gone_s_after_C1": 45.86,
+   "gone_s_after_C2": 0.81,
+   "samples": 160
+  },
+  {
+   "kind": "fw_address",
+   "machine": "m1",
+   "item": "100.64.1.2",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.85,
+   "last_present_s_after_C2": -0.2,
+   "gone_s_after_C1": 45.86,
+   "gone_s_after_C2": 0.81,
+   "samples": 160
+  },
+  {
+   "kind": "fw_address",
+   "machine": "m1",
+   "item": "100.64.2.2",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.85,
+   "last_present_s_after_C2": -0.2,
+   "gone_s_after_C1": 45.86,
+   "gone_s_after_C2": 0.81,
+   "samples": 160
+  },
+  {
+   "kind": "fw_connection",
+   "machine": "m2",
+   "item": "rules naming rb and ra",
+   "present_before_any_removal": false,
+   "last_present_s_after_C1": null,
+   "last_present_s_after_C2": null,
+   "gone_s_after_C1": -9.25,
+   "gone_s_after_C2": -54.29,
+   "samples": 160
+  },
+  {
+   "kind": "fw_address",
+   "machine": "m2",
+   "item": "100.64.0.2",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.97,
+   "last_present_s_after_C2": -0.08,
+   "gone_s_after_C1": 45.96,
+   "gone_s_after_C2": 0.91,
+   "samples": 160
+  },
+  {
+   "kind": "fw_address",
+   "machine": "m2",
+   "item": "100.64.1.2",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.97,
+   "last_present_s_after_C2": -0.08,
+   "gone_s_after_C1": 45.96,
+   "gone_s_after_C2": 0.91,
+   "samples": 160
+  },
+  {
+   "kind": "fw_address",
+   "machine": "m2",
+   "item": "100.64.2.2",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.97,
+   "last_present_s_after_C2": -0.08,
+   "gone_s_after_C1": 45.96,
+   "gone_s_after_C2": 0.91,
+   "samples": 160
+  },
+  {
+   "kind": "fw_connection",
+   "machine": "m3",
+   "item": "rules naming rb and ra",
+   "present_before_any_removal": false,
+   "last_present_s_after_C1": null,
+   "last_present_s_after_C2": null,
+   "gone_s_after_C1": -9.23,
+   "gone_s_after_C2": -54.27,
+   "samples": 160
+  },
+  {
+   "kind": "fw_address",
+   "machine": "m3",
+   "item": "100.64.0.2",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.98,
+   "last_present_s_after_C2": -0.07,
+   "gone_s_after_C1": 45.97,
+   "gone_s_after_C2": 0.93,
+   "samples": 160
+  },
+  {
+   "kind": "fw_address",
+   "machine": "m3",
+   "item": "100.64.1.2",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.98,
+   "last_present_s_after_C2": -0.07,
+   "gone_s_after_C1": 45.97,
+   "gone_s_after_C2": 0.93,
+   "samples": 160
+  },
+  {
+   "kind": "fw_address",
+   "machine": "m3",
+   "item": "100.64.2.2",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 44.98,
+   "last_present_s_after_C2": -0.07,
+   "gone_s_after_C1": 45.97,
+   "gone_s_after_C2": 0.93,
+   "samples": 160
+  },
+  {
+   "kind": "fw_connection",
+   "machine": "m4",
+   "item": "rules naming rb and ra",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.15,
+   "last_present_s_after_C2": -45.19,
+   "gone_s_after_C1": 0.86,
+   "gone_s_after_C2": -44.19,
+   "samples": 160
+  },
+  {
+   "kind": "fw_address",
+   "machine": "m4",
+   "item": "100.64.0.2",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.15,
+   "last_present_s_after_C2": -45.19,
+   "gone_s_after_C1": 0.86,
+   "gone_s_after_C2": -44.19,
+   "samples": 160
+  },
+  {
+   "kind": "fw_address",
+   "machine": "m4",
+   "item": "100.64.1.2",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.15,
+   "last_present_s_after_C2": -45.19,
+   "gone_s_after_C1": 0.86,
+   "gone_s_after_C2": -44.19,
+   "samples": 160
+  },
+  {
+   "kind": "fw_address",
+   "machine": "m4",
+   "item": "100.64.2.2",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.15,
+   "last_present_s_after_C2": -45.19,
+   "gone_s_after_C1": 0.86,
+   "gone_s_after_C2": -44.19,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_peer",
+   "machine": "m1",
+   "item": "ZZx9PkUFOGxN6XoZUpepLBcjq0gJpGXXNKc0I+dY2Eo= 100.64.3.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.31,
+   "last_present_s_after_C2": -45.35,
+   "gone_s_after_C1": 0.69,
+   "gone_s_after_C2": -44.35,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_peer",
+   "machine": "m1",
+   "item": "ZddgqMDrJA4wkA0CgjJw+o8eG/Vp4ATouf9svK9dPUs= 100.64.1.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 46.86,
+   "last_present_s_after_C2": 1.82,
+   "gone_s_after_C1": 47.88,
+   "gone_s_after_C2": 2.84,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_peer",
+   "machine": "m1",
+   "item": "rUSqWsK9n1X1/TlS980tT2OHKyWQ6ZPZftFRMxQ0XWI= 100.64.2.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 46.86,
+   "last_present_s_after_C2": 1.82,
+   "gone_s_after_C1": 47.88,
+   "gone_s_after_C2": 2.84,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_route",
+   "machine": "m1",
+   "item": "100.64.1.0/24 dev nca-wg scope link src 100.64.0.1",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 46.85,
+   "last_present_s_after_C2": 1.81,
+   "gone_s_after_C1": 47.87,
+   "gone_s_after_C2": 2.82,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_route",
+   "machine": "m1",
+   "item": "100.64.2.0/24 dev nca-wg scope link src 100.64.0.1",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 46.85,
+   "last_present_s_after_C2": 1.81,
+   "gone_s_after_C1": 47.87,
+   "gone_s_after_C2": 2.82,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_route",
+   "machine": "m1",
+   "item": "100.64.3.0/24 dev nca-wg scope link src 100.64.0.1",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.32,
+   "last_present_s_after_C2": -45.36,
+   "gone_s_after_C1": 0.69,
+   "gone_s_after_C2": -44.36,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_permitted",
+   "machine": "m1",
+   "item": "100.64.1.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 46.85,
+   "last_present_s_after_C2": 1.8,
+   "gone_s_after_C1": 47.86,
+   "gone_s_after_C2": 2.81,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_permitted",
+   "machine": "m1",
+   "item": "100.64.2.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 46.85,
+   "last_present_s_after_C2": 1.8,
+   "gone_s_after_C1": 47.86,
+   "gone_s_after_C2": 2.81,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_permitted",
+   "machine": "m1",
+   "item": "100.64.3.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.32,
+   "last_present_s_after_C2": -45.37,
+   "gone_s_after_C1": 0.68,
+   "gone_s_after_C2": -44.37,
+   "samples": 160
+  },
+  {
+   "kind": "neighbour",
+   "machine": "m1",
+   "item": "100.64.0.2 dev nca0 lladdr 02:42:64:40:00:02",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 45.87,
+   "last_present_s_after_C2": 0.83,
+   "gone_s_after_C1": 46.86,
+   "gone_s_after_C2": 1.81,
+   "samples": 160
+  },
+  {
+   "kind": "forwarding",
+   "machine": "m1",
+   "item": "01:00:5e:00:00:01 dev veth2668c26 self permanent",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 45.88,
+   "last_present_s_after_C2": 0.83,
+   "gone_s_after_C1": 46.86,
+   "gone_s_after_C2": 1.82,
+   "samples": 160
+  },
+  {
+   "kind": "forwarding",
+   "machine": "m1",
+   "item": "02:42:64:40:00:02 dev veth2668c26 master nca0",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 45.88,
+   "last_present_s_after_C2": 0.83,
+   "gone_s_after_C1": 46.86,
+   "gone_s_after_C2": 1.82,
+   "samples": 160
+  },
+  {
+   "kind": "forwarding",
+   "machine": "m1",
+   "item": "33:33:00:00:00:01 dev veth2668c26 self permanent",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 45.88,
+   "last_present_s_after_C2": 0.83,
+   "gone_s_after_C1": 46.86,
+   "gone_s_after_C2": 1.82,
+   "samples": 160
+  },
+  {
+   "kind": "forwarding",
+   "machine": "m1",
+   "item": "33:33:ff:ef:5b:07 dev veth2668c26 self permanent",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 45.88,
+   "last_present_s_after_C2": 0.83,
+   "gone_s_after_C1": 46.86,
+   "gone_s_after_C2": 1.82,
+   "samples": 160
+  },
+  {
+   "kind": "forwarding",
+   "machine": "m1",
+   "item": "b2:db:54:ef:5b:07 dev veth2668c26 master nca0 permanent",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 45.88,
+   "last_present_s_after_C2": 0.83,
+   "gone_s_after_C1": 46.86,
+   "gone_s_after_C2": 1.82,
+   "samples": 160
+  },
+  {
+   "kind": "forwarding",
+   "machine": "m1",
+   "item": "b2:db:54:ef:5b:07 dev veth2668c26 vlan 1 master nca0 permanent",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 45.88,
+   "last_present_s_after_C2": 0.83,
+   "gone_s_after_C1": 46.86,
+   "gone_s_after_C2": 1.82,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_peer",
+   "machine": "m2",
+   "item": "D89B0UKCBDTVKOMc19RbGHRp/TCmFPc3kJyi5N6rkmo= 100.64.0.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 46.0,
+   "last_present_s_after_C2": 0.96,
+   "gone_s_after_C1": 46.98,
+   "gone_s_after_C2": 1.94,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_peer",
+   "machine": "m2",
+   "item": "ZZx9PkUFOGxN6XoZUpepLBcjq0gJpGXXNKc0I+dY2Eo= 100.64.3.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.22,
+   "last_present_s_after_C2": -45.26,
+   "gone_s_after_C1": 0.79,
+   "gone_s_after_C2": -44.26,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_peer",
+   "machine": "m2",
+   "item": "rUSqWsK9n1X1/TlS980tT2OHKyWQ6ZPZftFRMxQ0XWI= 100.64.2.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 46.0,
+   "last_present_s_after_C2": 0.96,
+   "gone_s_after_C1": 46.98,
+   "gone_s_after_C2": 1.94,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_route",
+   "machine": "m2",
+   "item": "100.64.0.0/24 dev nca-wg scope link src 100.64.1.1",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 45.99,
+   "last_present_s_after_C2": 0.94,
+   "gone_s_after_C1": 46.97,
+   "gone_s_after_C2": 1.92,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_route",
+   "machine": "m2",
+   "item": "100.64.2.0/24 dev nca-wg scope link src 100.64.1.1",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 45.99,
+   "last_present_s_after_C2": 0.94,
+   "gone_s_after_C1": 46.97,
+   "gone_s_after_C2": 1.92,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_route",
+   "machine": "m2",
+   "item": "100.64.3.0/24 dev nca-wg scope link src 100.64.1.1",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.22,
+   "last_present_s_after_C2": -45.27,
+   "gone_s_after_C1": 0.78,
+   "gone_s_after_C2": -44.27,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_permitted",
+   "machine": "m2",
+   "item": "100.64.0.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 45.96,
+   "last_present_s_after_C2": 0.91,
+   "gone_s_after_C1": 46.96,
+   "gone_s_after_C2": 1.91,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_permitted",
+   "machine": "m2",
+   "item": "100.64.2.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 45.96,
+   "last_present_s_after_C2": 0.91,
+   "gone_s_after_C1": 46.96,
+   "gone_s_after_C2": 1.91,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_permitted",
+   "machine": "m2",
+   "item": "100.64.3.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.23,
+   "last_present_s_after_C2": -45.28,
+   "gone_s_after_C1": 0.77,
+   "gone_s_after_C2": -44.28,
+   "samples": 160
+  },
+  {
+   "kind": "neighbour",
+   "machine": "m2",
+   "item": "100.64.1.2 dev nca0 lladdr 02:42:64:40:01:02",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 45.99,
+   "last_present_s_after_C2": 0.95,
+   "gone_s_after_C1": 46.97,
+   "gone_s_after_C2": 1.92,
+   "samples": 160
+  },
+  {
+   "kind": "forwarding",
+   "machine": "m2",
+   "item": "01:00:5e:00:00:01 dev vethf583be3 self permanent",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 46.0,
+   "last_present_s_after_C2": 0.96,
+   "gone_s_after_C1": 46.98,
+   "gone_s_after_C2": 1.93,
+   "samples": 160
+  },
+  {
+   "kind": "forwarding",
+   "machine": "m2",
+   "item": "02:42:64:40:01:02 dev vethf583be3 master nca0",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 46.0,
+   "last_present_s_after_C2": 0.96,
+   "gone_s_after_C1": 46.98,
+   "gone_s_after_C2": 1.93,
+   "samples": 160
+  },
+  {
+   "kind": "forwarding",
+   "machine": "m2",
+   "item": "33:33:00:00:00:01 dev vethf583be3 self permanent",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 46.0,
+   "last_present_s_after_C2": 0.96,
+   "gone_s_after_C1": 46.98,
+   "gone_s_after_C2": 1.93,
+   "samples": 160
+  },
+  {
+   "kind": "forwarding",
+   "machine": "m2",
+   "item": "33:33:ff:04:3b:01 dev vethf583be3 self permanent",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 46.0,
+   "last_present_s_after_C2": 0.96,
+   "gone_s_after_C1": 46.98,
+   "gone_s_after_C2": 1.93,
+   "samples": 160
+  },
+  {
+   "kind": "forwarding",
+   "machine": "m2",
+   "item": "6a:02:1e:04:3b:01 dev vethf583be3 master nca0 permanent",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 46.0,
+   "last_present_s_after_C2": 0.96,
+   "gone_s_after_C1": 46.98,
+   "gone_s_after_C2": 1.93,
+   "samples": 160
+  },
+  {
+   "kind": "forwarding",
+   "machine": "m2",
+   "item": "6a:02:1e:04:3b:01 dev vethf583be3 vlan 1 master nca0 permanent",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 46.0,
+   "last_present_s_after_C2": 0.96,
+   "gone_s_after_C1": 46.98,
+   "gone_s_after_C2": 1.93,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_peer",
+   "machine": "m3",
+   "item": "D89B0UKCBDTVKOMc19RbGHRp/TCmFPc3kJyi5N6rkmo= 100.64.0.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 47.0,
+   "last_present_s_after_C2": 1.95,
+   "gone_s_after_C1": 48.01,
+   "gone_s_after_C2": 2.96,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_peer",
+   "machine": "m3",
+   "item": "ZZx9PkUFOGxN6XoZUpepLBcjq0gJpGXXNKc0I+dY2Eo= 100.64.3.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.19,
+   "last_present_s_after_C2": -45.23,
+   "gone_s_after_C1": 0.81,
+   "gone_s_after_C2": -44.23,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_peer",
+   "machine": "m3",
+   "item": "ZddgqMDrJA4wkA0CgjJw+o8eG/Vp4ATouf9svK9dPUs= 100.64.1.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 47.0,
+   "last_present_s_after_C2": 1.95,
+   "gone_s_after_C1": 48.01,
+   "gone_s_after_C2": 2.96,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_route",
+   "machine": "m3",
+   "item": "100.64.0.0/24 dev nca-wg scope link src 100.64.2.1",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 46.99,
+   "last_present_s_after_C2": 1.94,
+   "gone_s_after_C1": 47.99,
+   "gone_s_after_C2": 2.95,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_route",
+   "machine": "m3",
+   "item": "100.64.1.0/24 dev nca-wg scope link src 100.64.2.1",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 46.99,
+   "last_present_s_after_C2": 1.94,
+   "gone_s_after_C1": 47.99,
+   "gone_s_after_C2": 2.95,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_route",
+   "machine": "m3",
+   "item": "100.64.3.0/24 dev nca-wg scope link src 100.64.2.1",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.2,
+   "last_present_s_after_C2": -45.24,
+   "gone_s_after_C1": 0.8,
+   "gone_s_after_C2": -44.24,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_permitted",
+   "machine": "m3",
+   "item": "100.64.0.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 46.98,
+   "last_present_s_after_C2": 1.93,
+   "gone_s_after_C1": 47.98,
+   "gone_s_after_C2": 2.94,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_permitted",
+   "machine": "m3",
+   "item": "100.64.1.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 46.98,
+   "last_present_s_after_C2": 1.93,
+   "gone_s_after_C1": 47.98,
+   "gone_s_after_C2": 2.94,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_permitted",
+   "machine": "m3",
+   "item": "100.64.3.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.21,
+   "last_present_s_after_C2": -45.25,
+   "gone_s_after_C1": 0.79,
+   "gone_s_after_C2": -44.25,
+   "samples": 160
+  },
+  {
+   "kind": "neighbour",
+   "machine": "m3",
+   "item": "100.64.2.2 dev nca0 lladdr 02:42:64:40:02:02",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 45.99,
+   "last_present_s_after_C2": 0.94,
+   "gone_s_after_C1": 46.99,
+   "gone_s_after_C2": 1.95,
+   "samples": 160
+  },
+  {
+   "kind": "forwarding",
+   "machine": "m3",
+   "item": "01:00:5e:00:00:01 dev vethb2eb5a6 self permanent",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 45.99,
+   "last_present_s_after_C2": 0.95,
+   "gone_s_after_C1": 46.99,
+   "gone_s_after_C2": 1.95,
+   "samples": 160
+  },
+  {
+   "kind": "forwarding",
+   "machine": "m3",
+   "item": "02:42:64:40:02:02 dev vethb2eb5a6 master nca0",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 45.99,
+   "last_present_s_after_C2": 0.95,
+   "gone_s_after_C1": 46.99,
+   "gone_s_after_C2": 1.95,
+   "samples": 160
+  },
+  {
+   "kind": "forwarding",
+   "machine": "m3",
+   "item": "33:33:00:00:00:01 dev vethb2eb5a6 self permanent",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 45.99,
+   "last_present_s_after_C2": 0.95,
+   "gone_s_after_C1": 46.99,
+   "gone_s_after_C2": 1.95,
+   "samples": 160
+  },
+  {
+   "kind": "forwarding",
+   "machine": "m3",
+   "item": "33:33:ff:0c:9c:a5 dev vethb2eb5a6 self permanent",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 45.99,
+   "last_present_s_after_C2": 0.95,
+   "gone_s_after_C1": 46.99,
+   "gone_s_after_C2": 1.95,
+   "samples": 160
+  },
+  {
+   "kind": "forwarding",
+   "machine": "m3",
+   "item": "76:8b:22:0c:9c:a5 dev vethb2eb5a6 master nca0 permanent",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 45.99,
+   "last_present_s_after_C2": 0.95,
+   "gone_s_after_C1": 46.99,
+   "gone_s_after_C2": 1.95,
+   "samples": 160
+  },
+  {
+   "kind": "forwarding",
+   "machine": "m3",
+   "item": "76:8b:22:0c:9c:a5 dev vethb2eb5a6 vlan 1 master nca0 permanent",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": 45.99,
+   "last_present_s_after_C2": 0.95,
+   "gone_s_after_C1": 46.99,
+   "gone_s_after_C2": 1.95,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_peer",
+   "machine": "m4",
+   "item": "D89B0UKCBDTVKOMc19RbGHRp/TCmFPc3kJyi5N6rkmo= 100.64.0.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.13,
+   "last_present_s_after_C2": -45.17,
+   "gone_s_after_C1": 0.87,
+   "gone_s_after_C2": -44.17,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_peer",
+   "machine": "m4",
+   "item": "ZddgqMDrJA4wkA0CgjJw+o8eG/Vp4ATouf9svK9dPUs= 100.64.1.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.13,
+   "last_present_s_after_C2": -45.17,
+   "gone_s_after_C1": 0.87,
+   "gone_s_after_C2": -44.17,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_peer",
+   "machine": "m4",
+   "item": "rUSqWsK9n1X1/TlS980tT2OHKyWQ6ZPZftFRMxQ0XWI= 100.64.2.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.13,
+   "last_present_s_after_C2": -45.17,
+   "gone_s_after_C1": 0.87,
+   "gone_s_after_C2": -44.17,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_route",
+   "machine": "m4",
+   "item": "100.64.0.0/24 dev nca-wg scope link src 100.64.3.1",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.14,
+   "last_present_s_after_C2": -45.18,
+   "gone_s_after_C1": 0.86,
+   "gone_s_after_C2": -44.18,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_route",
+   "machine": "m4",
+   "item": "100.64.1.0/24 dev nca-wg scope link src 100.64.3.1",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.14,
+   "last_present_s_after_C2": -45.18,
+   "gone_s_after_C1": 0.86,
+   "gone_s_after_C2": -44.18,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_route",
+   "machine": "m4",
+   "item": "100.64.2.0/24 dev nca-wg scope link src 100.64.3.1",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.14,
+   "last_present_s_after_C2": -45.18,
+   "gone_s_after_C1": 0.86,
+   "gone_s_after_C2": -44.18,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_permitted",
+   "machine": "m4",
+   "item": "100.64.0.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.15,
+   "last_present_s_after_C2": -45.19,
+   "gone_s_after_C1": 0.86,
+   "gone_s_after_C2": -44.19,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_permitted",
+   "machine": "m4",
+   "item": "100.64.1.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.15,
+   "last_present_s_after_C2": -45.19,
+   "gone_s_after_C1": 0.86,
+   "gone_s_after_C2": -44.19,
+   "samples": 160
+  },
+  {
+   "kind": "overlay_permitted",
+   "machine": "m4",
+   "item": "100.64.2.0/24",
+   "present_before_any_removal": true,
+   "last_present_s_after_C1": -0.15,
+   "last_present_s_after_C2": -45.19,
+   "gone_s_after_C1": 0.86,
+   "gone_s_after_C2": -44.19,
+   "samples": 160
+  }
+ ],
+ "containers_gone_s_after_C2": {
+  "m1": 1.78,
+  "m2": 1.86,
+  "m3": 1.89,
+  "m4": 0.94
+ },
+ "ra_addresses": [
+  "100.64.0.2",
+  "100.64.1.2",
+  "100.64.2.2"
+ ],
+ "rb_addresses": [
+  "100.64.3.2"
+ ],
+ "checks": [
+  {
+   "required": true,
+   "name": "ra has scale 3, 3 ready pods, one per machine",
+   "ok": true,
+   "detail": "pods [('ra:0:48', 'm1'), ('ra:1:48', 'm2'), ('ra:2:48', 'm3')]"
+  },
+  {
+   "required": true,
+   "name": "rb has 1 ready pod, on the one machine ra does not use",
+   "ok": true,
+   "detail": "rb rb:0:48 on m4; ra on ['m1', 'm2', 'm3']"
+  },
+  {
+   "required": true,
+   "name": "ra's source list (apps.sources) holds rb: the Connection is rb connects_to ra",
+   "ok": true,
+   "detail": "[{\"id\": \"rb\", \"kind\": \"app\", \"protocol\": \"tcp\"}]"
+  },
+  {
+   "required": true,
+   "name": "rb's declaration held connects_to ['ra'] before and none after the Connection's removal",
+   "ok": true,
+   "detail": "before ['ra'], after []"
+  },
+  {
+   "required": true,
+   "name": "the route answers 200 on both ingress machines before the removals",
+   "ok": true,
+   "detail": "[[\"m1\", 200, \"ok\"], [\"m2\", 200, \"ok\"]]"
+  },
+  {
+   "required": true,
+   "name": "rb reaches ra by name before the removal (wget ra.internal:8080 -> ok)",
+   "ok": true,
+   "detail": "{\"label\": \"before\", \"machine\": \"m4\", \"rc\": 0, \"stderr\": \"\", \"stdout\": \"ok\", \"t\": 1797360470.1456702, \"took_s\": 0.11, \"url\": \"http://ra.internal:8080/\"}"
+  },
+  {
+   "required": true,
+   "name": "rb's pod after the Connection's removal: same pod, not replaced (requires_rollout false)",
+   "ok": true,
+   "detail": "rb ['rb:0:48'] -> ['rb:0:48']; ra ['ra:0:48', 'ra:1:48', 'ra:2:48'] -> ['ra:0:48', 'ra:1:48', 'ra:2:48']; changes [['update', 'app', 'rb', False]]"
+  },
+  {
+   "required": true,
+   "name": "ra's pods exit on SIGTERM: all 3 reported stopped well inside the 30 s stop grace",
+   "ok": true,
+   "detail": "stopped [1.28, 1.32, 1.36] s after the commit"
+  },
+  {
+   "required": true,
+   "name": "Connection removal: the rule naming the Connection (rb -> ra) was on a machine before, and is gone on every machine within 5 s of the commit",
+   "ok": true,
+   "detail": "m1: present before=False, last present +None s, gone +-9.33 s; m2: present before=False, last present +None s, gone +-9.25 s; m3: present before=False, last present +None s, gone +-9.23 s; m4: present before=True, last present +-0.15 s, gone +0.86 s"
+  },
+  {
+   "required": false,
+   "name": "Connection removal: rb can no longer reach ra by name (informational: the name is not resolved on rb's machine)",
+   "ok": true,
+   "detail": "{\"label\": \"after_removal\", \"machine\": \"m4\", \"rc\": 1, \"stderr\": \"wget: bad address 'ra.internal:8080'\", \"stdout\": \"\", \"t\": 1797360492.1436946, \"took_s\": 0.16, \"url\": \"http://ra.internal:8080/\"}"
+  },
+  {
+   "required": false,
+   "name": "Connection removal: rb connecting to a ra pod address no longer succeeds (wget exit status not 0; a timeout, not a reset, was seen)",
+   "ok": true,
+   "detail": "{\"label\": \"after_removal_by_address\", \"machine\": \"m4\", \"rc\": 1, \"stderr\": \"wget: download timed out\", \"stdout\": \"\", \"t\": 1797360492.3720677, \"took_s\": 5.12, \"url\": \"http://100.64.0.2:8080/\"}"
+  },
+  {
+   "required": true,
+   "name": "App removal: ra.internal and the slot names present before on a machine answer no address within 5 s of the commit, on every machine",
+   "ok": true,
+   "detail": "m1 ra.internal: last answer +-0.23 s, none from +0.77 s; m1 0.ra.internal: last answer +-0.22 s, none from +0.78 s; m1 1.ra.internal: last answer +-0.22 s, none from +0.79 s; m1 2.ra.internal: last answer +-0.21 s, none from +0.79 s; m2 ra.internal: last answer +-0.12 s, none from +0.88 s; m2 0.ra.internal: last answer +-0.11 s, none from +0.88 s; m2 1.ra.internal: last answer +-0.11 s, none from +0.89 s; m2 2.ra.internal: last answer +-0.09 s, none from +0.9 s; m3 ra.internal: last answer +-0.11 s, none from +0.9 s; m3 0.ra.internal: last answer +-0.1 s, none from +0.91 s; m3 1.ra.internal: last answer +-0.09 s, none from +0.91 s; m3 2.ra.internal: last answer +-0.08 s, none from +0.92 s; m4 ra.internal: last answer +-45.21 s, none from +-44.21 s; m4 0.ra.internal: last answer +-45.21 s, none from +-44.2 s; m4 1.ra.internal: last answer +-45.2 s, none from +-44.2 s; m4 2.ra.internal: last answer +-45.2 s, none from +-44.19 s"
+  },
+  {
+   "required": true,
+   "name": "App removal: no ingress proxy route serves the Route (host absent from the loaded admin configuration) within 5 s, on both ingress machines",
+   "ok": false,
+   "detail": "m1: configured until +105.55 s, gone +None s; m2: configured until +105.36 s, gone +None s"
+  },
+  {
+   "required": true,
+   "name": "App removal: no firewall rule names ra's addresses, within 5 s of the commit on every machine (they were named on every machine before)",
+   "ok": true,
+   "detail": "m1 100.64.0.2: last named +-0.2 s, gone +0.81 s; m1 100.64.1.2: last named +-0.2 s, gone +0.81 s; m1 100.64.2.2: last named +-0.2 s, gone +0.81 s; m2 100.64.0.2: last named +-0.08 s, gone +0.91 s; m2 100.64.1.2: last named +-0.08 s, gone +0.91 s; m2 100.64.2.2: last named +-0.08 s, gone +0.91 s; m3 100.64.0.2: last named +-0.07 s, gone +0.93 s; m3 100.64.1.2: last named +-0.07 s, gone +0.93 s; m3 100.64.2.2: last named +-0.07 s, gone +0.93 s; m4 100.64.0.2: last named +-45.19 s, gone +-44.19 s; m4 100.64.1.2: last named +-45.19 s, gone +-44.19 s; m4 100.64.2.2: last named +-45.19 s, gone +-44.19 s"
+  },
+  {
+   "required": true,
+   "name": "App removal: all 57 overlay, neighbour and forwarding entries that existed only for ra's endpoints are gone within 90 s of the commit",
+   "ok": true,
+   "detail": "latest first-gone: +2.96 s; never gone: []"
+  },
+  {
+   "required": false,
+   "name": "ra's containers (docker ps -a) are gone from every machine after the commit",
+   "ok": true,
+   "detail": "first sample with none, seconds after the commit: {'m1': 1.78, 'm2': 1.86, 'm3': 1.89, 'm4': 0.94}"
+  },
+  {
+   "required": false,
+   "name": "poll of m1 sampled about once per second (max gap <= 2 s)",
+   "ok": true,
+   "detail": "max gap 1.352 s"
+  },
+  {
+   "required": false,
+   "name": "poll of m2 sampled about once per second (max gap <= 2 s)",
+   "ok": true,
+   "detail": "max gap 1.021 s"
+  },
+  {
+   "required": false,
+   "name": "poll of m3 sampled about once per second (max gap <= 2 s)",
+   "ok": true,
+   "detail": "max gap 1.232 s"
+  },
+  {
+   "required": false,
+   "name": "poll of m4 sampled about once per second (max gap <= 2 s)",
+   "ok": true,
+   "detail": "max gap 1.018 s"
+  },
+  {
+   "required": true,
+   "name": "dump 'after' against 'base': every remaining difference is explained (37 difference lines, 4 unexplained)",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "required": true,
+   "name": "dump 'final' against 'base': every remaining difference is explained (23 difference lines, 4 unexplained)",
+   "ok": false,
+   "detail": ""
+  }
+ ]
+}
