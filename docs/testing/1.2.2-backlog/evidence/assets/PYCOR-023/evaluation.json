@@ -1,31 +1,52 @@
 {
  "all_names_without_object": [],
- "all_not_in_docs": [
-  "JobCollection",
-  "JobRun",
-  "JobRunCollection",
-  "MachineScaleCollection",
-  "Source",
-  "aws"
- ],
+ "all_not_in_docs": [],
  "block_names": 65,
  "class_not_same_object": [],
- "docs_not_in_all": [
-  "InvalidError"
- ],
+ "docs_not_in_all": [],
  "duplicates_in_all": [],
- "expected_names": 71,
- "import_failures": [
-  "InvalidError"
- ],
+ "error_subclasses_not_mapped": {
+  "extra": [],
+  "found": [
+   "AuthenticationError",
+   "ConflictError",
+   "CursorExpiredError",
+   "DeploymentError",
+   "ForbiddenError",
+   "NotFoundError",
+   "TransportError",
+   "UnavailableError",
+   "UnknownOutcomeError",
+   "ValidationError",
+   "WaitTimeoutError"
+  ],
+  "mapped": [
+   "AuthenticationError",
+   "ConflictError",
+   "CursorExpiredError",
+   "DeploymentError",
+   "ForbiddenError",
+   "NotFoundError",
+   "TransportError",
+   "UnavailableError",
+   "UnknownOutcomeError",
+   "ValidationError",
+   "WaitTimeoutError"
+  ],
+  "missing": []
+ },
+ "expected_names": 76,
+ "import_failures": [],
  "import_failures_among_block_names": [],
  "module_import_failures": {},
  "modules_scanned": 26,
+ "reach_classes": 43,
+ "reach_errors": [],
+ "reach_methods": 81,
+ "reach_not_at_root": [],
  "removed_checked": 43,
  "removed_importable_from_root": [],
  "removed_in_dir": [],
  "return_hint_errors": [],
- "returned_classes_not_in_all": [
-  "nabedra_container_apps._common.LogStream"
- ]
+ "returned_classes_not_in_all": []
 }

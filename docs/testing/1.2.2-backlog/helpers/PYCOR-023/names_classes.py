@@ -22,10 +22,29 @@ EXPORTED = {
     "Token", "TokenCollection", "TokenScope", "TransportError", "UnavailableError", "UnknownOutcomeError",
     "UsageCollection", "UsageRow", "ValidationError", "Volume", "VolumeCollection", "VolumeStatus",
     "WaitTimeoutError", "Watch", "Webhook", "WebhookCollection",
-    # Named by plans/1.2.1/README.md:71 and plans/1.2.2/implementation.md:175 as the error of a failed check; the
-    # SDK README (:96) and the code call the same error ValidationError. Kept here so the difference is measured.
-    "InvalidError",
+    # Named by sdk/python/README.md only since PR #158 (lines 121-123): the first run of this check found them
+    # exported and named by no document. They are expected at the root because of those README lines.
+    "LogStream", "JobRun", "Source", "JobCollection", "JobRunCollection", "MachineScaleCollection",
 }
+DOCUMENTED_AFTER_FIRST_RUN = {"LogStream", "JobRun", "Source", "JobCollection", "JobRunCollection",
+                              "MachineScaleCollection"}
+# Stale wording: `InvalidError` of plans/1.2.1 and plans/1.2.2 is the error that sdk/python/README.md (a named source of
+# the reading table) calls `ValidationError` for the same refusals. name -> (file, line, quote) pairs that must be true.
+STALE_WORDING = {
+    "InvalidError": [
+        ("plans/1.2.1/README.md", 71, "Each failure is `InvalidError`"),
+        ("plans/1.2.2/implementation.md", 175, "raises `InvalidError` at path `image.credentials.secret_key`"),
+        ("sdk/python/README.md", 96, "a literal raises `ValidationError` at `image.credentials.password`"),
+        ("sdk/python/README.md", 106, "A failed check raises `ValidationError` and stores nothing."),
+    ],
+}
+# The 13 subclasses the record counts, and what the reading table makes of them (table rows: SDK `TimeoutError` ->
+# `WaitTimeoutError`; the three `Deployment*Error` names -> `DeploymentError`).
+RECORD_ERRORS = ["ValidationError", "AuthenticationError", "ForbiddenError", "NotFoundError", "ConflictError",
+                 "UnavailableError", "TransportError", "UnknownOutcomeError", "TimeoutError",
+                 "DeploymentFailedError", "SupersededError", "DeploymentStoppedError", "CursorExpiredError"]
+ERROR_TABLE = {"TimeoutError": "WaitTimeoutError", "DeploymentFailedError": "DeploymentError",
+               "SupersededError": "DeploymentError", "DeploymentStoppedError": "DeploymentError"}
 SUBMODULE = {"IAM": "nabedra_container_apps.aws (plans/1.2.2/README.md:9, sdk/python/README.md:75)"}
 RETURNED = {"Job"}
 # name -> (file, line, quote that must stand on that line). The checker reads the line and refuses a quote that is not there.
@@ -81,7 +100,7 @@ for _reason, _names in {
 MODULES = {
     "webhook": "the record lists the `webhook` module",
     "__version__": "the record lists `__version__`",
-    "aws": "plans/1.2.0/jobs.md:63 `from nabedra_container_apps import aws`; docs/release-1.2.2.md:7 uses `nabedra_container_apps.aws`",
+    "aws": "a module of 1.2: plans/1.2.0/jobs.md:63 `from nabedra_container_apps import aws`; docs/release-1.2.2.md:7 uses `nabedra_container_apps.aws`",
 }
 
 # The record's own list of removed and deferred names (29); `Job` leaves it, see RETURNED.
@@ -92,8 +111,10 @@ RECORD_REMOVED = ["Blueprint", "Credentials", "Cell", "Placement", "MachineSelec
 
 
 def classify(name: str) -> tuple[str, str]:
+    if name in STALE_WORDING:
+        return "STALE_WORDING", "stale wording for ValidationError: " + "; ".join(f"{f}:{n}" for f, n, _ in STALE_WORDING[name])
     if name in EXPORTED:
-        return "EXPORTED", ""
+        return "EXPORTED", "documented after the first run found it (PR #158)" if name in DOCUMENTED_AFTER_FIRST_RUN else ""
     if name in SUBMODULE:
         return "SUBMODULE", SUBMODULE[name]
     if name in RETURNED:

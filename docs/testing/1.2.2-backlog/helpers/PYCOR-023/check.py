@@ -33,7 +33,7 @@ sys.path.insert(0, str(HERE))
 import names_classes as N  # noqa: E402
 
 PACKAGE = "nabedra_container_apps"
-EXEMPT = {"webhook", "__version__"}  # the record allows these two in `__all__` beside the documented names
+EXEMPT = {"webhook", "__version__", "aws"}  # modules and the version string, in `__all__` beside the classes
 LOG: list[str] = []
 
 
@@ -124,10 +124,22 @@ def evaluate(table: dict[str, dict], imports: dict[str, dict], removed_imports: 
         "modules_scanned": len(inv["modules"]),
         "module_import_failures": inv["module_import_failures"],
         "class_not_same_object": identity_bad,
+        "reach_methods": inv["reach"]["methods"], "reach_classes": len(inv["reach"]["classes"]),
+        "reach_not_at_root": sorted(c["class"] for c in inv["reach"]["classes"] if not c["same_at_root"]),
+        "reach_errors": inv["reach"]["errors"],
+        "error_subclasses_not_mapped": error_mapping(inv),
         "all_names_without_object": missing,
         "returned_classes_not_in_all": unexported_returns,
         "return_hint_errors": [r for r in inv["returns"] if "error" in r],
     }
+
+
+def error_mapping(inv: dict) -> dict:
+    """The record's 13 error subclasses, turned into names by the reading table, against the direct subclasses of
+    ContainerAppsError that `__all__` holds."""
+    mapped = sorted({N.ERROR_TABLE.get(n, n) for n in N.RECORD_ERRORS})
+    found = sorted(n for n, e in inv["identity"].items() if e.get("kind") == "class" and "ContainerAppsError" in e.get("bases", []))
+    return {"mapped": mapped, "found": found, "missing": sorted(set(mapped) - set(found)), "extra": sorted(set(found) - set(mapped))}
 
 
 def verdicts(ev: dict) -> dict[str, bool]:
@@ -139,6 +151,11 @@ def verdicts(ev: dict) -> dict[str, bool]:
             not ev["removed_in_dir"] and not ev["removed_importable_from_root"],
         "S4 each exported class is the type the methods return (same object, none unexported)":
             not ev["class_not_same_object"] and not ev["returned_classes_not_in_all"] and not ev["return_hint_errors"],
+        "S5 every class in the return type of every public method of Cluster and the collections (element types, "
+        "transitively) imports from the root as the same object":
+            not ev["reach_not_at_root"] and not ev["reach_errors"] and ev["reach_classes"] > 0,
+        "S6 the record's 13 error subclasses, through the reading table, are the subclasses `__all__` holds":
+            not ev["error_subclasses_not_mapped"]["missing"] and not ev["error_subclasses_not_mapped"]["extra"],
     }
 
 
@@ -190,6 +207,9 @@ def main() -> int:
         quotes = dict(N.REMOVED_12)
         quotes["Job (returned)"] = N.JOB_RETURNED
         quotes["Job (removed in 1.1)"] = N.JOB_REMOVED_IN_11
+        for stale, items in N.STALE_WORDING.items():
+            for i, (f, ln, q) in enumerate(items):
+                quotes[f"{stale} (stale wording {i + 1})"] = (f, ln, q)
         bad_quotes = [k for k, (f, ln, q) in quotes.items() if q not in line_of(f, ln)]
         say(f"STEP 1 quotes checked against their lines: {len(quotes)}, wrong: {bad_quotes}")
         if bad_quotes:
@@ -256,6 +276,10 @@ def main() -> int:
         say(f"  all_not_in_docs={ev['all_not_in_docs']}")
         say(f"  removed_in_dir={ev['removed_in_dir']}  removed_importable_from_root={ev['removed_importable_from_root']}  "
             f"(removed names checked: {ev['removed_checked']}, modules scanned: {ev['modules_scanned']})")
+        say(f"  reach: {ev['reach_methods']} public methods and properties of Cluster, the collections and what they return, "
+            f"{ev['reach_classes']} package classes named in their return types, not importable as the same object: "
+            f"{ev['reach_not_at_root']}, annotation errors {len(ev['reach_errors'])}")
+        say(f"  error subclasses, record 13 through the table: {ev['error_subclasses_not_mapped']}")
         say(f"  returned_classes_not_in_all={ev['returned_classes_not_in_all']}  class_not_same_object={ev['class_not_same_object']}"
             f"  hint_errors={len(ev['return_hint_errors'])}")
         root_public_not_all = sorted(n for n in inv["root_dir"] if not n.startswith("_") and n not in set(inv["all"]))
@@ -291,6 +315,25 @@ def main() -> int:
         results["control_ok"] = control_ok
         results["control_evaluation"] = c_ev
 
+        # second control: the export of LogStream removed from a copy; the return-type checks (S4, S5) must fail
+        ctrl2 = tmp / "control2"
+        ctrl2.mkdir()
+        run(["cp", "-rL", str(package), str(ctrl2 / PACKAGE)])
+        init2 = ctrl2 / PACKAGE / "__init__.py"
+        kept = [line for line in init2.read_text().splitlines() if "LogStream" not in line]
+        init2.write_text("\n".join(kept) + "\n")
+        d_imports, d_removed = import_all(python, str(ctrl2))
+        d_inv = probe(python, "inventory", str(ctrl2))
+        d_ev = evaluate(table, d_imports, d_removed, d_inv)
+        d_v = verdicts(d_ev)
+        say("CONTROL 2 package copy without the two `LogStream` lines of `__init__.py`")
+        for k, flag in d_v.items():
+            say(f"CONTROL 2 {'TRUE ' if flag else 'FALSE'} {k}  (product: {'TRUE' if v[k] else 'FALSE'})")
+        say(f"  control 2 reach_not_at_root={d_ev['reach_not_at_root']}  returned_classes_not_in_all={d_ev['returned_classes_not_in_all']}")
+        control2_ok = v[[k for k in v if k.startswith("S5")][0]] and not d_v[[k for k in v if k.startswith("S5")][0]]
+        say(f"CONTROL 2 {'FAILS S5 (and S4), which the product passes' if control2_ok else 'DID NOT BEHAVE AS EXPECTED'}")
+        results["control2_ok"] = control2_ok
+
         # findings: every difference, with the document line and the code line
         write_findings(out, table, ev, inv, root_public_not_all, errors_sub)
 
@@ -323,21 +366,21 @@ def main() -> int:
             say(f"STEP 5 live: client exit {proc.returncode}; {len(calls)} calls made; {summary[-1] if summary else 'no SUMMARY'}")
             results["live"] = {"calls": calls, "summary": summary[-1] if summary else None, "exit": proc.returncode}
         (out / "results.json").write_text(json.dumps(results, indent=1, sort_keys=True, default=str), encoding="utf-8")
-        return 0 if control_ok else 1
+        return 0 if control_ok and control2_ok else 1
     finally:
         (out / "run.log").write_text("\n".join(LOG) + "\n", encoding="utf-8")
         shutil.rmtree(tmp, ignore_errors=True)
 
 
 def write_findings(out: Path, table: dict, ev: dict, inv: dict, root_public: list[str], error_subclasses: list[str]) -> None:
-    lines = ["# Differences between the documents and the package root", "",
+    lines = ["# Differences (and observations) between the documents and the package root", "",
              "Each row: what differs, the document line, the code line. Which side looks stale is a reading, not a decision.", ""]
     n = 0
 
     def add(what: str, doc: str, code: str, stale: str) -> None:
         nonlocal n
         n += 1
-        lines.extend([f"## D{n}. {what}", "", f"- document: {doc}", f"- code: {code}", f"- looks stale: {stale}", ""])
+        lines.extend([f"## {"Observation" if what.startswith("public attributes") else "D" + str(n)}. {what}", "", f"- document: {doc}", f"- code: {code}", f"- looks stale: {stale}", ""])
 
     for name in ev["docs_not_in_all"]:
         places = table[name]["places"]
@@ -361,7 +404,9 @@ def write_findings(out: Path, table: dict, ev: dict, inv: dict, root_public: lis
         add(f"`{short}` is returned by {', '.join(owners)} and is not in `__all__`",
             "named nowhere: " + (", ".join(grep_docs(short)) or "no document mentions it"),
             "; ".join(code_lines(short)) or cls, "the documents and the export list are both silent; the type is public in effect")
-    add(f"`ContainerAppsError` has {len(error_subclasses)} direct subclasses in `__all__`, the record says 13",
+    mapping = ev["error_subclasses_not_mapped"]
+    if mapping["missing"] or mapping["extra"]:
+      add(f"`ContainerAppsError` has {len(error_subclasses)} direct subclasses in `__all__`, the record's 13 map to {mapping['mapped']}",
         "record sentence only (13 = ValidationError, AuthenticationError, ForbiddenError, NotFoundError, ConflictError, UnavailableError, "
         "TransportError, UnknownOutcomeError, TimeoutError, DeploymentFailedError, SupersededError, DeploymentStoppedError, CursorExpiredError); "
         "plans/1.2.0/cluster.md:123 and the reading table fold four of them into `WaitTimeoutError` and `DeploymentError`",

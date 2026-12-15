@@ -1,34 +1,48 @@
-PYCOR-023  commit 8c1f24c629e2fefe0d202e7cab43c3c8ac5d6f67  python 3.14.4  uptime ['7.85', '6.04', '3.64']
-sdk/python/src tree sha256 2662f321ea3f579361f1abac065a809b6b2a6f6823a0d66290580039adc488a4
-STEP 1 264 candidate tokens written to /home/dev/nca123/t12/docs/testing/1.2.2-backlog/helpers/PYCOR-023/../../evidence/assets/PYCOR-023/names-raw.tsv  sha256 3842ed76530e6c43  (written before any comparison with __all__)
-STEP 1 classes: {'OTHER': 167, 'EXPORTED': 70, 'OLD': 10, 'REMOVED_12': 15, 'SUBMODULE': 1, 'RETURNED': 1}
-STEP 1 names expected at the root: 71; shown in a fenced block: 65; only in inline code: 6
-STEP 1 quotes checked against their lines: 17, wrong: []
+PYCOR-023  commit a0703d033815dbb13700a4380fccb54c44a29195  python 3.14.4  uptime ['11.13', '11.86', '7.60']
+sdk/python/src tree sha256 b770b6ae1cc4a1d280157f8e2e4978538b8b801279c37a8f2a33b417a14ce204
+STEP 1 270 candidate tokens written to /home/dev/nca123/t12/docs/testing/1.2.2-backlog/evidence/assets/PYCOR-023/names-raw.tsv  sha256 7169089098001b17  (written before any comparison with __all__)
+STEP 1 classes: {'OTHER': 167, 'EXPORTED': 75, 'OLD': 10, 'REMOVED_12': 15, 'SUBMODULE': 1, 'STALE_WORDING': 1, 'RETURNED': 1}
+STEP 1 names expected at the root: 76; shown in a fenced block: 65; only in inline code: 11
+STEP 1 quotes checked against their lines: 21, wrong: []
 STEP 1 removed list: record 29 - Job + 1.2 itself 15 = 43
-STEP 2 wheel nabedra_container_apps-1.2.2-py3-none-any.whl sha256 206d361308f45125a8154ce02a93aa5808615a514dd8fe4c33990899898404fb (31 files)
+STEP 2 wheel nabedra_container_apps-1.2.2-py3-none-any.whl sha256 eba27c7d41ab14509e8a6669694cc2c2985d43e342125482a44e398592da200a (31 files)
 STEP 2 installed in venv/lib/python3.14/site-packages/nabedra_container_apps (a fresh venv, python Python 3.14.4)
-STEP 3 fresh interpreter, `from nabedra_container_apps import X` for 71 documented names: 70 import, failures ['InvalidError']
+STEP 3 fresh interpreter, `from nabedra_container_apps import X` for 76 documented names: 76 import, failures []
 STEP 3 the same for 44 removed names (Job included): importable ['Job']
-STEP 3 package imported from <tmp>/venv/lib/python3.14/site-packages/nabedra_container_apps; __all__ has 78 names; version 1.2.2; 26 modules walked; import failures {}
+STEP 3 package imported from <tmp>/venv/lib/python3.14/site-packages/nabedra_container_apps; __all__ has 79 names; version 1.2.2; 26 modules walked; import failures {}
 STEP 3 modules: <root>, _apps, _certificates, _common, _deployment, _jobs, _json, _key, _machine_scale, _machines, _prices, _secrets, _tokens, _transport, _units, _usage, _version, _volumes, _webhooks, aws, cluster, errors, events, specs, status, webhook
-VERDICT FALSE S1 every documented name imports from the root (0 failures)
-VERDICT FALSE S2 set difference with __all__ empty both ways (webhook and __version__ apart)
+VERDICT TRUE  S1 every documented name imports from the root (0 failures)
+VERDICT TRUE  S2 set difference with __all__ empty both ways (webhook and __version__ apart)
 VERDICT TRUE  S3 no removed or deferred name in dir() of the root or any module, none importable
-VERDICT FALSE S4 each exported class is the type the methods return (same object, none unexported)
-  import_failures=['InvalidError']  among the 65 names shown in a fenced block: []
-  docs_not_in_all=['InvalidError']
-  all_not_in_docs=['JobCollection', 'JobRun', 'JobRunCollection', 'MachineScaleCollection', 'Source', 'aws']
+VERDICT TRUE  S4 each exported class is the type the methods return (same object, none unexported)
+VERDICT TRUE  S5 every class in the return type of every public method of Cluster and the collections (element types, transitively) imports from the root as the same object
+VERDICT TRUE  S6 the record's 13 error subclasses, through the reading table, are the subclasses `__all__` holds
+  import_failures=[]  among the 65 names shown in a fenced block: []
+  docs_not_in_all=[]
+  all_not_in_docs=[]
   removed_in_dir=[]  removed_importable_from_root=[]  (removed names checked: 43, modules scanned: 26)
-  returned_classes_not_in_all=['nabedra_container_apps._common.LogStream']  class_not_same_object=[]  hint_errors=0
+  reach: 81 public methods and properties of Cluster, the collections and what they return, 43 package classes named in their return types, not importable as the same object: [], annotation errors 0
+  error subclasses, record 13 through the table: {'mapped': ['AuthenticationError', 'ConflictError', 'CursorExpiredError', 'DeploymentError', 'ForbiddenError', 'NotFoundError', 'TransportError', 'UnavailableError', 'UnknownOutcomeError', 'ValidationError', 'WaitTimeoutError'], 'found': ['AuthenticationError', 'ConflictError', 'CursorExpiredError', 'DeploymentError', 'ForbiddenError', 'NotFoundError', 'TransportError', 'UnavailableError', 'UnknownOutcomeError', 'ValidationError', 'WaitTimeoutError'], 'missing': [], 'extra': []}
+  returned_classes_not_in_all=[]  class_not_same_object=[]  hint_errors=0
   public attributes of the root that are not in __all__: ['cluster', 'errors', 'events', 'specs', 'status']
   direct subclasses of ContainerAppsError in __all__: 11 ['AuthenticationError', 'ConflictError', 'CursorExpiredError', 'DeploymentError', 'ForbiddenError', 'NotFoundError', 'TransportError', 'UnavailableError', 'UnknownOutcomeError', 'ValidationError', 'WaitTimeoutError']
 CONTROL package <tmp>/control/nabedra_container_apps with `from .aws import _Credentials as Credentials` and `__all__ += ['Credentials']`
-CONTROL FALSE S1 every documented name imports from the root (0 failures)  (product: FALSE)
-CONTROL FALSE S2 set difference with __all__ empty both ways (webhook and __version__ apart)  (product: FALSE)
+CONTROL TRUE  S1 every documented name imports from the root (0 failures)  (product: TRUE)
+CONTROL FALSE S2 set difference with __all__ empty both ways (webhook and __version__ apart)  (product: TRUE)
 CONTROL FALSE S3 no removed or deferred name in dir() of the root or any module, none importable  (product: TRUE)
-CONTROL FALSE S4 each exported class is the type the methods return (same object, none unexported)  (product: FALSE)
+CONTROL TRUE  S4 each exported class is the type the methods return (same object, none unexported)  (product: TRUE)
+CONTROL TRUE  S5 every class in the return type of every public method of Cluster and the collections (element types, transitively) imports from the root as the same object  (product: TRUE)
+CONTROL TRUE  S6 the record's 13 error subclasses, through the reading table, are the subclasses `__all__` holds  (product: TRUE)
   control removed_in_dir=[('nabedra_container_apps', 'Credentials')]  removed_importable_from_root=['Credentials']
-  control all_not_in_docs=['Credentials', 'JobCollection', 'JobRun', 'JobRunCollection', 'MachineScaleCollection', 'Source', 'aws']
+  control all_not_in_docs=['Credentials']
 CONTROL FAILS the check the product passes (S3), and Credentials joins the set difference (S2)
-FINDINGS 10 written to findings.md
-STEP 5 live: client exit 0; 37 calls made; SUMMARY {"calls_counted": 30, "distinct_calls": 30, "empty_result": ["cluster.webhooks.deliveries('pycor023-hook')", "cluster.usage.query(...)", "cluster.usage.costs(...)"], "not_ok": [], "root_types_seen": ["App", "AppStatus", "Certificate", "Change", "CheckResult", "ClusterResources", "ClusterStatus", "Deployment", "DeploymentStatus", "Event", "Job", "JobRun", "Log", "Machine", "MachineScaleStatus", "Metrics", "Pod", "Preview", "PriceSheet", "Quantity", "Revision", "SecretInfo", "Source", "Token", "VolumeStatus", "Watch", "Webhook"]}
+CONTROL 2 package copy without the two `LogStream` lines of `__init__.py`
+CONTROL 2 FALSE S1 every documented name imports from the root (0 failures)  (product: TRUE)
+CONTROL 2 FALSE S2 set difference with __all__ empty both ways (webhook and __version__ apart)  (product: TRUE)
+CONTROL 2 TRUE  S3 no removed or deferred name in dir() of the root or any module, none importable  (product: TRUE)
+CONTROL 2 FALSE S4 each exported class is the type the methods return (same object, none unexported)  (product: TRUE)
+CONTROL 2 FALSE S5 every class in the return type of every public method of Cluster and the collections (element types, transitively) imports from the root as the same object  (product: TRUE)
+CONTROL 2 TRUE  S6 the record's 13 error subclasses, through the reading table, are the subclasses `__all__` holds  (product: TRUE)
+  control 2 reach_not_at_root=['nabedra_container_apps._common.LogStream']  returned_classes_not_in_all=['nabedra_container_apps._common.LogStream']
+CONTROL 2 FAILS S5 (and S4), which the product passes
+FINDINGS 1 written to findings.md

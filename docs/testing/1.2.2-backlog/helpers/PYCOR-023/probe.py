@@ -124,6 +124,45 @@ def main() -> int:
                     returns.append({"where": f"{owner_name}.{attr}", "class": f"{cls.__module__}.{cls.__qualname__}",
                                     "root_name": root_objects.get(id(cls))})
     inventory["returns"] = returns
+
+    # Reach: start from Cluster and every exported *Collection class; for each public method and property take the
+    # classes of its return type (elements of list, tuple, dict, union and iterator arguments included, and the
+    # element types an iterator class declares through its bases); follow every package class found the same way.
+    queue = [owners[n] for n in sorted(owners) if n == "Cluster" or n.endswith("Collection")]
+    seen: dict[str, type] = {}
+    methods = 0
+    reach_errors: list[str] = []
+    while queue:
+        owner = queue.pop()
+        key = f"{owner.__module__}.{owner.__qualname__}"
+        if key in seen:
+            continue
+        seen[key] = owner
+        found_here: set[type] = set()
+        for base in getattr(owner, "__orig_bases__", ()):
+            classes_in(base, found_here)
+        for attr in sorted(vars(owner)):
+            if attr.startswith("_"):
+                continue
+            member = vars(owner)[attr]
+            func = member.fget if isinstance(member, property) else getattr(member, "__func__", member)
+            if not callable(func):
+                continue
+            methods += 1
+            for variant in [func, *typing.get_overloads(func)]:
+                try:
+                    hints = typing.get_type_hints(variant, globalns=vars(importlib.import_module(func.__module__)))
+                except Exception as exc:  # noqa: BLE001
+                    reach_errors.append(f"{owner.__qualname__}.{attr}: {type(exc).__name__}: {exc}")
+                    continue
+                if "return" in hints:
+                    classes_in(hints["return"], found_here)
+        queue.extend(c for c in found_here if c.__module__.startswith(PACKAGE) and f"{c.__module__}.{c.__qualname__}" not in seen)
+    inventory["reach"] = {
+        "methods": methods, "errors": reach_errors,
+        "classes": [{"class": k, "root_name": root_objects.get(id(c)),
+                     "same_at_root": getattr(module, c.__name__, None) is c} for k, c in sorted(seen.items())],
+    }
     print(json.dumps(inventory))
     return 0
 
