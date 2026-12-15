@@ -1,0 +1,5 @@
+19:33:13 [12/http] ws: upgraded (HTTP/1.1 101 Switching Protocols)
+19:33:14 [12/http] ws: 1000/1000 echoed in order in 0.5 s; idle for 300 s now
+19:34:13 [12/http] chunked: 60 events, latency {'min': 0.0004, 'median': 0.0006, 'max': 0.0035}, first event after 0.003 s, ok=True
+19:34:13 [12/http] sse: 60 events, latency {'min': 0.0004, 'median': 0.0005, 'max': 0.0024}, first event after 0.003 s, ok=True
+19:38:14 [12/http] ws: after 300.0 s idle the last message echoed=True

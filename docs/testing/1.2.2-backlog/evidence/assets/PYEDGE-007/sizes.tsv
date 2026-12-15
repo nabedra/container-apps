@@ -1,0 +1,5 @@
+entry_bytes	value_bytes	value_characters	outcome	path
+131071	131066	81917	accepted	
+131072	131067	81918	accepted	
+131073	131068	81919	refused	resources[0].env["BIG"]
+1048576	1048571	655358	refused	resources[0].env["BIG"]

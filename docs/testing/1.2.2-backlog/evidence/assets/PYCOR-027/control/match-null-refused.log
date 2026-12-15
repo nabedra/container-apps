@@ -1,0 +1,35 @@
+== negative control match-null-refused ==
+--- sdk/python/src/nabedra_container_apps/specs.py	2026-12-15 19:02:48.288756998 +0100
++++ /tmp/nca-bl-pycor027.wqPuND/src/nabedra_container_apps/specs.py	2026-12-15 19:04:01.650381234 +0100
+@@ -1918,7 +1918,7 @@
+     @classmethod
+     def _read(cls, data: object, path: str) -> Self:
+         fields = _Fields(data, path, ("match", "cpu_core_hour", "memory_gib_hour", "disk_gib_month"))
+-        match = fields.get("match")  # admin API v2 section 7.5: null is the empty match
++        match = fields.optional("match")
+         cpu = fields.get("cpu_core_hour", "0")
+         memory = fields.get("memory_gib_hour", "0")
+         disk = fields.get("disk_gib_month", "0")
+sdk 1.2.2 from /tmp/nca-bl-pycor027.wqPuND/src/nabedra_container_apps tree sha256 01511c1f3b041825f1e038d19e9821e1f9e3aa7f137aa4e6d8ca3abbe03695c9
+table: 955 rows (898 rule rows: 615 invalid, 283 valid; 57 info rows); distinct (kind, rule, values) 955, repeated 0; by kind {'AS': 168, 'AA': 39, 'ME': 175, 'APP': 111, 'JOB': 18, 'PAIR': 4, 'WH': 234, 'PS': 76, 'PR': 130}; rules 51; marked 223
+INFO row 584 url.target WH(url='https://169.254.169.254/latest'): not as the note expects (ctor gave accepted, wanted ValidationError naming url; deploy gave accepted, wanted ValidationError naming url; from_dict gave accepted, wanted ValidationError naming url; 1 request(s) reached the endpoint: POST /v3/deploy)
+INFO row 585 url.target WH(url='https://0.0.0.0/x'): not as the note expects (ctor gave accepted, wanted ValidationError naming url; deploy gave accepted, wanted ValidationError naming url; from_dict gave accepted, wanted ValidationError naming url; 1 request(s) reached the endpoint: POST /v3/deploy)
+INFO row 586 url.target WH(url='https://[fe80::1]/x'): not as the note expects (ctor gave accepted, wanted ValidationError naming url; deploy gave accepted, wanted ValidationError naming url; from_dict gave accepted, wanted ValidationError naming url; 1 request(s) reached the endpoint: POST /v3/deploy)
+INFO row 587 url.target WH(url='https://127.1/x'): not as the note expects (ctor gave accepted, wanted ValidationError naming url; deploy gave accepted, wanted ValidationError naming url; from_dict gave accepted, wanted ValidationError naming url; 1 request(s) reached the endpoint: POST /v3/deploy)
+INFO row 588 url.target WH(url='https://2130706433/x'): not as the note expects (ctor gave accepted, wanted ValidationError naming url; deploy gave accepted, wanted ValidationError naming url; from_dict gave accepted, wanted ValidationError naming url; 1 request(s) reached the endpoint: POST /v3/deploy)
+INFO row 589 url.target WH(url='https://localhost/x'): not as the note expects (ctor gave accepted, wanted ValidationError naming url; deploy gave accepted, wanted ValidationError naming url; from_dict gave accepted, wanted ValidationError naming url; 1 request(s) reached the endpoint: POST /v3/deploy)
+INFO row 590 url.target WH(url='https://127.0.0.1/x'): not as the note expects (ctor gave accepted, wanted ValidationError naming url; deploy gave accepted, wanted ValidationError naming url; from_dict gave accepted, wanted ValidationError naming url; 1 request(s) reached the endpoint: POST /v3/deploy)
+INFO row 591 url.target WH(url='https://app.localhost/x'): not as the note expects (ctor gave accepted, wanted ValidationError naming url; deploy gave accepted, wanted ValidationError naming url; from_dict gave accepted, wanted ValidationError naming url; 1 request(s) reached the endpoint: POST /v3/deploy)
+INFO row 592 url.target WH(url='https://h.example.com:0/x'): not as the note expects (ctor gave accepted, wanted ValidationError naming url; deploy gave accepted, wanted ValidationError naming url; from_dict gave accepted, wanted ValidationError naming url; 1 request(s) reached the endpoint: POST /v3/deploy)
+INFO row 593 url WH(url='https://h\u200b.example.com/x'): not as the note expects (ctor gave accepted, wanted ValidationError naming url; deploy gave accepted, wanted ValidationError naming url; from_dict gave accepted, wanted ValidationError naming url; 1 request(s) reached the endpoint: POST /v3/deploy)
+INFO row 594 url.host WH(url='https://h_x.example.com/x'): not as the note expects (ctor gave accepted, wanted ValidationError naming url; deploy gave accepted, wanted ValidationError naming url; from_dict gave accepted, wanted ValidationError naming url; 1 request(s) reached the endpoint: POST /v3/deploy)
+INFO row 595 url.host WH(url='https://-a.example.com/x'): not as the note expects (ctor gave accepted, wanted ValidationError naming url; deploy gave accepted, wanted ValidationError naming url; from_dict gave accepted, wanted ValidationError naming url; 1 request(s) reached the endpoint: POST /v3/deploy)
+INFO row 596 url.host WH(url='https://a..example.com/x'): not as the note expects (ctor gave accepted, wanted ValidationError naming url; deploy gave accepted, wanted ValidationError naming url; from_dict gave accepted, wanted ValidationError naming url; 1 request(s) reached the endpoint: POST /v3/deploy)
+INFO row 597 url.host WH(url='https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example.com/x'): not as the note expects (ctor gave accepted, wanted ValidationError naming url; deploy gave accepted, wanted ValidationError naming url; from_dict gave accepted, wanted ValidationError naming url; 1 request(s) reached the endpoint: POST /v3/deploy)
+INFO row 598 url.host WH(url='https://example.com./x'): not as the note expects (ctor gave accepted, wanted ValidationError naming url; deploy gave accepted, wanted ValidationError naming url; from_dict gave accepted, wanted ValidationError naming url; 1 request(s) reached the endpoint: POST /v3/deploy)
+FAIL row 801 rules PS(rules=[P(match=None, cpu_core_hour='0.04')]): from_dict refused: ValidationError@rules[0].match: rules[0].match: must be a mapping of label keys to values
+FAIL row 934 price.match PR(match=None): from_dict refused: ValidationError@match: match: must be a mapping of label keys to values
+endpoint log: 307 requests in all: 306 POST /v3/deploy for 291 rows built as valid (PAIR rows send one request for two apps) and 15 info rows expected invalid that the SDK accepted, 1 other (GET /v3/info); rule rows expected invalid that sent a request: 0; the plain signing key text appears in 0 logged requests
+rows marked 1.2: 1.2:1 17 (17 as expected), 1.2:2 3 (3 as expected), 1.2:3 35 (35 as expected), 1.2:4 26 (26 as expected), 1.2:5 1 (1 as expected), 1.2:6 127 (127 as expected), 1.2:7 14 (14 as expected)
+FAIL: 2 rule rows with another outcome than demanded (896 of 898 rule rows as demanded; info rows 57, 15 not as noted)
+exit code 1 (must not be 0)

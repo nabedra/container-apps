@@ -1,0 +1,9 @@
+# 2026-12-15T19:13:52+01:00 job run on /home/dev/nca123/rel/nca-7b0a9d6d
+m1 /nca-_crons-res015-job.r-dbc4ec75281fb8fe-1-g1 op=job image=172.31.253.29:5000/live/res015@sha256:241e6f1c1b295418e538c1bc9fbdb7f6f0bc26e58285ed50fbebbd508fece625 {"Type":"json-file","Config":{"max-file":"5","max-size":"10m"}}
+m1 /nca-caddy op=proxy image=caddy:2.10.2 {"Type":"json-file","Config":{"max-file":"5","max-size":"10m"}}
+m1 /nca-caddy-dns op=proxy-dns image=coredns/coredns:1.13.1 {"Type":"json-file","Config":{"max-file":"5","max-size":"10m"}}
+m2 /nca-caddy op=proxy image=caddy:2.10.2 {"Type":"json-file","Config":{"max-file":"5","max-size":"10m"}}
+m2 /nca-caddy-dns op=proxy-dns image=coredns/coredns:1.13.1 {"Type":"json-file","Config":{"max-file":"5","max-size":"10m"}}
+{"run": "r-dbc4ec75281fb8fe", "state": "succeeded", "lines": 40000, "first": "000000000001", "last": "000000040000", "bytes_at_100_per_line": 4000000}
+-rw-r--r-- 1 root root 1048488 Dec 15 18:14 /var/lib/nca/job-logs/_crons_res015-job.r-dbc4ec75281fb8fe_1.log
+}

@@ -1,0 +1,2 @@
+price.match PR(match=None): from_dict refused: ValidationError@match: match: must be a mapping of label keys to values
+rules PS(rules=[P(match=None, cpu_core_hour='0.04')]): from_dict refused: ValidationError@rules[0].match: rules[0].match: must be a mapping of label keys to values

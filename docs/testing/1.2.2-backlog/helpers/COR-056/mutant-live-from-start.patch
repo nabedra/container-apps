@@ -1,0 +1,11 @@
+--- a/daemon/src/machine/health.rs
++++ b/daemon/src/machine/health.rs
+@@ -339,7 +339,7 @@
+ ) {
+     let pod = &alloc.pod;
+     let ip = alloc.record.ip;
+-    let startup = pod.startup.as_ref().and_then(|c| with_port(c, pod));
++    let startup = pod.startup.as_ref().and_then(|c| with_port(c, pod)).filter(|_| false);
+     let readiness = pod.readiness.as_ref().and_then(|c| with_port(c, pod));
+     let liveness = pod.liveness.as_ref().and_then(|c| with_port(c, pod));
+     let up = |reason: &str| {

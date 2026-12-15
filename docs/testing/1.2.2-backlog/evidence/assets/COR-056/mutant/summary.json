@@ -1,0 +1,323 @@
+{
+ "uptime_start": "19:43:03 up  3:48,  1 user,  load average: 7.79, 9.99, 9.99",
+ "containers": {
+  "hdelay": {
+   "machine": "m1",
+   "cid": "e73962bfabc2",
+   "name": "nca-hdelay-main-0-g1",
+   "started": 1797360187.6253667,
+   "started_raw": "2026-12-15T18:43:07.625366719Z"
+  }
+ },
+ "uptime_end": "19:44:59 up  3:49,  1 user,  load average: 5.79, 8.74, 9.55",
+ "hdelay": {
+  "events_vs_inspect_start_diff_s": 0.004,
+  "restarts": {
+   "sigterm_in_app_log": [
+    31.04,
+    62.58,
+    95.22
+   ],
+   "docker_kill15": [
+    31.04,
+    62.58,
+    95.22
+   ],
+   "docker_start_events_after_first": [
+    31.55,
+    63.19,
+    95.82
+   ],
+   "process_start_lines": [
+    3.19,
+    32.23,
+    63.87,
+    96.49
+   ]
+  },
+  "timeline": [
+   [
+    -1.69,
+    "pending",
+    false,
+    null
+   ],
+   [
+    -0.16,
+    "starting",
+    false,
+    null
+   ],
+   [
+    1.09,
+    "running",
+    false,
+    "container running: waiting for the readiness check"
+   ],
+   [
+    11.1,
+    "running",
+    false,
+    "container running: readiness check failing"
+   ],
+   [
+    31.11,
+    "starting",
+    false,
+    "liveness check failed: restarting"
+   ],
+   [
+    31.86,
+    "running",
+    false,
+    "container running: waiting for the readiness check"
+   ],
+   [
+    41.86,
+    "running",
+    false,
+    "container running: readiness check failing"
+   ],
+   [
+    61.88,
+    "starting",
+    false,
+    "liveness check failed: restarting"
+   ],
+   [
+    63.38,
+    "running",
+    false,
+    "container running: waiting for the readiness check"
+   ],
+   [
+    73.39,
+    "running",
+    false,
+    "container running: readiness check failing"
+   ],
+   [
+    93.4,
+    "starting",
+    false,
+    "liveness check failed: restarting"
+   ],
+   [
+    96.15,
+    "running",
+    false,
+    "container running: waiting for the readiness check"
+   ],
+   [
+    105.9,
+    "running",
+    false,
+    "container running: readiness check failing"
+   ]
+  ],
+  "ready_probes": [
+   [
+    6.02,
+    503
+   ],
+   [
+    11.02,
+    503
+   ],
+   [
+    16.02,
+    503
+   ],
+   [
+    21.02,
+    503
+   ],
+   [
+    26.03,
+    503
+   ],
+   [
+    36.56,
+    503
+   ],
+   [
+    41.56,
+    503
+   ],
+   [
+    46.56,
+    503
+   ],
+   [
+    51.57,
+    503
+   ],
+   [
+    56.57,
+    503
+   ],
+   [
+    68.19,
+    503
+   ],
+   [
+    73.2,
+    503
+   ],
+   [
+    78.2,
+    503
+   ],
+   [
+    83.2,
+    503
+   ],
+   [
+    88.2,
+    503
+   ],
+   [
+    100.83,
+    503
+   ],
+   [
+    105.83,
+    503
+   ],
+   [
+    110.84,
+    503
+   ]
+  ],
+  "live_probes": [
+   [
+    11.02,
+    503
+   ],
+   [
+    21.02,
+    503
+   ],
+   [
+    31.02,
+    503
+   ],
+   [
+    41.55,
+    503
+   ],
+   [
+    51.56,
+    503
+   ],
+   [
+    61.56,
+    503
+   ],
+   [
+    73.19,
+    503
+   ],
+   [
+    83.2,
+    503
+   ],
+   [
+    93.2,
+    503
+   ],
+   [
+    105.83,
+    503
+   ]
+  ],
+  "first_restart_s": 31.04,
+  "live_probes_in_first_100s": [
+   [
+    11.02,
+    503
+   ],
+   [
+    21.02,
+    503
+   ],
+   [
+    31.02,
+    503
+   ],
+   [
+    41.55,
+    503
+   ],
+   [
+    51.56,
+    503
+   ],
+   [
+    61.56,
+    503
+   ],
+   [
+    73.19,
+    503
+   ],
+   [
+    83.2,
+    503
+   ],
+   [
+    93.2,
+    503
+   ]
+  ]
+ },
+ "checks": {
+  "case1 no restart in the first 100 s": {
+   "ok": false,
+   "signals_or_starts_before_100s": [
+    31.04,
+    62.58,
+    95.22,
+    31.04,
+    62.58,
+    95.22,
+    31.55,
+    63.19,
+    95.82,
+    32.23,
+    63.87,
+    96.49
+   ],
+   "container_samples": 25,
+   "distinct_StartedAt": 4,
+   "process_start_lines": [
+    3.19,
+    32.23,
+    63.87,
+    96.49
+   ],
+   "first_restart_s": 31.04
+  },
+  "case1 ready within 60 s": {
+   "ok": false,
+   "ready_at_s": null,
+   "first_200_probe_s": null
+  },
+  "case1 every probe before the 40 s delay failed": {
+   "ok": false,
+   "ready_probes_before_40s": 6,
+   "live_probes_before_40s": 3,
+   "answered_ok_before_40s": [],
+   "first_200_s": null
+  },
+  "control: restart within 45 s of container start": {
+   "ok": true,
+   "first_restart_s": 31.04
+  }
+ },
+ "fails": [
+  "case1 no restart in the first 100 s",
+  "case1 ready within 60 s",
+  "case1 every probe before the 40 s delay failed"
+ ]
+}

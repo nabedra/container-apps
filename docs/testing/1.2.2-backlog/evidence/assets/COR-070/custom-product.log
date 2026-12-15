@@ -1,0 +1,32 @@
+COR-070 custom product: pod_cidr 10.200.0.0/16 machine_prefix 26
+app file: {"id": "addr", "image": "172.31.241.29:5000/live/busybox:stable", "command": ["sleep", "3600"], "port": null, "scale": 9, "reserved_cpu": 0.1, "reserved_memory": 67108864}
+pods settled after 3 s
+-- sample 1: 9 pods; 19:13:00 up  3:18,  1 user,  load average: 17.00, 14.02, 12.18
+   machine block (state.db) / bridge subnet / gateway: m1 0000000000000001 10.200.0.0/26 / 10.200.0.0/26 / 10.200.0.1; m2 0000000000000002 10.200.0.64/26 / 10.200.0.64/26 / 10.200.0.65; m3 0000000000000003 10.200.0.128/26 / 10.200.0.128/26 / 10.200.0.129
+   addr:0:38 m1 state=ready api=['10.200.0.2'] cli=['10.200.0.2'] runtime=10.200.0.2 netns=[('10.200.0.2', 26)] route=10.200.0.1 -> MATCH
+   addr:1:38 m2 state=ready api=['10.200.0.66'] cli=['10.200.0.66'] runtime=10.200.0.66 netns=[('10.200.0.66', 26)] route=10.200.0.65 -> MATCH
+   addr:2:38 m3 state=ready api=['10.200.0.130'] cli=['10.200.0.130'] runtime=10.200.0.130 netns=[('10.200.0.130', 26)] route=10.200.0.129 -> MATCH
+   addr:3:38 m1 state=ready api=['10.200.0.3'] cli=['10.200.0.3'] runtime=10.200.0.3 netns=[('10.200.0.3', 26)] route=10.200.0.1 -> MATCH
+   addr:4:38 m2 state=ready api=['10.200.0.67'] cli=['10.200.0.67'] runtime=10.200.0.67 netns=[('10.200.0.67', 26)] route=10.200.0.65 -> MATCH
+   addr:5:38 m3 state=ready api=['10.200.0.131'] cli=['10.200.0.131'] runtime=10.200.0.131 netns=[('10.200.0.131', 26)] route=10.200.0.129 -> MATCH
+   addr:6:38 m1 state=ready api=['10.200.0.4'] cli=['10.200.0.4'] runtime=10.200.0.4 netns=[('10.200.0.4', 26)] route=10.200.0.1 -> MATCH
+   addr:7:38 m2 state=ready api=['10.200.0.68'] cli=['10.200.0.68'] runtime=10.200.0.68 netns=[('10.200.0.68', 26)] route=10.200.0.65 -> MATCH
+   addr:8:38 m3 state=ready api=['10.200.0.132'] cli=['10.200.0.132'] runtime=10.200.0.132 netns=[('10.200.0.132', 26)] route=10.200.0.129 -> MATCH
+   cluster: {"addresses_distinct": true, "blocks_are_subnets_of_pod_cidr_with_machine_prefix": true, "blocks_disjoint": true, "blocks_equal_on_all_three_replicas": true, "bridge_iface_is_gateway_and_prefix_on_every_machine": true, "containers_on_machines_total": 9, "every_machine_hosts_at_least_2": true, "nine_containers": true, "nine_pods": true, "pods_per_machine": {"m1": 3, "m2": 3, "m3": 3}, "three_machines": true}
+   sample 1: 0 mismatching pods of 9; 0 false criteria of 90; cluster checks false: none
+waiting 300 s for the second sample
+-- sample 2: 9 pods; 19:18:03 up  3:23,  1 user,  load average: 11.07, 12.94, 12.27
+   machine block (state.db) / bridge subnet / gateway: m1 0000000000000001 10.200.0.0/26 / 10.200.0.0/26 / 10.200.0.1; m2 0000000000000002 10.200.0.64/26 / 10.200.0.64/26 / 10.200.0.65; m3 0000000000000003 10.200.0.128/26 / 10.200.0.128/26 / 10.200.0.129
+   addr:0:38 m1 state=ready api=['10.200.0.2'] cli=['10.200.0.2'] runtime=10.200.0.2 netns=[('10.200.0.2', 26)] route=10.200.0.1 -> MATCH
+   addr:1:38 m2 state=ready api=['10.200.0.66'] cli=['10.200.0.66'] runtime=10.200.0.66 netns=[('10.200.0.66', 26)] route=10.200.0.65 -> MATCH
+   addr:2:38 m3 state=ready api=['10.200.0.130'] cli=['10.200.0.130'] runtime=10.200.0.130 netns=[('10.200.0.130', 26)] route=10.200.0.129 -> MATCH
+   addr:3:38 m1 state=ready api=['10.200.0.3'] cli=['10.200.0.3'] runtime=10.200.0.3 netns=[('10.200.0.3', 26)] route=10.200.0.1 -> MATCH
+   addr:4:38 m2 state=ready api=['10.200.0.67'] cli=['10.200.0.67'] runtime=10.200.0.67 netns=[('10.200.0.67', 26)] route=10.200.0.65 -> MATCH
+   addr:5:38 m3 state=ready api=['10.200.0.131'] cli=['10.200.0.131'] runtime=10.200.0.131 netns=[('10.200.0.131', 26)] route=10.200.0.129 -> MATCH
+   addr:6:38 m1 state=ready api=['10.200.0.4'] cli=['10.200.0.4'] runtime=10.200.0.4 netns=[('10.200.0.4', 26)] route=10.200.0.1 -> MATCH
+   addr:7:38 m2 state=ready api=['10.200.0.68'] cli=['10.200.0.68'] runtime=10.200.0.68 netns=[('10.200.0.68', 26)] route=10.200.0.65 -> MATCH
+   addr:8:38 m3 state=ready api=['10.200.0.132'] cli=['10.200.0.132'] runtime=10.200.0.132 netns=[('10.200.0.132', 26)] route=10.200.0.129 -> MATCH
+   cluster: {"addresses_distinct": true, "blocks_are_subnets_of_pod_cidr_with_machine_prefix": true, "blocks_disjoint": true, "blocks_equal_on_all_three_replicas": true, "bridge_iface_is_gateway_and_prefix_on_every_machine": true, "containers_on_machines_total": 9, "every_machine_hosts_at_least_2": true, "nine_containers": true, "nine_pods": true, "pods_per_machine": {"m1": 3, "m2": 3, "m3": 3}, "three_machines": true}
+   sample 2: 0 mismatching pods of 9; 0 false criteria of 90; cluster checks false: none
+second sample 303 s after the first: same 9 pod ids True; same address and machine for every pod True; same 9 containers (id and name) True; mismatches 0
+RESULT custom product: OK

@@ -1,0 +1,4 @@
+commit ef86bcbbd0d05be8d38e2ae3db056ef1f42e58a9; binary /home/dev/nca123/rel/mut-COR-070 sha256 88734ac663480620c209ee930e7c652e6cd489293a8b3a79d604bf1a743dff59; init flags: 
+ 19:18:43 up  3:23,  1 user,  load average: 17.18, 14.29, 12.75
+Prepared nca-bl-cor070 at 172.31.241.29:5000; log /home/dev/nca123/live-nca-bl-cor070/fixture.log
+three machines active;  19:20:25 up  3:25,  1 user,  load average: 18.43, 15.91, 13.53

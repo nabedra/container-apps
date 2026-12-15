@@ -1,0 +1,1 @@
+{"basis":"reserved+burst","currency":"USD","rules":[{"cpu_core_hour":"0.05","disk_gib_month":"0.2","match":{"zone":"z1"},"memory_gib_hour":"0.01"},{"cpu_core_hour":"0.04","disk_gib_month":"0.1","match":{},"memory_gib_hour":"0.005"}],"version":1}

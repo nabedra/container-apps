@@ -1,0 +1,7 @@
+[   12.1s] deployed db x2 and cl {}
+[   27.0s] before {"pods": [[0, "0000000000000001", "ready"], [1, "0000000000000002", "ready"]], "allocated": {"cpu": 0.3, "memory": 100663296, "disk": 134217728}}
+[   27.0s] deploy db scale=1 returned {"after_s": 0.04}
+[  148.0s] containers NOT gone {"after_s": null}
+[  163.2s] zero {"pods": 1, "allocated": {"cpu": 0.2, "memory": 67108864, "disk": 134217728}}
+[  186.8s] back {"pods": [[0, "0000000000000001", "ready"], [1, "0000000000000002", "ready"]], "allocated": {"cpu": 0.3, "memory": 100663296, "disk": 134217728}}
+[  201.4s] fresh {"status": 1, "pods": 1, "wait": "ready"}
