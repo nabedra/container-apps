@@ -34,3 +34,12 @@ The record says 3 VMs; the fixture has 4. The 256 bytes are the 128 values 0x80.
     ~/nca123/bin/live clean
 
 Logs: `assets/EDGE-032/run-2-check.log` (every check line), `run-2-summary.json` (sizes, hashes, exit codes per read), `stderr-read.ndjson`, `cli-text-sample.txt`.
+
+## Verdict
+
+PARTIAL_PASS. No byte of valid UTF-8 is lost, duplicated or reordered, a 16 KiB line arrives whole, follow equals no-follow on all three interfaces, and the stream survives invalid bytes. Two sentences do not hold:
+
+- Invalid bytes are not passed through. Docker's `json-file` driver replaces them before the daemon reads the log, and the API's JSON strings could not carry them.
+- Pieces are 64 KiB, not 16 KiB. This is kept: a smaller piece would split log lines of 16 to 64 KiB that arrive whole today, and the record could not pass either way.
+
+One defect was found: a line whose length is an exact multiple of 64 KiB is followed by an empty line the container never wrote. It is fixed in a separate pull request.
