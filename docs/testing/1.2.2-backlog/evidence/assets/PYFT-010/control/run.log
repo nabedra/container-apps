@@ -1,0 +1,230 @@
+== negative control: copy of the package that restarts from the newest event on cursor_expired ==
+--- sdk/python/src/nabedra_container_apps/events.py	2026-12-15 15:59:56.657132514 +0100
++++ /tmp/nca-bl-pyft010.KqcWMz/src/nabedra_container_apps/events.py	2026-12-15 17:05:29.114206782 +0100
+@@ -259,6 +259,9 @@
+                 self._open(retry=False, budget=remaining)
+                 return
+             except ContainerAppsError as error:
++                if error.code == "cursor_expired":
++                    self._last = None  # catch it and start again from the newest event
++                    continue
+                 # Only a failure §6.2 retries (no answer, 503, 504) is worth another attempt; any
+                 # other answer (cursor_expired, 401, 404, a redirect...), a failed certificate
+                 # verification, an unusable or closed client ends the watch with its own error.
+sdk 1.2.2 from /tmp/nca-bl-pyft010.KqcWMz/src/nabedra_container_apps tree sha256 0e82d5baa348dbb6ae350f1e93bf7765839e4e31269cfd269a123c402f6e4766
+recording: HTTP 410, body {"error":{"code":"cursor_expired","message":"cursor 0 is older than the oldest retained event 9; events were trimmed after the retention period: start a new watch without a cursor","request_id":"req_984fcebdbf9041aa8baa0d2d0060e896"}}
+baselines: F-1 accepted, F-2 expired, resume after a cut asked cursors ['20', '23']
+FAIL reconnect sync for run 1 (cursor 10, floor raised to 1000): no error raised (yielded [11, 12, 13, 1501], ended False)
+FAIL reconnect sync for run 1 (cursor 10, floor raised to 1000): yielded [11, 12, 13, 1501], expected [11, 12, 13]
+FAIL reconnect sync for run 1 (cursor 10, floor raised to 1000): yielded events [1501] past the gap
+FAIL reconnect sync for run 1 (cursor 10, floor raised to 1000): a later step yielded event 1502
+FAIL reconnect sync for run 1 (cursor 10, floor raised to 1000): cursors asked ['10', '13', None, '1501'], expected ['10', '13']
+FAIL reconnect sync for run 2 (cursor 11, floor raised to 1007): no error raised (yielded [12, 13, 14, 1508], ended False)
+FAIL reconnect sync for run 2 (cursor 11, floor raised to 1007): yielded [12, 13, 14, 1508], expected [12, 13, 14]
+FAIL reconnect sync for run 2 (cursor 11, floor raised to 1007): yielded events [1508] past the gap
+FAIL reconnect sync for run 2 (cursor 11, floor raised to 1007): a later step yielded event 1509
+FAIL reconnect sync for run 2 (cursor 11, floor raised to 1007): cursors asked ['11', '14', None, '1508'], expected ['11', '14']
+FAIL reconnect sync for run 3 (cursor 12, floor raised to 1014): no error raised (yielded [13, 14, 15, 1515], ended False)
+FAIL reconnect sync for run 3 (cursor 12, floor raised to 1014): yielded [13, 14, 15, 1515], expected [13, 14, 15]
+FAIL reconnect sync for run 3 (cursor 12, floor raised to 1014): yielded events [1515] past the gap
+FAIL reconnect sync for run 3 (cursor 12, floor raised to 1014): a later step yielded event 1516
+FAIL reconnect sync for run 3 (cursor 12, floor raised to 1014): cursors asked ['12', '15', None, '1515'], expected ['12', '15']
+FAIL reconnect sync for run 4 (cursor 13, floor raised to 1021): no error raised (yielded [14, 15, 16, 1522], ended False)
+FAIL reconnect sync for run 4 (cursor 13, floor raised to 1021): yielded [14, 15, 16, 1522], expected [14, 15, 16]
+FAIL reconnect sync for run 4 (cursor 13, floor raised to 1021): yielded events [1522] past the gap
+FAIL reconnect sync for run 4 (cursor 13, floor raised to 1021): a later step yielded event 1523
+FAIL reconnect sync for run 4 (cursor 13, floor raised to 1021): cursors asked ['13', '16', None, '1522'], expected ['13', '16']
+FAIL reconnect sync for run 5 (cursor 14, floor raised to 1028): no error raised (yielded [15, 16, 17, 1529], ended False)
+FAIL reconnect sync for run 5 (cursor 14, floor raised to 1028): yielded [15, 16, 17, 1529], expected [15, 16, 17]
+FAIL reconnect sync for run 5 (cursor 14, floor raised to 1028): yielded events [1529] past the gap
+FAIL reconnect sync for run 5 (cursor 14, floor raised to 1028): a later step yielded event 1530
+FAIL reconnect sync for run 5 (cursor 14, floor raised to 1028): cursors asked ['14', '17', None, '1529'], expected ['14', '17']
+FAIL reconnect sync for run 6 (cursor 15, floor raised to 1035): no error raised (yielded [16, 17, 18, 1536], ended False)
+FAIL reconnect sync for run 6 (cursor 15, floor raised to 1035): yielded [16, 17, 18, 1536], expected [16, 17, 18]
+FAIL reconnect sync for run 6 (cursor 15, floor raised to 1035): yielded events [1536] past the gap
+FAIL reconnect sync for run 6 (cursor 15, floor raised to 1035): a later step yielded event 1537
+FAIL reconnect sync for run 6 (cursor 15, floor raised to 1035): cursors asked ['15', '18', None, '1536'], expected ['15', '18']
+FAIL reconnect sync for run 7 (cursor 16, floor raised to 1042): no error raised (yielded [17, 18, 19, 1543], ended False)
+FAIL reconnect sync for run 7 (cursor 16, floor raised to 1042): yielded [17, 18, 19, 1543], expected [17, 18, 19]
+FAIL reconnect sync for run 7 (cursor 16, floor raised to 1042): yielded events [1543] past the gap
+FAIL reconnect sync for run 7 (cursor 16, floor raised to 1042): a later step yielded event 1544
+FAIL reconnect sync for run 7 (cursor 16, floor raised to 1042): cursors asked ['16', '19', None, '1543'], expected ['16', '19']
+FAIL reconnect sync for run 8 (cursor 17, floor raised to 1049): no error raised (yielded [18, 19, 20, 1550], ended False)
+FAIL reconnect sync for run 8 (cursor 17, floor raised to 1049): yielded [18, 19, 20, 1550], expected [18, 19, 20]
+FAIL reconnect sync for run 8 (cursor 17, floor raised to 1049): yielded events [1550] past the gap
+FAIL reconnect sync for run 8 (cursor 17, floor raised to 1049): a later step yielded event 1551
+FAIL reconnect sync for run 8 (cursor 17, floor raised to 1049): cursors asked ['17', '20', None, '1550'], expected ['17', '20']
+FAIL reconnect sync for run 9 (cursor 18, floor raised to 1056): no error raised (yielded [19, 20, 21, 1557], ended False)
+FAIL reconnect sync for run 9 (cursor 18, floor raised to 1056): yielded [19, 20, 21, 1557], expected [19, 20, 21]
+FAIL reconnect sync for run 9 (cursor 18, floor raised to 1056): yielded events [1557] past the gap
+FAIL reconnect sync for run 9 (cursor 18, floor raised to 1056): a later step yielded event 1558
+FAIL reconnect sync for run 9 (cursor 18, floor raised to 1056): cursors asked ['18', '21', None, '1557'], expected ['18', '21']
+FAIL reconnect sync for run 10 (cursor 19, floor raised to 1063): no error raised (yielded [20, 21, 22, 1564], ended False)
+FAIL reconnect sync for run 10 (cursor 19, floor raised to 1063): yielded [20, 21, 22, 1564], expected [20, 21, 22]
+FAIL reconnect sync for run 10 (cursor 19, floor raised to 1063): yielded events [1564] past the gap
+FAIL reconnect sync for run 10 (cursor 19, floor raised to 1063): a later step yielded event 1565
+FAIL reconnect sync for run 10 (cursor 19, floor raised to 1063): cursors asked ['19', '22', None, '1564'], expected ['19', '22']
+FAIL reconnect sync for run 11 (cursor 20, floor raised to 1070): no error raised (yielded [21, 22, 23, 1571], ended False)
+FAIL reconnect sync for run 11 (cursor 20, floor raised to 1070): yielded [21, 22, 23, 1571], expected [21, 22, 23]
+FAIL reconnect sync for run 11 (cursor 20, floor raised to 1070): yielded events [1571] past the gap
+FAIL reconnect sync for run 11 (cursor 20, floor raised to 1070): a later step yielded event 1572
+FAIL reconnect sync for run 11 (cursor 20, floor raised to 1070): cursors asked ['20', '23', None, '1571'], expected ['20', '23']
+FAIL reconnect sync for run 12 (cursor 21, floor raised to 1077): no error raised (yielded [22, 23, 24, 1578], ended False)
+FAIL reconnect sync for run 12 (cursor 21, floor raised to 1077): yielded [22, 23, 24, 1578], expected [22, 23, 24]
+FAIL reconnect sync for run 12 (cursor 21, floor raised to 1077): yielded events [1578] past the gap
+FAIL reconnect sync for run 12 (cursor 21, floor raised to 1077): a later step yielded event 1579
+FAIL reconnect sync for run 12 (cursor 21, floor raised to 1077): cursors asked ['21', '24', None, '1578'], expected ['21', '24']
+FAIL reconnect sync for run 13 (cursor 22, floor raised to 1084): no error raised (yielded [23, 24, 25, 1585], ended False)
+FAIL reconnect sync for run 13 (cursor 22, floor raised to 1084): yielded [23, 24, 25, 1585], expected [23, 24, 25]
+FAIL reconnect sync for run 13 (cursor 22, floor raised to 1084): yielded events [1585] past the gap
+FAIL reconnect sync for run 13 (cursor 22, floor raised to 1084): a later step yielded event 1586
+FAIL reconnect sync for run 13 (cursor 22, floor raised to 1084): cursors asked ['22', '25', None, '1585'], expected ['22', '25']
+FAIL reconnect sync for run 14 (cursor 23, floor raised to 1091): no error raised (yielded [24, 25, 26, 1592], ended False)
+FAIL reconnect sync for run 14 (cursor 23, floor raised to 1091): yielded [24, 25, 26, 1592], expected [24, 25, 26]
+FAIL reconnect sync for run 14 (cursor 23, floor raised to 1091): yielded events [1592] past the gap
+FAIL reconnect sync for run 14 (cursor 23, floor raised to 1091): a later step yielded event 1593
+FAIL reconnect sync for run 14 (cursor 23, floor raised to 1091): cursors asked ['23', '26', None, '1592'], expected ['23', '26']
+FAIL reconnect sync for run 15 (cursor 24, floor raised to 1098): no error raised (yielded [25, 26, 27, 1599], ended False)
+FAIL reconnect sync for run 15 (cursor 24, floor raised to 1098): yielded [25, 26, 27, 1599], expected [25, 26, 27]
+FAIL reconnect sync for run 15 (cursor 24, floor raised to 1098): yielded events [1599] past the gap
+FAIL reconnect sync for run 15 (cursor 24, floor raised to 1098): a later step yielded event 1600
+FAIL reconnect sync for run 15 (cursor 24, floor raised to 1098): cursors asked ['24', '27', None, '1599'], expected ['24', '27']
+FAIL reconnect sync for run 16 (cursor 25, floor raised to 1105): no error raised (yielded [26, 27, 28, 1606], ended False)
+FAIL reconnect sync for run 16 (cursor 25, floor raised to 1105): yielded [26, 27, 28, 1606], expected [26, 27, 28]
+FAIL reconnect sync for run 16 (cursor 25, floor raised to 1105): yielded events [1606] past the gap
+FAIL reconnect sync for run 16 (cursor 25, floor raised to 1105): a later step yielded event 1607
+FAIL reconnect sync for run 16 (cursor 25, floor raised to 1105): cursors asked ['25', '28', None, '1606'], expected ['25', '28']
+FAIL reconnect sync for run 17 (cursor 26, floor raised to 1112): no error raised (yielded [27, 28, 29, 1613], ended False)
+FAIL reconnect sync for run 17 (cursor 26, floor raised to 1112): yielded [27, 28, 29, 1613], expected [27, 28, 29]
+FAIL reconnect sync for run 17 (cursor 26, floor raised to 1112): yielded events [1613] past the gap
+FAIL reconnect sync for run 17 (cursor 26, floor raised to 1112): a later step yielded event 1614
+FAIL reconnect sync for run 17 (cursor 26, floor raised to 1112): cursors asked ['26', '29', None, '1613'], expected ['26', '29']
+FAIL reconnect sync for run 18 (cursor 27, floor raised to 1119): no error raised (yielded [28, 29, 30, 1620], ended False)
+FAIL reconnect sync for run 18 (cursor 27, floor raised to 1119): yielded [28, 29, 30, 1620], expected [28, 29, 30]
+FAIL reconnect sync for run 18 (cursor 27, floor raised to 1119): yielded events [1620] past the gap
+FAIL reconnect sync for run 18 (cursor 27, floor raised to 1119): a later step yielded event 1621
+FAIL reconnect sync for run 18 (cursor 27, floor raised to 1119): cursors asked ['27', '30', None, '1620'], expected ['27', '30']
+FAIL reconnect sync for run 19 (cursor 28, floor raised to 1126): no error raised (yielded [29, 30, 31, 1627], ended False)
+FAIL reconnect sync for run 19 (cursor 28, floor raised to 1126): yielded [29, 30, 31, 1627], expected [29, 30, 31]
+FAIL reconnect sync for run 19 (cursor 28, floor raised to 1126): yielded events [1627] past the gap
+FAIL reconnect sync for run 19 (cursor 28, floor raised to 1126): a later step yielded event 1628
+FAIL reconnect sync for run 19 (cursor 28, floor raised to 1126): cursors asked ['28', '31', None, '1627'], expected ['28', '31']
+FAIL reconnect sync for run 20 (cursor 29, floor raised to 1133): no error raised (yielded [30, 31, 32, 1634], ended False)
+FAIL reconnect sync for run 20 (cursor 29, floor raised to 1133): yielded [30, 31, 32, 1634], expected [30, 31, 32]
+FAIL reconnect sync for run 20 (cursor 29, floor raised to 1133): yielded events [1634] past the gap
+FAIL reconnect sync for run 20 (cursor 29, floor raised to 1133): a later step yielded event 1635
+FAIL reconnect sync for run 20 (cursor 29, floor raised to 1133): cursors asked ['29', '32', None, '1634'], expected ['29', '32']
+FAIL reconnect async async for run 1 (cursor 10, floor raised to 1000): no error raised (yielded [11, 12, 13, 1501], ended False)
+FAIL reconnect async async for run 1 (cursor 10, floor raised to 1000): yielded [11, 12, 13, 1501], expected [11, 12, 13]
+FAIL reconnect async async for run 1 (cursor 10, floor raised to 1000): yielded events [1501] past the gap
+FAIL reconnect async async for run 1 (cursor 10, floor raised to 1000): a later step yielded event 1502
+FAIL reconnect async async for run 1 (cursor 10, floor raised to 1000): cursors asked ['10', '13', None, '1501'], expected ['10', '13']
+FAIL reconnect async async for run 2 (cursor 11, floor raised to 1007): no error raised (yielded [12, 13, 14, 1508], ended False)
+FAIL reconnect async async for run 2 (cursor 11, floor raised to 1007): yielded [12, 13, 14, 1508], expected [12, 13, 14]
+FAIL reconnect async async for run 2 (cursor 11, floor raised to 1007): yielded events [1508] past the gap
+FAIL reconnect async async for run 2 (cursor 11, floor raised to 1007): a later step yielded event 1509
+FAIL reconnect async async for run 2 (cursor 11, floor raised to 1007): cursors asked ['11', '14', None, '1508'], expected ['11', '14']
+FAIL reconnect async async for run 3 (cursor 12, floor raised to 1014): no error raised (yielded [13, 14, 15, 1515], ended False)
+FAIL reconnect async async for run 3 (cursor 12, floor raised to 1014): yielded [13, 14, 15, 1515], expected [13, 14, 15]
+FAIL reconnect async async for run 3 (cursor 12, floor raised to 1014): yielded events [1515] past the gap
+FAIL reconnect async async for run 3 (cursor 12, floor raised to 1014): a later step yielded event 1516
+FAIL reconnect async async for run 3 (cursor 12, floor raised to 1014): cursors asked ['12', '15', None, '1515'], expected ['12', '15']
+FAIL reconnect async async for run 4 (cursor 13, floor raised to 1021): no error raised (yielded [14, 15, 16, 1522], ended False)
+FAIL reconnect async async for run 4 (cursor 13, floor raised to 1021): yielded [14, 15, 16, 1522], expected [14, 15, 16]
+FAIL reconnect async async for run 4 (cursor 13, floor raised to 1021): yielded events [1522] past the gap
+FAIL reconnect async async for run 4 (cursor 13, floor raised to 1021): a later step yielded event 1523
+FAIL reconnect async async for run 4 (cursor 13, floor raised to 1021): cursors asked ['13', '16', None, '1522'], expected ['13', '16']
+FAIL reconnect async async for run 5 (cursor 14, floor raised to 1028): no error raised (yielded [15, 16, 17, 1529], ended False)
+FAIL reconnect async async for run 5 (cursor 14, floor raised to 1028): yielded [15, 16, 17, 1529], expected [15, 16, 17]
+FAIL reconnect async async for run 5 (cursor 14, floor raised to 1028): yielded events [1529] past the gap
+FAIL reconnect async async for run 5 (cursor 14, floor raised to 1028): a later step yielded event 1530
+FAIL reconnect async async for run 5 (cursor 14, floor raised to 1028): cursors asked ['14', '17', None, '1529'], expected ['14', '17']
+FAIL reconnect async async for run 6 (cursor 15, floor raised to 1035): no error raised (yielded [16, 17, 18, 1536], ended False)
+FAIL reconnect async async for run 6 (cursor 15, floor raised to 1035): yielded [16, 17, 18, 1536], expected [16, 17, 18]
+FAIL reconnect async async for run 6 (cursor 15, floor raised to 1035): yielded events [1536] past the gap
+FAIL reconnect async async for run 6 (cursor 15, floor raised to 1035): a later step yielded event 1537
+FAIL reconnect async async for run 6 (cursor 15, floor raised to 1035): cursors asked ['15', '18', None, '1536'], expected ['15', '18']
+FAIL reconnect async async for run 7 (cursor 16, floor raised to 1042): no error raised (yielded [17, 18, 19, 1543], ended False)
+FAIL reconnect async async for run 7 (cursor 16, floor raised to 1042): yielded [17, 18, 19, 1543], expected [17, 18, 19]
+FAIL reconnect async async for run 7 (cursor 16, floor raised to 1042): yielded events [1543] past the gap
+FAIL reconnect async async for run 7 (cursor 16, floor raised to 1042): a later step yielded event 1544
+FAIL reconnect async async for run 7 (cursor 16, floor raised to 1042): cursors asked ['16', '19', None, '1543'], expected ['16', '19']
+FAIL reconnect async async for run 8 (cursor 17, floor raised to 1049): no error raised (yielded [18, 19, 20, 1550], ended False)
+FAIL reconnect async async for run 8 (cursor 17, floor raised to 1049): yielded [18, 19, 20, 1550], expected [18, 19, 20]
+FAIL reconnect async async for run 8 (cursor 17, floor raised to 1049): yielded events [1550] past the gap
+FAIL reconnect async async for run 8 (cursor 17, floor raised to 1049): a later step yielded event 1551
+FAIL reconnect async async for run 8 (cursor 17, floor raised to 1049): cursors asked ['17', '20', None, '1550'], expected ['17', '20']
+FAIL reconnect async async for run 9 (cursor 18, floor raised to 1056): no error raised (yielded [19, 20, 21, 1557], ended False)
+FAIL reconnect async async for run 9 (cursor 18, floor raised to 1056): yielded [19, 20, 21, 1557], expected [19, 20, 21]
+FAIL reconnect async async for run 9 (cursor 18, floor raised to 1056): yielded events [1557] past the gap
+FAIL reconnect async async for run 9 (cursor 18, floor raised to 1056): a later step yielded event 1558
+FAIL reconnect async async for run 9 (cursor 18, floor raised to 1056): cursors asked ['18', '21', None, '1557'], expected ['18', '21']
+FAIL reconnect async async for run 10 (cursor 19, floor raised to 1063): no error raised (yielded [20, 21, 22, 1564], ended False)
+FAIL reconnect async async for run 10 (cursor 19, floor raised to 1063): yielded [20, 21, 22, 1564], expected [20, 21, 22]
+FAIL reconnect async async for run 10 (cursor 19, floor raised to 1063): yielded events [1564] past the gap
+FAIL reconnect async async for run 10 (cursor 19, floor raised to 1063): a later step yielded event 1565
+FAIL reconnect async async for run 10 (cursor 19, floor raised to 1063): cursors asked ['19', '22', None, '1564'], expected ['19', '22']
+FAIL reconnect async async for run 11 (cursor 20, floor raised to 1070): no error raised (yielded [21, 22, 23, 1571], ended False)
+FAIL reconnect async async for run 11 (cursor 20, floor raised to 1070): yielded [21, 22, 23, 1571], expected [21, 22, 23]
+FAIL reconnect async async for run 11 (cursor 20, floor raised to 1070): yielded events [1571] past the gap
+FAIL reconnect async async for run 11 (cursor 20, floor raised to 1070): a later step yielded event 1572
+FAIL reconnect async async for run 11 (cursor 20, floor raised to 1070): cursors asked ['20', '23', None, '1571'], expected ['20', '23']
+FAIL reconnect async async for run 12 (cursor 21, floor raised to 1077): no error raised (yielded [22, 23, 24, 1578], ended False)
+FAIL reconnect async async for run 12 (cursor 21, floor raised to 1077): yielded [22, 23, 24, 1578], expected [22, 23, 24]
+FAIL reconnect async async for run 12 (cursor 21, floor raised to 1077): yielded events [1578] past the gap
+FAIL reconnect async async for run 12 (cursor 21, floor raised to 1077): a later step yielded event 1579
+FAIL reconnect async async for run 12 (cursor 21, floor raised to 1077): cursors asked ['21', '24', None, '1578'], expected ['21', '24']
+FAIL reconnect async async for run 13 (cursor 22, floor raised to 1084): no error raised (yielded [23, 24, 25, 1585], ended False)
+FAIL reconnect async async for run 13 (cursor 22, floor raised to 1084): yielded [23, 24, 25, 1585], expected [23, 24, 25]
+FAIL reconnect async async for run 13 (cursor 22, floor raised to 1084): yielded events [1585] past the gap
+FAIL reconnect async async for run 13 (cursor 22, floor raised to 1084): a later step yielded event 1586
+FAIL reconnect async async for run 13 (cursor 22, floor raised to 1084): cursors asked ['22', '25', None, '1585'], expected ['22', '25']
+FAIL reconnect async async for run 14 (cursor 23, floor raised to 1091): no error raised (yielded [24, 25, 26, 1592], ended False)
+FAIL reconnect async async for run 14 (cursor 23, floor raised to 1091): yielded [24, 25, 26, 1592], expected [24, 25, 26]
+FAIL reconnect async async for run 14 (cursor 23, floor raised to 1091): yielded events [1592] past the gap
+FAIL reconnect async async for run 14 (cursor 23, floor raised to 1091): a later step yielded event 1593
+FAIL reconnect async async for run 14 (cursor 23, floor raised to 1091): cursors asked ['23', '26', None, '1592'], expected ['23', '26']
+FAIL reconnect async async for run 15 (cursor 24, floor raised to 1098): no error raised (yielded [25, 26, 27, 1599], ended False)
+FAIL reconnect async async for run 15 (cursor 24, floor raised to 1098): yielded [25, 26, 27, 1599], expected [25, 26, 27]
+FAIL reconnect async async for run 15 (cursor 24, floor raised to 1098): yielded events [1599] past the gap
+FAIL reconnect async async for run 15 (cursor 24, floor raised to 1098): a later step yielded event 1600
+FAIL reconnect async async for run 15 (cursor 24, floor raised to 1098): cursors asked ['24', '27', None, '1599'], expected ['24', '27']
+FAIL reconnect async async for run 16 (cursor 25, floor raised to 1105): no error raised (yielded [26, 27, 28, 1606], ended False)
+FAIL reconnect async async for run 16 (cursor 25, floor raised to 1105): yielded [26, 27, 28, 1606], expected [26, 27, 28]
+FAIL reconnect async async for run 16 (cursor 25, floor raised to 1105): yielded events [1606] past the gap
+FAIL reconnect async async for run 16 (cursor 25, floor raised to 1105): a later step yielded event 1607
+FAIL reconnect async async for run 16 (cursor 25, floor raised to 1105): cursors asked ['25', '28', None, '1606'], expected ['25', '28']
+FAIL reconnect async async for run 17 (cursor 26, floor raised to 1112): no error raised (yielded [27, 28, 29, 1613], ended False)
+FAIL reconnect async async for run 17 (cursor 26, floor raised to 1112): yielded [27, 28, 29, 1613], expected [27, 28, 29]
+FAIL reconnect async async for run 17 (cursor 26, floor raised to 1112): yielded events [1613] past the gap
+FAIL reconnect async async for run 17 (cursor 26, floor raised to 1112): a later step yielded event 1614
+FAIL reconnect async async for run 17 (cursor 26, floor raised to 1112): cursors asked ['26', '29', None, '1613'], expected ['26', '29']
+FAIL reconnect async async for run 18 (cursor 27, floor raised to 1119): no error raised (yielded [28, 29, 30, 1620], ended False)
+FAIL reconnect async async for run 18 (cursor 27, floor raised to 1119): yielded [28, 29, 30, 1620], expected [28, 29, 30]
+FAIL reconnect async async for run 18 (cursor 27, floor raised to 1119): yielded events [1620] past the gap
+FAIL reconnect async async for run 18 (cursor 27, floor raised to 1119): a later step yielded event 1621
+FAIL reconnect async async for run 18 (cursor 27, floor raised to 1119): cursors asked ['27', '30', None, '1620'], expected ['27', '30']
+FAIL reconnect async async for run 19 (cursor 28, floor raised to 1126): no error raised (yielded [29, 30, 31, 1627], ended False)
+FAIL reconnect async async for run 19 (cursor 28, floor raised to 1126): yielded [29, 30, 31, 1627], expected [29, 30, 31]
+FAIL reconnect async async for run 19 (cursor 28, floor raised to 1126): yielded events [1627] past the gap
+FAIL reconnect async async for run 19 (cursor 28, floor raised to 1126): a later step yielded event 1628
+FAIL reconnect async async for run 19 (cursor 28, floor raised to 1126): cursors asked ['28', '31', None, '1627'], expected ['28', '31']
+FAIL reconnect async async for run 20 (cursor 29, floor raised to 1133): no error raised (yielded [30, 31, 32, 1634], ended False)
+FAIL reconnect async async for run 20 (cursor 29, floor raised to 1133): yielded [30, 31, 32, 1634], expected [30, 31, 32]
+FAIL reconnect async async for run 20 (cursor 29, floor raised to 1133): yielded events [1634] past the gap
+FAIL reconnect async async for run 20 (cursor 29, floor raised to 1133): a later step yielded event 1635
+FAIL reconnect async async for run 20 (cursor 29, floor raised to 1133): cursors asked ['29', '32', None, '1634'], expected ['29', '32']
+new-watch sync next: 20 runs, 20 raised CursorExpiredError as expected, events yielded 0, slowest raise 5 ms
+new-watch sync loop: 20 runs, 20 raised CursorExpiredError as expected, events yielded 0, slowest raise 5 ms
+new-watch async next: 20 runs, 20 raised CursorExpiredError as expected, events yielded 0, slowest raise 6 ms
+new-watch async loop: 20 runs, 20 raised CursorExpiredError as expected, events yielded 0, slowest raise 8 ms
+reconnect sync for: 20 runs, 0 raised CursorExpiredError as expected, events yielded 80, slowest raise 560 ms
+reconnect async async for: 20 runs, 0 raised CursorExpiredError as expected, events yielded 80, slowest raise 559 ms
+new-watch async loop: one more step after the error: again x20
+new-watch async next: one more step after the error: again x20
+new-watch sync loop: one more step after the error: stop x20
+new-watch sync next: one more step after the error: stop x20
+reconnect async async for: one more step after the error: event x20
+reconnect sync for: one more step after the error: event x20
+FAIL: 200 failures
+exit code 1 (must not be 0)
