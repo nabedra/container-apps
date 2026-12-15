@@ -1,0 +1,16 @@
+--- a/daemon/src/machine/reconciler.rs
++++ b/daemon/src/machine/reconciler.rs
+@@ -315,7 +315,12 @@
+     let mut kept: BTreeMap<AllocKey, &ContainerStatus> = BTreeMap::new();
+     let mut actions = Vec::new();
+     for c in ordered {
+-        let key = AllocKey::of_container(c);
++        let key = AllocKey::of_container(c).map(|mut k| {
++            if let Some(a) = active.keys().find(|a| a.instance == k.instance && a.generation == k.generation) {
++                k.allocated_at = a.allocated_at;
++            }
++            k
++        });
+         match key {
+             Some(k) if active.contains_key(&k) && !kept.contains_key(&k) => {
+                 kept.insert(k, c);

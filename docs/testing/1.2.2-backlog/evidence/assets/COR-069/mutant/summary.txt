@@ -1,0 +1,19 @@
+case	rep	mode	stray	discarded	elapsed_s	within_bound	sigterm_after_start_s	sigkill_after_sigterm_s	die_exit	load1_before	load1_after
+a	1	handle	3be1b051fcde	0	None	False	None		137	12.69	10.77
+a	2	handle	c23bff3478fb	0	None	False	None		137	10.74	16.59
+a	3	ignore	166b822870c0	0	None	False	None		137	14.68	11.39
+a	4	handle	4da35362e842	0	None	False	None		137	10.47	9.46
+a	5	ignore	aec8aaee8a26	0	None	False	None		137	9.26	10.47
+
+samples taken while a stray lived: case rep age_s | pods equal to the first sample of the run | svc.internal equals base | ingress m1 / m2 status | stray state
+a 1 1.51 | pods_equal | True | 200 200 | running
+a 2 1.53 | pods_equal | True | 200 200 | running
+a 3 1.54 | pods_equal | True | 200 200 | running
+a 3 15.01 | pods_equal | True | 200 200 | running
+a 4 1.54 | pods_equal | True | 200 200 | running
+a 5 1.5 | pods_equal | True | 200 200 | running
+a 5 15.04 | pods_equal | True | 200 200 | running
+
+probes: {"a:probe-ing.log": {"max_gap_s": 1.16, "n": 2383, "not_200": [[34.2, "000"], [36.2, "000"], [38.1, "000"], [40.0, "000"], [42.0, "000"], [92.7, "000"], [94.7, "000"], [96.6, "000"], [98.6, "000"], [100.5, "000"]], "ok_200": 2358}, "a:probe-pod.log": {"max_gap_s": 1.13, "n": 2220, "not_200": [[32.9, "000"], [33.0, "000"], [33.1, "000"], [33.2, "000"], [33.3, "000"], [33.4, "000"], [33.5, "000"], [33.6, "000"], [33.7, "000"], [34.9, "000"]], "ok_200": 2133}}
+pods_before_equal_after: all reps
+containers_changed/added over all reps: 5 5
