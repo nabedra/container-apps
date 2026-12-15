@@ -167,10 +167,13 @@ fn machine_dto(
     });
     let facts = &m.info.facts;
     let me = cluster.raft.as_ref().map(|raft| raft.me());
+    // What this controller itself knows, so every controller answers it, not only the leader:
+    // its own SWIM view (which every controller runs), and the peer calls it received. Only
+    // read here; the leader's reachability timers are its own.
     let last_seen = if me == Some(m.id) {
         Some(now_ms())
     } else {
-        r.ctx.contact.last(m.id)
+        cluster.swim.last_seen(m.id).max(r.ctx.contact.last(m.id))
     };
     wire::Machine {
         id: m.id.to_string(),

@@ -243,6 +243,74 @@ fn map_status(status: StatusCode, body: &[u8]) -> Error {
     }
 }
 
+/// Texts by which Docker (and containerd under it) reports a registry that refused a request
+/// for want of a login, or of a valid one, matched lowercase:
+/// - `no basic auth credentials`: distribution's `ErrNoBasicAuthCredentials`, a basic-auth
+///   registry asked with no login (containerd: `authorization failed: no basic auth
+///   credentials`);
+/// - `unauthorized`, `authentication required`: errcode `UNAUTHORIZED` (`unauthorized:
+///   authentication required`, or the registry's own text such as `unauthorized: incorrect
+///   username or password`), and containerd's `401 Unauthorized` status;
+/// - `access denied`: Docker's `pull access denied for <repo>, repository does not exist or
+///   may require 'docker login'` and containerd's `pull access denied, repository does not
+///   exist or may require authorization`;
+/// - `requested access to the resource is denied`: errcode `DENIED`;
+/// - `authorization failed`: containerd's `ErrInvalidAuthorization`;
+/// - `403 forbidden`, `http 403 response`: a 403 as containerd reports its status, and as
+///   distribution reports one whose body it cannot read.
+///
+/// Not matched, because they mean something else: a bare `denied` (`permission denied` is a
+/// local file error), `failed to authorize` alone (also a token server that cannot be reached)
+/// and a bare `forbidden`.
+const REFUSALS: [&str; 8] = [
+    "no basic auth credentials",
+    "unauthorized",
+    "authentication required",
+    "access denied",
+    "requested access to the resource is denied",
+    "authorization failed",
+    "403 forbidden",
+    "http 403 response",
+];
+
+/// Whether a Docker error text is a registry refusing the login or its absence.
+fn registry_refusal(message: &str) -> bool {
+    let lower = message.to_ascii_lowercase();
+    REFUSALS.iter().any(|r| lower.contains(r))
+}
+
+/// The daemon's words for a registry that refused access to `image`, with what to do: check
+/// the name (Docker Hub refuses one that does not exist the same way) or declare a login when
+/// none was given, check the login when one was. Never Docker's text, which is
+/// the registry's, and never a credential.
+pub(crate) fn registry_refused(image: &str, login: bool) -> String {
+    if login {
+        format!(
+            "the registry refused access to image {image:?} with the credentials declared on \
+             it: check the username and password (or the access keys) of the image's credentials"
+        )
+    } else {
+        format!(
+            "the registry refused access to image {image:?}, which was given no credentials: \
+             check the image's name, or declare the registry login in its credentials"
+        )
+    }
+}
+
+/// A pull error that is the registry's refusal becomes `forbidden` in the daemon's words (and
+/// so asks a cached login again, `machine::reconciler::pull_with`); any other is unchanged.
+fn pull_refusal(e: Error, image: &str, login: bool) -> Error {
+    let relayed = matches!(
+        e.code,
+        crate::ErrorCode::Unavailable | crate::ErrorCode::NotFound
+    );
+    if relayed && registry_refusal(&e.message) {
+        Error::forbidden(registry_refused(image, login))
+    } else {
+        e
+    }
+}
+
 async fn read_body(body: Incoming, max: usize) -> Result<Bytes> {
     let limited = http_body_util::Limited::new(body, max);
     match limited.collect().await {
@@ -903,10 +971,7 @@ impl Docker {
             if auth_errors
                 && (status == StatusCode::UNAUTHORIZED || status == StatusCode::FORBIDDEN)
             {
-                return Err(Error::forbidden(format!(
-                    "the registry refused access to the image (HTTP {})",
-                    status.as_u16()
-                )));
+                return Err(Error::forbidden(registry_refused(image, auth.is_some())));
             }
             if !status.is_success() {
                 // Docker answers 500 for registry errors it relays, unauthorised pulls
@@ -919,14 +984,8 @@ impl Docker {
                     .and_then(|v| v.get("message").and_then(Value::as_str).map(str::to_string))
                     .unwrap_or_default();
                 let lower = message.to_ascii_lowercase();
-                if auth_errors
-                    && (lower.contains("unauthorized")
-                        || lower.contains("authentication required")
-                        || lower.contains("denied"))
-                {
-                    return Err(Error::forbidden(
-                        "the registry refused access to the image (authentication failed)",
-                    ));
+                if auth_errors && registry_refusal(&message) {
+                    return Err(Error::forbidden(registry_refused(image, auth.is_some())));
                 }
                 if auth_errors
                     && (lower.contains("manifest unknown") || lower.contains("not found"))
@@ -990,6 +1049,12 @@ impl Docker {
     }
 
     async fn pull_inner(&self, image: &str, auth: Option<&RegistryAuth>) -> Result<ImageDigest> {
+        self.pull_stream(image, auth)
+            .await
+            .map_err(|e| pull_refusal(e, image, auth.is_some()))
+    }
+
+    async fn pull_stream(&self, image: &str, auth: Option<&RegistryAuth>) -> Result<ImageDigest> {
         // A `repo:tag@digest` reference pulls the digest; a bare repository pulls `latest`.
         let from_image_repo = repository(image);
         let tag = Some(split_image(image).1.unwrap_or_else(|| "latest".to_string()));

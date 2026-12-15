@@ -1,0 +1,1285 @@
+[
+ {
+  "check": "baseline.web_three_pods_on_three_machines",
+  "ok": true,
+  "required": true,
+  "data": {
+   "machines": {
+    "0": "m1",
+    "1": "m2",
+    "2": "m3"
+   },
+   "generation": 1,
+   "declaration_scale": 3,
+   "declaration_health": "/health",
+   "declaration_image": "172.31.243.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+   "pod_images": [
+    "172.31.243.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f"
+   ],
+   "container_images": [
+    "172.31.243.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f"
+   ]
+  }
+ },
+ {
+  "check": "baseline.db_one_pod_ready",
+  "ok": true,
+  "required": true,
+  "data": {
+   "db_machine": "m1",
+   "generation": 1
+  }
+ },
+ {
+  "check": "baseline.image_by_digest",
+  "ok": true,
+  "required": true,
+  "data": {
+   "image": "172.31.243.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f"
+  }
+ },
+ {
+  "check": "baseline.health_path",
+  "ok": true,
+  "required": true,
+  "data": {
+   "health": "/health"
+  }
+ },
+ {
+  "check": "A.web.deployment_action_restarted",
+  "ok": true,
+  "required": true,
+  "data": {
+   "action": "restarted",
+   "kind": "app",
+   "resource_id": "web",
+   "via": "sdk",
+   "changes": 0,
+   "deployment_revision": 1,
+   "deployment_state_after": "ready"
+  }
+ },
+ {
+  "check": "A.web.exactly_one_new_generation",
+  "ok": true,
+  "required": true,
+  "data": {
+   "generation_before": 1,
+   "generation_after": 2,
+   "status_generations_in_window": [
+    1,
+    2
+   ],
+   "pod_generations_in_window": [
+    1,
+    2
+   ],
+   "created_container_generations": [
+    2
+   ]
+  }
+ },
+ {
+  "check": "A.web.spec_revision_unchanged",
+  "ok": true,
+  "required": true,
+  "data": {
+   "field": "AppStatus.revision (GET /v3/apps/{id}/status, key revision)",
+   "revision_before": 1,
+   "revision_after": 1,
+   "revisions_in_window": [
+    1
+   ],
+   "history_ids_before": [
+    1
+   ],
+   "history_ids_after": [
+    1
+   ],
+   "stored_declaration_equal": true,
+   "cluster_revision_before": 1,
+   "cluster_revision_after": 1,
+   "deployment_revision": 1
+  }
+ },
+ {
+  "check": "A.web.new_containers_no_old_left",
+  "ok": true,
+  "required": true,
+  "data": {
+   "containers_before": [
+    "10bdc8511de4",
+    "3623b1ed1493",
+    "9187a9df0e1d"
+   ],
+   "containers_after": [
+    "0dc388f3484e",
+    "76ff4862c2e5",
+    "959ce97681c7"
+   ],
+   "old_ids_still_listed_by_docker_ps_a": [],
+   "machines_after": {
+    "959ce97681c7": "m1",
+    "76ff4862c2e5": "m3",
+    "0dc388f3484e": "m4"
+   }
+  }
+ },
+ {
+  "check": "A.web.api_pods_new",
+  "ok": true,
+  "required": true,
+  "data": {
+   "pods_before": [
+    [
+     "web:0:48",
+     1
+    ],
+    [
+     "web:1:48",
+     1
+    ],
+    [
+     "web:2:48",
+     1
+    ]
+   ],
+   "pods_after": [
+    [
+     "web:0:74",
+     2,
+     "ready"
+    ],
+    [
+     "web:1:85",
+     2,
+     "ready"
+    ],
+    [
+     "web:2:83",
+     2,
+     "ready"
+    ]
+   ]
+  }
+ },
+ {
+  "check": "A.web.completes_within_180s",
+  "ok": true,
+  "required": true,
+  "data": {
+   "seconds": 8.575632095336914,
+   "last_failing_probe_at": 7.776371955871582,
+   "call_to_ack": 0.21906352043151855
+  }
+ },
+ {
+  "check": "A.web.one_create_per_slot",
+  "ok": true,
+  "required": true,
+  "data": {
+   "creates": {
+    "0": [
+     "0dc388f3484e"
+    ],
+    "2": [
+     "76ff4862c2e5"
+    ],
+    "1": [
+     "959ce97681c7"
+    ]
+   },
+   "starts": {
+    "0": [
+     "0dc388f3484e"
+    ],
+    "2": [
+     "76ff4862c2e5"
+    ],
+    "1": [
+     "959ce97681c7"
+    ]
+   },
+   "destroys": {
+    "2": [
+     "9187a9df0e1d"
+    ],
+    "0": [
+     "3623b1ed1493"
+    ],
+    "1": [
+     "10bdc8511de4"
+    ]
+   },
+   "restart_or_oom_events": 0,
+   "new_container_deaths": 0,
+   "window_seconds": 29.6,
+   "tail_after_completion_seconds": 20.0
+  }
+ },
+ {
+  "check": "A.web.sigterm_exit_within_2s",
+  "ok": true,
+  "required": true,
+  "data": {
+   "old_containers": [
+    {
+     "container": "9187a9df0e1d",
+     "signals": [
+      "15"
+     ],
+     "kill_to_die": 0.5838785171508789,
+     "exit": "0"
+    },
+    {
+     "container": "10bdc8511de4",
+     "signals": [
+      "15"
+     ],
+     "kill_to_die": 0.9514353275299072,
+     "exit": "0"
+    },
+    {
+     "container": "3623b1ed1493",
+     "signals": [
+      "15"
+     ],
+     "kill_to_die": 0.7686891555786133,
+     "exit": "0"
+    }
+   ]
+  }
+ },
+ {
+  "check": "A.web.surge_then_retire",
+  "ok": false,
+  "required": true,
+  "data": {
+   "old_die_minus_new_start_seconds": {
+    "0": -1.811,
+    "1": -4.995,
+    "2": -4.1
+   }
+  }
+ },
+ {
+  "check": "A.web.running_containers_from_docker_events",
+  "ok": true,
+  "required": false,
+  "data": {
+   "at_start": 3,
+   "peak": 3,
+   "lowest": 0
+  }
+ },
+ {
+  "check": "A.web.sampling_interval",
+  "ok": false,
+  "required": true,
+  "data": {
+   "samples": 117,
+   "samples_before_the_call": 50,
+   "window_start_rel_call": -10,
+   "window_end_rel_call": 18.6,
+   "max_gap_s": 2.102,
+   "median_gap_s": 0.2,
+   "gaps_over_1s": 1,
+   "read_errors": 0
+  }
+ },
+ {
+  "check": "A.web.sampling_interval_three_endpoints",
+  "ok": false,
+  "required": false,
+  "data": {
+   "samples": 357,
+   "max_gap_s": 2.102,
+   "gaps_over_1s": 1,
+   "min_status_ready_pods": 0,
+   "max_gap_and_samples_per_endpoint": {
+    "web": [
+     2.102,
+     117
+    ],
+    "web@m1": [
+     2.347,
+     120
+    ],
+    "web@m4": [
+     2.181,
+     120
+    ]
+   }
+  }
+ },
+ {
+  "check": "A.web.ready_count_never_below_3",
+  "ok": false,
+  "required": true,
+  "data": {
+   "min_status_ready_pods": 0,
+   "min_api_ready_pods": 0,
+   "max_status_ready_pods": 3,
+   "samples": 117,
+   "samples_below": 24,
+   "first_below_rel_call": 0.425
+  }
+ },
+ {
+  "check": "A.other_apps_untouched",
+  "ok": true,
+  "required": true,
+  "data": {
+   "db": {
+    "same_ids": true,
+    "events_in_window": 0,
+    "started_at_same": true,
+    "generation": [
+     1,
+     1
+    ],
+    "ids": [
+     "024d0e441f07"
+    ]
+   },
+   "cli": {
+    "same_ids": true,
+    "events_in_window": 0,
+    "started_at_same": true,
+    "generation": [
+     1,
+     1
+    ],
+    "ids": [
+     "8b713741632d"
+    ]
+   },
+   "kv": {
+    "same_ids": true,
+    "events_in_window": 0,
+    "started_at_same": true,
+    "generation": [
+     1,
+     1
+    ],
+    "ids": [
+     "47dfce286b1c",
+     "d3bfd14345a0"
+    ]
+   }
+  }
+ },
+ {
+  "check": "A.requests_before_the_call_10s",
+  "ok": true,
+  "required": false,
+  "data": {
+   "window": "before_the_call_10s",
+   "requests": 100,
+   "failed": 0,
+   "first_attempt_failed": 0,
+   "max_seconds": 0.468,
+   "errors": []
+  }
+ },
+ {
+  "check": "A.requests_during_restart_plus_10s",
+  "ok": true,
+  "required": false,
+  "data": {
+   "window": "during_restart_plus_10s",
+   "requests": 186,
+   "failed": 60,
+   "first_attempt_failed": 60,
+   "max_seconds": 2.489,
+   "errors": [
+    "dns: gaierror: [Errno -2] Name does not resolve",
+    "dns: gaierror: [Errno -5] Name has no usable address"
+   ]
+  }
+ },
+ {
+  "check": "A.requests_whole_sampling_window",
+  "ok": true,
+  "required": false,
+  "data": {
+   "window": "whole_sampling_window",
+   "requests": 286,
+   "failed": 60,
+   "first_attempt_failed": 60,
+   "max_seconds": 2.489,
+   "errors": [
+    "dns: gaierror: [Errno -2] Name does not resolve",
+    "dns: gaierror: [Errno -5] Name has no usable address"
+   ]
+  }
+ },
+ {
+  "check": "B.web.deployment_action_restarted",
+  "ok": true,
+  "required": true,
+  "data": {
+   "action": "restarted",
+   "kind": "app",
+   "resource_id": "web",
+   "via": "sdk",
+   "changes": 0,
+   "deployment_revision": 1,
+   "deployment_state_after": "ready"
+  }
+ },
+ {
+  "check": "B.web.exactly_one_new_generation",
+  "ok": true,
+  "required": true,
+  "data": {
+   "generation_before": 2,
+   "generation_after": 3,
+   "status_generations_in_window": [
+    2,
+    3
+   ],
+   "pod_generations_in_window": [
+    2,
+    3
+   ],
+   "created_container_generations": [
+    3
+   ]
+  }
+ },
+ {
+  "check": "B.web.spec_revision_unchanged",
+  "ok": true,
+  "required": true,
+  "data": {
+   "field": "AppStatus.revision (GET /v3/apps/{id}/status, key revision)",
+   "revision_before": 1,
+   "revision_after": 1,
+   "revisions_in_window": [
+    1
+   ],
+   "history_ids_before": [
+    1
+   ],
+   "history_ids_after": [
+    1
+   ],
+   "stored_declaration_equal": true,
+   "cluster_revision_before": 1,
+   "cluster_revision_after": 1,
+   "deployment_revision": 1
+  }
+ },
+ {
+  "check": "B.web.new_containers_no_old_left",
+  "ok": true,
+  "required": true,
+  "data": {
+   "containers_before": [
+    "0dc388f3484e",
+    "76ff4862c2e5",
+    "959ce97681c7"
+   ],
+   "containers_after": [
+    "147ca9f9efcf",
+    "2bd7967e57e6",
+    "52543bd461b8"
+   ],
+   "old_ids_still_listed_by_docker_ps_a": [],
+   "machines_after": {
+    "147ca9f9efcf": "m1",
+    "2bd7967e57e6": "m2",
+    "52543bd461b8": "m4"
+   }
+  }
+ },
+ {
+  "check": "B.web.api_pods_new",
+  "ok": true,
+  "required": true,
+  "data": {
+   "pods_before": [
+    [
+     "web:0:74",
+     2
+    ],
+    [
+     "web:1:85",
+     2
+    ],
+    [
+     "web:2:83",
+     2
+    ]
+   ],
+   "pods_after": [
+    [
+     "web:0:99",
+     3,
+     "ready"
+    ],
+    [
+     "web:1:121",
+     3,
+     "ready"
+    ],
+    [
+     "web:2:124",
+     3,
+     "ready"
+    ]
+   ]
+  }
+ },
+ {
+  "check": "B.web.completes_within_180s",
+  "ok": true,
+  "required": false,
+  "data": {
+   "seconds": 11.20884370803833,
+   "last_failing_probe_at": 10.492520570755005,
+   "call_to_ack": 0.07378435134887695
+  }
+ },
+ {
+  "check": "B.web.one_create_per_slot",
+  "ok": true,
+  "required": true,
+  "data": {
+   "creates": {
+    "0": [
+     "2bd7967e57e6"
+    ],
+    "1": [
+     "52543bd461b8"
+    ],
+    "2": [
+     "147ca9f9efcf"
+    ]
+   },
+   "starts": {
+    "0": [
+     "2bd7967e57e6"
+    ],
+    "2": [
+     "147ca9f9efcf"
+    ],
+    "1": [
+     "52543bd461b8"
+    ]
+   },
+   "destroys": {
+    "2": [
+     "76ff4862c2e5"
+    ],
+    "0": [
+     "0dc388f3484e"
+    ],
+    "1": [
+     "959ce97681c7"
+    ]
+   },
+   "restart_or_oom_events": 0,
+   "new_container_deaths": 0,
+   "window_seconds": 32.2,
+   "tail_after_completion_seconds": 20.0
+  }
+ },
+ {
+  "check": "B.web.sigterm_exit_within_2s",
+  "ok": true,
+  "required": false,
+  "data": {
+   "old_containers": [
+    {
+     "container": "0dc388f3484e",
+     "signals": [
+      "15"
+     ],
+     "kill_to_die": 0.45821356773376465,
+     "exit": "0"
+    },
+    {
+     "container": "959ce97681c7",
+     "signals": [
+      "15"
+     ],
+     "kill_to_die": 0.5616369247436523,
+     "exit": "0"
+    },
+    {
+     "container": "76ff4862c2e5",
+     "signals": [
+      "15"
+     ],
+     "kill_to_die": 0.3899569511413574,
+     "exit": "0"
+    }
+   ]
+  }
+ },
+ {
+  "check": "B.web.surge_then_retire",
+  "ok": false,
+  "required": false,
+  "data": {
+   "old_die_minus_new_start_seconds": {
+    "0": -0.565,
+    "1": -1.758,
+    "2": -2.105
+   }
+  }
+ },
+ {
+  "check": "B.web.running_containers_from_docker_events",
+  "ok": true,
+  "required": false,
+  "data": {
+   "at_start": 3,
+   "peak": 3,
+   "lowest": 0
+  }
+ },
+ {
+  "check": "B.web.sampling_interval",
+  "ok": false,
+  "required": false,
+  "data": {
+   "samples": 120,
+   "samples_before_the_call": 50,
+   "window_start_rel_call": -10,
+   "window_end_rel_call": 21.2,
+   "max_gap_s": 6.94,
+   "median_gap_s": 0.2,
+   "gaps_over_1s": 1,
+   "read_errors": 0
+  }
+ },
+ {
+  "check": "B.web.sampling_interval_three_endpoints",
+  "ok": false,
+  "required": false,
+  "data": {
+   "samples": 359,
+   "max_gap_s": 6.81,
+   "gaps_over_1s": 1,
+   "min_status_ready_pods": 0,
+   "max_gap_and_samples_per_endpoint": {
+    "web": [
+     6.94,
+     120
+    ],
+    "web@m1": [
+     7.125,
+     119
+    ],
+    "web@m4": [
+     7.085,
+     120
+    ]
+   }
+  }
+ },
+ {
+  "check": "B.web.ready_count_never_below_3",
+  "ok": false,
+  "required": true,
+  "data": {
+   "min_status_ready_pods": 0,
+   "min_api_ready_pods": 0,
+   "max_status_ready_pods": 3,
+   "samples": 120,
+   "samples_below": 18,
+   "first_below_rel_call": 0.244
+  }
+ },
+ {
+  "check": "B.db.deployment_action_restarted",
+  "ok": true,
+  "required": true,
+  "data": {
+   "action": "restarted",
+   "kind": "app",
+   "resource_id": "db",
+   "via": "cli",
+   "changes": 0,
+   "deployment_revision": 1,
+   "deployment_state_after": "ready"
+  }
+ },
+ {
+  "check": "B.db.exactly_one_new_generation",
+  "ok": true,
+  "required": true,
+  "data": {
+   "generation_before": 1,
+   "generation_after": 2,
+   "status_generations_in_window": [
+    1,
+    2
+   ],
+   "pod_generations_in_window": [
+    1,
+    2
+   ],
+   "created_container_generations": [
+    2
+   ]
+  }
+ },
+ {
+  "check": "B.db.spec_revision_unchanged",
+  "ok": true,
+  "required": true,
+  "data": {
+   "field": "AppStatus.revision (GET /v3/apps/{id}/status, key revision)",
+   "revision_before": 1,
+   "revision_after": 1,
+   "revisions_in_window": [
+    1
+   ],
+   "history_ids_before": [
+    1
+   ],
+   "history_ids_after": [
+    1
+   ],
+   "stored_declaration_equal": true,
+   "cluster_revision_before": 1,
+   "cluster_revision_after": 1,
+   "deployment_revision": 1
+  }
+ },
+ {
+  "check": "B.db.new_containers_no_old_left",
+  "ok": true,
+  "required": true,
+  "data": {
+   "containers_before": [
+    "024d0e441f07"
+   ],
+   "containers_after": [
+    "37697448a25a"
+   ],
+   "old_ids_still_listed_by_docker_ps_a": [],
+   "machines_after": {
+    "37697448a25a": "m2"
+   }
+  }
+ },
+ {
+  "check": "B.db.api_pods_new",
+  "ok": true,
+  "required": true,
+  "data": {
+   "pods_before": [
+    [
+     "db:0:48",
+     1
+    ]
+   ],
+   "pods_after": [
+    [
+     "db:0:102",
+     2,
+     "ready"
+    ]
+   ]
+  }
+ },
+ {
+  "check": "B.db.completes_within_180s",
+  "ok": true,
+  "required": false,
+  "data": {
+   "seconds": 11.20884370803833,
+   "last_failing_probe_at": 10.41854739189148,
+   "call_to_ack": 0.28957176208496094
+  }
+ },
+ {
+  "check": "B.db.one_create_per_slot",
+  "ok": true,
+  "required": true,
+  "data": {
+   "creates": {
+    "0": [
+     "37697448a25a"
+    ]
+   },
+   "starts": {
+    "0": [
+     "37697448a25a"
+    ]
+   },
+   "destroys": {
+    "0": [
+     "024d0e441f07"
+    ]
+   },
+   "restart_or_oom_events": 0,
+   "new_container_deaths": 0,
+   "window_seconds": 32.2,
+   "tail_after_completion_seconds": 20.0
+  }
+ },
+ {
+  "check": "B.db.sigterm_exit_within_2s",
+  "ok": true,
+  "required": false,
+  "data": {
+   "old_containers": [
+    {
+     "container": "024d0e441f07",
+     "signals": [
+      "15"
+     ],
+     "kill_to_die": 0.623504638671875,
+     "exit": "0"
+    }
+   ]
+  }
+ },
+ {
+  "check": "B.db.surge_then_retire",
+  "ok": false,
+  "required": false,
+  "data": {
+   "old_die_minus_new_start_seconds": {
+    "0": -1.394
+   }
+  }
+ },
+ {
+  "check": "B.db.running_containers_from_docker_events",
+  "ok": true,
+  "required": false,
+  "data": {
+   "at_start": 1,
+   "peak": 1,
+   "lowest": 0
+  }
+ },
+ {
+  "check": "B.db.sampling_interval",
+  "ok": false,
+  "required": false,
+  "data": {
+   "samples": 119,
+   "samples_before_the_call": 50,
+   "window_start_rel_call": -10,
+   "window_end_rel_call": 21.1,
+   "max_gap_s": 6.964,
+   "median_gap_s": 0.2,
+   "gaps_over_1s": 1,
+   "read_errors": 0
+  }
+ },
+ {
+  "check": "B.db.ready_count_never_below_1",
+  "ok": false,
+  "required": false,
+  "data": {
+   "min_status_ready_pods": 0,
+   "min_api_ready_pods": 0,
+   "max_status_ready_pods": 1,
+   "samples": 119,
+   "samples_below": 14,
+   "first_below_rel_call": 0.648
+  }
+ },
+ {
+  "check": "B.both_moved_one_generation_and_every_id_changed",
+  "ok": true,
+  "required": true,
+  "data": {
+   "web_generation": [
+    2,
+    3
+   ],
+   "db_generation": [
+    1,
+    2
+   ],
+   "web_ids_before": [
+    "0dc388f3484e",
+    "76ff4862c2e5",
+    "959ce97681c7"
+   ],
+   "web_ids_after": [
+    "147ca9f9efcf",
+    "2bd7967e57e6",
+    "52543bd461b8"
+   ],
+   "db_id_before": [
+    "024d0e441f07"
+   ],
+   "db_id_after": [
+    "37697448a25a"
+   ],
+   "db_call_via": "cli",
+   "db_action": "restarted"
+  }
+ },
+ {
+  "check": "B.other_apps_untouched",
+  "ok": true,
+  "required": true,
+  "data": {
+   "cli": {
+    "same_ids": true,
+    "events_in_window": 0
+   },
+   "kv": {
+    "same_ids": true,
+    "events_in_window": 0
+   }
+  }
+ },
+ {
+  "check": "B.requests_whole_sampling_window",
+  "ok": true,
+  "required": false,
+  "data": {
+   "window": "whole_sampling_window",
+   "requests": 312,
+   "failed": 97,
+   "first_attempt_failed": 97,
+   "max_seconds": 5.028,
+   "errors": [
+    "dns: gaierror: [Errno -2] Name does not resolve",
+    "dns: gaierror: [Errno -3] Try again",
+    "dns: gaierror: [Errno -5] Name has no usable address"
+   ]
+  }
+ },
+ {
+  "check": "C.kv.deployment_action_restarted",
+  "ok": true,
+  "required": true,
+  "data": {
+   "action": "restarted",
+   "kind": "app",
+   "resource_id": "kv",
+   "via": "sdk",
+   "changes": 0,
+   "deployment_revision": 1,
+   "deployment_state_after": "ready"
+  }
+ },
+ {
+  "check": "C.kv.exactly_one_new_generation",
+  "ok": true,
+  "required": true,
+  "data": {
+   "generation_before": 1,
+   "generation_after": 2,
+   "status_generations_in_window": [
+    1,
+    2
+   ],
+   "pod_generations_in_window": [
+    1,
+    2
+   ],
+   "created_container_generations": [
+    2
+   ]
+  }
+ },
+ {
+  "check": "C.kv.spec_revision_unchanged",
+  "ok": true,
+  "required": true,
+  "data": {
+   "field": "AppStatus.revision (GET /v3/apps/{id}/status, key revision)",
+   "revision_before": 1,
+   "revision_after": 1,
+   "revisions_in_window": [
+    1
+   ],
+   "history_ids_before": [
+    1
+   ],
+   "history_ids_after": [
+    1
+   ],
+   "stored_declaration_equal": true,
+   "cluster_revision_before": 1,
+   "cluster_revision_after": 1,
+   "deployment_revision": 1
+  }
+ },
+ {
+  "check": "C.kv.new_containers_no_old_left",
+  "ok": true,
+  "required": true,
+  "data": {
+   "containers_before": [
+    "47dfce286b1c",
+    "d3bfd14345a0"
+   ],
+   "containers_after": [
+    "987d5666bffe",
+    "de8c61c976bc"
+   ],
+   "old_ids_still_listed_by_docker_ps_a": [],
+   "machines_after": {
+    "987d5666bffe": "m1",
+    "de8c61c976bc": "m2"
+   }
+  }
+ },
+ {
+  "check": "C.kv.api_pods_new",
+  "ok": true,
+  "required": true,
+  "data": {
+   "pods_before": [
+    [
+     "kv:0:48",
+     1
+    ],
+    [
+     "kv:1:48",
+     1
+    ]
+   ],
+   "pods_after": [
+    [
+     "kv:0:147",
+     2,
+     "ready"
+    ],
+    [
+     "kv:1:159",
+     2,
+     "ready"
+    ]
+   ]
+  }
+ },
+ {
+  "check": "C.kv.completes_within_300s",
+  "ok": true,
+  "required": false,
+  "data": {
+   "seconds": 6.704055547714233,
+   "last_failing_probe_at": 6.046363592147827,
+   "call_to_ack": 0.03934741020202637
+  }
+ },
+ {
+  "check": "C.kv.one_create_per_slot",
+  "ok": true,
+  "required": true,
+  "data": {
+   "creates": {
+    "0": [
+     "987d5666bffe"
+    ],
+    "1": [
+     "de8c61c976bc"
+    ]
+   },
+   "starts": {
+    "0": [
+     "987d5666bffe"
+    ],
+    "1": [
+     "de8c61c976bc"
+    ]
+   },
+   "destroys": {
+    "0": [
+     "d3bfd14345a0"
+    ],
+    "1": [
+     "47dfce286b1c"
+    ]
+   },
+   "restart_or_oom_events": 0,
+   "new_container_deaths": 0,
+   "window_seconds": 27.7,
+   "tail_after_completion_seconds": 20.0
+  }
+ },
+ {
+  "check": "C.kv.sigterm_exit_within_2s",
+  "ok": true,
+  "required": false,
+  "data": {
+   "old_containers": [
+    {
+     "container": "47dfce286b1c",
+     "signals": [
+      "15"
+     ],
+     "kill_to_die": 0.3038060665130615,
+     "exit": "0"
+    },
+    {
+     "container": "d3bfd14345a0",
+     "signals": [
+      "15"
+     ],
+     "kill_to_die": 0.23453140258789062,
+     "exit": "0"
+    }
+   ]
+  }
+ },
+ {
+  "check": "C.kv.running_containers_from_docker_events",
+  "ok": true,
+  "required": false,
+  "data": {
+   "at_start": 2,
+   "peak": 2,
+   "lowest": 1
+  }
+ },
+ {
+  "check": "C.kv.sampling_interval",
+  "ok": true,
+  "required": false,
+  "data": {
+   "samples": 133,
+   "samples_before_the_call": 50,
+   "window_start_rel_call": -10,
+   "window_end_rel_call": 16.7,
+   "max_gap_s": 0.345,
+   "median_gap_s": 0.2,
+   "gaps_over_1s": 0,
+   "read_errors": 0
+  }
+ },
+ {
+  "check": "C.kv.ready_count_report",
+  "ok": true,
+  "required": false,
+  "data": {
+   "min_status_ready_pods": 1,
+   "min_api_ready_pods": 1,
+   "max_slots_down_at_once": 1
+  }
+ },
+ {
+  "check": "C.kv.stop_then_start_per_slot",
+  "ok": true,
+  "required": true,
+  "data": {
+   "die_to_create_seconds": {
+    "0": 0.834,
+    "1": 0.883
+   },
+   "machines": {
+    "0": [
+     "m1",
+     "m1"
+    ],
+    "1": [
+     "m2",
+     "m2"
+    ]
+   }
+  }
+ },
+ {
+  "check": "C.kv.next_slot_stopped_only_after_previous_ready",
+  "ok": true,
+  "required": true,
+  "data": {
+   "order": [
+    0,
+    1
+   ],
+   "ready_evidence": "pod.ready event",
+   "first_slot_pod_ready_event_to_second_kill_seconds": 0.534,
+   "first_slot_first_seen_ready_sample_t1_to_second_kill": 0.423,
+   "samples_with_both_slots_down": 0,
+   "samples": 136,
+   "first_slot_back_up_seen_rel_call": 3.129,
+   "second_slot_first_down_sample_rel_call": 3.257,
+   "second_kill_rel_call": 3.552,
+   "first_slot_last_down_sample_t1_rel_call": 2.883,
+   "pod_ready_event_ts_rel_call": 3.018
+  }
+ },
+ {
+  "check": "C.kv.data_stays",
+  "ok": true,
+  "required": true,
+  "data": {
+   "kv/main/0": {
+    "marker_same": true,
+    "blob_same": true,
+    "boots_before": "1",
+    "boots_after": "2",
+    "first_boot_line_kept": true,
+    "container_changed": true
+   },
+   "kv/main/1": {
+    "marker_same": true,
+    "blob_same": true,
+    "boots_before": "1",
+    "boots_after": "2",
+    "first_boot_line_kept": true,
+    "container_changed": true
+   }
+  }
+ },
+ {
+  "check": "C.kv.same_machines",
+  "ok": true,
+  "required": false,
+  "data": {
+   "machines": {
+    "0": [
+     "m1",
+     "m1"
+    ],
+    "1": [
+     "m2",
+     "m2"
+    ]
+   }
+  }
+ },
+ {
+  "check": "whole_run.generations",
+  "ok": true,
+  "required": false,
+  "data": {
+   "start": [
+    1,
+    1,
+    1
+   ],
+   "end": [
+    3,
+    2,
+    2
+   ]
+  }
+ },
+ {
+  "check": "whole_run.requests_from_idle_to_end",
+  "ok": true,
+  "required": false,
+  "data": {
+   "window": "from_idle_to_end",
+   "requests": 1262,
+   "failed": 157,
+   "first_attempt_failed": 157,
+   "max_seconds": 5.028,
+   "errors": [
+    "dns: gaierror: [Errno -2] Name does not resolve",
+    "dns: gaierror: [Errno -3] Try again",
+    "dns: gaierror: [Errno -5] Name has no usable address"
+   ]
+  }
+ }
+]

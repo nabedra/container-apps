@@ -1,0 +1,1162 @@
+{
+ "baseline_pods": {
+  "db-m1:0:51": {
+   "addresses": [
+    "100.64.0.2"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "ready": true,
+   "slot": 0,
+   "state": "ready"
+  },
+  "db-m1:1:51": {
+   "addresses": [
+    "100.64.0.3"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "ready": true,
+   "slot": 1,
+   "state": "ready"
+  },
+  "db-m1:2:51": {
+   "addresses": [
+    "100.64.0.4"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "ready": true,
+   "slot": 2,
+   "state": "ready"
+  },
+  "db-m2:0:51": {
+   "addresses": [
+    "100.64.1.2"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 0,
+   "state": "ready"
+  },
+  "db-m2:1:51": {
+   "addresses": [
+    "100.64.1.3"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 1,
+   "state": "ready"
+  },
+  "db-m2:2:51": {
+   "addresses": [
+    "100.64.1.4"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 2,
+   "state": "ready"
+  },
+  "db-m3:0:51": {
+   "addresses": [
+    "100.64.2.2"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 0,
+   "state": "ready"
+  },
+  "db-m3:1:51": {
+   "addresses": [
+    "100.64.2.3"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 1,
+   "state": "ready"
+  },
+  "db-m3:2:51": {
+   "addresses": [
+    "100.64.2.4"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 2,
+   "state": "ready"
+  },
+  "web-m1:0:51": {
+   "addresses": [
+    "100.64.0.5"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "ready": true,
+   "slot": 0,
+   "state": "ready"
+  },
+  "web-m1:1:51": {
+   "addresses": [
+    "100.64.0.6"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "ready": true,
+   "slot": 1,
+   "state": "ready"
+  },
+  "web-m1:2:51": {
+   "addresses": [
+    "100.64.0.7"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "ready": true,
+   "slot": 2,
+   "state": "ready"
+  },
+  "web-m2:0:51": {
+   "addresses": [
+    "100.64.1.5"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 0,
+   "state": "ready"
+  },
+  "web-m2:1:51": {
+   "addresses": [
+    "100.64.1.6"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 1,
+   "state": "ready"
+  },
+  "web-m2:2:51": {
+   "addresses": [
+    "100.64.1.7"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 2,
+   "state": "ready"
+  },
+  "web-m3:0:51": {
+   "addresses": [
+    "100.64.2.5"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 0,
+   "state": "ready"
+  },
+  "web-m3:1:51": {
+   "addresses": [
+    "100.64.2.6"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 1,
+   "state": "ready"
+  },
+  "web-m3:2:51": {
+   "addresses": [
+    "100.64.2.7"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 2,
+   "state": "ready"
+  }
+ },
+ "baseline_ps": {
+  "m1": {
+   "at": 1797364233.5403142,
+   "rows": [
+    {
+     "alloc": "web-m1/main/1",
+     "id": "2ab5e40632f77e83404b0c3174f3c1ccfb1f72001095ffa448d79d59177a5068",
+     "ip": "100.64.0.6",
+     "name": "/nca-web-m1-main-1-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:10.119944447Z",
+     "state": "running"
+    },
+    {
+     "alloc": "web-m1/main/2",
+     "id": "47983820acce69cd835600745c23486f3081953418c6d2557675b9e254ffd165",
+     "ip": "100.64.0.7",
+     "name": "/nca-web-m1-main-2-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:10.077645248Z",
+     "state": "running"
+    },
+    {
+     "alloc": "web-m1/main/0",
+     "id": "18c97ab2ccd43d471bbbe397b4e2c2b673ac737ae36b97a746490abb7bd5320f",
+     "ip": "100.64.0.5",
+     "name": "/nca-web-m1-main-0-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:09.655133498Z",
+     "state": "running"
+    },
+    {
+     "alloc": "db-m1/main/2",
+     "id": "1bcf509c39437b035e2d64ae19c04eec841e63dfbebf96225a83cff7c9402964",
+     "ip": "100.64.0.4",
+     "name": "/nca-db-m1-main-2-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:08.386393451Z",
+     "state": "running"
+    },
+    {
+     "alloc": "db-m1/main/1",
+     "id": "4adb28e089f6691e8c6f217cb2895e6d974e972407c20a1407f4a4058524a192",
+     "ip": "100.64.0.3",
+     "name": "/nca-db-m1-main-1-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:06.891509828Z",
+     "state": "running"
+    },
+    {
+     "alloc": "db-m1/main/0",
+     "id": "862fe53fe739f81b4df6c70bc53292ea71da131e3f27f370b76d24c2421247d2",
+     "ip": "100.64.0.2",
+     "name": "/nca-db-m1-main-0-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:05.984342269Z",
+     "state": "running"
+    },
+    {
+     "alloc": "-",
+     "id": "692c87ab100550ba3215b02db1c5778068660204889d4349e4cad67775243888",
+     "ip": "",
+     "name": "/nca-caddy",
+     "op": "proxy",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:49:50.33362779Z",
+     "state": "running"
+    },
+    {
+     "alloc": "-",
+     "id": "0af2853b2876d9bd2eb8135c5a5121c3463a646394ede170eb57eb0a28516dac",
+     "ip": "",
+     "name": "/nca-caddy-dns",
+     "op": "proxy-dns",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:49:49.986195518Z",
+     "state": "running"
+    }
+   ]
+  },
+  "m2": {
+   "at": 1797364233.7000368,
+   "rows": [
+    {
+     "alloc": "web-m2/main/2",
+     "id": "430e744cd7925de455d9cddcf0a361d8470bb0008ff90628a54509d8ef539ad8",
+     "ip": "100.64.1.7",
+     "name": "/nca-web-m2-main-2-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:09.717342027Z",
+     "state": "running"
+    },
+    {
+     "alloc": "web-m2/main/0",
+     "id": "9bbe777d4f245212b8c88dc226bf4051225bda5287816aed694f372692dc4711",
+     "ip": "100.64.1.5",
+     "name": "/nca-web-m2-main-0-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:09.809537517Z",
+     "state": "running"
+    },
+    {
+     "alloc": "web-m2/main/1",
+     "id": "b5f3bc07712945afd871c380d10a1b9a9195260fb3259181dac764c077c46e47",
+     "ip": "100.64.1.6",
+     "name": "/nca-web-m2-main-1-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:09.601161508Z",
+     "state": "running"
+    },
+    {
+     "alloc": "db-m2/main/2",
+     "id": "ba84ae54a16511e9b863a1a6edc1060b09b64e888fba23945c987f766c1e79b8",
+     "ip": "100.64.1.4",
+     "name": "/nca-db-m2-main-2-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:08.154216752Z",
+     "state": "running"
+    },
+    {
+     "alloc": "db-m2/main/1",
+     "id": "59ad734abf6e5caf5fe1c7d3e5a417cf71179679ffa6c9a1681e74b371552b74",
+     "ip": "100.64.1.3",
+     "name": "/nca-db-m2-main-1-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:07.06340051Z",
+     "state": "running"
+    },
+    {
+     "alloc": "db-m2/main/0",
+     "id": "549145a68399777e6a661e04d2cd157979b0d21a6f01a3e8a354bdd9c5c03e89",
+     "ip": "100.64.1.2",
+     "name": "/nca-db-m2-main-0-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:06.174682465Z",
+     "state": "running"
+    },
+    {
+     "alloc": "-",
+     "id": "fb2117e0c9bc37e8131dd66c06d7dc2dc0dd8ccb5101451e1bfebeaaa6d1772a",
+     "ip": "",
+     "name": "/nca-caddy",
+     "op": "proxy",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:49:53.745285215Z",
+     "state": "running"
+    },
+    {
+     "alloc": "-",
+     "id": "cc9061eff57f784cd5485bf194083eb87f855e0ac7f6ecb111470bc6941d4c8a",
+     "ip": "",
+     "name": "/nca-caddy-dns",
+     "op": "proxy-dns",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:49:51.804728724Z",
+     "state": "running"
+    }
+   ]
+  },
+  "m3": {
+   "at": 1797364233.8150594,
+   "rows": [
+    {
+     "alloc": "web-m3/main/2",
+     "id": "8009302426b1e2a67d4f72a3890124932c8815f73a7e841d9b83d06d2c79591f",
+     "ip": "100.64.2.7",
+     "name": "/nca-web-m3-main-2-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:09.708237713Z",
+     "state": "running"
+    },
+    {
+     "alloc": "web-m3/main/1",
+     "id": "58dd766f30c57a0a4431f7d4053d6aee23a1b2135d27e84aa864e08dab3f2495",
+     "ip": "100.64.2.6",
+     "name": "/nca-web-m3-main-1-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:10.104199738Z",
+     "state": "running"
+    },
+    {
+     "alloc": "web-m3/main/0",
+     "id": "db6c539d916243cf6be123c4caeb368507c0d14a769b936fcd6d267bd7120ad3",
+     "ip": "100.64.2.5",
+     "name": "/nca-web-m3-main-0-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:10.125410707Z",
+     "state": "running"
+    },
+    {
+     "alloc": "db-m3/main/2",
+     "id": "7197a2c80b2128e8eae5d33d83221bd81a955e9bdeffcad48471c5a1899db809",
+     "ip": "100.64.2.4",
+     "name": "/nca-db-m3-main-2-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:08.306501397Z",
+     "state": "running"
+    },
+    {
+     "alloc": "db-m3/main/1",
+     "id": "96412eeff33499020cba5083283c82589aad62cc467a424d3175785ac3a5839b",
+     "ip": "100.64.2.3",
+     "name": "/nca-db-m3-main-1-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:07.033181796Z",
+     "state": "running"
+    },
+    {
+     "alloc": "db-m3/main/0",
+     "id": "77ecfb61daeef9bef55ed3ce0bfbb91041fdad285034f74694d63b55586805f2",
+     "ip": "100.64.2.2",
+     "name": "/nca-db-m3-main-0-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:06.070762447Z",
+     "state": "running"
+    }
+   ]
+  },
+  "m4": {
+   "at": 1797364233.9834192,
+   "rows": []
+  }
+ },
+ "binary_sha256": {
+  "m1": "8ae177fbc02ef9ec3519714831399afa673635ca9193b4375d665182d5997b56",
+  "m2": "8ae177fbc02ef9ec3519714831399afa673635ca9193b4375d665182d5997b56",
+  "m3": "8ae177fbc02ef9ec3519714831399afa673635ca9193b4375d665182d5997b56",
+  "m4": "8ae177fbc02ef9ec3519714831399afa673635ca9193b4375d665182d5997b56"
+ },
+ "cluster_events_of_watched_apps": [],
+ "collectors_started_at": 1797364233.540304,
+ "docker": "26.1.5+dfsg1",
+ "final_pods": {
+  "db-m1:0:51": {
+   "addresses": [
+    "100.64.0.2"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "ready": false,
+   "slot": 0,
+   "state": "failed"
+  },
+  "db-m1:1:51": {
+   "addresses": [
+    "100.64.0.3"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "ready": false,
+   "slot": 1,
+   "state": "failed"
+  },
+  "db-m1:2:51": {
+   "addresses": [
+    "100.64.0.4"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "ready": false,
+   "slot": 2,
+   "state": "failed"
+  },
+  "db-m2:0:51": {
+   "addresses": [
+    "100.64.1.2"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 0,
+   "state": "ready"
+  },
+  "db-m2:1:51": {
+   "addresses": [
+    "100.64.1.3"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 1,
+   "state": "ready"
+  },
+  "db-m2:2:51": {
+   "addresses": [
+    "100.64.1.4"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 2,
+   "state": "ready"
+  },
+  "db-m3:0:51": {
+   "addresses": [
+    "100.64.2.2"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 0,
+   "state": "ready"
+  },
+  "db-m3:1:51": {
+   "addresses": [
+    "100.64.2.3"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 1,
+   "state": "ready"
+  },
+  "db-m3:2:51": {
+   "addresses": [
+    "100.64.2.4"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 2,
+   "state": "ready"
+  },
+  "web-m1:0:25670": {
+   "addresses": [
+    "100.64.0.46"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T20:42:30.436000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "ready": false,
+   "slot": 0,
+   "state": "pending"
+  },
+  "web-m1:1:25670": {
+   "addresses": [
+    "100.64.0.47"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T20:42:30.436000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "ready": false,
+   "slot": 1,
+   "state": "pending"
+  },
+  "web-m1:2:25670": {
+   "addresses": [
+    "100.64.0.48"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T20:42:30.436000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "ready": false,
+   "slot": 2,
+   "state": "pending"
+  },
+  "web-m2:0:25355": {
+   "addresses": [
+    "100.64.1.53"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T20:37:46.922000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 0,
+   "state": "ready"
+  },
+  "web-m2:1:25355": {
+   "addresses": [
+    "100.64.1.54"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T20:37:46.922000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 1,
+   "state": "ready"
+  },
+  "web-m2:2:25355": {
+   "addresses": [
+    "100.64.1.55"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T20:37:46.922000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 2,
+   "state": "ready"
+  },
+  "web-m3:0:17880": {
+   "addresses": [
+    "100.64.2.55"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T20:06:12.269000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 0,
+   "state": "ready"
+  },
+  "web-m3:1:17880": {
+   "addresses": [
+    "100.64.2.56"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T20:06:12.269000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 1,
+   "state": "ready"
+  },
+  "web-m3:2:17880": {
+   "addresses": [
+    "100.64.2.57"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T20:06:12.269000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 2,
+   "state": "ready"
+  }
+ },
+ "final_ps": {
+  "m1": {
+   "at": 1797367352.0767794,
+   "rows": [
+    {
+     "alloc": "db-m1/main/2",
+     "id": "1bcf509c39437b035e2d64ae19c04eec841e63dfbebf96225a83cff7c9402964",
+     "ip": "100.64.0.4",
+     "name": "/nca-db-m1-main-2-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T20:42:32.556869081Z",
+     "state": "running"
+    },
+    {
+     "alloc": "db-m1/main/1",
+     "id": "4adb28e089f6691e8c6f217cb2895e6d974e972407c20a1407f4a4058524a192",
+     "ip": "100.64.0.3",
+     "name": "/nca-db-m1-main-1-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T20:42:32.067919143Z",
+     "state": "running"
+    },
+    {
+     "alloc": "db-m1/main/0",
+     "id": "862fe53fe739f81b4df6c70bc53292ea71da131e3f27f370b76d24c2421247d2",
+     "ip": "100.64.0.2",
+     "name": "/nca-db-m1-main-0-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T20:42:31.261572418Z",
+     "state": "running"
+    },
+    {
+     "alloc": "-",
+     "id": "692c87ab100550ba3215b02db1c5778068660204889d4349e4cad67775243888",
+     "ip": "",
+     "name": "/nca-caddy",
+     "op": "proxy",
+     "restart_count": 0,
+     "started_at": "2026-12-15T20:42:31.468421594Z",
+     "state": "running"
+    },
+    {
+     "alloc": "-",
+     "id": "0af2853b2876d9bd2eb8135c5a5121c3463a646394ede170eb57eb0a28516dac",
+     "ip": "",
+     "name": "/nca-caddy-dns",
+     "op": "proxy-dns",
+     "restart_count": 0,
+     "started_at": "2026-12-15T20:42:30.503724271Z",
+     "state": "running"
+    }
+   ]
+  },
+  "m2": {
+   "at": 1797367352.5751445,
+   "rows": [
+    {
+     "alloc": "web-m2/main/1",
+     "id": "ba10fb324766de1791dbe8f0bab65f7ebbffaa91b5dd6fc54a591375f1509684",
+     "ip": "100.64.1.54",
+     "name": "/nca-web-m2-main-1-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T20:37:49.706163257Z",
+     "state": "running"
+    },
+    {
+     "alloc": "web-m2/main/0",
+     "id": "cf812a61b99dd3aad395010c4485fd75102f50a3def1beaaa019c5b1c43f2153",
+     "ip": "100.64.1.53",
+     "name": "/nca-web-m2-main-0-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T20:37:49.654059757Z",
+     "state": "running"
+    },
+    {
+     "alloc": "web-m2/main/2",
+     "id": "1f2d91041d79b716d62566665c11251988e7d7bae5c23827efa7c2f5fc4d89cd",
+     "ip": "100.64.1.55",
+     "name": "/nca-web-m2-main-2-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T20:37:49.597549713Z",
+     "state": "running"
+    },
+    {
+     "alloc": "db-m2/main/2",
+     "id": "ba84ae54a16511e9b863a1a6edc1060b09b64e888fba23945c987f766c1e79b8",
+     "ip": "100.64.1.4",
+     "name": "/nca-db-m2-main-2-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:08.154216752Z",
+     "state": "running"
+    },
+    {
+     "alloc": "db-m2/main/1",
+     "id": "59ad734abf6e5caf5fe1c7d3e5a417cf71179679ffa6c9a1681e74b371552b74",
+     "ip": "100.64.1.3",
+     "name": "/nca-db-m2-main-1-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:07.06340051Z",
+     "state": "running"
+    },
+    {
+     "alloc": "db-m2/main/0",
+     "id": "549145a68399777e6a661e04d2cd157979b0d21a6f01a3e8a354bdd9c5c03e89",
+     "ip": "100.64.1.2",
+     "name": "/nca-db-m2-main-0-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:06.174682465Z",
+     "state": "running"
+    },
+    {
+     "alloc": "-",
+     "id": "fb2117e0c9bc37e8131dd66c06d7dc2dc0dd8ccb5101451e1bfebeaaa6d1772a",
+     "ip": "",
+     "name": "/nca-caddy",
+     "op": "proxy",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:49:53.745285215Z",
+     "state": "running"
+    },
+    {
+     "alloc": "-",
+     "id": "cc9061eff57f784cd5485bf194083eb87f855e0ac7f6ecb111470bc6941d4c8a",
+     "ip": "",
+     "name": "/nca-caddy-dns",
+     "op": "proxy-dns",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:49:51.804728724Z",
+     "state": "running"
+    }
+   ]
+  },
+  "m3": {
+   "at": 1797367352.7007399,
+   "rows": [
+    {
+     "alloc": "web-m3/main/1",
+     "id": "3001dfc8713f2e2e05977a03ec12caed3570b31cdb3c76df418b750daa5526d9",
+     "ip": "100.64.2.56",
+     "name": "/nca-web-m3-main-1-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T20:06:19.373335559Z",
+     "state": "running"
+    },
+    {
+     "alloc": "web-m3/main/2",
+     "id": "bd673936cfb602f317899f2d5f679b95fadb7ccdc8f4b27abfa74af5929f14a5",
+     "ip": "100.64.2.57",
+     "name": "/nca-web-m3-main-2-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T20:06:19.557235777Z",
+     "state": "running"
+    },
+    {
+     "alloc": "web-m3/main/0",
+     "id": "02b6eb259008125653ec4c2448f227a034d015eddbda8ebf341b913a89dc284e",
+     "ip": "100.64.2.55",
+     "name": "/nca-web-m3-main-0-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T20:06:19.467604569Z",
+     "state": "running"
+    },
+    {
+     "alloc": "db-m3/main/2",
+     "id": "7197a2c80b2128e8eae5d33d83221bd81a955e9bdeffcad48471c5a1899db809",
+     "ip": "100.64.2.4",
+     "name": "/nca-db-m3-main-2-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:08.306501397Z",
+     "state": "running"
+    },
+    {
+     "alloc": "db-m3/main/1",
+     "id": "96412eeff33499020cba5083283c82589aad62cc467a424d3175785ac3a5839b",
+     "ip": "100.64.2.3",
+     "name": "/nca-db-m3-main-1-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:07.033181796Z",
+     "state": "running"
+    },
+    {
+     "alloc": "db-m3/main/0",
+     "id": "77ecfb61daeef9bef55ed3ce0bfbb91041fdad285034f74694d63b55586805f2",
+     "ip": "100.64.2.2",
+     "name": "/nca-db-m3-main-0-g1",
+     "op": "instance",
+     "restart_count": 0,
+     "started_at": "2026-12-15T19:50:06.070762447Z",
+     "state": "running"
+    }
+   ]
+  },
+  "m4": {
+   "at": 1797367352.8553126,
+   "rows": []
+  }
+ },
+ "finished_at": 1797367351.9779906,
+ "ingress_proxy_containers": {
+  "m1": "nca-caddy nca-caddy-dns",
+  "m2": "nca-caddy nca-caddy-dns",
+  "m3": "",
+  "m4": ""
+ },
+ "load": [
+  "14.60",
+  "16.65",
+  "14.58"
+ ],
+ "placement": {
+  "m1": {
+   "db": 3,
+   "ready": 6,
+   "web": 3
+  },
+  "m2": {
+   "db": 3,
+   "ready": 6,
+   "web": 3
+  },
+  "m3": {
+   "db": 3,
+   "ready": 6,
+   "web": 3
+  },
+  "m4": {
+   "db": 0,
+   "ready": 0,
+   "web": 0
+  }
+ },
+ "product_end_at": 1797367219.3476632,
+ "product_end_pods": {
+  "db-m1:0:51": {
+   "addresses": [
+    "100.64.0.2"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "ready": true,
+   "slot": 0,
+   "state": "ready"
+  },
+  "db-m1:1:51": {
+   "addresses": [
+    "100.64.0.3"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "ready": true,
+   "slot": 1,
+   "state": "ready"
+  },
+  "db-m1:2:51": {
+   "addresses": [
+    "100.64.0.4"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "ready": true,
+   "slot": 2,
+   "state": "ready"
+  },
+  "db-m2:0:51": {
+   "addresses": [
+    "100.64.1.2"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 0,
+   "state": "ready"
+  },
+  "db-m2:1:51": {
+   "addresses": [
+    "100.64.1.3"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 1,
+   "state": "ready"
+  },
+  "db-m2:2:51": {
+   "addresses": [
+    "100.64.1.4"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 2,
+   "state": "ready"
+  },
+  "db-m3:0:51": {
+   "addresses": [
+    "100.64.2.2"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 0,
+   "state": "ready"
+  },
+  "db-m3:1:51": {
+   "addresses": [
+    "100.64.2.3"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 1,
+   "state": "ready"
+  },
+  "db-m3:2:51": {
+   "addresses": [
+    "100.64.2.4"
+   ],
+   "app": "db",
+   "created_at": "2026-12-15T19:50:04.129000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 2,
+   "state": "ready"
+  },
+  "web-m1:0:25481": {
+   "addresses": [
+    "100.64.0.43"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T20:40:03.439000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "ready": true,
+   "slot": 0,
+   "state": "ready"
+  },
+  "web-m1:1:25481": {
+   "addresses": [
+    "100.64.0.44"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T20:40:03.439000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "ready": true,
+   "slot": 1,
+   "state": "ready"
+  },
+  "web-m1:2:25481": {
+   "addresses": [
+    "100.64.0.45"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T20:40:03.439000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "ready": true,
+   "slot": 2,
+   "state": "ready"
+  },
+  "web-m2:0:25355": {
+   "addresses": [
+    "100.64.1.53"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T20:37:46.922000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 0,
+   "state": "ready"
+  },
+  "web-m2:1:25355": {
+   "addresses": [
+    "100.64.1.54"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T20:37:46.922000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 1,
+   "state": "ready"
+  },
+  "web-m2:2:25355": {
+   "addresses": [
+    "100.64.1.55"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T20:37:46.922000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 2,
+   "state": "ready"
+  },
+  "web-m3:0:17880": {
+   "addresses": [
+    "100.64.2.55"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T20:06:12.269000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 0,
+   "state": "ready"
+  },
+  "web-m3:1:17880": {
+   "addresses": [
+    "100.64.2.56"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T20:06:12.269000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 1,
+   "state": "ready"
+  },
+  "web-m3:2:17880": {
+   "addresses": [
+    "100.64.2.57"
+   ],
+   "app": "web",
+   "created_at": "2026-12-15T20:06:12.269000+00:00",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 2,
+   "state": "ready"
+  }
+ },
+ "registry_port": "127.0.0.1:32909",
+ "started_at": 1797364202.5245686,
+ "unit_file": "# /etc/systemd/system/nca.service\n# Written by `nca install`; `nca uninstall` removes it.\n[Unit]\nDescription=Nabedra Container Apps daemon\nDocumentation=https://github.com/nabedra/container-apps\nWants=network-online.target docker.service\nAfter=network-online.target docker.service\n\n[Service]\nType=simple\nExecStart=/usr/local/bin/nca daemon\nRestart=always\nRestartSec=2\nTimeoutStopSec=90\nKillMode=mixed\nLimitNOFILE=1048576\nRuntimeDirectory=nca\nRuntimeDirectoryMode=0700\nStateDirectory=nca\nStateDirectoryMode=0700\nConfigurationDirectory=nca\nConfigurationDirectoryMode=0700\n\n[Install]\nWantedBy=multi-user.target\n",
+ "unit_show": {
+  "m1": "Restart=always\nRestartUSec=2s\nMainPID=498\nControlGroup=/system.slice/nca.service\nKillMode=mixed\n",
+  "m2": "Restart=always\nRestartUSec=2s\nMainPID=490\nControlGroup=/system.slice/nca.service\nKillMode=mixed\n",
+  "m3": "Restart=always\nRestartUSec=2s\nMainPID=494\nControlGroup=/system.slice/nca.service\nKillMode=mixed\n",
+  "m4": "Restart=always\nRestartUSec=2s\nMainPID=492\nControlGroup=/system.slice/nca.service\nKillMode=mixed\n"
+ },
+ "version": "nca 1.2.2"
+}

@@ -156,14 +156,15 @@ impl Pinner {
         credentials: Option<&wire::ImageCredentials>,
     ) -> Result<StoredPin> {
         // A digest-pinned reference never needs the registry: without a login it is used as is.
+        let login = credentials.is_some();
         let auth = match self.resolver.auth_for(image, credentials).await {
             Ok(auth) => auth,
             Err(_) if crate::scheduler::pinned_digest(image).is_some() => None,
-            Err(e) => return Err(image_error(e, image, path)),
+            Err(e) => return Err(image_error(e, image, path, login)),
         };
         crate::scheduler::digest::pin_image(self.resolver.rt.as_ref(), auth.as_ref(), image)
             .await
-            .map_err(|e| image_error(e, image, path))
+            .map_err(|e| image_error(e, image, path, login))
     }
 }
 
@@ -184,15 +185,15 @@ pub(super) fn image_credentials(declared: &Value, image: &str) -> Option<wire::I
 }
 
 /// §8: "not found" and authentication failures are `invalid` at the image's path; anything
-/// else (registry unreachable) is `unavailable`. The message never carries credentials.
-fn image_error(e: Error, image: &str, path: &str) -> Error {
+/// else (registry unreachable) is `unavailable`. The message never carries credentials; a
+/// refusal says what to do, whether the image declared credentials (`login`) or not.
+fn image_error(e: Error, image: &str, path: &str, login: bool) -> Error {
     use crate::error::ErrorCode as C;
     match e.code {
         C::NotFound => Error::invalid_at(path, format!("image {image:?} was not found")),
-        C::Forbidden | C::Unauthenticated => Error::invalid_at(
-            path,
-            format!("the registry refused access to image {image:?}: check the registry login"),
-        ),
+        C::Forbidden | C::Unauthenticated => {
+            Error::invalid_at(path, crate::docker::registry_refused(image, login))
+        }
         C::Invalid => Error::invalid_at(path, format!("image {image:?} cannot be resolved")),
         _ => Error::unavailable(format!(
             "could not resolve image {image:?}: the registry is unreachable"

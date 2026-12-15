@@ -1,0 +1,210 @@
+{
+ "activity_deployed_at": 1797364748.3029678,
+ "armed_at": 1797364748.288188,
+ "cli_after_kill": "{\"error\":{\"code\":\"unavailable\",\"message\":\"connecting to 172.31.253.11:7400: Connection refused (os error 111)\",\"path\":null}}\n",
+ "cli_before_end": "{\"error\":{\"code\":\"unavailable\",\"message\":\"connecting to 172.31.253.11:7400: Connection refused (os error 111)\",\"path\":null}}\n",
+ "control": false,
+ "dropin_show": "Restart=no\nRestartUSec=2s\nMainPID=29178\nActiveState=active\nDropInPaths=/run/systemd/system/nca.service.d/ft001-hold.conf\n",
+ "dry": false,
+ "end_activity_containers": "nca-act-roll-m1-main-0-g2 running 2\nnca-act-roll-m1-main-1-g1 running 1\nnca-act-roll-m1-main-3-g1 running 1\nnca-act-roll-m1-main-2-g1 running 1\n",
+ "end_images": [
+  "172.31.253.29:5000/live/ft001-pull:<none>",
+  "caddy:2.10.2",
+  "coredns/coredns:1.13.1",
+  "172.31.253.29:5000/live/busybox:stable"
+ ],
+ "events_before": null,
+ "finished_at": 1797364890.2170212,
+ "has_proxy": true,
+ "healthy_after_s": 6.4,
+ "hold_ended_at": 1797364880.81465,
+ "id": "m1-roll-t1",
+ "kind": "roll",
+ "landed": true,
+ "landed_facts": {
+  "containers_by_generation_and_state": {
+   "1": {
+    "running": 3
+   },
+   "2": {
+    "running": 1
+   }
+  },
+  "scale": 4,
+  "trigger_event": {
+   "action": "die",
+   "event_ns": 1797364760508020041,
+   "id": "cf319a750793a1e95bb333103c8c5cf6c412b467717743e183cb4fc70f2abd7c",
+   "name": "nca-act-roll-m1-main-0-g1",
+   "seen": 1797364760.5112896
+  }
+ },
+ "load_end": [
+  "2.73",
+  "8.72",
+  "12.67"
+ ],
+ "load_start": [
+  "5.75",
+  "13.68",
+  "14.76"
+ ],
+ "machine": "m1",
+ "method": "kill9",
+ "pods_changed_vs_start": [
+  "db-m3:0:51",
+  "db-m3:1:51",
+  "db-m3:2:51",
+  "web-m1:0:369",
+  "web-m1:0:51",
+  "web-m1:1:369",
+  "web-m1:1:51",
+  "web-m1:2:369",
+  "web-m1:2:51",
+  "web-m3:0:51",
+  "web-m3:0:pending",
+  "web-m3:1:51",
+  "web-m3:1:pending",
+  "web-m3:2:51",
+  "web-m3:2:pending"
+ ],
+ "pre": {
+  "api_ready_here": {
+   "db": 3,
+   "total": 6,
+   "web": 3
+  },
+  "at": 1797364739.167362,
+  "containers": [
+   {
+    "alloc": "web-m1/main/0",
+    "id": "07a0abbe00cba426dc8bb15e8a76250f321a209d6f98d7d7a4bf070e4e29e9c2",
+    "ip": "100.64.0.28",
+    "name": "/nca-web-m1-main-0-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:58:39.14280998Z"
+   },
+   {
+    "alloc": "web-m1/main/1",
+    "id": "3cfb27efc39ad66171356e6f8fb2cd4ffba8fc68770c78d0cbb7d059c7d29931",
+    "ip": "100.64.0.29",
+    "name": "/nca-web-m1-main-1-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:58:39.055604626Z"
+   },
+   {
+    "alloc": "web-m1/main/2",
+    "id": "55465992006a3dff6c194b5a0ee43c5f6e6b65cd58b5bd8ae66ead4660179140",
+    "ip": "100.64.0.30",
+    "name": "/nca-web-m1-main-2-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:58:37.588807181Z"
+   },
+   {
+    "alloc": "db-m1/main/2",
+    "id": "1bcf509c39437b035e2d64ae19c04eec841e63dfbebf96225a83cff7c9402964",
+    "ip": "100.64.0.4",
+    "name": "/nca-db-m1-main-2-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:50:08.386393451Z"
+   },
+   {
+    "alloc": "db-m1/main/1",
+    "id": "4adb28e089f6691e8c6f217cb2895e6d974e972407c20a1407f4a4058524a192",
+    "ip": "100.64.0.3",
+    "name": "/nca-db-m1-main-1-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:50:06.891509828Z"
+   },
+   {
+    "alloc": "db-m1/main/0",
+    "id": "862fe53fe739f81b4df6c70bc53292ea71da131e3f27f370b76d24c2421247d2",
+    "ip": "100.64.0.2",
+    "name": "/nca-db-m1-main-0-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:50:05.984342269Z"
+   },
+   {
+    "alloc": "-",
+    "id": "692c87ab100550ba3215b02db1c5778068660204889d4349e4cad67775243888",
+    "ip": "",
+    "name": "/nca-caddy",
+    "op": "proxy",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:49:50.33362779Z"
+   },
+   {
+    "alloc": "-",
+    "id": "0af2853b2876d9bd2eb8135c5a5121c3463a646394ede170eb57eb0a28516dac",
+    "ip": "",
+    "name": "/nca-caddy-dns",
+    "op": "proxy-dns",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:49:49.986195518Z"
+   }
+  ],
+  "docker_watched_running": [
+   "db-m1/main/0",
+   "db-m1/main/1",
+   "db-m1/main/2",
+   "proxy",
+   "proxy-dns",
+   "web-m1/main/0",
+   "web-m1/main/1",
+   "web-m1/main/2"
+  ],
+  "docker_watched_running_count": 8
+ },
+ "procs_at_end": "",
+ "ready_wait_s": 0.3,
+ "restore_start": 1797364881.0384457,
+ "roll_gen1_ready_at": 1797364738.167197,
+ "route_precheck": [
+  "200",
+  "200",
+  "200"
+ ],
+ "smoke": false,
+ "start_out": "MainPID=40461\nActiveState=active\n",
+ "started_at": 1797364724.8235426,
+ "t_end": 1797364880.5136583,
+ "t_kill": 1797364760.5136583,
+ "targets": [
+  "http://100.64.0.28:8080/",
+  "http://100.64.0.29:8080/",
+  "http://100.64.0.30:8080/",
+  "http://100.64.0.4:8080/marker",
+  "http://100.64.0.3:8080/marker",
+  "http://100.64.0.2:8080/marker"
+ ],
+ "trigger": {
+  "ev": [
+   {
+    "action": "die",
+    "event_ns": 1797364760508020041,
+    "id": "cf319a750793a1e95bb333103c8c5cf6c412b467717743e183cb4fc70f2abd7c",
+    "name": "nca-act-roll-m1-main-0-g1",
+    "seen": 1797364760.5112896
+   }
+  ],
+  "kill": {
+   "dry": false,
+   "method": "kill9",
+   "pid": "29178",
+   "t_after": 1797364760.51476,
+   "t_before": 1797364760.5136583
+  },
+  "ready": 1797364748.287545,
+  "snap_at": 1797364760.5157151,
+  "timeout": false,
+  "trigger": 1797364760.5124989
+ },
+ "try": 1,
+ "unit_at_end": "MainPID=0\nResult=signal\nNRestarts=0\nActiveState=failed\nSubState=failed\n"
+}

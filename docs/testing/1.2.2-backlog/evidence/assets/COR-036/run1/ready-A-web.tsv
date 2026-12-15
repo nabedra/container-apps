@@ -1,0 +1,301 @@
+t_rel_call	t1_rel	status.ready_pods	pods_ready	generation	pods(slot:gen:state)
+-9.873	-9.868	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-9.673	-9.666	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-9.473	-9.464	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-9.273	-9.267	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-9.073	-9.066	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-8.873	-8.867	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-8.673	-8.665	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-8.472	-8.463	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-8.272	-8.266	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-8.072	-8.067	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-7.872	-7.865	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-7.672	-7.666	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-7.472	-7.464	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-7.272	-7.266	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-7.071	-7.066	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-6.871	-6.866	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-6.671	-6.665	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-6.471	-6.465	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-6.271	-6.265	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-6.071	-5.394	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-5.394	-5.052	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-5.052	-5.019	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-4.851	-4.844	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-4.651	-4.646	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-4.451	-4.443	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-4.250	-4.230	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-4.050	-4.037	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-3.850	-3.840	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-3.650	-3.642	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-3.449	-3.432	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-3.249	-3.239	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-3.049	-3.037	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-2.848	-2.841	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-2.648	-2.641	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-2.448	-2.434	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-2.248	-2.230	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-2.048	-2.037	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-1.848	-1.837	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-1.648	-1.186	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-1.186	-1.135	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-0.985	-0.968	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-0.785	-0.760	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-0.585	-0.567	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-0.384	-0.335	3	3	1	0:1:ready 1:1:ready 2:1:ready
+-0.183	-0.147	3	3	1	0:1:ready 1:1:ready 2:1:ready
++0.017	+0.092	3	3	1	0:1:ready 1:1:ready 2:1:ready
++0.217	+0.290	3	3	2	0:1:ready 0:2:pending! 1:1:ready 2:1:ready
++0.422	+0.840	3	3	2	0:1:ready 0:2:starting! 1:1:ready 2:1:ready
++0.842	+0.868	3	3	2	0:1:ready 0:2:starting! 1:1:ready 2:1:ready
++1.043	+1.084	3	3	2	0:1:ready 0:2:starting! 1:1:ready 2:1:ready
++1.249	+1.376	3	3	2	0:1:ready 0:2:starting! 1:1:ready 2:1:ready
++1.452	+1.510	3	3	2	0:1:ready 0:2:starting! 1:1:ready 2:1:ready
++1.652	+1.705	3	3	2	0:1:ready 0:2:starting! 1:1:ready 2:1:ready
++1.852	+1.966	3	3	2	0:1:ready 0:2:starting! 1:1:ready 2:1:ready
++2.054	+2.114	3	3	2	0:1:ready 0:2:starting! 1:1:ready 2:1:ready
++2.254	+2.287	3	3	2	0:1:ready 0:2:starting! 1:1:ready 2:1:ready
++2.456	+2.479	3	3	2	0:1:ready 0:2:starting! 1:1:ready 2:1:ready
++2.656	+2.690	3	3	2	0:1:ready 0:2:starting! 1:1:ready 2:1:ready
++2.856	+2.874	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++3.057	+3.074	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++3.257	+3.291	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++3.457	+3.481	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++3.661	+3.689	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++3.862	+3.886	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++4.062	+4.071	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++4.263	+4.290	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++4.465	+4.488	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++4.665	+4.673	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++4.865	+4.875	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++5.066	+5.074	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++5.267	+5.283	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++5.467	+5.480	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++5.667	+5.675	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++5.867	+5.875	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++6.067	+6.074	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++6.267	+6.275	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++6.467	+6.475	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++6.667	+6.674	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++6.868	+6.875	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++7.068	+7.073	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++7.268	+7.275	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++7.469	+7.477	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++7.669	+7.675	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++7.869	+7.878	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++8.069	+8.180	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++8.269	+8.275	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++8.470	+8.478	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++8.670	+8.675	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++8.872	+8.891	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++9.075	+9.124	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++9.275	+9.297	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++9.475	+9.487	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++9.676	+9.695	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++9.877	+9.891	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++10.077	+10.099	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++10.280	+10.297	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++10.480	+10.496	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++10.681	+10.706	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++10.883	+10.895	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++11.089	+11.106	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++11.299	+11.326	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++11.500	+11.516	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++11.700	+11.724	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++11.900	+11.913	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++12.101	+12.130	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++12.301	+12.347	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++12.502	+12.522	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++12.702	+12.761	4	4	2	0:1:ready 0:2:ready 1:1:ready 2:1:ready
++12.904	+12.977	3	3	2	0:1:draining! 0:2:ready 1:1:ready 2:1:ready
++13.105	+13.185	3	3	2	0:1:draining! 0:2:ready 1:1:ready 2:1:ready
++13.305	+13.329	3	3	2	0:1:draining! 0:2:ready 1:1:ready 2:1:ready
++13.505	+13.516	3	3	2	0:1:draining! 0:2:ready 1:1:ready 2:1:ready
++13.705	+13.794	3	3	2	0:1:draining! 0:2:ready 1:1:ready 2:1:ready
++13.905	+13.923	3	3	2	0:1:draining! 0:2:ready 1:1:ready 2:1:ready
++14.107	+14.138	3	3	2	0:1:draining! 0:2:ready 1:1:ready 2:1:ready
++14.307	+14.328	3	3	2	0:1:draining! 0:2:ready 1:1:ready 2:1:ready
++14.512	+14.533	3	3	2	0:1:draining! 0:2:ready 1:1:ready 2:1:ready
++14.712	+14.730	3	3	2	0:1:draining! 0:2:ready 1:1:ready 2:1:ready
++14.912	+14.927	3	3	2	0:1:draining! 0:2:ready 1:1:ready 2:1:ready
++15.114	+15.129	3	3	2	0:1:draining! 0:2:ready 1:1:ready 2:1:ready
++15.317	+15.371	3	3	2	0:1:draining! 0:2:ready 1:1:ready 2:1:ready
++15.522	+15.542	3	3	2	0:1:draining! 0:2:ready 1:1:ready 2:1:ready
++15.722	+15.791	3	3	2	0:1:draining! 0:2:ready 1:1:ready 2:1:ready
++15.922	+16.158	3	3	2	0:2:ready 1:1:ready 1:2:pending! 2:1:ready
++16.159	+16.237	3	3	2	0:2:ready 1:1:ready 1:2:pending! 2:1:ready
++16.359	+16.619	3	3	2	0:2:ready 1:1:ready 1:2:starting! 2:1:ready
++16.619	+16.708	3	3	2	0:2:ready 1:1:ready 1:2:starting! 2:1:ready
++16.819	+16.860	3	3	2	0:2:ready 1:1:ready 1:2:starting! 2:1:ready
++17.020	+17.098	3	3	2	0:2:ready 1:1:ready 1:2:starting! 2:1:ready
++17.221	+17.422	3	3	2	0:2:ready 1:1:ready 1:2:starting! 2:1:ready
++17.422	+17.505	3	3	2	0:2:ready 1:1:ready 1:2:starting! 2:1:ready
++17.623	+17.685	3	3	2	0:2:ready 1:1:ready 1:2:starting! 2:1:ready
++17.827	+17.857	3	3	2	0:2:ready 1:1:ready 1:2:starting! 2:1:ready
++18.027	+18.041	3	3	2	0:2:ready 1:1:ready 1:2:starting! 2:1:ready
++18.229	+18.244	3	3	2	0:2:ready 1:1:ready 1:2:starting! 2:1:ready
++18.429	+18.443	3	3	2	0:2:ready 1:1:ready 1:2:starting! 2:1:ready
++18.629	+18.666	3	3	2	0:2:ready 1:1:ready 1:2:starting! 2:1:ready
++18.829	+18.839	3	3	2	0:2:ready 1:1:ready 1:2:starting! 2:1:ready
++19.029	+19.070	3	3	2	0:2:ready 1:1:ready 1:2:starting! 2:1:ready
++19.230	+19.248	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++19.430	+19.438	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++19.630	+19.648	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++19.831	+19.840	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++20.031	+20.043	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++20.233	+20.249	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++20.433	+20.440	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++20.633	+20.642	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++20.833	+20.840	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++21.033	+21.042	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++21.233	+21.246	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++21.433	+21.441	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++21.634	+21.641	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++21.834	+21.842	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++22.034	+22.041	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++22.234	+22.244	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++22.434	+22.442	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++22.634	+22.640	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++22.834	+22.842	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++23.034	+23.045	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++23.235	+23.246	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++23.435	+23.441	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++23.635	+23.641	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++23.835	+23.844	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++24.036	+24.043	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++24.236	+24.244	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++24.436	+24.442	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++24.636	+24.642	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++24.836	+24.842	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++25.036	+25.042	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++25.237	+25.245	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++25.437	+25.445	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++25.638	+25.643	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++25.838	+25.844	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++26.038	+26.045	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++26.238	+26.246	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++26.438	+26.444	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++26.638	+26.644	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++26.838	+26.844	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++27.038	+27.044	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++27.239	+27.247	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++27.439	+27.445	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++27.639	+28.582	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++28.582	+28.591	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++28.783	+28.791	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++28.983	+28.988	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++29.183	+32.720	4	4	2	0:2:ready 1:1:ready 1:2:ready 2:1:ready
++32.721	+32.852	3	3	2	0:2:ready 1:1:draining! 1:2:ready 2:1:ready
++32.921	+32.958	3	3	2	0:2:ready 1:1:draining! 1:2:ready 2:1:ready
++33.122	+33.131	3	3	2	0:2:ready 1:1:draining! 1:2:ready 2:1:ready
++33.322	+33.331	3	3	2	0:2:ready 1:1:draining! 1:2:ready 2:1:ready
++33.522	+33.528	3	3	2	0:2:ready 1:2:ready 2:1:ready 2:2:pending!
++33.723	+33.735	3	3	2	0:2:ready 1:2:ready 2:1:ready 2:2:starting!
++33.923	+33.929	3	3	2	0:2:ready 1:2:ready 2:1:ready 2:2:starting!
++34.123	+34.128	3	3	2	0:2:ready 1:2:ready 2:1:ready 2:2:starting!
++34.324	+34.345	3	3	2	0:2:ready 1:2:ready 2:1:ready 2:2:starting!
++34.524	+34.539	3	3	2	0:2:ready 1:2:ready 2:1:ready 2:2:starting!
++34.725	+34.733	3	3	2	0:2:ready 1:2:ready 2:1:ready 2:2:starting!
++34.925	+34.931	3	3	2	0:2:ready 1:2:ready 2:1:ready 2:2:starting!
++35.125	+35.132	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++35.325	+35.333	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++35.525	+35.530	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++35.725	+35.733	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++35.925	+36.816	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++36.817	+36.829	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++37.018	+37.024	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++37.218	+37.227	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++37.418	+37.424	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++37.618	+37.623	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++37.818	+37.827	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++38.018	+38.024	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++38.219	+38.233	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++38.421	+38.428	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++38.621	+38.625	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++38.821	+38.829	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++39.021	+39.026	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++39.221	+39.230	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++39.421	+39.426	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++39.622	+39.626	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++39.822	+39.831	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++40.022	+40.027	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++40.222	+40.231	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++40.422	+40.428	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++40.622	+40.627	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++40.822	+40.832	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++41.023	+41.027	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++41.223	+41.232	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++41.423	+41.428	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++41.623	+41.627	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++41.823	+41.832	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++42.023	+42.028	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++42.223	+42.234	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++42.424	+42.430	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++42.624	+42.627	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++42.824	+42.831	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++43.024	+43.031	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++43.224	+43.234	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++43.424	+43.431	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++43.624	+43.629	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++43.825	+43.842	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++44.025	+44.030	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++44.225	+44.233	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++44.425	+44.433	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++44.625	+44.630	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++44.825	+44.833	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++45.025	+45.029	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++45.227	+46.688	4	4	2	0:2:ready 1:2:ready 2:1:ready 2:2:ready
++46.689	+46.704	3	3	2	0:2:ready 1:2:ready 2:1:draining! 2:2:ready
++46.889	+46.922	3	3	2	0:2:ready 1:2:ready 2:1:draining! 2:2:ready
++47.090	+47.096	3	3	2	0:2:ready 1:2:ready 2:1:draining! 2:2:ready
++47.290	+47.303	3	3	2	0:2:ready 1:2:ready 2:1:draining! 2:2:ready
++47.490	+47.500	3	3	2	0:2:ready 1:2:ready 2:2:ready
++47.690	+47.698	3	3	2	0:2:ready 1:2:ready 2:2:ready
++47.890	+47.897	3	3	2	0:2:ready 1:2:ready 2:2:ready
++48.090	+48.096	3	3	2	0:2:ready 1:2:ready 2:2:ready
++48.290	+48.296	3	3	2	0:2:ready 1:2:ready 2:2:ready
++48.490	+48.498	3	3	2	0:2:ready 1:2:ready 2:2:ready
++48.690	+48.697	3	3	2	0:2:ready 1:2:ready 2:2:ready
++48.891	+48.899	3	3	2	0:2:ready 1:2:ready 2:2:ready
++49.091	+49.096	3	3	2	0:2:ready 1:2:ready 2:2:ready
++49.291	+49.296	3	3	2	0:2:ready 1:2:ready 2:2:ready
++49.491	+49.498	3	3	2	0:2:ready 1:2:ready 2:2:ready
++49.691	+49.698	3	3	2	0:2:ready 1:2:ready 2:2:ready
++49.891	+49.902	3	3	2	0:2:ready 1:2:ready 2:2:ready
++50.092	+50.107	3	3	2	0:2:ready 1:2:ready 2:2:ready
++50.292	+50.314	3	3	2	0:2:ready 1:2:ready 2:2:ready
++50.492	+50.516	3	3	2	0:2:ready 1:2:ready 2:2:ready
++50.692	+50.698	3	3	2	0:2:ready 1:2:ready 2:2:ready
++50.893	+50.900	3	3	2	0:2:ready 1:2:ready 2:2:ready
++51.093	+51.100	3	3	2	0:2:ready 1:2:ready 2:2:ready
++51.293	+51.301	3	3	2	0:2:ready 1:2:ready 2:2:ready
++51.493	+51.499	3	3	2	0:2:ready 1:2:ready 2:2:ready
++51.693	+51.699	3	3	2	0:2:ready 1:2:ready 2:2:ready
++51.893	+51.899	3	3	2	0:2:ready 1:2:ready 2:2:ready
++52.093	+52.101	3	3	2	0:2:ready 1:2:ready 2:2:ready
++52.294	+52.299	3	3	2	0:2:ready 1:2:ready 2:2:ready
++52.494	+52.510	3	3	2	0:2:ready 1:2:ready 2:2:ready
++52.694	+52.737	3	3	2	0:2:ready 1:2:ready 2:2:ready
++52.894	+52.907	3	3	2	0:2:ready 1:2:ready 2:2:ready
++53.094	+53.100	3	3	2	0:2:ready 1:2:ready 2:2:ready
++53.295	+53.302	3	3	2	0:2:ready 1:2:ready 2:2:ready
++53.495	+53.502	3	3	2	0:2:ready 1:2:ready 2:2:ready
++53.695	+53.703	3	3	2	0:2:ready 1:2:ready 2:2:ready
++53.895	+53.902	3	3	2	0:2:ready 1:2:ready 2:2:ready
++54.095	+54.102	3	3	2	0:2:ready 1:2:ready 2:2:ready
++54.295	+54.301	3	3	2	0:2:ready 1:2:ready 2:2:ready
++54.495	+54.504	3	3	2	0:2:ready 1:2:ready 2:2:ready
++54.695	+54.702	3	3	2	0:2:ready 1:2:ready 2:2:ready
++54.896	+54.901	3	3	2	0:2:ready 1:2:ready 2:2:ready
++55.096	+55.101	3	3	2	0:2:ready 1:2:ready 2:2:ready
++55.296	+55.310	3	3	2	0:2:ready 1:2:ready 2:2:ready
++55.496	+55.512	3	3	2	0:2:ready 1:2:ready 2:2:ready
++55.696	+55.706	3	3	2	0:2:ready 1:2:ready 2:2:ready
++55.896	+55.901	3	3	2	0:2:ready 1:2:ready 2:2:ready
++56.096	+56.103	3	3	2	0:2:ready 1:2:ready 2:2:ready
++56.297	+56.306	3	3	2	0:2:ready 1:2:ready 2:2:ready
++56.497	+56.512	3	3	2	0:2:ready 1:2:ready 2:2:ready
++56.698	+56.703	3	3	2	0:2:ready 1:2:ready 2:2:ready
++56.898	+56.903	3	3	2	0:2:ready 1:2:ready 2:2:ready
++57.098	+57.103	3	3	2	0:2:ready 1:2:ready 2:2:ready
++57.298	+57.306	3	3	2	0:2:ready 1:2:ready 2:2:ready

@@ -1,0 +1,13 @@
+--- a/daemon/src/state/volumes_v2.rs
++++ b/daemon/src/state/volumes_v2.rs
+@@ -945,8 +945,8 @@
+     // accrues nothing more; a retained one goes on from here).
+     super::usage::settle_volume(ctx, app, name)?;
+     ctx.c.execute(
+-        "UPDATE local_disk SET removed_at=?3, deleting=?4 WHERE app=?1 AND name=?2 AND removed_at IS NULL",
+-        params![app,name,db::i(ctx.idx),!retain],
++        "DELETE FROM local_disk WHERE app=?1 AND name=?2 AND removed_at IS NULL",
++        params![app,name],
+     )?;
+     for mut row in rows_of(ctx.c, app, name)? {
+         let never_made = row.external_id.is_none()
