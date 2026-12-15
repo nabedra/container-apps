@@ -60,3 +60,7 @@ Second control, offline, on the product run's data: `analyze.py --swap-markers` 
     # offline control: gunzip -k assets/EDGE-018/product/raw.json.gz; python3 .../analyze.py <dir holding that raw.json> --swap-markers
 
 Raw data and tables: `assets/EDGE-018/product/` (`raw.json.gz`, `checks.json`, `analyze.log`, `collect.log`, `uptime.txt`), `assets/EDGE-018/control-scale1/`, `assets/EDGE-018/control-swap/`. `raw.json.gz` holds every stage snapshot and the poll series (containers, pods, allocated, DNS, route per sample).
+
+## Verdict
+
+PASS. "Holds no reservation" is judged on the CPU and memory of the pods, which fell by exactly two pods' worth. The 128 MiB of disk that stays allocated belongs to the two local volumes, which the record requires to be kept. RES-301 of the same rubric defines allocated disk as "the declared size of every local volume stored there", so it stays allocated until the volumes are deleted.
