@@ -1,0 +1,564 @@
+{
+ "machines": {
+  "0000000000000001": {
+   "address": "172.31.236.11:7400",
+   "ingress": true,
+   "role": "controller",
+   "state": "active"
+  },
+  "0000000000000002": {
+   "address": "172.31.236.12:7400",
+   "ingress": true,
+   "role": "controller",
+   "state": "active"
+  },
+  "0000000000000003": {
+   "address": "172.31.236.13:7400",
+   "ingress": false,
+   "role": "worker",
+   "state": "active"
+  },
+  "0000000000000004": {
+   "address": "172.31.236.14:7400",
+   "ingress": false,
+   "role": "controller",
+   "state": "active"
+  }
+ },
+ "masquerade": {
+  "m1": [
+   "table ip nat / chain POSTROUTING: ip saddr 10.210.0.0/24 oifname != \"docker0\" counter packets 0 bytes 0 masquerade",
+   "table inet nca / chain postrouting: ip saddr 100.64.0.0/24 ip daddr != 100.64.0.0/10 masquerade"
+  ],
+  "m2": [
+   "table ip nat / chain POSTROUTING: ip saddr 10.210.0.0/24 oifname != \"docker0\" counter packets 0 bytes 0 masquerade",
+   "table inet nca / chain postrouting: ip saddr 100.64.1.0/24 ip daddr != 100.64.0.0/10 masquerade"
+  ],
+  "m3": [
+   "table ip nat / chain POSTROUTING: ip saddr 10.210.0.0/24 oifname != \"docker0\" counter packets 0 bytes 0 masquerade",
+   "table inet nca / chain postrouting: ip saddr 100.64.2.0/24 ip daddr != 100.64.0.0/10 masquerade"
+  ],
+  "m4": [
+   "table ip nat / chain POSTROUTING: ip saddr 10.210.0.0/24 oifname != \"docker0\" counter packets 0 bytes 0 masquerade",
+   "table inet nca / chain postrouting: ip saddr 100.64.3.0/24 ip daddr != 100.64.0.0/10 masquerade"
+  ]
+ },
+ "meta": {
+  "load": "12.65 11.52 11.13 7/8274 2074404",
+  "nca_bin": "/home/dev/nca123/rel/nca-7b0a9d6d",
+  "outside": "172.31.236.40",
+  "prefix": "nca-bl-cor072",
+  "subnet": "172.31.236"
+ },
+ "nca_postrouting": {
+  "m1": "table inet nca {\n\tchain postrouting {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip saddr 100.64.0.0/24 ip daddr != 100.64.0.0/10 masquerade\n\t}\n}\n",
+  "m2": "table inet nca {\n\tchain postrouting {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip saddr 100.64.1.0/24 ip daddr != 100.64.0.0/10 masquerade\n\t}\n}\n",
+  "m3": "table inet nca {\n\tchain postrouting {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip saddr 100.64.2.0/24 ip daddr != 100.64.0.0/10 masquerade\n\t}\n}\n",
+  "m4": "table inet nca {\n\tchain postrouting {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip saddr 100.64.3.0/24 ip daddr != 100.64.0.0/10 masquerade\n\t}\n}\n"
+ },
+ "per_pod": {
+  "ob:0:48": {
+   "addr": "eth0 100.64.0.2/24 ",
+   "container": "835d55161d74156cb67853f3e95219c1deea44c06164cf79179492ed67df54d1",
+   "dns": "Server:\t\t127.0.0.11;Address:\t127.0.0.11:53;;;Name:\tob.internal;Address: 100.64.0.2;Name:\tob.internal;Address: 100.64.1.2;Name:\tob.internal;Address: 100.64.2.2;;",
+   "env": "slot=0 host=main-0",
+   "first": "rc=0 at=1797358170 body=[echo phase=first&app=ob&slot=0&host=main-0] err=[]",
+   "http": [
+    {
+     "i": 1,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 2,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 3,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 4,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 5,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 6,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 7,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 8,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 9,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 10,
+     "ok": true,
+     "rc": 0
+    }
+   ],
+   "machine": "m1",
+   "machine_id": "0000000000000001",
+   "pod": "ob:0:48",
+   "resolv": "nameserver 127.0.0.11 # Overrides: [nameservers] ",
+   "route": "default via 100.64.0.1 dev eth0 ;100.64.0.0/24 dev eth0 scope link  src 100.64.0.2 ;",
+   "slot": 0,
+   "udp": [
+    {
+     "i": 1,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 2,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 3,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 4,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 5,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 6,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 7,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 8,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 9,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 10,
+     "ok": true,
+     "rc": 0
+    }
+   ]
+  },
+  "ob:1:48": {
+   "addr": "eth0 100.64.1.2/24 ",
+   "container": "68bbfcf901ecadec037f032bc6931c2cb28502c2add500fb24fcc5bf45b4c71d",
+   "dns": "Server:\t\t127.0.0.11;Address:\t127.0.0.11:53;;Name:\tob.internal;Address: 100.64.0.2;Name:\tob.internal;Address: 100.64.1.2;Name:\tob.internal;Address: 100.64.2.2;;;",
+   "env": "slot=1 host=main-1",
+   "first": "rc=0 at=1797358170 body=[echo phase=first&app=ob&slot=1&host=main-1] err=[]",
+   "http": [
+    {
+     "i": 1,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 2,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 3,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 4,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 5,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 6,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 7,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 8,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 9,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 10,
+     "ok": true,
+     "rc": 0
+    }
+   ],
+   "machine": "m2",
+   "machine_id": "0000000000000002",
+   "pod": "ob:1:48",
+   "resolv": "nameserver 127.0.0.11 # Overrides: [nameservers] ",
+   "route": "default via 100.64.1.1 dev eth0 ;100.64.1.0/24 dev eth0 scope link  src 100.64.1.2 ;",
+   "slot": 1,
+   "udp": [
+    {
+     "i": 1,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 2,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 3,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 4,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 5,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 6,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 7,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 8,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 9,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 10,
+     "ok": true,
+     "rc": 0
+    }
+   ]
+  },
+  "ob:2:48": {
+   "addr": "eth0 100.64.2.2/24 ",
+   "container": "e80e27f09b1e408d6caedf7ddc1bd1f4be24aff5bcad3f4e06d6da1ba96d00f7",
+   "dns": "Server:\t\t127.0.0.11;Address:\t127.0.0.11:53;;Name:\tob.internal;Address: 100.64.0.2;Name:\tob.internal;Address: 100.64.1.2;Name:\tob.internal;Address: 100.64.2.2;;;",
+   "env": "slot=2 host=main-2",
+   "first": "rc=0 at=1797358170 body=[echo phase=first&app=ob&slot=2&host=main-2] err=[]",
+   "http": [
+    {
+     "i": 1,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 2,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 3,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 4,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 5,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 6,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 7,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 8,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 9,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 10,
+     "ok": true,
+     "rc": 0
+    }
+   ],
+   "machine": "m3",
+   "machine_id": "0000000000000003",
+   "pod": "ob:2:48",
+   "resolv": "nameserver 127.0.0.11 # Overrides: [nameservers] ",
+   "route": "default via 100.64.2.1 dev eth0 ;100.64.2.0/24 dev eth0 scope link  src 100.64.2.2 ;",
+   "slot": 2,
+   "udp": [
+    {
+     "i": 1,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 2,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 3,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 4,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 5,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 6,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 7,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 8,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 9,
+     "ok": true,
+     "rc": 0
+    },
+    {
+     "i": 10,
+     "ok": true,
+     "rc": 0
+    }
+   ]
+  }
+ },
+ "per_pod_lines": {
+  "ob:0:48": [
+   "ENV slot=0 host=main-0",
+   "ADDR eth0 100.64.0.2/24 ",
+   "ROUTE default via 100.64.0.1 dev eth0 ;100.64.0.0/24 dev eth0 scope link  src 100.64.0.2 ;",
+   "RESOLV nameserver 127.0.0.11 # Overrides: [nameservers] ",
+   "FIRST rc=0 at=1797358170 body=[echo phase=first&app=ob&slot=0&host=main-0] err=[]",
+   "HTTP 1 rc=0 body=[echo phase=run&app=ob&slot=0&host=main-0&i=1] want=[echo phase=run&app=ob&slot=0&host=main-0&i=1]",
+   "HTTP 2 rc=0 body=[echo phase=run&app=ob&slot=0&host=main-0&i=2] want=[echo phase=run&app=ob&slot=0&host=main-0&i=2]",
+   "HTTP 3 rc=0 body=[echo phase=run&app=ob&slot=0&host=main-0&i=3] want=[echo phase=run&app=ob&slot=0&host=main-0&i=3]",
+   "HTTP 4 rc=0 body=[echo phase=run&app=ob&slot=0&host=main-0&i=4] want=[echo phase=run&app=ob&slot=0&host=main-0&i=4]",
+   "HTTP 5 rc=0 body=[echo phase=run&app=ob&slot=0&host=main-0&i=5] want=[echo phase=run&app=ob&slot=0&host=main-0&i=5]",
+   "HTTP 6 rc=0 body=[echo phase=run&app=ob&slot=0&host=main-0&i=6] want=[echo phase=run&app=ob&slot=0&host=main-0&i=6]",
+   "HTTP 7 rc=0 body=[echo phase=run&app=ob&slot=0&host=main-0&i=7] want=[echo phase=run&app=ob&slot=0&host=main-0&i=7]",
+   "HTTP 8 rc=0 body=[echo phase=run&app=ob&slot=0&host=main-0&i=8] want=[echo phase=run&app=ob&slot=0&host=main-0&i=8]",
+   "HTTP 9 rc=0 body=[echo phase=run&app=ob&slot=0&host=main-0&i=9] want=[echo phase=run&app=ob&slot=0&host=main-0&i=9]",
+   "HTTP 10 rc=0 body=[echo phase=run&app=ob&slot=0&host=main-0&i=10] want=[echo phase=run&app=ob&slot=0&host=main-0&i=10]",
+   "UDP 1 rc=0 got=[phase=run app=ob slot=0 host=main-0 i=1] want=[phase=run app=ob slot=0 host=main-0 i=1]",
+   "UDP 2 rc=0 got=[phase=run app=ob slot=0 host=main-0 i=2] want=[phase=run app=ob slot=0 host=main-0 i=2]",
+   "UDP 3 rc=0 got=[phase=run app=ob slot=0 host=main-0 i=3] want=[phase=run app=ob slot=0 host=main-0 i=3]",
+   "UDP 4 rc=0 got=[phase=run app=ob slot=0 host=main-0 i=4] want=[phase=run app=ob slot=0 host=main-0 i=4]",
+   "UDP 5 rc=0 got=[phase=run app=ob slot=0 host=main-0 i=5] want=[phase=run app=ob slot=0 host=main-0 i=5]",
+   "UDP 6 rc=0 got=[phase=run app=ob slot=0 host=main-0 i=6] want=[phase=run app=ob slot=0 host=main-0 i=6]",
+   "UDP 7 rc=0 got=[phase=run app=ob slot=0 host=main-0 i=7] want=[phase=run app=ob slot=0 host=main-0 i=7]",
+   "UDP 8 rc=0 got=[phase=run app=ob slot=0 host=main-0 i=8] want=[phase=run app=ob slot=0 host=main-0 i=8]",
+   "UDP 9 rc=0 got=[phase=run app=ob slot=0 host=main-0 i=9] want=[phase=run app=ob slot=0 host=main-0 i=9]",
+   "UDP 10 rc=0 got=[phase=run app=ob slot=0 host=main-0 i=10] want=[phase=run app=ob slot=0 host=main-0 i=10]",
+   "DNS Server:\t\t127.0.0.11;Address:\t127.0.0.11:53;;;Name:\tob.internal;Address: 100.64.0.2;Name:\tob.internal;Address: 100.64.1.2;Name:\tob.internal;Address: 100.64.2.2;;"
+  ],
+  "ob:1:48": [
+   "ENV slot=1 host=main-1",
+   "ADDR eth0 100.64.1.2/24 ",
+   "ROUTE default via 100.64.1.1 dev eth0 ;100.64.1.0/24 dev eth0 scope link  src 100.64.1.2 ;",
+   "RESOLV nameserver 127.0.0.11 # Overrides: [nameservers] ",
+   "FIRST rc=0 at=1797358170 body=[echo phase=first&app=ob&slot=1&host=main-1] err=[]",
+   "HTTP 1 rc=0 body=[echo phase=run&app=ob&slot=1&host=main-1&i=1] want=[echo phase=run&app=ob&slot=1&host=main-1&i=1]",
+   "HTTP 2 rc=0 body=[echo phase=run&app=ob&slot=1&host=main-1&i=2] want=[echo phase=run&app=ob&slot=1&host=main-1&i=2]",
+   "HTTP 3 rc=0 body=[echo phase=run&app=ob&slot=1&host=main-1&i=3] want=[echo phase=run&app=ob&slot=1&host=main-1&i=3]",
+   "HTTP 4 rc=0 body=[echo phase=run&app=ob&slot=1&host=main-1&i=4] want=[echo phase=run&app=ob&slot=1&host=main-1&i=4]",
+   "HTTP 5 rc=0 body=[echo phase=run&app=ob&slot=1&host=main-1&i=5] want=[echo phase=run&app=ob&slot=1&host=main-1&i=5]",
+   "HTTP 6 rc=0 body=[echo phase=run&app=ob&slot=1&host=main-1&i=6] want=[echo phase=run&app=ob&slot=1&host=main-1&i=6]",
+   "HTTP 7 rc=0 body=[echo phase=run&app=ob&slot=1&host=main-1&i=7] want=[echo phase=run&app=ob&slot=1&host=main-1&i=7]",
+   "HTTP 8 rc=0 body=[echo phase=run&app=ob&slot=1&host=main-1&i=8] want=[echo phase=run&app=ob&slot=1&host=main-1&i=8]",
+   "HTTP 9 rc=0 body=[echo phase=run&app=ob&slot=1&host=main-1&i=9] want=[echo phase=run&app=ob&slot=1&host=main-1&i=9]",
+   "HTTP 10 rc=0 body=[echo phase=run&app=ob&slot=1&host=main-1&i=10] want=[echo phase=run&app=ob&slot=1&host=main-1&i=10]",
+   "UDP 1 rc=0 got=[phase=run app=ob slot=1 host=main-1 i=1] want=[phase=run app=ob slot=1 host=main-1 i=1]",
+   "UDP 2 rc=0 got=[phase=run app=ob slot=1 host=main-1 i=2] want=[phase=run app=ob slot=1 host=main-1 i=2]",
+   "UDP 3 rc=0 got=[phase=run app=ob slot=1 host=main-1 i=3] want=[phase=run app=ob slot=1 host=main-1 i=3]",
+   "UDP 4 rc=0 got=[phase=run app=ob slot=1 host=main-1 i=4] want=[phase=run app=ob slot=1 host=main-1 i=4]",
+   "UDP 5 rc=0 got=[phase=run app=ob slot=1 host=main-1 i=5] want=[phase=run app=ob slot=1 host=main-1 i=5]",
+   "UDP 6 rc=0 got=[phase=run app=ob slot=1 host=main-1 i=6] want=[phase=run app=ob slot=1 host=main-1 i=6]",
+   "UDP 7 rc=0 got=[phase=run app=ob slot=1 host=main-1 i=7] want=[phase=run app=ob slot=1 host=main-1 i=7]",
+   "UDP 8 rc=0 got=[phase=run app=ob slot=1 host=main-1 i=8] want=[phase=run app=ob slot=1 host=main-1 i=8]",
+   "UDP 9 rc=0 got=[phase=run app=ob slot=1 host=main-1 i=9] want=[phase=run app=ob slot=1 host=main-1 i=9]",
+   "UDP 10 rc=0 got=[phase=run app=ob slot=1 host=main-1 i=10] want=[phase=run app=ob slot=1 host=main-1 i=10]",
+   "DNS Server:\t\t127.0.0.11;Address:\t127.0.0.11:53;;Name:\tob.internal;Address: 100.64.0.2;Name:\tob.internal;Address: 100.64.1.2;Name:\tob.internal;Address: 100.64.2.2;;;"
+  ],
+  "ob:2:48": [
+   "ENV slot=2 host=main-2",
+   "ADDR eth0 100.64.2.2/24 ",
+   "ROUTE default via 100.64.2.1 dev eth0 ;100.64.2.0/24 dev eth0 scope link  src 100.64.2.2 ;",
+   "RESOLV nameserver 127.0.0.11 # Overrides: [nameservers] ",
+   "FIRST rc=0 at=1797358170 body=[echo phase=first&app=ob&slot=2&host=main-2] err=[]",
+   "HTTP 1 rc=0 body=[echo phase=run&app=ob&slot=2&host=main-2&i=1] want=[echo phase=run&app=ob&slot=2&host=main-2&i=1]",
+   "HTTP 2 rc=0 body=[echo phase=run&app=ob&slot=2&host=main-2&i=2] want=[echo phase=run&app=ob&slot=2&host=main-2&i=2]",
+   "HTTP 3 rc=0 body=[echo phase=run&app=ob&slot=2&host=main-2&i=3] want=[echo phase=run&app=ob&slot=2&host=main-2&i=3]",
+   "HTTP 4 rc=0 body=[echo phase=run&app=ob&slot=2&host=main-2&i=4] want=[echo phase=run&app=ob&slot=2&host=main-2&i=4]",
+   "HTTP 5 rc=0 body=[echo phase=run&app=ob&slot=2&host=main-2&i=5] want=[echo phase=run&app=ob&slot=2&host=main-2&i=5]",
+   "HTTP 6 rc=0 body=[echo phase=run&app=ob&slot=2&host=main-2&i=6] want=[echo phase=run&app=ob&slot=2&host=main-2&i=6]",
+   "HTTP 7 rc=0 body=[echo phase=run&app=ob&slot=2&host=main-2&i=7] want=[echo phase=run&app=ob&slot=2&host=main-2&i=7]",
+   "HTTP 8 rc=0 body=[echo phase=run&app=ob&slot=2&host=main-2&i=8] want=[echo phase=run&app=ob&slot=2&host=main-2&i=8]",
+   "HTTP 9 rc=0 body=[echo phase=run&app=ob&slot=2&host=main-2&i=9] want=[echo phase=run&app=ob&slot=2&host=main-2&i=9]",
+   "HTTP 10 rc=0 body=[echo phase=run&app=ob&slot=2&host=main-2&i=10] want=[echo phase=run&app=ob&slot=2&host=main-2&i=10]",
+   "UDP 1 rc=0 got=[phase=run app=ob slot=2 host=main-2 i=1] want=[phase=run app=ob slot=2 host=main-2 i=1]",
+   "UDP 2 rc=0 got=[phase=run app=ob slot=2 host=main-2 i=2] want=[phase=run app=ob slot=2 host=main-2 i=2]",
+   "UDP 3 rc=0 got=[phase=run app=ob slot=2 host=main-2 i=3] want=[phase=run app=ob slot=2 host=main-2 i=3]",
+   "UDP 4 rc=0 got=[phase=run app=ob slot=2 host=main-2 i=4] want=[phase=run app=ob slot=2 host=main-2 i=4]",
+   "UDP 5 rc=0 got=[phase=run app=ob slot=2 host=main-2 i=5] want=[phase=run app=ob slot=2 host=main-2 i=5]",
+   "UDP 6 rc=0 got=[phase=run app=ob slot=2 host=main-2 i=6] want=[phase=run app=ob slot=2 host=main-2 i=6]",
+   "UDP 7 rc=0 got=[phase=run app=ob slot=2 host=main-2 i=7] want=[phase=run app=ob slot=2 host=main-2 i=7]",
+   "UDP 8 rc=0 got=[phase=run app=ob slot=2 host=main-2 i=8] want=[phase=run app=ob slot=2 host=main-2 i=8]",
+   "UDP 9 rc=0 got=[phase=run app=ob slot=2 host=main-2 i=9] want=[phase=run app=ob slot=2 host=main-2 i=9]",
+   "UDP 10 rc=0 got=[phase=run app=ob slot=2 host=main-2 i=10] want=[phase=run app=ob slot=2 host=main-2 i=10]",
+   "DNS Server:\t\t127.0.0.11;Address:\t127.0.0.11:53;;Name:\tob.internal;Address: 100.64.0.2;Name:\tob.internal;Address: 100.64.1.2;Name:\tob.internal;Address: 100.64.2.2;;;"
+  ]
+ },
+ "pods_after": [
+  {
+   "generation": 1,
+   "id": "ob:0:48",
+   "machine_id": "0000000000000001",
+   "ready": true,
+   "slot": 0,
+   "state": "ready"
+  },
+  {
+   "generation": 1,
+   "id": "ob:1:48",
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 1,
+   "state": "ready"
+  },
+  {
+   "generation": 1,
+   "id": "ob:2:48",
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 2,
+   "state": "ready"
+  }
+ ],
+ "pods_before": [
+  {
+   "addresses": [
+    "100.64.0.2"
+   ],
+   "generation": 1,
+   "id": "ob:0:48",
+   "machine_id": "0000000000000001",
+   "ready": true,
+   "slot": 0,
+   "state": "ready"
+  },
+  {
+   "addresses": [
+    "100.64.1.2"
+   ],
+   "generation": 1,
+   "id": "ob:1:48",
+   "machine_id": "0000000000000002",
+   "ready": true,
+   "slot": 1,
+   "state": "ready"
+  },
+  {
+   "addresses": [
+    "100.64.2.2"
+   ],
+   "generation": 1,
+   "id": "ob:2:48",
+   "machine_id": "0000000000000003",
+   "ready": true,
+   "slot": 2,
+   "state": "ready"
+  }
+ ],
+ "server_log_rows": 63,
+ "status_after": {
+  "ready_pods": 3,
+  "state": "ready"
+ }
+}

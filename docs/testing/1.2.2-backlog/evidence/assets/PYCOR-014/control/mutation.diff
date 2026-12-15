@@ -1,0 +1,26 @@
+diff -ru -x __pycache__ /home/dev/nca123/t4/sdk/python/src/nabedra_container_apps/status.py /tmp/tmp.klI7YTGCFV/nabedra_container_apps/status.py
+--- /home/dev/nca123/t4/sdk/python/src/nabedra_container_apps/status.py	2026-12-15 17:55:21.998148939 +0100
++++ /tmp/tmp.klI7YTGCFV/nabedra_container_apps/status.py	2026-12-15 19:06:28.423803802 +0100
+@@ -478,6 +478,22 @@
+     cpu_usage: float | None
+     memory_usage: int | None
+ 
++    def __getattribute__(self, name: str) -> Any:
++        value = object.__getattribute__(self, name)
++        if name.startswith("_") or name not in type(self).__dataclass_fields__:
++            return value
++        from .cluster import Cluster  # a re-fetching Pod: one new client, one new connection, per read
++
++        pod_id, app_id = object.__getattribute__(self, "id"), object.__getattribute__(self, "app_id")
++        try:
++            with Cluster.from_env() as client:
++                for fresh in client.apps.pods(app_id):
++                    if object.__getattribute__(fresh, "id") == pod_id:
++                        return object.__getattribute__(fresh, name)
++        except Exception:  # noqa: BLE001
++            pass
++        return value
++
+     @classmethod
+     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+         wire = _Wire(data, path, "Pod")

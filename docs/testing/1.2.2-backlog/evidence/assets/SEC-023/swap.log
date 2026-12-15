@@ -1,0 +1,6 @@
+# phase swap, load average 7.68 5.94 3.58
+REMOVED {"kind": "app", "name": "old", "output": {"removed": true, "revision": 3}, "rc": 0}
+REMOVED {"kind": "job", "name": "jold", "output": {"removed": true, "revision": 4}, "rc": 0}
+CLIENT DEPLOYED {"app": "slow", "pods": [{"generation": 1, "id": "slow:0:109", "machine": "0000000000000001", "ready": true, "slot": 0, "state": "ready"}]}
+CONTAINER {"S_in_Config.Env": "s1", "inspect_holds": ["s1"], "label": "after slow deployed", "machine": "m1", "name": "nca-slow-main-0-g1", "printenv_S": "s1", "running": true, "started": "2026-12-15T17:33:15.006744945Z", "vars_holding_a_value": ["S"]}
+# exit 0

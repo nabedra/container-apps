@@ -1,0 +1,17 @@
+{"action": "created", "observation": "deploy", "on_all": ["certificate.*"], "on_pair": ["certificate.added", "certificate.removed"], "revision": 1, "webhook_events": ["certificate.*"]}
+{"observation": "jobs read back", "ok": true}
+{"message": "on[0]: infrastructure responders require actionable events", "observation": "sdk refuses infrastructure=True on certificate events", "ok": true, "path": "on[0]"}
+{"code": "invalid", "message": "resources[0].on[0]: not an actionable infrastructure event", "observation": "daemon refuses infrastructure=True on certificate events", "ok": true, "path": "resources[0].on[0]", "status": 400}
+{"observation": "refused job was not stored", "ok": true}
+{"domains": ["a.cert.test"], "expires_at": "2027-03-15 17:40:43+00:00", "id": "8678193dd0a3", "observation": "added"}
+{"id": "8678193dd0a3", "observation": "removed"}
+{"events": [[9, "certificate.added"], [10, "certificate.removed"]], "observation": "watch saw certificate.added and certificate.removed once each", "ok": true}
+{"events": [[9, "certificate.added"], [10, "certificate.removed"]], "observation": "cert-pair: one run per event, NCA_EVENT type and data match", "ok": true, "runs": 2, "states": ["succeeded", "succeeded"]}
+{"events": [[9, "certificate.added"], [10, "certificate.removed"]], "observation": "cert-all: one run per event, NCA_EVENT type and data match", "ok": true, "runs": 2, "states": ["succeeded", "succeeded"]}
+{"observation": "webhook: one signed delivery per event, verify accepts each", "ok": true, "rows": [{"id": 9, "signed": true, "type": "certificate.added", "verified": true}, {"id": 10, "signed": true, "type": "certificate.removed", "verified": true}]}
+{"domains": ["b.cert.test"], "expires_at": "2027-01-13 17:40:44+00:00", "id": "6b7cee78e0bb", "observation": "added near expiry"}
+{"days_left": 29, "id": 26, "observation": "certificate.expiring arrived", "ok": true, "seconds_after_add": 290}
+{"observation": "expiring reached cert-all and the webhook, not cert-pair", "ok": true}
+{"events": [[9, "certificate.added"], [10, "certificate.removed"], [19, "certificate.added"], [26, "certificate.expiring"]], "observation": "watch"}
+{"all_runs": 4, "deliveries": 4, "observation": "totals", "pair_runs": 3, "watch_types": ["certificate.added", "certificate.removed", "certificate.added", "certificate.expiring"]}
+{"failures": [], "observation": "result"}
