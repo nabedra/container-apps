@@ -1,0 +1,28 @@
+diff --git a/daemon/src/cluster/mod.rs b/daemon/src/cluster/mod.rs
+index 5a4d9737..1ff6a53b 100644
+--- a/daemon/src/cluster/mod.rs
++++ b/daemon/src/cluster/mod.rs
+@@ -1120,7 +1120,6 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
+     auth::PeerTls::new(&identity)?;
+     write_ca_pem(&node.cfg, &identity.keys.ca.cert_pem)?;
+     store_identity(local, &identity, r.block, advertise, &r.voters)?;
+-    tracing::info!(machine = %r.machine, "joined the cluster");
+     Ok(r.machine)
+ }
+ 
+diff --git a/daemon/src/state/machines.rs b/daemon/src/state/machines.rs
+index 46b98abc..31e57b9f 100644
+--- a/daemon/src/state/machines.rs
++++ b/daemon/src/state/machines.rs
+@@ -196,10 +196,7 @@ pub(crate) fn register(
+     }
+     if first {
+         let data = machine_data(id);
+-        ctx.event(
+-            event_type::MACHINE_JOINED,
+-            joined_data(id, &info, control_plane),
+-        )?;
++        let _ = (&info, control_plane);
+         if super::cells::active(ctx.c)? {
+             ctx.event(event_type::MACHINE_READY, data)?;
+         }
