@@ -60,3 +60,7 @@ Both ran the same `check.py` on a copy of the package made with `cp -rL` outside
 - `apps.metrics_push` carries a key and is resent with it, as the document says ("its key is accepted and ignored" by the daemon); nothing was checked about what the daemon does with it.
 - Exhaustion (observation 6) was run on 11 write methods, not on all 30; the other write cases were run with the success-after-three-faults script only. The reads were run with that script only.
 - The success answers of the reads are valid for the SDK's decoder (no call raised), but they are scripted answers, not daemon answers.
+
+## Verdict
+
+PASS. All 256 requests of the 60 write calls carry one key that stays the same over the four attempts and is never shared, 156 read requests carry none, and the key appears in no result or exception. Both controls fail. `secrets.rotate`, `registries.set`, `registries.test` and `images.resolve` were removed in 1.2 (`docs/api/v3.md`, "Routes and authorization") and are left out of the judgement, so 12 of the 14 named writes were run, and the second control adds its key to `usage.costs` instead of `images.resolve`.
