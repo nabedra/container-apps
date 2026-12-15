@@ -1164,16 +1164,19 @@ pub async fn handle_join(
     token_bearer: &str,
     req: JoinRequest,
 ) -> Result<JoinResponse> {
-    handle_join_for_role(cluster, token_bearer, req, None).await
+    Ok(handle_join_for_role(cluster, token_bearer, req, None)
+        .await?
+        .0)
 }
 
-/// Serving side of enrolment (rule "Join"): one identity per `install_id`.
+/// Serving side of enrolment (rule "Join"): one identity per `install_id`. Also returns the
+/// join token's id when this request registered the machine (`None` for a retry).
 pub(crate) async fn handle_join_for_role(
     cluster: &crate::NodeCluster,
     token_bearer: &str,
     mut req: JoinRequest,
     expected_role: Option<crate::v2::wire::MachineRole>,
-) -> Result<JoinResponse> {
+) -> Result<(JoinResponse, Option<TokenId>)> {
     let raft = cluster
         .raft
         .as_ref()
@@ -1205,6 +1208,7 @@ pub(crate) async fn handle_join_for_role(
     }
     let recipient_key = auth::csr_key_id(&req.csr_pem)?;
     let existing = state.machine_by_install_id(req.install_id)?;
+    let mut registered = None;
     let (id, block) = match existing {
         Some(rec) => {
             // A retry: same token, same identity, until the machine is joined.
@@ -1239,7 +1243,10 @@ pub(crate) async fn handle_join_for_role(
             )
             .await?
             {
-                Outcome::Machine { id, block } => (id, block),
+                Outcome::Machine { id, block } => {
+                    registered = Some(token_id.clone());
+                    (id, block)
+                }
                 other => {
                     // A replayed or unexpected outcome: read the committed record.
                     tracing::warn!(?other, "register returned no identity; reading it back");
@@ -1267,7 +1274,7 @@ pub(crate) async fn handle_join_for_role(
     let issuer = if control { &keys.ca } else { &keys.worker_ca };
     let cert_pem = issuer.issue_csr(id, &sans, control, &req.csr_pem)?;
     let voters = voter_addrs(raft, state)?;
-    Ok(JoinResponse {
+    let response = JoinResponse {
         machine: id,
         cluster_id: cluster.identity.cluster,
         block,
@@ -1286,7 +1293,8 @@ pub(crate) async fn handle_join_for_role(
         },
         seeds: voters.clone(),
         voters,
-    })
+    };
+    Ok((response, registered))
 }
 
 fn validate_info(info: &MachineInfo) -> Result<()> {
