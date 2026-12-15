@@ -1,0 +1,4 @@
+2026-12-15T19:16:38+00:00 m1 nca[501]: 2026-12-15T19:16:38.599023Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=4) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-15T19:16:38+00:00 m1 nca[501]: 2026-12-15T19:16:38.850851Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=4) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-15T19:16:56+00:00 m1 nca[501]: 2026-12-15T19:16:56.330839Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=4) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-15T19:16:56+00:00 m1 nca[501]: 2026-12-15T19:16:56.330839Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))

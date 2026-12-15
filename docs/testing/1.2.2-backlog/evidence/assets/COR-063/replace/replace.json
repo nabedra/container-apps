@@ -1,0 +1,574 @@
+{
+ "events": [
+  {
+   "event": "deployed ex1..ex5 generation 1",
+   "t": 0.1
+  },
+  {
+   "event": "generation 1 settled",
+   "load": "10.73 9.49 9.69 3/4603 3253113",
+   "old": {
+    "ex1": "ex1:0:316",
+    "ex2": "ex2:0:316",
+    "ex3": "ex3:0:316",
+    "ex4": "ex4:0:316",
+    "ex5": "ex5:0:316"
+   },
+   "t": 39.2
+  },
+  {
+   "event": "deployed generation 2",
+   "t": 39.3
+  },
+  {
+   "after_s": 0.0,
+   "app": "ex1",
+   "error": null,
+   "event": "change",
+   "message": null,
+   "pods": [
+    [
+     "ex1:0:316",
+     3,
+     "ready",
+     true
+    ],
+    [
+     "ex1:0:pending",
+     4,
+     "pending",
+     false
+    ]
+   ],
+   "read_ok": true,
+   "t": 42.0
+  },
+  {
+   "after_s": 2.7,
+   "app": "ex2",
+   "error": null,
+   "event": "change",
+   "message": null,
+   "pods": [
+    [
+     "ex2:0:316",
+     3,
+     "ready",
+     true
+    ],
+    [
+     "ex2:0:371",
+     4,
+     "starting",
+     false
+    ]
+   ],
+   "read_ok": true,
+   "t": 45.0
+  },
+  {
+   "after_s": 5.7,
+   "app": "ex3",
+   "error": null,
+   "event": "change",
+   "message": null,
+   "pods": [
+    [
+     "ex3:0:316",
+     3,
+     "ready",
+     true
+    ],
+    [
+     "ex3:0:371",
+     4,
+     "ready",
+     true
+    ]
+   ],
+   "read_ok": true,
+   "t": 51.3
+  },
+  {
+   "after_s": 12.0,
+   "app": "ex4",
+   "error": null,
+   "event": "change",
+   "message": null,
+   "pods": [
+    [
+     "ex4:0:316",
+     3,
+     "ready",
+     true
+    ],
+    [
+     "ex4:0:371",
+     4,
+     "failed",
+     false
+    ]
+   ],
+   "read_ok": true,
+   "t": 55.4
+  },
+  {
+   "after_s": 16.1,
+   "app": "ex5",
+   "error": null,
+   "event": "change",
+   "message": null,
+   "pods": [
+    [
+     "ex5:0:316",
+     3,
+     "ready",
+     true
+    ],
+    [
+     "ex5:0:371",
+     4,
+     "failed",
+     false
+    ]
+   ],
+   "read_ok": true,
+   "t": 59.9
+  },
+  {
+   "after_s": 22.6,
+   "app": "ex1",
+   "error": null,
+   "event": "change",
+   "message": null,
+   "pods": [
+    [
+     "ex1:0:316",
+     3,
+     "ready",
+     true
+    ],
+    [
+     "ex1:0:371",
+     4,
+     "ready",
+     true
+    ]
+   ],
+   "read_ok": true,
+   "t": 62.2
+  },
+  {
+   "after_s": 22.9,
+   "app": "ex2",
+   "error": null,
+   "event": "change",
+   "message": null,
+   "pods": [
+    [
+     "ex2:0:316",
+     3,
+     "ready",
+     true
+    ],
+    [
+     "ex2:0:371",
+     4,
+     "failed",
+     false
+    ]
+   ],
+   "read_ok": true,
+   "t": 62.2
+  },
+  {
+   "after_s": 22.9,
+   "app": "ex3",
+   "error": null,
+   "event": "change",
+   "message": null,
+   "pods": [
+    [
+     "ex3:0:316",
+     3,
+     "ready",
+     true
+    ],
+    [
+     "ex3:0:371",
+     4,
+     "failed",
+     false
+    ]
+   ],
+   "read_ok": true,
+   "t": 62.6
+  },
+  {
+   "after_s": 23.3,
+   "app": "ex4",
+   "error": null,
+   "event": "change",
+   "message": null,
+   "pods": [
+    [
+     "ex4:0:316",
+     3,
+     "ready",
+     true
+    ],
+    [
+     "ex4:0:371",
+     4,
+     "ready",
+     true
+    ]
+   ],
+   "read_ok": true,
+   "t": 62.6
+  },
+  {
+   "after_s": 26.1,
+   "app": "ex2",
+   "error": null,
+   "event": "change",
+   "message": null,
+   "pods": [
+    [
+     "ex2:0:316",
+     3,
+     "ready",
+     true
+    ],
+    [
+     "ex2:0:371",
+     4,
+     "ready",
+     true
+    ]
+   ],
+   "read_ok": true,
+   "t": 65.4
+  },
+  {
+   "after_s": 26.1,
+   "app": "ex3",
+   "error": null,
+   "event": "change",
+   "message": null,
+   "pods": [
+    [
+     "ex3:0:316",
+     3,
+     "ready",
+     true
+    ],
+    [
+     "ex3:0:371",
+     4,
+     "ready",
+     true
+    ]
+   ],
+   "read_ok": true,
+   "t": 65.5
+  },
+  {
+   "after_s": 26.2,
+   "app": "ex5",
+   "error": null,
+   "event": "change",
+   "message": null,
+   "pods": [
+    [
+     "ex5:0:316",
+     3,
+     "ready",
+     true
+    ],
+    [
+     "ex5:0:371",
+     4,
+     "ready",
+     true
+    ]
+   ],
+   "read_ok": true,
+   "t": 65.5
+  },
+  {
+   "after_s": 34.7,
+   "app": "ex2",
+   "error": null,
+   "event": "change",
+   "message": null,
+   "pods": [
+    [
+     "ex2:0:316",
+     3,
+     "draining",
+     false
+    ],
+    [
+     "ex2:0:371",
+     4,
+     "ready",
+     true
+    ]
+   ],
+   "read_ok": true,
+   "t": 74.1
+  },
+  {
+   "after_s": 36.9,
+   "app": "ex2",
+   "error": "NotFoundError",
+   "event": "change",
+   "message": "not_found: the container of pod ex2:0:316 is gone from machine 0000000000000003 (request req_6543f62dae594de3860d0fc5edc0ed13)",
+   "pods": [
+    [
+     "ex2:0:316",
+     3,
+     "draining",
+     false
+    ],
+    [
+     "ex2:0:371",
+     4,
+     "ready",
+     true
+    ]
+   ],
+   "read_ok": false,
+   "t": 76.2
+  },
+  {
+   "after_s": 36.9,
+   "app": "ex3",
+   "error": null,
+   "event": "change",
+   "message": null,
+   "pods": [
+    [
+     "ex3:0:316",
+     3,
+     "draining",
+     false
+    ],
+    [
+     "ex3:0:371",
+     4,
+     "ready",
+     true
+    ]
+   ],
+   "read_ok": true,
+   "t": 76.3
+  },
+  {
+   "after_s": 37.0,
+   "app": "ex4",
+   "error": null,
+   "event": "change",
+   "message": null,
+   "pods": [
+    [
+     "ex4:0:316",
+     3,
+     "draining",
+     false
+    ],
+    [
+     "ex4:0:371",
+     4,
+     "ready",
+     true
+    ]
+   ],
+   "read_ok": true,
+   "t": 76.4
+  },
+  {
+   "after_s": 39.1,
+   "app": "ex3",
+   "error": "NotFoundError",
+   "event": "change",
+   "message": "not_found: pod \"ex3:0:316\" is not a pod of app \"ex3\" (request req_9ce826edde05427aa8aff76094ef1784)",
+   "pods": [
+    [
+     "ex3:0:371",
+     4,
+     "ready",
+     true
+    ]
+   ],
+   "read_ok": false,
+   "t": 78.4
+  },
+  {
+   "after_s": 39.1,
+   "app": "ex4",
+   "error": "NotFoundError",
+   "event": "change",
+   "message": "not_found: pod \"ex4:0:316\" is not a pod of app \"ex4\" (request req_1fcd413b8fd145feaa4679ab527331d7)",
+   "pods": [
+    [
+     "ex4:0:371",
+     4,
+     "ready",
+     true
+    ]
+   ],
+   "read_ok": false,
+   "t": 78.4
+  },
+  {
+   "event": "removed ex1..ex5",
+   "t": 939.6
+  }
+ ],
+ "final_pods": {
+  "ex1": [
+   [
+    "ex1:0:316",
+    3,
+    "ready"
+   ],
+   [
+    "ex1:0:371",
+    4,
+    "ready"
+   ]
+  ],
+  "ex2": [
+   [
+    "ex2:0:371",
+    4,
+    "ready"
+   ]
+  ],
+  "ex3": [
+   [
+    "ex3:0:371",
+    4,
+    "ready"
+   ]
+  ],
+  "ex4": [
+   [
+    "ex4:0:371",
+    4,
+    "ready"
+   ]
+  ],
+  "ex5": [
+   [
+    "ex5:0:316",
+    3,
+    "ready"
+   ],
+   [
+    "ex5:0:371",
+    4,
+    "ready"
+   ]
+  ]
+ },
+ "full_read_while_draining": {
+  "ex1": {
+   "after_s": 0.0,
+   "lines": 65536,
+   "required_ok": true,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "stream_sha256": "82c5f193aa93731178f0e809afd666854e276970c99fa093939a98cbea5d447b"
+  },
+  "ex2": {
+   "after_s": 2.7,
+   "lines": 65536,
+   "required_ok": true,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "stream_sha256": "72258645e65d6d0755a6e4b21d1191431586b053e44a13107bf7286e92db7d57"
+  },
+  "ex3": {
+   "after_s": 5.7,
+   "lines": 65536,
+   "required_ok": true,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "stream_sha256": "9fd0347d73e42686c3d40afb451a98446dc5ae70746e72a64f1fea5a3b594c49"
+  },
+  "ex4": {
+   "after_s": 12.0,
+   "lines": 65536,
+   "required_ok": true,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "stream_sha256": "44641351253b9ff5d5d7ddbad04de2c509d9773a5d6b88ccbcfa59b038508974"
+  },
+  "ex5": {
+   "after_s": 16.1,
+   "lines": 65536,
+   "required_ok": true,
+   "runs_returned": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "stream_sha256": "fcd6f60e593494a5f50c9d0fcbc653eec736c691a2535b2b71cb99f608e91ab9"
+  }
+ },
+ "load": "13.12 11.34 9.81 1/4730 3805329",
+ "old": {
+  "ex1": "ex1:0:316",
+  "ex2": "ex2:0:316",
+  "ex3": "ex3:0:316",
+  "ex4": "ex4:0:316",
+  "ex5": "ex5:0:316"
+ },
+ "readable_for_s": {
+  "ex1": 898.1,
+  "ex2": 34.7,
+  "ex3": 36.9,
+  "ex4": 37.0,
+  "ex5": 898.1
+ },
+ "refused": {
+  "ex2": {
+   "after_s": 36.9,
+   "error": "NotFoundError",
+   "message": "not_found: the container of pod ex2:0:316 is gone from machine 0000000000000003 (request req_6543f62dae594de3860d0fc5edc0ed13)",
+   "ok": false
+  },
+  "ex3": {
+   "after_s": 39.1,
+   "error": "NotFoundError",
+   "message": "not_found: pod \"ex3:0:316\" is not a pod of app \"ex3\" (request req_9ce826edde05427aa8aff76094ef1784)",
+   "ok": false
+  },
+  "ex4": {
+   "after_s": 39.1,
+   "error": "NotFoundError",
+   "message": "not_found: pod \"ex4:0:316\" is not a pod of app \"ex4\" (request req_1fcd413b8fd145feaa4679ab527331d7)",
+   "ok": false
+  }
+ }
+}

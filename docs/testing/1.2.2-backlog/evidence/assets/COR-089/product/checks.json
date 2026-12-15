@@ -1,0 +1,1214 @@
+{
+ "checks": [
+  {
+   "name": "ephemeral/root: 2 pod(s) found",
+   "ok": true,
+   "detail": "2 containers"
+  },
+  {
+   "name": "ephemeral/root slot 0 on m1: exactly one mount, at /data, read-write",
+   "ok": true,
+   "detail": "[{\"destination\": \"/data\", \"rw\": true, \"source\": \"/var/lib/nca/volumes/_ephemeral/cor089-eph-roo/main-0.1.115/vol\", \"type\": \"bind\"}]"
+  },
+  {
+   "name": "ephemeral/root slot 0 on m1: the image holds /data/image-file",
+   "ok": true,
+   "detail": "image content at /data/image-file"
+  },
+  {
+   "name": "ephemeral/root slot 0 on m1: a host side was read",
+   "ok": true,
+   "detail": "['machine']"
+  },
+  {
+   "name": "ephemeral/root slot 0 on m1: /data/image-file is hidden (pod and host side)",
+   "ok": true,
+   "detail": "test -e rc 1, pod ls ['sub']"
+  },
+  {
+   "name": "ephemeral/root slot 0 on m1: /elsewhere of the image unchanged",
+   "ok": true,
+   "detail": "{\"mode\": \"644\", \"present\": true, \"sha\": \"cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96\", \"size\": 28, \"type\": \"f\", \"uid\": \"0\"}"
+  },
+  {
+   "name": "ephemeral/root slot 0 on m1: pod's /data lists exactly what the host side (machine) holds",
+   "ok": true,
+   "detail": "pod ['sub'], machine ['sub']"
+  },
+  {
+   "name": "ephemeral/root slot 0 on m1: docker diff has nothing at or below /data (before and after the operations)",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "ephemeral/root slot 0 on m1: docker diff outside /data unchanged by the writes and operations",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "ephemeral/root slot 0 on m1: the pod wrote without error",
+   "ok": true,
+   "detail": "write-done"
+  },
+  {
+   "name": "ephemeral/root slot 0 on m1: /data/sub/f read back in the pod byte for byte",
+   "ok": true,
+   "detail": "1048576 bytes, sha 4f158f707235"
+  },
+  {
+   "name": "ephemeral/root slot 0 on m1: sub/f appears on the host side (machine) byte for byte",
+   "ok": true,
+   "detail": "1048576 bytes, sha 4f158f707235"
+  },
+  {
+   "name": "ephemeral/root slot 0 on m1: random file equal in pod and on the host side (machine)",
+   "ok": true,
+   "detail": "1048576 bytes, sha 1122b0af5e31"
+  },
+  {
+   "name": "ephemeral/root slot 0 on m1: create succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 "
+  },
+  {
+   "name": "ephemeral/root slot 0 on m1: modify succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 "
+  },
+  {
+   "name": "ephemeral/root slot 0 on m1: append succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; machine size 1048585"
+  },
+  {
+   "name": "ephemeral/root slot 0 on m1: delete succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod created present=False; machine created present=False"
+  },
+  {
+   "name": "ephemeral/root slot 0 on m1: rename succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod old name present=False; machine old name present=False"
+  },
+  {
+   "name": "ephemeral/root slot 0 on m1: chmod succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod modes 640/750; machine modes 640/750"
+  },
+  {
+   "name": "ephemeral/root slot 0 on m1: does not see slot 1's files (one volume per pod)",
+   "ok": true,
+   "detail": "ops-1 present False, sub/f is this pod's own file True"
+  },
+  {
+   "name": "ephemeral/root slot 1 on m2: exactly one mount, at /data, read-write",
+   "ok": true,
+   "detail": "[{\"destination\": \"/data\", \"rw\": true, \"source\": \"/var/lib/nca/volumes/_ephemeral/cor089-eph-roo/main-1.1.115/vol\", \"type\": \"bind\"}]"
+  },
+  {
+   "name": "ephemeral/root slot 1 on m2: the image holds /data/image-file",
+   "ok": true,
+   "detail": "image content at /data/image-file"
+  },
+  {
+   "name": "ephemeral/root slot 1 on m2: a host side was read",
+   "ok": true,
+   "detail": "['machine']"
+  },
+  {
+   "name": "ephemeral/root slot 1 on m2: /data/image-file is hidden (pod and host side)",
+   "ok": true,
+   "detail": "test -e rc 1, pod ls ['sub']"
+  },
+  {
+   "name": "ephemeral/root slot 1 on m2: /elsewhere of the image unchanged",
+   "ok": true,
+   "detail": "{\"mode\": \"644\", \"present\": true, \"sha\": \"cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96\", \"size\": 28, \"type\": \"f\", \"uid\": \"0\"}"
+  },
+  {
+   "name": "ephemeral/root slot 1 on m2: pod's /data lists exactly what the host side (machine) holds",
+   "ok": true,
+   "detail": "pod ['sub'], machine ['sub']"
+  },
+  {
+   "name": "ephemeral/root slot 1 on m2: docker diff has nothing at or below /data (before and after the operations)",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "ephemeral/root slot 1 on m2: docker diff outside /data unchanged by the writes and operations",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "ephemeral/root slot 1 on m2: the pod wrote without error",
+   "ok": true,
+   "detail": "write-done"
+  },
+  {
+   "name": "ephemeral/root slot 1 on m2: /data/sub/f read back in the pod byte for byte",
+   "ok": true,
+   "detail": "1048576 bytes, sha 937fe2461010"
+  },
+  {
+   "name": "ephemeral/root slot 1 on m2: sub/f appears on the host side (machine) byte for byte",
+   "ok": true,
+   "detail": "1048576 bytes, sha 937fe2461010"
+  },
+  {
+   "name": "ephemeral/root slot 1 on m2: random file equal in pod and on the host side (machine)",
+   "ok": true,
+   "detail": "1048576 bytes, sha 204ae8ba012c"
+  },
+  {
+   "name": "ephemeral/root slot 1 on m2: create succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 "
+  },
+  {
+   "name": "ephemeral/root slot 1 on m2: modify succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 "
+  },
+  {
+   "name": "ephemeral/root slot 1 on m2: append succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; machine size 1048585"
+  },
+  {
+   "name": "ephemeral/root slot 1 on m2: delete succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod created present=False; machine created present=False"
+  },
+  {
+   "name": "ephemeral/root slot 1 on m2: rename succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod old name present=False; machine old name present=False"
+  },
+  {
+   "name": "ephemeral/root slot 1 on m2: chmod succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod modes 640/750; machine modes 640/750"
+  },
+  {
+   "name": "ephemeral/root slot 1 on m2: does not see slot 0's files (one volume per pod)",
+   "ok": true,
+   "detail": "ops-0 present False, sub/f is this pod's own file True"
+  },
+  {
+   "name": "ephemeral/root: the two pods have two different volume directories",
+   "ok": true,
+   "detail": "['/var/lib/nca/volumes/_ephemeral/cor089-eph-roo/main-0.1.115/vol', '/var/lib/nca/volumes/_ephemeral/cor089-eph-roo/main-1.1.115/vol']"
+  },
+  {
+   "name": "ephemeral/root: app removed, containers and volumes gone",
+   "ok": true,
+   "detail": "{\"containers_gone\": true, \"volumes_gone\": true}"
+  },
+  {
+   "name": "local/root: 2 pod(s) found",
+   "ok": true,
+   "detail": "2 containers"
+  },
+  {
+   "name": "local/root slot 0 on m1: exactly one mount, at /data, read-write",
+   "ok": true,
+   "detail": "[{\"destination\": \"/data\", \"rw\": true, \"source\": \"/var/lib/nca/volumes/cor089-loc-roo/vol/main/0.v-a8a5dd5ff777d585\", \"type\": \"bind\"}]"
+  },
+  {
+   "name": "local/root slot 0 on m1: the image holds /data/image-file",
+   "ok": true,
+   "detail": "image content at /data/image-file"
+  },
+  {
+   "name": "local/root slot 0 on m1: a host side was read",
+   "ok": true,
+   "detail": "['machine']"
+  },
+  {
+   "name": "local/root slot 0 on m1: /data/image-file is hidden (pod and host side)",
+   "ok": true,
+   "detail": "test -e rc 1, pod ls ['sub']"
+  },
+  {
+   "name": "local/root slot 0 on m1: /elsewhere of the image unchanged",
+   "ok": true,
+   "detail": "{\"mode\": \"644\", \"present\": true, \"sha\": \"cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96\", \"size\": 28, \"type\": \"f\", \"uid\": \"0\"}"
+  },
+  {
+   "name": "local/root slot 0 on m1: pod's /data lists exactly what the host side (machine) holds",
+   "ok": true,
+   "detail": "pod ['sub'], machine ['sub']"
+  },
+  {
+   "name": "local/root slot 0 on m1: docker diff has nothing at or below /data (before and after the operations)",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "local/root slot 0 on m1: docker diff outside /data unchanged by the writes and operations",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "local/root slot 0 on m1: the pod wrote without error",
+   "ok": true,
+   "detail": "write-done"
+  },
+  {
+   "name": "local/root slot 0 on m1: /data/sub/f read back in the pod byte for byte",
+   "ok": true,
+   "detail": "1048576 bytes, sha 4f158f707235"
+  },
+  {
+   "name": "local/root slot 0 on m1: sub/f appears on the host side (machine) byte for byte",
+   "ok": true,
+   "detail": "1048576 bytes, sha 4f158f707235"
+  },
+  {
+   "name": "local/root slot 0 on m1: random file equal in pod and on the host side (machine)",
+   "ok": true,
+   "detail": "1048576 bytes, sha 19256ab7b681"
+  },
+  {
+   "name": "local/root slot 0 on m1: create succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 "
+  },
+  {
+   "name": "local/root slot 0 on m1: modify succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 "
+  },
+  {
+   "name": "local/root slot 0 on m1: append succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; machine size 1048585"
+  },
+  {
+   "name": "local/root slot 0 on m1: delete succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod created present=False; machine created present=False"
+  },
+  {
+   "name": "local/root slot 0 on m1: rename succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod old name present=False; machine old name present=False"
+  },
+  {
+   "name": "local/root slot 0 on m1: chmod succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod modes 640/750; machine modes 640/750"
+  },
+  {
+   "name": "local/root slot 0 on m1: does not see slot 1's files (one volume per pod)",
+   "ok": true,
+   "detail": "ops-1 present False, sub/f is this pod's own file True"
+  },
+  {
+   "name": "local/root slot 1 on m2: exactly one mount, at /data, read-write",
+   "ok": true,
+   "detail": "[{\"destination\": \"/data\", \"rw\": true, \"source\": \"/var/lib/nca/volumes/cor089-loc-roo/vol/main/1.v-c856ab841aa5f8ce\", \"type\": \"bind\"}]"
+  },
+  {
+   "name": "local/root slot 1 on m2: the image holds /data/image-file",
+   "ok": true,
+   "detail": "image content at /data/image-file"
+  },
+  {
+   "name": "local/root slot 1 on m2: a host side was read",
+   "ok": true,
+   "detail": "['machine']"
+  },
+  {
+   "name": "local/root slot 1 on m2: /data/image-file is hidden (pod and host side)",
+   "ok": true,
+   "detail": "test -e rc 1, pod ls ['sub']"
+  },
+  {
+   "name": "local/root slot 1 on m2: /elsewhere of the image unchanged",
+   "ok": true,
+   "detail": "{\"mode\": \"644\", \"present\": true, \"sha\": \"cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96\", \"size\": 28, \"type\": \"f\", \"uid\": \"0\"}"
+  },
+  {
+   "name": "local/root slot 1 on m2: pod's /data lists exactly what the host side (machine) holds",
+   "ok": true,
+   "detail": "pod ['sub'], machine ['sub']"
+  },
+  {
+   "name": "local/root slot 1 on m2: docker diff has nothing at or below /data (before and after the operations)",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "local/root slot 1 on m2: docker diff outside /data unchanged by the writes and operations",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "local/root slot 1 on m2: the pod wrote without error",
+   "ok": true,
+   "detail": "write-done"
+  },
+  {
+   "name": "local/root slot 1 on m2: /data/sub/f read back in the pod byte for byte",
+   "ok": true,
+   "detail": "1048576 bytes, sha 937fe2461010"
+  },
+  {
+   "name": "local/root slot 1 on m2: sub/f appears on the host side (machine) byte for byte",
+   "ok": true,
+   "detail": "1048576 bytes, sha 937fe2461010"
+  },
+  {
+   "name": "local/root slot 1 on m2: random file equal in pod and on the host side (machine)",
+   "ok": true,
+   "detail": "1048576 bytes, sha 231fc0b8a016"
+  },
+  {
+   "name": "local/root slot 1 on m2: create succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 "
+  },
+  {
+   "name": "local/root slot 1 on m2: modify succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 "
+  },
+  {
+   "name": "local/root slot 1 on m2: append succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; machine size 1048585"
+  },
+  {
+   "name": "local/root slot 1 on m2: delete succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod created present=False; machine created present=False"
+  },
+  {
+   "name": "local/root slot 1 on m2: rename succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod old name present=False; machine old name present=False"
+  },
+  {
+   "name": "local/root slot 1 on m2: chmod succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod modes 640/750; machine modes 640/750"
+  },
+  {
+   "name": "local/root slot 1 on m2: does not see slot 0's files (one volume per pod)",
+   "ok": true,
+   "detail": "ops-0 present False, sub/f is this pod's own file True"
+  },
+  {
+   "name": "local/root: the two pods have two different volume directories",
+   "ok": true,
+   "detail": "['/var/lib/nca/volumes/cor089-loc-roo/vol/main/0.v-a8a5dd5ff777d585', '/var/lib/nca/volumes/cor089-loc-roo/vol/main/1.v-c856ab841aa5f8ce']"
+  },
+  {
+   "name": "local/root: app removed, containers and volumes gone",
+   "ok": true,
+   "detail": "{\"containers_gone\": true, \"volumes_gone\": true}"
+  },
+  {
+   "name": "persistent/root: 2 pod(s) found",
+   "ok": true,
+   "detail": "2 containers"
+  },
+  {
+   "name": "persistent/root slot 0 on m1: exactly one mount, at /data, read-write",
+   "ok": true,
+   "detail": "[{\"destination\": \"/data\", \"rw\": true, \"source\": \"/var/lib/nca/volumes/_mounts/v-2c16f1b0b9d750ce\", \"type\": \"bind\"}]"
+  },
+  {
+   "name": "persistent/root slot 0 on m1: the image holds /data/image-file",
+   "ok": true,
+   "detail": "image content at /data/image-file"
+  },
+  {
+   "name": "persistent/root slot 0 on m1: a host side was read",
+   "ok": true,
+   "detail": "['machine']"
+  },
+  {
+   "name": "persistent/root slot 0 on m1: /data/image-file is hidden (pod and host side)",
+   "ok": true,
+   "detail": "test -e rc 1, pod ls ['lost+found', 'sub']"
+  },
+  {
+   "name": "persistent/root slot 0 on m1: /elsewhere of the image unchanged",
+   "ok": true,
+   "detail": "{\"mode\": \"644\", \"present\": true, \"sha\": \"cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96\", \"size\": 28, \"type\": \"f\", \"uid\": \"0\"}"
+  },
+  {
+   "name": "persistent/root slot 0 on m1: pod's /data lists exactly what the host side (machine) holds",
+   "ok": true,
+   "detail": "pod ['lost+found', 'sub'], machine ['lost+found', 'sub']"
+  },
+  {
+   "name": "persistent/root slot 0 on m1: docker diff has nothing at or below /data (before and after the operations)",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "persistent/root slot 0 on m1: docker diff outside /data unchanged by the writes and operations",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "persistent/root slot 0 on m1: the pod wrote without error",
+   "ok": true,
+   "detail": "write-done"
+  },
+  {
+   "name": "persistent/root slot 0 on m1: /data/sub/f read back in the pod byte for byte",
+   "ok": true,
+   "detail": "1048576 bytes, sha 4f158f707235"
+  },
+  {
+   "name": "persistent/root slot 0 on m1: sub/f appears on the host side (machine) byte for byte",
+   "ok": true,
+   "detail": "1048576 bytes, sha 4f158f707235"
+  },
+  {
+   "name": "persistent/root slot 0 on m1: random file equal in pod and on the host side (machine)",
+   "ok": true,
+   "detail": "1048576 bytes, sha dbfc4cc31c98"
+  },
+  {
+   "name": "persistent/root slot 0 on m1: create succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 "
+  },
+  {
+   "name": "persistent/root slot 0 on m1: modify succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 "
+  },
+  {
+   "name": "persistent/root slot 0 on m1: append succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; machine size 1048585"
+  },
+  {
+   "name": "persistent/root slot 0 on m1: delete succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod created present=False; machine created present=False"
+  },
+  {
+   "name": "persistent/root slot 0 on m1: rename succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod old name present=False; machine old name present=False"
+  },
+  {
+   "name": "persistent/root slot 0 on m1: chmod succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod modes 640/750; machine modes 640/750"
+  },
+  {
+   "name": "persistent/root slot 0 on m1: does not see slot 1's files (one volume per pod)",
+   "ok": true,
+   "detail": "ops-1 present False, sub/f is this pod's own file True"
+  },
+  {
+   "name": "persistent/root slot 1 on m2: exactly one mount, at /data, read-write",
+   "ok": true,
+   "detail": "[{\"destination\": \"/data\", \"rw\": true, \"source\": \"/var/lib/nca/volumes/_mounts/v-2068ffd2d58691bf\", \"type\": \"bind\"}]"
+  },
+  {
+   "name": "persistent/root slot 1 on m2: the image holds /data/image-file",
+   "ok": true,
+   "detail": "image content at /data/image-file"
+  },
+  {
+   "name": "persistent/root slot 1 on m2: a host side was read",
+   "ok": true,
+   "detail": "['machine']"
+  },
+  {
+   "name": "persistent/root slot 1 on m2: /data/image-file is hidden (pod and host side)",
+   "ok": true,
+   "detail": "test -e rc 1, pod ls ['lost+found', 'sub']"
+  },
+  {
+   "name": "persistent/root slot 1 on m2: /elsewhere of the image unchanged",
+   "ok": true,
+   "detail": "{\"mode\": \"644\", \"present\": true, \"sha\": \"cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96\", \"size\": 28, \"type\": \"f\", \"uid\": \"0\"}"
+  },
+  {
+   "name": "persistent/root slot 1 on m2: pod's /data lists exactly what the host side (machine) holds",
+   "ok": true,
+   "detail": "pod ['lost+found', 'sub'], machine ['lost+found', 'sub']"
+  },
+  {
+   "name": "persistent/root slot 1 on m2: docker diff has nothing at or below /data (before and after the operations)",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "persistent/root slot 1 on m2: docker diff outside /data unchanged by the writes and operations",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "persistent/root slot 1 on m2: the pod wrote without error",
+   "ok": true,
+   "detail": "write-done"
+  },
+  {
+   "name": "persistent/root slot 1 on m2: /data/sub/f read back in the pod byte for byte",
+   "ok": true,
+   "detail": "1048576 bytes, sha 937fe2461010"
+  },
+  {
+   "name": "persistent/root slot 1 on m2: sub/f appears on the host side (machine) byte for byte",
+   "ok": true,
+   "detail": "1048576 bytes, sha 937fe2461010"
+  },
+  {
+   "name": "persistent/root slot 1 on m2: random file equal in pod and on the host side (machine)",
+   "ok": true,
+   "detail": "1048576 bytes, sha c53f63962c3b"
+  },
+  {
+   "name": "persistent/root slot 1 on m2: create succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 "
+  },
+  {
+   "name": "persistent/root slot 1 on m2: modify succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 "
+  },
+  {
+   "name": "persistent/root slot 1 on m2: append succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; machine size 1048585"
+  },
+  {
+   "name": "persistent/root slot 1 on m2: delete succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod created present=False; machine created present=False"
+  },
+  {
+   "name": "persistent/root slot 1 on m2: rename succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod old name present=False; machine old name present=False"
+  },
+  {
+   "name": "persistent/root slot 1 on m2: chmod succeeds and reaches the host side ['machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod modes 640/750; machine modes 640/750"
+  },
+  {
+   "name": "persistent/root slot 1 on m2: does not see slot 0's files (one volume per pod)",
+   "ok": true,
+   "detail": "ops-0 present False, sub/f is this pod's own file True"
+  },
+  {
+   "name": "persistent/root: the two pods have two different volume directories",
+   "ok": true,
+   "detail": "['/var/lib/nca/volumes/_mounts/v-2c16f1b0b9d750ce', '/var/lib/nca/volumes/_mounts/v-2068ffd2d58691bf']"
+  },
+  {
+   "name": "persistent/root: app removed, containers and volumes gone",
+   "ok": true,
+   "detail": "{\"containers_gone\": true, \"volumes_gone\": true}"
+  },
+  {
+   "name": "shared/root: 2 pod(s) found",
+   "ok": true,
+   "detail": "2 containers"
+  },
+  {
+   "name": "shared/root slot 0 on m1: exactly one mount, at /data, read-write",
+   "ok": true,
+   "detail": "[{\"destination\": \"/data\", \"rw\": true, \"source\": \"/var/lib/nca/volumes/_mounts/v-73e7e259feac927e\", \"type\": \"bind\"}]"
+  },
+  {
+   "name": "shared/root slot 0 on m1: the image holds /data/image-file",
+   "ok": true,
+   "detail": "image content at /data/image-file"
+  },
+  {
+   "name": "shared/root slot 0 on m1: a host side was read",
+   "ok": true,
+   "detail": "['export', 'machine']"
+  },
+  {
+   "name": "shared/root slot 0 on m1: /data/image-file is hidden (pod and host side)",
+   "ok": true,
+   "detail": "test -e rc 1, pod ls ['sub']"
+  },
+  {
+   "name": "shared/root slot 0 on m1: /elsewhere of the image unchanged",
+   "ok": true,
+   "detail": "{\"mode\": \"644\", \"present\": true, \"sha\": \"cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96\", \"size\": 28, \"type\": \"f\", \"uid\": \"0\"}"
+  },
+  {
+   "name": "shared/root slot 0 on m1: pod's /data lists exactly what the host side (export) holds",
+   "ok": true,
+   "detail": "pod ['sub'], export ['sub']"
+  },
+  {
+   "name": "shared/root slot 0 on m1: pod's /data lists exactly what the host side (machine) holds",
+   "ok": true,
+   "detail": "pod ['sub'], machine ['sub']"
+  },
+  {
+   "name": "shared/root slot 0 on m1: docker diff has nothing at or below /data (before and after the operations)",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "shared/root slot 0 on m1: docker diff outside /data unchanged by the writes and operations",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "shared/root slot 0 on m1: the pod wrote without error",
+   "ok": true,
+   "detail": "write-done"
+  },
+  {
+   "name": "shared/root slot 0 on m1: /data/sub/f read back in the pod byte for byte",
+   "ok": true,
+   "detail": "1048576 bytes, sha 4f158f707235"
+  },
+  {
+   "name": "shared/root slot 0 on m1: sub/f appears on the host side (export) byte for byte",
+   "ok": true,
+   "detail": "1048576 bytes, sha 4f158f707235"
+  },
+  {
+   "name": "shared/root slot 0 on m1: random file equal in pod and on the host side (export)",
+   "ok": true,
+   "detail": "1048576 bytes, sha 5ea8f74d0752"
+  },
+  {
+   "name": "shared/root slot 0 on m1: sub/f appears on the host side (machine) byte for byte",
+   "ok": true,
+   "detail": "1048576 bytes, sha 4f158f707235"
+  },
+  {
+   "name": "shared/root slot 0 on m1: random file equal in pod and on the host side (machine)",
+   "ok": true,
+   "detail": "1048576 bytes, sha 5ea8f74d0752"
+  },
+  {
+   "name": "shared/root slot 0 on m1: create succeeds and reaches the host side ['export', 'machine']",
+   "ok": true,
+   "detail": "rc 0 "
+  },
+  {
+   "name": "shared/root slot 0 on m1: modify succeeds and reaches the host side ['export', 'machine']",
+   "ok": true,
+   "detail": "rc 0 "
+  },
+  {
+   "name": "shared/root slot 0 on m1: append succeeds and reaches the host side ['export', 'machine']",
+   "ok": true,
+   "detail": "rc 0 ; export size 1048585; machine size 1048585"
+  },
+  {
+   "name": "shared/root slot 0 on m1: delete succeeds and reaches the host side ['export', 'machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod created present=False; export created present=False; machine created present=False"
+  },
+  {
+   "name": "shared/root slot 0 on m1: rename succeeds and reaches the host side ['export', 'machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod old name present=False; export old name present=False; machine old name present=False"
+  },
+  {
+   "name": "shared/root slot 0 on m1: chmod succeeds and reaches the host side ['export', 'machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod modes 640/750; export modes 640/750; machine modes 640/750"
+  },
+  {
+   "name": "shared/root slot 0 on m1: sees slot 1's sub/g and ops-1/renamed in the same volume",
+   "ok": true,
+   "detail": "f e2ff9328495d renamed {'mode': '640', 'present': True, 'sha': '352ba0d353cfab371075ce46e61ebd848e7148b2f3f0459e99200ce354e0a7fa', 'size': 10, 'type': 'f', 'uid': '0'}"
+  },
+  {
+   "name": "shared/root slot 1 on m2: exactly one mount, at /data, read-write",
+   "ok": true,
+   "detail": "[{\"destination\": \"/data\", \"rw\": true, \"source\": \"/var/lib/nca/volumes/_mounts/v-73e7e259feac927e\", \"type\": \"bind\"}]"
+  },
+  {
+   "name": "shared/root slot 1 on m2: the image holds /data/image-file",
+   "ok": true,
+   "detail": "image content at /data/image-file"
+  },
+  {
+   "name": "shared/root slot 1 on m2: a host side was read",
+   "ok": true,
+   "detail": "['export', 'machine']"
+  },
+  {
+   "name": "shared/root slot 1 on m2: /data/image-file is hidden (pod and host side)",
+   "ok": true,
+   "detail": "test -e rc 1, pod ls ['ops-0', 'sub']"
+  },
+  {
+   "name": "shared/root slot 1 on m2: /elsewhere of the image unchanged",
+   "ok": true,
+   "detail": "{\"mode\": \"644\", \"present\": true, \"sha\": \"cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96\", \"size\": 28, \"type\": \"f\", \"uid\": \"0\"}"
+  },
+  {
+   "name": "shared/root slot 1 on m2: pod's /data lists exactly what the host side (export) holds",
+   "ok": true,
+   "detail": "pod ['ops-0', 'sub'], export ['ops-0', 'sub']"
+  },
+  {
+   "name": "shared/root slot 1 on m2: pod's /data lists exactly what the host side (machine) holds",
+   "ok": true,
+   "detail": "pod ['ops-0', 'sub'], machine ['ops-0', 'sub']"
+  },
+  {
+   "name": "shared/root slot 1 on m2: docker diff has nothing at or below /data (before and after the operations)",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "shared/root slot 1 on m2: docker diff outside /data unchanged by the writes and operations",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "shared/root slot 1 on m2: the pod wrote without error",
+   "ok": true,
+   "detail": "write-done"
+  },
+  {
+   "name": "shared/root slot 1 on m2: /data/sub/g read back in the pod byte for byte",
+   "ok": true,
+   "detail": "1048576 bytes, sha 937fe2461010"
+  },
+  {
+   "name": "shared/root slot 1 on m2: sub/g appears on the host side (export) byte for byte",
+   "ok": true,
+   "detail": "1048576 bytes, sha 937fe2461010"
+  },
+  {
+   "name": "shared/root slot 1 on m2: random file equal in pod and on the host side (export)",
+   "ok": true,
+   "detail": "1048576 bytes, sha 75395a8d86fb"
+  },
+  {
+   "name": "shared/root slot 1 on m2: sub/g appears on the host side (machine) byte for byte",
+   "ok": true,
+   "detail": "1048576 bytes, sha 937fe2461010"
+  },
+  {
+   "name": "shared/root slot 1 on m2: random file equal in pod and on the host side (machine)",
+   "ok": true,
+   "detail": "1048576 bytes, sha 75395a8d86fb"
+  },
+  {
+   "name": "shared/root slot 1 on m2: create succeeds and reaches the host side ['export', 'machine']",
+   "ok": true,
+   "detail": "rc 0 "
+  },
+  {
+   "name": "shared/root slot 1 on m2: modify succeeds and reaches the host side ['export', 'machine']",
+   "ok": true,
+   "detail": "rc 0 "
+  },
+  {
+   "name": "shared/root slot 1 on m2: append succeeds and reaches the host side ['export', 'machine']",
+   "ok": true,
+   "detail": "rc 0 ; export size 1048585; machine size 1048585"
+  },
+  {
+   "name": "shared/root slot 1 on m2: delete succeeds and reaches the host side ['export', 'machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod created present=False; export created present=False; machine created present=False"
+  },
+  {
+   "name": "shared/root slot 1 on m2: rename succeeds and reaches the host side ['export', 'machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod old name present=False; export old name present=False; machine old name present=False"
+  },
+  {
+   "name": "shared/root slot 1 on m2: chmod succeeds and reaches the host side ['export', 'machine']",
+   "ok": true,
+   "detail": "rc 0 ; pod modes 640/750; export modes 640/750; machine modes 640/750"
+  },
+  {
+   "name": "shared/root slot 1 on m2: sees slot 0's sub/f and ops-0/renamed in the same volume",
+   "ok": true,
+   "detail": "f a811a4c364d9 renamed {'mode': '640', 'present': True, 'sha': '352ba0d353cfab371075ce46e61ebd848e7148b2f3f0459e99200ce354e0a7fa', 'size': 10, 'type': 'f', 'uid': '0'}"
+  },
+  {
+   "name": "shared/root: app removed, containers and volumes gone",
+   "ok": true,
+   "detail": "{\"containers_gone\": true, \"volumes_gone\": true}"
+  },
+  {
+   "name": "ephemeral/nonroot: 1 pod(s) found",
+   "ok": true,
+   "detail": "1 containers"
+  },
+  {
+   "name": "ephemeral/nonroot slot 0 on m1: exactly one mount, at /data, read-write",
+   "ok": true,
+   "detail": "[{\"destination\": \"/data\", \"rw\": true, \"source\": \"/var/lib/nca/volumes/_ephemeral/cor089-eph-non/main-0.1.233/vol\", \"type\": \"bind\"}]"
+  },
+  {
+   "name": "ephemeral/nonroot slot 0 on m1: the image holds /data/image-file",
+   "ok": true,
+   "detail": "image content at /data/image-file"
+  },
+  {
+   "name": "ephemeral/nonroot slot 0 on m1: a host side was read",
+   "ok": true,
+   "detail": "['machine']"
+  },
+  {
+   "name": "ephemeral/nonroot slot 0 on m1: /data/image-file is hidden (pod and host side)",
+   "ok": true,
+   "detail": "test -e rc 1, pod ls []"
+  },
+  {
+   "name": "ephemeral/nonroot slot 0 on m1: /elsewhere of the image unchanged",
+   "ok": true,
+   "detail": "{\"mode\": \"644\", \"present\": true, \"sha\": \"cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96\", \"size\": 28, \"type\": \"f\", \"uid\": \"0\"}"
+  },
+  {
+   "name": "ephemeral/nonroot slot 0 on m1: pod's /data lists exactly what the host side (machine) holds",
+   "ok": true,
+   "detail": "pod [], machine []"
+  },
+  {
+   "name": "ephemeral/nonroot slot 0 on m1: docker diff has nothing at or below /data (before and after the operations)",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "ephemeral/nonroot slot 0 on m1: docker diff outside /data unchanged by the writes and operations",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "ephemeral/nonroot: app removed, containers and volumes gone",
+   "ok": true,
+   "detail": "{\"containers_gone\": true, \"volumes_gone\": true}"
+  },
+  {
+   "name": "local/nonroot: 1 pod(s) found",
+   "ok": true,
+   "detail": "1 containers"
+  },
+  {
+   "name": "local/nonroot slot 0 on m1: exactly one mount, at /data, read-write",
+   "ok": true,
+   "detail": "[{\"destination\": \"/data\", \"rw\": true, \"source\": \"/var/lib/nca/volumes/cor089-loc-non/vol/main/0.v-af2bb7754699babf\", \"type\": \"bind\"}]"
+  },
+  {
+   "name": "local/nonroot slot 0 on m1: the image holds /data/image-file",
+   "ok": true,
+   "detail": "image content at /data/image-file"
+  },
+  {
+   "name": "local/nonroot slot 0 on m1: a host side was read",
+   "ok": true,
+   "detail": "['machine']"
+  },
+  {
+   "name": "local/nonroot slot 0 on m1: /data/image-file is hidden (pod and host side)",
+   "ok": true,
+   "detail": "test -e rc 1, pod ls []"
+  },
+  {
+   "name": "local/nonroot slot 0 on m1: /elsewhere of the image unchanged",
+   "ok": true,
+   "detail": "{\"mode\": \"644\", \"present\": true, \"sha\": \"cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96\", \"size\": 28, \"type\": \"f\", \"uid\": \"0\"}"
+  },
+  {
+   "name": "local/nonroot slot 0 on m1: pod's /data lists exactly what the host side (machine) holds",
+   "ok": true,
+   "detail": "pod [], machine []"
+  },
+  {
+   "name": "local/nonroot slot 0 on m1: docker diff has nothing at or below /data (before and after the operations)",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "local/nonroot slot 0 on m1: docker diff outside /data unchanged by the writes and operations",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "local/nonroot: app removed, containers and volumes gone",
+   "ok": true,
+   "detail": "{\"containers_gone\": true, \"volumes_gone\": true}"
+  },
+  {
+   "name": "persistent/nonroot: 1 pod(s) found",
+   "ok": true,
+   "detail": "1 containers"
+  },
+  {
+   "name": "persistent/nonroot slot 0 on m1: exactly one mount, at /data, read-write",
+   "ok": true,
+   "detail": "[{\"destination\": \"/data\", \"rw\": true, \"source\": \"/var/lib/nca/volumes/_mounts/v-b23376594e957d46\", \"type\": \"bind\"}]"
+  },
+  {
+   "name": "persistent/nonroot slot 0 on m1: the image holds /data/image-file",
+   "ok": true,
+   "detail": "image content at /data/image-file"
+  },
+  {
+   "name": "persistent/nonroot slot 0 on m1: a host side was read",
+   "ok": true,
+   "detail": "['machine']"
+  },
+  {
+   "name": "persistent/nonroot slot 0 on m1: /data/image-file is hidden (pod and host side)",
+   "ok": true,
+   "detail": "test -e rc 1, pod ls ['lost+found']"
+  },
+  {
+   "name": "persistent/nonroot slot 0 on m1: /elsewhere of the image unchanged",
+   "ok": true,
+   "detail": "{\"mode\": \"644\", \"present\": true, \"sha\": \"cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96\", \"size\": 28, \"type\": \"f\", \"uid\": \"0\"}"
+  },
+  {
+   "name": "persistent/nonroot slot 0 on m1: pod's /data lists exactly what the host side (machine) holds",
+   "ok": true,
+   "detail": "pod ['lost+found'], machine ['lost+found']"
+  },
+  {
+   "name": "persistent/nonroot slot 0 on m1: docker diff has nothing at or below /data (before and after the operations)",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "persistent/nonroot slot 0 on m1: docker diff outside /data unchanged by the writes and operations",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "persistent/nonroot: app removed, containers and volumes gone",
+   "ok": true,
+   "detail": "{\"containers_gone\": true, \"volumes_gone\": true}"
+  },
+  {
+   "name": "shared/nonroot: 1 pod(s) found",
+   "ok": true,
+   "detail": "1 containers"
+  },
+  {
+   "name": "shared/nonroot slot 0 on m1: exactly one mount, at /data, read-write",
+   "ok": true,
+   "detail": "[{\"destination\": \"/data\", \"rw\": true, \"source\": \"/var/lib/nca/volumes/_mounts/v-4f3baeb1f84387af\", \"type\": \"bind\"}]"
+  },
+  {
+   "name": "shared/nonroot slot 0 on m1: the image holds /data/image-file",
+   "ok": true,
+   "detail": "image content at /data/image-file"
+  },
+  {
+   "name": "shared/nonroot slot 0 on m1: a host side was read",
+   "ok": true,
+   "detail": "['export', 'machine']"
+  },
+  {
+   "name": "shared/nonroot slot 0 on m1: /data/image-file is hidden (pod and host side)",
+   "ok": true,
+   "detail": "test -e rc 1, pod ls []"
+  },
+  {
+   "name": "shared/nonroot slot 0 on m1: /elsewhere of the image unchanged",
+   "ok": true,
+   "detail": "{\"mode\": \"644\", \"present\": true, \"sha\": \"cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96\", \"size\": 28, \"type\": \"f\", \"uid\": \"0\"}"
+  },
+  {
+   "name": "shared/nonroot slot 0 on m1: pod's /data lists exactly what the host side (export) holds",
+   "ok": true,
+   "detail": "pod [], export []"
+  },
+  {
+   "name": "shared/nonroot slot 0 on m1: pod's /data lists exactly what the host side (machine) holds",
+   "ok": true,
+   "detail": "pod [], machine []"
+  },
+  {
+   "name": "shared/nonroot slot 0 on m1: docker diff has nothing at or below /data (before and after the operations)",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "shared/nonroot slot 0 on m1: docker diff outside /data unchanged by the writes and operations",
+   "ok": true,
+   "detail": "before [], after []"
+  },
+  {
+   "name": "shared/nonroot: app removed, containers and volumes gone",
+   "ok": true,
+   "detail": "{\"containers_gone\": true, \"volumes_gone\": true}"
+  }
+ ],
+ "nonroot": {
+  "ephemeral": {
+   "0": {
+    "id": "uid=1000 gid=1000 groups=1000",
+    "log": "mkdir: can't create directory '/data/sub': Permission denied\nwrite-failed",
+    "user": "1000:1000",
+    "data_dir_in_pod": {
+     "mode": "755",
+     "present": true,
+     "sha": "-",
+     "size": 4096,
+     "type": "d",
+     "uid": "0"
+    },
+    "host_dir": {
+     "mode": "755",
+     "present": true,
+     "sha": "-",
+     "size": 4096,
+     "type": "d",
+     "uid": "0"
+    },
+    "ops_rc": {
+     "append": 1,
+     "chmod": 1,
+     "create": 1,
+     "delete": 1,
+     "modify": 1,
+     "rename": 1
+    },
+    "ops_err": {
+     "append": "sh: can't create /data/sub/f: nonexistent directory",
+     "chmod": "chmod: /data/ops-0/renamed: No such file or directory",
+     "create": "mkdir: can't create directory '/data/ops-0': Permission denied",
+     "delete": "rm: can't remove '/data/ops-0/created': No such file or directory",
+     "rename": "mv: can't rename '/data/ops-0/c2': No such file or directory"
+    },
+    "host_listing_after": []
+   }
+  },
+  "local": {
+   "0": {
+    "id": "uid=1000 gid=1000 groups=1000",
+    "log": "mkdir: can't create directory '/data/sub': Permission denied\nwrite-failed",
+    "user": "1000:1000",
+    "data_dir_in_pod": {
+     "mode": "755",
+     "present": true,
+     "sha": "-",
+     "size": 4096,
+     "type": "d",
+     "uid": "0"
+    },
+    "host_dir": {
+     "mode": "755",
+     "present": true,
+     "sha": "-",
+     "size": 4096,
+     "type": "d",
+     "uid": "0"
+    },
+    "ops_rc": {
+     "append": 1,
+     "chmod": 1,
+     "create": 1,
+     "delete": 1,
+     "modify": 1,
+     "rename": 1
+    },
+    "ops_err": {
+     "append": "sh: can't create /data/sub/f: nonexistent directory",
+     "chmod": "chmod: /data/ops-0/renamed: No such file or directory",
+     "create": "mkdir: can't create directory '/data/ops-0': Permission denied",
+     "delete": "rm: can't remove '/data/ops-0/created': No such file or directory",
+     "rename": "mv: can't rename '/data/ops-0/c2': No such file or directory"
+    },
+    "host_listing_after": []
+   }
+  },
+  "persistent": {
+   "0": {
+    "id": "uid=1000 gid=1000 groups=1000",
+    "log": "mkdir: can't create directory '/data/sub': Permission denied\nwrite-failed",
+    "user": "1000:1000",
+    "data_dir_in_pod": {
+     "mode": "755",
+     "present": true,
+     "sha": "-",
+     "size": 1024,
+     "type": "d",
+     "uid": "0"
+    },
+    "host_dir": {
+     "mode": "755",
+     "present": true,
+     "sha": "-",
+     "size": 1024,
+     "type": "d",
+     "uid": "0"
+    },
+    "ops_rc": {
+     "append": 1,
+     "chmod": 1,
+     "create": 1,
+     "delete": 1,
+     "modify": 1,
+     "rename": 1
+    },
+    "ops_err": {
+     "append": "sh: can't create /data/sub/f: nonexistent directory",
+     "chmod": "chmod: /data/ops-0/renamed: No such file or directory",
+     "create": "mkdir: can't create directory '/data/ops-0': Permission denied",
+     "delete": "rm: can't remove '/data/ops-0/created': No such file or directory",
+     "rename": "mv: can't rename '/data/ops-0/c2': No such file or directory"
+    },
+    "host_listing_after": [
+     "lost+found"
+    ]
+   }
+  },
+  "shared": {
+   "0": {
+    "id": "uid=1000 gid=1000 groups=1000",
+    "log": "mkdir: can't create directory '/data/sub': Permission denied\nwrite-failed",
+    "user": "1000:1000",
+    "data_dir_in_pod": {
+     "mode": "755",
+     "present": true,
+     "sha": "-",
+     "size": 4096,
+     "type": "d",
+     "uid": "0"
+    },
+    "host_dir": {
+     "mode": "755",
+     "present": true,
+     "sha": "-",
+     "size": 4096,
+     "type": "d",
+     "uid": "0"
+    },
+    "ops_rc": {
+     "append": 1,
+     "chmod": 1,
+     "create": 1,
+     "delete": 1,
+     "modify": 1,
+     "rename": 1
+    },
+    "ops_err": {
+     "append": "sh: can't create /data/sub/f: nonexistent directory",
+     "chmod": "chmod: /data/ops-0/renamed: No such file or directory",
+     "create": "mkdir: can't create directory '/data/ops-0': Permission denied",
+     "delete": "rm: can't remove '/data/ops-0/created': No such file or directory",
+     "rename": "mv: can't rename '/data/ops-0/c2': No such file or directory"
+    },
+    "host_listing_after": []
+   }
+  }
+ }
+}

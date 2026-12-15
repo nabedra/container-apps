@@ -1,0 +1,3868 @@
+{
+ "mode": "product",
+ "bound_s": 32.0,
+ "interval_s": 1.0,
+ "reps": [
+  {
+   "case": "a",
+   "rep": 1,
+   "mode": "handle",
+   "name": "stray-a1",
+   "stray": "10ea3a22d0ff",
+   "stray_id": "10ea3a22d0fff30b43b81be7763451d68533696b39aeb164d13d1bc62527a4d9",
+   "tries": 3,
+   "elapsed_s": 0.835,
+   "within_bound": true,
+   "gone_from_docker_ps": true,
+   "forced": null,
+   "started_epoch": 1797359778.8338027,
+   "run_return_after_start_s": 0.021,
+   "watch_done_after_gone_s": 0.033,
+   "stray_labels": {
+    "nca.alloc": "svc/main/1",
+    "nca.allocated_at": "50",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "labels_exact": true,
+   "listed_container_before": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0,
+    "allocated_at": "51"
+   },
+   "listed_container_after": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0
+   },
+   "listed_same_container": true,
+   "stray_sorts_before_listed": true,
+   "pods_before_equal_after": true,
+   "pod_diff": [],
+   "containers_changed": [],
+   "containers_added": [],
+   "events": [
+    {
+     "epoch": 1797359778.6063054,
+     "action": "create",
+     "id": "10ea3a22d0fff30b43b81be7763451d68533696b39aeb164d13d1bc62527a4d9",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359778.840163,
+     "action": "start",
+     "id": "10ea3a22d0fff30b43b81be7763451d68533696b39aeb164d13d1bc62527a4d9",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359779.45171,
+     "action": "kill",
+     "id": "10ea3a22d0fff30b43b81be7763451d68533696b39aeb164d13d1bc62527a4d9",
+     "signal": "15",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359779.6007893,
+     "action": "stop",
+     "id": "10ea3a22d0fff30b43b81be7763451d68533696b39aeb164d13d1bc62527a4d9",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359779.6073349,
+     "action": "die",
+     "id": "10ea3a22d0fff30b43b81be7763451d68533696b39aeb164d13d1bc62527a4d9",
+     "signal": "",
+     "exit_code": "0"
+    },
+    {
+     "epoch": 1797359779.6165328,
+     "action": "destroy",
+     "id": "10ea3a22d0fff30b43b81be7763451d68533696b39aeb164d13d1bc62527a4d9",
+     "signal": "",
+     "exit_code": ""
+    }
+   ],
+   "samples": [],
+   "load_before": [
+    "8.53",
+    "7.69",
+    "9.28"
+   ],
+   "load_after": [
+    "9.05",
+    "7.81",
+    "9.31"
+   ],
+   "first_signal_after_start": "15",
+   "clean": true,
+   "discarded_attempts": []
+  },
+  {
+   "case": "a",
+   "rep": 2,
+   "mode": "handle",
+   "name": "stray-a2",
+   "stray": "95012cc13320",
+   "stray_id": "95012cc1332049993d082dc3ab5b00037115bd3b1d4a129891ce8c541d796553",
+   "tries": 2,
+   "elapsed_s": 0.798,
+   "within_bound": true,
+   "gone_from_docker_ps": true,
+   "forced": null,
+   "started_epoch": 1797359794.6474266,
+   "run_return_after_start_s": 0.032,
+   "watch_done_after_gone_s": 0.037,
+   "stray_labels": {
+    "nca.alloc": "svc/main/1",
+    "nca.allocated_at": "50",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "labels_exact": true,
+   "listed_container_before": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0,
+    "allocated_at": "51"
+   },
+   "listed_container_after": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0
+   },
+   "listed_same_container": true,
+   "stray_sorts_before_listed": true,
+   "pods_before_equal_after": true,
+   "pod_diff": [],
+   "containers_changed": [],
+   "containers_added": [],
+   "events": [
+    {
+     "epoch": 1797359794.3006158,
+     "action": "create",
+     "id": "95012cc1332049993d082dc3ab5b00037115bd3b1d4a129891ce8c541d796553",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359794.6653984,
+     "action": "start",
+     "id": "95012cc1332049993d082dc3ab5b00037115bd3b1d4a129891ce8c541d796553",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359795.0320275,
+     "action": "kill",
+     "id": "95012cc1332049993d082dc3ab5b00037115bd3b1d4a129891ce8c541d796553",
+     "signal": "15",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359795.2910347,
+     "action": "stop",
+     "id": "95012cc1332049993d082dc3ab5b00037115bd3b1d4a129891ce8c541d796553",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359795.3080146,
+     "action": "die",
+     "id": "95012cc1332049993d082dc3ab5b00037115bd3b1d4a129891ce8c541d796553",
+     "signal": "",
+     "exit_code": "0"
+    },
+    {
+     "epoch": 1797359795.320793,
+     "action": "destroy",
+     "id": "95012cc1332049993d082dc3ab5b00037115bd3b1d4a129891ce8c541d796553",
+     "signal": "",
+     "exit_code": ""
+    }
+   ],
+   "samples": [],
+   "load_before": [
+    "9.44",
+    "7.94",
+    "9.33"
+   ],
+   "load_after": [
+    "10.05",
+    "8.09",
+    "9.38"
+   ],
+   "first_signal_after_start": "15",
+   "clean": true,
+   "discarded_attempts": []
+  },
+  {
+   "case": "a",
+   "rep": 3,
+   "mode": "ignore",
+   "name": "stray-a3",
+   "stray": "0aae2a998b84",
+   "stray_id": "0aae2a998b8423d8b610d48d901604a6b70233322ce2b251ec551e7004439dd6",
+   "tries": 1,
+   "elapsed_s": 30.554,
+   "within_bound": true,
+   "gone_from_docker_ps": true,
+   "forced": null,
+   "started_epoch": 1797359809.12927,
+   "run_return_after_start_s": 0.04,
+   "watch_done_after_gone_s": 0.006,
+   "stray_labels": {
+    "nca.alloc": "svc/main/1",
+    "nca.allocated_at": "50",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "labels_exact": true,
+   "listed_container_before": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0,
+    "allocated_at": "51"
+   },
+   "listed_container_after": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0
+   },
+   "listed_same_container": true,
+   "stray_sorts_before_listed": true,
+   "pods_before_equal_after": true,
+   "pod_diff": [],
+   "containers_changed": [],
+   "containers_added": [],
+   "events": [
+    {
+     "epoch": 1797359808.7355917,
+     "action": "create",
+     "id": "0aae2a998b8423d8b610d48d901604a6b70233322ce2b251ec551e7004439dd6",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359809.1591463,
+     "action": "start",
+     "id": "0aae2a998b8423d8b610d48d901604a6b70233322ce2b251ec551e7004439dd6",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359809.4302518,
+     "action": "kill",
+     "id": "0aae2a998b8423d8b610d48d901604a6b70233322ce2b251ec551e7004439dd6",
+     "signal": "15",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359839.445687,
+     "action": "kill",
+     "id": "0aae2a998b8423d8b610d48d901604a6b70233322ce2b251ec551e7004439dd6",
+     "signal": "9",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359839.6331248,
+     "action": "stop",
+     "id": "0aae2a998b8423d8b610d48d901604a6b70233322ce2b251ec551e7004439dd6",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359839.6539006,
+     "action": "die",
+     "id": "0aae2a998b8423d8b610d48d901604a6b70233322ce2b251ec551e7004439dd6",
+     "signal": "",
+     "exit_code": "137"
+    },
+    {
+     "epoch": 1797359839.6677332,
+     "action": "destroy",
+     "id": "0aae2a998b8423d8b610d48d901604a6b70233322ce2b251ec551e7004439dd6",
+     "signal": "",
+     "exit_code": ""
+    }
+   ],
+   "samples": [
+    {
+     "age_s": 1.53,
+     "t": 1797359810.876,
+     "pods": [
+      {
+       "id": "cl:0:75",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.4"
+       ],
+       "created_at": "2026-12-15T18:35:43.659000+00:00"
+      },
+      {
+       "id": "svc:0:51",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:1:51",
+       "slot": 1,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:2:51",
+       "slot": 2,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:3:51",
+       "slot": 3,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:4:51",
+       "slot": 4,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:5:51",
+       "slot": 5,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:6:51",
+       "slot": 6,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:7:51",
+       "slot": 7,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      }
+     ],
+     "dns_svc": {
+      "rc": 0,
+      "addresses": [
+       "100.64.0.2",
+       "100.64.0.3",
+       "100.64.1.2",
+       "100.64.1.3",
+       "100.64.2.2",
+       "100.64.2.3",
+       "100.64.3.2",
+       "100.64.3.3"
+      ]
+     },
+     "route": {
+      "m1": {
+       "rc": 0,
+       "status": "200"
+      },
+      "m2": {
+       "rc": 0,
+       "status": "200"
+      }
+     },
+     "stray": {
+      "id": "0aae2a998b8423d8b610d48d901604a6b70233322ce2b251ec551e7004439dd6",
+      "name": "/stray-a3",
+      "status": "running",
+      "started_at": "2026-12-15T18:36:49.129269986Z",
+      "restarts": 0,
+      "alloc": "svc/main/1"
+     },
+     "m2_container_count": 5
+    },
+    {
+     "age_s": 15.04,
+     "t": 1797359824.342,
+     "pods": [
+      {
+       "id": "cl:0:75",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.4"
+       ],
+       "created_at": "2026-12-15T18:35:43.659000+00:00"
+      },
+      {
+       "id": "svc:0:51",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:1:51",
+       "slot": 1,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:2:51",
+       "slot": 2,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:3:51",
+       "slot": 3,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:4:51",
+       "slot": 4,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:5:51",
+       "slot": 5,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:6:51",
+       "slot": 6,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:7:51",
+       "slot": 7,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      }
+     ],
+     "dns_svc": {
+      "rc": 0,
+      "addresses": [
+       "100.64.0.2",
+       "100.64.0.3",
+       "100.64.1.2",
+       "100.64.1.3",
+       "100.64.2.2",
+       "100.64.2.3",
+       "100.64.3.2",
+       "100.64.3.3"
+      ]
+     },
+     "route": {
+      "m1": {
+       "rc": 0,
+       "status": "200"
+      },
+      "m2": {
+       "rc": 0,
+       "status": "200"
+      }
+     },
+     "stray": {
+      "id": "0aae2a998b8423d8b610d48d901604a6b70233322ce2b251ec551e7004439dd6",
+      "name": "/stray-a3",
+      "status": "running",
+      "started_at": "2026-12-15T18:36:49.129269986Z",
+      "restarts": 0,
+      "alloc": "svc/main/1"
+     },
+     "m2_container_count": 5
+    }
+   ],
+   "load_before": [
+    "10.98",
+    "8.35",
+    "9.45"
+   ],
+   "load_after": [
+    "10.86",
+    "8.64",
+    "9.50"
+   ],
+   "first_signal_after_start": "15",
+   "clean": true,
+   "discarded_attempts": []
+  },
+  {
+   "case": "a",
+   "rep": 4,
+   "mode": "handle",
+   "name": "stray-a4",
+   "stray": "13a6c4d5f59e",
+   "stray_id": "13a6c4d5f59eb112bb129f4f9b76238ecd645935efbc8979829c5012912a0c7e",
+   "tries": 3,
+   "elapsed_s": 0.635,
+   "within_bound": true,
+   "gone_from_docker_ps": true,
+   "forced": null,
+   "started_epoch": 1797359877.4206638,
+   "run_return_after_start_s": 0.031,
+   "watch_done_after_gone_s": 0.046,
+   "stray_labels": {
+    "nca.alloc": "svc/main/1",
+    "nca.allocated_at": "50",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "labels_exact": true,
+   "listed_container_before": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0,
+    "allocated_at": "51"
+   },
+   "listed_container_after": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0
+   },
+   "listed_same_container": true,
+   "stray_sorts_before_listed": true,
+   "pods_before_equal_after": true,
+   "pod_diff": [],
+   "containers_changed": [],
+   "containers_added": [],
+   "events": [
+    {
+     "epoch": 1797359877.0095859,
+     "action": "create",
+     "id": "13a6c4d5f59eb112bb129f4f9b76238ecd645935efbc8979829c5012912a0c7e",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359877.4280415,
+     "action": "start",
+     "id": "13a6c4d5f59eb112bb129f4f9b76238ecd645935efbc8979829c5012912a0c7e",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359877.8432086,
+     "action": "kill",
+     "id": "13a6c4d5f59eb112bb129f4f9b76238ecd645935efbc8979829c5012912a0c7e",
+     "signal": "15",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359878.0163527,
+     "action": "stop",
+     "id": "13a6c4d5f59eb112bb129f4f9b76238ecd645935efbc8979829c5012912a0c7e",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359878.0255308,
+     "action": "die",
+     "id": "13a6c4d5f59eb112bb129f4f9b76238ecd645935efbc8979829c5012912a0c7e",
+     "signal": "",
+     "exit_code": "0"
+    },
+    {
+     "epoch": 1797359878.0419931,
+     "action": "destroy",
+     "id": "13a6c4d5f59eb112bb129f4f9b76238ecd645935efbc8979829c5012912a0c7e",
+     "signal": "",
+     "exit_code": ""
+    }
+   ],
+   "samples": [],
+   "load_before": [
+    "10.66",
+    "8.80",
+    "9.53"
+   ],
+   "load_after": [
+    "10.08",
+    "8.74",
+    "9.50"
+   ],
+   "first_signal_after_start": "15",
+   "clean": true,
+   "discarded_attempts": [
+    {
+     "stray": "31bbdfcb85a3",
+     "tries": 3,
+     "elapsed_s": 0.815,
+     "started_epoch": 1797359865.6906593,
+     "events": [
+      {
+       "epoch": 1797359865.3407063,
+       "action": "create",
+       "id": "31bbdfcb85a34b147123d0ce8a3944b79a835148e7bb96a8bc10d074dd5efceb",
+       "signal": "",
+       "exit_code": ""
+      },
+      {
+       "epoch": 1797359865.7119975,
+       "action": "start",
+       "id": "31bbdfcb85a34b147123d0ce8a3944b79a835148e7bb96a8bc10d074dd5efceb",
+       "signal": "",
+       "exit_code": ""
+      },
+      {
+       "epoch": 1797359865.7299633,
+       "action": "kill",
+       "id": "31bbdfcb85a34b147123d0ce8a3944b79a835148e7bb96a8bc10d074dd5efceb",
+       "signal": "9",
+       "exit_code": ""
+      },
+      {
+       "epoch": 1797359866.2783647,
+       "action": "die",
+       "id": "31bbdfcb85a34b147123d0ce8a3944b79a835148e7bb96a8bc10d074dd5efceb",
+       "signal": "",
+       "exit_code": "137"
+      },
+      {
+       "epoch": 1797359866.4062994,
+       "action": "destroy",
+       "id": "31bbdfcb85a34b147123d0ce8a3944b79a835148e7bb96a8bc10d074dd5efceb",
+       "signal": "",
+       "exit_code": ""
+      }
+     ],
+     "first_signal_after_start": "9"
+    }
+   ]
+  },
+  {
+   "case": "a",
+   "rep": 5,
+   "mode": "ignore",
+   "name": "stray-a5",
+   "stray": "139b4051319d",
+   "stray_id": "139b4051319d5366fa82d380ecec312ce8678bf5cafdbe1637ad1c4892d7b387",
+   "tries": 2,
+   "elapsed_s": 31.025,
+   "within_bound": true,
+   "gone_from_docker_ps": true,
+   "forced": null,
+   "started_epoch": 1797359909.221413,
+   "run_return_after_start_s": 0.019,
+   "watch_done_after_gone_s": 0.009,
+   "stray_labels": {
+    "nca.alloc": "svc/main/1",
+    "nca.allocated_at": "50",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "labels_exact": true,
+   "listed_container_before": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0,
+    "allocated_at": "51"
+   },
+   "listed_container_after": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0
+   },
+   "listed_same_container": true,
+   "stray_sorts_before_listed": true,
+   "pods_before_equal_after": true,
+   "pod_diff": [],
+   "containers_changed": [],
+   "containers_added": [],
+   "events": [
+    {
+     "epoch": 1797359908.902443,
+     "action": "create",
+     "id": "139b4051319d5366fa82d380ecec312ce8678bf5cafdbe1637ad1c4892d7b387",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359909.2265627,
+     "action": "start",
+     "id": "139b4051319d5366fa82d380ecec312ce8678bf5cafdbe1637ad1c4892d7b387",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359909.700641,
+     "action": "kill",
+     "id": "139b4051319d5366fa82d380ecec312ce8678bf5cafdbe1637ad1c4892d7b387",
+     "signal": "15",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359939.719153,
+     "action": "kill",
+     "id": "139b4051319d5366fa82d380ecec312ce8678bf5cafdbe1637ad1c4892d7b387",
+     "signal": "9",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359940.1038616,
+     "action": "stop",
+     "id": "139b4051319d5366fa82d380ecec312ce8678bf5cafdbe1637ad1c4892d7b387",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359940.1277285,
+     "action": "die",
+     "id": "139b4051319d5366fa82d380ecec312ce8678bf5cafdbe1637ad1c4892d7b387",
+     "signal": "",
+     "exit_code": "137"
+    },
+    {
+     "epoch": 1797359940.1348474,
+     "action": "destroy",
+     "id": "139b4051319d5366fa82d380ecec312ce8678bf5cafdbe1637ad1c4892d7b387",
+     "signal": "",
+     "exit_code": ""
+    }
+   ],
+   "samples": [
+    {
+     "age_s": 1.51,
+     "t": 1797359910.938,
+     "pods": [
+      {
+       "id": "cl:0:75",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.4"
+       ],
+       "created_at": "2026-12-15T18:35:43.659000+00:00"
+      },
+      {
+       "id": "svc:0:51",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:1:51",
+       "slot": 1,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:2:51",
+       "slot": 2,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:3:51",
+       "slot": 3,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:4:51",
+       "slot": 4,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:5:51",
+       "slot": 5,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:6:51",
+       "slot": 6,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:7:51",
+       "slot": 7,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      }
+     ],
+     "dns_svc": {
+      "rc": 0,
+      "addresses": [
+       "100.64.0.2",
+       "100.64.0.3",
+       "100.64.1.2",
+       "100.64.1.3",
+       "100.64.2.2",
+       "100.64.2.3",
+       "100.64.3.2",
+       "100.64.3.3"
+      ]
+     },
+     "route": {
+      "m1": {
+       "rc": 0,
+       "status": "200"
+      },
+      "m2": {
+       "rc": 0,
+       "status": "200"
+      }
+     },
+     "stray": {
+      "id": "139b4051319d5366fa82d380ecec312ce8678bf5cafdbe1637ad1c4892d7b387",
+      "name": "/stray-a5",
+      "status": "running",
+      "started_at": "2026-12-15T18:38:29.221412818Z",
+      "restarts": 0,
+      "alloc": "svc/main/1"
+     },
+     "m2_container_count": 5
+    },
+    {
+     "age_s": 15.04,
+     "t": 1797359924.443,
+     "pods": [
+      {
+       "id": "cl:0:75",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.4"
+       ],
+       "created_at": "2026-12-15T18:35:43.659000+00:00"
+      },
+      {
+       "id": "svc:0:51",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:1:51",
+       "slot": 1,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:2:51",
+       "slot": 2,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:3:51",
+       "slot": 3,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:4:51",
+       "slot": 4,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:5:51",
+       "slot": 5,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:6:51",
+       "slot": 6,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:7:51",
+       "slot": 7,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      }
+     ],
+     "dns_svc": {
+      "rc": 0,
+      "addresses": [
+       "100.64.0.2",
+       "100.64.0.3",
+       "100.64.1.2",
+       "100.64.1.3",
+       "100.64.2.2",
+       "100.64.2.3",
+       "100.64.3.2",
+       "100.64.3.3"
+      ]
+     },
+     "route": {
+      "m1": {
+       "rc": 0,
+       "status": "200"
+      },
+      "m2": {
+       "rc": 0,
+       "status": "200"
+      }
+     },
+     "stray": {
+      "id": "139b4051319d5366fa82d380ecec312ce8678bf5cafdbe1637ad1c4892d7b387",
+      "name": "/stray-a5",
+      "status": "running",
+      "started_at": "2026-12-15T18:38:29.221412818Z",
+      "restarts": 0,
+      "alloc": "svc/main/1"
+     },
+     "m2_container_count": 5
+    }
+   ],
+   "load_before": [
+    "10.26",
+    "8.92",
+    "9.54"
+   ],
+   "load_after": [
+    "11.15",
+    "9.29",
+    "9.65"
+   ],
+   "first_signal_after_start": "15",
+   "clean": true,
+   "discarded_attempts": [
+    {
+     "stray": "29388f824433",
+     "tries": 1,
+     "elapsed_s": 4.799,
+     "started_epoch": 1797359893.0509868,
+     "events": [
+      {
+       "epoch": 1797359892.5249786,
+       "action": "create",
+       "id": "29388f8244332ea4ee3e1fa317655b21224194e297225f8fabc8df09ea75f8ca",
+       "signal": "",
+       "exit_code": ""
+      },
+      {
+       "epoch": 1797359893.2505455,
+       "action": "start",
+       "id": "29388f8244332ea4ee3e1fa317655b21224194e297225f8fabc8df09ea75f8ca",
+       "signal": "",
+       "exit_code": ""
+      },
+      {
+       "epoch": 1797359894.6415215,
+       "action": "kill",
+       "id": "29388f8244332ea4ee3e1fa317655b21224194e297225f8fabc8df09ea75f8ca",
+       "signal": "9",
+       "exit_code": ""
+      },
+      {
+       "epoch": 1797359897.7417855,
+       "action": "die",
+       "id": "29388f8244332ea4ee3e1fa317655b21224194e297225f8fabc8df09ea75f8ca",
+       "signal": "",
+       "exit_code": "137"
+      },
+      {
+       "epoch": 1797359897.77816,
+       "action": "destroy",
+       "id": "29388f8244332ea4ee3e1fa317655b21224194e297225f8fabc8df09ea75f8ca",
+       "signal": "",
+       "exit_code": ""
+      }
+     ],
+     "first_signal_after_start": "9"
+    }
+   ]
+  },
+  {
+   "case": "b",
+   "rep": 1,
+   "mode": "handle",
+   "name": "stray-b1",
+   "stray": "0cfb9e1860b9",
+   "stray_id": "0cfb9e1860b99d97230ca5f42543631ed9b4fb77db456760ad1faf6d96f67d06",
+   "tries": 1,
+   "elapsed_s": 0.889,
+   "within_bound": true,
+   "gone_from_docker_ps": true,
+   "forced": null,
+   "started_epoch": 1797359953.7556431,
+   "run_return_after_start_s": 0.036,
+   "watch_done_after_gone_s": 0.009,
+   "stray_labels": {
+    "nca.alloc": "gone/main/1",
+    "nca.allocated_at": "81",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "labels_exact": true,
+   "listed_container_before": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0,
+    "allocated_at": "51"
+   },
+   "listed_container_after": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0
+   },
+   "listed_same_container": true,
+   "stray_sorts_before_listed": true,
+   "pods_before_equal_after": true,
+   "pod_diff": [],
+   "containers_changed": [],
+   "containers_added": [],
+   "events": [
+    {
+     "epoch": 1797359953.3565369,
+     "action": "create",
+     "id": "0cfb9e1860b99d97230ca5f42543631ed9b4fb77db456760ad1faf6d96f67d06",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359953.770278,
+     "action": "start",
+     "id": "0cfb9e1860b99d97230ca5f42543631ed9b4fb77db456760ad1faf6d96f67d06",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359954.2522824,
+     "action": "kill",
+     "id": "0cfb9e1860b99d97230ca5f42543631ed9b4fb77db456760ad1faf6d96f67d06",
+     "signal": "15",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359954.4954786,
+     "action": "stop",
+     "id": "0cfb9e1860b99d97230ca5f42543631ed9b4fb77db456760ad1faf6d96f67d06",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359954.5123026,
+     "action": "die",
+     "id": "0cfb9e1860b99d97230ca5f42543631ed9b4fb77db456760ad1faf6d96f67d06",
+     "signal": "",
+     "exit_code": "0"
+    },
+    {
+     "epoch": 1797359954.5325558,
+     "action": "destroy",
+     "id": "0cfb9e1860b99d97230ca5f42543631ed9b4fb77db456760ad1faf6d96f67d06",
+     "signal": "",
+     "exit_code": ""
+    }
+   ],
+   "samples": [],
+   "load_before": [
+    "10.93",
+    "9.30",
+    "9.64"
+   ],
+   "load_after": [
+    "10.77",
+    "9.29",
+    "9.64"
+   ],
+   "first_signal_after_start": "15",
+   "clean": true,
+   "discarded_attempts": []
+  },
+  {
+   "case": "b",
+   "rep": 2,
+   "mode": "handle",
+   "name": "stray-b2",
+   "stray": "1f48565364f9",
+   "stray_id": "1f48565364f91efd97e8ef1b01210a28502867055d4b2b65fae407de97e505a1",
+   "tries": 1,
+   "elapsed_s": 0.691,
+   "within_bound": true,
+   "gone_from_docker_ps": true,
+   "forced": null,
+   "started_epoch": 1797359968.4308267,
+   "run_return_after_start_s": 0.031,
+   "watch_done_after_gone_s": 0.048,
+   "stray_labels": {
+    "nca.alloc": "gone/main/13",
+    "nca.allocated_at": "81",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "labels_exact": true,
+   "listed_container_before": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0,
+    "allocated_at": "51"
+   },
+   "listed_container_after": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0
+   },
+   "listed_same_container": true,
+   "stray_sorts_before_listed": true,
+   "pods_before_equal_after": true,
+   "pod_diff": [],
+   "containers_changed": [],
+   "containers_added": [],
+   "events": [
+    {
+     "epoch": 1797359968.0230136,
+     "action": "create",
+     "id": "1f48565364f91efd97e8ef1b01210a28502867055d4b2b65fae407de97e505a1",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359968.4394517,
+     "action": "start",
+     "id": "1f48565364f91efd97e8ef1b01210a28502867055d4b2b65fae407de97e505a1",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359968.642214,
+     "action": "kill",
+     "id": "1f48565364f91efd97e8ef1b01210a28502867055d4b2b65fae407de97e505a1",
+     "signal": "15",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359968.9755652,
+     "action": "stop",
+     "id": "1f48565364f91efd97e8ef1b01210a28502867055d4b2b65fae407de97e505a1",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359968.9920056,
+     "action": "die",
+     "id": "1f48565364f91efd97e8ef1b01210a28502867055d4b2b65fae407de97e505a1",
+     "signal": "",
+     "exit_code": "0"
+    },
+    {
+     "epoch": 1797359969.0152256,
+     "action": "destroy",
+     "id": "1f48565364f91efd97e8ef1b01210a28502867055d4b2b65fae407de97e505a1",
+     "signal": "",
+     "exit_code": ""
+    }
+   ],
+   "samples": [],
+   "load_before": [
+    "10.66",
+    "9.32",
+    "9.64"
+   ],
+   "load_after": [
+    "11.89",
+    "9.59",
+    "9.73"
+   ],
+   "first_signal_after_start": "15",
+   "clean": true,
+   "discarded_attempts": []
+  },
+  {
+   "case": "b",
+   "rep": 3,
+   "mode": "ignore",
+   "name": "stray-b3",
+   "stray": "115bf13650e3",
+   "stray_id": "115bf13650e379724b0ee4d9d9ad2bb1149f5b5f0dd087aec98e97cc849cce3e",
+   "tries": 1,
+   "elapsed_s": 33.659,
+   "within_bound": false,
+   "gone_from_docker_ps": true,
+   "forced": null,
+   "started_epoch": 1797359982.670663,
+   "run_return_after_start_s": 0.017,
+   "watch_done_after_gone_s": 0.008,
+   "stray_labels": {
+    "nca.alloc": "gone/main/17",
+    "nca.allocated_at": "81",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "labels_exact": true,
+   "listed_container_before": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0,
+    "allocated_at": "51"
+   },
+   "listed_container_after": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0
+   },
+   "listed_same_container": true,
+   "stray_sorts_before_listed": true,
+   "pods_before_equal_after": true,
+   "pod_diff": [],
+   "containers_changed": [],
+   "containers_added": [],
+   "events": [
+    {
+     "epoch": 1797359982.3061953,
+     "action": "create",
+     "id": "115bf13650e379724b0ee4d9d9ad2bb1149f5b5f0dd087aec98e97cc849cce3e",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359982.6759138,
+     "action": "start",
+     "id": "115bf13650e379724b0ee4d9d9ad2bb1149f5b5f0dd087aec98e97cc849cce3e",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797359983.108663,
+     "action": "kill",
+     "id": "115bf13650e379724b0ee4d9d9ad2bb1149f5b5f0dd087aec98e97cc849cce3e",
+     "signal": "15",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360014.2250426,
+     "action": "kill",
+     "id": "115bf13650e379724b0ee4d9d9ad2bb1149f5b5f0dd087aec98e97cc849cce3e",
+     "signal": "9",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360016.2350016,
+     "action": "stop",
+     "id": "115bf13650e379724b0ee4d9d9ad2bb1149f5b5f0dd087aec98e97cc849cce3e",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360016.275157,
+     "action": "die",
+     "id": "115bf13650e379724b0ee4d9d9ad2bb1149f5b5f0dd087aec98e97cc849cce3e",
+     "signal": "",
+     "exit_code": "137"
+    },
+    {
+     "epoch": 1797360016.311806,
+     "action": "destroy",
+     "id": "115bf13650e379724b0ee4d9d9ad2bb1149f5b5f0dd087aec98e97cc849cce3e",
+     "signal": "",
+     "exit_code": ""
+    }
+   ],
+   "samples": [
+    {
+     "age_s": 1.51,
+     "t": 1797359984.342,
+     "pods": [
+      {
+       "id": "cl:0:75",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.4"
+       ],
+       "created_at": "2026-12-15T18:35:43.659000+00:00"
+      },
+      {
+       "id": "svc:0:51",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:1:51",
+       "slot": 1,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:2:51",
+       "slot": 2,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:3:51",
+       "slot": 3,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:4:51",
+       "slot": 4,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:5:51",
+       "slot": 5,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:6:51",
+       "slot": 6,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:7:51",
+       "slot": 7,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      }
+     ],
+     "dns_svc": {
+      "rc": 0,
+      "addresses": [
+       "100.64.0.2",
+       "100.64.0.3",
+       "100.64.1.2",
+       "100.64.1.3",
+       "100.64.2.2",
+       "100.64.2.3",
+       "100.64.3.2",
+       "100.64.3.3"
+      ]
+     },
+     "route": {
+      "m1": {
+       "rc": 0,
+       "status": "200"
+      },
+      "m2": {
+       "rc": 0,
+       "status": "200"
+      }
+     },
+     "stray": {
+      "id": "115bf13650e379724b0ee4d9d9ad2bb1149f5b5f0dd087aec98e97cc849cce3e",
+      "name": "/stray-b3",
+      "status": "running",
+      "started_at": "2026-12-15T18:39:42.670663196Z",
+      "restarts": 0,
+      "alloc": "gone/main/17"
+     },
+     "m2_container_count": 5
+    },
+    {
+     "age_s": 15.03,
+     "t": 1797359997.906,
+     "pods": [
+      {
+       "id": "cl:0:75",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.4"
+       ],
+       "created_at": "2026-12-15T18:35:43.659000+00:00"
+      },
+      {
+       "id": "svc:0:51",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:1:51",
+       "slot": 1,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:2:51",
+       "slot": 2,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:3:51",
+       "slot": 3,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:4:51",
+       "slot": 4,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:5:51",
+       "slot": 5,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:6:51",
+       "slot": 6,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:7:51",
+       "slot": 7,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      }
+     ],
+     "dns_svc": {
+      "rc": 0,
+      "addresses": [
+       "100.64.0.2",
+       "100.64.0.3",
+       "100.64.1.2",
+       "100.64.1.3",
+       "100.64.2.2",
+       "100.64.2.3",
+       "100.64.3.2",
+       "100.64.3.3"
+      ]
+     },
+     "route": {
+      "m1": {
+       "rc": 0,
+       "status": "200"
+      },
+      "m2": {
+       "rc": 0,
+       "status": "200"
+      }
+     },
+     "stray": {
+      "id": "115bf13650e379724b0ee4d9d9ad2bb1149f5b5f0dd087aec98e97cc849cce3e",
+      "name": "/stray-b3",
+      "status": "running",
+      "started_at": "2026-12-15T18:39:42.670663196Z",
+      "restarts": 0,
+      "alloc": "gone/main/17"
+     },
+     "m2_container_count": 5
+    }
+   ],
+   "load_before": [
+    "11.06",
+    "9.49",
+    "9.70"
+   ],
+   "load_after": [
+    "17.17",
+    "11.14",
+    "10.24"
+   ],
+   "first_signal_after_start": "15",
+   "clean": true,
+   "discarded_attempts": []
+  },
+  {
+   "case": "b",
+   "rep": 4,
+   "mode": "handle",
+   "name": "stray-b4",
+   "stray": "287504937a99",
+   "stray_id": "287504937a99073cf292ec33e6ce41fd40d70a6da0e359721cb70817a30c3132",
+   "tries": 1,
+   "elapsed_s": 0.762,
+   "within_bound": true,
+   "gone_from_docker_ps": true,
+   "forced": null,
+   "started_epoch": 1797360030.0983872,
+   "run_return_after_start_s": 0.036,
+   "watch_done_after_gone_s": 0.035,
+   "stray_labels": {
+    "nca.alloc": "gone/main/21",
+    "nca.allocated_at": "81",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "labels_exact": true,
+   "listed_container_before": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0,
+    "allocated_at": "51"
+   },
+   "listed_container_after": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0
+   },
+   "listed_same_container": true,
+   "stray_sorts_before_listed": true,
+   "pods_before_equal_after": true,
+   "pod_diff": [],
+   "containers_changed": [],
+   "containers_added": [],
+   "events": [
+    {
+     "epoch": 1797360029.562294,
+     "action": "create",
+     "id": "287504937a99073cf292ec33e6ce41fd40d70a6da0e359721cb70817a30c3132",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360030.1184273,
+     "action": "start",
+     "id": "287504937a99073cf292ec33e6ce41fd40d70a6da0e359721cb70817a30c3132",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360030.5129871,
+     "action": "kill",
+     "id": "287504937a99073cf292ec33e6ce41fd40d70a6da0e359721cb70817a30c3132",
+     "signal": "15",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360030.7131383,
+     "action": "stop",
+     "id": "287504937a99073cf292ec33e6ce41fd40d70a6da0e359721cb70817a30c3132",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360030.722892,
+     "action": "die",
+     "id": "287504937a99073cf292ec33e6ce41fd40d70a6da0e359721cb70817a30c3132",
+     "signal": "",
+     "exit_code": "0"
+    },
+    {
+     "epoch": 1797360030.749335,
+     "action": "destroy",
+     "id": "287504937a99073cf292ec33e6ce41fd40d70a6da0e359721cb70817a30c3132",
+     "signal": "",
+     "exit_code": ""
+    }
+   ],
+   "samples": [],
+   "load_before": [
+    "15.95",
+    "10.99",
+    "10.19"
+   ],
+   "load_after": [
+    "15.61",
+    "11.09",
+    "10.23"
+   ],
+   "first_signal_after_start": "15",
+   "clean": true,
+   "discarded_attempts": []
+  },
+  {
+   "case": "b",
+   "rep": 5,
+   "mode": "ignore",
+   "name": "stray-b5",
+   "stray": "06dddf25df5e",
+   "stray_id": "06dddf25df5ef4fca53a9952bd071c4578538d48bd07c81c389b98496b7e370f",
+   "tries": 1,
+   "elapsed_s": 31.012,
+   "within_bound": true,
+   "gone_from_docker_ps": true,
+   "forced": null,
+   "started_epoch": 1797360044.579324,
+   "run_return_after_start_s": 0.02,
+   "watch_done_after_gone_s": 0.016,
+   "stray_labels": {
+    "nca.alloc": "gone/main/5",
+    "nca.allocated_at": "81",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "labels_exact": true,
+   "listed_container_before": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0,
+    "allocated_at": "51"
+   },
+   "listed_container_after": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0
+   },
+   "listed_same_container": true,
+   "stray_sorts_before_listed": true,
+   "pods_before_equal_after": true,
+   "pod_diff": [],
+   "containers_changed": [],
+   "containers_added": [],
+   "events": [
+    {
+     "epoch": 1797360044.2967188,
+     "action": "create",
+     "id": "06dddf25df5ef4fca53a9952bd071c4578538d48bd07c81c389b98496b7e370f",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360044.586113,
+     "action": "start",
+     "id": "06dddf25df5ef4fca53a9952bd071c4578538d48bd07c81c389b98496b7e370f",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360044.8163967,
+     "action": "kill",
+     "id": "06dddf25df5ef4fca53a9952bd071c4578538d48bd07c81c389b98496b7e370f",
+     "signal": "15",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360074.834294,
+     "action": "kill",
+     "id": "06dddf25df5ef4fca53a9952bd071c4578538d48bd07c81c389b98496b7e370f",
+     "signal": "9",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360075.431573,
+     "action": "stop",
+     "id": "06dddf25df5ef4fca53a9952bd071c4578538d48bd07c81c389b98496b7e370f",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360075.4424894,
+     "action": "die",
+     "id": "06dddf25df5ef4fca53a9952bd071c4578538d48bd07c81c389b98496b7e370f",
+     "signal": "",
+     "exit_code": "137"
+    },
+    {
+     "epoch": 1797360075.4799573,
+     "action": "destroy",
+     "id": "06dddf25df5ef4fca53a9952bd071c4578538d48bd07c81c389b98496b7e370f",
+     "signal": "",
+     "exit_code": ""
+    }
+   ],
+   "samples": [
+    {
+     "age_s": 1.52,
+     "t": 1797360046.288,
+     "pods": [
+      {
+       "id": "cl:0:75",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.4"
+       ],
+       "created_at": "2026-12-15T18:35:43.659000+00:00"
+      },
+      {
+       "id": "svc:0:51",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:1:51",
+       "slot": 1,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:2:51",
+       "slot": 2,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:3:51",
+       "slot": 3,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:4:51",
+       "slot": 4,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:5:51",
+       "slot": 5,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:6:51",
+       "slot": 6,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:7:51",
+       "slot": 7,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      }
+     ],
+     "dns_svc": {
+      "rc": 0,
+      "addresses": [
+       "100.64.0.2",
+       "100.64.0.3",
+       "100.64.1.2",
+       "100.64.1.3",
+       "100.64.2.2",
+       "100.64.2.3",
+       "100.64.3.2",
+       "100.64.3.3"
+      ]
+     },
+     "route": {
+      "m1": {
+       "rc": 0,
+       "status": "200"
+      },
+      "m2": {
+       "rc": 0,
+       "status": "200"
+      }
+     },
+     "stray": {
+      "id": "06dddf25df5ef4fca53a9952bd071c4578538d48bd07c81c389b98496b7e370f",
+      "name": "/stray-b5",
+      "status": "running",
+      "started_at": "2026-12-15T18:40:44.579324066Z",
+      "restarts": 0,
+      "alloc": "gone/main/5"
+     },
+     "m2_container_count": 5
+    },
+    {
+     "age_s": 15.04,
+     "t": 1797360059.792,
+     "pods": [
+      {
+       "id": "cl:0:75",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.4"
+       ],
+       "created_at": "2026-12-15T18:35:43.659000+00:00"
+      },
+      {
+       "id": "svc:0:51",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:1:51",
+       "slot": 1,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:2:51",
+       "slot": 2,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:3:51",
+       "slot": 3,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:4:51",
+       "slot": 4,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:5:51",
+       "slot": 5,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:6:51",
+       "slot": 6,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:7:51",
+       "slot": 7,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      }
+     ],
+     "dns_svc": {
+      "rc": 0,
+      "addresses": [
+       "100.64.0.2",
+       "100.64.0.3",
+       "100.64.1.2",
+       "100.64.1.3",
+       "100.64.2.2",
+       "100.64.2.3",
+       "100.64.3.2",
+       "100.64.3.3"
+      ]
+     },
+     "route": {
+      "m1": {
+       "rc": 0,
+       "status": "200"
+      },
+      "m2": {
+       "rc": 0,
+       "status": "200"
+      }
+     },
+     "stray": {
+      "id": "06dddf25df5ef4fca53a9952bd071c4578538d48bd07c81c389b98496b7e370f",
+      "name": "/stray-b5",
+      "status": "running",
+      "started_at": "2026-12-15T18:40:44.579324066Z",
+      "restarts": 0,
+      "alloc": "gone/main/5"
+     },
+     "m2_container_count": 5
+    }
+   ],
+   "load_before": [
+    "15.40",
+    "11.12",
+    "10.25"
+   ],
+   "load_after": [
+    "15.07",
+    "11.53",
+    "10.42"
+   ],
+   "first_signal_after_start": "15",
+   "clean": true,
+   "discarded_attempts": []
+  },
+  {
+   "case": "c",
+   "rep": 1,
+   "mode": "handle",
+   "name": "stray-c1",
+   "stray": "045f2cdac8f5",
+   "stray_id": "045f2cdac8f5fa71681ed664e0968e6a5f17ae3200a0e2a1402fba2943641f38",
+   "tries": 1,
+   "elapsed_s": 2.017,
+   "within_bound": true,
+   "gone_from_docker_ps": true,
+   "forced": null,
+   "started_epoch": 1797360092.1182265,
+   "run_return_after_start_s": 0.018,
+   "watch_done_after_gone_s": 0.439,
+   "stray_labels": {
+    "nca.alloc": "ghost1/main/0",
+    "nca.allocated_at": "51",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "labels_exact": true,
+   "listed_container_before": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0,
+    "allocated_at": "51"
+   },
+   "listed_container_after": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0
+   },
+   "listed_same_container": true,
+   "stray_sorts_before_listed": true,
+   "pods_before_equal_after": true,
+   "pod_diff": [],
+   "containers_changed": [],
+   "containers_added": [],
+   "events": [
+    {
+     "epoch": 1797360091.7760985,
+     "action": "create",
+     "id": "045f2cdac8f5fa71681ed664e0968e6a5f17ae3200a0e2a1402fba2943641f38",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360092.1250925,
+     "action": "start",
+     "id": "045f2cdac8f5fa71681ed664e0968e6a5f17ae3200a0e2a1402fba2943641f38",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360092.592386,
+     "action": "kill",
+     "id": "045f2cdac8f5fa71681ed664e0968e6a5f17ae3200a0e2a1402fba2943641f38",
+     "signal": "15",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360093.3938034,
+     "action": "stop",
+     "id": "045f2cdac8f5fa71681ed664e0968e6a5f17ae3200a0e2a1402fba2943641f38",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360093.4081502,
+     "action": "die",
+     "id": "045f2cdac8f5fa71681ed664e0968e6a5f17ae3200a0e2a1402fba2943641f38",
+     "signal": "",
+     "exit_code": "0"
+    },
+    {
+     "epoch": 1797360094.1240437,
+     "action": "destroy",
+     "id": "045f2cdac8f5fa71681ed664e0968e6a5f17ae3200a0e2a1402fba2943641f38",
+     "signal": "",
+     "exit_code": ""
+    }
+   ],
+   "samples": [
+    {
+     "age_s": 1.52,
+     "t": 1797360094.202,
+     "pods": [
+      {
+       "id": "cl:0:75",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.4"
+       ],
+       "created_at": "2026-12-15T18:35:43.659000+00:00"
+      },
+      {
+       "id": "svc:0:51",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:1:51",
+       "slot": 1,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:2:51",
+       "slot": 2,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:3:51",
+       "slot": 3,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:4:51",
+       "slot": 4,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:5:51",
+       "slot": 5,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:6:51",
+       "slot": 6,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:7:51",
+       "slot": 7,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      }
+     ],
+     "dns_svc": {
+      "rc": 0,
+      "addresses": [
+       "100.64.0.2",
+       "100.64.0.3",
+       "100.64.1.2",
+       "100.64.1.3",
+       "100.64.2.2",
+       "100.64.2.3",
+       "100.64.3.2",
+       "100.64.3.3"
+      ]
+     },
+     "route": {
+      "m1": {
+       "rc": 0,
+       "status": "200"
+      },
+      "m2": {
+       "rc": 0,
+       "status": "200"
+      }
+     },
+     "stray": {
+      "id": "045f2cdac8f5fa71681ed664e0968e6a5f17ae3200a0e2a1402fba2943641f38",
+      "name": "/stray-c1",
+      "status": "removing",
+      "started_at": "2026-12-15T18:41:32.118226576Z",
+      "restarts": 0,
+      "alloc": "ghost1/main/0"
+     },
+     "m2_container_count": 5
+    }
+   ],
+   "load_before": [
+    "15.08",
+    "11.64",
+    "10.47"
+   ],
+   "load_after": [
+    "13.89",
+    "11.51",
+    "10.44"
+   ],
+   "first_signal_after_start": "15",
+   "clean": true,
+   "discarded_attempts": []
+  },
+  {
+   "case": "c",
+   "rep": 2,
+   "mode": "handle",
+   "name": "stray-c2",
+   "stray": "97c612b2de25",
+   "stray_id": "97c612b2de255ed555a9878c854a2c1270dae2879b9ad6b86d8dbf0c0e61e3b0",
+   "tries": 1,
+   "elapsed_s": 1.09,
+   "within_bound": true,
+   "gone_from_docker_ps": true,
+   "forced": null,
+   "started_epoch": 1797360117.8199594,
+   "run_return_after_start_s": 0.024,
+   "watch_done_after_gone_s": 0.036,
+   "stray_labels": {
+    "nca.alloc": "ghost2/main/0",
+    "nca.allocated_at": "51",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "labels_exact": true,
+   "listed_container_before": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0,
+    "allocated_at": "51"
+   },
+   "listed_container_after": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0
+   },
+   "listed_same_container": true,
+   "stray_sorts_before_listed": true,
+   "pods_before_equal_after": true,
+   "pod_diff": [],
+   "containers_changed": [],
+   "containers_added": [],
+   "events": [
+    {
+     "epoch": 1797360117.5870607,
+     "action": "create",
+     "id": "97c612b2de255ed555a9878c854a2c1270dae2879b9ad6b86d8dbf0c0e61e3b0",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360117.829417,
+     "action": "start",
+     "id": "97c612b2de255ed555a9878c854a2c1270dae2879b9ad6b86d8dbf0c0e61e3b0",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360118.5976245,
+     "action": "kill",
+     "id": "97c612b2de255ed555a9878c854a2c1270dae2879b9ad6b86d8dbf0c0e61e3b0",
+     "signal": "15",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360118.785744,
+     "action": "stop",
+     "id": "97c612b2de255ed555a9878c854a2c1270dae2879b9ad6b86d8dbf0c0e61e3b0",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360118.7933626,
+     "action": "die",
+     "id": "97c612b2de255ed555a9878c854a2c1270dae2879b9ad6b86d8dbf0c0e61e3b0",
+     "signal": "",
+     "exit_code": "0"
+    },
+    {
+     "epoch": 1797360118.7998903,
+     "action": "destroy",
+     "id": "97c612b2de255ed555a9878c854a2c1270dae2879b9ad6b86d8dbf0c0e61e3b0",
+     "signal": "",
+     "exit_code": ""
+    }
+   ],
+   "samples": [],
+   "load_before": [
+    "11.91",
+    "11.19",
+    "10.35"
+   ],
+   "load_after": [
+    "10.96",
+    "11.00",
+    "10.30"
+   ],
+   "first_signal_after_start": "15",
+   "clean": true,
+   "discarded_attempts": [
+    {
+     "stray": "a47ef463c679",
+     "tries": 1,
+     "elapsed_s": 0.358,
+     "started_epoch": 1797360108.198457,
+     "events": [
+      {
+       "epoch": 1797360107.7806022,
+       "action": "create",
+       "id": "a47ef463c679169bf4172d105b8e6925e7d7635c6149a4a7116e80f73ca08db6",
+       "signal": "",
+       "exit_code": ""
+      },
+      {
+       "epoch": 1797360108.2156687,
+       "action": "start",
+       "id": "a47ef463c679169bf4172d105b8e6925e7d7635c6149a4a7116e80f73ca08db6",
+       "signal": "",
+       "exit_code": ""
+      },
+      {
+       "epoch": 1797360108.2474997,
+       "action": "kill",
+       "id": "a47ef463c679169bf4172d105b8e6925e7d7635c6149a4a7116e80f73ca08db6",
+       "signal": "9",
+       "exit_code": ""
+      },
+      {
+       "epoch": 1797360108.515475,
+       "action": "die",
+       "id": "a47ef463c679169bf4172d105b8e6925e7d7635c6149a4a7116e80f73ca08db6",
+       "signal": "",
+       "exit_code": "137"
+      },
+      {
+       "epoch": 1797360108.5374796,
+       "action": "destroy",
+       "id": "a47ef463c679169bf4172d105b8e6925e7d7635c6149a4a7116e80f73ca08db6",
+       "signal": "",
+       "exit_code": ""
+      }
+     ],
+     "first_signal_after_start": "9"
+    }
+   ]
+  },
+  {
+   "case": "c",
+   "rep": 3,
+   "mode": "ignore",
+   "name": "stray-c3",
+   "stray": "2c0f1353dcd7",
+   "stray_id": "2c0f1353dcd7f9273b38652a136cb9d43ba2c9dcd873905efb4550eaf7393d29",
+   "tries": 1,
+   "elapsed_s": 31.655,
+   "within_bound": true,
+   "gone_from_docker_ps": true,
+   "forced": null,
+   "started_epoch": 1797360132.1291695,
+   "run_return_after_start_s": 0.026,
+   "watch_done_after_gone_s": 0.005,
+   "stray_labels": {
+    "nca.alloc": "ghost3/main/0",
+    "nca.allocated_at": "51",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "labels_exact": true,
+   "listed_container_before": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0,
+    "allocated_at": "51"
+   },
+   "listed_container_after": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0
+   },
+   "listed_same_container": true,
+   "stray_sorts_before_listed": true,
+   "pods_before_equal_after": true,
+   "pod_diff": [],
+   "containers_changed": [],
+   "containers_added": [],
+   "events": [
+    {
+     "epoch": 1797360131.8476954,
+     "action": "create",
+     "id": "2c0f1353dcd7f9273b38652a136cb9d43ba2c9dcd873905efb4550eaf7393d29",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360132.1339588,
+     "action": "start",
+     "id": "2c0f1353dcd7f9273b38652a136cb9d43ba2c9dcd873905efb4550eaf7393d29",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360132.8669715,
+     "action": "kill",
+     "id": "2c0f1353dcd7f9273b38652a136cb9d43ba2c9dcd873905efb4550eaf7393d29",
+     "signal": "15",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360162.8819506,
+     "action": "kill",
+     "id": "2c0f1353dcd7f9273b38652a136cb9d43ba2c9dcd873905efb4550eaf7393d29",
+     "signal": "9",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360163.6401572,
+     "action": "stop",
+     "id": "2c0f1353dcd7f9273b38652a136cb9d43ba2c9dcd873905efb4550eaf7393d29",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360163.6690767,
+     "action": "die",
+     "id": "2c0f1353dcd7f9273b38652a136cb9d43ba2c9dcd873905efb4550eaf7393d29",
+     "signal": "",
+     "exit_code": "137"
+    },
+    {
+     "epoch": 1797360163.6823475,
+     "action": "destroy",
+     "id": "2c0f1353dcd7f9273b38652a136cb9d43ba2c9dcd873905efb4550eaf7393d29",
+     "signal": "",
+     "exit_code": ""
+    }
+   ],
+   "samples": [
+    {
+     "age_s": 1.52,
+     "t": 1797360133.805,
+     "pods": [
+      {
+       "id": "cl:0:75",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.4"
+       ],
+       "created_at": "2026-12-15T18:35:43.659000+00:00"
+      },
+      {
+       "id": "svc:0:51",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:1:51",
+       "slot": 1,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:2:51",
+       "slot": 2,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:3:51",
+       "slot": 3,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:4:51",
+       "slot": 4,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:5:51",
+       "slot": 5,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:6:51",
+       "slot": 6,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:7:51",
+       "slot": 7,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      }
+     ],
+     "dns_svc": {
+      "rc": 0,
+      "addresses": [
+       "100.64.0.2",
+       "100.64.0.3",
+       "100.64.1.2",
+       "100.64.1.3",
+       "100.64.2.2",
+       "100.64.2.3",
+       "100.64.3.2",
+       "100.64.3.3"
+      ]
+     },
+     "route": {
+      "m1": {
+       "rc": 0,
+       "status": "200"
+      },
+      "m2": {
+       "rc": 0,
+       "status": "200"
+      }
+     },
+     "stray": {
+      "id": "2c0f1353dcd7f9273b38652a136cb9d43ba2c9dcd873905efb4550eaf7393d29",
+      "name": "/stray-c3",
+      "status": "running",
+      "started_at": "2026-12-15T18:42:12.129169449Z",
+      "restarts": 0,
+      "alloc": "ghost3/main/0"
+     },
+     "m2_container_count": 5
+    },
+    {
+     "age_s": 15.01,
+     "t": 1797360147.292,
+     "pods": [
+      {
+       "id": "cl:0:75",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.4"
+       ],
+       "created_at": "2026-12-15T18:35:43.659000+00:00"
+      },
+      {
+       "id": "svc:0:51",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:1:51",
+       "slot": 1,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:2:51",
+       "slot": 2,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:3:51",
+       "slot": 3,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:4:51",
+       "slot": 4,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:5:51",
+       "slot": 5,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:6:51",
+       "slot": 6,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:7:51",
+       "slot": 7,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      }
+     ],
+     "dns_svc": {
+      "rc": 0,
+      "addresses": [
+       "100.64.0.2",
+       "100.64.0.3",
+       "100.64.1.2",
+       "100.64.1.3",
+       "100.64.2.2",
+       "100.64.2.3",
+       "100.64.3.2",
+       "100.64.3.3"
+      ]
+     },
+     "route": {
+      "m1": {
+       "rc": 0,
+       "status": "200"
+      },
+      "m2": {
+       "rc": 0,
+       "status": "200"
+      }
+     },
+     "stray": {
+      "id": "2c0f1353dcd7f9273b38652a136cb9d43ba2c9dcd873905efb4550eaf7393d29",
+      "name": "/stray-c3",
+      "status": "running",
+      "started_at": "2026-12-15T18:42:12.129169449Z",
+      "restarts": 0,
+      "alloc": "ghost3/main/0"
+     },
+     "m2_container_count": 5
+    }
+   ],
+   "load_before": [
+    "9.88",
+    "10.77",
+    "10.23"
+   ],
+   "load_after": [
+    "7.65",
+    "10.09",
+    "10.02"
+   ],
+   "first_signal_after_start": "15",
+   "clean": true,
+   "discarded_attempts": []
+  },
+  {
+   "case": "c",
+   "rep": 4,
+   "mode": "handle",
+   "name": "stray-c4",
+   "stray": "fcc1826bcfc3",
+   "stray_id": "fcc1826bcfc30336f28ce743ee5f323f0a4777d6b4a6aa9421b36fa91756caba",
+   "tries": 1,
+   "elapsed_s": 0.944,
+   "within_bound": true,
+   "gone_from_docker_ps": true,
+   "forced": null,
+   "started_epoch": 1797360187.6178532,
+   "run_return_after_start_s": 0.021,
+   "watch_done_after_gone_s": 0.014,
+   "stray_labels": {
+    "nca.alloc": "ghost4/main/0",
+    "nca.allocated_at": "51",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "labels_exact": true,
+   "listed_container_before": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0,
+    "allocated_at": "51"
+   },
+   "listed_container_after": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0
+   },
+   "listed_same_container": true,
+   "stray_sorts_before_listed": false,
+   "pods_before_equal_after": true,
+   "pod_diff": [],
+   "containers_changed": [],
+   "containers_added": [],
+   "events": [
+    {
+     "epoch": 1797360187.2898073,
+     "action": "create",
+     "id": "fcc1826bcfc30336f28ce743ee5f323f0a4777d6b4a6aa9421b36fa91756caba",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360187.6233523,
+     "action": "start",
+     "id": "fcc1826bcfc30336f28ce743ee5f323f0a4777d6b4a6aa9421b36fa91756caba",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360188.2906852,
+     "action": "kill",
+     "id": "fcc1826bcfc30336f28ce743ee5f323f0a4777d6b4a6aa9421b36fa91756caba",
+     "signal": "15",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360188.481626,
+     "action": "stop",
+     "id": "fcc1826bcfc30336f28ce743ee5f323f0a4777d6b4a6aa9421b36fa91756caba",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360188.4871747,
+     "action": "die",
+     "id": "fcc1826bcfc30336f28ce743ee5f323f0a4777d6b4a6aa9421b36fa91756caba",
+     "signal": "",
+     "exit_code": "0"
+    },
+    {
+     "epoch": 1797360188.494,
+     "action": "destroy",
+     "id": "fcc1826bcfc30336f28ce743ee5f323f0a4777d6b4a6aa9421b36fa91756caba",
+     "signal": "",
+     "exit_code": ""
+    }
+   ],
+   "samples": [],
+   "load_before": [
+    "7.72",
+    "9.94",
+    "9.97"
+   ],
+   "load_after": [
+    "8.63",
+    "10.09",
+    "10.02"
+   ],
+   "first_signal_after_start": "15",
+   "clean": true,
+   "discarded_attempts": [
+    {
+     "stray": "427a4bbfc949",
+     "tries": 1,
+     "elapsed_s": 0.385,
+     "started_epoch": 1797360177.8656921,
+     "events": [
+      {
+       "epoch": 1797360177.6012208,
+       "action": "create",
+       "id": "427a4bbfc949c667ee19c7c4d1b1f22bdd65e4489baec534f85dc15fc46ccfda",
+       "signal": "",
+       "exit_code": ""
+      },
+      {
+       "epoch": 1797360177.8754628,
+       "action": "start",
+       "id": "427a4bbfc949c667ee19c7c4d1b1f22bdd65e4489baec534f85dc15fc46ccfda",
+       "signal": "",
+       "exit_code": ""
+      },
+      {
+       "epoch": 1797360177.8951676,
+       "action": "kill",
+       "id": "427a4bbfc949c667ee19c7c4d1b1f22bdd65e4489baec534f85dc15fc46ccfda",
+       "signal": "9",
+       "exit_code": ""
+      },
+      {
+       "epoch": 1797360178.22881,
+       "action": "die",
+       "id": "427a4bbfc949c667ee19c7c4d1b1f22bdd65e4489baec534f85dc15fc46ccfda",
+       "signal": "",
+       "exit_code": "137"
+      },
+      {
+       "epoch": 1797360178.242091,
+       "action": "destroy",
+       "id": "427a4bbfc949c667ee19c7c4d1b1f22bdd65e4489baec534f85dc15fc46ccfda",
+       "signal": "",
+       "exit_code": ""
+      }
+     ],
+     "first_signal_after_start": "9"
+    }
+   ]
+  },
+  {
+   "case": "c",
+   "rep": 5,
+   "mode": "ignore",
+   "name": "stray-c5",
+   "stray": "95000b851df4",
+   "stray_id": "95000b851df45e9259619f8efb92eda0f5a7e143c15f34d131aff8329ccacb6e",
+   "tries": 1,
+   "elapsed_s": 30.929,
+   "within_bound": true,
+   "gone_from_docker_ps": true,
+   "forced": null,
+   "started_epoch": 1797360202.1680765,
+   "run_return_after_start_s": 0.177,
+   "watch_done_after_gone_s": 0.012,
+   "stray_labels": {
+    "nca.alloc": "ghost5/main/0",
+    "nca.allocated_at": "51",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "labels_exact": true,
+   "listed_container_before": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0,
+    "allocated_at": "51"
+   },
+   "listed_container_after": {
+    "id": "af217736a91c",
+    "started_at": "2026-12-15T18:35:41.73245512Z",
+    "restarts": 0
+   },
+   "listed_same_container": true,
+   "stray_sorts_before_listed": true,
+   "pods_before_equal_after": true,
+   "pod_diff": [],
+   "containers_changed": [],
+   "containers_added": [],
+   "events": [
+    {
+     "epoch": 1797360201.6012826,
+     "action": "create",
+     "id": "95000b851df45e9259619f8efb92eda0f5a7e143c15f34d131aff8329ccacb6e",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360202.3336096,
+     "action": "start",
+     "id": "95000b851df45e9259619f8efb92eda0f5a7e143c15f34d131aff8329ccacb6e",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360202.6351924,
+     "action": "kill",
+     "id": "95000b851df45e9259619f8efb92eda0f5a7e143c15f34d131aff8329ccacb6e",
+     "signal": "15",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360232.6527643,
+     "action": "kill",
+     "id": "95000b851df45e9259619f8efb92eda0f5a7e143c15f34d131aff8329ccacb6e",
+     "signal": "9",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360233.014143,
+     "action": "stop",
+     "id": "95000b851df45e9259619f8efb92eda0f5a7e143c15f34d131aff8329ccacb6e",
+     "signal": "",
+     "exit_code": ""
+    },
+    {
+     "epoch": 1797360233.0230606,
+     "action": "die",
+     "id": "95000b851df45e9259619f8efb92eda0f5a7e143c15f34d131aff8329ccacb6e",
+     "signal": "",
+     "exit_code": "137"
+    },
+    {
+     "epoch": 1797360233.0524848,
+     "action": "destroy",
+     "id": "95000b851df45e9259619f8efb92eda0f5a7e143c15f34d131aff8329ccacb6e",
+     "signal": "",
+     "exit_code": ""
+    }
+   ],
+   "samples": [
+    {
+     "age_s": 1.54,
+     "t": 1797360203.886,
+     "pods": [
+      {
+       "id": "cl:0:75",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.4"
+       ],
+       "created_at": "2026-12-15T18:35:43.659000+00:00"
+      },
+      {
+       "id": "svc:0:51",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:1:51",
+       "slot": 1,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:2:51",
+       "slot": 2,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:3:51",
+       "slot": 3,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:4:51",
+       "slot": 4,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:5:51",
+       "slot": 5,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:6:51",
+       "slot": 6,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:7:51",
+       "slot": 7,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      }
+     ],
+     "dns_svc": {
+      "rc": 0,
+      "addresses": [
+       "100.64.0.2",
+       "100.64.0.3",
+       "100.64.1.2",
+       "100.64.1.3",
+       "100.64.2.2",
+       "100.64.2.3",
+       "100.64.3.2",
+       "100.64.3.3"
+      ]
+     },
+     "route": {
+      "m1": {
+       "rc": 0,
+       "status": "200"
+      },
+      "m2": {
+       "rc": 0,
+       "status": "200"
+      }
+     },
+     "stray": {
+      "id": "95000b851df45e9259619f8efb92eda0f5a7e143c15f34d131aff8329ccacb6e",
+      "name": "/stray-c5",
+      "status": "running",
+      "started_at": "2026-12-15T18:43:22.1680764Z",
+      "restarts": 0,
+      "alloc": "ghost5/main/0"
+     },
+     "m2_container_count": 5
+    },
+    {
+     "age_s": 15.03,
+     "t": 1797360217.35,
+     "pods": [
+      {
+       "id": "cl:0:75",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.4"
+       ],
+       "created_at": "2026-12-15T18:35:43.659000+00:00"
+      },
+      {
+       "id": "svc:0:51",
+       "slot": 0,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:1:51",
+       "slot": 1,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:2:51",
+       "slot": 2,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:3:51",
+       "slot": 3,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.2"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:4:51",
+       "slot": 4,
+       "machine_id": "0000000000000001",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.0.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:5:51",
+       "slot": 5,
+       "machine_id": "0000000000000002",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.1.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:6:51",
+       "slot": 6,
+       "machine_id": "0000000000000003",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.2.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      },
+      {
+       "id": "svc:7:51",
+       "slot": 7,
+       "machine_id": "0000000000000004",
+       "generation": 1,
+       "state": "ready",
+       "ready": true,
+       "addresses": [
+        "100.64.3.3"
+       ],
+       "created_at": "2026-12-15T18:35:39.484000+00:00"
+      }
+     ],
+     "dns_svc": {
+      "rc": 0,
+      "addresses": [
+       "100.64.0.2",
+       "100.64.0.3",
+       "100.64.1.2",
+       "100.64.1.3",
+       "100.64.2.2",
+       "100.64.2.3",
+       "100.64.3.2",
+       "100.64.3.3"
+      ]
+     },
+     "route": {
+      "m1": {
+       "rc": 0,
+       "status": "200"
+      },
+      "m2": {
+       "rc": 0,
+       "status": "200"
+      }
+     },
+     "stray": {
+      "id": "95000b851df45e9259619f8efb92eda0f5a7e143c15f34d131aff8329ccacb6e",
+      "name": "/stray-c5",
+      "status": "running",
+      "started_at": "2026-12-15T18:43:22.1680764Z",
+      "restarts": 0,
+      "alloc": "ghost5/main/0"
+     },
+     "m2_container_count": 5
+    }
+   ],
+   "load_before": [
+    "8.40",
+    "9.99",
+    "9.99"
+   ],
+   "load_after": [
+    "8.23",
+    "9.77",
+    "9.91"
+   ],
+   "first_signal_after_start": "15",
+   "clean": true,
+   "discarded_attempts": []
+  }
+ ],
+ "binary": {
+  "version": "nca 1.2.2",
+  "sha256_on_m2": "5ee5a38aa90a82be09c54eb9844fa70567b29054f3e1c89c0d758673baa08b87"
+ },
+ "cadence": {
+  "before": {
+   "window_s": 20.0,
+   "list_calls": 24,
+   "per_s": 1.2
+  },
+  "after": {
+   "window_s": 20.0,
+   "list_calls": 41,
+   "per_s": 2.05
+  },
+  "config": {
+   "key": "machine_reconcile_interval",
+   "before": {
+    "secs": 5,
+    "nanos": 0
+   },
+   "read_back": {
+    "secs": 1,
+    "nanos": 0
+   },
+   "other_keys_unchanged": true,
+   "main_pid_before": "495",
+   "main_pid_after": "796",
+   "active_enter": "Tue 2026-12-15 18:35:11 UTC",
+   "edited_epoch": 1797359710.8946064
+  }
+ },
+ "b_labels_before_deletion": [
+  {
+   "alloc": "gone/main/1",
+   "container": "d369823acb0b",
+   "started_at": "2026-12-15T18:35:57.64626329Z",
+   "labels": {
+    "nca.alloc": "gone/main/1",
+    "nca.allocated_at": "81",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "captured": "19:36:10"
+  },
+  {
+   "alloc": "gone/main/13",
+   "container": "f24611d2fe23",
+   "started_at": "2026-12-15T18:35:57.56001307Z",
+   "labels": {
+    "nca.alloc": "gone/main/13",
+    "nca.allocated_at": "81",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "captured": "19:36:10"
+  },
+  {
+   "alloc": "gone/main/17",
+   "container": "0019a8b0ca05",
+   "started_at": "2026-12-15T18:35:58.509776755Z",
+   "labels": {
+    "nca.alloc": "gone/main/17",
+    "nca.allocated_at": "81",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "captured": "19:36:10"
+  },
+  {
+   "alloc": "gone/main/21",
+   "container": "c94cd5ad8ade",
+   "started_at": "2026-12-15T18:35:58.416589133Z",
+   "labels": {
+    "nca.alloc": "gone/main/21",
+    "nca.allocated_at": "81",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "captured": "19:36:10"
+  },
+  {
+   "alloc": "gone/main/5",
+   "container": "2e7ba8118690",
+   "started_at": "2026-12-15T18:35:57.198865205Z",
+   "labels": {
+    "nca.alloc": "gone/main/5",
+    "nca.allocated_at": "81",
+    "nca.generation": "1",
+    "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+    "nca.op": "instance"
+   },
+   "captured": "19:36:10"
+  }
+ ],
+ "gone_removed_s": 2.7,
+ "listed": {
+  "alloc": "svc/main/1",
+  "container": "af217736a91c",
+  "labels": {
+   "nca.alloc": "svc/main/1",
+   "nca.allocated_at": "51",
+   "nca.generation": "1",
+   "nca.lifecycle": "{\"on_start\":null,\"on_drain\":null,\"on_stop\":null,\"grace_period\":\"30000ms\",\"drain_timeout\":\"10m\"}",
+   "nca.op": "instance"
+  },
+  "network_mode": "nca",
+  "networks": {
+   "nca": {
+    "ip": "100.64.1.2"
+   }
+  },
+  "pod": {
+   "id": "svc:1:51",
+   "slot": 1,
+   "machine_id": "0000000000000002",
+   "generation": 1,
+   "state": "ready",
+   "ready": true,
+   "addresses": [
+    "100.64.1.2"
+   ],
+   "created_at": "2026-12-15T18:35:39.484000+00:00",
+   "message": null
+  },
+  "image": "172.31.250.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f"
+ },
+ "dns_base": {
+  "rc": 0,
+  "addresses": [
+   "100.64.0.2",
+   "100.64.0.3",
+   "100.64.1.2",
+   "100.64.1.3",
+   "100.64.2.2",
+   "100.64.2.3",
+   "100.64.3.2",
+   "100.64.3.3"
+  ]
+ },
+ "case_windows": {
+  "a": [
+   1797359776.1694953,
+   1797359952.8143883
+  ],
+  "b": [
+   1797359952.8144,
+   1797360088.2397964
+  ],
+  "c": [
+   1797360088.2398047,
+   1797360245.7019439
+  ]
+ },
+ "summary": {
+  "a": {
+   "n": 5,
+   "gone": 5,
+   "within_bound": 5,
+   "min_s": 0.635,
+   "median_s": 0.835,
+   "max_s": 31.025,
+   "handle_s": [
+    0.835,
+    0.798,
+    0.635
+   ],
+   "ignore_s": [
+    30.554,
+    31.025
+   ]
+  },
+  "b": {
+   "n": 5,
+   "gone": 5,
+   "within_bound": 4,
+   "min_s": 0.691,
+   "median_s": 0.889,
+   "max_s": 33.659,
+   "handle_s": [
+    0.889,
+    0.691,
+    0.762
+   ],
+   "ignore_s": [
+    33.659,
+    31.012
+   ]
+  },
+  "c": {
+   "n": 5,
+   "gone": 5,
+   "within_bound": 5,
+   "min_s": 0.944,
+   "median_s": 2.017,
+   "max_s": 31.655,
+   "handle_s": [
+    2.017,
+    1.09,
+    0.944
+   ],
+   "ignore_s": [
+    31.655,
+    30.929
+   ]
+  }
+ },
+ "probes": {
+  "a:probe-pod.log": {
+   "n": 1512,
+   "ok_200": 1512,
+   "not_200": [],
+   "max_gap_s": 0.71
+  },
+  "a:probe-ing.log": {
+   "n": 1471,
+   "ok_200": 1471,
+   "not_200": [],
+   "max_gap_s": 0.63
+  },
+  "b:probe-pod.log": {
+   "n": 1163,
+   "ok_200": 1163,
+   "not_200": [],
+   "max_gap_s": 0.21
+  },
+  "b:probe-ing.log": {
+   "n": 1126,
+   "ok_200": 1126,
+   "not_200": [],
+   "max_gap_s": 0.85
+  },
+  "c:probe-pod.log": {
+   "n": 1396,
+   "ok_200": 1396,
+   "not_200": [],
+   "max_gap_s": 0.13
+  },
+  "c:probe-ing.log": {
+   "n": 1367,
+   "ok_200": 1367,
+   "not_200": [],
+   "max_gap_s": 0.16
+  }
+ }
+}

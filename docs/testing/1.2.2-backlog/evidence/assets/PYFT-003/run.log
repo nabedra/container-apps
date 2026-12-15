@@ -1,0 +1,145 @@
+commit 9bbc33e95c982d691f5620cbc291b5cf82d6a526  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)  uptime  20:18:06 up  4:23,  1 user,  load average: 11.79, 13.11, 11.04
+== check on the SDK of this clone ==
+sdk 1.2.2 from /home/dev/nca123/t10/sdk/python/src/nabedra_container_apps tree sha256 a6df08d742088658cbdcdf31d32b338516322c197438a1c7bcbc0f79e2ea62ff  parts ['entropy', 'exhaust', 'leader', 'reads', 'rows', 'watch', 'writes']
+NOTE v2.md section 11: 90 table rows by the parser: {'read': 46, 'W': 33, 'N': 4, 'local': 7}
+ROW read GET /v2/info                                            the handshake: every GET /v3/info of the run is checked for the absence of a key
+ROW read GET /v2/cluster/status                                  exercised by cluster.status
+ROW read GET /v2/cluster/resources                               exercised by cluster.resources
+ROW read GET /v2/cluster/metrics                                 exercised by cluster.metrics
+ROW W    POST /v2/apps:deploy                                    exercised by cluster.deploy(batch: App, Job, Webhook)
+ROW read GET /v2/deployments/{id}                                exercised by deployment.status
+ROW read GET /v2/events                                          the watch part: cluster.watch() through for and async for
+ROW read GET /v2/backup                                          exercised by transport GET /v3/backup
+ROW read GET /v2/restore-authority                               exercised by transport GET /v3/restore-authority
+ROW read GET /v2/apps                                            exercised by apps.list
+ROW read GET /v2/apps/{app_id}                                   exercised by apps.get
+ROW W    PUT /v2/apps/{app_id}                                   exercised by cluster.deploy(batch: App, Job, Webhook)
+ROW W    DELETE /v2/apps/{app_id}                                exercised by apps.remove
+ROW W    POST /v2/apps/{app_id}:start                            exercised by apps.start
+ROW W    POST /v2/apps/{app_id}:stop                             exercised by apps.stop
+ROW N    POST /v2/apps/{app_id}:restart                          exercised by apps.restart
+ROW N    POST /v2/apps/{app_id}:rollback                         exercised by apps.rollback
+ROW read GET /v2/apps/{app_id}/status                            exercised by apps.status
+ROW read GET /v2/apps/{app_id}/metrics                           exercised by apps.metrics
+ROW W    POST /v2/apps/{app_id}/metrics                          exercised by apps.metrics_push
+ROW read GET /v2/apps/{app_id}/pods                              exercised by apps.pods
+ROW read GET /v2/apps/{app_id}/logs                              exercised by apps.logs
+ROW read GET /v2/apps/{app_id}/history                           exercised by apps.history
+ROW read GET /v2/apps/{app_id}/deliveries                        not exercised: handler deliveries removed (v3.md: 'handler deliveries ... have been removed'; a handler is now a Job)
+ROW read GET /v2/apps/{app_id}/volumes/{name}                    exercised by volumes.get
+ROW read GET /v2/apps/{app_id}/volumes/{name}/status             exercised by volumes.get
+ROW read POST /v2/images:resolve                                 not exercised: image resolution call removed (v3.md); no SDK method, no route
+ROW read GET /v2/machines                                        exercised by machines.list
+ROW read GET /v2/machines/{id}                                   exercised by machines.get
+ROW read GET /v2/machines/{id}/resources                         not exercised: machine resource subroute removed (v3.md)
+ROW read GET /v2/machines/{id}/metrics                           exercised by machines.metrics
+ROW read GET /v2/machines/{id}/pods                              exercised by machines.pods
+ROW W    POST /v2/machines:invite                                exercised by machines.invite
+ROW W    POST /v2/machines/{id}:label                            exercised by machines.label
+ROW W    POST /v2/machines/{id}:drain                            exercised by machines.drain
+ROW read GET /v2/machines/{id}/drain                             exercised by machines.drain_status
+ROW W    DELETE /v2/machines/{id}                                exercised by machines.remove
+ROW read GET /v2/volumes                                         exercised by volumes.list
+ROW W    POST /v2/volumes/{volume_id}:ready                      exercised by volumes.done
+ROW W    POST /v2/volumes/{volume_id}:detached                   exercised by volumes.done
+ROW W    POST /v2/volumes/{volume_id}:resized                    exercised by volumes.done
+ROW W    POST /v2/volumes/{volume_id}:deleted                    exercised by volumes.done
+ROW W    POST /v2/volumes/{volume_id}:failed                     exercised by volumes.failed
+ROW W    POST /v2/tokens                                         exercised by tokens.create
+ROW W    POST /v2/tokens/{id}:confirm                            exercised by machines.invite, tokens.create
+ROW read GET /v2/tokens                                          exercised by tokens.list
+ROW W    DELETE /v2/tokens/{id}                                  exercised by tokens.revoke
+ROW read GET /v2/secrets                                         exercised by secrets.list
+ROW read GET /v2/secrets/{name}                                  exercised by secrets.get
+ROW W    PUT /v2/secrets/{name}                                  exercised by secrets.set
+ROW N    POST /v2/secrets/{name}:rotate                          not exercised: secret rotation action removed (v3.md); no SDK method
+ROW W    DELETE /v2/secrets/{name}                               exercised by secrets.remove
+ROW read GET /v2/registries                                      not exercised: registries collection removed in 1.2.2: every /v3/registries method answers 404; credentials travel in PrivateImage
+ROW read GET /v2/registries/{host}                               not exercised: same: registries removed in 1.2.2
+ROW W    PUT /v2/registries/{host}                               not exercised: same: registries removed in 1.2.2 (registries.set has no 1.2.2 method)
+ROW W    DELETE /v2/registries/{host}                            not exercised: same: registries removed in 1.2.2
+ROW read POST /v2/registries/{host}:test                         not exercised: same: registries removed in 1.2.2 (registries.test has no 1.2.2 method)
+ROW read GET /v2/connections                                     not exercised: connections collection removed (v3.md): connects_to on the source app
+ROW read GET /v2/connections/{id}                                not exercised: same: connections removed
+ROW W    PUT /v2/connections/{id}                                not exercised: connections.deploy: connections removed; `connects_to` travels in the body of cluster.deploy(App) (exercised in the batch case)
+ROW W    DELETE /v2/connections/{id}                             not exercised: same: connections removed
+ROW read GET /v2/crons                                           exercised by jobs.list
+ROW read GET /v2/crons/{cron_id}                                 exercised by jobs.get
+ROW W    PUT /v2/crons/{cron_id}                                 exercised by cluster.deploy(batch: App, Job, Webhook)
+ROW W    DELETE /v2/crons/{cron_id}                              exercised by jobs.remove
+ROW W    POST /v2/crons/{cron_id}:pause                          exercised by jobs.pause
+ROW W    POST /v2/crons/{cron_id}:resume                         exercised by jobs.resume
+ROW N    POST /v2/crons/{cron_id}/runs                           exercised by jobs.run
+ROW read GET /v2/runs                                            exercised by jobs.runs.list
+ROW read GET /v2/runs/{run_id}                                   exercised by jobs.runs.get
+ROW W    POST /v2/runs/{run_id}:cancel                           exercised by jobs.runs.cancel
+ROW read GET /v2/runs/{run_id}/logs                              exercised by jobs.runs.logs
+ROW read GET /v2/webhooks                                        exercised by webhooks.list
+ROW read GET /v2/webhooks/{name}                                 exercised by webhooks.get
+ROW W    PUT /v2/webhooks/{name}                                 exercised by cluster.deploy(batch: App, Job, Webhook)
+ROW W    DELETE /v2/webhooks/{name}                              exercised by webhooks.remove
+ROW read POST /v2/webhooks/{name}:test                           exercised by webhooks.test (read POST)
+ROW read GET /v2/webhooks/{name}/deliveries                      exercised by webhooks.deliveries
+ROW read GET /v2/usage                                           exercised by usage.query
+ROW read POST /v2/usage:costs                                    exercised by usage.costs (read POST)
+ROW read GET /v2/prices                                          exercised by prices.get
+ROW W    PUT /v2/prices                                          exercised by cluster.deploy(PriceSheet)
+ROW W    DELETE /v2/prices                                       exercised by prices.remove
+NOTE selftest: the finder found a planted key in all 9 places and reported nothing in 4 clean objects
+== writes ==
+NOTE the Cluster object (recursively) holds none of the 64 keys of its 64 calls
+NOTE 64 (call, step) keys over the writes of the run, 64 distinct
+== reads ==
+== watch ==
+NOTE GET /v3/events [for]: 4 requests (closed, 504, 503, stream), no Idempotency-Key, first event id 1
+NOTE GET /v3/events [async for]: 4 requests (closed, 504, 503, stream), no Idempotency-Key, first event id 1
+== leader changes ==
+NOTE leader change [apps.stop]: old leader drops the connection; the new one: no leader yet, relay lost, success: one key on all 4 requests (1 at the old, 3 at the new controller); expected 4 requests
+NOTE leader change [jobs.run]: old leader answers unavailable (no leader); the new one: unknown_outcome, success: one key on all 3 requests (1 at the old, 2 at the new controller); expected 3 requests
+NOTE leader change [cluster.status]: a read: old drops, new answers unavailable then success: no key on any of 3 requests; expected 3 requests
+NOTE leader change [webhooks.test (read POST)]: a read POST: old drops, new answers unknown_outcome then success: no key on any of 3 requests; expected 3 requests
+NOTE redirect [apps.stop]: 1 request, 0 at the Location target, raised TransportError
+NOTE redirect [cluster.status]: 1 request, 0 at the Location target, raised TransportError
+== entropy ==
+NOTE entropy: 1000 calls of apps.stop('web') with identical arguments in 0.4 s: 1000 distinct keys, 1000 of 1000 match 32 lowercase hex, 1000 have the uuid4 version nibble
+== retries run out ==
+NOTE exhausted [apps.remove] all-closed: 5 attempts, 1 key, raised TransportError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [apps.stop] all-closed: 5 attempts, 1 key, raised TransportError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [apps.restart] all-closed: 5 attempts, 1 key, raised UnknownOutcomeError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [apps.rollback] all-closed: 5 attempts, 1 key, raised UnknownOutcomeError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [secrets.set] all-closed: 5 attempts, 1 key, raised TransportError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [machines.invite] all-closed: 5 attempts, 1 key, raised TransportError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [tokens.create] all-closed: 5 attempts, 1 key, raised TransportError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [jobs.run] all-closed: 5 attempts, 1 key, raised UnknownOutcomeError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [jobs.pause] all-closed: 5 attempts, 1 key, raised TransportError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [machines.drain] all-closed: 5 attempts, 1 key, raised TransportError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [cluster.deploy(batch: App, Job, Webhook)] all-closed: 5 attempts, 1 key, raised TransportError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [apps.remove] all-504: 5 attempts, 1 key, raised TransportError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [apps.stop] all-504: 5 attempts, 1 key, raised TransportError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [apps.restart] all-504: 5 attempts, 1 key, raised UnknownOutcomeError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [apps.rollback] all-504: 5 attempts, 1 key, raised UnknownOutcomeError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [secrets.set] all-504: 5 attempts, 1 key, raised TransportError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [machines.invite] all-504: 5 attempts, 1 key, raised TransportError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [tokens.create] all-504: 5 attempts, 1 key, raised TransportError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [jobs.run] all-504: 5 attempts, 1 key, raised UnknownOutcomeError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [jobs.pause] all-504: 5 attempts, 1 key, raised TransportError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [machines.drain] all-504: 5 attempts, 1 key, raised TransportError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [cluster.deploy(batch: App, Job, Webhook)] all-504: 5 attempts, 1 key, raised TransportError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [apps.remove] all-503: 5 attempts, 1 key, raised UnavailableError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [apps.stop] all-503: 5 attempts, 1 key, raised UnavailableError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [apps.restart] all-503: 5 attempts, 1 key, raised UnavailableError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [apps.rollback] all-503: 5 attempts, 1 key, raised UnavailableError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [secrets.set] all-503: 5 attempts, 1 key, raised UnavailableError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [machines.invite] all-503: 5 attempts, 1 key, raised UnavailableError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [tokens.create] all-503: 5 attempts, 1 key, raised UnavailableError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [jobs.run] all-503: 5 attempts, 1 key, raised UnavailableError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [jobs.pause] all-503: 5 attempts, 1 key, raised UnavailableError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [machines.drain] all-503: 5 attempts, 1 key, raised UnavailableError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE exhausted [cluster.deploy(batch: App, Job, Webhook)] all-503: 5 attempts, 1 key, raised UnavailableError, searched repr/str/args/attrs/__cause__/__context__: no key
+NOTE after the exhausted calls the Cluster object (recursively) holds none of their 33 keys: True
+NOTE GET /v3/info: 11 requests in the run, 0 with an Idempotency-Key
+
+1611 requests logged to /home/dev/nca123/t10/docs/testing/1.2.2-backlog/evidence/assets/PYFT-003/requests.jsonl.gz
+PASS: 0 failures
+exit code 0
+== git status of the product tree (must print nothing) ==

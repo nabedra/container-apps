@@ -158,6 +158,7 @@ async fn publish_overlay(ctx: MachineContext, mut shutdown: tokio::sync::watch::
 struct FeedInputs {
     endpoint_stamp: (usize, u64),
     dns: Option<crate::net::dns::DnsTable>,
+    askers: crate::net::dns::DnsAskers,
     peers: Vec<PeerRoute>,
     policy: PolicySet,
     routes: Option<Vec<ResolvedRoute>>,
@@ -187,6 +188,7 @@ async fn prepare_feed(
         let inputs = FeedInputs {
             endpoint_stamp,
             dns,
+            askers: crate::net::dns::askers_from_view(&view),
             peers: crate::net::peers_from_view(&view),
             policy: crate::net::policy_from_view(&view),
             routes: ingress.then(|| crate::net::routes_from_view(&view)),
@@ -316,6 +318,9 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
     // content digest), not for every new view. A machine whose apps reach thousands of
     // endpoints otherwise rebuilds thousands of names on a runtime worker per status change.
     let mut dns_of: Option<(usize, u64)> = None;
+    // Who may resolve which names follows this machine's pods and the connections: cheap,
+    // built for every view and published when it changed.
+    let mut askers_of: Option<crate::net::dns::DnsAskers> = None;
     // (1.2.1) Stored certificates whose key is still missing (tried again every pass).
     let mut keys = certificates::KeyState::default();
     loop {
@@ -352,10 +357,13 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                 let block = v.record.block;
                 match prepare_feed(v.clone(), dns_of, ingress).await {
                     Ok(inputs) => {
-                        if let Some(table) = inputs.dns {
-                            ctx.dns.update(table);
+                        let askers = (askers_of.as_ref() != Some(&inputs.askers))
+                            .then(|| inputs.askers.clone());
+                        if inputs.dns.is_some() {
                             dns_of = Some(inputs.endpoint_stamp);
                         }
+                        ctx.dns.update(inputs.dns, askers);
+                        askers_of = Some(inputs.askers);
                         let mut ok = true;
                         if let Err(e) = ctx.net.apply_policy(&inputs.policy).await {
                             tracing::warn!("policy update failed: {e}");

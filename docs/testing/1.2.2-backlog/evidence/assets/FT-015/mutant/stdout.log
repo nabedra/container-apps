@@ -1,0 +1,21 @@
+20:48:23 START {"load": ["21.20", "18.22", "14.81"], "outage_s": 120, "phases": "p2", "restarts": [40, 70]}
+20:48:29 WATCHERS_STARTED {"machines": ["m1", "m2", "m3", "m4", "m5"]}
+20:48:30 SNAPSHOT {"leader": "0000000000000001", "load": ["20.86", "18.20", "14.83"], "quorum": true, "svc_ready_per_machine": {"0000000000000001": 5, "0000000000000002": 5, "0000000000000003": 5, "0000000000000004": 5, "0000000000000005": 5}, "tag": "start", "victim_ready_per_machine": {"0000000000000001": 1, "0000000000000002": 1, "0000000000000003": 1, "0000000000000004": 1, "0000000000000005": 1}}
+20:48:30 BASELINE {"load": ["20.86", "18.20", "14.83"], "phase": "p2", "seconds": 30, "uptime": "20.86 18.20 14.83 18/4029 1582206"}
+20:49:00 CUT {"rules": ["-A INPUT -s 172.31.251.13/32 -j DROP", "-A INPUT -s 172.31.251.12/32 -j DROP", "-A INPUT -s 172.31.251.11/32 -j DROP", "-A OUTPUT -d 172.31.251.13/32 -j DROP", "-A OUTPUT -d 172.31.251.12/32 -j DROP", "-A OUTPUT -d 172.31.251.11/32 -j DROP"], "voters": ["172.31.251.11", "172.31.251.12", "172.31.251.13"], "worker": "m4"}
+20:49:01 CUT {"rules": ["-A INPUT -s 172.31.251.13/32 -j DROP", "-A INPUT -s 172.31.251.12/32 -j DROP", "-A INPUT -s 172.31.251.11/32 -j DROP", "-A OUTPUT -d 172.31.251.13/32 -j DROP", "-A OUTPUT -d 172.31.251.12/32 -j DROP", "-A OUTPUT -d 172.31.251.11/32 -j DROP"], "voters": ["172.31.251.11", "172.31.251.12", "172.31.251.13"], "worker": "m5"}
+20:49:32 CUT_PROOF {"curl_rc_per_voter": {"m1": 28, "m2": 28, "m3": 28}, "label": "p2-t20", "view_age_ms": 27275, "view_cursor": 108, "worker": "m4"}
+20:49:45 CUT_PROOF {"curl_rc_per_voter": {"m1": 28, "m2": 28, "m3": 28}, "label": "p2-t20", "view_age_ms": 39664, "view_cursor": 108, "worker": "m5"}
+20:49:45 VOTERS_VIEW {"label": "p2-t20", "machines": {"1": ["active", "leader"], "2": ["active", "follower"], "3": ["active", "follower"], "4": ["suspect", null], "5": ["suspect", null]}}
+20:50:00 WORKER_RESTART {"after": [{"leader": "0000000000000001", "role": "member", "view_age_ms": 58674, "view_cursor": 108}, {"leader": "0000000000000001", "role": "member", "view_age_ms": 62758, "view_cursor": 108}, {"leader": "0000000000000001", "role": "member", "view_age_ms": 66868, "view_cursor": 108}], "answered_after_s": 6.3, "before": {"leader": "0000000000000001", "role": "member", "view_age_ms": 52254, "view_cursor": 108}, "offset_s": 45.1, "worker": "m4"}
+20:50:25 WORKER_RESTART {"after": [{"leader": "0000000000000001", "role": "member", "view_age_ms": 83682, "view_cursor": 108}, {"leader": "0000000000000001", "role": "member", "view_age_ms": 87802, "view_cursor": 108}, {"leader": "0000000000000001", "role": "member", "view_age_ms": 91913, "view_cursor": 108}], "answered_after_s": 6.3, "before": {"leader": "0000000000000001", "role": "member", "view_age_ms": 77270, "view_cursor": 108}, "offset_s": 70.2, "worker": "m5"}
+20:50:52 CUT_PROOF {"curl_rc_per_voter": {"m1": 28, "m2": 28, "m3": 28}, "label": "p2-t100", "view_age_ms": 107357, "view_cursor": 108, "worker": "m4"}
+20:51:05 CUT_PROOF {"curl_rc_per_voter": {"m1": 28, "m2": 28, "m3": 28}, "label": "p2-t100", "view_age_ms": 119856, "view_cursor": 108, "worker": "m5"}
+20:51:05 VOTERS_VIEW {"label": "p2-t100", "machines": {"1": ["active", "leader"], "2": ["active", "follower"], "3": ["active", "follower"], "4": ["unreachable", null], "5": ["unreachable", null]}}
+20:51:07 HEALED_CUT {}
+20:51:33 WAIT_READY {"first_ready_after_s": 0.2, "ready": true, "waited_s": 26.2}
+20:51:54 COMMITTED_EVENTS {"app.degraded": 2, "app.ready": 2, "machine.lost": 2, "machine.ready": 2, "machine.suspected": 2, "pod.ready": 12, "pod.scheduled": 12, "pod.started": 12, "pod.stopped": 12}
+20:51:56 SNAPSHOT {"leader": "0000000000000001", "load": ["21.47", "18.65", "15.55"], "quorum": true, "svc_ready_per_machine": {"0000000000000001": 9, "0000000000000002": 8, "0000000000000003": 8}, "tag": "p2-after", "victim_ready_per_machine": {"0000000000000001": 2, "0000000000000002": 2, "0000000000000003": 1}}
+20:52:00 ANALYSE {}
+CHECK {"check": "p2: no container of ['m4', 'm5'] changed between fault and heal", "containers_watched": 12, "ok": false, "violations": 72, "window_s": 125.3}
+exit 1

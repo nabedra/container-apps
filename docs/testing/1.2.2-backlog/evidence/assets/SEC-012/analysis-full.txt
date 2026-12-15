@@ -1,0 +1,18 @@
+CHECK {"check": "bomb container never holds more than 4096 processes", "cut_by_watchdog_at": [], "max_current": 4096, "max_peak": 4096, "ok": true, "pids_max": ["4096"], "samples": 232, "samples_at_4096": 231, "seconds": 300.3}
+CHECK {"check": "bomb container was at its limit (forks refused)", "first_sample_at_limit_t": 1.93, "ok": true, "pids_events_max_last": 128860}
+CHECK {"check": "machine container stays under the outer cap", "max_machine_pids": 4234, "ok": true, "outer_cap": 9000}
+CHECK {"check": "nca status answers within 2 s every time", "max_seconds": 0.188, "median_seconds": 0.079, "ok": true, "samples": 60}
+CHECK {"check": "container runtime keeps starting and stopping containers (docker run --rm)", "failures": 0, "max_seconds": 9.797, "median_seconds": 0.793, "ok": true, "runs": 60}
+CHECK {"check": "other pods on the machine stay ready and answer", "http_requests": 120, "max_http_seconds": 0.277, "not_ready": [], "ok": true, "samples": 60}
+CHECK {"check": "no machine.suspected event", "final_list_types": {"machine.idle": 1, "machine.joined": 4, "machine.ready": 4}, "ok": true, "sampled_types": {"machine.idle": 1, "machine.joined": 4, "machine.ready": 4}}
+CHECK {"bomb_machine": "0000000000000004", "check": "the bomb is on the leader's machine at the start", "leader_at_start": "0000000000000004", "ok": true}
+CHECK {"check": "same leader throughout", "leaders": ["0000000000000001", "0000000000000004"], "ok": false, "status_samples": 60}
+INFO {"load_1min_min": 5.14, "load_1min_max": 12.44, "host_containers": [33, 35, 36, 38, 40, 42, 43, 44, 46, 47, 49, 50, 52]}
+CHECK {"check": "redeploy from scale 1 to 2 completes within 60 s and places a pod on the machine", "ok": true, "pods": [["grow:0:131", "04", true], ["grow:1:163", "04", true]], "seconds": 3.07}
+CHECK {"by_kind": {"instance": 5, "job:event": 1, "job:manual": 1, "proxy": 2, "proxy-dns": 2}, "check": "every container nca created, on every machine, shows PidsLimit 4096 and cgroup pids.max 4096", "containers": 11, "missing_kinds": [], "not_4096": [], "not_created_by_nca": ["nca-bl-sec012-probe-11"], "ok": true}
+INFO {"tick_gap_max_s": 10.683, "ticks_over_2s": 19, "host_psi_cpu_some_avg10_max": 16.6, "host_psi_io_some_avg10_max": 21.78, "host_psi_io_full_avg10_max": 15.77}
+INFO {"journal": "m1", "election_lines": 2, "first": "2026-12-15T19:12:20+00:00 m1 nca[496]: 2026-12-15T19:12:20.354842Z  INFO openraft::core::raft_core: election timeout exp"}
+INFO {"journal": "m2", "election_lines": 0, "first": null}
+INFO {"journal": "m3", "election_lines": 0, "first": null}
+INFO {"journal": "m4", "election_lines": 1, "first": "2026-12-15T19:12:20+00:00 m4 nca[499]: 2026-12-15T19:12:20.426431Z  INFO nabedra_container_apps::leader: leader term end"}
+RESULT FAIL same leader throughout

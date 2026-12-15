@@ -1,0 +1,5 @@
+commit 193495209101017b5d1c7cecf2c1bb3116828a7c; binary /home/dev/nca123/rel/nca-4d75c7d5 sha256 8ae177fbc02ef9ec3519714831399afa673635ca9193b4375d665182d5997b56; machines m1 m2 m3
+ 21:16:54 up  5:21,  1 user,  load average: 9.50, 12.17, 12.79
+Prepared nca-bl-ft010 at 172.31.240.29:5000; log /home/dev/nca123/live-nca-bl-ft010/fixture.log
+three machines active, three voters;  21:17:56 up  5:22,  1 user,  load average: 12.84, 12.42, 12.82
+image nca-bl-ft010-app:1 id sha256:70a21345b7e73254a5cbf818deab494d52eac39b2a913ddc4a5c44a62286c0df
