@@ -1,0 +1,15 @@
+--- a/daemon/src/proxy/mod.rs
++++ b/daemon/src/proxy/mod.rs
+@@ -1117,7 +1117,11 @@
+             self.cfg.wake_listen,
+             &written,
+         ))?;
+-        self.post_config(config, routes.len()).await?;
++        static LAST_POSTED: std::sync::Mutex<Option<Vec<u8>>> = std::sync::Mutex::new(None);
++        if LAST_POSTED.lock().unwrap().as_ref() != Some(&config) {
++            self.post_config(config.clone(), routes.len()).await?;
++            *LAST_POSTED.lock().unwrap() = Some(config);
++        }
+         remove_unused_certificates(&certs_dir, &written).await;
+         if changed {
+             tokio::time::sleep_until(served + REFRESH + REFRESH_MARGIN).await;

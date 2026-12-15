@@ -1,0 +1,4 @@
+commit 7178d2e1320de3ab63c1f9a0c4116e88f96375a9; binary /home/dev/nca123/rel/mut-REC-019 sha256 99def4423ade2c5a959dbcede05eb097cbad8e0c8e6f5e5fc618b76c3faf7657; machines m1 m2 m3
+ 22:27:52 up  6:32,  1 user,  load average: 28.15, 22.53, 22.76
+Prepared nca-bl-rec019 at 172.31.235.29:5000; log /home/dev/nca123/live-nca-bl-rec019/fixture.log
+three machines active, three voters;  22:28:52 up  6:33,  1 user,  load average: 20.31, 21.62, 22.46
