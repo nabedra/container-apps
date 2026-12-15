@@ -42,7 +42,7 @@ A record can meet a rule that 1.2 changed and the table above does not list. The
 
 | Record | The record says | The 1.2 specification says | Source |
 |---|---|---|---|
-| PYCMP-003 | Every error class derives directly from `ContainerAppsError` "and from nothing else", and the SDK's `TimeoutError` is "neither the builtin `TimeoutError` nor an `OSError`". | "Other waits use `WaitTimeoutError` inheriting both `ContainerAppsError` and built-in `TimeoutError`." The other classes keep the rule. | [plans/1.2.0/cluster.md](../../../plans/1.2.0/cluster.md), and the 1.2.0 record PYV-005 |
+| PYCMP-003 | Exception hierarchy as the plan draws it | PASS | 0 | [Evidence](evidence/PYCMP-003.md). 1,200 of 1,200 fault cases raise only SDK errors and none hangs. `WaitTimeoutError` also derives from the builtin `TimeoutError`, as 1.2.0 specifies (see Readings settled later). The control that lets `ssl.SSLError` out fails. |
 
 ## Order
 
