@@ -1,0 +1,9 @@
+app_count         0
+id                8589fe7f-4d8d-459c-85fc-40ec76429fb5
+leader_id         0000000000000001
+machine_count     2
+name              nca-bl-edge002
+pod_count         0
+quorum_available  true
+revision          0
+voter_ids         ["0000000000000001"]

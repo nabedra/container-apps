@@ -1,0 +1,78 @@
+meta {"image": "172.31.241.29:5000/live/busybox:stable", "load_end": "9.06 12.40 10.85 9/4051 541571", "load_start": "16.29 13.56 11.00 5/6469 490168", "nca_bin": "/home/dev/nca123/rel/nca-4d75c7d5", "prefix": "nca-bl-cor037"}
+placement {"default": {"a1": ["0000000000000001", "0000000000000002", "0000000000000003"], "a2": ["0000000000000001", "0000000000000002", "0000000000000003"], "a3": ["0000000000000001", "0000000000000002", "0000000000000003"], "b1": ["0000000000000001", "0000000000000002", "0000000000000003"]}, "requires": null}
+
+containers at the start of sampling (id12 app state started_at):
+  m1 05662192b108 a2 running 2026-12-15T19:17:03.10928092Z
+  m1 0babad11fba1 None running 2026-12-15T19:16:46.132796657Z
+  m1 2529db8660d6 a1 running 2026-12-15T19:17:01.839244763Z
+  m1 964d33846ef8 None running 2026-12-15T19:16:45.580391013Z
+  m1 b5a8921c2973 b1 running 2026-12-15T19:17:03.735269635Z
+  m1 fe0284608bde a3 running 2026-12-15T19:17:00.830071451Z
+  m2 4e8f14cd683d a3 running 2026-12-15T19:17:00.86279809Z
+  m2 92dfc2b55413 a1 running 2026-12-15T19:17:03.423803072Z
+  m2 9f053fa3f68f b1 running 2026-12-15T19:17:03.482808523Z
+  m2 a25058f30f1b None running 2026-12-15T19:16:49.017465406Z
+  m2 c7397437c9ab None running 2026-12-15T19:16:49.449467975Z
+  m2 cfbabf74b723 a2 running 2026-12-15T19:17:00.863670562Z
+  m3 648695cfa7ae a1 running 2026-12-15T19:17:02.312466954Z
+  m3 8fb36c8f6614 b1 running 2026-12-15T19:17:00.923385679Z
+  m3 af2f8b637227 a2 running 2026-12-15T19:17:02.312381729Z
+  m3 e06bc5383977 a3 running 2026-12-15T19:17:00.747769848Z
+
+== a1 removed via sdk  t0=1797362241.252  call returned after 1.241 s  result=[]
+pods before: [('a1:0:48', '1', 'ready', True), ('a1:1:48', '2', 'ready', True), ('a1:2:48', '3', 'ready', True)]
+containers before per machine: {"m1": ["2529db8660d6 running a1/main/0"], "m2": ["92dfc2b55413 running a1/main/1"], "m3": ["648695cfa7ae running a1/main/2"], "m4": []}
+containers after (docker ps -a, taken after the wait): {"m1": [], "m2": [], "m3": [], "m4": []}
+api after: {"after_s": 3.34, "cli_get": {"exit": 1, "stderr": "error: not_found: app \"a1\" not found (request req_a53eba9dc8ef45c69c0866c6f5ff2aa1)", "stdout": ""}, "cli_pods": {"exit": 1, "stderr": "error: not_found: app \"a1\" not found (request req_0d20830d055844178b54497b07e5e881)", "stdout": ""}, "in_apps_list": false, "sdk_get": "NotFoundError: not_found: app \"a1\" not found (request req_61632e9d11a84f2eb0a019ed44c0c512)", "sdk_pods": [], "sdk_pods_error": "NotFoundError"}
+  m1: last listed (sample start) 3.72 s, first later sample without it ended 4.56 s, samples after t0 12
+  m2: last listed (sample start) 3.82 s, first later sample without it ended 4.66 s, samples after t0 12
+  m3: last listed (sample start) 3.94 s, first later sample without it ended 4.78 s, samples after t0 12
+  m4: last listed (sample start) None s, first later sample without it ended None s, samples after t0 11
+  last container listed until 3.94 s; all gone by 4.78 s after t0
+  SIGTERM to exit: {'2529db8660d6': 0.45, '648695cfa7ae': 0.596, '92dfc2b55413': 0.573}
+  docker events m1 nca-a1-main-0-g1 2529db8660d6 [('kill', '15', 3.437), ('stop', None, 3.86), ('die', '0', 3.887), ('destroy', None, 3.892)]
+  docker events m3 nca-a1-main-2-g1 648695cfa7ae [('kill', '15', 3.441), ('stop', None, 4.029), ('die', '0', 4.037), ('destroy', None, 4.069)]
+  docker events m2 nca-a1-main-1-g1 92dfc2b55413 [('kill', '15', 3.456), ('stop', None, 4.005), ('die', '0', 4.029), ('destroy', None, 4.042)]
+  cluster events after: [(53, 'pod.draining', 'a1'), (54, 'pod.draining', 'a1'), (55, 'pod.draining', 'a1'), (56, 'app.deleted', 'a1'), (57, 'pod.stopped', 'a1'), (58, 'pod.stopped', 'a1'), (59, 'pod.stopped', 'a1')]
+  revision 1 -> 2  event head before 52
+  second removal {"event_head": [59, 59], "events": [59, 59], "result": "[]", "revision": [2, 2], "target": "a1"}
+  never existed {"event_head": [59, 59], "events": [59, 59], "result": "[]", "revision": [2, 2], "target": "ghost-sdk"}
+  others before: {"m1": [["05662192b108", "a2", "2026-12-15T19:17:03.10928092Z"], ["b5a8921c2973", "b1", "2026-12-15T19:17:03.735269635Z"], ["fe0284608bde", "a3", "2026-12-15T19:17:00.830071451Z"]], "m2": [["4e8f14cd683d", "a3", "2026-12-15T19:17:00.86279809Z"], ["9f053fa3f68f", "b1", "2026-12-15T19:17:03.482808523Z"], ["cfbabf74b723", "a2", "2026-12-15T19:17:00.863670562Z"]], "m3": [["8fb36c8f6614", "b1", "2026-12-15T19:17:00.923385679Z"], ["af2f8b637227", "a2", "2026-12-15T19:17:02.312381729Z"], ["e06bc5383977", "a3", "2026-12-15T19:17:00.747769848Z"]], "m4": []}
+
+== b1 removed via cli  t0=1797362257.739  call returned after 0.099 s  result={'exit': 0, 'stderr': '', 'stdout': 'app b1 removed (revision 3)'}
+pods before: [('b1:0:48', '1', 'ready', True), ('b1:1:48', '2', 'ready', True), ('b1:2:48', '3', 'ready', True)]
+containers before per machine: {"m1": ["b5a8921c2973 running b1/main/0"], "m2": ["9f053fa3f68f running b1/main/1"], "m3": ["8fb36c8f6614 running b1/main/2"], "m4": []}
+containers after (docker ps -a, taken after the wait): {"m1": [], "m2": [], "m3": [], "m4": []}
+api after: {"after_s": 0.32, "cli_get": {"exit": 1, "stderr": "error: not_found: app \"b1\" not found (request req_b3d9b8b3ed8b488b88216b2f78266e01)", "stdout": ""}, "cli_pods": {"exit": 1, "stderr": "error: not_found: app \"b1\" not found (request req_25ba819cebd24b8ba2d1b7674bebbe98)", "stdout": ""}, "in_apps_list": false, "sdk_get": "NotFoundError: not_found: app \"b1\" not found (request req_c4aa5bbe3db64157b0cb373c9968173f)", "sdk_pods": [], "sdk_pods_error": "NotFoundError"}
+  m1: last listed (sample start) 0.34 s, first later sample without it ended 1.19 s, samples after t0 7
+  m2: last listed (sample start) 0.45 s, first later sample without it ended 1.31 s, samples after t0 7
+  m3: last listed (sample start) 0.59 s, first later sample without it ended 1.43 s, samples after t0 7
+  m4: last listed (sample start) None s, first later sample without it ended None s, samples after t0 7
+  last container listed until 0.59 s; all gone by 1.43 s after t0
+  SIGTERM to exit: {'8fb36c8f6614': 0.333, '9f053fa3f68f': 0.344, 'b5a8921c2973': 0.335}
+  docker events m3 nca-b1-main-2-g1 8fb36c8f6614 [('kill', '15', 0.412), ('stop', None, 0.735), ('die', '0', 0.745), ('destroy', None, 0.761)]
+  docker events m2 nca-b1-main-1-g1 9f053fa3f68f [('kill', '15', 0.406), ('stop', None, 0.742), ('die', '0', 0.75), ('destroy', None, 0.765)]
+  docker events m1 nca-b1-main-0-g1 b5a8921c2973 [('kill', '15', 0.399), ('stop', None, 0.725), ('die', '0', 0.734), ('destroy', None, 0.748)]
+  cluster events after: [(60, 'pod.draining', 'b1'), (61, 'pod.draining', 'b1'), (62, 'pod.draining', 'b1'), (63, 'app.deleted', 'b1'), (64, 'pod.stopped', 'b1'), (65, 'pod.stopped', 'b1'), (66, 'pod.stopped', 'b1')]
+  revision 2 -> 3  event head before 59
+  second removal {"event_head": [66, 66], "events": [66, 66], "result": {"exit": 0, "stderr": "", "stdout": "app b1 did not exist"}, "revision": [3, 3], "target": "b1"}
+  never existed {"event_head": [66, 66], "events": [66, 66], "result": {"exit": 0, "stderr": "", "stdout": "app ghost-cli did not exist"}, "revision": [3, 3], "target": "ghost-cli"}
+  others before: {"m1": [["05662192b108", "a2", "2026-12-15T19:17:03.10928092Z"], ["fe0284608bde", "a3", "2026-12-15T19:17:00.830071451Z"]], "m2": [["4e8f14cd683d", "a3", "2026-12-15T19:17:00.86279809Z"], ["cfbabf74b723", "a2", "2026-12-15T19:17:00.863670562Z"]], "m3": [["af2f8b637227", "a2", "2026-12-15T19:17:02.312381729Z"], ["e06bc5383977", "a3", "2026-12-15T19:17:00.747769848Z"]], "m4": []}
+
+== a3 (ignores SIGTERM) removed via sdk
+gone: {"m1": {"first_absent_end": 31.4, "gone_stays_gone": true, "last_listed_start": 30.55, "max_listed_after_t0": 1, "samples_after_t0": 44, "samples_listing": 44, "still_listed_at_end": false}, "m2": {"first_absent_end": 30.7, "gone_stays_gone": true, "last_listed_start": 29.85, "max_listed_after_t0": 1, "samples_after_t0": 44, "samples_listing": 43, "still_listed_at_end": false}, "m3": {"first_absent_end": 30.81, "gone_stays_gone": true, "last_listed_start": 29.97, "max_listed_after_t0": 1, "samples_after_t0": 43, "samples_listing": 43, "still_listed_at_end": false}, "m4": {"note": "no sample lists a container of the app", "samples_after_t0": 43, "samples_listing": 0}}
+signal gaps: {"4e8f14cd683d": {"die_after_t0": 30.631, "die_exit_code": "137", "gap_s": 30.013, "sigkill_after_t0": 30.334, "sigterm_after_t0": 0.321}, "e06bc5383977": {"die_after_t0": 30.591, "die_exit_code": "137", "gap_s": 30.015, "sigkill_after_t0": 30.335, "sigterm_after_t0": 0.32}, "fe0284608bde": {"die_after_t0": 30.656, "die_exit_code": "137", "gap_s": 30.016, "sigkill_after_t0": 30.334, "sigterm_after_t0": 0.318}}
+all gone by 31.4 s
+
+sampler cadence (start to start), seconds:
+  m1: 84 samples, interval median 0.820 s, max 0.851 s
+  m2: 84 samples, interval median 0.820 s, max 0.853 s
+  m3: 84 samples, interval median 0.820 s, max 0.858 s
+  m4: 84 samples, interval median 0.819 s, max 0.851 s
+
+final snapshot (id12 app state):
+  m1 [('05662192b108', 'a2', 'running'), ('0babad11fba1', None, 'running'), ('964d33846ef8', None, 'running')]
+  m2 [('a25058f30f1b', None, 'running'), ('c7397437c9ab', None, 'running'), ('cfbabf74b723', 'a2', 'running')]
+  m3 [('af2f8b637227', 'a2', 'running')]
+  m4 []
+required checks failing: {'failing_required': 0, 'required': 29}

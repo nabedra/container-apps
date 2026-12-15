@@ -1,0 +1,206 @@
+[
+ {
+  "check": "RECORD: no container of infra in any state on any machine within 120 s of the removal",
+  "ok": true,
+  "required": true,
+  "gone_at_s": 0.0,
+  "per_machine": {
+   "m1": {
+    "samples_total": 295,
+    "samples_after_removal": 239,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 3.08
+   },
+   "m2": {
+    "samples_total": 296,
+    "samples_after_removal": 240,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 3.17
+   },
+   "m3": {
+    "samples_total": 295,
+    "samples_after_removal": 239,
+    "listed_infra_before_removal": true,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 3.58
+   },
+   "m4": {
+    "samples_total": 295,
+    "samples_after_removal": 239,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 3.32
+   },
+   "m5": {
+    "samples_total": 295,
+    "samples_after_removal": 239,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 3.44
+   },
+   "m6": {
+    "samples_total": 296,
+    "samples_after_removal": 240,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 3.1
+   }
+  }
+ },
+ {
+  "check": "RECORD: no new container for infra in the 180 s after the removal (samples of every machine, docker create events)",
+  "ok": true,
+  "required": true,
+  "new_in_samples": 0,
+  "new_create_events": 0,
+  "old_ids": [
+   "bc31d9efab7d"
+  ]
+ },
+ {
+  "check": "RECORD: m5's machine.joined event was committed inside the window (after the removal)",
+  "ok": true,
+  "required": true,
+  "event": {
+   "id": 21,
+   "timestamp": 1797367863959
+  }
+ },
+ {
+  "check": "web keeps its containers: same ids, StartedAt, restarts and state at every snapshot; running in every sample",
+  "ok": true,
+  "required": true,
+  "snapshots": [
+   "before_removal",
+   "end",
+   "start",
+   "window_end"
+  ],
+  "per_container": {
+   "8385906b23d1": {
+    "machine": "m1",
+    "samples": 295,
+    "samples_not_running": 0
+   },
+   "085e300838f4": {
+    "machine": "m2",
+    "samples": 296,
+    "samples_not_running": 0
+   }
+  }
+ },
+ {
+  "samplers": {
+   "m1": {
+    "samples_total": 295,
+    "samples_after_removal": 239,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 3.08
+   },
+   "m2": {
+    "samples_total": 296,
+    "samples_after_removal": 240,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 3.17
+   },
+   "m3": {
+    "samples_total": 295,
+    "samples_after_removal": 239,
+    "listed_infra_before_removal": true,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 3.58
+   },
+   "m4": {
+    "samples_total": 295,
+    "samples_after_removal": 239,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 3.32
+   },
+   "m5": {
+    "samples_total": 295,
+    "samples_after_removal": 239,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 3.44
+   },
+   "m6": {
+    "samples_total": 296,
+    "samples_after_removal": 240,
+    "listed_infra_before_removal": false,
+    "samples_listing_infra_after_removal": 0,
+    "last_listed_start_s": null,
+    "first_absent_end_s": 0.0,
+    "max_sample_gap_s": 3.1
+   }
+  },
+  "old_container_events": [
+   {
+    "machine": "m3",
+    "id": "bc31d9efab7d",
+    "action": "kill",
+    "signal": "15",
+    "exit": null,
+    "after_removal_s": -30.86
+   },
+   {
+    "machine": "m3",
+    "id": "bc31d9efab7d",
+    "action": "kill",
+    "signal": "9",
+    "exit": null,
+    "after_removal_s": -0.84
+   },
+   {
+    "machine": "m3",
+    "id": "bc31d9efab7d",
+    "action": "stop",
+    "signal": null,
+    "exit": null,
+    "after_removal_s": -0.69
+   },
+   {
+    "machine": "m3",
+    "id": "bc31d9efab7d",
+    "action": "die",
+    "signal": null,
+    "exit": "137",
+    "after_removal_s": -0.69
+   },
+   {
+    "machine": "m3",
+    "id": "bc31d9efab7d",
+    "action": "destroy",
+    "signal": null,
+    "exit": null,
+    "after_removal_s": -0.68
+   }
+  ]
+ }
+]

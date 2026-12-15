@@ -1,0 +1,38 @@
+diff --git a/daemon/src/reconciler/mod.rs b/daemon/src/reconciler/mod.rs
+index ac01a61..5c33860 100644
+--- a/daemon/src/reconciler/mod.rs
++++ b/daemon/src/reconciler/mod.rs
+@@ -67,6 +67,9 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
+             continue;
+         }
+         let p = model.pod_of(instance);
++        if p.is_none() {
++            continue;
++        }
+         let desired = model.desired(instance);
+         // A row whose pod is gone has an unknown volume layout: treat it as stateful, so it
+         // is never deleted without its machine's report (G07).
+diff --git a/daemon/src/state/blueprint.rs b/daemon/src/state/blueprint.rs
+index 974d1ef..ac928f9 100644
+--- a/daemon/src/state/blueprint.rs
++++ b/daemon/src/state/blueprint.rs
+@@ -596,9 +596,6 @@ pub(super) fn delete_key_with(ctx: &Ctx<'_>, key: &Key, legacy_events: bool) ->
+         // G22: the deleted pod's digests and secret pins go once no allocation row holds
+         // their generation; rows still stopping keep theirs (dropped with the last row).
+         Kind::Pod => {
+-            for alloc in db::allocs_with_prefix(ctx.c, &format!("{app}/{name}/"))? {
+-                super::alloc::stop_intent(ctx, &alloc)?;
+-            }
+             db::gc_generation_rows(ctx.c, app, name)?;
+             ctx.c.execute(
+                 "DELETE FROM pod_scale_clock WHERE app = ?1 AND pod = ?2",
+@@ -638,9 +635,6 @@ pub(super) fn delete_key_with(ctx: &Ctx<'_>, key: &Key, legacy_events: bool) ->
+             )?;
+             // Its pods have already been retired. Include job attempts and any rows left
+             // by an earlier pod deletion from before stop intents were written atomically.
+-            for alloc in db::allocs_with_prefix(ctx.c, &format!("{name}/"))? {
+-                super::alloc::stop_intent(ctx, &alloc)?;
+-            }
+             if legacy_events {
+                 ctx.event(
+                     event_type::APP_DELETED,

@@ -1,0 +1,61 @@
+python 3.14.4  sdk /home/dev/nca123/t5/sdk/python/src/nabedra_container_apps/__init__.py  version 1.2.2
+== S1: the 4 combinations of refresh_images and a version condition
+ok   S1 refresh=False condition=None: 1 request, POST /v3/deploy  [['POST /v3/deploy']]
+ok   S1 refresh=False condition=None: query empty (no refresh_images flag in the query)  [/v3/deploy]
+ok   S1 refresh=False condition=None: no If-Match header  [None]
+ok   S1 refresh=False condition=None: envelope fields only  [['adopt', 'dry_run', 'refresh_images', 'resources']]
+ok   S1 refresh=False condition=None: body refresh_images is False, dry_run false, adopt empty  [{'refresh_images': False, 'dry_run': False, 'adopt': []}]
+ok   S1 refresh=False condition=None: one resource, kind app, spec equals to_dict()  [['kind', 'spec']]
+ok   S1 refresh=False condition=None: Idempotency-Key present (repeatable write)
+ok   S1 refresh=False condition=None: a Deployment returned  [Deployment]
+ok   S1 refresh=False condition=if_version: refused by the call with TypeError, 0 requests  [TypeError: Cluster.deploy() got an unexpected keyword argument 'if_version'; requests 0]
+ok   S1 refresh=False condition=expected_revision: refused by the call with TypeError, 0 requests  [TypeError: Cluster.deploy() got an unexpected keyword argument 'expected_revision'; requests 0]
+ok   S1 refresh=True condition=None: 1 request, POST /v3/deploy  [['POST /v3/deploy']]
+ok   S1 refresh=True condition=None: query empty (no refresh_images flag in the query)  [/v3/deploy]
+ok   S1 refresh=True condition=None: no If-Match header  [None]
+ok   S1 refresh=True condition=None: envelope fields only  [['adopt', 'dry_run', 'refresh_images', 'resources']]
+ok   S1 refresh=True condition=None: body refresh_images is True, dry_run false, adopt empty  [{'refresh_images': True, 'dry_run': False, 'adopt': []}]
+ok   S1 refresh=True condition=None: one resource, kind app, spec equals to_dict()  [['kind', 'spec']]
+ok   S1 refresh=True condition=None: Idempotency-Key present (repeatable write)
+ok   S1 refresh=True condition=None: a Deployment returned  [Deployment]
+ok   S1 refresh=True condition=if_version: refused by the call with TypeError, 0 requests  [TypeError: Cluster.deploy() got an unexpected keyword argument 'if_version'; requests 0]
+ok   S1 refresh=True condition=expected_revision: refused by the call with TypeError, 0 requests  [TypeError: Cluster.deploy() got an unexpected keyword argument 'expected_revision'; requests 0]
+== S2: a batch is one request with every document
+ok   S2 batch of 3 apps: 1 request  [['POST /v3/deploy']]
+ok   S2 batch of 3 apps: 3 documents, kind app, specs equal to_dict(), in the order passed  [['web-0', 'web-1', 'web-2']]
+ok   S2 batch of 3 apps: body holds only the envelope  [['adopt', 'dry_run', 'refresh_images', 'resources']]
+ok   S2 mixed batch of 4 declarations: 1 request, specs equal to_dict(), kinds app/job/webhook/prices  [['POST /v3/deploy']]
+== S3: no apps and a repeated id raise ValidationError before any request
+ok   S3 no resources: ValidationError, 0 requests  [ValidationError: invalid: resources: pass at least one resource; requests 0]
+ok   S3 the same app twice: ValidationError, 0 requests  [ValidationError: invalid: resources[1]: duplicate resource; requests 0]
+ok   S3 two apps with the same id: ValidationError, 0 requests  [ValidationError: invalid: resources[1]: duplicate resource; requests 0]
+ok   S3 same id on the third of 3: ValidationError, 0 requests  [ValidationError: invalid: resources[2]: duplicate resource; requests 0]
+ok   S3 same id after a refresh flag: ValidationError, 0 requests  [ValidationError: invalid: resources[1]: duplicate resource; requests 0]
+note S3 an App and a Job with the same id (identity is kind and id in 1.2): accepted, 1 request
+== S4: the Deployment is built from the answer
+ok   S4 batch updated, revision 17: revision 17 (not the status route's 16)  [17]
+ok   S4 batch updated, revision 17: id, kind, resource_id, app_id, action as the answer  [('d-1042', 'batch', 'app/web-0,app/web-1', None, 'updated')]
+ok   S4 batch updated, revision 17: 2 changes, each equal to the answer's  [[('update', 'web-0'), ('create', 'web-1')]]
+ok   S4 batch updated, revision 17: 1 request in all (no status read before or after)  [['POST /v3/deploy']]
+ok   S4 app created, revision 17: revision 17 (not the status route's 16)  [17]
+ok   S4 app created, revision 17: id, kind, resource_id, app_id, action as the answer  [('d-7', 'app', 'api', 'api', 'created')]
+ok   S4 app created, revision 17: 1 changes, each equal to the answer's  [[('create', 'web-1')]]
+ok   S4 app created, revision 17: 1 request in all (no status read before or after)  [['POST /v3/deploy']]
+ok   S4 no-op, revision 17 unchanged: revision 17 (not the status route's 16)  [17]
+ok   S4 no-op, revision 17 unchanged: id, kind, resource_id, app_id, action as the answer  [('d-8', 'batch', 'app/api', None, 'unchanged')]
+ok   S4 no-op, revision 17 unchanged: 0 changes, each equal to the answer's  [[]]
+ok   S4 no-op, revision 17 unchanged: 1 request in all (no status read before or after)  [['POST /v3/deploy']]
+ok   S4 restarted, app kind: revision 17 (not the status route's 16)  [17]
+ok   S4 restarted, app kind: id, kind, resource_id, app_id, action as the answer  [('d-9', 'app', 'api', 'api', 'restarted')]
+ok   S4 restarted, app kind: 0 changes, each equal to the answer's  [[]]
+ok   S4 restarted, app kind: 1 request in all (no status read before or after)  [['POST /v3/deploy']]
+== S5: returns when the answer arrives, never waits for pods
+ok   S5 immediate answer, deployment route says rolling_out: returns in under 1 s  [0.048 s]
+ok   S5 nothing follows the answer in 1.6 s: the only request is the POST  [['POST /v3/deploy']]
+ok   S5 wait_ready, the separate call, does wait: DeploymentError state timeout after about 2 s  [DeploymentError 2.00 s]
+ok   S5 wait_ready polled the deployment route (so a poll would have been logged)  [3]
+ok   S5 an answer delayed by 1.0 s: returns at 1.0 s to 1.5 s, with the revision  [1.005 s]
+ok   S5 no other request after the delayed answer  [1]
+== S6: no async client
+ok   S6 the package exports no name with 'async'; deploy is not a coroutine function  [[]]
+PASS: 52 of 52 checks hold

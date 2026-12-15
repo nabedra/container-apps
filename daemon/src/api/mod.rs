@@ -24,6 +24,7 @@
 pub mod admin;
 #[cfg(feature = "legacy-v1")]
 pub(crate) mod admission;
+pub(crate) mod audit;
 pub mod client;
 pub mod http;
 mod pagination;

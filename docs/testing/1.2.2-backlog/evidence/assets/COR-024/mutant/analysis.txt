@@ -1,0 +1,71 @@
+pairs with both answers kept: 333
+status pairs (socket, tls): {(200, 200): 194, (200, 403): 5, (400, 400): 34, (400, 403): 3, (401, 401): 1, (404, 200): 5, (404, 403): 2, (404, 404): 65, (405, 405): 12, (409, 403): 2, (409, 409): 2, (410, 410): 8}
+header names seen: {'x-request-id': 333, 'content-type': 333, 'date': 333, 'content-length': 321, 'x-nca-cluster-id': 326, 'x-nca-api-version': 326, 'transfer-encoding': 12, 'allow': 12}
+header names whose value differed in some pair (content-length judged with the body): {'x-request-id': 333, 'date': 30}
+
+raw body differences (no field left out), per route template and field:
+  /v3/apps                             error.request_id                   pairs   9  declared True   e.g. {'sock': 'req_ddd1744acdb3411cb2dea455b68b82b3', 'tls': 'req_82ef47432a4d4c4bbb1b611a1774a352'}
+  /v3/apps/{}                          error.request_id                   pairs  11  declared True   e.g. {'sock': 'req_38b790099cfd4adf938616307f12e9a8', 'tls': 'req_1a821629324c4b8aa6afb0b81c7e0c47'}
+  /v3/apps/{}/deliveries               error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_6d601412c3d14bb8af9f647da42639b0', 'tls': 'req_a12bd4acc2d340aab653f3acc3810396'}
+  /v3/apps/{}/history                  error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_69118be32d2c464797ca59d711a665a7', 'tls': 'req_a1f92af3d67749ef8871e2d4d2fa2278'}
+  /v3/apps/{}/logs                     error.request_id                   pairs   3  declared True   e.g. {'sock': 'req_33be93101ad8490bac264c4a459c02be', 'tls': 'req_0300ca8b0d47414b865f47337964857f'}
+  /v3/apps/{}/metrics                  error.request_id                   pairs   2  declared True   e.g. {'sock': 'req_d1976c9b61b543b8bbb4c86866fbeec9', 'tls': 'req_ab89ed957aa442b79457b4b0f415fcaa'}
+  /v3/apps/{}/metrics                  timestamp                          pairs   2  declared True   e.g. {'sock': '1797367095304', 'tls': '1797367095396'}
+  /v3/apps/{}/pods                     error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_6130ae583c6240ee9700f2f0b7246502', 'tls': 'req_50496292c1184743a707035b4902591c'}
+  /v3/apps/{}/sources                  error                              pairs   5  declared False  e.g. {'sock': "{'code': 'not_found', 'message': 'no such route', 'request_i", 'tls': '<absent>'}
+  /v3/apps/{}/sources                  error.message                      pairs   1  declared False  e.g. {'sock': 'no such route', 'tls': 'app "nope" not found'}
+  /v3/apps/{}/sources                  error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_a1171175fdb64df9a5f447324bcd2156', 'tls': 'req_62bf1fcac1fc45aeaf6375703581b1b3'}
+  /v3/apps/{}/sources                  items                              pairs   5  declared False  e.g. {'sock': '<absent>', 'tls': "[{'id': 'api', 'kind': 'app', 'protocol': 'tcp'}]"}
+  /v3/apps/{}/sources                  next_page_token                    pairs   5  declared False  e.g. {'sock': '<absent>', 'tls': 'None'}
+  /v3/apps/{}/status                   error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_da57129259ac4962bb2868e918f27dc1', 'tls': 'req_901acf9759f84419b23b807d04b85528'}
+  /v3/apps/{}/volumes/{}               error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_bbc443fcfdd849348743d41f356106ec', 'tls': 'req_efabfa06e26547a0863c592f7b6c7e90'}
+  /v3/apps/{}/volumes/{}/status        error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_4236ed299a824a80968c010a23fcc29c', 'tls': 'req_6abec354358c4f1cb73d8bd62019ac4c'}
+  /v3/certificates                     error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_01d907a0c35a4188b78118c2a9fb1ed0', 'tls': 'req_635806f4bc374d7d8eaa6a124ab6644a'}
+  /v3/certificates/{}                  error.request_id                   pairs   2  declared True   e.g. {'sock': 'req_bb40f452e93440fab4f447996cc617e9', 'tls': 'req_14cfc861b3d543d28957abc31ae83c43'}
+  /v3/cluster/metrics                  error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_9b32ee66743343049ff55090090c7c45', 'tls': 'req_3759874c11b84c03b5217e8abeecd67c'}
+  /v3/cluster/metrics                  timestamp                          pairs   2  declared True   e.g. {'sock': '1797367086862', 'tls': '1797367086975'}
+  /v3/cluster/status                   error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_d6792ee4c426491690a2060787f0f9ed', 'tls': 'req_078d2cb649a7446e8ab5f47f1969639b'}
+  /v3/connections                      error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_113f87471ef6452392446c9339aa684d', 'tls': 'req_cee36596b39948c99c5af226b29a9516'}
+  /v3/connections/{}                   error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_539323421a7a43aeae3941007548181a', 'tls': 'req_c7d32d8c3bec4a2786c44b1fbf522f95'}
+  /v3/crons                            error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_0c3dfa7ae9e147928d2f36d3ddc71e36', 'tls': 'req_e8a71974e2da4c6b8592510ec29ede66'}
+  /v3/crons/{}                         error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_22d8a4620a604cba9e63acfb25a0bf3f', 'tls': 'req_1847f1b717ee461bb033745e6706cd2e'}
+  /v3/deploy                           error.request_id                   pairs  10  declared True   e.g. {'sock': 'req_291197630d6f4bf3809e477d02b9b164', 'tls': 'req_872c02a59f234293a2f53c92a9d5d1b4'}
+  /v3/deployments/{}                   error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_5fc853b1290c4b1eb3fe4c7e0020ab2c', 'tls': 'req_f441e35879cb4a2b9607842c07135782'}
+  /v3/events                           error.request_id                   pairs   5  declared True   e.g. {'sock': 'req_b9e241d82f7a49e5a1ac4a6d644c40d8', 'tls': 'req_37fb929381304ce5880f166f1cc033aa'}
+  /v3/events                           next_page_token                    pairs  12  declared True   e.g. {'sock': 'pc1.C-Wyn_KmiKZ_QuUTfubyXnORGDENq3S0BdFFlcedebQAMQ', 'tls': 'pc1.UnJN3DnVS9E0Qj_OWAbvHF5AeO4FG_D8sfgHTSTf_JAAMQ'}
+  /v3/info                             error.request_id                   pairs   3  declared True   e.g. {'sock': 'req_9a54a5e83875461aa1bdf737078e802a', 'tls': 'req_d92425e2c9e747789bd2f5b263eb5532'}
+  /v3/jobs/{}                          error.request_id                   pairs   4  declared True   e.g. {'sock': 'req_9bd88bec1bc841a3ae2e479f1e522fb0', 'tls': 'req_46a20bb6e673403db516a940764603c1'}
+  /v3/jobs/{}/runs                     error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_849d1b2f1821467c8b4bbc445696ee19', 'tls': 'req_19717628fb514f7ca7d6c36e2586137a'}
+  /v3/join                             error.request_id                   pairs   2  declared True   e.g. {'sock': 'req_cf2c9f3e4f3c41ae9ea4b1947aff733b', 'tls': 'req_9249a082987c491e9e89857f050b07d1'}
+  /v3/machine-scale                    error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_99b18ec6622c49968f9a320ebbd42719', 'tls': 'req_49d176f423d043909066e75a3770be08'}
+  /v3/machines                         items[].last_seen                  pairs   8  declared True   e.g. {'sock': '1797367099541', 'tls': '1797367099627'}
+  /v3/machines/{}                      error.request_id                   pairs   3  declared True   e.g. {'sock': 'req_46abb1833e744953b4395f5fd87dca7f', 'tls': 'req_ded33b28f8324d8c966708525226a2cc'}
+  /v3/machines/{}                      last_seen                          pairs   2  declared True   e.g. {'sock': '1797367100979', 'tls': '1797367101107'}
+  /v3/machines/{}/drain                error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_10ce07fbd40a44a8bf41f9863a3f4e07', 'tls': 'req_75d81181a1b64be7abda94f04d9347c1'}
+  /v3/machines/{}/metrics              error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_0668bd055dff4d85beb4a50bc4b2ac0c', 'tls': 'req_48a9a57f042541bfbe65deddc46b8610'}
+  /v3/machines/{}/metrics              timestamp                          pairs   4  declared True   e.g. {'sock': '1797367101875', 'tls': '1797367101998'}
+  /v3/machines/{}/pods                 error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_34296c26850a4d359f297f7d15e4c3fd', 'tls': 'req_397aad21de5c458f8103367bd572218a'}
+  /v3/machines/{}/resources            error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_3a113e9554c84766bf4fb685b1e70e52', 'tls': 'req_67abd8a9c4f84c00afbd99d6571195f7'}
+  /v3/machines:invite                  error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_75d13d7ab6314a36b55e2667c8b5d891', 'tls': 'req_1b4099e39d4c4783bb98dad60c6b31ac'}
+  /v3/prices                           error.request_id                   pairs   2  declared True   e.g. {'sock': 'req_ab2d86b966a643979f9622a47b3ce7ee', 'tls': 'req_e43c04da7e7249dc8a5326e48d7521ec'}
+  /v3/registries                       error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_d6fe3cef3f554ae9ad821237541d513f', 'tls': 'req_b7877b4a40f145e39cf82148d906424a'}
+  /v3/registries/{}                    error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_2f718cf234f44a30b0caf7a508c4caa1', 'tls': 'req_c9c2115f66dd42e79ac38e47c35ff4b4'}
+  /v3/restore-authority                claim.issued_at                    pairs   2  declared True   e.g. {'sock': '1797367091547', 'tls': '1797367091628'}
+  /v3/restore-authority                claim.record_id                    pairs   2  declared True   e.g. {'sock': '46af634c-c5c9-404f-b3b3-173de6104d95', 'tls': '5f8e053b-3bde-4ff8-b211-35b33f7975df'}
+  /v3/restore-authority                signature                          pairs   2  declared True   e.g. {'sock': 'ZfoF3FCTjukpQHx4FkkvcLifCEDwzLt28NFotFDbk6LHzaEMGKyNKJ8zWY2h', 'tls': '3k0h4uQ9Edg59tgQm0FzoBoegQO+sB72Vi0gk3IUtjYLBsKFmTiBzyPB49WV'}
+  /v3/runs                             error.request_id                   pairs   2  declared True   e.g. {'sock': 'req_14ca667a10a84456a05ff03e185e350e', 'tls': 'req_1609c78b92f54fa28ed6510f34136fee'}
+  /v3/runs/{}                          error.request_id                   pairs   2  declared True   e.g. {'sock': 'req_10c3558587dd4b9e9f1502063fd9599d', 'tls': 'req_ca5b400bf2224707912d925a77489d59'}
+  /v3/runs/{}/logs                     error.request_id                   pairs   2  declared True   e.g. {'sock': 'req_2cb0e2067aa34ae9833b87ad859a13b7', 'tls': 'req_7a7a4117f48548ee96c70adb7e273a39'}
+  /v3/secrets                          next_page_token                    pairs   1  declared True   e.g. {'sock': 'pc1._8-2uDnk2kt6WVPsdZ9J7w_1Bspbv3MUTF1UvzOUoDkBZGItcGFzc3dv', 'tls': 'pc1.mpSW7acHboBxkAryx5c-SL7mJ38I5lu1Hu7BLsslyysBZGItcGFzc3dv'}
+  /v3/secrets/{}                       error.request_id                   pairs   2  declared True   e.g. {'sock': 'req_6a6efb6b84d749e1b9057783ae5a4352', 'tls': 'req_9cbd49cd135a42d6ae82a476a7db9216'}
+  /v3/tokens                           error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_5c90135afbd9417e9bcb3cac36101a67', 'tls': 'req_46ec46682b8b4a8ebe13acf63344b7d2'}
+  /v3/tokens                           next_page_token                    pairs   4  declared True   e.g. {'sock': 'pc1.q1cwRd9Ywistn4AEX1k2mpsMgCI63GXwZDfAZPpYtxEBDgmWxr_m', 'tls': 'pc1.vfS1f_7ZLgIIhTX40bFxp0wjCyYZUCh0A6z3WeaXomIBDgmWxr_m'}
+  /v3/tokens/{}                        error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_a62caa1c885c42d7b63cac1b87db3102', 'tls': 'req_e7cba5882a62491c921fd196769d1063'}
+  /v3/usage                            error.request_id                   pairs   4  declared True   e.g. {'sock': 'req_a31546e3dab2413a87b19cda999afdf8', 'tls': 'req_3de014d732ec46dd81d9ad1683b2f999'}
+  /v3/usage:costs                      error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_a082644f10fc4dd498edf8bcfac8395b', 'tls': 'req_6b4a3f3d9e12497e81f559bca4a843ab'}
+  /v3/volumes                          error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_a50002802da14c559c2f354df799ca8f', 'tls': 'req_569152954f03443c8edafb8319628c63'}
+  /v3/volumes/{}                       error.request_id                   pairs   4  declared True   e.g. {'sock': 'req_9e69818d17874787a7004f63491121ae', 'tls': 'req_7edca1efe20749929a5ca73c4255a4c7'}
+  /v3/webhooks                         error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_f1997aadd5fa4893994c133b053665eb', 'tls': 'req_b9f682a43a434a1198b33dd85806525a'}
+  /v3/webhooks/{}                      error.request_id                   pairs   2  declared True   e.g. {'sock': 'req_876a30023fb04d649a3a873b4c66252c', 'tls': 'req_000bc2b0f673451287e48c054103246e'}
+  /v3/webhooks/{}/deliveries           error.request_id                   pairs   1  declared True   e.g. {'sock': 'req_ee5b5f5b9f5a46fa9a93e2e330cce5c5', 'tls': 'req_18b26b51f2c343c5a0d3ac968d85ec2e'}
+  unrouted                             error.request_id                   pairs  18  declared True   e.g. {'sock': 'req_2556735bc7c443309b5333ca94875fa6', 'tls': 'req_ffcf3ceb33184d58909079401044e34d'}

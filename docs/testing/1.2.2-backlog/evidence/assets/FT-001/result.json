@@ -1,0 +1,231 @@
+{
+ "fails": [
+  [
+   "m2-pull-t2",
+   "the kill landed inside the activity (pull) on this machine"
+  ]
+ ],
+ "table": [
+  [
+   "m1-idle-t1",
+   "m1",
+   "idle",
+   1,
+   "kill9",
+   true,
+   1797364247.6
+  ],
+  [
+   "m3-idle-t1",
+   "m3",
+   "idle",
+   1,
+   "kill9",
+   true,
+   1797364264.16
+  ],
+  [
+   "m1-pull-t1",
+   "m1",
+   "pull",
+   1,
+   "kill9",
+   true,
+   1797364438.45
+  ],
+  [
+   "m3-pull-t1",
+   "m3",
+   "pull",
+   1,
+   "kill9",
+   true,
+   1797364455.62
+  ],
+  [
+   "m1-start-t1",
+   "m1",
+   "start",
+   1,
+   "kill9",
+   true,
+   1797364592.97
+  ],
+  [
+   "m3-start-t1",
+   "m3",
+   "start",
+   1,
+   "kill9",
+   true,
+   1797364602.96
+  ],
+  [
+   "m1-roll-t1",
+   "m1",
+   "roll",
+   1,
+   "kill9",
+   true,
+   1797364760.51
+  ],
+  [
+   "m3-roll-t1",
+   "m3",
+   "roll",
+   1,
+   "kill9",
+   true,
+   1797364768.34
+  ],
+  [
+   "m3-burst-t1",
+   "m3",
+   "burst",
+   1,
+   "kill9",
+   true,
+   1797364907.23
+  ],
+  [
+   "m3-idle-t1-smoke",
+   "m3",
+   "idle",
+   1,
+   "systemctl",
+   true,
+   1797365050.9
+  ],
+  [
+   "m2-idle-t1",
+   "m2",
+   "idle",
+   1,
+   "kill9",
+   true,
+   1797365317.7
+  ],
+  [
+   "m2-pull-t2",
+   "m2",
+   "pull",
+   2,
+   "kill9",
+   false,
+   1797366314.76
+  ],
+  [
+   "m2-pull-t3",
+   "m2",
+   "pull",
+   3,
+   "kill9",
+   true,
+   1797366487.57
+  ],
+  [
+   "m2-start-t1",
+   "m2",
+   "start",
+   1,
+   "kill9",
+   true,
+   1797366635.95
+  ],
+  [
+   "m2-roll-t1",
+   "m2",
+   "roll",
+   1,
+   "kill9",
+   true,
+   1797366802.62
+  ],
+  [
+   "m2-burst-t1",
+   "m2",
+   "burst",
+   1,
+   "kill9",
+   true,
+   1797366945.5
+  ],
+  [
+   "m1-burst-t4",
+   "m1",
+   "burst",
+   4,
+   "kill9",
+   true,
+   1797367081.66
+  ]
+ ],
+ "global": {
+  "m1": {
+   "rounds": 5,
+   "watched_ids_of_all_rounds": 20,
+   "events_for_them_inside_the_windows": 0,
+   "events_for_them_outside_the_windows": 99,
+   "outside_by_app_with_seconds_after_the_kill": {
+    "nca-web-m1": [
+     [
+      121.4,
+      "kill"
+     ],
+     [
+      121.4,
+      "kill"
+     ],
+     [
+      121.4,
+      "kill"
+     ]
+    ]
+   }
+  },
+  "m2": {
+   "rounds": 6,
+   "watched_ids_of_all_rounds": 23,
+   "events_for_them_inside_the_windows": 0,
+   "events_for_them_outside_the_windows": 120,
+   "outside_by_app_with_seconds_after_the_kill": {
+    "nca-web-m2": [
+     [
+      120.9,
+      "kill"
+     ],
+     [
+      120.9,
+      "kill"
+     ],
+     [
+      120.9,
+      "kill"
+     ]
+    ]
+   }
+  },
+  "m3": {
+   "rounds": 6,
+   "watched_ids_of_all_rounds": 21,
+   "events_for_them_inside_the_windows": 0,
+   "events_for_them_outside_the_windows": 120,
+   "outside_by_app_with_seconds_after_the_kill": {
+    "nca-web-m3": [
+     [
+      121.0,
+      "kill"
+     ],
+     [
+      121.0,
+      "kill"
+     ],
+     [
+      121.0,
+      "kill"
+     ]
+    ]
+   }
+  }
+ }
+}

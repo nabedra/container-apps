@@ -1,0 +1,537 @@
+[
+ {
+  "id": 17,
+  "cursor": 17,
+  "type": "app.created",
+  "timestamp": 1797370283591,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": null,
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "revision": 2
+  }
+ },
+ {
+  "id": 18,
+  "cursor": 18,
+  "type": "pod.scheduled",
+  "timestamp": 1797370283642,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 19,
+  "cursor": 19,
+  "type": "pod.started",
+  "timestamp": 1797370285499,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 20,
+  "cursor": 20,
+  "type": "pod.ready",
+  "timestamp": 1797370286500,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 21,
+  "cursor": 21,
+  "type": "app.ready",
+  "timestamp": 1797370286500,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": null,
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "ready_pods": 1
+  }
+ },
+ {
+  "id": 22,
+  "cursor": 22,
+  "type": "pod.failed",
+  "timestamp": 1797370291722,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "exit_code": 137,
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "message": "container exited with code 137 (OOM-killed: out of memory)",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 23,
+  "cursor": 23,
+  "type": "app.degraded",
+  "timestamp": 1797370291722,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": null,
+  "data": {
+   "app_id": "res012-oom",
+   "desired_pods": 1,
+   "generation": 1,
+   "message": "0 of 1 pods ready; pod res012-oom:0:52: container exited with code 137 (OOM-killed: out of memory)",
+   "ready_pods": 0
+  }
+ },
+ {
+  "id": 24,
+  "cursor": 24,
+  "type": "pod.started",
+  "timestamp": 1797370292263,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 25,
+  "cursor": 25,
+  "type": "pod.ready",
+  "timestamp": 1797370292522,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 26,
+  "cursor": 26,
+  "type": "app.ready",
+  "timestamp": 1797370292522,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": null,
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "ready_pods": 1
+  }
+ },
+ {
+  "id": 27,
+  "cursor": 27,
+  "type": "pod.failed",
+  "timestamp": 1797370298262,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "exit_code": 137,
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "message": "container exited with code 137 (OOM-killed: out of memory) (2 exits)",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 28,
+  "cursor": 28,
+  "type": "app.degraded",
+  "timestamp": 1797370298262,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": null,
+  "data": {
+   "app_id": "res012-oom",
+   "desired_pods": 1,
+   "generation": 1,
+   "message": "0 of 1 pods ready; pod res012-oom:0:52: container exited with code 137 (OOM-killed: out of memory) (2 exits)",
+   "ready_pods": 0
+  }
+ },
+ {
+  "id": 29,
+  "cursor": 29,
+  "type": "pod.started",
+  "timestamp": 1797370298767,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 30,
+  "cursor": 30,
+  "type": "pod.ready",
+  "timestamp": 1797370300358,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 31,
+  "cursor": 31,
+  "type": "app.ready",
+  "timestamp": 1797370300358,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": null,
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "ready_pods": 1
+  }
+ },
+ {
+  "id": 32,
+  "cursor": 32,
+  "type": "pod.failed",
+  "timestamp": 1797370305800,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "exit_code": 137,
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "message": "container exited with code 137 (OOM-killed: out of memory) (3 exits)",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 33,
+  "cursor": 33,
+  "type": "app.degraded",
+  "timestamp": 1797370305800,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": null,
+  "data": {
+   "app_id": "res012-oom",
+   "desired_pods": 1,
+   "generation": 1,
+   "message": "0 of 1 pods ready; pod res012-oom:0:52: container exited with code 137 (OOM-killed: out of memory) (3 exits)",
+   "ready_pods": 0
+  }
+ },
+ {
+  "id": 34,
+  "cursor": 34,
+  "type": "pod.started",
+  "timestamp": 1797370306525,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 35,
+  "cursor": 35,
+  "type": "pod.ready",
+  "timestamp": 1797370306783,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 36,
+  "cursor": 36,
+  "type": "app.ready",
+  "timestamp": 1797370306783,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": null,
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "ready_pods": 1
+  }
+ },
+ {
+  "id": 37,
+  "cursor": 37,
+  "type": "pod.failed",
+  "timestamp": 1797370315492,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "exit_code": 137,
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "message": "container exited with code 137 (OOM-killed: out of memory) (4 exits)",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 38,
+  "cursor": 38,
+  "type": "app.degraded",
+  "timestamp": 1797370315492,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": null,
+  "data": {
+   "app_id": "res012-oom",
+   "desired_pods": 1,
+   "generation": 1,
+   "message": "0 of 1 pods ready; pod res012-oom:0:52: container exited with code 137 (OOM-killed: out of memory) (4 exits)",
+   "ready_pods": 0
+  }
+ },
+ {
+  "id": 39,
+  "cursor": 39,
+  "type": "pod.started",
+  "timestamp": 1797370316224,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 40,
+  "cursor": 40,
+  "type": "pod.ready",
+  "timestamp": 1797370317476,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 41,
+  "cursor": 41,
+  "type": "app.ready",
+  "timestamp": 1797370317476,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": null,
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "ready_pods": 1
+  }
+ },
+ {
+  "id": 42,
+  "cursor": 42,
+  "type": "pod.failed",
+  "timestamp": 1797370322636,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "exit_code": 137,
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "message": "container exited with code 137 (OOM-killed: out of memory) (5 exits)",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 43,
+  "cursor": 43,
+  "type": "app.degraded",
+  "timestamp": 1797370322636,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": null,
+  "data": {
+   "app_id": "res012-oom",
+   "desired_pods": 1,
+   "generation": 1,
+   "message": "0 of 1 pods ready; pod res012-oom:0:52: container exited with code 137 (OOM-killed: out of memory) (5 exits)",
+   "ready_pods": 0
+  }
+ },
+ {
+  "id": 44,
+  "cursor": 44,
+  "type": "pod.started",
+  "timestamp": 1797370324902,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 45,
+  "cursor": 45,
+  "type": "pod.ready",
+  "timestamp": 1797370325884,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 46,
+  "cursor": 46,
+  "type": "app.ready",
+  "timestamp": 1797370325884,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": null,
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "ready_pods": 1
+  }
+ },
+ {
+  "id": 47,
+  "cursor": 47,
+  "type": "pod.failed",
+  "timestamp": 1797370339238,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "exit_code": 137,
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "message": "container exited with code 137 (OOM-killed: out of memory) (6 exits)",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 48,
+  "cursor": 48,
+  "type": "app.degraded",
+  "timestamp": 1797370339238,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": null,
+  "data": {
+   "app_id": "res012-oom",
+   "desired_pods": 1,
+   "generation": 1,
+   "message": "0 of 1 pods ready; pod res012-oom:0:52: container exited with code 137 (OOM-killed: out of memory) (6 exits)",
+   "ready_pods": 0
+  }
+ },
+ {
+  "id": 49,
+  "cursor": 49,
+  "type": "pod.started",
+  "timestamp": 1797370341260,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 50,
+  "cursor": 50,
+  "type": "pod.ready",
+  "timestamp": 1797370341334,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "res012-oom:0:52"
+  }
+ },
+ {
+  "id": 51,
+  "cursor": 51,
+  "type": "app.ready",
+  "timestamp": 1797370341334,
+  "cluster_id": "03b2f7a5-81e0-4dc6-973c-ad0c62d4890b",
+  "app_id": "res012-oom",
+  "machine_id": null,
+  "data": {
+   "app_id": "res012-oom",
+   "generation": 1,
+   "ready_pods": 1
+  }
+ }
+]

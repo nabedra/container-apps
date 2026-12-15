@@ -1,0 +1,4 @@
+18950ac52f06d6105bf24b7080392b1dfe51f312cc6ad0d0c8641b60f9bd19ff  /home/dev/nca123/rel/mut-FT-015
+18950ac52f06d6105bf24b7080392b1dfe51f312cc6ad0d0c8641b60f9bd19ff  /home/dev/nca123/live-nca-bl-ft015/nca
+ 20:47:32 up  4:52,  1 user,  load average: 25.28, 18.35, 14.65
+ 20:52:00 up  4:57,  1 user,  load average: 22.08, 18.83, 15.62

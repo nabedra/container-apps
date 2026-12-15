@@ -1,0 +1,16 @@
+diff --git a/daemon/src/api/v2/apps_read.rs b/daemon/src/api/v2/apps_read.rs
+index 4fc1df7d..d95544a1 100644
+--- a/daemon/src/api/v2/apps_read.rs
++++ b/daemon/src/api/v2/apps_read.rs
+@@ -459,9 +459,8 @@ async fn open_logs(
+ ) -> crate::Result<LogLines> {
+     let (cluster, state) = voter(&r.ctx)?;
+     let (machine, allocated_at) = (*machine, *allocated_at);
+-    if machine == cluster.identity.machine
+-        && let Some(m) = r.ctx.machine.as_ref()
+-    {
++    // Negative control for COR-062: every pod is read from this machine's own Docker.
++    if let Some(m) = r.ctx.machine.as_ref() {
+         return if is_run(i) {
+             crate::machine::joblogs::stream(m, i, query).await
+         } else {
