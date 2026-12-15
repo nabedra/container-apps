@@ -1,0 +1,463 @@
+{
+ "checks": [
+  {
+   "check": "both pods are on m3, a worker",
+   "machines": {
+    "big": [
+     "0000000000000003"
+    ],
+    "lg": [
+     "0000000000000003"
+    ]
+   },
+   "ok": true,
+   "pod": "lg:0:77",
+   "required": true,
+   "state": "ready"
+  },
+  {
+   "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"this machine is a worker: it serves no admin API; call a controller's endpoint\",",
+   "check": "the worker answers the logs read 403 forbidden (with the key and without)",
+   "ok": true,
+   "required": true,
+   "with_key": 403,
+   "without_key": 403
+  },
+  {
+   "check": "the worker answers another v3 call (GET /v3/apps) 403 forbidden",
+   "ok": true,
+   "required": true,
+   "status": 403
+  },
+  {
+   "check": "the SDK against the worker raises, and does not return logs",
+   "error": {
+    "class": "TransportError",
+    "code": "transport",
+    "message": "transport: TLS verification of https://172.31.245.13:7400 failed: self-signed certificate in certificate chain",
+    "status": null
+   },
+   "ok": true,
+   "required": false
+  },
+  {
+   "check": "information: a line of 16383 bytes of content (16384 with its newline) arrives as one whole message",
+   "empty_messages_after": 0,
+   "joined_equals_written": true,
+   "messages": 1,
+   "ok": true,
+   "piece_sizes": [
+    16383
+   ],
+   "required": false
+  },
+  {
+   "check": "information: a line of 16385 bytes of content arrives as one whole message",
+   "empty_messages_after": 0,
+   "joined_equals_written": true,
+   "messages": 1,
+   "ok": true,
+   "piece_sizes": [
+    16385
+   ],
+   "required": false
+  },
+  {
+   "check": "information: every longer line's pieces joined equal what was written",
+   "failing": [],
+   "ok": true,
+   "required": false
+  },
+  {
+   "check": "a follow closed by the client: 12 lines read, close() returns at once, no exception, iteration then ends",
+   "close_seconds": 0.0,
+   "exception": null,
+   "ok": true,
+   "read": 12,
+   "required": true,
+   "seconds_to_12_lines": 0.75
+  },
+  {
+   "check": "the process exits within 2 s of SIGTERM",
+   "exit_code": "0",
+   "ok": true,
+   "required": false,
+   "sigterm_to_exit_s": 0.283
+  },
+  {
+   "check": "follow via m1 (SDK): delivered lines are consecutive, no gap, no duplicate, streams by parity",
+   "first": 336,
+   "last": 965,
+   "ok": true,
+   "records": 630,
+   "required": true,
+   "unrecognised": []
+  },
+  {
+   "arrived_within_60s_of_open": 600,
+   "check": "follow via m1 (SDK): 600 lines for 60 s of writing (scheduled within 60 s of the first delivered line)",
+   "count": 600,
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "follow via m1 (SDK): every line delivered within 5 s of its write time",
+   "max": 2.564,
+   "min": 0.006,
+   "ok": true,
+   "over_5s": 0,
+   "p50": 0.0526,
+   "p99": 2.009,
+   "required": true
+  },
+  {
+   "check": "follow via m1 (SDK): the redeploy with scale=0 ends the stream within 45 s",
+   "ok": true,
+   "redeploy_exception": null,
+   "required": true,
+   "seconds": 0.84
+  },
+  {
+   "check": "follow via m1 (SDK): the end is a clean close (iteration ends, no exception)",
+   "exception": null,
+   "ok": true,
+   "required": true
+  },
+  {
+   "big_lines": [
+    [
+     "out",
+     16384,
+     true
+    ]
+   ],
+   "check": "follow via m2 (CLI): history then new lines are consecutive from 1, streams by parity, 16 KiB line whole once",
+   "first": 1,
+   "last": 965,
+   "lines": 966,
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "follow via m2 (CLI): every new line printed within 5 s of its write time",
+   "max": 3.8628,
+   "new_lines": 620,
+   "ok": true,
+   "p50": 0.053,
+   "required": true
+  },
+  {
+   "check": "follow via m2 (CLI): after the redeploy with scale=0 it ends within 45 s with exit code 0 and nothing on stderr",
+   "exit_code": 0,
+   "ok": true,
+   "required": true,
+   "seconds": 0.84,
+   "stderr": ""
+  }
+ ],
+ "follow_cli_m2": {
+  "big_lines": [
+   [
+    "out",
+    16384,
+    true
+   ]
+  ],
+  "contiguous_from_1": false,
+  "delay_s_new_lines": {
+   "max": 3.8628,
+   "p50": 0.053
+  },
+  "end_after_redeploy_call_s": 0.84,
+  "exit_code": 0,
+  "first": 1,
+  "last": 965,
+  "lines": 966,
+  "new_lines_after_start": 620,
+  "stderr": "",
+  "streams_by_parity": true,
+  "unrecognised": 0
+ },
+ "follow_sdk_m1": {
+  "contiguous": true,
+  "delay_s": {
+   "max": 2.564,
+   "min": 0.006,
+   "over_5s": 0,
+   "p50": 0.0526,
+   "p99": 2.009
+  },
+  "delay_s_first_600": 2.564,
+  "duplicates": 0,
+  "end_after_redeploy_call_s": 0.84,
+  "end_after_redeploy_returned_s": 0.54,
+  "ended_cleanly": true,
+  "exception": null,
+  "first_line_written_after_call_s": 0.046,
+  "first_number": 336,
+  "last_line_written_before_sigterm_ms": 49.9,
+  "last_number": 965,
+  "lines_arrived_within_60s_of_open": 600,
+  "lines_scheduled_within_60s_of_the_first": 600,
+  "open_after_call_s": 0.012,
+  "records": 630,
+  "streams_by_parity": true,
+  "unrecognised": []
+ },
+ "meta": {
+  "image": "172.31.245.29:5000/live/cor062:1",
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "load_end": "12.33 11.33 10.64 7/4250 727953",
+  "load_start": "7.22 10.34 10.27 24/4011 615234",
+  "nca_bin": "/home/dev/nca123/rel/nca-4d75c7d5",
+  "prefix": "nca-bl-cor062"
+ },
+ "notes": {
+  "after_scale0": {
+   "containers_on_m3": [
+    ""
+   ],
+   "pods": []
+  },
+  "cluster_status": {
+   "app_count": 0,
+   "id": "14ba54b3-39b8-483d-8c34-e671c7f33ef6",
+   "leader_id": "0000000000000001",
+   "machine_count": 4,
+   "name": "nca-bl-cor062",
+   "pod_count": 0,
+   "quorum_available": true,
+   "revision": 4,
+   "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+   ]
+  },
+  "container": {
+   "big_pod": "big:0:77",
+   "id": "11b0e93470e8",
+   "pod": "lg:0:77",
+   "started_at": "2026-12-15T19:20:25.320216481Z"
+  },
+  "docker_events_on_m3": {
+   "events": [
+    {
+     "action": "kill",
+     "after_deploy_call_s": 0.81,
+     "exit_code": null,
+     "signal": "15",
+     "t_ns": 1797362522556227893
+    },
+    {
+     "action": "stop",
+     "after_deploy_call_s": 1.07,
+     "exit_code": null,
+     "signal": null,
+     "t_ns": 1797362522816150579
+    },
+    {
+     "action": "die",
+     "after_deploy_call_s": 1.09,
+     "exit_code": "0",
+     "signal": null,
+     "t_ns": 1797362522839142371
+    },
+    {
+     "action": "destroy",
+     "after_deploy_call_s": 1.12,
+     "exit_code": null,
+     "signal": null,
+     "t_ns": 1797362522870970896
+    }
+   ]
+  },
+  "follow_state_before_redeploy": {
+   "cli_rows": 956,
+   "load": "12.93 11.41 10.66 3/4235 719525",
+   "sdk_alive": true,
+   "sdk_exc": null,
+   "sdk_rows": 620
+  },
+  "long_lines": {
+   "m1": {
+    "100000": {
+     "empty_messages_after": 0,
+     "joined_equals_written": true,
+     "messages": 2,
+     "piece_sizes": [
+      65536,
+      34464
+     ]
+    },
+    "16383": {
+     "empty_messages_after": 0,
+     "joined_equals_written": true,
+     "messages": 1,
+     "piece_sizes": [
+      16383
+     ]
+    },
+    "16385": {
+     "empty_messages_after": 0,
+     "joined_equals_written": true,
+     "messages": 1,
+     "piece_sizes": [
+      16385
+     ]
+    },
+    "32768": {
+     "empty_messages_after": 0,
+     "joined_equals_written": true,
+     "messages": 1,
+     "piece_sizes": [
+      32768
+     ]
+    },
+    "65535": {
+     "empty_messages_after": 0,
+     "joined_equals_written": true,
+     "messages": 1,
+     "piece_sizes": [
+      65535
+     ]
+    },
+    "65536": {
+     "empty_messages_after": 0,
+     "joined_equals_written": true,
+     "messages": 1,
+     "piece_sizes": [
+      65536
+     ]
+    },
+    "65537": {
+     "empty_messages_after": 0,
+     "joined_equals_written": true,
+     "messages": 2,
+     "piece_sizes": [
+      65536,
+      1
+     ]
+    },
+    "records": 9,
+    "unconsumed": 0
+   },
+   "m2": {
+    "100000": {
+     "empty_messages_after": 0,
+     "joined_equals_written": true,
+     "messages": 2,
+     "piece_sizes": [
+      65536,
+      34464
+     ]
+    },
+    "16383": {
+     "empty_messages_after": 0,
+     "joined_equals_written": true,
+     "messages": 1,
+     "piece_sizes": [
+      16383
+     ]
+    },
+    "16385": {
+     "empty_messages_after": 0,
+     "joined_equals_written": true,
+     "messages": 1,
+     "piece_sizes": [
+      16385
+     ]
+    },
+    "32768": {
+     "empty_messages_after": 0,
+     "joined_equals_written": true,
+     "messages": 1,
+     "piece_sizes": [
+      32768
+     ]
+    },
+    "65535": {
+     "empty_messages_after": 0,
+     "joined_equals_written": true,
+     "messages": 1,
+     "piece_sizes": [
+      65535
+     ]
+    },
+    "65536": {
+     "empty_messages_after": 0,
+     "joined_equals_written": true,
+     "messages": 1,
+     "piece_sizes": [
+      65536
+     ]
+    },
+    "65537": {
+     "empty_messages_after": 0,
+     "joined_equals_written": true,
+     "messages": 2,
+     "piece_sizes": [
+      65536,
+      1
+     ]
+    },
+    "records": 9,
+    "unconsumed": 0
+   }
+  },
+  "machines": [
+   {
+    "id": "0000000000000001",
+    "role": "controller",
+    "state": "active"
+   },
+   {
+    "id": "0000000000000002",
+    "role": "controller",
+    "state": "active"
+   },
+   {
+    "id": "0000000000000003",
+    "role": "worker",
+    "state": "active"
+   },
+   {
+    "id": "0000000000000004",
+    "role": "controller",
+    "state": "active"
+   }
+  ],
+  "read_of_the_removed_pod_after_scale0": "NotFoundError: not_found: pod \"lg:0:77\" is not a pod of app \"lg\" (request req_e0d88d693f574605a830e2aec5d524ad)",
+  "redeploy_scale0": {
+   "call_seconds": 0.29,
+   "exception": null
+  },
+  "worker_refusal": {
+   "apps_with_key": {
+    "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"this machine is a worker: it serves no admin API; call a controller's endpoint\",\"request_id\":\"req_35a3b3ceba244b8fab6e6acf972be1d8\"}}",
+    "content_type": "application/json",
+    "status": 403
+   },
+   "logs_via_m1_for_comparison": {
+    "content_type": "application/x-ndjson",
+    "status": 200
+   },
+   "logs_with_key": {
+    "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"this machine is a worker: it serves no admin API; call a controller's endpoint\",\"request_id\":\"req_91793a7623d54b61b4c676b1bcabfbe2\"}}",
+    "content_type": "application/json",
+    "status": 403
+   },
+   "logs_without_key": {
+    "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"this machine is a worker: it serves no admin API; call a controller's endpoint\",\"request_id\":\"req_4cc19255fdbf42a78dc1274fa4c01eec\"}}",
+    "content_type": "application/json",
+    "status": 403
+   },
+   "sdk_logs": {
+    "class": "TransportError",
+    "code": "transport",
+    "message": "transport: TLS verification of https://172.31.245.13:7400 failed: self-signed certificate in certificate chain",
+    "status": null
+   }
+  }
+ }
+}

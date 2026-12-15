@@ -1,0 +1,42 @@
+{"t_ms": 1797362531114, "mark": "uptime", "text": "20:22:11 up  4:27,  1 user,  load average: 12.33, 11.33, 10.64"}
+{"t_ms": 1797362532415, "mark": "receiver_up", "url": "http://172.31.247.30:9080"}
+{"t_ms": 1797362533012, "mark": "lists", "label": "L0-before"}
+{"t_ms": 1797362533138, "mark": "create", "machine": "m2", "name": "cor113-m2", "rc": 0}
+{"t_ms": 1797362533213, "mark": "put-secret", "machine": "m2", "name": "cor113-m2", "rc": 0, "answer": "{\"events\":[\"daemon.started\",\"daemon.ready\",\"daemon.stopping\"],\"name\":\"cor113-m2\",\"scope\":\"daemon\",\"secret\":\"(set)\",\"url\":\"http://172.31.247.30:9080/m2\"}"}
+{"t_ms": 1797362533641, "mark": "lists", "label": "L1-created"}
+{"t_ms": 1797362538689, "mark": "snapshot", "label": "A1.after_create", "deliveries": 0}
+{"t_ms": 1797362538689, "mark": "A2.stop_begin", "machine": "m2"}
+{"t_ms": 1797362538887, "mark": "A2.stop_end", "machine": "m2", "socket_refused": true}
+{"t_ms": 1797362558950, "mark": "snapshot", "label": "A2.while_down", "deliveries": 0}
+{"t_ms": 1797362558951, "mark": "A2.start_begin", "machine": "m2"}
+{"t_ms": 1797362559090, "mark": "A2.start_end", "machine": "m2"}
+{"t_ms": 1797362560233, "mark": "A2.socket_up", "machine": "m2", "seconds_after_start": 1.1}
+{"t_ms": 1797362590303, "mark": "snapshot", "label": "A2.end", "deliveries": 3}
+{"t_ms": 1797362590725, "mark": "lists", "label": "L2-after-m2"}
+{"t_ms": 1797362590725, "mark": "A3.stop_begin", "machine": "m3"}
+{"t_ms": 1797362591321, "mark": "A3.stop_end", "machine": "m3", "socket_refused": true}
+{"t_ms": 1797362611370, "mark": "snapshot", "label": "A3.while_down", "deliveries": 3}
+{"t_ms": 1797362611370, "mark": "A3.start_begin", "machine": "m3"}
+{"t_ms": 1797362611450, "mark": "A3.start_end", "machine": "m3"}
+{"t_ms": 1797362612589, "mark": "A3.socket_up", "machine": "m3", "seconds_after_start": 1.1}
+{"t_ms": 1797362672649, "mark": "snapshot", "label": "A3.end", "deliveries": 3}
+{"t_ms": 1797362673043, "mark": "lists", "label": "L3-after-m3"}
+{"t_ms": 1797362673355, "mark": "create", "machine": "m3", "name": "cor113-m3", "rc": 0}
+{"t_ms": 1797362673430, "mark": "put-secret", "machine": "m3", "name": "cor113-m3", "rc": 0, "answer": "{\"events\":[\"daemon.started\",\"daemon.ready\",\"daemon.stopping\"],\"name\":\"cor113-m3\",\"scope\":\"daemon\",\"secret\":\"(set)\",\"url\":\"http://172.31.247.30:9080/m3\"}"}
+{"t_ms": 1797362673831, "mark": "lists", "label": "L4-m3-created"}
+{"t_ms": 1797362673831, "mark": "B1.stop_begin", "machine": "m3"}
+{"t_ms": 1797362674065, "mark": "B1.stop_end", "machine": "m3", "socket_refused": true}
+{"t_ms": 1797362694132, "mark": "snapshot", "label": "B1.while_down", "deliveries": 3}
+{"t_ms": 1797362694132, "mark": "B1.start_begin", "machine": "m3"}
+{"t_ms": 1797362694228, "mark": "B1.start_end", "machine": "m3"}
+{"t_ms": 1797362696410, "mark": "B1.socket_up", "machine": "m3", "seconds_after_start": 2.2}
+{"t_ms": 1797362726475, "mark": "snapshot", "label": "B1.end", "deliveries": 6}
+{"t_ms": 1797362726475, "mark": "B2.stop_begin", "machine": "m2"}
+{"t_ms": 1797362726695, "mark": "B2.stop_end", "machine": "m2", "socket_refused": true}
+{"t_ms": 1797362746739, "mark": "snapshot", "label": "B2.while_down", "deliveries": 6}
+{"t_ms": 1797362746739, "mark": "B2.start_begin", "machine": "m2"}
+{"t_ms": 1797362746820, "mark": "B2.start_end", "machine": "m2"}
+{"t_ms": 1797362747946, "mark": "B2.socket_up", "machine": "m2", "seconds_after_start": 1.1}
+{"t_ms": 1797362778021, "mark": "snapshot", "label": "B2.end", "deliveries": 9}
+{"t_ms": 1797362778482, "mark": "lists", "label": "L5-end"}
+{"t_ms": 1797362778888, "mark": "done", "deliveries": 9, "uptime": "20:26:18 up  4:31,  1 user,  load average: 5.17, 9.55, 10.23"}

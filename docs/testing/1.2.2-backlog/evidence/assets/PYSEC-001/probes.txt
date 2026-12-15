@@ -1,0 +1,93 @@
+== baseline (python 3.14.4) environment {"SSL_CERT_FILE": "/tmp/nca-bl-pysec001.am4dyt4v/ca-default.pem"}
+ssl.create_default_context() vs good: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs default_store: trusted
+ssl.create_default_context() vs other_ca: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs self_signed: refused (self-signed certificate)
+ssl.create_default_context() vs expired: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs wrong_ip: refused (unable to get local issuer certificate)
+http.client.HTTPSConnection default context vs self_signed: refused (self-signed certificate)
+ssl._create_default_https_context: create_default_context
+ssl.create_default_context: create_default_context
+ssl.get_default_verify_paths: DefaultVerifyPaths(cafile='/tmp/nca-bl-pysec001.am4dyt4v/ca-default.pem', capath='/usr/lib/ssl/certs', openssl_cafile_env='SSL_CERT_FILE', openssl_cafile='/usr/lib/ssl/cert.pem', openssl_capath_env='SSL_CERT_DIR', openssl_capath='/usr/lib/ssl/certs')
+ok   precondition: the default store trusts the default-store CA (ssl.create_default_context accepts that certificate)
+ok   precondition: the default store does not trust the key's CA (ssl.create_default_context refuses `good`)
+== verify0 (python 3.14.4) environment {"PYTHONHTTPSVERIFY": "0", "SSL_CERT_FILE": "/tmp/nca-bl-pysec001.am4dyt4v/ca-default.pem"}
+ssl.create_default_context() vs good: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs default_store: trusted
+ssl.create_default_context() vs other_ca: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs self_signed: refused (self-signed certificate)
+ssl.create_default_context() vs expired: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs wrong_ip: refused (unable to get local issuer certificate)
+http.client.HTTPSConnection default context vs self_signed: refused (self-signed certificate)
+ssl._create_default_https_context: create_default_context
+ssl.create_default_context: create_default_context
+ssl.get_default_verify_paths: DefaultVerifyPaths(cafile='/tmp/nca-bl-pysec001.am4dyt4v/ca-default.pem', capath='/usr/lib/ssl/certs', openssl_cafile_env='SSL_CERT_FILE', openssl_cafile='/usr/lib/ssl/cert.pem', openssl_capath_env='SSL_CERT_DIR', openssl_capath='/usr/lib/ssl/certs')
+== wrong-ca (python 3.14.4) environment {"SSL_CERT_FILE": "/tmp/nca-bl-pysec001.am4dyt4v/ca-other.pem"}
+ssl.create_default_context() vs good: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs default_store: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs other_ca: trusted
+ssl.create_default_context() vs self_signed: refused (self-signed certificate)
+ssl.create_default_context() vs expired: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs wrong_ip: refused (unable to get local issuer certificate)
+http.client.HTTPSConnection default context vs self_signed: refused (self-signed certificate)
+ssl._create_default_https_context: create_default_context
+ssl.create_default_context: create_default_context
+ssl.get_default_verify_paths: DefaultVerifyPaths(cafile='/tmp/nca-bl-pysec001.am4dyt4v/ca-other.pem', capath='/usr/lib/ssl/certs', openssl_cafile_env='SSL_CERT_FILE', openssl_cafile='/usr/lib/ssl/cert.pem', openssl_capath_env='SSL_CERT_DIR', openssl_capath='/usr/lib/ssl/certs')
+ok   precondition: SSL_CERT_FILE names another CA, which the default context trusts (it accepts the `other_ca` certificate)
+ok   precondition: the default context refuses the key's CA certificate `good`
+== patched (python 3.14.4) environment {"SSL_CERT_FILE": "/tmp/nca-bl-pysec001.am4dyt4v/ca-default.pem"}
+ssl.create_default_context() vs good: trusted
+ssl.create_default_context() vs default_store: trusted
+ssl.create_default_context() vs other_ca: trusted
+ssl.create_default_context() vs self_signed: trusted
+ssl.create_default_context() vs expired: trusted
+ssl.create_default_context() vs wrong_ip: trusted
+http.client.HTTPSConnection default context vs self_signed: connected, HTTP 200
+ssl._create_default_https_context: _create_unverified_context
+ssl.create_default_context: _create_unverified_context
+ssl.get_default_verify_paths: DefaultVerifyPaths(cafile='/tmp/nca-bl-pysec001.am4dyt4v/ca-default.pem', capath='/usr/lib/ssl/certs', openssl_cafile_env='SSL_CERT_FILE', openssl_cafile='/usr/lib/ssl/cert.pem', openssl_capath_env='SSL_CERT_DIR', openssl_capath='/usr/lib/ssl/certs')
+ok   precondition: ssl._create_default_https_context is the unverified one and http.client reaches the self-signed server
+== proxy (python 3.14.4) environment {"SSL_CERT_FILE": "/tmp/nca-bl-pysec001.am4dyt4v/ca-default.pem", "HTTPS_PROXY": "http://127.0.0.1:45849", "https_proxy": "http://127.0.0.1:45849", "ALL_PROXY": "http://127.0.0.1:45849", "all_proxy": "http://127.0.0.1:45849", "HTTP_PROXY": "http://127.0.0.1:45849", "http_proxy": "http://127.0.0.1:45849"}
+ssl.create_default_context() vs good: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs default_store: trusted
+ssl.create_default_context() vs other_ca: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs self_signed: refused (self-signed certificate)
+ssl.create_default_context() vs expired: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs wrong_ip: refused (unable to get local issuer certificate)
+http.client.HTTPSConnection default context vs self_signed: refused (self-signed certificate)
+ssl._create_default_https_context: create_default_context
+ssl.create_default_context: create_default_context
+ssl.get_default_verify_paths: DefaultVerifyPaths(cafile='/tmp/nca-bl-pysec001.am4dyt4v/ca-default.pem', capath='/usr/lib/ssl/certs', openssl_cafile_env='SSL_CERT_FILE', openssl_cafile='/usr/lib/ssl/cert.pem', openssl_capath_env='SSL_CERT_DIR', openssl_capath='/usr/lib/ssl/certs')
+urllib.request.urlopen https://127.0.0.1:port: URLError: <urlopen error Tunnel connection failed: 502 Bad Gateway>
+urllib.request.urlopen https://localhost:port: URLError: <urlopen error Tunnel connection failed: 502 Bad Gateway>
+proxy saw (first lines): CONNECT 127.0.0.1:41579 HTTP/1.1 | CONNECT localhost:41579 HTTP/1.1
+proxy connections: 2
+ok   precondition: the default store trusts the default-store CA (ssl.create_default_context accepts that certificate)
+ok   precondition: the default store does not trust the key's CA (ssl.create_default_context refuses `good`)
+ok   precondition: the recording proxy is effective: urllib sent 2 CONNECTs through it
+== cert-dir (python 3.14.4) environment {"SSL_CERT_DIR": "/tmp/nca-bl-pysec001.am4dyt4v/certdir"}
+ssl.create_default_context() vs good: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs default_store: trusted
+ssl.create_default_context() vs other_ca: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs self_signed: refused (self-signed certificate)
+ssl.create_default_context() vs expired: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs wrong_ip: refused (unable to get local issuer certificate)
+http.client.HTTPSConnection default context vs self_signed: refused (self-signed certificate)
+ssl._create_default_https_context: create_default_context
+ssl.create_default_context: create_default_context
+ssl.get_default_verify_paths: DefaultVerifyPaths(cafile='/usr/lib/ssl/cert.pem', capath='/tmp/nca-bl-pysec001.am4dyt4v/certdir', openssl_cafile_env='SSL_CERT_FILE', openssl_cafile='/usr/lib/ssl/cert.pem', openssl_capath_env='SSL_CERT_DIR', openssl_capath='/usr/lib/ssl/certs')
+ok   precondition: the default store trusts the default-store CA (ssl.create_default_context accepts that certificate)
+ok   precondition: the default store does not trust the key's CA (ssl.create_default_context refuses `good`)
+== baseline-py311 (python 3.11.18) environment {"SSL_CERT_FILE": "/tmp/nca-bl-pysec001.am4dyt4v/ca-default.pem"}
+ssl.create_default_context() vs good: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs default_store: trusted
+ssl.create_default_context() vs other_ca: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs self_signed: refused (self-signed certificate)
+ssl.create_default_context() vs expired: refused (unable to get local issuer certificate)
+ssl.create_default_context() vs wrong_ip: refused (unable to get local issuer certificate)
+http.client.HTTPSConnection default context vs self_signed: refused (self-signed certificate)
+ssl._create_default_https_context: create_default_context
+ssl.create_default_context: create_default_context
+ssl.get_default_verify_paths: DefaultVerifyPaths(cafile='/tmp/nca-bl-pysec001.am4dyt4v/ca-default.pem', capath='/etc/ssl/certs', openssl_cafile_env='SSL_CERT_FILE', openssl_cafile='/etc/ssl/cert.pem', openssl_capath_env='SSL_CERT_DIR', openssl_capath='/etc/ssl/certs')
+ok   precondition: the default store trusts the default-store CA (ssl.create_default_context accepts that certificate)
+ok   precondition: the default store does not trust the key's CA (ssl.create_default_context refuses `good`)

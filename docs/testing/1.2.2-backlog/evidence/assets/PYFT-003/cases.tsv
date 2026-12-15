@@ -1,0 +1,70 @@
+group	kind	call	v2 rows	requests per call	exception per call
+v2	W	cluster.deploy(batch: App, Job, Webhook)	POST /v2/apps:deploy; PUT /v2/apps/{app_id}; PUT /v2/crons/{cron_id}; PUT /v2/webhooks/{name}	4/4	-/-
+v2	W	cluster.deploy(PriceSheet)	PUT /v2/prices	4/4	-/-
+v2	W	apps.remove	DELETE /v2/apps/{app_id}	4/4	-/-
+v2	W	apps.start	POST /v2/apps/{app_id}:start	4/4	-/-
+v2	W	apps.stop	POST /v2/apps/{app_id}:stop	4/4	-/-
+v2	N	apps.restart	POST /v2/apps/{app_id}:restart	4/4	-/-
+v2	N	apps.rollback	POST /v2/apps/{app_id}:rollback	4/4	-/-
+v2	W	apps.metrics_push	POST /v2/apps/{app_id}/metrics	4/4	-/-
+v2	W	machines.invite	POST /v2/machines:invite; POST /v2/tokens/{id}:confirm	8/8	-/-
+v2	W	machines.label	POST /v2/machines/{id}:label	4/4	-/-
+v2	W	machines.drain	POST /v2/machines/{id}:drain	4/4	-/-
+v2	W	machines.remove	DELETE /v2/machines/{id}	4/4	-/-
+v2	W	volumes.done	POST /v2/volumes/{volume_id}:ready; POST /v2/volumes/{volume_id}:detached; POST /v2/volumes/{volume_id}:resized; POST /v2/volumes/{volume_id}:deleted	4/4	-/-
+v2	W	volumes.failed	POST /v2/volumes/{volume_id}:failed	4/4	-/-
+v2	W	tokens.create	POST /v2/tokens; POST /v2/tokens/{id}:confirm	8/8	-/-
+v2	W	tokens.revoke	DELETE /v2/tokens/{id}	4/4	-/-
+v2	W	secrets.set	PUT /v2/secrets/{name}	4/4	-/-
+v2	W	secrets.remove	DELETE /v2/secrets/{name}	4/4	-/-
+v2	W	jobs.remove	DELETE /v2/crons/{cron_id}	4/4	-/-
+v2	W	jobs.pause	POST /v2/crons/{cron_id}:pause	4/4	-/-
+v2	W	jobs.resume	POST /v2/crons/{cron_id}:resume	4/4	-/-
+v2	N	jobs.run	POST /v2/crons/{cron_id}/runs	4/4	-/-
+v2	W	jobs.runs.cancel	POST /v2/runs/{run_id}:cancel	4/4	-/-
+v2	W	webhooks.remove	DELETE /v2/webhooks/{name}	4/4	-/-
+v2	W	prices.remove	DELETE /v2/prices	4/4	-/-
+v3 only	W	apps.set_max_runtime	-	4/4	-/-
+v3 only	W	certificates.remove	-	4/4	-/-
+v3 only	W	certificates.add	-	4/4	-/-
+v3 only	W	machine_scale.remove	-	4/4	-/-
+v3 only	W	volumes.remove	-	4/4	-/-
+v2	read	cluster.status	GET /v2/cluster/status	4	-
+v2	read	cluster.resources	GET /v2/cluster/resources	4	-
+v2	read	cluster.metrics	GET /v2/cluster/metrics	4	-
+v2	read	deployment.status	GET /v2/deployments/{id}	4	-
+v2	read	apps.list	GET /v2/apps	4	-
+v2	read	apps.get	GET /v2/apps/{app_id}	4	-
+v2	read	apps.status	GET /v2/apps/{app_id}/status	4	-
+v2	read	apps.metrics	GET /v2/apps/{app_id}/metrics	4	-
+v2	read	apps.pods	GET /v2/apps/{app_id}/pods	4	-
+v2	read	apps.history	GET /v2/apps/{app_id}/history	4	-
+v3 only	read	apps.sources	-	4	-
+v2	read	apps.logs	GET /v2/apps/{app_id}/logs	4	-
+v2	read	volumes.get	GET /v2/apps/{app_id}/volumes/{name}; GET /v2/apps/{app_id}/volumes/{name}/status	4	-
+v2	read	volumes.list	GET /v2/volumes	4	-
+v2	read	machines.list	GET /v2/machines	4	-
+v2	read	machines.get	GET /v2/machines/{id}	4	-
+v2	read	machines.metrics	GET /v2/machines/{id}/metrics	4	-
+v2	read	machines.pods	GET /v2/machines/{id}/pods	4	-
+v2	read	machines.drain_status	GET /v2/machines/{id}/drain	4	-
+v2	read	tokens.list	GET /v2/tokens	4	-
+v2	read	secrets.list	GET /v2/secrets	4	-
+v2	read	secrets.get	GET /v2/secrets/{name}	4	-
+v2	read	jobs.list	GET /v2/crons	4	-
+v2	read	jobs.get	GET /v2/crons/{cron_id}	4	-
+v2	read	jobs.runs.list	GET /v2/runs	4	-
+v2	read	jobs.runs.get	GET /v2/runs/{run_id}	4	-
+v2	read	jobs.runs.logs	GET /v2/runs/{run_id}/logs	4	-
+v2	read	webhooks.list	GET /v2/webhooks	4	-
+v2	read	webhooks.get	GET /v2/webhooks/{name}	4	-
+v2	read	webhooks.test (read POST)	POST /v2/webhooks/{name}:test	4	-
+v2	read	webhooks.deliveries	GET /v2/webhooks/{name}/deliveries	4	-
+v2	read	usage.query	GET /v2/usage	4	-
+v2	read	usage.costs (read POST)	POST /v2/usage:costs	4	-
+v2	read	prices.get	GET /v2/prices	4	-
+v3 only	read	certificates.list	-	4	-
+v3 only	read	certificates.get	-	4	-
+v3 only	read	machine_scale.get	-	4	-
+private transport	read	transport GET /v3/backup	GET /v2/backup	4	-
+private transport	read	transport GET /v3/restore-authority	GET /v2/restore-authority	4	-
