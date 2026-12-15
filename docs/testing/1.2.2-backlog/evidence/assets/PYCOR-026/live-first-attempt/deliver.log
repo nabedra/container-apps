@@ -1,0 +1,36 @@
+{"action": "created", "observation": "deploy", "on_all": ["certificate.*"], "on_pair": ["certificate.added", "certificate.removed"], "revision": 1, "webhook_events": ["certificate.*"]}
+{"observation": "jobs read back", "ok": true}
+{"message": "on[0]: infrastructure responders require actionable events", "observation": "sdk refuses infrastructure=True on certificate events", "ok": true, "path": "on[0]"}
+{"code": "invalid", "message": "resources[0].on[0]: not an actionable infrastructure event", "observation": "daemon refuses infrastructure=True on certificate events", "ok": true, "path": "resources[0].on[0]", "status": 400}
+{"observation": "refused job was not stored", "ok": true}
+{"domains": ["a.cert.test"], "expires_at": "2027-03-15 17:36:29+00:00", "id": "3f6cf27324e7", "observation": "added"}
+{"id": "3f6cf27324e7", "observation": "removed"}
+{"events": [[9, "certificate.added"], [10, "certificate.removed"]], "observation": "watch saw certificate.added and certificate.removed once each", "ok": true}
+{"events": [[9, "certificate.added"], [10, "certificate.removed"]], "observation": "cert-pair: one run per event, NCA_EVENT type and data match", "ok": true, "runs": 2, "states": ["succeeded", "succeeded"]}
+{"events": [[9, "certificate.added"], [10, "certificate.removed"]], "observation": "cert-all: one run per event, NCA_EVENT type and data match", "ok": true, "runs": 2, "states": ["succeeded", "succeeded"]}
+{"observation": "webhook: one signed delivery per event, verify accepts each", "ok": true, "rows": [{"id": 9, "signed": true, "type": "certificate.added", "verified": true}, {"id": 10, "signed": true, "type": "certificate.removed", "verified": true}]}
+{"domains": ["b.cert.test"], "expires_at": "2027-01-13 17:36:29+00:00", "id": "63a34f734e7d", "observation": "added near expiry"}
+Traceback (most recent call last):
+  File "/tmp/deliver.py", line 164, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/tmp/deliver.py", line 146, in main
+    wait_for(lambda: ev.id in run_events(cluster, "cert-all") and any(r["id"] == ev.id for r in hook_rows()), 90, step=3)
+  File "/tmp/deliver.py", line 34, in wait_for
+    value = predicate()
+            ^^^^^^^^^^^
+  File "/tmp/deliver.py", line 146, in <lambda>
+    wait_for(lambda: ev.id in run_events(cluster, "cert-all") and any(r["id"] == ev.id for r in hook_rows()), 90, step=3)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/deliver.py", line 45, in run_events
+    with cluster.jobs.runs.logs(run.id, attempt=1) as logs:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/sdk/src/nabedra_container_apps/_jobs.py", line 122, in logs
+    return LogStream(self._transport.stream(path, query=query, replace_invalid=True))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/sdk/src/nabedra_container_apps/_transport.py", line 1059, in stream
+    answer = self._call(
+             ^^^^^^^^^^^
+  File "/sdk/src/nabedra_container_apps/_transport.py", line 1312, in _call
+    raise wire_error
+nabedra_container_apps.errors.NotFoundError: not_found: no log kept for _crons/cert-all.r-cc393442b8ddee39/1 on this machine (request req_009a5e62ab70476c9eccc2418105602e)

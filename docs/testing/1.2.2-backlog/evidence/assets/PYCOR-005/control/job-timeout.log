@@ -1,0 +1,79 @@
+== negative control job-timeout ==
+--- sdk/python/src/nabedra_container_apps/specs.py	2026-12-15 18:24:07.460523798 +0100
++++ /tmp/nca-bl-pycor005.DQFq1k/src/nabedra_container_apps/specs.py	2026-12-15 18:44:09.107677329 +0100
+@@ -1757,7 +1757,6 @@
+         if self.on:
+             data["on"] = list(self.on)
+         data["infrastructure"] = self.infrastructure
+-        data["timeout"] = parse_duration_ms(self.timeout)
+         if self.retries is not None:
+             data["retries"] = self.retries
+         if self.overlap is not None:
+sdk 1.2.2 from /tmp/nca-bl-pycor005.DQFq1k/src/nabedra_container_apps tree sha256 eec19ad4b0156f98020cb3231f8717a51111f2c2fec647a6ab41c0a1c39d8c15
+mapping of the record's classes:
+  App         -> App                same name
+  PodSpec     -> (none)             table: `PodSpec.x` is the flat field `x` of `App` or `Job`; covered by the App and Job cases
+  Autoscale   -> Autoscale          same name
+  Metric      -> Metric             same name, 3 factories
+  Route       -> Route              same name
+  Handler     -> Job(on=[...])      table: `Handler(event, ...)` in an app is `Job(on=[...])`
+  Volume      -> Volume             same name
+  Connection  -> (none)             table: `Connection(a, b)` is `connects_to` on the source app; v3.md: the separate connections collection was removed
+  Cron        -> Job(schedule=...)  table: `Cron(...)` is `Job(schedule=...)` or a manual `Job`
+  Webhook     -> Webhook            same name
+  Secret      -> Secret             same name
+  PriceSheet  -> PriceSheet         same name
+  Price       -> Price              same name
+  (added)     -> Job                1.2: replaces Cron and Handler; manual, scheduled or on events
+  (added)     -> MachineScale       1.2.2: cluster-level worker bounds
+  (added)     -> PrivateImage       1.2.2: image with credentials
+  (added)     -> Login              1.2.2: registry login of a PrivateImage
+  (added)     -> IAM                1.2.2: ECR credentials of a PrivateImage (nabedra_container_apps.aws)
+== phase A: in-process round trips ==
+FAIL A Job/full-cron: the field timeout given to the constructor is not in to_dict()
+FAIL A Job/full-cron: after from_dict(to_dict()) the attribute timeout is '1h', it was '30m'
+FAIL A Job/full-cron: leaving timeout out gives the same to_dict(): the value is the effective default
+FAIL A Job/full-interval: the field timeout given to the constructor is not in to_dict()
+FAIL A Job/full-interval: after from_dict(to_dict()) the attribute timeout is '1h', it was '10m'
+FAIL A Job/full-interval: leaving timeout out gives the same to_dict(): the value is the effective default
+FAIL A Job/full-event: the field timeout given to the constructor is not in to_dict()
+FAIL A Job/full-event: after from_dict(to_dict()) the attribute timeout is '1h', it was '15m'
+FAIL A Job/full-event: leaving timeout out gives the same to_dict(): the value is the effective default
+FAIL A Job/full-infrastructure: the field timeout given to the constructor is not in to_dict()
+FAIL A Job/full-infrastructure: after from_dict(to_dict()) the attribute timeout is '1h', it was '20m'
+FAIL A Job/full-infrastructure: leaving timeout out gives the same to_dict(): the value is the effective default
+  comp-1: image plain, port 80, routes 3, volumes ['/cache', '/data', '/scratch'], env 4, files 2, labels 2, requires 0, connects_to 0, scale auto0-5/3rules, cpu 1.0/3.0, memory 128Mi/4Gi, health /ready, metrics_port 1080, max_runtime None
+  comp-2: image Login, port 80, routes 2, volumes ['/shared'], env 3, files 0, labels 0, requires 0, connects_to 2, scale auto0-9/4rules, cpu 0.1/0.3, memory 1Gi/8Gi, health /, metrics_port 1080, max_runtime 1h
+  comp-3: image IAM, port 8081, routes 1, volumes ['/cache', '/data'], env 3, files 2, labels 2, requires 1, connects_to 1, scale auto2-4/1rules, cpu 0.1/0.2, memory 512Mi/8Gi, health /ready, metrics_port 9081, max_runtime 7h
+  comp-4: image IAM, port 8081, routes 3, volumes [], env 3, files 2, labels 2, requires 0, connects_to 1, scale auto1-6/3rules, cpu 0.5/1.5, memory 512Mi/8Gi, health /ready, metrics_port 9081, max_runtime None
+  comp-5: image plain, port None, routes 0, volumes [], env 2, files 1, labels 2, requires 0, connects_to 1, scale 1, cpu 0.5/1.5, memory 256Mi/None, health None, metrics_port None, max_runtime 1h
+  comp-6: image Login, port None, routes 0, volumes ['/cache', '/data'], env 3, files 0, labels 2, requires 1, connects_to 3, scale 1, cpu 1.0/2.0, memory 512Mi/None, health None, metrics_port None, max_runtime None
+  comp-7: image IAM, port None, routes 0, volumes [], env 2, files 2, labels 2, requires 1, connects_to 1, scale auto2-8/2rules, cpu 1.0/2.0, memory 128Mi/2Gi, health None, metrics_port None, max_runtime None
+  comp-8: image IAM, port 8081, routes 0, volumes ['/cache', '/data', '/scratch'], env 2, files 0, labels 2, requires 0, connects_to 0, scale auto1-7/3rules, cpu 1.0/3.0, memory 128Mi/2Gi, health None, metrics_port 9081, max_runtime 10h
+  comp-9: image plain, port 3000, routes 1, volumes ['/cache', '/scratch', '/shared'], env 3, files 2, labels 0, requires 0, connects_to 0, scale auto1-9/3rules, cpu 1.0/None, memory 128Mi/None, health /, metrics_port None, max_runtime None
+  comp-10: image Login, port None, routes 0, volumes [], env 2, files 2, labels 2, requires 0, connects_to 1, scale auto0-5/3rules, cpu 1.0/3.0, memory 1Gi/4Gi, health None, metrics_port None, max_runtime 4h
+phase A: composite features used by some seed: 19 of 19; different apps apart from the id: 10 of 10
+phase A: 64 specs (16 minimal, 29 full, 9 other, 10 composite) of 14 classes ['App', 'Autoscale', 'IAM', 'Job', 'Login', 'MachineScale', 'Metric', 'Price', 'PriceSheet', 'PrivateImage', 'Route', 'Secret', 'Volume', 'Webhook']; 64 distinct
+  named case: Metric factories cpu, memory, custom: yes
+  named case: Autoscale without rules (rules not passed): yes
+  named case: Autoscale with rules: yes
+  named case: App scale as int: yes
+  named case: App scale as Autoscale: yes
+  named case: handler-only App (Job with on= and nothing else): yes
+  named case: volumes keyed by container path: yes
+  named case: Price(match=None) passed explicitly: yes
+phase A: 185 optional-parameter rows, 60 class parameters, all covered: True
+== phase B: deploy bodies on the scripted endpoint ==
+phase B: the batch body is 19653 bytes, 27 documents
+phase B: 33 deploy requests, 61 documents compared with to_dict() and with their nested to_dict()
+== phase C: reads return from_dict of the answer ==
+FAIL C Job/full-cron: the fetched object differs from the spec: the attribute timeout is '1h', it was '30m'
+FAIL C Job/full-interval: the fetched object differs from the spec: the attribute timeout is '1h', it was '10m'
+FAIL C Job/full-event: the fetched object differs from the spec: the attribute timeout is '1h', it was '15m'
+FAIL C Job/full-infrastructure: the fetched object differs from the spec: the attribute timeout is '1h', it was '20m'
+phase C: 59 reads
+== observations ==
+App.from_dict(to_dict() + version) raises ValidationError at 'version': version: unknown field
+Webhook.from_dict(without secret) raises ValidationError at 'secret': secret: required
+FAIL: 16 failures
+exit code 1 (must not be 0)

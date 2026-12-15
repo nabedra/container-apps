@@ -1,0 +1,619 @@
+{
+ "control_evaluation": {
+  "all_names_without_object": [],
+  "all_not_in_docs": [
+   "Credentials",
+   "JobCollection",
+   "JobRun",
+   "JobRunCollection",
+   "MachineScaleCollection",
+   "Source",
+   "aws"
+  ],
+  "block_names": 65,
+  "class_not_same_object": [],
+  "docs_not_in_all": [
+   "InvalidError"
+  ],
+  "duplicates_in_all": [],
+  "expected_names": 71,
+  "import_failures": [
+   "InvalidError"
+  ],
+  "import_failures_among_block_names": [],
+  "module_import_failures": {},
+  "modules_scanned": 26,
+  "removed_checked": 43,
+  "removed_importable_from_root": [
+   "Credentials"
+  ],
+  "removed_in_dir": [
+   [
+    "nabedra_container_apps",
+    "Credentials"
+   ]
+  ],
+  "return_hint_errors": [],
+  "returned_classes_not_in_all": [
+   "nabedra_container_apps._common.LogStream"
+  ]
+ },
+ "control_ok": true,
+ "error_subclasses": [
+  "AuthenticationError",
+  "ConflictError",
+  "CursorExpiredError",
+  "DeploymentError",
+  "ForbiddenError",
+  "NotFoundError",
+  "TransportError",
+  "UnavailableError",
+  "UnknownOutcomeError",
+  "ValidationError",
+  "WaitTimeoutError"
+ ],
+ "evaluation": {
+  "all_names_without_object": [],
+  "all_not_in_docs": [
+   "JobCollection",
+   "JobRun",
+   "JobRunCollection",
+   "MachineScaleCollection",
+   "Source",
+   "aws"
+  ],
+  "block_names": 65,
+  "class_not_same_object": [],
+  "docs_not_in_all": [
+   "InvalidError"
+  ],
+  "duplicates_in_all": [],
+  "expected_names": 71,
+  "import_failures": [
+   "InvalidError"
+  ],
+  "import_failures_among_block_names": [],
+  "module_import_failures": {},
+  "modules_scanned": 26,
+  "removed_checked": 43,
+  "removed_importable_from_root": [],
+  "removed_in_dir": [],
+  "return_hint_errors": [],
+  "returned_classes_not_in_all": [
+   "nabedra_container_apps._common.LogStream"
+  ]
+ },
+ "live": {
+  "calls": [
+   {
+    "call": "cluster.status()",
+    "count": 1,
+    "empty": false,
+    "expect": "ClusterStatus",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.ClusterStatus"
+    ]
+   },
+   {
+    "call": "cluster.resources()",
+    "count": 1,
+    "empty": false,
+    "expect": "ClusterResources",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.ClusterResources"
+    ]
+   },
+   {
+    "call": "cluster.resources().capacity",
+    "count": 1,
+    "empty": false,
+    "expect": "Quantity",
+    "identity": true,
+    "instance": true,
+    "kind": "attribute",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.Quantity"
+    ]
+   },
+   {
+    "call": "cluster.metrics()",
+    "count": 1,
+    "empty": false,
+    "expect": "Metrics",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.Metrics"
+    ]
+   },
+   {
+    "call": "cluster.machines.list()",
+    "count": 4,
+    "empty": false,
+    "expect": "Machine",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.Machine"
+    ]
+   },
+   {
+    "call": "cluster.secrets.set(...)",
+    "count": 1,
+    "empty": false,
+    "expect": "SecretInfo",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.SecretInfo"
+    ]
+   },
+   {
+    "call": "cluster.tokens.create(scope='read')",
+    "count": 1,
+    "empty": false,
+    "expect": "Token",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.Token"
+    ]
+   },
+   {
+    "call": "cluster.watch()",
+    "count": 1,
+    "empty": false,
+    "expect": "Watch",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.events.Watch"
+    ]
+   },
+   {
+    "call": "cluster.deploy(db, web, job, dry_run=True)",
+    "count": 1,
+    "empty": false,
+    "expect": "Preview",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps._deployment.Preview"
+    ]
+   },
+   {
+    "call": "preview.changes",
+    "count": 4,
+    "empty": false,
+    "expect": "Change",
+    "identity": true,
+    "instance": true,
+    "kind": "attribute",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.Change"
+    ]
+   },
+   {
+    "call": "cluster.deploy(preview)",
+    "count": 1,
+    "empty": false,
+    "expect": "Deployment",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps._deployment.Deployment"
+    ]
+   },
+   {
+    "call": "deployment.wait_ready()",
+    "count": 1,
+    "empty": false,
+    "expect": "DeploymentStatus",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.DeploymentStatus"
+    ]
+   },
+   {
+    "call": "deployment.status()",
+    "count": 1,
+    "empty": false,
+    "expect": "DeploymentStatus",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.DeploymentStatus"
+    ]
+   },
+   {
+    "call": "cluster.apps.get('pycor023-web')",
+    "count": 1,
+    "empty": false,
+    "expect": "App",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.specs.App"
+    ]
+   },
+   {
+    "call": "cluster.apps.list()",
+    "count": 2,
+    "empty": false,
+    "expect": "App",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.specs.App"
+    ]
+   },
+   {
+    "call": "cluster.apps.status('pycor023-web')",
+    "count": 1,
+    "empty": false,
+    "expect": "AppStatus",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.AppStatus"
+    ]
+   },
+   {
+    "call": "cluster.apps.pods('pycor023-web')",
+    "count": 1,
+    "empty": false,
+    "expect": "Pod",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.Pod"
+    ]
+   },
+   {
+    "call": "cluster.apps.history('pycor023-web')",
+    "count": 1,
+    "empty": false,
+    "expect": "Revision",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.Revision"
+    ]
+   },
+   {
+    "call": "cluster.apps.sources('pycor023-db')",
+    "count": 1,
+    "empty": false,
+    "expect": "Source",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.Source"
+    ]
+   },
+   {
+    "call": "cluster.volumes.list()",
+    "count": 1,
+    "empty": false,
+    "expect": "VolumeStatus",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.VolumeStatus"
+    ]
+   },
+   {
+    "call": "cluster.jobs.get('pycor023-job')",
+    "count": 1,
+    "empty": false,
+    "expect": "Job",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.specs.Job"
+    ]
+   },
+   {
+    "call": "cluster.jobs.run('pycor023-job')",
+    "count": 1,
+    "empty": false,
+    "expect": "JobRun",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.JobRun"
+    ]
+   },
+   {
+    "call": "cluster.jobs.runs.wait(run.id)",
+    "count": 1,
+    "empty": false,
+    "expect": "JobRun",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.JobRun"
+    ]
+   },
+   {
+    "call": "cluster.jobs.runs.get(run.id)",
+    "count": 1,
+    "empty": false,
+    "expect": "JobRun",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.JobRun"
+    ]
+   },
+   {
+    "call": "cluster.jobs.runs.logs(run.id) elements",
+    "count": 1,
+    "empty": false,
+    "expect": "Log",
+    "identity": true,
+    "instance": true,
+    "kind": "elements",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.Log"
+    ]
+   },
+   {
+    "call": "next(watch) after the deploy",
+    "count": 1,
+    "empty": false,
+    "expect": "Event",
+    "identity": true,
+    "instance": true,
+    "kind": "elements",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.events.Event"
+    ]
+   },
+   {
+    "call": "cluster.deploy(sheet, scale, hook)",
+    "count": 1,
+    "empty": false,
+    "expect": "Deployment",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps._deployment.Deployment"
+    ]
+   },
+   {
+    "call": "cluster.prices.get()",
+    "count": 1,
+    "empty": false,
+    "expect": "PriceSheet",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.specs.PriceSheet"
+    ]
+   },
+   {
+    "call": "cluster.machine_scale.get()",
+    "count": 1,
+    "empty": false,
+    "expect": "MachineScaleStatus",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.MachineScaleStatus"
+    ]
+   },
+   {
+    "call": "cluster.webhooks.get('pycor023-hook')",
+    "count": 1,
+    "empty": false,
+    "expect": "Webhook",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.specs.Webhook"
+    ]
+   },
+   {
+    "call": "cluster.webhooks.test('pycor023-hook')",
+    "count": 1,
+    "empty": false,
+    "expect": "CheckResult",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.CheckResult"
+    ]
+   },
+   {
+    "call": "cluster.webhooks.deliveries('pycor023-hook')",
+    "count": 0,
+    "empty": true,
+    "expect": "Delivery",
+    "identity": false,
+    "instance": false,
+    "kind": "call",
+    "ok": false,
+    "root_has_name": true,
+    "types": []
+   },
+   {
+    "call": "cluster.usage.query(...)",
+    "count": 0,
+    "empty": true,
+    "expect": "UsageRow",
+    "identity": false,
+    "instance": false,
+    "kind": "call",
+    "ok": false,
+    "root_has_name": true,
+    "types": []
+   },
+   {
+    "call": "cluster.usage.costs(...)",
+    "count": 0,
+    "empty": true,
+    "expect": "CostRow",
+    "identity": false,
+    "instance": false,
+    "kind": "call",
+    "ok": false,
+    "root_has_name": true,
+    "types": []
+   },
+   {
+    "call": "cluster.certificates.add(cert.pem, key.pem)",
+    "count": 1,
+    "empty": false,
+    "expect": "Certificate",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.Certificate"
+    ]
+   },
+   {
+    "call": "cluster.certificates.list()",
+    "count": 1,
+    "empty": false,
+    "expect": "Certificate",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.Certificate"
+    ]
+   },
+   {
+    "call": "cluster.certificates.get(cert.id)",
+    "count": 1,
+    "empty": false,
+    "expect": "Certificate",
+    "identity": true,
+    "instance": true,
+    "kind": "call",
+    "ok": true,
+    "root_has_name": true,
+    "types": [
+     "nabedra_container_apps.status.Certificate"
+    ]
+   }
+  ],
+  "exit": 0,
+  "summary": "SUMMARY {\"calls_counted\": 30, \"distinct_calls\": 30, \"empty_result\": [\"cluster.webhooks.deliveries('pycor023-hook')\", \"cluster.usage.query(...)\", \"cluster.usage.costs(...)\"], \"not_ok\": [], \"root_types_seen\": [\"App\", \"AppStatus\", \"Certificate\", \"Change\", \"CheckResult\", \"ClusterResources\", \"ClusterStatus\", \"Deployment\", \"DeploymentStatus\", \"Event\", \"Job\", \"JobRun\", \"Log\", \"Machine\", \"MachineScaleStatus\", \"Metrics\", \"Pod\", \"Preview\", \"PriceSheet\", \"Quantity\", \"Revision\", \"SecretInfo\", \"Source\", \"Token\", \"VolumeStatus\", \"Watch\", \"Webhook\"]}"
+ },
+ "root_public_not_all": [
+  "cluster",
+  "errors",
+  "events",
+  "specs",
+  "status"
+ ],
+ "site_packages": "/tmp/pycor023-s44eyu5o/venv/lib/python3.14/site-packages",
+ "verdicts": {
+  "S1 every documented name imports from the root (0 failures)": false,
+  "S2 set difference with __all__ empty both ways (webhook and __version__ apart)": false,
+  "S3 no removed or deferred name in dir() of the root or any module, none importable": true,
+  "S4 each exported class is the type the methods return (same object, none unexported)": false
+ },
+ "wheel_sha256": "206d361308f45125a8154ce02a93aa5808615a514dd8fe4c33990899898404fb"
+}

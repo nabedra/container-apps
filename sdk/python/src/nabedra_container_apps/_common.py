@@ -124,9 +124,10 @@ def malformed(what: str, reason: str, path: str | None = None) -> ContainerAppsE
 
 
 def spec_from_wire(transport: Transport, cls: type[_S], data: Any, what: str) -> _S:
-    """A declaration the server returned, read with ``cls.from_dict``. A server answer that
-    ``from_dict`` refuses is a malformed answer (``TransportError``), not a validation error of
-    the caller; its message can quote server text (a cron expression), so it is masked."""
+    """A declaration the server returned, read as ``cls.from_dict`` reads one except that fields
+    this SDK does not know are ignored (``_Spec._from_answer``). A server answer that this refuses
+    is a malformed answer (``TransportError``), not a validation error of the caller; its message
+    can quote server text (a cron expression), so it is masked."""
     if not isinstance(data, dict):
         raise malformed(what, "expected a JSON object")
     try:
@@ -143,7 +144,7 @@ def spec_from_wire(transport: Transport, cls: type[_S], data: Any, what: str) ->
             if incarnation is not None and (type(incarnation) is not int or incarnation < 0):
                 raise malformed(what, "incarnation must be a nonnegative integer", "incarnation")
             metadata.update(paused=paused, incarnation=incarnation)
-        declaration = cls.from_dict(fields)
+        declaration = cls._from_answer(fields)
         declaration._set(**metadata)
         return declaration
     except ValidationError as error:

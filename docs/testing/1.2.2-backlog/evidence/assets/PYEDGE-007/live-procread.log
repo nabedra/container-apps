@@ -1,0 +1,8 @@
+CHECK {"check": "found the process of edge007-all", "container": "nca-edge007-all-main-0-g1", "machine": "m1", "ok": true, "pid": 884}
+CHECK {"check": "/proc/<pid>/environ holds every corpus value byte for byte", "differ": [], "environ_bytes": 1357, "machine": "m1", "ok": true, "pid": 884, "values": 45}
+CHECK {"check": "/proc/<pid>/cmdline equals command byte for byte", "differ": [], "items": 47, "ok": true}
+CHECK {"check": "found the process of edge007-boundary", "container": "nca-edge007-boundary-main-0-g1", "machine": "m1", "ok": true, "pid": 970}
+CHECK {"check": "/proc/<pid>/environ entry E is the sent value", "entry_bytes": 131072, "machine": "m1", "ok": true, "pid": 970, "sha256_process": "c2969e320de3de3d619e2021cd027ea754ae995ccaa17467efc98d97a70082e6", "sha256_sent": "c2969e320de3de3d619e2021cd027ea754ae995ccaa17467efc98d97a70082e6", "value_bytes": 131069}
+CHECK {"check": "/proc/<pid>/environ entry NAMEDLONGENTRY is the sent value", "entry_bytes": 131072, "machine": "m1", "ok": true, "pid": 970, "sha256_process": "1c1525d65574a5b6675e0b6e38a52d83217e300cf5f7426f89b69b8d6e181406", "sha256_sent": "1c1525d65574a5b6675e0b6e38a52d83217e300cf5f7426f89b69b8d6e181406", "value_bytes": 131056}
+CHECK {"check": "the longest environment string of the process is 131,072 bytes", "longest": 131072, "ok": true}
+RESULT all checks held

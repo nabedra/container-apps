@@ -663,6 +663,23 @@ class CostRow:
 # ── jobs, deliveries, secrets, machine scale, tokens ──────────────────────────────────────
 
 
+def _attempt(data: Any, path: str) -> JSON:
+    """One entry of ``JobRun.attempts``, checked as the daemon writes it and returned as the JSON
+    the server sent (fields a newer server adds stay in it)."""
+    wire = _Wire(data, path, "JobRun")
+    wire.integer("attempt")
+    wire.text("state")
+    wire.opt_text("machine_id")
+    wire.opt_text("pod_id")
+    wire.time("created_at")
+    wire.opt_time("started_at")
+    wire.opt_integer("pending_ms")
+    wire.opt_time("finished_at")
+    wire.opt_text("message")
+    wire.opt_integer("exit_code")
+    return cast(JSON, data)
+
+
 @dataclass(frozen=True)
 class JobRun:
     """One run of a job. ``attempt`` is the latest attempt (1-based); ``usage`` is set when the
@@ -699,7 +716,11 @@ class JobRun:
             image=wire.opt_text("image"),
             event_id=wire.opt_integer("event_id"),
             scheduled_at=wire.opt_time("scheduled_at"),
-            attempts=tuple(wire.items("attempts")) if wire.raw("attempts") is not None else (),
+            attempts=(
+                tuple(_attempt(item, f"{wire.at('attempts')}[{index}]") for index, item in enumerate(wire.items("attempts")))
+                if wire.raw("attempts") is not None
+                else ()
+            ),
             reason=wire.opt_text("reason"),
             revision=wire.integer("revision"),
             attempt=wire.integer("attempt"),
