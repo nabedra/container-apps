@@ -1,0 +1,35 @@
+case	rep	mode	stray	discarded	elapsed_s	within_bound	sigterm_after_start_s	sigkill_after_sigterm_s	die_exit	load1_before	load1_after
+a	1	handle	10ea3a22d0ff	0	0.835	True	0.62		0	8.53	9.05
+a	2	handle	95012cc13320	0	0.798	True	0.38		0	9.44	10.05
+a	3	ignore	0aae2a998b84	0	30.554	True	0.3	30.02	137	10.98	10.86
+a	4	handle	13a6c4d5f59e	1	0.635	True	0.42		0	10.66	10.08
+a	5	ignore	139b4051319d	1	31.025	True	0.48	30.02	137	10.26	11.15
+b	1	handle	0cfb9e1860b9	0	0.889	True	0.5		0	10.93	10.77
+b	2	handle	1f48565364f9	0	0.691	True	0.21		0	10.66	11.89
+b	3	ignore	115bf13650e3	0	33.659	False	0.44	31.11	137	11.06	17.17
+b	4	handle	287504937a99	0	0.762	True	0.41		0	15.95	15.61
+b	5	ignore	06dddf25df5e	0	31.012	True	0.24	30.01	137	15.40	15.07
+c	1	handle	045f2cdac8f5	0	2.017	True	0.47		0	15.08	13.89
+c	2	handle	97c612b2de25	1	1.09	True	0.78		0	11.91	10.96
+c	3	ignore	2c0f1353dcd7	0	31.655	True	0.74	30.01	137	9.88	7.65
+c	4	handle	fcc1826bcfc3	1	0.944	True	0.67		0	7.72	8.63
+c	5	ignore	95000b851df4	0	30.929	True	0.47	30.01	137	8.40	8.23
+
+samples taken while a stray lived: case rep age_s | pods equal to the first sample of the run | svc.internal equals base | ingress m1 / m2 status | stray state
+a 3 1.53 | pods_equal | True | 200 200 | running
+a 3 15.04 | pods_equal | True | 200 200 | running
+a 5 1.51 | pods_equal | True | 200 200 | running
+a 5 15.04 | pods_equal | True | 200 200 | running
+b 3 1.51 | pods_equal | True | 200 200 | running
+b 3 15.03 | pods_equal | True | 200 200 | running
+b 5 1.52 | pods_equal | True | 200 200 | running
+b 5 15.04 | pods_equal | True | 200 200 | running
+c 1 1.52 | pods_equal | True | 200 200 | removing
+c 3 1.52 | pods_equal | True | 200 200 | running
+c 3 15.01 | pods_equal | True | 200 200 | running
+c 5 1.54 | pods_equal | True | 200 200 | running
+c 5 15.03 | pods_equal | True | 200 200 | running
+
+probes: {"a:probe-ing.log": {"max_gap_s": 0.63, "n": 1471, "not_200": [], "ok_200": 1471}, "a:probe-pod.log": {"max_gap_s": 0.71, "n": 1512, "not_200": [], "ok_200": 1512}, "b:probe-ing.log": {"max_gap_s": 0.85, "n": 1126, "not_200": [], "ok_200": 1126}, "b:probe-pod.log": {"max_gap_s": 0.21, "n": 1163, "not_200": [], "ok_200": 1163}, "c:probe-ing.log": {"max_gap_s": 0.16, "n": 1367, "not_200": [], "ok_200": 1367}, "c:probe-pod.log": {"max_gap_s": 0.13, "n": 1396, "not_200": [], "ok_200": 1396}}
+pods_before_equal_after: all reps
+containers_changed/added over all reps: 0 0
