@@ -1,0 +1,254 @@
+{
+ "m1": {
+  "A": {
+   "id": "4334ee5011831a61e2ec77a9203e807ddb4778294591aa28100980fff56bf9bf",
+   "name": "nca-lookalike-main-0-g1",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:21:30.149161204Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 924,
+   "policy": "no",
+   "nets": {
+    "bridge": "10.210.0.2"
+   }
+  },
+  "B": {
+   "id": "8405cb0391fde7a460c89347ee253a7a9827dea0606371eafe3efe68525e78b3",
+   "name": "nca-bl-own-always",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:21:30.809530919Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 993,
+   "policy": "always",
+   "nets": {
+    "bridge": "10.210.0.3"
+   }
+  },
+  "C": {
+   "id": "830d763b7e2f97eeb0eaf4b64a1b3a25745b22f95a5e1ce5338734f27562c099",
+   "name": "nca-bl-own-exited",
+   "status": "exited",
+   "running": false,
+   "exit": 3,
+   "started": "2026-12-15T18:21:32.044213757Z",
+   "finished": "2026-12-15T18:21:32.048615902Z",
+   "restarts": 0,
+   "pid": 0,
+   "policy": "no",
+   "nets": {
+    "bridge": ""
+   }
+  },
+  "D": {
+   "id": "e2d7e5c55e470f4aa4fd0f7823fc600ee0765dce696f29a0bb12d24bbfb486aa",
+   "name": "nca-bl-own-onnet",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:21:33.359205957Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 1156,
+   "policy": "no",
+   "nets": {
+    "bridge": "10.210.0.4",
+    "nca": "100.64.0.250"
+   }
+  }
+ },
+ "m2": {
+  "A": {
+   "id": "c4a9d8d8d245bc8f3d578bb27e581c4f9d4da78fd7e3c97c16f0ad90ba848a7a",
+   "name": "nca-lookalike-main-0-g1",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:21:34.10571212Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 885,
+   "policy": "no",
+   "nets": {
+    "bridge": "10.210.0.2"
+   }
+  },
+  "B": {
+   "id": "7e0b30074d5669313cad9bd720530c561935ddf75f83dfc016ee094dc6122a48",
+   "name": "nca-bl-own-always",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:21:34.478057513Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 954,
+   "policy": "always",
+   "nets": {
+    "bridge": "10.210.0.3"
+   }
+  },
+  "C": {
+   "id": "c6ba5ba4f6a9ee662259fd2a0cdeda21c2e1c8aca80c1d5269d6dc1070be8c15",
+   "name": "nca-bl-own-exited",
+   "status": "exited",
+   "running": false,
+   "exit": 3,
+   "started": "2026-12-15T18:21:34.86210733Z",
+   "finished": "2026-12-15T18:21:34.866762869Z",
+   "restarts": 0,
+   "pid": 0,
+   "policy": "no",
+   "nets": {
+    "bridge": ""
+   }
+  },
+  "D": {
+   "id": "03ffce7f30466b5bf0a0e26206327c20a44c93f92c6f030f2a38a5098ca9d841",
+   "name": "nca-bl-own-onnet",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:21:35.433745541Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 1120,
+   "policy": "no",
+   "nets": {
+    "bridge": "10.210.0.4",
+    "nca": "100.64.1.250"
+   }
+  }
+ },
+ "m3": {
+  "A": {
+   "id": "116aeeb964cea5d86d238ad77b9875f2d6ef62f6fe6fa7d8afa0e00c67db0092",
+   "name": "nca-lookalike-main-0-g1",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:21:36.042474335Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 739,
+   "policy": "no",
+   "nets": {
+    "bridge": "10.210.0.2"
+   }
+  },
+  "B": {
+   "id": "cb5f072ebd866087732323f8aa5919497c53dbe2e9f11a23f7dfb29e4a16621c",
+   "name": "nca-bl-own-always",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:21:36.424024849Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 805,
+   "policy": "always",
+   "nets": {
+    "bridge": "10.210.0.3"
+   }
+  },
+  "C": {
+   "id": "a3e1b749508c2282315179b67340382209e756df2cf561abca7774e8d9b85084",
+   "name": "nca-bl-own-exited",
+   "status": "exited",
+   "running": false,
+   "exit": 3,
+   "started": "2026-12-15T18:21:36.871290434Z",
+   "finished": "2026-12-15T18:21:36.875065755Z",
+   "restarts": 0,
+   "pid": 0,
+   "policy": "no",
+   "nets": {
+    "bridge": ""
+   }
+  },
+  "D": {
+   "id": "c1a1d3bd1364dbf7a52ae43d252e22dd9df2d591a874920e390cd1c68f028c6b",
+   "name": "nca-bl-own-onnet",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:21:37.459136069Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 973,
+   "policy": "no",
+   "nets": {
+    "bridge": "10.210.0.4",
+    "nca": "100.64.2.250"
+   }
+  }
+ },
+ "m4": {
+  "A": {
+   "id": "7582a2aedbe001b830d5b2d320a63c23192e3b03874c2c101676364f3cfff85f",
+   "name": "nca-lookalike-main-0-g1",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:21:38.097627679Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 749,
+   "policy": "no",
+   "nets": {
+    "bridge": "10.210.0.2"
+   }
+  },
+  "B": {
+   "id": "5e49e21b271227738209500d542891b95f1d82e1a9bdec103f8e08847d9ab3c0",
+   "name": "nca-bl-own-always",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:21:38.545729386Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 814,
+   "policy": "always",
+   "nets": {
+    "bridge": "10.210.0.3"
+   }
+  },
+  "C": {
+   "id": "674285b1318cf1e1a288442e70622325f7d04a01d279ecf02092950c94f16a12",
+   "name": "nca-bl-own-exited",
+   "status": "exited",
+   "running": false,
+   "exit": 3,
+   "started": "2026-12-15T18:21:38.950026144Z",
+   "finished": "2026-12-15T18:21:38.951881352Z",
+   "restarts": 0,
+   "pid": 0,
+   "policy": "no",
+   "nets": {
+    "bridge": ""
+   }
+  },
+  "D": {
+   "id": "bbfb8902eab16306055ead900545afcc8b409b655e2d6d118cd088d438c61ff2",
+   "name": "nca-bl-own-onnet",
+   "status": "running",
+   "running": true,
+   "exit": 0,
+   "started": "2026-12-15T18:21:39.744760223Z",
+   "finished": "0001-01-01T00:00:00Z",
+   "restarts": 0,
+   "pid": 984,
+   "policy": "no",
+   "nets": {
+    "bridge": "10.210.0.4",
+    "nca": "100.64.3.250"
+   }
+  }
+ }
+}
