@@ -1,0 +1,20 @@
+check	kind	result	detail
+assign Route.id	rule	ok	
+assign Route.domain	info	ok	
+assign Route.path	info	ok	
+assign Route.https	info	ok	
+delete Route.id	rule	ok	
+assign Volume.name	info	ok	
+assign Secret.name	info	ok	
+assign App.id	info	ok	
+assign App.scale	info	ok	
+a bool or a string is no number: Autoscale(min=True, max=2)	rule	ok	
+a bool or a string is no number: Autoscale(min=False, max=2)	rule	ok	
+a bool or a string is no number: Autoscale(max=True)	rule	ok	
+a bool or a string is no number: Autoscale(min=1, max=2.5)	rule	ok	
+a bool or a string is no number: Metric.cpu(target=True)	rule	ok	
+a bool or a string is no number: Metric.memory(target=False)	rule	ok	
+a bool or a string is no number: Autoscale(min='1', max=2)	rule	ok	
+cluster.registries removed (1.2:6)	rule	ok	
+RegistryInfo removed (1.2:6)	rule	ok	
+batch: connects_to a request-woken app in the same deploy (1.2:7)	info	MISMATCH	SDK gave accepted and logged 1 request(s); v3.md: the daemon answers 400 invalid at the source's connects_to
