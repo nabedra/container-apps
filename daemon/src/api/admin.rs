@@ -3637,11 +3637,8 @@ fn leader_at(c: &crate::NodeCluster, addr: std::net::SocketAddr) -> Option<Machi
 
 async fn local_init(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     if let Some(c) = &ctx.cluster {
-        return Err(Error::conflict(format!(
-            "this machine already belongs to {}; nca init does not start another cluster here",
-            crate::api::v2::local::enrolled_cluster(c)
-        ))
-        .into());
+        use crate::api::v2::local::{enrolled_cluster, init_refused};
+        return Err(init_refused(&enrolled_cluster(c)).into());
     }
     let enrol = ctx
         .enrol
@@ -3653,11 +3650,8 @@ async fn local_init(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
 
 async fn local_join(State(ctx): State<ApiContext>, r: Req) -> ApiResult {
     if let Some(c) = &ctx.cluster {
-        return Err(Error::conflict(format!(
-            "this machine is already enrolled in {}",
-            crate::api::v2::local::enrolled_cluster(c)
-        ))
-        .into());
+        use crate::api::v2::local::{enrolled_cluster, join_refused};
+        return Err(join_refused(&enrolled_cluster(c)).into());
     }
     let enrol = ctx
         .enrol
