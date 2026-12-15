@@ -10,6 +10,13 @@
 //! `FORMERR` when its header is readable and dropped otherwise; nothing here panics on
 //! input. Forwarding is bounded by a semaphore; local answers need no permit.
 //!
+//! A pod of this machine (found by the source address of its query) resolves only its own
+//! app's names and those of the apps its workload has a connection to
+//! ([`crate::net::name_grants`], the same set the packet filter opens). Such a name with no
+//! endpoint is an empty `NOERROR`; any other `.internal` name is `NXDOMAIN` for it, as an
+//! unknown name is. A query from any other address (the host) is answered from the whole
+//! table.
+//!
 //! An answer over UDP fits the client's EDNS buffer size (512 bytes without EDNS, at most
 //! [`EDNS_PAYLOAD`] bytes); one that does not fit carries as many addresses as fit and the
 //! truncation bit, and the client asks again over TCP, where up to 65,535 bytes fit (an app's
@@ -17,7 +24,7 @@
 
 use crate::Result;
 use crate::types::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -84,28 +91,60 @@ pub fn table_from_view(view: &View) -> DnsTable {
     DnsTable { records }
 }
 
+/// The names each pod of this machine may resolve, by the pod's address (see
+/// [`crate::net::name_grants`]). An address not listed is not a pod of this machine.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DnsAskers {
+    pub by_ip: HashMap<Ipv4Addr, Arc<BTreeSet<String>>>,
+}
+
+/// Builds the askers from the view: cheap (this machine's pods and the view's connections),
+/// so rebuilt for every view, unlike the table.
+pub fn askers_from_view(view: &View) -> DnsAskers {
+    DnsAskers {
+        by_ip: crate::net::name_grants(view),
+    }
+}
+
+/// What the resolver answers from: replaced as a whole, read without a lock held.
+#[derive(Clone, Debug, Default)]
+pub struct DnsState {
+    pub table: Arc<DnsTable>,
+    pub askers: Arc<DnsAskers>,
+}
+
 /// Feeds the resolver; cheap to clone.
 #[derive(Clone)]
 pub struct DnsHandle {
-    tx: Arc<watch::Sender<Arc<DnsTable>>>,
+    tx: Arc<watch::Sender<Arc<DnsState>>>,
 }
 
 impl DnsHandle {
-    pub fn update(&self, table: DnsTable) {
-        self.tx.send_replace(Arc::new(table));
+    /// Replaces the parts given; keeps the others.
+    pub fn update(&self, table: Option<DnsTable>, askers: Option<DnsAskers>) {
+        if table.is_none() && askers.is_none() {
+            return;
+        }
+        self.tx.send_modify(|state| {
+            let old = state.as_ref();
+            *state = Arc::new(DnsState {
+                table: table.map_or_else(|| old.table.clone(), Arc::new),
+                askers: askers.map_or_else(|| old.askers.clone(), Arc::new),
+            });
+        });
     }
 
-    /// A handle with no server behind it yet, and the receiver of its tables: the daemon
+    /// A handle with no server behind it yet, and the receiver of its states: the daemon
     /// keeps running when the bridge gateway cannot be bound (no bridge yet, or
-    /// `dns_port: 0` in tests) and relays the tables once a server is up.
-    pub fn unbound() -> (DnsHandle, watch::Receiver<Arc<DnsTable>>) {
-        let (tx, rx) = watch::channel(Arc::new(DnsTable::default()));
+    /// `dns_port: 0` in tests) and relays the states once a server is up.
+    pub fn unbound() -> (DnsHandle, watch::Receiver<Arc<DnsState>>) {
+        let (tx, rx) = watch::channel(Arc::new(DnsState::default()));
         (DnsHandle { tx: Arc::new(tx) }, rx)
     }
 
-    /// Publishes an already shared table (relaying from an [`DnsHandle::unbound`] handle).
-    pub fn update_shared(&self, table: Arc<DnsTable>) {
-        self.tx.send_replace(table);
+    /// Publishes an already shared state (relaying from an [`DnsHandle::unbound`] handle).
+    pub fn update_shared(&self, state: Arc<DnsState>) {
+        self.tx.send_replace(state);
     }
 }
 
@@ -138,7 +177,7 @@ pub fn host_resolvers(skip: IpAddr) -> Vec<SocketAddr> {
 }
 
 struct Server {
-    table: watch::Receiver<Arc<DnsTable>>,
+    state: watch::Receiver<Arc<DnsState>>,
     upstream: Vec<SocketAddr>,
     forwards: Semaphore,
     rotate: AtomicUsize,
@@ -156,9 +195,9 @@ pub async fn serve(
         .into_iter()
         .filter(|u| u.ip() != listen.ip())
         .collect();
-    let (tx, rx) = watch::channel(Arc::new(DnsTable::default()));
+    let (tx, rx) = watch::channel(Arc::new(DnsState::default()));
     let server = Arc::new(Server {
-        table: rx,
+        state: rx,
         upstream,
         forwards: Semaphore::new(MAX_FORWARDS),
         rotate: AtomicUsize::new(0),
@@ -190,7 +229,7 @@ pub async fn serve(
                     server.clone().udp_query(udp.clone(), query, peer);
                 }
                 r = tcp.accept() => {
-                    let (stream, _) = match r {
+                    let (stream, peer) = match r {
                         Ok(x) => x,
                         Err(e) => {
                             tracing::debug!(error = %e, "dns tcp accept");
@@ -203,7 +242,7 @@ pub async fn serve(
                     let server = server.clone();
                     tokio::spawn(async move {
                         let _slot = slot;
-                        server.tcp_conn(stream).await;
+                        server.tcp_conn(stream, peer.ip()).await;
                     });
                 }
             }
@@ -215,7 +254,7 @@ pub async fn serve(
 
 impl Server {
     fn udp_query(self: Arc<Self>, sock: Arc<UdpSocket>, query: Vec<u8>, peer: SocketAddr) {
-        match self.local_answer(&query, true) {
+        match self.local_answer(&query, true, peer.ip()) {
             Some(Some(resp)) => {
                 // A non-blocking best effort: a full socket buffer drops the answer.
                 let _ = sock.try_send_to(&resp, peer);
@@ -238,7 +277,7 @@ impl Server {
         }
     }
 
-    async fn tcp_conn(&self, mut stream: TcpStream) {
+    async fn tcp_conn(&self, mut stream: TcpStream, peer: IpAddr) {
         loop {
             let mut len = [0u8; 2];
             match tokio::time::timeout(TCP_IDLE, stream.read_exact(&mut len)).await {
@@ -251,7 +290,7 @@ impl Server {
                 Ok(Ok(_)) => {}
                 _ => return,
             }
-            let resp = match self.local_answer(&query, false) {
+            let resp = match self.local_answer(&query, false, peer) {
                 Some(Some(r)) => Some(r),
                 Some(None) => return,
                 None => match self.forwards.try_acquire() {
@@ -274,8 +313,9 @@ impl Server {
     }
 
     /// `None`: not ours, forward it. `Some(None)`: drop it. `Some(Some(r))`: answer `r`
-    /// (`udp`: sized to the client's UDP buffer, else to a TCP message).
-    fn local_answer(&self, query: &[u8], udp: bool) -> Option<Option<Vec<u8>>> {
+    /// (`udp`: sized to the client's UDP buffer, else to a TCP message; `peer`: the source
+    /// address of the query).
+    fn local_answer(&self, query: &[u8], udp: bool, peer: IpAddr) -> Option<Option<Vec<u8>>> {
         let Some(h) = Header::parse(query) else {
             return Some(None); // not even a header: drop
         };
@@ -299,8 +339,30 @@ impl Server {
             (true, Some(size)) => usize::from(size.clamp(UDP_LIMIT as u16, EDNS_PAYLOAD)),
         };
         let edns = edns.is_some();
-        let table = self.table.borrow().clone();
-        let Some(ips) = table.records.get(&q.name) else {
+        // The watch's lock is held for the clone of an `Arc` only.
+        let state = self.state.borrow().clone();
+        let found = state.table.records.get(&q.name);
+        let grants = match peer {
+            IpAddr::V4(ip) => state.askers.by_ip.get(&ip),
+            IpAddr::V6(ip) => ip
+                .to_ipv4_mapped()
+                .and_then(|ip| state.askers.by_ip.get(&ip)),
+        };
+        let found = match grants {
+            // Not a pod of this machine: the whole table.
+            None => found,
+            Some(names) => match name_app(&q.name) {
+                Some((app, bare)) if names.contains(app) => match found {
+                    Some(ips) => Some(ips),
+                    // The pod's own app or one it connects to, with no endpoint (yet):
+                    // the name exists, with no address.
+                    None if bare => Some(&NO_ADDRESS),
+                    None => None,
+                },
+                _ => None,
+            },
+        };
+        let Some(ips) = found else {
             return Some(Some(reply(query, &h, &q, RCODE_NXDOMAIN, &[], limit, edns)));
         };
         if q.qtype != TYPE_A || q.qclass != CLASS_IN {
@@ -370,6 +432,18 @@ impl Server {
 fn in_zone(name: &str) -> bool {
     name == ZONE || name.ends_with(".internal")
 }
+
+/// The app a table name belongs to (`<app>.internal`, `<ordinal>.<app>.internal`; app ids
+/// are single labels), and whether the name is the app's own (no ordinal).
+fn name_app(name: &str) -> Option<(&str, bool)> {
+    let rest = name.strip_suffix(".internal")?;
+    match rest.rsplit_once('.') {
+        Some((_, app)) => Some((app, false)),
+        None => Some((rest, true)),
+    }
+}
+
+static NO_ADDRESS: Vec<Ipv4Addr> = Vec::new();
 
 // ───────────────────────────── wire format ─────────────────────────────
 
