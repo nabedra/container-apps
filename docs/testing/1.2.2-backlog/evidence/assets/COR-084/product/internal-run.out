@@ -1,0 +1,26 @@
+FAIL m1/http: result file [Errno 2] No such file or directory: '/home/dev/nca123/t14/.run/prod-internal/m1-http.json'
+ok   m1/internal: no client error 
+ok   m1/internal: upgrade answered 101 with the right accept HTTP/1.1 101 Switching Protocols
+ok   m1/internal: 1000 messages echoed in order 1000/1000 mismatches 0
+ok   m1/internal: idle >= 300 s with the socket quiet {'idle_s': 300.0, 'socket_readable_or_closed': False, 'buffered_bytes': 0}
+ok   m1/internal: message after idle echoed {'sent_at_idle_s': 300.0, 'echoed': True, 'echo_delay_s': 0.001}
+ok   m1/internal: sse 60 events each within 1 s events 60, latency min 0.0003 median 0.0004 max 0.0016, first event 0.078 s after the request
+ok   m1/internal: chunked 60 events each within 1 s (additional) events 60, latency min 0.0002 median 0.0003 max 0.0014, first event 0.08 s after the request
+FAIL m2/http: result file [Errno 2] No such file or directory: '/home/dev/nca123/t14/.run/prod-internal/m2-http.json'
+ok   m2/internal: no client error 
+ok   m2/internal: upgrade answered 101 with the right accept HTTP/1.1 101 Switching Protocols
+ok   m2/internal: 1000 messages echoed in order 1000/1000 mismatches 0
+ok   m2/internal: idle >= 300 s with the socket quiet {'idle_s': 300.0, 'socket_readable_or_closed': False, 'buffered_bytes': 0}
+ok   m2/internal: message after idle echoed {'sent_at_idle_s': 300.0, 'echoed': True, 'echo_delay_s': 0.001}
+ok   m2/internal: sse 60 events each within 1 s events 60, latency min 0.0004 median 0.0007 max 0.005, first event 0.003 s after the request
+ok   m2/internal: chunked 60 events each within 1 s (additional) events 60, latency min 0.0005 median 0.0007 max 0.004, first event 0.002 s after the request
+
+| combination | stream | events | min s | median s | max s | first event after request s | response s |
+|---|---|---:|---:|---:|---:|---:|---:|
+| m1/internal | sse | 60 | 0.0003 | 0.0004 | 0.0016 | 0.078 | 59.08 |
+| m1/internal | chunked | 60 | 0.0002 | 0.0003 | 0.0014 | 0.08 | 59.08 |
+| m2/internal | sse | 60 | 0.0004 | 0.0007 | 0.005 | 0.003 | 59.0 |
+| m2/internal | chunked | 60 | 0.0005 | 0.0007 | 0.004 | 0.002 | 59.0 |
+
+FAILED: m1/http: result file, m2/http: result file
+run.sh exit 0

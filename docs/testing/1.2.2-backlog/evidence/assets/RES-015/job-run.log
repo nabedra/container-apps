@@ -1,0 +1,8 @@
+# job run, build 5e01f858197ba4c8 (with-cap reference; the stored job log does not depend on Docker's cap)
+{"run": "r-e3165b1f40a62cdd", "state": "succeeded", "lines": 40000, "first": "000000000001", "last": "000000040000", "bytes_at_100_per_line": 4000000}
+-- m1
+-rw-r--r-- 1 root root 1048488 Dec 15 17:50 /var/lib/nca/job-logs/_crons_res015-job.r-e3165b1f40a62cdd_1.log
+-- m2
+-- m3
+-- m4
+}

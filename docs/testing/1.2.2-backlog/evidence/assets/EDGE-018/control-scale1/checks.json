@@ -1,0 +1,1452 @@
+{
+ "control": "scale1",
+ "swap_markers": false,
+ "checks": [
+  {
+   "check": "pre: two pods, slots 0 and 1, both ready",
+   "ok": true,
+   "detail": {
+    "pods": [
+     [
+      "db:0:48",
+      "0000000000000001",
+      "ready",
+      true
+     ],
+     [
+      "db:1:48",
+      "0000000000000002",
+      "ready",
+      true
+     ]
+    ],
+    "status": {
+     "desired_pods": 2,
+     "ready_pods": 2,
+     "running_pods": 2,
+     "pending_pods": 0,
+     "state": "ready"
+    }
+   }
+  },
+  {
+   "check": "pre: two db containers running, one per slot",
+   "ok": true,
+   "detail": [
+    [
+     "m1",
+     "db/main/0",
+     "running"
+    ],
+    [
+     "m2",
+     "db/main/1",
+     "running"
+    ]
+   ]
+  },
+  {
+   "check": "pre: a marker per slot written on the volume, naming its slot and different from the other",
+   "ok": true,
+   "detail": {
+    "markers": {
+     "0": "marker-slot-0-5e2d6b9a999daf49",
+     "1": "marker-slot-1-d5b75ebffd83b3f6"
+    },
+    "mounts": {
+     "db/main/0": [
+      "/var/lib/nca/volumes/db/data/main/0.v-5dd5cad6b5269973"
+     ],
+     "db/main/1": [
+      "/var/lib/nca/volumes/db/data/main/1.v-46acff59edb5d6c0"
+     ]
+    },
+    "boots_lines": {
+     "0": 1,
+     "1": 1
+    }
+   }
+  },
+  {
+   "check": "pre: the route answers 200 on every ingress machine",
+   "ok": true,
+   "detail": [
+    [
+     "m1",
+     200
+    ],
+    [
+     "m2",
+     200
+    ]
+   ]
+  },
+  {
+   "check": "pre: the calling app declares connects_to db and its traffic reaches each slot and reads that slot's marker",
+   "ok": true,
+   "detail": {
+    "traffic": [
+     [
+      "http://0.db.internal:8080/marker",
+      0,
+      "marker-slot-0-5e2d6b9a999daf49"
+     ],
+     [
+      "http://1.db.internal:8080/marker",
+      0,
+      "marker-slot-1-d5b75ebffd83b3f6"
+     ],
+     [
+      "http://db.internal:8080/marker",
+      0,
+      "marker-slot-1-d5b75ebffd83b3f6"
+     ]
+    ],
+    "sources_of_db": [
+     {
+      "id": "cl",
+      "kind": "app",
+      "protocol": "tcp"
+     }
+    ]
+   }
+  },
+  {
+   "check": "pre: DNS from the calling pod returns the pods' addresses",
+   "ok": true,
+   "detail": {
+    "db.internal": [
+     "100.64.0.3",
+     "100.64.1.2"
+    ],
+    "pods": {
+     "0": [
+      "100.64.0.3"
+     ],
+     "1": [
+      "100.64.1.2"
+     ]
+    }
+   }
+  },
+  {
+   "check": "pre: one volume per slot, each pod on the machine of its volume",
+   "ok": true,
+   "detail": {
+    "1": [
+     "v-46acff59edb5d6c0",
+     "0000000000000002",
+     "available"
+    ],
+    "0": [
+     "v-5dd5cad6b5269973",
+     "0000000000000001",
+     "available"
+    ]
+   }
+  },
+  {
+   "check": "pre: the calling app is ready",
+   "ok": true,
+   "detail": "ready"
+  },
+  {
+   "check": "zero: no container of the app on any machine within 60 s of the request (30 s stop grace plus 30 s)",
+   "ok": false,
+   "detail": {
+    "gone_after_s": null,
+    "deploy_returned_after_s": 0.04,
+    "containers_at_zero_snapshot": [
+     [
+      "m1",
+      "db/main/0",
+      "running"
+     ],
+     [
+      "m1",
+      "cl/main/0",
+      "running"
+     ]
+    ]
+   }
+  },
+  {
+   "check": "zero: the app has no pods and desired 0",
+   "ok": false,
+   "detail": {
+    "desired_pods": 1,
+    "ready_pods": 1,
+    "running_pods": 1,
+    "pending_pods": 0,
+    "state": "ready",
+    "message": null
+   }
+  },
+  {
+   "check": "zero: cluster resources released the reservation (cpu and memory fall by exactly 2 x the pod reservation)",
+   "ok": false,
+   "detail": {
+    "before": {
+     "cpu_milli": 300,
+     "memory": 100663296,
+     "disk": 134217728,
+     "cli_equals_sdk": true
+    },
+    "zero": {
+     "cpu_milli": 200,
+     "memory": 67108864,
+     "disk": 134217728,
+     "cli_equals_sdk": true
+    },
+    "expected_fall": {
+     "cpu_milli": 200,
+     "memory": 67108864
+    }
+   }
+  },
+  {
+   "check": "zero: the reservation was already released when the containers were gone (poll sample at that moment)",
+   "ok": false,
+   "detail": [
+    [
+     112.9,
+     {
+      "cpu": 0.2,
+      "disk": 134217728,
+      "memory": 67108864
+     }
+    ],
+    [
+     114.5,
+     {
+      "cpu": 0.2,
+      "disk": 134217728,
+      "memory": 67108864
+     }
+    ],
+    [
+     116.2,
+     {
+      "cpu": 0.2,
+      "disk": 134217728,
+      "memory": 67108864
+     }
+    ],
+    [
+     117.8,
+     {
+      "cpu": 0.2,
+      "disk": 134217728,
+      "memory": 67108864
+     }
+    ],
+    [
+     119.3,
+     {
+      "cpu": 0.2,
+      "disk": 134217728,
+      "memory": 67108864
+     }
+    ]
+   ]
+  },
+  {
+   "check": "zero: DNS from the calling pod returns no address for db, 0.db and 1.db, A and AAAA",
+   "ok": false,
+   "detail": [
+    [
+     "db.internal",
+     "A",
+     0,
+     "Address: 100.64.0.3"
+    ],
+    [
+     "db.internal",
+     "AAAA",
+     0,
+     "Address:\t127.0.0.11:53"
+    ],
+    [
+     "0.db.internal",
+     "A",
+     0,
+     "Address: 100.64.0.3"
+    ],
+    [
+     "0.db.internal",
+     "AAAA",
+     0,
+     "Address:\t127.0.0.11:53"
+    ],
+    [
+     "1.db.internal",
+     "A",
+     1,
+     "** server can't find 1.db.internal: NXDOMAIN"
+    ],
+    [
+     "1.db.internal",
+     "AAAA",
+     1,
+     "** server can't find 1.db.internal: NXDOMAIN"
+    ]
+   ]
+  },
+  {
+   "check": "zero: in every sample from the request on, DNS never returned the address of a pod (stopped or stopping)",
+   "ok": false,
+   "detail": {
+    "samples": 79,
+    "nonempty_samples": [
+     [
+      0.2,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      1.6,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      3.0,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      5.4,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      6.9,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      8.4,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      9.9,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      11.4,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      12.7,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      14.0,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      15.4,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      17.0,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      18.3,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      19.9,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      21.4,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      22.9,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      25.2,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      26.6,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      28.0,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      29.4,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      30.7,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      32.2,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      33.5,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      35.0,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      36.5,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      37.9,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      39.2,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      40.6,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      42.0,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      43.4,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      44.9,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      46.3,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      47.8,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      49.3,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      50.8,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      52.3,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      53.7,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      55.2,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      56.7,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      58.2,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      59.6,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      61.0,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      62.7,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      64.0,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      65.5,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      67.2,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      69.0,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      70.7,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      72.1,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      73.8,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      75.2,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      76.7,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      78.3,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      79.8,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      81.2,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      82.8,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      84.4,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      85.9,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      87.4,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      88.9,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      90.5,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      92.1,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      93.5,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      95.0,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      97.6,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      99.1,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      100.5,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      102.0,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      103.4,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      104.9,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      106.3,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      108.0,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      109.6,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      111.1,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      112.9,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      114.5,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      116.2,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      117.8,
+      [
+       "100.64.0.3"
+      ]
+     ],
+     [
+      119.3,
+      [
+       "100.64.0.3"
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "check": "zero: the route answers 503 on every ingress machine",
+   "ok": false,
+   "detail": [
+    [
+     "m1",
+     200,
+     null,
+     "",
+     "HTTP/1.1 200 OK"
+    ],
+    [
+     "m2",
+     200,
+     null,
+     "",
+     "HTTP/1.1 200 OK"
+    ]
+   ]
+  },
+  {
+   "check": "zero: the route answered 503 in every poll sample from the moment the containers were gone",
+   "ok": false,
+   "detail": [
+    [
+     0.2,
+     200
+    ],
+    [
+     1.6,
+     200
+    ],
+    [
+     3.0,
+     200
+    ],
+    [
+     5.4,
+     200
+    ],
+    [
+     6.9,
+     200
+    ],
+    [
+     8.4,
+     200
+    ],
+    [
+     9.9,
+     200
+    ],
+    [
+     11.4,
+     200
+    ],
+    [
+     12.7,
+     200
+    ],
+    [
+     14.0,
+     200
+    ],
+    [
+     15.4,
+     200
+    ],
+    [
+     17.0,
+     200
+    ],
+    [
+     18.3,
+     200
+    ],
+    [
+     19.9,
+     200
+    ],
+    [
+     21.4,
+     200
+    ],
+    [
+     22.9,
+     200
+    ],
+    [
+     25.2,
+     200
+    ],
+    [
+     26.6,
+     200
+    ],
+    [
+     28.0,
+     200
+    ],
+    [
+     29.4,
+     200
+    ],
+    [
+     30.7,
+     200
+    ],
+    [
+     32.2,
+     200
+    ],
+    [
+     33.5,
+     200
+    ],
+    [
+     35.0,
+     200
+    ],
+    [
+     36.5,
+     200
+    ],
+    [
+     37.9,
+     200
+    ],
+    [
+     39.2,
+     200
+    ],
+    [
+     40.6,
+     200
+    ],
+    [
+     42.0,
+     200
+    ],
+    [
+     43.4,
+     200
+    ],
+    [
+     44.9,
+     200
+    ],
+    [
+     46.3,
+     200
+    ],
+    [
+     47.8,
+     200
+    ],
+    [
+     49.3,
+     200
+    ],
+    [
+     50.8,
+     200
+    ],
+    [
+     52.3,
+     200
+    ],
+    [
+     53.7,
+     200
+    ],
+    [
+     55.2,
+     200
+    ],
+    [
+     56.7,
+     200
+    ],
+    [
+     58.2,
+     200
+    ],
+    [
+     59.6,
+     200
+    ],
+    [
+     61.0,
+     200
+    ],
+    [
+     62.7,
+     200
+    ],
+    [
+     64.0,
+     200
+    ],
+    [
+     65.5,
+     200
+    ],
+    [
+     67.2,
+     200
+    ],
+    [
+     69.0,
+     200
+    ],
+    [
+     70.7,
+     200
+    ],
+    [
+     72.1,
+     200
+    ],
+    [
+     73.8,
+     200
+    ],
+    [
+     75.2,
+     200
+    ],
+    [
+     76.7,
+     200
+    ],
+    [
+     78.3,
+     200
+    ],
+    [
+     79.8,
+     200
+    ],
+    [
+     81.2,
+     200
+    ],
+    [
+     82.8,
+     200
+    ],
+    [
+     84.4,
+     200
+    ],
+    [
+     85.9,
+     200
+    ],
+    [
+     87.4,
+     200
+    ],
+    [
+     88.9,
+     200
+    ],
+    [
+     90.5,
+     200
+    ],
+    [
+     92.1,
+     200
+    ],
+    [
+     93.5,
+     200
+    ],
+    [
+     95.0,
+     200
+    ],
+    [
+     97.6,
+     200
+    ],
+    [
+     99.1,
+     200
+    ],
+    [
+     100.5,
+     200
+    ],
+    [
+     102.0,
+     200
+    ],
+    [
+     103.4,
+     200
+    ],
+    [
+     104.9,
+     200
+    ],
+    [
+     106.3,
+     200
+    ],
+    [
+     108.0,
+     200
+    ],
+    [
+     109.6,
+     200
+    ],
+    [
+     111.1,
+     200
+    ],
+    [
+     112.9,
+     200
+    ],
+    [
+     114.5,
+     200
+    ],
+    [
+     116.2,
+     200
+    ],
+    [
+     117.8,
+     200
+    ],
+    [
+     119.3,
+     200
+    ]
+   ]
+  },
+  {
+   "check": "zero: the connection stays committed: the calling app still declares connects_to db, db still lists it as a source, and the calling app was not redeployed or restarted",
+   "ok": true,
+   "detail": {
+    "connects_to": [
+     "db"
+    ],
+    "sources_of_db": [
+     {
+      "id": "cl",
+      "kind": "app",
+      "protocol": "tcp"
+     }
+    ],
+    "caller_version": [
+     1,
+     1
+    ],
+    "caller_container": [
+     "b285e2907ebb",
+     "b285e2907ebb"
+    ],
+    "started_at": [
+     "2026-12-15T18:16:31.24460626Z",
+     "2026-12-15T18:16:31.24460626Z"
+    ]
+   }
+  },
+  {
+   "check": "zero: the volumes of both slots are kept (same ids, same machines)",
+   "ok": true,
+   "detail": {
+    "1": [
+     "v-46acff59edb5d6c0",
+     "0000000000000002",
+     "detached"
+    ],
+    "0": [
+     "v-5dd5cad6b5269973",
+     "0000000000000001",
+     "available"
+    ]
+   }
+  },
+  {
+   "check": "back: redeploy with scale=2 became ready and slots 0 and 1 are running and ready",
+   "ok": true,
+   "detail": {
+    "wait_ready": "ready",
+    "deploy_to_ready_s": 8.1,
+    "pods": [
+     [
+      "db:0:48",
+      "0000000000000001",
+      "ready",
+      true
+     ],
+     [
+      "db:1:74",
+      "0000000000000002",
+      "ready",
+      true
+     ]
+    ]
+   }
+  },
+  {
+   "check": "back: each slot runs on the home machine of its volume (same volume ids and machine ids as before the scale-down)",
+   "ok": true,
+   "detail": {
+    "volume_machine_before": {
+     "1": [
+      "v-46acff59edb5d6c0",
+      "m2"
+     ],
+     "0": [
+      "v-5dd5cad6b5269973",
+      "m1"
+     ]
+    },
+    "volume_machine_after": {
+     "1": [
+      "v-46acff59edb5d6c0",
+      "m2",
+      "available"
+     ],
+     "0": [
+      "v-5dd5cad6b5269973",
+      "m1",
+      "available"
+     ]
+    },
+    "pod_machine_before": {
+     "0": "m1",
+     "1": "m2"
+    },
+    "pod_machine_after": {
+     "0": "m1",
+     "1": "m2"
+    },
+    "container_machine_after": {
+     "db/main/0": "m1",
+     "db/main/1": "m2"
+    }
+   }
+  },
+  {
+   "check": "back: slot 0 and slot 1 each read their own marker, exactly the one written before",
+   "ok": true,
+   "detail": {
+    "before": {
+     "0": "marker-slot-0-5e2d6b9a999daf49",
+     "1": "marker-slot-1-d5b75ebffd83b3f6"
+    },
+    "after": {
+     "0": "marker-slot-0-5e2d6b9a999daf49",
+     "1": "marker-slot-1-d5b75ebffd83b3f6"
+    }
+   }
+  },
+  {
+   "check": "back: the volume held its data (boots log kept its first line and gained one line: 2 starts per slot)",
+   "ok": false,
+   "detail": {
+    "before": {
+     "0": [
+      "start 1797358592 slot 0"
+     ],
+     "1": [
+      "start 1797358591 slot 1"
+     ]
+    },
+    "after": {
+     "0": [
+      "start 1797358592 slot 0"
+     ],
+     "1": [
+      "start 1797358591 slot 1",
+      "start 1797358758 slot 1"
+     ]
+    }
+   }
+  },
+  {
+   "check": "back: the calling app reads each slot's marker over its connection, with no redeploy of the calling app",
+   "ok": true,
+   "detail": {
+    "traffic": [
+     [
+      "http://0.db.internal:8080/marker",
+      0,
+      "marker-slot-0-5e2d6b9a999daf49"
+     ],
+     [
+      "http://1.db.internal:8080/marker",
+      0,
+      "marker-slot-1-d5b75ebffd83b3f6"
+     ],
+     [
+      "http://db.internal:8080/marker",
+      0,
+      "marker-slot-0-5e2d6b9a999daf49"
+     ]
+    ],
+    "caller_version": [
+     1,
+     1
+    ],
+    "caller_container": [
+     "b285e2907ebb",
+     "b285e2907ebb"
+    ]
+   }
+  },
+  {
+   "check": "back: DNS returns the new pods' addresses and the route answers 200 on every ingress machine",
+   "ok": true,
+   "detail": {
+    "dns": [
+     "100.64.0.3",
+     "100.64.1.3"
+    ],
+    "pods": {
+     "0": [
+      "100.64.0.3"
+     ],
+     "1": [
+      "100.64.1.3"
+     ]
+    },
+    "route": [
+     [
+      "m1",
+      200
+     ],
+     [
+      "m2",
+      200
+     ]
+    ]
+   }
+  },
+  {
+   "check": "back: the reservation is held again, equal to before (exact cpu, memory and disk)",
+   "ok": true,
+   "detail": {
+    "before": {
+     "cpu_milli": 300,
+     "memory": 100663296,
+     "disk": 134217728,
+     "cli_equals_sdk": true
+    },
+    "zero": {
+     "cpu_milli": 200,
+     "memory": 67108864,
+     "disk": 134217728,
+     "cli_equals_sdk": true
+    },
+    "back": {
+     "cpu_milli": 300,
+     "memory": 100663296,
+     "disk": 134217728,
+     "cli_equals_sdk": true
+    }
+   }
+  },
+  {
+   "check": "back: two db containers running, db/main/0 and db/main/1, none other",
+   "ok": true,
+   "detail": [
+    [
+     "m1",
+     "db/main/0",
+     "running"
+    ],
+    [
+     "m2",
+     "db/main/1",
+     "running"
+    ]
+   ]
+  },
+  {
+   "check": "fresh: an app first deployed with scale=0 applies: desired 0, 0 pods, 0 containers, scale 0 in its declaration",
+   "ok": false,
+   "detail": {
+    "status": {
+     "desired_pods": 1,
+     "ready_pods": 1,
+     "running_pods": 1,
+     "pending_pods": 0,
+     "state": "ready",
+     "message": null
+    },
+    "scale": 1,
+    "wait_ready": "ready"
+   }
+  },
+  {
+   "check": "fresh: the deployment reaches ready",
+   "ok": true,
+   "detail": "ready"
+  },
+  {
+   "check": "fresh: it holds no reservation (allocated equal to the 2-pod state before it, exact)",
+   "ok": false,
+   "detail": {
+    "back": {
+     "cpu_milli": 300,
+     "memory": 100663296,
+     "disk": 134217728,
+     "cli_equals_sdk": true
+    },
+    "after_fresh": {
+     "cpu_milli": 400,
+     "memory": 134217728,
+     "disk": 134217728
+    }
+   }
+  },
+  {
+   "check": "fresh: DNS returns no address and its route answers 503 on every ingress machine",
+   "ok": false,
+   "detail": {
+    "dns": [
+     [
+      "fz.internal",
+      "A",
+      0
+     ],
+     [
+      "fz.internal",
+      "AAAA",
+      0
+     ]
+    ],
+    "route": [
+     [
+      "m1",
+      200
+     ],
+     [
+      "m2",
+      200
+     ]
+    ]
+   }
+  }
+ ],
+ "failed": [
+  "zero: no container of the app on any machine within 60 s of the request (30 s stop grace plus 30 s)",
+  "zero: the app has no pods and desired 0",
+  "zero: cluster resources released the reservation (cpu and memory fall by exactly 2 x the pod reservation)",
+  "zero: the reservation was already released when the containers were gone (poll sample at that moment)",
+  "zero: DNS from the calling pod returns no address for db, 0.db and 1.db, A and AAAA",
+  "zero: in every sample from the request on, DNS never returned the address of a pod (stopped or stopping)",
+  "zero: the route answers 503 on every ingress machine",
+  "zero: the route answered 503 in every poll sample from the moment the containers were gone",
+  "back: the volume held its data (boots log kept its first line and gained one line: 2 starts per slot)",
+  "fresh: an app first deployed with scale=0 applies: desired 0, 0 pods, 0 containers, scale 0 in its declaration",
+  "fresh: it holds no reservation (allocated equal to the 2-pod state before it, exact)",
+  "fresh: DNS returns no address and its route answers 503 on every ingress machine"
+ ],
+ "meta": {
+  "control": "scale1",
+  "image": "172.31.252.29:5000/live/busybox:stable",
+  "loadavg_end": "20.06 15.86 13.42 21/5984 2538208",
+  "loadavg_start": "13.65 13.80 12.45 2/4505 2308119",
+  "nca_bin": "",
+  "prefix": "nca-bl-edge018",
+  "zero_is": 1
+ }
+}
