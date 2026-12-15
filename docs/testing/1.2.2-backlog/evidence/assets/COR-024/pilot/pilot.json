@@ -1,0 +1,1113 @@
+[
+ {
+  "template": "/v3/info",
+  "path": "/v3/info",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/cluster/status",
+  "path": "/v3/cluster/status",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/cluster/resources",
+  "path": "/v3/cluster/resources",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/cluster/metrics",
+  "path": "/v3/cluster/metrics",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [
+   {
+    "path": "timestamp",
+    "sock": 1797365229182,
+    "tls": 1797365229258
+   }
+  ],
+  "sock_vs_sock": [
+   "timestamp"
+  ],
+  "tls_vs_tls": [
+   "timestamp"
+  ]
+ },
+ {
+  "template": "/v3/deployments/{}",
+  "path": "/v3/deployments/d-1",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/deployments/{}",
+  "path": "/v3/deployments/d-2",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/events",
+  "path": "/v3/events",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/events",
+  "path": "/v3/events?types=app.*,job.*",
+  "status": [
+   400,
+   400,
+   400,
+   400
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/events",
+  "path": "/v3/events?cursor=17",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/backup",
+  "path": "/v3/backup",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/restore-authority",
+  "path": "/v3/restore-authority",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [
+   {
+    "path": "claim.issued_at",
+    "sock": 1797365232172,
+    "tls": 1797365232260
+   },
+   {
+    "path": "claim.record_id",
+    "sock": "f330f7ee-d3fa-41da-9252-cfb37544ea36",
+    "tls": "c765ac59-15a1-418f-b772-7e84a82d69e9"
+   },
+   {
+    "path": "signature",
+    "sock": "HYaFaM7dT3dWi2TzesyjfEAnYipahiKmb81QvlSYTMljBNT2QSbpbYrQIbe0jqIGauDDC6Izw1rgR4Fpsx+bog==",
+    "tls": "LpauCrV4Q3YGswPatoY4jFFE5PWKStNj/eoi3E3zri5LdrHW1BUb1VqUdEl7pMnTYepzG2eURzoyhR8HXCuT1g=="
+   }
+  ],
+  "sock_vs_sock": [
+   "claim.issued_at",
+   "claim.record_id",
+   "signature"
+  ],
+  "tls_vs_tls": [
+   "claim.issued_at",
+   "claim.record_id",
+   "signature"
+  ]
+ },
+ {
+  "template": "/v3/apps",
+  "path": "/v3/apps",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/apps",
+  "path": "/v3/apps?label=team=edge",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/apps/{}",
+  "path": "/v3/apps/web",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/apps/{}",
+  "path": "/v3/apps/api",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/apps/{}",
+  "path": "/v3/apps/worker",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/apps/{}/status",
+  "path": "/v3/apps/web/status",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/apps/{}/status",
+  "path": "/v3/apps/worker/status",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/apps/{}/metrics",
+  "path": "/v3/apps/web/metrics",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [
+   {
+    "path": "timestamp",
+    "sock": 1797365234923,
+    "tls": 1797365235023
+   }
+  ],
+  "sock_vs_sock": [
+   "timestamp"
+  ],
+  "tls_vs_tls": [
+   "timestamp"
+  ]
+ },
+ {
+  "template": "/v3/apps/{}/pods",
+  "path": "/v3/apps/web/pods",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/apps/{}/pods",
+  "path": "/v3/apps/worker/pods",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/apps/{}/logs",
+  "path": "/v3/apps/worker/logs",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/apps/{}/logs",
+  "path": "/v3/apps/worker/logs?tail=5",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/apps/{}/logs",
+  "path": "/v3/apps/worker/logs?stream=stdout&tail=3",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/apps/{}/history",
+  "path": "/v3/apps/web/history",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/apps/{}/history",
+  "path": "/v3/apps/api/history",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/apps/{}/sources",
+  "path": "/v3/apps/web/sources",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/machines",
+  "path": "/v3/machines",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [
+   {
+    "path": "items[0].last_seen",
+    "sock": 1797365237971,
+    "tls": 1797365238088
+   },
+   {
+    "path": "items[1].last_seen",
+    "sock": 1797365237972,
+    "tls": 1797365238090
+   }
+  ],
+  "sock_vs_sock": [
+   "items[0].last_seen",
+   "items[1].last_seen"
+  ],
+  "tls_vs_tls": [
+   "items[0].last_seen",
+   "items[1].last_seen"
+  ]
+ },
+ {
+  "template": "/v3/machines",
+  "path": "/v3/machines?label=pool=none",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/machines/{}",
+  "path": "/v3/machines/0000000000000002",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [
+   {
+    "path": "last_seen",
+    "sock": 1797365238580,
+    "tls": 1797365238677
+   }
+  ],
+  "sock_vs_sock": [
+   "last_seen"
+  ],
+  "tls_vs_tls": [
+   "last_seen"
+  ]
+ },
+ {
+  "template": "/v3/machines/{}",
+  "path": "/v3/machines/0000000000000003",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/machines/{}/metrics",
+  "path": "/v3/machines/0000000000000002/metrics",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [
+   {
+    "path": "timestamp",
+    "sock": 1797365239271,
+    "tls": 1797365239335
+   }
+  ],
+  "sock_vs_sock": [
+   "timestamp"
+  ],
+  "tls_vs_tls": [
+   "timestamp"
+  ]
+ },
+ {
+  "template": "/v3/machines/{}/metrics",
+  "path": "/v3/machines/0000000000000003/metrics",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [
+   {
+    "path": "timestamp",
+    "sock": 1797365239562,
+    "tls": 1797365239655
+   }
+  ],
+  "sock_vs_sock": [
+   "timestamp"
+  ],
+  "tls_vs_tls": [
+   "timestamp"
+  ]
+ },
+ {
+  "template": "/v3/machines/{}/pods",
+  "path": "/v3/machines/0000000000000002/pods",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/machines/{}/pods",
+  "path": "/v3/machines/0000000000000003/pods",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/machines/{}/drain",
+  "path": "/v3/machines/0000000000000002/drain",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/volumes",
+  "path": "/v3/volumes",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/volumes/{}",
+  "path": "/v3/volumes/v-3bb7a9203c54100e",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/tokens",
+  "path": "/v3/tokens",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/secrets",
+  "path": "/v3/secrets",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/secrets/{}",
+  "path": "/v3/secrets/db-password",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/certificates",
+  "path": "/v3/certificates",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/certificates/{}",
+  "path": "/v3/certificates/a427554b5d44",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/jobs",
+  "path": "/v3/jobs",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/jobs/{}",
+  "path": "/v3/jobs/report",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/jobs/{}",
+  "path": "/v3/jobs/nightly",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/runs",
+  "path": "/v3/runs",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/runs",
+  "path": "/v3/runs?job_id=report",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/runs",
+  "path": "/v3/runs?state=succeeded",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/runs/{}",
+  "path": "/v3/runs/r-6af8c8c026dd5f22",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/runs/{}/logs",
+  "path": "/v3/runs/r-6af8c8c026dd5f22/logs",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/runs/{}/logs",
+  "path": "/v3/runs/r-6af8c8c026dd5f22/logs?attempt=1&tail=1",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/webhooks",
+  "path": "/v3/webhooks",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/webhooks/{}",
+  "path": "/v3/webhooks/audit",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/webhooks/{}/deliveries",
+  "path": "/v3/webhooks/audit/deliveries",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/usage",
+  "path": "/v3/usage?start=2026-12-13&end=2026-12-15&group_by=app_id,kind",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/usage",
+  "path": "/v3/usage?start=2026-12-13&end=2026-12-15&group_by=app_id,kind&daily=true",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/prices",
+  "path": "/v3/prices",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/machine-scale",
+  "path": "/v3/machine-scale",
+  "status": [
+   200,
+   200,
+   200,
+   200
+  ],
+  "sock_vs_tls": [],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/local/status",
+  "path": "/v3/local/status",
+  "status": [
+   200,
+   403,
+   200,
+   403
+  ],
+  "sock_vs_tls": [
+   {
+    "path": "api_version",
+    "sock": 3,
+    "tls": "<absent>"
+   },
+   {
+    "path": "cluster_id",
+    "sock": "fa6ed64e-87b6-4dbe-a03c-75201ce97cc7",
+    "tls": "<absent>"
+   },
+   {
+    "path": "error",
+    "sock": "<absent>",
+    "tls": {
+     "code": "forbidden",
+     "message": "only on the local Unix socket",
+     "request_id": "req_e9d0e13f009a4e97b4e2fa1a799783e6"
+    }
+   },
+   {
+    "path": "initialised",
+    "sock": true,
+    "tls": "<absent>"
+   },
+   {
+    "path": "leader",
+    "sock": "0000000000000001",
+    "tls": "<absent>"
+   },
+   {
+    "path": "leader_addr",
+    "sock": "172.31.245.11:7400",
+    "tls": "<absent>"
+   },
+   {
+    "path": "machine",
+    "sock": "0000000000000002",
+    "tls": "<absent>"
+   },
+   {
+    "path": "role",
+    "sock": "voter",
+    "tls": "<absent>"
+   },
+   {
+    "path": "version",
+    "sock": "1.2.2",
+    "tls": "<absent>"
+   },
+   {
+    "path": "view_age_ms",
+    "sock": 22491,
+    "tls": "<absent>"
+   },
+   {
+    "path": "view_cursor",
+    "sock": 109,
+    "tls": "<absent>"
+   },
+   {
+    "path": "voter",
+    "sock": true,
+    "tls": "<absent>"
+   },
+   {
+    "header": "content-length",
+    "sock": [
+     "264"
+    ],
+    "tls": [
+     "124"
+    ]
+   }
+  ],
+  "sock_vs_sock": [
+   "view_age_ms"
+  ],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/local/webhooks",
+  "path": "/v3/local/webhooks",
+  "status": [
+   200,
+   403,
+   200,
+   403
+  ],
+  "sock_vs_tls": [
+   {
+    "path": "error",
+    "sock": "<absent>",
+    "tls": {
+     "code": "forbidden",
+     "message": "only on the local Unix socket",
+     "request_id": "req_2c7412ab17cf47849a35b0335d75e5a3"
+    }
+   },
+   {
+    "path": "items",
+    "sock": [
+     {
+      "events": [
+       "daemon.stopping"
+      ],
+      "name": "local-audit",
+      "scope": "daemon",
+      "secret": null,
+      "url": "http://172.31.245.30:9443/hook"
+     }
+    ],
+    "tls": "<absent>"
+   },
+   {
+    "path": "next_page_token",
+    "sock": null,
+    "tls": "<absent>"
+   },
+   {
+    "header": "content-length",
+    "sock": [
+     "156"
+    ],
+    "tls": [
+     "124"
+    ]
+   }
+  ],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/local/webhooks/{}",
+  "path": "/v3/local/webhooks/local-audit",
+  "status": [
+   200,
+   403,
+   200,
+   403
+  ],
+  "sock_vs_tls": [
+   {
+    "path": "error",
+    "sock": "<absent>",
+    "tls": {
+     "code": "forbidden",
+     "message": "only on the local Unix socket",
+     "request_id": "req_516062256a464a4e908e909b1e3aa365"
+    }
+   },
+   {
+    "path": "events",
+    "sock": [
+     "daemon.stopping"
+    ],
+    "tls": "<absent>"
+   },
+   {
+    "path": "name",
+    "sock": "local-audit",
+    "tls": "<absent>"
+   },
+   {
+    "path": "scope",
+    "sock": "daemon",
+    "tls": "<absent>"
+   },
+   {
+    "path": "secret",
+    "sock": null,
+    "tls": "<absent>"
+   },
+   {
+    "path": "url",
+    "sock": "http://172.31.245.30:9443/hook",
+    "tls": "<absent>"
+   },
+   {
+    "header": "content-length",
+    "sock": [
+     "121"
+    ],
+    "tls": [
+     "124"
+    ]
+   }
+  ],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ },
+ {
+  "template": "/v3/local/webhooks/{}/deliveries",
+  "path": "/v3/local/webhooks/local-audit/deliveries",
+  "status": [
+   200,
+   403,
+   200,
+   403
+  ],
+  "sock_vs_tls": [
+   {
+    "path": "error",
+    "sock": "<absent>",
+    "tls": {
+     "code": "forbidden",
+     "message": "only on the local Unix socket",
+     "request_id": "req_1692f273f2fa460a9d49b81ab8772bc0"
+    }
+   },
+   {
+    "path": "items",
+    "sock": [
+     {
+      "at": 1797365129596,
+      "attempt": 1,
+      "dead_letter": false,
+      "error": "connect to 172.31.245.30:9443: Connection refused (os error 111)",
+      "event": 0,
+      "id": 1,
+      "scope": "daemon",
+      "status": null
+     }
+    ],
+    "tls": "<absent>"
+   },
+   {
+    "path": "next_page_token",
+    "sock": null,
+    "tls": "<absent>"
+   },
+   {
+    "header": "content-length",
+    "sock": [
+     "210"
+    ],
+    "tls": [
+     "124"
+    ]
+   }
+  ],
+  "sock_vs_sock": [],
+  "tls_vs_tls": []
+ }
+]

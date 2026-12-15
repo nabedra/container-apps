@@ -1,0 +1,29 @@
+2026-12-15T20:31:35+00:00 m2 systemd[1]: Stopping docker.service - Docker Application Container Engine...
+2026-12-15T20:31:35+00:00 m2 dockerd[238]: time="2026-12-15T20:31:35.398794162Z" level=info msg="Processing signal 'terminated'"
+2026-12-15T20:31:45+00:00 m2 dockerd[238]: time="2026-12-15T20:31:45.406910878Z" level=info msg="Container failed to exit within 10s of signal 15 - using the force" container=b2924a5aa1cce8585e7bcdfb59015bab203a2d7a3601f6716c86b8a35a19bed0
+2026-12-15T20:31:45+00:00 m2 dockerd[238]: time="2026-12-15T20:31:45.406926809Z" level=info msg="Container failed to exit within 10s of signal 15 - using the force" container=5550e96c8da69418e6fe022d610427900ecdb75ceaa3a7d152adb09b0da55c7d
+2026-12-15T20:31:45+00:00 m2 dockerd[238]: time="2026-12-15T20:31:45.406953421Z" level=info msg="Container failed to exit within 10s of signal 15 - using the force" container=cd2226db2c4acfd95b1d6247ba6851e3b710018b368778812aa734b72fb2a8cf
+2026-12-15T20:31:45+00:00 m2 dockerd[238]: time="2026-12-15T20:31:45.406961366Z" level=info msg="Container failed to exit within 10s of signal 15 - using the force" container=4c016285b306dfaa525a42c1711e9f8b9e55bcc142767c4d7241dd6a0ecd236f
+2026-12-15T20:31:45+00:00 m2 dockerd[238]: time="2026-12-15T20:31:45.406967708Z" level=info msg="Container failed to exit within 10s of signal 15 - using the force" container=10d2f76632a37036eba92659f24df959e75fc4377cd27a563f8f375490f62c9e
+2026-12-15T20:31:45+00:00 m2 dockerd[238]: time="2026-12-15T20:31:45.431609159Z" level=info msg="ignoring event" container=b2924a5aa1cce8585e7bcdfb59015bab203a2d7a3601f6716c86b8a35a19bed0 module=libcontainerd namespace=moby topic=/tasks/delete type="*events.TaskDelete"
+2026-12-15T20:31:45+00:00 m2 dockerd[238]: time="2026-12-15T20:31:45.431745673Z" level=info msg="ignoring event" container=10d2f76632a37036eba92659f24df959e75fc4377cd27a563f8f375490f62c9e module=libcontainerd namespace=moby topic=/tasks/delete type="*events.TaskDelete"
+2026-12-15T20:31:45+00:00 m2 dockerd[238]: time="2026-12-15T20:31:45.431802564Z" level=info msg="ignoring event" container=cd2226db2c4acfd95b1d6247ba6851e3b710018b368778812aa734b72fb2a8cf module=libcontainerd namespace=moby topic=/tasks/delete type="*events.TaskDelete"
+2026-12-15T20:31:45+00:00 m2 dockerd[238]: time="2026-12-15T20:31:45.431826390Z" level=info msg="ignoring event" container=5550e96c8da69418e6fe022d610427900ecdb75ceaa3a7d152adb09b0da55c7d module=libcontainerd namespace=moby topic=/tasks/delete type="*events.TaskDelete"
+2026-12-15T20:31:45+00:00 m2 dockerd[238]: time="2026-12-15T20:31:45.431849875Z" level=info msg="ignoring event" container=4c016285b306dfaa525a42c1711e9f8b9e55bcc142767c4d7241dd6a0ecd236f module=libcontainerd namespace=moby topic=/tasks/delete type="*events.TaskDelete"
+2026-12-15T20:31:46+00:00 m2 dockerd[238]: time="2026-12-15T20:31:46.023655001Z" level=info msg="stopping event stream following graceful shutdown" error="<nil>" module=libcontainerd namespace=moby
+2026-12-15T20:31:46+00:00 m2 dockerd[238]: time="2026-12-15T20:31:46.025149158Z" level=info msg="Daemon shutdown complete"
+2026-12-15T20:31:51+00:00 m2 dockerd[238]: time="2026-12-15T20:31:51.025979657Z" level=error msg="Error shutting down http server" error="context canceled"
+2026-12-15T20:31:51+00:00 m2 dockerd[238]: time="2026-12-15T20:31:51.026355816Z" level=info msg="stopping event stream following graceful shutdown" error="context canceled" module=libcontainerd namespace=plugins.moby
+2026-12-15T20:31:51+00:00 m2 systemd[1]: docker.service: Deactivated successfully.
+2026-12-15T20:31:51+00:00 m2 systemd[1]: Stopped docker.service - Docker Application Container Engine.
+2026-12-15T20:31:51+00:00 m2 systemd[1]: docker.service: Consumed 4.584s CPU time, 231.6M memory peak.
+2026-12-15T20:31:51+00:00 m2 systemd[1]: Starting docker.service - Docker Application Container Engine...
+2026-12-15T20:31:51+00:00 m2 (dockerd)[2363]: docker.service: Referenced but unset environment variable evaluates to an empty string: DOCKER_OPTS
+2026-12-15T20:31:51+00:00 m2 dockerd[2363]: time="2026-12-15T20:31:51.093836733Z" level=info msg="Starting up"
+2026-12-15T20:31:51+00:00 m2 dockerd[2363]: time="2026-12-15T20:31:51.115404884Z" level=info msg="[graphdriver] trying configured driver: overlay2"
+2026-12-15T20:31:51+00:00 m2 dockerd[2363]: time="2026-12-15T20:31:51.149171048Z" level=info msg="Loading containers: start."
+2026-12-15T20:31:51+00:00 m2 dockerd[2363]: time="2026-12-15T20:31:51.847022608Z" level=info msg="Loading containers: done."
+2026-12-15T20:31:51+00:00 m2 dockerd[2363]: time="2026-12-15T20:31:51.867666377Z" level=info msg="Docker daemon" commit=411e817 containerd-snapshotter=false storage-driver=overlay2 version=26.1.5+dfsg1
+2026-12-15T20:31:51+00:00 m2 dockerd[2363]: time="2026-12-15T20:31:51.867768064Z" level=info msg="Daemon has completed initialization"
+2026-12-15T20:31:51+00:00 m2 dockerd[2363]: time="2026-12-15T20:31:51.886311380Z" level=info msg="API listen on /run/docker.sock"
+2026-12-15T20:31:51+00:00 m2 systemd[1]: Started docker.service - Docker Application Container Engine.

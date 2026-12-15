@@ -1,0 +1,92 @@
+[
+ {
+  "id": 7,
+  "cursor": 7,
+  "type": "app.created",
+  "timestamp": 1797366554513,
+  "cluster_id": "8df08b84-924f-46ae-aa65-4cf9aa2a6f91",
+  "app_id": "ft010",
+  "machine_id": null,
+  "data": {
+   "app_id": "ft010",
+   "generation": 1,
+   "revision": 1
+  }
+ },
+ {
+  "id": 8,
+  "cursor": 8,
+  "type": "pod.scheduled",
+  "timestamp": 1797366557948,
+  "cluster_id": "8df08b84-924f-46ae-aa65-4cf9aa2a6f91",
+  "app_id": "ft010",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "ft010",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "ft010:0:50"
+  }
+ },
+ {
+  "id": 9,
+  "cursor": 9,
+  "type": "pod.failed",
+  "timestamp": 1797366559179,
+  "cluster_id": "8df08b84-924f-46ae-aa65-4cf9aa2a6f91",
+  "app_id": "ft010",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "ft010",
+   "exit_code": null,
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "message": "pull failed: docker: 404 manifest for 172.31.240.29:5000/live/ft010@sha256:70a21345b7e73254a5cbf818deab494d52eac39b2a913ddc4a5c44a62286c0df not found: manifest unknown: manifest unknown",
+   "pod_id": "ft010:0:50"
+  }
+ },
+ {
+  "id": 10,
+  "cursor": 10,
+  "type": "pod.started",
+  "timestamp": 1797366859175,
+  "cluster_id": "8df08b84-924f-46ae-aa65-4cf9aa2a6f91",
+  "app_id": "ft010",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "ft010",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "ft010:0:50"
+  }
+ },
+ {
+  "id": 11,
+  "cursor": 11,
+  "type": "pod.ready",
+  "timestamp": 1797366859501,
+  "cluster_id": "8df08b84-924f-46ae-aa65-4cf9aa2a6f91",
+  "app_id": "ft010",
+  "machine_id": "0000000000000001",
+  "data": {
+   "app_id": "ft010",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "ft010:0:50"
+  }
+ },
+ {
+  "id": 12,
+  "cursor": 12,
+  "type": "app.ready",
+  "timestamp": 1797366859501,
+  "cluster_id": "8df08b84-924f-46ae-aa65-4cf9aa2a6f91",
+  "app_id": "ft010",
+  "machine_id": null,
+  "data": {
+   "app_id": "ft010",
+   "generation": 1,
+   "ready_pods": 1
+  }
+ }
+]

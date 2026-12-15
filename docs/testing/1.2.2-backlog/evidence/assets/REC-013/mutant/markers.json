@@ -1,0 +1,155 @@
+[
+ {
+  "i": 1,
+  "kind": "restart",
+  "tag": "R1-restart",
+  "calm_before": true,
+  "pods_before": [
+   [
+    "api",
+    1,
+    "api:1:42",
+    "ready",
+    true,
+    "2"
+   ],
+   [
+    "aux",
+    1,
+    "aux:1:42",
+    "ready",
+    true,
+    "2"
+   ],
+   [
+    "db",
+    1,
+    "db:1:42",
+    "ready",
+    true,
+    "2"
+   ],
+   [
+    "web",
+    1,
+    "web:1:42",
+    "ready",
+    true,
+    "2"
+   ],
+   [
+    "web",
+    4,
+    "web:4:42",
+    "ready",
+    true,
+    "2"
+   ]
+  ],
+  "web_before": [
+   [
+    0,
+    "m1",
+    "ready",
+    true
+   ],
+   [
+    1,
+    "m2",
+    "ready",
+    true
+   ],
+   [
+    2,
+    "m3",
+    "ready",
+    true
+   ],
+   [
+    3,
+    "m1",
+    "ready",
+    true
+   ],
+   [
+    4,
+    "m2",
+    "ready",
+    true
+   ]
+  ],
+  "snap_before": {
+   "T": "1797366695.146562",
+   "container": "b2924a5aa1cc",
+   "mount_source": "/var/lib/nca/volumes/db/data/main/1.v-fa7f382e774ef74e",
+   "dir_inode": "4986005",
+   "stat payload": "4998918 262144 1797366664",
+   "stat payload.sha256": "5000169 74 1797366664",
+   "stat boots": "5000172 16 1797366664",
+   "checksum_file_sha256": "8da0245e9065bfc016f57d8b9f82cc6274c9e24637ad78221a992ae0faa11f9e",
+   "checksum_file_text": "73306ad033576d8f1b4a792b32f519b60d3ac1b5485da53504457c36683c30c4  payload",
+   "payload_sha256": "73306ad033576d8f1b4a792b32f519b60d3ac1b5485da53504457c36683c30c4",
+   "payload_verifies": "yes",
+   "boot_lines": "1"
+  },
+  "nca_before": {
+   "MainPID": "503",
+   "NRestarts": "0",
+   "ExecMainStartTimestamp": "Tue 2026-12-15 20:30:49 UTC",
+   "ActiveEnterTimestamp": "Tue 2026-12-15 20:30:49 UTC"
+  },
+  "expect": [
+   "web/main/1",
+   "web/main/4",
+   "api/main/1",
+   "aux/main/1",
+   "db/main/1"
+  ],
+  "uptime": "9.34 10.84 11.93",
+  "ps_before": [
+   "4c016285b306 nca-web-main-1-g1 web/main/1 Up 30 seconds",
+   "5550e96c8da6 nca-web-main-4-g1 web/main/4 Up 30 seconds",
+   "b2924a5aa1cc nca-db-main-1-g1 db/main/1 Up 31 seconds",
+   "cd2226db2c4a nca-aux-main-1-g1 aux/main/1 Up 32 seconds",
+   "10d2f76632a3 nca-api-main-1-g1 api/main/1 Up 32 seconds"
+  ],
+  "t_begin": 1797366695.327667,
+  "docker_before": "MainPID=238 Result=success NRestarts=0 ExecMainCode=0 ExecMainStatus=0 ActiveState=active SubState=running ActiveEnterTimestamp=Tue 2026-12-15 20:30:34 UTC ",
+  "policy": "/nca-web-main-1-g1=no /nca-web-main-4-g1=no /nca-db-main-1-g1=no /nca-aux-main-1-g1=no /nca-api-main-1-g1=no ",
+  "t_cmd": 1797366695.392053,
+  "t_cmd_end": 1797366711.888029,
+  "cmd_rc": "rc=0",
+  "t_answer": 1797366711.909318,
+  "docker_after": "MainPID=2363 Result=success NRestarts=0 ExecMainCode=0 ExecMainStatus=0 ActiveState=active SubState=running ActiveEnterTimestamp=Tue 2026-12-15 20:31:51 UTC ",
+  "fault_stderr": "",
+  "expect_after": [
+   "web/main/1",
+   "web/main/4",
+   "api/main/1",
+   "aux/main/1",
+   "db/main/1"
+  ],
+  "calm_after": false,
+  "t_end": 1797366900.51277,
+  "snap_after": {
+   "T": "1797366900.551317",
+   "container": "b2924a5aa1cc",
+   "mount_source": "/var/lib/nca/volumes/db/data/main/1.v-fa7f382e774ef74e",
+   "dir_inode": "4986005",
+   "stat payload": "4998918 262144 1797366664",
+   "stat payload.sha256": "5000169 74 1797366664",
+   "stat boots": "5000172 16 1797366664",
+   "checksum_file_sha256": "8da0245e9065bfc016f57d8b9f82cc6274c9e24637ad78221a992ae0faa11f9e",
+   "checksum_file_text": "73306ad033576d8f1b4a792b32f519b60d3ac1b5485da53504457c36683c30c4  payload",
+   "payload_sha256": "73306ad033576d8f1b4a792b32f519b60d3ac1b5485da53504457c36683c30c4",
+   "payload_verifies": "yes",
+   "boot_lines": "1"
+  },
+  "nca_after": {
+   "MainPID": "503",
+   "NRestarts": "0",
+   "ExecMainStartTimestamp": "Tue 2026-12-15 20:30:49 UTC",
+   "ActiveEnterTimestamp": "Tue 2026-12-15 20:30:49 UTC"
+  }
+ }
+]
