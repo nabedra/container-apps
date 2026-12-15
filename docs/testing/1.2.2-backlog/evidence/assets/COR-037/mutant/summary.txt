@@ -1,0 +1,72 @@
+meta {"image": "172.31.241.29:5000/live/busybox:stable", "load_end": "12.12 11.86 10.91 2/4937 839307", "load_start": "5.55 10.59 10.33 7/3960 580936", "nca_bin": "/home/dev/nca123/rel/mut-COR-037", "prefix": "nca-bl-cor037"}
+placement {"default": {"a1": ["0000000000000001", "0000000000000002", "0000000000000003"], "a2": ["0000000000000001", "0000000000000002", "0000000000000003"], "a3": ["0000000000000001", "0000000000000002", "0000000000000003"], "b1": ["0000000000000001", "0000000000000002", "0000000000000003"]}, "requires": null}
+
+containers at the start of sampling (id12 app state started_at):
+  m1 24e19fb4ab4c a3 running 2026-12-15T19:19:43.160239113Z
+  m1 6289b62600ef None running 2026-12-15T19:19:31.655524848Z
+  m1 8a7eb88bdfd8 b1 running 2026-12-15T19:19:43.127897773Z
+  m1 8e1aa2c9df90 a1 running 2026-12-15T19:19:43.087889285Z
+  m1 a4883337b0c1 a2 running 2026-12-15T19:19:43.243494048Z
+  m1 ff1e44b6cc02 None running 2026-12-15T19:19:31.381723942Z
+  m2 0d793f62afd7 None running 2026-12-15T19:19:33.465914196Z
+  m2 6ec09cce0dfb a1 running 2026-12-15T19:19:43.159457928Z
+  m2 7e5790c946e5 b1 running 2026-12-15T19:19:42.922468358Z
+  m2 a713b887afd9 a2 running 2026-12-15T19:19:43.280417061Z
+  m2 c1a594da44f0 None running 2026-12-15T19:19:33.095072898Z
+  m2 fd7deb715ddc a3 running 2026-12-15T19:19:42.946287124Z
+  m3 9b545425dd19 a1 running 2026-12-15T19:19:42.929680613Z
+  m3 b3963cf7e23d a2 running 2026-12-15T19:19:43.268252385Z
+  m3 c60f51706b5f b1 running 2026-12-15T19:19:43.29638791Z
+  m3 ffd6ca143c17 a3 running 2026-12-15T19:19:43.342204079Z
+
+== a1 removed via sdk  t0=1797362398.574  call returned after 0.029 s  result=[]
+pods before: [('a1:0:48', '1', 'ready', True), ('a1:1:48', '2', 'ready', True), ('a1:2:48', '3', 'ready', True)]
+containers before per machine: {"m1": ["8e1aa2c9df90 running a1/main/0"], "m2": ["6ec09cce0dfb running a1/main/1"], "m3": ["9b545425dd19 running a1/main/2"], "m4": []}
+containers after (docker ps -a, taken after the wait): {"m1": ["8e1aa2c9df90"], "m2": ["6ec09cce0dfb"], "m3": ["9b545425dd19"], "m4": []}
+api after: {"after_s": 0.25, "cli_get": {"exit": 1, "stderr": "error: not_found: app \"a1\" not found (request req_fa56b7f659bb45d8b372338ffdb5ba4f)", "stdout": ""}, "cli_pods": {"exit": 1, "stderr": "error: not_found: app \"a1\" not found (request req_14eeeff76fe149cdb608fad63f686985)", "stdout": ""}, "in_apps_list": false, "sdk_get": "NotFoundError: not_found: app \"a1\" not found (request req_483f140f7ae24d3f98ea57b14f7f2f12)", "sdk_pods": [], "sdk_pods_error": "NotFoundError"}
+  m1: last listed (sample start) 62.99 s, first later sample without it ended None s, samples after t0 77
+  m2: last listed (sample start) 63.08 s, first later sample without it ended None s, samples after t0 77
+  m3: last listed (sample start) 63.14 s, first later sample without it ended None s, samples after t0 77
+  m4: last listed (sample start) None s, first later sample without it ended None s, samples after t0 77
+  last container listed until 63.14 s; all gone by None s after t0
+  SIGTERM to exit: {}
+  cluster events after: [(53, 'app.deleted', 'a1')]
+  revision 1 -> 2  event head before 52
+  second removal {"event_head": [53, 53], "events": [53, 53], "result": "[]", "revision": [2, 2], "target": "a1"}
+  never existed {"event_head": [53, 53], "events": [53, 53], "result": "[]", "revision": [2, 2], "target": "ghost-sdk"}
+  others before: {"m1": [["24e19fb4ab4c", "a3", "2026-12-15T19:19:43.160239113Z"], ["8a7eb88bdfd8", "b1", "2026-12-15T19:19:43.127897773Z"], ["a4883337b0c1", "a2", "2026-12-15T19:19:43.243494048Z"]], "m2": [["7e5790c946e5", "b1", "2026-12-15T19:19:42.922468358Z"], ["a713b887afd9", "a2", "2026-12-15T19:19:43.280417061Z"], ["fd7deb715ddc", "a3", "2026-12-15T19:19:42.946287124Z"]], "m3": [["b3963cf7e23d", "a2", "2026-12-15T19:19:43.268252385Z"], ["c60f51706b5f", "b1", "2026-12-15T19:19:43.29638791Z"], ["ffd6ca143c17", "a3", "2026-12-15T19:19:43.342204079Z"]], "m4": []}
+
+== b1 removed via cli  t0=1797362469.457  call returned after 0.196 s  result={'exit': 0, 'stderr': '', 'stdout': 'app b1 removed (revision 3)'}
+pods before: [('b1:0:48', '1', 'ready', True), ('b1:1:48', '2', 'ready', True), ('b1:2:48', '3', 'ready', True)]
+containers before per machine: {"m1": ["8a7eb88bdfd8 running b1/main/0"], "m2": ["7e5790c946e5 running b1/main/1"], "m3": ["c60f51706b5f running b1/main/2"], "m4": []}
+containers after (docker ps -a, taken after the wait): {"m1": ["8a7eb88bdfd8"], "m2": ["7e5790c946e5"], "m3": ["c60f51706b5f"], "m4": []}
+api after: {"after_s": 0.61, "cli_get": {"exit": 1, "stderr": "error: not_found: app \"b1\" not found (request req_62314a5d82ec43eea82194c150b49380)", "stdout": ""}, "cli_pods": {"exit": 1, "stderr": "error: not_found: app \"b1\" not found (request req_1d562c829a8e4819841098973d5d0ae4)", "stdout": ""}, "in_apps_list": false, "sdk_get": "NotFoundError: not_found: app \"b1\" not found (request req_113c302a634f4ac6a1f7dbb6536a27ba)", "sdk_pods": [], "sdk_pods_error": "NotFoundError"}
+  m1: last listed (sample start) 63.9 s, first later sample without it ended None s, samples after t0 78
+  m2: last listed (sample start) 63.31 s, first later sample without it ended None s, samples after t0 77
+  m3: last listed (sample start) 63.43 s, first later sample without it ended None s, samples after t0 77
+  m4: last listed (sample start) None s, first later sample without it ended None s, samples after t0 77
+  last container listed until 63.9 s; all gone by None s after t0
+  SIGTERM to exit: {}
+  cluster events after: [(54, 'app.deleted', 'b1')]
+  revision 2 -> 3  event head before 53
+  second removal {"event_head": [54, 54], "events": [54, 54], "result": {"exit": 0, "stderr": "", "stdout": "app b1 did not exist"}, "revision": [3, 3], "target": "b1"}
+  never existed {"event_head": [54, 54], "events": [54, 54], "result": {"exit": 0, "stderr": "", "stdout": "app ghost-cli did not exist"}, "revision": [3, 3], "target": "ghost-cli"}
+  others before: {"m1": [["24e19fb4ab4c", "a3", "2026-12-15T19:19:43.160239113Z"], ["8e1aa2c9df90", "a1", "2026-12-15T19:19:43.087889285Z"], ["a4883337b0c1", "a2", "2026-12-15T19:19:43.243494048Z"]], "m2": [["6ec09cce0dfb", "a1", "2026-12-15T19:19:43.159457928Z"], ["a713b887afd9", "a2", "2026-12-15T19:19:43.280417061Z"], ["fd7deb715ddc", "a3", "2026-12-15T19:19:42.946287124Z"]], "m3": [["9b545425dd19", "a1", "2026-12-15T19:19:42.929680613Z"], ["b3963cf7e23d", "a2", "2026-12-15T19:19:43.268252385Z"], ["ffd6ca143c17", "a3", "2026-12-15T19:19:43.342204079Z"]], "m4": []}
+
+== a3 (ignores SIGTERM) removed via sdk
+gone: {"m1": {"first_absent_end": null, "gone_stays_gone": false, "last_listed_start": 93.32, "max_listed_after_t0": 1, "samples_after_t0": 114, "samples_listing": 120, "still_listed_at_end": true}, "m2": {"first_absent_end": null, "gone_stays_gone": false, "last_listed_start": 93.64, "max_listed_after_t0": 1, "samples_after_t0": 114, "samples_listing": 120, "still_listed_at_end": true}, "m3": {"first_absent_end": null, "gone_stays_gone": false, "last_listed_start": 93.63, "max_listed_after_t0": 1, "samples_after_t0": 114, "samples_listing": 120, "still_listed_at_end": true}, "m4": {"note": "no sample lists a container of the app", "samples_after_t0": 114, "samples_listing": 0}}
+signal gaps: {}
+all gone by None s
+
+sampler cadence (start to start), seconds:
+  m1: 291 samples, interval median 0.823 s, max 0.933 s
+  m2: 291 samples, interval median 0.824 s, max 0.900 s
+  m3: 291 samples, interval median 0.824 s, max 0.881 s
+  m4: 291 samples, interval median 0.822 s, max 0.911 s
+
+final snapshot (id12 app state):
+  m1 [('24e19fb4ab4c', 'a3', 'running'), ('6289b62600ef', None, 'running'), ('8a7eb88bdfd8', 'b1', 'running'), ('8e1aa2c9df90', 'a1', 'running'), ('a4883337b0c1', 'a2', 'running'), ('ff1e44b6cc02', None, 'running')]
+  m2 [('0d793f62afd7', None, 'running'), ('6ec09cce0dfb', 'a1', 'running'), ('7e5790c946e5', 'b1', 'running'), ('a713b887afd9', 'a2', 'running'), ('c1a594da44f0', None, 'running'), ('fd7deb715ddc', 'a3', 'running')]
+  m3 [('9b545425dd19', 'a1', 'running'), ('b3963cf7e23d', 'a2', 'running'), ('c60f51706b5f', 'b1', 'running'), ('ffd6ca143c17', 'a3', 'running')]
+  m4 []
+required checks failing: {'failing_required': 8, 'required': 29}
