@@ -11,7 +11,7 @@ index 5a4d9737..1ff6a53b 100644
  }
  
 diff --git a/daemon/src/state/machines.rs b/daemon/src/state/machines.rs
-index 46b98abc..31e57b9f 100644
+index 46b98abc..57be0f1c 100644
 --- a/daemon/src/state/machines.rs
 +++ b/daemon/src/state/machines.rs
 @@ -196,10 +196,7 @@ pub(crate) fn register(
@@ -26,3 +26,14 @@ index 46b98abc..31e57b9f 100644
          if super::cells::active(ctx.c)? {
              ctx.event(event_type::MACHINE_READY, data)?;
          }
+@@ -280,10 +277,6 @@ pub(crate) fn set_state(
+             return Err(Error::invalid("a joined machine cannot be un-joined"));
+         }
+         if j && !m.joined {
+-            ctx.event(
+-                event_type::MACHINE_JOINED,
+-                joined_data(id, &m.info, is_controller(ctx.c, id)?),
+-            )?;
+             if lifecycle {
+                 ctx.event(event_type::MACHINE_READY, data.clone())?;
+             }

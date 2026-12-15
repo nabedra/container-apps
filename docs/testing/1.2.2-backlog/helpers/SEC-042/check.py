@@ -37,10 +37,11 @@ import live  # noqa: E402
 P = live.PREFIX
 WORK = live.WORK
 LIVE = os.path.expanduser("~/nca123/bin/live")
-ASSETS = os.path.abspath(os.path.join(HERE, "..", "..", "evidence", "assets", "SEC-042"))
-STATE = os.path.join(WORK, "sec042-run.json")  # raw run (holds no secret: ids, times, names)
-JOURNAL = os.path.join(WORK, "sec042-journal-{m}.jsonl")
-SECRETS_FILE = os.path.join(WORK, "sec042-values.json")  # secret values, keys, join tokens; mode 600
+TAG = os.environ.get("SEC042_TAG", "")  # "control" for the run on the mutant: its own files, the product's stay
+ASSETS = os.path.abspath(os.path.join(HERE, "..", "..", "evidence", "assets", "SEC-042", TAG))
+STATE = os.path.join(WORK, f"sec042{TAG}-run.json")  # raw run (holds no secret: ids, times, names)
+JOURNAL = os.path.join(WORK, f"sec042{TAG}-journal-{{m}}.jsonl")
+SECRETS_FILE = os.path.join(WORK, f"sec042{TAG}-values.json")  # secret values, keys, join tokens; mode 600
 MACH = ["m1", "m2", "m3", "m4"]
 CTRL = ["m1", "m2", "m4"]
 IP = live.ip_of
@@ -352,13 +353,13 @@ def collect(A, until):
         if not token or token in seen_tokens:
             break
         seen_tokens.add(token)
-    json.dump(events, open(os.path.join(WORK, "sec042-events.json"), "w"))
+    json.dump(events, open(os.path.join(WORK, f"sec042{TAG}-events.json"), "w"))
     local_events = {}
     for m in MACH:
         rc, j, *_ = local(m, "events", "--daemon", "--limit", "1000")
         local_events[m] = j["items"] if rc == 0 and isinstance(j, dict) else []
         emit("LOCAL_EVENTS", machine=m, rc=rc, n=len(local_events[m]))
-    json.dump(local_events, open(os.path.join(WORK, "sec042-local-events.json"), "w"))
+    json.dump(local_events, open(os.path.join(WORK, f"sec042{TAG}-local-events.json"), "w"))
     emit("EVENTS", n=len(events), types=sorted({e["type"] for e in events}))
 
 
@@ -383,8 +384,8 @@ def journal_lines(unit_only=True):
 def analyse():
     st = json.load(open(STATE))
     actions = st["actions"]
-    events = json.load(open(os.path.join(WORK, "sec042-events.json")))
-    local_events = json.load(open(os.path.join(WORK, "sec042-local-events.json")))
+    events = json.load(open(os.path.join(WORK, f"sec042{TAG}-events.json")))
+    local_events = json.load(open(os.path.join(WORK, f"sec042{TAG}-local-events.json")))
     lines = journal_lines()
     rows, excerpts = [], []
     for a in actions:
@@ -540,8 +541,8 @@ def scan():
     corpora = {}
     for m in MACH:
         corpora[f"journal {m} (all units)"] = open(JOURNAL.format(m=m), "rb").read()
-    corpora["cluster events"] = open(os.path.join(WORK, "sec042-events.json"), "rb").read()
-    corpora["daemon events"] = open(os.path.join(WORK, "sec042-local-events.json"), "rb").read()
+    corpora["cluster events"] = open(os.path.join(WORK, f"sec042{TAG}-events.json"), "rb").read()
+    corpora["daemon events"] = open(os.path.join(WORK, f"sec042{TAG}-local-events.json"), "rb").read()
     st = json.load(open(STATE))
     audit = "\n".join(x["msg"] for x in journal_lines() if re.search("|".join(ACTION_RX.values()), x["msg"], re.I)).encode()
     corpora["audit lines (nca lines naming any action)"] = audit
@@ -583,7 +584,7 @@ def subjects():
     names = sorted({a["subject"] for a in st["actions"] if a["subject"] and a["subject"] != "cluster" and not a["subject"].startswith("0000")}
                    | {st["admin_token_id"]})
     journals = b"".join(open(JOURNAL.format(m=m), "rb").read() for m in MACH)
-    events = open(os.path.join(WORK, "sec042-events.json"), "rb").read() + open(os.path.join(WORK, "sec042-local-events.json"), "rb").read()
+    events = open(os.path.join(WORK, f"sec042{TAG}-events.json"), "rb").read() + open(os.path.join(WORK, f"sec042{TAG}-local-events.json"), "rb").read()
     res = {n: {"journals": journals.count(n.encode()), "events": events.count(n.encode())} for n in names}
     emit("SUBJECTS", ids_and_names=len(names), with_any_hit=sum(1 for v in res.values() if v["journals"] or v["events"]), counts=res)
     os.makedirs(ASSETS, exist_ok=True)
@@ -606,7 +607,7 @@ def export():
         return text
 
     os.makedirs(ASSETS, exist_ok=True)
-    for src, dst in (("sec042-events.json", "events.json"), ("sec042-local-events.json", "daemon-events.json")):
+    for src, dst in ((f"sec042{TAG}-events.json", "events.json"), (f"sec042{TAG}-local-events.json", "daemon-events.json")):
         open(os.path.join(ASSETS, dst), "w").write(red(json.dumps(json.load(open(os.path.join(WORK, src))), indent=1, sort_keys=True)))
     with gzip.open(os.path.join(ASSETS, "journal-nca-unit.txt.gz"), "wt") as f:
         for x in sorted(journal_lines(), key=lambda x: (x["m"], x["t"])):

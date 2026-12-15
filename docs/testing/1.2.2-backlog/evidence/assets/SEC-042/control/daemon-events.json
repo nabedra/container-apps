@@ -1,0 +1,322 @@
+{
+ "m1": [
+  {
+   "app_id": null,
+   "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+   "cursor": 1,
+   "data": {
+    "machine": null
+   },
+   "id": 1,
+   "machine_id": null,
+   "timestamp": 1797369150818,
+   "type": "daemon.started"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+   "cursor": 2,
+   "data": {
+    "machine": null
+   },
+   "id": 2,
+   "machine_id": null,
+   "timestamp": 1797369150825,
+   "type": "daemon.ready"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+   "cursor": 3,
+   "data": {
+    "machine": "0000000000000001"
+   },
+   "id": 3,
+   "machine_id": null,
+   "timestamp": 1797369156884,
+   "type": "daemon.started"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+   "cursor": 4,
+   "data": {
+    "machine": "0000000000000001"
+   },
+   "id": 4,
+   "machine_id": null,
+   "timestamp": 1797369157127,
+   "type": "daemon.ready"
+  }
+ ],
+ "m2": [
+  {
+   "app_id": null,
+   "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+   "cursor": 1,
+   "data": {
+    "machine": null
+   },
+   "id": 1,
+   "machine_id": null,
+   "timestamp": 1797369153130,
+   "type": "daemon.started"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+   "cursor": 2,
+   "data": {
+    "machine": null
+   },
+   "id": 2,
+   "machine_id": null,
+   "timestamp": 1797369153137,
+   "type": "daemon.ready"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+   "cursor": 3,
+   "data": {
+    "machine": "0000000000000002"
+   },
+   "id": 3,
+   "machine_id": null,
+   "timestamp": 1797369159343,
+   "type": "daemon.started"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+   "cursor": 4,
+   "data": {
+    "machine": "0000000000000002"
+   },
+   "id": 4,
+   "machine_id": null,
+   "timestamp": 1797369160293,
+   "type": "daemon.ready"
+  }
+ ],
+ "m3": [
+  {
+   "app_id": null,
+   "cluster_id": "",
+   "cursor": 1,
+   "data": {
+    "machine": null
+   },
+   "id": 1,
+   "machine_id": null,
+   "timestamp": 1797369153994,
+   "type": "daemon.started"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "",
+   "cursor": 2,
+   "data": {
+    "machine": null
+   },
+   "id": 2,
+   "machine_id": null,
+   "timestamp": 1797369154003,
+   "type": "daemon.ready"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "",
+   "cursor": 3,
+   "data": {
+    "machine": "0000000000000003"
+   },
+   "id": 3,
+   "machine_id": null,
+   "timestamp": 1797369161685,
+   "type": "daemon.started"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "",
+   "cursor": 4,
+   "data": {
+    "machine": "0000000000000003"
+   },
+   "id": 4,
+   "machine_id": null,
+   "timestamp": 1797369162352,
+   "type": "daemon.ready"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "",
+   "cursor": 5,
+   "data": {
+    "machine": "0000000000000003"
+   },
+   "id": 5,
+   "machine_id": null,
+   "timestamp": 1797369182231,
+   "type": "daemon.started"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "",
+   "cursor": 6,
+   "data": {
+    "machine": null
+   },
+   "id": 6,
+   "machine_id": null,
+   "timestamp": 1797369182245,
+   "type": "daemon.ready"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "",
+   "cursor": 7,
+   "data": {
+    "machine": "0000000000000005"
+   },
+   "id": 7,
+   "machine_id": null,
+   "timestamp": 1797369183219,
+   "type": "daemon.started"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "",
+   "cursor": 8,
+   "data": {
+    "machine": "0000000000000005"
+   },
+   "id": 8,
+   "machine_id": null,
+   "timestamp": 1797369183878,
+   "type": "daemon.ready"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "",
+   "cursor": 9,
+   "data": {
+    "machine": "0000000000000005"
+   },
+   "id": 9,
+   "machine_id": null,
+   "timestamp": 1797369197489,
+   "type": "daemon.started"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "",
+   "cursor": 10,
+   "data": {
+    "machine": null
+   },
+   "id": 10,
+   "machine_id": null,
+   "timestamp": 1797369197530,
+   "type": "daemon.ready"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "",
+   "cursor": 11,
+   "data": {
+    "machine": "0000000000000006"
+   },
+   "id": 11,
+   "machine_id": null,
+   "timestamp": 1797369199716,
+   "type": "daemon.started"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "",
+   "cursor": 12,
+   "data": {
+    "machine": "0000000000000006"
+   },
+   "id": 12,
+   "machine_id": null,
+   "timestamp": 1797369200366,
+   "type": "daemon.ready"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "",
+   "cursor": 13,
+   "data": {
+    "machine": "0000000000000006"
+   },
+   "id": 13,
+   "machine_id": null,
+   "timestamp": 1797369215247,
+   "type": "daemon.started"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "",
+   "cursor": 14,
+   "data": {
+    "machine": null
+   },
+   "id": 14,
+   "machine_id": null,
+   "timestamp": 1797369215266,
+   "type": "daemon.ready"
+  }
+ ],
+ "m4": [
+  {
+   "app_id": null,
+   "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+   "cursor": 1,
+   "data": {
+    "machine": null
+   },
+   "id": 1,
+   "machine_id": null,
+   "timestamp": 1797369155460,
+   "type": "daemon.started"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+   "cursor": 2,
+   "data": {
+    "machine": null
+   },
+   "id": 2,
+   "machine_id": null,
+   "timestamp": 1797369155470,
+   "type": "daemon.ready"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+   "cursor": 3,
+   "data": {
+    "machine": "0000000000000004"
+   },
+   "id": 3,
+   "machine_id": null,
+   "timestamp": 1797369163577,
+   "type": "daemon.started"
+  },
+  {
+   "app_id": null,
+   "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+   "cursor": 4,
+   "data": {
+    "machine": "0000000000000004"
+   },
+   "id": 4,
+   "machine_id": null,
+   "timestamp": 1797369164370,
+   "type": "daemon.ready"
+  }
+ ]
+}
