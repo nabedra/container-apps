@@ -1,0 +1,372 @@
+[
+ {
+  "name": "pods running before",
+  "ok": true,
+  "detail": "3 app containers on ['m1', 'm2', 'm3']"
+ },
+ {
+  "name": "refused: init (record command)",
+  "ok": false,
+  "detail": "exit 0"
+ },
+ {
+  "name": "names the cluster: init (record command)",
+  "ok": false,
+  "detail": "cluster id 22701a46-7e0d-4406-9297-02f920f8ae8b in message: False; (cluster name 'nca-bl-edge003' in message: False)"
+ },
+ {
+  "name": "refused: join, fresh token of own cluster",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster: join, fresh token of own cluster",
+  "ok": false,
+  "detail": "cluster id 22701a46-7e0d-4406-9297-02f920f8ae8b in message: False; (cluster name 'nca-bl-edge003' in message: False)"
+ },
+ {
+  "name": "refused: join, token of the second cluster",
+  "ok": false,
+  "detail": "exit 0"
+ },
+ {
+  "name": "names the cluster: join, token of the second cluster",
+  "ok": false,
+  "detail": "cluster id 22701a46-7e0d-4406-9297-02f920f8ae8b in message: False; (cluster name 'nca-bl-edge003' in message: False)"
+ },
+ {
+  "name": "refused: init, every flag",
+  "ok": false,
+  "detail": "exit 0"
+ },
+ {
+  "name": "names the cluster: init, every flag",
+  "ok": false,
+  "detail": "cluster id 22701a46-7e0d-4406-9297-02f920f8ae8b in message: False; (cluster name 'nca-bl-edge003' in message: False)"
+ },
+ {
+  "name": "refused: init --restore with real backup and authority",
+  "ok": false,
+  "detail": "exit 0"
+ },
+ {
+  "name": "names the cluster: init --restore with real backup and authority",
+  "ok": false,
+  "detail": "cluster id 22701a46-7e0d-4406-9297-02f920f8ae8b in message: False; (cluster name 'nca-bl-edge003' in message: False)"
+ },
+ {
+  "name": "refused: init on machine enrolled by join (controller)",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster: init on machine enrolled by join (controller)",
+  "ok": false,
+  "detail": "cluster id 22701a46-7e0d-4406-9297-02f920f8ae8b in message: False; (cluster name 'nca-bl-edge003' in message: False)"
+ },
+ {
+  "name": "refused: init on machine enrolled by join (worker)",
+  "ok": false,
+  "detail": "exit 0"
+ },
+ {
+  "name": "names the cluster: init on machine enrolled by join (worker)",
+  "ok": false,
+  "detail": "cluster id 22701a46-7e0d-4406-9297-02f920f8ae8b in message: False; (cluster name None in message: True)"
+ },
+ {
+  "name": "refused: join worker, own worker token, ingress and flags",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster: join worker, own worker token, ingress and flags",
+  "ok": false,
+  "detail": "cluster id 22701a46-7e0d-4406-9297-02f920f8ae8b in message: False; (cluster name None in message: True)"
+ },
+ {
+  "name": "refused: join, other cluster worker token, reserve flag",
+  "ok": false,
+  "detail": "exit 0"
+ },
+ {
+  "name": "names the cluster: join, other cluster worker token, reserve flag",
+  "ok": false,
+  "detail": "cluster id 22701a46-7e0d-4406-9297-02f920f8ae8b in message: False; (cluster name 'nca-bl-edge003' in message: False)"
+ },
+ {
+  "name": "refused: join on the init machine, other cluster token",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster: join on the init machine, other cluster token",
+  "ok": false,
+  "detail": "cluster id 22701a46-7e0d-4406-9297-02f920f8ae8b in message: False; (cluster name 'nca-bl-edge003' in message: False)"
+ },
+ {
+  "name": "refused: init on second cluster's machine",
+  "ok": false,
+  "detail": "exit 0"
+ },
+ {
+  "name": "names the cluster: init on second cluster's machine",
+  "ok": false,
+  "detail": "cluster id d1c9a4d4-8818-44fd-99e0-fff2716f83ec in message: False; (cluster name 'nca-bl-edge003-other' in message: True)"
+ },
+ {
+  "name": "refused: join on second cluster's machine, token of first",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster: join on second cluster's machine, token of first",
+  "ok": false,
+  "detail": "cluster id d1c9a4d4-8818-44fd-99e0-fff2716f83ec in message: False; (cluster name 'nca-bl-edge003-other' in message: False)"
+ },
+ {
+  "name": "refused: init on restored machine",
+  "ok": false,
+  "detail": "exit 0"
+ },
+ {
+  "name": "names the cluster: init on restored machine",
+  "ok": false,
+  "detail": "cluster id d1c9a4d4-8818-44fd-99e0-fff2716f83ec in message: False; (cluster name 'nca-bl-edge003-other' in message: False)"
+ },
+ {
+  "name": "refused: join on restored machine, token of first",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster: join on restored machine, token of first",
+  "ok": false,
+  "detail": "cluster id d1c9a4d4-8818-44fd-99e0-fff2716f83ec in message: False; (cluster name 'nca-bl-edge003-other' in message: False)"
+ },
+ {
+  "name": "m1 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys)",
+  "ok": false,
+  "detail": "[('/block', '71f96339b0ec4eb3cdae2cb2272898067e8a2b9b1c4818fc5ca55675e63daaf8', '2f3f9d415ceae90c11150cccaf409d3b484870efc74beb4622d6c961a680ef35'), ('/ca.key', '40219eee53f9aa9cc44bbbe565aec414dede132eb97e6770ab1f425166685f79', 'ec2a70e8a03ee09389faab194f82d87593960443cb4e637cb323e84997f6ded4'), ('/ca.pem', 'c608dc22863323df8bfa33c7cad83b1151d23c6627da290151a0c39ef68a95ce', '1074b2ce8fca44be6168327c24e5f4f7f78ec9c92704a50e1a7c3c6999bf6882')]"
+ },
+ {
+  "name": "m1 tls files and config.json and overlay.key unchanged",
+  "ok": false,
+  "detail": "3 files; changed: [('//var/lib/nca/overlay.key', '3a77fe30b47754bcbabe831f111e16e3d828f668a09aaa8150b68d783d7d417d', None), ('//var/lib/nca/tls/ca.pem', 'c608dc22863323df8bfa33c7cad83b1151d23c6627da290151a0c39ef68a95ce', '1074b2ce8fca44be6168327c24e5f4f7f78ec9c92704a50e1a7c3c6999bf6882')]"
+ },
+ {
+  "name": "m1 data directory layout unchanged",
+  "ok": false,
+  "detail": "[('', ['---', 'ca.pem', 'caddy', 'local.db', 'local.db-shm', 'local.db-wal', 'overlay.key', 'raft.db', 'raft.db-shm', 'raft.db-wal', 'state.db', 'state.db-shm', 'state.db-wal', 'tls', 'usage.db', 'usage.db-shm', 'usage.db-wal'], ['---', 'ca.pem', 'caddy', 'local.db', 'local.db-shm', 'local.db-wal', 'raft.db', 'raft.db-shm', 'raft.db-wal', 'snapshot.db', 'state.db', 'state.db-shm', 'state.db-wal', 'tls', 'usage.db', 'usage.db-shm', 'usage.db-wal'])]"
+ },
+ {
+  "name": "m1 cluster id, machine id, role, voters, machines unchanged",
+  "ok": false,
+  "detail": "22701a46-7e0d-4406-9297-02f920f8ae8b machine 0000000000000001; diff [('/cluster_id', '22701a46-7e0d-4406-9297-02f920f8ae8b', 'd1c9a4d4-8818-44fd-99e0-fff2716f83ec'), ('/cluster_name', 'nca-bl-edge003', 'nca-bl-edge003-other'), ('/machine', '0000000000000001', '0000000000000002'), ('/machine_count', 4, 1), ('/pod_count', 3, 0), ('/voter_ids', ['0000000000000001', '0000000000000002', '0000000000000004'], ['0000000000000002'])]"
+ },
+ {
+  "name": "m1 replicated log prefix unchanged",
+  "ok": false,
+  "detail": "entries 0..67 (68), now up to 22; sha256 7a4546551eb6"
+ },
+ {
+  "name": "m1 daemon not restarted, no new process, no new listener",
+  "ok": false,
+  "detail": "MainPID 501->501, listeners 14->12"
+ },
+ {
+  "name": "m1 running containers keep running",
+  "ok": false,
+  "detail": "3 containers, same ids and StartedAt: False"
+ },
+ {
+  "name": "m2 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys)",
+  "ok": false,
+  "detail": "[('/ca.key', '40219eee53f9aa9cc44bbbe565aec414dede132eb97e6770ab1f425166685f79', '4a8d29ea024d57867d56e6339d6e774c76029bfd4280797dd61845c8f162247f'), ('/ca.pem', 'c608dc22863323df8bfa33c7cad83b1151d23c6627da290151a0c39ef68a95ce', '8541cafae6430541e6a2b6edc1f8bd5060c332aafea3856366872bea5684e9a9'), ('/cert.pem', '127d5d54d95ab217b13f048d98f87fe255cc58f8adaf0fa5893a19e2b372a185', 'f72cb6fb2260043a6ba198a1509c962560c871f9d24d846861dab1a1ea39cf68')]"
+ },
+ {
+  "name": "m2 tls files and config.json and overlay.key unchanged",
+  "ok": false,
+  "detail": "3 files; changed: [('//var/lib/nca/tls/ca.pem', 'c608dc22863323df8bfa33c7cad83b1151d23c6627da290151a0c39ef68a95ce', '8541cafae6430541e6a2b6edc1f8bd5060c332aafea3856366872bea5684e9a9')]"
+ },
+ {
+  "name": "m2 data directory layout unchanged",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "m2 cluster id, machine id, role, voters, machines unchanged",
+  "ok": false,
+  "detail": "22701a46-7e0d-4406-9297-02f920f8ae8b machine 0000000000000002; diff [('/cluster_id', '22701a46-7e0d-4406-9297-02f920f8ae8b', 'd1c9a4d4-8818-44fd-99e0-fff2716f83ec')]"
+ },
+ {
+  "name": "m2 replicated log prefix unchanged",
+  "ok": true,
+  "detail": "entries 0..67 (68), now up to 78; sha256 7a4546551eb6"
+ },
+ {
+  "name": "m2 daemon not restarted, no new process, no new listener",
+  "ok": false,
+  "detail": "MainPID 494->1272, listeners 14->14"
+ },
+ {
+  "name": "m2 running containers keep running",
+  "ok": true,
+  "detail": "3 containers, same ids and StartedAt: True"
+ },
+ {
+  "name": "m3 identity rows unchanged (18 stable keys incl. cluster_id, machine_id, block, data_key, CA keys)",
+  "ok": false,
+  "detail": "[('/block', 'd876ce57d1a38cb8db48beec62bb6d7c62fed90779d8a03555a44718ed28bccd', '71f96339b0ec4eb3cdae2cb2272898067e8a2b9b1c4818fc5ca55675e63daaf8'), ('/ca.pem', 'c608dc22863323df8bfa33c7cad83b1151d23c6627da290151a0c39ef68a95ce', '8f628109fdc85bbdf98f5b9e267d97125ab0cc3ad3ed337754b1f289cd06973b'), ('/cert.pem', '1077f8bec6be5518cb4e39354ad49eabb440a30abf90817fc60a843727b52db1', '48b1c99d08c42b398729382d9b7e323d62c865eff78801320f4022617ba1b47c')]"
+ },
+ {
+  "name": "m3 tls files and config.json and overlay.key unchanged",
+  "ok": false,
+  "detail": "3 files; changed: [('//var/lib/nca/tls/ca.pem', 'c608dc22863323df8bfa33c7cad83b1151d23c6627da290151a0c39ef68a95ce', '8f628109fdc85bbdf98f5b9e267d97125ab0cc3ad3ed337754b1f289cd06973b')]"
+ },
+ {
+  "name": "m3 data directory layout unchanged",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "m3 cluster id, machine id, role, voters, machines unchanged",
+  "ok": false,
+  "detail": "22701a46-7e0d-4406-9297-02f920f8ae8b machine 0000000000000003; diff [('/cluster_id', '22701a46-7e0d-4406-9297-02f920f8ae8b', 'c6dd3773-0fcd-4374-8ec3-7fb3bbe39623'), ('/cluster_name', None, 'other'), ('/machine', '0000000000000003', '0000000000000001'), ('/machine_count', None, 1), ('/pod_count', None, 0), ('/role', 'member', 'voter'), ('/voter_ids', None, ['0000000000000001'])]"
+ },
+ {
+  "name": "m3 replicated log prefix unchanged",
+  "ok": false,
+  "detail": "entries None..None (0), now up to 27; sha256 e3b0c44298fc"
+ },
+ {
+  "name": "m3 daemon not restarted, no new process, no new listener",
+  "ok": false,
+  "detail": "MainPID 507->507, listeners 9->7"
+ },
+ {
+  "name": "m3 running containers keep running",
+  "ok": true,
+  "detail": "1 containers, same ids and StartedAt: True"
+ },
+ {
+  "name": "m4 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys)",
+  "ok": false,
+  "detail": "[('/block', 'd3eabfb01c96db6082ce662e9bfb20434d6d158006d5cbe78c64317c321480af', 'd876ce57d1a38cb8db48beec62bb6d7c62fed90779d8a03555a44718ed28bccd'), ('/ca.pem', 'c608dc22863323df8bfa33c7cad83b1151d23c6627da290151a0c39ef68a95ce', '8541cafae6430541e6a2b6edc1f8bd5060c332aafea3856366872bea5684e9a9'), ('/cert.pem', '138b6b0c3294b65232c8f8ce83f2cfe4f457e5b005b9b3a4d14626abc6607844', 'b15991fab522f8c8bb0fe3fc914bc01c1c37a7449c1db5335195c4488c095a8c')]"
+ },
+ {
+  "name": "m4 tls files and config.json and overlay.key unchanged",
+  "ok": false,
+  "detail": "3 files; changed: [('//var/lib/nca/tls/ca.pem', 'c608dc22863323df8bfa33c7cad83b1151d23c6627da290151a0c39ef68a95ce', '8541cafae6430541e6a2b6edc1f8bd5060c332aafea3856366872bea5684e9a9')]"
+ },
+ {
+  "name": "m4 data directory layout unchanged",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "m4 cluster id, machine id, role, voters, machines unchanged",
+  "ok": false,
+  "detail": "22701a46-7e0d-4406-9297-02f920f8ae8b machine 0000000000000004; diff [('/cluster_id', '22701a46-7e0d-4406-9297-02f920f8ae8b', 'd1c9a4d4-8818-44fd-99e0-fff2716f83ec'), ('/cluster_name', 'nca-bl-edge003', None), ('/machine', '0000000000000004', '0000000000000003'), ('/machine_count', 4, None), ('/pod_count', 3, None), ('/role', 'voter', 'member'), ('/voter_ids', ['0000000000000001', '0000000000000002', '0000000000000004'], None)]"
+ },
+ {
+  "name": "m4 replicated log prefix unchanged",
+  "ok": true,
+  "detail": "entries 0..67 (68), now up to 78; sha256 7a4546551eb6"
+ },
+ {
+  "name": "m4 daemon not restarted, no new process, no new listener",
+  "ok": false,
+  "detail": "MainPID 506->506, listeners 9->7"
+ },
+ {
+  "name": "m4 running containers keep running",
+  "ok": true,
+  "detail": "0 containers, same ids and StartedAt: True"
+ },
+ {
+  "name": "x1 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys)",
+  "ok": false,
+  "detail": "[('/ca.key', '4a8d29ea024d57867d56e6339d6e774c76029bfd4280797dd61845c8f162247f', 'e3089c997a0af7e424f1c18b80f0c9375076e959caab08959a6d42c91db2c203'), ('/ca.pem', '8541cafae6430541e6a2b6edc1f8bd5060c332aafea3856366872bea5684e9a9', '06de891058164924bd28a7e1dea53032dcecb1e9767e463e81a525cac4025ec3'), ('/cert.pem', '0e9c650beea04b5d5c4101df6408802e4483ce7f7e037746a65918de3895fd61', 'a92f43c67714fe5c69b4801f9ea1ff867642ad781a28456abd8abe59ba760c9b')]"
+ },
+ {
+  "name": "x1 tls files and config.json and overlay.key unchanged",
+  "ok": false,
+  "detail": "3 files; changed: [('//var/lib/nca/tls/ca.pem', '8541cafae6430541e6a2b6edc1f8bd5060c332aafea3856366872bea5684e9a9', '06de891058164924bd28a7e1dea53032dcecb1e9767e463e81a525cac4025ec3')]"
+ },
+ {
+  "name": "x1 data directory layout unchanged",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "x1 cluster id, machine id, role, voters, machines unchanged",
+  "ok": false,
+  "detail": "d1c9a4d4-8818-44fd-99e0-fff2716f83ec machine 0000000000000001; diff [('/cluster_id', 'd1c9a4d4-8818-44fd-99e0-fff2716f83ec', 'e632a557-c734-4e64-87d4-d331eb88da83'), ('/cluster_name', 'nca-bl-edge003-other', 'nca-bl-edge003-other2')]"
+ },
+ {
+  "name": "x1 replicated log prefix unchanged",
+  "ok": false,
+  "detail": "entries 0..30 (31), now up to 26; sha256 36d98b68f2af"
+ },
+ {
+  "name": "x1 daemon not restarted, no new process, no new listener",
+  "ok": true,
+  "detail": "MainPID 289->289, listeners 14->14"
+ },
+ {
+  "name": "x1 running containers keep running",
+  "ok": true,
+  "detail": "2 containers, same ids and StartedAt: True"
+ },
+ {
+  "name": "x2 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys)",
+  "ok": false,
+  "detail": "[('/block', '2f3f9d415ceae90c11150cccaf409d3b484870efc74beb4622d6c961a680ef35', '71f96339b0ec4eb3cdae2cb2272898067e8a2b9b1c4818fc5ca55675e63daaf8'), ('/ca.key', 'f799536f804733e73f90d664949d6492cf8140008cb16718dc94dbb115021ef3', '08bf79a4b28442e5dfc22ef18f3501b91463693b2ef59720f85be601000e6627'), ('/ca.pem', '1768aed342d09413ea15bac42b5c409eac7125836467644b0d3a3ea7c69683c1', '2706aa66174c127e893262001c166a65bc44a09c6eb7255566a3d49a8a944e78')]"
+ },
+ {
+  "name": "x2 tls files and config.json and overlay.key unchanged",
+  "ok": false,
+  "detail": "3 files; changed: [('//var/lib/nca/tls/ca.pem', '1768aed342d09413ea15bac42b5c409eac7125836467644b0d3a3ea7c69683c1', '2706aa66174c127e893262001c166a65bc44a09c6eb7255566a3d49a8a944e78')]"
+ },
+ {
+  "name": "x2 data directory layout unchanged",
+  "ok": false,
+  "detail": "[('', ['---', 'ca.pem', 'caddy', 'local.db', 'local.db-shm', 'local.db-wal', 'overlay.key', 'raft.db', 'raft.db-shm', 'raft.db-wal', 'snapshot.db', 'state.db', 'state.db-shm', 'state.db-wal', 'tls', 'usage.db', 'usage.db-shm', 'usage.db-wal'], ['---', 'ca.pem', 'caddy', 'local.db', 'local.db-shm', 'local.db-wal', 'overlay.key', 'raft.db', 'raft.db-shm', 'raft.db-wal', 'state.db', 'state.db-shm', 'state.db-wal', 'tls', 'usage.db', 'usage.db-shm', 'usage.db-wal'])]"
+ },
+ {
+  "name": "x2 cluster id, machine id, role, voters, machines unchanged",
+  "ok": false,
+  "detail": "d1c9a4d4-8818-44fd-99e0-fff2716f83ec machine 0000000000000002; diff [('/cluster_id', 'd1c9a4d4-8818-44fd-99e0-fff2716f83ec', '498ddd8e-c7d6-4042-9adc-7eabfaaf8b34'), ('/cluster_name', 'nca-bl-edge003-other', 'again'), ('/machine', '0000000000000002', '0000000000000001'), ('/voter_ids', ['0000000000000002'], ['0000000000000001'])]"
+ },
+ {
+  "name": "x2 replicated log prefix unchanged",
+  "ok": false,
+  "detail": "entries 7..22 (16), now up to 26; sha256 1ad4c377f4eb"
+ },
+ {
+  "name": "x2 daemon not restarted, no new process, no new listener",
+  "ok": false,
+  "detail": "MainPID 281->281, listeners 14->12"
+ },
+ {
+  "name": "x2 running containers keep running",
+  "ok": true,
+  "detail": "2 containers, same ids and StartedAt: True"
+ },
+ {
+  "name": "token list of the cluster of m1 unchanged (ids, scope, uses_left, expiry)",
+  "ok": false,
+  "detail": "6 tokens; uses_left before [None, 0, 0, 1, 1, 0] after [None]"
+ },
+ {
+  "name": "token list of the cluster of x1 unchanged (ids, scope, uses_left, expiry)",
+  "ok": false,
+  "detail": "3 tokens; uses_left before [1, 1, None] after [None]"
+ },
+ {
+  "name": "pods running after",
+  "ok": false,
+  "detail": "2 app containers running"
+ }
+]
