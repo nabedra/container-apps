@@ -1,0 +1,5 @@
+subject=CN=Caddy Local Authority - 2026 ECC Root
+issuer=CN=Caddy Local Authority - 2026 ECC Root
+sha256 Fingerprint=CF:DC:28:0B:28:89:E6:F9:D4:2D:11:CF:F3:B0:DE:8B:11:C3:4B:DD:18:4D:5D:BC:ED:BC:BE:C8:B5:DA:D1:21
+notBefore=Dec 15 18:28:46 2026 GMT
+notAfter=Oct 23 18:28:46 2036 GMT
