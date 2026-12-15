@@ -1,0 +1,53 @@
+# 1.2.2 backlog review
+
+The records of the 1.1.0 rubric that had no verdict, taken one at a time on the 1.2.2 product, easiest first.
+
+| Metadata | Value |
+|---|---|
+| Product | 1.2.2, `main` at `24da605a` |
+| Branch | `backlog/1.2.2` |
+| Records | [daemon](../daemon/STATUS.md): 387 pending of 411. [Python SDK](../sdk/python/STATUS.md): 67 pending of 75. From 1.2.0: [VVOL-001, VVOL-002, VPERF-001](../1.2.0/daemon/STATUS.md). |
+| Started | 2026-12-15 |
+
+The rubric files stay frozen, and so do the 1.1.0 and 1.2.0 ledgers: their verdicts describe other code. This file holds the verdicts for 1.2.2.
+
+Each record gets at most two fix attempts. After the second failed attempt it is reported as not passing, with the facts. A record passes only when every sentence of its pass criteria was observed, including the negative control.
+
+## How a 1.1 record is read on 1.2.2
+
+1.2.0 and 1.2.2 changed the specification these records were written against: admin API v3 replaced v2, declarations became flat, and several collections were removed ([release 1.2](../../release-1.2.md), [release 1.2.2](../../release-1.2.2.md), [API v3](../../api/v3.md)). This table was fixed before the first record was judged. It translates names. It changes no number, count, bound or duration.
+
+| The record says | Read on 1.2.2 as |
+|---|---|
+| `/v2/...`, `docs/api/v2.md` | `/v3/...`, `docs/api/v3.md`, and v2.md where v3.md says it still applies |
+| `App(pod_spec=PodSpec(...))`, `PodSpec.x` | The flat field `x` of `App` or `Job` |
+| `cpu`, `memory` | `reserved_cpu`, `reserved_memory`. `max_cpu` and `max_memory` are unchanged |
+| `Cron(...)`, `cluster.crons`, `nca cron` | `Job(schedule=...)`, or a manual `Job`; `cluster.jobs`, `nca job` |
+| `CronRun`, `crons.runs` | `JobRun`, `jobs.runs` |
+| `Handler(event, ...)` in an app | `Job(on=[...])` |
+| `Connection(a, b)` | `connects_to` on the source app |
+| `apps.deploy`, `crons.deploy`, `webhooks.deploy`, `prices.deploy` | `cluster.deploy(...)` |
+| `registries`, a registry login | `PrivateImage(ref, credentials=Login(...))` |
+| `expected_revision` | `if_version` (`If-Match`) |
+| SDK `TimeoutError` | `WaitTimeoutError`, or `DeploymentError` with state `timeout` for a deployment wait |
+| `DeploymentFailedError`, `SupersededError`, `DeploymentStoppedError` | `DeploymentError` with the matching `state` |
+| "the plan's" signatures or names | The 1.2.2 surface: `docs/api/v3.md`, the release notes and `sdk/python/README.md` |
+| persistent volume that is local to a machine | `Volume` of type `local` |
+
+A part of a record that describes something 1.2 removed on purpose, with nothing in its place, is left out of the judgement and named in the evidence. A record whose whole guarantee was removed is marked RETIRED with the release note that removed it, and is not counted as a pass.
+
+## Order
+
+By how sure a pass looks and how little product code it can disturb:
+
+1. Python SDK records that need only a scripted HTTPS endpoint.
+2. Records that need one live cluster of three Docker machines, short ones first.
+3. The 1.2.0 storage records whose open part needs a shared NFS export.
+4. Simulated-cluster records with seeds, then performance and scale records.
+
+Left out: anything that needs AWS (VVOL-004, COR-326), and hosts this laptop does not have.
+
+## Records
+
+| Record | Name | Status | Fix attempts | Note |
+|---|---|---|---:|---|
