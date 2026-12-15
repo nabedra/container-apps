@@ -50,6 +50,10 @@ const LOG_DRIVER: &str = "json-file";
 const LOG_MAX_SIZE: &str = "10m";
 const LOG_MAX_FILES: &str = "5";
 
+/// Processes and threads of every container `nca` creates, the proxy included: a fork bomb
+/// or a runaway process stops here and cannot exhaust the machine's process table.
+const PIDS_LIMIT: i64 = 4096;
+
 /// `HostConfig.LogConfig` of a container `nca` creates.
 fn log_config() -> Value {
     json!({"Type": LOG_DRIVER, "Config": {"max-size": LOG_MAX_SIZE, "max-file": LOG_MAX_FILES}})
@@ -1265,18 +1269,13 @@ impl ContainerRuntime for Docker {
         let mut host = json!({
             "RestartPolicy": {"Name": "no"},
             "LogConfig": log_config(),
+            "PidsLimit": PIDS_LIMIT,
             "NetworkMode": network,
             "Binds": binds,
             "Tmpfs": tmpfs,
         });
         if !host_network && !spec.dns.is_empty() {
             host["Dns"] = json!(spec.dns.iter().map(|d| d.to_string()).collect::<Vec<_>>());
-        }
-        if matches!(
-            spec.labels.get(labels::OP).map(String::as_str),
-            Some("instance" | "job")
-        ) {
-            host["PidsLimit"] = json!(4096);
         }
         // 0 means unlimited.
         if spec.cpu_milli > 0 {
