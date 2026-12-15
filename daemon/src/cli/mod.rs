@@ -1262,28 +1262,7 @@ pub async fn cluster(g: &Global, c: ClusterCmd) -> Result<()> {
         ClusterCmd::Resources => {
             let cl = admin_client(g).await?;
             let v = get(&cl, "/v3/cluster/resources").await?;
-            show(g, &v, |v| {
-                let rows: Vec<Value> = [
-                    "capacity",
-                    "allocatable",
-                    "allocated",
-                    "available",
-                    "responder_reserved",
-                    "responder_allocated",
-                ]
-                .iter()
-                .map(|k| quantity_row(k, v.get(*k)))
-                .collect();
-                table(
-                    &rows,
-                    &[
-                        ("", "/_"),
-                        ("CPU", "/cpu"),
-                        ("MEMORY", "/memory"),
-                        ("DISK", "/disk"),
-                    ],
-                );
-            });
+            show(g, &v, resources_table);
         }
         ClusterCmd::Backup { out } => {
             let file = match out {
@@ -1345,6 +1324,30 @@ pub async fn cluster(g: &Global, c: ClusterCmd) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// The resource blocks of `ClusterResources` (a cluster's or one machine's), one row each.
+fn resources_table(v: &Value) {
+    let rows: Vec<Value> = [
+        "capacity",
+        "allocatable",
+        "allocated",
+        "available",
+        "responder_reserved",
+        "responder_allocated",
+    ]
+    .iter()
+    .map(|k| quantity_row(k, v.get(*k)))
+    .collect();
+    table(
+        &rows,
+        &[
+            ("", "/_"),
+            ("CPU", "/cpu"),
+            ("MEMORY", "/memory"),
+            ("DISK", "/disk"),
+        ],
+    );
 }
 
 fn quantity_row(name: &str, q: Option<&Value>) -> Value {
@@ -1939,7 +1942,17 @@ pub async fn machine(g: &Global, c: MachineCmd) -> Result<()> {
         MachineCmd::Leave => unreachable!("handled above"),
         MachineCmd::Get { id } => {
             let v = get(&cl, &machine_path(&id)?).await?;
-            show(g, &v, kv);
+            // The resource blocks do not fit one line: a table of their own, as `cluster
+            // resources` prints them, instead of a cut `resources` line.
+            show(g, &v, |v| {
+                let mut rest = v.clone();
+                let resources = rest.as_object_mut().and_then(|o| o.remove("resources"));
+                kv(&rest);
+                if let Some(resources) = resources {
+                    println!();
+                    resources_table(&resources);
+                }
+            });
         }
         MachineCmd::Label { id, labels } => {
             let mut m = Map::new();
