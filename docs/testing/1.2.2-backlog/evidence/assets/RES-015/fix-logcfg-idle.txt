@@ -1,0 +1,4 @@
+m1 /nca-caddy op=proxy image=caddy:2.10.2 {"Type":"json-file","Config":{"max-file":"5","max-size":"10m"}}
+m1 /nca-caddy-dns op=proxy-dns image=coredns/coredns:1.13.1 {"Type":"json-file","Config":{"max-file":"5","max-size":"10m"}}
+m2 /nca-caddy op=proxy image=caddy:2.10.2 {"Type":"json-file","Config":{"max-file":"5","max-size":"10m"}}
+m2 /nca-caddy-dns op=proxy-dns image=coredns/coredns:1.13.1 {"Type":"json-file","Config":{"max-file":"5","max-size":"10m"}}

@@ -1,0 +1,12 @@
+app	slot	generation	nca.allocated_at	dumps_seen
+ca	0	1	48	4
+ca	1	1	48	4
+ca	2	1	48	4
+ca	3	1	68	3
+ca	4	1	68	3
+cb	0	1	48	2
+cb	0	2	82	2
+cb	1	1	48	2
+cb	1	2	95	2
+cb	2	1	48	2
+cb	2	2	108	2

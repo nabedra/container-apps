@@ -1,0 +1,11 @@
+--- a/daemon/src/machine/reconciler.rs	2026-12-15 18:51:40.917572492 +0100
++++ b/daemon/src/machine/reconciler.rs	2026-12-15 18:51:40.919974108 +0100
+@@ -361,7 +361,7 @@
+         if let Some(c) = kept.get(k) {
+             // Docker pause leaves the process alive. Starting it again returns
+             // 409 and can strand a restart receipt waiting for a new start.
+-            if matches!(c.state, ContainerState::Running | ContainerState::Paused) {
++            if matches!(c.state, ContainerState::Running | ContainerState::Paused | ContainerState::Exited) {
+                 continue;
+             }
+             if a.job.is_some() && c.state == ContainerState::Exited {

@@ -1,0 +1,85 @@
+{
+ "command": [
+  "sleep",
+  "3600"
+ ],
+ "connects_to": [
+  "pycor5-target"
+ ],
+ "env": {
+  "MODE": "live",
+  "TOKEN": {
+   "secret": "pycor5-secret"
+  }
+ },
+ "files": {
+  "/etc/pycor5.ini": "a=1\n",
+  "/run/pycor5.key": {
+   "secret": "pycor5-key"
+  }
+ },
+ "health": "/",
+ "id": "pycor5-full-sdk",
+ "image": "172.31.249.29:5000/live/busybox:stable",
+ "labels": {
+  "suite": "pycor5"
+ },
+ "max_cpu": 0.5,
+ "max_memory": 134217728,
+ "max_runtime": 7200000,
+ "metrics_port": 9102,
+ "port": 8080,
+ "requires": {},
+ "reserved_cpu": 0.1,
+ "reserved_memory": 67108864,
+ "routes": [
+  {
+   "domain": "full-sdk.pycor5.test",
+   "https": false,
+   "path": "/"
+  },
+  {
+   "domain": "full-sdk.pycor5.test",
+   "https": "internal",
+   "path": "/x"
+  }
+ ],
+ "scale": {
+  "max": 2,
+  "min": 1,
+  "rules": [
+   {
+    "aggregation": "total",
+    "max_age": 30000,
+    "name": "queue",
+    "source": "external",
+    "target": 10.0,
+    "type": "custom"
+   },
+   {
+    "target": 60.0,
+    "type": "cpu"
+   },
+   {
+    "target": 70.0,
+    "type": "memory"
+   }
+  ],
+  "scale_down_cooldown": 120000,
+  "scale_up_cooldown": 20000
+ },
+ "stop_timeout": 10000,
+ "volumes": {
+  "/data": {
+   "name": "data",
+   "retain": false,
+   "size": 1073741824,
+   "type": "local"
+  },
+  "/scratch": {
+   "name": "scratch",
+   "size": null,
+   "type": "ephemeral"
+  }
+ }
+}

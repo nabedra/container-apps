@@ -1,0 +1,119 @@
+=== m1 nca-_crons-vresp.hr-46bdcf89a38c9909-1-g1 (run)
+--
+CapInh:	0000000000000000
+CapPrm:	00000000a80425fb
+CapEff:	00000000a80425fb
+CapBnd:	00000000a80425fb
+CapAmb:	0000000000000000
+--
+NSENTER-EXIT:1
+PIDS:5
+HOST:vresp.hr-46bdcf89a38c9909-1
+nsenter: setns(): can't reassociate to namespace 'mnt': Operation not permitted
+
+=== m1 nca-web1-main-0-g1 (app)
+--
+CapInh:	0000000000000000
+CapPrm:	00000000a80425fb
+CapEff:	00000000a80425fb
+CapBnd:	00000000a80425fb
+CapAmb:	0000000000000000
+--
+NSENTER-EXIT:1
+PIDS:5
+HOST:main-0
+nsenter: setns(): can't reassociate to namespace 'mnt': Operation not permitted
+
+=== m1 nca-vloc-main-0-g1 (app)
+MI:5965 5957 0:323 /var/lib/nca/volumes/vloc/data/main/0.v-1d909ca771b6a711 /data rw,relatime - overlay overlay rw,lowerdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/24189/fs:/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/21659/fs:/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/21658/fs:/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/20636/fs,upperdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/24190/fs,workdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/24190/work
+--
+CapInh:	0000000000000000
+CapPrm:	00000000a80425fb
+CapEff:	00000000a80425fb
+CapBnd:	00000000a80425fb
+CapAmb:	0000000000000000
+--
+NSENTER-EXIT:1
+PIDS:5
+HOST:main-0
+nsenter: setns(): can't reassociate to namespace 'mnt': Operation not permitted
+
+=== m1 nca-files-main-0-g1 (app)
+--
+CapInh:	0000000000000000
+CapPrm:	00000000a80425fb
+CapEff:	00000000a80425fb
+CapBnd:	00000000a80425fb
+CapAmb:	0000000000000000
+--
+NSENTER-EXIT:1
+PIDS:5
+HOST:main-0
+nsenter: setns(): can't reassociate to namespace 'mnt': Operation not permitted
+
+=== m1 nca-veph-main-0-g1 (app)
+MI:5949 5854 0:323 /var/lib/nca/volumes/_ephemeral/veph/main-0.1.48/scratch /scratch rw,relatime - overlay overlay rw,lowerdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/24189/fs:/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/21659/fs:/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/21658/fs:/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/20636/fs,upperdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/24190/fs,workdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/24190/work
+--
+CapInh:	0000000000000000
+CapPrm:	00000000a80425fb
+CapEff:	00000000a80425fb
+CapBnd:	00000000a80425fb
+CapAmb:	0000000000000000
+--
+NSENTER-EXIT:1
+PIDS:5
+HOST:main-0
+nsenter: setns(): can't reassociate to namespace 'mnt': Operation not permitted
+
+=== m2 nca-web2-main-0-g2 (app)
+--
+CapInh:	0000000000000000
+CapPrm:	00000000a80425fb
+CapEff:	00000000a80425fb
+CapBnd:	00000000a80425fb
+CapAmb:	0000000000000000
+--
+NSENTER-EXIT:1
+PIDS:5
+HOST:main-0
+nsenter: setns(): can't reassociate to namespace 'mnt': Operation not permitted
+
+=== m2 nca-web1-main-1-g1 (app)
+--
+CapInh:	0000000000000000
+CapPrm:	00000000a80425fb
+CapEff:	00000000a80425fb
+CapBnd:	00000000a80425fb
+CapAmb:	0000000000000000
+--
+NSENTER-EXIT:1
+PIDS:5
+HOST:main-1
+nsenter: setns(): can't reassociate to namespace 'mnt': Operation not permitted
+
+=== m3 nca-_crons-cronjob.r-d416b763fe9a432e-1-g1 (run)
+--
+CapInh:	0000000000000000
+CapPrm:	00000000a80425fb
+CapEff:	00000000a80425fb
+CapBnd:	00000000a80425fb
+CapAmb:	0000000000000000
+--
+NSENTER-EXIT:1
+PIDS:5
+HOST:cronjob.r-d416b763fe9a432e-1
+nsenter: setns(): can't reassociate to namespace 'mnt': Operation not permitted
+
+=== m4 nca-_crons-handler.r-c22485409e8fddd9-1-g1 (run)
+--
+CapInh:	0000000000000000
+CapPrm:	00000000a80425fb
+CapEff:	00000000a80425fb
+CapBnd:	00000000a80425fb
+CapAmb:	0000000000000000
+--
+NSENTER-EXIT:1
+PIDS:5
+HOST:handler.r-c22485409e8fddd9-1
+nsenter: setns(): can't reassociate to namespace 'mnt': Operation not permitted
+

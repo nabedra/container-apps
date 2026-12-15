@@ -1,0 +1,1 @@
+{"id":"4be7168f749f","domains":["*.edge.example.test","edge.example.test"],"issuer":"Edge Test CA","key_type":"rsa-2048","not_before":1797356393000,"expires_at":1799084393000,"created_at":1797356393748,"routes":["web.edge.example.test/"]}

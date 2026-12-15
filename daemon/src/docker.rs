@@ -40,6 +40,25 @@ const EXEC_OUTPUT_MAX: usize = 1 << 20;
 /// Largest JSON response body read into memory.
 const BODY_MAX: usize = 64 << 20;
 
+/// The log of every container `nca` creates, whatever the host's Docker default, is at most
+/// 50 MiB on disk so that a workload that prints cannot fill the machine's disk: rotated
+/// files, the oldest dropped first ([`LOG_MAX_FILES`] of [`LOG_MAX_SIZE`]; Docker reads
+/// `10m` as 10 MB, so 47.7 MiB in all). The driver is named because `nca` reads logs back
+/// through the Docker API (`logs`, job log capture), and the host's default may be a driver
+/// that cannot be read back or has no size limit.
+const LOG_DRIVER: &str = "json-file";
+const LOG_MAX_SIZE: &str = "10m";
+const LOG_MAX_FILES: &str = "5";
+
+/// Processes and threads of every container `nca` creates, the proxy included: a fork bomb
+/// or a runaway process stops here and cannot exhaust the machine's process table.
+const PIDS_LIMIT: i64 = 4096;
+
+/// `HostConfig.LogConfig` of a container `nca` creates.
+fn log_config() -> Value {
+    json!({"Type": LOG_DRIVER, "Config": {"max-size": LOG_MAX_SIZE, "max-file": LOG_MAX_FILES}})
+}
+
 /// A pull closes its Engine connection on cancellation, including while waiting for
 /// response headers. Other operations retain Hyper's usual detached driver.
 struct ConnectionTask(Option<tokio::task::JoinHandle<()>>);
@@ -260,7 +279,8 @@ impl Demux {
     }
 }
 
-/// A longer run of log bytes without a line break is cut into lines of this size.
+/// A longer run of log bytes without a line break is cut into lines of this size. A line of
+/// an exact multiple of this size ends with its last cut piece: its line break adds no empty line.
 const LOG_LINE_MAX: usize = 64 * 1024;
 
 /// Turns the frames of `GET /containers/{id}/logs?timestamps=1` into lines. Each frame is
@@ -272,6 +292,8 @@ struct LogAssembler {
     demux: Demux,
     /// The unfinished line of stdout and of stderr, with its time (ns).
     partial: [Option<(i64, Vec<u8>)>; 2],
+    /// Per stream: the last line went out as a cut piece and no byte has come since.
+    at_cut: [bool; 2],
 }
 
 /// One assembled line and Docker's time of it in nanoseconds (what `since` takes).
@@ -313,27 +335,27 @@ impl LogAssembler {
             };
             let (at, mut rest) = Self::timestamped(&payload);
             while !rest.is_empty() {
-                let (time, buf) = self.partial[slot].get_or_insert_with(|| (at, Vec::new()));
-                match rest.iter().position(|b| *b == b'\n') {
-                    Some(end) => {
-                        buf.extend_from_slice(&rest[..end]);
-                        out.push(Self::line(*time, source, buf));
-                        self.partial[slot] = None;
-                        rest = &rest[end + 1..];
-                    }
-                    None => {
-                        buf.extend_from_slice(rest);
-                        rest = &[];
-                    }
+                let end = rest.iter().position(|b| *b == b'\n');
+                let bytes = &rest[..end.unwrap_or(rest.len())];
+                rest = end.map_or(&[][..], |end| &rest[end + 1..]);
+                // A line break right after a cut ends the line that was cut: no empty line.
+                if std::mem::take(&mut self.at_cut[slot]) && bytes.is_empty() {
+                    continue;
                 }
-                if let Some((time, buf)) = &mut self.partial[slot] {
-                    while buf.len() >= LOG_LINE_MAX {
-                        let head: Vec<u8> = buf.drain(..LOG_LINE_MAX).collect();
-                        out.push(Self::line(*time, source, &head));
+                let (time, buf) = self.partial[slot].get_or_insert_with(|| (at, Vec::new()));
+                buf.extend_from_slice(bytes);
+                while buf.len() >= LOG_LINE_MAX {
+                    let head: Vec<u8> = buf.drain(..LOG_LINE_MAX).collect();
+                    out.push(Self::line(*time, source, &head));
+                    self.at_cut[slot] = buf.is_empty();
+                }
+                if end.is_some() {
+                    if !std::mem::take(&mut self.at_cut[slot]) {
+                        out.push(Self::line(*time, source, buf));
                     }
-                    if buf.is_empty() && rest.is_empty() {
-                        self.partial[slot] = None;
-                    }
+                    self.partial[slot] = None;
+                } else if buf.is_empty() {
+                    self.partial[slot] = None;
                 }
             }
         }
@@ -342,6 +364,7 @@ impl LogAssembler {
     /// The unfinished lines at the end of the log.
     fn finish(&mut self, out: &mut Vec<TimedLine>) {
         for (slot, source) in [(0, LogSource::Stdout), (1, LogSource::Stderr)] {
+            self.at_cut[slot] = false;
             if let Some((time, buf)) = self.partial[slot].take() {
                 if !buf.is_empty() {
                     out.push(Self::line(time, source, &buf));
@@ -841,8 +864,9 @@ impl Docker {
                         "com.docker.network.bridge.enable_ip_masquerade": "false",
                         // Docker 28 otherwise drops traffic arriving from the overlay.
                         "com.docker.network.bridge.gateway_mode_ipv4": "nat-unprotected",
-                        // VXLAN adds 50 bytes; keep pod packets from fragmenting.
-                        "com.docker.network.driver.mtu": "1450",
+                        // The overlay's MTU: a pod packet that fits the pod interface
+                        // also fits the WireGuard device to another machine.
+                        "com.docker.network.driver.mtu": crate::net::overlay::MTU.to_string(),
                     },
                 });
                 match self.call("POST", "/networks/create", Some(body), &[]).await {
@@ -1245,18 +1269,14 @@ impl ContainerRuntime for Docker {
         let host_network = network == "host";
         let mut host = json!({
             "RestartPolicy": {"Name": "no"},
+            "LogConfig": log_config(),
+            "PidsLimit": PIDS_LIMIT,
             "NetworkMode": network,
             "Binds": binds,
             "Tmpfs": tmpfs,
         });
         if !host_network && !spec.dns.is_empty() {
             host["Dns"] = json!(spec.dns.iter().map(|d| d.to_string()).collect::<Vec<_>>());
-        }
-        if matches!(
-            spec.labels.get(labels::OP).map(String::as_str),
-            Some("instance" | "job")
-        ) {
-            host["PidsLimit"] = json!(4096);
         }
         // 0 means unlimited.
         if spec.cpu_milli > 0 {

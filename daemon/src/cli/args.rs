@@ -46,7 +46,7 @@ pub enum Command {
     Install,
     /// Stop and remove the daemon (--purge: also its data, containers and network setup).
     Uninstall {
-        /// Also delete the data, the node config, every container, the Docker network, the
+        /// Also delete the data, the node config, every container `nca` created, the Docker network, the
         /// nftables tables and network devices the daemon created.
         #[arg(long)]
         purge: bool,

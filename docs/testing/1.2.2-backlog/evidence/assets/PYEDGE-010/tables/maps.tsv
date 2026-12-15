@@ -1,0 +1,18 @@
+Machine.labels	new-label	came back	
+Metrics.custom (cluster)	queue_depth	came back	
+UsageRow.group	label:team	came back	
+CostRow.group	label:team	came back	
+Revision.resolved_images	other:tag	came back	
+Revision.spec	added-in-spec	came back	
+JobRun.attempts[0]	added_in_attempt	came back	
+Event.data	new_data_key	came back	
+App.labels	new-label	came back	
+App.env	NEW_ENV	came back	
+App.files	/etc/new	came back	
+App.requires	new-req	came back	
+App.volumes (by path)	/new	came back	
+Job.labels	new-label	came back	
+Job.env	NEW_ENV	came back	
+PriceSheet.rules[0].match	new-label	came back	
+Preview.resolved_images	app/new	came back	
+Change.diff	new.path	came back	
