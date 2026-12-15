@@ -1,0 +1,35 @@
+PASS pre: two pods, slots 0 and 1, both ready
+PASS pre: two db containers running, one per slot
+FAIL pre: a marker per slot written on the volume, naming its slot and different from the other
+     {"markers": {"0": "marker-slot-1-bb69f8661031f49a", "1": "marker-slot-0-5bedc0b49c9e9668"}, "mounts": {"db/main/0": ["/var/lib/nca/volumes/db/data/main/0.v-5dd5cad6b5269973"], "db/main/1": ["/var/lib/nca/volumes/db/data/main/1.v-46acff59edb5d6c0"]}, "boots_lines": {"0": 1, "1": 1}}
+PASS pre: the route answers 200 on every ingress machine
+FAIL pre: the calling app declares connects_to db and its traffic reaches each slot and reads that slot's marker
+     {"traffic": [["http://0.db.internal:8080/marker", 0, "marker-slot-0-5bedc0b49c9e9668"], ["http://1.db.internal:8080/marker", 0, "marker-slot-1-bb69f8661031f49a"], ["http://db.internal:8080/marker", 0, "marker-slot-1-bb69f8661031f49a"]], "sources_of_db": [{"id": "cl", "kind": "app", "protocol": "tcp"}]}
+PASS pre: DNS from the calling pod returns the pods' addresses
+PASS pre: one volume per slot, each pod on the machine of its volume
+PASS pre: the calling app is ready
+PASS zero: no container of the app on any machine within 60 s of the request (30 s stop grace plus 30 s)
+PASS zero: the app has no pods and desired 0
+PASS zero: cluster resources released the reservation (cpu and memory fall by exactly 2 x the pod reservation)
+PASS zero: the reservation was already released when the containers were gone (poll sample at that moment)
+PASS zero: DNS from the calling pod returns no address for db, 0.db and 1.db, A and AAAA
+PASS zero: in every sample from the request on, DNS never returned the address of a pod (stopped or stopping)
+PASS zero: the route answers 503 on every ingress machine
+PASS zero: the route answered 503 in every poll sample from the moment the containers were gone
+PASS zero: the connection stays committed: the calling app still declares connects_to db, db still lists it as a source, and the calling app was not redeployed or restarted
+PASS zero: the volumes of both slots are kept (same ids, same machines)
+PASS back: redeploy with scale=2 became ready and slots 0 and 1 are running and ready
+PASS back: each slot runs on the home machine of its volume (same volume ids and machine ids as before the scale-down)
+FAIL back: slot 0 and slot 1 each read their own marker, exactly the one written before
+     {"before": {"0": "marker-slot-1-bb69f8661031f49a", "1": "marker-slot-0-5bedc0b49c9e9668"}, "after": {"0": "marker-slot-0-5bedc0b49c9e9668", "1": "marker-slot-1-bb69f8661031f49a"}}
+PASS back: the volume held its data (boots log kept its first line and gained one line: 2 starts per slot)
+FAIL back: the calling app reads each slot's marker over its connection, with no redeploy of the calling app
+     {"traffic": [["http://0.db.internal:8080/marker", 0, "marker-slot-0-5bedc0b49c9e9668"], ["http://1.db.internal:8080/marker", 0, "marker-slot-1-bb69f8661031f49a"], ["http://db.internal:8080/marker", 0, "marker-slot-0-5bedc0b49c9e9668"]], "caller_version": [1, 1], "caller_container": ["236411d04bd9", "236411d04bd9"]}
+PASS back: DNS returns the new pods' addresses and the route answers 200 on every ingress machine
+PASS back: the reservation is held again, equal to before (exact cpu, memory and disk)
+PASS back: two db containers running, db/main/0 and db/main/1, none other
+PASS fresh: an app first deployed with scale=0 applies: desired 0, 0 pods, 0 containers, scale 0 in its declaration
+PASS fresh: the deployment reaches ready
+PASS fresh: it holds no reservation (allocated equal to the 2-pod state before it, exact)
+PASS fresh: DNS returns no address and its route answers 503 on every ingress machine
+26 of 30 checks pass; failed: 4

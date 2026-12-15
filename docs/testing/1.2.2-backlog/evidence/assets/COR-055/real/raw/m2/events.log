@@ -1,0 +1,6 @@
+1797357801003286328 exec_create: python3 -c import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/info',timeout=5).read().decode()) nca-hlive-main-1-g1 signal=<no value> exit=<no value>
+1797357801004281597 exec_start: python3 -c import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/info',timeout=5).read().decode()) nca-hlive-main-1-g1 signal=<no value> exit=<no value>
+1797357802657932881 exec_die nca-hlive-main-1-g1 signal=<no value> exit=0
+1797357953329334186 exec_create: python3 -c import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/info',timeout=5).read().decode()) nca-hlive-main-1-g1 signal=<no value> exit=<no value>
+1797357953330360175 exec_start: python3 -c import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/info',timeout=5).read().decode()) nca-hlive-main-1-g1 signal=<no value> exit=<no value>
+1797357954421423726 exec_die nca-hlive-main-1-g1 signal=<no value> exit=0

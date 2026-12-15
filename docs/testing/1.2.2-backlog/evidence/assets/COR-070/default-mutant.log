@@ -1,0 +1,18 @@
+COR-070 default mutant: pod_cidr 100.64.0.0/10 machine_prefix 24
+app file: {"id": "addr", "image": "172.31.241.29:5000/live/busybox:stable", "command": ["sleep", "3600"], "port": null, "scale": 9, "reserved_cpu": 0.1, "reserved_memory": 67108864}
+pods settled after 60 s
+-- sample 1: 9 pods; 19:21:25 up  3:26,  1 user,  load average: 13.07, 14.87, 13.32
+   machine block (state.db) / bridge subnet / gateway: m1 0000000000000001 100.64.0.0/24 / 100.64.0.0/24 / 100.64.0.1; m2 0000000000000002 100.64.1.0/24 / 100.64.1.0/24 / 100.64.1.1; m3 0000000000000003 100.64.2.0/24 / 100.64.2.0/24 / 100.64.2.1
+   addr:0:40 m1 state=ready api=['100.64.0.2'] cli=['100.64.0.2'] runtime=100.64.0.2 netns=[('100.64.0.2', 24)] route=100.64.0.1 -> MATCH
+   addr:1:40 m2 state=failed api=['100.64.0.2'] cli=['100.64.0.2'] runtime=None netns=[] route=None -> MISMATCH container_found_once_on_machine,runtime_equals_api,netns_has_exactly_the_api_address,address_in_bridge_subnet_as_host,netns_prefix_is_bridge_prefix,default_route_is_bridge_gateway,address_in_machine_block
+   addr:2:40 m3 state=failed api=['100.64.0.2'] cli=['100.64.0.2'] runtime=None netns=[] route=None -> MISMATCH container_found_once_on_machine,runtime_equals_api,netns_has_exactly_the_api_address,address_in_bridge_subnet_as_host,netns_prefix_is_bridge_prefix,default_route_is_bridge_gateway,address_in_machine_block
+   addr:3:40 m1 state=ready api=['100.64.0.3'] cli=['100.64.0.3'] runtime=100.64.0.3 netns=[('100.64.0.3', 24)] route=100.64.0.1 -> MATCH
+   addr:4:40 m2 state=failed api=['100.64.0.3'] cli=['100.64.0.3'] runtime=None netns=[] route=None -> MISMATCH container_found_once_on_machine,runtime_equals_api,netns_has_exactly_the_api_address,address_in_bridge_subnet_as_host,netns_prefix_is_bridge_prefix,default_route_is_bridge_gateway,address_in_machine_block
+   addr:5:40 m3 state=failed api=['100.64.0.3'] cli=['100.64.0.3'] runtime=None netns=[] route=None -> MISMATCH container_found_once_on_machine,runtime_equals_api,netns_has_exactly_the_api_address,address_in_bridge_subnet_as_host,netns_prefix_is_bridge_prefix,default_route_is_bridge_gateway,address_in_machine_block
+   addr:6:40 m1 state=ready api=['100.64.0.4'] cli=['100.64.0.4'] runtime=100.64.0.4 netns=[('100.64.0.4', 24)] route=100.64.0.1 -> MATCH
+   addr:7:40 m2 state=failed api=['100.64.0.4'] cli=['100.64.0.4'] runtime=None netns=[] route=None -> MISMATCH container_found_once_on_machine,runtime_equals_api,netns_has_exactly_the_api_address,address_in_bridge_subnet_as_host,netns_prefix_is_bridge_prefix,default_route_is_bridge_gateway,address_in_machine_block
+   addr:8:40 m3 state=failed api=['100.64.0.4'] cli=['100.64.0.4'] runtime=None netns=[] route=None -> MISMATCH container_found_once_on_machine,runtime_equals_api,netns_has_exactly_the_api_address,address_in_bridge_subnet_as_host,netns_prefix_is_bridge_prefix,default_route_is_bridge_gateway,address_in_machine_block
+   cluster: {"addresses_distinct": false, "blocks_are_subnets_of_pod_cidr_with_machine_prefix": true, "blocks_disjoint": true, "blocks_equal_on_all_three_replicas": true, "bridge_iface_is_gateway_and_prefix_on_every_machine": true, "containers_on_machines_total": 3, "every_machine_hosts_at_least_2": true, "nine_containers": false, "nine_pods": true, "pods_per_machine": {"m1": 3, "m2": 3, "m3": 3}, "three_machines": true}
+   sample 1: 6 mismatching pods of 9; 42 false criteria of 90; cluster checks false: ['addresses_distinct', 'nine_containers']
+CONTROL default: 6 mismatching pods of 9 (needs >= 6); 42 false criteria
+RESULT default mutant: OK
