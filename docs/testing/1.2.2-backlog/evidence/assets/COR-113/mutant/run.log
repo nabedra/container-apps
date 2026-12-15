@@ -1,0 +1,42 @@
+[20:22:11] uptime {'text': '20:22:11 up  4:27,  1 user,  load average: 12.33, 11.33, 10.64'}
+[20:22:12] receiver_up {'url': 'http://172.31.247.30:9080'}
+[20:22:13] lists {'label': 'L0-before'}
+[20:22:13] create {'machine': 'm2', 'name': 'cor113-m2', 'rc': 0}
+[20:22:13] put-secret {'machine': 'm2', 'name': 'cor113-m2', 'rc': 0, 'answer': '{"events":["daemon.started","daemon.ready","daemon.stopping"],"name":"cor113-m2","scope":"daemon","secret":"(set)","url":"http://172.31.247.30:9080/m2"}'}
+[20:22:13] lists {'label': 'L1-created'}
+[20:22:18] snapshot {'label': 'A1.after_create', 'deliveries': 0}
+[20:22:18] A2.stop_begin {'machine': 'm2'}
+[20:22:18] A2.stop_end {'machine': 'm2', 'socket_refused': True}
+[20:22:38] snapshot {'label': 'A2.while_down', 'deliveries': 0}
+[20:22:38] A2.start_begin {'machine': 'm2'}
+[20:22:39] A2.start_end {'machine': 'm2'}
+[20:22:40] A2.socket_up {'machine': 'm2', 'seconds_after_start': 1.1}
+[20:23:10] snapshot {'label': 'A2.end', 'deliveries': 3}
+[20:23:10] lists {'label': 'L2-after-m2'}
+[20:23:10] A3.stop_begin {'machine': 'm3'}
+[20:23:11] A3.stop_end {'machine': 'm3', 'socket_refused': True}
+[20:23:31] snapshot {'label': 'A3.while_down', 'deliveries': 3}
+[20:23:31] A3.start_begin {'machine': 'm3'}
+[20:23:31] A3.start_end {'machine': 'm3'}
+[20:23:32] A3.socket_up {'machine': 'm3', 'seconds_after_start': 1.1}
+[20:24:32] snapshot {'label': 'A3.end', 'deliveries': 3}
+[20:24:33] lists {'label': 'L3-after-m3'}
+[20:24:33] create {'machine': 'm3', 'name': 'cor113-m3', 'rc': 0}
+[20:24:33] put-secret {'machine': 'm3', 'name': 'cor113-m3', 'rc': 0, 'answer': '{"events":["daemon.started","daemon.ready","daemon.stopping"],"name":"cor113-m3","scope":"daemon","secret":"(set)","url":"http://172.31.247.30:9080/m3"}'}
+[20:24:33] lists {'label': 'L4-m3-created'}
+[20:24:33] B1.stop_begin {'machine': 'm3'}
+[20:24:34] B1.stop_end {'machine': 'm3', 'socket_refused': True}
+[20:24:54] snapshot {'label': 'B1.while_down', 'deliveries': 3}
+[20:24:54] B1.start_begin {'machine': 'm3'}
+[20:24:54] B1.start_end {'machine': 'm3'}
+[20:24:56] B1.socket_up {'machine': 'm3', 'seconds_after_start': 2.2}
+[20:25:26] snapshot {'label': 'B1.end', 'deliveries': 6}
+[20:25:26] B2.stop_begin {'machine': 'm2'}
+[20:25:26] B2.stop_end {'machine': 'm2', 'socket_refused': True}
+[20:25:46] snapshot {'label': 'B2.while_down', 'deliveries': 6}
+[20:25:46] B2.start_begin {'machine': 'm2'}
+[20:25:46] B2.start_end {'machine': 'm2'}
+[20:25:47] B2.socket_up {'machine': 'm2', 'seconds_after_start': 1.1}
+[20:26:18] snapshot {'label': 'B2.end', 'deliveries': 9}
+[20:26:18] lists {'label': 'L5-end'}
+[20:26:18] done {'deliveries': 9, 'uptime': '20:26:18 up  4:31,  1 user,  load average: 5.17, 9.55, 10.23'}

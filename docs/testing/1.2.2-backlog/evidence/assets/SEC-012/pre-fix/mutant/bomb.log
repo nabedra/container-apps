@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "<stdin>", line 123, in <module>
+  File "<stdin>", line 120, in main
+  File "<stdin>", line 69, in bomb
+  File "/sdk/src/nabedra_container_apps/_deployment.py", line 129, in wait_ready
+    return wait_until(self._transport, poll, interval=_POLL_SECONDS, deadline=deadline, expired=expired)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/sdk/src/nabedra_container_apps/_common.py", line 239, in wait_until
+    result = poll(budget)
+             ^^^^^^^^^^^^
+  File "/sdk/src/nabedra_container_apps/_deployment.py", line 118, in poll
+    raise errors.DeploymentError(
+nabedra_container_apps.errors.DeploymentError: deployment: deployment d-6 superseded: app was removed
+INFO {"removed": "bomb"}
