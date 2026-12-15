@@ -1,0 +1,313 @@
+== negative control 'keyerror': a copy of the package, patched (diff below) ==
+--- sdk/python/src/nabedra_container_apps/status.py	2026-12-15 15:59:56.657132514 +0100
++++ /tmp/nca-bl-pyedge010.uggRK8/src/nabedra_container_apps/status.py	2026-12-15 18:51:45.978758769 +0100
+@@ -111,7 +111,7 @@
+ 
+     def _need(self, name: str) -> Any:
+         if name not in self._data:
+-            raise self._bad(name, "is missing")
++            raise KeyError(name)  # control
+         value = self._data[name]
+         if value is None:
+             raise self._bad(name, "must not be null")
+package tree sha256 of the copy: 7f9df1f84ce1f3116064f912c57083545e4e846884ca7f88d9ec62d2cd8eea0e
+load 13.69 16.99 12.88 at start
+sdk: /tmp/nca-bl-pyedge010.uggRK8/src/nabedra_container_apps/__init__.py  python 3.14.4  recordings: /home/dev/nca123/t/docs/testing/1.2.2-backlog/evidence/assets/PYEDGE-010/recordings  (48 files)
+== ROUTES: every recorded read route, replayed unmutated and with three mutations ==
+  apps_list              M2 nested        RAISED TransportError: invalid_response: the cluster sent a malformed App (items[0]): x_new_nested: unknown field
+  app_get                M1 top           RAISED TransportError: invalid_response: the cluster sent a malformed App: x_new_top: unknown field
+  app_get                M2 nested        RAISED TransportError: invalid_response: the cluster sent a malformed App: env["DB"].x_new_nested: unknown field
+  jobs_list              M2 nested        RAISED TransportError: invalid_response: the cluster sent a malformed Job (items[0]): x_new_nested: unknown field
+  job_get                M1 top           RAISED TransportError: invalid_response: the cluster sent a malformed Job: x_new_top: unknown field
+  job_get                M2 nested        RAISED TransportError: invalid_response: the cluster sent a malformed Job: x_new_nested: unknown field
+  job_get_scheduled      M1 top           RAISED TransportError: invalid_response: the cluster sent a malformed Job: x_new_top: unknown field
+  job_get_scheduled      M2 nested        RAISED TransportError: invalid_response: the cluster sent a malformed Job: x_new_nested: unknown field
+  webhooks_list          M2 nested        RAISED TransportError: invalid_response: the cluster sent a malformed Webhook (items[0]): secret.x_new_nested: unknown fiel
+  webhook_get            M1 top           RAISED TransportError: invalid_response: the cluster sent a malformed Webhook: x_new_top: unknown field
+  webhook_get            M2 nested        RAISED TransportError: invalid_response: the cluster sent a malformed Webhook: secret.x_new_nested: unknown field
+  prices_get             M1 top           RAISED TransportError: invalid_response: the cluster sent a malformed PriceSheet: x_new_top: unknown field
+  prices_get             M2 nested        RAISED TransportError: invalid_response: the cluster sent a malformed PriceSheet: rules[0].x_new_nested: unknown field
+  recorded routes: 40 recordings on 37 route templates; 30 templates return result classes or raw JSON, 7 return declarations
+  tally: {'M1 top calls': 31, 'M1 top ok': 31, 'M2 nested calls': 31, 'M2 nested ok': 31, 'no M3 possible': 18, 'decl M1 top returned': 3, 'decl raised': 13, 'M2 nested raised': 8, 'M1 top raised': 5, 'M3 state calls': 12, 'M3 state ok': 12, 'M3e enumerated calls': 9, 'M3e enumerated ok': 9, 'raw M1 top verbatim': 1, 'raw M2 nested verbatim': 1, 'raw M3 state verbatim': 1}
+  note: a log line with stream "kernel" (not a state string) reads stream='unknown'
+  mutated calls on the 30 non-declaration templates: 86 made, 86 returned with every attribute equal (failing: 0)
+  templates that took all three mutations: 20; counted apart (M1 and M2 only: no state string and no enumerated string): 10: ['/v3/apps/{id}/logs', '/v3/apps/{id}/metrics', '/v3/cluster/metrics', '/v3/cluster/resources', '/v3/cluster/status', '/v3/machine-scale', '/v3/machines/{id}/metrics', '/v3/runs/{id}/logs', '/v3/secrets', '/v3/secrets/{name}']
+-- ROUTES: PASS (0.2 s)
+
+== SHAPE: a missing required field and a known field of the wrong type, for every result class ==
+  coverage: 22 classes with _from_wire in status.py, 25 classes in the table (status.py's, plus Deployment, Preview, Event); field counts agree for all: True
+  FAIL ClusterResources.capacity missing None: KeyError: 'capacity'
+  FAIL ClusterResources.capacity.cpu missing None: KeyError: 'cpu'
+  FAIL ClusterResources.capacity.memory missing None: KeyError: 'memory'
+  FAIL ClusterResources.capacity.disk missing None: KeyError: 'disk'
+  FAIL ClusterResources.allocatable missing None: KeyError: 'allocatable'
+  FAIL ClusterResources.allocatable.cpu missing None: KeyError: 'cpu'
+  FAIL ClusterResources.allocatable.memory missing None: KeyError: 'memory'
+  FAIL ClusterResources.allocatable.disk missing None: KeyError: 'disk'
+  FAIL ClusterResources.allocated missing None: KeyError: 'allocated'
+  FAIL ClusterResources.allocated.cpu missing None: KeyError: 'cpu'
+  FAIL ClusterResources.allocated.memory missing None: KeyError: 'memory'
+  FAIL ClusterResources.allocated.disk missing None: KeyError: 'disk'
+  FAIL ClusterResources.available missing None: KeyError: 'available'
+  FAIL ClusterResources.available.cpu missing None: KeyError: 'cpu'
+  FAIL ClusterResources.available.memory missing None: KeyError: 'memory'
+  FAIL ClusterResources.available.disk missing None: KeyError: 'disk'
+  FAIL ClusterResources.responder_reserved.cpu missing None: KeyError: 'cpu'
+  FAIL ClusterResources.responder_reserved.memory missing None: KeyError: 'memory'
+  FAIL ClusterResources.responder_reserved.disk missing None: KeyError: 'disk'
+  FAIL ClusterResources.responder_allocated.cpu missing None: KeyError: 'cpu'
+  FAIL ClusterResources.responder_allocated.memory missing None: KeyError: 'memory'
+  FAIL ClusterResources.responder_allocated.disk missing None: KeyError: 'disk'
+  FAIL ClusterStatus.id missing None: KeyError: 'id'
+  FAIL ClusterStatus.name missing None: KeyError: 'name'
+  FAIL ClusterStatus.revision missing None: KeyError: 'revision'
+  FAIL ClusterStatus.voter_ids missing None: KeyError: 'voter_ids'
+  FAIL ClusterStatus.quorum_available missing None: KeyError: 'quorum_available'
+  FAIL ClusterStatus.machine_count missing None: KeyError: 'machine_count'
+  FAIL ClusterStatus.app_count missing None: KeyError: 'app_count'
+  FAIL ClusterStatus.pod_count missing None: KeyError: 'pod_count'
+  FAIL Metrics.timestamp missing None: KeyError: 'timestamp'
+  FAIL Metrics.custom missing None: KeyError: 'custom'
+  FAIL Log.message missing None: KeyError: 'message'
+  FAIL CheckResult.ok missing None: KeyError: 'ok'
+  FAIL AppStatus.app_id missing None: KeyError: 'app_id'
+  FAIL AppStatus.revision missing None: KeyError: 'revision'
+  FAIL AppStatus.generation missing None: KeyError: 'generation'
+  FAIL AppStatus.desired_pods missing None: KeyError: 'desired_pods'
+  FAIL AppStatus.ready_pods missing None: KeyError: 'ready_pods'
+  FAIL AppStatus.running_pods missing None: KeyError: 'running_pods'
+  FAIL AppStatus.pending_pods missing None: KeyError: 'pending_pods'
+  FAIL AppStatus.stopped missing None: KeyError: 'stopped'
+  FAIL AppStatus.state missing None: KeyError: 'state'
+  FAIL Source.kind missing None: KeyError: 'kind'
+  FAIL Source.id missing None: KeyError: 'id'
+  FAIL Source.protocol missing None: KeyError: 'protocol'
+  FAIL Pod.id missing None: KeyError: 'id'
+  FAIL Pod.reserved_cpu missing None: KeyError: 'reserved_cpu'
+  FAIL Pod.max_cpu missing None: KeyError: 'max_cpu'
+  FAIL Pod.reserved_memory missing None: KeyError: 'reserved_memory'
+  FAIL Pod.max_memory missing None: KeyError: 'max_memory'
+  FAIL Pod.generation missing None: KeyError: 'generation'
+  FAIL Pod.image missing None: KeyError: 'image'
+  FAIL Pod.state missing None: KeyError: 'state'
+  FAIL Pod.ready missing None: KeyError: 'ready'
+  FAIL Pod.addresses missing None: KeyError: 'addresses'
+  FAIL Pod.created_at missing None: KeyError: 'created_at'
+  FAIL Machine.id missing None: KeyError: 'id'
+  FAIL Machine.address missing None: KeyError: 'address'
+  FAIL Machine.role missing None: KeyError: 'role'
+  FAIL Machine.ingress missing None: KeyError: 'ingress'
+  FAIL Machine.labels missing None: KeyError: 'labels'
+  FAIL Machine.architecture missing None: KeyError: 'architecture'
+  FAIL Machine.daemon_version missing None: KeyError: 'daemon_version'
+  FAIL Machine.state missing None: KeyError: 'state'
+  FAIL Machine.resources missing None: KeyError: 'resources'
+  FAIL Machine.resources.capacity missing None: KeyError: 'capacity'
+  FAIL Machine.resources.capacity.cpu missing None: KeyError: 'cpu'
+  FAIL Machine.resources.capacity.memory missing None: KeyError: 'memory'
+  FAIL Machine.resources.capacity.disk missing None: KeyError: 'disk'
+  FAIL Machine.resources.allocatable missing None: KeyError: 'allocatable'
+  FAIL Machine.resources.allocatable.cpu missing None: KeyError: 'cpu'
+  FAIL Machine.resources.allocatable.memory missing None: KeyError: 'memory'
+  FAIL Machine.resources.allocatable.disk missing None: KeyError: 'disk'
+  FAIL Machine.resources.allocated missing None: KeyError: 'allocated'
+  FAIL Machine.resources.allocated.cpu missing None: KeyError: 'cpu'
+  FAIL Machine.resources.allocated.memory missing None: KeyError: 'memory'
+  FAIL Machine.resources.allocated.disk missing None: KeyError: 'disk'
+  FAIL Machine.resources.available missing None: KeyError: 'available'
+  FAIL Machine.resources.available.cpu missing None: KeyError: 'cpu'
+  FAIL Machine.resources.available.memory missing None: KeyError: 'memory'
+  FAIL Machine.resources.available.disk missing None: KeyError: 'disk'
+  FAIL Machine.resources.responder_reserved.cpu missing None: KeyError: 'cpu'
+  FAIL Machine.resources.responder_reserved.memory missing None: KeyError: 'memory'
+  FAIL Machine.resources.responder_reserved.disk missing None: KeyError: 'disk'
+  FAIL Machine.resources.responder_allocated.cpu missing None: KeyError: 'cpu'
+  FAIL Machine.resources.responder_allocated.memory missing None: KeyError: 'memory'
+  FAIL Machine.resources.responder_allocated.disk missing None: KeyError: 'disk'
+  FAIL VolumeStatus.volume_id missing None: KeyError: 'volume_id'
+  FAIL VolumeStatus.app_id missing None: KeyError: 'app_id'
+  FAIL VolumeStatus.name missing None: KeyError: 'name'
+  FAIL VolumeStatus.backing missing None: KeyError: 'backing'
+  FAIL VolumeStatus.state missing None: KeyError: 'state'
+  FAIL UsageRow.group missing None: KeyError: 'group'
+  FAIL UsageRow.pod_ms missing None: KeyError: 'pod_ms'
+  FAIL UsageRow.cpu_reserved_core_ms missing None: KeyError: 'cpu_reserved_core_ms'
+  FAIL UsageRow.cpu_used_core_ms missing None: KeyError: 'cpu_used_core_ms'
+  FAIL UsageRow.cpu_burst_core_ms missing None: KeyError: 'cpu_burst_core_ms'
+  FAIL UsageRow.memory_reserved_mib_ms missing None: KeyError: 'memory_reserved_mib_ms'
+  FAIL UsageRow.memory_used_mib_ms missing None: KeyError: 'memory_used_mib_ms'
+  FAIL UsageRow.memory_burst_mib_ms missing None: KeyError: 'memory_burst_mib_ms'
+  FAIL UsageRow.disk_mib_ms missing None: KeyError: 'disk_mib_ms'
+  FAIL UsageRow.complete missing None: KeyError: 'complete'
+  FAIL CostRow.group missing None: KeyError: 'group'
+  FAIL CostRow.currency missing None: KeyError: 'currency'
+  FAIL CostRow.cpu missing None: KeyError: 'cpu'
+  FAIL CostRow.memory missing None: KeyError: 'memory'
+  FAIL CostRow.disk missing None: KeyError: 'disk'
+  FAIL CostRow.total missing None: KeyError: 'total'
+  FAIL CostRow.complete missing None: KeyError: 'complete'
+  FAIL JobRun.id missing None: KeyError: 'id'
+  FAIL JobRun.job_id missing None: KeyError: 'job_id'
+  FAIL JobRun.trigger missing None: KeyError: 'trigger'
+  FAIL JobRun.attempts wrong [1]: returned: returned
+  FAIL JobRun.attempts wrong ['x']: returned: returned
+  FAIL JobRun.revision missing None: KeyError: 'revision'
+  FAIL JobRun.attempt missing None: KeyError: 'attempt'
+  FAIL JobRun.state missing None: KeyError: 'state'
+  FAIL JobRun.created_at missing None: KeyError: 'created_at'
+  FAIL JobRun.usage.group missing None: KeyError: 'group'
+  FAIL JobRun.usage.pod_ms missing None: KeyError: 'pod_ms'
+  FAIL JobRun.usage.cpu_reserved_core_ms missing None: KeyError: 'cpu_reserved_core_ms'
+  FAIL JobRun.usage.cpu_used_core_ms missing None: KeyError: 'cpu_used_core_ms'
+  FAIL JobRun.usage.cpu_burst_core_ms missing None: KeyError: 'cpu_burst_core_ms'
+  FAIL JobRun.usage.memory_reserved_mib_ms missing None: KeyError: 'memory_reserved_mib_ms'
+  FAIL JobRun.usage.memory_used_mib_ms missing None: KeyError: 'memory_used_mib_ms'
+  FAIL JobRun.usage.memory_burst_mib_ms missing None: KeyError: 'memory_burst_mib_ms'
+  FAIL JobRun.usage.disk_mib_ms missing None: KeyError: 'disk_mib_ms'
+  FAIL JobRun.usage.complete missing None: KeyError: 'complete'
+  Delivery: keys the daemon sends that the SDK does not read (unknown to it today): ['pod_id']
+  FAIL Delivery.id missing None: KeyError: 'id'
+  FAIL Delivery.event_id missing None: KeyError: 'event_id'
+  FAIL Delivery.attempts missing None: KeyError: 'attempts'
+  FAIL Delivery.state missing None: KeyError: 'state'
+  FAIL SecretInfo.name missing None: KeyError: 'name'
+  FAIL SecretInfo.version missing None: KeyError: 'version'
+  FAIL SecretInfo.updated_at missing None: KeyError: 'updated_at'
+  FAIL MachineScaleStatus.min missing None: KeyError: 'min'
+  FAIL MachineScaleStatus.max missing None: KeyError: 'max'
+  FAIL MachineScaleStatus.workers missing None: KeyError: 'workers'
+  FAIL MachineScaleStatus.joining missing None: KeyError: 'joining'
+  FAIL Certificate.id missing None: KeyError: 'id'
+  FAIL Certificate.domains missing None: KeyError: 'domains'
+  FAIL Certificate.issuer missing None: KeyError: 'issuer'
+  FAIL Certificate.key_type missing None: KeyError: 'key_type'
+  FAIL Certificate.not_before missing None: KeyError: 'not_before'
+  FAIL Certificate.expires_at missing None: KeyError: 'expires_at'
+  FAIL Certificate.created_at missing None: KeyError: 'created_at'
+  FAIL Token.id missing None: KeyError: 'id'
+  FAIL Token.scope missing None: KeyError: 'scope'
+  FAIL Revision.id missing None: KeyError: 'id'
+  FAIL Revision.kind missing None: KeyError: 'kind'
+  FAIL Revision.resource_id missing None: KeyError: 'resource_id'
+  FAIL Revision.created_at missing None: KeyError: 'created_at'
+  FAIL Revision.spec missing None: KeyError: 'spec'
+  FAIL Revision.resolved_images missing None: KeyError: 'resolved_images'
+  FAIL Change.action missing None: KeyError: 'action'
+  FAIL Change.kind missing None: KeyError: 'kind'
+  FAIL Change.resource_id missing None: KeyError: 'resource_id'
+  FAIL Change.diff missing None: KeyError: 'diff'
+  FAIL Change.requires_rollout missing None: KeyError: 'requires_rollout'
+  FAIL DeploymentStatus.deployment_id missing None: KeyError: 'deployment_id'
+  FAIL DeploymentStatus.revision missing None: KeyError: 'revision'
+  FAIL DeploymentStatus.state missing None: KeyError: 'state'
+  FAIL DeploymentStatus.apps missing None: KeyError: 'apps'
+  FAIL DeploymentStatus.apps.0.app_id missing None: KeyError: 'app_id'
+  FAIL DeploymentStatus.apps.0.revision missing None: KeyError: 'revision'
+  FAIL DeploymentStatus.apps.0.generation missing None: KeyError: 'generation'
+  FAIL DeploymentStatus.apps.0.desired_pods missing None: KeyError: 'desired_pods'
+  FAIL DeploymentStatus.apps.0.ready_pods missing None: KeyError: 'ready_pods'
+  FAIL DeploymentStatus.apps.0.running_pods missing None: KeyError: 'running_pods'
+  FAIL DeploymentStatus.apps.0.pending_pods missing None: KeyError: 'pending_pods'
+  FAIL DeploymentStatus.apps.0.stopped missing None: KeyError: 'stopped'
+  FAIL DeploymentStatus.apps.0.state missing None: KeyError: 'state'
+  FAIL Deployment.id missing None: KeyError: 'id'
+  FAIL Deployment.kind missing None: KeyError: 'kind'
+  FAIL Deployment.resource_id missing None: KeyError: 'resource_id'
+  FAIL Deployment.revision missing None: KeyError: 'revision'
+  FAIL Deployment.action missing None: KeyError: 'action'
+  FAIL Deployment.changes missing None: KeyError: 'changes'
+  FAIL Deployment.changes.0.action missing None: KeyError: 'action'
+  FAIL Deployment.changes.0.kind missing None: KeyError: 'kind'
+  FAIL Deployment.changes.0.resource_id missing None: KeyError: 'resource_id'
+  FAIL Deployment.changes.0.diff missing None: KeyError: 'diff'
+  FAIL Deployment.changes.0.requires_rollout missing None: KeyError: 'requires_rollout'
+  FAIL Preview.changes missing None: KeyError: 'changes'
+  FAIL Preview.changes.0.action missing None: KeyError: 'action'
+  FAIL Preview.changes.0.kind missing None: KeyError: 'kind'
+  FAIL Preview.changes.0.resource_id missing None: KeyError: 'resource_id'
+  FAIL Preview.changes.0.diff missing None: KeyError: 'diff'
+  FAIL Preview.changes.0.requires_rollout missing None: KeyError: 'requires_rollout'
+  FAIL Preview.resolved_images missing None: KeyError: 'resolved_images'
+  FAIL Preview.review_token missing None: KeyError: 'review_token'
+  FAIL Event.id missing None: CursorExpiredError: cursor_expired: end (request req_script_cursor_expired)
+  TransportError.path names the field in 1544 of 1546 such errors
+  24 result classes, 274 fields (nested included), 1813 calls (268 with a field missing, 1545 with a wrong type or null): outcomes {'KeyError': 190, 'TransportError': 1546, 'returned': 76, 'CursorExpiredError': 1}; failing 193
+    ClusterResources      24 fields  154 calls  {'KeyError': 22, 'TransportError': 130, 'returned': 2}
+    ClusterStatus          9 fields   64 calls  {'KeyError': 8, 'TransportError': 55, 'returned': 1}
+    Metrics                4 fields   24 calls  {'KeyError': 2, 'TransportError': 20, 'returned': 2}
+    Log                    8 fields   46 calls  {'returned': 4, 'TransportError': 41, 'KeyError': 1}
+    CheckResult            2 fields   14 calls  {'KeyError': 1, 'TransportError': 12, 'returned': 1}
+    AppStatus             14 fields   94 calls  {'KeyError': 9, 'TransportError': 80, 'returned': 5}
+    Source                 3 fields   21 calls  {'KeyError': 3, 'TransportError': 18}
+    Pod                   19 fields  124 calls  {'KeyError': 11, 'TransportError': 105, 'returned': 8}
+    Machine               40 fields  260 calls  {'KeyError': 31, 'TransportError': 220, 'returned': 9}
+    VolumeStatus          14 fields   88 calls  {'KeyError': 5, 'TransportError': 74, 'returned': 9}
+    UsageRow              11 fields   77 calls  {'returned': 1, 'TransportError': 66, 'KeyError': 10}
+    CostRow                8 fields   52 calls  {'returned': 1, 'TransportError': 44, 'KeyError': 7}
+    JobRun                29 fields  191 calls  {'KeyError': 17, 'TransportError': 160, 'returned': 14}
+    Delivery               6 fields   40 calls  {'KeyError': 4, 'TransportError': 34, 'returned': 2}
+    SecretInfo             3 fields   21 calls  {'KeyError': 3, 'TransportError': 18}
+    MachineScaleStatus     5 fields   34 calls  {'KeyError': 4, 'TransportError': 29, 'returned': 1}
+    Certificate            8 fields   57 calls  {'KeyError': 7, 'TransportError': 49, 'returned': 1}
+    Token                  7 fields   44 calls  {'KeyError': 2, 'TransportError': 38, 'returned': 4}
+    Revision               6 fields   42 calls  {'KeyError': 6, 'TransportError': 36}
+    Change                 5 fields   35 calls  {'KeyError': 5, 'TransportError': 30}
+    DeploymentStatus      19 fields  129 calls  {'KeyError': 13, 'TransportError': 110, 'returned': 6}
+    Deployment            12 fields   84 calls  {'KeyError': 11, 'TransportError': 72, 'returned': 1}
+    Preview                8 fields   57 calls  {'KeyError': 8, 'TransportError': 49}
+    Event                 10 fields   61 calls  {'CursorExpiredError': 1, 'TransportError': 56, 'returned': 4}
+  a revision given as a string ("7"):
+    ClusterStatus.revision = "7" -> TransportError
+    AppStatus.revision = "7" -> TransportError
+    JobRun.revision = "7" -> TransportError
+    Revision.id = "7" -> TransportError
+    DeploymentStatus.revision = "7" -> TransportError
+    DeploymentStatus.apps.0.revision = "7" -> TransportError
+    Deployment.revision = "7" -> TransportError
+    Event.id = "7" -> TransportError
+  writes that are never repeated (a malformed result may not be retried, so the SDK says the outcome is unknown):
+    revision "7": jobs.run -> JobRun: UnknownOutcomeError
+    revision "7": apps.restart -> Deployment: UnknownOutcomeError
+    revision "7": apps.rollback -> Deployment: UnknownOutcomeError
+-- SHAPE: FAIL (1.3 s)
+
+== DECL: declarations that reads return (App, Job, Webhook, PriceSheet) ==
+  unknown field in a declaration the server returned: refused 15 times ({'app_get': 4, 'apps_list': 1, 'job_get': 1, 'job_get_scheduled': 1, 'jobs_list': 1, 'webhook_get': 2, 'webhooks_list': 2, 'prices_get': 3}), tally {'TransportError': 15, 'missing: returned': 101, 'wrong: TransportError': 122, 'missing: TransportError': 21}
+    app_get: unknown field at (top level): TransportError
+    app_get: unknown field at env.DB: TransportError
+    app_get: unknown field at routes.0: TransportError
+    app_get: unknown field at volumes./data: TransportError
+    apps_list: unknown field at (top level): TransportError
+    job_get: unknown field at (top level): TransportError
+    job_get_scheduled: unknown field at (top level): TransportError
+    jobs_list: unknown field at (top level): TransportError
+    webhook_get: unknown field at (top level): TransportError
+    webhook_get: unknown field at secret: TransportError
+    webhooks_list: unknown field at (top level): TransportError
+    webhooks_list: unknown field at secret: TransportError
+-- DECL: FAIL (0.3 s)
+
+== MAPS: user-data maps. An added key is data and must come back ==
+  Machine.labels                 added key 'new-label': came back
+  Metrics.custom (cluster)       added key 'queue_depth': came back
+  UsageRow.group                 added key 'label:team': came back
+  CostRow.group                  added key 'label:team': came back
+  Revision.resolved_images       added key 'other:tag': came back
+  Revision.spec                  added key 'added-in-spec': came back
+  JobRun.attempts[0]             added key 'added_in_attempt': came back
+  Event.data                     added key 'new_data_key': came back
+  App.labels                     added key 'new-label': came back
+  App.env                        added key 'NEW_ENV': came back
+  App.files                      added key '/etc/new': came back
+  App.requires                   added key 'new-req': came back
+  App.volumes (by path)          added key '/new': came back
+  Job.labels                     added key 'new-label': came back
+  Job.env                        added key 'NEW_ENV': came back
+  PriceSheet.rules[0].match      added key 'new-label': came back
+  Preview.resolved_images        added key 'app/new': came back
+  Change.diff                    added key 'new.path': came back
+-- MAPS: PASS (0.1 s)
+
+the scripted endpoint logged 2383 requests (1 of them the /v3/info handshake)
+sections: ROUTES PASS, SHAPE FAIL, DECL FAIL, MAPS PASS
+exit code 2

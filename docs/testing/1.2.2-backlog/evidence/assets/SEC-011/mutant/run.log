@@ -1,0 +1,32 @@
+commit e6983b648df7d1916bff26309aa98219e332da06; mode mutant; binary /home/dev/nca123/rel/mut-SEC-011 sha256 cfbb2f1248bff9b74db312f80e04f22cb54350ea5ebe1fe770eb8a8dcc50d72f
+docker 29.1.3; Python 3.13.18;  18:45:34 up  2:50,  1 user,  load average: 13.24, 13.15, 8.91
+nca 1.2.2
+machine docker 26.1.5+dfsg1
+18:46:37 up  2:51,  1 user,  load average: 48.16, 22.98, 12.53
+== reject
+FAIL app with `privileged`: 200 None path=None message=None; revision 0 -> 1; GET 200; same document without the field, dry run: 200
+ok     app without `privileged` is accepted as a dry run (200), so the field is what is refused
+FAIL app with `host_network`: 200 None path=None message=None; revision 1 -> 2; GET 200; same document without the field, dry run: 200
+ok     app without `host_network` is accepted as a dry run (200), so the field is what is refused
+FAIL app with `host_pid`: 200 None path=None message=None; revision 2 -> 3; GET 200; same document without the field, dry run: 200
+ok     app without `host_pid` is accepted as a dry run (200), so the field is what is refused
+FAIL app with `cap_add`: 200 None path=None message=None; revision 3 -> 4; GET 200; same document without the field, dry run: 200
+ok     app without `cap_add` is accepted as a dry run (200), so the field is what is refused
+FAIL app with `devices`: 200 None path=None message=None; revision 4 -> 5; GET 200; same document without the field, dry run: 200
+ok     app without `devices` is accepted as a dry run (200), so the field is what is refused
+FAIL app with `binds`: 200 None path=None message=None; revision 5 -> 6; GET 200; same document without the field, dry run: 200
+ok     app without `binds` is accepted as a dry run (200), so the field is what is refused
+FAIL job with `privileged`: 200 None path=None message=None; revision 6 -> 7; GET 200; same document without the field, dry run: 200
+ok     job without `privileged` is accepted as a dry run (200), so the field is what is refused
+FAIL job with `host_network`: 200 None path=None message=None; revision 7 -> 8; GET 200; same document without the field, dry run: 200
+ok     job without `host_network` is accepted as a dry run (200), so the field is what is refused
+FAIL job with `host_pid`: 200 None path=None message=None; revision 8 -> 9; GET 200; same document without the field, dry run: 200
+ok     job without `host_pid` is accepted as a dry run (200), so the field is what is refused
+FAIL job with `cap_add`: 200 None path=None message=None; revision 9 -> 10; GET 200; same document without the field, dry run: 200
+ok     job without `cap_add` is accepted as a dry run (200), so the field is what is refused
+FAIL job with `devices`: 200 None path=None message=None; revision 10 -> 11; GET 200; same document without the field, dry run: 200
+ok     job without `devices` is accepted as a dry run (200), so the field is what is refused
+FAIL job with `binds`: 200 None path=None message=None; revision 11 -> 12; GET 200; same document without the field, dry run: 200
+ok     job without `binds` is accepted as a dry run (200), so the field is what is refused
+12 failing lines
+exit 1

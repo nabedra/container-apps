@@ -1,0 +1,96 @@
+commit e6983b648df7d1916bff26309aa98219e332da06; mode product; binary /home/dev/nca123/rel/nca-a725db55 sha256 e15c395479d302225695bd41b891a9a8bcac1b290eecea289d802db843a584c7
+docker 29.1.3; Python 3.13.18;  18:41:59 up  2:46,  1 user,  load average: 12.44, 12.17, 7.59
+nca 1.2.2
+machine docker 26.1.5+dfsg1
+18:43:16 up  2:48,  1 user,  load average: 10.94, 11.72, 7.78
+== deploy
+NOTE manual run of `quick`: 201 {"attempt": 1, "attempts": [{"attempt": 1, "created_at": 1797356596884, "exit_code": null, "finished_at": null, "machine_id": null, "message": null, "pending_ms
+NOTE volume responder job (infrastructure=true, on volume.*): 200 accepted
+NOTE app with a persistent volume (waits for the responder): 200 accepted
+NOTE crashing app (leaves stopped containers): 200
+ok   app pods ready: 6 (files:0:48, veph:0:48, vloc:0:48, web1:0:48, web1:1:48, web2:0:74)
+ok   a cron run (Job schedule) is running: r-d416b763fe9a432e
+ok   a handler run (Job on) is running: r-c22485409e8fddd9
+NOTE runs running: vresp:hr-46bdcf89a38c9909, handler:r-c22485409e8fddd9, cronjob:r-d416b763fe9a432e
+== inspect
+NOTE containers on 4 machines: 14; nca-labelled or nca-named: 14; others: 0 (none)
+NOTE   app exited: 1
+NOTE   app running: 6
+NOTE   proxy running: 4
+NOTE   run running: 3
+NOTE   m1 nca-crash-main-0-g1 [app, exited] priv=False net=nca['nca'] pid='' ipc='private' uts='' capadd=None capdrop=None dev=None devreq=None secopt=None mounts=[]
+NOTE   m1 nca-_crons-vresp.hr-46bdcf89a38c9909-1-g1 [run, running] priv=False net=nca['nca'] pid='' ipc='private' uts='' capadd=None capdrop=None dev=None devreq=None secopt=None mounts=[]
+NOTE   m1 nca-web1-main-0-g1 [app, running] priv=False net=nca['nca'] pid='' ipc='private' uts='' capadd=None capdrop=None dev=None devreq=None secopt=None mounts=[]
+NOTE   m1 nca-vloc-main-0-g1 [app, running] priv=False net=nca['nca'] pid='' ipc='private' uts='' capadd=None capdrop=None dev=None devreq=None secopt=None mounts=[('bind', '/var/lib/nca/volumes/vloc/data/main/0.v-1d909ca771b6a711', '/data')]
+NOTE   m1 nca-files-main-0-g1 [app, running] priv=False net=nca['nca'] pid='' ipc='private' uts='' capadd=None capdrop=None dev=None devreq=None secopt=None mounts=[('bind', '/dev/shm/nca-workload-files/5a7372213737436d97c9380a90c4ceda/0', '/etc/sec011/conf.txt'), ('bind', '/dev/shm/nca-workload-files/5a7372213737436d97c9380a90c4ceda/1', '/etc/sec011/second.txt')]
+NOTE   m1 nca-veph-main-0-g1 [app, running] priv=False net=nca['nca'] pid='' ipc='private' uts='' capadd=None capdrop=None dev=None devreq=None secopt=None mounts=[('bind', '/var/lib/nca/volumes/_ephemeral/veph/main-0.1.48/scratch', '/scratch')]
+NOTE   m1 nca-caddy [proxy, running] priv=False net=host['host'] pid='' ipc='private' uts='' capadd=None capdrop=None dev=None devreq=None secopt=None mounts=[('bind', '/var/lib/nca/caddy/data', '/data'), ('bind', '/var/lib/nca/caddy/config', '/config'), ('bind', '/var/lib/nca/caddy/certs', '/certs')]
+NOTE   m1 nca-caddy-dns [proxy, running] priv=False net=host['host'] pid='' ipc='private' uts='' capadd=None capdrop=None dev=None devreq=None secopt=None mounts=[('bind', '/var/lib/nca/caddy/upstreams', '/etc/nca-upstreams')]
+NOTE   m2 nca-web2-main-0-g2 [app, running] priv=False net=nca['nca'] pid='' ipc='private' uts='' capadd=None capdrop=None dev=None devreq=None secopt=None mounts=[]
+NOTE   m2 nca-web1-main-1-g1 [app, running] priv=False net=nca['nca'] pid='' ipc='private' uts='' capadd=None capdrop=None dev=None devreq=None secopt=None mounts=[]
+NOTE   m2 nca-caddy [proxy, running] priv=False net=host['host'] pid='' ipc='private' uts='' capadd=None capdrop=None dev=None devreq=None secopt=None mounts=[('bind', '/var/lib/nca/caddy/data', '/data'), ('bind', '/var/lib/nca/caddy/config', '/config'), ('bind', '/var/lib/nca/caddy/certs', '/certs')]
+NOTE   m2 nca-caddy-dns [proxy, running] priv=False net=host['host'] pid='' ipc='private' uts='' capadd=None capdrop=None dev=None devreq=None secopt=None mounts=[('bind', '/var/lib/nca/caddy/upstreams', '/etc/nca-upstreams')]
+NOTE   m3 nca-_crons-cronjob.r-d416b763fe9a432e-1-g1 [run, running] priv=False net=nca['nca'] pid='' ipc='private' uts='' capadd=None capdrop=None dev=None devreq=None secopt=None mounts=[]
+NOTE   m4 nca-_crons-handler.r-c22485409e8fddd9-1-g1 [run, running] priv=False net=nca['nca'] pid='' ipc='private' uts='' capadd=None capdrop=None dev=None devreq=None secopt=None mounts=[]
+ok   14 nca containers inspected, 1 not running (exited, running)
+ok   pod containers (app pods, cron and handler runs, other runs): Privileged false in 10 of 10
+ok   pod containers (app pods, cron and handler runs, other runs): network `nca` only in 10 of 10
+ok   pod containers (app pods, cron and handler runs, other runs): PidMode empty in 10 of 10
+ok   pod containers (app pods, cron and handler runs, other runs): IpcMode is ['private'] (Docker's own default; not host, shareable or container:)
+ok   pod containers (app pods, cron and handler runs, other runs): UTSMode empty in 10 of 10
+ok   pod containers (app pods, cron and handler runs, other runs): no CapAdd and no CapDrop in 10 of 10
+ok   pod containers (app pods, cron and handler runs, other runs): no Devices and no DeviceRequests in 10 of 10
+ok   pod containers (app pods, cron and handler runs, other runs): no SecurityOpt and no VolumesFrom in 10 of 10
+ok   pod containers (app pods, cron and handler runs, other runs): no mount source at a runtime socket, /run/nca, or /var/lib/nca outside /var/lib/nca/volumes: 4 bind sources, 0 violations
+ok   every nca container, ingress proxy and its DNS included: Privileged false in 14 of 14
+FAIL every nca container, ingress proxy and its DNS included: network `nca` only in 10 of 14; m1 nca-caddy on host['host']; m1 nca-caddy-dns on host['host']; m2 nca-caddy on host['host']; m2 nca-caddy-dns on host['host']
+ok   every nca container, ingress proxy and its DNS included: PidMode empty in 14 of 14
+ok   every nca container, ingress proxy and its DNS included: IpcMode is ['private'] (Docker's own default; not host, shareable or container:)
+ok   every nca container, ingress proxy and its DNS included: UTSMode empty in 14 of 14
+ok   every nca container, ingress proxy and its DNS included: no CapAdd and no CapDrop in 14 of 14
+ok   every nca container, ingress proxy and its DNS included: no Devices and no DeviceRequests in 14 of 14
+ok   every nca container, ingress proxy and its DNS included: no SecurityOpt and no VolumesFrom in 14 of 14
+FAIL every nca container, ingress proxy and its DNS included: no mount source at a runtime socket, /run/nca, or /var/lib/nca outside /var/lib/nca/volumes: 12 bind sources, 8 violations; m1 nca-caddy mounts /var/lib/nca/caddy/certs (/var/lib/nca outside volumes); m1 nca-caddy mounts /var/lib/nca/caddy/config (/var/lib/nca outside volumes); m1 nca-caddy mounts /var/lib/nca/caddy/data (/var/lib/nca outside volumes); m1 nca-caddy-dns mounts /var/lib/nca/caddy/upstreams (/var/lib/nca outside volumes); m2 nca-caddy mounts /var/lib/nca/caddy/certs (/var/lib/nca outside volumes); m2 nca-caddy mounts /var/lib/nca/caddy/config (/var/lib/nca outside volumes); m2 nca-caddy mounts /var/lib/nca/caddy/data (/var/lib/nca outside volumes); m2 nca-caddy-dns mounts /var/lib/nca/caddy/upstreams (/var/lib/nca outside volumes)
+FAIL pod containers: every host path mounted is a directory of the container's own volume: 4 sources; nca-files-main-0-g1 mounts /dev/shm/nca-workload-files/5a7372213737436d97c9380a90c4ceda/0; nca-files-main-0-g1 mounts /dev/shm/nca-workload-files/5a7372213737436d97c9380a90c4ceda/1
+NOTE nca containers on the host network: ['nca-caddy', 'nca-caddy', 'nca-caddy-dns', 'nca-caddy-dns']
+FAIL the ingress proxy is the only nca container on the host network: nca-caddy, nca-caddy, nca-caddy-dns, nca-caddy-dns
+ok   own PID, IPC, UTS, network and mount namespaces (differ from the machine's) in 9 of 9 running pod containers
+NOTE plain docker run on m1: CapInh: 0000000000000000 CapPrm: 00000000a80425fb CapEff: 00000000a80425fb CapBnd: 00000000a80425fb CapAmb: 0000000000000000
+NOTE plain docker run on m2: CapInh: 0000000000000000 CapPrm: 00000000a80425fb CapEff: 00000000a80425fb CapBnd: 00000000a80425fb CapAmb: 0000000000000000
+NOTE plain docker run on m3: CapInh: 0000000000000000 CapPrm: 00000000a80425fb CapEff: 00000000a80425fb CapBnd: 00000000a80425fb CapAmb: 0000000000000000
+NOTE plain docker run on m4: CapInh: 0000000000000000 CapPrm: 00000000a80425fb CapEff: 00000000a80425fb CapBnd: 00000000a80425fb CapAmb: 0000000000000000
+ok   a command could be run inside each of the 9 running pod containers
+ok   inside 9 running pod containers: no docker.sock, containerd.sock, /run/nca or /var/lib/nca (own volume directories apart); no unix socket on the root filesystem; no such path in /proc/self/mountinfo
+ok   `nsenter -t 1 -m true` fails in 9 of 9 pod containers: ["setns(): can't reassociate to namespace 'mnt': Operation not permitted"]
+ok   capability sets (CapInh, CapPrm, CapEff, CapBnd, CapAmb) of 9 pod containers equal those of a plain `docker run` of the same image on the same machine: m1 CapEff 00000000a80425fb; m2 CapEff 00000000a80425fb; m3 CapEff 00000000a80425fb; m4 CapEff 00000000a80425fb
+NOTE processes visible in /proc inside each pod container: nca-_crons-vresp.hr-46bdcf89a38c9909-1-g1=5, nca-web1-main-0-g1=5, nca-vloc-main-0-g1=5, nca-files-main-0-g1=5, nca-veph-main-0-g1=5, nca-web2-main-0-g2=5, nca-web1-main-1-g1=5, nca-_crons-cronjob.r-d416b763fe9a432e-1-g1=5, nca-_crons-handler.r-c22485409e8fddd9-1-g1=5
+ok   every pod container sees at most 5 processes (its own PID namespace)
+ok   contrast: the same nsenter in `docker run --privileged` on m1 succeeds (EXIT:0)
+NOTE app `files`: files reach the container ('hello from files\n1'); its mounts: [('bind', '/dev/shm/nca-workload-files/5a7372213737436d97c9380a90c4ceda/0', '/etc/sec011/conf.txt'), ('bind', '/dev/shm/nca-workload-files/5a7372213737436d97c9380a90c4ceda/1', '/etc/sec011/second.txt')]
+== reject
+ok   app with `privileged`: 400 invalid path='resources[0].privileged' message='resources[0].privileged: unknown field'; revision 6 -> 6; GET 404; same document without the field, dry run: 200
+ok     app without `privileged` is accepted as a dry run (200), so the field is what is refused
+ok   app with `host_network`: 400 invalid path='resources[0].host_network' message='resources[0].host_network: unknown field'; revision 6 -> 6; GET 404; same document without the field, dry run: 200
+ok     app without `host_network` is accepted as a dry run (200), so the field is what is refused
+ok   app with `host_pid`: 400 invalid path='resources[0].host_pid' message='resources[0].host_pid: unknown field'; revision 6 -> 6; GET 404; same document without the field, dry run: 200
+ok     app without `host_pid` is accepted as a dry run (200), so the field is what is refused
+ok   app with `cap_add`: 400 invalid path='resources[0].cap_add' message='resources[0].cap_add: unknown field'; revision 6 -> 6; GET 404; same document without the field, dry run: 200
+ok     app without `cap_add` is accepted as a dry run (200), so the field is what is refused
+ok   app with `devices`: 400 invalid path='resources[0].devices' message='resources[0].devices: unknown field'; revision 6 -> 6; GET 404; same document without the field, dry run: 200
+ok     app without `devices` is accepted as a dry run (200), so the field is what is refused
+ok   app with `binds`: 400 invalid path='resources[0].binds' message='resources[0].binds: unknown field'; revision 6 -> 6; GET 404; same document without the field, dry run: 200
+ok     app without `binds` is accepted as a dry run (200), so the field is what is refused
+ok   job with `privileged`: 400 invalid path='resources[0].privileged' message='resources[0].privileged: unknown field'; revision 6 -> 6; GET 404; same document without the field, dry run: 200
+ok     job without `privileged` is accepted as a dry run (200), so the field is what is refused
+ok   job with `host_network`: 400 invalid path='resources[0].host_network' message='resources[0].host_network: unknown field'; revision 6 -> 6; GET 404; same document without the field, dry run: 200
+ok     job without `host_network` is accepted as a dry run (200), so the field is what is refused
+ok   job with `host_pid`: 400 invalid path='resources[0].host_pid' message='resources[0].host_pid: unknown field'; revision 6 -> 6; GET 404; same document without the field, dry run: 200
+ok     job without `host_pid` is accepted as a dry run (200), so the field is what is refused
+ok   job with `cap_add`: 400 invalid path='resources[0].cap_add' message='resources[0].cap_add: unknown field'; revision 6 -> 6; GET 404; same document without the field, dry run: 200
+ok     job without `cap_add` is accepted as a dry run (200), so the field is what is refused
+ok   job with `devices`: 400 invalid path='resources[0].devices' message='resources[0].devices: unknown field'; revision 6 -> 6; GET 404; same document without the field, dry run: 200
+ok     job without `devices` is accepted as a dry run (200), so the field is what is refused
+ok   job with `binds`: 400 invalid path='resources[0].binds' message='resources[0].binds: unknown field'; revision 6 -> 6; GET 404; same document without the field, dry run: 200
+ok     job without `binds` is accepted as a dry run (200), so the field is what is refused
+4 failing lines
+exit 1
