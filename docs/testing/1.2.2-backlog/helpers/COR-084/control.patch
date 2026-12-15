@@ -1,0 +1,10 @@
+--- a/daemon/src/proxy/mod.rs	2026-12-15 19:23:42.188285508 +0100
++++ b/daemon/src/proxy/mod.rs	2026-12-15 19:23:42.200770909 +0100
+@@ -723,6 +723,7 @@
+             "versions": {"ipv4": true},
+         },
+         "load_balancing": load_balancing,
++        "response_buffers": 1048576,
+     })
+ }
+ 
