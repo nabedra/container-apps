@@ -19,7 +19,7 @@ def lines(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("dir")
-    ap.add_argument("--setup", default=None)
+    ap.add_argument("--setup", default=None, help="a containers.py listing taken while the bomb ran (containers-during.jsonl)")
     ap.add_argument("--machine", default="m1")
     a = ap.parse_args()
     MID = "%016d" % int(a.machine[1:])
@@ -109,15 +109,31 @@ def main():
         print("INFO " + json.dumps({"stop": stops}))
     if a.setup:
         rows = lines(a.setup)
-        wl = [r for r in rows if r["labels"].get("nca.op") in ("instance", "job")]
-        infra = [r for r in rows if r["labels"].get("nca.op") not in ("instance", "job")]
+        bad = [r for r in rows if r["PidsLimit"] != 4096 or r["cgroup_pids_max"] != "4096"]
         kinds = {}
-        for r in wl:
-            kinds.setdefault(r["labels"]["nca.op"], []).append(r["name"])
-        check("every container nca creates for a pod or a job run has PidsLimit 4096", len(wl) > 0 and all(r["PidsLimit"] == 4096 and r["cgroup_pids_max"] == "4096" for r in wl),
-              workload_containers=len(wl), by_kind={k: len(v) for k, v in kinds.items()},
-              limits=sorted({(r["PidsLimit"], r["cgroup_pids_max"]) for r in wl}))
-        print("INFO " + json.dumps({"infrastructure_containers": [(r["machine"], r["name"], r["PidsLimit"]) for r in infra]}))
+        for r in rows:
+            k = r["labels"].get("nca.op", "?")
+            if k == "job":
+                k = "job:event" if "/je." in r["labels"].get("nca.alloc", "") else "job:manual"
+            kinds.setdefault(k, []).append((r["machine"], r["name"], r["PidsLimit"], r["cgroup_pids_max"]))
+        want = {"instance", "job:manual", "job:event", "proxy", "proxy-dns"}
+        check("every container nca created, on every machine, shows PidsLimit 4096 and cgroup pids.max 4096",
+              len(rows) > 0 and not bad and want <= set(kinds),
+              containers=len(rows), by_kind={k: len(v) for k, v in sorted(kinds.items())}, missing_kinds=sorted(want - set(kinds)),
+              not_4096=[(r["machine"], r["name"], r["PidsLimit"], r["cgroup_pids_max"]) for r in bad])
+    # the host's own stalls and the election lines
+    ticks = by("tick")
+    if ticks:
+        gaps = [r["gap"] for r in ticks[1:]]
+        io = [r.get("io_some_avg10", 0) for r in ticks]
+        cpu = [r.get("cpu_some_avg10", 0) for r in ticks]
+        print("INFO " + json.dumps({"tick_gap_max_s": max(gaps), "ticks_over_2s": sum(1 for g in gaps if g > 2), "host_psi_cpu_some_avg10_max": max(cpu),
+                                    "host_psi_io_some_avg10_max": max(io), "host_psi_io_full_avg10_max": max(r.get("io_full_avg10", 0) for r in ticks)}))
+    for m in ("m1", "m2", "m3", "m4"):
+        p = os.path.join(a.dir, f"elections-{m}.log")
+        if os.path.exists(p):
+            n = [l for l in open(p) if "became leader" in l or "leader term ended" in l or "election timeout expired" in l]
+            print("INFO " + json.dumps({"journal": m, "election_lines": len(n), "first": n[0][:120] if n else None}))
     print("RESULT " + ("FAIL " + "; ".join(fails) if fails else "all checks held"))
     return 1 if fails else 0
 

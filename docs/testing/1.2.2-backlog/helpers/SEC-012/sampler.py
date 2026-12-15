@@ -10,6 +10,8 @@ machine itself, the pods of web-a, web-b, grow and bomb (ready flag), a request 
 machine, the time of one `docker run --rm` of a busybox on the machine's own Docker, the host's load average
 and the number of containers on the host. Every 30 s: the machine.* events. Output: DIR/samples.jsonl.
 
+Every tick also records `tick` (the gap since the previous tick, ideally 1.0 s) and the host's /proc/pressure cpu and io.
+
 Safety: a loop inside the machine writes 1 to the bomb cgroup's `cgroup.kill` as soon as pids.current reaches
 --stop-at (default 6000, it polls every 20 ms), and this script stops, removing the app, when it fires, when
 the host's load average passes --max-load, or when the time is up. The exit code is 0 for a normal end, 3 for
@@ -44,6 +46,22 @@ def nca(machine, *args, timeout=30):
         return dt, rc, json.loads(out)
     except ValueError:
         return dt, rc, None
+
+
+def psi():
+    """The host's own pressure counters (the WSL VM that runs every cluster): avg10 and total of cpu 'some', io 'some' and io 'full'."""
+    out = {}
+    for name in ("cpu", "io"):
+        try:
+            with open(f"/proc/pressure/{name}") as f:
+                for line in f:
+                    kind, *kv = line.split()
+                    d = dict(x.split("=") for x in kv)
+                    out[f"{name}_{kind}_avg10"] = float(d["avg10"])
+                    out[f"{name}_{kind}_total_us"] = int(d["total"])
+        except OSError:
+            pass
+    return out
 
 
 def load():
@@ -98,12 +116,15 @@ def main():
     next_5, next_30, n_probe, code = 0, 0, 0, 0
     base_containers = int(sh(["docker", "ps", "-q"])[1].count("\n"))
     rec("baseline", host_containers=base_containers, load=load())
-    tick = 0
+    last_tick = time.monotonic()
     while True:
         now = time.monotonic() - start
         if now >= a.seconds:
             break
         t0 = time.monotonic()
+        # the gap between two ticks of this loop is the laptop's own stall (the loop sleeps 1 s minus its work)
+        rec("tick", gap=round(t0 - last_tick, 3), **psi())
+        last_tick = t0
         rc, out, _ = mx(a.machine, "sh", "-c", read, timeout=20)
         f = out.split()
         if rc == 0 and len(f) >= 8 and "M" in f:
@@ -152,7 +173,6 @@ def main():
             rec("stop", reason="watchdog", value=mx(a.machine, "cat", "/tmp/watchdog-fired")[1].strip())
             code = 4
             break
-        tick += 1
         time.sleep(max(0.0, 1.0 - (time.monotonic() - t0)))
     if code:
         # a safety stop: take the bomb away before it is restarted

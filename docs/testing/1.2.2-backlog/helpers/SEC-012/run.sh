@@ -40,14 +40,24 @@ inspect)
 trial|full|mutant)
     mode=$1; secs=300; [ "$mode" = trial ] && secs=20
     D=$OUT/$mode; rm -rf "$D"; mkdir -p "$D"
+    # The precondition of the run: the bomb's machine is the leader right before the bomb starts. If not, this is not a run.
+    L=$("$LIVE" cli $OTHER cluster status | python3 -c 'import json,sys; print(json.load(sys.stdin)["leader_id"])')
+    if [ "$L" != "$(printf '%016d' "${MACHINE#m}")" ]; then echo "NOT A RUN: leader is $L, the bomb machine is $MACHINE"; rm -rf "$D"; exit 6; fi
+    SINCE=$(date -u '+%Y-%m-%d %H:%M:%S'); echo "$SINCE" >"$D/since-utc.txt"
     { uptime; docker ps --format '{{.Names}}' | sed -E 's/^(nca-bl-[a-z0-9]+).*/\1/' | sort | uniq -c; } >"$D/host-before.txt"
     "$LIVE" cli $OTHER cluster status >"$D/cluster-before.json"
+    # A manual run and an event run are alive during the bomb, so every kind of container is in the list taken during it.
+    client runjobs >"$D/jobs.log" 2>&1
+    L2=$("$LIVE" cli $OTHER cluster status | python3 -c 'import json,sys; print(json.load(sys.stdin)["leader_id"])')
+    if [ "$L2" != "$L" ]; then echo "NOT A RUN: leader moved to $L2 before the bomb started"; rm -rf "$D"; exit 6; fi
     # The sampler starts first and waits for the bomb's container, so the climb to the limit is seen from the first process.
     python3 "$HERE/sampler.py" --out "$D" --seconds $secs --machine $MACHINE --other $OTHER >"$D/sampler.log" 2>&1 &
     SP=$!
     client bomb >"$D/bomb.log" 2>&1; cat "$D/bomb.log"
     if [ "$mode" != trial ]; then
-        for _ in $(seq 45); do kill -0 $SP 2>/dev/null || break; sleep 1; done
+        for _ in $(seq 40); do kill -0 $SP 2>/dev/null || break; sleep 1; done
+        python3 "$HERE/containers.py" >"$D/containers-during.jsonl"
+        for _ in $(seq 5); do kill -0 $SP 2>/dev/null || break; sleep 1; done
         kill -0 $SP 2>/dev/null && client grow >"$D/grow.log" 2>&1; cat "$D/grow.log"
     fi
     wait $SP; echo "sampler exit $?" | tee -a "$D/sampler.log"
@@ -55,6 +65,12 @@ trial|full|mutant)
     "$LIVE" cli $OTHER cluster status >"$D/cluster-after.json"
     "$LIVE" cli $OTHER events --types 'machine.*' --limit 500 >"$D/events-machine.json"
     python3 "$HERE/containers.py" >"$D/containers-after.jsonl"
+    # The daemon journals of all machines for the whole run, whole and the election lines alone.
+    for m in m1 m2 m3 m4; do
+        docker exec "$LIVE_PREFIX-$m" journalctl -u nca --since "$SINCE" --no-pager -o short-iso >"$D/journal-$m.log" 2>&1
+        grep -E 'election|became leader|leader term ended|becomes (leader|candidate|follower)|vote is changing|Elapsed|Unreachable|no quorum|suspect' "$D/journal-$m.log" | cut -c1-260 >"$D/elections-$m.log"
+        gzip -f "$D/journal-$m.log"
+    done
     client remove-bomb 2>&1 | tee -a "$D/bomb.log"
     sleep 5; docker exec "$LIVE_PREFIX-$MACHINE" docker ps -a --format '{{.Names}} {{.Status}}' >"$D/m1-containers-end.txt"
     cat "$D/m1-containers-end.txt"
