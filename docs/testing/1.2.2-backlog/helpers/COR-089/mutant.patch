@@ -1,0 +1,11 @@
+--- a/daemon/src/machine/reconciler.rs
++++ b/daemon/src/machine/reconciler.rs
+@@ -577,7 +577,7 @@
+         })?;
+         binds.push(BindMount {
+             source: source.to_string_lossy().into_owned(),
+-            target: m.path.clone(),
++            target: format!("{}-mut", m.path),
+             read_only: m.read_only,
+         });
+     }
