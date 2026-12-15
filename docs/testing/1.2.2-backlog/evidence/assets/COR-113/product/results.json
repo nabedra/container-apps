@@ -1,0 +1,568 @@
+{
+ "checks": [
+  {
+   "id": "C1",
+   "required": true,
+   "ok": true,
+   "sentence": "nca local-webhook create on machine 2 succeeds and the machine's own list shows the webhook",
+   "detail": {
+    "create_rc": 0,
+    "create_stdout": "{\n  \"events\": [\n    \"daemon.started\",\n    \"daemon.ready\",\n    \"daemon.stopping\"\n  ],\n  \"name\": \"cor113-m2\",\n  \"scope\": \"daemon\",\n  \"secret\": null,\n  \"url\": \"http://172.31.247.30:9080/m2\"\n}\n",
+    "local_list_m2": [
+     "cor113-m2"
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "required": true,
+   "ok": true,
+   "sentence": "the receiver gets daemon.stopping, daemon.started, daemon.ready from machine 2 in that order after nca stop and nca start",
+   "detail": {
+    "deliveries_in_window": 3,
+    "on_path": 3,
+    "arrival_order_types": [
+     "daemon.stopping",
+     "daemon.started",
+     "daemon.ready"
+    ],
+    "seqs": [
+     5,
+     6,
+     7
+    ],
+    "machines_in_data": [
+     "0000000000000002"
+    ],
+    "source_ips": [
+     "172.31.247.12"
+    ],
+    "signatures_ok": [
+     true,
+     true,
+     true
+    ],
+    "event_id_header_equals_seq": [
+     true,
+     true,
+     true
+    ],
+    "array_lengths": [
+     1,
+     1,
+     1
+    ],
+    "timing": {
+     "stop_begin_to_stop_end_ms": 208,
+     "start_begin_to_socket_up_ms": 1269,
+     "daemon.stopping": {
+      "seq": 5,
+      "event_ts_minus_stop_begin_ms": 80,
+      "arrived_minus_stop_begin_ms": 21420,
+      "arrived_minus_stop_end_ms": 21212,
+      "arrived_minus_start_begin_ms": 1115,
+      "arrived_minus_socket_up_ms": -154,
+      "arrived_minus_event_ts_ms": 21340,
+      "arrived_before_daemon_exit": false
+     },
+     "daemon.started": {
+      "seq": 6,
+      "event_ts_minus_stop_begin_ms": 20409,
+      "arrived_minus_stop_begin_ms": 21428,
+      "arrived_minus_stop_end_ms": 21220,
+      "arrived_minus_start_begin_ms": 1123,
+      "arrived_minus_socket_up_ms": -146,
+      "arrived_minus_event_ts_ms": 1019,
+      "arrived_before_daemon_exit": false
+     },
+     "daemon.ready": {
+      "seq": 7,
+      "event_ts_minus_stop_begin_ms": 20528,
+      "arrived_minus_stop_begin_ms": 21439,
+      "arrived_minus_stop_end_ms": 21231,
+      "arrived_minus_start_begin_ms": 1134,
+      "arrived_minus_socket_up_ms": -135,
+      "arrived_minus_event_ts_ms": 911,
+      "arrived_before_daemon_exit": false
+     }
+    },
+    "while_down_snapshot": 0,
+    "after_create_snapshot": 0
+   }
+  },
+  {
+   "id": "C3",
+   "required": true,
+   "ok": true,
+   "sentence": "0 events from machine 3 (machine 3 stopped and started, 60 s watched after its start)",
+   "detail": {
+    "deliveries_in_window": 0,
+    "seconds_between_socket_up_and_snapshot": 60.046,
+    "from_machine_3": 0,
+    "from_source_ip_13": 0
+   }
+  },
+  {
+   "id": "C4a",
+   "required": true,
+   "ok": true,
+   "sentence": "the list on machine 1 (daemon-local list and cluster `nca webhook list`) does not show either daemon webhook, at 5 points of the run",
+   "detail": {
+    "L1-created": {
+     "m1 local-webhook-list": [],
+     "m1 webhook-list": [],
+     "m2 local-webhook-list": [
+      "cor113-m2"
+     ],
+     "m2 webhook-list": [],
+     "m3 local-webhook-list": [],
+     "m3 webhook-list": null
+    },
+    "L2-after-m2": {
+     "m1 local-webhook-list": [],
+     "m1 webhook-list": [],
+     "m2 local-webhook-list": [
+      "cor113-m2"
+     ],
+     "m2 webhook-list": [],
+     "m3 local-webhook-list": [],
+     "m3 webhook-list": null
+    },
+    "L3-after-m3": {
+     "m1 local-webhook-list": [],
+     "m1 webhook-list": [],
+     "m2 local-webhook-list": [
+      "cor113-m2"
+     ],
+     "m2 webhook-list": [],
+     "m3 local-webhook-list": [],
+     "m3 webhook-list": null
+    },
+    "L4-m3-created": {
+     "m1 local-webhook-list": [],
+     "m1 webhook-list": [],
+     "m2 local-webhook-list": [
+      "cor113-m2"
+     ],
+     "m2 webhook-list": [],
+     "m3 local-webhook-list": [
+      "cor113-m3"
+     ],
+     "m3 webhook-list": null
+    },
+    "L5-end": {
+     "m1 local-webhook-list": [],
+     "m1 webhook-list": [],
+     "m2 local-webhook-list": [
+      "cor113-m2"
+     ],
+     "m2 webhook-list": [],
+     "m3 local-webhook-list": [
+      "cor113-m3"
+     ],
+     "m3 webhook-list": null
+    }
+   }
+  },
+  {
+   "id": "C4b",
+   "required": true,
+   "ok": true,
+   "sentence": "the daemon-local list on machine 2 shows its webhook at every point, before and after each restart of machine 2",
+   "detail": {
+    "L1-created": {
+     "m1 local-webhook-list": [],
+     "m1 webhook-list": [],
+     "m2 local-webhook-list": [
+      "cor113-m2"
+     ],
+     "m2 webhook-list": [],
+     "m3 local-webhook-list": [],
+     "m3 webhook-list": null
+    },
+    "L2-after-m2": {
+     "m1 local-webhook-list": [],
+     "m1 webhook-list": [],
+     "m2 local-webhook-list": [
+      "cor113-m2"
+     ],
+     "m2 webhook-list": [],
+     "m3 local-webhook-list": [],
+     "m3 webhook-list": null
+    },
+    "L3-after-m3": {
+     "m1 local-webhook-list": [],
+     "m1 webhook-list": [],
+     "m2 local-webhook-list": [
+      "cor113-m2"
+     ],
+     "m2 webhook-list": [],
+     "m3 local-webhook-list": [],
+     "m3 webhook-list": null
+    },
+    "L4-m3-created": {
+     "m1 local-webhook-list": [],
+     "m1 webhook-list": [],
+     "m2 local-webhook-list": [
+      "cor113-m2"
+     ],
+     "m2 webhook-list": [],
+     "m3 local-webhook-list": [
+      "cor113-m3"
+     ],
+     "m3 webhook-list": null
+    },
+    "L5-end": {
+     "m1 local-webhook-list": [],
+     "m1 webhook-list": [],
+     "m2 local-webhook-list": [
+      "cor113-m2"
+     ],
+     "m2 webhook-list": [],
+     "m3 local-webhook-list": [
+      "cor113-m3"
+     ],
+     "m3 webhook-list": null
+    }
+   }
+  },
+  {
+   "id": "C4c",
+   "required": true,
+   "ok": true,
+   "sentence": "the daemon-local list on machine 3 never shows machine 2's webhook",
+   "detail": {
+    "L1-created": {
+     "m1 local-webhook-list": [],
+     "m1 webhook-list": [],
+     "m2 local-webhook-list": [
+      "cor113-m2"
+     ],
+     "m2 webhook-list": [],
+     "m3 local-webhook-list": [],
+     "m3 webhook-list": null
+    },
+    "L2-after-m2": {
+     "m1 local-webhook-list": [],
+     "m1 webhook-list": [],
+     "m2 local-webhook-list": [
+      "cor113-m2"
+     ],
+     "m2 webhook-list": [],
+     "m3 local-webhook-list": [],
+     "m3 webhook-list": null
+    },
+    "L3-after-m3": {
+     "m1 local-webhook-list": [],
+     "m1 webhook-list": [],
+     "m2 local-webhook-list": [
+      "cor113-m2"
+     ],
+     "m2 webhook-list": [],
+     "m3 local-webhook-list": [],
+     "m3 webhook-list": null
+    },
+    "L4-m3-created": {
+     "m1 local-webhook-list": [],
+     "m1 webhook-list": [],
+     "m2 local-webhook-list": [
+      "cor113-m2"
+     ],
+     "m2 webhook-list": [],
+     "m3 local-webhook-list": [
+      "cor113-m3"
+     ],
+     "m3 webhook-list": null
+    },
+    "L5-end": {
+     "m1 local-webhook-list": [],
+     "m1 webhook-list": [],
+     "m2 local-webhook-list": [
+      "cor113-m2"
+     ],
+     "m2 webhook-list": [],
+     "m3 local-webhook-list": [
+      "cor113-m3"
+     ],
+     "m3 webhook-list": null
+    }
+   }
+  },
+  {
+   "id": "C5",
+   "required": true,
+   "ok": true,
+   "sentence": "with its own daemon webhook, machine 3's restart delivers its stopping, started, ready in order and nothing reaches machine 2's hook",
+   "detail": {
+    "deliveries_in_window": 3,
+    "on_path": 3,
+    "arrival_order_types": [
+     "daemon.stopping",
+     "daemon.started",
+     "daemon.ready"
+    ],
+    "seqs": [
+     8,
+     9,
+     10
+    ],
+    "machines_in_data": [
+     "0000000000000003"
+    ],
+    "source_ips": [
+     "172.31.247.13"
+    ],
+    "signatures_ok": [
+     true,
+     true,
+     true
+    ],
+    "event_id_header_equals_seq": [
+     true,
+     true,
+     true
+    ],
+    "array_lengths": [
+     1,
+     1,
+     1
+    ],
+    "timing": {
+     "stop_begin_to_stop_end_ms": 175,
+     "start_begin_to_socket_up_ms": 202,
+     "daemon.stopping": {
+      "seq": 8,
+      "event_ts_minus_stop_begin_ms": 64,
+      "arrived_minus_stop_begin_ms": 21335,
+      "arrived_minus_stop_end_ms": 21160,
+      "arrived_minus_start_begin_ms": 1111,
+      "arrived_minus_socket_up_ms": 909,
+      "arrived_minus_event_ts_ms": 21271,
+      "arrived_before_daemon_exit": false
+     },
+     "daemon.started": {
+      "seq": 9,
+      "event_ts_minus_stop_begin_ms": 20322,
+      "arrived_minus_stop_begin_ms": 21357,
+      "arrived_minus_stop_end_ms": 21182,
+      "arrived_minus_start_begin_ms": 1133,
+      "arrived_minus_socket_up_ms": 931,
+      "arrived_minus_event_ts_ms": 1035,
+      "arrived_before_daemon_exit": false
+     },
+     "daemon.ready": {
+      "seq": 10,
+      "event_ts_minus_stop_begin_ms": 20395,
+      "arrived_minus_stop_begin_ms": 21362,
+      "arrived_minus_stop_end_ms": 21187,
+      "arrived_minus_start_begin_ms": 1138,
+      "arrived_minus_socket_up_ms": 936,
+      "arrived_minus_event_ts_ms": 967,
+      "arrived_before_daemon_exit": false
+     }
+    }
+   }
+  },
+  {
+   "id": "C6",
+   "required": true,
+   "ok": true,
+   "sentence": "machine 2's second restart delivers 3 more events to machine 2's hook and none to machine 3's",
+   "detail": {
+    "deliveries_in_window": 3,
+    "on_path": 3,
+    "arrival_order_types": [
+     "daemon.stopping",
+     "daemon.started",
+     "daemon.ready"
+    ],
+    "seqs": [
+     8,
+     9,
+     10
+    ],
+    "machines_in_data": [
+     "0000000000000002"
+    ],
+    "source_ips": [
+     "172.31.247.12"
+    ],
+    "signatures_ok": [
+     true,
+     true,
+     true
+    ],
+    "event_id_header_equals_seq": [
+     true,
+     true,
+     true
+    ],
+    "array_lengths": [
+     1,
+     1,
+     1
+    ],
+    "timing": {
+     "stop_begin_to_stop_end_ms": 181,
+     "start_begin_to_socket_up_ms": 1239,
+     "daemon.stopping": {
+      "seq": 8,
+      "event_ts_minus_stop_begin_ms": 63,
+      "arrived_minus_stop_begin_ms": 21347,
+      "arrived_minus_stop_end_ms": 21166,
+      "arrived_minus_start_begin_ms": 1101,
+      "arrived_minus_socket_up_ms": -138,
+      "arrived_minus_event_ts_ms": 21284,
+      "arrived_before_daemon_exit": false
+     },
+     "daemon.started": {
+      "seq": 9,
+      "event_ts_minus_stop_begin_ms": 20340,
+      "arrived_minus_stop_begin_ms": 21357,
+      "arrived_minus_stop_end_ms": 21176,
+      "arrived_minus_start_begin_ms": 1111,
+      "arrived_minus_socket_up_ms": -128,
+      "arrived_minus_event_ts_ms": 1017,
+      "arrived_before_daemon_exit": false
+     },
+     "daemon.ready": {
+      "seq": 10,
+      "event_ts_minus_stop_begin_ms": 20424,
+      "arrived_minus_stop_begin_ms": 21363,
+      "arrived_minus_stop_end_ms": 21182,
+      "arrived_minus_start_begin_ms": 1117,
+      "arrived_minus_socket_up_ms": -122,
+      "arrived_minus_event_ts_ms": 939,
+      "arrived_before_daemon_exit": false
+     }
+    }
+   }
+  },
+  {
+   "id": "C7",
+   "required": true,
+   "ok": true,
+   "sentence": "both daemon webhooks are still listed by their own machine after their machine restarted",
+   "detail": {
+    "m1": [],
+    "m2": [
+     "cor113-m2"
+    ],
+    "m3": [
+     "cor113-m3"
+    ]
+   }
+  },
+  {
+   "id": "C8",
+   "required": true,
+   "ok": true,
+   "sentence": "every delivered event equals the entry of the same id in the log of the machine it came from (type, time, data)",
+   "detail": {
+    "deliveries": 9,
+    "mismatches": []
+   }
+  },
+  {
+   "id": "C9",
+   "required": true,
+   "ok": true,
+   "sentence": "every delivery is on a known path and carries a valid signature",
+   "detail": {
+    "deliveries": 9,
+    "unsigned_or_wrong": []
+   }
+  },
+  {
+   "id": "I1",
+   "required": false,
+   "ok": true,
+   "sentence": "informational: arrival order and the events' own times",
+   "detail": [
+    {
+     "arrived_ms": 1797362194495,
+     "path": "/m2",
+     "ip": "172.31.247.12",
+     "type": "daemon.stopping",
+     "seq": 5,
+     "event_ts_ms": 1797362173155,
+     "lag_ms": 21340
+    },
+    {
+     "arrived_ms": 1797362194503,
+     "path": "/m2",
+     "ip": "172.31.247.12",
+     "type": "daemon.started",
+     "seq": 6,
+     "event_ts_ms": 1797362193484,
+     "lag_ms": 1019
+    },
+    {
+     "arrived_ms": 1797362194514,
+     "path": "/m2",
+     "ip": "172.31.247.12",
+     "type": "daemon.ready",
+     "seq": 7,
+     "event_ts_ms": 1797362193603,
+     "lag_ms": 911
+    },
+    {
+     "arrived_ms": 1797362329250,
+     "path": "/m3",
+     "ip": "172.31.247.13",
+     "type": "daemon.stopping",
+     "seq": 8,
+     "event_ts_ms": 1797362307979,
+     "lag_ms": 21271
+    },
+    {
+     "arrived_ms": 1797362329272,
+     "path": "/m3",
+     "ip": "172.31.247.13",
+     "type": "daemon.started",
+     "seq": 9,
+     "event_ts_ms": 1797362328237,
+     "lag_ms": 1035
+    },
+    {
+     "arrived_ms": 1797362329277,
+     "path": "/m3",
+     "ip": "172.31.247.13",
+     "type": "daemon.ready",
+     "seq": 10,
+     "event_ts_ms": 1797362328310,
+     "lag_ms": 967
+    },
+    {
+     "arrived_ms": 1797362379750,
+     "path": "/m2",
+     "ip": "172.31.247.12",
+     "type": "daemon.stopping",
+     "seq": 8,
+     "event_ts_ms": 1797362358466,
+     "lag_ms": 21284
+    },
+    {
+     "arrived_ms": 1797362379760,
+     "path": "/m2",
+     "ip": "172.31.247.12",
+     "type": "daemon.started",
+     "seq": 9,
+     "event_ts_ms": 1797362378743,
+     "lag_ms": 1017
+    },
+    {
+     "arrived_ms": 1797362379766,
+     "path": "/m2",
+     "ip": "172.31.247.12",
+     "type": "daemon.ready",
+     "seq": 10,
+     "event_ts_ms": 1797362378827,
+     "lag_ms": 939
+    }
+   ]
+  }
+ ],
+ "deliveries": 9,
+ "all_required_ok": true
+}
