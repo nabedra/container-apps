@@ -1,0 +1,9 @@
+CHECK {"check": "value shapes", "db_len": 64, "db_pad_len": 64, "db_pad_sha": "5a3a967ab0ed", "db_sha": "596a7b0a1ab7", "ok": true}
+CHECK {"check": "deployment ready", "ok": true}
+PODS {"app": "api", "pods": [{"id": "api:0:50", "slot": 0, "machine": "0000000000000001", "state": "ready", "ready": true, "generation": 1}, {"id": "api:1:50", "slot": 1, "machine": "0000000000000002", "state": "ready", "ready": true, "generation": 1}, {"id": "api:2:50", "slot": 2, "machine": "0000000000000003", "state": "ready", "ready": true, "generation": 1}, {"id": "api:3:50", "slot": 3, "machine": "0000000000000004", "state": "ready", "ready": true, "generation": 1}]}
+PODS {"app": "web", "pods": [{"id": "web:0:50", "slot": 0, "machine": "0000000000000001", "state": "ready", "ready": true, "generation": 1}]}
+CHECK {"check": "api has 4 pods", "count": 4, "ok": true}
+CHECK {"check": "api pods are spread", "machines": ["0000000000000001", "0000000000000002", "0000000000000003", "0000000000000004"], "ok": true, "per_machine": {"0000000000000001": 1, "0000000000000002": 1, "0000000000000003": 1, "0000000000000004": 1}}
+CHECK {"check": "each api container logged sha256 of printenv DB_PASS and DB_PAD", "expected_sha_db": "35cdabf75270", "expected_sha_pad": "533bbfa932ce", "got": {"api:0:50": ["35cdabf75270", "533bbfa932ce"], "api:1:50": ["35cdabf75270", "533bbfa932ce"], "api:2:50": ["35cdabf75270", "533bbfa932ce"], "api:3:50": ["35cdabf75270", "533bbfa932ce"]}, "ok": true, "pods": 4}
+CHECK {"check": "web container: both variables absent", "lines": ["absent", "absent"], "ok": true}
+RESULT all checks held
