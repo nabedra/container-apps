@@ -3,6 +3,8 @@
 # One row per line: owner | name | kind | level | signature | sources | note        (the separator is " | ")
 #   kind   method, classmethod, staticmethod, property, attribute (set on a Cluster instance), absent (must not exist),
 #          absent-param (a parameter that must not exist on the signature `name` of the owner; see `signature` for the parameter)
+#   kind classcall: a callable documented as `Class.name(...)`; a staticmethod or a classmethod is accepted.
+#   A source written `superseded:path::anchor` is a line a later document replaced; it is found like any other and listed beside the newer one.
 #   level  block    a signature block: names, order, kinds and defaults are compared. In the signature a parameter written
 #                   `name?` is named by prose only (position and default not stated): it must exist and accept a keyword.
 #          example  a call example or sentence: only the keywords written, and the number of positional arguments written
@@ -41,6 +43,7 @@ Cluster | resources | method | block | () | plans/1.1.0/cluster.md::cluster.reso
 Cluster | metrics | method | block | () | plans/1.1.0/cluster.md::cluster.metrics() -> Metrics |
 Cluster | deploy | method | block | (*resources, refresh_images=False, dry_run=False, adopt=None) | plans/1.2.0/cluster.md::1. `cluster.deploy(*resources, refresh_images=False, dry_run=False, adopt=None)` ;; plans/1.2.0/cluster.md::4. `cluster.deploy(preview)` | expected_revision dropped: plans/1.2.0/cluster.md "Drop global `expected_revision`"
 Cluster | watch | method | block | (*, events=None, cursor=None) | plans/1.1.0/cluster.md::# optional; all event types |
+Cluster | resources_from_dict | classcall | example | (_) | sdk/python/README.md::`Cluster.resources_from_dict(data)` does the same | documented by PR 151 after the first run found it undocumented
 Cluster | close | method | block | () | plans/1.1.0/cluster.md::cluster.close() -> None |
 Cluster | from_env | classmethod | block | () | plans/1.1.0/cluster.md::Cluster.from_env() -> Cluster ;; plans/1.2.0/cluster.md::`from_env()` reads exactly |
 Cluster | __enter__ | method | block | () | plans/1.1.0/cluster.md::cluster.__enter__() -> Cluster |
@@ -62,7 +65,8 @@ AppCollection | metrics_push | method | block | (app_id, name, value, *, pod_id=
 AppCollection | sources | method | example | (_) | plans/1.2.0/networking-and-storage.md::via `cluster.apps.sources("db")` ;; sdk/python/README.md::`cluster.apps.sources("db")` |
 AppCollection | set_max_runtime | method | example | (_, _) | plans/1.2.0/cluster.md::cluster.apps.set_max_runtime("demo", "3h") ;; sdk/python/README.md::cluster.apps.set_max_runtime("worker", "3h") |
 # ---- cluster.machines ----------------------------------------------------------------------------------------------
-MachineCollection | list | method | block | (*, labels=None, status=None) | plans/1.1.0/cluster/machines.md::machines.list( | the 1.1.0 filter is `status`; plans/1.2.0/cluster.md "Standardize runtime `.state`" is about fields and is not applied
+MachineCollection | list | method | block | (*, labels=None, state=None) | docs/api/v3.md::Pod and machine lifecycle use `state` ;; plans/1.2.0/cluster.md::Standardize runtime `.state` ;; plans/1.1.0/cluster/machines.md::machines.list( ;; superseded:plans/1.1.0/cluster/machines.md::status: MachineState | None = None | amended by a later document: the filter on the machine's lifecycle is `state`; the 1.1.0 line `status` is superseded (the later sources name the field, the amendment applies it to the filter)
+MachineCollection | drain_status | method | example | (_) | sdk/python/README.md::`cluster.machines.drain_status(id)` | documented by PR 151 after the first run found it undocumented
 MachineCollection | get | method | block | (machine_id) | plans/1.1.0/cluster/machines.md::machines.get(machine_id: str) -> Machine ;; plans/1.2.0/cluster.md::`machines.get(id)` returns `state` and `resources` |
 MachineCollection | metrics | method | block | (machine_id) | plans/1.1.0/cluster/machines.md::machines.metrics(machine_id: str) ;; plans/1.2.0/cluster.md::Keep live `metrics` and `pods` |
 MachineCollection | pods | method | block | (machine_id) | plans/1.1.0/cluster/machines.md::machines.pods(machine_id: str) ;; plans/1.2.0/jobs.md::`machines.pods` identifies the owner |
@@ -95,7 +99,7 @@ JobRunCollection | cancel | method | block | (run_id) | plans/1.1.0/cluster/cron
 JobRunCollection | wait | method | block | (run_id, *, timeout="5m") | plans/1.1.0/cluster/crons.md::runs.wait( ;; plans/1.2.0/jobs.md::cluster.jobs.runs.wait(run.id, timeout="20m") |
 JobRunCollection | logs | method | block | (run_id, *, follow=False, tail=None, attempt?) | plans/1.1.0/cluster/crons.md::runs.logs( ;; plans/1.2.0/jobs.md::allow `attempt=` | attempt is named by prose only
 # ---- cluster.tokens, usage, prices, webhooks -----------------------------------------------------------------------
-TokenCollection | create | method | block | (*, scope, expires_in=None, max_uses=None, labels=None, workloads?) | plans/1.1.0/cluster/tokens.md::tokens.create( ;; plans/1.2.0/cluster.md::`tokens.create(scope="deploy", workloads=["app/api", "job/report"])` | the 1.1.0 block; 1.2.0 states that machines.invite alone issues join tokens but does not restate this block
+TokenCollection | create | method | block | (*, scope, expires_in=None, workloads?) | plans/1.2.0/cluster.md::`machines.invite(role=...)` alone issues join tokens ;; plans/1.2.0/cluster.md::`tokens.create(scope="deploy", workloads=["app/api", "job/report"])` ;; plans/1.1.0/cluster/tokens.md::tokens.create( ;; superseded:plans/1.1.0/cluster/tokens.md::max_uses: int | None = None ;; superseded:plans/1.1.0/cluster/tokens.md::join-as-worker only | amended: use limits and labels belong to machines.invite alone; max_uses and labels of the 1.1.0 block are superseded
 TokenCollection | list | method | block | () | plans/1.1.0/cluster/tokens.md::tokens.list() |
 TokenCollection | revoke | method | block | (token_id) | plans/1.1.0/cluster/tokens.md::tokens.revoke(token_id: str) |
 UsageCollection | query | method | block | (start, end, *, group_by=("app_id",), labels=None, daily=False) | plans/1.1.0/cluster/usage.md::usage.query( |
@@ -103,10 +107,10 @@ UsageCollection | costs | method | block | (start, end, *, group_by=("app_id",),
 PriceCollection | get | method | block | () | plans/1.1.0/cluster/usage.md::prices.get() |
 PriceCollection | remove | method | block | (*, if_version=None) | plans/1.1.0/cluster/usage.md::prices.remove(* ;; plans/1.2.0/cluster.md::optional single-resource `if_version` for removal and rollback | expected_revision becomes if_version
 WebhookCollection | list | method | block | () | plans/1.1.0/cluster/webhooks.md::webhooks.list() |
-WebhookCollection | get | method | block | (name) | plans/1.1.0/cluster/webhooks.md::webhooks.get(name: str) |
-WebhookCollection | remove | method | block | (name, *, if_version=None) | plans/1.1.0/cluster/webhooks.md::webhooks.remove(name: str | expected_revision becomes if_version
-WebhookCollection | test | method | block | (name) | plans/1.1.0/cluster/webhooks.md::webhooks.test(name: str) |
-WebhookCollection | deliveries | method | block | (name, *, limit=None) | plans/1.1.0/cluster/webhooks.md::webhooks.deliveries(name: str ;; plans/1.2.0/jobs.md::Keep webhook delivery records |
+WebhookCollection | get | method | block | (id) | docs/api/v3.md::| Webhook | Use `id`, `url` and `events` ;; plans/1.2.0/cluster.md::Standardize runtime `.state` and top-level resource `.id` ;; superseded:plans/1.1.0/cluster/webhooks.md::webhooks.get(name: str) | amended: the identifier is `id`; the 1.1.0 parameter `name` is superseded (the later sources name the declaration field, the amendment applies it to the parameter that carries it).
+WebhookCollection | remove | method | block | (id, *, if_version=None) | docs/api/v3.md::| Webhook | Use `id`, `url` and `events` ;; plans/1.2.0/cluster.md::Standardize runtime `.state` and top-level resource `.id` ;; superseded:plans/1.1.0/cluster/webhooks.md::webhooks.remove(name: str | amended: the identifier is `id`; the 1.1.0 parameter `name` is superseded (the later sources name the declaration field, the amendment applies it to the parameter that carries it). expected_revision becomes if_version.
+WebhookCollection | test | method | block | (id) | docs/api/v3.md::| Webhook | Use `id`, `url` and `events` ;; plans/1.2.0/cluster.md::Standardize runtime `.state` and top-level resource `.id` ;; superseded:plans/1.1.0/cluster/webhooks.md::webhooks.test(name: str) | amended: the identifier is `id`; the 1.1.0 parameter `name` is superseded (the later sources name the declaration field, the amendment applies it to the parameter that carries it).
+WebhookCollection | deliveries | method | block | (id, *, limit=None) | docs/api/v3.md::| Webhook | Use `id`, `url` and `events` ;; plans/1.2.0/cluster.md::Standardize runtime `.state` and top-level resource `.id` ;; superseded:plans/1.1.0/cluster/webhooks.md::webhooks.deliveries(name: str ;; plans/1.2.0/jobs.md::Keep webhook delivery records | amended: the identifier is `id`; the 1.1.0 parameter `name` is superseded (the later sources name the declaration field, the amendment applies it to the parameter that carries it).
 # ---- cluster.certificates and cluster.machine_scale ----------------------------------------------------------------
 CertificateCollection | add | method | block | (*files, password=None) | plans/1.2.1/README.md::| `add(*files, password=None) -> Certificate` |
 CertificateCollection | list | method | block | () | plans/1.2.1/README.md::| `list() -> list[Certificate]` |
@@ -115,6 +119,7 @@ CertificateCollection | remove | method | block | (id, *, force=False) | plans/1
 MachineScaleCollection | get | method | block | () | plans/1.2.2/README.md::cluster.machine_scale.get() -> MachineScaleStatus |
 MachineScaleCollection | remove | method | block | () | plans/1.2.2/README.md::cluster.machine_scale.remove() -> None | docs/api/v3.md "With `If-Match` it removes only the machine scale of that `version`" and docs/release-1.2.2.md "nca machine-scale remove [--if-version N]" describe the wire and the CLI, not this signature
 # ---- remote objects with documented methods ------------------------------------------------------------------------
+Watch | cursor | property | name | | sdk/python/README.md::Its `cursor` property is the cursor of the last event yielded | documented by PR 151 after the first run found it undocumented
 Watch | close | method | block | () | plans/1.1.0/cluster/webhooks.md::watch.close() -> None |
 Watch | __iter__ | method | block | () | plans/1.1.0/cluster/webhooks.md::watch.__iter__() |
 Watch | __next__ | method | block | () | plans/1.1.0/cluster/webhooks.md::watch.__next__() |

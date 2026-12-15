@@ -1,6 +1,6 @@
 == control A: copy of the package without WebhookCollection.test ==
 --- sdk/python/src/nabedra_container_apps/_webhooks.py	2026-12-15 17:55:21.998148939 +0100
-+++ /tmp/nca-bl-pycor012.2tGF3g/a/nabedra_container_apps/_webhooks.py	2026-12-15 18:20:19.964988320 +0100
++++ /tmp/nca-bl-pycor012.GYHt9Z/a/nabedra_container_apps/_webhooks.py	2026-12-15 18:25:11.604173875 +0100
 @@ -39,11 +39,6 @@
          """Removes the webhook (idempotent for a missing one)."""
          self._transport.request("DELETE", _path(id), write="repeatable", if_match=if_version)
@@ -13,10 +13,10 @@
      def deliveries(self, id: str, *, limit: int | None = None) -> builtins.list[Delivery]:
          """The webhook's deliveries, newest first (at most ``limit``)."""
          items = self._transport.paginate(_path(id, "/deliveries"), limit=check_limit(limit))
-sdk 1.2.2 from /tmp/nca-bl-pycor012.2tGF3g/a/nabedra_container_apps tree sha256 9bd5e3c350f0c3d3c974aafd32bab2b0871a526a61fbd5f6b45ca16398e8b3ea; python 3.14.4
-A: expected.txt has 135 rows ({'method': 83, 'property': 1, 'attribute': 12, 'classmethod': 2, 'absent': 35, 'absent-param': 2}); 174 of 174 document lines found by their anchor; levels {'block': 74, 'name': 14, 'example': 10, 'named25': 25, 'extra': 12}
-B: 97 documented members found, 1 missing; 83 signatures compared (73 from signature blocks, 10 from examples, 2 by name only)
-B: extra public members of Cluster, the collections, Watch and Deployment: 3
+sdk 1.2.2 from /tmp/nca-bl-pycor012.GYHt9Z/a/nabedra_container_apps tree sha256 b8f2de9061a5f88cae4d3354f8eb15454454bf5792a5fa4642612f5ddfbf6219; python 3.14.4
+A: expected.txt has 138 rows ({'method': 84, 'property': 2, 'attribute': 12, 'classcall': 1, 'classmethod': 2, 'absent': 35, 'absent-param': 2}); 191 of 191 document lines found by their anchor; levels {'block': 74, 'name': 15, 'example': 12, 'named25': 25, 'extra': 12}
+B: 100 documented members found, 1 missing; 85 signatures compared (73 from signature blocks, 12 from examples, 3 by name only)
+B: extra public members of Cluster, the collections, Watch and Deployment: 0
 C: names checked absent: 25 of the list of 25 and 12 further; present: 0
 D: create, update or delete on 9 declarative collections: 0 (tokens.create issues a key, it declares nothing)
 D: signatures scanned for a parameter named expected_revision: 98, found 0
@@ -24,8 +24,8 @@ E: audit hook, socket.* and ssl.* events; the SDK objects come from a scripted H
 E: scripted endpoint stopped after 4 requests (GET /v3/info, POST /v3/deploy, GET /v3/apps/web/logs, GET /v3/events); a connection to its port now: connect refused (ConnectionRefusedError)
 E: 27 result classes (exports built from answers, plus LogStream); 23 have no public method; the others: Watch: __aiter__, __anext__, __enter__, __exit__, __iter__, __next__, close, cursor; Event: from_env; Deployment: status, wait_ready; LogStream: __enter__, __exit__, __iter__, __next__, close
 E: 14 declaration classes (returned by apps.get, jobs.get and the like): App: to_dict; Job: to_dict; Autoscale: to_dict; Metric: cpu, custom, memory, to_dict; Route: id, to_dict; Volume: to_dict; Webhook: to_dict; Secret: to_dict; PrivateImage: to_dict; Login: to_dict; PriceSheet: to_dict; Price: to_dict; MachineScale: to_dict; IAM: to_dict
-E:   Deployment.status                  events 12  (may)  returned -            raised TransportError          3.77s
-E:   Deployment.wait_ready              events 15  (may)  returned -            raised DeploymentError         2.51s
+E:   Deployment.status                  events 12  (may)  returned -            raised TransportError          3.76s
+E:   Deployment.wait_ready              events 15  (may)  returned -            raised DeploymentError         2.57s
 E:   Watch.cursor                       events  0  (may)  returned NoneType     raised -                       0.00s
 E:   Watch.__iter__                     events  0  (may)  returned Watch        raised -                       0.00s
 E:   Watch.__aiter__                    events  0  (may)  returned Watch        raised -                       0.00s
@@ -60,36 +60,9 @@ E:   Event.from_env                     events  0         returned Event        
 E: 33 calls under the hook with no network: Deployment and Watch 27 events; every other result or declaration class 0 events; endpoint requests before it stopped: 4; public methods not called: none
 E: hook alive: Deployment.status, a method that must send a request, recorded 12 events
 
-FINDING 1 [signature] MachineCollection.list
-    document: plans/1.1.0/cluster/machines.md:52 `machines.list(` [the 1.1.0 filter is `status`; plans/1.2.0/cluster.md "Standardize runtime `.state`" is about fields and is not applied]
-    code:     _machines.py:65: parameter status is called state in the code (same kind and default); code is (self, *, labels: 'Mapping[str, str] | None' = None, state: 'MachineState | None' = None) -> 'builtins.list[Machine]'
-FINDING 2 [signature] TokenCollection.create
-    document: plans/1.1.0/cluster/tokens.md:10 `tokens.create(`; plans/1.2.0/cluster.md:129 `- Require an explicit workload allowlist for `tokens.create(scope="deploy", workloads=["ap` [the 1.1.0 block; 1.2.0 states that machines.invite alone issues join tokens but does not restate this block]
-    code:     _tokens.py:51: parameter max_uses is in the document, absent from the code; code is (self, *, scope: "Literal['admin', 'read', 'infrastructure', 'deploy']", expires_in: 'Duration | None' = None, workloads: 'Sequence[str] | None' = None) -> 'Token'
-FINDING 3 [signature] TokenCollection.create
-    document: plans/1.1.0/cluster/tokens.md:10 `tokens.create(`; plans/1.2.0/cluster.md:129 `- Require an explicit workload allowlist for `tokens.create(scope="deploy", workloads=["ap` [the 1.1.0 block; 1.2.0 states that machines.invite alone issues join tokens but does not restate this block]
-    code:     _tokens.py:51: parameter labels is in the document, absent from the code; code is (self, *, scope: "Literal['admin', 'read', 'infrastructure', 'deploy']", expires_in: 'Duration | None' = None, workloads: 'Sequence[str] | None' = None) -> 'Token'
-FINDING 4 [signature] WebhookCollection.get
-    document: plans/1.1.0/cluster/webhooks.md:43 `webhooks.get(name: str) -> Webhook`
-    code:     _webhooks.py:34: parameter name is called id in the code (same kind and default); code is (self, id: 'str') -> 'Webhook'
-FINDING 5 [signature] WebhookCollection.remove
-    document: plans/1.1.0/cluster/webhooks.md:45 `webhooks.remove(name: str, *, expected_revision: int | None = None) -> None # optional CAS` [expected_revision becomes if_version]
-    code:     _webhooks.py:38: parameter name is called id in the code (same kind and default); code is (self, id: 'str', *, if_version: 'int | None' = None) -> 'None'
-FINDING 6 [missing method] WebhookCollection.test
-    document: plans/1.1.0/cluster/webhooks.md:46 `webhooks.test(name: str) -> CheckResult`
+FINDING 1 [missing method] WebhookCollection.test
+    document: docs/api/v3.md:34 `| Webhook | Use `id`, `url` and `events` with optional signing key reference and explicit `; plans/1.2.0/cluster.md:127 `- `machines.get(id)` returns `state` and `resources`. Keep live `metrics` and `pods`. Drop`; (superseded) plans/1.1.0/cluster/webhooks.md:46 `webhooks.test(name: str) -> CheckResult` [amended: the identifier is `id`; the 1.1.0 parameter `name` is superseded (the later sources name the declaration field, the amendment applies it to the parameter that carries it).]
     code:     absent
-FINDING 7 [signature] WebhookCollection.deliveries
-    document: plans/1.1.0/cluster/webhooks.md:47 `webhooks.deliveries(name: str, *, limit: int | None = None) -> list[Delivery] # optional l`; plans/1.2.0/jobs.md:45 `- `apps.pods` lists app replicas only. `machines.pods` identifies the owner by `app_id` an`
-    code:     _webhooks.py:42: parameter name is called id in the code (same kind and default); code is (self, id: 'str', *, limit: 'int | None' = None) -> 'builtins.list[Delivery]'
-FINDING 8 [extra public member] Cluster.resources_from_dict
-    document: no row in expected.txt (no document names it)
-    code:     cluster.py:155
-FINDING 9 [extra public member] Watch.cursor
-    document: no row in expected.txt (no document names it)
-    code:     events.py:190
-FINDING 10 [extra public member] MachineCollection.drain_status
-    document: no row in expected.txt (no document names it)
-    code:     _machines.py:84
 
-FAIL: 10 differences {'signature': 6, 'missing method': 1, 'extra public member': 3}; 0 unresolved source lines
+FAIL: 1 differences {'missing method': 1}; 0 unresolved source lines
 exit code 1 (must not be 0)

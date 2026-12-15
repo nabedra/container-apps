@@ -2,7 +2,7 @@
 -- control-a: findings that the real run does not have
 > missing method	WebhookCollection.test
 -- control-a: findings of the real run that are gone
-< signature	WebhookCollection.test
+< 
 -- control-b: findings that the real run does not have
 > create/update/delete	cluster.apps.create
 > extra public member	AppCollection.create
@@ -13,5 +13,6 @@
 > socket events	LogStream.__exit__
 > socket events	LogStream.close
 -- control-b: findings of the real run that are gone
+< 
 == git diff of the product tree after the controls (must be empty) ==
 (end)

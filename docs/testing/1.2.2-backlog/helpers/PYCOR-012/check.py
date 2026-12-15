@@ -95,7 +95,8 @@ _DOCS: dict[str, list[str]] = {}
 
 def resolve(source: str):
     """(path, line number, text) of the first line holding the anchor, or None."""
-    path, anchor = source.split("::", 1)
+    superseded = source.startswith("superseded:")
+    path, anchor = source.removeprefix("superseded:").split("::", 1)
     nth = 1
     m = re.search(r"#(\d)$", anchor)
     if m:
@@ -107,7 +108,7 @@ def resolve(source: str):
         if anchor in text:
             seen += 1
             if seen == nth:
-                return path, number, text.strip()
+                return path, number, text.strip(), superseded
     return None
 
 
@@ -283,9 +284,9 @@ def main():
                 print(f"FAIL extraction: expected.txt:{row['line']} {row['owner']}.{row['name']}: anchor not found: {source}")
                 continue
             row["resolved"].append(hit)
-        first = row["resolved"][0][2][:110] if row["resolved"] else ""
+        first = next((t[:110] for _, _, t, sup in row["resolved"] if not sup), "")
         lines.append("\t".join([row["owner"], row["name"], row["kind"], row["level"], row["sig"],
-                                " ; ".join(f"{p}:{n}" for p, n, _ in row["resolved"]), first, row["note"]]))
+                                " ; ".join(f"{'superseded ' if sup else ''}{p}:{n}" for p, n, _, sup in row["resolved"]), first, row["note"]]))
     (out / "expected.resolved.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
     counts = collections.Counter(r["kind"] for r in rows)
     sources_total = sum(len(r["sources"]) for r in rows)
@@ -293,7 +294,7 @@ def main():
           f"document lines found by their anchor; levels {dict(collections.Counter(r['level'] for r in rows))}")
 
     def doc_of(row):
-        return "; ".join(f"{p}:{n} `{t[:90]}`" for p, n, t in row["resolved"]) + (f" [{row['note']}]" if row["note"] else "")
+        return "; ".join(f"{'(superseded) ' if sup else ''}{p}:{n} `{t[:90]}`" for p, n, t, sup in row["resolved"]) + (f" [{row['note']}]" if row["note"] else "")
 
     # ---- the code side -------------------------------------------------------------------------------
     with Endpoint() as ep:
@@ -337,7 +338,7 @@ def main():
             continue
         present += 1
         got_kind, params, where = found
-        if got_kind != kind:
+        if got_kind != kind and not (kind == "classcall" and got_kind in ("staticmethod", "classmethod")):
             finding("kind", f"{owner}.{name}", doc_of(row), f"{where}: is a {got_kind}, the document has a {kind}")
         if level == "name" or params is None:
             name_rows += 1

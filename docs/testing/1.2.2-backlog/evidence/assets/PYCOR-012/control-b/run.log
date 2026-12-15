@@ -1,7 +1,7 @@
 == control B: copy of the package with five other mutations ==
-diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/_apps.py /tmp/nca-bl-pycor012.2tGF3g/b/nabedra_container_apps/_apps.py
+diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/_apps.py /tmp/nca-bl-pycor012.GYHt9Z/b/nabedra_container_apps/_apps.py
 --- sdk/python/src/nabedra_container_apps/_apps.py	2026-12-15 17:55:21.998148939 +0100
-+++ /tmp/nca-bl-pycor012.2tGF3g/b/nabedra_container_apps/_apps.py	2026-12-15 18:20:26.692926240 +0100
++++ /tmp/nca-bl-pycor012.GYHt9Z/b/nabedra_container_apps/_apps.py	2026-12-15 18:25:18.336294511 +0100
 @@ -82,6 +82,9 @@
          body = {"max_runtime": None if duration is None else duration_ms(duration, "duration")}
          self._transport.request("POST", _path(app_id, ":set-max-runtime"), body, write="repeatable")
@@ -12,9 +12,9 @@ diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/_apps.py /tmp/nca-
      def start(self, app_id: str) -> None:
          """Resumes an explicitly stopped app."""
          self._transport.request("POST", _path(app_id, ":start"), {}, write="repeatable")
-diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/_certificates.py /tmp/nca-bl-pycor012.2tGF3g/b/nabedra_container_apps/_certificates.py
+diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/_certificates.py /tmp/nca-bl-pycor012.GYHt9Z/b/nabedra_container_apps/_certificates.py
 --- sdk/python/src/nabedra_container_apps/_certificates.py	2026-12-15 17:55:21.998148939 +0100
-+++ /tmp/nca-bl-pycor012.2tGF3g/b/nabedra_container_apps/_certificates.py	2026-12-15 18:20:26.693125556 +0100
++++ /tmp/nca-bl-pycor012.GYHt9Z/b/nabedra_container_apps/_certificates.py	2026-12-15 18:25:18.336406197 +0100
 @@ -91,7 +91,7 @@
          """One certificate. Raises ``NotFoundError`` when it is not stored."""
          return Certificate._from_wire(self._transport.request("GET", _path(id)))
@@ -24,9 +24,9 @@ diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/_certificates.py /
          """Deletes the certificate (idempotent for an unknown ID). Raises ``ConflictError`` when it
          is the only stored certificate covering a route's domain, unless ``force`` is true."""
          query = {"force": "true"} if check_flag(force, "force") else None
-diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/_common.py /tmp/nca-bl-pycor012.2tGF3g/b/nabedra_container_apps/_common.py
+diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/_common.py /tmp/nca-bl-pycor012.GYHt9Z/b/nabedra_container_apps/_common.py
 --- sdk/python/src/nabedra_container_apps/_common.py	2026-12-15 17:55:21.998148939 +0100
-+++ /tmp/nca-bl-pycor012.2tGF3g/b/nabedra_container_apps/_common.py	2026-12-15 18:20:26.693253304 +0100
++++ /tmp/nca-bl-pycor012.GYHt9Z/b/nabedra_container_apps/_common.py	2026-12-15 18:25:18.336496563 +0100
 @@ -297,6 +297,8 @@
  
      def close(self) -> None:
@@ -36,9 +36,9 @@ diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/_common.py /tmp/nc
          stream, self._stream = self._stream, None
          if stream is not None:
              stream.close()
-diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/_machines.py /tmp/nca-bl-pycor012.2tGF3g/b/nabedra_container_apps/_machines.py
+diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/_machines.py /tmp/nca-bl-pycor012.GYHt9Z/b/nabedra_container_apps/_machines.py
 --- sdk/python/src/nabedra_container_apps/_machines.py	2026-12-15 17:55:21.998148939 +0100
-+++ /tmp/nca-bl-pycor012.2tGF3g/b/nabedra_container_apps/_machines.py	2026-12-15 18:20:26.693059598 +0100
++++ /tmp/nca-bl-pycor012.GYHt9Z/b/nabedra_container_apps/_machines.py	2026-12-15 18:25:18.336365118 +0100
 @@ -145,7 +145,7 @@
                  changes[key] = to_set[key]
          self._transport.request("POST", _path(machine_id, ":label"), {"labels": changes}, write="repeatable")
@@ -48,9 +48,9 @@ diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/_machines.py /tmp/
          """Stops new placements on the machine, evacuates its pods safely and waits.
  
          A drain either completes or is undone: when evacuation is unsafe it raises
-diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/_secrets.py /tmp/nca-bl-pycor012.2tGF3g/b/nabedra_container_apps/_secrets.py
+diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/_secrets.py /tmp/nca-bl-pycor012.GYHt9Z/b/nabedra_container_apps/_secrets.py
 --- sdk/python/src/nabedra_container_apps/_secrets.py	2026-12-15 17:55:21.998148939 +0100
-+++ /tmp/nca-bl-pycor012.2tGF3g/b/nabedra_container_apps/_secrets.py	2026-12-15 18:20:26.693179591 +0100
++++ /tmp/nca-bl-pycor012.GYHt9Z/b/nabedra_container_apps/_secrets.py	2026-12-15 18:25:18.336442778 +0100
 @@ -57,6 +57,9 @@
          data = self._transport.request("PUT", path, {"value": secret}, write="repeatable", redact=[secret])
          return SecretInfo._from_wire(data)
@@ -61,10 +61,10 @@ diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/_secrets.py /tmp/n
      def remove(self, name: str) -> None:
          """Removes the secret (idempotent for a missing one). Raises ``ConflictError`` while an
          app, job or webhook references it."""
-sdk 1.2.2 from /tmp/nca-bl-pycor012.2tGF3g/b/nabedra_container_apps tree sha256 46c21b89cf3b5badf6a1ea56d1ed8d178a2093dff48f2d49f3ddc6e9b69e94f6; python 3.14.4
-A: expected.txt has 135 rows ({'method': 83, 'property': 1, 'attribute': 12, 'classmethod': 2, 'absent': 35, 'absent-param': 2}); 174 of 174 document lines found by their anchor; levels {'block': 74, 'name': 14, 'example': 10, 'named25': 25, 'extra': 12}
-B: 98 documented members found, 0 missing; 84 signatures compared (74 from signature blocks, 10 from examples, 2 by name only)
-B: extra public members of Cluster, the collections, Watch and Deployment: 5
+sdk 1.2.2 from /tmp/nca-bl-pycor012.GYHt9Z/b/nabedra_container_apps tree sha256 1cb976fd01ee9dbf69ad9d654c02445f9f05a524fd3193ff4364bba3d7f5d1e3; python 3.14.4
+A: expected.txt has 138 rows ({'method': 84, 'property': 2, 'attribute': 12, 'classcall': 1, 'classmethod': 2, 'absent': 35, 'absent-param': 2}); 191 of 191 document lines found by their anchor; levels {'block': 74, 'name': 15, 'example': 12, 'named25': 25, 'extra': 12}
+B: 101 documented members found, 0 missing; 86 signatures compared (74 from signature blocks, 12 from examples, 3 by name only)
+B: extra public members of Cluster, the collections, Watch and Deployment: 2
 C: names checked absent: 25 of the list of 25 and 12 further; present: 1
 D: create, update or delete on 9 declarative collections: 1 (tokens.create issues a key, it declares nothing)
 D: signatures scanned for a parameter named expected_revision: 101, found 0
@@ -72,8 +72,8 @@ E: audit hook, socket.* and ssl.* events; the SDK objects come from a scripted H
 E: scripted endpoint stopped after 4 requests (GET /v3/info, POST /v3/deploy, GET /v3/apps/web/logs, GET /v3/events); a connection to its port now: connect refused (ConnectionRefusedError)
 E: 27 result classes (exports built from answers, plus LogStream); 23 have no public method; the others: Watch: __aiter__, __anext__, __enter__, __exit__, __iter__, __next__, close, cursor; Event: from_env; Deployment: status, wait_ready; LogStream: __enter__, __exit__, __iter__, __next__, close
 E: 14 declaration classes (returned by apps.get, jobs.get and the like): App: to_dict; Job: to_dict; Autoscale: to_dict; Metric: cpu, custom, memory, to_dict; Route: id, to_dict; Volume: to_dict; Webhook: to_dict; Secret: to_dict; PrivateImage: to_dict; Login: to_dict; PriceSheet: to_dict; Price: to_dict; MachineScale: to_dict; IAM: to_dict
-E:   Deployment.status                  events 12  (may)  returned -            raised TransportError          4.08s
-E:   Deployment.wait_ready              events 15  (may)  returned -            raised DeploymentError         2.55s
+E:   Deployment.status                  events 12  (may)  returned -            raised TransportError          3.94s
+E:   Deployment.wait_ready              events 15  (may)  returned -            raised DeploymentError         2.52s
 E:   Watch.cursor                       events  0  (may)  returned NoneType     raised -                       0.00s
 E:   Watch.__iter__                     events  0  (may)  returned Watch        raised -                       0.00s
 E:   Watch.__aiter__                    events  0  (may)  returned Watch        raised -                       0.00s
@@ -108,60 +108,30 @@ E:   Event.from_env                     events  0         returned Event        
 E: 33 calls under the hook with no network: Deployment and Watch 27 events; every other result or declaration class 2 events; endpoint requests before it stopped: 4; public methods not called: none
 E: hook alive: Deployment.status, a method that must send a request, recorded 12 events
 
-FINDING 1 [signature] MachineCollection.list
-    document: plans/1.1.0/cluster/machines.md:52 `machines.list(` [the 1.1.0 filter is `status`; plans/1.2.0/cluster.md "Standardize runtime `.state`" is about fields and is not applied]
-    code:     _machines.py:65: parameter status is called state in the code (same kind and default); code is (self, *, labels: 'Mapping[str, str] | None' = None, state: 'MachineState | None' = None) -> 'builtins.list[Machine]'
-FINDING 2 [signature] MachineCollection.drain
+FINDING 1 [signature] MachineCollection.drain
     document: plans/1.1.0/cluster/machines.md:77 `machines.drain(`; plans/1.2.2/README.md:49 `- **Floor down.** `machine.idle` is never emitted for a machine the floor needs. An infras`
     code:     _machines.py:148: parameter timeout: default '10m' in the document, '5m' in the code; code is (self, machine_id: 'str', *, timeout: 'Timeout | None' = '5m') -> 'None'
-FINDING 3 [signature] TokenCollection.create
-    document: plans/1.1.0/cluster/tokens.md:10 `tokens.create(`; plans/1.2.0/cluster.md:129 `- Require an explicit workload allowlist for `tokens.create(scope="deploy", workloads=["ap` [the 1.1.0 block; 1.2.0 states that machines.invite alone issues join tokens but does not restate this block]
-    code:     _tokens.py:51: parameter max_uses is in the document, absent from the code; code is (self, *, scope: "Literal['admin', 'read', 'infrastructure', 'deploy']", expires_in: 'Duration | None' = None, workloads: 'Sequence[str] | None' = None) -> 'Token'
-FINDING 4 [signature] TokenCollection.create
-    document: plans/1.1.0/cluster/tokens.md:10 `tokens.create(`; plans/1.2.0/cluster.md:129 `- Require an explicit workload allowlist for `tokens.create(scope="deploy", workloads=["ap` [the 1.1.0 block; 1.2.0 states that machines.invite alone issues join tokens but does not restate this block]
-    code:     _tokens.py:51: parameter labels is in the document, absent from the code; code is (self, *, scope: "Literal['admin', 'read', 'infrastructure', 'deploy']", expires_in: 'Duration | None' = None, workloads: 'Sequence[str] | None' = None) -> 'Token'
-FINDING 5 [signature] WebhookCollection.get
-    document: plans/1.1.0/cluster/webhooks.md:43 `webhooks.get(name: str) -> Webhook`
-    code:     _webhooks.py:34: parameter name is called id in the code (same kind and default); code is (self, id: 'str') -> 'Webhook'
-FINDING 6 [signature] WebhookCollection.remove
-    document: plans/1.1.0/cluster/webhooks.md:45 `webhooks.remove(name: str, *, expected_revision: int | None = None) -> None # optional CAS` [expected_revision becomes if_version]
-    code:     _webhooks.py:38: parameter name is called id in the code (same kind and default); code is (self, id: 'str', *, if_version: 'int | None' = None) -> 'None'
-FINDING 7 [signature] WebhookCollection.test
-    document: plans/1.1.0/cluster/webhooks.md:46 `webhooks.test(name: str) -> CheckResult`
-    code:     _webhooks.py:42: parameter name is called id in the code (same kind and default); code is (self, id: 'str') -> 'CheckResult'
-FINDING 8 [signature] WebhookCollection.deliveries
-    document: plans/1.1.0/cluster/webhooks.md:47 `webhooks.deliveries(name: str, *, limit: int | None = None) -> list[Delivery] # optional l`; plans/1.2.0/jobs.md:45 `- `apps.pods` lists app replicas only. `machines.pods` identifies the owner by `app_id` an`
-    code:     _webhooks.py:47: parameter name is called id in the code (same kind and default); code is (self, id: 'str', *, limit: 'int | None' = None) -> 'builtins.list[Delivery]'
-FINDING 9 [signature] CertificateCollection.remove
+FINDING 2 [signature] CertificateCollection.remove
     document: plans/1.2.1/README.md:34 `| `remove(id, *, force=False) -> None` | `nca cert remove <id> [--force]` | Delete. Refuse`
     code:     _certificates.py:94: parameter force: kind K in the document, P in the code (P positional, K keyword-only, V *args); code is (self, id: 'str', force: 'bool' = False) -> 'None'
-FINDING 10 [extra public member] Cluster.resources_from_dict
-    document: no row in expected.txt (no document names it)
-    code:     cluster.py:155
-FINDING 11 [extra public member] Watch.cursor
-    document: no row in expected.txt (no document names it)
-    code:     events.py:190
-FINDING 12 [extra public member] AppCollection.create
+FINDING 3 [extra public member] AppCollection.create
     document: no row in expected.txt (no document names it)
     code:     _apps.py:85
-FINDING 13 [extra public member] MachineCollection.drain_status
-    document: no row in expected.txt (no document names it)
-    code:     _machines.py:84
-FINDING 14 [extra public member] SecretCollection.rotate
+FINDING 4 [extra public member] SecretCollection.rotate
     document: no row in expected.txt (no document names it)
     code:     _secrets.py:60
-FINDING 15 [present but removed or deferred] SecretCollection.rotate
+FINDING 5 [present but removed or deferred] SecretCollection.rotate
     document: plans/1.2.0/cluster.md:130 `- `secrets.set` is idempotent on equal values. Use `apps.restart` for a deliberate restart`; docs/api/v3.md:81 `For secrets, webhook deliveries, prices, events, cluster status and metrics, usage, backup`
     code:     the name exists
-FINDING 16 [create/update/delete] cluster.apps.create
+FINDING 6 [create/update/delete] cluster.apps.create
     document: plans/1.1.0/cluster.md: No separate `create()` or `update()` for declarative resources
     code:     present
-FINDING 17 [socket events] LogStream.__exit__
+FINDING 7 [socket events] LogStream.__exit__
     document: plans/1.1.0/cluster.md: Returned specs are detached values, not remote handles
     code:     1 socket or ssl events {'socket.getaddrinfo': 1}
-FINDING 18 [socket events] LogStream.close
+FINDING 8 [socket events] LogStream.close
     document: plans/1.1.0/cluster.md: Returned specs are detached values, not remote handles
     code:     1 socket or ssl events {'socket.getaddrinfo': 1}
 
-FAIL: 18 differences {'signature': 9, 'extra public member': 5, 'present but removed or deferred': 1, 'create/update/delete': 1, 'socket events': 2}; 0 unresolved source lines
+FAIL: 8 differences {'signature': 2, 'extra public member': 2, 'present but removed or deferred': 1, 'create/update/delete': 1, 'socket events': 2}; 0 unresolved source lines
 exit code 1 (must not be 0)
