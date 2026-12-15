@@ -1,0 +1,11 @@
+--- a/daemon/src/docker.rs	2026-12-15 18:51:43.851530086 +0100
++++ b/daemon/src/docker.rs	2026-12-15 18:51:43.856238876 +0100
+@@ -1254,7 +1254,7 @@
+         }
+         if matches!(
+             spec.labels.get(labels::OP).map(String::as_str),
+-            Some("instance" | "job")
++            Some("never")
+         ) {
+             host["PidsLimit"] = json!(4096);
+         }

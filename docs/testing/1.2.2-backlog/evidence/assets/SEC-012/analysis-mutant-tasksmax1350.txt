@@ -1,0 +1,14 @@
+CHECK {"check": "bomb container never holds more than 4096 processes", "cut_by_watchdog_at": [], "max_current": 1350, "max_peak": 1350, "ok": true, "pids_max": ["1350"], "samples": 197, "samples_at_4096": 0, "seconds": 301.0}
+CHECK {"check": "bomb container was at its limit (forks refused)", "first_sample_at_limit_t": null, "ok": false, "pids_events_max_last": 124349}
+CHECK {"check": "machine container stays under the outer cap", "max_machine_pids": 1532, "ok": true, "outer_cap": 9000}
+CHECK {"check": "nca status answers within 2 s every time", "max_seconds": 3.244, "median_seconds": 0.103, "ok": false, "samples": 60}
+CHECK {"check": "container runtime keeps starting and stopping containers (docker run --rm)", "failures": 0, "max_seconds": 4.101, "median_seconds": 0.951, "ok": true, "runs": 60}
+CHECK {"check": "other pods on the machine stay ready and answer", "http_requests": 120, "max_http_seconds": 0.3, "not_ready": [], "ok": true, "samples": 60}
+CHECK {"check": "no machine.suspected event", "final_list_types": {"machine.idle": 1, "machine.joined": 4, "machine.ready": 4}, "ok": true, "sampled_types": {"machine.idle": 1, "machine.joined": 4, "machine.ready": 4}}
+CHECK {"bomb_machine": "0000000000000001", "check": "the bomb is on the leader's machine at the start", "leader_at_start": "0000000000000004", "ok": false}
+CHECK {"check": "same leader throughout", "leaders": ["0000000000000001", "0000000000000004"], "ok": false, "status_samples": 60}
+INFO {"load_1min_min": 7.65, "load_1min_max": 20.94, "host_containers": [19, 20, 23, 25, 28, 31, 34, 37, 38, 39, 41, 43, 44, 52, 53, 54, 55, 56, 57, 58, 59, 62, 63, 64]}
+CHECK {"check": "redeploy from scale 1 to 2 completes within 60 s and places a pod on the machine", "ok": true, "pods": [["grow:0:49", "01", true], ["grow:1:84", "01", true]], "seconds": 4.29}
+CHECK {"by_kind": {"instance": 6, "job": 1}, "check": "every container nca creates for a pod or a job run has PidsLimit 4096", "limits": [[null, "1350"]], "ok": false, "workload_containers": 7}
+INFO {"infrastructure_containers": [["m1", "nca-caddy", null], ["m1", "nca-caddy-dns", null], ["m2", "nca-caddy", null], ["m2", "nca-caddy-dns", null]]}
+RESULT FAIL bomb container was at its limit (forks refused); nca status answers within 2 s every time; the bomb is on the leader's machine at the start; same leader throughout; every container nca creates for a pod or a job run has PidsLimit 4096

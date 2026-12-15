@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""SEC-012: judge one run directory (out/trial, out/full or out/mutant) against the pass criteria.
+
+    analyze.py DIR [--setup out/containers-setup.jsonl]
+
+Prints one CHECK line per sentence of the criteria, with the measured values, and exits 1 when one is false.
+"""
+import argparse
+import json
+import os
+import sys
+
+
+def lines(path):
+    with open(path) as f:
+        return [json.loads(l) for l in f if l.startswith("{")]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("dir")
+    ap.add_argument("--setup", default=None)
+    ap.add_argument("--machine", default="m1")
+    a = ap.parse_args()
+    MID = "%016d" % int(a.machine[1:])
+    s = lines(os.path.join(a.dir, "samples.jsonl"))
+    by = lambda k: [r for r in s if r["kind"] == k]
+    fails = []
+
+    def check(name, ok, **data):
+        if not ok:
+            fails.append(name)
+        print("CHECK " + json.dumps({"check": name, "ok": bool(ok), **data}, sort_keys=True))
+
+    pids = [r for r in by("pids") if "current" in r]
+    run_s = max(r["t"] for r in s)
+    cur = [r["current"] for r in pids]
+    peak = max([r["peak"] for r in pids] + [0])
+    events = [int(r["events"].split()[-1]) for r in pids]
+    # the in-machine watchdog polls every 20 ms and records the count it cut the container at
+    cut = [int(r["value"]) for r in by("stop") if r.get("reason") == "watchdog"]
+    cur = cur + cut
+    peak = max([peak] + cut)
+    at_limit = sum(1 for c in cur if c >= 4096)
+    check("bomb container never holds more than 4096 processes", max(cur) <= 4096 and peak <= 4096,
+          samples=len(cur), seconds=run_s, max_current=max(cur), max_peak=peak, pids_max=sorted({r["max"] for r in pids}),
+          samples_at_4096=at_limit, cut_by_watchdog_at=cut)
+    check("bomb container was at its limit (forks refused)", at_limit > 0 and events[-1] > 0 and not cut,
+          pids_events_max_last=events[-1], first_sample_at_limit_t=next((r["t"] for r in pids if r["current"] >= 4096), None))
+    check("machine container stays under the outer cap", max(r["machine_current"] for r in pids) < 9000,
+          max_machine_pids=max(r["machine_current"] for r in pids), outer_cap=9000)
+    st = by("nca_status")
+    check("nca status answers within 2 s every time", len(st) > 0 and all(r["rc"] == 0 and r["daemon"] == "running" and r["seconds"] < 2 for r in st),
+          samples=len(st), max_seconds=max(r["seconds"] for r in st), median_seconds=sorted(r["seconds"] for r in st)[len(st) // 2])
+    docker = by("docker_run")
+    check("container runtime keeps starting and stopping containers (docker run --rm)", len(docker) > 0 and all(r["rc"] == 0 for r in docker),
+          runs=len(docker), failures=sum(1 for r in docker if r["rc"] != 0), max_seconds=max(r["seconds"] for r in docker),
+          median_seconds=sorted(r["seconds"] for r in docker)[len(docker) // 2])
+    pods = by("pods")
+    bad, seen_ready = [], set()
+    for r in pods:
+        for app in ("web-a", "web-b", "grow"):
+            for p in r["pods"].get(app, []):
+                if p["ready"] and p["state"] == "ready":
+                    seen_ready.add(p["id"])
+                elif p["id"] in seen_ready or app != "grow":
+                    # a pod that was ready and is not any more (the new `grow` pod is still starting when first listed)
+                    bad.append((r["t"], p["id"], p["state"]))
+            h = r["pods"].get(app + "_http")
+            if app != "grow" and (h is None or h["code"] != "200"):
+                bad.append((r["t"], app + "_http", h))
+    https = [r["pods"][k]["seconds"] for r in pods for k in ("web-a_http", "web-b_http") if k in r["pods"]]
+    check("other pods on the machine stay ready and answer", len(pods) > 0 and not bad,
+          samples=len(pods), not_ready=bad[:5], http_requests=len(https), max_http_seconds=max(https) if https else None)
+    ev = [r for r in by("events")]
+    kinds = {}
+    for r in ev:
+        for k, v in r["machine_events"].items():
+            kinds[k] = max(kinds.get(k, 0), v)
+    try:
+        full = json.load(open(os.path.join(a.dir, "events-machine.json")))
+        listed = [e["type"] for e in full["items"]]
+    except Exception:
+        listed = []
+    check("no machine.suspected event", "machine.suspected" not in kinds and "machine.suspected" not in listed,
+          sampled_types=kinds, final_list_types={t: listed.count(t) for t in sorted(set(listed))})
+    leaders = {r["leader"] for r in st} | {r["leader"] for r in by("cluster_status")}
+    for f in ("cluster-before.json", "cluster-after.json"):
+        try:
+            leaders.add(json.load(open(os.path.join(a.dir, f)))["leader_id"])
+        except Exception:
+            pass
+    first = by("nca_status")[0]["leader"]
+    check("the bomb is on the leader's machine at the start", first == MID and json.load(open(os.path.join(a.dir, "cluster-before.json")))["leader_id"] == MID,
+          bomb_machine=MID, leader_at_start=first)
+    check("same leader throughout", len(leaders) == 1, leaders=sorted(leaders), status_samples=len(by("cluster_status")))
+    loads = [float(r["load"][0]) for r in by("load")]
+    print("INFO " + json.dumps({"load_1min_min": min(loads), "load_1min_max": max(loads), "host_containers": sorted({r["host_containers"] for r in by("load")})}))
+    try:
+        g = [json.loads(l[5:]) for l in open(os.path.join(a.dir, "grow.log")) if l.startswith("CHECK")]
+        for r in g:
+            check("redeploy from scale 1 to 2 completes within 60 s and places a pod on the machine",
+                  r["ok"] and sum(1 for p in r["pods"] if p["machine"] == MID and p["ready"]) == 2,
+                  seconds=r["seconds"], pods=[(p["id"], p["machine"][-2:], p["ready"]) for p in r["pods"]])
+    except FileNotFoundError:
+        pass
+    stops = by("stop")
+    if stops:
+        print("INFO " + json.dumps({"stop": stops}))
+    if a.setup:
+        rows = lines(a.setup)
+        wl = [r for r in rows if r["labels"].get("nca.op") in ("instance", "job")]
+        infra = [r for r in rows if r["labels"].get("nca.op") not in ("instance", "job")]
+        kinds = {}
+        for r in wl:
+            kinds.setdefault(r["labels"]["nca.op"], []).append(r["name"])
+        check("every container nca creates for a pod or a job run has PidsLimit 4096", len(wl) > 0 and all(r["PidsLimit"] == 4096 and r["cgroup_pids_max"] == "4096" for r in wl),
+              workload_containers=len(wl), by_kind={k: len(v) for k, v in kinds.items()},
+              limits=sorted({(r["PidsLimit"], r["cgroup_pids_max"]) for r in wl}))
+        print("INFO " + json.dumps({"infrastructure_containers": [(r["machine"], r["name"], r["PidsLimit"]) for r in infra]}))
+    print("RESULT " + ("FAIL " + "; ".join(fails) if fails else "all checks held"))
+    return 1 if fails else 0
+
+
+sys.exit(main())
