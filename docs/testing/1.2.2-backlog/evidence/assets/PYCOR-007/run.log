@@ -1,21 +1,25 @@
-commit 6a6555e73a0d5045bf59ee7eafa01aafc74dd8fc  python Python 3.14.4
-package source sha256 (file list of sha256s): de88429986ca1e869cb5f87c5773d818425dea5cf29f090043888f05c38f8a28  -
+commit 971d3a0c1253a197b3e6c82477d8550ac966b879  python Python 3.14.4
+package source sha256 (file list of sha256s): f9aa011517b55e901e84adf787bb834af759e8e9d1a6ebd79b1c1ac27d1aea9a  -
 == check on the SDK of this clone ==
-sdk 1.2.2 from /home/dev/nca123/t/sdk/python/src/nabedra_container_apps tree sha256 b5d23a0006060545312509ed4b9899a9067f77a9f1ad0f8ab25767c2a12a3543; python 3.14.4
+sdk 1.2.2 from /home/dev/nca123/t/sdk/python/src/nabedra_container_apps tree sha256 63255f6f84ff5fac805ffe0d95825f668c7a23fb482a63c135ddee07717c7285; python 3.14.4
 classes: 14 exported by the package root (App, Job, Autoscale, Metric, Route, Volume, Webhook, Secret, PrivateImage, Login, PriceSheet, Price, MachineScale, aws.IAM)
 D: every-field App x 1000 (build, to_dict, from_dict, ==, deepcopy, pickle): round trips 1000; invalid constructions 200: ValidationError 200; recorded socket.*/open/Popen/system/thread-start events 0
 D: hook alive, events counted for a real probe: socket.* 2, open 1, subprocess.Popen 1, os.system 1, _thread.start_new_thread 1, _thread.start_joinable_thread 1
-FAIL D2 other classes: 6 audit events: {'open': 6}; by class {'Job': 6, 'Autoscale': 0, 'Metric': 0, 'Route': 0, 'Volume': 0, 'Webhook': 0, 'Secret': 0, 'PrivateImage': 0, 'Login': 0, 'PriceSheet': 0, 'Price': 0, 'MachineScale': 0, 'aws.IAM': 0}; opened ['/usr/lib/python3.14/zoneinfo/__pycache__/__init__.cpython-314.pyc', '/usr/lib/python3.14/zoneinfo/__pycache__/_tzpath.cpython-314.pyc', '/usr/lib/python3.14/sysconfig/__pycache__/__init__.cpython-314.pyc', '/usr/lib/python3.14/__pycache__/_sysconfigdata__linux_x86_64-linux-gnu.cpython-314.pyc', '/usr/lib/python3.14/zoneinfo/__pycache__/_common.cpython-314.pyc', '/usr/share/zoneinfo/Europe/Rome']
-D2: 13 other classes, 1730 constructions (valid rounds and invalid, 130 ValidationError of 130 invalid): recorded events 6
+D2: 13 other classes, 1730 constructions (valid rounds and invalid, 130 ValidationError of 130 invalid): recorded events 0
 A: 17 cases over 14 classes, one-field variants unequal 81 of 81, every constructor parameter varied for all 14 classes (80 parameters)
-B: 17 collection parameters over 4 classes (omitted in 3 instances each): second and third built afterwards equal a fresh default in 17 of 17
-B: stored types: NoneType, mappingproxy, tuple; omitted `command` stores None; omitted Autoscale `rules` stores (Metric.cpu(target=70.0),)
-C: scanned 656 callables in 26 modules (215 public, 441 private): list, dict or set defaults found 0
-FAIL: 1 failures
+FAIL B App.labels: second equals default False, third equals default False, empty False, shares storage with the first True; accepted mutations ['update', 'setitem']
+FAIL B Job.labels: second equals default False, third equals default False, empty False, shares storage with the first True; accepted mutations ['update', 'setitem']
+B: 17 collection parameters over 4 classes (omitted in 3 instances each): second and third built afterwards equal a fresh default in 15 of 17
+B: stored types: NoneType, dict, mappingproxy, tuple; omitted `command` stores None; omitted Autoscale `rules` stores (Metric.cpu(target=70.0),)
+FAIL C defaults: nabedra_container_apps.specs._Workload.__init__: dict {}
+FAIL C defaults: nabedra_container_apps.specs.App.__init__: dict {'zz': '1'}
+FAIL C defaults: nabedra_container_apps.specs.Job.__init__: dict {'zz': '1'}
+C: scanned 652 callables in 26 modules (215 public, 437 private): list, dict or set defaults found 3
+FAIL: 5 failures
 exit code 1
 == diagnostic: which Job constructions open a file ==
 manual job: 0 open events []
 schedule 0 3 * * *, default zone: 0 open events []
-schedule */5 * * * *, Europe/Rome (first): 6 open events ['/usr/lib/python3.14/zoneinfo/__pycache__/__init__.cpython-314.pyc', '/usr/lib/python3.14/zoneinfo/__pycache__/_tzpath.cpython-314.pyc', '/usr/lib/python3.14/sysconfig/__pycache__/__init__.cpython-314.pyc', '/usr/lib/python3.14/__pycache__/_sysconfigdata__linux_x86_64-linux-gnu.cpython-314.pyc', '/usr/lib/python3.14/zoneinfo/__pycache__/_common.cpython-314.pyc', '/usr/share/zoneinfo/Europe/Rome']
+schedule */5 * * * *, Europe/Rome (first): 0 open events []
 schedule */5 * * * *, Europe/Rome (again): 0 open events []
-schedule */5 * * * *, Asia/Tokyo (new zone): 1 open events ['/usr/share/zoneinfo/Asia/Tokyo']
+schedule */5 * * * *, Asia/Tokyo (new zone): 0 open events []

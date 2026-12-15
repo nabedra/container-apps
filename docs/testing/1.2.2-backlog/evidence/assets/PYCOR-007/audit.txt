@@ -1,14 +1,13 @@
 events inside the measured App window: 0
-events D2: 6 by class {'Job': 6, 'Autoscale': 0, 'Metric': 0, 'Route': 0, 'Volume': 0, 'Webhook': 0, 'Secret': 0, 'PrivateImage': 0, 'Login': 0, 'PriceSheet': 0, 'Price': 0, 'MachineScale': 0, 'aws.IAM': 0}
+events D2: 0 by class {'Job': 0, 'Autoscale': 0, 'Metric': 0, 'Route': 0, 'Volume': 0, 'Webhook': 0, 'Secret': 0, 'PrivateImage': 0, 'Login': 0, 'PriceSheet': 0, 'Price': 0, 'MachineScale': 0, 'aws.IAM': 0}
 all audit event names seen while the hook was active (name count):
 _thread.start_joinable_thread	1
 _thread.start_new_thread	1
 builtins.id	86900
-exec	7
-import	9
-marshal.loads	7
-open	9
-os.listdir	1
+exec	2
+import	3
+marshal.loads	2
+open	3
 os.posix_spawn	1
 os.system	1
 pickle.find_class	5200
