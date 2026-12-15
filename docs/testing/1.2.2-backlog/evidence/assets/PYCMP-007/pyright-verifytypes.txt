@@ -1,0 +1,223 @@
+Module name: "nabedra_container_apps"
+Package directory: "<site-packages>/nabedra_container_apps"
+Module directory: "<site-packages>/nabedra_container_apps"
+Path of py.typed file: "<site-packages>/nabedra_container_apps/py.typed"
+
+Public modules: 8
+   nabedra_container_apps
+   nabedra_container_apps.aws
+   nabedra_container_apps.cluster
+   nabedra_container_apps.errors
+   nabedra_container_apps.events
+   nabedra_container_apps.specs
+   nabedra_container_apps.status
+   nabedra_container_apps.webhook
+
+Symbols used in public interface:
+nabedra_container_apps.cluster
+  <site-packages>/nabedra_container_apps/cluster.py: error: Module ".cluster" is partially unknown
+nabedra_container_apps._apps.AppCollection.__init__
+  <site-packages>/nabedra_container_apps/_apps.py:43:9 - error: Type of parameter "transport" is partially unknown
+    Parameter type is "Transport"
+nabedra_container_apps._transport.Transport.stream
+  <site-packages>/nabedra_container_apps/_transport.py:1039:9 - error: Return type is partially unknown
+    Return type is "Stream"
+nabedra_container_apps._transport.Stream.__init__
+  <site-packages>/nabedra_container_apps/_transport.py:730:9 - error: Type of parameter "conn" is partially unknown
+    Parameter type is "_Conn"
+  <site-packages>/nabedra_container_apps/_transport.py:730:9 - error: Type of parameter "reader" is partially unknown
+    Parameter type is "_Body"
+nabedra_container_apps._transport._Conn.buf
+  <site-packages>/nabedra_container_apps/_transport.py:492:18 - error: Type is missing type annotation and could be inferred differently by type checkers
+    Inferred type is "bytearray"
+nabedra_container_apps._transport._Conn.received
+  <site-packages>/nabedra_container_apps/_transport.py:491:18 - error: Type is missing type annotation and could be inferred differently by type checkers
+    Inferred type is "int"
+nabedra_container_apps._transport._Body.__init__
+  <site-packages>/nabedra_container_apps/_transport.py:577:9 - error: Type of parameter "conn" is partially unknown
+    Parameter type is "_Conn"
+nabedra_container_apps._transport._Body.done
+  <site-packages>/nabedra_container_apps/_transport.py:643:22 - error: Type is missing type annotation and could be inferred differently by type checkers
+    Inferred type is "bool"
+nabedra_container_apps._transport._Body.remaining
+  <site-packages>/nabedra_container_apps/_transport.py:613:18 - error: Type is missing type annotation and could be inferred differently by type checkers
+    Inferred type is "int"
+nabedra_container_apps._transport._Body.chunk_left
+  <site-packages>/nabedra_container_apps/_transport.py:649:14 - error: Type is missing type annotation and could be inferred differently by type checkers
+    Inferred type is "int"
+nabedra_container_apps._transport._Body.after_chunk
+  <site-packages>/nabedra_container_apps/_transport.py:651:18 - error: Type is missing type annotation and could be inferred differently by type checkers
+    Inferred type is "bool"
+nabedra_container_apps._transport._Body.mode
+  <site-packages>/nabedra_container_apps/_transport.py:599:18 - error: Type is missing type annotation and could be inferred differently by type checkers
+    Inferred type is "str"
+nabedra_container_apps._transport._Body.reusable
+  <site-packages>/nabedra_container_apps/_transport.py:601:14 - error: Type is missing type annotation and could be inferred differently by type checkers
+    Inferred type is "bool"
+nabedra_container_apps._transport.Stream.broken
+  <site-packages>/nabedra_container_apps/_transport.py:834:26 - error: Type is missing type annotation and could be inferred differently by type checkers
+    Inferred type is "bool"
+nabedra_container_apps._transport.Transport.timeout
+  <site-packages>/nabedra_container_apps/_transport.py:883:14 - error: Type is missing type annotation and could be inferred differently by type checkers
+    Inferred type is "float"
+nabedra_container_apps._apps.AppCollection.restart
+  <site-packages>/nabedra_container_apps/_apps.py:93:9 - error: Return type is partially unknown
+    Return type is "Deployment"
+nabedra_container_apps._deployment.Deployment.__init__
+   error: Type of parameter "_transport" is partially unknown
+    Parameter type is "Transport"
+nabedra_container_apps._deployment.Deployment.__replace__
+   error: Type of parameter "_transport" is partially unknown
+    Parameter type is "Transport"
+nabedra_container_apps._apps.AppCollection.rollback
+  <site-packages>/nabedra_container_apps/_apps.py:102:9 - error: Return type is partially unknown
+    Return type is "Deployment"
+nabedra_container_apps._apps.AppCollection.logs
+  <site-packages>/nabedra_container_apps/_apps.py:140:9 - error: Return type is partially unknown
+    Return type is "LogStream"
+nabedra_container_apps._common.LogStream.__init__
+  <site-packages>/nabedra_container_apps/_common.py:277:9 - error: Type of parameter "stream" is partially unknown
+    Parameter type is "Stream"
+nabedra_container_apps._machines.MachineCollection.__init__
+  <site-packages>/nabedra_container_apps/_machines.py:59:9 - error: Type of parameter "transport" is partially unknown
+    Parameter type is "Transport"
+nabedra_container_apps._machine_scale.MachineScaleCollection.__init__
+  <site-packages>/nabedra_container_apps/_machine_scale.py:16:9 - error: Type of parameter "transport" is partially unknown
+    Parameter type is "Transport"
+nabedra_container_apps._secrets.SecretCollection.__init__
+  <site-packages>/nabedra_container_apps/_secrets.py:37:9 - error: Type of parameter "transport" is partially unknown
+    Parameter type is "Transport"
+nabedra_container_apps._certificates.CertificateCollection.__init__
+  <site-packages>/nabedra_container_apps/_certificates.py:61:9 - error: Type of parameter "transport" is partially unknown
+    Parameter type is "Transport"
+nabedra_container_apps._volumes.VolumeCollection.__init__
+  <site-packages>/nabedra_container_apps/_volumes.py:27:9 - error: Type of parameter "transport" is partially unknown
+    Parameter type is "Transport"
+nabedra_container_apps._jobs.JobRunCollection.__init__
+  <site-packages>/nabedra_container_apps/_jobs.py:46:9 - error: Type of parameter "transport" is partially unknown
+    Parameter type is "Transport"
+nabedra_container_apps._jobs.JobRunCollection.logs
+  <site-packages>/nabedra_container_apps/_jobs.py:108:9 - error: Return type is partially unknown
+    Return type is "LogStream"
+nabedra_container_apps._jobs.JobCollection.__init__
+  <site-packages>/nabedra_container_apps/_jobs.py:131:9 - error: Type of parameter "transport" is partially unknown
+    Parameter type is "Transport"
+nabedra_container_apps._tokens.TokenCollection.__init__
+  <site-packages>/nabedra_container_apps/_tokens.py:45:9 - error: Type of parameter "transport" is partially unknown
+    Parameter type is "Transport"
+nabedra_container_apps._usage.UsageCollection.__init__
+  <site-packages>/nabedra_container_apps/_usage.py:61:9 - error: Type of parameter "transport" is partially unknown
+    Parameter type is "Transport"
+nabedra_container_apps._prices.PriceCollection.__init__
+  <site-packages>/nabedra_container_apps/_prices.py:16:9 - error: Type of parameter "transport" is partially unknown
+    Parameter type is "Transport"
+nabedra_container_apps._webhooks.WebhookCollection.__init__
+  <site-packages>/nabedra_container_apps/_webhooks.py:23:9 - error: Type of parameter "transport" is partially unknown
+    Parameter type is "Transport"
+nabedra_container_apps.cluster.Cluster.deploy
+  <site-packages>/nabedra_container_apps/cluster.py:193:9 - error: Return type is partially unknown
+    Return type is "Deployment"
+  <site-packages>/nabedra_container_apps/cluster.py:193:9 - error: Return type is partially unknown
+    Return type is "Deployment"
+  <site-packages>/nabedra_container_apps/cluster.py:193:9 - error: Return type is partially unknown
+    Return type is "Deployment | Preview"
+nabedra_container_apps.cluster.Cluster.watch
+  <site-packages>/nabedra_container_apps/cluster.py:236:9 - error: Return type is partially unknown
+    Return type is "Watch"
+nabedra_container_apps.events.Watch.__init__
+  <site-packages>/nabedra_container_apps/events.py:147:9 - error: Type of parameter "transport" is partially unknown
+    Parameter type is "Transport"
+nabedra_container_apps.events
+  <site-packages>/nabedra_container_apps/events.py: error: Module ".events" is partially unknown
+nabedra_container_apps.status
+  <site-packages>/nabedra_container_apps/status.py: error: Module ".status" is partially unknown
+decimal.Decimal.__ge__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/decimal.pyi:93:9 - error: Type of parameter "value" is partially unknown
+    Parameter type is "Decimal | float | Rational"
+numbers.Rational
+   error: Type of base class "numbers.Real" is partially unknown
+numbers.Real
+   error: Type of base class "numbers.Complex" is partially unknown
+numbers.Real.__divmod__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/numbers.pyi:131:9 - error: Type annotation for parameter "other" is missing
+numbers.Real.__rdivmod__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/numbers.pyi:132:9 - error: Type annotation for parameter "other" is missing
+numbers.Real.__floordiv__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/numbers.pyi:134:9 - error: Type annotation for parameter "other" is missing
+numbers.Real.__rfloordiv__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/numbers.pyi:136:9 - error: Type annotation for parameter "other" is missing
+numbers.Real.__mod__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/numbers.pyi:138:9 - error: Type annotation for parameter "other" is missing
+numbers.Real.__rmod__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/numbers.pyi:140:9 - error: Type annotation for parameter "other" is missing
+numbers.Real.__lt__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/numbers.pyi:142:9 - error: Type annotation for parameter "other" is missing
+numbers.Real.__le__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/numbers.pyi:144:9 - error: Type annotation for parameter "other" is missing
+numbers.Complex.__add__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/numbers.pyi:82:9 - error: Type annotation for parameter "other" is missing
+numbers.Complex.__radd__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/numbers.pyi:84:9 - error: Type annotation for parameter "other" is missing
+numbers.Complex.__sub__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/numbers.pyi:89:9 - error: Type annotation for parameter "other" is missing
+numbers.Complex.__rsub__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/numbers.pyi:90:9 - error: Type annotation for parameter "other" is missing
+numbers.Complex.__mul__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/numbers.pyi:92:9 - error: Type annotation for parameter "other" is missing
+numbers.Complex.__rmul__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/numbers.pyi:94:9 - error: Type annotation for parameter "other" is missing
+numbers.Complex.__truediv__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/numbers.pyi:96:9 - error: Type annotation for parameter "other" is missing
+numbers.Complex.__rtruediv__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/numbers.pyi:98:9 - error: Type annotation for parameter "other" is missing
+numbers.Complex.__pow__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/numbers.pyi:100:9 - error: Type annotation for parameter "exponent" is missing
+numbers.Complex.__rpow__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/numbers.pyi:102:9 - error: Type annotation for parameter "base" is missing
+decimal.Decimal.__gt__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/decimal.pyi:94:9 - error: Type of parameter "value" is partially unknown
+    Parameter type is "Decimal | float | Rational"
+decimal.Decimal.__le__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/decimal.pyi:95:9 - error: Type of parameter "value" is partially unknown
+    Parameter type is "Decimal | float | Rational"
+decimal.Decimal.__lt__
+  /home/dev/nca123/venv/lib/python3.14/site-packages/pyright/dist/dist/typeshed-fallback/stdlib/decimal.pyi:96:9 - error: Type of parameter "value" is partially unknown
+    Parameter type is "Decimal | float | Rational"
+nabedra_container_apps.status.CostRow.__init__
+   error: Type of parameter "cpu" is partially unknown
+    Parameter type is "Decimal"
+   error: Type of parameter "memory" is partially unknown
+    Parameter type is "Decimal"
+   error: Type of parameter "disk" is partially unknown
+    Parameter type is "Decimal"
+   error: Type of parameter "total" is partially unknown
+    Parameter type is "Decimal"
+nabedra_container_apps.status.CostRow.__replace__
+   error: Type of parameter "cpu" is partially unknown
+    Parameter type is "Decimal"
+   error: Type of parameter "memory" is partially unknown
+    Parameter type is "Decimal"
+   error: Type of parameter "disk" is partially unknown
+    Parameter type is "Decimal"
+   error: Type of parameter "total" is partially unknown
+    Parameter type is "Decimal"
+
+Symbols exported by "nabedra_container_apps": 654
+  With known type: 612
+  With ambiguous type: 33
+  With unknown type: 9
+
+Other symbols referenced but not exported by "nabedra_container_apps": 1009
+  With known type: 931
+  With ambiguous type: 52
+  With unknown type: 26
+
+Symbols without documentation:
+  Functions without docstring: 331
+  Functions without default param: 11
+  Classes without docstring: 51
+
+Type completeness score: 93.6%
+
+Completed in 1.363sec
+

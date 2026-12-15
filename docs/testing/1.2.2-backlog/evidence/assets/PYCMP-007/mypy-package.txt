@@ -1,0 +1,2 @@
+<site-packages>/nabedra_container_apps/specs.py:1650: error: Argument "scale" to "App" has incompatible type "_Later | Any"; expected "int | Autoscale"  [arg-type]
+Found 1 error in 1 file (checked 26 source files)

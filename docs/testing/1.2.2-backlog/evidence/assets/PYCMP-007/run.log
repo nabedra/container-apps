@@ -1,0 +1,75 @@
+commit e06b5dc29383199ba5b794aad096b9990347b913  uptime 18:09:47 up  2:14,  1 user,  load average: 4.11, 2.65, 1.62
+python 3.14.4  mypy mypy 2.4.1 (compiled: yes)  pyright pyright 1.1.414  build 1.6.1
+sdk/python/src tree sha256 (sorted relative names and bytes of all *.py): c4bcf0665fd072e324b2c7270a4f93d30322e8dab09fc3161a454f05bf906f4e
+built nabedra_container_apps-1.2.2-py3-none-any.whl (31 files) and nabedra_container_apps-1.2.2.tar.gz (73 files)
+py.typed in wheel: ['nabedra_container_apps/py.typed']; in sdist: ['nabedra_container_apps-1.2.2/src/nabedra_container_apps/py.typed']
+installed package: /tmp/nca-bl-pycmp007.t9zwxeqn/venv/lib/python3.14/site-packages/nabedra_container_apps/__init__.py 1.2.2  (python Python 3.14.4)
+
+== C1  mypy --strict -p nabedra_container_apps (installed wheel) ==
+mypy package: Found 1 error in 1 file (checked 26 source files)
+  <venv>/nabedra_container_apps/specs.py:1650: Argument "scale" to "App" has incompatible type "_Later | Any"; expected "int | Autoscale"  [arg-type]
+errors are in the installed tree, not the source tree: True
+
+supplementary (not a criterion): pyright strict on the installed package files: 253 errors, 0 warnings, 0 informations; by rule {'reportPrivateUsage': 105, 'reportUnknownVariableType': 46, 'reportUnknownArgumentType': 40, 'reportUnknownMemberType': 27, 'reportUnnecessaryIsInstance': 20, 'reportPossiblyUnboundVariable': 6, 'reportArgumentType': 3, 'reportUnnecessaryContains': 1, 'reportUnusedImport': 1, 'reportAttributeAccessIssue': 1, 'reportGeneralTypeIssues': 1, 'reportUnusedFunction': 1, 'reportUnknownLambdaType': 1}; list in pyright-package.txt
+supplementary (not a criterion): pyright --verifytypes exit 1: Symbols exported by "nabedra_container_apps": 654 | With known type: 612 | With ambiguous type: 33 | With unknown type: 9 | With known type: 931 | With ambiguous type: 52 | With unknown type: 26 | Type completeness score: 93.6%; full output in pyright-verifytypes.txt
+
+== C2  client script under mypy --strict and strict pyright ==
+calls of the public surface the client does not make: none
+mypy client: Success: no issues found in 1 source file
+pyright client: 0 errors, 0 warnings, 25 informations
+
+== C3  reveal_type on the return values ==
+  R01  Cluster  mypy=nabedra_container_apps.cluster.Cluster  pyright=Cluster
+  R02  Cluster  mypy=nabedra_container_apps.cluster.Cluster  pyright=Cluster
+  R03  Deployment  mypy=nabedra_container_apps._deployment.Deployment  pyright=Deployment
+  R04  Preview  mypy=nabedra_container_apps._deployment.Preview  pyright=Preview
+  R05  Deployment  mypy=nabedra_container_apps._deployment.Deployment  pyright=Deployment
+  R23  DeploymentStatus  mypy=nabedra_container_apps.status.DeploymentStatus  pyright=DeploymentStatus
+  R06  list[App]  mypy=list[nabedra_container_apps.specs.App]  pyright=list[App]
+  R07  App  mypy=nabedra_container_apps.specs.App  pyright=App
+  R18  AppStatus  mypy=nabedra_container_apps.status.AppStatus  pyright=AppStatus
+  R10  JobRun  mypy=nabedra_container_apps.status.JobRun  pyright=JobRun
+  R17  JobRun  mypy=nabedra_container_apps.status.JobRun  pyright=JobRun
+  R22  LogStream  mypy=nabedra_container_apps._common.LogStream  pyright=LogStream
+  R24  list[Machine]  mypy=list[nabedra_container_apps.status.Machine]  pyright=list[Machine]
+  R19  MachineScaleStatus  mypy=nabedra_container_apps.status.MachineScaleStatus  pyright=MachineScaleStatus
+  R21  SecretInfo  mypy=nabedra_container_apps.status.SecretInfo  pyright=SecretInfo
+  R20  Certificate  mypy=nabedra_container_apps.status.Certificate  pyright=Certificate
+  R16  Token  mypy=nabedra_container_apps.status.Token  pyright=Token
+  R11  list[CostRow]  mypy=list[nabedra_container_apps.status.CostRow]  pyright=list[CostRow]
+  R12  Decimal  mypy=decimal.Decimal  pyright=Decimal
+  R13  Decimal  mypy=decimal.Decimal  pyright=Decimal
+  R14  Decimal  mypy=decimal.Decimal  pyright=Decimal
+  R15  Decimal  mypy=decimal.Decimal  pyright=Decimal
+  R08  Watch  mypy=nabedra_container_apps.events.Watch  pyright=Watch
+  R09  Event  mypy=nabedra_container_apps.events.Event  pyright=Event
+  R25  Event  mypy=nabedra_container_apps.events.Event  pyright=Event
+25 reveal_type values per checker; mismatches: none
+
+== C4  ten deliberate mistakes ==
+  M01  |  mypy: [call-arg] Missing named argument "image" for "App" ; [arg-type] Argument 1 to "App" has incompatible type "int"; expected "str"   |  pyright: [reportCallIssue] Argument missing for parameter "image"
+  M02  |  mypy: [arg-type] Argument "scale" to "App" has incompatible type "str"; expected "int |  |  pyright: [reportArgumentType] Argument of type "Literal['3']" cannot be assigned to parameter "scale
+  M03  |  mypy: [arg-type] Argument "image" to "App" has incompatible type "None"; expected "str   |  pyright: [reportArgumentType] Argument of type "None" cannot be assigned to parameter "image" of typ
+  M04  |  mypy: [call-arg] Too many positional arguments for "Autoscale"   |  pyright: [reportCallIssue] Expected 0 positional arguments
+  M05  |  mypy: [call-overload] No overload variant of "deploy" of "Cluster" matches argument type "st  |  pyright: [reportCallIssue] No overloads for "deploy" match the provided arguments; [reportArgumentType] Argument of type "Literal['x']" cannot be assigned to parameter "resou
+  M06  |  mypy: [call-arg] Too many positional arguments for "remove" of "AppCollection"   |  pyright: [reportCallIssue] Expected 1 positional argument
+  M07  |  mypy: [call-arg] Too many positional arguments for "Cluster"   |  pyright: [reportCallIssue] Expected 1 positional argument
+  M08  |  mypy: [assignment] Incompatible types in assignment (expression has type "list[Job]", var  |  pyright: [reportAssignmentType] Type "list[Job]" is not assignable to declared type "list[App]"   "lis
+  M09  |  mypy: [arg-type] Argument 1 to "get" of "AppCollection" has incompatible type "int"; ex  |  pyright: [reportArgumentType] Argument of type "Literal[1]" cannot be assigned to parameter "app_id"
+  M10  |  mypy: [operator] Unsupported operand types for + ("Decimal" and "float")   |  pyright: [reportUnknownVariableType] Type of "_total" is unknown; [reportOperatorIssue] Operator "+" not supported for types "Decimal" and "float"
+reported: mypy 10 of 10, pyright 10 of 10; errors on unmarked lines: none
+
+== negative control: py.typed deleted from the installed package, same client check ==
+mypy client without py.typed: Found 1 error in 1 file (checked 1 source file)
+  client.py:13: Skipping analyzing "nabedra_container_apps": module is installed, but missing library stubs or py.typed marker  [import-untyped]
+pyright client without py.typed: 1 errors, 0 warnings, 25 informations
+  client.py:13: Stub file not found for "nabedra_container_apps" [reportMissingTypeStubs]
+control: with py.typed the client has 0 mypy errors, without it 1 (1 import-untyped); pyright 0 against 1
+
+== result ==
+TRUE  C5 wheel and sdist contain py.typed: wheel ['nabedra_container_apps/py.typed'], sdist ['nabedra_container_apps-1.2.2/src/nabedra_container_apps/py.typed']
+FALSE C1 mypy --strict -p reports 0 errors: 1 errors; Found 1 error in 1 file (checked 26 source files)
+TRUE  C2 client passes mypy --strict and strict pyright with 0 errors: mypy 0 errors, pyright 0 errors, 0 calls missing
+TRUE  C3 25 reveal_type values print the record's types, none Any: 25 values, 0 mismatches
+TRUE  C4 all 10 mistakes reported by both checkers: mypy 10/10, pyright 10/10, unmarked-line errors 0
+TRUE  control: deleting py.typed makes the client check report an untyped import: 1 import-untyped; mypy 0 -> 1 errors, pyright 0 -> 1
