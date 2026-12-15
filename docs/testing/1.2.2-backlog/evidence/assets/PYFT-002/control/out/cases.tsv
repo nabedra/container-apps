@@ -1,0 +1,25 @@
+fault	call	timeout	class	elapsed_s	attempts	attempt_starts_s	requests_seen	problems
+silent-listener	status	5s	TransportError	23.76	4	[0.0, 5.6, 11.75, 18.76]	0	
+silent-listener	apps.list	5s	TransportError	24.14	4	[0.01, 5.56, 11.75, 19.14]	0	
+silent-listener	apps.deploy	5s	TransportError	23.97	4	[0.0, 5.59, 11.66, 18.97]	0	
+silent-listener	crons.runs.trigger	5s	TransportError	23.56	4	[0.0, 5.54, 11.55, 18.56]	0	
+stalled-handshake	status	5s	TransportError	24.00	4	[0.0, 5.52, 11.62, 19.0]	0	
+stalled-handshake	apps.list	5s	TransportError	23.73	4	[0.0, 5.53, 11.69, 18.73]	0	
+stalled-handshake	apps.deploy	5s	TransportError	23.65	4	[0.0, 5.57, 11.6, 18.65]	0	
+stalled-handshake	crons.runs.trigger	5s	TransportError	23.80	4	[0.0, 5.55, 11.63, 18.8]	0	
+headers-then-silence	status	5s	TransportError	28.07	4	[0.0, 6.65, 13.87, 22.02]	4	took 28.1 s, bound 27 s; wait 1 was 1.65 s, expected 0.5 to 0.60 s; wait 2 was 2.22 s, expected 1.0 to 1.20 s; wait 3 was 3.15 s, expected 2.0 to 2.40 s
+headers-then-silence	apps.list	5s	TransportError	28.20	4	[0.0, 6.58, 13.72, 22.15]	4	took 28.2 s, bound 27 s; wait 1 was 1.58 s, expected 0.5 to 0.60 s; wait 2 was 2.14 s, expected 1.0 to 1.20 s; wait 3 was 3.43 s, expected 2.0 to 2.40 s
+headers-then-silence	apps.deploy	5s	TransportError	27.92	4	[0.0, 6.64, 13.83, 21.92]	4	took 27.9 s, bound 27 s; wait 1 was 1.64 s, expected 0.5 to 0.60 s; wait 2 was 2.19 s, expected 1.0 to 1.20 s; wait 3 was 3.09 s, expected 2.0 to 2.40 s
+headers-then-silence	crons.runs.trigger	5s	UnknownOutcomeError	27.67	4	[0.0, 6.57, 13.58, 21.66]	4	took 27.7 s, bound 27 s; wait 1 was 1.57 s, expected 0.5 to 0.60 s; wait 2 was 2.01 s, expected 1.0 to 1.20 s; wait 3 was 3.08 s, expected 2.0 to 2.40 s
+body-1-byte-per-5s	status	5s	HANG	60.00	1	[]	1	still running after the 60 s watchdog
+body-1-byte-per-5s	apps.list	5s	HANG	60.00	1	[]	1	still running after the 60 s watchdog
+body-1-byte-per-5s	apps.deploy	5s	HANG	60.00	1	[]	1	still running after the 60 s watchdog
+body-1-byte-per-5s	crons.runs.trigger	5s	HANG	60.00	1	[]	1	still running after the 60 s watchdog
+half-body-then-silence	status	5s	TransportError	28.12	4	[0.0, 6.59, 13.74, 22.07]	4	took 28.1 s, bound 27 s; wait 1 was 1.59 s, expected 0.5 to 0.60 s; wait 2 was 2.14 s, expected 1.0 to 1.20 s; wait 3 was 3.34 s, expected 2.0 to 2.40 s
+half-body-then-silence	apps.list	5s	TransportError	28.01	4	[0.0, 6.63, 13.81, 21.96]	4	took 28.0 s, bound 27 s; wait 1 was 1.63 s, expected 0.5 to 0.60 s; wait 2 was 2.19 s, expected 1.0 to 1.20 s; wait 3 was 3.15 s, expected 2.0 to 2.40 s
+half-body-then-silence	apps.deploy	5s	TransportError	27.78	4	[0.0, 6.59, 13.61, 21.73]	4	took 27.8 s, bound 27 s; wait 1 was 1.59 s, expected 0.5 to 0.60 s; wait 2 was 2.02 s, expected 1.0 to 1.20 s; wait 3 was 3.12 s, expected 2.0 to 2.40 s
+half-body-then-silence	crons.runs.trigger	5s	UnknownOutcomeError	27.93	4	[0.0, 6.59, 13.7, 21.88]	4	took 27.9 s, bound 27 s; wait 1 was 1.59 s, expected 0.5 to 0.60 s; wait 2 was 2.12 s, expected 1.0 to 1.20 s; wait 3 was 3.18 s, expected 2.0 to 2.40 s
+blackhole	status	5s	TransportError	23.74	4	[0.0, 5.57, 11.72, 18.74]	0	
+blackhole	apps.list	5s	TransportError	23.75	4	[0.0, 5.51, 11.54, 18.75]	0	
+blackhole	apps.deploy	5s	TransportError	23.76	4	[0.0, 5.54, 11.68, 18.76]	0	
+blackhole	crons.runs.trigger	5s	TransportError	23.86	4	[0.0, 5.6, 11.62, 18.86]	0	

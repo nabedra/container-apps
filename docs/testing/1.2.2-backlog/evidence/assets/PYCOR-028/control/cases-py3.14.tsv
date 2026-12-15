@@ -1,0 +1,160 @@
+case	group	outcome	detail
+R00	R	FAIL	id=0 type=webhook.test ts=2026-12-15T12:24:18.882000 watch=no
+R01	R	FAIL	id=9 type=app.created ts=2026-12-15T12:24:18.942000 watch=yes
+R02	R	FAIL	id=10 type=pod.scheduled ts=2026-12-15T12:24:18.972000 watch=yes
+R03	R	FAIL	id=11 type=pod.started ts=2026-12-15T12:24:20.193000 watch=yes
+R04	R	FAIL	id=12 type=pod.ready ts=2026-12-15T12:24:20.657000 watch=yes
+R05	R	FAIL	id=13 type=app.ready ts=2026-12-15T12:24:20.657000 watch=yes
+R06	R	FAIL	id=14 type=app.updated ts=2026-12-15T12:24:30.986000 watch=yes
+R07	R	FAIL	id=15 type=pod.scheduled ts=2026-12-15T12:24:30.997000 watch=yes
+R08	R	FAIL	id=16 type=pod.started ts=2026-12-15T12:24:32.363000 watch=yes
+R09	R	FAIL	id=17 type=pod.ready ts=2026-12-15T12:24:33.364000 watch=yes
+R10	R	FAIL	id=18 type=app.updated ts=2026-12-15T12:24:44.037000 watch=yes
+R11	R	FAIL	id=19 type=pod.scheduled ts=2026-12-15T12:24:44.052000 watch=yes
+R12	R	FAIL	id=20 type=pod.started ts=2026-12-15T12:24:44.372000 watch=yes
+R13	R	FAIL	id=21 type=pod.ready ts=2026-12-15T12:24:44.663000 watch=yes
+R14	R	FAIL	id=22 type=pod.draining ts=2026-12-15T12:24:54.685000 watch=yes
+R15	R	FAIL	id=23 type=pod.stopped ts=2026-12-15T12:25:25.319000 watch=yes
+R16	R	FAIL	id=24 type=pod.scheduled ts=2026-12-15T12:25:25.350000 watch=yes
+R17	R	FAIL	id=25 type=pod.started ts=2026-12-15T12:25:25.852000 watch=yes
+R18	R	FAIL	id=26 type=pod.ready ts=2026-12-15T12:25:26.821000 watch=yes
+R19	R	FAIL	id=27 type=pod.draining ts=2026-12-15T12:25:36.843000 watch=yes
+R20	R	FAIL	id=28 type=pod.stopped ts=2026-12-15T12:26:07.441000 watch=yes
+R21	R	FAIL	id=29 type=run.started ts=2026-12-15T12:26:08.641000 watch=yes
+R22	R	FAIL	id=30 type=run.succeeded ts=2026-12-15T12:26:13.644000 watch=yes
+R23	R	FAIL	id=31 type=run.started ts=2026-12-15T12:26:14.643000 watch=yes
+R24	R	FAIL	id=32 type=run.failed ts=2026-12-15T12:26:19.646000 watch=yes
+R25	R	FAIL	id=33 type=app.created ts=2026-12-15T12:26:20.373000 watch=yes
+R26	R	FAIL	id=34 type=pod.scheduled ts=2026-12-15T12:26:20.387000 watch=yes
+R27	R	FAIL	id=35 type=pod.started ts=2026-12-15T12:26:21.057000 watch=yes
+R28	R	FAIL	id=36 type=pod.ready ts=2026-12-15T12:26:22.057000 watch=yes
+R29	R	FAIL	id=37 type=app.ready ts=2026-12-15T12:26:22.057000 watch=yes
+R30	R	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000 watch=yes
+R31	R	FAIL	id=39 type=app.degraded ts=2026-12-15T12:26:27.733000 watch=yes
+R32	R	FAIL	id=40 type=pod.started ts=2026-12-15T12:26:28.036000 watch=yes
+R33	R	FAIL	id=41 type=pod.ready ts=2026-12-15T12:26:28.094000 watch=yes
+R34	R	FAIL	id=42 type=app.ready ts=2026-12-15T12:26:28.094000 watch=yes
+R35	R	FAIL	id=43 type=pod.failed ts=2026-12-15T12:26:34.018000 watch=yes
+R36	R	FAIL	id=44 type=app.degraded ts=2026-12-15T12:26:34.018000 watch=yes
+R37	R	FAIL	id=45 type=pod.started ts=2026-12-15T12:26:34.267000 watch=yes
+R38	R	FAIL	id=46 type=pod.ready ts=2026-12-15T12:26:35.258000 watch=yes
+R39	R	FAIL	id=47 type=app.ready ts=2026-12-15T12:26:35.258000 watch=yes
+R40	R	FAIL	id=48 type=pod.failed ts=2026-12-15T12:26:41.261000 watch=yes
+R41	R	FAIL	id=49 type=app.degraded ts=2026-12-15T12:26:41.261000 watch=yes
+R42	R	FAIL	id=50 type=pod.started ts=2026-12-15T12:26:41.510000 watch=yes
+R43	R	FAIL	id=51 type=pod.ready ts=2026-12-15T12:26:42.498000 watch=yes
+R44	R	FAIL	id=52 type=app.ready ts=2026-12-15T12:26:42.498000 watch=yes
+R45	R	FAIL	id=53 type=pod.draining ts=2026-12-15T12:26:45.387000 watch=yes
+R46	R	FAIL	id=54 type=app.deleted ts=2026-12-15T12:26:45.387000 watch=yes
+R47	R	FAIL	id=55 type=pod.draining ts=2026-12-15T12:26:45.401000 watch=yes
+R48	R	FAIL	id=56 type=pod.draining ts=2026-12-15T12:26:45.401000 watch=yes
+R49	R	FAIL	id=57 type=app.stopped ts=2026-12-15T12:26:45.401000 watch=yes
+R50	R	FAIL	id=58 type=pod.stopped ts=2026-12-15T12:26:45.459000 watch=yes
+R51	R	FAIL	id=59 type=app.deleted ts=2026-12-15T12:27:05.450000 watch=yes
+R52	R	FAIL	id=60 type=pod.stopped ts=2026-12-15T12:27:16.099000 watch=yes
+R53	R	FAIL	id=61 type=pod.stopped ts=2026-12-15T12:27:16.219000 watch=yes
+S00	S	FAIL	id=0 type=webhook.test ts=2026-12-15T12:24:18.882000
+S01	S	FAIL	id=9 type=app.created ts=2026-12-15T12:24:18.942000
+S02	S	FAIL	id=10 type=pod.scheduled ts=2026-12-15T12:24:18.972000
+S03	S	FAIL	id=11 type=pod.started ts=2026-12-15T12:24:20.193000
+S04	S	FAIL	id=12 type=pod.ready ts=2026-12-15T12:24:20.657000
+S05	S	FAIL	id=13 type=app.ready ts=2026-12-15T12:24:20.657000
+S06	S	FAIL	id=14 type=app.updated ts=2026-12-15T12:24:30.986000
+S07	S	FAIL	id=15 type=pod.scheduled ts=2026-12-15T12:24:30.997000
+S08	S	FAIL	id=16 type=pod.started ts=2026-12-15T12:24:32.363000
+S09	S	FAIL	id=17 type=pod.ready ts=2026-12-15T12:24:33.364000
+S10	S	FAIL	id=18 type=app.updated ts=2026-12-15T12:24:44.037000
+S11	S	FAIL	id=19 type=pod.scheduled ts=2026-12-15T12:24:44.052000
+S12	S	FAIL	id=20 type=pod.started ts=2026-12-15T12:24:44.372000
+S13	S	FAIL	id=21 type=pod.ready ts=2026-12-15T12:24:44.663000
+S14	S	FAIL	id=22 type=pod.draining ts=2026-12-15T12:24:54.685000
+S15	S	FAIL	id=23 type=pod.stopped ts=2026-12-15T12:25:25.319000
+S16	S	FAIL	id=24 type=pod.scheduled ts=2026-12-15T12:25:25.350000
+S17	S	FAIL	id=25 type=pod.started ts=2026-12-15T12:25:25.852000
+S18	S	FAIL	id=26 type=pod.ready ts=2026-12-15T12:25:26.821000
+S19	S	FAIL	id=27 type=pod.draining ts=2026-12-15T12:25:36.843000
+S20	S	FAIL	id=28 type=pod.stopped ts=2026-12-15T12:26:07.441000
+S21	S	FAIL	id=29 type=run.started ts=2026-12-15T12:26:08.641000
+S22	S	FAIL	id=30 type=run.succeeded ts=2026-12-15T12:26:13.644000
+S23	S	FAIL	id=31 type=run.started ts=2026-12-15T12:26:14.643000
+S24	S	FAIL	id=32 type=run.failed ts=2026-12-15T12:26:19.646000
+S25	S	FAIL	id=33 type=app.created ts=2026-12-15T12:26:20.373000
+S26	S	FAIL	id=34 type=pod.scheduled ts=2026-12-15T12:26:20.387000
+S27	S	FAIL	id=35 type=pod.started ts=2026-12-15T12:26:21.057000
+S28	S	FAIL	id=36 type=pod.ready ts=2026-12-15T12:26:22.057000
+S29	S	FAIL	id=37 type=app.ready ts=2026-12-15T12:26:22.057000
+S30	S	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+S31	S	FAIL	id=39 type=app.degraded ts=2026-12-15T12:26:27.733000
+S32	S	FAIL	id=40 type=pod.started ts=2026-12-15T12:26:28.036000
+S33	S	FAIL	id=41 type=pod.ready ts=2026-12-15T12:26:28.094000
+S34	S	FAIL	id=42 type=app.ready ts=2026-12-15T12:26:28.094000
+S35	S	FAIL	id=43 type=pod.failed ts=2026-12-15T12:26:34.018000
+S36	S	FAIL	id=44 type=app.degraded ts=2026-12-15T12:26:34.018000
+S37	S	FAIL	id=45 type=pod.started ts=2026-12-15T12:26:34.267000
+S38	S	FAIL	id=46 type=pod.ready ts=2026-12-15T12:26:35.258000
+S39	S	FAIL	id=47 type=app.ready ts=2026-12-15T12:26:35.258000
+S40	S	FAIL	id=48 type=pod.failed ts=2026-12-15T12:26:41.261000
+S41	S	FAIL	id=49 type=app.degraded ts=2026-12-15T12:26:41.261000
+S42	S	FAIL	id=50 type=pod.started ts=2026-12-15T12:26:41.510000
+S43	S	FAIL	id=51 type=pod.ready ts=2026-12-15T12:26:42.498000
+S44	S	FAIL	id=52 type=app.ready ts=2026-12-15T12:26:42.498000
+S45	S	FAIL	id=53 type=pod.draining ts=2026-12-15T12:26:45.387000
+S46	S	FAIL	id=54 type=app.deleted ts=2026-12-15T12:26:45.387000
+S47	S	FAIL	id=55 type=pod.draining ts=2026-12-15T12:26:45.401000
+S48	S	FAIL	id=56 type=pod.draining ts=2026-12-15T12:26:45.401000
+S49	S	FAIL	id=57 type=app.stopped ts=2026-12-15T12:26:45.401000
+S50	S	FAIL	id=58 type=pod.stopped ts=2026-12-15T12:26:45.459000
+S51	S	FAIL	id=59 type=app.deleted ts=2026-12-15T12:27:05.450000
+S52	S	FAIL	id=60 type=pod.stopped ts=2026-12-15T12:27:16.099000
+S53	S	FAIL	id=61 type=pod.stopped ts=2026-12-15T12:27:16.219000
+S200	S	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+S201	S	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+S202	S	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+S203	S	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+S204	S	FAIL	id=38 type=custom.thing.v9 ts=2026-12-15T12:26:27.733000
+S205	S	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+S206	S	FAIL	id=38 type=pod.failed ts=1969-12-31T19:00:00.001000
+S207	S	FAIL	id=38 type=pod.failed ts=2099-12-31T19:00:00.123000
+S208	S	FAIL	id=9007199254740993 type=pod.failed ts=2026-12-15T12:26:27.733000
+S209	S	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+W00	W	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+W01	W	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+W02	W	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+W03	W	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+W04	W	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+W05	W	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+W06	W	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+W07	W	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+W08	W	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+W09	W	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+W10	W	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+W11	W	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+W100	W	FAIL	id=11 type=pod.started ts=2026-12-15T12:24:20.193000
+W101	W	FAIL	id=11 type=pod.started ts=2026-12-15T12:24:20.193000
+W102	W	FAIL	id=11 type=pod.started ts=2026-12-15T12:24:20.193000
+W103	W	FAIL	id=11 type=pod.started ts=2026-12-15T12:24:20.193000
+W104	W	FAIL	id=11 type=pod.started ts=2026-12-15T12:24:20.193000
+W105	W	FAIL	id=11 type=pod.started ts=2026-12-15T12:24:20.193000
+W106	W	FAIL	id=11 type=pod.started ts=2026-12-15T12:24:20.193000
+W107	W	FAIL	id=11 type=pod.started ts=2026-12-15T12:24:20.193000
+W108	W	FAIL	id=11 type=pod.started ts=2026-12-15T12:24:20.193000
+W109	W	FAIL	id=11 type=pod.started ts=2026-12-15T12:24:20.193000
+W110	W	FAIL	id=11 type=pod.started ts=2026-12-15T12:24:20.193000
+W111	W	FAIL	id=11 type=pod.started ts=2026-12-15T12:24:20.193000
+K00	K	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+K01	K	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+K02	K	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+K03	K	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+K04	K	FAIL	id=38 type=pod.failed ts=2026-12-15T12:26:27.733000
+V00	V	ok	b'[]' -> ValidationError
+V01	V	ok	b'"x"' -> ValidationError
+V02	V	ok	b'{not json' -> ValidationError
+V03	V	ok	b'' -> ValidationError
+V04	V	ok	b'null' -> ValidationError
+V05	V	ok	b'1' -> ValidationError
+V06	V	ok	b'true' -> ValidationError
+V07	V	ok	b'{}' -> ValidationError
+V08	V	ok	b'{"id": 1}' -> ValidationError
+V09	V	ok	b'{"id":1,"cursor":1,"type' -> ValidationError
+V10	V	ok	b'\xff\xfe' -> ValidationError
+V11	V	ok	b'[[[[[[[[[[[[[[[[[[[[[[[[' -> ValidationError

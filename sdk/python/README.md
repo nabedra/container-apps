@@ -118,6 +118,10 @@ Use `cluster.machines.invite()` for enrollment. `cluster.tokens.create(scope="de
 
 `cluster.watch()` yields events. Its `cursor` property is the cursor of the last event yielded. Pass that value as `cursor` to a later `cluster.watch()` to continue after it.
 
+`cluster.apps.logs("web")` and `cluster.jobs.runs.logs(run_id)` return a `LogStream`, an iterator of `Log` that holds its own connection. Use it in a `with` block, or call `close()`, when you stop early.
+
+Every class these calls return can be imported from the package root for type annotations, for example `JobRun`, `LogStream` and `Source` (an entry of `cluster.apps.sources("db")`), and the collections `JobCollection`, `JobRunCollection` and `MachineScaleCollection`.
+
 ## Concurrency and errors
 
 A fetched declaration's `version` is read-only. Pass it as `if_version` for removal or rollback. `to_dict()` excludes read metadata. Use `App.from_dict(data)` or `Job.from_dict(data)` to validate a declaration locally. `Cluster.resources_from_dict(data)` does the same for a whole `{"resources": [{"kind": ..., "spec": ...}]}` document, without a connection, and returns the declarations for `cluster.deploy(*resources)`.
