@@ -36,6 +36,14 @@ Each record gets at most two fix attempts. After the second failed attempt it is
 
 A part of a record that describes something 1.2 removed on purpose, with nothing in its place, is left out of the judgement and named in the evidence. A record whose whole guarantee was removed is marked RETIRED with the release note that removed it, and is not counted as a pass.
 
+### Readings settled later
+
+A record can meet a rule that 1.2 changed and the table above does not list. The newer specification then applies, and the case is listed here with both texts. These were settled after the record was observed.
+
+| Record | The record says | The 1.2 specification says | Source |
+|---|---|---|---|
+| PYCMP-003 | Every error class derives directly from `ContainerAppsError` "and from nothing else", and the SDK's `TimeoutError` is "neither the builtin `TimeoutError` nor an `OSError`". | "Other waits use `WaitTimeoutError` inheriting both `ContainerAppsError` and built-in `TimeoutError`." The other classes keep the rule. | [plans/1.2.0/cluster.md](../../../plans/1.2.0/cluster.md), and the 1.2.0 record PYV-005 |
+
 ## Order
 
 By how sure a pass looks and how little product code it can disturb:
