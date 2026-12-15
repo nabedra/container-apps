@@ -1,0 +1,19 @@
+id	input	stated_host_port	resolver_asked	host_header	tls_server_name	first_request	requests
+A1	'https://cluster.example.com'	cluster.example.com:443	[('cluster.example.com', 443)]	cluster.example.com:443	cluster.example.com	GET /v3/info	2
+A2	'https://cluster.example.com:7400'	cluster.example.com:7400	[('cluster.example.com', 7400)]	cluster.example.com:7400	cluster.example.com	GET /v3/info	2
+A3	'192.168.1.10:7400'	192.168.1.10:7400	[('192.168.1.10', 7400)]	192.168.1.10:7400	None	GET /v3/info	2
+A4	'cluster.example.com'	cluster.example.com:7400	[('cluster.example.com', 7400)]	cluster.example.com:7400	cluster.example.com	GET /v3/info	2
+A5	'192.168.1.10'	192.168.1.10:7400	[('192.168.1.10', 7400)]	192.168.1.10:7400	None	GET /v3/info	2
+A6	'[::1]'	::1:7400	[('::1', 7400)]	[::1]:7400	None	GET /v3/info	2
+A7	'[::1]:7400'	::1:7400	[('::1', 7400)]	[::1]:7400	None	GET /v3/info	2
+A8	'https://[::1]'	::1:443	[('::1', 443)]	[::1]:443	None	GET /v3/info	2
+A9	'https://[::1]:7400'	::1:7400	[('::1', 7400)]	[::1]:7400	None	GET /v3/info	2
+A10	'https://cluster.example.com/'	cluster.example.com:443	[('cluster.example.com', 443)]	cluster.example.com:443	cluster.example.com	GET /v3/info	2
+A11	'https://cluster.example.com:7400/'	cluster.example.com:7400	[('cluster.example.com', 7400)]	cluster.example.com:7400	cluster.example.com	GET /v3/info	2
+A12	'cluster.example.com:7400/'	cluster.example.com:7400	[('cluster.example.com', 7400)]	cluster.example.com:7400	cluster.example.com	GET /v3/info	2
+A13	'CLUSTER.EXAMPLE.COM'	cluster.example.com:7400	[('cluster.example.com', 7400)]	cluster.example.com:7400	cluster.example.com	GET /v3/info	2
+A14	'https://Cluster.Example.COM:7400'	cluster.example.com:7400	[('cluster.example.com', 7400)]	cluster.example.com:7400	cluster.example.com	GET /v3/info	2
+A15	'https://[FD00::A]:7400'	fd00::a:7400	[('fd00::a', 7400)]	[fd00::a]:7400	None	GET /v3/info	2
+A16	'cluster.example.com:1'	cluster.example.com:1	[('cluster.example.com', 1)]	cluster.example.com:1	cluster.example.com	GET /v3/info	2
+A17	'cluster.example.com:65535'	cluster.example.com:65535	[('cluster.example.com', 65535)]	cluster.example.com:65535	cluster.example.com	GET /v3/info	2
+A18	'https://CLUSTER.EXAMPLE.COM/'	cluster.example.com:443	[('cluster.example.com', 443)]	cluster.example.com:443	cluster.example.com	GET /v3/info	2

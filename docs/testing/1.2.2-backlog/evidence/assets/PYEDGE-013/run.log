@@ -1,0 +1,9 @@
+commit 2a1f72c6038c366eff82e6f3970011df6092cef3  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+package source sha256 (file list of sha256s): de88429986ca1e869cb5f87c5773d818425dea5cf29f090043888f05c38f8a28  -
+== check on the SDK of this clone ==
+sdk 1.2.2 from /home/dev/nca123/t/sdk/python/src/nabedra_container_apps tree sha256 b5d23a0006060545312509ed4b9899a9067f77a9f1ad0f8ab25767c2a12a3543
+phase 1: 18 accepted, 22 refused, socket events in the refusals: 0
+groups of spellings: https://cluster.example.com:443 x3; https://cluster.example.com:7400 x6; https://192.168.1.10:7400 x2; https://[::1]:7400 x3; https://[::1]:443 x1; https://[fd00::a]:7400 x1; https://cluster.example.com:1 x1; https://cluster.example.com:65535 x1
+phase 2: first requests 18 checked, socket events 90, unpatched [('127.0.0.1:38119', '127.0.0.1:38119', None), ('localhost:38119', 'localhost:38119', 'localhost')]
+PASS: 0 failures
+exit code 0

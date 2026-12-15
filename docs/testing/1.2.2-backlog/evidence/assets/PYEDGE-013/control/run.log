@@ -1,0 +1,20 @@
+== negative control: copy of the package that accepts http:// ==
+--- sdk/python/src/nabedra_container_apps/_transport.py	2026-12-15 15:59:56.657132514 +0100
++++ /tmp/nca-bl-pyedge013.avnJSC/src/nabedra_container_apps/_transport.py	2026-12-15 16:05:54.668438723 +0100
+@@ -170,7 +170,7 @@
+     if scheme_match is not None:
+         scheme = scheme_match.group(1).lower()
+         if scheme == "http":
+-            raise _bad_endpoint("must use https://; plain HTTP is never allowed")
++            scheme = "https"
+         if scheme != "https":
+             raise _bad_endpoint("must use the https:// scheme")
+         rest = value[scheme_match.end():]
+sdk 1.2.2 from /tmp/nca-bl-pyedge013.avnJSC/src/nabedra_container_apps tree sha256 bb9526869111be098e40b8150fe589ecd3e80b872b7cd039adafa7c6b266cef6
+FAIL R1 'http://cluster.example.com': accepted, expected ValidationError
+FAIL R2 'http://192.168.1.10:7400': accepted, expected ValidationError
+phase 1: 18 accepted, 22 refused, socket events in the refusals: 0
+groups of spellings: https://cluster.example.com:443 x3; https://cluster.example.com:7400 x6; https://192.168.1.10:7400 x2; https://[::1]:7400 x3; https://[::1]:443 x1; https://[fd00::a]:7400 x1; https://cluster.example.com:1 x1; https://cluster.example.com:65535 x1
+phase 2: first requests 18 checked, socket events 90, unpatched [('127.0.0.1:32945', '127.0.0.1:32945', None), ('localhost:32945', 'localhost:32945', 'localhost')]
+FAIL: 2 failures
+exit code 1 (must not be 0)
