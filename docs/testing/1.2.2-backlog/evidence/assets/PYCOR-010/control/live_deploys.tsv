@@ -1,0 +1,24 @@
+n	v	action	kind	resource_id	app_id	changes	revision returned	previous+1	status().revision	seconds	load
+0	(create)	created	batch	app/p10-web-fbbb	None	create:app:p10-web-fbbb:['connects_to', 'id', 'labels', 'max_runtime', 'pod_spec', 'resolved_images["172.31.247.29:5000/live/busybox:stable"]', 'scale']	24	25	25	0.118	9.54 10.91 10.47
+1	1	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	25	25	26	0.297	9.54 10.91 10.47
+2	2	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	26	26	27	0.147	9.54 10.91 10.47
+3	3	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	27	27	28	0.146	9.54 10.91 10.47
+4	4	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	28	28	29	0.076	9.54 10.91 10.47
+5	5	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	29	29	30	0.079	9.54 10.91 10.47
+6	6	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	30	30	31	0.076	9.54 10.91 10.47
+7	7	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	31	31	32	0.080	9.89 10.97 10.49
+8	8	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	32	32	33	0.096	9.89 10.97 10.49
+9	9	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	33	33	34	0.577	9.89 10.97 10.49
+10	10	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	34	34	35	0.168	9.89 10.97 10.49
+11	11	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	35	35	36	0.145	9.89 10.97 10.49
+12	12	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	36	36	37	0.144	9.89 10.97 10.49
+13	13	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	37	37	38	0.148	9.89 10.97 10.49
+14	14	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	38	38	39	0.206	9.89 10.97 10.49
+15	15	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	39	39	40	0.210	9.89 10.97 10.49
+16	16	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	40	40	41	0.204	9.89 10.97 10.49
+17	17	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	41	41	42	0.085	9.89 10.97 10.49
+18	18	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	42	42	43	0.105	9.89 10.97 10.49
+19	19	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	43	43	44	0.122	9.89 10.97 10.49
+20	20	updated	batch	app/p10-web-fbbb	None	update:app:p10-web-fbbb:['env["V"]']	44	44	45	0.141	9.89 10.97 10.49
+noop	20	unchanged	batch	app/p10-web-fbbb	None		45	44	45		9.89 10.97 10.49
+stuck	-	created	batch	app/p10-stuck-fbbb	None		45	46	46	0.140	9.98 10.97 10.50

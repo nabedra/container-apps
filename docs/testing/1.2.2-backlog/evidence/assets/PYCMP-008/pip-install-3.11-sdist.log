@@ -1,0 +1,15 @@
+Processing /home/dev/nca123/work-pycmp008/dist/nabedra_container_apps-1.2.2.tar.gz
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: nabedra-container-apps
+  Building wheel for nabedra-container-apps (pyproject.toml): started
+  Building wheel for nabedra-container-apps (pyproject.toml): finished with status 'done'
+  Created wheel for nabedra-container-apps: filename=nabedra_container_apps-1.2.2-py3-none-any.whl size=107451 sha256=4eb1fdf3bee816ea38f0773cf09a88267842efc52afd00ee12d10e516a8c2ad0
+  Stored in directory: /tmp/pip-ephem-wheel-cache-h3k7yjvl/wheels/bb/01/56/8a0bb2a8cdf0476df4cfe583cb455191f6f71af70f513033cf
+Successfully built nabedra-container-apps
+Installing collected packages: nabedra-container-apps
+Successfully installed nabedra-container-apps-1.2.2

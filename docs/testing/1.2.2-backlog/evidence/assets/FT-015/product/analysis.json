@@ -1,0 +1,1847 @@
+{
+ "ok": true,
+ "phases": {
+  "p1": {
+   "after_heal": {
+    "m1": [
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-6-g2",
+      "t_rel_heal": 1.2
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-1-g2",
+      "t_rel_heal": 1.2
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-11-g2",
+      "t_rel_heal": 1.2
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-16-g2",
+      "t_rel_heal": 1.4
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-victim-main-1-g2",
+      "t_rel_heal": 1.4
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-21-g2",
+      "t_rel_heal": 1.4
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-0-g2",
+      "t_rel_heal": 1.4
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-victim-main-0-g2",
+      "t_rel_heal": 1.4
+     },
+     {
+      "action": "create",
+      "exit": null,
+      "name": "nca-victim-main-3-g2",
+      "t_rel_heal": 1.5
+     },
+     {
+      "action": "create",
+      "exit": null,
+      "name": "nca-svc-main-13-g2",
+      "t_rel_heal": 1.5
+     },
+     {
+      "action": "create",
+      "exit": null,
+      "name": "nca-svc-main-23-g2",
+      "t_rel_heal": 1.5
+     },
+     {
+      "action": "create",
+      "exit": null,
+      "name": "nca-svc-main-3-g2",
+      "t_rel_heal": 1.5
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-1-g2",
+      "t_rel_heal": 2.3
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-6-g2",
+      "t_rel_heal": 2.3
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-11-g2",
+      "t_rel_heal": 2.3
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-victim-main-1-g2",
+      "t_rel_heal": 2.4
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-16-g2",
+      "t_rel_heal": 2.4
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-0-g2",
+      "t_rel_heal": 2.4
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-victim-main-0-g2",
+      "t_rel_heal": 2.4
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-21-g2",
+      "t_rel_heal": 2.4
+     },
+     {
+      "action": "start",
+      "exit": null,
+      "name": "nca-svc-main-23-g2",
+      "t_rel_heal": 2.7
+     },
+     {
+      "action": "start",
+      "exit": null,
+      "name": "nca-victim-main-3-g2",
+      "t_rel_heal": 2.7
+     },
+     {
+      "action": "start",
+      "exit": null,
+      "name": "nca-svc-main-3-g2",
+      "t_rel_heal": 2.7
+     },
+     {
+      "action": "start",
+      "exit": null,
+      "name": "nca-svc-main-13-g2",
+      "t_rel_heal": 2.9
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-1-g2",
+      "t_rel_heal": 3.2
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-6-g2",
+      "t_rel_heal": 3.2
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-1-g2",
+      "t_rel_heal": 3.3
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-6-g2",
+      "t_rel_heal": 3.3
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-6-g2",
+      "t_rel_heal": 3.3
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-1-g2",
+      "t_rel_heal": 3.3
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-11-g2",
+      "t_rel_heal": 3.5
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-11-g2",
+      "t_rel_heal": 3.5
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-11-g2",
+      "t_rel_heal": 3.8
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-0-g2",
+      "t_rel_heal": 3.9
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-0-g2",
+      "t_rel_heal": 4.0
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-victim-main-1-g2",
+      "t_rel_heal": 4.1
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-victim-main-1-g2",
+      "t_rel_heal": 4.1
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-16-g2",
+      "t_rel_heal": 4.2
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-0-g2",
+      "t_rel_heal": 4.2
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-victim-main-0-g2",
+      "t_rel_heal": 4.2
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-16-g2",
+      "t_rel_heal": 4.2
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-victim-main-0-g2",
+      "t_rel_heal": 4.2
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-21-g2",
+      "t_rel_heal": 4.2
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-21-g2",
+      "t_rel_heal": 4.3
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-16-g2",
+      "t_rel_heal": 4.3
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-victim-main-0-g2",
+      "t_rel_heal": 4.3
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-victim-main-1-g2",
+      "t_rel_heal": 4.3
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-21-g2",
+      "t_rel_heal": 4.3
+     }
+    ],
+    "m2": [
+     {
+      "action": "create",
+      "exit": null,
+      "name": "nca-svc-main-16-g2",
+      "t_rel_heal": 1.8
+     },
+     {
+      "action": "create",
+      "exit": null,
+      "name": "nca-victim-main-1-g2",
+      "t_rel_heal": 1.8
+     },
+     {
+      "action": "create",
+      "exit": null,
+      "name": "nca-svc-main-1-g2",
+      "t_rel_heal": 1.8
+     },
+     {
+      "action": "start",
+      "exit": null,
+      "name": "nca-svc-main-1-g2",
+      "t_rel_heal": 2.9
+     },
+     {
+      "action": "start",
+      "exit": null,
+      "name": "nca-victim-main-1-g2",
+      "t_rel_heal": 2.9
+     },
+     {
+      "action": "start",
+      "exit": null,
+      "name": "nca-svc-main-16-g2",
+      "t_rel_heal": 2.9
+     }
+    ],
+    "m3": [
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-3-g2",
+      "t_rel_heal": 1.9
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-victim-main-3-g2",
+      "t_rel_heal": 1.9
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-8-g2",
+      "t_rel_heal": 1.9
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-13-g2",
+      "t_rel_heal": 1.9
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-23-g2",
+      "t_rel_heal": 1.9
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-18-g2",
+      "t_rel_heal": 1.9
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-3-g2",
+      "t_rel_heal": 3.0
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-victim-main-3-g2",
+      "t_rel_heal": 3.0
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-18-g2",
+      "t_rel_heal": 3.0
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-8-g2",
+      "t_rel_heal": 3.0
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-23-g2",
+      "t_rel_heal": 3.0
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-13-g2",
+      "t_rel_heal": 3.0
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-13-g2",
+      "t_rel_heal": 4.1
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-13-g2",
+      "t_rel_heal": 4.2
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-13-g2",
+      "t_rel_heal": 4.2
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-3-g2",
+      "t_rel_heal": 4.3
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-3-g2",
+      "t_rel_heal": 4.3
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-victim-main-3-g2",
+      "t_rel_heal": 4.3
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-victim-main-3-g2",
+      "t_rel_heal": 4.3
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-3-g2",
+      "t_rel_heal": 4.3
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-18-g2",
+      "t_rel_heal": 4.4
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-victim-main-3-g2",
+      "t_rel_heal": 4.4
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-18-g2",
+      "t_rel_heal": 4.4
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-18-g2",
+      "t_rel_heal": 4.4
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-23-g2",
+      "t_rel_heal": 4.4
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-23-g2",
+      "t_rel_heal": 4.5
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-23-g2",
+      "t_rel_heal": 4.5
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-8-g2",
+      "t_rel_heal": 4.5
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-8-g2",
+      "t_rel_heal": 4.5
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-8-g2",
+      "t_rel_heal": 4.5
+     },
+     {
+      "action": "create",
+      "exit": null,
+      "name": "nca-svc-main-8-g2",
+      "t_rel_heal": 5.0
+     },
+     {
+      "action": "create",
+      "exit": null,
+      "name": "nca-svc-main-18-g2",
+      "t_rel_heal": 5.0
+     },
+     {
+      "action": "start",
+      "exit": null,
+      "name": "nca-svc-main-8-g2",
+      "t_rel_heal": 6.9
+     },
+     {
+      "action": "start",
+      "exit": null,
+      "name": "nca-svc-main-18-g2",
+      "t_rel_heal": 6.9
+     }
+    ],
+    "m4": [
+     {
+      "action": "create",
+      "exit": null,
+      "name": "nca-svc-main-6-g2",
+      "t_rel_heal": 4.4
+     },
+     {
+      "action": "create",
+      "exit": null,
+      "name": "nca-svc-main-21-g2",
+      "t_rel_heal": 4.4
+     },
+     {
+      "action": "start",
+      "exit": null,
+      "name": "nca-svc-main-6-g2",
+      "t_rel_heal": 5.3
+     },
+     {
+      "action": "start",
+      "exit": null,
+      "name": "nca-svc-main-21-g2",
+      "t_rel_heal": 5.3
+     }
+    ],
+    "m5": [
+     {
+      "action": "create",
+      "exit": null,
+      "name": "nca-victim-main-0-g2",
+      "t_rel_heal": 1.1
+     },
+     {
+      "action": "create",
+      "exit": null,
+      "name": "nca-svc-main-11-g2",
+      "t_rel_heal": 1.1
+     },
+     {
+      "action": "create",
+      "exit": null,
+      "name": "nca-svc-main-0-g2",
+      "t_rel_heal": 1.2
+     },
+     {
+      "action": "start",
+      "exit": null,
+      "name": "nca-victim-main-0-g2",
+      "t_rel_heal": 2.1
+     },
+     {
+      "action": "start",
+      "exit": null,
+      "name": "nca-svc-main-11-g2",
+      "t_rel_heal": 2.2
+     },
+     {
+      "action": "start",
+      "exit": null,
+      "name": "nca-svc-main-0-g2",
+      "t_rel_heal": 2.3
+     }
+    ]
+   },
+   "listed": {},
+   "probes": {
+    "m1": {
+     "100.64.0.10": {
+      "not_200": 0,
+      "probes": 589
+     },
+     "100.64.0.11": {
+      "not_200": 0,
+      "probes": 589
+     },
+     "100.64.0.12": {
+      "not_200": 0,
+      "probes": 589
+     },
+     "100.64.0.13": {
+      "not_200": 0,
+      "probes": 589
+     },
+     "100.64.0.14": {
+      "not_200": 0,
+      "probes": 589
+     },
+     "100.64.0.15": {
+      "not_200": 0,
+      "probes": 589
+     },
+     "100.64.0.8": {
+      "not_200": 0,
+      "probes": 589
+     },
+     "100.64.0.9": {
+      "not_200": 0,
+      "probes": 589
+     }
+    },
+    "m2": {
+     "100.64.1.10": {
+      "not_200": 0,
+      "probes": 590
+     },
+     "100.64.1.12": {
+      "not_200": 0,
+      "probes": 590
+     },
+     "100.64.1.13": {
+      "not_200": 0,
+      "probes": 590
+     },
+     "100.64.1.14": {
+      "not_200": 0,
+      "probes": 590
+     },
+     "100.64.1.8": {
+      "not_200": 0,
+      "probes": 590
+     },
+     "100.64.1.9": {
+      "not_200": 0,
+      "probes": 590
+     }
+    },
+    "m3": {
+     "100.64.2.10": {
+      "not_200": 0,
+      "probes": 589
+     },
+     "100.64.2.11": {
+      "not_200": 0,
+      "probes": 589
+     },
+     "100.64.2.12": {
+      "not_200": 0,
+      "probes": 589
+     },
+     "100.64.2.13": {
+      "not_200": 0,
+      "probes": 589
+     },
+     "100.64.2.8": {
+      "not_200": 0,
+      "probes": 589
+     },
+     "100.64.2.9": {
+      "not_200": 0,
+      "probes": 589
+     }
+    },
+    "m4": {
+     "100.64.3.10": {
+      "not_200": 0,
+      "probes": 589
+     },
+     "100.64.3.11": {
+      "not_200": 0,
+      "probes": 589
+     },
+     "100.64.3.12": {
+      "not_200": 0,
+      "probes": 589
+     },
+     "100.64.3.13": {
+      "not_200": 0,
+      "probes": 589
+     },
+     "100.64.3.8": {
+      "not_200": 0,
+      "probes": 589
+     },
+     "100.64.3.9": {
+      "not_200": 0,
+      "probes": 589
+     }
+    },
+    "m5": {
+     "100.64.4.10": {
+      "not_200": 0,
+      "probes": 590
+     },
+     "100.64.4.11": {
+      "not_200": 0,
+      "probes": 590
+     },
+     "100.64.4.8": {
+      "not_200": 0,
+      "probes": 590
+     },
+     "100.64.4.9": {
+      "not_200": 0,
+      "probes": 590
+     }
+    }
+   },
+   "strict": {
+    "m1": {
+     "all_container_events_listed": 0,
+     "baseline_by_op": {
+      "instance": 8,
+      "proxy": 1,
+      "proxy-dns": 1
+     },
+     "baseline_containers": 10,
+     "changed_containers": {},
+     "event_counts": {},
+     "max_gap_s": 4.077,
+     "mean_gap_s": 1.075,
+     "sample_error_lines": 0,
+     "samples_in_window": 558,
+     "violating_events": []
+    },
+    "m2": {
+     "all_container_events_listed": 0,
+     "baseline_by_op": {
+      "instance": 6
+     },
+     "baseline_containers": 6,
+     "changed_containers": {},
+     "event_counts": {},
+     "max_gap_s": 4.087,
+     "mean_gap_s": 1.072,
+     "sample_error_lines": 0,
+     "samples_in_window": 560,
+     "violating_events": []
+    },
+    "m3": {
+     "all_container_events_listed": 0,
+     "baseline_by_op": {
+      "instance": 6
+     },
+     "baseline_containers": 6,
+     "changed_containers": {},
+     "event_counts": {},
+     "max_gap_s": 4.056,
+     "mean_gap_s": 1.071,
+     "sample_error_lines": 0,
+     "samples_in_window": 560,
+     "violating_events": []
+    },
+    "m4": {
+     "all_container_events_listed": 0,
+     "baseline_by_op": {
+      "instance": 6
+     },
+     "baseline_containers": 6,
+     "changed_containers": {},
+     "event_counts": {},
+     "max_gap_s": 3.889,
+     "mean_gap_s": 1.069,
+     "sample_error_lines": 0,
+     "samples_in_window": 562,
+     "violating_events": []
+    },
+    "m5": {
+     "all_container_events_listed": 0,
+     "baseline_by_op": {
+      "instance": 4
+     },
+     "baseline_containers": 4,
+     "changed_containers": {},
+     "event_counts": {},
+     "max_gap_s": 3.777,
+     "mean_gap_s": 1.066,
+     "sample_error_lines": 0,
+     "samples_in_window": 563,
+     "violating_events": []
+    }
+   },
+   "strict_containers_watched": 32,
+   "violations": 0
+  },
+  "p2": {
+   "after_heal": {
+    "m1": [],
+    "m2": [],
+    "m3": [],
+    "m4": [
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-victim-main-4-g2",
+      "t_rel_heal": 4.6
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-19-g2",
+      "t_rel_heal": 4.6
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-14-g2",
+      "t_rel_heal": 4.6
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-24-g2",
+      "t_rel_heal": 4.6
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-6-g2",
+      "t_rel_heal": 4.6
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-9-g2",
+      "t_rel_heal": 4.6
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-4-g2",
+      "t_rel_heal": 4.6
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-21-g2",
+      "t_rel_heal": 4.6
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-19-g2",
+      "t_rel_heal": 5.6
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-24-g2",
+      "t_rel_heal": 5.6
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-6-g2",
+      "t_rel_heal": 5.6
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-victim-main-4-g2",
+      "t_rel_heal": 5.6
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-14-g2",
+      "t_rel_heal": 5.6
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-9-g2",
+      "t_rel_heal": 5.6
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-4-g2",
+      "t_rel_heal": 5.6
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-21-g2",
+      "t_rel_heal": 5.6
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-6-g2",
+      "t_rel_heal": 6.0
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-6-g2",
+      "t_rel_heal": 6.0
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-6-g2",
+      "t_rel_heal": 6.0
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-24-g2",
+      "t_rel_heal": 6.3
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-24-g2",
+      "t_rel_heal": 6.3
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-24-g2",
+      "t_rel_heal": 6.3
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-14-g2",
+      "t_rel_heal": 6.3
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-14-g2",
+      "t_rel_heal": 6.3
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-14-g2",
+      "t_rel_heal": 6.3
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-21-g2",
+      "t_rel_heal": 6.4
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-21-g2",
+      "t_rel_heal": 6.4
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-21-g2",
+      "t_rel_heal": 6.4
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-19-g2",
+      "t_rel_heal": 6.4
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-19-g2",
+      "t_rel_heal": 6.4
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-19-g2",
+      "t_rel_heal": 6.5
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-victim-main-4-g2",
+      "t_rel_heal": 6.5
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-victim-main-4-g2",
+      "t_rel_heal": 6.5
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-victim-main-4-g2",
+      "t_rel_heal": 6.5
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-4-g2",
+      "t_rel_heal": 6.6
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-4-g2",
+      "t_rel_heal": 6.6
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-4-g2",
+      "t_rel_heal": 6.6
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-9-g2",
+      "t_rel_heal": 6.6
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-9-g2",
+      "t_rel_heal": 6.6
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-9-g2",
+      "t_rel_heal": 6.6
+     }
+    ],
+    "m5": [
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-20-g2",
+      "t_rel_heal": 10.7
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-5-g2",
+      "t_rel_heal": 10.7
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-0-g2",
+      "t_rel_heal": 10.7
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-11-g2",
+      "t_rel_heal": 10.7
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-10-g2",
+      "t_rel_heal": 10.7
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-victim-main-0-g2",
+      "t_rel_heal": 10.7
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-15-g2",
+      "t_rel_heal": 10.7
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-5-g2",
+      "t_rel_heal": 11.7
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-0-g2",
+      "t_rel_heal": 11.7
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-11-g2",
+      "t_rel_heal": 11.7
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-victim-main-0-g2",
+      "t_rel_heal": 11.7
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-20-g2",
+      "t_rel_heal": 11.7
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-10-g2",
+      "t_rel_heal": 11.7
+     },
+     {
+      "action": "kill",
+      "exit": null,
+      "name": "nca-svc-main-15-g2",
+      "t_rel_heal": 11.7
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-10-g2",
+      "t_rel_heal": 12.3
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-10-g2",
+      "t_rel_heal": 12.3
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-10-g2",
+      "t_rel_heal": 12.3
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-victim-main-0-g2",
+      "t_rel_heal": 12.4
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-victim-main-0-g2",
+      "t_rel_heal": 12.5
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-victim-main-0-g2",
+      "t_rel_heal": 12.5
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-15-g2",
+      "t_rel_heal": 12.5
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-15-g2",
+      "t_rel_heal": 12.5
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-20-g2",
+      "t_rel_heal": 12.6
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-15-g2",
+      "t_rel_heal": 12.6
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-20-g2",
+      "t_rel_heal": 12.6
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-5-g2",
+      "t_rel_heal": 12.6
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-20-g2",
+      "t_rel_heal": 12.6
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-5-g2",
+      "t_rel_heal": 12.6
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-5-g2",
+      "t_rel_heal": 12.7
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-0-g2",
+      "t_rel_heal": 12.7
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-0-g2",
+      "t_rel_heal": 12.7
+     },
+     {
+      "action": "stop",
+      "exit": null,
+      "name": "nca-svc-main-11-g2",
+      "t_rel_heal": 12.8
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-0-g2",
+      "t_rel_heal": 12.8
+     },
+     {
+      "action": "die",
+      "exit": "137",
+      "name": "nca-svc-main-11-g2",
+      "t_rel_heal": 12.8
+     },
+     {
+      "action": "destroy",
+      "exit": null,
+      "name": "nca-svc-main-11-g2",
+      "t_rel_heal": 12.8
+     }
+    ]
+   },
+   "listed": {
+    "m1": {
+     "all_container_events_listed": 12,
+     "baseline_by_op": {
+      "instance": 4,
+      "proxy": 1,
+      "proxy-dns": 1
+     },
+     "baseline_containers": 6,
+     "changed_containers": {
+      "09ee8c6885b6": [
+       "new_container"
+      ],
+      "414fa470659f": [
+       "new_container"
+      ],
+      "8a32cd6a10c2": [
+       "new_container"
+      ],
+      "94c54c399011": [
+       "new_container"
+      ],
+      "f90e6b9777ec": [
+       "new_container"
+      ],
+      "fe0da122316a": [
+       "new_container"
+      ]
+     },
+     "event_counts": {
+      "create": 6,
+      "start": 6
+     },
+     "max_gap_s": 2.901,
+     "mean_gap_s": 1.056,
+     "sample_error_lines": 0,
+     "samples_in_window": 568,
+     "violating_events": [
+      {
+       "action": "create",
+       "alloc": "svc/main/21",
+       "exit": null,
+       "id": "09ee8c6885b638e5da458d61abf01e55fb09e9c55a274595660ef4994093f426",
+       "name": "nca-svc-main-21-g2",
+       "op": "instance",
+       "t": 1797362497.4176018,
+       "t_rel": 70.14
+      },
+      {
+       "action": "create",
+       "alloc": "svc/main/14",
+       "exit": null,
+       "id": "414fa470659f9d2d2f7a4f81da64e8571c2769aaea1b2d1db6fa6bd1f1b5df82",
+       "name": "nca-svc-main-14-g2",
+       "op": "instance",
+       "t": 1797362497.430457,
+       "t_rel": 70.15
+      },
+      {
+       "action": "create",
+       "alloc": "svc/main/6",
+       "exit": null,
+       "id": "94c54c3990118a346eacd52dfcbdc28b6906e54b9dd2dae54130a09f2897ffc5",
+       "name": "nca-svc-main-6-g2",
+       "op": "instance",
+       "t": 1797362497.438831,
+       "t_rel": 70.16
+      },
+      {
+       "action": "start",
+       "alloc": "svc/main/21",
+       "exit": null,
+       "id": "09ee8c6885b638e5da458d61abf01e55fb09e9c55a274595660ef4994093f426",
+       "name": "nca-svc-main-21-g2",
+       "op": "instance",
+       "t": 1797362498.269193,
+       "t_rel": 70.99
+      },
+      {
+       "action": "start",
+       "alloc": "svc/main/14",
+       "exit": null,
+       "id": "414fa470659f9d2d2f7a4f81da64e8571c2769aaea1b2d1db6fa6bd1f1b5df82",
+       "name": "nca-svc-main-14-g2",
+       "op": "instance",
+       "t": 1797362498.4182212,
+       "t_rel": 71.14
+      },
+      {
+       "action": "start",
+       "alloc": "svc/main/6",
+       "exit": null,
+       "id": "94c54c3990118a346eacd52dfcbdc28b6906e54b9dd2dae54130a09f2897ffc5",
+       "name": "nca-svc-main-6-g2",
+       "op": "instance",
+       "t": 1797362499.4070978,
+       "t_rel": 72.13
+      },
+      {
+       "action": "create",
+       "alloc": "victim/main/0",
+       "exit": null,
+       "id": "fe0da122316a6ae44e747c84f87c825d2227953d382a877cd9f974722638d78e",
+       "name": "nca-victim-main-0-g2",
+       "op": "instance",
+       "t": 1797362499.8734975,
+       "t_rel": 72.6
+      },
+      {
+       "action": "create",
+       "alloc": "svc/main/0",
+       "exit": null,
+       "id": "f90e6b9777ec387f5c730355ebe146bd13d65a7c80f40c759a1701c27a261ec5",
+       "name": "nca-svc-main-0-g2",
+       "op": "instance",
+       "t": 1797362499.8741362,
+       "t_rel": 72.6
+      },
+      {
+       "action": "create",
+       "alloc": "svc/main/11",
+       "exit": null,
+       "id": "8a32cd6a10c2287c9692b484ce664f4c585ebf79d0d6e52b485be8b3b0292f54",
+       "name": "nca-svc-main-11-g2",
+       "op": "instance",
+       "t": 1797362499.874561,
+       "t_rel": 72.6
+      },
+      {
+       "action": "start",
+       "alloc": "victim/main/0",
+       "exit": null,
+       "id": "fe0da122316a6ae44e747c84f87c825d2227953d382a877cd9f974722638d78e",
+       "name": "nca-victim-main-0-g2",
+       "op": "instance",
+       "t": 1797362501.1971498,
+       "t_rel": 73.92
+      },
+      {
+       "action": "start",
+       "alloc": "svc/main/0",
+       "exit": null,
+       "id": "f90e6b9777ec387f5c730355ebe146bd13d65a7c80f40c759a1701c27a261ec5",
+       "name": "nca-svc-main-0-g2",
+       "op": "instance",
+       "t": 1797362501.198955,
+       "t_rel": 73.92
+      },
+      {
+       "action": "start",
+       "alloc": "svc/main/11",
+       "exit": null,
+       "id": "8a32cd6a10c2287c9692b484ce664f4c585ebf79d0d6e52b485be8b3b0292f54",
+       "name": "nca-svc-main-11-g2",
+       "op": "instance",
+       "t": 1797362501.2011087,
+       "t_rel": 73.92
+      }
+     ]
+    },
+    "m2": {
+     "all_container_events_listed": 4,
+     "baseline_by_op": {
+      "instance": 9
+     },
+     "baseline_containers": 9,
+     "changed_containers": {
+      "39bfeb62aa87": [
+       "new_container"
+      ],
+      "8e4b9c61d6b4": [
+       "new_container"
+      ]
+     },
+     "event_counts": {
+      "create": 2,
+      "start": 2
+     },
+     "max_gap_s": 1.589,
+     "mean_gap_s": 1.05,
+     "sample_error_lines": 0,
+     "samples_in_window": 571,
+     "violating_events": [
+      {
+       "action": "create",
+       "alloc": "svc/main/10",
+       "exit": null,
+       "id": "39bfeb62aa87aa145093b51bd546a6b81f1cf31688eb64cff2a8414f7e452a82",
+       "name": "nca-svc-main-10-g2",
+       "op": "instance",
+       "t": 1797362499.8102012,
+       "t_rel": 72.53
+      },
+      {
+       "action": "create",
+       "alloc": "svc/main/20",
+       "exit": null,
+       "id": "8e4b9c61d6b4a8bb366e94cbae77d38daabc40b7fa701f6478bea7183cbf40c5",
+       "name": "nca-svc-main-20-g2",
+       "op": "instance",
+       "t": 1797362499.8111937,
+       "t_rel": 72.53
+      },
+      {
+       "action": "start",
+       "alloc": "svc/main/20",
+       "exit": null,
+       "id": "8e4b9c61d6b4a8bb366e94cbae77d38daabc40b7fa701f6478bea7183cbf40c5",
+       "name": "nca-svc-main-20-g2",
+       "op": "instance",
+       "t": 1797362500.8345902,
+       "t_rel": 73.56
+      },
+      {
+       "action": "start",
+       "alloc": "svc/main/10",
+       "exit": null,
+       "id": "39bfeb62aa87aa145093b51bd546a6b81f1cf31688eb64cff2a8414f7e452a82",
+       "name": "nca-svc-main-10-g2",
+       "op": "instance",
+       "t": 1797362501.1984859,
+       "t_rel": 73.92
+      }
+     ]
+    },
+    "m3": {
+     "all_container_events_listed": 14,
+     "baseline_by_op": {
+      "instance": 2
+     },
+     "baseline_containers": 2,
+     "changed_containers": {
+      "05db2b9d88be": [
+       "new_container"
+      ],
+      "2536f5d02e5a": [
+       "new_container"
+      ],
+      "33c0608d8f34": [
+       "new_container"
+      ],
+      "533eaad79cf1": [
+       "new_container"
+      ],
+      "586488f6cbc3": [
+       "new_container"
+      ],
+      "5e15749c9825": [
+       "new_container"
+      ],
+      "bee05d932b30": [
+       "new_container"
+      ]
+     },
+     "event_counts": {
+      "create": 7,
+      "start": 7
+     },
+     "max_gap_s": 2.228,
+     "mean_gap_s": 1.05,
+     "sample_error_lines": 0,
+     "samples_in_window": 571,
+     "violating_events": [
+      {
+       "action": "create",
+       "alloc": "svc/main/4",
+       "exit": null,
+       "id": "586488f6cbc36c8330c051a54e1e2448a76c15b80738c86122c47fcd10118a77",
+       "name": "nca-svc-main-4-g2",
+       "op": "instance",
+       "t": 1797362497.4265559,
+       "t_rel": 70.15
+      },
+      {
+       "action": "create",
+       "alloc": "svc/main/9",
+       "exit": null,
+       "id": "05db2b9d88bed0f71b4c3bb6e5f342e657c7591677fa6e66a2fd4f669c514e12",
+       "name": "nca-svc-main-9-g2",
+       "op": "instance",
+       "t": 1797362497.4282885,
+       "t_rel": 70.15
+      },
+      {
+       "action": "create",
+       "alloc": "svc/main/24",
+       "exit": null,
+       "id": "5e15749c98256f288c6dcfdecbb812b4c77aeacd3290f971c07279fc83663387",
+       "name": "nca-svc-main-24-g2",
+       "op": "instance",
+       "t": 1797362497.4303677,
+       "t_rel": 70.15
+      },
+      {
+       "action": "create",
+       "alloc": "svc/main/19",
+       "exit": null,
+       "id": "533eaad79cf1ee22ec5beb5091edfc79f32252b9a05fec34f1a1be6ef262501b",
+       "name": "nca-svc-main-19-g2",
+       "op": "instance",
+       "t": 1797362497.432093,
+       "t_rel": 70.16
+      },
+      {
+       "action": "start",
+       "alloc": "svc/main/4",
+       "exit": null,
+       "id": "586488f6cbc36c8330c051a54e1e2448a76c15b80738c86122c47fcd10118a77",
+       "name": "nca-svc-main-4-g2",
+       "op": "instance",
+       "t": 1797362498.3942366,
+       "t_rel": 71.12
+      },
+      {
+       "action": "start",
+       "alloc": "svc/main/9",
+       "exit": null,
+       "id": "05db2b9d88bed0f71b4c3bb6e5f342e657c7591677fa6e66a2fd4f669c514e12",
+       "name": "nca-svc-main-9-g2",
+       "op": "instance",
+       "t": 1797362498.422809,
+       "t_rel": 71.15
+      },
+      {
+       "action": "start",
+       "alloc": "svc/main/19",
+       "exit": null,
+       "id": "533eaad79cf1ee22ec5beb5091edfc79f32252b9a05fec34f1a1be6ef262501b",
+       "name": "nca-svc-main-19-g2",
+       "op": "instance",
+       "t": 1797362499.4082766,
+       "t_rel": 72.13
+      },
+      {
+       "action": "start",
+       "alloc": "svc/main/24",
+       "exit": null,
+       "id": "5e15749c98256f288c6dcfdecbb812b4c77aeacd3290f971c07279fc83663387",
+       "name": "nca-svc-main-24-g2",
+       "op": "instance",
+       "t": 1797362499.4098754,
+       "t_rel": 72.13
+      },
+      {
+       "action": "create",
+       "alloc": "victim/main/4",
+       "exit": null,
+       "id": "bee05d932b30150427de7925866c682e53a63034bb93bc155facc93e2f8972c1",
+       "name": "nca-victim-main-4-g2",
+       "op": "instance",
+       "t": 1797362499.8742144,
+       "t_rel": 72.6
+      },
+      {
+       "action": "start",
+       "alloc": "victim/main/4",
+       "exit": null,
+       "id": "bee05d932b30150427de7925866c682e53a63034bb93bc155facc93e2f8972c1",
+       "name": "nca-victim-main-4-g2",
+       "op": "instance",
+       "t": 1797362500.7920609,
+       "t_rel": 73.52
+      },
+      {
+       "action": "create",
+       "alloc": "svc/main/5",
+       "exit": null,
+       "id": "33c0608d8f34e63615904bc37bf1270d90f5b5f0e95278f10a9e5e108e7d3525",
+       "name": "nca-svc-main-5-g2",
+       "op": "instance",
+       "t": 1797362501.2812889,
+       "t_rel": 74.0
+      },
+      {
+       "action": "create",
+       "alloc": "svc/main/15",
+       "exit": null,
+       "id": "2536f5d02e5ae4c99d9ad29372783ffbc3aea0f8b9eb5780a26072be99f8e11b",
+       "name": "nca-svc-main-15-g2",
+       "op": "instance",
+       "t": 1797362501.2812288,
+       "t_rel": 74.0
+      },
+      {
+       "action": "start",
+       "alloc": "svc/main/15",
+       "exit": null,
+       "id": "2536f5d02e5ae4c99d9ad29372783ffbc3aea0f8b9eb5780a26072be99f8e11b",
+       "name": "nca-svc-main-15-g2",
+       "op": "instance",
+       "t": 1797362501.990333,
+       "t_rel": 74.71
+      },
+      {
+       "action": "start",
+       "alloc": "svc/main/5",
+       "exit": null,
+       "id": "33c0608d8f34e63615904bc37bf1270d90f5b5f0e95278f10a9e5e108e7d3525",
+       "name": "nca-svc-main-5-g2",
+       "op": "instance",
+       "t": 1797362502.1475923,
+       "t_rel": 74.87
+      }
+     ]
+    }
+   },
+   "probes": {
+    "m1": {
+     "100.64.0.16": {
+      "not_200": 0,
+      "probes": 596
+     },
+     "100.64.0.17": {
+      "not_200": 0,
+      "probes": 596
+     },
+     "100.64.0.18": {
+      "not_200": 0,
+      "probes": 596
+     },
+     "100.64.0.19": {
+      "not_200": 0,
+      "probes": 596
+     }
+    },
+    "m2": {
+     "100.64.1.10": {
+      "not_200": 0,
+      "probes": 593
+     },
+     "100.64.1.12": {
+      "not_200": 0,
+      "probes": 593
+     },
+     "100.64.1.13": {
+      "not_200": 0,
+      "probes": 593
+     },
+     "100.64.1.14": {
+      "not_200": 0,
+      "probes": 593
+     },
+     "100.64.1.15": {
+      "not_200": 0,
+      "probes": 593
+     },
+     "100.64.1.16": {
+      "not_200": 0,
+      "probes": 593
+     },
+     "100.64.1.17": {
+      "not_200": 0,
+      "probes": 593
+     },
+     "100.64.1.8": {
+      "not_200": 0,
+      "probes": 593
+     },
+     "100.64.1.9": {
+      "not_200": 0,
+      "probes": 593
+     }
+    },
+    "m3": {
+     "100.64.2.14": {
+      "not_200": 0,
+      "probes": 597
+     },
+     "100.64.2.15": {
+      "not_200": 0,
+      "probes": 597
+     }
+    },
+    "m4": {
+     "100.64.3.10": {
+      "not_200": 0,
+      "probes": 594
+     },
+     "100.64.3.11": {
+      "not_200": 0,
+      "probes": 594
+     },
+     "100.64.3.12": {
+      "not_200": 0,
+      "probes": 594
+     },
+     "100.64.3.13": {
+      "not_200": 0,
+      "probes": 594
+     },
+     "100.64.3.14": {
+      "not_200": 0,
+      "probes": 594
+     },
+     "100.64.3.15": {
+      "not_200": 0,
+      "probes": 594
+     },
+     "100.64.3.8": {
+      "not_200": 0,
+      "probes": 594
+     },
+     "100.64.3.9": {
+      "not_200": 0,
+      "probes": 594
+     }
+    },
+    "m5": {
+     "100.64.4.10": {
+      "not_200": 0,
+      "probes": 594
+     },
+     "100.64.4.11": {
+      "not_200": 0,
+      "probes": 594
+     },
+     "100.64.4.12": {
+      "not_200": 0,
+      "probes": 594
+     },
+     "100.64.4.13": {
+      "not_200": 0,
+      "probes": 594
+     },
+     "100.64.4.14": {
+      "not_200": 0,
+      "probes": 594
+     },
+     "100.64.4.8": {
+      "not_200": 0,
+      "probes": 594
+     },
+     "100.64.4.9": {
+      "not_200": 0,
+      "probes": 594
+     }
+    }
+   },
+   "strict": {
+    "m4": {
+     "all_container_events_listed": 0,
+     "baseline_by_op": {
+      "instance": 8
+     },
+     "baseline_containers": 8,
+     "changed_containers": {},
+     "event_counts": {},
+     "max_gap_s": 1.142,
+     "mean_gap_s": 1.047,
+     "sample_error_lines": 0,
+     "samples_in_window": 573,
+     "violating_events": []
+    },
+    "m5": {
+     "all_container_events_listed": 0,
+     "baseline_by_op": {
+      "instance": 7
+     },
+     "baseline_containers": 7,
+     "changed_containers": {},
+     "event_counts": {},
+     "max_gap_s": 1.139,
+     "mean_gap_s": 1.046,
+     "sample_error_lines": 0,
+     "samples_in_window": 574,
+     "violating_events": []
+    }
+   },
+   "strict_containers_watched": 15,
+   "violations": 0
+  }
+ }
+}
