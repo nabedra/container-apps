@@ -24,8 +24,8 @@ Per flavour (sync `for`, async `async for`):
             events in all, no duplicate, no gap.
   blank     a stream of 5 blank lines only, then cut: the reconnect asks the same cursor as before
             (blank lines moved nothing); then the 100 events.
-  filter    watch(events=[unknown type, unknown type, 200-char type, unknown patterns]) puts the
-            `types` query on the wire exactly as given, and the 100 events still arrive.
+  filter    watch(events=[unknown types incl. the 200-char and the non-ASCII one, unknown patterns]) puts the
+            `types` query on the wire exactly as given (percent-decoded bytes equal the UTF-8 bytes), and the 100 events still arrive.
 Webhook: each of the 5 unknown types, signed here with hmac/hashlib by the scheme of docs/api/v2.md
 14 (not with the SDK's code), as a UTF-8 body and as an ASCII-escaped body, goes through
 webhook.verify and returns an Event with the type and data unchanged; a known type does too (the
@@ -38,11 +38,12 @@ import asyncio
 import hashlib
 import hmac
 import json
+import re
 import sys
 import threading
 import time
 from pathlib import Path
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, unquote_to_bytes
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "shared"))
@@ -288,7 +289,7 @@ def check_tail(label, out: Outcome, script: Script, asked_expected):
 
 
 def scenarios(v, ep, cluster, script):
-    filt = ["machine.hibernated", "x.y", LONG_TYPE, "future.*", "x.*", "unknown.thing"]
+    filt = ["machine.hibernated", "x.y", LONG_TYPE, UNKNOWN_TYPES[3], "app.überlastet.*", "future.*", "x.*", "unknown.thing"]
     for flavour in ("sync", "async"):
         for mode in ("plain", "cut50", "blank", "filter"):
             label = f"{flavour} {mode}"
@@ -309,16 +310,14 @@ def scenarios(v, ep, cluster, script):
                 raw = [parse_qs(r.query).get("types", [None])[0] for r in reqs]
                 if raw[0] != ",".join(filt) or any(t != ",".join(filt) for t in raw):
                     fail(label, f"types on the wire {raw!r}, expected {','.join(filt)!r}")
+                want_bytes = ",".join(filt).encode("utf-8")
+                got_bytes = [unquote_to_bytes(re.search(r"(?:^|&)types=([^&]*)", r.query).group(1)) for r in reqs]
+                if len(reqs) != 2 or any(b != want_bytes for b in got_bytes):
+                    fail(label, f"types on the wire as bytes {got_bytes!r}, expected {want_bytes!r}")
             v.append((label, len(out.events), unknown, out.cursor_after, ",".join(map(str, script.asked)), out.tail,
                       f"{seconds:.2f}"))
             print(f"{label:<14} yielded {len(out.events):>3} (unknown {unknown}) cursor after {out.cursor_after} "
                   f"asked {script.asked} next-step {out.tail} in {seconds:.2f} s")
-    # a non-ASCII type in a filter: not part of the pass criteria, recorded as it is
-    try:
-        cluster.watch(events=["app.überlastet.日本語"], cursor=BASE).close()
-        print("probe: watch(events=[non-ASCII type]) was accepted")
-    except Exception as exc:  # noqa: BLE001
-        print(f"probe: watch(events=[non-ASCII type]) raised {type(exc).__name__}: {exc}")
 
 
 # -- webhook -------------------------------------------------------------------------------------
