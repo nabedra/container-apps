@@ -1,0 +1,271 @@
+name	class	first_place	places_1_2	places_1_1	in_code_block	note	places
+ACME	OTHER	plans/1.1.0/cluster/app/routes.md:14	0	1	block	AWS or provider name	plans/1.1.0/cluster/app/routes.md:14[block]
+AKIA	OTHER	plans/1.2.2/README.md:12	2	0	block	AWS or provider name	plans/1.2.2/README.md:12[block] plans/1.2.2/implementation.md:144
+AKIAEXAMPLE	OTHER	docs/release-1.2.2.md:10	3	0	block	AWS or provider name	docs/release-1.2.2.md:10[block] docs/release-1.2.2.md:71[block] sdk/python/README.md:78[block]
+AMI	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:146	0	1	block	AWS or provider name	plans/1.1.0/cluster/machines/autoscaling.md:146[block]
+AWS	OTHER	plans/1.2.2/implementation.md:157	2	0	span	AWS or provider name	plans/1.2.2/implementation.md:157 plans/1.2.2/implementation.md:163
+After	OTHER	plans/1.2.2/README.md:64	4	0	block	ordinary capitalised word	plans/1.2.2/README.md:64 plans/1.2.2/implementation.md:93[block] docs/release-1.2.2.md:53 sdk/python/README.md:94
+Amz	OTHER	plans/1.2.2/implementation.md:157	1	0	span	AWS or provider name	plans/1.2.2/implementation.md:157
+App	EXPORTED	plans/1.2.0/README.md:5	48	34	block		plans/1.2.0/README.md:5 plans/1.2.0/README.md:8[block] plans/1.2.0/README.md:11[block] plans/1.2.0/README.md:18[block] plans/1.2.0/README.md:45 plans/1.2.0/cluster.md:9[block] plans/1.2.0/cluster.md:34[block] plans/1.2.0/cluster.md:73[block] ...
+AppCollection	EXPORTED	plans/1.1.0/cluster/app.md:53	0	2	block		plans/1.1.0/cluster/app.md:53 plans/1.1.0/cluster.md:105[block]
+AppHandle	OLD	plans/1.1.0/cluster.md:31	0	1	span	record list; named in the documents only as removed or as a Rust type	plans/1.1.0/cluster.md:31
+AppStatus	EXPORTED	plans/1.1.0/cluster/app.md:79	0	3	block		plans/1.1.0/cluster/app.md:79[block] plans/1.1.0/cluster/app.md:125[block] plans/1.1.0/cluster/deployments.md:103[block]
+Approximate	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:123	0	1	block	ordinary capitalised word	plans/1.1.0/cluster/machines/autoscaling.md:123[block]
+Ask	OTHER	plans/1.2.1/README.md:80	1	0	span	ordinary capitalised word	plans/1.2.1/README.md:80
+AsyncIterator	OTHER	plans/1.1.0/cluster/webhooks.md:58	0	2	block	built-in or standard library	plans/1.1.0/cluster/webhooks.md:58[block] plans/1.1.0/cluster.md:44
+AttachVolume	OTHER	plans/1.1.0/cluster/app/volumes.md:69	0	2	span	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:69 plans/1.1.0/cluster/app/volumes.md:166
+AuthenticationError	EXPORTED	plans/1.1.0/cluster/webhooks.md:34	0	2	block		plans/1.1.0/cluster/webhooks.md:34[block] plans/1.1.0/cluster.md:236[block]
+Autoscale	EXPORTED	plans/1.2.0/cluster.md:64	14	12	block		plans/1.2.0/cluster.md:64 plans/1.2.2/README.md:8[block] plans/1.2.2/README.md:20[block] plans/1.2.2/README.md:32 plans/1.2.2/README.md:57 plans/1.2.2/implementation.md:74 plans/1.2.2/implementation.md:84 docs/release-1.2.2.md:6[block] ...
+Autoscaling	OLD	plans/1.2.2/implementation.md:20	2	0	span	record list; named in the documents only as removed or as a Rust type	plans/1.2.2/implementation.md:20 plans/1.2.2/implementation.md:26
+AvailabilityZone	OTHER	plans/1.1.0/cluster/app/volumes.md:140	0	1	block	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:140[block]
+AwsIam	OTHER	plans/1.2.2/implementation.md:161	2	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:161
+BEGIN	OTHER	plans/1.2.1/README.md:112	1	0	span	file, key or certificate label	plans/1.2.1/README.md:112
+BLOB	OTHER	plans/1.2.1/implementation.md:104	1	0	span	file, key or certificate label	plans/1.2.1/implementation.md:104
+BaseException	OTHER	plans/1.1.0/cluster/webhooks.md:62	0	4	block	built-in or standard library	plans/1.1.0/cluster/webhooks.md:62[block] plans/1.1.0/cluster/webhooks.md:63[block] plans/1.1.0/cluster.md:142[block] plans/1.1.0/cluster.md:143[block]
+Blueprint	OLD	plans/1.2.2/implementation.md:20	2	0	span	record list; named in the documents only as removed or as a Rust type	plans/1.2.2/implementation.md:20 plans/1.2.2/implementation.md:167
+CA	OTHER	plans/1.2.1/README.md:80	1	2	block	unit, abbreviation or constant	plans/1.2.1/README.md:80 plans/1.1.0/cluster/app/routes.md:14[block] plans/1.1.0/cluster.md:166[block]
+CAS	OTHER	plans/1.1.0/cluster/app.md:67	0	10	block	unit, abbreviation or constant	plans/1.1.0/cluster/app.md:67[block] plans/1.1.0/cluster/connections.md:33[block] plans/1.1.0/cluster/connections.md:34[block] plans/1.1.0/cluster/crons.md:32[block] plans/1.1.0/cluster/crons.md:33[block] plans/1.1.0/cluster/usage.md:158[block] plans/1.1.0/cluster/webhooks.md:44[block] plans/1.1.0/cluster/webhooks.md:45[block] ...
+CERTIFICATE	OTHER	plans/1.2.1/implementation.md:46	1	0	span	file, key or certificate label	plans/1.2.1/implementation.md:46
+CPU	OTHER	plans/1.1.0/cluster/app/scaling.md:11	0	2	block	unit, abbreviation or constant	plans/1.1.0/cluster/app/scaling.md:11[block] plans/1.1.0/cluster/app/scaling.md:41[block]
+Capacity	OLD	plans/1.2.2/implementation.md:19	1	0	span	record list; named in the documents only as removed or as a Rust type	plans/1.2.2/implementation.md:19
+CapacityCommand	OTHER	plans/1.2.2/implementation.md:19	1	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:19
+CapacityRequestRow	OTHER	plans/1.2.2/implementation.md:19	1	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:19
+Cargo	OTHER	plans/1.2.1/implementation.md:7	2	0	span	file, key or certificate label	plans/1.2.1/implementation.md:7 plans/1.2.2/implementation.md:7
+Cell	OLD	plans/1.1.0/cluster/machines.md:39	0	1	span	record list; named in the documents only as removed or as a Rust type	plans/1.1.0/cluster/machines.md:39
+Certificate	EXPORTED	plans/1.2.1/README.md:31	6	0	block		plans/1.2.1/README.md:31 plans/1.2.1/README.md:32 plans/1.2.1/README.md:33 plans/1.2.1/README.md:40[block] plans/1.2.1/implementation.md:149 plans/1.2.1/implementation.md:189
+CertificateCollection	EXPORTED	plans/1.2.1/implementation.md:149	2	0	span		plans/1.2.1/implementation.md:149 plans/1.2.1/implementation.md:189
+CertificateExpiry	OTHER	plans/1.2.1/implementation.md:77	2	0	span	daemon (Rust) type or API record	plans/1.2.1/implementation.md:77 plans/1.2.1/implementation.md:137
+CertificateExpiryTask	OTHER	plans/1.2.1/implementation.md:137	1	0	span	daemon (Rust) type or API record	plans/1.2.1/implementation.md:137
+Certificates	OTHER	plans/1.2.1/implementation.md:21	1	0	span	daemon (Rust) type or API record	plans/1.2.1/implementation.md:21
+Change	EXPORTED	plans/1.1.0/cluster/deployments.md:19	0	3	block		plans/1.1.0/cluster/deployments.md:19 plans/1.1.0/cluster/deployments.md:43[block] plans/1.1.0/cluster/usage.md:35
+CheckResult	EXPORTED	plans/1.1.0/cluster/registries.md:27	0	3	block		plans/1.1.0/cluster/registries.md:27[block] plans/1.1.0/cluster/webhooks.md:46[block] plans/1.1.0/cluster.md:221[block]
+ClientToken	OTHER	plans/1.1.0/cluster/app/volumes.md:116	0	3	block	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:116 plans/1.1.0/cluster/app/volumes.md:140[block] plans/1.1.0/cluster/machines/autoscaling.md:145[block]
+Cluster	EXPORTED	plans/1.2.0/README.md:8	34	17	block		plans/1.2.0/README.md:8[block] plans/1.2.0/README.md:10[block] plans/1.2.0/README.md:45 plans/1.2.0/cluster.md:9[block] plans/1.2.0/cluster.md:11[block] plans/1.2.0/cluster.md:12[block] plans/1.2.0/jobs.md:8[block] plans/1.2.0/jobs.md:10[block] ...
+ClusterResources	EXPORTED	plans/1.1.0/cluster/machines.md:60	0	4	block		plans/1.1.0/cluster/machines.md:60[block] plans/1.1.0/cluster/machines.md:120[block] plans/1.1.0/cluster.md:121[block] plans/1.1.0/cluster.md:191[block]
+ClusterSnapshot	OTHER	plans/1.2.2/implementation.md:23	1	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:23
+ClusterStatus	EXPORTED	plans/1.1.0/cluster.md:120	0	2	block		plans/1.1.0/cluster.md:120[block] plans/1.1.0/cluster.md:197[block]
+Collection	OTHER	plans/1.2.1/implementation.md:21	3	0	span	daemon (Rust) type or API record	plans/1.2.1/implementation.md:21 plans/1.2.2/implementation.md:26 plans/1.2.2/implementation.md:167
+Command	OTHER	plans/1.2.2/implementation.md:19	1	0	span	ordinary capitalised word	plans/1.2.2/implementation.md:19
+Conceptual	OTHER	plans/1.1.0/cluster.md:161	0	1	block	ordinary capitalised word	plans/1.1.0/cluster.md:161[block]
+ConflictError	EXPORTED	plans/1.2.0/cluster.md:119	7	1	block		plans/1.2.0/cluster.md:119 plans/1.2.1/README.md:102 plans/1.2.2/README.md:49 docs/release-1.2.2.md:39 sdk/python/README.md:92 sdk/python/README.md:106 plans/1.1.0/cluster.md:239[block]
+Connection	REMOVED_12	plans/1.1.0/cluster/connections.md:5	0	11	block	docs/release-1.2.md:14	plans/1.1.0/cluster/connections.md:5 plans/1.1.0/cluster/connections.md:10[block] plans/1.1.0/cluster/connections.md:30[block] plans/1.1.0/cluster/connections.md:32[block] plans/1.1.0/cluster/connections.md:33[block] plans/1.1.0/cluster/connections.md:46[block] plans/1.1.0/cluster/connections.md:77[block] plans/1.1.0/cluster/connections.md:78[block] ...
+ConnectionCollection	REMOVED_12	plans/1.1.0/cluster/connections.md:24	0	2	block	plans/1.2.0/implementation.md:37	plans/1.1.0/cluster/connections.md:24 plans/1.1.0/cluster.md:110[block]
+ContainerAppsError	EXPORTED	plans/1.2.0/cluster.md:123	1	15	block		plans/1.2.0/cluster.md:123 plans/1.1.0/cluster.md:228 plans/1.1.0/cluster.md:231[block] plans/1.1.0/cluster.md:235[block] plans/1.1.0/cluster.md:236[block] plans/1.1.0/cluster.md:237[block] plans/1.1.0/cluster.md:238[block] plans/1.1.0/cluster.md:239[block] ...
+Content	OTHER	plans/1.2.2/implementation.md:157	1	0	span	ordinary capitalised word	plans/1.2.2/implementation.md:157
+CostRow	EXPORTED	plans/1.1.0/cluster/usage.md:144	0	2	block		plans/1.1.0/cluster/usage.md:144[block] plans/1.1.0/cluster/usage.md:181[block]
+CreateTags	OTHER	plans/1.1.0/cluster/app/volumes.md:166	0	2	span	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:166 plans/1.1.0/cluster/machines/autoscaling.md:173
+CreateVolume	OTHER	plans/1.1.0/cluster/app/volumes.md:69	0	3	span	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:69 plans/1.1.0/cluster/app/volumes.md:116 plans/1.1.0/cluster/app/volumes.md:166
+Credentials	OLD	plans/1.1.0/cluster.md:30	0	1	span	record list; named in the documents only as removed or as a Rust type	plans/1.1.0/cluster.md:30
+Cron	REMOVED_12	plans/1.2.0/implementation.md:34	1	8	block	docs/release-1.2.md:13	plans/1.2.0/implementation.md:34 plans/1.1.0/cluster/crons.md:5 plans/1.1.0/cluster/crons.md:10[block] plans/1.1.0/cluster/crons.md:30[block] plans/1.1.0/cluster/crons.md:31[block] plans/1.1.0/cluster/crons.md:32[block] plans/1.1.0/cluster/usage.md:33 plans/1.1.0/cluster.md:18 ...
+CronCollection	REMOVED_12	plans/1.1.0/cluster/crons.md:27	0	2	block	plans/1.2.0/implementation.md:34	plans/1.1.0/cluster/crons.md:27 plans/1.1.0/cluster.md:112[block]
+CronRun	REMOVED_12	plans/1.1.0/cluster/crons.md:43	0	7	block	docs/testing/1.2.2-backlog/README.md:26	plans/1.1.0/cluster/crons.md:43[block] plans/1.1.0/cluster/crons.md:50[block] plans/1.1.0/cluster/crons.md:52[block] plans/1.1.0/cluster/crons.md:58[block] plans/1.1.0/cluster/crons.md:77[block] plans/1.1.0/cluster/usage.md:192 plans/1.1.0/implementation.md:35
+CronRunCollection	REMOVED_12	plans/1.1.0/cluster/crons.md:40	0	1	span	plans/1.2.0/implementation.md:34	plans/1.1.0/cluster/crons.md:40
+CursorExpiredError	EXPORTED	plans/1.1.0/cluster/webhooks.md:52	0	2	block		plans/1.1.0/cluster/webhooks.md:52 plans/1.1.0/cluster.md:247[block]
+DELETE	OTHER	plans/1.2.1/implementation.md:19	5	1	span	HTTP verb or protocol word	plans/1.2.1/implementation.md:19 plans/1.2.1/implementation.md:33 plans/1.2.2/implementation.md:35 plans/1.2.2/implementation.md:63 docs/release-1.2.2.md:42 plans/1.1.0/implementation.md:10
+DER	OTHER	plans/1.1.0/cluster.md:166	0	1	block	file, key or certificate label	plans/1.1.0/cluster.md:166[block]
+DNS	OTHER	plans/1.2.1/README.md:42	1	1	block	HTTP verb or protocol word	plans/1.2.1/README.md:42[block] plans/1.1.0/cluster/app.md:13[block]
+Decimal	OTHER	plans/1.1.0/cluster/usage.md:185	0	4	block	built-in or standard library	plans/1.1.0/cluster/usage.md:185[block] plans/1.1.0/cluster/usage.md:186[block] plans/1.1.0/cluster/usage.md:187[block] plans/1.1.0/cluster/usage.md:188[block]
+DeclKind	OTHER	plans/1.2.2/implementation.md:35	1	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:35
+DeleteCertificate	OTHER	plans/1.2.1/implementation.md:76	1	0	span	daemon (Rust) type or API record	plans/1.2.1/implementation.md:76
+DeleteVolume	OTHER	plans/1.1.0/cluster/app/volumes.md:69	0	2	span	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:69 plans/1.1.0/cluster/app/volumes.md:166
+Delivery	EXPORTED	plans/1.1.0/cluster/app.md:82	0	4	block		plans/1.1.0/cluster/app.md:82[block] plans/1.1.0/cluster/webhooks.md:47[block] plans/1.1.0/cluster/webhooks.md:86[block] plans/1.1.0/implementation.md:28
+Deployment	EXPORTED	plans/1.1.0/cluster/app.md:68	0	12	block		plans/1.1.0/cluster/app.md:68[block] plans/1.1.0/cluster/app.md:78[block] plans/1.1.0/cluster/app.md:104[block] plans/1.1.0/cluster/connections.md:33[block] plans/1.1.0/cluster/crons.md:32[block] plans/1.1.0/cluster/deployments.md:16 plans/1.1.0/cluster/deployments.md:29 plans/1.1.0/cluster/usage.md:159[block] ...
+DeploymentAction	EXPORTED	plans/1.1.0/cluster/deployments.md:34	0	2	block		plans/1.1.0/cluster/deployments.md:34[block] plans/1.1.0/cluster/deployments.md:42[block]
+DeploymentError	EXPORTED	plans/1.2.0/cluster.md:123	3	0	span		plans/1.2.0/cluster.md:123 docs/release-1.2.md:12 sdk/python/README.md:129
+DeploymentFailedError	REMOVED_12	plans/1.1.0/cluster/deployments.md:53	0	2	block	plans/1.2.0/cluster.md:123	plans/1.1.0/cluster/deployments.md:53 plans/1.1.0/cluster.md:244[block]
+DeploymentKind	OTHER	plans/1.2.2/implementation.md:35	1	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:35
+DeploymentState	EXPORTED	plans/1.1.0/cluster/app.md:134	0	3	block		plans/1.1.0/cluster/app.md:134[block] plans/1.1.0/cluster/deployments.md:35[block] plans/1.1.0/cluster/deployments.md:102[block]
+DeploymentStatus	EXPORTED	plans/1.1.0/cluster/deployments.md:45	0	3	block		plans/1.1.0/cluster/deployments.md:45[block] plans/1.1.0/cluster/deployments.md:50[block] plans/1.1.0/cluster/deployments.md:99[block]
+DeploymentStoppedError	REMOVED_12	plans/1.1.0/cluster/deployments.md:53	0	3	block	plans/1.2.0/cluster.md:123	plans/1.1.0/cluster/deployments.md:53 plans/1.1.0/cluster.md:246[block]
+DescribeVolumes	OTHER	plans/1.1.0/cluster/app/volumes.md:166	0	1	span	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:166
+DetachVolume	OTHER	plans/1.1.0/cluster/app/volumes.md:69	0	2	span	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:69 plans/1.1.0/cluster/app/volumes.md:166
+Device	OTHER	plans/1.1.0/cluster/app/volumes.md:162	0	1	block	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:162[block]
+Dockerfile	OTHER	plans/1.2.1/implementation.md:7	2	0	span	file, key or certificate label	plans/1.2.1/implementation.md:7 plans/1.2.2/implementation.md:7
+Duration	EXPORTED	plans/1.1.0/cluster/app/handlers.md:51	0	10	block		plans/1.1.0/cluster/app/handlers.md:51[block] plans/1.1.0/cluster/app/scaling.md:24[block] plans/1.1.0/cluster/app/scaling.md:25[block] plans/1.1.0/cluster/app/scaling.md:53[block] plans/1.1.0/cluster/crons.md:18[block] plans/1.1.0/cluster/machines.md:68[block] plans/1.1.0/cluster/tokens.md:13[block] plans/1.1.0/cluster/webhooks.md:33[block] ...
+EC	OTHER	plans/1.2.1/README.md:65	2	0	span	file, key or certificate label	plans/1.2.1/README.md:65 plans/1.2.1/implementation.md:46
+EC2	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:145	0	1	block	AWS or provider name	plans/1.1.0/cluster/machines/autoscaling.md:145[block]
+ECR	OTHER	plans/1.2.2/README.md:11	9	0	block	AWS or provider name	plans/1.2.2/README.md:11[block] plans/1.2.2/README.md:17[block] plans/1.2.2/README.md:19[block] docs/release-1.2.2.md:9[block] docs/release-1.2.2.md:15[block] docs/release-1.2.2.md:17[block] sdk/python/README.md:77[block] sdk/python/README.md:83[block] ...
+EFS	OTHER	plans/1.1.0/cluster/app/handlers.md:89	0	3	block	AWS or provider name	plans/1.1.0/cluster/app/handlers.md:89 plans/1.1.0/cluster/app/volumes.md:129[block] plans/1.1.0/cluster/app/volumes.md:137[block]
+ENCRYPTED	OTHER	plans/1.2.1/README.md:85	2	0	span	file, key or certificate label	plans/1.2.1/README.md:85 plans/1.2.1/implementation.md:46
+Emit	OTHER	plans/1.2.2/implementation.md:58	2	0	span	ordinary capitalised word	plans/1.2.2/implementation.md:58 plans/1.2.2/implementation.md:59
+Entry	OTHER	plans/1.2.1/implementation.md:75	2	0	span	daemon (Rust) type or API record	plans/1.2.1/implementation.md:75 plans/1.2.1/implementation.md:77
+Europe	OTHER	plans/1.2.0/jobs.md:12	1	0	block	ordinary capitalised word	plans/1.2.0/jobs.md:12[block]
+Event	EXPORTED	plans/1.2.0/jobs.md:49	4	18	block		plans/1.2.0/jobs.md:49 plans/1.2.0/networking-and-storage.md:82[block] plans/1.2.0/networking-and-storage.md:84[block] sdk/python/README.md:115 plans/1.1.0/cluster/app/handlers.md:24[block] plans/1.1.0/cluster/app/handlers.md:26[block] plans/1.1.0/cluster/app/handlers.md:56 plans/1.1.0/cluster/app/handlers.md:59 ...
+Exception	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:159	0	2	block	built-in or standard library	plans/1.1.0/cluster/machines/autoscaling.md:159[block] plans/1.1.0/cluster.md:231[block]
+Expired	OTHER	plans/1.2.2/implementation.md:84	2	0	span	ordinary capitalised word	plans/1.2.2/implementation.md:84 plans/1.2.2/implementation.md:97
+FREEZE	OTHER	plans/1.2.1/implementation.md:167	2	0	span	file, key or certificate label	plans/1.2.1/implementation.md:167 plans/1.2.2/implementation.md:191
+False	OTHER	plans/1.2.0/cluster.md:116	7	12	block	built-in or standard library	plans/1.2.0/cluster.md:116 plans/1.2.0/networking-and-storage.md:48 plans/1.2.0/networking-and-storage.md:55 plans/1.2.1/README.md:34 plans/1.2.1/README.md:91 plans/1.2.1/implementation.md:172 plans/1.1.0/cluster/app/volumes.md:114 plans/1.1.0/cluster/app/volumes.md:170 ...
+ForbiddenError	EXPORTED	plans/1.1.0/cluster.md:237	0	1	block		plans/1.1.0/cluster.md:237[block]
+Force	OTHER	plans/1.1.0/cluster/app/volumes.md:151	0	1	block	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:151[block]
+GET	OTHER	plans/1.2.1/implementation.md:17	11	2	block	HTTP verb or protocol word	plans/1.2.1/implementation.md:17 plans/1.2.1/implementation.md:18 plans/1.2.1/implementation.md:133 plans/1.2.1/implementation.md:174 plans/1.2.2/implementation.md:35 plans/1.2.2/implementation.md:91[block] plans/1.2.2/implementation.md:116 plans/1.2.2/implementation.md:118 ...
+GetAuthorizationToken	OTHER	plans/1.2.2/README.md:87	1	0	span	AWS or provider name	plans/1.2.2/README.md:87
+Gi	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:128	0	1	block	unit, abbreviation or constant	plans/1.1.0/cluster/machines/autoscaling.md:128[block]
+GiB	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:122	0	1	block	unit, abbreviation or constant	plans/1.1.0/cluster/machines/autoscaling.md:122[block]
+Grow	OTHER	plans/1.2.2/implementation.md:58	1	0	span	ordinary capitalised word	plans/1.2.2/implementation.md:58
+HTTP	OTHER	plans/1.1.0/cluster/app/pod_spec.md:20	0	2	block	HTTP verb or protocol word	plans/1.1.0/cluster/app/pod_spec.md:20[block] plans/1.1.0/cluster/app/routes.md:14[block]
+HTTPS	OTHER	plans/1.1.0/cluster/webhooks.md:15	0	3	block	HTTP verb or protocol word	plans/1.1.0/cluster/webhooks.md:15[block] plans/1.1.0/cluster.md:96[block] plans/1.1.0/cluster.md:104[block]
+Handler	REMOVED_12	plans/1.1.0/cluster/app/handlers.md:13	0	19	block	docs/release-1.2.md:13	plans/1.1.0/cluster/app/handlers.md:13[block] plans/1.1.0/cluster/app/handlers.md:14[block] plans/1.1.0/cluster/app/handlers.md:15[block] plans/1.1.0/cluster/app/handlers.md:44 plans/1.1.0/cluster/app/handlers.md:47[block] plans/1.1.0/cluster/app/handlers.md:97[block] plans/1.1.0/cluster/app/handlers.md:98[block] plans/1.1.0/cluster/app/handlers.md:99[block] ...
+IAM	SUBMODULE	plans/1.2.2/README.md:9	24	1	block	nabedra_container_apps.aws (plans/1.2.2/README.md:9, sdk/python/README.md:75)	plans/1.2.2/README.md:9[block] plans/1.2.2/README.md:12[block] plans/1.2.2/README.md:78[block] plans/1.2.2/README.md:80[block] plans/1.2.2/README.md:87 plans/1.2.2/README.md:88 plans/1.2.2/README.md:91 plans/1.2.2/implementation.md:174 ...
+IANA	OTHER	plans/1.1.0/cluster/crons.md:15	0	1	block	unit, abbreviation or constant	plans/1.1.0/cluster/crons.md:15[block]
+ID	OTHER	plans/1.1.0/cluster/app/volumes.md:189	0	4	block	unit, abbreviation or constant	plans/1.1.0/cluster/app/volumes.md:189[block] plans/1.1.0/cluster/app/volumes.md:212[block] plans/1.1.0/cluster/connections.md:16[block] plans/1.1.0/cluster/deployments.md:40[block]
+IDs	OTHER	plans/1.2.1/README.md:48	1	0	block	unit, abbreviation or constant	plans/1.2.1/README.md:48[block]
+ISO	OTHER	plans/1.1.0/cluster/usage.md:97	0	1	block	unit, abbreviation or constant	plans/1.1.0/cluster/usage.md:97[block]
+Idempotency	OTHER	plans/1.2.1/implementation.md:16	1	1	span	ordinary capitalised word	plans/1.2.1/implementation.md:16 plans/1.1.0/cluster/deployments.md:87
+Idempotent	OTHER	plans/1.1.0/cluster/app/volumes.md:185	0	1	block	ordinary capitalised word	plans/1.1.0/cluster/app/volumes.md:185[block]
+IdleInputs	OTHER	plans/1.2.2/implementation.md:22	1	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:22
+IdleObservation	OTHER	plans/1.2.2/implementation.md:22	1	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:22
+ImageCollection	REMOVED_12	plans/1.1.0/cluster/app/pod_spec.md:40	0	2	block	plans/1.2.0/cluster.md:130	plans/1.1.0/cluster/app/pod_spec.md:40 plans/1.1.0/cluster.md:109[block]
+InstanceId	OTHER	plans/1.1.0/cluster/app/volumes.md:151	0	2	block	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:151[block] plans/1.1.0/cluster/app/volumes.md:162[block]
+InstanceIds	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:161	0	1	block	AWS or provider name	plans/1.1.0/cluster/machines/autoscaling.md:161[block]
+InstanceType	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:147	0	1	block	AWS or provider name	plans/1.1.0/cluster/machines/autoscaling.md:147[block]
+InvalidError	STALE_WORDING	plans/1.2.1/README.md:71	2	0	span	stale wording for ValidationError: plans/1.2.1/README.md:71; plans/1.2.2/implementation.md:175; sdk/python/README.md:96; sdk/python/README.md:106	plans/1.2.1/README.md:71 plans/1.2.2/implementation.md:175
+Iterator	OTHER	plans/1.1.0/cluster/app.md:91	0	4	block	built-in or standard library	plans/1.1.0/cluster/app.md:91[block] plans/1.1.0/cluster/crons.md:65[block] plans/1.1.0/cluster/webhooks.md:56[block] plans/1.1.0/cluster.md:44
+JSON	EXPORTED	plans/1.1.0/cluster/deployments.md:25	0	6	block		plans/1.1.0/cluster/deployments.md:25[block] plans/1.1.0/cluster/deployments.md:64[block] plans/1.1.0/cluster/webhooks.md:81[block] plans/1.1.0/cluster.md:46 plans/1.1.0/cluster.md:49
+JSONValue	EXPORTED	plans/1.1.0/cluster.md:46	0	2	span		plans/1.1.0/cluster.md:46
+Job	RETURNED	plans/1.2.0/README.md:5	28	1	block	plans/1.2.0/README.md:5	plans/1.2.0/README.md:5 plans/1.2.0/cluster.md:9[block] plans/1.2.0/cluster.md:102[block] plans/1.2.0/cluster.md:116 plans/1.2.0/jobs.md:8[block] plans/1.2.0/jobs.md:11[block] plans/1.2.0/jobs.md:13[block] plans/1.2.0/jobs.md:15[block] ...
+JobCollection	EXPORTED	sdk/python/README.md:123	1	0	span	documented after the first run found it (PR #158)	sdk/python/README.md:123
+JobRun	EXPORTED	sdk/python/README.md:123	1	0	span	documented after the first run found it (PR #158)	sdk/python/README.md:123
+JobRunCollection	EXPORTED	sdk/python/README.md:123	1	0	span	documented after the first run found it (PR #158)	sdk/python/README.md:123
+Join	OTHER	plans/1.2.2/implementation.md:58	1	0	span	ordinary capitalised word	plans/1.2.2/implementation.md:58
+KEY	OTHER	plans/1.2.1/README.md:65	7	0	span	unit, abbreviation or constant	plans/1.2.1/README.md:65 plans/1.2.1/implementation.md:46 plans/1.2.1/implementation.md:104
+Key	OTHER	plans/1.2.1/implementation.md:16	1	3	block	ordinary capitalised word	plans/1.2.1/implementation.md:16 plans/1.1.0/cluster/app/volumes.md:143[block] plans/1.1.0/cluster/deployments.md:87
+Ki	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:128	0	1	block	unit, abbreviation or constant	plans/1.1.0/cluster/machines/autoscaling.md:128[block]
+Kind	OTHER	plans/1.2.2/implementation.md:20	2	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:20 plans/1.2.2/implementation.md:167
+LaunchTemplate	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:146	0	1	block	AWS or provider name	plans/1.1.0/cluster/machines/autoscaling.md:146[block]
+LaunchTemplateName	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:146	0	1	block	AWS or provider name	plans/1.1.0/cluster/machines/autoscaling.md:146[block]
+Literal	OTHER	plans/1.1.0/cluster/app/routes.md:14	0	23	block	built-in or standard library	plans/1.1.0/cluster/app/routes.md:14[block] plans/1.1.0/cluster/app/scaling.md:51[block] plans/1.1.0/cluster/app/scaling.md:52[block] plans/1.1.0/cluster/app/volumes.md:13[block] plans/1.1.0/cluster/app/volumes.md:211[block] plans/1.1.0/cluster/app/volumes.md:216[block] plans/1.1.0/cluster/app.md:90[block] plans/1.1.0/cluster/app.md:123[block] ...
+Log	EXPORTED	sdk/python/README.md:121	1	3	block		sdk/python/README.md:121 plans/1.1.0/cluster/app.md:91[block] plans/1.1.0/cluster/crons.md:65[block] plans/1.1.0/cluster.md:214[block]
+LogStream	EXPORTED	sdk/python/README.md:121	2	0	span	documented after the first run found it (PR #158)	sdk/python/README.md:121 sdk/python/README.md:123
+Login	EXPORTED	plans/1.2.2/README.md:78	14	0	block		plans/1.2.2/README.md:78[block] plans/1.2.2/README.md:79[block] plans/1.2.2/README.md:86 plans/1.2.2/README.md:100 plans/1.2.2/implementation.md:161 plans/1.2.2/implementation.md:163 plans/1.2.2/implementation.md:174 plans/1.2.2/implementation.md:199 ...
+MANIFEST	OTHER	plans/1.2.2/implementation.md:29	1	0	span	file, key or certificate label	plans/1.2.2/implementation.md:29
+Machine	EXPORTED	plans/1.1.0/cluster/machines/autoscaling.md:91	0	6	block		plans/1.1.0/cluster/machines/autoscaling.md:91 plans/1.1.0/cluster/machines.md:35 plans/1.1.0/cluster/machines.md:56[block] plans/1.1.0/cluster/machines.md:58[block] plans/1.1.0/cluster/machines.md:59[block] plans/1.1.0/cluster/machines.md:104[block]
+MachineAutoscaling	OLD	plans/1.2.2/README.md:102	3	0	span	record list; named in the documents only as removed or as a Rust type	plans/1.2.2/README.md:102 plans/1.2.2/implementation.md:20 docs/release-1.2.2.md:89
+MachineCollection	EXPORTED	plans/1.1.0/cluster/machines.md:49	0	2	block		plans/1.1.0/cluster/machines.md:49 plans/1.1.0/cluster.md:106[block]
+MachineScale	EXPORTED	plans/1.2.2/README.md:8	34	0	block		plans/1.2.2/README.md:8[block] plans/1.2.2/README.md:16[block] plans/1.2.2/README.md:32 plans/1.2.2/README.md:39 plans/1.2.2/README.md:42[block] plans/1.2.2/README.md:50 plans/1.2.2/README.md:68 plans/1.2.2/README.md:101 ...
+MachineScaleCollection	EXPORTED	sdk/python/README.md:123	1	0	span	documented after the first run found it (PR #158)	sdk/python/README.md:123
+MachineScaleStatus	EXPORTED	plans/1.2.2/README.md:43	2	0	block		plans/1.2.2/README.md:43[block] plans/1.2.2/implementation.md:174
+MachineState	EXPORTED	plans/1.1.0/cluster/machines.md:55	0	3	block		plans/1.1.0/cluster/machines.md:55[block] plans/1.1.0/cluster/machines.md:102[block] plans/1.1.0/cluster/machines.md:117[block]
+Madrid	OTHER	plans/1.2.0/jobs.md:12	1	0	block	ordinary capitalised word	plans/1.2.0/jobs.md:12[block]
+Mapping	OTHER	plans/1.1.0/cluster/app/pod_spec.md:18	0	14	block	built-in or standard library	plans/1.1.0/cluster/app/pod_spec.md:18[block] plans/1.1.0/cluster/app.md:18[block] plans/1.1.0/cluster/app.md:19[block] plans/1.1.0/cluster/app.md:58[block] plans/1.1.0/cluster/crons.md:19[block] plans/1.1.0/cluster/machines.md:54[block] plans/1.1.0/cluster/machines.md:67[block] plans/1.1.0/cluster/machines.md:74[block] ...
+MaxCount	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:149	0	1	block	AWS or provider name	plans/1.1.0/cluster/machines/autoscaling.md:149[block]
+MemTotal	OTHER	plans/1.1.0/cluster/machines.md:18	0	1	span	file, key or certificate label	plans/1.1.0/cluster/machines.md:18
+Metric	EXPORTED	plans/1.1.0/cluster/app/pod_spec.md:29	0	18	block		plans/1.1.0/cluster/app/pod_spec.md:29 plans/1.1.0/cluster/app/pod_spec.md:38 plans/1.1.0/cluster/app/scaling.md:23[block] plans/1.1.0/cluster/app/scaling.md:30 plans/1.1.0/cluster/app/scaling.md:35 plans/1.1.0/cluster/app/scaling.md:41[block] plans/1.1.0/cluster/app/scaling.md:44[block] plans/1.1.0/cluster/app/scaling.md:47[block] ...
+Metrics	EXPORTED	plans/1.2.2/implementation.md:126	1	4	block		plans/1.2.2/implementation.md:126 plans/1.1.0/cluster/app.md:80[block] plans/1.1.0/cluster/machines.md:61[block] plans/1.1.0/cluster.md:122[block] plans/1.1.0/cluster.md:208[block]
+Mi	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:128	0	1	block	unit, abbreviation or constant	plans/1.1.0/cluster/machines/autoscaling.md:128[block]
+MinCount	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:149	0	1	block	AWS or provider name	plans/1.1.0/cluster/machines/autoscaling.md:149[block]
+ModifyVolume	OTHER	plans/1.1.0/cluster/app/volumes.md:69	0	3	span	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:69 plans/1.1.0/cluster/app/volumes.md:112 plans/1.1.0/cluster/app/volumes.md:166
+NOT	OTHER	plans/1.2.1/implementation.md:104	1	0	span	file, key or certificate label	plans/1.2.1/implementation.md:104
+NULL	OTHER	plans/1.2.1/implementation.md:104	1	0	span	file, key or certificate label	plans/1.2.1/implementation.md:104
+Nitro	OTHER	plans/1.1.0/cluster/app/volumes.md:162	0	1	block	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:162[block]
+NodeConfig	OTHER	plans/1.2.2/implementation.md:21	3	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:21 plans/1.2.2/implementation.md:88 plans/1.2.2/implementation.md:157
+None	OTHER	plans/1.2.0/cluster.md:23	28	218	block	built-in or standard library	plans/1.2.0/cluster.md:23 plans/1.2.0/cluster.md:24 plans/1.2.0/cluster.md:27 plans/1.2.0/cluster.md:29 plans/1.2.0/cluster.md:35[block] plans/1.2.0/cluster.md:62 plans/1.2.0/cluster.md:77[block] plans/1.2.0/cluster.md:89 ...
+NotFoundError	EXPORTED	plans/1.2.1/README.md:33	2	4	block		plans/1.2.1/README.md:33 sdk/python/README.md:92 plans/1.1.0/cluster/usage.md:149 plans/1.1.0/cluster/usage.md:154[block] plans/1.1.0/cluster.md:179 plans/1.1.0/cluster.md:238[block]
+NotWakeable	OTHER	plans/1.2.2/implementation.md:84	2	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:84 plans/1.2.2/implementation.md:97
+OpenSSL	OTHER	plans/1.2.1/README.md:85	1	0	span	file, key or certificate label	plans/1.2.1/README.md:85
+PEM	OTHER	plans/1.2.1/implementation.md:103	1	1	block	file, key or certificate label	plans/1.2.1/implementation.md:103 plans/1.1.0/cluster.md:166[block]
+PFX	OTHER	plans/1.2.1/implementation.md:46	1	0	span	file, key or certificate label	plans/1.2.1/implementation.md:46
+PKCS	OTHER	plans/1.2.1/implementation.md:103	1	0	span	file, key or certificate label	plans/1.2.1/implementation.md:103
+PORT	OTHER	plans/1.2.0/cluster.md:62	2	2	block	HTTP verb or protocol word	plans/1.2.0/cluster.md:62 plans/1.1.0/cluster/app/pod_spec.md:13[block] plans/1.1.0/cluster/app/pod_spec.md:27
+POST	OTHER	plans/1.2.1/implementation.md:16	6	1	span	HTTP verb or protocol word	plans/1.2.1/implementation.md:16 plans/1.2.1/implementation.md:103 plans/1.2.2/implementation.md:86 plans/1.2.2/implementation.md:116 plans/1.2.2/implementation.md:157 plans/1.2.2/implementation.md:197 plans/1.1.0/cluster/machines/autoscaling.md:13
+PRIMARY	OTHER	plans/1.2.1/implementation.md:104	1	0	span	file, key or certificate label	plans/1.2.1/implementation.md:104
+PRIVATE	OTHER	plans/1.2.1/README.md:65	6	0	span	file, key or certificate label	plans/1.2.1/README.md:65 plans/1.2.1/implementation.md:46
+PUT	OTHER	plans/1.2.2/implementation.md:157	1	1	span	HTTP verb or protocol word	plans/1.2.2/implementation.md:157 plans/1.1.0/implementation.md:10
+Pass	OTHER	plans/1.1.0/cluster.md:200	0	1	block	ordinary capitalised word	plans/1.1.0/cluster.md:200[block]
+PassRole	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:173	0	1	span	AWS or provider name	plans/1.1.0/cluster/machines/autoscaling.md:173
+Password	OTHER	plans/1.2.1/README.md:67	1	0	span	ordinary capitalised word	plans/1.2.1/README.md:67
+PathLike	OTHER	plans/1.1.0/cluster.md:44	0	1	span	built-in or standard library	plans/1.1.0/cluster.md:44
+Pod	EXPORTED	plans/1.2.0/jobs.md:45	1	8	block		plans/1.2.0/jobs.md:45 plans/1.1.0/cluster/app/handlers.md:67 plans/1.1.0/cluster/app.md:30 plans/1.1.0/cluster/app.md:81[block] plans/1.1.0/cluster/app.md:137[block] plans/1.1.0/cluster/machines.md:62[block] plans/1.1.0/cluster.md:31 plans/1.1.0/implementation.md:28
+PodHandle	OLD	plans/1.1.0/cluster.md:31	0	1	span	record list; named in the documents only as removed or as a Rust type	plans/1.1.0/cluster.md:31
+PodSpec	REMOVED_12	plans/1.2.0/implementation.md:32	2	28	block	docs/release-1.2.md:11	plans/1.2.0/implementation.md:32 plans/1.2.0/implementation.md:33 plans/1.1.0/cluster/app/handlers.md:8[block] plans/1.1.0/cluster/app/handlers.md:50[block] plans/1.1.0/cluster/app/handlers.md:57 plans/1.1.0/cluster/app/handlers.md:76 plans/1.1.0/cluster/app/handlers.md:92[block] plans/1.1.0/cluster/app/pod_spec.md:5 ...
+PodState	EXPORTED	plans/1.1.0/cluster/app.md:123	0	2	block		plans/1.1.0/cluster/app.md:123[block] plans/1.1.0/cluster/app.md:144[block]
+Preview	EXPORTED	plans/1.2.0/cluster.md:118	1	0	span		plans/1.2.0/cluster.md:118
+Price	EXPORTED	plans/1.2.0/cluster.md:9	2	4	block		plans/1.2.0/cluster.md:9[block] plans/1.2.0/cluster.md:107[block] plans/1.1.0/cluster/usage.md:98[block] plans/1.1.0/cluster/usage.md:102[block] plans/1.1.0/cluster/usage.md:118[block] plans/1.1.0/cluster/usage.md:119[block]
+PriceCollection	EXPORTED	plans/1.1.0/cluster/usage.md:151	0	2	block		plans/1.1.0/cluster/usage.md:151 plans/1.1.0/cluster.md:115[block]
+PriceSheet	EXPORTED	plans/1.2.0/cluster.md:9	3	9	block		plans/1.2.0/cluster.md:9[block] plans/1.2.0/cluster.md:107[block] plans/1.2.0/cluster.md:116 plans/1.1.0/cluster/usage.md:90 plans/1.1.0/cluster/usage.md:95[block] plans/1.1.0/cluster/usage.md:116[block] plans/1.1.0/cluster/usage.md:143[block] plans/1.1.0/cluster/usage.md:154[block] ...
+PrivateImage	EXPORTED	plans/1.2.2/README.md:8	24	0	block		plans/1.2.2/README.md:8[block] plans/1.2.2/README.md:17[block] plans/1.2.2/README.md:19[block] plans/1.2.2/README.md:76[block] plans/1.2.2/README.md:78[block] plans/1.2.2/README.md:100 plans/1.2.2/README.md:110 plans/1.2.2/implementation.md:174 ...
+Proc	OTHER	plans/1.2.1/README.md:85	1	0	span	file, key or certificate label	plans/1.2.1/README.md:85
+Proxy	OTHER	plans/1.2.1/implementation.md:188	2	0	span	daemon (Rust) type or API record	plans/1.2.1/implementation.md:188 plans/1.2.2/implementation.md:98
+PutCertificate	OTHER	plans/1.2.1/implementation.md:75	1	0	span	daemon (Rust) type or API record	plans/1.2.1/implementation.md:75
+Python	OTHER	plans/1.1.0/cluster.md:161	0	1	block	built-in or standard library	plans/1.1.0/cluster.md:161[block]
+Quantity	EXPORTED	plans/1.1.0/cluster.md:186	0	5	block		plans/1.1.0/cluster.md:186[block] plans/1.1.0/cluster.md:192[block] plans/1.1.0/cluster.md:193[block] plans/1.1.0/cluster.md:194[block] plans/1.1.0/cluster.md:195[block]
+README	OTHER	plans/1.2.1/implementation.md:157	5	0	span	file, key or certificate label	plans/1.2.1/implementation.md:157 plans/1.2.2/implementation.md:183
+REFERENCE	OTHER	plans/1.2.2/implementation.md:29	1	0	span	file, key or certificate label	plans/1.2.2/implementation.md:29
+RSA	OTHER	plans/1.2.1/README.md:65	2	0	span	file, key or certificate label	plans/1.2.1/README.md:65 plans/1.2.1/implementation.md:46
+RUBRIC	OTHER	plans/1.2.1/implementation.md:167	2	0	span	file, key or certificate label	plans/1.2.1/implementation.md:167 plans/1.2.2/implementation.md:191
+Registries	OTHER	plans/1.2.1/implementation.md:21	2	0	span	daemon (Rust) type or API record	plans/1.2.1/implementation.md:21 plans/1.2.2/implementation.md:167
+Registry	OLD	plans/1.2.2/implementation.md:167	2	0	span	record list; named in the documents only as removed or as a Rust type	plans/1.2.2/implementation.md:167
+RegistryCmd	OTHER	plans/1.2.2/implementation.md:167	1	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:167
+RegistryCollection	REMOVED_12	plans/1.1.0/cluster/registries.md:15	0	2	block	docs/release-1.2.2.md:87	plans/1.1.0/cluster/registries.md:15 plans/1.1.0/cluster.md:108[block]
+RegistryCredentials	OTHER	plans/1.2.2/implementation.md:167	1	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:167
+RegistryInfo	REMOVED_12	plans/1.2.2/implementation.md:167	2	4	block	docs/release-1.2.2.md:87	plans/1.2.2/implementation.md:167 docs/release-1.2.2.md:87 plans/1.1.0/cluster/registries.md:23[block] plans/1.1.0/cluster/registries.md:24[block] plans/1.1.0/cluster/registries.md:25[block] plans/1.1.0/cluster/registries.md:39[block]
+RegistryLoginRow	OTHER	plans/1.2.2/implementation.md:167	1	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:167
+Repeat	OTHER	plans/1.2.2/implementation.md:58	2	0	span	ordinary capitalised word	plans/1.2.2/implementation.md:58 plans/1.2.2/implementation.md:59
+ResolvedRoute	OTHER	plans/1.2.2/implementation.md:100	1	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:100
+ResourceType	OTHER	plans/1.1.0/cluster/app/volumes.md:142	0	1	block	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:142[block]
+Retry	OTHER	plans/1.2.2/README.md:64	4	0	block	ordinary capitalised word	plans/1.2.2/README.md:64 plans/1.2.2/implementation.md:93[block] docs/release-1.2.2.md:53 sdk/python/README.md:94
+Revision	EXPORTED	plans/1.1.0/cluster/app.md:97	0	2	block		plans/1.1.0/cluster/app.md:97[block] plans/1.1.0/cluster/deployments.md:55
+Route	EXPORTED	plans/1.2.0/cluster.md:9	6	8	block		plans/1.2.0/cluster.md:9[block] plans/1.2.0/cluster.md:101[block] plans/1.2.0/networking-and-storage.md:8[block] plans/1.2.0/networking-and-storage.md:14[block] plans/1.2.0/networking-and-storage.md:20 plans/1.2.2/implementation.md:100 plans/1.1.0/cluster/app/routes.md:5 plans/1.1.0/cluster/app/routes.md:10[block] ...
+RunInstances	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:13	0	2	span	AWS or provider name	plans/1.1.0/cluster/machines/autoscaling.md:13 plans/1.1.0/cluster/machines/autoscaling.md:173
+RunState	EXPORTED	plans/1.1.0/cluster/crons.md:48	0	3	block		plans/1.1.0/cluster/crons.md:48[block] plans/1.1.0/cluster/crons.md:75[block] plans/1.1.0/cluster/crons.md:82[block]
+Running	OTHER	plans/1.2.2/implementation.md:84	1	0	span	ordinary capitalised word	plans/1.2.2/implementation.md:84
+RuntimeError	OTHER	plans/1.2.0/jobs.md:25	1	0	block	built-in or standard library	plans/1.2.0/jobs.md:25[block]
+RuntimeResolver	OTHER	plans/1.2.2/implementation.md:161	1	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:161
+SHA	OTHER	plans/1.2.1/README.md:41	1	0	block	file, key or certificate label	plans/1.2.1/README.md:41[block]
+SUBNETS	OTHER	plans/1.2.0/jobs.md:72	1	4	block	unit, abbreviation or constant	plans/1.2.0/jobs.md:72 plans/1.1.0/cluster/app/handlers.md:89 plans/1.1.0/cluster/machines/autoscaling.md:125[block] plans/1.1.0/cluster/machines/autoscaling.md:148[block]
+Secret	EXPORTED	plans/1.2.0/cluster.md:9	25	10	block		plans/1.2.0/cluster.md:9[block] plans/1.2.0/cluster.md:23 plans/1.2.0/cluster.md:38[block] plans/1.2.0/cluster.md:106[block] plans/1.2.0/networking-and-storage.md:35[block] plans/1.2.0/networking-and-storage.md:40[block] plans/1.2.2/README.md:8[block] plans/1.2.2/README.md:12[block] ...
+SecretCollection	EXPORTED	plans/1.1.0/cluster/secrets.md:16	0	2	block		plans/1.1.0/cluster/secrets.md:16 plans/1.1.0/cluster.md:107[block]
+SecretInfo	EXPORTED	plans/1.1.0/cluster/secrets.md:19	0	5	block		plans/1.1.0/cluster/secrets.md:19[block] plans/1.1.0/cluster/secrets.md:20[block] plans/1.1.0/cluster/secrets.md:21[block] plans/1.1.0/cluster/secrets.md:22[block] plans/1.1.0/cluster/secrets.md:33[block]
+SecretWrite	OTHER	plans/1.2.2/implementation.md:167	1	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:167
+Self	OTHER	plans/1.1.0/cluster.md:44	0	2	span	built-in or standard library	plans/1.1.0/cluster.md:44 plans/1.1.0/cluster.md:49
+Sequence	OTHER	plans/1.1.0/cluster/app/pod_spec.md:19	0	10	block	built-in or standard library	plans/1.1.0/cluster/app/pod_spec.md:19[block] plans/1.1.0/cluster/app/scaling.md:23[block] plans/1.1.0/cluster/app.md:17[block] plans/1.1.0/cluster/app.md:20[block] plans/1.1.0/cluster/usage.md:98[block] plans/1.1.0/cluster/usage.md:131[block] plans/1.1.0/cluster/usage.md:140[block] plans/1.1.0/cluster/webhooks.md:16[block] ...
+Size	EXPORTED	plans/1.1.0/cluster/app/pod_spec.md:15	0	6	block		plans/1.1.0/cluster/app/pod_spec.md:15[block] plans/1.1.0/cluster/app/pod_spec.md:17[block] plans/1.1.0/cluster/app/volumes.md:14[block] plans/1.1.0/cluster/app/volumes.md:141[block] plans/1.1.0/cluster/app/volumes.md:155[block] plans/1.1.0/cluster.md:46
+Smallest	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:122	0	1	block	ordinary capitalised word	plans/1.1.0/cluster/machines/autoscaling.md:122[block]
+Snapshot	OLD	plans/1.1.0/cluster.md:35	0	1	span	record list; named in the documents only as removed or as a Rust type	plans/1.1.0/cluster.md:35
+Source	EXPORTED	sdk/python/README.md:123	1	0	span	documented after the first run found it (PR #158)	sdk/python/README.md:123
+Started	OTHER	plans/1.2.2/implementation.md:84	1	0	span	ordinary capitalised word	plans/1.2.2/implementation.md:84
+StateReader	OTHER	plans/1.2.2/implementation.md:23	2	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:23 plans/1.2.2/implementation.md:167
+Stopped	OTHER	plans/1.2.2/implementation.md:84	2	0	span	ordinary capitalised word	plans/1.2.2/implementation.md:84 plans/1.2.2/implementation.md:97
+SubnetId	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:148	0	1	block	AWS or provider name	plans/1.1.0/cluster/machines/autoscaling.md:148[block]
+SupersededError	REMOVED_12	plans/1.1.0/cluster/deployments.md:53	0	2	block	plans/1.2.0/cluster.md:123	plans/1.1.0/cluster/deployments.md:53 plans/1.1.0/cluster.md:245[block]
+TCP	OTHER	plans/1.1.0/cluster/app/pod_spec.md:20	0	1	block	HTTP verb or protocol word	plans/1.1.0/cluster/app/pod_spec.md:20[block]
+TEXT	OTHER	plans/1.2.1/implementation.md:104	1	0	span	file, key or certificate label	plans/1.2.1/implementation.md:104
+TLS	OTHER	plans/1.1.0/cluster.md:241	0	1	block	HTTP verb or protocol word	plans/1.1.0/cluster.md:241[block]
+TYPES	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:124	0	2	block	unit, abbreviation or constant	plans/1.1.0/cluster/machines/autoscaling.md:124[block] plans/1.1.0/cluster/machines/autoscaling.md:140[block]
+TagSpecifications	OTHER	plans/1.1.0/cluster/app/volumes.md:142	0	1	block	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:142[block]
+Tags	OTHER	plans/1.1.0/cluster/app/volumes.md:142	0	1	block	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:142[block]
+Target	OTHER	plans/1.2.2/implementation.md:157	1	0	span	ordinary capitalised word	plans/1.2.2/implementation.md:157
+TerminateInstances	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:173	0	1	span	AWS or provider name	plans/1.1.0/cluster/machines/autoscaling.md:173
+The	OTHER	plans/1.2.0/networking-and-storage.md:70	1	0	block	ordinary capitalised word	plans/1.2.0/networking-and-storage.md:70[block]
+Ti	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:128	0	1	block	unit, abbreviation or constant	plans/1.1.0/cluster/machines/autoscaling.md:128[block]
+Timeout	EXPORTED	plans/1.1.0/cluster/crons.md:57	0	5	block		plans/1.1.0/cluster/crons.md:57[block] plans/1.1.0/cluster/deployments.md:49[block] plans/1.1.0/cluster/machines.md:80[block] plans/1.1.0/cluster.md:46 plans/1.1.0/cluster.md:99[block]
+TimeoutError	REMOVED_12	plans/1.2.0/cluster.md:123	2	2	block	plans/1.2.0/cluster.md:123	plans/1.2.0/cluster.md:123 sdk/python/README.md:129 plans/1.1.0/cluster/deployments.md:53 plans/1.1.0/cluster.md:243[block]
+Token	EXPORTED	plans/1.1.0/cluster/machines/autoscaling.md:11	0	8	block		plans/1.1.0/cluster/machines/autoscaling.md:11 plans/1.1.0/cluster/machines.md:70[block] plans/1.1.0/cluster/machines.md:90 plans/1.1.0/cluster/tokens.md:16[block] plans/1.1.0/cluster/tokens.md:18[block] plans/1.1.0/cluster/tokens.md:31[block] plans/1.1.0/implementation.md:28
+TokenCollection	EXPORTED	plans/1.1.0/cluster/tokens.md:5	0	2	block		plans/1.1.0/cluster/tokens.md:5 plans/1.1.0/cluster.md:113[block]
+TokenScope	EXPORTED	plans/1.1.0/cluster/tokens.md:8	0	3	block		plans/1.1.0/cluster/tokens.md:8[block] plans/1.1.0/cluster/tokens.md:12[block] plans/1.1.0/cluster/tokens.md:33[block]
+TracebackType	OTHER	plans/1.1.0/cluster/webhooks.md:64	0	3	block	built-in or standard library	plans/1.1.0/cluster/webhooks.md:64[block] plans/1.1.0/cluster.md:44 plans/1.1.0/cluster.md:144[block]
+TransportError	EXPORTED	plans/1.1.0/cluster/deployments.md:88	0	5	block		plans/1.1.0/cluster/deployments.md:88 plans/1.1.0/cluster/deployments.md:89 plans/1.1.0/cluster/tokens.md:24 plans/1.1.0/cluster.md:152 plans/1.1.0/cluster.md:241[block]
+True	OTHER	plans/1.2.0/cluster.md:108	23	7	block	built-in or standard library	plans/1.2.0/cluster.md:108[block] plans/1.2.0/jobs.md:17[block] plans/1.2.0/jobs.md:53 plans/1.2.0/jobs.md:54 plans/1.2.0/jobs.md:70 plans/1.2.0/networking-and-storage.md:24 plans/1.2.0/networking-and-storage.md:71[block] plans/1.2.1/README.md:39[block] ...
+Type	OTHER	plans/1.2.1/README.md:85	2	0	span	ordinary capitalised word	plans/1.2.1/README.md:85 plans/1.2.2/implementation.md:157
+TypeError	OTHER	plans/1.2.0/cluster.md:31	1	0	span	built-in or standard library	plans/1.2.0/cluster.md:31
+URL	OTHER	plans/1.1.0/cluster.md:96	0	1	block	HTTP verb or protocol word	plans/1.1.0/cluster.md:96[block]
+USD	OTHER	plans/1.1.0/cluster/usage.md:97	0	1	block	unit, abbreviation or constant	plans/1.1.0/cluster/usage.md:97[block]
+UTC	OTHER	plans/1.1.0/cluster/crons.md:15	0	1	block	unit, abbreviation or constant	plans/1.1.0/cluster/crons.md:15[block]
+UnavailableError	EXPORTED	plans/1.1.0/cluster/deployments.md:90	0	3	block		plans/1.1.0/cluster/deployments.md:90 plans/1.1.0/cluster.md:50 plans/1.1.0/cluster.md:240[block]
+UnknownOutcomeError	EXPORTED	plans/1.2.0/jobs.md:44	2	3	block		plans/1.2.0/jobs.md:44 sdk/python/README.md:129 plans/1.1.0/cluster/crons.md:68 plans/1.1.0/cluster/deployments.md:89 plans/1.1.0/cluster.md:242[block]
+UsageCollection	EXPORTED	plans/1.1.0/cluster/usage.md:124	0	2	block		plans/1.1.0/cluster/usage.md:124 plans/1.1.0/cluster.md:114[block]
+UsageRow	EXPORTED	plans/1.1.0/cluster/crons.md:88	0	4	block		plans/1.1.0/cluster/crons.md:88[block] plans/1.1.0/cluster/usage.md:134[block] plans/1.1.0/cluster/usage.md:168[block] plans/1.1.0/cluster/usage.md:192
+UserData	OTHER	plans/1.1.0/cluster/machines/autoscaling.md:150	0	1	block	AWS or provider name	plans/1.1.0/cluster/machines/autoscaling.md:150[block]
+ValidationError	EXPORTED	sdk/python/README.md:92	4	2	block		sdk/python/README.md:92 sdk/python/README.md:94 sdk/python/README.md:96 sdk/python/README.md:106 plans/1.1.0/cluster/app/volumes.md:74 plans/1.1.0/cluster.md:235[block]
+Value	OTHER	plans/1.1.0/cluster/app/volumes.md:143	0	2	block	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:143[block]
+Volume	EXPORTED	plans/1.2.0/networking-and-storage.md:35	6	8	block		plans/1.2.0/networking-and-storage.md:35[block] plans/1.2.0/networking-and-storage.md:38[block] plans/1.2.0/networking-and-storage.md:41[block] sdk/python/README.md:57[block] sdk/python/README.md:63[block] sdk/python/README.md:69 plans/1.1.0/cluster/app/volumes.md:5 plans/1.1.0/cluster/app/volumes.md:10[block] ...
+VolumeCollection	EXPORTED	plans/1.1.0/cluster/app/volumes.md:174	0	2	block		plans/1.1.0/cluster/app/volumes.md:174 plans/1.1.0/cluster.md:111[block]
+VolumeId	OTHER	plans/1.1.0/cluster/app/volumes.md:144	0	7	block	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:144[block] plans/1.1.0/cluster/app/volumes.md:145[block] plans/1.1.0/cluster/app/volumes.md:146[block] plans/1.1.0/cluster/app/volumes.md:151[block] plans/1.1.0/cluster/app/volumes.md:155[block] plans/1.1.0/cluster/app/volumes.md:158[block] plans/1.1.0/cluster/app/volumes.md:162[block]
+VolumeIds	OTHER	plans/1.1.0/cluster/app/volumes.md:144	0	3	block	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:144[block] plans/1.1.0/cluster/app/volumes.md:152[block] plans/1.1.0/cluster/app/volumes.md:163[block]
+VolumeStatus	EXPORTED	plans/1.1.0/cluster/app/volumes.md:183	0	2	block		plans/1.1.0/cluster/app/volumes.md:183[block] plans/1.1.0/cluster/app/volumes.md:206[block]
+VolumeType	OTHER	plans/1.1.0/cluster/app/volumes.md:141	0	1	block	AWS or provider name	plans/1.1.0/cluster/app/volumes.md:141[block]
+WaitTimeoutError	EXPORTED	plans/1.2.0/cluster.md:123	2	0	span		plans/1.2.0/cluster.md:123 sdk/python/README.md:129
+WakeApp	OTHER	plans/1.2.2/implementation.md:84	2	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:84 plans/1.2.2/implementation.md:128
+WakeResult	OTHER	plans/1.2.2/implementation.md:86	1	0	span	daemon (Rust) type or API record	plans/1.2.2/implementation.md:86
+Watch	EXPORTED	plans/1.1.0/cluster/webhooks.md:50	0	4	block		plans/1.1.0/cluster/webhooks.md:50 plans/1.1.0/cluster/webhooks.md:60[block] plans/1.1.0/cluster.md:134[block] plans/1.1.0/cluster.md:183
+Webhook	EXPORTED	plans/1.2.0/cluster.md:9	3	6	block		plans/1.2.0/cluster.md:9[block] plans/1.2.0/cluster.md:105[block] plans/1.2.0/cluster.md:116 plans/1.1.0/cluster/webhooks.md:7 plans/1.1.0/cluster/webhooks.md:12[block] plans/1.1.0/cluster/webhooks.md:42[block] plans/1.1.0/cluster/webhooks.md:43[block] plans/1.1.0/cluster/webhooks.md:44[block] ...
+WebhookCollection	EXPORTED	plans/1.1.0/cluster/webhooks.md:39	0	2	block		plans/1.1.0/cluster/webhooks.md:39 plans/1.1.0/cluster.md:116[block]

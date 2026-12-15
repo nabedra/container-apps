@@ -1,0 +1,22 @@
+{
+ "command": null,
+ "connects_to": [],
+ "env": {},
+ "files": {},
+ "health": null,
+ "id": "pycor5-min-cli",
+ "image": "172.31.249.29:5000/live/busybox:stable",
+ "labels": {},
+ "max_cpu": null,
+ "max_memory": null,
+ "max_runtime": null,
+ "metrics_port": null,
+ "port": 8080,
+ "requires": {},
+ "reserved_cpu": 0.25,
+ "reserved_memory": 268435456,
+ "routes": [],
+ "scale": 1,
+ "stop_timeout": 30000,
+ "volumes": {}
+}

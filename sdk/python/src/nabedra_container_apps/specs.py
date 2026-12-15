@@ -80,9 +80,10 @@ _EVENT_TYPES = frozenset(
         "volume.create", "volume.attach", "volume.detach", "volume.resize", "volume.delete",
         "route.ready", "route.failed",
         "run.started", "run.succeeded", "run.failed", "run.cancelled",
+        "certificate.added", "certificate.removed", "certificate.expiring", "certificate.expired",
     }
 )  # fmt: skip
-_EVENT_PREFIXES = ("app", "pod", "machine", "capacity", "volume", "route", "run")
+_EVENT_PREFIXES = ("app", "pod", "machine", "capacity", "volume", "route", "run", "certificate")
 
 _MONTH_DAYS = (0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)  # by month number; February 29 apart
 # The five fields of a cron expression (admin API v3), as the daemon has them (``jobs::CRONTAB_FIELDS``):
@@ -1227,8 +1228,6 @@ def _contents(value: object, field: str) -> Mapping[str, str | Secret]:
                 total += length
             except UnicodeError:
                 raise invalid(at, "must be UTF-8") from None
-            if field == "env" and len(name) + length + 2 > 128 * 1024:
-                raise invalid(at, "environment entry exceeds 128 KiB")
             if field == "files" and total > 2**20:
                 raise invalid(at, "combined file content exceeds 1 MiB")
         elif not isinstance(item, Secret):
