@@ -1,0 +1,134 @@
+table ip nat {
+	chain DOCKER_OUTPUT {
+		ip daddr 127.0.0.11 tcp dport 53 counter packets 0 bytes 0 dnat to 127.0.0.11:38127
+		ip daddr 127.0.0.11 udp dport 53 counter packets 0 bytes 0 dnat to 127.0.0.11:33465
+	}
+
+	chain OUTPUT {
+		type nat hook output priority dstnat; policy accept;
+		ip daddr 127.0.0.11 counter packets 0 bytes 0 jump DOCKER_OUTPUT
+		ip daddr != 127.0.0.0/8 fib daddr type local counter packets 12 bytes 720 jump DOCKER
+	}
+
+	chain DOCKER_POSTROUTING {
+		ip saddr 127.0.0.11 tcp sport 38127 counter packets 0 bytes 0 snat to :53
+		ip saddr 127.0.0.11 udp sport 33465 counter packets 0 bytes 0 snat to :53
+	}
+
+	chain POSTROUTING {
+		type nat hook postrouting priority srcnat; policy accept;
+		ip saddr 10.210.0.0/24 oifname != "docker0" counter packets 0 bytes 0 masquerade
+		ip daddr 127.0.0.11 counter packets 0 bytes 0 jump DOCKER_POSTROUTING
+	}
+
+	chain PREROUTING {
+		type nat hook prerouting priority dstnat; policy accept;
+		fib daddr type local counter packets 16 bytes 2094 jump DOCKER
+	}
+
+	chain DOCKER {
+		iifname "docker0" counter packets 0 bytes 0 return
+	}
+}
+table ip filter {
+	chain DOCKER {
+	}
+
+	chain DOCKER-ISOLATION-STAGE-1 {
+		iifname "nca0" oifname != "nca0" counter packets 5 bytes 300 jump DOCKER-ISOLATION-STAGE-2
+		iifname "docker0" oifname != "docker0" counter packets 0 bytes 0 jump DOCKER-ISOLATION-STAGE-2
+		counter packets 5 bytes 300 return
+	}
+
+	chain DOCKER-USER {
+		iifname "nca-wg" oifname "nca0" counter packets 0 bytes 0 accept
+		counter packets 5 bytes 300 return
+	}
+
+	chain FORWARD {
+		type filter hook forward priority filter; policy accept;
+		counter packets 5 bytes 300 jump DOCKER-USER
+		counter packets 5 bytes 300 jump DOCKER-ISOLATION-STAGE-1
+		oifname "nca0" ct state related,established counter packets 0 bytes 0 accept
+		oifname "nca0" counter packets 0 bytes 0 jump DOCKER
+		iifname "nca0" oifname != "nca0" counter packets 5 bytes 300 accept
+		iifname "nca0" oifname "nca0" counter packets 0 bytes 0 accept
+		oifname "docker0" ct state related,established counter packets 0 bytes 0 accept
+		oifname "docker0" counter packets 0 bytes 0 jump DOCKER
+		iifname "docker0" oifname != "docker0" counter packets 0 bytes 0 accept
+		iifname "docker0" oifname "docker0" counter packets 0 bytes 0 accept
+	}
+
+	chain DOCKER-ISOLATION-STAGE-2 {
+		oifname "nca0" counter packets 0 bytes 0 drop
+		oifname "docker0" counter packets 0 bytes 0 drop
+		counter packets 5 bytes 300 return
+	}
+}
+table inet nca {
+	chain output {
+		type filter hook output priority filter; policy accept;
+		ip daddr 100.64.0.0/10 ip daddr != 100.64.0.0/24 oifname != "nca-wg" drop
+	}
+
+	chain input {
+		type filter hook input priority filter; policy accept;
+		ip saddr 100.64.0.0/10 ip saddr != 100.64.0.0/24 iifname != "nca-wg" drop
+		ip saddr 100.64.0.0/24 iifname != { "lo", "nca0" } drop
+		ip daddr 100.64.0.0/24 iifname != { "lo", "nca0", "nca-wg" } ct state != { established, related } drop
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy accept;
+		meta nfproto != ipv4 accept
+		ip saddr 100.64.0.0/10 ip saddr != 100.64.0.0/24 iifname != "nca-wg" drop
+		ip saddr 100.64.0.0/24 iifname != { "lo", "nca0" } drop
+		ip daddr 100.64.0.0/24 iifname != { "lo", "nca0", "nca-wg" } ct state != { established, related } drop
+		ip daddr 100.64.0.0/10 ip daddr != 100.64.0.0/24 oifname != "nca-wg" drop
+		ct state established,related accept
+		ip saddr != 100.64.0.0/24 accept
+		ip daddr 169.254.169.254 reject with icmpx admin-prohibited
+		ip daddr != 100.64.0.0/10 accept
+		ip saddr 100.64.0.2 ip daddr { 100.64.0.2, 100.64.1.2, 100.64.2.2 } meta l4proto tcp accept
+		ip saddr 100.64.0.2 ip daddr { 100.64.0.2, 100.64.1.2, 100.64.2.2 } meta l4proto udp accept
+		ip saddr 100.64.0.2 ip daddr { 100.64.0.2, 100.64.1.2, 100.64.2.2 } meta l4proto icmp accept
+		meta l4proto tcp reject with tcp reset
+		reject with icmpx admin-prohibited
+	}
+
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+	}
+
+	chain fingerprint {
+		accept comment "nca a15a8b5fcf13a2c6"
+	}
+}
+table inet nca_overlay_auth {
+	set permitted {
+		type ipv4_addr
+		flags interval,timeout
+		elements = { 100.64.1.0/24,
+			     100.64.2.0/24 timeout 14m43s484ms expires 14m34s884ms }
+	}
+
+	chain input {
+		type filter hook input priority filter; policy accept;
+		iifname "nca-wg" ip saddr != @permitted drop
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy accept;
+		iifname "nca-wg" ip saddr != @permitted drop
+		oifname "nca-wg" ip daddr != @permitted drop
+	}
+
+	chain output {
+		type filter hook output priority filter; policy accept;
+		oifname "nca-wg" ip daddr != @permitted drop
+	}
+
+	chain fingerprint {
+		accept comment "nca 959e35fefbc9c68c"
+	}
+}
