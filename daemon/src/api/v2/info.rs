@@ -34,7 +34,7 @@ pub async fn cluster_status(r: Req) -> ApiResult {
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
     let (settings, counts) = state.cluster_overview()?;
-    let (leader, membership) = raft.leader_and_membership();
+    let (leader, membership, quorum_available) = raft.status_view();
     let mut voters: Vec<String> = membership.voters.iter().map(|v| v.to_string()).collect();
     voters.sort();
     ok(&ClusterStatus {
@@ -43,8 +43,8 @@ pub async fn cluster_status(r: Req) -> ApiResult {
         revision: counts.revision,
         leader_id: leader.as_ref().map(|l| l.id.to_string()),
         voter_ids: voters,
-        // A leader this voter follows means a quorum elected it in the current term.
-        quorum_available: leader.is_some(),
+        // Not merely a known leader: a leader stuck without its quorum stays leader.
+        quorum_available,
         machine_count: counts.machines,
         app_count: counts.apps,
         pod_count: counts.pods,

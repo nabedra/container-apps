@@ -145,6 +145,70 @@ struct RaftInner {
     ticker: std::sync::OnceLock<()>,
     /// There was local Raft history to recover before accepting peer traffic.
     recovering_membership: bool,
+    /// This node's leadership and the quorum acknowledgements it got ([`observe_quorum`]).
+    quorum: std::sync::Mutex<QuorumTrack>,
+    /// The leader whose append this node accepted last, and when: a follower's or standby's
+    /// evidence that its leader still reaches it ([`RaftHandle::status_view`]).
+    heard: std::sync::Mutex<Option<(u64, std::time::Instant)>>,
+}
+
+/// One leadership of this node as its quorum acknowledgements show it. Fed by the metrics
+/// watcher on every update and by every reader before it answers.
+#[derive(Default)]
+struct QuorumTrack {
+    /// The term this node leads, as last observed.
+    term: Option<u64>,
+    /// The newest quorum acknowledgement seen in that term (OpenRaft's `last_quorum_acked`:
+    /// the send time of the heartbeat a quorum answered), or, before the first, when this node
+    /// was first seen leading the term (winning the election was a quorum's answer).
+    acked: Option<openraft::TokioInstant>,
+}
+
+/// The fields of one metrics update that [`observe_quorum`] reads.
+struct QuorumSeen {
+    leading: bool,
+    term: u64,
+    alone: bool,
+    acked: Option<openraft::TokioInstant>,
+}
+
+impl QuorumSeen {
+    fn of(m: &Metrics, me: u64) -> QuorumSeen {
+        let mut voters = m.membership_config.membership().voter_ids();
+        QuorumSeen {
+            leading: m.current_leader == Some(me),
+            term: m.current_term,
+            alone: voters.next() == Some(me) && voters.next().is_none(),
+            acked: m.last_quorum_acked.as_ref().map(|at| **at),
+        }
+    }
+}
+
+/// Follows this node's leadership through one metrics update `seen`; `None` when it does not
+/// lead, else whether its lease holds: a quorum acknowledged it within one leader lease
+/// (`election_timeout_max`), or it is the only voter (OpenRaft's own test before it accepts a
+/// write).
+fn observe_quorum(i: &RaftInner, seen: &QuorumSeen) -> Option<bool> {
+    use openraft::Instant as _;
+    let mut t = i.quorum.lock().unwrap_or_else(|e| e.into_inner());
+    if !seen.leading {
+        *t = QuorumTrack::default();
+        return None;
+    }
+    let now = openraft::TokioInstant::now();
+    let lease = i.cfg.election_timeout_max;
+    if t.term != Some(seen.term) {
+        *t = QuorumTrack {
+            term: Some(seen.term),
+            acked: Some(now),
+        };
+    }
+    if let (Some(q), Some(prev)) = (seen.acked, t.acked)
+        && q > prev
+    {
+        t.acked = Some(q);
+    }
+    Some(seen.alone || t.acked.is_some_and(|q| now < q + lease))
 }
 
 /// The leader's answer to `POST /peer/v1/propose`: the `Response` of `apply` and the log
@@ -310,6 +374,8 @@ impl RaftHandle {
                 std::sync::OnceLock::new()
             },
             recovering_membership: initially_active,
+            quorum: Default::default(),
+            heard: Default::default(),
         });
         let watcher = tokio::spawn(watch_metrics(Arc::downgrade(&inner)));
         if let Ok(mut w) = inner.watcher.lock() {
@@ -1201,6 +1267,13 @@ impl RaftHandle {
         self.write_entry(entry).await
     }
 
+    /// Records an append (a heartbeat included) this node accepted from leader `from`.
+    fn heard_from(&self, from: u64) {
+        if let Ok(mut heard) = self.inner.heard.lock() {
+            *heard = Some((from, std::time::Instant::now()));
+        }
+    }
+
     /// Test-only transport fault after a follower successfully handles an append.
     #[cfg(feature = "integration-faults")]
     #[doc(hidden)]
@@ -1365,12 +1438,35 @@ impl RaftHandle {
             .map_err(|_| Error::unavailable("read barrier: this node lags the leader"))?
     }
 
-    /// Read both fields from one metrics update so a leader election cannot
-    /// splice two different views into a single cluster status response.
-    pub(crate) fn leader_and_membership(&self) -> (Option<LeaderInfo>, Membership) {
-        let metrics = self.inner.raft.metrics();
-        let m = metrics.borrow_watched();
-        (leader_from(&m, self.inner.me), membership_from(&m))
+    /// The leader, the membership and whether a quorum is reachable, read from one metrics
+    /// update so a leader election cannot splice two different views into a single cluster
+    /// status response. Memory only, never a read barrier: it answers without a quorum.
+    ///
+    /// Reachable: on the leader, a quorum acknowledged it within one leader lease
+    /// (`election_timeout_max`, the test OpenRaft applies before it accepts a write; a single
+    /// voter always); elsewhere, a leader is known and this node accepted an append from it
+    /// within one lease. Either turns false at most one lease after the quorum or the leader
+    /// stops answering. A standby (or, with five voters, a follower on the leader's side of a
+    /// split) that still hears a leader without a quorum cannot tell from here.
+    pub(crate) fn status_view(&self) -> (Option<LeaderInfo>, Membership, bool) {
+        let (leader, membership, seen) = {
+            let metrics = self.inner.raft.metrics();
+            let m = metrics.borrow_watched();
+            (
+                leader_from(&m, self.inner.me),
+                membership_from(&m),
+                QuorumSeen::of(&m, self.inner.me),
+            )
+        };
+        let lease = self.inner.cfg.election_timeout_max;
+        let quorum = match &leader {
+            Some(l) if l.is_self => observe_quorum(&self.inner, &seen) == Some(true),
+            Some(l) => self.inner.heard.lock().ok().is_some_and(|heard| {
+                heard.is_some_and(|(id, at)| id == l.id.0 && at.elapsed() < lease)
+            }),
+            None => false,
+        };
+        (leader, membership, quorum)
     }
 
     pub fn membership(&self) -> Membership {
@@ -2030,6 +2126,9 @@ impl RaftHandle {
                 let t = std::time::Instant::now();
                 let r = raft.append_entries(req).await.map_err(fatal)?;
                 crate::probe::RPC_APPEND_IN.since(t);
+                if !matches!(r, Err(openraft::raft::AppendError::HigherVote(_))) {
+                    self.heard_from(from.0);
+                }
                 net::RpcResponse::Append(r.map_err(Into::into))
             }
             net::RpcRequest::Vote(req) if *req.vote.leader_id().node_id() == from.0 => {
@@ -2335,11 +2434,12 @@ async fn watch_metrics(inner: std::sync::Weak<RaftInner>) {
         None => return,
     };
     loop {
-        let (info, fatal) = {
+        let (info, fatal, seen) = {
             let m = rx.borrow_watched();
             (
                 leader_from(&m, me),
                 m.running_state.as_ref().err().map(|e| e.to_string()),
+                QuorumSeen::of(&m, me),
             )
         };
         let Some(i) = inner.upgrade() else { return };
@@ -2347,6 +2447,9 @@ async fn watch_metrics(inner: std::sync::Weak<RaftInner>) {
             core_stopped(&i, &e);
             return;
         }
+        // OpenRaft publishes metrics on every turn of its core loop: this sees a term start
+        // and each quorum acknowledgement when they happen.
+        observe_quorum(&i, &seen);
         i.leader_tx.send_if_modified(|cur| {
             if *cur != info {
                 *cur = info;
