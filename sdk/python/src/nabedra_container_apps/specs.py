@@ -11,6 +11,7 @@ import json
 import math
 import re
 from collections.abc import Callable, Mapping, Sequence
+from contextvars import ContextVar
 from decimal import Decimal
 from functools import partial
 from types import MappingProxyType
@@ -651,15 +652,20 @@ def _ahead(item: object, names: Sequence[str]) -> Mapping[Any, Any] | None:
     return data
 
 
+# True while ``_Spec._from_answer`` reads a declaration the server returned. A ``ContextVar``:
+# each thread and each asyncio task sees only its own value.
+_ANSWER: ContextVar[bool] = ContextVar("_ANSWER", default=False)
+
+
 class _Fields:
-    """One JSON object of a ``from_dict`` input: rejects unknown fields; a missing required
-    field is reported when the constructor reaches it."""
+    """One JSON object of a ``from_dict`` input: rejects unknown fields (ignores them in a server
+    answer); a missing required field is reported when the constructor reaches it."""
 
     def __init__(self, data: object, path: str, names: Sequence[str]) -> None:
         if not isinstance(data, Mapping):
             raise invalid(path, "must be a JSON object")
         self._data: Mapping[Any, Any] = data
-        self._unknown = sorted(str(name) for name in data if name not in names)
+        self._unknown = [] if _ANSWER.get() else sorted(str(name) for name in data if name not in names)
 
     def build(self, path: str, build: Callable[[], _T]) -> _T:
         result = _within(path, build)
@@ -742,6 +748,16 @@ class _Spec:
         """Reads the wire JSON of admin API v3 (``to_dict()`` output or a server answer). Omitted
         fields take their defaults; unknown fields and invalid values raise ``ValidationError``."""
         return cls._read(data, "")
+
+    @classmethod
+    def _from_answer(cls, data: JSON) -> Self:
+        """As :meth:`from_dict`, for a declaration the server returned: a field this SDK does not
+        know is ignored at every level, as a newer server may send one."""
+        token = _ANSWER.set(True)
+        try:
+            return cls._read(data, "")
+        finally:
+            _ANSWER.reset(token)
 
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
