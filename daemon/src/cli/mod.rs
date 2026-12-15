@@ -1120,10 +1120,7 @@ fn refused_when_stopped(e: Error, refusal: fn(&str) -> Error) -> Error {
     }
     match enrolled_cluster_on_disk(Path::new(crate::install::DATA_DIR)) {
         Some((name, id)) => {
-            let mut refused = refusal(&crate::api::v2::local::cluster_label(
-                Some(name.as_str()),
-                id,
-            ));
+            let mut refused = refusal(&crate::api::v2::local::cluster_label(name.as_deref(), id));
             refused
                 .message
                 .push_str(" (the daemon of this machine is not running; start it with nca start)");
@@ -1133,14 +1130,15 @@ fn refused_when_stopped(e: Error, refusal: fn(&str) -> Error) -> Error {
     }
 }
 
-/// The name and id of the cluster `data_dir/local.db` says this machine is enrolled in, or
-/// `None` when either cannot be read, the machine is not enrolled or it left its cluster.
+/// The name (if its view is cached) and id of the cluster `data_dir/local.db` says this
+/// machine is enrolled in, or `None` when the id cannot be read, the machine is not enrolled
+/// or it left its cluster.
 /// Reads only those two values. Strictly read-only, for a daemon that is not running: with no
 /// `-wal` file the database is opened immutable (no lock, no `-wal` or `-shm` created); with
 /// the `-wal` and `-shm` files a daemon that did not stop cleanly leaves, read-only with a
 /// read-only `-shm` (SQLite then builds the WAL index in private memory from the `-wal`, so
 /// the rows only the `-wal` holds are read, and writes neither file). No checkpoint on close.
-fn enrolled_cluster_on_disk(data_dir: &Path) -> Option<(String, uuid::Uuid)> {
+fn enrolled_cluster_on_disk(data_dir: &Path) -> Option<(Option<String>, uuid::Uuid)> {
     use crate::cluster::keys;
     use rusqlite::OpenFlags;
     use rusqlite::config::DbConfig;
@@ -1182,7 +1180,7 @@ fn enrolled_cluster_on_disk(data_dir: &Path) -> Option<(String, uuid::Uuid)> {
         return None;
     }
     let id = cluster?.parse().ok()?;
-    Some((name?, id))
+    Some((name, id))
 }
 
 // ───────────────────────────── contexts ─────────────────────────────
