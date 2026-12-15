@@ -1,0 +1,26 @@
+python 3.14.4  sdk /tmp/nca-bl-pycor010.K2M4W7/src/nabedra_container_apps/__init__.py  version 1.2.2
+== S1: the 4 combinations of refresh_images and a version condition
+FAIL S1 refresh=False condition=None: 1 request, POST /v3/deploy  [['GET /v3/cluster/status', 'POST /v3/deploy']]
+ok   S1 refresh=False condition=None: query empty (no refresh_images flag in the query)  [/v3/deploy]
+ok   S1 refresh=False condition=None: no If-Match header  [None]
+ok   S1 refresh=False condition=None: envelope fields only  [['adopt', 'dry_run', 'refresh_images', 'resources']]
+ok   S1 refresh=False condition=None: body refresh_images is False, dry_run false, adopt empty  [{'refresh_images': False, 'dry_run': False, 'adopt': []}]
+ok   S1 refresh=False condition=None: one resource, kind app, spec equals to_dict()  [['kind', 'spec']]
+ok   S1 refresh=False condition=None: Idempotency-Key present (repeatable write)
+ok   S1 refresh=False condition=None: a Deployment returned  [Deployment]
+ok   S1 refresh=False condition=if_version: refused by the call with TypeError, 0 requests  [TypeError: Cluster.deploy() got an unexpected keyword argument 'if_version'; requests 0]
+ok   S1 refresh=False condition=expected_revision: refused by the call with TypeError, 0 requests  [TypeError: Cluster.deploy() got an unexpected keyword argument 'expected_revision'; requests 0]
+FAIL S1 refresh=True condition=None: 1 request, POST /v3/deploy  [['GET /v3/cluster/status', 'POST /v3/deploy']]
+ok   S1 refresh=True condition=None: query empty (no refresh_images flag in the query)  [/v3/deploy]
+ok   S1 refresh=True condition=None: no If-Match header  [None]
+ok   S1 refresh=True condition=None: envelope fields only  [['adopt', 'dry_run', 'refresh_images', 'resources']]
+ok   S1 refresh=True condition=None: body refresh_images is True, dry_run false, adopt empty  [{'refresh_images': True, 'dry_run': False, 'adopt': []}]
+ok   S1 refresh=True condition=None: one resource, kind app, spec equals to_dict()  [['kind', 'spec']]
+ok   S1 refresh=True condition=None: Idempotency-Key present (repeatable write)
+ok   S1 refresh=True condition=None: a Deployment returned  [Deployment]
+ok   S1 refresh=True condition=if_version: refused by the call with TypeError, 0 requests  [TypeError: Cluster.deploy() got an unexpected keyword argument 'if_version'; requests 0]
+ok   S1 refresh=True condition=expected_revision: refused by the call with TypeError, 0 requests  [TypeError: Cluster.deploy() got an unexpected keyword argument 'expected_revision'; requests 0]
+== S2: a batch is one request with every document
+FAIL S2 batch of 3 apps: 1 request  [['GET /v3/cluster/status', 'POST /v3/deploy']]
+ok   S2 batch of 3 apps: 3 documents, kind app, specs equal to_dict(), in the order passed  [['web-0', 'web-1', 'web-2']]
+ok   S2 batch of 3 apps: body holds only the envelope  [['adopt', 'dry_run', 'refresh_images', 'resources']]
