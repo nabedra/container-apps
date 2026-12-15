@@ -2,7 +2,7 @@
 """A scripted HTTPS endpoint for checks of the Python SDK (admin API v3). Standard library only,
 plus the ``openssl`` command line for the throwaway certificates (as the old test stub did).
 
-    from endpoint import Endpoint, ok, error, raw, cut, stall, stream, use_sdk
+    from endpoint import Endpoint, ok, error, raw, cut, stall, trickle, stream, use_sdk
     nca = use_sdk()                           # imports the SDK under test (see below)
     with Endpoint(names=["cluster.example.com"]) as ep:
         cluster = nca.Cluster(ep.url, api_key=ep.api_key)   # TLS verified against ep's test CA
@@ -37,6 +37,8 @@ returning one:
                                                  TCP FIN, no TLS close_notify), "reset" (TCP RST, SO_LINGER 0) or "tls" (TLS
                                                  close_notify, then FIN: an early, clean-looking TLS close)
   stall(seconds, then=None, after=0)             send ``after`` bytes of ``then``, wait, send the rest (``then`` None: wait, then hang up)
+  trickle(then, gap, step=1, after=0)            send ``after`` bytes of ``then`` at once, then ``step`` bytes every ``gap`` seconds,
+                                                 then hang up (a slow body that never finishes within a timeout)
   stream(lines, gap=0.0, end=True, hold=0.0)     200 chunked newline-delimited JSON; ``gap`` seconds between lines;
                                                  end=False leaves the body open for ``hold`` seconds, then hangs up
 ``ep.clear()`` drops the script (except /v3/info) and the log. ``ep.redirect(host, port)`` is a
@@ -135,6 +137,10 @@ def cut(answer: Reply, at: int, how: str = "fin"):
 
 def stall(seconds: float, then: Reply | None = None, after: int = 0):
     return Reply("stall", inner=then, at=after, seconds=seconds)
+
+
+def trickle(then: Reply, gap: float, step: int = 1, after: int = 0):
+    return Reply("trickle", inner=then, at=after, seconds=gap, lines=(step,))
 
 
 def stream(lines, gap=0.0, end=True, hold=0.0, status=200):
@@ -380,7 +386,7 @@ class Endpoint:
         if reply.kind == "json":
             body = reply.body if isinstance(reply.body, bytes) else json.dumps(reply.body).encode()
             return self._head(reply.status, reply.headers, {"Content-Length": str(len(body))}) + body
-        if reply.kind in ("cut", "stall") and reply.inner is not None:
+        if reply.kind in ("cut", "stall", "trickle") and reply.inner is not None:
             return self._wire(reply.inner)
         return b""
 
@@ -412,6 +418,15 @@ class Endpoint:
                 return True
             tls.sendall(wire[reply.at:])
             return False
+        if reply.kind == "trickle":
+            wire = self._wire(reply)
+            tls.sendall(wire[:reply.at])
+            step = reply.lines[0]
+            for i in range(reply.at, len(wire), step):
+                if self._stop.wait(reply.seconds):
+                    break
+                tls.sendall(wire[i:i + step])
+            return True
         tls.sendall(self._wire(reply))
         return reply.close
 
@@ -484,6 +499,10 @@ def _selfcheck():
         ep.on("GET", "/stall", stall(0.3, ok({"a": 1})))
         t0 = time.monotonic()
         assert b"200 OK" in _exchange(ep, get("/stall")) and time.monotonic() - t0 >= 0.3
+        ep.on("GET", "/trickle", trickle(raw(b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nabcdef"), 0.3, step=2, after=38))
+        t0 = time.monotonic()
+        got = _exchange(ep, get("/trickle"))
+        assert got.endswith(b"abcdef") and 0.55 <= time.monotonic() - t0 < 2.0, (got, time.monotonic() - t0)
         ep.on("GET", "/s", stream([{"n": 1}, {"n": 2}]))
         assert _exchange(ep, get("/s")).endswith(b'{"n": 1}\n\r\n9\r\n{"n": 2}\n\r\n0\r\n\r\n')
         # the log keeps exact body bytes; connections that fail before a request are counted
