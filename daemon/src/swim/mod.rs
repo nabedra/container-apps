@@ -1374,6 +1374,11 @@ struct SwimInner {
     commands: mpsc::Sender<Command>,
     events: broadcast::Sender<MembershipEvent>,
     snapshot: std::sync::Mutex<HashMap<MachineId, Member>>,
+    /// The members this node has heard of over the network (a packet from the member, or a
+    /// claim that it is alive in one from another member; a hint from the view is no such
+    /// thing), each with the last Unix time it stopped holding it alive (suspected, declared
+    /// dead, left). Locked inside `snapshot`, never the other way round.
+    heard: std::sync::Mutex<HashMap<MachineId, Option<Millis>>>,
     task: tokio::sync::Mutex<Option<tokio::task::JoinHandle<()>>>,
     period: Duration,
 }
@@ -1513,6 +1518,7 @@ impl SwimHandle {
             commands,
             events,
             snapshot: std::sync::Mutex::new(snapshot_of(&core)),
+            heard: std::sync::Mutex::new(HashMap::new()),
             task: tokio::sync::Mutex::new(None),
             period,
         });
@@ -1545,6 +1551,25 @@ impl SwimHandle {
             .unwrap_or_else(|e| e.into_inner())
             .get(&id)
             .map(|m| m.liveness)
+    }
+
+    /// When this node last knew `id` alive, Unix ms: now while it holds the member alive,
+    /// else the moment it stopped (suspected, declared dead, or left). `None` for a member
+    /// this node has not heard of over the network since it started, or has never held alive
+    /// since then (one known only from the view, or first learned as dead).
+    pub fn last_seen(&self, id: MachineId) -> Option<Millis> {
+        let snap = self
+            .inner
+            .snapshot
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let heard = self.inner.heard.lock().unwrap_or_else(|e| e.into_inner());
+        let until = *heard.get(&id)?;
+        if snap.get(&id).is_some_and(|m| m.liveness == Liveness::Alive) {
+            Some(unix_ms())
+        } else {
+            until
+        }
     }
 
     pub async fn join(&self, seeds: Vec<SocketAddr>) -> Result<()> {
@@ -1610,6 +1635,42 @@ fn snapshot_of(core: &Swim) -> HashMap<MachineId, Member> {
     core.members().into_iter().map(|m| (m.id, m)).collect()
 }
 
+/// Marks the members a verified packet is evidence of: its sender, and those it claims alive.
+fn note_heard(heard: &std::sync::Mutex<HashMap<MachineId, Option<Millis>>>, message: &Message) {
+    let claims: &[Member] = match message {
+        Message::Ping { updates, .. }
+        | Message::Ack { updates, .. }
+        | Message::PingReq { updates, .. } => updates,
+        Message::SyncPage { members, .. } => members,
+        Message::SyncReq { .. } => &[],
+    };
+    let mut heard = heard.lock().unwrap_or_else(|e| e.into_inner());
+    heard.entry(message.from().id).or_insert(None);
+    for m in claims.iter().filter(|m| m.liveness == Liveness::Alive) {
+        heard.entry(m.id).or_insert(None);
+    }
+}
+
+/// Records `now` for every heard member that was alive in `old` and is not in `new`. Called
+/// with the snapshot lock held, so a reader never sees a member gone from alive without its
+/// time.
+fn note_alive_until(
+    old: &HashMap<MachineId, Member>,
+    new: &HashMap<MachineId, Member>,
+    heard: &std::sync::Mutex<HashMap<MachineId, Option<Millis>>>,
+    now: Millis,
+) {
+    let mut heard = heard.lock().unwrap_or_else(|e| e.into_inner());
+    for (id, m) in old {
+        if m.liveness == Liveness::Alive
+            && new.get(id).is_none_or(|n| n.liveness != Liveness::Alive)
+            && let Some(until) = heard.get_mut(id)
+        {
+            *until = Some(until.map_or(now, |t| t.max(now)));
+        }
+    }
+}
+
 fn unix_ms() -> Millis {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -1639,7 +1700,10 @@ async fn run(
                 Ok((len, src)) => {
                     let Some(packet) = buf.get(..len) else { continue };
                     match transport.decode(packet) {
-                        Ok(message) => core.step(now(), Input::Receive { from: src, message }),
+                        Ok(message) => {
+                            note_heard(&inner.heard, &message);
+                            core.step(now(), Input::Receive { from: src, message })
+                        }
                         Err(e) => {
                             tracing::debug!(%src, code = e.code.as_str(), "swim: packet dropped");
                             continue;
@@ -1694,7 +1758,9 @@ async fn run(
         if core.version() != version {
             version = core.version();
             let snap = snapshot_of(&core);
-            *inner.snapshot.lock().unwrap_or_else(|e| e.into_inner()) = snap;
+            let mut held = inner.snapshot.lock().unwrap_or_else(|e| e.into_inner());
+            note_alive_until(&held, &snap, &inner.heard, unix_ms());
+            *held = snap;
         }
         if let Some(tx) = done {
             let _ = tx.send(());
