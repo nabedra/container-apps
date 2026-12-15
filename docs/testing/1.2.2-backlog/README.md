@@ -52,3 +52,4 @@ Left out: anything that needs AWS (VVOL-004, COR-326), and hosts this laptop doe
 | Record | Name | Status | Fix attempts | Note |
 |---|---|---|---:|---|
 | PYEDGE-013 | Endpoint strings are parsed and refused by fixed rules | PASS | 0 | [Evidence](evidence/PYEDGE-013.md). 40 of 40 endpoint strings as the record says; the control that accepts `http://` fails. |
+| PYEDGE-014 | Construction is lazy and the context manager closes | PASS | 0 | [Evidence](evidence/PYEDGE-014.md). 100 constructions open nothing; `with` closes on both exits; a blocked call ends within 0.1 s of `close()`. The control that connects in `__init__` fails. |
