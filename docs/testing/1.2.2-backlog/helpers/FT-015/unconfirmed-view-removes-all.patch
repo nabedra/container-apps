@@ -1,0 +1,11 @@
+--- a/daemon/src/machine/reconciler.rs	2026-12-15 19:52:21.411419606 +0100
++++ b/daemon/src/machine/reconciler.rs	2026-12-15 19:52:21.420261720 +0100
+@@ -283,7 +283,7 @@
+     let active: BTreeMap<AllocKey, &ViewAllocation> = view
+         .allocations
+         .iter()
+-        .filter(|a| a.record.state == AllocationState::Active)
++        .filter(|a| boot_confirmed && a.record.state == AllocationState::Active)
+         .map(|a| (AllocKey::of(a), a))
+         .filter(|(k, a)| !memory.expired.contains(k) && !super::view::expired(view, a, now))
+         .collect();
