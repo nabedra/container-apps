@@ -111,3 +111,4 @@ Left out: anything that needs AWS (VVOL-004, COR-326), and hosts this laptop doe
 | COR-067 | Containers without nca labels are untouched | PASS | 0 | [Evidence](evidence/COR-067.md). 12 of 12 unlabelled containers on 4 machines identical and without an event through 10 cluster operations |
 | RES-007 | App delete leaves no network orphans | PASS | 0 | [Evidence](evidence/RES-007.md). DNS, route and firewall entries gone within 1 s, all 57 overlay entries within 3 s; machines back to their state before the deploy |
 | REC-001 | Daemon restart adopts containers and restarts none | PASS | 0 | [Evidence](evidence/REC-001.md). 30 `kill -9` on 3 machines: 36 watched containers with no changed id, start time or state and no Docker event |
+| COR-069 | Unlisted labelled container is removed | PARTIAL_PASS | 0 | [Evidence](evidence/COR-069.md). 18 of 20 stray containers removed within 32 s and the real pod never touched; two that ignore SIGTERM took 33.3 and 33.7 s |
