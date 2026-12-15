@@ -114,11 +114,17 @@ observer = Job("audit", image="ghcr.io/acme/audit:2", on=["machine.idle"])
 
 Scheduled jobs skip overlapping occurrences by default. `overlap="allow"` permits concurrency. Manual and scheduled attempts have a one-hour default timeout. Event jobs receive `Event.from_env()`. Only trusted infrastructure responders should declare `infrastructure=True`. Review the [provider prerequisites](../../aws-handler/README.md) before configuring AWS.
 
-Use `cluster.machines.invite()` for enrollment. `cluster.tokens.create(scope="deploy", workloads=["app/web", "job/report"])` issues a key scoped to existing ordinary workloads. The holder can change code and therefore has the workload's existing access. Use `cluster.machines.get(id).resources` for machine capacity.
+Use `cluster.machines.invite()` for enrollment. `cluster.tokens.create(scope="deploy", workloads=["app/web", "job/report"])` issues a key scoped to existing ordinary workloads. The holder can change code and therefore has the workload's existing access. Use `cluster.machines.get(id).resources` for machine capacity. `cluster.machines.drain_status(id)` returns the progress of a drain as a dict, including `termination_remaining_ms` and `worker_count` (see [admin API v3](../../docs/api/v3.md)).
+
+`cluster.watch()` yields events. Its `cursor` property is the cursor of the last event yielded. Pass that value as `cursor` to a later `cluster.watch()` to continue after it.
+
+`cluster.apps.logs("web")` and `cluster.jobs.runs.logs(run_id)` return a `LogStream`, an iterator of `Log` that holds its own connection. Use it in a `with` block, or call `close()`, when you stop early.
+
+Every class these calls return can be imported from the package root for type annotations, for example `JobRun`, `LogStream` and `Source` (an entry of `cluster.apps.sources("db")`), and the collections `JobCollection`, `JobRunCollection` and `MachineScaleCollection`.
 
 ## Concurrency and errors
 
-A fetched declaration's `version` is read-only. Pass it as `if_version` for removal or rollback. `to_dict()` excludes read metadata. Use `App.from_dict(data)` or `Job.from_dict(data)` to validate a declaration locally.
+A fetched declaration's `version` is read-only. Pass it as `if_version` for removal or rollback. `to_dict()` excludes read metadata. Use `App.from_dict(data)` or `Job.from_dict(data)` to validate a declaration locally. `Cluster.resources_from_dict(data)` does the same for a whole `{"resources": [{"kind": ..., "spec": ...}]}` document, without a connection, and returns the declarations for `cluster.deploy(*resources)`.
 
 `DeploymentError` carries the deployment ID, target details and `state` of `failed`, `stopped`, `superseded` or `timeout`. A caller timeout leaves the workload running. Other waits raise `WaitTimeoutError`, which also inherits Python's `TimeoutError`. After `UnknownOutcomeError` reconcile run history or other state before issuing another non-repeatable command.
 
