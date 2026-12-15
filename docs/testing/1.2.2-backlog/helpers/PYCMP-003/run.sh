@@ -2,8 +2,10 @@
 # PYCMP-003: the check on the SDK of this clone, then the same check on a patched copy in which an ssl.SSLError
 # (other than a certificate verification failure) is no longer turned into a TransportError.
 # Usage: bash run.sh   (from anywhere; python3 = 3.14; about 2 minutes per run)
-# Exit codes of check.py: the number of failing sections. The product is expected to fail HIERARCHY only
-# (WaitTimeoutError also inherits the builtin TimeoutError); the control must in addition fail FAULTS.
+# Exit codes of check.py: the number of failing sections. The product passes all four (WaitTimeoutError is held to
+# the 1.2.0 rule); the control must fail FAULTS. The class section alone: check.py --only HIERARCHY.
+# The logs under assets/PYCMP-003 of the 1,200 faults come from a run made before that rule was applied to
+# HIERARCHY; the FAULTS, SPECS and ARGS code did not change, and hierarchy.log is the later class-only run.
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../../../../.." && pwd)"

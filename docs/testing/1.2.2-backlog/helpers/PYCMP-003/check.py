@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """PYCMP-003: the exception hierarchy (Python SDK, 1.2.2).
 
-    python3 check.py [--out DIR]        SDK under test: $NCA_SDK_SRC, default sdk/python/src
+    python3 check.py [--out DIR] [--only HIERARCHY|FAULTS|SPECS|ARGS]   SDK under test: $NCA_SDK_SRC, default sdk/python/src
 
 Expectations come from the record (PYCMP-003, read with the 1.2.2 table of the backlog README), not from the
 SDK source. Four parts, each printed as a section with PASS or FAIL:
 
   HIERARCHY  the __mro__ of the exported error classes (the base and its 11 subclasses of 1.2.2), pairwise
-             independence, and issubclass(WaitTimeoutError, builtins.TimeoutError) / OSError (1.1: TimeoutError)
+             independence. WaitTimeoutError (1.1: TimeoutError) is held to the 1.2.0 rule: its bases are exactly
+             ContainerAppsError and the builtin TimeoutError, MRO ... ContainerAppsError, TimeoutError, OSError ...
   FAULTS     40 faults x 30 public calls = 1,200 calls against the scripted endpoint of shared/endpoint.py
              (and three small raw TCP peers for the faults below TLS). Every exception raised must be a
              ContainerAppsError. 30 calls of one fault run at once (30 threads, one Cluster each); each client
@@ -18,7 +19,7 @@ SDK source. Four parts, each printed as a section with PASS or FAIL:
   ARGS       a wrong number of arguments or an unknown keyword raises Python's own TypeError (the one
              exception the record allows) on 5 calls.
 
-Exit code: 0 when all four sections pass; otherwise the number of failing sections.
+Exit code: 0 when all sections run pass; otherwise the number of failing sections.
 """
 
 import argparse
@@ -64,8 +65,16 @@ def hierarchy():
     say(f"the same names exported by the package: {all(getattr(nca, n) is getattr(errors, n) for n in names)}")
     ok_all = True
     mro_bad = []
+    wait = errors.WaitTimeoutError
     for cls in classes:
-        want = [cls, Exception, BaseException, object] if cls is base else [cls, base, Exception, BaseException, object]
+        if cls is wait:
+            # 1.2.0 changed this class on purpose (plans/1.2.0/cluster.md, README, PYV-005): exactly
+            # ContainerAppsError and the builtin TimeoutError. The 1.1 sentence is superseded for it.
+            want = [cls, base, builtins.TimeoutError, OSError, Exception, BaseException, object]
+        elif cls is base:
+            want = [cls, Exception, BaseException, object]
+        else:
+            want = [cls, base, Exception, BaseException, object]
         got = list(cls.__mro__)
         good = got == want
         say(f"  mro {cls.__name__:22s} {' > '.join(c.__name__ for c in got)}  {'ok' if good else 'DIFFERS'}")
@@ -73,8 +82,14 @@ def hierarchy():
             mro_bad.append(cls.__name__)
     if mro_bad:
         ok_all = False
-        say(f"FAIL mro: {len(mro_bad)} of {len(classes)} classes differ from [class, ContainerAppsError, Exception,"
-            f" BaseException, object]: {', '.join(mro_bad)}")
+        say(f"FAIL mro: {len(mro_bad)} of {len(classes)} classes differ from the expected MRO: {', '.join(mro_bad)}")
+    say(f"WaitTimeoutError.__bases__ = {tuple(b.__name__ for b in wait.__bases__)} "
+        "(1.2.0 rule: exactly ContainerAppsError and builtins.TimeoutError)")
+    if wait.__bases__ != (base, builtins.TimeoutError):
+        ok_all = False
+        say("FAIL: WaitTimeoutError has bases other than ContainerAppsError and builtins.TimeoutError")
+    say("the 1.1 sentence 'the SDK TimeoutError is neither the builtin TimeoutError nor an OSError' is superseded "
+        "for WaitTimeoutError by the 1.2.0 specification (plans/1.2.0/cluster.md:123)")
     subs = [c for c in classes if c is not base]
     sibling = [(a.__name__, b.__name__) for a, b in itertools.permutations(subs, 2) if issubclass(a, b)]
     say(f"ordered pairs of distinct subclasses where one derives from the other: {len(sibling)} of "
@@ -82,13 +97,8 @@ def hierarchy():
     if sibling:
         ok_all = False
         say("FAIL siblings: catching one subclass catches another")
-    wait = errors.WaitTimeoutError
     for label, std in (("builtins.TimeoutError", builtins.TimeoutError), ("OSError", OSError)):
-        res = issubclass(wait, std)
-        say(f"issubclass(WaitTimeoutError, {label}) = {res} (the record wants False)")
-        if res:
-            ok_all = False
-            say(f"FAIL: WaitTimeoutError derives from {label}")
+        say(f"issubclass(WaitTimeoutError, {label}) = {issubclass(wait, std)} (1.2.0 rule: True, through TimeoutError)")
     try:
         raise wait("x")
     except builtins.TimeoutError:
@@ -503,7 +513,9 @@ def _key():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default=str(HERE.parent.parent / "evidence" / "assets" / "PYCMP-003"))
-    out = Path(parser.parse_args().out)
+    parser.add_argument("--only", choices=["HIERARCHY", "FAULTS", "SPECS", "ARGS"])
+    args = parser.parse_args()
+    out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     src = Path(nca.__file__).parent
     h = hashlib.sha256()
@@ -512,6 +524,8 @@ def main():
     say(f"sdk {nca.__version__} from {src} tree sha256 {h.hexdigest()}; python {sys.version.split()[0]}")
     for name, fn in (("HIERARCHY", hierarchy), ("FAULTS", lambda: faults_section([], out)),
                      ("SPECS", lambda: specs_section(out)), ("ARGS", args_section)):
+        if args.only and name != args.only:
+            continue
         say(f"== {name} ==")
         try:
             SECTIONS[name] = bool(fn())
