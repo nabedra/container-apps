@@ -1,0 +1,17 @@
+CHECK {"check": "bomb container never holds more than 4096 processes", "cut_by_watchdog_at": [6019], "max_current": 6019, "max_peak": 6019, "ok": false, "pids_max": ["max"], "samples": 2, "samples_at_4096": 1, "seconds": 7.47}
+CHECK {"check": "bomb container was at its limit (forks refused)", "first_sample_at_limit_t": null, "ok": false, "pids_events_max_last": 0}
+CHECK {"check": "machine container stays under the outer cap", "max_machine_pids": 4266, "ok": true, "outer_cap": 9000}
+CHECK {"check": "nca status answers within 2 s every time", "max_seconds": 0.134, "median_seconds": 0.134, "ok": true, "samples": 1}
+CHECK {"check": "container runtime keeps starting and stopping containers (docker run --rm)", "failures": 0, "max_seconds": 4.673, "median_seconds": 4.673, "ok": true, "runs": 1}
+CHECK {"check": "other pods on the machine stay ready and answer", "http_requests": 2, "max_http_seconds": 0.391, "not_ready": [], "ok": true, "samples": 1}
+CHECK {"check": "no machine.suspected event", "final_list_types": {"machine.joined": 4, "machine.ready": 4}, "ok": true, "sampled_types": {"machine.joined": 4, "machine.ready": 4}}
+CHECK {"bomb_machine": "0000000000000001", "check": "the bomb is on the leader's machine at the start", "leader_at_start": "0000000000000001", "ok": true}
+CHECK {"check": "same leader throughout", "leaders": ["0000000000000001"], "ok": true, "status_samples": 1}
+INFO {"load_1min_min": 16.29, "load_1min_max": 16.29, "host_containers": [53]}
+INFO {"stop": [{"kind": "stop", "reason": "watchdog", "t": 7.06, "value": "6019"}]}
+CHECK {"by_kind": {"instance": 4, "job:event": 1, "job:manual": 1, "proxy": 2, "proxy-dns": 2}, "check": "every container nca created, on every machine, shows PidsLimit 4096 and cgroup pids.max 4096", "containers": 10, "missing_kinds": [], "not_4096": [["m1", "nca-trig-main-0-g1", null, "max"], ["m1", "nca-web-a-main-0-g2", null, "max"], ["m1", "nca-grow-main-0-g2", null, "max"], ["m1", "nca-web-b-main-0-g2", null, "max"], ["m1", "nca-caddy", null, "max"], ["m1", "nca-caddy-dns", null, "max"], ["m2", "nca-_crons-je.r-a2709b6b2f4c5a52-1-g1", null, "max"], ["m2", "nca-caddy", null, "max"], ["m2", "nca-caddy-dns", null, "max"], ["m3", "nca-_crons-jm.r-b8d6e6b1e8308ad0-1-g1", null, "max"]], "not_created_by_nca": [], "ok": false}
+INFO {"journal": "m1", "election_lines": 0, "first": null}
+INFO {"journal": "m2", "election_lines": 0, "first": null}
+INFO {"journal": "m3", "election_lines": 0, "first": null}
+INFO {"journal": "m4", "election_lines": 0, "first": null}
+RESULT FAIL bomb container never holds more than 4096 processes; bomb container was at its limit (forks refused); every container nca created, on every machine, shows PidsLimit 4096 and cgroup pids.max 4096

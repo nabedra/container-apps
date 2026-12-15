@@ -1,0 +1,25 @@
+[    0.1s] handler job deployed {}
+[    0.1s] deploy {"app": "cor089-eph-roo", "type": "ephemeral", "user": "root", "scale": 2}
+[   32.3s] case collected {"app": "cor089-eph-roo"}
+[   35.5s] removed {"app": "cor089-eph-roo", "containers_gone": true, "volumes_gone": true}
+[   35.5s] deploy {"app": "cor089-loc-roo", "type": "local", "user": "root", "scale": 2}
+[   68.8s] case collected {"app": "cor089-loc-roo"}
+[   72.8s] removed {"app": "cor089-loc-roo", "containers_gone": true, "volumes_gone": true}
+[   72.8s] deploy {"app": "cor089-per-roo", "type": "persistent", "user": "root", "scale": 2}
+[  103.2s] case collected {"app": "cor089-per-roo"}
+[  108.2s] removed {"app": "cor089-per-roo", "containers_gone": true, "volumes_gone": true}
+[  108.2s] deploy {"app": "cor089-shr-roo", "type": "shared", "user": "root", "scale": 2}
+[  142.2s] case collected {"app": "cor089-shr-roo"}
+[  148.6s] removed {"app": "cor089-shr-roo", "containers_gone": true, "volumes_gone": true}
+[  148.6s] deploy {"app": "cor089-eph-non", "type": "ephemeral", "user": "nonroot", "scale": 1}
+[  168.1s] case collected {"app": "cor089-eph-non"}
+[  171.2s] removed {"app": "cor089-eph-non", "containers_gone": true, "volumes_gone": true}
+[  171.2s] deploy {"app": "cor089-loc-non", "type": "local", "user": "nonroot", "scale": 1}
+[  192.5s] case collected {"app": "cor089-loc-non"}
+[  198.2s] removed {"app": "cor089-loc-non", "containers_gone": true, "volumes_gone": true}
+[  198.2s] deploy {"app": "cor089-per-non", "type": "persistent", "user": "nonroot", "scale": 1}
+[  222.3s] case collected {"app": "cor089-per-non"}
+[  227.5s] removed {"app": "cor089-per-non", "containers_gone": true, "volumes_gone": true}
+[  227.5s] deploy {"app": "cor089-shr-non", "type": "shared", "user": "nonroot", "scale": 1}
+[  249.2s] case collected {"app": "cor089-shr-non"}
+[  252.2s] removed {"app": "cor089-shr-non", "containers_gone": true, "volumes_gone": true}
