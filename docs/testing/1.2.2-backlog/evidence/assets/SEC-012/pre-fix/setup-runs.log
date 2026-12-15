@@ -1,0 +1,7 @@
+INFO {"manual_run": "r-17daa549ce6038a1"}
+INFO {"job": "jm", "run": "r-17daa549ce6038a1", "state": "running"}
+INFO {"job": "je", "run": "r-5115743de40a7ab7", "state": "pending"}
+INFO {"job": "jm", "run": "r-3071b71a7b4bdb38", "state": "running"}
+INFO {"job": "je", "run": "r-a2709b6b2f4c5a52", "state": "running"}
+INFO {"job": "je", "run": "r-9da516eaa6e0c579", "state": "pending"}
+INFO {"job": "je", "run": "r-8894850bd6ecede3", "state": "pending"}

@@ -1,0 +1,1 @@
+CHECK {"check": "grow from scale 1 to 2 completes", "ok": true, "pods": [{"id": "grow:0:49", "machine": "0000000000000001", "ready": true, "slot": 0, "state": "ready"}, {"id": "grow:1:223", "machine": "0000000000000001", "ready": true, "slot": 1, "state": "ready"}], "seconds": 6.06, "submitted_after_s": 0.04}

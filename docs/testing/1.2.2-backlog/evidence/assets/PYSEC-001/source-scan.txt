@@ -1,0 +1,49 @@
+__init__.py:151: from ._certificates import CertificateCollection  # noqa: E402
+_certificates.py:1: """``cluster.certificates`` (plan: ``plans/1.2.1/README.md``; wire: ``docs/api/v3.md``,
+_certificates.py:2: certificates)."""
+_certificates.py:25: raise invalid("id", "must be a certificate ID: 12 lowercase hex characters")
+_certificates.py:30: return f"/v3/certificates/{seg(_id(id))}"
+_certificates.py:57: """``cluster.certificates``: certificates the user already holds, served on every route whose
+_certificates.py:68: """Checks, stores and starts serving a certificate. Pass every file you were given
+_certificates.py:69: (certificate, chain, key, or one PEM or PFX bundle), in any order; the cluster tells
+_certificates.py:70: them apart by content. ``password`` opens an encrypted key or PFX bundle. A certificate
+_certificates.py:81: "POST", "/v3/certificates", body, write="repeatable", redact=[password] if password else []
+_certificates.py:86: """Every stored certificate."""
+_certificates.py:87: items = self._transport.paginate("/v3/certificates")
+_certificates.py:91: """One certificate. Raises ``NotFoundError`` when it is not stored."""
+_certificates.py:95: """Deletes the certificate (idempotent for an unknown ID). Raises ``ConflictError`` when it
+_certificates.py:96: is the only stored certificate covering a route's domain, unless ``force`` is true."""
+_key.py:5: ``version`` (1), ``cluster_id``, ``token_id`` and ``ca_certificate`` (PEM, or standard base64 of
+_key.py:160: def _tls_context(cadata: str | bytes) -> ssl.SSLContext:
+_key.py:163: ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+_key.py:165: ctx.verify_mode = ssl.CERT_REQUIRED
+_key.py:166: ctx.check_hostname = True
+_key.py:169: ctx.verify_flags |= ssl.VERIFY_X509_STRICT
+_key.py:170: ctx.load_verify_locations(cadata=cadata)
+_key.py:178: - ``ca_certificate``: the metadata's CA text (PEM or base64 DER), public data.
+_key.py:184: __slots__ = ("cluster_id", "token_id", "ca_certificate", "_ctx", "_key")
+_key.py:188: ca_certificate: str
+_key.py:189: _ctx: ssl.SSLContext
+_key.py:225: for name in ("cluster_id", "token_id", "ca_certificate"):
+_key.py:234: ca_text = fields["ca_certificate"]
+_key.py:241: raise _malformed("ca_certificate is neither PEM nor base64 DER")
+_key.py:246: raise _malformed("ca_certificate is not a certificate") from None
+_key.py:248: raise _malformed("ca_certificate is not a certificate")
+_key.py:253: key.ca_certificate = ca_text
+_key.py:262: def tls_context(self) -> ssl.SSLContext:
+_transport.py:39: redirects, a failed certificate verification, a closed client). Only the error raised when the
+_transport.py:259: certificate verification, a closed or unusable client."""
+_transport.py:388: def _connect(endpoint: Endpoint, ctx: ssl.SSLContext, deadline: float, cancelled: Cancelled) -> ssl.SSLSocket:
+_transport.py:416: tls = ctx.wrap_socket(sock, server_hostname=endpoint.host, do_handshake_on_connect=False)
+_transport.py:432: verify_failure = str(error.verify_message or error.reason or "certificate verification failed")
+cluster.py:16: from ._certificates import CertificateCollection
+cluster.py:83: ``certificates``, ``volumes``, ``jobs`` (with ``jobs.runs``), ``tokens``,
+cluster.py:92: certificates: CertificateCollection
+cluster.py:115: self.certificates = CertificateCollection(transport)
+cluster.py:129: value = os.environ.get(name)
+events.py:72: raw = os.environ.get("NCA_EVENT")
+events.py:140: certificate verification ``TransportError``. ``close()`` (from any thread, idempotent) ends
+specs.py:84: "certificate.added", "certificate.removed", "certificate.expiring", "certificate.expired",
+specs.py:87: _EVENT_PREFIXES = ("app", "pod", "machine", "capacity", "volume", "route", "run", "certificate")
+status.py:801: """A stored certificate's metadata; never the private key. ``id`` is the first 12 hex
+status.py:802: characters of the SHA-256 of the leaf certificate. ``domains`` are the DNS names it covers,
