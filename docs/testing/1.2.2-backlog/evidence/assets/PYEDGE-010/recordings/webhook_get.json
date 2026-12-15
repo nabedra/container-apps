@@ -1,0 +1,1 @@
+{"events":["app.*","pod.*","run.*"],"id":"audit","infrastructure":false,"secret":{"secret":"webhook-key"},"url":"https://172.31.248.30:9443/hook","version":1}

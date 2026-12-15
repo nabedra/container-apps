@@ -1,0 +1,161 @@
+cluster_status	/v3/cluster/status	result	unmutated	returned	1	witness: 11 equal, 0 differ, 0 converted, 0 with no attribute of that name
+cluster_status	/v3/cluster/status	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+cluster_status	/v3/cluster/status	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 1}
+cluster_status	/v3/cluster/status	result	M3 state	not applicable: the answer has no state string and no enumerated string	0
+cluster_resources	/v3/cluster/resources	result	unmutated	returned	1	witness: 18 equal, 0 differ, 0 converted, 0 with no attribute of that name
+cluster_resources	/v3/cluster/resources	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+cluster_resources	/v3/cluster/resources	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 7}
+cluster_resources	/v3/cluster/resources	result	M3 state	not applicable: the answer has no state string and no enumerated string	0
+cluster_metrics	/v3/cluster/metrics	result	unmutated	returned	1	witness: 3 equal, 0 differ, 0 converted, 0 with no attribute of that name
+cluster_metrics	/v3/cluster/metrics	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+cluster_metrics	/v3/cluster/metrics	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 1}
+cluster_metrics	/v3/cluster/metrics	result	M3 state	not applicable: the answer has no state string and no enumerated string	0
+apps_list	/v3/apps	decl	unmutated	returned	1	items: 3; witness: 61 equal, 0 differ, 8 converted, 1 with no attribute of that name
+apps_list	/v3/apps	decl	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+apps_list	/v3/apps	decl	M2 nested	raised TransportError: invalid_response: the cluster sent a malformed App (items[0]): x_new_nested: unknown field	1	applied: {'objects given a field': 7}
+apps_list	/v3/apps	decl	M3 state	not applicable: the answer has no state string and no enumerated string	0
+app_get	/v3/apps/{id}	decl	unmutated	returned	1	witness: 28 equal, 0 differ, 3 converted, 1 with no attribute of that name
+app_get	/v3/apps/{id}	decl	M1 top	raised TransportError: invalid_response: the cluster sent a malformed App: x_new_top: unknown field	1	applied: {'objects given a field': 1}
+app_get	/v3/apps/{id}	decl	M2 nested	raised TransportError: invalid_response: the cluster sent a malformed App: env["DB"].x_new_nested: unknown field	1	applied: {'objects given a field': 4}
+app_get	/v3/apps/{id}	decl	M3 state	not applicable: the answer has no state string and no enumerated string	0
+app_status	/v3/apps/{id}/status	result	unmutated	returned	1	witness: 14 equal, 0 differ, 0 converted, 0 with no attribute of that name
+app_status	/v3/apps/{id}/status	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+app_status	/v3/apps/{id}/status	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 1}
+app_status	/v3/apps/{id}/status	result	M3 state	returned, all attributes equal; 1 of 1 mutated strings came back as given	1	applied: {'state strings': 1}
+app_pods	/v3/apps/{id}/pods	result	unmutated	returned	1	items: 2; witness: 38 equal, 0 differ, 0 converted, 0 with no attribute of that name
+app_pods	/v3/apps/{id}/pods	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+app_pods	/v3/apps/{id}/pods	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 3}
+app_pods	/v3/apps/{id}/pods	result	M3 state	returned, all attributes equal; 2 of 2 mutated strings came back as given	1	applied: {'state strings': 2}
+app_history	/v3/apps/{id}/history	result	unmutated	returned	1	items: 6; witness: 213 equal, 0 differ, 0 converted, 0 with no attribute of that name
+app_history	/v3/apps/{id}/history	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+app_history	/v3/apps/{id}/history	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 7}
+app_history	/v3/apps/{id}/history	result	M3e enumerated	returned, all attributes equal; 6 of 6 mutated strings came back as given	1	applied: {'enumerated strings': 6}
+app_metrics	/v3/apps/{id}/metrics	result	unmutated	returned	1	witness: 3 equal, 0 differ, 0 converted, 0 with no attribute of that name
+app_metrics	/v3/apps/{id}/metrics	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+app_metrics	/v3/apps/{id}/metrics	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 1}
+app_metrics	/v3/apps/{id}/metrics	result	M3 state	not applicable: the answer has no state string and no enumerated string	0
+app_sources	/v3/apps/{id}/sources	result	unmutated	returned	1	items: 1; witness: 3 equal, 0 differ, 0 converted, 0 with no attribute of that name
+app_sources	/v3/apps/{id}/sources	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+app_sources	/v3/apps/{id}/sources	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 2}
+app_sources	/v3/apps/{id}/sources	result	M3e enumerated	returned, all attributes equal; 2 of 2 mutated strings came back as given	1	applied: {'enumerated strings': 2}
+jobs_list	/v3/jobs	decl	unmutated	returned	1	items: 2; witness: 31 equal, 0 differ, 6 converted, 0 with no attribute of that name
+jobs_list	/v3/jobs	decl	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+jobs_list	/v3/jobs	decl	M2 nested	raised TransportError: invalid_response: the cluster sent a malformed Job (items[0]): x_new_nested: unknown field	1	applied: {'objects given a field': 3}
+jobs_list	/v3/jobs	decl	M3 state	not applicable: the answer has no state string and no enumerated string	0
+job_get	/v3/jobs/{id}	decl	unmutated	returned	1	witness: 14 equal, 0 differ, 3 converted, 0 with no attribute of that name
+job_get	/v3/jobs/{id}	decl	M1 top	raised TransportError: invalid_response: the cluster sent a malformed Job: x_new_top: unknown field	1	applied: {'objects given a field': 1}
+job_get	/v3/jobs/{id}	decl	M2 nested	raised TransportError: invalid_response: the cluster sent a malformed Job: x_new_nested: unknown field	1	applied: {'objects given a field': 1}
+job_get	/v3/jobs/{id}	decl	M3 state	not applicable: the answer has no state string and no enumerated string	0
+job_get_scheduled	/v3/jobs/{id} (scheduled)	decl	unmutated	returned	1	witness: 17 equal, 0 differ, 3 converted, 0 with no attribute of that name
+job_get_scheduled	/v3/jobs/{id} (scheduled)	decl	M1 top	raised TransportError: invalid_response: the cluster sent a malformed Job: x_new_top: unknown field	1	applied: {'objects given a field': 1}
+job_get_scheduled	/v3/jobs/{id} (scheduled)	decl	M2 nested	raised TransportError: invalid_response: the cluster sent a malformed Job: x_new_nested: unknown field	1	applied: {'objects given a field': 1}
+job_get_scheduled	/v3/jobs/{id} (scheduled)	decl	M3 state	not applicable: the answer has no state string and no enumerated string	0
+runs_list	/v3/runs	result	unmutated	returned	1	items: 5; witness: 165 equal, 0 differ, 0 converted, 0 with no attribute of that name
+runs_list	/v3/runs	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+runs_list	/v3/runs	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 9}
+runs_list	/v3/runs	result	M3 state	returned, all attributes equal; 5 of 5 mutated strings came back as given	1	applied: {'state strings': 5}
+run_get	/v3/runs/{id}	result	unmutated	returned	1	witness: 37 equal, 0 differ, 0 converted, 0 with no attribute of that name
+run_get	/v3/runs/{id}	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+run_get	/v3/runs/{id}	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 2}
+run_get	/v3/runs/{id}	result	M3 state	returned, all attributes equal; 1 of 1 mutated strings came back as given	1	applied: {'state strings': 1}
+machines_list	/v3/machines	result	unmutated	returned	1	items: 4; witness: 130 equal, 0 differ, 0 converted, 0 with no attribute of that name
+machines_list	/v3/machines	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+machines_list	/v3/machines	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 33}
+machines_list	/v3/machines	result	M3 state	returned, all attributes equal; 4 of 4 mutated strings came back as given	1	applied: {'state strings': 4}
+machine_get	/v3/machines/{id}	result	unmutated	returned	1	witness: 33 equal, 0 differ, 0 converted, 0 with no attribute of that name
+machine_get	/v3/machines/{id}	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+machine_get	/v3/machines/{id}	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 8}
+machine_get	/v3/machines/{id}	result	M3 state	returned, all attributes equal; 1 of 1 mutated strings came back as given	1	applied: {'state strings': 1}
+machine_pods	/v3/machines/{id}/pods	result	unmutated	returned	1	items: 3; witness: 57 equal, 0 differ, 0 converted, 0 with no attribute of that name
+machine_pods	/v3/machines/{id}/pods	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+machine_pods	/v3/machines/{id}/pods	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 4}
+machine_pods	/v3/machines/{id}/pods	result	M3 state	returned, all attributes equal; 3 of 3 mutated strings came back as given	1	applied: {'state strings': 3}
+machine_metrics	/v3/machines/{id}/metrics	result	unmutated	returned	1	witness: 3 equal, 0 differ, 0 converted, 0 with no attribute of that name
+machine_metrics	/v3/machines/{id}/metrics	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+machine_metrics	/v3/machines/{id}/metrics	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 1}
+machine_metrics	/v3/machines/{id}/metrics	result	M3 state	not applicable: the answer has no state string and no enumerated string	0
+machine_drain	/v3/machines/{id}/drain	raw	unmutated	returned	1	witness: 7 equal, 0 differ, 0 converted, 0 with no attribute of that name
+machine_drain	/v3/machines/{id}/drain	raw	M1 top	returned the answer as a dict, verbatim: True	1	applied: {'objects given a field': 1}
+machine_drain	/v3/machines/{id}/drain	raw	M2 nested	returned the answer as a dict, verbatim: True	1	applied: {'objects given a field': 1}
+machine_drain	/v3/machines/{id}/drain	raw	M3 state	returned the answer as a dict, verbatim: True	1	applied: {'state strings': 1}
+machine_scale	/v3/machine-scale	result	unmutated	returned	1	witness: 5 equal, 0 differ, 0 converted, 0 with no attribute of that name
+machine_scale	/v3/machine-scale	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+machine_scale	/v3/machine-scale	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 1}
+machine_scale	/v3/machine-scale	result	M3 state	not applicable: the answer has no state string and no enumerated string	0
+volumes_list	/v3/volumes	result	unmutated	returned	1	items: 2; witness: 28 equal, 0 differ, 0 converted, 0 with no attribute of that name
+volumes_list	/v3/volumes	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+volumes_list	/v3/volumes	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 3}
+volumes_list	/v3/volumes	result	M3 state	returned, all attributes equal; 2 of 2 mutated strings came back as given	1	applied: {'state strings': 2}
+volume_get	/v3/volumes/{id}	result	unmutated	returned	1	witness: 14 equal, 0 differ, 0 converted, 0 with no attribute of that name
+volume_get	/v3/volumes/{id}	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+volume_get	/v3/volumes/{id}	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 1}
+volume_get	/v3/volumes/{id}	result	M3 state	returned, all attributes equal; 1 of 1 mutated strings came back as given	1	applied: {'state strings': 1}
+secrets_list	/v3/secrets	result	unmutated	returned	1	items: 2; witness: 6 equal, 0 differ, 0 converted, 0 with no attribute of that name
+secrets_list	/v3/secrets	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+secrets_list	/v3/secrets	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 3}
+secrets_list	/v3/secrets	result	M3 state	not applicable: the answer has no state string and no enumerated string	0
+secret_get	/v3/secrets/{name}	result	unmutated	returned	1	witness: 3 equal, 0 differ, 0 converted, 0 with no attribute of that name
+secret_get	/v3/secrets/{name}	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+secret_get	/v3/secrets/{name}	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 1}
+secret_get	/v3/secrets/{name}	result	M3 state	not applicable: the answer has no state string and no enumerated string	0
+tokens_list	/v3/tokens	result	unmutated	returned	1	items: 7; witness: 42 equal, 0 differ, 0 converted, 0 with no attribute of that name
+tokens_list	/v3/tokens	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+tokens_list	/v3/tokens	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 8}
+tokens_list	/v3/tokens	result	M3e enumerated	returned, all attributes equal; 7 of 7 mutated strings came back as given	1	applied: {'enumerated strings': 7}
+webhooks_list	/v3/webhooks	decl	unmutated	returned	1	items: 1; witness: 7 equal, 0 differ, 0 converted, 1 with no attribute of that name
+webhooks_list	/v3/webhooks	decl	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+webhooks_list	/v3/webhooks	decl	M2 nested	raised TransportError: invalid_response: the cluster sent a malformed Webhook (items[0]): secret.x_new_nested: un	1	applied: {'objects given a field': 3}
+webhooks_list	/v3/webhooks	decl	M3 state	not applicable: the answer has no state string and no enumerated string	0
+webhook_get	/v3/webhooks/{id}	decl	unmutated	returned	1	witness: 7 equal, 0 differ, 0 converted, 1 with no attribute of that name
+webhook_get	/v3/webhooks/{id}	decl	M1 top	raised TransportError: invalid_response: the cluster sent a malformed Webhook: x_new_top: unknown field	1	applied: {'objects given a field': 1}
+webhook_get	/v3/webhooks/{id}	decl	M2 nested	raised TransportError: invalid_response: the cluster sent a malformed Webhook: secret.x_new_nested: unknown field	1	applied: {'objects given a field': 2}
+webhook_get	/v3/webhooks/{id}	decl	M3 state	not applicable: the answer has no state string and no enumerated string	0
+webhook_deliveries	/v3/webhooks/{id}/deliveries	result	unmutated	returned	1	items: 2; witness: 12 equal, 0 differ, 0 converted, 2 with no attribute of that name
+webhook_deliveries	/v3/webhooks/{id}/deliveries	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+webhook_deliveries	/v3/webhooks/{id}/deliveries	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 3}
+webhook_deliveries	/v3/webhooks/{id}/deliveries	result	M3 state	returned, all attributes equal; 2 of 2 mutated strings came back as given	1	applied: {'state strings': 2}
+prices_get	/v3/prices	decl	unmutated	returned	1	witness: 10 equal, 0 differ, 0 converted, 0 with no attribute of that name
+prices_get	/v3/prices	decl	M1 top	raised TransportError: invalid_response: the cluster sent a malformed PriceSheet: x_new_top: unknown field	1	applied: {'objects given a field': 1}
+prices_get	/v3/prices	decl	M2 nested	raised TransportError: invalid_response: the cluster sent a malformed PriceSheet: rules[0].x_new_nested: unknown 	1	applied: {'objects given a field': 3}
+prices_get	/v3/prices	decl	M3 state	not applicable: the answer has no state string and no enumerated string	0
+usage_query	/v3/usage	result	unmutated	returned	1	items: 6; witness: 72 equal, 0 differ, 0 converted, 0 with no attribute of that name
+usage_query	/v3/usage	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+usage_query	/v3/usage	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 7}
+usage_query	/v3/usage	result	M3e enumerated	returned, all attributes equal; 6 of 6 mutated strings came back as given	1	applied: {'enumerated strings': 6}
+usage_daily	/v3/usage (daily, 2 keys)	result	unmutated	returned	1	items: 6; witness: 72 equal, 0 differ, 0 converted, 0 with no attribute of that name
+usage_daily	/v3/usage (daily, 2 keys)	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+usage_daily	/v3/usage (daily, 2 keys)	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 7}
+usage_daily	/v3/usage (daily, 2 keys)	result	M3e enumerated	returned, all attributes equal; 6 of 6 mutated strings came back as given	1	applied: {'enumerated strings': 6}
+usage_costs	/v3/usage:costs	result	unmutated	returned	1	items: 6; witness: 54 equal, 0 differ, 0 converted, 0 with no attribute of that name
+usage_costs	/v3/usage:costs	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+usage_costs	/v3/usage:costs	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 7}
+usage_costs	/v3/usage:costs	result	M3e enumerated	returned, all attributes equal; 6 of 6 mutated strings came back as given	1	applied: {'enumerated strings': 6}
+certificates_list	/v3/certificates	result	unmutated	returned	1	items: 1; witness: 9 equal, 0 differ, 0 converted, 0 with no attribute of that name
+certificates_list	/v3/certificates	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+certificates_list	/v3/certificates	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 2}
+certificates_list	/v3/certificates	result	M3e enumerated	returned, all attributes equal; 1 of 1 mutated strings came back as given	1	applied: {'enumerated strings': 1}
+certificate_get	/v3/certificates/{id}	result	unmutated	returned	1	witness: 9 equal, 0 differ, 0 converted, 0 with no attribute of that name
+certificate_get	/v3/certificates/{id}	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+certificate_get	/v3/certificates/{id}	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 1}
+certificate_get	/v3/certificates/{id}	result	M3e enumerated	returned, all attributes equal; 1 of 1 mutated strings came back as given	1	applied: {'enumerated strings': 1}
+deployment_get	/v3/deployments/{id}	result	unmutated	returned	2	witness: 17 equal, 0 differ, 1 converted, 0 with no attribute of that name
+deployment_get	/v3/deployments/{id}	result	M1 top	returned, all attributes equal	2	applied: {'objects given a field': 1}
+deployment_get	/v3/deployments/{id}	result	M2 nested	returned, all attributes equal	2	applied: {'objects given a field': 2}
+deployment_get	/v3/deployments/{id}	result	M3 state	returned, all attributes equal; 2 of 2 mutated strings came back as given	2	applied: {'state strings': 2}
+deployment_get_ready	/v3/deployments/{id} (ready)	result	unmutated	returned	2	witness: 18 equal, 0 differ, 0 converted, 0 with no attribute of that name
+deployment_get_ready	/v3/deployments/{id} (ready)	result	M1 top	returned, all attributes equal	2	applied: {'objects given a field': 1}
+deployment_get_ready	/v3/deployments/{id} (ready)	result	M2 nested	returned, all attributes equal	2	applied: {'objects given a field': 2}
+deployment_get_ready	/v3/deployments/{id} (ready)	result	M3 state	returned, all attributes equal; 2 of 2 mutated strings came back as given	2	applied: {'state strings': 2}
+events_page	/v3/events (page mode)	result	unmutated	returned	1	items: 40; witness: 441 equal, 0 differ, 0 converted, 0 with no attribute of that name
+events_page	/v3/events (page mode)	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+events_page	/v3/events (page mode)	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 41}
+events_page	/v3/events (page mode)	result	M3e enumerated	returned, all attributes equal; 40 of 40 mutated strings came back as given	1	applied: {'enumerated strings': 40}
+app_logs	/v3/apps/{id}/logs	result	unmutated	returned	1	lines: 8; witness: 40 equal, 0 differ, 0 converted, 0 with no attribute of that name
+app_logs	/v3/apps/{id}/logs	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 8}
+app_logs	/v3/apps/{id}/logs	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 8}
+app_logs	/v3/apps/{id}/logs	result	M3 state	not applicable: the answer has no state string and no enumerated string	0
+run_logs	/v3/runs/{id}/logs	result	unmutated	returned	1	lines: 1; witness: 7 equal, 0 differ, 0 converted, 0 with no attribute of that name
+run_logs	/v3/runs/{id}/logs	result	M1 top	returned, all attributes equal	1	applied: {'objects given a field': 1}
+run_logs	/v3/runs/{id}/logs	result	M2 nested	returned, all attributes equal	1	applied: {'objects given a field': 1}
+run_logs	/v3/runs/{id}/logs	result	M3 state	not applicable: the answer has no state string and no enumerated string	0
+app_logs	/v3/apps/{id}/logs	result	note	stream "kernel" reads 'unknown'	1

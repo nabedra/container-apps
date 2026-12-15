@@ -1,0 +1,1 @@
+{"capacity":{"cpu":8.0,"memory":12884901888,"disk":4324404707328},"allocatable":{"cpu":7.0,"memory":10093173148,"disk":3891964236592},"allocated":{"cpu":0.5,"memory":335544320,"disk":2147483648},"available":{"cpu":6.5,"memory":9757628828,"disk":3889816752944},"responder_reserved":{"cpu":0.0,"memory":0,"disk":0},"responder_allocated":{"cpu":0.0,"memory":0,"disk":0}}
