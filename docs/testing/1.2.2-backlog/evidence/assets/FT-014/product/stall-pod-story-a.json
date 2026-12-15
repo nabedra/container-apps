@@ -1,0 +1,236 @@
+[
+ {
+  "t": -25.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_aaceac4fb03e480ebffac14f97983457')"
+   }
+  ]
+ },
+ {
+  "t": -24.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_8731a60c2e9c4c4f98fa3b2b4e8f2064')"
+   }
+  ]
+ },
+ {
+  "t": -23.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_6746ea29a3904fa780d0ccf2ea3f657e')"
+   }
+  ]
+ },
+ {
+  "t": -22.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_1f98d2ced9ff4df1bfbc493547a06d5e')"
+   }
+  ]
+ },
+ {
+  "t": -21.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_af70abb40b524aa3a3e7fef903d0d6b1')"
+   }
+  ]
+ },
+ {
+  "t": -20.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_eb8054e536fb40ee9a4bf83f6c10e513')"
+   }
+  ]
+ },
+ {
+  "t": -19.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_9a4dbb87c96d46898f645821b7a849ac')"
+   }
+  ]
+ },
+ {
+  "t": -18.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_255b821b4eb84db9b0fdc313d399c68b')"
+   }
+  ]
+ },
+ {
+  "t": -17.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_a96c385f69514223a8cde6fee258f2e2')"
+   }
+  ]
+ },
+ {
+  "t": -16.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_b430874d35e34278994b4a2bae494110')"
+   }
+  ]
+ },
+ {
+  "t": -15.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_566fa8219e744f5694ab0b3f7caa6c00')"
+   }
+  ]
+ },
+ {
+  "t": -14.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_ac84652a492d4e0292af423c911bb50b')"
+   }
+  ]
+ },
+ {
+  "t": -13.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_9c049e87d75d4f7cb9bdfcd014a49e24')"
+   }
+  ]
+ },
+ {
+  "t": -12.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_14f1ed1cad2b4d318f07e42734880a5f')"
+   }
+  ]
+ },
+ {
+  "t": -11.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_7df8c1f68a524d04817bb5395e688304')"
+   }
+  ]
+ },
+ {
+  "t": -10.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_c5494754268444408af6fcab0c7c4f4f')"
+   }
+  ]
+ },
+ {
+  "t": -9.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_ad1272d6094846f7a65a0622d12694ab')"
+   }
+  ]
+ },
+ {
+  "t": -8.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_041f3aa4ec934329a3890da41ad52ec6')"
+   }
+  ]
+ },
+ {
+  "t": -7.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_8f11cb41a5a84e7aa5ee9139d0319f1a')"
+   }
+  ]
+ },
+ {
+  "t": -6.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_7e77f36cac3a432587c24ac8cc52b528')"
+   }
+  ]
+ },
+ {
+  "t": -5.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_90b22cd501ed4977bb8db5b592f34e26')"
+   }
+  ]
+ },
+ {
+  "t": -4.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_5ed1476ad83f4b23b53604fde7cb9a38')"
+   }
+  ]
+ },
+ {
+  "t": -3.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_20a6aea7e4b54df98c935d24f44e7a82')"
+   }
+  ]
+ },
+ {
+  "t": -2.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_82ad0d92b1dd402cadf7d5fa48f74e9d')"
+   }
+  ]
+ },
+ {
+  "t": -1.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_60914f0fa62e4bd391205a37b157bea1')"
+   }
+  ]
+ },
+ {
+  "t": -0.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_6f545c1f34564c91b14c1d2e3c0dcff1')"
+   }
+  ]
+ },
+ {
+  "t": 0.82,
+  "pods": [
+   {
+    "id": "stall-a:0:55",
+    "slot": 0,
+    "machine": "0000000000000002",
+    "state": "pulling",
+    "ready": false,
+    "message": null
+   }
+  ]
+ },
+ {
+  "t": 25.82,
+  "pods": [
+   {
+    "id": "stall-a:0:55",
+    "slot": 0,
+    "machine": "0000000000000002",
+    "state": "failed",
+    "ready": false,
+    "message": "pull failed: docker: 500 Get \"http://172.31.237.31:5000/v2/\": net/http: request canceled (Client.Timeout exceeded while awaiting headers)"
+   }
+  ]
+ }
+]

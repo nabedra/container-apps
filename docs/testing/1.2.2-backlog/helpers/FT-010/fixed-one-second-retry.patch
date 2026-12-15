@@ -1,0 +1,11 @@
+--- a/daemon/src/machine/reconciler.rs	2026-12-15 21:04:41.316463356 +0100
++++ b/daemon/src/machine/reconciler.rs	2026-12-15 21:04:41.320789912 +0100
+@@ -919,7 +919,7 @@
+     let min = ctx.cfg.start_backoff_min.as_millis() as i64;
+     let max = ctx.cfg.start_backoff_max.as_millis() as i64;
+     let delay = min
+-        .saturating_mul(1i64 << attempts.min(20).saturating_sub(1))
++        .saturating_mul(1i64 << 0)
+         .min(max);
+     memory.backoff.insert(k.clone(), (attempts, now + delay));
+ }

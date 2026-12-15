@@ -1,0 +1,182 @@
+{
+ "activity_deployed_at": 1797364755.0772202,
+ "armed_at": 1797364755.0444005,
+ "cli_after_kill": "{\"error\":{\"code\":\"unavailable\",\"message\":\"cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root?\",\"path\":null}}\n",
+ "cli_before_end": "{\"error\":{\"code\":\"unavailable\",\"message\":\"cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root?\",\"path\":null}}\n",
+ "control": false,
+ "dropin_show": "Restart=no\nRestartUSec=2s\nMainPID=28109\nActiveState=active\nDropInPaths=/run/systemd/system/nca.service.d/ft001-hold.conf\n",
+ "dry": false,
+ "end_activity_containers": "nca-act-roll-m3-main-0-g2 running 2\nnca-act-roll-m3-main-1-g1 running 1\nnca-act-roll-m3-main-3-g1 running 1\nnca-act-roll-m3-main-2-g1 running 1\n",
+ "end_images": [
+  "172.31.253.29:5000/live/ft001-pull:<none>",
+  "caddy:2.10.2",
+  "coredns/coredns:1.13.1",
+  "172.31.253.29:5000/live/busybox:stable"
+ ],
+ "events_before": null,
+ "finished_at": 1797364898.2527468,
+ "has_proxy": false,
+ "healthy_after_s": 6.5,
+ "hold_ended_at": 1797364888.714489,
+ "id": "m3-roll-t1",
+ "kind": "roll",
+ "landed": true,
+ "landed_facts": {
+  "containers_by_generation_and_state": {
+   "1": {
+    "running": 3
+   },
+   "2": {
+    "running": 1
+   }
+  },
+  "scale": 4,
+  "trigger_event": {
+   "action": "die",
+   "event_ns": 1797364768336469276,
+   "id": "c3abaa621e2be879f2aaff850895747f8a6bfaaa08175ba73eba6d56375b2917",
+   "name": "nca-act-roll-m3-main-0-g1",
+   "seen": 1797364768.3400912
+  }
+ },
+ "load_end": [
+  "2.92",
+  "8.66",
+  "12.63"
+ ],
+ "load_start": [
+  "5.29",
+  "13.45",
+  "14.68"
+ ],
+ "machine": "m3",
+ "method": "kill9",
+ "pods_changed_vs_start": [
+  "web-m1:0:369",
+  "web-m1:0:51",
+  "web-m1:1:369",
+  "web-m1:1:51",
+  "web-m1:2:369",
+  "web-m1:2:51",
+  "web-m3:0:398",
+  "web-m3:0:51",
+  "web-m3:1:398",
+  "web-m3:1:51",
+  "web-m3:2:398",
+  "web-m3:2:51"
+ ],
+ "pre": {
+  "api_ready_here": {
+   "db": 3,
+   "total": 6,
+   "web": 3
+  },
+  "at": 1797364747.0497167,
+  "containers": [
+   {
+    "alloc": "web-m3/main/2",
+    "id": "67688d96393c2cbd342ccfb4a9cdf3ee1df4a009fbc0539fd0385bf7066048fe",
+    "ip": "100.64.2.30",
+    "name": "/nca-web-m3-main-2-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:58:48.217735262Z"
+   },
+   {
+    "alloc": "web-m3/main/0",
+    "id": "03719f4095003b4d640e07d458ffd1234255ab0ac3d1e910923195e79f7c8e15",
+    "ip": "100.64.2.28",
+    "name": "/nca-web-m3-main-0-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:58:47.250749091Z"
+   },
+   {
+    "alloc": "web-m3/main/1",
+    "id": "01bb36680eab3b3fffcf27f45c97ae4323e7245745f5b01060dc336a4c36956e",
+    "ip": "100.64.2.29",
+    "name": "/nca-web-m3-main-1-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:58:47.338932023Z"
+   },
+   {
+    "alloc": "db-m3/main/2",
+    "id": "7197a2c80b2128e8eae5d33d83221bd81a955e9bdeffcad48471c5a1899db809",
+    "ip": "100.64.2.4",
+    "name": "/nca-db-m3-main-2-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:50:08.306501397Z"
+   },
+   {
+    "alloc": "db-m3/main/1",
+    "id": "96412eeff33499020cba5083283c82589aad62cc467a424d3175785ac3a5839b",
+    "ip": "100.64.2.3",
+    "name": "/nca-db-m3-main-1-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:50:07.033181796Z"
+   },
+   {
+    "alloc": "db-m3/main/0",
+    "id": "77ecfb61daeef9bef55ed3ce0bfbb91041fdad285034f74694d63b55586805f2",
+    "ip": "100.64.2.2",
+    "name": "/nca-db-m3-main-0-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:50:06.070762447Z"
+   }
+  ],
+  "docker_watched_running": [
+   "db-m3/main/0",
+   "db-m3/main/1",
+   "db-m3/main/2",
+   "web-m3/main/0",
+   "web-m3/main/1",
+   "web-m3/main/2"
+  ],
+  "docker_watched_running_count": 6
+ },
+ "procs_at_end": "",
+ "ready_wait_s": 0.2,
+ "restore_start": 1797364888.9363632,
+ "roll_gen1_ready_at": 1797364746.0496233,
+ "smoke": false,
+ "start_out": "MainPID=38715\nActiveState=active\n",
+ "started_at": 1797364732.7397316,
+ "t_end": 1797364888.3428648,
+ "t_kill": 1797364768.3428648,
+ "targets": [
+  "http://100.64.2.30:8080/",
+  "http://100.64.2.28:8080/",
+  "http://100.64.2.29:8080/",
+  "http://100.64.2.4:8080/marker",
+  "http://100.64.2.3:8080/marker",
+  "http://100.64.2.2:8080/marker"
+ ],
+ "trigger": {
+  "ev": [
+   {
+    "action": "die",
+    "event_ns": 1797364768336469276,
+    "id": "c3abaa621e2be879f2aaff850895747f8a6bfaaa08175ba73eba6d56375b2917",
+    "name": "nca-act-roll-m3-main-0-g1",
+    "seen": 1797364768.3400912
+   }
+  ],
+  "kill": {
+   "dry": false,
+   "method": "kill9",
+   "pid": "28109",
+   "t_after": 1797364768.3441393,
+   "t_before": 1797364768.3428648
+  },
+  "ready": 1797364755.043631,
+  "snap_at": 1797364768.3455093,
+  "timeout": false,
+  "trigger": 1797364768.3415542
+ },
+ "try": 1,
+ "unit_at_end": "MainPID=0\nResult=signal\nNRestarts=0\nActiveState=failed\nSubState=failed\n"
+}

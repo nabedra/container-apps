@@ -1,0 +1,36 @@
+[
+ {
+  "t": -0.18,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-b\" not found', request_id='req_4906de121c8c47d6a96a7a32719fee5b')"
+   }
+  ]
+ },
+ {
+  "t": 0.82,
+  "pods": [
+   {
+    "id": "stall-b:0:134",
+    "slot": 0,
+    "machine": "0000000000000002",
+    "state": "pulling",
+    "ready": false,
+    "message": null
+   }
+  ]
+ },
+ {
+  "t": 300.86,
+  "pods": [
+   {
+    "id": "stall-b:0:134",
+    "slot": 0,
+    "machine": "0000000000000002",
+    "state": "failed",
+    "ready": false,
+    "message": "pull failed: pull 172.31.237.31:5001/stall/half@sha256:fc925729a6c3feebb7266089626cfe4bf3c2e5e2d9a8ce0a22d087ee26190071: no progress for 5 minutes"
+   }
+  ]
+ }
+]

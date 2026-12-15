@@ -1,0 +1,28 @@
+{
+ "fails": [
+  [
+   "m1-idle-t1-control",
+   "every watched container: same id, StartedAt, RestartCount, state running and address in every 1 s sample of the window"
+  ],
+  [
+   "m1-idle-t1-control",
+   "Docker events: zero die, stop, kill, start, create (or any other change) events for watched containers in the window"
+  ],
+  [
+   "m1-idle-t1-control",
+   "HTTP probe into each watched container every 1 s (from the machine, by pod address) answers 100 %, and a request through the ingress proxy every second gets an answer"
+  ]
+ ],
+ "table": [
+  [
+   "m1-idle-t1-control",
+   "m1",
+   "idle",
+   1,
+   "kill9",
+   true,
+   1797367228.55
+  ]
+ ],
+ "global": {}
+}

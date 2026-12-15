@@ -1,0 +1,1260 @@
+{
+ "checks": [
+  {
+   "name": "machine 2 answers and is not the leader",
+   "ok": true,
+   "detail": "machine 0000000000000002, leader 0000000000000001, restarts of machine 2 needed: 0"
+  },
+  {
+   "name": "every GET path of the router has a request in this check",
+   "ok": true,
+   "detail": "43 GET paths; without a request: []; request without a route: []"
+  },
+  {
+   "name": "the cluster was quiet during the reads (revision, newest event and every app's state unchanged)",
+   "ok": false,
+   "detail": "revision 2 -> 2, newest event 36 -> 38"
+  },
+  {
+   "name": "the error, probe and reserved-route requests changed nothing (revision and newest event)",
+   "ok": true,
+   "detail": "revision 2 -> 2, newest event 38 -> 38"
+  },
+  {
+   "name": "10 of 10 writes commit through alternating transports with the documented revision change",
+   "ok": true,
+   "detail": "10 of 10 ok"
+  },
+  {
+   "name": "each deploy that changes something advances the revision by exactly 1",
+   "ok": true,
+   "detail": "deltas [1, 1, 1, 1]"
+  },
+  {
+   "name": "machine 2 was not the leader at the end either, and the leader did not change during the run",
+   "ok": true,
+   "detail": "leader at the start 0000000000000001, at the end 0000000000000001"
+  },
+  {
+   "name": "read requests: same status on both transports",
+   "ok": true,
+   "detail": "194 of 194; different: []"
+  },
+  {
+   "name": "read requests: same body after removing the fixed list",
+   "ok": false,
+   "detail": "193 of 194; different: [('GET', '/v3/cluster/status?limit=1')]"
+  },
+  {
+   "name": "read requests: same response headers",
+   "ok": false,
+   "detail": "193 of 194; different: [('GET', '/v3/cluster/status?limit=1')]"
+  },
+  {
+   "name": "error requests: same status on both transports",
+   "ok": true,
+   "detail": "93 of 93; different: []"
+  },
+  {
+   "name": "error requests: same body after removing the fixed list",
+   "ok": true,
+   "detail": "93 of 93; different: []"
+  },
+  {
+   "name": "error requests: same response headers",
+   "ok": true,
+   "detail": "93 of 93; different: []"
+  },
+  {
+   "name": "write-route probe requests: same status on both transports",
+   "ok": true,
+   "detail": "34 of 34; different: []"
+  },
+  {
+   "name": "write-route probe requests: same body after removing the fixed list",
+   "ok": true,
+   "detail": "34 of 34; different: []"
+  },
+  {
+   "name": "write-route probe requests: same response headers",
+   "ok": true,
+   "detail": "34 of 34; different: []"
+  },
+  {
+   "name": "every GET request that is not an error is answered 200 on both",
+   "ok": true,
+   "detail": "184 answered 200; not 200: []"
+  },
+  {
+   "name": "streams: same lines and same headers on both transports",
+   "ok": true,
+   "detail": "5 of 5 streams with equal lines; lines [[21, 21], [19, 19], [5, 5], [20, 20], [12, 12]]"
+  },
+  {
+   "name": "streams: each carried at least one line",
+   "ok": true,
+   "detail": "5 of 5"
+  }
+ ],
+ "info": {
+  "environment": {
+   "uptime": "21:24:29 up  5:29,  1 user,  load average: 13.53, 11.33, 12.08",
+   "binary_sha256": "8ae177fbc02ef9ec3519714831399afa673635ca9193b4375d665182d5997b56",
+   "version": "nca 1.2.2",
+   "commit": "29e2ca9e6536a28d5d8dc13923dbe3e8e73e8ad0",
+   "curl": "curl 8.14.1 (x86_64-pc-linux-gnu) libcurl/8.14.1 OpenSSL/3.5.10 zlib/1.3.1 brotli/1.1.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.2 libssh2/1.11.1 nghttp2/1.64.0 nghttp3/1.8.0 librtmp/2.3 OpenLDAP/2.6.10",
+   "machine": "0000000000000002",
+   "leader": "0000000000000001",
+   "voters": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+   ],
+   "machines": 4,
+   "leader_moves": []
+  },
+  "authentication": {
+   "tls_without_key": [
+    401,
+    "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"a bearer token is required\",\"request_id\":\"req_07a60ff2f27d4f43b2f88dd81a4933b0\"}}"
+   ],
+   "socket_without_key": 200
+  },
+  "ids": {
+   "m2": "0000000000000002",
+   "m3": "0000000000000003",
+   "m1": "0000000000000001",
+   "m4": "0000000000000004",
+   "volume": "v-3bb7a9203c54100e",
+   "run": "r-96f5caabf8a728c4",
+   "certificate": "b3868861f1e6",
+   "deployments": [
+    "d-1",
+    "d-2"
+   ],
+   "event_cursor": 16,
+   "today": "2026-12-15",
+   "start": "2026-12-13"
+  },
+  "inventory": {
+   "router_templates": 53,
+   "router_get": [
+    "/v3/apps",
+    "/v3/apps/{}",
+    "/v3/apps/{}/history",
+    "/v3/apps/{}/logs",
+    "/v3/apps/{}/metrics",
+    "/v3/apps/{}/pods",
+    "/v3/apps/{}/sources",
+    "/v3/apps/{}/status",
+    "/v3/backup",
+    "/v3/certificates",
+    "/v3/certificates/{}",
+    "/v3/cluster/metrics",
+    "/v3/cluster/resources",
+    "/v3/cluster/status",
+    "/v3/deployments/{}",
+    "/v3/events",
+    "/v3/info",
+    "/v3/jobs",
+    "/v3/jobs/{}",
+    "/v3/local/status",
+    "/v3/local/webhooks",
+    "/v3/local/webhooks/{}",
+    "/v3/local/webhooks/{}/deliveries",
+    "/v3/machine-scale",
+    "/v3/machines",
+    "/v3/machines/{}",
+    "/v3/machines/{}/drain",
+    "/v3/machines/{}/metrics",
+    "/v3/machines/{}/pods",
+    "/v3/prices",
+    "/v3/restore-authority",
+    "/v3/runs",
+    "/v3/runs/{}",
+    "/v3/runs/{}/logs",
+    "/v3/secrets",
+    "/v3/secrets/{}",
+    "/v3/tokens",
+    "/v3/usage",
+    "/v3/volumes",
+    "/v3/volumes/{}",
+    "/v3/webhooks",
+    "/v3/webhooks/{}",
+    "/v3/webhooks/{}/deliveries"
+   ],
+   "docs_get": [
+    "/v3/apps",
+    "/v3/apps/{}",
+    "/v3/apps/{}/deliveries",
+    "/v3/apps/{}/history",
+    "/v3/apps/{}/logs",
+    "/v3/apps/{}/metrics",
+    "/v3/apps/{}/pods",
+    "/v3/apps/{}/status",
+    "/v3/apps/{}/volumes/{}",
+    "/v3/apps/{}/volumes/{}/status",
+    "/v3/backup",
+    "/v3/certificates",
+    "/v3/certificates/{}",
+    "/v3/cluster/metrics",
+    "/v3/cluster/resources",
+    "/v3/cluster/status",
+    "/v3/connections",
+    "/v3/connections/{}",
+    "/v3/crons",
+    "/v3/crons/{}",
+    "/v3/deployments/{}",
+    "/v3/events",
+    "/v3/info",
+    "/v3/jobs",
+    "/v3/local/status",
+    "/v3/local/webhooks",
+    "/v3/local/webhooks/{}",
+    "/v3/machine-scale",
+    "/v3/machines",
+    "/v3/machines/{}",
+    "/v3/machines/{}/drain",
+    "/v3/machines/{}/metrics",
+    "/v3/machines/{}/pods",
+    "/v3/machines/{}/resources",
+    "/v3/prices",
+    "/v3/registries",
+    "/v3/registries/{}",
+    "/v3/restore-authority",
+    "/v3/runs",
+    "/v3/runs/{}",
+    "/v3/runs/{}/logs",
+    "/v3/secrets",
+    "/v3/secrets/{}",
+    "/v3/tokens",
+    "/v3/usage",
+    "/v3/volumes",
+    "/v3/volumes/{}",
+    "/v3/webhooks",
+    "/v3/webhooks/{}",
+    "/v3/webhooks/{}/deliveries"
+   ],
+   "router_get_not_in_docs": [
+    "/v3/apps/{}/sources",
+    "/v3/jobs/{}",
+    "/v3/local/webhooks/{}/deliveries"
+   ],
+   "docs_get_not_in_router": [
+    "/v3/apps/{}/deliveries",
+    "/v3/apps/{}/volumes/{}",
+    "/v3/apps/{}/volumes/{}/status",
+    "/v3/connections",
+    "/v3/connections/{}",
+    "/v3/crons",
+    "/v3/crons/{}",
+    "/v3/machines/{}/resources",
+    "/v3/registries",
+    "/v3/registries/{}"
+   ],
+   "router_not_get": {
+    "/v3/deploy": [
+     "POST"
+    ],
+    "/v3/machines:invite": [
+     "POST"
+    ],
+    "/v3/tokens/{}": [
+     "DELETE",
+     "POST"
+    ],
+    "/v3/jobs/{}/runs": [
+     "POST"
+    ],
+    "/v3/usage:costs": [
+     "POST"
+    ],
+    "/v3/local/init": [
+     "POST"
+    ],
+    "/v3/local/join": [
+     "POST"
+    ],
+    "/v3/local/leave": [
+     "POST"
+    ],
+    "/v3/local/backup": [
+     "POST"
+    ],
+    "/v3/join": [
+     "POST"
+    ]
+   },
+   "no_case": [],
+   "case_without_route": []
+  },
+  "quiet_before_reads": {
+   "revision": 2,
+   "newest_event": 36,
+   "leader": "0000000000000001",
+   "apps": {
+    "api": {
+     "state": "ready",
+     "generation": 1,
+     "desired_pods": 1,
+     "ready_pods": 1,
+     "pending_pods": 0,
+     "stopped": false,
+     "revision": 1
+    },
+    "web": {
+     "state": "ready",
+     "generation": 2,
+     "desired_pods": 2,
+     "ready_pods": 2,
+     "pending_pods": 0,
+     "stopped": false,
+     "revision": 2
+    },
+    "worker": {
+     "state": "ready",
+     "generation": 1,
+     "desired_pods": 1,
+     "ready_pods": 1,
+     "pending_pods": 0,
+     "stopped": false,
+     "revision": 1
+    }
+   }
+  },
+  "quiet_after_reads": {
+   "revision": 2,
+   "newest_event": 38,
+   "leader": "0000000000000001",
+   "apps": {
+    "api": {
+     "state": "ready",
+     "generation": 1,
+     "desired_pods": 1,
+     "ready_pods": 1,
+     "pending_pods": 0,
+     "stopped": false,
+     "revision": 1
+    },
+    "web": {
+     "state": "ready",
+     "generation": 2,
+     "desired_pods": 2,
+     "ready_pods": 2,
+     "pending_pods": 0,
+     "stopped": false,
+     "revision": 2
+    },
+    "worker": {
+     "state": "ready",
+     "generation": 1,
+     "desired_pods": 1,
+     "ready_pods": 1,
+     "pending_pods": 0,
+     "stopped": false,
+     "revision": 1
+    }
+   }
+  },
+  "pages": {
+   "lists": 26,
+   "pages": 30,
+   "token_equal": 10,
+   "token_differ": 5,
+   "cross_token": [
+    {
+     "path": "/v3/events",
+     "status_on_tls": 400,
+     "token_equal": false
+    },
+    {
+     "path": "/v3/events?types=app.*,run.*",
+     "status_on_tls": 400,
+     "token_equal": false
+    },
+    {
+     "path": "/v3/events?cursor=16",
+     "status_on_tls": 400,
+     "token_equal": false
+    },
+    {
+     "path": "/v3/apps",
+     "status_on_tls": 200,
+     "token_equal": true
+    },
+    {
+     "path": "/v3/apps?label=team=edge",
+     "status_on_tls": 200,
+     "token_equal": true
+    },
+    {
+     "path": "/v3/apps/web/pods",
+     "status_on_tls": 200,
+     "token_equal": true
+    },
+    {
+     "path": "/v3/apps/web/history",
+     "status_on_tls": 200,
+     "token_equal": true
+    },
+    {
+     "path": "/v3/machines",
+     "status_on_tls": 200,
+     "token_equal": true
+    },
+    {
+     "path": "/v3/volumes",
+     "status_on_tls": 200,
+     "token_equal": true
+    },
+    {
+     "path": "/v3/tokens",
+     "status_on_tls": 400,
+     "token_equal": false
+    },
+    {
+     "path": "/v3/secrets",
+     "status_on_tls": 400,
+     "token_equal": false
+    },
+    {
+     "path": "/v3/jobs",
+     "status_on_tls": 200,
+     "token_equal": true
+    },
+    {
+     "path": "/v3/runs",
+     "status_on_tls": 200,
+     "token_equal": true
+    },
+    {
+     "path": "/v3/runs?job_id=report",
+     "status_on_tls": 200,
+     "token_equal": true
+    },
+    {
+     "path": "/v3/runs?state=succeeded",
+     "status_on_tls": 200,
+     "token_equal": true
+    }
+   ]
+  },
+  "local_only": [
+   {
+    "path": "/v3/local/status",
+    "socket": [
+     200,
+     "{\"api_version\":3,\"cluster_id\":\"bf6be68b-58e2-45d6-9927-80c2a85e2307\",\"initialised\":true,\"leader\":\"00"
+    ],
+    "tls": [
+     403,
+     "{\"error\":{\"code\":\"forbidden\",\"message\":\"only on the local Unix socket\",\"request_id\":\"req_e9b8a66b4f7a4c1e8fe254b76f85f81c\"}}"
+    ]
+   },
+   {
+    "path": "/v3/local/webhooks",
+    "socket": [
+     200,
+     "{\"items\":[{\"events\":[\"daemon.stopping\"],\"name\":\"local-audit\",\"scope\":\"daemon\",\"secret\":null,\"url\":\"h"
+    ],
+    "tls": [
+     403,
+     "{\"error\":{\"code\":\"forbidden\",\"message\":\"only on the local Unix socket\",\"request_id\":\"req_46099c0ece854936a33013e3336b3052\"}}"
+    ]
+   },
+   {
+    "path": "/v3/local/webhooks/local-audit",
+    "socket": [
+     200,
+     "{\"events\":[\"daemon.stopping\"],\"name\":\"local-audit\",\"scope\":\"daemon\",\"secret\":null,\"url\":\"http://172."
+    ],
+    "tls": [
+     403,
+     "{\"error\":{\"code\":\"forbidden\",\"message\":\"only on the local Unix socket\",\"request_id\":\"req_258a55559fcd498787c65faeb61cb836\"}}"
+    ]
+   },
+   {
+    "path": "/v3/local/webhooks/local-audit/deliveries",
+    "socket": [
+     200,
+     "{\"items\":[{\"at\":1797366197088,\"attempt\":1,\"dead_letter\":false,\"error\":\"connect to 172.31.245.30:9443"
+    ],
+    "tls": [
+     403,
+     "{\"error\":{\"code\":\"forbidden\",\"message\":\"only on the local Unix socket\",\"request_id\":\"req_72868ab5e1c54395b1488695ff746e29\"}}"
+    ]
+   },
+   {
+    "path": "/v3/events?scope=daemon",
+    "socket": [
+     200,
+     "{\"items\":[{\"id\":1,\"cursor\":1,\"type\":\"daemon.started\",\"timestamp\":1797366174745,\"cluster_id\":\"bf6be68"
+    ],
+    "tls": [
+     403,
+     "{\"error\":{\"code\":\"forbidden\",\"message\":\"only on the local Unix socket\",\"request_id\":\"req_0035334053c445e18c59aec0ceecc240\"}}"
+    ]
+   },
+   {
+    "path": "POST /v3/local/init",
+    "socket": [
+     409,
+     "{\"error\":{\"code\":\"conflict\",\"message\":\"this machine already belongs to cluster \\\"nca-bl-cor024\\\" (id bf6be68b-58e2-45d6-9927-80c2a85e2307); nca init does not st"
+    ],
+    "tls": [
+     403,
+     "{\"error\":{\"code\":\"forbidden\",\"message\":\"only on the local Unix socket\",\"request_id\":\"req_58095eeacc1e4bb2862fc1e2d4e9728c\"}}"
+    ]
+   },
+   {
+    "path": "POST /v3/local/join",
+    "socket": [
+     409,
+     "{\"error\":{\"code\":\"conflict\",\"message\":\"this machine is already enrolled in cluster \\\"nca-bl-cor024\\\" (id bf6be68b-58e2-45d6-9927-80c2a85e2307)\",\"request_id\":\"re"
+    ],
+    "tls": [
+     403,
+     "{\"error\":{\"code\":\"forbidden\",\"message\":\"only on the local Unix socket\",\"request_id\":\"req_ef3c6ee0a99c4dfca8535f6b5b2f0ccd\"}}"
+    ]
+   },
+   {
+    "path": "POST /v3/local/backup",
+    "socket": [
+     400,
+     "{\"error\":{\"code\":\"invalid\",\"message\":\"path: the backup path must be absolute\",\"request_id\":\"req_1bfcd5ae7dd742a6ab937acdfc6731b8\"}}"
+    ],
+    "tls": [
+     403,
+     "{\"error\":{\"code\":\"forbidden\",\"message\":\"only on the local Unix socket\",\"request_id\":\"req_a31026f051fd4e4b8abb2baceaeb7de6\"}}"
+    ]
+   },
+   {
+    "path": "POST /v3/local/leave",
+    "socket": "not called (the machine would leave)",
+    "tls": [
+     403,
+     "{\"error\":{\"code\":\"forbidden\",\"message\":\"only on the local Unix socket\",\"request_id\":\"req_bac344862035443dac70aaedb905a21e\"}}"
+    ]
+   },
+   {
+    "path": "POST /v3/local/webhooks",
+    "socket": [
+     400,
+     "{\"error\":{\"code\":\"invalid\",\"message\":\"json: missing field `url` at line 1 column 2\",\"request_id\":\"req_1580fe9fe6f94a9c95b6913bb5f89b0b\"}}"
+    ],
+    "tls": [
+     403,
+     "{\"error\":{\"code\":\"forbidden\",\"message\":\"only on the local Unix socket\",\"request_id\":\"req_5a2b30766af24124bc5131d3726b42dd\"}}"
+    ]
+   },
+   {
+    "path": "PUT /v3/local/webhooks/nope",
+    "socket": [
+     400,
+     "{\"error\":{\"code\":\"invalid\",\"message\":\"json: missing field `url` at line 1 column 2\",\"request_id\":\"req_da74b13fab8b4102ab84b6eb33141e9a\"}}"
+    ],
+    "tls": [
+     403,
+     "{\"error\":{\"code\":\"forbidden\",\"message\":\"only on the local Unix socket\",\"request_id\":\"req_2bef65cca2154787b3651cd35243b0df\"}}"
+    ]
+   },
+   {
+    "path": "DELETE /v3/local/webhooks/nope",
+    "socket": [
+     404,
+     "{\"error\":{\"code\":\"not_found\",\"message\":\"webhook \\\"nope\\\" not found\",\"request_id\":\"req_ff48eaf6bdce483993d3f0e20931d800\"}}"
+    ],
+    "tls": [
+     403,
+     "{\"error\":{\"code\":\"forbidden\",\"message\":\"only on the local Unix socket\",\"request_id\":\"req_1e3ad53cf25e4530b399fe227a7593a3\"}}"
+    ]
+   },
+   {
+    "path": "POST /v3/local/webhooks/nope:test",
+    "socket": [
+     404,
+     "{\"error\":{\"code\":\"not_found\",\"message\":\"webhook \\\"nope\\\" not found\",\"request_id\":\"req_49a8156a391a4d8590c0493bbca1a32b\"}}"
+    ],
+    "tls": [
+     403,
+     "{\"error\":{\"code\":\"forbidden\",\"message\":\"only on the local Unix socket\",\"request_id\":\"req_97d506cf27bf4e6d83a412057dcf8c48\"}}"
+    ]
+   }
+  ],
+  "quiet_after_errors": {
+   "revision": 2,
+   "newest_event": 38,
+   "leader": "0000000000000001",
+   "apps": {
+    "api": {
+     "state": "ready",
+     "generation": 1,
+     "desired_pods": 1,
+     "ready_pods": 1,
+     "pending_pods": 0,
+     "stopped": false,
+     "revision": 1
+    },
+    "web": {
+     "state": "ready",
+     "generation": 2,
+     "desired_pods": 2,
+     "ready_pods": 2,
+     "pending_pods": 0,
+     "stopped": false,
+     "revision": 2
+    },
+    "worker": {
+     "state": "ready",
+     "generation": 1,
+     "desired_pods": 1,
+     "ready_pods": 1,
+     "pending_pods": 0,
+     "stopped": false,
+     "revision": 1
+    }
+   }
+  },
+  "slow_run": {
+   "id": "r-3faa59cac451d0d7",
+   "state_at_follow": "running"
+  },
+  "streams": [
+   {
+    "name": "events follow, replay from cursor",
+    "path": "/v3/events?follow=true&cursor=16",
+    "status": [
+     200,
+     200
+    ],
+    "lines": [
+     21,
+     21
+    ],
+    "equal_lines": true,
+    "equal_headers": {
+     "content-type": true,
+     "x-nca-api-version": true,
+     "x-nca-cluster-id": true,
+     "x-nca-event-cursor": true,
+     "transfer-encoding": true
+    },
+    "curl_exit": [
+     28,
+     28
+    ],
+    "seconds": [
+     5.1,
+     5.1
+    ],
+    "first_diff": null
+   },
+   {
+    "name": "events follow, types",
+    "path": "/v3/events?follow=true&cursor=0&types=app.*,pod.*",
+    "status": [
+     200,
+     200
+    ],
+    "lines": [
+     19,
+     19
+    ],
+    "equal_lines": true,
+    "equal_headers": {
+     "content-type": true,
+     "x-nca-api-version": true,
+     "x-nca-cluster-id": true,
+     "x-nca-event-cursor": true,
+     "transfer-encoding": true
+    },
+    "curl_exit": [
+     28,
+     28
+    ],
+    "seconds": [
+     5.1,
+     5.1
+    ],
+    "first_diff": null
+   },
+   {
+    "name": "app logs follow",
+    "path": "/v3/apps/worker/logs?follow=true&tail=5",
+    "status": [
+     200,
+     200
+    ],
+    "lines": [
+     5,
+     5
+    ],
+    "equal_lines": true,
+    "equal_headers": {
+     "content-type": true,
+     "x-nca-api-version": true,
+     "x-nca-cluster-id": true,
+     "x-nca-event-cursor": true,
+     "transfer-encoding": true
+    },
+    "curl_exit": [
+     28,
+     28
+    ],
+    "seconds": [
+     5.1,
+     5.1
+    ],
+    "first_diff": null
+   },
+   {
+    "name": "app logs follow, whole log",
+    "path": "/v3/apps/worker/logs?follow=true",
+    "status": [
+     200,
+     200
+    ],
+    "lines": [
+     20,
+     20
+    ],
+    "equal_lines": true,
+    "equal_headers": {
+     "content-type": true,
+     "x-nca-api-version": true,
+     "x-nca-cluster-id": true,
+     "x-nca-event-cursor": true,
+     "transfer-encoding": true
+    },
+    "curl_exit": [
+     28,
+     28
+    ],
+    "seconds": [
+     5.1,
+     5.1
+    ],
+    "first_diff": null
+   },
+   {
+    "name": "run logs follow, live",
+    "path": "/v3/runs/r-3faa59cac451d0d7/logs?follow=true",
+    "status": [
+     200,
+     200
+    ],
+    "lines": [
+     12,
+     12
+    ],
+    "equal_lines": true,
+    "equal_headers": {
+     "content-type": true,
+     "x-nca-api-version": true,
+     "x-nca-cluster-id": true,
+     "x-nca-event-cursor": true,
+     "transfer-encoding": true
+    },
+    "curl_exit": [
+     0,
+     0
+    ],
+    "seconds": [
+     11.7,
+     11.7
+    ],
+    "first_diff": null
+   }
+  ],
+  "writes": [
+   {
+    "n": 1,
+    "kind": "deploy",
+    "app": "cor024",
+    "transport": "sock",
+    "method": "POST",
+    "path": "/v3/deploy",
+    "status": 200,
+    "answer": {
+     "id": "d-3",
+     "kind": "batch",
+     "revision": 3,
+     "action": "created"
+    },
+    "revision_before": 2,
+    "revision_after": 3,
+    "revision_on_other_transport": 3,
+    "revision_settled": 3,
+    "delta": 1,
+    "expected_delta": 1,
+    "effect": {
+     "state": "ready",
+     "generation": 1,
+     "desired_pods": 1,
+     "ready_pods": 1,
+     "stopped": false
+    },
+    "effect_ok": true,
+    "idempotency_key": "cor024-w1-cor024-deploy",
+    "ok": true
+   },
+   {
+    "n": 2,
+    "kind": "redeploy",
+    "app": "cor024",
+    "transport": "tls",
+    "method": "POST",
+    "path": "/v3/deploy",
+    "status": 200,
+    "answer": {
+     "id": "d-4",
+     "kind": "batch",
+     "revision": 4,
+     "action": "updated"
+    },
+    "revision_before": 3,
+    "revision_after": 4,
+    "revision_on_other_transport": 4,
+    "revision_settled": 4,
+    "delta": 1,
+    "expected_delta": 1,
+    "effect": {
+     "state": "ready",
+     "generation": 1,
+     "desired_pods": 2,
+     "ready_pods": 2,
+     "stopped": false
+    },
+    "effect_ok": true,
+    "idempotency_key": "cor024-w2-cor024-redeploy",
+    "ok": true
+   },
+   {
+    "n": 3,
+    "kind": "stop",
+    "app": "cor024",
+    "transport": "sock",
+    "method": "POST",
+    "path": "/v3/apps/cor024:stop",
+    "status": 200,
+    "answer": {},
+    "revision_before": 4,
+    "revision_after": 4,
+    "revision_on_other_transport": 4,
+    "revision_settled": 4,
+    "delta": 0,
+    "expected_delta": 0,
+    "effect": {
+     "state": "stopped",
+     "generation": 1,
+     "desired_pods": 2,
+     "ready_pods": 0,
+     "stopped": true
+    },
+    "effect_ok": true,
+    "idempotency_key": "cor024-w3-cor024-stop",
+    "ok": true
+   },
+   {
+    "n": 4,
+    "kind": "start",
+    "app": "cor024",
+    "transport": "tls",
+    "method": "POST",
+    "path": "/v3/apps/cor024:start",
+    "status": 200,
+    "answer": {},
+    "revision_before": 4,
+    "revision_after": 4,
+    "revision_on_other_transport": 4,
+    "revision_settled": 4,
+    "delta": 0,
+    "expected_delta": 0,
+    "effect": {
+     "state": "ready",
+     "generation": 1,
+     "desired_pods": 2,
+     "ready_pods": 2,
+     "stopped": false
+    },
+    "effect_ok": true,
+    "idempotency_key": "cor024-w4-cor024-start",
+    "ok": true
+   },
+   {
+    "n": 5,
+    "kind": "restart",
+    "app": "cor024",
+    "transport": "sock",
+    "method": "POST",
+    "path": "/v3/apps/cor024:restart",
+    "status": 200,
+    "answer": {
+     "id": "d-5",
+     "kind": "app",
+     "revision": 4,
+     "action": "restarted"
+    },
+    "revision_before": 4,
+    "revision_after": 4,
+    "revision_on_other_transport": 4,
+    "revision_settled": 4,
+    "delta": 0,
+    "expected_delta": 0,
+    "effect": {
+     "state": "ready",
+     "generation": 2,
+     "desired_pods": 2,
+     "ready_pods": 2,
+     "stopped": false
+    },
+    "effect_ok": true,
+    "idempotency_key": "cor024-w5-cor024-restart",
+    "ok": true
+   },
+   {
+    "n": 6,
+    "kind": "deploy",
+    "app": "cor024b",
+    "transport": "tls",
+    "method": "POST",
+    "path": "/v3/deploy",
+    "status": 200,
+    "answer": {
+     "id": "d-6",
+     "kind": "batch",
+     "revision": 5,
+     "action": "created"
+    },
+    "revision_before": 4,
+    "revision_after": 5,
+    "revision_on_other_transport": 5,
+    "revision_settled": 5,
+    "delta": 1,
+    "expected_delta": 1,
+    "effect": {
+     "state": "ready",
+     "generation": 1,
+     "desired_pods": 1,
+     "ready_pods": 1,
+     "stopped": false
+    },
+    "effect_ok": true,
+    "idempotency_key": "cor024-w6-cor024b-deploy",
+    "ok": true
+   },
+   {
+    "n": 7,
+    "kind": "redeploy",
+    "app": "cor024b",
+    "transport": "sock",
+    "method": "POST",
+    "path": "/v3/deploy",
+    "status": 200,
+    "answer": {
+     "id": "d-7",
+     "kind": "batch",
+     "revision": 6,
+     "action": "updated"
+    },
+    "revision_before": 5,
+    "revision_after": 6,
+    "revision_on_other_transport": 6,
+    "revision_settled": 6,
+    "delta": 1,
+    "expected_delta": 1,
+    "effect": {
+     "state": "ready",
+     "generation": 1,
+     "desired_pods": 2,
+     "ready_pods": 2,
+     "stopped": false
+    },
+    "effect_ok": true,
+    "idempotency_key": "cor024-w7-cor024b-redeploy",
+    "ok": true
+   },
+   {
+    "n": 8,
+    "kind": "stop",
+    "app": "cor024b",
+    "transport": "tls",
+    "method": "POST",
+    "path": "/v3/apps/cor024b:stop",
+    "status": 200,
+    "answer": {},
+    "revision_before": 6,
+    "revision_after": 6,
+    "revision_on_other_transport": 6,
+    "revision_settled": 6,
+    "delta": 0,
+    "expected_delta": 0,
+    "effect": {
+     "state": "stopped",
+     "generation": 1,
+     "desired_pods": 2,
+     "ready_pods": 0,
+     "stopped": true
+    },
+    "effect_ok": true,
+    "idempotency_key": "cor024-w8-cor024b-stop",
+    "ok": true
+   },
+   {
+    "n": 9,
+    "kind": "start",
+    "app": "cor024b",
+    "transport": "sock",
+    "method": "POST",
+    "path": "/v3/apps/cor024b:start",
+    "status": 200,
+    "answer": {},
+    "revision_before": 6,
+    "revision_after": 6,
+    "revision_on_other_transport": 6,
+    "revision_settled": 6,
+    "delta": 0,
+    "expected_delta": 0,
+    "effect": {
+     "state": "ready",
+     "generation": 1,
+     "desired_pods": 2,
+     "ready_pods": 2,
+     "stopped": false
+    },
+    "effect_ok": true,
+    "idempotency_key": "cor024-w9-cor024b-start",
+    "ok": true
+   },
+   {
+    "n": 10,
+    "kind": "restart",
+    "app": "cor024b",
+    "transport": "tls",
+    "method": "POST",
+    "path": "/v3/apps/cor024b:restart",
+    "status": 200,
+    "answer": {
+     "id": "d-8",
+     "kind": "app",
+     "revision": 6,
+     "action": "restarted"
+    },
+    "revision_before": 6,
+    "revision_after": 6,
+    "revision_on_other_transport": 6,
+    "revision_settled": 6,
+    "delta": 0,
+    "expected_delta": 0,
+    "effect": {
+     "state": "ready",
+     "generation": 2,
+     "desired_pods": 2,
+     "ready_pods": 2,
+     "stopped": false
+    },
+    "effect_ok": true,
+    "idempotency_key": "cor024-w10-cor024b-restart",
+    "ok": true
+   }
+  ],
+  "idempotency": [
+   {
+    "first": "sock",
+    "second": "tls",
+    "key": "cor024-idem-sock-first",
+    "scale": 3,
+    "first_call": {
+     "status": 200,
+     "revision": [
+      6,
+      7
+     ],
+     "answer": {
+      "id": "d-9",
+      "revision": 7,
+      "action": "updated"
+     }
+    },
+    "same_transport_again": {
+     "status": 200,
+     "revision": [
+      7,
+      7
+     ],
+     "body_identical": true,
+     "headers_equal_but_request_id": true
+    },
+    "other_transport": {
+     "status": 409,
+     "revision": [
+      7,
+      7
+     ],
+     "body": "{\"error\":{\"code\":\"conflict\",\"message\":\"Idempotency-Key was already used for a different request\",\"request_id\":\"req_d7b2a44233d247d0a3404fff07e16c44\"}}"
+    }
+   },
+   {
+    "first": "tls",
+    "second": "sock",
+    "key": "cor024-idem-tls-first",
+    "scale": 4,
+    "first_call": {
+     "status": 200,
+     "revision": [
+      7,
+      8
+     ],
+     "answer": {
+      "id": "d-10",
+      "revision": 8,
+      "action": "updated"
+     }
+    },
+    "same_transport_again": {
+     "status": 200,
+     "revision": [
+      8,
+      8
+     ],
+     "body_identical": true,
+     "headers_equal_but_request_id": true
+    },
+    "other_transport": {
+     "status": 409,
+     "revision": [
+      8,
+      8
+     ],
+     "body": "{\"error\":{\"code\":\"conflict\",\"message\":\"Idempotency-Key was already used for a different request\",\"request_id\":\"req_4a5b4a23bf364fe2a2acfe9a08444fba\"}}"
+    }
+   }
+  ],
+  "quiet_after_writes": {
+   "revision": 8,
+   "newest_event": 111,
+   "leader": "0000000000000001",
+   "apps": {
+    "api": {
+     "state": "ready",
+     "generation": 1,
+     "desired_pods": 1,
+     "ready_pods": 1,
+     "pending_pods": 0,
+     "stopped": false,
+     "revision": 1
+    },
+    "cor024": {
+     "state": "ready",
+     "generation": 2,
+     "desired_pods": 4,
+     "ready_pods": 4,
+     "pending_pods": 0,
+     "stopped": false,
+     "revision": 8
+    },
+    "cor024b": {
+     "state": "ready",
+     "generation": 2,
+     "desired_pods": 2,
+     "ready_pods": 2,
+     "pending_pods": 0,
+     "stopped": false,
+     "revision": 6
+    },
+    "web": {
+     "state": "ready",
+     "generation": 2,
+     "desired_pods": 2,
+     "ready_pods": 2,
+     "pending_pods": 0,
+     "stopped": false,
+     "revision": 2
+    },
+    "worker": {
+     "state": "ready",
+     "generation": 1,
+     "desired_pods": 1,
+     "ready_pods": 1,
+     "pending_pods": 0,
+     "stopped": false,
+     "revision": 1
+    }
+   }
+  }
+ },
+ "counts": {
+  "pairs": 333,
+  "equal": 320,
+  "groups": {
+   "read": [
+    62,
+    62
+   ],
+   "read-limit": [
+    59,
+    58
+   ],
+   "read-page": [
+    30,
+    30
+   ],
+   "read-documented-not-routed": [
+    10,
+    10
+   ],
+   "error:unknown id": [
+    22,
+    22
+   ],
+   "error:bad parameter": [
+    22,
+    22
+   ],
+   "error:unknown route": [
+    17,
+    17
+   ],
+   "error:wrong method": [
+    14,
+    14
+   ],
+   "error:head": [
+    2,
+    2
+   ],
+   "error:missing version header": [
+    4,
+    4
+   ],
+   "error:wrong version header": [
+    4,
+    4
+   ],
+   "error:bad body": [
+    6,
+    6
+   ],
+   "error:bad idempotency key": [
+    1,
+    1
+   ],
+   "error:bad if-match": [
+    1,
+    1
+   ],
+   "write-probe": [
+    34,
+    34
+   ],
+   "local-only": [
+    12,
+    0
+   ],
+   "after-writes": [
+    33,
+    33
+   ]
+  }
+ }
+}

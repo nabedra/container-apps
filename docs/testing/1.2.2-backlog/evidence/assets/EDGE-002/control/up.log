@@ -1,0 +1,4 @@
+commit f94db39699454c4d7ddc0abc04b9d3e5a218e70d; binary /home/dev/nca123/rel/mut-EDGE-002 sha256 6893c0303a3a9859ea14c191db57521e243947846426d16126075ffd9a08a59b; machines m1 m2; second machine role controller
+ 22:34:46 up  6:39,  1 user,  load average: 12.46, 17.33, 20.31
+Prepared nca-bl-edge002 at 172.31.237.29:5000; log /home/dev/nca123/live-nca-bl-edge002/fixture.log
+two machines active (m2 as controller);  22:35:19 up  6:40,  1 user,  load average: 10.55, 16.39, 19.89

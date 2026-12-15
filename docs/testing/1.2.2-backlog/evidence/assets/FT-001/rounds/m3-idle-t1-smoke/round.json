@@ -1,0 +1,158 @@
+{
+ "cli_after_kill": "{\"error\":{\"code\":\"unavailable\",\"message\":\"cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root?\",\"path\":null}}\n",
+ "cli_before_end": "{\"error\":{\"code\":\"unavailable\",\"message\":\"cannot reach the local daemon at /run/nca/nca.sock (No such file or directory (os error 2)); is it installed and running, and are you root?\",\"path\":null}}\n",
+ "control": false,
+ "dropin_show": "Restart=no\nRestartUSec=2s\nMainPID=48109\nActiveState=active\nDropInPaths=/run/systemd/system/nca.service.d/ft001-hold.conf\n",
+ "dry": false,
+ "end_activity_containers": "",
+ "end_images": [
+  "172.31.253.29:5000/live/ft001-pull:<none>",
+  "caddy:2.10.2",
+  "coredns/coredns:1.13.1",
+  "172.31.253.29:5000/live/busybox:stable"
+ ],
+ "events_before": 0,
+ "finished_at": 1797365183.0881975,
+ "has_proxy": false,
+ "healthy_after_s": 10.9,
+ "hold_ended_at": 1797365171.3754272,
+ "id": "m3-idle-t1-smoke",
+ "kind": "idle",
+ "landed": true,
+ "landed_facts": {
+  "container_events_in_previous_10s": 0,
+  "seconds_since_last_api_write": 14.1
+ },
+ "last_write_at": 1797365036.8169672,
+ "load_end": [
+  "9.15",
+  "9.68",
+  "12.05"
+ ],
+ "load_start": [
+  "12.47",
+  "10.00",
+  "12.53"
+ ],
+ "machine": "m3",
+ "method": "systemctl",
+ "pods_changed_vs_start": [
+  "web-m1:0:369",
+  "web-m1:0:51",
+  "web-m1:1:369",
+  "web-m1:1:51",
+  "web-m1:2:369",
+  "web-m1:2:51",
+  "web-m3:0:17880",
+  "web-m3:0:51",
+  "web-m3:1:17880",
+  "web-m3:1:51",
+  "web-m3:2:17880",
+  "web-m3:2:51"
+ ],
+ "pre": {
+  "api_ready_here": {
+   "db": 3,
+   "total": 6,
+   "web": 3
+  },
+  "at": 1797365039.7702096,
+  "containers": [
+   {
+    "alloc": "web-m3/main/0",
+    "id": "1af591c4f4cbf3198c726cca00bdbfff3aba34846b3830113a3cd1615d99cc05",
+    "ip": "100.64.2.52",
+    "name": "/nca-web-m3-main-0-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T20:03:52.410105365Z"
+   },
+   {
+    "alloc": "web-m3/main/2",
+    "id": "20e4393b228af529de7564dceb4990bbff82dbf963210f7be6805c4a47c35215",
+    "ip": "100.64.2.54",
+    "name": "/nca-web-m3-main-2-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T20:03:51.337745326Z"
+   },
+   {
+    "alloc": "web-m3/main/1",
+    "id": "5bbe402ea5b467e75f70396ac23dd2002dc67c21d458f72612a6ae560cad3783",
+    "ip": "100.64.2.53",
+    "name": "/nca-web-m3-main-1-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T20:03:51.363872027Z"
+   },
+   {
+    "alloc": "db-m3/main/2",
+    "id": "7197a2c80b2128e8eae5d33d83221bd81a955e9bdeffcad48471c5a1899db809",
+    "ip": "100.64.2.4",
+    "name": "/nca-db-m3-main-2-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:50:08.306501397Z"
+   },
+   {
+    "alloc": "db-m3/main/1",
+    "id": "96412eeff33499020cba5083283c82589aad62cc467a424d3175785ac3a5839b",
+    "ip": "100.64.2.3",
+    "name": "/nca-db-m3-main-1-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:50:07.033181796Z"
+   },
+   {
+    "alloc": "db-m3/main/0",
+    "id": "77ecfb61daeef9bef55ed3ce0bfbb91041fdad285034f74694d63b55586805f2",
+    "ip": "100.64.2.2",
+    "name": "/nca-db-m3-main-0-g1",
+    "op": "instance",
+    "restart_count": 0,
+    "started_at": "2026-12-15T19:50:06.070762447Z"
+   }
+  ],
+  "docker_watched_running": [
+   "db-m3/main/0",
+   "db-m3/main/1",
+   "db-m3/main/2",
+   "web-m3/main/0",
+   "web-m3/main/1",
+   "web-m3/main/2"
+  ],
+  "docker_watched_running_count": 6
+ },
+ "procs_at_end": "",
+ "ready_wait_s": 0.4,
+ "restore_start": 1797365171.5419774,
+ "smoke": true,
+ "start_out": "MainPID=56921\nActiveState=active\n",
+ "started_at": 1797365039.3385406,
+ "t_end": 1797365170.8988137,
+ "t_kill": 1797365050.8988137,
+ "targets": [
+  "http://100.64.2.52:8080/",
+  "http://100.64.2.54:8080/",
+  "http://100.64.2.53:8080/",
+  "http://100.64.2.4:8080/marker",
+  "http://100.64.2.3:8080/marker",
+  "http://100.64.2.2:8080/marker"
+ ],
+ "trigger": {
+  "ev": [],
+  "kill": {
+   "dry": false,
+   "method": "systemctl",
+   "pid": "48109",
+   "t_after": 1797365050.909739,
+   "t_before": 1797365050.8988137
+  },
+  "ready": 1797365050.8978236,
+  "snap_at": 1797365050.9113123,
+  "timeout": false,
+  "trigger": null
+ },
+ "try": 1,
+ "unit_at_end": "MainPID=0\nResult=signal\nNRestarts=0\nActiveState=failed\nSubState=failed\n"
+}

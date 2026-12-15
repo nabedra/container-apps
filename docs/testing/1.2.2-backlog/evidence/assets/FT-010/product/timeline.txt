@@ -1,0 +1,24 @@
+== ft010: first sample with a pod at 20:18:12.385000
+  pod  t+    0.0s  state=failed    ready=False message=pull failed: docker: 404 manifest for 172.31.240.29:5000/live/ft010@sha256:70a21345b7e73254a5cbf818deab494d52e
+  pod  t+  318.2s  state=ready     ready=True  message=
+  dep  t+    4.0s  deployment=rolling_out app=rolling_out ready_pods=0 message=pod ft010:0:50: pull failed: docker: 404 manifest for 172.31.240.29:5000/live/ft010@sha256:70a21345b
+  dep  t+  320.2s  deployment=ready       app=ready ready_pods=1 message=
+== ft010x: first sample with a pod at 20:23:37.624000
+  pod  t+    0.0s  state=starting  ready=False message=
+  pod  t+    6.0s  state=failed    ready=False message=container exited with code 1
+  pod  t+    7.0s  state=failed    ready=False message=container exited with code 1 (2 exits)
+  pod  t+   10.0s  state=failed    ready=False message=container exited with code 1 (3 exits)
+  pod  t+   15.0s  state=failed    ready=False message=container exited with code 1 (4 exits)
+  pod  t+   21.0s  state=failed    ready=False message=container exited with code 1 (5 exits)
+  pod  t+   30.0s  state=failed    ready=False message=container exited with code 1 (6 exits)
+  pod  t+   47.1s  state=failed    ready=False message=container exited with code 1 (7 exits)
+  pod  t+   66.1s  state=failed    ready=False message=container exited with code 1 (8 exits)
+  pod  t+   93.3s  state=failed    ready=False message=container exited with code 1 (9 exits)
+  pod  t+  113.3s  state=failed    ready=False message=container exited with code 1 (10 exits)
+  pod  t+  134.3s  state=failed    ready=False message=container exited with code 1 (11 exits)
+  pod  t+  154.4s  state=failed    ready=False message=container exited with code 1 (12 exits)
+  pod  t+  171.4s  state=ready     ready=True  message=
+  dep  t+    0.0s  deployment=rolling_out app=rolling_out ready_pods=0 message=
+  dep  t+   10.0s  deployment=rolling_out app=rolling_out ready_pods=0 message=pod ft010x:0:74: container exited with code 1 (3 exits)
+  dep  t+   15.0s  deployment=failed      app=failed ready_pods=0 message=pod ft010x:0:74 is crash-looping: container exited with code 1 (3 exits)
+  dep  t+  174.4s  deployment=failed      app=failed ready_pods=1 message=pod ft010x:0:74 is crash-looping: container exited with code 1 (3 exits)

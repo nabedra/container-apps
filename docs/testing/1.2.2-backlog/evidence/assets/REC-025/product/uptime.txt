@@ -1,0 +1,2 @@
+uptime at start:  22:18:52 up  6:23,  1 user,  load average: 37.79, 26.35, 23.02
+uptime at end:  22:30:06 up  6:35,  1 user,  load average: 19.64, 20.63, 22.01
