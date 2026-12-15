@@ -1,0 +1,9 @@
+1813 calls; Counter({'TransportError': 1736, 'returned': 76, 'CursorExpiredError': 1}); failing 3
+ClusterStatus.revision = "7" -> TransportError
+AppStatus.revision = "7" -> TransportError
+JobRun.revision = "7" -> TransportError
+Revision.id = "7" -> TransportError
+DeploymentStatus.revision = "7" -> TransportError
+DeploymentStatus.apps.0.revision = "7" -> TransportError
+Deployment.revision = "7" -> TransportError
+Event.id = "7" -> TransportError

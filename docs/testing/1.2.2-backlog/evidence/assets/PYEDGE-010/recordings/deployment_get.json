@@ -1,0 +1,1 @@
+{"deployment_id":"d-16","revision":10,"state":"pending","apps":[{"app_id":"worker","max_runtime":21600000,"started_at":1797356299630,"expires_at":1797377899630,"reason":null,"revision":1,"generation":7,"desired_pods":1,"ready_pods":1,"running_pods":1,"pending_pods":0,"stopped":false,"state":"pending","message":null}],"message":null}

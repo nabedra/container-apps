@@ -42,4 +42,4 @@ PARTIAL_PASS. No byte of valid UTF-8 is lost, duplicated or reordered, a 16 KiB 
 - Invalid bytes are not passed through. Docker's `json-file` driver replaces them before the daemon reads the log, and the API's JSON strings could not carry them.
 - Pieces are 64 KiB, not 16 KiB. This is kept: a smaller piece would split log lines of 16 to 64 KiB that arrive whole today, and the record could not pass either way.
 
-One defect was found: a line whose length is an exact multiple of 64 KiB is followed by an empty line the container never wrote. It is fixed in a separate pull request.
+One defect was found: a line whose length is an exact multiple of 64 KiB is followed by an empty line the container never wrote. It was fixed after this run, in #167. A temporary unit test of the line assembler showed the change; this check was not rerun, because the verdict does not depend on it.

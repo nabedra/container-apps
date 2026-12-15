@@ -1,0 +1,10 @@
+--- a/daemon/src/docker.rs
++++ b/daemon/src/docker.rs
+@@ -1245,6 +1245,7 @@
+         let host_network = network == "host";
+         let mut host = json!({
+             "RestartPolicy": {"Name": "no"},
++            "LogConfig": {"Type": "json-file", "Config": {"max-size": "10m", "max-file": "5"}},
+             "NetworkMode": network,
+             "Binds": binds,
+             "Tmpfs": tmpfs,
