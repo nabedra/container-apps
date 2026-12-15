@@ -109,6 +109,9 @@ def main():
         print("INFO " + json.dumps({"stop": stops}))
     if a.setup:
         rows = lines(a.setup)
+        # containers the sampler itself starts for its `docker run` probe carry no nca label and are not nca's
+        others = [r["name"] for r in rows if "nca.op" not in r["labels"]]
+        rows = [r for r in rows if "nca.op" in r["labels"]]
         bad = [r for r in rows if r["PidsLimit"] != 4096 or r["cgroup_pids_max"] != "4096"]
         kinds = {}
         for r in rows:
@@ -119,11 +122,11 @@ def main():
         want = {"instance", "job:manual", "job:event", "proxy", "proxy-dns"}
         check("every container nca created, on every machine, shows PidsLimit 4096 and cgroup pids.max 4096",
               len(rows) > 0 and not bad and want <= set(kinds),
-              containers=len(rows), by_kind={k: len(v) for k, v in sorted(kinds.items())}, missing_kinds=sorted(want - set(kinds)),
+              containers=len(rows), not_created_by_nca=others, by_kind={k: len(v) for k, v in sorted(kinds.items())}, missing_kinds=sorted(want - set(kinds)),
               not_4096=[(r["machine"], r["name"], r["PidsLimit"], r["cgroup_pids_max"]) for r in bad])
     # the host's own stalls and the election lines
     ticks = by("tick")
-    if ticks:
+    if len(ticks) > 1:
         gaps = [r["gap"] for r in ticks[1:]]
         io = [r.get("io_some_avg10", 0) for r in ticks]
         cpu = [r.get("cpu_some_avg10", 0) for r in ticks]

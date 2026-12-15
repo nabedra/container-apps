@@ -1,0 +1,5 @@
+nca-web-b-main-0-g2 Up 14 seconds
+nca-web-a-main-0-g2 Up 14 seconds
+nca-grow-main-0-g2 Up 14 seconds
+nca-caddy Up 7 minutes
+nca-caddy-dns Up 7 minutes

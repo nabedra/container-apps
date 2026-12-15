@@ -1,12 +1,12 @@
 {
-  "app_count": 4,
-  "id": "784ff234-f5ce-433b-abad-f6d7917125e0",
-  "leader_id": "0000000000000004",
+  "app_count": 5,
+  "id": "473ea651-fd05-4565-9235-0d76b724d48f",
+  "leader_id": "0000000000000001",
   "machine_count": 4,
   "name": "nca-bl-sec012",
-  "pod_count": 5,
+  "pod_count": 6,
   "quorum_available": true,
-  "revision": 24,
+  "revision": 8,
   "voter_ids": [
     "0000000000000001",
     "0000000000000002",

@@ -2,7 +2,7 @@
   "items": [
     {
       "app_id": null,
-      "cluster_id": "31639fb7-1376-45bc-bdb5-8c7c1405aa4f",
+      "cluster_id": "d43bc900-6c00-4598-96e7-6e269d8ab1fe",
       "cursor": 1,
       "data": {
         "address": "172.31.242.11:7400",
@@ -19,24 +19,24 @@
       },
       "id": 1,
       "machine_id": "0000000000000001",
-      "timestamp": 1797358555708,
+      "timestamp": 1797362079408,
       "type": "machine.joined"
     },
     {
       "app_id": null,
-      "cluster_id": "31639fb7-1376-45bc-bdb5-8c7c1405aa4f",
+      "cluster_id": "d43bc900-6c00-4598-96e7-6e269d8ab1fe",
       "cursor": 2,
       "data": {
         "machine_id": "0000000000000001"
       },
       "id": 2,
       "machine_id": "0000000000000001",
-      "timestamp": 1797358555708,
+      "timestamp": 1797362079408,
       "type": "machine.ready"
     },
     {
       "app_id": null,
-      "cluster_id": "31639fb7-1376-45bc-bdb5-8c7c1405aa4f",
+      "cluster_id": "d43bc900-6c00-4598-96e7-6e269d8ab1fe",
       "cursor": 3,
       "data": {
         "address": "172.31.242.12:7400",
@@ -53,24 +53,24 @@
       },
       "id": 3,
       "machine_id": "0000000000000002",
-      "timestamp": 1797358575950,
+      "timestamp": 1797362134972,
       "type": "machine.joined"
     },
     {
       "app_id": null,
-      "cluster_id": "31639fb7-1376-45bc-bdb5-8c7c1405aa4f",
+      "cluster_id": "d43bc900-6c00-4598-96e7-6e269d8ab1fe",
       "cursor": 4,
       "data": {
         "machine_id": "0000000000000002"
       },
       "id": 4,
       "machine_id": "0000000000000002",
-      "timestamp": 1797358575950,
+      "timestamp": 1797362134972,
       "type": "machine.ready"
     },
     {
       "app_id": null,
-      "cluster_id": "31639fb7-1376-45bc-bdb5-8c7c1405aa4f",
+      "cluster_id": "d43bc900-6c00-4598-96e7-6e269d8ab1fe",
       "cursor": 5,
       "data": {
         "address": "172.31.242.13:7400",
@@ -85,24 +85,24 @@
       },
       "id": 5,
       "machine_id": "0000000000000003",
-      "timestamp": 1797358579626,
+      "timestamp": 1797362140835,
       "type": "machine.joined"
     },
     {
       "app_id": null,
-      "cluster_id": "31639fb7-1376-45bc-bdb5-8c7c1405aa4f",
+      "cluster_id": "d43bc900-6c00-4598-96e7-6e269d8ab1fe",
       "cursor": 6,
       "data": {
         "machine_id": "0000000000000003"
       },
       "id": 6,
       "machine_id": "0000000000000003",
-      "timestamp": 1797358579626,
+      "timestamp": 1797362140835,
       "type": "machine.ready"
     },
     {
       "app_id": null,
-      "cluster_id": "31639fb7-1376-45bc-bdb5-8c7c1405aa4f",
+      "cluster_id": "d43bc900-6c00-4598-96e7-6e269d8ab1fe",
       "cursor": 7,
       "data": {
         "address": "172.31.242.14:7400",
@@ -117,39 +117,20 @@
       },
       "id": 7,
       "machine_id": "0000000000000004",
-      "timestamp": 1797358583087,
+      "timestamp": 1797362143385,
       "type": "machine.joined"
     },
     {
       "app_id": null,
-      "cluster_id": "31639fb7-1376-45bc-bdb5-8c7c1405aa4f",
+      "cluster_id": "d43bc900-6c00-4598-96e7-6e269d8ab1fe",
       "cursor": 8,
       "data": {
         "machine_id": "0000000000000004"
       },
       "id": 8,
       "machine_id": "0000000000000004",
-      "timestamp": 1797358583087,
+      "timestamp": 1797362143385,
       "type": "machine.ready"
-    },
-    {
-      "app_id": null,
-      "cluster_id": "31639fb7-1376-45bc-bdb5-8c7c1405aa4f",
-      "cursor": 43,
-      "data": {
-        "idle_since": "2026-12-15T18:16:19Z",
-        "instance_id": null,
-        "instance_type": null,
-        "labels": {},
-        "machine_id": "0000000000000003",
-        "machines": 1,
-        "pods": 0,
-        "zone": null
-      },
-      "id": 43,
-      "machine_id": "0000000000000003",
-      "timestamp": 1797358881224,
-      "type": "machine.idle"
     }
   ],
   "next_page_token": null
