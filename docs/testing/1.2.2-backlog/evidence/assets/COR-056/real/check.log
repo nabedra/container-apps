@@ -1,0 +1,30 @@
+    0.0 start real cases=1,2,3; 19:32:36 up  3:37,  1 user,  load average: 7.84, 7.66, 9.75
+    2.5 deployed (commit returned)
+   12.7 hearly: nca-hearly-main-0-g1 on m1, container started 2026-12-15T18:32:48.652484798Z
+   12.7 hdelay: nca-hdelay-main-0-g1 on m1, container started 2026-12-15T18:32:48.663526728Z
+   12.7 hnever: nca-hnever-main-0-g1 on m1, container started 2026-12-15T18:32:48.700425063Z
+   12.9 load 8.37 7.77 9.77; hearly 1 s, hdelay 1 s, hnever 1 s
+   23.2 hearly: live=500 flag set, sent 10.01 s, answered 11.49 s after container start (HTTP 200)
+   51.0 hearly: container started again 36.3 s after its first start
+   76.7 load 5.97 7.18 9.42; hearly 65 s restarted, hdelay 65 s, hnever 65 s
+  140.7 load 8.15 7.49 9.37; hearly 129 s restarted, hdelay 129 s, hnever 129 s
+  204.4 load 8.46 7.64 9.29; hearly 193 s restarted, hdelay 193 s, hnever 193 s
+  268.7 load 11.37 8.60 9.51; hearly 257 s restarted, hdelay 257 s, hnever 257 s
+  332.6 load 10.07 8.76 9.51; hearly 321 s restarted, hdelay 321 s, hnever 321 s
+  345.4 hnever: container started again 332.7 s after its first start
+  392.7 load 10.66 9.22 9.62; hearly 381 s restarted, hdelay 381 s, hnever 381 s restarted
+  452.8 load 16.00 10.63 10.06; hearly 441 s restarted, hdelay 441 s, hnever 441 s restarted
+  513.2 load 15.79 11.55 10.41; hearly 501 s restarted, hdelay 501 s, hnever 501 s restarted
+  526.6 watch over; 19:41:23 up  3:46,  1 user,  load average: 14.83, 11.54, 10.43
+CHECK {"check": "case1 no restart in the first 100 s", "container_samples": 24, "distinct_StartedAt": 1, "first_restart_s": null, "ok": true, "process_start_lines": [3.78], "signals_or_starts_before_100s": []}
+CHECK {"check": "case1 ready within 60 s", "first_200_probe_s": 45.67, "ok": true, "ready_at_s": 45.82}
+CHECK {"answered_ok_before_40s": [], "check": "case1 every probe before the 40 s delay failed", "first_200_s": 45.67, "live_probes_before_40s": 0, "ok": true, "ready_probes_before_40s": 18}
+CHECK {"check": "case2 watched at least 8 minutes", "ok": true, "restarts_seen": 1, "watched_s": 514.2}
+CHECK {"check": "case2 no restart before 120 s", "first_sigterm_s": 332.07, "ok": true}
+CHECK {"all_sigterm_s": [332.07], "check": "case2 one restart between 120 s and 180 s", "first_sigterm_s": 332.07, "new_container_start_s": [332.75], "ok": false}
+CHECK {"check": "case2 no restart in the new container's first 100 s", "new_start_s": 332.75, "ok": true, "second_after_new_start_s": null, "second_sigterm_s": null, "watched_after_new_start_s": 181.5}
+CHECK {"check": "case3 ready within a few seconds", "ok": true, "ready_at_s": 5.81}
+CHECK {"check": "case3 live answers 500 from second 10, ready stays 200", "first_live_500_s": 15.63, "flag_sent_s": 10.01, "ok": true, "ready_probes_not_200_before_restart": []}
+CHECK {"all_sigterm_s": [35.65], "check": "case3 not restarted inside the first 2 minutes", "first_sigterm_s": 35.65, "new_container_start_s": [36.28], "ok": false}
+  532.1 done
+RESULT real: failed: case2 one restart between 120 s and 180 s; case3 not restarted inside the first 2 minutes

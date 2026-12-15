@@ -1,0 +1,41 @@
+1797359340.259 listening on 8080
+1797359593.536 ws#78 opened (Host ws-http.cor084.test, Sec-WebSocket-Version 13)
+1797359593.538 ws#79 opened (Host ws-http.cor084.test, Sec-WebSocket-Version 13)
+1797359593.547 ws#78 echoed 1 messages
+1797359593.548 ws#79 echoed 1 messages
+1797359593.568 ws#78 echoed 250 messages
+1797359593.648 ws#79 echoed 250 messages
+1797359593.741 ws#78 echoed 500 messages
+1797359593.841 ws#79 echoed 500 messages
+1797359593.843 ws#78 echoed 750 messages
+1797359593.949 ws#78 echoed 1000 messages
+1797359593.951 ws#79 echoed 750 messages
+1797359594.053 ws#79 echoed 1000 messages
+1797359622.593 ws#97 opened (Host ws-int.cor084.test, Sec-WebSocket-Version 13)
+1797359622.595 ws#98 opened (Host ws-int.cor084.test, Sec-WebSocket-Version 13)
+1797359622.601 ws#97 echoed 1 messages
+1797359622.603 ws#98 echoed 1 messages
+1797359622.647 ws#97 echoed 250 messages
+1797359622.661 ws#98 echoed 250 messages
+1797359622.748 ws#97 echoed 500 messages
+1797359622.855 ws#97 echoed 750 messages
+1797359622.859 ws#98 echoed 500 messages
+1797359622.956 ws#97 echoed 1000 messages
+1797359623.042 ws#98 echoed 750 messages
+1797359623.148 ws#98 echoed 1000 messages
+1797359652.960 stream#80 done, 60 writes in 59.00 s
+1797359652.960 stream#81 done, 60 writes in 59.00 s
+1797359653.062 stream#82 done, 60 writes in 59.00 s
+1797359653.062 stream#83 done, 60 writes in 59.00 s
+1797359682.044 stream#99 done, 60 writes in 59.00 s
+1797359682.044 stream#100 done, 60 writes in 59.00 s
+1797359682.157 stream#101 done, 60 writes in 59.00 s
+1797359682.158 stream#102 done, 60 writes in 59.00 s
+1797359893.950 ws#78 echoed 1001 messages
+1797359893.951 ws#78 close frame received and answered; 1001 messages echoed, 1474005 bytes
+1797359894.055 ws#79 echoed 1001 messages
+1797359894.057 ws#79 close frame received and answered; 1001 messages echoed, 1474005 bytes
+1797359922.958 ws#97 echoed 1001 messages
+1797359922.959 ws#97 close frame received and answered; 1001 messages echoed, 1474005 bytes
+1797359923.150 ws#98 echoed 1001 messages
+1797359923.151 ws#98 close frame received and answered; 1001 messages echoed, 1474005 bytes
