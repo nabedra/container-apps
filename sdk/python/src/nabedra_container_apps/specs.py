@@ -1228,8 +1228,6 @@ def _contents(value: object, field: str) -> Mapping[str, str | Secret]:
                 total += length
             except UnicodeError:
                 raise invalid(at, "must be UTF-8") from None
-            if field == "env" and len(name) + length + 2 > 128 * 1024:
-                raise invalid(at, "environment entry exceeds 128 KiB")
             if field == "files" and total > 2**20:
                 raise invalid(at, "combined file content exceeds 1 MiB")
         elif not isinstance(item, Secret):
