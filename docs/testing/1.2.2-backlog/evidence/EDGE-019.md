@@ -78,3 +78,9 @@ The product run's own `check.log` shows the check "no container of infra in any 
     # then the same with NCA_BIN=~/nca123/rel/mut-EDGE-019 after `up.sh --clean`
 
 Expected on the product: the check "RECORD: the removal while the run is going is accepted" fails (refused), `second route` passes, and after the fix every other required check passes except "jobs.runs.list lists nothing of the old infra" (1.2 keeps history). Raw data: `assets/EDGE-019/product/` and `assets/EDGE-019/mutant/`: `check.log`, `results.json`, `reanalysis.json`, `uptime.txt`, `up.log`, `binary.sha256`, `raw/m<n>-ps.log.gz` (every sample of `docker ps -a`) and `raw/m<n>-events.log.gz` (docker events).
+
+## Verdict
+
+PASS under the 1.2 rule for jobs, which replaces the first half of the record: a job with a pending or running run is not removed (`409 conflict`, nothing changed), the run is cancelled first, and finished runs stay in the history (see Readings settled later). On that route the rest holds. The running container was stopped with the normal 30 s grace and was gone 0.7 s before the removal was accepted, no container of the id existed on any of 6 machines from then on, none was created in the next 3 minutes although a machine joined 10.2 s after the removal, the ordinary app kept its containers, and a job created again under the same id had no pod of the old one and ran for a fresh event. The control that accepts the removal and leaves the run going still has its container 295 s later.
+
+Not observed: an event committed before the removal whose run is still pending at that time, because 1.2 refuses the removal then. The refusal was in no user document; a sentence is added to `docs/api/v3.md` with this record.
