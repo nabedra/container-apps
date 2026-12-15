@@ -1,0 +1,27 @@
+commit 3dd5ec72685bfa4946321fa4be359bcb1cf08f18 (check.py edited, uncommitted at run time)  python Python 3.14.4
+sdk 1.2.2 from /home/dev/nca123/t4/sdk/python/src/nabedra_container_apps tree sha256 179808de8d7f53f39511820af2a11cc0c253199672596d842a0525f6b264be96; python 3.14.4
+== HIERARCHY ==
+exported by errors.__all__: 12 classes: ContainerAppsError, ValidationError, AuthenticationError, ForbiddenError, NotFoundError, ConflictError, UnavailableError, TransportError, UnknownOutcomeError, WaitTimeoutError, DeploymentError, CursorExpiredError
+the same names exported by the package: True
+  mro ContainerAppsError     ContainerAppsError > Exception > BaseException > object  ok
+  mro ValidationError        ValidationError > ContainerAppsError > Exception > BaseException > object  ok
+  mro AuthenticationError    AuthenticationError > ContainerAppsError > Exception > BaseException > object  ok
+  mro ForbiddenError         ForbiddenError > ContainerAppsError > Exception > BaseException > object  ok
+  mro NotFoundError          NotFoundError > ContainerAppsError > Exception > BaseException > object  ok
+  mro ConflictError          ConflictError > ContainerAppsError > Exception > BaseException > object  ok
+  mro UnavailableError       UnavailableError > ContainerAppsError > Exception > BaseException > object  ok
+  mro TransportError         TransportError > ContainerAppsError > Exception > BaseException > object  ok
+  mro UnknownOutcomeError    UnknownOutcomeError > ContainerAppsError > Exception > BaseException > object  ok
+  mro WaitTimeoutError       WaitTimeoutError > ContainerAppsError > TimeoutError > OSError > Exception > BaseException > object  ok
+  mro DeploymentError        DeploymentError > ContainerAppsError > Exception > BaseException > object  ok
+  mro CursorExpiredError     CursorExpiredError > ContainerAppsError > Exception > BaseException > object  ok
+WaitTimeoutError.__bases__ = ('ContainerAppsError', 'TimeoutError') (1.2.0 rule: exactly ContainerAppsError and builtins.TimeoutError)
+the 1.1 sentence 'the SDK TimeoutError is neither the builtin TimeoutError nor an OSError' is superseded for WaitTimeoutError by the 1.2.0 specification (plans/1.2.0/cluster.md:123)
+ordered pairs of distinct subclasses where one derives from the other: 0 of 110  []
+issubclass(WaitTimeoutError, builtins.TimeoutError) = True (1.2.0 rule: True, through TimeoutError)
+issubclass(WaitTimeoutError, OSError) = True (1.2.0 rule: True, through TimeoutError)
+an instance of WaitTimeoutError is caught by `except builtins.TimeoutError`
+base carries code='c' message='m'; DeploymentError state/deployment_id/targets: True
+section HIERARCHY: PASS
+summary: HIERARCHY PASS
+exit code 0

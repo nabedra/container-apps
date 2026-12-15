@@ -1,0 +1,4 @@
+CONTROL_PLANTED {"all_three_found": true, "found": {"plant-b64.sec024": 1, "plant-bin.sec024": 1, "plant-raw.sec024": 1}, "hits_after_planting": 3, "hits_before": 0, "machine": "m3"}
+CONTROL_REMOVED {"hits_after_removal": 0, "machine": "m3"}
+CONTROL_WRONG_VALUE {"other_secret_value_matches": false, "right_value_matches": true, "value_without_newline_matches": false, "wrong_value_matches": false}
+CONTROL_RANDOM_PATTERNS {"files_scanned": 4000, "hits": 0, "machine": "m1"}

@@ -1,0 +1,3 @@
+CHECK {"check": "quiet run succeeded", "exit_code": 0, "ok": true, "run_id": "r-975ae1dce5e508ff", "state": "succeeded"}
+CHECK {"check": "quiet run printed sha256 of printenv DB_PASS and DB_PAD", "expected_first_12": ["35cdabf75270", "533bbfa932ce"], "got_first_12": ["35cdabf75270", "533bbfa932ce"], "ok": true}
+RESULT all checks held

@@ -1,0 +1,21 @@
+mistakes.py:15: error: Missing named argument "image" for "App"  [call-arg]
+mistakes.py:15: note: "App" defined in "nabedra_container_apps.specs"
+mistakes.py:15: error: Argument 1 to "App" has incompatible type "int"; expected "str"  [arg-type]
+mistakes.py:16: error: Argument "scale" to "App" has incompatible type "str"; expected "int | Autoscale"  [arg-type]
+mistakes.py:17: error: Argument "image" to "App" has incompatible type "None"; expected "str | PrivateImage"  [arg-type]
+mistakes.py:18: error: Too many positional arguments for "Autoscale"  [call-arg]
+mistakes.py:18: note: "Autoscale" defined in "nabedra_container_apps.specs"
+mistakes.py:19: error: No overload variant of "deploy" of "Cluster" matches argument type "str"  [call-overload]
+mistakes.py:19: note: Possible overload variants:
+mistakes.py:19: note:     def deploy(self, Preview, /) -> Deployment
+mistakes.py:19: note:     def deploy(self, *resources: App | Job | Webhook | PriceSheet | MachineScale, refresh_images: bool = ..., dry_run: Literal[False] = ..., adopt: Sequence[str] | None = ...) -> Deployment
+mistakes.py:19: note:     def deploy(self, *resources: App | Job | Webhook | PriceSheet | MachineScale, refresh_images: bool = ..., dry_run: Literal[True], adopt: Sequence[str] | None = ...) -> Preview
+mistakes.py:19: note:     def deploy(self, *resources: App | Job | Webhook | PriceSheet | MachineScale, refresh_images: bool = ..., dry_run: bool, adopt: Sequence[str] | None = ...) -> Deployment | Preview
+mistakes.py:20: error: Too many positional arguments for "remove" of "AppCollection"  [call-arg]
+mistakes.py:20: note: "remove" defined in "nabedra_container_apps._apps"
+mistakes.py:21: error: Too many positional arguments for "Cluster"  [call-arg]
+mistakes.py:21: note: "Cluster" defined in "nabedra_container_apps.cluster"
+mistakes.py:22: error: Incompatible types in assignment (expression has type "list[Job]", variable has type "list[App]")  [assignment]
+mistakes.py:23: error: Argument 1 to "get" of "AppCollection" has incompatible type "int"; expected "str"  [arg-type]
+mistakes.py:24: error: Unsupported operand types for + ("Decimal" and "float")  [operator]
+Found 11 errors in 1 file (checked 1 source file)

@@ -33,7 +33,9 @@ returning one:
   ok(body=None, status=200, headers=None)        JSON body (dict/list), or bytes sent verbatim
   error(status, code, message=None, request_id=None, headers=None)   {"error": {code, message, request_id}}
   raw(data, close=False)                         exactly these bytes, nothing added (close: then hang up)
-  cut(answer, at)                                the first ``at`` bytes of ``answer`` as sent, then hang up with no TLS close
+  cut(answer, at, how="fin")                     the first ``at`` bytes of ``answer`` as sent, then hang up. ``how``: "fin" (default:
+                                                 TCP FIN, no TLS close_notify), "reset" (TCP RST, SO_LINGER 0) or "tls" (TLS
+                                                 close_notify, then FIN: an early, clean-looking TLS close)
   stall(seconds, then=None, after=0)             send ``after`` bytes of ``then``, wait, send the rest (``then`` None: wait, then hang up)
   stream(lines, gap=0.0, end=True, hold=0.0)     200 chunked newline-delimited JSON; ``gap`` seconds between lines;
                                                  end=False leaves the body open for ``hold`` seconds, then hangs up
@@ -59,6 +61,7 @@ import shutil
 import socket
 import socketserver
 import ssl
+import struct
 import subprocess
 import sys
 import tempfile
@@ -108,6 +111,7 @@ class Reply:
     seconds: float = 0.0
     lines: tuple = ()
     close: bool = False
+    how: str = "fin"
 
 
 def ok(body=None, status=200, headers=None):
@@ -123,8 +127,10 @@ def raw(data: bytes, close=False):
     return Reply("raw", data=data, close=close)
 
 
-def cut(answer: Reply, at: int):
-    return Reply("cut", inner=answer, at=at)
+def cut(answer: Reply, at: int, how: str = "fin"):
+    if how not in ("fin", "reset", "tls"):
+        raise ValueError(f"unknown way to hang up: {how}")
+    return Reply("cut", inner=answer, at=at, how=how)
 
 
 def stall(seconds: float, then: Reply | None = None, after: int = 0):
@@ -276,6 +282,7 @@ class Endpoint:
             conn = self._conns
             self._socks.add(sock)
         self._tl.sni = None
+        self._tl.how = "fin"
         sock.settimeout(10)
         served = 0
         tls = None
@@ -304,7 +311,16 @@ class Endpoint:
         finally:
             with self._lock:
                 self._socks.discard(sock)
-            (tls or sock).close()  # no TLS close_notify: an abrupt hang-up
+            how = getattr(self._tl, "how", "fin")
+            end = tls or sock
+            with contextlib.suppress(OSError, ValueError):
+                if how == "reset":
+                    time.sleep(0.05)  # let the client read what was sent before the RST reaches it
+                    end.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+                elif how == "tls" and tls is not None:
+                    tls.settimeout(2)
+                    tls.unwrap()  # sends close_notify
+            end.close()  # "fin": no TLS close_notify, an abrupt hang-up
 
     def _read(self, tls, conn, sni):
         buf = b""
@@ -386,6 +402,7 @@ class Endpoint:
             return True
         if reply.kind == "cut":
             tls.sendall(self._wire(reply)[:reply.at])
+            self._tl.how = reply.how
             return True
         if reply.kind == "stall":
             wire = self._wire(reply)
@@ -415,6 +432,26 @@ def _exchange(ep, request: bytes, limit=1 << 16, timeout=5.0) -> bytes:
     return out
 
 
+def _end_of(ep, request: bytes, want: int, timeout=5.0) -> str:
+    """Reads ``want`` bytes of an answer, then reports how the connection ended."""
+    ctx = ssl.create_default_context(cadata=ep.ca_pem)
+    with socket.create_connection(("127.0.0.1", ep.port), timeout=timeout) as plain:
+        with ctx.wrap_socket(plain, server_hostname="localhost", suppress_ragged_eofs=False) as tls:
+            tls.sendall(request)
+            got = b""
+            try:
+                while True:
+                    chunk = tls.recv(4096)
+                    if not chunk:
+                        assert len(got) == want, (len(got), want)
+                        return "clean EOF"
+                    got += chunk
+            except ssl.SSLEOFError:
+                return "SSLEOFError"
+            except ConnectionResetError:
+                return "ConnectionResetError"
+
+
 def _selfcheck():
     nca = use_sdk()
     get = lambda path: f"GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n".encode()
@@ -441,6 +478,9 @@ def _selfcheck():
         ep.on("GET", "/cut", cut(ok({"a": 1}), 20))
         full = ok({"a": 1})
         assert _exchange(ep, get("/cut")) == ep._wire(full)[:20]
+        for how, ended in (("fin", "SSLEOFError"), ("reset", "ConnectionResetError"), ("tls", "clean EOF")):
+            ep.on("GET", "/cut-" + how, cut(ok({"a": 1}), 20, how=how))
+            assert _end_of(ep, get("/cut-" + how), 20) == ended, how
         ep.on("GET", "/stall", stall(0.3, ok({"a": 1})))
         t0 = time.monotonic()
         assert b"200 OK" in _exchange(ep, get("/stall")) and time.monotonic() - t0 >= 0.3

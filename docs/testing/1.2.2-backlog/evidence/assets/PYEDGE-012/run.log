@@ -1,0 +1,27 @@
+commit 775eee57e72cb8657f02b771894eb89f690a89c2  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)   18:01:19 up  2:06,  1 user,  load average: 2.80, 1.49, 0.75
+== check on the SDK of this clone ==
+sdk 1.2.2 from /home/dev/nca123/t3/sdk/python/src/nabedra_container_apps tree sha256 c4bcf0665fd072e324b2c7270a4f93d30322e8dab09fc3161a454f05bf906f4e
+script: 100 events, cursors 7001..7100, 20 of unknown types ['machine.hibernated', 'x.y', 200, 'app.überlastet.日本語', 'app.empty_data'], type lengths of the unknown: [18, 3, 200, 18, 14]
+sync plain     yielded 100 (unknown 20) cursor after 7100 asked [7000, 7100] next-step stop in 1.10 s
+sync cut50     yielded 100 (unknown 20) cursor after 7100 asked [7000, 7050, 7100] next-step stop in 1.35 s
+sync blank     yielded 100 (unknown 20) cursor after 7100 asked [7000, 7000, 7100] next-step stop in 1.26 s
+sync filter    yielded 100 (unknown 20) cursor after 7100 asked [7000, 7100] next-step stop in 1.06 s
+async plain    yielded 100 (unknown 20) cursor after 7100 asked [7000, 7100] next-step stop in 1.10 s
+async cut50    yielded 100 (unknown 20) cursor after 7100 asked [7000, 7050, 7100] next-step stop in 1.38 s
+async blank    yielded 100 (unknown 20) cursor after 7100 asked [7000, 7000, 7100] next-step stop in 1.29 s
+async filter   yielded 100 (unknown 20) cursor after 7100 asked [7000, 7100] next-step stop in 1.08 s
+webhook 'machine.hibernated' utf-8                   -> Event id 7005, type length 18, data {"labels":{"n":1,"zone":"a"},"machine_id
+webhook 'machine.hibernated' escaped                 -> Event id 7005, type length 18, data {"labels":{"n":1,"zone":"a"},"machine_id
+webhook 'x.y' utf-8                                  -> Event id 7010, type length 3, data {"list":[1,2.5,"three",[4]],"n":2,"neste
+webhook 'x.y' escaped                                -> Event id 7010, type length 3, data {"list":[1,2.5,"three",[4]],"n":2,"neste
+webhook 'future.ttttttttttttttttt' utf-8             -> Event id 7015, type length 200, data {"j":3,"note":"a type of 200 characters"
+webhook 'future.ttttttttttttttttt' escaped           -> Event id 7015, type length 200, data {"j":3,"note":"a type of 200 characters"
+webhook 'app.überlastet.日本語' utf-8                   -> Event id 7020, type length 18, data {"j":4,"nachricht":"Gr\u00f6\u00dfe \u22
+webhook 'app.überlastet.日本語' escaped                 -> Event id 7020, type length 18, data {"j":4,"nachricht":"Gr\u00f6\u00dfe \u22
+webhook 'app.empty_data' utf-8                       -> Event id 7025, type length 14, data {}
+webhook 'app.empty_data' escaped                     -> Event id 7025, type length 14, data {}
+webhook 'known:app.ready' utf-8                      -> Event id 7001, type length 9, data {"app_id":"web-1","generation":2,"ready_
+webhook 'known:app.ready' escaped                    -> Event id 7001, type length 9, data {"app_id":"web-1","generation":2,"ready_
+webhook altered unknown-type body                    -> AuthenticationError
+PASS: 8 watch runs, 13 webhook rows, 0 failures
+exit code 0   18:01:30 up  2:06,  1 user,  load average: 2.75, 1.52, 0.77
