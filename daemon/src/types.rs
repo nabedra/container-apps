@@ -838,6 +838,26 @@ pub struct DeploymentBatch {
     pub positions: Vec<usize>,
     pub adopt: Vec<String>,
     pub expected: Option<String>,
+    /// EDGE-024: the disks of the machines storing a `local` persistent volume that this
+    /// deploy grows, as they reported them just before the proposal. Apply refuses a growth
+    /// beyond them; a machine missing here is held to its accounted disk only.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub measured: Vec<MeasuredVolume>,
+}
+
+/// EDGE-024: what one machine reported (`GET /peer/v1/volumes/usage`) of a `local` persistent
+/// volume that a deploy grows.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MeasuredVolume {
+    pub app: String,
+    pub volume: String,
+    pub machine: MachineId,
+    /// Copies of the volume on the machine: one per slot stored there.
+    pub copies: u64,
+    /// Bytes all those copies hold together.
+    pub held_bytes: u64,
+    /// Free bytes of the file system holding them.
+    pub free_bytes: u64,
 }
 
 // extend here: P2
