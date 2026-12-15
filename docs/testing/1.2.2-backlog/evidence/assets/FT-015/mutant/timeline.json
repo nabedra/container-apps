@@ -1,0 +1,1393 @@
+{
+ "args": {
+  "baseline": 30,
+  "out": "/home/dev/nca123/t13/.run/out-mutant",
+  "outage": 120,
+  "phases": "p2",
+  "probe_offsets": [
+   20,
+   100
+  ],
+  "ready_timeout": 120,
+  "restarts": [
+   40,
+   70
+  ],
+  "scale_offset": 60,
+  "settle": 20
+ },
+ "ended": 1797364316.0329792,
+ "machines": [
+  "m1",
+  "m2",
+  "m3",
+  "m4",
+  "m5"
+ ],
+ "phases": [
+  {
+   "actions": {
+    "iptables_after_heal_m4": "-P INPUT ACCEPT\n-P FORWARD ACCEPT\n-P OUTPUT ACCEPT\n-N DOCKER\n-N DOCKER-ISOLATION-STAGE-1\n-N DOCKER-ISOLATION-STAGE-2\n-N DOCKER-USER\n-A FORWARD -j DOCKER-USER\n-A FORWARD -j DOCKER-ISOLATION-STAGE-1\n-A FORWARD -o nca0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o nca0 -j DOCKER\n-A FORWARD -i nca0 ! -o nca0 -j ACCEPT\n-A FORWARD -i nca0 -o nca0 -j ACCEPT\n-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o docker0 -j DOCKER\n-A FORWARD -i docker0 ! -o docker0 -j ACCEPT\n-A FORWARD -i docker0 -o docker0 -j ACCEPT\n-A DOCKER-ISOLATION-STAGE-1 -i nca0 ! -o nca0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -j RETURN\n-A DOCKER-ISOLATION-STAGE-2 -o nca0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -j RETURN\n-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT\n-A DOCKER-USER -j RETURN",
+    "iptables_after_heal_m5": "-P INPUT ACCEPT\n-P FORWARD ACCEPT\n-P OUTPUT ACCEPT\n-N DOCKER\n-N DOCKER-ISOLATION-STAGE-1\n-N DOCKER-ISOLATION-STAGE-2\n-N DOCKER-USER\n-A FORWARD -j DOCKER-USER\n-A FORWARD -j DOCKER-ISOLATION-STAGE-1\n-A FORWARD -o nca0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o nca0 -j DOCKER\n-A FORWARD -i nca0 ! -o nca0 -j ACCEPT\n-A FORWARD -i nca0 -o nca0 -j ACCEPT\n-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o docker0 -j DOCKER\n-A FORWARD -i docker0 ! -o docker0 -j ACCEPT\n-A FORWARD -i docker0 -o docker0 -j ACCEPT\n-A DOCKER-ISOLATION-STAGE-1 -i nca0 ! -o nca0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -j RETURN\n-A DOCKER-ISOLATION-STAGE-2 -o nca0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -j RETURN\n-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT\n-A DOCKER-USER -j RETURN"
+   },
+   "committed_event_types": {
+    "app.degraded": 2,
+    "app.ready": 2,
+    "machine.lost": 2,
+    "machine.ready": 2,
+    "machine.suspected": 2,
+    "pod.ready": 12,
+    "pod.scheduled": 12,
+    "pod.started": 12,
+    "pod.stopped": 12
+   },
+   "committed_events": [
+    {
+     "at": 1797364145961,
+     "id": 105,
+     "subject": "0000000000000004",
+     "type": "machine.suspected"
+    },
+    {
+     "at": 1797364147962,
+     "id": 106,
+     "subject": "0000000000000005",
+     "type": "machine.suspected"
+    },
+    {
+     "at": 1797364206685,
+     "id": 107,
+     "subject": "0000000000000004",
+     "type": "machine.lost"
+    },
+    {
+     "at": 1797364206685,
+     "id": 108,
+     "subject": "svc",
+     "type": "app.degraded"
+    },
+    {
+     "at": 1797364206685,
+     "id": 109,
+     "subject": "victim",
+     "type": "app.degraded"
+    },
+    {
+     "at": 1797364206830,
+     "id": 110,
+     "subject": "svc",
+     "type": "pod.stopped"
+    },
+    {
+     "at": 1797364206830,
+     "id": 111,
+     "subject": "svc",
+     "type": "pod.stopped"
+    },
+    {
+     "at": 1797364206830,
+     "id": 112,
+     "subject": "svc",
+     "type": "pod.stopped"
+    },
+    {
+     "at": 1797364206830,
+     "id": 113,
+     "subject": "svc",
+     "type": "pod.stopped"
+    },
+    {
+     "at": 1797364206830,
+     "id": 114,
+     "subject": "svc",
+     "type": "pod.stopped"
+    },
+    {
+     "at": 1797364206830,
+     "id": 115,
+     "subject": "victim",
+     "type": "pod.stopped"
+    },
+    {
+     "at": 1797364207704,
+     "id": 116,
+     "subject": "svc",
+     "type": "pod.scheduled"
+    },
+    {
+     "at": 1797364207704,
+     "id": 117,
+     "subject": "svc",
+     "type": "pod.scheduled"
+    },
+    {
+     "at": 1797364207704,
+     "id": 118,
+     "subject": "svc",
+     "type": "pod.scheduled"
+    },
+    {
+     "at": 1797364207704,
+     "id": 119,
+     "subject": "svc",
+     "type": "pod.scheduled"
+    },
+    {
+     "at": 1797364207704,
+     "id": 120,
+     "subject": "svc",
+     "type": "pod.scheduled"
+    },
+    {
+     "at": 1797364207704,
+     "id": 121,
+     "subject": "victim",
+     "type": "pod.scheduled"
+    },
+    {
+     "at": 1797364208683,
+     "id": 122,
+     "subject": "0000000000000005",
+     "type": "machine.lost"
+    },
+    {
+     "at": 1797364208902,
+     "id": 123,
+     "subject": "svc",
+     "type": "pod.stopped"
+    },
+    {
+     "at": 1797364208902,
+     "id": 124,
+     "subject": "svc",
+     "type": "pod.stopped"
+    },
+    {
+     "at": 1797364208902,
+     "id": 125,
+     "subject": "svc",
+     "type": "pod.stopped"
+    },
+    {
+     "at": 1797364208902,
+     "id": 126,
+     "subject": "svc",
+     "type": "pod.stopped"
+    },
+    {
+     "at": 1797364208902,
+     "id": 127,
+     "subject": "svc",
+     "type": "pod.stopped"
+    },
+    {
+     "at": 1797364208902,
+     "id": 128,
+     "subject": "victim",
+     "type": "pod.stopped"
+    },
+    {
+     "at": 1797364209288,
+     "id": 129,
+     "subject": "svc",
+     "type": "pod.started"
+    },
+    {
+     "at": 1797364209374,
+     "id": 130,
+     "subject": "svc",
+     "type": "pod.started"
+    },
+    {
+     "at": 1797364209511,
+     "id": 131,
+     "subject": "svc",
+     "type": "pod.started"
+    },
+    {
+     "at": 1797364209548,
+     "id": 132,
+     "subject": "svc",
+     "type": "pod.started"
+    },
+    {
+     "at": 1797364209612,
+     "id": 133,
+     "subject": "svc",
+     "type": "pod.started"
+    },
+    {
+     "at": 1797364209705,
+     "id": 134,
+     "subject": "svc",
+     "type": "pod.scheduled"
+    },
+    {
+     "at": 1797364209705,
+     "id": 135,
+     "subject": "svc",
+     "type": "pod.scheduled"
+    },
+    {
+     "at": 1797364209705,
+     "id": 136,
+     "subject": "svc",
+     "type": "pod.scheduled"
+    },
+    {
+     "at": 1797364209705,
+     "id": 137,
+     "subject": "svc",
+     "type": "pod.scheduled"
+    },
+    {
+     "at": 1797364209705,
+     "id": 138,
+     "subject": "svc",
+     "type": "pod.scheduled"
+    },
+    {
+     "at": 1797364209705,
+     "id": 139,
+     "subject": "victim",
+     "type": "pod.scheduled"
+    },
+    {
+     "at": 1797364210344,
+     "id": 140,
+     "subject": "victim",
+     "type": "pod.started"
+    },
+    {
+     "at": 1797364210434,
+     "id": 141,
+     "subject": "svc",
+     "type": "pod.ready"
+    },
+    {
+     "at": 1797364211406,
+     "id": 142,
+     "subject": "victim",
+     "type": "pod.started"
+    },
+    {
+     "at": 1797364211467,
+     "id": 143,
+     "subject": "svc",
+     "type": "pod.started"
+    },
+    {
+     "at": 1797364211543,
+     "id": 144,
+     "subject": "svc",
+     "type": "pod.started"
+    },
+    {
+     "at": 1797364211586,
+     "id": 145,
+     "subject": "svc",
+     "type": "pod.started"
+    },
+    {
+     "at": 1797364211588,
+     "id": 146,
+     "subject": "svc",
+     "type": "pod.started"
+    },
+    {
+     "at": 1797364211685,
+     "id": 147,
+     "subject": "svc",
+     "type": "pod.ready"
+    },
+    {
+     "at": 1797364211685,
+     "id": 148,
+     "subject": "svc",
+     "type": "pod.ready"
+    },
+    {
+     "at": 1797364211690,
+     "id": 149,
+     "subject": "svc",
+     "type": "pod.started"
+    },
+    {
+     "at": 1797364211775,
+     "id": 150,
+     "subject": "svc",
+     "type": "pod.ready"
+    },
+    {
+     "at": 1797364211775,
+     "id": 151,
+     "subject": "svc",
+     "type": "pod.ready"
+    },
+    {
+     "at": 1797364211775,
+     "id": 152,
+     "subject": "victim",
+     "type": "pod.ready"
+    },
+    {
+     "at": 1797364212548,
+     "id": 153,
+     "subject": "svc",
+     "type": "pod.ready"
+    },
+    {
+     "at": 1797364212548,
+     "id": 154,
+     "subject": "svc",
+     "type": "pod.ready"
+    },
+    {
+     "at": 1797364212598,
+     "id": 155,
+     "subject": "svc",
+     "type": "pod.ready"
+    },
+    {
+     "at": 1797364212598,
+     "id": 156,
+     "subject": "victim",
+     "type": "pod.ready"
+    },
+    {
+     "at": 1797364212598,
+     "id": 157,
+     "subject": "victim",
+     "type": "app.ready"
+    },
+    {
+     "at": 1797364212679,
+     "id": 158,
+     "subject": "svc",
+     "type": "pod.ready"
+    },
+    {
+     "at": 1797364212679,
+     "id": 159,
+     "subject": "svc",
+     "type": "pod.ready"
+    },
+    {
+     "at": 1797364212679,
+     "id": 160,
+     "subject": "svc",
+     "type": "app.ready"
+    },
+    {
+     "at": 1797364266691,
+     "id": 161,
+     "subject": "0000000000000004",
+     "type": "machine.ready"
+    },
+    {
+     "at": 1797364266724,
+     "id": 162,
+     "subject": "0000000000000005",
+     "type": "machine.ready"
+    }
+   ],
+   "event_cursor_before": 104,
+   "leader": "m1",
+   "name": "p2",
+   "probe_pods_per_machine": {
+    "m1": 6,
+    "m2": 6,
+    "m3": 6,
+    "m4": 6,
+    "m5": 6
+   },
+   "proofs": [
+    {
+     "at": 1797364160.2933102,
+     "label": "p2-t20",
+     "voters_see": {
+      "items": [
+       {
+        "address": "172.31.251.11:7400",
+        "architecture": "amd64",
+        "cloud": null,
+        "daemon_version": "1.2.2",
+        "id": "0000000000000001",
+        "idle_since": null,
+        "ingress": true,
+        "instance_id": null,
+        "instance_type": null,
+        "labels": {
+         "ingress": "true"
+        },
+        "last_seen": 1797364185263,
+        "raft_role": "leader",
+        "resources": {
+         "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+         },
+         "allocated": {
+          "cpu": 0.3,
+          "disk": 0,
+          "memory": 201326592
+         },
+         "available": {
+          "cpu": 1.45,
+          "disk": 972991059148,
+          "memory": 2321966695
+         },
+         "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+         },
+         "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         }
+        },
+        "role": "controller",
+        "state": "active",
+        "zone": null
+       },
+       {
+        "address": "172.31.251.12:7400",
+        "architecture": "amd64",
+        "cloud": null,
+        "daemon_version": "1.2.2",
+        "id": "0000000000000002",
+        "idle_since": null,
+        "ingress": false,
+        "instance_id": null,
+        "instance_type": null,
+        "labels": {},
+        "last_seen": 1797364184736,
+        "raft_role": "follower",
+        "resources": {
+         "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+         },
+         "allocated": {
+          "cpu": 0.3,
+          "disk": 0,
+          "memory": 201326592
+         },
+         "available": {
+          "cpu": 1.45,
+          "disk": 972991059148,
+          "memory": 2321966695
+         },
+         "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+         },
+         "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         }
+        },
+        "role": "controller",
+        "state": "active",
+        "zone": null
+       },
+       {
+        "address": "172.31.251.13:7400",
+        "architecture": "amd64",
+        "cloud": null,
+        "daemon_version": "1.2.2",
+        "id": "0000000000000003",
+        "idle_since": null,
+        "ingress": false,
+        "instance_id": null,
+        "instance_type": null,
+        "labels": {},
+        "last_seen": 1797364184681,
+        "raft_role": "follower",
+        "resources": {
+         "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+         },
+         "allocated": {
+          "cpu": 0.3,
+          "disk": 0,
+          "memory": 201326592
+         },
+         "available": {
+          "cpu": 1.45,
+          "disk": 972991059148,
+          "memory": 2321966695
+         },
+         "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+         },
+         "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         }
+        },
+        "role": "controller",
+        "state": "active",
+        "zone": null
+       },
+       {
+        "address": "172.31.251.14:7400",
+        "architecture": "amd64",
+        "cloud": null,
+        "daemon_version": "1.2.2",
+        "id": "0000000000000004",
+        "idle_since": 1797364097908,
+        "ingress": false,
+        "instance_id": null,
+        "instance_type": null,
+        "labels": {},
+        "last_seen": 1797364145911,
+        "raft_role": null,
+        "resources": {
+         "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+         },
+         "allocated": {
+          "cpu": 0.3,
+          "disk": 0,
+          "memory": 201326592
+         },
+         "available": {
+          "cpu": 1.45,
+          "disk": 972991059148,
+          "memory": 2321966695
+         },
+         "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+         },
+         "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         }
+        },
+        "role": "worker",
+        "state": "suspect",
+        "zone": null
+       },
+       {
+        "address": "172.31.251.15:7400",
+        "architecture": "amd64",
+        "cloud": null,
+        "daemon_version": "1.2.2",
+        "id": "0000000000000005",
+        "idle_since": 1797364097908,
+        "ingress": false,
+        "instance_id": null,
+        "instance_type": null,
+        "labels": {},
+        "last_seen": 1797364147911,
+        "raft_role": null,
+        "resources": {
+         "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+         },
+         "allocated": {
+          "cpu": 0.3,
+          "disk": 0,
+          "memory": 201326592
+         },
+         "available": {
+          "cpu": 1.45,
+          "disk": 972991059148,
+          "memory": 2321966695
+         },
+         "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+         },
+         "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         }
+        },
+        "role": "worker",
+        "state": "suspect",
+        "zone": null
+       }
+      ],
+      "next_page_token": null
+     },
+     "workers": {
+      "m4": {
+       "iptables": "Chain INPUT (policy ACCEPT 1330 packets, 127K bytes)\n pkts bytes target     prot opt in     out     source               destination         \n   41 17697 DROP       all  --  *      *       172.31.251.13        0.0.0.0/0           \n   46 20321 DROP       all  --  *      *       172.31.251.12        0.0.0.0/0           \n   43 17017 DROP       all  --  *      *       172.31.251.11        0.0.0.0/0\nChain OUTPUT (policy ACCEPT 1661 packets, 113K bytes)\n pkts bytes target     prot opt in     out     source               destination         \n   70 13277 DROP       all  --  *      *       0.0.0.0/0            172.31.251.13       \n   68 17485 DROP       all  --  *      *       0.0.0.0/0            172.31.251.12       \n   78 28896 DROP       all  --  *      *       0.0.0.0/0            172.31.251.11",
+       "status": {
+        "at": 1797364160.2933285,
+        "daemon": "running",
+        "err": "",
+        "local": {
+         "api_version": 3,
+         "cluster_id": "123350a1-1b7e-4de0-b549-f52c629f622f",
+         "initialised": true,
+         "leader": "0000000000000001",
+         "leader_addr": "172.31.251.11:7400",
+         "machine": "0000000000000004",
+         "role": "member",
+         "version": "1.2.2",
+         "view_age_ms": 27275,
+         "view_cursor": 108,
+         "voter": false
+        },
+        "rc": 0,
+        "unit": "active"
+       },
+       "tcp_7400": {
+        "m1": {
+         "err": "",
+         "out": "000",
+         "rc": 28,
+         "secs": 4.1
+        },
+        "m2": {
+         "err": "",
+         "out": "000",
+         "rc": 28,
+         "secs": 4.09
+        },
+        "m3": {
+         "err": "",
+         "out": "000",
+         "rc": 28,
+         "secs": 4.09
+        }
+       }
+      },
+      "m5": {
+       "iptables": "Chain INPUT (policy ACCEPT 1795 packets, 170K bytes)\n pkts bytes target     prot opt in     out     source               destination         \n   51 20732 DROP       all  --  *      *       172.31.251.13        0.0.0.0/0           \n   56 24776 DROP       all  --  *      *       172.31.251.12        0.0.0.0/0           \n   61 21913 DROP       all  --  *      *       172.31.251.11        0.0.0.0/0\nChain OUTPUT (policy ACCEPT 2218 packets, 150K bytes)\n pkts bytes target     prot opt in     out     source               destination         \n   91 16791 DROP       all  --  *      *       0.0.0.0/0            172.31.251.13       \n   93 17067 DROP       all  --  *      *       0.0.0.0/0            172.31.251.12       \n  107 32212 DROP       all  --  *      *       0.0.0.0/0            172.31.251.11",
+       "status": {
+        "at": 1797364172.7587984,
+        "daemon": "running",
+        "err": "",
+        "local": {
+         "api_version": 3,
+         "cluster_id": "123350a1-1b7e-4de0-b549-f52c629f622f",
+         "initialised": true,
+         "leader": "0000000000000001",
+         "leader_addr": "172.31.251.11:7400",
+         "machine": "0000000000000005",
+         "role": "member",
+         "version": "1.2.2",
+         "view_age_ms": 39664,
+         "view_cursor": 108,
+         "voter": false
+        },
+        "rc": 0,
+        "unit": "active"
+       },
+       "tcp_7400": {
+        "m1": {
+         "err": "",
+         "out": "000",
+         "rc": 28,
+         "secs": 4.08
+        },
+        "m2": {
+         "err": "",
+         "out": "000",
+         "rc": 28,
+         "secs": 4.07
+        },
+        "m3": {
+         "err": "",
+         "out": "000",
+         "rc": 28,
+         "secs": 4.08
+        }
+       }
+      }
+     }
+    },
+    {
+     "at": 1797364240.294104,
+     "label": "p2-t100",
+     "voters_see": {
+      "items": [
+       {
+        "address": "172.31.251.11:7400",
+        "architecture": "amd64",
+        "cloud": null,
+        "daemon_version": "1.2.2",
+        "id": "0000000000000001",
+        "idle_since": null,
+        "ingress": true,
+        "instance_id": null,
+        "instance_type": null,
+        "labels": {
+         "ingress": "true"
+        },
+        "last_seen": 1797364265587,
+        "raft_role": "leader",
+        "resources": {
+         "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+         },
+         "allocated": {
+          "cpu": 0.55,
+          "disk": 0,
+          "memory": 369098752
+         },
+         "available": {
+          "cpu": 1.2,
+          "disk": 972991059148,
+          "memory": 2154194535
+         },
+         "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+         },
+         "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         }
+        },
+        "role": "controller",
+        "state": "active",
+        "zone": null
+       },
+       {
+        "address": "172.31.251.12:7400",
+        "architecture": "amd64",
+        "cloud": null,
+        "daemon_version": "1.2.2",
+        "id": "0000000000000002",
+        "idle_since": null,
+        "ingress": false,
+        "instance_id": null,
+        "instance_type": null,
+        "labels": {},
+        "last_seen": 1797364265535,
+        "raft_role": "follower",
+        "resources": {
+         "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+         },
+         "allocated": {
+          "cpu": 0.5,
+          "disk": 0,
+          "memory": 335544320
+         },
+         "available": {
+          "cpu": 1.25,
+          "disk": 972991059148,
+          "memory": 2187748967
+         },
+         "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+         },
+         "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         }
+        },
+        "role": "controller",
+        "state": "active",
+        "zone": null
+       },
+       {
+        "address": "172.31.251.13:7400",
+        "architecture": "amd64",
+        "cloud": null,
+        "daemon_version": "1.2.2",
+        "id": "0000000000000003",
+        "idle_since": null,
+        "ingress": false,
+        "instance_id": null,
+        "instance_type": null,
+        "labels": {},
+        "last_seen": 1797364264690,
+        "raft_role": "follower",
+        "resources": {
+         "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+         },
+         "allocated": {
+          "cpu": 0.45,
+          "disk": 0,
+          "memory": 301989888
+         },
+         "available": {
+          "cpu": 1.3,
+          "disk": 972991059148,
+          "memory": 2221303399
+         },
+         "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+         },
+         "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         }
+        },
+        "role": "controller",
+        "state": "active",
+        "zone": null
+       },
+       {
+        "address": "172.31.251.14:7400",
+        "architecture": "amd64",
+        "cloud": null,
+        "daemon_version": "1.2.2",
+        "id": "0000000000000004",
+        "idle_since": null,
+        "ingress": false,
+        "instance_id": null,
+        "instance_type": null,
+        "labels": {},
+        "last_seen": 1797364145911,
+        "raft_role": null,
+        "resources": {
+         "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+         },
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "available": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+         },
+         "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+         },
+         "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         }
+        },
+        "role": "worker",
+        "state": "unreachable",
+        "zone": null
+       },
+       {
+        "address": "172.31.251.15:7400",
+        "architecture": "amd64",
+        "cloud": null,
+        "daemon_version": "1.2.2",
+        "id": "0000000000000005",
+        "idle_since": null,
+        "ingress": false,
+        "instance_id": null,
+        "instance_type": null,
+        "labels": {},
+        "last_seen": 1797364147911,
+        "raft_role": null,
+        "resources": {
+         "allocatable": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+         },
+         "allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "available": {
+          "cpu": 1.75,
+          "disk": 972991059148,
+          "memory": 2523293287
+         },
+         "capacity": {
+          "cpu": 2.0,
+          "disk": 1081101176832,
+          "memory": 3221225472
+         },
+         "responder_allocated": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         },
+         "responder_reserved": {
+          "cpu": 0.0,
+          "disk": 0,
+          "memory": 0
+         }
+        },
+        "role": "worker",
+        "state": "unreachable",
+        "zone": null
+       }
+      ],
+      "next_page_token": null
+     },
+     "workers": {
+      "m4": {
+       "iptables": "Chain INPUT (policy ACCEPT 2273 packets, 244K bytes)\n pkts bytes target     prot opt in     out     source               destination         \n  103 43794 DROP       all  --  *      *       172.31.251.13        0.0.0.0/0           \n  109 46997 DROP       all  --  *      *       172.31.251.12        0.0.0.0/0           \n  105 43114 DROP       all  --  *      *       172.31.251.11        0.0.0.0/0\nChain OUTPUT (policy ACCEPT 2796 packets, 215K bytes)\n pkts bytes target     prot opt in     out     source               destination         \n  198 30588 DROP       all  --  *      *       0.0.0.0/0            172.31.251.13       \n  222 38018 DROP       all  --  *      *       0.0.0.0/0            172.31.251.12       \n  213 49513 DROP       all  --  *      *       0.0.0.0/0            172.31.251.11",
+       "status": {
+        "at": 1797364240.2941213,
+        "daemon": "running",
+        "err": "",
+        "local": {
+         "api_version": 3,
+         "cluster_id": "123350a1-1b7e-4de0-b549-f52c629f622f",
+         "initialised": true,
+         "leader": "0000000000000001",
+         "leader_addr": "172.31.251.11:7400",
+         "machine": "0000000000000004",
+         "role": "member",
+         "version": "1.2.2",
+         "view_age_ms": 107357,
+         "view_cursor": 108,
+         "voter": false
+        },
+        "rc": 0,
+        "unit": "active"
+       },
+       "tcp_7400": {
+        "m1": {
+         "err": "",
+         "out": "000",
+         "rc": 28,
+         "secs": 4.13
+        },
+        "m2": {
+         "err": "",
+         "out": "000",
+         "rc": 28,
+         "secs": 4.06
+        },
+        "m3": {
+         "err": "",
+         "out": "000",
+         "rc": 28,
+         "secs": 4.07
+        }
+       }
+      },
+      "m5": {
+       "iptables": "Chain INPUT (policy ACCEPT 3164 packets, 319K bytes)\n pkts bytes target     prot opt in     out     source               destination         \n  106 45254 DROP       all  --  *      *       172.31.251.13        0.0.0.0/0           \n  112 49814 DROP       all  --  *      *       172.31.251.12        0.0.0.0/0           \n  117 46487 DROP       all  --  *      *       172.31.251.11        0.0.0.0/0\nChain OUTPUT (policy ACCEPT 3922 packets, 291K bytes)\n pkts bytes target     prot opt in     out     source               destination         \n  212 31474 DROP       all  --  *      *       0.0.0.0/0            172.31.251.13       \n  221 31675 DROP       all  --  *      *       0.0.0.0/0            172.31.251.12       \n  238 48778 DROP       all  --  *      *       0.0.0.0/0            172.31.251.11",
+       "status": {
+        "at": 1797364252.90362,
+        "daemon": "running",
+        "err": "",
+        "local": {
+         "api_version": 3,
+         "cluster_id": "123350a1-1b7e-4de0-b549-f52c629f622f",
+         "initialised": true,
+         "leader": "0000000000000001",
+         "leader_addr": "172.31.251.11:7400",
+         "machine": "0000000000000005",
+         "role": "member",
+         "version": "1.2.2",
+         "view_age_ms": 119856,
+         "view_cursor": 108,
+         "voter": false
+        },
+        "rc": 0,
+        "unit": "active"
+       },
+       "tcp_7400": {
+        "m1": {
+         "err": "",
+         "out": "000",
+         "rc": 28,
+         "secs": 4.13
+        },
+        "m2": {
+         "err": "",
+         "out": "000",
+         "rc": 28,
+         "secs": 4.09
+        },
+        "m3": {
+         "err": "",
+         "out": "000",
+         "rc": 28,
+         "secs": 4.1
+        }
+       }
+      }
+     }
+    }
+   ],
+   "restarts": [
+    {
+     "answered_after_s": 6.3,
+     "journal": [
+      "2026-12-15T19:49:45+00:00 m4 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...",
+      "2026-12-15T19:49:45+00:00 m4 nca[489]: 2026-12-15T19:49:45.453871Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running",
+      "2026-12-15T19:49:45+00:00 m4 nca[489]: 2026-12-15T19:49:45.456767Z  INFO nabedra_container_apps::net::dns: pod DNS stopped",
+      "2026-12-15T19:49:45+00:00 m4 nca[489]: 2026-12-15T19:49:45.536663Z  INFO nabedra_container_apps::swim: swim: stopped",
+      "2026-12-15T19:49:50+00:00 m4 systemd[1]: nca.service: Deactivated successfully.",
+      "2026-12-15T19:49:50+00:00 m4 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.",
+      "2026-12-15T19:49:50+00:00 m4 systemd[1]: nca.service: Consumed 3.379s CPU time, 47.2M memory peak.",
+      "2026-12-15T19:49:50+00:00 m4 systemd[1]: Started nca.service - Nabedra Container Apps daemon.",
+      "2026-12-15T19:49:50+00:00 m4 nca[3582]: 2026-12-15T19:49:50.634913Z  INFO nabedra_container_apps::cli: nca daemon starting version=\"1.2.2\"",
+      "2026-12-15T19:49:50+00:00 m4 nca[3582]: 2026-12-15T19:49:50.791600Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400",
+      "2026-12-15T19:49:50+00:00 m4 nca[3582]: 2026-12-15T19:49:50.792551Z  INFO nabedra_container_apps::net::dns: pod DNS listening listen=100.64.3.1:53 upstreams=1",
+      "2026-12-15T19:49:50+00:00 m4 nca[3582]: 2026-12-15T19:49:50.792648Z  INFO nabedra_container_apps: DNS serving listen=100.64.3.1:53",
+      "2026-12-15T19:49:50+00:00 m4 nca[3582]: 2026-12-15T19:49:50.808623Z  INFO nabedra_container_apps: daemon started machine=0000000000000004",
+      "2026-12-15T19:49:50+00:00 m4 nca[3582]: 2026-12-15T19:49:50.808795Z  INFO nabedra_container_apps::cli: nca daemon started"
+     ],
+     "journal_lines": 14,
+     "offset_s": 45.1,
+     "restart_command_rc": 0,
+     "restart_secs": 5.24,
+     "status_after": [
+      {
+       "at": 1797364191.6887696,
+       "daemon": "running",
+       "err": "",
+       "local": {
+        "api_version": 3,
+        "cluster_id": "123350a1-1b7e-4de0-b549-f52c629f622f",
+        "initialised": true,
+        "leader": "0000000000000001",
+        "leader_addr": "172.31.251.11:7400",
+        "machine": "0000000000000004",
+        "role": "member",
+        "version": "1.2.2",
+        "view_age_ms": 58674,
+        "view_cursor": 108,
+        "voter": false
+       },
+       "rc": 0,
+       "unit": "active"
+      },
+      {
+       "at": 1797364195.7898152,
+       "daemon": "running",
+       "err": "",
+       "local": {
+        "api_version": 3,
+        "cluster_id": "123350a1-1b7e-4de0-b549-f52c629f622f",
+        "initialised": true,
+        "leader": "0000000000000001",
+        "leader_addr": "172.31.251.11:7400",
+        "machine": "0000000000000004",
+        "role": "member",
+        "version": "1.2.2",
+        "view_age_ms": 62758,
+        "view_cursor": 108,
+        "voter": false
+       },
+       "rc": 0,
+       "unit": "active"
+      },
+      {
+       "at": 1797364199.8860693,
+       "daemon": "running",
+       "err": "",
+       "local": {
+        "api_version": 3,
+        "cluster_id": "123350a1-1b7e-4de0-b549-f52c629f622f",
+        "initialised": true,
+        "leader": "0000000000000001",
+        "leader_addr": "172.31.251.11:7400",
+        "machine": "0000000000000004",
+        "role": "member",
+        "version": "1.2.2",
+        "view_age_ms": 66868,
+        "view_cursor": 108,
+        "voter": false
+       },
+       "rc": 0,
+       "unit": "active"
+      }
+     ],
+     "status_before": {
+      "at": 1797364185.2742045,
+      "daemon": "running",
+      "err": "",
+      "local": {
+       "api_version": 3,
+       "cluster_id": "123350a1-1b7e-4de0-b549-f52c629f622f",
+       "initialised": true,
+       "leader": "0000000000000001",
+       "leader_addr": "172.31.251.11:7400",
+       "machine": "0000000000000004",
+       "role": "member",
+       "version": "1.2.2",
+       "view_age_ms": 52254,
+       "view_cursor": 108,
+       "voter": false
+      },
+      "rc": 0,
+      "unit": "active"
+     },
+     "worker": "m4"
+    },
+    {
+     "answered_after_s": 6.3,
+     "journal": [
+      "2026-12-15T19:50:10+00:00 m5 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...",
+      "2026-12-15T19:50:10+00:00 m5 nca[486]: 2026-12-15T19:50:10.568330Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running",
+      "2026-12-15T19:50:10+00:00 m5 nca[486]: 2026-12-15T19:50:10.571324Z  INFO nabedra_container_apps::net::dns: pod DNS stopped",
+      "2026-12-15T19:50:10+00:00 m5 nca[486]: 2026-12-15T19:50:10.578234Z  INFO nabedra_container_apps::swim: swim: stopped",
+      "2026-12-15T19:50:15+00:00 m5 systemd[1]: nca.service: Deactivated successfully.",
+      "2026-12-15T19:50:15+00:00 m5 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.",
+      "2026-12-15T19:50:15+00:00 m5 systemd[1]: nca.service: Consumed 4.249s CPU time, 46.6M memory peak.",
+      "2026-12-15T19:50:15+00:00 m5 systemd[1]: Started nca.service - Nabedra Container Apps daemon.",
+      "2026-12-15T19:50:15+00:00 m5 nca[4239]: 2026-12-15T19:50:15.653926Z  INFO nabedra_container_apps::cli: nca daemon starting version=\"1.2.2\"",
+      "2026-12-15T19:50:15+00:00 m5 nca[4239]: 2026-12-15T19:50:15.820593Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400",
+      "2026-12-15T19:50:15+00:00 m5 nca[4239]: 2026-12-15T19:50:15.822074Z  INFO nabedra_container_apps::net::dns: pod DNS listening listen=100.64.4.1:53 upstreams=1",
+      "2026-12-15T19:50:15+00:00 m5 nca[4239]: 2026-12-15T19:50:15.822147Z  INFO nabedra_container_apps: DNS serving listen=100.64.4.1:53",
+      "2026-12-15T19:50:15+00:00 m5 nca[4239]: 2026-12-15T19:50:15.842976Z  INFO nabedra_container_apps: daemon started machine=0000000000000005",
+      "2026-12-15T19:50:15+00:00 m5 nca[4239]: 2026-12-15T19:50:15.843112Z  INFO nabedra_container_apps::cli: nca daemon started"
+     ],
+     "journal_lines": 14,
+     "offset_s": 70.2,
+     "restart_command_rc": 0,
+     "restart_secs": 5.19,
+     "status_after": [
+      {
+       "at": 1797364216.743518,
+       "daemon": "running",
+       "err": "",
+       "local": {
+        "api_version": 3,
+        "cluster_id": "123350a1-1b7e-4de0-b549-f52c629f622f",
+        "initialised": true,
+        "leader": "0000000000000001",
+        "leader_addr": "172.31.251.11:7400",
+        "machine": "0000000000000005",
+        "role": "member",
+        "version": "1.2.2",
+        "view_age_ms": 83682,
+        "view_cursor": 108,
+        "voter": false
+       },
+       "rc": 0,
+       "unit": "active"
+      },
+      {
+       "at": 1797364220.846058,
+       "daemon": "running",
+       "err": "",
+       "local": {
+        "api_version": 3,
+        "cluster_id": "123350a1-1b7e-4de0-b549-f52c629f622f",
+        "initialised": true,
+        "leader": "0000000000000001",
+        "leader_addr": "172.31.251.11:7400",
+        "machine": "0000000000000005",
+        "role": "member",
+        "version": "1.2.2",
+        "view_age_ms": 87802,
+        "view_cursor": 108,
+        "voter": false
+       },
+       "rc": 0,
+       "unit": "active"
+      },
+      {
+       "at": 1797364224.972265,
+       "daemon": "running",
+       "err": "",
+       "local": {
+        "api_version": 3,
+        "cluster_id": "123350a1-1b7e-4de0-b549-f52c629f622f",
+        "initialised": true,
+        "leader": "0000000000000001",
+        "leader_addr": "172.31.251.11:7400",
+        "machine": "0000000000000005",
+        "role": "member",
+        "version": "1.2.2",
+        "view_age_ms": 91913,
+        "view_cursor": 108,
+        "voter": false
+       },
+       "rc": 0,
+       "unit": "active"
+      }
+     ],
+     "status_before": {
+      "at": 1797364210.2933135,
+      "daemon": "running",
+      "err": "",
+      "local": {
+       "api_version": 3,
+       "cluster_id": "123350a1-1b7e-4de0-b549-f52c629f622f",
+       "initialised": true,
+       "leader": "0000000000000001",
+       "leader_addr": "172.31.251.11:7400",
+       "machine": "0000000000000005",
+       "role": "member",
+       "version": "1.2.2",
+       "view_age_ms": 77270,
+       "view_cursor": 108,
+       "voter": false
+      },
+      "rc": 0,
+      "unit": "active"
+     },
+     "worker": "m5"
+    }
+   ],
+   "strict_machines": [
+    "m4",
+    "m5"
+   ],
+   "t_fault": 1797364140.293164,
+   "t_heal": 1797364265.6015275,
+   "t_observe_end": 1797364313.3385484,
+   "victim_after": {
+    "scale": "5"
+   },
+   "victim_pods_after": [
+    {
+     "addresses": [
+      "100.64.0.7"
+     ],
+     "created_at": "2026-12-15T19:48:17.680000+00:00",
+     "generation": 1,
+     "id": "victim:0:59",
+     "machine_id": "0000000000000001",
+     "message": null,
+     "ready": true,
+     "slot": 0,
+     "state": "ready"
+    },
+    {
+     "addresses": [
+      "100.64.1.7"
+     ],
+     "created_at": "2026-12-15T19:48:17.680000+00:00",
+     "generation": 1,
+     "id": "victim:1:59",
+     "machine_id": "0000000000000002",
+     "message": null,
+     "ready": true,
+     "slot": 1,
+     "state": "ready"
+    },
+    {
+     "addresses": [
+      "100.64.2.7"
+     ],
+     "created_at": "2026-12-15T19:48:17.680000+00:00",
+     "generation": 1,
+     "id": "victim:2:59",
+     "machine_id": "0000000000000003",
+     "message": null,
+     "ready": true,
+     "slot": 2,
+     "state": "ready"
+    },
+    {
+     "addresses": [
+      "100.64.0.10"
+     ],
+     "created_at": "2026-12-15T19:50:07.704000+00:00",
+     "generation": 1,
+     "id": "victim:3:118",
+     "machine_id": "0000000000000001",
+     "message": null,
+     "ready": true,
+     "slot": 3,
+     "state": "ready"
+    },
+    {
+     "addresses": [
+      "100.64.1.11"
+     ],
+     "created_at": "2026-12-15T19:50:09.705000+00:00",
+     "generation": 1,
+     "id": "victim:4:131",
+     "machine_id": "0000000000000002",
+     "message": null,
+     "ready": true,
+     "slot": 4,
+     "state": "ready"
+    }
+   ],
+   "wait_ready": {
+    "first_ready_after_s": 0.2,
+    "ready": true,
+    "waited_s": 26.2
+   }
+  }
+ ],
+ "started": 1797364103.9907556
+}
