@@ -51,3 +51,4 @@ Left out: anything that needs AWS (VVOL-004, COR-326), and hosts this laptop doe
 
 | Record | Name | Status | Fix attempts | Note |
 |---|---|---|---:|---|
+| PYEDGE-013 | Endpoint strings are parsed and refused by fixed rules | PASS | 0 | [Evidence](evidence/PYEDGE-013.md). 40 of 40 endpoint strings as the record says; the control that accepts `http://` fails. |
