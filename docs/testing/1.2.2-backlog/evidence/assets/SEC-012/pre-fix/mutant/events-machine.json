@@ -1,0 +1,156 @@
+{
+  "items": [
+    {
+      "app_id": null,
+      "cluster_id": "31639fb7-1376-45bc-bdb5-8c7c1405aa4f",
+      "cursor": 1,
+      "data": {
+        "address": "172.31.242.11:7400",
+        "architecture": "amd64",
+        "cloud": null,
+        "instance_id": null,
+        "instance_type": null,
+        "labels": {
+          "ingress": "true"
+        },
+        "machine_id": "0000000000000001",
+        "role": "controller",
+        "zone": null
+      },
+      "id": 1,
+      "machine_id": "0000000000000001",
+      "timestamp": 1797358555708,
+      "type": "machine.joined"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "31639fb7-1376-45bc-bdb5-8c7c1405aa4f",
+      "cursor": 2,
+      "data": {
+        "machine_id": "0000000000000001"
+      },
+      "id": 2,
+      "machine_id": "0000000000000001",
+      "timestamp": 1797358555708,
+      "type": "machine.ready"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "31639fb7-1376-45bc-bdb5-8c7c1405aa4f",
+      "cursor": 3,
+      "data": {
+        "address": "172.31.242.12:7400",
+        "architecture": "amd64",
+        "cloud": null,
+        "instance_id": null,
+        "instance_type": null,
+        "labels": {
+          "ingress": "true"
+        },
+        "machine_id": "0000000000000002",
+        "role": "controller",
+        "zone": null
+      },
+      "id": 3,
+      "machine_id": "0000000000000002",
+      "timestamp": 1797358575950,
+      "type": "machine.joined"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "31639fb7-1376-45bc-bdb5-8c7c1405aa4f",
+      "cursor": 4,
+      "data": {
+        "machine_id": "0000000000000002"
+      },
+      "id": 4,
+      "machine_id": "0000000000000002",
+      "timestamp": 1797358575950,
+      "type": "machine.ready"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "31639fb7-1376-45bc-bdb5-8c7c1405aa4f",
+      "cursor": 5,
+      "data": {
+        "address": "172.31.242.13:7400",
+        "architecture": "amd64",
+        "cloud": null,
+        "instance_id": null,
+        "instance_type": null,
+        "labels": {},
+        "machine_id": "0000000000000003",
+        "role": "worker",
+        "zone": null
+      },
+      "id": 5,
+      "machine_id": "0000000000000003",
+      "timestamp": 1797358579626,
+      "type": "machine.joined"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "31639fb7-1376-45bc-bdb5-8c7c1405aa4f",
+      "cursor": 6,
+      "data": {
+        "machine_id": "0000000000000003"
+      },
+      "id": 6,
+      "machine_id": "0000000000000003",
+      "timestamp": 1797358579626,
+      "type": "machine.ready"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "31639fb7-1376-45bc-bdb5-8c7c1405aa4f",
+      "cursor": 7,
+      "data": {
+        "address": "172.31.242.14:7400",
+        "architecture": "amd64",
+        "cloud": null,
+        "instance_id": null,
+        "instance_type": null,
+        "labels": {},
+        "machine_id": "0000000000000004",
+        "role": "controller",
+        "zone": null
+      },
+      "id": 7,
+      "machine_id": "0000000000000004",
+      "timestamp": 1797358583087,
+      "type": "machine.joined"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "31639fb7-1376-45bc-bdb5-8c7c1405aa4f",
+      "cursor": 8,
+      "data": {
+        "machine_id": "0000000000000004"
+      },
+      "id": 8,
+      "machine_id": "0000000000000004",
+      "timestamp": 1797358583087,
+      "type": "machine.ready"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "31639fb7-1376-45bc-bdb5-8c7c1405aa4f",
+      "cursor": 43,
+      "data": {
+        "idle_since": "2026-12-15T18:16:19Z",
+        "instance_id": null,
+        "instance_type": null,
+        "labels": {},
+        "machine_id": "0000000000000003",
+        "machines": 1,
+        "pods": 0,
+        "zone": null
+      },
+      "id": 43,
+      "machine_id": "0000000000000003",
+      "timestamp": 1797358881224,
+      "type": "machine.idle"
+    }
+  ],
+  "next_page_token": null
+}

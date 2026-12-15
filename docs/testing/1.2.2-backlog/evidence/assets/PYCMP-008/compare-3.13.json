@@ -1,0 +1,43 @@
+{
+ "content_differs": [
+  "nabedra_container_apps-1.2.2.dist-info/RECORD",
+  "nabedra_container_apps-1.2.2.dist-info/WHEEL"
+ ],
+ "count": 60,
+ "equal_content": false,
+ "equal_names": true,
+ "equal_site": true,
+ "ignored_content_entries": [
+  "nabedra_container_apps-1.2.2.dist-info/direct_url.json",
+  "nabedra_container_apps/__pycache__/__init__.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/_apps.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/_certificates.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/_common.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/_deployment.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/_jobs.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/_json.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/_key.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/_machine_scale.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/_machines.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/_prices.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/_secrets.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/_tokens.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/_transport.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/_units.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/_usage.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/_version.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/_volumes.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/_webhooks.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/aws.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/cluster.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/errors.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/events.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/specs.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/status.cpython-313.pyc",
+  "nabedra_container_apps/__pycache__/webhook.cpython-313.pyc"
+ ],
+ "only_a": [],
+ "only_b": [],
+ "site_only_a": [],
+ "site_only_b": []
+}

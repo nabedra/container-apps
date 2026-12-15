@@ -1,0 +1,25 @@
+[    0.2s] deployed: created
+[   18.4s] all ready; waiting 25 s
+[   44.6s] snapshot A-before-a: m1=4, m2=2, m3=1, m4=0
+[   48.3s] snapshot A-before: m1=4, m2=2, m3=1, m4=0
+[   48.3s] phase A: restart {'web': 'sdk'}; generations {'web': 1}
+[   48.5s]   web via sdk: {'via': 'sdk', 't_call': 1797363362.8121672, 't_ack': 1797363362.9219117, 'id': 'd-2', 'kind': 'app', 'resource_id': 'web', 'app_id': 'web', 'revision': 1, 'action': 'restarted', 'changes': 0}
+[   95.7s] phase A: complete=True in 47.36548709869385
+[  116.6s] snapshot A-after-a: m1=4, m2=2, m3=0, m4=1
+[  119.4s] snapshot A-after: m1=4, m2=2, m3=0, m4=1
+[  125.4s] snapshot B-before-a: m1=4, m2=2, m3=0, m4=1
+[  128.5s] snapshot B-before: m1=4, m2=2, m3=0, m4=1
+[  128.5s] phase B: restart {'web': 'sdk', 'db': 'cli'}; generations {'web': 2, 'db': 1}
+[  128.5s]   web via sdk: {'via': 'sdk', 't_call': 1797363442.9702804, 't_ack': 1797363442.9958205, 'id': 'd-3', 'kind': 'app', 'resource_id': 'web', 'app_id': 'web', 'revision': 1, 'action': 'restarted', 'changes': 0}
+[  128.7s]   db via cli: {'via': 'cli', 't_call': 1797363442.9958904, 't_ack': 1797363443.205029, 'id': 'd-4', 'kind': 'app', 'resource_id': 'db', 'app_id': 'db', 'revision': 1, 'action': 'restarted', 'changes': 0, 'cli_keys': ['action', 'app_id', 'changes', 'id', 'kind', 'resource_id', 'revision']}
+[  170.3s] phase B: complete=True in 41.776482582092285
+[  191.9s] snapshot B-after-a: m1=3, m2=2, m3=1, m4=1
+[  196.1s] snapshot B-after: m1=3, m2=2, m3=1, m4=1
+[  203.7s] snapshot C-before-a: m1=3, m2=2, m3=1, m4=1
+[  207.3s] snapshot C-before: m1=3, m2=2, m3=1, m4=1
+[  207.3s] phase C: restart {'kv': 'sdk'}; generations {'kv': 1}
+[  207.4s]   kv via sdk: {'via': 'sdk', 't_call': 1797363521.7995057, 't_ack': 1797363521.863511, 'id': 'd-5', 'kind': 'app', 'resource_id': 'kv', 'app_id': 'kv', 'revision': 1, 'action': 'restarted', 'changes': 0}
+[  215.0s] phase C: complete=True in 7.682875394821167
+[  237.1s] snapshot C-after-a: m1=3, m2=2, m3=1, m4=1
+[  241.4s] snapshot C-after: m1=3, m2=2, m3=1, m4=1
+[  246.9s] snapshot final: m1=3, m2=2, m3=1, m4=1

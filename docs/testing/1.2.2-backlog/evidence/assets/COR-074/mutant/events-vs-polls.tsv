@@ -1,0 +1,8 @@
+pod	event	ts_minus_lo_s	hi_minus_ts_s	recv_minus_ts_s
+web:1:48	pod.ready	0.018	0.046	0.031
+web:2:48	pod.ready	0.007	0.059	0.027
+web:0:48	pod.ready	-0.013	0.076	0.042
+web:4:94	pod.ready	0.020	0.039	0.021
+web:3:94	pod.ready	0.018	0.049	0.036
+web:3:94	pod.draining	0.006	0.071	0.055
+web:4:94	pod.draining	0.006	0.071	0.055

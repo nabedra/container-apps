@@ -1,0 +1,28 @@
+[    0.1s] leader m1
+[    0.1s] uptime start: 20:01:22 up  4:06,  1 user,  load average: 10.82, 10.80, 10.11
+[    6.1s] web ready x3
+[   27.5s] qry pods on ['m1', 'm2', 'm3']
+[   29.2s] mark p1 {"ready": 3}
+[   29.2s] uptime p1: 20:01:52 up  4:06,  1 user,  load average: 11.97, 11.17, 10.26
+[   70.4s] mark p2 {"toggled": "web:2:48"}
+[   70.4s] uptime p2: 20:02:33 up  4:07,  1 user,  load average: 8.93, 10.49, 10.07
+[   70.6s] toggled web:2:48 on m3 to 503
+[  127.6s] mark p3 {"action": "scale to 5"}
+[  127.6s] uptime p3: 20:03:30 up  4:08,  1 user,  load average: 6.97, 9.67, 9.81
+[  185.0s] mark p4 {"action": "scale to 2"}
+[  185.0s] uptime p4: 20:04:27 up  4:09,  1 user,  load average: 9.95, 10.02, 9.92
+[  231.9s] mark p5 {"toggled": ["web:0:48", "web:1:48"], "pods_read": [["web:0:48", "ready", true], ["web:1:48", "ready", true]]}
+[  231.9s] uptime p5: 20:05:14 up  4:10,  1 user,  load average: 8.37, 9.65, 9.81
+[  232.2s] toggled web:0:48 on m1 to 503
+[  232.6s] toggled web:1:48 on m2 to 503
+[  292.4s] mark end {"states": [["web:0:48", "running", false], ["web:1:48", "running", false]]}
+[  292.4s] uptime end: 20:06:15 up  4:11,  1 user,  load average: 6.50, 8.89, 9.53
+[  292.7s] forward control: answer rcode 3 sent at 1797361575.581352 after 0.019
+[  293.9s] qry_main_0_m1.jsonl: 1381 lines
+[  294.0s] qry_main_1_m2.jsonl: 1382 lines
+[  294.2s] qry_main_2_m3.jsonl: 1381 lines
+[  295.5s] capture m1: 5514 packets
+[  295.8s] capture m2: 5520 packets
+[  296.0s] capture m3: 5508 packets
+[  296.2s] capture m4: 0 packets
+[  296.9s] uptime collected: 20:06:19 up  4:11,  1 user,  load average: 6.21, 8.79, 9.50

@@ -1,0 +1,2 @@
+2026-12-15T19:12:20+00:00 m2 nca[501]: 2026-12-15T19:12:20.373977Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T3-N4:Q> to <T4-N1:->
+2026-12-15T19:12:20+00:00 m2 nca[501]: 2026-12-15T19:12:20.415353Z  INFO openraft::engine::handler::vote_handler: vote is changing from <T4-N1:-> to <T4-N1:Q>
