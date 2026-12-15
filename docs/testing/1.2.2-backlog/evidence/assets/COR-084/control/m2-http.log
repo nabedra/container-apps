@@ -1,0 +1,2 @@
+19:41:45 [12/http] sse: 60 events, latency {'min': 0.001, 'median': 29.5009, 'max': 59.0017}, first event after 59.003 s, ok=False
+19:41:45 [12/http] chunked: 60 events, latency {'min': 0.0009, 'median': 29.4992, 'max': 59.0016}, first event after 59.004 s, ok=False

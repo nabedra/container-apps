@@ -106,3 +106,4 @@ Left out: anything that needs AWS (VVOL-004, COR-326), and hosts this laptop doe
 | COR-068 | Missing or exited listed container runs again | PASS | 0 | [Evidence](evidence/COR-068.md). 15 of 15 killed, stopped or crashed containers ready again within 5.2 s, same allocation and machine |
 | COR-055 | Liveness failures restart the container | PASS | 0 | [Evidence](evidence/COR-055.md). restarted in place 41 s after its live check began to fail, other pod untouched; a 15 s failure restarts nothing |
 | COR-070 | Pod address comes from its machine's block | PASS | 0 | [Evidence](evidence/COR-070.md). 18 of 18 pods have an address from their machine's block, at the default and at a custom CIDR, unchanged after 5 minutes |
+| COR-084 | WebSocket and streamed responses pass through | PASS | 0 | [Evidence](evidence/COR-084.md). 4 of 4 combinations: 1,000 messages echoed in order and one more after 5 idle minutes; 60 events each within 5 ms |
