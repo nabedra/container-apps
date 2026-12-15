@@ -1,0 +1,540 @@
+[
+ {
+  "status": 200,
+  "request_id": "req_bc2e4de8070545a3882ed6c104a506b9",
+  "content_type": "application/json",
+  "body": {
+   "keys": [
+    "changes",
+    "resolved_images",
+    "review_token"
+   ],
+   "changes": [
+    [
+     "create",
+     "app",
+     "edge007-probe"
+    ]
+   ]
+  },
+  "body_bytes": 1503,
+  "request_bytes": 147893,
+  "case": "env entry 131071 bytes",
+  "entry_bytes": 131071,
+  "dry_run": true,
+  "name": "BIG"
+ },
+ {
+  "status": 200,
+  "request_id": "req_cf8817fe88ac490fb615900b427231b3",
+  "content_type": "application/json",
+  "body": {
+   "keys": [
+    "changes",
+    "resolved_images",
+    "review_token"
+   ],
+   "changes": [
+    [
+     "create",
+     "app",
+     "edge007-probe"
+    ]
+   ]
+  },
+  "body_bytes": 1503,
+  "request_bytes": 147894,
+  "case": "env entry 131072 bytes",
+  "entry_bytes": 131072,
+  "dry_run": true,
+  "name": "BIG"
+ },
+ {
+  "status": 400,
+  "request_id": "req_1cc5e5bcd4154f53baeb4aabb5084e22",
+  "content_type": "application/json",
+  "body": {
+   "error": {
+    "code": "invalid",
+    "message": "resources[0].env[\"BIG\"]: the entry NAME=value with its terminating byte is 131073 bytes; at most 131072 (128 KiB)",
+    "path": "resources[0].env[\"BIG\"]",
+    "request_id": "req_1cc5e5bcd4154f53baeb4aabb5084e22"
+   }
+  },
+  "body_bytes": 243,
+  "request_bytes": 147896,
+  "case": "env entry 131073 bytes",
+  "entry_bytes": 131073,
+  "dry_run": false,
+  "name": "BIG"
+ },
+ {
+  "status": 400,
+  "request_id": "req_4b2e06de2fb9446b9d6032cacd24e8ae",
+  "content_type": "application/json",
+  "body": {
+   "error": {
+    "code": "invalid",
+    "message": "resources[0].env[\"BIG\"]: the entry NAME=value with its terminating byte is 1048576 bytes; at most 131072 (128 KiB)",
+    "path": "resources[0].env[\"BIG\"]",
+    "request_id": "req_4b2e06de2fb9446b9d6032cacd24e8ae"
+   }
+  },
+  "body_bytes": 244,
+  "request_bytes": 1180087,
+  "case": "env entry 1048576 bytes",
+  "entry_bytes": 1048576,
+  "dry_run": false,
+  "name": "BIG"
+ },
+ {
+  "status": 400,
+  "request_id": "req_cc5b843d235a4b67b66005b1a667fdf5",
+  "content_type": "application/json",
+  "body": {
+   "error": {
+    "code": "invalid",
+    "message": "resources[0].labels[\"edge\"]: label value contains a control character",
+    "path": "resources[0].labels[\"edge\"]",
+    "request_id": "req_cc5b843d235a4b67b66005b1a667fdf5"
+   }
+  },
+  "body_bytes": 203,
+  "request_bytes": 450,
+  "case": "label holding tab",
+  "field": "label",
+  "sample": "tab"
+ },
+ {
+  "status": 200,
+  "request_id": "req_6e64e38162ce4a7c9253fabc8496f224",
+  "content_type": "application/json",
+  "body": {
+   "keys": [
+    "changes",
+    "resolved_images",
+    "review_token"
+   ],
+   "changes": [
+    [
+     "create",
+     "app",
+     "edge007-probe"
+    ]
+   ]
+  },
+  "body_bytes": 1501,
+  "request_bytes": 447,
+  "case": "env holding tab",
+  "field": "env",
+  "sample": "tab"
+ },
+ {
+  "status": 200,
+  "request_id": "req_445cde88193444ed9dd6e7f48b85eea2",
+  "content_type": "application/json",
+  "body": {
+   "keys": [
+    "changes",
+    "resolved_images",
+    "review_token"
+   ],
+   "changes": [
+    [
+     "create",
+     "app",
+     "edge007-probe"
+    ]
+   ]
+  },
+  "body_bytes": 1490,
+  "request_bytes": 451,
+  "case": "command holding tab",
+  "field": "command",
+  "sample": "tab"
+ },
+ {
+  "status": 400,
+  "request_id": "req_a688f641988e44398ae6d0a74189b2bd",
+  "content_type": "application/json",
+  "body": {
+   "error": {
+    "code": "invalid",
+    "message": "resources[0].labels[\"edge\"]: label value contains a control character",
+    "path": "resources[0].labels[\"edge\"]",
+    "request_id": "req_a688f641988e44398ae6d0a74189b2bd"
+   }
+  },
+  "body_bytes": 203,
+  "request_bytes": 450,
+  "case": "label holding newline",
+  "field": "label",
+  "sample": "newline"
+ },
+ {
+  "status": 200,
+  "request_id": "req_9f95272a84da48be824f3787cef77a48",
+  "content_type": "application/json",
+  "body": {
+   "keys": [
+    "changes",
+    "resolved_images",
+    "review_token"
+   ],
+   "changes": [
+    [
+     "create",
+     "app",
+     "edge007-probe"
+    ]
+   ]
+  },
+  "body_bytes": 1501,
+  "request_bytes": 447,
+  "case": "env holding newline",
+  "field": "env",
+  "sample": "newline"
+ },
+ {
+  "status": 200,
+  "request_id": "req_eabda92ab6fb463e8acd6664da83f9c5",
+  "content_type": "application/json",
+  "body": {
+   "keys": [
+    "changes",
+    "resolved_images",
+    "review_token"
+   ],
+   "changes": [
+    [
+     "create",
+     "app",
+     "edge007-probe"
+    ]
+   ]
+  },
+  "body_bytes": 1490,
+  "request_bytes": 451,
+  "case": "command holding newline",
+  "field": "command",
+  "sample": "newline"
+ },
+ {
+  "status": 400,
+  "request_id": "req_83a405a2e90e4748b66b5c91c6a08f4e",
+  "content_type": "application/json",
+  "body": {
+   "error": {
+    "code": "invalid",
+    "message": "resources[0].labels[\"edge\"]: label value contains a control character",
+    "path": "resources[0].labels[\"edge\"]",
+    "request_id": "req_83a405a2e90e4748b66b5c91c6a08f4e"
+   }
+  },
+  "body_bytes": 203,
+  "request_bytes": 450,
+  "case": "label holding NEL U+0085",
+  "field": "label",
+  "sample": "NEL U+0085"
+ },
+ {
+  "status": 200,
+  "request_id": "req_f4aa1151f102423f8174863026b57b11",
+  "content_type": "application/json",
+  "body": {
+   "keys": [
+    "changes",
+    "resolved_images",
+    "review_token"
+   ],
+   "changes": [
+    [
+     "create",
+     "app",
+     "edge007-probe"
+    ]
+   ]
+  },
+  "body_bytes": 1501,
+  "request_bytes": 447,
+  "case": "env holding NEL U+0085",
+  "field": "env",
+  "sample": "NEL U+0085"
+ },
+ {
+  "status": 200,
+  "request_id": "req_e4508b23a713447ba1141eea7ed774e9",
+  "content_type": "application/json",
+  "body": {
+   "keys": [
+    "changes",
+    "resolved_images",
+    "review_token"
+   ],
+   "changes": [
+    [
+     "create",
+     "app",
+     "edge007-probe"
+    ]
+   ]
+  },
+  "body_bytes": 1490,
+  "request_bytes": 451,
+  "case": "command holding NEL U+0085",
+  "field": "command",
+  "sample": "NEL U+0085"
+ },
+ {
+  "status": 400,
+  "request_id": "req_7b29e292c0984ea1b4015ef70c7bd0c6",
+  "content_type": "application/json",
+  "body": {
+   "error": {
+    "code": "invalid",
+    "message": "resources[0].labels[\"edge\"]: label value contains a control character",
+    "path": "resources[0].labels[\"edge\"]",
+    "request_id": "req_7b29e292c0984ea1b4015ef70c7bd0c6"
+   }
+  },
+  "body_bytes": 203,
+  "request_bytes": 449,
+  "case": "label holding DEL",
+  "field": "label",
+  "sample": "DEL"
+ },
+ {
+  "status": 200,
+  "request_id": "req_a45493df81d74902895f27c9e2ba0ddc",
+  "content_type": "application/json",
+  "body": {
+   "keys": [
+    "changes",
+    "resolved_images",
+    "review_token"
+   ],
+   "changes": [
+    [
+     "create",
+     "app",
+     "edge007-probe"
+    ]
+   ]
+  },
+  "body_bytes": 1501,
+  "request_bytes": 446,
+  "case": "env holding DEL",
+  "field": "env",
+  "sample": "DEL"
+ },
+ {
+  "status": 200,
+  "request_id": "req_57da750ad75e4e3eba305bf8fc44986e",
+  "content_type": "application/json",
+  "body": {
+   "keys": [
+    "changes",
+    "resolved_images",
+    "review_token"
+   ],
+   "changes": [
+    [
+     "create",
+     "app",
+     "edge007-probe"
+    ]
+   ]
+  },
+  "body_bytes": 1489,
+  "request_bytes": 450,
+  "case": "command holding DEL",
+  "field": "command",
+  "sample": "DEL"
+ },
+ {
+  "status": 400,
+  "request_id": "req_35c7275ee6084de6bc27da3a6c426362",
+  "content_type": "application/json",
+  "body": {
+   "error": {
+    "code": "invalid",
+    "message": "resources[0].labels[\"edge\"]: label value contains a control character",
+    "path": "resources[0].labels[\"edge\"]",
+    "request_id": "req_35c7275ee6084de6bc27da3a6c426362"
+   }
+  },
+  "body_bytes": 203,
+  "request_bytes": 454,
+  "case": "label holding ESC",
+  "field": "label",
+  "sample": "ESC"
+ },
+ {
+  "status": 200,
+  "request_id": "req_4f1ea56ff4b34535a9f747c155b75789",
+  "content_type": "application/json",
+  "body": {
+   "keys": [
+    "changes",
+    "resolved_images",
+    "review_token"
+   ],
+   "changes": [
+    [
+     "create",
+     "app",
+     "edge007-probe"
+    ]
+   ]
+  },
+  "body_bytes": 1501,
+  "request_bytes": 451,
+  "case": "env holding ESC",
+  "field": "env",
+  "sample": "ESC"
+ },
+ {
+  "status": 200,
+  "request_id": "req_27bb9bdace4f4e18bdbf4c9bf17cbdff",
+  "content_type": "application/json",
+  "body": {
+   "keys": [
+    "changes",
+    "resolved_images",
+    "review_token"
+   ],
+   "changes": [
+    [
+     "create",
+     "app",
+     "edge007-probe"
+    ]
+   ]
+  },
+  "body_bytes": 1494,
+  "request_bytes": 455,
+  "case": "command holding ESC",
+  "field": "command",
+  "sample": "ESC"
+ },
+ {
+  "status": 400,
+  "request_id": "req_a6d44f0047f448fa841180b3561599f8",
+  "content_type": "application/json",
+  "body": {
+   "error": {
+    "code": "invalid",
+    "message": "resources[0].labels[\"edge\"]: label value contains a control character",
+    "path": "resources[0].labels[\"edge\"]",
+    "request_id": "req_a6d44f0047f448fa841180b3561599f8"
+   }
+  },
+  "body_bytes": 203,
+  "request_bytes": 454,
+  "case": "label holding NUL",
+  "field": "label",
+  "sample": "NUL"
+ },
+ {
+  "status": 400,
+  "request_id": "req_4235525fd1dc4e789091d85ec2a60f7c",
+  "content_type": "application/json",
+  "body": {
+   "error": {
+    "code": "invalid",
+    "message": "resources[0].env[\"E\"]: the value contains a NUL character",
+    "path": "resources[0].env[\"E\"]",
+    "request_id": "req_4235525fd1dc4e789091d85ec2a60f7c"
+   }
+  },
+  "body_bytes": 185,
+  "request_bytes": 451,
+  "case": "env holding NUL",
+  "field": "env",
+  "sample": "NUL"
+ },
+ {
+  "status": 400,
+  "request_id": "req_c1320616c66642f99ea7245a8a3a0b71",
+  "content_type": "application/json",
+  "body": {
+   "error": {
+    "code": "invalid",
+    "message": "resources[0].command[1]: contains a NUL character",
+    "path": "resources[0].command[1]",
+    "request_id": "req_c1320616c66642f99ea7245a8a3a0b71"
+   }
+  },
+  "body_bytes": 175,
+  "request_bytes": 455,
+  "case": "command holding NUL",
+  "field": "command",
+  "sample": "NUL"
+ },
+ {
+  "status": 200,
+  "request_id": "req_a33e061fffe2439fb1484b99b63b69cc",
+  "content_type": "application/json",
+  "body": {
+   "keys": [
+    "changes",
+    "resolved_images",
+    "review_token"
+   ],
+   "changes": [
+    [
+     "create",
+     "app",
+     "edge007-probe"
+    ]
+   ]
+  },
+  "body_bytes": 1995,
+  "request_bytes": 956,
+  "case": "label 255 characters",
+  "field": "label",
+  "sample": "255 characters"
+ },
+ {
+  "status": 400,
+  "request_id": "req_7b8d3c2d0647413596cf67d83c585ac8",
+  "content_type": "application/json",
+  "body": {
+   "error": {
+    "code": "invalid",
+    "message": "resources[0].labels[\"edge\"]: label value is longer than 255 characters",
+    "path": "resources[0].labels[\"edge\"]",
+    "request_id": "req_7b8d3c2d0647413596cf67d83c585ac8"
+   }
+  },
+  "body_bytes": 204,
+  "request_bytes": 958,
+  "case": "label 256 characters",
+  "field": "label",
+  "sample": "256 characters"
+ },
+ {
+  "status": 200,
+  "request_id": "req_22e4bee6c257486c879565e256414faa",
+  "content_type": "application/json",
+  "body": {
+   "keys": [
+    "changes",
+    "resolved_images",
+    "review_token"
+   ],
+   "changes": [
+    [
+     "create",
+     "app",
+     "edge007-probe"
+    ]
+   ]
+  },
+  "body_bytes": 1490,
+  "request_bytes": 451,
+  "case": "label U+2028",
+  "field": "label",
+  "sample": "U+2028"
+ }
+]
