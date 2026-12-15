@@ -40,6 +40,21 @@ const EXEC_OUTPUT_MAX: usize = 1 << 20;
 /// Largest JSON response body read into memory.
 const BODY_MAX: usize = 64 << 20;
 
+/// The log of every container `nca` creates, whatever the host's Docker default, is at most
+/// 50 MiB on disk so that a workload that prints cannot fill the machine's disk: rotated
+/// files, the oldest dropped first ([`LOG_MAX_FILES`] of [`LOG_MAX_SIZE`]; Docker reads
+/// `10m` as 10 MB, so 47.7 MiB in all). The driver is named because `nca` reads logs back
+/// through the Docker API (`logs`, job log capture), and the host's default may be a driver
+/// that cannot be read back or has no size limit.
+const LOG_DRIVER: &str = "json-file";
+const LOG_MAX_SIZE: &str = "10m";
+const LOG_MAX_FILES: &str = "5";
+
+/// `HostConfig.LogConfig` of a container `nca` creates.
+fn log_config() -> Value {
+    json!({"Type": LOG_DRIVER, "Config": {"max-size": LOG_MAX_SIZE, "max-file": LOG_MAX_FILES}})
+}
+
 /// A pull closes its Engine connection on cancellation, including while waiting for
 /// response headers. Other operations retain Hyper's usual detached driver.
 struct ConnectionTask(Option<tokio::task::JoinHandle<()>>);
@@ -1245,6 +1260,7 @@ impl ContainerRuntime for Docker {
         let host_network = network == "host";
         let mut host = json!({
             "RestartPolicy": {"Name": "no"},
+            "LogConfig": log_config(),
             "NetworkMode": network,
             "Binds": binds,
             "Tmpfs": tmpfs,
