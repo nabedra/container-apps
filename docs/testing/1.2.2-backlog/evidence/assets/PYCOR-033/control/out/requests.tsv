@@ -1,0 +1,94 @@
+n	record_name	phase	seq	at_s	method	target	idempotency_key	if_match	body_sha256_12	body_bytes
+1	App(scale=Autoscale(...))	A unavailable	1	0.0	POST	/v3/deploy	09bb444f2b3b4fbfb78bb649a5d5b523	-	f7fce26e0f9d	504
+1	App(scale=Autoscale(...))	A unavailable	2	0.6	POST	/v3/deploy	09bb444f2b3b4fbfb78bb649a5d5b523	-	f7fce26e0f9d	504
+1	App(scale=Autoscale(...))	A unavailable	3	1.73	POST	/v3/deploy	09bb444f2b3b4fbfb78bb649a5d5b523	-	f7fce26e0f9d	504
+1	App(scale=Autoscale(...))	A unavailable	4	4.15	POST	/v3/deploy	09bb444f2b3b4fbfb78bb649a5d5b523	-	f7fce26e0f9d	504
+1	App(scale=Autoscale(...))	A unavailable	5	8.47	POST	/v3/deploy	09bb444f2b3b4fbfb78bb649a5d5b523	-	f7fce26e0f9d	504
+1	App(scale=Autoscale(...))	A2 same call again	1	0.0	POST	/v3/deploy	68a4811cb21a4e20b0a9bcb57bcb6544	-	f7fce26e0f9d	504
+1	App(scale=Autoscale(...))	A2 same call again	2	0.62	POST	/v3/deploy	68a4811cb21a4e20b0a9bcb57bcb6544	-	f7fce26e0f9d	504
+1	App(scale=Autoscale(...))	A2 same call again	3	1.86	POST	/v3/deploy	68a4811cb21a4e20b0a9bcb57bcb6544	-	f7fce26e0f9d	504
+1	App(scale=Autoscale(...))	A2 same call again	4	4.08	POST	/v3/deploy	68a4811cb21a4e20b0a9bcb57bcb6544	-	f7fce26e0f9d	504
+1	App(scale=Autoscale(...))	A2 same call again	5	8.67	POST	/v3/deploy	68a4811cb21a4e20b0a9bcb57bcb6544	-	f7fce26e0f9d	504
+1	App(scale=Autoscale(...))	B normal	1	0.0	POST	/v3/deploy	a3534ecce800460da02e48e2ce79dfe7	-	f7fce26e0f9d	504
+2	apps.metrics_push	A unavailable	1	0.0	POST	/v3/apps/web/metrics	3f88892d3659441aa8f920f4a6afc51a	-	51ee1e92c815	77
+2	apps.metrics_push	A unavailable	2	0.55	POST	/v3/apps/web/metrics	3f88892d3659441aa8f920f4a6afc51a	-	51ee1e92c815	77
+2	apps.metrics_push	A unavailable	3	1.65	POST	/v3/apps/web/metrics	3f88892d3659441aa8f920f4a6afc51a	-	51ee1e92c815	77
+2	apps.metrics_push	A unavailable	4	3.74	POST	/v3/apps/web/metrics	3f88892d3659441aa8f920f4a6afc51a	-	51ee1e92c815	77
+2	apps.metrics_push	A unavailable	5	7.8	POST	/v3/apps/web/metrics	3f88892d3659441aa8f920f4a6afc51a	-	51ee1e92c815	77
+2	apps.metrics_push	B normal	1	0.0	POST	/v3/apps/web/metrics	af79dc5af6c047b3861b93ae48c37f1e	-	51ee1e92c815	77
+3	usage.query	A unavailable	1	0.0	GET	/v3/usage?start=2026-01-01&end=2026-01-31&group_by=app_id%2Ckind&label=team%3Dcore&daily=true	-	-	-	0
+3	usage.query	A unavailable	2	0.51	GET	/v3/usage?start=2026-01-01&end=2026-01-31&group_by=app_id%2Ckind&label=team%3Dcore&daily=true	-	-	-	0
+3	usage.query	A unavailable	3	1.52	GET	/v3/usage?start=2026-01-01&end=2026-01-31&group_by=app_id%2Ckind&label=team%3Dcore&daily=true	-	-	-	0
+3	usage.query	A unavailable	4	3.91	GET	/v3/usage?start=2026-01-01&end=2026-01-31&group_by=app_id%2Ckind&label=team%3Dcore&daily=true	-	-	-	0
+3	usage.query	A unavailable	5	7.99	GET	/v3/usage?start=2026-01-01&end=2026-01-31&group_by=app_id%2Ckind&label=team%3Dcore&daily=true	-	-	-	0
+3	usage.query	B normal	1	0.0	GET	/v3/usage?start=2026-01-01&end=2026-01-31&group_by=app_id%2Ckind&label=team%3Dcore&daily=true	-	-	-	0
+4	usage.costs	A unavailable	1	0.0	POST	/v3/usage:costs	-	-	b5aae50b3f2c	247
+4	usage.costs	A unavailable	2	0.58	POST	/v3/usage:costs	-	-	b5aae50b3f2c	247
+4	usage.costs	A unavailable	3	1.82	POST	/v3/usage:costs	-	-	b5aae50b3f2c	247
+4	usage.costs	A unavailable	4	4.01	POST	/v3/usage:costs	-	-	b5aae50b3f2c	247
+4	usage.costs	A unavailable	5	8.4	POST	/v3/usage:costs	-	-	b5aae50b3f2c	247
+4	usage.costs	B normal	1	0.0	POST	/v3/usage:costs	-	-	b5aae50b3f2c	247
+5	prices.get	A unavailable	1	0.0	GET	/v3/prices	-	-	-	0
+5	prices.get	A unavailable	2	0.6	GET	/v3/prices	-	-	-	0
+5	prices.get	A unavailable	3	1.68	GET	/v3/prices	-	-	-	0
+5	prices.get	A unavailable	4	3.94	GET	/v3/prices	-	-	-	0
+5	prices.get	A unavailable	5	8.28	GET	/v3/prices	-	-	-	0
+5	prices.get	B normal	1	0.0	GET	/v3/prices	-	-	-	0
+6	prices.deploy	A unavailable	1	0.0	POST	/v3/deploy	ff6dffbea2b54085a25a0fb45dde23dc	-	cf3d112db44f	220
+6	prices.deploy	A unavailable	2	0.6	POST	/v3/deploy	ff6dffbea2b54085a25a0fb45dde23dc	-	cf3d112db44f	220
+6	prices.deploy	A unavailable	3	1.68	POST	/v3/deploy	ff6dffbea2b54085a25a0fb45dde23dc	-	cf3d112db44f	220
+6	prices.deploy	A unavailable	4	3.79	POST	/v3/deploy	ff6dffbea2b54085a25a0fb45dde23dc	-	cf3d112db44f	220
+6	prices.deploy	A unavailable	5	8.58	POST	/v3/deploy	ff6dffbea2b54085a25a0fb45dde23dc	-	cf3d112db44f	220
+6	prices.deploy	A2 same call again	1	0.0	POST	/v3/deploy	2c01e7c8543240e483e8380d473f5efb	-	cf3d112db44f	220
+6	prices.deploy	A2 same call again	2	0.58	POST	/v3/deploy	2c01e7c8543240e483e8380d473f5efb	-	cf3d112db44f	220
+6	prices.deploy	A2 same call again	3	1.73	POST	/v3/deploy	2c01e7c8543240e483e8380d473f5efb	-	cf3d112db44f	220
+6	prices.deploy	A2 same call again	4	3.85	POST	/v3/deploy	2c01e7c8543240e483e8380d473f5efb	-	cf3d112db44f	220
+6	prices.deploy	A2 same call again	5	7.99	POST	/v3/deploy	2c01e7c8543240e483e8380d473f5efb	-	cf3d112db44f	220
+6	prices.deploy	B normal	1	0.0	POST	/v3/deploy	20b48ee433204e0fb6913e1aedabcd05	-	cf3d112db44f	220
+7	prices.remove	A unavailable	1	0.0	DELETE	/v3/prices	9c9f6c450f7047cbbf87e3f36cc694a3	3	-	0
+7	prices.remove	A unavailable	2	0.56	DELETE	/v3/prices	9c9f6c450f7047cbbf87e3f36cc694a3	3	-	0
+7	prices.remove	A unavailable	3	1.61	DELETE	/v3/prices	9c9f6c450f7047cbbf87e3f36cc694a3	3	-	0
+7	prices.remove	A unavailable	4	3.92	DELETE	/v3/prices	9c9f6c450f7047cbbf87e3f36cc694a3	3	-	0
+7	prices.remove	A unavailable	5	8.06	DELETE	/v3/prices	9c9f6c450f7047cbbf87e3f36cc694a3	3	-	0
+7	prices.remove	B normal	1	0.0	DELETE	/v3/prices	015fb578612c473583c20cc9fee35368	3	-	0
+8	webhooks.list	A unavailable	1	0.0	GET	/v3/webhooks	-	-	-	0
+8	webhooks.list	A unavailable	2	0.58	GET	/v3/webhooks	-	-	-	0
+8	webhooks.list	A unavailable	3	1.61	GET	/v3/webhooks	-	-	-	0
+8	webhooks.list	A unavailable	4	3.75	GET	/v3/webhooks	-	-	-	0
+8	webhooks.list	A unavailable	5	7.94	GET	/v3/webhooks	-	-	-	0
+8	webhooks.list	B normal	1	0.0	GET	/v3/webhooks	-	-	-	0
+9	webhooks.get	A unavailable	1	0.0	GET	/v3/webhooks/hook	-	-	-	0
+9	webhooks.get	A unavailable	2	0.55	GET	/v3/webhooks/hook	-	-	-	0
+9	webhooks.get	A unavailable	3	1.74	GET	/v3/webhooks/hook	-	-	-	0
+9	webhooks.get	A unavailable	4	3.94	GET	/v3/webhooks/hook	-	-	-	0
+9	webhooks.get	A unavailable	5	8.01	GET	/v3/webhooks/hook	-	-	-	0
+9	webhooks.get	B normal	1	0.0	GET	/v3/webhooks/hook	-	-	-	0
+10	webhooks.deploy	A unavailable	1	0.0	POST	/v3/deploy	f21768c20ffc4340a9bfba74a5d897ee	-	7ae7ab06e9ae	216
+10	webhooks.deploy	A unavailable	2	0.57	POST	/v3/deploy	f21768c20ffc4340a9bfba74a5d897ee	-	7ae7ab06e9ae	216
+10	webhooks.deploy	A unavailable	3	1.59	POST	/v3/deploy	f21768c20ffc4340a9bfba74a5d897ee	-	7ae7ab06e9ae	216
+10	webhooks.deploy	A unavailable	4	3.6	POST	/v3/deploy	f21768c20ffc4340a9bfba74a5d897ee	-	7ae7ab06e9ae	216
+10	webhooks.deploy	A unavailable	5	7.68	POST	/v3/deploy	f21768c20ffc4340a9bfba74a5d897ee	-	7ae7ab06e9ae	216
+10	webhooks.deploy	A2 same call again	1	0.0	POST	/v3/deploy	64830f7264214f0e9dd49f476032a8b4	-	7ae7ab06e9ae	216
+10	webhooks.deploy	A2 same call again	2	0.51	POST	/v3/deploy	64830f7264214f0e9dd49f476032a8b4	-	7ae7ab06e9ae	216
+10	webhooks.deploy	A2 same call again	3	1.62	POST	/v3/deploy	64830f7264214f0e9dd49f476032a8b4	-	7ae7ab06e9ae	216
+10	webhooks.deploy	A2 same call again	4	3.67	POST	/v3/deploy	64830f7264214f0e9dd49f476032a8b4	-	7ae7ab06e9ae	216
+10	webhooks.deploy	A2 same call again	5	7.69	POST	/v3/deploy	64830f7264214f0e9dd49f476032a8b4	-	7ae7ab06e9ae	216
+10	webhooks.deploy	B normal	1	0.0	POST	/v3/deploy	3277d7440e684decb723f171c0c31b48	-	7ae7ab06e9ae	216
+11	webhooks.remove	A unavailable	1	0.0	DELETE	/v3/webhooks/hook	9709653b2f00431a8b3d617097b619cc	4	-	0
+11	webhooks.remove	A unavailable	2	0.51	DELETE	/v3/webhooks/hook	9709653b2f00431a8b3d617097b619cc	4	-	0
+11	webhooks.remove	A unavailable	3	1.69	DELETE	/v3/webhooks/hook	9709653b2f00431a8b3d617097b619cc	4	-	0
+11	webhooks.remove	A unavailable	4	4.06	DELETE	/v3/webhooks/hook	9709653b2f00431a8b3d617097b619cc	4	-	0
+11	webhooks.remove	A unavailable	5	8.67	DELETE	/v3/webhooks/hook	9709653b2f00431a8b3d617097b619cc	4	-	0
+11	webhooks.remove	B normal	1	0.0	DELETE	/v3/webhooks/hook	4fcf929a439a4f47bbfa219d1814c3c7	4	-	0
+12	webhooks.test	A unavailable	1	0.0	POST	/v3/webhooks/hook:test	-	-	44136fa355b3	2
+12	webhooks.test	A unavailable	2	0.55	POST	/v3/webhooks/hook:test	-	-	44136fa355b3	2
+12	webhooks.test	A unavailable	3	1.66	POST	/v3/webhooks/hook:test	-	-	44136fa355b3	2
+12	webhooks.test	A unavailable	4	3.8	POST	/v3/webhooks/hook:test	-	-	44136fa355b3	2
+12	webhooks.test	A unavailable	5	8.05	POST	/v3/webhooks/hook:test	-	-	44136fa355b3	2
+12	webhooks.test	B normal	1	0.0	POST	/v3/webhooks/hook:test	-	-	44136fa355b3	2
+13	webhooks.deliveries	A unavailable	1	0.0	GET	/v3/webhooks/hook/deliveries?limit=7	-	-	-	0
+13	webhooks.deliveries	A unavailable	2	0.6	GET	/v3/webhooks/hook/deliveries?limit=7	-	-	-	0
+13	webhooks.deliveries	A unavailable	3	1.69	GET	/v3/webhooks/hook/deliveries?limit=7	-	-	-	0
+13	webhooks.deliveries	A unavailable	4	3.82	GET	/v3/webhooks/hook/deliveries?limit=7	-	-	-	0
+13	webhooks.deliveries	A unavailable	5	8.01	GET	/v3/webhooks/hook/deliveries?limit=7	-	-	-	0
+13	webhooks.deliveries	B normal	1	0.0	GET	/v3/webhooks/hook/deliveries?limit=7	-	-	-	0
