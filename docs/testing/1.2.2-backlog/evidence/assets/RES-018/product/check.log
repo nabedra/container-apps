@@ -1,0 +1,74 @@
+[    0.4s] topology {"leader": "m1", "voters": ["0000000000000001", "0000000000000002", "0000000000000004"], "homes": {"a": "m3", "b": "m4", "c": "m1"}, "leader_is_home_of": ["c"]}
+[    0.5s] reservation_baseline {"disk": {"0000000000000001": 0, "0000000000000002": 0, "0000000000000003": 0, "0000000000000004": 0}}
+CHECK {"check": "no volume before the run", "ok": true, "required": false}
+[   12.6s] deployed {"revision": 1}
+[   15.6s] volume_running {"key": "a", "id": "v-e248771717cb2217", "state": "available", "machine": "0000000000000003", "size_bytes": 67108864, "type": "local", "backing": "local", "slot": 0}
+[   15.6s] volume_running {"key": "b", "id": "v-66a226febbc77cf1", "state": "available", "machine": "0000000000000004", "size_bytes": 67108864, "type": "local", "backing": "local", "slot": 0}
+[   15.6s] volume_running {"key": "c-drop", "id": "v-65faacd8a7ab8796", "state": "available", "machine": "0000000000000001", "size_bytes": 67108864, "type": "local", "backing": "local", "slot": 0}
+[   15.6s] volume_running {"key": "c-keep", "id": "v-0e4c1166ae062624", "state": "available", "machine": "0000000000000001", "size_bytes": 67108864, "type": "local", "backing": "local", "slot": 0}
+CHECK {"check": "pods run on their homes, volumes available on the pod's machine", "ok": true, "pods": {"res018-a": ["0000000000000003", true], "res018-b": ["0000000000000004", true], "res018-c": ["0000000000000001", true]}, "required": true}
+CHECK {"check": "every pod wrote 1 MiB and the host file has the hash the pod printed", "host": {"a": {"files": [["/var/lib/nca/volumes/res018-a/data/main/0.v-e248771717cb2217/blob.bin", 1048576]], "machine": "m3", "sha256": "c96908680b42ce7c8baa915eedec7154e5b38d94cdb7cef1102a34d58256ba29"}, "b": {"files": [["/var/lib/nca/volumes/res018-b/data/main/0.v-66a226febbc77cf1/blob.bin", 1048576]], "machine": "m4", "sha256": "3aba221376e237aeec0d0c6c0e021278ad014adf4b83785b6760d06f4493f391"}, "c-drop": {"files": [["/var/lib/nca/volumes/res018-c/drop/main/0.v-65faacd8a7ab8796/blob.bin", 1048576]], "machine": "m1", "sha256": "a48183e3c70f193f340696149d114f1307ee0744b07c62ecf5d4111778a215fb"}, "c-keep": {"files": [["/var/lib/nca/volumes/res018-c/keep/main/0.v-0e4c1166ae062624/blob.bin", 1048576]], "machine": "m1", "sha256": "5c6560173d909b6904724906eaac47e027632d9817288a9eb69f64c229f2a6f6"}}, "ok": true, "pod": {"a": "c96908680b42ce7c8baa915eedec7154e5b38d94cdb7cef1102a34d58256ba29", "b": "3aba221376e237aeec0d0c6c0e021278ad014adf4b83785b6760d06f4493f391", "c-drop": "a48183e3c70f193f340696149d114f1307ee0744b07c62ecf5d4111778a215fb", "c-keep": "5c6560173d909b6904724906eaac47e027632d9817288a9eb69f64c229f2a6f6"}, "required": true}
+[   16.1s] reservation_running {"disk": {"0000000000000001": 134217728, "0000000000000002": 0, "0000000000000003": 67108864, "0000000000000004": 67108864}}
+[   41.3s] declaration_dropped {"at": 29.23, "before_disk": {"0000000000000001": 134217728, "0000000000000002": 0, "0000000000000003": 67108864, "0000000000000004": 67108864}, "samples": [{"t": 29.24, "volumes": {"keep": ["available", "0000000000000001"], "drop": ["retained", "0000000000000001"]}, "disk": {"0000000000000001": 67108864, "0000000000000002": 0, "0000000000000003": 67108864, "0000000000000004": 67108864}}, {"t": 31
+CHECK {"check": "dropped declaration: the volume is reported retained, the app stays ready", "ok": true, "required": true, "state": "retained"}
+[   41.5s] apps_removed {"at": 41.31, "took": 0.16, "disk_before": {"0000000000000001": 67108864, "0000000000000002": 0, "0000000000000003": 67108864, "0000000000000004": 67108864}}
+[   42.0s] hash_start {"hashes": {"a": "c96908680b42ce7c8baa915eedec7154e5b38d94cdb7cef1102a34d58256ba29", "b": "3aba221376e237aeec0d0c6c0e021278ad014adf4b83785b6760d06f4493f391", "c-drop": "a48183e3c70f193f340696149d114f1307ee0744b07c62ecf5d4111778a215fb"}}
+[   43.0s] poll 0 up=['m1', 'm2', 'm4'] took 1.1s late 0.0s
+[   47.8s] poll 1 up=['m1', 'm2', 'm4'] took 0.9s late 0.01s
+[   48.4s] leader_killed {"machine": "m1", "leader_before_kill": "0000000000000001", "leader_at_start": "m1", "is_active": "inactive", "is_home_of": ["c"]}
+[   52.9s] poll 2 up=['m2', 'm4'] took 0.9s late 0.0s
+[   57.3s] poll 3 up=['m2', 'm4'] took 0.4s late 0.0s
+[   62.6s] poll 4 up=['m2', 'm4'] took 0.6s late 0.0s
+[   67.9s] poll 5 up=['m2', 'm4'] took 0.9s late -0.0s
+[   73.3s] poll 6 up=['m2', 'm4'] took 1.3s late -0.0s
+[   78.2s] poll 7 up=['m2', 'm4'] took 1.2s late 0.01s
+[   79.4s] home_restarted {"machine": "m3", "pid_before": "MainPID=500", "pid_after": "MainPID=918"}
+[   83.3s] poll 8 up=['m2', 'm4'] took 1.4s late 0.02s
+[   87.9s] poll 9 up=['m2', 'm4'] took 0.9s late -0.0s
+[   92.7s] poll 10 up=['m2', 'm4'] took 0.8s late -0.0s
+[   97.5s] poll 11 up=['m2', 'm4'] took 0.6s late -0.0s
+[  102.3s] poll 12 up=['m2', 'm4'] took 0.4s late -0.0s
+[  107.9s] poll 13 up=['m2', 'm4'] took 0.9s late -0.0s
+[  112.2s] poll 14 up=['m2', 'm4'] took 0.3s late -0.0s
+[  117.7s] poll 15 up=['m2', 'm4'] took 0.7s late -0.0s
+[  122.6s] poll 16 up=['m2', 'm4'] took 0.7s late -0.0s
+[  127.5s] poll 17 up=['m2', 'm4'] took 0.5s late -0.0s
+[  132.8s] poll 18 up=['m2', 'm4'] took 0.9s late 0.0s
+[  138.2s] poll 19 up=['m2', 'm4'] took 1.2s late 0.0s
+[  143.1s] poll 20 up=['m2', 'm4'] took 1.1s late 0.0s
+[  147.5s] poll 21 up=['m2', 'm4'] took 0.5s late 0.0s
+[  152.3s] poll 22 up=['m2', 'm4'] took 0.4s late 0.0s
+[  158.0s] poll 23 up=['m2', 'm4'] took 1.0s late 0.01s
+[  162.7s] poll 24 up=['m2', 'm4'] took 0.7s late 0.0s
+[  167.4s] poll 25 up=['m2', 'm4'] took 0.4s late 0.01s
+[  172.3s] poll 26 up=['m2', 'm4'] took 0.4s late 0.0s
+[  177.3s] poll 27 up=['m2', 'm4'] took 0.4s late 0.0s
+[  182.3s] poll 28 up=['m2', 'm4'] took 0.3s late 0.0s
+[  187.2s] poll 29 up=['m2', 'm4'] took 0.3s late 0.0s
+[  192.2s] poll 30 up=['m2', 'm4'] took 0.3s late 0.0s
+[  197.2s] poll 31 up=['m2', 'm4'] took 0.2s late 0.0s
+[  202.2s] poll 32 up=['m2', 'm4'] took 0.3s late 0.0s
+[  202.6s] hash_end {"hashes": {"a": "c96908680b42ce7c8baa915eedec7154e5b38d94cdb7cef1102a34d58256ba29", "b": "3aba221376e237aeec0d0c6c0e021278ad014adf4b83785b6760d06f4493f391", "c-drop": "a48183e3c70f193f340696149d114f1307ee0744b07c62ecf5d4111778a215fb"}}
+CHECK {"check": "a: reported retained with name, app and home machine in every answer", "missing_or_wrong": {}, "observations": {"cli_get": 68, "cli_list_retained": 68, "sdk_get": 68, "sdk_list_all": 68, "sdk_list_retained": 68}, "ok": true, "required": true}
+CHECK {"check": "a: calls that answered with an error (not a verdict on the volume)", "errors": {"cli_get": 0, "cli_list_retained": 0, "sdk_get": 0, "sdk_list_all": 0, "sdk_list_retained": 0}, "ok": true, "required": false}
+CHECK {"check": "b: reported retained with name, app and home machine in every answer", "missing_or_wrong": {}, "observations": {"cli_get": 68, "cli_list_retained": 68, "sdk_get": 68, "sdk_list_all": 68, "sdk_list_retained": 68}, "ok": true, "required": true}
+CHECK {"check": "b: calls that answered with an error (not a verdict on the volume)", "errors": {"cli_get": 0, "cli_list_retained": 0, "sdk_get": 0, "sdk_list_all": 0, "sdk_list_retained": 0}, "ok": true, "required": false}
+CHECK {"check": "c-drop: reported retained with name, app and home machine in every answer", "missing_or_wrong": {}, "observations": {"cli_get": 68, "cli_list_retained": 68, "sdk_get": 68, "sdk_list_all": 68, "sdk_list_retained": 68}, "ok": true, "required": false}
+CHECK {"check": "c-drop: calls that answered with an error (not a verdict on the volume)", "errors": {"cli_get": 0, "cli_list_retained": 0, "sdk_get": 0, "sdk_list_all": 0, "sdk_list_retained": 0}, "ok": true, "required": false}
+CHECK {"check": "a: the 1 MiB file is in the home machine's data directory at every poll", "files_ok": 33, "ok": true, "polls": 33, "required": true}
+CHECK {"check": "b: the 1 MiB file is in the home machine's data directory at every poll", "files_ok": 33, "ok": true, "polls": 33, "required": true}
+CHECK {"check": "c-drop: the 1 MiB file is in the home machine's data directory at every poll", "files_ok": 33, "ok": true, "polls": 33, "required": true}
+CHECK {"check": "SHA-256 of every file equal at the first and the last poll and to what the pod printed", "end": {"a": "c96908680b42ce7c8baa915eedec7154e5b38d94cdb7cef1102a34d58256ba29", "b": "3aba221376e237aeec0d0c6c0e021278ad014adf4b83785b6760d06f4493f391", "c-drop": "a48183e3c70f193f340696149d114f1307ee0744b07c62ecf5d4111778a215fb"}, "ok": true, "pod": {"a": "c96908680b42ce7c8baa915eedec7154e5b38d94cdb7cef1102a34d58256ba29", "b": "3aba221376e237aeec0d0c6c0e021278ad014adf4b83785b6760d06f4493f391", "c-drop": "a48183e3c70f193f340696149d114f1307ee0744b07c62ecf5d4111778a215fb"}, "required": true, "start": {"a": "c96908680b42ce7c8baa915eedec7154e5b38d94cdb7cef1102a34d58256ba29", "b": "3aba221376e237aeec0d0c6c0e021278ad014adf4b83785b6760d06f4493f391", "c-drop": "a48183e3c70f193f340696149d114f1307ee0744b07c62ecf5d4111778a215fb"}}
+CHECK {"check": "the machine killed was the leader at that moment", "killed": "0000000000000001", "leader_at_start": "m1", "leader_before_kill": "0000000000000001", "ok": true, "required": true}
+CHECK {"check": "the leader changed: from the third poll on (15 s) another machine leads", "killed": "0000000000000001", "leaders": [[0, "0000000000000001"], [2, "0000000000000004"]], "ok": true, "required": true}
+CHECK {"check": "the home of a was restarted", "events": {"kill_at": 47.83, "kill_done": 48.42, "killed": "m1", "leader_before_kill": "0000000000000001", "restart_at": 78.2, "restart_done": 79.37}, "ok": true, "required": true}
+CHECK {"check": "polls cover at least 120 s after the restart", "ok": true, "polls": 33, "required": true, "span": 123.8}
+CHECK {"check": "poll 5 s apart (latest poll late by less than 2 s)", "max_late": 0.02, "ok": true, "required": false}
+[  202.6s] reservation_during_polls {"first": [0, 41.96, {"0000000000000001": 67108864, "0000000000000002": 0, "0000000000000003": 67108864, "0000000000000004": 67108864}], "last": [32, 201.96, {"0000000000000001": 67108864, "0000000000000002": 0, "0000000000000003": 67108864, "0000000000000004": 67108864}]}
+[  202.7s] dispose_called {"key": "b", "home": "m4", "ok": true, "error": null, "took": 0.01, "before": {"report": ["retained", null], "files": 1}}
+[  203.3s] dispose_samples {"record_gone": 0.58, "data_gone": 0.01, "transitions": [[["[\"deleting\", null]", 0], 0.01], [["\"NotFound\"", 0], 0.58]]}
+[  203.4s] after_dispose {"disk_before": {"0000000000000001": 67108864, "0000000000000002": 0, "0000000000000003": 67108864, "0000000000000004": 67108864}, "disk_after": {"0000000000000001": 67108864, "0000000000000002": 0, "0000000000000003": 67108864, "0000000000000004": 0}, "list": {"v-0e4c1166ae062624": ["available", "res018-c", "keep"], "v-65faacd8a7ab8796": ["retained", "res018-c", "drop"], "v-e248771717cb2217": ["r
+CHECK {"check": "disposal of b: the call returned, record and data both gone within 120 s", "data_gone_s": 0.01, "error": null, "ok": true, "record_gone_s": 0.58, "required": true}
+CHECK {"check": "disposal of b: the other two stay retained with their data and hash", "ok": true, "others": {"a": ["retained", 1, true], "c-drop": ["retained", 1, true]}, "required": true}
+CHECK {"check": "after the old leader is back: the two others retained through all three controllers, SDK and CLI", "ok": true, "required": true, "verdicts": {"a/cli_get": ["ok", "ok", "ok"], "a/cli_list_retained": ["ok", "ok", "ok"], "a/sdk_get": ["ok", "ok", "ok"], "a/sdk_list_all": ["ok", "ok", "ok"], "a/sdk_list_retained": ["ok", "ok", "ok"], "c-drop/cli_get": ["ok", "ok", "ok"], "c-drop/cli_list_retained": ["ok", "ok", "ok"], "c-drop/sdk_get": ["ok", "ok", "ok"], "c-drop/sdk_list_all": ["ok", "ok", "ok"], "c-drop/sdk_list_retained": ["ok", "ok", "ok"]}}
+[  214.5s] required checks failed: 0

@@ -1,0 +1,67 @@
+[    0.0s] topology {"leader": "m1", "voters": ["0000000000000001", "0000000000000002", "0000000000000004"], "homes": {"a": "m3", "b": "m4", "c": "m1"}, "leader_is_home_of": ["c"]}
+[    0.0s] reservation_baseline {"disk": {"0000000000000001": 0, "0000000000000002": 0, "0000000000000003": 0, "0000000000000004": 0}}
+CHECK {"check": "no volume before the run", "ok": true, "required": false}
+[   28.5s] deployed {"revision": 1}
+[   31.5s] volume_running {"key": "a", "id": "v-e248771717cb2217", "state": "available", "machine": "0000000000000003", "size_bytes": 67108864, "type": "local", "backing": "local", "slot": 0}
+[   31.5s] volume_running {"key": "b", "id": "v-66a226febbc77cf1", "state": "available", "machine": "0000000000000004", "size_bytes": 67108864, "type": "local", "backing": "local", "slot": 0}
+[   31.5s] volume_running {"key": "c-drop", "id": "v-65faacd8a7ab8796", "state": "available", "machine": "0000000000000001", "size_bytes": 67108864, "type": "local", "backing": "local", "slot": 0}
+[   31.5s] volume_running {"key": "c-keep", "id": "v-0e4c1166ae062624", "state": "available", "machine": "0000000000000001", "size_bytes": 67108864, "type": "local", "backing": "local", "slot": 0}
+CHECK {"check": "pods run on their homes, volumes available on the pod's machine", "ok": true, "pods": {"res018-a": ["0000000000000003", true], "res018-b": ["0000000000000004", true], "res018-c": ["0000000000000001", true]}, "required": true}
+CHECK {"check": "every pod wrote 1 MiB and the host file has the hash the pod printed", "host": {"a": {"files": [["/var/lib/nca/volumes/res018-a/data/main/0.v-e248771717cb2217/blob.bin", 1048576]], "machine": "m3", "sha256": "11af718fe3deae6cd225804e831229a4cb6196921cd836791b3adf0b785590c1"}, "b": {"files": [["/var/lib/nca/volumes/res018-b/data/main/0.v-66a226febbc77cf1/blob.bin", 1048576]], "machine": "m4", "sha256": "87949212af530ed8d03e7b8feb6e070dff70e758ad74574e02e5d41db50ca9f9"}, "c-drop": {"files": [["/var/lib/nca/volumes/res018-c/drop/main/0.v-65faacd8a7ab8796/blob.bin", 1048576]], "machine": "m1", "sha256": "9207f968fec29133393956ebbba2b885d7c4c43945c8cb9da8ec6d8e4df363d1"}, "c-keep": {"files": [["/var/lib/nca/volumes/res018-c/keep/main/0.v-0e4c1166ae062624/blob.bin", 1048576]], "machine": "m1", "sha256": "f9eac9f166853ed050e2bcd0c0edd7f3b1ea9542b367b34c677dc92a7e741727"}}, "ok": true, "pod": {"a": "11af718fe3deae6cd225804e831229a4cb6196921cd836791b3adf0b785590c1", "b": "87949212af530ed8d03e7b8feb6e070dff70e758ad74574e02e5d41db50ca9f9", "c-drop": "9207f968fec29133393956ebbba2b885d7c4c43945c8cb9da8ec6d8e4df363d1", "c-keep": "f9eac9f166853ed050e2bcd0c0edd7f3b1ea9542b367b34c677dc92a7e741727"}, "required": true}
+[   32.0s] reservation_running {"disk": {"0000000000000001": 134217728, "0000000000000002": 0, "0000000000000003": 67108864, "0000000000000004": 67108864}}
+[   56.1s] declaration_dropped {"at": 44.1, "before_disk": {"0000000000000001": 134217728, "0000000000000002": 0, "0000000000000003": 67108864, "0000000000000004": 67108864}, "samples": [{"t": 44.1, "volumes": {"keep": ["available", "0000000000000001"], "drop": ["retained", "0000000000000001"]}, "disk": {"0000000000000001": 67108864, "0000000000000002": 0, "0000000000000003": 67108864, "0000000000000004": 67108864}}, {"t": 46.1
+CHECK {"check": "dropped declaration: the volume is reported retained, the app stays ready", "ok": true, "required": true, "state": "retained"}
+[   56.2s] apps_removed {"at": 56.14, "took": 0.06, "disk_before": {"0000000000000001": 67108864, "0000000000000002": 0, "0000000000000003": 67108864, "0000000000000004": 67108864}}
+[   56.4s] hash_start {"hashes": {"a": "11af718fe3deae6cd225804e831229a4cb6196921cd836791b3adf0b785590c1", "b": "87949212af530ed8d03e7b8feb6e070dff70e758ad74574e02e5d41db50ca9f9", "c-drop": "9207f968fec29133393956ebbba2b885d7c4c43945c8cb9da8ec6d8e4df363d1"}}
+[   56.9s] poll 0 up=['m1', 'm2', 'm4'] took 0.5s late 0.0s
+[   61.7s] poll 1 up=['m1', 'm2', 'm4'] took 0.3s late 0.0s
+[   62.0s] leader_killed {"machine": "m1", "is_active": "inactive"}
+[   66.8s] poll 2 up=['m2', 'm4'] took 0.3s late 0.0s
+[   71.7s] poll 3 up=['m2', 'm4'] took 0.3s late 0.0s
+[   76.7s] poll 4 up=['m2', 'm4'] took 0.3s late 0.0s
+[   81.7s] poll 5 up=['m2', 'm4'] took 0.3s late 0.0s
+[   86.7s] poll 6 up=['m2', 'm4'] took 0.3s late 0.0s
+[   91.7s] poll 7 up=['m2', 'm4'] took 0.3s late 0.0s
+[   92.0s] home_restarted {"machine": "m3", "pid_before": "MainPID=493", "pid_after": "MainPID=918"}
+[   96.7s] poll 8 up=['m2', 'm4'] took 0.3s late 0.0s
+[  101.7s] poll 9 up=['m2', 'm4'] took 0.3s late 0.0s
+[  106.8s] poll 10 up=['m2', 'm4'] took 0.4s late 0.0s
+[  112.0s] poll 11 up=['m2', 'm4'] took 0.6s late 0.0s
+[  117.3s] poll 12 up=['m2', 'm4'] took 0.9s late 0.0s
+[  121.8s] poll 13 up=['m2', 'm4'] took 0.4s late 0.0s
+[  126.7s] poll 14 up=['m2', 'm4'] took 0.3s late 0.0s
+[  131.7s] poll 15 up=['m2', 'm4'] took 0.3s late 0.0s
+[  136.8s] poll 16 up=['m2', 'm4'] took 0.3s late 0.0s
+[  141.9s] poll 17 up=['m2', 'm4'] took 0.5s late 0.0s
+[  146.8s] poll 18 up=['m2', 'm4'] took 0.3s late 0.0s
+[  151.8s] poll 19 up=['m2', 'm4'] took 0.4s late 0.0s
+[  156.7s] poll 20 up=['m2', 'm4'] took 0.3s late 0.0s
+[  161.8s] poll 21 up=['m2', 'm4'] took 0.3s late 0.0s
+[  166.8s] poll 22 up=['m2', 'm4'] took 0.4s late 0.0s
+[  171.8s] poll 23 up=['m2', 'm4'] took 0.4s late 0.0s
+[  176.8s] poll 24 up=['m2', 'm4'] took 0.4s late 0.0s
+[  181.8s] poll 25 up=['m2', 'm4'] took 0.4s late 0.0s
+[  186.9s] poll 26 up=['m2', 'm4'] took 0.5s late 0.0s
+[  191.8s] poll 27 up=['m2', 'm4'] took 0.4s late 0.0s
+[  196.8s] poll 28 up=['m2', 'm4'] took 0.4s late 0.0s
+[  201.7s] poll 29 up=['m2', 'm4'] took 0.3s late 0.0s
+[  206.7s] poll 30 up=['m2', 'm4'] took 0.3s late 0.0s
+[  211.7s] poll 31 up=['m2', 'm4'] took 0.3s late 0.0s
+[  216.7s] poll 32 up=['m2', 'm4'] took 0.3s late 0.0s
+[  216.9s] hash_end {"hashes": {"a": "11af718fe3deae6cd225804e831229a4cb6196921cd836791b3adf0b785590c1", "b": "87949212af530ed8d03e7b8feb6e070dff70e758ad74574e02e5d41db50ca9f9", "c-drop": "9207f968fec29133393956ebbba2b885d7c4c43945c8cb9da8ec6d8e4df363d1"}}
+CHECK {"check": "a: reported retained with name, app and home machine in every answer", "missing_or_wrong": {}, "observations": {"cli_get": 68, "cli_list_retained": 68, "sdk_get": 68, "sdk_list_all": 68, "sdk_list_retained": 68}, "ok": true, "required": true}
+CHECK {"check": "a: calls that answered with an error (not a verdict on the volume)", "errors": {"cli_get": 0, "cli_list_retained": 0, "sdk_get": 0, "sdk_list_all": 0, "sdk_list_retained": 0}, "ok": true, "required": false}
+CHECK {"check": "b: reported retained with name, app and home machine in every answer", "missing_or_wrong": {}, "observations": {"cli_get": 68, "cli_list_retained": 68, "sdk_get": 68, "sdk_list_all": 68, "sdk_list_retained": 68}, "ok": true, "required": true}
+CHECK {"check": "b: calls that answered with an error (not a verdict on the volume)", "errors": {"cli_get": 0, "cli_list_retained": 0, "sdk_get": 0, "sdk_list_all": 0, "sdk_list_retained": 0}, "ok": true, "required": false}
+CHECK {"check": "c-drop: reported retained with name, app and home machine in every answer", "missing_or_wrong": {}, "observations": {"cli_get": 68, "cli_list_retained": 68, "sdk_get": 68, "sdk_list_all": 68, "sdk_list_retained": 68}, "ok": true, "required": false}
+CHECK {"check": "c-drop: calls that answered with an error (not a verdict on the volume)", "errors": {"cli_get": 0, "cli_list_retained": 0, "sdk_get": 0, "sdk_list_all": 0, "sdk_list_retained": 0}, "ok": true, "required": false}
+Traceback (most recent call last):
+  File "/home/dev/nca123/t10/docs/testing/1.2.2-backlog/helpers/RES-018/check.py", line 570, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/nca123/t10/docs/testing/1.2.2-backlog/helpers/RES-018/check.py", line 464, in main
+    check(f"{key_}: the 1 MiB file is in the home machine's data directory at every poll", ok == n and n > 0,
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+          ok=ok, polls=n)
+          ^^^^^^^^^^^^^^^
+TypeError: check() got multiple values for argument 'ok'
