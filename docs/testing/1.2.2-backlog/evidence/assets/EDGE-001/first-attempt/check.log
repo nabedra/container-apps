@@ -1,0 +1,47 @@
+[    0.0s] start {"mode": "product", "uptime": "20:39:37 up  4:44,  1 user,  load average: 16.06, 15.70, 12.97", "binary_sha256": "8ae177fbc02ef9ec3519714831399afa673635ca9193b4375d665182d5997b56"}
+[    0.2s] snapshot start: rows=1 voters=1 states=['active'] quorum=True
+CHECK {"check": "start: nca machines lists 1 machine, nca cluster status lists 1 voter", "ok": true, "rows": 1, "states": ["active"], "voters": 1}
+[    2.7s] receiver_up {"url": "https://172.31.245.30:8443/hook"}
+CHECK {"body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"web\",\"before\":null},\"labels\":{\"after\":{},\"before\":null},\"max_runtime\":{\"", "check": "S1 deploy web (health, Route, scale 1): answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.032, "status": 200, "unavailable": false}
+CHECK {"check": "S1: ready within 120 s of the answer", "error": null, "ok": true, "seconds": 3.02, "state": "ready"}
+CHECK {"attempts": 2, "body": "ok", "check": "S1: the route answers through the machine's ingress (GET /health, Host edge001.test -> 200 'ok')", "ok": true, "seconds_after_ready": 0.51, "statuses": [503, 200]}
+CHECK {"check": "S1: the pod runs on the one machine and is ready", "machine": "0000000000000001", "ok": true, "pods": [["web:0:28", "ready", true, "0000000000000001"]]}
+[    6.4s] snapshot after S1: rows=1 voters=1 states=['active'] quorum=True
+CHECK {"body_head": "{\"action\":\"updated\",\"app_id\":null,\"changes\":[{\"action\":\"update\",\"diff\":{\"scale\":{\"after\":2,\"before\":1}},\"kind\":\"app\",\"requires_rollout\":false,\"resource_id\":\"web\"}],\"id\":\"d-2\",\"kind\":\"batch\",\"resource_", "check": "S2 redeploy web with scale 2: answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.024, "status": 200, "unavailable": false}
+CHECK {"check": "S2: ready within 120 s of the answer", "error": null, "ok": true, "seconds": 2.03, "state": "ready"}
+CHECK {"check": "S2: 2 pods ready on the one machine", "ok": true, "pods": [["web:0:28", "ready", "0000000000000001"], ["web:1:34", "ready", "0000000000000001"]]}
+[    8.7s] snapshot after S2: rows=1 voters=1 states=['active'] quorum=True
+CHECK {"body_head": "{\"name\":\"edge-secret\",\"version\":1,\"updated_at\":1797363586321}", "check": "S3 secrets.set edge-secret: answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.02, "status": 200, "unavailable": false}
+CHECK {"body_head": "{\"name\":\"hook-secret\",\"version\":1,\"updated_at\":1797363586343}", "check": "S3 secrets.set hook-secret (the webhook's signing key): answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.02, "status": 200, "unavailable": false}
+CHECK {"body_head": "{\"name\":\"edge-secret\",\"version\":1,\"updated_at\":1797363586321}", "check": "S3: the secret is listed with metadata only", "ok": true, "status": 200}
+[    9.0s] snapshot after S3: rows=1 voters=1 states=['active'] quorum=True
+CHECK {"body_head": "{\"action\":\"updated\",\"app_id\":null,\"changes\":[{\"action\":\"update\",\"diff\":{\"command[2]\":{\"after\":\"mkdir -p /www; echo ok > /www/health; echo web-2 > /www/index.html; exec httpd -f -p 8080 -h /www\",\"befor", "check": "S4 rolling update of web (env V=2): answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.082, "status": 200, "unavailable": false}
+CHECK {"check": "S4: ready within 120 s of the answer", "error": null, "ok": true, "seconds": 86.22, "state": "ready"}
+CHECK {"check": "S4: at most one surge pod (live API pods <= scale 2 + 1 in every sample, draining ones counted)", "max_live": 3, "max_not_draining": 3, "max_running_containers": 3, "ok": true}
+CHECK {"check": "S4: the roll was observed (two generations, sampled at least once a second, a surge pod seen)", "generations": [1, 2], "max_gap_s": 0.583, "max_live": 3, "ok": true, "samples": 362}
+CHECK {"check": "S4: afterwards 2 pods, ready, of the new generation, on the one machine", "ok": true, "pods": [["web:0:42", 2, "ready", "0000000000000001"], ["web:1:49", 2, "ready", "0000000000000001"]]}
+[  100.0s] snapshot after S4: rows=1 voters=1 states=['active'] quorum=True
+CHECK {"body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"vol\",\"before\":null},\"labels\":{\"after\":{},\"before\":null},\"max_runtime\":{\"", "check": "S5 deploy vol (local volume): answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.02, "status": 200, "unavailable": false}
+CHECK {"check": "S5: ready within 120 s of the answer", "error": null, "ok": true, "seconds": 11.02, "state": "ready"}
+CHECK {"check": "S5: data written by the pod to its local volume is read back (docker exec cat and the pod's own read)", "log_has_read": true, "ok": true, "read_back": "edge001-12e75bf23878d011"}
+[  111.5s] snapshot after S5: rows=1 voters=1 states=['active'] quorum=True
+CHECK {"body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"app_id\":{\"after\":null,\"before\":null},\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"manual\",\"before\":null},\"infrastruc", "check": "S6 deploy job manual: answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.022, "status": 200, "unavailable": false}
+CHECK {"body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"app_id\":{\"after\":null,\"before\":null},\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"sched\",\"before\":null},\"infrastruct", "check": "S6 deploy job sched (* * * * *): answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.019, "status": 200, "unavailable": false}
+CHECK {"body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"events\":{\"after\":[\"app.*\",\"run.*\"],\"before\":null},\"infrastructure\":{\"after\":false,\"before\":null},\"name\":{\"after\":\"hook\",\"before", "check": "S6 deploy webhook hook: answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.011, "status": 200, "unavailable": false}
+[  111.7s] snapshot after S6: rows=1 voters=1 states=['active'] quorum=True
+CHECK {"body_head": "{\"attempt\":1,\"attempts\":[{\"attempt\":1,\"created_at\":1797363689258,\"exit_code\":null,\"finished_at\":null,\"machine_id\":null,\"message\":null,\"pending_ms\":null,\"pod_id\":null,\"started_at\":null,\"state\":\"pending", "check": "S7 jobs.run manual (POST /v3/jobs/manual/runs): answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.014, "status": 201, "unavailable": false}
+CHECK {"check": "S7: the manual run ends succeeded", "error": null, "ok": true, "run_id": "r-4fa22b28c9f20ee2", "seconds": 2.01, "state": "succeeded"}
+CHECK {"check": "S7: the run's log holds its output", "log": "manual-run-ok", "ok": true}
+[  113.8s] snapshot after S7: rows=1 voters=1 states=['active'] quorum=True
+CHECK {"check": "S9: the receiver outside the machine gets a signed delivery from the machine", "deliveries": 2, "ok": true, "signed": [true, true], "sources": ["172.31.245.11"], "types": ["run.started", "run.succeeded"]}
+Traceback (most recent call last):
+  File "/home/dev/nca123/t4/docs/testing/1.2.2-backlog/helpers/EDGE-001/check.py", line 514, in <module>
+    first_run = min(scheduled, key=lambda v: epoch(v["run"]["scheduled_at"]))
+  File "/home/dev/nca123/t4/docs/testing/1.2.2-backlog/helpers/EDGE-001/check.py", line 514, in <lambda>
+    first_run = min(scheduled, key=lambda v: epoch(v["run"]["scheduled_at"]))
+                                             ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t4/docs/testing/1.2.2-backlog/helpers/EDGE-001/check.py", line 510, in epoch
+    return datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp()
+                                  ^^^^^^^^^^^^
+AttributeError: 'int' object has no attribute 'replace'
+exit 1

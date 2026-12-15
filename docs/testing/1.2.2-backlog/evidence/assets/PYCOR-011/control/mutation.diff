@@ -1,0 +1,11 @@
+diff -ru -x __pycache__ /home/dev/nca123/t11/sdk/python/src/nabedra_container_apps/_apps.py /tmp/tmp.QpeCtiBD7b/nabedra_container_apps/_apps.py
+--- /home/dev/nca123/t11/sdk/python/src/nabedra_container_apps/_apps.py	2026-12-15 18:17:06.007918355 +0100
++++ /tmp/tmp.QpeCtiBD7b/nabedra_container_apps/_apps.py	2026-12-15 20:46:41.457511410 +0100
+@@ -115,6 +115,7 @@
+             write="non_repeatable",
+             if_match=if_version,
+         )
++        data = {**data, "revision": revision}
+         return written_result(lambda: Deployment._from_wire(data, self._transport))
+ 
+     # ── runtime state ───────────────────────────────────────────────────────────────────────

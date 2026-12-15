@@ -1,0 +1,171 @@
+START {"load": "22.67 16.79 13.98", "package": "/tmp/tmp.QpeCtiBD7b/nabedra_container_apps", "part": "all", "python": "3.11.18", "tree_sha256": "9f313c41399d9aad8e691bf263cdd57b7b5d97a1610eba2e514bc6fddee20b30", "version": "1.2.2"}
+PART {"load": "22.67 16.79 13.98", "part": "scripted"}
+CHECK {"detail": [17, 40, 9, 33, 12], "name": "H1 history returns one Revision per answer item, in the answer's order (ids 17 40 9 33 12)", "ok": true}
+CHECK {"detail": "5 revisions", "name": "H2 every field of every Revision is the answer's (id, kind, resource_id, spec, resolved_images)", "ok": true}
+CHECK {"detail": ["2025-12-06T05:46:40.123000+00:00", "2001-09-09T01:46:40.001000+00:00", "2025-12-06T05:46:40.999000+00:00", "2023-11-14T22:13:20+00:00", "2009-02-13T23:31:30.007000+00:00"], "name": "H3 created_at is timezone-aware UTC and exact to the millisecond for all 5 values", "ok": true}
+CHECK {"detail": [["GET", "/v3/apps/web/history"]], "name": "H4 history sends exactly 1 request, a GET of /v3/apps/web/history, with no body, no limit, no Idempotency-Key, no If-Match", "ok": true}
+CHECK {"detail": 2, "name": "H5 one handshake GET /v3/info and nothing else on the connection", "ok": true}
+CHECK {"detail": [], "name": "H6 an empty answer gives an empty list", "ok": true}
+CHECK {"detail": ["NotFoundError", 1], "name": "H7 a 404 not_found answer raises NotFoundError after 1 request", "ok": true}
+CHECK {"detail": "returned 250, 3 GETs, limits sent [None, None, None], tokens [False, True, True]", "name": "H8 server pages of 100 (250 revisions), limit=None: 250 revisions in the server's order, every request a GET with limit as given, page_token only after the first page", "ok": true}
+CHECK {"detail": "returned 1, 1 GETs, limits sent [['1']], tokens [False]", "name": "H8 server pages of 100 (250 revisions), limit=1: 1 revisions in the server's order, every request a GET with limit as given, page_token only after the first page", "ok": true}
+CHECK {"detail": "returned 3, 1 GETs, limits sent [['3']], tokens [False]", "name": "H8 server pages of 100 (250 revisions), limit=3: 3 revisions in the server's order, every request a GET with limit as given, page_token only after the first page", "ok": true}
+CHECK {"detail": "returned 5, 1 GETs, limits sent [['5']], tokens [False]", "name": "H8 server pages of 100 (250 revisions), limit=5: 5 revisions in the server's order, every request a GET with limit as given, page_token only after the first page", "ok": true}
+CHECK {"detail": "returned 100, 1 GETs, limits sent [['100']], tokens [False]", "name": "H8 server pages of 100 (250 revisions), limit=100: 100 revisions in the server's order, every request a GET with limit as given, page_token only after the first page", "ok": true}
+CHECK {"detail": "returned 150, 2 GETs, limits sent [['150'], ['150']], tokens [False, True]", "name": "H8 server pages of 100 (250 revisions), limit=150: 150 revisions in the server's order, every request a GET with limit as given, page_token only after the first page", "ok": true}
+CHECK {"detail": "returned 250, 3 GETs, limits sent [['1000'], ['1000'], ['1000']], tokens [False, True, True]", "name": "H8 server pages of 100 (250 revisions), limit=1000: 250 revisions in the server's order, every request a GET with limit as given, page_token only after the first page", "ok": true}
+CHECK {"detail": "returned 7, 4 GETs, limits sent [None, None, None, None], tokens [False, True, True, True]", "name": "H8 server pages of 2 (7 revisions), limit=None: 7 revisions in the server's order, every request a GET with limit as given, page_token only after the first page", "ok": true}
+CHECK {"detail": "returned 1, 1 GETs, limits sent [['1']], tokens [False]", "name": "H8 server pages of 2 (7 revisions), limit=1: 1 revisions in the server's order, every request a GET with limit as given, page_token only after the first page", "ok": true}
+CHECK {"detail": "returned 3, 2 GETs, limits sent [['3'], ['3']], tokens [False, True]", "name": "H8 server pages of 2 (7 revisions), limit=3: 3 revisions in the server's order, every request a GET with limit as given, page_token only after the first page", "ok": true}
+CHECK {"detail": "returned 5, 3 GETs, limits sent [['5'], ['5'], ['5']], tokens [False, True, True]", "name": "H8 server pages of 2 (7 revisions), limit=5: 5 revisions in the server's order, every request a GET with limit as given, page_token only after the first page", "ok": true}
+CHECK {"detail": "returned 7, 4 GETs, limits sent [['100'], ['100'], ['100'], ['100']], tokens [False, True, True, True]", "name": "H8 server pages of 2 (7 revisions), limit=100: 7 revisions in the server's order, every request a GET with limit as given, page_token only after the first page", "ok": true}
+CHECK {"detail": "returned 7, 4 GETs, limits sent [['150'], ['150'], ['150'], ['150']], tokens [False, True, True, True]", "name": "H8 server pages of 2 (7 revisions), limit=150: 7 revisions in the server's order, every request a GET with limit as given, page_token only after the first page", "ok": true}
+CHECK {"detail": "returned 7, 4 GETs, limits sent [['1000'], ['1000'], ['1000'], ['1000']], tokens [False, True, True, True]", "name": "H8 server pages of 2 (7 revisions), limit=1000: 7 revisions in the server's order, every request a GET with limit as given, page_token only after the first page", "ok": true}
+NOTE {"limit_sent": [["1000"], ["1000"], ["1000"]], "reading": "docs/api/v2.md: SDK limit is 'also sent as the page size (capped at 1000)'", "returned": 250, "what": "history(limit=1500)"}
+CHECK {"detail": ["ValidationError", 0], "name": "H9 history(limit=0) raises ValidationError before any request", "ok": true}
+CHECK {"detail": ["ValidationError", 0], "name": "H9 history(limit=-1) raises ValidationError before any request", "ok": true}
+CHECK {"detail": ["ValidationError", 0], "name": "H9 history(limit=True) raises ValidationError before any request", "ok": true}
+CHECK {"detail": ["ValidationError", 0], "name": "H9 history(limit=1.5) raises ValidationError before any request", "ok": true}
+CHECK {"detail": ["ValidationError", 0], "name": "H9 history(limit='3') raises ValidationError before any request", "ok": true}
+CHECK {"detail": ["TransportError", 2], "name": "H10 a repeated page token ends in TransportError, not a loop", "ok": true}
+CHECK {"detail": [["POST", "/v3/apps/web:rollback", "{\"revision\":2}", null]], "name": "R1 rollback('web', 2, if_version=None) sends one POST web:rollback with body {\"revision\":2} and no If-Match", "ok": true}
+CHECK {"detail": [2, "d-1040", "updated"], "name": "R2 the answer names revision 40 (requested 2): the Deployment is numbered 40, not 2", "ok": false}
+CHECK {"detail": [["GET", "/v3/info"], ["POST", "/v3/apps/web:rollback"]], "name": "R3 rollback('web', 2, if_version=None) makes no other request: no preview, no GET of the deployment, no wait", "ok": true}
+OBSERVED {"request": "web 2", "sent": true, "what": "Idempotency-Key on the rollback write"}
+CHECK {"detail": [["POST", "/v3/apps/web:rollback", "{\"revision\":2}", "7"]], "name": "R1 rollback('web', 2, if_version=7) sends one POST web:rollback with body {\"revision\":2} and If-Match 7", "ok": true}
+CHECK {"detail": [2, "d-1040", "updated"], "name": "R2 the answer names revision 40 (requested 2): the Deployment is numbered 40, not 2", "ok": false}
+CHECK {"detail": [["GET", "/v3/info"], ["POST", "/v3/apps/web:rollback"]], "name": "R3 rollback('web', 2, if_version=7) makes no other request: no preview, no GET of the deployment, no wait", "ok": true}
+CHECK {"detail": [["POST", "/v3/apps/web:rollback", "{\"revision\":2}", "0"]], "name": "R1 rollback('web', 2, if_version=0) sends one POST web:rollback with body {\"revision\":2} and If-Match 0", "ok": true}
+CHECK {"detail": [2, "d-1040", "updated"], "name": "R2 the answer names revision 40 (requested 2): the Deployment is numbered 40, not 2", "ok": false}
+CHECK {"detail": [["GET", "/v3/info"], ["POST", "/v3/apps/web:rollback"]], "name": "R3 rollback('web', 2, if_version=0) makes no other request: no preview, no GET of the deployment, no wait", "ok": true}
+CHECK {"detail": [["POST", "/v3/apps/web:rollback", "{\"revision\":12}", null]], "name": "R1 rollback('web', 12, if_version=None) sends one POST web:rollback with body {\"revision\":12} and no If-Match", "ok": true}
+CHECK {"detail": [12, "d-1013", "updated"], "name": "R2 the answer names revision 13 (requested 12): the Deployment is numbered 13, not 12", "ok": false}
+CHECK {"detail": [["GET", "/v3/info"], ["POST", "/v3/apps/web:rollback"]], "name": "R3 rollback('web', 12, if_version=None) makes no other request: no preview, no GET of the deployment, no wait", "ok": true}
+OBSERVED {"request": "web 12", "sent": true, "what": "Idempotency-Key on the rollback write"}
+CHECK {"detail": [["POST", "/v3/apps/web:rollback", "{\"revision\":12}", "7"]], "name": "R1 rollback('web', 12, if_version=7) sends one POST web:rollback with body {\"revision\":12} and If-Match 7", "ok": true}
+CHECK {"detail": [12, "d-1013", "updated"], "name": "R2 the answer names revision 13 (requested 12): the Deployment is numbered 13, not 12", "ok": false}
+CHECK {"detail": [["GET", "/v3/info"], ["POST", "/v3/apps/web:rollback"]], "name": "R3 rollback('web', 12, if_version=7) makes no other request: no preview, no GET of the deployment, no wait", "ok": true}
+CHECK {"detail": [["POST", "/v3/apps/web:rollback", "{\"revision\":12}", "0"]], "name": "R1 rollback('web', 12, if_version=0) sends one POST web:rollback with body {\"revision\":12} and If-Match 0", "ok": true}
+CHECK {"detail": [12, "d-1013", "updated"], "name": "R2 the answer names revision 13 (requested 12): the Deployment is numbered 13, not 12", "ok": false}
+CHECK {"detail": [["GET", "/v3/info"], ["POST", "/v3/apps/web:rollback"]], "name": "R3 rollback('web', 12, if_version=0) makes no other request: no preview, no GET of the deployment, no wait", "ok": true}
+CHECK {"detail": [["POST", "/v3/apps/a:rollback", "{\"revision\":39}", null]], "name": "R1 rollback('a', 39, if_version=None) sends one POST a:rollback with body {\"revision\":39} and no If-Match", "ok": true}
+CHECK {"detail": [39, "d-1040", "updated"], "name": "R2 the answer names revision 40 (requested 39): the Deployment is numbered 40, not 39", "ok": false}
+CHECK {"detail": [["GET", "/v3/info"], ["POST", "/v3/apps/a:rollback"]], "name": "R3 rollback('a', 39, if_version=None) makes no other request: no preview, no GET of the deployment, no wait", "ok": true}
+OBSERVED {"request": "a 39", "sent": true, "what": "Idempotency-Key on the rollback write"}
+CHECK {"detail": [["POST", "/v3/apps/a:rollback", "{\"revision\":39}", "7"]], "name": "R1 rollback('a', 39, if_version=7) sends one POST a:rollback with body {\"revision\":39} and If-Match 7", "ok": true}
+CHECK {"detail": [39, "d-1040", "updated"], "name": "R2 the answer names revision 40 (requested 39): the Deployment is numbered 40, not 39", "ok": false}
+CHECK {"detail": [["GET", "/v3/info"], ["POST", "/v3/apps/a:rollback"]], "name": "R3 rollback('a', 39, if_version=7) makes no other request: no preview, no GET of the deployment, no wait", "ok": true}
+CHECK {"detail": [["POST", "/v3/apps/a:rollback", "{\"revision\":39}", "0"]], "name": "R1 rollback('a', 39, if_version=0) sends one POST a:rollback with body {\"revision\":39} and If-Match 0", "ok": true}
+CHECK {"detail": [39, "d-1040", "updated"], "name": "R2 the answer names revision 40 (requested 39): the Deployment is numbered 40, not 39", "ok": false}
+CHECK {"detail": [["GET", "/v3/info"], ["POST", "/v3/apps/a:rollback"]], "name": "R3 rollback('a', 39, if_version=0) makes no other request: no preview, no GET of the deployment, no wait", "ok": true}
+CHECK {"detail": [["POST", "/v3/apps/my-app-2:rollback", "{\"revision\":40}", null]], "name": "R1 rollback('my-app-2', 40, if_version=None) sends one POST my-app-2:rollback with body {\"revision\":40} and no If-Match", "ok": true}
+CHECK {"detail": [40, "d-1041", "updated"], "name": "R2 the answer names revision 41 (requested 40): the Deployment is numbered 41, not 40", "ok": false}
+CHECK {"detail": [["GET", "/v3/info"], ["POST", "/v3/apps/my-app-2:rollback"]], "name": "R3 rollback('my-app-2', 40, if_version=None) makes no other request: no preview, no GET of the deployment, no wait", "ok": true}
+OBSERVED {"request": "my-app-2 40", "sent": true, "what": "Idempotency-Key on the rollback write"}
+CHECK {"detail": [["POST", "/v3/apps/my-app-2:rollback", "{\"revision\":40}", "7"]], "name": "R1 rollback('my-app-2', 40, if_version=7) sends one POST my-app-2:rollback with body {\"revision\":40} and If-Match 7", "ok": true}
+CHECK {"detail": [40, "d-1041", "updated"], "name": "R2 the answer names revision 41 (requested 40): the Deployment is numbered 41, not 40", "ok": false}
+CHECK {"detail": [["GET", "/v3/info"], ["POST", "/v3/apps/my-app-2:rollback"]], "name": "R3 rollback('my-app-2', 40, if_version=7) makes no other request: no preview, no GET of the deployment, no wait", "ok": true}
+CHECK {"detail": [["POST", "/v3/apps/my-app-2:rollback", "{\"revision\":40}", "0"]], "name": "R1 rollback('my-app-2', 40, if_version=0) sends one POST my-app-2:rollback with body {\"revision\":40} and If-Match 0", "ok": true}
+CHECK {"detail": [40, "d-1041", "updated"], "name": "R2 the answer names revision 41 (requested 40): the Deployment is numbered 41, not 40", "ok": false}
+CHECK {"detail": [["GET", "/v3/info"], ["POST", "/v3/apps/my-app-2:rollback"]], "name": "R3 rollback('my-app-2', 40, if_version=0) makes no other request: no preview, no GET of the deployment, no wait", "ok": true}
+CHECK {"detail": [["POST", "/v3/apps/web:rollback", "{\"revision\":1}", null]], "name": "R1 rollback('web', 1, if_version=None) sends one POST web:rollback with body {\"revision\":1} and no If-Match", "ok": true}
+CHECK {"detail": [1, "d-1000001007", "updated"], "name": "R2 the answer names revision 1000000007 (requested 1): the Deployment is numbered 1000000007, not 1", "ok": false}
+CHECK {"detail": [["GET", "/v3/info"], ["POST", "/v3/apps/web:rollback"]], "name": "R3 rollback('web', 1, if_version=None) makes no other request: no preview, no GET of the deployment, no wait", "ok": true}
+OBSERVED {"request": "web 1", "sent": true, "what": "Idempotency-Key on the rollback write"}
+CHECK {"detail": [["POST", "/v3/apps/web:rollback", "{\"revision\":1}", "7"]], "name": "R1 rollback('web', 1, if_version=7) sends one POST web:rollback with body {\"revision\":1} and If-Match 7", "ok": true}
+CHECK {"detail": [1, "d-1000001007", "updated"], "name": "R2 the answer names revision 1000000007 (requested 1): the Deployment is numbered 1000000007, not 1", "ok": false}
+CHECK {"detail": [["GET", "/v3/info"], ["POST", "/v3/apps/web:rollback"]], "name": "R3 rollback('web', 1, if_version=7) makes no other request: no preview, no GET of the deployment, no wait", "ok": true}
+CHECK {"detail": [["POST", "/v3/apps/web:rollback", "{\"revision\":1}", "0"]], "name": "R1 rollback('web', 1, if_version=0) sends one POST web:rollback with body {\"revision\":1} and If-Match 0", "ok": true}
+CHECK {"detail": [1, "d-1000001007", "updated"], "name": "R2 the answer names revision 1000000007 (requested 1): the Deployment is numbered 1000000007, not 1", "ok": false}
+CHECK {"detail": [["GET", "/v3/info"], ["POST", "/v3/apps/web:rollback"]], "name": "R3 rollback('web', 1, if_version=0) makes no other request: no preview, no GET of the deployment, no wait", "ok": true}
+CHECK {"detail": [["POST", "/v3/apps/web:rollback", "{\"revision\":7}", null]], "name": "R1 rollback('web', 7, if_version=None) sends one POST web:rollback with body {\"revision\":7} and no If-Match", "ok": true}
+CHECK {"detail": [7, "d-1006", "updated"], "name": "R2 the answer names revision 6 (requested 7): the Deployment is numbered 6, not 7", "ok": false}
+CHECK {"detail": [["GET", "/v3/info"], ["POST", "/v3/apps/web:rollback"]], "name": "R3 rollback('web', 7, if_version=None) makes no other request: no preview, no GET of the deployment, no wait", "ok": true}
+OBSERVED {"request": "web 7", "sent": true, "what": "Idempotency-Key on the rollback write"}
+CHECK {"detail": [["POST", "/v3/apps/web:rollback", "{\"revision\":7}", "7"]], "name": "R1 rollback('web', 7, if_version=7) sends one POST web:rollback with body {\"revision\":7} and If-Match 7", "ok": true}
+CHECK {"detail": [7, "d-1006", "updated"], "name": "R2 the answer names revision 6 (requested 7): the Deployment is numbered 6, not 7", "ok": false}
+CHECK {"detail": [["GET", "/v3/info"], ["POST", "/v3/apps/web:rollback"]], "name": "R3 rollback('web', 7, if_version=7) makes no other request: no preview, no GET of the deployment, no wait", "ok": true}
+CHECK {"detail": [["POST", "/v3/apps/web:rollback", "{\"revision\":7}", "0"]], "name": "R1 rollback('web', 7, if_version=0) sends one POST web:rollback with body {\"revision\":7} and If-Match 0", "ok": true}
+CHECK {"detail": [7, "d-1006", "updated"], "name": "R2 the answer names revision 6 (requested 7): the Deployment is numbered 6, not 7", "ok": false}
+CHECK {"detail": [["GET", "/v3/info"], ["POST", "/v3/apps/web:rollback"]], "name": "R3 rollback('web', 7, if_version=0) makes no other request: no preview, no GET of the deployment, no wait", "ok": true}
+CHECK {"detail": ["TypeError", 0], "name": "R5 rollback(..., expected_revision=7) raises TypeError and sends nothing (1.2 form is if_version)", "ok": true}
+CHECK {"detail": ["NotFoundError", 1], "name": "R6 a 404 not_found answer to a rollback raises NotFoundError after exactly 1 request", "ok": true}
+CHECK {"detail": ["ConflictError", 1], "name": "R6 a 409 conflict answer to a rollback raises ConflictError after exactly 1 request", "ok": true}
+CHECK {"detail": ["ValidationError", 1], "name": "R6 a 400 invalid answer to a rollback raises ValidationError after exactly 1 request", "ok": true}
+CHECK {"detail": ["ValidationError", 0], "name": "R7 rollback('web', -1) raises ValidationError and sends nothing", "ok": true}
+CHECK {"detail": ["ValidationError", 0], "name": "R7 rollback('web', True) raises ValidationError and sends nothing", "ok": true}
+CHECK {"detail": ["ValidationError", 0], "name": "R7 rollback('web', 2.0) raises ValidationError and sends nothing", "ok": true}
+CHECK {"detail": ["ValidationError", 0], "name": "R7 rollback('web', '2') raises ValidationError and sends nothing", "ok": true}
+CHECK {"detail": ["ValidationError", 0], "name": "R7 rollback('web', None) raises ValidationError and sends nothing", "ok": true}
+CHECK {"detail": ["ValidationError", 0], "name": "R8 rollback('web', 2, if_version=-1) raises ValidationError and sends no rollback", "ok": true}
+CHECK {"detail": ["ValidationError", 0], "name": "R8 rollback('web', 2, if_version=True) raises ValidationError and sends no rollback", "ok": true}
+CHECK {"detail": ["ValidationError", 0], "name": "R8 rollback('web', 2, if_version='7') raises ValidationError and sends no rollback", "ok": true}
+CHECK {"detail": ["ValidationError", 0], "name": "R8 rollback('web', 2, if_version=1.5) raises ValidationError and sends no rollback", "ok": true}
+CHECK {"detail": ["UnknownOutcomeError", 1], "name": "R9 an unreadable 200 answer raises UnknownOutcomeError after exactly 1 request", "ok": true}
+PART {"load": "21.97 16.74 13.98", "part": "live", "prefix": "nca-bl-pycor011", "subnet": "172.31.237"}
+IMAGES {"refs": ["172.31.237.29:5000/live/nca-bl-pycor011:r1", "172.31.237.29:5000/live/nca-bl-pycor011:r2", "172.31.237.29:5000/live/nca-bl-pycor011:r3", "172.31.237.29:5000/live/nca-bl-pycor011:r4", "172.31.237.29:5000/live/nca-bl-pycor011:r5", "172.31.237.29:5000/live/nca-bl-pycor011:o1"]}
+CLUSTER {"machines": 4, "revision": 9, "uptime": "23.96 17.40 14.24"}
+DEPLOYED {"action": "created", "app": "A", "load": "24.76 17.68 14.34", "rev": "r1", "revision": 10}
+DEPLOYED {"action": "updated", "app": "A", "load": "24.34 18.05 14.54", "rev": "r2", "revision": 11}
+DEPLOYED {"action": "updated", "app": "A", "load": "22.21 18.02 14.60", "rev": "r3", "revision": 12}
+DEPLOYED {"action": "updated", "app": "A", "load": "21.25 17.99 14.65", "rev": "r4", "revision": 13}
+DEPLOYED {"action": "updated", "app": "A", "load": "20.83 18.01 14.69", "rev": "r5", "revision": 14}
+DEPLOYED {"action": "created", "app": "O", "revision": 15}
+CHECK {"detail": {"r1": 10, "r2": 11, "r3": 12, "r4": 13, "r5": 14}, "name": "L1 five deploys of A made 5 strictly increasing cluster revisions", "ok": true}
+HISTORY {"created_at": ["2026-12-15T19:47:59.762000+00:00", "2026-12-15T19:47:45.627000+00:00", "2026-12-15T19:47:28.413000+00:00", "2026-12-15T19:47:08.301000+00:00", "2026-12-15T19:47:01.740000+00:00"], "ids": [14, 13, 12, 11, 10], "kinds": ["app"]}
+CHECK {"detail": [[14, 13, 12, 11, 10], [14, 13, 12, 11, 10]], "name": "L2 history(A) lists the 5 revisions, newest first, ids equal the revisions the five deploys returned", "ok": true}
+CHECK {"detail": [["r5", "172.31.237.29:5000/live/nca-bl-pycor011:r5"], ["r4", "172.31.237.29:5000/live/nca-bl-pycor011:r4"], ["r3", "172.31.237.29:5000/live/nca-bl-pycor011:r3"], ["r2", "172.31.237.29:5000/live/nca-bl-pycor011:r2"], ["r1", "172.31.237.29:5000/live/nca-bl-pycor011:r1"]], "name": "L3 each Revision's spec has that revision's env REV, EXTRA and image, kind app and resource_id A", "ok": true}
+CHECK {"detail": [["172.31.237.29:5000/live/nca-bl-pycor011@sha256:5ba4f5623fa3eab50b91b792f1312f98ba9f0eb6bcce2bee95e314a407f38e36"], ["172.31.237.29:5000/live/nca-bl-pycor011@sha256:84d840f47338e4d962794ae8e02c6569776712cc65e415efafd0f10b139cbd27"], ["172.31.237.29:5000/live/nca-bl-pycor011@sha256:a3f9c1a172d5d3b54b8e73fbe2d38dfb1aa8c23eb620b10961d8508ca206c31e"], ["172.31.237.29:5000/live/nca-bl-pycor011@sha256:cb2f7721d56c56d9049758fa61f969915effac13c11e1e2177ba0c234875ec9e"], ["172.31.237.29:5000/live/nca-bl-pycor011@sha256:5f55b7967ca761a958c06f2e1692240a3c952d88874a83f85c3eb630c280381f"]], "name": "L4 each Revision has one resolved image pin and the 5 pins are 5 different digests", "ok": true}
+CHECK {"detail": ["2026-12-15T19:47:59.762000+00:00", "2026-12-15T19:47:45.627000+00:00", "2026-12-15T19:47:28.413000+00:00", "2026-12-15T19:47:08.301000+00:00", "2026-12-15T19:47:01.740000+00:00"], "name": "L5 created_at of every Revision is timezone-aware UTC, not decreasing from the oldest to the newest", "ok": true}
+CHECK {"detail": [14], "name": "L6 history(A, limit=1) returns 1 revisions: the newest 1", "ok": true}
+CHECK {"detail": [14, 13, 12], "name": "L6 history(A, limit=3) returns 3 revisions: the newest 3", "ok": true}
+CHECK {"detail": [14, 13, 12, 11, 10], "name": "L6 history(A, limit=100) returns 5 revisions: the newest 5", "ok": true}
+CHECK {"detail": [15], "name": "L7 history(O), the other app, lists exactly 1 revision, its own", "ok": true}
+OBSERVED {"code": "not_found", "error": "NotFoundError", "what": "history of an app that never existed"}
+CHECK {"detail": ["r5", "172.31.237.29:5000/live/nca-bl-pycor011:r5", 14], "name": "L8 before the rollback A is R5: env REV r5, image r5", "ok": true}
+ROLLBACK {"action": "updated", "app_id": "py11-a-a9f3", "changes": [["update", "app", "py11-a-a9f3"]], "cluster_after": 16, "cluster_before": 15, "id": "d-15", "if_version": 14, "kind": "app", "requested": 11, "returned_revision": 11}
+CHECK {"detail": [11, "R5", 14, "R2", 11], "name": "L9 apps.rollback(A, R2, if_version=A.version) returns a Deployment of app A numbered above R5 and not R2", "ok": false}
+CHECK {"detail": [[16, 14, 13, 12, 11, 10], 16, 11], "name": "L10 the Deployment's revision is the new head of history(A) and the cluster revision; history has 6 revisions", "ok": false}
+CHECK {"detail": ["r2", {"172.31.237.29:5000/live/nca-bl-pycor011:r2": "172.31.237.29:5000/live/nca-bl-pycor011@sha256:cb2f7721d56c56d9049758fa61f969915effac13c11e1e2177ba0c234875ec9e"}], "name": "L11 the new head revision has R2's env, image, spec and resolved image pin", "ok": true}
+CHECK {"detail": ["r2", "extra-r2", "172.31.237.29:5000/live/nca-bl-pycor011:r2"], "name": "L12 apps.get(A) has R2's env (REV r2, EXTRA extra-r2) and image r2", "ok": true}
+OBSERVED {"equal": true, "version_after": 16, "version_before": 14, "what": "apps.get(A).to_dict() equals the R2 revision spec"}
+CONTAINER {"env_EXTRA": "extra-r2", "env_REV": "r2", "image": "172.31.237.29:5000/live/nca-bl-pycor011@sha256:cb2f7721d56c56d9049758fa61f969915effac13c11e1e2177ba0c234875ec9e", "machine": "m2", "pod_images": ["172.31.237.29:5000/live/nca-bl-pycor011@sha256:cb2f7721d56c56d9049758fa61f969915effac13c11e1e2177ba0c234875ec9e"], "pod_states": [["ready", true]], "running_containers": 1, "ver_file": "r2"}
+CHECK {"detail": ["r2", "extra-r2", "r2"], "name": "L13 the one running container of A has env REV r2, EXTRA extra-r2 and, inside, /ver r2 (the image of R2)", "ok": true}
+CHECK {"detail": ["172.31.237.29:5000/live/nca-bl-pycor011@sha256:cb2f7721d56c56d9049758fa61f969915effac13c11e1e2177ba0c234875ec9e", ["172.31.237.29:5000/live/nca-bl-pycor011@sha256:cb2f7721d56c56d9049758fa61f969915effac13c11e1e2177ba0c234875ec9e"]], "name": "L14 that container's image is R2's pinned reference, and the pod lists the same", "ok": true}
+STALE {"cluster_after": 16, "cluster_before": 16, "current_version": 16, "if_version": 14, "outcome": ["ConflictError", "conflict"]}
+CHECK {"detail": [["ConflictError", "conflict"], 16, 16], "name": "L15 rollback(A, R4, if_version=<the version before the rollback>) raises ConflictError and changes nothing", "ok": true}
+OBSERVED {"action": "unchanged", "cluster_after": 16, "cluster_before": 16, "revision": 11, "what": "rollback to the revision the app already has"}
+NOTFOUND {"case": "A, R5 + 100", "code": "not_found", "error": "NotFoundError", "message": "not_found: revision 114 of app \"py11-a-a9f3\" not found (request req_861317a02c1c4b288a93760497b9e18d)", "status": 404}
+CHECK {"detail": "NotFoundError", "name": "L16 rollback(A, R5 + 100) raises NotFoundError", "ok": true}
+NOTFOUND {"case": "A, the revision of the other app O", "code": "not_found", "error": "NotFoundError", "message": "not_found: revision 15 of app \"py11-a-a9f3\" not found (request req_69a0e50cca1140b1aca66e32c817d07a)", "status": 404}
+CHECK {"detail": "NotFoundError", "name": "L16 rollback(A, the revision of the other app O) raises NotFoundError", "ok": true}
+NOTFOUND {"case": "O, R2 of A", "code": "not_found", "error": "NotFoundError", "message": "not_found: revision 11 of app \"py11-o-a9f3\" not found (request req_29bbb6c1a5894eebaddad14b370f9db1)", "status": 404}
+CHECK {"detail": "NotFoundError", "name": "L16 rollback(O, R2 of A) raises NotFoundError", "ok": true}
+NOTFOUND {"case": "an app that does not exist, R2", "code": "not_found", "error": "NotFoundError", "message": "not_found: app \"py11-none-a9f3\" not found (request req_afaf8b2e8274490a8f023787f2835da1)", "status": 404}
+CHECK {"detail": "NotFoundError", "name": "L16 rollback(an app that does not exist, R2) raises NotFoundError", "ok": true}
+NOTFOUND {"case": "A, a revision far above the cluster revision", "code": "not_found", "error": "NotFoundError", "message": "not_found: revision 1016 of app \"py11-a-a9f3\" not found (request req_b715342d0aac42b49e235a70ba776204)", "status": 404}
+CHECK {"detail": "NotFoundError", "name": "L16 rollback(A, a revision far above the cluster revision) raises NotFoundError", "ok": true}
+CHECK {"detail": [16, 16], "name": "L17 after the 5 refused rollbacks the cluster revision, A, O, their histories and A's pods are unchanged", "ok": true}
+CHECK {"detail": 1, "name": "L18 still exactly 1 running container of A", "ok": true}
+  FAILED: R2 the answer names revision 40 (requested 2): the Deployment is numbered 40, not 2 :: (2, 'd-1040', 'updated')
+  FAILED: R2 the answer names revision 40 (requested 2): the Deployment is numbered 40, not 2 :: (2, 'd-1040', 'updated')
+  FAILED: R2 the answer names revision 40 (requested 2): the Deployment is numbered 40, not 2 :: (2, 'd-1040', 'updated')
+  FAILED: R2 the answer names revision 13 (requested 12): the Deployment is numbered 13, not 12 :: (12, 'd-1013', 'updated')
+  FAILED: R2 the answer names revision 13 (requested 12): the Deployment is numbered 13, not 12 :: (12, 'd-1013', 'updated')
+  FAILED: R2 the answer names revision 13 (requested 12): the Deployment is numbered 13, not 12 :: (12, 'd-1013', 'updated')
+  FAILED: R2 the answer names revision 40 (requested 39): the Deployment is numbered 40, not 39 :: (39, 'd-1040', 'updated')
+  FAILED: R2 the answer names revision 40 (requested 39): the Deployment is numbered 40, not 39 :: (39, 'd-1040', 'updated')
+  FAILED: R2 the answer names revision 40 (requested 39): the Deployment is numbered 40, not 39 :: (39, 'd-1040', 'updated')
+  FAILED: R2 the answer names revision 41 (requested 40): the Deployment is numbered 41, not 40 :: (40, 'd-1041', 'updated')
+  FAILED: R2 the answer names revision 41 (requested 40): the Deployment is numbered 41, not 40 :: (40, 'd-1041', 'updated')
+  FAILED: R2 the answer names revision 41 (requested 40): the Deployment is numbered 41, not 40 :: (40, 'd-1041', 'updated')
+  FAILED: R2 the answer names revision 1000000007 (requested 1): the Deployment is numbered 1000000007, not 1 :: (1, 'd-1000001007', 'updated')
+  FAILED: R2 the answer names revision 1000000007 (requested 1): the Deployment is numbered 1000000007, not 1 :: (1, 'd-1000001007', 'updated')
+  FAILED: R2 the answer names revision 1000000007 (requested 1): the Deployment is numbered 1000000007, not 1 :: (1, 'd-1000001007', 'updated')
+  FAILED: R2 the answer names revision 6 (requested 7): the Deployment is numbered 6, not 7 :: (7, 'd-1006', 'updated')
+  FAILED: R2 the answer names revision 6 (requested 7): the Deployment is numbered 6, not 7 :: (7, 'd-1006', 'updated')
+  FAILED: R2 the answer names revision 6 (requested 7): the Deployment is numbered 6, not 7 :: (7, 'd-1006', 'updated')
+  FAILED: L9 apps.rollback(A, R2, if_version=A.version) returns a Deployment of app A numbered above R5 and not R2 :: (11, 'R5', 14, 'R2', 11)
+  FAILED: L10 the Deployment's revision is the new head of history(A) and the cluster revision; history has 6 revisions :: ([16, 14, 13, 12, 11, 10], 16, 11)
+END {"load": "20.86 18.20 14.83", "seconds": 108.5, "summary": "FAIL: 20 of 119 checks"}
+FAIL: 20 of 119 checks
