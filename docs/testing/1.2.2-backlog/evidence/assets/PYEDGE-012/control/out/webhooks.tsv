@@ -1,0 +1,14 @@
+case	result
+webhook 'machine.hibernated' utf-8	raised ValidationError
+webhook 'machine.hibernated' escaped	raised ValidationError
+webhook 'x.y' utf-8	raised ValidationError
+webhook 'x.y' escaped	raised ValidationError
+webhook 'future.ttttttttttttttttt' utf-8	raised ValidationError
+webhook 'future.ttttttttttttttttt' escaped	raised ValidationError
+webhook 'app.überlastet.日本語' utf-8	raised ValidationError
+webhook 'app.überlastet.日本語' escaped	raised ValidationError
+webhook 'app.empty_data' utf-8	raised ValidationError
+webhook 'app.empty_data' escaped	raised ValidationError
+webhook 'known:app.ready' utf-8	Event 7001
+webhook 'known:app.ready' escaped	Event 7001
+webhook altered unknown-type body	AuthenticationError
