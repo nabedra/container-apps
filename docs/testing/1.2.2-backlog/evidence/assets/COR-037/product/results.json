@@ -1,0 +1,1484 @@
+{
+ "cases": {
+  "a1": {
+   "api_after": {
+    "after_s": 3.34,
+    "cli_get": {
+     "exit": 1,
+     "stderr": "error: not_found: app \"a1\" not found (request req_a53eba9dc8ef45c69c0866c6f5ff2aa1)",
+     "stdout": ""
+    },
+    "cli_pods": {
+     "exit": 1,
+     "stderr": "error: not_found: app \"a1\" not found (request req_0d20830d055844178b54497b07e5e881)",
+     "stdout": ""
+    },
+    "in_apps_list": false,
+    "sdk_get": "NotFoundError: not_found: app \"a1\" not found (request req_61632e9d11a84f2eb0a019ed44c0c512)",
+    "sdk_pods": [],
+    "sdk_pods_error": "NotFoundError"
+   },
+   "app": "a1",
+   "containers_after_of_removed": {
+    "m1": [],
+    "m2": [],
+    "m3": [],
+    "m4": []
+   },
+   "containers_before": {
+    "m1": [
+     "2529db8660d6 running a1/main/0"
+    ],
+    "m2": [
+     "92dfc2b55413 running a1/main/1"
+    ],
+    "m3": [
+     "648695cfa7ae running a1/main/2"
+    ],
+    "m4": []
+   },
+   "docker_events": {
+    "2529db8660d6a4132697e4b07e2804661d83053877c38952272303f360223df8": {
+     "events": [
+      {
+       "action": "kill",
+       "after_t0": 3.437,
+       "signal": "15"
+      },
+      {
+       "action": "stop",
+       "after_t0": 3.86
+      },
+      {
+       "action": "die",
+       "after_t0": 3.887,
+       "exit_code": "0"
+      },
+      {
+       "action": "destroy",
+       "after_t0": 3.892
+      }
+     ],
+     "machine": "m1",
+     "name": "nca-a1-main-0-g1"
+    },
+    "648695cfa7aef49b932423d7b138039b83a6ed455c0914414967cafafe5eb110": {
+     "events": [
+      {
+       "action": "kill",
+       "after_t0": 3.441,
+       "signal": "15"
+      },
+      {
+       "action": "stop",
+       "after_t0": 4.029
+      },
+      {
+       "action": "die",
+       "after_t0": 4.037,
+       "exit_code": "0"
+      },
+      {
+       "action": "destroy",
+       "after_t0": 4.069
+      }
+     ],
+     "machine": "m3",
+     "name": "nca-a1-main-2-g1"
+    },
+    "92dfc2b5541394e478be45484cc947e909c40eda31aeba168126c39830c49072": {
+     "events": [
+      {
+       "action": "kill",
+       "after_t0": 3.456,
+       "signal": "15"
+      },
+      {
+       "action": "stop",
+       "after_t0": 4.005
+      },
+      {
+       "action": "die",
+       "after_t0": 4.029,
+       "exit_code": "0"
+      },
+      {
+       "action": "destroy",
+       "after_t0": 4.042
+      }
+     ],
+     "machine": "m2",
+     "name": "nca-a1-main-1-g1"
+    }
+   },
+   "event_head_before": 52,
+   "events_after": [
+    {
+     "after_t0": 0.0,
+     "app_id": "a1",
+     "id": 53,
+     "type": "pod.draining"
+    },
+    {
+     "after_t0": 0.0,
+     "app_id": "a1",
+     "id": 54,
+     "type": "pod.draining"
+    },
+    {
+     "after_t0": 0.0,
+     "app_id": "a1",
+     "id": 55,
+     "type": "pod.draining"
+    },
+    {
+     "after_t0": 0.0,
+     "app_id": "a1",
+     "id": 56,
+     "type": "app.deleted"
+    },
+    {
+     "after_t0": 4.0,
+     "app_id": "a1",
+     "id": 57,
+     "type": "pod.stopped"
+    },
+    {
+     "after_t0": 4.07,
+     "app_id": "a1",
+     "id": 58,
+     "type": "pod.stopped"
+    },
+    {
+     "after_t0": 4.1,
+     "app_id": "a1",
+     "id": 59,
+     "type": "pod.stopped"
+    }
+   ],
+   "events_before": 52,
+   "gone": {
+    "m1": {
+     "first_absent_end": 4.56,
+     "gone_stays_gone": true,
+     "last_listed_start": 3.72,
+     "max_listed_after_t0": 1,
+     "samples_after_t0": 12,
+     "samples_listing": 10,
+     "still_listed_at_end": false
+    },
+    "m2": {
+     "first_absent_end": 4.66,
+     "gone_stays_gone": true,
+     "last_listed_start": 3.82,
+     "max_listed_after_t0": 1,
+     "samples_after_t0": 12,
+     "samples_listing": 10,
+     "still_listed_at_end": false
+    },
+    "m3": {
+     "first_absent_end": 4.78,
+     "gone_stays_gone": true,
+     "last_listed_start": 3.94,
+     "max_listed_after_t0": 1,
+     "samples_after_t0": 12,
+     "samples_listing": 10,
+     "still_listed_at_end": false
+    },
+    "m4": {
+     "note": "no sample lists a container of the app",
+     "samples_after_t0": 11,
+     "samples_listing": 0
+    }
+   },
+   "last_container_gone_by_s": 4.78,
+   "last_container_listed_until_s": 3.94,
+   "load_after": "14.99 13.79 11.20 7/4562 515761",
+   "load_before": "17.58 14.15 11.25 21/5010 507360",
+   "never existed": {
+    "event_head": [
+     59,
+     59
+    ],
+    "events": [
+     59,
+     59
+    ],
+    "result": "[]",
+    "revision": [
+     2,
+     2
+    ],
+    "target": "ghost-sdk"
+   },
+   "others_before": {
+    "m1": [
+     [
+      "05662192b108c26ab9eca527f941bcd7fd43d23f237a77795e528b9ddcd7b9f9",
+      "a2",
+      "2026-12-15T19:17:03.10928092Z",
+      0,
+      "running"
+     ],
+     [
+      "b5a8921c29733cd9637fbefe40a0fc518564723686f048695911e6b28f530fb5",
+      "b1",
+      "2026-12-15T19:17:03.735269635Z",
+      0,
+      "running"
+     ],
+     [
+      "fe0284608bde00fdd67c5d57c937688faa9d4cb190f0876346f72921e50361ff",
+      "a3",
+      "2026-12-15T19:17:00.830071451Z",
+      0,
+      "running"
+     ]
+    ],
+    "m2": [
+     [
+      "4e8f14cd683de707fb42ab30c1d8afe50e0954ccca322777db81472ed3c738a8",
+      "a3",
+      "2026-12-15T19:17:00.86279809Z",
+      0,
+      "running"
+     ],
+     [
+      "9f053fa3f68f16c09f0c1db98db20de345fafbd1189364cd5fe66664d7f47155",
+      "b1",
+      "2026-12-15T19:17:03.482808523Z",
+      0,
+      "running"
+     ],
+     [
+      "cfbabf74b723296236d75184627cc59b5c4dea5093c59401160641d32faf96f3",
+      "a2",
+      "2026-12-15T19:17:00.863670562Z",
+      0,
+      "running"
+     ]
+    ],
+    "m3": [
+     [
+      "8fb36c8f661499ab99d83682d677396c44389b630f263dee7ae17b2b1d899ae0",
+      "b1",
+      "2026-12-15T19:17:00.923385679Z",
+      0,
+      "running"
+     ],
+     [
+      "af2f8b6372277cbadc2d84ebe57a04fb67dd16392873f8c630110e11b8c91357",
+      "a2",
+      "2026-12-15T19:17:02.312381729Z",
+      0,
+      "running"
+     ],
+     [
+      "e06bc538397774b9d95c21af9cc49fd9bad9c06558de5ad3099fe7128f2da5d7",
+      "a3",
+      "2026-12-15T19:17:00.747769848Z",
+      0,
+      "running"
+     ]
+    ],
+    "m4": []
+   },
+   "pods_before": [
+    {
+     "id": "a1:0:48",
+     "machine": "0000000000000001",
+     "ready": true,
+     "state": "ready"
+    },
+    {
+     "id": "a1:1:48",
+     "machine": "0000000000000002",
+     "ready": true,
+     "state": "ready"
+    },
+    {
+     "id": "a1:2:48",
+     "machine": "0000000000000003",
+     "ready": true,
+     "state": "ready"
+    }
+   ],
+   "remove_result": "[]",
+   "remove_returned_after": 1.241,
+   "revision_after": 2,
+   "revision_before": 1,
+   "second removal": {
+    "event_head": [
+     59,
+     59
+    ],
+    "events": [
+     59,
+     59
+    ],
+    "result": "[]",
+    "revision": [
+     2,
+     2
+    ],
+    "target": "a1"
+   },
+   "sigterm_to_exit_s": {
+    "2529db8660d6": 0.45,
+    "648695cfa7ae": 0.596,
+    "92dfc2b55413": 0.573
+   },
+   "still_listed_at_exit_of_wait": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0
+   },
+   "t0": 1797362241.251553,
+   "via": "sdk",
+   "wait_ended_after": 6.68
+  },
+  "a3": {
+   "app": "a3",
+   "docker_events": {
+    "4e8f14cd683de707fb42ab30c1d8afe50e0954ccca322777db81472ed3c738a8": {
+     "events": [
+      {
+       "action": "kill",
+       "after_t0": 0.321,
+       "signal": "15"
+      },
+      {
+       "action": "kill",
+       "after_t0": 30.334,
+       "signal": "9"
+      },
+      {
+       "action": "stop",
+       "after_t0": 30.624
+      },
+      {
+       "action": "die",
+       "after_t0": 30.631,
+       "exit_code": "137"
+      },
+      {
+       "action": "destroy",
+       "after_t0": 30.639
+      }
+     ],
+     "machine": "m2",
+     "name": "nca-a3-main-1-g1"
+    },
+    "e06bc538397774b9d95c21af9cc49fd9bad9c06558de5ad3099fe7128f2da5d7": {
+     "events": [
+      {
+       "action": "kill",
+       "after_t0": 0.32,
+       "signal": "15"
+      },
+      {
+       "action": "kill",
+       "after_t0": 30.335,
+       "signal": "9"
+      },
+      {
+       "action": "stop",
+       "after_t0": 30.585
+      },
+      {
+       "action": "die",
+       "after_t0": 30.591,
+       "exit_code": "137"
+      },
+      {
+       "action": "destroy",
+       "after_t0": 30.598
+      }
+     ],
+     "machine": "m3",
+     "name": "nca-a3-main-2-g1"
+    },
+    "fe0284608bde00fdd67c5d57c937688faa9d4cb190f0876346f72921e50361ff": {
+     "events": [
+      {
+       "action": "kill",
+       "after_t0": 0.318,
+       "signal": "15"
+      },
+      {
+       "action": "kill",
+       "after_t0": 30.334,
+       "signal": "9"
+      },
+      {
+       "action": "stop",
+       "after_t0": 30.652
+      },
+      {
+       "action": "die",
+       "after_t0": 30.656,
+       "exit_code": "137"
+      },
+      {
+       "action": "destroy",
+       "after_t0": 30.662
+      }
+     ],
+     "machine": "m1",
+     "name": "nca-a3-main-0-g1"
+    }
+   },
+   "gone": {
+    "m1": {
+     "first_absent_end": 31.4,
+     "gone_stays_gone": true,
+     "last_listed_start": 30.55,
+     "max_listed_after_t0": 1,
+     "samples_after_t0": 44,
+     "samples_listing": 44,
+     "still_listed_at_end": false
+    },
+    "m2": {
+     "first_absent_end": 30.7,
+     "gone_stays_gone": true,
+     "last_listed_start": 29.85,
+     "max_listed_after_t0": 1,
+     "samples_after_t0": 44,
+     "samples_listing": 43,
+     "still_listed_at_end": false
+    },
+    "m3": {
+     "first_absent_end": 30.81,
+     "gone_stays_gone": true,
+     "last_listed_start": 29.97,
+     "max_listed_after_t0": 1,
+     "samples_after_t0": 43,
+     "samples_listing": 43,
+     "still_listed_at_end": false
+    },
+    "m4": {
+     "note": "no sample lists a container of the app",
+     "samples_after_t0": 43,
+     "samples_listing": 0
+    }
+   },
+   "last_container_gone_by_s": 31.4,
+   "load_after": "9.06 12.40 10.85 6/4086 540924",
+   "load_before": "13.08 13.42 11.10 6/4513 522139",
+   "signal_gaps": {
+    "4e8f14cd683d": {
+     "die_after_t0": 30.631,
+     "die_exit_code": "137",
+     "gap_s": 30.013,
+     "sigkill_after_t0": 30.334,
+     "sigterm_after_t0": 0.321
+    },
+    "e06bc5383977": {
+     "die_after_t0": 30.591,
+     "die_exit_code": "137",
+     "gap_s": 30.015,
+     "sigkill_after_t0": 30.335,
+     "sigterm_after_t0": 0.32
+    },
+    "fe0284608bde": {
+     "die_after_t0": 30.656,
+     "die_exit_code": "137",
+     "gap_s": 30.016,
+     "sigkill_after_t0": 30.334,
+     "sigterm_after_t0": 0.318
+    }
+   },
+   "t0": 1797362270.3021793,
+   "via": "sdk"
+  },
+  "b1": {
+   "api_after": {
+    "after_s": 0.32,
+    "cli_get": {
+     "exit": 1,
+     "stderr": "error: not_found: app \"b1\" not found (request req_b3d9b8b3ed8b488b88216b2f78266e01)",
+     "stdout": ""
+    },
+    "cli_pods": {
+     "exit": 1,
+     "stderr": "error: not_found: app \"b1\" not found (request req_25ba819cebd24b8ba2d1b7674bebbe98)",
+     "stdout": ""
+    },
+    "in_apps_list": false,
+    "sdk_get": "NotFoundError: not_found: app \"b1\" not found (request req_c4aa5bbe3db64157b0cb373c9968173f)",
+    "sdk_pods": [],
+    "sdk_pods_error": "NotFoundError"
+   },
+   "app": "b1",
+   "containers_after_of_removed": {
+    "m1": [],
+    "m2": [],
+    "m3": [],
+    "m4": []
+   },
+   "containers_before": {
+    "m1": [
+     "b5a8921c2973 running b1/main/0"
+    ],
+    "m2": [
+     "9f053fa3f68f running b1/main/1"
+    ],
+    "m3": [
+     "8fb36c8f6614 running b1/main/2"
+    ],
+    "m4": []
+   },
+   "docker_events": {
+    "8fb36c8f661499ab99d83682d677396c44389b630f263dee7ae17b2b1d899ae0": {
+     "events": [
+      {
+       "action": "kill",
+       "after_t0": 0.412,
+       "signal": "15"
+      },
+      {
+       "action": "stop",
+       "after_t0": 0.735
+      },
+      {
+       "action": "die",
+       "after_t0": 0.745,
+       "exit_code": "0"
+      },
+      {
+       "action": "destroy",
+       "after_t0": 0.761
+      }
+     ],
+     "machine": "m3",
+     "name": "nca-b1-main-2-g1"
+    },
+    "9f053fa3f68f16c09f0c1db98db20de345fafbd1189364cd5fe66664d7f47155": {
+     "events": [
+      {
+       "action": "kill",
+       "after_t0": 0.406,
+       "signal": "15"
+      },
+      {
+       "action": "stop",
+       "after_t0": 0.742
+      },
+      {
+       "action": "die",
+       "after_t0": 0.75,
+       "exit_code": "0"
+      },
+      {
+       "action": "destroy",
+       "after_t0": 0.765
+      }
+     ],
+     "machine": "m2",
+     "name": "nca-b1-main-1-g1"
+    },
+    "b5a8921c29733cd9637fbefe40a0fc518564723686f048695911e6b28f530fb5": {
+     "events": [
+      {
+       "action": "kill",
+       "after_t0": 0.399,
+       "signal": "15"
+      },
+      {
+       "action": "stop",
+       "after_t0": 0.725
+      },
+      {
+       "action": "die",
+       "after_t0": 0.734,
+       "exit_code": "0"
+      },
+      {
+       "action": "destroy",
+       "after_t0": 0.748
+      }
+     ],
+     "machine": "m1",
+     "name": "nca-b1-main-0-g1"
+    }
+   },
+   "event_head_before": 59,
+   "events_after": [
+    {
+     "after_t0": 0.06,
+     "app_id": "b1",
+     "id": 60,
+     "type": "pod.draining"
+    },
+    {
+     "after_t0": 0.06,
+     "app_id": "b1",
+     "id": 61,
+     "type": "pod.draining"
+    },
+    {
+     "after_t0": 0.06,
+     "app_id": "b1",
+     "id": 62,
+     "type": "pod.draining"
+    },
+    {
+     "after_t0": 0.06,
+     "app_id": "b1",
+     "id": 63,
+     "type": "app.deleted"
+    },
+    {
+     "after_t0": 0.78,
+     "app_id": "b1",
+     "id": 64,
+     "type": "pod.stopped"
+    },
+    {
+     "after_t0": 0.8,
+     "app_id": "b1",
+     "id": 65,
+     "type": "pod.stopped"
+    },
+    {
+     "after_t0": 0.79,
+     "app_id": "b1",
+     "id": 66,
+     "type": "pod.stopped"
+    }
+   ],
+   "events_before": 59,
+   "gone": {
+    "m1": {
+     "first_absent_end": 1.19,
+     "gone_stays_gone": true,
+     "last_listed_start": 0.34,
+     "max_listed_after_t0": 1,
+     "samples_after_t0": 7,
+     "samples_listing": 7,
+     "still_listed_at_end": false
+    },
+    "m2": {
+     "first_absent_end": 1.31,
+     "gone_stays_gone": true,
+     "last_listed_start": 0.45,
+     "max_listed_after_t0": 1,
+     "samples_after_t0": 7,
+     "samples_listing": 7,
+     "still_listed_at_end": false
+    },
+    "m3": {
+     "first_absent_end": 1.43,
+     "gone_stays_gone": true,
+     "last_listed_start": 0.59,
+     "max_listed_after_t0": 1,
+     "samples_after_t0": 7,
+     "samples_listing": 7,
+     "still_listed_at_end": false
+    },
+    "m4": {
+     "note": "no sample lists a container of the app",
+     "samples_after_t0": 7,
+     "samples_listing": 0
+    }
+   },
+   "last_container_gone_by_s": 1.43,
+   "last_container_listed_until_s": 0.59,
+   "load_after": "13.08 13.42 11.10 7/4519 522138",
+   "load_before": "14.99 13.79 11.20 7/4562 515761",
+   "never existed": {
+    "event_head": [
+     66,
+     66
+    ],
+    "events": [
+     66,
+     66
+    ],
+    "result": {
+     "exit": 0,
+     "stderr": "",
+     "stdout": "app ghost-cli did not exist"
+    },
+    "revision": [
+     3,
+     3
+    ],
+    "target": "ghost-cli"
+   },
+   "others_before": {
+    "m1": [
+     [
+      "05662192b108c26ab9eca527f941bcd7fd43d23f237a77795e528b9ddcd7b9f9",
+      "a2",
+      "2026-12-15T19:17:03.10928092Z",
+      0,
+      "running"
+     ],
+     [
+      "fe0284608bde00fdd67c5d57c937688faa9d4cb190f0876346f72921e50361ff",
+      "a3",
+      "2026-12-15T19:17:00.830071451Z",
+      0,
+      "running"
+     ]
+    ],
+    "m2": [
+     [
+      "4e8f14cd683de707fb42ab30c1d8afe50e0954ccca322777db81472ed3c738a8",
+      "a3",
+      "2026-12-15T19:17:00.86279809Z",
+      0,
+      "running"
+     ],
+     [
+      "cfbabf74b723296236d75184627cc59b5c4dea5093c59401160641d32faf96f3",
+      "a2",
+      "2026-12-15T19:17:00.863670562Z",
+      0,
+      "running"
+     ]
+    ],
+    "m3": [
+     [
+      "af2f8b6372277cbadc2d84ebe57a04fb67dd16392873f8c630110e11b8c91357",
+      "a2",
+      "2026-12-15T19:17:02.312381729Z",
+      0,
+      "running"
+     ],
+     [
+      "e06bc538397774b9d95c21af9cc49fd9bad9c06558de5ad3099fe7128f2da5d7",
+      "a3",
+      "2026-12-15T19:17:00.747769848Z",
+      0,
+      "running"
+     ]
+    ],
+    "m4": []
+   },
+   "pods_before": [
+    {
+     "id": "b1:0:48",
+     "machine": "0000000000000001",
+     "ready": true,
+     "state": "ready"
+    },
+    {
+     "id": "b1:1:48",
+     "machine": "0000000000000002",
+     "ready": true,
+     "state": "ready"
+    },
+    {
+     "id": "b1:2:48",
+     "machine": "0000000000000003",
+     "ready": true,
+     "state": "ready"
+    }
+   ],
+   "remove_result": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "app b1 removed (revision 3)"
+   },
+   "remove_returned_after": 0.099,
+   "revision_after": 3,
+   "revision_before": 2,
+   "second removal": {
+    "event_head": [
+     66,
+     66
+    ],
+    "events": [
+     66,
+     66
+    ],
+    "result": {
+     "exit": 0,
+     "stderr": "",
+     "stdout": "app b1 did not exist"
+    },
+    "revision": [
+     3,
+     3
+    ],
+    "target": "b1"
+   },
+   "sigterm_to_exit_s": {
+    "8fb36c8f6614": 0.333,
+    "9f053fa3f68f": 0.344,
+    "b5a8921c2973": 0.335
+   },
+   "still_listed_at_exit_of_wait": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0
+   },
+   "t0": 1797362257.7393553,
+   "via": "cli",
+   "wait_ended_after": 2.6
+  }
+ },
+ "checks": [
+  {
+   "check": "a1 before: 3 pods ready on 3 different machines, at least 1 container of it on each of those 3 machines",
+   "containers_per_machine": {
+    "m1": 1,
+    "m2": 1,
+    "m3": 1,
+    "m4": 0
+   },
+   "machines": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "a1: the removal call succeeds (sdk)",
+   "ok": true,
+   "required": true,
+   "returned_after": "[]"
+  },
+  {
+   "check": "a1: apps.get raises NotFoundError",
+   "ok": true,
+   "required": true,
+   "result": "NotFoundError: not_found: app \"a1\" not found (request req_61632e9d11a84f2eb0a019ed44c0c512)"
+  },
+  {
+   "check": "a1: `nca app get a1` answers not_found (exit 1, error: not_found)",
+   "exit": 1,
+   "ok": true,
+   "required": true,
+   "stderr": "error: not_found: app \"a1\" not found (request req_a53eba9dc8ef45c69c0866c6f5ff2aa1)"
+  },
+  {
+   "check": "a1: no pod of a1 in apps.pods (SDK and CLI), and not in apps.list",
+   "cli_exit": 1,
+   "in_list": false,
+   "ok": true,
+   "required": true,
+   "sdk_error": "NotFoundError",
+   "sdk_pods": []
+  },
+  {
+   "check": "a1: within 60 s no VM lists a container of a1 (docker ps -a on each of the 4 machines)",
+   "gone_by_s": 4.78,
+   "last_listed_until_s": 3.94,
+   "ok": true,
+   "per_machine": {
+    "m1": {
+     "first_absent_end": 4.56,
+     "last_listed_start": 3.72,
+     "still_listed_at_end": false
+    },
+    "m2": {
+     "first_absent_end": 4.66,
+     "last_listed_start": 3.82,
+     "still_listed_at_end": false
+    },
+    "m3": {
+     "first_absent_end": 4.78,
+     "last_listed_start": 3.94,
+     "still_listed_at_end": false
+    },
+    "m4": {
+     "first_absent_end": null,
+     "last_listed_start": null,
+     "still_listed_at_end": null
+    }
+   },
+   "required": true
+  },
+  {
+   "check": "a1: each of its 3 containers got SIGTERM (docker kill, signal 15), exited with code 0, and was removed; no SIGKILL",
+   "containers": 3,
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "a1: each process exited within 2 s of SIGTERM",
+   "ok": true,
+   "required": true,
+   "sigterm_to_exit_s": {
+    "2529db8660d6": 0.45,
+    "648695cfa7ae": 0.596,
+    "92dfc2b55413": 0.573
+   }
+  },
+  {
+   "apps": [
+    "a2",
+    "a3",
+    "b1"
+   ],
+   "check": "a1: every container of every other app has the same id, StartedAt, restart count and state after as before",
+   "ok": true,
+   "required": true
+  },
+  {
+   "a2_pods_after": [
+    "a2:0:48",
+    "a2:1:48",
+    "a2:2:48"
+   ],
+   "a2_pods_before": [
+    "a2:0:48",
+    "a2:1:48",
+    "a2:2:48"
+   ],
+   "check": "a1: a2's 3 container ids are unchanged and its pods are the same",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "a1: exactly one app.deleted event with app_id a1 is listed (nca events)",
+   "events": [
+    {
+     "after_t0": 0.0,
+     "data": {
+      "app_id": "a1",
+      "revision": 2
+     },
+     "id": 56
+    }
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "after": 2,
+   "before": 1,
+   "check": "a1: the cluster revision moved by exactly 1 (1 -> 2)",
+   "ok": true,
+   "required": false
+  },
+  {
+   "check": "a1: second removal (a1) via sdk succeeds, revision and event log do not move",
+   "event_head": [
+    59,
+    59
+   ],
+   "events": [
+    59,
+    59
+   ],
+   "ok": true,
+   "required": true,
+   "result": "[]",
+   "revision": [
+    2,
+    2
+   ]
+  },
+  {
+   "check": "a1: never existed (ghost-sdk) via sdk succeeds, revision and event log do not move",
+   "event_head": [
+    59,
+    59
+   ],
+   "events": [
+    59,
+    59
+   ],
+   "ok": true,
+   "required": true,
+   "result": "[]",
+   "revision": [
+    2,
+    2
+   ]
+  },
+  {
+   "check": "b1 before: 3 pods ready on 3 different machines, at least 1 container of it on each of those 3 machines",
+   "containers_per_machine": {
+    "m1": 1,
+    "m2": 1,
+    "m3": 1,
+    "m4": 0
+   },
+   "machines": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "b1: the removal call succeeds (cli)",
+   "ok": true,
+   "required": true,
+   "returned_after": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "app b1 removed (revision 3)"
+   }
+  },
+  {
+   "check": "b1: apps.get raises NotFoundError",
+   "ok": true,
+   "required": true,
+   "result": "NotFoundError: not_found: app \"b1\" not found (request req_c4aa5bbe3db64157b0cb373c9968173f)"
+  },
+  {
+   "check": "b1: `nca app get b1` answers not_found (exit 1, error: not_found)",
+   "exit": 1,
+   "ok": true,
+   "required": true,
+   "stderr": "error: not_found: app \"b1\" not found (request req_b3d9b8b3ed8b488b88216b2f78266e01)"
+  },
+  {
+   "check": "b1: no pod of b1 in apps.pods (SDK and CLI), and not in apps.list",
+   "cli_exit": 1,
+   "in_list": false,
+   "ok": true,
+   "required": true,
+   "sdk_error": "NotFoundError",
+   "sdk_pods": []
+  },
+  {
+   "check": "b1: within 60 s no VM lists a container of b1 (docker ps -a on each of the 4 machines)",
+   "gone_by_s": 1.43,
+   "last_listed_until_s": 0.59,
+   "ok": true,
+   "per_machine": {
+    "m1": {
+     "first_absent_end": 1.19,
+     "last_listed_start": 0.34,
+     "still_listed_at_end": false
+    },
+    "m2": {
+     "first_absent_end": 1.31,
+     "last_listed_start": 0.45,
+     "still_listed_at_end": false
+    },
+    "m3": {
+     "first_absent_end": 1.43,
+     "last_listed_start": 0.59,
+     "still_listed_at_end": false
+    },
+    "m4": {
+     "first_absent_end": null,
+     "last_listed_start": null,
+     "still_listed_at_end": null
+    }
+   },
+   "required": true
+  },
+  {
+   "check": "b1: each of its 3 containers got SIGTERM (docker kill, signal 15), exited with code 0, and was removed; no SIGKILL",
+   "containers": 3,
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "b1: each process exited within 2 s of SIGTERM",
+   "ok": true,
+   "required": true,
+   "sigterm_to_exit_s": {
+    "8fb36c8f6614": 0.333,
+    "9f053fa3f68f": 0.344,
+    "b5a8921c2973": 0.335
+   }
+  },
+  {
+   "apps": [
+    "a2",
+    "a3"
+   ],
+   "check": "b1: every container of every other app has the same id, StartedAt, restart count and state after as before",
+   "ok": true,
+   "required": true
+  },
+  {
+   "a2_pods_after": [
+    "a2:0:48",
+    "a2:1:48",
+    "a2:2:48"
+   ],
+   "a2_pods_before": [
+    "a2:0:48",
+    "a2:1:48",
+    "a2:2:48"
+   ],
+   "check": "b1: a2's 3 container ids are unchanged and its pods are the same",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "b1: exactly one app.deleted event with app_id b1 is listed (nca events)",
+   "events": [
+    {
+     "after_t0": 0.06,
+     "data": {
+      "app_id": "b1",
+      "revision": 3
+     },
+     "id": 63
+    }
+   ],
+   "ok": true,
+   "required": true
+  },
+  {
+   "after": 3,
+   "before": 2,
+   "check": "b1: the cluster revision moved by exactly 1 (2 -> 3)",
+   "ok": true,
+   "required": false
+  },
+  {
+   "check": "b1: second removal (b1) via cli succeeds, revision and event log do not move",
+   "event_head": [
+    66,
+    66
+   ],
+   "events": [
+    66,
+    66
+   ],
+   "ok": true,
+   "required": true,
+   "result": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "app b1 did not exist"
+   },
+   "revision": [
+    3,
+    3
+   ]
+  },
+  {
+   "check": "b1: never existed (ghost-cli) via cli succeeds, revision and event log do not move",
+   "event_head": [
+    66,
+    66
+   ],
+   "events": [
+    66,
+    66
+   ],
+   "ok": true,
+   "required": true,
+   "result": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "app ghost-cli did not exist"
+   },
+   "revision": [
+    3,
+    3
+   ]
+  },
+  {
+   "check": "a3 before: 3 pods ready, containers on 3 machines",
+   "containers_per_machine": {
+    "m1": 1,
+    "m2": 1,
+    "m3": 1,
+    "m4": 0
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "a3 (ignores SIGTERM): SIGTERM, then SIGKILL 29.5 to 34 s later, on each of its 3 containers",
+   "ok": true,
+   "required": true,
+   "signal_gaps": {
+    "4e8f14cd683d": {
+     "die_after_t0": 30.631,
+     "die_exit_code": "137",
+     "gap_s": 30.013,
+     "sigkill_after_t0": 30.334,
+     "sigterm_after_t0": 0.321
+    },
+    "e06bc5383977": {
+     "die_after_t0": 30.591,
+     "die_exit_code": "137",
+     "gap_s": 30.015,
+     "sigkill_after_t0": 30.335,
+     "sigterm_after_t0": 0.32
+    },
+    "fe0284608bde": {
+     "die_after_t0": 30.656,
+     "die_exit_code": "137",
+     "gap_s": 30.016,
+     "sigkill_after_t0": 30.334,
+     "sigterm_after_t0": 0.318
+    }
+   }
+  },
+  {
+   "check": "a3 (ignores SIGTERM): no VM lists a container of a3 within 60 s of the removal",
+   "gone_by_s": 31.4,
+   "ok": true,
+   "required": true,
+   "still_listed": []
+  }
+ ],
+ "containers_at_start": {
+  "m1": [
+   [
+    "05662192b108",
+    "a2",
+    "running",
+    "2026-12-15T19:17:03.10928092Z"
+   ],
+   [
+    "0babad11fba1",
+    null,
+    "running",
+    "2026-12-15T19:16:46.132796657Z"
+   ],
+   [
+    "2529db8660d6",
+    "a1",
+    "running",
+    "2026-12-15T19:17:01.839244763Z"
+   ],
+   [
+    "964d33846ef8",
+    null,
+    "running",
+    "2026-12-15T19:16:45.580391013Z"
+   ],
+   [
+    "b5a8921c2973",
+    "b1",
+    "running",
+    "2026-12-15T19:17:03.735269635Z"
+   ],
+   [
+    "fe0284608bde",
+    "a3",
+    "running",
+    "2026-12-15T19:17:00.830071451Z"
+   ]
+  ],
+  "m2": [
+   [
+    "4e8f14cd683d",
+    "a3",
+    "running",
+    "2026-12-15T19:17:00.86279809Z"
+   ],
+   [
+    "92dfc2b55413",
+    "a1",
+    "running",
+    "2026-12-15T19:17:03.423803072Z"
+   ],
+   [
+    "9f053fa3f68f",
+    "b1",
+    "running",
+    "2026-12-15T19:17:03.482808523Z"
+   ],
+   [
+    "a25058f30f1b",
+    null,
+    "running",
+    "2026-12-15T19:16:49.017465406Z"
+   ],
+   [
+    "c7397437c9ab",
+    null,
+    "running",
+    "2026-12-15T19:16:49.449467975Z"
+   ],
+   [
+    "cfbabf74b723",
+    "a2",
+    "running",
+    "2026-12-15T19:17:00.863670562Z"
+   ]
+  ],
+  "m3": [
+   [
+    "648695cfa7ae",
+    "a1",
+    "running",
+    "2026-12-15T19:17:02.312466954Z"
+   ],
+   [
+    "8fb36c8f6614",
+    "b1",
+    "running",
+    "2026-12-15T19:17:00.923385679Z"
+   ],
+   [
+    "af2f8b637227",
+    "a2",
+    "running",
+    "2026-12-15T19:17:02.312381729Z"
+   ],
+   [
+    "e06bc5383977",
+    "a3",
+    "running",
+    "2026-12-15T19:17:00.747769848Z"
+   ]
+  ],
+  "m4": []
+ },
+ "final_snapshot": {
+  "m1": [
+   [
+    "05662192b108",
+    "a2",
+    "running",
+    "2026-12-15T19:17:03.10928092Z"
+   ],
+   [
+    "0babad11fba1",
+    null,
+    "running",
+    "2026-12-15T19:16:46.132796657Z"
+   ],
+   [
+    "964d33846ef8",
+    null,
+    "running",
+    "2026-12-15T19:16:45.580391013Z"
+   ]
+  ],
+  "m2": [
+   [
+    "a25058f30f1b",
+    null,
+    "running",
+    "2026-12-15T19:16:49.017465406Z"
+   ],
+   [
+    "c7397437c9ab",
+    null,
+    "running",
+    "2026-12-15T19:16:49.449467975Z"
+   ],
+   [
+    "cfbabf74b723",
+    "a2",
+    "running",
+    "2026-12-15T19:17:00.863670562Z"
+   ]
+  ],
+  "m3": [
+   [
+    "af2f8b637227",
+    "a2",
+    "running",
+    "2026-12-15T19:17:02.312381729Z"
+   ]
+  ],
+  "m4": []
+ },
+ "meta": {
+  "image": "172.31.241.29:5000/live/busybox:stable",
+  "load_end": "9.06 12.40 10.85 9/4051 541571",
+  "load_start": "16.29 13.56 11.00 5/6469 490168",
+  "nca_bin": "/home/dev/nca123/rel/nca-4d75c7d5",
+  "prefix": "nca-bl-cor037",
+  "start_wall": 1797362218.2526624
+ },
+ "placement": {
+  "default": {
+   "a1": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+   ],
+   "a2": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+   ],
+   "a3": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+   ],
+   "b1": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+   ]
+  },
+  "requires": null
+ },
+ "summary": {
+  "failing_required": 0,
+  "required": 29
+ },
+ "timeline": [
+  {
+   "apps": [
+    "a1",
+    "b1",
+    "a2",
+    "a3"
+   ],
+   "event": "deployed",
+   "t": 0.2,
+   "wall": 1797362218.407
+  },
+  {
+   "event": "samplers running",
+   "placement": {
+    "default": {
+     "a1": [
+      "0000000000000001",
+      "0000000000000002",
+      "0000000000000003"
+     ],
+     "a2": [
+      "0000000000000001",
+      "0000000000000002",
+      "0000000000000003"
+     ],
+     "a3": [
+      "0000000000000001",
+      "0000000000000002",
+      "0000000000000003"
+     ],
+     "b1": [
+      "0000000000000001",
+      "0000000000000002",
+      "0000000000000003"
+     ]
+    },
+    "requires": null
+   },
+   "t": 22.7,
+   "wall": 1797362240.911
+  },
+  {
+   "event": "a1: removed via sdk",
+   "exit": 0,
+   "returned_after": 1.241,
+   "t": 24.2,
+   "wall": 1797362242.493
+  },
+  {
+   "event": "b1: removed via cli",
+   "exit": 0,
+   "returned_after": 0.099,
+   "t": 39.6,
+   "wall": 1797362257.838
+  },
+  {
+   "event": "a3: removed via sdk (ignores SIGTERM)",
+   "returned_after": 0.023,
+   "t": 52.1,
+   "wall": 1797362270.325
+  }
+ ]
+}

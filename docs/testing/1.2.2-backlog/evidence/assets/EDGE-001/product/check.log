@@ -1,0 +1,51 @@
+[    0.0s] start {"mode": "product", "uptime": "20:43:00 up  4:48,  1 user,  load average: 8.77, 12.94, 12.48", "binary_sha256": "8ae177fbc02ef9ec3519714831399afa673635ca9193b4375d665182d5997b56"}
+[    0.1s] snapshot start: rows=1 voters=1 states=['active'] quorum=True
+CHECK {"check": "start: nca machines lists 1 machine, nca cluster status lists 1 voter", "ok": true, "rows": 1, "states": ["active"], "voters": 1}
+[    3.0s] receiver_up {"url": "https://172.31.245.30:8443/hook"}
+CHECK {"body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"web\",\"before\":null},\"labels\":{\"after\":{},\"before\":null},\"max_runtime\":{\"", "check": "S1 deploy web (health, Route, scale 1): answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.031, "status": 200, "unavailable": false}
+CHECK {"check": "S1: ready within 120 s of the answer", "error": null, "ok": true, "seconds": 2.03, "state": "ready"}
+CHECK {"attempts": 2, "body": "ok", "check": "S1: the route answers through the machine's ingress (GET /health, Host edge001.test -> 200 'ok')", "ok": true, "seconds_after_ready": 0.52, "statuses": [503, 200]}
+CHECK {"check": "S1: the pod runs on the one machine and is ready", "machine": "0000000000000001", "ok": true, "pods": [["web:0:27", "ready", true, "0000000000000001"]]}
+[    5.7s] snapshot after S1: rows=1 voters=1 states=['active'] quorum=True
+CHECK {"body_head": "{\"action\":\"updated\",\"app_id\":null,\"changes\":[{\"action\":\"update\",\"diff\":{\"scale\":{\"after\":2,\"before\":1}},\"kind\":\"app\",\"requires_rollout\":false,\"resource_id\":\"web\"}],\"id\":\"d-2\",\"kind\":\"batch\",\"resource_", "check": "S2 redeploy web with scale 2: answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.017, "status": 200, "unavailable": false}
+CHECK {"check": "S2: ready within 120 s of the answer", "error": null, "ok": true, "seconds": 2.01, "state": "ready"}
+CHECK {"check": "S2: 2 pods ready on the one machine", "ok": true, "pods": [["web:0:27", "ready", "0000000000000001"], ["web:1:34", "ready", "0000000000000001"]]}
+[    7.9s] snapshot after S2: rows=1 voters=1 states=['active'] quorum=True
+CHECK {"body_head": "{\"name\":\"edge-secret\",\"version\":1,\"updated_at\":1797363788470}", "check": "S3 secrets.set edge-secret: answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.014, "status": 200, "unavailable": false}
+CHECK {"body_head": "{\"name\":\"hook-secret\",\"version\":1,\"updated_at\":1797363788484}", "check": "S3 secrets.set hook-secret (the webhook's signing key): answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.011, "status": 200, "unavailable": false}
+CHECK {"body_head": "{\"name\":\"edge-secret\",\"version\":1,\"updated_at\":1797363788470}", "check": "S3: the secret is listed with metadata only", "ok": true, "status": 200}
+[    8.0s] snapshot after S3: rows=1 voters=1 states=['active'] quorum=True
+CHECK {"body_head": "{\"action\":\"updated\",\"app_id\":null,\"changes\":[{\"action\":\"update\",\"diff\":{\"command[2]\":{\"after\":\"mkdir -p /www; echo ok > /www/health; echo web-2 > /www/index.html; exec httpd -f -p 8080 -h /www\",\"befor", "check": "S4 rolling update of web (env V=2): answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.021, "status": 200, "unavailable": false}
+CHECK {"check": "S4: ready within 120 s of the answer", "error": null, "ok": true, "seconds": 87.57, "state": "ready"}
+CHECK {"check": "S4: at most one surge pod (live API pods <= scale 2 + 1 in every sample, draining ones counted)", "max_live": 3, "max_not_draining": 3, "max_running_containers": 3, "ok": true}
+CHECK {"check": "S4: the roll was observed (two generations, sampled at least once a second, a surge pod seen)", "generations": [1, 2], "max_gap_s": 0.951, "max_live": 3, "ok": true, "samples": 361}
+CHECK {"check": "S4: afterwards 2 pods, ready, of the new generation, on the one machine", "ok": true, "pods": [["web:0:42", 2, "ready", "0000000000000001"], ["web:1:49", 2, "ready", "0000000000000001"]]}
+[  100.3s] snapshot after S4: rows=1 voters=1 states=['active'] quorum=True
+CHECK {"body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"vol\",\"before\":null},\"labels\":{\"after\":{},\"before\":null},\"max_runtime\":{\"", "check": "S5 deploy vol (local volume): answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.024, "status": 200, "unavailable": false}
+CHECK {"check": "S5: ready within 120 s of the answer", "error": null, "ok": true, "seconds": 12.03, "state": "ready"}
+CHECK {"check": "S5: data written by the pod to its local volume is read back (docker exec cat and the pod's own read)", "log_has_read": true, "ok": true, "read_back": "edge001-e05c7e40ec472560"}
+[  113.2s] snapshot after S5: rows=1 voters=1 states=['active'] quorum=True
+CHECK {"body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"app_id\":{\"after\":null,\"before\":null},\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"manual\",\"before\":null},\"infrastruc", "check": "S6 deploy job manual: answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.034, "status": 200, "unavailable": false}
+CHECK {"body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"app_id\":{\"after\":null,\"before\":null},\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"sched\",\"before\":null},\"infrastruct", "check": "S6 deploy job sched (* * * * *): answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.029, "status": 200, "unavailable": false}
+CHECK {"body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"events\":{\"after\":[\"app.*\",\"run.*\"],\"before\":null},\"infrastructure\":{\"after\":false,\"before\":null},\"name\":{\"after\":\"hook\",\"before", "check": "S6 deploy webhook hook: answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.014, "status": 200, "unavailable": false}
+[  113.5s] snapshot after S6: rows=1 voters=1 states=['active'] quorum=True
+CHECK {"body_head": "{\"attempt\":1,\"attempts\":[{\"attempt\":1,\"created_at\":1797363894137,\"exit_code\":null,\"finished_at\":null,\"machine_id\":null,\"message\":null,\"pending_ms\":null,\"pod_id\":null,\"started_at\":null,\"state\":\"pending", "check": "S7 jobs.run manual (POST /v3/jobs/manual/runs): answers 2xx within 2 s, no unavailable", "ok": true, "seconds": 0.057, "status": 201, "unavailable": false}
+CHECK {"check": "S7: the manual run ends succeeded", "error": null, "ok": true, "run_id": "r-9387c70be07d1511", "seconds": 6.07, "state": "succeeded"}
+CHECK {"check": "S7: the run's log holds its output", "log": "manual-run-ok", "ok": true}
+[  119.9s] snapshot after S7: rows=1 voters=1 states=['active'] quorum=True
+CHECK {"check": "S9: the receiver outside the machine gets a signed delivery from the machine", "deliveries": 2, "ok": true, "signed": [true, true], "sources": ["172.31.245.11"], "types": ["run.started", "run.succeeded"]}
+CHECK {"check": "S8: the scheduled job records a run within 60 s of its time (created_at and first seen)", "created_after_s": 0.7, "created_at": 1797363900697, "first_seen_after_s": 1.27, "ok": true, "scheduled_at": 1797363900000, "state": "succeeded", "trigger": "schedule"}
+[  130.6s] snapshot after S8, S9: rows=1 voters=1 states=['active'] quorum=True
+CHECK {"check": "S10: nca cluster backup exits 0 within 2 s and writes a file", "exit": 0, "ok": true, "seconds": 0.878, "size_bytes": 868416, "stdout": "backup written to /root/edge001-backup.bin (868416 bytes)\n", "trailer_magic": "nca-backup-file\\n"}
+CHECK {"check": "S10: GET /v3/backup answers 200 within 2 s with a file", "ok": true, "seconds": 0.147, "size_bytes": 868416, "status": 200}
+[  132.7s] snapshot after S10: rows=1 voters=1 states=['active'] quorum=True
+CHECK {"check": "end: every pod of every app is ready on the one machine", "ok": true, "pods": {"vol": [["vol:0:60", "ready", true, "0000000000000001"]], "web": [["web:0:42", "ready", true, "0000000000000001"], ["web:1:49", "ready", true, "0000000000000001"]]}}
+CHECK {"check": "every deploy reached ready within 120 s of its answer (ready_seconds)", "ok": true, "ready_seconds": {"S1": 2.03, "S2": 2.01, "S4": 87.57, "S5": 12.03}}
+[  133.0s] snapshot end: rows=1 voters=1 states=['active'] quorum=True
+CHECK {"check": "nca machines lists 1 machine and nca cluster status lists 1 voter at every one of the snapshots", "ok": true, "rows": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "snapshots": 11, "voters": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}
+CHECK {"answers": 36, "check": "no answer of any command (HTTP or CLI) contains `unavailable` or is a 503", "found": [], "ok": true}
+CHECK {"answers": 36, "check": "no command (HTTP or CLI, every recorded answer) took more than 2 s to answer", "ok": true, "slow": [], "slowest": [[0.878, "S10 nca cluster backup"], [0.31, "snap after S8, S9"], [0.227, "snap after S8, S9"], [0.198, "snap after S10"], [0.187, "snap end"]]}
+CHECK {"check": "the daemon's journal has no line with `unavailable`", "first": [], "hits": 0, "journal_lines": 57, "ok": true}
+[  133.5s] done {"checks": 35, "failed": []}
+SUMMARY mode=product checks=35 failed=0
+exit 0

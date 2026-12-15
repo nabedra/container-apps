@@ -1,0 +1,5 @@
+case	method	target	query	If-Match	Idempotency-Key	body fields	refresh_images
+refresh=False condition=None	POST	/v3/deploy	-	-	yes	adopt,dry_run,refresh_images,resources	False
+refresh=True condition=None	POST	/v3/deploy	-	-	yes	adopt,dry_run,refresh_images,resources	True
+batch of 3	POST	/v3/deploy	-	-	yes	adopt,dry_run,refresh_images,resources	False
+mixed batch	POST	/v3/deploy	-	-	yes	adopt,dry_run,refresh_images,resources	False

@@ -1,0 +1,186 @@
+[
+ {
+  "check": "the 3 pods are on 3 different machines",
+  "machine": {
+   "pa": "m1",
+   "pb": "m2",
+   "pc": "m3"
+  },
+  "ok": true
+ },
+ {
+  "check": "every pod ready",
+  "ok": true
+ },
+ {
+  "check": "connects_to as declared",
+  "ok": true
+ },
+ {
+  "check": "uplink eth0 MTU is 1500 on all 3 machines in use",
+  "ok": true,
+  "uplinks": {
+   "m1": 1500,
+   "m2": 1500,
+   "m3": 1500
+  }
+ },
+ {
+  "check": "pod interface MTU is at most 1450",
+  "ok": true,
+  "overlay_mtu": {
+   "m1": 1420,
+   "m2": 1420,
+   "m3": 1420
+  },
+  "pod_mtu": {
+   "pa": 1450,
+   "pb": 1450,
+   "pc": 1450
+  }
+ },
+ {
+  "check": "pa(m1) -> pb(m2): pod MTU - 28 is the payload used",
+  "ok": true,
+  "payload": 1422,
+  "pod_mtu": 1450
+ },
+ {
+  "address": "100.64.1.2",
+  "check": "pa(m1) -> pb(m2): destination name resolves to the receiver pod",
+  "ok": true,
+  "receiver": [
+   "100.64.1.2"
+  ]
+ },
+ {
+  "bytes": 268435456,
+  "check": "pa(m1) -> pb(m2): 256 MiB TCP stream, SHA-256 equal at both ends",
+  "ok": true,
+  "receiver": "0dfdd2855584d6e2687ca71211c94cde36ede091fe7b9e4f3c118e527265af37",
+  "sender": "0dfdd2855584d6e2687ca71211c94cde36ede091fe7b9e4f3c118e527265af37"
+ },
+ {
+  "check": "pa(m1) -> pb(m2): 256 MiB TCP stream completes within 60 s",
+  "ok": true,
+  "receiver_s": 4.52,
+  "sender_s": 4.522
+ },
+ {
+  "check": "pa(m1) -> pb(m2): at least 99 of 100 maximum-size datagrams arrive with the right content",
+  "content_ok": 0,
+  "lengths": [],
+  "ok": false,
+  "received": 0,
+  "send_errors": {
+   "EMSGSIZE: Message too long": 99
+  },
+  "sender_sent_ok": 1
+ },
+ {
+  "check": "pa(m1) -> pb(m2): one byte larger with DF is refused at the sender with EMSGSIZE and does not arrive",
+  "ok": true,
+  "payload": 1423,
+  "receiver_got": 0,
+  "send_errors": {
+   "EMSGSIZE: Message too long": 1
+  },
+  "sent_ok": 0
+ },
+ {
+  "check": "pb(m2) -> pc(m3): pod MTU - 28 is the payload used",
+  "ok": true,
+  "payload": 1422,
+  "pod_mtu": 1450
+ },
+ {
+  "address": "100.64.2.2",
+  "check": "pb(m2) -> pc(m3): destination name resolves to the receiver pod",
+  "ok": true,
+  "receiver": [
+   "100.64.2.2"
+  ]
+ },
+ {
+  "bytes": 268435456,
+  "check": "pb(m2) -> pc(m3): 256 MiB TCP stream, SHA-256 equal at both ends",
+  "ok": true,
+  "receiver": "a7426e7316f521119373006973df17b1cd5013579a30f2afecc5cd95a1076a45",
+  "sender": "a7426e7316f521119373006973df17b1cd5013579a30f2afecc5cd95a1076a45"
+ },
+ {
+  "check": "pb(m2) -> pc(m3): 256 MiB TCP stream completes within 60 s",
+  "ok": true,
+  "receiver_s": 4.542,
+  "sender_s": 4.545
+ },
+ {
+  "check": "pb(m2) -> pc(m3): at least 99 of 100 maximum-size datagrams arrive with the right content",
+  "content_ok": 0,
+  "lengths": [],
+  "ok": false,
+  "received": 0,
+  "send_errors": {
+   "EMSGSIZE: Message too long": 99
+  },
+  "sender_sent_ok": 1
+ },
+ {
+  "check": "pb(m2) -> pc(m3): one byte larger with DF is refused at the sender with EMSGSIZE and does not arrive",
+  "ok": true,
+  "payload": 1423,
+  "receiver_got": 0,
+  "send_errors": {
+   "EMSGSIZE: Message too long": 1
+  },
+  "sent_ok": 0
+ },
+ {
+  "check": "pc(m3) -> pa(m1): pod MTU - 28 is the payload used",
+  "ok": true,
+  "payload": 1422,
+  "pod_mtu": 1450
+ },
+ {
+  "address": "100.64.0.2",
+  "check": "pc(m3) -> pa(m1): destination name resolves to the receiver pod",
+  "ok": true,
+  "receiver": [
+   "100.64.0.2"
+  ]
+ },
+ {
+  "bytes": 268435456,
+  "check": "pc(m3) -> pa(m1): 256 MiB TCP stream, SHA-256 equal at both ends",
+  "ok": true,
+  "receiver": "6977d61032a433bd48d60a6c07efe158ff4edd5460539ab12c3fca2ca4b337eb",
+  "sender": "6977d61032a433bd48d60a6c07efe158ff4edd5460539ab12c3fca2ca4b337eb"
+ },
+ {
+  "check": "pc(m3) -> pa(m1): 256 MiB TCP stream completes within 60 s",
+  "ok": true,
+  "receiver_s": 4.636,
+  "sender_s": 4.637
+ },
+ {
+  "check": "pc(m3) -> pa(m1): at least 99 of 100 maximum-size datagrams arrive with the right content",
+  "content_ok": 0,
+  "lengths": [],
+  "ok": false,
+  "received": 0,
+  "send_errors": {
+   "EMSGSIZE: Message too long": 99
+  },
+  "sender_sent_ok": 1
+ },
+ {
+  "check": "pc(m3) -> pa(m1): one byte larger with DF is refused at the sender with EMSGSIZE and does not arrive",
+  "ok": true,
+  "payload": 1423,
+  "receiver_got": 0,
+  "send_errors": {
+   "EMSGSIZE: Message too long": 1
+  },
+  "sent_ok": 0
+ }
+]

@@ -1,0 +1,319 @@
+{
+ "seed": 358465067,
+ "kinds": {
+  "m1/logs": 1,
+  "m1/idle": 2,
+  "m2/idle": 1,
+  "m2/watch": 1,
+  "m2/traffic": 1,
+  "m4/deploy+logs": 2,
+  "m4/traffic": 1
+ },
+ "kinds_total": {
+  "logs": 1,
+  "idle": 3,
+  "watch": 1,
+  "traffic": 2,
+  "deploy+logs": 2
+ },
+ "voters_stopped": [
+  {
+   "machine": "m1",
+   "i": 2,
+   "samples": 17,
+   "pids": [
+    "5523"
+   ],
+   "nrestarts": [
+    "3"
+   ],
+   "status_ok": 0,
+   "status_failed": 17,
+   "status_answers": [
+    "{\"leader_id\": null, \"quorum_available\": false}"
+   ],
+   "others_active": [
+    "{\"m2\": \"inactive\", \"m4\": \"inactive\"}"
+   ],
+   "db_running_min": 0,
+   "db_running_max": 3,
+   "voters_state_at_kill": {
+    "m2": "inactive",
+    "m4": "inactive"
+   },
+   "restart_s": 2.29,
+   "healthy_after_voters_s": 17.9
+  },
+  {
+   "machine": "m2",
+   "i": 2,
+   "samples": 17,
+   "pids": [
+    "12299"
+   ],
+   "nrestarts": [
+    "3"
+   ],
+   "status_ok": 0,
+   "status_failed": 17,
+   "status_answers": [
+    "{\"leader_id\": null, \"quorum_available\": false}"
+   ],
+   "others_active": [
+    "{\"m1\": \"inactive\", \"m4\": \"inactive\"}"
+   ],
+   "db_running_min": 0,
+   "db_running_max": 3,
+   "voters_state_at_kill": {
+    "m1": "inactive",
+    "m4": "inactive"
+   },
+   "restart_s": 5.15,
+   "healthy_after_voters_s": 17.8
+  },
+  {
+   "machine": "m4",
+   "i": 1,
+   "samples": 17,
+   "pids": [
+    "16568"
+   ],
+   "nrestarts": [
+    "2"
+   ],
+   "status_ok": 0,
+   "status_failed": 17,
+   "status_answers": [
+    "{\"error\": \"no answer\"}",
+    "{\"leader_id\": null, \"quorum_available\": false}"
+   ],
+   "others_active": [
+    "{\"m1\": \"inactive\", \"m2\": \"inactive\"}"
+   ],
+   "db_running_min": 0,
+   "db_running_max": 3,
+   "voters_state_at_kill": {
+    "m1": "inactive",
+    "m2": "inactive"
+   },
+   "restart_s": 2.11,
+   "healthy_after_voters_s": 9.0
+  }
+ ],
+ "samples": {
+  "m1": {
+   "samples": 520,
+   "span_s": 532.9,
+   "max_gap_s": 6.0,
+   "gaps_over_2s": 4,
+   "gaps_over_1_5s": 8,
+   "median_gap_s": 1.0,
+   "rows_differ_from_footer": 0
+  },
+  "m2": {
+   "samples": 517,
+   "span_s": 532.9,
+   "max_gap_s": 4.02,
+   "gaps_over_2s": 7,
+   "gaps_over_1_5s": 11,
+   "median_gap_s": 1.0,
+   "rows_differ_from_footer": 0
+  },
+  "m3": {
+   "samples": 535,
+   "span_s": 533.8,
+   "max_gap_s": 1.02,
+   "gaps_over_2s": 0,
+   "gaps_over_1_5s": 0,
+   "median_gap_s": 1.0,
+   "rows_differ_from_footer": 0
+  },
+  "m4": {
+   "samples": 519,
+   "span_s": 533.6,
+   "max_gap_s": 3.98,
+   "gaps_over_2s": 8,
+   "gaps_over_1_5s": 11,
+   "median_gap_s": 1.0,
+   "rows_differ_from_footer": 0
+  }
+ },
+ "watched_observations": {
+  "m1": 5200,
+  "m2": 5170,
+  "m3": 4280,
+  "m4": 4152
+ },
+ "watched": {
+  "m1": {
+   "watched": 10,
+   "web": 5,
+   "db": 3,
+   "proxy": 2,
+   "rows_per_sample_max": 11
+  },
+  "m2": {
+   "watched": 10,
+   "web": 5,
+   "db": 3,
+   "proxy": 2,
+   "rows_per_sample_max": 11
+  },
+  "m3": {
+   "watched": 8,
+   "web": 5,
+   "db": 3,
+   "proxy": 0,
+   "rows_per_sample_max": 9
+  },
+  "m4": {
+   "watched": 8,
+   "web": 5,
+   "db": 3,
+   "proxy": 0,
+   "rows_per_sample_max": 9
+  }
+ },
+ "samples_per_restart_window": {
+  "min": 9,
+  "max": 15,
+  "kills": 9
+ },
+ "activity_errors": [],
+ "activity_by_kill": [
+  {
+   "machine": "m1",
+   "i": 0,
+   "kind": "logs",
+   "offset_s": 1.29,
+   "voters_stopped": false,
+   "restart_s": 2.13,
+   "log_pod": "web:0:48",
+   "log_end": "stream ended",
+   "log_lines": 7
+  },
+  {
+   "machine": "m1",
+   "i": 1,
+   "kind": "idle",
+   "offset_s": 1.97,
+   "voters_stopped": false,
+   "restart_s": 2.31
+  },
+  {
+   "machine": "m1",
+   "i": 2,
+   "kind": "idle",
+   "offset_s": 1.01,
+   "voters_stopped": true,
+   "restart_s": 2.29
+  },
+  {
+   "machine": "m2",
+   "i": 0,
+   "kind": "idle",
+   "offset_s": 1.27,
+   "voters_stopped": false,
+   "restart_s": 2.16
+  },
+  {
+   "machine": "m2",
+   "i": 1,
+   "kind": "watch",
+   "offset_s": 0.83,
+   "voters_stopped": false,
+   "restart_s": 2.53,
+   "watch_events": 1
+  },
+  {
+   "machine": "m2",
+   "i": 2,
+   "kind": "traffic",
+   "offset_s": 1.28,
+   "voters_stopped": true,
+   "restart_s": 5.15,
+   "traffic_via": "m2",
+   "traffic": {
+    "200": 64
+   }
+  },
+  {
+   "machine": "m4",
+   "i": 0,
+   "kind": "deploy+logs",
+   "offset_s": 2.37,
+   "voters_stopped": false,
+   "restart_s": 2.34,
+   "deploy": "churn env N=1007",
+   "log_pod": "web:11:48",
+   "log_end": "stream ended",
+   "log_lines": 7
+  },
+  {
+   "machine": "m4",
+   "i": 1,
+   "kind": "traffic",
+   "offset_s": 1.57,
+   "voters_stopped": true,
+   "restart_s": 2.11,
+   "traffic_via": "m1",
+   "traffic": {
+    "200": 38
+   }
+  },
+  {
+   "machine": "m4",
+   "i": 2,
+   "kind": "deploy+logs",
+   "offset_s": 2.04,
+   "voters_stopped": false,
+   "restart_s": 2.21,
+   "deploy": "churn env N=1009",
+   "log_pod": "web:11:48",
+   "log_end": "stream ended",
+   "log_lines": 8
+  }
+ ],
+ "events": {
+  "total_by_machine": {
+   "m1": 329,
+   "m2": 315,
+   "m3": 7,
+   "m4": 303
+  },
+  "watched": {
+   "m1/kill": 16,
+   "m1/stop": 8,
+   "m1/die": 8,
+   "m1/destroy": 8,
+   "m2/kill": 16,
+   "m2/stop": 8,
+   "m2/die": 8,
+   "m2/destroy": 8,
+   "m4/kill": 16,
+   "m4/stop": 8,
+   "m4/die": 8,
+   "m4/destroy": 8
+  },
+  "churn_containers": {
+   "kill": 32,
+   "stop": 16,
+   "die": 16,
+   "destroy": 16,
+   "create": 17,
+   "start": 17
+  }
+ },
+ "cluster_events_of_watched_apps": {
+  "app.degraded": 17,
+  "pod.ready": 105,
+  "app.ready": 17,
+  "pod.failed": 2
+ },
+ "fails": [
+  "samples of every machine about once per second",
+  "all watched container ids, start times, restart counts and states never change in any sample",
+  "every watched instance has exactly one container, and the proxy containers stay as they were, in every sample",
+  "Docker event stream: zero die, stop, kill, start, create (or other change) events for watched containers"
+ ]
+}

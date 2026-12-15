@@ -1,0 +1,29 @@
+19:07:29 COR-067 run mode=product prefix=nca-bl-cor067 bin=/home/dev/nca123/rel/nca-a725db55
+19:07:29 uptime load ['14.26', '10.87', '10.87']
+19:07:29 cluster: 4 active machines, voters 3, leader 0000000000000001
+19:07:45 recorders started: {"m1": "759", "m2": "716", "m3": "579", "m4": "607"}
+19:07:57 D attached by hand to nca: {"m1": true, "m2": true, "m3": true, "m4": true}
+19:07:59 before m1/A: 4ffff5a780fc nca-lookalike-main-0-g1 running exit=0 started=2026-12-15T18:07:46.535590214Z restarts=0 pid=936 policy=no nets=['bridge']
+19:07:59 before m1/B: e3e4a221bc00 nca-bl-own-always running exit=0 started=2026-12-15T18:07:47.234498736Z restarts=0 pid=1004 policy=always nets=['bridge']
+19:07:59 before m1/C: fcb8ebe2887b nca-bl-own-exited exited exit=3 started=2026-12-15T18:07:47.851997092Z restarts=0 pid=0 policy=no nets=['bridge']
+19:07:59 before m1/D: cf1d4b35b61d nca-bl-own-onnet running exit=0 started=2026-12-15T18:07:48.566958348Z restarts=0 pid=1167 policy=no nets=['bridge', 'nca']
+19:07:59 before m2/A: 0fd601c8af2b nca-lookalike-main-0-g1 running exit=0 started=2026-12-15T18:07:49.271541451Z restarts=0 pid=878 policy=no nets=['bridge']
+19:07:59 before m2/B: d0ca1f2c72a9 nca-bl-own-always running exit=0 started=2026-12-15T18:07:49.83768854Z restarts=0 pid=944 policy=always nets=['bridge']
+19:07:59 before m2/C: c68e79439bb3 nca-bl-own-exited exited exit=3 started=2026-12-15T18:07:50.58638679Z restarts=0 pid=0 policy=no nets=['bridge']
+19:07:59 before m2/D: 2b3a44a80541 nca-bl-own-onnet running exit=0 started=2026-12-15T18:07:51.583858633Z restarts=0 pid=1123 policy=no nets=['bridge', 'nca']
+19:07:59 before m3/A: d06f4f62498e nca-lookalike-main-0-g1 running exit=0 started=2026-12-15T18:07:52.163553686Z restarts=0 pid=733 policy=no nets=['bridge']
+19:07:59 before m3/B: aa23215e01b0 nca-bl-own-always running exit=0 started=2026-12-15T18:07:52.618355544Z restarts=0 pid=800 policy=always nets=['bridge']
+19:07:59 before m3/C: 410cafc537c8 nca-bl-own-exited exited exit=3 started=2026-12-15T18:07:52.961753274Z restarts=0 pid=0 policy=no nets=['bridge']
+19:07:59 before m3/D: 39e21ea11999 nca-bl-own-onnet running exit=0 started=2026-12-15T18:07:53.487606139Z restarts=0 pid=977 policy=no nets=['bridge', 'nca']
+19:07:59 before m4/A: c172c218bc64 nca-lookalike-main-0-g1 running exit=0 started=2026-12-15T18:07:54.519174498Z restarts=0 pid=761 policy=no nets=['bridge']
+19:07:59 before m4/B: 9fcaefa097ef nca-bl-own-always running exit=0 started=2026-12-15T18:07:55.100043491Z restarts=0 pid=828 policy=always nets=['bridge']
+19:07:59 before m4/C: b734ae0bc4f9 nca-bl-own-exited exited exit=3 started=2026-12-15T18:07:55.993574102Z restarts=0 pid=0 policy=no nets=['bridge']
+19:07:59 before m4/D: a16f7237834e nca-bl-own-onnet running exit=0 started=2026-12-15T18:07:56.922620418Z restarts=0 pid=1001 policy=no nets=['bridge', 'nca']
+19:12:04 STEP deploy: ERROR RuntimeError: m1: nca --json deploy -f /tmp/c067.json --wait 4m exited 1: {"error":{"code":"unavailable","message":"deployment d-1 is still rolling_out after the --wait deadline","path":null}} in 245.1s load ['16.36', '13.24', '11.82']; A/B/C differences from before: 0; D differences: 0
+19:16:12 STEP scale: ERROR RuntimeError: m1: nca --json deploy -f /tmp/c067.json --wait 4m exited 1: {"error":{"code":"unavailable","message":"deployment d-2 is still rolling_out after the --wait deadline","path":null}} in 247.8s load ['13.49', '13.77', '12.41']; A/B/C differences from before: 0; D differences: 0
+19:18:07 STEP update: ERROR RuntimeError: m1: nca --json deploy -f /tmp/c067.json --wait 4m exited 1: {"error":{"code":"conflict","message":"deployment d-3 failed: keep: pod keep:0:48 did not become healthy within 10 minute…","path":null}} in 115.3s load ['12.58', '13.22', '12.37']; A/B/C differences from before: 0; D differences: 0
+19:19:35   web generation 2 -> 3
+19:19:40 STEP restart: done in 92.4s load ['20.06', '15.71', '13.34']; A/B/C differences from before: 0; D differences: 0
+19:19:48 STEP stop: done in 8.5s load ['20.94', '15.96', '13.44']; A/B/C differences from before: 0; D differences: 0
+19:19:55   web on {'m1': 2, 'm2': 2, 'm3': 1, 'm4': 1}
+check exit 143
