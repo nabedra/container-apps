@@ -1,0 +1,23 @@
+--- a/daemon/src/net/policy.rs
++++ b/daemon/src/net/policy.rs
+@@ -235,6 +235,8 @@
+             "\t\ttype filter hook input priority filter; policy accept;"
+         );
+         guard_ingress(&mut out, cidr, block, bridge, overlay);
++        // Candidate: a pod never sends to the machine's SWIM (7400) or WireGuard (51820) listener.
++        let _ = writeln!(out, "\t\tip saddr {block} udp dport {{ 7400, 51820 }} drop");
+         let _ = writeln!(out, "\t}}");
+     }
+     let _ = writeln!(out, "\tchain forward {{");
+@@ -245,6 +247,11 @@
+     let _ = writeln!(out, "\t\tmeta nfproto != ipv4 accept");
+     if let Some((bridge, overlay)) = devices {
+         guard_ingress(&mut out, cidr, block, bridge, overlay);
++        // Candidate: nor towards another machine, before forwarding and masquerading.
++        let _ = writeln!(
++            out,
++            "\t\tip saddr {block} ip daddr != {cidr} udp dport {{ 7400, 51820 }} drop"
++        );
+         let _ = writeln!(
+             out,
+             "\t\tip daddr {cidr} ip daddr != {block} oifname != \"{overlay}\" drop"
