@@ -1023,10 +1023,10 @@ fn record_daemon_lifecycle(local: &local::LocalHandle, event_type: &str) {
 }
 
 /// Serves DNS on the bridge gateway once it can be bound (the bridge may not exist yet),
-/// relaying the tables the machine side publishes on its [`net::dns::DnsHandle`].
+/// relaying the states the machine side publishes on its [`net::dns::DnsHandle`].
 async fn serve_dns(
     listen: SocketAddr,
-    mut tables: tokio::sync::watch::Receiver<Arc<net::dns::DnsTable>>,
+    mut tables: tokio::sync::watch::Receiver<Arc<net::dns::DnsState>>,
     mut shutdown: tokio::sync::watch::Receiver<bool>,
 ) {
     let mut warned = false;

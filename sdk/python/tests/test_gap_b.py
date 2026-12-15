@@ -2,7 +2,7 @@
 
 Records (all launch blockers): PYCOR-029..PYCOR-040, PYEDGE-001/004/005/009/013, PYFT-001/003/004/011/012/013,
 PYSEC-001/003/004/006/009/010/011. The map of every criterion to the test that shows it is
-``/home/dev/nca110/notes/coverage/u9-sdk-b.md``; the criteria that need a real cluster are in
+the 1.1.0 coverage notes; the criteria that need a real cluster are in
 ``live/test_gap_b_live.py``.
 
 Every test goes through the public SDK against a fake endpoint that speaks the wire protocol
