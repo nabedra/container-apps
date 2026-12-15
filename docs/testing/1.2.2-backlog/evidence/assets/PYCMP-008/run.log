@@ -1,0 +1,103 @@
+PYCMP-008 run; host Linux 6.18.58.1-microsoft-standard-WSL2; load (12.58154296875, 16.8525390625, 15.15625)
+build tools (Python 3.11 venv): ['build==1.6.1', 'packaging==26.4', 'pip==26.3', 'pyproject_hooks==1.3.3', 'setuptools==79.0.1', 'wheel==0.48.0']
+commit 2a7862c7cfe73f3eba6c898a747366d629f09142; tree of sdk/python 17384e020142429cd2a9a9445ed6a3e64deeb268
+release version (sdk/python/pyproject.toml): 1.2.2; the record's 1.1.0 is read as this
+source tree sha256 of src/**/*.py: 2f2a0085ed3e133a20d67b2fdee132e33b0043fa72125ad6e7c79da7c53cbc29
+artifact nabedra_container_apps-1.2.2-py3-none-any.whl sha256 cc32ff3c25ec9f7f0f8c3f76a1f2f1523c33129919233d2c2df9c83533a03b5e size 107451 members 31
+artifact nabedra_container_apps-1.2.2.tar.gz sha256 e0aed211ae35d4acf05549d69cf6c7b6ebaf78b27d411c465b24637e38d8d8c6 size 350299 members 68
+WHEEL: Tag ['py3-none-any'] Root-Is-Purelib ['true'] Generator ['setuptools (79.0.1)']
+TRUE  the wheel's file name and Tag are py3-none-any: nabedra_container_apps-1.2.2-py3-none-any.whl; Tag ['py3-none-any']
+wheel METADATA: Name ['nabedra-container-apps'] Version ['1.2.2'] Requires-Python ['>=3.11']; sdist PKG-INFO: Name ['nabedra-container-apps'] Version ['1.2.2']
+TRUE  both artifacts carry the distribution name nabedra-container-apps and the version of pyproject.toml: sdist nabedra_container_apps-1.2.2.tar.gz, dist-info nabedra_container_apps-1.2.2.dist-info
+TRUE  the wheel installs the one import name nabedra_container_apps (top_level.txt, and no other top-level path): top_level ['nabedra_container_apps']
+package files: commit 27, wheel 27, sdist 27; names equal True; bytes equal True
+TRUE  wheel and sdist hold the same package files, byte for byte, as the commit's sdk/python/src (both come from the commit named above)
+-- wheel: 31 members
+   names, tests: 0
+   names, caches: 0
+   names, local files: 0
+   names, credential-like names: 1 e.g. ['nabedra_container_apps/_secrets.py']
+   content, private key block: 0
+   content, certificate block: 0
+   content, nca_v1 key-shaped string: 0
+   content, home or drive path: 0
+   content, ip address of a fixture: 0
+   content, the live admin key value: 0
+-- sdist: 68 members
+   names, tests: 33 e.g. ['nabedra_container_apps-1.2.2/tests/test_app_state.py', 'nabedra_container_apps-1.2.2/tests/test_apps.py', 'nabedra_container_apps-1.2.2/tests/test_certificates.py']
+   names, caches: 0
+   names, local files: 0
+   names, credential-like names: 2 e.g. ['nabedra_container_apps-1.2.2/src/nabedra_container_apps/_secrets.py', 'nabedra_container_apps-1.2.2/tests/test_secrets_leaks.py']
+   content, private key block: 0
+   content, certificate block: 3 at ['nabedra_container_apps-1.2.2/tests/test_certificates.py:116', 'nabedra_container_apps-1.2.2/tests/test_certificates.py:200', 'nabedra_container_apps-1.2.2/tests/test_construction.py:108']
+   content, nca_v1 key-shaped string: 0
+   content, home or drive path: 1 at ['nabedra_container_apps-1.2.2/tests/test_gap_b.py:5']
+   content, ip address of a fixture: 0
+   content, the live admin key value: 0
+sdist build metadata (egg-info): 4 members: ['src/nabedra_container_apps.egg-info/PKG-INFO', 'src/nabedra_container_apps.egg-info/SOURCES.txt', 'src/nabedra_container_apps.egg-info/dependency_links.txt', 'src/nabedra_container_apps.egg-info/top_level.txt']
+sdist top-level entries: ['PKG-INFO', 'README.md', 'pyproject.toml', 'setup.cfg', 'src', 'tests']
+TRUE  python -m build produced one wheel and one sdist from the same source tree: nabedra_container_apps-1.2.2-py3-none-any.whl, nabedra_container_apps-1.2.2.tar.gz
+=== Python 3.11: /home/dev/.local/bin/python3.11
+TRUE  [3.11-wheel] pip installs the wheel into a fresh venv and it imports: 3.11.18; pip 26.3 from /home/dev/nca123/work-pycmp008/venvs/3.11-wheel/lib/python3.11/site-packages/pip (python 3.11); pip exit 0
+TRUE  [3.11-wheel] __version__ 1.2.2 equals importlib.metadata.version 1.2.2 equals pyproject 1.2.2; the module is the installed one
+TRUE  [3.11-wheel] py.typed is in the installed package (file and importlib.resources)
+TRUE  [3.11-wheel] Cluster(url, api_key=key).status() against the live cluster: {"type": "ClusterStatus", "name": "nca-bl-pycmp008", "revision": 0, "leader_id": "0000000000000001", "voters": 3, "quorum_available": true, "machine_count": 4}
+TRUE  [3.11-sdist] pip installs the sdist into a fresh venv and it imports: 3.11.18; pip 26.3 from /home/dev/nca123/work-pycmp008/venvs/3.11-sdist/lib/python3.11/site-packages/pip (python 3.11); pip exit 0
+TRUE  [3.11-sdist] __version__ 1.2.2 equals importlib.metadata.version 1.2.2 equals pyproject 1.2.2; the module is the installed one
+TRUE  [3.11-sdist] py.typed is in the installed package (file and importlib.resources)
+TRUE  [3.11-sdist] Cluster(url, api_key=key).status() against the live cluster: {"type": "ClusterStatus", "name": "nca-bl-pycmp008", "revision": 0, "leader_id": "0000000000000001", "voters": 3, "quorum_available": true, "machine_count": 4}
+   wheel venv vs sdist venv: distribution files 60; only in wheel venv []; only in sdist venv []; whole site-packages differs [] []; content differs ['nabedra_container_apps-1.2.2.dist-info/RECORD', 'nabedra_container_apps-1.2.2.dist-info/WHEEL']; content ignored (pip-written) 27 entries: direct_url.json and *.pyc
+TRUE  [3.11] the installed file lists of the wheel venv and the sdist venv are equal (names, nothing ignored; whole site-packages too): 60 files
+FALSE [3.11] and the sha256 of each of those files is equal (ignoring only direct_url.json and *.pyc)
+=== Python 3.12: /home/dev/.local/bin/python3.12
+TRUE  [3.12-wheel] pip installs the wheel into a fresh venv and it imports: 3.12.16; pip 26.3 from /home/dev/nca123/work-pycmp008/venvs/3.12-wheel/lib/python3.12/site-packages/pip (python 3.12); pip exit 0
+TRUE  [3.12-wheel] __version__ 1.2.2 equals importlib.metadata.version 1.2.2 equals pyproject 1.2.2; the module is the installed one
+TRUE  [3.12-wheel] py.typed is in the installed package (file and importlib.resources)
+TRUE  [3.12-wheel] Cluster(url, api_key=key).status() against the live cluster: {"type": "ClusterStatus", "name": "nca-bl-pycmp008", "revision": 0, "leader_id": "0000000000000004", "voters": 3, "quorum_available": true, "machine_count": 4}
+TRUE  [3.12-sdist] pip installs the sdist into a fresh venv and it imports: 3.12.16; pip 26.3 from /home/dev/nca123/work-pycmp008/venvs/3.12-sdist/lib/python3.12/site-packages/pip (python 3.12); pip exit 0
+TRUE  [3.12-sdist] __version__ 1.2.2 equals importlib.metadata.version 1.2.2 equals pyproject 1.2.2; the module is the installed one
+TRUE  [3.12-sdist] py.typed is in the installed package (file and importlib.resources)
+TRUE  [3.12-sdist] Cluster(url, api_key=key).status() against the live cluster: {"type": "ClusterStatus", "name": "nca-bl-pycmp008", "revision": 0, "leader_id": "0000000000000001", "voters": 3, "quorum_available": true, "machine_count": 4}
+   wheel venv vs sdist venv: distribution files 60; only in wheel venv []; only in sdist venv []; whole site-packages differs [] []; content differs ['nabedra_container_apps-1.2.2.dist-info/RECORD', 'nabedra_container_apps-1.2.2.dist-info/WHEEL']; content ignored (pip-written) 27 entries: direct_url.json and *.pyc
+TRUE  [3.12] the installed file lists of the wheel venv and the sdist venv are equal (names, nothing ignored; whole site-packages too): 60 files
+FALSE [3.12] and the sha256 of each of those files is equal (ignoring only direct_url.json and *.pyc)
+=== Python 3.13: /home/dev/.local/bin/python3.13
+TRUE  [3.13-wheel] pip installs the wheel into a fresh venv and it imports: 3.13.18; pip 26.3 from /home/dev/nca123/work-pycmp008/venvs/3.13-wheel/lib/python3.13/site-packages/pip (python 3.13); pip exit 0
+TRUE  [3.13-wheel] __version__ 1.2.2 equals importlib.metadata.version 1.2.2 equals pyproject 1.2.2; the module is the installed one
+TRUE  [3.13-wheel] py.typed is in the installed package (file and importlib.resources)
+TRUE  [3.13-wheel] Cluster(url, api_key=key).status() against the live cluster: {"type": "ClusterStatus", "name": "nca-bl-pycmp008", "revision": 0, "leader_id": "0000000000000001", "voters": 3, "quorum_available": true, "machine_count": 4}
+TRUE  [3.13-sdist] pip installs the sdist into a fresh venv and it imports: 3.13.18; pip 26.3 from /home/dev/nca123/work-pycmp008/venvs/3.13-sdist/lib/python3.13/site-packages/pip (python 3.13); pip exit 0
+TRUE  [3.13-sdist] __version__ 1.2.2 equals importlib.metadata.version 1.2.2 equals pyproject 1.2.2; the module is the installed one
+TRUE  [3.13-sdist] py.typed is in the installed package (file and importlib.resources)
+TRUE  [3.13-sdist] Cluster(url, api_key=key).status() against the live cluster: {"type": "ClusterStatus", "name": "nca-bl-pycmp008", "revision": 0, "leader_id": "0000000000000001", "voters": 3, "quorum_available": true, "machine_count": 4}
+   wheel venv vs sdist venv: distribution files 60; only in wheel venv []; only in sdist venv []; whole site-packages differs [] []; content differs ['nabedra_container_apps-1.2.2.dist-info/RECORD', 'nabedra_container_apps-1.2.2.dist-info/WHEEL']; content ignored (pip-written) 27 entries: direct_url.json and *.pyc
+TRUE  [3.13] the installed file lists of the wheel venv and the sdist venv are equal (names, nothing ignored; whole site-packages too): 60 files
+FALSE [3.13] and the sha256 of each of those files is equal (ignoring only direct_url.json and *.pyc)
+=== Python 3.14: /usr/bin/python3
+TRUE  [3.14-wheel] pip installs the wheel into a fresh venv and it imports: 3.14.4; pip 25.1.1 from /home/dev/nca123/work-pycmp008/venvs/3.14-wheel/lib/python3.14/site-packages/pip (python 3.14); pip exit 0
+TRUE  [3.14-wheel] __version__ 1.2.2 equals importlib.metadata.version 1.2.2 equals pyproject 1.2.2; the module is the installed one
+TRUE  [3.14-wheel] py.typed is in the installed package (file and importlib.resources)
+TRUE  [3.14-wheel] Cluster(url, api_key=key).status() against the live cluster: {"type": "ClusterStatus", "name": "nca-bl-pycmp008", "revision": 0, "leader_id": "0000000000000001", "voters": 3, "quorum_available": true, "machine_count": 4}
+TRUE  [3.14-sdist] pip installs the sdist into a fresh venv and it imports: 3.14.4; pip 25.1.1 from /home/dev/nca123/work-pycmp008/venvs/3.14-sdist/lib/python3.14/site-packages/pip (python 3.14); pip exit 0
+TRUE  [3.14-sdist] __version__ 1.2.2 equals importlib.metadata.version 1.2.2 equals pyproject 1.2.2; the module is the installed one
+TRUE  [3.14-sdist] py.typed is in the installed package (file and importlib.resources)
+TRUE  [3.14-sdist] Cluster(url, api_key=key).status() against the live cluster: {"type": "ClusterStatus", "name": "nca-bl-pycmp008", "revision": 0, "leader_id": "0000000000000001", "voters": 3, "quorum_available": true, "machine_count": 4}
+   wheel venv vs sdist venv: distribution files 60; only in wheel venv []; only in sdist venv []; whole site-packages differs [] []; content differs ['nabedra_container_apps-1.2.2.dist-info/RECORD', 'nabedra_container_apps-1.2.2.dist-info/WHEEL']; content ignored (pip-written) 27 entries: direct_url.json and *.pyc
+TRUE  [3.14] the installed file lists of the wheel venv and the sdist venv are equal (names, nothing ignored; whole site-packages too): 60 files
+FALSE [3.14] and the sha256 of each of those files is equal (ignoring only direct_url.json and *.pyc)
+offline namespace: interfaces ['lo']; pypi.org lookup gaierror: [Errno -3] Temporary failure in name resolution; 1.1.1.1:443 OSError: [Errno 101] Network is unreachable; cluster 172.31.238.12:7400 OSError: [Errno 101] Network is unreachable
+TRUE  inside the namespace the only interface is lo and DNS and both connections fail
+TRUE  the sdist builds into one wheel offline, backend preinstalled, --no-build-isolation: pip exit 0; ['nabedra_container_apps-1.2.2-py3-none-any.whl']
+offline wheel nabedra_container_apps-1.2.2-py3-none-any.whl sha256 f1c19c90fc6c7f463f0ca7c901dafe379b6112755fb39b0607c8383614beb34a (first wheel cc32ff3c25ec9f7f0f8c3f76a1f2f1523c33129919233d2c2df9c83533a03b5e); members 31 vs 31; only in first []; only in offline []; content differs []; mode or compression differs []; zip timestamps differing 4
+TRUE  the wheel built from the sdist offline equals the first wheel file by file (names, bytes, modes)
+=== negative control: the same list comparison against a wheel without py.typed
+   [3.11] sdist venv vs wheel-without-py.typed venv: equal_names False; only in sdist venv ['nabedra_container_apps/py.typed']; only in control venv []; py.typed in control venv False
+   [3.12] sdist venv vs wheel-without-py.typed venv: equal_names False; only in sdist venv ['nabedra_container_apps/py.typed']; only in control venv []; py.typed in control venv False
+   [3.13] sdist venv vs wheel-without-py.typed venv: equal_names False; only in sdist venv ['nabedra_container_apps/py.typed']; only in control venv []; py.typed in control venv False
+   [3.14] sdist venv vs wheel-without-py.typed venv: equal_names False; only in sdist venv ['nabedra_container_apps/py.typed']; only in control venv []; py.typed in control venv False
+TRUE  control: the list comparison against the wheel without py.typed FAILS on every version, naming only py.typed
+summary: 45 of 49 lines TRUE
+   FALSE: [3.11] and the sha256 of each of those files is equal (ignoring only direct_url.json and *.pyc)
+   FALSE: [3.12] and the sha256 of each of those files is equal (ignoring only direct_url.json and *.pyc)
+   FALSE: [3.13] and the sha256 of each of those files is equal (ignoring only direct_url.json and *.pyc)
+   FALSE: [3.14] and the sha256 of each of those files is equal (ignoring only direct_url.json and *.pyc)
