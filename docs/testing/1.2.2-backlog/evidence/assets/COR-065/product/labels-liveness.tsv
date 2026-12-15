@@ -1,0 +1,10 @@
+machine	container	state	nca.alloc	nca.generation	nca.allocated_at	nca.op	pod_id	pod_slot	pod_generation	pod_machine
+m1	ec70586f110e	running	ca/main/0	1	48	instance	ca:0:48	0	1	m1
+m1	818728205e92	running	ca/main/4	1	68	instance	ca:4:68	4	1	m1
+m1	114bec38ef28	running	cb/main/1	2	95	instance	cb:1:95	1	2	m1
+m2	517141f353fc	running	ca/main/1	1	48	instance	ca:1:48	1	1	m2
+m2	a6c9b39bdd3e	running	cb/main/2	2	108	instance	cb:2:108	2	2	m2
+m3	30936c3becda	running	ca/main/2	1	48	instance	ca:2:48	2	1	m3
+m4	28d4c29133aa	running	_crons/cj.r-75395f71a02bf599/1	1	64	job	-	-	-	-
+m4	fd4094c64478	running	ca/main/3	1	68	instance	ca:3:68	3	1	m4
+m4	f5fb1c2e2c1b	running	cb/main/0	2	82	instance	cb:0:82	0	2	m4
