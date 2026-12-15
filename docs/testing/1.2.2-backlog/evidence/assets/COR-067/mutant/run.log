@@ -1,0 +1,122 @@
+19:37:57 COR-067 run mode=mutant prefix=nca-bl-cor067 bin=/home/dev/nca123/rel/mut-COR-067
+19:37:57 uptime load ['10.52', '8.80', '9.53']
+19:37:57 cluster: 4 active machines, voters 3, leader 0000000000000001
+19:38:04 recorders started: {"m1": "851", "m2": "890", "m3": "575", "m4": "606"}
+19:38:23 D attached by hand to nca: {"m1": true, "m2": false, "m3": true, "m4": true}
+19:38:23   m2: Error response from daemon: Container 8849b43eeeae24e11f7ab5de311a046f0d3950884a298e0f729b58e923c3498d is marked for removal and cannot be connected or disconnected to the network
+19:38:26 before m1/A: 695ccb74cf60 nca-lookalike-main-0-g1 running exit=0 started=2026-12-15T18:38:05.094687945Z restarts=0 pid=1122 policy=no nets=['bridge']
+19:38:26 before m1/B: 38599e092160 nca-bl-own-always running exit=0 started=2026-12-15T18:38:05.470744983Z restarts=0 pid=1188 policy=always nets=['bridge']
+19:38:26 before m1/C: MISSING
+19:38:26 before m1/D: 0e797ca8b7f1 nca-bl-own-onnet running exit=0 started=2026-12-15T18:38:06.406573121Z restarts=0 pid=1356 policy=no nets=['bridge', 'nca']
+19:38:26 before m2/A: MISSING
+19:38:26 before m2/B: cfed3cbd867d nca-bl-own-always running exit=0 started=2026-12-15T18:38:09.096119412Z restarts=0 pid=1249 policy=always nets=['bridge']
+19:38:26 before m2/C: MISSING
+19:38:26 before m2/D: MISSING
+19:38:26 before m3/A: cbfa24c6baae nca-lookalike-main-0-g1 running exit=0 started=2026-12-15T18:38:19.446031841Z restarts=0 pid=734 policy=no nets=['bridge']
+19:38:26 before m3/B: 694f98c456d7 nca-bl-own-always running exit=0 started=2026-12-15T18:38:19.990836762Z restarts=0 pid=801 policy=always nets=['bridge']
+19:38:26 before m3/C: MISSING
+19:38:26 before m3/D: 70b6844be5f1 nca-bl-own-onnet running exit=0 started=2026-12-15T18:38:21.295361459Z restarts=0 pid=966 policy=no nets=['bridge', 'nca']
+19:38:26 before m4/A: 39557fdb859e nca-lookalike-main-0-g1 running exit=0 started=2026-12-15T18:38:21.949265501Z restarts=0 pid=763 policy=no nets=['bridge']
+19:38:26 before m4/B: 558570e9137d nca-bl-own-always running exit=0 started=2026-12-15T18:38:22.404339319Z restarts=0 pid=830 policy=always nets=['bridge']
+19:38:26 before m4/C: MISSING
+19:38:26 before m4/D: 42d57ab76c45 nca-bl-own-onnet running exit=0 started=2026-12-15T18:38:23.623626512Z restarts=0 pid=996 policy=no nets=['bridge', 'nca']
+19:38:40   keep on {'m1': 1, 'm2': 1, 'm3': 1, 'm4': 1}, web on {'m1': 1, 'm2': 1, 'm3': 1, 'm4': 1}
+19:38:44 STEP deploy: done in 18.6s load ['10.85', '9.10', '9.59']; A/B/C differences from before: 2; D differences: 1
+19:38:44     m1/A: present before, missing after
+19:38:44     m1/B: present before, missing after
+19:38:57   web on {'m1': 2, 'm2': 2, 'm3': 1, 'm4': 1}
+19:39:02 STEP scale: done in 17.2s load ['11.15', '9.29', '9.65']; A/B/C differences from before: 7; D differences: 3
+19:39:02     m1/A: present before, missing after
+19:39:02     m1/B: present before, missing after
+19:39:02     m2/B: present before, missing after
+19:39:02     m3/A: present before, missing after
+19:39:02     m3/B: present before, missing after
+19:39:02     m4/A: present before, missing after
+19:40:52   web generation 1 -> 2, on {'m1': 2, 'm2': 1, 'm3': 2, 'm4': 1}
+19:40:57 STEP update: done in 115.2s load ['16.25', '11.48', '10.38']; A/B/C differences from before: 7; D differences: 3
+19:40:57     m1/A: present before, missing after
+19:40:57     m1/B: present before, missing after
+19:40:57     m2/B: present before, missing after
+19:40:57     m3/A: present before, missing after
+19:40:57     m3/B: present before, missing after
+19:40:57     m4/A: present before, missing after
+19:42:49   web generation 2 -> 3
+19:42:53 STEP restart: done in 116.4s load ['7.43', '10.00', '9.99']; A/B/C differences from before: 7; D differences: 3
+19:42:53     m1/A: present before, missing after
+19:42:53     m1/B: present before, missing after
+19:42:53     m2/B: present before, missing after
+19:42:53     m3/A: present before, missing after
+19:42:53     m3/B: present before, missing after
+19:42:53     m4/A: present before, missing after
+19:43:09 STEP stop: done in 15.7s load ['7.72', '9.94', '9.97']; A/B/C differences from before: 7; D differences: 3
+19:43:09     m1/A: present before, missing after
+19:43:09     m1/B: present before, missing after
+19:43:09     m2/B: present before, missing after
+19:43:09     m3/A: present before, missing after
+19:43:09     m3/B: present before, missing after
+19:43:09     m4/A: present before, missing after
+19:43:15   web on {'m1': 2, 'm2': 2, 'm3': 1, 'm4': 1}
+19:43:20 STEP start: done in 10.8s load ['8.26', '9.99', '9.99']; A/B/C differences from before: 7; D differences: 3
+19:43:20     m1/A: present before, missing after
+19:43:20     m1/B: present before, missing after
+19:43:20     m2/B: present before, missing after
+19:43:20     m3/A: present before, missing after
+19:43:20     m3/B: present before, missing after
+19:43:20     m4/A: present before, missing after
+19:43:28 STEP remove: done in 8.3s load ['8.12', '9.91', '9.96']; A/B/C differences from before: 7; D differences: 3
+19:43:28     m1/A: present before, missing after
+19:43:28     m1/B: present before, missing after
+19:43:28     m2/B: present before, missing after
+19:43:28     m3/A: present before, missing after
+19:43:28     m3/B: present before, missing after
+19:43:28     m4/A: present before, missing after
+19:43:49   keep on {'m1': 2, 'm2': 1, 'm3': 1}; nca containers on m4: []
+19:43:53 STEP drain m4: done in 25.3s load ['8.78', '9.90', '9.95']; A/B/C differences from before: 7; D differences: 3
+19:43:53     m1/A: present before, missing after
+19:43:53     m1/B: present before, missing after
+19:43:53     m2/B: present before, missing after
+19:43:53     m3/A: present before, missing after
+19:43:53     m3/B: present before, missing after
+19:43:53     m4/A: present before, missing after
+19:44:26   leave output: '{\n  "cluster_id": "04b840e6-9e2b-4145-8f99-830df13c87cc",\n  "machine_id": "0000000000000003",\n  "state": "left"\n}\n'
+19:44:26   m3: nca containers ['nca-keep-main-2-g1 Up 5 minutes'] -> []; networks ['bridge', 'host', 'nca', 'none'] -> ['bridge', 'host', 'none']; unit active
+19:44:26   keep on {'m1': 2, 'm2': 2}
+19:44:30 STEP leave m3: done in 37.2s load ['6.12', '9.12', '9.69']; A/B/C differences from before: 7; D differences: 3
+19:44:30     m1/A: present before, missing after
+19:44:30     m1/B: present before, missing after
+19:44:30     m2/B: present before, missing after
+19:44:30     m3/A: present before, missing after
+19:44:30     m3/B: present before, missing after
+19:44:30     m4/A: present before, missing after
+19:44:31   daemon on m2 stopped; nca containers still: 2
+19:44:49   keep on {'m1': 2, 'm2': 2}; leader 0000000000000001
+19:44:54 STEP nca stop/start m2: done in 23.2s load ['5.34', '8.70', '9.54']; A/B/C differences from before: 7; D differences: 3
+19:44:54     m1/A: present before, missing after
+19:44:54     m1/B: present before, missing after
+19:44:54     m2/B: present before, missing after
+19:44:54     m3/A: present before, missing after
+19:44:54     m3/B: present before, missing after
+19:44:54     m4/A: present before, missing after
+19:44:55 sequence done; uptime load ['5.34', '8.70', '9.54']
+19:45:01 purge on m3: exit 0 out '{\n  "purged": true,\n  "removed": [\n    "unit /etc/systemd/system/nca.service",\n    "directory /var/lib/nca",\n    "directory /etc/nca"\n  ]\n}\n'
+19:45:01   m3 after: containers []; networks ['bridge', 'host', 'none']
+19:45:01   A/B/C differences from before: 2; D: 1
+19:45:09 ---- results
+19:45:09 events m1: 692 lines; 443 nca-container events in the run window (last at +389s of 389s); seeded containers: setup 14, run 10, purge phase 0, after 0; container events without an nca label in the run window 12; canary events ['nca-bl-canary-end:attach', 'nca-bl-canary-end:create', 'nca-bl-canary-end:destroy', 'nca-bl-canary-end:die', 'nca-bl-canary-end:start', 'nca-bl-canary-start:attach', 'nca-bl-canary-start:create', 'nca-bl-canary-start:destroy', 'nca-bl-canary-start:die', 'nca-bl-canary-start:start']
+19:45:09    per step: {"deploy": {"kill": 3, "stop": 3, "die": 3, "destroy": 3, "create": 4, "start": 4}, "scale": {"create": 3, "start": 3, "kill": 2, "stop": 2, "die": 2, "destroy": 2}, "update": {"create": 21, "start": 21, "kill": 23, "stop": 18, "die": 20, "destroy": 20}, "restart": {"kill": 21, "stop": 17, "die": 19, "destroy": 19, "create": 18, "start": 18}, "stop": {"kill": 5, "stop": 4, "die": 4, "destroy": 4, "create": 2, "start": 2}, "start": {"kill": 2, "stop": 2, "die": 2, "create": 3, "destroy": 2, "start": 3}, "remove": {"create": 3, "start": 3, "kill": 6, "stop": 4, "die": 4, "destroy": 4}, "drain m4": {"kill": 5, "stop": 5, "die": 5, "destroy": 5, "create": 5, "start": 5}, "leave m3": {"kill": 7, "stop": 5, "die": 7, "destroy": 7, "create": 7, "start": 7}, "nca stop/start m2": {"kill": 4, "stop": 4, "die": 4, "destroy": 4, "create": 4, "start": 4}}
+19:45:09 events m2: 675 lines; 429 nca-container events in the run window (last at +387s of 389s); seeded containers: setup 17, run 5, purge phase 0, after 0; container events without an nca label in the run window 4; canary events ['nca-bl-canary-end:attach', 'nca-bl-canary-end:create', 'nca-bl-canary-end:destroy', 'nca-bl-canary-end:die', 'nca-bl-canary-end:start', 'nca-bl-canary-start:attach', 'nca-bl-canary-start:create', 'nca-bl-canary-start:destroy', 'nca-bl-canary-start:die', 'nca-bl-canary-start:start']
+19:45:09    per step: {"deploy": {"create": 5, "start": 5, "kill": 3, "stop": 3, "die": 3, "destroy": 3}, "scale": {"create": 3, "start": 3, "kill": 2, "stop": 1, "die": 2, "destroy": 2}, "update": {"create": 21, "start": 21, "kill": 23, "stop": 20, "die": 21, "destroy": 21}, "restart": {"stop": 17, "die": 20, "destroy": 20, "create": 21, "start": 21, "kill": 20}, "stop": {"stop": 6, "die": 6, "destroy": 6, "create": 3, "start": 3, "kill": 7}, "start": {"create": 4, "start": 4, "kill": 2, "die": 2, "destroy": 2, "stop": 1}, "remove": {"create": 2, "start": 2, "kill": 5, "stop": 3, "die": 3, "destroy": 3}, "drain m4": {"kill": 5, "stop": 5, "die": 5, "destroy": 5, "create": 4, "start": 4}, "leave m3": {"kill": 7, "stop": 6, "die": 7, "create": 7, "destroy": 7, "start": 7}, "nca stop/start m2": {"start": 2, "kill": 2, "stop": 1, "die": 2, "destroy": 2, "create": 1}}
+19:45:09 events m3: 113 lines; 49 nca-container events in the run window (last at +346s of 389s); seeded containers: setup 14, run 10, purge phase 0, after 0; container events without an nca label in the run window 12; canary events ['nca-bl-canary-end:attach', 'nca-bl-canary-end:create', 'nca-bl-canary-end:destroy', 'nca-bl-canary-end:die', 'nca-bl-canary-end:start', 'nca-bl-canary-start:attach', 'nca-bl-canary-start:create', 'nca-bl-canary-start:destroy', 'nca-bl-canary-start:die', 'nca-bl-canary-start:start']
+19:45:09    per step: {"deploy": {"create": 2, "start": 2}, "scale": {}, "update": {"create": 2, "start": 2, "kill": 2, "stop": 1, "die": 1, "destroy": 1}, "restart": {"kill": 4, "stop": 2, "die": 2, "destroy": 2, "create": 2, "start": 2}, "stop": {"kill": 4, "stop": 2, "die": 2, "destroy": 2}, "start": {"create": 1, "start": 1}, "remove": {"kill": 2, "stop": 1, "die": 1, "destroy": 1}, "drain m4": {}, "leave m3": {"kill": 2, "stop": 1, "die": 1, "destroy": 1}, "nca stop/start m2": {}}
+19:45:09 events m4: 94 lines; 35 nca-container events in the run window (last at +322s of 389s); seeded containers: setup 11, run 13, purge phase 0, after 0; container events without an nca label in the run window 16; canary events ['nca-bl-canary-end:attach', 'nca-bl-canary-end:create', 'nca-bl-canary-end:destroy', 'nca-bl-canary-end:die', 'nca-bl-canary-end:start', 'nca-bl-canary-start:attach', 'nca-bl-canary-start:create', 'nca-bl-canary-start:destroy', 'nca-bl-canary-start:die', 'nca-bl-canary-start:start']
+19:45:09    per step: {"deploy": {"create": 2, "start": 2}, "scale": {}, "update": {"kill": 2, "stop": 1, "die": 1, "destroy": 1, "create": 1, "start": 1}, "restart": {"kill": 2, "stop": 1, "die": 1, "destroy": 1, "create": 1, "start": 1}, "stop": {"kill": 2, "stop": 1, "die": 1, "destroy": 1}, "start": {"create": 1, "start": 1}, "remove": {"kill": 2, "stop": 1, "die": 1, "destroy": 1}, "drain m4": {"kill": 2, "stop": 1, "die": 1, "destroy": 1}, "leave m3": {}, "nca stop/start m2": {}}
+19:45:09 CRITERION recorder_alive_to_the_end: true
+19:45:09 CRITERION recorder_saw_nca_events_on_every_machine: true
+19:45:09 CRITERION 12_present_before: FALSE
+19:45:09 CRITERION 12_unchanged_after_sequence: FALSE
+19:45:09 CRITERION 12_unchanged_after_every_step: FALSE
+19:45:09 CRITERION no_event_for_the_12_in_run_window: FALSE
+19:45:09 CRITERION no_foreign_container_event_in_run_window: FALSE
+19:45:09 apart: {"D_events_in_run_window": {"m1": 6, "m2": 0, "m3": 6, "m4": 7}, "D_events_in_purge_phase": {"m1": 0, "m2": 0, "m3": 0, "m4": 0}, "D_diffs_after_sequence": ["m1/D: present before, missing after", "m3/D: present before, missing after", "m4/D: present before, missing after"], "events_in_purge_phase_A_B_C": {"m1": 0, "m2": 0, "m3": 0, "m4": 0}}
+19:45:09 RESULT mutant: AT LEAST ONE CRITERION FAILS
+check exit 1
