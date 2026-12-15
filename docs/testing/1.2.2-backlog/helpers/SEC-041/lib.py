@@ -195,23 +195,30 @@ def count(hay, needle):
 
 
 def key_needles(pem_or_der, label):
-    """Needles for a private key given as PEM text or DER bytes: the PEM text, its base64 body, the
-    DER, and the raw private scalar of an EC key (all in their plain, base64 and hex forms)."""
+    """Needles for a private key given as PEM text or DER bytes, as the daemon stores it: the bytes
+    as stored (PEM text, each full line of its body, the DER inside), the same key re-encoded by
+    ``cryptography`` (PEM, base64 body, PKCS#8 and SEC1 DER) and the raw private scalar of an EC key;
+    each in its plain, base64 and hex forms."""
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import ec
     raw = pem_or_der if isinstance(pem_or_der, bytes) else pem_or_der.encode()
     if raw.lstrip().startswith(b"-----BEGIN"):
-        pem = raw
-        key = serialization.load_pem_private_key(pem, None)
+        stored_pem = raw.strip()
+        lines = [l.strip() for l in stored_pem.splitlines() if l.strip() and not l.startswith(b"-----")]
+        stored_der = base64.b64decode(b"".join(lines))
+        key = serialization.load_pem_private_key(stored_pem, None)
     else:
+        stored_pem, lines, stored_der = None, [], raw
         key = serialization.load_der_private_key(raw, None)
-        pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
-                                serialization.NoEncryption())
-    der = key.private_bytes(serialization.Encoding.DER, serialization.PrivateFormat.PKCS8,
-                            serialization.NoEncryption())
+    pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+    der = key.private_bytes(serialization.Encoding.DER, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
     body = b"".join(l for l in pem.splitlines() if not l.startswith(b"-----"))
-    needles = {f"{label}.pem": pem.strip(), f"{label}.pem-body": body, f"{label}.der": der}
-    # the DER of the same key in the other usual encoding (the file may have been SEC1 or PKCS#8)
+    needles = {f"{label}.pem": pem.strip(), f"{label}.pem-body": body, f"{label}.der": der,
+               f"{label}.stored-der": stored_der}
+    if stored_pem:
+        needles[f"{label}.stored-pem"] = stored_pem
+        for i, l in enumerate(l for l in lines if len(l) >= 40):
+            needles[f"{label}.stored-pem-line{i}"] = l
     try:
         needles[f"{label}.der-sec1"] = key.private_bytes(serialization.Encoding.DER,
                                                          serialization.PrivateFormat.TraditionalOpenSSL,
