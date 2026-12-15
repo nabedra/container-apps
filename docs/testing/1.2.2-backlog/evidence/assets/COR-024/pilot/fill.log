@@ -1,0 +1,14 @@
+start 2026-12-15T20:05:24.296125+00:00; status ClusterStatus(id='fa6ed64e-87b6-4dbe-a03c-75201ce97cc7', name='nca-bl-cor024', revision=0, leader_id='0000000000000001', voter_ids=['0000000000000001', '0000000000000002', '0000000000000004'], quorum_available=True, machine_count=4, app_count=0, pod_count=0)
+deployment 1: d-1 created
+deployment 2: d-2 updated
+waiting for the second deployment: ready
+app api: ready
+app worker: rolling_out
+run r-2cc919856af8e1c8
+run r-9e9252325744b47e
+run r-6af8c8c026dd5f22
+certificate a427554b5d44 ('*.edge.example.test', 'edge.example.test')
+local webhook create: 200
+local webhook test: 200
+quiet; revision 2, newest event 37, 3 report runs; done 2026-12-15T20:06:40.411204+00:00
+exit 0
