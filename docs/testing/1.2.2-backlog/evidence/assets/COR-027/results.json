@@ -1,0 +1,242 @@
+[
+ {
+  "name": "fixture: cluster 1 has 3 machines, cluster 2 has 1, ids differ",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S0] bob, no contexts file, client has no socket: a command uses the local socket and fails to reach it",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S0] bob's list shows only the local socket, marked current",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S0] context add without --api-key-stdin is refused and stores nothing",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S1] add a and add b succeed; each reports the id of its own cluster",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S1] alice contexts.json parses, mode 600",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S1] /etc/nca/config.json unchanged on m1..m4",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S1] contexts.json holds exactly a and b, with the endpoints given",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S1] context list --json lists a and b and marks exactly one current (the file's)",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S2] after use a: list marks a, a is cluster 1, cluster status returns cluster 1's id",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S2] the text list marks a with * and b with -",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S2] alice contexts.json parses, mode 600",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S2] /etc/nca/config.json unchanged on m1..m4",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S3] after use b: list marks b, b is cluster 2, cluster status returns cluster 2's id",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S3] --context a overrides for one call (cluster 1's id) without moving the current mark or the file",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S3] alice contexts.json parses, mode 600",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S3] /etc/nca/config.json unchanged on m1..m4",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S4] deploy after use a advances only cluster 1's revision",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S4a] alice contexts.json parses, mode 600",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S4a] /etc/nca/config.json unchanged on m1..m4",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S4] deploy after use b advances only cluster 2's revision",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S4b] alice contexts.json parses, mode 600",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S4b] /etc/nca/config.json unchanged on m1..m4",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S5] under context a: every one of 19 commands equals the same request sent to cluster 1's API",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S5] under context b: every one of 19 commands equals the same request sent to cluster 2's API",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S5] alice contexts.json parses, mode 600",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S5] /etc/nca/config.json unchanged on m1..m4",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S6] same name a: bob's reaches cluster 2, alice's reaches cluster 1, and bob's changes left alice's file byte for byte",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S6] bob cannot read alice's contexts.json",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S6] the files are in each user's own home, 2 files, bob's lists only a",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S6] alice contexts.json parses, mode 600",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S6] bob contexts.json parses, mode 600",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S6] /etc/nca/config.json unchanged on m1..m4",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S7] the edited file still parses, mode 600, current b",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S7 control] the select assertion for 'a' fails on the edited file",
+  "ok": true,
+  "control": true
+ },
+ {
+  "name": "[S7 control] the deploy-isolation assertion for cluster 1 fails on the edited file",
+  "ok": true,
+  "control": true
+ },
+ {
+  "name": "[S7] file restored byte for byte",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S7] the same select assertion passes again on the restored file",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S7] alice contexts.json parses, mode 600",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S7] bob contexts.json parses, mode 600",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S7] /etc/nca/config.json unchanged on m1..m4",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S8] m1 with no contexts file: cluster status returns cluster 1's id, also in a network namespace with no interface (the socket is the only way)",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S8 control] m1 with the init-made contexts file back: the same call in the empty namespace fails, so the file sends the CLI to the network",
+  "ok": true,
+  "control": true
+ },
+ {
+  "name": "[S8] m4 with no contexts file: cluster status returns cluster 2's id, also in a network namespace with no interface (the socket is the only way)",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[S8 control] m4 with the init-made contexts file back: the same call in the empty namespace fails, so the file sends the CLI to the network",
+  "ok": true,
+  "control": true
+ },
+ {
+  "name": "[end] alice contexts.json parses, mode 600",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[end] bob contexts.json parses, mode 600",
+  "ok": true,
+  "control": false
+ },
+ {
+  "name": "[end] /etc/nca/config.json unchanged on m1..m4",
+  "ok": true,
+  "control": false
+ }
+]

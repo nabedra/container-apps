@@ -1,0 +1,122 @@
+[
+ {
+  "kind": "app",
+  "field": "privileged",
+  "dry_run_without_field": 200,
+  "status": 200,
+  "error": {},
+  "revision_before": 0,
+  "revision_after": 1,
+  "get_after": 200
+ },
+ {
+  "kind": "app",
+  "field": "host_network",
+  "dry_run_without_field": 200,
+  "status": 200,
+  "error": {},
+  "revision_before": 1,
+  "revision_after": 2,
+  "get_after": 200
+ },
+ {
+  "kind": "app",
+  "field": "host_pid",
+  "dry_run_without_field": 200,
+  "status": 200,
+  "error": {},
+  "revision_before": 2,
+  "revision_after": 3,
+  "get_after": 200
+ },
+ {
+  "kind": "app",
+  "field": "cap_add",
+  "dry_run_without_field": 200,
+  "status": 200,
+  "error": {},
+  "revision_before": 3,
+  "revision_after": 4,
+  "get_after": 200
+ },
+ {
+  "kind": "app",
+  "field": "devices",
+  "dry_run_without_field": 200,
+  "status": 200,
+  "error": {},
+  "revision_before": 4,
+  "revision_after": 5,
+  "get_after": 200
+ },
+ {
+  "kind": "app",
+  "field": "binds",
+  "dry_run_without_field": 200,
+  "status": 200,
+  "error": {},
+  "revision_before": 5,
+  "revision_after": 6,
+  "get_after": 200
+ },
+ {
+  "kind": "job",
+  "field": "privileged",
+  "dry_run_without_field": 200,
+  "status": 200,
+  "error": {},
+  "revision_before": 6,
+  "revision_after": 7,
+  "get_after": 200
+ },
+ {
+  "kind": "job",
+  "field": "host_network",
+  "dry_run_without_field": 200,
+  "status": 200,
+  "error": {},
+  "revision_before": 7,
+  "revision_after": 8,
+  "get_after": 200
+ },
+ {
+  "kind": "job",
+  "field": "host_pid",
+  "dry_run_without_field": 200,
+  "status": 200,
+  "error": {},
+  "revision_before": 8,
+  "revision_after": 9,
+  "get_after": 200
+ },
+ {
+  "kind": "job",
+  "field": "cap_add",
+  "dry_run_without_field": 200,
+  "status": 200,
+  "error": {},
+  "revision_before": 9,
+  "revision_after": 10,
+  "get_after": 200
+ },
+ {
+  "kind": "job",
+  "field": "devices",
+  "dry_run_without_field": 200,
+  "status": 200,
+  "error": {},
+  "revision_before": 10,
+  "revision_after": 11,
+  "get_after": 200
+ },
+ {
+  "kind": "job",
+  "field": "binds",
+  "dry_run_without_field": 200,
+  "status": 200,
+  "error": {},
+  "revision_before": 11,
+  "revision_after": 12,
+  "get_after": 200
+ }
+]

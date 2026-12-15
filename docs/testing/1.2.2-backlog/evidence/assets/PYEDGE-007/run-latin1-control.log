@@ -1,0 +1,172 @@
+negative control: the request body is encoded as Latin-1 with replacement
+@@ -1091,7 +1091,7 @@
+         if body is None:
+             return None
+         try:
+-            return json.dumps(body, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
++            return json.dumps(body, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("latin-1", "replace")
+         except (TypeError, ValueError, RecursionError):
+             raise ValidationError("the request body is not valid JSON") from None
+ 
+package tree sha256: e736287448e96d94c316282589de7ac2c9a9b10f37b51cd430f4adcc438c7601
+sdk under test: /tmp/nca-bl-pyedge007-latin1.WXgptW/src/nabedra_container_apps/__init__.py
+== A: every value alone ==
+ok   A env ascii: 24 bytes, sha256 c106336ce25399ee
+ok   A command ascii: 24 bytes, sha256 c106336ce25399ee
+ok   A label ascii: 24 bytes, sha256 c106336ce25399ee
+FAIL A env latin1: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 102: invalid continuation byte
+FAIL A command latin1: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 91: invalid continuation byte
+FAIL A label latin1: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 230: invalid continuation byte
+FAIL A env cyrillic: sent 26 bytes d09fd180d0b8d0b2d0b5d1822c20d0bcd0b8d1802120d081, got 15 bytes 3f3f3f3f3f3f2c203f3f3f21203f3f
+FAIL A command cyrillic: sent 26 bytes d09fd180d0b8d0b2d0b5d1822c20d0bcd0b8d1802120d081, got 15 bytes 3f3f3f3f3f3f2c203f3f3f21203f3f
+FAIL A label cyrillic: sent 26 bytes d09fd180d0b8d0b2d0b5d1822c20d0bcd0b8d1802120d081, got 15 bytes 3f3f3f3f3f3f2c203f3f3f21203f3f
+FAIL A env greek: sent 32 bytes ce95cebbcebbceb7cebdceb9cebaceac20ceb1ceb2ceb3ce, got 17 bytes 3f3f3f3f3f3f3f3f203f3f3f3f203f3f3f
+FAIL A command greek: sent 32 bytes ce95cebbcebbceb7cebdceb9cebaceac20ceb1ceb2ceb3ce, got 17 bytes 3f3f3f3f3f3f3f3f203f3f3f3f203f3f3f
+FAIL A label greek: sent 32 bytes ce95cebbcebbceb7cebdceb9cebaceac20ceb1ceb2ceb3ce, got 17 bytes 3f3f3f3f3f3f3f3f203f3f3f3f203f3f3f
+FAIL A env cjk: sent 44 bytes e697a5e69cace8aa9ee381aee38386e382ade382b9e38388, got 16 bytes 3f3f3f3f3f3f3f3f203f3f3f203f3f3f
+FAIL A command cjk: sent 44 bytes e697a5e69cace8aa9ee381aee38386e382ade382b9e38388, got 16 bytes 3f3f3f3f3f3f3f3f203f3f3f203f3f3f
+FAIL A label cjk: sent 44 bytes e697a5e69cace8aa9ee381aee38386e382ade382b9e38388, got 16 bytes 3f3f3f3f3f3f3f3f203f3f3f203f3f3f
+FAIL A env indic_thai: sent 44 bytes e0a4b9e0a4bfe0a4a8e0a58de0a4a6e0a58020e0b984e0b8, got 16 bytes 3f3f3f3f3f3f203f3f3f203f3f3f3f3f
+FAIL A command indic_thai: sent 44 bytes e0a4b9e0a4bfe0a4a8e0a58de0a4a6e0a58020e0b984e0b8, got 16 bytes 3f3f3f3f3f3f203f3f3f203f3f3f3f3f
+FAIL A label indic_thai: sent 44 bytes e0a4b9e0a4bfe0a4a8e0a58de0a4a6e0a58020e0b984e0b8, got 16 bytes 3f3f3f3f3f3f203f3f3f203f3f3f3f3f
+FAIL A env arabic_rtl: sent 32 bytes d985d8b1d8add8a8d8a720d8a8d8a7d984d8b9d8a7d984d9, got 17 bytes 3f3f3f3f3f203f3f3f3f3f3f3f203f3f3f
+FAIL A command arabic_rtl: sent 32 bytes d985d8b1d8add8a8d8a720d8a8d8a7d984d8b9d8a7d984d9, got 17 bytes 3f3f3f3f3f203f3f3f3f3f3f3f203f3f3f
+FAIL A label arabic_rtl: sent 32 bytes d985d8b1d8add8a8d8a720d8a8d8a7d984d8b9d8a7d984d9, got 17 bytes 3f3f3f3f3f203f3f3f3f3f3f3f203f3f3f
+FAIL A env hebrew_rtl: sent 17 bytes d7a9d79cd795d79d20d7a2d795d79cd79d, got 9 bytes 3f3f3f3f203f3f3f3f
+FAIL A command hebrew_rtl: sent 17 bytes d7a9d79cd795d79d20d7a2d795d79cd79d, got 9 bytes 3f3f3f3f203f3f3f3f
+FAIL A label hebrew_rtl: sent 17 bytes d7a9d79cd795d79d20d7a2d795d79cd79d, got 9 bytes 3f3f3f3f203f3f3f3f
+FAIL A env bidi_marks: sent 31 bytes 61626320e280aed793d792d79be280ac2064656620e2808f, got 20 bytes 616263203f3f3f3f3f20646566203f3f20656e64
+FAIL A command bidi_marks: sent 31 bytes 61626320e280aed793d792d79be280ac2064656620e2808f, got 20 bytes 616263203f3f3f3f3f20646566203f3f20656e64
+FAIL A label bidi_marks: sent 31 bytes 61626320e280aed793d792d79be280ac2064656620e2808f, got 20 bytes 616263203f3f3f3f3f20646566203f3f20656e64
+FAIL A env emoji: sent 12 bytes f09f9982f09f9880f09f9a80, got 3 bytes 3f3f3f
+FAIL A command emoji: sent 12 bytes f09f9982f09f9880f09f9a80, got 3 bytes 3f3f3f
+FAIL A label emoji: sent 12 bytes f09f9982f09f9880f09f9a80, got 3 bytes 3f3f3f
+FAIL A env emoji_zwj: sent 40 bytes f09f91a8e2808df09f91a9e2808df09f91a7e2808df09f91, got 12 bytes 3f3f3f3f3f3f3f203f3f3f3f
+FAIL A command emoji_zwj: sent 40 bytes f09f91a8e2808df09f91a9e2808df09f91a7e2808df09f91, got 12 bytes 3f3f3f3f3f3f3f203f3f3f3f
+FAIL A label emoji_zwj: sent 40 bytes f09f91a8e2808df09f91a9e2808df09f91a7e2808df09f91, got 12 bytes 3f3f3f3f3f3f3f203f3f3f3f
+FAIL A env emoji_skin: sent 17 bytes f09f918df09f8fbd20f09f918bf09f8fbf, got 5 bytes 3f3f203f3f
+FAIL A command emoji_skin: sent 17 bytes f09f918df09f8fbd20f09f918bf09f8fbf, got 5 bytes 3f3f203f3f
+FAIL A label emoji_skin: sent 17 bytes f09f918df09f8fbd20f09f918bf09f8fbf, got 5 bytes 3f3f203f3f
+FAIL A env emoji_flag: sent 17 bytes f09f87aaf09f87b820f09f87aff09f87b5, got 5 bytes 3f3f203f3f
+FAIL A command emoji_flag: sent 17 bytes f09f87aaf09f87b820f09f87aff09f87b5, got 5 bytes 3f3f203f3f
+FAIL A label emoji_flag: sent 17 bytes f09f87aaf09f87b820f09f87aff09f87b5, got 5 bytes 3f3f203f3f
+FAIL A env emoji_keycap: sent 15 bytes 31efb88fe283a32023efb88fe283a3, got 7 bytes 313f3f20233f3f
+FAIL A command emoji_keycap: sent 15 bytes 31efb88fe283a32023efb88fe283a3, got 7 bytes 313f3f20233f3f
+FAIL A label emoji_keycap: sent 15 bytes 31efb88fe283a32023efb88fe283a3, got 7 bytes 313f3f20233f3f
+FAIL A env nfc_e: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 102: invalid continuation byte
+FAIL A command nfc_e: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 91: invalid continuation byte
+FAIL A label nfc_e: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 230: invalid continuation byte
+FAIL A env nfd_e: sent 6 bytes 63616665cc81, got 5 bytes 636166653f
+FAIL A command nfd_e: sent 6 bytes 63616665cc81, got 5 bytes 636166653f
+FAIL A label nfd_e: sent 6 bytes 63616665cc81, got 5 bytes 636166653f
+FAIL A env nfc_hangul: sent 6 bytes ed959ceab880, got 2 bytes 3f3f
+FAIL A command nfc_hangul: sent 6 bytes ed959ceab880, got 2 bytes 3f3f
+FAIL A label nfc_hangul: sent 6 bytes ed959ceab880, got 2 bytes 3f3f
+FAIL A env nfd_hangul: sent 18 bytes e18492e185a1e186abe18480e185b3e186af, got 6 bytes 3f3f3f3f3f3f
+FAIL A command nfd_hangul: sent 18 bytes e18492e185a1e186abe18480e185b3e186af, got 6 bytes 3f3f3f3f3f3f
+FAIL A label nfd_hangul: sent 18 bytes e18492e185a1e186abe18480e185b3e186af, got 6 bytes 3f3f3f3f3f3f
+FAIL A env angstrom_forms: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc5 in position 99: invalid continuation byte
+FAIL A command angstrom_forms: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc5 in position 88: invalid continuation byte
+FAIL A label angstrom_forms: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc5 in position 227: invalid continuation byte
+FAIL A env combining_stack: sent 19 bytes 61cc80cc81cc82cc83cc84205acd91cd9bcd86, got 11 bytes 613f3f3f3f3f205a3f3f3f
+FAIL A command combining_stack: sent 19 bytes 61cc80cc81cc82cc83cc84205acd91cd9bcd86, got 11 bytes 613f3f3f3f3f205a3f3f3f
+FAIL A label combining_stack: sent 19 bytes 61cc80cc81cc82cc83cc84205acd91cd9bcd86, got 11 bytes 613f3f3f3f3f205a3f3f3f
+ok   A env dquote: 18 bytes, sha256 dc6b3a092902f8aa
+ok   A command dquote: 18 bytes, sha256 dc6b3a092902f8aa
+ok   A label dquote: 18 bytes, sha256 dc6b3a092902f8aa
+ok   A env squote: 16 bytes, sha256 d501d598a37c3e89
+ok   A command squote: 16 bytes, sha256 d501d598a37c3e89
+ok   A label squote: 16 bytes, sha256 d501d598a37c3e89
+ok   A env mixed_quotes: 12 bytes, sha256 f3e4cc4dc60f1501
+ok   A command mixed_quotes: 12 bytes, sha256 f3e4cc4dc60f1501
+ok   A label mixed_quotes: 12 bytes, sha256 f3e4cc4dc60f1501
+FAIL A env curly_quotes: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xab in position 122: invalid start byte
+FAIL A command curly_quotes: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xab in position 111: invalid start byte
+FAIL A label curly_quotes: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xab in position 250: invalid start byte
+ok   A env equals_inner: 5 bytes, sha256 7986b7a514f6eafc
+ok   A command equals_inner: 5 bytes, sha256 7986b7a514f6eafc
+ok   A label equals_inner: 5 bytes, sha256 7986b7a514f6eafc
+ok   A env equals_only: 1 bytes, sha256 380918b946a52664
+ok   A command equals_only: 1 bytes, sha256 380918b946a52664
+ok   A label equals_only: 1 bytes, sha256 380918b946a52664
+ok   A env equals_edges: 5 bytes, sha256 fc7a35f94f1c9028
+ok   A command equals_edges: 5 bytes, sha256 fc7a35f94f1c9028
+ok   A label equals_edges: 5 bytes, sha256 fc7a35f94f1c9028
+ok   A env dollar: 34 bytes, sha256 df399c45c2ee4367
+ok   A command dollar: 34 bytes, sha256 df399c45c2ee4367
+ok   A label dollar: 34 bytes, sha256 df399c45c2ee4367
+ok   A env backslash_one: 1 bytes, sha256 a9253dc8529dd214
+ok   A command backslash_one: 1 bytes, sha256 a9253dc8529dd214
+ok   A label backslash_one: 1 bytes, sha256 a9253dc8529dd214
+ok   A env backslash_text: 29 bytes, sha256 9de7b83caed776cf
+ok   A command backslash_text: 29 bytes, sha256 9de7b83caed776cf
+ok   A label backslash_text: 29 bytes, sha256 9de7b83caed776cf
+ok   A env tab: 7 bytes, sha256 1e9f1a54b275f58e
+ok   A command tab: 7 bytes, sha256 1e9f1a54b275f58e
+ok   A env newline: 14 bytes, sha256 c0c9475d11ed0f8b
+ok   A command newline: 14 bytes, sha256 c0c9475d11ed0f8b
+FAIL A env line_para_sep: sent 9 bytes 61e280a862e280a963, got 5 bytes 613f623f63
+FAIL A command line_para_sep: sent 9 bytes 61e280a862e280a963, got 5 bytes 613f623f63
+FAIL A label line_para_sep: sent 9 bytes 61e280a862e280a963, got 5 bytes 613f623f63
+FAIL A env nel_c1: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0x85 in position 100: invalid start byte
+FAIL A command nel_c1: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0x85 in position 89: invalid start byte
+ok   A env del: 3 bytes, sha256 3fbef93fbddc4637
+ok   A command del: 3 bytes, sha256 3fbef93fbddc4637
+ok   A env c0_controls: 18 bytes, sha256 5fe5befb46701fe6
+ok   A command c0_controls: 18 bytes, sha256 5fe5befb46701fe6
+ok   A env edge_spaces: 24 bytes, sha256 2ef763ca2f4f2881
+ok   A command edge_spaces: 24 bytes, sha256 2ef763ca2f4f2881
+ok   A label edge_spaces: 24 bytes, sha256 2ef763ca2f4f2881
+ok   A env one_space: 1 bytes, sha256 36a9e7f1c95b82ff
+ok   A command one_space: 1 bytes, sha256 36a9e7f1c95b82ff
+ok   A label one_space: 1 bytes, sha256 36a9e7f1c95b82ff
+ok   A env empty: 0 bytes, sha256 e3b0c44298fc1c14
+ok   A command empty: 0 bytes, sha256 e3b0c44298fc1c14
+ok   A label empty: 0 bytes, sha256 e3b0c44298fc1c14
+FAIL A env invisible: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xa0 in position 110: invalid start byte
+FAIL A command invisible: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xa0 in position 99: invalid start byte
+FAIL A label invisible: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xa0 in position 238: invalid start byte
+FAIL A env supplementary: sent 16 bytes f0908080f09d958ff09f9880f48fbfbf, got 4 bytes 3f3f3f3f
+FAIL A command supplementary: sent 16 bytes f0908080f09d958ff09f9880f48fbfbf, got 4 bytes 3f3f3f3f
+FAIL A label supplementary: sent 16 bytes f0908080f09d958ff09f9880f48fbfbf, got 4 bytes 3f3f3f3f
+FAIL A env noncharacters: sent 9 bytes efbfbdefbfbeefbfbf, got 3 bytes 3f3f3f
+FAIL A command noncharacters: sent 9 bytes efbfbdefbfbeefbfbf, got 3 bytes 3f3f3f
+FAIL A label noncharacters: sent 9 bytes efbfbdefbfbeefbfbf, got 3 bytes 3f3f3f
+ok   A env json_text: 47 bytes, sha256 e9fc473ac314decf
+ok   A command json_text: 47 bytes, sha256 e9fc473ac314decf
+ok   A label json_text: 47 bytes, sha256 e9fc473ac314decf
+ok   A env shell_html: 47 bytes, sha256 29c0aa09a99f2112
+ok   A command shell_html: 47 bytes, sha256 29c0aa09a99f2112
+ok   A label shell_html: 47 bytes, sha256 29c0aa09a99f2112
+FAIL A env everything: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 102: invalid continuation byte
+FAIL A command everything: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 91: invalid continuation byte
+FAIL A label everything: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 230: invalid continuation byte
+== B: all values at once ==
+FAIL B App: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 118: invalid continuation byte
+FAIL B Job: logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 118: invalid continuation byte
+== C: the four sizes ==
+FAIL C 131071 sent: entry 131071 bytes (value 131066 bytes, 81917 characters): logged body not decodable: 'utf-8' codec can't decode byte 0xe9 in position 107: invalid continuation byte
+FAIL C 131072 sent: entry 131072 bytes (value 131067 bytes, 81918 characters): logged body not decodable: 'utf-8' codec can't decode byte 0xe9 in position 107: invalid continuation byte
+FAIL C 131073 sent: entry 131073 bytes (value 131068 bytes, 81919 characters): logged body not decodable: 'utf-8' codec can't decode byte 0xe9 in position 107: invalid continuation byte
+FAIL C 1048576 sent: entry 1048576 bytes (value 1048571 bytes, 655358 characters): logged body not decodable: 'utf-8' codec can't decode byte 0xe9 in position 107: invalid continuation byte
+== D: NUL ==
+ok   D env middle: ValidationError at construction, path 'env["A"]', requests 0
+ok   D env only: ValidationError at construction, path 'env["A"]', requests 0
+ok   D env end: ValidationError at construction, path 'env["A"]', requests 0
+ok   D command item: ValidationError at construction, path 'command[1]', requests 0
+ok   D command first item: ValidationError at construction, path 'command[0]', requests 0
+ok   D label value: ValidationError at construction, path 'labels["k"]', requests 0
+ok   D job env: ValidationError at construction, path 'env["A"]', requests 0
+ok   D job command item: ValidationError at construction, path 'command[1]', requests 0
+== E: label values the API refuses ==
+ok   E tab: ValidationError at construction, path 'labels["edge"]', requests 0
+ok   E newline: ValidationError at construction, path 'labels["edge"]', requests 0
+ok   E NEL U+0085: ValidationError at construction, path 'labels["edge"]', requests 0
+ok   E DEL: ValidationError at construction, path 'labels["edge"]', requests 0
+ok   E ESC: ValidationError at construction, path 'labels["edge"]', requests 0
+ok   E 256 characters: ValidationError at construction, path 'labels["edge"]', requests 0
+FAIL E label of 255 characters (accepted): logged body not decodable: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 228: invalid continuation byte
+endpoint: 138 requests logged, 137 POST /v3/deploy, failed connections 0
+summary: A 53 ok 77 failed, B 0 ok 2 failed, C 0 ok 4 failed, D 8 ok 0 failed, E 6 ok 1 failed; 0.2 s
+FAIL: 84 rows
+exit code 1

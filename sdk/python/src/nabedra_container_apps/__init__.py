@@ -147,6 +147,7 @@ __all__ += [
 ]
 
 from ._apps import AppCollection  # noqa: E402
+from ._common import LogStream  # noqa: E402
 from ._certificates import CertificateCollection  # noqa: E402
 from ._jobs import JobCollection, JobRunCollection  # noqa: E402
 from ._deployment import Deployment, Preview  # noqa: E402
@@ -162,6 +163,7 @@ from ._webhooks import WebhookCollection  # noqa: E402
 __all__ += [
     "Deployment",
     "Preview",
+    "LogStream",
     # collections (obtained from Cluster, named for type annotations)
     "AppCollection",
     "MachineCollection",

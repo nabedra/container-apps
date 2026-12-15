@@ -1,0 +1,55 @@
+fault	call	timeout	class	elapsed_s	attempts	attempt_starts_s	requests_seen	problems
+silent-listener	status	120s	TransportError	300.00	3	[0.01, 120.6, 241.74]	0	
+silent-listener	apps.list	120s	TransportError	300.00	3	[0.0, 120.52, 241.67]	0	
+silent-listener	apps.deploy	120s	TransportError	300.00	3	[0.0, 120.57, 241.61]	0	
+silent-listener	crons.runs.trigger	120s	TransportError	300.00	3	[0.0, 120.58, 241.74]	0	
+stalled-handshake	status	120s	TransportError	300.00	3	[0.0, 120.57, 241.76]	0	
+stalled-handshake	apps.list	120s	TransportError	300.00	3	[0.0, 120.55, 241.64]	0	
+stalled-handshake	apps.deploy	120s	TransportError	300.00	3	[0.0, 120.58, 241.69]	0	
+stalled-handshake	crons.runs.trigger	120s	TransportError	300.00	3	[0.0, 120.57, 241.75]	0	
+headers-then-silence	status	120s	TransportError	300.00	3	[0.0, 120.56, 241.75]	3	
+headers-then-silence	apps.list	120s	TransportError	300.00	3	[0.0, 120.65, 241.73]	3	
+headers-then-silence	apps.deploy	120s	TransportError	300.00	3	[0.0, 120.65, 241.74]	3	
+headers-then-silence	crons.runs.trigger	120s	UnknownOutcomeError	300.00	3	[0.0, 120.56, 241.69]	3	
+body-1-byte-per-5s	status	120s	TransportError	300.00	3	[0.0, 120.61, 241.66]	3	
+body-1-byte-per-5s	apps.list	120s	TransportError	300.00	3	[0.0, 120.61, 241.79]	3	
+body-1-byte-per-5s	apps.deploy	120s	TransportError	300.00	3	[0.0, 120.65, 241.71]	3	
+body-1-byte-per-5s	crons.runs.trigger	120s	UnknownOutcomeError	300.00	3	[0.0, 120.63, 241.73]	3	
+half-body-then-silence	status	120s	TransportError	300.00	3	[0.0, 120.59, 241.76]	3	
+half-body-then-silence	apps.list	120s	TransportError	300.00	3	[0.0, 120.61, 241.63]	3	
+half-body-then-silence	apps.deploy	120s	TransportError	300.00	3	[0.0, 120.58, 241.68]	3	
+half-body-then-silence	crons.runs.trigger	120s	UnknownOutcomeError	300.00	3	[0.0, 120.56, 241.73]	3	
+blackhole	status	120s	TransportError	300.00	3	[0.0, 120.51, 241.64]	0	
+blackhole	apps.list	120s	TransportError	300.00	3	[0.0, 120.57, 241.76]	0	
+blackhole	apps.deploy	120s	TransportError	300.00	3	[0.0, 120.5, 241.69]	0	
+blackhole	crons.runs.trigger	120s	TransportError	300.00	3	[0.0, 120.57, 241.75]	0	
+silent-listener	status	default	TransportError	150.00	5	[0.0, 30.58, 61.69, 94.02, 128.47]	0	
+stalled-handshake	status	default	TransportError	150.00	5	[0.0, 30.52, 61.59, 93.94, 128.16]	0	
+headers-then-silence	status	default	TransportError	150.00	5	[0.0, 30.57, 61.61, 93.7, 127.82]	5	
+body-1-byte-per-5s	status	default	TransportError	150.00	5	[0.0, 30.62, 61.72, 93.77, 127.97]	5	
+half-body-then-silence	status	default	TransportError	150.00	5	[0.0, 30.59, 61.78, 93.9, 128.27]	5	
+blackhole	status	default	TransportError	150.00	5	[0.0, 30.58, 61.59, 93.88, 128.02]	0	
+silent-listener	status	5s	TransportError	23.82	4	[0.0, 5.57, 11.73, 18.82]	0	
+silent-listener	apps.list	5s	TransportError	23.76	4	[0.0, 5.57, 11.67, 18.76]	0	
+silent-listener	apps.deploy	5s	TransportError	23.95	4	[0.0, 5.52, 11.56, 18.95]	0	
+silent-listener	crons.runs.trigger	5s	TransportError	23.73	4	[0.0, 5.52, 11.7, 18.73]	0	
+stalled-handshake	status	5s	TransportError	23.83	4	[0.0, 5.6, 11.74, 18.83]	0	
+stalled-handshake	apps.list	5s	TransportError	24.11	4	[0.0, 5.6, 11.76, 19.11]	0	
+stalled-handshake	apps.deploy	5s	TransportError	23.91	4	[0.0, 5.6, 11.76, 18.91]	0	
+stalled-handshake	crons.runs.trigger	5s	TransportError	23.80	4	[0.0, 5.56, 11.74, 18.8]	0	
+headers-then-silence	status	5s	TransportError	23.97	4	[0.0, 5.57, 11.66, 18.97]	4	
+headers-then-silence	apps.list	5s	TransportError	24.04	4	[0.0, 5.62, 11.69, 19.04]	4	
+headers-then-silence	apps.deploy	5s	TransportError	23.81	4	[0.0, 5.61, 11.7, 18.81]	4	
+headers-then-silence	crons.runs.trigger	5s	UnknownOutcomeError	23.93	4	[0.0, 5.58, 11.7, 18.93]	4	
+body-1-byte-per-5s	status	5s	TransportError	23.79	4	[0.0, 5.61, 11.63, 18.79]	4	
+body-1-byte-per-5s	apps.list	5s	TransportError	23.75	4	[0.0, 5.56, 11.75, 18.75]	4	
+body-1-byte-per-5s	apps.deploy	5s	TransportError	23.76	4	[0.0, 5.57, 11.63, 18.76]	4	
+body-1-byte-per-5s	crons.runs.trigger	5s	UnknownOutcomeError	23.70	4	[0.0, 5.63, 11.66, 18.7]	4	
+half-body-then-silence	status	5s	TransportError	23.75	4	[0.0, 5.57, 11.75, 18.75]	4	
+half-body-then-silence	apps.list	5s	TransportError	23.75	4	[0.0, 5.56, 11.68, 18.75]	4	
+half-body-then-silence	apps.deploy	5s	TransportError	24.00	4	[0.0, 5.57, 11.64, 19.0]	4	
+half-body-then-silence	crons.runs.trigger	5s	UnknownOutcomeError	23.95	4	[0.0, 5.57, 11.73, 18.95]	4	
+blackhole	status	5s	TransportError	23.84	4	[0.0, 5.51, 11.71, 18.84]	0	
+blackhole	apps.list	5s	TransportError	24.14	4	[0.0, 5.6, 11.74, 19.14]	0	
+blackhole	apps.deploy	5s	TransportError	23.95	4	[0.0, 5.53, 11.7, 18.95]	0	
+blackhole	crons.runs.trigger	5s	TransportError	23.62	4	[0.0, 5.52, 11.6, 18.62]	0	

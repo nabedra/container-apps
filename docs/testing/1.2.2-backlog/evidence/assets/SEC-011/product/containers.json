@@ -1,0 +1,754 @@
+[
+ {
+  "machine": "m1",
+  "id": "b207aad4d12f",
+  "name": "nca-crash-main-0-g1",
+  "image": "172.31.241.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+  "nca": true,
+  "kind": "app",
+  "state": "exited",
+  "labels": [
+   "nca.alloc",
+   "nca.allocated_at",
+   "nca.generation",
+   "nca.lifecycle",
+   "nca.op"
+  ],
+  "app": "crash",
+  "privileged": false,
+  "network_mode": "nca",
+  "networks": [
+   "nca"
+  ],
+  "pid_mode": "",
+  "ipc_mode": "private",
+  "uts_mode": "",
+  "cap_add": null,
+  "cap_drop": null,
+  "devices": null,
+  "device_requests": null,
+  "security_opt": null,
+  "volumes_from": null,
+  "binds": [],
+  "mount_sources": [],
+  "mounts": [],
+  "own_namespace": {},
+  "env_names": [
+   "NCA_SLOT",
+   "PATH"
+  ]
+ },
+ {
+  "machine": "m1",
+  "id": "9d2373e40b39",
+  "name": "nca-_crons-vresp.hr-46bdcf89a38c9909-1-g1",
+  "image": "172.31.241.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+  "nca": true,
+  "kind": "run",
+  "state": "running",
+  "labels": [
+   "nca.alloc",
+   "nca.allocated_at",
+   "nca.generation",
+   "nca.lifecycle",
+   "nca.op"
+  ],
+  "app": "_crons",
+  "privileged": false,
+  "network_mode": "nca",
+  "networks": [
+   "nca"
+  ],
+  "pid_mode": "",
+  "ipc_mode": "private",
+  "uts_mode": "",
+  "cap_add": null,
+  "cap_drop": null,
+  "devices": null,
+  "device_requests": null,
+  "security_opt": null,
+  "volumes_from": null,
+  "binds": [],
+  "mount_sources": [],
+  "mounts": [],
+  "own_namespace": {
+   "pid": true,
+   "ipc": true,
+   "uts": true,
+   "net": true,
+   "mnt": true
+  },
+  "env_names": [
+   "NCA_API_KEY",
+   "NCA_ATTEMPT_TIMEOUT_MS",
+   "NCA_ENDPOINT",
+   "NCA_EVENT",
+   "PATH"
+  ]
+ },
+ {
+  "machine": "m1",
+  "id": "37226d7194f9",
+  "name": "nca-web1-main-0-g1",
+  "image": "172.31.241.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+  "nca": true,
+  "kind": "app",
+  "state": "running",
+  "labels": [
+   "nca.alloc",
+   "nca.allocated_at",
+   "nca.generation",
+   "nca.lifecycle",
+   "nca.op"
+  ],
+  "app": "web1",
+  "privileged": false,
+  "network_mode": "nca",
+  "networks": [
+   "nca"
+  ],
+  "pid_mode": "",
+  "ipc_mode": "private",
+  "uts_mode": "",
+  "cap_add": null,
+  "cap_drop": null,
+  "devices": null,
+  "device_requests": null,
+  "security_opt": null,
+  "volumes_from": null,
+  "binds": [],
+  "mount_sources": [],
+  "mounts": [],
+  "own_namespace": {
+   "pid": true,
+   "ipc": true,
+   "uts": true,
+   "net": true,
+   "mnt": true
+  },
+  "env_names": [
+   "NCA_SLOT",
+   "PATH"
+  ]
+ },
+ {
+  "machine": "m1",
+  "id": "bd9bfc5b291b",
+  "name": "nca-vloc-main-0-g1",
+  "image": "172.31.241.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+  "nca": true,
+  "kind": "app",
+  "state": "running",
+  "labels": [
+   "nca.alloc",
+   "nca.allocated_at",
+   "nca.generation",
+   "nca.lifecycle",
+   "nca.op",
+   "nca.volume_refs"
+  ],
+  "app": "vloc",
+  "privileged": false,
+  "network_mode": "nca",
+  "networks": [
+   "nca"
+  ],
+  "pid_mode": "",
+  "ipc_mode": "private",
+  "uts_mode": "",
+  "cap_add": null,
+  "cap_drop": null,
+  "devices": null,
+  "device_requests": null,
+  "security_opt": null,
+  "volumes_from": null,
+  "binds": [
+   "/var/lib/nca/volumes/vloc/data/main/0.v-1d909ca771b6a711:/data"
+  ],
+  "mount_sources": [
+   "/var/lib/nca/volumes/vloc/data/main/0.v-1d909ca771b6a711"
+  ],
+  "mounts": [
+   {
+    "type": "bind",
+    "source": "/var/lib/nca/volumes/vloc/data/main/0.v-1d909ca771b6a711",
+    "dest": "/data",
+    "rw": true
+   }
+  ],
+  "own_namespace": {
+   "pid": true,
+   "ipc": true,
+   "uts": true,
+   "net": true,
+   "mnt": true
+  },
+  "env_names": [
+   "NCA_SLOT",
+   "PATH"
+  ]
+ },
+ {
+  "machine": "m1",
+  "id": "28cb92551625",
+  "name": "nca-files-main-0-g1",
+  "image": "172.31.241.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+  "nca": true,
+  "kind": "app",
+  "state": "running",
+  "labels": [
+   "nca.alloc",
+   "nca.allocated_at",
+   "nca.files",
+   "nca.generation",
+   "nca.lifecycle",
+   "nca.op"
+  ],
+  "app": "files",
+  "privileged": false,
+  "network_mode": "nca",
+  "networks": [
+   "nca"
+  ],
+  "pid_mode": "",
+  "ipc_mode": "private",
+  "uts_mode": "",
+  "cap_add": null,
+  "cap_drop": null,
+  "devices": null,
+  "device_requests": null,
+  "security_opt": null,
+  "volumes_from": null,
+  "binds": [],
+  "mount_sources": [
+   "/dev/shm/nca-workload-files/5a7372213737436d97c9380a90c4ceda/0",
+   "/dev/shm/nca-workload-files/5a7372213737436d97c9380a90c4ceda/1"
+  ],
+  "mounts": [
+   {
+    "type": "bind",
+    "source": "/dev/shm/nca-workload-files/5a7372213737436d97c9380a90c4ceda/0",
+    "dest": "/etc/sec011/conf.txt",
+    "rw": false
+   },
+   {
+    "type": "bind",
+    "source": "/dev/shm/nca-workload-files/5a7372213737436d97c9380a90c4ceda/1",
+    "dest": "/etc/sec011/second.txt",
+    "rw": false
+   }
+  ],
+  "own_namespace": {
+   "pid": true,
+   "ipc": true,
+   "uts": true,
+   "net": true,
+   "mnt": true
+  },
+  "env_names": [
+   "NCA_SLOT",
+   "PATH"
+  ]
+ },
+ {
+  "machine": "m1",
+  "id": "515a7bc1d4d6",
+  "name": "nca-veph-main-0-g1",
+  "image": "172.31.241.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+  "nca": true,
+  "kind": "app",
+  "state": "running",
+  "labels": [
+   "nca.alloc",
+   "nca.allocated_at",
+   "nca.generation",
+   "nca.lifecycle",
+   "nca.op"
+  ],
+  "app": "veph",
+  "privileged": false,
+  "network_mode": "nca",
+  "networks": [
+   "nca"
+  ],
+  "pid_mode": "",
+  "ipc_mode": "private",
+  "uts_mode": "",
+  "cap_add": null,
+  "cap_drop": null,
+  "devices": null,
+  "device_requests": null,
+  "security_opt": null,
+  "volumes_from": null,
+  "binds": [
+   "/var/lib/nca/volumes/_ephemeral/veph/main-0.1.48/scratch:/scratch"
+  ],
+  "mount_sources": [
+   "/var/lib/nca/volumes/_ephemeral/veph/main-0.1.48/scratch"
+  ],
+  "mounts": [
+   {
+    "type": "bind",
+    "source": "/var/lib/nca/volumes/_ephemeral/veph/main-0.1.48/scratch",
+    "dest": "/scratch",
+    "rw": true
+   }
+  ],
+  "own_namespace": {
+   "pid": true,
+   "ipc": true,
+   "uts": true,
+   "net": true,
+   "mnt": true
+  },
+  "env_names": [
+   "NCA_SLOT",
+   "PATH"
+  ]
+ },
+ {
+  "machine": "m1",
+  "id": "4bd56c1f3728",
+  "name": "nca-caddy",
+  "image": "caddy:2.10.2",
+  "nca": true,
+  "kind": "proxy",
+  "state": "running",
+  "labels": [
+   "nca.op",
+   "nca.proxy.image",
+   "org.opencontainers.image.description",
+   "org.opencontainers.image.documentation",
+   "org.opencontainers.image.licenses",
+   "org.opencontainers.image.source",
+   "org.opencontainers.image.title",
+   "org.opencontainers.image.url",
+   "org.opencontainers.image.vendor",
+   "org.opencontainers.image.version"
+  ],
+  "app": null,
+  "privileged": false,
+  "network_mode": "host",
+  "networks": [
+   "host"
+  ],
+  "pid_mode": "",
+  "ipc_mode": "private",
+  "uts_mode": "",
+  "cap_add": null,
+  "cap_drop": null,
+  "devices": null,
+  "device_requests": null,
+  "security_opt": null,
+  "volumes_from": null,
+  "binds": [
+   "/var/lib/nca/caddy/data:/data",
+   "/var/lib/nca/caddy/config:/config",
+   "/var/lib/nca/caddy/certs:/certs:ro"
+  ],
+  "mount_sources": [
+   "/var/lib/nca/caddy/certs",
+   "/var/lib/nca/caddy/config",
+   "/var/lib/nca/caddy/data"
+  ],
+  "mounts": [
+   {
+    "type": "bind",
+    "source": "/var/lib/nca/caddy/data",
+    "dest": "/data",
+    "rw": true
+   },
+   {
+    "type": "bind",
+    "source": "/var/lib/nca/caddy/config",
+    "dest": "/config",
+    "rw": true
+   },
+   {
+    "type": "bind",
+    "source": "/var/lib/nca/caddy/certs",
+    "dest": "/certs",
+    "rw": false
+   }
+  ],
+  "own_namespace": {
+   "pid": true,
+   "ipc": true,
+   "uts": true,
+   "net": false,
+   "mnt": true
+  },
+  "env_names": [
+   "CADDY_VERSION",
+   "PATH",
+   "XDG_CONFIG_HOME",
+   "XDG_DATA_HOME"
+  ]
+ },
+ {
+  "machine": "m1",
+  "id": "a2b5ef45e1f0",
+  "name": "nca-caddy-dns",
+  "image": "coredns/coredns:1.13.1",
+  "nca": true,
+  "kind": "proxy",
+  "state": "running",
+  "labels": [
+   "nca.op",
+   "nca.proxy.image"
+  ],
+  "app": null,
+  "privileged": false,
+  "network_mode": "host",
+  "networks": [
+   "host"
+  ],
+  "pid_mode": "",
+  "ipc_mode": "private",
+  "uts_mode": "",
+  "cap_add": null,
+  "cap_drop": null,
+  "devices": null,
+  "device_requests": null,
+  "security_opt": null,
+  "volumes_from": null,
+  "binds": [
+   "/var/lib/nca/caddy/upstreams:/etc/nca-upstreams:ro"
+  ],
+  "mount_sources": [
+   "/var/lib/nca/caddy/upstreams"
+  ],
+  "mounts": [
+   {
+    "type": "bind",
+    "source": "/var/lib/nca/caddy/upstreams",
+    "dest": "/etc/nca-upstreams",
+    "rw": false
+   }
+  ],
+  "own_namespace": {
+   "pid": true,
+   "ipc": true,
+   "uts": true,
+   "net": false,
+   "mnt": true
+  },
+  "env_names": [
+   "PATH",
+   "SSL_CERT_FILE"
+  ]
+ },
+ {
+  "machine": "m2",
+  "id": "c752500a9769",
+  "name": "nca-web2-main-0-g2",
+  "image": "172.31.241.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+  "nca": true,
+  "kind": "app",
+  "state": "running",
+  "labels": [
+   "nca.alloc",
+   "nca.allocated_at",
+   "nca.generation",
+   "nca.lifecycle",
+   "nca.op"
+  ],
+  "app": "web2",
+  "privileged": false,
+  "network_mode": "nca",
+  "networks": [
+   "nca"
+  ],
+  "pid_mode": "",
+  "ipc_mode": "private",
+  "uts_mode": "",
+  "cap_add": null,
+  "cap_drop": null,
+  "devices": null,
+  "device_requests": null,
+  "security_opt": null,
+  "volumes_from": null,
+  "binds": [],
+  "mount_sources": [],
+  "mounts": [],
+  "own_namespace": {
+   "pid": true,
+   "ipc": true,
+   "uts": true,
+   "net": true,
+   "mnt": true
+  },
+  "env_names": [
+   "BUMP",
+   "NCA_SLOT",
+   "PATH"
+  ]
+ },
+ {
+  "machine": "m2",
+  "id": "dbf3598cbc77",
+  "name": "nca-web1-main-1-g1",
+  "image": "172.31.241.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+  "nca": true,
+  "kind": "app",
+  "state": "running",
+  "labels": [
+   "nca.alloc",
+   "nca.allocated_at",
+   "nca.generation",
+   "nca.lifecycle",
+   "nca.op"
+  ],
+  "app": "web1",
+  "privileged": false,
+  "network_mode": "nca",
+  "networks": [
+   "nca"
+  ],
+  "pid_mode": "",
+  "ipc_mode": "private",
+  "uts_mode": "",
+  "cap_add": null,
+  "cap_drop": null,
+  "devices": null,
+  "device_requests": null,
+  "security_opt": null,
+  "volumes_from": null,
+  "binds": [],
+  "mount_sources": [],
+  "mounts": [],
+  "own_namespace": {
+   "pid": true,
+   "ipc": true,
+   "uts": true,
+   "net": true,
+   "mnt": true
+  },
+  "env_names": [
+   "NCA_SLOT",
+   "PATH"
+  ]
+ },
+ {
+  "machine": "m2",
+  "id": "e947e5ec6015",
+  "name": "nca-caddy",
+  "image": "caddy:2.10.2",
+  "nca": true,
+  "kind": "proxy",
+  "state": "running",
+  "labels": [
+   "nca.op",
+   "nca.proxy.image",
+   "org.opencontainers.image.description",
+   "org.opencontainers.image.documentation",
+   "org.opencontainers.image.licenses",
+   "org.opencontainers.image.source",
+   "org.opencontainers.image.title",
+   "org.opencontainers.image.url",
+   "org.opencontainers.image.vendor",
+   "org.opencontainers.image.version"
+  ],
+  "app": null,
+  "privileged": false,
+  "network_mode": "host",
+  "networks": [
+   "host"
+  ],
+  "pid_mode": "",
+  "ipc_mode": "private",
+  "uts_mode": "",
+  "cap_add": null,
+  "cap_drop": null,
+  "devices": null,
+  "device_requests": null,
+  "security_opt": null,
+  "volumes_from": null,
+  "binds": [
+   "/var/lib/nca/caddy/data:/data",
+   "/var/lib/nca/caddy/config:/config",
+   "/var/lib/nca/caddy/certs:/certs:ro"
+  ],
+  "mount_sources": [
+   "/var/lib/nca/caddy/certs",
+   "/var/lib/nca/caddy/config",
+   "/var/lib/nca/caddy/data"
+  ],
+  "mounts": [
+   {
+    "type": "bind",
+    "source": "/var/lib/nca/caddy/data",
+    "dest": "/data",
+    "rw": true
+   },
+   {
+    "type": "bind",
+    "source": "/var/lib/nca/caddy/config",
+    "dest": "/config",
+    "rw": true
+   },
+   {
+    "type": "bind",
+    "source": "/var/lib/nca/caddy/certs",
+    "dest": "/certs",
+    "rw": false
+   }
+  ],
+  "own_namespace": {
+   "pid": true,
+   "ipc": true,
+   "uts": true,
+   "net": false,
+   "mnt": true
+  },
+  "env_names": [
+   "CADDY_VERSION",
+   "PATH",
+   "XDG_CONFIG_HOME",
+   "XDG_DATA_HOME"
+  ]
+ },
+ {
+  "machine": "m2",
+  "id": "fcd3f5bf08fb",
+  "name": "nca-caddy-dns",
+  "image": "coredns/coredns:1.13.1",
+  "nca": true,
+  "kind": "proxy",
+  "state": "running",
+  "labels": [
+   "nca.op",
+   "nca.proxy.image"
+  ],
+  "app": null,
+  "privileged": false,
+  "network_mode": "host",
+  "networks": [
+   "host"
+  ],
+  "pid_mode": "",
+  "ipc_mode": "private",
+  "uts_mode": "",
+  "cap_add": null,
+  "cap_drop": null,
+  "devices": null,
+  "device_requests": null,
+  "security_opt": null,
+  "volumes_from": null,
+  "binds": [
+   "/var/lib/nca/caddy/upstreams:/etc/nca-upstreams:ro"
+  ],
+  "mount_sources": [
+   "/var/lib/nca/caddy/upstreams"
+  ],
+  "mounts": [
+   {
+    "type": "bind",
+    "source": "/var/lib/nca/caddy/upstreams",
+    "dest": "/etc/nca-upstreams",
+    "rw": false
+   }
+  ],
+  "own_namespace": {
+   "pid": true,
+   "ipc": true,
+   "uts": true,
+   "net": false,
+   "mnt": true
+  },
+  "env_names": [
+   "PATH",
+   "SSL_CERT_FILE"
+  ]
+ },
+ {
+  "machine": "m3",
+  "id": "a0ac36f58afb",
+  "name": "nca-_crons-cronjob.r-d416b763fe9a432e-1-g1",
+  "image": "172.31.241.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+  "nca": true,
+  "kind": "run",
+  "state": "running",
+  "labels": [
+   "nca.alloc",
+   "nca.allocated_at",
+   "nca.generation",
+   "nca.lifecycle",
+   "nca.op"
+  ],
+  "app": "_crons",
+  "privileged": false,
+  "network_mode": "nca",
+  "networks": [
+   "nca"
+  ],
+  "pid_mode": "",
+  "ipc_mode": "private",
+  "uts_mode": "",
+  "cap_add": null,
+  "cap_drop": null,
+  "devices": null,
+  "device_requests": null,
+  "security_opt": null,
+  "volumes_from": null,
+  "binds": [],
+  "mount_sources": [],
+  "mounts": [],
+  "own_namespace": {
+   "pid": true,
+   "ipc": true,
+   "uts": true,
+   "net": true,
+   "mnt": true
+  },
+  "env_names": [
+   "PATH"
+  ]
+ },
+ {
+  "machine": "m4",
+  "id": "3ad675864a4e",
+  "name": "nca-_crons-handler.r-c22485409e8fddd9-1-g1",
+  "image": "172.31.241.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+  "nca": true,
+  "kind": "run",
+  "state": "running",
+  "labels": [
+   "nca.alloc",
+   "nca.allocated_at",
+   "nca.generation",
+   "nca.lifecycle",
+   "nca.op"
+  ],
+  "app": "_crons",
+  "privileged": false,
+  "network_mode": "nca",
+  "networks": [
+   "nca"
+  ],
+  "pid_mode": "",
+  "ipc_mode": "private",
+  "uts_mode": "",
+  "cap_add": null,
+  "cap_drop": null,
+  "devices": null,
+  "device_requests": null,
+  "security_opt": null,
+  "volumes_from": null,
+  "binds": [],
+  "mount_sources": [],
+  "mounts": [],
+  "own_namespace": {
+   "pid": true,
+   "ipc": true,
+   "uts": true,
+   "net": true,
+   "mnt": true
+  },
+  "env_names": [
+   "NCA_ATTEMPT_TIMEOUT_MS",
+   "NCA_EVENT",
+   "PATH"
+  ]
+ }
+]

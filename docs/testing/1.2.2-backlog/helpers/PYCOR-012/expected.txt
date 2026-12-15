@@ -1,0 +1,178 @@
+# PYCOR-012: the documented public surface of the Python SDK on 1.2.2, extracted from the documents before any comparison.
+#
+# One row per line: owner | name | kind | level | signature | sources | note        (the separator is " | ")
+#   kind   method, classmethod, staticmethod, property, attribute (set on a Cluster instance), absent (must not exist),
+#          absent-param (a parameter that must not exist on the signature `name` of the owner; see `signature` for the parameter)
+#   kind classcall: a callable documented as `Class.name(...)`; a staticmethod or a classmethod is accepted.
+#   A source written `superseded:path::anchor` is a line a later document replaced; it is found like any other and listed beside the newer one.
+#   level  block    a signature block: names, order, kinds and defaults are compared. In the signature a parameter written
+#                   `name?` is named by prose only (position and default not stated): it must exist and accept a keyword.
+#          example  a call example or sentence: only the keywords written, and the number of positional arguments written
+#                   as `_`, are compared; a required parameter the example does not show is a difference
+#          name     the name alone
+#          named25  (kind absent) one of the 25 names checked absent; extra = further absent names, checked and listed too
+#   sources  `path::anchor` items separated by " ;; ". The anchor is a substring of one line of the document; the line
+#            number is found by check.py (first line holding the anchor; `#2` after the anchor takes the second), so a
+#            moved or reworded line fails the extraction instead of being trusted.
+#   Annotations (types, return types) are not part of the comparison: the record names parameter names, order, kinds and defaults.
+#
+# Basis. The 1.2.0 plan (plans/1.2.0) defines few signatures; for what it keeps it points at the 1.1.0 plan, and docs/api/v3.md
+# says "retain the previous methods under /v3" for secrets, webhooks, prices, usage, status and metrics. The 1.1.0 signature
+# blocks (plans/1.1.0) are therefore the base. An amendment is applied only where a later document states it:
+#   expected_revision becomes if_version, Cron/crons/CronRun become Job/jobs/JobRun (docs/testing/1.2.2-backlog/README.md,
+#   "How a 1.1 record is read on 1.2.2"; plans/1.2.0/cluster.md "Drop global expected_revision"), the deploy methods of the
+#   collections are gone (plans/1.2.0/cluster.md), machines.status and machines.resources are gone, secrets.rotate is gone.
+# A parameter renamed by a later document only in general terms ("Standardize id, state") is NOT applied: it shows as a difference.
+#
+# ---- Cluster -------------------------------------------------------------------------------------------------------
+Cluster | __init__ | method | block | (endpoint, *, api_key, timeout="30s") | plans/1.1.0/cluster.md::endpoint: str, ;; plans/1.2.0/cluster.md::Keep the [existing constructor] ;; sdk/python/README.md::Cluster("https://controller.example.com:7400", api_key=key) |
+Cluster | endpoint | property | name | | plans/1.1.0/cluster.md::cluster.endpoint: str |
+Cluster | apps | attribute | name | | plans/1.1.0/cluster.md::cluster.apps: AppCollection |
+Cluster | machines | attribute | name | | plans/1.1.0/cluster.md::cluster.machines: MachineCollection |
+Cluster | secrets | attribute | name | | plans/1.1.0/cluster.md::cluster.secrets: SecretCollection |
+Cluster | volumes | attribute | name | | plans/1.1.0/cluster.md::cluster.volumes: VolumeCollection |
+Cluster | tokens | attribute | name | | plans/1.1.0/cluster.md::cluster.tokens: TokenCollection |
+Cluster | usage | attribute | name | | plans/1.1.0/cluster.md::cluster.usage: UsageCollection |
+Cluster | prices | attribute | name | | plans/1.1.0/cluster.md::cluster.prices: PriceCollection |
+Cluster | webhooks | attribute | name | | plans/1.1.0/cluster.md::cluster.webhooks: WebhookCollection |
+Cluster | jobs | attribute | name | | plans/1.2.0/jobs.md::Keep `jobs.list/get/pause/resume/remove` ;; docs/testing/1.2.2-backlog/README.md::`cluster.jobs`, `nca job` | cluster.crons of the 1.1.0 plan is cluster.jobs on 1.2.2
+Cluster | certificates | attribute | name | | plans/1.2.1/README.md::| Python (`cluster.certificates`) |
+Cluster | machine_scale | attribute | name | | plans/1.2.2/README.md::cluster.machine_scale.get() -> MachineScaleStatus ;; docs/release-1.2.2.md::`cluster.machine_scale.get()` and |
+Cluster | status | method | block | () | plans/1.1.0/cluster.md::cluster.status() -> ClusterStatus |
+Cluster | resources | method | block | () | plans/1.1.0/cluster.md::cluster.resources() -> ClusterResources |
+Cluster | metrics | method | block | () | plans/1.1.0/cluster.md::cluster.metrics() -> Metrics |
+Cluster | deploy | method | block | (*resources, refresh_images=False, dry_run=False, adopt=None) | plans/1.2.0/cluster.md::1. `cluster.deploy(*resources, refresh_images=False, dry_run=False, adopt=None)` ;; plans/1.2.0/cluster.md::4. `cluster.deploy(preview)` | expected_revision dropped: plans/1.2.0/cluster.md "Drop global `expected_revision`"
+Cluster | watch | method | block | (*, events=None, cursor=None) | plans/1.1.0/cluster.md::# optional; all event types |
+Cluster | resources_from_dict | classcall | example | (_) | sdk/python/README.md::`Cluster.resources_from_dict(data)` does the same | documented by PR 151 after the first run found it undocumented
+Cluster | close | method | block | () | plans/1.1.0/cluster.md::cluster.close() -> None |
+Cluster | from_env | classmethod | block | () | plans/1.1.0/cluster.md::Cluster.from_env() -> Cluster ;; plans/1.2.0/cluster.md::`from_env()` reads exactly |
+Cluster | __enter__ | method | block | () | plans/1.1.0/cluster.md::cluster.__enter__() -> Cluster |
+Cluster | __exit__ | method | block | (exc_type, exc_value, traceback) | plans/1.1.0/cluster.md::cluster.__exit__( |
+# ---- cluster.apps --------------------------------------------------------------------------------------------------
+AppCollection | list | method | block | (*, labels=None) | plans/1.1.0/cluster/app.md::apps.list( |
+AppCollection | get | method | block | (app_id) | plans/1.1.0/cluster/app.md::apps.get(app_id: str) -> App |
+AppCollection | remove | method | block | (app_id, *, if_version=None, disconnect?) | plans/1.1.0/cluster/app.md::apps.remove( ;; plans/1.2.0/cluster.md::optional single-resource `if_version` for removal and rollback ;; plans/1.2.0/networking-and-storage.md::`cluster.apps.remove("db", disconnect=True)` | expected_revision becomes if_version; disconnect is named by prose only
+AppCollection | start | method | block | (app_id) | plans/1.1.0/cluster/app.md::apps.start(app_id: str) |
+AppCollection | stop | method | block | (app_id) | plans/1.1.0/cluster/app.md::apps.stop(app_id: str) |
+AppCollection | restart | method | block | (app_id) | plans/1.1.0/cluster/app.md::apps.restart(app_id: str) |
+AppCollection | status | method | block | (app_id) | plans/1.1.0/cluster/app.md::apps.status(app_id: str) |
+AppCollection | metrics | method | block | (app_id) | plans/1.1.0/cluster/app.md::apps.metrics(app_id: str) |
+AppCollection | pods | method | block | (app_id) | plans/1.1.0/cluster/app.md::apps.pods(app_id: str) ;; plans/1.2.0/jobs.md::`apps.pods` lists app replicas only |
+AppCollection | logs | method | block | (app_id, *, follow=False, pod_id=None, tail=None, stream="all") | plans/1.1.0/cluster/app.md::apps.logs( |
+AppCollection | history | method | block | (app_id, *, limit=None) | plans/1.1.0/cluster/app.md::apps.history( |
+AppCollection | rollback | method | block | (app_id, revision, *, if_version=None) | plans/1.1.0/cluster/app.md::apps.rollback( ;; plans/1.2.0/cluster.md::optional single-resource `if_version` for removal and rollback | expected_revision becomes if_version
+AppCollection | metrics_push | method | block | (app_id, name, value, *, pod_id=None, timestamp=None) | plans/1.1.0/cluster/app.md::apps.metrics_push( |
+AppCollection | sources | method | example | (_) | plans/1.2.0/networking-and-storage.md::via `cluster.apps.sources("db")` ;; sdk/python/README.md::`cluster.apps.sources("db")` |
+AppCollection | set_max_runtime | method | example | (_, _) | plans/1.2.0/cluster.md::cluster.apps.set_max_runtime("demo", "3h") ;; sdk/python/README.md::cluster.apps.set_max_runtime("worker", "3h") |
+# ---- cluster.machines ----------------------------------------------------------------------------------------------
+MachineCollection | list | method | block | (*, labels=None, state=None) | docs/api/v3.md::Pod and machine lifecycle use `state` ;; plans/1.2.0/cluster.md::Standardize runtime `.state` ;; plans/1.1.0/cluster/machines.md::machines.list( ;; superseded:plans/1.1.0/cluster/machines.md::status: MachineState | None = None | amended by a later document: the filter on the machine's lifecycle is `state`; the 1.1.0 line `status` is superseded (the later sources name the field, the amendment applies it to the filter)
+MachineCollection | drain_status | method | example | (_) | sdk/python/README.md::`cluster.machines.drain_status(id)` | documented by PR 151 after the first run found it undocumented
+MachineCollection | get | method | block | (machine_id) | plans/1.1.0/cluster/machines.md::machines.get(machine_id: str) -> Machine ;; plans/1.2.0/cluster.md::`machines.get(id)` returns `state` and `resources` |
+MachineCollection | metrics | method | block | (machine_id) | plans/1.1.0/cluster/machines.md::machines.metrics(machine_id: str) ;; plans/1.2.0/cluster.md::Keep live `metrics` and `pods` |
+MachineCollection | pods | method | block | (machine_id) | plans/1.1.0/cluster/machines.md::machines.pods(machine_id: str) ;; plans/1.2.0/jobs.md::`machines.pods` identifies the owner |
+MachineCollection | invite | method | block | (*, role="worker", labels=None, expires_in="15m", max_uses=1) | plans/1.1.0/cluster/machines.md::machines.invite( ;; plans/1.2.0/cluster.md::`machines.invite(role=...)` alone issues join tokens |
+MachineCollection | label | method | block | (machine_id, labels) | plans/1.1.0/cluster/machines.md::machines.label( |
+MachineCollection | drain | method | block | (machine_id, *, timeout="10m") | plans/1.1.0/cluster/machines.md::machines.drain( ;; plans/1.2.2/README.md::An infrastructure key's `machines.drain()` raises `ConflictError` |
+MachineCollection | remove | method | block | (machine_id, *, force=False) | plans/1.1.0/cluster/machines.md::machines.remove( |
+# ---- cluster.secrets -----------------------------------------------------------------------------------------------
+SecretCollection | list | method | block | () | plans/1.1.0/cluster/secrets.md::secrets.list() |
+SecretCollection | get | method | block | (name) | plans/1.1.0/cluster/secrets.md::secrets.get(name: str) |
+SecretCollection | set | method | block | (name, value) | plans/1.1.0/cluster/secrets.md::secrets.set(name: str, value: str) ;; plans/1.2.0/cluster.md::`secrets.set` is idempotent on equal values |
+SecretCollection | remove | method | block | (name) | plans/1.1.0/cluster/secrets.md::secrets.remove(name: str) |
+# ---- cluster.volumes -----------------------------------------------------------------------------------------------
+VolumeCollection | list | method | block | (*, app_id=None, state?) | plans/1.1.0/cluster/app/volumes.md::volumes.list( ;; plans/1.2.0/networking-and-storage.md::retained = cluster.volumes.list(state="retained", app_id="pg") | state is named by the 1.2.0 example only
+VolumeCollection | get | method | example | (_) | plans/1.2.0/networking-and-storage.md::`volumes.get(id)` returns one such record |
+VolumeCollection | remove | method | example | (_) | plans/1.2.0/networking-and-storage.md::`cluster.volumes.remove(volume_id)` accepts |
+VolumeCollection | done | method | example | (_, external_id, nfs, device) | plans/1.2.0/networking-and-storage.md::| `done(request_id, external_id=..., nfs=..., device=...)` ;; plans/1.2.0/networking-and-storage.md::cluster.volumes.done(event.data["request_id"], external_id="vol-123") |
+VolumeCollection | failed | method | block | (request_id, message) | plans/1.2.0/networking-and-storage.md::| `failed(request_id, message)` |
+# ---- cluster.jobs and cluster.jobs.runs ----------------------------------------------------------------------------
+JobCollection | list | method | block | () | plans/1.1.0/cluster/crons.md::crons.list() ;; plans/1.2.0/jobs.md::Keep `jobs.list/get/pause/resume/remove` | crons.list of the 1.1.0 plan
+JobCollection | get | method | example | (_) | plans/1.1.0/cluster/crons.md::crons.get( ;; plans/1.2.0/jobs.md::Keep `jobs.list/get/pause/resume/remove` |
+JobCollection | run | method | example | (_) | plans/1.2.0/jobs.md::`jobs.run(id)` creates one logical run ;; plans/1.2.0/jobs.md::cluster.jobs.run("migrate") | replaces runs.trigger of the 1.1.0 plan
+JobCollection | remove | method | example | (_, if_version) | plans/1.1.0/cluster/crons.md::crons.remove( ;; plans/1.2.0/cluster.md::optional single-resource `if_version` for removal and rollback | expected_revision becomes if_version
+JobCollection | pause | method | example | (_) | plans/1.1.0/cluster/crons.md::crons.pause( ;; plans/1.2.0/jobs.md::Keep `jobs.list/get/pause/resume/remove` |
+JobCollection | resume | method | example | (_) | plans/1.1.0/cluster/crons.md::crons.resume( ;; plans/1.2.0/jobs.md::Keep `jobs.list/get/pause/resume/remove` |
+JobCollection | runs | attribute | name | | plans/1.2.0/jobs.md::`jobs.runs.list/get/wait/logs/cancel` | cluster.crons.runs of the 1.1.0 plan
+JobRunCollection | list | method | block | (job_id=None, *, state=None, limit=None) | plans/1.1.0/cluster/crons.md::runs.list( ;; plans/1.2.0/jobs.md::List by job and optionally by state | cron_id becomes job_id (Cron to Job)
+JobRunCollection | get | method | block | (run_id) | plans/1.1.0/cluster/crons.md::runs.get(run_id: str) |
+JobRunCollection | cancel | method | block | (run_id) | plans/1.1.0/cluster/crons.md::runs.cancel(run_id: str) |
+JobRunCollection | wait | method | block | (run_id, *, timeout="5m") | plans/1.1.0/cluster/crons.md::runs.wait( ;; plans/1.2.0/jobs.md::cluster.jobs.runs.wait(run.id, timeout="20m") |
+JobRunCollection | logs | method | block | (run_id, *, follow=False, tail=None, attempt?) | plans/1.1.0/cluster/crons.md::runs.logs( ;; plans/1.2.0/jobs.md::allow `attempt=` | attempt is named by prose only
+# ---- cluster.tokens, usage, prices, webhooks -----------------------------------------------------------------------
+TokenCollection | create | method | block | (*, scope, expires_in=None, workloads?) | plans/1.2.0/cluster.md::`machines.invite(role=...)` alone issues join tokens ;; plans/1.2.0/cluster.md::`tokens.create(scope="deploy", workloads=["app/api", "job/report"])` ;; plans/1.1.0/cluster/tokens.md::tokens.create( ;; superseded:plans/1.1.0/cluster/tokens.md::max_uses: int | None = None ;; superseded:plans/1.1.0/cluster/tokens.md::join-as-worker only | amended: use limits and labels belong to machines.invite alone; max_uses and labels of the 1.1.0 block are superseded
+TokenCollection | list | method | block | () | plans/1.1.0/cluster/tokens.md::tokens.list() |
+TokenCollection | revoke | method | block | (token_id) | plans/1.1.0/cluster/tokens.md::tokens.revoke(token_id: str) |
+UsageCollection | query | method | block | (start, end, *, group_by=("app_id",), labels=None, daily=False) | plans/1.1.0/cluster/usage.md::usage.query( |
+UsageCollection | costs | method | block | (start, end, *, group_by=("app_id",), labels=None, daily=False, prices=None) | plans/1.1.0/cluster/usage.md::usage.costs( |
+PriceCollection | get | method | block | () | plans/1.1.0/cluster/usage.md::prices.get() |
+PriceCollection | remove | method | block | (*, if_version=None) | plans/1.1.0/cluster/usage.md::prices.remove(* ;; plans/1.2.0/cluster.md::optional single-resource `if_version` for removal and rollback | expected_revision becomes if_version
+WebhookCollection | list | method | block | () | plans/1.1.0/cluster/webhooks.md::webhooks.list() |
+WebhookCollection | get | method | block | (id) | docs/api/v3.md::| Webhook | Use `id`, `url` and `events` ;; plans/1.2.0/cluster.md::Standardize runtime `.state` and top-level resource `.id` ;; superseded:plans/1.1.0/cluster/webhooks.md::webhooks.get(name: str) | amended: the identifier is `id`; the 1.1.0 parameter `name` is superseded (the later sources name the declaration field, the amendment applies it to the parameter that carries it).
+WebhookCollection | remove | method | block | (id, *, if_version=None) | docs/api/v3.md::| Webhook | Use `id`, `url` and `events` ;; plans/1.2.0/cluster.md::Standardize runtime `.state` and top-level resource `.id` ;; superseded:plans/1.1.0/cluster/webhooks.md::webhooks.remove(name: str | amended: the identifier is `id`; the 1.1.0 parameter `name` is superseded (the later sources name the declaration field, the amendment applies it to the parameter that carries it). expected_revision becomes if_version.
+WebhookCollection | test | method | block | (id) | docs/api/v3.md::| Webhook | Use `id`, `url` and `events` ;; plans/1.2.0/cluster.md::Standardize runtime `.state` and top-level resource `.id` ;; superseded:plans/1.1.0/cluster/webhooks.md::webhooks.test(name: str) | amended: the identifier is `id`; the 1.1.0 parameter `name` is superseded (the later sources name the declaration field, the amendment applies it to the parameter that carries it).
+WebhookCollection | deliveries | method | block | (id, *, limit=None) | docs/api/v3.md::| Webhook | Use `id`, `url` and `events` ;; plans/1.2.0/cluster.md::Standardize runtime `.state` and top-level resource `.id` ;; superseded:plans/1.1.0/cluster/webhooks.md::webhooks.deliveries(name: str ;; plans/1.2.0/jobs.md::Keep webhook delivery records | amended: the identifier is `id`; the 1.1.0 parameter `name` is superseded (the later sources name the declaration field, the amendment applies it to the parameter that carries it).
+# ---- cluster.certificates and cluster.machine_scale ----------------------------------------------------------------
+CertificateCollection | add | method | block | (*files, password=None) | plans/1.2.1/README.md::| `add(*files, password=None) -> Certificate` |
+CertificateCollection | list | method | block | () | plans/1.2.1/README.md::| `list() -> list[Certificate]` |
+CertificateCollection | get | method | block | (id) | plans/1.2.1/README.md::| `get(id) -> Certificate` |
+CertificateCollection | remove | method | block | (id, *, force=False) | plans/1.2.1/README.md::| `remove(id, *, force=False) -> None` |
+MachineScaleCollection | get | method | block | () | plans/1.2.2/README.md::cluster.machine_scale.get() -> MachineScaleStatus |
+MachineScaleCollection | remove | method | block | () | plans/1.2.2/README.md::cluster.machine_scale.remove() -> None | docs/api/v3.md "With `If-Match` it removes only the machine scale of that `version`" and docs/release-1.2.2.md "nca machine-scale remove [--if-version N]" describe the wire and the CLI, not this signature
+# ---- remote objects with documented methods ------------------------------------------------------------------------
+Watch | cursor | property | name | | sdk/python/README.md::Its `cursor` property is the cursor of the last event yielded | documented by PR 151 after the first run found it undocumented
+Watch | close | method | block | () | plans/1.1.0/cluster/webhooks.md::watch.close() -> None |
+Watch | __iter__ | method | block | () | plans/1.1.0/cluster/webhooks.md::watch.__iter__() |
+Watch | __next__ | method | block | () | plans/1.1.0/cluster/webhooks.md::watch.__next__() |
+Watch | __aiter__ | method | block | () | plans/1.1.0/cluster/webhooks.md::watch.__aiter__() |
+Watch | __anext__ | method | block | () | plans/1.1.0/cluster/webhooks.md::watch.__anext__() |
+Watch | __enter__ | method | block | () | plans/1.1.0/cluster/webhooks.md::watch.__enter__() |
+Watch | __exit__ | method | block | (exc_type, exc_value, traceback) | plans/1.1.0/cluster/webhooks.md::watch.__exit__( |
+Deployment | status | method | block | () | plans/1.1.0/cluster/deployments.md::deployment.status() -> DeploymentStatus |
+Deployment | wait_ready | method | block | (*, timeout="5m") | plans/1.1.0/cluster/deployments.md::deployment.wait_ready( ;; plans/1.2.0/cluster.md::deployment.wait_ready(timeout="10m") |
+Event | from_env | classmethod | name | | plans/1.2.0/jobs.md::Support `Event.from_env()` |
+# ---- declarations with a signature block in the 1.2.2 plan (beyond the record's list of classes) ---------------------
+MachineScale | __init__ | method | block | (*, min=0, max) | plans/1.2.2/README.md::MachineScale(*, min: int = 0, max: int) |
+PrivateImage | __init__ | method | block | (ref, *, credentials) | plans/1.2.2/README.md::PrivateImage(ref: str, *, credentials: Login | IAM) |
+Login | __init__ | method | block | (*, username, password) | plans/1.2.2/README.md::Login(*, username: str, password: Secret) |
+IAM | __init__ | method | block | (*, access_key=None, secret_key=None, region=None) | plans/1.2.2/README.md::IAM(*, access_key: str | None = None, secret_key: Secret | None = None, region: str | None = None) |
+# ---- the 25 names that must be absent (the record's deferred features, then what 1.2.0 and 1.2.2 removed) ---------------
+# the record's list: exec, custom roles, cells, placement, jobs, a declarable pod, snapshots. `jobs` is not checked absent:
+# plans/1.2.0/jobs.md makes cluster.jobs part of the surface (see the Cluster | jobs row), so the record's word is read as 1.1's deferral.
+Cluster | exec | absent | named25 | | plans/1.2.0/README.md::| Interactive exec | | deferred: "Interactive exec ... Design separate authorization" under "Scope beyond 1.2.0"
+Cluster | roles | absent | named25 | | docs/api/v3.md::Custom roles do not exist on `/v3` | custom roles
+Cluster | cells | absent | named25 | | plans/1.2.2/README.md::(the `/v1` API behind `legacy-v1`, blueprint commands, cells, roles) | cells: "Not in this plan"
+Cluster | placement | absent | named25 | | plans/1.2.0/README.md::| Sidecars, init steps, device allocation and advanced placement | | deferred: "advanced placement"
+Cluster | snapshots | absent | named25 | | plans/1.1.0/cluster.md::`Snapshot` is reserved for persistent storage snapshots (deferred) | no document of 1.2 defines an SDK snapshots surface
+nabedra_container_apps | PodSpec | absent | named25 | | plans/1.2.0/README.md::Both describe one pod directly | the declarable pod: flat fields on App and Job
+Cluster | registries | absent | named25 | | docs/release-1.2.2.md::| `cluster.registries`, `RegistryInfo`, `nca registry`, `/v3/registries` |
+nabedra_container_apps | RegistryInfo | absent | named25 | | docs/release-1.2.2.md::| `cluster.registries`, `RegistryInfo`, `nca registry`, `/v3/registries` |
+nabedra_container_apps | MachineAutoscaling | absent | named25 | | docs/release-1.2.2.md::1.0.0 machine autoscaling: `MachineAutoscaling` |
+aws | infra | absent-param | named25 | min_machines | docs/release-1.2.2.md::| `aws.infra(min_machines=, max_machines=)`, the AWS handler's |
+aws | infra | absent-param | named25 | max_machines | docs/release-1.2.2.md::| `aws.infra(min_machines=, max_machines=)`, the AWS handler's |
+Cluster | crons | absent | named25 | | docs/testing/1.2.2-backlog/README.md::| `Cron(...)`, `cluster.crons`, `nca cron` |
+Cluster | connections | absent | named25 | | docs/api/v3.md::The separate connections collection, image resolution call |
+Cluster | images | absent | named25 | | docs/api/v3.md::The separate connections collection, image resolution call ;; plans/1.2.0/cluster.md::Remove `rotate` and the standalone `images.resolve` surface |
+nabedra_container_apps | Cron | absent | named25 | | docs/testing/1.2.2-backlog/README.md::| `Cron(...)`, `cluster.crons`, `nca cron` |
+nabedra_container_apps | CronRun | absent | named25 | | docs/testing/1.2.2-backlog/README.md::| `CronRun`, `crons.runs` |
+nabedra_container_apps | Connection | absent | named25 | | docs/testing/1.2.2-backlog/README.md::| `Connection(a, b)` |
+nabedra_container_apps | Handler | absent | named25 | | docs/testing/1.2.2-backlog/README.md::| `Handler(event, ...)` in an app | ;; plans/1.2.0/jobs.md::No handler-only app. |
+AppCollection | deploy | absent | named25 | | plans/1.2.0/cluster.md::No collection-specific deploy methods |
+WebhookCollection | deploy | absent | named25 | | plans/1.2.0/cluster.md::No collection-specific deploy methods ;; docs/testing/1.2.2-backlog/README.md::| `apps.deploy`, `crons.deploy`, `webhooks.deploy`, `prices.deploy` |
+PriceCollection | deploy | absent | named25 | | plans/1.2.0/cluster.md::No collection-specific deploy methods |
+SecretCollection | rotate | absent | named25 | | plans/1.2.0/cluster.md::Remove `rotate` and the standalone `images.resolve` surface ;; docs/api/v3.md::secret rotation action have been removed |
+AppCollection | deliveries | absent | named25 | | plans/1.2.0/jobs.md::Drop `Pod.kind`, `apps.deliveries` and handler deliveries |
+MachineCollection | status | absent | named25 | | plans/1.2.0/cluster.md::Drop redundant machine status and resource reads |
+MachineCollection | resources | absent | named25 | | plans/1.2.0/cluster.md::Drop redundant machine status and resource reads ;; docs/api/v3.md::machine resource subroute |
+# ---- further names removed, checked and listed but not part of the 25 -----------------------------------------------
+nabedra_container_apps | Snapshot | absent | extra | | plans/1.1.0/cluster.md::`Snapshot` is reserved for persistent storage snapshots (deferred) |
+nabedra_container_apps | DeploymentFailedError | absent | extra | | docs/testing/1.2.2-backlog/README.md::| `DeploymentFailedError`, `SupersededError`, `DeploymentStoppedError` |
+nabedra_container_apps | SupersededError | absent | extra | | docs/testing/1.2.2-backlog/README.md::| `DeploymentFailedError`, `SupersededError`, `DeploymentStoppedError` |
+nabedra_container_apps | DeploymentStoppedError | absent | extra | | docs/testing/1.2.2-backlog/README.md::| `DeploymentFailedError`, `SupersededError`, `DeploymentStoppedError` |
+nabedra_container_apps | TimeoutError | absent | extra | | docs/testing/1.2.2-backlog/README.md::| SDK `TimeoutError` | | the SDK class; the builtin is not an attribute of the package
+VolumeCollection | status | absent | extra | | plans/1.2.0/networking-and-storage.md::Read declarations via `apps.get(id).volumes` | the 1.1.0 volumes.status(app_id, name); 1.2.0 reads physical records through volumes.get
+VolumeCollection | ready | absent | extra | | plans/1.2.0/networking-and-storage.md::| `done(request_id, external_id=..., nfs=..., device=...)` | the record's volumes.ready: the 1.2.0 plan replaces the answers by done and failed
+VolumeCollection | detached | absent | extra | | plans/1.2.0/networking-and-storage.md::| `done(request_id)` | Detach, resize or delete only. | the record's volumes.detached
+VolumeCollection | resized | absent | extra | | plans/1.2.0/networking-and-storage.md::| `done(request_id)` | Detach, resize or delete only. | the record's volumes.resized
+VolumeCollection | deleted | absent | extra | | plans/1.2.0/networking-and-storage.md::| `done(request_id)` | Detach, resize or delete only. | the record's volumes.deleted
+JobCollection | deploy | absent | extra | | plans/1.2.0/cluster.md::No collection-specific deploy methods ;; docs/testing/1.2.2-backlog/README.md::| `apps.deploy`, `crons.deploy`, `webhooks.deploy`, `prices.deploy` |
+JobRunCollection | trigger | absent | extra | | plans/1.2.0/jobs.md::`jobs.run(id)` creates one logical run | runs.trigger of the 1.1.0 plan is jobs.run
