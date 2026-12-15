@@ -94,3 +94,4 @@ Left out: anything that needs AWS (VVOL-004, COR-326), and hosts this laptop doe
 | COR-065 | Containers carry labels naming their allocation | PASS | 1 | [Evidence](evidence/COR-065.md). labels equal `apps.pods` on all 4 machines in 4 dumps; `allocated_at` kept by a liveness restart, new on a roll |
 | PYEDGE-007 | Unicode values reach the API unchanged | PASS | 1 | [Evidence](evidence/PYEDGE-007.md). 45 Unicode values byte-equal in the request, `apps.get` and the process; 131,072 bytes run, one more refused by the daemon (fix #162) |
 | PYCOR-025 | App, Route, Volume and Secret reject invalid declarations locally | PASS | 1 | [Evidence](evidence/PYCOR-025.md). 829 of 829 rows as demanded, 0 requests from 588 invalid declarations (fix #166) |
+| PYEDGE-010 | Unknown response fields are tolerated | PARTIAL_PASS | 1 | [Evidence](evidence/PYEDGE-010.md). behaviour as described on all 37 read routes (fix #173); only 20 routes return a state, the criteria ask for 25 |
