@@ -20,7 +20,7 @@ python3 "$HERE/zone.py" 2>&1 | tee -a "$OUT/run.log"
 
 echo "== negative control: copy of the package whose labels default to one shared {} ==" | tee "$OUT/control/run.log"
 TMP="$(mktemp -d /tmp/nca-bl-pycor007.XXXXXX)"
-cp -r sdk/python/src "$TMP/src"
+cp -rL sdk/python/src "$TMP/src"
 find "$TMP/src" -name __pycache__ -prune -exec rm -rf {} +
 python3 - "$TMP/src/nabedra_container_apps/specs.py" <<'PY'
 import sys

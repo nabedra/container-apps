@@ -2,7 +2,7 @@ class.field	stored_type	mutations_accepted	mutations_refused	hidden_storage_muta
 App.command	NoneType	-	append:AttributeError;extend:AttributeError;add:AttributeError;update:AttributeError;setitem:AttributeError;setattr:AttributeError	False	True	True	False
 App.env	mappingproxy	-	append:AttributeError;extend:AttributeError;add:AttributeError;update:AttributeError;setitem:AttributeError;setattr:AttributeError	True	True	True	False
 App.files	mappingproxy	-	append:AttributeError;extend:AttributeError;add:AttributeError;update:AttributeError;setitem:AttributeError;setattr:AttributeError	True	True	True	False
-App.labels	dict	update,setitem	append:AttributeError;extend:AttributeError;add:AttributeError;setattr:AttributeError	False	False	False	True
+App.labels	mappingproxy	-	append:AttributeError;extend:AttributeError;add:AttributeError;update:AttributeError;setitem:AttributeError;setattr:AttributeError	True	True	True	False
 App.requires	mappingproxy	-	append:AttributeError;extend:AttributeError;add:AttributeError;update:AttributeError;setitem:AttributeError;setattr:AttributeError	True	True	True	False
 App.connects_to	tuple	-	append:AttributeError;extend:AttributeError;add:AttributeError;update:AttributeError;setitem:AttributeError;setattr:AttributeError	False	True	True	False
 App.routes	tuple	-	append:AttributeError;extend:AttributeError;add:AttributeError;update:AttributeError;setitem:AttributeError;setattr:AttributeError	False	True	True	False
@@ -10,7 +10,7 @@ App.volumes	mappingproxy	-	append:AttributeError;extend:AttributeError;add:Attri
 Job.command	NoneType	-	append:AttributeError;extend:AttributeError;add:AttributeError;update:AttributeError;setitem:AttributeError;setattr:AttributeError	False	True	True	False
 Job.env	mappingproxy	-	append:AttributeError;extend:AttributeError;add:AttributeError;update:AttributeError;setitem:AttributeError;setattr:AttributeError	True	True	True	False
 Job.files	mappingproxy	-	append:AttributeError;extend:AttributeError;add:AttributeError;update:AttributeError;setitem:AttributeError;setattr:AttributeError	True	True	True	False
-Job.labels	dict	update,setitem	append:AttributeError;extend:AttributeError;add:AttributeError;setattr:AttributeError	False	False	False	True
+Job.labels	mappingproxy	-	append:AttributeError;extend:AttributeError;add:AttributeError;update:AttributeError;setitem:AttributeError;setattr:AttributeError	True	True	True	False
 Job.requires	mappingproxy	-	append:AttributeError;extend:AttributeError;add:AttributeError;update:AttributeError;setitem:AttributeError;setattr:AttributeError	True	True	True	False
 Job.connects_to	tuple	-	append:AttributeError;extend:AttributeError;add:AttributeError;update:AttributeError;setitem:AttributeError;setattr:AttributeError	False	True	True	False
 Job.on	tuple	-	append:AttributeError;extend:AttributeError;add:AttributeError;update:AttributeError;setitem:AttributeError;setattr:AttributeError	False	True	True	False
