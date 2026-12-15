@@ -1,0 +1,10 @@
+ 18:51:32 up  2:56,  1 user,  load average: 16.00, 17.58, 12.99
+      1 buildx_buildkit_nabedra-meter-arm-verify0
+      7 nca-bl-cor027
+      6 nca-bl-cor055
+      6 nca-bl-cor065
+      6 nca-bl-pycor014
+      6 nca-bl-pycor023
+      6 nca-bl-pyedge007
+      6 nca-bl-pyedge010
+      6 nca-bl-sec012

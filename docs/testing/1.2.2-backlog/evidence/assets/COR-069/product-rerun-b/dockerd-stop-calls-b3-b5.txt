@@ -1,0 +1,12 @@
+time="2026-12-15T18:48:21.526724290Z" level=debug msg="Calling POST /containers/af945598a3e50c2e3508b71933cae91069da829ca53f68dda0b87c8383312c75/stop?t=30&signal=SIGTERM" spanID=420b1c745b6deb77 traceID=e3e48c45487c6e4718e2aa795f6
+time="2026-12-15T18:48:21.526843010Z" level=debug msg="Sending kill signal 15 to container af945598a3e50c2e3508b71933cae91069da829ca53f68dda0b87c8383312c75"
+time="2026-12-15T18:48:51.543877069Z" level=info msg="Container failed to exit within 30s of signal 15 - using the force" container=af945598a3e50c2e3508b71933cae91069da829ca53f68dda0b87c8383312c75 spanID=420b1c745b6deb77 traceID=e
+time="2026-12-15T18:48:51.543956934Z" level=debug msg="Sending kill signal 9 to container af945598a3e50c2e3508b71933cae91069da829ca53f68dda0b87c8383312c75"
+time="2026-12-15T18:48:53.333783147Z" level=info msg="ignoring event" container=af945598a3e50c2e3508b71933cae91069da829ca53f68dda0b87c8383312c75 module=libcontainerd namespace=moby topic=/tasks/delete type="*events.TaskDelete"
+time="2026-12-15T18:48:53.990071004Z" level=debug msg="Calling DELETE /containers/af945598a3e50c2e3508b71933cae91069da829ca53f68dda0b87c8383312c75?force=true&v=true" spanID=174715ae6d432049 traceID=d81ebeea4721e53a859e7c2e3bf6b96a
+time="2026-12-15T18:49:40.605901663Z" level=debug msg="Calling POST /containers/79592f1d2e06a827253ccd8602751aaf3bccf9a2b2ddc0e8cb65e7c1b58ec900/stop?t=30&signal=SIGTERM" spanID=5fce478cc88a97ab traceID=1f10f01e2e52403eb6bcb02750a
+time="2026-12-15T18:49:40.606066653Z" level=debug msg="Sending kill signal 15 to container 79592f1d2e06a827253ccd8602751aaf3bccf9a2b2ddc0e8cb65e7c1b58ec900"
+time="2026-12-15T18:50:10.640059109Z" level=info msg="Container failed to exit within 30s of signal 15 - using the force" container=79592f1d2e06a827253ccd8602751aaf3bccf9a2b2ddc0e8cb65e7c1b58ec900 spanID=5fce478cc88a97ab traceID=1
+time="2026-12-15T18:50:10.640130668Z" level=debug msg="Sending kill signal 9 to container 79592f1d2e06a827253ccd8602751aaf3bccf9a2b2ddc0e8cb65e7c1b58ec900"
+time="2026-12-15T18:50:11.288489315Z" level=info msg="ignoring event" container=79592f1d2e06a827253ccd8602751aaf3bccf9a2b2ddc0e8cb65e7c1b58ec900 module=libcontainerd namespace=moby topic=/tasks/delete type="*events.TaskDelete"
+time="2026-12-15T18:50:11.534761422Z" level=debug msg="Calling DELETE /containers/79592f1d2e06a827253ccd8602751aaf3bccf9a2b2ddc0e8cb65e7c1b58ec900?force=true&v=true" spanID=9225ff8ef90c53a5 traceID=a7ec9fea549da1dd6cf5794c96ccc738

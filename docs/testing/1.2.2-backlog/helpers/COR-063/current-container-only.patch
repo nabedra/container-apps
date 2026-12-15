@@ -1,0 +1,24 @@
+diff --git a/daemon/src/docker.rs b/daemon/src/docker.rs
+--- a/daemon/src/docker.rs
++++ b/daemon/src/docker.rs
+@@ -690,6 +690,20 @@ impl Docker {
+         follow: bool,
+         since: Option<i64>,
+     ) -> Result<Incoming> {
++        // Negative control for COR-063: read only what the current container run wrote, that is
++        // everything after State.StartedAt, unless a caller named its own start.
++        let since = match since {
++            Some(s) => Some(s),
++            None => match self.call_json("GET", &format!("/containers/{id}/json"), None).await {
++                Ok(info) => info
++                    .pointer("/State/StartedAt")
++                    .and_then(Value::as_str)
++                    .and_then(|at| chrono::DateTime::parse_from_rfc3339(at).ok())
++                    .filter(|at| at.timestamp() > 0)
++                    .and_then(|at| at.timestamp_nanos_opt()),
++                Err(_) => None,
++            },
++        };
+         let mut path = format!(
+             "/containers/{id}/logs?stdout={}&stderr={}&timestamps=1&tail={tail}&follow={}",
+             u8::from(query.stdout),
