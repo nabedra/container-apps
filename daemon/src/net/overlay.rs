@@ -9,7 +9,10 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-const MTU: &str = "1420";
+/// MTU of the WireGuard device and of the pod network (`Docker::ensure_network`), so a pod
+/// packet that fits the pod interface also fits the overlay to another machine. WireGuard adds
+/// 60 bytes over an IPv4 underlay and 80 over IPv6: 1,420 fits a 1,500-byte uplink either way.
+pub(crate) const MTU: u32 = 1420;
 
 fn key_path(cfg: &NodeConfig) -> PathBuf {
     cfg.data_dir.join("overlay.key")
@@ -178,10 +181,10 @@ pub(super) async fn ensure_device(cfg: &NodeConfig, identity: &OverlayIdentity) 
             .as_array()
             .is_some_and(|flags| flags.iter().any(|flag| flag == "UP"))
     });
-    if !up || link.and_then(|l| l["mtu"].as_u64()) != Some(1420) {
+    if !up || link.and_then(|l| l["mtu"].as_u64()) != Some(u64::from(MTU)) {
         run(
             "ip",
-            &argv(&["link", "set", "dev", dev, "mtu", MTU, "up"]),
+            &argv(&["link", "set", "dev", dev, "mtu", &MTU.to_string(), "up"]),
             None,
         )
         .await?;
