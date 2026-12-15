@@ -1,0 +1,43 @@
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number:
+            73:9f:eb:a2:aa:eb:fd:95:8c:c8:33:f7:d8:8a:33:0d
+        Signature Algorithm: ecdsa-with-SHA384
+        Issuer: CN=nca cluster CA nca-bl-sec037
+        Validity
+            Not Before: Jan  1 00:00:00 1975 GMT
+            Not After : Jan  1 00:00:00 4096 GMT
+        Subject: CN=0000000000000002, OU=nca control plane
+        Subject Public Key Info:
+            Public Key Algorithm: id-ecPublicKey
+                Public-Key: (256 bit)
+                pub:
+                    04:1b:3a:20:1a:fe:8d:7f:1c:12:31:cc:19:c3:f4:
+                    69:94:ad:7f:94:df:9a:aa:0d:71:23:2b:e3:dc:98:
+                    85:e6:9f:56:f8:69:0a:66:e3:7a:4d:08:b9:9f:88:
+                    c9:70:84:8c:a5:77:8d:e7:37:94:8e:99:84:88:63:
+                    b2:89:35:3b:a8
+                ASN1 OID: prime256v1
+                NIST CURVE: P-256
+        X509v3 extensions:
+            X509v3 Authority Key Identifier: 
+                B2:65:DD:9C:93:81:A7:BC:85:9C:57:FC:12:5C:67:7D:93:E2:C8:51
+            X509v3 Subject Alternative Name: 
+                DNS:nca-peer, DNS:m0000000000000002.nca, IP Address:172.31.241.12
+            X509v3 Key Usage: critical
+                Digital Signature, Key Encipherment
+            X509v3 Extended Key Usage: 
+                TLS Web Server Authentication, TLS Web Client Authentication
+            X509v3 Subject Key Identifier: 
+                FA:B4:F9:2F:BC:0C:0D:37:32:7D:20:81:56:D2:EE:9E:53:66:57:4F
+            X509v3 Basic Constraints: critical
+                CA:FALSE
+    Signature Algorithm: ecdsa-with-SHA384
+    Signature Value:
+        30:64:02:30:0f:0d:f7:95:eb:b9:da:2f:a5:6b:b8:94:f9:a5:
+        b6:0c:f7:3f:41:56:fb:41:5d:50:26:6d:ab:61:11:cd:4b:88:
+        83:3e:7d:e7:73:9c:f0:92:55:55:1c:a2:5e:a9:71:38:02:30:
+        6d:28:89:01:72:67:a5:9e:68:17:78:94:13:87:c3:b6:e6:1c:
+        57:34:24:16:64:62:be:16:2d:fd:cf:19:83:68:a0:2b:ae:0f:
+        bd:f5:c8:74:57:1f:73:cc:d9:2a:98:3c

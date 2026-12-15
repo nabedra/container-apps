@@ -1,0 +1,43 @@
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number:
+            57:ed:55:6c:b6:5e:a8:b3:70:e1:5a:fa:50:ee:9c:69
+        Signature Algorithm: ecdsa-with-SHA384
+        Issuer: CN=nca cluster CA nca-bl-sec037 workers
+        Validity
+            Not Before: Jan  1 00:00:00 1975 GMT
+            Not After : Jan  1 00:00:00 4096 GMT
+        Subject: CN=0000000000000003
+        Subject Public Key Info:
+            Public Key Algorithm: id-ecPublicKey
+                Public-Key: (256 bit)
+                pub:
+                    04:28:52:24:88:84:f2:19:f6:8d:99:dc:84:ce:a0:
+                    a3:c6:14:ef:f7:8c:2d:86:d9:94:e1:a7:c8:24:d0:
+                    71:bf:34:86:17:cb:57:8b:52:fe:b5:4e:7a:67:15:
+                    19:d0:2d:58:48:51:72:23:a0:17:23:8a:d0:1d:37:
+                    58:7b:7a:2a:e1
+                ASN1 OID: prime256v1
+                NIST CURVE: P-256
+        X509v3 extensions:
+            X509v3 Authority Key Identifier: 
+                0E:6F:56:DE:DD:00:BD:39:AF:19:C0:D8:DB:79:06:33:31:BC:86:25
+            X509v3 Subject Alternative Name: 
+                DNS:nca-peer, DNS:m0000000000000003.nca, IP Address:172.31.241.13
+            X509v3 Key Usage: critical
+                Digital Signature, Key Encipherment
+            X509v3 Extended Key Usage: 
+                TLS Web Server Authentication, TLS Web Client Authentication
+            X509v3 Subject Key Identifier: 
+                A8:9D:D5:5A:03:9F:FC:34:06:B0:97:59:14:B0:05:2C:E3:77:94:0E
+            X509v3 Basic Constraints: critical
+                CA:FALSE
+    Signature Algorithm: ecdsa-with-SHA384
+    Signature Value:
+        30:65:02:31:00:c5:67:7f:49:5c:0f:ab:42:be:cb:8b:bd:74:
+        04:a7:98:a6:e9:7d:25:0c:00:97:ac:1e:13:c4:4e:bd:75:34:
+        4c:a7:69:af:88:09:18:b3:fd:fe:4b:c4:6c:e0:61:d3:8e:02:
+        30:53:65:19:92:7c:97:ec:4b:22:aa:a0:cd:03:5c:33:9c:92:
+        14:12:6d:79:e6:a8:d6:76:3e:ab:e0:06:ea:12:06:44:ea:1e:
+        3b:b5:eb:2c:bf:8f:b1:6b:f0:6e:32:b8:1a

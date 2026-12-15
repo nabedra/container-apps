@@ -1,0 +1,138 @@
+commit 7c03131a4ea718e130aa592703e7f709b24ae5eb; binary /home/dev/nca123/rel/nca-a725db55 sha256 e15c395479d302225695bd41b891a9a8bcac1b290eecea289d802db843a584c7;  18:02:21 up  2:07,  1 user,  load average: 1.98, 1.56, 0.83
+== stage first: three machines (m1, m2 controllers, m3 worker)
+python 3.13.18, OpenSSL 3.5.10 1 Dec 2026; openssl cli OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+ok   Python is 3.13 or later
+ok   CA basic constraints: (True, 'CA:TRUE, pathlen:0') (critical, body)
+ok   CA key usage: (True, 'Digital Signature, Certificate Sign, CRL Sign')
+ok   CA subject key identifier: B2:65:DD:9C:93:81:A7:BC:85:9C:57:FC:12:5C:67:7D:93:E2:C8:51
+ok   openssl verify -x509_strict of the CA by itself: /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/certs/ca.pem: OK
+ok   CA in the API key equals tls/ca.pem on m1 (sha256 of DER 828f8fb3729fd72d)
+     CA serial 1ebfe8c48f6b97b496ab370468e0e37522183d20, 157 bits; Not Before: Jan  1 00:00:00 1975 GMT; Not After : Jan  1 00:00:00 4096 GMT
+== m1 at 172.31.241.11 (controller), machine id 0000000000000001
+ok   m1: certificates read (chains of 2 and 2)
+ok   m1: the chain's last certificate is the cluster CA
+ok   m1 peer: openssl verify -x509_strict -CAfile ca.pem -> /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/certs/m1-peer.pem: OK
+ok   m1 peer: same with -purpose sslserver -verify_ip 172.31.241.11 -> OK
+ok   m1 peer: same with -purpose sslclient -> OK
+ok   m1 peer: basic constraints (True, 'CA:FALSE')
+ok   m1 peer: Authority Key Identifier B2:65:DD:9C:93:81:A7:BC:85:9C:57:FC:12:5C:67:7D:93:E2:C8:51 == CA Subject Key Identifier B2:65:DD:9C:93:81:A7:BC:85:9C:57:FC:12:5C:67:7D:93:E2:C8:51
+ok   m1 peer: key usage (True, 'Digital Signature, Key Encipherment')
+ok   m1 peer: extended key usage (False, 'TLS Web Server Authentication, TLS Web Client Authentication')
+ok   m1 peer: serial 23b3353f3f27e873503684f86bf2a4cc has 126 bits
+ok   m1 peer: SAN DNS ['nca-peer', 'm0000000000000001.nca'] IP ['172.31.241.11']; expected ['nca-peer', 'm0000000000000001.nca', '172.31.241.11']; missing []
+     m1 peer: Not Before: Jan  1 00:00:00 1975 GMT; Not After : Jan  1 00:00:00 4096 GMT; subject Subject: CN=0000000000000001, OU=nca control plane; Signature Algorithm: ecdsa-with-SHA384; SKI present True
+ok   m1 admin: openssl verify -x509_strict -CAfile ca.pem -> /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/certs/m1-admin.pem: OK
+ok   m1 admin: same with -purpose sslserver -verify_ip 172.31.241.11 -> OK
+ok   m1 admin: basic constraints (True, 'CA:FALSE')
+ok   m1 admin: Authority Key Identifier B2:65:DD:9C:93:81:A7:BC:85:9C:57:FC:12:5C:67:7D:93:E2:C8:51 == CA Subject Key Identifier B2:65:DD:9C:93:81:A7:BC:85:9C:57:FC:12:5C:67:7D:93:E2:C8:51
+ok   m1 admin: key usage (True, 'Digital Signature, Key Encipherment')
+ok   m1 admin: extended key usage (False, 'TLS Web Server Authentication') (server authentication required; client authentication absent)
+ok   m1 admin: serial 79d40fb8ba7031fb12d10fc586635c01 has 127 bits
+ok   m1 admin: SAN DNS ['api.sec037.test'] IP ['172.31.241.11']; expected ['172.31.241.11', 'api.sec037.test']; missing []
+     m1 admin: Not Before: Jan  1 00:00:00 1975 GMT; Not After : Jan  1 00:00:00 4096 GMT; subject Subject: CN=nca admin 0000000000000001; Signature Algorithm: ecdsa-with-SHA384; SKI present True
+ok   m1: Python handshake to 172.31.241.11 with server_hostname=172.31.241.11: TLSv1.3 TLS_AES_256_GCM_SHA384, served serial 79d40fb8ba7031fb12d10fc586635c01 (admin)
+ok   m1: Python handshake to 172.31.241.11 with server_hostname=api.sec037.test: TLSv1.3 TLS_AES_256_GCM_SHA384, served serial 79d40fb8ba7031fb12d10fc586635c01 (admin)
+ok   m1: Python handshake to 172.31.241.11 with server_hostname=nca-peer: TLSv1.3 TLS_AES_256_GCM_SHA384, served serial 23b3353f3f27e873503684f86bf2a4cc (peer)
+ok   m1: Python handshake to 172.31.241.11 with server_hostname=m0000000000000001.nca: TLSv1.3 TLS_AES_256_GCM_SHA384, served serial 23b3353f3f27e873503684f86bf2a4cc (peer)
+ok   m1: server_hostname=not-a-name.example refused: Hostname mismatch, certificate is not valid for 'not-a-name.example'.
+     m1: IPv4 addresses of the machine ['127.0.0.1', '172.31.241.11', '10.210.0.1', '100.64.0.1']; in a SAN: ['172.31.241.11']; not in a SAN: ['127.0.0.1', '10.210.0.1', '100.64.0.1'] (information only: clients dial the advertise address)
+== m2 at 172.31.241.12 (controller), machine id 0000000000000002
+ok   m2: certificates read (chains of 2 and 2)
+ok   m2: the chain's last certificate is the cluster CA
+ok   m2 peer: openssl verify -x509_strict -CAfile ca.pem -> /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/certs/m2-peer.pem: OK
+ok   m2 peer: same with -purpose sslserver -verify_ip 172.31.241.12 -> OK
+ok   m2 peer: same with -purpose sslclient -> OK
+ok   m2 peer: basic constraints (True, 'CA:FALSE')
+ok   m2 peer: Authority Key Identifier B2:65:DD:9C:93:81:A7:BC:85:9C:57:FC:12:5C:67:7D:93:E2:C8:51 == CA Subject Key Identifier B2:65:DD:9C:93:81:A7:BC:85:9C:57:FC:12:5C:67:7D:93:E2:C8:51
+ok   m2 peer: key usage (True, 'Digital Signature, Key Encipherment')
+ok   m2 peer: extended key usage (False, 'TLS Web Server Authentication, TLS Web Client Authentication')
+ok   m2 peer: serial 739feba2aaebfd958cc833f7d88a330d has 127 bits
+ok   m2 peer: SAN DNS ['nca-peer', 'm0000000000000002.nca'] IP ['172.31.241.12']; expected ['nca-peer', 'm0000000000000002.nca', '172.31.241.12']; missing []
+     m2 peer: Not Before: Jan  1 00:00:00 1975 GMT; Not After : Jan  1 00:00:00 4096 GMT; subject Subject: CN=0000000000000002, OU=nca control plane; Signature Algorithm: ecdsa-with-SHA384; SKI present True
+ok   m2 admin: openssl verify -x509_strict -CAfile ca.pem -> /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/certs/m2-admin.pem: OK
+ok   m2 admin: same with -purpose sslserver -verify_ip 172.31.241.12 -> OK
+ok   m2 admin: basic constraints (True, 'CA:FALSE')
+ok   m2 admin: Authority Key Identifier B2:65:DD:9C:93:81:A7:BC:85:9C:57:FC:12:5C:67:7D:93:E2:C8:51 == CA Subject Key Identifier B2:65:DD:9C:93:81:A7:BC:85:9C:57:FC:12:5C:67:7D:93:E2:C8:51
+ok   m2 admin: key usage (True, 'Digital Signature, Key Encipherment')
+ok   m2 admin: extended key usage (False, 'TLS Web Server Authentication') (server authentication required; client authentication absent)
+ok   m2 admin: serial 29a6faa488284f4d782dd7654fbe075e has 126 bits
+ok   m2 admin: SAN DNS ['api.sec037.test'] IP ['172.31.241.12']; expected ['172.31.241.12', 'api.sec037.test']; missing []
+     m2 admin: Not Before: Jan  1 00:00:00 1975 GMT; Not After : Jan  1 00:00:00 4096 GMT; subject Subject: CN=nca admin 0000000000000002; Signature Algorithm: ecdsa-with-SHA384; SKI present True
+ok   m2: Python handshake to 172.31.241.12 with server_hostname=172.31.241.12: TLSv1.3 TLS_AES_256_GCM_SHA384, served serial 29a6faa488284f4d782dd7654fbe075e (admin)
+ok   m2: Python handshake to 172.31.241.12 with server_hostname=api.sec037.test: TLSv1.3 TLS_AES_256_GCM_SHA384, served serial 29a6faa488284f4d782dd7654fbe075e (admin)
+ok   m2: Python handshake to 172.31.241.12 with server_hostname=nca-peer: TLSv1.3 TLS_AES_256_GCM_SHA384, served serial 739feba2aaebfd958cc833f7d88a330d (peer)
+ok   m2: Python handshake to 172.31.241.12 with server_hostname=m0000000000000002.nca: TLSv1.3 TLS_AES_256_GCM_SHA384, served serial 739feba2aaebfd958cc833f7d88a330d (peer)
+ok   m2: server_hostname=not-a-name.example refused: Hostname mismatch, certificate is not valid for 'not-a-name.example'.
+     m2: IPv4 addresses of the machine ['127.0.0.1', '172.31.241.12', '10.210.0.1', '100.64.1.1']; in a SAN: ['172.31.241.12']; not in a SAN: ['127.0.0.1', '10.210.0.1', '100.64.1.1'] (information only: clients dial the advertise address)
+== m3 at 172.31.241.13 (worker), machine id 0000000000000003
+ok   m3: certificates read (chains of 2 and 2)
+FAIL m3: the chain's last certificate is the cluster CA
+FAIL m3 peer: openssl verify -x509_strict -CAfile ca.pem -> CN=0000000000000003 | error 20 at 0 depth lookup: unable to get local issuer certificate | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/certs/m3-peer.pem: verification failed
+FAIL m3 peer: same with -purpose sslserver -verify_ip 172.31.241.13 -> unable to get local issuer certificate | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/certs/m3-peer.pem: verification failed
+FAIL m3 peer: same with -purpose sslclient -> unable to get local issuer certificate | error /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/certs/m3-peer.pem: verification failed
+ok   m3 peer: basic constraints (True, 'CA:FALSE')
+FAIL m3 peer: Authority Key Identifier 0E:6F:56:DE:DD:00:BD:39:AF:19:C0:D8:DB:79:06:33:31:BC:86:25 == CA Subject Key Identifier B2:65:DD:9C:93:81:A7:BC:85:9C:57:FC:12:5C:67:7D:93:E2:C8:51
+ok   m3 peer: key usage (True, 'Digital Signature, Key Encipherment')
+ok   m3 peer: extended key usage (False, 'TLS Web Server Authentication, TLS Web Client Authentication')
+ok   m3 peer: serial 57ed556cb65ea8b370e15afa50ee9c69 has 127 bits
+ok   m3 peer: SAN DNS ['nca-peer', 'm0000000000000003.nca'] IP ['172.31.241.13']; expected ['nca-peer', 'm0000000000000003.nca', '172.31.241.13']; missing []
+     m3 peer: Not Before: Jan  1 00:00:00 1975 GMT; Not After : Jan  1 00:00:00 4096 GMT; subject Subject: CN=0000000000000003; Signature Algorithm: ecdsa-with-SHA384; SKI present True
+     m3: issuer of the worker certificate: Subject: CN=nca cluster CA nca-bl-sec037 workers; basic constraints (True, 'CA:TRUE, pathlen:0'); key usage (True, 'Digital Signature, Certificate Sign, CRL Sign'); SKI 0E:6F:56:DE:DD:00:BD:39:AF:19:C0:D8:DB:79:06:33:31:BC:86:25; same as the cluster CA: False
+ok   m3 peer (extra): openssl verify -x509_strict against its own worker CA -> OK
+ok   m3 peer (extra): AKI 0E:6F:56:DE:DD:00:BD:39:AF:19:C0:D8:DB:79:06:33:31:BC:86:25 == worker CA SKI 0E:6F:56:DE:DD:00:BD:39:AF:19:C0:D8:DB:79:06:33:31:BC:86:25
+ok   m3 (extra): Python handshake with only the worker CA as trust anchor: TLSv1.3 TLS_AES_256_GCM_SHA384
+     m3: the certificate served without SNI is the machine certificate (no separate admin certificate)
+FAIL m3: Python handshake to 172.31.241.13 with server_hostname=172.31.241.13 failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1035)
+FAIL m3: Python handshake to 172.31.241.13 with server_hostname=nca-peer failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1035)
+FAIL m3: Python handshake to 172.31.241.13 with server_hostname=m0000000000000003.nca failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1035)
+     m3: IPv4 addresses of the machine ['127.0.0.1', '172.31.241.13', '10.210.0.1', '100.64.2.1']; in a SAN: ['172.31.241.13']; not in a SAN: ['127.0.0.1', '10.210.0.1', '100.64.2.1'] (information only: clients dial the advertise address)
+ok   serials of the 3 machine certificates distinct: ['23b3353f3f27e873503684f86bf2a4cc', '739feba2aaebfd958cc833f7d88a330d', '57ed556cb65ea8b370e15afa50ee9c69']
+FAIL: 8 failing lines
+== stage fourth: m4 after it joined
+python 3.13.18, OpenSSL 3.5.10 1 Dec 2026; openssl cli OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+ok   Python is 3.13 or later
+ok   CA basic constraints: (True, 'CA:TRUE, pathlen:0') (critical, body)
+ok   CA key usage: (True, 'Digital Signature, Certificate Sign, CRL Sign')
+ok   CA subject key identifier: B2:65:DD:9C:93:81:A7:BC:85:9C:57:FC:12:5C:67:7D:93:E2:C8:51
+ok   openssl verify -x509_strict of the CA by itself: /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/certs/ca.pem: OK
+ok   CA in the API key equals tls/ca.pem on m4 (sha256 of DER 828f8fb3729fd72d)
+     CA serial 1ebfe8c48f6b97b496ab370468e0e37522183d20, 157 bits; Not Before: Jan  1 00:00:00 1975 GMT; Not After : Jan  1 00:00:00 4096 GMT
+== m4 at 172.31.241.14 (controller), machine id 0000000000000004
+ok   m4: certificates read (chains of 2 and 2)
+ok   m4: the chain's last certificate is the cluster CA
+ok   m4 peer: openssl verify -x509_strict -CAfile ca.pem -> /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/certs/m4-peer.pem: OK
+ok   m4 peer: same with -purpose sslserver -verify_ip 172.31.241.14 -> OK
+ok   m4 peer: same with -purpose sslclient -> OK
+ok   m4 peer: basic constraints (True, 'CA:FALSE')
+ok   m4 peer: Authority Key Identifier B2:65:DD:9C:93:81:A7:BC:85:9C:57:FC:12:5C:67:7D:93:E2:C8:51 == CA Subject Key Identifier B2:65:DD:9C:93:81:A7:BC:85:9C:57:FC:12:5C:67:7D:93:E2:C8:51
+ok   m4 peer: key usage (True, 'Digital Signature, Key Encipherment')
+ok   m4 peer: extended key usage (False, 'TLS Web Server Authentication, TLS Web Client Authentication')
+ok   m4 peer: serial 7d22d93b36d29a80b78bc47fdc20c70b has 127 bits
+ok   m4 peer: SAN DNS ['nca-peer', 'm0000000000000004.nca'] IP ['172.31.241.14']; expected ['nca-peer', 'm0000000000000004.nca', '172.31.241.14']; missing []
+     m4 peer: Not Before: Jan  1 00:00:00 1975 GMT; Not After : Jan  1 00:00:00 4096 GMT; subject Subject: CN=0000000000000004, OU=nca control plane; Signature Algorithm: ecdsa-with-SHA384; SKI present True
+ok   m4 admin: openssl verify -x509_strict -CAfile ca.pem -> /home/dev/nca123/t6/docs/testing/1.2.2-backlog/evidence/assets/SEC-037/certs/m4-admin.pem: OK
+ok   m4 admin: same with -purpose sslserver -verify_ip 172.31.241.14 -> OK
+ok   m4 admin: basic constraints (True, 'CA:FALSE')
+ok   m4 admin: Authority Key Identifier B2:65:DD:9C:93:81:A7:BC:85:9C:57:FC:12:5C:67:7D:93:E2:C8:51 == CA Subject Key Identifier B2:65:DD:9C:93:81:A7:BC:85:9C:57:FC:12:5C:67:7D:93:E2:C8:51
+ok   m4 admin: key usage (True, 'Digital Signature, Key Encipherment')
+ok   m4 admin: extended key usage (False, 'TLS Web Server Authentication') (server authentication required; client authentication absent)
+ok   m4 admin: serial 37bbe09d26c105637ff720a6dbb298f0 has 126 bits
+ok   m4 admin: SAN DNS ['api.sec037.test'] IP ['172.31.241.14']; expected ['172.31.241.14', 'api.sec037.test']; missing []
+     m4 admin: Not Before: Jan  1 00:00:00 1975 GMT; Not After : Jan  1 00:00:00 4096 GMT; subject Subject: CN=nca admin 0000000000000004; Signature Algorithm: ecdsa-with-SHA384; SKI present True
+ok   m4: Python handshake to 172.31.241.14 with server_hostname=172.31.241.14: TLSv1.3 TLS_AES_256_GCM_SHA384, served serial 37bbe09d26c105637ff720a6dbb298f0 (admin)
+ok   m4: Python handshake to 172.31.241.14 with server_hostname=api.sec037.test: TLSv1.3 TLS_AES_256_GCM_SHA384, served serial 37bbe09d26c105637ff720a6dbb298f0 (admin)
+ok   m4: Python handshake to 172.31.241.14 with server_hostname=nca-peer: TLSv1.3 TLS_AES_256_GCM_SHA384, served serial 7d22d93b36d29a80b78bc47fdc20c70b (peer)
+ok   m4: Python handshake to 172.31.241.14 with server_hostname=m0000000000000004.nca: TLSv1.3 TLS_AES_256_GCM_SHA384, served serial 7d22d93b36d29a80b78bc47fdc20c70b (peer)
+ok   m4: server_hostname=not-a-name.example refused: Hostname mismatch, certificate is not valid for 'not-a-name.example'.
+     m4: IPv4 addresses of the machine ['127.0.0.1', '172.31.241.14', '10.210.0.1', '100.64.3.1']; in a SAN: ['172.31.241.14']; not in a SAN: ['127.0.0.1', '10.210.0.1', '100.64.3.1'] (information only: clients dial the advertise address)
+ok   7 certificate files, 7 distinct serials (a serial shared only by byte-identical files); CA serial 1ebfe8c48f6b97b496ab370468e0e37522183d20 not among them: True
+     m1-admin.pem: 79d40fb8ba7031fb12d10fc586635c01 (127 bits)
+     m1-peer.pem: 23b3353f3f27e873503684f86bf2a4cc (126 bits)
+     m2-admin.pem: 29a6faa488284f4d782dd7654fbe075e (126 bits)
+     m2-peer.pem: 739feba2aaebfd958cc833f7d88a330d (127 bits)
+     m3-peer.pem: 57ed556cb65ea8b370e15afa50ee9c69 (127 bits)
+     m4-admin.pem: 37bbe09d26c105637ff720a6dbb298f0 (126 bits)
+     m4-peer.pem: 7d22d93b36d29a80b78bc47fdc20c70b (127 bits)
+PASS: 0 failing lines
+exit codes: first 1, fourth 0
+exit 1
