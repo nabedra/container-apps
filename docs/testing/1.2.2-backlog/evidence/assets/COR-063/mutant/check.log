@@ -1,0 +1,122 @@
+[    0.0s] labelled m3 vm=3 {}
+[    0.2s] deployed 10 apps {"exit_apps": ["ex1", "ex2", "ex3", "ex4", "ex5"], "live_apps": ["lv1", "lv2", "lv3", "lv4", "lv5"]}
+[    0.4s] pod {"app": "ex1", "pod": "ex1:0:49", "machine": "0000000000000003", "state": "pending", "created_at": "2026-12-15T18:57:17.525000+00:00"}
+[    0.4s] pod {"app": "ex2", "pod": "ex2:0:49", "machine": "0000000000000003", "state": "pending", "created_at": "2026-12-15T18:57:17.525000+00:00"}
+[    0.4s] pod {"app": "ex3", "pod": "ex3:0:49", "machine": "0000000000000003", "state": "pending", "created_at": "2026-12-15T18:57:17.525000+00:00"}
+[    0.4s] pod {"app": "ex4", "pod": "ex4:0:49", "machine": "0000000000000003", "state": "pending", "created_at": "2026-12-15T18:57:17.525000+00:00"}
+[    0.4s] pod {"app": "ex5", "pod": "ex5:0:49", "machine": "0000000000000003", "state": "pending", "created_at": "2026-12-15T18:57:17.525000+00:00"}
+[    0.4s] pod {"app": "lv1", "pod": "lv1:0:49", "machine": "0000000000000003", "state": "pending", "created_at": "2026-12-15T18:57:17.525000+00:00"}
+[    0.4s] pod {"app": "lv2", "pod": "lv2:0:49", "machine": "0000000000000003", "state": "pending", "created_at": "2026-12-15T18:57:17.525000+00:00"}
+[    0.4s] pod {"app": "lv3", "pod": "lv3:0:49", "machine": "0000000000000003", "state": "pending", "created_at": "2026-12-15T18:57:17.525000+00:00"}
+[    0.4s] pod {"app": "lv4", "pod": "lv4:0:49", "machine": "0000000000000003", "state": "pending", "created_at": "2026-12-15T18:57:17.525000+00:00"}
+[    0.4s] pod {"app": "lv5", "pod": "lv5:0:49", "machine": "0000000000000003", "state": "pending", "created_at": "2026-12-15T18:57:17.525000+00:00"}
+CHECK {"check": "all 10 pods are on machine m3", "machines": {"ex1": "0000000000000003", "ex2": "0000000000000003", "ex3": "0000000000000003", "ex4": "0000000000000003", "ex5": "0000000000000003", "lv1": "0000000000000003", "lv2": "0000000000000003", "lv3": "0000000000000003", "lv4": "0000000000000003", "lv5": "0000000000000003"}, "ok": true, "required": true}
+[    0.5s] waiting {"runs": {"ex1": null, "ex2": null, "ex3": null, "ex4": null, "ex5": null, "lv1": null, "lv2": null, "lv3": null, "lv4": null, "lv5": null}, "load": ["14.68", "12.08", "10.26"]}
+[    7.1s] container start seen {"app": "lv4", "container": "446f51df9c1f", "started_at": "2026-12-15T18:57:22.818606284Z", "run": 1, "state": "running"}
+[    7.1s] container start seen {"app": "lv5", "container": "a2ab95bc0361", "started_at": "2026-12-15T18:57:22.863956726Z", "run": 1, "state": "running"}
+[    7.1s] container start seen {"app": "lv2", "container": "9071816d9033", "started_at": "2026-12-15T18:57:21.571115394Z", "run": 1, "state": "running"}
+[    7.1s] container start seen {"app": "lv3", "container": "aa9161d18123", "started_at": "2026-12-15T18:57:21.187095473Z", "run": 1, "state": "running"}
+[    7.1s] container start seen {"app": "lv1", "container": "89a5b8e63b52", "started_at": "2026-12-15T18:57:20.929256178Z", "run": 1, "state": "running"}
+[    7.1s] container start seen {"app": "ex5", "container": "3883c1142371", "started_at": "2026-12-15T18:57:21.187095473Z", "run": null, "state": "exited"}
+[    7.1s] container start seen {"app": "ex2", "container": "d8c444b6952b", "started_at": "2026-12-15T18:57:19.6976091Z", "run": null, "state": "exited"}
+[    7.1s] container start seen {"app": "ex1", "container": "5068557f6270", "started_at": "2026-12-15T18:57:23.295598505Z", "run": null, "state": "running"}
+[    7.1s] container start seen {"app": "ex4", "container": "6fa8315eb420", "started_at": "2026-12-15T18:57:19.66961297Z", "run": null, "state": "exited"}
+[    7.1s] container start seen {"app": "ex3", "container": "cea52197668a", "started_at": "2026-12-15T18:57:19.39741063Z", "run": null, "state": "exited"}
+[   13.2s] container start seen {"app": "ex5", "container": "3883c1142371", "started_at": "2026-12-15T18:57:29.155467491Z", "run": null, "state": "running"}
+[   13.2s] container start seen {"app": "ex2", "container": "d8c444b6952b", "started_at": "2026-12-15T18:57:27.557691408Z", "run": null, "state": "exited"}
+[   13.2s] container start seen {"app": "ex1", "container": "5068557f6270", "started_at": "2026-12-15T18:57:29.742624159Z", "run": 4, "state": "running"}
+[   13.2s] container start seen {"app": "ex4", "container": "6fa8315eb420", "started_at": "2026-12-15T18:57:28.719846346Z", "run": null, "state": "exited"}
+[   13.2s] container start seen {"app": "ex3", "container": "cea52197668a", "started_at": "2026-12-15T18:57:28.069979994Z", "run": null, "state": "exited"}
+[   19.6s] container start seen {"app": "ex5", "container": "3883c1142371", "started_at": "2026-12-15T18:57:32.235970723Z", "run": 4, "state": "running"}
+[   19.6s] container start seen {"app": "ex2", "container": "d8c444b6952b", "started_at": "2026-12-15T18:57:30.478114264Z", "run": 4, "state": "running"}
+[   19.6s] container start seen {"app": "ex4", "container": "6fa8315eb420", "started_at": "2026-12-15T18:57:31.716700485Z", "run": 4, "state": "running"}
+[   19.6s] container start seen {"app": "ex3", "container": "cea52197668a", "started_at": "2026-12-15T18:57:31.299444096Z", "run": 4, "state": "running"}
+[   64.8s] waiting {"runs": {"ex1": 4, "ex2": 4, "ex3": 4, "ex4": 4, "ex5": 4, "lv1": 1, "lv2": 1, "lv3": 1, "lv4": 1, "lv5": 1}, "load": ["11.12", "11.47", "10.17"]}
+[  130.1s] waiting {"runs": {"ex1": 4, "ex2": 4, "ex3": 4, "ex4": 4, "ex5": 4, "lv1": 1, "lv2": 1, "lv3": 1, "lv4": 1, "lv5": 1}, "load": ["9.48", "10.83", "10.03"]}
+[  172.9s] container start seen {"app": "lv3", "container": "aa9161d18123", "started_at": "2026-12-15T19:00:06.872548615Z", "run": 2, "state": "running"}
+[  172.9s] container start seen {"app": "lv1", "container": "89a5b8e63b52", "started_at": "2026-12-15T19:00:06.93473702Z", "run": 2, "state": "running"}
+[  179.3s] container start seen {"app": "lv4", "container": "446f51df9c1f", "started_at": "2026-12-15T19:00:08.056603249Z", "run": 2, "state": "running"}
+[  179.3s] container start seen {"app": "lv5", "container": "a2ab95bc0361", "started_at": "2026-12-15T19:00:08.331078666Z", "run": 2, "state": "running"}
+[  179.3s] container start seen {"app": "lv2", "container": "9071816d9033", "started_at": "2026-12-15T19:00:06.967337864Z", "run": 2, "state": "running"}
+[  191.9s] waiting {"runs": {"ex1": 4, "ex2": 4, "ex3": 4, "ex4": 4, "ex5": 4, "lv1": 2, "lv2": 2, "lv3": 2, "lv4": 2, "lv5": 2}, "load": ["9.12", "10.56", "9.99"]}
+[  219.7s] container start seen {"app": "lv1", "container": "89a5b8e63b52", "started_at": "2026-12-15T19:00:55.524046319Z", "run": 3, "state": "running"}
+[  225.9s] container start seen {"app": "lv4", "container": "446f51df9c1f", "started_at": "2026-12-15T19:00:55.726945544Z", "run": 3, "state": "running"}
+[  225.9s] container start seen {"app": "lv5", "container": "a2ab95bc0361", "started_at": "2026-12-15T19:00:55.697178155Z", "run": 3, "state": "running"}
+[  225.9s] container start seen {"app": "lv2", "container": "9071816d9033", "started_at": "2026-12-15T19:00:55.540492209Z", "run": 3, "state": "running"}
+[  225.9s] container start seen {"app": "lv3", "container": "aa9161d18123", "started_at": "2026-12-15T19:00:55.433048334Z", "run": 3, "state": "running"}
+CHECK {"age_s": 145.47499990463257, "check": "lv1: first live 500 came when the pod was older than 2 minutes", "ok": true, "required": true}
+CHECK {"age_s": 145.47499990463257, "check": "lv2: first live 500 came when the pod was older than 2 minutes", "ok": true, "required": true}
+CHECK {"age_s": 145.47499990463257, "check": "lv3: first live 500 came when the pod was older than 2 minutes", "ok": true, "required": true}
+CHECK {"age_s": 147.47499990463257, "check": "lv4: first live 500 came when the pod was older than 2 minutes", "ok": true, "required": true}
+CHECK {"age_s": 147.47499990463257, "check": "lv5: first live 500 came when the pod was older than 2 minutes", "ok": true, "required": true}
+CHECK {"check": "ex1: one pod id, one container id for all 4 starts", "containers": ["5068557f6270"], "ok": true, "pod": "ex1:0:49", "required": false}
+CHECK {"check": "ex1 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex1 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex1 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex1 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex1: m1 and m4 return byte-identical streams", "default": true, "ok": true, "required": false, "tail": true}
+[  255.9s] read {"app": "ex1", "runs": 4, "lines": 16384, "runs_returned": [4], "previous_bytes": 0, "older_bytes": 0, "ts_ok": true}
+CHECK {"check": "ex2: one pod id, one container id for all 4 starts", "containers": ["d8c444b6952b"], "ok": true, "pod": "ex2:0:49", "required": false}
+CHECK {"check": "ex2 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex2 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex2 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex2 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex2: m1 and m4 return byte-identical streams", "default": true, "ok": true, "required": false, "tail": true}
+[  271.3s] read {"app": "ex2", "runs": 4, "lines": 16384, "runs_returned": [4], "previous_bytes": 0, "older_bytes": 0, "ts_ok": true}
+CHECK {"check": "ex3: one pod id, one container id for all 4 starts", "containers": ["cea52197668a"], "ok": true, "pod": "ex3:0:49", "required": false}
+CHECK {"check": "ex3 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex3 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex3 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex3 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex3: m1 and m4 return byte-identical streams", "default": true, "ok": true, "required": false, "tail": true}
+[  286.9s] read {"app": "ex3", "runs": 4, "lines": 16384, "runs_returned": [4], "previous_bytes": 0, "older_bytes": 0, "ts_ok": true}
+CHECK {"check": "ex4: one pod id, one container id for all 4 starts", "containers": ["6fa8315eb420"], "ok": true, "pod": "ex4:0:49", "required": false}
+CHECK {"check": "ex4 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex4 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex4 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex4 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex4: m1 and m4 return byte-identical streams", "default": true, "ok": true, "required": false, "tail": true}
+[  303.1s] read {"app": "ex4", "runs": 4, "lines": 16384, "runs_returned": [4], "previous_bytes": 0, "older_bytes": 0, "ts_ok": true}
+CHECK {"check": "ex5: one pod id, one container id for all 4 starts", "containers": ["3883c1142371"], "ok": true, "pod": "ex5:0:49", "required": false}
+CHECK {"check": "ex5 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex5 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex5 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex5 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [4]}
+CHECK {"check": "ex5: m1 and m4 return byte-identical streams", "default": true, "ok": true, "required": false, "tail": true}
+[  317.0s] read {"app": "ex5", "runs": 4, "lines": 16384, "runs_returned": [4], "previous_bytes": 0, "older_bytes": 0, "ts_ok": true}
+CHECK {"check": "lv1: one pod id, one container id for all 3 starts", "containers": ["89a5b8e63b52"], "ok": true, "pod": "lv1:0:49", "required": false}
+CHECK {"check": "lv1 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv1 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv1 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv1 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv1: m1 and m4 return byte-identical streams", "default": true, "ok": true, "required": false, "tail": true}
+[  330.3s] read {"app": "lv1", "runs": 3, "lines": 16384, "runs_returned": [3], "previous_bytes": 0, "older_bytes": 0, "ts_ok": true}
+CHECK {"check": "lv2: one pod id, one container id for all 3 starts", "containers": ["9071816d9033"], "ok": true, "pod": "lv2:0:49", "required": false}
+CHECK {"check": "lv2 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv2 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv2 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv2 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv2: m1 and m4 return byte-identical streams", "default": true, "ok": true, "required": false, "tail": true}
+[  345.2s] read {"app": "lv2", "runs": 3, "lines": 16384, "runs_returned": [3], "previous_bytes": 0, "older_bytes": 0, "ts_ok": true}
+CHECK {"check": "lv3: one pod id, one container id for all 3 starts", "containers": ["aa9161d18123"], "ok": true, "pod": "lv3:0:49", "required": false}
+CHECK {"check": "lv3 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv3 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv3 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv3 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv3: m1 and m4 return byte-identical streams", "default": true, "ok": true, "required": false, "tail": true}
+[  359.4s] read {"app": "lv3", "runs": 3, "lines": 16384, "runs_returned": [3], "previous_bytes": 0, "older_bytes": 0, "ts_ok": true}
+CHECK {"check": "lv4: one pod id, one container id for all 3 starts", "containers": ["446f51df9c1f"], "ok": true, "pod": "lv4:0:49", "required": false}
+CHECK {"check": "lv4 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv4 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv4 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv4 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv4: m1 and m4 return byte-identical streams", "default": true, "ok": true, "required": false, "tail": true}
+[  373.3s] read {"app": "lv4", "runs": 3, "lines": 16384, "runs_returned": [3], "previous_bytes": 0, "older_bytes": 0, "ts_ok": true}
+CHECK {"check": "lv5: one pod id, one container id for all 3 starts", "containers": ["a2ab95bc0361"], "ok": true, "pod": "lv5:0:49", "required": false}
+CHECK {"check": "lv5 via m1/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv5 via m1/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv5 via m4/default: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv5 via m4/tail=24576: previous run last >= 1 MiB ending at its final line, then the whole current run, in order, no gap", "duplicates": 0, "lines": 16384, "malformed": 0, "ok": false, "older_bytes": 0, "previous_bytes": 0, "required": true, "runs_returned": [3]}
+CHECK {"check": "lv5: m1 and m4 return byte-identical streams", "default": true, "ok": true, "required": false, "tail": true}
+[  388.8s] read {"app": "lv5", "runs": 3, "lines": 16384, "runs_returned": [3], "previous_bytes": 0, "older_bytes": 0, "ts_ok": true}
+SUMMARY exit repetitions passing 0 of 5; liveness repetitions passing 0 of 5; required checks failing 40

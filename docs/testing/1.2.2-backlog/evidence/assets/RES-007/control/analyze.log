@@ -1,0 +1,360 @@
+RES-007 analysis
+commit of the Connection's removal: event app.updated(rb) id 26 revision 2 at 1797360480.010; the deploy call returned revision 2 at 1797360480.049 (+0.039 s). Time zero = the event.
+commit of the app's removal: event app.deleted(ra) id 31 revision 3 at 1797360525.055; the remove call returned (no revision in its answer) at 1797360525.091 (+0.036 s). Time zero = the event.
+ra pods: [('ra:0:48', 'm1', ['100.64.0.2']), ('ra:1:48', 'm2', ['100.64.1.2']), ('ra:2:48', 'm3', ['100.64.2.2'])]
+rb pod: [('rb:0:48', 'm4', ['100.64.3.2'])]
+loadavg at start / call of the Connection's removal / call of the app's removal / end: 7.35 7.45 8.90 3/3255 3575701 | 4.76 6.78 8.61 4/3404 3603549 | 5.80 6.71 8.50 9/3067 3633903 | 5.57 6.64 8.21 17/3797 3721902
+
+== Precondition
+PASS  ra has scale 3, 3 ready pods, one per machine
+        pods [('ra:0:48', 'm1'), ('ra:1:48', 'm2'), ('ra:2:48', 'm3')]
+PASS  rb has 1 ready pod, on the one machine ra does not use
+        rb rb:0:48 on m4; ra on ['m1', 'm2', 'm3']
+PASS  ra's source list (apps.sources) holds rb: the Connection is rb connects_to ra
+        [{"id": "rb", "kind": "app", "protocol": "tcp"}]
+PASS  rb's declaration held connects_to ['ra'] before and none after the Connection's removal
+        before ['ra'], after []
+PASS  the route answers 200 on both ingress machines before the removals
+        [["m1", 200, "ok"], ["m2", 200, "ok"]]
+PASS  rb reaches ra by name before the removal (wget ra.internal:8080 -> ok)
+        {"label": "before", "machine": "m4", "rc": 0, "stderr": "", "stdout": "ok", "t": 1797360470.1456702, "took_s": 0.11, "url": "http://ra.internal:8080/"}
+PASS  rb's pod after the Connection's removal: same pod, not replaced (requires_rollout false)
+        rb ['rb:0:48'] -> ['rb:0:48']; ra ['ra:0:48', 'ra:1:48', 'ra:2:48'] -> ['ra:0:48', 'ra:1:48', 'ra:2:48']; changes [['update', 'app', 'rb', False]]
+PASS  ra's pods exit on SIGTERM: all 3 reported stopped well inside the 30 s stop grace
+        stopped [1.28, 1.32, 1.36] s after the commit
+ra pod MACs {'m1': '02:42:64:40:00:02', 'm2': '02:42:64:40:01:02', 'm3': '02:42:64:40:02:02'} veth {'m1': 'veth2668c26', 'm2': 'vethf583be3', 'm3': 'vethb2eb5a6'}; rb pod MAC {'m4': '02:42:64:40:03:02'} veth {'m4': 'veth2e13935'}
+
+== Snapshot before (dump 'before', taken between the pollers' start and the Connection's removal)
+-- m1 (pods: ra)
+   DNS ra.internal: rcode 0, addresses ['100.64.0.2', '100.64.1.2', '100.64.2.2']
+   DNS 0.ra.internal: rcode 0, addresses ['100.64.0.2']
+   DNS 1.ra.internal: rcode 0, addresses ['100.64.1.2']
+   DNS 2.ra.internal: rcode 0, addresses ['100.64.2.2']
+   DNS rb.internal: rcode 0, addresses ['100.64.3.2']
+   proxy: admin config holds res007.test: True; HTTP through it: ['200']
+   nft rules naming ra's addresses: 3
+      ip saddr 100.64.0.2 ip daddr { 100.64.0.2, 100.64.1.2, 100.64.2.2 } meta l4proto tcp accept
+      ip saddr 100.64.0.2 ip daddr { 100.64.0.2, 100.64.1.2, 100.64.2.2 } meta l4proto udp accept
+      ip saddr 100.64.0.2 ip daddr { 100.64.0.2, 100.64.1.2, 100.64.2.2 } meta l4proto icmp accept
+   overlay-only-for-ra [wg] (3): ZZx9PkUFOGxN6XoZUpepLBcjq0gJpGXXNKc0I+dY2Eo= 100.64.3.0/24; ZddgqMDrJA4wkA0CgjJw+o8eG/Vp4ATouf9svK9dPUs= 100.64.1.0/24; rUSqWsK9n1X1/TlS980tT2OHKyWQ6ZPZftFRMxQ0XWI= 100.64.2.0/24
+   overlay-only-for-ra [route] (3): 100.64.1.0/24 dev nca-wg scope link src 100.64.0.1; 100.64.2.0/24 dev nca-wg scope link src 100.64.0.1; 100.64.3.0/24 dev nca-wg scope link src 100.64.0.1
+   overlay-only-for-ra [permitted] (3): 100.64.1.0/24; 100.64.2.0/24; 100.64.3.0/24
+   overlay-only-for-ra [neigh] (1): 100.64.0.2 dev nca0 lladdr 02:42:64:40:00:02
+   overlay-only-for-ra [fdb] (6): 01:00:5e:00:00:01 dev veth2668c26 self permanent; 02:42:64:40:00:02 dev veth2668c26 master nca0; 33:33:00:00:00:01 dev veth2668c26 self permanent; 33:33:ff:ef:5b:07 dev veth2668c26 self permanent; b2:db:54:ef:5b:07 dev veth2668c26 master nca0 permanent; b2:db:54:ef:5b:07 dev veth2668c26 vlan 1 master nca0 permanent
+-- m2 (pods: ra)
+   DNS ra.internal: rcode 0, addresses ['100.64.0.2', '100.64.1.2', '100.64.2.2']
+   DNS 0.ra.internal: rcode 0, addresses ['100.64.0.2']
+   DNS 1.ra.internal: rcode 0, addresses ['100.64.1.2']
+   DNS 2.ra.internal: rcode 0, addresses ['100.64.2.2']
+   DNS rb.internal: rcode 0, addresses ['100.64.3.2']
+   proxy: admin config holds res007.test: True; HTTP through it: ['200']
+   nft rules naming ra's addresses: 3
+      ip saddr 100.64.1.2 ip daddr { 100.64.0.2, 100.64.1.2, 100.64.2.2 } meta l4proto tcp accept
+      ip saddr 100.64.1.2 ip daddr { 100.64.0.2, 100.64.1.2, 100.64.2.2 } meta l4proto udp accept
+      ip saddr 100.64.1.2 ip daddr { 100.64.0.2, 100.64.1.2, 100.64.2.2 } meta l4proto icmp accept
+   overlay-only-for-ra [wg] (3): D89B0UKCBDTVKOMc19RbGHRp/TCmFPc3kJyi5N6rkmo= 100.64.0.0/24; ZZx9PkUFOGxN6XoZUpepLBcjq0gJpGXXNKc0I+dY2Eo= 100.64.3.0/24; rUSqWsK9n1X1/TlS980tT2OHKyWQ6ZPZftFRMxQ0XWI= 100.64.2.0/24
+   overlay-only-for-ra [route] (3): 100.64.0.0/24 dev nca-wg scope link src 100.64.1.1; 100.64.2.0/24 dev nca-wg scope link src 100.64.1.1; 100.64.3.0/24 dev nca-wg scope link src 100.64.1.1
+   overlay-only-for-ra [permitted] (3): 100.64.0.0/24; 100.64.2.0/24; 100.64.3.0/24
+   overlay-only-for-ra [neigh] (1): 100.64.1.2 dev nca0 lladdr 02:42:64:40:01:02
+   overlay-only-for-ra [fdb] (6): 01:00:5e:00:00:01 dev vethf583be3 self permanent; 02:42:64:40:01:02 dev vethf583be3 master nca0; 33:33:00:00:00:01 dev vethf583be3 self permanent; 33:33:ff:04:3b:01 dev vethf583be3 self permanent; 6a:02:1e:04:3b:01 dev vethf583be3 master nca0 permanent; 6a:02:1e:04:3b:01 dev vethf583be3 vlan 1 master nca0 permanent
+-- m3 (pods: ra)
+   DNS ra.internal: rcode 0, addresses ['100.64.0.2', '100.64.1.2', '100.64.2.2']
+   DNS 0.ra.internal: rcode 0, addresses ['100.64.0.2']
+   DNS 1.ra.internal: rcode 0, addresses ['100.64.1.2']
+   DNS 2.ra.internal: rcode 0, addresses ['100.64.2.2']
+   DNS rb.internal: rcode 0, addresses ['100.64.3.2']
+   proxy: no proxy on this machine; HTTP through it: ['000']
+   nft rules naming ra's addresses: 3
+      ip saddr 100.64.2.2 ip daddr { 100.64.0.2, 100.64.1.2, 100.64.2.2 } meta l4proto tcp accept
+      ip saddr 100.64.2.2 ip daddr { 100.64.0.2, 100.64.1.2, 100.64.2.2 } meta l4proto udp accept
+      ip saddr 100.64.2.2 ip daddr { 100.64.0.2, 100.64.1.2, 100.64.2.2 } meta l4proto icmp accept
+   overlay-only-for-ra [wg] (3): D89B0UKCBDTVKOMc19RbGHRp/TCmFPc3kJyi5N6rkmo= 100.64.0.0/24; ZZx9PkUFOGxN6XoZUpepLBcjq0gJpGXXNKc0I+dY2Eo= 100.64.3.0/24; ZddgqMDrJA4wkA0CgjJw+o8eG/Vp4ATouf9svK9dPUs= 100.64.1.0/24
+   overlay-only-for-ra [route] (3): 100.64.0.0/24 dev nca-wg scope link src 100.64.2.1; 100.64.1.0/24 dev nca-wg scope link src 100.64.2.1; 100.64.3.0/24 dev nca-wg scope link src 100.64.2.1
+   overlay-only-for-ra [permitted] (3): 100.64.0.0/24; 100.64.1.0/24; 100.64.3.0/24
+   overlay-only-for-ra [neigh] (1): 100.64.2.2 dev nca0 lladdr 02:42:64:40:02:02
+   overlay-only-for-ra [fdb] (6): 01:00:5e:00:00:01 dev vethb2eb5a6 self permanent; 02:42:64:40:02:02 dev vethb2eb5a6 master nca0; 33:33:00:00:00:01 dev vethb2eb5a6 self permanent; 33:33:ff:0c:9c:a5 dev vethb2eb5a6 self permanent; 76:8b:22:0c:9c:a5 dev vethb2eb5a6 master nca0 permanent; 76:8b:22:0c:9c:a5 dev vethb2eb5a6 vlan 1 master nca0 permanent
+-- m4 (pods: rb)
+   DNS ra.internal: rcode 0, addresses ['100.64.0.2', '100.64.1.2', '100.64.2.2']
+   DNS 0.ra.internal: rcode 0, addresses ['100.64.0.2']
+   DNS 1.ra.internal: rcode 0, addresses ['100.64.1.2']
+   DNS 2.ra.internal: rcode 0, addresses ['100.64.2.2']
+   DNS rb.internal: rcode 0, addresses ['100.64.3.2']
+   proxy: no proxy on this machine; HTTP through it: ['000']
+   nft rules naming ra's addresses: 2
+      ip saddr 100.64.3.2 ip daddr { 100.64.0.2, 100.64.1.2, 100.64.2.2 } tcp dport 8080 accept
+      ip saddr 100.64.3.2 ip daddr { 100.64.0.2, 100.64.1.2, 100.64.2.2 } meta l4proto icmp accept
+   overlay-only-for-ra [wg] (3): D89B0UKCBDTVKOMc19RbGHRp/TCmFPc3kJyi5N6rkmo= 100.64.0.0/24; ZddgqMDrJA4wkA0CgjJw+o8eG/Vp4ATouf9svK9dPUs= 100.64.1.0/24; rUSqWsK9n1X1/TlS980tT2OHKyWQ6ZPZftFRMxQ0XWI= 100.64.2.0/24
+   overlay-only-for-ra [route] (3): 100.64.0.0/24 dev nca-wg scope link src 100.64.3.1; 100.64.1.0/24 dev nca-wg scope link src 100.64.3.1; 100.64.2.0/24 dev nca-wg scope link src 100.64.3.1
+   overlay-only-for-ra [permitted] (3): 100.64.0.0/24; 100.64.1.0/24; 100.64.2.0/24
+   overlay-only-for-ra [neigh] (0): 
+   overlay-only-for-ra [fdb] (0): 
+-- rb's own pod entries (not ra's, left out of the overlay bound): m4: 100.64.3.2 dev nca0 lladdr 02:42:64:40:03:02; m4: 33:33:00:00:00:01 dev veth2e13935 self permanent; m4: 33:33:ff:cf:01:03 dev veth2e13935 self permanent; m4: 6e:39:ea:cf:01:03 dev veth2e13935 master nca0 permanent; m4: 01:00:5e:00:00:01 dev veth2e13935 self permanent; m4: 6e:39:ea:cf:01:03 dev veth2e13935 vlan 1 master nca0 permanent; m4: 02:42:64:40:03:02 dev veth2e13935 master nca0
+-- belong to the machine (present in base and before, never removed by an app): own pod-block route m1: ['10.210.0.0/24 dev docker0 proto kernel scope link src 10.210.0.1', '100.64.0.0/24 dev nca0 proto kernel scope link src 100.64.0.1', '172.31.241.0/24 dev eth0 proto kernel scope link src 172.31.241.11', 'default via 172.31.241.1 dev eth0']; m2: ['10.210.0.0/24 dev docker0 proto kernel scope link src 10.210.0.1', '100.64.1.0/24 dev nca0 proto kernel scope link src 100.64.1.1', '172.31.241.0/24 dev eth0 proto kernel scope link src 172.31.241.12', 'default via 172.31.241.1 dev eth0']; m3: ['10.210.0.0/24 dev docker0 proto kernel scope link src 10.210.0.1', '100.64.2.0/24 dev nca0 proto kernel scope link src 100.64.2.1', '172.31.241.0/24 dev eth0 proto kernel scope link src 172.31.241.13', 'default via 172.31.241.1 dev eth0']; m4: ['10.210.0.0/24 dev docker0 proto kernel scope link src 10.210.0.1', '100.64.3.0/24 dev nca0 proto kernel scope link src 100.64.3.1', '172.31.241.0/24 dev eth0 proto kernel scope link src 172.31.241.14', 'default via 172.31.241.1 dev eth0']
+
+== Poll: first sample (1 s cadence) in which each item is gone and stays gone
+kind               mach present before last present +C1 last present +C2  gone +C1  gone +C2  item
+dns                m1   True                      44.81            -0.23     45.82      0.77  ra.internal
+dns                m1   True                      44.82            -0.22     45.83      0.78  0.ra.internal
+dns                m1   True                      44.83            -0.22     45.83      0.79  1.ra.internal
+dns                m1   True                      44.83            -0.21     45.84      0.79  2.ra.internal
+dns                m2   True                      44.93            -0.12     45.92      0.88  ra.internal
+dns                m2   True                      44.93            -0.11     45.93      0.88  0.ra.internal
+dns                m2   True                      44.94            -0.11     45.94      0.89  1.ra.internal
+dns                m2   True                      44.95            -0.09     45.94       0.9  2.ra.internal
+dns                m3   True                      44.93            -0.11     45.94       0.9  ra.internal
+dns                m3   True                      44.94             -0.1     45.95      0.91  0.ra.internal
+dns                m3   True                      44.96            -0.09     45.96      0.91  1.ra.internal
+dns                m3   True                      44.97            -0.08     45.96      0.92  2.ra.internal
+dns                m4   True                      -0.17           -45.21      0.84    -44.21  ra.internal
+dns                m4   True                      -0.16           -45.21      0.84     -44.2  0.ra.internal
+dns                m4   True                      -0.16            -45.2      0.85     -44.2  1.ra.internal
+dns                m4   True                      -0.15            -45.2      0.85    -44.19  2.ra.internal
+proxy              m1   True                      150.6           105.55      None      None  res007.test
+proxy              m2   True                      150.4           105.36      None      None  res007.test
+fw_connection      m1   False                      None             None     -9.33    -54.37  rules naming rb and ra
+fw_address         m1   True                      44.85             -0.2     45.86      0.81  100.64.0.2
+fw_address         m1   True                      44.85             -0.2     45.86      0.81  100.64.1.2
+fw_address         m1   True                      44.85             -0.2     45.86      0.81  100.64.2.2
+fw_connection      m2   False                      None             None     -9.25    -54.29  rules naming rb and ra
+fw_address         m2   True                      44.97            -0.08     45.96      0.91  100.64.0.2
+fw_address         m2   True                      44.97            -0.08     45.96      0.91  100.64.1.2
+fw_address         m2   True                      44.97            -0.08     45.96      0.91  100.64.2.2
+fw_connection      m3   False                      None             None     -9.23    -54.27  rules naming rb and ra
+fw_address         m3   True                      44.98            -0.07     45.97      0.93  100.64.0.2
+fw_address         m3   True                      44.98            -0.07     45.97      0.93  100.64.1.2
+fw_address         m3   True                      44.98            -0.07     45.97      0.93  100.64.2.2
+fw_connection      m4   True                      -0.15           -45.19      0.86    -44.19  rules naming rb and ra
+fw_address         m4   True                      -0.15           -45.19      0.86    -44.19  100.64.0.2
+fw_address         m4   True                      -0.15           -45.19      0.86    -44.19  100.64.1.2
+fw_address         m4   True                      -0.15           -45.19      0.86    -44.19  100.64.2.2
+overlay_peer       m1   True                      -0.31           -45.35      0.69    -44.35  ZZx9PkUFOGxN6XoZUpepLBcjq0gJpGXXNKc0I+dY2Eo= 100.64.3.0/24
+overlay_peer       m1   True                      46.86             1.82     47.88      2.84  ZddgqMDrJA4wkA0CgjJw+o8eG/Vp4ATouf9svK9dPUs= 100.64.1.0/24
+overlay_peer       m1   True                      46.86             1.82     47.88      2.84  rUSqWsK9n1X1/TlS980tT2OHKyWQ6ZPZftFRMxQ0XWI= 100.64.2.0/24
+overlay_route      m1   True                      46.85             1.81     47.87      2.82  100.64.1.0/24 dev nca-wg scope link src 100.64.0.1
+overlay_route      m1   True                      46.85             1.81     47.87      2.82  100.64.2.0/24 dev nca-wg scope link src 100.64.0.1
+overlay_route      m1   True                      -0.32           -45.36      0.69    -44.36  100.64.3.0/24 dev nca-wg scope link src 100.64.0.1
+overlay_permitted  m1   True                      46.85              1.8     47.86      2.81  100.64.1.0/24
+overlay_permitted  m1   True                      46.85              1.8     47.86      2.81  100.64.2.0/24
+overlay_permitted  m1   True                      -0.32           -45.37      0.68    -44.37  100.64.3.0/24
+neighbour          m1   True                      45.87             0.83     46.86      1.81  100.64.0.2 dev nca0 lladdr 02:42:64:40:00:02
+forwarding         m1   True                      45.88             0.83     46.86      1.82  01:00:5e:00:00:01 dev veth2668c26 self permanent
+forwarding         m1   True                      45.88             0.83     46.86      1.82  02:42:64:40:00:02 dev veth2668c26 master nca0
+forwarding         m1   True                      45.88             0.83     46.86      1.82  33:33:00:00:00:01 dev veth2668c26 self permanent
+forwarding         m1   True                      45.88             0.83     46.86      1.82  33:33:ff:ef:5b:07 dev veth2668c26 self permanent
+forwarding         m1   True                      45.88             0.83     46.86      1.82  b2:db:54:ef:5b:07 dev veth2668c26 master nca0 permanent
+forwarding         m1   True                      45.88             0.83     46.86      1.82  b2:db:54:ef:5b:07 dev veth2668c26 vlan 1 master nca0 permanent
+overlay_peer       m2   True                       46.0             0.96     46.98      1.94  D89B0UKCBDTVKOMc19RbGHRp/TCmFPc3kJyi5N6rkmo= 100.64.0.0/24
+overlay_peer       m2   True                      -0.22           -45.26      0.79    -44.26  ZZx9PkUFOGxN6XoZUpepLBcjq0gJpGXXNKc0I+dY2Eo= 100.64.3.0/24
+overlay_peer       m2   True                       46.0             0.96     46.98      1.94  rUSqWsK9n1X1/TlS980tT2OHKyWQ6ZPZftFRMxQ0XWI= 100.64.2.0/24
+overlay_route      m2   True                      45.99             0.94     46.97      1.92  100.64.0.0/24 dev nca-wg scope link src 100.64.1.1
+overlay_route      m2   True                      45.99             0.94     46.97      1.92  100.64.2.0/24 dev nca-wg scope link src 100.64.1.1
+overlay_route      m2   True                      -0.22           -45.27      0.78    -44.27  100.64.3.0/24 dev nca-wg scope link src 100.64.1.1
+overlay_permitted  m2   True                      45.96             0.91     46.96      1.91  100.64.0.0/24
+overlay_permitted  m2   True                      45.96             0.91     46.96      1.91  100.64.2.0/24
+overlay_permitted  m2   True                      -0.23           -45.28      0.77    -44.28  100.64.3.0/24
+neighbour          m2   True                      45.99             0.95     46.97      1.92  100.64.1.2 dev nca0 lladdr 02:42:64:40:01:02
+forwarding         m2   True                       46.0             0.96     46.98      1.93  01:00:5e:00:00:01 dev vethf583be3 self permanent
+forwarding         m2   True                       46.0             0.96     46.98      1.93  02:42:64:40:01:02 dev vethf583be3 master nca0
+forwarding         m2   True                       46.0             0.96     46.98      1.93  33:33:00:00:00:01 dev vethf583be3 self permanent
+forwarding         m2   True                       46.0             0.96     46.98      1.93  33:33:ff:04:3b:01 dev vethf583be3 self permanent
+forwarding         m2   True                       46.0             0.96     46.98      1.93  6a:02:1e:04:3b:01 dev vethf583be3 master nca0 permanent
+forwarding         m2   True                       46.0             0.96     46.98      1.93  6a:02:1e:04:3b:01 dev vethf583be3 vlan 1 master nca0 permanent
+overlay_peer       m3   True                       47.0             1.95     48.01      2.96  D89B0UKCBDTVKOMc19RbGHRp/TCmFPc3kJyi5N6rkmo= 100.64.0.0/24
+overlay_peer       m3   True                      -0.19           -45.23      0.81    -44.23  ZZx9PkUFOGxN6XoZUpepLBcjq0gJpGXXNKc0I+dY2Eo= 100.64.3.0/24
+overlay_peer       m3   True                       47.0             1.95     48.01      2.96  ZddgqMDrJA4wkA0CgjJw+o8eG/Vp4ATouf9svK9dPUs= 100.64.1.0/24
+overlay_route      m3   True                      46.99             1.94     47.99      2.95  100.64.0.0/24 dev nca-wg scope link src 100.64.2.1
+overlay_route      m3   True                      46.99             1.94     47.99      2.95  100.64.1.0/24 dev nca-wg scope link src 100.64.2.1
+overlay_route      m3   True                       -0.2           -45.24       0.8    -44.24  100.64.3.0/24 dev nca-wg scope link src 100.64.2.1
+overlay_permitted  m3   True                      46.98             1.93     47.98      2.94  100.64.0.0/24
+overlay_permitted  m3   True                      46.98             1.93     47.98      2.94  100.64.1.0/24
+overlay_permitted  m3   True                      -0.21           -45.25      0.79    -44.25  100.64.3.0/24
+neighbour          m3   True                      45.99             0.94     46.99      1.95  100.64.2.2 dev nca0 lladdr 02:42:64:40:02:02
+forwarding         m3   True                      45.99             0.95     46.99      1.95  01:00:5e:00:00:01 dev vethb2eb5a6 self permanent
+forwarding         m3   True                      45.99             0.95     46.99      1.95  02:42:64:40:02:02 dev vethb2eb5a6 master nca0
+forwarding         m3   True                      45.99             0.95     46.99      1.95  33:33:00:00:00:01 dev vethb2eb5a6 self permanent
+forwarding         m3   True                      45.99             0.95     46.99      1.95  33:33:ff:0c:9c:a5 dev vethb2eb5a6 self permanent
+forwarding         m3   True                      45.99             0.95     46.99      1.95  76:8b:22:0c:9c:a5 dev vethb2eb5a6 master nca0 permanent
+forwarding         m3   True                      45.99             0.95     46.99      1.95  76:8b:22:0c:9c:a5 dev vethb2eb5a6 vlan 1 master nca0 permanent
+overlay_peer       m4   True                      -0.13           -45.17      0.87    -44.17  D89B0UKCBDTVKOMc19RbGHRp/TCmFPc3kJyi5N6rkmo= 100.64.0.0/24
+overlay_peer       m4   True                      -0.13           -45.17      0.87    -44.17  ZddgqMDrJA4wkA0CgjJw+o8eG/Vp4ATouf9svK9dPUs= 100.64.1.0/24
+overlay_peer       m4   True                      -0.13           -45.17      0.87    -44.17  rUSqWsK9n1X1/TlS980tT2OHKyWQ6ZPZftFRMxQ0XWI= 100.64.2.0/24
+overlay_route      m4   True                      -0.14           -45.18      0.86    -44.18  100.64.0.0/24 dev nca-wg scope link src 100.64.3.1
+overlay_route      m4   True                      -0.14           -45.18      0.86    -44.18  100.64.1.0/24 dev nca-wg scope link src 100.64.3.1
+overlay_route      m4   True                      -0.14           -45.18      0.86    -44.18  100.64.2.0/24 dev nca-wg scope link src 100.64.3.1
+overlay_permitted  m4   True                      -0.15           -45.19      0.86    -44.19  100.64.0.0/24
+overlay_permitted  m4   True                      -0.15           -45.19      0.86    -44.19  100.64.1.0/24
+overlay_permitted  m4   True                      -0.15           -45.19      0.86    -44.19  100.64.2.0/24
+
+== The route's answer through each ingress proxy around the app's removal (HTTP status of Host: res007.test, 1 per second)
+m1: -2.2:200 -1.1:200 -0.1:200 +0.9:503 +1.8:503 +2.9:503 +3.9:503 +4.9:503 +5.8:503 +6.8:503 +7.8:503
+m2: -2.0:200 -1.1:200 -0.0:200 +1.0:503 +2.0:503 +3.0:503 +4.0:503 +5.0:503 +5.9:503 +6.9:503 +8.0:503
+
+== ra's containers (docker ps -a on each machine, once per second)
+m1: ra containers present at some sample; states seen in the first 5 s after the commit ['running']; first sample without any: 1.78 s after the commit
+m2: ra containers present at some sample; states seen in the first 5 s after the commit ['running']; first sample without any: 1.86 s after the commit
+m3: ra containers present at some sample; states seen in the first 5 s after the commit ['running']; first sample without any: 1.89 s after the commit
+m4: ra containers none at some sample; states seen in the first 5 s after the commit []; first sample without any: 0.94 s after the commit
+
+== Checks
+PASS  Connection removal: the rule naming the Connection (rb -> ra) was on a machine before, and is gone on every machine within 5 s of the commit
+        m1: present before=False, last present +None s, gone +-9.33 s; m2: present before=False, last present +None s, gone +-9.25 s; m3: present before=False, last present +None s, gone +-9.23 s; m4: present before=True, last present +-0.15 s, gone +0.86 s
+PASS (info)  Connection removal: rb can no longer reach ra by name (informational: the name is not resolved on rb's machine)
+        {"label": "after_removal", "machine": "m4", "rc": 1, "stderr": "wget: bad address 'ra.internal:8080'", "stdout": "", "t": 1797360492.1436946, "took_s": 0.16, "url": "http://ra.internal:8080/"}
+PASS (info)  Connection removal: rb connecting to a ra pod address no longer succeeds (wget exit status not 0; a timeout, not a reset, was seen)
+        {"label": "after_removal_by_address", "machine": "m4", "rc": 1, "stderr": "wget: download timed out", "stdout": "", "t": 1797360492.3720677, "took_s": 5.12, "url": "http://100.64.0.2:8080/"}
+PASS  App removal: ra.internal and the slot names present before on a machine answer no address within 5 s of the commit, on every machine
+        m1 ra.internal: last answer +-0.23 s, none from +0.77 s; m1 0.ra.internal: last answer +-0.22 s, none from +0.78 s; m1 1.ra.internal: last answer +-0.22 s, none from +0.79 s; m1 2.ra.internal: last answer +-0.21 s, none from +0.79 s; m2 ra.internal: last answer +-0.12 s, none from +0.88 s; m2 0.ra.internal: last answer +-0.11 s, none from +0.88 s; m2 1.ra.internal: last answer +-0.11 s, none from +0.89 s; m2 2.ra.internal: last answer +-0.09 s, none from +0.9 s; m3 ra.internal: last answer +-0.11 s, none from +0.9 s; m3 0.ra.internal: last answer +-0.1 s, none from +0.91 s; m3 1.ra.internal: last answer +-0.09 s, none from +0.91 s; m3 2.ra.internal: last answer +-0.08 s, none from +0.92 s; m4 ra.internal: last answer +-45.21 s, none from +-44.21 s; m4 0.ra.internal: last answer +-45.21 s, none from +-44.2 s; m4 1.ra.internal: last answer +-45.2 s, none from +-44.2 s; m4 2.ra.internal: last answer +-45.2 s, none from +-44.19 s
+FAIL  App removal: no ingress proxy route serves the Route (host absent from the loaded admin configuration) within 5 s, on both ingress machines
+        m1: configured until +105.55 s, gone +None s; m2: configured until +105.36 s, gone +None s
+PASS  App removal: no firewall rule names ra's addresses, within 5 s of the commit on every machine (they were named on every machine before)
+        m1 100.64.0.2: last named +-0.2 s, gone +0.81 s; m1 100.64.1.2: last named +-0.2 s, gone +0.81 s; m1 100.64.2.2: last named +-0.2 s, gone +0.81 s; m2 100.64.0.2: last named +-0.08 s, gone +0.91 s; m2 100.64.1.2: last named +-0.08 s, gone +0.91 s; m2 100.64.2.2: last named +-0.08 s, gone +0.91 s; m3 100.64.0.2: last named +-0.07 s, gone +0.93 s; m3 100.64.1.2: last named +-0.07 s, gone +0.93 s; m3 100.64.2.2: last named +-0.07 s, gone +0.93 s; m4 100.64.0.2: last named +-45.19 s, gone +-44.19 s; m4 100.64.1.2: last named +-45.19 s, gone +-44.19 s; m4 100.64.2.2: last named +-45.19 s, gone +-44.19 s
+PASS  App removal: all 57 overlay, neighbour and forwarding entries that existed only for ra's endpoints are gone within 90 s of the commit
+        latest first-gone: +2.96 s; never gone: []
+PASS (info)  ra's containers (docker ps -a) are gone from every machine after the commit
+        first sample with none, seconds after the commit: {'m1': 1.78, 'm2': 1.86, 'm3': 1.89, 'm4': 0.94}
+
+== Poll cadence
+m1: 154 samples between C1-10 s and C2+100 s, gaps min 0.998 s, max 1.352 s
+PASS (info)  poll of m1 sampled about once per second (max gap <= 2 s)
+        max gap 1.352 s
+m2: 154 samples between C1-10 s and C2+100 s, gaps min 0.998 s, max 1.021 s
+PASS (info)  poll of m2 sampled about once per second (max gap <= 2 s)
+        max gap 1.021 s
+m3: 154 samples between C1-10 s and C2+100 s, gaps min 1.000 s, max 1.232 s
+PASS (info)  poll of m3 sampled about once per second (max gap <= 2 s)
+        max gap 1.232 s
+m4: 154 samples between C1-10 s and C2+100 s, gaps min 0.997 s, max 1.018 s
+PASS (info)  poll of m4 sampled about once per second (max gap <= 2 s)
+        max gap 1.018 s
+
+== Differences between the dump before the first deploy ('base') and the dumps 'after' (rb still deployed) and 'final' (rb removed too)
+[after] m1 NEIGH - 172.31.241.1 dev eth0 lladdr c6:ad:5a:6d:c9:57
+          -> underlay (eth0) neighbour of the machine: kernel-managed entry for another machine, the gateway or the registry, not an overlay entry
+[after] m1 NEIGH - 172.31.241.29 dev eth0 lladdr da:15:8d:5b:96:74
+          -> underlay (eth0) neighbour of the machine: kernel-managed entry for another machine, the gateway or the registry, not an overlay entry
+[after] m1 FDB + 33:33:ff:8c:89:06 dev nca0 self permanent
+          -> multicast group of the bridge nca0's own IPv6 link-local address (nca0             DOWN           100.64.0.1/24 fe80::42:98ff:fe8c:8906/64 ), made when the bridge first got carrier; it belongs to the bridge, whose MAC it derives from, not to a pod
+[after] m1 PROXY - {"admin": {"listen": "127.0.0.1:2019"}, "apps": {"http": {"metrics": {"per_host": true}, "servers": {"nca_http": {"automatic_https": {"disable": true}
+          -> UNEXPLAINED
+[after] m1 PROXY + {"admin": {"listen": "127.0.0.1:2019"}, "apps": {"http": {"metrics": {"per_host": true}, "servers": {"nca_http": {"automatic_https": {"disable": true}
+          -> UNEXPLAINED
+[after] m1 IPADDR - nca0 DOWN 100.64.0.1/24
+          -> the pod bridge nca0: its state (DOWN while no pod is attached, UP while rb's pod is) and its IPv6 link-local address, which the kernel adds when the bridge first gets carrier and keeps after the carrier is lost; no pod, route or neighbour entry
+[after] m1 IPADDR + nca0 DOWN 100.64.0.1/24 fe80::42:98ff:fe8c:8906/64
+          -> the pod bridge nca0: its state (DOWN while no pod is attached, UP while rb's pod is) and its IPv6 link-local address, which the kernel adds when the bridge first gets carrier and keeps after the carrier is lost; no pod, route or neighbour entry
+[after] m2 NEIGH - 172.31.241.29 dev eth0 lladdr da:15:8d:5b:96:74
+          -> underlay (eth0) neighbour of the machine: kernel-managed entry for another machine, the gateway or the registry, not an overlay entry
+[after] m2 FDB + 33:33:ff:56:b5:4e dev nca0 self permanent
+          -> multicast group of the bridge nca0's own IPv6 link-local address (nca0             DOWN           100.64.1.1/24 fe80::42:3aff:fe56:b54e/64 ), made when the bridge first got carrier; it belongs to the bridge, whose MAC it derives from, not to a pod
+[after] m2 PROXY - {"admin": {"listen": "127.0.0.1:2019"}, "apps": {"http": {"metrics": {"per_host": true}, "servers": {"nca_http": {"automatic_https": {"disable": true}
+          -> UNEXPLAINED
+[after] m2 PROXY + {"admin": {"listen": "127.0.0.1:2019"}, "apps": {"http": {"metrics": {"per_host": true}, "servers": {"nca_http": {"automatic_https": {"disable": true}
+          -> UNEXPLAINED
+[after] m2 IPADDR - nca0 DOWN 100.64.1.1/24
+          -> the pod bridge nca0: its state (DOWN while no pod is attached, UP while rb's pod is) and its IPv6 link-local address, which the kernel adds when the bridge first gets carrier and keeps after the carrier is lost; no pod, route or neighbour entry
+[after] m2 IPADDR + nca0 DOWN 100.64.1.1/24 fe80::42:3aff:fe56:b54e/64
+          -> the pod bridge nca0: its state (DOWN while no pod is attached, UP while rb's pod is) and its IPv6 link-local address, which the kernel adds when the bridge first gets carrier and keeps after the carrier is lost; no pod, route or neighbour entry
+[after] m3 NEIGH - 172.31.241.1 dev eth0 lladdr c6:ad:5a:6d:c9:57
+          -> underlay (eth0) neighbour of the machine: kernel-managed entry for another machine, the gateway or the registry, not an overlay entry
+[after] m3 NEIGH - 172.31.241.29 dev eth0 lladdr da:15:8d:5b:96:74
+          -> underlay (eth0) neighbour of the machine: kernel-managed entry for another machine, the gateway or the registry, not an overlay entry
+[after] m3 FDB + 33:33:ff:09:d9:93 dev nca0 self permanent
+          -> multicast group of the bridge nca0's own IPv6 link-local address (nca0             DOWN           100.64.2.1/24 fe80::42:10ff:fe09:d993/64 ), made when the bridge first got carrier; it belongs to the bridge, whose MAC it derives from, not to a pod
+[after] m3 IPADDR - nca0 DOWN 100.64.2.1/24
+          -> the pod bridge nca0: its state (DOWN while no pod is attached, UP while rb's pod is) and its IPv6 link-local address, which the kernel adds when the bridge first gets carrier and keeps after the carrier is lost; no pod, route or neighbour entry
+[after] m3 IPADDR + nca0 DOWN 100.64.2.1/24 fe80::42:10ff:fe09:d993/64
+          -> the pod bridge nca0: its state (DOWN while no pod is attached, UP while rb's pod is) and its IPv6 link-local address, which the kernel adds when the bridge first gets carrier and keeps after the carrier is lost; no pod, route or neighbour entry
+[after] m4 NFT - [table inet nca {] accept comment "nca 8497ba1fa3536992"
+          -> fingerprint of the ruleset, which includes rb's own rules
+[after] m4 NFT + [table inet nca {] accept comment "nca 0c78d65af258a7d5"
+          -> fingerprint of the ruleset, which includes rb's own rules
+[after] m4 NFT + [table inet nca {] ip saddr 100.64.3.2 ip daddr 100.64.3.2 meta l4proto icmp accept
+          -> rb's own pod, still deployed in the 'after' dump
+[after] m4 NFT + [table inet nca {] ip saddr 100.64.3.2 ip daddr 100.64.3.2 meta l4proto tcp accept
+          -> rb's own pod, still deployed in the 'after' dump
+[after] m4 NFT + [table inet nca {] ip saddr 100.64.3.2 ip daddr 100.64.3.2 meta l4proto udp accept
+          -> rb's own pod, still deployed in the 'after' dump
+[after] m4 NEIGH - 172.31.241.1 dev eth0 lladdr c6:ad:5a:6d:c9:57
+          -> underlay (eth0) neighbour of the machine: kernel-managed entry for another machine, the gateway or the registry, not an overlay entry
+[after] m4 NEIGH - 172.31.241.29 dev eth0 lladdr da:15:8d:5b:96:74
+          -> underlay (eth0) neighbour of the machine: kernel-managed entry for another machine, the gateway or the registry, not an overlay entry
+[after] m4 NEIGH + 100.64.3.2 dev nca0 lladdr 02:42:64:40:03:02
+          -> rb's own pod, still deployed in the 'after' dump
+[after] m4 FDB + 01:00:5e:00:00:01 dev veth2e13935 self permanent
+          -> rb's own pod, still deployed in the 'after' dump
+[after] m4 FDB + 02:42:64:40:03:02 dev veth2e13935 master nca0
+          -> rb's own pod, still deployed in the 'after' dump
+[after] m4 FDB + 33:33:00:00:00:01 dev veth2e13935 self permanent
+          -> rb's own pod, still deployed in the 'after' dump
+[after] m4 FDB + 33:33:ff:28:01:ea dev nca0 self permanent
+          -> multicast group of the bridge nca0's own IPv6 link-local address (nca0             UP             100.64.3.1/24 fe80::42:fff:fe28:1ea/64 ), made when the bridge first got carrier; it belongs to the bridge, whose MAC it derives from, not to a pod
+[after] m4 FDB + 33:33:ff:cf:01:03 dev veth2e13935 self permanent
+          -> rb's own pod, still deployed in the 'after' dump
+[after] m4 FDB + 6e:39:ea:cf:01:03 dev veth2e13935 master nca0 permanent
+          -> rb's own pod, still deployed in the 'after' dump
+[after] m4 FDB + 6e:39:ea:cf:01:03 dev veth2e13935 vlan 1 master nca0 permanent
+          -> rb's own pod, still deployed in the 'after' dump
+[after] m4 IPADDR - nca0 DOWN 100.64.3.1/24
+          -> the pod bridge nca0: its state (DOWN while no pod is attached, UP while rb's pod is) and its IPv6 link-local address, which the kernel adds when the bridge first gets carrier and keeps after the carrier is lost; no pod, route or neighbour entry
+[after] m4 IPADDR + nca0 UP 100.64.3.1/24 fe80::42:fff:fe28:1ea/64
+          -> the pod bridge nca0: its state (DOWN while no pod is attached, UP while rb's pod is) and its IPv6 link-local address, which the kernel adds when the bridge first gets carrier and keeps after the carrier is lost; no pod, route or neighbour entry
+[after] m4 IPADDR + veth2e13935@if6 UP fe80::6c39:eaff:fecf:103/64
+          -> rb's own veth, still deployed in the 'after' dump
+[after] m4 LINK + veth2e13935@if6
+          -> rb's own veth, still deployed in the 'after' dump
+[after] machines with no difference in any of NFT, ROUTE, NEIGH, FDB, WG, WGEP, PROXY, IPADDR, LINK: []
+FAIL  dump 'after' against 'base': every remaining difference is explained (37 difference lines, 4 unexplained)
+[final] m1 NEIGH - 172.31.241.1 dev eth0 lladdr c6:ad:5a:6d:c9:57
+          -> underlay (eth0) neighbour of the machine: kernel-managed entry for another machine, the gateway or the registry, not an overlay entry
+[final] m1 NEIGH - 172.31.241.29 dev eth0 lladdr da:15:8d:5b:96:74
+          -> underlay (eth0) neighbour of the machine: kernel-managed entry for another machine, the gateway or the registry, not an overlay entry
+[final] m1 FDB + 33:33:ff:8c:89:06 dev nca0 self permanent
+          -> multicast group of the bridge nca0's own IPv6 link-local address (nca0             DOWN           100.64.0.1/24 fe80::42:98ff:fe8c:8906/64 ), made when the bridge first got carrier; it belongs to the bridge, whose MAC it derives from, not to a pod
+[final] m1 PROXY - {"admin": {"listen": "127.0.0.1:2019"}, "apps": {"http": {"metrics": {"per_host": true}, "servers": {"nca_http": {"automatic_https": {"disable": true}
+          -> UNEXPLAINED
+[final] m1 PROXY + {"admin": {"listen": "127.0.0.1:2019"}, "apps": {"http": {"metrics": {"per_host": true}, "servers": {"nca_http": {"automatic_https": {"disable": true}
+          -> UNEXPLAINED
+[final] m1 IPADDR - nca0 DOWN 100.64.0.1/24
+          -> the pod bridge nca0: its state (DOWN while no pod is attached, UP while rb's pod is) and its IPv6 link-local address, which the kernel adds when the bridge first gets carrier and keeps after the carrier is lost; no pod, route or neighbour entry
+[final] m1 IPADDR + nca0 DOWN 100.64.0.1/24 fe80::42:98ff:fe8c:8906/64
+          -> the pod bridge nca0: its state (DOWN while no pod is attached, UP while rb's pod is) and its IPv6 link-local address, which the kernel adds when the bridge first gets carrier and keeps after the carrier is lost; no pod, route or neighbour entry
+[final] m2 NEIGH - 172.31.241.29 dev eth0 lladdr da:15:8d:5b:96:74
+          -> underlay (eth0) neighbour of the machine: kernel-managed entry for another machine, the gateway or the registry, not an overlay entry
+[final] m2 FDB + 33:33:ff:56:b5:4e dev nca0 self permanent
+          -> multicast group of the bridge nca0's own IPv6 link-local address (nca0             DOWN           100.64.1.1/24 fe80::42:3aff:fe56:b54e/64 ), made when the bridge first got carrier; it belongs to the bridge, whose MAC it derives from, not to a pod
+[final] m2 PROXY - {"admin": {"listen": "127.0.0.1:2019"}, "apps": {"http": {"metrics": {"per_host": true}, "servers": {"nca_http": {"automatic_https": {"disable": true}
+          -> UNEXPLAINED
+[final] m2 PROXY + {"admin": {"listen": "127.0.0.1:2019"}, "apps": {"http": {"metrics": {"per_host": true}, "servers": {"nca_http": {"automatic_https": {"disable": true}
+          -> UNEXPLAINED
+[final] m2 IPADDR - nca0 DOWN 100.64.1.1/24
+          -> the pod bridge nca0: its state (DOWN while no pod is attached, UP while rb's pod is) and its IPv6 link-local address, which the kernel adds when the bridge first gets carrier and keeps after the carrier is lost; no pod, route or neighbour entry
+[final] m2 IPADDR + nca0 DOWN 100.64.1.1/24 fe80::42:3aff:fe56:b54e/64
+          -> the pod bridge nca0: its state (DOWN while no pod is attached, UP while rb's pod is) and its IPv6 link-local address, which the kernel adds when the bridge first gets carrier and keeps after the carrier is lost; no pod, route or neighbour entry
+[final] m3 NEIGH - 172.31.241.1 dev eth0 lladdr c6:ad:5a:6d:c9:57
+          -> underlay (eth0) neighbour of the machine: kernel-managed entry for another machine, the gateway or the registry, not an overlay entry
+[final] m3 NEIGH - 172.31.241.29 dev eth0 lladdr da:15:8d:5b:96:74
+          -> underlay (eth0) neighbour of the machine: kernel-managed entry for another machine, the gateway or the registry, not an overlay entry
+[final] m3 FDB + 33:33:ff:09:d9:93 dev nca0 self permanent
+          -> multicast group of the bridge nca0's own IPv6 link-local address (nca0             DOWN           100.64.2.1/24 fe80::42:10ff:fe09:d993/64 ), made when the bridge first got carrier; it belongs to the bridge, whose MAC it derives from, not to a pod
+[final] m3 IPADDR - nca0 DOWN 100.64.2.1/24
+          -> the pod bridge nca0: its state (DOWN while no pod is attached, UP while rb's pod is) and its IPv6 link-local address, which the kernel adds when the bridge first gets carrier and keeps after the carrier is lost; no pod, route or neighbour entry
+[final] m3 IPADDR + nca0 DOWN 100.64.2.1/24 fe80::42:10ff:fe09:d993/64
+          -> the pod bridge nca0: its state (DOWN while no pod is attached, UP while rb's pod is) and its IPv6 link-local address, which the kernel adds when the bridge first gets carrier and keeps after the carrier is lost; no pod, route or neighbour entry
+[final] m4 NEIGH - 172.31.241.1 dev eth0 lladdr c6:ad:5a:6d:c9:57
+          -> underlay (eth0) neighbour of the machine: kernel-managed entry for another machine, the gateway or the registry, not an overlay entry
+[final] m4 NEIGH - 172.31.241.29 dev eth0 lladdr da:15:8d:5b:96:74
+          -> underlay (eth0) neighbour of the machine: kernel-managed entry for another machine, the gateway or the registry, not an overlay entry
+[final] m4 FDB + 33:33:ff:28:01:ea dev nca0 self permanent
+          -> multicast group of the bridge nca0's own IPv6 link-local address (nca0             DOWN           100.64.3.1/24 fe80::42:fff:fe28:1ea/64 ), made when the bridge first got carrier; it belongs to the bridge, whose MAC it derives from, not to a pod
+[final] m4 IPADDR - nca0 DOWN 100.64.3.1/24
+          -> the pod bridge nca0: its state (DOWN while no pod is attached, UP while rb's pod is) and its IPv6 link-local address, which the kernel adds when the bridge first gets carrier and keeps after the carrier is lost; no pod, route or neighbour entry
+[final] m4 IPADDR + nca0 DOWN 100.64.3.1/24 fe80::42:fff:fe28:1ea/64
+          -> the pod bridge nca0: its state (DOWN while no pod is attached, UP while rb's pod is) and its IPv6 link-local address, which the kernel adds when the bridge first gets carrier and keeps after the carrier is lost; no pod, route or neighbour entry
+[final] machines with no difference in any of NFT, ROUTE, NEIGH, FDB, WG, WGEP, PROXY, IPADDR, LINK: []
+FAIL  dump 'final' against 'base': every remaining difference is explained (23 difference lines, 4 unexplained)
+[final] overlay, neighbour and forwarding differences that are not eth0 neighbours: 4
+
+required checks: 15; failed: 3
+  FAILED: App removal: no ingress proxy route serves the Route (host absent from the loaded admin configuration) within 5 s, on both ingress machines
+  FAILED: dump 'after' against 'base': every remaining difference is explained (37 difference lines, 4 unexplained)
+  FAILED: dump 'final' against 'base': every remaining difference is explained (23 difference lines, 4 unexplained)
