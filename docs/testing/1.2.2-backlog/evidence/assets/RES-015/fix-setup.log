@@ -1,0 +1,22 @@
+# 2026-12-15T19:09:15+01:00 NCA_BIN=/home/dev/nca123/rel/nca-7b0a9d6d sha256 5ee5a38aa90a82be09c54eb9844fa70567b29054f3e1c89c0d758673baa08b87
+Prepared nca-bl-res015 at 172.31.253.29:5000; log /home/dev/nca123/live-nca-bl-res015/fixture.log
+m1 daemon.json: {"bip": "10.210.0.1/24", "storage-driver": "overlay2", "log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "2"}, "insecure-registries": ["172.31.253.29:5000"]}
+m1 docker info LoggingDriver: json-file
+m2 daemon.json: {"bip": "10.210.0.1/24", "storage-driver": "overlay2", "log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "2"}, "insecure-registries": ["172.31.253.29:5000"]}
+m2 docker info LoggingDriver: json-file
+m3 daemon.json: {"bip": "10.210.0.1/24", "storage-driver": "overlay2", "log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "2"}, "insecure-registries": ["172.31.253.29:5000"]}
+m3 docker info LoggingDriver: json-file
+m4 daemon.json: {"bip": "10.210.0.1/24", "storage-driver": "overlay2", "log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "2"}, "insecure-registries": ["172.31.253.29:5000"]}
+m4 docker info LoggingDriver: json-file
+m1 daemon.json: {"bip": "10.210.0.1/24", "storage-driver": "overlay2", "log-driver": "json-file", "insecure-registries": ["172.31.253.29:5000"]}
+m1 docker info LoggingDriver: json-file
+m2 daemon.json: {"bip": "10.210.0.1/24", "storage-driver": "overlay2", "log-driver": "json-file", "insecure-registries": ["172.31.253.29:5000"]}
+m2 docker info LoggingDriver: json-file
+m3 daemon.json: {"bip": "10.210.0.1/24", "storage-driver": "overlay2", "log-driver": "json-file", "insecure-registries": ["172.31.253.29:5000"]}
+m3 docker info LoggingDriver: json-file
+m4 daemon.json: {"bip": "10.210.0.1/24", "storage-driver": "overlay2", "log-driver": "json-file", "insecure-registries": ["172.31.253.29:5000"]}
+m4 docker info LoggingDriver: json-file
+nca 1.2.2
+Enrolled nca-bl-res015, controllers m1/m2/m4 and worker m3
+172.31.253.29:5000/live/res015:1
+exit 0

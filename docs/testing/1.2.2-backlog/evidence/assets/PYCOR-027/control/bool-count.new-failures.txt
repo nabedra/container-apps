@@ -1,0 +1,3 @@
+max AS(min=1, max=True): ctor gave accepted, wanted ValidationError naming max; deploy gave accepted, wanted ValidationError naming max; from_dict gave accepted, wanted ValidationError naming max; 1 request(s) reached the endpoint: POST /v3/deploy
+min AS(min=False, max=3): ctor gave accepted, wanted ValidationError naming min; from_dict gave accepted, wanted ValidationError naming min
+min AS(min=True, max=3): ctor gave accepted, wanted ValidationError naming min; deploy gave accepted, wanted ValidationError naming min; from_dict gave accepted, wanted ValidationError naming min; 1 request(s) reached the endpoint: POST /v3/deploy
