@@ -1,0 +1,84 @@
+== negative control cpu-millicores ==
+--- sdk/python/src/nabedra_container_apps/specs.py	2026-12-15 17:55:23.819695183 +0100
++++ /tmp/nca-bl-pycor008.3ZUm5z/src/nabedra_container_apps/specs.py	2026-12-15 17:59:36.043392820 +0100
+@@ -1486,7 +1486,7 @@
+         return {
+             "id": self.id, "image": self.image.to_dict() if isinstance(self.image, PrivateImage) else self.image,
+             "command": list(self.command) if self.command else None,
+-            "env": _values(self.env), "reserved_cpu": self.reserved_cpu, "max_cpu": self.max_cpu,
++            "env": _values(self.env), "reserved_cpu": round(self.reserved_cpu * 1000), "max_cpu": None if self.max_cpu is None else round(self.max_cpu * 1000),
+             "reserved_memory": parse_size(self.reserved_memory),
+             "max_memory": None if self.max_memory is None else parse_size(self.max_memory),
+             "files": _values(self.files), "stop_timeout": parse_duration_ms(self.stop_timeout),
+sdk 1.2.2 from /tmp/nca-bl-pycor008.3ZUm5z/src/nabedra_container_apps tree sha256 5d760cf36ad740a9addb81d7917e60f1792051c3b2a9565823df68889cc07a86
+table: 70 values {'image': 30, 'duration': 14, 'size': 10, 'cpu': 6, 'schedule': 4, 'decimal': 6}
+FAIL A C01: reserved_cpu given 0.25: to_dict has 250 (int), the record demands 0.25
+FAIL A C02: reserved_cpu given 2: to_dict has 2000 (int), the record demands 2
+FAIL A C03: reserved_cpu given 0.001: to_dict has 1 (int), the record demands 0.001
+FAIL A C04: max_cpu given 0.5: to_dict has 500 (int), the record demands 0.5
+FAIL A C05: max_cpu given 4: to_dict has 4000 (int), the record demands 4
+FAIL A C06: max_cpu given 1.5: to_dict has 1500 (int), the record demands 1.5
+FAIL A img-01: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-02: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-03: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-04: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-05: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-06: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-07: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-08: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-09: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-10: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-11: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-12: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-13: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-14: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-15: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-16: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-17: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-18: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-19: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-20: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-21: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-22: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-23: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A img-24: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A imgj-25: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A imgj-26: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A imgj-27: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A imgj-28: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A imgj-29: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A imgj-30: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A jt-1: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A jt-2: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A jt-3: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A jt-4: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A jt-5: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A jt-6: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A as-1: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A as-2: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A as-3: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A as-4: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A mx: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A rm-1: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A rm-2: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A rm-3: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A rm-4: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A vols: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A cpu-1: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A cpu-2: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A cpu-3: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A sc-1: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A sc-2: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A sc-3: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+FAIL A sc-4: from_dict(to_dict()) is not equal to the original (object False, through JSON text False, to_dict again False)
+phase A: 64 of 70 values exact in to_dict(), 1 of 54 resources round-trip, failures 59
+phase B: POST /v3/deploy body of 19616 bytes, 54 resources
+FAIL B C01: reserved_cpu given 0.25: the body has 250 (int), the record demands 0.25
+FAIL B C02: reserved_cpu given 2: the body has 2000 (int), the record demands 2
+FAIL B C03: reserved_cpu given 0.001: the body has 1 (int), the record demands 0.001
+FAIL B C04: max_cpu given 0.5: the body has 500 (int), the record demands 0.5
+FAIL B C05: max_cpu given 4: the body has 4000 (int), the record demands 4
+FAIL B C06: max_cpu given 1.5: the body has 1500 (int), the record demands 1.5
+phase B: 64 of 70 values exact in the body sent, failures 6
+FAIL: 65 failures (A 59, B 6)
+exit code 1 (must not be 0)
