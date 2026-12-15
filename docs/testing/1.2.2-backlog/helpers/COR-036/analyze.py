@@ -113,10 +113,10 @@ def containers_timeline(ph, name, apps_):
         for slot in sorted({e["slot"] for e in EVENTS if e["app"] == app}):
             cids = []
             for e in EVENTS:
-                if e["app"] == app and e["slot"] == slot and e["id"] not in cids:
+                if e["app"] == app and e["slot"] == slot and e["id"] not in cids and e["t"] <= ph["t_end"]:
                     cids.append(e["id"])
             for cid in cids:
-                es = [e for e in EVENTS if e["id"] == cid]
+                es = [e for e in EVENTS if e["id"] == cid and e["t"] <= ph["t_end"]]
                 gen = es[0]["generation"]
                 if gen not in (g, g + 1):
                     continue
@@ -274,6 +274,14 @@ def judge_restart(name, app, via_label, stateful=False, ready_floor=None):
     check(f"{pre}.sampling_interval", len(ws) > 10 and before_n > 0 and max(gp) <= 1.0, required=main_case,
           samples=len(ws), samples_before_the_call=before_n, window_start_rel_call=-10, window_end_rel_call=round(hi - t_call, 1),
           max_gap_s=round(max(gp), 3), median_gap_s=round(statistics.median(gp), 3), gaps_over_1s=sum(1 for x in gp if x > 1.0), read_errors=len(errs))
+    if app == "web" and "web@m1" in SAMPLES:
+        # the same reads through m1 and m4 as well: the union of the three endpoints' samples
+        un = sorted((x for k in ("web", "web@m1", "web@m4") for x in window_samples(k, lo, hi)), key=lambda x: x["t0"])
+        ug = gaps(un)
+        per_ep = {k: (round(max(gaps(window_samples(k, lo, hi))), 3), len(window_samples(k, lo, hi))) for k in ("web", "web@m1", "web@m4")}
+        check(f"{pre}.sampling_interval_three_endpoints", len(un) > 10 and max(ug) <= 1.0 and min(x["ready"] for x in un) >= floor, required=False,
+              samples=len(un), max_gap_s=round(max(ug), 3), gaps_over_1s=sum(1 for x in ug if x > 1.0), min_status_ready_pods=min(x["ready"] for x in un),
+              max_gap_and_samples_per_endpoint=per_ep)
     if not stateful:
         check(f"{pre}.ready_count_never_below_{floor}", bool(ws) and min(status_ready) >= floor and min(pods_ready) >= floor, required=(app == "web"),
               min_status_ready_pods=min(status_ready), min_api_ready_pods=min(pods_ready), max_status_ready_pods=max(status_ready),

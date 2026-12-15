@@ -14,7 +14,7 @@ Phase B  both apps: ``apps.restart("web")`` through the SDK and ``nca app restar
 Phase C  ``apps.restart("kv")`` through the SDK (a persistent volume: one slot at a time, stop then start).
 
 Throughout, on every machine, ``docker events`` (container events) are written to $OUT; ``apps.status`` and
-``apps.pods`` of web, db and kv are read every ~0.2 s (a thread each); the control plane's ``pod.*``/``app.*``
+``apps.pods`` of web, db and kv are read every ~0.2 s through m2 (a thread each), web also through m1 and m4; the control plane's ``pod.*``/``app.*``
 events are recorded; before and after each phase a snapshot of every machine's containers (``docker ps -a``,
 inspect) and of the API is taken.
 
@@ -151,11 +151,12 @@ class PodEvents(threading.Thread):
 class Sampler(threading.Thread):
     """apps.status and apps.pods of one app, back to back, about every 0.2 s."""
 
-    def __init__(self, app, pause=0.2):
+    def __init__(self, app, pause=0.2, endpoint="m2"):
         super().__init__(daemon=True)
         self.app = app
+        self.key = app if endpoint == "m2" else f"{app}@{endpoint}"
         self.pause = pause
-        self.cluster = cluster_at("m2")
+        self.cluster = cluster_at(endpoint)
         self.samples = []
         self.errors = []
         self.stop = threading.Event()
@@ -378,7 +379,9 @@ def main():
     events = DockerEvents()
     podev = PodEvents()
     podev.start()
-    samplers = [Sampler("web"), Sampler("db"), Sampler("kv")]
+    # web, db and kv through m2 (the sampling the record's sentence is judged on); web also through m1 and m4, so that a
+    # read that stalls on one controller leaves the others' samples (reported beside the criteria)
+    samplers = [Sampler("web"), Sampler("db"), Sampler("kv"), Sampler("web", endpoint="m1"), Sampler("web", endpoint="m4")]
     ok = False
     try:
         web, db, kv, cli = apps()
@@ -415,8 +418,8 @@ def main():
     finally:
         for s in samplers:
             s.stop.set()
-        RAW["samples"] = {s.app: s.samples for s in samplers}
-        RAW["sample_errors"] = {s.app: s.errors for s in samplers}
+        RAW["samples"] = {s.key: s.samples for s in samplers}
+        RAW["sample_errors"] = {s.key: s.errors for s in samplers}
         podev.close()
         events.close()
         RAW["env"]["uptime_end"] = uptime()
