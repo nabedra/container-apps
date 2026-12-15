@@ -1,0 +1,3 @@
+2026-12-15T19:47:24+00:00 m1 nca[491]: 2026-12-15T19:47:24.168864Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: no quorum: a write needs 2 acknowledgements to commit, the cluster has 1 voter task="housekeeping" term=2
+2026-12-15T19:48:24+00:00 m1 nca[491]: 2026-12-15T19:48:24.170022Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: no quorum: a write needs 2 acknowledgements to commit, the cluster has 1 voter task="housekeeping" term=2
+2026-12-15T19:49:24+00:00 m1 nca[491]: 2026-12-15T19:49:24.168761Z  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: no quorum: a write needs 2 acknowledgements to commit, the cluster has 1 voter task="housekeeping" term=2

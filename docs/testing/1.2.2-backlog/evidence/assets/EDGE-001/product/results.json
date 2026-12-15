@@ -1,0 +1,1106 @@
+{
+ "answers": [
+  {
+   "body_head": "{\n  \"items\": [\n    {\n      \"address\": \"172.31.245.11:7400\",\n      \"architecture\": \"amd64\",\n      \"cloud\": null,\n      \"daemon_version\": \"1.2.2\",\n      \"id\": \"0000000000000001\",\n      \"idle_since\": null,\n      \"ingress\": true,\n      \"instance_id\": null,\n      \"instance_type\": null,\n      \"labels\": {\n",
+   "call": "nca --json machines",
+   "load": "8.77",
+   "seconds": 0.055,
+   "status": 0,
+   "step": "snap start",
+   "unavailable": false,
+   "wall": 1797363780.621
+  },
+  {
+   "body_head": "{\n  \"app_count\": 0,\n  \"id\": \"76680cda-6751-465b-8eb9-1a3426c3c788\",\n  \"leader_id\": \"0000000000000001\",\n  \"machine_count\": 1,\n  \"name\": \"nca-bl-edge001\",\n  \"pod_count\": 0,\n  \"quorum_available\": true,\n  \"revision\": 0,\n  \"voter_ids\": [\n    \"0000000000000001\"\n  ]\n}\n",
+   "call": "nca --json cluster status",
+   "load": "8.77",
+   "seconds": 0.05,
+   "status": 0,
+   "step": "snap start",
+   "unavailable": false,
+   "wall": 1797363780.675
+  },
+  {
+   "body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"web\",\"before\":null},\"labels\":{\"after\":{},\"before\":null},\"max_runtime\":{\"after\":null,\"before\":null},\"pod_spec\":{\"after\":{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; echo ok > /www/",
+   "call": "POST /v3/deploy",
+   "load": "8.77",
+   "seconds": 0.031,
+   "status": 200,
+   "step": "S1 deploy web (health, Route, scale 1)",
+   "unavailable": false,
+   "wall": 1797363783.543
+  },
+  {
+   "body_head": "{\n  \"items\": [\n    {\n      \"address\": \"172.31.245.11:7400\",\n      \"architecture\": \"amd64\",\n      \"cloud\": null,\n      \"daemon_version\": \"1.2.2\",\n      \"id\": \"0000000000000001\",\n      \"idle_since\": null,\n      \"ingress\": true,\n      \"instance_id\": null,\n      \"instance_type\": null,\n      \"labels\": {\n",
+   "call": "nca --json machines",
+   "load": "8.87",
+   "seconds": 0.089,
+   "status": 0,
+   "step": "snap after S1",
+   "unavailable": false,
+   "wall": 1797363786.129
+  },
+  {
+   "body_head": "{\n  \"app_count\": 1,\n  \"id\": \"76680cda-6751-465b-8eb9-1a3426c3c788\",\n  \"leader_id\": \"0000000000000001\",\n  \"machine_count\": 1,\n  \"name\": \"nca-bl-edge001\",\n  \"pod_count\": 1,\n  \"quorum_available\": true,\n  \"revision\": 1,\n  \"voter_ids\": [\n    \"0000000000000001\"\n  ]\n}\n",
+   "call": "nca --json cluster status",
+   "load": "8.87",
+   "seconds": 0.099,
+   "status": 0,
+   "step": "snap after S1",
+   "unavailable": false,
+   "wall": 1797363786.217
+  },
+  {
+   "body_head": "{\"action\":\"updated\",\"app_id\":null,\"changes\":[{\"action\":\"update\",\"diff\":{\"scale\":{\"after\":2,\"before\":1}},\"kind\":\"app\",\"requires_rollout\":false,\"resource_id\":\"web\"}],\"id\":\"d-2\",\"kind\":\"batch\",\"resource_id\":\"app/web\",\"revision\":2}",
+   "call": "POST /v3/deploy",
+   "load": "8.87",
+   "seconds": 0.017,
+   "status": 200,
+   "step": "S2 redeploy web with scale 2",
+   "unavailable": false,
+   "wall": 1797363786.317
+  },
+  {
+   "body_head": "{\n  \"items\": [\n    {\n      \"address\": \"172.31.245.11:7400\",\n      \"architecture\": \"amd64\",\n      \"cloud\": null,\n      \"daemon_version\": \"1.2.2\",\n      \"id\": \"0000000000000001\",\n      \"idle_since\": null,\n      \"ingress\": true,\n      \"instance_id\": null,\n      \"instance_type\": null,\n      \"labels\": {\n",
+   "call": "nca --json machines",
+   "load": "8.87",
+   "seconds": 0.072,
+   "status": 0,
+   "step": "snap after S2",
+   "unavailable": false,
+   "wall": 1797363788.348
+  },
+  {
+   "body_head": "{\n  \"app_count\": 1,\n  \"id\": \"76680cda-6751-465b-8eb9-1a3426c3c788\",\n  \"leader_id\": \"0000000000000001\",\n  \"machine_count\": 1,\n  \"name\": \"nca-bl-edge001\",\n  \"pod_count\": 2,\n  \"quorum_available\": true,\n  \"revision\": 2,\n  \"voter_ids\": [\n    \"0000000000000001\"\n  ]\n}\n",
+   "call": "nca --json cluster status",
+   "load": "8.87",
+   "seconds": 0.047,
+   "status": 0,
+   "step": "snap after S2",
+   "unavailable": false,
+   "wall": 1797363788.421
+  },
+  {
+   "body_head": "{\"name\":\"edge-secret\",\"version\":1,\"updated_at\":1797363788470}",
+   "call": "PUT /v3/secrets/edge-secret",
+   "load": "8.87",
+   "seconds": 0.014,
+   "status": 200,
+   "step": "S3 secrets.set edge-secret",
+   "unavailable": false,
+   "wall": 1797363788.467
+  },
+  {
+   "body_head": "{\"name\":\"hook-secret\",\"version\":1,\"updated_at\":1797363788484}",
+   "call": "PUT /v3/secrets/hook-secret",
+   "load": "8.87",
+   "seconds": 0.011,
+   "status": 200,
+   "step": "S3 secrets.set hook-secret (the webhook's signing key)",
+   "unavailable": false,
+   "wall": 1797363788.482
+  },
+  {
+   "body_head": "{\"name\":\"edge-secret\",\"version\":1,\"updated_at\":1797363788470}",
+   "call": "GET /v3/secrets/edge-secret",
+   "load": "8.87",
+   "seconds": 0.004,
+   "status": 200,
+   "step": "S3 read back",
+   "unavailable": false,
+   "wall": 1797363788.493
+  },
+  {
+   "body_head": "{\n  \"items\": [\n    {\n      \"address\": \"172.31.245.11:7400\",\n      \"architecture\": \"amd64\",\n      \"cloud\": null,\n      \"daemon_version\": \"1.2.2\",\n      \"id\": \"0000000000000001\",\n      \"idle_since\": null,\n      \"ingress\": true,\n      \"instance_id\": null,\n      \"instance_type\": null,\n      \"labels\": {\n",
+   "call": "nca --json machines",
+   "load": "8.87",
+   "seconds": 0.064,
+   "status": 0,
+   "step": "snap after S3",
+   "unavailable": false,
+   "wall": 1797363788.497
+  },
+  {
+   "body_head": "{\n  \"app_count\": 1,\n  \"id\": \"76680cda-6751-465b-8eb9-1a3426c3c788\",\n  \"leader_id\": \"0000000000000001\",\n  \"machine_count\": 1,\n  \"name\": \"nca-bl-edge001\",\n  \"pod_count\": 2,\n  \"quorum_available\": true,\n  \"revision\": 2,\n  \"voter_ids\": [\n    \"0000000000000001\"\n  ]\n}\n",
+   "call": "nca --json cluster status",
+   "load": "8.87",
+   "seconds": 0.057,
+   "status": 0,
+   "step": "snap after S3",
+   "unavailable": false,
+   "wall": 1797363788.561
+  },
+  {
+   "body_head": "{\"action\":\"updated\",\"app_id\":null,\"changes\":[{\"action\":\"update\",\"diff\":{\"command[2]\":{\"after\":\"mkdir -p /www; echo ok > /www/health; echo web-2 > /www/index.html; exec httpd -f -p 8080 -h /www\",\"before\":\"mkdir -p /www; echo ok > /www/health; echo web-1 > /www/index.html; exec httpd -f -p 8080 -h /ww",
+   "call": "POST /v3/deploy",
+   "load": "9.12",
+   "seconds": 0.021,
+   "status": 200,
+   "step": "S4 rolling update of web (env V=2)",
+   "unavailable": false,
+   "wall": 1797363790.12
+  },
+  {
+   "body_head": "{\n  \"items\": [\n    {\n      \"address\": \"172.31.245.11:7400\",\n      \"architecture\": \"amd64\",\n      \"cloud\": null,\n      \"daemon_version\": \"1.2.2\",\n      \"id\": \"0000000000000001\",\n      \"idle_since\": null,\n      \"ingress\": true,\n      \"instance_id\": null,\n      \"instance_type\": null,\n      \"labels\": {\n",
+   "call": "nca --json machines",
+   "load": "13.09",
+   "seconds": 0.061,
+   "status": 0,
+   "step": "snap after S4",
+   "unavailable": false,
+   "wall": 1797363880.724
+  },
+  {
+   "body_head": "{\n  \"app_count\": 1,\n  \"id\": \"76680cda-6751-465b-8eb9-1a3426c3c788\",\n  \"leader_id\": \"0000000000000001\",\n  \"machine_count\": 1,\n  \"name\": \"nca-bl-edge001\",\n  \"pod_count\": 2,\n  \"quorum_available\": true,\n  \"revision\": 3,\n  \"voter_ids\": [\n    \"0000000000000001\"\n  ]\n}\n",
+   "call": "nca --json cluster status",
+   "load": "13.09",
+   "seconds": 0.071,
+   "status": 0,
+   "step": "snap after S4",
+   "unavailable": false,
+   "wall": 1797363880.784
+  },
+  {
+   "body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"vol\",\"before\":null},\"labels\":{\"after\":{},\"before\":null},\"max_runtime\":{\"after\":null,\"before\":null},\"pod_spec\":{\"after\":{\"command\":[\"sh\",\"-c\",\"echo \\\"$TOKEN\\\" > /data/note.t",
+   "call": "POST /v3/deploy",
+   "load": "13.09",
+   "seconds": 0.024,
+   "status": 200,
+   "step": "S5 deploy vol (local volume)",
+   "unavailable": false,
+   "wall": 1797363880.856
+  },
+  {
+   "body_head": "{\"items\":[{\"volume_id\":\"v-1f442ed3962ff36b\",\"type\":\"local\",\"app_incarnation\":2,\"request_id\":null,\"app_id\":\"vol\",\"name\":\"data\",\"slot\":0,\"backing\":\"local\",\"external_id\":null,\"zone\":null,\"machine_id\":\"0000000000000001\",\"size_bytes\":67108864,\"state\":\"available\",\"message\":null}],\"next_page_token\":null}",
+   "call": "GET /v3/volumes",
+   "load": "12.20",
+   "seconds": 0.005,
+   "status": 200,
+   "step": "S5 volumes",
+   "unavailable": false,
+   "wall": 1797363893.599
+  },
+  {
+   "body_head": "{\n  \"items\": [\n    {\n      \"address\": \"172.31.245.11:7400\",\n      \"architecture\": \"amd64\",\n      \"cloud\": null,\n      \"daemon_version\": \"1.2.2\",\n      \"id\": \"0000000000000001\",\n      \"idle_since\": null,\n      \"ingress\": true,\n      \"instance_id\": null,\n      \"instance_type\": null,\n      \"labels\": {\n",
+   "call": "nca --json machines",
+   "load": "12.20",
+   "seconds": 0.115,
+   "status": 0,
+   "step": "snap after S5",
+   "unavailable": false,
+   "wall": 1797363893.605
+  },
+  {
+   "body_head": "{\n  \"app_count\": 2,\n  \"id\": \"76680cda-6751-465b-8eb9-1a3426c3c788\",\n  \"leader_id\": \"0000000000000001\",\n  \"machine_count\": 1,\n  \"name\": \"nca-bl-edge001\",\n  \"pod_count\": 3,\n  \"quorum_available\": true,\n  \"revision\": 4,\n  \"voter_ids\": [\n    \"0000000000000001\"\n  ]\n}\n",
+   "call": "nca --json cluster status",
+   "load": "14.10",
+   "seconds": 0.111,
+   "status": 0,
+   "step": "snap after S5",
+   "unavailable": false,
+   "wall": 1797363893.72
+  },
+  {
+   "body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"app_id\":{\"after\":null,\"before\":null},\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"manual\",\"before\":null},\"infrastructure\":{\"after\":false,\"before\":null},\"labels\":{\"after\":{},\"before\":null},\"on\":{\"after\":[],\"before\":nu",
+   "call": "POST /v3/deploy",
+   "load": "14.10",
+   "seconds": 0.034,
+   "status": 200,
+   "step": "S6 deploy job manual",
+   "unavailable": false,
+   "wall": 1797363893.831
+  },
+  {
+   "body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"app_id\":{\"after\":null,\"before\":null},\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"sched\",\"before\":null},\"infrastructure\":{\"after\":false,\"before\":null},\"labels\":{\"after\":{},\"before\":null},\"on\":{\"after\":[],\"before\":nul",
+   "call": "POST /v3/deploy",
+   "load": "14.10",
+   "seconds": 0.029,
+   "status": 200,
+   "step": "S6 deploy job sched (* * * * *)",
+   "unavailable": false,
+   "wall": 1797363893.866
+  },
+  {
+   "body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"events\":{\"after\":[\"app.*\",\"run.*\"],\"before\":null},\"infrastructure\":{\"after\":false,\"before\":null},\"name\":{\"after\":\"hook\",\"before\":null},\"secret\":{\"after\":{\"secret\":\"hook-secret\"},\"before\":null},\"url\":{\"after\":\"https://172.31.245",
+   "call": "POST /v3/deploy",
+   "load": "14.10",
+   "seconds": 0.014,
+   "status": 200,
+   "step": "S6 deploy webhook hook",
+   "unavailable": false,
+   "wall": 1797363893.895
+  },
+  {
+   "body_head": "{\n  \"items\": [\n    {\n      \"address\": \"172.31.245.11:7400\",\n      \"architecture\": \"amd64\",\n      \"cloud\": null,\n      \"daemon_version\": \"1.2.2\",\n      \"id\": \"0000000000000001\",\n      \"idle_since\": null,\n      \"ingress\": true,\n      \"instance_id\": null,\n      \"instance_type\": null,\n      \"labels\": {\n",
+   "call": "nca --json machines",
+   "load": "14.10",
+   "seconds": 0.094,
+   "status": 0,
+   "step": "snap after S6",
+   "unavailable": false,
+   "wall": 1797363893.91
+  },
+  {
+   "body_head": "{\n  \"app_count\": 2,\n  \"id\": \"76680cda-6751-465b-8eb9-1a3426c3c788\",\n  \"leader_id\": \"0000000000000001\",\n  \"machine_count\": 1,\n  \"name\": \"nca-bl-edge001\",\n  \"pod_count\": 3,\n  \"quorum_available\": true,\n  \"revision\": 7,\n  \"voter_ids\": [\n    \"0000000000000001\"\n  ]\n}\n",
+   "call": "nca --json cluster status",
+   "load": "14.10",
+   "seconds": 0.121,
+   "status": 0,
+   "step": "snap after S6",
+   "unavailable": false,
+   "wall": 1797363894.004
+  },
+  {
+   "body_head": "{\"attempt\":1,\"attempts\":[{\"attempt\":1,\"created_at\":1797363894137,\"exit_code\":null,\"finished_at\":null,\"machine_id\":null,\"message\":null,\"pending_ms\":null,\"pod_id\":null,\"started_at\":null,\"state\":\"pending\"}],\"created_at\":1797363894137,\"event_id\":null,\"exit_code\":null,\"finished_at\":null,\"id\":\"r-9387c70be",
+   "call": "POST /v3/jobs/manual/runs",
+   "load": "14.10",
+   "seconds": 0.057,
+   "status": 201,
+   "step": "S7 jobs.run manual (POST /v3/jobs/manual/runs)",
+   "unavailable": false,
+   "wall": 1797363894.126
+  },
+  {
+   "body_head": "{\n  \"items\": [\n    {\n      \"address\": \"172.31.245.11:7400\",\n      \"architecture\": \"amd64\",\n      \"cloud\": null,\n      \"daemon_version\": \"1.2.2\",\n      \"id\": \"0000000000000001\",\n      \"idle_since\": null,\n      \"ingress\": true,\n      \"instance_id\": null,\n      \"instance_type\": null,\n      \"labels\": {\n",
+   "call": "nca --json machines",
+   "load": "16.82",
+   "seconds": 0.127,
+   "status": 0,
+   "step": "snap after S7",
+   "unavailable": false,
+   "wall": 1797363900.266
+  },
+  {
+   "body_head": "{\n  \"app_count\": 2,\n  \"id\": \"76680cda-6751-465b-8eb9-1a3426c3c788\",\n  \"leader_id\": \"0000000000000001\",\n  \"machine_count\": 1,\n  \"name\": \"nca-bl-edge001\",\n  \"pod_count\": 3,\n  \"quorum_available\": true,\n  \"revision\": 7,\n  \"voter_ids\": [\n    \"0000000000000001\"\n  ]\n}\n",
+   "call": "nca --json cluster status",
+   "load": "16.82",
+   "seconds": 0.139,
+   "status": 0,
+   "step": "snap after S7",
+   "unavailable": false,
+   "wall": 1797363900.393
+  },
+  {
+   "body_head": "{\n  \"items\": [\n    {\n      \"address\": \"172.31.245.11:7400\",\n      \"architecture\": \"amd64\",\n      \"cloud\": null,\n      \"daemon_version\": \"1.2.2\",\n      \"id\": \"0000000000000001\",\n      \"idle_since\": null,\n      \"ingress\": true,\n      \"instance_id\": null,\n      \"instance_type\": null,\n      \"labels\": {\n",
+   "call": "nca --json machines",
+   "load": "18.13",
+   "seconds": 0.227,
+   "status": 0,
+   "step": "snap after S8, S9",
+   "unavailable": false,
+   "wall": 1797363910.68
+  },
+  {
+   "body_head": "{\n  \"app_count\": 2,\n  \"id\": \"76680cda-6751-465b-8eb9-1a3426c3c788\",\n  \"leader_id\": \"0000000000000001\",\n  \"machine_count\": 1,\n  \"name\": \"nca-bl-edge001\",\n  \"pod_count\": 3,\n  \"quorum_available\": true,\n  \"revision\": 7,\n  \"voter_ids\": [\n    \"0000000000000001\"\n  ]\n}\n",
+   "call": "nca --json cluster status",
+   "load": "18.13",
+   "seconds": 0.31,
+   "status": 0,
+   "step": "snap after S8, S9",
+   "unavailable": false,
+   "wall": 1797363910.907
+  },
+  {
+   "body_head": "backup written to /root/edge001-backup.bin (868416 bytes)\n",
+   "call": "nca cluster backup --out /root/edge001-backup.bin",
+   "load": "18.13",
+   "seconds": 0.878,
+   "status": 0,
+   "step": "S10 nca cluster backup",
+   "unavailable": false,
+   "wall": 1797363911.218
+  },
+  {
+   "body_head": "868416 bytes",
+   "call": "GET /v3/backup",
+   "load": "18.13",
+   "seconds": 0.147,
+   "status": 200,
+   "step": "S10 GET /v3/backup",
+   "unavailable": false,
+   "wall": 1797363912.789
+  },
+  {
+   "body_head": "{\n  \"items\": [\n    {\n      \"address\": \"172.31.245.11:7400\",\n      \"architecture\": \"amd64\",\n      \"cloud\": null,\n      \"daemon_version\": \"1.2.2\",\n      \"id\": \"0000000000000001\",\n      \"idle_since\": null,\n      \"ingress\": true,\n      \"instance_id\": null,\n      \"instance_type\": null,\n      \"labels\": {\n",
+   "call": "nca --json machines",
+   "load": "18.13",
+   "seconds": 0.198,
+   "status": 0,
+   "step": "snap after S10",
+   "unavailable": false,
+   "wall": 1797363912.933
+  },
+  {
+   "body_head": "{\n  \"app_count\": 2,\n  \"id\": \"76680cda-6751-465b-8eb9-1a3426c3c788\",\n  \"leader_id\": \"0000000000000001\",\n  \"machine_count\": 1,\n  \"name\": \"nca-bl-edge001\",\n  \"pod_count\": 3,\n  \"quorum_available\": true,\n  \"revision\": 7,\n  \"voter_ids\": [\n    \"0000000000000001\"\n  ]\n}\n",
+   "call": "nca --json cluster status",
+   "load": "18.13",
+   "seconds": 0.117,
+   "status": 0,
+   "step": "snap after S10",
+   "unavailable": false,
+   "wall": 1797363913.131
+  },
+  {
+   "body_head": "{\n  \"items\": [\n    {\n      \"address\": \"172.31.245.11:7400\",\n      \"architecture\": \"amd64\",\n      \"cloud\": null,\n      \"daemon_version\": \"1.2.2\",\n      \"id\": \"0000000000000001\",\n      \"idle_since\": null,\n      \"ingress\": true,\n      \"instance_id\": null,\n      \"instance_type\": null,\n      \"labels\": {\n",
+   "call": "nca --json machines",
+   "load": "18.13",
+   "seconds": 0.187,
+   "status": 0,
+   "step": "snap end",
+   "unavailable": false,
+   "wall": 1797363913.267
+  },
+  {
+   "body_head": "{\n  \"app_count\": 2,\n  \"id\": \"76680cda-6751-465b-8eb9-1a3426c3c788\",\n  \"leader_id\": \"0000000000000001\",\n  \"machine_count\": 1,\n  \"name\": \"nca-bl-edge001\",\n  \"pod_count\": 3,\n  \"quorum_available\": true,\n  \"revision\": 7,\n  \"voter_ids\": [\n    \"0000000000000001\"\n  ]\n}\n",
+   "call": "nca --json cluster status",
+   "load": "18.13",
+   "seconds": 0.136,
+   "status": 0,
+   "step": "snap end",
+   "unavailable": false,
+   "wall": 1797363913.454
+  }
+ ],
+ "checks": [
+  {
+   "check": "start: nca machines lists 1 machine, nca cluster status lists 1 voter",
+   "ok": true,
+   "rows": 1,
+   "states": [
+    "active"
+   ],
+   "voters": 1
+  },
+  {
+   "body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"web\",\"before\":null},\"labels\":{\"after\":{},\"before\":null},\"max_runtime\":{\"",
+   "check": "S1 deploy web (health, Route, scale 1): answers 2xx within 2 s, no unavailable",
+   "ok": true,
+   "seconds": 0.031,
+   "status": 200,
+   "unavailable": false
+  },
+  {
+   "check": "S1: ready within 120 s of the answer",
+   "error": null,
+   "ok": true,
+   "seconds": 2.03,
+   "state": "ready"
+  },
+  {
+   "attempts": 2,
+   "body": "ok",
+   "check": "S1: the route answers through the machine's ingress (GET /health, Host edge001.test -> 200 'ok')",
+   "ok": true,
+   "seconds_after_ready": 0.52,
+   "statuses": [
+    503,
+    200
+   ]
+  },
+  {
+   "check": "S1: the pod runs on the one machine and is ready",
+   "machine": "0000000000000001",
+   "ok": true,
+   "pods": [
+    [
+     "web:0:27",
+     "ready",
+     true,
+     "0000000000000001"
+    ]
+   ]
+  },
+  {
+   "body_head": "{\"action\":\"updated\",\"app_id\":null,\"changes\":[{\"action\":\"update\",\"diff\":{\"scale\":{\"after\":2,\"before\":1}},\"kind\":\"app\",\"requires_rollout\":false,\"resource_id\":\"web\"}],\"id\":\"d-2\",\"kind\":\"batch\",\"resource_",
+   "check": "S2 redeploy web with scale 2: answers 2xx within 2 s, no unavailable",
+   "ok": true,
+   "seconds": 0.017,
+   "status": 200,
+   "unavailable": false
+  },
+  {
+   "check": "S2: ready within 120 s of the answer",
+   "error": null,
+   "ok": true,
+   "seconds": 2.01,
+   "state": "ready"
+  },
+  {
+   "check": "S2: 2 pods ready on the one machine",
+   "ok": true,
+   "pods": [
+    [
+     "web:0:27",
+     "ready",
+     "0000000000000001"
+    ],
+    [
+     "web:1:34",
+     "ready",
+     "0000000000000001"
+    ]
+   ]
+  },
+  {
+   "body_head": "{\"name\":\"edge-secret\",\"version\":1,\"updated_at\":1797363788470}",
+   "check": "S3 secrets.set edge-secret: answers 2xx within 2 s, no unavailable",
+   "ok": true,
+   "seconds": 0.014,
+   "status": 200,
+   "unavailable": false
+  },
+  {
+   "body_head": "{\"name\":\"hook-secret\",\"version\":1,\"updated_at\":1797363788484}",
+   "check": "S3 secrets.set hook-secret (the webhook's signing key): answers 2xx within 2 s, no unavailable",
+   "ok": true,
+   "seconds": 0.011,
+   "status": 200,
+   "unavailable": false
+  },
+  {
+   "body_head": "{\"name\":\"edge-secret\",\"version\":1,\"updated_at\":1797363788470}",
+   "check": "S3: the secret is listed with metadata only",
+   "ok": true,
+   "status": 200
+  },
+  {
+   "body_head": "{\"action\":\"updated\",\"app_id\":null,\"changes\":[{\"action\":\"update\",\"diff\":{\"command[2]\":{\"after\":\"mkdir -p /www; echo ok > /www/health; echo web-2 > /www/index.html; exec httpd -f -p 8080 -h /www\",\"befor",
+   "check": "S4 rolling update of web (env V=2): answers 2xx within 2 s, no unavailable",
+   "ok": true,
+   "seconds": 0.021,
+   "status": 200,
+   "unavailable": false
+  },
+  {
+   "check": "S4: ready within 120 s of the answer",
+   "error": null,
+   "ok": true,
+   "seconds": 87.57,
+   "state": "ready"
+  },
+  {
+   "check": "S4: at most one surge pod (live API pods <= scale 2 + 1 in every sample, draining ones counted)",
+   "max_live": 3,
+   "max_not_draining": 3,
+   "max_running_containers": 3,
+   "ok": true
+  },
+  {
+   "check": "S4: the roll was observed (two generations, sampled at least once a second, a surge pod seen)",
+   "generations": [
+    1,
+    2
+   ],
+   "max_gap_s": 0.951,
+   "max_live": 3,
+   "ok": true,
+   "samples": 361
+  },
+  {
+   "check": "S4: afterwards 2 pods, ready, of the new generation, on the one machine",
+   "ok": true,
+   "pods": [
+    [
+     "web:0:42",
+     2,
+     "ready",
+     "0000000000000001"
+    ],
+    [
+     "web:1:49",
+     2,
+     "ready",
+     "0000000000000001"
+    ]
+   ]
+  },
+  {
+   "body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"vol\",\"before\":null},\"labels\":{\"after\":{},\"before\":null},\"max_runtime\":{\"",
+   "check": "S5 deploy vol (local volume): answers 2xx within 2 s, no unavailable",
+   "ok": true,
+   "seconds": 0.024,
+   "status": 200,
+   "unavailable": false
+  },
+  {
+   "check": "S5: ready within 120 s of the answer",
+   "error": null,
+   "ok": true,
+   "seconds": 12.03,
+   "state": "ready"
+  },
+  {
+   "check": "S5: data written by the pod to its local volume is read back (docker exec cat and the pod's own read)",
+   "log_has_read": true,
+   "ok": true,
+   "read_back": "edge001-e05c7e40ec472560"
+  },
+  {
+   "body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"app_id\":{\"after\":null,\"before\":null},\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"manual\",\"before\":null},\"infrastruc",
+   "check": "S6 deploy job manual: answers 2xx within 2 s, no unavailable",
+   "ok": true,
+   "seconds": 0.034,
+   "status": 200,
+   "unavailable": false
+  },
+  {
+   "body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"app_id\":{\"after\":null,\"before\":null},\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"sched\",\"before\":null},\"infrastruct",
+   "check": "S6 deploy job sched (* * * * *): answers 2xx within 2 s, no unavailable",
+   "ok": true,
+   "seconds": 0.029,
+   "status": 200,
+   "unavailable": false
+  },
+  {
+   "body_head": "{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"events\":{\"after\":[\"app.*\",\"run.*\"],\"before\":null},\"infrastructure\":{\"after\":false,\"before\":null},\"name\":{\"after\":\"hook\",\"before",
+   "check": "S6 deploy webhook hook: answers 2xx within 2 s, no unavailable",
+   "ok": true,
+   "seconds": 0.014,
+   "status": 200,
+   "unavailable": false
+  },
+  {
+   "body_head": "{\"attempt\":1,\"attempts\":[{\"attempt\":1,\"created_at\":1797363894137,\"exit_code\":null,\"finished_at\":null,\"machine_id\":null,\"message\":null,\"pending_ms\":null,\"pod_id\":null,\"started_at\":null,\"state\":\"pending",
+   "check": "S7 jobs.run manual (POST /v3/jobs/manual/runs): answers 2xx within 2 s, no unavailable",
+   "ok": true,
+   "seconds": 0.057,
+   "status": 201,
+   "unavailable": false
+  },
+  {
+   "check": "S7: the manual run ends succeeded",
+   "error": null,
+   "ok": true,
+   "run_id": "r-9387c70be07d1511",
+   "seconds": 6.07,
+   "state": "succeeded"
+  },
+  {
+   "check": "S7: the run's log holds its output",
+   "log": "manual-run-ok",
+   "ok": true
+  },
+  {
+   "check": "S9: the receiver outside the machine gets a signed delivery from the machine",
+   "deliveries": 2,
+   "ok": true,
+   "signed": [
+    true,
+    true
+   ],
+   "sources": [
+    "172.31.245.11"
+   ],
+   "types": [
+    "run.started",
+    "run.succeeded"
+   ]
+  },
+  {
+   "check": "S8: the scheduled job records a run within 60 s of its time (created_at and first seen)",
+   "created_after_s": 0.7,
+   "created_at": 1797363900697,
+   "first_seen_after_s": 1.27,
+   "ok": true,
+   "scheduled_at": 1797363900000,
+   "state": "succeeded",
+   "trigger": "schedule"
+  },
+  {
+   "check": "S10: nca cluster backup exits 0 within 2 s and writes a file",
+   "exit": 0,
+   "ok": true,
+   "seconds": 0.878,
+   "size_bytes": 868416,
+   "stdout": "backup written to /root/edge001-backup.bin (868416 bytes)\n",
+   "trailer_magic": "nca-backup-file\\n"
+  },
+  {
+   "check": "S10: GET /v3/backup answers 200 within 2 s with a file",
+   "ok": true,
+   "seconds": 0.147,
+   "size_bytes": 868416,
+   "status": 200
+  },
+  {
+   "check": "end: every pod of every app is ready on the one machine",
+   "ok": true,
+   "pods": {
+    "vol": [
+     [
+      "vol:0:60",
+      "ready",
+      true,
+      "0000000000000001"
+     ]
+    ],
+    "web": [
+     [
+      "web:0:42",
+      "ready",
+      true,
+      "0000000000000001"
+     ],
+     [
+      "web:1:49",
+      "ready",
+      true,
+      "0000000000000001"
+     ]
+    ]
+   }
+  },
+  {
+   "check": "every deploy reached ready within 120 s of its answer (ready_seconds)",
+   "ok": true,
+   "ready_seconds": {
+    "S1": 2.03,
+    "S2": 2.01,
+    "S4": 87.57,
+    "S5": 12.03
+   }
+  },
+  {
+   "check": "nca machines lists 1 machine and nca cluster status lists 1 voter at every one of the snapshots",
+   "ok": true,
+   "rows": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "snapshots": 11,
+   "voters": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "answers": 36,
+   "check": "no answer of any command (HTTP or CLI) contains `unavailable` or is a 503",
+   "found": [],
+   "ok": true
+  },
+  {
+   "answers": 36,
+   "check": "no command (HTTP or CLI, every recorded answer) took more than 2 s to answer",
+   "ok": true,
+   "slow": [],
+   "slowest": [
+    [
+     0.878,
+     "S10 nca cluster backup"
+    ],
+    [
+     0.31,
+     "snap after S8, S9"
+    ],
+    [
+     0.227,
+     "snap after S8, S9"
+    ],
+    [
+     0.198,
+     "snap after S10"
+    ],
+    [
+     0.187,
+     "snap end"
+    ]
+   ]
+  },
+  {
+   "check": "the daemon's journal has no line with `unavailable`",
+   "first": [],
+   "hits": 0,
+   "journal_lines": 57,
+   "ok": true
+  }
+ ],
+ "mode": "product",
+ "notes": {
+  "S4": {
+   "generations_seen": [
+    1,
+    2
+   ],
+   "max_api_live_not_draining": 3,
+   "max_api_live_pods": 3,
+   "max_gap_s": 0.951,
+   "max_running_containers": 3,
+   "median_gap_s": 0.239,
+   "sample_errors": [],
+   "samples": 368,
+   "samples_after_update": 361,
+   "update_started_wall": 1797363790.119
+  },
+  "S5_mounts": [
+   {
+    "Destination": "/data",
+    "Mode": "",
+    "Propagation": "rprivate",
+    "RW": true,
+    "Source": "/var/lib/nca/volumes/vol/data/main/0.v-1f442ed3962ff36b",
+    "Type": "bind"
+   }
+  ],
+  "S5_volumes": "{\"items\":[{\"volume_id\":\"v-1f442ed3962ff36b\",\"type\":\"local\",\"app_incarnation\":2,\"request_id\":null,\"app_id\":\"vol\",\"name\":\"data\",\"slot\":0,\"backing\":\"local\",\"external_id\":null,\"zone\":null,\"machine_id\":\"0000000000000001\",\"size_bytes\":67108864,\"state\":\"available\",\"message\":null}],\"next_page_token\":null}",
+  "S7_attempts": "[{\"attempt\": 1, \"created_at\": 1797363894137, \"exit_code\": 0, \"finished_at\": 1797363899981, \"machine_id\": \"0000000000000001\", \"message\": null, \"pending_ms\": 824, \"pod_id\": \"_crons:manual.r-9387c70be07d1511:1\", \"started_at\": 1797363894961, \"state\": \"succeeded\"}]",
+  "S8": {
+   "deploy_committed_wall": 1797363893.866,
+   "runs": [
+    {
+     "created_at": 1797363900697,
+     "first_seen_wall": 1797363901.269,
+     "id": "r-729a914a818c1321",
+     "scheduled_at": 1797363900000,
+     "state": "succeeded",
+     "trigger": "schedule"
+    }
+   ]
+  },
+  "S9": {
+   "deliveries": 2,
+   "first_after_s": 0.13,
+   "rows": [
+    {
+     "delivery_id": "hook:30",
+     "event_ids": [
+      30
+     ],
+     "event_types": [
+      "run.started"
+     ],
+     "path": "/hook",
+     "received_ns": 1797363895270120530,
+     "signature_ok": true,
+     "source": "172.31.245.11"
+    },
+    {
+     "delivery_id": "hook:31",
+     "event_ids": [
+      31
+     ],
+     "event_types": [
+      "run.succeeded"
+     ],
+     "path": "/hook",
+     "received_ns": 1797363900144696789,
+     "signature_ok": true,
+     "source": "172.31.245.11"
+    }
+   ]
+  },
+  "journal": {
+   "lines": 57,
+   "secret_values_in_journal": 0,
+   "unavailable_lines": 0
+  },
+  "load_end": "18.52"
+ },
+ "snapshots": [
+  {
+   "label": "start",
+   "leader_id": "0000000000000001",
+   "load": "8.77",
+   "machine_rows": 1,
+   "machines_rc": 0,
+   "quorum_available": true,
+   "roles": [
+    "controller"
+   ],
+   "seconds": [
+    0.055,
+    0.05
+   ],
+   "states": [
+    "active"
+   ],
+   "status_rc": 0,
+   "voter_ids": [
+    "0000000000000001"
+   ],
+   "voters": 1,
+   "wall": 1797363780.726
+  },
+  {
+   "label": "after S1",
+   "leader_id": "0000000000000001",
+   "load": "8.87",
+   "machine_rows": 1,
+   "machines_rc": 0,
+   "quorum_available": true,
+   "roles": [
+    "controller"
+   ],
+   "seconds": [
+    0.089,
+    0.099
+   ],
+   "states": [
+    "active"
+   ],
+   "status_rc": 0,
+   "voter_ids": [
+    "0000000000000001"
+   ],
+   "voters": 1,
+   "wall": 1797363786.317
+  },
+  {
+   "label": "after S2",
+   "leader_id": "0000000000000001",
+   "load": "8.87",
+   "machine_rows": 1,
+   "machines_rc": 0,
+   "quorum_available": true,
+   "roles": [
+    "controller"
+   ],
+   "seconds": [
+    0.072,
+    0.047
+   ],
+   "states": [
+    "active"
+   ],
+   "status_rc": 0,
+   "voter_ids": [
+    "0000000000000001"
+   ],
+   "voters": 1,
+   "wall": 1797363788.467
+  },
+  {
+   "label": "after S3",
+   "leader_id": "0000000000000001",
+   "load": "8.87",
+   "machine_rows": 1,
+   "machines_rc": 0,
+   "quorum_available": true,
+   "roles": [
+    "controller"
+   ],
+   "seconds": [
+    0.064,
+    0.057
+   ],
+   "states": [
+    "active"
+   ],
+   "status_rc": 0,
+   "voter_ids": [
+    "0000000000000001"
+   ],
+   "voters": 1,
+   "wall": 1797363788.619
+  },
+  {
+   "label": "after S4",
+   "leader_id": "0000000000000001",
+   "load": "13.09",
+   "machine_rows": 1,
+   "machines_rc": 0,
+   "quorum_available": true,
+   "roles": [
+    "controller"
+   ],
+   "seconds": [
+    0.061,
+    0.071
+   ],
+   "states": [
+    "active"
+   ],
+   "status_rc": 0,
+   "voter_ids": [
+    "0000000000000001"
+   ],
+   "voters": 1,
+   "wall": 1797363880.856
+  },
+  {
+   "label": "after S5",
+   "leader_id": "0000000000000001",
+   "load": "14.10",
+   "machine_rows": 1,
+   "machines_rc": 0,
+   "quorum_available": true,
+   "roles": [
+    "controller"
+   ],
+   "seconds": [
+    0.115,
+    0.111
+   ],
+   "states": [
+    "active"
+   ],
+   "status_rc": 0,
+   "voter_ids": [
+    "0000000000000001"
+   ],
+   "voters": 1,
+   "wall": 1797363893.831
+  },
+  {
+   "label": "after S6",
+   "leader_id": "0000000000000001",
+   "load": "14.10",
+   "machine_rows": 1,
+   "machines_rc": 0,
+   "quorum_available": true,
+   "roles": [
+    "controller"
+   ],
+   "seconds": [
+    0.094,
+    0.121
+   ],
+   "states": [
+    "active"
+   ],
+   "status_rc": 0,
+   "voter_ids": [
+    "0000000000000001"
+   ],
+   "voters": 1,
+   "wall": 1797363894.125
+  },
+  {
+   "label": "after S7",
+   "leader_id": "0000000000000001",
+   "load": "16.82",
+   "machine_rows": 1,
+   "machines_rc": 0,
+   "quorum_available": true,
+   "roles": [
+    "controller"
+   ],
+   "seconds": [
+    0.127,
+    0.139
+   ],
+   "states": [
+    "active"
+   ],
+   "status_rc": 0,
+   "voter_ids": [
+    "0000000000000001"
+   ],
+   "voters": 1,
+   "wall": 1797363900.532
+  },
+  {
+   "label": "after S8, S9",
+   "leader_id": "0000000000000001",
+   "load": "18.13",
+   "machine_rows": 1,
+   "machines_rc": 0,
+   "quorum_available": true,
+   "roles": [
+    "controller"
+   ],
+   "seconds": [
+    0.227,
+    0.31
+   ],
+   "states": [
+    "active"
+   ],
+   "status_rc": 0,
+   "voter_ids": [
+    "0000000000000001"
+   ],
+   "voters": 1,
+   "wall": 1797363911.217
+  },
+  {
+   "label": "after S10",
+   "leader_id": "0000000000000001",
+   "load": "18.13",
+   "machine_rows": 1,
+   "machines_rc": 0,
+   "quorum_available": true,
+   "roles": [
+    "controller"
+   ],
+   "seconds": [
+    0.198,
+    0.117
+   ],
+   "states": [
+    "active"
+   ],
+   "status_rc": 0,
+   "voter_ids": [
+    "0000000000000001"
+   ],
+   "voters": 1,
+   "wall": 1797363913.248
+  },
+  {
+   "label": "end",
+   "leader_id": "0000000000000001",
+   "load": "18.13",
+   "machine_rows": 1,
+   "machines_rc": 0,
+   "quorum_available": true,
+   "roles": [
+    "controller"
+   ],
+   "seconds": [
+    0.187,
+    0.136
+   ],
+   "states": [
+    "active"
+   ],
+   "status_rc": 0,
+   "voter_ids": [
+    "0000000000000001"
+   ],
+   "voters": 1,
+   "wall": 1797363913.591
+  }
+ ],
+ "timeline": [
+  {
+   "binary_sha256": "8ae177fbc02ef9ec3519714831399afa673635ca9193b4375d665182d5997b56",
+   "event": "start",
+   "mode": "product",
+   "t": 0.04,
+   "uptime": "20:43:00 up  4:48,  1 user,  load average: 8.77, 12.94, 12.48",
+   "wall": 1797363780.62
+  },
+  {
+   "event": "receiver_up",
+   "t": 2.96,
+   "url": "https://172.31.245.30:8443/hook",
+   "wall": 1797363783.543
+  },
+  {
+   "checks": 35,
+   "event": "done",
+   "failed": [],
+   "t": 133.49,
+   "wall": 1797363914.073
+  }
+ ]
+}
