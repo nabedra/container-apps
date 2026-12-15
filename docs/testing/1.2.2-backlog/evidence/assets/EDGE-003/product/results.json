@@ -5,14 +5,19 @@
   "detail": "3 app containers on ['m1', 'm2', 'm3']"
  },
  {
+  "name": "worker m3 runs a pod before the commands",
+  "ok": true,
+  "detail": "['/nca-edge003-app-main-2-g1']"
+ },
+ {
   "name": "refused: init (record command)",
   "ok": true,
   "detail": "exit 1"
  },
  {
-  "name": "names the cluster: init (record command)",
+  "name": "names the cluster by name and id: init (record command)",
   "ok": true,
-  "detail": "cluster id f46b330d-84e6-4954-839e-2cd91fc80669 in message: True; (cluster name 'nca-bl-edge003' in message: False)"
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
  },
  {
   "name": "refused: join, fresh token of own cluster",
@@ -20,9 +25,9 @@
   "detail": "exit 1"
  },
  {
-  "name": "names the cluster: join, fresh token of own cluster",
+  "name": "names the cluster by name and id: join, fresh token of own cluster",
   "ok": true,
-  "detail": "cluster id f46b330d-84e6-4954-839e-2cd91fc80669 in message: True; (cluster name 'nca-bl-edge003' in message: False)"
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
  },
  {
   "name": "refused: join, token of the second cluster",
@@ -30,9 +35,9 @@
   "detail": "exit 1"
  },
  {
-  "name": "names the cluster: join, token of the second cluster",
+  "name": "names the cluster by name and id: join, token of the second cluster",
   "ok": true,
-  "detail": "cluster id f46b330d-84e6-4954-839e-2cd91fc80669 in message: True; (cluster name 'nca-bl-edge003' in message: False)"
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
  },
  {
   "name": "refused: init, every flag",
@@ -40,9 +45,9 @@
   "detail": "exit 1"
  },
  {
-  "name": "names the cluster: init, every flag",
+  "name": "names the cluster by name and id: init, every flag",
   "ok": true,
-  "detail": "cluster id f46b330d-84e6-4954-839e-2cd91fc80669 in message: True; (cluster name 'nca-bl-edge003' in message: False)"
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
  },
  {
   "name": "refused: init --restore with real backup and authority",
@@ -50,9 +55,9 @@
   "detail": "exit 1"
  },
  {
-  "name": "names the cluster: init --restore with real backup and authority",
+  "name": "names the cluster by name and id: init --restore with real backup and authority",
   "ok": true,
-  "detail": "cluster id f46b330d-84e6-4954-839e-2cd91fc80669 in message: True; (cluster name 'nca-bl-edge003' in message: False)"
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
  },
  {
   "name": "refused: init on machine enrolled by join (controller)",
@@ -60,9 +65,9 @@
   "detail": "exit 1"
  },
  {
-  "name": "names the cluster: init on machine enrolled by join (controller)",
+  "name": "names the cluster by name and id: init on machine enrolled by join (controller)",
   "ok": true,
-  "detail": "cluster id f46b330d-84e6-4954-839e-2cd91fc80669 in message: True; (cluster name 'nca-bl-edge003' in message: False)"
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
  },
  {
   "name": "refused: init on machine enrolled by join (worker)",
@@ -70,9 +75,9 @@
   "detail": "exit 1"
  },
  {
-  "name": "names the cluster: init on machine enrolled by join (worker)",
+  "name": "names the cluster by name and id: init on machine enrolled by join (worker)",
   "ok": true,
-  "detail": "cluster id f46b330d-84e6-4954-839e-2cd91fc80669 in message: True; (cluster name None in message: True)"
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
  },
  {
   "name": "refused: join worker, own worker token, ingress and flags",
@@ -80,9 +85,9 @@
   "detail": "exit 1"
  },
  {
-  "name": "names the cluster: join worker, own worker token, ingress and flags",
+  "name": "names the cluster by name and id: join worker, own worker token, ingress and flags",
   "ok": true,
-  "detail": "cluster id f46b330d-84e6-4954-839e-2cd91fc80669 in message: True; (cluster name None in message: True)"
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
  },
  {
   "name": "refused: join, other cluster worker token, reserve flag",
@@ -90,9 +95,9 @@
   "detail": "exit 1"
  },
  {
-  "name": "names the cluster: join, other cluster worker token, reserve flag",
+  "name": "names the cluster by name and id: join, other cluster worker token, reserve flag",
   "ok": true,
-  "detail": "cluster id f46b330d-84e6-4954-839e-2cd91fc80669 in message: True; (cluster name 'nca-bl-edge003' in message: False)"
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
  },
  {
   "name": "refused: join on the init machine, other cluster token",
@@ -100,9 +105,9 @@
   "detail": "exit 1"
  },
  {
-  "name": "names the cluster: join on the init machine, other cluster token",
+  "name": "names the cluster by name and id: join on the init machine, other cluster token",
   "ok": true,
-  "detail": "cluster id f46b330d-84e6-4954-839e-2cd91fc80669 in message: True; (cluster name 'nca-bl-edge003' in message: False)"
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
  },
  {
   "name": "refused: init on second cluster's machine",
@@ -110,9 +115,9 @@
   "detail": "exit 1"
  },
  {
-  "name": "names the cluster: init on second cluster's machine",
+  "name": "names the cluster by name and id: init on second cluster's machine",
   "ok": true,
-  "detail": "cluster id e1b926a2-0790-45ab-a69d-052abcabf42a in message: True; (cluster name 'nca-bl-edge003-other' in message: False)"
+  "detail": "name 'nca-bl-edge003-other' in message: True; id ae984866-96fb-4895-a8db-d514d6b5100b in message: True; as 'cluster \"NAME\" (id ID)': True"
  },
  {
   "name": "refused: join on second cluster's machine, token of first",
@@ -120,9 +125,9 @@
   "detail": "exit 1"
  },
  {
-  "name": "names the cluster: join on second cluster's machine, token of first",
+  "name": "names the cluster by name and id: join on second cluster's machine, token of first",
   "ok": true,
-  "detail": "cluster id e1b926a2-0790-45ab-a69d-052abcabf42a in message: True; (cluster name 'nca-bl-edge003-other' in message: False)"
+  "detail": "name 'nca-bl-edge003-other' in message: True; id ae984866-96fb-4895-a8db-d514d6b5100b in message: True; as 'cluster \"NAME\" (id ID)': True"
  },
  {
   "name": "refused: init on restored machine",
@@ -130,9 +135,9 @@
   "detail": "exit 1"
  },
  {
-  "name": "names the cluster: init on restored machine",
+  "name": "names the cluster by name and id: init on restored machine",
   "ok": true,
-  "detail": "cluster id e1b926a2-0790-45ab-a69d-052abcabf42a in message: True; (cluster name 'nca-bl-edge003-other' in message: False)"
+  "detail": "name 'nca-bl-edge003-other' in message: True; id ae984866-96fb-4895-a8db-d514d6b5100b in message: True; as 'cluster \"NAME\" (id ID)': True"
  },
  {
   "name": "refused: join on restored machine, token of first",
@@ -140,9 +145,9 @@
   "detail": "exit 1"
  },
  {
-  "name": "names the cluster: join on restored machine, token of first",
+  "name": "names the cluster by name and id: join on restored machine, token of first",
   "ok": true,
-  "detail": "cluster id e1b926a2-0790-45ab-a69d-052abcabf42a in message: True; (cluster name 'nca-bl-edge003-other' in message: False)"
+  "detail": "name 'nca-bl-edge003-other' in message: True; id ae984866-96fb-4895-a8db-d514d6b5100b in message: True; as 'cluster \"NAME\" (id ID)': True"
  },
  {
   "name": "m1 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys)",
@@ -162,17 +167,17 @@
  {
   "name": "m1 cluster id, machine id, role, voters, machines unchanged",
   "ok": true,
-  "detail": "f46b330d-84e6-4954-839e-2cd91fc80669 machine 0000000000000001; diff []"
+  "detail": "581adfa7-dd09-45ef-afef-89bc7c72a82c machine 0000000000000001; diff []"
  },
  {
   "name": "m1 replicated log prefix unchanged",
   "ok": true,
-  "detail": "entries 0..97 (98), now up to 100; sha256 36a898bfa099"
+  "detail": "entries 0..66 (67), now up to 67; sha256 6ef000c94376"
  },
  {
   "name": "m1 daemon not restarted, no new process, no new listener",
   "ok": true,
-  "detail": "MainPID 504->504, listeners 14->14"
+  "detail": "MainPID 506->506, listeners 14->14"
  },
  {
   "name": "m1 running containers keep running",
@@ -197,17 +202,17 @@
  {
   "name": "m2 cluster id, machine id, role, voters, machines unchanged",
   "ok": true,
-  "detail": "f46b330d-84e6-4954-839e-2cd91fc80669 machine 0000000000000002; diff []"
+  "detail": "581adfa7-dd09-45ef-afef-89bc7c72a82c machine 0000000000000002; diff []"
  },
  {
   "name": "m2 replicated log prefix unchanged",
   "ok": true,
-  "detail": "entries 0..99 (100), now up to 100; sha256 3ece604a5291"
+  "detail": "entries 0..67 (68), now up to 67; sha256 afcca6c34544"
  },
  {
   "name": "m2 daemon not restarted, no new process, no new listener",
   "ok": true,
-  "detail": "MainPID 504->504, listeners 14->14"
+  "detail": "MainPID 503->503, listeners 14->14"
  },
  {
   "name": "m2 running containers keep running",
@@ -232,7 +237,7 @@
  {
   "name": "m3 cluster id, machine id, role, voters, machines unchanged",
   "ok": true,
-  "detail": "f46b330d-84e6-4954-839e-2cd91fc80669 machine 0000000000000003; diff []"
+  "detail": "581adfa7-dd09-45ef-afef-89bc7c72a82c machine 0000000000000003; diff []"
  },
  {
   "name": "m3 replicated log prefix unchanged",
@@ -242,7 +247,7 @@
  {
   "name": "m3 daemon not restarted, no new process, no new listener",
   "ok": true,
-  "detail": "MainPID 504->504, listeners 9->9"
+  "detail": "MainPID 499->499, listeners 9->9"
  },
  {
   "name": "m3 running containers keep running",
@@ -267,17 +272,17 @@
  {
   "name": "m4 cluster id, machine id, role, voters, machines unchanged",
   "ok": true,
-  "detail": "f46b330d-84e6-4954-839e-2cd91fc80669 machine 0000000000000004; diff []"
+  "detail": "581adfa7-dd09-45ef-afef-89bc7c72a82c machine 0000000000000004; diff []"
  },
  {
   "name": "m4 replicated log prefix unchanged",
   "ok": true,
-  "detail": "entries 0..99 (100), now up to 100; sha256 3ece604a5291"
+  "detail": "entries 0..67 (68), now up to 67; sha256 afcca6c34544"
  },
  {
   "name": "m4 daemon not restarted, no new process, no new listener",
   "ok": true,
-  "detail": "MainPID 512->512, listeners 9->9"
+  "detail": "MainPID 499->499, listeners 9->9"
  },
  {
   "name": "m4 running containers keep running",
@@ -302,17 +307,17 @@
  {
   "name": "x1 cluster id, machine id, role, voters, machines unchanged",
   "ok": true,
-  "detail": "e1b926a2-0790-45ab-a69d-052abcabf42a machine 0000000000000001; diff []"
+  "detail": "ae984866-96fb-4895-a8db-d514d6b5100b machine 0000000000000001; diff []"
  },
  {
   "name": "x1 replicated log prefix unchanged",
   "ok": true,
-  "detail": "entries 0..30 (31), now up to 30; sha256 e466c48fbabb"
+  "detail": "entries 0..30 (31), now up to 30; sha256 6430d2b330ad"
  },
  {
   "name": "x1 daemon not restarted, no new process, no new listener",
   "ok": true,
-  "detail": "MainPID 290->290, listeners 14->14"
+  "detail": "MainPID 285->285, listeners 14->14"
  },
  {
   "name": "x1 running containers keep running",
@@ -337,17 +342,17 @@
  {
   "name": "x2 cluster id, machine id, role, voters, machines unchanged",
   "ok": true,
-  "detail": "e1b926a2-0790-45ab-a69d-052abcabf42a machine 0000000000000002; diff []"
+  "detail": "ae984866-96fb-4895-a8db-d514d6b5100b machine 0000000000000002; diff []"
  },
  {
   "name": "x2 replicated log prefix unchanged",
   "ok": true,
-  "detail": "entries 7..15 (9), now up to 15; sha256 21c3ef4283ee"
+  "detail": "entries 7..15 (9), now up to 15; sha256 ace6604a8167"
  },
  {
   "name": "x2 daemon not restarted, no new process, no new listener",
   "ok": true,
-  "detail": "MainPID 287->287, listeners 14->14"
+  "detail": "MainPID 280->280, listeners 14->14"
  },
  {
   "name": "x2 running containers keep running",
@@ -357,7 +362,7 @@
  {
   "name": "token list of the cluster of m1 unchanged (ids, scope, uses_left, expiry)",
   "ok": true,
-  "detail": "8 tokens; uses_left before [1, 1, 0, 0, 1, 0, None, 1] after [1, 1, 0, 0, 1, 0, None, 1]"
+  "detail": "6 tokens; uses_left before [0, 0, None, 1, 1, 0] after [0, 0, None, 1, 1, 0]"
  },
  {
   "name": "token list of the cluster of x1 unchanged (ids, scope, uses_left, expiry)",

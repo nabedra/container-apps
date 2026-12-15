@@ -33,11 +33,19 @@ SECRETS = []  # token values, redacted from every log line
 results = []  # (name, ok, detail)
 
 
-def say(*a):
-    line = " ".join(str(x) for x in a)
+# What a key or token looks like (the patterns of keyscan.sh). Nothing that matches is written.
+SECRET_RE = re.compile(r"nca_v1\.[A-Za-z0-9_-]{16}[A-Za-z0-9_.-]*|nca_[a-z]*_?[0-9a-f]{12}_[A-Za-z0-9]{16}[A-Za-z0-9_-]*"
+                       r"|-----BEGIN [A-Z ]*PRIVATE KEY-----[\\n]*[A-Za-z0-9+/]{20}")
+
+
+def redact(text):
     for s in SECRETS:
-        line = line.replace(s, "<token>")
-    line = re.sub(r"nca_v1_[A-Za-z0-9_\-]+", "<api-key>", line)
+        text = text.replace(s, "<token>")
+    return SECRET_RE.sub("<secret>", text)
+
+
+def say(*a):
+    line = redact(" ".join(str(x) for x in a))
     print(line, flush=True)
     LOG.write(line + "\n")
     LOG.flush()
@@ -246,6 +254,9 @@ def main():
     say("app containers before:", apps_before)
     n_app = sum(len(v) for v in apps_before.values())
     record("pods running before", n_app == 3, f"{n_app} app containers on {[m for m in MACHINES if apps_before[m]]}")
+    record("worker m3 runs a pod before the commands", len(apps_before["m3"]) == 1, f"{apps_before['m3']}")
+    # the cluster each machine belongs to: its name and id, as a controller of that cluster reports them
+    owner = {"m1": "m1", "m2": "m1", "m3": "m1", "m4": "m1", "x1": "x1", "x2": "x2"}
 
     A = f"{IP['m1']}:7400"
     B = f"{IP['x1']}:7400"
@@ -284,10 +295,7 @@ def main():
         entry = {"label": label, "machine": m, "command": shown, "exit": rc, "seconds": round(dt, 2), "stdout": out.strip(), "stderr": err.strip()}
         cmd_out.append((label, m, rc, out + err))
         for k in ("stdout", "stderr"):
-            v = entry[k]
-            for s in SECRETS:
-                v = v.replace(s, "<token>")
-            entry[k] = re.sub(r"nca_v1_[A-Za-z0-9_\-]+", "<api-key>", v)
+            entry[k] = redact(entry[k])
         log.write(json.dumps(entry) + "\n")
         say(f"[{m}] {shown} -> exit {rc} in {dt:.1f}s: {(entry['stderr'] or entry['stdout'])[:230]}")
     log.close()
@@ -297,12 +305,13 @@ def main():
 
     # ---- assertions
     for label, m, rc, text in cmd_out:
-        cid = before[m]["status"]["cluster_id"]
-        name = before[m]["status"]["cluster_name"]
+        cid = before[owner[m]]["status"]["cluster_id"]
+        name = before[owner[m]]["status"]["cluster_name"]
+        assert before[m]["status"]["cluster_id"] == cid and name
         record(f"refused: {label}", rc != 0, f"exit {rc}")
-        # The message names the cluster by id; the cluster name is reported but not required.
-        record(f"names the cluster: {label}", cid in text,
-               f"cluster id {cid} in message: {cid in text}; (cluster name {name!r} in message: {(name or '') in text})")
+        record(f"names the cluster by name and id: {label}", f'cluster "{name}" (id {cid})' in text,
+               f"name {name!r} in message: {name in text}; id {cid} in message: {cid in text}; "
+               f"as 'cluster \"NAME\" (id ID)': {f'cluster \"{name}\" (id {cid})' in text}")
     for m in MACHINES:
         b, a = before[m], after[m]
         if "error" in a:
@@ -332,6 +341,8 @@ def main():
     app_after = sum(1 for m in MACHINES for v in after[m].get("containers", {}).values() if "edge003-app" in v[0] and v[1] == "true")
     record("pods running after", app_after == 3, f"{app_after} app containers running")
     json.dump([{"name": n, "ok": ok, "detail": d} for n, ok, d in results], open(os.path.join(OUT, "results.json"), "w"), indent=1)
+    leaked = [f for f in os.listdir(OUT) if SECRET_RE.search(open(os.path.join(OUT, f), errors="replace").read())]
+    record("no key or token in the output files", not leaked, f"files holding one: {leaked}")
     bad = [n for n, ok, _ in results if not ok]
     say(f"{len(results) - len(bad)} of {len(results)} assertions hold; failing: {bad}")
     say("uptime", sh(["uptime"]).stdout.strip())

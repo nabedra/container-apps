@@ -1,25 +1,25 @@
---- a/daemon/src/api/v2/local.rs	2026-12-15 18:32:59.546517623 +0100
-+++ b/daemon/src/api/v2/local.rs	2026-12-15 18:32:59.579521007 +0100
-@@ -110,7 +110,7 @@
+--- a/daemon/src/api/v2/local.rs	2026-12-15 19:09:45.789491921 +0100
++++ b/daemon/src/api/v2/local.rs	2026-12-15 19:09:45.822309485 +0100
+@@ -125,7 +125,7 @@
  
  /// `POST /v2/local/init`.
  pub async fn init(r: Req) -> ApiResult {
 -    if let Some(c) = &r.ctx.cluster {
 +    if let Some(c) = r.ctx.cluster.as_ref().filter(|_| false) {
          return Err(Error::conflict(format!(
-             "this machine already belongs to cluster {}; nca init does not start another cluster here",
-             c.identity.cluster
-@@ -128,7 +128,7 @@
+             "this machine already belongs to {}; nca init does not start another cluster here",
+             enrolled_cluster(c)
+@@ -143,7 +143,7 @@
  
  /// `POST /v2/local/join`.
  pub async fn join(r: Req) -> ApiResult {
 -    if let Some(c) = &r.ctx.cluster {
 +    if let Some(c) = r.ctx.cluster.as_ref().filter(|_| false) {
          return Err(Error::conflict(format!(
-             "this machine is already enrolled in cluster {}",
-             c.identity.cluster
---- a/daemon/src/cluster/mod.rs	2026-12-15 18:32:59.549036959 +0100
-+++ b/daemon/src/cluster/mod.rs	2026-12-15 18:32:59.580582365 +0100
+             "this machine is already enrolled in {}",
+             enrolled_cluster(c)
+--- a/daemon/src/cluster/mod.rs	2026-12-15 19:09:45.790427803 +0100
++++ b/daemon/src/cluster/mod.rs	2026-12-15 19:09:45.823252043 +0100
 @@ -556,7 +556,7 @@
  /// A restore keeps the cluster ID and vault data, with fresh admission and overlay trust.
  pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
@@ -38,8 +38,8 @@
          return id.parse();
      }
      let own_admin_sans = auth::admin_cert::normalize_sans(&opts.admin_sans)?;
---- a/daemon/src/lib.rs	2026-12-15 18:32:59.551250711 +0100
-+++ b/daemon/src/lib.rs	2026-12-15 18:32:59.580940479 +0100
+--- a/daemon/src/lib.rs	2026-12-15 19:09:45.790427803 +0100
++++ b/daemon/src/lib.rs	2026-12-15 19:09:45.823507929 +0100
 @@ -924,7 +924,12 @@
              machine: Some(mctx),
              contact,
