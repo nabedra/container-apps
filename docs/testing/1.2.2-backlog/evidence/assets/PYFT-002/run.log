@@ -1,0 +1,88 @@
+commit d94879cb7e4888f35fd037ffd2a4e01085aca948  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+blackhole: nftables table 'ip nca_bl_pyft002', chain out (output hook): ip daddr 127.0.0.77 drop; removed at exit
+table ip nca_bl_pyft002 {
+	chain out {
+		type filter hook output priority filter; policy accept;
+		ip daddr 127.0.0.77 drop
+	}
+}
+uptime  18:14:53 up  2:19,  1 user,  load average: 1.24, 1.78, 1.55
+== check on the SDK of this clone ==
+blackhole 127.0.0.77: a connect waited the full 2.0 s with no answer and no refusal
+sdk 1.2.2 from /home/dev/nca123/t2/sdk/python/src/nabedra_container_apps tree sha256 c4bcf0665fd072e324b2c7270a4f93d30322e8dab09fc3161a454f05bf906f4e
+54 cases, 8 at a time, watchdog 310 s
+uptime at the start: 18:14:55 up  2:19,  1 user,  load average: 1.24, 1.78, 1.55
+ok   stalled-handshake/crons.runs.trigger/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.57, 241.75], 0 requests
+ok   stalled-handshake/status/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.57, 241.76], 0 requests
+ok   stalled-handshake/apps.list/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.55, 241.64], 0 requests
+ok   silent-listener/apps.list/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.52, 241.67], 0 requests
+ok   silent-listener/status/120s: TransportError after 300.00 s, 3 attempts at [0.01, 120.6, 241.74], 0 requests
+ok   silent-listener/crons.runs.trigger/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.58, 241.74], 0 requests
+ok   silent-listener/apps.deploy/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.57, 241.61], 0 requests
+ok   stalled-handshake/apps.deploy/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.58, 241.69], 0 requests
+ok   headers-then-silence/apps.list/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.65, 241.73], 3 requests
+ok   body-1-byte-per-5s/apps.deploy/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.65, 241.71], 3 requests
+ok   headers-then-silence/apps.deploy/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.65, 241.74], 3 requests
+ok   body-1-byte-per-5s/status/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.61, 241.66], 3 requests
+ok   body-1-byte-per-5s/crons.runs.trigger/120s: UnknownOutcomeError after 300.00 s, 3 attempts at [0.0, 120.63, 241.73], 3 requests
+ok   headers-then-silence/crons.runs.trigger/120s: UnknownOutcomeError after 300.00 s, 3 attempts at [0.0, 120.56, 241.69], 3 requests
+ok   headers-then-silence/status/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.56, 241.75], 3 requests
+ok   body-1-byte-per-5s/apps.list/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.61, 241.79], 3 requests
+ok   half-body-then-silence/crons.runs.trigger/120s: UnknownOutcomeError after 300.00 s, 3 attempts at [0.0, 120.56, 241.73], 3 requests
+ok   half-body-then-silence/apps.deploy/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.58, 241.68], 3 requests
+ok   half-body-then-silence/status/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.59, 241.76], 3 requests
+ok   blackhole/status/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.51, 241.64], 0 requests
+ok   half-body-then-silence/apps.list/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.61, 241.63], 3 requests
+ok   blackhole/apps.list/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.57, 241.76], 0 requests
+ok   blackhole/crons.runs.trigger/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.57, 241.75], 0 requests
+ok   blackhole/apps.deploy/120s: TransportError after 300.00 s, 3 attempts at [0.0, 120.5, 241.69], 0 requests
+ok   silent-listener/apps.list/5s: TransportError after 23.76 s, 4 attempts at [0.0, 5.57, 11.67, 18.76], 0 requests
+ok   silent-listener/status/5s: TransportError after 23.82 s, 4 attempts at [0.0, 5.57, 11.73, 18.82], 0 requests
+ok   silent-listener/crons.runs.trigger/5s: TransportError after 23.73 s, 4 attempts at [0.0, 5.52, 11.7, 18.73], 0 requests
+ok   silent-listener/apps.deploy/5s: TransportError after 23.95 s, 4 attempts at [0.0, 5.52, 11.56, 18.95], 0 requests
+ok   stalled-handshake/status/5s: TransportError after 23.83 s, 4 attempts at [0.0, 5.6, 11.74, 18.83], 0 requests
+ok   stalled-handshake/apps.list/5s: TransportError after 24.11 s, 4 attempts at [0.0, 5.6, 11.76, 19.11], 0 requests
+ok   stalled-handshake/apps.deploy/5s: TransportError after 23.91 s, 4 attempts at [0.0, 5.6, 11.76, 18.91], 0 requests
+ok   stalled-handshake/crons.runs.trigger/5s: TransportError after 23.80 s, 4 attempts at [0.0, 5.56, 11.74, 18.8], 0 requests
+ok   headers-then-silence/status/5s: TransportError after 23.97 s, 4 attempts at [0.0, 5.57, 11.66, 18.97], 4 requests
+ok   headers-then-silence/apps.list/5s: TransportError after 24.04 s, 4 attempts at [0.0, 5.62, 11.69, 19.04], 4 requests
+ok   headers-then-silence/apps.deploy/5s: TransportError after 23.81 s, 4 attempts at [0.0, 5.61, 11.7, 18.81], 4 requests
+ok   headers-then-silence/crons.runs.trigger/5s: UnknownOutcomeError after 23.93 s, 4 attempts at [0.0, 5.58, 11.7, 18.93], 4 requests
+ok   headers-then-silence/status/default: TransportError after 150.00 s, 5 attempts at [0.0, 30.57, 61.61, 93.7, 127.82], 5 requests
+ok   stalled-handshake/status/default: TransportError after 150.00 s, 5 attempts at [0.0, 30.52, 61.59, 93.94, 128.16], 0 requests
+ok   silent-listener/status/default: TransportError after 150.00 s, 5 attempts at [0.0, 30.58, 61.69, 94.02, 128.47], 0 requests
+ok   body-1-byte-per-5s/status/default: TransportError after 150.00 s, 5 attempts at [0.0, 30.62, 61.72, 93.77, 127.97], 5 requests
+ok   half-body-then-silence/status/default: TransportError after 150.00 s, 5 attempts at [0.0, 30.59, 61.78, 93.9, 128.27], 5 requests
+ok   blackhole/status/default: TransportError after 150.00 s, 5 attempts at [0.0, 30.58, 61.59, 93.88, 128.02], 0 requests
+ok   body-1-byte-per-5s/status/5s: TransportError after 23.79 s, 4 attempts at [0.0, 5.61, 11.63, 18.79], 4 requests
+ok   body-1-byte-per-5s/apps.list/5s: TransportError after 23.75 s, 4 attempts at [0.0, 5.56, 11.75, 18.75], 4 requests
+ok   body-1-byte-per-5s/crons.runs.trigger/5s: UnknownOutcomeError after 23.70 s, 4 attempts at [0.0, 5.63, 11.66, 18.7], 4 requests
+ok   body-1-byte-per-5s/apps.deploy/5s: TransportError after 23.76 s, 4 attempts at [0.0, 5.57, 11.63, 18.76], 4 requests
+ok   half-body-then-silence/status/5s: TransportError after 23.75 s, 4 attempts at [0.0, 5.57, 11.75, 18.75], 4 requests
+ok   half-body-then-silence/apps.list/5s: TransportError after 23.75 s, 4 attempts at [0.0, 5.56, 11.68, 18.75], 4 requests
+ok   half-body-then-silence/crons.runs.trigger/5s: UnknownOutcomeError after 23.95 s, 4 attempts at [0.0, 5.57, 11.73, 18.95], 4 requests
+ok   half-body-then-silence/apps.deploy/5s: TransportError after 24.00 s, 4 attempts at [0.0, 5.57, 11.64, 19.0], 4 requests
+ok   blackhole/status/5s: TransportError after 23.84 s, 4 attempts at [0.0, 5.51, 11.71, 18.84], 0 requests
+ok   blackhole/apps.list/5s: TransportError after 24.14 s, 4 attempts at [0.0, 5.6, 11.74, 19.14], 0 requests
+ok   blackhole/crons.runs.trigger/5s: TransportError after 23.62 s, 4 attempts at [0.0, 5.52, 11.6, 18.62], 0 requests
+ok   blackhole/apps.deploy/5s: TransportError after 23.95 s, 4 attempts at [0.0, 5.53, 11.7, 18.95], 0 requests
+uptime at the end: 18:33:13 up  2:38,  1 user,  load average: 8.27, 6.09, 3.64
+54 cases in 1098 s wall
+timeout 5s: 24 cases, slowest 24.14 s, fastest 23.62 s, hangs 0
+timeout 120s: 24 cases, slowest 300.00 s, fastest 300.00 s, hangs 0
+timeout default: 6 cases, slowest 150.00 s, fastest 150.00 s, hangs 0
+  silent-listener          5s    status=TransportError/23.8s, apps.list=TransportError/23.8s, apps.deploy=TransportError/24.0s, crons.runs.trigger=TransportError/23.7s
+  silent-listener          120s  status=TransportError/300.0s, apps.list=TransportError/300.0s, apps.deploy=TransportError/300.0s, crons.runs.trigger=TransportError/300.0s
+  stalled-handshake        5s    status=TransportError/23.8s, apps.list=TransportError/24.1s, apps.deploy=TransportError/23.9s, crons.runs.trigger=TransportError/23.8s
+  stalled-handshake        120s  status=TransportError/300.0s, apps.list=TransportError/300.0s, apps.deploy=TransportError/300.0s, crons.runs.trigger=TransportError/300.0s
+  headers-then-silence     5s    status=TransportError/24.0s, apps.list=TransportError/24.0s, apps.deploy=TransportError/23.8s, crons.runs.trigger=UnknownOutcomeError/23.9s
+  headers-then-silence     120s  status=TransportError/300.0s, apps.list=TransportError/300.0s, apps.deploy=TransportError/300.0s, crons.runs.trigger=UnknownOutcomeError/300.0s
+  body-1-byte-per-5s       5s    status=TransportError/23.8s, apps.list=TransportError/23.8s, apps.deploy=TransportError/23.8s, crons.runs.trigger=UnknownOutcomeError/23.7s
+  body-1-byte-per-5s       120s  status=TransportError/300.0s, apps.list=TransportError/300.0s, apps.deploy=TransportError/300.0s, crons.runs.trigger=UnknownOutcomeError/300.0s
+  half-body-then-silence   5s    status=TransportError/23.8s, apps.list=TransportError/23.8s, apps.deploy=TransportError/24.0s, crons.runs.trigger=UnknownOutcomeError/23.9s
+  half-body-then-silence   120s  status=TransportError/300.0s, apps.list=TransportError/300.0s, apps.deploy=TransportError/300.0s, crons.runs.trigger=UnknownOutcomeError/300.0s
+  blackhole                5s    status=TransportError/23.8s, apps.list=TransportError/24.1s, apps.deploy=TransportError/23.9s, crons.runs.trigger=TransportError/23.6s
+  blackhole                120s  status=TransportError/300.0s, apps.list=TransportError/300.0s, apps.deploy=TransportError/300.0s, crons.runs.trigger=TransportError/300.0s
+PASS: 0 of 54 cases failed; hangs 0
+exit code 0
+uptime  18:33:13 up  2:38,  1 user,  load average: 8.27, 6.09, 3.64
