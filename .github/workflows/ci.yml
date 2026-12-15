@@ -88,6 +88,7 @@ on:
           - review-sdk-features
           - review-sdk-faults
           - review-sdk-typing
+          - sdk-import
 
 permissions:
   contents: read
@@ -732,3 +733,35 @@ jobs:
     uses: ./.github/workflows/review-sdk.yml
     with:
       mode: typing
+
+  # PYSEC-008 (backlog evidence): the import of the Python SDK performs no I/O or side effect, on the
+  # three platforms. docs/testing/1.2.2-backlog/helpers/PYSEC-008/check.py starts a fresh interpreter
+  # per case; its logs are kept as an artifact.
+  sdk-import:
+    if: inputs.suite == 'sdk-import'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, label: linux }
+          - { os: macos-15, label: macos }
+          - { os: windows-latest, label: windows }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Import of the SDK under an audit hook
+        shell: bash
+        run: |
+          git rev-parse HEAD
+          python --version
+          python docs/testing/1.2.2-backlog/helpers/PYSEC-008/check.py --out "$RUNNER_TEMP/pysec008" --label ${{ matrix.label }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sdk-import-${{ matrix.label }}
+          path: ${{ runner.temp }}/pysec008
+          if-no-files-found: error

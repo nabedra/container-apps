@@ -1,0 +1,19 @@
+== negative control: copy of the package that starts a thread at module level ==
+--- sdk/python/src/nabedra_container_apps/__init__.py	2026-12-15 15:59:56.657008764 +0100
++++ /tmp/nca-bl-pysec008.j6YrMe/src/nabedra_container_apps/__init__.py	2026-12-15 17:32:20.992090767 +0100
+@@ -176,3 +176,6 @@
+     "PriceCollection",
+     "WebhookCollection",
+ ]
++
++import threading as _t
++_t.Thread(target=_t.Event().wait, daemon=True).start()
+FAIL lines: 521
+FAIL [bare] nabedra_container_apps: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL [bare] nabedra_container_apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 129794642728640)>>, 1, <_thread._ThreadHandle object: ident=129794642728640>)
+FAIL [bare] nabedra_container_apps: event _thread.start_joinable_thread (<bound method Thread._bootstrap of <Thread(Thread-1 (wait), started daemon 131925334922944)>>, 1, <_thread._ThreadHandle object: ident=131925334922944>)
+FAIL [bare] nabedra_container_apps._apps: state changed: threads: 1 -> 2
+FAIL [bare] nabedra_container_apps._apps: state changed: thread_names: ['MainThread'] -> ['MainThread', 'Thread-1 (wait)']
+FAIL: 520 failures
+exit code 1 (must not be 0)
