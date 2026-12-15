@@ -1,0 +1,21 @@
+[    0.0s] start (loadavg 11.65 11.12 10.33 3/4290 3351020)
+[    0.4s] dump_base (loadavg 11.65 11.12 10.33 3/4263 3351985)
+[    0.5s] deploy_call (loadavg 11.65 11.12 10.33 13/4273 3351996)
+[    3.7s] deploy_ready (loadavg 11.91 11.19 10.35 9/4465 3354041)
+[   34.1s] connection test before: rc=0 out='ok' err=''
+[   34.3s] connection test before_by_address: rc=0 out='ok' err=''
+[   34.3s] precondition_done (loadavg 8.41 10.40 10.12 6/4115 3369609)
+[   34.7s] pollers_started (loadavg 8.41 10.40 10.12 27/4202 3370645)
+[   41.0s] dump_before (loadavg 7.81 10.25 10.07 3/4297 3377060)
+[   44.0s] connection_removal_call (loadavg 7.67 10.18 10.05 1/4306 3379459)
+[   44.0s] connection removal returned after 0.014s revision 2 action updated
+[   56.3s] connection test after_removal: rc=1 out='' err="wget: bad address 'ra.internal:8080'"
+[   61.5s] connection test after_removal_by_address: rc=1 out='' err='wget: download timed out'
+[   84.4s] dump_mid (loadavg 8.26 9.99 9.99 10/4434 3415828)
+[   89.0s] app_removal_call (loadavg 8.40 9.99 9.99 6/4378 3421600)
+[   89.1s] app removal returned after 0.114s, 0 changes
+[  194.6s] dump_after (loadavg 5.35 8.55 9.47 3/3806 3518531)
+[  195.3s] pollers_stopped (loadavg 5.35 8.55 9.47 6/3718 3519029)
+[  195.3s] rb_removal_call (loadavg 5.35 8.55 9.47 7/3718 3519029)
+[  240.7s] dump_final (loadavg 3.38 7.59 9.10 1/3530 3533587)
+[  241.7s] end (loadavg 3.38 7.59 9.10 1/3529 3533737)
