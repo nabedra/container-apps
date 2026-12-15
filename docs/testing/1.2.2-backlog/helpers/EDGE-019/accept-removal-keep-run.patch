@@ -1,0 +1,35 @@
+diff --git a/daemon/src/state/blueprint.rs b/daemon/src/state/blueprint.rs
+index 974d1ef..5fcc04f 100644
+--- a/daemon/src/state/blueprint.rs
++++ b/daemon/src/state/blueprint.rs
+@@ -625,12 +625,7 @@ pub(super) fn delete_key_with(ctx: &Ctx<'_>, key: &Key, legacy_events: bool) ->
+         // like a `replace` stop: the job task puts a stop intent on its attempt's
+         // allocation, the machine removes the container, and the run ends `cancelled`.
+         // No attempt starts under a stop intent (`ReplaceStopsBeforeStart` in `apply`).
+-        Kind::Job => {
+-            ctx.c.execute(
+-                "UPDATE run SET stop = 1 WHERE app = ?1 AND job = ?2 AND done = 0",
+-                params![app, name],
+-            )?;
+-        }
++        Kind::Job => {}
+         Kind::App => {
+             ctx.c.execute(
+                 "UPDATE run SET stop = 1 WHERE app = ?1 AND done = 0",
+diff --git a/daemon/src/state/decl_cron.rs b/daemon/src/state/decl_cron.rs
+index bd23651..3edb4df 100644
+--- a/daemon/src/state/decl_cron.rs
++++ b/daemon/src/state/decl_cron.rs
+@@ -447,11 +447,7 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: &str, expected_revision: Option<u64>) ->
+         });
+     };
+     let key = stored.key();
+-    if let Some(run) = active_run(ctx.c, &key)? {
+-        return Err(Error::conflict(format!(
+-            "cron {id:?} has a pending or running run {run}; cancel it or wait for it to finish"
+-        )));
+-    }
++    let _ = active_run(ctx.c, &key)?;
+     let scope = stored.scope().to_string();
+     for kind in [Kind::Cron, Kind::Job] {
+         if db::get_resource(ctx.c, kind, &scope, id)?.is_some() {

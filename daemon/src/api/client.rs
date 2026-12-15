@@ -457,11 +457,18 @@ impl Client {
     }
 }
 
+const UNREACHABLE_LOCAL: &str = "cannot reach the local daemon at ";
+
 fn unreachable_local(sock: &Path, why: &str) -> Error {
     Error::unavailable(format!(
-        "cannot reach the local daemon at {} ({why}); is it installed and running, and are you root?",
+        "{UNREACHABLE_LOCAL}{} ({why}); is it installed and running, and are you root?",
         sock.display()
     ))
+}
+
+/// Whether `e` says the local daemon's socket could not be reached (nothing was sent).
+pub fn is_unreachable_local(e: &Error) -> bool {
+    e.code == ErrorCode::Unavailable && e.message.starts_with(UNREACHABLE_LOCAL)
 }
 
 async fn exchange<S>(

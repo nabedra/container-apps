@@ -1,0 +1,25 @@
+{
+  "body_paths": ["error.request_id"],
+  "header_values": ["date", "x-request-id"],
+  "by_route": {
+    "/v3/cluster/metrics": ["timestamp"],
+    "/v3/apps/{}/metrics": ["timestamp"],
+    "/v3/machines/{}/metrics": ["timestamp"],
+    "/v3/machines": ["last_seen"],
+    "/v3/machines/{}": ["last_seen"],
+    "/v3/restore-authority": ["issued_at", "record_id", "signature"],
+    "/v3/events": ["next_page_token"],
+    "/v3/tokens": ["next_page_token"],
+    "/v3/secrets": ["next_page_token"],
+    "/v3/certificates": ["next_page_token"]
+  },
+  "why": {
+    "error.request_id": "A fresh id per request (http::request_id), in the body of every error (`error.request_id`) and in the X-Request-Id header. Only that path: `request_id` is also a field of a volume and is compared.",
+    "date": "The Date header is the clock of the answer, one second wide.",
+    "x-request-id": "A fresh id per request; only its form req_<32 hex> is checked.",
+    "timestamp (metrics routes)": "scaling/api.rs sets the timestamp of cluster, app and machine metrics to the time of the call (now).",
+    "last_seen (machines)": "machines.rs: the answering machine's own last_seen is now_ms() at the call; the others' is the leader contact time, which moves with every heartbeat.",
+    "next_page_token (events, tokens, secrets, certificates)": "The token is signed over its listing and the caller's token id (events.rs, tokens.rs, secrets.rs, certificates.rs pass r.caller.token_id() into the scope; v2.md section 1 says tokens are bound to the caller). The socket's caller is Local and TLS's is the admin key, so the value differs by design. Only its null or string type is compared; the pages that each token leads to are compared.",
+    "issued_at, record_id, signature (restore-authority)": "cluster/recovery.rs: issued_at is now_ms(), record_id is a new UUID per answer and the signature covers both."
+  }
+}

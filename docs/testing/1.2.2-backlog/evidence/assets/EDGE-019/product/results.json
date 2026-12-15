@@ -1,0 +1,1377 @@
+{
+ "cases": {
+  "apps_remove": {
+   "error": null,
+   "result": "[]",
+   "revision_after": 1,
+   "revision_before": 1,
+   "took": 1.187
+  },
+  "fresh_event": {
+   "attempted": true,
+   "event": {
+    "id": 24,
+    "timestamp": 1797368046851
+   },
+   "install": {
+    "exit": 0,
+    "stderr": ""
+   },
+   "leave": {
+    "exit": 0,
+    "stderr": ""
+   },
+   "pods": [
+    {
+     "app_id": null,
+     "machine": "m3",
+     "pod": "_crons:infra.r-b6f7fa249f557432:1",
+     "ready": false,
+     "run_id": "r-b6f7fa249f557432",
+     "slot": null,
+     "state": "running"
+    },
+    {
+     "error": "NotFoundError",
+     "machine": "m5"
+    }
+   ],
+   "rejoin": {
+    "exit": 0,
+    "stderr": "",
+    "step": "join"
+   },
+   "run": {
+    "attempt": 1,
+    "created": 1797368046.851,
+    "event_id": 24,
+    "finished": null,
+    "id": "r-b6f7fa249f557432",
+    "incarnation": 3,
+    "message": null,
+    "reason": null,
+    "started": null,
+    "state": "pending"
+   },
+   "run_after": {
+    "attempt": 1,
+    "created": 1797368046.851,
+    "event_id": 24,
+    "finished": null,
+    "id": "r-b6f7fa249f557432",
+    "incarnation": 3,
+    "message": null,
+    "reason": null,
+    "started": 1797368049.278,
+    "state": "running"
+   },
+   "uninstall": {
+    "exit": 0,
+    "stderr": ""
+   }
+  },
+  "jobs_remove_first": {
+   "error": "ConflictError: conflict: cron \"infra\" has a pending or running run r-3eb40b4d6b04d446; cancel it or wait for it to finish (request req_11cb6a26bcd144aaa6e292b21ac2adca)",
+   "run_state_after": "running",
+   "t": 1797367819.5743344,
+   "took": 0.014
+  },
+  "m5_join": {
+   "exit": 0,
+   "started_after_removal": 10.2,
+   "stderr": "",
+   "step": "join"
+  },
+  "redeploy": {
+   "apps_pods": {
+    "error": "NotFoundError: not_found: app \"infra\" not found (request req_6519c6e8260e4d4c8e802c5af8e44f42)",
+    "pods": []
+   },
+   "job_incarnation": 3,
+   "machine_pods": [],
+   "runs": [
+    {
+     "attempt": 0,
+     "created": 1797367814.958,
+     "event_id": 17,
+     "finished": 1797367819.604,
+     "id": "r-626867a8977de4bd",
+     "incarnation": 1,
+     "message": "the run was cancelled",
+     "reason": "the run was cancelled",
+     "started": null,
+     "state": "cancelled"
+    },
+    {
+     "attempt": 1,
+     "created": 1797367810.195,
+     "event_id": 14,
+     "finished": 1797367850.815,
+     "id": "r-3eb40b4d6b04d446",
+     "incarnation": 1,
+     "message": "the run was cancelled",
+     "reason": "the run was cancelled",
+     "started": 1797367812.538,
+     "state": "cancelled"
+    }
+   ],
+   "t": 1797368032.1696045
+  },
+  "removal": {
+   "cancellations": [
+    {
+     "event_id": 17,
+     "run": "r-626867a8977de4bd",
+     "state_before": "pending",
+     "t": 1797367819.6032684
+    },
+    {
+     "event_id": 14,
+     "run": "r-3eb40b4d6b04d446",
+     "state_before": "running",
+     "t": 1797367819.6360183
+    }
+   ],
+   "route": "cancel-then-remove",
+   "t_rm": 1797367851.452553
+  }
+ },
+ "checks": [
+  {
+   "check": "m4's machine.joined event is committed",
+   "event": {
+    "id": 14,
+    "type": "machine.joined"
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "m6's machine.joined event (the second one) is committed while run 1 is going",
+   "event": {
+    "id": 17,
+    "timestamp": 1797367814958,
+    "type": "machine.joined"
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "precondition: run 1 is running and its pod is `running` in machines.pods",
+   "ok": true,
+   "pods": [
+    {
+     "app_id": null,
+     "machine": "m3",
+     "pod": "_crons:infra.r-3eb40b4d6b04d446:1",
+     "ready": false,
+     "run_id": "r-3eb40b4d6b04d446",
+     "slot": null,
+     "state": "running"
+    }
+   ],
+   "required": true,
+   "run_state": "running"
+  },
+  {
+   "check": "precondition: `docker ps` of the pod's machine lists the run's container running",
+   "docker": {
+    "m3": [
+     [
+      "bc31d9efab7d",
+      "running",
+      "/nca-_crons-infra.r-3eb40b4d6b04d446-1-g1",
+      "_crons/infra.r-3eb40b4d6b04d446/1"
+     ]
+    ]
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "apps_remove": "[]",
+   "apps_remove_error": null,
+   "check": "RECORD: the removal while the run is going is accepted (jobs.remove; apps.remove names no app)",
+   "jobs_remove_error": "ConflictError: conflict: cron \"infra\" has a pending or running run r-3eb40b4d6b04d446; cancel it or wait for it to finish (request req_11cb6a26bcd144aaa6e292b21ac2adca)",
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "second route: jobs.remove accepted within 90 s of the cancellations",
+   "conflicts": 27,
+   "ok": true,
+   "required": true,
+   "took_after_cancel": 31.8
+  },
+  {
+   "check": "redeploy: apps.pods('infra') lists no pod",
+   "ok": true,
+   "required": true,
+   "view": {
+    "error": "NotFoundError: not_found: app \"infra\" not found (request req_6519c6e8260e4d4c8e802c5af8e44f42)",
+    "pods": []
+   }
+  },
+  {
+   "check": "redeploy: no pod of the old infra is listed by machines.pods",
+   "ok": true,
+   "pods": [],
+   "required": true
+  },
+  {
+   "check": "redeploy: jobs.runs.list('infra') lists nothing of the old infra (1.2 keeps run history across removal: see note)",
+   "new_incarnation": 3,
+   "ok": false,
+   "old_runs": [
+    {
+     "event_id": 17,
+     "id": "r-626867a8977de4bd",
+     "incarnation": 1,
+     "state": "cancelled"
+    },
+    {
+     "event_id": 14,
+     "id": "r-3eb40b4d6b04d446",
+     "incarnation": 1,
+     "state": "cancelled"
+    }
+   ],
+   "required": true
+  },
+  {
+   "check": "RECORD: no container of infra in any state on any machine within 120 s of the removal",
+   "gone_at_s": null,
+   "ok": false,
+   "per_machine": {
+    "m1": {
+     "first_absent_end_s": 0.0,
+     "last_listed_start_s": null,
+     "listed_infra_before_removal": false,
+     "max_sample_gap_s": 3.08,
+     "samples_after_removal": 239,
+     "samples_listing_infra_after_removal": 0,
+     "samples_total": 295
+    },
+    "m2": {
+     "first_absent_end_s": 0.0,
+     "last_listed_start_s": null,
+     "listed_infra_before_removal": false,
+     "max_sample_gap_s": 3.17,
+     "samples_after_removal": 240,
+     "samples_listing_infra_after_removal": 0,
+     "samples_total": 296
+    },
+    "m3": {
+     "first_absent_end_s": null,
+     "last_listed_start_s": 206.13,
+     "listed_infra_before_removal": true,
+     "max_sample_gap_s": 3.58,
+     "samples_after_removal": 239,
+     "samples_listing_infra_after_removal": 11,
+     "samples_total": 295
+    },
+    "m4": {
+     "first_absent_end_s": 0.0,
+     "last_listed_start_s": null,
+     "listed_infra_before_removal": false,
+     "max_sample_gap_s": 3.32,
+     "samples_after_removal": 239,
+     "samples_listing_infra_after_removal": 0,
+     "samples_total": 295
+    },
+    "m5": {
+     "first_absent_end_s": 0.0,
+     "last_listed_start_s": null,
+     "listed_infra_before_removal": false,
+     "max_sample_gap_s": 3.44,
+     "samples_after_removal": 239,
+     "samples_listing_infra_after_removal": 0,
+     "samples_total": 295
+    },
+    "m6": {
+     "first_absent_end_s": 0.0,
+     "last_listed_start_s": null,
+     "listed_infra_before_removal": false,
+     "max_sample_gap_s": 3.1,
+     "samples_after_removal": 240,
+     "samples_listing_infra_after_removal": 0,
+     "samples_total": 296
+    }
+   },
+   "required": true
+  },
+  {
+   "check": "RECORD: no new container for infra in the 180 s after the removal (samples of every machine, docker create events)",
+   "new_create_events": 0,
+   "new_in_samples": 0,
+   "ok": true,
+   "old_ids": [
+    "bc31d9efab7d"
+   ],
+   "required": true
+  },
+  {
+   "check": "RECORD: m5's machine.joined event was committed inside the window (after the removal)",
+   "event": {
+    "id": 21,
+    "timestamp": 1797367863959
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "web keeps its containers: same ids, StartedAt, restarts and state at every snapshot; running in every sample",
+   "ok": true,
+   "per_container": {
+    "085e300838f4": {
+     "machine": "m2",
+     "samples": 296,
+     "samples_not_running": 0
+    },
+    "8385906b23d1": {
+     "machine": "m1",
+     "samples": 295,
+     "samples_not_running": 0
+    }
+   },
+   "required": true,
+   "snapshots": [
+    "start",
+    "before_removal",
+    "window_end",
+    "end"
+   ]
+  }
+ ],
+ "containers_end": {
+  "m1": [
+   [
+    "2d293c4de86d",
+    "running",
+    ""
+   ],
+   [
+    "8385906b23d1",
+    "running",
+    "web/main/0"
+   ],
+   [
+    "f10379d765f6",
+    "running",
+    ""
+   ]
+  ],
+  "m2": [
+   [
+    "085e300838f4",
+    "running",
+    "web/main/1"
+   ]
+  ],
+  "m3": [
+   [
+    "b5aff9669e55",
+    "running",
+    "_crons/infra.r-b6f7fa249f557432/1"
+   ]
+  ],
+  "m4": [],
+  "m5": [],
+  "m6": []
+ },
+ "events": {
+  "m4_joined": {
+   "app_id": null,
+   "cluster_id": "3b7c3514-d703-4f9b-85ef-f64e91b7bbdd",
+   "cursor": 14,
+   "data": {
+    "address": "172.31.252.14:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {},
+    "machine_id": "0000000000000004",
+    "role": "worker",
+    "zone": null
+   },
+   "id": 14,
+   "machine_id": "0000000000000004",
+   "timestamp": 1797367810195,
+   "type": "machine.joined"
+  },
+  "m5_joined": {
+   "app_id": null,
+   "cluster_id": "3b7c3514-d703-4f9b-85ef-f64e91b7bbdd",
+   "cursor": 21,
+   "data": {
+    "address": "172.31.252.15:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {},
+    "machine_id": "0000000000000006",
+    "role": "worker",
+    "zone": null
+   },
+   "id": 21,
+   "machine_id": "0000000000000006",
+   "timestamp": 1797367863959,
+   "type": "machine.joined"
+  },
+  "m6_joined": {
+   "app_id": null,
+   "cluster_id": "3b7c3514-d703-4f9b-85ef-f64e91b7bbdd",
+   "cursor": 17,
+   "data": {
+    "address": "172.31.252.16:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {},
+    "machine_id": "0000000000000005",
+    "role": "worker",
+    "zone": null
+   },
+   "id": 17,
+   "machine_id": "0000000000000005",
+   "timestamp": 1797367814958,
+   "type": "machine.joined"
+  }
+ },
+ "gone_at_s": null,
+ "m5_event": {
+  "app_id": null,
+  "cluster_id": "3b7c3514-d703-4f9b-85ef-f64e91b7bbdd",
+  "cursor": 21,
+  "data": {
+   "address": "172.31.252.15:7400",
+   "architecture": "amd64",
+   "cloud": null,
+   "instance_id": null,
+   "instance_type": null,
+   "labels": {},
+   "machine_id": "0000000000000006",
+   "role": "worker",
+   "zone": null
+  },
+  "id": 21,
+  "machine_id": "0000000000000006",
+  "timestamp": 1797367863959,
+  "type": "machine.joined"
+ },
+ "meta": {
+  "image": "172.31.252.29:5000/live/busybox:stable",
+  "load_start": "15.25 13.33 11.29 7/4115 3528550",
+  "nca_bin": "/home/dev/nca123/rel/nca-4d75c7d5",
+  "prefix": "nca-bl-edge019",
+  "start_wall": 1797367799.7758472
+ },
+ "new_in_window": {
+  "creates": [],
+  "old_container_ids": [
+   "bc31d9efab7d"
+  ],
+  "samples": []
+ },
+ "old_container_events": [
+  {
+   "action": "kill",
+   "after_removal_s": -30.86,
+   "exit": null,
+   "id": "bc31d9efab7d",
+   "machine": "m3",
+   "signal": "15"
+  },
+  {
+   "action": "kill",
+   "after_removal_s": -0.84,
+   "exit": null,
+   "id": "bc31d9efab7d",
+   "machine": "m3",
+   "signal": "9"
+  },
+  {
+   "action": "stop",
+   "after_removal_s": -0.69,
+   "exit": null,
+   "id": "bc31d9efab7d",
+   "machine": "m3",
+   "signal": null
+  },
+  {
+   "action": "die",
+   "after_removal_s": -0.69,
+   "exit": "137",
+   "id": "bc31d9efab7d",
+   "machine": "m3",
+   "signal": null
+  },
+  {
+   "action": "destroy",
+   "after_removal_s": -0.68,
+   "exit": null,
+   "id": "bc31d9efab7d",
+   "machine": "m3",
+   "signal": null
+  }
+ ],
+ "run_ids": [
+  "r-3eb40b4d6b04d446",
+  "r-626867a8977de4bd",
+  "r-b6f7fa249f557432"
+ ],
+ "samplers": {
+  "m1": {
+   "first_absent_end_s": 0.0,
+   "last_listed_start_s": null,
+   "listed_infra_before_removal": false,
+   "max_sample_gap_s": 3.08,
+   "samples_after_removal": 239,
+   "samples_listing_infra_after_removal": 0,
+   "samples_total": 295
+  },
+  "m2": {
+   "first_absent_end_s": 0.0,
+   "last_listed_start_s": null,
+   "listed_infra_before_removal": false,
+   "max_sample_gap_s": 3.17,
+   "samples_after_removal": 240,
+   "samples_listing_infra_after_removal": 0,
+   "samples_total": 296
+  },
+  "m3": {
+   "first_absent_end_s": null,
+   "last_listed_start_s": 206.13,
+   "listed_infra_before_removal": true,
+   "max_sample_gap_s": 3.58,
+   "samples_after_removal": 239,
+   "samples_listing_infra_after_removal": 11,
+   "samples_total": 295
+  },
+  "m4": {
+   "first_absent_end_s": 0.0,
+   "last_listed_start_s": null,
+   "listed_infra_before_removal": false,
+   "max_sample_gap_s": 3.32,
+   "samples_after_removal": 239,
+   "samples_listing_infra_after_removal": 0,
+   "samples_total": 295
+  },
+  "m5": {
+   "first_absent_end_s": 0.0,
+   "last_listed_start_s": null,
+   "listed_infra_before_removal": false,
+   "max_sample_gap_s": 3.44,
+   "samples_after_removal": 239,
+   "samples_listing_infra_after_removal": 0,
+   "samples_total": 295
+  },
+  "m6": {
+   "first_absent_end_s": 0.0,
+   "last_listed_start_s": null,
+   "listed_infra_before_removal": false,
+   "max_sample_gap_s": 3.1,
+   "samples_after_removal": 240,
+   "samples_listing_infra_after_removal": 0,
+   "samples_total": 296
+  }
+ },
+ "timeline": [
+  {
+   "event": "deployed infra (Job on machine.joined, sleep 600) and web (App, scale 2)",
+   "t": 0.0,
+   "wall": 1797367799.811
+  },
+  {
+   "event": "samplers running",
+   "jobs_incarnation": 1,
+   "runs_before": [],
+   "t": 8.9,
+   "wall": 1797367808.681,
+   "web_containers": {
+    "m1": [
+     [
+      "8385906b23d1",
+      "running",
+      "2026-12-15T20:50:00.356785894Z",
+      0
+     ]
+    ],
+    "m2": [
+     [
+      "085e300838f4",
+      "running",
+      "2026-12-15T20:50:00.395411269Z",
+      0
+     ]
+    ]
+   },
+   "web_pods": [
+    "web:0:42",
+    "web:1:42"
+   ]
+  },
+  {
+   "after_s": 1.7,
+   "event": "m4 join returned",
+   "exit": 0,
+   "stderr": "",
+   "step": "join",
+   "t": 10.7,
+   "wall": 1797367810.432
+  },
+  {
+   "event": "run 1 running",
+   "event_id": 14,
+   "pods": [
+    {
+     "app_id": null,
+     "machine": "m3",
+     "pod": "_crons:infra.r-3eb40b4d6b04d446:1",
+     "ready": false,
+     "run_id": "r-3eb40b4d6b04d446",
+     "slot": null,
+     "state": "running"
+    }
+   ],
+   "run": "r-3eb40b4d6b04d446",
+   "t": 13.8,
+   "wall": 1797367813.522
+  },
+  {
+   "after_s": 1.4,
+   "event": "m6 join returned",
+   "exit": 0,
+   "stderr": "",
+   "step": "join",
+   "t": 15.2,
+   "wall": 1797367814.967
+  },
+  {
+   "event": "runs after m6's event",
+   "runs": [
+    {
+     "attempt": 1,
+     "created": 1797367814.958,
+     "event_id": 17,
+     "finished": null,
+     "id": "r-626867a8977de4bd",
+     "incarnation": 1,
+     "message": null,
+     "reason": null,
+     "started": null,
+     "state": "pending"
+    },
+    {
+     "attempt": 1,
+     "created": 1797367810.195,
+     "event_id": 14,
+     "finished": null,
+     "id": "r-3eb40b4d6b04d446",
+     "incarnation": 1,
+     "message": null,
+     "reason": null,
+     "started": 1797367812.538,
+     "state": "running"
+    }
+   ],
+   "t": 18.3,
+   "wall": 1797367818.06
+  },
+  {
+   "apps_pods_infra": {
+    "error": "NotFoundError: not_found: app \"infra\" not found (request req_6b4a01deed38474c8cbf2fb62c061edd)",
+    "pods": []
+   },
+   "docker": {
+    "m3": [
+     [
+      "bc31d9efab7d",
+      "running",
+      "/nca-_crons-infra.r-3eb40b4d6b04d446-1-g1",
+      "_crons/infra.r-3eb40b4d6b04d446/1"
+     ]
+    ]
+   },
+   "event": "precondition",
+   "load": "12.62 12.86 11.18 3/4251 3534115",
+   "pods": [
+    {
+     "app_id": null,
+     "machine": "m3",
+     "pod": "_crons:infra.r-3eb40b4d6b04d446:1",
+     "ready": false,
+     "run_id": "r-3eb40b4d6b04d446",
+     "slot": null,
+     "state": "running"
+    }
+   ],
+   "run": "r-3eb40b4d6b04d446",
+   "run_state": "running",
+   "t": 18.5,
+   "wall": 1797367818.295,
+   "web": {
+    "m1": [
+     [
+      "8385906b23d1",
+      "running",
+      "2026-12-15T20:50:00.356785894Z",
+      0
+     ]
+    ],
+    "m2": [
+     [
+      "085e300838f4",
+      "running",
+      "2026-12-15T20:50:00.395411269Z",
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "error": null,
+   "event": "4a apps.remove('infra')",
+   "job_still_listed": true,
+   "result": "[]",
+   "revision_after": 1,
+   "revision_before": 1,
+   "run_state": "running",
+   "t": 19.8,
+   "took": 1.187,
+   "wall": 1797367819.574
+  },
+  {
+   "error": "ConflictError: conflict: cron \"infra\" has a pending or running run r-3eb40b4d6b04d446; cancel it or wait for it to finish (request req_11cb6a26bcd144aaa6e292b21ac2adca)",
+   "event": "4b jobs.remove('infra')",
+   "pods": [
+    {
+     "app_id": null,
+     "machine": "m3",
+     "pod": "_crons:infra.r-3eb40b4d6b04d446:1",
+     "ready": false,
+     "run_id": "r-3eb40b4d6b04d446",
+     "slot": null,
+     "state": "running"
+    }
+   ],
+   "run_state": "running",
+   "runs": [
+    {
+     "attempt": 1,
+     "created": 1797367814.958,
+     "event_id": 17,
+     "finished": null,
+     "id": "r-626867a8977de4bd",
+     "incarnation": 1,
+     "message": null,
+     "reason": null,
+     "started": null,
+     "state": "pending"
+    },
+    {
+     "attempt": 1,
+     "created": 1797367810.195,
+     "event_id": 14,
+     "finished": null,
+     "id": "r-3eb40b4d6b04d446",
+     "incarnation": 1,
+     "message": null,
+     "reason": null,
+     "started": 1797367812.538,
+     "state": "running"
+    }
+   ],
+   "t": 19.8,
+   "took": 0.014,
+   "wall": 1797367819.602
+  },
+  {
+   "cancelled": [
+    {
+     "event_id": 17,
+     "run": "r-626867a8977de4bd",
+     "state_before": "pending",
+     "t": 1797367819.6032684
+    },
+    {
+     "event_id": 14,
+     "run": "r-3eb40b4d6b04d446",
+     "state_before": "running",
+     "t": 1797367819.6360183
+    }
+   ],
+   "event": "cancelled the unfinished runs",
+   "t": 19.9,
+   "wall": 1797367819.656
+  },
+  {
+   "event": "job removed",
+   "job_listed": false,
+   "pods": [],
+   "route": "cancel-then-remove",
+   "runs": [
+    {
+     "attempt": 0,
+     "created": 1797367814.958,
+     "event_id": 17,
+     "finished": 1797367819.604,
+     "id": "r-626867a8977de4bd",
+     "incarnation": 1,
+     "message": "the run was cancelled",
+     "reason": "the run was cancelled",
+     "started": null,
+     "state": "cancelled"
+    },
+    {
+     "attempt": 1,
+     "created": 1797367810.195,
+     "event_id": 14,
+     "finished": 1797367850.815,
+     "id": "r-3eb40b4d6b04d446",
+     "incarnation": 1,
+     "message": "the run was cancelled",
+     "reason": "the run was cancelled",
+     "started": 1797367812.538,
+     "state": "cancelled"
+    }
+   ],
+   "t": 51.7,
+   "t_rm": 1797367851.452553,
+   "wall": 1797367851.483
+  },
+  {
+   "after_removal": 0.1,
+   "event": "window",
+   "infra_containers": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0,
+    "m6": 0
+   },
+   "t": 51.9,
+   "wall": 1797367851.661
+  },
+  {
+   "event": "m5 join returned",
+   "exit": 0,
+   "started_after_removal": 10.2,
+   "stderr": "",
+   "step": "join",
+   "t": 64.4,
+   "took": 2.5,
+   "wall": 1797367864.13
+  },
+  {
+   "event": {
+    "id": 21,
+    "timestamp": 1797367863959
+   },
+   "t": 64.5,
+   "wall": 1797367864.261
+  },
+  {
+   "after_removal": 10.2,
+   "event": "window",
+   "infra_containers": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0,
+    "m6": 0
+   },
+   "t": 64.6,
+   "wall": 1797367864.376
+  },
+  {
+   "after_removal": 20.9,
+   "event": "window",
+   "infra_containers": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0,
+    "m6": 0
+   },
+   "t": 72.8,
+   "wall": 1797367872.545
+  },
+  {
+   "after_removal": 31.1,
+   "event": "window",
+   "infra_containers": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0,
+    "m6": 0
+   },
+   "t": 82.9,
+   "wall": 1797367882.631
+  },
+  {
+   "after_removal": 41.2,
+   "event": "window",
+   "infra_containers": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0,
+    "m6": 0
+   },
+   "t": 93.0,
+   "wall": 1797367892.743
+  },
+  {
+   "after_removal": 51.3,
+   "event": "window",
+   "infra_containers": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0,
+    "m6": 0
+   },
+   "t": 103.1,
+   "wall": 1797367902.852
+  },
+  {
+   "after_removal": 61.4,
+   "event": "window",
+   "infra_containers": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0,
+    "m6": 0
+   },
+   "t": 113.2,
+   "wall": 1797367912.976
+  },
+  {
+   "after_removal": 71.5,
+   "event": "window",
+   "infra_containers": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0,
+    "m6": 0
+   },
+   "t": 123.3,
+   "wall": 1797367923.097
+  },
+  {
+   "after_removal": 81.6,
+   "event": "window",
+   "infra_containers": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0,
+    "m6": 0
+   },
+   "t": 133.6,
+   "wall": 1797367933.332
+  },
+  {
+   "after_removal": 91.9,
+   "event": "window",
+   "infra_containers": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0,
+    "m6": 0
+   },
+   "t": 143.9,
+   "wall": 1797367943.721
+  },
+  {
+   "after_removal": 102.3,
+   "event": "window",
+   "infra_containers": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0,
+    "m6": 0
+   },
+   "t": 154.3,
+   "wall": 1797367954.065
+  },
+  {
+   "after_removal": 112.6,
+   "event": "window",
+   "infra_containers": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0,
+    "m6": 0
+   },
+   "t": 164.5,
+   "wall": 1797367964.232
+  },
+  {
+   "after_removal": 122.8,
+   "event": "window",
+   "infra_containers": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0,
+    "m6": 0
+   },
+   "t": 174.6,
+   "wall": 1797367974.324
+  },
+  {
+   "after_removal": 132.9,
+   "event": "window",
+   "infra_containers": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0,
+    "m6": 0
+   },
+   "t": 185.0,
+   "wall": 1797367984.822
+  },
+  {
+   "after_removal": 143.4,
+   "event": "window",
+   "infra_containers": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0,
+    "m6": 0
+   },
+   "t": 195.4,
+   "wall": 1797367995.221
+  },
+  {
+   "after_removal": 153.8,
+   "event": "window",
+   "infra_containers": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0,
+    "m6": 0
+   },
+   "t": 205.8,
+   "wall": 1797368005.571
+  },
+  {
+   "after_removal": 164.1,
+   "event": "window",
+   "infra_containers": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0,
+    "m6": 0
+   },
+   "t": 216.0,
+   "wall": 1797368015.749
+  },
+  {
+   "after_removal": 174.3,
+   "event": "window",
+   "infra_containers": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0,
+    "m6": 0
+   },
+   "t": 226.1,
+   "wall": 1797368025.913
+  },
+  {
+   "event": "window ended",
+   "job_listed": false,
+   "pods": [],
+   "runs": [
+    {
+     "attempt": 0,
+     "created": 1797367814.958,
+     "event_id": 17,
+     "finished": 1797367819.604,
+     "id": "r-626867a8977de4bd",
+     "incarnation": 1,
+     "message": "the run was cancelled",
+     "reason": "the run was cancelled",
+     "started": null,
+     "state": "cancelled"
+    },
+    {
+     "attempt": 1,
+     "created": 1797367810.195,
+     "event_id": 14,
+     "finished": 1797367850.815,
+     "id": "r-3eb40b4d6b04d446",
+     "incarnation": 1,
+     "message": "the run was cancelled",
+     "reason": "the run was cancelled",
+     "started": 1797367812.538,
+     "state": "cancelled"
+    }
+   ],
+   "t": 232.4,
+   "wall": 1797368032.168,
+   "web": {
+    "m1": [
+     [
+      "8385906b23d1",
+      "running",
+      "2026-12-15T20:50:00.356785894Z",
+      0
+     ]
+    ],
+    "m2": [
+     [
+      "085e300838f4",
+      "running",
+      "2026-12-15T20:50:00.395411269Z",
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "apps_pods": {
+    "error": "NotFoundError: not_found: app \"infra\" not found (request req_6519c6e8260e4d4c8e802c5af8e44f42)",
+    "pods": []
+   },
+   "event": "redeployed infra",
+   "job_incarnation": 3,
+   "machine_pods": [],
+   "runs": [
+    {
+     "attempt": 0,
+     "created": 1797367814.958,
+     "event_id": 17,
+     "finished": 1797367819.604,
+     "id": "r-626867a8977de4bd",
+     "incarnation": 1,
+     "message": "the run was cancelled",
+     "reason": "the run was cancelled",
+     "started": null,
+     "state": "cancelled"
+    },
+    {
+     "attempt": 1,
+     "created": 1797367810.195,
+     "event_id": 14,
+     "finished": 1797367850.815,
+     "id": "r-3eb40b4d6b04d446",
+     "incarnation": 1,
+     "message": "the run was cancelled",
+     "reason": "the run was cancelled",
+     "started": 1797367812.538,
+     "state": "cancelled"
+    }
+   ],
+   "t": 235.5,
+   "wall": 1797368035.266
+  },
+  {
+   "event": "m5 leave",
+   "exit": 0,
+   "stderr": "",
+   "t": 239.9,
+   "wall": 1797368039.702
+  },
+  {
+   "attempted": true,
+   "event": {
+    "id": 24,
+    "timestamp": 1797368046851
+   },
+   "install": {
+    "exit": 0,
+    "stderr": ""
+   },
+   "leave": {
+    "exit": 0,
+    "stderr": ""
+   },
+   "pods": [
+    {
+     "app_id": null,
+     "machine": "m3",
+     "pod": "_crons:infra.r-b6f7fa249f557432:1",
+     "ready": false,
+     "run_id": "r-b6f7fa249f557432",
+     "slot": null,
+     "state": "running"
+    },
+    {
+     "error": "NotFoundError",
+     "machine": "m5"
+    }
+   ],
+   "rejoin": {
+    "exit": 0,
+    "stderr": "",
+    "step": "join"
+   },
+   "run": {
+    "attempt": 1,
+    "created": 1797368046.851,
+    "event_id": 24,
+    "finished": null,
+    "id": "r-b6f7fa249f557432",
+    "incarnation": 3,
+    "message": null,
+    "reason": null,
+    "started": null,
+    "state": "pending"
+   },
+   "run_after": {
+    "attempt": 1,
+    "created": 1797368046.851,
+    "event_id": 24,
+    "finished": null,
+    "id": "r-b6f7fa249f557432",
+    "incarnation": 3,
+    "message": null,
+    "reason": null,
+    "started": 1797368049.278,
+    "state": "running"
+   },
+   "t": 250.0,
+   "uninstall": {
+    "exit": 0,
+    "stderr": ""
+   },
+   "wall": 1797368049.812
+  }
+ ],
+ "times": {
+  "t_end": 1797368054.818664,
+  "t_redeploy": 1797368032.1696045,
+  "t_rm": 1797367851.452553,
+  "window_end": 1797368031.452553
+ },
+ "web_pods0": [
+  "web:0:42",
+  "web:1:42"
+ ],
+ "web_pods_end": [
+  "web:0:42",
+  "web:1:42"
+ ],
+ "web_samples": {
+  "085e300838f4": {
+   "machine": "m2",
+   "samples": 296,
+   "samples_not_running": 0
+  },
+  "8385906b23d1": {
+   "machine": "m1",
+   "samples": 295,
+   "samples_not_running": 0
+  }
+ },
+ "web_snapshots": {
+  "before_removal": {
+   "m1": [
+    [
+     "8385906b23d1",
+     "running",
+     "2026-12-15T20:50:00.356785894Z",
+     0
+    ]
+   ],
+   "m2": [
+    [
+     "085e300838f4",
+     "running",
+     "2026-12-15T20:50:00.395411269Z",
+     0
+    ]
+   ]
+  },
+  "end": {
+   "m1": [
+    [
+     "8385906b23d1",
+     "running",
+     "2026-12-15T20:50:00.356785894Z",
+     0
+    ]
+   ],
+   "m2": [
+    [
+     "085e300838f4",
+     "running",
+     "2026-12-15T20:50:00.395411269Z",
+     0
+    ]
+   ]
+  },
+  "start": {
+   "m1": [
+    [
+     "8385906b23d1",
+     "running",
+     "2026-12-15T20:50:00.356785894Z",
+     0
+    ]
+   ],
+   "m2": [
+    [
+     "085e300838f4",
+     "running",
+     "2026-12-15T20:50:00.395411269Z",
+     0
+    ]
+   ]
+  },
+  "window_end": {
+   "m1": [
+    [
+     "8385906b23d1",
+     "running",
+     "2026-12-15T20:50:00.356785894Z",
+     0
+    ]
+   ],
+   "m2": [
+    [
+     "085e300838f4",
+     "running",
+     "2026-12-15T20:50:00.395411269Z",
+     0
+    ]
+   ]
+  }
+ }
+}
