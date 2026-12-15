@@ -117,20 +117,35 @@ pub(crate) fn enrolled_cluster(c: &crate::NodeCluster) -> String {
         .and_then(|s| s.settings().ok().flatten())
         .map(|s| s.name)
         .or_else(|| c.view.current().map(|v| v.settings.name.clone()));
+    cluster_label(name.as_deref(), c.identity.cluster)
+}
+
+/// EDGE-003: a cluster as the refusals below name it.
+pub(crate) fn cluster_label(name: Option<&str>, id: uuid::Uuid) -> String {
     match name {
-        Some(n) => format!("cluster {n:?} (id {})", c.identity.cluster),
-        None => format!("cluster {}", c.identity.cluster),
+        Some(n) => format!("cluster {n:?} (id {id})"),
+        None => format!("cluster {id}"),
     }
+}
+
+/// EDGE-003, EDGE-030: the refusal of `nca init` (also with `--restore`) on a machine
+/// enrolled in `cluster` (a [`cluster_label`]), from this daemon or, with the daemon
+/// stopped, from the CLI.
+pub(crate) fn init_refused(cluster: &str) -> Error {
+    Error::conflict(format!(
+        "this machine already belongs to {cluster}; nca init does not start another cluster here"
+    ))
+}
+
+/// EDGE-003, EDGE-030: the refusal of `nca join` on a machine enrolled in `cluster`.
+pub(crate) fn join_refused(cluster: &str) -> Error {
+    Error::conflict(format!("this machine is already enrolled in {cluster}"))
 }
 
 /// `POST /v2/local/init`.
 pub async fn init(r: Req) -> ApiResult {
     if let Some(c) = &r.ctx.cluster {
-        return Err(Error::conflict(format!(
-            "this machine already belongs to {}; nca init does not start another cluster here",
-            enrolled_cluster(c)
-        ))
-        .into());
+        return Err(init_refused(&enrolled_cluster(c)).into());
     }
     let enrol = r
         .ctx
@@ -138,17 +153,20 @@ pub async fn init(r: Req) -> ApiResult {
         .as_ref()
         .ok_or_else(|| Error::unavailable("enrolment is not available on this daemon"))?;
     let opts: crate::cluster::InitOptions = crate::api::http::parse_body(&r.body)?;
-    ok(&enrol.init(opts).await?)
+    let action = if opts.restore.is_some() {
+        "cluster.restored"
+    } else {
+        "cluster.initialised"
+    };
+    let result = enrol.init(opts).await?;
+    r.audit(action, &format!("cluster/{}", result.cluster_id));
+    ok(&result)
 }
 
 /// `POST /v2/local/join`.
 pub async fn join(r: Req) -> ApiResult {
     if let Some(c) = &r.ctx.cluster {
-        return Err(Error::conflict(format!(
-            "this machine is already enrolled in {}",
-            enrolled_cluster(c)
-        ))
-        .into());
+        return Err(join_refused(&enrolled_cluster(c)).into());
     }
     let enrol = r
         .ctx
@@ -235,6 +253,9 @@ pub async fn leave(r: Req) -> ApiResult {
         Some(raft) => {
             leave_keeps_quorum(raft, me)?;
             raft.propose(command, None).await??;
+            // A voter decides its own leave. The leave of any other machine is decided, and
+            // written, by the voter that takes it (`api::peer::propose`).
+            r.audit("machine.left", &format!("machine/{me}"));
         }
         None => forward_to_voters(&r, cluster, command).await?,
     }
@@ -337,6 +358,10 @@ pub async fn backup(r: Req) -> ApiResult {
         .into());
     }
     crate::cluster::backup(cluster, &b.path).await?;
+    r.audit(
+        "backup.taken",
+        &format!("cluster/{}", cluster.identity.cluster),
+    );
     ok(&json!({"path": b.path}))
 }
 
@@ -361,6 +386,10 @@ pub async fn backup_download(r: Req) -> ApiResult {
     };
     let _ = tokio::fs::remove_file(&path).await;
     let file = file.map_err(|e| Error::internal(format!("backup file: {e}")))?;
+    r.audit(
+        "backup.taken",
+        &format!("cluster/{}", cluster.identity.cluster),
+    );
     let stream = futures_util::stream::unfold(file, |mut f| async move {
         use tokio::io::AsyncReadExt;
         let mut buf = vec![0u8; 64 * 1024];
@@ -385,5 +414,10 @@ pub async fn backup_download(r: Req) -> ApiResult {
 /// current signed restore authority. Admin only (router gate); a voter.
 pub async fn restore_authority(r: Req) -> ApiResult {
     let (cluster, _) = super::voter(&r.ctx)?;
-    ok(&crate::cluster::export_restore_authority(cluster).await?)
+    let authority = crate::cluster::export_restore_authority(cluster).await?;
+    r.audit(
+        "restore-authority.issued",
+        &format!("cluster/{}", cluster.identity.cluster),
+    );
+    ok(&authority)
 }

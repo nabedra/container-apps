@@ -1,0 +1,98 @@
+[
+ {
+  "id": 17,
+  "peer": "172.31.237.11:59734",
+  "open": -0.11,
+  "close": -0.11,
+  "duration_s": 0.001,
+  "closed_by": "stub-refused-tls",
+  "first": "tls-client-hello",
+  "bytes_in": 227,
+  "bytes_out": 0,
+  "requests": 0
+ },
+ {
+  "id": 18,
+  "peer": "172.31.237.11:59746",
+  "open": -0.11,
+  "close": -0.1,
+  "duration_s": 0.009,
+  "closed_by": "peer-eof",
+  "first": "GET /v2/ HTTP/1.1",
+  "bytes_in": 214,
+  "bytes_out": 119,
+  "requests": 1
+ },
+ {
+  "id": 19,
+  "peer": "172.31.237.11:59756",
+  "open": -0.1,
+  "close": -0.1,
+  "duration_s": 0.001,
+  "closed_by": "peer-eof",
+  "first": "GET /v2/stall/half/manifests/sha256:c64c8eeb913963ea5dff20f1",
+  "bytes_in": 629,
+  "bytes_out": 648,
+  "requests": 1
+ },
+ {
+  "id": 20,
+  "peer": "172.31.237.11:59768",
+  "open": -0.1,
+  "close": -0.1,
+  "duration_s": 0.0,
+  "closed_by": "peer-eof",
+  "first": "GET /v2/stall/half/blobs/sha256:2cc4d6fb806e91dc488ce3ab187e",
+  "bytes_in": 302,
+  "bytes_out": 364,
+  "requests": 1
+ },
+ {
+  "id": 21,
+  "peer": "172.31.237.12:59250",
+  "open": 0.88,
+  "close": 0.88,
+  "duration_s": 0.001,
+  "closed_by": "stub-refused-tls",
+  "first": "tls-client-hello",
+  "bytes_in": 227,
+  "bytes_out": 0,
+  "requests": 0
+ },
+ {
+  "id": 22,
+  "peer": "172.31.237.12:59260",
+  "open": 0.88,
+  "close": 0.88,
+  "duration_s": 0.001,
+  "closed_by": "peer-eof",
+  "first": "GET /v2/ HTTP/1.1",
+  "bytes_in": 214,
+  "bytes_out": 119,
+  "requests": 1
+ },
+ {
+  "id": 23,
+  "peer": "172.31.237.12:59270",
+  "open": 0.91,
+  "close": 0.91,
+  "duration_s": 0.002,
+  "closed_by": "peer-eof",
+  "first": "GET /v2/stall/half/manifests/sha256:c64c8eeb913963ea5dff20f1",
+  "bytes_in": 629,
+  "bytes_out": 648,
+  "requests": 1
+ },
+ {
+  "id": 24,
+  "peer": "172.31.237.12:59280",
+  "open": 0.92,
+  "close": 0.94,
+  "duration_s": 0.019,
+  "closed_by": "peer-eof",
+  "first": "GET /v2/stall/half/blobs/sha256:2cc4d6fb806e91dc488ce3ab187e",
+  "bytes_in": 302,
+  "bytes_out": 364,
+  "requests": 1
+ }
+]

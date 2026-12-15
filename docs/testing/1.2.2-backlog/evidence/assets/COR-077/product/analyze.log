@@ -1,0 +1,94 @@
+PASS declaration A: no connection, no port {"connects_to": [], "health": null, "id": "same", "image": "172.31.249.29:5000/live/py077:1", "labels": {}, "metrics_port": null, "other_connects_to": [], "port": null, "requires": {}, "routes": [], "scale": 4, "sources_same": []}
+PASS declaration B: no connection, no port {"connects_to": [], "health": null, "id": "same", "image": "172.31.249.29:5000/live/py077:2", "labels": {}, "metrics_port": null, "other_connects_to": [], "port": null, "requires": {}, "routes": [], "scale": 4, "sources_same": []}
+PASS declaration C: no connection, no port {"connects_to": [], "health": null, "id": "same", "image": "172.31.249.29:5000/live/py077:2", "labels": {}, "metrics_port": null, "other_connects_to": [], "port": null, "requires": {}, "routes": [], "scale": 6, "sources_same": []}
+PASS declarations recorded before each probe set {}
+PASS A: one probe per ordered pair and port {"expected": 48, "probes": 48}
+PASS A: the pods span at least 2 machines {"machines": ["m1", "m2", "m3", "m4"], "placement": {"0": "m1 100.64.0.5 same:0:93", "1": "m2 100.64.1.3 same:1:93", "2": "m3 100.64.2.3 same:2:93", "3": "m4 100.64.3.3 same:3:93"}}
+PASS A: at least 24 of 48 probes cross machines {"cross": 48, "cross_pairs": 12, "local": 0}
+PASS A: the receiver logged every passed probe once {"logged_nonces": 48, "logged_total": 48, "passed": 48}
+PASS A: 48 of 48 probes succeed {"cross_passed": "48/48", "failed": 0, "local_passed": "0/0", "passed": 48, "per_port": {"tcp/40000": "12/12", "tcp/5432": "12/12", "tcp/80": "12/12", "udp/5353": "12/12"}, "probes": 48, "reasons": {}, "sec_max": 0.1995, "sec_median": 0.0937}
+PASS dA: probes from the pod of the other app all fail {"other_pod": "m1 100.64.0.4", "probes": 16, "reasons": {"tcp: ConnectionRefusedError: [Errno 111] Connection refused": 12, "udp: OSError: [Errno 113] Host is unreachable": 4}, "refused": 16, "through": 0, "to_a_different_machine": 12, "to_other_machine": 4}
+PASS B: one probe per ordered pair and port {"expected": 48, "probes": 48}
+PASS B: the pods span at least 2 machines {"machines": ["m1", "m2", "m3"], "placement": {"0": "m1 100.64.0.6 same:0:116", "1": "m1 100.64.0.7 same:1:127", "2": "m2 100.64.1.4 same:2:143", "3": "m3 100.64.2.4 same:3:160"}}
+PASS B: at least 24 of 48 probes cross machines {"cross": 40, "cross_pairs": 10, "local": 8}
+PASS B: the receiver logged every passed probe once {"logged_nonces": 48, "logged_total": 48, "passed": 48}
+PASS B: 48 of 48 probes succeed {"cross_passed": "40/40", "failed": 0, "local_passed": "8/8", "passed": 48, "per_port": {"tcp/40000": "12/12", "tcp/5432": "12/12", "tcp/80": "12/12", "udp/5353": "12/12"}, "probes": 48, "reasons": {}, "sec_max": 0.1716, "sec_median": 0.0696}
+PASS dB: probes from the pod of the other app all fail {"other_pod": "m1 100.64.0.4", "probes": 16, "reasons": {"tcp: ConnectionRefusedError: [Errno 111] Connection refused": 12, "udp: OSError: [Errno 113] Host is unreachable": 4}, "refused": 16, "through": 0, "to_a_different_machine": 8, "to_other_machine": 8}
+PASS C: one probe per ordered pair and port {"expected": 120, "probes": 120}
+PASS C: the pods span at least 2 machines {"machines": ["m1", "m2", "m3", "m4"], "placement": {"0": "m1 100.64.0.6 same:0:116", "1": "m1 100.64.0.7 same:1:127", "2": "m2 100.64.1.4 same:2:143", "3": "m3 100.64.2.4 same:3:160", "4": "m4 100.64.3.4 same:4:176", "5": "m2 100.64.1.5 same:5:176"}}
+PASS C: crossing probes {"cross": 104, "cross_pairs": 26, "local": 16}
+PASS C: the receiver logged every passed probe once {"logged_nonces": 120, "logged_total": 120, "passed": 120}
+PASS C: 120 of 120 probes succeed {"cross_passed": "104/104", "failed": 0, "local_passed": "16/16", "passed": 120, "per_port": {"tcp/40000": "30/30", "tcp/5432": "30/30", "tcp/80": "30/30", "udp/5353": "30/30"}, "probes": 120, "reasons": {}, "sec_max": 0.7187, "sec_median": 0.0991}
+PASS dC: probes from the pod of the other app all fail {"other_pod": "m1 100.64.0.4", "probes": 24, "reasons": {"tcp: ConnectionRefusedError: [Errno 111] Connection refused": 18, "udp: OSError: [Errno 113] Host is unreachable": 6}, "refused": 24, "through": 0, "to_a_different_machine": 16, "to_other_machine": 8}
+PASS B: the deploy rolled to a new image and new pod ids {"after": {"same:0:116": "172.31.249.29:5000/live/py077@sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898", "same:1:127": "172.31.249.29:5000/live/py077@sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898", "same:2:143": "172.31.249.29:5000/live/py077@sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898", "same:3:160": "172.31.249.29:5000/live/py077@sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898"}, "before": {"same:0:93": "172.31.249.29:5000/live/py077@sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5", "same:1:93": "172.31.249.29:5000/live/py077@sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5", "same:2:93": "172.31.249.29:5000/live/py077@sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5", "same:3:93": "172.31.249.29:5000/live/py077@sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5"}}
+
+EAGER (a new pod probes the peers its resolver lists, from its first moment; 1 attempt per peer and port, timeout 1 s)
+  A:same:0:93 on m1 100.64.0.5: process start 2176 ms after the container start; 53 cycles, 636 attempts, 632 ok, 0 resolve errors; first cycle that listed a peer at 0.505 s
+     peer 100.64.1.3: first attempt 0.505 s, first cycle with all four ports ok 1.764 s; attempts 212, failed 4
+        failed at 0.505 s (0.36 s after the target's process start): {('tcp/80', 'TimeoutError: timed out'): 1, ('tcp/5432', 'TimeoutError: timed out'): 1, ('tcp/40000', 'TimeoutError: timed out'): 1, ('udp/5353', 'TimeoutError: timed out'): 1}
+     peer 100.64.2.3: first attempt 0.505 s, first cycle with all four ports ok 0.505 s; attempts 212, failed 0
+     peer 100.64.3.3: first attempt 0.505 s, first cycle with all four ports ok 0.505 s; attempts 212, failed 0
+  A:same:1:93 on m2 100.64.1.3: process start 2273 ms after the container start; 55 cycles, 660 attempts, 656 ok, 0 resolve errors; first cycle that listed a peer at 0.406 s
+     peer 100.64.0.5: first attempt 0.406 s, first cycle with all four ports ok 1.662 s; attempts 220, failed 4
+        failed at 0.406 s (0.55 s after the target's process start): {('tcp/80', 'TimeoutError: timed out'): 1, ('tcp/5432', 'TimeoutError: timed out'): 1, ('tcp/40000', 'TimeoutError: timed out'): 1, ('udp/5353', 'TimeoutError: timed out'): 1}
+     peer 100.64.2.3: first attempt 0.406 s, first cycle with all four ports ok 0.406 s; attempts 220, failed 0
+     peer 100.64.3.3: first attempt 0.406 s, first cycle with all four ports ok 0.406 s; attempts 220, failed 0
+  A:same:2:93 on m3 100.64.2.3: process start 2693 ms after the container start; 60 cycles, 712 attempts, 697 ok, 0 resolve errors; first cycle that listed a peer at 0.504 s
+     peer 100.64.0.5: first attempt 0.766 s, first cycle with all four ports ok 1.345 s; attempts 236, failed 7
+        failed at 0.766 s (-0.09 s after the target's process start): {('tcp/80', 'ConnectionRefusedError: '): 1, ('tcp/5432', 'ConnectionRefusedError: '): 1, ('tcp/40000', 'ConnectionRefusedError: '): 1, ('udp/5353', 'ConnectionRefusedError: '): 1}
+        failed at 1.043 s (0.19 s after the target's process start): {('tcp/5432', 'ConnectionRefusedError: '): 1, ('tcp/40000', 'ConnectionRefusedError: '): 1, ('udp/5353', 'ConnectionRefusedError: '): 1}
+     peer 100.64.1.3: first attempt 0.766 s, first cycle with all four ports ok 1.345 s; attempts 236, failed 8
+        failed at 0.766 s (-0.23 s after the target's process start): {('tcp/80', 'ConnectionRefusedError: '): 1, ('tcp/5432', 'ConnectionRefusedError: '): 1, ('tcp/40000', 'ConnectionRefusedError: '): 1, ('udp/5353', 'ConnectionRefusedError: '): 1}
+        failed at 1.043 s (0.04 s after the target's process start): {('tcp/80', 'ConnectionRefusedError: '): 1, ('tcp/5432', 'ConnectionRefusedError: '): 1, ('tcp/40000', 'ConnectionRefusedError: '): 1, ('udp/5353', 'ConnectionRefusedError: '): 1}
+     peer 100.64.3.3: first attempt 0.504 s, first cycle with all four ports ok 0.504 s; attempts 240, failed 0
+  A:same:3:93 on m4 100.64.3.3: process start 2588 ms after the container start; 59 cycles, 700 attempts, 684 ok, 0 resolve errors; first cycle that listed a peer at 0.502 s
+     peer 100.64.0.5: first attempt 0.759 s, first cycle with all four ports ok 1.35 s; attempts 232, failed 8
+        failed at 0.759 s (-0.22 s after the target's process start): {('tcp/80', 'ConnectionRefusedError: '): 1, ('tcp/5432', 'ConnectionRefusedError: '): 1, ('tcp/40000', 'ConnectionRefusedError: '): 1, ('udp/5353', 'ConnectionRefusedError: '): 1}
+        failed at 1.049 s (0.07 s after the target's process start): {('tcp/80', 'ConnectionRefusedError: '): 1, ('tcp/5432', 'ConnectionRefusedError: '): 1, ('tcp/40000', 'ConnectionRefusedError: '): 1, ('udp/5353', 'ConnectionRefusedError: '): 1}
+     peer 100.64.1.3: first attempt 0.759 s, first cycle with all four ports ok 1.35 s; attempts 232, failed 8
+        failed at 0.759 s (-0.37 s after the target's process start): {('tcp/80', 'ConnectionRefusedError: '): 1, ('tcp/5432', 'ConnectionRefusedError: '): 1, ('tcp/40000', 'ConnectionRefusedError: '): 1, ('udp/5353', 'ConnectionRefusedError: '): 1}
+        failed at 1.049 s (-0.08 s after the target's process start): {('tcp/80', 'ConnectionRefusedError: '): 1, ('tcp/5432', 'ConnectionRefusedError: '): 1, ('tcp/40000', 'ConnectionRefusedError: '): 1, ('udp/5353', 'ConnectionRefusedError: '): 1}
+     peer 100.64.2.3: first attempt 0.502 s, first cycle with all four ports ok 0.502 s; attempts 236, failed 0
+  B:same:0:116 on m1 100.64.0.6: process start 1382 ms after the container start; 57 cycles, 788 attempts, 788 ok, 0 resolve errors; first cycle that listed a peer at 0.314 s
+     peer 100.64.0.5: first attempt 0.314 s, first cycle with all four ports ok 0.314 s; attempts 104, failed 0
+     peer 100.64.0.7: first attempt 23.804 s, first cycle with all four ports ok 23.804 s; attempts 76, failed 0
+     peer 100.64.1.3: first attempt 0.314 s, first cycle with all four ports ok 0.314 s; attempts 152, failed 0
+     peer 100.64.2.3: first attempt 0.314 s, first cycle with all four ports ok 0.314 s; attempts 228, failed 0
+     peer 100.64.3.3: first attempt 0.314 s, first cycle with all four ports ok 0.314 s; attempts 228, failed 0
+  B:same:1:127 on m1 100.64.0.7: process start 1484 ms after the container start; 53 cycles, 720 attempts, 720 ok, 0 resolve errors; first cycle that listed a peer at 0.501 s
+     peer 100.64.0.6: first attempt 0.501 s, first cycle with all four ports ok 0.501 s; attempts 212, failed 0
+     peer 100.64.1.3: first attempt 0.501 s, first cycle with all four ports ok 0.501 s; attempts 84, failed 0
+     peer 100.64.1.4: first attempt 35.096 s, first cycle with all four ports ok 35.096 s; attempts 36, failed 0
+     peer 100.64.2.3: first attempt 0.501 s, first cycle with all four ports ok 0.501 s; attempts 176, failed 0
+     peer 100.64.3.3: first attempt 0.501 s, first cycle with all four ports ok 0.501 s; attempts 212, failed 0
+  B:same:2:143 on m2 100.64.1.4: process start 1853 ms after the container start; 60 cycles, 816 attempts, 812 ok, 0 resolve errors; first cycle that listed a peer at 0.506 s
+     peer 100.64.0.6: first attempt 0.506 s, first cycle with all four ports ok 0.506 s; attempts 240, failed 0
+     peer 100.64.0.7: first attempt 0.506 s, first cycle with all four ports ok 0.506 s; attempts 240, failed 0
+     peer 100.64.2.3: first attempt 0.506 s, first cycle with all four ports ok 0.506 s; attempts 96, failed 0
+     peer 100.64.2.4: first attempt 36.702 s, first cycle with all four ports ok 36.702 s; attempts 32, failed 0
+     peer 100.64.3.3: first attempt 0.506 s, first cycle with all four ports ok 0.506 s; attempts 208, failed 4
+        failed at 35.602 s (136.98 s after the target's process start; target left ready in the polls +0.00 s from it): {('tcp/80', 'ConnectionRefusedError: '): 1, ('tcp/5432', 'ConnectionRefusedError: '): 1, ('tcp/40000', 'ConnectionRefusedError: '): 1, ('udp/5353', 'OSError: [Errno 113] No '): 1}
+  B:same:3:160 on m3 100.64.2.4: process start 1199 ms after the container start; 57 cycles, 772 attempts, 772 ok, 0 resolve errors; first cycle that listed a peer at 0.506 s
+     peer 100.64.0.6: first attempt 0.506 s, first cycle with all four ports ok 0.506 s; attempts 228, failed 0
+     peer 100.64.0.7: first attempt 0.506 s, first cycle with all four ports ok 0.506 s; attempts 228, failed 0
+     peer 100.64.1.4: first attempt 0.506 s, first cycle with all four ports ok 0.506 s; attempts 228, failed 0
+     peer 100.64.3.3: first attempt 0.506 s, first cycle with all four ports ok 0.506 s; attempts 88, failed 0
+  C:same:4:176 on m4 100.64.3.4: process start 1679 ms after the container start; 47 cycles, 940 attempts, 940 ok, 0 resolve errors; first cycle that listed a peer at 0.619 s
+     peer 100.64.0.6: first attempt 0.619 s, first cycle with all four ports ok 0.619 s; attempts 188, failed 0
+     peer 100.64.0.7: first attempt 0.619 s, first cycle with all four ports ok 0.619 s; attempts 188, failed 0
+     peer 100.64.1.4: first attempt 0.619 s, first cycle with all four ports ok 0.619 s; attempts 188, failed 0
+     peer 100.64.1.5: first attempt 0.619 s, first cycle with all four ports ok 0.619 s; attempts 188, failed 0
+     peer 100.64.2.4: first attempt 0.619 s, first cycle with all four ports ok 0.619 s; attempts 188, failed 0
+  C:same:5:176 on m2 100.64.1.5: process start 1897 ms after the container start; 54 cycles, 1004 attempts, 984 ok, 0 resolve errors; first cycle that listed a peer at 0.603 s
+     peer 100.64.0.6: first attempt 0.603 s, first cycle with all four ports ok 0.603 s; attempts 216, failed 0
+     peer 100.64.0.7: first attempt 0.603 s, first cycle with all four ports ok 0.603 s; attempts 216, failed 0
+     peer 100.64.1.4: first attempt 0.603 s, first cycle with all four ports ok 0.603 s; attempts 216, failed 0
+     peer 100.64.2.4: first attempt 0.603 s, first cycle with all four ports ok 0.603 s; attempts 216, failed 0
+     peer 100.64.3.4: first attempt 7.237 s, first cycle with all four ports ok 9.03 s; attempts 140, failed 20
+        failed at 7.237 s (-1.33 s after the target's process start): {('tcp/80', 'ConnectionRefusedError: '): 1, ('tcp/5432', 'ConnectionRefusedError: '): 1, ('tcp/40000', 'ConnectionRefusedError: '): 1, ('udp/5353', 'ConnectionRefusedError: '): 1}
+        failed at 7.636 s (-0.94 s after the target's process start): {('tcp/80', 'ConnectionRefusedError: '): 1, ('tcp/5432', 'ConnectionRefusedError: '): 1, ('tcp/40000', 'ConnectionRefusedError: '): 1, ('udp/5353', 'ConnectionRefusedError: '): 1}
+        failed at 7.944 s (-0.63 s after the target's process start): {('tcp/80', 'ConnectionRefusedError: '): 1, ('tcp/5432', 'ConnectionRefusedError: '): 1, ('tcp/40000', 'ConnectionRefusedError: '): 1, ('udp/5353', 'ConnectionRefusedError: '): 1}
+        failed at 8.243 s (-0.33 s after the target's process start): {('tcp/80', 'ConnectionRefusedError: '): 1, ('tcp/5432', 'ConnectionRefusedError: '): 1, ('tcp/40000', 'ConnectionRefusedError: '): 1, ('udp/5353', 'ConnectionRefusedError: '): 1}
+        failed at 8.55 s (-0.02 s after the target's process start): {('tcp/80', 'ConnectionRefusedError: '): 1, ('tcp/5432', 'ConnectionRefusedError: '): 1, ('tcp/40000', 'ConnectionRefusedError: '): 1, ('udp/5353', 'ConnectionRefusedError: '): 1}
+
+23 of 23 checks hold; failing: []

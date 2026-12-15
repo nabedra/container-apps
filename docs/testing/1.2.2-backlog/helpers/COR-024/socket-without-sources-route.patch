@@ -1,0 +1,18 @@
+--- a/daemon/src/api/mod.rs
++++ b/daemon/src/api/mod.rs
+@@ -111,7 +111,14 @@
+     let mut handles = Vec::new();
+ 
+     let unix = http::UnixSocketListener::bind(&ctx.cfg.socket_path)?;
+-    let app = admin_routes(ctx.clone()).fallback(http::fallback);
++    let app = admin_routes(ctx.clone()).fallback(http::fallback).layer(axum::middleware::from_fn(
++        |req: axum::extract::Request, next: axum::middleware::Next| async move {
++            if req.uri().path().ends_with("/sources") {
++                return axum::response::IntoResponse::into_response(http::ApiError(crate::Error::not_found("no such route")));
++            }
++            next.run(req).await
++        },
++    ));
+     handles.push(spawn_server(unix, app, ctx.clone(), shutdown.clone()));
+ 
+     if let Some(cluster) = &ctx.cluster {
