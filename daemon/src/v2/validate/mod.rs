@@ -627,7 +627,14 @@ pub fn normalize_image(s: &str) -> std::result::Result<String, String> {
 
 /// Prefixes a `"<prefix>.*"` pattern may use (v2.md §7.1 `handlers[i]`).
 pub const EVENT_PREFIXES: &[&str] = &[
-    "app", "pod", "machine", "capacity", "volume", "route", "run",
+    "app",
+    "pod",
+    "machine",
+    "capacity",
+    "volume",
+    "route",
+    "run",
+    "certificate",
 ];
 
 /// A committed §12 event type (not `daemon.*`, which are daemon-local, nor `webhook.test`,
