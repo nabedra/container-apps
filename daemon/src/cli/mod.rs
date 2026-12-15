@@ -14,7 +14,7 @@
 //!
 //! Target of admin commands: `--context NAME`, else the current context, else the local Unix
 //! socket (`/run/nca/nca.sock`, `Principal::Local` with scope `admin`, no key). Operator
-//! commands (`status`, `init`, `join`, `machine leave`, `webhook`, `events --daemon`, local
+//! commands (`status`, `init`, `join`, `machine leave`, `local-webhook`, `events --daemon`, local
 //! `cluster backup`) always use the socket. `NCA_SOCKET` overrides the socket path (tests).
 
 pub mod args;

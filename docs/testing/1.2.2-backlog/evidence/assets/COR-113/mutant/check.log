@@ -1,0 +1,13 @@
+PASS C1  nca local-webhook create on machine 2 succeeds and the machine's own list shows the webhook
+PASS C2  the receiver gets daemon.stopping, daemon.started, daemon.ready from machine 2 in that order after nca stop and nca start
+PASS C3  0 events from machine 3 (machine 3 stopped and started, 60 s watched after its start)
+FAIL C4a  the list on machine 1 (daemon-local list and cluster `nca webhook list`) does not show either daemon webhook, at 5 points of the run
+PASS C4b  the daemon-local list on machine 2 shows its webhook at every point, before and after each restart of machine 2
+PASS C4c  the daemon-local list on machine 3 never shows machine 2's webhook
+PASS C5  with its own daemon webhook, machine 3's restart delivers its stopping, started, ready in order and nothing reaches machine 2's hook
+PASS C6  machine 2's second restart delivers 3 more events to machine 2's hook and none to machine 3's
+PASS C7  both daemon webhooks are still listed by their own machine after their machine restarted
+PASS C8  every delivered event equals the entry of the same id in the log of the machine it came from (type, time, data)
+PASS C9  every delivery is on a known path and carries a valid signature
+PASS I1 (info)  informational: arrival order and the events' own times
+REQUIRED CHECK FAILED

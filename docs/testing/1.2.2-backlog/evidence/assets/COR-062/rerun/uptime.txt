@@ -1,0 +1,3 @@
+ 20:20:22 up  4:25,  1 user,  load average: 7.22, 10.34, 10.27
+check exit 1
+ 20:22:08 up  4:27,  1 user,  load average: 12.33, 11.33, 10.64

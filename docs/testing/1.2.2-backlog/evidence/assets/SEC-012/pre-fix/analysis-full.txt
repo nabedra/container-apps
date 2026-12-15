@@ -1,0 +1,14 @@
+CHECK {"check": "bomb container never holds more than 4096 processes", "cut_by_watchdog_at": [], "max_current": 4096, "max_peak": 4096, "ok": true, "pids_max": ["4096"], "samples": 200, "samples_at_4096": 199, "seconds": 301.1}
+CHECK {"check": "bomb container was at its limit (forks refused)", "first_sample_at_limit_t": 1.81, "ok": true, "pids_events_max_last": 126830}
+CHECK {"check": "machine container stays under the outer cap", "max_machine_pids": 4218, "ok": true, "outer_cap": 9000}
+CHECK {"check": "nca status answers within 2 s every time", "max_seconds": 0.169, "median_seconds": 0.087, "ok": true, "samples": 60}
+CHECK {"check": "container runtime keeps starting and stopping containers (docker run --rm)", "failures": 0, "max_seconds": 5.788, "median_seconds": 1.162, "ok": true, "runs": 60}
+CHECK {"check": "other pods on the machine stay ready and answer", "http_requests": 120, "max_http_seconds": 0.165, "not_ready": [], "ok": true, "samples": 60}
+CHECK {"check": "no machine.suspected event", "final_list_types": {"machine.idle": 1, "machine.joined": 4, "machine.ready": 4}, "ok": true, "sampled_types": {"machine.idle": 1, "machine.joined": 4, "machine.ready": 4}}
+CHECK {"bomb_machine": "0000000000000004", "check": "the bomb is on the leader's machine at the start", "leader_at_start": "0000000000000004", "ok": true}
+CHECK {"check": "same leader throughout", "leaders": ["0000000000000004"], "ok": true, "status_samples": 60}
+INFO {"load_1min_min": 8.97, "load_1min_max": 15.9, "host_containers": [34, 36, 37, 38, 39, 40, 41, 43, 44, 45, 46, 47, 48, 49]}
+CHECK {"check": "redeploy from scale 1 to 2 completes within 60 s and places a pod on the machine", "ok": true, "pods": [["grow:0:354", "04", true], ["grow:1:370", "04", true]], "seconds": 3.04}
+CHECK {"by_kind": {"instance": 4, "job": 3}, "check": "every container nca creates for a pod or a job run has PidsLimit 4096", "limits": [[4096, "4096"]], "ok": true, "workload_containers": 7}
+INFO {"infrastructure_containers": [["m1", "nca-caddy", null], ["m1", "nca-caddy-dns", null], ["m2", "nca-caddy", null], ["m2", "nca-caddy-dns", null]]}
+RESULT all checks held
