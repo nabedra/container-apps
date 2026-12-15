@@ -1,0 +1,11 @@
+--- a/daemon/src/machine/reconciler.rs
++++ b/daemon/src/machine/reconciler.rs
+@@ -1793,7 +1793,7 @@
+             while let Some(outcome) = pulls.workers.try_join_next_with_id() {
+                 pulls.complete(&ctx, &mut memory, outcome);
+             }
+-            match ctx.runtime.list().await {
++            match ctx.runtime.list().await.or_else(|_| Ok::<Vec<ContainerStatus>, Error>(Vec::new())) {
+                 Ok(observed) => {
+                     let now = now_ms();
+                     if let Err(error) = super::start_occurrences::recover(&ctx, &observed).await {
