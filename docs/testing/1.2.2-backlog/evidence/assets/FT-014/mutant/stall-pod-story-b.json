@@ -1,0 +1,23 @@
+[
+ {
+  "t": -0.53,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-b\" not found', request_id='req_a5fc49de753d429194912737423bf356')"
+   }
+  ]
+ },
+ {
+  "t": 0.47,
+  "pods": [
+   {
+    "id": "stall-b:0:116",
+    "slot": 0,
+    "machine": "0000000000000002",
+    "state": "pending",
+    "ready": false,
+    "message": null
+   }
+  ]
+ }
+]

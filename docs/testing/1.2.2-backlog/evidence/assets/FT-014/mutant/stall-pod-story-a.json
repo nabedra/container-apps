@@ -1,0 +1,288 @@
+[
+ {
+  "t": -25.93,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_76169a278ccc40d281c60d0d4a0d51ea')"
+   }
+  ]
+ },
+ {
+  "t": -24.93,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_58fc88ab5fdb4a9e9a98a587d247e210')"
+   }
+  ]
+ },
+ {
+  "t": -23.93,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_be9c461554c34dbf999f9eb3d1fe4991')"
+   }
+  ]
+ },
+ {
+  "t": -22.92,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_b5efc3cea23842039a7ce584cd3a4dbb')"
+   }
+  ]
+ },
+ {
+  "t": -21.92,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_a0bc4898a5d0400989eb857068597b41')"
+   }
+  ]
+ },
+ {
+  "t": -20.92,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_c1ea27bd21a64e8684ad8c9db780a3a1')"
+   }
+  ]
+ },
+ {
+  "t": -19.92,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_55283b4cddac489486b4fda79fb869e8')"
+   }
+  ]
+ },
+ {
+  "t": -18.92,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_251d5db289ff4d25a8df9f6d16d42ec9')"
+   }
+  ]
+ },
+ {
+  "t": -17.91,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_388d6db67ae040f7b46ab798bc9dad1f')"
+   }
+  ]
+ },
+ {
+  "t": -16.91,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_b93d9e02cf2c463ca31e6f5a9529d13d')"
+   }
+  ]
+ },
+ {
+  "t": -15.91,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_224c13c5e12f424b976790f04c1e658f')"
+   }
+  ]
+ },
+ {
+  "t": -14.91,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_b3ada2cf96a241b68f275f7a80d57adb')"
+   }
+  ]
+ },
+ {
+  "t": -13.91,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_314a15d8ec2841f9999b07fc93e946de')"
+   }
+  ]
+ },
+ {
+  "t": -12.91,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_c8ec65003c4a43a4b776878153e0acc9')"
+   }
+  ]
+ },
+ {
+  "t": -11.91,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_e7069f11735f469aaed153606f565972')"
+   }
+  ]
+ },
+ {
+  "t": -10.91,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_c5eab04abe384df48023e1bd23b13c07')"
+   }
+  ]
+ },
+ {
+  "t": -9.91,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_20bf1b3d4fbb4415b93fd63358c6950d')"
+   }
+  ]
+ },
+ {
+  "t": -8.91,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_01e6084151494b91ac56ea1669657795')"
+   }
+  ]
+ },
+ {
+  "t": -7.91,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_ead9d5c83ca141d4a86a62e006a0622e')"
+   }
+  ]
+ },
+ {
+  "t": -6.91,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_4e523dcf29ba442b964d57f8ae6d4386')"
+   }
+  ]
+ },
+ {
+  "t": -5.91,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_a644ef611f0f474abdae523d11038b60')"
+   }
+  ]
+ },
+ {
+  "t": -4.9,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_d7b1411e56d9468fb833c01c18e8258d')"
+   }
+  ]
+ },
+ {
+  "t": -3.9,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_8f7f1060c4ad45aeb5b855a3d4ba88c2')"
+   }
+  ]
+ },
+ {
+  "t": -2.9,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_0a95544576ca47708cb02b1848e648ac')"
+   }
+  ]
+ },
+ {
+  "t": -1.9,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_d2b517d39ccd42dc9f88a4e8092886df')"
+   }
+  ]
+ },
+ {
+  "t": -0.9,
+  "pods": [
+   {
+    "error": "NotFoundError(code='not_found', message='app \"stall-a\" not found', request_id='req_5ba4b9a14be74179bf818f0de3e56dba')"
+   }
+  ]
+ },
+ {
+  "t": 0.11,
+  "pods": [
+   {
+    "id": "stall-a:0:55",
+    "slot": 0,
+    "machine": "0000000000000002",
+    "state": "pending",
+    "ready": false,
+    "message": null
+   }
+  ]
+ },
+ {
+  "t": 27.15,
+  "pods": [
+   {
+    "id": "stall-a:0:55",
+    "slot": 0,
+    "machine": "0000000000000002",
+    "state": "failed",
+    "ready": false,
+    "message": "pull failed: docker: 500 Get \"http://172.31.237.31:5000/v2/\": net/http: request canceled (Client.Timeout exceeded while awaiting headers)"
+   }
+  ]
+ },
+ {
+  "t": 80.22,
+  "pods": [
+   {
+    "id": "stall-a:0:55",
+    "slot": 0,
+    "machine": "0000000000000002",
+    "state": "failed",
+    "ready": false,
+    "message": "pull failed: docker: 500 Get \"http://172.31.237.31:5000/v2/\": context deadline exceeded"
+   }
+  ]
+ },
+ {
+  "t": 109.27,
+  "pods": [
+   {
+    "id": "stall-a:0:55",
+    "slot": 0,
+    "machine": "0000000000000002",
+    "state": "failed",
+    "ready": false,
+    "message": "pull failed: docker: 500 Get \"http://172.31.237.31:5000/v2/\": net/http: request canceled (Client.Timeout exceeded while awaiting headers)"
+   }
+  ]
+ },
+ {
+  "t": 142.33,
+  "pods": [
+   {
+    "id": "stall-a:0:55",
+    "slot": 0,
+    "machine": "0000000000000002",
+    "state": "failed",
+    "ready": false,
+    "message": "pull failed: docker: 500 Get \"http://172.31.237.31:5000/v2/\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+   }
+  ]
+ },
+ {
+  "t": 240.45,
+  "pods": [
+   {
+    "id": "stall-a:0:55",
+    "slot": 0,
+    "machine": "0000000000000002",
+    "state": "failed",
+    "ready": false,
+    "message": "pull failed: docker: 500 Get \"http://172.31.237.31:5000/v2/\": net/http: request canceled (Client.Timeout exceeded while awaiting headers)"
+   }
+  ]
+ }
+]
