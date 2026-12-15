@@ -1,0 +1,91 @@
+case	method	class	scenario	requests	gaps_s	raised	status	expected_requests	expected_class	note
+cluster.deploy/invalid	cluster.deploy	repeatable	400 invalid, then 200	1	[]	ValidationError	400	1 request	ValidationError	
+cluster.deploy/unauthenticated	cluster.deploy	repeatable	401 unauthenticated, then 200	1	[]	AuthenticationError	401	1 request	AuthenticationError	
+cluster.deploy/forbidden	cluster.deploy	repeatable	403 forbidden, then 200	1	[]	ForbiddenError	403	1 request	ForbiddenError	
+cluster.deploy/not_found	cluster.deploy	repeatable	404 not_found, then 200	1	[]	NotFoundError	404	1 request	NotFoundError	
+cluster.deploy/conflict	cluster.deploy	repeatable	409 conflict, then 200	1	[]	ConflictError	409	1 request	ConflictError	
+cluster.deploy/incompatible_api	cluster.deploy	repeatable	410 incompatible_api, then 200	1	[]	UnavailableError	None	1 request	(any)	
+cluster.deploy/success	cluster.deploy	repeatable	200	1	[]	-	None	1 request	-	
+cluster.deploy/local-validation	cluster.deploy	repeatable	invalid argument	0	[]	ValidationError	None	0 write requests	ValidationError	
+cluster.deploy/closed-every-attempt	cluster.deploy	repeatable	connection closed after the request on every attempt	5	[0.6, 1.05, 2.28, 4.53]	TransportError	None	2 to 5 requests	TransportError	
+cluster.deploy/unknown-every-attempt	cluster.deploy	repeatable	504 unknown_outcome on every attempt	5	[0.59, 1.07, 2.05, 4.7]	TransportError	None	2 to 5 requests	TransportError	
+cluster.deploy/unavail-every-attempt	cluster.deploy	repeatable	503 unavailable on every attempt	5	[0.53, 1.08, 2.29, 4.55]	UnavailableError	503	2 to 5 requests	UnavailableError	
+cluster.deploy/closed-then-success	cluster.deploy	repeatable	connection closed after the request, then 200 (call 1); 200 (call 2)	2	[0.58]	-	None	2 requests	-	call 2: 1 request(s), new key: True
+cluster.deploy/unknown-then-success	cluster.deploy	repeatable	504 unknown_outcome, then 200 (call 1); 200 (call 2)	2	[0.57]	-	None	2 requests	-	call 2: 1 request(s), new key: True
+cluster.deploy/unavail-then-success	cluster.deploy	repeatable	503 unavailable, then 200 (call 1); 200 (call 2)	2	[0.53]	-	None	2 requests	-	call 2: 1 request(s), new key: True
+apps.stop/invalid	apps.stop	repeatable	400 invalid, then 200	1	[]	ValidationError	400	1 request	ValidationError	
+apps.stop/unauthenticated	apps.stop	repeatable	401 unauthenticated, then 200	1	[]	AuthenticationError	401	1 request	AuthenticationError	
+apps.stop/forbidden	apps.stop	repeatable	403 forbidden, then 200	1	[]	ForbiddenError	403	1 request	ForbiddenError	
+apps.stop/not_found	apps.stop	repeatable	404 not_found, then 200	1	[]	NotFoundError	404	1 request	NotFoundError	
+apps.stop/conflict	apps.stop	repeatable	409 conflict, then 200	1	[]	ConflictError	409	1 request	ConflictError	
+apps.stop/incompatible_api	apps.stop	repeatable	410 incompatible_api, then 200	1	[]	UnavailableError	None	1 request	(any)	
+apps.stop/success	apps.stop	repeatable	200	1	[]	-	None	1 request	-	
+apps.stop/local-validation	apps.stop	repeatable	invalid argument	0	[]	ValidationError	None	0 write requests	ValidationError	
+apps.stop/closed-every-attempt	apps.stop	repeatable	connection closed after the request on every attempt	5	[0.6, 1.18, 2.02, 4.58]	TransportError	None	2 to 5 requests	TransportError	
+apps.stop/unknown-every-attempt	apps.stop	repeatable	504 unknown_outcome on every attempt	5	[0.56, 1.08, 2.35, 4.7]	TransportError	None	2 to 5 requests	TransportError	
+apps.stop/unavail-every-attempt	apps.stop	repeatable	503 unavailable on every attempt	5	[0.59, 1.2, 2.44, 4.65]	UnavailableError	503	2 to 5 requests	UnavailableError	
+apps.stop/closed-then-success	apps.stop	repeatable	connection closed after the request, then 200 (call 1); 200 (call 2)	2	[0.54]	-	None	2 requests	-	call 2: 1 request(s), new key: True
+apps.stop/unknown-then-success	apps.stop	repeatable	504 unknown_outcome, then 200 (call 1); 200 (call 2)	2	[0.54]	-	None	2 requests	-	call 2: 1 request(s), new key: True
+apps.stop/unavail-then-success	apps.stop	repeatable	503 unavailable, then 200 (call 1); 200 (call 2)	2	[0.58]	-	None	2 requests	-	call 2: 1 request(s), new key: True
+secrets.set/invalid	secrets.set	repeatable	400 invalid, then 200	1	[]	ValidationError	400	1 request	ValidationError	
+secrets.set/unauthenticated	secrets.set	repeatable	401 unauthenticated, then 200	1	[]	AuthenticationError	401	1 request	AuthenticationError	
+secrets.set/forbidden	secrets.set	repeatable	403 forbidden, then 200	1	[]	ForbiddenError	403	1 request	ForbiddenError	
+secrets.set/not_found	secrets.set	repeatable	404 not_found, then 200	1	[]	NotFoundError	404	1 request	NotFoundError	
+secrets.set/conflict	secrets.set	repeatable	409 conflict, then 200	1	[]	ConflictError	409	1 request	ConflictError	
+secrets.set/incompatible_api	secrets.set	repeatable	410 incompatible_api, then 200	1	[]	UnavailableError	None	1 request	(any)	
+secrets.set/success	secrets.set	repeatable	200	1	[]	-	None	1 request	-	
+secrets.set/local-validation	secrets.set	repeatable	invalid argument	0	[]	ValidationError	None	0 write requests	ValidationError	
+secrets.set/closed-every-attempt	secrets.set	repeatable	connection closed after the request on every attempt	5	[0.52, 1.07, 2.18, 4.23]	TransportError	None	2 to 5 requests	TransportError	
+secrets.set/unknown-every-attempt	secrets.set	repeatable	504 unknown_outcome on every attempt	5	[0.55, 1.1, 2.24, 4.76]	TransportError	None	2 to 5 requests	TransportError	
+secrets.set/unavail-every-attempt	secrets.set	repeatable	503 unavailable on every attempt	5	[0.59, 1.2, 2.15, 4.79]	UnavailableError	503	2 to 5 requests	UnavailableError	
+secrets.set/closed-then-success	secrets.set	repeatable	connection closed after the request, then 200 (call 1); 200 (call 2)	2	[0.53]	-	None	2 requests	-	call 2: 1 request(s), new key: True
+secrets.set/unknown-then-success	secrets.set	repeatable	504 unknown_outcome, then 200 (call 1); 200 (call 2)	2	[0.55]	-	None	2 requests	-	call 2: 1 request(s), new key: True
+secrets.set/unavail-then-success	secrets.set	repeatable	503 unavailable, then 200 (call 1); 200 (call 2)	2	[0.6]	-	None	2 requests	-	call 2: 1 request(s), new key: True
+apps.remove/invalid	apps.remove	repeatable	400 invalid, then 200	1	[]	ValidationError	400	1 request	ValidationError	
+apps.remove/unauthenticated	apps.remove	repeatable	401 unauthenticated, then 200	1	[]	AuthenticationError	401	1 request	AuthenticationError	
+apps.remove/forbidden	apps.remove	repeatable	403 forbidden, then 200	1	[]	ForbiddenError	403	1 request	ForbiddenError	
+apps.remove/not_found	apps.remove	repeatable	404 not_found, then 200	1	[]	NotFoundError	404	1 request	NotFoundError	
+apps.remove/conflict	apps.remove	repeatable	409 conflict, then 200	1	[]	ConflictError	409	1 request	ConflictError	
+apps.remove/incompatible_api	apps.remove	repeatable	410 incompatible_api, then 200	1	[]	UnavailableError	None	1 request	(any)	
+apps.remove/success	apps.remove	repeatable	200	1	[]	-	None	1 request	-	
+apps.remove/local-validation	apps.remove	repeatable	invalid argument	0	[]	ValidationError	None	0 write requests	ValidationError	
+apps.remove/closed-every-attempt	apps.remove	repeatable	connection closed after the request on every attempt	5	[0.56, 1.18, 2.07, 4.09]	TransportError	None	2 to 5 requests	TransportError	
+apps.remove/unknown-every-attempt	apps.remove	repeatable	504 unknown_outcome on every attempt	5	[0.5, 1.07, 2.39, 4.05]	TransportError	None	2 to 5 requests	TransportError	
+apps.remove/unavail-every-attempt	apps.remove	repeatable	503 unavailable on every attempt	5	[0.58, 1.05, 2.14, 4.75]	UnavailableError	503	2 to 5 requests	UnavailableError	
+apps.remove/closed-then-success	apps.remove	repeatable	connection closed after the request, then 200 (call 1); 200 (call 2)	2	[0.58]	-	None	2 requests	-	call 2: 1 request(s), new key: True
+apps.remove/unknown-then-success	apps.remove	repeatable	504 unknown_outcome, then 200 (call 1); 200 (call 2)	2	[0.5]	-	None	2 requests	-	call 2: 1 request(s), new key: True
+apps.remove/unavail-then-success	apps.remove	repeatable	503 unavailable, then 200 (call 1); 200 (call 2)	2	[0.55]	-	None	2 requests	-	call 2: 1 request(s), new key: True
+jobs.run/invalid	jobs.run	non-repeatable	400 invalid, then 200	1	[]	ValidationError	400	1 request	ValidationError	
+jobs.run/unauthenticated	jobs.run	non-repeatable	401 unauthenticated, then 200	1	[]	AuthenticationError	401	1 request	AuthenticationError	
+jobs.run/forbidden	jobs.run	non-repeatable	403 forbidden, then 200	1	[]	ForbiddenError	403	1 request	ForbiddenError	
+jobs.run/not_found	jobs.run	non-repeatable	404 not_found, then 200	1	[]	NotFoundError	404	1 request	NotFoundError	
+jobs.run/conflict	jobs.run	non-repeatable	409 conflict, then 200	1	[]	ConflictError	409	1 request	ConflictError	
+jobs.run/incompatible_api	jobs.run	non-repeatable	410 incompatible_api, then 200	1	[]	UnavailableError	None	1 request	(any)	
+jobs.run/success	jobs.run	non-repeatable	200	1	[]	-	None	1 request	-	
+jobs.run/local-validation	jobs.run	non-repeatable	invalid argument	0	[]	ValidationError	None	0 write requests	ValidationError	
+jobs.run/closed-every-attempt	jobs.run	non-repeatable	connection closed after the request on every attempt	5	[0.57, 1.15, 2.38, 4.33]	UnknownOutcomeError	None	2 to 5 requests	UnknownOutcomeError	
+jobs.run/unknown-every-attempt	jobs.run	non-repeatable	504 unknown_outcome on every attempt	5	[0.59, 1.13, 2.23, 4.12]	UnknownOutcomeError	504	2 to 5 requests	UnknownOutcomeError	
+jobs.run/unavail-every-attempt	jobs.run	non-repeatable	503 unavailable on every attempt	5	[0.58, 1.06, 2.37, 4.43]	UnavailableError	503	2 to 5 requests	UnavailableError	
+jobs.run/closed-then-success	jobs.run	non-repeatable	connection closed after the request, then 200 (call 1); 200 (call 2)	2	[0.52]	-	None	2 requests	-	call 2: 1 request(s), new key: True
+jobs.run/unknown-then-success	jobs.run	non-repeatable	504 unknown_outcome, then 200 (call 1); 200 (call 2)	2	[0.55]	-	None	2 requests	-	call 2: 1 request(s), new key: True
+jobs.run/unavail-then-success	jobs.run	non-repeatable	503 unavailable, then 200 (call 1); 200 (call 2)	2	[0.53]	-	None	2 requests	-	call 2: 1 request(s), new key: True
+apps.restart/invalid	apps.restart	non-repeatable	400 invalid, then 200	1	[]	ValidationError	400	1 request	ValidationError	
+apps.restart/unauthenticated	apps.restart	non-repeatable	401 unauthenticated, then 200	1	[]	AuthenticationError	401	1 request	AuthenticationError	
+apps.restart/forbidden	apps.restart	non-repeatable	403 forbidden, then 200	1	[]	ForbiddenError	403	1 request	ForbiddenError	
+apps.restart/not_found	apps.restart	non-repeatable	404 not_found, then 200	1	[]	NotFoundError	404	1 request	NotFoundError	
+apps.restart/conflict	apps.restart	non-repeatable	409 conflict, then 200	1	[]	ConflictError	409	1 request	ConflictError	
+apps.restart/incompatible_api	apps.restart	non-repeatable	410 incompatible_api, then 200	1	[]	UnavailableError	None	1 request	(any)	
+apps.restart/success	apps.restart	non-repeatable	200	1	[]	-	None	1 request	-	
+apps.restart/local-validation	apps.restart	non-repeatable	invalid argument	0	[]	ValidationError	None	0 write requests	ValidationError	
+apps.restart/closed-every-attempt	apps.restart	non-repeatable	connection closed after the request on every attempt	5	[0.54, 1.04, 2.31, 4.77]	UnknownOutcomeError	None	2 to 5 requests	UnknownOutcomeError	
+apps.restart/unknown-every-attempt	apps.restart	non-repeatable	504 unknown_outcome on every attempt	5	[0.58, 1.16, 2.03, 4.47]	UnknownOutcomeError	504	2 to 5 requests	UnknownOutcomeError	
+apps.restart/unavail-every-attempt	apps.restart	non-repeatable	503 unavailable on every attempt	5	[0.54, 1.1, 2.37, 4.29]	UnavailableError	503	2 to 5 requests	UnavailableError	
+apps.restart/closed-then-success	apps.restart	non-repeatable	connection closed after the request, then 200 (call 1); 200 (call 2)	2	[0.55]	-	None	2 requests	-	call 2: 1 request(s), new key: True
+apps.restart/unknown-then-success	apps.restart	non-repeatable	504 unknown_outcome, then 200 (call 1); 200 (call 2)	2	[0.59]	-	None	2 requests	-	call 2: 1 request(s), new key: True
+apps.restart/unavail-then-success	apps.restart	non-repeatable	503 unavailable, then 200 (call 1); 200 (call 2)	2	[0.53]	-	None	2 requests	-	call 2: 1 request(s), new key: True
+cluster.status/closed-every-attempt	cluster.status	repeatable	connection closed after the request on every attempt	5	[0.54, 1.14, 2.27, 4.01]	TransportError	None	2 to 5 requests	TransportError	
+cluster.status/unknown-every-attempt	cluster.status	repeatable	504 unknown_outcome on every attempt	5	[0.53, 1.17, 2.15, 4.08]	TransportError	None	2 to 5 requests	TransportError	
+cluster.status/unavail-every-attempt	cluster.status	repeatable	503 unavailable on every attempt	5	[0.58, 1.1, 2.3, 4.25]	UnavailableError	503	2 to 5 requests	UnavailableError	
+cluster.status/conflict	cluster.status	repeatable	409 conflict, then 200	1	[]	ConflictError	409	1 request	ConflictError	
+secrets.set/refused-every-attempt	secrets.set	repeatable	connection refused on every attempt (column requests = connection attempts)	5	[]	TransportError	None	2 to 5 connection attempts	TransportError	
+jobs.run/refused-every-attempt	jobs.run	non-repeatable	connection refused on every attempt (column requests = connection attempts)	5	[]	TransportError	None	2 to 5 connection attempts	TransportError	

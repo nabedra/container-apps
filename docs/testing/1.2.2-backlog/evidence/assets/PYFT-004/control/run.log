@@ -1,0 +1,39 @@
+== negative control: a copy of the package that retries on 409 conflict ==
+--- sdk/python/src/nabedra_container_apps/_transport.py	2026-12-15 15:59:56.657132514 +0100
++++ /tmp/nca-bl-pyft004.6SZEOt/src/nabedra_container_apps/_transport.py	2026-12-15 16:47:43.374400305 +0100
+@@ -1309,6 +1309,11 @@
+                 last_error = unknown_answer = wire_error
+                 last_detail = wire_error.message
+                 continue
++            if status == 409:  # mutant: a conflict is retried like an unavailable answer
++                outcomes.append("unavailable")
++                last_error = wire_error
++                last_detail = wire_error.message
++                continue
+             raise wire_error
+ 
+         # The budget ran out and every attempt failed in a way §6.2 retries: the errors below are
+sdk 1.2.2 from /tmp/nca-bl-pyft004.6SZEOt/src/nabedra_container_apps tree sha256 45e17f635dc50b400dbc5c5d89ce04ffe5523b62095cf54f4461b748614786bb
+== cluster.deploy (repeatable) ==
+FAIL cluster.deploy/conflict: 2 requests logged, expected exactly 1 (exception -)
+FAIL cluster.deploy/conflict: no exception: the scripted success after the refusal was reached
+== apps.stop (repeatable) ==
+FAIL apps.stop/conflict: 2 requests logged, expected exactly 1 (exception -)
+FAIL apps.stop/conflict: no exception: the scripted success after the refusal was reached
+== secrets.set (repeatable) ==
+FAIL secrets.set/conflict: 2 requests logged, expected exactly 1 (exception -)
+FAIL secrets.set/conflict: no exception: the scripted success after the refusal was reached
+== apps.remove (repeatable) ==
+FAIL apps.remove/conflict: 2 requests logged, expected exactly 1 (exception -)
+FAIL apps.remove/conflict: no exception: the scripted success after the refusal was reached
+== jobs.run (non-repeatable) ==
+FAIL jobs.run/conflict: 2 requests logged, expected exactly 1 (exception -)
+FAIL jobs.run/conflict: no exception: the scripted success after the refusal was reached
+== apps.restart (non-repeatable) ==
+FAIL apps.restart/conflict: 2 requests logged, expected exactly 1 (exception -)
+FAIL apps.restart/conflict: no exception: the scripted success after the refusal was reached
+== cluster.status (read) ==
+FAIL cluster.status/conflict: 2 requests, exception -
+90 rows; request counts by scenario (min-max): invalid 1-1; unauthenticated 1-1; forbidden 1-1; not_found 1-1; conflict 2-2; incompatible_api 1-1; success 1-1; local-validation 0-0; closed-every-attempt 5-5; unknown-every-attempt 5-5; unavail-every-attempt 5-5; closed-then-success 2-2; unknown-then-success 2-2; unavail-then-success 2-2; refused-every-attempt 5-5
+FAIL: 13 failures
+exit code 1 (must not be 0)
