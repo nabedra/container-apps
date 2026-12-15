@@ -55,3 +55,7 @@ One full run (`run.sh`: scripted and live on the product, scripted and live on t
 - The mutant read the status before the write. The record's control is "a build that returns the revision read before the write"; a build that reads the status after the write was not run.
 - The scripted control did not reach the sections that compare the revision with a scripted answer (S4); the live control shows the revision failure.
 - Load on the laptop was high (load average 9 to 11 during the full run, 20 during the rerun of the scripted parts), which does not matter for the timings that are bounds of 5 s against 0.08 s.
+
+## Verdict
+
+PASS on the 1.2 reading (see "Readings settled later" in the README). Every sentence that 1.2 keeps was observed on the scripted endpoint (52 of 52 checks) and on the live cluster (20 deploys, each revision the previous plus 1 and equal to the next `status().revision`). The refresh flag is in the body, as `docs/api/v3.md` says, and a deploy takes no version condition, so those combinations can only be shown to be refused with 0 requests. The control that returns the revision read before the write fails on the live cluster in 21 of 21 deploys.
