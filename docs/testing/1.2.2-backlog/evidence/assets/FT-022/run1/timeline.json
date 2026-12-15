@@ -1,0 +1,258 @@
+{
+ "args": {
+  "baseline": 12,
+  "first_change": 100,
+  "gap": 10,
+  "heal_delays": 3,
+  "out": ".run/out/full1",
+  "post_hold": 20,
+  "realloc_timeout": 300
+ },
+ "committed_event_types": {
+  "app.degraded": 1,
+  "app.ready": 1,
+  "machine.lost": 1,
+  "machine.ready": 1,
+  "machine.suspected": 1,
+  "pod.ready": 3,
+  "pod.scheduled": 3,
+  "pod.started": 3,
+  "pod.stopped": 3
+ },
+ "cut": "m3",
+ "delay_s": 60.0,
+ "ended": 1797369851.7225718,
+ "event_cursor_before": 35,
+ "held_s": 187.7,
+ "iptables_after_lift": "-P INPUT ACCEPT\n-P FORWARD ACCEPT\n-P OUTPUT ACCEPT\n-N DOCKER\n-N DOCKER-ISOLATION-STAGE-1\n-N DOCKER-ISOLATION-STAGE-2\n-N DOCKER-USER\n-A FORWARD -j DOCKER-USER\n-A FORWARD -j DOCKER-ISOLATION-STAGE-1\n-A FORWARD -o nca0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o nca0 -j DOCKER\n-A FORWARD -i nca0 ! -o nca0 -j ACCEPT\n-A FORWARD -i nca0 -o nca0 -j ACCEPT\n-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o docker0 -j DOCKER\n-A FORWARD -i docker0 ! -o docker0 -j ACCEPT\n-A FORWARD -i docker0 -o docker0 -j ACCEPT\n-A DOCKER-ISOLATION-STAGE-1 -i nca0 ! -o nca0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -j RETURN\n-A DOCKER-ISOLATION-STAGE-2 -o nca0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -j RETURN\n-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT\n-A DOCKER-USER -j RETURN",
+ "leader_at_start": "m1",
+ "leader_changes": [
+  {
+   "attempts": [
+    {
+     "at": 1797369579.1007454,
+     "attempt": 1,
+     "leader_after": "m1",
+     "restart_rc": 0,
+     "restart_secs": 0.74,
+     "restarted": "m1",
+     "stable_after_s": 5.1
+    },
+    {
+     "at": 1797369584.1954596,
+     "attempt": 2,
+     "leader_after": "m1",
+     "restart_rc": 0,
+     "restart_secs": 0.27,
+     "restarted": "m1",
+     "stable_after_s": 4.9
+    },
+    {
+     "at": 1797369589.0964386,
+     "attempt": 3,
+     "leader_after": "m1",
+     "restart_rc": 0,
+     "restart_secs": 0.27,
+     "restarted": "m1",
+     "stable_after_s": 3.8
+    }
+   ],
+   "changed": false,
+   "leader_after": "m1",
+   "leader_before": "m1",
+   "n": 1,
+   "settled_at": 1797369592.9215643
+  },
+  {
+   "attempts": [
+    {
+     "at": 1797369603.08506,
+     "attempt": 1,
+     "leader_after": "m1",
+     "restart_rc": 0,
+     "restart_secs": 0.08,
+     "restarted": "m1",
+     "stable_after_s": 3.7
+    },
+    {
+     "at": 1797369606.7439013,
+     "attempt": 2,
+     "leader_after": "m1",
+     "restart_rc": 0,
+     "restart_secs": 1.61,
+     "restarted": "m1",
+     "stable_after_s": 5.7
+    },
+    {
+     "at": 1797369612.4772797,
+     "attempt": 3,
+     "leader_after": "m1",
+     "restart_rc": 0,
+     "restart_secs": 0.22,
+     "restarted": "m1",
+     "stable_after_s": 4.8
+    }
+   ],
+   "changed": false,
+   "leader_after": "m1",
+   "leader_before": "m1",
+   "n": 2,
+   "settled_at": 1797369617.2678769
+  }
+ ],
+ "leader_final": "m1",
+ "machines": [
+  "m1",
+  "m2",
+  "m3"
+ ],
+ "pre_cut": {
+  "at": 1797369478.208993,
+  "old_copies": {
+   "nca-svc-main-2-g1": "ac086d73d8788e87e40b2dbadcff53aff1e96b902e7705e617554ce64981ea47",
+   "nca-svc-main-5-g1": "268634efd3a4b3ec501aeae58b8ea8f6b03a89ec9a2533ab6abdab0252c297b9",
+   "nca-svc-main-8-g1": "5d43ce5e7b6ba7a738aa5f961c3519ab2f4b5f6639a06190908f33ab7a093056"
+  },
+  "old_instances": {
+   "svc/main/2": "nca-svc-main-2-g1",
+   "svc/main/5": "nca-svc-main-5-g1",
+   "svc/main/8": "nca-svc-main-8-g1"
+  },
+  "old_slots": [
+   2,
+   5,
+   8
+  ],
+  "rc": 0,
+  "rows": [
+   [
+    "ac086d73d8788e87e40b2dbadcff53aff1e96b902e7705e617554ce64981ea47",
+    "nca-svc-main-2-g1",
+    "Up 4 minutes",
+    "instance",
+    "svc/main/2"
+   ],
+   [
+    "268634efd3a4b3ec501aeae58b8ea8f6b03a89ec9a2533ab6abdab0252c297b9",
+    "nca-svc-main-5-g1",
+    "Up 4 minutes",
+    "instance",
+    "svc/main/5"
+   ],
+   [
+    "5d43ce5e7b6ba7a738aa5f961c3519ab2f4b5f6639a06190908f33ab7a093056",
+    "nca-svc-main-8-g1",
+    "Up 4 minutes",
+    "instance",
+    "svc/main/8"
+   ]
+  ]
+ },
+ "proof_end": {
+  "at": 1797369658.807914,
+  "iptables": "Chain INPUT (policy ACCEPT 981 packets, 115K bytes)\n pkts bytes target     prot opt in     out     source               destination         \n  210 73884 DROP       all  --  *      *       172.31.245.12        0.0.0.0/0           \n  497  111K DROP       all  --  *      *       172.31.245.11        0.0.0.0/0\nChain OUTPUT (policy ACCEPT 1255 packets, 130K bytes)\n pkts bytes target     prot opt in     out     source               destination         \n  474  100K DROP       all  --  *      *       0.0.0.0/0            172.31.245.12       \n  509  118K DROP       all  --  *      *       0.0.0.0/0            172.31.245.11",
+  "label": "end",
+  "tcp_7400": {
+   "m1": {
+    "out": "000",
+    "rc": 28,
+    "secs": 4.41
+   },
+   "m2": {
+    "out": "000",
+    "rc": 28,
+    "secs": 4.22
+   }
+  },
+  "voters_see_m3": {
+   "1": [
+    "active",
+    null
+   ],
+   "2": [
+    "active",
+    null
+   ],
+   "3": [
+    "unreachable",
+    null
+   ]
+  }
+ },
+ "proof_start": {
+  "at": 1797369498.8079047,
+  "iptables": "Chain INPUT (policy ACCEPT 123 packets, 13644 bytes)\n pkts bytes target     prot opt in     out     source               destination         \n   52 17783 DROP       all  --  *      *       172.31.245.12        0.0.0.0/0           \n  123 41040 DROP       all  --  *      *       172.31.245.11        0.0.0.0/0\nChain OUTPUT (policy ACCEPT 165 packets, 16186 bytes)\n pkts bytes target     prot opt in     out     source               destination         \n   73 14820 DROP       all  --  *      *       0.0.0.0/0            172.31.245.12       \n   99 28815 DROP       all  --  *      *       0.0.0.0/0            172.31.245.11",
+  "label": "t+20",
+  "tcp_7400": {
+   "m1": {
+    "out": "000",
+    "rc": 28,
+    "secs": 4.16
+   },
+   "m2": {
+    "out": "000",
+    "rc": 28,
+    "secs": 4.09
+   }
+  },
+  "voters_see_m3": {
+   "1": [
+    "active",
+    null
+   ],
+   "2": [
+    "active",
+    null
+   ],
+   "3": [
+    "suspect",
+    null
+   ]
+  }
+ },
+ "reschedule_delay_s_per_machine": {
+  "m1": 60.0,
+  "m2": 60.0,
+  "m3": 60.0
+ },
+ "rules_after_cut": [
+  "-P INPUT ACCEPT",
+  "-P FORWARD ACCEPT",
+  "-P OUTPUT ACCEPT",
+  "-N DOCKER",
+  "-N DOCKER-ISOLATION-STAGE-1",
+  "-N DOCKER-ISOLATION-STAGE-2",
+  "-N DOCKER-USER",
+  "-A INPUT -s 172.31.245.12/32 -j DROP",
+  "-A INPUT -s 172.31.245.11/32 -j DROP",
+  "-A FORWARD -j DOCKER-USER",
+  "-A FORWARD -j DOCKER-ISOLATION-STAGE-1",
+  "-A FORWARD -o nca0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT",
+  "-A FORWARD -o nca0 -j DOCKER",
+  "-A FORWARD -i nca0 ! -o nca0 -j ACCEPT",
+  "-A FORWARD -i nca0 -o nca0 -j ACCEPT",
+  "-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT",
+  "-A FORWARD -o docker0 -j DOCKER",
+  "-A FORWARD -i docker0 ! -o docker0 -j ACCEPT",
+  "-A FORWARD -i docker0 -o docker0 -j ACCEPT",
+  "-A OUTPUT -d 172.31.245.12/32 -j DROP",
+  "-A OUTPUT -d 172.31.245.11/32 -j DROP",
+  "-A DOCKER-ISOLATION-STAGE-1 -i nca0 ! -o nca0 -j DOCKER-ISOLATION-STAGE-2",
+  "-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2",
+  "-A DOCKER-ISOLATION-STAGE-1 -j RETURN",
+  "-A DOCKER-ISOLATION-STAGE-2 -o nca0 -j DROP",
+  "-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP",
+  "-A DOCKER-ISOLATION-STAGE-2 -j RETURN",
+  "-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT",
+  "-A DOCKER-USER -j RETURN"
+ ],
+ "samples": 191,
+ "started": 1797369463.8759823,
+ "t_cut": 1797369478.8078077,
+ "t_cut_done": 1797369480.2213335,
+ "t_heal_end": 1797369848.8634346,
+ "t_lift": 1797369667.919873,
+ "t_lift_done": 1797369668.86331,
+ "t_new_copies_ready": 1797369549.3491528,
+ "t_second_change_settled": 1797369617.2678769
+}
