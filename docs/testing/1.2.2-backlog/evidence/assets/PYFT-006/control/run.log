@@ -1,0 +1,86 @@
+== negative control: a copy of the package whose stream treats an incomplete read as its end ==
+--- sdk/python/src/nabedra_container_apps/_transport.py	2026-12-15 17:55:18.275979957 +0100
++++ /tmp/nca-bl-pyft006.bXeeqr/src/nabedra_container_apps/_transport.py	2026-12-15 18:07:09.607830019 +0100
+@@ -823,7 +823,7 @@
+                 except (_Protocol, OSError, ValueError) as error:
+                     # ValueError: the ssl module's answer to I/O on a socket that went away,
+                     # the same set ``Transport._attempt`` treats as a failed attempt.
+-                    problem = _describe(error)
++                    data = b""  # mutant: an incomplete read is the end of the stream
+                 if cancelled:
+                     self._release()
+                     if self._closed:
+sdk 1.2.2 from /tmp/nca-bl-pyft006.bXeeqr/src/nabedra_container_apps tree sha256 6edc3d21135a37e40d4bc0289592cda3d08baf403753a82ca4dc3d7402cf6f82
+calls ['apps.logs'] variants ['every', 'first'] seeds 0..19 workers 16 timeout 5s bound 27s
+baseline status: complete answer read the same with Content-Length and chunked framing
+baseline apps.list: complete answer read the same with Content-Length and chunked framing
+baseline apps.deploy: complete answer read the same with Content-Length and chunked framing
+baseline apps.logs: complete answer read the same with Content-Length and chunked framing
+FAIL apps.logs/after-headers/6/every (fin, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/0/every (fin, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/15/every (fin, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/3/every (fin, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/9/every (fin, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/12/every (fin, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/2/every (tls, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/7/every (reset, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/4/every (reset, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/5/every (tls, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/11/every (tls, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/8/every (tls, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/10/every (reset, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/14/every (tls, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/18/every (fin, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/13/every (reset, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/1/every (reset, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/17/every (tls, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/16/every (reset, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/19/every (reset, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/content-length/11/every (tls, length, at 1999/2000): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/0/every (fin, chunked, at 2057/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/3/every (fin, chunked, at 2055/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/6/every (fin, chunked, at 2057/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/9/every (fin, chunked, at 2054/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/2/every (tls, chunked, at 2058/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/5/every (tls, chunked, at 2055/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/1/every (reset, chunked, at 2058/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/12/every (fin, chunked, at 2056/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/15/every (fin, chunked, at 2057/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/4/every (reset, chunked, at 2058/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/7/every (reset, chunked, at 2054/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/8/every (tls, chunked, at 2055/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/18/every (fin, chunked, at 2054/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/10/every (reset, chunked, at 2055/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/11/every (tls, chunked, at 2054/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/14/every (tls, chunked, at 2054/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/13/every (reset, chunked, at 2054/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/17/every (tls, chunked, at 2054/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/16/every (reset, chunked, at 2058/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/before-terminator/19/every (reset, chunked, at 2057/2059): the stream ended without an exception after 8 of 8 records
+FAIL apps.logs/after-headers/0/first (fin, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/3/first (fin, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/6/first (fin, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/9/first (fin, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/2/first (tls, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/1/first (reset, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/12/first (fin, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/5/first (tls, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/15/first (fin, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/4/first (reset, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/8/first (tls, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/7/first (reset, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/18/first (fin, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/10/first (reset, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/11/first (tls, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/14/first (tls, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/13/first (reset, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/17/first (tls, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/16/first (reset, length, at 160/2000): the stream ended without an exception after 0 of 8 records
+FAIL apps.logs/after-headers/19/first (reset, chunked, at 166/2059): the stream ended without an exception after 0 of 8 records
+240 cases in 1 s wall, 16 at a time
+every apps.logs    cases 120 failed  41 outcomes {'stream-ended-clean': 41, 'TransportError': 79} requests 1-1 max elapsed 0.1 s yielded 0-8
+first apps.logs    cases 120 failed  20 outcomes {'stream-ended-clean': 20, 'TransportError': 79, 'stream-complete': 21} requests 1-1 max elapsed 0.1 s yielded 0-8
+answers returned in every-attempt cases: 0; wrong-checksum answers or records: 0; cut log streams ended without an exception: 61; hangs: 0; slowest 0.1 s
+FAIL: 61 of 240 cases failed
+exit code 1 (must not be 0)
+(an empty list above: the product tree is unchanged)
