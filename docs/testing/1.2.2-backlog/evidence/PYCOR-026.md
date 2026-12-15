@@ -62,3 +62,7 @@ Deployed with `cluster.deploy`: job `cert-pair` `on=["certificate.added", "certi
 - `infrastructure=True` on `on=["certificate.added", "certificate.removed"]`: the SDK refuses at construction, `ValidationError` at `on[0]`: "infrastructure responders require actionable events". Sent past the SDK through the transport, the daemon answers `400 invalid` at `resources[0].on[0]`: "not an actionable infrastructure event"; the job was not stored.
 
 First attempt: the same script failed at the end on a defect of the script (it read the log of a run still in progress: `NotFoundError no log kept ...`); everything before that matched the list above (`live-first-attempt/`, events 9, 10, 19, expiring id 24 after 69 s). The script now skips unfinished runs; the second run is the one quoted. The cluster, networks, volumes and key directory of both runs are removed (0 containers, networks, volumes of the prefix; `live-nca-bl-pycor026` gone).
+
+## Verdict
+
+PASS after one fix (PR #154). Three rules of the record are replaced by 1.2 and are listed in the ledger under "Readings settled later": a job's `timeout` cannot be `None`, a job refuses `port`, `health` and `metrics_port` instead of ignoring them, and a plain number is accepted as a timeout in seconds. The last one is not marked in `table.tsv`: the rows with `timeout=5`, `30` and `1.5` expect "accepted" because plans/1.2.0/cluster.md line 123 says "Accept positive duration strings, numeric seconds or `timedelta` in duration arguments". The text `"5"` is still refused, as the record says.
