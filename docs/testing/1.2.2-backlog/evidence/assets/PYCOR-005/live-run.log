@@ -1,0 +1,41 @@
+SDK deployed ['full', 'min'] (deployment d-1)
+nca deploy -f <bare json.dump(app.to_dict())>: exit 1: {"error":{"code":"invalid","message":"expected a JSON object with a resources array of {kind, spec} entries","path":null}}
+nca deploy -f full.json: exit 0: {
+  "action": "created",
+  "app_id": null,
+  "changes": [
+    {
+      "action": "create",
+      "diff": {
+        "connects_to": {
+          "after": [
+            "pycor5-target"
+          ],
+       
+nca deploy -f min.json: exit 0: {
+  "action": "created",
+  "app_id": null,
+  "changes": [
+    {
+      "action": "create",
+      "diff": {
+        "connects_to": {
+          "after": [],
+          "before": null
+        },
+        "i
+full: apps.get(SDK-deployed) == apps.get(CLI-deployed) apart from the id suffix: True; versions sdk 1 cli 2; 1120 bytes of JSON
+full: against the document sent: identical JSON sdk/cli (False, False); identical with the scale rules sorted (True, True); App.from_dict(read) == the app deployed (True, True)
+min: apps.get(SDK-deployed) == apps.get(CLI-deployed) apart from the id suffix: True; versions sdk 1 cli 3; 391 bytes of JSON
+min: against the document sent: identical JSON sdk/cli (True, True); identical with the scale rules sorted (True, True); App.from_dict(read) == the app deployed (True, True)
+nca deploy -f full-sdk.json (already deployed by the SDK): exit 0: {
+  "action": "unchanged",
+  "app_id": null,
+  "changes": [],
+  "id": "d-4",
+  "kind": "batch",
+  "resource_id": "app/pycor5-full-sdk",
+  "revision": 3
+}
+nca deploy -f hook.json (a webhook without secret): exit 1: {"error":{"code":"invalid","message":"resources[0].secret: required (request req_a4944f8015fa467ebc4a5a559585bd48)","path":"resources[0].secret"}}
+PASS: 0 failures

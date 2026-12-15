@@ -1,0 +1,437 @@
+{
+ "docker_logs": {
+  "bytes": 4172883,
+  "json_file_ufffd_escapes": "256",
+  "log_config_and_path": "{\"Type\":\"json-file\",\"Config\":{\"max-file\":\"2\",\"max-size\":\"10m\"}} /var/lib/docker/containers/8cec0dab3851053ac9fccd6281fc80237ba9a4ae82ff3e906a159af42d19eaa7/8cec0dab3851053ac9fccd6281fc80237ba9a4ae82ff3e906a159af42d19eaa7-json.log",
+  "sha256": "a8b6e596b7abab2cee2a9e79dbfe6e2b9fd0b5ecf3fa627110a383050fddf834"
+ },
+ "follow-cli-other_machine": {
+  "before_invalid_bytes_equal_written": true,
+  "before_invalid_bytes_sha256": "8fc46ec4311db44a8b29b514244a70d5b7c2d7e90efe5d95e0b13edac58316f7",
+  "empty_messages": 1,
+  "max_message_bytes": 65536,
+  "messages": 10051,
+  "messages_over_16KiB": 48,
+  "messages_over_64KiB": 0,
+  "no_lf_concatenation_equals_written_before_invalid_bytes": true,
+  "ping_after_data": true,
+  "raw_bytes_received": 4585070,
+  "reassembled_bytes": 4172883,
+  "reassembled_equals_written": false,
+  "reassembled_sha256": "a8b6e596b7abab2cee2a9e79dbfe6e2b9fd0b5ecf3fa627110a383050fddf834",
+  "s1_messages": 1,
+  "s1_one_message_byte_for_byte": true,
+  "s2_messages": 17,
+  "s2_sizes": {
+   "0": 1,
+   "65536": 16
+  },
+  "s3_messages_up_to_and_including_first_short_line": 33,
+  "s3_sizes": {
+   "100": 1,
+   "65536": 32
+  },
+  "s5_bytes_delivered": 768,
+  "s5_equals_utf8_replacement_of_written": true,
+  "s5_equals_written_bytes": false,
+  "s5_fffd_count": 256,
+  "s5_messages": 1,
+  "short_lines": 10000,
+  "short_lines_100_bytes": 10000,
+  "short_lines_exact_in_order": true,
+  "size_histogram": {
+   "0": 1,
+   "100": 10000,
+   "768": 1,
+   "16384": 1,
+   "65536": 48
+  },
+  "stdout_is_valid_utf8": true,
+  "transport_exit": 124,
+  "transport_status": []
+ },
+ "follow-http-other_machine": {
+  "before_invalid_bytes_equal_written": true,
+  "before_invalid_bytes_sha256": "8fc46ec4311db44a8b29b514244a70d5b7c2d7e90efe5d95e0b13edac58316f7",
+  "body_is_valid_utf8": true,
+  "empty_messages": 1,
+  "error_lines": 0,
+  "escaped_fffd": 0,
+  "keepalive_lines": 1,
+  "max_message_bytes": 65536,
+  "messages": 10051,
+  "messages_over_16KiB": 48,
+  "messages_over_64KiB": 0,
+  "no_lf_concatenation_equals_written_before_invalid_bytes": true,
+  "ping_after_data": true,
+  "raw_bytes_received": 5328918,
+  "raw_fffd_bytes": 256,
+  "reassembled_bytes": 4172883,
+  "reassembled_equals_written": false,
+  "reassembled_sha256": "a8b6e596b7abab2cee2a9e79dbfe6e2b9fd0b5ecf3fa627110a383050fddf834",
+  "s1_messages": 1,
+  "s1_one_message_byte_for_byte": true,
+  "s2_messages": 17,
+  "s2_sizes": {
+   "0": 1,
+   "65536": 16
+  },
+  "s3_messages_up_to_and_including_first_short_line": 33,
+  "s3_sizes": {
+   "100": 1,
+   "65536": 32
+  },
+  "s5_bytes_delivered": 768,
+  "s5_equals_utf8_replacement_of_written": true,
+  "s5_equals_written_bytes": false,
+  "s5_fffd_count": 256,
+  "s5_messages": 1,
+  "short_lines": 10000,
+  "short_lines_100_bytes": 10000,
+  "short_lines_exact_in_order": true,
+  "size_histogram": {
+   "0": 1,
+   "100": 10000,
+   "768": 1,
+   "16384": 1,
+   "65536": 48
+  },
+  "transport_exit": 0,
+  "transport_status": [
+   "HTTP 200 application/x-ndjson chunked",
+   "STATUS ping 5328918"
+  ]
+ },
+ "follow-sdk-other_machine": {
+  "before_invalid_bytes_equal_written": true,
+  "before_invalid_bytes_sha256": "8fc46ec4311db44a8b29b514244a70d5b7c2d7e90efe5d95e0b13edac58316f7",
+  "empty_messages": 1,
+  "max_message_bytes": 65536,
+  "messages": 10051,
+  "messages_over_16KiB": 48,
+  "messages_over_64KiB": 0,
+  "no_lf_concatenation_equals_written_before_invalid_bytes": true,
+  "ping_after_data": true,
+  "raw_bytes_received": 4414954,
+  "reassembled_bytes": 4172883,
+  "reassembled_equals_written": false,
+  "reassembled_sha256": "a8b6e596b7abab2cee2a9e79dbfe6e2b9fd0b5ecf3fa627110a383050fddf834",
+  "s1_messages": 1,
+  "s1_one_message_byte_for_byte": true,
+  "s2_messages": 17,
+  "s2_sizes": {
+   "0": 1,
+   "65536": 16
+  },
+  "s3_messages_up_to_and_including_first_short_line": 33,
+  "s3_sizes": {
+   "100": 1,
+   "65536": 32
+  },
+  "s5_bytes_delivered": 768,
+  "s5_equals_utf8_replacement_of_written": true,
+  "s5_equals_written_bytes": false,
+  "s5_fffd_count": 256,
+  "s5_messages": 1,
+  "short_lines": 10000,
+  "short_lines_100_bytes": 10000,
+  "short_lines_exact_in_order": true,
+  "size_histogram": {
+   "0": 1,
+   "100": 10000,
+   "768": 1,
+   "16384": 1,
+   "65536": 48
+  },
+  "transport_exit": 0,
+  "transport_status": [
+   "STATUS ping 10052"
+  ]
+ },
+ "nofollow-cli-other_machine": {
+  "before_invalid_bytes_equal_written": true,
+  "before_invalid_bytes_sha256": "8fc46ec4311db44a8b29b514244a70d5b7c2d7e90efe5d95e0b13edac58316f7",
+  "empty_messages": 1,
+  "max_message_bytes": 65536,
+  "messages": 10051,
+  "messages_over_16KiB": 48,
+  "messages_over_64KiB": 0,
+  "no_lf_concatenation_equals_written_before_invalid_bytes": true,
+  "ping_after_data": true,
+  "raw_bytes_received": 4585070,
+  "reassembled_bytes": 4172883,
+  "reassembled_equals_written": false,
+  "reassembled_sha256": "a8b6e596b7abab2cee2a9e79dbfe6e2b9fd0b5ecf3fa627110a383050fddf834",
+  "s1_messages": 1,
+  "s1_one_message_byte_for_byte": true,
+  "s2_messages": 17,
+  "s2_sizes": {
+   "0": 1,
+   "65536": 16
+  },
+  "s3_messages_up_to_and_including_first_short_line": 33,
+  "s3_sizes": {
+   "100": 1,
+   "65536": 32
+  },
+  "s5_bytes_delivered": 768,
+  "s5_equals_utf8_replacement_of_written": true,
+  "s5_equals_written_bytes": false,
+  "s5_fffd_count": 256,
+  "s5_messages": 1,
+  "short_lines": 10000,
+  "short_lines_100_bytes": 10000,
+  "short_lines_exact_in_order": true,
+  "size_histogram": {
+   "0": 1,
+   "100": 10000,
+   "768": 1,
+   "16384": 1,
+   "65536": 48
+  },
+  "stdout_is_valid_utf8": true,
+  "transport_exit": 0,
+  "transport_status": []
+ },
+ "nofollow-cli-pod_machine": {
+  "before_invalid_bytes_equal_written": true,
+  "before_invalid_bytes_sha256": "8fc46ec4311db44a8b29b514244a70d5b7c2d7e90efe5d95e0b13edac58316f7",
+  "empty_messages": 1,
+  "max_message_bytes": 65536,
+  "messages": 10051,
+  "messages_over_16KiB": 48,
+  "messages_over_64KiB": 0,
+  "no_lf_concatenation_equals_written_before_invalid_bytes": true,
+  "ping_after_data": true,
+  "raw_bytes_received": 4585070,
+  "reassembled_bytes": 4172883,
+  "reassembled_equals_written": false,
+  "reassembled_sha256": "a8b6e596b7abab2cee2a9e79dbfe6e2b9fd0b5ecf3fa627110a383050fddf834",
+  "s1_messages": 1,
+  "s1_one_message_byte_for_byte": true,
+  "s2_messages": 17,
+  "s2_sizes": {
+   "0": 1,
+   "65536": 16
+  },
+  "s3_messages_up_to_and_including_first_short_line": 33,
+  "s3_sizes": {
+   "100": 1,
+   "65536": 32
+  },
+  "s5_bytes_delivered": 768,
+  "s5_equals_utf8_replacement_of_written": true,
+  "s5_equals_written_bytes": false,
+  "s5_fffd_count": 256,
+  "s5_messages": 1,
+  "short_lines": 10000,
+  "short_lines_100_bytes": 10000,
+  "short_lines_exact_in_order": true,
+  "size_histogram": {
+   "0": 1,
+   "100": 10000,
+   "768": 1,
+   "16384": 1,
+   "65536": 48
+  },
+  "stdout_is_valid_utf8": true,
+  "transport_exit": 0,
+  "transport_status": []
+ },
+ "nofollow-http-other_machine": {
+  "before_invalid_bytes_equal_written": true,
+  "before_invalid_bytes_sha256": "8fc46ec4311db44a8b29b514244a70d5b7c2d7e90efe5d95e0b13edac58316f7",
+  "body_is_valid_utf8": true,
+  "empty_messages": 1,
+  "error_lines": 0,
+  "escaped_fffd": 0,
+  "keepalive_lines": 1,
+  "max_message_bytes": 65536,
+  "messages": 10051,
+  "messages_over_16KiB": 48,
+  "messages_over_64KiB": 0,
+  "no_lf_concatenation_equals_written_before_invalid_bytes": true,
+  "ping_after_data": true,
+  "raw_bytes_received": 5328918,
+  "raw_fffd_bytes": 256,
+  "reassembled_bytes": 4172883,
+  "reassembled_equals_written": false,
+  "reassembled_sha256": "a8b6e596b7abab2cee2a9e79dbfe6e2b9fd0b5ecf3fa627110a383050fddf834",
+  "s1_messages": 1,
+  "s1_one_message_byte_for_byte": true,
+  "s2_messages": 17,
+  "s2_sizes": {
+   "0": 1,
+   "65536": 16
+  },
+  "s3_messages_up_to_and_including_first_short_line": 33,
+  "s3_sizes": {
+   "100": 1,
+   "65536": 32
+  },
+  "s5_bytes_delivered": 768,
+  "s5_equals_utf8_replacement_of_written": true,
+  "s5_equals_written_bytes": false,
+  "s5_fffd_count": 256,
+  "s5_messages": 1,
+  "short_lines": 10000,
+  "short_lines_100_bytes": 10000,
+  "short_lines_exact_in_order": true,
+  "size_histogram": {
+   "0": 1,
+   "100": 10000,
+   "768": 1,
+   "16384": 1,
+   "65536": 48
+  },
+  "transport_exit": 0,
+  "transport_status": [
+   "HTTP 200 application/x-ndjson chunked",
+   "STATUS ping 5328918"
+  ]
+ },
+ "nofollow-http-pod_machine": {
+  "before_invalid_bytes_equal_written": true,
+  "before_invalid_bytes_sha256": "8fc46ec4311db44a8b29b514244a70d5b7c2d7e90efe5d95e0b13edac58316f7",
+  "body_is_valid_utf8": true,
+  "empty_messages": 1,
+  "error_lines": 0,
+  "escaped_fffd": 0,
+  "keepalive_lines": 1,
+  "max_message_bytes": 65536,
+  "messages": 10051,
+  "messages_over_16KiB": 48,
+  "messages_over_64KiB": 0,
+  "no_lf_concatenation_equals_written_before_invalid_bytes": true,
+  "ping_after_data": true,
+  "raw_bytes_received": 5328918,
+  "raw_fffd_bytes": 256,
+  "reassembled_bytes": 4172883,
+  "reassembled_equals_written": false,
+  "reassembled_sha256": "a8b6e596b7abab2cee2a9e79dbfe6e2b9fd0b5ecf3fa627110a383050fddf834",
+  "s1_messages": 1,
+  "s1_one_message_byte_for_byte": true,
+  "s2_messages": 17,
+  "s2_sizes": {
+   "0": 1,
+   "65536": 16
+  },
+  "s3_messages_up_to_and_including_first_short_line": 33,
+  "s3_sizes": {
+   "100": 1,
+   "65536": 32
+  },
+  "s5_bytes_delivered": 768,
+  "s5_equals_utf8_replacement_of_written": true,
+  "s5_equals_written_bytes": false,
+  "s5_fffd_count": 256,
+  "s5_messages": 1,
+  "short_lines": 10000,
+  "short_lines_100_bytes": 10000,
+  "short_lines_exact_in_order": true,
+  "size_histogram": {
+   "0": 1,
+   "100": 10000,
+   "768": 1,
+   "16384": 1,
+   "65536": 48
+  },
+  "transport_exit": 0,
+  "transport_status": [
+   "HTTP 200 application/x-ndjson chunked",
+   "STATUS ping 5328918"
+  ]
+ },
+ "nofollow-sdk-other_machine": {
+  "before_invalid_bytes_equal_written": true,
+  "before_invalid_bytes_sha256": "8fc46ec4311db44a8b29b514244a70d5b7c2d7e90efe5d95e0b13edac58316f7",
+  "empty_messages": 1,
+  "max_message_bytes": 65536,
+  "messages": 10051,
+  "messages_over_16KiB": 48,
+  "messages_over_64KiB": 0,
+  "no_lf_concatenation_equals_written_before_invalid_bytes": true,
+  "ping_after_data": true,
+  "raw_bytes_received": 4414954,
+  "reassembled_bytes": 4172883,
+  "reassembled_equals_written": false,
+  "reassembled_sha256": "a8b6e596b7abab2cee2a9e79dbfe6e2b9fd0b5ecf3fa627110a383050fddf834",
+  "s1_messages": 1,
+  "s1_one_message_byte_for_byte": true,
+  "s2_messages": 17,
+  "s2_sizes": {
+   "0": 1,
+   "65536": 16
+  },
+  "s3_messages_up_to_and_including_first_short_line": 33,
+  "s3_sizes": {
+   "100": 1,
+   "65536": 32
+  },
+  "s5_bytes_delivered": 768,
+  "s5_equals_utf8_replacement_of_written": true,
+  "s5_equals_written_bytes": false,
+  "s5_fffd_count": 256,
+  "s5_messages": 1,
+  "short_lines": 10000,
+  "short_lines_100_bytes": 10000,
+  "short_lines_exact_in_order": true,
+  "size_histogram": {
+   "0": 1,
+   "100": 10000,
+   "768": 1,
+   "16384": 1,
+   "65536": 48
+  },
+  "transport_exit": 0,
+  "transport_status": [
+   "STATUS ping 10052"
+  ]
+ },
+ "nofollow-sdk-pod_machine": {
+  "before_invalid_bytes_equal_written": true,
+  "before_invalid_bytes_sha256": "8fc46ec4311db44a8b29b514244a70d5b7c2d7e90efe5d95e0b13edac58316f7",
+  "empty_messages": 1,
+  "max_message_bytes": 65536,
+  "messages": 10051,
+  "messages_over_16KiB": 48,
+  "messages_over_64KiB": 0,
+  "no_lf_concatenation_equals_written_before_invalid_bytes": true,
+  "ping_after_data": true,
+  "raw_bytes_received": 4414954,
+  "reassembled_bytes": 4172883,
+  "reassembled_equals_written": false,
+  "reassembled_sha256": "a8b6e596b7abab2cee2a9e79dbfe6e2b9fd0b5ecf3fa627110a383050fddf834",
+  "s1_messages": 1,
+  "s1_one_message_byte_for_byte": true,
+  "s2_messages": 17,
+  "s2_sizes": {
+   "0": 1,
+   "65536": 16
+  },
+  "s3_messages_up_to_and_including_first_short_line": 33,
+  "s3_sizes": {
+   "100": 1,
+   "65536": 32
+  },
+  "s5_bytes_delivered": 768,
+  "s5_equals_utf8_replacement_of_written": true,
+  "s5_equals_written_bytes": false,
+  "s5_fffd_count": 256,
+  "s5_messages": 1,
+  "short_lines": 10000,
+  "short_lines_100_bytes": 10000,
+  "short_lines_exact_in_order": true,
+  "size_histogram": {
+   "0": 1,
+   "100": 10000,
+   "768": 1,
+   "16384": 1,
+   "65536": 48
+  },
+  "transport_exit": 0,
+  "transport_status": [
+   "STATUS ping 10052"
+  ]
+ }
+}

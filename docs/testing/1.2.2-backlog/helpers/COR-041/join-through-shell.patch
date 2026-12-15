@@ -1,0 +1,13 @@
+diff --git a/daemon/src/docker.rs b/daemon/src/docker.rs
+index 9ac26ec7..130c6931 100644
+--- a/daemon/src/docker.rs
++++ b/daemon/src/docker.rs
+@@ -1300,7 +1300,7 @@ impl ContainerRuntime for Docker {
+             }
+         }
+         if !spec.command.is_empty() {
+-            body["Entrypoint"] = json!(spec.command);
++            body["Entrypoint"] = json!(["sh", "-c", spec.command.join(" ")]);
+             body["Cmd"] = json!(spec.args);
+         } else if !spec.args.is_empty() {
+             body["Cmd"] = json!(spec.args);

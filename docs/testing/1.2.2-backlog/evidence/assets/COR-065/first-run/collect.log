@@ -1,0 +1,12 @@
+[    4.2s] deployed ca x3, cb x3, job cj declared {}
+[    6.4s] job running {"run": "r-faada1815d1d9c52"}
+[   22.7s] dump {"step": "deploy", "quiet": true, "attempt": 1, "containers_with_nca_alloc": 7}
+[   24.7s] scaled ca to 5 {}
+[   41.1s] dump {"step": "scale", "quiet": true, "attempt": 1, "containers_with_nca_alloc": 9}
+[   41.6s] rolled cb to the v2 image {}
+[   59.3s] dump {"step": "roll", "quiet": true, "attempt": 1, "containers_with_nca_alloc": 9}
+[   59.3s] waiting for the pod to be older than 2 minutes {"age": 59.2}
+[  131.4s] live flag set to 500 {"pod": "ca:0:68", "machine": "m1", "container": "9ddaf27cc7d4", "age": 130}
+[  177.0s] restart {"seen": true, "after_s": 44.7, "same_container": true}
+[  195.9s] dump {"step": "liveness", "quiet": true, "attempt": 1, "containers_with_nca_alloc": 9}
+[  195.9s] job cancelled {}

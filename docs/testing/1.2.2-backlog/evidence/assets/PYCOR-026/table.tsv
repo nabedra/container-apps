@@ -1,0 +1,986 @@
+row	rule	class	kind	mark	expected	arguments	ctor	from_dict	deploy call	requests logged	result	note
+1	image	App	rule		valid	image='nginx'	accepted	accepted	accepted	2	ok	
+2	image	Job	rule		valid	image='nginx'	accepted	accepted	accepted	1	ok	
+3	image	App	rule		valid	image='nginx:1.27'	accepted	accepted	accepted	1	ok	
+4	image	Job	rule		valid	image='nginx:1.27'	accepted	accepted	accepted	1	ok	
+5	image	App	rule		valid	image='acme/api'	accepted	accepted	accepted	1	ok	
+6	image	Job	rule		valid	image='acme/api'	accepted	accepted	accepted	1	ok	
+7	image	App	rule		valid	image='acme/api:v2'	accepted	accepted	accepted	1	ok	
+8	image	Job	rule		valid	image='acme/api:v2'	accepted	accepted	accepted	1	ok	
+9	image	App	rule		valid	image='reg.io:5000/a/b:v1'	accepted	accepted	accepted	1	ok	
+10	image	Job	rule		valid	image='reg.io:5000/a/b:v1'	accepted	accepted	accepted	1	ok	
+11	image	App	rule		valid	image='localhost:5000/app:dev'	accepted	accepted	accepted	1	ok	
+12	image	Job	rule		valid	image='localhost:5000/app:dev'	accepted	accepted	accepted	1	ok	
+13	image	App	rule		valid	image='localhost/app'	accepted	accepted	accepted	1	ok	
+14	image	Job	rule		valid	image='localhost/app'	accepted	accepted	accepted	1	ok	
+15	image	App	rule		valid	image='ghcr.io/acme/web:3'	accepted	accepted	accepted	1	ok	
+16	image	Job	rule		valid	image='ghcr.io/acme/web:3'	accepted	accepted	accepted	1	ok	
+17	image	App	rule		valid	image='registry.example.com:5000/acme/web'	accepted	accepted	accepted	1	ok	
+18	image	Job	rule		valid	image='registry.example.com:5000/acme/web'	accepted	accepted	accepted	1	ok	
+19	image	App	rule		valid	image='Registry.Example.COM/acme/web:3'	accepted	accepted	accepted	1	ok	
+20	image	Job	rule		valid	image='Registry.Example.COM/acme/web:3'	accepted	accepted	accepted	1	ok	
+21	image	App	rule		valid	image='nginx:V1'	accepted	accepted	accepted	1	ok	
+22	image	Job	rule		valid	image='nginx:V1'	accepted	accepted	accepted	1	ok	
+23	image	App	rule		valid	image='nginx@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'	accepted	accepted	accepted	1	ok	
+24	image	Job	rule		valid	image='nginx@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'	accepted	accepted	accepted	1	ok	
+25	image	App	rule		valid	image='ghcr.io/acme/web:3@sha256:0123456789abcdef0123456789abcdef0123456789abcdef012...(92 chars)	accepted	accepted	accepted	1	ok	
+26	image	Job	rule		valid	image='ghcr.io/acme/web:3@sha256:0123456789abcdef0123456789abcdef0123456789abcdef012...(92 chars)	accepted	accepted	accepted	1	ok	
+27	image	App	rule		valid	image='reg:5000/a/b:v1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'	accepted	accepted	accepted	1	ok	
+28	image	Job	rule		valid	image='reg:5000/a/b:v1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'	accepted	accepted	accepted	1	ok	
+29	image	App	rule		valid	image='10.0.0.5:5000/team/app:v2'	accepted	accepted	accepted	1	ok	
+30	image	Job	rule		valid	image='10.0.0.5:5000/team/app:v2'	accepted	accepted	accepted	1	ok	
+31	image	App	rule		valid	image='a'	accepted	accepted	accepted	1	ok	
+32	image	Job	rule		valid	image='a'	accepted	accepted	accepted	1	ok	
+33	image	App	rule		valid	image='a/b/c/d/e:1'	accepted	accepted	accepted	1	ok	
+34	image	Job	rule		valid	image='a/b/c/d/e:1'	accepted	accepted	accepted	1	ok	
+35	image	App	rule		valid	image='my_repo/a.b-c__d:t'	accepted	accepted	accepted	1	ok	
+36	image	Job	rule		valid	image='my_repo/a.b-c__d:t'	accepted	accepted	accepted	1	ok	
+37	image	App	rule		invalid at image	image='Nginx'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+38	image	Job	rule		invalid at image	image='Nginx'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+39	image	App	rule		invalid at image	image='acme/Api'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+40	image	Job	rule		invalid at image	image='acme/Api'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+41	image	App	rule		invalid at image	image='ghcr.io/Acme/web:3'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+42	image	Job	rule		invalid at image	image='ghcr.io/Acme/web:3'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+43	image	App	rule		invalid at image	image='ACME/api'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+44	image	Job	rule		invalid at image	image='ACME/api'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+45	image	App	rule		invalid at image	image='nginx@sha256:abc'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+46	image	Job	rule		invalid at image	image='nginx@sha256:abc'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+47	image	App	rule		invalid at image	image='nginx@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+48	image	Job	rule		invalid at image	image='nginx@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+49	image	App	rule		invalid at image	image='nginx@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+50	image	Job	rule		invalid at image	image='nginx@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+51	image	App	rule		invalid at image	image='nginx@sha256:0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+52	image	Job	rule		invalid at image	image='nginx@sha256:0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+53	image	App	rule		invalid at image	image='ngi nx'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+54	image	Job	rule		invalid at image	image='ngi nx'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+55	image	App	rule		invalid at image	image=' nginx'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+56	image	Job	rule		invalid at image	image=' nginx'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+57	image	App	rule		invalid at image	image='nginx '	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+58	image	Job	rule		invalid at image	image='nginx '	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+59	image	App	rule		invalid at image	image='nginx\n'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+60	image	Job	rule		invalid at image	image='nginx\n'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+61	image	App	rule		invalid at image	image='ng\tinx'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+62	image	Job	rule		invalid at image	image='ng\tinx'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+63	image	App	rule		invalid at image	image=''	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+64	image	Job	rule		invalid at image	image=''	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+65	image	App	rule		invalid at image	image='nginx:'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+66	image	Job	rule		invalid at image	image='nginx:'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+67	image	App	rule		invalid at image	image=':1'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+68	image	Job	rule		invalid at image	image=':1'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+69	image	App	rule		invalid at image	image='/nginx'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+70	image	Job	rule		invalid at image	image='/nginx'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+71	image	App	rule		invalid at image	image='nginx/'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+72	image	Job	rule		invalid at image	image='nginx/'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+73	image	App	rule		invalid at image	image='a//b'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+74	image	Job	rule		invalid at image	image='a//b'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+75	image	App	rule		invalid at image	image='-nginx'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+76	image	Job	rule		invalid at image	image='-nginx'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+77	image	App	rule		invalid at image	image='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...(515 chars)	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+78	image	Job	rule		invalid at image	image='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...(515 chars)	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+79	image	App	rule		invalid at image	image='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(515 chars)	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+80	image	Job	rule		invalid at image	image='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(515 chars)	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+81	image	App	rule		invalid at image	image='nginx:ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt...(137 chars)	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+82	image	Job	rule		invalid at image	image='nginx:ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt...(137 chars)	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+83	image	App	rule		invalid at image	image=1	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+84	image	Job	rule		invalid at image	image=1	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+85	image	App	rule		invalid at image	image=None	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+86	image	Job	rule		invalid at image	image=None	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+87	image	App	rule		invalid at image	image=b'nginx'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+88	image	Job	rule		invalid at image	image=b'nginx'	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+89	image	App	rule		invalid at image	image=['nginx']	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+90	image	Job	rule		invalid at image	image=['nginx']	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	
+91	image	App	rule		invalid at image	image=<removed>	TypeError	ValidationError@image	TypeError	0	ok	image missing
+92	image	Job	rule		invalid at image	image=<removed>	TypeError	ValidationError@image	TypeError	0	ok	image missing
+93	image	App	rule	1.2:7	valid	image=PrivateImage('acme/api:2', credentials=Login(username='u', password=Secret('pw')))	accepted	accepted	accepted	1	ok	
+94	image	Job	rule	1.2:7	valid	image=PrivateImage('acme/api:2', credentials=Login(username='u', password=Secret('pw')))	accepted	accepted	accepted	1	ok	
+95	image	App	info		invalid at image	image='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...(514 chars)	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	512 characters of one component: refused (a repository name longer than 255 is refused); the longest grammar-valid reference is 455 characters, so the 512-character boundary cannot be reached from the valid side
+96	image	Job	info		invalid at image	image='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...(514 chars)	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	512 characters of one component: refused (a repository name longer than 255 is refused); the longest grammar-valid reference is 455 characters, so the 512-character boundary cannot be reached from the valid side
+97	image	App	info		valid	image='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(257 chars)	accepted	accepted	accepted	1	ok	255-character name
+98	image	Job	info		valid	image='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(257 chars)	accepted	accepted	accepted	1	ok	255-character name
+99	image	App	info		invalid at image	image='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(258 chars)	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	256-character name
+100	image	Job	info		invalid at image	image='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(258 chars)	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	256-character name
+101	image	App	info		invalid at image	image='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(302 chars)	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	300-character repository (within 512): the record does not name a shorter limit
+102	image	Job	info		invalid at image	image='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(302 chars)	ValidationError@image	ValidationError@image	ValidationError@image	0	ok	300-character repository (within 512): the record does not name a shorter limit
+103	image	App	info		valid	image='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(458 chars)	accepted	accepted	accepted	1	ok	455-character reference
+104	image	Job	info		valid	image='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(458 chars)	accepted	accepted	accepted	1	ok	455-character reference
+105	port	App	rule		valid	port=1	accepted	accepted	accepted	1	ok	
+106	port	App	rule		valid	port=80	accepted	accepted	accepted	1	ok	
+107	port	App	rule		valid	port=8080	accepted	accepted	accepted	1	ok	
+108	port	App	rule		valid	port=65535	accepted	accepted	accepted	1	ok	
+109	port	App	rule		invalid at port	port=0	ValidationError@port	ValidationError@port	ValidationError@port	0	ok	
+110	port	App	rule		invalid at port	port=65536	ValidationError@port	ValidationError@port	ValidationError@port	0	ok	
+111	port	App	rule		invalid at port	port=-1	ValidationError@port	ValidationError@port	ValidationError@port	0	ok	
+112	port	App	rule		invalid at port	port=70000	ValidationError@port	ValidationError@port	ValidationError@port	0	ok	
+113	port	App	rule		invalid at port	port=1.5	ValidationError@port	ValidationError@port	ValidationError@port	0	ok	
+114	port	App	rule		invalid at port	port='80'	ValidationError@port	ValidationError@port	ValidationError@port	0	ok	
+115	port	App	rule		invalid at port	port=True	ValidationError@port	ValidationError@port	ValidationError@port	0	ok	
+116	port	App	rule		invalid at port	port=False	ValidationError@port	ValidationError@port	ValidationError@port	0	ok	
+117	port	App	rule		invalid at port	port=4294967296	ValidationError@port	ValidationError@port	ValidationError@port	0	ok	
+118	port	App	rule		invalid at port	port=nan	ValidationError@port	ValidationError@port	ValidationError@port	0	ok	
+119	port	App	rule	1.2:2	valid	(defaults)	accepted	accepted	accepted	1	ok	default port
+120	port	App	rule	1.2:1	valid	port=None	accepted	accepted	accepted	1	ok	
+121	port	App	rule	1.2:1	invalid at health	port=None, health='/h'	ValidationError@health	ValidationError@health	ValidationError@health	0	ok	
+122	port	App	info	1.2:1	invalid at routes	port=None, routes=['web.example.com']	ValidationError@routes	ValidationError@routes	ValidationError@routes	0	ok	not a rule of the record; v3.md: a null port excludes health and routes
+123	port	App	info		valid	port=None, metrics_port=9100	accepted	accepted	accepted	1	ok	no document states this combination
+124	metrics_port	App	rule		valid	metrics_port=None	accepted	accepted	accepted	1	ok	
+125	metrics_port	App	rule		valid	metrics_port=1	accepted	accepted	accepted	1	ok	
+126	metrics_port	App	rule		valid	metrics_port=9100	accepted	accepted	accepted	1	ok	
+127	metrics_port	App	rule		valid	metrics_port=65535	accepted	accepted	accepted	1	ok	
+128	metrics_port	App	rule		valid	port=9000, metrics_port=9100	accepted	accepted	accepted	1	ok	
+129	metrics_port	App	rule		valid	port=65535, metrics_port=65534	accepted	accepted	accepted	1	ok	
+130	metrics_port	App	rule		invalid at metrics_port	metrics_port=0	ValidationError@metrics_port	ValidationError@metrics_port	ValidationError@metrics_port	0	ok	
+131	metrics_port	App	rule		invalid at metrics_port	metrics_port=65536	ValidationError@metrics_port	ValidationError@metrics_port	ValidationError@metrics_port	0	ok	
+132	metrics_port	App	rule		invalid at metrics_port	metrics_port=-5	ValidationError@metrics_port	ValidationError@metrics_port	ValidationError@metrics_port	0	ok	
+133	metrics_port	App	rule		invalid at metrics_port	metrics_port=8080	ValidationError@metrics_port	ValidationError@metrics_port	ValidationError@metrics_port	0	ok	
+134	metrics_port	App	rule		invalid at metrics_port	port=9000, metrics_port=9000	ValidationError@metrics_port	ValidationError@metrics_port	ValidationError@metrics_port	0	ok	
+135	metrics_port	App	rule		invalid at metrics_port	port=1, metrics_port=1	ValidationError@metrics_port	ValidationError@metrics_port	ValidationError@metrics_port	0	ok	
+136	metrics_port	App	rule		invalid at metrics_port	metrics_port=True	ValidationError@metrics_port	ValidationError@metrics_port	ValidationError@metrics_port	0	ok	
+137	metrics_port	App	rule		invalid at metrics_port	metrics_port='9100'	ValidationError@metrics_port	ValidationError@metrics_port	ValidationError@metrics_port	0	ok	
+138	metrics_port	App	rule		invalid at metrics_port	metrics_port=9100.5	ValidationError@metrics_port	ValidationError@metrics_port	ValidationError@metrics_port	0	ok	
+139	reserved_cpu	App	rule		valid	reserved_cpu=0.001	accepted	accepted	accepted	1	ok	
+140	reserved_cpu	Job	rule		valid	reserved_cpu=0.001	accepted	accepted	accepted	1	ok	
+141	reserved_cpu	App	rule		valid	reserved_cpu=0.002	accepted	accepted	accepted	1	ok	
+142	reserved_cpu	Job	rule		valid	reserved_cpu=0.002	accepted	accepted	accepted	1	ok	
+143	reserved_cpu	App	rule		valid	reserved_cpu=0.25	accepted	accepted	accepted	1	ok	
+144	reserved_cpu	Job	rule		valid	reserved_cpu=0.25	accepted	accepted	accepted	1	ok	
+145	reserved_cpu	App	rule		valid	reserved_cpu=0.5	accepted	accepted	accepted	1	ok	
+146	reserved_cpu	Job	rule		valid	reserved_cpu=0.5	accepted	accepted	accepted	1	ok	
+147	reserved_cpu	App	rule		valid	reserved_cpu=1	accepted	accepted	accepted	1	ok	
+148	reserved_cpu	Job	rule		valid	reserved_cpu=1	accepted	accepted	accepted	1	ok	
+149	reserved_cpu	App	rule		valid	reserved_cpu=1.5	accepted	accepted	accepted	1	ok	
+150	reserved_cpu	Job	rule		valid	reserved_cpu=1.5	accepted	accepted	accepted	1	ok	
+151	reserved_cpu	App	rule		valid	reserved_cpu=2	accepted	accepted	accepted	1	ok	
+152	reserved_cpu	Job	rule		valid	reserved_cpu=2	accepted	accepted	accepted	1	ok	
+153	reserved_cpu	App	rule		valid	reserved_cpu=16	accepted	accepted	accepted	1	ok	
+154	reserved_cpu	Job	rule		valid	reserved_cpu=16	accepted	accepted	accepted	1	ok	
+155	reserved_cpu	App	rule		valid	reserved_cpu=0.999	accepted	accepted	accepted	1	ok	
+156	reserved_cpu	Job	rule		valid	reserved_cpu=0.999	accepted	accepted	accepted	1	ok	
+157	reserved_cpu	App	rule		valid	reserved_cpu=1.234	accepted	accepted	accepted	1	ok	
+158	reserved_cpu	Job	rule		valid	reserved_cpu=1.234	accepted	accepted	accepted	1	ok	
+159	reserved_cpu	App	rule		valid	reserved_cpu=128	accepted	accepted	accepted	1	ok	
+160	reserved_cpu	Job	rule		valid	reserved_cpu=128	accepted	accepted	accepted	1	ok	
+161	reserved_cpu	App	rule		invalid at reserved_cpu	reserved_cpu=0	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+162	reserved_cpu	Job	rule		invalid at reserved_cpu	reserved_cpu=0	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+163	reserved_cpu	App	rule		invalid at reserved_cpu	reserved_cpu=0.0	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+164	reserved_cpu	Job	rule		invalid at reserved_cpu	reserved_cpu=0.0	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+165	reserved_cpu	App	rule		invalid at reserved_cpu	reserved_cpu=0.0005	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+166	reserved_cpu	Job	rule		invalid at reserved_cpu	reserved_cpu=0.0005	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+167	reserved_cpu	App	rule		invalid at reserved_cpu	reserved_cpu=0.0015	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+168	reserved_cpu	Job	rule		invalid at reserved_cpu	reserved_cpu=0.0015	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+169	reserved_cpu	App	rule		invalid at reserved_cpu	reserved_cpu=0.0001	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+170	reserved_cpu	Job	rule		invalid at reserved_cpu	reserved_cpu=0.0001	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+171	reserved_cpu	App	rule		invalid at reserved_cpu	reserved_cpu=-1	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+172	reserved_cpu	Job	rule		invalid at reserved_cpu	reserved_cpu=-1	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+173	reserved_cpu	App	rule		invalid at reserved_cpu	reserved_cpu=-0.001	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+174	reserved_cpu	Job	rule		invalid at reserved_cpu	reserved_cpu=-0.001	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+175	reserved_cpu	App	rule		invalid at reserved_cpu	reserved_cpu=1.0005	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+176	reserved_cpu	Job	rule		invalid at reserved_cpu	reserved_cpu=1.0005	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+177	reserved_cpu	App	rule		invalid at reserved_cpu	reserved_cpu=0.25001	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+178	reserved_cpu	Job	rule		invalid at reserved_cpu	reserved_cpu=0.25001	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+179	reserved_cpu	App	rule		invalid at reserved_cpu	reserved_cpu=nan	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+180	reserved_cpu	Job	rule		invalid at reserved_cpu	reserved_cpu=nan	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+181	reserved_cpu	App	rule		invalid at reserved_cpu	reserved_cpu=inf	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+182	reserved_cpu	Job	rule		invalid at reserved_cpu	reserved_cpu=inf	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+183	reserved_cpu	App	rule		invalid at reserved_cpu	reserved_cpu=-inf	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+184	reserved_cpu	Job	rule		invalid at reserved_cpu	reserved_cpu=-inf	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+185	reserved_cpu	App	rule		invalid at reserved_cpu	reserved_cpu=True	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+186	reserved_cpu	Job	rule		invalid at reserved_cpu	reserved_cpu=True	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+187	reserved_cpu	App	rule		invalid at reserved_cpu	reserved_cpu=False	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+188	reserved_cpu	Job	rule		invalid at reserved_cpu	reserved_cpu=False	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+189	reserved_cpu	App	rule		invalid at reserved_cpu	reserved_cpu='1'	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+190	reserved_cpu	Job	rule		invalid at reserved_cpu	reserved_cpu='1'	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+191	reserved_cpu	App	rule		invalid at reserved_cpu	reserved_cpu=None	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+192	reserved_cpu	Job	rule		invalid at reserved_cpu	reserved_cpu=None	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+193	reserved_cpu	App	rule		invalid at reserved_cpu	reserved_cpu=[1]	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+194	reserved_cpu	Job	rule		invalid at reserved_cpu	reserved_cpu=[1]	ValidationError@reserved_cpu	ValidationError@reserved_cpu	ValidationError@reserved_cpu	0	ok	
+195	max_cpu	App	rule		valid	max_cpu=None	accepted	accepted	accepted	1	ok	
+196	max_cpu	Job	rule		valid	max_cpu=None	accepted	accepted	accepted	1	ok	
+197	max_cpu	App	rule		valid	reserved_cpu=0.25, max_cpu=0.25	accepted	accepted	accepted	1	ok	
+198	max_cpu	Job	rule		valid	reserved_cpu=0.25, max_cpu=0.25	accepted	accepted	accepted	1	ok	
+199	max_cpu	App	rule		valid	reserved_cpu=0.25, max_cpu=0.251	accepted	accepted	accepted	1	ok	
+200	max_cpu	Job	rule		valid	reserved_cpu=0.25, max_cpu=0.251	accepted	accepted	accepted	1	ok	
+201	max_cpu	App	rule		valid	reserved_cpu=0.001, max_cpu=0.001	accepted	accepted	accepted	1	ok	
+202	max_cpu	Job	rule		valid	reserved_cpu=0.001, max_cpu=0.001	accepted	accepted	accepted	1	ok	
+203	max_cpu	App	rule		valid	reserved_cpu=1, max_cpu=4	accepted	accepted	accepted	1	ok	
+204	max_cpu	Job	rule		valid	reserved_cpu=1, max_cpu=4	accepted	accepted	accepted	1	ok	
+205	max_cpu	App	rule		valid	reserved_cpu=0.5, max_cpu=0.5	accepted	accepted	accepted	1	ok	
+206	max_cpu	Job	rule		valid	reserved_cpu=0.5, max_cpu=0.5	accepted	accepted	accepted	1	ok	
+207	max_cpu	App	rule		invalid at max_cpu	reserved_cpu=0.25, max_cpu=0.249	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+208	max_cpu	Job	rule		invalid at max_cpu	reserved_cpu=0.25, max_cpu=0.249	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+209	max_cpu	App	rule		invalid at max_cpu	reserved_cpu=0.25, max_cpu=0.1	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+210	max_cpu	Job	rule		invalid at max_cpu	reserved_cpu=0.25, max_cpu=0.1	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+211	max_cpu	App	rule		invalid at max_cpu	reserved_cpu=1, max_cpu=0.999	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+212	max_cpu	Job	rule		invalid at max_cpu	reserved_cpu=1, max_cpu=0.999	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+213	max_cpu	App	rule		invalid at max_cpu	reserved_cpu=0.001, max_cpu=0.0005	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+214	max_cpu	Job	rule		invalid at max_cpu	reserved_cpu=0.001, max_cpu=0.0005	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+215	max_cpu	App	rule		invalid at max_cpu	reserved_cpu=0.25, max_cpu=0.2505	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+216	max_cpu	Job	rule		invalid at max_cpu	reserved_cpu=0.25, max_cpu=0.2505	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+217	max_cpu	App	rule		invalid at max_cpu	reserved_cpu=0.25, max_cpu=0.5005	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+218	max_cpu	Job	rule		invalid at max_cpu	reserved_cpu=0.25, max_cpu=0.5005	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+219	max_cpu	App	rule		invalid at max_cpu	max_cpu=0	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+220	max_cpu	Job	rule		invalid at max_cpu	max_cpu=0	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+221	max_cpu	App	rule		invalid at max_cpu	max_cpu=-1	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+222	max_cpu	Job	rule		invalid at max_cpu	max_cpu=-1	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+223	max_cpu	App	rule		invalid at max_cpu	max_cpu=nan	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+224	max_cpu	Job	rule		invalid at max_cpu	max_cpu=nan	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+225	max_cpu	App	rule		invalid at max_cpu	max_cpu=inf	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+226	max_cpu	Job	rule		invalid at max_cpu	max_cpu=inf	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+227	max_cpu	App	rule		invalid at max_cpu	max_cpu=True	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+228	max_cpu	Job	rule		invalid at max_cpu	max_cpu=True	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+229	max_cpu	App	rule		invalid at max_cpu	max_cpu='1'	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+230	max_cpu	Job	rule		invalid at max_cpu	max_cpu='1'	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+231	max_cpu	App	rule		invalid at max_cpu	reserved_cpu=0.001, max_cpu=0.0015	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+232	max_cpu	Job	rule		invalid at max_cpu	reserved_cpu=0.001, max_cpu=0.0015	ValidationError@max_cpu	ValidationError@max_cpu	ValidationError@max_cpu	0	ok	
+233	reserved_memory	App	rule		valid	reserved_memory='6Mi'	accepted	accepted	accepted	1	ok	
+234	reserved_memory	Job	rule		valid	reserved_memory='6Mi'	accepted	accepted	accepted	1	ok	
+235	reserved_memory	App	rule		valid	reserved_memory='7Mi'	accepted	accepted	accepted	1	ok	
+236	reserved_memory	Job	rule		valid	reserved_memory='7Mi'	accepted	accepted	accepted	1	ok	
+237	reserved_memory	App	rule		valid	reserved_memory='256Mi'	accepted	accepted	accepted	1	ok	
+238	reserved_memory	Job	rule		valid	reserved_memory='256Mi'	accepted	accepted	accepted	1	ok	
+239	reserved_memory	App	rule		valid	reserved_memory='512Mi'	accepted	accepted	accepted	1	ok	
+240	reserved_memory	Job	rule		valid	reserved_memory='512Mi'	accepted	accepted	accepted	1	ok	
+241	reserved_memory	App	rule		valid	reserved_memory='1Gi'	accepted	accepted	accepted	1	ok	
+242	reserved_memory	Job	rule		valid	reserved_memory='1Gi'	accepted	accepted	accepted	1	ok	
+243	reserved_memory	App	rule		valid	reserved_memory='2Gi'	accepted	accepted	accepted	1	ok	
+244	reserved_memory	Job	rule		valid	reserved_memory='2Gi'	accepted	accepted	accepted	1	ok	
+245	reserved_memory	App	rule		valid	reserved_memory='1.5Gi'	accepted	accepted	accepted	1	ok	
+246	reserved_memory	Job	rule		valid	reserved_memory='1.5Gi'	accepted	accepted	accepted	1	ok	
+247	reserved_memory	App	rule		valid	reserved_memory='6291456'	accepted	accepted	accepted	1	ok	
+248	reserved_memory	Job	rule		valid	reserved_memory='6291456'	accepted	accepted	accepted	1	ok	
+249	reserved_memory	App	rule		valid	reserved_memory=6291456	accepted	accepted	accepted	1	ok	
+250	reserved_memory	Job	rule		valid	reserved_memory=6291456	accepted	accepted	accepted	1	ok	
+251	reserved_memory	App	rule		valid	reserved_memory='6144Ki'	accepted	accepted	accepted	1	ok	
+252	reserved_memory	Job	rule		valid	reserved_memory='6144Ki'	accepted	accepted	accepted	1	ok	
+253	reserved_memory	App	rule		valid	reserved_memory='7M'	accepted	accepted	accepted	1	ok	
+254	reserved_memory	Job	rule		valid	reserved_memory='7M'	accepted	accepted	accepted	1	ok	
+255	reserved_memory	App	rule		valid	reserved_memory='100000k'	accepted	accepted	accepted	1	ok	
+256	reserved_memory	Job	rule		valid	reserved_memory='100000k'	accepted	accepted	accepted	1	ok	
+257	reserved_memory	App	rule		valid	reserved_memory='1Ti'	accepted	accepted	accepted	1	ok	
+258	reserved_memory	Job	rule		valid	reserved_memory='1Ti'	accepted	accepted	accepted	1	ok	
+259	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory='1Mi'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+260	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory='1Mi'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+261	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory='5Mi'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+262	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory='5Mi'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+263	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory='0Mi'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+264	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory='0Mi'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+265	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory='0'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+266	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory='0'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+267	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory=''	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+268	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory=''	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+269	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory='Mi'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+270	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory='Mi'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+271	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory='-1Gi'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+272	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory='-1Gi'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+273	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory='10XB'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+274	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory='10XB'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+275	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory='5.99Mi'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+276	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory='5.99Mi'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+277	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory='6291455'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+278	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory='6291455'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+279	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory=6291455	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+280	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory=6291455	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+281	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory=0	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+282	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory=0	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+283	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory=-1	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+284	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory=-1	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+285	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory=True	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+286	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory=True	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+287	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory=None	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+288	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory=None	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+289	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory=1.5	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+290	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory=1.5	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+291	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory='1 Gi'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+292	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory='1 Gi'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+293	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory='256 Mi'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+294	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory='256 Mi'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+295	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory='6143Ki'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+296	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory='6143Ki'	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+297	reserved_memory	App	rule		invalid at reserved_memory	reserved_memory=[1]	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+298	reserved_memory	Job	rule		invalid at reserved_memory	reserved_memory=[1]	ValidationError@reserved_memory	ValidationError@reserved_memory	ValidationError@reserved_memory	0	ok	
+299	max_memory	App	rule		valid	max_memory=None	accepted	accepted	accepted	1	ok	
+300	max_memory	Job	rule		valid	max_memory=None	accepted	accepted	accepted	1	ok	
+301	max_memory	App	rule		valid	reserved_memory='256Mi', max_memory='256Mi'	accepted	accepted	accepted	1	ok	
+302	max_memory	Job	rule		valid	reserved_memory='256Mi', max_memory='256Mi'	accepted	accepted	accepted	1	ok	
+303	max_memory	App	rule		valid	reserved_memory='256Mi', max_memory='257Mi'	accepted	accepted	accepted	1	ok	
+304	max_memory	Job	rule		valid	reserved_memory='256Mi', max_memory='257Mi'	accepted	accepted	accepted	1	ok	
+305	max_memory	App	rule		valid	reserved_memory='256Mi', max_memory='512Mi'	accepted	accepted	accepted	1	ok	
+306	max_memory	Job	rule		valid	reserved_memory='256Mi', max_memory='512Mi'	accepted	accepted	accepted	1	ok	
+307	max_memory	App	rule		valid	reserved_memory='6Mi', max_memory='6Mi'	accepted	accepted	accepted	1	ok	
+308	max_memory	Job	rule		valid	reserved_memory='6Mi', max_memory='6Mi'	accepted	accepted	accepted	1	ok	
+309	max_memory	App	rule		valid	reserved_memory='1Gi', max_memory='2Gi'	accepted	accepted	accepted	1	ok	
+310	max_memory	Job	rule		valid	reserved_memory='1Gi', max_memory='2Gi'	accepted	accepted	accepted	1	ok	
+311	max_memory	App	rule		valid	reserved_memory='1Gi', max_memory=1073741824	accepted	accepted	accepted	1	ok	
+312	max_memory	Job	rule		valid	reserved_memory='1Gi', max_memory=1073741824	accepted	accepted	accepted	1	ok	
+313	max_memory	App	rule		invalid at max_memory	reserved_memory='256Mi', max_memory='255Mi'	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+314	max_memory	Job	rule		invalid at max_memory	reserved_memory='256Mi', max_memory='255Mi'	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+315	max_memory	App	rule		invalid at max_memory	reserved_memory='256Mi', max_memory='128Mi'	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+316	max_memory	Job	rule		invalid at max_memory	reserved_memory='256Mi', max_memory='128Mi'	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+317	max_memory	App	rule		invalid at max_memory	reserved_memory='1Gi', max_memory='1023Mi'	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+318	max_memory	Job	rule		invalid at max_memory	reserved_memory='1Gi', max_memory='1023Mi'	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+319	max_memory	App	rule		invalid at max_memory	reserved_memory='1Gi', max_memory=1073741823	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+320	max_memory	Job	rule		invalid at max_memory	reserved_memory='1Gi', max_memory=1073741823	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+321	max_memory	App	rule		invalid at max_memory	reserved_memory='6Mi', max_memory='5Mi'	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+322	max_memory	Job	rule		invalid at max_memory	reserved_memory='6Mi', max_memory='5Mi'	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+323	max_memory	App	rule		invalid at max_memory	max_memory='1Mi'	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+324	max_memory	Job	rule		invalid at max_memory	max_memory='1Mi'	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+325	max_memory	App	rule		invalid at max_memory	max_memory='0'	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+326	max_memory	Job	rule		invalid at max_memory	max_memory='0'	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+327	max_memory	App	rule		invalid at max_memory	max_memory=''	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+328	max_memory	Job	rule		invalid at max_memory	max_memory=''	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+329	max_memory	App	rule		invalid at max_memory	max_memory='abc'	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+330	max_memory	Job	rule		invalid at max_memory	max_memory='abc'	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+331	max_memory	App	rule		invalid at max_memory	max_memory=True	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+332	max_memory	Job	rule		invalid at max_memory	max_memory=True	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+333	max_memory	App	rule		invalid at max_memory	max_memory=-5	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+334	max_memory	Job	rule		invalid at max_memory	max_memory=-5	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+335	max_memory	App	rule		invalid at max_memory	max_memory=0	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+336	max_memory	Job	rule		invalid at max_memory	max_memory=0	ValidationError@max_memory	ValidationError@max_memory	ValidationError@max_memory	0	ok	
+337	env	App	rule		valid	env={}	accepted	accepted	accepted	1	ok	
+338	env	Job	rule		valid	env={}	accepted	accepted	accepted	1	ok	
+339	env	App	rule		valid	env={'_A1': 'x'}	accepted	accepted	accepted	1	ok	
+340	env	Job	rule		valid	env={'_A1': 'x'}	accepted	accepted	accepted	1	ok	
+341	env	App	rule		valid	env={'A': ''}	accepted	accepted	accepted	1	ok	
+342	env	Job	rule		valid	env={'A': ''}	accepted	accepted	accepted	1	ok	
+343	env	App	rule		valid	env={'abc': 'v'}	accepted	accepted	accepted	1	ok	
+344	env	Job	rule		valid	env={'abc': 'v'}	accepted	accepted	accepted	1	ok	
+345	env	App	rule		valid	env={'A_B9': 'x'}	accepted	accepted	accepted	1	ok	
+346	env	Job	rule		valid	env={'A_B9': 'x'}	accepted	accepted	accepted	1	ok	
+347	env	App	rule		valid	env={'_': 'x'}	accepted	accepted	accepted	1	ok	
+348	env	Job	rule		valid	env={'_': 'x'}	accepted	accepted	accepted	1	ok	
+349	env	App	rule		valid	env={'X': Secret('db-password')}	accepted	accepted	accepted	1	ok	
+350	env	Job	rule		valid	env={'X': Secret('db-password')}	accepted	accepted	accepted	1	ok	
+351	env	App	rule		valid	env={'X': 'é'}	accepted	accepted	accepted	1	ok	
+352	env	Job	rule		valid	env={'X': 'é'}	accepted	accepted	accepted	1	ok	
+353	env	App	rule		valid	env={'nca_x': 'x'}	accepted	accepted	accepted	1	ok	
+354	env	Job	rule		valid	env={'nca_x': 'x'}	accepted	accepted	accepted	1	ok	
+355	env	App	rule		valid	env={'NCA': 'x'}	accepted	accepted	accepted	1	ok	
+356	env	Job	rule		valid	env={'NCA': 'x'}	accepted	accepted	accepted	1	ok	
+357	env	App	rule		valid	env={'PORTS': '1'}	accepted	accepted	accepted	1	ok	
+358	env	Job	rule		valid	env={'PORTS': '1'}	accepted	accepted	accepted	1	ok	
+359	env	App	rule		valid	env={'METRICS_PORT2': '1'}	accepted	accepted	accepted	1	ok	
+360	env	Job	rule		valid	env={'METRICS_PORT2': '1'}	accepted	accepted	accepted	1	ok	
+361	env	App	rule		valid	env={'MY_PORT': '1'}	accepted	accepted	accepted	1	ok	
+362	env	Job	rule		valid	env={'MY_PORT': '1'}	accepted	accepted	accepted	1	ok	
+363	env	App	rule		valid	env={'port': '1'}	accepted	accepted	accepted	1	ok	
+364	env	Job	rule		valid	env={'port': '1'}	accepted	accepted	accepted	1	ok	
+365	env	App	rule		valid	env={'A': 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...(1009 chars)	accepted	accepted	accepted	1	ok	
+366	env	Job	rule		valid	env={'A': 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...(1009 chars)	accepted	accepted	accepted	1	ok	
+367	env	App	rule		valid	env={'A': 'a b=c'}	accepted	accepted	accepted	1	ok	
+368	env	Job	rule		valid	env={'A': 'a b=c'}	accepted	accepted	accepted	1	ok	
+369	env	App	rule		valid	env={'A': 'line1\nline2'}	accepted	accepted	accepted	1	ok	
+370	env	Job	rule		valid	env={'A': 'line1\nline2'}	accepted	accepted	accepted	1	ok	
+371	env	App	rule		invalid at env	env={'': 'x'}	ValidationError@env[""]	ValidationError@env[""]	ValidationError@env[""]	0	ok	
+372	env	Job	rule		invalid at env	env={'': 'x'}	ValidationError@env[""]	ValidationError@env[""]	ValidationError@env[""]	0	ok	
+373	env	App	rule		invalid at env	env={'1X': 'x'}	ValidationError@env["1X"]	ValidationError@env["1X"]	ValidationError@env["1X"]	0	ok	
+374	env	Job	rule		invalid at env	env={'1X': 'x'}	ValidationError@env["1X"]	ValidationError@env["1X"]	ValidationError@env["1X"]	0	ok	
+375	env	App	rule		invalid at env	env={'9': 'x'}	ValidationError@env["9"]	ValidationError@env["9"]	ValidationError@env["9"]	0	ok	
+376	env	Job	rule		invalid at env	env={'9': 'x'}	ValidationError@env["9"]	ValidationError@env["9"]	ValidationError@env["9"]	0	ok	
+377	env	App	rule		invalid at env	env={'A=B': 'x'}	ValidationError@env["A=B"]	ValidationError@env["A=B"]	ValidationError@env["A=B"]	0	ok	
+378	env	Job	rule		invalid at env	env={'A=B': 'x'}	ValidationError@env["A=B"]	ValidationError@env["A=B"]	ValidationError@env["A=B"]	0	ok	
+379	env	App	rule		invalid at env	env={'A\x00B': 'x'}	ValidationError@env["A\u0000B"]	ValidationError@env["A\u0000B"]	ValidationError@env["A\u0000B"]	0	ok	
+380	env	Job	rule		invalid at env	env={'A\x00B': 'x'}	ValidationError@env["A\u0000B"]	ValidationError@env["A\u0000B"]	ValidationError@env["A\u0000B"]	0	ok	
+381	env	App	rule		invalid at env	env={'\x00': 'x'}	ValidationError@env["\u0000"]	ValidationError@env["\u0000"]	ValidationError@env["\u0000"]	0	ok	
+382	env	Job	rule		invalid at env	env={'\x00': 'x'}	ValidationError@env["\u0000"]	ValidationError@env["\u0000"]	ValidationError@env["\u0000"]	0	ok	
+383	env	App	rule		invalid at env	env={'PORT': '1'}	ValidationError@env["PORT"]	ValidationError@env["PORT"]	ValidationError@env["PORT"]	0	ok	
+384	env	Job	rule		invalid at env	env={'PORT': '1'}	ValidationError@env["PORT"]	ValidationError@env["PORT"]	ValidationError@env["PORT"]	0	ok	
+385	env	App	rule		invalid at env	env={'METRICS_PORT': '1'}	ValidationError@env["METRICS_PORT"]	ValidationError@env["METRICS_PORT"]	ValidationError@env["METRICS_PORT"]	0	ok	
+386	env	Job	rule		invalid at env	env={'METRICS_PORT': '1'}	ValidationError@env["METRICS_PORT"]	ValidationError@env["METRICS_PORT"]	ValidationError@env["METRICS_PORT"]	0	ok	
+387	env	App	rule		invalid at env	env={'NCA_X': 'x'}	ValidationError@env["NCA_X"]	ValidationError@env["NCA_X"]	ValidationError@env["NCA_X"]	0	ok	
+388	env	Job	rule		invalid at env	env={'NCA_X': 'x'}	ValidationError@env["NCA_X"]	ValidationError@env["NCA_X"]	ValidationError@env["NCA_X"]	0	ok	
+389	env	App	rule		invalid at env	env={'NCA_': 'x'}	ValidationError@env["NCA_"]	ValidationError@env["NCA_"]	ValidationError@env["NCA_"]	0	ok	
+390	env	Job	rule		invalid at env	env={'NCA_': 'x'}	ValidationError@env["NCA_"]	ValidationError@env["NCA_"]	ValidationError@env["NCA_"]	0	ok	
+391	env	App	rule		invalid at env	env={'NCA_SLOT': '1'}	ValidationError@env["NCA_SLOT"]	ValidationError@env["NCA_SLOT"]	ValidationError@env["NCA_SLOT"]	0	ok	
+392	env	Job	rule		invalid at env	env={'NCA_SLOT': '1'}	ValidationError@env["NCA_SLOT"]	ValidationError@env["NCA_SLOT"]	ValidationError@env["NCA_SLOT"]	0	ok	
+393	env	App	rule		invalid at env	env={'A-B': 'x'}	ValidationError@env["A-B"]	ValidationError@env["A-B"]	ValidationError@env["A-B"]	0	ok	
+394	env	Job	rule		invalid at env	env={'A-B': 'x'}	ValidationError@env["A-B"]	ValidationError@env["A-B"]	ValidationError@env["A-B"]	0	ok	
+395	env	App	rule		invalid at env	env={'A B': 'x'}	ValidationError@env["A B"]	ValidationError@env["A B"]	ValidationError@env["A B"]	0	ok	
+396	env	Job	rule		invalid at env	env={'A B': 'x'}	ValidationError@env["A B"]	ValidationError@env["A B"]	ValidationError@env["A B"]	0	ok	
+397	env	App	rule		invalid at env	env={'A.B': 'x'}	ValidationError@env["A.B"]	ValidationError@env["A.B"]	ValidationError@env["A.B"]	0	ok	
+398	env	Job	rule		invalid at env	env={'A.B': 'x'}	ValidationError@env["A.B"]	ValidationError@env["A.B"]	ValidationError@env["A.B"]	0	ok	
+399	env	App	rule		invalid at env	env={'é': 'x'}	ValidationError@env["é"]	ValidationError@env["é"]	ValidationError@env["é"]	0	ok	
+400	env	Job	rule		invalid at env	env={'é': 'x'}	ValidationError@env["é"]	ValidationError@env["é"]	ValidationError@env["é"]	0	ok	
+401	env	App	rule		invalid at env	env={'A\n': 'x'}	ValidationError@env["A\n"]	ValidationError@env["A\n"]	ValidationError@env["A\n"]	0	ok	
+402	env	Job	rule		invalid at env	env={'A\n': 'x'}	ValidationError@env["A\n"]	ValidationError@env["A\n"]	ValidationError@env["A\n"]	0	ok	
+403	env	App	rule		invalid at env	env={'X': 1}	ValidationError@env["X"]	ValidationError@env["X"]	ValidationError@env["X"]	0	ok	
+404	env	Job	rule		invalid at env	env={'X': 1}	ValidationError@env["X"]	ValidationError@env["X"]	ValidationError@env["X"]	0	ok	
+405	env	App	rule		invalid at env	env={'X': None}	ValidationError@env["X"]	ValidationError@env["X"]	ValidationError@env["X"]	0	ok	
+406	env	Job	rule		invalid at env	env={'X': None}	ValidationError@env["X"]	ValidationError@env["X"]	ValidationError@env["X"]	0	ok	
+407	env	App	rule		invalid at env	env={'X': b'x'}	ValidationError@env["X"]	ValidationError@env["X"]	ValidationError@env["X"]	0	ok	
+408	env	Job	rule		invalid at env	env={'X': b'x'}	ValidationError@env["X"]	ValidationError@env["X"]	ValidationError@env["X"]	0	ok	
+409	env	App	rule		invalid at env	env={'X': 'a\x00b'}	ValidationError@env["X"]	ValidationError@env["X"]	ValidationError@env["X"]	0	ok	
+410	env	Job	rule		invalid at env	env={'X': 'a\x00b'}	ValidationError@env["X"]	ValidationError@env["X"]	ValidationError@env["X"]	0	ok	
+411	env	App	rule		invalid at env	env={'X': True}	ValidationError@env["X"]	ValidationError@env["X"]	ValidationError@env["X"]	0	ok	
+412	env	Job	rule		invalid at env	env={'X': True}	ValidationError@env["X"]	ValidationError@env["X"]	ValidationError@env["X"]	0	ok	
+413	env	App	rule		invalid at env	env={'X': 1.5}	ValidationError@env["X"]	ValidationError@env["X"]	ValidationError@env["X"]	0	ok	
+414	env	Job	rule		invalid at env	env={'X': 1.5}	ValidationError@env["X"]	ValidationError@env["X"]	ValidationError@env["X"]	0	ok	
+415	env	App	rule		invalid at env	env={'X': ['a']}	ValidationError@env["X"]	ValidationError@env["X"]	ValidationError@env["X"]	0	ok	
+416	env	Job	rule		invalid at env	env={'X': ['a']}	ValidationError@env["X"]	ValidationError@env["X"]	ValidationError@env["X"]	0	ok	
+417	env	App	rule		invalid at env	env={'X': {'a': 'b'}}	ValidationError@env["X"]	ValidationError@env["X"].secret	ValidationError@env["X"]	0	ok	
+418	env	Job	rule		invalid at env	env={'X': {'a': 'b'}}	ValidationError@env["X"]	ValidationError@env["X"].secret	ValidationError@env["X"]	0	ok	
+419	env	App	rule		invalid at env	env={1: 'x'}	ValidationError@env	ValidationError@env	ValidationError@env	0	ok	
+420	env	Job	rule		invalid at env	env={1: 'x'}	ValidationError@env	ValidationError@env	ValidationError@env	0	ok	
+421	env	App	rule		invalid at env	env='A=1'	ValidationError@env	ValidationError@env	ValidationError@env	0	ok	
+422	env	Job	rule		invalid at env	env='A=1'	ValidationError@env	ValidationError@env	ValidationError@env	0	ok	
+423	env	App	rule		invalid at env	env=['A=1']	ValidationError@env	ValidationError@env	ValidationError@env	0	ok	
+424	env	Job	rule		invalid at env	env=['A=1']	ValidationError@env	ValidationError@env	ValidationError@env	0	ok	
+425	env	App	rule		invalid at env	env=5	ValidationError@env	ValidationError@env	ValidationError@env	0	ok	
+426	env	Job	rule		invalid at env	env=5	ValidationError@env	ValidationError@env	ValidationError@env	0	ok	
+427	env	App	info		valid	env={'A': 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...(131078 chars)	accepted	accepted	accepted	1	ok	v2.md 7.1: NAME=value plus its terminating byte at most 131072 bytes: 131072 exactly
+428	env	Job	info		valid	env={'A': 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...(131078 chars)	accepted	accepted	accepted	1	ok	v2.md 7.1: NAME=value plus its terminating byte at most 131072 bytes: 131072 exactly
+429	env	App	info		invalid at env	env={'A': 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...(131079 chars)	ValidationError@env["A"]	ValidationError@env["A"]	ValidationError@env["A"]	0	ok	v2.md 7.1: 131073 bytes, not in the record
+430	env	Job	info		invalid at env	env={'A': 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...(131079 chars)	ValidationError@env["A"]	ValidationError@env["A"]	ValidationError@env["A"]	0	ok	v2.md 7.1: 131073 bytes, not in the record
+431	command	App	rule		valid	command=None	accepted	accepted	accepted	1	ok	
+432	command	Job	rule		valid	command=None	accepted	accepted	accepted	1	ok	
+433	command	App	rule		valid	command=['echo']	accepted	accepted	accepted	1	ok	
+434	command	Job	rule		valid	command=['echo']	accepted	accepted	accepted	1	ok	
+435	command	App	rule		valid	command=['sh', '-c', 'echo hi']	accepted	accepted	accepted	1	ok	
+436	command	Job	rule		valid	command=['sh', '-c', 'echo hi']	accepted	accepted	accepted	1	ok	
+437	command	App	rule		valid	command=('a', 'b')	accepted	accepted	accepted	1	ok	
+438	command	Job	rule		valid	command=('a', 'b')	accepted	accepted	accepted	1	ok	
+439	command	App	rule		valid	command=['']	accepted	accepted	accepted	1	ok	
+440	command	Job	rule		valid	command=['']	accepted	accepted	accepted	1	ok	
+441	command	App	rule		valid	command=['a', '']	accepted	accepted	accepted	1	ok	
+442	command	Job	rule		valid	command=['a', '']	accepted	accepted	accepted	1	ok	
+443	command	App	rule		valid	command=['é']	accepted	accepted	accepted	1	ok	
+444	command	Job	rule		valid	command=['é']	accepted	accepted	accepted	1	ok	
+445	command	App	rule		valid	command=['a b']	accepted	accepted	accepted	1	ok	
+446	command	Job	rule		valid	command=['a b']	accepted	accepted	accepted	1	ok	
+447	command	App	rule		valid	command=['--flag=1']	accepted	accepted	accepted	1	ok	
+448	command	Job	rule		valid	command=['--flag=1']	accepted	accepted	accepted	1	ok	
+449	command	App	rule		invalid at command	command='echo hi'	ValidationError@command	ValidationError@command	ValidationError@command	0	ok	
+450	command	Job	rule		invalid at command	command='echo hi'	ValidationError@command	ValidationError@command	ValidationError@command	0	ok	
+451	command	App	rule		invalid at command	command='echo'	ValidationError@command	ValidationError@command	ValidationError@command	0	ok	
+452	command	Job	rule		invalid at command	command='echo'	ValidationError@command	ValidationError@command	ValidationError@command	0	ok	
+453	command	App	rule		invalid at command	command=''	ValidationError@command	ValidationError@command	ValidationError@command	0	ok	
+454	command	Job	rule		invalid at command	command=''	ValidationError@command	ValidationError@command	ValidationError@command	0	ok	
+455	command	App	rule		invalid at command	command=[]	ValidationError@command	ValidationError@command	ValidationError@command	0	ok	
+456	command	Job	rule		invalid at command	command=[]	ValidationError@command	ValidationError@command	ValidationError@command	0	ok	
+457	command	App	rule		invalid at command	command=()	ValidationError@command	ValidationError@command	ValidationError@command	0	ok	
+458	command	Job	rule		invalid at command	command=()	ValidationError@command	ValidationError@command	ValidationError@command	0	ok	
+459	command	App	rule		invalid at command	command=['a\x00b']	ValidationError@command[0]	ValidationError@command[0]	ValidationError@command[0]	0	ok	
+460	command	Job	rule		invalid at command	command=['a\x00b']	ValidationError@command[0]	ValidationError@command[0]	ValidationError@command[0]	0	ok	
+461	command	App	rule		invalid at command	command=['\x00']	ValidationError@command[0]	ValidationError@command[0]	ValidationError@command[0]	0	ok	
+462	command	Job	rule		invalid at command	command=['\x00']	ValidationError@command[0]	ValidationError@command[0]	ValidationError@command[0]	0	ok	
+463	command	App	rule		invalid at command	command=[1]	ValidationError@command[0]	ValidationError@command[0]	ValidationError@command[0]	0	ok	
+464	command	Job	rule		invalid at command	command=[1]	ValidationError@command[0]	ValidationError@command[0]	ValidationError@command[0]	0	ok	
+465	command	App	rule		invalid at command	command=[None]	ValidationError@command[0]	ValidationError@command[0]	ValidationError@command[0]	0	ok	
+466	command	Job	rule		invalid at command	command=[None]	ValidationError@command[0]	ValidationError@command[0]	ValidationError@command[0]	0	ok	
+467	command	App	rule		invalid at command	command=['a', 1]	ValidationError@command[1]	ValidationError@command[1]	ValidationError@command[1]	0	ok	
+468	command	Job	rule		invalid at command	command=['a', 1]	ValidationError@command[1]	ValidationError@command[1]	ValidationError@command[1]	0	ok	
+469	command	App	rule		invalid at command	command=[b'a']	ValidationError@command[0]	ValidationError@command[0]	ValidationError@command[0]	0	ok	
+470	command	Job	rule		invalid at command	command=[b'a']	ValidationError@command[0]	ValidationError@command[0]	ValidationError@command[0]	0	ok	
+471	command	App	rule		invalid at command	command=b'echo'	ValidationError@command	ValidationError@command	ValidationError@command	0	ok	
+472	command	Job	rule		invalid at command	command=b'echo'	ValidationError@command	ValidationError@command	ValidationError@command	0	ok	
+473	command	App	rule		invalid at command	command=5	ValidationError@command	ValidationError@command	ValidationError@command	0	ok	
+474	command	Job	rule		invalid at command	command=5	ValidationError@command	ValidationError@command	ValidationError@command	0	ok	
+475	command	App	rule		invalid at command	command=True	ValidationError@command	ValidationError@command	ValidationError@command	0	ok	
+476	command	Job	rule		invalid at command	command=True	ValidationError@command	ValidationError@command	ValidationError@command	0	ok	
+477	command	App	rule		invalid at command	command={'a': 'b'}	ValidationError@command	ValidationError@command	ValidationError@command	0	ok	
+478	command	Job	rule		invalid at command	command={'a': 'b'}	ValidationError@command	ValidationError@command	ValidationError@command	0	ok	
+479	command	App	rule		invalid at command	command=[['a']]	ValidationError@command[0]	ValidationError@command[0]	ValidationError@command[0]	0	ok	
+480	command	Job	rule		invalid at command	command=[['a']]	ValidationError@command[0]	ValidationError@command[0]	ValidationError@command[0]	0	ok	
+481	health	App	rule		valid	health=None	accepted	accepted	accepted	1	ok	
+482	health	App	rule		valid	health='/'	accepted	accepted	accepted	1	ok	
+483	health	App	rule		valid	health='/health'	accepted	accepted	accepted	1	ok	
+484	health	App	rule		valid	health='/a/b/c'	accepted	accepted	accepted	1	ok	
+485	health	App	rule		valid	health='/healthz/ready'	accepted	accepted	accepted	1	ok	
+486	health	App	rule		valid	health='/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(1026 chars)	accepted	accepted	accepted	1	ok	
+487	health	App	rule		valid	health='/a.b-c_d'	accepted	accepted	accepted	1	ok	
+488	health	App	rule		valid	health='/%20'	accepted	accepted	accepted	1	ok	
+489	health	App	rule		valid	health='/é'	accepted	accepted	accepted	1	ok	
+490	health	App	rule		invalid at health	health='health'	ValidationError@health	ValidationError@health	ValidationError@health	0	ok	
+491	health	App	rule		invalid at health	health=''	ValidationError@health	ValidationError@health	ValidationError@health	0	ok	
+492	health	App	rule		invalid at health	health='h'	ValidationError@health	ValidationError@health	ValidationError@health	0	ok	
+493	health	App	rule		invalid at health	health='/h?x=1'	ValidationError@health	ValidationError@health	ValidationError@health	0	ok	
+494	health	App	rule		invalid at health	health='/h#f'	ValidationError@health	ValidationError@health	ValidationError@health	0	ok	
+495	health	App	rule		invalid at health	health='/?'	ValidationError@health	ValidationError@health	ValidationError@health	0	ok	
+496	health	App	rule		invalid at health	health='/#'	ValidationError@health	ValidationError@health	ValidationError@health	0	ok	
+497	health	App	rule		invalid at health	health='/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(1027 chars)	ValidationError@health	ValidationError@health	ValidationError@health	0	ok	
+498	health	App	rule		invalid at health	health='/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(5003 chars)	ValidationError@health	ValidationError@health	ValidationError@health	0	ok	
+499	health	App	rule		invalid at health	health=1	ValidationError@health	ValidationError@health	ValidationError@health	0	ok	
+500	health	App	rule		invalid at health	health=True	ValidationError@health	ValidationError@health	ValidationError@health	0	ok	
+501	health	App	rule		invalid at health	health=b'/h'	ValidationError@health	ValidationError@health	ValidationError@health	0	ok	
+502	health	App	rule		invalid at health	health=['/h']	ValidationError@health	ValidationError@health	ValidationError@health	0	ok	
+503	health	App	rule		invalid at health	health='http://x/h'	ValidationError@health	ValidationError@health	ValidationError@health	0	ok	
+504	on.type	Job	rule		valid	on=['app.created']	accepted	accepted	accepted	1	ok	
+505	on.type	Job	rule		valid	on=['app.updated']	accepted	accepted	accepted	1	ok	
+506	on.type	Job	rule		valid	on=['app.ready']	accepted	accepted	accepted	1	ok	
+507	on.type	Job	rule		valid	on=['app.degraded']	accepted	accepted	accepted	1	ok	
+508	on.type	Job	rule		valid	on=['app.stopped']	accepted	accepted	accepted	1	ok	
+509	on.type	Job	rule		valid	on=['app.deleted']	accepted	accepted	accepted	1	ok	
+510	on.type	Job	rule		valid	on=['pod.scheduled']	accepted	accepted	accepted	1	ok	
+511	on.type	Job	rule		valid	on=['pod.started']	accepted	accepted	accepted	1	ok	
+512	on.type	Job	rule		valid	on=['pod.ready']	accepted	accepted	accepted	1	ok	
+513	on.type	Job	rule		valid	on=['pod.draining']	accepted	accepted	accepted	1	ok	
+514	on.type	Job	rule		valid	on=['pod.stopped']	accepted	accepted	accepted	1	ok	
+515	on.type	Job	rule		valid	on=['pod.failed']	accepted	accepted	accepted	1	ok	
+516	on.type	Job	rule		valid	on=['machine.joined']	accepted	accepted	accepted	1	ok	
+517	on.type	Job	rule		valid	on=['machine.ready']	accepted	accepted	accepted	1	ok	
+518	on.type	Job	rule		valid	on=['machine.suspected']	accepted	accepted	accepted	1	ok	
+519	on.type	Job	rule		valid	on=['machine.lost']	accepted	accepted	accepted	1	ok	
+520	on.type	Job	rule		valid	on=['machine.drained']	accepted	accepted	accepted	1	ok	
+521	on.type	Job	rule		valid	on=['machine.left']	accepted	accepted	accepted	1	ok	
+522	on.type	Job	rule		valid	on=['machine.idle']	accepted	accepted	accepted	1	ok	
+523	on.type	Job	rule		valid	on=['capacity.needed']	accepted	accepted	accepted	1	ok	
+524	on.type	Job	rule		valid	on=['volume.create']	accepted	accepted	accepted	1	ok	
+525	on.type	Job	rule		valid	on=['volume.attach']	accepted	accepted	accepted	1	ok	
+526	on.type	Job	rule		valid	on=['volume.detach']	accepted	accepted	accepted	1	ok	
+527	on.type	Job	rule		valid	on=['volume.resize']	accepted	accepted	accepted	1	ok	
+528	on.type	Job	rule		valid	on=['volume.delete']	accepted	accepted	accepted	1	ok	
+529	on.type	Job	rule		valid	on=['route.ready']	accepted	accepted	accepted	1	ok	
+530	on.type	Job	rule		valid	on=['route.failed']	accepted	accepted	accepted	1	ok	
+531	on.type	Job	rule		valid	on=['run.started']	accepted	accepted	accepted	1	ok	
+532	on.type	Job	rule		valid	on=['run.succeeded']	accepted	accepted	accepted	1	ok	
+533	on.type	Job	rule		valid	on=['run.failed']	accepted	accepted	accepted	1	ok	
+534	on.type	Job	rule		valid	on=['run.cancelled']	accepted	accepted	accepted	1	ok	
+535	on.prefix	Job	rule		valid	on=['app.*']	accepted	accepted	accepted	1	ok	
+536	on.prefix	Job	rule		valid	on=['pod.*']	accepted	accepted	accepted	1	ok	
+537	on.prefix	Job	rule		valid	on=['machine.*']	accepted	accepted	accepted	1	ok	
+538	on.prefix	Job	rule		valid	on=['capacity.*']	accepted	accepted	accepted	1	ok	
+539	on.prefix	Job	rule		valid	on=['volume.*']	accepted	accepted	accepted	1	ok	
+540	on.prefix	Job	rule		valid	on=['route.*']	accepted	accepted	accepted	1	ok	
+541	on.prefix	Job	rule		valid	on=['run.*']	accepted	accepted	accepted	1	ok	
+542	on.list	Job	rule		valid	on=['app.created', 'pod.failed', 'run.*']	accepted	accepted	accepted	1	ok	
+543	on.list	Job	rule		valid	on=['volume.*', 'machine.idle']	accepted	accepted	accepted	1	ok	
+544	on.list	Job	rule		valid	on=('capacity.needed',)	accepted	accepted	accepted	1	ok	
+545	on.invalid	Job	rule		invalid at on	on=['*']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+546	on.invalid	Job	rule		invalid at on	on=['a.*.b']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+547	on.invalid	Job	rule		invalid at on	on=['*.x']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+548	on.invalid	Job	rule		invalid at on	on=['nope.*']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+549	on.invalid	Job	rule		invalid at on	on=['nope.created']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+550	on.invalid	Job	rule		invalid at on	on=['']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+551	on.invalid	Job	rule		invalid at on	on=['app.']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+552	on.invalid	Job	rule		invalid at on	on=['app.nope']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+553	on.invalid	Job	rule		invalid at on	on=['app']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+554	on.invalid	Job	rule		invalid at on	on=['.*']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+555	on.invalid	Job	rule		invalid at on	on=['app.*.*']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+556	on.invalid	Job	rule		invalid at on	on=['APP.*']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+557	on.invalid	Job	rule		invalid at on	on=['app.Created']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+558	on.invalid	Job	rule		invalid at on	on=['app.created ']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+559	on.invalid	Job	rule		invalid at on	on=[' app.created']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+560	on.invalid	Job	rule		invalid at on	on=['app.*x']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+561	on.invalid	Job	rule		invalid at on	on=['app*']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+562	on.invalid	Job	rule		invalid at on	on=['app.cre*']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+563	on.invalid	Job	rule		invalid at on	on=['**']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+564	on.invalid	Job	rule		invalid at on	on=['*.*']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+565	on.invalid	Job	rule		invalid at on	on=['pod.*.*']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+566	on.invalid	Job	rule		invalid at on	on=['app..created']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+567	on.invalid	Job	rule		invalid at on	on=['capacity.needed.*']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+568	on.invalid	Job	rule		invalid at on	on=['daemon.started']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+569	on.invalid	Job	rule		invalid at on	on=['cell.created']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+570	on.invalid	Job	rule		invalid at on	on=['blueprint.created']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+571	on.invalid	Job	rule	1.2:4	invalid at on	on=['machine.cordoned']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+572	on.invalid	Job	rule	1.2:4	invalid at on	on=['route.created']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+573	on.invalid	Job	rule	1.2:4	invalid at on	on=['route.deleted']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+574	on.invalid	Job	rule	1.2:4	invalid at on	on=['volume.created']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+575	on.invalid	Job	rule	1.2:4	invalid at on	on=['volume.attached']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+576	on.invalid	Job	rule	1.2:4	invalid at on	on=['volume.detached']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+577	on.invalid	Job	rule	1.2:4	invalid at on	on=['volume.failed']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+578	on.invalid	Job	rule	1.2:4	invalid at on	on=['volume.deleted']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+579	on.invalid	Job	rule	1.2:4	invalid at on	on=['capacity.required']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+580	on.invalid	Job	rule	1.2:4	invalid at on	on=['capacity.requested']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+581	on.invalid	Job	rule	1.2:4	invalid at on	on=['capacity.available']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+582	on.invalid	Job	rule	1.2:4	invalid at on	on=['capacity.failed']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+583	on.invalid	Job	rule	1.2:4	invalid at on	on=['job.*']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+584	on.invalid	Job	rule	1.2:4	invalid at on	on=['job.started']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+585	on.invalid	Job	rule		invalid at on	on=['run.*.*']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+586	on.invalid	Job	rule		invalid at on	on=['pod.scheduled.x']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+587	on.invalid	Job	rule		invalid at on	on=['webhook.*']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+588	on.invalid	Job	rule		invalid at on	on=['event.*']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+589	on.invalid	Job	rule		invalid at on	on=['cluster.*']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+590	on.invalid	Job	rule		invalid at on	on=['secret.*']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+591	on.invalid	Job	rule		invalid at on	on=['deployment.*']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+592	on.invalid	Job	rule		invalid at on	on=['job.run']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+593	on.invalid	Job	rule		invalid at on	on=[1]	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+594	on.invalid	Job	rule		invalid at on	on=[None]	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+595	on.invalid	Job	rule		invalid at on	on=[True]	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+596	on.invalid	Job	rule		invalid at on	on=[b'app.*']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+597	on.invalid	Job	rule		invalid at on	on=[['app.*']]	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	
+598	on.invalid	Job	rule		invalid at on	on=['app.created', 'nope.*']	ValidationError@on[1]	ValidationError@on[1]	ValidationError@on[1]	0	ok	
+599	on.invalid	Job	rule		invalid at on	on=['app.created', '']	ValidationError@on[1]	ValidationError@on[1]	ValidationError@on[1]	0	ok	
+600	on.invalid	Job	rule		invalid at on	on='app.created'	ValidationError@on	ValidationError@on	ValidationError@on	0	ok	
+601	on.invalid	Job	rule		invalid at on	on=5	ValidationError@on	ValidationError@on	ValidationError@on	0	ok	
+602	on.duplicate	Job	rule	1.2:5	invalid at on	on=['app.created', 'app.created']	ValidationError@on[1]	ValidationError@on[1]	ValidationError@on[1]	0	ok	
+603	on.duplicate	Job	rule	1.2:5	invalid at on	on=['volume.*', 'volume.*']	ValidationError@on[1]	ValidationError@on[1]	ValidationError@on[1]	0	ok	
+604	on.duplicate	Job	rule	1.2:5	invalid at on	on=['pod.failed', 'app.ready', 'pod.failed']	ValidationError@on[2]	ValidationError@on[2]	ValidationError@on[2]	0	ok	
+605	on.duplicate	Job	rule	1.2:5	invalid at on	on=['capacity.needed', 'capacity.needed']	ValidationError@on[1]	ValidationError@on[1]	ValidationError@on[1]	0	ok	
+606	on.overlap	Job	info		invalid at on	on=['volume.*', 'volume.create']	ValidationError@on[1]	ValidationError@on[1]	ValidationError@on[1]	0	ok	a pattern and an event it contains: not named by the record
+607	on.overlap	Job	info		invalid at on	on=['app.created', 'app.*']	ValidationError@on[1]	ValidationError@on[1]	ValidationError@on[1]	0	ok	same, pattern after the event
+608	on.empty	Job	info		invalid at on	on=[]	ValidationError@on	ValidationError@on	ValidationError@on	0	ok	empty list: not named by the record
+609	job.port-fields	Job	rule	1.2:3	invalid at port	on=['app.*'], port=80	TypeError	ValidationError@port	TypeError	0	ok	
+610	job.port-fields	Job	rule	1.2:3	invalid at health	on=['app.*'], health='/h'	TypeError	ValidationError@health	TypeError	0	ok	
+611	job.port-fields	Job	rule	1.2:3	invalid at metrics_port	on=['app.*'], metrics_port=9100	TypeError	ValidationError@metrics_port	TypeError	0	ok	
+612	job.port-fields	Job	rule	1.2:3	invalid at port	on=['app.*'], port=None	TypeError	ValidationError@port	TypeError	0	ok	
+613	on.certificate	Job	rule	1.2:4	valid	on=['certificate.*']	accepted	accepted	accepted	1	ok	
+614	on.certificate	Job	rule	1.2:4	valid	on=['certificate.added']	accepted	accepted	accepted	1	ok	
+615	on.certificate	Job	rule	1.2:4	valid	on=['certificate.removed']	accepted	accepted	accepted	1	ok	
+616	on.certificate	Job	rule	1.2:4	valid	on=['certificate.expiring']	accepted	accepted	accepted	1	ok	
+617	on.certificate	Job	rule	1.2:4	valid	on=['certificate.expired']	accepted	accepted	accepted	1	ok	
+618	on.type	Job	info		invalid at on	on=['webhook.test']	ValidationError@on[0]	ValidationError@on[0]	ValidationError@on[0]	0	ok	v2.md 12.2 lists webhook.test but says 'sent only by :test, never committed'; the record reads it literally as a type
+619	timeout	Job	rule		valid	on=['app.*'], timeout='1ms'	accepted	accepted	accepted	1	ok	
+620	timeout	Job	rule		valid	timeout='1ms'	accepted	accepted	accepted	1	ok	
+621	timeout	Job	rule		valid	on=['app.*'], timeout='250ms'	accepted	accepted	accepted	1	ok	
+622	timeout	Job	rule		valid	timeout='250ms'	accepted	accepted	accepted	1	ok	
+623	timeout	Job	rule		valid	on=['app.*'], timeout='1s'	accepted	accepted	accepted	1	ok	
+624	timeout	Job	rule		valid	timeout='1s'	accepted	accepted	accepted	1	ok	
+625	timeout	Job	rule		valid	on=['app.*'], timeout='30s'	accepted	accepted	accepted	1	ok	
+626	timeout	Job	rule		valid	timeout='30s'	accepted	accepted	accepted	1	ok	
+627	timeout	Job	rule		valid	on=['app.*'], timeout='5m'	accepted	accepted	accepted	1	ok	
+628	timeout	Job	rule		valid	timeout='5m'	accepted	accepted	accepted	1	ok	
+629	timeout	Job	rule		valid	on=['app.*'], timeout='1h'	accepted	accepted	accepted	1	ok	
+630	timeout	Job	rule		valid	timeout='1h'	accepted	accepted	accepted	1	ok	
+631	timeout	Job	rule		valid	on=['app.*'], timeout='2d'	accepted	accepted	accepted	1	ok	
+632	timeout	Job	rule		valid	timeout='2d'	accepted	accepted	accepted	1	ok	
+633	timeout	Job	rule		valid	on=['app.*'], timeout='300s'	accepted	accepted	accepted	1	ok	
+634	timeout	Job	rule		valid	timeout='300s'	accepted	accepted	accepted	1	ok	
+635	timeout	Job	rule		valid	on=['app.*'], timeout=5	accepted	accepted	accepted	1	ok	
+636	timeout	Job	rule		valid	timeout=5	accepted	accepted	accepted	1	ok	
+637	timeout	Job	rule		valid	on=['app.*'], timeout=30	accepted	accepted	accepted	1	ok	
+638	timeout	Job	rule		valid	timeout=30	accepted	accepted	accepted	1	ok	
+639	timeout	Job	rule		valid	on=['app.*'], timeout=1.5	accepted	accepted	accepted	1	ok	
+640	timeout	Job	rule		valid	timeout=1.5	accepted	accepted	accepted	1	ok	
+641	timeout	Job	rule		valid	on=['app.*'], timeout=0.001	accepted	accepted	accepted	1	ok	
+642	timeout	Job	rule		valid	timeout=0.001	accepted	accepted	accepted	1	ok	
+643	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout='0s'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+644	timeout	Job	rule		invalid at timeout	timeout='0s'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+645	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout='-1m'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+646	timeout	Job	rule		invalid at timeout	timeout='-1m'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+647	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout='5'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+648	timeout	Job	rule		invalid at timeout	timeout='5'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+649	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout='5 m'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+650	timeout	Job	rule		invalid at timeout	timeout='5 m'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+651	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout=''	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+652	timeout	Job	rule		invalid at timeout	timeout=''	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+653	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout='0'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+654	timeout	Job	rule		invalid at timeout	timeout='0'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+655	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout='0ms'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+656	timeout	Job	rule		invalid at timeout	timeout='0ms'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+657	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout='abc'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+658	timeout	Job	rule		invalid at timeout	timeout='abc'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+659	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout='1x'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+660	timeout	Job	rule		invalid at timeout	timeout='1x'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+661	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout='1.5s'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+662	timeout	Job	rule		invalid at timeout	timeout='1.5s'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+663	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout='s'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+664	timeout	Job	rule		invalid at timeout	timeout='s'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+665	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout='m5'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+666	timeout	Job	rule		invalid at timeout	timeout='m5'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+667	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout=' 5m'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+668	timeout	Job	rule		invalid at timeout	timeout=' 5m'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+669	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout='5m '	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+670	timeout	Job	rule		invalid at timeout	timeout='5m '	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+671	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout='1M'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+672	timeout	Job	rule		invalid at timeout	timeout='1M'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+673	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout='-5'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+674	timeout	Job	rule		invalid at timeout	timeout='-5'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+675	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout=0	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+676	timeout	Job	rule		invalid at timeout	timeout=0	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+677	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout=0.0	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+678	timeout	Job	rule		invalid at timeout	timeout=0.0	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+679	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout=-1	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+680	timeout	Job	rule		invalid at timeout	timeout=-1	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+681	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout=-0.5	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+682	timeout	Job	rule		invalid at timeout	timeout=-0.5	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+683	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout=True	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+684	timeout	Job	rule		invalid at timeout	timeout=True	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+685	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout=False	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+686	timeout	Job	rule		invalid at timeout	timeout=False	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+687	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout=nan	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+688	timeout	Job	rule		invalid at timeout	timeout=nan	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+689	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout=inf	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+690	timeout	Job	rule		invalid at timeout	timeout=inf	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+691	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout=b'5s'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+692	timeout	Job	rule		invalid at timeout	timeout=b'5s'	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+693	timeout	Job	rule		invalid at timeout	on=['app.*'], timeout=[5]	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+694	timeout	Job	rule		invalid at timeout	timeout=[5]	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+695	timeout	Job	rule	1.2:6	invalid at timeout	timeout=None	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+696	timeout	Job	rule	1.2:6	invalid at timeout	on=['app.*'], timeout=None	ValidationError@timeout	ValidationError@timeout	ValidationError@timeout	0	ok	
+697	id	App	rule		valid	id='a'	accepted	accepted	accepted	1	ok	
+698	id	Job	rule		valid	id='a'	accepted	accepted	accepted	1	ok	
+699	id	App	rule		valid	id='a1'	accepted	accepted	accepted	1	ok	
+700	id	Job	rule		valid	id='a1'	accepted	accepted	accepted	1	ok	
+701	id	App	rule		valid	id='0a'	accepted	accepted	accepted	1	ok	
+702	id	Job	rule		valid	id='0a'	accepted	accepted	accepted	1	ok	
+703	id	App	rule		valid	id='9'	accepted	accepted	accepted	1	ok	
+704	id	Job	rule		valid	id='9'	accepted	accepted	accepted	1	ok	
+705	id	App	rule		valid	id='nightly-report'	accepted	accepted	accepted	1	ok	
+706	id	Job	rule		valid	id='nightly-report'	accepted	accepted	accepted	1	ok	
+707	id	App	rule		valid	id='a-b-c'	accepted	accepted	accepted	1	ok	
+708	id	Job	rule		valid	id='a-b-c'	accepted	accepted	accepted	1	ok	
+709	id	App	rule		valid	id='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'	accepted	accepted	accepted	1	ok	
+710	id	Job	rule		valid	id='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'	accepted	accepted	accepted	1	ok	
+711	id	App	rule		valid	id='x0'	accepted	accepted	accepted	1	ok	
+712	id	Job	rule		valid	id='x0'	accepted	accepted	accepted	1	ok	
+713	id	App	rule		invalid at id	id=''	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+714	id	Job	rule		invalid at id	id=''	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+715	id	App	rule		invalid at id	id='A'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+716	id	Job	rule		invalid at id	id='A'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+717	id	App	rule		invalid at id	id='a_b'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+718	id	Job	rule		invalid at id	id='a_b'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+719	id	App	rule		invalid at id	id='-a'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+720	id	Job	rule		invalid at id	id='-a'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+721	id	App	rule		invalid at id	id='a-'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+722	id	Job	rule		invalid at id	id='a-'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+723	id	App	rule		invalid at id	id='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+724	id	Job	rule		invalid at id	id='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+725	id	App	rule		invalid at id	id='a b'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+726	id	Job	rule		invalid at id	id='a b'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+727	id	App	rule		invalid at id	id='a.b'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+728	id	Job	rule		invalid at id	id='a.b'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+729	id	App	rule		invalid at id	id='é'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+730	id	Job	rule		invalid at id	id='é'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+731	id	App	rule		invalid at id	id='a/b'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+732	id	Job	rule		invalid at id	id='a/b'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+733	id	App	rule		invalid at id	id='a\n'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+734	id	Job	rule		invalid at id	id='a\n'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+735	id	App	rule		invalid at id	id='UPPER'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+736	id	Job	rule		invalid at id	id='UPPER'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+737	id	App	rule		invalid at id	id=5	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+738	id	Job	rule		invalid at id	id=5	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+739	id	App	rule		invalid at id	id=None	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+740	id	Job	rule		invalid at id	id=None	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+741	id	App	rule		invalid at id	id=True	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+742	id	Job	rule		invalid at id	id=True	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+743	id	App	rule		invalid at id	id=b'a'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+744	id	Job	rule		invalid at id	id=b'a'	ValidationError@id	ValidationError@id	ValidationError@id	0	ok	
+745	id	App	rule		invalid at id	id=<removed>	TypeError	ValidationError@id	TypeError	0	ok	
+746	id	Job	rule		invalid at id	id=<removed>	TypeError	ValidationError@id	TypeError	0	ok	
+747	pod_spec	Job	rule	1.2:8	invalid at image	image=<removed>	TypeError	ValidationError@image	TypeError	0	ok	Job without image
+748	app_id	Job	rule	1.2:8	invalid at app_id	app_id='reports'	TypeError	ValidationError@app_id	TypeError	0	ok	
+749	app_id	Job	rule	1.2:8	invalid at app_id	app_id='x'	TypeError	ValidationError@app_id	TypeError	0	ok	
+750	app_id	Job	rule	1.2:8	invalid at app_id	app_id=None	TypeError	ValidationError@app_id	TypeError	0	ok	
+751	schedule	Job	rule		valid	schedule=None	accepted	accepted	accepted	1	ok	
+752	schedule	Job	rule		valid	schedule='1m'	accepted	accepted	accepted	1	ok	
+753	schedule	Job	rule		valid	schedule='5m'	accepted	accepted	accepted	1	ok	
+754	schedule	Job	rule		valid	schedule='1h'	accepted	accepted	accepted	1	ok	
+755	schedule	Job	rule		valid	schedule='1d'	accepted	accepted	accepted	1	ok	
+756	schedule	Job	rule		valid	schedule='60s'	accepted	accepted	accepted	1	ok	
+757	schedule	Job	rule		valid	schedule='90s'	accepted	accepted	accepted	1	ok	
+758	schedule	Job	rule		valid	schedule='120s'	accepted	accepted	accepted	1	ok	
+759	schedule	Job	rule		valid	schedule='10m'	accepted	accepted	accepted	1	ok	
+760	schedule	Job	rule		valid	schedule='24h'	accepted	accepted	accepted	1	ok	
+761	schedule	Job	rule		valid	schedule='100d'	accepted	accepted	accepted	1	ok	
+762	schedule	Job	rule		valid	schedule='3600s'	accepted	accepted	accepted	1	ok	
+763	schedule	Job	rule		valid	schedule='999999m'	accepted	accepted	accepted	1	ok	
+764	schedule	Job	rule		valid	schedule='0 3 * * *'	accepted	accepted	accepted	1	ok	
+765	schedule	Job	rule		valid	schedule='*/5 * * * *'	accepted	accepted	accepted	1	ok	
+766	schedule	Job	rule		valid	schedule='0 0 29 2 *'	accepted	accepted	accepted	1	ok	
+767	schedule	Job	rule		valid	schedule='0   3 * * *'	accepted	accepted	accepted	1	ok	
+768	schedule	Job	rule		valid	schedule=' 0 3 * * * '	accepted	accepted	accepted	1	ok	
+769	schedule	Job	rule		valid	schedule='0 3 * * MON-FRI'	accepted	accepted	accepted	1	ok	
+770	schedule	Job	rule		valid	schedule='0 3 * jan *'	accepted	accepted	accepted	1	ok	
+771	schedule	Job	rule		valid	schedule='59 23 31 12 7'	accepted	accepted	accepted	1	ok	
+772	schedule	Job	rule		valid	schedule='0 0 1 1 0'	accepted	accepted	accepted	1	ok	
+773	schedule	Job	rule		valid	schedule='0,30 8-18 * * 1-5'	accepted	accepted	accepted	1	ok	
+774	schedule	Job	rule		valid	schedule='*/15 */2 * * *'	accepted	accepted	accepted	1	ok	
+775	schedule	Job	rule		valid	schedule='0 0 * * sun'	accepted	accepted	accepted	1	ok	
+776	schedule	Job	rule		valid	schedule='5-7 0 * * *'	accepted	accepted	accepted	1	ok	
+777	schedule	Job	rule		valid	schedule='0\t3\t*\t*\t*'	accepted	accepted	accepted	1	ok	
+778	schedule	Job	rule		valid	schedule='* * * * *'	accepted	accepted	accepted	1	ok	
+779	schedule	Job	rule		valid	schedule='0 0 1-31/2 * *'	accepted	accepted	accepted	1	ok	
+780	schedule	Job	rule		valid	schedule='0 0 * * 5-7'	accepted	accepted	accepted	1	ok	
+781	schedule	Job	rule		valid	schedule='0 0 * * */2'	accepted	accepted	accepted	1	ok	
+782	schedule	Job	rule		valid	schedule='0 0 31 1 *'	accepted	accepted	accepted	1	ok	
+783	schedule	Job	rule		invalid at schedule	schedule='30s'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+784	schedule	Job	rule		invalid at schedule	schedule='59s'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+785	schedule	Job	rule		invalid at schedule	schedule='1s'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+786	schedule	Job	rule		invalid at schedule	schedule='0m'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+787	schedule	Job	rule		invalid at schedule	schedule='01m'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+788	schedule	Job	rule		invalid at schedule	schedule='00m'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+789	schedule	Job	rule		invalid at schedule	schedule='0s'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+790	schedule	Job	rule		invalid at schedule	schedule='0h'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+791	schedule	Job	rule		invalid at schedule	schedule='0d'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+792	schedule	Job	rule		invalid at schedule	schedule='1x'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+793	schedule	Job	rule		invalid at schedule	schedule='m'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+794	schedule	Job	rule		invalid at schedule	schedule='5'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+795	schedule	Job	rule		invalid at schedule	schedule='5 m'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+796	schedule	Job	rule		invalid at schedule	schedule='1M'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+797	schedule	Job	rule		invalid at schedule	schedule='1w'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+798	schedule	Job	rule		invalid at schedule	schedule='-5m'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+799	schedule	Job	rule		invalid at schedule	schedule='+5m'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+800	schedule	Job	rule		invalid at schedule	schedule='1.5m'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+801	schedule	Job	rule		invalid at schedule	schedule='1e3s'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+802	schedule	Job	rule		invalid at schedule	schedule='1m '	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+803	schedule	Job	rule		invalid at schedule	schedule=''	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+804	schedule	Job	rule		invalid at schedule	schedule=' '	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+805	schedule	Job	rule		invalid at schedule	schedule='5ms'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+806	schedule	Job	rule		invalid at schedule	schedule='1 m'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+807	schedule	Job	rule		invalid at schedule	schedule='0 3 * *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+808	schedule	Job	rule		invalid at schedule	schedule='0 3 *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+809	schedule	Job	rule		invalid at schedule	schedule='* * * *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+810	schedule	Job	rule		invalid at schedule	schedule='0 0 3 * * *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+811	schedule	Job	rule		invalid at schedule	schedule='0 0 0 3 * * *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+812	schedule	Job	rule		invalid at schedule	schedule='0 3 * * * *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+813	schedule	Job	rule		invalid at schedule	schedule='60 * * * *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+814	schedule	Job	rule		invalid at schedule	schedule='* 24 * * *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+815	schedule	Job	rule		invalid at schedule	schedule='* * 32 * *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+816	schedule	Job	rule		invalid at schedule	schedule='* * 0 * *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+817	schedule	Job	rule		invalid at schedule	schedule='* * * 13 *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+818	schedule	Job	rule		invalid at schedule	schedule='* * * 0 *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+819	schedule	Job	rule		invalid at schedule	schedule='* * * * 8'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+820	schedule	Job	rule		invalid at schedule	schedule='-1 * * * *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+821	schedule	Job	rule		invalid at schedule	schedule='0-60 * * * *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+822	schedule	Job	rule		invalid at schedule	schedule='5-1 * * * *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+823	schedule	Job	rule		invalid at schedule	schedule='*/0 * * * *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+824	schedule	Job	rule		invalid at schedule	schedule='0 0 30 2 *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+825	schedule	Job	rule		invalid at schedule	schedule='0 0 31 4 *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+826	schedule	Job	rule		invalid at schedule	schedule='@daily'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+827	schedule	Job	rule		invalid at schedule	schedule='@hourly'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+828	schedule	Job	rule		invalid at schedule	schedule='? * * * *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+829	schedule	Job	rule		invalid at schedule	schedule='0 0 L * *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+830	schedule	Job	rule		invalid at schedule	schedule='0 0 * * 1#2'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+831	schedule	Job	rule		invalid at schedule	schedule='MON * * * *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+832	schedule	Job	rule		invalid at schedule	schedule='0 0 * * MON-5'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+833	schedule	Job	rule		invalid at schedule	schedule='0 0 * * MON/2'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+834	schedule	Job	rule		invalid at schedule	schedule='5/15 * * * *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+835	schedule	Job	rule		invalid at schedule	schedule='0 0 * JANUARY *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+836	schedule	Job	rule		invalid at schedule	schedule='0 0 * * monday'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+837	schedule	Job	rule		invalid at schedule	schedule='a b c d e'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+838	schedule	Job	rule		invalid at schedule	schedule='* * * * x'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+839	schedule	Job	rule		invalid at schedule	schedule='0 3 * * * # c'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+840	schedule	Job	rule		invalid at schedule	schedule='*/ * * * *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+841	schedule	Job	rule		invalid at schedule	schedule='0 3,, * * *'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+842	schedule	Job	rule		invalid at schedule	schedule=0	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+843	schedule	Job	rule		invalid at schedule	schedule=5	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+844	schedule	Job	rule		invalid at schedule	schedule=True	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+845	schedule	Job	rule		invalid at schedule	schedule=b'5m'	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+846	schedule	Job	rule		invalid at schedule	schedule=['5m']	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+847	schedule	Job	rule		invalid at schedule	schedule=60	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+848	timezone	Job	rule		valid	schedule='0 3 * * *', timezone=None	accepted	accepted	accepted	1	ok	
+849	timezone	Job	rule		valid	schedule='0 3 * * *', timezone='UTC'	accepted	accepted	accepted	1	ok	
+850	timezone	Job	rule		valid	schedule='0 3 * * *', timezone='Europe/Madrid'	accepted	accepted	accepted	1	ok	
+851	timezone	Job	rule		valid	schedule='0 3 * * *', timezone='America/Argentina/Buenos_Aires'	accepted	accepted	accepted	1	ok	
+852	timezone	Job	rule		valid	schedule='0 3 * * *', timezone='Asia/Kolkata'	accepted	accepted	accepted	1	ok	
+853	timezone	Job	rule		valid	schedule='0 3 * * *', timezone='Etc/GMT+5'	accepted	accepted	accepted	1	ok	
+854	timezone	Job	rule		valid	schedule='0 3 * * *', timezone='Mars/Olympus'	accepted	accepted	accepted	1	ok	
+855	timezone	Job	rule		valid	schedule='0 3 * * *', timezone='Nowhere'	accepted	accepted	accepted	1	ok	
+856	timezone	Job	rule		valid	schedule='0 3 * * *'	accepted	accepted	accepted	1	ok	
+857	timezone	Job	rule		invalid at timezone	schedule=None, timezone='Europe/Madrid'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+858	timezone	Job	rule		invalid at timezone	schedule=None, timezone='America/New_York'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+859	timezone	Job	rule		invalid at timezone	schedule=None, timezone='Asia/Tokyo'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+860	timezone	Job	rule		invalid at timezone	schedule='5m', timezone='Europe/Madrid'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+861	timezone	Job	rule		invalid at timezone	schedule='5m', timezone='America/New_York'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+862	timezone	Job	rule		invalid at timezone	schedule='5m', timezone='Asia/Tokyo'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+863	timezone	Job	rule		invalid at timezone	schedule='1h', timezone='Europe/Madrid'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+864	timezone	Job	rule		invalid at timezone	schedule='1h', timezone='America/New_York'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+865	timezone	Job	rule		invalid at timezone	schedule='1h', timezone='Asia/Tokyo'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+866	timezone	Job	rule		invalid at timezone	schedule='1d', timezone='Europe/Madrid'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+867	timezone	Job	rule		invalid at timezone	schedule='1d', timezone='America/New_York'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+868	timezone	Job	rule		invalid at timezone	schedule='1d', timezone='Asia/Tokyo'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+869	timezone	Job	rule		invalid at timezone	schedule='60s', timezone='Europe/Madrid'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+870	timezone	Job	rule		invalid at timezone	schedule='60s', timezone='America/New_York'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+871	timezone	Job	rule		invalid at timezone	schedule='60s', timezone='Asia/Tokyo'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+872	timezone	Job	rule		invalid at timezone	schedule='0 3 * * *', timezone=''	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+873	timezone	Job	rule		invalid at timezone	schedule='0 3 * * *', timezone='Europe Madrid'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+874	timezone	Job	rule		invalid at timezone	schedule='0 3 * * *', timezone='/Europe'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+875	timezone	Job	rule		invalid at timezone	schedule='0 3 * * *', timezone='Europe/'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+876	timezone	Job	rule		invalid at timezone	schedule='0 3 * * *', timezone='123'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+877	timezone	Job	rule		invalid at timezone	schedule='0 3 * * *', timezone='Europe//Madrid'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+878	timezone	Job	rule		invalid at timezone	schedule='0 3 * * *', timezone='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(302 chars)	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+879	timezone	Job	rule		invalid at timezone	schedule='0 3 * * *', timezone='Europe/Mad rid'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+880	timezone	Job	rule		invalid at timezone	schedule='0 3 * * *', timezone='Europe/Madrid\n'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+881	timezone	Job	rule		invalid at timezone	schedule='0 3 * * *', timezone='Eu!rope'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+882	timezone	Job	rule		invalid at timezone	schedule='0 3 * * *', timezone='../etc/passwd'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+883	timezone	Job	rule		invalid at timezone	schedule='0 3 * * *', timezone='Europe/Madrid/'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+884	timezone	Job	rule		invalid at timezone	schedule='0 3 * * *', timezone=5	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+885	timezone	Job	rule		invalid at timezone	schedule='0 3 * * *', timezone=True	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+886	timezone	Job	rule		invalid at timezone	schedule='0 3 * * *', timezone=b'UTC'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+887	timezone	Job	rule		invalid at timezone	schedule='0 3 * * *', timezone=['UTC']	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+888	timezone	Job	rule		invalid at timezone	schedule='0 3 * * *', timezone='Zone$'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	
+889	timezone	Job	info		valid	schedule='0 3 * * *', timezone='UTC+'	accepted	accepted	accepted	1	ok	observed: accepted. The name ends in '+'; the record does not define 'shaped like an IANA name' beyond its form, and whether the name exists in the tz database is the daemon's check
+890	timezone	Job	info	1.2:9	invalid at timezone	schedule='5m', timezone='UTC'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	the record demands only that a non-UTC timezone is refused with an interval; v2.md 7.3 says it must be UTC, v3.md says 'A calendar schedule can include timezone'
+891	timezone	Job	info	1.2:9	invalid at timezone	timezone='UTC'	ValidationError@timezone	ValidationError@timezone	ValidationError@timezone	0	ok	same, no schedule
+892	retries	Job	rule		valid	retries=None	accepted	accepted	accepted	1	ok	
+893	retries	Job	rule		valid	schedule='5m', retries=None	accepted	accepted	accepted	1	ok	
+894	retries	Job	rule		valid	retries=0	accepted	accepted	accepted	1	ok	
+895	retries	Job	rule		valid	schedule='5m', retries=0	accepted	accepted	accepted	1	ok	
+896	retries	Job	rule		valid	retries=1	accepted	accepted	accepted	1	ok	
+897	retries	Job	rule		valid	schedule='5m', retries=1	accepted	accepted	accepted	1	ok	
+898	retries	Job	rule		valid	retries=2	accepted	accepted	accepted	1	ok	
+899	retries	Job	rule		valid	schedule='5m', retries=2	accepted	accepted	accepted	1	ok	
+900	retries	Job	rule		valid	retries=5	accepted	accepted	accepted	1	ok	
+901	retries	Job	rule		valid	schedule='5m', retries=5	accepted	accepted	accepted	1	ok	
+902	retries	Job	rule		valid	retries=100	accepted	accepted	accepted	1	ok	
+903	retries	Job	rule		valid	schedule='5m', retries=100	accepted	accepted	accepted	1	ok	
+904	retries	Job	rule		valid	retries=4294967295	accepted	accepted	accepted	1	ok	
+905	retries	Job	rule		valid	schedule='5m', retries=4294967295	accepted	accepted	accepted	1	ok	
+906	retries	Job	rule		invalid at retries	retries=-1	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+907	retries	Job	rule		invalid at retries	schedule='5m', retries=-1	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+908	retries	Job	rule		invalid at retries	retries=-100	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+909	retries	Job	rule		invalid at retries	schedule='5m', retries=-100	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+910	retries	Job	rule		invalid at retries	retries=1.5	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+911	retries	Job	rule		invalid at retries	schedule='5m', retries=1.5	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+912	retries	Job	rule		invalid at retries	retries=1.0	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+913	retries	Job	rule		invalid at retries	schedule='5m', retries=1.0	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+914	retries	Job	rule		invalid at retries	retries='1'	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+915	retries	Job	rule		invalid at retries	schedule='5m', retries='1'	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+916	retries	Job	rule		invalid at retries	retries=''	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+917	retries	Job	rule		invalid at retries	schedule='5m', retries=''	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+918	retries	Job	rule		invalid at retries	retries=True	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+919	retries	Job	rule		invalid at retries	schedule='5m', retries=True	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+920	retries	Job	rule		invalid at retries	retries=False	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+921	retries	Job	rule		invalid at retries	schedule='5m', retries=False	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+922	retries	Job	rule		invalid at retries	retries=nan	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+923	retries	Job	rule		invalid at retries	schedule='5m', retries=nan	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+924	retries	Job	rule		invalid at retries	retries=b'1'	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+925	retries	Job	rule		invalid at retries	schedule='5m', retries=b'1'	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+926	retries	Job	rule		invalid at retries	retries=[1]	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+927	retries	Job	rule		invalid at retries	schedule='5m', retries=[1]	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+928	retries	Job	rule		invalid at retries	retries=1099511627776	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+929	retries	Job	rule		invalid at retries	schedule='5m', retries=1099511627776	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	
+930	retries	Job	info		invalid at retries	retries=4294967296	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	2**32: the record names no upper bound
+931	retries	Job	info	1.2:10	invalid at retries	on=['app.*'], retries=1	ValidationError@retries	ValidationError@retries	ValidationError@retries	0	ok	v3.md: 'Manual and scheduled jobs accept retries'
+932	labels	App	rule		valid	labels={}	accepted	accepted	accepted	1	ok	
+933	labels	Job	rule		valid	labels={}	accepted	accepted	accepted	1	ok	
+934	labels	App	rule		valid	labels={'team': 'data'}	accepted	accepted	accepted	1	ok	
+935	labels	Job	rule		valid	labels={'team': 'data'}	accepted	accepted	accepted	1	ok	
+936	labels	App	rule		valid	labels={'a.b_c-d': 'v'}	accepted	accepted	accepted	1	ok	
+937	labels	Job	rule		valid	labels={'a.b_c-d': 'v'}	accepted	accepted	accepted	1	ok	
+938	labels	App	rule		valid	labels={'a': ''}	accepted	accepted	accepted	1	ok	
+939	labels	Job	rule		valid	labels={'a': ''}	accepted	accepted	accepted	1	ok	
+940	labels	App	rule		valid	labels={'a': 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...(264 chars)	accepted	accepted	accepted	1	ok	
+941	labels	Job	rule		valid	labels={'a': 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...(264 chars)	accepted	accepted	accepted	1	ok	
+942	labels	App	rule		valid	labels={'k1': 'v1', 'k2': 'v2'}	accepted	accepted	accepted	1	ok	
+943	labels	Job	rule		valid	labels={'k1': 'v1', 'k2': 'v2'}	accepted	accepted	accepted	1	ok	
+944	labels	App	rule		valid	labels={'a': 'é'}	accepted	accepted	accepted	1	ok	
+945	labels	Job	rule		valid	labels={'a': 'é'}	accepted	accepted	accepted	1	ok	
+946	labels	App	rule		invalid at labels	labels={'a': 1}	ValidationError@labels["a"]	ValidationError@labels["a"]	ValidationError@labels["a"]	0	ok	
+947	labels	Job	rule		invalid at labels	labels={'a': 1}	ValidationError@labels["a"]	ValidationError@labels["a"]	ValidationError@labels["a"]	0	ok	
+948	labels	App	rule		invalid at labels	labels={1: 'a'}	ValidationError@labels	ValidationError@labels	ValidationError@labels	0	ok	
+949	labels	Job	rule		invalid at labels	labels={1: 'a'}	ValidationError@labels	ValidationError@labels	ValidationError@labels	0	ok	
+950	labels	App	rule		invalid at labels	labels={'a': None}	ValidationError@labels["a"]	ValidationError@labels["a"]	ValidationError@labels["a"]	0	ok	
+951	labels	Job	rule		invalid at labels	labels={'a': None}	ValidationError@labels["a"]	ValidationError@labels["a"]	ValidationError@labels["a"]	0	ok	
+952	labels	App	rule		invalid at labels	labels={'a': True}	ValidationError@labels["a"]	ValidationError@labels["a"]	ValidationError@labels["a"]	0	ok	
+953	labels	Job	rule		invalid at labels	labels={'a': True}	ValidationError@labels["a"]	ValidationError@labels["a"]	ValidationError@labels["a"]	0	ok	
+954	labels	App	rule		invalid at labels	labels={'a': b'x'}	ValidationError@labels["a"]	ValidationError@labels["a"]	ValidationError@labels["a"]	0	ok	
+955	labels	Job	rule		invalid at labels	labels={'a': b'x'}	ValidationError@labels["a"]	ValidationError@labels["a"]	ValidationError@labels["a"]	0	ok	
+956	labels	App	rule		invalid at labels	labels={'a': ['x']}	ValidationError@labels["a"]	ValidationError@labels["a"]	ValidationError@labels["a"]	0	ok	
+957	labels	Job	rule		invalid at labels	labels={'a': ['x']}	ValidationError@labels["a"]	ValidationError@labels["a"]	ValidationError@labels["a"]	0	ok	
+958	labels	App	rule		invalid at labels	labels={None: 'a'}	ValidationError@labels	ValidationError@labels	ValidationError@labels	0	ok	
+959	labels	Job	rule		invalid at labels	labels={None: 'a'}	ValidationError@labels	ValidationError@labels	ValidationError@labels	0	ok	
+960	labels	App	rule		invalid at labels	labels='team=data'	ValidationError@labels	ValidationError@labels	ValidationError@labels	0	ok	
+961	labels	Job	rule		invalid at labels	labels='team=data'	ValidationError@labels	ValidationError@labels	ValidationError@labels	0	ok	
+962	labels	App	rule		invalid at labels	labels=[('a', 'b')]	ValidationError@labels	ValidationError@labels	ValidationError@labels	0	ok	
+963	labels	Job	rule		invalid at labels	labels=[('a', 'b')]	ValidationError@labels	ValidationError@labels	ValidationError@labels	0	ok	
+964	labels	App	rule		invalid at labels	labels=5	ValidationError@labels	ValidationError@labels	ValidationError@labels	0	ok	
+965	labels	Job	rule		invalid at labels	labels=5	ValidationError@labels	ValidationError@labels	ValidationError@labels	0	ok	
+966	labels	App	rule		invalid at labels	labels={'a': 1.5}	ValidationError@labels["a"]	ValidationError@labels["a"]	ValidationError@labels["a"]	0	ok	
+967	labels	Job	rule		invalid at labels	labels={'a': 1.5}	ValidationError@labels["a"]	ValidationError@labels["a"]	ValidationError@labels["a"]	0	ok	
+968	labels	App	info		invalid at labels	labels={'A': 'x'}	ValidationError@labels["A"]	ValidationError@labels["A"]	ValidationError@labels["A"]	0	ok	v2.md 1 'Labels' rules (key and value form), not in the record
+969	labels	Job	info		invalid at labels	labels={'A': 'x'}	ValidationError@labels["A"]	ValidationError@labels["A"]	ValidationError@labels["A"]	0	ok	v2.md 1 'Labels' rules (key and value form), not in the record
+970	labels	App	info		invalid at labels	labels={'': 'x'}	ValidationError@labels[""]	ValidationError@labels[""]	ValidationError@labels[""]	0	ok	v2.md 1 'Labels' rules (key and value form), not in the record
+971	labels	Job	info		invalid at labels	labels={'': 'x'}	ValidationError@labels[""]	ValidationError@labels[""]	ValidationError@labels[""]	0	ok	v2.md 1 'Labels' rules (key and value form), not in the record
+972	labels	App	info		invalid at labels	labels={'a': 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...(265 chars)	ValidationError@labels["a"]	ValidationError@labels["a"]	ValidationError@labels["a"]	0	ok	v2.md 1 'Labels' rules (key and value form), not in the record
+973	labels	Job	info		invalid at labels	labels={'a': 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...(265 chars)	ValidationError@labels["a"]	ValidationError@labels["a"]	ValidationError@labels["a"]	0	ok	v2.md 1 'Labels' rules (key and value form), not in the record
+974	labels	App	info		invalid at labels	labels={'a b': 'x'}	ValidationError@labels["a b"]	ValidationError@labels["a b"]	ValidationError@labels["a b"]	0	ok	v2.md 1 'Labels' rules (key and value form), not in the record
+975	labels	Job	info		invalid at labels	labels={'a b': 'x'}	ValidationError@labels["a b"]	ValidationError@labels["a b"]	ValidationError@labels["a b"]	0	ok	v2.md 1 'Labels' rules (key and value form), not in the record
+976	labels	App	info		invalid at labels	labels={'-a': 'x'}	ValidationError@labels["-a"]	ValidationError@labels["-a"]	ValidationError@labels["-a"]	0	ok	v2.md 1 'Labels' rules (key and value form), not in the record
+977	labels	Job	info		invalid at labels	labels={'-a': 'x'}	ValidationError@labels["-a"]	ValidationError@labels["-a"]	ValidationError@labels["-a"]	0	ok	v2.md 1 'Labels' rules (key and value form), not in the record
+978	labels	App	info		invalid at labels	labels={'a': 'x\x00'}	ValidationError@labels["a"]	ValidationError@labels["a"]	ValidationError@labels["a"]	0	ok	v2.md 1 'Labels' rules (key and value form), not in the record
+979	labels	Job	info		invalid at labels	labels={'a': 'x\x00'}	ValidationError@labels["a"]	ValidationError@labels["a"]	ValidationError@labels["a"]	0	ok	v2.md 1 'Labels' rules (key and value form), not in the record
+980	labels	App	info		invalid at labels	labels={'a': 'x\n'}	ValidationError@labels["a"]	ValidationError@labels["a"]	ValidationError@labels["a"]	0	ok	v2.md 1 'Labels' rules (key and value form), not in the record
+981	labels	Job	info		invalid at labels	labels={'a': 'x\n'}	ValidationError@labels["a"]	ValidationError@labels["a"]	ValidationError@labels["a"]	0	ok	v2.md 1 'Labels' rules (key and value form), not in the record
+982	labels	App	info		invalid at labels	labels={'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk': 'x'}	ValidationError@labels["kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"]	ValidationError@labels["kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"]	ValidationError@labels["kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"]	0	ok	v2.md 1 'Labels' rules (key and value form), not in the record
+983	labels	Job	info		invalid at labels	labels={'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk': 'x'}	ValidationError@labels["kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"]	ValidationError@labels["kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"]	ValidationError@labels["kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"]	0	ok	v2.md 1 'Labels' rules (key and value form), not in the record
+984	schedule+on	Job	info	1.2:11	invalid at schedule	schedule='5m', on=['app.*']	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	
+985	schedule+on	Job	info	1.2:11	invalid at schedule	schedule='0 3 * * *', on=['app.*']	ValidationError@schedule	ValidationError@schedule	ValidationError@schedule	0	ok	

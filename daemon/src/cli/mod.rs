@@ -27,7 +27,7 @@ use crate::{Error, ErrorCode, Result};
 use args::*;
 use futures_util::StreamExt;
 use serde_json::{Map, Value, json};
-use std::io::{Read, Write};
+use std::io::{IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -398,6 +398,24 @@ fn done(g: &Global, msg: String, v: &Value) {
         print_json(&out);
     } else {
         println!("{msg}");
+    }
+}
+
+/// A note for a person watching a command that goes as asked: on stderr only when stderr is a
+/// terminal and `--json` is not given, so a script sees an empty stderr on success. Warnings
+/// (something did not go as asked) are printed always, with `eprintln!`.
+fn note(g: &Global, msg: impl std::fmt::Display) {
+    if !g.json && std::io::stderr().is_terminal() {
+        eprintln!("{msg}");
+    }
+}
+
+/// `why` with what a failed event stream had reached in front of its message, so the failure
+/// stays the one `error:` line (the one error body with `--json`) on stderr.
+fn stream_failed(why: Error, reached: String) -> Error {
+    Error {
+        message: format!("{reached}: {}", why.message),
+        ..why
     }
 }
 
@@ -1031,9 +1049,12 @@ pub async fn init(g: &Global, a: InitArgs) -> Result<()> {
         }
     }
     match saved {
-        Ok(endpoint) => eprintln!(
-            "The API key is shown once. It is saved as context {context_name:?} ({endpoint}), now the current context; \
-             copy it to other machines with `nca context add {context_name} --endpoint {endpoint} --api-key-stdin`."
+        Ok(endpoint) => note(
+            g,
+            format!(
+                "The API key is shown once. It is saved as context {context_name:?} ({endpoint}), now the current context; \
+                 copy it to other machines with `nca context add {context_name} --endpoint {endpoint} --api-key-stdin`."
+            ),
         ),
         Err(e) => eprintln!(
             "warning: {}; store the API key now (`nca context add NAME --endpoint URL --api-key-stdin`)",
@@ -1527,8 +1548,10 @@ async fn follow_events(
             )));
         }
         if !matches!(why.code, ErrorCode::Unavailable | ErrorCode::UnknownOutcome) {
-            eprintln!("the event stream stopped after {after}");
-            return Err(why);
+            return Err(stream_failed(
+                why,
+                format!("the event stream stopped after {after}"),
+            ));
         }
         // A stream that delivered events or stayed open starts the budget again.
         if delivered || opened_at.elapsed() >= EVENT_SILENCE {
@@ -1542,16 +1565,20 @@ async fn follow_events(
         // Cluster events through the local socket: the machine may have left the cluster
         // (DECISIONS 36). Its daemon-scope events go on.
         if let Some(message) = if daemon { None } else { left_here(cl).await } {
-            eprintln!("the event stream ended after {after}: this machine left the cluster");
-            return Err(Error::gone(format!(
-                "{message}. Follow the cluster's events from a controller or a context{resume}"
-            )));
+            return Err(stream_failed(
+                Error::gone(format!(
+                    "{message}. Follow the cluster's events from a controller or a context{resume}"
+                )),
+                format!("the event stream ended after {after}: this machine left the cluster"),
+            ));
         }
         if failed >= EVENT_ATTEMPTS {
-            eprintln!(
-                "the event stream could not be resumed after {EVENT_ATTEMPTS} attempts{resume}"
-            );
-            return Err(why);
+            return Err(stream_failed(
+                why,
+                format!(
+                    "the event stream could not be resumed after {EVENT_ATTEMPTS} attempts{resume}"
+                ),
+            ));
         }
         let base_ms = EVENT_RETRY_DELAYS_MS[retries.min(EVENT_ATTEMPTS - 1)];
         let jitter = u64::from(
@@ -1562,11 +1589,13 @@ async fn follow_events(
         ) % 21;
         let delay = Duration::from_millis(base_ms + base_ms * jitter / 100);
         if started.elapsed() + delay > EVENT_RETRY_WINDOW {
-            eprintln!(
-                "the event stream could not be resumed within {} s{resume}",
-                EVENT_RETRY_WINDOW.as_secs()
-            );
-            return Err(why);
+            return Err(stream_failed(
+                why,
+                format!(
+                    "the event stream could not be resumed within {} s{resume}",
+                    EVENT_RETRY_WINDOW.as_secs()
+                ),
+            ));
         }
         retries += 1;
         eprintln!(
@@ -1855,12 +1884,13 @@ async fn leave(g: &Global) -> Result<()> {
         );
         return Ok(());
     }
-    if !g.json {
-        eprintln!(
+    note(
+        g,
+        format!(
             "machine {id} is leaving the cluster: its pods move to other machines, a controller \
              gives up its Raft seat, then the machine is removed from nca machines; waiting..."
-        );
-    }
+        ),
+    );
     let deadline = std::time::Instant::now() + LEAVE_WAIT;
     while std::time::Instant::now() < deadline {
         tokio::time::sleep(Duration::from_secs(2)).await;
@@ -1945,9 +1975,7 @@ pub async fn machine(g: &Global, c: MachineCmd) -> Result<()> {
                 &[],
             )
             .await?;
-            if !g.json {
-                eprintln!("draining machine {id}...");
-            }
+            note(g, format!("draining machine {id}..."));
             let mut state = started;
             loop {
                 match str_of(&state, "/state") {
@@ -2049,8 +2077,9 @@ async fn issue_token(cl: &Client, path: &str, body: &Value) -> Result<Value> {
 }
 
 /// The value alone on stdout (pipeable into `nca join --token-stdin` or `context add
-/// --api-key-stdin`), the rest on stderr; `--json`: the issuance body. The bootstrap script
-/// goes to `bootstrap_out` (0700) when asked.
+/// --api-key-stdin`), and a note of its id, scope and limits for a person (stderr, terminal
+/// only); `--json`: the issuance body, every field. The bootstrap script goes to
+/// `bootstrap_out` (0700) when asked.
 fn print_token(g: &Global, token: &Value, bootstrap_out: Option<&Path>) -> Result<()> {
     if let Some(file) = bootstrap_out {
         let script = str_of(token, "/bootstrap").ok_or_else(|| {
@@ -2066,7 +2095,7 @@ fn print_token(g: &Global, token: &Value, bootstrap_out: Option<&Path>) -> Resul
             None => return Err(Error::unavailable("the daemon returned no token value")),
         }
     }
-    let mut note = format!(
+    let mut text = format!(
         "token {} ({}); expires {}; uses left {}; shown once, store it now",
         col(token, "/id"),
         col(token, "/scope"),
@@ -2074,12 +2103,12 @@ fn print_token(g: &Global, token: &Value, bootstrap_out: Option<&Path>) -> Resul
         col(token, "/uses_left")
     );
     if let Some(file) = bootstrap_out {
-        note.push_str(&format!(
+        text.push_str(&format!(
             "\nbootstrap script written to {} (run it with sh on the new machine)",
             file.display()
         ));
     }
-    eprintln!("{note}");
+    note(g, text);
     Ok(())
 }
 

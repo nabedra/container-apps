@@ -1,0 +1,20 @@
+commit e06b5dc29383199ba5b794aad096b9990347b913  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+loadavg 1.69 2.21 1.30 1/1699 143826
+== check on the SDK of this clone ==
+sdk 1.2.2 from /home/dev/nca123/t3/sdk/python/src/nabedra_container_apps tree sha256 c4bcf0665fd072e324b2c7270a4f93d30322e8dab09fc3161a454f05bf906f4e
+01 App(scale=Autoscale(...)): A 5 requests, UnavailableError; B ok
+02 apps.metrics_push: A 5 requests, UnavailableError; B ok
+03 usage.query: A 5 requests, UnavailableError; B ok
+04 usage.costs: A 5 requests, UnavailableError; B ok
+05 prices.get: A 5 requests, UnavailableError; B ok
+06 prices.deploy: A 5 requests, UnavailableError; B ok
+07 prices.remove: A 5 requests, UnavailableError; B ok
+08 webhooks.list: A 5 requests, UnavailableError; B ok
+09 webhooks.get: A 5 requests, UnavailableError; B ok
+10 webhooks.deploy: A 5 requests, UnavailableError; B ok
+11 webhooks.remove: A 5 requests, UnavailableError; B ok
+12 webhooks.test: A 5 requests, UnavailableError; B ok
+13 webhooks.deliveries: A 5 requests, UnavailableError; B ok
+13 calls; attempts under unavailable: min 5 max 5
+PASS: 0 failures
+exit code 0

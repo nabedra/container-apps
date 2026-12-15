@@ -1,0 +1,15 @@
+revision before 0, after 6
+pod {"id": "_crons:vresp.hr-46bdcf89a38c9909:1", "app_id": null, "slot": null, "job_id": "vresp", "run_id": "hr-46bdcf89a38c9909", "state": "running", "machine": "0000000000000001"}
+pod {"id": "files:0:48", "app_id": "files", "slot": 0, "job_id": null, "run_id": null, "state": "ready", "machine": "0000000000000001"}
+pod {"id": "veph:0:48", "app_id": "veph", "slot": 0, "job_id": null, "run_id": null, "state": "ready", "machine": "0000000000000001"}
+pod {"id": "vloc:0:48", "app_id": "vloc", "slot": 0, "job_id": null, "run_id": null, "state": "ready", "machine": "0000000000000001"}
+pod {"id": "vpers:0:95", "app_id": "vpers", "slot": 0, "job_id": null, "run_id": null, "state": "pending", "machine": "0000000000000001"}
+pod {"id": "web1:0:48", "app_id": "web1", "slot": 0, "job_id": null, "run_id": null, "state": "ready", "machine": "0000000000000001"}
+pod {"id": "web1:1:48", "app_id": "web1", "slot": 1, "job_id": null, "run_id": null, "state": "ready", "machine": "0000000000000002"}
+pod {"id": "web2:0:74", "app_id": "web2", "slot": 0, "job_id": null, "run_id": null, "state": "ready", "machine": "0000000000000002"}
+pod {"id": "_crons:cronjob.r-d416b763fe9a432e:1", "app_id": null, "slot": null, "job_id": "cronjob", "run_id": "r-d416b763fe9a432e", "state": "running", "machine": "0000000000000003"}
+pod {"id": "_crons:handler.r-c22485409e8fddd9:1", "app_id": null, "slot": null, "job_id": "handler", "run_id": "r-c22485409e8fddd9", "state": "running", "machine": "0000000000000004"}
+run {"id": "hr-46bdcf89a38c9909", "job_id": "vresp", "state": "running", "attempt": 1}
+run {"id": "r-c22485409e8fddd9", "job_id": "handler", "state": "running", "attempt": 1}
+run {"id": "r-d416b763fe9a432e", "job_id": "cronjob", "state": "running", "attempt": 1}
+run {"id": "r-7068e30d0dbabdca", "job_id": "quick", "state": "succeeded", "attempt": 1}
