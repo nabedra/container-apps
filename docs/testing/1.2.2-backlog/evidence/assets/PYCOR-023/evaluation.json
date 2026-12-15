@@ -1,0 +1,31 @@
+{
+ "all_names_without_object": [],
+ "all_not_in_docs": [
+  "JobCollection",
+  "JobRun",
+  "JobRunCollection",
+  "MachineScaleCollection",
+  "Source",
+  "aws"
+ ],
+ "block_names": 65,
+ "class_not_same_object": [],
+ "docs_not_in_all": [
+  "InvalidError"
+ ],
+ "duplicates_in_all": [],
+ "expected_names": 71,
+ "import_failures": [
+  "InvalidError"
+ ],
+ "import_failures_among_block_names": [],
+ "module_import_failures": {},
+ "modules_scanned": 26,
+ "removed_checked": 43,
+ "removed_importable_from_root": [],
+ "removed_in_dir": [],
+ "return_hint_errors": [],
+ "returned_classes_not_in_all": [
+  "nabedra_container_apps._common.LogStream"
+ ]
+}
