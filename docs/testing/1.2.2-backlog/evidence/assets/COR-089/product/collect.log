@@ -1,0 +1,26 @@
+[    0.1s] handler job deployed {}
+[    0.1s] deploy {"app": "cor089-eph-roo", "type": "ephemeral", "user": "root", "scale": 2}
+[   29.7s] case collected {"app": "cor089-eph-roo"}
+[   33.9s] removed {"app": "cor089-eph-roo", "containers_gone": true, "volumes_gone": true}
+[   33.9s] deploy {"app": "cor089-loc-roo", "type": "local", "user": "root", "scale": 2}
+[   69.6s] case collected {"app": "cor089-loc-roo"}
+[   72.5s] removed {"app": "cor089-loc-roo", "containers_gone": true, "volumes_gone": true}
+[   72.5s] deploy {"app": "cor089-per-roo", "type": "persistent", "user": "root", "scale": 2}
+[  102.5s] case collected {"app": "cor089-per-roo"}
+[  108.0s] removed {"app": "cor089-per-roo", "containers_gone": true, "volumes_gone": true}
+[  108.1s] deploy {"app": "cor089-shr-roo", "type": "shared", "user": "root", "scale": 2}
+[  141.2s] case collected {"app": "cor089-shr-roo"}
+[  148.2s] removed {"app": "cor089-shr-roo", "containers_gone": true, "volumes_gone": true}
+[  148.2s] deploy {"app": "cor089-eph-non", "type": "ephemeral", "user": "nonroot", "scale": 1}
+[  166.8s] case collected {"app": "cor089-eph-non"}
+[  169.9s] removed {"app": "cor089-eph-non", "containers_gone": true, "volumes_gone": true}
+[  169.9s] deploy {"app": "cor089-loc-non", "type": "local", "user": "nonroot", "scale": 1}
+[  188.3s] case collected {"app": "cor089-loc-non"}
+[  191.1s] removed {"app": "cor089-loc-non", "containers_gone": true, "volumes_gone": true}
+[  191.1s] deploy {"app": "cor089-per-non", "type": "persistent", "user": "nonroot", "scale": 1}
+[  211.0s] case collected {"app": "cor089-per-non"}
+[  216.0s] removed {"app": "cor089-per-non", "containers_gone": true, "volumes_gone": true}
+[  216.0s] deploy {"app": "cor089-shr-non", "type": "shared", "user": "nonroot", "scale": 1}
+[  238.7s] case collected {"app": "cor089-shr-non"}
+[  241.6s] removed {"app": "cor089-shr-non", "containers_gone": true, "volumes_gone": true}
+[  241.7s] job removal failed {"error": "ConflictError(code='conflict', message='cron \"cor089-vh\" has a pending or running run hr-c0ebe7f61eac6ef7; cancel it or wait for it to finish', request_id='req_08bc9b5d62b440bdbf7983ea9d3a9293')"}

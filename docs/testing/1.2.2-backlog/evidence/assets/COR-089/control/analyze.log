@@ -1,0 +1,215 @@
+PASS ephemeral/root: 2 pod(s) found 2 containers
+FAIL ephemeral/root slot 0 on m1: exactly one mount, at /data, read-write [{"destination": "/data-mut", "rw": true, "source": "/var/lib/nca/volumes/_ephemeral/cor089-eph-roo/main-0.2.329/vol", "type": "bind"}]
+PASS ephemeral/root slot 0 on m1: the image holds /data/image-file image content at /data/image-file
+PASS ephemeral/root slot 0 on m1: a host side was read ['machine']
+FAIL ephemeral/root slot 0 on m1: /data/image-file is hidden (pod and host side) test -e rc 0, pod ls ['image-file', 'sub']
+PASS ephemeral/root slot 0 on m1: /elsewhere of the image unchanged {"mode": "644", "present": true, "sha": "cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96", "size": 28, "type": "f", "uid": "0"}
+FAIL ephemeral/root slot 0 on m1: pod's /data lists exactly what the host side (machine) holds pod ['image-file', 'sub'], machine []
+FAIL ephemeral/root slot 0 on m1: docker diff has nothing at or below /data (before and after the operations) before ['C /data', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-0'], after ['C /data', 'A /data/ops-0', 'A /data/ops-0/m', 'A /data/ops-0/renamed', 'A /data/sub', 'A /data/sub/rand-0', 'A /data/sub/f']
+PASS ephemeral/root slot 0 on m1: docker diff outside /data unchanged by the writes and operations before ['A /data-mut'], after ['A /data-mut']
+PASS ephemeral/root slot 0 on m1: the pod wrote without error write-done
+PASS ephemeral/root slot 0 on m1: /data/sub/f read back in the pod byte for byte 1048576 bytes, sha 4f158f707235
+FAIL ephemeral/root slot 0 on m1: sub/f appears on the host side (machine) byte for byte None bytes, sha None
+FAIL ephemeral/root slot 0 on m1: random file equal in pod and on the host side (machine) None bytes, sha None
+FAIL ephemeral/root slot 0 on m1: create succeeds and reaches the host side ['machine'] rc 0 ; machine ops-0/created: {'present': False}; machine ops-0/c2: {'present': False}; machine ops-0/m: {'present': False}
+FAIL ephemeral/root slot 0 on m1: modify succeeds and reaches the host side ['machine'] rc 0 ; machine ops-0/m: {'present': False}; machine ops-0/c2: {'present': False}
+FAIL ephemeral/root slot 0 on m1: append succeeds and reaches the host side ['machine'] rc 0 ; machine sub/f: {'present': False}; machine size None
+PASS ephemeral/root slot 0 on m1: delete succeeds and reaches the host side ['machine'] rc 0 ; pod created present=False; machine created present=False
+FAIL ephemeral/root slot 0 on m1: rename succeeds and reaches the host side ['machine'] rc 0 ; pod old name present=False; machine ops-0/renamed: {'present': False}; machine old name present=False
+FAIL ephemeral/root slot 0 on m1: chmod succeeds and reaches the host side ['machine'] rc 0 ; pod modes 640/750; machine modes None/None
+PASS ephemeral/root slot 0 on m1: does not see slot 1's files (one volume per pod) ops-1 present False, sub/f is this pod's own file True
+FAIL ephemeral/root slot 1 on m2: exactly one mount, at /data, read-write [{"destination": "/data-mut", "rw": true, "source": "/var/lib/nca/volumes/_ephemeral/cor089-eph-roo/main-1.2.329/vol", "type": "bind"}]
+PASS ephemeral/root slot 1 on m2: the image holds /data/image-file image content at /data/image-file
+PASS ephemeral/root slot 1 on m2: a host side was read ['machine']
+FAIL ephemeral/root slot 1 on m2: /data/image-file is hidden (pod and host side) test -e rc 0, pod ls ['image-file', 'sub']
+PASS ephemeral/root slot 1 on m2: /elsewhere of the image unchanged {"mode": "644", "present": true, "sha": "cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96", "size": 28, "type": "f", "uid": "0"}
+FAIL ephemeral/root slot 1 on m2: pod's /data lists exactly what the host side (machine) holds pod ['image-file', 'sub'], machine []
+FAIL ephemeral/root slot 1 on m2: docker diff has nothing at or below /data (before and after the operations) before ['C /data', 'A /data/sub', 'A /data/sub/rand-1', 'A /data/sub/f'], after ['C /data', 'A /data/ops-1', 'A /data/ops-1/m', 'A /data/ops-1/renamed', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-1']
+PASS ephemeral/root slot 1 on m2: docker diff outside /data unchanged by the writes and operations before ['A /data-mut'], after ['A /data-mut']
+PASS ephemeral/root slot 1 on m2: the pod wrote without error write-done
+PASS ephemeral/root slot 1 on m2: /data/sub/f read back in the pod byte for byte 1048576 bytes, sha 937fe2461010
+FAIL ephemeral/root slot 1 on m2: sub/f appears on the host side (machine) byte for byte None bytes, sha None
+FAIL ephemeral/root slot 1 on m2: random file equal in pod and on the host side (machine) None bytes, sha None
+FAIL ephemeral/root slot 1 on m2: create succeeds and reaches the host side ['machine'] rc 0 ; machine ops-1/created: {'present': False}; machine ops-1/c2: {'present': False}; machine ops-1/m: {'present': False}
+FAIL ephemeral/root slot 1 on m2: modify succeeds and reaches the host side ['machine'] rc 0 ; machine ops-1/m: {'present': False}; machine ops-1/c2: {'present': False}
+FAIL ephemeral/root slot 1 on m2: append succeeds and reaches the host side ['machine'] rc 0 ; machine sub/f: {'present': False}; machine size None
+PASS ephemeral/root slot 1 on m2: delete succeeds and reaches the host side ['machine'] rc 0 ; pod created present=False; machine created present=False
+FAIL ephemeral/root slot 1 on m2: rename succeeds and reaches the host side ['machine'] rc 0 ; pod old name present=False; machine ops-1/renamed: {'present': False}; machine old name present=False
+FAIL ephemeral/root slot 1 on m2: chmod succeeds and reaches the host side ['machine'] rc 0 ; pod modes 640/750; machine modes None/None
+PASS ephemeral/root slot 1 on m2: does not see slot 0's files (one volume per pod) ops-0 present False, sub/f is this pod's own file True
+PASS ephemeral/root: the two pods have two different volume directories ['/var/lib/nca/volumes/_ephemeral/cor089-eph-roo/main-0.2.329/vol', '/var/lib/nca/volumes/_ephemeral/cor089-eph-roo/main-1.2.329/vol']
+PASS ephemeral/root: app removed, containers and volumes gone {"containers_gone": true, "volumes_gone": true}
+PASS local/root: 2 pod(s) found 2 containers
+FAIL local/root slot 0 on m1: exactly one mount, at /data, read-write [{"destination": "/data-mut", "rw": true, "source": "/var/lib/nca/volumes/cor089-loc-roo/vol/main/0.v-5f96e75354f4a485", "type": "bind"}]
+PASS local/root slot 0 on m1: the image holds /data/image-file image content at /data/image-file
+PASS local/root slot 0 on m1: a host side was read ['machine']
+FAIL local/root slot 0 on m1: /data/image-file is hidden (pod and host side) test -e rc 0, pod ls ['image-file', 'sub']
+PASS local/root slot 0 on m1: /elsewhere of the image unchanged {"mode": "644", "present": true, "sha": "cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96", "size": 28, "type": "f", "uid": "0"}
+FAIL local/root slot 0 on m1: pod's /data lists exactly what the host side (machine) holds pod ['image-file', 'sub'], machine []
+FAIL local/root slot 0 on m1: docker diff has nothing at or below /data (before and after the operations) before ['C /data', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-0'], after ['C /data', 'A /data/ops-0', 'A /data/ops-0/m', 'A /data/ops-0/renamed', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-0']
+PASS local/root slot 0 on m1: docker diff outside /data unchanged by the writes and operations before ['A /data-mut'], after ['A /data-mut']
+PASS local/root slot 0 on m1: the pod wrote without error write-done
+PASS local/root slot 0 on m1: /data/sub/f read back in the pod byte for byte 1048576 bytes, sha 4f158f707235
+FAIL local/root slot 0 on m1: sub/f appears on the host side (machine) byte for byte None bytes, sha None
+FAIL local/root slot 0 on m1: random file equal in pod and on the host side (machine) None bytes, sha None
+FAIL local/root slot 0 on m1: create succeeds and reaches the host side ['machine'] rc 0 ; machine ops-0/created: {'present': False}; machine ops-0/c2: {'present': False}; machine ops-0/m: {'present': False}
+FAIL local/root slot 0 on m1: modify succeeds and reaches the host side ['machine'] rc 0 ; machine ops-0/m: {'present': False}; machine ops-0/c2: {'present': False}
+FAIL local/root slot 0 on m1: append succeeds and reaches the host side ['machine'] rc 0 ; machine sub/f: {'present': False}; machine size None
+PASS local/root slot 0 on m1: delete succeeds and reaches the host side ['machine'] rc 0 ; pod created present=False; machine created present=False
+FAIL local/root slot 0 on m1: rename succeeds and reaches the host side ['machine'] rc 0 ; pod old name present=False; machine ops-0/renamed: {'present': False}; machine old name present=False
+FAIL local/root slot 0 on m1: chmod succeeds and reaches the host side ['machine'] rc 0 ; pod modes 640/750; machine modes None/None
+PASS local/root slot 0 on m1: does not see slot 1's files (one volume per pod) ops-1 present False, sub/f is this pod's own file True
+FAIL local/root slot 1 on m2: exactly one mount, at /data, read-write [{"destination": "/data-mut", "rw": true, "source": "/var/lib/nca/volumes/cor089-loc-roo/vol/main/1.v-a8b91e7331f5a3e0", "type": "bind"}]
+PASS local/root slot 1 on m2: the image holds /data/image-file image content at /data/image-file
+PASS local/root slot 1 on m2: a host side was read ['machine']
+FAIL local/root slot 1 on m2: /data/image-file is hidden (pod and host side) test -e rc 0, pod ls ['image-file', 'sub']
+PASS local/root slot 1 on m2: /elsewhere of the image unchanged {"mode": "644", "present": true, "sha": "cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96", "size": 28, "type": "f", "uid": "0"}
+FAIL local/root slot 1 on m2: pod's /data lists exactly what the host side (machine) holds pod ['image-file', 'sub'], machine []
+FAIL local/root slot 1 on m2: docker diff has nothing at or below /data (before and after the operations) before ['C /data', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-1'], after ['C /data', 'A /data/ops-1', 'A /data/ops-1/m', 'A /data/ops-1/renamed', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-1']
+PASS local/root slot 1 on m2: docker diff outside /data unchanged by the writes and operations before ['A /data-mut'], after ['A /data-mut']
+PASS local/root slot 1 on m2: the pod wrote without error write-done
+PASS local/root slot 1 on m2: /data/sub/f read back in the pod byte for byte 1048576 bytes, sha 937fe2461010
+FAIL local/root slot 1 on m2: sub/f appears on the host side (machine) byte for byte None bytes, sha None
+FAIL local/root slot 1 on m2: random file equal in pod and on the host side (machine) None bytes, sha None
+FAIL local/root slot 1 on m2: create succeeds and reaches the host side ['machine'] rc 0 ; machine ops-1/created: {'present': False}; machine ops-1/c2: {'present': False}; machine ops-1/m: {'present': False}
+FAIL local/root slot 1 on m2: modify succeeds and reaches the host side ['machine'] rc 0 ; machine ops-1/m: {'present': False}; machine ops-1/c2: {'present': False}
+FAIL local/root slot 1 on m2: append succeeds and reaches the host side ['machine'] rc 0 ; machine sub/f: {'present': False}; machine size None
+PASS local/root slot 1 on m2: delete succeeds and reaches the host side ['machine'] rc 0 ; pod created present=False; machine created present=False
+FAIL local/root slot 1 on m2: rename succeeds and reaches the host side ['machine'] rc 0 ; pod old name present=False; machine ops-1/renamed: {'present': False}; machine old name present=False
+FAIL local/root slot 1 on m2: chmod succeeds and reaches the host side ['machine'] rc 0 ; pod modes 640/750; machine modes None/None
+PASS local/root slot 1 on m2: does not see slot 0's files (one volume per pod) ops-0 present False, sub/f is this pod's own file True
+PASS local/root: the two pods have two different volume directories ['/var/lib/nca/volumes/cor089-loc-roo/vol/main/0.v-5f96e75354f4a485', '/var/lib/nca/volumes/cor089-loc-roo/vol/main/1.v-a8b91e7331f5a3e0']
+PASS local/root: app removed, containers and volumes gone {"containers_gone": true, "volumes_gone": true}
+PASS persistent/root: 2 pod(s) found 2 containers
+FAIL persistent/root slot 0 on m1: exactly one mount, at /data, read-write [{"destination": "/data-mut", "rw": true, "source": "/var/lib/nca/volumes/_mounts/v-0cf27845e8378c61", "type": "bind"}]
+PASS persistent/root slot 0 on m1: the image holds /data/image-file image content at /data/image-file
+PASS persistent/root slot 0 on m1: a host side was read ['machine']
+FAIL persistent/root slot 0 on m1: /data/image-file is hidden (pod and host side) test -e rc 0, pod ls ['image-file', 'sub']
+PASS persistent/root slot 0 on m1: /elsewhere of the image unchanged {"mode": "644", "present": true, "sha": "cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96", "size": 28, "type": "f", "uid": "0"}
+FAIL persistent/root slot 0 on m1: pod's /data lists exactly what the host side (machine) holds pod ['image-file', 'sub'], machine ['lost+found']
+FAIL persistent/root slot 0 on m1: docker diff has nothing at or below /data (before and after the operations) before ['C /data', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-0'], after ['C /data', 'A /data/ops-0', 'A /data/ops-0/m', 'A /data/ops-0/renamed', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-0']
+PASS persistent/root slot 0 on m1: docker diff outside /data unchanged by the writes and operations before ['A /data-mut'], after ['A /data-mut']
+PASS persistent/root slot 0 on m1: the pod wrote without error write-done
+PASS persistent/root slot 0 on m1: /data/sub/f read back in the pod byte for byte 1048576 bytes, sha 4f158f707235
+FAIL persistent/root slot 0 on m1: sub/f appears on the host side (machine) byte for byte None bytes, sha None
+FAIL persistent/root slot 0 on m1: random file equal in pod and on the host side (machine) None bytes, sha None
+FAIL persistent/root slot 0 on m1: create succeeds and reaches the host side ['machine'] rc 0 ; machine ops-0/created: {'present': False}; machine ops-0/c2: {'present': False}; machine ops-0/m: {'present': False}
+FAIL persistent/root slot 0 on m1: modify succeeds and reaches the host side ['machine'] rc 0 ; machine ops-0/m: {'present': False}; machine ops-0/c2: {'present': False}
+FAIL persistent/root slot 0 on m1: append succeeds and reaches the host side ['machine'] rc 0 ; machine sub/f: {'present': False}; machine size None
+PASS persistent/root slot 0 on m1: delete succeeds and reaches the host side ['machine'] rc 0 ; pod created present=False; machine created present=False
+FAIL persistent/root slot 0 on m1: rename succeeds and reaches the host side ['machine'] rc 0 ; pod old name present=False; machine ops-0/renamed: {'present': False}; machine old name present=False
+FAIL persistent/root slot 0 on m1: chmod succeeds and reaches the host side ['machine'] rc 0 ; pod modes 640/750; machine modes None/None
+PASS persistent/root slot 0 on m1: does not see slot 1's files (one volume per pod) ops-1 present False, sub/f is this pod's own file True
+FAIL persistent/root slot 1 on m2: exactly one mount, at /data, read-write [{"destination": "/data-mut", "rw": true, "source": "/var/lib/nca/volumes/_mounts/v-de07217cf63d1111", "type": "bind"}]
+PASS persistent/root slot 1 on m2: the image holds /data/image-file image content at /data/image-file
+PASS persistent/root slot 1 on m2: a host side was read ['machine']
+FAIL persistent/root slot 1 on m2: /data/image-file is hidden (pod and host side) test -e rc 0, pod ls ['image-file', 'sub']
+PASS persistent/root slot 1 on m2: /elsewhere of the image unchanged {"mode": "644", "present": true, "sha": "cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96", "size": 28, "type": "f", "uid": "0"}
+FAIL persistent/root slot 1 on m2: pod's /data lists exactly what the host side (machine) holds pod ['image-file', 'sub'], machine ['lost+found']
+FAIL persistent/root slot 1 on m2: docker diff has nothing at or below /data (before and after the operations) before ['C /data', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-1'], after ['C /data', 'A /data/ops-1', 'A /data/ops-1/m', 'A /data/ops-1/renamed', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-1']
+PASS persistent/root slot 1 on m2: docker diff outside /data unchanged by the writes and operations before ['A /data-mut'], after ['A /data-mut']
+PASS persistent/root slot 1 on m2: the pod wrote without error write-done
+PASS persistent/root slot 1 on m2: /data/sub/f read back in the pod byte for byte 1048576 bytes, sha 937fe2461010
+FAIL persistent/root slot 1 on m2: sub/f appears on the host side (machine) byte for byte None bytes, sha None
+FAIL persistent/root slot 1 on m2: random file equal in pod and on the host side (machine) None bytes, sha None
+FAIL persistent/root slot 1 on m2: create succeeds and reaches the host side ['machine'] rc 0 ; machine ops-1/created: {'present': False}; machine ops-1/c2: {'present': False}; machine ops-1/m: {'present': False}
+FAIL persistent/root slot 1 on m2: modify succeeds and reaches the host side ['machine'] rc 0 ; machine ops-1/m: {'present': False}; machine ops-1/c2: {'present': False}
+FAIL persistent/root slot 1 on m2: append succeeds and reaches the host side ['machine'] rc 0 ; machine sub/f: {'present': False}; machine size None
+PASS persistent/root slot 1 on m2: delete succeeds and reaches the host side ['machine'] rc 0 ; pod created present=False; machine created present=False
+FAIL persistent/root slot 1 on m2: rename succeeds and reaches the host side ['machine'] rc 0 ; pod old name present=False; machine ops-1/renamed: {'present': False}; machine old name present=False
+FAIL persistent/root slot 1 on m2: chmod succeeds and reaches the host side ['machine'] rc 0 ; pod modes 640/750; machine modes None/None
+PASS persistent/root slot 1 on m2: does not see slot 0's files (one volume per pod) ops-0 present False, sub/f is this pod's own file True
+PASS persistent/root: the two pods have two different volume directories ['/var/lib/nca/volumes/_mounts/v-0cf27845e8378c61', '/var/lib/nca/volumes/_mounts/v-de07217cf63d1111']
+PASS persistent/root: app removed, containers and volumes gone {"containers_gone": true, "volumes_gone": true}
+PASS shared/root: 2 pod(s) found 2 containers
+FAIL shared/root slot 0 on m1: exactly one mount, at /data, read-write [{"destination": "/data-mut", "rw": true, "source": "/var/lib/nca/volumes/_mounts/v-eb1f3984791e574b", "type": "bind"}]
+PASS shared/root slot 0 on m1: the image holds /data/image-file image content at /data/image-file
+PASS shared/root slot 0 on m1: a host side was read ['export', 'machine']
+FAIL shared/root slot 0 on m1: /data/image-file is hidden (pod and host side) test -e rc 0, pod ls ['image-file', 'sub']
+PASS shared/root slot 0 on m1: /elsewhere of the image unchanged {"mode": "644", "present": true, "sha": "cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96", "size": 28, "type": "f", "uid": "0"}
+FAIL shared/root slot 0 on m1: pod's /data lists exactly what the host side (export) holds pod ['image-file', 'sub'], export []
+FAIL shared/root slot 0 on m1: pod's /data lists exactly what the host side (machine) holds pod ['image-file', 'sub'], machine []
+FAIL shared/root slot 0 on m1: docker diff has nothing at or below /data (before and after the operations) before ['C /data', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-0'], after ['C /data', 'A /data/ops-0', 'A /data/ops-0/m', 'A /data/ops-0/renamed', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-0']
+PASS shared/root slot 0 on m1: docker diff outside /data unchanged by the writes and operations before ['A /data-mut'], after ['A /data-mut']
+PASS shared/root slot 0 on m1: the pod wrote without error write-done
+PASS shared/root slot 0 on m1: /data/sub/f read back in the pod byte for byte 1048576 bytes, sha 4f158f707235
+FAIL shared/root slot 0 on m1: sub/f appears on the host side (export) byte for byte None bytes, sha None
+FAIL shared/root slot 0 on m1: random file equal in pod and on the host side (export) None bytes, sha None
+FAIL shared/root slot 0 on m1: sub/f appears on the host side (machine) byte for byte None bytes, sha None
+FAIL shared/root slot 0 on m1: random file equal in pod and on the host side (machine) None bytes, sha None
+FAIL shared/root slot 0 on m1: create succeeds and reaches the host side ['export', 'machine'] rc 0 ; export ops-0/created: {'present': False}; export ops-0/c2: {'present': False}; export ops-0/m: {'present': False}; machine ops-0/created: {'present': False}; machine ops-0/c2: {'present': False}; machine ops-0/m: {'present': False}
+FAIL shared/root slot 0 on m1: modify succeeds and reaches the host side ['export', 'machine'] rc 0 ; export ops-0/m: {'present': False}; export ops-0/c2: {'present': False}; machine ops-0/m: {'present': False}; machine ops-0/c2: {'present': False}
+FAIL shared/root slot 0 on m1: append succeeds and reaches the host side ['export', 'machine'] rc 0 ; export sub/f: {'present': False}; machine sub/f: {'present': False}; export size None; machine size None
+PASS shared/root slot 0 on m1: delete succeeds and reaches the host side ['export', 'machine'] rc 0 ; pod created present=False; export created present=False; machine created present=False
+FAIL shared/root slot 0 on m1: rename succeeds and reaches the host side ['export', 'machine'] rc 0 ; pod old name present=False; export ops-0/renamed: {'present': False}; export old name present=False; machine ops-0/renamed: {'present': False}; machine old name present=False
+FAIL shared/root slot 0 on m1: chmod succeeds and reaches the host side ['export', 'machine'] rc 0 ; pod modes 640/750; export modes None/None; machine modes None/None
+FAIL shared/root slot 0 on m1: sees slot 1's sub/g and ops-1/renamed in the same volume f  renamed {'present': False}
+FAIL shared/root slot 1 on m2: exactly one mount, at /data, read-write [{"destination": "/data-mut", "rw": true, "source": "/var/lib/nca/volumes/_mounts/v-eb1f3984791e574b", "type": "bind"}]
+PASS shared/root slot 1 on m2: the image holds /data/image-file image content at /data/image-file
+PASS shared/root slot 1 on m2: a host side was read ['export', 'machine']
+FAIL shared/root slot 1 on m2: /data/image-file is hidden (pod and host side) test -e rc 0, pod ls ['image-file', 'sub']
+PASS shared/root slot 1 on m2: /elsewhere of the image unchanged {"mode": "644", "present": true, "sha": "cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96", "size": 28, "type": "f", "uid": "0"}
+FAIL shared/root slot 1 on m2: pod's /data lists exactly what the host side (export) holds pod ['image-file', 'sub'], export []
+FAIL shared/root slot 1 on m2: pod's /data lists exactly what the host side (machine) holds pod ['image-file', 'sub'], machine []
+FAIL shared/root slot 1 on m2: docker diff has nothing at or below /data (before and after the operations) before ['C /data', 'A /data/sub', 'A /data/sub/g', 'A /data/sub/rand-1'], after ['C /data', 'A /data/ops-1', 'A /data/ops-1/m', 'A /data/ops-1/renamed', 'A /data/sub', 'A /data/sub/g', 'A /data/sub/rand-1']
+PASS shared/root slot 1 on m2: docker diff outside /data unchanged by the writes and operations before ['A /data-mut'], after ['A /data-mut']
+PASS shared/root slot 1 on m2: the pod wrote without error write-done
+PASS shared/root slot 1 on m2: /data/sub/g read back in the pod byte for byte 1048576 bytes, sha 937fe2461010
+FAIL shared/root slot 1 on m2: sub/g appears on the host side (export) byte for byte None bytes, sha None
+FAIL shared/root slot 1 on m2: random file equal in pod and on the host side (export) None bytes, sha None
+FAIL shared/root slot 1 on m2: sub/g appears on the host side (machine) byte for byte None bytes, sha None
+FAIL shared/root slot 1 on m2: random file equal in pod and on the host side (machine) None bytes, sha None
+FAIL shared/root slot 1 on m2: create succeeds and reaches the host side ['export', 'machine'] rc 0 ; export ops-1/created: {'present': False}; export ops-1/c2: {'present': False}; export ops-1/m: {'present': False}; machine ops-1/created: {'present': False}; machine ops-1/c2: {'present': False}; machine ops-1/m: {'present': False}
+FAIL shared/root slot 1 on m2: modify succeeds and reaches the host side ['export', 'machine'] rc 0 ; export ops-1/m: {'present': False}; export ops-1/c2: {'present': False}; machine ops-1/m: {'present': False}; machine ops-1/c2: {'present': False}
+FAIL shared/root slot 1 on m2: append succeeds and reaches the host side ['export', 'machine'] rc 0 ; export sub/g: {'present': False}; machine sub/g: {'present': False}; export size None; machine size None
+PASS shared/root slot 1 on m2: delete succeeds and reaches the host side ['export', 'machine'] rc 0 ; pod created present=False; export created present=False; machine created present=False
+FAIL shared/root slot 1 on m2: rename succeeds and reaches the host side ['export', 'machine'] rc 0 ; pod old name present=False; export ops-1/renamed: {'present': False}; export old name present=False; machine ops-1/renamed: {'present': False}; machine old name present=False
+FAIL shared/root slot 1 on m2: chmod succeeds and reaches the host side ['export', 'machine'] rc 0 ; pod modes 640/750; export modes None/None; machine modes None/None
+FAIL shared/root slot 1 on m2: sees slot 0's sub/f and ops-0/renamed in the same volume f  renamed {'present': False}
+PASS shared/root: app removed, containers and volumes gone {"containers_gone": true, "volumes_gone": true}
+PASS ephemeral/nonroot: 1 pod(s) found 1 containers
+FAIL ephemeral/nonroot slot 0 on m1: exactly one mount, at /data, read-write [{"destination": "/data-mut", "rw": true, "source": "/var/lib/nca/volumes/_ephemeral/cor089-eph-non/main-0.2.456/vol", "type": "bind"}]
+PASS ephemeral/nonroot slot 0 on m1: the image holds /data/image-file image content at /data/image-file
+PASS ephemeral/nonroot slot 0 on m1: a host side was read ['machine']
+FAIL ephemeral/nonroot slot 0 on m1: /data/image-file is hidden (pod and host side) test -e rc 0, pod ls ['image-file', 'sub']
+PASS ephemeral/nonroot slot 0 on m1: /elsewhere of the image unchanged {"mode": "644", "present": true, "sha": "cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96", "size": 28, "type": "f", "uid": "0"}
+FAIL ephemeral/nonroot slot 0 on m1: pod's /data lists exactly what the host side (machine) holds pod ['image-file', 'sub'], machine []
+FAIL ephemeral/nonroot slot 0 on m1: docker diff has nothing at or below /data (before and after the operations) before ['C /data', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-0'], after ['C /data', 'A /data/ops-0', 'A /data/ops-0/m', 'A /data/ops-0/renamed', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-0']
+PASS ephemeral/nonroot slot 0 on m1: docker diff outside /data unchanged by the writes and operations before ['A /data-mut'], after ['A /data-mut']
+PASS ephemeral/nonroot: app removed, containers and volumes gone {"containers_gone": true, "volumes_gone": true}
+NONROOT ephemeral slot 0: {"id": "uid=1000 gid=1000 groups=1000", "log": "write-done", "user": "1000:1000", "data_dir_in_pod": {"mode": "755", "present": true, "sha": "-", "size": 4096, "type": "d", "uid": "1000"}, "host_dir": {"mode": "755", "present": true, "sha": "-", "size": 4096, "type": "d", "uid": "0"}, "ops_rc": {"append": 0, "chmod": 0, "create": 0, "delete": 0, "modify": 0, "rename": 0}, "ops_err": {}, "host_listing_after": []}
+PASS local/nonroot: 1 pod(s) found 1 containers
+FAIL local/nonroot slot 0 on m1: exactly one mount, at /data, read-write [{"destination": "/data-mut", "rw": true, "source": "/var/lib/nca/volumes/cor089-loc-non/vol/main/0.v-cc8764f7bc4f4730", "type": "bind"}]
+PASS local/nonroot slot 0 on m1: the image holds /data/image-file image content at /data/image-file
+PASS local/nonroot slot 0 on m1: a host side was read ['machine']
+FAIL local/nonroot slot 0 on m1: /data/image-file is hidden (pod and host side) test -e rc 0, pod ls ['image-file', 'sub']
+PASS local/nonroot slot 0 on m1: /elsewhere of the image unchanged {"mode": "644", "present": true, "sha": "cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96", "size": 28, "type": "f", "uid": "0"}
+FAIL local/nonroot slot 0 on m1: pod's /data lists exactly what the host side (machine) holds pod ['image-file', 'sub'], machine []
+FAIL local/nonroot slot 0 on m1: docker diff has nothing at or below /data (before and after the operations) before ['C /data', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-0'], after ['C /data', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-0', 'A /data/ops-0', 'A /data/ops-0/m', 'A /data/ops-0/renamed']
+PASS local/nonroot slot 0 on m1: docker diff outside /data unchanged by the writes and operations before ['A /data-mut'], after ['A /data-mut']
+PASS local/nonroot: app removed, containers and volumes gone {"containers_gone": true, "volumes_gone": true}
+NONROOT local slot 0: {"id": "uid=1000 gid=1000 groups=1000", "log": "write-done", "user": "1000:1000", "data_dir_in_pod": {"mode": "755", "present": true, "sha": "-", "size": 4096, "type": "d", "uid": "1000"}, "host_dir": {"mode": "755", "present": true, "sha": "-", "size": 4096, "type": "d", "uid": "0"}, "ops_rc": {"append": 0, "chmod": 0, "create": 0, "delete": 0, "modify": 0, "rename": 0}, "ops_err": {}, "host_listing_after": []}
+PASS persistent/nonroot: 1 pod(s) found 1 containers
+FAIL persistent/nonroot slot 0 on m1: exactly one mount, at /data, read-write [{"destination": "/data-mut", "rw": true, "source": "/var/lib/nca/volumes/_mounts/v-d5bed9e4f6b0bb2e", "type": "bind"}]
+PASS persistent/nonroot slot 0 on m1: the image holds /data/image-file image content at /data/image-file
+PASS persistent/nonroot slot 0 on m1: a host side was read ['machine']
+FAIL persistent/nonroot slot 0 on m1: /data/image-file is hidden (pod and host side) test -e rc 0, pod ls ['image-file', 'sub']
+PASS persistent/nonroot slot 0 on m1: /elsewhere of the image unchanged {"mode": "644", "present": true, "sha": "cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96", "size": 28, "type": "f", "uid": "0"}
+FAIL persistent/nonroot slot 0 on m1: pod's /data lists exactly what the host side (machine) holds pod ['image-file', 'sub'], machine ['lost+found']
+FAIL persistent/nonroot slot 0 on m1: docker diff has nothing at or below /data (before and after the operations) before ['C /data', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-0'], after ['C /data', 'A /data/ops-0', 'A /data/ops-0/renamed', 'A /data/ops-0/m', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-0']
+PASS persistent/nonroot slot 0 on m1: docker diff outside /data unchanged by the writes and operations before ['A /data-mut'], after ['A /data-mut']
+PASS persistent/nonroot: app removed, containers and volumes gone {"containers_gone": true, "volumes_gone": true}
+NONROOT persistent slot 0: {"id": "uid=1000 gid=1000 groups=1000", "log": "write-done", "user": "1000:1000", "data_dir_in_pod": {"mode": "755", "present": true, "sha": "-", "size": 4096, "type": "d", "uid": "1000"}, "host_dir": {"mode": "755", "present": true, "sha": "-", "size": 1024, "type": "d", "uid": "0"}, "ops_rc": {"append": 0, "chmod": 0, "create": 0, "delete": 0, "modify": 0, "rename": 0}, "ops_err": {}, "host_listing_after": ["lost+found"]}
+PASS shared/nonroot: 1 pod(s) found 1 containers
+FAIL shared/nonroot slot 0 on m1: exactly one mount, at /data, read-write [{"destination": "/data-mut", "rw": true, "source": "/var/lib/nca/volumes/_mounts/v-b72361a6741f8a03", "type": "bind"}]
+PASS shared/nonroot slot 0 on m1: the image holds /data/image-file image content at /data/image-file
+PASS shared/nonroot slot 0 on m1: a host side was read ['export', 'machine']
+FAIL shared/nonroot slot 0 on m1: /data/image-file is hidden (pod and host side) test -e rc 0, pod ls ['image-file', 'sub']
+PASS shared/nonroot slot 0 on m1: /elsewhere of the image unchanged {"mode": "644", "present": true, "sha": "cadc47e439f6e7239a2e0e3c45c881c1982e0360252410df3ceaf12f13385d96", "size": 28, "type": "f", "uid": "0"}
+FAIL shared/nonroot slot 0 on m1: pod's /data lists exactly what the host side (export) holds pod ['image-file', 'sub'], export []
+FAIL shared/nonroot slot 0 on m1: pod's /data lists exactly what the host side (machine) holds pod ['image-file', 'sub'], machine []
+FAIL shared/nonroot slot 0 on m1: docker diff has nothing at or below /data (before and after the operations) before ['C /data', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-0'], after ['C /data', 'A /data/ops-0', 'A /data/ops-0/m', 'A /data/ops-0/renamed', 'A /data/sub', 'A /data/sub/f', 'A /data/sub/rand-0']
+PASS shared/nonroot slot 0 on m1: docker diff outside /data unchanged by the writes and operations before ['A /data-mut'], after ['A /data-mut']
+PASS shared/nonroot: app removed, containers and volumes gone {"containers_gone": true, "volumes_gone": true}
+NONROOT shared slot 0: {"id": "uid=1000 gid=1000 groups=1000", "log": "write-done", "user": "1000:1000", "data_dir_in_pod": {"mode": "755", "present": true, "sha": "-", "size": 4096, "type": "d", "uid": "1000"}, "host_dir": {"mode": "755", "present": true, "sha": "-", "size": 4096, "type": "d", "uid": "0"}, "ops_rc": {"append": 0, "chmod": 0, "create": 0, "delete": 0, "modify": 0, "rename": 0}, "ops_err": {}, "host_listing_after": []}
+97 of 210 checks pass; label mutant
