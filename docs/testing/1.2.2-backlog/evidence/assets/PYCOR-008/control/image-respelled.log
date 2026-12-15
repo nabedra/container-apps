@@ -1,0 +1,51 @@
+== negative control image-respelled ==
+--- sdk/python/src/nabedra_container_apps/specs.py	2026-12-15 17:55:23.819695183 +0100
++++ /tmp/nca-bl-pycor008.GcpXj6/src/nabedra_container_apps/specs.py	2026-12-15 17:59:36.626891505 +0100
+@@ -1484,7 +1484,7 @@
+ 
+     def to_dict(self) -> JSON:
+         return {
+-            "id": self.id, "image": self.image.to_dict() if isinstance(self.image, PrivateImage) else self.image,
++            "id": self.id, "image": self.image.to_dict() if isinstance(self.image, PrivateImage) else _normalize_image(self.image),
+             "command": list(self.command) if self.command else None,
+             "env": _values(self.env), "reserved_cpu": self.reserved_cpu, "max_cpu": self.max_cpu,
+             "reserved_memory": parse_size(self.reserved_memory),
+sdk 1.2.2 from /tmp/nca-bl-pycor008.GcpXj6/src/nabedra_container_apps tree sha256 b01cace0ab317879094258b6d599c5568c7b7043f12c1d85e5724bc341d6dad1
+table: 70 values {'image': 30, 'duration': 14, 'size': 10, 'cpu': 6, 'schedule': 4, 'decimal': 6}
+FAIL A I01: App.image given 'nginx': to_dict has 'docker.io/library/nginx:latest' (str), the record demands 'nginx'
+FAIL A I02: App.image given 'nginx:1.27': to_dict has 'docker.io/library/nginx:1.27' (str), the record demands 'nginx:1.27'
+FAIL A I03: App.image given 'library/nginx': to_dict has 'docker.io/library/nginx:latest' (str), the record demands 'library/nginx'
+FAIL A I04: App.image given 'acme/api': to_dict has 'docker.io/acme/api:latest' (str), the record demands 'acme/api'
+FAIL A I05: App.image given 'acme/api:v2': to_dict has 'docker.io/acme/api:v2' (str), the record demands 'acme/api:v2'
+FAIL A I09: App.image given 'ghcr.io/acme/web': to_dict has 'ghcr.io/acme/web:latest' (str), the record demands 'ghcr.io/acme/web'
+FAIL A I11: App.image given 'registry.example.com:5000/acme/web': to_dict has 'registry.example.com:5000/acme/web:latest' (str), the record demands 'registry.example.com:5000/acme/web'
+FAIL A I13: App.image given 'localhost/app': to_dict has 'localhost/app:latest' (str), the record demands 'localhost/app'
+FAIL A I17: App.image given 'nginx@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef': to_dict has 'docker.io/library/nginx@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' (str), the record demands 'nginx@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+FAIL A I18: App.image given 'acme/api@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef': to_dict has 'docker.io/acme/api@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' (str), the record demands 'acme/api@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+FAIL A I20: App.image given 'Registry.Example.COM/acme/web:3': to_dict has 'registry.example.com/acme/web:3' (str), the record demands 'Registry.Example.COM/acme/web:3'
+FAIL A I21: App.image given 'index.docker.io/library/nginx': to_dict has 'index.docker.io/library/nginx:latest' (str), the record demands 'index.docker.io/library/nginx'
+FAIL A I24: App.image given 'my-registry.internal:443/x': to_dict has 'my-registry.internal:443/x:latest' (str), the record demands 'my-registry.internal:443/x'
+FAIL A I25: Job.image given 'nginx:latest': to_dict has 'docker.io/library/nginx:latest' (str), the record demands 'nginx:latest'
+FAIL A I26: Job.image given 'busybox:1.36.1-musl': to_dict has 'docker.io/library/busybox:1.36.1-musl' (str), the record demands 'busybox:1.36.1-musl'
+FAIL A I29: Job.image given 'a/b': to_dict has 'docker.io/a/b:latest' (str), the record demands 'a/b'
+phase A: 54 of 70 values exact in to_dict(), 54 of 54 resources round-trip, failures 16
+phase B: POST /v3/deploy body of 20446 bytes, 54 resources
+FAIL B I01: App.image given 'nginx': the body has 'docker.io/library/nginx:latest' (str), the record demands 'nginx'
+FAIL B I02: App.image given 'nginx:1.27': the body has 'docker.io/library/nginx:1.27' (str), the record demands 'nginx:1.27'
+FAIL B I03: App.image given 'library/nginx': the body has 'docker.io/library/nginx:latest' (str), the record demands 'library/nginx'
+FAIL B I04: App.image given 'acme/api': the body has 'docker.io/acme/api:latest' (str), the record demands 'acme/api'
+FAIL B I05: App.image given 'acme/api:v2': the body has 'docker.io/acme/api:v2' (str), the record demands 'acme/api:v2'
+FAIL B I09: App.image given 'ghcr.io/acme/web': the body has 'ghcr.io/acme/web:latest' (str), the record demands 'ghcr.io/acme/web'
+FAIL B I11: App.image given 'registry.example.com:5000/acme/web': the body has 'registry.example.com:5000/acme/web:latest' (str), the record demands 'registry.example.com:5000/acme/web'
+FAIL B I13: App.image given 'localhost/app': the body has 'localhost/app:latest' (str), the record demands 'localhost/app'
+FAIL B I17: App.image given 'nginx@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef': the body has 'docker.io/library/nginx@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' (str), the record demands 'nginx@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+FAIL B I18: App.image given 'acme/api@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef': the body has 'docker.io/acme/api@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' (str), the record demands 'acme/api@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+FAIL B I20: App.image given 'Registry.Example.COM/acme/web:3': the body has 'registry.example.com/acme/web:3' (str), the record demands 'Registry.Example.COM/acme/web:3'
+FAIL B I21: App.image given 'index.docker.io/library/nginx': the body has 'index.docker.io/library/nginx:latest' (str), the record demands 'index.docker.io/library/nginx'
+FAIL B I24: App.image given 'my-registry.internal:443/x': the body has 'my-registry.internal:443/x:latest' (str), the record demands 'my-registry.internal:443/x'
+FAIL B I25: Job.image given 'nginx:latest': the body has 'docker.io/library/nginx:latest' (str), the record demands 'nginx:latest'
+FAIL B I26: Job.image given 'busybox:1.36.1-musl': the body has 'docker.io/library/busybox:1.36.1-musl' (str), the record demands 'busybox:1.36.1-musl'
+FAIL B I29: Job.image given 'a/b': the body has 'docker.io/a/b:latest' (str), the record demands 'a/b'
+phase B: 54 of 70 values exact in the body sent, failures 16
+FAIL: 32 failures (A 16, B 16)
+exit code 1 (must not be 0)
