@@ -1,0 +1,4 @@
+ 21:24:01 up  5:29,  1 user,  load average: 11.40, 10.78, 11.93
+product analyze exit 1
+control analyze exit 1 (1 is the expected result)
+ 21:42:33 up  5:47,  1 user,  load average: 7.49, 7.24, 9.46

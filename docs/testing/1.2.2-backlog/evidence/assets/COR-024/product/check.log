@@ -1,0 +1,68 @@
+COR-024 start 2026-12-15T20:24:29.931354+00:00
+uptime: 21:24:29 up  5:29,  1 user,  load average: 13.53, 11.33, 12.08
+binary nca 1.2.2 sha256 8ae177fbc02ef9ec3519714831399afa673635ca9193b4375d665182d5997b56; commit 29e2ca9e6536a28d5d8dc13923dbe3e8e73e8ad0; curl 8.14.1 (x86_64-pc-linux-gnu) libcurl/8.14.1 OpenSSL/3.5.10 zlib/1.3.1 brotli/1.1.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.2 libssh2/1.11.1 nghttp2/1.64.0 nghttp3/1.8.0 librtmp/2.3 OpenLDAP/2.6.10
+machine nca-bl-cor024-m2 = 0000000000000002; leader 0000000000000001; voters ['0000000000000001', '0000000000000002', '0000000000000004']
+PASS  machine 2 answers and is not the leader  machine 0000000000000002, leader 0000000000000001, restarts of machine 2 needed: 0
+authentication: TLS without a key -> 401; socket without a key -> 200
+router: 53 paths, 43 with GET; documents: 50 GET paths
+  in the router, in no document: ['/v3/apps/{}/sources', '/v3/jobs/{}', '/v3/local/webhooks/{}/deliveries']
+  in a document, not in the router: ['/v3/apps/{}/deliveries', '/v3/apps/{}/volumes/{}', '/v3/apps/{}/volumes/{}/status', '/v3/connections', '/v3/connections/{}', '/v3/crons', '/v3/crons/{}', '/v3/machines/{}/resources', '/v3/registries', '/v3/registries/{}']
+PASS  every GET path of the router has a request in this check  43 GET paths; without a request: []; request without a route: []
+settled at revision 2, newest event 36
+quiet before the reads: revision 2, newest event 36, 3 of 3 apps ready
+  DIFF read-limit GET /v3/cluster/status?limit=1: status [200, 200] headers [{'header': 'content-length', 'sock': ['253'], 'tls': ['240']}] body [{'path': 'leader_id', 'sock': '0000000000000001', 'tls': None}, {'path': 'quorum_available', 'sock': True, 'tls': False}]
+FAIL  the cluster was quiet during the reads (revision, newest event and every app's state unchanged)  revision 2 -> 2, newest event 36 -> 38
+reads: 159 pairs, 26 lists, 30 further pages; page tokens equal 10, differ 5
+errors: 93 pairs; statuses [(200, 200), (400, 400), (404, 404), (405, 405), (410, 410)]
+write-route probes: 34 pairs; statuses [(200, 200), (400, 400), (401, 401), (404, 404), (409, 409), (410, 410)]
+  DIFF local-only GET /v3/local/status: status [200, 403] headers [{'header': 'content-length', 'sock': ['264'], 'tls': ['124']}] body [{'path': 'api_version', 'sock': 3, 'tls': '<absent>'}, {'path': 'cluster_id', 'sock': 'bf6be68b-58e2-45d6-9927-80c2a85e2307', 'tls': '<absent>'}, {'path': 'error', 'sock': '<absent>', 'tls': {'code': 'forbidden', 'message': 'only on the local Unix socket', 'request_id': 'req_e9b8a66b4f7a4c1e8fe254b76f85f81c'}}]
+  DIFF local-only GET /v3/local/webhooks: status [200, 403] headers [{'header': 'content-length', 'sock': ['156'], 'tls': ['124']}] body [{'path': 'error', 'sock': '<absent>', 'tls': {'code': 'forbidden', 'message': 'only on the local Unix socket', 'request_id': 'req_46099c0ece854936a33013e3336b3052'}}, {'path': 'items', 'sock': [{'events': ['daemon.stopping'], 'name': 'local-audit', 'scope': 'daemon', 'secret': None, 'url': 'http://172.31.245.30:9443/hook'}], 'tls': '<absent>'}, {'path': 'next_page_token', 'sock': None, 'tls': '<absent>'}]
+  DIFF local-only GET /v3/local/webhooks/local-audit: status [200, 403] headers [{'header': 'content-length', 'sock': ['121'], 'tls': ['124']}] body [{'path': 'error', 'sock': '<absent>', 'tls': {'code': 'forbidden', 'message': 'only on the local Unix socket', 'request_id': 'req_258a55559fcd498787c65faeb61cb836'}}, {'path': 'events', 'sock': ['daemon.stopping'], 'tls': '<absent>'}, {'path': 'name', 'sock': 'local-audit', 'tls': '<absent>'}]
+  DIFF local-only GET /v3/local/webhooks/local-audit/deliveries: status [200, 403] headers [{'header': 'content-length', 'sock': ['210'], 'tls': ['124']}] body [{'path': 'error', 'sock': '<absent>', 'tls': {'code': 'forbidden', 'message': 'only on the local Unix socket', 'request_id': 'req_72868ab5e1c54395b1488695ff746e29'}}, {'path': 'items', 'sock': [{'at': 1797366197088, 'attempt': 1, 'dead_letter': False, 'error': 'connect to 172.31.245.30:9443: Connection refused (os error 111)', 'event': 0, 'id': 1, 'scope': 'daemon', 'status': None}], 'tls': '<absent>'}, {'path': 'next_page_token', 'sock': None, 'tls': '<absent>'}]
+  DIFF local-only GET /v3/events?scope=daemon: status [200, 403] headers [{'header': 'content-length', 'sock': ['770'], 'tls': ['124']}] body [{'path': 'error', 'sock': '<absent>', 'tls': {'code': 'forbidden', 'message': 'only on the local Unix socket', 'request_id': 'req_0035334053c445e18c59aec0ceecc240'}}, {'path': 'items', 'sock': [{'id': 1, 'cursor': 1, 'type': 'daemon.started', 'timestamp': 1797366174745, 'cluster_id': 'bf6be68b-58e2-45d6-9927-80c2a85e2307', 'app_id': None, 'machine_id': None, 'data': {'machine': None}}, {'id': 2, 'cursor': 2, 'type': 'daemon.ready', 'timestamp': 1797366174755, 'cluster_id': 'bf6be68b-58e2-45d6-9927-80c2a85e2307', 'app_id': None, 'machine_id': None, 'data': {'machine': None}}, {'id': 3, 'cursor': 3, 'type': 'daemon.started', 'timestamp': 1797366185298, 'cluster_id': 'bf6be68b-58e2-45d6-9927-80c2a85e2307', 'app_id': None, 'machine_id': None, 'data': {'machine': '0000000000000002'}}, {'id': 4, 'cursor': 4, 'type': 'daemon.ready', 'timestamp': 1797366185752, 'cluster_id': 'bf6be68b-58e2-45d6-9927-80c2a85e2307', 'app_id': None, 'machine_id': None, 'data': {'machine': '0000000000000002'}}], 'tls': '<absent>'}, {'path': 'next_page_token', 'sock': None, 'tls': '<absent>'}]
+  DIFF local-only POST /v3/local/init: status [409, 403] headers [] body [{'path': 'error.code', 'sock': 'conflict', 'tls': 'forbidden'}, {'path': 'error.message', 'sock': 'this machine already belongs to cluster "nca-bl-cor024" (id bf6be68b-58e2-45d6-9927-80c2a85e2307); nca init does not start another cluster here', 'tls': 'only on the local Unix socket'}]
+  DIFF local-only POST /v3/local/join: status [409, 403] headers [] body [{'path': 'error.code', 'sock': 'conflict', 'tls': 'forbidden'}, {'path': 'error.message', 'sock': 'this machine is already enrolled in cluster "nca-bl-cor024" (id bf6be68b-58e2-45d6-9927-80c2a85e2307)', 'tls': 'only on the local Unix socket'}]
+  DIFF local-only POST /v3/local/backup: status [400, 403] headers [] body [{'path': 'error.code', 'sock': 'invalid', 'tls': 'forbidden'}, {'path': 'error.message', 'sock': 'path: the backup path must be absolute', 'tls': 'only on the local Unix socket'}]
+  DIFF local-only POST /v3/local/webhooks: status [400, 403] headers [] body [{'path': 'error.code', 'sock': 'invalid', 'tls': 'forbidden'}, {'path': 'error.message', 'sock': 'json: missing field `url` at line 1 column 2', 'tls': 'only on the local Unix socket'}]
+  DIFF local-only PUT /v3/local/webhooks/nope: status [400, 403] headers [] body [{'path': 'error.code', 'sock': 'invalid', 'tls': 'forbidden'}, {'path': 'error.message', 'sock': 'json: missing field `url` at line 1 column 2', 'tls': 'only on the local Unix socket'}]
+  DIFF local-only DELETE /v3/local/webhooks/nope: status [404, 403] headers [] body [{'path': 'error.code', 'sock': 'not_found', 'tls': 'forbidden'}, {'path': 'error.message', 'sock': 'webhook "nope" not found', 'tls': 'only on the local Unix socket'}]
+  DIFF local-only POST /v3/local/webhooks/nope:test: status [404, 403] headers [] body [{'path': 'error.code', 'sock': 'not_found', 'tls': 'forbidden'}, {'path': 'error.message', 'sock': 'webhook "nope" not found', 'tls': 'only on the local Unix socket'}]
+reserved for the socket: 13 requests; TLS statuses [403]
+PASS  the error, probe and reserved-route requests changed nothing (revision and newest event)  revision 2 -> 2, newest event 38 -> 38
+stream events follow, replay from cursor: status 200/200, lines 21/21, equal True, curl exit 28/28
+stream events follow, types: status 200/200, lines 19/19, equal True, curl exit 28/28
+stream app logs follow: status 200/200, lines 5/5, equal True, curl exit 28/28
+stream app logs follow, whole log: status 200/200, lines 20/20, equal True, curl exit 28/28
+started run r-3faa59cac451d0d7 of job slow on the socket: 201
+stream run logs follow, live: status 200/200, lines 12/12, equal True, curl exit 0/0
+write  1 sock deploy   cor024: status 200, revision 2 -> 3 (expected +1), other transport 3, effect {'state': 'ready', 'generation': 1, 'desired_pods': 1, 'ready_pods': 1, 'stopped': False}  ok
+write  2 tls  redeploy cor024: status 200, revision 3 -> 4 (expected +1), other transport 4, effect {'state': 'ready', 'generation': 1, 'desired_pods': 2, 'ready_pods': 2, 'stopped': False}  ok
+write  3 sock stop     cor024: status 200, revision 4 -> 4 (expected +0), other transport 4, effect {'state': 'stopped', 'generation': 1, 'desired_pods': 2, 'ready_pods': 0, 'stopped': True}  ok
+write  4 tls  start    cor024: status 200, revision 4 -> 4 (expected +0), other transport 4, effect {'state': 'ready', 'generation': 1, 'desired_pods': 2, 'ready_pods': 2, 'stopped': False}  ok
+write  5 sock restart  cor024: status 200, revision 4 -> 4 (expected +0), other transport 4, effect {'state': 'ready', 'generation': 2, 'desired_pods': 2, 'ready_pods': 2, 'stopped': False}  ok
+write  6 tls  deploy   cor024b: status 200, revision 4 -> 5 (expected +1), other transport 5, effect {'state': 'ready', 'generation': 1, 'desired_pods': 1, 'ready_pods': 1, 'stopped': False}  ok
+write  7 sock redeploy cor024b: status 200, revision 5 -> 6 (expected +1), other transport 6, effect {'state': 'ready', 'generation': 1, 'desired_pods': 2, 'ready_pods': 2, 'stopped': False}  ok
+write  8 tls  stop     cor024b: status 200, revision 6 -> 6 (expected +0), other transport 6, effect {'state': 'stopped', 'generation': 1, 'desired_pods': 2, 'ready_pods': 0, 'stopped': True}  ok
+write  9 sock start    cor024b: status 200, revision 6 -> 6 (expected +0), other transport 6, effect {'state': 'ready', 'generation': 1, 'desired_pods': 2, 'ready_pods': 2, 'stopped': False}  ok
+write 10 tls  restart  cor024b: status 200, revision 6 -> 6 (expected +0), other transport 6, effect {'state': 'ready', 'generation': 2, 'desired_pods': 2, 'ready_pods': 2, 'stopped': False}  ok
+PASS  10 of 10 writes commit through alternating transports with the documented revision change  10 of 10 ok
+PASS  each deploy that changes something advances the revision by exactly 1  deltas [1, 1, 1, 1]
+idempotency, key first on sock: first 200 rev 6->7; same transport again 200 rev 7->7 identical True; other transport 409 rev 7->7 {"error":{"code":"conflict","message":"Idempotency-Key was already used for a different request","request_id":"req_d7b2a
+idempotency, key first on tls: first 200 rev 7->8; same transport again 200 rev 8->8 identical True; other transport 409 rev 8->8 {"error":{"code":"conflict","message":"Idempotency-Key was already used for a different request","request_id":"req_4a5b4
+after the writes: 33 pairs, quiet at revision 8, newest event 111
+PASS  machine 2 was not the leader at the end either, and the leader did not change during the run  leader at the start 0000000000000001, at the end 0000000000000001
+PASS  read requests: same status on both transports  194 of 194; different: []
+FAIL  read requests: same body after removing the fixed list  193 of 194; different: [('GET', '/v3/cluster/status?limit=1')]
+FAIL  read requests: same response headers  193 of 194; different: [('GET', '/v3/cluster/status?limit=1')]
+PASS  error requests: same status on both transports  93 of 93; different: []
+PASS  error requests: same body after removing the fixed list  93 of 93; different: []
+PASS  error requests: same response headers  93 of 93; different: []
+PASS  write-route probe requests: same status on both transports  34 of 34; different: []
+PASS  write-route probe requests: same body after removing the fixed list  34 of 34; different: []
+PASS  write-route probe requests: same response headers  34 of 34; different: []
+PASS  every GET request that is not an error is answered 200 on both  184 answered 200; not 200: []
+PASS  streams: same lines and same headers on both transports  5 of 5 streams with equal lines; lines [[21, 21], [19, 19], [5, 5], [20, 20], [12, 12]]
+PASS  streams: each carried at least one line  5 of 5
+333 pairs compared, 320 fully equal; 16 of 19 required checks pass
+groups (pairs, fully equal): {'read': [62, 62], 'read-limit': [59, 58], 'read-page': [30, 30], 'read-documented-not-routed': [10, 10], 'error:unknown id': [22, 22], 'error:bad parameter': [22, 22], 'error:unknown route': [17, 17], 'error:wrong method': [14, 14], 'error:head': [2, 2], 'error:missing version header': [4, 4], 'error:wrong version header': [4, 4], 'error:bad body': [6, 6], 'error:bad idempotency key': [1, 1], 'error:bad if-match': [1, 1], 'write-probe': [34, 34], 'local-only': [12, 0], 'after-writes': [33, 33]}
+done 2026-12-15T20:32:05.601102+00:00; uptime 21:32:05 up  5:37,  1 user,  load average: 16.31, 12.37, 12.41

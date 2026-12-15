@@ -1,0 +1,992 @@
+[
+ {
+  "rep": 1,
+  "config": {
+   "cycles": 7,
+   "idle_s": 5,
+   "inflight": false,
+   "dead_s": 5
+  },
+  "ok": false,
+  "checks": {
+   "P1": {
+    "ok": true,
+    "missing": []
+   },
+   "P2": {
+    "ok": true,
+    "subscribed_events_before_kill": 21,
+    "ids": [
+     5,
+     25
+    ]
+   },
+   "P3": {
+    "ok": true,
+    "reachable_after_stop": false,
+    "reachable_before_kill": false,
+    "accepted_before_T": 0
+   },
+   "P4": {
+    "ok": true,
+    "unit_after_kill": "Restart=no MainPID=0 Result=signal ExecMainCode=2 ExecMainStatus=9 ActiveState=failed SubState=failed",
+    "procs_after_kill": "",
+    "start_rc": 0
+   },
+   "P5": {
+    "ok": true,
+    "before": 21,
+    "after": 23,
+    "added": [
+     [
+      26,
+      "daemon.started"
+     ],
+     [
+      27,
+      "daemon.ready"
+     ]
+    ]
+   },
+   "P6": {
+    "ok": true,
+    "base": 4,
+    "before_kill": 4,
+    "while_dead": 4,
+    "after": 27,
+    "newest_subscribed": 27
+   },
+   "C1": {
+    "ok": true,
+    "subscribed": 23,
+    "accepted": 118,
+    "missing": [],
+    "bad": []
+   },
+   "C2": {
+    "ok": true,
+    "first_acceptance_order": [
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44
+    ]
+   },
+   "C3": {
+    "ok": false,
+    "min_s": 1.292,
+    "max_s": 588.158
+   },
+   "C4": {
+    "ok": false,
+    "accepted_not_in_list": [
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85,
+     86,
+     87,
+     88,
+     89,
+     90,
+     91,
+     92,
+     93,
+     94,
+     95,
+     96,
+     97,
+     98,
+     99,
+     100,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     121,
+     122
+    ]
+   }
+  },
+  "report": {
+   "failed_attempts_of_oldest_event_in_the_last_daemon_life_before_kill": 3,
+   "attempt_numbers": [
+    1,
+    2,
+    3
+   ],
+   "last_failed_attempt_to_kill_s": 3.18,
+   "next_attempt_due_after_last_s_unjittered": 4,
+   "receiver_down_to_kill_s": 39.2,
+   "receiver_down_to_up_s": 46.2,
+   "kill_to_T_s": 7.8,
+   "socket_up_after_T_s": 0.83,
+   "events_before_kill": [
+    5,
+    "...",
+    25
+   ],
+   "accepted_events": 118,
+   "duplicate_acceptances": {},
+   "latency_after_T_s": {
+    "min": 1.292,
+    "max": 588.158
+   },
+   "uptime_start": "22:18:55 up  6:23,  1 user,  load average: 39.01, 26.80, 23.18",
+   "uptime_end": "22:20:18 up  6:25,  1 user,  load average: 39.23, 30.82, 24.97"
+  }
+ },
+ {
+  "rep": 2,
+  "config": {
+   "cycles": 7,
+   "idle_s": 90,
+   "inflight": false,
+   "dead_s": 5
+  },
+  "ok": false,
+  "checks": {
+   "P1": {
+    "ok": true,
+    "missing": []
+   },
+   "P2": {
+    "ok": true,
+    "subscribed_events_before_kill": 21,
+    "ids": [
+     28,
+     48
+    ]
+   },
+   "P3": {
+    "ok": true,
+    "reachable_after_stop": false,
+    "reachable_before_kill": false,
+    "accepted_before_T": 0
+   },
+   "P4": {
+    "ok": true,
+    "unit_after_kill": "Restart=no MainPID=0 Result=signal ExecMainCode=2 ExecMainStatus=9 ActiveState=failed SubState=failed",
+    "procs_after_kill": "",
+    "start_rc": 0
+   },
+   "P5": {
+    "ok": true,
+    "before": 21,
+    "after": 23,
+    "added": [
+     [
+      49,
+      "daemon.started"
+     ],
+     [
+      50,
+      "daemon.ready"
+     ]
+    ]
+   },
+   "P6": {
+    "ok": true,
+    "base": 27,
+    "before_kill": 27,
+    "while_dead": 27,
+    "after": 50,
+    "newest_subscribed": 50
+   },
+   "C1": {
+    "ok": true,
+    "subscribed": 23,
+    "accepted": 95,
+    "missing": [],
+    "bad": []
+   },
+   "C2": {
+    "ok": true,
+    "first_acceptance_order": [
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67
+    ]
+   },
+   "C3": {
+    "ok": false,
+    "min_s": 1.114,
+    "max_s": 422.451
+   },
+   "C4": {
+    "ok": false,
+    "accepted_not_in_list": [
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85,
+     86,
+     87,
+     88,
+     89,
+     90,
+     91,
+     92,
+     93,
+     94,
+     95,
+     96,
+     97,
+     98,
+     99,
+     100,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     121,
+     122
+    ]
+   }
+  },
+  "report": {
+   "failed_attempts_of_oldest_event_in_the_last_daemon_life_before_kill": 7,
+   "attempt_numbers": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "last_failed_attempt_to_kill_s": 28.24,
+   "next_attempt_due_after_last_s_unjittered": 64,
+   "receiver_down_to_kill_s": 123.4,
+   "receiver_down_to_up_s": 129.3,
+   "kill_to_T_s": 6.0,
+   "socket_up_after_T_s": 0.49,
+   "events_before_kill": [
+    28,
+    "...",
+    48
+   ],
+   "accepted_events": 95,
+   "duplicate_acceptances": {},
+   "latency_after_T_s": {
+    "min": 1.114,
+    "max": 422.451
+   },
+   "uptime_start": "22:20:19 up  6:25,  1 user,  load average: 39.23, 30.82, 24.97",
+   "uptime_end": "22:23:04 up  6:28,  1 user,  load average: 11.52, 24.44, 23.70"
+  }
+ },
+ {
+  "rep": 3,
+  "config": {
+   "cycles": 7,
+   "idle_s": 20,
+   "inflight": true,
+   "dead_s": 5
+  },
+  "ok": false,
+  "checks": {
+   "P1": {
+    "ok": true,
+    "missing": []
+   },
+   "P2": {
+    "ok": true,
+    "subscribed_events_before_kill": 21,
+    "ids": [
+     51,
+     71
+    ]
+   },
+   "P3": {
+    "ok": true,
+    "reachable_after_stop": false,
+    "reachable_before_kill": false,
+    "accepted_before_T": 0
+   },
+   "P4": {
+    "ok": true,
+    "unit_after_kill": "Restart=no MainPID=0 Result=signal ExecMainCode=2 ExecMainStatus=9 ActiveState=failed SubState=failed",
+    "procs_after_kill": "",
+    "start_rc": 0
+   },
+   "P5": {
+    "ok": true,
+    "before": 21,
+    "after": 23,
+    "added": [
+     [
+      72,
+      "daemon.started"
+     ],
+     [
+      73,
+      "daemon.ready"
+     ]
+    ]
+   },
+   "P6": {
+    "ok": true,
+    "base": 50,
+    "before_kill": 50,
+    "while_dead": 50,
+    "after": 73,
+    "newest_subscribed": 73
+   },
+   "C1": {
+    "ok": true,
+    "subscribed": 23,
+    "accepted": 72,
+    "missing": [],
+    "bad": []
+   },
+   "C2": {
+    "ok": true,
+    "first_acceptance_order": [
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85,
+     86,
+     87,
+     88,
+     89,
+     90
+    ]
+   },
+   "C3": {
+    "ok": false,
+    "min_s": 1.094,
+    "max_s": 313.627
+   },
+   "C4": {
+    "ok": false,
+    "accepted_not_in_list": [
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85,
+     86,
+     87,
+     88,
+     89,
+     90,
+     91,
+     92,
+     93,
+     94,
+     95,
+     96,
+     97,
+     98,
+     99,
+     100,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     121,
+     122
+    ]
+   },
+   "C5": {
+    "ok": true,
+    "held_requests_before_kill": 1,
+    "held_event_ids": [
+     51
+    ],
+    "oldest_subscribed_event": 51,
+    "held_to_kill_ms": 48,
+    "connection_closed": "peer_closed",
+    "held_for_s": 0.097,
+    "close_after_kill_start_ms": 50
+   }
+  },
+  "report": {
+   "failed_attempts_of_oldest_event_in_the_last_daemon_life_before_kill": 5,
+   "attempt_numbers": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "last_failed_attempt_to_kill_s": 17.09,
+   "next_attempt_due_after_last_s_unjittered": 16,
+   "receiver_down_to_kill_s": 66.9,
+   "receiver_down_to_up_s": 72.8,
+   "kill_to_T_s": 6.1,
+   "socket_up_after_T_s": 0.49,
+   "events_before_kill": [
+    51,
+    "...",
+    71
+   ],
+   "accepted_events": 72,
+   "duplicate_acceptances": {},
+   "latency_after_T_s": {
+    "min": 1.094,
+    "max": 313.627
+   },
+   "uptime_start": "22:23:04 up  6:28,  1 user,  load average: 11.52, 24.44, 23.70",
+   "uptime_end": "22:24:53 up  6:29,  1 user,  load average: 16.10, 22.52, 23.10"
+  }
+ },
+ {
+  "rep": 4,
+  "config": {
+   "cycles": 8,
+   "idle_s": 0,
+   "inflight": false,
+   "dead_s": 30
+  },
+  "ok": false,
+  "checks": {
+   "P1": {
+    "ok": true,
+    "missing": []
+   },
+   "P2": {
+    "ok": true,
+    "subscribed_events_before_kill": 24,
+    "ids": [
+     74,
+     97
+    ]
+   },
+   "P3": {
+    "ok": true,
+    "reachable_after_stop": false,
+    "reachable_before_kill": false,
+    "accepted_before_T": 0
+   },
+   "P4": {
+    "ok": true,
+    "unit_after_kill": "Restart=no MainPID=0 Result=signal ExecMainCode=2 ExecMainStatus=9 ActiveState=failed SubState=failed",
+    "procs_after_kill": "",
+    "start_rc": 0
+   },
+   "P5": {
+    "ok": true,
+    "before": 24,
+    "after": 26,
+    "added": [
+     [
+      98,
+      "daemon.started"
+     ],
+     [
+      99,
+      "daemon.ready"
+     ]
+    ]
+   },
+   "P6": {
+    "ok": true,
+    "base": 73,
+    "before_kill": 73,
+    "while_dead": 73,
+    "after": 99,
+    "newest_subscribed": 99
+   },
+   "C1": {
+    "ok": true,
+    "subscribed": 26,
+    "accepted": 49,
+    "missing": [],
+    "bad": []
+   },
+   "C2": {
+    "ok": true,
+    "first_acceptance_order": [
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85,
+     86,
+     87,
+     88,
+     89,
+     90,
+     91,
+     92,
+     93,
+     94,
+     95,
+     96,
+     97,
+     98,
+     99,
+     100,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113
+    ]
+   },
+   "C3": {
+    "ok": false,
+    "min_s": 1.103,
+    "max_s": 210.285
+   },
+   "C4": {
+    "ok": false,
+    "accepted_not_in_list": [
+     100,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     121,
+     122
+    ]
+   }
+  },
+  "report": {
+   "failed_attempts_of_oldest_event_in_the_last_daemon_life_before_kill": 0,
+   "attempt_numbers": [],
+   "last_failed_attempt_to_kill_s": null,
+   "next_attempt_due_after_last_s_unjittered": null,
+   "receiver_down_to_kill_s": 35.7,
+   "receiver_down_to_up_s": 66.6,
+   "kill_to_T_s": 31.0,
+   "socket_up_after_T_s": 0.45,
+   "events_before_kill": [
+    74,
+    "...",
+    97
+   ],
+   "accepted_events": 49,
+   "duplicate_acceptances": {},
+   "latency_after_T_s": {
+    "min": 1.103,
+    "max": 210.285
+   },
+   "uptime_start": "22:24:53 up  6:29,  1 user,  load average: 16.65, 22.53, 23.10",
+   "uptime_end": "22:26:37 up  6:31,  1 user,  load average: 10.43, 18.44, 21.56"
+  }
+ },
+ {
+  "rep": 5,
+  "config": {
+   "cycles": 7,
+   "idle_s": 70,
+   "inflight": true,
+   "dead_s": 5
+  },
+  "ok": true,
+  "checks": {
+   "P1": {
+    "ok": true,
+    "missing": []
+   },
+   "P2": {
+    "ok": true,
+    "subscribed_events_before_kill": 21,
+    "ids": [
+     100,
+     120
+    ]
+   },
+   "P3": {
+    "ok": true,
+    "reachable_after_stop": false,
+    "reachable_before_kill": false,
+    "accepted_before_T": 0
+   },
+   "P4": {
+    "ok": true,
+    "unit_after_kill": "Restart=no MainPID=0 Result=signal ExecMainCode=2 ExecMainStatus=9 ActiveState=failed SubState=failed",
+    "procs_after_kill": "",
+    "start_rc": 0
+   },
+   "P5": {
+    "ok": true,
+    "before": 21,
+    "after": 23,
+    "added": [
+     [
+      121,
+      "daemon.started"
+     ],
+     [
+      122,
+      "daemon.ready"
+     ]
+    ]
+   },
+   "P6": {
+    "ok": true,
+    "base": 99,
+    "before_kill": 99,
+    "while_dead": 99,
+    "after": 122,
+    "newest_subscribed": 122
+   },
+   "C1": {
+    "ok": true,
+    "subscribed": 23,
+    "accepted": 23,
+    "missing": [],
+    "bad": []
+   },
+   "C2": {
+    "ok": true,
+    "first_acceptance_order": [
+     100,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     121,
+     122
+    ]
+   },
+   "C3": {
+    "ok": true,
+    "min_s": 1.243,
+    "max_s": 1.466
+   },
+   "C4": {
+    "ok": true,
+    "accepted_not_in_list": []
+   },
+   "C5": {
+    "ok": true,
+    "held_requests_before_kill": 1,
+    "held_event_ids": [
+     100
+    ],
+    "oldest_subscribed_event": 100,
+    "held_to_kill_ms": 91,
+    "connection_closed": "peer_closed",
+    "held_for_s": 0.177,
+    "close_after_kill_start_ms": 86
+   }
+  },
+  "report": {
+   "failed_attempts_of_oldest_event_in_the_last_daemon_life_before_kill": 6,
+   "attempt_numbers": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "last_failed_attempt_to_kill_s": 90.79,
+   "next_attempt_due_after_last_s_unjittered": 32,
+   "receiver_down_to_kill_s": 164.3,
+   "receiver_down_to_up_s": 170.6,
+   "kill_to_T_s": 6.8,
+   "socket_up_after_T_s": 0.38,
+   "events_before_kill": [
+    100,
+    "...",
+    120
+   ],
+   "accepted_events": 23,
+   "duplicate_acceptances": {},
+   "latency_after_T_s": {
+    "min": 1.243,
+    "max": 1.466
+   },
+   "uptime_start": "22:26:37 up  6:31,  1 user,  load average: 10.43, 18.44, 21.56",
+   "uptime_end": "22:30:06 up  6:35,  1 user,  load average: 19.64, 20.63, 22.01"
+  }
+ }
+]

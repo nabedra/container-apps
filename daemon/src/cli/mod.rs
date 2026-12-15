@@ -1026,7 +1026,9 @@ pub async fn init(g: &Global, a: InitArgs) -> Result<()> {
     if let Some(r) = reserve_json(&a.reserve)? {
         body["reserve"] = r;
     }
-    let v = write(&local_client(), "POST", "/v3/local/init", Some(&body), &[]).await?;
+    let v = write(&local_client(), "POST", "/v3/local/init", Some(&body), &[])
+        .await
+        .map_err(|e| refused_when_stopped(e, crate::api::v2::local::init_refused))?;
     wait_enrolled(true).await;
     let context_name = a.save_context.clone().unwrap_or_else(|| a.name.clone());
     let key = str_of(&v, "/api_key").map(str::to_string);
@@ -1097,7 +1099,9 @@ pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
         "reserve": reserve,
         "admin_sans": admin_sans(&a.admin_san)?,
     });
-    let v = write(&local_client(), "POST", "/v3/local/join", Some(&body), &[]).await?;
+    let v = write(&local_client(), "POST", "/v3/local/join", Some(&body), &[])
+        .await
+        .map_err(|e| refused_when_stopped(e, crate::api::v2::local::join_refused))?;
     wait_enrolled(false).await;
     let id = match &v {
         Value::String(s) => s.clone(),
@@ -1105,6 +1109,78 @@ pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
     };
     done(g, format!("joined as machine {id}"), &v);
     Ok(())
+}
+
+/// EDGE-030: `nca init` and `nca join` with the local daemon unreachable. When the state
+/// directory says this machine belongs to a cluster, the refusal the daemon gives (`refusal`,
+/// one of `api::v2::local`'s) plus a hint; otherwise `e` unchanged.
+fn refused_when_stopped(e: Error, refusal: fn(&str) -> Error) -> Error {
+    if !client::is_unreachable_local(&e) {
+        return e;
+    }
+    match enrolled_cluster_on_disk(Path::new(crate::install::DATA_DIR)) {
+        Some((name, id)) => {
+            let mut refused = refusal(&crate::api::v2::local::cluster_label(name.as_deref(), id));
+            refused
+                .message
+                .push_str(" (the daemon of this machine is not running; start it with nca start)");
+            refused
+        }
+        None => e,
+    }
+}
+
+/// The name (if its view is cached) and id of the cluster `data_dir/local.db` says this
+/// machine is enrolled in, or `None` when the id cannot be read, the machine is not enrolled
+/// or it left its cluster.
+/// Reads only those two values. Strictly read-only, for a daemon that is not running: with no
+/// `-wal` file the database is opened immutable (no lock, no `-wal` or `-shm` created); with
+/// the `-wal` and `-shm` files a daemon that did not stop cleanly leaves, read-only with a
+/// read-only `-shm` (SQLite then builds the WAL index in private memory from the `-wal`, so
+/// the rows only the `-wal` holds are read, and writes neither file). No checkpoint on close.
+fn enrolled_cluster_on_disk(data_dir: &Path) -> Option<(Option<String>, uuid::Uuid)> {
+    use crate::cluster::keys;
+    use rusqlite::OpenFlags;
+    use rusqlite::config::DbConfig;
+    let db = data_dir.join("local.db");
+    let mut wal = db.clone().into_os_string();
+    wal.push("-wal");
+    let mode = if Path::new(&wal).exists() {
+        "mode=ro&readonly_shm=1"
+    } else {
+        "mode=ro&immutable=1"
+    };
+    let conn = rusqlite::Connection::open_with_flags(
+        format!("file:{}?{mode}", db.display()),
+        OpenFlags::SQLITE_OPEN_READ_ONLY
+            | OpenFlags::SQLITE_OPEN_URI
+            | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )
+    .ok()?;
+    conn.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true)
+        .ok()?;
+    let (enrolled, left, cluster, name) = conn
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM identity WHERE key = ?1),
+                    EXISTS(SELECT 1 FROM identity WHERE key = ?2),
+                    (SELECT CAST(value AS TEXT) FROM identity WHERE key = ?3),
+                    (SELECT json_extract(body, '$.settings.name') FROM view WHERE id = 1)",
+            [keys::MACHINE_ID, keys::LEFT, keys::CLUSTER_ID],
+            |r| {
+                Ok((
+                    r.get::<_, bool>(0)?,
+                    r.get::<_, bool>(1)?,
+                    r.get::<_, Option<String>>(2)?,
+                    r.get::<_, Option<String>>(3)?,
+                ))
+            },
+        )
+        .ok()?;
+    if !enrolled || left {
+        return None;
+    }
+    let id = cluster?.parse().ok()?;
+    Some((name, id))
 }
 
 // ───────────────────────────── contexts ─────────────────────────────
@@ -1262,28 +1338,7 @@ pub async fn cluster(g: &Global, c: ClusterCmd) -> Result<()> {
         ClusterCmd::Resources => {
             let cl = admin_client(g).await?;
             let v = get(&cl, "/v3/cluster/resources").await?;
-            show(g, &v, |v| {
-                let rows: Vec<Value> = [
-                    "capacity",
-                    "allocatable",
-                    "allocated",
-                    "available",
-                    "responder_reserved",
-                    "responder_allocated",
-                ]
-                .iter()
-                .map(|k| quantity_row(k, v.get(*k)))
-                .collect();
-                table(
-                    &rows,
-                    &[
-                        ("", "/_"),
-                        ("CPU", "/cpu"),
-                        ("MEMORY", "/memory"),
-                        ("DISK", "/disk"),
-                    ],
-                );
-            });
+            show(g, &v, resources_table);
         }
         ClusterCmd::Backup { out } => {
             let file = match out {
@@ -1345,6 +1400,30 @@ pub async fn cluster(g: &Global, c: ClusterCmd) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// The resource blocks of `ClusterResources` (a cluster's or one machine's), one row each.
+fn resources_table(v: &Value) {
+    let rows: Vec<Value> = [
+        "capacity",
+        "allocatable",
+        "allocated",
+        "available",
+        "responder_reserved",
+        "responder_allocated",
+    ]
+    .iter()
+    .map(|k| quantity_row(k, v.get(*k)))
+    .collect();
+    table(
+        &rows,
+        &[
+            ("", "/_"),
+            ("CPU", "/cpu"),
+            ("MEMORY", "/memory"),
+            ("DISK", "/disk"),
+        ],
+    );
 }
 
 fn quantity_row(name: &str, q: Option<&Value>) -> Value {
@@ -1939,7 +2018,17 @@ pub async fn machine(g: &Global, c: MachineCmd) -> Result<()> {
         MachineCmd::Leave => unreachable!("handled above"),
         MachineCmd::Get { id } => {
             let v = get(&cl, &machine_path(&id)?).await?;
-            show(g, &v, kv);
+            // The resource blocks do not fit one line: a table of their own, as `cluster
+            // resources` prints them, instead of a cut `resources` line.
+            show(g, &v, |v| {
+                let mut rest = v.clone();
+                let resources = rest.as_object_mut().and_then(|o| o.remove("resources"));
+                kv(&rest);
+                if let Some(resources) = resources {
+                    println!();
+                    resources_table(&resources);
+                }
+            });
         }
         MachineCmd::Label { id, labels } => {
             let mut m = Map::new();

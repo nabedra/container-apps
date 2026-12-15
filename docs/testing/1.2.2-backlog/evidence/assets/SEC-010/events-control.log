@@ -1,0 +1,2 @@
+OK   control real (rerun): events --follow delivers events made while it runs :: deploy rc 0; stream stopped by timeout 10 after 10.05 s with 1 event line(s), first: '12  2026-12-15T21:59:58Z  app.updated  web  -  {"app_id":"web","generation":1,"requires_ro'
+OK   control realip (rerun): events --follow delivers events made while it runs :: deploy rc 0; stream stopped by timeout 10 after 10.05 s with 1 event line(s), first: '13  2026-12-15T22:00:08Z  app.updated  web  -  {"app_id":"web","generation":1,"requires_ro'

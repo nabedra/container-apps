@@ -1,0 +1,180 @@
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369257.4048, "mode": "pass"}
+{"kind": "tls_probe", "src": "172.31.240.11", "t": 1797369257.4056, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369257.4072, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369257.4087, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.11", "method": "GET", "path": "/v2/", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369257.4113, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369257.4134, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369257.4151, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.11", "method": "HEAD", "path": "/v2/live/ft012a/manifests/1", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369257.418, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369257.4185, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369257.4196, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.11", "method": "GET", "path": "/v2/live/ft012a/manifests/sha256:b016a02c4f1bae88dd2f265d860778d3b51d6200ceb890c704f8fb2c0e815cc5", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369257.4266, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369257.4278, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369257.4287, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.11", "method": "GET", "path": "/v2/live/ft012a/blobs/sha256:a785aed49548e73b5d37c1a13af45c443e1f53c74d7f1a68fa840210faa5c780", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369257.4349, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369257.4371, "mode": "pass"}
+{"kind": "tls_probe", "src": "172.31.240.11", "t": 1797369257.4376, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369257.439, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369257.4398, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.11", "method": "GET", "path": "/v2/", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369257.4417, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369257.4425, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369257.4432, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.11", "method": "HEAD", "path": "/v2/live/ft012b/manifests/1", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369257.4447, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369257.4452, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369257.4458, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.11", "method": "GET", "path": "/v2/live/ft012b/manifests/sha256:08a8e4e05884bb698feded37d3bead7230dd6b4c70f1a9e78287a981e5074b77", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369257.4476, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369257.448, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369257.4486, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.11", "method": "GET", "path": "/v2/live/ft012b/blobs/sha256:8908b4d49fa031a47bb16cfd5ddd82e7a9bc138b71ed5dd361b33b6c9b367c8c", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369257.4543, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369258.5697, "mode": "pass"}
+{"kind": "tls_probe", "src": "172.31.240.11", "t": 1797369258.5705, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369258.5713, "mode": "pass"}
+{"kind": "tls_probe", "src": "172.31.240.13", "t": 1797369258.573, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.11", "method": "GET", "path": "/v2/", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.5751, "mode": "pass"}
+{"kind": "tls_probe", "src": "172.31.240.13", "t": 1797369258.5759, "mode": "pass"}
+{"kind": "tls_probe", "src": "172.31.240.11", "t": 1797369258.5764, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.5788, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.13", "t": 1797369258.5789, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.13", "t": 1797369258.579, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.13", "t": 1797369258.579, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369258.5791, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.5791, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.13", "t": 1797369258.5792, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369258.5793, "mode": "pass"}
+{"kind": "tls_probe", "src": "172.31.240.12", "t": 1797369258.5807, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.13", "method": "GET", "path": "/v2/", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.5809, "mode": "pass"}
+{"kind": "tls_probe", "src": "172.31.240.12", "t": 1797369258.5817, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797369258.5828, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.5829, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.5829, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797369258.583, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797369258.583, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.5831, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797369258.5831, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.5831, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.5852, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.11", "method": "GET", "path": "/v2/", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.5854, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.13", "method": "GET", "path": "/v2/", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.5863, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.5869, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369258.593, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.5939, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.11", "method": "GET", "path": "/v2/live/ft012a/manifests/sha256:b016a02c4f1bae88dd2f265d860778d3b51d6200ceb890c704f8fb2c0e815cc5", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.5966, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.13", "t": 1797369258.5998, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.6006, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.13", "method": "GET", "path": "/v2/live/ft012a/manifests/sha256:b016a02c4f1bae88dd2f265d860778d3b51d6200ceb890c704f8fb2c0e815cc5", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.6032, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797369258.6033, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.6041, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369258.6059, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/live/ft012b/manifests/sha256:08a8e4e05884bb698feded37d3bead7230dd6b4c70f1a9e78287a981e5074b77", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.6073, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.6081, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.11", "method": "GET", "path": "/v2/live/ft012b/manifests/sha256:08a8e4e05884bb698feded37d3bead7230dd6b4c70f1a9e78287a981e5074b77", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.6118, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.13", "t": 1797369258.6161, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.6174, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.13", "method": "GET", "path": "/v2/live/ft012b/manifests/sha256:08a8e4e05884bb698feded37d3bead7230dd6b4c70f1a9e78287a981e5074b77", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.6201, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797369258.6207, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369258.6251, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.13", "t": 1797369258.6252, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.6252, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.6252, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.6254, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/live/ft012a/manifests/sha256:b016a02c4f1bae88dd2f265d860778d3b51d6200ceb890c704f8fb2c0e815cc5", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.6316, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.11", "method": "GET", "path": "/v2/live/ft012a/blobs/sha256:a785aed49548e73b5d37c1a13af45c443e1f53c74d7f1a68fa840210faa5c780", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.6329, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369258.6337, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.13", "method": "GET", "path": "/v2/live/ft012a/blobs/sha256:a785aed49548e73b5d37c1a13af45c443e1f53c74d7f1a68fa840210faa5c780", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.6351, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.6378, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797369258.638, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.6388, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.13", "t": 1797369258.6395, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.13", "t": 1797369258.6396, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369258.6419, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.642, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.6431, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.6443, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797369258.6444, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.11", "method": "GET", "path": "/v2/live/ft012b/blobs/sha256:8908b4d49fa031a47bb16cfd5ddd82e7a9bc138b71ed5dd361b33b6c9b367c8c", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.6441, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797369258.6452, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/live/ft012b/blobs/sha256:8908b4d49fa031a47bb16cfd5ddd82e7a9bc138b71ed5dd361b33b6c9b367c8c", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.6481, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.6487, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.6512, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369258.6514, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.13", "t": 1797369258.6514, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.13", "method": "GET", "path": "/v2/live/ft012b/blobs/sha256:8908b4d49fa031a47bb16cfd5ddd82e7a9bc138b71ed5dd361b33b6c9b367c8c", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.655, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.6561, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.6565, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.13", "method": "GET", "path": "/v2/live/ft012a/blobs/sha256:e45c53fbfe9d1440859d5937a1a3a58ed95cbe018dca06c3102dac8ef064b029", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.6579, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/live/ft012a/blobs/sha256:a785aed49548e73b5d37c1a13af45c443e1f53c74d7f1a68fa840210faa5c780", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.6584, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.11", "method": "GET", "path": "/v2/live/ft012a/blobs/sha256:e45c53fbfe9d1440859d5937a1a3a58ed95cbe018dca06c3102dac8ef064b029", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.6589, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/live/ft012b/blobs/sha256:18f1892ba91ec837ff69b37dc2987412144726e85fc8e58a833919d3ea6164b4", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.6595, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797369258.6604, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797369258.6606, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.13", "method": "GET", "path": "/v2/live/ft012b/blobs/sha256:18f1892ba91ec837ff69b37dc2987412144726e85fc8e58a833919d3ea6164b4", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.6618, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.11", "method": "GET", "path": "/v2/live/ft012b/blobs/sha256:18f1892ba91ec837ff69b37dc2987412144726e85fc8e58a833919d3ea6164b4", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.6619, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/live/ft012a/blobs/sha256:e45c53fbfe9d1440859d5937a1a3a58ed95cbe018dca06c3102dac8ef064b029", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797369258.6648, "mode": "pass"}
+{"kind": "mode", "to": "503", "was": "pass", "t": 1797369281.736, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369281.8848, "mode": "503"}
+{"kind": "req", "src": "172.31.240.11", "method": "GET", "path": "/v2/", "status": 503, "ua": "ft012-probe", "t": 1797369281.8858, "mode": "503"}
+{"kind": "mode", "to": "refuse", "was": "503", "t": 1797369881.7751, "mode": "refuse"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797369882.0518, "mode": "refuse"}
+{"kind": "mode", "to": "hang", "was": "refuse", "t": 1797370001.8876, "mode": "hang"}
+{"kind": "syn", "src": "172.31.240.11", "t": 1797370002.178, "mode": "hang"}
+{"kind": "req", "src": "172.31.240.11", "method": "GET", "path": "/v2/", "status": null, "ua": "ft012-probe", "t": 1797370002.1794, "mode": "hang"}
+{"kind": "mode", "to": "503", "was": "hang", "t": 1797370121.9941, "mode": "503"}
+{"kind": "mode", "to": "pass", "was": "503", "t": 1797370242.1765, "mode": "pass"}
+{"kind": "mode", "to": "503", "was": "pass", "t": 1797370258.9466, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370262.8936, "mode": "503"}
+{"kind": "tls_probe", "src": "172.31.240.12", "t": 1797370262.8952, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370262.8964, "mode": "503"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/", "status": 503, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797370262.8974, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370262.9112, "mode": "503"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/live/ft012a/manifests/sha256:b016a02c4f1bae88dd2f265d860778d3b51d6200ceb890c704f8fb2c0e815cc5", "status": 503, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797370262.9122, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370263.9269, "mode": "503"}
+{"kind": "tls_probe", "src": "172.31.240.12", "t": 1797370263.9275, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370263.9285, "mode": "503"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/", "status": 503, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797370263.9292, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370263.9404, "mode": "503"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/live/ft012a/manifests/sha256:b016a02c4f1bae88dd2f265d860778d3b51d6200ceb890c704f8fb2c0e815cc5", "status": 503, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797370263.9415, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370265.9577, "mode": "503"}
+{"kind": "tls_probe", "src": "172.31.240.12", "t": 1797370265.9583, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370265.9591, "mode": "503"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/", "status": 503, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797370265.9596, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370265.9914, "mode": "503"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/live/ft012a/manifests/sha256:b016a02c4f1bae88dd2f265d860778d3b51d6200ceb890c704f8fb2c0e815cc5", "status": 503, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797370265.9922, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370270.0196, "mode": "503"}
+{"kind": "tls_probe", "src": "172.31.240.12", "t": 1797370270.0202, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370270.0217, "mode": "503"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/", "status": 503, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797370270.0224, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370270.077, "mode": "503"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/live/ft012a/manifests/sha256:b016a02c4f1bae88dd2f265d860778d3b51d6200ceb890c704f8fb2c0e815cc5", "status": 503, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797370270.0778, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370278.1243, "mode": "503"}
+{"kind": "tls_probe", "src": "172.31.240.12", "t": 1797370278.126, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370278.127, "mode": "503"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/", "status": 503, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797370278.1282, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370278.1524, "mode": "503"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/live/ft012a/manifests/sha256:b016a02c4f1bae88dd2f265d860778d3b51d6200ceb890c704f8fb2c0e815cc5", "status": 503, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797370278.157, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370294.1817, "mode": "503"}
+{"kind": "tls_probe", "src": "172.31.240.12", "t": 1797370294.1826, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370294.1839, "mode": "503"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/", "status": 503, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797370294.1848, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370294.1979, "mode": "503"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/live/ft012a/manifests/sha256:b016a02c4f1bae88dd2f265d860778d3b51d6200ceb890c704f8fb2c0e815cc5", "status": 503, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797370294.199, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370326.2223, "mode": "503"}
+{"kind": "tls_probe", "src": "172.31.240.12", "t": 1797370326.2234, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370326.2252, "mode": "503"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/", "status": 503, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797370326.2259, "mode": "503"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370326.2442, "mode": "503"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/live/ft012a/manifests/sha256:b016a02c4f1bae88dd2f265d860778d3b51d6200ceb890c704f8fb2c0e815cc5", "status": 503, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797370326.246, "mode": "503"}
+{"kind": "mode", "to": "pass", "was": "503", "t": 1797370359.0416, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370390.2695, "mode": "pass"}
+{"kind": "tls_probe", "src": "172.31.240.12", "t": 1797370390.2702, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370390.2709, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797370390.2717, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797370390.2757, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370390.2911, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797370390.2922, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/live/ft012a/manifests/sha256:b016a02c4f1bae88dd2f265d860778d3b51d6200ceb890c704f8fb2c0e815cc5", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797370390.2963, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370390.305, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797370390.3102, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.12", "t": 1797370390.3132, "mode": "pass"}
+{"kind": "syn", "src": "172.31.240.27", "t": 1797370390.3141, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/live/ft012a/blobs/sha256:a785aed49548e73b5d37c1a13af45c443e1f53c74d7f1a68fa840210faa5c780", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797370390.3201, "mode": "pass"}
+{"kind": "req", "src": "172.31.240.12", "method": "GET", "path": "/v2/live/ft012a/blobs/sha256:e45c53fbfe9d1440859d5937a1a3a58ed95cbe018dca06c3102dac8ef064b029", "status": 200, "ua": "docker/26.1.5+dfsg1 go/go1.24.4 git-comm", "t": 1797370390.3223, "mode": "pass"}
