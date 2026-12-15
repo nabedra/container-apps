@@ -1,0 +1,85 @@
+commit 92505f35d6c09688f0df2ea65e4d45b13ae45433  uptime: 12:32:32 up  2:37,  1 user,  load average: 7.93, 5.72, 3.41
+== check on the SDK of this clone, python 3.11 ==
+SDK under test: /home/dev/nca123/t/sdk/python/src/nabedra_container_apps  package tree sha256 2662f321ea3f579361f1abac065a809b6b2a6f6823a0d66290580039adc488a4
+python 3.11.18  TZ=America/New_York  time.tzname=('EST', 'EDT')  local UTC offset now -1 day, 19:00:00
+Event fields: ['id', 'cursor', 'type', 'timestamp', 'cluster_id', 'app_id', 'machine_id', 'data', 'job_id', 'run_id']
+fixture: 54 deliveries, 53 watched events
+F: 54 of 54 recorded signatures equal HMAC-SHA256(KEY, t.body) computed here
+cases: 159 {'R': 54, 'S': 64, 'W': 24, 'K': 5, 'V': 12}
+K: 5 of 5 cases as expected
+R: 54 of 54 cases as expected
+S: 64 of 64 cases as expected
+V: 12 of 12 cases as expected
+W: 24 of 24 cases as expected
+fields compared: 1470 against the JSON text, 1090 against cluster.watch(), 540 against the receiver's live verify
+recorded deliveries with a watch counterpart: 109 of 54; no counterpart: ['webhook.test']
+event types among the recorded deliveries: 16: ['app.created', 'app.degraded', 'app.deleted', 'app.ready', 'app.stopped', 'app.updated', 'pod.draining', 'pod.failed', 'pod.ready', 'pod.scheduled', 'pod.started', 'pod.stopped', 'run.failed', 'run.started', 'run.succeeded', 'webhook.test']
+H: calls under the hook: 159; audit events of the forbidden kinds (socket.*, ssl.*, open, os.listdir, os.scandir, subprocess, thread start, ...): 0 []
+H: all audit event names seen under the hook: none (no audit event of any name)
+H: threads before 1, after 1; Thread.start calls during the measured pass: 0
+H: detector sanity (an open, a socket and a thread start done by this script after the measured pass): audit events ['open', 'socket.__new__']; Thread.start calls counted 1; audit event for the thread start: no (this interpreter emits none)
+PASS: 159 cases, 0 failures
+exit code 0
+== check on the SDK of this clone, python 3.12 ==
+SDK under test: /home/dev/nca123/t/sdk/python/src/nabedra_container_apps  package tree sha256 2662f321ea3f579361f1abac065a809b6b2a6f6823a0d66290580039adc488a4
+python 3.12.16  TZ=America/New_York  time.tzname=('EST', 'EDT')  local UTC offset now -1 day, 19:00:00
+Event fields: ['id', 'cursor', 'type', 'timestamp', 'cluster_id', 'app_id', 'machine_id', 'data', 'job_id', 'run_id']
+fixture: 54 deliveries, 53 watched events
+F: 54 of 54 recorded signatures equal HMAC-SHA256(KEY, t.body) computed here
+cases: 159 {'R': 54, 'S': 64, 'W': 24, 'K': 5, 'V': 12}
+K: 5 of 5 cases as expected
+R: 54 of 54 cases as expected
+S: 64 of 64 cases as expected
+V: 12 of 12 cases as expected
+W: 24 of 24 cases as expected
+fields compared: 1470 against the JSON text, 1090 against cluster.watch(), 540 against the receiver's live verify
+recorded deliveries with a watch counterpart: 109 of 54; no counterpart: ['webhook.test']
+event types among the recorded deliveries: 16: ['app.created', 'app.degraded', 'app.deleted', 'app.ready', 'app.stopped', 'app.updated', 'pod.draining', 'pod.failed', 'pod.ready', 'pod.scheduled', 'pod.started', 'pod.stopped', 'run.failed', 'run.started', 'run.succeeded', 'webhook.test']
+H: calls under the hook: 159; audit events of the forbidden kinds (socket.*, ssl.*, open, os.listdir, os.scandir, subprocess, thread start, ...): 0 []
+H: all audit event names seen under the hook: none (no audit event of any name)
+H: threads before 1, after 1; Thread.start calls during the measured pass: 0
+H: detector sanity (an open, a socket and a thread start done by this script after the measured pass): audit events ['_thread.start_new_thread', 'open', 'socket.__new__']; Thread.start calls counted 1; audit event for the thread start: yes
+PASS: 159 cases, 0 failures
+exit code 0
+== check on the SDK of this clone, python 3.13 ==
+SDK under test: /home/dev/nca123/t/sdk/python/src/nabedra_container_apps  package tree sha256 2662f321ea3f579361f1abac065a809b6b2a6f6823a0d66290580039adc488a4
+python 3.13.18  TZ=America/New_York  time.tzname=('EST', 'EDT')  local UTC offset now -1 day, 19:00:00
+Event fields: ['id', 'cursor', 'type', 'timestamp', 'cluster_id', 'app_id', 'machine_id', 'data', 'job_id', 'run_id']
+fixture: 54 deliveries, 53 watched events
+F: 54 of 54 recorded signatures equal HMAC-SHA256(KEY, t.body) computed here
+cases: 159 {'R': 54, 'S': 64, 'W': 24, 'K': 5, 'V': 12}
+K: 5 of 5 cases as expected
+R: 54 of 54 cases as expected
+S: 64 of 64 cases as expected
+V: 12 of 12 cases as expected
+W: 24 of 24 cases as expected
+fields compared: 1470 against the JSON text, 1090 against cluster.watch(), 540 against the receiver's live verify
+recorded deliveries with a watch counterpart: 109 of 54; no counterpart: ['webhook.test']
+event types among the recorded deliveries: 16: ['app.created', 'app.degraded', 'app.deleted', 'app.ready', 'app.stopped', 'app.updated', 'pod.draining', 'pod.failed', 'pod.ready', 'pod.scheduled', 'pod.started', 'pod.stopped', 'run.failed', 'run.started', 'run.succeeded', 'webhook.test']
+H: calls under the hook: 159; audit events of the forbidden kinds (socket.*, ssl.*, open, os.listdir, os.scandir, subprocess, thread start, ...): 0 []
+H: all audit event names seen under the hook: none (no audit event of any name)
+H: threads before 1, after 1; Thread.start calls during the measured pass: 0
+H: detector sanity (an open, a socket and a thread start done by this script after the measured pass): audit events ['_thread.start_joinable_thread', 'open', 'socket.__new__']; Thread.start calls counted 1; audit event for the thread start: yes
+PASS: 159 cases, 0 failures
+exit code 0
+== check on the SDK of this clone, python 3.14 ==
+SDK under test: /home/dev/nca123/t/sdk/python/src/nabedra_container_apps  package tree sha256 2662f321ea3f579361f1abac065a809b6b2a6f6823a0d66290580039adc488a4
+python 3.14.4  TZ=America/New_York  time.tzname=('EST', 'EDT')  local UTC offset now -1 day, 19:00:00
+Event fields: ['id', 'cursor', 'type', 'timestamp', 'cluster_id', 'app_id', 'machine_id', 'data', 'job_id', 'run_id']
+fixture: 54 deliveries, 53 watched events
+F: 54 of 54 recorded signatures equal HMAC-SHA256(KEY, t.body) computed here
+cases: 159 {'R': 54, 'S': 64, 'W': 24, 'K': 5, 'V': 12}
+K: 5 of 5 cases as expected
+R: 54 of 54 cases as expected
+S: 64 of 64 cases as expected
+V: 12 of 12 cases as expected
+W: 24 of 24 cases as expected
+fields compared: 1470 against the JSON text, 1090 against cluster.watch(), 540 against the receiver's live verify
+recorded deliveries with a watch counterpart: 109 of 54; no counterpart: ['webhook.test']
+event types among the recorded deliveries: 16: ['app.created', 'app.degraded', 'app.deleted', 'app.ready', 'app.stopped', 'app.updated', 'pod.draining', 'pod.failed', 'pod.ready', 'pod.scheduled', 'pod.started', 'pod.stopped', 'run.failed', 'run.started', 'run.succeeded', 'webhook.test']
+H: calls under the hook: 159; audit events of the forbidden kinds (socket.*, ssl.*, open, os.listdir, os.scandir, subprocess, thread start, ...): 0 []
+H: all audit event names seen under the hook: none (no audit event of any name)
+H: threads before 1, after 1; Thread.start calls during the measured pass: 0
+H: detector sanity (an open, a socket and a thread start done by this script after the measured pass): audit events ['_thread.start_joinable_thread', 'open', 'socket.__new__']; Thread.start calls counted 1; audit event for the thread start: yes
+PASS: 159 cases, 0 failures
+exit code 0

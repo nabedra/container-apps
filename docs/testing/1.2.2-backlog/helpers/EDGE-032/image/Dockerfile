@@ -1,0 +1,4 @@
+FROM python:3.14-slim-trixie
+COPY gen.py w.py /
+WORKDIR /
+CMD ["python3", "-u", "/w.py"]
