@@ -276,9 +276,29 @@ def phase_a(cases, out):
     for what, held in named.items():
         if not held:
             fail("A", "named case", f"{what} is not in the corpus")
+    # the 10 composite apps: every seed a different app, every feature present in some seed, one line each
+    composites = [(c, built[c.key]) for c in cases if c.role == "composite" and c.key in built]
+    features = set()
+    for c, app in composites:
+        print("  " + corpus.composite_summary(app))
+        features |= corpus.composite_features(app)
+    if len(composites) != 10:
+        fail("A", "composites", f"{len(composites)} composite apps built, expected 10 (seeds 1 to 10)")
+    apart = {canon({k: v for k, v in app.to_dict().items() if k != "id"}) for c, app in composites}
+    if len(apart) != len(composites):
+        fail("A", "composites", f"only {len(apart)} different apps apart from the id")
+    for c, app in composites:  # the same seed gives the same app
+        if c.make().to_dict() != app.to_dict():
+            fail("A", c.key, "the generator is not deterministic for its seed")
+    missing = [f for f in corpus.FEATURES if f not in features]
+    if missing:
+        fail("A", "composites", f"no seed uses: {missing}")
+    print(f"phase A: composite features used by some seed: {len(features)} of {len(corpus.FEATURES)}; "
+          f"different apps apart from the id: {len(apart)} of {len(composites)}")
     classes = sorted({c.cls for c in cases})
     print(f"phase A: {len(cases)} specs ({sum(1 for c in cases if c.role == 'min')} minimal, "
-          f"{sum(1 for c in cases if c.role == 'full')} full, {sum(1 for c in cases if c.role == 'other')} other) "
+          f"{sum(1 for c in cases if c.role == 'full')} full, {sum(1 for c in cases if c.role == 'other')} other, "
+          f"{sum(1 for c in cases if c.role == 'composite')} composite) "
           f"of {len(classes)} classes {classes}; {len(seen)} distinct")
     if len(cases) < 36 or len(seen) != len(cases):
         fail("A", "corpus", f"{len(cases)} specs, {len(seen)} distinct; the record needs at least 36, all distinct")
