@@ -1,0 +1,298 @@
+{
+ "admin": {
+  "listen": "127.0.0.1:2019"
+ },
+ "apps": {
+  "http": {
+   "metrics": {
+    "per_host": true
+   },
+   "servers": {
+    "nca_http": {
+     "automatic_https": {
+      "disable": true
+     },
+     "errors": {
+      "routes": [
+       {
+        "handle": [
+         {
+          "handle_response": [
+           {
+            "match": {
+             "status_code": [
+              2
+             ]
+            },
+            "routes": [
+             {
+              "handle": [
+               {
+                "handler": "vars"
+               }
+              ]
+             }
+            ]
+           }
+          ],
+          "handler": "reverse_proxy",
+          "rewrite": {
+           "method": "GET",
+           "uri": "/wake/ra-5f1a688ba2cdf3a7.upstreams.nca"
+          },
+          "transport": {
+           "protocol": "http",
+           "response_header_timeout": "35s"
+          },
+          "upstreams": [
+           {
+            "dial": "127.0.0.1:2054"
+           }
+          ]
+         },
+         {
+          "handler": "invoke",
+          "name": "wake:ra-5f1a688ba2cdf3a7.upstreams.nca"
+         }
+        ],
+        "match": [
+         {
+          "expression": "{http.error.status_code} == 503",
+          "host": [
+           "a.rec019.test"
+          ]
+         }
+        ],
+        "terminal": true
+       },
+       {
+        "handle": [
+         {
+          "handle_response": [
+           {
+            "match": {
+             "status_code": [
+              2
+             ]
+            },
+            "routes": [
+             {
+              "handle": [
+               {
+                "handler": "vars"
+               }
+              ]
+             }
+            ]
+           }
+          ],
+          "handler": "reverse_proxy",
+          "rewrite": {
+           "method": "GET",
+           "uri": "/wake/rb-56aabdc283aa4f62.upstreams.nca"
+          },
+          "transport": {
+           "protocol": "http",
+           "response_header_timeout": "35s"
+          },
+          "upstreams": [
+           {
+            "dial": "127.0.0.1:2054"
+           }
+          ]
+         },
+         {
+          "handler": "invoke",
+          "name": "wake:rb-56aabdc283aa4f62.upstreams.nca"
+         }
+        ],
+        "match": [
+         {
+          "expression": "{http.error.status_code} == 503",
+          "host": [
+           "b.rec019.test"
+          ]
+         }
+        ],
+        "terminal": true
+       }
+      ]
+     },
+     "listen": [
+      ":80"
+     ],
+     "named_routes": {
+      "wake:ra-5f1a688ba2cdf3a7.upstreams.nca": {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "ra-5f1a688ba2cdf3a7.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "load_balancing": {
+          "selection_policy": {
+           "policy": "round_robin"
+          },
+          "try_duration": "5s",
+          "try_interval": "100ms"
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ]
+      },
+      "wake:rb-56aabdc283aa4f62.upstreams.nca": {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "rb-56aabdc283aa4f62.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "load_balancing": {
+          "selection_policy": {
+           "policy": "round_robin"
+          },
+          "try_duration": "5s",
+          "try_interval": "100ms"
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ]
+      }
+     },
+     "routes": [
+      {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "ra-5f1a688ba2cdf3a7.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "health_checks": {
+          "passive": {
+           "fail_duration": "10s",
+           "max_fails": 2
+          }
+         },
+         "load_balancing": {
+          "retries": 2,
+          "selection_policy": {
+           "policy": "round_robin"
+          }
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ],
+       "match": [
+        {
+         "host": [
+          "a.rec019.test"
+         ]
+        }
+       ],
+       "terminal": true
+      },
+      {
+       "handle": [
+        {
+         "dynamic_upstreams": {
+          "dial_timeout": "1s",
+          "name": "rb-56aabdc283aa4f62.upstreams.nca.",
+          "port": "8080",
+          "refresh": "500ms",
+          "resolver": {
+           "addresses": [
+            "udp/127.0.0.1:2053"
+           ]
+          },
+          "source": "a",
+          "versions": {
+           "ipv4": true
+          }
+         },
+         "handler": "reverse_proxy",
+         "health_checks": {
+          "passive": {
+           "fail_duration": "10s",
+           "max_fails": 2
+          }
+         },
+         "load_balancing": {
+          "retries": 2,
+          "selection_policy": {
+           "policy": "round_robin"
+          }
+         },
+         "transport": {
+          "dial_timeout": "1s",
+          "protocol": "http"
+         }
+        }
+       ],
+       "match": [
+        {
+         "host": [
+          "b.rec019.test"
+         ]
+        }
+       ],
+       "terminal": true
+      },
+      {
+       "handle": [
+        {
+         "handler": "static_response",
+         "status_code": 404
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}
