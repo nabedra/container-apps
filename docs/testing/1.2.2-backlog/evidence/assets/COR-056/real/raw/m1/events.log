@@ -1,0 +1,17 @@
+1797359567970880544 create nca-hnever-main-0-g1 signal=<no value> exit=<no value>
+1797359567971049181 create nca-hdelay-main-0-g1 signal=<no value> exit=<no value>
+1797359567971120279 create nca-hearly-main-0-g1 signal=<no value> exit=<no value>
+1797359568672512370 start nca-hearly-main-0-g1 signal=<no value> exit=<no value>
+1797359568763111187 start nca-hdelay-main-0-g1 signal=<no value> exit=<no value>
+1797359569272286901 start nca-hnever-main-0-g1 signal=<no value> exit=<no value>
+1797359578742670553 exec_create: python3 -c import sys,urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/ctl?'+sys.argv[1],timeout=5).status) live=500&for=forever nca-hearly-main-0-g1 signal=<no value> exit=<no value>
+1797359578743863516 exec_start: python3 -c import sys,urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/ctl?'+sys.argv[1],timeout=5).status) live=500&for=forever nca-hearly-main-0-g1 signal=<no value> exit=<no value>
+1797359580137925274 exec_die nca-hearly-main-0-g1 signal=<no value> exit=0
+1797359604306296783 kill nca-hearly-main-0-g1 signal=15 exit=<no value>
+1797359604516482963 stop nca-hearly-main-0-g1 signal=<no value> exit=<no value>
+1797359604527946760 die nca-hearly-main-0-g1 signal=<no value> exit=0
+1797359604937163245 start nca-hearly-main-0-g1 signal=<no value> exit=<no value>
+1797359900771914655 kill nca-hnever-main-0-g1 signal=15 exit=<no value>
+1797359900985697291 stop nca-hnever-main-0-g1 signal=<no value> exit=<no value>
+1797359900990371193 die nca-hnever-main-0-g1 signal=<no value> exit=0
+1797359901452348036 start nca-hnever-main-0-g1 signal=<no value> exit=<no value>

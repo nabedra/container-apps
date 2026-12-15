@@ -864,8 +864,9 @@ impl Docker {
                         "com.docker.network.bridge.enable_ip_masquerade": "false",
                         // Docker 28 otherwise drops traffic arriving from the overlay.
                         "com.docker.network.bridge.gateway_mode_ipv4": "nat-unprotected",
-                        // VXLAN adds 50 bytes; keep pod packets from fragmenting.
-                        "com.docker.network.driver.mtu": "1450",
+                        // The overlay's MTU: a pod packet that fits the pod interface
+                        // also fits the WireGuard device to another machine.
+                        "com.docker.network.driver.mtu": crate::net::overlay::MTU.to_string(),
                     },
                 });
                 match self.call("POST", "/networks/create", Some(body), &[]).await {
