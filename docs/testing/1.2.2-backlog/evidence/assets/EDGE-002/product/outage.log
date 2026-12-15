@@ -1,0 +1,37 @@
+[    0.0s] start {"uptime": "22:28:43 up  6:33,  1 user,  load average: 23.28, 22.22, 22.66"}
+[    0.0s] outage setup a2 {"status": 200, "seconds": 0.0, "placement": {"0000000000000002": 1, "0000000000000001": 1}}
+[    2.6s] outage setup a4 {"status": 200, "seconds": 2.5, "placement": {"0000000000000001": 2, "0000000000000002": 2}}
+[    2.7s] phase A: before stopping m1 {"pods_a2": ["a2:0:77@m2:ready", "a2:1:89@m1:ready"], "pods_a4": ["a4:0:34@m1:ready", "a4:1:34@m2:ready", "a4:2:108@m1:ready", "a4:3:108@m2:ready"], "containers_up": ["a2/main/0 running", "a4/main/1 running", "a4/main/3 running"]}
+[   14.0s] phase A: m1 stopped {"docker_stop_seconds": 11.3, "uptime": "22:28:57 up  6:33,  1 user,  load average: 19.00, 21.33, 22.36"}
+[   55.4s] A t=    0s write=None (8.0s) read=None (8.0s) containers_on_m2=3 a2=None
+[  105.4s] A t=   46s write=None (8.0s) read=None (8.0s) containers_on_m2=3 a2=None
+[  150.6s] A t=   96s write=None (8.0s) read=None (8.0s) containers_on_m2=3 a2=None
+[  156.5s] phase A: m1 started after 141.6 s down {}
+[  162.3s] settled after m1 back {"write_m2_s": 3.1, "write_m1_s": 5.2, "a2_ready_s": 5.2, "a2_placement": {"0000000000000002": 1, "0000000000000001": 1}, "a4_ready_s": 5.7, "a4_placement": {"0000000000000001": 2, "0000000000000002": 2}}
+[  162.4s] phase B: before stopping m2 {"pods_a2": ["a2:0:77@m2:ready", "a2:1:89@m1:ready"], "pods_a4": ["a4:0:34@m1:ready", "a4:1:34@m2:ready", "a4:2:108@m1:ready", "a4:3:108@m2:ready"], "containers_up": ["a2/main/1 running", "a4/main/0 running", "a4/main/2 running"]}
+[  173.8s] phase B: m2 stopped {"docker_stop_seconds": 11.4, "uptime": "22:31:37 up  6:36,  1 user,  load average: 16.57, 18.90, 21.25"}
+[  173.9s] B t=    0s write=200 (0.0s) read=200 (0.0s) containers_on_m1=3 a2=['a2:0:77@m2:ready', 'a2:1:89@m1:ready']
+[  179.9s] B t=    5s write=200 (0.8s) read=200 (0.0s) containers_on_m1=3 a2=['a2:0:77@m2:ready', 'a2:1:89@m1:ready']
+[  185.2s] B t=   11s write=200 (0.1s) read=200 (0.0s) containers_on_m1=3 a2=['a2:0:77@m2:ready', 'a2:1:89@m1:ready']
+[  190.5s] B t=   16s write=200 (0.0s) read=200 (0.0s) containers_on_m1=3 a2=['a2:0:77@m2:ready', 'a2:1:89@m1:ready']
+[  195.8s] B t=   22s write=200 (0.0s) read=200 (0.0s) containers_on_m1=3 a2=['a2:0:77@m2:ready', 'a2:1:89@m1:ready']
+[  201.1s] B t=   27s write=200 (0.0s) read=200 (0.0s) containers_on_m1=3 a2=['a2:0:77@m2:ready', 'a2:1:89@m1:ready']
+[  209.1s] B t=   32s write=200 (3.0s) read=200 (0.0s) containers_on_m1=3 a2=['a2:0:77@m2:ready', 'a2:1:89@m1:ready']
+[  216.0s] B t=   40s write=200 (1.8s) read=200 (0.0s) containers_on_m1=3 a2=['a2:0:77@m2:ready', 'a2:1:89@m1:ready']
+[  221.2s] B t=   47s write=200 (0.0s) read=200 (0.0s) containers_on_m1=3 a2=['a2:0:77@m2:ready', 'a2:1:89@m1:ready']
+[  226.5s] B t=   52s write=200 (0.0s) read=200 (0.0s) containers_on_m1=3 a2=['a2:0:151@m1:pending', 'a2:1:89@m1:ready']
+[  231.7s] B t=   58s write=200 (0.0s) read=200 (0.0s) containers_on_m1=6 a2=['a2:0:151@m1:ready', 'a2:1:89@m1:ready']
+[  237.0s] B t=   63s write=200 (0.0s) read=200 (0.0s) containers_on_m1=6 a2=['a2:0:151@m1:ready', 'a2:1:89@m1:ready']
+[  242.2s] B t=   68s write=200 (0.0s) read=200 (0.0s) containers_on_m1=6 a2=['a2:0:151@m1:ready', 'a2:1:89@m1:ready']
+[  247.7s] B t=   73s write=200 (0.1s) read=200 (0.0s) containers_on_m1=6 a2=['a2:0:151@m1:ready', 'a2:1:89@m1:ready']
+[  252.8s] B t=   79s write=200 (0.0s) read=200 (0.0s) containers_on_m1=6 a2=['a2:0:151@m1:ready', 'a2:1:89@m1:ready']
+[  258.5s] B t=   84s write=200 (0.1s) read=200 (0.0s) containers_on_m1=6 a2=['a2:0:151@m1:ready', 'a2:1:89@m1:ready']
+[  263.8s] B t=   90s write=200 (0.0s) read=200 (0.0s) containers_on_m1=6 a2=['a2:0:151@m1:ready', 'a2:1:89@m1:ready']
+[  269.0s] B t=   95s write=200 (0.0s) read=200 (0.0s) containers_on_m1=6 a2=['a2:0:151@m1:ready', 'a2:1:89@m1:ready']
+[  274.1s] B t=  100s write=200 (0.0s) read=200 (0.0s) containers_on_m1=6 a2=['a2:0:151@m1:ready', 'a2:1:89@m1:ready']
+[  279.2s] B t=  105s write=200 (0.0s) read=200 (0.0s) containers_on_m1=6 a2=['a2:0:151@m1:ready', 'a2:1:89@m1:ready']
+[  284.8s] B t=  110s write=200 (0.5s) read=200 (0.0s) containers_on_m1=6 a2=['a2:0:151@m1:ready', 'a2:1:89@m1:ready']
+[  290.0s] B t=  116s write=200 (0.1s) read=200 (0.0s) containers_on_m1=6 a2=['a2:0:151@m1:ready', 'a2:1:89@m1:ready']
+[  295.2s] phase B: m2 started after 121.2 s down {}
+[  299.3s] settled after m2 back {"write_m1_s": 0.0, "write_m2_s": 4.1, "a2_ready_s": 4.1, "a2_placement": {"0000000000000001": 2}, "a4_ready_s": 4.1, "a4_placement": {"0000000000000001": 4}}
+outage exit 0
