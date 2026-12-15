@@ -1,0 +1,4 @@
+# phase control, load average 6.47 6.30 4.01
+CONTROL_SEARCH {"planted_found": 1, "random_found": 0, "truncated_ciphertext_found": 0}
+CONTROL_LIST_CHECK {"absent_within_5s": {"m1": false, "m2": false, "m4": false}, "check_passed": false, "secret": "keep"}
+# exit 0
