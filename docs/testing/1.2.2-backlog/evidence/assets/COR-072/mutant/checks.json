@@ -1,0 +1,181 @@
+[
+ {
+  "check": "3 pods on 3 different machines",
+  "ok": true,
+  "required": true,
+  "used": [
+   "0000000000000001",
+   "0000000000000002",
+   "0000000000000003"
+  ]
+ },
+ {
+  "check": "at least one pod on a machine that is not an ingress machine",
+  "ingress": {
+   "0000000000000001": true,
+   "0000000000000002": true,
+   "0000000000000003": false
+  },
+  "ok": true,
+  "required": true
+ },
+ {
+  "check": "every pod address is inside 100.64.0.0/10 and the outside server is not",
+  "ok": true,
+  "pod_addresses": [
+   [
+    "100.64.0.2"
+   ],
+   [
+    "100.64.1.2"
+   ],
+   [
+    "100.64.2.2"
+   ]
+  ],
+  "required": true
+ },
+ {
+  "check": "app has no connects_to and no other configuration",
+  "connects_to": [],
+  "ok": true,
+  "required": true
+ },
+ {
+  "check": "30 of 30 HTTP requests answered 200 with the right body",
+  "got": 0,
+  "of": 30,
+  "ok": false,
+  "required": true
+ },
+ {
+  "check": "30 of 30 UDP datagrams echoed",
+  "got": 0,
+  "of": 30,
+  "ok": false,
+  "required": true
+ },
+ {
+  "check": "http: 30 of 30 logged with the machine address as source",
+  "logged": 0,
+  "of": 30,
+  "ok": false,
+  "per_pod": {
+   "ob:0:48": 0,
+   "ob:1:48": 0,
+   "ob:2:48": 0
+  },
+  "required": true,
+  "source_equals_host": 0
+ },
+ {
+  "check": "udp: 30 of 30 logged with the machine address as source",
+  "logged": 30,
+  "of": 30,
+  "ok": false,
+  "per_pod": {
+   "ob:0:48": 10,
+   "ob:1:48": 10,
+   "ob:2:48": 10
+  },
+  "required": true,
+  "source_equals_host": 0
+ },
+ {
+  "check": "no logged source is in 100.64.0.0/10",
+  "count": 30,
+  "ok": false,
+  "required": true,
+  "sources": [
+   "100.64.0.2",
+   "100.64.1.2",
+   "100.64.2.2"
+  ]
+ },
+ {
+  "check": "60 of 60 run cases: logged source equals the host address of the pod's machine",
+  "got": 0,
+  "of": 60,
+  "ok": false,
+  "required": true
+ },
+ {
+  "check": "first action of ob:0:48 on m1: one request with no retry succeeded",
+  "expected": "172.31.236.11",
+  "first": "rc=1 at=1797358458 body=[] err=[wget: download timed out]",
+  "first_source": [],
+  "logged_first_requests": 0,
+  "ok": false,
+  "required": false
+ },
+ {
+  "check": "first action of ob:1:48 on m2: one request with no retry succeeded",
+  "expected": "172.31.236.12",
+  "first": "rc=1 at=1797358458 body=[] err=[wget: download timed out]",
+  "first_source": [],
+  "logged_first_requests": 0,
+  "ok": false,
+  "required": false
+ },
+ {
+  "check": "first action of ob:2:48 on m3: one request with no retry succeeded",
+  "expected": "172.31.236.13",
+  "first": "rc=1 at=1797358458 body=[] err=[wget: download timed out]",
+  "first_source": [],
+  "logged_first_requests": 0,
+  "ok": false,
+  "required": false
+ },
+ {
+  "after": [
+   {
+    "generation": 1,
+    "id": "ob:0:48",
+    "machine_id": "0000000000000001",
+    "ready": true,
+    "slot": 0,
+    "state": "ready"
+   },
+   {
+    "generation": 1,
+    "id": "ob:1:48",
+    "machine_id": "0000000000000002",
+    "ready": true,
+    "slot": 1,
+    "state": "ready"
+   },
+   {
+    "generation": 1,
+    "id": "ob:2:48",
+    "machine_id": "0000000000000003",
+    "ready": true,
+    "slot": 2,
+    "state": "ready"
+   }
+  ],
+  "check": "every pod ready before and after",
+  "ok": true,
+  "required": false
+ },
+ {
+  "check": "each pod resolves the app name at the gateway (the pod-CIDR path still works)",
+  "dns": {
+   "ob:0:48": "Server:\t\t127.0.0.11;Address:\t127.0.0.11:53;;;Name:\tob.internal;Address: 100.64.0.2;Name:\tob.internal;Address: 100.64.1.2;Name:\tob.internal;Address: 100.64.2.2;;",
+   "ob:1:48": "Server:\t\t127.0.0.11;Address:\t127.0.0.11:53;;;Name:\tob.internal;Address: 100.64.0.2;Name:\tob.internal;Address: 100.64.1.2;Name:\tob.internal;Address: 100.64.2.2;;",
+   "ob:2:48": "Server:\t\t127.0.0.11;Address:\t127.0.0.11:53;;Name:\tob.internal;Address: 100.64.0.2;Name:\tob.internal;Address: 100.64.1.2;Name:\tob.internal;Address: 100.64.2.2;;;"
+  },
+  "ok": true,
+  "required": false
+ },
+ {
+  "check": "the nca table holds a masquerade rule on every machine",
+  "ok": false,
+  "required": false,
+  "rules": {
+   "m1": [],
+   "m2": [],
+   "m3": [],
+   "m4": []
+  }
+ }
+]

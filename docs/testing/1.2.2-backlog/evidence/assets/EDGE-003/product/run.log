@@ -1,0 +1,99 @@
+binary 5ee5a38aa90a82be09c54eb9844fa70567b29054f3e1c89c0d758673baa08b87 nca 1.2.2
+uptime 19:12:58 up  3:17,  1 user,  load average: 16.13, 13.80, 12.10
+second cluster up on x1: ae984866-96fb-4895-a8db-d514d6b5100b
+restored machine up on x2: ae984866-96fb-4895-a8db-d514d6b5100b
+fresh tokens (ids only): {'A_ctrl': 'dd7f2cc01414', 'A_worker': 'f087f3151570', 'B_ctrl': 'c25918d49d2c', 'B_worker': 'a8c915b33288'}
+identity keys that drift at rest (excluded from comparison): {'m1': ['/worker_authorization_lease'], 'm2': ['/worker_authorization_lease'], 'm3': ['/worker_authorization_lease'], 'm4': ['/worker_authorization_lease'], 'x1': ['/worker_authorization_lease'], 'x2': ['/worker_authorization_lease']}
+app containers before: {'m1': ['/nca-edge003-app-main-0-g1'], 'm2': ['/nca-edge003-app-main-1-g1'], 'm3': ['/nca-edge003-app-main-2-g1'], 'm4': [], 'x1': [], 'x2': []}
+PASS pods running before: 3 app containers on ['m1', 'm2', 'm3']
+PASS worker m3 runs a pod before the commands: ['/nca-edge003-app-main-2-g1']
+[m1] nca init --name other --advertise 172.31.243.11:7400 -> exit 1 in 0.0s: error: conflict: this machine already belongs to cluster "nca-bl-edge003" (id 581adfa7-dd09-45ef-afef-89bc7c72a82c); nca init does not start another cluster here (request req_f84aef408d9e49c490917f7386e7d7f7)
+[m2] nca join --peer 172.31.243.11:7400 --token-stdin --advertise 172.31.243.12:7400 < token A_ctrl -> exit 1 in 2.0s: error: conflict: this machine is already enrolled in cluster "nca-bl-edge003" (id 581adfa7-dd09-45ef-afef-89bc7c72a82c) (request req_83167bf2d0304f8faa14d7bb1fbcfea4)
+[m2] nca join --peer 172.31.243.21:7400 --token-stdin --advertise 172.31.243.12:7400 < token B_ctrl -> exit 1 in 0.1s: error: conflict: this machine is already enrolled in cluster "nca-bl-edge003" (id 581adfa7-dd09-45ef-afef-89bc7c72a82c) (request req_c47b562897514ad7b5129bb658363c98)
+[m1] nca init --name nca-bl-edge003 --advertise 172.31.243.11:7400 --admin-san edge003.example --pod-cidr 10.96.0.0/16 --machine-prefix 26 --reserve-cpu 0.5 --reserve-memory 256Mi --reserve-disk 1Gi --save-context edge003-ctx -> exit 1 in 0.1s: error: conflict: this machine already belongs to cluster "nca-bl-edge003" (id 581adfa7-dd09-45ef-afef-89bc7c72a82c); nca init does not start another cluster here (request req_adf3f3f3e1db4f8798e1421f1a7593be)
+[m1] nca init --name other --advertise 172.31.243.11:7400 --restore /srv/b.db --restore-authority /srv/auth --restore-authority-sha256 b60b00ddde9ce70020b2ef630fc164bc030a92704af163f0de0d838bec04701b -> exit 1 in 0.0s: error: conflict: this machine already belongs to cluster "nca-bl-edge003" (id 581adfa7-dd09-45ef-afef-89bc7c72a82c); nca init does not start another cluster here (request req_25a756bc21304760a19921a84d380f9d)
+[m2] nca init --name other --advertise 172.31.243.12:7400 -> exit 1 in 0.1s: error: conflict: this machine already belongs to cluster "nca-bl-edge003" (id 581adfa7-dd09-45ef-afef-89bc7c72a82c); nca init does not start another cluster here (request req_0b5567d5f17341f6a486b4bab1d12d69)
+[m3] nca init --name other --advertise 172.31.243.13:7400 -> exit 1 in 0.1s: error: conflict: this machine already belongs to cluster "nca-bl-edge003" (id 581adfa7-dd09-45ef-afef-89bc7c72a82c); nca init does not start another cluster here (request req_feb6702034b943768f51a45de88dea8a)
+[m3] nca join --peer 172.31.243.12:7400 --token-stdin --ingress --advertise 172.31.243.13:7400 --admin-san x.example --reserve-cpu 0.5 < token A_worker -> exit 1 in 0.0s: error: conflict: this machine is already enrolled in cluster "nca-bl-edge003" (id 581adfa7-dd09-45ef-afef-89bc7c72a82c) (request req_dd43eadab3364fdea19c9ca2c2480b84)
+[m4] nca join --peer 172.31.243.21:7400 --token-stdin --reserve-memory 256Mi < token B_worker -> exit 1 in 0.1s: error: conflict: this machine is already enrolled in cluster "nca-bl-edge003" (id 581adfa7-dd09-45ef-afef-89bc7c72a82c) (request req_2b410a23de7e4988a8834f6998c5c6b1)
+[m1] nca join --peer 172.31.243.21:7400 --token-stdin < token B_ctrl -> exit 1 in 0.0s: error: conflict: this machine is already enrolled in cluster "nca-bl-edge003" (id 581adfa7-dd09-45ef-afef-89bc7c72a82c) (request req_4ef5379d375f4f4cb85936516cb0ca58)
+[x1] nca init --name nca-bl-edge003-other2 --advertise 172.31.243.21:7400 -> exit 1 in 0.1s: error: conflict: this machine already belongs to cluster "nca-bl-edge003-other" (id ae984866-96fb-4895-a8db-d514d6b5100b); nca init does not start another cluster here (request req_b51db49d92554dd88a75d9193d3e90ae)
+[x1] nca join --peer 172.31.243.11:7400 --token-stdin < token A_ctrl -> exit 1 in 0.0s: error: conflict: this machine is already enrolled in cluster "nca-bl-edge003-other" (id ae984866-96fb-4895-a8db-d514d6b5100b) (request req_70e067dcf38741f28ccd6d2bae6f062e)
+[x2] nca init --name again --advertise 172.31.243.22:7400 -> exit 1 in 0.1s: error: conflict: this machine already belongs to cluster "nca-bl-edge003-other" (id ae984866-96fb-4895-a8db-d514d6b5100b); nca init does not start another cluster here (request req_8c8f2530bfc347ffb1114a3e849cf45f)
+[x2] nca join --peer 172.31.243.11:7400 --token-stdin < token A_worker -> exit 1 in 0.1s: error: conflict: this machine is already enrolled in cluster "nca-bl-edge003-other" (id ae984866-96fb-4895-a8db-d514d6b5100b) (request req_d133524e797c4809a2862b3e3ec16909)
+PASS refused: init (record command): exit 1
+PASS names the cluster by name and id: init (record command): name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster "NAME" (id ID)': True
+PASS refused: join, fresh token of own cluster: exit 1
+PASS names the cluster by name and id: join, fresh token of own cluster: name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster "NAME" (id ID)': True
+PASS refused: join, token of the second cluster: exit 1
+PASS names the cluster by name and id: join, token of the second cluster: name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster "NAME" (id ID)': True
+PASS refused: init, every flag: exit 1
+PASS names the cluster by name and id: init, every flag: name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster "NAME" (id ID)': True
+PASS refused: init --restore with real backup and authority: exit 1
+PASS names the cluster by name and id: init --restore with real backup and authority: name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster "NAME" (id ID)': True
+PASS refused: init on machine enrolled by join (controller): exit 1
+PASS names the cluster by name and id: init on machine enrolled by join (controller): name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster "NAME" (id ID)': True
+PASS refused: init on machine enrolled by join (worker): exit 1
+PASS names the cluster by name and id: init on machine enrolled by join (worker): name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster "NAME" (id ID)': True
+PASS refused: join worker, own worker token, ingress and flags: exit 1
+PASS names the cluster by name and id: join worker, own worker token, ingress and flags: name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster "NAME" (id ID)': True
+PASS refused: join, other cluster worker token, reserve flag: exit 1
+PASS names the cluster by name and id: join, other cluster worker token, reserve flag: name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster "NAME" (id ID)': True
+PASS refused: join on the init machine, other cluster token: exit 1
+PASS names the cluster by name and id: join on the init machine, other cluster token: name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster "NAME" (id ID)': True
+PASS refused: init on second cluster's machine: exit 1
+PASS names the cluster by name and id: init on second cluster's machine: name 'nca-bl-edge003-other' in message: True; id ae984866-96fb-4895-a8db-d514d6b5100b in message: True; as 'cluster "NAME" (id ID)': True
+PASS refused: join on second cluster's machine, token of first: exit 1
+PASS names the cluster by name and id: join on second cluster's machine, token of first: name 'nca-bl-edge003-other' in message: True; id ae984866-96fb-4895-a8db-d514d6b5100b in message: True; as 'cluster "NAME" (id ID)': True
+PASS refused: init on restored machine: exit 1
+PASS names the cluster by name and id: init on restored machine: name 'nca-bl-edge003-other' in message: True; id ae984866-96fb-4895-a8db-d514d6b5100b in message: True; as 'cluster "NAME" (id ID)': True
+PASS refused: join on restored machine, token of first: exit 1
+PASS names the cluster by name and id: join on restored machine, token of first: name 'nca-bl-edge003-other' in message: True; id ae984866-96fb-4895-a8db-d514d6b5100b in message: True; as 'cluster "NAME" (id ID)': True
+PASS m1 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys): []
+PASS m1 tls files and config.json and overlay.key unchanged: 3 files; changed: []
+PASS m1 data directory layout unchanged: []
+PASS m1 cluster id, machine id, role, voters, machines unchanged: 581adfa7-dd09-45ef-afef-89bc7c72a82c machine 0000000000000001; diff []
+PASS m1 replicated log prefix unchanged: entries 0..66 (67), now up to 67; sha256 6ef000c94376
+PASS m1 daemon not restarted, no new process, no new listener: MainPID 506->506, listeners 14->14
+PASS m1 running containers keep running: 3 containers, same ids and StartedAt: True
+PASS m2 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys): []
+PASS m2 tls files and config.json and overlay.key unchanged: 3 files; changed: []
+PASS m2 data directory layout unchanged: []
+PASS m2 cluster id, machine id, role, voters, machines unchanged: 581adfa7-dd09-45ef-afef-89bc7c72a82c machine 0000000000000002; diff []
+PASS m2 replicated log prefix unchanged: entries 0..67 (68), now up to 67; sha256 afcca6c34544
+PASS m2 daemon not restarted, no new process, no new listener: MainPID 503->503, listeners 14->14
+PASS m2 running containers keep running: 3 containers, same ids and StartedAt: True
+PASS m3 identity rows unchanged (18 stable keys incl. cluster_id, machine_id, block, data_key, CA keys): []
+PASS m3 tls files and config.json and overlay.key unchanged: 3 files; changed: []
+PASS m3 data directory layout unchanged: []
+PASS m3 cluster id, machine id, role, voters, machines unchanged: 581adfa7-dd09-45ef-afef-89bc7c72a82c machine 0000000000000003; diff []
+PASS m3 replicated log prefix unchanged: entries None..None (0), now up to None; sha256 e3b0c44298fc
+PASS m3 daemon not restarted, no new process, no new listener: MainPID 499->499, listeners 9->9
+PASS m3 running containers keep running: 1 containers, same ids and StartedAt: True
+PASS m4 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys): []
+PASS m4 tls files and config.json and overlay.key unchanged: 3 files; changed: []
+PASS m4 data directory layout unchanged: []
+PASS m4 cluster id, machine id, role, voters, machines unchanged: 581adfa7-dd09-45ef-afef-89bc7c72a82c machine 0000000000000004; diff []
+PASS m4 replicated log prefix unchanged: entries 0..67 (68), now up to 67; sha256 afcca6c34544
+PASS m4 daemon not restarted, no new process, no new listener: MainPID 499->499, listeners 9->9
+PASS m4 running containers keep running: 0 containers, same ids and StartedAt: True
+PASS x1 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys): []
+PASS x1 tls files and config.json and overlay.key unchanged: 3 files; changed: []
+PASS x1 data directory layout unchanged: []
+PASS x1 cluster id, machine id, role, voters, machines unchanged: ae984866-96fb-4895-a8db-d514d6b5100b machine 0000000000000001; diff []
+PASS x1 replicated log prefix unchanged: entries 0..30 (31), now up to 30; sha256 6430d2b330ad
+PASS x1 daemon not restarted, no new process, no new listener: MainPID 285->285, listeners 14->14
+PASS x1 running containers keep running: 2 containers, same ids and StartedAt: True
+PASS x2 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys): []
+PASS x2 tls files and config.json and overlay.key unchanged: 3 files; changed: []
+PASS x2 data directory layout unchanged: []
+PASS x2 cluster id, machine id, role, voters, machines unchanged: ae984866-96fb-4895-a8db-d514d6b5100b machine 0000000000000002; diff []
+PASS x2 replicated log prefix unchanged: entries 7..15 (9), now up to 15; sha256 ace6604a8167
+PASS x2 daemon not restarted, no new process, no new listener: MainPID 280->280, listeners 14->14
+PASS x2 running containers keep running: 2 containers, same ids and StartedAt: True
+PASS token list of the cluster of m1 unchanged (ids, scope, uses_left, expiry): 6 tokens; uses_left before [0, 0, None, 1, 1, 0] after [0, 0, None, 1, 1, 0]
+PASS token list of the cluster of x1 unchanged (ids, scope, uses_left, expiry): 3 tokens; uses_left before [None, 1, 1] after [None, 1, 1]
+PASS pods running after: 3 app containers running
+PASS no key or token in the output files: files holding one: []
+76 of 76 assertions hold; failing: []
+uptime 19:14:03 up  3:19,  1 user,  load average: 14.42, 13.75, 12.19

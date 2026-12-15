@@ -1,0 +1,120 @@
+binary f5d09af54de4e3aa06a69608a6b6a887b01f664ef679ed443b01554e092e8e35 nca 1.2.2
+uptime 19:17:47 up  3:22,  1 user,  load average: 11.66, 13.14, 12.32
+second cluster up on x1: 32f341f8-54fd-4ab1-8a26-1b36c8aa806e
+restored machine up on x2: 32f341f8-54fd-4ab1-8a26-1b36c8aa806e
+fresh tokens (ids only): {'A_ctrl': 'a1d2b22cae40', 'A_worker': '0625a8a44797', 'B_ctrl': 'c55902c71da5', 'B_worker': '379078d51129'}
+identity keys that drift at rest (excluded from comparison): {'m1': ['/worker_authorization_lease'], 'm2': ['/worker_authorization_lease'], 'm3': ['/worker_authorization_lease'], 'm4': ['/worker_authorization_lease'], 'x1': ['/worker_authorization_lease'], 'x2': ['/worker_authorization_lease']}
+app containers before: {'m1': ['/nca-edge003-app-main-0-g1'], 'm2': ['/nca-edge003-app-main-1-g1'], 'm3': ['/nca-edge003-app-main-2-g1'], 'm4': [], 'x1': [], 'x2': []}
+PASS pods running before: 3 app containers on ['m1', 'm2', 'm3']
+PASS worker m3 runs a pod before the commands: ['/nca-edge003-app-main-2-g1']
+[m1] nca init --name other --advertise 172.31.243.11:7400 -> exit 0 in 1.4s: initialised cluster c5cee78b-d704-4482-ad18-79507e1ce8de
+machine         0000000000000001
+ca fingerprint  90bc93f247abdc67a1fbd4f333da6e0cfb5177d0886c9d7b3f00c021ea4…
+api key         <secret>
+[m2] nca join --peer 172.31.243.11:7400 --token-stdin --advertise 172.31.243.12:7400 < token A_ctrl -> exit 1 in 0.5s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.243.11:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a
+[m2] nca join --peer 172.31.243.21:7400 --token-stdin --advertise 172.31.243.12:7400 < token B_ctrl -> exit 0 in 0.6s: joined as machine 0000000000000002
+[m1] nca init --name nca-bl-edge003 --advertise 172.31.243.11:7400 --admin-san edge003.example --pod-cidr 10.96.0.0/16 --machine-prefix 26 --reserve-cpu 0.5 --reserve-memory 256Mi --reserve-disk 1Gi --save-context edge003-ctx -> exit 0 in 1.8s: initialised cluster a96bfd28-c437-4974-9df5-3c79121817f9
+machine         0000000000000001
+ca fingerprint  5dfcfd68bb0adf38177c2dc9ebf13c0f3887bf049db6376e9171c25726f…
+api key         <secret>
+[m1] nca init --name other --advertise 172.31.243.11:7400 --restore /srv/b.db --restore-authority /srv/auth --restore-authority-sha256 c4a7b52373dc8ea16590af86c5c9f3a827897cf1e5e8c75fe52bbf25910027b2 -> exit 0 in 1.2s: initialised cluster 32f341f8-54fd-4ab1-8a26-1b36c8aa806e
+machine         0000000000000002
+ca fingerprint  6df09e6adcb1f1e98115991ab2b9ee369fe7c9e923a281597b89c6f5adb…
+api key         <secret>
+[m2] nca init --name other --advertise 172.31.243.12:7400 -> exit 0 in 2.5s: initialised cluster 66be8524-1545-47ee-a47b-a68a1664d858
+machine         0000000000000001
+ca fingerprint  1037ef912ecfe051cd595c31d7501283f353f44d16be2d222c99e6937cb…
+api key         <secret>
+[m3] nca init --name other --advertise 172.31.243.13:7400 -> exit 0 in 3.3s: initialised cluster bf4a93aa-96d4-431c-9bb4-864dd4203360
+machine         0000000000000001
+ca fingerprint  30f1d88bcbeca11f03fcb434123e94f67b84b4667e1ef1398ef9781bd9f…
+api key         <secret>
+[m3] nca join --peer 172.31.243.12:7400 --token-stdin --ingress --advertise 172.31.243.13:7400 --admin-san x.example --reserve-cpu 0.5 < token A_worker -> exit 1 in 0.5s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.243.11:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a
+[m4] nca join --peer 172.31.243.21:7400 --token-stdin --reserve-memory 256Mi < token B_worker -> exit 0 in 1.2s: joined as machine 0000000000000003
+[m1] nca join --peer 172.31.243.21:7400 --token-stdin < token B_ctrl -> exit 1 in 0.5s: error: unauthenticated: join token has no uses left (request req_d136ea55f63e4f2a85466d4e577d02cb) (request req_3c9a21b1f06e413bb89ecbe94dd8f1ef)
+[x1] nca init --name nca-bl-edge003-other2 --advertise 172.31.243.21:7400 -> exit 0 in 2.4s: initialised cluster 4ea25737-13f3-458b-b461-7e1fb64a80bd
+machine         0000000000000001
+ca fingerprint  5483211a3fbc2dbe0ef77b8cb706cc41739d623e2c45f31ad07ba1f1895…
+api key         <secret>
+[x1] nca join --peer 172.31.243.11:7400 --token-stdin < token A_ctrl -> exit 1 in 0.5s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.243.11:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a
+[x2] nca init --name again --advertise 172.31.243.22:7400 -> exit 0 in 1.8s: initialised cluster 6659aa70-bcb8-4fe9-a1d4-4f026c331065
+machine         0000000000000001
+ca fingerprint  b200b943ffc5a3b484cdf937eea8a52e00a77e108edaff4a5acb9554228…
+api key         <secret>
+[x2] nca join --peer 172.31.243.11:7400 --token-stdin < token A_worker -> exit 1 in 0.5s: error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.243.11:7400 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a
+FAIL refused: init (record command): exit 0
+FAIL names the cluster by name and id: init (record command): name 'nca-bl-edge003' in message: False; id b9a7b70c-4541-4da1-8a5e-a4a4e7de8315 in message: False; as 'cluster "NAME" (id ID)': False
+PASS refused: join, fresh token of own cluster: exit 1
+FAIL names the cluster by name and id: join, fresh token of own cluster: name 'nca-bl-edge003' in message: False; id b9a7b70c-4541-4da1-8a5e-a4a4e7de8315 in message: False; as 'cluster "NAME" (id ID)': False
+FAIL refused: join, token of the second cluster: exit 0
+FAIL names the cluster by name and id: join, token of the second cluster: name 'nca-bl-edge003' in message: False; id b9a7b70c-4541-4da1-8a5e-a4a4e7de8315 in message: False; as 'cluster "NAME" (id ID)': False
+FAIL refused: init, every flag: exit 0
+FAIL names the cluster by name and id: init, every flag: name 'nca-bl-edge003' in message: False; id b9a7b70c-4541-4da1-8a5e-a4a4e7de8315 in message: False; as 'cluster "NAME" (id ID)': False
+FAIL refused: init --restore with real backup and authority: exit 0
+FAIL names the cluster by name and id: init --restore with real backup and authority: name 'nca-bl-edge003' in message: False; id b9a7b70c-4541-4da1-8a5e-a4a4e7de8315 in message: False; as 'cluster "NAME" (id ID)': False
+FAIL refused: init on machine enrolled by join (controller): exit 0
+FAIL names the cluster by name and id: init on machine enrolled by join (controller): name 'nca-bl-edge003' in message: False; id b9a7b70c-4541-4da1-8a5e-a4a4e7de8315 in message: False; as 'cluster "NAME" (id ID)': False
+FAIL refused: init on machine enrolled by join (worker): exit 0
+FAIL names the cluster by name and id: init on machine enrolled by join (worker): name 'nca-bl-edge003' in message: False; id b9a7b70c-4541-4da1-8a5e-a4a4e7de8315 in message: False; as 'cluster "NAME" (id ID)': False
+PASS refused: join worker, own worker token, ingress and flags: exit 1
+FAIL names the cluster by name and id: join worker, own worker token, ingress and flags: name 'nca-bl-edge003' in message: False; id b9a7b70c-4541-4da1-8a5e-a4a4e7de8315 in message: False; as 'cluster "NAME" (id ID)': False
+FAIL refused: join, other cluster worker token, reserve flag: exit 0
+FAIL names the cluster by name and id: join, other cluster worker token, reserve flag: name 'nca-bl-edge003' in message: False; id b9a7b70c-4541-4da1-8a5e-a4a4e7de8315 in message: False; as 'cluster "NAME" (id ID)': False
+PASS refused: join on the init machine, other cluster token: exit 1
+FAIL names the cluster by name and id: join on the init machine, other cluster token: name 'nca-bl-edge003' in message: False; id b9a7b70c-4541-4da1-8a5e-a4a4e7de8315 in message: False; as 'cluster "NAME" (id ID)': False
+FAIL refused: init on second cluster's machine: exit 0
+FAIL names the cluster by name and id: init on second cluster's machine: name 'nca-bl-edge003-other' in message: False; id 32f341f8-54fd-4ab1-8a26-1b36c8aa806e in message: False; as 'cluster "NAME" (id ID)': False
+PASS refused: join on second cluster's machine, token of first: exit 1
+FAIL names the cluster by name and id: join on second cluster's machine, token of first: name 'nca-bl-edge003-other' in message: False; id 32f341f8-54fd-4ab1-8a26-1b36c8aa806e in message: False; as 'cluster "NAME" (id ID)': False
+FAIL refused: init on restored machine: exit 0
+FAIL names the cluster by name and id: init on restored machine: name 'nca-bl-edge003-other' in message: False; id 32f341f8-54fd-4ab1-8a26-1b36c8aa806e in message: False; as 'cluster "NAME" (id ID)': False
+PASS refused: join on restored machine, token of first: exit 1
+FAIL names the cluster by name and id: join on restored machine, token of first: name 'nca-bl-edge003-other' in message: False; id 32f341f8-54fd-4ab1-8a26-1b36c8aa806e in message: False; as 'cluster "NAME" (id ID)': False
+FAIL m1 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys): [('/block', '71f96339b0ec4eb3cdae2cb2272898067e8a2b9b1c4818fc5ca55675e63daaf8', '2f3f9d415ceae90c11150cccaf409d3b484870efc74beb4622d6c961a680ef35'), ('/ca.key', 'e43b882511d614fa5548720148d24f97dae791953e7ce0274f7c69894ef80a71', '4b634cc7c492d406b08549f8af5b3aa1ae6ab84539700be6602f05fa3cd6dde6'), ('/ca.pem', '7212b123f6d37b707462b9daf5e78aba611a4d68aa13f2f55b65af59853f52ad', 'a3b2e551d9d3c7e7c46f748755bb7794eb577e7893ad6c6a2faeceb370dde884')]
+FAIL m1 tls files and config.json and overlay.key unchanged: 3 files; changed: [('//var/lib/nca/overlay.key', '064611f43aff802a98005fcb3b184b5ed995efecf8cd337f2eb86508c04767bf', None), ('//var/lib/nca/tls/ca.pem', '7212b123f6d37b707462b9daf5e78aba611a4d68aa13f2f55b65af59853f52ad', 'a3b2e551d9d3c7e7c46f748755bb7794eb577e7893ad6c6a2faeceb370dde884')]
+FAIL m1 data directory layout unchanged: [('', ['---', 'ca.pem', 'caddy', 'local.db', 'local.db-shm', 'local.db-wal', 'overlay.key', 'raft.db', 'raft.db-shm', 'raft.db-wal', 'state.db', 'state.db-shm', 'state.db-wal', 'tls', 'usage.db', 'usage.db-shm', 'usage.db-wal'], ['---', 'ca.pem', 'caddy', 'local.db', 'local.db-shm', 'local.db-wal', 'raft.db', 'raft.db-shm', 'raft.db-wal', 'snapshot.db', 'state.db', 'state.db-shm', 'state.db-wal', 'tls', 'usage.db', 'usage.db-shm', 'usage.db-wal'])]
+FAIL m1 cluster id, machine id, role, voters, machines unchanged: b9a7b70c-4541-4da1-8a5e-a4a4e7de8315 machine 0000000000000001; diff [('/cluster_id', 'b9a7b70c-4541-4da1-8a5e-a4a4e7de8315', '32f341f8-54fd-4ab1-8a26-1b36c8aa806e'), ('/cluster_name', 'nca-bl-edge003', 'nca-bl-edge003-other'), ('/machine', '0000000000000001', '0000000000000002'), ('/machine_count', 4, 1), ('/pod_count', 3, 0), ('/voter_ids', ['0000000000000001', '0000000000000002', '0000000000000004'], ['0000000000000002'])]
+FAIL m1 replicated log prefix unchanged: entries 0..66 (67), now up to 15; sha256 afe3def59b71
+FAIL m1 daemon not restarted, no new process, no new listener: MainPID 500->500, listeners 14->12
+FAIL m1 running containers keep running: 3 containers, same ids and StartedAt: False
+FAIL m2 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys): [('/block', '2f3f9d415ceae90c11150cccaf409d3b484870efc74beb4622d6c961a680ef35', '71f96339b0ec4eb3cdae2cb2272898067e8a2b9b1c4818fc5ca55675e63daaf8'), ('/ca.key', 'e43b882511d614fa5548720148d24f97dae791953e7ce0274f7c69894ef80a71', '2ee6994524be040121e5215a54489f10f19a998e881f90726572be15aa3c1507'), ('/ca.pem', '7212b123f6d37b707462b9daf5e78aba611a4d68aa13f2f55b65af59853f52ad', '5ce5b4ff933755c2036f03df778551921f4ad8c745e03f1c2166615f79d95adc')]
+FAIL m2 tls files and config.json and overlay.key unchanged: 3 files; changed: [('//var/lib/nca/tls/ca.pem', '7212b123f6d37b707462b9daf5e78aba611a4d68aa13f2f55b65af59853f52ad', '5ce5b4ff933755c2036f03df778551921f4ad8c745e03f1c2166615f79d95adc')]
+PASS m2 data directory layout unchanged: []
+FAIL m2 cluster id, machine id, role, voters, machines unchanged: b9a7b70c-4541-4da1-8a5e-a4a4e7de8315 machine 0000000000000002; diff [('/cluster_id', 'b9a7b70c-4541-4da1-8a5e-a4a4e7de8315', '66be8524-1545-47ee-a47b-a68a1664d858'), ('/cluster_name', 'nca-bl-edge003', 'other'), ('/machine', '0000000000000002', '0000000000000001'), ('/machine_count', 4, 1), ('/pod_count', 3, 0), ('/voter_ids', ['0000000000000001', '0000000000000002', '0000000000000004'], ['0000000000000001'])]
+FAIL m2 replicated log prefix unchanged: entries 0..66 (67), now up to 27; sha256 afe3def59b71
+FAIL m2 daemon not restarted, no new process, no new listener: MainPID 497->497, listeners 14->12
+PASS m2 running containers keep running: 3 containers, same ids and StartedAt: True
+FAIL m3 identity rows unchanged (18 stable keys incl. cluster_id, machine_id, block, data_key, CA keys): [('/block', 'd876ce57d1a38cb8db48beec62bb6d7c62fed90779d8a03555a44718ed28bccd', '71f96339b0ec4eb3cdae2cb2272898067e8a2b9b1c4818fc5ca55675e63daaf8'), ('/ca.pem', '7212b123f6d37b707462b9daf5e78aba611a4d68aa13f2f55b65af59853f52ad', 'fd827d3c231ced69b7092dda2a586886d28ad2931539770e5e2dcc04d5bdb207'), ('/cert.pem', '88e4d1db201c820180d078c1f8b898f8fb82b291199331251ed8a21b8193a523', 'febcc65eeb85506b11e8c494ae113a6dc05f3416f070e23680502c204527f2b0')]
+FAIL m3 tls files and config.json and overlay.key unchanged: 3 files; changed: [('//var/lib/nca/tls/ca.pem', '7212b123f6d37b707462b9daf5e78aba611a4d68aa13f2f55b65af59853f52ad', 'fd827d3c231ced69b7092dda2a586886d28ad2931539770e5e2dcc04d5bdb207')]
+PASS m3 data directory layout unchanged: []
+FAIL m3 cluster id, machine id, role, voters, machines unchanged: b9a7b70c-4541-4da1-8a5e-a4a4e7de8315 machine 0000000000000003; diff [('/cluster_id', 'b9a7b70c-4541-4da1-8a5e-a4a4e7de8315', 'bf4a93aa-96d4-431c-9bb4-864dd4203360'), ('/cluster_name', None, 'other'), ('/machine', '0000000000000003', '0000000000000001'), ('/machine_count', None, 1), ('/pod_count', None, 0), ('/role', 'member', 'voter'), ('/voter_ids', None, ['0000000000000001'])]
+FAIL m3 replicated log prefix unchanged: entries None..None (0), now up to 50; sha256 e3b0c44298fc
+FAIL m3 daemon not restarted, no new process, no new listener: MainPID 507->507, listeners 9->7
+PASS m3 running containers keep running: 1 containers, same ids and StartedAt: True
+FAIL m4 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys): [('/block', 'd3eabfb01c96db6082ce662e9bfb20434d6d158006d5cbe78c64317c321480af', 'd876ce57d1a38cb8db48beec62bb6d7c62fed90779d8a03555a44718ed28bccd'), ('/ca.pem', '7212b123f6d37b707462b9daf5e78aba611a4d68aa13f2f55b65af59853f52ad', '29c81474065b74de94efc92f608aa227b0a74df667cd99087e97c2fda65a7fc1'), ('/cert.pem', '1426ec6b7050c799233b3a5688ab265b11fb78a434b7129091fec634849c3839', 'f6498ee6d08ffbc585c73f4ba0fc02642e8b39b6f20ff0f7d6becf594c6d4bf2')]
+FAIL m4 tls files and config.json and overlay.key unchanged: 3 files; changed: [('//var/lib/nca/tls/ca.pem', '7212b123f6d37b707462b9daf5e78aba611a4d68aa13f2f55b65af59853f52ad', '29c81474065b74de94efc92f608aa227b0a74df667cd99087e97c2fda65a7fc1')]
+PASS m4 data directory layout unchanged: []
+FAIL m4 cluster id, machine id, role, voters, machines unchanged: b9a7b70c-4541-4da1-8a5e-a4a4e7de8315 machine 0000000000000004; diff [('/cluster_id', 'b9a7b70c-4541-4da1-8a5e-a4a4e7de8315', '32f341f8-54fd-4ab1-8a26-1b36c8aa806e'), ('/cluster_name', 'nca-bl-edge003', None), ('/machine', '0000000000000004', '0000000000000003'), ('/machine_count', 4, None), ('/pod_count', 3, None), ('/role', 'voter', 'member'), ('/voter_ids', ['0000000000000001', '0000000000000002', '0000000000000004'], None)]
+PASS m4 replicated log prefix unchanged: entries 0..69 (70), now up to 69; sha256 a7399233ecf3
+FAIL m4 daemon not restarted, no new process, no new listener: MainPID 493->493, listeners 9->7
+PASS m4 running containers keep running: 0 containers, same ids and StartedAt: True
+FAIL x1 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys): [('/ca.key', '50bcdc70fb31875a94e501f7d2f5f8339b47308e5b3d58144cdd6216ef4cba09', 'a57f56a6afc22cfaa3ee70907bdb6ba25c2e7eef018cf3a5f802082fd4c516ec'), ('/ca.pem', '29c81474065b74de94efc92f608aa227b0a74df667cd99087e97c2fda65a7fc1', '86892650a4a7fb8fd005f5b946d2251693626bd97e12aeb9c518b07fd63769c3'), ('/cert.pem', '53cf5083163f7473f04ef73185bf7fdd9408a771644c3d42096936e3e4be3d8c', 'f5cd12587d3070252bd7583b1b3642c2d0fe2af72a343b995f07a0008ab16dec')]
+FAIL x1 tls files and config.json and overlay.key unchanged: 3 files; changed: [('//var/lib/nca/tls/ca.pem', '29c81474065b74de94efc92f608aa227b0a74df667cd99087e97c2fda65a7fc1', '86892650a4a7fb8fd005f5b946d2251693626bd97e12aeb9c518b07fd63769c3')]
+PASS x1 data directory layout unchanged: []
+FAIL x1 cluster id, machine id, role, voters, machines unchanged: 32f341f8-54fd-4ab1-8a26-1b36c8aa806e machine 0000000000000001; diff [('/cluster_id', '32f341f8-54fd-4ab1-8a26-1b36c8aa806e', '4ea25737-13f3-458b-b461-7e1fb64a80bd'), ('/cluster_name', 'nca-bl-edge003-other', 'nca-bl-edge003-other2')]
+FAIL x1 replicated log prefix unchanged: entries 0..30 (31), now up to 26; sha256 3e5f20424db6
+PASS x1 daemon not restarted, no new process, no new listener: MainPID 284->284, listeners 14->14
+PASS x1 running containers keep running: 2 containers, same ids and StartedAt: True
+FAIL x2 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys): [('/block', '2f3f9d415ceae90c11150cccaf409d3b484870efc74beb4622d6c961a680ef35', '71f96339b0ec4eb3cdae2cb2272898067e8a2b9b1c4818fc5ca55675e63daaf8'), ('/ca.key', '8fdc6e210fb9cad2ef0c286122b8bed901b7cdc7c93e51f018f85c4f8b7b91ec', '0ddec7e233a1d18e35e055df3a91bac753e62767ba983bc857206fc3f5d524c7'), ('/ca.pem', '2d5a7c71aac6bca7649cbb2b65f1f7363ebc87ed616418d4094a9138b5538082', 'c850d74b532048d786ef2db829532fc94c663b83f0fdbb52b906c56cd3021122')]
+FAIL x2 tls files and config.json and overlay.key unchanged: 3 files; changed: [('//var/lib/nca/tls/ca.pem', '2d5a7c71aac6bca7649cbb2b65f1f7363ebc87ed616418d4094a9138b5538082', 'c850d74b532048d786ef2db829532fc94c663b83f0fdbb52b906c56cd3021122')]
+FAIL x2 data directory layout unchanged: [('', ['---', 'ca.pem', 'caddy', 'local.db', 'local.db-shm', 'local.db-wal', 'overlay.key', 'raft.db', 'raft.db-shm', 'raft.db-wal', 'snapshot.db', 'state.db', 'state.db-shm', 'state.db-wal', 'tls', 'usage.db', 'usage.db-shm', 'usage.db-wal'], ['---', 'ca.pem', 'caddy', 'local.db', 'local.db-shm', 'local.db-wal', 'overlay.key', 'raft.db', 'raft.db-shm', 'raft.db-wal', 'state.db', 'state.db-shm', 'state.db-wal', 'tls', 'usage.db', 'usage.db-shm', 'usage.db-wal'])]
+FAIL x2 cluster id, machine id, role, voters, machines unchanged: 32f341f8-54fd-4ab1-8a26-1b36c8aa806e machine 0000000000000002; diff [('/cluster_id', '32f341f8-54fd-4ab1-8a26-1b36c8aa806e', '6659aa70-bcb8-4fe9-a1d4-4f026c331065'), ('/cluster_name', 'nca-bl-edge003-other', 'again'), ('/machine', '0000000000000002', '0000000000000001'), ('/voter_ids', ['0000000000000002'], ['0000000000000001'])]
+FAIL x2 replicated log prefix unchanged: entries 7..15 (9), now up to 26; sha256 62d6ae5ae235
+FAIL x2 daemon not restarted, no new process, no new listener: MainPID 284->284, listeners 14->12
+PASS x2 running containers keep running: 2 containers, same ids and StartedAt: True
+FAIL token list of the cluster of m1 unchanged (ids, scope, uses_left, expiry): 6 tokens; uses_left before [1, None, 0, 0, 0, 1] after [None]
+FAIL token list of the cluster of x1 unchanged (ids, scope, uses_left, expiry): 3 tokens; uses_left before [1, 1, None] after [None]
+FAIL pods running after: 2 app containers running
+PASS no key or token in the output files: files holding one: []
+19 of 76 assertions hold; failing: ['refused: init (record command)', 'names the cluster by name and id: init (record command)', 'names the cluster by name and id: join, fresh token of own cluster', 'refused: join, token of the second cluster', 'names the cluster by name and id: join, token of the second cluster', 'refused: init, every flag', 'names the cluster by name and id: init, every flag', 'refused: init --restore with real backup and authority', 'names the cluster by name and id: init --restore with real backup and authority', 'refused: init on machine enrolled by join (controller)', 'names the cluster by name and id: init on machine enrolled by join (controller)', 'refused: init on machine enrolled by join (worker)', 'names the cluster by name and id: init on machine enrolled by join (worker)', 'names the cluster by name and id: join worker, own worker token, ingress and flags', 'refused: join, other cluster worker token, reserve flag', 'names the cluster by name and id: join, other cluster worker token, reserve flag', 'names the cluster by name and id: join on the init machine, other cluster token', "refused: init on second cluster's machine", "names the cluster by name and id: init on second cluster's machine", "names the cluster by name and id: join on second cluster's machine, token of first", 'refused: init on restored machine', 'names the cluster by name and id: init on restored machine', 'names the cluster by name and id: join on restored machine, token of first', 'm1 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys)', 'm1 tls files and config.json and overlay.key unchanged', 'm1 data directory layout unchanged', 'm1 cluster id, machine id, role, voters, machines unchanged', 'm1 replicated log prefix unchanged', 'm1 daemon not restarted, no new process, no new listener', 'm1 running containers keep running', 'm2 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys)', 'm2 tls files and config.json and overlay.key unchanged', 'm2 cluster id, machine id, role, voters, machines unchanged', 'm2 replicated log prefix unchanged', 'm2 daemon not restarted, no new process, no new listener', 'm3 identity rows unchanged (18 stable keys incl. cluster_id, machine_id, block, data_key, CA keys)', 'm3 tls files and config.json and overlay.key unchanged', 'm3 cluster id, machine id, role, voters, machines unchanged', 'm3 replicated log prefix unchanged', 'm3 daemon not restarted, no new process, no new listener', 'm4 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys)', 'm4 tls files and config.json and overlay.key unchanged', 'm4 cluster id, machine id, role, voters, machines unchanged', 'm4 daemon not restarted, no new process, no new listener', 'x1 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys)', 'x1 tls files and config.json and overlay.key unchanged', 'x1 cluster id, machine id, role, voters, machines unchanged', 'x1 replicated log prefix unchanged', 'x2 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys)', 'x2 tls files and config.json and overlay.key unchanged', 'x2 data directory layout unchanged', 'x2 cluster id, machine id, role, voters, machines unchanged', 'x2 replicated log prefix unchanged', 'x2 daemon not restarted, no new process, no new listener', 'token list of the cluster of m1 unchanged (ids, scope, uses_left, expiry)', 'token list of the cluster of x1 unchanged (ids, scope, uses_left, expiry)', 'pods running after']
+uptime 19:19:14 up  3:24,  1 user,  load average: 19.49, 15.11, 13.08

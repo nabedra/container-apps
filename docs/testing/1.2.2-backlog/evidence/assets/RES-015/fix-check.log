@@ -1,0 +1,38 @@
+== fix: app res015-c, image 172.31.253.29:5000/live/res015:1, stop_at_mib 0; /mnt/c free 59.9 GB; 19:12:24 up  3:17,  1 user,  load average: 18.85, 13.99, 12.10
+pod {'id': 'res015-c:0:55', 'machine_id': '0000000000000001', 'state': 'ready', 'ready': True}
+machine m1 container 447c0aa4265a
+HostConfig.LogConfig: {"Type":"json-file","Config":{"max-file":"5","max-size":"10m"}}
+machine docker daemon.json: {"bip": "10.210.0.1/24", "storage-driver": "overlay2", "log-driver": "json-file", "insecure-registries": ["172.31.253.29:5000"]}
+machine docker info LoggingDriver: json-file
+log path: /var/lib/docker/containers/447c0aa4265ace5c447bae43a3347d39e0033926c035dc918a544888919c6830/447c0aa4265ace5c447bae43a3347d39e0033926c035dc918a544888919c6830-json.log
+writer before start: (0, 0, 'waiting')
+writer started; 19:12:39 up  3:17,  1 user,  load average: 17.66, 13.89, 12.09
+t=   5.4s files=5 apparent=   41.81 MiB allocated=   41.93 MiB writer=      66.8 MiB running
+t=  10.4s files=5 apparent=   40.37 MiB allocated=   40.38 MiB writer=     152.6 MiB running
+t=  15.3s files=5 apparent=   47.09 MiB allocated=   47.10 MiB writer=     257.5 MiB running
+t=  20.3s files=5 apparent=   45.31 MiB allocated=   45.45 MiB writer=     362.4 MiB running
+t=  25.3s files=5 apparent=   44.59 MiB allocated=   44.70 MiB writer=     467.3 MiB running
+t=  30.4s files=5 apparent=   40.64 MiB allocated=   40.65 MiB writer=     591.3 MiB running
+t=  35.4s files=5 apparent=   42.96 MiB allocated=   42.98 MiB writer=     686.6 MiB running
+t=  40.3s files=5 apparent=   40.21 MiB allocated=   40.23 MiB writer=     743.9 MiB running
+t=  45.5s files=5 apparent=   43.40 MiB allocated=   43.41 MiB writer=     839.2 MiB running
+t=  50.4s files=5 apparent=   39.74 MiB allocated=   39.88 MiB writer=     877.4 MiB running
+t=  55.2s files=5 apparent=   39.91 MiB allocated=   40.08 MiB writer=     925.1 MiB running
+t=  60.2s files=5 apparent=   42.10 MiB allocated=   42.11 MiB writer=    1024.0 MiB done
+writer final count (lines bytes state): (10737419, 1073741900, 'done') ; final size (nfiles apparent allocated files): (5, 44141902, 44154880, '.log:4141446 .log.1:10000128 .log.2:10000146 .log.3:10000115 .log.4:10000067')
+writer wrote 1073741900 bytes = 1024.0 MiB; 1 GiB = 1073741824; at least 1 GiB: True
+samples: 60 rows, 12 on the 5 s grid
+largest apparent size, 5 s grid: 47.09 MiB; any row: 47.63 MiB
+largest allocated size, 5 s grid: 47.10 MiB; any row: 47.64 MiB
+largest number of files: 5; samples above 55 MiB (apparent), 5 s grid: 0
+nca app logs --tail 3 (first 30 chars of each line):
+    {"app_id":"res015-c","message":"000010737417 xxxxxxxxxxxxxxx
+    {"app_id":"res015-c","message":"000010737418 xxxxxxxxxxxxxxx
+    {"app_id":"res015-c","message":"000010737419 xxxxxxxxxxxxxxx
+CLI: numbers [10737417, 10737418, 10737419]; last written 10737419; last line carries the last number: True
+SDK apps.logs(pod_id=, tail=3): 000010737417 xxxxxxx | 000010737418 xxxxxxx | 000010737419 xxxxxxx
+SDK: numbers [10737417, 10737418, 10737419]; last line carries the last number: True
+removing the app; before: 13 entries in 4888919c6830; 19:13:40 up  3:18,  1 user,  load average: 14.34, 13.68, 12.14
+nca app remove returned after 0.60 s
+after remove returned: container gone after 5.44565884199983 s, log files gone after 5.379698745000496 s; directory exists: no; 19:13:46 up  3:18,  1 user,  load average: 14.47, 13.72, 12.16
+done

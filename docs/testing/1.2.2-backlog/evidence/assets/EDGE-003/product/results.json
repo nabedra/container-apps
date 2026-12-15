@@ -1,0 +1,377 @@
+[
+ {
+  "name": "pods running before",
+  "ok": true,
+  "detail": "3 app containers on ['m1', 'm2', 'm3']"
+ },
+ {
+  "name": "worker m3 runs a pod before the commands",
+  "ok": true,
+  "detail": "['/nca-edge003-app-main-2-g1']"
+ },
+ {
+  "name": "refused: init (record command)",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster by name and id: init (record command)",
+  "ok": true,
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
+ },
+ {
+  "name": "refused: join, fresh token of own cluster",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster by name and id: join, fresh token of own cluster",
+  "ok": true,
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
+ },
+ {
+  "name": "refused: join, token of the second cluster",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster by name and id: join, token of the second cluster",
+  "ok": true,
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
+ },
+ {
+  "name": "refused: init, every flag",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster by name and id: init, every flag",
+  "ok": true,
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
+ },
+ {
+  "name": "refused: init --restore with real backup and authority",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster by name and id: init --restore with real backup and authority",
+  "ok": true,
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
+ },
+ {
+  "name": "refused: init on machine enrolled by join (controller)",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster by name and id: init on machine enrolled by join (controller)",
+  "ok": true,
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
+ },
+ {
+  "name": "refused: init on machine enrolled by join (worker)",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster by name and id: init on machine enrolled by join (worker)",
+  "ok": true,
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
+ },
+ {
+  "name": "refused: join worker, own worker token, ingress and flags",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster by name and id: join worker, own worker token, ingress and flags",
+  "ok": true,
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
+ },
+ {
+  "name": "refused: join, other cluster worker token, reserve flag",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster by name and id: join, other cluster worker token, reserve flag",
+  "ok": true,
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
+ },
+ {
+  "name": "refused: join on the init machine, other cluster token",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster by name and id: join on the init machine, other cluster token",
+  "ok": true,
+  "detail": "name 'nca-bl-edge003' in message: True; id 581adfa7-dd09-45ef-afef-89bc7c72a82c in message: True; as 'cluster \"NAME\" (id ID)': True"
+ },
+ {
+  "name": "refused: init on second cluster's machine",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster by name and id: init on second cluster's machine",
+  "ok": true,
+  "detail": "name 'nca-bl-edge003-other' in message: True; id ae984866-96fb-4895-a8db-d514d6b5100b in message: True; as 'cluster \"NAME\" (id ID)': True"
+ },
+ {
+  "name": "refused: join on second cluster's machine, token of first",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster by name and id: join on second cluster's machine, token of first",
+  "ok": true,
+  "detail": "name 'nca-bl-edge003-other' in message: True; id ae984866-96fb-4895-a8db-d514d6b5100b in message: True; as 'cluster \"NAME\" (id ID)': True"
+ },
+ {
+  "name": "refused: init on restored machine",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster by name and id: init on restored machine",
+  "ok": true,
+  "detail": "name 'nca-bl-edge003-other' in message: True; id ae984866-96fb-4895-a8db-d514d6b5100b in message: True; as 'cluster \"NAME\" (id ID)': True"
+ },
+ {
+  "name": "refused: join on restored machine, token of first",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "names the cluster by name and id: join on restored machine, token of first",
+  "ok": true,
+  "detail": "name 'nca-bl-edge003-other' in message: True; id ae984866-96fb-4895-a8db-d514d6b5100b in message: True; as 'cluster \"NAME\" (id ID)': True"
+ },
+ {
+  "name": "m1 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys)",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "m1 tls files and config.json and overlay.key unchanged",
+  "ok": true,
+  "detail": "3 files; changed: []"
+ },
+ {
+  "name": "m1 data directory layout unchanged",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "m1 cluster id, machine id, role, voters, machines unchanged",
+  "ok": true,
+  "detail": "581adfa7-dd09-45ef-afef-89bc7c72a82c machine 0000000000000001; diff []"
+ },
+ {
+  "name": "m1 replicated log prefix unchanged",
+  "ok": true,
+  "detail": "entries 0..66 (67), now up to 67; sha256 6ef000c94376"
+ },
+ {
+  "name": "m1 daemon not restarted, no new process, no new listener",
+  "ok": true,
+  "detail": "MainPID 506->506, listeners 14->14"
+ },
+ {
+  "name": "m1 running containers keep running",
+  "ok": true,
+  "detail": "3 containers, same ids and StartedAt: True"
+ },
+ {
+  "name": "m2 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys)",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "m2 tls files and config.json and overlay.key unchanged",
+  "ok": true,
+  "detail": "3 files; changed: []"
+ },
+ {
+  "name": "m2 data directory layout unchanged",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "m2 cluster id, machine id, role, voters, machines unchanged",
+  "ok": true,
+  "detail": "581adfa7-dd09-45ef-afef-89bc7c72a82c machine 0000000000000002; diff []"
+ },
+ {
+  "name": "m2 replicated log prefix unchanged",
+  "ok": true,
+  "detail": "entries 0..67 (68), now up to 67; sha256 afcca6c34544"
+ },
+ {
+  "name": "m2 daemon not restarted, no new process, no new listener",
+  "ok": true,
+  "detail": "MainPID 503->503, listeners 14->14"
+ },
+ {
+  "name": "m2 running containers keep running",
+  "ok": true,
+  "detail": "3 containers, same ids and StartedAt: True"
+ },
+ {
+  "name": "m3 identity rows unchanged (18 stable keys incl. cluster_id, machine_id, block, data_key, CA keys)",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "m3 tls files and config.json and overlay.key unchanged",
+  "ok": true,
+  "detail": "3 files; changed: []"
+ },
+ {
+  "name": "m3 data directory layout unchanged",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "m3 cluster id, machine id, role, voters, machines unchanged",
+  "ok": true,
+  "detail": "581adfa7-dd09-45ef-afef-89bc7c72a82c machine 0000000000000003; diff []"
+ },
+ {
+  "name": "m3 replicated log prefix unchanged",
+  "ok": true,
+  "detail": "entries None..None (0), now up to None; sha256 e3b0c44298fc"
+ },
+ {
+  "name": "m3 daemon not restarted, no new process, no new listener",
+  "ok": true,
+  "detail": "MainPID 499->499, listeners 9->9"
+ },
+ {
+  "name": "m3 running containers keep running",
+  "ok": true,
+  "detail": "1 containers, same ids and StartedAt: True"
+ },
+ {
+  "name": "m4 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys)",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "m4 tls files and config.json and overlay.key unchanged",
+  "ok": true,
+  "detail": "3 files; changed: []"
+ },
+ {
+  "name": "m4 data directory layout unchanged",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "m4 cluster id, machine id, role, voters, machines unchanged",
+  "ok": true,
+  "detail": "581adfa7-dd09-45ef-afef-89bc7c72a82c machine 0000000000000004; diff []"
+ },
+ {
+  "name": "m4 replicated log prefix unchanged",
+  "ok": true,
+  "detail": "entries 0..67 (68), now up to 67; sha256 afcca6c34544"
+ },
+ {
+  "name": "m4 daemon not restarted, no new process, no new listener",
+  "ok": true,
+  "detail": "MainPID 499->499, listeners 9->9"
+ },
+ {
+  "name": "m4 running containers keep running",
+  "ok": true,
+  "detail": "0 containers, same ids and StartedAt: True"
+ },
+ {
+  "name": "x1 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys)",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "x1 tls files and config.json and overlay.key unchanged",
+  "ok": true,
+  "detail": "3 files; changed: []"
+ },
+ {
+  "name": "x1 data directory layout unchanged",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "x1 cluster id, machine id, role, voters, machines unchanged",
+  "ok": true,
+  "detail": "ae984866-96fb-4895-a8db-d514d6b5100b machine 0000000000000001; diff []"
+ },
+ {
+  "name": "x1 replicated log prefix unchanged",
+  "ok": true,
+  "detail": "entries 0..30 (31), now up to 30; sha256 6430d2b330ad"
+ },
+ {
+  "name": "x1 daemon not restarted, no new process, no new listener",
+  "ok": true,
+  "detail": "MainPID 285->285, listeners 14->14"
+ },
+ {
+  "name": "x1 running containers keep running",
+  "ok": true,
+  "detail": "2 containers, same ids and StartedAt: True"
+ },
+ {
+  "name": "x2 identity rows unchanged (21 stable keys incl. cluster_id, machine_id, block, data_key, CA keys)",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "x2 tls files and config.json and overlay.key unchanged",
+  "ok": true,
+  "detail": "3 files; changed: []"
+ },
+ {
+  "name": "x2 data directory layout unchanged",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "x2 cluster id, machine id, role, voters, machines unchanged",
+  "ok": true,
+  "detail": "ae984866-96fb-4895-a8db-d514d6b5100b machine 0000000000000002; diff []"
+ },
+ {
+  "name": "x2 replicated log prefix unchanged",
+  "ok": true,
+  "detail": "entries 7..15 (9), now up to 15; sha256 ace6604a8167"
+ },
+ {
+  "name": "x2 daemon not restarted, no new process, no new listener",
+  "ok": true,
+  "detail": "MainPID 280->280, listeners 14->14"
+ },
+ {
+  "name": "x2 running containers keep running",
+  "ok": true,
+  "detail": "2 containers, same ids and StartedAt: True"
+ },
+ {
+  "name": "token list of the cluster of m1 unchanged (ids, scope, uses_left, expiry)",
+  "ok": true,
+  "detail": "6 tokens; uses_left before [0, 0, None, 1, 1, 0] after [0, 0, None, 1, 1, 0]"
+ },
+ {
+  "name": "token list of the cluster of x1 unchanged (ids, scope, uses_left, expiry)",
+  "ok": true,
+  "detail": "3 tokens; uses_left before [None, 1, 1] after [None, 1, 1]"
+ },
+ {
+  "name": "pods running after",
+  "ok": true,
+  "detail": "3 app containers running"
+ }
+]
