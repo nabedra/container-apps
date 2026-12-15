@@ -89,3 +89,7 @@ Result (`assets/EDGE-001/control/`): 16 of 21 checks fail, the first deploy amon
     bash docs/testing/1.2.2-backlog/helpers/EDGE-001/run.sh control OUT_DIR
 
 Raw data: `assets/EDGE-001/product/` and `assets/EDGE-001/control/`: `check.log`, `results.json` (every answer with status, seconds, load average; every snapshot; the notes of S4, S5, S8, S9 and the journal), `raw/S4-samples.json.gz` (every sample of the roll), `raw/journal.log.gz`, `binary.sha256`, `env.txt`, `up.log`; `first-attempt/check.log` for the stopped first attempt.
+
+## Verdict
+
+PASS. Every item of the record ran on a cluster of one machine, each write answered within 0.1 s and the backup within 0.9 s (limit 2 s), none with `unavailable`, with one voter in all 11 snapshots, at most one surge pod and everything ready within 88 s. The control that needs two acknowledgements answers the first deploy with `unavailable`. The one 503 in the run is the ingress half a second after the first pod became ready, inside the 5 s the rubric gives the ingress to follow (COR-081).
