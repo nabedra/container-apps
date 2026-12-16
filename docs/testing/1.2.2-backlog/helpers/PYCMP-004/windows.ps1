@@ -217,6 +217,7 @@ switch ($Stage) {
             if ($file.Name -like '*.tmp') { continue }
             $rel = $file.FullName.Substring($Out.Length + 1)
             $target = Join-Path $export $rel
+            New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
             $text = [System.IO.File]::ReadAllText($file.FullName) -replace "`r`n", "`n"
             foreach ($p in $pairs) {
                 $slash = $p[0].Replace('\', '/')

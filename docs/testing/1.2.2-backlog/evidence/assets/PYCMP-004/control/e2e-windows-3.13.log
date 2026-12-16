@@ -1,0 +1,21 @@
+CLASSIFIER selftest ok=True flagged=['numpy', 'requests', 'requests.adapters', 'urllib3']
+Traceback (most recent call last):
+  File "<WORK>\kit\insuite.py", line 250, in main
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 1027, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "<WORK>\kit\e2e.py", line 40, in <module>
+    import nabedra_container_apps as nca
+  File "<WORK>\cvenv-3.13\Lib\site-packages\nabedra_container_apps\__init__.py", line 7, in <module>
+    from . import aws, webhook
+  File "<WORK>\cvenv-3.13\Lib\site-packages\nabedra_container_apps\aws.py", line 11, in <module>
+    from ._common import check_text
+  File "<WORK>\cvenv-3.13\Lib\site-packages\nabedra_container_apps\_common.py", line 19, in <module>
+    from ._units import Timeout, invalid, ms_from_datetime, parse_duration_ms, parse_timeout
+  File "<WORK>\cvenv-3.13\Lib\site-packages\nabedra_container_apps\_units.py", line 26, in <module>
+    import requests  # control: not stdlib
+    ^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'requests'
+RECORDER {"holds": false, "loaded": 206, "main": 1, "other": 0, "other_after_snap0": [], "other_in_snap0": [], "package": 5, "problems": 0, "stdlib": 199, "suite": 1}
+STATIC {"dynamic_imports": [], "files": 26, "outside_stdlib": {"requests": ["_units.py:26"]}}
