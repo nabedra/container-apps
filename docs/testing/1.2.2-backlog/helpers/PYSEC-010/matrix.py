@@ -245,9 +245,9 @@ row("machines.invite[controller]", "machines", "POST", "/v3/machines:invite", "F
 row("machines.label", "machines", "POST", "/v3/machines/{id}:label", "FFFo", f"{V2}:162 (nothing else); {V2}:803 (A)", G_ADMIN,
     lambda c, F, S: c.machines.label(F.m_ctl, {"pysec010-label": S}))
 row("machines.drain[controller]", "machines", "POST", "/v3/machines/{id}:drain", "FFF-", f"{V3}:65 (infrastructure for workers); {V2}:162 (no voter removal)", G_DRAIN,
-    lambda c, F, S: c.machines.drain(F.m_voter, timeout="60s"))
+    lambda c, F, S: c.machines.drain(F.m_voter, timeout="60s"), last=2)
 row("machines.remove[controller]", "machines", "DELETE", "/v3/machines/{id}", "FFF-", f"{V3}:65; {V2}:162 (no voter removal)", G_MDEL,
-    lambda c, F, S: c.machines.remove(F.m_voter))
+    lambda c, F, S: c.machines.remove(F.m_voter), last=2)
 row("machines.drain[worker]", "machines", "POST", "/v3/machines/{id}:drain", "FoFo", f"{V3}:65 (infrastructure for workers)", G_DRAIN,
     lambda c, F, S: c.machines.drain(F.worker[S], timeout="5m"), last=2)
 row("machines.remove[worker]", "machines", "DELETE", "/v3/machines/{id}", "FoFo", f"{V3}:65", G_MDEL,

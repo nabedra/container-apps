@@ -1,0 +1,21 @@
+PYSEC-010 product; python 3.14.4; sdk /home/dev/nca123/t/sdk/python/src; endpoint https://172.31.251.12:7400; image 172.31.251.29:5000/live/busybox:stable
+uptime at the start: 18:51:17 up  6:59,  1 user,  load average: 15.55, 15.39, 16.55
+join m2 as controller: exit 0, 3 s
+join m3 as worker: exit 0, 2 s
+join m4 as controller: exit 0, 2 s
+join m5 as worker: exit 0, 2 s
+cluster: voters 3, machines 5, quorum True
+machines: m1=0000000000000001 controller, m2=0000000000000002 controller, m3=0000000000000003 worker, m4=0000000000000004 controller, m5=0000000000000005 worker
+HARNESS ERROR: ValidationError(code='invalid', message='requires: controller jobs do not support placement requirements', request_id=None)
+Traceback (most recent call last):
+  File "/home/dev/nca123/t/docs/testing/1.2.2-backlog/helpers/PYSEC-010/check.py", line 578, in main
+    F = setup(adm)
+  File "/home/dev/nca123/t/docs/testing/1.2.2-backlog/helpers/PYSEC-010/check.py", line 204, in setup
+    vh = nca.Job(F.vh, image=IMAGE, on=[f"volume.{o}" for o in ("create", "resize", "detach", "attach", "delete")], infrastructure=True,
+                 command=["sh", "-c", "sleep 1"], requires=F.REQ, stop_timeout="1s", timeout="30s", **small)
+  File "/home/dev/nca123/t/sdk/python/src/nabedra_container_apps/specs.py", line 1766, in __init__
+    raise invalid("requires", "controller jobs do not support placement requirements")
+nabedra_container_apps.errors.ValidationError: invalid: requires: controller jobs do not support placement requirements
+uptime at the end: 18:51:31 up  6:59,  1 user,  load average: 13.28, 14.90, 16.37
+calls: 0 (0 expected refused, 0 as expected; 0 expected permitted, 0 as expected); checks: 0
+FAULT OF THE HARNESS

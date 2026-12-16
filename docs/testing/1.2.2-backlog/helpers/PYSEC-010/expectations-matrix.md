@@ -48,8 +48,8 @@
 | 46 | `machines.invite[worker]` | `POST /v3/machines:invite` | F | o | F | o |  | docs/api/v3.md:63 (infrastructure may invite workers) | mod.rs:296 + scope.rs:102-115 |
 | 47 | `machines.invite[controller]` | `POST /v3/machines:invite` | F | F | F | o |  | docs/api/v3.md:63; docs/api/v2.md:162 (no controller invites) | mod.rs:296 + scope.rs:102-115 |
 | 48 | `machines.label` | `POST /v3/machines/{id}:label` | F | F | F | o |  | docs/api/v2.md:162 (nothing else); docs/api/v2.md:803 (A) | mod.rs:301 |
-| 49 | `machines.drain[controller]` | `POST /v3/machines/{id}:drain` | F | F | F | - |  | docs/api/v3.md:65 (infrastructure for workers); docs/api/v2.md:162 (no voter removal) | mod.rs:297 + scope.rs:117-130 |
-| 50 | `machines.remove[controller]` | `DELETE /v3/machines/{id}` | F | F | F | - |  | docs/api/v3.md:65; docs/api/v2.md:162 (no voter removal) | mod.rs:298 + scope.rs:117-130 |
+| 49 | `machines.drain[controller]` | `POST /v3/machines/{id}:drain` | F | F | F | - | last (spare worker) | docs/api/v3.md:65 (infrastructure for workers); docs/api/v2.md:162 (no voter removal) | mod.rs:297 + scope.rs:117-130 |
+| 50 | `machines.remove[controller]` | `DELETE /v3/machines/{id}` | F | F | F | - | last (spare worker) | docs/api/v3.md:65; docs/api/v2.md:162 (no voter removal) | mod.rs:298 + scope.rs:117-130 |
 | 51 | `machines.drain[worker]` | `POST /v3/machines/{id}:drain` | F | o | F | o | last (spare worker) | docs/api/v3.md:65 (infrastructure for workers) | mod.rs:297 + scope.rs:117-130 |
 | 52 | `machines.remove[worker]` | `DELETE /v3/machines/{id}` | F | o | F | o | last (spare worker) | docs/api/v3.md:65 | mod.rs:298 + scope.rs:117-130 |
 | 53 | `volumes.list` | `GET /v3/volumes` | o | o | F | o |  | docs/api/v3.md:59 (read or infrastructure) | mod.rs:283-289 |
