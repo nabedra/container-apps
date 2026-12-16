@@ -1,0 +1,3 @@
+ 14:30:18 up  2:38,  1 user,  load average: 16.78, 13.20, 13.99
+run exit 0
+ 14:35:10 up  2:43,  1 user,  load average: 17.44, 13.46, 13.77

@@ -1,0 +1,13 @@
+example.test:53 {
+    file /etc/coredns/example.test.zone
+    log
+    errors
+}
+
+.:53 {
+    template ANY ANY {
+        rcode NXDOMAIN
+    }
+    log
+    errors
+}

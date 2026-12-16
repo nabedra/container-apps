@@ -1,0 +1,291 @@
+14:37:09 enumerate: 80 leaf commands of `nca --help`; table 'Command line' of v3.md 80; same names True, same number True; in the CLI only [], in the table only []
+14:37:09   [counts] machines: 23; states {'active': 4, 'joining': 19}
+14:37:09   [counts] apps: 28
+14:37:09   [counts] app pods pods23: 23
+14:37:09   [counts] app history hist23: 23
+14:37:09   [counts] app sources target: 23
+14:37:09   [counts] jobs: 25
+14:37:09   [counts] job runs: 23
+14:37:09   [counts] job runs runs23: 23
+14:37:09   [counts] token list: 28
+14:37:09   [counts] secret list: 24
+14:37:09   [counts] cert list: 23
+14:37:09   [counts] volumes: 23
+14:37:09   [counts] usage: 29
+14:37:09   [counts] costs: 29
+14:37:09   [counts] webhook list: 23
+14:37:10   [counts] webhook deliveries wh01: 25
+14:37:10   [counts] events: 330
+14:37:10   [counts] local-webhook list: 23
+14:37:10   [counts] local-webhook deliveries lw01: 23
+14:37:10   [counts] events --daemon: 25
+14:37:10   [counts] context list: 23
+14:37:32 direct: quiet at event 353, revision 26; load 12.53
+14:37:32   [direct] cluster status : exit 0 parses True equal yes 
+14:37:32   [direct] cluster resources : exit 0 parses True equal yes 
+14:37:32   [direct] machines : exit 0 parses True equal yes 
+14:37:32   [direct] machines --state active: exit 0 parses True equal yes 
+14:37:32   [direct] machine get : exit 0 parses True equal yes 
+14:37:32   [direct] apps : exit 0 parses True equal yes 
+14:37:32   [direct] apps --label cor025=yes: exit 0 parses True equal yes 
+14:37:32   [direct] app get : exit 0 parses True equal yes 
+14:37:32   [direct] app status : exit 0 parses True equal yes 
+14:37:33   [direct] app pods : exit 0 parses True equal yes 
+14:37:33   [direct] app history : exit 0 parses True equal yes 
+14:37:33   [direct] app sources : exit 0 parses True equal yes 
+14:37:33   [direct] jobs : exit 0 parses True equal yes 
+14:37:33   [direct] job get : exit 0 parses True equal yes 
+14:37:33   [direct] job runs : exit 0 parses True equal yes 
+14:37:33   [direct] job runs ID: exit 0 parses True equal yes 
+14:37:33   [direct] job run get : exit 0 parses True equal yes 
+14:37:33   [direct] token list : exit 0 parses True equal yes 
+14:37:34   [direct] secret list : exit 0 parses True equal yes 
+14:37:34   [direct] secret get : exit 0 parses True equal yes 
+14:37:34   [direct] cert list : exit 0 parses True equal yes 
+14:37:34   [direct] cert get : exit 0 parses True equal yes 
+14:37:34   [direct] volumes : exit 0 parses True equal yes 
+14:37:34   [direct] volume get : exit 0 parses True equal yes 
+14:37:35   [direct] usage : exit 0 parses True equal yes 
+14:37:35   [direct] usage --daily: exit 0 parses True equal yes 
+14:37:35   [direct] usage --label: exit 0 parses True equal yes 
+14:37:35   [direct] costs : exit 0 parses True equal yes 
+14:37:35   [direct] costs --daily --label: exit 0 parses True equal yes 
+14:37:35   [direct] prices get : exit 0 parses True equal yes 
+14:37:35   [direct] machine-scale get : exit 0 parses True equal yes 
+14:37:36   [direct] webhook list : exit 0 parses True equal yes 
+14:37:36   [direct] webhook get : exit 0 parses True equal yes 
+14:37:37   [direct] webhook deliveries : exit 0 parses True equal yes 
+14:37:37   [direct] events : exit 0 parses True equal yes 
+14:37:38   [direct] events --limit 3: exit 0 parses True equal yes 
+14:37:38   [direct] events --types app.updated: exit 0 parses True equal yes 
+14:37:38   [direct] events --cursor: exit 0 parses True equal yes 
+14:37:38   [direct] job runs --limit 5: exit 0 parses True equal yes 
+14:37:38   [direct] job runs --limit 100: exit 0 parses True equal yes 
+14:38:01 pages: quiet at event 353, revision 26; load 15.43
+14:38:02   [pages] machines : exit 0 parses True equal yes 
+14:38:02   [pages] machines --state active: exit 0 parses True equal yes 
+14:38:02   [pages] apps : exit 0 parses True equal yes 
+14:38:02   [pages] apps --label cor025=yes: exit 0 parses True equal yes 
+14:38:02   [pages] app pods : exit 0 parses True equal yes 
+14:38:02   [pages] app history : exit 0 parses True equal yes 
+14:38:02   [pages] app sources : exit 0 parses True equal yes 
+14:38:03   [pages] jobs : exit 0 parses True equal yes 
+14:38:03   [pages] job runs : exit 0 parses True equal yes 
+14:38:03   [pages] job runs ID: exit 0 parses True equal yes 
+14:38:03   [pages] token list : exit 0 parses True equal yes 
+14:38:03   [pages] secret list : exit 0 parses True equal yes 
+14:38:04   [pages] cert list : exit 0 parses True equal yes 
+14:38:04   [pages] volumes : exit 0 parses True equal yes 
+14:38:04   [pages] usage : exit 0 parses True equal yes 
+14:38:04   [pages] usage --daily: exit 0 parses True equal yes 
+14:38:05   [pages] usage --label: exit 0 parses True equal yes 
+14:38:05   [pages] costs : exit 0 parses True equal yes 
+14:38:05   [pages] costs --daily --label: exit 0 parses True equal yes 
+14:38:05   [pages] webhook list : exit 0 parses True equal yes 
+14:38:05   [pages] webhook deliveries : exit 0 parses True equal yes 
+14:38:06   [pages] events : exit 0 parses True equal yes 
+14:38:06   [pages] events --types app.updated: exit 0 parses True equal yes 
+14:38:07   [pages] events --cursor: exit 0 parses True equal yes 
+14:38:09   [socket] local-webhook list: exit 0 parses True equal yes items 23 pages 1
+14:38:10   [socket] local-webhook deliveries: exit 0 parses True equal yes items 23 pages 1
+14:38:11   [socket] events: exit 0 parses True equal yes items 25 pages 1
+14:38:11   [socket] status: exit 0 parses True equal yes
+14:38:13   [socket] version: exit 0 parses True
+14:38:13   [direct] context list: exit 0 parses True rows 23
+14:38:35 text: quiet at event 353
+14:38:35   [text] cluster status : exit 0 ok True []
+14:38:35   [text] cluster resources : exit 0 ok True []
+14:38:35   [text] machines : exit 0 ok True []
+14:38:35   [text] machines --state active: exit 0 ok True []
+14:38:35   [text] machine get : exit 0 ok False ["keys not at the start of a line: ['resources']"]
+14:38:35   [text] apps : exit 0 ok True []
+14:38:35   [text] apps --label cor025=yes: exit 0 ok True []
+14:38:35   [text] app get : exit 0 ok True []
+14:38:35   [text] app status : exit 0 ok True []
+14:38:35   [text] app pods : exit 0 ok True []
+14:38:35   [text] app history : exit 0 ok True []
+14:38:36   [text] app sources : exit 0 ok True []
+14:38:36   [text] jobs : exit 0 ok True []
+14:38:36   [text] job get : exit 0 ok True []
+14:38:36   [text] job runs : exit 0 ok True []
+14:38:36   [text] job runs ID: exit 0 ok True []
+14:38:36   [text] job run get : exit 0 ok True []
+14:38:36   [text] token list : exit 0 ok True []
+14:38:36   [text] secret list : exit 0 ok True []
+14:38:36   [text] secret get : exit 0 ok True []
+14:38:36   [text] cert list : exit 0 ok True []
+14:38:36   [text] cert get : exit 0 ok False ["the id '05f0a225e8a6' is not in the text"]
+14:38:36   [text] volumes : exit 0 ok True []
+14:38:36   [text] volume get : exit 0 ok True []
+14:38:36   [text] usage : exit 0 ok True []
+14:38:36   [text] usage --daily: exit 0 ok True []
+14:38:36   [text] usage --label: exit 0 ok True []
+14:38:36   [text] costs : exit 0 ok True []
+14:38:36   [text] costs --daily --label: exit 0 ok True []
+14:38:36   [text] prices get : exit 0 ok True []
+14:38:36   [text] machine-scale get : exit 0 ok True []
+14:38:36   [text] webhook list : exit 0 ok True []
+14:38:37   [text] webhook get : exit 0 ok True []
+14:38:37   [text] webhook deliveries : exit 0 ok True []
+14:38:37   [text] events : exit 0 ok True []
+14:38:37   [text] events --limit 3: exit 0 ok True []
+14:38:37   [text] events --types app.updated: exit 0 ok True []
+14:38:37   [text] events --cursor: exit 0 ok True []
+14:38:37   [text] job runs --limit 5: exit 0 ok True []
+14:38:37   [text] job runs --limit 100: exit 0 ok True []
+14:38:37   [text] local-webhook list: exit 0 ok True []
+14:38:38   [text] local-webhook deliveries: exit 0 ok True []
+14:38:38   [text] events: exit 0 ok True []
+14:38:38   [text] status: exit 0 ok True
+14:38:38   [text] version: exit 0 ok True
+14:38:48   [text] app logs --follow ticker: lines 629 exit -2 ok True
+14:38:58   [text] events --follow: lines 1 exit -2 ok True
+14:39:00 text: events 353 -> 354
+14:39:11 streams: quiet at event 355
+14:39:21   [stream] events --follow: exit -2 lines 1 parses True equal yes [] stderr ''
+14:39:31   [stream] app logs --follow: exit -2 lines 671 parses True equal yes [] stderr ''
+14:39:44   [stream] job run logs --follow: exit -2 lines 11 parses True equal yes [] stderr ''
+14:39:59   [stream] events --follow --daemon (machine 1): exit 130 lines 3 parses True equal yes [] stderr 'the event stream broke after event 25 (unavailable: the server closed the event '
+14:40:09   [stream] logs --follow (machine 1, journal): exit 130 lines 14 parses True equal n/a [] stderr ''
+14:40:09   [stream] app logs (no --follow) quiet: exit 0 lines 20 parses True equal yes [] stderr ''
+14:40:10   [stream] app logs --tail 5 --stream stdout: exit 0 lines 5 parses True equal yes [] stderr ''
+14:40:10   [stream] job run logs (no --follow) runs23: exit 0 lines 1 parses True equal yes [] stderr ''
+14:40:10   [stream] logs (no --follow, machine 1, journal): exit 0 lines 1720 parses True equal n/a [] stderr ''
+14:40:12 streams: events 355 -> 381 (the runs and the stream's own effects)
+14:40:32   [stream] events --follow, cut after 777 bytes: exit -2 lines 5 parses True equal yes [] stderr 'the event stream broke after event 383 (unavailable: stream: error reading a bod'
+14:40:32   [stream] app logs --follow, cut after 3333 bytes: exit 1 lines 30 parses True equal yes [] stderr '{"error":{"code":"unavailable","message":"stream: error reading a body from conn'
+14:40:45   [break] events --follow, daemon stopped under it: exit 1 stdout lines 0 parses True; stderr 'vent stream could not be resumed after 5 attempts; resume with --cursor 387: connecting to 172.31.247.11:7400: Connection refused (os error 111)","path":null}}\n'
+14:40:45   [break] app logs --follow, daemon stopped under it: exit 0 stdout lines 738 parses True; stderr ''
+14:41:11 direct: quiet at event 388, revision 26; load 12.94
+14:41:12   [direct] cluster status : exit 0 parses True equal no $.app_count: missing from the CLI output (API: 28)
+14:41:12   [direct] cluster resources : exit 0 parses True equal yes 
+14:41:12   [direct] machines : exit 0 parses True equal yes 
+14:41:12   [direct] machines --state active: exit 0 parses True equal yes 
+14:41:12   [direct] machine get : exit 0 parses True equal yes 
+14:41:12   [direct] apps : exit 0 parses True equal yes 
+14:41:12   [direct] apps --label cor025=yes: exit 0 parses True equal yes 
+14:41:12   [direct] app get : exit 0 parses True equal yes 
+14:41:12   [direct] app status : exit 0 parses True equal yes 
+14:41:13   [direct] app pods : exit 0 parses True equal yes 
+14:41:13   [direct] app history : exit 0 parses True equal yes 
+14:41:13   [direct] app sources : exit 0 parses True equal yes 
+14:41:13   [direct] jobs : exit 0 parses True equal yes 
+14:41:13   [direct] job get : exit 0 parses True equal yes 
+14:41:13   [direct] job runs : exit 0 parses True equal yes 
+14:41:13   [direct] job runs ID: exit 0 parses True equal yes 
+14:41:13   [direct] job run get : exit 0 parses True equal yes 
+14:41:14   [direct] token list : exit 0 parses True equal yes 
+14:41:14   [direct] secret list : exit 0 parses True equal yes 
+14:41:14   [direct] secret get : exit 0 parses True equal yes 
+14:41:14   [direct] cert list : exit 0 parses True equal yes 
+14:41:14   [direct] cert get : exit 0 parses True equal yes 
+14:41:14   [direct] volumes : exit 0 parses True equal yes 
+14:41:14   [direct] volume get : exit 0 parses True equal yes 
+14:41:14   [direct] usage : exit 0 parses True equal yes 
+14:41:14   [direct] usage --daily: exit 0 parses True equal yes 
+14:41:14   [direct] usage --label: exit 0 parses True equal yes 
+14:41:15   [direct] costs : exit 0 parses True equal yes 
+14:41:15   [direct] costs --daily --label: exit 0 parses True equal yes 
+14:41:15   [direct] prices get : exit 0 parses True equal yes 
+14:41:15   [direct] machine-scale get : exit 0 parses True equal yes 
+14:41:15   [direct] webhook list : exit 0 parses True equal yes 
+14:41:15   [direct] webhook get : exit 0 parses True equal yes 
+14:41:15   [direct] webhook deliveries : exit 0 parses True equal yes 
+14:41:15   [direct] events : exit 0 parses True equal yes 
+14:41:16   [direct] events --limit 3: exit 0 parses True equal yes 
+14:41:16   [direct] events --types app.updated: exit 0 parses True equal yes 
+14:41:16   [direct] events --cursor: exit 0 parses True equal yes 
+14:41:16   [direct] job runs --limit 5: exit 0 parses True equal yes 
+14:41:16   [direct] job runs --limit 100: exit 0 parses True equal yes 
+14:41:39 pages: quiet at event 388, revision 26; load 11.02
+14:41:39   [pages] machines : exit 0 parses True equal yes 
+14:41:39   [pages] machines --state active: exit 0 parses True equal yes 
+14:41:39   [pages] apps : exit 0 parses True equal no $.items: 7 items in the CLI output, 28 in the API body
+14:41:40   [pages] apps --label cor025=yes: exit 0 parses True equal yes 
+14:41:40   [pages] app pods : exit 0 parses True equal yes 
+14:41:40   [pages] app history : exit 0 parses True equal yes 
+14:41:40   [pages] app sources : exit 0 parses True equal yes 
+14:41:40   [pages] jobs : exit 0 parses True equal yes 
+14:41:40   [pages] job runs : exit 0 parses True equal yes 
+14:41:40   [pages] job runs ID: exit 0 parses True equal yes 
+14:41:40   [pages] token list : exit 0 parses True equal yes 
+14:41:40   [pages] secret list : exit 0 parses True equal yes 
+14:41:40   [pages] cert list : exit 0 parses True equal yes 
+14:41:40   [pages] volumes : exit 0 parses True equal yes 
+14:41:40   [pages] usage : exit 0 parses True equal yes 
+14:41:41   [pages] usage --daily: exit 0 parses True equal yes 
+14:41:41   [pages] usage --label: exit 0 parses True equal yes 
+14:41:41   [pages] costs : exit 0 parses True equal yes 
+14:41:41   [pages] costs --daily --label: exit 0 parses True equal yes 
+14:41:41   [pages] webhook list : exit 0 parses True equal yes 
+14:41:41   [pages] webhook deliveries : exit 0 parses True equal yes 
+14:41:42   [pages] events : exit 0 parses True equal yes 
+14:41:42   [pages] events --types app.updated: exit 0 parses True equal yes 
+14:41:42   [pages] events --cursor: exit 0 parses True equal yes 
+14:41:44   [socket] local-webhook list: exit 0 parses True equal yes items 23 pages 1
+14:41:45   [socket] local-webhook deliveries: exit 0 parses True equal yes items 35 pages 1
+14:41:45   [socket] events: exit 0 parses True equal yes items 31 pages 1
+14:41:45   [socket] status: exit 0 parses True equal yes
+14:41:45   [socket] version: exit 0 parses True
+14:41:45   [direct] context list: exit 0 parses True rows 23
+14:41:45 72 runs; equal {'no': 2, 'yes': 69, 'n/a': 1}; deviating 2
+14:41:45 control: 2 deviating checks, product 0; only in the control: ['apps |  | pages', 'cluster status |  | direct']; only in the product: []
+14:41:56 state: quiet at event 388, revision 26
+14:41:56   [state] context add : exit 0 parses True object{cluster_id,endpoint,name} equal n/a []
+14:41:56   [state] context use : exit 0 parses True object{current} equal n/a []
+14:41:56   [state] context use back to c1: exit 0 parses True object{current} equal n/a []
+14:41:56   [state] secret set : exit 0 parses True object{name,updated_at,version} equal yes []
+14:41:56   [state] secret remove : exit 0 parses True object{removed} equal n/a []
+14:41:56   [state] token create : exit 0 parses True object{bootstrap,expires_at,id,scope,uses_left,value} equal n/a []
+14:41:56   [state] token revoke : exit 0 parses True object{revoked} equal n/a []
+14:41:56   [state] cert add : exit 0 parses True object{created_at,domains,expires_at,id,issuer,key_type...} equal n/a []
+14:41:56   [state] cert remove : exit 0 parses True object{removed} equal n/a []
+14:41:56   [state] deploy --dry-run: exit 0 parses True object{changes,resolved_images,review_token} equal n/a []
+14:41:56   [state] deploy apply: exit 0 parses True object{action,app_id,changes,id,kind,resource_id...} equal n/a []
+14:42:36   [state] deploy --wait 120s: exit 0 parses True object{deployment,status} equal n/a []
+14:42:36   [state] app stop : exit 0 parses True object{} equal n/a []
+14:42:36   [state] app start : exit 0 parses True object{} equal n/a []
+14:42:55   [state] app restart : exit 0 parses True object{action,app_id,changes,id,kind,resource_id...} equal n/a []
+14:43:17   [state] app set-max-runtime : exit 0 parses True object{} equal n/a []
+14:43:17   [state] app rollback : exit 0 parses True object{action,app_id,changes,id,kind,resource_id...} equal n/a []
+14:43:35   [state] app remove : exit 0 parses True object{removed,revision} equal n/a []
+14:43:36   [state] job pause : exit 0 parses True object{} equal n/a []
+14:43:36   [state] job resume : exit 0 parses True object{} equal n/a []
+14:43:36   [state] job trigger : exit 0 parses True object{attempt,attempts,created_at,event_id,exit_code,finished_at...} equal n/a []
+14:43:38   [state] job run cancel : exit 0 parses True object{attempt,attempts,created_at,event_id,exit_code,finished_at...} equal n/a []
+14:43:38   [state] job remove : exit 0 parses True object{removed,revision} equal n/a []
+14:43:38   [state] webhook test : exit 0 parses True object{message,ok} equal n/a []
+14:43:39   [state] webhook remove : exit 0 parses True object{removed,revision} equal n/a []
+14:43:39   [state] local-webhook create : exit 0 parses True object{events,name,scope,secret,url} equal n/a []
+14:43:39   [state] local-webhook update : exit 0 parses True object{events,name,scope,secret,url} equal n/a []
+14:43:39   [state] local-webhook test : exit 0 parses True object{error,ok,status} equal n/a []
+14:43:39   [state] local-webhook delete : exit 0 parses True object{type} equal n/a []
+14:44:01   [state] volume remove : exit 0 parses True object{state} equal n/a []
+14:44:01   [state] cluster backup : exit 0 parses True object{bytes,file} equal n/a []
+14:44:01   [state] cluster backup local socket: exit 0 parses True object{bytes,file} equal n/a []
+14:44:01   [state] cluster restore-authority : exit 0 parses True object{file,sha256} equal n/a []
+14:44:01   [state] machine label : exit 0 parses True object{address,architecture,cloud,daemon_version,id,idle_since...} equal yes []
+14:44:01   [state] machine invite : exit 0 parses True object{bootstrap,expires_at,id,scope,uses_left,value} equal n/a []
+14:44:01   [state] prices remove : exit 0 parses True object{removed,revision} equal n/a []
+14:44:01   [state] machine-scale remove : exit 0 parses True object{removed,revision} equal n/a []
+14:44:03   [state] machine drain : exit 0 parses True object{deadline,machine_id,message,reason,state,termination_remaining_ms...} equal n/a []
+14:44:08   [state] machine leave : exit 0 parses True object{cluster_id,machine_id,state} equal n/a []
+14:44:08   [state] status left the cluster: exit 0 parses True object{cluster,daemon,error,local,unit} equal n/a []
+14:44:08   [state] version daemon running: exit 0 parses True object{api_version,version} equal n/a []
+14:44:09   [state] join : exit 0 parses True object{machine} equal n/a []
+14:44:09   [state] status daemon running, joined: exit 0 parses True object{cluster,daemon,error,local,unit} equal n/a []
+14:44:09   [state] stop : exit 0 parses True object{action,state} equal n/a []
+14:44:09   [state] status daemon stopped: exit 1 parses False None equal n/a ['stdout is empty'] stderr '{"error":{"code":"unavailable","message":"the daemon is not running (unit: inactive); start it with '
+14:44:09   [state] version daemon stopped: exit 0 parses True object{api_version,version} equal n/a []
+14:44:10   [state] start : exit 0 parses True object{action,state} equal n/a []
+14:44:12   [state] restart : exit 0 parses True object{action,state} equal n/a []
+14:44:16   [state] machine drain again, before remove: exit 0 parses True object{deadline,machine_id,message,reason,state,termination_remaining_ms...} equal n/a []
+14:44:16   [state] machine remove : exit 0 parses True object{removed} equal n/a []
+14:44:17   [state] uninstall : exit 0 parses True object{purged,removed} equal n/a []
+14:44:18   [state] install : exit 0 parses True object{state,unit} equal n/a []
+14:44:22   [state] init : exit 0 parses True object{api_key,ca_fingerprint,cluster_id,machine} equal n/a []
+14:44:23   [state] status new one-machine cluster: exit 0 parses True object{cluster,daemon,error,local,unit} equal n/a []
+14:44:25 state: done; events 388 -> 442
+14:44:25 machines at the end: 22 {'active': 3, 'joining': 19}; 19 of 19 identities still joining after 15.8 min
+14:44:25 commands without a run: []
+14:44:25 213 runs; equal {'yes': 104, 'n/a': 109}; deviating 3
