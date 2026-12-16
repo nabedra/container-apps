@@ -1,0 +1,38 @@
+1797428068.239785 m1 nca[508]: 2026-12-16T13:34:28.239679Z  INFO change_membership:change_membership: openraft::raft::api::management: change_membership: start to commit joint config: changes: AddVoterIds({2}), retain: false
+1797428068.256942 m1 nca[508]: 2026-12-16T13:34:28.256827Z  INFO openraft::core::raft_core: received RaftMsg::ChangeMembership: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_api_msg, members: AddVoterIds({2}), retain: false, preconditions: []
+1797428068.266237 m1 nca[508]: 2026-12-16T13:34:28.266162Z  INFO nabedra_container_apps::cluster: voter management action=Promote(MachineId(2)) ok=true
+1797428069.242828 m1 nca[508]: 2026-12-16T13:34:29.242727Z  INFO openraft::core::raft_core: received RaftMsg::ChangeMembership: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_api_msg, members: AddNodes({3: BasicNode { addr: "172.31.243.14:7400" }}), retain: true, preconditions: []
+1797428069.275037 m1 nca[508]: 2026-12-16T13:34:29.274249Z  INFO nabedra_container_apps::cluster: voter management action=AddLearner(MachineId(3), 172.31.243.14:7400) ok=true
+1797428070.239911 m1 nca[508]: 2026-12-16T13:34:30.239799Z  INFO change_membership:change_membership: openraft::raft::api::management: change_membership: start to commit joint config: changes: AddVoterIds({3}), retain: false
+1797428070.239911 m1 nca[508]: 2026-12-16T13:34:30.239902Z  INFO openraft::core::raft_core: received RaftMsg::ChangeMembership: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_api_msg, members: AddVoterIds({3}), retain: false, preconditions: []
+1797428070.273385 m1 nca[508]: 2026-12-16T13:34:30.272750Z  INFO nabedra_container_apps::cluster: voter management action=Promote(MachineId(3)) ok=true
+1797428244.792682 m1 nca[508]: 2026-12-16T13:37:24.792604Z  INFO nabedra_container_apps::reconciler: committed machine reachability machine=0000000000000005 reachable=false
+1797428246.770206 m1 nca[508]: 2026-12-16T13:37:26.770122Z  INFO nabedra_container_apps::reconciler: committed machine reachability machine=0000000000000004 reachable=false
+1797428249.398292 m1 nca[508]: 2026-12-16T13:37:29.398122Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+1797428260.947565 m1 nca[508]: 2026-12-16T13:37:40.947409Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+1797428261.196956 m1 nca[508]: 2026-12-16T13:37:41.196832Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+1797428261.199609 m1 nca[508]: 2026-12-16T13:37:41.199467Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+1797428292.097306 m1 nca[508]: 2026-12-16T13:38:12.097177Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+1797428293.092333 m1 nca[508]: 2026-12-16T13:38:12.097642Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+1797428293.092333 m1 nca[508]: 2026-12-16T13:38:12.351504Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+1797428293.092333 m1 nca[508]: 2026-12-16T13:38:12.352733Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+1797428293.092333 m1 nca[508]: 2026-12-16T13:38:12.648112Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+1797428293.092333 m1 nca[508]: 2026-12-16T13:38:12.648355Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+1797428293.092333 m1 nca[508]: 2026-12-16T13:38:12.898926Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+1797428293.092333 m1 nca[508]: 2026-12-16T13:38:12.900193Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+1797428322.947596 m1 nca[508]: 2026-12-16T13:38:42.947321Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+1797428322.948261 m1 nca[508]: 2026-12-16T13:38:42.947959Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+1797428323.198966 m1 nca[508]: 2026-12-16T13:38:43.198765Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+1797428323.199138 m1 nca[508]: 2026-12-16T13:38:43.199078Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+1797428323.497565 m1 nca[508]: 2026-12-16T13:38:43.497494Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+1797428323.497565 m1 nca[508]: 2026-12-16T13:38:43.497560Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+1797428323.799262 m1 nca[508]: 2026-12-16T13:38:43.799061Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+1797428323.799262 m1 nca[508]: 2026-12-16T13:38:43.799195Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+1797428353.497216 m1 nca[508]: 2026-12-16T13:39:13.497032Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+1797428353.497216 m1 nca[508]: 2026-12-16T13:39:13.497023Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+1797428353.748320 m1 nca[508]: 2026-12-16T13:39:13.748153Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+1797428353.748320 m1 nca[508]: 2026-12-16T13:39:13.748148Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+1797428353.999110 m1 nca[508]: 2026-12-16T13:39:13.998918Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+1797428354.000447 m1 nca[508]: 2026-12-16T13:39:14.000352Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+1797428366.296422 m1 nca[508]: 2026-12-16T13:39:26.296331Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+1797428379.761826 m1 nca[508]: 2026-12-16T13:39:39.761760Z  INFO nabedra_container_apps::reconciler: committed machine reachability machine=0000000000000005 reachable=true

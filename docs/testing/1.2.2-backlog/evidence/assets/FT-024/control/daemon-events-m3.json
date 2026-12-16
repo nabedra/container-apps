@@ -1,0 +1,1 @@
+{"items": [{"app_id": null, "cluster_id": "", "cursor": 1, "data": {"machine": null}, "id": 1, "machine_id": null, "timestamp": 1797428244977, "type": "daemon.started"}, {"app_id": null, "cluster_id": "", "cursor": 2, "data": {"machine": null}, "id": 2, "machine_id": null, "timestamp": 1797428244987, "type": "daemon.ready"}], "next_page_token": null}

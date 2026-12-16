@@ -1,0 +1,106 @@
+meta /home/dev/nca123/rel/mut-COR-003 load start 17.85 17.79 15.54 6/5608 32682 load end 24.33 18.01 15.91 14/5763 151527
+
+== sequence A on m2  leader before m1 after m1  load 18.12 -> 14.72
+containers before: {'workload': 1, 'proxy': 2} policies ['no'] pods on machine ['web:2:49']
+nca stop: rc 0 took 14.01s stdout 'nca.service: inactive' stderr ''
+nca start: rc 0 took 0.10s stdout 'nca.service: active' stderr ''
+nca restart: rc 0 took 1.57s stdout 'nca.service: active' stderr ''
+is-active after stop (0 s, 10 s, 19 s): ['inactive', 'inactive', 'inactive'] after start active after restart active
+status --json after stop: rc 1 stdout '' stderr {"error":{"code":"unavailable","message":"the daemon is not running (unit: inactive); start it with `nca start`","path":null}}
+running with cluster id after call: start 0.4 s, restart 1.86 s
+status attempts start: [(0.19, 1, None), (0.4, 0, 'running')]
+status attempts restart: [(1.65, 1, None), (1.86, 0, 'running')]
+main pid 493 0 1487 1918
+docker events counts since stop call: {'die': 6, 'kill': 8, 'start': 6, 'stop': 6}
+poller reads 60 errors 0 []
+cluster event types {'app.degraded': 2, 'app.ready': 2, 'machine.suspected': 1, 'pod.failed': 2, 'pod.ready': 2, 'pod.started': 2}
+daemon events [[1, 'daemon.started', 1797427069142], [2, 'daemon.ready', 1797427069340], [3, 'daemon.started', 1797427079164], [4, 'daemon.ready', 1797427080097], [5, 'daemon.stopping', 1797427125112], [6, 'daemon.started', 1797427148790], [7, 'daemon.ready', 1797427148978], [8, 'daemon.stopping', 1797427160965], [9, 'daemon.started', 1797427161028], [10, 'daemon.ready', 1797427161192]]
+stream 420 requests, 9 failures
+journal (restart):
+
+== sequence B on m3  leader before m1 after m1  load 14.72 -> 11.91
+containers before: {'workload': 4} policies ['no'] pods on machine ['web:0:49', 'web:4:49', 'wk:0:49', 'wk:1:49']
+nca stop: rc 0 took 5.42s stdout 'nca.service: inactive' stderr ''
+nca start: rc 0 took 0.13s stdout 'nca.service: active' stderr ''
+nca restart: rc 0 took 11.34s stdout 'nca.service: active' stderr ''
+is-active after stop (0 s, 10 s, 19 s): ['inactive', 'inactive', 'inactive'] after start active after restart active
+status --json after stop: rc 1 stdout '' stderr {"error":{"code":"unavailable","message":"the daemon is not running (unit: inactive); start it with `nca start`","path":null}}
+running with cluster id after call: start 0.5 s, restart 11.67 s
+status attempts start: [(0.25, 1, None), (0.5, 0, 'running')]
+status attempts restart: [(11.44, 1, None), (11.67, 0, 'running')]
+main pid 478 0 1506 2392
+docker events counts since stop call: {'die': 8, 'kill': 16, 'start': 8, 'stop': 8}
+poller reads 63 errors 0 []
+cluster event types {'app.degraded': 4, 'app.ready': 4, 'machine.suspected': 1, 'pod.failed': 8, 'pod.ready': 8, 'pod.started': 8}
+daemon events [[1, 'daemon.started', 1797427072963], [2, 'daemon.ready', 1797427072991], [3, 'daemon.started', 1797427081754], [4, 'daemon.ready', 1797427082920], [5, 'daemon.stopping', 1797427187347], [6, 'daemon.started', 1797427207558], [7, 'daemon.ready', 1797427207731], [8, 'daemon.stopping', 1797427229978], [9, 'daemon.started', 1797427230202], [10, 'daemon.ready', 1797427230363]]
+stream 243 requests, 33 failures
+journal (restart):
+
+== sequence C on m1  leader before m1 after m2  load 11.84 -> 24.33
+containers before: {'proxy': 2, 'workload': 2} policies ['no'] pods on machine ['web:1:49', 'web:5:49']
+nca stop: rc 0 took 2.94s stdout 'nca.service: inactive' stderr ''
+nca start: rc 0 took 0.14s stdout 'nca.service: active' stderr ''
+nca restart: rc 0 took 3.65s stdout 'nca.service: active' stderr ''
+is-active after stop (0 s, 10 s, 19 s): ['inactive', 'inactive', 'inactive'] after start active after restart active
+status --json after stop: rc 1 stdout '' stderr {"error":{"code":"unavailable","message":"the daemon is not running (unit: inactive); start it with `nca start`","path":null}}
+running with cluster id after call: start 0.68 s, restart 4.2 s
+status attempts start: [(0.31, 1, None), (0.68, 0, 'running')]
+status attempts restart: [(3.83, 1, None), (4.2, 0, 'running')]
+main pid 492 0 1751 2321
+docker events counts since stop call: {'die': 8, 'kill': 12, 'start': 8, 'stop': 8}
+poller reads 52 errors 0 []
+cluster event types {'app.degraded': 2, 'app.ready': 2, 'pod.failed': 4, 'pod.ready': 4, 'pod.started': 4}
+daemon events [[1, 'daemon.started', 1797427060094], [2, 'daemon.ready', 1797427060125], [3, 'daemon.started', 1797427077435], [4, 'daemon.ready', 1797427077787], [5, 'daemon.stopping', 1797427254485], [6, 'daemon.started', 1797427274721], [7, 'daemon.ready', 1797427275005], [8, 'daemon.stopping', 1797427289661], [9, 'daemon.started', 1797427289893], [10, 'daemon.ready', 1797427290145]]
+stream 203 requests, 29 failures
+journal (restart):
+FAILED A (m2): m2 hosts at least 2 ready pods immediately before the first command
+FAILED A (m2): containers of m2 at 'after_stop': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED A (m2): containers of m2 at 'after_stop': proxy containers equal in id, StartedAt, pid, restart count and state
+FAILED A (m2): containers of m2 at 'stop_10s': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED A (m2): containers of m2 at 'stop_10s': proxy containers equal in id, StartedAt, pid, restart count and state
+FAILED A (m2): containers of m2 at 'stop_19s': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED A (m2): containers of m2 at 'stop_19s': proxy containers equal in id, StartedAt, pid, restart count and state
+FAILED A (m2): containers of m2 at 'after_start': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED A (m2): containers of m2 at 'after_start': proxy containers equal in id, StartedAt, pid, restart count and state
+FAILED A (m2): containers of m2 at 'start_10s': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED A (m2): containers of m2 at 'start_10s': proxy containers equal in id, StartedAt, pid, restart count and state
+FAILED A (m2): containers of m2 at 'after_restart': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED A (m2): containers of m2 at 'after_restart': proxy containers equal in id, StartedAt, pid, restart count and state
+FAILED A (m2): containers of m2 at 'restart_10s': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED A (m2): containers of m2 at 'restart_10s': proxy containers equal in id, StartedAt, pid, restart count and state
+FAILED A (m2): the set of containers of m2 (any kind) is equal at every observation
+FAILED A (m2): no docker event create/start/kill/stop/die/restart for a workload container of m2 from the stop call to the end
+FAILED A (m2): no docker event create/start/kill/stop/die/restart for a proxy or other container of m2 from the stop call to the end
+FAILED A (m2): no pod.* event and no machine.lost event from before the stop to the end
+FAILED A (m2): the pod web:2:49 on m2 answers a request stream from m4 through the whole window: 9 failures in 420 requests (0 in 169 while stopped)
+FAILED B (m3): containers of m3 at 'after_stop': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED B (m3): containers of m3 at 'stop_10s': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED B (m3): containers of m3 at 'stop_19s': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED B (m3): containers of m3 at 'after_start': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED B (m3): containers of m3 at 'start_10s': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED B (m3): containers of m3 at 'after_restart': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED B (m3): containers of m3 at 'restart_10s': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED B (m3): the set of containers of m3 (any kind) is equal at every observation
+FAILED B (m3): no docker event create/start/kill/stop/die/restart for a workload container of m3 from the stop call to the end
+FAILED B (m3): no pod.* event and no machine.lost event from before the stop to the end
+FAILED B (m3): the pod web:0:49 on m3 answers a request stream from m4 through the whole window: 33 failures in 243 requests (19 in 19 while stopped)
+FAILED C (m1): containers of m1 at 'after_stop': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED C (m1): containers of m1 at 'after_stop': proxy containers equal in id, StartedAt, pid, restart count and state
+FAILED C (m1): containers of m1 at 'stop_10s': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED C (m1): containers of m1 at 'stop_10s': proxy containers equal in id, StartedAt, pid, restart count and state
+FAILED C (m1): containers of m1 at 'stop_19s': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED C (m1): containers of m1 at 'stop_19s': proxy containers equal in id, StartedAt, pid, restart count and state
+FAILED C (m1): containers of m1 at 'after_start': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED C (m1): containers of m1 at 'after_start': proxy containers equal in id, StartedAt, pid, restart count and state
+FAILED C (m1): containers of m1 at 'start_10s': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED C (m1): containers of m1 at 'start_10s': proxy containers equal in id, StartedAt, pid, restart count and state
+FAILED C (m1): containers of m1 at 'after_restart': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED C (m1): containers of m1 at 'after_restart': proxy containers equal in id, StartedAt, pid, restart count and state
+FAILED C (m1): containers of m1 at 'restart_10s': workload containers equal in id, StartedAt, pid, restart count and state
+FAILED C (m1): containers of m1 at 'restart_10s': proxy containers equal in id, StartedAt, pid, restart count and state
+FAILED C (m1): the set of containers of m1 (any kind) is equal at every observation
+FAILED C (m1): no docker event create/start/kill/stop/die/restart for a workload container of m1 from the stop call to the end
+FAILED C (m1): no docker event create/start/kill/stop/die/restart for a proxy or other container of m1 from the stop call to the end
+FAILED C (m1): no pod.* event and no machine.lost event from before the stop to the end
+FAILED C (m1): the pod web:1:49 on m1 answers a request stream from m4 through the whole window: 29 failures in 203 requests (19 in 19 while stopped)
+summary {'failing_required': 50, 'required': 114}

@@ -1,0 +1,8 @@
+Checking patch daemon/src/api/v2/local.rs...
+Applied patch daemon/src/api/v2/local.rs cleanly.
+ daemon/src/api/v2/local.rs | 1 +
+ 1 file changed, 1 insertion(+)
+   Compiling nabedra-container-apps v1.2.2 (/home/dev/nca123/mut/daemon)
+    Finished `dev` profile [unoptimized] target(s) in 2m 54s
+317f5542b484bbd9a316b7dea35e4fc8e437379fc8dc7b5d77f7c13b356912b1  /home/dev/nca123/rel/mut-FT-036
+build exit 0
