@@ -49,3 +49,13 @@ The first full run ended with 1 failed expectation on the real package: S3 crash
 - The live part uses the real daemon of 3 controllers through m2 only; a certificate of the right CA on a different cluster (a second cluster sharing the CA) was not built: the scripted endpoint stands for it, with the CA of the key and a different `cluster_id`.
 - "Every later call" is checked over 68 calls of the SDK surface (`certificates.add`, which needs a certificate file, is not in it); 6 of them live.
 - There is no async `Cluster` in 1.2.2: only `Watch` is iterated with `async for`, and that is covered (first call and later call).
+
+## Verdict
+
+PASS at the first attempt, no fix needed.
+
+- With a matching cluster id, `status()`, a deploy and `apps.list()` succeed.
+- With a different id, the first call raises `AuthenticationError` naming both ids after exactly 1 request, for 7 kinds of first call. 68 later calls raise the same error with 0 further requests. The key appears in none of the errors.
+- On the live cluster a key with an edited cluster id fails the same way in 4 of 4 cases, and the correct key still lists the same app.
+- The control without the comparison lets the deploy through, and 118 expectations fail.
+- One part was run again because the check itself opened a watch too early. The product was not involved.
