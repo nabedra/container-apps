@@ -1,0 +1,35 @@
+pass 3 (controller removed by force), product binary nca-c586511b
+cells: 26, as expected: 26
+
+columns:
+  c1  controller m6 again (forced removal) after its removal
+
+each cell is the HTTP status the request received, TLS = the handshake was refused (no HTTP answer); * = differs from the expectation
+
+row                                               c1  
+view (own)                                        410 
+view (names another machine)                      410 
+ping                                              410 
+authorization (renewal)                           410 
+overlay (invalid identity)                        410 
+assignment-secrets (the allocation on worker m3)  410 
+ingress-certificate-keys                          410 
+status (own report)                               410 
+status (report names another machine)             410 
+raft (ReadIndex to the leader)                    410 
+propose                                           410 
+wake                                              410 
+usage (voter to voter)                            410 
+metric (voter to voter)                           410 
+usage-report (own)                                410 
+usage-report (names another machine)              410 
+webhook-protocol                                  410 
+instance logs                                     410 
+instance exec                                     410 
+job logs                                          410 
+volumes/usage                                     410 
+termination                                       410 
+admin relay, no key                               410 
+admin relay, valid admin key                      410 
+admin relay, local-operator header, no key        410 
+admin relay, write with valid admin key           410 

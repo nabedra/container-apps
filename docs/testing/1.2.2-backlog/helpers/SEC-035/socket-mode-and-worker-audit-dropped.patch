@@ -1,0 +1,20 @@
+--- a/daemon/src/api/http.rs
++++ b/daemon/src/api/http.rs
+@@ -530,7 +530,6 @@
+         let fd = unsafe {
+             let flags = libc::SOCK_STREAM | libc::SOCK_CLOEXEC | libc::SOCK_NONBLOCK;
+             let fd = OwnedFd::from_raw_fd(os(libc::socket(libc::AF_UNIX, flags, 0))?);
+-            os(libc::fchmod(fd.as_raw_fd(), 0o600))?;
+             os(libc::bind(
+                 fd.as_raw_fd(),
+                 (&raw const addr).cast(),
+--- a/daemon/src/api/v2/mod.rs
++++ b/daemon/src/api/v2/mod.rs
+@@ -496,7 +496,6 @@
+     };
+     if !cluster.identity.control_plane() {
+         if local {
+-            seen.principal = Some(Principal::Local);
+             return Err(Error::forbidden(WORKER_SOCKET));
+         }
+         return Err(Error::forbidden(

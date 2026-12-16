@@ -1,0 +1,9 @@
+/etc/nca d
+/etc/nca/config.json f
+/run/nca d
+/run/nca/nca.sock s
+/var/lib/nca d
+/var/lib/nca/local.db f
+/var/lib/nca/local.db-shm f
+/var/lib/nca/local.db-wal f
+Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running? 

@@ -1,0 +1,37 @@
+| rep | flow before T (s) | pods unchanged | delay b/0 (s) | delay b/1 (s) | arrivals after T+5 b/0, b/1 | acks after T+5 (udp) | new connects/datagrams after T+5 | load at T |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 11.054 | True | 9.248 | 9.248 | 43, 43 | - | {'ECONNREFUSED': 6} (slowest 0.0 s) | 14.06 |
+| 2 | 10.948 | True | 9.253 | 9.253 | 43, 43 | - | {'ECONNREFUSED': 6} (slowest 0.0 s) | 14.00 |
+| 3 | 11.482 | True | 9.319 | 9.319 | 44, 44 | - | {'ECONNREFUSED': 6} (slowest 0.001 s) | 16.94 |
+| 4 | 10.883 | True | 9.217 | 9.219 | 43, 43 | - | {'ECONNREFUSED': 6} (slowest 0.0 s) | 17.48 |
+| 5 | 11.683 | True | 9.518 | 9.518 | 46, 46 | - | {'ECONNREFUSED': 6} (slowest 0.0 s) | 21.12 |
+| 6 | 10.811 | True | 9.19 | 9.183 | 42, 42 | - | {'ECONNREFUSED': 6} (slowest 0.0 s) | 21.63 |
+| 7 | 10.745 | True | 9.448 | 9.36 | 45, 44 | - | {'ECONNREFUSED': 6} (slowest 0.0 s) | 20.79 |
+| 8 | 11.162 | True | 9.438 | 9.441 | 45, 45 | - | {'ECONNREFUSED': 6} (slowest 0.001 s) | 22.83 |
+| 9 | 10.646 | True | 9.154 | 9.155 | 42, 42 | - | {'ECONNREFUSED': 6} (slowest 0.0 s) | 24.31 |
+| 10 | 10.577 | True | 9.224 | 9.224 | 43, 43 | - | {'ECONNREFUSED': 6} (slowest 0.001 s) | 19.88 |
+
+stream C@b/0: 2615 arrivals, max gap 0.142 s, gaps over 0.5 s: []
+stream S10@b/0: 2615 arrivals, max gap 0.488 s, gaps over 0.5 s: []
+stream C@b/1: 2615 arrivals, max gap 0.484 s, gaps over 0.5 s: []
+stream S01@b/1: 2615 arrivals, max gap 0.285 s, gaps over 0.5 s: []
+STALL/WSTALL lines: 83 (WSTALL 76, longest 1.765 s)
+load at the start: 14.92 13.46 12.16 14/4076 479425  at the end: 17.21 17.12 14.16 5/4261 831866
+checks:
+PASS a on m1, b on m1 and m2, c on m1
+PASS the clock read inside every pod lies between two reads of this script
+PASS a redeploy without the link restarts no pod (pod ids, container ids, start times equal)
+PASS after the last restore, a new stream flows to both pods of b
+PASS 10 repetitions ran with the precondition met
+FAIL every repetition: the last message at each pod of b arrives before T+5 s
+FAIL largest delay at most 5 s
+PASS no pod restarted during any repetition
+PASS every new TCP connect after T+5 s gets a reset (ECONNREFUSED), none connects, none times out
+PASS streams S and C show no gap above 0.5 s
+
+83 lines in 25 clusters; longest single 1.765 s
+1797436766.4 STALL+WSTALL lines=7 processes=5 longest=0.957 s | io:some avg10=20.26 avg60=23.08 avg300=17.48;full avg10=13.55 avg60=16.78 avg300=12.57 cpu:some avg10=12.01 avg60=8.60 avg300=11.02;full avg10=0.00 avg60=0.00 avg300=0.00
+1797436771.1 WSTALL lines=5 processes=5 longest=0.676 s | io:some avg10=28.74 avg60=24.50 avg300=17.85;full avg10=19.75 avg60=17.71 avg300=12.83 cpu:some avg10=11.08 avg60=8.68 avg300=11.01;full avg10=0.00 avg60=0.00 avg300=0.00
+ 16:58:05 up  5:06,  1 user,  load average: 14.92, 13.46, 12.16
+run exit 1
+ 17:03:58 up  5:12,  1 user,  load average: 17.21, 17.12, 14.16

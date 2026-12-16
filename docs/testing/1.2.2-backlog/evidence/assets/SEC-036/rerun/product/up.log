@@ -1,0 +1,19 @@
+commit 8edd622201219d811b587bcd27783d04dc3ac61e; binary /home/dev/nca123/rel/nca-c586511b sha256 8662fb3a93841bb78f167bbb4c4fbae349ee9f477d3885a3fecbb0d908cf636a
+ 16:24:42 up  4:32,  1 user,  load average: 10.51, 12.20, 14.08
+Prepared nca-bl-sec036 at 172.31.245.29:5000; log /home/dev/nca123/live-nca-bl-sec036/fixture.log
+six machines active;  16:26:33 up  4:34,  1 user,  load average: 14.90, 13.32, 14.28
+{
+  "app_count": 0,
+  "id": "0023d96e-a1ef-468a-830f-c9dd1fa75cf4",
+  "leader_id": "0000000000000001",
+  "machine_count": 6,
+  "name": "nca-bl-sec036",
+  "pod_count": 0,
+  "quorum_available": true,
+  "revision": 0,
+  "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+  ]
+}

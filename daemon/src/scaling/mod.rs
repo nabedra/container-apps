@@ -274,37 +274,43 @@ impl Metrics {
         (origin_ok && now.saturating_sub(u.at) <= USAGE_MAX_AGE_MS).then_some(*u)
     }
 
-    /// Summed fresh usage of these allocations (each instance once): cores and bytes, or
-    /// `None` when none of them has a fresh sample.
+    /// Summed fresh usage of these allocations (each instance once): cores, bytes and the
+    /// time of the newest sample summed, or `None` when none of them has a fresh sample.
     pub fn usage_sum<'a>(
         &self,
         allocations: impl IntoIterator<Item = &'a AllocationRecord>,
         now: Millis,
-    ) -> (Option<f64>, Option<i64>) {
+    ) -> (Option<f64>, Option<i64>, Option<Millis>) {
         let mut seen = BTreeSet::new();
-        let (mut cpu, mut memory, mut any) = (0u64, 0u64, false);
+        let (mut cpu, mut memory, mut newest) = (0u64, 0u64, None);
         for a in allocations {
             if a.state != AllocationState::Active || !seen.insert(&a.instance) {
                 continue;
             }
             if let Some(u) = self.allocation_usage(a, now) {
-                any = true;
+                newest = newest.max(Some(u.at));
                 cpu = cpu.saturating_add(u.cpu_milli);
                 memory = memory.saturating_add(u.memory_bytes);
             }
         }
-        if !any {
-            return (None, None);
+        if newest.is_none() {
+            return (None, None, None);
         }
         (
             Some(cpu as f64 / 1000.0),
             Some(i64::try_from(memory).unwrap_or(i64::MAX)),
+            newest,
         )
     }
 
     /// The latest custom value per name of `app`: its app-wide samples (keys without `:`)
-    /// and the samples of the pods in `pods` (pushed or scraped), newest wins.
-    pub fn latest_custom(&self, app: &str, pods: &BTreeSet<String>) -> BTreeMap<String, f64> {
+    /// and the samples of the pods in `pods` (pushed or scraped), newest wins; and the time of
+    /// the newest value returned.
+    pub fn latest_custom(
+        &self,
+        app: &str,
+        pods: &BTreeSet<String>,
+    ) -> (BTreeMap<String, f64>, Option<Millis>) {
         let mut latest: BTreeMap<String, (Millis, f64)> = BTreeMap::new();
         let mut offer = |name: &str, value: f64, at: Millis| {
             if latest.get(name).is_none_or(|(t, _)| *t <= at) {
@@ -328,7 +334,11 @@ impl Metrics {
                 offer(name, *value, *at);
             }
         }
-        latest.into_iter().map(|(n, (_, v))| (n, v)).collect()
+        let newest = latest.values().map(|(at, _)| *at).max();
+        (
+            latest.into_iter().map(|(n, (_, v))| (n, v)).collect(),
+            newest,
+        )
     }
 }
 
@@ -807,5 +817,62 @@ mod tests {
         m.track_usage_wave(cohort.clone());
         m.record_usage(b, sample(13), Some(mb));
         assert!(!m.complete_wave(&cohort, 13));
+    }
+
+    /// A reading is stamped with its newest sample: the usage samples it sums (a stale one is
+    /// left out) and the custom values it returns, each with its own time.
+    #[test]
+    fn a_reading_carries_the_time_of_its_newest_sample() {
+        let now = now_ms();
+        let alloc = |ordinal| AllocationRecord {
+            instance: InstanceId::new("web", MAIN_POD, ordinal),
+            machine: MachineId(1),
+            generation: 1,
+            state: AllocationState::Active,
+            status: CommittedStatus::Ready,
+            cpu_milli: 100,
+            memory_bytes: 1 << 20,
+            digest: ImageDigest(String::new()),
+            ip: std::net::Ipv4Addr::LOCALHOST,
+            changed_at: 4,
+            allocated_at: 4,
+        };
+        let (fresh, stale) = (alloc(0), alloc(1));
+        let sample = |at| Usage {
+            at,
+            cpu_milli: 500,
+            memory_bytes: 1 << 20,
+            ..Default::default()
+        };
+        let mut m = Metrics::default();
+        assert_eq!(m.usage_sum([&fresh], now), (None, None, None));
+        m.record_usage(
+            fresh.instance.clone(),
+            sample(now - 5_000),
+            Some(MachineId(1)),
+        );
+        m.record_usage(
+            stale.instance.clone(),
+            sample(now - USAGE_MAX_AGE_MS - 1),
+            Some(MachineId(1)),
+        );
+        let (cpu, _, at) = m.usage_sum([&fresh, &stale], now);
+        assert_eq!((cpu, at), (Some(0.5), Some(now - 5_000)));
+
+        let push = |name: &str, pod: &str, at| CustomMetric {
+            app: "web".into(),
+            pod: pod.into(),
+            name: name.into(),
+            value: 42.0,
+            at,
+        };
+        m.record_custom(push("queue", MAIN_POD, now - 20_000));
+        let pods = BTreeSet::from([pod_id(&fresh)]);
+        assert_eq!(m.latest_custom("web", &pods).1, Some(now - 20_000));
+        m.record_custom(push("lag", &pod_id(&fresh), now - 1_000));
+        m.record_custom(push("gone", "web:9:3", now));
+        let (custom, at) = m.latest_custom("web", &pods);
+        assert_eq!(custom.len(), 2);
+        assert_eq!(at, Some(now - 1_000));
     }
 }

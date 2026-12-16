@@ -1,0 +1,16 @@
+phase       hold  fail   (last run of each phase)
+setup          9     0
+tcp            4    12
+total         13    12
+FAILS: tcp | m1 TCP, admin key: all 12 local-gated requests are refused 403 forbidden 'only on the local Unix socket'
+FAILS: tcp | m1 TCP, no key: all 12 local-gated requests are refused 403 forbidden 'only on the local Unix socket'
+FAILS: tcp | m1 TCP, infrastructure key: all 12 local-gated requests are refused 403 forbidden 'only on the local Unix socket'
+FAILS: tcp | m2 TCP, admin key: all 12 local-gated requests are refused 403 forbidden 'only on the local Unix socket'
+FAILS: tcp | m2 TCP, no key: all 12 local-gated requests are refused 403 forbidden 'only on the local Unix socket'
+FAILS: tcp | m2 TCP, infrastructure key: all 12 local-gated requests are refused 403 forbidden 'only on the local Unix socket'
+FAILS: tcp | m4 TCP, admin key: all 12 local-gated requests are refused 403 forbidden 'only on the local Unix socket'
+FAILS: tcp | m4 TCP, no key: all 12 local-gated requests are refused 403 forbidden 'only on the local Unix socket'
+FAILS: tcp | m4 TCP, infrastructure key: all 12 local-gated requests are refused 403 forbidden 'only on the local Unix socket'
+FAILS: tcp | m1: the refused POST /v3/local/backup wrote no file and the refused webhook create made no local webhook
+FAILS: tcp | m2: the refused POST /v3/local/backup wrote no file and the refused webhook create made no local webhook
+FAILS: tcp | m4: the refused POST /v3/local/backup wrote no file and the refused webhook create made no local webhook

@@ -1,0 +1,166 @@
+{
+  "data_dir": "/var/lib/nca",
+  "config_path": "/etc/nca/config.json",
+  "socket_path": "/run/nca/nca.sock",
+  "docker_socket": "/var/run/docker.sock",
+  "listen": "0.0.0.0:7400",
+  "advertise": null,
+  "caddy_admin": "127.0.0.1:2019",
+  "wake_listen": "127.0.0.1:2054",
+  "dns_port": 53,
+  "wireguard_port": 51820,
+  "wireguard_device": "nca-wg",
+  "bridge_network": "nca",
+  "bridge_device": "nca0",
+  "vxlan_device": "nca-vx",
+  "cell": null,
+  "ingress": false,
+  "labels": {},
+  "swim_period": {
+    "secs": 1,
+    "nanos": 0
+  },
+  "swim_probe_timeout": {
+    "secs": 0,
+    "nanos": 500000000
+  },
+  "swim_indirect_probes": 3,
+  "swim_suspicion_periods": 5,
+  "swim_piggyback": 8,
+  "raft_heartbeat": {
+    "secs": 0,
+    "nanos": 250000000
+  },
+  "election_timeout_min": {
+    "secs": 1,
+    "nanos": 0
+  },
+  "election_timeout_max": {
+    "secs": 2,
+    "nanos": 0
+  },
+  "snapshot_logs_since_last": 10000,
+  "raft_catch_up_lag": 100,
+  "raft_catch_up_window": {
+    "secs": 5,
+    "nanos": 0
+  },
+  "propose_timeout": {
+    "secs": 10,
+    "nanos": 0
+  },
+  "reschedule_delay": {
+    "secs": 60,
+    "nanos": 0
+  },
+  "resync_interval": {
+    "secs": 60,
+    "nanos": 0
+  },
+  "view_poll_timeout": {
+    "secs": 30,
+    "nanos": 0
+  },
+  "status_retry": {
+    "secs": 1,
+    "nanos": 0
+  },
+  "scheduler_interval": {
+    "secs": 1,
+    "nanos": 0
+  },
+  "reconcile_interval": {
+    "secs": 1,
+    "nanos": 0
+  },
+  "machine_reconcile_interval": {
+    "secs": 5,
+    "nanos": 0
+  },
+  "cron_interval": {
+    "secs": 1,
+    "nanos": 0
+  },
+  "autoscale_interval": {
+    "secs": 15,
+    "nanos": 0
+  },
+  "start_backoff_min": {
+    "secs": 1,
+    "nanos": 0
+  },
+  "start_backoff_max": {
+    "secs": 300,
+    "nanos": 0
+  },
+  "webhook_backoff_min": {
+    "secs": 1,
+    "nanos": 0
+  },
+  "webhook_backoff_max": {
+    "secs": 300,
+    "nanos": 0
+  },
+  "webhook_timeout": {
+    "secs": 10,
+    "nanos": 0
+  },
+  "idempotency_ttl": {
+    "secs": 86400,
+    "nanos": 0
+  },
+  "event_retention": {
+    "secs": 604800,
+    "nanos": 0
+  },
+  "housekeeping_interval": {
+    "secs": 60,
+    "nanos": 0
+  },
+  "stop_grace": {
+    "secs": 30,
+    "nanos": 0
+  },
+  "page_limit_default": 100,
+  "page_limit_max": 1000,
+  "capacity_grace": {
+    "secs": 30,
+    "nanos": 0
+  },
+  "capacity_repeat": {
+    "secs": 600,
+    "nanos": 0
+  },
+  "idle_after": {
+    "secs": 300,
+    "nanos": 0
+  },
+  "reserve": {
+    "cpu_milli": null,
+    "memory_bytes": null,
+    "disk_bytes": null
+  },
+  "metadata_url": null,
+  "ecr_endpoint": null,
+  "usage_settle": {
+    "secs": 300,
+    "nanos": 0
+  },
+  "usage_retention_days": 400,
+  "usage_clock_offset_ms": 0,
+  "extra_webhook_roots": [],
+  "allow_loopback_webhooks": false,
+  "admin_sans": [],
+  "volume_repeat": {
+    "secs": 600,
+    "nanos": 0
+  },
+  "volume_idle_detach": {
+    "secs": 300,
+    "nanos": 0
+  },
+  "volume_force_detach": {
+    "secs": 300,
+    "nanos": 0
+  }
+}
