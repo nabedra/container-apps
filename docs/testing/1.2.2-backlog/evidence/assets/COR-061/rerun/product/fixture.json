@@ -1,0 +1,80 @@
+{
+ "containers": {
+  "basic": "nca-bl-cor061-regbasic",
+  "token": "nca-bl-cor061-regtoken",
+  "tokensrv": "nca-bl-cor061-tokensrv"
+ },
+ "hosts": {
+  "basic": "172.31.242.27:5001",
+  "token": "172.31.242.28:5002"
+ },
+ "ports_on_host": {
+  "basic": "127.0.0.1:32773",
+  "token": "127.0.0.1:32774"
+ },
+ "realm": "172.31.242.26:5003",
+ "registries": {
+  "basic": {
+   "host": "172.31.242.27:5001",
+   "images": {
+    "nologin-dig": {
+     "digest": "sha256:7107945f3560b4175b6d456aa578a149cdf667ecf9b005792b0ba349f5cf5b36",
+     "digest_ref": "172.31.242.27:5001/live/basic@sha256:7107945f3560b4175b6d456aa578a149cdf667ecf9b005792b0ba349f5cf5b36",
+     "tag_ref": "172.31.242.27:5001/live/basic:nologin-dig"
+    },
+    "nologin-tag": {
+     "digest": "sha256:3298ad5a2e3ab9d30076c0bb04289ea69b2d3a510eda839fbbe40b5f8d0e7d4e",
+     "digest_ref": "172.31.242.27:5001/live/basic@sha256:3298ad5a2e3ab9d30076c0bb04289ea69b2d3a510eda839fbbe40b5f8d0e7d4e",
+     "tag_ref": "172.31.242.27:5001/live/basic:nologin-tag"
+    },
+    "ok": {
+     "digest": "sha256:2bd66189c91c12d9554de5a6946a1a540f22e5deb1094c4cf66d5316f0c6457e",
+     "digest_ref": "172.31.242.27:5001/live/basic@sha256:2bd66189c91c12d9554de5a6946a1a540f22e5deb1094c4cf66d5316f0c6457e",
+     "tag_ref": "172.31.242.27:5001/live/basic:ok"
+    },
+    "wrong-dig": {
+     "digest": "sha256:f732bdae8d3522e8c4ce59dc4f5c71b3fcda40950f4c1288371b9f0136f11abb",
+     "digest_ref": "172.31.242.27:5001/live/basic@sha256:f732bdae8d3522e8c4ce59dc4f5c71b3fcda40950f4c1288371b9f0136f11abb",
+     "tag_ref": "172.31.242.27:5001/live/basic:wrong-dig"
+    },
+    "wrong-tag": {
+     "digest": "sha256:ce2d19530ba31c222640044f86e8aab3c5176a289d5f97818726b0a0c2ac6fdd",
+     "digest_ref": "172.31.242.27:5001/live/basic@sha256:ce2d19530ba31c222640044f86e8aab3c5176a289d5f97818726b0a0c2ac6fdd",
+     "tag_ref": "172.31.242.27:5001/live/basic:wrong-tag"
+    }
+   },
+   "repository": "live/basic"
+  },
+  "token": {
+   "host": "172.31.242.28:5002",
+   "images": {
+    "nologin-dig": {
+     "digest": "sha256:25b3e706b709dfea32ab66d56eceb6f5e2a3c63f231aa7bcb32e1316a21c4ff2",
+     "digest_ref": "172.31.242.28:5002/live/token@sha256:25b3e706b709dfea32ab66d56eceb6f5e2a3c63f231aa7bcb32e1316a21c4ff2",
+     "tag_ref": "172.31.242.28:5002/live/token:nologin-dig"
+    },
+    "nologin-tag": {
+     "digest": "sha256:dd9325dcb3313ca55b40734b095f9265d46eebe5d960cdef63b14ba1a3d2e761",
+     "digest_ref": "172.31.242.28:5002/live/token@sha256:dd9325dcb3313ca55b40734b095f9265d46eebe5d960cdef63b14ba1a3d2e761",
+     "tag_ref": "172.31.242.28:5002/live/token:nologin-tag"
+    },
+    "ok": {
+     "digest": "sha256:c851dfc962b67fffc7ce3963b9515c3138fc5d539e7a7421b3f684af2c7f87e8",
+     "digest_ref": "172.31.242.28:5002/live/token@sha256:c851dfc962b67fffc7ce3963b9515c3138fc5d539e7a7421b3f684af2c7f87e8",
+     "tag_ref": "172.31.242.28:5002/live/token:ok"
+    },
+    "wrong-dig": {
+     "digest": "sha256:a52193a5facc14daeeced2bf6557814483a0b96228fc1f752889bf3b1471fba4",
+     "digest_ref": "172.31.242.28:5002/live/token@sha256:a52193a5facc14daeeced2bf6557814483a0b96228fc1f752889bf3b1471fba4",
+     "tag_ref": "172.31.242.28:5002/live/token:wrong-dig"
+    },
+    "wrong-tag": {
+     "digest": "sha256:eb5e2dc8f5adf533740673c3298fcd281e420cab6e305ffebf723024b32ff31c",
+     "digest_ref": "172.31.242.28:5002/live/token@sha256:eb5e2dc8f5adf533740673c3298fcd281e420cab6e305ffebf723024b32ff31c",
+     "tag_ref": "172.31.242.28:5002/live/token:wrong-tag"
+    }
+   },
+   "repository": "live/token"
+  }
+ }
+}

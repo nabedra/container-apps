@@ -1,0 +1,214 @@
+[
+{
+"id": 36,
+"type": "machine.suspected",
+"app_id": null,
+"machine_id": "0000000000000003",
+"timestamp": 1797369483351,
+"data": {
+"machine_id": "0000000000000003"
+}
+},
+{
+"id": 37,
+"type": "machine.lost",
+"app_id": null,
+"machine_id": "0000000000000003",
+"timestamp": 1797369542667,
+"data": {
+"machine_id": "0000000000000003"
+}
+},
+{
+"id": 38,
+"type": "app.degraded",
+"app_id": "svc",
+"machine_id": null,
+"timestamp": 1797369542667,
+"data": {
+"app_id": "svc",
+"desired_pods": 9,
+"generation": 1,
+"message": "6 of 9 pods ready; machine 0000000000000003 is unreachable",
+"ready_pods": 6
+}
+},
+{
+"id": 39,
+"type": "pod.stopped",
+"app_id": "svc",
+"machine_id": "0000000000000003",
+"timestamp": 1797369542768,
+"data": {
+"app_id": "svc",
+"generation": 1,
+"machine_id": "0000000000000003",
+"pod_id": "svc:2:44"
+}
+},
+{
+"id": 40,
+"type": "pod.stopped",
+"app_id": "svc",
+"machine_id": "0000000000000003",
+"timestamp": 1797369542768,
+"data": {
+"app_id": "svc",
+"generation": 1,
+"machine_id": "0000000000000003",
+"pod_id": "svc:5:44"
+}
+},
+{
+"id": 41,
+"type": "pod.stopped",
+"app_id": "svc",
+"machine_id": "0000000000000003",
+"timestamp": 1797369542768,
+"data": {
+"app_id": "svc",
+"generation": 1,
+"machine_id": "0000000000000003",
+"pod_id": "svc:8:44"
+}
+},
+{
+"id": 42,
+"type": "pod.scheduled",
+"app_id": "svc",
+"machine_id": "0000000000000001",
+"timestamp": 1797369543696,
+"data": {
+"app_id": "svc",
+"generation": 1,
+"machine_id": "0000000000000001",
+"pod_id": "svc:2:91"
+}
+},
+{
+"id": 43,
+"type": "pod.scheduled",
+"app_id": "svc",
+"machine_id": "0000000000000002",
+"timestamp": 1797369543696,
+"data": {
+"app_id": "svc",
+"generation": 1,
+"machine_id": "0000000000000002",
+"pod_id": "svc:5:91"
+}
+},
+{
+"id": 44,
+"type": "pod.scheduled",
+"app_id": "svc",
+"machine_id": "0000000000000001",
+"timestamp": 1797369543696,
+"data": {
+"app_id": "svc",
+"generation": 1,
+"machine_id": "0000000000000001",
+"pod_id": "svc:8:91"
+}
+},
+{
+"id": 45,
+"type": "pod.started",
+"app_id": "svc",
+"machine_id": "0000000000000002",
+"timestamp": 1797369546700,
+"data": {
+"app_id": "svc",
+"generation": 1,
+"machine_id": "0000000000000002",
+"pod_id": "svc:5:91"
+}
+},
+{
+"id": 46,
+"type": "pod.started",
+"app_id": "svc",
+"machine_id": "0000000000000001",
+"timestamp": 1797369546752,
+"data": {
+"app_id": "svc",
+"generation": 1,
+"machine_id": "0000000000000001",
+"pod_id": "svc:8:91"
+}
+},
+{
+"id": 47,
+"type": "pod.started",
+"app_id": "svc",
+"machine_id": "0000000000000001",
+"timestamp": 1797369546845,
+"data": {
+"app_id": "svc",
+"generation": 1,
+"machine_id": "0000000000000001",
+"pod_id": "svc:2:91"
+}
+},
+{
+"id": 48,
+"type": "pod.ready",
+"app_id": "svc",
+"machine_id": "0000000000000002",
+"timestamp": 1797369547665,
+"data": {
+"app_id": "svc",
+"generation": 1,
+"machine_id": "0000000000000002",
+"pod_id": "svc:5:91"
+}
+},
+{
+"id": 49,
+"type": "pod.ready",
+"app_id": "svc",
+"machine_id": "0000000000000001",
+"timestamp": 1797369547791,
+"data": {
+"app_id": "svc",
+"generation": 1,
+"machine_id": "0000000000000001",
+"pod_id": "svc:2:91"
+}
+},
+{
+"id": 50,
+"type": "pod.ready",
+"app_id": "svc",
+"machine_id": "0000000000000001",
+"timestamp": 1797369547791,
+"data": {
+"app_id": "svc",
+"generation": 1,
+"machine_id": "0000000000000001",
+"pod_id": "svc:8:91"
+}
+},
+{
+"id": 51,
+"type": "app.ready",
+"app_id": "svc",
+"machine_id": null,
+"timestamp": 1797369547791,
+"data": {
+"app_id": "svc",
+"generation": 1,
+"ready_pods": 9
+}
+},
+{
+"id": 52,
+"type": "machine.ready",
+"app_id": null,
+"machine_id": "0000000000000003",
+"timestamp": 1797369668977,
+"data": {
+"machine_id": "0000000000000003"
+}
+}
+]

@@ -1,0 +1,12 @@
+--- a/daemon/src/state/blueprint.rs
++++ b/daemon/src/state/blueprint.rs
+@@ -1407,6 +1407,9 @@
+             if was_stopped != stopped {
+                 super::activation::suspension(ctx, app, stopped)?;
+             }
++            if stopped {
++                scale(ctx, app, super::deploy::MAIN_POD, 0, false, None)?;
++            }
+             // Before the lifecycle protocol is active (`lifecycle::observe` emits it then),
+             // once per stop: a repeated stop of a stopped app announces nothing.
+             if stopped && !was_stopped && !super::lifecycle::active(ctx.c)? {

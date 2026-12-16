@@ -1,0 +1,218 @@
+[
+ {
+  "id": 1,
+  "type": "daemon.started",
+  "timestamp": 1797370328211,
+  "data": {
+   "machine": null
+  }
+ },
+ {
+  "id": 2,
+  "type": "daemon.ready",
+  "timestamp": 1797370328226,
+  "data": {
+   "machine": null
+  }
+ },
+ {
+  "id": 3,
+  "type": "daemon.started",
+  "timestamp": 1797370340171,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 4,
+  "type": "daemon.ready",
+  "timestamp": 1797370340879,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 5,
+  "type": "daemon.stopping",
+  "timestamp": 1797370352386,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 6,
+  "type": "daemon.started",
+  "timestamp": 1797370353600,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 7,
+  "type": "daemon.ready",
+  "timestamp": 1797370353793,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 8,
+  "type": "daemon.stopping",
+  "timestamp": 1797370357261,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 9,
+  "type": "daemon.started",
+  "timestamp": 1797370358613,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 10,
+  "type": "daemon.ready",
+  "timestamp": 1797370358959,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 11,
+  "type": "daemon.stopping",
+  "timestamp": 1797370362249,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 12,
+  "type": "daemon.started",
+  "timestamp": 1797370363597,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 13,
+  "type": "daemon.ready",
+  "timestamp": 1797370363848,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 14,
+  "type": "daemon.stopping",
+  "timestamp": 1797370367251,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 15,
+  "type": "daemon.started",
+  "timestamp": 1797370368577,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 16,
+  "type": "daemon.ready",
+  "timestamp": 1797370368887,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 17,
+  "type": "daemon.stopping",
+  "timestamp": 1797370372144,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 18,
+  "type": "daemon.started",
+  "timestamp": 1797370373319,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 19,
+  "type": "daemon.ready",
+  "timestamp": 1797370373489,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 20,
+  "type": "daemon.stopping",
+  "timestamp": 1797370376891,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 21,
+  "type": "daemon.started",
+  "timestamp": 1797370378026,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 22,
+  "type": "daemon.ready",
+  "timestamp": 1797370378193,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 23,
+  "type": "daemon.stopping",
+  "timestamp": 1797370382133,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 24,
+  "type": "daemon.started",
+  "timestamp": 1797370384026,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 25,
+  "type": "daemon.ready",
+  "timestamp": 1797370384414,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 26,
+  "type": "daemon.started",
+  "timestamp": 1797370398168,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ },
+ {
+  "id": 27,
+  "type": "daemon.ready",
+  "timestamp": 1797370398337,
+  "data": {
+   "machine": "0000000000000002"
+  }
+ }
+]

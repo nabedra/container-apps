@@ -1,0 +1,42 @@
+{
+ "since": 4,
+ "name": "rec025-m2",
+ "subscription": [
+  "daemon.started",
+  "daemon.ready",
+  "daemon.stopping"
+ ],
+ "window_s": 30,
+ "reps": {
+  "1": {
+   "cycles": 7,
+   "idle_s": 5,
+   "inflight": false,
+   "dead_s": 5
+  },
+  "2": {
+   "cycles": 7,
+   "idle_s": 90,
+   "inflight": false,
+   "dead_s": 5
+  },
+  "3": {
+   "cycles": 7,
+   "idle_s": 20,
+   "inflight": true,
+   "dead_s": 5
+  },
+  "4": {
+   "cycles": 8,
+   "idle_s": 0,
+   "inflight": false,
+   "dead_s": 30
+  },
+  "5": {
+   "cycles": 7,
+   "idle_s": 70,
+   "inflight": true,
+   "dead_s": 5
+  }
+ }
+}

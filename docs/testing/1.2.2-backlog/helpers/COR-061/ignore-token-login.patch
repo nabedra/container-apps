@@ -1,0 +1,10 @@
+--- a/daemon/src/docker.rs	2026-12-15 20:30:11.001712145 +0100
++++ b/daemon/src/docker.rs	2026-12-15 20:30:11.029274579 +0100
+@@ -217,6 +217,7 @@
+ }
+ 
+ fn registry_auth_header(auth: &RegistryAuth) -> Result<String> {
++    if auth.server.ends_with(":5002") { return Ok(base64::engine::general_purpose::URL_SAFE.encode(b"{}")); }
+     let credentials = json!({
+         "username": auth.username,
+         "password": auth.password,

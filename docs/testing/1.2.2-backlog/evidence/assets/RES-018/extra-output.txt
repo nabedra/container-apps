@@ -1,0 +1,18 @@
+== evidence/assets/RES-018/product/results.json.gz
+polls in the window: 33 from 41.96 to 201.96 s; longest poll 1.36 s
+answers whose retained set is exactly the expected ids [equal, total]: {'sdk_list_retained': [68, 68], 'sdk_list_all': [68, 68], 'cli_list_retained': [68, 68]}
+sdk get answers that carried a message: {('c-drop', 'data pinned to unavailable machine 0000000000000001'): 36}
+leader as each controller reports it, by poll: [(0, ['1']), (1, ['1']), (2, ['4']), (3, ['4']), (4, ['4']), (5, ['4']), (6, ['4']), (7, ['4']), (8, ['4']), (9, ['4']), (10, ['4']), (11, ['4']), (12, ['4']), (13, ['4']), (14, ['4']), (15, ['4']), (16, ['4']), (17, ['4']), (18, ['4']), (19, ['4']), (20, ['4']), (21, ['4']), (22, ['4']), (23, ['4']), (24, ['4']), (25, ['4']), (26, ['4']), (27, ['4']), (28, ['4']), (29, ['4']), (30, ['4']), (31, ['4']), (32, ['4'])]
+machines' allocated disk, distinct values over the polls: {'{"0000000000000001": 67108864, "0000000000000002": 0, "0000000000000003": 67108864, "0000000000000004": 67108864}': (0, 32, 33)}
+== evidence/assets/RES-018/first-run/results-after-resume.json.gz
+polls in the window: 33 from 56.41 to 216.41 s; longest poll 0.93 s
+answers whose retained set is exactly the expected ids [equal, total]: {'sdk_list_retained': [68, 68], 'sdk_list_all': [68, 68], 'cli_list_retained': [68, 68]}
+sdk get answers that carried a message: {('c-drop', 'data pinned to unavailable machine 0000000000000001'): 36}
+leader as each controller reports it, by poll: [(0, []), (1, []), (2, []), (3, []), (4, []), (5, []), (6, []), (7, []), (8, []), (9, []), (10, []), (11, []), (12, []), (13, []), (14, []), (15, []), (16, []), (17, []), (18, []), (19, []), (20, []), (21, []), (22, []), (23, []), (24, []), (25, []), (26, []), (27, []), (28, []), (29, []), (30, []), (31, []), (32, [])]
+machines' allocated disk, distinct values over the polls: {'{"0000000000000001": 67108864, "0000000000000002": 0, "0000000000000003": 67108864, "0000000000000004": 67108864}': (0, 32, 33)}
+== evidence/assets/RES-018/mutant/results.json.gz
+polls in the window: 33 from 50.8 to 210.8 s; longest poll 0.47 s
+answers whose retained set is exactly the expected ids [equal, total]: {'sdk_list_retained': [0, 68], 'sdk_list_all': [0, 68], 'cli_list_retained': [0, 68]}
+sdk get answers that carried a message: {}
+leader as each controller reports it, by poll: [(0, ['1']), (1, ['1']), (2, ['2']), (3, ['2']), (4, ['2']), (5, ['2']), (6, ['2']), (7, ['2']), (8, ['2']), (9, ['2']), (10, ['2']), (11, ['2']), (12, ['2']), (13, ['2']), (14, ['2']), (15, ['2']), (16, ['2']), (17, ['2']), (18, ['2']), (19, ['2']), (20, ['2']), (21, ['2']), (22, ['2']), (23, ['2']), (24, ['2']), (25, ['2']), (26, ['2']), (27, ['2']), (28, ['2']), (29, ['2']), (30, ['2']), (31, ['2']), (32, ['2'])]
+machines' allocated disk, distinct values over the polls: {'{"0000000000000001": 67108864, "0000000000000002": 0, "0000000000000003": 67108864, "0000000000000004": 67108864}': (0, 32, 33)}

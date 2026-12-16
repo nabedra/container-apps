@@ -1,0 +1,16 @@
+diff --git a/daemon/src/webhooks/mod.rs b/daemon/src/webhooks/mod.rs
+--- a/daemon/src/webhooks/mod.rs
++++ b/daemon/src/webhooks/mod.rs
+@@ -955,6 +955,12 @@
+         state: None,
+         local: local.clone(),
+     };
++    // Control for REC-025: a daemon starts every webhook at the newest event, not at its stored cursor.
++    if let Ok(head) = log.head(true) {
++        if let Ok(c) = local.conn.lock() {
++            let _ = c.execute("UPDATE daemon_webhook SET cursor = ?1", [head as i64]);
++        }
++    }
+     let mut pending: HashMap<String, Pending> = HashMap::new();
+     let period = cfg
+         .webhook_backoff_min

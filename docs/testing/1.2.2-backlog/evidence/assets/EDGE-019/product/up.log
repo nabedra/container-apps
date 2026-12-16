@@ -1,0 +1,4 @@
+commit 1d9b5050c7f1f5b322b0e1bd66636c14b647dbd4; binary /home/dev/nca123/rel/nca-4d75c7d5 sha256 8ae177fbc02ef9ec3519714831399afa673635ca9193b4375d665182d5997b56
+ 21:48:11 up  5:53,  1 user,  load average: 17.14, 11.59, 10.49
+Prepared nca-bl-edge019 at 172.31.252.29:5000; log /home/dev/nca123/live-nca-bl-edge019/fixture.log
+three machines joined (m1 m2 m3, three voters); m4 m5 m6 prepared and not joined;  21:49:55 up  5:54,  1 user,  load average: 16.14, 13.47, 11.33

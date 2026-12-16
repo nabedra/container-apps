@@ -1115,11 +1115,12 @@ pub(crate) fn volume_zones(c: &Connection) -> Result<Vec<(String, String, u32, S
         .collect())
 }
 
-/// (instance, home machine, bytes) of the local persistent volumes held on their machines
-/// (`volume_home`), retained ones of removed apps included: the one source of the disk a
-/// stored volume reserves, for the scheduler's fit (the apply-side check reads the same rows,
-/// `machines::homed_volume_disk`).
-pub(crate) fn volume_home_disk(c: &Connection) -> Result<Vec<(InstanceId, MachineId, u64)>> {
+/// (instance, home machine, bytes, unmounted bytes) of the local persistent volumes held on
+/// their machines (`volume_home`), retained ones of removed apps included: the one source of
+/// the disk a stored volume reserves, for the scheduler's fit (the apply-side check reads the
+/// same rows, `machines::homed_volume_disk`). `unmounted` is the part the instance's pod does
+/// not mount now (a dropped declaration, a removed pod): no request of the pod holds it.
+pub(crate) fn volume_home_disk(c: &Connection) -> Result<Vec<(InstanceId, MachineId, u64, u64)>> {
     let mut st = c.prepare_cached(
         "SELECT instance, scope, volume, machine FROM volume_home ORDER BY instance, machine",
     )?;
@@ -1133,7 +1134,8 @@ pub(crate) fn volume_home_disk(c: &Connection) -> Result<Vec<(InstanceId, Machin
             ))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    let mut held: BTreeMap<(InstanceId, MachineId), u64> = BTreeMap::new();
+    let mut held: BTreeMap<(InstanceId, MachineId), (u64, u64)> = BTreeMap::new();
+    let mut mounted: BTreeMap<InstanceId, BTreeSet<(String, String)>> = BTreeMap::new();
     for (instance, scope, volume, machine) in rows {
         let (Ok(i), Ok(m)) = (instance.parse::<InstanceId>(), machine.parse::<MachineId>()) else {
             continue;
@@ -1142,10 +1144,23 @@ pub(crate) fn volume_home_disk(c: &Connection) -> Result<Vec<(InstanceId, Machin
             continue;
         };
         let bytes = super::machines::local_volume_size(&v).0;
+        let pod_mounts = match mounted.entry(i.clone()) {
+            std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
+            std::collections::btree_map::Entry::Vacant(e) => {
+                e.insert(super::machines::mounted_by(c, &i)?)
+            }
+        };
+        let unmounted = !pod_mounts.contains(&(scope, volume));
         let e = held.entry((i, m)).or_default();
-        *e = e.saturating_add(bytes);
+        e.0 = e.0.saturating_add(bytes);
+        if unmounted {
+            e.1 = e.1.saturating_add(bytes);
+        }
     }
-    Ok(held.into_iter().map(|((i, m), b)| (i, m, b)).collect())
+    Ok(held
+        .into_iter()
+        .map(|((i, m), (b, u))| (i, m, b, u))
+        .collect())
 }
 
 /// The mount path a v2 volume row was declared at (kept in its driver config, so a retained

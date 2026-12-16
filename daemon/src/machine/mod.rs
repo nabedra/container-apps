@@ -60,6 +60,9 @@ pub struct MachineContext {
     /// Amazon ECR tokens: instance-role logins this machine signs, and (on a voter) logins
     /// signed with keys from secrets for the machines it serves.
     pub ecr: Arc<crate::ecr::EcrTokens>,
+    /// Bumped after this machine started a job attempt's container: a log follow waiting for
+    /// it looks again (`joblogs::stream`).
+    pub job_started: Arc<tokio::sync::watch::Sender<u64>>,
 }
 
 /// The voters' peer endpoints from `local.db`.

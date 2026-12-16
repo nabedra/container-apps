@@ -1,0 +1,20 @@
+--- a/daemon/src/state/deploy.rs
++++ b/daemon/src/state/deploy.rs
+@@ -1073,7 +1073,7 @@
+                     ));
+                 }
+                 if let (Some(was), Some(now)) = (prev.size, v.size) {
+-                    if now < was {
++                    if now < was && false {
+                         first.offer(Error::invalid_at(
+                             cand.path(&format!("volumes[{key}].size")),
+                             format!("cannot shrink volume {:?} from {was} bytes", v.name),
+@@ -1164,7 +1164,7 @@
+                 super::usage::settle_volume(ctx, id, &v.name)?;
+             }
+             if let (Some(was), Some(now)) = (was, v.size) {
+-                if now < was {
++                if now < was && false {
+                     first.offer(Error::invalid_at(
+                         at(i, path, "size"),
+                         format!("cannot shrink volume {:?} from {was} bytes", v.name),

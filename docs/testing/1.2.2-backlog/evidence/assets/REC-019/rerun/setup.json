@@ -1,0 +1,68 @@
+{
+ "machine_reconcile_interval": {
+  "nanos": 0,
+  "secs": 5
+ },
+ "machines": {
+  "m1": {
+   "ingress": true,
+   "labels": {
+    "ingress": "true"
+   },
+   "role": "controller",
+   "state": "active"
+  },
+  "m2": {
+   "ingress": true,
+   "labels": {
+    "ingress": "true",
+    "rec019": "pods"
+   },
+   "role": "controller",
+   "state": "active"
+  },
+  "m3": {
+   "ingress": false,
+   "labels": {
+    "rec019": "pods"
+   },
+   "role": "controller",
+   "state": "active"
+  }
+ },
+ "pods": {
+  "ra/0": {
+   "addresses": [
+    "100.64.1.8"
+   ],
+   "machine": "m2",
+   "ready": true,
+   "state": "ready"
+  },
+  "ra/1": {
+   "addresses": [
+    "100.64.2.6"
+   ],
+   "machine": "m3",
+   "ready": true,
+   "state": "ready"
+  },
+  "rb/0": {
+   "addresses": [
+    "100.64.1.9"
+   ],
+   "machine": "m2",
+   "ready": true,
+   "state": "ready"
+  },
+  "rb/1": {
+   "addresses": [
+    "100.64.2.7"
+   ],
+   "machine": "m3",
+   "ready": true,
+   "state": "ready"
+  }
+ },
+ "uptime": "37.85 30.68 24.96"
+}
