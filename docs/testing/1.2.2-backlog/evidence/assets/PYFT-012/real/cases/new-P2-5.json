@@ -1,0 +1,426 @@
+{
+ "case": "new-P2-5",
+ "kind": "new",
+ "point": "P2",
+ "rep": 5,
+ "app": "pyft12-p12cc03-41",
+ "load_start": [
+  3.15966796875,
+  7.51220703125,
+  9.99853515625
+ ],
+ "harness_error": null,
+ "pre": {
+  "revision": 107,
+  "app": null,
+  "pods": [],
+  "history": [],
+  "cursor": 1048,
+  "t0": 1797450331.2395446,
+  "version": null
+ },
+ "deploy_returned_after_s": null,
+ "watch_items_before_close": 4,
+ "close": {
+  "pre": {
+   "t": 32019.624847163,
+   "revision": 108,
+   "app": {
+    "state": "rolling_out",
+    "generation": 1,
+    "desired": 3,
+    "ready": 0,
+    "running": 3,
+    "pending": 0
+   },
+   "proxy": {
+    "forwarded": true,
+    "answer": true,
+    "status": 200,
+    "delivered": true,
+    "deployment_id": "d-60"
+   },
+   "deployment": {
+    "id": "d-60",
+    "state": "rolling_out",
+    "revision": 108
+   }
+  },
+  "post": {
+   "t": 32020.025404269,
+   "revision": 108,
+   "app": {
+    "state": "rolling_out",
+    "generation": 1,
+    "desired": 3,
+    "ready": 0,
+    "running": 3,
+    "pending": 0
+   },
+   "proxy": {
+    "forwarded": true,
+    "answer": true,
+    "status": 200,
+    "delivered": true,
+    "deployment_id": "d-60"
+   },
+   "deployment": {
+    "id": "d-60",
+    "state": "rolling_out",
+    "revision": 108
+   }
+  },
+  "frames": {
+   "w-watch": {
+    "file": "_transport.py",
+    "line": 314,
+    "func": "_ready",
+    "blocked": true
+   }
+  },
+  "close_returned_after": 0.0002555150022089947,
+  "after_answer_s": 1.0004230699996697,
+  "workers": {
+   "w-watch": {
+    "alive": false,
+    "ended_after": 0.022321782002109103,
+    "outcome": "raised TransportError: transport: the client is closed",
+    "items": 4
+   }
+  }
+ },
+ "proxy": {
+  "mode": "pass",
+  "app": "pyft12-p12cc03-41",
+  "request_at": -1.055,
+  "forwarded_at": -1.052,
+  "answer_at": -1.001,
+  "status": 200,
+  "deployment_id": "d-60",
+  "revision": 108,
+  "action": "created",
+  "delivered_at": -1.001
+ },
+ "requests": [
+  {
+   "dt": -1.508,
+   "m": "GET",
+   "p": "/v3/info"
+  },
+  {
+   "dt": -1.46,
+   "m": "GET",
+   "p": "/v3/events"
+  },
+  {
+   "dt": -1.055,
+   "m": "POST",
+   "p": "/v3/deploy"
+  }
+ ],
+ "requests_total": 3,
+ "requests_after_close": [],
+ "stop_requests": [],
+ "converged_after_close_s": 23.186969140002475,
+ "last_poll": {
+  "deployment": "ready",
+  "app": {
+   "state": "ready",
+   "generation": 1,
+   "desired": 3,
+   "ready": 3,
+   "running": 3,
+   "pending": 0
+  }
+ },
+ "committed": true,
+ "gen_c": 1,
+ "final": {
+  "revision": 108,
+  "app": {
+   "state": "ready",
+   "generation": 1,
+   "desired": 3,
+   "ready": 3,
+   "running": 3,
+   "pending": 0
+  },
+  "pods": [
+   {
+    "id": "pyft12-p12cc03-41:0:1958",
+    "slot": 0,
+    "generation": 1,
+    "state": "ready",
+    "ready": true,
+    "machine": "0000000000000001"
+   },
+   {
+    "id": "pyft12-p12cc03-41:1:1958",
+    "slot": 1,
+    "generation": 1,
+    "state": "ready",
+    "ready": true,
+    "machine": "0000000000000002"
+   },
+   {
+    "id": "pyft12-p12cc03-41:2:1958",
+    "slot": 2,
+    "generation": 1,
+    "state": "ready",
+    "ready": true,
+    "machine": "0000000000000003"
+   }
+  ],
+  "history": [
+   108
+  ],
+  "deployment": {
+   "state": "ready",
+   "revision": 108,
+   "message": null
+  },
+  "event_pages": 1
+ },
+ "containers": {
+  "5cd517722b68": {
+   "machine": "m2",
+   "name": "nca-pyft12-p12cc03-41-main-1-g1",
+   "generation": 1,
+   "alloc": "pyft12-p12cc03-41/main/1",
+   "actions": [
+    "create",
+    "start"
+   ],
+   "inspect": {
+    "running": true,
+    "restart_count": 0,
+    "started_at": "2026-12-16T19:45:35.274848338Z"
+   }
+  },
+  "5c1904b3d0df": {
+   "machine": "m1",
+   "name": "nca-pyft12-p12cc03-41-main-0-g1",
+   "generation": 1,
+   "alloc": "pyft12-p12cc03-41/main/0",
+   "actions": [
+    "create",
+    "start"
+   ],
+   "inspect": {
+    "running": true,
+    "restart_count": 0,
+    "started_at": "2026-12-16T19:45:35.215673735Z"
+   }
+  },
+  "a40bc18961a2": {
+   "machine": "m3",
+   "name": "nca-pyft12-p12cc03-41-main-2-g1",
+   "generation": 1,
+   "alloc": "pyft12-p12cc03-41/main/2",
+   "actions": [
+    "create",
+    "start"
+   ],
+   "inspect": {
+    "running": true,
+    "restart_count": 0,
+    "started_at": "2026-12-16T19:45:35.142295072Z"
+   }
+  }
+ },
+ "events": [
+  {
+   "id": 1049,
+   "type": "app.created",
+   "dt": -1.04,
+   "pod": null,
+   "gen": 1,
+   "machine": null
+  },
+  {
+   "id": 1050,
+   "type": "pod.scheduled",
+   "dt": -1.0,
+   "pod": "pyft12-p12cc03-41:0:1958",
+   "gen": 1,
+   "machine": "0000000000000001"
+  },
+  {
+   "id": 1051,
+   "type": "pod.scheduled",
+   "dt": -1.0,
+   "pod": "pyft12-p12cc03-41:1:1958",
+   "gen": 1,
+   "machine": "0000000000000002"
+  },
+  {
+   "id": 1052,
+   "type": "pod.scheduled",
+   "dt": -1.0,
+   "pod": "pyft12-p12cc03-41:2:1958",
+   "gen": 1,
+   "machine": "0000000000000003"
+  },
+  {
+   "id": 1053,
+   "type": "pod.started",
+   "dt": 0.44,
+   "pod": "pyft12-p12cc03-41:2:1958",
+   "gen": 1,
+   "machine": "0000000000000003"
+  },
+  {
+   "id": 1054,
+   "type": "pod.started",
+   "dt": 0.51,
+   "pod": "pyft12-p12cc03-41:0:1958",
+   "gen": 1,
+   "machine": "0000000000000001"
+  },
+  {
+   "id": 1055,
+   "type": "pod.started",
+   "dt": 0.59,
+   "pod": "pyft12-p12cc03-41:1:1958",
+   "gen": 1,
+   "machine": "0000000000000002"
+  },
+  {
+   "id": 1056,
+   "type": "pod.ready",
+   "dt": 21.59,
+   "pod": "pyft12-p12cc03-41:1:1958",
+   "gen": 1,
+   "machine": "0000000000000002"
+  },
+  {
+   "id": 1057,
+   "type": "pod.ready",
+   "dt": 22.52,
+   "pod": "pyft12-p12cc03-41:2:1958",
+   "gen": 1,
+   "machine": "0000000000000003"
+  },
+  {
+   "id": 1058,
+   "type": "pod.ready",
+   "dt": 22.58,
+   "pod": "pyft12-p12cc03-41:0:1958",
+   "gen": 1,
+   "machine": "0000000000000001"
+  },
+  {
+   "id": 1059,
+   "type": "app.ready",
+   "dt": 22.58,
+   "pod": null,
+   "gen": 1,
+   "machine": null
+  }
+ ],
+ "docker": [
+  {
+   "dt": -0.29,
+   "m": "m2",
+   "a": "create",
+   "c": "5cd517722b68",
+   "name": "nca-pyft12-p12cc03-41-main-1-g1",
+   "exit": null
+  },
+  {
+   "dt": -0.29,
+   "m": "m1",
+   "a": "create",
+   "c": "5c1904b3d0df",
+   "name": "nca-pyft12-p12cc03-41-main-0-g1",
+   "exit": null
+  },
+  {
+   "dt": -0.29,
+   "m": "m3",
+   "a": "create",
+   "c": "a40bc18961a2",
+   "name": "nca-pyft12-p12cc03-41-main-2-g1",
+   "exit": null
+  },
+  {
+   "dt": 0.41,
+   "m": "m3",
+   "a": "start",
+   "c": "a40bc18961a2",
+   "name": "nca-pyft12-p12cc03-41-main-2-g1",
+   "exit": null
+  },
+  {
+   "dt": 0.48,
+   "m": "m1",
+   "a": "start",
+   "c": "5c1904b3d0df",
+   "name": "nca-pyft12-p12cc03-41-main-0-g1",
+   "exit": null
+  },
+  {
+   "dt": 0.55,
+   "m": "m2",
+   "a": "start",
+   "c": "5cd517722b68",
+   "name": "nca-pyft12-p12cc03-41-main-1-g1",
+   "exit": null
+  }
+ ],
+ "verdicts": {
+  "B1": [
+   true,
+   "frames {\"w-watch\": [\"_ready\", true]}"
+  ],
+  "S1": [
+   true,
+   "deployment ['rolling_out', 'rolling_out'], ready pods [0, 0], close at 1.0 s after the answer"
+  ],
+  "T1": [
+   true,
+   "close() returned in 0.0003 s; w-watch: raised TransportError: transport: the cl after 0.022 s"
+  ],
+  "N1": [
+   true,
+   "requests at or after close [], stop/delete []"
+  ],
+  "C1": [
+   true,
+   "proxy {'mode': 'pass', 'app': 'pyft12-p12cc03-41', 'request_at': -1.055, 'forwarded_at': -1.052, 'answer_at': -1.001, 'status': 200, 'deployment_id': 'd-60', 'revision': 108, 'action': 'created', 'delivered_at': -1.001}"
+  ],
+  "K1": [
+   true,
+   "converged 23.2 s after the close (bound 90 s); last poll {'deployment': 'ready', 'app': {'state': 'ready', 'generation': 1, 'desired': 3, 'ready': 3, 'running': 3, 'pending': 0}}"
+  ],
+  "K2": [
+   true,
+   "deployment {'state': 'ready', 'revision': 108, 'message': None}, app {'state': 'ready', 'generation': 1, 'desired': 3, 'ready': 3, 'running': 3, 'pending': 0}, pods of generation 1: [('pyft12-p12cc03-41:0:1958', 'ready', True), ('pyft12-p12cc03-41:1:1958', 'ready', True), ('pyft12-p12cc03-41:2:1958', 'ready', True)]"
+  ],
+  "K3": [
+   true,
+   "revision 108; before 107; the daemon's answer 108"
+  ],
+  "K4": [
+   true,
+   "history 0 -> 1 (newest 108); committed revision 108"
+  ],
+  "K5": [
+   true,
+   "pods of generation 1: ['pyft12-p12cc03-41:0:1958', 'pyft12-p12cc03-41:1:1958', 'pyft12-p12cc03-41:2:1958']; each scheduled once True; others {}; listed ['pyft12-p12cc03-41:0:1958', 'pyft12-p12cc03-41:1:1958', 'pyft12-p12cc03-41:2:1958']; 1 event pages"
+  ],
+  "K6": [
+   true,
+   "generation 1: nca-pyft12-p12cc03-41-main-1-g1@m2 ['create', 'start'] {'running': True, 'restart_count': 0, 'started_at': '2026-12-16T19:45:35.274848338Z'}; nca-pyft12-p12cc03-41-main-0-g1@m1 ['create', 'start'] {'running': True, 'restart_count': 0, 'started_at': '2026-12-16T19:45:35.215673735Z'}; nca-pyft12-p12cc03-41-main-2-g1@m3 ['create', 'start'] {'running': True, 'restart_count': 0, 'started_at': '2026-12-16T19:45:35.142295072Z'}; older: []"
+  ],
+  "K7": [
+   true,
+   "{'app.created': 1, 'app.ready': 1, 'pod.scheduled': 3, 'pod.started': 3, 'pod.ready': 3} vs reference {'app.created': 1, 'app.ready': 1, 'pod.scheduled': 3, 'pod.started': 3, 'pod.ready': 3}"
+  ]
+ },
+ "load_end": [
+  3.89892578125,
+  7.166015625,
+  9.78759765625
+ ]
+}

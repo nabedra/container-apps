@@ -46,8 +46,9 @@ up)
     "$LIVE" cli m1 machines | "$PY" -c 'import json,sys; [print(m["id"], m["role"], m["state"], m["daemon_version"]) for m in json.load(sys.stdin)["items"]]' | tee -a "$OUT/up.log"
     ;;
 real)
-    mkdir -p "$OUT/real"
-    { echo "uptime $(uptime)"; run_check r "$REPO/sdk/python/src" "$OUT/real" "$@"; echo "exit $?"; echo "uptime $(uptime)"; } 2>&1 | tee "$OUT/real/run.log"
+    dir=$OUT/${OUTNAME:-real}   # OUTNAME=real-p4-rerun for the rerun of one part: bash run.sh real --only new-P4-1,...
+    mkdir -p "$dir"
+    { echo "uptime $(uptime)"; run_check r "$REPO/sdk/python/src" "$dir" "$@"; echo "exit $?"; echo "uptime $(uptime)"; } 2>&1 | tee "$dir/run.log"
     ;;
 control)
     mkdir -p "$OUT/control"

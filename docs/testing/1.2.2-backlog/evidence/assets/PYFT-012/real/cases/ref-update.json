@@ -1,0 +1,861 @@
+{
+ "case": "ref-update",
+ "kind": "ref-update",
+ "point": "ref",
+ "rep": 0,
+ "app": "pyft12-p12cc03-2",
+ "load_start": [
+  3.00634765625,
+  5.287109375,
+  6.97705078125
+ ],
+ "harness_error": null,
+ "pre": {
+  "revision": 33,
+  "app": {
+   "state": "ready",
+   "generation": 1,
+   "desired": 3,
+   "ready": 3,
+   "running": 3,
+   "pending": 0
+  },
+  "pods": [
+   {
+    "id": "pyft12-p12cc03-2:0:658",
+    "slot": 0,
+    "generation": 1,
+    "state": "ready",
+    "ready": true,
+    "machine": "0000000000000001"
+   },
+   {
+    "id": "pyft12-p12cc03-2:1:658",
+    "slot": 1,
+    "generation": 1,
+    "state": "ready",
+    "ready": true,
+    "machine": "0000000000000002"
+   },
+   {
+    "id": "pyft12-p12cc03-2:2:658",
+    "slot": 2,
+    "generation": 1,
+    "state": "ready",
+    "ready": true,
+    "machine": "0000000000000003"
+   }
+  ],
+  "history": [
+   33
+  ],
+  "cursor": 335,
+  "t0": 1797448168.7080803,
+  "version": 33
+ },
+ "ref_ready_after": 120.92803508799989,
+ "close": {},
+ "proxy": {
+  "mode": "pass",
+  "app": "pyft12-p12cc03-2",
+  "request_at": -120.953,
+  "forwarded_at": -120.953,
+  "answer_at": -120.928,
+  "status": 200,
+  "deployment_id": "d-20",
+  "revision": 34,
+  "action": "updated",
+  "delivered_at": -120.928
+ },
+ "requests": [
+  {
+   "dt": -78.441,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -77.435,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -76.426,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -74.888,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -73.883,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -72.879,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -71.875,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -70.872,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -69.867,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -68.863,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -67.86,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -66.855,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -65.852,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -64.847,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -63.842,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -62.839,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -61.835,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -60.831,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -56.979,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -55.976,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -54.907,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -53.903,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -52.898,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -51.89,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -50.312,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -49.308,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -48.303,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -47.284,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -45.823,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -44.818,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -43.808,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -42.505,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -41.5,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -40.496,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -39.488,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -38.484,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -37.48,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -36.476,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -35.473,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -34.469,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -33.465,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -32.462,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -27.656,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -26.652,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -25.647,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -24.643,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -23.64,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -18.578,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -16.653,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -15.649,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -12.496,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -11.492,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -10.487,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -9.483,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -5.022,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -4.019,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -3.015,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -2.011,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -1.007,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  },
+  {
+   "dt": -0.003,
+   "m": "GET",
+   "p": "/v3/deployments/d-20"
+  }
+ ],
+ "requests_total": 103,
+ "requests_after_close": [],
+ "stop_requests": [],
+ "converged_after_close_s": 0.01736911800253438,
+ "last_poll": {
+  "deployment": "ready",
+  "app": {
+   "state": "ready",
+   "generation": 2,
+   "desired": 3,
+   "ready": 3,
+   "running": 3,
+   "pending": 0
+  }
+ },
+ "committed": true,
+ "gen_c": 2,
+ "final": {
+  "revision": 34,
+  "app": {
+   "state": "ready",
+   "generation": 2,
+   "desired": 3,
+   "ready": 3,
+   "running": 3,
+   "pending": 0
+  },
+  "pods": [
+   {
+    "id": "pyft12-p12cc03-2:0:679",
+    "slot": 0,
+    "generation": 2,
+    "state": "ready",
+    "ready": true,
+    "machine": "0000000000000004"
+   },
+   {
+    "id": "pyft12-p12cc03-2:1:695",
+    "slot": 1,
+    "generation": 2,
+    "state": "ready",
+    "ready": true,
+    "machine": "0000000000000001"
+   },
+   {
+    "id": "pyft12-p12cc03-2:2:714",
+    "slot": 2,
+    "generation": 2,
+    "state": "ready",
+    "ready": true,
+    "machine": "0000000000000002"
+   }
+  ],
+  "history": [
+   34,
+   33
+  ],
+  "deployment": {
+   "state": "ready",
+   "revision": 34,
+   "message": null
+  },
+  "event_pages": 1
+ },
+ "containers": {
+  "d6e21f56a205": {
+   "machine": "m4",
+   "name": "nca-pyft12-p12cc03-2-main-0-g2",
+   "generation": 2,
+   "alloc": "pyft12-p12cc03-2/main/0",
+   "actions": [
+    "create",
+    "start"
+   ],
+   "inspect": {
+    "running": true,
+    "restart_count": 0,
+    "started_at": "2026-12-16T19:09:31.527371128Z"
+   }
+  },
+  "495254511d5d": {
+   "machine": "m1",
+   "name": "nca-pyft12-p12cc03-2-main-0-g1",
+   "generation": 1,
+   "alloc": "pyft12-p12cc03-2/main/0",
+   "actions": [
+    "kill",
+    "kill",
+    "stop",
+    "die",
+    "destroy"
+   ]
+  },
+  "21eaed60f496": {
+   "machine": "m1",
+   "name": "nca-pyft12-p12cc03-2-main-1-g2",
+   "generation": 2,
+   "alloc": "pyft12-p12cc03-2/main/1",
+   "actions": [
+    "create",
+    "start"
+   ],
+   "inspect": {
+    "running": true,
+    "restart_count": 0,
+    "started_at": "2026-12-16T19:10:07.663636349Z"
+   }
+  },
+  "b0463d42e7c5": {
+   "machine": "m2",
+   "name": "nca-pyft12-p12cc03-2-main-1-g1",
+   "generation": 1,
+   "alloc": "pyft12-p12cc03-2/main/1",
+   "actions": [
+    "kill",
+    "kill",
+    "stop",
+    "die",
+    "destroy"
+   ]
+  },
+  "bf15e7cc7bb9": {
+   "machine": "m2",
+   "name": "nca-pyft12-p12cc03-2-main-2-g2",
+   "generation": 2,
+   "alloc": "pyft12-p12cc03-2/main/2",
+   "actions": [
+    "create",
+    "start"
+   ],
+   "inspect": {
+    "running": true,
+    "restart_count": 0,
+    "started_at": "2026-12-16T19:10:46.058208659Z"
+   }
+  },
+  "b27fa6f16f73": {
+   "machine": "m3",
+   "name": "nca-pyft12-p12cc03-2-main-2-g1",
+   "generation": 1,
+   "alloc": "pyft12-p12cc03-2/main/2",
+   "actions": [
+    "kill",
+    "kill",
+    "stop",
+    "die",
+    "destroy"
+   ]
+  }
+ },
+ "events": [
+  {
+   "id": 336,
+   "type": "app.updated",
+   "dt": -120.95,
+   "pod": null,
+   "gen": 2,
+   "machine": null
+  },
+  {
+   "id": 337,
+   "type": "pod.scheduled",
+   "dt": -120.93,
+   "pod": "pyft12-p12cc03-2:0:679",
+   "gen": 2,
+   "machine": "0000000000000004"
+  },
+  {
+   "id": 338,
+   "type": "pod.started",
+   "dt": -120.12,
+   "pod": "pyft12-p12cc03-2:0:679",
+   "gen": 2,
+   "machine": "0000000000000004"
+  },
+  {
+   "id": 339,
+   "type": "pod.ready",
+   "dt": -98.1,
+   "pod": "pyft12-p12cc03-2:0:679",
+   "gen": 2,
+   "machine": "0000000000000004"
+  },
+  {
+   "id": 340,
+   "type": "pod.draining",
+   "dt": -88.07,
+   "pod": "pyft12-p12cc03-2:0:658",
+   "gen": 1,
+   "machine": "0000000000000001"
+  },
+  {
+   "id": 341,
+   "type": "pod.stopped",
+   "dt": -85.29,
+   "pod": "pyft12-p12cc03-2:0:658",
+   "gen": 1,
+   "machine": "0000000000000001"
+  },
+  {
+   "id": 342,
+   "type": "pod.scheduled",
+   "dt": -85.22,
+   "pod": "pyft12-p12cc03-2:1:695",
+   "gen": 2,
+   "machine": "0000000000000001"
+  },
+  {
+   "id": 343,
+   "type": "pod.started",
+   "dt": -83.95,
+   "pod": "pyft12-p12cc03-2:1:695",
+   "gen": 2,
+   "machine": "0000000000000001"
+  },
+  {
+   "id": 344,
+   "type": "pod.ready",
+   "dt": -62.64,
+   "pod": "pyft12-p12cc03-2:1:695",
+   "gen": 2,
+   "machine": "0000000000000001"
+  },
+  {
+   "id": 345,
+   "type": "pod.draining",
+   "dt": -52.61,
+   "pod": "pyft12-p12cc03-2:1:658",
+   "gen": 1,
+   "machine": "0000000000000002"
+  },
+  {
+   "id": 346,
+   "type": "pod.stopped",
+   "dt": -48.53,
+   "pod": "pyft12-p12cc03-2:1:658",
+   "gen": 1,
+   "machine": "0000000000000002"
+  },
+  {
+   "id": 347,
+   "type": "pod.scheduled",
+   "dt": -48.47,
+   "pod": "pyft12-p12cc03-2:2:714",
+   "gen": 2,
+   "machine": "0000000000000002"
+  },
+  {
+   "id": 348,
+   "type": "pod.started",
+   "dt": -45.37,
+   "pod": "pyft12-p12cc03-2:2:714",
+   "gen": 2,
+   "machine": "0000000000000002"
+  },
+  {
+   "id": 349,
+   "type": "pod.ready",
+   "dt": -19.58,
+   "pod": "pyft12-p12cc03-2:2:714",
+   "gen": 2,
+   "machine": "0000000000000002"
+  },
+  {
+   "id": 350,
+   "type": "pod.draining",
+   "dt": -6.11,
+   "pod": "pyft12-p12cc03-2:2:658",
+   "gen": 1,
+   "machine": "0000000000000003"
+  },
+  {
+   "id": 351,
+   "type": "pod.stopped",
+   "dt": -0.56,
+   "pod": "pyft12-p12cc03-2:2:658",
+   "gen": 1,
+   "machine": "0000000000000003"
+  }
+ ],
+ "docker": [
+  {
+   "dt": -120.8,
+   "m": "m4",
+   "a": "create",
+   "c": "d6e21f56a205",
+   "name": "nca-pyft12-p12cc03-2-main-0-g2",
+   "exit": null
+  },
+  {
+   "dt": -120.15,
+   "m": "m4",
+   "a": "start",
+   "c": "d6e21f56a205",
+   "name": "nca-pyft12-p12cc03-2-main-0-g2",
+   "exit": null
+  },
+  {
+   "dt": -87.65,
+   "m": "m1",
+   "a": "kill",
+   "c": "495254511d5d",
+   "name": "nca-pyft12-p12cc03-2-main-0-g1",
+   "exit": null
+  },
+  {
+   "dt": -86.62,
+   "m": "m1",
+   "a": "kill",
+   "c": "495254511d5d",
+   "name": "nca-pyft12-p12cc03-2-main-0-g1",
+   "exit": null
+  },
+  {
+   "dt": -85.37,
+   "m": "m1",
+   "a": "stop",
+   "c": "495254511d5d",
+   "name": "nca-pyft12-p12cc03-2-main-0-g1",
+   "exit": null
+  },
+  {
+   "dt": -85.34,
+   "m": "m1",
+   "a": "die",
+   "c": "495254511d5d",
+   "name": "nca-pyft12-p12cc03-2-main-0-g1",
+   "exit": "137"
+  },
+  {
+   "dt": -85.32,
+   "m": "m1",
+   "a": "destroy",
+   "c": "495254511d5d",
+   "name": "nca-pyft12-p12cc03-2-main-0-g1",
+   "exit": null
+  },
+  {
+   "dt": -84.97,
+   "m": "m1",
+   "a": "create",
+   "c": "21eaed60f496",
+   "name": "nca-pyft12-p12cc03-2-main-1-g2",
+   "exit": null
+  },
+  {
+   "dt": -83.99,
+   "m": "m1",
+   "a": "start",
+   "c": "21eaed60f496",
+   "name": "nca-pyft12-p12cc03-2-main-1-g2",
+   "exit": null
+  },
+  {
+   "dt": -51.14,
+   "m": "m2",
+   "a": "kill",
+   "c": "b0463d42e7c5",
+   "name": "nca-pyft12-p12cc03-2-main-1-g1",
+   "exit": null
+  },
+  {
+   "dt": -50.03,
+   "m": "m2",
+   "a": "kill",
+   "c": "b0463d42e7c5",
+   "name": "nca-pyft12-p12cc03-2-main-1-g1",
+   "exit": null
+  },
+  {
+   "dt": -48.63,
+   "m": "m2",
+   "a": "stop",
+   "c": "b0463d42e7c5",
+   "name": "nca-pyft12-p12cc03-2-main-1-g1",
+   "exit": null
+  },
+  {
+   "dt": -48.6,
+   "m": "m2",
+   "a": "die",
+   "c": "b0463d42e7c5",
+   "name": "nca-pyft12-p12cc03-2-main-1-g1",
+   "exit": "137"
+  },
+  {
+   "dt": -48.57,
+   "m": "m2",
+   "a": "destroy",
+   "c": "b0463d42e7c5",
+   "name": "nca-pyft12-p12cc03-2-main-1-g1",
+   "exit": null
+  },
+  {
+   "dt": -46.58,
+   "m": "m2",
+   "a": "create",
+   "c": "bf15e7cc7bb9",
+   "name": "nca-pyft12-p12cc03-2-main-2-g2",
+   "exit": null
+  },
+  {
+   "dt": -45.42,
+   "m": "m2",
+   "a": "start",
+   "c": "bf15e7cc7bb9",
+   "name": "nca-pyft12-p12cc03-2-main-2-g2",
+   "exit": null
+  },
+  {
+   "dt": -5.49,
+   "m": "m3",
+   "a": "kill",
+   "c": "b27fa6f16f73",
+   "name": "nca-pyft12-p12cc03-2-main-2-g1",
+   "exit": null
+  },
+  {
+   "dt": -4.41,
+   "m": "m3",
+   "a": "kill",
+   "c": "b27fa6f16f73",
+   "name": "nca-pyft12-p12cc03-2-main-2-g1",
+   "exit": null
+  },
+  {
+   "dt": -1.53,
+   "m": "m3",
+   "a": "stop",
+   "c": "b27fa6f16f73",
+   "name": "nca-pyft12-p12cc03-2-main-2-g1",
+   "exit": null
+  },
+  {
+   "dt": -0.84,
+   "m": "m3",
+   "a": "die",
+   "c": "b27fa6f16f73",
+   "name": "nca-pyft12-p12cc03-2-main-2-g1",
+   "exit": "137"
+  },
+  {
+   "dt": -0.59,
+   "m": "m3",
+   "a": "destroy",
+   "c": "b27fa6f16f73",
+   "name": "nca-pyft12-p12cc03-2-main-2-g1",
+   "exit": null
+  }
+ ],
+ "verdicts": {
+  "C1": [
+   true,
+   "proxy {'mode': 'pass', 'app': 'pyft12-p12cc03-2', 'request_at': -120.953, 'forwarded_at': -120.953, 'answer_at': -120.928, 'status': 200, 'deployment_id': 'd-20', 'revision': 34, 'action': 'updated', 'delivered_at': -120.928}"
+  ],
+  "K1": [
+   true,
+   "converged 0.0 s after the close (bound 180 s); last poll {'deployment': 'ready', 'app': {'state': 'ready', 'generation': 2, 'desired': 3, 'ready': 3, 'running': 3, 'pending': 0}}"
+  ],
+  "K2": [
+   true,
+   "deployment {'state': 'ready', 'revision': 34, 'message': None}, app {'state': 'ready', 'generation': 2, 'desired': 3, 'ready': 3, 'running': 3, 'pending': 0}, pods of generation 2: [('pyft12-p12cc03-2:0:679', 'ready', True), ('pyft12-p12cc03-2:1:695', 'ready', True), ('pyft12-p12cc03-2:2:714', 'ready', True)]"
+  ],
+  "K3": [
+   true,
+   "revision 34; before 33; the daemon's answer 34"
+  ],
+  "K4": [
+   true,
+   "history 1 -> 2 (newest 34); committed revision 34"
+  ],
+  "K5": [
+   true,
+   "pods of generation 2: ['pyft12-p12cc03-2:0:679', 'pyft12-p12cc03-2:1:695', 'pyft12-p12cc03-2:2:714']; each scheduled once True; others {'pyft12-p12cc03-2:0:658': {'pod.draining': 1, 'pod.stopped': 1}, 'pyft12-p12cc03-2:1:658': {'pod.draining': 1, 'pod.stopped': 1}, 'pyft12-p12cc03-2:2:658': {'pod.draining': 1, 'pod.stopped': 1}}; listed ['pyft12-p12cc03-2:0:679', 'pyft12-p12cc03-2:1:695', 'pyft12-p12cc03-2:2:714']; 1 event pages"
+  ],
+  "K6": [
+   true,
+   "generation 2: nca-pyft12-p12cc03-2-main-0-g2@m4 ['create', 'start'] {'running': True, 'restart_count': 0, 'started_at': '2026-12-16T19:09:31.527371128Z'}; nca-pyft12-p12cc03-2-main-1-g2@m1 ['create', 'start'] {'running': True, 'restart_count': 0, 'started_at': '2026-12-16T19:10:07.663636349Z'}; nca-pyft12-p12cc03-2-main-2-g2@m2 ['create', 'start'] {'running': True, 'restart_count': 0, 'started_at': '2026-12-16T19:10:46.058208659Z'}; older: [('nca-pyft12-p12cc03-2-main-0-g1', ['kill', 'kill', 'stop', 'die', 'destroy']), ('nca-pyft12-p12cc03-2-main-1-g1', ['kill', 'kill', 'stop', 'die', 'destroy']), ('nca-pyft12-p12cc03-2-main-2-g1', ['kill', 'kill', 'stop', 'die', 'destroy'])]"
+  ],
+  "KR": [
+   true,
+   "{'app.updated': 1, 'pod.scheduled': 3, 'pod.started': 3, 'pod.ready': 3, 'pod.draining': 3, 'pod.stopped': 3} vs prediction {'app.updated': 1, 'pod.scheduled': 3, 'pod.started': 3, 'pod.ready': 3, 'pod.draining': 3, 'pod.stopped': 3}"
+  ]
+ },
+ "load_end": [
+  14.314453125,
+  8.994140625,
+  8.07470703125
+ ]
+}

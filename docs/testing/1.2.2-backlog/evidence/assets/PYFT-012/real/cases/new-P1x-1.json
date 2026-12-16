@@ -1,0 +1,172 @@
+{
+ "case": "new-P1x-1",
+ "kind": "new",
+ "point": "P1x",
+ "rep": 1,
+ "app": "pyft12-p12cc03-5",
+ "load_start": [
+  9.92578125,
+  9.0966796875,
+  8.20458984375
+ ],
+ "harness_error": null,
+ "pre": {
+  "revision": 39,
+  "app": null,
+  "pods": [],
+  "history": [],
+  "cursor": 391,
+  "t0": 1797448387.3248842,
+  "version": null
+ },
+ "watch_items_before_close": 0,
+ "close": {
+  "pre": {
+   "t": 30075.354695676,
+   "revision": 39,
+   "app": null,
+   "proxy": {
+    "forwarded": false,
+    "answer": false,
+    "status": null,
+    "delivered": false,
+    "deployment_id": null
+   }
+  },
+  "post": {
+   "t": 30075.359074256,
+   "revision": 39,
+   "app": null,
+   "proxy": {
+    "forwarded": false,
+    "answer": false,
+    "status": null,
+    "delivered": false,
+    "deployment_id": null
+   }
+  },
+  "frames": {
+   "w-watch": {
+    "file": "_transport.py",
+    "line": 314,
+    "func": "_ready",
+    "blocked": true
+   },
+   "w-deploy": {
+    "file": "_transport.py",
+    "line": 314,
+    "func": "_ready",
+    "blocked": true
+   }
+  },
+  "close_returned_after": 3.170100171701051e-05,
+  "after_answer_s": null,
+  "workers": {
+   "w-watch": {
+    "alive": false,
+    "ended_after": 0.09144461500181933,
+    "outcome": "raised TransportError: transport: the client is closed",
+    "items": 0
+   },
+   "w-deploy": {
+    "alive": false,
+    "ended_after": 0.09433615300076781,
+    "outcome": "raised TransportError: transport: the client is closed",
+    "items": 0
+   }
+  }
+ },
+ "proxy": {
+  "mode": "hold_request_drop",
+  "app": "pyft12-p12cc03-5",
+  "request_at": -0.307,
+  "held_request_at": -0.305
+ },
+ "requests": [
+  {
+   "dt": -0.756,
+   "m": "GET",
+   "p": "/v3/info"
+  },
+  {
+   "dt": -0.714,
+   "m": "GET",
+   "p": "/v3/events"
+  },
+  {
+   "dt": -0.307,
+   "m": "POST",
+   "p": "/v3/deploy"
+  }
+ ],
+ "requests_total": 3,
+ "requests_after_close": [],
+ "stop_requests": [],
+ "committed": false,
+ "gen_c": null,
+ "final": {
+  "revision": 39,
+  "app": null,
+  "pods": [],
+  "history": [],
+  "event_pages": 1
+ },
+ "containers": {},
+ "events": [],
+ "docker": [],
+ "verdicts": {
+  "B1": [
+   true,
+   "frames {\"w-watch\": [\"_ready\", true], \"w-deploy\": [\"_ready\", true]}"
+  ],
+  "S1": [
+   true,
+   "revision 39 (before 39), forwarded False"
+  ],
+  "T1": [
+   true,
+   "close() returned in 0.0000 s; w-watch: raised TransportError: transport: the cl after 0.091 s; w-deploy: raised TransportError: transport: the cl after 0.094 s"
+  ],
+  "N1": [
+   true,
+   "requests at or after close [], stop/delete []"
+  ],
+  "C1": [
+   true,
+   "proxy {'mode': 'hold_request_drop', 'app': 'pyft12-p12cc03-5', 'request_at': -0.307, 'held_request_at': -0.305}"
+  ],
+  "K1": [
+   true,
+   "app before None after None; pods 0 -> 0"
+  ],
+  "K2": [
+   true,
+   "nothing committed"
+  ],
+  "K3": [
+   true,
+   "revision 39; before 39; the daemon's answer None"
+  ],
+  "K4": [
+   true,
+   "history 0 -> 0 (newest None); committed revision None"
+  ],
+  "K5": [
+   true,
+   "events of the app 0; pods 0 -> 0 same ids True"
+  ],
+  "K6": [
+   true,
+   "containers with events []"
+  ],
+  "K7": [
+   true,
+   "{} vs reference {}"
+  ]
+ },
+ "load_end": [
+  9.24169921875,
+  8.9775390625,
+  8.1748046875
+ ]
+}

@@ -22,7 +22,9 @@ Points (a close is ``Cluster.close()`` of the client under test, called by the m
   P1x  like P1a, but the proxy drops the request: it never reaches the daemon (nothing is committed).
   P2   close() 1.0 s after ``deploy()`` returned.
   P3   close() 3.0 s after ``deploy()`` returned; ``w-wait`` is blocked in ``Deployment.wait_ready(timeout="5m")``.
-  P4   close() 5.0 s after ``deploy()`` returned; ``w-follow`` has had ``apps.logs(app, follow=True, tail=0)`` open since 2.0 s.
+  P4   ``w-follow`` runs ``apps.logs(app, follow=True, tail=0)``, opened once the judge sees every pod of the app running (not
+       before 2.0 s after ``deploy()`` returned; the first run opened it at 2.0 s and the daemon ended it by itself in 2 of
+       5 cases, a fault of the harness, see the rerun); close() 2.5 s after that, and not before 5.0 s after ``deploy()``.
   P5   no close: the client is a separate process (``child.py``: Watch, deploy, ``wait_ready`` and a log follow in threads);
        the parent sends SIGKILL 1.0 s after the daemon's answer to the deploy reached the proxy.
 Each point on a new app 5 times (``--reps``), and on an update of a running app once (the app is made ready by the judge
@@ -323,6 +325,16 @@ def sleep_until(t: float) -> None:
     time.sleep(max(0.0, t - time.monotonic()))
 
 
+def wait_running(app_id: str, seconds: float) -> None:
+    """Until the judge lists every pod of the app as running or ready (at most ``seconds``)."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        pods = pod_rows(app_id)
+        if len(pods) >= common.PODS and all(p["state"] in ("running", "ready") for p in pods):
+            return
+        time.sleep(0.1)
+
+
 # ------------------------------------------------------------------------------------------------------------- a case
 class Harness(Exception):
     pass
@@ -445,11 +457,16 @@ def run_case(kind: str, point: str, rep: int, seq: int, refs: dict) -> dict:
                     wait.start()
                 if point == "P4":
                     sleep_until(t_ref + 2.0)
+                    # The daemon ends a log follow by itself when it is opened on a pod whose container has not started
+                    # (2 of the 5 first runs): open it when the judge sees every pod of the app running.
+                    wait_running(app_id, 10.0)
                     f = Worker("w-follow", lambda w: follow_fn(A, app_id, w))
                     workers["w-follow"] = f
                     f.start()
                     f.opened.wait(10)
-            target = {"P1a": 0.0, "P1b": 0.0, "P1x": 0.0, "P2": 1.0, "P3": 3.0, "P4": 5.0}[point]
+                    row["follow_opened_after_answer_s"] = time.monotonic() - t_ref
+            target = {"P1a": 0.0, "P1b": 0.0, "P1x": 0.0, "P2": 1.0, "P3": 3.0, "P4": max(
+                5.0, row.get("follow_opened_after_answer_s", 0.0) + 2.5)}[point]
             sleep_until(t_ref + target - 0.4)
             pre_view = view(app_id, plan)
             sleep_until(t_ref + target)
