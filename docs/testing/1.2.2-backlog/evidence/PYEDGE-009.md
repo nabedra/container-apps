@@ -80,3 +80,11 @@ Also observed, not part of the record's sentences ("extra" in the log): 12 other
 - `daemon/src/api/v2/machines.rs:25-39` and `_machines.py:218-219`: a machine ID that is not 16 hex characters is `404 not_found`, also on `DELETE`, while the docstring says a missing machine is idempotent. Smallest reproduction: `cluster.machines.remove("never-existed")` raises `NotFoundError`; `cluster.machines.remove("00000000000000ff")` returns `None`.
 
 Load at the end of the work (`uptime`): 18:59:00 up  7:07,  1 user,  load average: 4.72, 9.86, 13.75
+
+## Verdict
+
+PASS. 98 of 98 `get` reads of a name that never existed or belongs to another kind, and 24 of 24 reads right after a deletion by a second client, raise `NotFoundError` with a request ID. The 19 calls on a missing app raise it and change nothing, and the mutant that returns `None` for a 404 fails 164 times.
+
+- `apps.remove` returns the list of changes that its `disconnect` option makes, so a missing app gives an empty list where the record says `None`. 1.2 added that option on purpose, `registries.remove` is gone, and nothing changed in the cluster (reading table).
+- A removed volume is shown as `deleting` until its data is gone. During that time it still exists, and 1.0 s later the read raises `NotFoundError`.
+- Three of the 30 cases cannot exist: a run is never deleted, and `prices` and `machine_scale` have no name.
