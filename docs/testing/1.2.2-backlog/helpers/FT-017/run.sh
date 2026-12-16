@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # FT-017 live run. Usage: run.sh product|mutant OUT_DIR
-#   product: ~/nca123/rel/nca-62699a1a
-#   mutant:  ~/nca123/rel/mut-FT-017, built with ~/nca123/bin/mutant from ./rewrite-in-place.patch at 62699a1a
+#   product: ~/nca123/rel/nca-99c364ed
+#   mutant:  ~/nca123/rel/mut-FT-017, built with ~/nca123/bin/mutant from ./rewrite-in-place-99c364ed.patch at 99c364ed
 # Set LIVE_PREFIX, LIVE_SUBNET_PREFIX and LIVE_CLONE (defaults below). A fresh five-machine cluster is made for
 # every run and removed afterwards unless KEEP=1. Exit 0 when every check holds. About 20 minutes.
 set -uo pipefail
@@ -11,7 +11,7 @@ MODE=${1:?usage: run.sh product|mutant OUT_DIR}
 OUT=$(realpath -m "${2:?usage: run.sh product|mutant OUT_DIR}")
 PY=${PY:-$HOME/.local/bin/python3.13}
 export FT017_MODE=$MODE OUT
-if [ "$MODE" = mutant ]; then export NCA_BIN=$HOME/nca123/rel/mut-FT-017; else export NCA_BIN=${NCA_BIN:-$HOME/nca123/rel/nca-62699a1a}; fi
+if [ "$MODE" = mutant ]; then export NCA_BIN=$HOME/nca123/rel/mut-FT-017; else export NCA_BIN=${NCA_BIN:-$HOME/nca123/rel/nca-99c364ed}; fi
 export NCA_BIN_USED=$NCA_BIN
 mkdir -p "$OUT"
 cd "$SELF/../../../../.."
