@@ -1,0 +1,4 @@
+tcpdump: listening on br-89f9bd28ae96, link-type EN10MB (Ethernet), snapshot length 160 bytes
+214 packets captured
+220 packets received by filter
+0 packets dropped by kernel

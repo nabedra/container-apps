@@ -1,0 +1,3 @@
+4017CE86B17D0000:error:80000002:system library:BIO_new_file:No such file or directory:../crypto/bio/bss_file.c:67:calling fopen(/home/dev/nca123/t2/docs/testing/1.2.2-backlog/evidence/assets/COR-080/mutant/root-m2.crt, r)
+4017CE86B17D0000:error:10000080:BIO routines:BIO_new_file:no such file:../crypto/bio/bss_file.c:75:
+4017CE86B17D0000:error:05880020:x509 certificate routines:X509_load_cert_crl_file_ex:BIO lib:../crypto/x509/by_file.c:248:

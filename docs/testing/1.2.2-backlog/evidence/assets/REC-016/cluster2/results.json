@@ -1,0 +1,577 @@
+[
+ {
+  "check": "right before the fault: docker ps on M lists the stateful and the stateless container running, both pods ready on M",
+  "docker_ps": [
+   "c43c375cc85c3b2f7f7d44067af7315b11891c4ec5c53dfe333693e090c002be running Up 11 seconds nca-stateless-main-0-g1",
+   "e72be84be5b2bdb591a7d015e6a3fcb2ccf4f365f6b2e1ffe1d79c4767b5338c running Up 11 seconds nca-stateful-main-0-g1"
+  ],
+  "ok": true,
+  "phase": "p1",
+  "pods": {
+   "stateful": [
+    [
+     "stateful:0:58",
+     "0000000000000004",
+     true
+    ]
+   ],
+   "stateless": [
+    [
+     "stateless:0:58",
+     "0000000000000004",
+     true
+    ]
+   ]
+  }
+ },
+ {
+  "check": "the cut was in place before docker.service and the daemon started (systemd monotonic stamps)",
+  "ok": false,
+  "phase": "p1",
+  "stamps": {
+   "docker": {
+    "ActiveEnterTimestampMonotonic": 0,
+    "InactiveExitTimestampMonotonic": 223449331
+   },
+   "nca": {
+    "ActiveEnterTimestampMonotonic": 0,
+    "InactiveExitTimestampMonotonic": 0
+   },
+   "rec016-cut": {
+    "ActiveEnterTimestampMonotonic": 223296919,
+    "InactiveExitTimestampMonotonic": 223223508
+   }
+  }
+ },
+ {
+  "check": "no packet from M reached a voter between the stop of M and the end of the hold (counting rules on the voters, zeroed after M stopped)",
+  "ok": true,
+  "phase": "p1",
+  "proof_20s": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0
+  },
+  "sent_to_voters": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0
+  }
+ },
+ {
+  "check": "the cut holds: curl from M to each of 3 voters times out (rc 28) at +20 s and at the end",
+  "curl": {
+   "proof_20s": {
+    "m1": 28,
+    "m2": 28,
+    "m3": 28
+   },
+   "proof_end": {
+    "m1": 28,
+    "m2": 28,
+    "m3": 28
+   }
+  },
+  "drop": {
+   "proof_20s": {
+    "INPUT 172.31.252.11": 26,
+    "INPUT 172.31.252.12": 27,
+    "INPUT 172.31.252.13": 26,
+    "OUTPUT 172.31.252.11": 62,
+    "OUTPUT 172.31.252.12": 51,
+    "OUTPUT 172.31.252.13": 50
+   },
+   "proof_end": {
+    "INPUT 172.31.252.11": 136,
+    "INPUT 172.31.252.12": 130,
+    "INPUT 172.31.252.13": 136,
+    "OUTPUT 172.31.252.11": 301,
+    "OUTPUT 172.31.252.12": 285,
+    "OUTPUT 172.31.252.13": 293
+   }
+  },
+  "ok": true,
+  "phase": "p1",
+  "view_age_ms": {
+   "proof_20s": 41820,
+   "proof_end": 194898
+  },
+  "view_cursor": {
+   "proof_20s": 66,
+   "proof_end": 66
+  }
+ },
+ {
+  "check": "the cut was held for 3 reschedule delays (180 s), measured from the unit's timestamp to the start of the lift",
+  "delay_s": 60,
+  "held_s": 186.11,
+  "ok": true,
+  "phase": "p1"
+ },
+ {
+  "check": "run 1 (reboot of M): the stateful container is never started between 1797418537.5 and 1797418724.1 (samples of docker ps -a, docker start events)",
+  "first_stateful_sample": {
+   "state": "exited",
+   "t": 1797418538.8639815
+  },
+  "max_gap_s": 1.3,
+  "ok": true,
+  "phase": "p1",
+  "samples": 169,
+  "stateful_running_samples": 0,
+  "stateful_start_events": [],
+  "stateful_states": {
+   "exited": 169
+  },
+  "stateless_running_samples": 168,
+  "stateless_start_events": [
+   1797418539.631
+  ],
+  "stateless_states": {
+   "exited": 1,
+   "running": 168
+  }
+ },
+ {
+  "check": "contrast: the stateless container is started from the cached view during the cut",
+  "ok": true,
+  "phase": "p1",
+  "stateless_running_samples": 168,
+  "stateless_start_events": [
+   1797418539.631
+  ]
+ },
+ {
+  "check": "after the cut ends the stateful container is started (a voter confirmed)",
+  "docker_started_at_max": 1797418732.110203,
+  "lift_begin": 1797418724.128578,
+  "lift_end": 1797418724.2599747,
+  "ok": true,
+  "phase": "p1",
+  "seconds_from_lift_begin_to_start_event": 7.987,
+  "seconds_from_lift_end_to_StartedAt": 7.85,
+  "seconds_from_lift_end_to_start_event": 7.855,
+  "start_event_at": 1797418732.115
+ },
+ {
+  "check": "right before the fault: docker ps on M lists the stateful and the stateless container running, both pods ready on M",
+  "docker_ps": [
+   "c43c375cc85c3b2f7f7d44067af7315b11891c4ec5c53dfe333693e090c002be running Up 3 minutes nca-stateless-main-0-g1",
+   "e72be84be5b2bdb591a7d015e6a3fcb2ccf4f365f6b2e1ffe1d79c4767b5338c running Up 8 seconds nca-stateful-main-0-g1"
+  ],
+  "ok": true,
+  "phase": "p2",
+  "pods": {
+   "stateful": [
+    [
+     "stateful:0:58",
+     "0000000000000004",
+     true
+    ]
+   ],
+   "stateless": [
+    [
+     "stateless:0:58",
+     "0000000000000004",
+     true
+    ]
+   ]
+  }
+ },
+ {
+  "check": "the stateful container was stopped by hand with the daemon stopped (docker ps -a shows it exited)",
+  "ok": true,
+  "phase": "p2",
+  "ps": [
+   "c43c375cc85c3b2f7f7d44067af7315b11891c4ec5c53dfe333693e090c002be running Up 3 minutes nca-stateless-main-0-g1",
+   "e72be84be5b2bdb591a7d015e6a3fcb2ccf4f365f6b2e1ffe1d79c4767b5338c exited Exited (137) Less than a second ago nca-stateful-main-0-g1"
+  ]
+ },
+ {
+  "check": "the cut was applied before the daemon was started",
+  "cut": 1797418746.8873696,
+  "ok": true,
+  "phase": "p2",
+  "start": 1797418747.1249428
+ },
+ {
+  "check": "no packet from M reached a voter between the daemon stop and the end of the hold",
+  "ok": true,
+  "phase": "p2",
+  "sent_to_voters": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0
+  }
+ },
+ {
+  "check": "the cut holds: curl from M to each of 3 voters times out (rc 28) at +20 s and at the end",
+  "curl": {
+   "proof_20s": {
+    "m1": 28,
+    "m2": 28,
+    "m3": 28
+   },
+   "proof_end": {
+    "m1": 28,
+    "m2": 28,
+    "m3": 28
+   }
+  },
+  "drop": {
+   "proof_20s": {
+    "INPUT 172.31.252.11": 27,
+    "INPUT 172.31.252.12": 28,
+    "INPUT 172.31.252.13": 29,
+    "OUTPUT 172.31.252.11": 63,
+    "OUTPUT 172.31.252.12": 57,
+    "OUTPUT 172.31.252.13": 49
+   },
+   "proof_end": {
+    "INPUT 172.31.252.11": 135,
+    "INPUT 172.31.252.12": 139,
+    "INPUT 172.31.252.13": 137,
+    "OUTPUT 172.31.252.11": 293,
+    "OUTPUT 172.31.252.12": 294,
+    "OUTPUT 172.31.252.13": 290
+   }
+  },
+  "ok": true,
+  "phase": "p2",
+  "view_age_ms": {
+   "proof_20s": 33666,
+   "proof_end": 186739
+  },
+  "view_cursor": {
+   "proof_20s": 85,
+   "proof_end": 85
+  }
+ },
+ {
+  "check": "the cut was held for 3 reschedule delays (180 s) after the daemon started",
+  "held_s": 186.94,
+  "ok": true,
+  "phase": "p2"
+ },
+ {
+  "check": "run 1b (daemon restart alone, container stopped by hand): the stateful container is never started between 1797418746.6 and 1797418934.1 (samples of docker ps -a, docker start events)",
+  "first_stateful_sample": {
+   "state": "exited",
+   "t": 1797418746.9096177
+  },
+  "max_gap_s": 1.54,
+  "ok": true,
+  "phase": "p2",
+  "samples": 172,
+  "stateful_running_samples": 0,
+  "stateful_start_events": [],
+  "stateful_states": {
+   "exited": 172
+  },
+  "stateless_running_samples": 172,
+  "stateless_start_events": [],
+  "stateless_states": {
+   "running": 172
+  }
+ },
+ {
+  "check": "after the cut ends the stateful container is started (a voter confirmed)",
+  "docker_started_at_max": 1797418940.731133,
+  "lift_begin": 1797418934.0626278,
+  "lift_end": 1797418934.2472148,
+  "ok": true,
+  "phase": "p2",
+  "seconds_from_lift_begin_to_start_event": 6.684,
+  "seconds_from_lift_end_to_StartedAt": 6.484,
+  "seconds_from_lift_end_to_start_event": 6.499,
+  "start_event_at": 1797418940.746
+ },
+ {
+  "check": "right before the fault: docker ps on M lists the stateful and the stateless container running, both pods ready on M",
+  "docker_ps": [
+   "d1740920e7e3fddde483d047c0b8ed218d57f0bfb45bae7d0a7fc9b2ad733070 running Up 9 seconds nca-stateless-main-0-g1",
+   "e72be84be5b2bdb591a7d015e6a3fcb2ccf4f365f6b2e1ffe1d79c4767b5338c running Up 12 seconds nca-stateful-main-0-g1"
+  ],
+  "ok": true,
+  "phase": "p3",
+  "pods": {
+   "stateful": [
+    [
+     "stateful:0:58",
+     "0000000000000004",
+     true
+    ]
+   ],
+   "stateless": [
+    [
+     "stateless:0:101",
+     "0000000000000004",
+     true
+    ]
+   ]
+  }
+ },
+ {
+  "check": "no packet from M reached a voter between the cut and the end of the hold",
+  "ok": true,
+  "phase": "p3",
+  "sent_to_voters": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0
+  }
+ },
+ {
+  "check": "the cut holds: curl from M to each of 3 voters times out (rc 28) at +20 s and at the end",
+  "curl": {
+   "proof_20s": {
+    "m1": 28,
+    "m2": 28,
+    "m3": 28
+   },
+   "proof_end": {
+    "m1": 28,
+    "m2": 28,
+    "m3": 28
+   }
+  },
+  "drop": {
+   "proof_20s": {
+    "INPUT 172.31.252.11": 33,
+    "INPUT 172.31.252.12": 26,
+    "INPUT 172.31.252.13": 34,
+    "OUTPUT 172.31.252.11": 80,
+    "OUTPUT 172.31.252.12": 68,
+    "OUTPUT 172.31.252.13": 63
+   },
+   "proof_end": {
+    "INPUT 172.31.252.11": 144,
+    "INPUT 172.31.252.12": 136,
+    "INPUT 172.31.252.13": 146,
+    "OUTPUT 172.31.252.11": 324,
+    "OUTPUT 172.31.252.12": 304,
+    "OUTPUT 172.31.252.13": 306
+   }
+  },
+  "ok": true,
+  "phase": "p3",
+  "view_age_ms": {
+   "proof_20s": 31300,
+   "proof_end": 184219
+  },
+  "view_cursor": {
+   "proof_20s": 112,
+   "proof_end": 112
+  }
+ },
+ {
+  "check": "the cut was held for 3 reschedule delays (180 s) after the daemon restart",
+  "held_s": 186.27,
+  "ok": true,
+  "phase": "p3"
+ },
+ {
+  "at_end_of_hold": [
+   "e72be84be5b2bdb591a7d015e6a3fcb2ccf4f365f6b2e1ffe1d79c4767b5338c",
+   "2026-12-16T11:02:20.731133329Z",
+   "running"
+  ],
+  "before": [
+   "e72be84be5b2bdb591a7d015e6a3fcb2ccf4f365f6b2e1ffe1d79c4767b5338c",
+   "2026-12-16T11:02:20.731133329Z",
+   "running"
+  ],
+  "check": "run 1c (daemon restart during the cut, container running): adopted, same id and StartedAt, running in every sample, no die/kill/stop/destroy/start event",
+  "events": [],
+  "ids": [
+   "e72be84be5b2bdb591a7d015e6a3fcb2ccf4f365f6b2e1ffe1d79c4767b5338c"
+  ],
+  "ok": true,
+  "phase": "p3",
+  "samples": 164,
+  "started_at_values": [
+   1797418940.731133
+  ],
+  "states": [
+   "running"
+  ]
+ },
+ {
+  "check": "right before the fault: docker ps on M lists the stateful and the stateless container running, both pods ready on M",
+  "docker_ps": [
+   "d1740920e7e3fddde483d047c0b8ed218d57f0bfb45bae7d0a7fc9b2ad733070 running Up 4 minutes nca-stateless-main-0-g1",
+   "e72be84be5b2bdb591a7d015e6a3fcb2ccf4f365f6b2e1ffe1d79c4767b5338c running Up 4 minutes nca-stateful-main-0-g1"
+  ],
+  "ok": true,
+  "phase": "p4",
+  "pods": {
+   "stateful": [
+    [
+     "stateful:0:58",
+     "0000000000000004",
+     true
+    ]
+   ],
+   "stateless": [
+    [
+     "stateless:0:101",
+     "0000000000000004",
+     true
+    ]
+   ]
+  }
+ },
+ {
+  "check": "the stateful container is exited and two of three voter daemons are stopped",
+  "ok": true,
+  "phase": "p4",
+  "ps": [
+   "d1740920e7e3fddde483d047c0b8ed218d57f0bfb45bae7d0a7fc9b2ad733070 running Up 4 minutes nca-stateless-main-0-g1",
+   "e72be84be5b2bdb591a7d015e6a3fcb2ccf4f365f6b2e1ffe1d79c4767b5338c exited Exited (137) 4 seconds ago nca-stateful-main-0-g1"
+  ],
+  "stopped_voters": [
+   "m2",
+   "m3"
+  ]
+ },
+ {
+  "check": "M reaches the one voter that runs: packets from M counted by the rule on m1",
+  "ok": true,
+  "phase": "p4",
+  "sent": {
+   "m1": 662,
+   "m2": 220,
+   "m3": 211
+  }
+ },
+ {
+  "check": "the voter without a quorum cannot commit: a write on m1 fails at +20 s and at the end",
+  "ok": true,
+  "phase": "p4",
+  "status": {
+   "proof_20s": {
+    "leader_id": "0000000000000001",
+    "quorum_available": true,
+    "voter_ids": [
+     "0000000000000001",
+     "0000000000000002",
+     "0000000000000003"
+    ]
+   },
+   "proof_end": {
+    "leader_id": "0000000000000001",
+    "quorum_available": true,
+    "voter_ids": [
+     "0000000000000001",
+     "0000000000000002",
+     "0000000000000003"
+    ]
+   }
+  },
+  "writes": {
+   "proof_20s": [
+    1,
+    "{\"error\":{\"code\":\"unavailable\",\"message\":\"not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} (request req_8cb59956595f4ebbba70893cf58acdb0)\",\"path\":null}}"
+   ],
+   "proof_end": [
+    1,
+    "{\"error\":{\"code\":\"unavailable\",\"message\":\"not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} (request req_7d2cb82aa9ff4cbcb453ed4ddac0d5fe)\",\"path\":null}}"
+   ]
+  }
+ },
+ {
+  "check": "run 1d (one voter reachable, two voter daemons stopped): the stateful container is never started between 1797419196.2 and 1797419320.4 (samples of docker ps -a, docker start events)",
+  "first_stateful_sample": {
+   "state": "exited",
+   "t": 1797419196.579614
+  },
+  "max_gap_s": 1.43,
+  "ok": true,
+  "phase": "p4",
+  "samples": 112,
+  "stateful_running_samples": 0,
+  "stateful_start_events": [],
+  "stateful_states": {
+   "exited": 112
+  },
+  "stateless_running_samples": 112,
+  "stateless_start_events": [],
+  "stateless_states": {
+   "running": 112
+  }
+ },
+ {
+  "api_quorum_at": 1797419321.8537254,
+  "check": "once the quorum is back the stateful container starts",
+  "ok": true,
+  "phase": "p4",
+  "seconds_from_api_quorum": 1.36,
+  "seconds_from_voters_start_cmd": 2.82,
+  "start_event_at": 1797419323.211,
+  "voters_start_cmd_at": 1797419320.3922296
+ },
+ {
+  "check": "right before the fault: docker ps on M lists the stateful and the stateless container running, both pods ready on M",
+  "docker_ps": [
+   "d1740920e7e3fddde483d047c0b8ed218d57f0bfb45bae7d0a7fc9b2ad733070 running Up 6 minutes nca-stateless-main-0-g1",
+   "e72be84be5b2bdb591a7d015e6a3fcb2ccf4f365f6b2e1ffe1d79c4767b5338c running Up 8 seconds nca-stateful-main-0-g1"
+  ],
+  "ok": true,
+  "phase": "p5",
+  "pods": {
+   "stateful": [
+    [
+     "stateful:0:58",
+     "0000000000000004",
+     true
+    ]
+   ],
+   "stateless": [
+    [
+     "stateless:0:101",
+     "0000000000000004",
+     true
+    ]
+   ]
+  }
+ },
+ {
+  "check": "machines.remove(M, force=True) while M is down is accepted",
+  "error": null,
+  "ok": true,
+  "phase": "p5",
+  "states_after": {
+   "0000000000000001": "active",
+   "0000000000000002": "active",
+   "0000000000000003": "active",
+   "0000000000000005": "active"
+  }
+ },
+ {
+  "check": "run 2 (force-removed machine booted): the stateful container is never started between 1797419343.8 and 1797419529.0 (samples of docker ps -a, docker start events)",
+  "first_stateful_sample": {
+   "state": "exited",
+   "t": 1797419346.853047
+  },
+  "max_gap_s": 2.35,
+  "ok": true,
+  "phase": "p5",
+  "samples": 172,
+  "stateful_running_samples": 0,
+  "stateful_start_events": [],
+  "stateful_states": {
+   "exited": 1
+  },
+  "stateless_running_samples": 0,
+  "stateless_start_events": [],
+  "stateless_states": {
+   "exited": 1
+  }
+ },
+ {
+  "check": "watched for 3 reschedule delays (180 s) after the boot",
+  "ok": true,
+  "phase": "p5",
+  "watched_s": 185.2
+ }
+]

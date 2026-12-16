@@ -1,0 +1,7 @@
+# counters of the rule right after the tests above, before any deploy (pkts bytes target)
+## m1
+       2      120 REJECT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            reject-with icmp-net-unreachable
+## m2
+       2      120 REJECT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            reject-with icmp-net-unreachable
+## m3
+       0        0 REJECT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            reject-with icmp-net-unreachable

@@ -1,0 +1,195 @@
+START {"admin_token_id": "971e35724c21", "leader": "m1", "load": ["15.16", "14.43", "10.24"], "non_leader": "m2", "third": "m4", "time": 1797419417.080496, "voters": ["0000000000000001", "0000000000000002", "0000000000000004"]}
+SETUP_JOB {"err": "", "out": "job deployed ['sec042job']", "rc": 0}
+CALL {"detail": "201", "n": 1, "name": "create read key via m1 (L): create", "ok": true, "seconds": 1.025, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "200", "n": 2, "name": "create read key via m1 (L): confirm", "ok": true, "seconds": 0.02, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "201", "n": 3, "name": "create infrastructure key via m1 (L): create", "ok": true, "seconds": 0.024, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "200", "n": 4, "name": "create infrastructure key via m1 (L): confirm", "ok": true, "seconds": 0.263, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "201", "n": 5, "name": "create deploy key via m1 (L): create", "ok": true, "seconds": 0.021, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "200", "n": 6, "name": "create deploy key via m1 (L): confirm", "ok": true, "seconds": 0.036, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "201", "n": 7, "name": "create admin key via m1 (L): create", "ok": true, "seconds": 0.035, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "200", "n": 8, "name": "create admin key via m1 (L): confirm", "ok": true, "seconds": 0.034, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "201", "n": 9, "name": "create join-as-worker token unused via m1 (L): create", "ok": true, "seconds": 0.641, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "200", "n": 10, "name": "create join-as-worker token unused via m1 (L): confirm", "ok": true, "seconds": 0.021, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "201", "n": 11, "name": "create join-as-controller token via m1 (L): create", "ok": true, "seconds": 0.021, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "200", "n": 12, "name": "create join-as-controller token via m1 (L): confirm", "ok": true, "seconds": 0.904, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "201", "n": 13, "name": "create join-as-worker token for a join via m1 (L): create", "ok": true, "seconds": 0.333, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "200", "n": 14, "name": "create join-as-worker token for a join via m1 (L): confirm", "ok": true, "seconds": 0.359, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "201", "n": 15, "name": "create read key via m2 (N): create", "ok": true, "seconds": 0.047, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "200", "n": 16, "name": "create read key via m2 (N): confirm", "ok": true, "seconds": 0.13, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "201", "n": 17, "name": "create infrastructure key via m2 (N): create", "ok": true, "seconds": 0.287, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "200", "n": 18, "name": "create infrastructure key via m2 (N): confirm", "ok": true, "seconds": 0.022, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "201", "n": 19, "name": "create deploy key via m2 (N): create", "ok": true, "seconds": 0.035, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "200", "n": 20, "name": "create deploy key via m2 (N): confirm", "ok": true, "seconds": 0.022, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "201", "n": 21, "name": "create admin key via m2 (N): create", "ok": true, "seconds": 0.021, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "200", "n": 22, "name": "create admin key via m2 (N): confirm", "ok": true, "seconds": 1.339, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "201", "n": 23, "name": "create join-as-worker token unused via m2 (N): create", "ok": true, "seconds": 0.104, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "200", "n": 24, "name": "create join-as-worker token unused via m2 (N): confirm", "ok": true, "seconds": 0.023, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "201", "n": 25, "name": "create join-as-controller token via m2 (N): create", "ok": true, "seconds": 0.019, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "200", "n": 26, "name": "create join-as-controller token via m2 (N): confirm", "ok": true, "seconds": 0.747, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "201", "n": 27, "name": "create join-as-worker token for a join via m2 (N): create", "ok": true, "seconds": 0.063, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "200", "n": 28, "name": "create join-as-worker token for a join via m2 (N): confirm", "ok": true, "seconds": 0.039, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "rc 0", "n": 29, "name": "create read key on the socket of m1 (L)", "ok": true, "seconds": 0.283, "sent_to": "m1", "via": "local"}
+CALL {"detail": "rc 0", "n": 30, "name": "create join-as-worker token (invite) on the socket of m1 (L)", "ok": true, "seconds": 0.316, "sent_to": "m1", "via": "local"}
+CALL {"detail": "rc 0", "n": 31, "name": "create read key on the socket of m2 (N)", "ok": true, "seconds": 0.376, "sent_to": "m2", "via": "local"}
+CALL {"detail": "rc 0", "n": 32, "name": "create join-as-worker token (invite) on the socket of m2 (N)", "ok": true, "seconds": 1.78, "sent_to": "m2", "via": "local"}
+CALL {"detail": "201", "n": 33, "name": "create read key on the socket of m2 (curl)", "ok": true, "seconds": 0.265, "sent_to": "m2", "via": "local (curl)"}
+CALL {"detail": "200", "n": 34, "name": "confirm it on the socket of m2 (curl)", "ok": true, "seconds": 0.361, "sent_to": "m2", "via": "local (curl)"}
+CALL {"detail": "200 version 1", "n": 35, "name": "secret set via m1 (L, remote)", "ok": true, "seconds": 0.07, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "200 version 2", "n": 36, "name": "secret set again with a new value via m1 (L, remote)", "ok": true, "seconds": 0.891, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "200", "n": 37, "name": "secret removed via m1 (L, remote)", "ok": true, "seconds": 0.134, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "200 version 1", "n": 38, "name": "secret set via m2 (N, remote)", "ok": true, "seconds": 0.098, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "200 version 2", "n": 39, "name": "secret set again with a new value via m2 (N, remote)", "ok": true, "seconds": 0.036, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "200", "n": 40, "name": "secret removed via m2 (N, remote)", "ok": true, "seconds": 0.038, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "rc 0", "n": 41, "name": "secret set on the socket of m1 (L)", "ok": true, "seconds": 1.844, "sent_to": "m1", "via": "local"}
+CALL {"detail": "rc 0", "n": 42, "name": "secret set again with a new value on the socket of m1 (L)", "ok": true, "seconds": 0.273, "sent_to": "m1", "via": "local"}
+CALL {"detail": "rc 0", "n": 43, "name": "secret removed on the socket of m1 (L)", "ok": true, "seconds": 0.217, "sent_to": "m1", "via": "local"}
+CALL {"detail": "rc 0", "n": 44, "name": "secret set on the socket of m2 (N)", "ok": true, "seconds": 0.442, "sent_to": "m2", "via": "local"}
+CALL {"detail": "rc 0", "n": 45, "name": "secret set again with a new value on the socket of m2 (N)", "ok": true, "seconds": 0.108, "sent_to": "m2", "via": "local"}
+CALL {"detail": "rc 0", "n": 46, "name": "secret removed on the socket of m2 (N)", "ok": true, "seconds": 0.112, "sent_to": "m2", "via": "local"}
+CALL {"detail": "200", "n": 47, "name": "secret set on the socket of m2 (curl)", "ok": true, "seconds": 0.178, "sent_to": "m2", "via": "local (curl)"}
+CALL {"detail": "200", "n": 48, "name": "secret removed on the socket of m2 (curl)", "ok": true, "seconds": 1.173, "sent_to": "m2", "via": "local (curl)"}
+CALL {"detail": "403 {'error': {'code': 'forbidden', 'message': 'scope read cannot call PUT /v3/secrets/{name}', 'req", "n": 49, "name": "refused: secret write with a read key via m1 (L)", "ok": true, "seconds": 0.006, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "403 {'error': {'code': 'forbidden', 'message': 'scope infrastructure cannot call POST /v3/tokens', '", "n": 50, "name": "refused: token creation with an infrastructure key via m1 (L)", "ok": true, "seconds": 0.004, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "403 {'error': {'code': 'forbidden', 'message': 'scope read cannot call PUT /v3/secrets/{name}', 'req", "n": 51, "name": "refused: secret write with a read key via m2 (N)", "ok": true, "seconds": 0.004, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "403 {'error': {'code': 'forbidden', 'message': 'scope infrastructure cannot call POST /v3/tokens', '", "n": 52, "name": "refused: token creation with an infrastructure key via m2 (N)", "ok": true, "seconds": 0.004, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "200 938048 bytes", "n": 53, "name": "backup taken via m1 (L, remote)", "ok": true, "seconds": 0.113, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "rc 0", "n": 54, "name": "backup taken on the socket of m1 (L)", "ok": true, "seconds": 0.182, "sent_to": "m1", "via": "local"}
+CALL {"detail": "200 938048 bytes", "n": 55, "name": "backup taken via m2 (N, remote)", "ok": true, "seconds": 0.209, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "rc 0", "n": 56, "name": "backup taken on the socket of m2 (N)", "ok": true, "seconds": 0.145, "sent_to": "m2", "via": "local"}
+CALL {"detail": "200 {'removed': True}", "n": 57, "name": "machine removed via m2 (remote, infrastructure key)", "ok": true, "seconds": 0.623, "sent_to": "m2", "via": "remote"}
+WAIT_LEFT {"left": true}
+CALL {"detail": "rc 0", "n": 58, "name": "machine joined through m2 (join token created via m1, remote)", "ok": true, "seconds": 1.93, "sent_to": "m2", "via": "local (join token)"}
+CALL {"detail": "rc 0 {'removed': True}", "n": 59, "name": "machine removed on the socket of m1", "ok": true, "seconds": 0.119, "sent_to": "m1", "via": "local"}
+WAIT_LEFT {"left": true}
+CALL {"detail": "rc 0", "n": 60, "name": "machine joined through m1 (join token created on the socket of m2)", "ok": true, "seconds": 6.931, "sent_to": "m1", "via": "local (join token)"}
+CALL {"detail": "200 {'removed': True}", "n": 61, "name": "machine removed via m1 (remote, infrastructure key)", "ok": true, "seconds": 1.508, "sent_to": "m1", "via": "remote"}
+WAIT_LEFT {"left": true}
+CALL {"detail": "rc 0", "n": 62, "name": "machine joined through m4 (join token created on the socket of m1)", "ok": true, "seconds": 2.644, "sent_to": "m4", "via": "local (join token)"}
+CALL {"detail": "rc 0 {'removed': True}", "n": 63, "name": "machine removed on the socket of m2", "ok": true, "seconds": 0.141, "sent_to": "m2", "via": "local"}
+WAIT_LEFT {"left": true}
+CALL {"detail": "rc 0", "n": 64, "name": "machine joined through m1 (join token created via m2, remote)", "ok": true, "seconds": 1.237, "sent_to": "m1", "via": "local (join token)"}
+CALL {"detail": "rc 0 {'cluster_id': '776ac86b-d737-42bf-8088-0356ec63ca18', 'machine_id': '0000000000000008', 'state", "n": 65, "name": "machine left (machine leave on the socket of m3, a worker)", "ok": true, "seconds": 4.16, "sent_to": "m3", "via": "local"}
+CALL {"detail": "200", "n": 66, "name": "revoke read key created via L, through m2 (remote)", "ok": true, "seconds": 0.039, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "200", "n": 67, "name": "revoke infrastructure key created via L, through m2 (remote)", "ok": true, "seconds": 0.038, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "200", "n": 68, "name": "revoke deploy key created via L, through m2 (remote)", "ok": true, "seconds": 0.49, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "200", "n": 69, "name": "revoke admin key created via L, through m2 (remote)", "ok": true, "seconds": 0.021, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "200", "n": 70, "name": "revoke join-as-worker token unused created via L, through m2 (remote)", "ok": true, "seconds": 0.017, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "200", "n": 71, "name": "revoke join-as-controller token created via L, through m2 (remote)", "ok": true, "seconds": 0.22, "sent_to": "m2", "via": "remote"}
+CALL {"detail": "200", "n": 72, "name": "revoke read key created via N, through m1 (remote)", "ok": true, "seconds": 0.037, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "200", "n": 73, "name": "revoke infrastructure key created via N, through m1 (remote)", "ok": true, "seconds": 0.019, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "200", "n": 74, "name": "revoke deploy key created via N, through m1 (remote)", "ok": true, "seconds": 0.339, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "200", "n": 75, "name": "revoke admin key created via N, through m1 (remote)", "ok": true, "seconds": 0.019, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "200", "n": 76, "name": "revoke join-as-worker token unused created via N, through m1 (remote)", "ok": true, "seconds": 0.024, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "200", "n": 77, "name": "revoke join-as-controller token created via N, through m1 (remote)", "ok": true, "seconds": 0.016, "sent_to": "m1", "via": "remote"}
+CALL {"detail": "rc 0", "n": 78, "name": "revoke read key on the socket of m1 (L)", "ok": true, "seconds": 0.09, "sent_to": "m1", "via": "local"}
+CALL {"detail": "rc 0", "n": 79, "name": "revoke read key on the socket of m2 (N)", "ok": true, "seconds": 0.075, "sent_to": "m2", "via": "local"}
+CALL {"detail": "200", "n": 80, "name": "revoke read key on the socket of m2 (curl)", "ok": true, "seconds": 0.072, "sent_to": "m2", "via": "local (curl)"}
+JOURNAL {"bytes": 2388880, "lines": 3386, "machine": "m1"}
+JOURNAL {"bytes": 2283772, "lines": 3271, "machine": "m2"}
+JOURNAL {"bytes": 2363951, "lines": 3333, "machine": "m3"}
+JOURNAL {"bytes": 2161530, "lines": 3136, "machine": "m4"}
+LOCAL_EVENTS {"machine": "m1", "n": 4, "rc": 0}
+LOCAL_EVENTS {"machine": "m2", "n": 4, "rc": 0}
+LOCAL_EVENTS {"machine": "m3", "n": 22, "rc": 0}
+LOCAL_EVENTS {"machine": "m4", "n": 4, "rc": 0}
+EVENTS {"n": 21, "types": ["machine.joined", "machine.left", "machine.ready"]}
+LEADER {"at_end": "m1", "at_start": "m1"}
+
+| # | call | via | sent to | expected line | found on | delay s | problems |
+| 1 | create read key via m1 (L): create | remote | m1 | token.created token/db476038804a token/971e35724c21 ok | m1 | -0.0 | ok |
+| 2 | create read key via m1 (L): confirm | remote | m1 | token.confirmed token/db476038804a token/971e35724c21 ok | m1 | -0.0 | ok |
+| 3 | create infrastructure key via m1 (L): create | remote | m1 | token.created token/843065665eff token/971e35724c21 ok | m1 | -0.001 | ok |
+| 4 | create infrastructure key via m1 (L): confirm | remote | m1 | token.confirmed token/843065665eff token/971e35724c21 ok | m1 | -0.0 | ok |
+| 5 | create deploy key via m1 (L): create | remote | m1 | token.created token/9b9d157cf4a4 token/971e35724c21 ok | m1 | -0.0 | ok |
+| 6 | create deploy key via m1 (L): confirm | remote | m1 | token.confirmed token/9b9d157cf4a4 token/971e35724c21 ok | m1 | -0.0 | ok |
+| 7 | create admin key via m1 (L): create | remote | m1 | token.created token/0b33dafaba59 token/971e35724c21 ok | m1 | -0.0 | ok |
+| 8 | create admin key via m1 (L): confirm | remote | m1 | token.confirmed token/0b33dafaba59 token/971e35724c21 ok | m1 | -0.0 | ok |
+| 9 | create join-as-worker token unused via m1 (L): create | remote | m1 | token.created token/95ae96a5896a token/971e35724c21 ok | m1 | -0.001 | ok |
+| 10 | create join-as-worker token unused via m1 (L): confirm | remote | m1 | token.confirmed token/95ae96a5896a token/971e35724c21 ok | m1 | -0.001 | ok |
+| 11 | create join-as-controller token via m1 (L): create | remote | m1 | token.created token/5010b75b8600 token/971e35724c21 ok | m1 | -0.001 | ok |
+| 12 | create join-as-controller token via m1 (L): confirm | remote | m1 | token.confirmed token/5010b75b8600 token/971e35724c21 ok | m1 | -0.001 | ok |
+| 13 | create join-as-worker token for a join via m1 (L): create | remote | m1 | token.created token/d7d200abe208 token/971e35724c21 ok | m1 | -0.001 | ok |
+| 14 | create join-as-worker token for a join via m1 (L): confirm | remote | m1 | token.confirmed token/d7d200abe208 token/971e35724c21 ok | m1 | -0.001 | ok |
+| 15 | create read key via m2 (N): create | remote | m2 | token.created token/4c0012fc74c8 token/971e35724c21 ok | m2 | -0.001 | ok |
+| 16 | create read key via m2 (N): confirm | remote | m2 | token.confirmed token/4c0012fc74c8 token/971e35724c21 ok | m2 | -0.0 | ok |
+| 17 | create infrastructure key via m2 (N): create | remote | m2 | token.created token/60de308a5f66 token/971e35724c21 ok | m2 | -0.001 | ok |
+| 18 | create infrastructure key via m2 (N): confirm | remote | m2 | token.confirmed token/60de308a5f66 token/971e35724c21 ok | m2 | -0.001 | ok |
+| 19 | create deploy key via m2 (N): create | remote | m2 | token.created token/4412694601f5 token/971e35724c21 ok | m2 | -0.001 | ok |
+| 20 | create deploy key via m2 (N): confirm | remote | m2 | token.confirmed token/4412694601f5 token/971e35724c21 ok | m2 | -0.001 | ok |
+| 21 | create admin key via m2 (N): create | remote | m2 | token.created token/bf35b8a4968e token/971e35724c21 ok | m2 | -0.0 | ok |
+| 22 | create admin key via m2 (N): confirm | remote | m2 | token.confirmed token/bf35b8a4968e token/971e35724c21 ok | m2 | -0.0 | ok |
+| 23 | create join-as-worker token unused via m2 (N): create | remote | m2 | token.created token/0d531c666edd token/971e35724c21 ok | m2 | -0.0 | ok |
+| 24 | create join-as-worker token unused via m2 (N): confirm | remote | m2 | token.confirmed token/0d531c666edd token/971e35724c21 ok | m2 | -0.0 | ok |
+| 25 | create join-as-controller token via m2 (N): create | remote | m2 | token.created token/46540b17d80d token/971e35724c21 ok | m2 | 0.001 | ok |
+| 26 | create join-as-controller token via m2 (N): confirm | remote | m2 | token.confirmed token/46540b17d80d token/971e35724c21 ok | m2 | -0.001 | ok |
+| 27 | create join-as-worker token for a join via m2 (N): create | remote | m2 | token.created token/9a1defa61bee token/971e35724c21 ok | m2 | -0.0 | ok |
+| 28 | create join-as-worker token for a join via m2 (N): confirm | remote | m2 | token.confirmed token/9a1defa61bee token/971e35724c21 ok | m2 | -0.0 | ok |
+| 29 | create read key on the socket of m1 (L) | local | m1 | token.created token/1c8d1f7cf3c7 local ok | m1 | -0.077 | ok |
+| 29 | create read key on the socket of m1 (L) | local | m1 | token.confirmed token/1c8d1f7cf3c7 local ok | m1 | -0.011 | ok |
+| 30 | create join-as-worker token (invite) on the socket of m1 (L) | local | m1 | token.created token/2d5634f1229a local ok | m1 | -0.07 | ok |
+| 30 | create join-as-worker token (invite) on the socket of m1 (L) | local | m1 | token.confirmed token/2d5634f1229a local ok | m1 | -0.012 | ok |
+| 31 | create read key on the socket of m2 (N) | local | m2 | token.created token/c7e42d19ee7a local ok | m2 | -0.112 | ok |
+| 31 | create read key on the socket of m2 (N) | local | m2 | token.confirmed token/c7e42d19ee7a local ok | m2 | -0.02 | ok |
+| 32 | create join-as-worker token (invite) on the socket of m2 (N) | local | m2 | token.created token/bbec613d01e2 local ok | m2 | -0.661 | ok |
+| 32 | create join-as-worker token (invite) on the socket of m2 (N) | local | m2 | token.confirmed token/bbec613d01e2 local ok | m2 | -0.023 | ok |
+| 33 | create read key on the socket of m2 (curl) | local (curl) | m2 | token.created token/a19ae77dc9a7 local ok | m2 | -0.025 | ok |
+| 34 | confirm it on the socket of m2 (curl) | local (curl) | m2 | token.confirmed token/a19ae77dc9a7 local ok | m2 | -0.01 | ok |
+| 35 | secret set via m1 (L, remote) | remote | m1 | secret.set secret/s042-remote-l token/971e35724c21 ok | m1 | -0.003 | ok |
+| 36 | secret set again with a new value via m1 (L, remote) | remote | m1 | secret.set secret/s042-remote-l token/971e35724c21 ok | m1 | -0.0 | ok |
+| 37 | secret removed via m1 (L, remote) | remote | m1 | secret.removed secret/s042-remote-l token/971e35724c21 ok | m1 | 0.001 | ok |
+| 38 | secret set via m2 (N, remote) | remote | m2 | secret.set secret/s042-remote-n token/971e35724c21 ok | m2 | 0.003 | ok |
+| 39 | secret set again with a new value via m2 (N, remote) | remote | m2 | secret.set secret/s042-remote-n token/971e35724c21 ok | m2 | -0.0 | ok |
+| 40 | secret removed via m2 (N, remote) | remote | m2 | secret.removed secret/s042-remote-n token/971e35724c21 ok | m2 | -0.001 | ok |
+| 41 | secret set on the socket of m1 (L) | local | m1 | secret.set secret/s042-local-l local ok | m1 | -0.024 | ok |
+| 42 | secret set again with a new value on the socket of m1 (L) | local | m1 | secret.set secret/s042-local-l local ok | m1 | -0.039 | ok |
+| 43 | secret removed on the socket of m1 (L) | local | m1 | secret.removed secret/s042-local-l local ok | m1 | -0.014 | ok |
+| 44 | secret set on the socket of m2 (N) | local | m2 | secret.set secret/s042-local-n local ok | m2 | -0.007 | ok |
+| 45 | secret set again with a new value on the socket of m2 (N) | local | m2 | secret.set secret/s042-local-n local ok | m2 | -0.008 | ok |
+| 46 | secret removed on the socket of m2 (N) | local | m2 | secret.removed secret/s042-local-n local ok | m2 | -0.011 | ok |
+| 47 | secret set on the socket of m2 (curl) | local (curl) | m2 | secret.set secret/s042-sock local ok | m2 | -0.01 | ok |
+| 48 | secret removed on the socket of m2 (curl) | local (curl) | m2 | secret.removed secret/s042-sock local ok | m2 | -0.011 | ok |
+| 49 | refused: secret write with a read key via m1 (L) | remote | m1 | request.refused PUT /v3/secrets/{name} token/db476038804a refused | m1 | -0.0 | ok |
+| 50 | refused: token creation with an infrastructure key via m1 (L) | remote | m1 | request.refused POST /v3/tokens token/843065665eff refused | m1 | -0.0 | ok |
+| 51 | refused: secret write with a read key via m2 (N) | remote | m2 | request.refused PUT /v3/secrets/{name} token/4c0012fc74c8 refused | m2 | -0.0 | ok |
+| 52 | refused: token creation with an infrastructure key via m2 (N) | remote | m2 | request.refused POST /v3/tokens token/60de308a5f66 refused | m2 | -0.0 | ok |
+| 53 | backup taken via m1 (L, remote) | remote | m1 | backup.taken cluster/776ac86b-d737-42bf-8088-0356ec63ca18 token/971e35724c21 ok | m1 | -0.016 | ok |
+| 54 | backup taken on the socket of m1 (L) | local | m1 | backup.taken cluster/776ac86b-d737-42bf-8088-0356ec63ca18 local ok | m1 | -0.009 | ok |
+| 55 | backup taken via m2 (N, remote) | remote | m2 | backup.taken cluster/776ac86b-d737-42bf-8088-0356ec63ca18 token/971e35724c21 ok | m2 | -0.004 | ok |
+| 56 | backup taken on the socket of m2 (N) | local | m2 | backup.taken cluster/776ac86b-d737-42bf-8088-0356ec63ca18 local ok | m2 | -0.011 | ok |
+| 57 | machine removed via m2 (remote, infrastructure key) | remote | m2 | machine.removed machine/0000000000000003 token/60de308a5f66 ok | m2 | -0.001 | ok |
+| 58 | machine joined through m2 (join token created via m1, remote) | local (join token) | m2 | machine.joined machine/0000000000000005 token/d7d200abe208 ok | m2 | -1.331 | ok |
+| 59 | machine removed on the socket of m1 | local | m1 | machine.removed machine/0000000000000005 local ok | m1 | -0.006 | ok |
+| 60 | machine joined through m1 (join token created on the socket of m2) | local (join token) | m1 | machine.joined machine/0000000000000006 token/bbec613d01e2 ok | m1 | -5.664 | ok |
+| 61 | machine removed via m1 (remote, infrastructure key) | remote | m1 | machine.removed machine/0000000000000006 token/843065665eff ok | m1 | -0.0 | ok |
+| 62 | machine joined through m4 (join token created on the socket of m1) | local (join token) | m4 | machine.joined machine/0000000000000007 token/2d5634f1229a ok | m4 | -1.97 | ok |
+| 63 | machine removed on the socket of m2 | local | m2 | machine.removed machine/0000000000000007 local ok | m2 | -0.006 | ok |
+| 64 | machine joined through m1 (join token created via m2, remote) | local (join token) | m1 | machine.joined machine/0000000000000008 token/9a1defa61bee ok | m1 | -0.777 | ok |
+| 65 | machine left (machine leave on the socket of m3, a worker) | local | m3 | machine.left machine/0000000000000008 local ok | m1 | -4.014 | ok |
+| 66 | revoke read key created via L, through m2 (remote) | remote | m2 | token.revoked token/db476038804a token/971e35724c21 ok | m2 | -0.0 | ok |
+| 67 | revoke infrastructure key created via L, through m2 (remote) | remote | m2 | token.revoked token/843065665eff token/971e35724c21 ok | m2 | -0.001 | ok |
+| 68 | revoke deploy key created via L, through m2 (remote) | remote | m2 | token.revoked token/9b9d157cf4a4 token/971e35724c21 ok | m2 | -0.0 | ok |
+| 69 | revoke admin key created via L, through m2 (remote) | remote | m2 | token.revoked token/0b33dafaba59 token/971e35724c21 ok | m2 | -0.0 | ok |
+| 70 | revoke join-as-worker token unused created via L, through m2 (remote) | remote | m2 | token.revoked token/95ae96a5896a token/971e35724c21 ok | m2 | -0.0 | ok |
+| 71 | revoke join-as-controller token created via L, through m2 (remote) | remote | m2 | token.revoked token/5010b75b8600 token/971e35724c21 ok | m2 | -0.001 | ok |
+| 72 | revoke read key created via N, through m1 (remote) | remote | m1 | token.revoked token/4c0012fc74c8 token/971e35724c21 ok | m1 | -0.0 | ok |
+| 73 | revoke infrastructure key created via N, through m1 (remote) | remote | m1 | token.revoked token/60de308a5f66 token/971e35724c21 ok | m1 | -0.001 | ok |
+| 74 | revoke deploy key created via N, through m1 (remote) | remote | m1 | token.revoked token/4412694601f5 token/971e35724c21 ok | m1 | -0.0 | ok |
+| 75 | revoke admin key created via N, through m1 (remote) | remote | m1 | token.revoked token/bf35b8a4968e token/971e35724c21 ok | m1 | -0.001 | ok |
+| 76 | revoke join-as-worker token unused created via N, through m1 (remote) | remote | m1 | token.revoked token/0d531c666edd token/971e35724c21 ok | m1 | -0.001 | ok |
+| 77 | revoke join-as-controller token created via N, through m1 (remote) | remote | m1 | token.revoked token/46540b17d80d token/971e35724c21 ok | m1 | -0.0 | ok |
+| 78 | revoke read key on the socket of m1 (L) | local | m1 | token.revoked token/1c8d1f7cf3c7 local ok | m1 | -0.006 | ok |
+| 79 | revoke read key on the socket of m2 (N) | local | m2 | token.revoked token/c7e42d19ee7a local ok | m2 | -0.007 | ok |
+| 80 | revoke read key on the socket of m2 (curl) | local (curl) | m2 | token.revoked token/a19ae77dc9a7 local ok | m2 | -0.008 | ok |
+SUMMARY {"audit_lines_in_run": 84, "calls": 80, "expectations_by_action": {"backup.taken": 4, "machine.joined": 4, "machine.left": 1, "machine.removed": 4, "request.refused": 4, "secret.removed": 5, "secret.set": 9, "token.confirmed": 19, "token.created": 19, "token.revoked": 15}, "expected_lines": 84, "failed_by_action": {}, "failed_expectations": 0, "lines_before_run": 10, "unclaimed_lines": 0, "unparsed_audit_lines": 0}
+ASSETS {"audit_lines": 84, "dir": "/home/dev/nca123/t12/docs/testing/1.2.2-backlog/evidence/assets/SEC-042/rerun", "redactions": 0}
+SCAN {"bytes": 2388880, "corpus": "journal m1 (all units, whole journal)", "hits": 0, "private_key_headers": 0}
+SCAN {"bytes": 2283772, "corpus": "journal m2 (all units, whole journal)", "hits": 0, "private_key_headers": 0}
+SCAN {"bytes": 2363951, "corpus": "journal m3 (all units, whole journal)", "hits": 0, "private_key_headers": 0}
+SCAN {"bytes": 2161530, "corpus": "journal m4 (all units, whole journal)", "hits": 0, "private_key_headers": 0}
+SCAN {"bytes": 6102, "corpus": "cluster events", "hits": 0, "private_key_headers": 0}
+SCAN {"bytes": 6156, "corpus": "daemon events", "hits": 0, "private_key_headers": 0}
+SCAN {"bytes": 16182, "corpus": "audit lines of the run", "hits": 0, "private_key_headers": 0}
+PLANTED {"forms": 54, "found_in_all": true, "maximum": 2, "minimum": 1}
+SCAN_TOTAL {"by_category": {"api key": 24, "join token": 24, "secret value": 11}, "hits": 0, "note": "no private key was supplied; the generic PEM header search is the private key sentinel", "private_keys_supplied": 0, "sentinel_values": 59}
+RESULT {"all_expectations_met": true, "failed_actions": []}
+exit 0

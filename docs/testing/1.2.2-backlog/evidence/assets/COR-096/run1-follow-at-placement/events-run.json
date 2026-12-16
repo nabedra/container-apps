@@ -1,0 +1,74 @@
+[
+ {
+  "t_ns": 1797367478736189280,
+  "machine": "m1",
+  "action": "create",
+  "container": "15c01894bbfb",
+  "attempt": 1,
+  "exitCode": null,
+  "alloc": "_crons/lg.r-b79a54ea83bc8203/1"
+ },
+ {
+  "t_ns": 1797367479246197657,
+  "machine": "m1",
+  "action": "start",
+  "container": "15c01894bbfb",
+  "attempt": 1,
+  "exitCode": null,
+  "alloc": "_crons/lg.r-b79a54ea83bc8203/1"
+ },
+ {
+  "t_ns": 1797367498348217711,
+  "machine": "m1",
+  "action": "die",
+  "container": "15c01894bbfb",
+  "attempt": 1,
+  "exitCode": "1",
+  "alloc": "_crons/lg.r-b79a54ea83bc8203/1"
+ },
+ {
+  "t_ns": 1797367499447306721,
+  "machine": "m1",
+  "action": "destroy",
+  "container": "15c01894bbfb",
+  "attempt": 1,
+  "exitCode": null,
+  "alloc": "_crons/lg.r-b79a54ea83bc8203/1"
+ },
+ {
+  "t_ns": 1797367499551211191,
+  "machine": "m1",
+  "action": "create",
+  "container": "3667518a4824",
+  "attempt": 2,
+  "exitCode": null,
+  "alloc": "_crons/lg.r-b79a54ea83bc8203/2"
+ },
+ {
+  "t_ns": 1797367500151118384,
+  "machine": "m1",
+  "action": "start",
+  "container": "3667518a4824",
+  "attempt": 2,
+  "exitCode": null,
+  "alloc": "_crons/lg.r-b79a54ea83bc8203/2"
+ },
+ {
+  "t_ns": 1797367511087311059,
+  "machine": "m1",
+  "action": "die",
+  "container": "3667518a4824",
+  "attempt": 2,
+  "exitCode": "0",
+  "alloc": "_crons/lg.r-b79a54ea83bc8203/2"
+ },
+ {
+  "t_ns": 1797367515600345356,
+  "machine": "m1",
+  "action": "destroy",
+  "container": "3667518a4824",
+  "attempt": 2,
+  "exitCode": null,
+  "alloc": "_crons/lg.r-b79a54ea83bc8203/2"
+ }
+]
