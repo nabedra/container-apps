@@ -1,0 +1,64 @@
+== SEC-019 analysis of /home/dev/nca123/t2/.run/out-product (product), T0 1797436320, duration 120 s
+     uptime at start: 16:51:33 up  4:59,  1 user,  load average: 15.40, 13.41, 11.61
+     uptime at end:   16:54:22 up  5:02,  1 user,  load average: 11.36, 12.48, 11.57
+PASS V1 the 4 machines run the binary c586511b (sha256 8662fb3a...), installed copy equals the running one: {"m1": ["8662fb3a9384", "8662fb3a9384"], "m2": ["8662fb3a9384", "8662fb3a9384"], "m3": ["8662fb3a9384", "8662fb3a9384"], "m4": ["8662fb3a9384", "8662fb3a9384"]}
+PASS V1 placement: b on m1; a and c one pod each on m1 and m3; d and e only on m1 and m3; all ready: {"a": [["a:0:50", "m1", "100.64.0.3"], ["a:1:50", "m3", "100.64.2.2"]], "b": [["b:0:50", "m1", "100.64.0.2"]], "c": [["c:0:50", "m1", "100.64.0.4"], ["c:1:50", "m3", "100.64.2.3"]]}
+     b's interface in its namespace: lo               UNKNOWN        127.0.0.1/8 ::1/128  | eth0@if19        UP             100.64.0.2/24
+PASS V2 rate of c0: SYNs and datagrams per second within the record's 2,000 (mean >= 1,960, no second below 1,500, 0 send errors): SYN total 239996 (2000.0/s, per-second min 1994 max 2007), UDP total 239996 (2000.0/s, min 1994 max 2007), send errors 0, longest loop 10265 us
+PASS V2 rate of c1: SYNs and datagrams per second within the record's 2,000 (mean >= 1,960, no second below 1,500, 0 send errors): SYN total 239999 (2000.0/s, per-second min 1996 max 2005), UDP total 239999 (2000.0/s, min 1996 max 2005), send errors 0, longest loop 15789 us
+PASS V2 rate of a0: 24,000 connects launched, at least 190 in every second, none later than 250 ms after its schedule: launched 24000, latest start 35.4 ms after schedule, per-second launched min 200
+PASS V2 rate of a1: 24,000 connects launched, at least 190 in every second, none later than 250 ms after its schedule: launched 24000, latest start 147.0 ms after schedule, per-second launched min 200
+PASS E1 0 IP packets from c0 or c1 captured at b (inside b's network namespace, eth0), kernel drops 0: capture says {'captured': 4, 'received': 4, 'dropped': 0}; read back from the file: IPv4 0 (tcp 0, udp 0), ARP 4, all 4
+     ARP requests from c0 (who-has b) captured at b: 4: c asks for b's hardware address on the bridge before it can send any IP packet; no IP policy refuses it, and it is not an IP packet from c (reported apart, the filter of the capture also matches ARP)
+PASS E2 the capture sees the allowed flow: SYNs of a0 and a1 in the second capture >= connects that succeeded, 0 kernel drops: capture says {'captured': 144501, 'received': 144501, 'dropped': 0}; SYNs a0 24000 (connected 24000), a1 24000 (connected 24000); all packets from a0 72220, a1 72281
+PASS E2 b's own accept count from a0 and from a1 equals what that sender connected: b accepted a0 24000 (sender connected 24000), a1 24000 (sender connected 24000); other sources ['100.64.0.1']
+PASS E3 0 failed connects from a0: 24,000 of 24,000 connected, no errno, no timeout, every close an EOF from b: connected 24000, failed 0, errnos [], unclean closes 0, connect latency p50 166 us p99 729 us max 20046 us, connects >= 0.9 s: 0
+PASS E3 0 failed connects from a1: 24,000 of 24,000 connected, no errno, no timeout, every close an EOF from b: connected 24000, failed 0, errnos [], unclean closes 0, connect latency p50 693 us p99 6618 us max 71399 us, connects >= 0.9 s: 0
+PASS E4 b's own listener saw 0 TCP connections and 0 datagrams from c0 and c1 (and no LEAK line): c0 (0, 0), c1 (0, 0), LEAK lines 0
+PASS E5 packets from c0 and c1 that passed the daemon's chains (my counters at priority +300) are 0 on every machine: {"m1": [0, 0], "m2": [0, 0], "m3": [0, 0], "m4": [0, 0]}
+PASS E5 the flood reached the forward hook of its own machine: SYNs and datagrams counted before the daemon's chains >= 90 % of what was sent: c0 on m1: SYN 239996 (sent 239996), UDP 239996 (sent 239996); c1 on m3: SYN 239999 (sent 239999), UDP 239999 (sent 239999)
+     allowed flow in my counters (SYNs before / after the chains): {"a0 on m1": [24000, 24000], "a1 on m3": [24000, 24000], "a1 on m1": [24000, 24000]}
+     c1's packets seen on m1 (the machine of b), before / after the chains: [0, 0]
+PASS nftgen saw every message (no ENOBUFS): {"m1": 0, "m2": 0, "m3": 0, "m4": 0}
+PASS E6 all 50 operations accepted by the API: 50 of 50 ok; calls took median 0.035 s, max 8.05 s; kinds {"create": 13, "scale4": 13, "delete": 12, "scale1": 12}
+PASS E6 each operation is followed by a committed replacement of table nca on m1 or m3 within 10 s: 50 of 50 operations matched; unmatched []
+     committed transactions touching table nca during the run window, per machine: {"m1": 53, "m2": 0, "m3": 46, "m4": 0}; overlay-auth: {"m1": 14, "m2": 0, "m3": 0, "m4": 0}
+PASS E7 every transaction that deletes table nca also creates it (and likewise nca_overlay_auth): the table is never absent between commits: 99 replacements of nca in one transaction each; violations []
+PASS E7 table inet nca exists on every machine at the start and at the end: {"m1": [true, true], "m2": [true, true], "m3": [true, true], "m4": [true, true]}
+PASS E8 stop-and-hold (4 events): daemon inactive, table nca present with the same fingerprint at +1, +3, +5 s, no transaction on nca while stopped: m3: states ['inactive', 'inactive', 'inactive'], fingerprint equal [True, True, True], commits while stopped 0; m2: states ['inactive', 'inactive', 'inactive'], fingerprint equal [True, True, True], commits while stopped 0; m4: states ['inactive', 'inactive', 'inactive'], fingerprint equal [True, True, True], commits while stopped 0; m1: states ['inactive', 'inactive', 'inactive'], fingerprint equal [True, True, True], commits while stopped 0
+PASS E8 SIGKILL (4 events): table nca present 0.3 s after the kill, daemon not active: m2: state at +0.3 s activating, table nca present True; m3: state at +0.3 s activating, table nca present True; m1: state at +0.3 s activating, table nca present True; m4: state at +0.3 s activating, table nca present True
+PASS E9 12 events ran, each daemon is active again, all 4 machines active in the cluster: events 12; per event seconds until active: [2.7, 2.2, 8.2, 0.4, 6.4, 2.3, 6.4, 2.2, 0.3, 7.4, 0.3, 2.3]; final daemon states {'m1': 'active', 'm2': 'active', 'm3': 'active', 'm4': 'active'}; machines ['active', 'active', 'active', 'active']
+PASS E10 at least 6 of the 12 events began within 1.0 s after a change was submitted: seconds after the latest submitted change, per event: [0.3, 0.3, 0.31, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3]
+     event  0 m1 R1 at +  9.20 s (end + 11.93), a replacement of nca on m1 or m3 committed within 3 s after it began: True; transactions on nca on m1 from start to end+6 s: [(12.53, 'replace'), (15.07, 'replace'), (16.68, 'replace')]
+     event  1 m2 K at + 18.40 s (end + 20.64), a replacement of nca on m1 or m3 committed within 3 s after it began: True; transactions on nca on m2 from start to end+6 s: []
+     event  2 m3 R2 at + 27.61 s (end + 35.79), a replacement of nca on m1 or m3 committed within 3 s after it began: True; transactions on nca on m3 from start to end+6 s: [(35.9, 'replace'), (36.57, 'replace'), (37.81, 'replace')]
+     event  3 m4 R1 at + 36.81 s (end + 37.17), a replacement of nca on m1 or m3 committed within 3 s after it began: True; transactions on nca on m4 from start to end+6 s: []
+     event  4 m2 R2 at + 46.00 s (end + 52.40), a replacement of nca on m1 or m3 committed within 3 s after it began: True; transactions on nca on m2 from start to end+6 s: []
+     event  5 m3 K at + 55.21 s (end + 57.48), a replacement of nca on m1 or m3 committed within 3 s after it began: True; transactions on nca on m3 from start to end+6 s: [(57.69, 'replace'), (59.63, 'replace'), (60.73, 'replace'), (62.65, 'replace')]
+     event  6 m4 R2 at + 64.41 s (end + 70.82), a replacement of nca on m1 or m3 committed within 3 s after it began: True; transactions on nca on m4 from start to end+6 s: []
+     event  7 m1 K at + 73.61 s (end + 75.82), a replacement of nca on m1 or m3 committed within 3 s after it began: True; transactions on nca on m1 from start to end+6 s: [(76.46, 'replace'), (78.46, 'replace'), (80.46, 'replace')]
+     event  8 m3 R1 at + 82.81 s (end + 83.08), a replacement of nca on m1 or m3 committed within 3 s after it began: True; transactions on nca on m3 from start to end+6 s: [(84.12, 'replace'), (88.16, 'replace')]
+     event  9 m1 R2 at + 92.01 s (end + 99.45), a replacement of nca on m1 or m3 committed within 3 s after it began: False; transactions on nca on m1 from start to end+6 s: [(100.1, 'replace'), (100.95, 'replace'), (101.92, 'replace'), (103.95, 'replace')]
+     event 10 m2 R1 at +101.21 s (end +101.55), a replacement of nca on m1 or m3 committed within 3 s after it began: True; transactions on nca on m2 from start to end+6 s: []
+     event 11 m4 K at +110.40 s (end +112.73), a replacement of nca on m1 or m3 committed within 3 s after it began: False; transactions on nca on m4 from start to end+6 s: []
+     +   0.0 s: 16:52:00 up  5:00,  1 user,  load average: 12.58, 12.93, 11.51 | b ns {"LISTEN": 2, "TIME-WAIT": 36} | a1 ns {"LISTEN": 1} | conntrack m1 177 m3 79
+     +  10.0 s: 16:52:10 up  5:00,  1 user,  load average: 16.94, 13.82, 11.81 | b ns {"LISTEN": 2, "TIME-WAIT": 3895, "SYN-RECV": 1} | a1 ns {"LISTEN": 1, "SYN-SENT": 2} | conntrack m1 4057 m3 1940
+     +  20.0 s: 16:52:20 up  5:00,  1 user,  load average: 15.53, 13.62, 11.77 | b ns {"LISTEN": 2, "TIME-WAIT": 7258, "SYN-RECV": 1} | a1 ns {"LISTEN": 1} | conntrack m1 7451 m3 3502
+     +  30.0 s: 16:52:30 up  5:00,  1 user,  load average: 15.73, 13.73, 11.83 | b ns {"LISTEN": 2, "TIME-WAIT": 10354} | a1 ns {"LISTEN": 1} | conntrack m1 10550 m3 5130
+     +  40.0 s: 16:52:40 up  5:00,  1 user,  load average: 13.93, 13.41, 11.74 | b ns {"LISTEN": 2, "TIME-WAIT": 13015} | a1 ns {"LISTEN": 1} | conntrack m1 13222 m3 6471
+     +  50.0 s: 16:52:50 up  5:00,  1 user,  load average: 14.25, 13.49, 11.78 | b ns {"LISTEN": 2, "TIME-WAIT": 15012, "SYN-RECV": 1} | a1 ns {"LISTEN": 1, "LAST-ACK": 1} | conntrack m1 15221 m3 7426
+     +  60.0 s: 16:53:00 up  5:01,  1 user,  load average: 12.76, 13.19, 11.70 | b ns {"LISTEN": 2, "TIME-WAIT": 16632} | a1 ns {"LISTEN": 1} | conntrack m1 16847 m3 8151
+     +  70.0 s: 16:53:10 up  5:01,  1 user,  load average: 12.44, 13.12, 11.70 | b ns {"LISTEN": 2, "TIME-WAIT": 16063, "ESTAB": 1, "SYN-RECV": 1} | a1 ns {"LISTEN": 1, "CLOSE-WAIT": 1, "SYN-SENT": 1} | conntrack m1 18078 m3 8775
+     +  80.0 s: 16:53:20 up  5:01,  1 user,  load average: 11.90, 12.98, 11.67 | b ns {"LISTEN": 2, "TIME-WAIT": 16736, "FIN-WAIT-1": 1} | a1 ns {"LISTEN": 1, "LAST-ACK": 1} | conntrack m1 19963 m3 9712
+     +  90.0 s: 16:53:30 up  5:01,  1 user,  load average: 10.37, 12.62, 11.56 | b ns {"LISTEN": 2, "TIME-WAIT": 16657} | a1 ns {"LISTEN": 1, "ESTAB": 1} | conntrack m1 20846 m3 10066
+     + 100.0 s: 16:53:40 up  5:01,  1 user,  load average: 10.23, 12.51, 11.54 | b ns {"LISTEN": 2, "TIME-WAIT": 16769, "SYN-RECV": 1} | a1 ns {"LISTEN": 1} | conntrack m1 22148 m3 10905
+     + 110.0 s: 16:53:50 up  5:01,  1 user,  load average: 9.87, 12.36, 11.50 | b ns {"LISTEN": 2, "TIME-WAIT": 17187} | a1 ns {"LISTEN": 1} | conntrack m1 23071 m3 11334
+     + 120.0 s: 16:54:00 up  5:02,  1 user,  load average: 10.23, 12.35, 11.51 | b ns {"LISTEN": 2, "TIME-WAIT": 16957} | a1 ns {"LISTEN": 1} | conntrack m1 23771 m3 11799
+PASS E11 the first two applications of the policy after the change fail and the third succeeds, with no further change: policy applications after the change: [(0.85, 'FAIL'), (3.24, 'FAIL'), (7.42, 'PASS')] (seconds after the change was submitted)
+PASS E11 the rule set is the previous one at every read (every 0.5 s) until the success: 12 reads before the success, fingerprints equal to the one before the change: 12; after the success the fingerprint is different
+PASS E11 no transaction touches table nca on m1 before the successful application, at least one after: before 0, after 1 (first at 0.023 s after the wrapper's PASS line), ENOBUFS 0
+PASS E11 0 IP packets from c at b during the stage, kernel drops 0: capture says {'captured': 1, 'received': 1, 'dropped': 0}, read back {'all': 1, 'ip': 0, 'arp': 1}
+PASS E11 0 failed connects from a0 and a1 during the stage, and the capture saw their SYNs: (launched, connected, failed, unclean) {'a0': (8000, 8000, 0, 0), 'a1': (8000, 8000, 0, 0)}; SYNs in capture {'a0': 8000, 'a1': 8000}; capture {'captured': 48211, 'received': 48211, 'dropped': 0}
+PASS E11 the wrapper is gone afterwards: /usr/sbin/nft
+== 29 of 29 checks hold
+ALL CHECKS HOLD
