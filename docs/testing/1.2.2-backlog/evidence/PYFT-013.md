@@ -46,9 +46,10 @@ The first full run (commit `a8a9ee77`, `assets/PYFT-013/first-run/full.log.gz`) 
 
 ## Verdict
 
-PASS at the first attempt, no fix needed, with the readings above.
+PASS. No fix was needed.
 
 - With one answer dropped, 60 of 60 calls (6 writes, 10 each) return normally with the original `Deployment`, `JobRun`, `SecretInfo` or `Token`, and exactly one revision, run, secret version or token exists (60 of 60; the cluster revision rose by exactly 1 for the deploy and the rollback).
 - With every answer dropped, 60 of 60 calls raise the class of PYFT-011 and still exactly one effect exists, never 0 and never 2; the same key sent again returns the original answer and adds nothing (120 of 120).
 - Beyond the record: the same holds in 3 of 3 cases where the leader changes between the dropped answer and the retry.
 - The control that makes a new key per attempt creates 2 runs (10 of 10) and fails.
+- A token whose every answer was lost is never confirmed, so 1.2 does not list it. Its one effect is read from the audit (exactly one `token.created` in 20 of 20), and the list shows that one token after the same request is sent again and confirmed. An unconfirmed token is not usable, which is the safe outcome.
