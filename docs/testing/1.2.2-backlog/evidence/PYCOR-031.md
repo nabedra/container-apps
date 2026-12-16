@@ -87,6 +87,8 @@ Order of the checks and what was observed (`assets/PYCOR-031/live-run1.log`, `li
 
 None found.
 
-## Verdict suggestion
+## Verdict
 
-Every sentence of the pass criteria was observed, the control fails the check the record names (`NotFoundError`), and two checks of my own failed on a literal of the `deployment` table (item 10, harness fault, not a product fault), with the other conditions of that check read true afterwards. The orchestrator sets the verdict.
+PASS. Ten calls of `usage.costs(prices=S1)` on a cluster without a price sheet return the rows priced with S1 and store nothing: `prices.get()` still raises `NotFoundError` on all three controllers, and the revision and the stored history are unchanged. With S2 deployed, `costs()` uses S2 and `costs(prices=S1)` uses S1, and S2 stays. The first matching rule decides, shown with two sheets that differ only in the order of their rules. All rows equal a computation from the raw usage. The control that also deploys the sheet fails.
+
+The two checks that failed expected the word `prices` in an internal table where the daemon writes `batch`. That was a wrong guess by the tester and concerns no sentence of the record.
