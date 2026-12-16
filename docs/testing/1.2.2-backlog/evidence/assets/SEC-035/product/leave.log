@@ -1,0 +1,4 @@
+[14:20:26] phase leave load 13.17 16.10 15.23
+[14:20:26] HOLDS | worker m3 socket: POST /v3/local/leave (machine-local) is served 200 | 200 '{"machine_id":"0000000000000003","state":"leaving"}'
+[14:20:26] HOLDS | the worker left the cluster: 3 machines remain | 3 machines
+[14:20:29] HOLDS | record: the leave is audited as machine.left with the actor local | [('m1', 'local', 'machine/0000000000000003')]

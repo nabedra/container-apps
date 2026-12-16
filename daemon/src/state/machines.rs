@@ -470,13 +470,14 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
 /// never reused), so the scheduler and the placement check (G14) keep that slot pending, and
 /// its volume status says why. It starts again, with an empty volume, only once the volume
 /// (or its app) is removed and declared again (`volumes_v2::volume_removed` drops the rows of
-/// machines that are gone). The rows of volumes no app declares any more (retained) pin
-/// nothing and go now.
+/// machines that are gone). The rows of volumes no app declares any more (`retained` or
+/// `deleting`) pin nothing and hold nothing to clean up: they go now, charged up to here.
 fn forget_volume_homes(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
     let rows: Vec<(String, String)> = {
-        let mut st = ctx
-            .c
-            .prepare_cached("SELECT DISTINCT scope, volume FROM volume_home WHERE machine = ?1")?;
+        let mut st = ctx.c.prepare_cached(
+            "SELECT scope, volume FROM volume_home WHERE machine = ?1
+             UNION SELECT app, name FROM local_disk WHERE machine = ?1 ORDER BY 1, 2",
+        )?;
         st.query_map([machine.to_string()], |r| Ok((r.get(0)?, r.get(1)?)))?
             .collect::<rusqlite::Result<_>>()?
     };
@@ -492,12 +493,9 @@ fn forget_volume_homes(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
                 })
         });
         if !declared {
-            ctx.c.execute(
-                "DELETE FROM volume_home WHERE machine = ?1 AND scope = ?2 AND volume = ?3
-                 AND NOT EXISTS(SELECT 1 FROM local_disk d WHERE d.instance=volume_home.instance
-                   AND d.app=?2 AND d.name=?3)",
-                params![machine.to_string(), scope, volume],
-            )?;
+            super::usage::settle_volume(ctx, &scope, &volume)?;
+            super::volumes_v2::forget_gone_disks(ctx, &scope, &volume)?;
+            super::volumes_v2::clear_unbacked_resource(ctx, &scope, &volume)?;
         }
     }
     Ok(())

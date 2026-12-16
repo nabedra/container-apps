@@ -1,0 +1,20 @@
+bad client certificates on /v3, product binary nca-c586511b
+cells: 27, as expected: 27
+
+columns:
+  c1  no certificate
+  c2  controller m2 (voter, ingress)
+  c3  worker m3
+  c4  expired, cluster CA, controller m2's name and unit
+  c5  expired, worker CA, worker m3's name
+  c6  unknown cluster, controller m2's name and unit
+  c7  unknown cluster, worker m3's name
+  c8  worker CA claims controller m2's name and unit
+  c9  worker CA, worker m3's name and the control unit
+
+each cell is the HTTP status the request received, TLS = the handshake was refused (no HTTP answer); * = differs from the expectation
+
+row                                              c1   c2   c3   c4   c5   c6   c7   c8   c9  
+GET /v3/machines, valid admin key                200  200  200  TLS  TLS  TLS  TLS  200  200 
+GET /v3/machines, no key                         401  401  401  TLS  TLS  TLS  TLS  401  401 
+GET /v3/machines, local-operator header, no key  401  401  401  TLS  TLS  TLS  TLS  401  401 

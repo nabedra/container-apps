@@ -1,0 +1,41 @@
+### load 16.98 14.50 14.03
+installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+m1 init exit 0
+machines on m1: [('01', 'active')]
+m2 install exit 0
+m3 install exit 0
+m4 install exit 0
+##### join with wg hidden (m2)
+m2 nca join (wg missing): exit 0 after 1.608 s
+machines on m1: [('01', 'active'), ('02', 'active')]
+-- m2
+bash: line 1: python3: command not found
+unit active; links: lo eth0@if2230 docker0 nca0 
+docker: 
+##### join with Docker stopped (m3)
+m3 nca join (Docker stopped): exit 0 after 5.487 s
+machines on m1: [('01', 'active'), ('02', 'active'), ('03', 'active')]
+-- m3
+bash: line 1: python3: command not found
+unit active; links: lo eth0@if2232 docker0 
+docker: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running? 
+##### join with API 1.24 (m4)
+m4 nca join (API 1.24): exit 0 after 1.622 s
+machines on m1: [('01', 'active'), ('02', 'active'), ('03', 'active'), ('04', 'active')]
+-- m4
+bash: line 1: python3: command not found
+unit active; links: lo eth0@if2235 docker0 nca0 nca-wg 
+docker: 
+### load 12.97 13.93 13.88
+-- m2
+{'initialised': True, 'cluster_id': '33d60761-6901-4343-9572-e2d58c65af96', 'machine': '0000000000000002'}
+unit active; links: lo eth0@if2230 docker0 nca0 
+docker: 
+-- m3
+{'initialised': True, 'cluster_id': '33d60761-6901-4343-9572-e2d58c65af96', 'machine': '0000000000000003'}
+unit active; links: lo eth0@if2232 docker0 
+docker: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running? 
+-- m4
+{'initialised': True, 'cluster_id': '33d60761-6901-4343-9572-e2d58c65af96', 'machine': '0000000000000004'}
+unit active; links: lo eth0@if2235 docker0 nca0 nca-wg 
+docker: 

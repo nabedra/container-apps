@@ -1,0 +1,11 @@
+--- a/daemon/src/machine/images.rs
++++ b/daemon/src/machine/images.rs
+@@ -346,7 +346,7 @@
+ /// The collector task: one tick every [`tick_every`], at most one removal at a time.
+ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
+     let retention = ctx.cfg.image_retention;
+-    if retention.is_zero() {
++    if retention.is_zero() || retention.as_secs() > 0 {
+         // Turned off: pulls are still recorded, nothing is removed.
+         return;
+     }

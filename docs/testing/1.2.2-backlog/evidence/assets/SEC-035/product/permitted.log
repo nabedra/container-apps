@@ -1,0 +1,14 @@
+[14:15:37] phase permitted load 19.83 18.08 15.22
+[14:15:40] HOLDS | admin key over TCP: 7 admin reads on each of the 3 controllers are 200 | 21 reads, statuses 200: 21
+[14:15:41] HOLDS | root on the socket (no key): the same 7 admin reads on each of the 3 controllers are 200 | 21 reads, statuses 200: 21
+[14:15:41] HOLDS | admin key over TCP on m2: secret put, token create and confirm succeed | 200: 2, 201: 1
+[14:15:47] tables changed by the TCP writes (m1/m2/m4): {'m1': ['applied', 'idempotency', 'secret', 'secret_meta', 'token'], 'm2': ['applied', 'idempotency', 'secret', 'secret_meta', 'token'], 'm4': ['applied', 'idempotency', 'secret', 'secret_meta', 'token']}
+[14:16:13] phase permitted load 18.73 17.96 15.29
+[14:16:17] HOLDS | admin key over TCP: 7 admin reads on each of the 3 controllers are 200 | 21 reads, statuses 200: 21
+[14:16:17] HOLDS | root on the socket (no key): the same 7 admin reads on each of the 3 controllers are 200 | 21 reads, statuses 200: 21
+[14:16:18] HOLDS | admin key over TCP on m2: secret put, token create and confirm succeed | 200: 2, 201: 1
+[14:16:24] tables changed by the TCP writes (m1/m2/m4): {'m1': ['applied', 'idempotency', 'secret', 'secret_meta', 'token'], 'm2': ['applied', 'idempotency', 'secret', 'secret_meta', 'token'], 'm4': ['applied', 'idempotency', 'secret', 'secret_meta', 'token']}
+[14:16:24] HOLDS | root on the socket of m4 (a voter that is not the leader): secret put, token create and confirm succeed | 200: 2, 201: 1
+[14:16:31] tables changed by the socket writes (m1/m2/m4): {'m1': ['applied', 'idempotency', 'secret', 'secret_meta', 'token'], 'm2': ['applied', 'idempotency', 'secret', 'secret_meta', 'token'], 'm4': ['applied', 'idempotency', 'secret', 'secret_meta', 'token']}
+[14:16:31] HOLDS | the state comparison sees a permitted write (positive control): the tables of the secret and the token change on every voter | changed on m1: ['applied', 'idempotency', 'secret', 'secret_meta', 'token']; revision 1 -> 1 -> 1; raft_last m1 206 -> 209 -> 212
+[14:16:31] permitted writes at 1797426973.9617083

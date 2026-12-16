@@ -1,0 +1,27 @@
+row	credential	expected	observed	match	state changed
+view (own)	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	-
+view (names another machine)	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	-
+ping	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	-
+authorization (renewal)	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	-
+overlay (invalid identity)	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	moved: index 108->110, tables none, entries membership,batch[record_pod_detail,record_status] (cluster's own)
+assignment-secrets (the allocation on worker m3)	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	unchanged
+ingress-certificate-keys	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	unchanged
+status (own report)	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	unchanged
+status (report names another machine)	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	moved: index 110->113, tables ['cluster_config', 'usage_days', 'usage_meter', 'usage_report'], entries expire_idempotency,record_usage,webhook_protocol (cluster's own)
+raft (ReadIndex to the leader)	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	unchanged
+propose	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	unchanged
+wake	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	unchanged
+usage (voter to voter)	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	unchanged
+metric (voter to voter)	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	unchanged
+usage-report (own)	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	unchanged
+usage-report (names another machine)	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	unchanged
+webhook-protocol	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	-
+instance logs	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	-
+instance exec	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	unchanged
+job logs	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	-
+volumes/usage	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	-
+termination	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	-
+admin relay, no key	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	-
+admin relay, valid admin key	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	-
+admin relay, local-operator header, no key	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	-
+admin relay, write with valid admin key	controller m6 again (forced removal) after its removal	410 `removed from the cluster`	410 gone machine 0000000000000007 was removed from the cluster	yes	unchanged

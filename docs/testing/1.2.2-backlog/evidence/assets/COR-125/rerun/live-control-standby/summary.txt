@@ -1,0 +1,90 @@
+checks 591 failures 6
+  FAILED watch: steps 1 to 10 and the idle window: m2: quorum_available was false in 2 of 1312 answers (first: [{'t': 193.463, 'phase': 'idle 180 s after step 5', 'kind': 'false', 'body': {'id': '5f5f8c28-1c27-4d79-b34b-8bc9dc4aa5c4', 'name': 'nca-bl-cor125', 'revision
+  FAILED watch: steps 1 to 10 and the idle window: m4: 1 polls without an answer (first: [{'t': 41.196, 'phase': '4 join of m4 (controller)', 'kind': 'no answer', 'body': 'HTTP 401'}])
+  FAILED 11 quorum lost and back: m5 did not answer quorum_available false within 90 s of the second voter stopping
+  FAILED 11 quorum lost and back: m5: raw status while the voters are down: HTTP 200 {'id': '5f5f8c28-1c27-4d79-b34b-8bc9dc4aa5c4', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '000000000
+  FAILED 11 quorum lost and back: m5: SDK form {'id': '5f5f8c28-1c27-4d79-b34b-8bc9dc4aa5c4', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': True, '
+  FAILED 11 quorum lost and back: m5: CLI form (0, {'app_count': 1, 'id': '5f5f8c28-1c27-4d79-b34b-8bc9dc4aa5c4', 'leader_id': '0000000000000001', 'machine_count': 4, 'name': 'nca-bl-cor125', 'pod_count': 2, 'quorum_available': True, 'revision': 4, 'voter_ids': ['00000
+1 init of m1: expected revision 0, quiet 9.3 s, load ['10.87', '13.84', '15.90']
+   m1 voter    revision 0 leader 01 voters 1 quorum True machines 1/1 apps 0/0 pods 0/0 {} pages 2 sdk=raw True cli=raw True sdk_lists {'machines': 1, 'apps': 0, 'pods': 0}
+   own status: voters ['m1'], standby [], self-named leader ['m1']
+2 join of m2 (controller): expected revision 0, quiet 9.4 s, load ['9.96', '13.55', '15.79']
+   m1 voter    revision 0 leader 01 voters 1 quorum True machines 2/2 apps 0/0 pods 0/0 {} pages 2 sdk=raw True cli=raw True sdk_lists {'machines': 2, 'apps': 0, 'pods': 0}
+   m2 standby  revision 0 leader 01 voters 1 quorum True machines 2/2 apps 0/0 pods 0/0 {} pages 2 sdk=raw True cli=raw True sdk_lists {'machines': 2, 'apps': 0, 'pods': 0}
+   own status: voters ['m1'], standby ['m2'], self-named leader ['m1']
+3 join of m3 (worker): expected revision 0, quiet 9.8 s, load ['11.28', '13.65', '15.78']
+   m1 voter    revision 0 leader 01 voters 1 quorum True machines 3/3 apps 0/0 pods 0/0 {} pages 3 sdk=raw True cli=raw True sdk_lists {'machines': 3, 'apps': 0, 'pods': 0}
+   m2 standby  revision 0 leader 01 voters 1 quorum True machines 3/3 apps 0/0 pods 0/0 {} pages 3 sdk=raw True cli=raw True sdk_lists {'machines': 3, 'apps': 0, 'pods': 0}
+   worker m3: raw HTTP 403 forbidden, SDK TransportError
+   own status: voters ['m1'], standby ['m2'], self-named leader ['m1']
+4 join of m4 (controller): expected revision 0, quiet 12.4 s, load ['13.92', '14.16', '15.91']
+   m1 voter    revision 0 leader 01 voters 3 quorum True machines 4/4 apps 0/0 pods 0/0 {} pages 3 sdk=raw True cli=raw True sdk_lists {'machines': 4, 'apps': 0, 'pods': 0}
+   m2 voter    revision 0 leader 01 voters 3 quorum True machines 4/4 apps 0/0 pods 0/0 {} pages 3 sdk=raw True cli=raw True sdk_lists {'machines': 4, 'apps': 0, 'pods': 0}
+   m4 voter    revision 0 leader 01 voters 3 quorum True machines 4/4 apps 0/0 pods 0/0 {} pages 3 sdk=raw True cli=raw True sdk_lists {'machines': 4, 'apps': 0, 'pods': 0}
+   worker m3: raw HTTP 403 forbidden, SDK TransportError
+   own status: voters ['m1', 'm2', 'm4'], standby [], self-named leader ['m1']
+5 join of m5 (controller): expected revision 0, quiet 11.7 s, load ['13.28', '14.02', '15.84']
+   m1 voter    revision 0 leader 01 voters 3 quorum True machines 5/5 apps 0/0 pods 0/0 {} pages 4 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 0, 'pods': 0}
+   m2 voter    revision 0 leader 01 voters 3 quorum True machines 5/5 apps 0/0 pods 0/0 {} pages 4 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 0, 'pods': 0}
+   m4 voter    revision 0 leader 01 voters 3 quorum True machines 5/5 apps 0/0 pods 0/0 {} pages 4 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 0, 'pods': 0}
+   m5 standby  revision 0 leader 01 voters 3 quorum True machines 5/5 apps 0/0 pods 0/0 {} pages 4 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 0, 'pods': 0}
+   worker m3: raw HTTP 403 forbidden, SDK TransportError
+   own status: voters ['m1', 'm2', 'm4'], standby ['m5'], self-named leader ['m1']
+write: SDK deploy a=3 p=2 via m2 revision 1
+6 deploy (a=3 running, p=2 pending): expected revision 1, quiet 12.4 s, load ['8.12', '10.48', '14.05']
+   m1 voter    revision 1 leader 01 voters 3 quorum True machines 5/5 apps 2/2 pods 5/5 {'a': 3, 'p': 2} pages 7 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 2, 'pods': 5}
+   m2 voter    revision 1 leader 01 voters 3 quorum True machines 5/5 apps 2/2 pods 5/5 {'a': 3, 'p': 2} pages 7 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 2, 'pods': 5}
+   m4 voter    revision 1 leader 01 voters 3 quorum True machines 5/5 apps 2/2 pods 5/5 {'a': 3, 'p': 2} pages 7 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 2, 'pods': 5}
+   m5 standby  revision 1 leader 01 voters 3 quorum True machines 5/5 apps 2/2 pods 5/5 {'a': 3, 'p': 2} pages 7 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 2, 'pods': 5}
+   worker m3: raw HTTP 403 forbidden, SDK TransportError
+   own status: voters ['m1', 'm2', 'm4'], standby ['m5'], self-named leader ['m1']
+write: SDK deploy a=5 via m4 revision 2
+7 scale up a to 5: expected revision 2, quiet 19.7 s, load ['6.47', '9.89', '13.76']
+   m1 voter    revision 2 leader 01 voters 3 quorum True machines 5/5 apps 2/2 pods 7/7 {'a': 5, 'p': 2} pages 8 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 2, 'pods': 7}
+   m2 voter    revision 2 leader 01 voters 3 quorum True machines 5/5 apps 2/2 pods 7/7 {'a': 5, 'p': 2} pages 8 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 2, 'pods': 7}
+   m4 voter    revision 2 leader 01 voters 3 quorum True machines 5/5 apps 2/2 pods 7/7 {'a': 5, 'p': 2} pages 8 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 2, 'pods': 7}
+   m5 standby  revision 2 leader 01 voters 3 quorum True machines 5/5 apps 2/2 pods 7/7 {'a': 5, 'p': 2} pages 8 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 2, 'pods': 7}
+   worker m3: raw HTTP 403 forbidden, SDK TransportError
+   own status: voters ['m1', 'm2', 'm4'], standby ['m5'], self-named leader ['m1']
+write: SDK deploy a=2 via m5 revision 3
+8 scale down a to 2: expected revision 3, quiet 10.3 s, load ['6.06', '9.63', '13.61']
+   m1 voter    revision 3 leader 01 voters 3 quorum True machines 5/5 apps 2/2 pods 4/4 {'a': 2, 'p': 2} pages 6 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 2, 'pods': 4}
+   m2 voter    revision 3 leader 01 voters 3 quorum True machines 5/5 apps 2/2 pods 4/4 {'a': 2, 'p': 2} pages 6 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 2, 'pods': 4}
+   m4 voter    revision 3 leader 01 voters 3 quorum True machines 5/5 apps 2/2 pods 4/4 {'a': 2, 'p': 2} pages 6 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 2, 'pods': 4}
+   m5 standby  revision 3 leader 01 voters 3 quorum True machines 5/5 apps 2/2 pods 4/4 {'a': 2, 'p': 2} pages 6 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 2, 'pods': 4}
+   worker m3: raw HTTP 403 forbidden, SDK TransportError
+   own status: voters ['m1', 'm2', 'm4'], standby ['m5'], self-named leader ['m1']
+write: CLI app remove a on m1 revision 4
+9 remove app a (p stays, 2 pending pods): expected revision 4, quiet 12.1 s, load ['10.48', '10.41', '13.80']
+   m1 voter    revision 4 leader 01 voters 3 quorum True machines 5/5 apps 1/1 pods 2/2 {'p': 2} pages 5 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 1, 'pods': 2}
+   m2 voter    revision 4 leader 01 voters 3 quorum True machines 5/5 apps 1/1 pods 2/2 {'p': 2} pages 5 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 1, 'pods': 2}
+   m4 voter    revision 4 leader 01 voters 3 quorum True machines 5/5 apps 1/1 pods 2/2 {'p': 2} pages 5 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 1, 'pods': 2}
+   m5 standby  revision 4 leader 01 voters 3 quorum True machines 5/5 apps 1/1 pods 2/2 {'p': 2} pages 5 sdk=raw True cli=raw True sdk_lists {'machines': 5, 'apps': 1, 'pods': 2}
+   worker m3: raw HTTP 403 forbidden, SDK TransportError
+   own status: voters ['m1', 'm2', 'm4'], standby ['m5'], self-named leader ['m1']
+write: CLI machine leave on m3 revision None
+10 leave of the worker m3: expected revision 4, quiet 12.0 s, load ['17.52', '12.05', '14.27']
+   m1 voter    revision 4 leader 01 voters 3 quorum True machines 4/4 apps 1/1 pods 2/2 {'p': 2} pages 4 sdk=raw True cli=raw True sdk_lists {'machines': 4, 'apps': 1, 'pods': 2}
+   m2 voter    revision 4 leader 01 voters 3 quorum True machines 4/4 apps 1/1 pods 2/2 {'p': 2} pages 4 sdk=raw True cli=raw True sdk_lists {'machines': 4, 'apps': 1, 'pods': 2}
+   m4 voter    revision 4 leader 01 voters 3 quorum True machines 4/4 apps 1/1 pods 2/2 {'p': 2} pages 4 sdk=raw True cli=raw True sdk_lists {'machines': 4, 'apps': 1, 'pods': 2}
+   m5 standby  revision 4 leader 01 voters 3 quorum True machines 4/4 apps 1/1 pods 2/2 {'p': 2} pages 4 sdk=raw True cli=raw True sdk_lists {'machines': 4, 'apps': 1, 'pods': 2}
+   own status: voters ['m1', 'm2', 'm4'], standby ['m5'], self-named leader ['m1']
+11b after the voters are back: expected revision 4, quiet 10.1 s, load ['12.12', '12.61', '14.25']
+   m1 voter    revision 4 leader 01 voters 3 quorum True machines 4/4 apps 1/1 pods 2/2 {'p': 2} pages 4 sdk=raw True cli=raw True sdk_lists {'machines': 4, 'apps': 1, 'pods': 2}
+   m2 voter    revision 4 leader 01 voters 3 quorum True machines 4/4 apps 1/1 pods 2/2 {'p': 2} pages 4 sdk=raw True cli=raw True sdk_lists {'machines': 4, 'apps': 1, 'pods': 2}
+   m4 voter    revision 4 leader 01 voters 3 quorum True machines 4/4 apps 1/1 pods 2/2 {'p': 2} pages 4 sdk=raw True cli=raw True sdk_lists {'machines': 4, 'apps': 1, 'pods': 2}
+   m5 standby  revision 4 leader 01 voters 3 quorum True machines 4/4 apps 1/1 pods 2/2 {'p': 2} pages 4 sdk=raw True cli=raw True sdk_lists {'machines': 4, 'apps': 1, 'pods': 2}
+   own status: voters ['m1', 'm2', 'm4'], standby ['m5'], self-named leader ['m1']
+watch (250 ms, steps 1 to 10 and the idle window):
+   m1: 1364 answers, 0 false, 0 without answer, slowest 0.053 s; 1 init of m1: 38/0/0, 2 join of m2 (controller): 48/0/0, 3 join of m3 (worker): 53/0/0, 4 join of m4 (controller): 68/0/0, 5 join of m5 (controller): 62/0/0, idle 180 s after step 5: 720/0/0, 6 deploy: 73/0/0, 7 scale up: 102/0/0, 8 scale down: 57/0/0, 9 remove: 59/0/0, 10 leave: 84/0/0
+   m2: 1312 answers, 2 false, 0 without answer, slowest 1.996 s; 2 join of m2 (controller): 40/0/0, 3 join of m3 (worker): 54/0/0, 4 join of m4 (controller): 67/0/0, 5 join of m5 (controller): 63/0/0, idle 180 s after step 5: 712/2/0, 6 deploy: 73/0/0, 7 scale up: 102/0/0, 8 scale down: 58/0/0, 9 remove: 58/0/0, 10 leave: 85/0/0
+       {'t': 193.463, 'phase': 'idle 180 s after step 5', 'kind': 'false', 'body': {'id': '5f5f8c28-1c27-4d79-b34b-8bc9dc4aa5c4', 'name': 'nca-bl-cor125', 'revision': 0, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 5, 'app_count': 0, 'pod_count': 0}}
+       {'t': 195.459, 'phase': 'idle 180 s after step 5', 'kind': 'false', 'body': {'id': '5f5f8c28-1c27-4d79-b34b-8bc9dc4aa5c4', 'name': 'nca-bl-cor125', 'revision': 0, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 5, 'app_count': 0, 'pod_count': 0}}
+   m4: 1208 answers, 0 false, 1 without answer, slowest 1.125 s; 4 join of m4 (controller): 54/0/1, 5 join of m5 (controller): 62/0/0, idle 180 s after step 5: 716/0/0, 6 deploy: 73/0/0, 7 scale up: 102/0/0, 8 scale down: 58/0/0, 9 remove: 59/0/0, 10 leave: 84/0/0
+       {'t': 41.196, 'phase': '4 join of m4 (controller)', 'kind': 'no answer', 'body': 'HTTP 401'}
+   m5: 1145 answers, 0 false, 0 without answer, slowest 1.052 s; 5 join of m5 (controller): 53/0/0, idle 180 s after step 5: 716/0/0, 6 deploy: 73/0/0, 7 scale up: 102/0/0, 8 scale down: 58/0/0, 9 remove: 58/0/0, 10 leave: 85/0/0
+quorum-plan {'roles': {'m1': 'voter', 'm2': 'voter', 'm4': 'voter', 'm5': 'standby'}, 'survivors': ['m1', 'm5'], 'stop': ['m2', 'm4'], 'uptime': ['17.52', '12.05', '14.27']}
+quorum-one-down {'machine': 'm1', 'polls': 293, 'not_true': 0}
+quorum-one-down {'machine': 'm5', 'polls': 257, 'not_true': 0}
+quorum-flip {'result': {'m1': {'first_false_send_after_second_stop_end': 0.903, 'first_false_recv_after_second_stop_end': 0.91, 'last_true_send_after_second_stop_end': 0.883, 'first_false_send_after_second_stop_start': 1.946, 'polls': 4867, 'rtt_max_s': 0.11, 'polls_while_down': 4309, 'not_false_while_down': 0}, 'm5': {'first_false_send_after_second_stop_end': None, 'first_false_recv_after_second_stop_end': None, 'last_true_send_after_second_stop_end': 90.03, 'first_false_send_after_second_stop_start': None, 'polls': 4863, 'rtt_max_s': 0.687}}, 'lease_s': 2.0, 'heartbeat_s': 0.25, 'slack_s': 0.1}
+quorum-back {'back': {'m1': {'first_true_send_after_start_end': 0.13, 'polls': 5387, 'polls_after': 499, 'not_true_after': 0}, 'm5': {'first_true_send_after_start_end': -0.109, 'polls': 5383, 'polls_after': 511, 'not_true_after': 0}}, 'started_at': [444.13, 444.26]}

@@ -1,0 +1,27 @@
+[14:19:49] phase audit load 12.26 16.35 15.27
+[14:19:50] audit lines: 11
+[14:19:50]    ('secret.removed', 'token/', 'ok') 2
+[14:19:50]    ('secret.set', 'local', 'ok') 1
+[14:19:50]    ('secret.set', 'token/', 'ok') 1
+[14:19:50]    ('token.confirmed', 'local', 'ok') 1
+[14:19:50]    ('token.confirmed', 'token/', 'ok') 1
+[14:19:50]    ('token.created', 'local', 'ok') 1
+[14:19:50]    ('token.created', 'token/', 'ok') 1
+[14:19:50]    ('token.revoked', 'token/', 'ok') 3
+[14:19:50] permitted {'requests': 48, 'with_request_id': 48, 'audit_lines': 6, 'actors': {"('secret.set', 'token', 'ok')": 1, "('token.created', 'token', 'ok')": 1, "('token.confirmed', 'token', 'ok')": 1, "('secret.set', 'local', 'ok')": 1, "('token.created', 'local', 'ok')": 1, "('token.confirmed', 'local', 'ok')": 1}}
+[14:19:50] tcp {'requests': 117, 'with_request_id': 117, 'audit_lines': 0, 'actors': {}}
+[14:19:50] wtls {'requests': 255, 'with_request_id': 255, 'audit_lines': 0, 'actors': {}}
+[14:19:50] wsock-local {'requests': 12, 'with_request_id': 12, 'audit_lines': 0, 'actors': {}}
+[14:19:50] wsock-admin-admin {'requests': 72, 'with_request_id': 72, 'audit_lines': 0, 'actors': {}}
+[14:19:50] wsock-admin-no {'requests': 72, 'with_request_id': 72, 'audit_lines': 0, 'actors': {}}
+[14:19:50] wsock-admin-infrastructure {'requests': 72, 'with_request_id': 72, 'audit_lines': 0, 'actors': {}}
+[14:19:50] peer {'requests': 1020, 'with_request_id': 1020, 'audit_lines': 0, 'actors': {}}
+[14:19:50] HOLDS | permitted writes are audited with the principal that made them: token/<id> over TCP and local on the socket | secret.set lines: [('m2', 'token/13849d', 'ok'), ('m4', 'local', 'ok')]
+[14:19:50] HOLDS | record: refusals audited as request.refused (count, actors, subjects) | 0 lines; actors {}; subjects []
+[14:19:50] HOLDS | record: of the 117 refused requests of battery 'tcp' the number that left an audit line | 0 audit lines; {}
+[14:19:50] HOLDS | record: of the 255 refused requests of battery 'wtls' the number that left an audit line | 0 audit lines; {}
+[14:19:50] HOLDS | record: of the 72 refused requests of battery 'wsock-admin-admin' the number that left an audit line | 0 audit lines; {}
+[14:19:50] HOLDS | record: of the 72 refused requests of battery 'wsock-admin-no' the number that left an audit line | 0 audit lines; {}
+[14:19:50] HOLDS | record: of the 72 refused requests of battery 'wsock-admin-infrastructure' the number that left an audit line | 0 audit lines; {}
+[14:19:50] HOLDS | record: of the 1020 refused requests of battery 'peer' the number that left an audit line | 0 audit lines; {}
+[14:19:50] HOLDS | no audit line of any other action (no backup.taken, machine.removed, certificate.added ...) was written by the probes | unusual: []
