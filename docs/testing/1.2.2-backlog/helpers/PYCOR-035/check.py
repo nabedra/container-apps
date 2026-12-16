@@ -102,9 +102,8 @@ def differs(a: dict, b: dict) -> str:
 
 
 def events_after(c, cursor: int) -> list[dict]:
-    items: list[dict] = []
-    for chunk in c._transport.stream("/v3/events", query=[("types", "app.*,pod.*"), ("cursor", cursor)]):
-        items += chunk["items"] if isinstance(chunk, dict) and "items" in chunk else [chunk]
+    """Every app and pod event after ``cursor``: all pages (a page holds 100 events; the first run read the first page only)."""
+    items = c._transport.paginate("/v3/events", query=[("types", "app.*,pod.*"), ("cursor", cursor)])
     return [e for e in items if e["id"] > cursor]
 
 
