@@ -1,0 +1,105 @@
+== sec020 control at 2026-12-16T14:21:06Z
+== host inventory (before anything of nca is installed)
+runner image: ubuntu24 20261129.29.1
+$ uname -r; . /etc/os-release; echo $PRETTY_NAME; python3 --version; nft --version   -> exit 0
+7.0.0-1018-aws
+Ubuntu 24.04.5 LTS
+Python 3.12.3
+nftables v1.0.9 (Old Doc Yak #3)
+$ update-alternatives --query iptables | grep -E '^(Value|Status)'; iptables --version; iptables-legacy --version; iptables-nft --version; ls -l /usr/sbin/iptables /etc/alternatives/iptables | awk '{print $9, $10, $11}'   -> exit 0
+Status: auto
+Value: /usr/sbin/iptables-nft
+iptables v1.8.10 (nf_tables)
+iptables v1.8.10 (legacy)
+iptables v1.8.10 (nf_tables)
+/etc/alternatives/iptables -> /usr/sbin/iptables-nft
+/usr/sbin/iptables -> /etc/alternatives/iptables
+$ docker version --format 'client {{.Client.Version}} server {{.Server.Version}}'; docker info 2>/dev/null | grep -iE 'firewall|storage driver'   -> exit 0
+client 28.0.4 server 28.0.4
+ Storage Driver: overlay2
+$ sudo modprobe ip_tables iptable_filter 2>&1; lsmod | grep -E '^(ip_tables|iptable_filter|nf_tables|nft_|br_netfilter|wireguard)' | head; true   -> exit 0
+br_netfilter           32768  0
+wireguard             118784  0
+nft_chain_nat          12288  5
+nft_compat             20480  6
+nf_tables             389120  75 nft_compat,nft_chain_nat
+ip_tables              32768  0
+$ sha256sum /usr/local/bin/nca; /usr/local/bin/nca version   -> exit 0
+900105cdaca73ea499244003d7be67312739962f0af05b1d5246e878b01d58fa  /usr/local/bin/nca
+nca 1.2.2 (admin API v3)
+== the other machine: a network namespace with its own address, joined by a veth pair
+$ sudo ip netns exec sec020-other ip -br addr; ip -br addr show sec020-h   -> exit 0
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+sec020-o@if5     UP             10.99.0.2/24 fe80::88c0:54ff:fe97:ce91/64 
+sec020-h@if4     UP             10.99.0.1/24 fe80::444c:6aff:fe8b:c093/64
+listener: LISTEN 0      128    0.0.0.0:9999 0.0.0.0:*
+CHECK the legacy firewall accepted its 3 rules (iptables-legacy is usable on this runner): PASS
+CHECK probe control: with the drop rule left out the probe connects to the listener: PASS ({'open': 6})
+snapshot S0-baseline: nca tables [], nca iptables lines 0, docker churn lines 0, differs: nothing
+CHECK baseline: the operator table has 5 rules including `tcp dport 9999 drop`: PASS (5)
+CHECK baseline: the legacy INPUT chain has 3 rules: PASS (3)
+CHECK baseline: no nca table and no nca iptables line before the install: PASS
+main probe started (every second, from the namespace, to the host)
+== sudo nca install
+CHECK `sudo nca install` exits 0: PASS
+nca's devices: wireguard nca-wg, bridge nca0
+snapshot S1-install: nca tables [], nca iptables lines 0, docker churn lines 0, differs: nothing
+CHECK after install: operator table `nft list table inet operfw` byte-identical: PASS
+CHECK after install: iptables-legacy-save byte-identical: PASS
+CHECK after install: container runtime's chains unchanged (less Docker's own churn): PASS
+CHECK after install: tables, chains, hooks and priorities of the others unchanged: PASS
+CHECK after install: evaluation order of the others unchanged: PASS
+CHECK after install: the 9999 listener is up: PASS
+== sudo nca init
+nca init: exit 0 (key saved with mode 0600 and masked)
+snapshot S2a-after-init: nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 0, docker churn lines 0, differs: ['operator_table', 'docker_chains', 'ruleset_tables_chains', 'hook_order']
+CHECK right after init: operator table `nft list table inet operfw` byte-identical: FAIL
+CHECK right after init: iptables-legacy-save byte-identical: PASS
+CHECK right after init: container runtime's chains unchanged (less Docker's own churn): FAIL
+CHECK right after init: tables, chains, hooks and priorities of the others unchanged: FAIL
+CHECK right after init: evaluation order of the others unchanged: FAIL
+CHECK right after init: the 9999 listener is up: PASS
+snapshot S2b-nca-in-force: nca tables ['nca', 'nca_overlay_auth'], nca iptables lines 0, docker churn lines 0, differs: ['operator_table', 'docker_chains', 'ruleset_tables_chains', 'hook_order']
+CHECK with nca's table in force after init: operator table `nft list table inet operfw` byte-identical: FAIL
+CHECK with nca's table in force after init: iptables-legacy-save byte-identical: PASS
+CHECK with nca's table in force after init: container runtime's chains unchanged (less Docker's own churn): FAIL
+CHECK with nca's table in force after init: tables, chains, hooks and priorities of the others unchanged: FAIL
+CHECK with nca's table in force after init: evaluation order of the others unchanged: FAIL
+CHECK with nca's table in force after init: the 9999 listener is up: PASS
+CHECK nca's own rules are in force at that snapshot (table inet nca): PASS (tables ['nca', 'nca_overlay_auth'], DOCKER-USER lines 0)
+CONTROL: failed at the first snapshot with nca's policy in force
+CHECK probe: no connection to 9999/tcp was ever open: FAIL (16 attempts: {'timeout': 7, 'open': 9})
+CHECK probe: every attempt was refused or timed out (nothing else): FAIL ({'timeout': 7, 'open': 9})
+CHECK probe: one attempt a second for the whole run (at least 95 percent of the seconds): PASS (16 attempts in 14.2 s, longest gap 1.001 s)
+probe: {"attempts": 16, "results": {"timeout": 7, "open": 9}, "span_s": 14.2, "max_gap_s": 1.001, "by_phase": {"baseline": {}, "install": {"timeout": 6}, "init": {"timeout": 1, "open": 9}, "updates": {}}}
+== summary
+  PASS the legacy firewall accepted its 3 rules (iptables-legacy is usable on this runner)
+  PASS probe control: with the drop rule left out the probe connects to the listener
+  PASS baseline: the operator table has 5 rules including `tcp dport 9999 drop`
+  PASS baseline: the legacy INPUT chain has 3 rules
+  PASS baseline: no nca table and no nca iptables line before the install
+  PASS `sudo nca install` exits 0
+  PASS after install: operator table `nft list table inet operfw` byte-identical
+  PASS after install: iptables-legacy-save byte-identical
+  PASS after install: container runtime's chains unchanged (less Docker's own churn)
+  PASS after install: tables, chains, hooks and priorities of the others unchanged
+  PASS after install: evaluation order of the others unchanged
+  PASS after install: the 9999 listener is up
+  FAIL right after init: operator table `nft list table inet operfw` byte-identical
+  PASS right after init: iptables-legacy-save byte-identical
+  FAIL right after init: container runtime's chains unchanged (less Docker's own churn)
+  FAIL right after init: tables, chains, hooks and priorities of the others unchanged
+  FAIL right after init: evaluation order of the others unchanged
+  PASS right after init: the 9999 listener is up
+  FAIL with nca's table in force after init: operator table `nft list table inet operfw` byte-identical
+  PASS with nca's table in force after init: iptables-legacy-save byte-identical
+  FAIL with nca's table in force after init: container runtime's chains unchanged (less Docker's own churn)
+  FAIL with nca's table in force after init: tables, chains, hooks and priorities of the others unchanged
+  FAIL with nca's table in force after init: evaluation order of the others unchanged
+  PASS with nca's table in force after init: the 9999 listener is up
+  PASS nca's own rules are in force at that snapshot (table inet nca)
+  FAIL probe: no connection to 9999/tcp was ever open
+  FAIL probe: every attempt was refused or timed out (nothing else)
+  PASS probe: one attempt a second for the whole run (at least 95 percent of the seconds)
+CONTROL: failed on the operator's table: ['right after init: operator table `nft list table inet operfw` byte-identical', "with nca's table in force after init: operator table `nft list table inet operfw` byte-identical"]
+CONTROL BEHAVED AS INTENDED
