@@ -1,0 +1,51 @@
+label	client_requests	proxy_down_bytes	proxy_new_connections	proxy_up_bytes
+L1 secrets.list() [call]	3	18556	1	7478
+L1 secrets.list() [touch+2s idle]	0	0	0	0
+L2 apps.history(app) no limit [call]	1	5035	0	1435
+L2 apps.history(app) no limit [touch+2s idle]	0	0	0	0
+L2 apps.history(app, limit=5) [call]	1	3730	0	1443
+L2 apps.history(app, limit=5) [touch+2s idle]	0	0	0	0
+L2 apps.history(app, limit=7) [call]	1	5035	0	1443
+L2 apps.history(app, limit=7) [touch+2s idle]	0	0	0	0
+L2 apps.history(app, limit=57) [call]	1	5035	0	1444
+L2 apps.history(app, limit=57) [touch+2s idle]	0	0	0	0
+L3 jobs.runs.list() [call]	3	208741	0	4463
+L3 jobs.runs.list() [touch+2s idle]	0	0	0	0
+L3 jobs.runs.list(limit=5) [call]	1	3740	0	1427
+L3 jobs.runs.list(limit=5) [touch+2s idle]	0	0	0	0
+L3 jobs.runs.list(limit=100) [call]	1	72674	0	1429
+L3 jobs.runs.list(limit=100) [touch+2s idle]	0	0	0	0
+L3 jobs.runs.list(limit=150) [call]	1	117778	0	1429
+L3 jobs.runs.list(limit=150) [touch+2s idle]	0	0	0	0
+L3 jobs.runs.list(limit=250) [call]	1	207992	0	1429
+L3 jobs.runs.list(limit=250) [touch+2s idle]	0	0	0	0
+L3 jobs.runs.list(limit=400) [call]	1	207992	0	1429
+L3 jobs.runs.list(limit=400) [touch+2s idle]	0	0	0	0
+L3 jobs.runs.list(p13-ja) [call]	1	90600	0	1433
+L3 jobs.runs.list(p13-ja) [touch+2s idle]	0	0	0	0
+L3 jobs.runs.list(p13-ja, limit=100) [call]	1	90600	0	1443
+L3 jobs.runs.list(p13-ja, limit=100) [touch+2s idle]	0	0	0	0
+L3 jobs.runs.list(p13-ja, limit=101) [call]	1	90600	0	1443
+L3 jobs.runs.list(p13-ja, limit=101) [touch+2s idle]	0	0	0	0
+L4 machines.list [call]	1	2982	0	1423
+L4 machines.list [touch+2s idle]	0	0	0	0
+L4 apps.list [call]	1	737	0	1419
+L4 apps.list [touch+2s idle]	0	0	0	0
+L4 jobs.list [call]	1	1376	0	1419
+L4 jobs.list [touch+2s idle]	0	0	0	0
+L4 tokens.list [call]	1	760	0	1421
+L4 tokens.list [touch+2s idle]	0	0	0	0
+L4 volumes.list [call]	1	295	0	1422
+L4 volumes.list [touch+2s idle]	0	0	0	0
+L4 certificates.list [call]	1	295	0	1427
+L4 certificates.list [touch+2s idle]	0	0	0	0
+L4 webhooks.list [call]	1	295	0	1423
+L4 webhooks.list [touch+2s idle]	0	0	0	0
+L4 apps.pods [call]	1	753	0	1432
+L4 apps.pods [touch+2s idle]	0	0	0	0
+L4 machines.pods [call]	1	753	0	1445
+L4 machines.pods [touch+2s idle]	0	0	0	0
+L4 apps.sources [call]	1	295	0	1435
+L4 apps.sources [touch+2s idle]	0	0	0	0
+L4 usage.query [call]	1	795	0	1468
+L4 usage.query [touch+2s idle]	0	0	0	0

@@ -1,0 +1,23 @@
+commit 46c12dc8f3681f7f8ad05e3f77d33351ee160b26  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+sdk tree sha256 847463a5a459ba2a4f68b32543efda3f6618dc56ca7f26c7a5428f77f2f5c550
+uptime  19:51:01 up  7:59,  1 user,  load average: 8.88, 8.25, 10.13
+== check on the SDK of this clone ==
+python 3.14.4; sdk /home/dev/nca123/t5/sdk/python/src/nabedra_container_apps/__init__.py; version 1.2.2
+introspection found 16 list calls: apps.history, apps.list, apps.pods, apps.sources, certificates.list, jobs.list, jobs.runs.list, machines.list, machines.pods, secrets.list, tokens.list, usage.costs, usage.query, volumes.list, webhooks.deliveries, webhooks.list
+limit parameter on: apps.history, jobs.runs.list, webhooks.deliveries
+S1: 448 cases, 0 failed
+S2: 159 cases, 0 failed
+S3: 18 cases, 0 failed
+S4a: 16 cases, 0 failed
+S4b: 16 cases, 0 failed
+S4c: 16 cases, 0 failed
+S4d: 16 cases, 0 failed
+S4e: 16 cases, 0 failed
+S4f: 16 cases, 0 failed
+S5: 1 cases, 0 failed
+limit values sent in all cases: requests with a limit 186, without 1040; distinct values [1, 7, 1000]; not a plain decimal: []
+every limit sent is an integer from 1 to 1000: True
+S1 (default calls, no limit argument): 0 cases had a request that carried a limit
+PASS: 0 of 722 cases failed in 16.1 s
+exit code 0
+uptime  19:51:17 up  7:59,  1 user,  load average: 7.72, 8.03, 10.02

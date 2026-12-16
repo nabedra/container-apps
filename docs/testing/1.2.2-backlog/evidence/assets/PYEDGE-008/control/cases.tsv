@@ -1,0 +1,723 @@
+family	call	params	requests	expected_requests	got	ok	why
+S5	introspection	16 calls found	None	None	apps.history,apps.list,apps.pods,apps.sources,certificates.list,jobs.list,jobs.runs.list,machines.list,machines.pods,secrets.list,tokens.list,usage.costs,usage.query,volumes.list,webhooks.deliveries,webhooks.list	True	
+S1	secrets.list	P=100 plain N=0	1	1	0	True	
+S1	secrets.list	P=100 plain N=1	1	1	1	True	
+S1	secrets.list	P=100 plain N=99	1	1	99	True	
+S1	secrets.list	P=100 plain N=100	1	1	100	True	
+S1	secrets.list	P=100 plain N=101	2	2	101	True	
+S1	secrets.list	P=100 plain N=200	2	2	200	True	
+S1	secrets.list	P=100 plain N=201	3	3	201	True	
+S1	secrets.list	P=100 trailing N=0	1	1	0	True	
+S1	secrets.list	P=100 trailing N=1	1	1	1	True	
+S1	secrets.list	P=100 trailing N=99	1	1	99	True	
+S1	secrets.list	P=100 trailing N=100	2	2	100	True	
+S1	secrets.list	P=100 trailing N=101	2	2	101	True	
+S1	secrets.list	P=100 trailing N=200	3	3	200	True	
+S1	secrets.list	P=100 trailing N=201	3	3	201	True	
+S1	secrets.list	P=1000 plain N=0	1	1	0	True	
+S1	secrets.list	P=1000 plain N=1	1	1	1	True	
+S1	secrets.list	P=1000 plain N=999	1	1	999	True	
+S1	secrets.list	P=1000 plain N=1000	1	1	1000	True	
+S1	secrets.list	P=1000 plain N=1001	2	2	1001	True	
+S1	secrets.list	P=1000 plain N=2000	2	2	2000	True	
+S1	secrets.list	P=1000 plain N=2001	3	3	2001	True	
+S1	secrets.list	P=1000 trailing N=0	1	1	0	True	
+S1	secrets.list	P=1000 trailing N=1	1	1	1	True	
+S1	secrets.list	P=1000 trailing N=999	1	1	999	True	
+S1	secrets.list	P=1000 trailing N=1000	2	2	1000	True	
+S1	secrets.list	P=1000 trailing N=1001	2	2	1001	True	
+S1	secrets.list	P=1000 trailing N=2000	3	3	2000	True	
+S1	secrets.list	P=1000 trailing N=2001	3	3	2001	True	
+S1	certificates.list	P=100 plain N=0	1	1	0	True	
+S1	certificates.list	P=100 plain N=1	1	1	1	True	
+S1	certificates.list	P=100 plain N=99	1	1	99	True	
+S1	certificates.list	P=100 plain N=100	1	1	100	True	
+S1	certificates.list	P=100 plain N=101	2	2	101	True	
+S1	certificates.list	P=100 plain N=200	2	2	200	True	
+S1	certificates.list	P=100 plain N=201	3	3	201	True	
+S1	certificates.list	P=100 trailing N=0	1	1	0	True	
+S1	certificates.list	P=100 trailing N=1	1	1	1	True	
+S1	certificates.list	P=100 trailing N=99	1	1	99	True	
+S1	certificates.list	P=100 trailing N=100	2	2	100	True	
+S1	certificates.list	P=100 trailing N=101	2	2	101	True	
+S1	certificates.list	P=100 trailing N=200	3	3	200	True	
+S1	certificates.list	P=100 trailing N=201	3	3	201	True	
+S1	certificates.list	P=1000 plain N=0	1	1	0	True	
+S1	certificates.list	P=1000 plain N=1	1	1	1	True	
+S1	certificates.list	P=1000 plain N=999	1	1	999	True	
+S1	certificates.list	P=1000 plain N=1000	1	1	1000	True	
+S1	certificates.list	P=1000 plain N=1001	2	2	1001	True	
+S1	certificates.list	P=1000 plain N=2000	2	2	2000	True	
+S1	certificates.list	P=1000 plain N=2001	3	3	2001	True	
+S1	certificates.list	P=1000 trailing N=0	1	1	0	True	
+S1	certificates.list	P=1000 trailing N=1	1	1	1	True	
+S1	certificates.list	P=1000 trailing N=999	1	1	999	True	
+S1	certificates.list	P=1000 trailing N=1000	2	2	1000	True	
+S1	certificates.list	P=1000 trailing N=1001	2	2	1001	True	
+S1	certificates.list	P=1000 trailing N=2000	3	3	2000	True	
+S1	certificates.list	P=1000 trailing N=2001	3	3	2001	True	
+S1	webhooks.list	P=100 plain N=0	1	1	0	True	
+S1	webhooks.list	P=100 plain N=1	1	1	1	True	
+S1	webhooks.list	P=100 plain N=99	1	1	99	True	
+S1	webhooks.list	P=100 plain N=100	1	1	100	True	
+S1	webhooks.list	P=100 plain N=101	2	2	101	True	
+S1	webhooks.list	P=100 plain N=200	2	2	200	True	
+S1	webhooks.list	P=100 plain N=201	3	3	201	True	
+S1	webhooks.list	P=100 trailing N=0	1	1	0	True	
+S1	webhooks.list	P=100 trailing N=1	1	1	1	True	
+S1	webhooks.list	P=100 trailing N=99	1	1	99	True	
+S1	webhooks.list	P=100 trailing N=100	2	2	100	True	
+S1	webhooks.list	P=100 trailing N=101	2	2	101	True	
+S1	webhooks.list	P=100 trailing N=200	3	3	200	True	
+S1	webhooks.list	P=100 trailing N=201	3	3	201	True	
+S1	webhooks.list	P=1000 plain N=0	1	1	0	True	
+S1	webhooks.list	P=1000 plain N=1	1	1	1	True	
+S1	webhooks.list	P=1000 plain N=999	1	1	999	True	
+S1	webhooks.list	P=1000 plain N=1000	1	1	1000	True	
+S1	webhooks.list	P=1000 plain N=1001	2	2	1001	True	
+S1	webhooks.list	P=1000 plain N=2000	2	2	2000	True	
+S1	webhooks.list	P=1000 plain N=2001	3	3	2001	True	
+S1	webhooks.list	P=1000 trailing N=0	1	1	0	True	
+S1	webhooks.list	P=1000 trailing N=1	1	1	1	True	
+S1	webhooks.list	P=1000 trailing N=999	1	1	999	True	
+S1	webhooks.list	P=1000 trailing N=1000	2	2	1000	True	
+S1	webhooks.list	P=1000 trailing N=1001	2	2	1001	True	
+S1	webhooks.list	P=1000 trailing N=2000	3	3	2000	True	
+S1	webhooks.list	P=1000 trailing N=2001	3	3	2001	True	
+S1	webhooks.deliveries	P=100 plain N=0	1	1	0	True	
+S1	webhooks.deliveries	P=100 plain N=1	1	1	1	True	
+S1	webhooks.deliveries	P=100 plain N=99	1	1	99	True	
+S1	webhooks.deliveries	P=100 plain N=100	1	1	100	True	
+S1	webhooks.deliveries	P=100 plain N=101	2	2	101	True	
+S1	webhooks.deliveries	P=100 plain N=200	2	2	200	True	
+S1	webhooks.deliveries	P=100 plain N=201	3	3	201	True	
+S1	webhooks.deliveries	P=100 trailing N=0	1	1	0	True	
+S1	webhooks.deliveries	P=100 trailing N=1	1	1	1	True	
+S1	webhooks.deliveries	P=100 trailing N=99	1	1	99	True	
+S1	webhooks.deliveries	P=100 trailing N=100	2	2	100	True	
+S1	webhooks.deliveries	P=100 trailing N=101	2	2	101	True	
+S1	webhooks.deliveries	P=100 trailing N=200	3	3	200	True	
+S1	webhooks.deliveries	P=100 trailing N=201	3	3	201	True	
+S1	webhooks.deliveries	P=1000 plain N=0	1	1	0	True	
+S1	webhooks.deliveries	P=1000 plain N=1	1	1	1	True	
+S1	webhooks.deliveries	P=1000 plain N=999	1	1	999	True	
+S1	webhooks.deliveries	P=1000 plain N=1000	1	1	1000	True	
+S1	webhooks.deliveries	P=1000 plain N=1001	2	2	1001	True	
+S1	webhooks.deliveries	P=1000 plain N=2000	2	2	2000	True	
+S1	webhooks.deliveries	P=1000 plain N=2001	3	3	2001	True	
+S1	webhooks.deliveries	P=1000 trailing N=0	1	1	0	True	
+S1	webhooks.deliveries	P=1000 trailing N=1	1	1	1	True	
+S1	webhooks.deliveries	P=1000 trailing N=999	1	1	999	True	
+S1	webhooks.deliveries	P=1000 trailing N=1000	2	2	1000	True	
+S1	webhooks.deliveries	P=1000 trailing N=1001	2	2	1001	True	
+S1	webhooks.deliveries	P=1000 trailing N=2000	3	3	2000	True	
+S1	webhooks.deliveries	P=1000 trailing N=2001	3	3	2001	True	
+S1	volumes.list	P=100 plain N=0	1	1	0	True	
+S1	volumes.list	P=100 plain N=1	1	1	1	True	
+S1	volumes.list	P=100 plain N=99	1	1	99	True	
+S1	volumes.list	P=100 plain N=100	1	1	100	True	
+S1	volumes.list	P=100 plain N=101	2	2	101	True	
+S1	volumes.list	P=100 plain N=200	2	2	200	True	
+S1	volumes.list	P=100 plain N=201	3	3	201	True	
+S1	volumes.list	P=100 trailing N=0	1	1	0	True	
+S1	volumes.list	P=100 trailing N=1	1	1	1	True	
+S1	volumes.list	P=100 trailing N=99	1	1	99	True	
+S1	volumes.list	P=100 trailing N=100	2	2	100	True	
+S1	volumes.list	P=100 trailing N=101	2	2	101	True	
+S1	volumes.list	P=100 trailing N=200	3	3	200	True	
+S1	volumes.list	P=100 trailing N=201	3	3	201	True	
+S1	volumes.list	P=1000 plain N=0	1	1	0	True	
+S1	volumes.list	P=1000 plain N=1	1	1	1	True	
+S1	volumes.list	P=1000 plain N=999	1	1	999	True	
+S1	volumes.list	P=1000 plain N=1000	1	1	1000	True	
+S1	volumes.list	P=1000 plain N=1001	2	2	1001	True	
+S1	volumes.list	P=1000 plain N=2000	2	2	2000	True	
+S1	volumes.list	P=1000 plain N=2001	3	3	2001	True	
+S1	volumes.list	P=1000 trailing N=0	1	1	0	True	
+S1	volumes.list	P=1000 trailing N=1	1	1	1	True	
+S1	volumes.list	P=1000 trailing N=999	1	1	999	True	
+S1	volumes.list	P=1000 trailing N=1000	2	2	1000	True	
+S1	volumes.list	P=1000 trailing N=1001	2	2	1001	True	
+S1	volumes.list	P=1000 trailing N=2000	3	3	2000	True	
+S1	volumes.list	P=1000 trailing N=2001	3	3	2001	True	
+S1	machines.list	P=100 plain N=0	1	1	0	True	
+S1	machines.list	P=100 plain N=1	1	1	1	True	
+S1	machines.list	P=100 plain N=99	1	1	99	True	
+S1	machines.list	P=100 plain N=100	1	1	100	True	
+S1	machines.list	P=100 plain N=101	2	2	101	True	
+S1	machines.list	P=100 plain N=200	2	2	200	True	
+S1	machines.list	P=100 plain N=201	3	3	201	True	
+S1	machines.list	P=100 trailing N=0	1	1	0	True	
+S1	machines.list	P=100 trailing N=1	1	1	1	True	
+S1	machines.list	P=100 trailing N=99	1	1	99	True	
+S1	machines.list	P=100 trailing N=100	2	2	100	True	
+S1	machines.list	P=100 trailing N=101	2	2	101	True	
+S1	machines.list	P=100 trailing N=200	3	3	200	True	
+S1	machines.list	P=100 trailing N=201	3	3	201	True	
+S1	machines.list	P=1000 plain N=0	1	1	0	True	
+S1	machines.list	P=1000 plain N=1	1	1	1	True	
+S1	machines.list	P=1000 plain N=999	1	1	999	True	
+S1	machines.list	P=1000 plain N=1000	1	1	1000	True	
+S1	machines.list	P=1000 plain N=1001	2	2	1001	True	
+S1	machines.list	P=1000 plain N=2000	2	2	2000	True	
+S1	machines.list	P=1000 plain N=2001	3	3	2001	True	
+S1	machines.list	P=1000 trailing N=0	1	1	0	True	
+S1	machines.list	P=1000 trailing N=1	1	1	1	True	
+S1	machines.list	P=1000 trailing N=999	1	1	999	True	
+S1	machines.list	P=1000 trailing N=1000	2	2	1000	True	
+S1	machines.list	P=1000 trailing N=1001	2	2	1001	True	
+S1	machines.list	P=1000 trailing N=2000	3	3	2000	True	
+S1	machines.list	P=1000 trailing N=2001	3	3	2001	True	
+S1	machines.pods	P=100 plain N=0	1	1	0	True	
+S1	machines.pods	P=100 plain N=1	1	1	1	True	
+S1	machines.pods	P=100 plain N=99	1	1	99	True	
+S1	machines.pods	P=100 plain N=100	1	1	100	True	
+S1	machines.pods	P=100 plain N=101	2	2	101	True	
+S1	machines.pods	P=100 plain N=200	2	2	200	True	
+S1	machines.pods	P=100 plain N=201	3	3	201	True	
+S1	machines.pods	P=100 trailing N=0	1	1	0	True	
+S1	machines.pods	P=100 trailing N=1	1	1	1	True	
+S1	machines.pods	P=100 trailing N=99	1	1	99	True	
+S1	machines.pods	P=100 trailing N=100	2	2	100	True	
+S1	machines.pods	P=100 trailing N=101	2	2	101	True	
+S1	machines.pods	P=100 trailing N=200	3	3	200	True	
+S1	machines.pods	P=100 trailing N=201	3	3	201	True	
+S1	machines.pods	P=1000 plain N=0	1	1	0	True	
+S1	machines.pods	P=1000 plain N=1	1	1	1	True	
+S1	machines.pods	P=1000 plain N=999	1	1	999	True	
+S1	machines.pods	P=1000 plain N=1000	1	1	1000	True	
+S1	machines.pods	P=1000 plain N=1001	2	2	1001	True	
+S1	machines.pods	P=1000 plain N=2000	2	2	2000	True	
+S1	machines.pods	P=1000 plain N=2001	3	3	2001	True	
+S1	machines.pods	P=1000 trailing N=0	1	1	0	True	
+S1	machines.pods	P=1000 trailing N=1	1	1	1	True	
+S1	machines.pods	P=1000 trailing N=999	1	1	999	True	
+S1	machines.pods	P=1000 trailing N=1000	2	2	1000	True	
+S1	machines.pods	P=1000 trailing N=1001	2	2	1001	True	
+S1	machines.pods	P=1000 trailing N=2000	3	3	2000	True	
+S1	machines.pods	P=1000 trailing N=2001	3	3	2001	True	
+S1	apps.list	P=100 plain N=0	1	1	0	True	
+S1	apps.list	P=100 plain N=1	1	1	1	True	
+S1	apps.list	P=100 plain N=99	1	1	99	True	
+S1	apps.list	P=100 plain N=100	1	1	100	True	
+S1	apps.list	P=100 plain N=101	2	2	101	True	
+S1	apps.list	P=100 plain N=200	2	2	200	True	
+S1	apps.list	P=100 plain N=201	3	3	201	True	
+S1	apps.list	P=100 trailing N=0	1	1	0	True	
+S1	apps.list	P=100 trailing N=1	1	1	1	True	
+S1	apps.list	P=100 trailing N=99	1	1	99	True	
+S1	apps.list	P=100 trailing N=100	2	2	100	True	
+S1	apps.list	P=100 trailing N=101	2	2	101	True	
+S1	apps.list	P=100 trailing N=200	3	3	200	True	
+S1	apps.list	P=100 trailing N=201	3	3	201	True	
+S1	apps.list	P=1000 plain N=0	1	1	0	True	
+S1	apps.list	P=1000 plain N=1	1	1	1	True	
+S1	apps.list	P=1000 plain N=999	1	1	999	True	
+S1	apps.list	P=1000 plain N=1000	1	1	1000	True	
+S1	apps.list	P=1000 plain N=1001	2	2	1001	True	
+S1	apps.list	P=1000 plain N=2000	2	2	2000	True	
+S1	apps.list	P=1000 plain N=2001	3	3	2001	True	
+S1	apps.list	P=1000 trailing N=0	1	1	0	True	
+S1	apps.list	P=1000 trailing N=1	1	1	1	True	
+S1	apps.list	P=1000 trailing N=999	1	1	999	True	
+S1	apps.list	P=1000 trailing N=1000	2	2	1000	True	
+S1	apps.list	P=1000 trailing N=1001	2	2	1001	True	
+S1	apps.list	P=1000 trailing N=2000	3	3	2000	True	
+S1	apps.list	P=1000 trailing N=2001	3	3	2001	True	
+S1	apps.pods	P=100 plain N=0	1	1	0	True	
+S1	apps.pods	P=100 plain N=1	1	1	1	True	
+S1	apps.pods	P=100 plain N=99	1	1	99	True	
+S1	apps.pods	P=100 plain N=100	1	1	100	True	
+S1	apps.pods	P=100 plain N=101	2	2	101	True	
+S1	apps.pods	P=100 plain N=200	2	2	200	True	
+S1	apps.pods	P=100 plain N=201	3	3	201	True	
+S1	apps.pods	P=100 trailing N=0	1	1	0	True	
+S1	apps.pods	P=100 trailing N=1	1	1	1	True	
+S1	apps.pods	P=100 trailing N=99	1	1	99	True	
+S1	apps.pods	P=100 trailing N=100	2	2	100	True	
+S1	apps.pods	P=100 trailing N=101	2	2	101	True	
+S1	apps.pods	P=100 trailing N=200	3	3	200	True	
+S1	apps.pods	P=100 trailing N=201	3	3	201	True	
+S1	apps.pods	P=1000 plain N=0	1	1	0	True	
+S1	apps.pods	P=1000 plain N=1	1	1	1	True	
+S1	apps.pods	P=1000 plain N=999	1	1	999	True	
+S1	apps.pods	P=1000 plain N=1000	1	1	1000	True	
+S1	apps.pods	P=1000 plain N=1001	2	2	1001	True	
+S1	apps.pods	P=1000 plain N=2000	2	2	2000	True	
+S1	apps.pods	P=1000 plain N=2001	3	3	2001	True	
+S1	apps.pods	P=1000 trailing N=0	1	1	0	True	
+S1	apps.pods	P=1000 trailing N=1	1	1	1	True	
+S1	apps.pods	P=1000 trailing N=999	1	1	999	True	
+S1	apps.pods	P=1000 trailing N=1000	2	2	1000	True	
+S1	apps.pods	P=1000 trailing N=1001	2	2	1001	True	
+S1	apps.pods	P=1000 trailing N=2000	3	3	2000	True	
+S1	apps.pods	P=1000 trailing N=2001	3	3	2001	True	
+S1	apps.sources	P=100 plain N=0	1	1	0	True	
+S1	apps.sources	P=100 plain N=1	1	1	1	True	
+S1	apps.sources	P=100 plain N=99	1	1	99	True	
+S1	apps.sources	P=100 plain N=100	1	1	100	True	
+S1	apps.sources	P=100 plain N=101	2	2	101	True	
+S1	apps.sources	P=100 plain N=200	2	2	200	True	
+S1	apps.sources	P=100 plain N=201	3	3	201	True	
+S1	apps.sources	P=100 trailing N=0	1	1	0	True	
+S1	apps.sources	P=100 trailing N=1	1	1	1	True	
+S1	apps.sources	P=100 trailing N=99	1	1	99	True	
+S1	apps.sources	P=100 trailing N=100	2	2	100	True	
+S1	apps.sources	P=100 trailing N=101	2	2	101	True	
+S1	apps.sources	P=100 trailing N=200	3	3	200	True	
+S1	apps.sources	P=100 trailing N=201	3	3	201	True	
+S1	apps.sources	P=1000 plain N=0	1	1	0	True	
+S1	apps.sources	P=1000 plain N=1	1	1	1	True	
+S1	apps.sources	P=1000 plain N=999	1	1	999	True	
+S1	apps.sources	P=1000 plain N=1000	1	1	1000	True	
+S1	apps.sources	P=1000 plain N=1001	2	2	1001	True	
+S1	apps.sources	P=1000 plain N=2000	2	2	2000	True	
+S1	apps.sources	P=1000 plain N=2001	3	3	2001	True	
+S1	apps.sources	P=1000 trailing N=0	1	1	0	True	
+S1	apps.sources	P=1000 trailing N=1	1	1	1	True	
+S1	apps.sources	P=1000 trailing N=999	1	1	999	True	
+S1	apps.sources	P=1000 trailing N=1000	2	2	1000	True	
+S1	apps.sources	P=1000 trailing N=1001	2	2	1001	True	
+S1	apps.sources	P=1000 trailing N=2000	3	3	2000	True	
+S1	apps.sources	P=1000 trailing N=2001	3	3	2001	True	
+S1	apps.history	P=100 plain N=0	1	1	0	True	
+S1	apps.history	P=100 plain N=1	1	1	1	True	
+S1	apps.history	P=100 plain N=99	1	1	99	True	
+S1	apps.history	P=100 plain N=100	1	1	100	True	
+S1	apps.history	P=100 plain N=101	2	2	101	True	
+S1	apps.history	P=100 plain N=200	2	2	200	True	
+S1	apps.history	P=100 plain N=201	3	3	201	True	
+S1	apps.history	P=100 trailing N=0	1	1	0	True	
+S1	apps.history	P=100 trailing N=1	1	1	1	True	
+S1	apps.history	P=100 trailing N=99	1	1	99	True	
+S1	apps.history	P=100 trailing N=100	2	2	100	True	
+S1	apps.history	P=100 trailing N=101	2	2	101	True	
+S1	apps.history	P=100 trailing N=200	3	3	200	True	
+S1	apps.history	P=100 trailing N=201	3	3	201	True	
+S1	apps.history	P=1000 plain N=0	1	1	0	True	
+S1	apps.history	P=1000 plain N=1	1	1	1	True	
+S1	apps.history	P=1000 plain N=999	1	1	999	True	
+S1	apps.history	P=1000 plain N=1000	1	1	1000	True	
+S1	apps.history	P=1000 plain N=1001	2	2	1001	True	
+S1	apps.history	P=1000 plain N=2000	2	2	2000	True	
+S1	apps.history	P=1000 plain N=2001	3	3	2001	True	
+S1	apps.history	P=1000 trailing N=0	1	1	0	True	
+S1	apps.history	P=1000 trailing N=1	1	1	1	True	
+S1	apps.history	P=1000 trailing N=999	1	1	999	True	
+S1	apps.history	P=1000 trailing N=1000	2	2	1000	True	
+S1	apps.history	P=1000 trailing N=1001	2	2	1001	True	
+S1	apps.history	P=1000 trailing N=2000	3	3	2000	True	
+S1	apps.history	P=1000 trailing N=2001	3	3	2001	True	
+S1	usage.query	P=100 plain N=0	1	1	0	True	
+S1	usage.query	P=100 plain N=1	1	1	1	True	
+S1	usage.query	P=100 plain N=99	1	1	99	True	
+S1	usage.query	P=100 plain N=100	1	1	100	True	
+S1	usage.query	P=100 plain N=101	2	2	101	True	
+S1	usage.query	P=100 plain N=200	2	2	200	True	
+S1	usage.query	P=100 plain N=201	3	3	201	True	
+S1	usage.query	P=100 trailing N=0	1	1	0	True	
+S1	usage.query	P=100 trailing N=1	1	1	1	True	
+S1	usage.query	P=100 trailing N=99	1	1	99	True	
+S1	usage.query	P=100 trailing N=100	2	2	100	True	
+S1	usage.query	P=100 trailing N=101	2	2	101	True	
+S1	usage.query	P=100 trailing N=200	3	3	200	True	
+S1	usage.query	P=100 trailing N=201	3	3	201	True	
+S1	usage.query	P=1000 plain N=0	1	1	0	True	
+S1	usage.query	P=1000 plain N=1	1	1	1	True	
+S1	usage.query	P=1000 plain N=999	1	1	999	True	
+S1	usage.query	P=1000 plain N=1000	1	1	1000	True	
+S1	usage.query	P=1000 plain N=1001	2	2	1001	True	
+S1	usage.query	P=1000 plain N=2000	2	2	2000	True	
+S1	usage.query	P=1000 plain N=2001	3	3	2001	True	
+S1	usage.query	P=1000 trailing N=0	1	1	0	True	
+S1	usage.query	P=1000 trailing N=1	1	1	1	True	
+S1	usage.query	P=1000 trailing N=999	1	1	999	True	
+S1	usage.query	P=1000 trailing N=1000	2	2	1000	True	
+S1	usage.query	P=1000 trailing N=1001	2	2	1001	True	
+S1	usage.query	P=1000 trailing N=2000	3	3	2000	True	
+S1	usage.query	P=1000 trailing N=2001	3	3	2001	True	
+S1	usage.costs	P=100 plain N=0	1	1	0	True	
+S1	usage.costs	P=100 plain N=1	1	1	1	True	
+S1	usage.costs	P=100 plain N=99	1	1	99	True	
+S1	usage.costs	P=100 plain N=100	1	1	100	True	
+S1	usage.costs	P=100 plain N=101	2	2	101	True	
+S1	usage.costs	P=100 plain N=200	2	2	200	True	
+S1	usage.costs	P=100 plain N=201	3	3	201	True	
+S1	usage.costs	P=100 trailing N=0	1	1	0	True	
+S1	usage.costs	P=100 trailing N=1	1	1	1	True	
+S1	usage.costs	P=100 trailing N=99	1	1	99	True	
+S1	usage.costs	P=100 trailing N=100	2	2	100	True	
+S1	usage.costs	P=100 trailing N=101	2	2	101	True	
+S1	usage.costs	P=100 trailing N=200	3	3	200	True	
+S1	usage.costs	P=100 trailing N=201	3	3	201	True	
+S1	usage.costs	P=1000 plain N=0	1	1	0	True	
+S1	usage.costs	P=1000 plain N=1	1	1	1	True	
+S1	usage.costs	P=1000 plain N=999	1	1	999	True	
+S1	usage.costs	P=1000 plain N=1000	1	1	1000	True	
+S1	usage.costs	P=1000 plain N=1001	2	2	1001	True	
+S1	usage.costs	P=1000 plain N=2000	2	2	2000	True	
+S1	usage.costs	P=1000 plain N=2001	3	3	2001	True	
+S1	usage.costs	P=1000 trailing N=0	1	1	0	True	
+S1	usage.costs	P=1000 trailing N=1	1	1	1	True	
+S1	usage.costs	P=1000 trailing N=999	1	1	999	True	
+S1	usage.costs	P=1000 trailing N=1000	2	2	1000	True	
+S1	usage.costs	P=1000 trailing N=1001	2	2	1001	True	
+S1	usage.costs	P=1000 trailing N=2000	3	3	2000	True	
+S1	usage.costs	P=1000 trailing N=2001	3	3	2001	True	
+S1	tokens.list	P=100 plain N=0	1	1	0	True	
+S1	tokens.list	P=100 plain N=1	1	1	1	True	
+S1	tokens.list	P=100 plain N=99	1	1	99	True	
+S1	tokens.list	P=100 plain N=100	1	1	100	True	
+S1	tokens.list	P=100 plain N=101	2	2	101	True	
+S1	tokens.list	P=100 plain N=200	2	2	200	True	
+S1	tokens.list	P=100 plain N=201	3	3	201	True	
+S1	tokens.list	P=100 trailing N=0	1	1	0	True	
+S1	tokens.list	P=100 trailing N=1	1	1	1	True	
+S1	tokens.list	P=100 trailing N=99	1	1	99	True	
+S1	tokens.list	P=100 trailing N=100	2	2	100	True	
+S1	tokens.list	P=100 trailing N=101	2	2	101	True	
+S1	tokens.list	P=100 trailing N=200	3	3	200	True	
+S1	tokens.list	P=100 trailing N=201	3	3	201	True	
+S1	tokens.list	P=1000 plain N=0	1	1	0	True	
+S1	tokens.list	P=1000 plain N=1	1	1	1	True	
+S1	tokens.list	P=1000 plain N=999	1	1	999	True	
+S1	tokens.list	P=1000 plain N=1000	1	1	1000	True	
+S1	tokens.list	P=1000 plain N=1001	2	2	1001	True	
+S1	tokens.list	P=1000 plain N=2000	2	2	2000	True	
+S1	tokens.list	P=1000 plain N=2001	3	3	2001	True	
+S1	tokens.list	P=1000 trailing N=0	1	1	0	True	
+S1	tokens.list	P=1000 trailing N=1	1	1	1	True	
+S1	tokens.list	P=1000 trailing N=999	1	1	999	True	
+S1	tokens.list	P=1000 trailing N=1000	2	2	1000	True	
+S1	tokens.list	P=1000 trailing N=1001	2	2	1001	True	
+S1	tokens.list	P=1000 trailing N=2000	3	3	2000	True	
+S1	tokens.list	P=1000 trailing N=2001	3	3	2001	True	
+S1	jobs.list	P=100 plain N=0	1	1	0	True	
+S1	jobs.list	P=100 plain N=1	1	1	1	True	
+S1	jobs.list	P=100 plain N=99	1	1	99	True	
+S1	jobs.list	P=100 plain N=100	1	1	100	True	
+S1	jobs.list	P=100 plain N=101	2	2	101	True	
+S1	jobs.list	P=100 plain N=200	2	2	200	True	
+S1	jobs.list	P=100 plain N=201	3	3	201	True	
+S1	jobs.list	P=100 trailing N=0	1	1	0	True	
+S1	jobs.list	P=100 trailing N=1	1	1	1	True	
+S1	jobs.list	P=100 trailing N=99	1	1	99	True	
+S1	jobs.list	P=100 trailing N=100	2	2	100	True	
+S1	jobs.list	P=100 trailing N=101	2	2	101	True	
+S1	jobs.list	P=100 trailing N=200	3	3	200	True	
+S1	jobs.list	P=100 trailing N=201	3	3	201	True	
+S1	jobs.list	P=1000 plain N=0	1	1	0	True	
+S1	jobs.list	P=1000 plain N=1	1	1	1	True	
+S1	jobs.list	P=1000 plain N=999	1	1	999	True	
+S1	jobs.list	P=1000 plain N=1000	1	1	1000	True	
+S1	jobs.list	P=1000 plain N=1001	2	2	1001	True	
+S1	jobs.list	P=1000 plain N=2000	2	2	2000	True	
+S1	jobs.list	P=1000 plain N=2001	3	3	2001	True	
+S1	jobs.list	P=1000 trailing N=0	1	1	0	True	
+S1	jobs.list	P=1000 trailing N=1	1	1	1	True	
+S1	jobs.list	P=1000 trailing N=999	1	1	999	True	
+S1	jobs.list	P=1000 trailing N=1000	2	2	1000	True	
+S1	jobs.list	P=1000 trailing N=1001	2	2	1001	True	
+S1	jobs.list	P=1000 trailing N=2000	3	3	2000	True	
+S1	jobs.list	P=1000 trailing N=2001	3	3	2001	True	
+S1	jobs.runs.list	P=100 plain N=0	1	1	0	True	
+S1	jobs.runs.list	P=100 plain N=1	1	1	1	True	
+S1	jobs.runs.list	P=100 plain N=99	1	1	99	True	
+S1	jobs.runs.list	P=100 plain N=100	1	1	100	True	
+S1	jobs.runs.list	P=100 plain N=101	2	2	101	True	
+S1	jobs.runs.list	P=100 plain N=200	2	2	200	True	
+S1	jobs.runs.list	P=100 plain N=201	3	3	201	True	
+S1	jobs.runs.list	P=100 trailing N=0	1	1	0	True	
+S1	jobs.runs.list	P=100 trailing N=1	1	1	1	True	
+S1	jobs.runs.list	P=100 trailing N=99	1	1	99	True	
+S1	jobs.runs.list	P=100 trailing N=100	2	2	100	True	
+S1	jobs.runs.list	P=100 trailing N=101	2	2	101	True	
+S1	jobs.runs.list	P=100 trailing N=200	3	3	200	True	
+S1	jobs.runs.list	P=100 trailing N=201	3	3	201	True	
+S1	jobs.runs.list	P=1000 plain N=0	1	1	0	True	
+S1	jobs.runs.list	P=1000 plain N=1	1	1	1	True	
+S1	jobs.runs.list	P=1000 plain N=999	1	1	999	True	
+S1	jobs.runs.list	P=1000 plain N=1000	1	1	1000	True	
+S1	jobs.runs.list	P=1000 plain N=1001	2	2	1001	True	
+S1	jobs.runs.list	P=1000 plain N=2000	2	2	2000	True	
+S1	jobs.runs.list	P=1000 plain N=2001	3	3	2001	True	
+S1	jobs.runs.list	P=1000 trailing N=0	1	1	0	True	
+S1	jobs.runs.list	P=1000 trailing N=1	1	1	1	True	
+S1	jobs.runs.list	P=1000 trailing N=999	1	1	999	True	
+S1	jobs.runs.list	P=1000 trailing N=1000	2	2	1000	True	
+S1	jobs.runs.list	P=1000 trailing N=1001	2	2	1001	True	
+S1	jobs.runs.list	P=1000 trailing N=2000	3	3	2000	True	
+S1	jobs.runs.list	P=1000 trailing N=2001	3	3	2001	True	
+S2	webhooks.deliveries	limit=1 plain N=0	1	1	0	True	
+S2	webhooks.deliveries	limit=1 plain N=1	1	1	1	True	
+S2	webhooks.deliveries	limit=1 plain N=2	1	1	1	True	
+S2	webhooks.deliveries	limit=1 plain N=3	1	1	1	True	
+S2	webhooks.deliveries	limit=1 trailing N=0	1	1	0	True	
+S2	webhooks.deliveries	limit=1 trailing N=1	1	1	1	True	
+S2	webhooks.deliveries	limit=1 trailing N=2	1	1	1	True	
+S2	webhooks.deliveries	limit=1 trailing N=3	1	1	1	True	
+S2	webhooks.deliveries	limit=7 plain N=0	1	1	0	True	
+S2	webhooks.deliveries	limit=7 plain N=1	1	1	1	True	
+S2	webhooks.deliveries	limit=7 plain N=6	1	1	6	True	
+S2	webhooks.deliveries	limit=7 plain N=7	1	1	7	True	
+S2	webhooks.deliveries	limit=7 plain N=8	1	1	7	True	
+S2	webhooks.deliveries	limit=7 plain N=14	1	1	7	True	
+S2	webhooks.deliveries	limit=7 plain N=15	1	1	7	True	
+S2	webhooks.deliveries	limit=7 trailing N=0	1	1	0	True	
+S2	webhooks.deliveries	limit=7 trailing N=1	1	1	1	True	
+S2	webhooks.deliveries	limit=7 trailing N=6	1	1	6	True	
+S2	webhooks.deliveries	limit=7 trailing N=7	1	1	7	True	
+S2	webhooks.deliveries	limit=7 trailing N=8	1	1	7	True	
+S2	webhooks.deliveries	limit=7 trailing N=14	1	1	7	True	
+S2	webhooks.deliveries	limit=7 trailing N=15	1	1	7	True	
+S2	webhooks.deliveries	limit=1000 plain N=0	1	1	0	True	
+S2	webhooks.deliveries	limit=1000 plain N=1	1	1	1	True	
+S2	webhooks.deliveries	limit=1000 plain N=999	1	1	999	True	
+S2	webhooks.deliveries	limit=1000 plain N=1000	1	1	1000	True	
+S2	webhooks.deliveries	limit=1000 plain N=1001	1	1	1000	True	
+S2	webhooks.deliveries	limit=1000 plain N=2000	1	1	1000	True	
+S2	webhooks.deliveries	limit=1000 plain N=2001	1	1	1000	True	
+S2	webhooks.deliveries	limit=1000 trailing N=0	1	1	0	True	
+S2	webhooks.deliveries	limit=1000 trailing N=1	1	1	1	True	
+S2	webhooks.deliveries	limit=1000 trailing N=999	1	1	999	True	
+S2	webhooks.deliveries	limit=1000 trailing N=1000	1	1	1000	True	
+S2	webhooks.deliveries	limit=1000 trailing N=1001	1	1	1000	True	
+S2	webhooks.deliveries	limit=1000 trailing N=2000	1	1	1000	True	
+S2	webhooks.deliveries	limit=1000 trailing N=2001	1	1	1000	True	
+S2	webhooks.deliveries	limit=1001 plain N=0	1	1	0	True	
+S2	webhooks.deliveries	limit=1001 plain N=1	1	1	1	True	
+S2	webhooks.deliveries	limit=1001 plain N=999	1	1	999	True	
+S2	webhooks.deliveries	limit=1001 plain N=1000	1	1	1000	True	
+S2	webhooks.deliveries	limit=1001 plain N=1001	2	2	1001	True	
+S2	webhooks.deliveries	limit=1001 plain N=1002	2	2	1001	True	
+S2	webhooks.deliveries	limit=1001 plain N=2000	2	2	1001	True	
+S2	webhooks.deliveries	limit=1001 plain N=2001	2	2	1001	True	
+S2	webhooks.deliveries	limit=1001 trailing N=0	1	1	0	True	
+S2	webhooks.deliveries	limit=1001 trailing N=1	1	1	1	True	
+S2	webhooks.deliveries	limit=1001 trailing N=999	1	1	999	True	
+S2	webhooks.deliveries	limit=1001 trailing N=1000	2	2	1000	True	
+S2	webhooks.deliveries	limit=1001 trailing N=1001	2	2	1001	True	
+S2	webhooks.deliveries	limit=1001 trailing N=1002	2	2	1001	True	
+S2	webhooks.deliveries	limit=1001 trailing N=2000	2	2	1001	True	
+S2	webhooks.deliveries	limit=1001 trailing N=2001	2	2	1001	True	
+S2	webhooks.deliveries	limit=2**64 N=3	1	1	None	True	
+S2	apps.history	limit=1 plain N=0	1	1	0	True	
+S2	apps.history	limit=1 plain N=1	1	1	1	True	
+S2	apps.history	limit=1 plain N=2	1	1	1	True	
+S2	apps.history	limit=1 plain N=3	1	1	1	True	
+S2	apps.history	limit=1 trailing N=0	1	1	0	True	
+S2	apps.history	limit=1 trailing N=1	1	1	1	True	
+S2	apps.history	limit=1 trailing N=2	1	1	1	True	
+S2	apps.history	limit=1 trailing N=3	1	1	1	True	
+S2	apps.history	limit=7 plain N=0	1	1	0	True	
+S2	apps.history	limit=7 plain N=1	1	1	1	True	
+S2	apps.history	limit=7 plain N=6	1	1	6	True	
+S2	apps.history	limit=7 plain N=7	1	1	7	True	
+S2	apps.history	limit=7 plain N=8	1	1	7	True	
+S2	apps.history	limit=7 plain N=14	1	1	7	True	
+S2	apps.history	limit=7 plain N=15	1	1	7	True	
+S2	apps.history	limit=7 trailing N=0	1	1	0	True	
+S2	apps.history	limit=7 trailing N=1	1	1	1	True	
+S2	apps.history	limit=7 trailing N=6	1	1	6	True	
+S2	apps.history	limit=7 trailing N=7	1	1	7	True	
+S2	apps.history	limit=7 trailing N=8	1	1	7	True	
+S2	apps.history	limit=7 trailing N=14	1	1	7	True	
+S2	apps.history	limit=7 trailing N=15	1	1	7	True	
+S2	apps.history	limit=1000 plain N=0	1	1	0	True	
+S2	apps.history	limit=1000 plain N=1	1	1	1	True	
+S2	apps.history	limit=1000 plain N=999	1	1	999	True	
+S2	apps.history	limit=1000 plain N=1000	1	1	1000	True	
+S2	apps.history	limit=1000 plain N=1001	1	1	1000	True	
+S2	apps.history	limit=1000 plain N=2000	1	1	1000	True	
+S2	apps.history	limit=1000 plain N=2001	1	1	1000	True	
+S2	apps.history	limit=1000 trailing N=0	1	1	0	True	
+S2	apps.history	limit=1000 trailing N=1	1	1	1	True	
+S2	apps.history	limit=1000 trailing N=999	1	1	999	True	
+S2	apps.history	limit=1000 trailing N=1000	1	1	1000	True	
+S2	apps.history	limit=1000 trailing N=1001	1	1	1000	True	
+S2	apps.history	limit=1000 trailing N=2000	1	1	1000	True	
+S2	apps.history	limit=1000 trailing N=2001	1	1	1000	True	
+S2	apps.history	limit=1001 plain N=0	1	1	0	True	
+S2	apps.history	limit=1001 plain N=1	1	1	1	True	
+S2	apps.history	limit=1001 plain N=999	1	1	999	True	
+S2	apps.history	limit=1001 plain N=1000	1	1	1000	True	
+S2	apps.history	limit=1001 plain N=1001	2	2	1001	True	
+S2	apps.history	limit=1001 plain N=1002	2	2	1001	True	
+S2	apps.history	limit=1001 plain N=2000	2	2	1001	True	
+S2	apps.history	limit=1001 plain N=2001	2	2	1001	True	
+S2	apps.history	limit=1001 trailing N=0	1	1	0	True	
+S2	apps.history	limit=1001 trailing N=1	1	1	1	True	
+S2	apps.history	limit=1001 trailing N=999	1	1	999	True	
+S2	apps.history	limit=1001 trailing N=1000	2	2	1000	True	
+S2	apps.history	limit=1001 trailing N=1001	2	2	1001	True	
+S2	apps.history	limit=1001 trailing N=1002	2	2	1001	True	
+S2	apps.history	limit=1001 trailing N=2000	2	2	1001	True	
+S2	apps.history	limit=1001 trailing N=2001	2	2	1001	True	
+S2	apps.history	limit=2**64 N=3	1	1	None	True	
+S2	jobs.runs.list	limit=1 plain N=0	1	1	0	True	
+S2	jobs.runs.list	limit=1 plain N=1	1	1	1	True	
+S2	jobs.runs.list	limit=1 plain N=2	1	1	1	True	
+S2	jobs.runs.list	limit=1 plain N=3	1	1	1	True	
+S2	jobs.runs.list	limit=1 trailing N=0	1	1	0	True	
+S2	jobs.runs.list	limit=1 trailing N=1	1	1	1	True	
+S2	jobs.runs.list	limit=1 trailing N=2	1	1	1	True	
+S2	jobs.runs.list	limit=1 trailing N=3	1	1	1	True	
+S2	jobs.runs.list	limit=7 plain N=0	1	1	0	True	
+S2	jobs.runs.list	limit=7 plain N=1	1	1	1	True	
+S2	jobs.runs.list	limit=7 plain N=6	1	1	6	True	
+S2	jobs.runs.list	limit=7 plain N=7	1	1	7	True	
+S2	jobs.runs.list	limit=7 plain N=8	1	1	7	True	
+S2	jobs.runs.list	limit=7 plain N=14	1	1	7	True	
+S2	jobs.runs.list	limit=7 plain N=15	1	1	7	True	
+S2	jobs.runs.list	limit=7 trailing N=0	1	1	0	True	
+S2	jobs.runs.list	limit=7 trailing N=1	1	1	1	True	
+S2	jobs.runs.list	limit=7 trailing N=6	1	1	6	True	
+S2	jobs.runs.list	limit=7 trailing N=7	1	1	7	True	
+S2	jobs.runs.list	limit=7 trailing N=8	1	1	7	True	
+S2	jobs.runs.list	limit=7 trailing N=14	1	1	7	True	
+S2	jobs.runs.list	limit=7 trailing N=15	1	1	7	True	
+S2	jobs.runs.list	limit=1000 plain N=0	1	1	0	True	
+S2	jobs.runs.list	limit=1000 plain N=1	1	1	1	True	
+S2	jobs.runs.list	limit=1000 plain N=999	1	1	999	True	
+S2	jobs.runs.list	limit=1000 plain N=1000	1	1	1000	True	
+S2	jobs.runs.list	limit=1000 plain N=1001	1	1	1000	True	
+S2	jobs.runs.list	limit=1000 plain N=2000	1	1	1000	True	
+S2	jobs.runs.list	limit=1000 plain N=2001	1	1	1000	True	
+S2	jobs.runs.list	limit=1000 trailing N=0	1	1	0	True	
+S2	jobs.runs.list	limit=1000 trailing N=1	1	1	1	True	
+S2	jobs.runs.list	limit=1000 trailing N=999	1	1	999	True	
+S2	jobs.runs.list	limit=1000 trailing N=1000	1	1	1000	True	
+S2	jobs.runs.list	limit=1000 trailing N=1001	1	1	1000	True	
+S2	jobs.runs.list	limit=1000 trailing N=2000	1	1	1000	True	
+S2	jobs.runs.list	limit=1000 trailing N=2001	1	1	1000	True	
+S2	jobs.runs.list	limit=1001 plain N=0	1	1	0	True	
+S2	jobs.runs.list	limit=1001 plain N=1	1	1	1	True	
+S2	jobs.runs.list	limit=1001 plain N=999	1	1	999	True	
+S2	jobs.runs.list	limit=1001 plain N=1000	1	1	1000	True	
+S2	jobs.runs.list	limit=1001 plain N=1001	2	2	1001	True	
+S2	jobs.runs.list	limit=1001 plain N=1002	2	2	1001	True	
+S2	jobs.runs.list	limit=1001 plain N=2000	2	2	1001	True	
+S2	jobs.runs.list	limit=1001 plain N=2001	2	2	1001	True	
+S2	jobs.runs.list	limit=1001 trailing N=0	1	1	0	True	
+S2	jobs.runs.list	limit=1001 trailing N=1	1	1	1	True	
+S2	jobs.runs.list	limit=1001 trailing N=999	1	1	999	True	
+S2	jobs.runs.list	limit=1001 trailing N=1000	2	2	1000	True	
+S2	jobs.runs.list	limit=1001 trailing N=1001	2	2	1001	True	
+S2	jobs.runs.list	limit=1001 trailing N=1002	2	2	1001	True	
+S2	jobs.runs.list	limit=1001 trailing N=2000	2	2	1001	True	
+S2	jobs.runs.list	limit=1001 trailing N=2001	2	2	1001	True	
+S2	jobs.runs.list	limit=2**64 N=3	1	1	None	True	
+S3	webhooks.deliveries	limit=0	0	0	ValidationError	True	
+S3	webhooks.deliveries	limit=-1	0	0	ValidationError	True	
+S3	webhooks.deliveries	limit=True	0	0	ValidationError	True	
+S3	webhooks.deliveries	limit=False	0	0	ValidationError	True	
+S3	webhooks.deliveries	limit=1.5	0	0	ValidationError	True	
+S3	webhooks.deliveries	limit='10'	0	0	ValidationError	True	
+S3	apps.history	limit=0	0	0	ValidationError	True	
+S3	apps.history	limit=-1	0	0	ValidationError	True	
+S3	apps.history	limit=True	0	0	ValidationError	True	
+S3	apps.history	limit=False	0	0	ValidationError	True	
+S3	apps.history	limit=1.5	0	0	ValidationError	True	
+S3	apps.history	limit='10'	0	0	ValidationError	True	
+S3	jobs.runs.list	limit=0	0	0	ValidationError	True	
+S3	jobs.runs.list	limit=-1	0	0	ValidationError	True	
+S3	jobs.runs.list	limit=True	0	0	ValidationError	True	
+S3	jobs.runs.list	limit=False	0	0	ValidationError	True	
+S3	jobs.runs.list	limit=1.5	0	0	ValidationError	True	
+S3	jobs.runs.list	limit='10'	0	0	ValidationError	True	
+S4a	secrets.list	empty page with a token, then 3 items	1	2	0	False	returned 0 items; 1 requests
+S4b	secrets.list	token T, then T again	2	2	TransportError	True	
+S4c	secrets.list	tokens t1, t2, t1	3	3	TransportError	True	
+S4d	secrets.list	empty page with t1, then an empty page with t1	1	2	a list	False	raised nothing; a list was returned ([]); 1 requests
+S4e	secrets.list	5 empty pages with distinct tokens, then 3 items	1	6	0	False	returned 0 items; 1 requests
+S4f	secrets.list	empty page with a token, then an empty page with a null token	1	2	0	False	1 requests
+S4a	certificates.list	empty page with a token, then 3 items	1	2	0	False	returned 0 items; 1 requests
+S4b	certificates.list	token T, then T again	2	2	TransportError	True	
+S4c	certificates.list	tokens t1, t2, t1	3	3	TransportError	True	
+S4d	certificates.list	empty page with t1, then an empty page with t1	1	2	a list	False	raised nothing; a list was returned ([]); 1 requests
+S4e	certificates.list	5 empty pages with distinct tokens, then 3 items	1	6	0	False	returned 0 items; 1 requests
+S4f	certificates.list	empty page with a token, then an empty page with a null token	1	2	0	False	1 requests
+S4a	webhooks.list	empty page with a token, then 3 items	1	2	0	False	returned 0 items; 1 requests
+S4b	webhooks.list	token T, then T again	2	2	TransportError	True	
+S4c	webhooks.list	tokens t1, t2, t1	3	3	TransportError	True	
+S4d	webhooks.list	empty page with t1, then an empty page with t1	1	2	a list	False	raised nothing; a list was returned ([]); 1 requests
+S4e	webhooks.list	5 empty pages with distinct tokens, then 3 items	1	6	0	False	returned 0 items; 1 requests
+S4f	webhooks.list	empty page with a token, then an empty page with a null token	1	2	0	False	1 requests
+S4a	webhooks.deliveries	empty page with a token, then 3 items	1	2	0	False	returned 0 items; 1 requests
+S4b	webhooks.deliveries	token T, then T again	2	2	TransportError	True	
+S4c	webhooks.deliveries	tokens t1, t2, t1	3	3	TransportError	True	
+S4d	webhooks.deliveries	empty page with t1, then an empty page with t1	1	2	a list	False	raised nothing; a list was returned ([]); 1 requests
+S4e	webhooks.deliveries	5 empty pages with distinct tokens, then 3 items	1	6	0	False	returned 0 items; 1 requests
+S4f	webhooks.deliveries	empty page with a token, then an empty page with a null token	1	2	0	False	1 requests
+S4a	volumes.list	empty page with a token, then 3 items	1	2	0	False	returned 0 items; 1 requests
+S4b	volumes.list	token T, then T again	2	2	TransportError	True	
+S4c	volumes.list	tokens t1, t2, t1	3	3	TransportError	True	
+S4d	volumes.list	empty page with t1, then an empty page with t1	1	2	a list	False	raised nothing; a list was returned ([]); 1 requests
+S4e	volumes.list	5 empty pages with distinct tokens, then 3 items	1	6	0	False	returned 0 items; 1 requests
+S4f	volumes.list	empty page with a token, then an empty page with a null token	1	2	0	False	1 requests
+S4a	machines.list	empty page with a token, then 3 items	1	2	0	False	returned 0 items; 1 requests
+S4b	machines.list	token T, then T again	2	2	TransportError	True	
+S4c	machines.list	tokens t1, t2, t1	3	3	TransportError	True	
+S4d	machines.list	empty page with t1, then an empty page with t1	1	2	a list	False	raised nothing; a list was returned ([]); 1 requests
+S4e	machines.list	5 empty pages with distinct tokens, then 3 items	1	6	0	False	returned 0 items; 1 requests
+S4f	machines.list	empty page with a token, then an empty page with a null token	1	2	0	False	1 requests
+S4a	machines.pods	empty page with a token, then 3 items	1	2	0	False	returned 0 items; 1 requests
+S4b	machines.pods	token T, then T again	2	2	TransportError	True	
+S4c	machines.pods	tokens t1, t2, t1	3	3	TransportError	True	
+S4d	machines.pods	empty page with t1, then an empty page with t1	1	2	a list	False	raised nothing; a list was returned ([]); 1 requests
+S4e	machines.pods	5 empty pages with distinct tokens, then 3 items	1	6	0	False	returned 0 items; 1 requests
+S4f	machines.pods	empty page with a token, then an empty page with a null token	1	2	0	False	1 requests
+S4a	apps.list	empty page with a token, then 3 items	1	2	0	False	returned 0 items; 1 requests
+S4b	apps.list	token T, then T again	2	2	TransportError	True	
+S4c	apps.list	tokens t1, t2, t1	3	3	TransportError	True	
+S4d	apps.list	empty page with t1, then an empty page with t1	1	2	a list	False	raised nothing; a list was returned ([]); 1 requests
+S4e	apps.list	5 empty pages with distinct tokens, then 3 items	1	6	0	False	returned 0 items; 1 requests
+S4f	apps.list	empty page with a token, then an empty page with a null token	1	2	0	False	1 requests
+S4a	apps.pods	empty page with a token, then 3 items	1	2	0	False	returned 0 items; 1 requests
+S4b	apps.pods	token T, then T again	2	2	TransportError	True	
+S4c	apps.pods	tokens t1, t2, t1	3	3	TransportError	True	
+S4d	apps.pods	empty page with t1, then an empty page with t1	1	2	a list	False	raised nothing; a list was returned ([]); 1 requests
+S4e	apps.pods	5 empty pages with distinct tokens, then 3 items	1	6	0	False	returned 0 items; 1 requests
+S4f	apps.pods	empty page with a token, then an empty page with a null token	1	2	0	False	1 requests
+S4a	apps.sources	empty page with a token, then 3 items	1	2	0	False	returned 0 items; 1 requests
+S4b	apps.sources	token T, then T again	2	2	TransportError	True	
+S4c	apps.sources	tokens t1, t2, t1	3	3	TransportError	True	
+S4d	apps.sources	empty page with t1, then an empty page with t1	1	2	a list	False	raised nothing; a list was returned ([]); 1 requests
+S4e	apps.sources	5 empty pages with distinct tokens, then 3 items	1	6	0	False	returned 0 items; 1 requests
+S4f	apps.sources	empty page with a token, then an empty page with a null token	1	2	0	False	1 requests
+S4a	apps.history	empty page with a token, then 3 items	1	2	0	False	returned 0 items; 1 requests
+S4b	apps.history	token T, then T again	2	2	TransportError	True	
+S4c	apps.history	tokens t1, t2, t1	3	3	TransportError	True	
+S4d	apps.history	empty page with t1, then an empty page with t1	1	2	a list	False	raised nothing; a list was returned ([]); 1 requests
+S4e	apps.history	5 empty pages with distinct tokens, then 3 items	1	6	0	False	returned 0 items; 1 requests
+S4f	apps.history	empty page with a token, then an empty page with a null token	1	2	0	False	1 requests
+S4a	usage.query	empty page with a token, then 3 items	1	2	0	False	returned 0 items; 1 requests
+S4b	usage.query	token T, then T again	2	2	TransportError	True	
+S4c	usage.query	tokens t1, t2, t1	3	3	TransportError	True	
+S4d	usage.query	empty page with t1, then an empty page with t1	1	2	a list	False	raised nothing; a list was returned ([]); 1 requests
+S4e	usage.query	5 empty pages with distinct tokens, then 3 items	1	6	0	False	returned 0 items; 1 requests
+S4f	usage.query	empty page with a token, then an empty page with a null token	1	2	0	False	1 requests
+S4a	usage.costs	empty page with a token, then 3 items	1	2	0	False	returned 0 items; 1 requests
+S4b	usage.costs	token T, then T again	2	2	TransportError	True	
+S4c	usage.costs	tokens t1, t2, t1	3	3	TransportError	True	
+S4d	usage.costs	empty page with t1, then an empty page with t1	1	2	a list	False	raised nothing; a list was returned ([]); 1 requests
+S4e	usage.costs	5 empty pages with distinct tokens, then 3 items	1	6	0	False	returned 0 items; 1 requests
+S4f	usage.costs	empty page with a token, then an empty page with a null token	1	2	0	False	1 requests
+S4a	tokens.list	empty page with a token, then 3 items	1	2	0	False	returned 0 items; 1 requests
+S4b	tokens.list	token T, then T again	2	2	TransportError	True	
+S4c	tokens.list	tokens t1, t2, t1	3	3	TransportError	True	
+S4d	tokens.list	empty page with t1, then an empty page with t1	1	2	a list	False	raised nothing; a list was returned ([]); 1 requests
+S4e	tokens.list	5 empty pages with distinct tokens, then 3 items	1	6	0	False	returned 0 items; 1 requests
+S4f	tokens.list	empty page with a token, then an empty page with a null token	1	2	0	False	1 requests
+S4a	jobs.list	empty page with a token, then 3 items	1	2	0	False	returned 0 items; 1 requests
+S4b	jobs.list	token T, then T again	2	2	TransportError	True	
+S4c	jobs.list	tokens t1, t2, t1	3	3	TransportError	True	
+S4d	jobs.list	empty page with t1, then an empty page with t1	1	2	a list	False	raised nothing; a list was returned ([]); 1 requests
+S4e	jobs.list	5 empty pages with distinct tokens, then 3 items	1	6	0	False	returned 0 items; 1 requests
+S4f	jobs.list	empty page with a token, then an empty page with a null token	1	2	0	False	1 requests
+S4a	jobs.runs.list	empty page with a token, then 3 items	1	2	0	False	returned 0 items; 1 requests
+S4b	jobs.runs.list	token T, then T again	2	2	TransportError	True	
+S4c	jobs.runs.list	tokens t1, t2, t1	3	3	TransportError	True	
+S4d	jobs.runs.list	empty page with t1, then an empty page with t1	1	2	a list	False	raised nothing; a list was returned ([]); 1 requests
+S4e	jobs.runs.list	5 empty pages with distinct tokens, then 3 items	1	6	0	False	returned 0 items; 1 requests
+S4f	jobs.runs.list	empty page with a token, then an empty page with a null token	1	2	0	False	1 requests

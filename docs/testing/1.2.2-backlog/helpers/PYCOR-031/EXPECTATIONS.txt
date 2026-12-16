@@ -1,0 +1,115 @@
+PYCOR-031: expectations, written before the first run and not edited afterwards
+
+READING OF THE RECORD (1.2.2). `usage.costs` is POST /v3/usage:costs; its body holds start, end, group_by, labels, daily, prices.
+`prices.deploy` of the record is `cluster.deploy(PriceSheet)` (README table). "the revision history" is read in three ways, because
+v3 has no list of cluster revisions: (1) `status().revision`; (2) the receipt of the deploy and `apps.history(id)` of the two apps;
+(3) the controller's own tables `deployment` (seq, kind, resource_id, revision), `revision_v2` (kind, resource_id, revision) and
+`decl` (the sheet row), read with `sqlite3 -readonly /var/lib/nca/state.db` inside a controller container. (3) is internal state, not
+the API; it is a second witness only. Units and rates are read from plans/1.1.0/cluster/usage.md and docs/api/v2.md 7.5, 11.12:
+  - usage rows are integers, core-ms and MiB-ms. cpu_core_hour: 3,600,000 core-ms. memory_gib_hour: 1024 x 3,600,000 MiB-ms.
+    disk_gib_month: 1024 x 730 x 3,600,000 MiB-ms.
+  - basis reserved: reserved quantities; used: used quantities; reserved+burst: reserved + burst quantities. Disk is disk_mib_ms.
+  - a machine row ("idle", kind machine) is priced on capacity minus reservations under every basis (usage.md "Idle capacity rows
+    are always priced on capacity minus reservations"; COR-325). Its quantity is the machine row's capacity minus the reserved
+    quantities of the app and cron rows of the same machine, same day and same stored machine_labels, never below zero.
+  - the price of a row is the first rule, in order, whose `match` labels are ALL present with the same value in the machine labels
+    stored with the row.
+  - money is exact decimals, rounded once per returned row to the minor unit (USD 2 digits). The rounding mode is not written in a
+    document I may read for this record: half-even and half-up are both accepted and the report says which one each row needed.
+    `total`: round(exact cpu + exact memory + exact disk) (a) or the sum of the three rounded parts (b); both accepted, the report
+    says which was seen. `total == cpu+memory+disk` is reported, not required (see PYCOR-030 note, item 10).
+  - the reversal of a sheet is not [default, spot]: the last rule must have an empty match (SDK rule, usage.md), so that sheet is
+    invalid. The two orders are [Rx, spot, gold, default] and [Rx, gold, spot, default] with a machine that has both labels.
+
+SHEETS (all rates have 6 fraction digits; S1 and S2 differ by a factor of at least 33 in every field):
+  S1 USD reserved+burst: [ {capacity_type: spot}: cpu 11111.111111 memory 22222.222222 disk 3333333.333333 ;
+                           default:               cpu 12345.678901 memory 23456.789012 disk 7654321.123456 ]
+  S2 USD used:           [ {tier: gold}:          cpu 321.987654   memory 654.321098   disk 98765.432101 ;
+                           default:               cpu 111.222333   memory 222.333444   disk 33333.444555 ]
+  SA USD reserved:       [ Rx {capacity_type: spot, zone: z9}: cpu 999999.999999 memory 888888.888888 disk 777777.777777 ;
+                           Rspot {capacity_type: spot}:        cpu 4000.111111   memory 8000.222222   disk 120000.333333 ;
+                           Rgold {tier: gold}:                 cpu 700.444444    memory 1400.555555   disk 21000.666666 ;
+                           default:                            cpu 50.777777     memory 100.888888    disk 3000.999999 ]
+  SB = SA with Rspot and Rgold exchanged: [Rx, Rgold, Rspot, default].
+  Rx never applies to any machine (m3 has capacity_type=spot but zone=a, so only part of its match is present).
+
+CLUSTER (live part): 3 controllers m1 m2 m4 and the worker m3, nca-99c364ed, prefix nca-bl-pycor031, subnet 172.31.235.
+  Machine labels before any pod: m3 {capacity_type: spot, tier: gold, zone: a}; m4 {tier: gold, zone: b}; m1, m2 none of mine (they carry
+  only the system label ingress=true, which no rule matches). (Corrected before the first live run, after a smoke of the helpers showed it.)
+  App A requires capacity_type=spot (so it runs on m3), reserved_cpu 0.1, max_cpu 0.3, reserved_memory 256Mi, busy loop, a local volume
+  of 64Mi retain=False. App B requires zone=b (so it runs on m4), reserved_cpu 0.05, max_cpu 0.1, 128Mi, busy loop.
+  A and B are deployed together with NO sheet. Measured 120 s from both ready, then both removed.
+  The interval: usage_settle is 300 s on every machine (read from /etc/nca/config.json at the start and printed; I do not change it).
+  Usage reaches the controllers when the leader applies a batch, every 300 s. After the removal the harness polls the raw rows of
+  controller m2 every 10 s and records each change of them (a "tick"). The window (today, UTC) is called settled when
+    (i) the app rows of A and of B have pod_ms >= 100000, and
+    (ii) at the next tick after (i) (the machine rows moved) the app and volume rows are byte-equal to what they were before that tick.
+  Maximum wait 30 minutes; a window that never settles is reported as not observed.
+  A bracket is valid when the raw rows of m2 and the usage.query rows of m2 read before the costs calls equal those read after them.
+  Every comparison below uses a valid bracket. Up to 30 brackets, 20 s apart.
+
+EXPECTED ROWS: two independent computations, both in exact fractions, rounded once per returned row.
+  RAW: from the raw rows of `usage_days` of controller m2 (`sqlite3 -readonly -json`), my own idle rule above, my own pricing. Used for
+       the groupings G_a (kind, machine_id), G_b (kind), G_c (machine_label:capacity_type).
+  QUERY: from `usage.query(group_by=(kind, app_id, machine_id, machine_label:capacity_type, machine_label:tier, machine_label:zone))`.
+       Used for the groupings G_a, G_b, G_c and G_d (kind, app_id, machine_id).
+  The costs answer must equal RAW for G_a..G_c and QUERY for G_a..G_d, every CostRow field (currency, cpu, memory, disk, total,
+  complete False, day None; 2 fraction digits; same rows, same group keys).
+  Also: usage.query rows grouped by (kind, machine_id, machine_label:capacity_type, machine_label:tier, machine_label:zone) equal the
+  RAW rows in all eight quantities (this is the idle derivation).
+
+LIVE PASS CRITERIA
+ L0 With no sheet deployed (before any deploy of a sheet): prices.get() raises NotFoundError on m1, m2 and m4; costs() without prices
+    raises NotFoundError.
+ P1 No sheet. H0 = status().revision on m1, m2, m4, the app histories of A and B, the DB tables (deployment, revision_v2, decl) of
+    m2 and m4. 10 calls costs(TODAY, TODAY, group_by=G_a, prices=S1) inside one valid bracket:
+    - every call returns rows, all 10 answers equal each other, each equals the S1 expectations (RAW and QUERY);
+    - the answer has rows of kind app (A on m3, B on m4), machine (the 4 machines) and, if the usage has them, volume;
+    - after the 10 calls: prices.get() raises NotFoundError on m1, m2, m4; status().revision equals H0 on all three;
+      app histories and DB tables equal H0 (0 new rows in deployment, revision_v2, decl); costs() without prices= raises NotFoundError.
+    - 3 more calls with G_b, G_c, G_d and prices=S1 equal the S1 expectations, and the same state as H0 holds after them.
+ P2 Deploy S2 with cluster.deploy(S2): the receipt has revision H0.revision + 1, action "created", one change; status().revision on m1,
+    m2, m4 equals H0.revision + 1; the DB tables hold exactly one new deployment row, one new revision_v2 row and one decl row of kind
+    prices with that revision. Then in one valid bracket: costs() equals the S2 expectation; costs(prices=S1) equals the S1
+    expectation; costs() again equals the S2 expectation (the same rows as the first); prices.get() equals S2 (to_dict equal, rules in
+    the order of S2) on m1, m2, m4 and is not S1. status().revision is H0.revision + 1 on all three, the DB tables are those of
+    right after the deploy. S1 rows differ from S2 rows (every kind group), and the S1 total of the groups of kind app and kind
+    machine is at least 10 times the S2 total.
+ P3 Rule order (S2 deployed): in one valid bracket costs(prices=SA) and costs(prices=SB) for G_a, G_b, G_c equal their expectations.
+    The rows of machine m3 (kind app and kind machine, and any row with its labels) differ between SA and SB; the rows of m1, m2
+    and m4 are equal between SA and SB. Grouped by machine_label:capacity_type the group "spot" differs, the group "None" is equal.
+    status().revision, prices.get() (S2) and the DB tables are unchanged by the two calls.
+ P4 Deploy SA: revision +1; prices.get().rules is SA's order (via to_dict, rule by rule); costs() equals the SA expectation; the stored
+    declaration in the controller table `decl` lists the rules in SA's order. Deploy SB: revision +1; prices.get().rules is SB's order,
+    differs from SA's; costs() equals the SB expectation; `decl` lists SB's order. SA != SB.
+ W  `today` (UTC) at the end equals `today` at the start; the usage window did not cross midnight.
+ LC (control, same check on the SDK mutant, run after the real run, after a prices.remove() of the product): P1 is run again with the
+    sheet absent. Expected: P1's prices.get() NotFoundError check fails (prices.get returns S1), also the revision-unchanged check.
+
+SCRIPTED PASS CRITERIA (helpers/PYCOR-031/scripted.py, scripted HTTPS endpoint, SDK of the clone)
+ SC1 For each of the 6 orders of three rules R1, R2, R3 followed by the default rule: costs(prices=sheet) makes exactly one POST /v3/usage:costs
+    (after the connection check GET /v3/info); the body's "prices" equals the literal wire dict written in this script (rules in the
+    given order, strings as given such as "0.040"), and the position of each rule's unique price string in the raw body bytes follows the
+    given order. The body also holds start, end, group_by, labels, daily as given.
+ SC2 `sheet.to_dict()["rules"]` is in the given order; PriceSheet.from_dict(sheet.to_dict()) and from_dict(json text round trip with
+    sort_keys) have the same order and equal the sheet; costs(prices=thatsheet) sends the same order; two sheets with the rules in
+    different order are not equal and have different hashes.
+ SC3 A scripted GET /v3/prices answer with the rules in each of the 6 orders: prices.get().rules is in the answer's order.
+ SC4 10 calls costs(prices=S): exactly 10 POST /v3/usage:costs, 1 GET /v3/info, and no other request (no POST /v3/deploy, no
+    PUT or DELETE /v3/prices, no GET /v3/prices); every body's prices equals S.to_dict(); costs() without prices sends "prices": null.
+    The sheet and the list of rules passed in are not changed by the call (same order, equal to a copy made before).
+ SC5 Invalid locally, each raises exactly ValidationError whose path names the field, with 0 requests (the endpoint log stays empty):
+    prices= a dict (path contains "prices"), a str ("prices"), a Price ("prices"), a list of Price ("prices");
+    a sheet whose last rule has a match (path contains "rules[1]" and "match"), an empty rules list ("rules"), currency "usd"
+    ("currency"), basis "peak" ("basis"), a price "abc" ("cpu_core_hour"), a price with 19 fraction digits ("memory_gib_hour"),
+    a negative price "-1" ("disk_gib_month"), a rule that is a dict ("rules[0]"), a match key "Bad Key" ("match"), from_dict with an
+    unknown field ("extra"), from_dict with a missing rules ("rules"), from_dict whose second rule has a bad price ("rules[1]" and
+    "cpu_core_hour"); and a valid sheet with start after end ("end" or "start"). Each is built inside the costs(...) call expression.
+ SC6 A scripted 404 not_found on /v3/usage:costs without prices raises NotFoundError; prices.get() with a 404 raises NotFoundError;
+    afterwards costs(prices=S) with a 200 answer returns the rows (a missing sheet does not stop prices=).
+ NEGATIVE CONTROL (scripted): the same scripted.py on a copy of the SDK (cp -rL) in which costs() with prices also sends
+    POST /v3/deploy with the sheet. Expected: SC4 fails (the extra requests), the other cases pass or fail only through that extra request.
+    (live): see LC above.
+
+NOT COVERED by this record's checks (stated before the run): rounding mode; costs through another controller; a daily=True live comparison;
+a restart of the cluster between calls; idle rows of a machine that left; rows of kind cron; a range in the past.
