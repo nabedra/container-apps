@@ -1,0 +1,11 @@
+--- a/daemon/src/proxy/mod.rs
++++ b/daemon/src/proxy/mod.rs
+@@ -910,7 +910,7 @@
+     let mut tls: BTreeMap<String, Https> = BTreeMap::new();
+     for r in &sorted {
+         let (error_route, (name, named)) = wake_route(r, resolver, wake);
+-        match r.https {
++        match (if r.https == Https::Named(HttpsNamed::Internal) { Https::Bool(true) } else { r.https }) {
+             Https::Bool(false) => {
+                 http_routes.push(route(r));
+                 http_errors.push(error_route);
