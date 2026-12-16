@@ -87,6 +87,7 @@ A record can meet a rule that 1.2 changed and the table above does not list. The
 | PYCOR-017 | Every attribute of a machine equals the raw answers before and after | `Machine.last_seen` is "the time of the answer" for a machine that is alive, so it is compared as lying between the two raw values. `RegistryInfo` and `Pod.kind` are gone, and a lifecycle `status` is `state` | [API v2](../../api/v2.md) section 9, [API v3](../../api/v3.md) |
 | PYCOR-020 | 5 machine label changes are among the changes that cause the 200 events | A label change commits no event, because the catalog has none for it. The 25 deploys cause 270 | [API v2](../../api/v2.md) section 12, kept by [API v3](../../api/v3.md) |
 | PYEDGE-008 | L is read from the `limit` the SDK sends | The SDK sends `limit` only when the caller gives one, so L is the page of the daemon, 100 by default and 1,000 at most | [API v3](../../api/v3.md), `sdk/python/src/nabedra_container_apps/_transport.py` |
+| PYSEC-006 | `registries.set(host, username=..., password=...)` and `secrets.rotate` send a value and keep none; `RegistryInfo` has no password field. | Both are gone. A login is declared on the image and names a `Secret`, so its password is sent by `secrets.set`, and a rotation is a second `secrets.set`. | [API v3](../../api/v3.md) "Private images" |
 
 ## Order
 
@@ -288,3 +289,4 @@ Left out: anything that needs AWS (VVOL-004, COR-326), and hosts this laptop doe
 | RES-203 | Memory pressure kills the largest overshoot first and spares pods within reservation | PARTIAL_PASS | 0 | [Evidence](evidence/RES-203.md). memory part true; two pods capped at 1 CPU on a 2-CPU machine use 0.98 each, not 0.2 to 0.6 |
 | PYFT-009 | Watch reconnects with no gap or repeat | PASS | 0 | [Evidence](evidence/PYFT-009.md). 11 reconnections live, 602 events without gap or repeat; 166 scripted cuts; the control repeats events |
 | PYFT-001 | Leader loss needs no client reconfiguration | PASS | 0 | [Evidence](evidence/PYFT-001.md). 15 leader losses: all 30 writes succeeded at the first call, reads never failed; the control stays disconnected |
+| PYSEC-006 | Secret and registry values are never retained | PASS | 1 | [Evidence](evidence/PYSEC-006.md). second attempt: no value left after 24 calls, 13 of them failed, in any object, exception or SDK frame; the control that keeps the last body is found |
