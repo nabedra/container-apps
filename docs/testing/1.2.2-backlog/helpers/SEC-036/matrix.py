@@ -7,8 +7,10 @@ and after.
     python3 matrix.py pass1     # the matrix with every credential (all machines enrolled)
     python3 matrix.py positive  # a committed write and the Raft state on the voters
     python3 matrix.py remove    # m6 leaves (nca machine leave), m5 is removed (DELETE /v3/machines)
+    python3 matrix.py v3        # a bad client certificate on `/v3` requests
     python3 matrix.py pass2     # the matrix again with the two credentials of removed machines
-    python3 matrix.py final     # the cluster after the run, summary of every cell and of every state comparison
+    python3 matrix.py forced    # a fresh controller joins and is removed by force; the matrix with its certificate
+    python3 matrix.py final    # the cluster after the run, summary of every cell and of every state comparison
 
 Environment: LIVE_PREFIX, LIVE_SUBNET_PREFIX, LIVE_CLONE as for ``live``; SEC036_OUT: directory for the result files.
 Nothing prints a key or a token; the CA keys live only in the private store (mode 0700, outside the repository).
@@ -34,6 +36,7 @@ LEADER = [1]             # machine id of the leader, asked before every row
 RECEIVER = ["m1"]        # the container of the leader: every request of the matrix goes to it
 RAFT_HEADERS = {}        # the protocol headers a voter asks of a Raft peer (from its own webhook-protocol answer)
 BACKGROUND = {"record_usage", "expire_idempotency", "webhook_protocol", "blank", "membership",
+              "fence_responders",   # a new leader's first entries (`Blank`, `fence_responders` from `JobTask::start_term`, the housekeeping that follows)
               "batch[record_pod_detail,record_status]"}   # the cluster's own entries: the leader's housekeeping, and a worker's own report of its pod
 BACKGROUND_TABLES = {"usage_report", "usage_days", "usage_meter", "usage_run", "usage_volume", "usage_volume_bytes", "idempotency",
                      "webhook_cursor", "webhook_claim", "webhook_delivery", "webhook_dead_letter", "raft_meta", "state_meta", "event",
@@ -130,8 +133,12 @@ def build_creds(first=False):
         valid = kw.pop("valid", True)
         member = kw.pop("member", True)
         cert, key = pki.mint(ca, ident, control=control, **kw)
-        add(lib.Cred(name, cert, key, valid=valid, control=control, ident=ident, member=member, key_ok=False,
-                     describe=pki.describe(cert)))
+        # the role of a certificate is the control unit AND the signature of the cluster (controllers') CA (fix of
+        # finding A, `PeerTls::peer_identity`): a worker-CA certificate with the unit is a worker identity
+        c = lib.Cred(name, cert, key, valid=valid, control=control and ca is not wca, ident=ident, member=member, key_ok=False,
+                     describe=pki.describe(cert))
+        c.unit = control
+        add(c)
 
     # the right CA, expired
     synth("expired, cluster CA, controller m2's name and unit", cca, 2, True, valid=False, **past)
@@ -223,7 +230,11 @@ def is_real_worker(cred):
 def propose_body(cred):
     # a command that must not run: one machine told to leave, for the credentials that are worker identities in every
     # reading; a command that changes no field for the others (a control-plane identity may propose anything)
-    return {"command": leave_other(cred) if (is_real_worker(cred) or not cred.control) else noop_command(), "idempotency": None}
+    # (a certificate with the control unit but the worker CA's signature gets the no-op command: the answer of the fixed
+    # product does not depend on the body, the gate refuses it first, and a product that still admits it must not be
+    # made to remove a machine by the check)
+    return {"command": leave_other(cred) if (is_real_worker(cred) or not (cred.control or cred.unit)) else noop_command(),
+            "idempotency": None}
 
 
 def h_view_other(cred):
@@ -420,6 +431,52 @@ def find_leader():
         RECEIVER[0] = next(m for m, i in MACHINES.items() if i == LEADER[0])
 
 
+# Finding A, fixed (`PeerTls::peer_identity`: the controller role needs the signature of the control-plane CA). The
+# expectation, written before the run: a certificate signed by the workers' CA that carries the control unit is a worker
+# identity. On every control-only route (the 13 that a worker identity does not reach, the four admin-relay rows among
+# them, also with a valid admin key and with the local-operator header) it gets 403 `requires a control-plane identity`;
+# on every other route it gets exactly what the same worker-CA certificate without the unit (same machine id, a key that
+# is not the committed one) gets; and nothing it sends changes the committed state.
+UNIT_PAIRS = (("worker CA claims controller m2's name and unit", "worker CA claims controller m2's name, no unit"),
+              ("worker CA, worker m3's name and the control unit", "worker CA, worker m3's name, another key"))
+FINDING_B = ("raft (ReadIndex to the leader)", "cluster CA, unit, machine 99 (not a member)")
+
+
+def finding_a(tag, R, cells):
+    ctl_only = {r.name for r in R if not r.worker_ok and not r.renewal}
+    by = {(c["row"], c["cred"]): c for c in cells}
+    unit_cells = [c for c in cells if c["cred"] in {u for u, _ in UNIT_PAIRS}]
+    refused = [c for c in unit_cells if c["row"] in ctl_only]
+    wrong = [c for c in refused if not (c["kind"] == "http" and c["status"] == 403 and GATE["role"] in (c["message"] or ""))]
+    result(f"{tag}: finding A (fixed): a worker-CA certificate with the control unit gets 403 `requires a control-plane identity` on every control-only route, "
+           "the admin relay with a valid key and with the local-operator header included", bool(refused) and not wrong,
+           f"{len(refused) - len(wrong)} of {len(refused)} cells (routes {len(ctl_only)} x credentials {len({c['cred'] for c in refused})})"
+           + "".join(f"; DIFFERENT {c['row']} | {c['cred']}: {c['kind']} {c['status']} {c['message']}" for c in wrong))
+    same, differ = 0, []
+    for unit, plain in UNIT_PAIRS:
+        for c in unit_cells:
+            if c["cred"] != unit or c["row"] in ctl_only:
+                continue
+            p = by.get((c["row"], plain))
+            if p is not None and all(c[k] == p[k] for k in ("kind", "status", "code", "message")):
+                same += 1
+            else:
+                differ.append(f"{c['row']} | {unit}: {c['kind']} {c['status']} {c['message']} against {p and (p['kind'], p['status'], p['message'])}")
+    others = [c for c in unit_cells if c["row"] not in ctl_only]
+    result(f"{tag}: finding A (fixed): on the other routes it gets what the same worker-CA certificate without the unit gets", bool(others) and not differ,
+           f"{same} of {len(others)} cells identical (status, code and message)" + "".join(f"; DIFFERENT {d}" for d in differ))
+    moved = [c for c in unit_cells if c["write"] and c["state_changed"] and c["state_changed"]["moved"] and not c["state_changed"].get("background_only")]
+    compared = [c for c in unit_cells if c["write"] and c["state_changed"] is not None]
+    result(f"{tag}: finding A (fixed): nothing a worker-CA certificate with the control unit sends changes the committed state (applied index and every table)",
+           bool(compared) and not moved,
+           f"{len(compared)} write-like cells compared; moved beyond the cluster's own entries: "
+           + (", ".join(f"{c['row']} | {c['cred']}: {describe_change(c['state_changed'])}" for c in moved) or "none"))
+    b = by.get(FINDING_B)
+    if b:
+        info(f"{tag}: finding B (not changed): {FINDING_B[0]} with {FINDING_B[1]}",
+             f"observed {b['kind']} {b['status']} {b['code'] or ''} {b['message']}")
+
+
 def summarize(tag, cells):
     bad = [c for c in cells if not c["match"]]
     log(f"# {tag}: {len(cells)} cells, {len(cells) - len(bad)} as the code says, {len(bad)} not")
@@ -495,8 +552,11 @@ def phase_pass1():
     creds = load_creds()
     st = st_load()
     R = rows(st)
-    cells = run_matrix("pass1", R, creds)
+    only = os.environ.get("SEC036_ONLY")   # "A": only the four credentials of finding A (the second control, on the old binary)
+    names = {n for pair in UNIT_PAIRS for n in pair} if only == "A" else None
+    cells = run_matrix("pass1", R, creds, names)
     summarize("pass1", cells)
+    finding_a("pass1", R, cells)
     st["pass1_cells"] = len(cells)
     st_save(st)
     for c in creds.values():
@@ -593,10 +653,142 @@ def phase_pass2():
     log(f"# pass2 load average at the end {lib.load_avg()}")
 
 
+# ---------------------------------------------------------------- a bad client certificate on a /v3 request
+# Expectation, written before the run. `/v3` and the peer API share the listener and its client-certificate verifier, which
+# trusts both CAs and lets a request without a certificate through (`allow_unauthenticated`); a certificate that is
+# presented must verify. So: an expired certificate (either CA) or one of another cluster's CA ends the handshake, the
+# request is never read, even with a valid admin key (TLS refused). A certificate that verifies (a real controller's, a
+# real worker's, a worker-CA certificate that claims a controller's name and the unit) changes nothing on `/v3`: the
+# answer is the one of the same request without a certificate, because `v2::auth` reads the bearer key only and honours
+# `x-nca-local-operator` only on a request that came through the peer relay (`forwarded`): a valid key 200, no key 401,
+# the header without a key 401.
+V3_CREDS = ("no certificate", "controller m2 (voter, ingress)", "worker m3",
+            "expired, cluster CA, controller m2's name and unit", "expired, worker CA, worker m3's name",
+            "unknown cluster, controller m2's name and unit", "unknown cluster, worker m3's name",
+            "worker CA claims controller m2's name and unit", "worker CA, worker m3's name and the control unit")
+V3_REQUESTS = (("GET /v3/machines, valid admin key", True, None), ("GET /v3/machines, no key", False, None),
+               ("GET /v3/machines, local-operator header, no key", False, {"x-nca-local-operator": "1"}))
+
+
+def phase_v3():
+    log(f"# v3 load average at the start {lib.load_avg()}; {lib.now()}")
+    creds = load_creds()
+    admin = live.api_key()
+    find_leader()
+    cells = []
+    for rname, with_key, hdrs in V3_REQUESTS:
+        for cname in V3_CREDS:
+            cred = creds[cname]
+            tls = cred.cert is not None and not cred.valid
+            obs = lib.request(RECEIVER[0], "GET", "/v3/machines", cred if cred.cert else None, headers=hdrs,
+                              bearer=admin if with_key else None)
+            if tls:
+                ok, want = obs["kind"] == "tls", "TLS refused"
+            elif with_key:
+                ok, want = obs["kind"] == "http" and obs["status"] == 200, "200"
+            else:
+                ok = obs["kind"] == "http" and obs["status"] == 401 and "bearer token is required" in (obs["message"] or "")
+                want = "401 `bearer token is required`"
+            cells.append({"row": rname, "cred": cname, "expected": want, "kind": obs["kind"], "status": obs["status"], "code": obs["code"],
+                          "message": (obs["message"] or obs["error"] or "")[:110], "match": ok, "write": False, "state_changed": None,
+                          "denied_expected": want != "200"})
+    with open(os.path.join(OUT, "matrix-v3.json"), "w") as f:
+        json.dump(cells, f, indent=1)
+    with open(os.path.join(OUT, "matrix-v3.tsv"), "w") as f:
+        f.write("request\tcredential\texpected\tobserved\tmatch\n")
+        for c in cells:
+            o = c["kind"] if c["kind"] != "http" else f"{c['status']} {c['code'] or ''} {c['message'] or ''}".strip()
+            f.write("\t".join([c["row"], c["cred"], c["expected"], o, "yes" if c["match"] else "NO"]) + "\n")
+    bad = [c for c in cells if not c["match"]]
+    log(f"# v3: {len(cells)} cells, {len(cells) - len(bad)} as expected, {len(bad)} not")
+    for c in bad:
+        log(f"#   MISMATCH {c['row']} | {c['cred']}: expected {c['expected']}; observed {c['kind']} {c['status']} {c['code']} {c['message']}")
+    tls_cells = [c for c in cells if c["expected"] == "TLS refused"]
+    result("v3: a client certificate that is expired or of another cluster ends the TLS handshake, also with a valid admin key (no HTTP answer)",
+           bool(tls_cells) and all(c["match"] for c in tls_cells), f"{sum(c['match'] for c in tls_cells)} of {len(tls_cells)} cells")
+    result("v3: every cell is what the code says (a certificate that verifies changes nothing on /v3: valid key 200, no key 401, the local-operator header without a key 401)",
+           not bad, f"{len(cells)} cells, {len(bad)} differ")
+    for c in creds.values():
+        c.close()
+
+
+# ---------------------------------------------------------------- a controller removed by force
+# Expectation, written before the run. A fresh machine joins as a controller (a real certificate from the cluster CA with
+# the control unit). Before: its certificate gets what a controller's gets (ping, webhook-protocol, a ReadIndex to the
+# leader, the admin relay with a valid key: 200). `DELETE /v3/machines/{id}?force=true` with the admin key answers 200
+# `removed: true` and commits `RemoveMachine {force: true}` (`v2/machines.rs:639-700`), which deletes the machine's rows and
+# puts it in the removed set of every voter (`state/dispatch.rs:215`). After: the certificate is still valid (to 4096) but
+# every one of the 26 routes answers 410 `was removed from the cluster` (`check_member`, and `raft.is_removed` for the Raft
+# route), exactly as for the controller that left; no state moves.
+
+def phase_forced():
+    log(f"# forced load average at the start {lib.load_avg()}; {lib.now()}")
+    admin = live.api_key()
+    ids0 = {m["id"] for m in lib.nca_json("m1", "machines")[1]["items"]}
+    lib.dxs("m6", "nca uninstall --purge >/dev/null 2>&1; nca install >/dev/null 2>&1; echo done")
+    lib.wait_until("socket on m6", lambda: lib.dx("m6", "test -S /run/nca/nca.sock")[0] == 0, 60, 2)
+    rc, tok, _ = lib.nca_json("m1", "machine", "invite", "--role", "controller")
+    token = tok["value"]
+    rc, out, err = lib.dx("m6", f"nca --json join --peer {live.ip_of('m1')}:7400 --token-stdin --advertise {live.ip_of('m6')}:7400",
+                          input=(token + "\n").encode(), timeout=180)
+    del token
+    result("a fresh machine joins as a controller (m6 again, a new machine id)", rc == 0, f"exit {rc}")
+
+    def active():
+        items = lib.nca_json("m1", "machines")[1]["items"]
+        new = [m for m in items if m["id"] not in ids0]
+        return len(new) == 1 and new[0]["state"] == "active"
+    lib.wait_until("the new controller is active", active, 180, 3)
+    new = [m for m in lib.nca_json("m1", "machines")[1]["items"] if m["id"] not in ids0][0]
+    ident = int(new["id"], 16)
+    rc, st, _ = lib.nca_json("m1", "cluster", "status")
+    info("cluster with the new controller", f"machine {new['id']}, voters {st['voter_ids']}, quorum {st['quorum_available']}, machines {st['machine_count']}")
+    cert, key = lib.identity_row("m6", "cert.pem"), lib.identity_row("m6", "key.pem")
+    d = pki.describe(cert)
+    result("the new controller's certificate carries the unit, from the cluster CA, for its machine id",
+           "OU=nca control plane" in d and f"CN={hexid(ident)}" in d, d.split(" EKU")[0])
+    name = "controller m6 again (forced removal)"
+    cred = lib.Cred(name, cert, key, valid=True, control=True, ident=ident, member=True, key_ok=True, describe=d, voter=ident in st["voter_ids"])
+    st0 = st_load()
+    R = rows(st0)
+    before_rows = {"ping", "webhook-protocol", "raft (ReadIndex to the leader)", "admin relay, valid admin key"}
+    creds = load_creds()   # controller m2's certificate gives the Raft protocol headers; only the new controller's cells are made
+    creds[name] = cred
+    cells = run_matrix("pass3-before", [r for r in R if r.name in before_rows], creds, {name})
+    bad = [c for c in cells if not c["match"]]
+    log(f"# pass3-before: {len(cells)} cells, {len(cells) - len(bad)} as the code says, {len(bad)} not")
+    result("before the removal the certificate is admitted where a controller's is (ping, webhook-protocol, Raft ReadIndex, the admin relay with a key)",
+           not bad and all(c["status"] == 200 for c in cells), f"{len(cells)} cells, statuses {[c['status'] for c in cells]}")
+    r = lib.request("m2", "DELETE", f"/v3/machines/{hexid(ident)}?force=true", None, bearer=admin)
+    result("the controller is removed by force (DELETE /v3/machines/{id}?force=true, admin key)", r["status"] == 200 and b'"removed":true' in r["body"].replace(b" ", b""),
+           f"status {r['status']} {r['message'] or ''} {r['body'][:60].decode(errors='replace') if r['status'] == 200 else ''}")
+
+    def gone():
+        return new["id"] not in [m["id"] for m in lib.nca_json("m1", "machines")[1]["items"]]
+    try:
+        lib.wait_until("removed", gone, 120, 3)
+        ok = True
+    except TimeoutError:
+        ok = False
+    rc, st, _ = lib.nca_json("m1", "cluster", "status")
+    result("the machine is gone from the committed machine table", ok, f"voters {st['voter_ids']}, quorum {st['quorum_available']}, machines {st['machine_count']}")
+    time.sleep(5)
+    cred.member = False
+    cred.removed = True
+    cred.name = cred.label = name + " after its removal"
+    creds[cred.name] = cred
+    cells = run_matrix("pass3", R, creds, {cred.name})
+    summarize("pass3", cells)
+    for c in creds.values():
+        c.close()
+    log(f"# forced load average at the end {lib.load_avg()}")
+
+
 def phase_final():
     p1 = json.load(open(os.path.join(OUT, "matrix-pass1.json")))
     p2 = json.load(open(os.path.join(OUT, "matrix-pass2.json")))
-    cells = p1 + p2
+    extra = [json.load(open(os.path.join(OUT, f))) for f in ("matrix-pass3.json", "matrix-v3.json") if os.path.exists(os.path.join(OUT, f))]
+    cells = p1 + p2 + [c for x in extra for c in x]
     bad = [c for c in cells if not c["match"]]
     log(f"# every cell: {len(cells)}; as the code says {len(cells) - len(bad)}; different {len(bad)}")
     writes = [c for c in cells if c["write"] and c["denied_expected"] and c["match"]]
@@ -615,6 +807,6 @@ def phase_final():
 
 if __name__ == "__main__":
     phase = sys.argv[1]
-    {"setup": phase_setup, "pass1": phase_pass1, "positive": phase_positive, "remove": phase_remove, "pass2": phase_pass2,
-     "final": phase_final}[phase]()
+    {"setup": phase_setup, "pass1": phase_pass1, "v3": phase_v3, "positive": phase_positive, "remove": phase_remove,
+     "pass2": phase_pass2, "forced": phase_forced, "final": phase_final}[phase]()
     log(f"# {phase}: {sum(1 for _, ok in RESULTS if ok)} HOLDS, {sum(1 for _, ok in RESULTS if not ok)} FAILS")

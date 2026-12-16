@@ -121,7 +121,8 @@ class Cred:
     def __init__(self, name, cert=None, key=None, valid=True, control=False, ident=None, member=True, key_ok=True,
                  describe="", ingress=False, voter=False, label=None):
         self.name, self.cert, self.key = name, cert, key
-        self.valid, self.control, self.ident = valid, control, ident
+        self.valid, self.control, self.ident = valid, control, ident   # control: the role the product gives it
+        self.unit = control                                           # whether the subject carries the control unit
         self.member, self.key_ok, self.ingress, self.voter = member, key_ok, ingress, voter
         self.describe = describe
         self.label = label or name
