@@ -1,0 +1,354 @@
+{
+ "m1": {
+  "paths": {
+   "/run/containerd/containerd.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/containerd/containerd.sock.ttrpc": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/containerd/s/030187803924dd828f8f441b99f16a9c9668d705547eeb084a56b4b3dce491b7": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/containerd/s/067fa4c42bf9054c12363391d9f73fb7dd66abd5537c903ff7a4aa98d89edd2a": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/containerd/s/2a30f276974fce6196c4b7896b7a8cd099f352efb31107c4b58241a244f10544": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/containerd/s/4878a046884b735f4ceea7769d1e9fb2ed15423bcd527dae3dc8de69f7a5c61d": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/containerd/s/cd04a0dde09829e880f001ef3e1a86ce1c7d7db84576e8baa6ec05234e3e448b": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/dbus/system_bus_socket": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/docker.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/nca/nca.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/io.systemd.Credentials": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/io.systemd.Hostname": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/io.systemd.ManagedOOM": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/io.systemd.sysext": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/journal/dev-log": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/journal/io.systemd.journal": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/journal/stdout": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/private": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/userdb/io.systemd.DynamicUser": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/var/run/docker.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/var/run/docker/libnetwork/2f973c42c3f4.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/var/run/docker/metrics.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   }
+  },
+  "proc_net_unix_entries": 0,
+  "proc_net_unix_paths": [],
+  "socket_files_on_filesystem": []
+ },
+ "m2": {
+  "paths": {
+   "/run/containerd/containerd.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/containerd/containerd.sock.ttrpc": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/containerd/s/1fac5144a647be0fbd4fe561593615dcb352da96b98facf167138e6c28f58a1b": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/containerd/s/3025e493711f93c85faa144c6bb9b98df9ab821c407195daf60dcbb336623cf7": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/containerd/s/31a06096432dd42610ebcff0f35d3ba5d5e516799424173508e9418aa914a1ec": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/containerd/s/79367d9a1dbda2dd602908f15c7daf2bf22ab80e22f25f9356069d56129d84d6": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/dbus/system_bus_socket": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/docker.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/nca/nca.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/io.systemd.Credentials": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/io.systemd.Hostname": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/io.systemd.ManagedOOM": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/io.systemd.sysext": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/journal/dev-log": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/journal/io.systemd.journal": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/journal/stdout": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/private": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/userdb/io.systemd.DynamicUser": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/var/run/docker.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/var/run/docker/libnetwork/2091777d9bcb.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/var/run/docker/metrics.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   }
+  },
+  "proc_net_unix_entries": 0,
+  "proc_net_unix_paths": [],
+  "socket_files_on_filesystem": []
+ },
+ "m3": {
+  "paths": {
+   "/run/containerd/containerd.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/containerd/containerd.sock.ttrpc": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/containerd/s/0777b312b6249623c03bd6e66a13031d56914736a74ca4b0ecd453d8ad7c4781": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/containerd/s/9f40517e48ae841fc4d9876ceaa3b3211ab9929926ed6fd7a3783c5148f1a39b": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/dbus/system_bus_socket": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/docker.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/nca/nca.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/io.systemd.Credentials": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/io.systemd.Hostname": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/io.systemd.ManagedOOM": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/io.systemd.sysext": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/journal/dev-log": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/journal/io.systemd.journal": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/journal/stdout": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/private": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/userdb/io.systemd.DynamicUser": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/var/run/docker.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/var/run/docker/libnetwork/fbf44746cd77.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/var/run/docker/metrics.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   }
+  },
+  "proc_net_unix_entries": 0,
+  "proc_net_unix_paths": [],
+  "socket_files_on_filesystem": []
+ },
+ "m4": {
+  "paths": {
+   "/run/containerd/containerd.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/containerd/containerd.sock.ttrpc": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/containerd/s/59eabc35ff1952888f892cca94419be9372aad6422d547b8784021c0060a6ee6": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/containerd/s/f8d25216efcd497b2a2a772272f95ce69a1bafb0323ad0212135beab932d2b6b": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/dbus/system_bus_socket": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/docker.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/nca/nca.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/io.systemd.Credentials": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/io.systemd.Hostname": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/io.systemd.ManagedOOM": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/io.systemd.sysext": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/journal/dev-log": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/journal/io.systemd.journal": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/journal/stdout": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/private": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/run/systemd/userdb/io.systemd.DynamicUser": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/var/run/docker.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/var/run/docker/libnetwork/482cb7199290.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   },
+   "/var/run/docker/metrics.sock": {
+    "connect": "ENOENT",
+    "exists": false
+   }
+  },
+  "proc_net_unix_entries": 0,
+  "proc_net_unix_paths": [],
+  "socket_files_on_filesystem": []
+ }
+}

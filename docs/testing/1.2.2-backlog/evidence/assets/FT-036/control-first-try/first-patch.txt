@@ -1,0 +1,2 @@
+First version of the control patch (all machines, not only those holding the state); it made a member's status fail on a healthy cluster:
++            if let Some(raft) = &c.raft { raft.read_barrier().await?; }

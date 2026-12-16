@@ -1,0 +1,135 @@
+2657  execve("/usr/local/bin/nca", ["/usr/local/bin/nca", "daemon"], 0x7ffd6ccc9038 /* 11 vars */) = 0
+2696  execve("/usr/local/sbin/nft", ["nft", "list", "tables", "inet"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2696  execve("/usr/local/bin/nft", ["nft", "list", "tables", "inet"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2696  execve("/usr/sbin/nft", ["nft", "list", "tables", "inet"], 0x7ffc1d5de240 /* 11 vars */) = 0
+2696  +++ exited with 0 +++
+2657  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2696, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+2697  execve("/usr/local/sbin/nft", ["nft", "-f", "-"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2697  execve("/usr/local/bin/nft", ["nft", "-f", "-"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2697  execve("/usr/sbin/nft", ["nft", "-f", "-"], 0x7ffc1d5de240 /* 11 vars */) = 0
+2697  +++ exited with 0 +++
+2657  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2697, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+2703  execve("/usr/local/sbin/ip", ["ip", "-j", "link", "show", "type", "vxlan"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2703  execve("/usr/local/bin/ip", ["ip", "-j", "link", "show", "type", "vxlan"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2703  execve("/usr/sbin/ip", ["ip", "-j", "link", "show", "type", "vxlan"], 0x7ffc1d5de240 /* 11 vars */) = 0
+2703  +++ exited with 0 +++
+2657  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2703, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+2704  execve("/usr/local/sbin/ip", ["ip", "-j", "link", "show", "type", "vxlan"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2704  execve("/usr/local/bin/ip", ["ip", "-j", "link", "show", "type", "vxlan"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2704  execve("/usr/sbin/ip", ["ip", "-j", "link", "show", "type", "vxlan"], 0x7ffc1d5de240 /* 11 vars */) = 0
+2704  +++ exited with 0 +++
+2657  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2704, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+2732  execve("/usr/local/sbin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2732  execve("/usr/local/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2732  execve("/usr/sbin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2732  execve("/usr/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2732  execve("/snap/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2732  +++ exited with 127 +++
+2659  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2732, si_uid=0, si_status=127, si_utime=0, si_stime=0} ---
+2733  execve("/usr/local/sbin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2733  execve("/usr/local/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2733  execve("/usr/sbin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2733  execve("/usr/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2733  execve("/snap/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2733  +++ exited with 127 +++
+2660  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2733, si_uid=0, si_status=127, si_utime=0, si_stime=0} ---
+2743  execve("/usr/local/sbin/modprobe", ["modprobe", "br_netfilter"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2743  execve("/usr/local/bin/modprobe", ["modprobe", "br_netfilter"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2743  execve("/usr/sbin/modprobe", ["modprobe", "br_netfilter"], 0x7ffc1d5de240 /* 11 vars */) = 0
+2743  +++ exited with 0 +++
+2660  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2743, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+2744  execve("/usr/local/sbin/nft", ["nft", "list", "tables", "inet"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2744  execve("/usr/local/bin/nft", ["nft", "list", "tables", "inet"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2744  execve("/usr/sbin/nft", ["nft", "list", "tables", "inet"], 0x7ffc1d5de240 /* 11 vars */) = 0
+2744  +++ exited with 0 +++
+2661  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2744, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+2745  execve("/usr/local/sbin/nft", ["nft", "-f", "-"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2745  execve("/usr/local/bin/nft", ["nft", "-f", "-"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2745  execve("/usr/sbin/nft", ["nft", "-f", "-"], 0x7ffc1d5de240 /* 11 vars */) = 0
+2745  +++ exited with 0 +++
+2661  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2745, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+2756  execve("/usr/local/sbin/ip", ["ip", "-j", "link", "show", "type", "vxlan"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2756  execve("/usr/local/bin/ip", ["ip", "-j", "link", "show", "type", "vxlan"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2756  execve("/usr/sbin/ip", ["ip", "-j", "link", "show", "type", "vxlan"], 0x7ffc1d5de240 /* 11 vars */) = 0
+2756  +++ exited with 0 +++
+2661  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2756, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+2757  execve("/usr/local/sbin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2757  execve("/usr/local/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2757  execve("/usr/sbin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2757  execve("/usr/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2757  execve("/snap/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2757  +++ exited with 127 +++
+2659  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2757, si_uid=0, si_status=127, si_utime=0, si_stime=0} ---
+2763  execve("/usr/local/sbin/nft", ["nft", "list", "tables", "inet"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2763  execve("/usr/local/bin/nft", ["nft", "list", "tables", "inet"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2763  execve("/usr/sbin/nft", ["nft", "list", "tables", "inet"], 0x7ffc1d5de240 /* 11 vars */) = 0
+2763  +++ exited with 0 +++
+2661  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2763, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+2764  execve("/usr/local/sbin/nft", ["nft", "-s", "list", "chain", "inet", "nca_overlay_auth", "fingerprint"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2764  execve("/usr/local/bin/nft", ["nft", "-s", "list", "chain", "inet", "nca_overlay_auth", "fingerprint"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2764  execve("/usr/sbin/nft", ["nft", "-s", "list", "chain", "inet", "nca_overlay_auth", "fingerprint"], 0x7ffc1d5de240 /* 11 vars */) = 0
+2764  +++ exited with 0 +++
+2660  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2764, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+2765  execve("/usr/local/sbin/nft", ["nft", "-f", "-"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2765  execve("/usr/local/bin/nft", ["nft", "-f", "-"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2765  execve("/usr/sbin/nft", ["nft", "-f", "-"], 0x7ffc1d5de240 /* 11 vars */) = 0
+2765  +++ exited with 0 +++
+2659  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2765, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+2965  execve("/usr/local/sbin/nft", ["nft", "list", "tables", "inet"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2965  execve("/usr/local/bin/nft", ["nft", "list", "tables", "inet"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2965  execve("/usr/sbin/nft", ["nft", "list", "tables", "inet"], 0x7ffc1d5de240 /* 11 vars */) = 0
+2965  +++ exited with 0 +++
+2660  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2965, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+2966  execve("/usr/local/sbin/nft", ["nft", "-s", "list", "chain", "inet", "nca", "fingerprint"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2966  execve("/usr/local/bin/nft", ["nft", "-s", "list", "chain", "inet", "nca", "fingerprint"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2966  execve("/usr/sbin/nft", ["nft", "-s", "list", "chain", "inet", "nca", "fingerprint"], 0x7ffc1d5de240 /* 11 vars */) = 0
+2966  +++ exited with 0 +++
+2660  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2966, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+2967  execve("/usr/local/sbin/ip", ["ip", "-j", "link", "show", "type", "vxlan"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2967  execve("/usr/local/bin/ip", ["ip", "-j", "link", "show", "type", "vxlan"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2967  execve("/usr/sbin/ip", ["ip", "-j", "link", "show", "type", "vxlan"], 0x7ffc1d5de240 /* 11 vars */) = 0
+2967  +++ exited with 0 +++
+2660  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2967, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+2968  execve("/usr/local/sbin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2968  execve("/usr/local/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2968  execve("/usr/sbin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2968  execve("/usr/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2968  execve("/snap/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2968  +++ exited with 127 +++
+2661  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2968, si_uid=0, si_status=127, si_utime=0, si_stime=0} ---
+2969  execve("/usr/local/sbin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2969  execve("/usr/local/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2969  execve("/usr/sbin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2969  execve("/usr/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2969  execve("/snap/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2969  +++ exited with 127 +++
+2661  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2969, si_uid=0, si_status=127, si_utime=0, si_stime=0} ---
+2972  execve("/usr/local/sbin/nft", ["nft", "list", "tables", "inet"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2972  execve("/usr/local/bin/nft", ["nft", "list", "tables", "inet"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2972  execve("/usr/sbin/nft", ["nft", "list", "tables", "inet"], 0x7ffc1d5de240 /* 11 vars */) = 0
+2972  +++ exited with 0 +++
+2659  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2972, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+2973  execve("/usr/local/sbin/nft", ["nft", "-s", "list", "chain", "inet", "nca", "fingerprint"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2973  execve("/usr/local/bin/nft", ["nft", "-s", "list", "chain", "inet", "nca", "fingerprint"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2973  execve("/usr/sbin/nft", ["nft", "-s", "list", "chain", "inet", "nca", "fingerprint"], 0x7ffc1d5de240 /* 11 vars */) = 0
+2973  +++ exited with 0 +++
+2659  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2973, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+2974  execve("/usr/local/sbin/ip", ["ip", "-j", "link", "show", "type", "vxlan"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2974  execve("/usr/local/bin/ip", ["ip", "-j", "link", "show", "type", "vxlan"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2974  execve("/usr/sbin/ip", ["ip", "-j", "link", "show", "type", "vxlan"], 0x7ffc1d5de240 /* 11 vars */) = 0
+2974  +++ exited with 0 +++
+2661  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2974, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+2975  execve("/usr/local/sbin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2975  execve("/usr/local/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2975  execve("/usr/sbin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2975  execve("/usr/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2975  execve("/snap/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2975  +++ exited with 127 +++
+2661  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2975, si_uid=0, si_status=127, si_utime=0, si_stime=0} ---
+2976  execve("/usr/local/sbin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2976  execve("/usr/local/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2976  execve("/usr/sbin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2976  execve("/usr/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2976  execve("/snap/bin/wg", ["wg", "genkey"], 0x7ffc1d5de240 /* 11 vars */) = -1 ENOENT (No such file or directory)
+2976  +++ exited with 127 +++
+2661  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2976, si_uid=0, si_status=127, si_utime=0, si_stime=0} ---

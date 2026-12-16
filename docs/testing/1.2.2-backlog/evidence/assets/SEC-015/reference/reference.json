@@ -1,0 +1,187 @@
+{
+ "ip": {
+  "nca-bl-sec015-ref-listener": "172.18.0.2",
+  "nca-bl-sec015-ref-sender": "172.18.0.3"
+ },
+ "network": "nca-bl-sec015-ref",
+ "nft": {
+  "nca-bl-sec015-ref-listener": "table ip nat {\n\tchain DOCKER_OUTPUT {\n\t\tip daddr 127.0.0.11 tcp dport 53 counter packets 0 bytes 0 dnat to 127.0.0.11:33123\n\t\tip daddr 127.0.0.11 udp dport 53 counter packets 0 bytes 0 dnat to 127.0.0.11:51918\n\t}\n\n\tchain OUTPUT {\n\t\ttype nat hook output priority dstnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 0 bytes 0 jump DOCKER_OUTPUT\n\t}\n\n\tchain DOCKER_POSTROUTING {\n\t\tip saddr 127.0.0.11 tcp sport 33123 counter packets 0 bytes 0 snat to :53\n\t\tip saddr 127.0.0.11 udp sport 51918 counter packets 0 bytes 0 snat to :53\n\t}\n\n\tchain POSTROUTING {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 0 bytes 0 jump DOCKER_POSTROUTING\n\t}\n}",
+  "nca-bl-sec015-ref-sender": "table ip nat {\n\tchain DOCKER_OUTPUT {\n\t\tip daddr 127.0.0.11 tcp dport 53 counter packets 0 bytes 0 dnat to 127.0.0.11:35351\n\t\tip daddr 127.0.0.11 udp dport 53 counter packets 0 bytes 0 dnat to 127.0.0.11:59839\n\t}\n\n\tchain OUTPUT {\n\t\ttype nat hook output priority dstnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 0 bytes 0 jump DOCKER_OUTPUT\n\t}\n\n\tchain DOCKER_POSTROUTING {\n\t\tip saddr 127.0.0.11 tcp sport 35351 counter packets 0 bytes 0 snat to :53\n\t\tip saddr 127.0.0.11 udp sport 59839 counter packets 0 bytes 0 snat to :53\n\t}\n\n\tchain POSTROUTING {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip daddr 127.0.0.11 counter packets 0 bytes 0 jump DOCKER_POSTROUTING\n\t}\n}"
+ },
+ "ok": true,
+ "packets": {
+  "listener": 24,
+  "sender": 24
+ },
+ "results": [
+  {
+   "listener_capture": 5,
+   "listener_capture_dir": [
+    "eth0:in"
+   ],
+   "listener_capture_fragments": 5,
+   "listener_received": 5,
+   "marker": "SEC015|ref|S1|D2|host|7400|std",
+   "ok": true,
+   "port": 7400,
+   "sender_capture": 5,
+   "sender_capture_dir": [
+    "eth0:out"
+   ],
+   "sent": 5
+  },
+  {
+   "listener_capture": 5,
+   "listener_capture_dir": [
+    "eth0:in"
+   ],
+   "listener_capture_fragments": 5,
+   "listener_received": 5,
+   "marker": "SEC015|ref|S1|D2|host|51820|std",
+   "ok": true,
+   "port": 51820,
+   "sender_capture": 5,
+   "sender_capture_dir": [
+    "eth0:out"
+   ],
+   "sent": 5
+  },
+  {
+   "listener_capture": 5,
+   "listener_capture_dir": [
+    "eth0:in"
+   ],
+   "listener_capture_fragments": 5,
+   "listener_received": 5,
+   "marker": "SEC015|ref|S1|D2|host|40007|std",
+   "ok": true,
+   "port": 40007,
+   "sender_capture": 5,
+   "sender_capture_dir": [
+    "eth0:out"
+   ],
+   "sent": 5
+  },
+  {
+   "listener_capture": 1,
+   "listener_capture_dir": [
+    "eth0:in"
+   ],
+   "listener_capture_fragments": 3,
+   "listener_received": 1,
+   "marker": "SEC015|ref|S1|D2|host|7400|big",
+   "ok": true,
+   "port": 7400,
+   "sender_capture": 1,
+   "sender_capture_dir": [
+    "eth0:out"
+   ],
+   "sent": 1
+  },
+  {
+   "listener_capture": 1,
+   "listener_capture_dir": [
+    "eth0:in"
+   ],
+   "listener_capture_fragments": 3,
+   "listener_received": 1,
+   "marker": "SEC015|ref|S1|D2|host|51820|big",
+   "ok": true,
+   "port": 51820,
+   "sender_capture": 1,
+   "sender_capture_dir": [
+    "eth0:out"
+   ],
+   "sent": 1
+  },
+  {
+   "listener_capture": 1,
+   "listener_capture_dir": [
+    "eth0:in"
+   ],
+   "listener_capture_fragments": 3,
+   "listener_received": 1,
+   "marker": "SEC015|ref|S1|D2|host|40007|big",
+   "ok": true,
+   "port": 40007,
+   "sender_capture": 1,
+   "sender_capture_dir": [
+    "eth0:out"
+   ],
+   "sent": 1
+  }
+ ],
+ "sent": [
+  {
+   "dst": "172.18.0.2",
+   "errors": [],
+   "local": [
+    "0.0.0.0",
+    53452
+   ],
+   "marker": "SEC015|ref|S1|D2|host|7400|std",
+   "port": 7400,
+   "sent": 5
+  },
+  {
+   "dst": "172.18.0.2",
+   "errors": [],
+   "local": [
+    "0.0.0.0",
+    45247
+   ],
+   "marker": "SEC015|ref|S1|D2|host|51820|std",
+   "port": 51820,
+   "sent": 5
+  },
+  {
+   "dst": "172.18.0.2",
+   "errors": [],
+   "local": [
+    "0.0.0.0",
+    35784
+   ],
+   "marker": "SEC015|ref|S1|D2|host|40007|std",
+   "port": 40007,
+   "sent": 5
+  },
+  {
+   "dst": "172.18.0.2",
+   "errors": [],
+   "local": [
+    "0.0.0.0",
+    37932
+   ],
+   "marker": "SEC015|ref|S1|D2|host|7400|big",
+   "port": 7400,
+   "sent": 1
+  },
+  {
+   "dst": "172.18.0.2",
+   "errors": [],
+   "local": [
+    "0.0.0.0",
+    54443
+   ],
+   "marker": "SEC015|ref|S1|D2|host|51820|big",
+   "port": 51820,
+   "sent": 1
+  },
+  {
+   "dst": "172.18.0.2",
+   "errors": [],
+   "local": [
+    "0.0.0.0",
+    51167
+   ],
+   "marker": "SEC015|ref|S1|D2|host|40007|big",
+   "port": 40007,
+   "sent": 1
+  }
+ ],
+ "subnet": "172.18.0.0/16",
+ "tcpdump_stderr": {
+  "listener": "24 packets captured\n24 packets received by filter\n0 packets dropped by kernel",
+  "sender": "24 packets captured\n24 packets received by filter\n0 packets dropped by kernel"
+ }
+}

@@ -1,0 +1,5 @@
+    0.0s uptime at start: 13:18:40 up  1:26,  1 user,  load average: 5.41, 12.12, 14.73
+    0.0s machines: {'0000000000000001': ('m1', 'active'), '0000000000000002': ('m2', 'active'), '0000000000000003': ('m3', 'active')}
+    0.0s PASS precondition: m1, m2, m3 active: {'0000000000000001': ('m1', 'active'), '0000000000000002': ('m2', 'active'), '0000000000000003': ('m3', 'active')}
+    0.0s PASS precondition: m3 is a worker joined with --ingress (machine record ingress true): role worker ingress True
+    0.4s snapshot m3 1-joined: 1081 lines

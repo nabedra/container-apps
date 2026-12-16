@@ -1,0 +1,7 @@
+# phase oldbk, load average 9.68 9.37 11.25
+HOLDS: old binary: local backup taken (CLI on the socket) -- exit 0, stat ['600 root 901184 /srv/s41/bk/loc-022.db']
+HOLDS: old binary: remote backup taken (admin key over TLS) -- exit 0, stat ['600 root 901184 /srv/s41/bk/rem-022.db']
+binary on m2 : 86862742d219b63f | nca 1.2.2 (admin API v3)
+
+oldbk: 2 statements, 2 hold, 0 fail
+# exit 0

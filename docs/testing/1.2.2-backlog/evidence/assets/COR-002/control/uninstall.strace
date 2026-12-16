@@ -1,0 +1,18 @@
+3419  execve("/usr/local/bin/nca", ["/usr/local/bin/nca", "uninstall"], 0x7ffff1564978 /* 60 vars */) = 0
+3424  execve("/usr/local/sbin/systemctl", ["systemctl", "disable", "--now", "nca.service"], 0x7ffff5ce0a90 /* 60 vars */) = -1 ENOENT (No such file or directory)
+3424  execve("/usr/local/bin/systemctl", ["systemctl", "disable", "--now", "nca.service"], 0x7ffff5ce0a90 /* 60 vars */) = -1 ENOENT (No such file or directory)
+3424  execve("/usr/sbin/systemctl", ["systemctl", "disable", "--now", "nca.service"], 0x7ffff5ce0a90 /* 60 vars */) = -1 ENOENT (No such file or directory)
+3424  execve("/usr/bin/systemctl", ["systemctl", "disable", "--now", "nca.service"], 0x7ffff5ce0a90 /* 60 vars */) = 0
+3424  +++ exited with 0 +++
+3419  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3424, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3482  execve("/usr/local/sbin/systemctl", ["systemctl", "daemon-reload"], 0x7ffff5ce0a90 /* 60 vars */) = -1 ENOENT (No such file or directory)
+3482  execve("/usr/local/bin/systemctl", ["systemctl", "daemon-reload"], 0x7ffff5ce0a90 /* 60 vars */) = -1 ENOENT (No such file or directory)
+3482  execve("/usr/sbin/systemctl", ["systemctl", "daemon-reload"], 0x7ffff5ce0a90 /* 60 vars */) = -1 ENOENT (No such file or directory)
+3482  execve("/usr/bin/systemctl", ["systemctl", "daemon-reload"], 0x7ffff5ce0a90 /* 60 vars */) = 0
+3482  +++ exited with 0 +++
+3419  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3482, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3423  +++ exited with 0 +++
+3421  +++ exited with 0 +++
+3420  +++ exited with 0 +++
+3422  +++ exited with 0 +++
+3419  +++ exited with 0 +++

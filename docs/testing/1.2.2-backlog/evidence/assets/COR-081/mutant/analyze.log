@@ -1,0 +1,115 @@
+== committed changes during the load (times of this host's clock, UTC; at = the log entry's own time)
+n    step                                                 slot machine  change            at(UTC)       idx   lo..hi poll bracket (at-lo, hi-at)
+C1   cycle 1: pod on an ingress machine not ready            0 m1      off container running: readiness 12:20:27.791    64   12:20:26.523..12:20:27.856 (+1.267, +0.065)
+C2   cycle 1: ready again                                    0 m1      on  ready                        12:20:56.528    65   12:20:56.487..12:20:56.618 (+0.041, +0.090)
+C3   cycle 2: pod on the machine without ingress not read    2 m3      off container running: readiness 12:21:35.797    71   12:21:35.780..12:21:35.843 (+0.016, +0.046)
+C4   cycle 2: ready again                                    2 m3      on  ready                        12:22:05.801    72   12:22:05.769..12:22:05.831 (+0.032, +0.031)
+C5   scale 3 to 5                                            4 m2      on  ready                        12:22:36.582    87   12:22:36.576..12:22:36.641 (+0.005, +0.059)
+C6   scale 3 to 5                                            3 m1      on  ready                        12:22:36.690    88   12:22:36.677..12:22:36.738 (+0.013, +0.049)
+C7   scale 5 to 2 (redeploy)                                 2 m3      off released                     12:23:03.619    89   12:23:03.574..12:23:03.668 (+0.044, +0.049)
+C8   scale 5 to 2 (redeploy)                                 3 m1      off released                     12:23:03.619    89   12:23:03.574..12:23:03.668 (+0.044, +0.049)
+C9   scale 5 to 2 (redeploy)                                 4 m2      off released                     12:23:03.619    89   12:23:03.574..12:23:03.668 (+0.044, +0.049)
+PASS precondition: 3 pods listed ready in the API read just before the first toggle: ready slots [0, 1, 2], read ended 0.000 s before the toggle was asked
+PASS cycle 1 toggles a pod on an ingress machine, cycle 2 one on the machine without ingress: slot 0 on m1 (ingress True), slot 2 on m3 (ingress False)
+PASS the machines m1 and m2 are ingress machines and m3 is not: {'m1': True, 'm2': True, 'm3': False}
+PASS every committed change has its poll bracket and its log time lies inside it (within 0.3 s before lo, 0.05 s after hi): no bracket: []; outside: []
+PASS the log holds the nine changes of the sequence (4 toggle changes, 2 pods ready, 3 pods released): 9 changes: [('C1', 0, 'off', 'container ru'), ('C2', 0, 'on', 'ready'), ('C3', 2, 'off', 'container ru'), ('C4', 2, 'on', 'ready'), ('C5', 4, 'on', 'ready'), ('C6', 3, 'on', 'ready'), ('C7', 2, 'off', 'released'), ('C8', 3, 'off', 'released'), ('C9', 4, 'off', 'released')]
+m1: 4196 requests over 209.8 s planned = 20.00 per second; lateness of the send: median 0.4 ms, p99 5.6 ms, max 18.7 ms, 0 later than 50 ms
+m2: 4196 requests over 209.8 s planned = 20.00 per second; lateness of the send: median 0.4 ms, p99 4.6 ms, max 10.9 ms, 0 later than 50 ms
+PASS at least 4000 requests in all: 8392 ({'m1': 4196, 'm2': 4196})
+PASS 20 requests per second were planned through each ingress machine and all were sent: m1 20.00/s, m2 20.00/s
+PASS the load ran from before the first toggle until after the last step: m1 -15.0 s .. +1.0 s, m2 -15.0 s .. +1.0 s
+PASS every answer carries the target sent and the address of the pod it names (API addresses of that slot): 0 mismatches
+FAIL outside the 5 s after each committed change, 0 responses come from a not-ready or released pod (strict windows from the log time): m1: 336 of 4125 judged responses, m2: 336 of 4126 judged responses; wide windows (to the poll bracket's hi + 5 s): m1 336, m2 336
+violations by change (the last committed change of the pod before the request was sent):
+  m1: {'C1': 158, 'C3': 166, 'never ready': 12}; first at 12:20:32.860
+    e.g. n=646 sent 12:20:32.860 named main-0 (not ready since 12:20:27.791, 5.069 s before)
+    e.g. n=649 sent 12:20:33.010 named main-0 (not ready since 12:20:27.791, 5.22 s before)
+    e.g. n=652 sent 12:20:33.160 named main-0 (not ready since 12:20:27.791, 5.369 s before)
+  m2: {'C1': 158, 'C3': 166, 'never ready': 12}; first at 12:20:32.860
+    e.g. n=646 sent 12:20:32.860 named main-0 (not ready since 12:20:27.791, 5.07 s before)
+    e.g. n=649 sent 12:20:33.010 named main-0 (not ready since 12:20:27.791, 5.219 s before)
+    e.g. n=652 sent 12:20:33.160 named main-0 (not ready since 12:20:27.791, 5.369 s before)
+== pods that stopped being ready: requests through each ingress machine that named the pod (n = response count)
+change slot why                      ingress | sent before the change, answered after (n, max after) | sent after the change inside 5 s (n, last sent after) | outside 5 s (n) | last answer after the change
+C1        0 container running: readi m1      |   0,       - s |  33,   4.920 s | 158 | 28.626
+C1        0 container running: readi m2      |   0,       - s |  33,   4.919 s | 158 | 28.637
+C3        2 container running: readi m1      |   0,       - s |  34,   4.963 s | 166 | 29.870
+C3        2 container running: readi m2      |   0,       - s |  34,   4.963 s | 166 | 29.868
+C7        2 released                 m1      |   0,       - s |   1,   0.241 s |   0 | 0.246
+C7        2 released                 m2      |   0,       - s |   1,   0.141 s |   0 | 0.145
+C8        3 released                 m1      |   0,       - s |   2,   0.342 s |   0 | 0.344
+C8        3 released                 m2      |   1,   0.001 s |   1,   0.241 s |   0 | 0.245
+C9        4 released                 m1      |   0,       - s |   1,   0.191 s |   0 | 0.194
+C9        4 released                 m2      |   0,       - s |   1,   0.091 s |   0 | 0.094
+m1: real maximum, after a pod stopped being ready: last request sent to it 4.963 s after the change; last answer from it 29.870 s after the change (limit 5.0 s)
+FAIL m1: no request sent 5 s or more after a change was answered by the pod that stopped being ready: max request sent 4.963 s after, last answer 29.870 s after
+m2: real maximum, after a pod stopped being ready: last request sent to it 4.963 s after the change; last answer from it 29.868 s after the change (limit 5.0 s)
+FAIL m2: no request sent 5 s or more after a change was answered by the pod that stopped being ready: max request sent 4.963 s after, last answer 29.868 s after
+== pods that became ready: first request sent at or after the change that the pod answered, through each ingress machine
+change slot machine ingress | first sent after (s) | answered after (s) | requests through the ingress machine before it
+C2        0 m1      m1      | 0.033 | 0.046 | 0
+C2        0 m1      m2      | 0.034 | 0.044 | 0
+C4        2 m3      m1      | 0.009 | 0.012 | 0
+C4        2 m3      m2      | 0.009 | 0.013 | 0
+C5        4 m2      m1      | 0.228 | 0.234 | 4
+C5        4 m2      m2      | 0.129 | 0.132 | 2
+C6        3 m1      m1      | 0.021 | 0.024 | 0
+C6        3 m1      m2      | 0.17 | 0.174 | 3
+PASS m1: each of the 4 pods that became ready answered at least once within 5 s: real maximum 0.234 s after the change (answered); by time sent 0.228 s
+PASS m2: each of the 4 pods that became ready answered at least once within 5 s: real maximum 0.174 s after the change (answered); by time sent 0.170 s
+the three pods ready before the load: first answer after the start of the load
+  m1: seconds from the first request to the first answer of each pod {0: 0.052, 1: 0.106, 2: 0.009}; first answers [2, 0, 1, 2, 0, 1, 2, 0, 1]
+  m2: seconds from the first request to the first answer of each pod {0: 0.047, 1: 0.097, 2: 0.008}; first answers [2, 0, 1, 2, 0, 1, 2, 0, 1]
+== settled segments: the pods that answered against the ready set
+12:20:00.561..12:20:27.791 ( 27.2 s) m1: ready [0, 1, 2] answered [0, 1, 2] requests 545 per pod {0: 182, 1: 181, 2: 182} longest wait between answers of one pod 0.15 s / 3 requests equal
+12:20:00.561..12:20:27.791 ( 27.2 s) m2: ready [0, 1, 2] answered [0, 1, 2] requests 545 per pod {0: 182, 1: 181, 2: 182} longest wait between answers of one pod 0.15 s / 3 requests equal
+12:20:32.791..12:20:56.528 ( 23.7 s) m1: ready [1, 2] answered [0, 1, 2] requests 475 per pod {0: 158, 1: 158, 2: 159} longest wait between answers of one pod 0.15 s / 3 requests NOT EQUAL
+12:20:32.791..12:20:56.528 ( 23.7 s) m2: ready [1, 2] answered [0, 1, 2] requests 475 per pod {0: 158, 1: 158, 2: 159} longest wait between answers of one pod 0.16 s / 3 requests NOT EQUAL
+12:21:01.528..12:21:35.797 ( 34.3 s) m1: ready [0, 1, 2] answered [0, 1, 2] requests 685 per pod {0: 228, 1: 229, 2: 228} longest wait between answers of one pod 0.16 s / 3 requests equal
+12:21:01.528..12:21:35.797 ( 34.3 s) m2: ready [0, 1, 2] answered [0, 1, 2] requests 685 per pod {0: 228, 1: 229, 2: 228} longest wait between answers of one pod 0.16 s / 3 requests equal
+12:21:40.797..12:22:05.801 ( 25.0 s) m1: ready [0, 1] answered [0, 1, 2] requests 500 per pod {0: 167, 1: 167, 2: 166} longest wait between answers of one pod 0.15 s / 3 requests NOT EQUAL
+12:21:40.797..12:22:05.801 ( 25.0 s) m2: ready [0, 1] answered [0, 1, 2] requests 500 per pod {0: 167, 1: 167, 2: 166} longest wait between answers of one pod 0.15 s / 3 requests NOT EQUAL
+12:22:10.801..12:22:36.582 ( 25.8 s) m1: ready [0, 1, 2] answered [0, 1, 2, 3, 4] requests 516 per pod {0: 169, 1: 168, 2: 167, 3: 6, 4: 6} longest wait between answers of one pod 0.30 s / 6 requests NOT EQUAL
+12:22:10.801..12:22:36.582 ( 25.8 s) m2: ready [0, 1, 2] answered [0, 1, 2, 3, 4] requests 516 per pod {0: 168, 1: 169, 2: 168, 3: 5, 4: 6} longest wait between answers of one pod 0.40 s / 8 requests NOT EQUAL
+NOTE segment 12:22:41.582..12:22:36.690 is -4.89 s long, shorter than 2.0 s: not judged
+12:22:41.690..12:23:03.619 ( 21.9 s) m1: ready [0, 1, 2, 3, 4] answered [0, 1, 2, 3, 4] requests 439 per pod {0: 87, 1: 88, 2: 88, 3: 88, 4: 88} longest wait between answers of one pod 0.26 s / 5 requests equal
+12:22:41.690..12:23:03.619 ( 21.9 s) m2: ready [0, 1, 2, 3, 4] answered [0, 1, 2, 3, 4] requests 439 per pod {0: 88, 1: 87, 2: 88, 3: 88, 4: 88} longest wait between answers of one pod 0.26 s / 5 requests equal
+12:23:08.619..12:23:29.275 ( 20.7 s) m1: ready [0, 1] answered [0, 1] requests 413 per pod {0: 207, 1: 206} longest wait between answers of one pod 0.10 s / 2 requests equal
+12:23:08.619..12:23:29.275 ( 20.7 s) m2: ready [0, 1] answered [0, 1] requests 413 per pod {0: 207, 1: 206} longest wait between answers of one pod 0.10 s / 2 requests equal
+FAIL m1: in each of the 7 settled segments the set of pods that answered equals the ready set: 4 of 7; longest wait between two answers of one ready pod 0.30 s (6 requests)
+FAIL m2: in each of the 7 settled segments the set of pods that answered equals the ready set: 4 of 7; longest wait between two answers of one ready pod 0.40 s (8 requests)
+with 5 pods ready: the least-served pod got 3.97 requests per second through one ingress machine (20 / 5 = 4.00 expected)
+== failed requests (no 200 from a web pod), by ingress machine and step; window = within 5 s after a committed change
+m1: 0 of 4196 failed
+m2: 0 of 4196 failed
+requests per step: {"before the first toggle": {"m1": 301, "m2": 301}, "cycle 1: pod on an ingress machine not ready": {"m1": 750, "m2": 750}, "cycle 1: ready again": {"m1": 576, "m2": 576}, "cycle 2: pod on the machine without ingress not ready": {"m1": 782, "m2": 782}, "cycle 2: ready again": {"m1": 612, "m2": 612}, "scale 3 to 5": {"m1": 641, "m2": 641}, "scale 5 to 2 (redeploy)": {"m1": 513, "m2": 513}, "after the last step": {"m1": 21, "m2": 21}}
+NOTE 0 requests of 8392 did not get a 200 from a web pod (not part of the criteria)
+== the pods' own logs (docker logs of each container: REQ = a request received, PROBE = a health probe answered)
+PASS pod 0 (m1, log 'end'): the requests in its own log are the requests that answers name it for (up to the end of the log): 2819 in the log, 2819 named in answers; only in the log 0, only in answers 0
+FAIL pod 0: no request reached it, by the time its own process read it, outside the 5 s after it stopped being ready (or before it was ready): 316 of 2819 requests in its log, e.g. ('m1', 646, 1797423632.862068, 1797423627.791)
+  pod 0, change C1: its ready probes that answered 503 before the commit at 12:20:27.791: ['12:20:16.463', '12:20:21.466', '12:20:26.469']; the commit came 1.322 s after the last of them
+  pod 0, change C2: the first ready probe answered 200 at 12:20:56.494, the commit at 12:20:56.528 (0.034 s later)
+PASS pod 1 (m2, log 'end'): the requests in its own log are the requests that answers name it for (up to the end of the log): 2820 in the log, 2820 named in answers; only in the log 0, only in answers 0
+PASS pod 1: no request reached it, by the time its own process read it, outside the 5 s after it stopped being ready (or before it was ready): 0 of 2820 requests in its log
+PASS pod 2 (m3, log 'before_scale_down'): the requests in its own log are the requests that answers name it for (up to the end of the log): 2289 in the log, 2289 named in answers; only in the log 0, only in answers 0
+FAIL pod 2: no request reached it, by the time its own process read it, outside the 5 s after it stopped being ready (or before it was ready): 332 of 2289 requests in its log, e.g. ('m1', 2007, 1797423700.912046, 1797423695.797)
+  pod 2, change C3: its ready probes that answered 503 before the commit at 12:21:35.797: ['12:21:25.749', '12:21:30.752', '12:21:35.754']; the commit came 0.043 s after the last of them
+  pod 2, change C4: the first ready probe answered 200 at 12:22:05.771, the commit at 12:22:05.801 (0.030 s later)
+PASS pod 3 (m1, log 'before_scale_down'): the requests in its own log are the requests that answers name it for (up to the end of the log): 220 in the log, 220 named in answers; only in the log 0, only in answers 0
+FAIL pod 3: no request reached it, by the time its own process read it, outside the 5 s after it stopped being ready (or before it was ready): 12 of 220 requests in its log, e.g. ('m1', 3093, 1797423755.285593, 1797423752.748)
+  pod 3, change C6: the first ready probe answered 200 at 12:22:36.655, the commit at 12:22:36.690 (0.034 s later)
+PASS pod 4 (m2, log 'before_scale_down'): the requests in its own log are the requests that answers name it for (up to the end of the log): 224 in the log, 224 named in answers; only in the log 0, only in answers 0
+FAIL pod 4: no request reached it, by the time its own process read it, outside the 5 s after it stopped being ready (or before it was ready): 12 of 224 requests in its log, e.g. ('m2', 3093, 1797423755.213245, 1797423752.745)
+  pod 4, change C5: the first ready probe answered 200 at 12:22:36.548, the commit at 12:22:36.582 (0.033 s later)
+live probes answered in the pods' logs: {200: 70}
+checks: 17 passed, 9 failed
+FAILED: outside the 5 s after each committed change, 0 responses come from a not-ready or released pod (strict windows from the log time)
+FAILED: m1: no request sent 5 s or more after a change was answered by the pod that stopped being ready
+FAILED: m2: no request sent 5 s or more after a change was answered by the pod that stopped being ready
+FAILED: m1: in each of the 7 settled segments the set of pods that answered equals the ready set
+FAILED: m2: in each of the 7 settled segments the set of pods that answered equals the ready set
+FAILED: pod 0: no request reached it, by the time its own process read it, outside the 5 s after it stopped being ready (or before it was ready)
+FAILED: pod 2: no request reached it, by the time its own process read it, outside the 5 s after it stopped being ready (or before it was ready)
+FAILED: pod 3: no request reached it, by the time its own process read it, outside the 5 s after it stopped being ready (or before it was ready)
+FAILED: pod 4: no request reached it, by the time its own process read it, outside the 5 s after it stopped being ready (or before it was ready)

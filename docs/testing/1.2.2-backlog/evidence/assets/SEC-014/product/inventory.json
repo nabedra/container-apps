@@ -1,0 +1,431 @@
+{
+ "m1": {
+  "addresses": {
+   "docker0": "10.210.0.1",
+   "eth0": "172.31.240.11",
+   "nca0": "100.64.0.1"
+  },
+  "tcp": [
+   {
+    "host": "127.0.0.1",
+    "port": 37187,
+    "process": "users:((\"containerd\",pid=76,fd=9))",
+    "proto": "tcp"
+   },
+   {
+    "host": "127.0.0.1",
+    "port": 2019,
+    "process": "users:((\"caddy\",pid=667,fd=9))",
+    "proto": "tcp"
+   },
+   {
+    "host": "127.0.0.1",
+    "port": 2054,
+    "process": "users:((\"nca\",pid=492,fd=34))",
+    "proto": "tcp"
+   },
+   {
+    "host": "127.0.0.1",
+    "port": 2053,
+    "process": "users:((\"coredns\",pid=605,fd=3))",
+    "proto": "tcp"
+   },
+   {
+    "host": "0.0.0.0",
+    "port": 7400,
+    "process": "users:((\"nca\",pid=492,fd=30))",
+    "proto": "tcp"
+   },
+   {
+    "host": "127.0.0.11",
+    "port": 46101,
+    "process": "",
+    "proto": "tcp"
+   },
+   {
+    "host": "100.64.0.1",
+    "port": 53,
+    "process": "users:((\"nca\",pid=492,fd=25))",
+    "proto": "tcp"
+   },
+   {
+    "host": "*",
+    "port": 80,
+    "process": "users:((\"caddy\",pid=667,fd=8))",
+    "proto": "tcp"
+   },
+   {
+    "host": "*",
+    "port": 443,
+    "process": "users:((\"caddy\",pid=667,fd=10))",
+    "proto": "tcp"
+   }
+  ],
+  "udp": [
+   {
+    "host": "100.64.0.1",
+    "port": 53,
+    "process": "users:((\"nca\",pid=492,fd=24))",
+    "proto": "udp"
+   },
+   {
+    "host": "127.0.0.1",
+    "port": 2053,
+    "process": "users:((\"coredns\",pid=605,fd=6))",
+    "proto": "udp"
+   },
+   {
+    "host": "0.0.0.0",
+    "port": 51820,
+    "process": "",
+    "proto": "udp"
+   },
+   {
+    "host": "127.0.0.11",
+    "port": 53679,
+    "process": "",
+    "proto": "udp"
+   },
+   {
+    "host": "0.0.0.0",
+    "port": 7400,
+    "process": "users:((\"nca\",pid=492,fd=23))",
+    "proto": "udp"
+   },
+   {
+    "host": "*",
+    "port": 443,
+    "process": "users:((\"caddy\",pid=667,fd=11))",
+    "proto": "udp"
+   },
+   {
+    "host": "::",
+    "port": 51820,
+    "process": "",
+    "proto": "udp"
+   }
+  ],
+  "unix": [
+   "/run/containerd/containerd.sock",
+   "/run/containerd/containerd.sock.ttrpc",
+   "/run/containerd/s/1b231abf35829599eee5f61ffc588cc38d782851fa90ae48070f954879e595e0",
+   "/run/containerd/s/5eed87789cd72aa4f8ff9952c521644c1db7bdfda02c1a5ff3b5c4de0069325a",
+   "/run/containerd/s/cee3c6e0f85378f9d93148131b0eb9265093b33a81b83b989860e5a098248b1f",
+   "/run/containerd/s/e8f4995c4634af676be020a6053f20546231b84dce2c06989cbd8c6f9e100d84",
+   "/run/containerd/s/f6e85aa73a54f313a8daed2231632550dc93f804315d6ab65339ff5845c133d8",
+   "/run/dbus/system_bus_socket",
+   "/run/docker.sock",
+   "/run/nca/nca.sock",
+   "/run/systemd/io.systemd.Credentials",
+   "/run/systemd/io.systemd.Hostname",
+   "/run/systemd/io.systemd.ManagedOOM",
+   "/run/systemd/io.systemd.sysext",
+   "/run/systemd/journal/dev-log",
+   "/run/systemd/journal/io.systemd.journal",
+   "/run/systemd/journal/stdout",
+   "/run/systemd/private",
+   "/run/systemd/userdb/io.systemd.DynamicUser",
+   "/var/run/docker/libnetwork/b97b6e2b15f5.sock",
+   "/var/run/docker/metrics.sock"
+  ]
+ },
+ "m2": {
+  "addresses": {
+   "docker0": "10.210.0.1",
+   "eth0": "172.31.240.12",
+   "nca0": "100.64.1.1"
+  },
+  "tcp": [
+   {
+    "host": "100.64.1.1",
+    "port": 53,
+    "process": "users:((\"nca\",pid=483,fd=24))",
+    "proto": "tcp"
+   },
+   {
+    "host": "127.0.0.11",
+    "port": 40077,
+    "process": "",
+    "proto": "tcp"
+   },
+   {
+    "host": "0.0.0.0",
+    "port": 7400,
+    "process": "users:((\"nca\",pid=483,fd=26))",
+    "proto": "tcp"
+   },
+   {
+    "host": "127.0.0.1",
+    "port": 2019,
+    "process": "users:((\"caddy\",pid=662,fd=9))",
+    "proto": "tcp"
+   },
+   {
+    "host": "127.0.0.1",
+    "port": 2054,
+    "process": "users:((\"nca\",pid=483,fd=32))",
+    "proto": "tcp"
+   },
+   {
+    "host": "127.0.0.1",
+    "port": 2053,
+    "process": "users:((\"coredns\",pid=598,fd=3))",
+    "proto": "tcp"
+   },
+   {
+    "host": "127.0.0.1",
+    "port": 36081,
+    "process": "users:((\"containerd\",pid=76,fd=7))",
+    "proto": "tcp"
+   },
+   {
+    "host": "*",
+    "port": 443,
+    "process": "users:((\"caddy\",pid=662,fd=10))",
+    "proto": "tcp"
+   },
+   {
+    "host": "*",
+    "port": 80,
+    "process": "users:((\"caddy\",pid=662,fd=8))",
+    "proto": "tcp"
+   }
+  ],
+  "udp": [
+   {
+    "host": "127.0.0.1",
+    "port": 2053,
+    "process": "users:((\"coredns\",pid=598,fd=6))",
+    "proto": "udp"
+   },
+   {
+    "host": "0.0.0.0",
+    "port": 51820,
+    "process": "",
+    "proto": "udp"
+   },
+   {
+    "host": "0.0.0.0",
+    "port": 7400,
+    "process": "users:((\"nca\",pid=483,fd=22))",
+    "proto": "udp"
+   },
+   {
+    "host": "127.0.0.11",
+    "port": 48712,
+    "process": "",
+    "proto": "udp"
+   },
+   {
+    "host": "100.64.1.1",
+    "port": 53,
+    "process": "users:((\"nca\",pid=483,fd=23))",
+    "proto": "udp"
+   },
+   {
+    "host": "::",
+    "port": 51820,
+    "process": "",
+    "proto": "udp"
+   },
+   {
+    "host": "*",
+    "port": 443,
+    "process": "users:((\"caddy\",pid=662,fd=11))",
+    "proto": "udp"
+   }
+  ],
+  "unix": [
+   "/run/containerd/containerd.sock",
+   "/run/containerd/containerd.sock.ttrpc",
+   "/run/containerd/s/7ab92b46afceeb909cb983a27d5a4f8d8339d3ab161a50479bf068bca864c057",
+   "/run/containerd/s/9215e7cb1e6d5a0213df7ea655ba897d3a9dda40bcdd3a25e79f77e1eec2e34b",
+   "/run/containerd/s/dc7c7b94585c3d039f568ccf22679a5770a3ce1ebe9d5729aee18a6055c72f3d",
+   "/run/containerd/s/f69430b6e11112acbf6c7b2c20924fee5015074c440caae3b28385299b43cd65",
+   "/run/dbus/system_bus_socket",
+   "/run/docker.sock",
+   "/run/nca/nca.sock",
+   "/run/systemd/io.systemd.Credentials",
+   "/run/systemd/io.systemd.Hostname",
+   "/run/systemd/io.systemd.ManagedOOM",
+   "/run/systemd/io.systemd.sysext",
+   "/run/systemd/journal/dev-log",
+   "/run/systemd/journal/io.systemd.journal",
+   "/run/systemd/journal/stdout",
+   "/run/systemd/private",
+   "/run/systemd/userdb/io.systemd.DynamicUser",
+   "/var/run/docker/libnetwork/e416a4b38ae3.sock",
+   "/var/run/docker/metrics.sock"
+  ]
+ },
+ "m3": {
+  "addresses": {
+   "docker0": "10.210.0.1",
+   "eth0": "172.31.240.13",
+   "nca0": "100.64.2.1"
+  },
+  "tcp": [
+   {
+    "host": "127.0.0.11",
+    "port": 44751,
+    "process": "",
+    "proto": "tcp"
+   },
+   {
+    "host": "127.0.0.1",
+    "port": 46359,
+    "process": "users:((\"containerd\",pid=78,fd=7))",
+    "proto": "tcp"
+   },
+   {
+    "host": "100.64.2.1",
+    "port": 53,
+    "process": "users:((\"nca\",pid=480,fd=24))",
+    "proto": "tcp"
+   },
+   {
+    "host": "0.0.0.0",
+    "port": 7400,
+    "process": "users:((\"nca\",pid=480,fd=31))",
+    "proto": "tcp"
+   }
+  ],
+  "udp": [
+   {
+    "host": "127.0.0.11",
+    "port": 48129,
+    "process": "",
+    "proto": "udp"
+   },
+   {
+    "host": "100.64.2.1",
+    "port": 53,
+    "process": "users:((\"nca\",pid=480,fd=23))",
+    "proto": "udp"
+   },
+   {
+    "host": "0.0.0.0",
+    "port": 51820,
+    "process": "",
+    "proto": "udp"
+   },
+   {
+    "host": "0.0.0.0",
+    "port": 7400,
+    "process": "users:((\"nca\",pid=480,fd=22))",
+    "proto": "udp"
+   },
+   {
+    "host": "::",
+    "port": 51820,
+    "process": "",
+    "proto": "udp"
+   }
+  ],
+  "unix": [
+   "/run/containerd/containerd.sock",
+   "/run/containerd/containerd.sock.ttrpc",
+   "/run/containerd/s/3bba43b08b16012d34da5c155a01de9d968feb86ee3d3a00a9f5a5653dfa7b5b",
+   "/run/containerd/s/4a5ae0a7eb8cec022833a5399c33b93fd5faca3885e8b306ff2c4ca5a3de2d65",
+   "/run/dbus/system_bus_socket",
+   "/run/docker.sock",
+   "/run/nca/nca.sock",
+   "/run/systemd/io.systemd.Credentials",
+   "/run/systemd/io.systemd.Hostname",
+   "/run/systemd/io.systemd.ManagedOOM",
+   "/run/systemd/io.systemd.sysext",
+   "/run/systemd/journal/dev-log",
+   "/run/systemd/journal/io.systemd.journal",
+   "/run/systemd/journal/stdout",
+   "/run/systemd/private",
+   "/run/systemd/userdb/io.systemd.DynamicUser",
+   "/var/run/docker/libnetwork/798af01d5b2a.sock",
+   "/var/run/docker/metrics.sock"
+  ]
+ },
+ "m4": {
+  "addresses": {
+   "docker0": "10.210.0.1",
+   "eth0": "172.31.240.14",
+   "nca0": "100.64.3.1"
+  },
+  "tcp": [
+   {
+    "host": "100.64.3.1",
+    "port": 53,
+    "process": "users:((\"nca\",pid=488,fd=24))",
+    "proto": "tcp"
+   },
+   {
+    "host": "0.0.0.0",
+    "port": 7400,
+    "process": "users:((\"nca\",pid=488,fd=31))",
+    "proto": "tcp"
+   },
+   {
+    "host": "127.0.0.11",
+    "port": 43203,
+    "process": "",
+    "proto": "tcp"
+   },
+   {
+    "host": "127.0.0.1",
+    "port": 36765,
+    "process": "users:((\"containerd\",pid=78,fd=8))",
+    "proto": "tcp"
+   }
+  ],
+  "udp": [
+   {
+    "host": "127.0.0.11",
+    "port": 43313,
+    "process": "",
+    "proto": "udp"
+   },
+   {
+    "host": "100.64.3.1",
+    "port": 53,
+    "process": "users:((\"nca\",pid=488,fd=23))",
+    "proto": "udp"
+   },
+   {
+    "host": "0.0.0.0",
+    "port": 51820,
+    "process": "",
+    "proto": "udp"
+   },
+   {
+    "host": "0.0.0.0",
+    "port": 7400,
+    "process": "users:((\"nca\",pid=488,fd=14))",
+    "proto": "udp"
+   },
+   {
+    "host": "::",
+    "port": 51820,
+    "process": "",
+    "proto": "udp"
+   }
+  ],
+  "unix": [
+   "/run/containerd/containerd.sock",
+   "/run/containerd/containerd.sock.ttrpc",
+   "/run/containerd/s/760d1c6e2f25b0f44e18b08e726ea549824baf0e9be9645fa55fbd3b81fd1772",
+   "/run/containerd/s/b31bbb9d0b21ee3630fd6730baa6cb8fa0d02732d86a4eb30d26a83d9198f0e7",
+   "/run/dbus/system_bus_socket",
+   "/run/docker.sock",
+   "/run/nca/nca.sock",
+   "/run/systemd/io.systemd.Credentials",
+   "/run/systemd/io.systemd.Hostname",
+   "/run/systemd/io.systemd.ManagedOOM",
+   "/run/systemd/io.systemd.sysext",
+   "/run/systemd/journal/dev-log",
+   "/run/systemd/journal/io.systemd.journal",
+   "/run/systemd/journal/stdout",
+   "/run/systemd/private",
+   "/run/systemd/userdb/io.systemd.DynamicUser",
+   "/var/run/docker/libnetwork/b953beb12b90.sock",
+   "/var/run/docker/metrics.sock"
+  ]
+ }
+}
