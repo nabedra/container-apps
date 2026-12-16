@@ -1,0 +1,4 @@
+ 12:37:01 up 45 min,  1 user,  load average: 12.22, 11.66, 9.96
+431a23139db47f7b2f63bb3d1d499083812c40be1e24eca861b236e0f6462896  /home/dev/nca123/rel/mut-COR-096
+check exit 1
+ 12:37:45 up 45 min,  1 user,  load average: 12.02, 11.74, 10.07

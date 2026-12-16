@@ -1,0 +1,14 @@
+records: 2010
+2 stdout B out 0001
+2 stdout B out 0002
+2 stdout B out 0003
+2 stdout B out 0004
+2 stdout B out 0005
+2 stdout B out 0006
+... ... ...
+2 stdout B out 1996
+2 stdout B out 1997
+2 stdout B out 1998
+2 stderr B err 10
+2 stdout B out 1999
+2 stdout B out 2000

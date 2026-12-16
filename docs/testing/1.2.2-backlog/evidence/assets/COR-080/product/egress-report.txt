@@ -1,0 +1,41 @@
+packets in the capture: 8333; IPv4 8332; IPv6 0; other 1
+first 1797420796.834115, last 1797420851.628719
+IPv4 packets with an address outside 172.31.253.0/24: 0
+packets involving port 53 or 853 (name lookups): 0
+# connections opened (SYN without ACK) by an address of the cluster subnet towards the gateway 172.31.253.1, the only way out of the bridge
+0
+# UDP packets that are not WireGuard (51820) between machines: first 20
+12:33:16.872483 IP 172.31.253.11.7400 > 172.31.253.12.7400: UDP, length 324
+12:33:16.872734 IP 172.31.253.12.7400 > 172.31.253.11.7400: UDP, length 295
+12:33:17.267790 IP 172.31.253.12.7400 > 172.31.253.13.7400: UDP, length 325
+12:33:17.268134 IP 172.31.253.13.7400 > 172.31.253.12.7400: UDP, length 296
+12:33:17.775898 IP 172.31.253.13.7400 > 172.31.253.12.7400: UDP, length 324
+12:33:17.776189 IP 172.31.253.12.7400 > 172.31.253.13.7400: UDP, length 295
+12:33:17.972292 IP 172.31.253.11.7400 > 172.31.253.13.7400: UDP, length 325
+12:33:17.972557 IP 172.31.253.13.7400 > 172.31.253.11.7400: UDP, length 296
+12:33:18.367022 IP 172.31.253.12.7400 > 172.31.253.11.7400: UDP, length 325
+12:33:18.367318 IP 172.31.253.11.7400 > 172.31.253.12.7400: UDP, length 296
+12:33:18.777606 IP 172.31.253.13.7400 > 172.31.253.11.7400: UDP, length 324
+12:33:18.777900 IP 172.31.253.11.7400 > 172.31.253.13.7400: UDP, length 295
+12:33:19.072088 IP 172.31.253.11.7400 > 172.31.253.12.7400: UDP, length 325
+12:33:19.072374 IP 172.31.253.12.7400 > 172.31.253.11.7400: UDP, length 296
+12:33:19.467762 IP 172.31.253.12.7400 > 172.31.253.11.7400: UDP, length 325
+12:33:19.468051 IP 172.31.253.11.7400 > 172.31.253.12.7400: UDP, length 296
+12:33:19.875561 IP 172.31.253.13.7400 > 172.31.253.12.7400: UDP, length 325
+12:33:19.875813 IP 172.31.253.12.7400 > 172.31.253.13.7400: UDP, length 296
+12:33:20.072385 IP 172.31.253.11.7400 > 172.31.253.13.7400: UDP, length 325
+12:33:20.072697 IP 172.31.253.13.7400 > 172.31.253.11.7400: UDP, length 296
+# the same, count
+318
+# ICMP packets: count
+0
+## m1: proxy log lines that name a certificate authority or an address it dialled
+lines naming acme-v02.api.letsencrypt.org or acme.zerossl.com: 21
+of them, a name lookup refused at 127.0.0.77:53: 0
+log lines with 'dial tcp <ip>' (a connection to an address): 0
+log lines 'certificate obtained successfully' by issuer:       1 "identifier":"a.test","issuer":"local";      1 "identifier":"b.test","issuer":"local";
+## m2: proxy log lines that name a certificate authority or an address it dialled
+lines naming acme-v02.api.letsencrypt.org or acme.zerossl.com: 21
+of them, a name lookup refused at 127.0.0.77:53: 0
+log lines with 'dial tcp <ip>' (a connection to an address): 0
+log lines 'certificate obtained successfully' by issuer:       1 "identifier":"a.test","issuer":"local";      1 "identifier":"b.test","issuer":"local";
