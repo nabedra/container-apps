@@ -1,0 +1,265 @@
+== run-1 live
+calls: 3073 of the mix, 4979 in all; threads of the mix: 16
+  status: 934 calls, p50 22.5 p95 64.6 p99 69.1 max 88.0 ms
+  apps.get: 1061 calls, p50 23.4 p95 65.4 p99 177.1 max 3287.9 ms
+  secrets.list: 756 calls, p50 71.0 p95 129.1 p99 525.0 max 3453.2 ms
+  deploy: 322 calls, p50 53.2 p95 737.4 p99 2005.7 max 3974.7 ms
+  apps.get(own): 322 calls, p50 23.4 p95 61.5 p99 177.0 max 236.1 ms
+  runs.get: 528 calls, p50 23.5 p95 70.2 p99 120.7 max 2943.3 ms
+  runs.list: 528 calls, p50 23.4 p95 31.0 p99 48.2 max 208.2 ms
+  runs.logs: 528 calls, p50 25.3 p95 39.7 p99 62.5 max 240.7 ms
+calls of the mix that took 450 ms or more: 43 (Counter({'deploy': 26, 'secrets.list': 9, 'apps.get': 8}))
+peak of calls of the mix in flight at once: 16
+reset 1 at 100.0 s into the table: relay {connections reset 4, busy 2, dropped chunks None, opened before None, opened 2 s after None}
+    before    status                        ok       22.6 ms  start -0.060 s end -0.037 s
+    IN FLIGHT secrets.list                  ok      648.2 ms  start -0.041 s end +0.607 s
+    IN FLIGHT deploy         t06-d0009      ok       35.9 ms  start -0.026 s end +0.010 s
+    after     apps.get(own)  t06            ok       64.9 ms  start +0.010 s end +0.075 s
+    after     status                        ok       22.0 ms  start +0.179 s end +0.201 s
+    after     runs.get       pycor004-j0    ok       23.7 ms  start +0.269 s end +0.293 s
+    after     runs.list      pycor004-j0    ok       24.0 ms  start +0.293 s end +0.317 s
+    after     runs.logs      pycor004-j0    ok       26.0 ms  start +0.317 s end +0.343 s
+    after     apps.get       pycor004-m0    ok       63.8 ms  start +0.332 s end +0.395 s
+    after     apps.get       pycor004-m2    ok       65.9 ms  start +0.342 s end +0.408 s
+    after     runs.get       pycor004-j1    ok       64.2 ms  start +0.343 s end +0.407 s
+    after     status                        ok       22.0 ms  start +0.401 s end +0.423 s
+    after     runs.list      pycor004-j1    ok       23.1 ms  start +0.407 s end +0.430 s
+    after     runs.logs      pycor004-j1    ok       25.7 ms  start +0.430 s end +0.456 s
+    after     secrets.list                  ok       70.7 ms  start +0.653 s end +0.723 s
+    after     deploy         t03-d0014      ok       54.4 ms  start +0.709 s end +0.764 s
+    after     secrets.list                  ok       69.3 ms  start +0.761 s end +0.831 s
+    after     apps.get(own)  t03            ok       22.4 ms  start +0.764 s end +0.786 s
+    after     apps.get       pycor004-m3    ok       23.0 ms  start +0.826 s end +0.849 s
+    after     apps.get       pycor004-m1    ok       23.5 ms  start +1.097 s end +1.120 s
+    after     secrets.list                  ok       70.2 ms  start +1.112 s end +1.182 s
+    after     status                        ok       21.9 ms  start +1.184 s end +1.206 s
+    after     secrets.list                  ok       69.4 ms  start +1.285 s end +1.355 s
+    after     secrets.list                  ok       71.3 ms  start +1.396 s end +1.468 s
+    after     runs.get       pycor004-j0    ok       23.6 ms  start +1.456 s end +1.480 s
+    after     runs.list      pycor004-j0    ok       23.7 ms  start +1.480 s end +1.504 s
+    after     deploy         t07-d0005      ok       39.8 ms  start +1.489 s end +1.529 s
+    after     runs.logs      pycor004-j0    ok       30.4 ms  start +1.504 s end +1.534 s
+    after     apps.get(own)  t07            ok       23.2 ms  start +1.529 s end +1.552 s
+    after     runs.get       pycor004-j1    ok       63.6 ms  start +1.534 s end +1.598 s
+    after     apps.get       pycor004-m0    ok       22.9 ms  start +1.574 s end +1.597 s
+    after     runs.list      pycor004-j1    ok       22.9 ms  start +1.598 s end +1.621 s
+    after     runs.logs      pycor004-j1    ok       25.1 ms  start +1.621 s end +1.646 s
+    after     secrets.list                  ok       69.0 ms  start +1.676 s end +1.745 s
+    after     apps.get       pycor004-m3    ok       23.6 ms  start +1.827 s end +1.850 s
+    after     deploy         t09-d0007      ok       69.4 ms  start +1.831 s end +1.900 s
+    after     apps.get(own)  t09            ok       22.8 ms  start +1.900 s end +1.923 s
+    after     apps.get       pycor004-m2    ok       22.9 ms  start +1.909 s end +1.932 s
+    after     secrets.list                  ok       69.5 ms  start +1.981 s end +2.051 s
+    after     secrets.list                  ok       69.1 ms  start +2.011 s end +2.080 s
+    after     apps.get       pycor004-m1    ok       22.9 ms  start +2.232 s end +2.255 s
+    after     apps.get       pycor004-m1    ok       23.5 ms  start +2.369 s end +2.393 s
+    after     status                        ok       22.1 ms  start +2.455 s end +2.477 s
+    after     deploy         t07-d0006      ok       41.4 ms  start +2.529 s end +2.571 s
+    after     apps.get(own)  t07            ok       23.5 ms  start +2.571 s end +2.594 s
+    after     runs.get       pycor004-j0    ok       23.8 ms  start +2.646 s end +2.670 s
+    after     runs.list      pycor004-j0    ok       23.5 ms  start +2.670 s end +2.693 s
+    after     status                        ok       22.4 ms  start +2.686 s end +2.708 s
+    after     runs.logs      pycor004-j0    ok       25.5 ms  start +2.693 s end +2.719 s
+    after     runs.get       pycor004-j1    ok       23.6 ms  start +2.719 s end +2.742 s
+    after     runs.list      pycor004-j1    ok       23.3 ms  start +2.742 s end +2.766 s
+    after     apps.get       pycor004-m2    ok       65.7 ms  start +2.763 s end +2.828 s
+    after     runs.logs      pycor004-j1    ok       27.3 ms  start +2.766 s end +2.793 s
+    after     status                        ok       64.5 ms  start +2.777 s end +2.841 s
+    after     apps.get       pycor004-m2    ok       23.5 ms  start +2.921 s end +2.945 s
+    after     status                        ok       22.8 ms  start +2.989 s end +3.012 s
+reset 2 at 200.6 s into the table: relay {connections reset 5, busy 2, dropped chunks None, opened before None, opened 2 s after None}
+    IN FLIGHT secrets.list                  ok       70.0 ms  start -0.046 s end +0.024 s
+    IN FLIGHT status                        ok       22.4 ms  start -0.002 s end +0.020 s
+    after     secrets.list                  ok      110.6 ms  start +0.008 s end +0.119 s
+    after     runs.get       pycor004-j0    ok       23.4 ms  start +0.195 s end +0.218 s
+    after     status                        ok       64.1 ms  start +0.217 s end +0.281 s
+    after     runs.list      pycor004-j0    ok       22.7 ms  start +0.218 s end +0.241 s
+    after     runs.logs      pycor004-j0    ok       25.3 ms  start +0.241 s end +0.266 s
+    after     secrets.list                  ok      133.0 ms  start +0.254 s end +0.387 s
+    after     runs.get       pycor004-j1    ok       64.3 ms  start +0.266 s end +0.330 s
+    after     deploy         t07-d0016      ok       81.4 ms  start +0.280 s end +0.361 s
+    after     runs.list      pycor004-j1    ok       34.4 ms  start +0.330 s end +0.365 s
+    after     secrets.list                  ok       80.0 ms  start +0.331 s end +0.411 s
+    after     apps.get(own)  t07            ok       24.6 ms  start +0.361 s end +0.386 s
+    after     runs.logs      pycor004-j1    ok       23.6 ms  start +0.365 s end +0.388 s
+    after     secrets.list                  ok       69.3 ms  start +0.477 s end +0.546 s
+    after     deploy         t00-d0018      ok       38.0 ms  start +0.559 s end +0.597 s
+    after     apps.get(own)  t00            ok       23.4 ms  start +0.597 s end +0.621 s
+    after     status                        ok       22.1 ms  start +0.921 s end +0.943 s
+    after     apps.get       pycor004-m0    ok       22.7 ms  start +1.165 s end +1.188 s
+    after     apps.get       pycor004-m0    ok       23.2 ms  start +1.264 s end +1.287 s
+    after     apps.get       pycor004-m0    ok       23.7 ms  start +1.318 s end +1.342 s
+    after     secrets.list                  ok       71.6 ms  start +1.336 s end +1.408 s
+    after     runs.get       pycor004-j0    ok       23.0 ms  start +1.389 s end +1.412 s
+    after     runs.list      pycor004-j0    ok       23.2 ms  start +1.412 s end +1.435 s
+    after     apps.get       pycor004-m2    ok       22.9 ms  start +1.415 s end +1.438 s
+    after     apps.get       pycor004-m1    ok       22.9 ms  start +1.423 s end +1.446 s
+    after     runs.logs      pycor004-j0    ok       25.1 ms  start +1.435 s end +1.460 s
+    after     secrets.list                  ok      110.1 ms  start +1.437 s end +1.547 s
+    after     deploy         t11-d0012      ok       36.7 ms  start +1.454 s end +1.490 s
+    after     runs.get       pycor004-j1    ok       26.1 ms  start +1.460 s end +1.486 s
+    after     runs.list      pycor004-j1    ok       23.2 ms  start +1.486 s end +1.509 s
+    after     apps.get(own)  t11            ok       22.8 ms  start +1.490 s end +1.513 s
+    after     runs.logs      pycor004-j1    ok       24.8 ms  start +1.509 s end +1.534 s
+    after     secrets.list                  ok       69.5 ms  start +1.520 s end +1.590 s
+    after     secrets.list                  ok       69.4 ms  start +1.909 s end +1.979 s
+    after     status                        ok       22.3 ms  start +1.920 s end +1.943 s
+    after     apps.get       pycor004-m0    ok       63.8 ms  start +1.921 s end +1.985 s
+    after     apps.get       pycor004-m2    ok       22.7 ms  start +2.063 s end +2.085 s
+    after     apps.get       pycor004-m3    ok       23.2 ms  start +2.088 s end +2.111 s
+    after     apps.get       pycor004-m0    ok       22.8 ms  start +2.132 s end +2.155 s
+    after     apps.get       pycor004-m3    ok       23.0 ms  start +2.164 s end +2.187 s
+    after     secrets.list                  ok       69.4 ms  start +2.289 s end +2.358 s
+    after     secrets.list                  ok       69.9 ms  start +2.436 s end +2.506 s
+    after     status                        ok       22.2 ms  start +2.524 s end +2.546 s
+    after     runs.get       pycor004-j0    ok       23.8 ms  start +2.534 s end +2.558 s
+    after     runs.list      pycor004-j0    ok       24.4 ms  start +2.558 s end +2.583 s
+    after     runs.logs      pycor004-j0    ok       25.3 ms  start +2.583 s end +2.608 s
+    after     runs.get       pycor004-j1    ok       23.4 ms  start +2.608 s end +2.631 s
+    after     runs.list      pycor004-j1    ok       23.4 ms  start +2.631 s end +2.655 s
+    after     runs.logs      pycor004-j1    ok       26.1 ms  start +2.655 s end +2.681 s
+    after     apps.get       pycor004-m0    ok       23.6 ms  start +2.759 s end +2.782 s
+    after     secrets.list                  ok       71.4 ms  start +2.979 s end +3.050 s
+== run-2 live
+calls: 3075 of the mix, 4980 in all; threads of the mix: 16
+  status: 939 calls, p50 22.2 p95 64.3 p99 65.8 max 295.0 ms
+  apps.get: 1061 calls, p50 23.1 p95 64.8 p99 745.9 max 1250.6 ms
+  secrets.list: 754 calls, p50 69.8 p95 112.4 p99 864.9 max 2242.1 ms
+  deploy: 321 calls, p50 50.6 p95 788.8 p99 1798.5 max 2286.4 ms
+  apps.get(own): 321 calls, p50 23.1 p95 36.4 p99 101.6 max 213.6 ms
+  runs.get: 528 calls, p50 23.0 p95 64.3 p99 509.7 max 1630.6 ms
+  runs.list: 528 calls, p50 23.1 p95 25.6 p99 82.0 max 747.2 ms
+  runs.logs: 528 calls, p50 24.7 p95 26.3 p99 38.1 max 532.1 ms
+calls of the mix that took 450 ms or more: 59 (Counter({'deploy': 28, 'apps.get': 18, 'secrets.list': 13}))
+peak of calls of the mix in flight at once: 16
+reset 1 at 100.1 s into the table: relay {connections reset 4, busy 2, dropped chunks 3, opened before 187, opened 2 s after 194}
+    IN FLIGHT deploy         t03-d0014      ok      107.8 ms  start -0.027 s end +0.080 s
+    IN FLIGHT apps.get       pycor004-m3    ok       87.1 ms  start -0.002 s end +0.086 s
+    after     status                        ok       63.7 ms  start +0.030 s end +0.094 s
+    after     apps.get       pycor004-m2    ok       64.3 ms  start +0.063 s end +0.127 s
+    after     apps.get(own)  t03            ok       23.3 ms  start +0.081 s end +0.104 s
+    after     deploy         t06-d0009      ok       38.8 ms  start +0.101 s end +0.139 s
+    after     apps.get(own)  t06            ok       22.6 ms  start +0.140 s end +0.162 s
+    after     status                        ok       23.4 ms  start +0.281 s end +0.304 s
+    after     apps.get       pycor004-m0    ok       23.5 ms  start +0.383 s end +0.406 s
+    after     secrets.list                  ok       69.5 ms  start +0.479 s end +0.548 s
+    after     status                        ok       22.1 ms  start +0.708 s end +0.730 s
+    after     runs.get       pycor004-j0    ok       23.2 ms  start +0.717 s end +0.741 s
+    after     runs.list      pycor004-j0    ok       23.1 ms  start +0.741 s end +0.764 s
+    after     runs.logs      pycor004-j0    ok       24.6 ms  start +0.764 s end +0.788 s
+    after     runs.get       pycor004-j1    ok       22.7 ms  start +0.788 s end +0.811 s
+    after     runs.list      pycor004-j1    ok       22.6 ms  start +0.811 s end +0.834 s
+    after     runs.logs      pycor004-j1    ok       24.3 ms  start +0.834 s end +0.858 s
+    after     secrets.list                  ok       68.6 ms  start +0.844 s end +0.912 s
+    after     apps.get       pycor004-m1    ok       23.4 ms  start +0.886 s end +0.909 s
+    after     apps.get       pycor004-m0    ok       22.8 ms  start +0.920 s end +0.943 s
+    after     secrets.list                  ok       69.3 ms  start +1.048 s end +1.117 s
+    after     deploy         t07-d0005      ok       50.1 ms  start +1.160 s end +1.210 s
+    after     apps.get(own)  t07            ok       23.1 ms  start +1.210 s end +1.233 s
+    after     secrets.list                  ok       71.0 ms  start +1.334 s end +1.405 s
+    after     secrets.list                  ok       71.8 ms  start +1.356 s end +1.428 s
+    after     secrets.list                  ok       68.9 ms  start +1.512 s end +1.580 s
+    after     secrets.list                  ok       68.8 ms  start +1.518 s end +1.587 s
+    after     deploy         t09-d0007      ok       74.4 ms  start +1.561 s end +1.636 s
+    after     secrets.list                  ok       73.0 ms  start +1.614 s end +1.687 s
+    after     apps.get       pycor004-m3    ok       24.7 ms  start +1.616 s end +1.641 s
+    after     apps.get(own)  t09            ok       22.9 ms  start +1.636 s end +1.659 s
+    after     runs.get       pycor004-j0    ok       23.1 ms  start +1.858 s end +1.881 s
+    after     runs.list      pycor004-j0    ok       23.2 ms  start +1.881 s end +1.904 s
+    after     runs.logs      pycor004-j0    ok       24.4 ms  start +1.904 s end +1.929 s
+    after     runs.get       pycor004-j1    ok       23.0 ms  start +1.929 s end +1.952 s
+    after     runs.list      pycor004-j1    ok       23.0 ms  start +1.952 s end +1.975 s
+    after     runs.logs      pycor004-j1    ok       24.5 ms  start +1.975 s end +1.999 s
+    after     status                        ok       22.2 ms  start +2.003 s end +2.026 s
+    after     secrets.list                  ok       70.2 ms  start +2.098 s end +2.169 s
+    after     secrets.list                  ok      126.5 ms  start +2.156 s end +2.283 s
+    after     apps.get       pycor004-m1    ok       64.5 ms  start +2.160 s end +2.224 s
+    after     deploy         t07-d0006      ok       42.3 ms  start +2.211 s end +2.253 s
+    after     apps.get       pycor004-m0    ok       32.6 ms  start +2.226 s end +2.258 s
+    after     apps.get(own)  t07            ok       22.8 ms  start +2.253 s end +2.276 s
+    after     apps.get       pycor004-m1    ok       23.1 ms  start +2.305 s end +2.328 s
+    after     status                        ok       22.3 ms  start +2.360 s end +2.383 s
+    after     apps.get       pycor004-m2    ok       23.8 ms  start +2.480 s end +2.504 s
+    after     secrets.list                  ok       70.7 ms  start +2.494 s end +2.565 s
+    after     apps.get       pycor004-m3    ok       23.6 ms  start +2.529 s end +2.552 s
+    after     apps.get       pycor004-m0    ok       23.3 ms  start +2.554 s end +2.577 s
+    after     apps.get       pycor004-m2    ok       23.1 ms  start +2.665 s end +2.688 s
+    after     status                        ok       24.3 ms  start +2.725 s end +2.749 s
+    after     runs.get       pycor004-j0    ok       22.7 ms  start +2.999 s end +3.022 s
+reset 2 at 200.2 s into the table: relay {connections reset 4, busy 2, dropped chunks 2, opened before 364, opened 2 s after 372}
+    before    runs.logs      pycor004-j0    ok       24.9 ms  start -0.052 s end -0.027 s
+    before    runs.get       pycor004-j1    ok       22.7 ms  start -0.027 s end -0.004 s
+    IN FLIGHT runs.list      pycor004-j1    ok       86.3 ms  start -0.004 s end +0.082 s
+    IN FLIGHT secrets.list                  ok      626.0 ms  start -0.001 s end +0.625 s
+    after     apps.get       pycor004-m0    ok       64.4 ms  start +0.039 s end +0.103 s
+    after     runs.logs      pycor004-j1    ok       24.5 ms  start +0.082 s end +0.107 s
+    after     apps.get       pycor004-m3    ok       22.9 ms  start +0.154 s end +0.177 s
+    after     status                        ok       22.0 ms  start +0.214 s end +0.236 s
+    after     secrets.list                  ok       69.0 ms  start +0.282 s end +0.351 s
+    after     secrets.list                  ok       69.0 ms  start +0.381 s end +0.450 s
+    after     apps.get       pycor004-m1    ok       63.5 ms  start +0.409 s end +0.472 s
+    after     status                        ok       21.8 ms  start +0.519 s end +0.541 s
+    after     secrets.list                  ok       69.3 ms  start +0.663 s end +0.732 s
+    after     secrets.list                  ok       68.4 ms  start +0.718 s end +0.786 s
+    after     apps.get       pycor004-m2    ok       23.5 ms  start +0.883 s end +0.907 s
+    after     deploy         t11-d0012      ok       37.3 ms  start +1.008 s end +1.045 s
+    after     apps.get(own)  t11            ok       23.0 ms  start +1.045 s end +1.069 s
+    after     apps.get       pycor004-m2    ok       22.8 ms  start +1.075 s end +1.098 s
+    after     runs.get       pycor004-j0    ok       22.6 ms  start +1.107 s end +1.130 s
+    after     status                        ok       21.9 ms  start +1.122 s end +1.144 s
+    after     runs.list      pycor004-j0    ok       22.6 ms  start +1.130 s end +1.152 s
+    after     runs.logs      pycor004-j0    ok       24.6 ms  start +1.152 s end +1.177 s
+    after     runs.get       pycor004-j1    ok       23.0 ms  start +1.177 s end +1.200 s
+    after     runs.list      pycor004-j1    ok       22.7 ms  start +1.200 s end +1.222 s
+    after     runs.logs      pycor004-j1    ok       24.4 ms  start +1.222 s end +1.247 s
+    after     secrets.list                  ok      110.0 ms  start +1.270 s end +1.380 s
+    after     secrets.list                  ok      109.3 ms  start +1.345 s end +1.454 s
+    after     apps.get       pycor004-m0    ok       63.9 ms  start +1.357 s end +1.421 s
+    after     status                        ok       22.3 ms  start +1.452 s end +1.474 s
+    after     secrets.list                  ok       69.9 ms  start +1.513 s end +1.583 s
+    after     secrets.list                  ok       69.3 ms  start +1.537 s end +1.607 s
+    after     apps.get       pycor004-m0    ok       23.1 ms  start +1.841 s end +1.864 s
+    after     secrets.list                  ok       68.2 ms  start +1.991 s end +2.060 s
+    after     status                        ok       21.8 ms  start +2.037 s end +2.059 s
+    after     apps.get       pycor004-m3    ok       22.8 ms  start +2.119 s end +2.142 s
+    after     secrets.list                  ok       68.4 ms  start +2.152 s end +2.220 s
+    after     secrets.list                  ok       70.6 ms  start +2.159 s end +2.230 s
+    after     apps.get       pycor004-m2    ok       23.4 ms  start +2.173 s end +2.196 s
+    after     deploy         t12-d0010      ok       35.7 ms  start +2.200 s end +2.236 s
+    after     apps.get(own)  t12            ok       23.2 ms  start +2.236 s end +2.259 s
+    after     apps.get       pycor004-m2    ok       22.6 ms  start +2.239 s end +2.262 s
+    after     runs.get       pycor004-j0    ok       23.9 ms  start +2.247 s end +2.271 s
+    after     runs.list      pycor004-j0    ok       22.8 ms  start +2.271 s end +2.294 s
+    after     status                        ok       21.8 ms  start +2.279 s end +2.301 s
+    after     runs.logs      pycor004-j0    ok       24.9 ms  start +2.294 s end +2.319 s
+    after     runs.get       pycor004-j1    ok       22.8 ms  start +2.319 s end +2.341 s
+    after     runs.list      pycor004-j1    ok       23.2 ms  start +2.341 s end +2.365 s
+    after     runs.logs      pycor004-j1    ok       24.1 ms  start +2.365 s end +2.389 s
+    after     secrets.list                  ok       68.9 ms  start +2.574 s end +2.643 s
+    after     apps.get       pycor004-m0    ok       63.8 ms  start +2.580 s end +2.644 s
+    after     status                        ok       21.9 ms  start +2.665 s end +2.687 s
+    after     status                        ok       21.8 ms  start +2.767 s end +2.789 s
+    after     apps.get       pycor004-m1    ok       23.0 ms  start +2.817 s end +2.840 s
+    after     status                        ok       22.3 ms  start +2.869 s end +2.891 s
+    after     status                        ok       22.6 ms  start +2.951 s end +2.974 s
+    after     apps.get       pycor004-m0    ok       23.2 ms  start +2.998 s end +3.021 s
+== run-1 scripted
+calls 10000
+  get: ok 3857
+  deploy: ok 2092
+  list: ok 2048
+  status: ok 2003
+calls longer than 30 s: 0 ([])
+== control scripted
+calls 10000
+  get: ok 150, mismatch 1351, exc-cae 2356
+  deploy: ok 69, mismatch 372, exc-cae 1651
+  list: ok 27, mismatch 47, exc-cae 1974
+  status: ok 427, exc-cae 1576
+   1967  TransportError: invalid_response: the list answer of /vN/secrets is malformed: items is missing or not a list
+   1413  TransportError: invalid_response: the cluster sent a malformed App: image: required
+   1110  TransportError: invalid_response: the cluster sent a malformed Deployment: kind: is missing
+   1051  TransportError: invalid_response: the cluster sent a malformed ClusterStatus: name: is missing
+    928  TransportError: invalid_response: the cluster sent a malformed App: id: required
+    529  TransportError: invalid_response: the cluster sent a malformed Deployment: id: is missing
+calls longer than 30 s: 9 ([('0', 'list', '30638.7'), ('0', 'deploy', '30056.0'), ('1', 'deploy', '30611.5'), ('6', 'deploy', '30559.2'), ('9', 'list', '31108.5'), ('14', 'get', '30588.8'), ('14', 'get', '30571.1'), ('17', 'get', '30669.9')])

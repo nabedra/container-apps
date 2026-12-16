@@ -1,5 +1,5 @@
 commit 80bdbbdcd1070d10961658c1fd2f974c5fe64375  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
-binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+binary ~/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
 uptime  20:17:47 up  8:25,  1 user,  load average: 14.37, 12.45, 9.82
 == check on the SDK of this clone ==
 PYCOR-004 part=both at 2026-12-16 20:17:47  uptime 14.37 12.45 9.82
