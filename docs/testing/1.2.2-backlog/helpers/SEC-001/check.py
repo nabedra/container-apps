@@ -43,6 +43,7 @@ import live  # noqa: E402
 
 OUT_CTR = f"{live.PREFIX}-out"
 FAILS = []
+SAVED = False
 UDP_PORTS = [53, 7400, 51820, 443, 4789, 8472]
 
 
@@ -76,6 +77,8 @@ def outside(mode, cfg, timeout=1800):
 
 
 def collect(state, machines, d):
+    if SAVED:
+        return {m: I.load(os.path.join(d, f"inv-{m}.txt")) for m in machines}
     script = open(os.path.join(HERE, "inventory.sh")).read()
     invs = {}
     for m in machines:
@@ -157,8 +160,10 @@ def stage_inspect(state, machines, invs):
             + "; ".join(p[:110] for p in invs[m].ps if "dockerd" in p))
         rc, cfg = mx(m, "cat", "/etc/docker/daemon.json")
         rec('"hosts"' not in cfg, f"[{state} {m}] /etc/docker/daemon.json sets no hosts")
-        owners = {p for _s, _l, _pr, _a, _po, ps_ in I.listeners(invs[m]) for p in ps_}
-        rec(not ({"dockerd", "docker-proxy"} & owners), f"[{state} {m}] no listener owned by dockerd or docker-proxy (owners: {sorted(owners)})")
+        rt = [(sc, a, po, ps_) for sc, _l, _pr, a, po, ps_ in I.listeners(invs[m]) if {"dockerd", "docker-proxy"} & set(ps_)]
+        bad = [x for x in rt if x[0] == "root" or x[1] != "127.0.0.11"]
+        rec(not bad, f"[{state} {m}] the container runtime's API opens no port: listeners of dockerd or docker-proxy outside Docker's embedded DNS (127.0.0.11 in a pod namespace): {bad}"
+            f" ({len(rt)} embedded-DNS listeners in pod namespaces)")
     note(f"[{state}] {pods} pod containers inspected; proxy and resolver containers: {system}")
     return pods
 
@@ -192,10 +197,20 @@ def stage_dns(state, machines, ingress, invs, d, pods=True):
             rc, out = in_pod(m, cid, f"timeout 12 nslookup web.internal {ips[h]}", timeout=40)
             log[f"pod {m} -> host {ips[h]}"] = out
             rec("Name:" not in out, f"[{state} {m}] a pod asks the host address {ips[h]}:53 ({'own' if h == m else 'another machine'}): no answer: {' '.join(out.split())[:110]!r}")
+    for m in machines:   # what reaches the machine's eth0 for the gateway address, port 53
+        mx(m, "sh", "-c", f"rm -f /tmp/td-{m}.txt; (timeout 90 tcpdump -nn -l -i eth0 'dst host {gws[m]} and port 53' >/tmp/td-{m}.txt 2>&1 &) ; sleep 1")
     qs = [{"to": gws[m], "port": 53, "name": "web.internal", "what": f"gateway of {m}"} for m in machines]
     qs += [{"to": gws[m], "port": 53, "name": "example.com", "what": f"gateway of {m}, outside name"} for m in machines]
     qs += [{"to": ips[m], "port": 53, "name": "web.internal", "what": f"host address of {m}"} for m in machines]
     res = outside("dns", {"queries": qs})
+    time.sleep(2)
+    for m in machines:
+        rc, td = mx(m, "cat", f"/tmp/td-{m}.txt")
+        got = [l for l in td.splitlines() if " IP " in l]
+        udp_n = sum(1 for l in got if "UDP" in l)
+        tcp_n = sum(1 for l in got if "Flags [S]" in l)
+        open(os.path.join(d, f"tcpdump-{m}.txt"), "w").write(td)
+        rec(udp_n >= 2 and tcp_n >= 1, f"[{state} {m}] the outside queries reached the machine's eth0 for {gws[m]}:53: {udp_n} UDP datagrams, {tcp_n} TCP SYN (so the silence is the machine's, not the route's)")
     json.dump({"pods": log, "outside": res}, open(os.path.join(d, "dns.json"), "w"), indent=1, sort_keys=True)
     for q in res:
         bad = q["udp"]["result"] == "reply" or q["tcp"]["result"] == "reply"
@@ -221,21 +236,24 @@ def main():
     ap.add_argument("--ingress", default="m1")
     ap.add_argument("--dns", action="store_true")
     ap.add_argument("--no-scan", action="store_true")
+    ap.add_argument("--saved", action="store_true", help="read the inventories already stored in the output folder; no scan, no DNS")
     ap.add_argument("--label", help="name of the output folder (default: the state)")
     ap.add_argument("--dns-outside-only", action="store_true", help="ask only the outside DNS questions (the control)")
     a = ap.parse_args()
+    global SAVED
+    SAVED = a.saved
     machines = a.machines.split(",")
     ingress = [m for m in a.ingress.split(",") if m and m in machines]
     d = os.path.join(a.out, a.label or a.state)
     os.makedirs(d, exist_ok=True)
     print(f"state {a.state}; machines {machines}; ingress {ingress}; {time.strftime('%FT%TZ', time.gmtime())}; load {open('/proc/loadavg').read().split()[:3]}", flush=True)
     invs = stage_inventory(a.state, machines, ingress, d)
-    if not a.no_scan:
+    if not a.no_scan and not a.saved:
         stage_scan(a.state, machines, ingress, invs, d)
     if a.state in I.PROD:
         stage_inspect(a.state, machines, invs)
         stage_caddy(a.state, machines, ingress)
-    if a.dns:
+    if a.dns and not a.saved:
         stage_dns(a.state, machines, ingress, invs, d, pods=not a.dns_outside_only)
     print(f"SUMMARY {a.state}: {len(FAILS)} failing", flush=True)
     return 1 if FAILS else 0

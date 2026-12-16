@@ -263,8 +263,9 @@ def compare(inv, machine, ingress, state):
     bad = [(k, sorted(gotp[k]), sorted(procs[k])) for k in want if k in got and not (gotp[k] <= procs[k])]
     ok(not bad, f"{tag} the process of each expected listener is the one named"
        + ("" if not bad else "; DIFFERENT " + ", ".join(f"{k[0]} {k[1]}:{k[2]} by {g} not {w}" for k, g, w in bad)))
-    ok(sum(got.values()) == sum(want.values()) and not missing and not extra,
-       f"{tag} exact agreement: {sum(got.values())} listeners in the root namespace, {sum(want.values())} expected")
+    n_opt = sum(got[k] for k in allow if k in got)
+    ok(sum(got.values()) - n_opt == sum(want.values()) and not missing and not extra,
+       f"{tag} exact agreement: {sum(got.values())} listeners in the root namespace ({n_opt} optional), {sum(want.values())} required")
     # pod and other namespaces
     badpod = []
     webs = 0
