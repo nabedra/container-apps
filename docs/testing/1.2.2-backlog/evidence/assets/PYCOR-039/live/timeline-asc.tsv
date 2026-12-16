@@ -1,0 +1,37 @@
+t0	t1	desired	ready	running	pending	state	gen	rev	load	phase	err
+425.65	425.71								6.20		NotFoundError: not_found: app "asc" not found (request req_92cb71b153c346718d600f91d706a16f)
+426.66	426.66	1	0	1	0	rolling_out	1	5	6.20	K8 default rules, busy pod	
+427.66	427.66	1	0	1	0	rolling_out	1	5	6.20	K8 default rules, busy pod	
+428.66	429.18	1	0	1	0	rolling_out	1	5	6.20	K8 default rules, busy pod	
+429.66	429.87	1	1	1	0	rolling_out	1	5	6.20	K8 default rules, busy pod	
+430.66	430.66	1	1	1	0	rolling_out	1	5	6.75	K8 default rules, busy pod	
+431.66	431.66	1	1	1	0	rolling_out	1	5	6.75	K8 default rules, busy pod	
+432.66	432.66	1	1	1	0	rolling_out	1	5	6.75	K8 default rules, busy pod	
+433.66	433.66	1	1	1	0	rolling_out	1	5	6.75	K8 default rules, busy pod	
+434.66	434.66	1	1	1	0	rolling_out	1	5	6.75	K8 default rules, busy pod	
+435.66	435.66	1	1	1	0	rolling_out	1	5	6.85	K8 default rules, busy pod	
+436.66	436.66	1	1	1	0	rolling_out	1	5	6.85	K8 default rules, busy pod	
+437.66	437.66	1	1	1	0	rolling_out	1	5	6.85	K8 default rules, busy pod	
+438.66	438.66	2	1	2	0	rolling_out	1	5	6.85	K8 default rules, busy pod	
+439.66	439.66	2	1	2	0	ready	1	5	6.85	K8 default rules, busy pod	
+440.66	440.66	2	2	2	0	rolling_out	1	5	7.02	K8 default rules, busy pod	
+441.66	441.66	2	2	2	0	rolling_out	1	5	7.02	K8 default rules, busy pod	
+442.66	442.66	2	2	2	0	rolling_out	1	5	7.02	K8 default rules, busy pod	
+443.66	443.66	2	2	2	0	rolling_out	1	5	7.02	K8 default rules, busy pod	
+444.66	444.66	2	2	2	0	rolling_out	1	5	7.02	K8 default rules, busy pod	
+445.66	445.66	2	2	2	0	rolling_out	1	5	7.02	K8 default rules, busy pod	
+446.66	446.66	2	2	2	0	rolling_out	1	5	7.02	K8 default rules, busy pod	
+447.66	447.66	2	2	2	0	rolling_out	1	5	7.02	K8 default rules, busy pod	
+448.66	448.66	2	2	2	0	rolling_out	1	5	7.02	K8 default rules, busy pod	
+449.66	449.67	2	2	2	0	rolling_out	1	5	7.02	K8 default rules, busy pod	
+450.66	450.66	2	2	2	0	ready	1	5	7.26	K8 default rules, busy pod	
+451.66	451.66	2	2	2	0	ready	1	5	7.26	K8 default rules, busy pod	
+452.66	452.66	2	2	2	0	ready	1	5	7.26	K8 default rules, busy pod	
+453.66	453.66	2	2	2	0	ready	1	5	7.26	K8 default rules, busy pod	
+454.66	454.66	2	2	2	0	ready	1	5	7.26	K8 default rules, busy pod	
+455.66	455.66	2	2	2	0	ready	1	5	7.16	K8 default rules, busy pod	
+456.66	456.67	2	2	2	0	ready	1	5	7.16	K8 default rules, busy pod	
+457.66	457.67	2	2	2	0	ready	1	5	7.16	K8 default rules, busy pod	
+458.66	458.67	2	2	2	0	ready	1	5	7.16	K8 default rules, busy pod	
+459.66	459.67	2	2	2	0	ready	1	5	7.16	K8 default rules, busy pod	
+460.66	460.67	2	2	2	0	ready	1	5	7.39	K8 default rules, busy pod	
