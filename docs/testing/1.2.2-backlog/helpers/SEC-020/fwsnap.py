@@ -85,13 +85,14 @@ def split_nca(text, wg, br):
 
 
 # Container addresses: .2 to .254 of Docker's default bridge in the fixture (`bip` 10.210.0.1/24), of the pool
-# 172.17.0.0/16 (the next network a Docker engine makes, and the default bridge on a runner), and the /32 of a
+# 172.16.0.0/12 (the pools a Docker engine takes its networks from: the first is 172.17.0.0/16, the next network
+# 172.18.0.0/16, and so on; also the default bridge on a runner), and the /32 of a
 # pod of nca's network (pod CIDR 100.64.0.0/10). The control in `run.py` shows these are the lines Docker writes.
 _HOST = r"(?:[2-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-4])(?![0-9])"
 CHURN = re.compile(
     r"\bbr-[0-9a-f]{12}\b|\bnca0\b|\bveth[0-9a-f]+\b"
     r"|(?<![0-9.])10\.210\.0\." + _HOST +
-    r"|(?<![0-9.])172\.17\.0\." + _HOST +
+    r"|(?<![0-9.])172\.(?:1[6-9]|2[0-9]|3[01])\.[0-9]+\." + _HOST +
     r"|(?<![0-9.])100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]+\.[0-9]+/32"
 )
 
@@ -201,3 +202,76 @@ def count_rules(table_listing):
         if line.startswith("\t\t") and not line.lstrip().startswith("type "):
             n += 1
     return n
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Used by smoke.py (the runner). run.py has its own copy of these definitions for the live machines.
+OPERATOR_TABLE = """\
+table inet operfw
+delete table inet operfw
+table inet operfw {
+	chain input {
+		type filter hook input priority filter; policy accept;
+		ct state established,related accept
+		iifname "lo" accept
+%s		udp dport 1900 drop
+	}
+	chain output {
+		type filter hook output priority filter; policy accept;
+		ip daddr 192.0.2.99 drop
+	}
+}
+"""
+LEGACY_RULES = [
+    ["-A", "INPUT", "-p", "tcp", "--dport", "9997", "-j", "DROP"],
+    ["-A", "INPUT", "-s", "203.0.113.0/24", "-j", "DROP"],
+    ["-A", "INPUT", "-p", "udp", "--dport", "1900", "-j", "REJECT"],
+]
+
+
+def _structure_others(ruleset):
+    """Tables and chains of everything that is not nca's; a chain whose name holds a Docker bridge is Docker's churn."""
+    out = []
+    for header, chains in structure(ruleset):
+        if is_nca_table(header):
+            continue
+        out.append(header)
+        out += ["  " + c for c in chains if not CHURN.search(c.split()[1])]
+    return "\n".join(out) + "\n"
+
+
+def _order_others(ruleset):
+    return "".join(l + "\n" for l in evaluation_order(structure(ruleset)).splitlines() if not l.endswith(" nca"))
+
+
+def compare(base, sec, wg, br):
+    """A snapshot (the dict of `parse`) against the baseline's: the booleans the checks are made of."""
+    dn = docker_compare(ipt_norm(base["ipt_nft"][0]), ipt_norm(sec["ipt_nft"][0]), wg, br)
+    dl = docker_compare(ipt_norm(base["ipt_legacy"][0]), ipt_norm(sec["ipt_legacy"][0]), wg, br)
+    unexplained = [l for l, k in dn["added"] + dl["added"] if k == "UNEXPLAINED"]
+    legacy_strict = ipt_norm(sec["ipt_legacy"][0]) == ipt_norm(base["ipt_legacy"][0])
+    # The legacy text is compared byte for byte. Only when Docker itself keeps its chains there (a host whose
+    # `iptables` is the legacy variant) are Docker's churn lines taken out, as for the nf_tables variant.
+    legacy_has_docker = any(l.startswith(":DOCKER") for l in base["ipt_legacy"][0].splitlines())
+    legacy_ok = legacy_strict or (legacy_has_docker and dl["stable_equal"] and dl["baseline_kept"] and not dl["removed"])
+    r = {
+        "operator_table": sec["operfw"] == base["operfw"],
+        "legacy_iptables": legacy_ok,
+        "docker_chains": dn["stable_equal"] and dn["baseline_kept"] and not dn["removed"] and not unexplained,
+        "ruleset_tables_chains": _structure_others(sec["ruleset"][0]) == _structure_others(base["ruleset"][0]),
+        "hook_order": _order_others(sec["ruleset"][0]) == _order_others(base["ruleset"][0]),
+        "listener": ":9999" in sec["listener"][0],
+    }
+    r["all"] = all(r.values())
+    r["info"] = {
+        "nca_tables": [n for n in ("nca", "nca_boot", "nca_overlay_auth") if sec[n][1] == 0],
+        "nca_iptables_lines": dn["nca_lines"] + dl["nca_lines"],
+        "docker_added_churn": sum(1 for _, k in dn["added"] + dl["added"] if k == "churn"),
+        "docker_added_unexplained": unexplained,
+        "docker_removed": dn["removed"] + dl["removed"],
+        "legacy_strict_equal": legacy_strict,
+        "legacy_has_docker_chains": legacy_has_docker,
+        "operator_rules": count_rules(sec["operfw"][0]),
+        "legacy_input_rules": sum(1 for l in sec["ipt_legacy"][0].splitlines() if l.startswith("-A INPUT ")),
+    }
+    return r
