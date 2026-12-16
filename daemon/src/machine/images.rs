@@ -22,7 +22,10 @@
 //!   saw a fresh view (`ViewCache::fresh`: confirmed by a voter in this run and answered
 //!   recently). It never runs while the daemon starts, while the machine is cut off from the
 //!   voters, or while the daemon is down, and a wall clock that jumps changes nothing. The time
-//!   is kept in `local.db`, so a restart goes on from it (at most one tick is lost).
+//!   is kept in `local.db`, so a restart goes on from it (at most one tick is lost). Before it
+//!   removes anything, the collector also asks a voter for the view through a read barrier (a
+//!   quorum read, as at boot confirmation): a controller cut off from the others answers its own
+//!   polls from a stale state, and only a quorum says that nothing new uses the image.
 //! - Races. A start holds its image reference from the image check until its container exists
 //!   ([`ImageLocks::hold`]); a removal begins only while no start holds the reference and the
 //!   newest view does not list it, and a start that finds its image being removed is retried
@@ -356,14 +359,29 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             }
         };
         failures.retain(|r, _| due.contains(r));
+        let now = Instant::now();
+        let due: Vec<String> = due
+            .into_iter()
+            .filter(|r| failures.get(r).is_none_or(|(next, _)| *next <= now))
+            .collect();
+        if due.is_empty() {
+            continue;
+        }
+        // A voter that answers from its own applied state may have lost its quorum (a cut-off
+        // controller answers its own polls): before removing, a voter confirms through a
+        // quorum read that nothing this machine has not seen yet uses the image.
+        let confirmed = tokio::select! {
+            _ = shutdown.changed() => return,
+            c = confirmed_uses(&ctx, Duration::from_secs(15)) => c,
+        };
+        let Some(newly_used) = confirmed else {
+            continue;
+        };
         for reference in due {
             if *shutdown.borrow() {
                 return;
             }
-            if failures
-                .get(&reference)
-                .is_some_and(|(next, _)| *next > Instant::now())
-            {
+            if newly_used.contains(&reference) {
                 continue;
             }
             let still_unused = || {
@@ -422,6 +440,37 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             }
         }
     }
+}
+
+/// Asks the voters, one after the other, for this machine's view through a read barrier (a
+/// quorum read, answered at once): the references that the answer adds to what this machine
+/// holds, `None` when no voter answers within `limit` (no quorum, cut off) or the answer is
+/// older than the view held.
+async fn confirmed_uses(ctx: &super::MachineContext, limit: Duration) -> Option<BTreeSet<String>> {
+    let held = ctx.view.current()?;
+    let path = format!(
+        "/peer/v1/view?machine={}&cursor={}&base={}&sections={}&reach={}&confirm=1",
+        ctx.me, held.cursor, held.endpoints_at, held.sections_hash, held.reach_hash
+    );
+    for addr in super::voters(ctx) {
+        let client = super::peer_client(ctx, addr);
+        let Ok(Ok(delta)) = tokio::time::timeout(limit, client.request_view(&path)).await else {
+            continue;
+        };
+        if delta.to < held.cursor {
+            continue;
+        }
+        let mut uses: BTreeSet<String> = delta
+            .upsert_allocations
+            .iter()
+            .filter_map(|a| owned_reference(&super::reconciler::pinned_image(a).0))
+            .collect();
+        for whole in [&delta.full, &delta.sections].into_iter().flatten() {
+            uses.extend(used(whole));
+        }
+        return Some(uses);
+    }
+    None
 }
 
 /// One removal: the image's names first (another name keeps it), then a removal that is never
