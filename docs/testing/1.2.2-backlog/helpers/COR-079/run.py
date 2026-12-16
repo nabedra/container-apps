@@ -13,7 +13,8 @@ Parts, in order (the checks are listed at the end of run.log and in checks.json)
   3. the criteria: 20 requests for each of /, /about, /api, /api/v1/items, /apix to each ingress machine
      (200 in all), Host shop.test, a new connection each, from this host;
   4. extra requests, observed and reported, not judged: query string, percent-encoding, trailing slash,
-     double slash, upper case, a Host with a port, a Host in upper case, a Host without a route;
+     double slash, dot segments, a Host with a port, a Host in upper case, a Host without a route; judged:
+     /API and /API/v1 go to web (paths are case sensitive);
   5. the third machine: the same 5 paths, 5 times each, from outside, and a connect from m1 and m2, plus its
      listening sockets, after the routes exist;
   6. the pods that answered against the ready pods read from the API before and after the requests.
@@ -68,6 +69,10 @@ EXTRAS = [
     ("Host in upper case, /api", DOMAIN.upper(), "/api"),
     ("Host without a route, /api", "other.test", "/api"),
 ]
+
+# Judged extras (added for the second attempt): route paths are case sensitive (docs/api/v3.md, "paths are case
+# sensitive"), so /API and /API/v1 are not under the route /api and go to the route of /. One request each per machine.
+CASE_EXPECT = {"/API": "web", "/API/v1": "web"}
 
 T0 = time.monotonic()
 RAW = {"events": []}
@@ -276,6 +281,14 @@ def main():
         e = r.get("echo") or {}
         say("extra", r["machine"], "|", r["label"], "|", r["host"], "|", r["sent"], "|", r.get("status") or r.get("error"), "|",
             e.get("app"), "|", e.get("pod"), "|", e.get("target"), "|", e.get("path"))
+
+    for m in INGRESS:
+        for tgt, want in CASE_EXPECT.items():
+            rs = [r for r in extra_rows if r["machine"] == m and r["sent"] == tgt and r["host"] == DOMAIN]
+            ok = len(rs) == 1 and rs[0].get("status") == 200 and (rs[0].get("echo") or {}).get("app") == want \
+                and (rs[0].get("echo") or {}).get("target") == tgt
+            check(f"{m}: {tgt} (case differs from the route /api) goes to {want} with the path unchanged", ok,
+                  f"{rs[0].get('status') or rs[0].get('error')} app {(rs[0].get('echo') or {}).get('app')}" if rs else "no request")
 
     # 5. the third machine
     third_rows = []
