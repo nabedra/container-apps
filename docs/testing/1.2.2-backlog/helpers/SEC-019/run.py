@@ -412,8 +412,23 @@ def capture_stats(machine, name, extra_filters):
     return res
 
 
+def main_retry_only():
+    """``--retry-only``: run the retry stage alone on the cluster of an earlier run, adding it to that run's meta.json."""
+    global T0, LOG, META
+    LOG = open(os.path.join(OUT, "run.log"), "a")
+    META = json.load(open(os.path.join(OUT, "meta.json")))
+    api = Api()
+    say("retry stage rerun on the same cluster; uptime:", uptime())
+    live.wait_until("e settled at 1 pod", lambda: ready(api, "e", 1), 120, every=2)
+    time.sleep(5)
+    retry_stage(api, META["pods"], META["addrs"], META["pods"]["b"]["addr"])
+    open(os.path.join(OUT, "meta.json"), "w").write(json.dumps(META, indent=1, default=str))
+
+
 def main():
     global T0, LOG
+    if "--retry-only" in sys.argv:
+        return main_retry_only()
     os.makedirs(OUT, exist_ok=True)
     LOG = open(os.path.join(OUT, "run.log"), "w")
     META["uptime_start"] = uptime()
@@ -586,10 +601,14 @@ def retry_stage(api, pods, addrs, b_addr):
         time.sleep(0.05)
     R["fp_before"] = fingerprint(m)
     mx(m, "sh", "-c", "echo 2 > /run/sec019-fail")
+    # the change must be a real one: scale e to the other end of its range than where it stands now
+    scale_now = len(pods_of(api, "e"))
+    target = 1 if scale_now >= 3 else 4
+    R["e_scale_before"], R["e_scale_target"] = scale_now, target
     R["op_issue"] = time.time()
-    _, via, errors = api.call(lambda c: c.deploy(app("e", 4)))
+    _, via, errors = api.call(lambda c: c.deploy(app("e", target)))
     R["op_done"], R["op_via"], R["op_errors"] = time.time(), via, errors
-    say(f"retry stage: scale e to 4 issued at +{R['op_issue'] - T0:.2f} via {via}")
+    say(f"retry stage: scale e from {scale_now} to {target} issued at +{R['op_issue'] - T0:.2f} via {via}")
     reads = []
     t_end = time.time() + 16
     while time.time() < t_end:
@@ -608,7 +627,7 @@ def retry_stage(api, pods, addrs, b_addr):
     live.mx(m, "rm", "-f", "/usr/local/sbin/nft", "/run/sec019-fail", check=False)
     R["wrapper_removed"] = live.mx(m, "sh", "-c", "command -v nft", check=False).strip()
     collect_senders(pods, "retry", OUT)
-    api.call(lambda c: c.deploy(app("e", 1)))
+    api.call(lambda c: c.deploy(app("e", 1)))  # leaves e at one pod
     R["b_listener"] = px("m1", pods["b"]["ctr"], "tail", "-n", "3", "/tmp/b.log", check=False)
     open(os.path.join(OUT, "b-listener-retry.log"), "w").write(px("m1", pods["b"]["ctr"], "cat", "/tmp/b.log", check=False))
     say("retry stage collected")

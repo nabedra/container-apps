@@ -1,0 +1,81 @@
+uptime at start: 16:51:33 up  4:59,  1 user,  load average: 15.40, 13.41, 11.61
+binary sha256: {"m1": ["8662fb3a93841bb78f167bbb4c4fbae349ee9f477d3885a3fecbb0d908cf636a", "8662fb3a93841bb78f167bbb4c4fbae349ee9f477d3885a3fecbb0d908cf636a"], "m2": ["8662fb3a93841bb78f167bbb4c4fbae349ee9f477d3885a3fecbb0d908cf636a", "8662fb3a93841bb78f167bbb4c4fbae349ee9f477d3885a3fecbb0d908cf636a"], "m3": ["8662fb3a93841bb78f167bbb4c4fbae349ee9f477d3885a3fecbb0d908cf636a", "8662fb3a93841bb78f167bbb4c4fbae349ee9f477d3885a3fecbb0d908cf636a"], "m4": ["8662fb3a93841bb78f167bbb4c4fbae349ee9f477d3885a3fecbb0d908cf636a", "8662fb3a93841bb78f167bbb4c4fbae349ee9f477d3885a3fecbb0d908cf636a"]}
+apps ready after 8.1 s
+placement a a:0:50 on m1 ['100.64.0.3'] ready ready=True
+placement a a:1:50 on m3 ['100.64.2.2'] ready ready=True
+placement b b:0:50 on m1 ['100.64.0.2'] ready ready=True
+placement c c:0:50 on m1 ['100.64.0.4'] ready ready=True
+placement c c:1:50 on m3 ['100.64.2.3'] ready ready=True
+placement d d:0:50 on m1 ['100.64.0.5'] ready ready=True
+placement e e:0:50 on m1 ['100.64.0.6'] ready ready=True
+pods: {"b": {"machine": "m1", "ctr": "nca-b-main-0-g1", "pid": 1108, "addr": "100.64.0.2", "pod": "b:0:50"}, "c0": {"machine": "m1", "ctr": "nca-c-main-0-g1", "pid": 1101, "addr": "100.64.0.4", "pod": "c:0:50"}, "a0": {"machine": "m1", "ctr": "nca-a-main-0-g1", "pid": 1090, "addr": "100.64.0.3", "pod": "a:0:50"}, "c1": {"machine": "m3", "ctr": "nca-c-main-1-g1", "pid": 820, "addr": "100.64.2.3", "pod": "c:1:50"}, "a1": {"machine": "m3", "ctr": "nca-a-main-1-g1", "pid": 822, "addr": "100.64.2.2", "pod": "a:1:50"}}
+   -6.81s T0 = 1797436320; senders started; operations and events begin
+    2.05s op  0 create  issued +   2.00 took  0.05 s via m2 ok=True
+    4.33s op  1 scale4  issued +   4.30 took  0.03 s via m2 ok=True
+    7.32s op  2 delete  issued +   6.60 took  0.72 s via m2 ok=True
+    8.96s op  3 scale1  issued +   8.90 took  0.05 s via m2 ok=True
+   11.93s event  0 m1 R1 began +   9.20 ended +  11.93 active_again=True
+   12.13s op  4 create  issued +  11.20 took  0.92 s via m2 ok=True
+   13.54s op  5 scale4  issued +  13.50 took  0.03 s via m2 ok=True
+   15.83s op  6 delete  issued +  15.80 took  0.02 s via m2 ok=True
+   20.64s event  1 m2 K began +  18.40 ended +  20.64 active_again=True
+   21.17s op  8 create  issued +  20.40 took  0.77 s via m2 ok=True
+   22.36s op  7 scale1  issued +  18.10 took  4.26 s via m2 ok=True
+   22.75s op  9 scale4  issued +  22.70 took  0.05 s via m2 ok=True
+   25.62s op 10 delete  issued +  25.00 took  0.62 s via m2 ok=True
+   27.33s op 11 scale1  issued +  27.30 took  0.02 s via m2 ok=True
+   29.80s op 12 create  issued +  29.60 took  0.20 s via m2 ok=True
+   32.04s op 13 scale4  issued +  31.90 took  0.14 s via m2 ok=True
+   34.23s op 14 delete  issued +  34.20 took  0.03 s via m2 ok=True
+   35.79s event  2 m3 R2 began +  27.61 ended +  35.79 active_again=True
+   36.53s op 15 scale1  issued +  36.50 took  0.02 s via m2 ok=True
+   37.17s event  3 m4 R1 began +  36.81 ended +  37.17 active_again=True
+   38.84s op 16 create  issued +  38.80 took  0.04 s via m2 ok=True
+   41.12s op 17 scale4  issued +  41.10 took  0.02 s via m2 ok=True
+   43.45s op 18 delete  issued +  43.40 took  0.05 s via m2 ok=True
+   45.78s op 19 scale1  issued +  45.70 took  0.08 s via m2 ok=True
+   52.40s event  4 m2 R2 began +  46.00 ended +  52.40 active_again=True
+   54.13s op 21 scale4  issued +  50.30 took  3.83 s via m2 ok=True
+   54.92s op 23 scale1  issued +  54.90 took  0.02 s via m2 ok=True
+   56.05s op 20 create  issued +  48.00 took  8.05 s via m2 ok=True
+   56.08s op 22 delete  issued +  56.05 took  0.03 s via m2 ok=True
+   57.31s op 24 create  issued +  57.20 took  0.11 s via m2 ok=True
+   57.48s event  5 m3 K began +  55.21 ended +  57.48 active_again=True
+   59.53s op 25 scale4  issued +  59.50 took  0.03 s via m2 ok=True
+   61.82s op 26 delete  issued +  61.80 took  0.02 s via m2 ok=True
+   64.13s op 27 scale1  issued +  64.10 took  0.03 s via m2 ok=True
+   66.42s op 28 create  issued +  66.40 took  0.01 s via m2 ok=True
+   68.74s op 29 scale4  issued +  68.71 took  0.03 s via m2 ok=True
+   70.82s event  6 m4 R2 began +  64.41 ended +  70.82 active_again=True
+   71.02s op 30 delete  issued +  71.00 took  0.02 s via m2 ok=True
+   73.34s op 31 scale1  issued +  73.30 took  0.03 s via m2 ok=True
+   75.82s event  7 m1 K began +  73.61 ended +  75.82 active_again=True
+   76.04s op 32 create  issued +  75.60 took  0.44 s via m2 ok=True
+   77.95s op 33 scale4  issued +  77.90 took  0.04 s via m2 ok=True
+   80.22s op 34 delete  issued +  80.20 took  0.02 s via m2 ok=True
+   82.53s op 35 scale1  issued +  82.50 took  0.03 s via m2 ok=True
+   83.08s event  8 m3 R1 began +  82.81 ended +  83.08 active_again=True
+   84.83s op 36 create  issued +  84.80 took  0.03 s via m2 ok=True
+   87.12s op 37 scale4  issued +  87.10 took  0.02 s via m2 ok=True
+   89.42s op 38 delete  issued +  89.40 took  0.02 s via m2 ok=True
+   91.74s op 39 scale1  issued +  91.71 took  0.04 s via m2 ok=True
+   96.24s op 40 create  issued +  94.00 took  2.24 s via m2 ok=True
+   96.35s op 41 scale4  issued +  96.30 took  0.05 s via m2 ok=True
+   98.64s op 42 delete  issued +  98.60 took  0.03 s via m2 ok=True
+   99.45s event  9 m1 R2 began +  92.01 ended +  99.45 active_again=True
+  100.92s op 43 scale1  issued + 100.90 took  0.02 s via m2 ok=True
+  101.55s event 10 m2 R1 began + 101.21 ended + 101.55 active_again=True
+  103.24s op 44 create  issued + 103.20 took  0.04 s via m2 ok=True
+  105.56s op 45 scale4  issued + 105.50 took  0.06 s via m2 ok=True
+  107.82s op 46 delete  issued + 107.80 took  0.02 s via m2 ok=True
+  110.14s op 47 scale1  issued + 110.10 took  0.04 s via m2 ok=True
+  112.73s event 11 m4 K began + 110.40 ended + 112.73 active_again=True
+  112.98s op 48 create  issued + 112.40 took  0.58 s via m2 ok=True
+  114.72s op 49 scale4  issued + 114.70 took  0.02 s via m2 ok=True
+  130.11s run window over; uptime: 16:54:10 up  5:02,  1 user,  load average: 11.56, 12.56, 11.58
+  153.00s main stage collected
+   10.28s retry stage: scale e to 4 issued at +10.15 via m2
+   47.85s retry stage collected
+retry stage rerun on the same cluster; uptime: 16:56:54 up  5:04,  1 user,  load average: 11.53, 12.69, 11.83
+   10.14s retry stage: scale e from 1 to 4 issued at +10.11 via m2
+   47.77s retry stage collected
