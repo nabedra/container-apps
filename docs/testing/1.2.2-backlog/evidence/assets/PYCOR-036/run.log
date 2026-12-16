@@ -1,0 +1,96 @@
+commit 1693cf0a4ff76c45ceb08d8acc63f6b46004de44  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)  docker 29.1.3
+binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+sdk tree sha256 aa89940c48a86655e85fbbf6aa29078345ad35309c4dbd7b9ac0d82498e06606
+uptime  19:39:04 up  7:47,  1 user,  load average: 5.62, 8.61, 11.54
+== check on the SDK of this clone ==
+PYCOR-036 tag pn parts ['live', 'x'] sdk sdk/python/src of this clone
+load average at the start: (5.619140625, 8.60791015625, 11.53759765625)
+== scripted part ==
+== X1 introspection: images.resolve is gone ==
+ok   X1a no public name of Cluster contains image or resolve (20 names: ['apps', 'certificates', 'close', 'deploy', 'endpoint', 'from_env', 'jobs', 'machine_scale', 'machines', 'metrics', 'prices', 'resources', 'resources_from_dict', 'secrets', 'status', 'tokens', 'usage', 'volumes', 'watch', 'webhooks'])
+ok   X1b no collection of the Cluster has a public name with image or resolve (12 collections, 125 public names walked; found {})
+ok   X1c no public name of the package or its public classes contains resolve (1189 names walked; found [])
+ok   X1d no code string constant names /v3/images or images:resolve (found [])
+note X1 lines of the package that still name images.resolve or images:resolve (docstrings or comments): ['_transport.py:31: (``images:resolve``, ``usage:costs``, ``webhooks/{name}:test``) is']
+ok   X2 deploy F1 'nginx': class ValidationError, path 'resources[0].image', request id 'req_x2_1', POST /v3/deploy 1, other requests [('GET', '/v3/info')], image sent 'nginx', refresh_images False, dry_run False
+ok   X2 deploy F2 'nginx:1.27': class ValidationError, path 'resources[0].image', request id 'req_x2_2', POST /v3/deploy 1, other requests [('GET', '/v3/info')], image sent 'nginx:1.27', refresh_images False, dry_run False
+ok   X2 deploy F3 'registry.example.com:5000/team/app:v1': class ValidationError, path 'resources[0].image', request id 'req_x2_3', POST /v3/deploy 1, other requests [('GET', '/v3/info')], image sent 'registry.example.com:5000/team/app:v1', refresh_images False, dry_run False
+ok   X2 deploy F4 'ghcr.io/acme/web@sha256:abababababababababababababababababababababababababababababababab': class ValidationError, path 'resources[0].image', request id 'req_x2_4', POST /v3/deploy 1, other requests [('GET', '/v3/info')], image sent 'ghcr.io/acme/web@sha256:abababababababababababababababababababababababababababababababab', refresh_images False, dry_run False
+ok   X2 deploy P5 'registry.example.com:5000/team/app:v1': class ValidationError, path 'resources[0].image', request id 'req_x2_5', POST /v3/deploy 1, other requests [('GET', '/v3/info')], image sent 'registry.example.com:5000/team/app:v1', refresh_images False, dry_run False
+ok   X2 preview F1 'nginx': class ValidationError, path 'resources[0].image', request id 'req_x2_6', POST /v3/deploy 1, other requests [('GET', '/v3/info')], image sent 'nginx', refresh_images False, dry_run True
+ok   X2 preview F2 'nginx:1.27': class ValidationError, path 'resources[0].image', request id 'req_x2_7', POST /v3/deploy 1, other requests [('GET', '/v3/info')], image sent 'nginx:1.27', refresh_images False, dry_run True
+ok   X2 preview F3 'registry.example.com:5000/team/app:v1': class ValidationError, path 'resources[0].image', request id 'req_x2_8', POST /v3/deploy 1, other requests [('GET', '/v3/info')], image sent 'registry.example.com:5000/team/app:v1', refresh_images False, dry_run True
+ok   X2 preview F4 'ghcr.io/acme/web@sha256:abababababababababababababababababababababababababababababababab': class ValidationError, path 'resources[0].image', request id 'req_x2_9', POST /v3/deploy 1, other requests [('GET', '/v3/info')], image sent 'ghcr.io/acme/web@sha256:abababababababababababababababababababababababababababababababab', refresh_images False, dry_run True
+ok   X2 preview P5 'registry.example.com:5000/team/app:v1': class ValidationError, path 'resources[0].image', request id 'req_x2_10', POST /v3/deploy 1, other requests [('GET', '/v3/info')], image sent 'registry.example.com:5000/team/app:v1', refresh_images False, dry_run True
+ok   X2 batch F1 'nginx': class ValidationError, path 'resources[1].image', request id 'req_x2_11', POST /v3/deploy 1, other requests [('GET', '/v3/info')], image sent 'nginx', refresh_images False, dry_run False
+ok   X2 batch F2 'nginx:1.27': class ValidationError, path 'resources[1].image', request id 'req_x2_12', POST /v3/deploy 1, other requests [('GET', '/v3/info')], image sent 'nginx:1.27', refresh_images False, dry_run False
+ok   X2 batch F3 'registry.example.com:5000/team/app:v1': class ValidationError, path 'resources[1].image', request id 'req_x2_13', POST /v3/deploy 1, other requests [('GET', '/v3/info')], image sent 'registry.example.com:5000/team/app:v1', refresh_images False, dry_run False
+ok   X2 batch F4 'ghcr.io/acme/web@sha256:abababababababababababababababababababababababababababababababab': class ValidationError, path 'resources[1].image', request id 'req_x2_14', POST /v3/deploy 1, other requests [('GET', '/v3/info')], image sent 'ghcr.io/acme/web@sha256:abababababababababababababababababababababababababababababababab', refresh_images False, dry_run False
+ok   X2 batch P5 'registry.example.com:5000/team/app:v1': class ValidationError, path 'resources[1].image', request id 'req_x2_15', POST /v3/deploy 1, other requests [('GET', '/v3/info')], image sent 'registry.example.com:5000/team/app:v1', refresh_images False, dry_run False
+ok   X3 deploy answer 404 not_found: class NotFoundError (want NotFoundError), POST /v3/deploy 1, request id 'req_x3_16', path 'resources[0].image'
+ok   X3 deploy answer 401 unauthenticated: class AuthenticationError (want AuthenticationError), POST /v3/deploy 1, request id 'req_x3_17', path 'resources[0].image'
+ok   X3 preview answer 404 not_found: class NotFoundError (want NotFoundError), POST /v3/deploy 1, request id 'req_x3_18', path 'resources[0].image'
+ok   X3 preview answer 401 unauthenticated: class AuthenticationError (want AuthenticationError), POST /v3/deploy 1, request id 'req_x3_19', path 'resources[0].image'
+ok   X3 batch answer 404 not_found: class NotFoundError (want NotFoundError), POST /v3/deploy 1, request id 'req_x3_20', path 'resources[1].image'
+ok   X3 batch answer 401 unauthenticated: class AuthenticationError (want AuthenticationError), POST /v3/deploy 1, request id 'req_x3_21', path 'resources[1].image'
+ok   X4 refresh_images in the body: default call [False], refresh_images=True call [True] (2 requests: 2)
+ok   X4 a scripted preview answer is read as the same resolved_images map: {'app/a': {'nginx:1.27': 'nginx@sha256:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd'}} (none)
+== live part ==
+ok   L0 cluster: voters ['0000000000000001', '0000000000000002', '0000000000000004'], quorum True, machines 4
+images: D1 pushed under live/pin-pn:stable, registry digest sha256:b96d762b0242c2f7d822d743e351580332de207f8a2594e97c180e2b7d615340, docker push digest sha256:b96d762b0242c2f7d822d743e351580332de207f8a2594e97c180e2b7d615340, config digest sha256:e3f2c1a84368b415a5aa2a42225ffb46690cf8c624740c6e026ecd692f956895
+ok   L1 D1: docker push digest equals the registry's (sha256:b96d762b0242c2f7d822d743e351580332de207f8a2594e97c180e2b7d615340 / sha256:b96d762b0242c2f7d822d743e351580332de207f8a2594e97c180e2b7d615340)
+ok   S1 deploy of 172.31.246.29:5000/live/pin-pn:stable at D1: action created
+ok   S1 ready within 3 minutes
+ok   S1 both Pod.image are REPO@d1: [(1, '172.31.246.29:5000/live/pin-pn@sha256:b96d762b0242c2f7d822d743e351580332de207f8a2594e97c180e2b7d615340'), (1, '172.31.246.29:5000/live/pin-pn@sha256:b96d762b0242c2f7d822d743e351580332de207f8a2594e97c180e2b7d615340')]
+ok   S1 history newest resolved_images is the D1 pin: {'172.31.246.29:5000/live/pin-pn:stable': '172.31.246.29:5000/live/pin-pn@sha256:b96d762b0242c2f7d822d743e351580332de207f8a2594e97c180e2b7d615340'}
+ok   Q running image ids equal the config digest sha256:e3f2c1a84368 of D1: ['sha256:e3f2c1a84368', 'sha256:e3f2c1a84368']
+ok   S1 the 2 running containers run D1 (RepoDigests and marker): m1 17e51b8067d7 image sha256:e3f2c1a84368 digests ['sha256:b96d762b'] marker 'D1-pn'; m2 8ae77fd32d95 image sha256:e3f2c1a84368 digests ['sha256:b96d762b'] marker 'D1-pn'
+base snapshot after S1: cluster_rev 5, app_rev 5, generation 1, history [5], pods ['pn-app:0:153', 'pn-app:1:153']
+images: D2 pushed under live/pin-pn:stable, registry digest sha256:63e839dd8646c1c4dcbd81ef705ec516e35b8cad4ed92a93f661c3d7a994ee35, docker push digest sha256:63e839dd8646c1c4dcbd81ef705ec516e35b8cad4ed92a93f661c3d7a994ee35, config digest sha256:b78d736951342bf0b43090bb4ed5b276e032edca9400ced61f0023bff37bb712
+ok   L2 D2 differs from D1 and docker push digest equals the registry's
+ok   S2 identical redeploy via m1 with the tag at D2: none action unchanged, changes 0, revision 5 (base 5), snapshot equal, events 0
+ok   S2 via m1: 1 POST /v3/deploy, refresh_images [False]
+ok   S2 identical redeploy via m2 with the tag at D2: none action unchanged, changes 0, revision 5 (base 5), snapshot equal, events 0
+ok   S2 identical redeploy via m4 with the tag at D2: none action unchanged, changes 0, revision 5 (base 5), snapshot equal, events 0
+ok   S2 Pod.image still REPO@d1: [(1, '172.31.246.29:5000/live/pin-pn@sha256:b96d762b0242c2f7d822d743e351580332de207f8a2594e97c180e2b7d615340'), (1, '172.31.246.29:5000/live/pin-pn@sha256:b96d762b0242c2f7d822d743e351580332de207f8a2594e97c180e2b7d615340')]
+ok   Q running image ids equal the config digest sha256:e3f2c1a84368 of D1: ['sha256:e3f2c1a84368', 'sha256:e3f2c1a84368']
+ok   S2 the running containers still run D1: m1 17e51b8067d7 image sha256:e3f2c1a84368 digests ['sha256:b96d762b'] marker 'D1-pn'; m2 8ae77fd32d95 image sha256:e3f2c1a84368 digests ['sha256:b96d762b'] marker 'D1-pn'
+ok   S3 refresh_images=True: none action updated, changes 1, revision 6 (before 5), body refresh_images [True]
+ok   S3 rollout ready within 3 minutes
+ok   S3 generation 2 (before 1); pods [(2, '172.31.246.29:5000/live/pin-pn@sha256:63e839dd8646c1c4dcbd81ef705ec516e35b8cad4ed92a93f661c3d7a994ee35'), (2, '172.31.246.29:5000/live/pin-pn@sha256:63e839dd8646c1c4dcbd81ef705ec516e35b8cad4ed92a93f661c3d7a994ee35')]
+ok   S3 history newest resolved_images {'172.31.246.29:5000/live/pin-pn:stable': '172.31.246.29:5000/live/pin-pn@sha256:63e839dd8646c1c4dcbd81ef705ec516e35b8cad4ed92a93f661c3d7a994ee35'}
+ok   Q running image ids equal the config digest sha256:b78d73695134 of D2: ['sha256:b78d73695134', 'sha256:b78d73695134']
+ok   S3 the 2 running containers run D2: m1 e97a5ca7758d image sha256:b78d73695134 digests ['sha256:63e839dd'] marker 'D2-pn'; m3 79af1c02ba00 image sha256:b78d73695134 digests ['sha256:63e839dd'] marker 'D2-pn'
+snapshot after S3: cluster_rev 6, generation 2, events 11
+ok   S4 refresh_images=True again (tag still D2): none action unchanged, revision 6 (before 6), snapshot equal, events 0
+images: D3 pushed under live/pin-pn:stable, registry digest sha256:71dd9d253369f8bc3241c85b1b40a0d84b6b6a4a450e3217d50f1c46c80d675c, docker push digest sha256:71dd9d253369f8bc3241c85b1b40a0d84b6b6a4a450e3217d50f1c46c80d675c, config digest sha256:945c224aab0393501f3a1ba6cc123468e84bb1252ce394cb53514f1a95baaf29
+ok   L3 D3 differs from D1 and D2 and docker push digest equals the registry's
+ok   S5 identical redeploy with the tag at D3: none action unchanged, snapshot equal, pods [(2, '172.31.246.29:5000/live/pin-pn@sha256:63e839dd8646c1c4dcbd81ef705ec516e35b8cad4ed92a93f661c3d7a994ee35'), (2, '172.31.246.29:5000/live/pin-pn@sha256:63e839dd8646c1c4dcbd81ef705ec516e35b8cad4ed92a93f661c3d7a994ee35')]
+ok   S6 apps.rollback(first revision 5): none action updated, revision 7 (before 6)
+ok   S6 rollout ready within 3 minutes
+ok   S6 Pod.image after the rollback is REPO@d1 (the tag is at D3): [(3, '172.31.246.29:5000/live/pin-pn@sha256:b96d762b0242c2f7d822d743e351580332de207f8a2594e97c180e2b7d615340'), (3, '172.31.246.29:5000/live/pin-pn@sha256:b96d762b0242c2f7d822d743e351580332de207f8a2594e97c180e2b7d615340')]
+ok   Q running image ids equal the config digest sha256:e3f2c1a84368 of D1: ['sha256:e3f2c1a84368', 'sha256:e3f2c1a84368']
+ok   S6 the 2 running containers run D1 although the tag is at D3: m2 7f91f508dbde image sha256:e3f2c1a84368 digests ['sha256:b96d762b'] marker 'D1-pn'; m3 308e3cdb9fd5 image sha256:e3f2c1a84368 digests ['sha256:b96d762b'] marker 'D1-pn'
+ok   S6 history newest and first resolved_images: {'172.31.246.29:5000/live/pin-pn:stable': '172.31.246.29:5000/live/pin-pn@sha256:b96d762b0242c2f7d822d743e351580332de207f8a2594e97c180e2b7d615340'} / {'172.31.246.29:5000/live/pin-pn:stable': '172.31.246.29:5000/live/pin-pn@sha256:b96d762b0242c2f7d822d743e351580332de207f8a2594e97c180e2b7d615340'}
+ok   C1 preview with refresh_images=True resolves the tag as it is now (D3): {'app/pn-app': {'172.31.246.29:5000/live/pin-pn:stable': '172.31.246.29:5000/live/pin-pn@sha256:71dd9d253369f8bc3241c85b1b40a0d84b6b6a4a450e3217d50f1c46c80d675c'}} (none)
+ok   C2 preview of a new id (nothing stored) resolves D3: {'app/pn-probe': {'172.31.246.29:5000/live/pin-pn:stable': '172.31.246.29:5000/live/pin-pn@sha256:71dd9d253369f8bc3241c85b1b40a0d84b6b6a4a450e3217d50f1c46c80d675c'}} (none)
+note C3 preview of the app without refresh (not judged; expected the stored pin D1 172.31.246.29:5000/live/pin-pn@sha256:b96d762b0242c2f7d822d743e351580332de207f8a2594e97c180e2b7d615340): {'app/pn-app': {'172.31.246.29:5000/live/pin-pn:stable': '172.31.246.29:5000/live/pin-pn@sha256:b96d762b0242c2f7d822d743e351580332de207f8a2594e97c180e2b7d615340'}} (none)
+note C1 changes of the preview: [('update', 'app', 'pn-app', True)]
+ok   C4 the 3 previews commit nothing: snapshot equal, cluster revision 7 (before 7), app and pod events 0, pn-probe exists False
+ok   C4 the proxy saw 3 POST /v3/deploy with dry_run [True, True, True], refresh_images [True, False, False], other requests []
+note C4 Idempotency-Key on the preview requests (SDK write class, not judged): [True, True, True]; took 0.4 s, load (15.0068359375, 10.548828125, 11.84521484375)
+ok   X1e POST /v3/images:resolve on the daemon: NotFoundError 404 not_found
+ok   E1 single: class ValidationError code invalid status 400 path 'resources[0].image' request_id 'req_bdf08c557da2486d96a728f783792c36' (answer body 'req_bdf08c557da2486d96a728f783792c36', header 'req_bdf08c557da2486d96a728f783792c36'), POST /v3/deploy 1 (want 1), idempotency keys 1, revision 7 (before 7), apps created [], 0.0 s at load 15.0, message 'resources[0].image: image "172.31.246.29:5000/live/pin-pn:no-such-tag" was not found'
+ok   E1 batch: class ValidationError code invalid status 400 path 'resources[1].image' request_id 'req_955f2022d86c424eafc7c1beee809bf8' (answer body 'req_955f2022d86c424eafc7c1beee809bf8', header 'req_955f2022d86c424eafc7c1beee809bf8'), POST /v3/deploy 1 (want 1), idempotency keys 1, revision 7 (before 7), apps created [], 0.0 s at load 15.0, message 'resources[1].image: image "172.31.246.29:5000/live/pin-pn:no-such-tag" was not found'
+ok   E2 single: class ValidationError code invalid status 400 path 'resources[0].image' request_id 'req_a8a361a5f2744d569421cdf4bad970e5' (answer body 'req_a8a361a5f2744d569421cdf4bad970e5', header 'req_a8a361a5f2744d569421cdf4bad970e5'), POST /v3/deploy 1 (want 1), idempotency keys 1, revision 7 (before 7), apps created [], 0.0 s at load 15.0, message 'resources[0].image: the registry refused access to image "172.31.246.28:5000/priv/app:1", which was given no credentials: check the image\'s name, or declare the registry login in its credentials'
+ok   E2 batch: class ValidationError code invalid status 400 path 'resources[1].image' request_id 'req_e3f41cfd452d4e1f9b66e3b947fca252' (answer body 'req_e3f41cfd452d4e1f9b66e3b947fca252', header 'req_e3f41cfd452d4e1f9b66e3b947fca252'), POST /v3/deploy 1 (want 1), idempotency keys 1, revision 7 (before 7), apps created [], 0.0 s at load 15.0, message 'resources[1].image: the registry refused access to image "172.31.246.28:5000/priv/app:1", which was given no credentials: check the image\'s name, or declare the registry login in its credentials'
+ok   E3 single: class UnavailableError code unavailable status 503 path None request_id 'req_45c9aea8366d4b0193e56caea27ded98' (answer body 'req_45c9aea8366d4b0193e56caea27ded98', header 'req_45c9aea8366d4b0193e56caea27ded98'), POST /v3/deploy 5 (want 5), idempotency keys 1, revision 7 (before 7), apps created [], 8.5 s at load 15.0, message 'could not resolve image "172.31.246.29:5999/live/none:1": the registry is unreachable'
+FAIL E3r single (the record's words: invalid, the image path, 1 request): class UnavailableError, path None, requests 5
+ok   E3 batch: class UnavailableError code unavailable status 503 path None request_id 'req_a557604c17704c3eb09bd9cd4ecd1e4f' (answer body 'req_a557604c17704c3eb09bd9cd4ecd1e4f', header 'req_a557604c17704c3eb09bd9cd4ecd1e4f'), POST /v3/deploy 5 (want 5), idempotency keys 1, revision 7 (before 7), apps created [], 8.5 s at load 14.4, message 'could not resolve image "172.31.246.29:5999/live/none:1": the registry is unreachable'
+FAIL E3r batch (the record's words: invalid, the image path, 1 request): class UnavailableError, path None, requests 5
+ok   E2c preview of the private image with a login resolves {'app/pn-priv': {'172.31.246.28:5000/priv/app:1': '172.31.246.28:5000/priv/app@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f'}} (none); registry digest sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+load average at the end of the live part: (13.88525390625, 10.5791015625, 11.82666015625)
+load average at the end: (13.88525390625, 10.5791015625, 11.82666015625)
+FAIL: 2 of 72 expectations failed
+exit code 1
+uptime  19:41:22 up  7:49,  1 user,  load average: 13.89, 10.58, 11.83

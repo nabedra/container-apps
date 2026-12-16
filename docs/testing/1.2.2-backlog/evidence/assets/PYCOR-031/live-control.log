@@ -1,0 +1,62 @@
+uptime  19:51:08 up  7:59,  1 user,  load average: 8.05, 8.09, 10.05
+SDK ~/nca123/rel/mut-PYCOR-031/src
+live PYCOR-031 tag 21f687, day 2026-12-16, load 8.05 8.09 10.05, SDK ~/nca123/rel/mut-PYCOR-031/src/nabedra_container_apps/__init__.py, control True, 18:51:08 UTC
+machines by last octet: 11=0000000000000001, 12=0000000000000002, 13=0000000000000003, 14=0000000000000004
+usage_settle in /etc/nca/config.json (not changed): {'m1': '"usage_settle":{"secs":300,"nanos":0', 'm2': '"usage_settle":{"secs":300,"nanos":0', 'm3': '"usage_settle":{"secs":300,"nanos":0', 'm4': '"usage_settle":{"secs":300,"nanos":0'}
+control: removing the sheet with the product call prices.remove(), then P1 again
+
+## LC: no sheet deployed, 10 calls of costs(prices=S1)
+ok    LC: prices.get() raises NotFoundError on m1, m2 and m4 before the calls
+ok    LC: costs() without prices= raises NotFoundError before the calls
+== LC 10 calls: valid bracket at attempt 1; 18:51:10 UTC; load 8.05 8.09 10.05
+ok    LC: all 10 answers equal each other (7 rows)
+ok    LC: the rows are of kind app on m3 and m4, and machine rows of all 4 machines
+      kinds and machines in the answer: {'app': 2, 'machine': 4, 'volume': 1}
+ok    LC the 10 equal answers group_by ('kind', 'machine_id') [RAW]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    LC the 10 equal answers group_by ('kind', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    LC: usage.query rows equal the raw rows with my idle rule in all 8 quantities (9 groups of kind, machine, machine labels)
+FAIL  LC after the 10 calls: status().revision, prices.get() on m1 m2 m4, app histories and the tables of m2 and m4 are unchanged  
+      differs: revision m1: before 7 after 8
+      differs: prices m1: before NotFoundError after {'sheet': {'currency': 'USD', 'basis': 'reserved+burst', 'rules': [{'match': {'capacity_type': 'spot'}, 'cpu_core_hour': '11111.111111', 'memory_gib_hour': '22222.222222', 'disk_gib_month': '3333333.333333'}, {'match': {}, 'cpu_core_hour': '12345.678901', 'memory_gib_hour': '23456.789012', 'disk_gib
+      differs: revision m2: before 7 after 8
+      differs: prices m2: before NotFoundError after {'sheet': {'currency': 'USD', 'basis': 'reserved+burst', 'rules': [{'match': {'capacity_type': 'spot'}, 'cpu_core_hour': '11111.111111', 'memory_gib_hour': '22222.222222', 'disk_gib_month': '3333333.333333'}, {'match': {}, 'cpu_core_hour': '12345.678901', 'memory_gib_hour': '23456.789012', 'disk_gib
+      differs: revision m4: before 7 after 8
+      differs: prices m4: before NotFoundError after {'sheet': {'currency': 'USD', 'basis': 'reserved+burst', 'rules': [{'match': {'capacity_type': 'spot'}, 'cpu_core_hour': '11111.111111', 'memory_gib_hour': '22222.222222', 'disk_gib_month': '3333333.333333'}, {'match': {}, 'cpu_core_hour': '12345.678901', 'memory_gib_hour': '23456.789012', 'disk_gib
+      differs: tables m2: before {'deployment': [{'seq': 1, 'kind': 'batch', 'resource_id': 'app/c3121f687-a,app/c3121f687-b', 'revision': 1}, {'seq': 2, 'kind': 'batch', 'resource_id': 'prices/prices', 'revision': 4}, {'seq': 3, 'kind': 'batch', 'resource_id': 'prices/prices', 'revision': 5}, {'seq': 4, 'kind': 'batch', 'resource_ after {'deployment': [{'seq': 1, 'kind': 'batch', 'resource_id': 'app/c3121f687-a,app/c3121f687-b', 'revision': 1}, {'seq': 2, 'kind': 'batch', 'resource_id': 'prices/prices', 'revision': 4}, {'seq': 3, 'kind': 'batch', 'resource_id': 'prices/prices', 'revision': 5}, {'seq': 4, 'kind': 'batch', 'resource_
+      differs: tables m4: before {'deployment': [{'seq': 1, 'kind': 'batch', 'resource_id': 'app/c3121f687-a,app/c3121f687-b', 'revision': 1}, {'seq': 2, 'kind': 'batch', 'resource_id': 'prices/prices', 'revision': 4}, {'seq': 3, 'kind': 'batch', 'resource_id': 'prices/prices', 'revision': 5}, {'seq': 4, 'kind': 'batch', 'resource_ after {'deployment': [{'seq': 1, 'kind': 'batch', 'resource_id': 'app/c3121f687-a,app/c3121f687-b', 'revision': 1}, {'seq': 2, 'kind': 'batch', 'resource_id': 'prices/prices', 'revision': 4}, {'seq': 3, 'kind': 'batch', 'resource_id': 'prices/prices', 'revision': 5}, {'seq': 4, 'kind': 'batch', 'resource_
+FAIL  LC: prices.get() raises NotFoundError on m1, m2 and m4 after the calls  {'prices m1': {'sheet': {'currency': 'USD', 'basis': 'reserved+burst', 'rules': [{'match': {'capacity_type': 'spot'}, 'cpu_core_hour': '11111.111111', 'memory_gib_hour': '22222.222222', 'disk_gib_month': '3333333.333333'}, {'match': {}, 'cpu_core_hour': '12345.678901', 'memory_gib_hour': '23456.789012', 'disk_gib_month': '7654321.123456'}]}, 'version': 8}, 'prices m2': {'sheet': {'currency': 'USD', 'basis': 'reserved+burst', 'rules': [{'match': {'capacity_type': 'spot'}, 'cpu_core_hour': '11111.111111', 'memory_gib_hour': '22222.222222', 'disk_gib_month': '3333333.333333'}, {'match': {}, 'cpu_core_hour': '12345.678901', 'memory_gib_hour': '23456.789012', 'disk_gib_month': '7654321.123456'}]}, 'version': 8}, 'prices m4': {'sheet': {'currency': 'USD', 'basis': 'reserved+burst', 'rules': [{'match': {'capacity_type': 'spot'}, 'cpu_core_hour': '11111.111111', 'memory_gib_hour': '22222.222222', 'disk_gib_month': '3333333.333333'}, {'match': {}, 'cpu_core_hour': '12345.678901', 'memory_gib_hour': '23456.789012', 'disk_gib_month': '7654321.123456'}]}, 'version': 8}}
+FAIL  LC: status().revision is 7 on m1, m2, m4 after the calls (before: {'revision m1': 7, 'revision m2': 7, 'revision m4': 7}; after: {'revision m1': 8, 'revision m2': 8, 'revision m4': 8})  
+FAIL  LC: no new row in deployment, revision_v2 or decl on m2 and m4  
+FAIL  LC: costs() without prices= still raises NotFoundError  
+== LC 3 more groupings: valid bracket at attempt 1; 18:51:11 UTC; load 8.05 8.09 10.05
+ok    LC S1 group_by ('kind',) [RAW]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 3/3; 2 fraction digits in 3/3
+ok    LC S1 group_by ('kind',) [QUERY]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 3/3; 2 fraction digits in 3/3
+ok    LC S1 group_by ('machine_label:capacity_type',) [RAW]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    LC S1 group_by ('machine_label:capacity_type',) [QUERY]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    LC S1 group_by ('kind', 'app_id', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+FAIL  LC after the 13 calls: status().revision, prices.get() on m1 m2 m4, app histories and the tables of m2 and m4 are unchanged  
+      differs: revision m1: before 7 after 8
+      differs: prices m1: before NotFoundError after {'sheet': {'currency': 'USD', 'basis': 'reserved+burst', 'rules': [{'match': {'capacity_type': 'spot'}, 'cpu_core_hour': '11111.111111', 'memory_gib_hour': '22222.222222', 'disk_gib_month': '3333333.333333'}, {'match': {}, 'cpu_core_hour': '12345.678901', 'memory_gib_hour': '23456.789012', 'disk_gib
+      differs: revision m2: before 7 after 8
+      differs: prices m2: before NotFoundError after {'sheet': {'currency': 'USD', 'basis': 'reserved+burst', 'rules': [{'match': {'capacity_type': 'spot'}, 'cpu_core_hour': '11111.111111', 'memory_gib_hour': '22222.222222', 'disk_gib_month': '3333333.333333'}, {'match': {}, 'cpu_core_hour': '12345.678901', 'memory_gib_hour': '23456.789012', 'disk_gib
+      differs: revision m4: before 7 after 8
+      differs: prices m4: before NotFoundError after {'sheet': {'currency': 'USD', 'basis': 'reserved+burst', 'rules': [{'match': {'capacity_type': 'spot'}, 'cpu_core_hour': '11111.111111', 'memory_gib_hour': '22222.222222', 'disk_gib_month': '3333333.333333'}, {'match': {}, 'cpu_core_hour': '12345.678901', 'memory_gib_hour': '23456.789012', 'disk_gib
+      differs: tables m2: before {'deployment': [{'seq': 1, 'kind': 'batch', 'resource_id': 'app/c3121f687-a,app/c3121f687-b', 'revision': 1}, {'seq': 2, 'kind': 'batch', 'resource_id': 'prices/prices', 'revision': 4}, {'seq': 3, 'kind': 'batch', 'resource_id': 'prices/prices', 'revision': 5}, {'seq': 4, 'kind': 'batch', 'resource_ after {'deployment': [{'seq': 1, 'kind': 'batch', 'resource_id': 'app/c3121f687-a,app/c3121f687-b', 'revision': 1}, {'seq': 2, 'kind': 'batch', 'resource_id': 'prices/prices', 'revision': 4}, {'seq': 3, 'kind': 'batch', 'resource_id': 'prices/prices', 'revision': 5}, {'seq': 4, 'kind': 'batch', 'resource_
+      differs: tables m4: before {'deployment': [{'seq': 1, 'kind': 'batch', 'resource_id': 'app/c3121f687-a,app/c3121f687-b', 'revision': 1}, {'seq': 2, 'kind': 'batch', 'resource_id': 'prices/prices', 'revision': 4}, {'seq': 3, 'kind': 'batch', 'resource_id': 'prices/prices', 'revision': 5}, {'seq': 4, 'kind': 'batch', 'resource_ after {'deployment': [{'seq': 1, 'kind': 'batch', 'resource_id': 'app/c3121f687-a,app/c3121f687-b', 'revision': 1}, {'seq': 2, 'kind': 'batch', 'resource_id': 'prices/prices', 'revision': 4}, {'seq': 3, 'kind': 'batch', 'resource_id': 'prices/prices', 'revision': 5}, {'seq': 4, 'kind': 'batch', 'resource_
+
+12 ok, 6 failed; 13 calls of costs(prices=...) in all; load 8.05 8.09 10.05
+  failed: LC after the 10 calls: status().revision, prices.get() on m1 m2 m4, app histories and the tables of m2 and m4 are unchanged
+  failed: LC: prices.get() raises NotFoundError on m1, m2 and m4 after the calls
+  failed: LC: status().revision is 7 on m1, m2, m4 after the calls (before: {'revision m1': 7, 'revision m2': 7, 'revision m4': 7}; after: {'revision m1': 8, 'revision m2': 8, 'revision m4': 8})
+  failed: LC: no new row in deployment, revision_v2 or decl on m2 and m4
+  failed: LC: costs() without prices= still raises NotFoundError
+  failed: LC after the 13 calls: status().revision, prices.get() on m1 m2 m4, app histories and the tables of m2 and m4 are unchanged
+exit code 1
+uptime  19:51:12 up  7:59,  1 user,  load average: 8.05, 8.09, 10.05

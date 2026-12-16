@@ -1,0 +1,31 @@
+START {"prefix": "nca-bl-pycor037", "python": "3.14.4", "sdk": "1.2.2", "sdk_path_is_copy": true, "subnet": "172.31.242", "tree_sha256": "c3c56f6789bbb12d48f0514d373301fb1a03a6155a5fa348dec5d304174538eb", "until": "S1", "uptime": "19:45:49 up  7:53,  1 user,  load average: 13.67, 11.05, 11.65"}
+BINARY {"sha256": "92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9", "version": "nca 1.2.2"}
+CHECK {"detail": "", "name": "PRE P1 4 active machines, 3 voters, a leader, quorum", "ok": true}
+CHECK {"detail": "{'p37a': 'ready', 'p37b': 'ready', 'p37c': 'ready', 'p37d': 'ready'}", "name": "PRE P2 the setup batch committed and every app is ready", "ok": true}
+CHECK {"detail": "{'keep': ['30c98ec8045c452f5f627f72fc8c4ea536ba19c8406feda8fe6e394ed3f2a007'], 'drop': ['c67595f75b836a8a79778001f1f6ad8833f9bd6846b416351fb58f8fb266f217'], 'bdata': ['c070fddc0f64c63843fc3a3c3897d937dfa9fc3c6b87b3d5371e72a9e50d244a'], 'cdata': ['b166dcf137253469d80dd0703ccd451985ade330100b8062b24515d401bb710d']}", "name": "PRE P3 each of the four files holds the text written (sha256 of the text)", "ok": true}
+CHECK {"detail": "('[[\"app\",\"p37b\",\"tcp\"]]', '[[\"app\",\"p37b\",\"tcp\"],[\"job\",\"p37j\",\"tcp\"]]')", "name": "PRE P4 sources(p37a) == [p37b] and sources(p37d) == [p37b, p37j]", "ok": true}
+CHECK {"detail": "{'p37a': \"200:b'ok\\\\n'\", 'p37b': \"200:b'ok\\\\n'\"}", "name": "P5 both routes answer 200 on m2 (the route sentence is not observed otherwise)", "ok": true}
+SETUP {"a_machine": "[[\"p37a:0:50\",0,1,\"0000000000000001\",\"ready\"]]", "certificate": "78b7b3a7dfa8", "volumes": ["volumes/p37c/cdata/0", "volumes/p37a/keep/0", "volumes/p37b/bdata/0", "volumes/p37a/drop/0"]}
+CHECK {"detail": "None", "name": "S1: the deploy call returns", "ok": true}
+CHECK {"detail": "None", "name": "S1: the deployment becomes ready", "ok": true}
+CHECK {"detail": "changed keys of other owners: ['app_status/p37b', 'app_status/p37c', 'app_status/p37d', 'apps/p37b', 'apps/p37c', 'apps/p37d', 'container/m1/nca-p37b-main-0-g1', 'container/m1/nca-p37c-main-0-g1', 'container/m1/nca-p37d-main-0-g1', 'dir/m1/p37c/cdata']", "name": "S1: no key of another owner changed", "ok": false}
+CHECK {"detail": "1 -> 5", "name": "S1 X1: status/revision rises by 1", "ok": false}
+CHECK {"detail": "", "name": "S1: the named resource changed (apps/p37a)", "ok": true}
+CHECK {"detail": "1 -> 2", "name": "S1: its version rose (apps/p37a)", "ok": true}
+STEP {"call": "cluster.deploy(p37a with one env value changed)", "changed_owners": ["p37a", "p37b", "p37c", "p37d", "p37j", "revision"], "keys_changed": 29, "load": 10.365234375, "revision_after": "5", "revision_before": "1", "seconds": 0.39, "step": "S1"}
+CHECK {"detail": "before {\"spec\":{\"command\":[\"sh\",\"-c\",\"test -f /bdata/data.txt || echo p37b-data > /bdat after absent", "name": "S1: apps.get(p37b) unchanged (spec and version)", "ok": false}
+CHECK {"detail": "before {\"spec\":{\"command\":[\"sh\",\"-c\",\"test -f /cdata/data.txt || echo p37c-data > /cdat after absent", "name": "S1: apps.get(p37c) unchanged (spec and version)", "ok": false}
+CHECK {"detail": "before {\"spec\":{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; echo ok > /www/index.html; exec ht after absent", "name": "S1: apps.get(p37d) unchanged (spec and version)", "ok": false}
+CHECK {"detail": "", "name": "S1: the grants (sources of every app and connects_to of every declaration) unchanged", "ok": false}
+CHECK {"detail": "", "name": "S1: secrets.list unchanged", "ok": true}
+CHECK {"detail": "", "name": "S1: the pod and the container of p37a are new (a new generation)", "ok": true}
+CHECK {"detail": "", "name": "S1: the data of keep and drop is the same (volume rows and files unchanged)", "ok": true}
+STOP {"after": "S1"}
+END {"checks": 18, "failures": 6, "uptime": "19:46:25 up  7:54,  1 user,  load average: 10.37, 10.49, 11.44"}
+FAIL: 6 failures of 18 expectations
+   S1: no key of another owner changed: changed keys of other owners: ['app_status/p37b', 'app_status/p37c', 'app_status/p37d', 'apps/p37b', 'apps/p37c', 'apps/p37d', 'container/m1/nca-p37b-main-0-g1', 'container/m1/nca-p37c-main-0-g1', 'container/m1/nca-p37d-main-0-g1', 'dir/m1/p37c/cdata']
+   S1 X1: status/revision rises by 1: 1 -> 5
+   S1: apps.get(p37b) unchanged (spec and version): before {"spec":{"command":["sh","-c","test -f /bdata/data.txt || echo p37b-data > /bdat after absent
+   S1: apps.get(p37c) unchanged (spec and version): before {"spec":{"command":["sh","-c","test -f /cdata/data.txt || echo p37c-data > /cdat after absent
+   S1: apps.get(p37d) unchanged (spec and version): before {"spec":{"command":["sh","-c","mkdir -p /www; echo ok > /www/index.html; exec ht after absent
+   S1: the grants (sources of every app and connects_to of every declaration) unchanged: 

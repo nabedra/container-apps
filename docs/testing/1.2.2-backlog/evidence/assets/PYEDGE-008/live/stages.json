@@ -1,0 +1,881 @@
+{
+ "rows": [
+  {
+   "list": "secrets.list",
+   "n": 0,
+   "ok": true,
+   "why": [],
+   "sdk_items": 0,
+   "sdk_requests": 1,
+   "raw_pages": 1,
+   "raw_sizes": [
+    0
+   ],
+   "load": "8.72 7.43 9.09",
+   "seconds": 0.017,
+   "raw_sha256": "4f53cda18c2baa0c",
+   "empty_page_after_full_page": false,
+   "requests": [
+    "/v3/secrets"
+   ]
+  },
+  {
+   "list": "jobs.runs.list",
+   "n": 0,
+   "ok": true,
+   "why": [],
+   "sdk_items": 0,
+   "sdk_requests": 1,
+   "raw_pages": 1,
+   "raw_sizes": [
+    0
+   ],
+   "load": "8.72 7.43 9.09",
+   "seconds": 0.002,
+   "raw_sha256": "4f53cda18c2baa0c",
+   "empty_page_after_full_page": false,
+   "requests": [
+    "/v3/runs"
+   ]
+  },
+  {
+   "list": "secrets.list",
+   "n": 1,
+   "ok": true,
+   "why": [],
+   "sdk_items": 1,
+   "sdk_requests": 1,
+   "raw_pages": 1,
+   "raw_sizes": [
+    1
+   ],
+   "load": "8.72 7.43 9.09",
+   "seconds": 0.015,
+   "raw_sha256": "6c0131f45730d507",
+   "empty_page_after_full_page": false,
+   "requests": [
+    "/v3/secrets"
+   ]
+  },
+  {
+   "list": "jobs.runs.list",
+   "n": 1,
+   "ok": true,
+   "why": [],
+   "sdk_items": 1,
+   "sdk_requests": 1,
+   "raw_pages": 1,
+   "raw_sizes": [
+    1
+   ],
+   "load": "8.72 7.43 9.09",
+   "seconds": 0.002,
+   "raw_sha256": "e2679f6cedc3e85a",
+   "empty_page_after_full_page": false,
+   "requests": [
+    "/v3/runs"
+   ]
+  },
+  {
+   "list": "secrets.list",
+   "n": 99,
+   "ok": true,
+   "why": [],
+   "sdk_items": 99,
+   "sdk_requests": 1,
+   "raw_pages": 1,
+   "raw_sizes": [
+    99
+   ],
+   "load": "9.57 7.65 9.14",
+   "seconds": 0.005,
+   "raw_sha256": "831e45ec0c0798d0",
+   "empty_page_after_full_page": false,
+   "requests": [
+    "/v3/secrets"
+   ]
+  },
+  {
+   "list": "jobs.runs.list",
+   "n": 99,
+   "ok": true,
+   "why": [],
+   "sdk_items": 99,
+   "sdk_requests": 1,
+   "raw_pages": 1,
+   "raw_sizes": [
+    99
+   ],
+   "load": "9.37 7.64 9.13",
+   "seconds": 0.01,
+   "raw_sha256": "c8142d9c93a08e6b",
+   "empty_page_after_full_page": false,
+   "requests": [
+    "/v3/runs"
+   ]
+  },
+  {
+   "list": "secrets.list",
+   "n": 100,
+   "ok": true,
+   "why": [],
+   "sdk_items": 100,
+   "sdk_requests": 1,
+   "raw_pages": 1,
+   "raw_sizes": [
+    100
+   ],
+   "load": "9.37 7.64 9.13",
+   "seconds": 0.083,
+   "raw_sha256": "0705fff863ec5942",
+   "empty_page_after_full_page": false,
+   "requests": [
+    "/v3/secrets"
+   ]
+  },
+  {
+   "list": "jobs.runs.list",
+   "n": 100,
+   "ok": true,
+   "why": [],
+   "sdk_items": 100,
+   "sdk_requests": 1,
+   "raw_pages": 1,
+   "raw_sizes": [
+    100
+   ],
+   "load": "9.37 7.64 9.13",
+   "seconds": 0.009,
+   "raw_sha256": "e22846a55d8a0bce",
+   "empty_page_after_full_page": false,
+   "requests": [
+    "/v3/runs"
+   ]
+  },
+  {
+   "list": "secrets.list",
+   "n": 101,
+   "ok": true,
+   "why": [],
+   "sdk_items": 101,
+   "sdk_requests": 2,
+   "raw_pages": 2,
+   "raw_sizes": [
+    100,
+    1
+   ],
+   "load": "9.37 7.64 9.13",
+   "seconds": 0.007,
+   "raw_sha256": "c4235626ea4fa78d",
+   "empty_page_after_full_page": false,
+   "requests": [
+    "/v3/secrets",
+    "/v3/secrets?page_token=<t>"
+   ]
+  },
+  {
+   "list": "jobs.runs.list",
+   "n": 101,
+   "ok": true,
+   "why": [],
+   "sdk_items": 101,
+   "sdk_requests": 2,
+   "raw_pages": 2,
+   "raw_sizes": [
+    100,
+    1
+   ],
+   "load": "9.37 7.64 9.13",
+   "seconds": 0.01,
+   "raw_sha256": "0541ad97f6ca7327",
+   "empty_page_after_full_page": false,
+   "requests": [
+    "/v3/runs",
+    "/v3/runs?page_token=<t>"
+   ]
+  },
+  {
+   "list": "secrets.list",
+   "n": 200,
+   "ok": true,
+   "why": [],
+   "sdk_items": 200,
+   "sdk_requests": 2,
+   "raw_pages": 2,
+   "raw_sizes": [
+    100,
+    100
+   ],
+   "load": "9.37 7.64 9.13",
+   "seconds": 0.007,
+   "raw_sha256": "c9075cfccedd6399",
+   "empty_page_after_full_page": false,
+   "requests": [
+    "/v3/secrets",
+    "/v3/secrets?page_token=<t>"
+   ]
+  },
+  {
+   "list": "jobs.runs.list",
+   "n": 200,
+   "ok": true,
+   "why": [],
+   "sdk_items": 200,
+   "sdk_requests": 2,
+   "raw_pages": 2,
+   "raw_sizes": [
+    100,
+    100
+   ],
+   "load": "9.18 7.63 9.12",
+   "seconds": 0.02,
+   "raw_sha256": "a8b04fa2daa790d3",
+   "empty_page_after_full_page": false,
+   "requests": [
+    "/v3/runs",
+    "/v3/runs?page_token=<t>"
+   ]
+  },
+  {
+   "list": "secrets.list",
+   "n": 201,
+   "ok": true,
+   "why": [],
+   "sdk_items": 201,
+   "sdk_requests": 3,
+   "raw_pages": 3,
+   "raw_sizes": [
+    100,
+    100,
+    1
+   ],
+   "load": "9.18 7.63 9.12",
+   "seconds": 0.013,
+   "raw_sha256": "3bcfb556b75fc1aa",
+   "empty_page_after_full_page": false,
+   "requests": [
+    "/v3/secrets",
+    "/v3/secrets?page_token=<t>",
+    "/v3/secrets?page_token=<t>"
+   ]
+  },
+  {
+   "list": "jobs.runs.list",
+   "n": 201,
+   "ok": true,
+   "why": [],
+   "sdk_items": 201,
+   "sdk_requests": 3,
+   "raw_pages": 3,
+   "raw_sizes": [
+    100,
+    100,
+    1
+   ],
+   "load": "9.18 7.63 9.12",
+   "seconds": 0.017,
+   "raw_sha256": "4cad59c6b241d1b3",
+   "empty_page_after_full_page": false,
+   "requests": [
+    "/v3/runs",
+    "/v3/runs?page_token=<t>",
+    "/v3/runs?page_token=<t>"
+   ]
+  },
+  {
+   "list": "jobs.runs.list(limit=1)",
+   "n": 201,
+   "ok": true,
+   "why": [],
+   "sdk_items": 1,
+   "sdk_requests": 1,
+   "raw_pages": "-",
+   "raw_sizes": "-",
+   "load": "9.18 7.63 9.12"
+  },
+  {
+   "list": "jobs.runs.list(limit=100)",
+   "n": 201,
+   "ok": true,
+   "why": [],
+   "sdk_items": 100,
+   "sdk_requests": 1,
+   "raw_pages": "-",
+   "raw_sizes": "-",
+   "load": "9.18 7.63 9.12"
+  },
+  {
+   "list": "jobs.runs.list(limit=150)",
+   "n": 201,
+   "ok": true,
+   "why": [],
+   "sdk_items": 150,
+   "sdk_requests": 1,
+   "raw_pages": "-",
+   "raw_sizes": "-",
+   "load": "9.18 7.63 9.12"
+  },
+  {
+   "list": "jobs.runs.list(limit=201)",
+   "n": 201,
+   "ok": true,
+   "why": [],
+   "sdk_items": 201,
+   "sdk_requests": 1,
+   "raw_pages": "-",
+   "raw_sizes": "-",
+   "load": "9.18 7.63 9.12"
+  },
+  {
+   "list": "jobs.runs.list(limit=1000)",
+   "n": 201,
+   "ok": true,
+   "why": [],
+   "sdk_items": 201,
+   "sdk_requests": 1,
+   "raw_pages": "-",
+   "raw_sizes": "-",
+   "load": "9.18 7.63 9.12"
+  }
+ ],
+ "extras": [
+  {
+   "secrets": "limit=1000",
+   "pages": [
+    {
+     "status": 200,
+     "n": 201,
+     "has_token": false
+    }
+   ]
+  },
+  {
+   "secrets": "limit=1",
+   "pages": [
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": 200,
+     "n": 1,
+     "has_token": true
+    },
+    {
+     "status": "gave up",
+     "max_pages": 100
+    }
+   ]
+  },
+  {
+   "secrets": "limit=1001",
+   "pages": [
+    {
+     "status": 200,
+     "n": 201,
+     "has_token": false
+    }
+   ]
+  },
+  {
+   "secrets": "limit=0",
+   "pages": [
+    {
+     "status": 400,
+     "error_code": "invalid"
+    }
+   ]
+  }
+ ]
+}

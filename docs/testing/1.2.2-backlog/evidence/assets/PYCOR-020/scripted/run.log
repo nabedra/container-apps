@@ -1,0 +1,25 @@
+commit 73e8d63ca8aea63306629b8a49e6e47bb7249994; python Python 3.14.4; load 5.41 8.50 10.59
+== product SDK ==
+sdk 1.2.2 from /home/dev/nca123/t/sdk/python/src/nabedra_container_apps
+OK   sync: ids yielded: [8, 9]
+OK   sync: request 1 is follow=true, types as given, cursor 7: {'follow': ['true'], 'types': ['app.updated,pod.*,*'], 'cursor': ['7']}
+OK   sync: after the stream ends the watch asks for the cursor of the last event: requests 2, second {'follow': ['true'], 'types': ['app.updated,pod.*,*'], 'cursor': ['9']}
+OK   sync: it then keeps waiting until closed: stop
+OK   async: ids yielded: [8, 9]
+OK   async: request 1 is follow=true, types as given, cursor 7: {'follow': ['true'], 'types': ['app.updated,pod.*,*'], 'cursor': ['7']}
+OK   async: after the stream ends the watch asks for the cursor of the last event: requests 2, second {'follow': ['true'], 'types': ['app.updated,pod.*,*'], 'cursor': ['9']}
+OK   async: it then keeps waiting until closed: stop
+PASS: 0 failures
+exit 0
+== mutant SDK (must fail) ==
+sdk 1.2.2 from /home/dev/nca123/rel/mut-PYCOR-020/nabedra_container_apps
+FAIL sync: ids yielded: [6, 7]
+FAIL sync: request 1 is follow=true, types as given, cursor 7: {'follow': ['true'], 'types': ['app.updated,pod.*,*'], 'cursor': ['4']}
+FAIL sync: after the stream ends the watch asks for the cursor of the last event: requests 1, second None
+FAIL sync: it then keeps waiting until closed: event
+FAIL async: ids yielded: [6, 7]
+FAIL async: request 1 is follow=true, types as given, cursor 7: {'follow': ['true'], 'types': ['app.updated,pod.*,*'], 'cursor': ['4']}
+FAIL async: after the stream ends the watch asks for the cursor of the last event: requests 1, second None
+FAIL async: it then keeps waiting until closed: event
+FAIL: 8 failures
+exit 1 (must not be 0)
