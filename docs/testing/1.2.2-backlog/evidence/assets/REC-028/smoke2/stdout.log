@@ -1,0 +1,21 @@
+[+    0.0s load 15.62] SMOKE of the harness on the idle fleet 16:13:38 up  4:21,  1 user,  load average: 15.62, 15.82, 16.90
+[+    3.8s load 14.77] PASS smoke: counters exist (packets and new connections per address): {'m1': 8, 'm3': 6, 'm4': 12, 'm5': 12}
+[+   10.6s load 13.91] REACH before the cut: m1->ip:172.31.253.99: unreachable; m1->m3: refused; m1->reg: answered http 200; m3->m1: refused; m3->m4: refused; m4->m1: refused
+[+   10.6s load 13.91] PASS smoke: before the cut m3->m1 and m1->m3 are refused (hosts reachable, nothing listens): [('000', 7, 'refused'), ('000', 7, 'refused')]
+[+   10.6s load 13.91] PASS smoke: the registry answers m1: ('200', 0, 'answered')
+[+   10.6s load 13.91] PASS smoke: an address nobody has is not reachable (unreachable or timeout): ('000', 7, 'unreachable')
+[+   10.7s load 13.91] PASS smoke: cut m1 exits 0
+[+   15.2s load 12.95] REACH after the cut: m1->m3: timeout; m1->m4: timeout; m1->reg: timeout; m3->m1: timeout; m3->m4: refused; m4->m1: timeout
+[+   15.2s load 12.95] PASS smoke: nothing reaches m1 and m1 reaches nothing
+[+   15.2s load 12.95] PASS smoke: m3 still reaches m4: ('000', 7, 'refused')
+[+   15.4s load 12.95] SMOKE counters {"t": 1797434034.0410452, "m1": {"cout:all:172.31.253.12": 0, "cout:new:172.31.253.12": 0, "cout:all:172.31.253.13": 8, "cout:new:172.31.253.13": 6, "cout:all:172.31.253.14": 6, "cout:new:172.31.253.14": 4, "cout:all:172.31.253.15": 0, "cout:new:172.31.253.15": 0}, "m3": {"cout:all:172.31.253.11": 8, "cout:new:172.31.253.11": 6, "cout:all:172.31.253.14": 4, "cout:new:172.31.253.14": 4, "cout:all:172.31.253.15": 0, "cout:new:172.31.253.15": 0}, "m4": {"cin:all:172.31.253.11": 2, "cin:new:172.31.253.11": 0, "cin:all:172.31.253.12": 0, "cin:new:172.31.253.12": 0, "cin:all:172.31.253.13": 4, "cin:new:172.31.253.13": 4, "cout:all:172.31.253.11": 6, "cout:new:172.31.253.11": 6, "cout:all:172.31.253.12": 0, "cout:new:172.31.253.12": 0, "cout:all:172.31.253.13": 4, "cout:new:172.31.253.13": 0}, "m5": {"cin:all:172.31.253.11": 0, "cin:new:172.31.253.11": 0, "cin:all:172.31.253.12": 0, "cin:new:172.31.253.12": 0, "cin:all:172.31.253.13": 0, "cin:new:172.31.253.13": 0, "cout:all:172.31.253.11": 0, "cout:new:172.31.253.11": 0, "cout:all:172.31.253.12": 0, "cout:new:172.31.253.12": 0, "cout:all:172.31.253.13": 0, "cout:new:172.31.253.13": 0}}
+[+   15.4s load 12.95] PASS smoke: m1's attempts toward m3 and m4 were counted as new connections while it was cut: {'cout:all:172.31.253.12': 0, 'cout:new:172.31.253.12': 0, 'cout:all:172.31.253.13': 8, 'cout:new:172.31.253.13': 6, 'cout:all:172.31.253.14': 6, 'cout:new:172.31.253.14': 4, 'cout:all:172.31.253.15': 0, 'cout:new:172.31.253.15': 0}
+[+   15.6s load 12.95] PASS smoke: uncut m1 exits 0
+[+   15.7s load 12.95] REACH after the reconnect: m1->m3: refused; m1->reg: answered http 200; m3->m1: refused
+[+   15.7s load 12.95] PASS smoke: after the reconnect the hosts reach each other again
+[+   15.8s load 12.95] PASS smoke: no DROP rule left on m1: 0
+[+   15.9s load 12.95] PASS smoke: local.db of an idle machine can be copied
+[+   16.0s load 12.95] SMOKE pid sampler on m5: {'pid': '490', 'restarts': '0', 'active': 'active', 'sub': 'running', 'started': 'Wed Dec 16 15:13:34 2026'}
+[+   16.0s load 12.95] PASS smoke: peer-probe.sh parses
+[+   16.4s load 12.95] SMOKE 13 of 13 hold
+exit 0

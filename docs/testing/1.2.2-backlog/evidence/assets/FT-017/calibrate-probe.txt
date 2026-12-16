@@ -1,0 +1,13 @@
+available bytes: 0
+--- sh -c '{ printf x > FILE; } 2>&1; echo rc=$?' (as root; sh is /usr/bin/dash)
+sh: 1: printf: printf: I/O error
+rc=1
+--- bash, the same line
+bash: line 1: printf: write error: No space left on device
+rc=1
+--- dd if=/dev/zero of=FILE bs=1 count=1
+dd: IO error: No space left on device
+--- the same file written with a here-document by dash
+sh: 1: echo: echo: I/O error
+rc=1
+removed /dev/loop0 and /home/dev/nca123/ft017-cal.QPBiNo

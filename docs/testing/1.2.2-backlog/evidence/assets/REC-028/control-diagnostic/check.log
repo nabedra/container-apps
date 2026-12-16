@@ -1,0 +1,55 @@
+[+    0.0s load 14.76] START 2026-12-16 16:59:41 commit c6e61ea52031e0c0c2eb81ee6a0bfde4eca62809 16:59:41 up  5:07,  1 user,  load average: 14.76, 13.62, 12.33
+[+    0.2s load 14.76] BINARY 9a4676582c2a8bec84c108a3350e662303ad27bdd864d866d02870e9f79017b2  /usr/local/bin/nca | nca 1.2.2
+[+    0.3s load 14.76] BOUND reschedule_delay 60.0 s (config of m4; daemon/src/lib.rs:305,423) -> 3 delays = 180.0 s; each watch lasts 190.0 s; propose_timeout 10.0 s
+[+    4.5s load 14.06] PASS the counters exist on m1, m3, m4, m5 (packets and new connections per address): {'m1': 8, 'm3': 6, 'm4': 12, 'm5': 12}
+[+   12.5s load 13.82] PASS m2 joined m1 as a controller: 2.8 s
+[+   19.0s load 14.29] PASS m3 joined m1 as a controller: 6.3 s
+[+   19.0s load 14.29] PASS three active machines
+[+   23.5s load 14.26] PASS three voters in the old cluster: ['0000000000000001', '0000000000000002', '0000000000000003']
+[+   23.7s load 14.26] PASS m3 labelled nca-rec028=data: {'nca-rec028': 'data'}
+[+   29.4s load 14.00] PASS store (one local volume) deployed and ready: ready d-1
+[+   29.8s load 14.00] PASS docker ps on m3 lists the store container, running: [('nca-store-main-0-g1', 'Up 1 second')]
+[+   29.9s load 14.00] PASS docker ps on m1 lists no store container
+[+   30.0s load 14.00] PASS docker ps on m2 lists no store container
+[+   30.0s load 14.00] PASS docker ps on m4 lists no store container
+[+   30.1s load 14.00] PASS docker ps on m5 lists no store container
+[+   30.6s load 14.00] VOLUMES before (docker volume ls, /var/lib/nca/volumes): {"m3": [[], ["store"]], "m4": [[], []], "m5": [[], []]}
+[+   31.2s load 14.00] A0 m3 (healthy cluster): cursor 47 containers 1
+[+   31.6s load 14.00] BACKUP rc 0/0, 0.3 s, backup 852032 bytes, authority 2453 bytes
+[+   31.6s load 14.00] PASS backup and restore authority taken on m1
+[+   31.7s load 14.00] OLD cluster at the backup: leader 0000000000000001 voters ['0000000000000001', '0000000000000002', '0000000000000003']
+[+   31.8s load 14.00] m3 daemon before the loss: {'pid': '512', 'restarts': '0', 'active': 'active', 'sub': 'running', 'started': 'Wed Dec 16 15:59:21 2026'}
+[+   31.8s load 14.00] EVENT stop m2 and cut m1
+[+   32.6s load 14.00] PASS m1 cut off (iptables drop of all traffic but loopback; its daemon keeps running)
+[+   32.6s load 14.00] EVENT m1 cut
+[+   37.6s load 13.92] REACH m1 cut, m2 stopped: m1->m3: timeout; m1->m4: timeout; m1->m5: timeout; m1->reg: timeout; m3->m1: timeout; m3->m4: refused; m3->reg: answered http 200; m4->m1: timeout; m4->m5: refused; m5->m1: timeout
+[+   37.6s load 13.92] PASS m1 reaches none of m3, m4, m5, the registry; none of them reaches m1: {'m4->m1': 'timeout', 'm1->m3': 'timeout', 'm1->m4': 'timeout', 'm1->m5': 'timeout', 'm1->reg': 'timeout', 'm5->m1': 'timeout', 'm3->m1': 'timeout'}
+[+   37.6s load 13.92] PASS m3 still reaches m4 and the registry; m4 reaches m5: {'m3->reg': 'answered', 'm3->m4': 'refused', 'm4->m5': 'refused'}
+[+   37.6s load 13.92] PASS m1's daemon is still running while cut: active
+[+   49.7s load 15.98] EVENT S0 taken
+[+   49.9s load 15.98] S0 m3 view cursor 47 leader keys {'addr': '172.31.253.11:7400', 'id': '0000000000000001'} 172.31.253.11:7400 old cluster seen from m3: {'leader': None, 'voters': ['0000000000000001', '0000000000000002', '0000000000000003'], 'quorum': False, 'machines': 3} | from m1: {'leader': '0000000000000001', 'voters': ['0000000000000001', '0000000000000002', '0000000000000003'], 'quorum': False, 'machines': 3}
+[+   50.2s load 15.98] PASS S0: m3 settled (two copies of its cached view, 10 s apart, equal) and sees no leader: {'leader': None, 'voters': ['0000000000000001', '0000000000000002', '0000000000000003'], 'quorum': False, 'machines': 3}
+[+   50.2s load 15.98] RESTORE start 17:00:31 up  5:08,  1 user,  load average: 15.98, 14.02, 12.53
+[+   50.2s load 15.98] EVENT restore start
+[+   54.6s load 16.94] RESTORE rc 0, 4.26 s; new key received True 17:00:36 up  5:08,  1 user,  load average: 16.94, 14.25, 12.62
+[+   54.6s load 16.94] PASS nca init --restore on m4 exits 0 and prints a new admin key: 4.26 s
+[+   54.6s load 16.94] PASS the restored cluster answers GET /v3/cluster/status: {'id': 'dc922956-d3c6-41b2-8d54-d7a00609e50a', 'name': 'nca-bl-rec028', 'revision': 1, 'leader_id': '0000000000000004', 'voter_ids': ['0000000000000004'], 'quorum_available': True, 'machine_count': 1, 'app_count': 1, 'pod_count': 1}
+[+   54.6s load 16.94] RESTORED cluster status: {"id": "dc922956-d3c6-41b2-8d54-d7a00609e50a", "name": "nca-bl-rec028", "revision": 1, "leader_id": "0000000000000004", "voter_ids": ["0000000000000004"], "quorum_available": true, "machine_count": 1, "app_count": 1, "pod_count": 1}
+[+   54.9s load 16.94] PASS m4 labelled nca-rec028=data (so only the volume keeps the slot off m4): {'ingress': 'true', 'nca-rec028': 'data'}
+[+   54.9s load 16.94] EVENT m4 labelled
+[+  115.3s load 21.27] M4 peer port 7400 answers (seen from m5) 60.39 s after the check began 17:01:37 up  5:09,  1 user,  load average: 21.27, 15.88, 13.28
+[+  115.4s load 21.27] JOIN m5 as a worker of the restored cluster (invite on m4, nca join on m5) 17:01:37 up  5:09,  1 user,  load average: 21.27, 15.88, 13.28
+[+  115.6s load 21.27] EXCEPTION
+Traceback (most recent call last):
+  File "/home/dev/nca123/t3/docs/testing/1.2.2-backlog/helpers/REC-028/check.py", line 910, in <module>
+    rc = smoke() if SMOKE else main()
+                               ~~~~^^
+  File "/home/dev/nca123/t3/docs/testing/1.2.2-backlog/helpers/REC-028/check.py", line 581, in main
+    rc, body, took = R.join("m5", "m4", "worker", labels={LABEL[0]: LABEL[1]})
+                     ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t3/docs/testing/1.2.2-backlog/helpers/REC-028/../shared/restore_lib.py", line 213, in join
+    token = invite(peer, role, labels)
+  File "/home/dev/nca123/t3/docs/testing/1.2.2-backlog/helpers/REC-028/../shared/restore_lib.py", line 207, in invite
+    raise RuntimeError(f"invite on {peer} exited {rc}: {str(body)[:120]}")
+RuntimeError: invite on m4 exited 1: {"error":{"code":"unavailable","message":"connecting to 172.31.253.14:7400: Connection refused (os error 111)","path":nu
+

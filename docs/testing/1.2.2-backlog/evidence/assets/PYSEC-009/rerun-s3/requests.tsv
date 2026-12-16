@@ -1,0 +1,2 @@
+case	method	path	connection	has_authorization
+S3 later calls	GET	/v3/info	1	True

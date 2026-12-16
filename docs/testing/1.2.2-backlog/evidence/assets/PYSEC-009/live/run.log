@@ -1,0 +1,66 @@
+commit bc0f96910b0dbc9806c49bcf28670169a46fc207  python Python 3.14.4
+binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+uptime  17:50:56 up  5:59,  1 user,  load average: 5.35, 6.78, 8.55
+== prepare and enroll ==
+Prepared nca-bl-pysec009 at 172.31.235.29:5000; log /home/dev/nca123/live-nca-bl-pysec009/fixture.log
+nca 1.2.2
+Enrolled nca-bl-pysec009, controllers m1/m2/m4 and worker m3
+== cluster ==
+voters 3 machines 4 quorum True leader 0000000000000001
+0000000000000001 controller active 1.2.2
+0000000000000002 controller active 1.2.2
+0000000000000003 worker active 1.2.2
+0000000000000004 controller active 1.2.2
+forged key written (real=6b720669-3821-4c61-a8b6-ba138e98e049 forged=5adcf5ca-c059-4b5b-a844-5dd598633fc5)
+client container nca-bl-pysec009-client at 172.31.235.30, endpoint m2 172.31.235.12:7400
+== A: correct key ==
+{"case": "base", "endpoint": "https://172.31.235.12:7400", "key_cluster_id": "6b720669-3821-4c61-a8b6-ba138e98e049", "sdk": "/sdk/src/nabedra_container_apps/__init__.py"}
+{"message": null, "outcome": "ok", "step": "deploy base", "wire": ["GET /v3/info", "POST /v3/deploy"]}
+{"message": null, "outcome": "ok", "step": "apps.list", "wire": ["GET /v3/info", "POST /v3/deploy", "GET /v3/apps"]}
+{"listing": ["{\"command\": [\"sleep\", \"3600\"], \"connects_to\": [], \"env\": {}, \"files\": {}, \"health\": null, \"id\": \"pysec009-base\", \"image\": \"172.31.235.29:5000/live/busybox:stable\", \"labels\": {}, \"max_cpu\": null, \"max_memory\": null, \"max_runtime\": null, \"metrics_port\": null, \"port\": null, \"requires\": {}, \"reserved_cpu\": 0.25, \"reserved_memory\": 268435456, \"routes\": [], \"scale\": 1, \"stop_timeout\": 30000, \"volumes\": {}}"], "listing_sha256": "dd981aa8367ea4b0912ea2ba8440b7e284594ef900e6ea69bea5bd5907ecc05d"}
+{"message": null, "outcome": "ok", "step": "status", "wire": ["GET /v3/info", "POST /v3/deploy", "GET /v3/apps", "GET /v3/cluster/status"]}
+{"machines": 4, "reported_cluster_id": "6b720669-3821-4c61-a8b6-ba138e98e049", "revision": 1, "voters": 3}
+{"case": "base", "failures": 0, "requests_written": 4}
+case A-base: exit 0; connections opened by the client (SYN to :7400) 1, SYN seen by m2 from the client 1, client packets with payload 7
+journals of m1 m2 m4, A window: 0 audit lines, 0 lines naming pysec009 (audit lines kept in A.*.audit.txt)
+== B: forged key (cluster_id edited, metadata re-encoded) ==
+{"case": "status-first", "endpoint": "https://172.31.235.12:7400", "key_cluster_id": "5adcf5ca-c059-4b5b-a844-5dd598633fc5", "sdk": "/sdk/src/nabedra_container_apps/__init__.py"}
+{"message": "unauthenticated: the endpoint https://172.31.235.12:7400 belongs to cluster '6b720669-3821-4c61-a8b6-ba138e98e049', but the API key is for cluster '5adcf5ca-c059-4b5b-a844-5dd598633fc5'", "outcome": "AuthenticationError", "step": "status-first: first call", "wire": ["GET /v3/info"]}
+{"message": "unauthenticated: the endpoint https://172.31.235.12:7400 belongs to cluster '6b720669-3821-4c61-a8b6-ba138e98e049', but the API key is for cluster '5adcf5ca-c059-4b5b-a844-5dd598633fc5'", "outcome": "AuthenticationError", "step": "status-first: later deploy canary", "wire": ["GET /v3/info"]}
+{"message": "unauthenticated: the endpoint https://172.31.235.12:7400 belongs to cluster '6b720669-3821-4c61-a8b6-ba138e98e049', but the API key is for cluster '5adcf5ca-c059-4b5b-a844-5dd598633fc5'", "outcome": "AuthenticationError", "step": "status-first: later apps.list", "wire": ["GET /v3/info"]}
+{"message": "unauthenticated: the endpoint https://172.31.235.12:7400 belongs to cluster '6b720669-3821-4c61-a8b6-ba138e98e049', but the API key is for cluster '5adcf5ca-c059-4b5b-a844-5dd598633fc5'", "outcome": "AuthenticationError", "step": "status-first: later apps.get", "wire": ["GET /v3/info"]}
+{"message": "unauthenticated: the endpoint https://172.31.235.12:7400 belongs to cluster '6b720669-3821-4c61-a8b6-ba138e98e049', but the API key is for cluster '5adcf5ca-c059-4b5b-a844-5dd598633fc5'", "outcome": "AuthenticationError", "step": "status-first: later machines.list", "wire": ["GET /v3/info"]}
+{"message": "unauthenticated: the endpoint https://172.31.235.12:7400 belongs to cluster '6b720669-3821-4c61-a8b6-ba138e98e049', but the API key is for cluster '5adcf5ca-c059-4b5b-a844-5dd598633fc5'", "outcome": "AuthenticationError", "step": "status-first: later secrets.list", "wire": ["GET /v3/info"]}
+{"message": "unauthenticated: the endpoint https://172.31.235.12:7400 belongs to cluster '6b720669-3821-4c61-a8b6-ba138e98e049', but the API key is for cluster '5adcf5ca-c059-4b5b-a844-5dd598633fc5'", "outcome": "AuthenticationError", "step": "status-first: later watch first event", "wire": ["GET /v3/info"]}
+{"case": "status-first", "failures": 0, "requests_written": 1}
+case B-status-first: exit 0; connections opened by the client (SYN to :7400) 1, SYN seen by m2 from the client 1, client packets with payload 3
+{"case": "deploy-first", "endpoint": "https://172.31.235.12:7400", "key_cluster_id": "5adcf5ca-c059-4b5b-a844-5dd598633fc5", "sdk": "/sdk/src/nabedra_container_apps/__init__.py"}
+{"message": "unauthenticated: the endpoint https://172.31.235.12:7400 belongs to cluster '6b720669-3821-4c61-a8b6-ba138e98e049', but the API key is for cluster '5adcf5ca-c059-4b5b-a844-5dd598633fc5'", "outcome": "AuthenticationError", "step": "deploy-first: first call", "wire": ["GET /v3/info"]}
+{"message": "unauthenticated: the endpoint https://172.31.235.12:7400 belongs to cluster '6b720669-3821-4c61-a8b6-ba138e98e049', but the API key is for cluster '5adcf5ca-c059-4b5b-a844-5dd598633fc5'", "outcome": "AuthenticationError", "step": "deploy-first: later second deploy canary", "wire": ["GET /v3/info"]}
+{"case": "deploy-first", "failures": 0, "requests_written": 1}
+case B-deploy-first: exit 0; connections opened by the client (SYN to :7400) 1, SYN seen by m2 from the client 1, client packets with payload 3
+{"case": "list-first", "endpoint": "https://172.31.235.12:7400", "key_cluster_id": "5adcf5ca-c059-4b5b-a844-5dd598633fc5", "sdk": "/sdk/src/nabedra_container_apps/__init__.py"}
+{"message": "unauthenticated: the endpoint https://172.31.235.12:7400 belongs to cluster '6b720669-3821-4c61-a8b6-ba138e98e049', but the API key is for cluster '5adcf5ca-c059-4b5b-a844-5dd598633fc5'", "outcome": "AuthenticationError", "step": "list-first: first call", "wire": ["GET /v3/info"]}
+{"message": "unauthenticated: the endpoint https://172.31.235.12:7400 belongs to cluster '6b720669-3821-4c61-a8b6-ba138e98e049', but the API key is for cluster '5adcf5ca-c059-4b5b-a844-5dd598633fc5'", "outcome": "AuthenticationError", "step": "list-first: later deploy canary", "wire": ["GET /v3/info"]}
+{"case": "list-first", "failures": 0, "requests_written": 1}
+case B-list-first: exit 0; connections opened by the client (SYN to :7400) 1, SYN seen by m2 from the client 1, client packets with payload 3
+{"case": "watch-first", "endpoint": "https://172.31.235.12:7400", "key_cluster_id": "5adcf5ca-c059-4b5b-a844-5dd598633fc5", "sdk": "/sdk/src/nabedra_container_apps/__init__.py"}
+{"message": "unauthenticated: the endpoint https://172.31.235.12:7400 belongs to cluster '6b720669-3821-4c61-a8b6-ba138e98e049', but the API key is for cluster '5adcf5ca-c059-4b5b-a844-5dd598633fc5'", "outcome": "AuthenticationError", "step": "watch-first: first call", "wire": ["GET /v3/info"]}
+{"message": "unauthenticated: the endpoint https://172.31.235.12:7400 belongs to cluster '6b720669-3821-4c61-a8b6-ba138e98e049', but the API key is for cluster '5adcf5ca-c059-4b5b-a844-5dd598633fc5'", "outcome": "AuthenticationError", "step": "watch-first: later deploy canary", "wire": ["GET /v3/info"]}
+{"case": "watch-first", "failures": 0, "requests_written": 1}
+case B-watch-first: exit 0; connections opened by the client (SYN to :7400) 1, SYN seen by m2 from the client 1, client packets with payload 3
+journals of m1 m2 m4, B window: 0 audit lines, 0 lines naming pysec009 (audit lines kept in B.*.audit.txt)
+== C: correct key again ==
+{"case": "verify", "endpoint": "https://172.31.235.12:7400", "key_cluster_id": "6b720669-3821-4c61-a8b6-ba138e98e049", "sdk": "/sdk/src/nabedra_container_apps/__init__.py"}
+{"message": null, "outcome": "ok", "step": "apps.list", "wire": ["GET /v3/info", "GET /v3/apps"]}
+{"listing": ["{\"command\": [\"sleep\", \"3600\"], \"connects_to\": [], \"env\": {}, \"files\": {}, \"health\": null, \"id\": \"pysec009-base\", \"image\": \"172.31.235.29:5000/live/busybox:stable\", \"labels\": {}, \"max_cpu\": null, \"max_memory\": null, \"max_runtime\": null, \"metrics_port\": null, \"port\": null, \"requires\": {}, \"reserved_cpu\": 0.25, \"reserved_memory\": 268435456, \"routes\": [], \"scale\": 1, \"stop_timeout\": 30000, \"volumes\": {}}"], "listing_sha256": "dd981aa8367ea4b0912ea2ba8440b7e284594ef900e6ea69bea5bd5907ecc05d"}
+{"message": "not_found: app \"pysec009-canary\" not found (request req_3d3b92e6becb4f35901512ffeffe7870)", "outcome": "NotFoundError", "step": "apps.get canary", "wire": ["GET /v3/info", "GET /v3/apps", "GET /v3/apps/pysec009-canary"]}
+{"message": null, "outcome": "ok", "step": "status", "wire": ["GET /v3/info", "GET /v3/apps", "GET /v3/apps/pysec009-canary", "GET /v3/cluster/status"]}
+{"machines": 4, "reported_cluster_id": "6b720669-3821-4c61-a8b6-ba138e98e049", "revision": 1, "voters": 3}
+{"case": "verify", "failures": 0, "requests_written": 4}
+case C-verify: exit 0; connections opened by the client (SYN to :7400) 1, SYN seen by m2 from the client 1, client packets with payload 6
+== result: 0 case(s) with failed expectations ==
+cluster state: apps 1 revision 1 voters 3
+== cleaning up ==
+left with prefix nca-bl-pysec009: containers 0, networks 0, volumes 0
+uptime  17:53:31 up  6:01,  1 user,  load average: 10.97, 8.23, 8.81

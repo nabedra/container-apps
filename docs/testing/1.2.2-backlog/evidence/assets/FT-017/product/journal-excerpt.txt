@@ -1,0 +1,130 @@
+# every line of the daemon's journal on m4 from T0-2 s to the end of the hold that is not 'persisting the view failed' (product run)
+1797431151.335733 m4 nca[518]: 2026-12-16T14:25:51.335652Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431151.365094 m4 nca[518]: 2026-12-16T14:25:51.364997Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431213.268156 m4 nca[518]: 2026-12-16T14:26:53.268091Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431213.339184 m4 nca[518]: 2026-12-16T14:26:53.339003Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431273.574003 m4 nca[518]: 2026-12-16T14:27:53.573747Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431273.635986 m4 nca[518]: 2026-12-16T14:27:53.635794Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431334.667929 m4 nca[518]: 2026-12-16T14:28:54.667852Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431334.682806 m4 nca[518]: 2026-12-16T14:28:54.682668Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431390.128729 m4 nca[518]: 2026-12-16T14:29:50.128625Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431390.144381 m4 nca[518]: 2026-12-16T14:29:50.144311Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431390.356691 m4 nca[518]: 2026-12-16T14:29:50.356559Z  WARN nabedra_container_apps::machine::usage: could not write usage.db error=unavailable: sqlite: database or disk is full
+1797431407.321324 m4 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+1797431407.322703 m4 nca[518]: 2026-12-16T14:30:07.322600Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+1797431407.324226 m4 nca[518]: 2026-12-16T14:30:07.324049Z  INFO nabedra_container_apps::net::dns: pod DNS stopped
+1797431407.326078 m4 nca[518]: 2026-12-16T14:30:07.325989Z  WARN nabedra_container_apps::machine::usage: could not write usage.db error=unavailable: sqlite: database or disk is full
+1797431407.326789 m4 nca[518]: 2026-12-16T14:30:07.326677Z  INFO nabedra_container_apps::swim: swim: stopped
+1797431407.327111 m4 nca[518]: 2026-12-16T14:30:07.326901Z  INFO openraft::raft: sending shutdown signal to RaftCore, sending res: Ok(())
+1797431407.327841 m4 nca[518]: 2026-12-16T14:30:07.327773Z  INFO openraft::core::raft_core: recv from rx_shutdown
+1797431407.327841 m4 nca[518]: 2026-12-16T14:30:07.327843Z  INFO openraft::core::raft_core: RaftCore shutdown complete
+1797431407.328008 m4 nca[518]: 2026-12-16T14:30:07.327982Z  INFO openraft::core::step_down_watcher: RaftCore terminated, quit step_down_watcher
+1797431407.328037 m4 nca[518]: 2026-12-16T14:30:07.328006Z  INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))
+1797431407.328037 m4 nca[518]: 2026-12-16T14:30:07.328020Z  INFO openraft::core::tick: Timer shutdown signal sent: Ok(())
+1797431407.328083 m4 nca[518]: 2026-12-16T14:30:07.328054Z  INFO openraft::core::sm::worker: openraft::core::sm::worker::Worker<_, _, _>::worker_loop: rx closed, state machine worker quit
+1797431407.337002 m4 nca[518]: 2026-12-16T14:30:07.336928Z  INFO openraft::core::tick: TickLoop received cancel signal while disabled, quit
+1797431407.337188 m4 nca[518]: 2026-12-16T14:30:07.337085Z  INFO openraft::core::tick: Raft tick exited: Ok(())
+1797431407.370343 m4 systemd[1]: nca.service: Deactivated successfully.
+1797431407.370931 m4 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+1797431407.371098 m4 systemd[1]: nca.service: Consumed 2.919s CPU time, 44.8M memory peak.
+1797431407.374111 m4 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+1797431407.404018 m4 nca[18796]: 2026-12-16T14:30:07.403919Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+1797431407.475034 m4 nca[18796]: 2026-12-16T14:30:07.474948Z  INFO openraft::storage::helper: get_initial_state: vote: <T0-N4:->, last_purged_log_id: None, last_applied: None, committed: None, last_log_id: None
+1797431407.475362 m4 nca[18796]: 2026-12-16T14:30:07.475314Z  INFO openraft::storage::helper: load membership from log: [0..0)
+1797431407.475362 m4 nca[18796]: 2026-12-16T14:30:07.475352Z  INFO openraft::storage::helper: load key log ids from (None,None]
+1797431407.497545 m4 nca[18796]: 2026-12-16T14:30:07.497315Z  INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { leader_id: LeaderId { term: 0, node_id: 4 }, committed: false }, last_update: Some(TokioInstant(Instant { tv_sec: 13092, tv_nsec: 750061711 })), lease: 0ns, lease_enabled
+1797431407.497545 m4 nca[18796]: 2026-12-16T14:30:07.497529Z  INFO openraft::engine::engine_impl: startup done, id=4, target_state: Learner
+1797431407.497957 m4 nca[18796]: 2026-12-16T14:30:07.497399Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400
+1797431407.498228 m4 nca[18796]: 2026-12-16T14:30:07.498160Z  INFO nabedra_container_apps::net::dns: pod DNS listening listen=100.64.3.1:53 upstreams=1
+1797431407.498228 m4 nca[18796]: 2026-12-16T14:30:07.498217Z  INFO nabedra_container_apps: DNS serving listen=100.64.3.1:53
+1797431407.516649 m4 nca[18796]: 2026-12-16T14:30:07.516573Z  INFO nabedra_container_apps: daemon started machine=0000000000000004
+1797431407.516649 m4 nca[18796]: 2026-12-16T14:30:07.516641Z  INFO nabedra_container_apps::cli: nca daemon started
+1797431407.517108 m4 nca[18796]: 2026-12-16T14:30:07.517042Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431407.538803 m4 nca[18796]: 2026-12-16T14:30:07.538733Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431407.567691 m4 nca[18796]: 2026-12-16T14:30:07.567519Z  WARN nabedra_container_apps::machine::usage: could not write usage.db error=unavailable: sqlite: database or disk is full
+1797431407.621157 m4 nca[18796]: 2026-12-16T14:30:07.620925Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431407.642625 m4 nca[18796]: 2026-12-16T14:30:07.642320Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431412.519983 m4 nca[18796]: 2026-12-16T14:30:12.519909Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431417.523446 m4 nca[18796]: 2026-12-16T14:30:17.523039Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431422.526976 m4 nca[18796]: 2026-12-16T14:30:22.526904Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431427.532504 m4 nca[18796]: 2026-12-16T14:30:27.532439Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431432.536294 m4 nca[18796]: 2026-12-16T14:30:32.536142Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431437.539190 m4 nca[18796]: 2026-12-16T14:30:37.538842Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431442.564047 m4 nca[18796]: 2026-12-16T14:30:42.563824Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431447.571203 m4 nca[18796]: 2026-12-16T14:30:47.571143Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431452.590281 m4 nca[18796]: 2026-12-16T14:30:52.582001Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431457.586615 m4 nca[18796]: 2026-12-16T14:30:57.586445Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431462.595914 m4 nca[18796]: 2026-12-16T14:31:02.595852Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431467.600737 m4 nca[18796]: 2026-12-16T14:31:07.600663Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431469.743834 m4 nca[18796]: 2026-12-16T14:31:09.743763Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431469.782998 m4 nca[18796]: 2026-12-16T14:31:09.782662Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431472.606370 m4 nca[18796]: 2026-12-16T14:31:12.606244Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431477.609518 m4 nca[18796]: 2026-12-16T14:31:17.609377Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431482.613218 m4 nca[18796]: 2026-12-16T14:31:22.613144Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431487.619911 m4 nca[18796]: 2026-12-16T14:31:27.619835Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431492.635282 m4 nca[18796]: 2026-12-16T14:31:32.634941Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431497.650918 m4 nca[18796]: 2026-12-16T14:31:37.650860Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431502.675447 m4 nca[18796]: 2026-12-16T14:31:42.673984Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431507.684210 m4 nca[18796]: 2026-12-16T14:31:47.683773Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431512.696512 m4 nca[18796]: 2026-12-16T14:31:52.695714Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431517.700990 m4 nca[18796]: 2026-12-16T14:31:57.700934Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431522.703481 m4 nca[18796]: 2026-12-16T14:32:02.703419Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431525.105151 m4 nca[18796]: 2026-12-16T14:32:05.105068Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431525.153756 m4 nca[18796]: 2026-12-16T14:32:05.153644Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431527.707136 m4 nca[18796]: 2026-12-16T14:32:07.707085Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431532.714184 m4 nca[18796]: 2026-12-16T14:32:12.713799Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431537.717765 m4 nca[18796]: 2026-12-16T14:32:17.717568Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431542.722810 m4 nca[18796]: 2026-12-16T14:32:22.722754Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431547.727555 m4 nca[18796]: 2026-12-16T14:32:27.727414Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431552.733313 m4 nca[18796]: 2026-12-16T14:32:32.733216Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431557.737582 m4 nca[18796]: 2026-12-16T14:32:37.737448Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431562.741763 m4 nca[18796]: 2026-12-16T14:32:42.741644Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431567.745342 m4 nca[18796]: 2026-12-16T14:32:47.745265Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431572.748243 m4 nca[18796]: 2026-12-16T14:32:52.748202Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431577.751606 m4 nca[18796]: 2026-12-16T14:32:57.751520Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431582.754506 m4 nca[18796]: 2026-12-16T14:33:02.754409Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431584.567431 m4 nca[18796]: 2026-12-16T14:33:04.567302Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431584.594021 m4 nca[18796]: 2026-12-16T14:33:04.593836Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431587.757280 m4 nca[18796]: 2026-12-16T14:33:07.757213Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431592.760679 m4 nca[18796]: 2026-12-16T14:33:12.760620Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431597.763730 m4 nca[18796]: 2026-12-16T14:33:17.763735Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431602.767246 m4 nca[18796]: 2026-12-16T14:33:22.767149Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431607.770573 m4 nca[18796]: 2026-12-16T14:33:27.770443Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431612.774535 m4 nca[18796]: 2026-12-16T14:33:32.774451Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431617.778674 m4 nca[18796]: 2026-12-16T14:33:37.778604Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431622.783408 m4 nca[18796]: 2026-12-16T14:33:42.783291Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431627.786506 m4 nca[18796]: 2026-12-16T14:33:47.786432Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431632.793261 m4 nca[18796]: 2026-12-16T14:33:52.793136Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431637.797856 m4 nca[18796]: 2026-12-16T14:33:57.797642Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431640.624630 m4 nca[18796]: 2026-12-16T14:34:00.619938Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431640.670444 m4 nca[18796]: 2026-12-16T14:34:00.670346Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431642.804638 m4 nca[18796]: 2026-12-16T14:34:02.804511Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431647.808841 m4 nca[18796]: 2026-12-16T14:34:07.808776Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431652.812672 m4 nca[18796]: 2026-12-16T14:34:12.812601Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431657.816662 m4 nca[18796]: 2026-12-16T14:34:17.816590Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431662.819065 m4 nca[18796]: 2026-12-16T14:34:22.819008Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431667.839597 m4 nca[18796]: 2026-12-16T14:34:27.839550Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431672.844447 m4 nca[18796]: 2026-12-16T14:34:32.844368Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431677.848696 m4 nca[18796]: 2026-12-16T14:34:37.848604Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431683.007607 m4 nca[18796]: 2026-12-16T14:34:42.951814Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431687.956209 m4 nca[18796]: 2026-12-16T14:34:47.956097Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431692.964480 m4 nca[18796]: 2026-12-16T14:34:52.964390Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431697.888616 m4 nca[18796]: 2026-12-16T14:34:57.888524Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431697.921212 m4 nca[18796]: 2026-12-16T14:34:57.920821Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797431697.968768 m4 nca[18796]: 2026-12-16T14:34:57.968708Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431702.973254 m4 nca[18796]: 2026-12-16T14:35:02.972998Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431707.573717 m4 nca[18796]: 2026-12-16T14:35:07.573638Z  WARN nabedra_container_apps::machine::usage: could not write usage.db error=unavailable: sqlite: database or disk is full
+1797431707.575952 m4 nca[18796]: 2026-12-16T14:35:07.575893Z  WARN nabedra_container_apps::machine::usage: could not clean usage.db error=unavailable: sqlite: database or disk is full
+1797431707.976975 m4 nca[18796]: 2026-12-16T14:35:07.976902Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431712.980958 m4 nca[18796]: 2026-12-16T14:35:12.980864Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431717.983115 m4 nca[18796]: 2026-12-16T14:35:17.983059Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431722.988548 m4 nca[18796]: 2026-12-16T14:35:22.986718Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431728.074784 m4 nca[18796]: 2026-12-16T14:35:27.991353Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+1797431732.995554 m4 nca[18796]: 2026-12-16T14:35:32.995473Z  WARN nabedra_container_apps::machine::volume_observer: could not record mounted volume error=unavailable: sqlite: database or disk is full
+# first 3 and last 3 'persisting the view failed' lines
+1797431156.586528 m4 nca[518]: 2026-12-16T14:25:56.586370Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full
+1797431157.589683 m4 nca[518]: 2026-12-16T14:25:57.589604Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full
+1797431158.592109 m4 nca[518]: 2026-12-16T14:25:58.592027Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full
+1797431736.931176 m4 nca[18796]: 2026-12-16T14:35:36.931094Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full
+1797431736.938498 m4 nca[18796]: 2026-12-16T14:35:36.938305Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full
+1797431736.946807 m4 nca[18796]: 2026-12-16T14:35:36.946734Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full
