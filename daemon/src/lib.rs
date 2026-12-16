@@ -217,6 +217,12 @@ pub trait Proxy: Send + Sync + 'static {
         routes: &[ResolvedRoute],
         certificates: &[proxy::LoadedCertificate],
     ) -> Result<()>;
+    /// (1.2.2) From now on gives each loaded route only its pods outside `unreachable` (the
+    /// blocks of machines this machine cannot reach), or all of them when none would be left.
+    /// Changes neither the routes `load` was given nor the proxy's config.
+    async fn leave_out(&self, _unreachable: &std::collections::BTreeSet<Ipv4Net>) -> Result<()> {
+        Ok(())
+    }
 }
 
 // ───────────────────────────── configuration ─────────────────────────────
