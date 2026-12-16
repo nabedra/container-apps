@@ -51,7 +51,7 @@ from nabedra_container_apps import App, Cluster  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("out")
-ap.add_argument("--mode", default="product", choices=["product", "control"])
+ap.add_argument("--mode", default="product", choices=["product", "control", "phase3"])
 ap.add_argument("--baseline", type=int, default=30)
 ap.add_argument("--phase1", type=int, default=600)
 ap.add_argument("--phase2", type=int, default=600)
@@ -60,6 +60,10 @@ ap.add_argument("--post-expiry", type=int, default=180)
 ap.add_argument("--control-phase", type=int, default=150)
 ap.add_argument("--control-restart-at", type=int, default=60)
 ARGS = ap.parse_args()
+# Harness changes of the rerun of phase 3 (--mode phase3): the receipt is read right before the cut (within 1 s), the target
+# map follows the new pods from the heal on (the first run froze it until the pods had settled, 49 s), and the permitted sets
+# are sampled every second for 70 s after the heal.
+SNAP_FIRST = ARGS.mode == "phase3"
 OUT = os.path.abspath(ARGS.out)
 os.makedirs(OUT, exist_ok=True)
 
@@ -469,8 +473,6 @@ def phase(name, kind, duration=None, restart_m=None, restart_at=None, until_expi
     Returns a dict of what was measured. The window of the phase is [<name>_start, <name>_end] in windows.json."""
     FROZEN.set()
     res = {"name": name, "kind": kind}
-    auth_before = wait_fresh_auth(f"before {name}")
-    res["auth_before"] = auth_before
     uptime(f"{name}-start")
     res["fingerprint_before"] = {m: save_policy(m, f"{name}-before") for m in WORKERS}
     res["containers_before"] = {m: containers(m) for m in WORKERS}
@@ -480,6 +482,10 @@ def phase(name, kind, duration=None, restart_m=None, restart_at=None, until_expi
         res["pods_before"] = apps_state(cluster_at("m1"))
     except Exception as e:  # noqa: BLE001
         res["pods_before"] = {"error": str(e)[:100]}
+    # (the rerun of phase 3 reads the receipts after the snapshots, so that the cut follows within a second or two of
+    # the receipt that proves the refresh; the first run read them before the snapshots)
+    auth_before = wait_fresh_auth(f"before {name}", within=1.0) if SNAP_FIRST else wait_fresh_auth(f"before {name}")
+    res["auth_before"] = auth_before
     SMP.probe.set()
     t_start = win(f"{name}_start", ev(f"{name}-fault-start", kind=kind))
     if kind == "isolate":
@@ -554,6 +560,9 @@ def phase(name, kind, duration=None, restart_m=None, restart_at=None, until_expi
         for m in WORKERS:
             uncut(m)
         ev(f"{name}-healed", drops={m: drop_count(m) for m in WORKERS})
+        if SNAP_FIRST:
+            FROZEN.clear()          # the target map follows the new pods as soon as they are ready
+            SMP.fast.set()
     else:
         for v in ("m2", "m4"):
             sh(v, "systemctl start nca", timeout=120)
@@ -583,6 +592,9 @@ def phase(name, kind, duration=None, restart_m=None, restart_at=None, until_expi
         time.sleep(0.25)
     recov["permitted_last_seen"] = sets_seen
     res["recovery"] = recov
+    if SNAP_FIRST:
+        time.sleep(max(0.0, t_heal + 70 - time.time()))
+        SMP.fast.clear()
     ev(f"{name}-recovery", **{k: v for k, v in recov.items() if k != "permitted_last_seen"})
     save()
     return res
@@ -679,6 +691,14 @@ def main():
         RAW["control"] = r
         save()
         time.sleep(20)
+        return
+    if ARGS.mode == "phase3":
+        # the rerun of phase 3 alone (see the evidence): the same phase, with the harness changes listed in SNAP_FIRST
+        r3 = phase("phase3", "isolate", until_expiry=True)
+        RAW["phase3"] = r3
+        time.sleep(1)
+        after_heal("phase 3", "state_after_phase3")
+        win("run_end", ev("run-end"))
         return
     positive_control()
     uptime("baseline2")

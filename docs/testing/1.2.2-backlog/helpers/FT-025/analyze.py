@@ -76,6 +76,7 @@ import sys
 
 OUT = os.path.abspath(sys.argv[1])
 CONTROL = "--control" in sys.argv
+PHASE3_ONLY = "--phase3-only" in sys.argv       # the rerun of phase 3 alone (run.py --mode phase3)
 ALLOW = ["AX1", "AS1", "AX2", "AS2"]
 DENY = ["DX1", "DS1", "DX2", "DS2"]
 CROSS_ALLOW = ["AX1", "AX2"]
@@ -117,6 +118,7 @@ def jlines(name):
 WIN = jload("windows.json") or {}
 RAW = jload("raw.json") or {}
 TL = jlines("timeline.jsonl")
+EVENTS = (jload("events.json") or {}).get("items", [])
 SAMPLES = jlines("samples.jsonl")
 
 
@@ -325,6 +327,9 @@ def main_product():
     ba, bb = WIN["baseline_start"], WIN["baseline_end"]
     a_fail, d_succ, wrong, a_n, d_n, bad, ns = window_report("baseline", ba, bb, "")
     check("baseline", not a_fail and not d_succ and a_n > 0, f"allowed {a_n - len(a_fail)}/{a_n} ok, denied {d_n - len(d_succ)}/{d_n} failed")
+    if PHASE3_ONLY:
+        phase3(RAW["phase3"])
+        return
     # positive control
     out("")
     out("=== positive control ===")
@@ -448,7 +453,17 @@ def phase3(res):
         out(f"    {m}: first receipt accepted after the heal: logged {v['logged_at'] - th:+.2f} s after it; new deadline {fmt(v['deadline_wall'])}")
     for m, v in rec.get("permitted_back", {}).items():
         out(f"    {m}: worker prefix back in the permitted set, seen {v['first_seen'] - th:+.2f} s after the heal")
-    heal_probes = [r for (c, lab, k), rs in s.items() for r in rs] + [r for r in PROBES if r["ts"] >= th and r["p"] in ALLOW]
+    for smp in sorted((x for x in SAMPLES if x["k"] == "permitted" and th <= x["t"] <= th + 70), key=lambda x: x["t"]):
+        pass
+    for m in ("m3", "m5"):
+        back = [x["t"] for x in SAMPLES if x["k"] == "permitted" and x["m"] == m and x["t"] >= th
+                and re.search(r"100\.64\.\d+\.\d+/\d+ timeout", x["set"])]
+        empty = [x["t"] for x in SAMPLES if x["k"] == "permitted" and x["m"] == m and x["t"] >= th
+                 and not re.search(r"100\.64\.\d+\.\d+/\d+ timeout", x["set"])]
+        out(f"    {m}: permitted sets sampled after the heal: last sample without a worker prefix {max(empty) - th:+.1f} s, "
+            f"first sample with one {min(back) - th:+.1f} s" if back and empty else f"    {m}: samples without/with prefix: {len(empty)}/{len(back)}")
+    pod_ready = sorted(e["timestamp"] / 1000 - th for e in EVENTS if e["type"] == "pod.ready" and th < e["timestamp"] / 1000 < th + 120)
+    out(f"    pod.ready events after the heal (new pods): {', '.join(f'{x:+.1f}' for x in pod_ready)} s")
     first = {}
     old_files = {r["_f"] for r in PROBES if r["ts"] < a}
     for r in sorted((r for r in PROBES if r["p"] in CROSS_ALLOW and r["ts"] >= th and r["ok"]), key=lambda r: r["ts"]):

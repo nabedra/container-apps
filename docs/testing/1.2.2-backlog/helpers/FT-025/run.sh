@@ -40,5 +40,5 @@ kill "$TP" "$MP" 2>/dev/null
 uptime >>"$OUT/uptime.txt"
 docker image rm "$base:1" >/dev/null 2>&1 || true
 MODEARG=""
-case " $* " in *" --mode control "*) MODEARG="--control" ;; esac
+case " $* " in *" --mode control "*) MODEARG="--control" ;; *" --mode phase3 "*) MODEARG="--phase3-only" ;; esac
 python3 "$HERE/analyze.py" "$OUT" $MODEARG 2>&1 | tee "$OUT/analysis.txt" | tail -n 120
