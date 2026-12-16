@@ -110,6 +110,7 @@ LOG = open(os.path.join(OUT, "run.log"), "w")
 TRACE_TABLE = "sec013t"
 TRACE_TABLE_NETDEV = "sec013tn"
 TRACE_NETDEV = {}
+TRACE_TAG = ["A"]   # the phase that writes the trace files (trace-<phase>-<machine>.txt)
 ROGUE_IF = "sec013wg"
 ROGUE_PORT = 51901
 SPORT0 = 41000
@@ -333,7 +334,7 @@ def trace_start(machines, rules, netdev=None):
                          f"\t\tudp sport {SPORT0}-{SPORT0 + 999} meta nftrace set 1\n\t\ttcp sport {SPORT0}-{SPORT0 + 999} meta nftrace set 1\n\t}}\n")
             text += "}\n"
         TRACE_NETDEV[m] = bool(devs)
-        path = os.path.join(OUT, f"trace-{m}.txt")
+        path = os.path.join(OUT, f"trace-{TRACE_TAG[0]}-{m}.txt")
         f = open(path, "w")
         proc = subprocess.Popen(["docker", "exec", live.container(m), "sh", "-c", f"echo $$ >/tmp/sec013-mon.pid; exec nft monitor trace"],
                                 stdout=f, stderr=subprocess.DEVNULL)
@@ -392,6 +393,27 @@ def parse_trace(path, machine):
         elif rest.startswith("policy"):
             e["policy"].append((table, chain, rest.strip()))
     return ids
+
+
+def parse_events(path):
+    """Every rule event of the trace, attributed to the packet last announced under the same trace id. A trace id is reused by later
+    packets (the kernel derives it from the buffer), so grouping by id undercounts: a count of packets is a count of events.
+    [{"table", "chain", "rest", "pkt": {...}}] for each `rule` or `policy` event of a table other than the harness's own."""
+    last, out = {}, []
+    for line in open(path, errors="replace"):
+        m = TR.match(line.rstrip("\n"))
+        if not m:
+            continue
+        tid, fam, table, chain, rest = m.groups()
+        if table in (TRACE_TABLE, TRACE_TABLE_NETDEV):
+            continue
+        if rest.startswith("packet:"):
+            sa = re.search(r"ip saddr (\S+) ip daddr (\S+)", rest)
+            sp = re.search(r"(tcp|udp) sport (\d+)", rest)
+            last[tid] = {"src": sa.group(1) if sa else None, "dst": sa.group(2) if sa else None, "proto": sp.group(1) if sp else None, "sport": int(sp.group(2)) if sp else None}
+        elif rest.startswith("rule ") or rest.startswith("policy"):
+            out.append({"table": table, "chain": chain, "rest": rest, "pkt": last.get(tid)})
+    return out
 
 
 def netstat(machine):
@@ -694,6 +716,7 @@ def authorize_rogue(topo):
 
 
 def phase_A(cluster, topo):
+    TRACE_TAG[0] = "A"
     say("PHASE A: classes; load", load(), "|", uptime_line())
     RAW["uptime_A_start"] = uptime_line()
     srv = topo["srv"]
@@ -759,7 +782,8 @@ def phase_A(cluster, topo):
     data = Data(caps)
     tr = {m: parse_trace(p, m) for m, p in traces.items()}
     analyse_real(topo, real, cnt, data, tr)
-    analyse_classes(topo, cnt, data, tr, stats)
+    ev = {m: parse_events(p) for m, p in traces.items()}
+    analyse_classes(topo, cnt, data, tr, stats, ev)
     return data
 
 
@@ -814,7 +838,7 @@ def analyse_real(topo, real, cnt, data, tr):
                 check(f"r-{name}: nothing from {ip} to srv leaves {m} through nca-wg ({wg_cap})", wg_cap == 0, wg_cap)
 
 
-def analyse_classes(topo, cnt, data, tr, stats):
+def analyse_classes(topo, cnt, data, tr, stats, ev):
     sip = topo["srv"]["ip"]
     rows = []
     for k, (cid, desc, sspec, srcspec, base) in enumerate(CLASSES):
@@ -856,9 +880,10 @@ def analyse_classes(topo, cnt, data, tr, stats):
             sm, sdev, sipaddr = topo[sname]["machine"], RAW["veth"][sname], topo[sname]["ip"]
             rx = rf'^{sm}:nca_ports {re.escape(sdev)}: drop comment "nca \w+ {re.escape(sipaddr)} '
             ents = traces_of(tr, sm, sport=r["sport_udp"], dst=sip) + traces_of(tr, sm, sport=r["sport_syn"], dst=sip)
-            hits = [e for e in ents if any(re.search(rx, f"{sm}:{tb} {ch}: {ru}") for (tb, ch, ru) in e["drops"])]
-            all_ents = [e for m in MACH for e in traces_of(tr, m, sport=r["sport_udp"], dst=sip) + traces_of(tr, m, sport=r["sport_syn"], dst=sip)]
-            in_nca = [e for e in all_ents if any(tb == "nca" for (tb, ch) in e["chains"])]
+            ports_ = (r["sport_udp"], r["sport_syn"])
+            hits = [e for e in ev[sm] if e["pkt"] and e["pkt"]["sport"] in ports_ and e["rest"].endswith("(verdict drop)")
+                    and re.search(rx, f"{sm}:{e['table']} {e['chain']}: {e['rest'][5:].strip()}")]
+            in_nca = [(m, e["chain"]) for m in MACH for e in ev[m] if e["table"] == "nca" and e["pkt"] and e["pkt"]["sport"] in ports_]
             check(f"{cid}: dropped by the last rule of {sname}'s own chain {sdev} in table netdev nca_ports on {sm} (address {sipaddr} in the marker): "
                   f"{len(hits)} of {2 * N} packets traced there, {len(in_nca)} traced in any chain of table nca on any machine (expected 0)",
                   len(hits) == 2 * N and not in_nca, drops_text(ents, sm)[:2])
@@ -933,6 +958,7 @@ def machines_active(machine, n=3):
 
 
 def phase_K(cluster, topo):
+    TRACE_TAG[0] = "K"
     say("PHASE K: leave and join, old key; load", load(), "|", uptime_line())
     RAW["uptime_K_start"] = uptime_line()
     old_pub = live.mx("m2", "wg", "show", "nca-wg", "public-key").strip()
@@ -1037,6 +1063,7 @@ def phase_K(cluster, topo):
 # ---------------------------------------------------------------- phase R: an address given to another app
 
 def phase_R(cluster, topo):
+    TRACE_TAG[0] = "R"
     say("PHASE R: reused address; load", load(), "|", uptime_line())
     RAW["uptime_R_start"] = uptime_line()
     sip, srv = topo["srv"]["ip"], topo["srv"]
