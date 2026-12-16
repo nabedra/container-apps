@@ -1,0 +1,253 @@
+case	call	kind	script	attempts_seen	requests_logged	connects	refused_connect_codes	expected	raised	status	carried	elapsed_s	ok
+seq/jobs.run/C	jobs.run	non_repeatable	CCCCC	CCCCC	5	5		UnknownOutcomeError	UnknownOutcomeError	None	no 504 answered; status None	8.4	1
+seq/jobs.run/C,C	jobs.run	non_repeatable	CCCCC	CCCCC	5	5		UnknownOutcomeError	UnknownOutcomeError	None	no 504 answered; status None	7.9	1
+seq/jobs.run/C,C,C	jobs.run	non_repeatable	CCCCC	CCCCC	5	5		UnknownOutcomeError	UnknownOutcomeError	None	no 504 answered; status None	8.7	1
+seq/jobs.run/C,C,K	jobs.run	non_repeatable	CCKKK	CCKKK	5	5		UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.2	1
+seq/jobs.run/C,C,R	jobs.run	non_repeatable	CCRRR	CCRRR	2	5	115	UnknownOutcomeError	UnknownOutcomeError	None	no 504 answered; status None	7.7	1
+seq/jobs.run/C,C,U	jobs.run	non_repeatable	CCUUU	CCUUU	5	5		UnknownOutcomeError	UnavailableError	503	status 503, daemon message yes	7.9	0
+seq/jobs.run/C,K	jobs.run	non_repeatable	CKKKK	CKKKK	5	5		UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.0	1
+seq/jobs.run/C,K,C	jobs.run	non_repeatable	CKCCC	CKCCC	5	5		UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.1	1
+seq/jobs.run/C,K,K	jobs.run	non_repeatable	CKKKK	CKKKK	5	5		UnknownOutcomeError	UnknownOutcomeError	504	504+message	7.8	1
+seq/jobs.run/C,K,R	jobs.run	non_repeatable	CKRRR	CKRRR	2	5	115	UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.7	1
+seq/jobs.run/C,K,U	jobs.run	non_repeatable	CKUUU	CKUUU	5	5		UnknownOutcomeError	UnavailableError	503	status 503, daemon message yes	8.4	0
+seq/jobs.run/C,R	jobs.run	non_repeatable	CRRRR	CRRRR	1	5	115	UnknownOutcomeError	UnknownOutcomeError	None	no 504 answered; status None	8.1	1
+seq/jobs.run/C,R,C	jobs.run	non_repeatable	CRCCC	CRCCC	4	5	115	UnknownOutcomeError	UnknownOutcomeError	None	no 504 answered; status None	8.5	1
+seq/jobs.run/C,R,K	jobs.run	non_repeatable	CRKKK	CRKKK	4	5	115	UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.2	1
+seq/jobs.run/C,R,R	jobs.run	non_repeatable	CRRRR	CRRRR	1	5	115	UnknownOutcomeError	UnknownOutcomeError	None	no 504 answered; status None	8.6	1
+seq/jobs.run/C,R,U	jobs.run	non_repeatable	CRUUU	CRUUU	4	5	115	UnknownOutcomeError	UnavailableError	503	status 503, daemon message yes	8.1	0
+seq/jobs.run/C,U	jobs.run	non_repeatable	CUUUU	CUUUU	5	5		UnknownOutcomeError	UnavailableError	503	status 503, daemon message yes	8.3	0
+seq/jobs.run/C,U,C	jobs.run	non_repeatable	CUCCC	CUCCC	5	5		UnknownOutcomeError	UnknownOutcomeError	None	no 504 answered; status None	8.7	1
+seq/jobs.run/C,U,K	jobs.run	non_repeatable	CUKKK	CUKKK	5	5		UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.4	1
+seq/jobs.run/C,U,R	jobs.run	non_repeatable	CURRR	CURRR	2	5	115	UnknownOutcomeError	UnknownOutcomeError	None	no 504 answered; status None	8.0	1
+seq/jobs.run/C,U,U	jobs.run	non_repeatable	CUUUU	CUUUU	5	5		UnknownOutcomeError	UnavailableError	503	status 503, daemon message yes	8.0	0
+seq/jobs.run/K	jobs.run	non_repeatable	KKKKK	KKKKK	5	5		UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.1	1
+seq/jobs.run/K,C	jobs.run	non_repeatable	KCCCC	KCCCC	5	5		UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.2	1
+seq/jobs.run/K,C,C	jobs.run	non_repeatable	KCCCC	KCCCC	5	5		UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.3	1
+seq/jobs.run/K,C,K	jobs.run	non_repeatable	KCKKK	KCKKK	5	5		UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.3	1
+seq/jobs.run/K,C,R	jobs.run	non_repeatable	KCRRR	KCRRR	2	5	115	UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.2	1
+seq/jobs.run/K,C,U	jobs.run	non_repeatable	KCUUU	KCUUU	5	5		UnknownOutcomeError	UnavailableError	503	status 503, daemon message yes	8.6	0
+seq/jobs.run/K,K	jobs.run	non_repeatable	KKKKK	KKKKK	5	5		UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.2	1
+seq/jobs.run/K,K,C	jobs.run	non_repeatable	KKCCC	KKCCC	5	5		UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.4	1
+seq/jobs.run/K,K,K	jobs.run	non_repeatable	KKKKK	KKKKK	5	5		UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.5	1
+seq/jobs.run/K,K,R	jobs.run	non_repeatable	KKRRR	KKRRR	2	5	115	UnknownOutcomeError	UnknownOutcomeError	504	504+message	7.8	1
+seq/jobs.run/K,K,U	jobs.run	non_repeatable	KKUUU	KKUUU	5	5		UnknownOutcomeError	UnavailableError	503	status 503, daemon message yes	8.6	0
+seq/jobs.run/K,R	jobs.run	non_repeatable	KRRRR	KRRRR	1	5	115	UnknownOutcomeError	UnknownOutcomeError	504	504+message	7.8	1
+seq/jobs.run/K,R,C	jobs.run	non_repeatable	KRCCC	KRCCC	4	5	115	UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.2	1
+seq/jobs.run/K,R,K	jobs.run	non_repeatable	KRKKK	KRKKK	4	5	115	UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.2	1
+seq/jobs.run/K,R,R	jobs.run	non_repeatable	KRRRR	KRRRR	1	5	115	UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.5	1
+seq/jobs.run/K,R,U	jobs.run	non_repeatable	KRUUU	KRUUU	4	5	115	UnknownOutcomeError	UnavailableError	503	status 503, daemon message yes	8.1	0
+seq/jobs.run/K,U	jobs.run	non_repeatable	KUUUU	KUUUU	5	5		UnknownOutcomeError	UnavailableError	503	status 503, daemon message yes	7.9	0
+seq/jobs.run/K,U,C	jobs.run	non_repeatable	KUCCC	KUCCC	5	5		UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.5	1
+seq/jobs.run/K,U,K	jobs.run	non_repeatable	KUKKK	KUKKK	5	5		UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.5	1
+seq/jobs.run/K,U,R	jobs.run	non_repeatable	KURRR	KURRR	2	5	115	UnknownOutcomeError	UnknownOutcomeError	504	504+message	7.9	1
+seq/jobs.run/K,U,U	jobs.run	non_repeatable	KUUUU	KUUUU	5	5		UnknownOutcomeError	UnavailableError	503	status 503, daemon message yes	8.9	0
+seq/jobs.run/R	jobs.run	non_repeatable	RRRRR	RRRRR	0	5	115	TransportError	TransportError	None		7.9	1
+seq/jobs.run/R,C	jobs.run	non_repeatable	RCCCC	RCCCC	4	5	115	UnknownOutcomeError	UnknownOutcomeError	None	no 504 answered; status None	8.5	1
+seq/jobs.run/R,C,C	jobs.run	non_repeatable	RCCCC	RCCCC	4	5	115	UnknownOutcomeError	UnknownOutcomeError	None	no 504 answered; status None	8.2	1
+seq/jobs.run/R,C,K	jobs.run	non_repeatable	RCKKK	RCKKK	4	5	115	UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.1	1
+seq/jobs.run/R,C,R	jobs.run	non_repeatable	RCRRR	RCRRR	1	5	115	UnknownOutcomeError	UnknownOutcomeError	None	no 504 answered; status None	7.7	1
+seq/jobs.run/R,C,U	jobs.run	non_repeatable	RCUUU	RCUUU	4	5	115	UnknownOutcomeError	UnavailableError	503	status 503, daemon message yes	8.5	0
+seq/jobs.run/R,K	jobs.run	non_repeatable	RKKKK	RKKKK	4	5	115	UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.6	1
+seq/jobs.run/R,K,C	jobs.run	non_repeatable	RKCCC	RKCCC	4	5	115	UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.1	1
+seq/jobs.run/R,K,K	jobs.run	non_repeatable	RKKKK	RKKKK	4	5	115	UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.7	1
+seq/jobs.run/R,K,R	jobs.run	non_repeatable	RKRRR	RKRRR	1	5	115	UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.1	1
+seq/jobs.run/R,K,U	jobs.run	non_repeatable	RKUUU	RKUUU	4	5	115	UnknownOutcomeError	UnavailableError	503	status 503, daemon message yes	8.3	0
+seq/jobs.run/R,R	jobs.run	non_repeatable	RRRRR	RRRRR	0	5	115	TransportError	TransportError	None		7.9	1
+seq/jobs.run/R,R,C	jobs.run	non_repeatable	RRCCC	RRCCC	3	5	115	UnknownOutcomeError	UnknownOutcomeError	None	no 504 answered; status None	7.8	1
+seq/jobs.run/R,R,K	jobs.run	non_repeatable	RRKKK	RRKKK	3	5	115	UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.0	1
+seq/jobs.run/R,R,R	jobs.run	non_repeatable	RRRRR	RRRRR	0	5	115	TransportError	TransportError	None		8.3	1
+seq/jobs.run/R,R,U	jobs.run	non_repeatable	RRUUU	RRUUU	3	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	8.6	0
+seq/jobs.run/R,U	jobs.run	non_repeatable	RUUUU	RUUUU	4	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	8.2	0
+seq/jobs.run/R,U,C	jobs.run	non_repeatable	RUCCC	RUCCC	4	5	115	UnknownOutcomeError	UnknownOutcomeError	None	no 504 answered; status None	8.4	1
+seq/jobs.run/R,U,K	jobs.run	non_repeatable	RUKKK	RUKKK	4	5	115	UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.6	1
+seq/jobs.run/R,U,R	jobs.run	non_repeatable	RURRR	RURRR	1	5	115	TransportError	TransportError	None		8.2	1
+seq/jobs.run/R,U,U	jobs.run	non_repeatable	RUUUU	RUUUU	4	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	8.0	0
+seq/jobs.run/U	jobs.run	non_repeatable	UUUUU	UUUUU	5	5		UnavailableError	UnavailableError	503	status 503, daemon message yes	8.6	1
+seq/jobs.run/U,C	jobs.run	non_repeatable	UCCCC	UCCCC	5	5		UnknownOutcomeError	UnknownOutcomeError	None	no 504 answered; status None	8.4	1
+seq/jobs.run/U,C,C	jobs.run	non_repeatable	UCCCC	UCCCC	5	5		UnknownOutcomeError	UnknownOutcomeError	None	no 504 answered; status None	7.8	1
+seq/jobs.run/U,C,K	jobs.run	non_repeatable	UCKKK	UCKKK	5	5		UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.0	1
+seq/jobs.run/U,C,R	jobs.run	non_repeatable	UCRRR	UCRRR	2	5	115	UnknownOutcomeError	UnknownOutcomeError	None	no 504 answered; status None	8.3	1
+seq/jobs.run/U,C,U	jobs.run	non_repeatable	UCUUU	UCUUU	5	5		UnknownOutcomeError	UnavailableError	503	status 503, daemon message yes	8.1	0
+seq/jobs.run/U,K	jobs.run	non_repeatable	UKKKK	UKKKK	5	5		UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.5	1
+seq/jobs.run/U,K,C	jobs.run	non_repeatable	UKCCC	UKCCC	5	5		UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.0	1
+seq/jobs.run/U,K,K	jobs.run	non_repeatable	UKKKK	UKKKK	5	5		UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.0	1
+seq/jobs.run/U,K,R	jobs.run	non_repeatable	UKRRR	UKRRR	2	5	115	UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.2	1
+seq/jobs.run/U,K,U	jobs.run	non_repeatable	UKUUU	UKUUU	5	5		UnknownOutcomeError	UnavailableError	503	status 503, daemon message yes	8.5	0
+seq/jobs.run/U,R	jobs.run	non_repeatable	URRRR	URRRR	1	5	115	TransportError	TransportError	None		8.3	1
+seq/jobs.run/U,R,C	jobs.run	non_repeatable	URCCC	URCCC	4	5	115	UnknownOutcomeError	UnknownOutcomeError	None	no 504 answered; status None	8.4	1
+seq/jobs.run/U,R,K	jobs.run	non_repeatable	URKKK	URKKK	4	5	115	UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.7	1
+seq/jobs.run/U,R,R	jobs.run	non_repeatable	URRRR	URRRR	1	5	115	TransportError	TransportError	None		7.9	1
+seq/jobs.run/U,R,U	jobs.run	non_repeatable	URUUU	URUUU	4	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	8.1	0
+seq/jobs.run/U,U	jobs.run	non_repeatable	UUUUU	UUUUU	5	5		UnavailableError	UnavailableError	503	status 503, daemon message yes	8.5	1
+seq/jobs.run/U,U,C	jobs.run	non_repeatable	UUCCC	UUCCC	5	5		UnknownOutcomeError	UnknownOutcomeError	None	no 504 answered; status None	8.0	1
+seq/jobs.run/U,U,K	jobs.run	non_repeatable	UUKKK	UUKKK	5	5		UnknownOutcomeError	UnknownOutcomeError	504	504+message	8.5	1
+seq/jobs.run/U,U,R	jobs.run	non_repeatable	UURRR	UURRR	2	5	115	TransportError	TransportError	None		8.6	1
+seq/jobs.run/U,U,U	jobs.run	non_repeatable	UUUUU	UUUUU	5	5		UnavailableError	UnavailableError	503	status 503, daemon message yes	8.7	1
+seq/secrets.set/C	secrets.set	repeatable	CCCCC	CCCCC	5	5		TransportError	TransportError	None		8.4	1
+seq/secrets.set/C,C	secrets.set	repeatable	CCCCC	CCCCC	5	5		TransportError	TransportError	None		8.0	1
+seq/secrets.set/C,C,C	secrets.set	repeatable	CCCCC	CCCCC	5	5		TransportError	TransportError	None		8.4	1
+seq/secrets.set/C,C,K	secrets.set	repeatable	CCKKK	CCKKK	5	5		TransportError	TransportError	None		8.3	1
+seq/secrets.set/C,C,R	secrets.set	repeatable	CCRRR	CCRRR	2	5	115	TransportError	TransportError	None		8.1	1
+seq/secrets.set/C,C,U	secrets.set	repeatable	CCUUU	CCUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	8.2	0
+seq/secrets.set/C,K	secrets.set	repeatable	CKKKK	CKKKK	5	5		TransportError	TransportError	None		7.9	1
+seq/secrets.set/C,K,C	secrets.set	repeatable	CKCCC	CKCCC	5	5		TransportError	TransportError	None		8.4	1
+seq/secrets.set/C,K,K	secrets.set	repeatable	CKKKK	CKKKK	5	5		TransportError	TransportError	None		8.1	1
+seq/secrets.set/C,K,R	secrets.set	repeatable	CKRRR	CKRRR	2	5	115	TransportError	TransportError	None		8.0	1
+seq/secrets.set/C,K,U	secrets.set	repeatable	CKUUU	CKUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	8.2	0
+seq/secrets.set/C,R	secrets.set	repeatable	CRRRR	CRRRR	1	5	115	TransportError	TransportError	None		8.7	1
+seq/secrets.set/C,R,C	secrets.set	repeatable	CRCCC	CRCCC	4	5	115	TransportError	TransportError	None		8.4	1
+seq/secrets.set/C,R,K	secrets.set	repeatable	CRKKK	CRKKK	4	5	115	TransportError	TransportError	None		8.2	1
+seq/secrets.set/C,R,R	secrets.set	repeatable	CRRRR	CRRRR	1	5	115	TransportError	TransportError	None		8.1	1
+seq/secrets.set/C,R,U	secrets.set	repeatable	CRUUU	CRUUU	4	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	8.4	0
+seq/secrets.set/C,U	secrets.set	repeatable	CUUUU	CUUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	8.0	0
+seq/secrets.set/C,U,C	secrets.set	repeatable	CUCCC	CUCCC	5	5		TransportError	TransportError	None		8.0	1
+seq/secrets.set/C,U,K	secrets.set	repeatable	CUKKK	CUKKK	5	5		TransportError	TransportError	None		8.1	1
+seq/secrets.set/C,U,R	secrets.set	repeatable	CURRR	CURRR	2	5	115	TransportError	TransportError	None		8.2	1
+seq/secrets.set/C,U,U	secrets.set	repeatable	CUUUU	CUUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	8.6	0
+seq/secrets.set/K	secrets.set	repeatable	KKKKK	KKKKK	5	5		TransportError	TransportError	None		8.2	1
+seq/secrets.set/K,C	secrets.set	repeatable	KCCCC	KCCCC	5	5		TransportError	TransportError	None		8.6	1
+seq/secrets.set/K,C,C	secrets.set	repeatable	KCCCC	KCCCC	5	5		TransportError	TransportError	None		7.9	1
+seq/secrets.set/K,C,K	secrets.set	repeatable	KCKKK	KCKKK	5	5		TransportError	TransportError	None		9.0	1
+seq/secrets.set/K,C,R	secrets.set	repeatable	KCRRR	KCRRR	2	5	115	TransportError	TransportError	None		8.5	1
+seq/secrets.set/K,C,U	secrets.set	repeatable	KCUUU	KCUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	8.1	0
+seq/secrets.set/K,K	secrets.set	repeatable	KKKKK	KKKKK	5	5		TransportError	TransportError	None		9.0	1
+seq/secrets.set/K,K,C	secrets.set	repeatable	KKCCC	KKCCC	5	5		TransportError	TransportError	None		8.1	1
+seq/secrets.set/K,K,K	secrets.set	repeatable	KKKKK	KKKKK	5	5		TransportError	TransportError	None		8.4	1
+seq/secrets.set/K,K,R	secrets.set	repeatable	KKRRR	KKRRR	2	5	115	TransportError	TransportError	None		8.6	1
+seq/secrets.set/K,K,U	secrets.set	repeatable	KKUUU	KKUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	8.6	0
+seq/secrets.set/K,R	secrets.set	repeatable	KRRRR	KRRRR	1	5	115	TransportError	TransportError	None		8.7	1
+seq/secrets.set/K,R,C	secrets.set	repeatable	KRCCC	KRCCC	4	5	115	TransportError	TransportError	None		8.4	1
+seq/secrets.set/K,R,K	secrets.set	repeatable	KRKKK	KRKKK	4	5	115	TransportError	TransportError	None		8.3	1
+seq/secrets.set/K,R,R	secrets.set	repeatable	KRRRR	KRRRR	1	5	115	TransportError	TransportError	None		8.1	1
+seq/secrets.set/K,R,U	secrets.set	repeatable	KRUUU	KRUUU	4	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	8.3	0
+seq/secrets.set/K,U	secrets.set	repeatable	KUUUU	KUUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	8.5	0
+seq/secrets.set/K,U,C	secrets.set	repeatable	KUCCC	KUCCC	5	5		TransportError	TransportError	None		8.3	1
+seq/secrets.set/K,U,K	secrets.set	repeatable	KUKKK	KUKKK	5	5		TransportError	TransportError	None		8.3	1
+seq/secrets.set/K,U,R	secrets.set	repeatable	KURRR	KURRR	2	5	115	TransportError	TransportError	None		8.3	1
+seq/secrets.set/K,U,U	secrets.set	repeatable	KUUUU	KUUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	8.3	0
+seq/secrets.set/R	secrets.set	repeatable	RRRRR	RRRRR	0	5	115	TransportError	TransportError	None		8.5	1
+seq/secrets.set/R,C	secrets.set	repeatable	RCCCC	RCCCC	4	5	115	TransportError	TransportError	None		8.5	1
+seq/secrets.set/R,C,C	secrets.set	repeatable	RCCCC	RCCCC	4	5	115	TransportError	TransportError	None		8.3	1
+seq/secrets.set/R,C,K	secrets.set	repeatable	RCKKK	RCKKK	4	5	115	TransportError	TransportError	None		7.9	1
+seq/secrets.set/R,C,R	secrets.set	repeatable	RCRRR	RCRRR	1	5	115	TransportError	TransportError	None		8.4	1
+seq/secrets.set/R,C,U	secrets.set	repeatable	RCUUU	RCUUU	4	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	8.4	0
+seq/secrets.set/R,K	secrets.set	repeatable	RKKKK	RKKKK	4	5	115	TransportError	TransportError	None		8.1	1
+seq/secrets.set/R,K,C	secrets.set	repeatable	RKCCC	RKCCC	4	5	115	TransportError	TransportError	None		8.1	1
+seq/secrets.set/R,K,K	secrets.set	repeatable	RKKKK	RKKKK	4	5	115	TransportError	TransportError	None		8.2	1
+seq/secrets.set/R,K,R	secrets.set	repeatable	RKRRR	RKRRR	1	5	115	TransportError	TransportError	None		8.1	1
+seq/secrets.set/R,K,U	secrets.set	repeatable	RKUUU	RKUUU	4	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	8.6	0
+seq/secrets.set/R,R	secrets.set	repeatable	RRRRR	RRRRR	0	5	115	TransportError	TransportError	None		8.2	1
+seq/secrets.set/R,R,C	secrets.set	repeatable	RRCCC	RRCCC	3	5	115	TransportError	TransportError	None		8.2	1
+seq/secrets.set/R,R,K	secrets.set	repeatable	RRKKK	RRKKK	3	5	115	TransportError	TransportError	None		8.5	1
+seq/secrets.set/R,R,R	secrets.set	repeatable	RRRRR	RRRRR	0	5	115	TransportError	TransportError	None		8.1	1
+seq/secrets.set/R,R,U	secrets.set	repeatable	RRUUU	RRUUU	3	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	8.4	0
+seq/secrets.set/R,U	secrets.set	repeatable	RUUUU	RUUUU	4	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	8.1	0
+seq/secrets.set/R,U,C	secrets.set	repeatable	RUCCC	RUCCC	4	5	115	TransportError	TransportError	None		7.9	1
+seq/secrets.set/R,U,K	secrets.set	repeatable	RUKKK	RUKKK	4	5	115	TransportError	TransportError	None		8.2	1
+seq/secrets.set/R,U,R	secrets.set	repeatable	RURRR	RURRR	1	5	115	TransportError	TransportError	None		8.0	1
+seq/secrets.set/R,U,U	secrets.set	repeatable	RUUUU	RUUUU	4	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	7.9	0
+seq/secrets.set/U	secrets.set	repeatable	UUUUU	UUUUU	5	5		UnavailableError	UnavailableError	503	status 503, daemon message yes	8.7	1
+seq/secrets.set/U,C	secrets.set	repeatable	UCCCC	UCCCC	5	5		TransportError	TransportError	None		8.4	1
+seq/secrets.set/U,C,C	secrets.set	repeatable	UCCCC	UCCCC	5	5		TransportError	TransportError	None		8.1	1
+seq/secrets.set/U,C,K	secrets.set	repeatable	UCKKK	UCKKK	5	5		TransportError	TransportError	None		8.2	1
+seq/secrets.set/U,C,R	secrets.set	repeatable	UCRRR	UCRRR	2	5	115	TransportError	TransportError	None		8.6	1
+seq/secrets.set/U,C,U	secrets.set	repeatable	UCUUU	UCUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	8.6	0
+seq/secrets.set/U,K	secrets.set	repeatable	UKKKK	UKKKK	5	5		TransportError	TransportError	None		8.2	1
+seq/secrets.set/U,K,C	secrets.set	repeatable	UKCCC	UKCCC	5	5		TransportError	TransportError	None		7.9	1
+seq/secrets.set/U,K,K	secrets.set	repeatable	UKKKK	UKKKK	5	5		TransportError	TransportError	None		8.7	1
+seq/secrets.set/U,K,R	secrets.set	repeatable	UKRRR	UKRRR	2	5	115	TransportError	TransportError	None		8.6	1
+seq/secrets.set/U,K,U	secrets.set	repeatable	UKUUU	UKUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	8.3	0
+seq/secrets.set/U,R	secrets.set	repeatable	URRRR	URRRR	1	5	115	TransportError	TransportError	None		8.2	1
+seq/secrets.set/U,R,C	secrets.set	repeatable	URCCC	URCCC	4	5	115	TransportError	TransportError	None		8.3	1
+seq/secrets.set/U,R,K	secrets.set	repeatable	URKKK	URKKK	4	5	115	TransportError	TransportError	None		7.7	1
+seq/secrets.set/U,R,R	secrets.set	repeatable	URRRR	URRRR	1	5	115	TransportError	TransportError	None		8.4	1
+seq/secrets.set/U,R,U	secrets.set	repeatable	URUUU	URUUU	4	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	8.6	0
+seq/secrets.set/U,U	secrets.set	repeatable	UUUUU	UUUUU	5	5		UnavailableError	UnavailableError	503	status 503, daemon message yes	8.3	1
+seq/secrets.set/U,U,C	secrets.set	repeatable	UUCCC	UUCCC	5	5		TransportError	TransportError	None		8.5	1
+seq/secrets.set/U,U,K	secrets.set	repeatable	UUKKK	UUKKK	5	5		TransportError	TransportError	None		8.2	1
+seq/secrets.set/U,U,R	secrets.set	repeatable	UURRR	UURRR	2	5	115	TransportError	TransportError	None		8.4	1
+seq/secrets.set/U,U,U	secrets.set	repeatable	UUUUU	UUUUU	5	5		UnavailableError	UnavailableError	503	status 503, daemon message yes	8.1	1
+seq/status/C	status	read	CCCCC	CCCCC	5	5		TransportError	TransportError	None		7.8	1
+seq/status/C,C	status	read	CCCCC	CCCCC	5	5		TransportError	TransportError	None		8.1	1
+seq/status/C,C,C	status	read	CCCCC	CCCCC	5	5		TransportError	TransportError	None		8.2	1
+seq/status/C,C,K	status	read	CCKKK	CCKKK	5	5		TransportError	TransportError	None		8.4	1
+seq/status/C,C,R	status	read	CCRRR	CCRRR	2	5	115	TransportError	TransportError	None		8.0	1
+seq/status/C,C,U	status	read	CCUUU	CCUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	8.4	0
+seq/status/C,K	status	read	CKKKK	CKKKK	5	5		TransportError	TransportError	None		8.8	1
+seq/status/C,K,C	status	read	CKCCC	CKCCC	5	5		TransportError	TransportError	None		8.5	1
+seq/status/C,K,K	status	read	CKKKK	CKKKK	5	5		TransportError	TransportError	None		8.4	1
+seq/status/C,K,R	status	read	CKRRR	CKRRR	2	5	115	TransportError	TransportError	None		8.5	1
+seq/status/C,K,U	status	read	CKUUU	CKUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	8.6	0
+seq/status/C,R	status	read	CRRRR	CRRRR	1	5	115	TransportError	TransportError	None		8.4	1
+seq/status/C,R,C	status	read	CRCCC	CRCCC	4	5	115	TransportError	TransportError	None		8.2	1
+seq/status/C,R,K	status	read	CRKKK	CRKKK	4	5	115	TransportError	TransportError	None		8.2	1
+seq/status/C,R,R	status	read	CRRRR	CRRRR	1	5	115	TransportError	TransportError	None		8.2	1
+seq/status/C,R,U	status	read	CRUUU	CRUUU	4	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	8.3	0
+seq/status/C,U	status	read	CUUUU	CUUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	8.9	0
+seq/status/C,U,C	status	read	CUCCC	CUCCC	5	5		TransportError	TransportError	None		8.2	1
+seq/status/C,U,K	status	read	CUKKK	CUKKK	5	5		TransportError	TransportError	None		8.7	1
+seq/status/C,U,R	status	read	CURRR	CURRR	2	5	115	TransportError	TransportError	None		8.3	1
+seq/status/C,U,U	status	read	CUUUU	CUUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	8.6	0
+seq/status/K	status	read	KKKKK	KKKKK	5	5		TransportError	TransportError	None		8.6	1
+seq/status/K,C	status	read	KCCCC	KCCCC	5	5		TransportError	TransportError	None		8.5	1
+seq/status/K,C,C	status	read	KCCCC	KCCCC	5	5		TransportError	TransportError	None		8.7	1
+seq/status/K,C,K	status	read	KCKKK	KCKKK	5	5		TransportError	TransportError	None		8.6	1
+seq/status/K,C,R	status	read	KCRRR	KCRRR	2	5	115	TransportError	TransportError	None		8.0	1
+seq/status/K,C,U	status	read	KCUUU	KCUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	9.0	0
+seq/status/K,K	status	read	KKKKK	KKKKK	5	5		TransportError	TransportError	None		8.8	1
+seq/status/K,K,C	status	read	KKCCC	KKCCC	5	5		TransportError	TransportError	None		8.4	1
+seq/status/K,K,K	status	read	KKKKK	KKKKK	5	5		TransportError	TransportError	None		8.4	1
+seq/status/K,K,R	status	read	KKRRR	KKRRR	2	5	115	TransportError	TransportError	None		7.7	1
+seq/status/K,K,U	status	read	KKUUU	KKUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	8.8	0
+seq/status/K,R	status	read	KRRRR	KRRRR	1	5	115	TransportError	TransportError	None		8.3	1
+seq/status/K,R,C	status	read	KRCCC	KRCCC	4	5	115	TransportError	TransportError	None		8.2	1
+seq/status/K,R,K	status	read	KRKKK	KRKKK	4	5	115	TransportError	TransportError	None		8.7	1
+seq/status/K,R,R	status	read	KRRRR	KRRRR	1	5	115	TransportError	TransportError	None		8.3	1
+seq/status/K,R,U	status	read	KRUUU	KRUUU	4	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	8.7	0
+seq/status/K,U	status	read	KUUUU	KUUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	9.0	0
+seq/status/K,U,C	status	read	KUCCC	KUCCC	5	5		TransportError	TransportError	None		8.4	1
+seq/status/K,U,K	status	read	KUKKK	KUKKK	5	5		TransportError	TransportError	None		8.5	1
+seq/status/K,U,R	status	read	KURRR	KURRR	2	5	115	TransportError	TransportError	None		8.4	1
+seq/status/K,U,U	status	read	KUUUU	KUUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	8.3	0
+seq/status/R	status	read	RRRRR	RRRRR	0	5	115	TransportError	TransportError	None		8.4	1
+seq/status/R,C	status	read	RCCCC	RCCCC	4	5	115	TransportError	TransportError	None		8.6	1
+seq/status/R,C,C	status	read	RCCCC	RCCCC	4	5	115	TransportError	TransportError	None		7.9	1
+seq/status/R,C,K	status	read	RCKKK	RCKKK	4	5	115	TransportError	TransportError	None		8.3	1
+seq/status/R,C,R	status	read	RCRRR	RCRRR	1	5	115	TransportError	TransportError	None		8.5	1
+seq/status/R,C,U	status	read	RCUUU	RCUUU	4	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	8.5	0
+seq/status/R,K	status	read	RKKKK	RKKKK	4	5	115	TransportError	TransportError	None		8.5	1
+seq/status/R,K,C	status	read	RKCCC	RKCCC	4	5	115	TransportError	TransportError	None		8.6	1
+seq/status/R,K,K	status	read	RKKKK	RKKKK	4	5	115	TransportError	TransportError	None		8.8	1
+seq/status/R,K,R	status	read	RKRRR	RKRRR	1	5	115	TransportError	TransportError	None		8.3	1
+seq/status/R,K,U	status	read	RKUUU	RKUUU	4	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	8.2	0
+seq/status/R,R	status	read	RRRRR	RRRRR	0	5	115	TransportError	TransportError	None		8.5	1
+seq/status/R,R,C	status	read	RRCCC	RRCCC	3	5	115	TransportError	TransportError	None		7.9	1
+seq/status/R,R,K	status	read	RRKKK	RRKKK	3	5	115	TransportError	TransportError	None		8.5	1
+seq/status/R,R,R	status	read	RRRRR	RRRRR	0	5	115	TransportError	TransportError	None		8.1	1
+seq/status/R,R,U	status	read	RRUUU	RRUUU	3	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	8.3	0
+seq/status/R,U	status	read	RUUUU	RUUUU	4	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	8.4	0
+seq/status/R,U,C	status	read	RUCCC	RUCCC	4	5	115	TransportError	TransportError	None		8.5	1
+seq/status/R,U,K	status	read	RUKKK	RUKKK	4	5	115	TransportError	TransportError	None		8.3	1
+seq/status/R,U,R	status	read	RURRR	RURRR	1	5	115	TransportError	TransportError	None		7.8	1
+seq/status/R,U,U	status	read	RUUUU	RUUUU	4	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	8.8	0
+seq/status/U	status	read	UUUUU	UUUUU	5	5		UnavailableError	UnavailableError	503	status 503, daemon message yes	8.6	1
+seq/status/U,C	status	read	UCCCC	UCCCC	5	5		TransportError	TransportError	None		8.0	1
+seq/status/U,C,C	status	read	UCCCC	UCCCC	5	5		TransportError	TransportError	None		8.0	1
+seq/status/U,C,K	status	read	UCKKK	UCKKK	5	5		TransportError	TransportError	None		8.4	1
+seq/status/U,C,R	status	read	UCRRR	UCRRR	2	5	115	TransportError	TransportError	None		8.4	1
+seq/status/U,C,U	status	read	UCUUU	UCUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	8.8	0
+seq/status/U,K	status	read	UKKKK	UKKKK	5	5		TransportError	TransportError	None		8.6	1
+seq/status/U,K,C	status	read	UKCCC	UKCCC	5	5		TransportError	TransportError	None		8.9	1
+seq/status/U,K,K	status	read	UKKKK	UKKKK	5	5		TransportError	TransportError	None		8.5	1
+seq/status/U,K,R	status	read	UKRRR	UKRRR	2	5	115	TransportError	TransportError	None		8.8	1
+seq/status/U,K,U	status	read	UKUUU	UKUUU	5	5		TransportError	UnavailableError	503	status 503, daemon message yes	8.4	0
+seq/status/U,R	status	read	URRRR	URRRR	1	5	115	TransportError	TransportError	None		8.4	1
+seq/status/U,R,C	status	read	URCCC	URCCC	4	5	115	TransportError	TransportError	None		8.6	1
+seq/status/U,R,K	status	read	URKKK	URKKK	4	5	115	TransportError	TransportError	None		8.4	1
+seq/status/U,R,R	status	read	URRRR	URRRR	1	5	115	TransportError	TransportError	None		8.0	1
+seq/status/U,R,U	status	read	URUUU	URUUU	4	5	115	TransportError	UnavailableError	503	status 503, daemon message yes	8.2	0
+seq/status/U,U	status	read	UUUUU	UUUUU	5	5		UnavailableError	UnavailableError	503	status 503, daemon message yes	8.1	1
+seq/status/U,U,C	status	read	UUCCC	UUCCC	5	5		TransportError	TransportError	None		8.4	1
+seq/status/U,U,K	status	read	UUKKK	UUKKK	5	5		TransportError	TransportError	None		8.1	1
+seq/status/U,U,R	status	read	UURRR	UURRR	2	5	115	TransportError	TransportError	None		8.4	1
+seq/status/U,U,U	status	read	UUUUU	UUUUU	5	5		UnavailableError	UnavailableError	503	status 503, daemon message yes	8.8	1

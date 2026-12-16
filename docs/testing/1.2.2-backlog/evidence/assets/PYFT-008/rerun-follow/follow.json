@@ -1,0 +1,28 @@
+[
+ {
+  "run": "r-a4cb9a6f0d464141",
+  "trigger_to_first_line_s": 7.808,
+  "first_to_last_line_s": 18.387,
+  "stream_socket": [
+   "172.31.235.1:58714"
+  ],
+  "stream_socket_released_after_end_s": 0.012,
+  "output_read_first_error": null,
+  "output_read_succeeded_after_s": 0.07,
+  "output_lines": 200,
+  "lines": 200,
+  "last_line_of_stream": "200",
+  "last_line_of_output": "200",
+  "state": "succeeded",
+  "exit_code": 0,
+  "stream_end_minus_finished_at_s": -1.304,
+  "stream_end_minus_poll_saw_finished_s": -4.717,
+  "finished_at_minus_started_at_s": 19.872,
+  "attempt_machine": [
+   "0000000000000003"
+  ],
+  "stream_error": null,
+  "gap_median_s": 0.1,
+  "gap_max_s": 0.954
+ }
+]
