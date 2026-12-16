@@ -1,0 +1,20 @@
+{"alive": ["reader-watch-sync", "reader-watch-async", "reader-applog"], "ss": {"ESTAB": 3}, "t_after_close_returned": 0.0}
+{"alive": ["reader-watch-sync", "reader-watch-async"], "ss": {"ESTAB": 2}, "t_after_close_returned": 0.114}
+{"alive": ["reader-watch-sync", "reader-watch-async"], "ss": {"ESTAB": 2}, "t_after_close_returned": 0.229}
+{"alive": ["reader-watch-sync", "reader-watch-async"], "ss": {"ESTAB": 2}, "t_after_close_returned": 0.343}
+{"alive": ["reader-watch-sync", "reader-watch-async"], "ss": {"ESTAB": 2}, "t_after_close_returned": 0.457}
+{"alive": ["reader-watch-sync", "reader-watch-async"], "ss": {"ESTAB": 2}, "t_after_close_returned": 0.572}
+{"alive": ["reader-watch-sync", "reader-watch-async"], "ss": {"ESTAB": 2}, "t_after_close_returned": 0.686}
+{"alive": ["reader-watch-sync", "reader-watch-async"], "ss": {"ESTAB": 2}, "t_after_close_returned": 0.799}
+{"alive": ["reader-watch-sync", "reader-watch-async"], "ss": {"ESTAB": 2}, "t_after_close_returned": 0.914}
+{"alive": ["reader-watch-sync", "reader-watch-async"], "ss": {"ESTAB": 2}, "t_after_close_returned": 1.029}
+{"alive": ["reader-watch-sync", "reader-watch-async"], "ss": {"ESTAB": 2}, "t_after_close_returned": 1.146}
+{"alive": ["reader-watch-sync", "reader-watch-async"], "ss": {"ESTAB": 2}, "t_after_close_returned": 1.26}
+{"alive": ["reader-watch-sync", "reader-watch-async"], "ss": {"ESTAB": 2}, "t_after_close_returned": 1.378}
+{"alive": ["reader-watch-sync", "reader-watch-async"], "ss": {"ESTAB": 2}, "t_after_close_returned": 1.492}
+{"alive": ["reader-watch-sync", "reader-watch-async"], "ss": {"ESTAB": 2}, "t_after_close_returned": 1.609}
+{"alive": ["reader-watch-sync", "reader-watch-async"], "ss": {"ESTAB": 2}, "t_after_close_returned": 1.724}
+{"alive": ["reader-watch-sync", "reader-watch-async"], "ss": {"ESTAB": 2}, "t_after_close_returned": 1.838}
+{"alive": ["reader-watch-sync", "reader-watch-async"], "ss": {"ESTAB": 2}, "t_after_close_returned": 1.955}
+{"alive": ["reader-watch-sync", "reader-watch-async"], "ss": {"ESTAB": 2}, "t_after_close_returned": 2.07}
+{"note": "after all steps", "ss": {"ESTAB": 2}, "t_after_close_returned": 3.828}

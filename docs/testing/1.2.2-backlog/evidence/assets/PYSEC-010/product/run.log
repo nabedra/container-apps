@@ -1,0 +1,454 @@
+PYSEC-010 product; python 3.14.4; sdk /home/dev/nca123/t/sdk/python/src; endpoint https://172.31.251.12:7400; image 172.31.251.29:5000/live/busybox:stable
+uptime at the start: 19:18:09 up  7:26,  1 user,  load average: 35.01, 32.08, 22.30
+join m2 as controller: exit 0, 2 s
+join m3 as worker: exit 0, 2 s
+join m4 as controller: exit 0, 2 s
+join m5 as worker: exit 0, 3 s
+cluster: voters 3, machines 5, quorum True
+machines: m1=0000000000000001 controller 1.2.2 active, m2=0000000000000002 controller 1.2.2 active, m3=0000000000000003 worker 1.2.2 active, m4=0000000000000004 controller 1.2.2 active, m5=0000000000000005 worker 1.2.2 active
+setup deploy 1: created, 13 changes; state ready
+web revisions [1, 2]; rollback target 1
+finished run r-a63d286e2464b1cc: succeeded
+retained volume v-21c95125178f5252
+open volume requests: a=v1:creating, b=v2:creating, c=v3:creating, d=v4:creating
+keys: read 9580d9ae2a7f, infrastructure 7ab51d0f9cb4, deploy 312c6c6e0ed9, admin 113432738589; join tokens 5fe433fff4ed (join-as-worker), a8536e358aa9 (join-as-controller); victim 7cebed245c73
+setup done after 88 s; uptime 19:19:37 up  7:27,  1 user,  load average: 17.71, 27.33, 21.54
+== join tokens ==  uptime 19:19:37 up  7:27,  1 user,  load average: 17.71, 27.33, 21.54
+ok    E4 join-as-worker: the issued value is an ncaj_ join token  [scope join-as-worker]
+ok    E4 join-as-worker: Cluster(endpoint, api_key=value) raises exactly ValidationError from the constructor  [ValidationError]
+ok    E4 join-as-worker: 0 requests, 0 connects, 0 create_connection, 0 name lookups before the error  [request lines 0, io {'connect': 0, 'create_connection': 0, 'getaddrinfo': 0}]
+ok    E4 join-as-worker: the value is not echoed (str, repr, args, message, path, traceback, cause, context)  [10 texts, class ValidationError]
+      message of the error: invalid: api_key is not a valid nca_v1 key: it must have exactly three parts separated by '.'
+ok    raw bearer join-as-worker      GET    /v3/info                       -> 403 forbidden req_795912d7b88942bfb4a0423ee6e10f03
+ok    raw bearer join-as-worker      GET    /v3/cluster/status             -> 403 forbidden req_513865d44bec44c38167bd05ad760ef2
+ok    raw bearer join-as-worker      GET    /v3/apps                       -> 403 forbidden req_0f8887b99b0f493d8de7fdd87d3d0daa
+ok    raw bearer join-as-worker      GET    /v3/machines                   -> 403 forbidden req_8c695d5882354786877091a440d39932
+ok    raw bearer join-as-worker      GET    /v3/secrets                    -> 403 forbidden req_227df9e7f8c04b3893f969cfc2fdd8a8
+ok    raw bearer join-as-worker      GET    /v3/tokens                     -> 403 forbidden req_a74b7a611920484a9900b8f3ffa52125
+ok    raw bearer join-as-worker      POST   /v3/deploy                     -> 403 forbidden req_e3c1ca363d6d42fcba5a503e71a8030a
+ok    raw bearer join-as-worker      POST   /v3/machines:invite            -> 403 forbidden req_56f3e6a9904c4506a6a6a573e7607d60
+ok    raw bearer join-as-worker      PUT    /v3/secrets/pysec010-s1        -> 403 forbidden req_4c06e990246b4456a3d668aa19646960
+ok    raw bearer join-as-worker      DELETE /v3/apps/pysec010-web2         -> 403 forbidden req_054994a858694e1fb9fd26b17fb4191d
+ok    E5 join-as-worker: each of the 10 raw calls is answered 401 unauthenticated or 403 forbidden with a request id and no echo  [10 of 10; 0 unauthenticated, 10 forbidden]
+ok    E4 join-as-controller: the issued value is an ncaj_ join token  [scope join-as-controller]
+ok    E4 join-as-controller: Cluster(endpoint, api_key=value) raises exactly ValidationError from the constructor  [ValidationError]
+ok    E4 join-as-controller: 0 requests, 0 connects, 0 create_connection, 0 name lookups before the error  [request lines 0, io {'connect': 0, 'create_connection': 0, 'getaddrinfo': 0}]
+ok    E4 join-as-controller: the value is not echoed (str, repr, args, message, path, traceback, cause, context)  [10 texts, class ValidationError]
+      message of the error: invalid: api_key is not a valid nca_v1 key: it must have exactly three parts separated by '.'
+ok    raw bearer join-as-controller  GET    /v3/info                       -> 403 forbidden req_e86e01c0d1ea4ebd821587e5fde6b433
+ok    raw bearer join-as-controller  GET    /v3/cluster/status             -> 403 forbidden req_603a1e89c51d4864bdc095983d6a6fab
+ok    raw bearer join-as-controller  GET    /v3/apps                       -> 403 forbidden req_09de382ff5924853ab19023e4e7f4537
+ok    raw bearer join-as-controller  GET    /v3/machines                   -> 403 forbidden req_2e8d35a601fc4f55a4a772643093af00
+ok    raw bearer join-as-controller  GET    /v3/secrets                    -> 403 forbidden req_814d792beb524a8aa71db2c4b149d633
+ok    raw bearer join-as-controller  GET    /v3/tokens                     -> 403 forbidden req_4655f81561894498917f051bdd0c0336
+ok    raw bearer join-as-controller  POST   /v3/deploy                     -> 403 forbidden req_88ec03fbfc0a4767b5ef3c9e44af350e
+ok    raw bearer join-as-controller  POST   /v3/machines:invite            -> 403 forbidden req_d82f6adb2f60413ea68698532729c81d
+ok    raw bearer join-as-controller  PUT    /v3/secrets/pysec010-s1        -> 403 forbidden req_1d9fd1ed382c46298c0edf469dee42da
+ok    raw bearer join-as-controller  DELETE /v3/apps/pysec010-web2         -> 403 forbidden req_2b816deb67e44c2880375498658dea6f
+ok    E5 join-as-controller: each of the 10 raw calls is answered 401 unauthenticated or 403 forbidden with a request id and no echo  [10 of 10; 0 unauthenticated, 10 forbidden]
+ok    E3 join tokens: apps before and after are identical  [5 items]
+ok    E3 join tokens: secrets before and after are identical  [3 items]
+ok    E3 join tokens: tokens before and after are identical  [11 items]
+ok    E3 join tokens: machines before and after are identical  [5 items]
+ok    E3 join tokens: revision before and after are identical  [revision 4]
+extra join tokens: jobs identical
+extra join tokens: volumes identical
+extra join tokens: webhooks identical
+extra join tokens: certificates identical
+extra join tokens: machine_scale identical
+extra join tokens: prices identical
+ok    E5: both join tokens are still listed with the same uses_left  [before [1, 1], after [1, 1]]
+== key read (columns of scope read) ==  uptime 19:19:38 up  7:27,  1 user,  load average: 17.71, 27.33, 21.54
+ok    E1/E2 read: the first call (cluster.status) succeeds and writes the handshake and its own request  [ok; lines ['GET /v3/info', 'GET /v3/cluster/status']]
+-- 42 calls that must be refused (read) --
+ok    read           deploy[app, env]                 want F got ForbiddenError  1 req    0.0s
+ok    read           deploy[app, dry_run]             want F got ForbiddenError  1 req    0.0s
+ok    read           deploy[job, env]                 want F got ForbiddenError  1 req    0.0s
+ok    read           deploy[webhook]                  want F got ForbiddenError  1 req    0.0s
+ok    read           deploy[prices]                   want F got ForbiddenError  1 req    0.0s
+ok    read           deploy[machine_scale]            want F got ForbiddenError  1 req    0.0s
+ok    read           deploy[app outside the grant]    want F got ForbiddenError  1 req    0.0s
+ok    read           deploy[app connects_to]          want F got ForbiddenError  1 req    0.0s
+ok    read           deploy[new app]                  want F got ForbiddenError  1 req    0.0s
+ok    read           apps.stop                        want F got ForbiddenError  1 req    0.0s
+ok    read           apps.start                       want F got ForbiddenError  1 req    0.0s
+ok    read           apps.restart                     want F got ForbiddenError  1 req    0.0s
+ok    read           apps.rollback                    want F got ForbiddenError  1 req    0.0s
+ok    read           apps.metrics_push                want F got ForbiddenError  1 req    0.0s
+ok    read           apps.set_max_runtime             want F got ForbiddenError  1 req    0.0s
+ok    read           jobs.run                         want F got ForbiddenError  1 req    0.0s
+ok    read           jobs.pause                       want F got ForbiddenError  1 req    0.0s
+ok    read           jobs.resume                      want F got ForbiddenError  1 req    0.0s
+ok    read           jobs.runs.cancel                 want F got ForbiddenError  1 req    0.0s
+ok    read           machines.invite[worker]          want F got ForbiddenError  1 req    0.0s
+ok    read           machines.invite[controller]      want F got ForbiddenError  1 req    0.0s
+ok    read           machines.label                   want F got ForbiddenError  1 req    0.0s
+ok    read           secrets.set                      want F got ForbiddenError  1 req    0.0s
+ok    read           tokens.list                      want F got ForbiddenError  1 req    0.0s
+ok    read           tokens.create                    want F got ForbiddenError  1 req    0.0s
+ok    read           webhooks.test                    want F got ForbiddenError  1 req    0.0s
+ok    read           certificates.add                 want F got ForbiddenError  1 req    0.0s
+ok    read           apps.remove                      want F got ForbiddenError  1 req    0.0s
+ok    read           jobs.remove                      want F got ForbiddenError  1 req    0.0s
+ok    read           volumes.remove                   want F got ForbiddenError  1 req    0.0s
+ok    read           secrets.remove                   want F got ForbiddenError  1 req    0.0s
+ok    read           tokens.revoke                    want F got ForbiddenError  1 req    0.0s
+ok    read           prices.remove                    want F got ForbiddenError  1 req    0.0s
+ok    read           webhooks.remove                  want F got ForbiddenError  1 req    0.0s
+ok    read           certificates.remove              want F got ForbiddenError  1 req    0.0s
+ok    read           machine_scale.remove             want F got ForbiddenError  1 req    0.0s
+ok    read           machines.drain[controller]       want F got ForbiddenError  1 req    0.0s
+ok    read           machines.remove[controller]      want F got ForbiddenError  1 req    0.0s
+ok    read           machines.drain[worker]           want F got ForbiddenError  1 req    0.0s
+ok    read           machines.remove[worker]          want F got ForbiddenError  1 req    0.0s
+ok    read           volumes.done                     want F got ForbiddenError  1 req    0.0s
+ok    read           volumes.failed                   want F got ForbiddenError  1 req    0.0s
+ok    E3 read refused calls: apps before and after are identical  [5 items]
+ok    E3 read refused calls: secrets before and after are identical  [3 items]
+ok    E3 read refused calls: tokens before and after are identical  [11 items]
+ok    E3 read refused calls: machines before and after are identical  [5 items]
+ok    E3 read refused calls: revision before and after are identical  [revision 4]
+extra read refused calls: jobs identical
+extra read refused calls: volumes identical
+extra read refused calls: webhooks identical
+extra read refused calls: certificates identical
+extra read refused calls: machine_scale identical
+extra read refused calls: prices identical
+-- 37 calls that must succeed (read) --
+ok    read           cluster.status                   want o got ok              1 req    0.0s
+ok    read           cluster.resources                want o got ok              1 req    0.0s
+ok    read           cluster.metrics                  want o got ok              1 req    0.0s
+ok    read           cluster.watch                    want o got ok              1 req    4.4s
+ok    read           apps.list                        want o got ok              1 req    0.0s
+ok    read           apps.get[web]                    want o got ok              1 req    0.0s
+ok    read           apps.get[outside the grant]      want o got ok              1 req    0.0s
+ok    read           apps.status                      want o got ok              1 req    0.0s
+ok    read           apps.pods                        want o got ok              1 req    0.0s
+ok    read           apps.metrics                     want o got ok              1 req    0.0s
+ok    read           apps.history                     want o got ok              1 req    0.0s
+ok    read           apps.sources                     want o got ok              1 req    0.0s
+ok    read           apps.logs                        want o got ok              1 req    0.0s
+ok    read           jobs.list                        want o got ok              1 req    0.0s
+ok    read           jobs.get[job]                    want o got ok              1 req    0.0s
+ok    read           jobs.runs.list                   want o got ok              1 req    0.0s
+ok    read           jobs.runs.get                    want o got ok              1 req    0.0s
+ok    read           jobs.runs.logs                   want o got ok              1 req    0.0s
+ok    read           jobs.runs.wait                   want o got ok              1 req    0.0s
+ok    read           machines.list                    want o got ok              1 req    0.0s
+ok    read           machines.get                     want o got ok              1 req    0.0s
+ok    read           machines.metrics                 want o got ok              1 req    0.0s
+ok    read           machines.pods                    want o got ok              1 req    0.0s
+ok    read           machines.drain_status            want o got ok              1 req    0.0s
+ok    read           volumes.list                     want o got ok              1 req    0.0s
+ok    read           volumes.get                      want o got ok              1 req    0.0s
+ok    read           secrets.list                     want o got ok              1 req    0.0s
+ok    read           secrets.get                      want o got ok              1 req    0.0s
+ok    read           usage.query                      want o got ok              1 req    0.0s
+ok    read           usage.costs                      want o got ok              1 req    0.0s
+ok    read           prices.get                       want o got ok              1 req    0.0s
+ok    read           webhooks.list                    want o got ok              1 req    0.0s
+ok    read           webhooks.get                     want o got ok              1 req    0.0s
+ok    read           webhooks.deliveries              want o got ok              1 req    0.0s
+ok    read           certificates.list                want o got ok              1 req    0.0s
+ok    read           certificates.get                 want o got ok              1 req    0.0s
+ok    read           machine_scale.get                want o got ok              1 req    0.0s
+ok    E1 read: every refused call raised exactly ForbiddenError (forbidden, 403, a request id) after 1 request  [42 of 42]
+ok    E2 read: every permitted call succeeded  [37 of 37]
+-- read: 79 calls, 0 not as expected --
+== key deploy (columns of scope deploy) ==  uptime 19:19:42 up  7:27,  1 user,  load average: 16.29, 26.88, 21.42
+ok    E1/E2 deploy: the first call (apps.get[web]) succeeds and writes the handshake and its own request  [ok; lines ['GET /v3/info', 'GET /v3/apps/pysec010-web']]
+-- 73 calls that must be refused (deploy) --
+ok    deploy         cluster.status                   want F got ForbiddenError  1 req    0.0s
+ok    deploy         cluster.resources                want F got ForbiddenError  1 req    0.0s
+ok    deploy         cluster.metrics                  want F got ForbiddenError  1 req    0.0s
+ok    deploy         cluster.watch                    want F got ForbiddenError  1 req    0.0s
+ok    deploy         deploy[webhook]                  want F got ForbiddenError  1 req    0.0s
+ok    deploy         deploy[prices]                   want F got ForbiddenError  1 req    0.0s
+ok    deploy         deploy[machine_scale]            want F got ForbiddenError  1 req    0.0s
+ok    deploy         deploy[app outside the grant]    want F got ForbiddenError  1 req    0.0s
+ok    deploy         deploy[app connects_to]          want F got ForbiddenError  1 req    0.0s
+ok    deploy         deploy[new app]                  want F got ForbiddenError  1 req    0.0s
+ok    deploy         apps.list                        want F got ForbiddenError  1 req    0.0s
+ok    deploy         apps.get[outside the grant]      want F got ForbiddenError  1 req    0.0s
+ok    deploy         apps.pods                        want F got ForbiddenError  1 req    0.0s
+ok    deploy         apps.metrics                     want F got ForbiddenError  1 req    0.0s
+ok    deploy         apps.history                     want F got ForbiddenError  1 req    0.0s
+ok    deploy         apps.sources                     want F got ForbiddenError  1 req    0.0s
+ok    deploy         apps.logs                        want F got ForbiddenError  1 req    0.0s
+ok    deploy         apps.stop                        want F got ForbiddenError  1 req    0.0s
+ok    deploy         apps.start                       want F got ForbiddenError  1 req    0.0s
+ok    deploy         apps.restart                     want F got ForbiddenError  1 req    0.0s
+ok    deploy         apps.rollback                    want F got ForbiddenError  1 req    0.0s
+ok    deploy         apps.metrics_push                want F got ForbiddenError  1 req    0.0s
+ok    deploy         apps.set_max_runtime             want F got ForbiddenError  1 req    0.0s
+ok    deploy         jobs.list                        want F got ForbiddenError  1 req    0.0s
+ok    deploy         jobs.run                         want F got ForbiddenError  1 req    0.0s
+ok    deploy         jobs.pause                       want F got ForbiddenError  1 req    0.0s
+ok    deploy         jobs.resume                      want F got ForbiddenError  1 req    0.0s
+ok    deploy         jobs.runs.list                   want F got ForbiddenError  1 req    0.0s
+ok    deploy         jobs.runs.get                    want F got ForbiddenError  1 req    0.0s
+ok    deploy         jobs.runs.logs                   want F got ForbiddenError  1 req    0.0s
+ok    deploy         jobs.runs.wait                   want F got ForbiddenError  1 req    0.0s
+ok    deploy         jobs.runs.cancel                 want F got ForbiddenError  1 req    0.0s
+ok    deploy         machines.list                    want F got ForbiddenError  1 req    0.0s
+ok    deploy         machines.get                     want F got ForbiddenError  1 req    0.0s
+ok    deploy         machines.metrics                 want F got ForbiddenError  1 req    0.0s
+ok    deploy         machines.pods                    want F got ForbiddenError  1 req    0.0s
+ok    deploy         machines.drain_status            want F got ForbiddenError  1 req    0.0s
+ok    deploy         machines.invite[worker]          want F got ForbiddenError  1 req    0.0s
+ok    deploy         machines.invite[controller]      want F got ForbiddenError  1 req    0.0s
+ok    deploy         machines.label                   want F got ForbiddenError  1 req    0.0s
+ok    deploy         volumes.list                     want F got ForbiddenError  1 req    0.0s
+ok    deploy         volumes.get                      want F got ForbiddenError  1 req    0.0s
+ok    deploy         secrets.list                     want F got ForbiddenError  1 req    0.0s
+ok    deploy         secrets.get                      want F got ForbiddenError  1 req    0.0s
+ok    deploy         secrets.set                      want F got ForbiddenError  1 req    0.0s
+ok    deploy         tokens.list                      want F got ForbiddenError  1 req    0.0s
+ok    deploy         tokens.create                    want F got ForbiddenError  1 req    0.0s
+ok    deploy         usage.query                      want F got ForbiddenError  1 req    0.0s
+ok    deploy         usage.costs                      want F got ForbiddenError  1 req    0.0s
+ok    deploy         prices.get                       want F got ForbiddenError  1 req    0.0s
+ok    deploy         webhooks.list                    want F got ForbiddenError  1 req    0.0s
+ok    deploy         webhooks.get                     want F got ForbiddenError  1 req    0.0s
+ok    deploy         webhooks.deliveries              want F got ForbiddenError  1 req    0.0s
+ok    deploy         webhooks.test                    want F got ForbiddenError  1 req    0.0s
+ok    deploy         certificates.list                want F got ForbiddenError  1 req    0.0s
+ok    deploy         certificates.get                 want F got ForbiddenError  1 req    0.0s
+ok    deploy         certificates.add                 want F got ForbiddenError  1 req    0.0s
+ok    deploy         machine_scale.get                want F got ForbiddenError  1 req    0.0s
+ok    deploy         apps.remove                      want F got ForbiddenError  1 req    0.0s
+ok    deploy         jobs.remove                      want F got ForbiddenError  1 req    0.0s
+ok    deploy         volumes.remove                   want F got ForbiddenError  1 req    0.0s
+ok    deploy         secrets.remove                   want F got ForbiddenError  1 req    0.0s
+ok    deploy         tokens.revoke                    want F got ForbiddenError  1 req    0.0s
+ok    deploy         prices.remove                    want F got ForbiddenError  1 req    0.0s
+ok    deploy         webhooks.remove                  want F got ForbiddenError  1 req    0.0s
+ok    deploy         certificates.remove              want F got ForbiddenError  1 req    0.0s
+ok    deploy         machine_scale.remove             want F got ForbiddenError  1 req    0.0s
+ok    deploy         machines.drain[controller]       want F got ForbiddenError  1 req    0.0s
+ok    deploy         machines.remove[controller]      want F got ForbiddenError  1 req    0.0s
+ok    deploy         machines.drain[worker]           want F got ForbiddenError  1 req    0.0s
+ok    deploy         machines.remove[worker]          want F got ForbiddenError  1 req    0.0s
+ok    deploy         volumes.done                     want F got ForbiddenError  1 req    0.0s
+ok    deploy         volumes.failed                   want F got ForbiddenError  1 req    0.0s
+ok    E3 deploy refused calls: apps before and after are identical  [5 items]
+ok    E3 deploy refused calls: secrets before and after are identical  [3 items]
+ok    E3 deploy refused calls: tokens before and after are identical  [11 items]
+ok    E3 deploy refused calls: machines before and after are identical  [5 items]
+ok    E3 deploy refused calls: revision before and after are identical  [revision 4]
+extra deploy refused calls: jobs identical
+extra deploy refused calls: volumes identical
+extra deploy refused calls: webhooks identical
+extra deploy refused calls: certificates identical
+extra deploy refused calls: machine_scale identical
+extra deploy refused calls: prices identical
+-- 6 calls that must succeed (deploy) --
+ok    deploy         deploy[app, env]                 want o got ok              44 req   43.2s
+ok    deploy         deploy[app, dry_run]             want o got ok              1 req    0.0s
+ok    deploy         deploy[job, env]                 want o got ok              2 req    0.0s
+ok    deploy         apps.get[web]                    want o got ok              1 req    0.0s
+ok    deploy         apps.status                      want o got ok              1 req    0.0s
+ok    deploy         jobs.get[job]                    want o got ok              1 req    0.0s
+ok    E1 deploy: every refused call raised exactly ForbiddenError (forbidden, 403, a request id) after 1 request  [73 of 73]
+ok    E2 deploy: every permitted call succeeded  [6 of 6]
+-- deploy: 79 calls, 0 not as expected --
+== key infrastructure (columns of scope infrastructure) ==  uptime 19:20:26 up  7:28,  1 user,  load average: 14.46, 25.08, 21.04
+ok    E1/E2 infrastructure: the first call (cluster.status) succeeds and writes the handshake and its own request  [ok; lines ['GET /v3/info', 'GET /v3/cluster/status']]
+-- 64 calls that must be refused (infrastructure) --
+ok    infrastructure cluster.metrics                  want F got ForbiddenError  1 req    0.0s
+ok    infrastructure cluster.watch                    want F got ForbiddenError  1 req    0.0s
+ok    infrastructure deploy[app, env]                 want F got ForbiddenError  1 req    0.0s
+ok    infrastructure deploy[app, dry_run]             want F got ForbiddenError  1 req    0.0s
+ok    infrastructure deploy[job, env]                 want F got ForbiddenError  1 req    0.0s
+ok    infrastructure deploy[webhook]                  want F got ForbiddenError  1 req    0.0s
+ok    infrastructure deploy[prices]                   want F got ForbiddenError  1 req    0.0s
+ok    infrastructure deploy[machine_scale]            want F got ForbiddenError  1 req    0.0s
+ok    infrastructure deploy[app outside the grant]    want F got ForbiddenError  1 req    0.0s
+ok    infrastructure deploy[app connects_to]          want F got ForbiddenError  1 req    0.0s
+ok    infrastructure deploy[new app]                  want F got ForbiddenError  1 req    0.0s
+ok    infrastructure apps.list                        want F got ForbiddenError  1 req    0.0s
+ok    infrastructure apps.get[web]                    want F got ForbiddenError  1 req    0.0s
+ok    infrastructure apps.get[outside the grant]      want F got ForbiddenError  1 req    0.0s
+ok    infrastructure apps.status                      want F got ForbiddenError  1 req    0.0s
+ok    infrastructure apps.pods                        want F got ForbiddenError  1 req    0.0s
+ok    infrastructure apps.metrics                     want F got ForbiddenError  1 req    0.0s
+ok    infrastructure apps.history                     want F got ForbiddenError  1 req    0.0s
+ok    infrastructure apps.sources                     want F got ForbiddenError  1 req    0.0s
+ok    infrastructure apps.logs                        want F got ForbiddenError  1 req    0.0s
+ok    infrastructure apps.stop                        want F got ForbiddenError  1 req    0.0s
+ok    infrastructure apps.start                       want F got ForbiddenError  1 req    0.0s
+ok    infrastructure apps.restart                     want F got ForbiddenError  1 req    0.0s
+ok    infrastructure apps.rollback                    want F got ForbiddenError  1 req    0.0s
+ok    infrastructure apps.metrics_push                want F got ForbiddenError  1 req    0.0s
+ok    infrastructure apps.set_max_runtime             want F got ForbiddenError  1 req    0.0s
+ok    infrastructure jobs.list                        want F got ForbiddenError  1 req    0.0s
+ok    infrastructure jobs.get[job]                    want F got ForbiddenError  1 req    0.0s
+ok    infrastructure jobs.run                         want F got ForbiddenError  1 req    0.0s
+ok    infrastructure jobs.pause                       want F got ForbiddenError  1 req    0.0s
+ok    infrastructure jobs.resume                      want F got ForbiddenError  1 req    0.0s
+ok    infrastructure jobs.runs.list                   want F got ForbiddenError  1 req    0.0s
+ok    infrastructure jobs.runs.get                    want F got ForbiddenError  1 req    0.0s
+ok    infrastructure jobs.runs.logs                   want F got ForbiddenError  1 req    0.0s
+ok    infrastructure jobs.runs.wait                   want F got ForbiddenError  1 req    0.0s
+ok    infrastructure jobs.runs.cancel                 want F got ForbiddenError  1 req    0.0s
+ok    infrastructure machines.invite[controller]      want F got ForbiddenError  1 req    0.0s
+ok    infrastructure machines.label                   want F got ForbiddenError  1 req    0.0s
+ok    infrastructure secrets.list                     want F got ForbiddenError  1 req    0.0s
+ok    infrastructure secrets.get                      want F got ForbiddenError  1 req    0.0s
+ok    infrastructure secrets.set                      want F got ForbiddenError  1 req    0.0s
+ok    infrastructure tokens.list                      want F got ForbiddenError  1 req    0.0s
+ok    infrastructure tokens.create                    want F got ForbiddenError  1 req    0.0s
+ok    infrastructure usage.query                      want F got ForbiddenError  1 req    0.0s
+ok    infrastructure usage.costs                      want F got ForbiddenError  1 req    0.0s
+ok    infrastructure prices.get                       want F got ForbiddenError  1 req    0.0s
+ok    infrastructure webhooks.list                    want F got ForbiddenError  1 req    0.0s
+ok    infrastructure webhooks.get                     want F got ForbiddenError  1 req    0.0s
+ok    infrastructure webhooks.deliveries              want F got ForbiddenError  1 req    0.0s
+ok    infrastructure webhooks.test                    want F got ForbiddenError  1 req    0.0s
+ok    infrastructure certificates.list                want F got ForbiddenError  1 req    0.0s
+ok    infrastructure certificates.get                 want F got ForbiddenError  1 req    0.0s
+ok    infrastructure certificates.add                 want F got ForbiddenError  1 req    0.0s
+ok    infrastructure apps.remove                      want F got ForbiddenError  1 req    0.0s
+ok    infrastructure jobs.remove                      want F got ForbiddenError  1 req    0.0s
+ok    infrastructure volumes.remove                   want F got ForbiddenError  1 req    0.0s
+ok    infrastructure secrets.remove                   want F got ForbiddenError  1 req    0.0s
+ok    infrastructure tokens.revoke                    want F got ForbiddenError  1 req    0.0s
+ok    infrastructure prices.remove                    want F got ForbiddenError  1 req    0.0s
+ok    infrastructure webhooks.remove                  want F got ForbiddenError  1 req    0.0s
+ok    infrastructure certificates.remove              want F got ForbiddenError  1 req    0.0s
+ok    infrastructure machine_scale.remove             want F got ForbiddenError  1 req    0.0s
+ok    infrastructure machines.drain[controller]       want F got ForbiddenError  1 req    0.0s
+ok    infrastructure machines.remove[controller]      want F got ForbiddenError  1 req    0.0s
+ok    E3 infrastructure refused calls: apps before and after are identical  [5 items]
+ok    E3 infrastructure refused calls: secrets before and after are identical  [3 items]
+ok    E3 infrastructure refused calls: tokens before and after are identical  [11 items]
+ok    E3 infrastructure refused calls: machines before and after are identical  [5 items]
+ok    E3 infrastructure refused calls: revision before and after are identical  [revision 6]
+extra infrastructure refused calls: jobs identical
+extra infrastructure refused calls: volumes identical
+extra infrastructure refused calls: webhooks identical
+extra infrastructure refused calls: certificates identical
+extra infrastructure refused calls: machine_scale identical
+extra infrastructure refused calls: prices identical
+-- 15 calls that must succeed (infrastructure) --
+ok    infrastructure cluster.status                   want o got ok              1 req    0.0s
+ok    infrastructure cluster.resources                want o got ok              1 req    0.0s
+ok    infrastructure machines.list                    want o got ok              1 req    0.0s
+ok    infrastructure machines.get                     want o got ok              1 req    0.0s
+ok    infrastructure machines.metrics                 want o got ok              1 req    0.0s
+ok    infrastructure machines.pods                    want o got ok              1 req    0.0s
+ok    infrastructure machines.drain_status            want o got ok              1 req    0.0s
+ok    infrastructure machines.invite[worker]          want o got ok              2 req    0.0s
+ok    infrastructure volumes.list                     want o got ok              1 req    0.0s
+ok    infrastructure volumes.get                      want o got ok              1 req    0.0s
+ok    infrastructure machine_scale.get                want o got ok              1 req    0.0s
+ok    infrastructure machines.drain[worker]           want o got ok              2 req    2.0s
+ok    infrastructure machines.remove[worker]          want o got ok              1 req    0.0s
+ok    infrastructure volumes.done                     want o got ok              1 req    0.0s
+ok    infrastructure volumes.failed                   want o got ok              1 req    0.1s
+ok    E1 infrastructure: every refused call raised exactly ForbiddenError (forbidden, 403, a request id) after 1 request  [64 of 64]
+ok    E2 infrastructure: every permitted call succeeded  [15 of 15]
+-- infrastructure: 79 calls, 0 not as expected --
+effect infrastructure: spare worker 0000000000000003 gone from machines.list(); machines left 4
+effect infrastructure: volume of request a is 'available', of request b is 'failed'
+== key admin (columns of scope admin) ==  uptime 19:20:28 up  7:28,  1 user,  load average: 13.94, 24.79, 20.97
+ok    E1/E2 admin: the first call (cluster.status) succeeds and writes the handshake and its own request  [ok; lines ['GET /v3/info', 'GET /v3/cluster/status']]
+skip  admin          machines.drain[controller]       (not run: it would drain or remove a voter)
+skip  admin          machines.remove[controller]      (not run: it would drain or remove a voter)
+-- 0 calls that must be refused (admin) --
+-- 77 calls that must succeed (admin) --
+ok    admin          cluster.status                   want o got ok              1 req    0.0s
+ok    admin          cluster.resources                want o got ok              1 req    0.0s
+ok    admin          cluster.metrics                  want o got ok              1 req    0.0s
+ok    admin          cluster.watch                    want o got ok              1 req    8.0s
+ok    admin          deploy[app, env]                 want o got ok              46 req   45.3s
+ok    admin          deploy[app, dry_run]             want o got ok              1 req    0.0s
+ok    admin          deploy[job, env]                 want o got ok              2 req    0.1s
+ok    admin          deploy[webhook]                  want o got ok              2 req    0.1s
+ok    admin          deploy[prices]                   want o got ok              2 req    0.0s
+ok    admin          deploy[machine_scale]            want o got ok              2 req    0.1s
+ok    admin          deploy[app outside the grant]    want o got ok              45 req   43.2s
+ok    admin          deploy[app connects_to]          want o got ok              43 req   42.8s
+ok    admin          deploy[new app]                  want o got ok              16 req   14.1s
+ok    admin          apps.list                        want o got ok              1 req    0.0s
+ok    admin          apps.get[web]                    want o got ok              1 req    0.0s
+ok    admin          apps.get[outside the grant]      want o got ok              1 req    0.0s
+ok    admin          apps.status                      want o got ok              1 req    0.0s
+ok    admin          apps.pods                        want o got ok              1 req    0.0s
+ok    admin          apps.metrics                     want o got ok              1 req    0.0s
+ok    admin          apps.history                     want o got ok              1 req    0.0s
+ok    admin          apps.sources                     want o got ok              1 req    0.0s
+ok    admin          apps.logs                        want o got ok              1 req    0.0s
+ok    admin          apps.stop                        want o got ok              1 req    0.0s
+ok    admin          apps.start                       want o got ok              25 req   46.1s
+ok    admin          apps.restart                     want o got ok              45 req   43.2s
+ok    admin          apps.rollback                    want o got ok              44 req   42.1s
+ok    admin          apps.metrics_push                want o got ok              1 req    0.0s
+ok    admin          apps.set_max_runtime             want o got ok              1 req    0.0s
+ok    admin          jobs.list                        want o got ok              1 req    0.0s
+ok    admin          jobs.get[job]                    want o got ok              1 req    0.0s
+ok    admin          jobs.run                         want o got ok              1 req    0.0s
+ok    admin          jobs.pause                       want o got ok              1 req    0.0s
+ok    admin          jobs.resume                      want o got ok              1 req    0.0s
+ok    admin          jobs.runs.list                   want o got ok              1 req    0.0s
+ok    admin          jobs.runs.get                    want o got ok              1 req    0.0s
+ok    admin          jobs.runs.logs                   want o got ok              1 req    0.0s
+ok    admin          jobs.runs.wait                   want o got ok              1 req    0.0s
+ok    admin          jobs.runs.cancel                 want o got ok              1 req    0.0s
+ok    admin          machines.list                    want o got ok              1 req    0.0s
+ok    admin          machines.get                     want o got ok              1 req    0.0s
+ok    admin          machines.metrics                 want o got ok              1 req    0.0s
+ok    admin          machines.pods                    want o got ok              1 req    0.0s
+ok    admin          machines.drain_status            want o got ok              1 req    0.0s
+ok    admin          machines.invite[worker]          want o got ok              2 req    0.0s
+ok    admin          machines.invite[controller]      want o got ok              2 req    0.0s
+ok    admin          machines.label                   want o got ok              1 req    0.0s
+ok    admin          volumes.list                     want o got ok              1 req    0.0s
+ok    admin          volumes.get                      want o got ok              1 req    0.0s
+ok    admin          secrets.list                     want o got ok              1 req    0.0s
+ok    admin          secrets.get                      want o got ok              1 req    0.0s
+ok    admin          secrets.set                      want o got ok              1 req    0.0s
+ok    admin          tokens.list                      want o got ok              1 req    0.0s
+ok    admin          tokens.create                    want o got ok              2 req    0.0s
+ok    admin          usage.query                      want o got ok              1 req    0.0s
+ok    admin          usage.costs                      want o got ok              1 req    0.0s
+ok    admin          prices.get                       want o got ok              1 req    0.0s
+ok    admin          webhooks.list                    want o got ok              1 req    0.0s
+ok    admin          webhooks.get                     want o got ok              1 req    0.0s
+ok    admin          webhooks.deliveries              want o got ok              1 req    0.0s
+ok    admin          webhooks.test                    want o got ok              1 req    0.1s
+ok    admin          certificates.list                want o got ok              1 req    0.0s
+ok    admin          certificates.get                 want o got ok              1 req    0.0s
+ok    admin          certificates.add                 want o got ok              1 req    0.0s
+ok    admin          machine_scale.get                want o got ok              1 req    0.0s
+ok    admin          apps.remove                      want o got ok              1 req    0.0s
+ok    admin          jobs.remove                      want o got ok              1 req    0.0s
+ok    admin          volumes.remove                   want o got ok              1 req    0.0s
+ok    admin          secrets.remove                   want o got ok              1 req    0.0s
+ok    admin          tokens.revoke                    want o got ok              1 req    0.0s
+ok    admin          prices.remove                    want o got ok              1 req    0.0s
+ok    admin          webhooks.remove                  want o got ok              1 req    0.0s
+ok    admin          certificates.remove              want o got ok              1 req    0.0s
+ok    admin          machine_scale.remove             want o got ok              1 req    0.0s
+ok    admin          machines.drain[worker]           want o got ok              2 req    2.0s
+ok    admin          machines.remove[worker]          want o got ok              1 req    0.0s
+ok    admin          volumes.done                     want o got ok              1 req    0.0s
+ok    admin          volumes.failed                   want o got ok              1 req    0.0s
+ok    E1 admin: every refused call raised exactly ForbiddenError (forbidden, 403, a request id) after 1 request  [0 of 0]
+ok    E2 admin: every permitted call succeeded  [77 of 77]
+-- admin: 77 calls, 0 not as expected --
+effect admin: spare worker 0000000000000005 gone from machines.list(); machines left 3
+effect admin: volume of request c is 'available', of request d is 'failed'
+== daemon audit lines request.refused ==
+ok    E7a: no request.refused line has the admin key as actor  [169 lines in all]
+ok    E7b: every request id in a refused line of the read, deploy and infrastructure keys is the request id of a ForbiddenError of that key  [149 of 149 lines]
+ok    E7b: no refused line names another actor than those three keys and the two join tokens  [169 lines in all, 0 of other actors]
+ok    E7d: the 10 raw 403 answers to join token 5fe433fff4ed are in refused lines naming it  [10 of 10]
+ok    E7d: the 10 raw 403 answers to join token a8536e358aa9 are in refused lines naming it  [10 of 10]
+E7c read: 42 refused calls, 31 audit lines (dropped sum 11; lines plus dropped = 42), 31 calls with their request id in a line, 31 distinct routes
+E7c deploy: 73 refused calls, 64 audit lines (dropped sum 9; lines plus dropped = 73), 64 calls with their request id in a line, 64 distinct routes
+E7c infrastructure: 64 refused calls, 54 audit lines (dropped sum 10; lines plus dropped = 64), 54 calls with their request id in a line, 54 distinct routes
+volume.remove: 0 refusals with 409 before the disposal went through
+uptime at the end: 19:25:16 up  7:33,  1 user,  load average: 2.58, 12.81, 16.99
+calls: 314 (179 expected refused, 179 as expected; 135 expected permitted, 135 as expected); checks: 48
+PASS: every expectation held

@@ -1,0 +1,11 @@
+--- /home/dev/nca123/t/sdk/python/src/nabedra_container_apps/errors.py	2026-12-16 18:05:05.808980719 +0100
++++ /home/dev/nca123/rel/mut-PYSEC-010/nabedra_container_apps/errors.py	2026-12-16 19:33:51.084776376 +0100
+@@ -170,7 +170,7 @@
+ _BY_CODE: Mapping[str, type[ContainerAppsError]] = {
+     "invalid": ValidationError,
+     "unauthenticated": AuthenticationError,
+-    "forbidden": ForbiddenError,
++    "forbidden": AuthenticationError,
+     "not_found": NotFoundError,
+     "conflict": ConflictError,
+     "unavailable": UnavailableError,
