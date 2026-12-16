@@ -79,3 +79,9 @@ No sentence of the record failed. One difference between a docstring and the beh
 ## Verdict
 
 No verdict is written here. Every sentence of the record was observed in the final real run, the negative control fails in the way the record names (socket events, no `TransportError`, connections after the close), and the runs list above is complete.
+
+## Verdict
+
+PASS. After `close()` all 73 calls, over the whole public surface, raise `TransportError` with "the client is closed", without a name lookup, a connection or a byte sent. Both watches and both log follows end within 0.09 s, and no TCP connection is left after 0.12 s. A second `close()` does nothing, and the revision, the pods and the containers of the cluster are unchanged. A client that reconnects lazily answers 55 of the 73 calls and fails.
+
+The harness needed three real runs. The first failed on mistakes of the harness, and the second only on its own condition that the streams be silent for 3 s before the close, on a loaded laptop. In all of them the expectations stayed as they were written, and no run showed a fault of the SDK.
