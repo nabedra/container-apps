@@ -1,0 +1,95 @@
+CONNECTED(00000003)
+---
+Certificate chain
+ 0 s:
+   i:CN=Caddy Local Authority - ECC Intermediate
+   a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA256
+   v:NotBefore: Dec 16 11:33:25 2026 GMT; NotAfter: Dec 16 23:33:25 2026 GMT
+-----BEGIN CERTIFICATE-----
+MIIBujCCAWGgAwIBAgIRAK7Jclzxo6YtNPbFTCk0oOAwCgYIKoZIzj0EAwIwMzEx
+MC8GA1UEAxMoQ2FkZHkgTG9jYWwgQXV0aG9yaXR5IC0gRUNDIEludGVybWVkaWF0
+ZTAeFw0yNjEyMTYxMTMzMjVaFw0yNjEyMTYyMzMzMjVaMAAwWTATBgcqhkjOPQIB
+BggqhkjOPQMBBwNCAATgczhx/yqNsClvJJNUIf5HvVREte+wq3rdOe8nhaF05JsA
+Po3pKcV0N0ydnLRZWcw41XaWbBumpyYLs1gVW41Fo4GIMIGFMA4GA1UdDwEB/wQE
+AwIHgDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwHQYDVR0OBBYEFM5+
+m8cQQtCh4e2WAhVbFGY4a17rMB8GA1UdIwQYMBaAFEfzUJzbazm3kEJq4xWK27L/
+IH5GMBQGA1UdEQEB/wQKMAiCBmEudGVzdDAKBggqhkjOPQQDAgNHADBEAiBUdjeY
+893lLttKOSsnNxowXjUwXvAqLMsMqUJ6d/7svgIgLEQvvYJ7T7b+SIjDZaS9FH1b
+w2mkRlpBTJkhwhuIPbg=
+-----END CERTIFICATE-----
+ 1 s:CN=Caddy Local Authority - ECC Intermediate
+   i:CN=Caddy Local Authority - 2026 ECC Root
+   a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA256
+   v:NotBefore: Dec 16 11:33:25 2026 GMT; NotAfter: Dec 23 11:33:25 2026 GMT
+-----BEGIN CERTIFICATE-----
+MIIBxzCCAW2gAwIBAgIQVdgoVLNKvzbET12gXkwT1jAKBggqhkjOPQQDAjAwMS4w
+LAYDVQQDEyVDYWRkeSBMb2NhbCBBdXRob3JpdHkgLSAyMDI2IEVDQyBSb290MB4X
+DTI2MTIxNjExMzMyNVoXDTI2MTIyMzExMzMyNVowMzExMC8GA1UEAxMoQ2FkZHkg
+TG9jYWwgQXV0aG9yaXR5IC0gRUNDIEludGVybWVkaWF0ZTBZMBMGByqGSM49AgEG
+CCqGSM49AwEHA0IABONMlBawi0M/OZyjuOofJdS3HVE267DUYeJegLn0SC1T5qmm
+ri1LiZnOsbNnOWt059kNHDAghLQpC+4Yby0IwhujZjBkMA4GA1UdDwEB/wQEAwIB
+BjASBgNVHRMBAf8ECDAGAQH/AgEAMB0GA1UdDgQWBBRH81Cc22s5t5BCauMVituy
+/yB+RjAfBgNVHSMEGDAWgBSFRcgcBt6Le2x1gNFSkybO+N8TqTAKBggqhkjOPQQD
+AgNIADBFAiAolo3GoqRe12oc3a/Can+LpH3yujOQ5i0YQz3H7mts5QIhAOCaNDkC
+EPSkZlfL37S1R65rupIvzVR17BQ+sFvEcUZd
+-----END CERTIFICATE-----
+---
+Server certificate
+subject=
+issuer=CN=Caddy Local Authority - ECC Intermediate
+---
+No client certificate CA names sent
+Peer signing digest: SHA256
+Peer signature type: ecdsa_secp256r1_sha256
+Negotiated TLS1.3 group: X25519MLKEM768
+---
+SSL handshake has read 2357 bytes and written 1612 bytes
+Verification: OK
+Verified peername: a.test
+---
+New, TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256
+Protocol: TLSv1.3
+Server public key is 256 bit
+This TLS version forbids renegotiation.
+Compression: NONE
+Expansion: NONE
+No ALPN negotiated
+Early data was not sent
+Verify return code: 0 (ok)
+---
+---
+Post-Handshake New Session Ticket arrived:
+SSL-Session:
+    Protocol  : TLSv1.3
+    Cipher    : TLS_AES_128_GCM_SHA256
+    Session-ID: FE5D7EA7DC8F00DA9851141B76A441F380624BAD4348445C52A370976F266CA8
+    Session-ID-ctx: 
+    Resumption PSK: B5951BFF81CCA6F20F4C2CDBE8EDE3D4DFF6D222A40CC8075FCB8D090ECF4BC3
+    PSK identity: None
+    PSK identity hint: None
+    SRP username: None
+    TLS session ticket lifetime hint: 604800 (seconds)
+    TLS session ticket:
+    0000 - 0a a7 84 48 37 87 41 e1-ab 28 e5 17 33 1b 74 e4   ...H7.A..(..3.t.
+    0010 - dd e1 3e 03 58 9e c7 4e-96 87 f6 bf 1d a5 43 8b   ..>.X..N......C.
+    0020 - 09 17 30 31 01 40 33 01-f8 20 5c e2 8e 49 13 a5   ..01.@3.. \..I..
+    0030 - 3e 2f 49 8d bd 08 77 9c-e1 17 c3 fc 2d 15 fe a2   >/I...w.....-...
+    0040 - 0a 0c b1 db 78 29 7e a1-de 21 d4 13 81 74 65 01   ....x)~..!...te.
+    0050 - c3 db fb c6 ed 99 03 38-00 15 68 26 a7 1b 5b e7   .......8..h&..[.
+    0060 - 1d 59 72 74 48 d1 0e 85-3a                        .YrtH...:
+
+    Start Time: 1797420822
+    Timeout   : 7200 (sec)
+    Verify return code: 0 (ok)
+    Extended master secret: no
+    Max Early Data: 0
+---
+read R BLOCK
+Connecting to 172.31.253.12
+depth=2 CN=Caddy Local Authority - 2026 ECC Root
+verify return:1
+depth=1 CN=Caddy Local Authority - ECC Intermediate
+verify return:1
+depth=0 
+verify return:1
+DONE
