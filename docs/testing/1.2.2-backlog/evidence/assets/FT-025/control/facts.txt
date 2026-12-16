@@ -1,0 +1,23 @@
+windows: {'baseline_end': 1797443402.5, 'baseline_start': 1797443372.5, 'control_end': 1797443574.0, 'control_restart_cmd': 1797443464.0, 'control_restart_returned': 1797443469.9, 'control_start': 1797443403.7}
+===== control 170.3 s
+ proof early +30 s view {'m3': (57642, 79), 'm5': (57702, 79)} drops {'m3': 14, 'm5': 14} voters_reachable {'m3': {'m1': False, 'm2': False, 'm4': False}, 'm5': {'m1': False, 'm2': False, 'm4': False}} other {'m3': True, 'm5': True} stopped None cluster_status None
+ proof late +120 s view {'m3': (147591, 79), 'm5': (147685, 79)} drops {'m3': 14, 'm5': 14} voters_reachable {'m3': {'m1': False, 'm2': False, 'm4': False}, 'm5': {'m1': False, 'm2': False, 'm4': False}} other {'m3': True, 'm5': True} stopped None cluster_status None
+ view_end {'m3': (177925, 79), 'm5': (178050, 79)}
+ view_before {'m3': (26734, 79), 'm5': (26848, 79)}
+ restart m3 cmd +60.3 s returned +66.2 s
+  auth_before {'m3': (-1.04, 25087936, 25987936, 1797443402666), 'm5': (-0.02, 25088951, 25988951, 1797443403681)}
+  auth_after_fault {'m3': (-0.02, 25088950, 25988950, 1797443403680), 'm5': (-0.02, 25088951, 25988951, 1797443403681)}
+  auth_end {'m3': (-0.02, 25088950, 25988950, 1797443403680), 'm5': (-0.02, 25088951, 25988951, 1797443403681)}
+ fingerprint_before {'m3': 'table inet nca {chain fingerprint {accept comment "nca 7ec1b8ff8e1691a0"}}', 'm5': 'table inet nca {chain fingerprint {accept comment "nca 5764b2e6f1774b1b"}}'}
+ fingerprint_end    {'m3': 'table inet nca {chain fingerprint {accept comment "nca 891173723affa4a4"}}', 'm5': 'table inet nca {chain fingerprint {accept comment "nca 753e356758bc0ab6"}}'}
+ permitted_end {'m3': ['100.64.4.0/24 timeout 12m22s488ms expires 12m12s972ms'], 'm5': ['100.64.3.0/24 timeout 12m15s820ms expires 12m12s872ms']}
+ permitted_before {'m3': ['100.64.4.0/24 timeout 14m43s196ms expires 14m38s440ms '], 'm5': ['100.64.3.0/24 timeout 14m43s792ms expires 14m42s436ms ']}
+ writes []
+ recovery accepted_after {'m3': 0.8, 'm5': 2.4} permitted_back {'m3': 1.07, 'm5': 1.24}
+ 18:48:51 up  6:56,  1 user,  load average: 10.31, 15.11, 16.68
+run exit 0
+ 18:53:28 up  7:01,  1 user,  load average: 11.97, 13.61, 15.70
+
+3d267e51ad97eb6f6de16dae8429630bea377fc5
+ 19fd90b08173a2dbf0d35a73db7b21dd8ff9f7fbb696d11b0c29b3e93f38cb48  /home/dev/nca123/live-nca-bl-ft025/nca
+

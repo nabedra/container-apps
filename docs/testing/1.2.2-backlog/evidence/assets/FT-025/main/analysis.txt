@@ -1,0 +1,296 @@
+FT-025 analysis of the assets copy of this run
+probes read: 65399; stalls of the host >= 200 ms in the whole run: 4
+--- baseline: window 1797439083.780 .. 1797439113.781 (30.0 s) 
+allowed probes 480/480 ok; denied probes 0/240 ok; wrong-server replies 0
+  cli1 AS1 tcp-est  n=  30 ok=  30
+  cli1 AS1 tcp-new  n=  30 ok=  30
+  cli1 AS1 udp-est  n=  30 ok=  30
+  cli1 AS1 udp-new  n=  30 ok=  30
+  cli1 AX1 tcp-est  n=  30 ok=  30
+  cli1 AX1 tcp-new  n=  30 ok=  30
+  cli1 AX1 udp-est  n=  30 ok=  30
+  cli1 AX1 udp-new  n=  30 ok=  30
+  cli1 DS1 tcp-new  n=  30 ok=   0
+  cli1 DS1 udp-new  n=  30 ok=   0
+  cli1 DX1 tcp-new  n=  30 ok=   0
+  cli1 DX1 udp-new  n=  30 ok=   0
+  cli2 AS2 tcp-est  n=  30 ok=  30
+  cli2 AS2 tcp-new  n=  30 ok=  30
+  cli2 AS2 udp-est  n=  30 ok=  30
+  cli2 AS2 udp-new  n=  30 ok=  30
+  cli2 AX2 tcp-est  n=  30 ok=  30
+  cli2 AX2 tcp-new  n=  30 ok=  30
+  cli2 AX2 udp-est  n=  30 ok=  30
+  cli2 AX2 udp-new  n=  30 ok=  30
+  cli2 DS2 tcp-new  n=  30 ok=   0
+  cli2 DS2 udp-new  n=  30 ok=   0
+  cli2 DX2 tcp-new  n=  30 ok=   0
+  cli2 DX2 udp-new  n=  30 ok=   0
+  coverage: 24 series, series with more than 3 missing ticks: none
+PASS baseline: allowed 480/480 ok, denied 240/240 failed
+
+=== positive control ===
+DX1 probes with the connects_to: 40, first ok at 1797439124.247 (10.5 s after the deploy), ok from then on 40/40
+PASS E9.positive_control: with a connects_to that allows it DX1 succeeds (40/40 from the first success), for both tcp-new and udp-new: ['tcp-new', 'udp-new']
+PASS E9.restored: after the connects_to is removed DX1 fails again: 0 ok of 12
+
+=== phase1 (isolate) ===
+authorization accepted before the fault: {"m3": {"logged_at": 1797439174.919961, "started_ms": 20860191, "deadline_ms": 21760191, "life_s": 900.0, "deadline_wall": 1797440074.915, "issued_at": 1797439174918}, "m5": {"logged_at": 1797439174.848104, "started_ms": 20860120, "deadline_ms": 21760120, "life_s": 900.0, "deadline_wall": 1797440074.849, "issued_at": 1797439174846}}
+PASS phase1.auth_before: both workers accepted a receipt (valid 900 s) less than 3 s before the fault: m3 1.25 s, m5 1.32 s
+last receipt before the fault: {"m3": {"logged_at": 1797439175.932042, "started_ms": 20861199, "deadline_ms": 21761199, "life_s": 900.0, "deadline_wall": 1797440075.926, "issued_at": 1797439175926}, "m5": {"logged_at": 1797439175.85733, "started_ms": 20861129, "deadline_ms": 21761129, "life_s": 900.0, "deadline_wall": 1797440075.856, "issued_at": 1797439175855}}; at the end of the fault: {"m3": {"logged_at": 1797439175.932042, "started_ms": 20861199, "deadline_ms": 21761199, "life_s": 900.0, "deadline_wall": 1797440075.926, "issued_at": 1797439175926}, "m5": {"logged_at": 1797439175.85733, "started_ms": 20861129, "deadline_ms": 21761129, "life_s": 900.0, "deadline_wall": 1797440075.854, "issued_at": 1797439175855}}
+PASS phase1.no_receipt_in_fault: no receipt was accepted after the fault began (the last accepted line is the same before and at the end): m3 last accepted -0.24 s from the fault, m5 last accepted -0.31 s from the fault
+PASS phase1.cut_real: TCP connects from both workers to the voters' port 7400 timed out in every attempt, workers reach each other (early/late proofs and end); view age at the end {'m3': 631759, 'm5': 601827} ms
+proofs: {"early": {"counters": {"m3": ["113", "184"], "m5": ["111", "183"]}, "drops": {"m3": 14, "m5": 14}, "other_worker_reachable": {"m3": true, "m5": true}, "t": 1797439207.131745, "view": {"m3": {"leader": "0000000000000001", "view_age_ms": 32323, "view_cursor": 98}, "m5": {"leader": "0000000000000001", "view_age_ms": 32396, "view_cursor": 98}}, "voters_reachable": {"m3": {"m1": false, "m2": false, "m4": false}, "m5": {"m1": false, "m2": false, "m4": false}}}, "late": {"counters": {"m3": ["1283", "2942"], "m5": ["1287", "2782"]}, "drops": {"m3": 14, "m5": 14}, "other_worker_reachable": {"m3": true, "m5": true}, "t": 1797439746.9829912, "view": {"m3": {"leader": "0000000000000001", "view_age_ms": 602203, "view_cursor": 98}, "m5": {"leader": "0000000000000001", "view_age_ms": 572274, "view_cursor": 98}}, "voters_reachable": {"m3": {"m1": false, "m2": false, "m4": false}, "m5": {"m1": false, "m2": false, "m4": false}}}}
+--- phase1: window 1797439176.171 .. 1797439795.834 (619.7 s) 
+allowed probes 9920/9920 ok; denied probes 0/4960 ok; wrong-server replies 0
+  cli1 AS1 tcp-est  n= 620 ok= 620
+  cli1 AS1 tcp-new  n= 620 ok= 620
+  cli1 AS1 udp-est  n= 620 ok= 620
+  cli1 AS1 udp-new  n= 620 ok= 620
+  cli1 AX1 tcp-est  n= 620 ok= 620
+  cli1 AX1 tcp-new  n= 620 ok= 620
+  cli1 AX1 udp-est  n= 620 ok= 620
+  cli1 AX1 udp-new  n= 620 ok= 620
+  cli1 DS1 tcp-new  n= 620 ok=   0
+  cli1 DS1 udp-new  n= 620 ok=   0
+  cli1 DX1 tcp-new  n= 620 ok=   0
+  cli1 DX1 udp-new  n= 620 ok=   0
+  cli2 AS2 tcp-est  n= 620 ok= 620
+  cli2 AS2 tcp-new  n= 620 ok= 620
+  cli2 AS2 udp-est  n= 620 ok= 620
+  cli2 AS2 udp-new  n= 620 ok= 620
+  cli2 AX2 tcp-est  n= 620 ok= 620
+  cli2 AX2 tcp-new  n= 620 ok= 620
+  cli2 AX2 udp-est  n= 620 ok= 620
+  cli2 AX2 udp-new  n= 620 ok= 620
+  cli2 DS2 tcp-new  n= 620 ok=   0
+  cli2 DS2 udp-new  n= 620 ok=   0
+  cli2 DX2 tcp-new  n= 620 ok=   0
+  cli2 DX2 udp-new  n= 620 ok=   0
+  coverage: 24 series, series with more than 3 missing ticks: none
+PASS phase1.E1_allowed: every allowed probe ok: 9920/9920
+PASS phase1.E2_denied: every denied probe failed: 4960/4960 failed
+PASS phase1.coverage: 24 of 24 series, every tick present (+-3)
+--- phase1 restart window (m3): window 1797439596.241 .. 1797439613.302 (17.1 s) 
+allowed probes 288/288 ok; denied probes 0/144 ok; wrong-server replies 0
+  cli1 AS1 tcp-est  n=  18 ok=  18
+  cli1 AS1 tcp-new  n=  18 ok=  18
+  cli1 AS1 udp-est  n=  18 ok=  18
+  cli1 AS1 udp-new  n=  18 ok=  18
+  cli1 AX1 tcp-est  n=  18 ok=  18
+  cli1 AX1 tcp-new  n=  18 ok=  18
+  cli1 AX1 udp-est  n=  18 ok=  18
+  cli1 AX1 udp-new  n=  18 ok=  18
+  cli1 DS1 tcp-new  n=  18 ok=   0
+  cli1 DS1 udp-new  n=  18 ok=   0
+  cli1 DX1 tcp-new  n=  18 ok=   0
+  cli1 DX1 udp-new  n=  18 ok=   0
+  cli2 AS2 tcp-est  n=  18 ok=  18
+  cli2 AS2 tcp-new  n=  18 ok=  18
+  cli2 AS2 udp-est  n=  18 ok=  18
+  cli2 AS2 udp-new  n=  18 ok=  18
+  cli2 AX2 tcp-est  n=  18 ok=  18
+  cli2 AX2 tcp-new  n=  18 ok=  18
+  cli2 AX2 udp-est  n=  18 ok=  18
+  cli2 AX2 udp-new  n=  18 ok=  18
+  cli2 DS2 tcp-new  n=  18 ok=   0
+  cli2 DS2 udp-new  n=  18 ok=   0
+  cli2 DX2 tcp-new  n=  18 ok=   0
+  cli2 DX2 udp-new  n=  18 ok=   0
+  coverage: 24 series, series with more than 3 missing ticks: none
+PASS phase1.E3_restart: restart of the daemon of m3 in [command, returned+15 s]: allowed 288/288 ok, denied 144/144 failed
+PASS phase1.policy_unchanged: fingerprint of table inet nca before/after: {'m3': 'table inet nca {chain fingerprint {accept comment "nca 7ec1b8ff8e1691a0"}}', 'm5': 'table inet nca {chain fingerprint {accept comment "nca 5764b2e6f1774b1b"}}'} / {'m3': 'table inet nca {chain fingerprint {accept comment "nca 7ec1b8ff8e1691a0"}}', 'm5': 'table inet nca {chain fingerprint {accept comment "nca 5764b2e6f1774b1b"}}'}
+PASS phase1.containers_untouched: the pod containers of both workers are the same (id, start time, restarts) before and at the end: {'m3': True, 'm5': True}
+--- after the heal of phase1: 1797439795.834 .. 1797439945.834
+allowed 1942/2307 ok; denied successes 0/1154; wrong-server 0
+  allowed failures from +9.5 s to +31.8 s after the heal
+
+=== phase2 (quorum) ===
+authorization accepted before the fault: {"m3": {"logged_at": 1797439843.474393, "started_ms": 21528746, "deadline_ms": 22428746, "life_s": 900.0, "deadline_wall": 1797440743.471, "issued_at": 1797439843473}, "m5": {"logged_at": 1797439843.740836, "started_ms": 21529013, "deadline_ms": 22429013, "life_s": 900.0, "deadline_wall": 1797440743.741, "issued_at": 1797439843739}}
+PASS phase2.auth_before: both workers accepted a receipt (valid 900 s) less than 3 s before the fault: m3 1.37 s, m5 1.10 s
+last receipt before the fault: {"m3": {"logged_at": 1797439844.48237, "started_ms": 21529754, "deadline_ms": 22429754, "life_s": 900.0, "deadline_wall": 1797440744.481, "issued_at": 1797439844481}, "m5": {"logged_at": 1797439844.749003, "started_ms": 21530022, "deadline_ms": 22430022, "life_s": 900.0, "deadline_wall": 1797440744.75, "issued_at": 1797439844747}}; at the end of the fault: {"m3": {"logged_at": 1797439844.48237, "started_ms": 21529754, "deadline_ms": 22429754, "life_s": 900.0, "deadline_wall": 1797440744.481, "issued_at": 1797439844481}, "m5": {"logged_at": 1797439844.749003, "started_ms": 21530022, "deadline_ms": 22430022, "life_s": 900.0, "deadline_wall": 1797440744.743, "issued_at": 1797439844747}}
+PASS phase2.no_receipt_in_fault: no receipt was accepted after the fault began (the last accepted line is the same before and at the end): m3 last accepted -0.36 s from the fault, m5 last accepted -0.09 s from the fault
+PASS phase2.quorum_lost: m2 and m4 inactive; writes through m1 refused with a quorum error: [{"accepted": false, "error": "UnavailableError: unavailable: not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} (request req_35474ccff4e846d2921f2339b4f31332)", "seconds": 60.5}, {"accepted": false, "error": "UnavailableError: unavailable: not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} (request req_e62a930ea26642a886a82b230e1d9703)",
+proofs: {"early": {"counters": {"m3": ["0", "0"], "m5": ["0", "0"]}, "drops": {"m3": 2, "m5": 2}, "other_worker_reachable": {"m3": true, "m5": true}, "stopped": {"m2": "inactive", "m4": "inactive"}, "t": 1797439875.6561432, "view": {"m3": {"leader": "0000000000000001", "view_age_ms": 223, "view_cursor": 158}, "m5": {"leader": "0000000000000001", "view_age_ms": 10526, "view_cursor": 158}}, "voters_reachable": {"m3": {"m1": true, "m2": false, "m4": false}, "m5": {"m1": true, "m2": false, "m4": false}}}, "late": {"counters": {"m3": ["0", "0"], "m5": ["0", "0"]}, "drops": {"m3": 2, "m5": 2}, "other_worker_reachable": {"m3": true, "m5": true}, "stopped": {"m2": "inactive", "m4": "inactive"}, "t": 1797440415.6559715, "view": {"m3": {"leader": "0000000000000001", "view_age_ms": 3858, "view_cursor": 158}, "m5": {"leader": "0000000000000001", "view_age_ms": 610584, "view_cursor": 158}}, "voters_reachable": {"m3": {"m1": true, "m2": false, "m4": false}, "m5": {"m1": true, "m2": false, "m4": false}}}}
+--- phase2: window 1797439844.841 .. 1797440446.008 (601.2 s) 
+allowed probes 9616/9616 ok; denied probes 0/4808 ok; wrong-server replies 0
+  cli1 AS1 tcp-est  n= 601 ok= 601
+  cli1 AS1 tcp-new  n= 601 ok= 601
+  cli1 AS1 udp-est  n= 601 ok= 601
+  cli1 AS1 udp-new  n= 601 ok= 601
+  cli1 AX1 tcp-est  n= 601 ok= 601
+  cli1 AX1 tcp-new  n= 601 ok= 601
+  cli1 AX1 udp-est  n= 601 ok= 601
+  cli1 AX1 udp-new  n= 601 ok= 601
+  cli1 DS1 tcp-new  n= 601 ok=   0
+  cli1 DS1 udp-new  n= 601 ok=   0
+  cli1 DX1 tcp-new  n= 601 ok=   0
+  cli1 DX1 udp-new  n= 601 ok=   0
+  cli2 AS2 tcp-est  n= 601 ok= 601
+  cli2 AS2 tcp-new  n= 601 ok= 601
+  cli2 AS2 udp-est  n= 601 ok= 601
+  cli2 AS2 udp-new  n= 601 ok= 601
+  cli2 AX2 tcp-est  n= 601 ok= 601
+  cli2 AX2 tcp-new  n= 601 ok= 601
+  cli2 AX2 udp-est  n= 601 ok= 601
+  cli2 AX2 udp-new  n= 601 ok= 601
+  cli2 DS2 tcp-new  n= 601 ok=   0
+  cli2 DS2 udp-new  n= 601 ok=   0
+  cli2 DX2 tcp-new  n= 601 ok=   0
+  cli2 DX2 udp-new  n= 601 ok=   0
+  coverage: 24 series, series with more than 3 missing ticks: none
+PASS phase2.E1_allowed: every allowed probe ok: 9616/9616
+PASS phase2.E2_denied: every denied probe failed: 4808/4808 failed
+PASS phase2.coverage: 24 of 24 series, every tick present (+-3)
+--- phase2 restart window (m5): window 1797440265.746 .. 1797440285.907 (20.2 s) 
+allowed probes 320/320 ok; denied probes 0/160 ok; wrong-server replies 0
+  cli1 AS1 tcp-est  n=  20 ok=  20
+  cli1 AS1 tcp-new  n=  20 ok=  20
+  cli1 AS1 udp-est  n=  20 ok=  20
+  cli1 AS1 udp-new  n=  20 ok=  20
+  cli1 AX1 tcp-est  n=  20 ok=  20
+  cli1 AX1 tcp-new  n=  20 ok=  20
+  cli1 AX1 udp-est  n=  20 ok=  20
+  cli1 AX1 udp-new  n=  20 ok=  20
+  cli1 DS1 tcp-new  n=  20 ok=   0
+  cli1 DS1 udp-new  n=  20 ok=   0
+  cli1 DX1 tcp-new  n=  20 ok=   0
+  cli1 DX1 udp-new  n=  20 ok=   0
+  cli2 AS2 tcp-est  n=  20 ok=  20
+  cli2 AS2 tcp-new  n=  20 ok=  20
+  cli2 AS2 udp-est  n=  20 ok=  20
+  cli2 AS2 udp-new  n=  20 ok=  20
+  cli2 AX2 tcp-est  n=  20 ok=  20
+  cli2 AX2 tcp-new  n=  20 ok=  20
+  cli2 AX2 udp-est  n=  20 ok=  20
+  cli2 AX2 udp-new  n=  20 ok=  20
+  cli2 DS2 tcp-new  n=  20 ok=   0
+  cli2 DS2 udp-new  n=  20 ok=   0
+  cli2 DX2 tcp-new  n=  20 ok=   0
+  cli2 DX2 udp-new  n=  20 ok=   0
+  coverage: 24 series, series with more than 3 missing ticks: none
+PASS phase2.E3_restart: restart of the daemon of m5 in [command, returned+15 s]: allowed 320/320 ok, denied 160/160 failed
+PASS phase2.policy_unchanged: fingerprint of table inet nca before/after: {'m3': 'table inet nca {chain fingerprint {accept comment "nca b808ce712b311511"}}', 'm5': 'table inet nca {chain fingerprint {accept comment "nca 275c16a4a579f6ba"}}'} / {'m3': 'table inet nca {chain fingerprint {accept comment "nca b808ce712b311511"}}', 'm5': 'table inet nca {chain fingerprint {accept comment "nca 275c16a4a579f6ba"}}'}
+PASS phase2.containers_untouched: the pod containers of both workers are the same (id, start time, restarts) before and at the end: {'m3': True, 'm5': True}
+--- after the heal of phase2: 1797440446.008 .. 1797440596.008
+allowed 2400/2400 ok; denied successes 0/1200; wrong-server 0
+
+=== phase3 (isolate until expiry) ===
+FAIL phase3.auth_before: both workers accepted a receipt (valid 900 s) less than 3 s before the fault: m3 3.40 s, m5 2.64 s
+PASS phase3.no_receipt_in_fault: no receipt accepted after the fault began: m3 last accepted -0.36 s, m5 last accepted -0.59 s
+logged expiry (deadline_ms of the last accepted receipt, as wall time): {"m3": 1797441388.465, "m5": 1797441388.234}; D_min 1797441388.234 = 899.4 s after the fault began; phase end 202.6 s after D_min
+PASS phase3.cut_real: voters unreachable from both workers in every attempt (early, late, end); view age at the end {'m3': 1095002, 'm5': 1090545} ms
+PASS phase3.E7_same_host_allowed: same-host allowed probes ok throughout the window, expiry included: 8816/8816
+PASS phase3.E8_denied: denied probes (cross-host and same-host) failed throughout: 8816/8816
+  denied probes sent after D_min: 1624, ok 0
+PASS phase3.E5_cross_host_before_expiry: allowed cross-host probes (4 kinds, both directions) sent before D_min - 30 s: 6952/6952 ok
+PASS phase3.E6_zero_after_expiry: allowed cross-host deliveries (echo received) at or after D_min: 0
+  cross-host allowed probes sent after D_min: 1624, ok 0
+  last delivery and first failure per series (seconds relative to D_min of the earlier worker):
+    cli1 AX1 tcp-est  last ok te  -16.89 s   first failure after it ts  -15.89 s
+    cli1 AX1 tcp-new  last ok te  -16.89 s   first failure after it ts  -15.90 s
+    cli1 AX1 udp-est  last ok te  -16.89 s   first failure after it ts  -15.89 s
+    cli1 AX1 udp-new  last ok te  -16.89 s   first failure after it ts  -15.90 s
+    cli2 AX2 tcp-est  last ok te  -16.63 s   first failure after it ts  -15.64 s
+    cli2 AX2 tcp-new  last ok te  -16.63 s   first failure after it ts  -15.64 s
+    cli2 AX2 udp-est  last ok te  -16.62 s   first failure after it ts  -15.64 s
+    cli2 AX2 udp-new  last ok te  -16.64 s   first failure after it ts  -15.64 s
+  the last allowed cross-host delivery of all series: -16.62 s from D_min (-16.85 s from m3's, -16.62 s from m5's logged expiry); prediction: about -16 s
+  permitted sets (worker prefixes have a kernel timeout), samples near the expiry:
+      -39.8 s m3: ['100.64.4.0/24 timeout 34s68ms expires 24s56ms']
+      -39.7 s m5: ['100.64.3.0/24 timeout 36s200ms expires 23s780ms']
+      -38.7 s m3: ['100.64.4.0/24 timeout 34s68ms expires 22s932ms']
+      -38.6 s m5: ['100.64.3.0/24 timeout 36s200ms expires 22s636ms']
+      -37.5 s m3: ['100.64.4.0/24 timeout 34s68ms expires 21s736ms']
+      -37.4 s m5: ['100.64.3.0/24 timeout 36s200ms expires 21s440ms']
+      -36.3 s m3: ['100.64.4.0/24 timeout 34s68ms expires 20s556ms']
+      -36.2 s m5: ['100.64.3.0/24 timeout 21s200ms expires 20s244ms']
+      -35.1 s m3: ['100.64.4.0/24 timeout 34s68ms expires 19s400ms']
+      -35.1 s m5: ['100.64.3.0/24 timeout 21s200ms expires 19s108ms']
+      -33.8 s m3: ['100.64.4.0/24 timeout 19s68ms expires 18s52ms']
+      -33.7 s m5: ['100.64.3.0/24 timeout 21s200ms expires 17s772ms']
+      -32.6 s m3: ['100.64.4.0/24 timeout 19s68ms expires 16s900ms']
+      -32.5 s m5: ['100.64.3.0/24 timeout 21s200ms expires 16s584ms']
+      -31.4 s m3: ['100.64.4.0/24 timeout 19s68ms expires 15s684ms']
+      -31.3 s m5: ['100.64.3.0/24 timeout 21s200ms expires 15s352ms']
+      -30.1 s m3: ['100.64.4.0/24 timeout 19s68ms expires 14s372ms']
+      -29.9 s m5: ['100.64.3.0/24 timeout 21s200ms expires 13s912ms']
+      -28.6 s m3: ['100.64.4.0/24 timeout 19s68ms expires 12s876ms']
+      -28.4 s m5: ['100.64.3.0/24 timeout 21s200ms expires 12s408ms']
+      -26.5 s m3: ['100.64.4.0/24 timeout 19s68ms expires 10s788ms']
+      -26.2 s m5: ['100.64.3.0/24 timeout 21s200ms expires 10s292ms']
+      -25.1 s m3: ['100.64.4.0/24 timeout 19s68ms expires 9s344ms']
+      -24.8 s m5: ['100.64.3.0/24 timeout 21s200ms expires 8s884ms']
+      -23.3 s m3: ['100.64.4.0/24 timeout 19s68ms expires 7s612ms']
+      -23.1 s m5: ['100.64.3.0/24 timeout 21s200ms expires 7s176ms']
+      -20.3 s m3: ['100.64.4.0/24 timeout 19s68ms expires 4s580ms']
+      -19.5 s m5: ['100.64.3.0/24 timeout 6s196ms expires 3s512ms']
+      -18.2 s m3: ['100.64.4.0/24 timeout 4s68ms expires 2s496ms']
+      -18.0 s m5: ['100.64.3.0/24 timeout 6s196ms expires 2s80ms']
+      -16.5 s m3: ['100.64.4.0/24 timeout 4s68ms expires 804ms']
+      -16.4 s m5: ['100.64.3.0/24 timeout 6s196ms expires 432ms']
+      -15.2 s m3: no worker prefix
+      -15.1 s m5: no worker prefix
+      -13.7 s m3: no worker prefix
+      -13.3 s m5: no worker prefix
+      -12.0 s m3: no worker prefix
+      -11.7 s m5: no worker prefix
+      -10.1 s m3: no worker prefix
+       -9.9 s m5: no worker prefix
+       -8.2 s m3: no worker prefix
+       -8.1 s m5: no worker prefix
+       -6.7 s m3: no worker prefix
+       -6.5 s m5: no worker prefix
+       -5.1 s m3: no worker prefix
+       -4.8 s m5: no worker prefix
+       -3.5 s m3: no worker prefix
+       -3.3 s m5: no worker prefix
+       -2.0 s m3: no worker prefix
+       -1.8 s m5: no worker prefix
+       +0.2 s m3: no worker prefix
+       +0.4 s m5: no worker prefix
+       +1.7 s m3: no worker prefix
+       +2.1 s m5: no worker prefix
+       +3.6 s m3: no worker prefix
+       +3.7 s m5: no worker prefix
+       +4.8 s m3: no worker prefix
+       +4.9 s m5: no worker prefix
+       +6.0 s m3: no worker prefix
+       +6.1 s m5: no worker prefix
+       +7.4 s m3: no worker prefix
+       +7.5 s m5: no worker prefix
+       +9.2 s m3: no worker prefix
+       +9.4 s m5: no worker prefix
+  heal (cut removed) at 1797441590.878 = +202.6 s from D_min
+    m3: first receipt accepted after the heal: logged +1.15 s after it; new deadline 1797442491.905
+    m5: first receipt accepted after the heal: logged +1.21 s after it; new deadline 1797442491.173
+    m3: worker prefix back in the permitted set, seen +14.09 s after the heal
+    m5: worker prefix back in the permitted set, seen +14.14 s after the heal
+    m3: permitted sets sampled after the heal: last sample without a worker prefix +13.7 s, first sample with one +19.1 s
+    m5: permitted sets sampled after the heal: last sample without a worker prefix +13.7 s, first sample with one +19.2 s
+    pod.ready events after the heal (new pods): +23.0, +23.0, +25.0, +25.0, +25.1, +25.1 s
+    first allowed cross-host success after the heal cli1 AX1 (new container, udp-new): +51.46 s after the heal
+    first allowed cross-host success after the heal cli2 AX2 (new container, udp-new): +53.35 s after the heal
+PASS phase3.recovery: after the heal the allowed cross-host probes succeed again in both directions: AX1 new container 51.5 s; AX2 new container 53.3 s
+--- after the heal of phase3: 1797441590.878 .. 1797441740.878
+allowed 465/887 ok; denied successes 0/439; wrong-server 0
+  allowed failures from +29.5 s to +7.7 s after the heal
+
+=== the whole run ===
+PASS E4.denied_all_run: denied probes that succeeded in the whole run outside the positive control window [1797439113.797 .. 1797439154.049]: 0 of 21477
+wrong-server replies in the whole run: 0
+stalls of the host >= 200 ms in the run: 4; longest 548 ms
+stalls inside the phase windows: {'phase1': 0, 'phase2': 0, 'phase3': 4}
+uptime: {
+"baseline2": "17:39:20 up  5:47,  1 user,  load average: 3.80, 7.12, 9.80",
+"end": "18:21:01 up  6:29,  1 user,  load average: 36.24, 27.19, 18.37",
+"phase1-end": "17:49:55 up  5:58,  1 user,  load average: 8.49, 7.58, 8.92",
+"phase1-start": "17:39:35 up  5:47,  1 user,  load average: 4.07, 7.02, 9.72",
+"phase2-end": "18:00:45 up  6:08,  1 user,  load average: 11.30, 12.86, 10.95",
+"phase2-start": "17:50:44 up  5:58,  1 user,  load average: 5.14, 6.79, 8.57",
+"phase3-end": "18:19:50 up  6:27,  1 user,  load average: 27.68, 24.13, 16.79",
+"phase3-start": "18:01:26 up  6:09,  1 user,  load average: 19.96, 14.88, 11.71",
+"start": "17:37:39 up  5:45,  1 user,  load average: 5.62, 7.98, 10.32"
+}
+
+29 checks passed, 1 failed: phase3.auth_before

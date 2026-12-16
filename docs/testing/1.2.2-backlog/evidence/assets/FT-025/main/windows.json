@@ -1,0 +1,21 @@
+{
+ "baseline_end": 1797439113.781,
+ "baseline_start": 1797439083.78,
+ "phase1_end": 1797439795.834,
+ "phase1_restart_cmd": 1797439596.241,
+ "phase1_restart_returned": 1797439598.302,
+ "phase1_start": 1797439176.171,
+ "phase2_end": 1797440446.008,
+ "phase2_restart_cmd": 1797440265.746,
+ "phase2_restart_returned": 1797440270.907,
+ "phase2_start": 1797439844.841,
+ "phase3_end": 1797441590.878,
+ "phase3_expiry_min": 1797441388.232,
+ "phase3_start": 1797440488.829,
+ "poscontrol_allowed_end": 1797439143.932,
+ "poscontrol_allowed_start": 1797439123.916,
+ "poscontrol_deploy": 1797439113.797,
+ "poscontrol_restored_end": 1797439160.062,
+ "poscontrol_restored_start": 1797439154.049,
+ "run_end": 1797441659.596
+}
