@@ -1,0 +1,9 @@
+[before] CA of the API key: subject CN=nca cluster CA nca-bl-pycmp005  SKI 41:5E:85:3A:DF:59:02:39:82:63:95:50:E6:CC:C0:2D:CA:E0:B8:2F
+[before] m1 admin (no server name): serial 7fb6ae907c12  AKI 41:5E:85:3A:DF:59:02:39:82:63:95:50:E6:CC:C0:2D:CA:E0:B8:2F  == key CA SKI: True  issuer CN=nca cluster CA nca-bl-pycmp005  strict handshake: ok TLSv1.3
+[before] m1 machine (nca-peer): serial 460e10e4ea30  AKI 41:5E:85:3A:DF:59:02:39:82:63:95:50:E6:CC:C0:2D:CA:E0:B8:2F  == key CA SKI: True  issuer CN=nca cluster CA nca-bl-pycmp005
+[before] m2 admin (no server name): serial 4f58783ea1c1  AKI 41:5E:85:3A:DF:59:02:39:82:63:95:50:E6:CC:C0:2D:CA:E0:B8:2F  == key CA SKI: True  issuer CN=nca cluster CA nca-bl-pycmp005  strict handshake: ok TLSv1.3
+[before] m2 machine (nca-peer): serial 28af44ccb27e  AKI 41:5E:85:3A:DF:59:02:39:82:63:95:50:E6:CC:C0:2D:CA:E0:B8:2F  == key CA SKI: True  issuer CN=nca cluster CA nca-bl-pycmp005
+[before] m4 admin (no server name): serial 1aee61e06b9d  AKI 41:5E:85:3A:DF:59:02:39:82:63:95:50:E6:CC:C0:2D:CA:E0:B8:2F  == key CA SKI: True  issuer CN=nca cluster CA nca-bl-pycmp005  strict handshake: ok TLSv1.3
+[before] m4 machine (nca-peer): serial 23dd8919b409  AKI 41:5E:85:3A:DF:59:02:39:82:63:95:50:E6:CC:C0:2D:CA:E0:B8:2F  == key CA SKI: True  issuer CN=nca cluster CA nca-bl-pycmp005
+[before] m3 admin (no server name): serial 800515bf228b  AKI B7:3D:F7:4F:92:B5:43:E7:6D:F7:9D:84:FB:CF:3C:BF:EF:7B:21:A1  == key CA SKI: False  issuer CN=nca cluster CA nca-bl-pycmp005 workers  strict handshake: refused: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1081)
+[before] m3 machine (nca-peer): serial 800515bf228b  AKI B7:3D:F7:4F:92:B5:43:E7:6D:F7:9D:84:FB:CF:3C:BF:EF:7B:21:A1  == key CA SKI: False  issuer CN=nca cluster CA nca-bl-pycmp005 workers

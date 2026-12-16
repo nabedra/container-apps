@@ -7,7 +7,8 @@
 #   ctx        the TLS context the SDK uses for a real connection, per version, and strict status() per controller
 #   e2e        e2e.py on 3.11, 3.12, 3.13, 3.14 in turn, then compare.py (the pass rule)
 #   negctl     the scripted HTTPS endpoint without an Authority Key Identifier, on every version, and the mutant on 3.13
-#   restart    restart the daemon of m4 and wait until the cluster is whole
+#   restart    restart the daemon of m4 and wait until the cluster is whole (then: certs after, ctx_after)
+#   ctx_after  strict status() against each controller on 3.13 and 3.14 after the restart
 #   clean      remove the work directory (venvs, wheel, copies) and the cluster
 # Needs the live cluster (`live prepare && live enroll` with the prefix below), python3.10 to 3.13 in ~/.local/bin,
 # python3 = 3.14 with `cryptography`, openssl, and network for pip (PyPI) only in `build` (build, setuptools, wheel).
@@ -164,6 +165,18 @@ restart() {
     stamp "restart end"
 }
 
+ctx_after() {  # strict status() against each controller on 3.13 and 3.14, after the restart
+    stamp "ctx after restart start"
+    for v in 3.13 3.14; do
+        for m in 1 2 4; do
+            live_env $m
+            "$(vpy $v)" -I -B "$HERE/probe.py" ctx 2>&1 | redact >"$OUT/ctx-after-restart-$v-m$m.json"
+            python3 -c "import json;d=json.load(open('$OUT/ctx-after-restart-$v-m$m.json'));print('after restart $v m$m',d['status_type'],'strict',d['VERIFY_X509_STRICT_set'],d['verify_flags_at_connect'])"
+        done
+    done
+    stamp "ctx after restart end"
+}
+
 clean() {
     rm -rf "$W"
     ~/nca123/bin/live clean
@@ -172,7 +185,7 @@ clean() {
 
 stage=${1:-}; shift || true
 case $stage in
-    build|venvs|suite|ctx|e2e|negctl|restart|clean) "$stage" "$@" ;;
+    build|venvs|suite|ctx|e2e|negctl|restart|ctx_after|clean) "$stage" "$@" ;;
     certs) certs "$@" ;;
     *) echo "usage: run.sh build|venvs|suite|certs before|ctx|e2e|negctl|restart|certs after|clean"; exit 2 ;;
 esac
