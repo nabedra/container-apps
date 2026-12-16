@@ -3,6 +3,8 @@ Prints one CHECK line per sentence of the criteria, with the measured values, an
 Exit code 0 only when every CHECK line is true. The numbers that decide a check are the constants below, and
 were written before the run:
   CONTAINER_BOUND  one machine reconcile pass (5 s, installed config) + 10 s
+  RETENTION        the image retention period the machines were configured with (2 minutes)
+  IMAGE_BOUND      RETENTION + 5 minutes (the record's bound for the removal of an unused image)
   RETENTION_WAIT   7 minutes after the last update
   MIN_PULLED       distinct images each machine pulled
 """
@@ -15,6 +17,8 @@ from collections import defaultdict
 
 OUT = sys.argv[1]
 CONTAINER_BOUND = float(sys.argv[2]) if len(sys.argv) > 2 else 15.0
+RETENTION = 120.0
+IMAGE_BOUND = RETENTION + 300.0
 RETENTION_WAIT = 420.0
 MIN_PULLED = 10
 MACHINES = ["m1", "m2", "m3"]
@@ -78,7 +82,7 @@ def snap(label, m):
     return s
 
 
-S = {lab: {m: snap(lab, m) for m in MACHINES} for lab in ["S0", "S1", "S2", "S3", "S4", "S5", "S6"]}
+S = {lab: {m: snap(lab, m) for m in MACHINES} for lab in ["S0", "S1", "S2", "S3", "S4", "S5"]}
 
 driver = jl(os.path.join(OUT, "driver.log"))
 ev = defaultdict(list)
@@ -196,30 +200,156 @@ check("job_logs_kept_after_containers_gone", three and all(good.get(r) for r in 
       first_lines={r: logs.get(r) for r in three})
 
 # ---- images ---------------------------------------------------------------------------------------------------------
-def image_report(label, m, extra_used=()):
+# One image is identified on one machine by the digest of its manifest (sha256:..): the name the daemon pulls it by
+# (`repo@sha256:..`), the name of its containers' `image` attribute and of the daemon's pod list. The engine's own id
+# (the config digest) is the key of a `delete` event and is mapped to the digests through the once-a-second image table.
+DG = re.compile(r"sha256:[0-9a-f]{64}")
+MID = {"0000000000000001": "m1", "0000000000000002": "m2", "0000000000000003": "m3"}
+PS = {m: jl(os.path.join(OUT, f"ps-{m}.jsonl")) for m in MACHINES}
+PODS = jl(os.path.join(OUT, "pods.jsonl"))
+dg2id = {m: defaultdict(set) for m in MACHINES}
+id2digs = {m: defaultdict(set) for m in MACHINES}
+id2repo = {m: {} for m in MACHINES}
+id2tags = {m: defaultdict(set) for m in MACHINES}
+for m in MACHINES:
+    for r in PS[m]:
+        for row in r.get("img", []):
+            iid, repo, tag, dg = (row.split("|") + ["", "", ""])[:4]
+            id2repo[m][iid] = repo
+            if tag and tag != "<none>":
+                id2tags[m][iid].add(f"{repo}:{tag}")
+            if dg.startswith("sha256:"):
+                dg2id[m][dg].add(iid)
+                id2digs[m][iid].add(dg)
+D = {m: {} for m in MACHINES}  # daemon-pulled digest -> times of its pull events
+for m in MACHINES:
+    for t, ref in pulls(m):
+        g = DG.search(ref)
+        if g and "@" in ref:
+            D[m].setdefault(g.group(0), []).append(t)
+U = {m: defaultdict(list) for m in MACHINES}  # digest -> times at which something used it
+for m in MACHINES:
+    for e in E[m]:
+        if e.get("Type") == "container":
+            a = e.get("Actor", {}).get("Attributes", {})
+            for g in DG.findall(a.get("image", "") + e.get("from", "")):
+                U[m][g].append(e["timeNano"] / 1e9)
+    for r in PS[m]:
+        for row in r.get("rows", []):
+            for g in DG.findall(row.split("|")[2]):
+                U[m][g].append(r["t"])
+for rec in PODS:
+    for mid, lst in rec.get("pods", {}).items():
+        for p in lst:
+            for g in DG.findall(p.get("image", "")):
+                if mid in MID:
+                    U[MID[mid]][g].append(rec["t"])
+removals = {m: [] for m in MACHINES}  # (t, digest, repo, gap, last_use)
+unknown_deletes = {m: [] for m in MACHINES}
+deleted_ids = {m: defaultdict(list) for m in MACHINES}
+for m in MACHINES:
+    for e in E[m]:
+        if e.get("Type") == "image" and e.get("Action") == "delete":
+            td = e["timeNano"] / 1e9
+            iid = e["Actor"]["ID"]
+            deleted_ids[m][iid].append(td)
+            digs = id2digs[m].get(iid, set())
+            if not digs:
+                unknown_deletes[m].append((td, iid[:19]))
+            for g in digs:
+                uses = [t for t in U[m][g] if t <= td]
+                last = max(uses) if uses else None
+                removals[m].append({"t": td, "digest": g, "repo": id2repo[m].get(iid), "last_use": last,
+                                    "gap": round(td - last, 1) if last else None, "daemon_pulled": g in D[m]})
+
+
+def stats(vals):
+    v = sorted(vals)
+    return {"n": len(v), "min": v[0], "median": v[len(v) // 2], "max": v[-1]} if v else {"n": 0}
+
+
+removed_pulled = {m: [r for r in removals[m] if r["daemon_pulled"]] for m in MACHINES}
+removed_other = {m: [r for r in removals[m] if not r["daemon_pulled"]] for m in MACHINES}
+early = {m: [(r["gap"], r["digest"][7:19]) for r in removed_pulled[m] if r["gap"] is None or r["gap"] < RETENTION] for m in MACHINES}
+late = {m: [(r["gap"], r["digest"][7:19]) for r in removed_pulled[m] if r["gap"] is not None and r["gap"] > IMAGE_BOUND] for m in MACHINES}
+
+# present at the end (S5) and unused: should they be gone by now?
+def digs_present(label, m):
+    s = S[label][m]
+    if s is None:
+        return {}
+    out = {}
+    for iid in s["images"]:
+        for g in id2digs[m].get(iid, ()):
+            out[g] = iid
+    return out
+
+
+def used_ids(label, m):
+    s = S[label][m]
+    return {c["image"] for c in s["containers"].values() if c["alloc"] or c["op"]} if s else set()
+
+
+left = {m: [] for m in MACHINES}
+table = []
+for m in MACHINES:
+    present5 = digs_present("S5", m)
+    u5 = used_ids("S5", m)
+    for g, times in sorted(D[m].items(), key=lambda kv: kv[1][0]):
+        iid = present5.get(g)
+        uses = U[m][g]
+        last = max(uses) if uses else None
+        tagged = bool(iid and id2tags[m].get(iid))
+        rem = [r for r in removals[m] if r["digest"] == g]
+        status = "removed" if rem and not iid else "present"
+        if iid:
+            if iid in u5:
+                reason = "used by a running pod at the end"
+            elif tagged:
+                reason = "tagged by hand: " + ",".join(sorted(id2tags[m][iid]))
+            elif last and end_obs - last <= IMAGE_BOUND:
+                reason = "not yet due at the end of the observation"
+            else:
+                reason = "VIOLATION: unused and past the bound"
+                left[m].append((g[7:19], round(end_obs - last, 1) if last else None))
+            status = "present, " + reason
+        table.append((m, g[7:19], times[0], len(times), min(uses) if uses else None, last,
+                      rem[-1]["t"] if rem else None, rem[-1]["gap"] if rem else None, status))
+with open(os.path.join(OUT, "images-table.tsv"), "w") as f:
+    f.write("machine\tdigest\tfirst_pull_epoch\tpulls\tfirst_use_epoch\tlast_use_epoch\tremoved_epoch\tgap_s\tstatus\n")
+    for row in table:
+        f.write("\t".join("" if x is None else (f"{x:.1f}" if isinstance(x, float) else str(x)) for x in row) + "\n")
+
+check("each_unused_daemon_pulled_image_removed_within_bound",
+      all(removed_pulled[m] for m in MACHINES) and not any(left[m] for m in MACHINES) and not any(late[m] for m in MACHINES),
+      bound_s=IMAGE_BOUND, daemon_pulled_images={m: len(D[m]) for m in MACHINES}, removed_by_the_daemon={m: len(removed_pulled[m]) for m in MACHINES},
+      gap_last_use_to_removal_s={m: stats([r["gap"] for r in removed_pulled[m] if r["gap"] is not None]) for m in MACHINES},
+      removed_later_than_bound=late, unused_and_still_present_past_bound=left,
+      present_at_end={m: sorted({t[8] for t in table if t[0] == m and t[8].startswith("present")}) for m in MACHINES})
+check("no_image_removed_before_the_retention_period",
+      all(removed_pulled[m] for m in MACHINES) and not any(early[m] for m in MACHINES),
+      retention_s=RETENTION, removals_compared={m: len(removed_pulled[m]) for m in MACHINES},
+      shortest_gap_s={m: stats([r["gap"] for r in removed_pulled[m] if r["gap"] is not None]).get("min") for m in MACHINES}, removed_early=early,
+      job_image_gap_s={m: [r["gap"] for r in removed_pulled[m] if r["repo"] and r["repo"].endswith("/job")] for m in MACHINES})
+check("no_image_removed_that_the_daemon_did_not_pull", not any(removed_other[m] or unknown_deletes[m] for m in MACHINES),
+      removed_not_pulled_by_daemon={m: [(r["repo"], r["digest"][7:19]) for r in removed_other[m]] for m in MACHINES},
+      deletes_of_unmapped_ids={m: unknown_deletes[m] for m in MACHINES}, delete_events={m: sum(len(v) for v in deleted_ids[m].values()) for m in MACHINES})
+
+# the record's own sentence: 7 minutes after the last update, at the snapshot S4
+def image_report(label, m):
     s = S[label][m]
     if s is None:
         return None
-    by_digest = {}
-    for iid, d in s["digests"].items():
-        for dg in re.findall(r"[^\s\[\]]+@sha256:[0-9a-f]{64}", d):
-            by_digest[dg] = iid
-    pulled_present, pulled_gone = {}, []
-    for ref in distinct[m]:
-        iid = by_digest.get(ref)
-        if iid:
-            pulled_present[ref] = iid
-        else:
-            pulled_gone.append(ref)
-    used = {c["image"] for c in s["containers"].values() if c["alloc"] or c["op"]}
-    used |= set(extra_used)
-    unused = {ref: iid for ref, iid in pulled_present.items() if iid not in used}
-    return {"images_total": len(s["images"]), "daemon_pulled_refs": len(distinct[m]), "daemon_pulled_still_present": len(pulled_present),
-            "daemon_pulled_absent": len(pulled_gone), "unused_by_any_container": len(set(unused.values())), "used_image_ids": sorted(x[7:19] for x in used),
-            "dangling_images": len(s["dangling"]), "layerdb_overlay2_content": s["layers"], "unused_sample": sorted(x[7:19] for x in set(unused.values()))[:5]}
+    present = digs_present(label, m)
+    used = used_ids(label, m)
+    pulled_present = {g: i for g, i in present.items() if g in D[m]}
+    unused = {g: i for g, i in pulled_present.items() if i not in used and not id2tags[m].get(i)}
+    return {"images_total": len(s["images"]), "daemon_pulled_refs": len(D[m]), "daemon_pulled_still_present": len(pulled_present),
+            "unused_by_any_container": len(set(unused.values())), "dangling_images": len(s["dangling"]),
+            "layerdb_overlay2_content": s["layers"], "unused_sample": sorted(x[7:19] for x in set(unused.values()))[:5]}
 
 
-rep = {lab: {m: image_report(lab, m) for m in MACHINES} for lab in ["S1", "S3", "S4", "S5", "S6"]}
+rep = {lab: {m: image_report(lab, m) for m in MACHINES} for lab in ["S1", "S3", "S4", "S5"]}
 results["image_reports"] = rep
 t4 = S["S4"]["m1"]["time"] if S["S4"]["m1"] else None
 check("seven_minutes_after_last_update", bool(t4 and last_update and t4 - last_update >= RETENTION_WAIT),
@@ -228,22 +358,55 @@ unused4 = {m: rep["S4"][m]["unused_by_any_container"] if rep["S4"][m] else None 
 check("no_daemon_pulled_image_unused_after_7_min", all(v == 0 for v in unused4.values()),
       unused_image_ids_per_machine=unused4,
       daemon_pulled_present={m: rep["S4"][m]["daemon_pulled_still_present"] for m in MACHINES if rep["S4"][m]},
-      daemon_pulled_absent={m: rep["S4"][m]["daemon_pulled_absent"] for m in MACHINES if rep["S4"][m]},
       images_total_before_after={m: (rep["S1"][m]["images_total"], rep["S4"][m]["images_total"]) for m in MACHINES if rep["S4"][m]},
       dangling_before_after={m: (rep["S1"][m]["dangling_images"], rep["S4"][m]["dangling_images"]) for m in MACHINES if rep["S4"][m]},
       layerdb_overlay2_content_before_after={m: (rep["S1"][m]["layerdb_overlay2_content"], rep["S4"][m]["layerdb_overlay2_content"]) for m in MACHINES if rep["S4"][m]})
 
-# operator image, hand-pulled and daemon-used image
-def present(label, m, needle):
+# images that must stay: everything that was on a machine before the daemon pulled anything for the loop (S1: the fixture's
+# busybox, Caddy, CoreDNS, and the two images pulled by hand), and what was tagged by hand during the run
+def ids_with(label, m, needle):
     s = S[label][m]
-    return s is not None and any(needle in v["ref"] for v in s["images"].values())
+    return {i for i, v in s["images"].items() if needle in v["ref"]} if s else set()
 
 
-op = {m: present("S4", m, "/live/operator") for m in MACHINES}
-check("operator_image_remains", all(op.values()), present_at_7_min=op)
-r01 = {m: present("S4", m, "/live/rollapp:01") for m in MACHINES}
-results["hand_pulled_then_used_by_daemon"] = {"rollapp_01_tag_present_at_7_min": r01}
-print("INFO hand-pulled image the daemon later used and dropped (rollapp:01 by tag) present at 7 min:", json.dumps(r01))
+kept = {}
+for m in MACHINES:
+    base = set(S["S1"][m]["images"]) if S["S1"][m] else set()
+    kept[m] = {"ids_at_S1": len(base), "gone_at_S4": sorted(i[7:19] for i in base if i not in S["S4"][m]["images"]),
+               "gone_at_S5": sorted(i[7:19] for i in base if i not in S["S5"][m]["images"]),
+               "delete_events": sorted(i[7:19] for i in base if i in deleted_ids[m]),
+               "operator_present_S4": bool(ids_with("S4", m, "/live/operator")), "rollapp01_tag_present_S4": bool(ids_with("S4", m, "/live/rollapp:01")),
+               "caddy": bool(ids_with("S4", m, "caddy")), "coredns": bool(ids_with("S4", m, "coredns"))}
+check("images_not_pulled_by_the_daemon_remain", all(not k["gone_at_S4"] and not k["gone_at_S5"] and not k["delete_events"] and k["operator_present_S4"]
+                                                      and k["rollapp01_tag_present_S4"] for k in kept.values()),
+      per_machine=kept)
+op = {m: kept[m]["operator_present_S4"] for m in MACHINES}
+results["operator_image_remains"] = op
+tags = []
+tp = os.path.join(OUT, "hand-tags.txt")
+if os.path.exists(tp):
+    for l in open(tp):
+        f = l.split()
+        if len(f) >= 5:
+            tags.append((f[1], f[2], f[3], f[4]))
+tag_state = {}
+for m, ref, name, rc in tags:
+    g = DG.search(ref).group(0)
+    tag_state[m] = {"digest": g[7:19], "tag": name, "tag_rc": rc, "present_S4": g in digs_present("S4", m), "present_S5": g in digs_present("S5", m),
+                    "delete_events": len(deleted_ids[m].get(next(iter(dg2id[m][g]), ""), [])), "used_by_a_container_at_S4": next(iter(dg2id[m][g]), "") in used_ids("S4", m),
+                    "last_use_to_end_s": round(end_obs - max(U[m][g]), 1) if U[m][g] else None}
+check("image_tagged_by_hand_remains", len(tag_state) == 3 and all(v["tag_rc"] == "rc=0" and v["present_S4"] and v["present_S5"] and not v["delete_events"]
+                                                                   and not v["used_by_a_container_at_S4"] for v in tag_state.values()),
+      per_machine=tag_state)
+dlog = {}
+for m in MACHINES:
+    p = os.path.join(OUT, f"daemon-image-log-{m}.txt")
+    lines = open(p).read().splitlines() if os.path.exists(p) else []
+    dlog[m] = {"removed_an_image": sum("removed an image" in l for l in lines), "kept_never_removed": sum("kept and never removed" in l for l in lines),
+               "removal_failed": sum("image removal failed" in l for l in lines),
+               "engine_delete_events_of_daemon_pulled": len(removed_pulled[m]), "engine_deletes": sum(len(v) for v in deleted_ids[m].values())}
+results["daemon_log_lines"] = dlog
+print("INFO daemon log lines", json.dumps(dlog))
 
 # images of running allocations never removed; containers unchanged
 def running(label, m):
@@ -302,25 +465,23 @@ check("no_instance_restarted_because_of_a_removal", not changes and not dies and
     c["restarts"] == "0" for m in MACHINES for c in running("S4", m).values()),
       restart_counts_at_7_min={m: sorted(c["restarts"] for c in running("S4", m).values()) for m in MACHINES})
 
-# stopped app
+# a stopped app, and a pod whose image was removed starts again (pulled again)
 sp_start = ev["stopapp_started"][0] if ev["stopapp_started"] else {}
 sp_stopped = ev["stopapp_stopped"][0] if ev["stopapp_stopped"] else {}
-sp_refs = {m: [r for r in distinct[m] if "/live/stopapp@" in r] for m in MACHINES}
-sp_pull_after = {m: [round(t - 0, 1) for t, r in pulls(m) if "/live/stopapp@" in r and last_update and t > last_update + RETENTION_WAIT] for m in MACHINES}
-sp_present = {m: present("S4", m, "/live/stopapp") for m in MACHINES}
-check("stopped_app_image_and_start", bool(sp_start.get("ready")) and not sp_stopped.get("pods"),
-      stop_left_pods=sp_stopped.get("pods"), start_ready=sp_start.get("ready"), start_seconds=sp_start.get("seconds"),
-      image_present_at_7_min=sp_present, pulled_by_daemon_before=sp_refs, pulled_again_after_7_min=sp_pull_after)
-
-# self-test of the image comparison on machine m3 after a manual removal of its unused images (not the product)
-if S["S6"]["m3"] and rep["S6"]["m3"]:
-    r6 = rep["S6"]["m3"]
-    print("INFO selftest (manual removal on m3 only; the product did not do it): unused ids at S4:", rep["S4"]["m3"]["unused_by_any_container"],
-          "at S6:", r6["unused_by_any_container"], "operator image present:", present("S6", "m3", "/live/operator"))
-    results["selftest_m3"] = {"unused_before": rep["S4"]["m3"]["unused_by_any_container"], "unused_after": r6["unused_by_any_container"],
-                              "operator_present_after": present("S6", "m3", "/live/operator"),
-                              "running_ids_unchanged": all(k in S["S6"]["m3"]["containers"] for k in running("S5", "m3"))}
-    print("INFO selftest", json.dumps(results["selftest_m3"]))
+sp = {}
+for m in MACHINES:
+    for g, times in D[m].items():
+        if any(r["digest"] == g and r["repo"] and r["repo"].endswith("/stopapp") for r in removals[m]):
+            rem = [r["t"] for r in removals[m] if r["digest"] == g]
+            t_call = sp_start.get("t_call")
+            after = [round(t - t_call, 1) for t in times if t_call and t > t_call]
+            sp[m] = {"digest": g[7:19], "pulls": len(times), "removed_at_after_stop_s": [round(t - (sp_stopped.get("t") or 0), 1) for t in rem],
+                     "removed_before_start_call": bool(t_call and rem and min(rem) < t_call), "pulled_again_s_after_start_call": after,
+                     "present_S5": g in digs_present("S5", m)}
+check("pod_whose_image_was_removed_starts_again", bool(sp_start.get("ready")) and not sp_stopped.get("pods") and bool(sp) and
+      all(v["removed_before_start_call"] and v["pulled_again_s_after_start_call"] and v["present_S5"] for v in sp.values()),
+      stop_left_pods=sp_stopped.get("pods"), stopapp_status_after_stop=sp_stopped.get("status"), start_ready=sp_start.get("ready"),
+      start_seconds=sp_start.get("seconds"), per_machine=sp)
 
 with open(os.path.join(OUT, "results.json"), "w") as f:
     json.dump(results, f, indent=1, default=str)

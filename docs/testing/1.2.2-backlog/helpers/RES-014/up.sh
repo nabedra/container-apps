@@ -36,6 +36,10 @@ umask 077
 install -m 700 "$NCA_BIN" "$WORK/nca"
 for machine in "${MACHINES[@]}"; do
     docker cp "$WORK/nca" "$(ctr "$machine"):/usr/local/bin/nca"
+    # 1.2.2: the image retention period, in the documented form of the configuration file, written before the
+    # daemon's first start (`nca install` keeps a configuration file that exists and starts the daemon from it).
+    printf '{"image_retention": {"secs": %s, "nanos": 0}}\n' "${RETENTION_SECS:-120}" |
+        mx "$machine" sh -ec 'mkdir -p /etc/nca; chmod 700 /etc/nca; cat > /etc/nca/config.json; chmod 600 /etc/nca/config.json'
     mx "$machine" nca install >>"$LOG"
     wait_until 60 "NCA socket on $machine" mx "$machine" test -S /run/nca/nca.sock || exit 2
 done

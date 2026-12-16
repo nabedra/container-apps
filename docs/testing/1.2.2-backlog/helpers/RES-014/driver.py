@@ -49,7 +49,7 @@ def sampler():
             t0 = now()
             try:
                 rec = {"t": t0, "pods": {mid: [{"id": p.id, "state": p.state, "ready": p.ready, "gen": p.generation,
-                                                "image": p.image.split("/live/")[-1][:48]} for p in c.machines.pods(mid)] for mid in ids}}
+                                                "image": p.image} for p in c.machines.pods(mid)] for mid in ids}}
             except Exception as e:  # noqa: BLE001
                 rec = {"t": t0, "error": repr(e)[:200]}
             rec["dur"] = round(now() - t0, 3)
@@ -138,6 +138,6 @@ with Cluster.from_env() as c:
             ready = True
             break
         time.sleep(1)
-    log("stopapp_started", ready=ready, seconds=round(now() - t0, 2), pods=pods_of(c, "stopapp"))
+    log("stopapp_started", t_call=round(t0, 3), ready=ready, seconds=round(now() - t0, 2), pods=pods_of(c, "stopapp"))
     touch("driver_done")
 STOP.set()
