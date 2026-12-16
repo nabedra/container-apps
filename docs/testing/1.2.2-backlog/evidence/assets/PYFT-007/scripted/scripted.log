@@ -1,0 +1,89 @@
+FAIL C wait_ready silent timeout=20 message: 'deployment d-1 was not ready within 20'
+FAIL C wait_ready silent timeout=20.0 message: 'deployment d-1 was not ready within 20.0'
+FAIL C wait_ready silent timeout=20s message: 'deployment d-1 was not ready within 20s'
+FAIL C wait_ready silent timeout=timedelta message: 'deployment d-1 was not ready within 0:00:20'
+PASS A drain forbidden (first): raised ForbiddenError code=forbidden after 2.06 s, requests 2 then 2
+PASS A drain forbidden (later): raised ForbiddenError code=forbidden after 6.08 s, requests 4 then 4
+PASS A drain forbidden (request): raised ForbiddenError code=forbidden after 0.08 s, requests 1 then 1
+PASS A drain invalid (first): raised ValidationError code=invalid after 2.07 s, requests 2 then 2
+PASS A drain invalid (later): raised ValidationError code=invalid after 6.07 s, requests 4 then 4
+PASS A drain invalid (request): raised ValidationError code=invalid after 0.06 s, requests 1 then 1
+PASS A drain not_found (first): raised NotFoundError code=not_found after 2.08 s, requests 2 then 2
+PASS A drain not_found (later): raised NotFoundError code=not_found after 6.09 s, requests 4 then 4
+PASS A drain not_found (request): raised NotFoundError code=not_found after 0.09 s, requests 1 then 1
+PASS A drain unauthenticated (first): raised AuthenticationError code=unauthenticated after 2.09 s, requests 2 then 2
+PASS A drain unauthenticated (later): raised AuthenticationError code=unauthenticated after 6.07 s, requests 4 then 4
+PASS A drain unauthenticated (request): raised AuthenticationError code=unauthenticated after 0.06 s, requests 1 then 1
+PASS A runs.wait forbidden (first): raised ForbiddenError code=forbidden after 0.08 s, requests 1 then 1
+PASS A runs.wait forbidden (later): raised ForbiddenError code=forbidden after 2.11 s, requests 3 then 3
+PASS A runs.wait invalid (first): raised ValidationError code=invalid after 0.10 s, requests 1 then 1
+PASS A runs.wait invalid (later): raised ValidationError code=invalid after 2.12 s, requests 3 then 3
+PASS A runs.wait not_found (first): raised NotFoundError code=not_found after 0.13 s, requests 1 then 1
+PASS A runs.wait not_found (later): raised NotFoundError code=not_found after 2.13 s, requests 3 then 3
+PASS A runs.wait unauthenticated (first): raised AuthenticationError code=unauthenticated after 0.11 s, requests 1 then 1
+PASS A runs.wait unauthenticated (later): raised AuthenticationError code=unauthenticated after 2.11 s, requests 3 then 3
+PASS A wait_ready forbidden (first): raised ForbiddenError code=forbidden after 0.00 s, requests 1 then 1
+PASS A wait_ready forbidden (later): raised ForbiddenError code=forbidden after 2.01 s, requests 3 then 3
+PASS A wait_ready invalid (first): raised ValidationError code=invalid after 0.01 s, requests 1 then 1
+PASS A wait_ready invalid (later): raised ValidationError code=invalid after 2.01 s, requests 3 then 3
+PASS A wait_ready not_found (first): raised NotFoundError code=not_found after 0.00 s, requests 1 then 1
+PASS A wait_ready not_found (later): raised NotFoundError code=not_found after 2.02 s, requests 3 then 3
+PASS A wait_ready unauthenticated (first): raised AuthenticationError code=unauthenticated after 0.00 s, requests 1 then 1
+PASS A wait_ready unauthenticated (later): raised AuthenticationError code=unauthenticated after 2.00 s, requests 3 then 3
+PASS B drain completed (first): raised None None after 2.06 s
+PASS B drain completed (later): raised None None after 6.07 s
+PASS B drain failed-cancelled (first): raised ConflictError 'draining machine 0000000000000003 failed: cancelled; it is active again' after 2.05 s
+PASS B drain failed-cancelled (later): raised ConflictError 'draining machine 0000000000000003 failed: cancelled; it is active again' after 6.05 s
+PASS B drain failed-timeout (first): raised WaitTimeoutError 'draining machine 0000000000000003 timed out: timed out; it is active again' after 2.06 s
+PASS B drain failed-timeout (later): raised WaitTimeoutError 'draining machine 0000000000000003 timed out: timed out; it is active again' after 6.05 s
+PASS B drain failed-unsafe (first): raised ConflictError 'draining machine 0000000000000003 failed: evacuation is unsafe; it is active again' after 2.05 s
+PASS B drain failed-unsafe (later): raised ConflictError 'draining machine 0000000000000003 failed: evacuation is unsafe; it is active again' after 6.05 s
+PASS B runs.wait cancelled (first): returned state=cancelled after 0.08 s, raised None
+PASS B runs.wait cancelled (later): returned state=cancelled after 2.06 s, raised None
+PASS B runs.wait failed (first): returned state=failed after 0.08 s, raised None
+PASS B runs.wait failed (later): returned state=failed after 2.06 s, raised None
+PASS B runs.wait skipped (first): returned state=skipped after 0.08 s, raised None
+PASS B runs.wait skipped (later): returned state=skipped after 2.06 s, raised None
+PASS B runs.wait succeeded (first): returned state=succeeded after 0.11 s, raised None
+PASS B runs.wait succeeded (later): returned state=succeeded after 2.10 s, raised None
+PASS B wait_ready failed (first): raised DeploymentError state=failed message='deployment d-1 failed: scripted outcome' after 0.01 s, requests 1 then 1
+PASS B wait_ready failed (later): raised DeploymentError state=failed message='deployment d-1 failed: scripted outcome' after 2.01 s, requests 3 then 3
+PASS B wait_ready ready (first): returned state=ready after 0.00 s, raised None
+PASS B wait_ready ready (later): returned state=ready after 2.00 s, raised None
+PASS B wait_ready stopped (first): raised DeploymentError state=stopped message='deployment d-1 stopped: scripted outcome' after 0.01 s, requests 1 then 1
+PASS B wait_ready stopped (later): raised DeploymentError state=stopped message='deployment d-1 stopped: scripted outcome' after 2.00 s, requests 3 then 3
+PASS B wait_ready superseded (first): raised DeploymentError state=superseded message='deployment d-1 superseded: scripted outcome' after 0.00 s, requests 1 then 1
+PASS B wait_ready superseded (later): raised DeploymentError state=superseded message='deployment d-1 superseded: scripted outcome' after 2.01 s, requests 3 then 3
+PASS C drain daemon-reports timeout=20 class and window: raised WaitTimeoutError state=None after 20.10 s, sent [{'timeout': 20000}]
+PASS C drain daemon-reports timeout=20 message: 'draining machine 0000000000000003 timed out: timed out; it is active again'
+PASS C drain daemon-reports timeout=20.0 class and window: raised WaitTimeoutError state=None after 20.08 s, sent [{'timeout': 20000}]
+PASS C drain daemon-reports timeout=20.0 message: 'draining machine 0000000000000003 timed out: timed out; it is active again'
+PASS C drain daemon-reports timeout=20s class and window: raised WaitTimeoutError state=None after 20.09 s, sent [{'timeout': 20000}]
+PASS C drain daemon-reports timeout=20s message: 'draining machine 0000000000000003 timed out: timed out; it is active again'
+PASS C drain daemon-reports timeout=timedelta class and window: raised WaitTimeoutError state=None after 20.10 s, sent [{'timeout': 20000}]
+PASS C drain daemon-reports timeout=timedelta message: 'draining machine 0000000000000003 timed out: timed out; it is active again'
+PASS C drain daemon-silent timeout=20 class and window: raised WaitTimeoutError state=None after 50.00 s, sent [{'timeout': 20000}]
+PASS C drain daemon-silent timeout=20 message: 'draining machine 0000000000000003 is still running 30 s after its timeout (20); check machines.get() before acting on it'
+PASS C drain daemon-silent timeout=20.0 class and window: raised WaitTimeoutError state=None after 50.00 s, sent [{'timeout': 20000}]
+PASS C drain daemon-silent timeout=20.0 message: 'draining machine 0000000000000003 is still running 30 s after its timeout (20.0); check machines.get() before acting on it'
+PASS C drain daemon-silent timeout=20s class and window: raised WaitTimeoutError state=None after 50.00 s, sent [{'timeout': 20000}]
+PASS C drain daemon-silent timeout=20s message: 'draining machine 0000000000000003 is still running 30 s after its timeout (20s); check machines.get() before acting on it'
+PASS C drain daemon-silent timeout=timedelta class and window: raised WaitTimeoutError state=None after 50.00 s, sent [{'timeout': 20000}]
+PASS C drain daemon-silent timeout=timedelta message: 'draining machine 0000000000000003 is still running 30 s after its timeout (0:00:20); check machines.get() before acting on it'
+PASS C runs.wait silent timeout=20 class and window: raised WaitTimeoutError state=None after 20.00 s, sent []
+PASS C runs.wait silent timeout=20 message: 'run run-1 of job job is still running after 20'
+PASS C runs.wait silent timeout=20.0 class and window: raised WaitTimeoutError state=None after 20.00 s, sent []
+PASS C runs.wait silent timeout=20.0 message: 'run run-1 of job job is still running after 20.0'
+PASS C runs.wait silent timeout=20s class and window: raised WaitTimeoutError state=None after 20.00 s, sent []
+PASS C runs.wait silent timeout=20s message: 'run run-1 of job job is still running after 20s'
+PASS C runs.wait silent timeout=timedelta class and window: raised WaitTimeoutError state=None after 20.00 s, sent []
+PASS C runs.wait silent timeout=timedelta message: 'run run-1 of job job is still running after 0:00:20'
+PASS C wait_ready silent timeout=20 class and window: raised DeploymentError state=timeout after 20.00 s, sent []
+PASS C wait_ready silent timeout=20.0 class and window: raised DeploymentError state=timeout after 20.00 s, sent []
+PASS C wait_ready silent timeout=20s class and window: raised DeploymentError state=timeout after 20.00 s, sent []
+PASS C wait_ready silent timeout=timedelta class and window: raised DeploymentError state=timeout after 20.00 s, sent []
+PASS D drain timeout=None: returned NoneType after 68.12 s, raised None, 35 requests
+PASS D runs.wait timeout=None: returned JobRun after 65.16 s, raised None, 66 requests
+PASS D wait_ready timeout=None: returned DeploymentStatus after 65.08 s, raised None, 66 requests
+load at the end 17.42; 83 s
+sdk /home/dev/nca123/t6/sdk/python/src/nabedra_container_apps/__init__.py python 3.14.4 load 35.01

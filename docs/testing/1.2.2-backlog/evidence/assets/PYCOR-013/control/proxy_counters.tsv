@@ -1,0 +1,26 @@
+label	client_requests	proxy_down_bytes	proxy_new_connections	proxy_up_bytes
+L1 secrets.list() [call]	0	0	0	0
+L2 apps.history(app) no limit [call]	0	0	0	0
+L2 apps.history(app, limit=5) [call]	0	0	0	0
+L2 apps.history(app, limit=7) [call]	0	0	0	0
+L2 apps.history(app, limit=57) [call]	0	0	0	0
+L3 jobs.runs.list() [call]	0	0	0	0
+L3 jobs.runs.list(limit=5) [call]	0	0	0	0
+L3 jobs.runs.list(limit=100) [call]	0	0	0	0
+L3 jobs.runs.list(limit=150) [call]	0	0	0	0
+L3 jobs.runs.list(limit=250) [call]	0	0	0	0
+L3 jobs.runs.list(limit=400) [call]	0	0	0	0
+L3 jobs.runs.list(p13-ja) [call]	0	0	0	0
+L3 jobs.runs.list(p13-ja, limit=100) [call]	0	0	0	0
+L3 jobs.runs.list(p13-ja, limit=101) [call]	0	0	0	0
+L4 machines.list [call]	0	0	0	0
+L4 apps.list [call]	0	0	0	0
+L4 jobs.list [call]	0	0	0	0
+L4 tokens.list [call]	0	0	0	0
+L4 volumes.list [call]	0	0	0	0
+L4 certificates.list [call]	0	0	0	0
+L4 webhooks.list [call]	0	0	0	0
+L4 apps.pods [call]	0	0	0	0
+L4 machines.pods [call]	0	0	0	0
+L4 apps.sources [call]	0	0	0	0
+L4 usage.query [call]	0	0	0	0

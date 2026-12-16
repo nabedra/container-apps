@@ -1,0 +1,399 @@
+t0	t1	desired	ready	running	pending	state	gen	rev	load	push	phase	err
+0.01	0.02								5.49			NotFoundError: not_found: app "asq" not found (request req_f10418e2a76543ddb975c109b28649ad)
+1.01	1.04	1	0	1	0	rolling_out	2	7	5.49		K1 deploy	
+2.01	2.01	1	1	1	0	rolling_out	2	7	5.49		K1 deploy	
+3.01	3.01	1	1	1	0	rolling_out	2	7	5.49		K1 deploy	
+4.01	4.01	1	1	1	0	rolling_out	2	7	5.29		K1 deploy	
+5.01	5.01	1	1	1	0	rolling_out	2	7	5.29		K1 deploy	
+6.01	6.01	1	1	1	0	rolling_out	2	7	5.29		K1 deploy	
+7.01	7.01	1	1	1	0	rolling_out	2	7	5.29		K1 deploy	
+8.01	8.01	1	1	1	0	rolling_out	2	7	5.29		K1 deploy	
+9.01	9.01	1	1	1	0	rolling_out	2	7	4.86		K1 deploy	
+10.01	10.01	1	1	1	0	rolling_out	2	7	4.86		K1 deploy	
+11.01	11.01	1	1	1	0	rolling_out	2	7	4.86		K1 deploy	
+12.01	12.01	1	1	1	0	ready	2	7	4.86		K1 deploy	
+13.01	13.01	1	1	1	0	ready	2	7	4.86		K1 deploy	
+14.01	14.01	1	1	1	0	ready	2	7	4.47		K1 deploy	
+15.01	15.01	1	1	1	0	ready	2	7	4.47		K1 deploy	
+16.01	16.01	1	1	1	0	ready	2	7	4.47	250	K2 push 250	
+17.01	17.01	1	1	1	0	ready	2	7	4.47		K2 push 250	
+18.01	18.01	1	1	1	0	ready	2	7	4.47		K2 push 250	
+19.01	19.01	1	1	1	0	ready	2	7	5.00		K2 push 250	
+20.01	20.01	1	1	1	0	ready	2	7	5.00		K2 push 250	
+21.01	21.01	1	1	1	0	ready	2	7	5.00	250	K2 push 250	
+22.01	22.01	1	1	1	0	ready	2	7	5.00		K2 push 250	
+23.01	23.01	1	1	1	0	ready	2	7	5.00		K2 push 250	
+24.01	24.01	1	1	1	0	ready	2	7	4.76		K2 push 250	
+25.01	25.01	1	1	1	0	ready	2	7	4.76		K2 push 250	
+26.01	26.01	1	1	1	0	ready	2	7	4.76	250	K2 push 250	
+27.01	27.01	1	1	1	0	ready	2	7	4.76		K2 push 250	
+28.01	28.01	1	1	1	0	ready	2	7	4.76		K2 push 250	
+29.01	29.01	3	1	3	0	ready	2	7	4.78		K2 push 250	
+30.01	30.02	3	1	3	0	ready	2	7	4.78		K2 push 250	
+31.01	31.02	3	2	3	0	rolling_out	2	7	4.78	250	K2 push 250	
+32.01	32.02	3	3	3	0	rolling_out	2	7	4.78		K2 push 250	
+33.01	33.02	3	3	3	0	rolling_out	2	7	4.78	10000	K3 push 10000	
+34.01	34.02	3	3	3	0	rolling_out	2	7	4.95		K3 push 10000	
+35.01	35.02	3	3	3	0	rolling_out	2	7	4.95		K3 push 10000	
+36.01	36.02	3	3	3	0	rolling_out	2	7	4.95		K3 push 10000	
+37.01	37.02	3	3	3	0	rolling_out	2	7	4.95		K3 push 10000	
+38.01	38.02	3	3	3	0	rolling_out	2	7	4.95	10000	K3 push 10000	
+39.01	39.02	3	3	3	0	rolling_out	2	7	4.64		K3 push 10000	
+40.01	40.02	3	3	3	0	rolling_out	2	7	4.64		K3 push 10000	
+41.01	41.02	3	3	3	0	rolling_out	2	7	4.64		K3 push 10000	
+42.01	42.02	3	3	3	0	ready	2	7	4.64		K3 push 10000	
+43.01	43.02	3	3	3	0	ready	2	7	4.64	10000	K3 push 10000	
+44.01	44.02	4	3	4	0	ready	2	7	4.27		K3 push 10000	
+45.01	45.02	4	4	4	0	rolling_out	2	7	4.27		K3 push 10000	
+46.01	46.02	4	4	4	0	rolling_out	2	7	4.27		K3 push 10000	
+47.01	47.02	4	4	4	0	rolling_out	2	7	4.27		K3 push 10000	
+48.01	48.02	4	4	4	0	rolling_out	2	7	4.27	10000	K3 push 10000	
+49.01	49.02	4	4	4	0	rolling_out	2	7	4.16		K3 push 10000	
+50.02	50.02	4	4	4	0	rolling_out	2	7	4.16		K3 push 10000	
+51.02	51.02	4	4	4	0	rolling_out	2	7	4.16		K3 push 10000	
+52.02	52.02	4	4	4	0	rolling_out	2	7	4.16		K3 push 10000	
+53.02	53.02	4	4	4	0	rolling_out	2	7	4.16	10000	K3 push 10000	
+54.02	54.02	4	4	4	0	rolling_out	2	7	4.15		K3 push 10000	
+55.02	55.02	4	4	4	0	ready	2	7	4.15		K3 push 10000	
+56.02	56.02	4	4	4	0	ready	2	7	4.15		K3 push 10000	
+57.02	57.02	4	4	4	0	ready	2	7	4.15		K3 push 10000	
+58.02	58.02	4	4	4	0	ready	2	7	4.15	10000	K3 push 10000	
+59.02	59.02	4	4	4	0	ready	2	7	4.06		K3 push 10000	
+60.02	60.02	4	4	4	0	ready	2	7	4.06		K3 push 10000	
+61.02	61.02	4	4	4	0	ready	2	7	4.06	0	K3b push 0	
+62.02	62.02	4	4	4	0	ready	2	7	4.06		K3b push 0	
+63.02	63.02	4	4	4	0	ready	2	7	4.06		K3b push 0	
+64.02	64.02	4	4	4	0	ready	2	7	3.73		K3b push 0	
+65.02	65.02	4	4	4	0	ready	2	7	3.73		K3b push 0	
+66.02	66.02	4	4	4	0	ready	2	7	3.73	0	K3b push 0	
+67.02	67.02	4	4	4	0	ready	2	7	3.73		K3b push 0	
+68.02	68.02	4	4	4	0	ready	2	7	3.73		K3b push 0	
+69.02	69.02	4	4	4	0	ready	2	7	3.51		K3b push 0	
+70.02	70.02	4	4	4	0	ready	2	7	3.51		K3b push 0	
+71.02	71.02	4	4	4	0	ready	2	7	3.51	0	K3b push 0	
+72.02	72.02	4	4	4	0	ready	2	7	3.51		K3b push 0	
+73.02	73.02	4	4	4	0	ready	2	7	3.51		K3b push 0	
+74.02	74.02	1	1	1	0	ready	2	7	3.39		K3b push 0	
+75.02	75.02	1	1	1	0	ready	2	7	3.39	250	K4 push 250, then stop	
+76.02	76.02	1	1	1	0	ready	2	7	3.39		K4 push 250, then stop	
+77.02	77.02	1	1	1	0	ready	2	7	3.39		K4 push 250, then stop	
+78.02	78.02	1	1	1	0	ready	2	7	3.39		K4 push 250, then stop	
+79.02	79.02	1	1	1	0	ready	2	7	3.20		K4 push 250, then stop	
+80.02	80.02	1	1	1	0	ready	2	7	3.20	250	K4 push 250, then stop	
+81.02	81.02	1	1	1	0	ready	2	7	3.20		K4 push 250, then stop	
+82.02	82.02	1	1	1	0	ready	2	7	3.20		K4 push 250, then stop	
+83.02	83.02	1	1	1	0	ready	2	7	3.20		K4 push 250, then stop	
+84.02	84.03	1	1	1	0	ready	2	7	3.99		K4 push 250, then stop	
+85.02	85.03	1	1	1	0	ready	2	7	3.99	250	K4 push 250, then stop	
+86.02	86.03	1	1	1	0	ready	2	7	3.99		K4 push 250, then stop	
+87.02	87.03	1	1	1	0	ready	2	7	3.99		K4 push 250, then stop	
+88.02	88.03	1	1	1	0	ready	2	7	3.99		K4 push 250, then stop	
+89.03	89.03	3	1	3	0	ready	2	7	4.71		K4 push 250, then stop	
+90.03	90.03	3	1	3	0	ready	2	7	4.71	250	K4 push 250, then stop	
+91.03	91.03	3	3	3	0	rolling_out	2	7	4.71		K4 push 250, then stop	
+92.03	92.03	3	3	3	0	rolling_out	2	7	4.71		K4 push 250, then stop	
+93.03	93.03	3	3	3	0	rolling_out	2	7	4.71		K4 push 250, then stop	
+94.03	94.03	3	3	3	0	rolling_out	2	7	4.49		K4 push 250, then stop	
+95.03	95.03	3	3	3	0	rolling_out	2	7	4.49	250	K4 push 250, then stop	
+96.03	96.03	3	3	3	0	rolling_out	2	7	4.49		K4 push 250, then stop	
+97.03	97.03	3	3	3	0	rolling_out	2	7	4.49		K4 push 250, then stop	
+98.03	98.03	3	3	3	0	rolling_out	2	7	4.49		K4 push 250, then stop	
+99.03	99.04	3	3	3	0	rolling_out	2	7	5.73		K4 push 250, then stop	
+100.03	100.03	3	3	3	0	rolling_out	2	7	5.73	250	K4 push 250, then stop	
+101.03	101.03	3	3	3	0	ready	2	7	5.73		K4 push 250, then stop	
+102.03	102.04	3	3	3	0	ready	2	7	5.73		K4 push 250, then stop	
+103.03	103.04	3	3	3	0	ready	2	7	5.73		K4 push 250, then stop	
+104.03	104.05	3	3	3	0	ready	2	7	6.56		K4 push 250, then stop	
+105.03	105.03	3	3	3	0	ready	2	7	6.56	250	K4 push 250, then stop	
+106.03	106.03	3	3	3	0	ready	2	7	6.56		K4 push 250, then stop	
+107.03	107.03	3	3	3	0	ready	2	7	6.56		K4 pushes stopped	
+108.03	108.03	3	3	3	0	ready	2	7	6.56		K4 pushes stopped	
+109.03	109.03	3	3	3	0	ready	2	7	6.51		K4 pushes stopped	
+110.03	110.03	3	3	3	0	ready	2	7	6.51		K4 pushes stopped	
+111.03	111.03	3	3	3	0	ready	2	7	6.51		K4 pushes stopped	
+112.03	112.04	3	3	3	0	ready	2	7	6.51		K4 pushes stopped	
+113.03	113.03	3	3	3	0	ready	2	7	6.51		K4 pushes stopped	
+114.03	114.03	3	3	3	0	ready	2	7	6.39		K4 pushes stopped	
+115.03	115.03	3	3	3	0	ready	2	7	6.39		K4 pushes stopped	
+116.03	116.03	3	3	3	0	ready	2	7	6.39		K4 pushes stopped	
+117.03	117.03	3	3	3	0	ready	2	7	6.39		K4 pushes stopped	
+118.03	118.03	3	3	3	0	ready	2	7	6.39		K4 pushes stopped	
+119.03	119.04	3	3	3	0	ready	2	7	6.20		K4 pushes stopped	
+120.03	120.03	3	3	3	0	ready	2	7	6.20		K4 pushes stopped	
+121.03	121.03	3	3	3	0	ready	2	7	6.20		K4 pushes stopped	
+122.03	122.04	3	3	3	0	ready	2	7	6.20		K4 pushes stopped	
+123.03	123.04	3	3	3	0	ready	2	7	6.20		K4 pushes stopped	
+124.03	124.04	3	3	3	0	ready	2	7	6.10		K4 pushes stopped	
+125.03	125.04	3	3	3	0	ready	2	7	6.10		K4 pushes stopped	
+126.03	126.04	3	3	3	0	ready	2	7	6.10		K4 pushes stopped	
+127.03	127.04	3	3	3	0	ready	2	7	6.10		K4 pushes stopped	
+128.03	128.04	3	3	3	0	ready	2	7	6.10		K4 pushes stopped	
+129.03	129.04	3	3	3	0	ready	2	7	5.61		K4 pushes stopped	
+130.03	130.04	3	3	3	0	ready	2	7	5.61		K4 pushes stopped	
+131.03	131.04	3	3	3	0	ready	2	7	5.61		K4 pushes stopped	
+132.03	132.04	3	3	3	0	ready	2	7	5.61		K4 pushes stopped	
+133.03	133.04	3	3	3	0	ready	2	7	5.61		K4 pushes stopped	
+134.03	134.04	3	3	3	0	ready	2	7	5.16		K4 pushes stopped	
+135.03	135.04	3	3	3	0	ready	2	7	5.16		K4 pushes stopped	
+136.03	136.04	3	3	3	0	ready	2	7	5.16		K4 pushes stopped	
+137.03	137.04	3	3	3	0	ready	2	7	5.16		K4 pushes stopped	
+138.03	138.04	3	3	3	0	ready	2	7	5.16		K4 pushes stopped	
+139.03	139.04	3	3	3	0	ready	2	7	4.75		K4 pushes stopped	
+140.03	140.04	3	3	3	0	ready	2	7	4.75		K4 pushes stopped	
+141.03	141.04	3	3	3	0	ready	2	7	4.75		K4 pushes stopped	
+142.03	142.04	3	3	3	0	ready	2	7	4.75		K4 pushes stopped	
+143.04	143.04	3	3	3	0	ready	2	7	4.75		K4 pushes stopped	
+144.04	144.04	3	3	3	0	ready	2	7	4.45		K4 pushes stopped	
+145.04	145.04	3	3	3	0	ready	2	7	4.45		K4 pushes stopped	
+146.04	146.04	3	3	3	0	ready	2	7	4.45		K4 pushes stopped	
+147.04	147.04	3	3	3	0	ready	2	7	4.45		K4 pushes stopped	
+148.04	148.04	3	3	3	0	ready	2	7	4.45		K4 pushes stopped	
+149.04	149.04	3	3	3	0	ready	2	7	4.09		K4 pushes stopped	
+150.04	150.04	3	3	3	0	ready	2	7	4.09		K4 pushes stopped	
+151.04	151.04	3	3	3	0	ready	2	7	4.09		K4 pushes stopped	
+152.04	152.04	3	3	3	0	ready	2	7	4.09		K4 pushes stopped	
+153.04	153.04	3	3	3	0	ready	2	7	4.09		K4 pushes stopped	
+154.04	154.04	3	3	3	0	ready	2	7	4.08		K4 pushes stopped	
+155.04	155.04	3	3	3	0	ready	2	7	4.08		K4 pushes stopped	
+156.04	156.04	3	3	3	0	ready	2	7	4.08		K4 pushes stopped	
+157.04	157.04	3	3	3	0	ready	2	7	4.08		K4 pushes stopped	
+158.04	158.05	3	3	3	0	ready	2	7	4.08		K4 pushes stopped	
+159.04	159.04	3	3	3	0	ready	2	7	4.48		K4 pushes stopped	
+160.04	160.04	3	3	3	0	ready	2	7	4.48		K4 pushes stopped	
+161.04	161.04	3	3	3	0	ready	2	7	4.48		K4 pushes stopped	
+162.04	162.04	3	3	3	0	ready	2	7	4.48		K4 pushes stopped	
+163.04	163.04	3	3	3	0	ready	2	7	4.48		K4 pushes stopped	
+164.04	164.04	3	3	3	0	ready	2	7	4.12		K4 pushes stopped	
+165.04	165.04	3	3	3	0	ready	2	7	4.12		K4 pushes stopped	
+166.04	166.04	3	3	3	0	ready	2	7	4.12		K4 pushes stopped	
+167.04	167.04	3	3	3	0	ready	2	7	4.12		K4 pushes stopped	
+168.04	168.04	3	3	3	0	ready	2	7	4.12		K4 pushes stopped	
+169.04	169.04	3	3	3	0	ready	2	7	4.03		K4 pushes stopped	
+170.04	170.05	3	3	3	0	ready	2	7	4.03		K4 pushes stopped	
+171.04	171.04	3	3	3	0	ready	2	7	4.03		K4 pushes stopped	
+172.04	172.04	3	3	3	0	ready	2	7	4.03		K4 pushes stopped	
+173.04	173.04	3	3	3	0	ready	2	7	4.03		K4 pushes stopped	
+174.04	174.04	3	3	3	0	ready	2	7	4.11		K4 pushes stopped	
+175.04	175.04	3	3	3	0	ready	2	7	4.11		K4 pushes stopped	
+176.04	176.04	3	3	3	0	ready	2	7	4.11		K4 pushes stopped	
+177.04	177.04	3	3	3	0	ready	2	7	4.11		K4 pushes stopped	
+178.04	178.04	3	3	3	0	ready	2	7	4.11		K4 pushes stopped	
+179.04	179.04	3	3	3	0	ready	2	7	4.18		K4 pushes stopped	
+180.04	180.04	3	3	3	0	ready	2	7	4.18		K4 pushes stopped	
+181.04	181.05	3	3	3	0	ready	2	7	4.18		K4 pushes stopped	
+182.04	182.04	3	3	3	0	ready	2	7	4.18		K4 pushes stopped	
+183.04	183.04	3	3	3	0	ready	2	7	4.18		K4 pushes stopped	
+184.04	184.04	3	3	3	0	ready	2	7	4.25		K4 pushes stopped	
+185.04	185.04	3	3	3	0	ready	2	7	4.25		K4 pushes stopped	
+186.04	186.04	3	3	3	0	ready	2	7	4.25		K4 pushes stopped	
+187.04	187.05	3	3	3	0	ready	2	7	4.25		K4 pushes stopped	
+188.04	188.05	3	3	3	0	ready	2	7	4.25		K4 pushes stopped	
+189.04	190.34	3	3	3	0	ready	2	7	4.31		K4 pushes stopped	
+190.34	190.59	3	3	3	0	ready	2	7	4.31		K4 pushes stopped	
+191.34	191.35	3	3	3	0	ready	2	7	4.31		K4 pushes stopped	
+192.34	192.35	3	3	3	0	ready	2	7	4.31		K4 pushes stopped	
+193.34	193.35	3	3	3	0	ready	2	7	4.31		K4 pushes stopped	
+194.34	194.35	3	3	3	0	ready	2	7	4.68		K4 pushes stopped	
+195.34	195.35	3	3	3	0	ready	2	7	4.68		K4 pushes stopped	
+196.34	196.35	3	3	3	0	ready	2	7	4.68	0@-35s	K5 stale sample	
+197.34	197.35	3	3	3	0	ready	2	7	4.68		K5 stale sample	
+198.34	198.35	3	3	3	0	ready	2	7	4.68		K5 stale sample	
+199.34	199.35	3	3	3	0	ready	2	7	4.87		K5 stale sample	
+200.35	200.35	3	3	3	0	ready	2	7	4.87		K5 stale sample	
+201.35	201.96	3	3	3	0	ready	2	7	4.87		K5 stale sample	
+202.35	202.35	3	3	3	0	ready	2	7	4.87		K5 stale sample	
+203.35	203.35	3	3	3	0	ready	2	7	4.87		K5 stale sample	
+204.35	205.34	3	3	3	0	ready	2	7	5.12		K5 stale sample	
+205.35	205.35	3	3	3	0	ready	2	7	5.12		K5 stale sample	
+206.35	206.35	3	3	3	0	ready	2	7	5.12		K5 stale sample	
+207.35	207.35	3	3	3	0	ready	2	7	5.12		K5 stale sample	
+208.35	208.35	3	3	3	0	ready	2	7	5.12		K5 stale sample	
+209.35	209.35	1	1	1	0	ready	2	7	5.51		K5 stale sample	
+210.35	210.35	1	1	1	0	ready	2	7	5.51		K5 stale sample	
+211.35	211.35	1	1	1	0	ready	2	7	5.51		K5 stale sample	
+212.35	212.35	1	1	1	0	ready	2	7	5.51		K5 stale sample	
+213.35	213.35	1	1	1	0	ready	2	7	5.51		K5 stale sample	
+214.35	214.35	1	1	1	0	ready	2	7	5.47		K5 stale sample	
+215.35	215.35	1	1	1	0	ready	2	7	5.47		K5 stale sample	
+216.35	216.35	1	1	1	0	ready	2	7	5.47		K5 stale sample	
+217.35	217.35	1	1	1	0	ready	2	7	5.47		K5 stale sample	
+218.35	218.35	1	1	1	0	ready	2	7	5.47		K5 stale sample	
+219.35	219.35	1	1	1	0	ready	2	7	5.59		K5 stale sample	
+220.35	226.03	1	1	1	0	ready	2	7	5.59		K5 stale sample	
+226.03	226.17	1	1	1	0	ready	2	7	6.59		K5 stale sample	
+227.03	227.03	1	1	1	0	ready	2	7	6.59		K5 stale sample	
+228.03	228.03	1	1	1	0	ready	2	7	6.59		K5 stale sample	
+229.03	229.03	1	1	1	0	ready	2	7	6.46		K5 stale sample	
+230.03	230.04	1	1	1	0	ready	2	7	6.46		K5 stale sample	
+231.03	231.04	1	1	1	0	ready	2	7	6.46		K5 stale sample	
+232.03	232.04	1	1	1	0	ready	2	7	6.46		K5 stale sample	
+233.03	233.04	1	1	1	0	ready	2	7	6.46		K5 stale sample	
+234.03	234.04	1	1	1	0	ready	2	7	6.66		K5 stale sample	
+235.03	235.04	1	1	1	0	ready	2	7	6.66		K5 stale sample	
+236.03	236.04	1	1	1	0	ready	2	7	6.66		K5 stale sample	
+237.03	237.04	1	1	1	0	ready	2	7	6.66		K5 stale sample	
+238.03	238.04	1	1	1	0	ready	2	7	6.66		K5 stale sample	
+239.03	241.27	1	1	1	0	ready	2	7	6.45		K5 stale sample	
+241.27	241.36	1	1	1	0	ready	2	7	6.45		K5 stale sample	
+242.27	242.27	1	1	1	0	ready	2	7	6.45		K5 stale sample	
+243.27	243.27	1	1	1	0	ready	2	7	6.45		K5 stale sample	
+244.27	244.27	1	1	1	0	ready	2	7	7.37		K5 stale sample	
+245.27	245.27	1	1	1	0	ready	2	7	7.37		K5 stale sample	
+246.27	246.27	1	1	1	0	ready	2	7	7.37		K5 stale sample	
+247.27	247.27	1	1	1	0	ready	2	7	7.37		K5 stale sample	
+248.27	248.27	1	1	1	0	ready	2	7	7.37		K5 stale sample	
+249.27	249.27	1	1	1	0	ready	2	7	7.42		K5 stale sample	
+250.27	250.27	1	1	1	0	ready	2	7	7.42		K5 stale sample	
+251.27	251.27	1	1	1	0	ready	2	7	7.42		K5 stale sample	
+252.27	252.27	1	1	1	0	ready	2	7	7.42		K5 stale sample	
+253.27	253.27	1	1	1	0	ready	2	7	7.42		K5 stale sample	
+254.27	254.27	1	1	1	0	ready	2	7	7.71		K5 stale sample	
+255.27	255.27	1	1	1	0	ready	2	7	7.71		K5 stale sample	
+256.27	256.27	1	1	1	0	ready	2	7	7.71	0	K5b push 0 fresh	
+257.27	257.27	1	1	1	0	ready	2	7	7.71	350	K6 push 350	
+258.27	258.27	1	1	1	0	ready	2	7	7.71		K6 push 350	
+259.27	259.27	1	1	1	0	ready	2	7	7.81		K6 push 350	
+260.27	260.27	1	1	1	0	ready	2	7	7.81		K6 push 350	
+261.27	261.27	1	1	1	0	ready	2	7	7.81		K6 push 350	
+262.27	262.27	1	1	1	0	ready	2	7	7.81	350	K6 push 350	
+263.27	263.27	1	1	1	0	ready	2	7	7.81		K6 push 350	
+264.27	264.29	1	1	1	0	ready	2	7	7.43		K6 push 350	
+265.27	265.27	1	1	1	0	ready	2	7	7.43		K6 push 350	
+266.27	266.27	1	1	1	0	ready	2	7	7.43		K6 push 350	
+267.27	267.27	1	1	1	0	ready	2	7	7.43	350	K6 push 350	
+268.27	268.27	1	1	1	0	ready	2	7	7.43		K6 push 350	
+269.27	269.27	1	1	1	0	ready	2	7	6.99		K6 push 350	
+270.27	270.27	1	1	1	0	ready	2	7	6.99		K6 push 350	
+271.27	271.28	4	1	1	3	ready	2	7	6.99		K6 push 350	
+272.27	272.28	4	1	4	0	ready	2	7	6.99	350	K6 push 350	
+273.27	273.28	4	2	4	0	rolling_out	2	7	6.99		K6 push 350	
+274.27	274.27	4	4	4	0	rolling_out	2	7	6.51		K6 push 350	
+275.27	275.28	4	4	4	0	rolling_out	2	7	6.51		K6 push 350	
+276.27	276.28	4	4	4	0	rolling_out	2	7	6.51		K6 push 350	
+277.27	277.28	4	4	4	0	rolling_out	2	7	6.51	350	K6 push 350	
+278.27	278.28	4	4	4	0	rolling_out	2	7	6.51		K6 push 350	
+279.27	279.28	4	4	4	0	rolling_out	2	7	6.15		K6 push 350	
+280.27	280.28	4	4	4	0	rolling_out	2	7	6.15		K6 push 350	
+281.27	281.28	4	4	4	0	rolling_out	2	7	6.15		K6 push 350	
+282.27	282.28	4	4	4	0	rolling_out	2	7	6.15	350	K6 push 350	
+283.27	283.28	4	4	4	0	rolling_out	2	7	6.15		K6 identical redeploy	
+284.27	284.28	4	4	4	0	ready	2	7	5.90		K6 identical redeploy	
+285.27	285.28	4	4	4	0	ready	2	7	5.90		K6 identical redeploy	
+286.27	286.28	4	4	4	0	ready	2	7	5.90		K6 identical redeploy	
+287.27	287.28	4	4	4	0	ready	2	7	5.90	350	K6 identical redeploy	
+288.27	288.28	4	4	4	0	ready	2	7	5.90		K6 identical redeploy	
+289.27	289.28	4	4	4	0	ready	2	7	5.51		K6 identical redeploy	
+290.27	290.28	4	4	4	0	ready	2	7	5.51		K6 identical redeploy	
+291.27	291.28	4	4	4	0	ready	2	7	5.51		K6 identical redeploy	
+292.28	292.28	4	4	4	0	ready	2	7	5.51	350	K6 identical redeploy	
+293.28	293.28	4	4	4	0	ready	2	7	5.51		K6 identical redeploy	
+294.28	294.28	4	4	4	0	ready	2	7	5.47		K6 identical redeploy	
+295.28	295.28	4	4	4	0	ready	2	7	5.47		K6 identical redeploy	
+296.28	296.28	4	4	4	0	ready	2	7	5.47		K6 identical redeploy	
+297.28	297.28	4	4	4	0	ready	2	7	5.47	350	K6 identical redeploy	
+298.28	298.28	4	4	4	0	ready	2	7	5.47		K6 identical redeploy	
+299.28	299.28	4	4	4	0	ready	2	7	6.23		K6 identical redeploy	
+300.28	300.28	4	4	4	0	ready	2	7	6.23		K6 identical redeploy	
+301.28	301.28	4	4	4	0	ready	2	7	6.23		K6 identical redeploy	
+302.28	302.28	4	4	4	0	ready	2	7	6.23	350	K6 identical redeploy	
+303.28	303.28	4	4	4	0	ready	2	7	6.23		K6 identical redeploy	
+304.28	304.28	4	4	4	0	ready	2	7	5.97		K6 identical redeploy	
+305.28	305.28	4	4	4	0	ready	2	7	5.97		K6 identical redeploy	
+306.28	306.28	4	4	4	0	ready	2	7	5.97		K6 identical redeploy	
+307.28	307.28	4	4	4	0	ready	2	7	5.97	350	K6 identical redeploy	
+308.28	308.28	4	4	4	0	ready	2	7	5.97		K6 identical redeploy	
+309.28	309.28	4	4	4	0	ready	2	7	6.53		K6 identical redeploy	
+310.28	310.28	4	4	4	0	ready	2	7	6.53		K6 identical redeploy	
+311.28	311.28	4	4	4	0	ready	2	7	6.53		K6 identical redeploy	
+312.28	312.28	4	4	4	0	ready	2	7	6.53	350	K6 identical redeploy	
+313.28	313.28	4	4	4	0	ready	2	7	6.53		K6 identical redeploy	
+314.28	314.28	4	4	4	0	ready	2	7	6.73		K6 identical redeploy	
+315.28	315.28	4	4	4	0	ready	2	7	6.73		K6 identical redeploy	
+316.28	316.29	4	4	4	0	ready	2	7	6.73		K6 identical redeploy	
+317.28	317.29	4	4	4	0	ready	2	7	6.73	350	K6 identical redeploy	
+318.28	318.29	4	4	4	0	ready	2	7	6.73		K6 identical redeploy	
+319.28	319.29	4	4	4	0	ready	2	7	6.75		K6 identical redeploy	
+320.28	320.28	4	4	4	0	ready	2	7	6.75		K6 identical redeploy	
+321.28	321.78	4	4	4	0	ready	2	7	6.75	350	K6 identical redeploy	
+322.28	322.29	4	4	4	0	ready	2	7	6.75		K6 identical redeploy	
+323.28	323.29	4	4	4	0	ready	2	7	6.75		K6 identical redeploy	
+324.28	324.29	4	4	4	0	ready	2	7	7.41		K6 identical redeploy	
+325.28	325.29	4	4	4	0	ready	2	7	7.41		K6 identical redeploy	
+326.28	326.29	4	4	4	0	ready	2	7	7.41		K6 identical redeploy	
+327.28	327.29	4	4	4	0	ready	2	7	7.41	350	K6 identical redeploy	
+328.28	328.29	4	4	4	0	ready	2	8	7.41		K6b changed policy within the bounds	
+329.28	329.29	4	4	4	0	ready	2	8	6.98		K6b changed policy within the bounds	
+330.28	330.29	4	4	4	0	ready	2	8	6.98		K6b changed policy within the bounds	
+331.28	331.29	4	4	4	0	ready	2	8	6.98		K6b changed policy within the bounds	
+332.28	332.29	4	4	4	0	ready	2	8	6.98	350	K6b changed policy within the bounds	
+333.28	333.29	4	4	4	0	ready	2	8	6.98		K6b changed policy within the bounds	
+334.28	334.29	4	4	4	0	ready	2	8	6.74		K6b changed policy within the bounds	
+335.28	335.29	4	4	4	0	ready	2	8	6.74		K6b changed policy within the bounds	
+336.28	336.29	4	4	4	0	ready	2	8	6.74		K6b changed policy within the bounds	
+337.28	337.29	4	4	4	0	ready	2	8	6.74	350	K6b changed policy within the bounds	
+338.28	338.29	4	4	4	0	ready	2	8	6.74		K6b changed policy within the bounds	
+339.29	339.29	4	4	4	0	ready	2	8	6.76		K6b changed policy within the bounds	
+340.29	340.29	4	4	4	0	ready	2	8	6.76		K6b changed policy within the bounds	
+341.29	341.29	4	4	4	0	ready	2	8	6.76		K6b changed policy within the bounds	
+342.29	342.29	4	4	4	0	ready	2	8	6.76		K6b changed policy within the bounds	
+343.29	343.29	4	4	4	0	ready	2	8	6.76		K6b changed policy within the bounds	
+344.29	344.29	4	4	4	0	ready	2	8	7.02	350	K6b changed policy within the bounds	
+345.29	345.29	4	4	4	0	ready	2	8	7.02		K6b changed policy within the bounds	
+346.29	347.79	4	4	4	0	ready	2	8	7.02		K6b changed policy within the bounds	
+347.79	347.98	4	4	4	0	ready	2	8	7.02		K6b changed policy within the bounds	
+348.79	348.79	4	4	4	0	ready	2	8	6.86		K6b changed policy within the bounds	
+349.79	349.79	4	4	4	0	ready	2	8	6.86	350	K6b changed policy within the bounds	
+350.79	350.79	4	4	4	0	ready	2	8	6.86		K6b changed policy within the bounds	
+351.79	351.79	4	4	4	0	ready	2	8	6.86		K6b changed policy within the bounds	
+352.79	352.79	4	4	4	0	ready	2	8	6.86		K6b changed policy within the bounds	
+353.79	353.79	4	4	4	0	ready	2	8	6.79		K6b changed policy within the bounds	
+354.79	354.79	4	4	4	0	ready	2	8	6.79	350	K6b changed policy within the bounds	
+355.79	355.79	4	4	4	0	ready	2	8	6.79		K6b changed policy within the bounds	
+356.79	356.79	4	4	4	0	ready	2	8	6.79		K6b changed policy within the bounds	
+357.79	357.79	4	4	4	0	ready	2	8	6.79		K6b changed policy within the bounds	
+358.79	358.79	4	4	4	0	ready	2	8	6.79		K6b changed policy within the bounds	
+359.79	359.79	4	4	4	0	ready	2	8	6.65	350	K6b changed policy within the bounds	
+360.79	360.79	4	4	4	0	ready	2	8	6.65		K6b changed policy within the bounds	
+361.79	361.79	4	4	4	0	ready	2	8	6.65		K6b changed policy within the bounds	
+362.79	362.79	4	4	4	0	ready	2	8	6.65		K6b changed policy within the bounds	
+363.79	363.79	4	4	4	0	ready	2	8	6.65		K6b changed policy within the bounds	
+364.79	364.79	4	4	4	0	ready	2	8	6.27	350	K6b changed policy within the bounds	
+365.79	365.79	4	4	4	0	ready	2	8	6.27		K6b changed policy within the bounds	
+366.79	366.79	4	4	4	0	ready	2	8	6.27		K6b changed policy within the bounds	
+367.79	367.79	4	4	4	0	ready	2	8	6.27		K6b changed policy within the bounds	
+368.79	368.79	4	4	4	0	ready	2	8	6.27		K6b changed policy within the bounds	
+369.79	369.79	4	4	4	0	ready	2	8	5.93	350	K6b changed policy within the bounds	
+370.79	370.79	4	4	4	0	ready	2	8	5.93		K6b changed policy within the bounds	
+371.79	371.79	4	4	4	0	ready	2	8	5.93		K6b changed policy within the bounds	
+372.79	372.80	4	4	4	0	ready	2	8	5.93		K6b changed policy within the bounds	
+373.79	373.80	4	4	4	0	ready	2	8	5.93		K6b changed policy within the bounds	
+374.79	374.80	2	2	2	0	ready	2	9	5.86	350	K7 max=2 while at 4	
+375.79	375.80	2	2	2	0	ready	2	9	5.86		K7 max=2 while at 4	
+376.79	376.80	2	2	2	0	ready	2	9	5.86		K7 max=2 while at 4	
+377.79	377.80	2	2	2	0	ready	2	9	5.86		K7 max=2 while at 4	
+378.79	378.80	2	2	2	0	ready	2	9	5.86		K7 max=2 while at 4	
+379.79	379.80	2	2	2	0	ready	2	9	6.19	350	K7 max=2 while at 4	
+380.79	380.80	2	2	2	0	ready	2	9	6.19		K7 max=2 while at 4	
+381.79	381.80	2	2	2	0	ready	2	9	6.19		K7 max=2 while at 4	
+382.79	382.80	2	2	2	0	ready	2	9	6.19		K7 max=2 while at 4	
+383.79	383.80	2	2	2	0	ready	2	9	6.19		K7 max=2 while at 4	
+384.79	384.80	2	2	2	0	ready	2	9	6.01	350	K7 max=2 while at 4	
+385.79	385.80	2	2	2	0	ready	2	9	6.01		K7 max=2 while at 4	
+386.79	386.80	2	2	2	0	ready	2	9	6.01		K7 max=2 while at 4	
+387.80	387.80	2	2	2	0	ready	2	9	6.01		K7 max=2 while at 4	
+388.80	388.80	2	2	2	0	ready	2	9	6.01		K7 max=2 while at 4	
+389.80	389.80	2	2	2	0	ready	2	9	5.61	350	K7 max=2 while at 4	
+390.80	390.80	2	2	2	0	ready	2	9	5.61		K7 max=2 while at 4	
+391.80	391.80	2	2	2	0	ready	2	9	5.61		K7 max=2 while at 4	
+392.80	392.80	2	2	2	0	ready	2	9	5.61		K7 max=2 while at 4	
+393.80	393.80	2	2	2	0	ready	2	9	5.61		K7 max=2 while at 4	
+394.80	394.80	2	2	2	0	ready	2	9	5.32	350	K7 max=2 while at 4	
+395.80	395.80	2	2	2	0	ready	2	9	5.32		K7 max=2 while at 4	
+396.80	396.80	2	2	2	0	ready	2	9	5.32		K7 max=2 while at 4	
+397.80	397.80	2	2	2	0	ready	2	9	5.32		K7 max=2 while at 4	
+398.80	398.80	2	2	2	0	ready	2	9	5.32		K7 max=2 while at 4	
+399.80	399.80	2	2	2	0	ready	2	9	5.22	350	K7 max=2 while at 4	
+400.80	400.80	2	2	2	0	ready	2	9	5.22		K7 max=2 while at 4	
+401.80	401.80	2	2	2	0	ready	2	9	5.22		K7 max=2 while at 4	
+402.80	402.80	2	2	2	0	ready	2	9	5.22		K7 max=2 while at 4	
+403.80	403.80	2	2	2	0	ready	2	9	5.22		K7 max=2 while at 4	

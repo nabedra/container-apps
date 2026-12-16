@@ -836,6 +836,10 @@ pub(crate) fn allocate(
         if scope == &instance.app && instance.pod == super::deploy::MAIN_POD {
             super::volumes_v2::bind_local(ctx, instance, volume, &m, fresh == 1)?;
         }
+        // Usage: this commit creates the slot's volume on the machine; it is charged from here.
+        if fresh == 1 {
+            super::usage::slot_volume_created(ctx, instance, scope, volume)?;
+        }
     }
     if let Some(a) = db::get_alloc_at(ctx.c, instance, generation, ctx.idx)? {
         super::rollout::pod_event(ctx, event_type::POD_SCHEDULED, &a)?;

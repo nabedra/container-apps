@@ -1,0 +1,12 @@
+id	t_open	t_close	up	down	t_first_down	t_last_down	ended_by
+1	0.03	40.04	4492	12107	0.03	39.06	proxy_reset
+2	84.06	120.04	3079	21172	84.06	119.06	proxy_reset
+3	164.06	172.08	3080	11237	164.06	164.07	proxy_idle
+4	172.08	180.12	3080	1922	172.09	172.09	proxy_idle
+5	180.66	200.12	3080	6029	180.67	200.12	upstream_close
+6	200.12	200.12	0	0	None	None	upstream_unreachable
+7	200.69	250.38	3080	14374	200.69	249.12	upstream_close
+8	250.39	250.39	0	0	None	None	upstream_unreachable
+9	250.93	250.94	0	0	None	None	upstream_unreachable
+10	252.03	252.03	0	0	None	None	upstream_unreachable
+11	254.2	336.04	3080	22025	254.2	327.63	client_close

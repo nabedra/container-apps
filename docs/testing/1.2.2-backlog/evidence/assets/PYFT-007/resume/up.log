@@ -1,0 +1,5 @@
+ 19:35:23 up  7:43,  1 user,  load average: 8.05, 6.94, 11.65
+Prepared nca-bl-pyft007 at 172.31.238.29:5000; log /home/dev/nca123/live-nca-bl-pyft007/fixture.log
+nca 1.2.2
+Enrolled nca-bl-pyft007, controllers m1/m2/m4 and worker m3
+ 19:41:31 up  7:49,  1 user,  load average: 14.54, 10.77, 11.88
