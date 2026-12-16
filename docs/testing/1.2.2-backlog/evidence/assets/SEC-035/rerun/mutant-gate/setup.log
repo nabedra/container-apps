@@ -1,0 +1,22 @@
+[16:19:34] phase setup load 6.68 11.36 14.66
+[16:19:36] m1 users: uid=2001(s35user) gid=2001(s35user) groups=2001(s35user) | uid=2002(s35dock) gid=2002(s35dock) groups=2002(s35dock),102(docker) | UNKNOWN:UNKNOWN 700 /usr/local/bin/nca
+[16:19:36] m1 CLI copy of the ordinary users: nca 1.2.2 | rc=0
+[16:19:38] m2 users: uid=2001(s35user) gid=2001(s35user) groups=2001(s35user) | uid=2002(s35dock) gid=2002(s35dock) groups=2002(s35dock),102(docker) | UNKNOWN:UNKNOWN 700 /usr/local/bin/nca
+[16:19:38] m2 CLI copy of the ordinary users: nca 1.2.2 | rc=0
+[16:19:40] m3 users: uid=2001(s35user) gid=2001(s35user) groups=2001(s35user) | uid=2002(s35dock) gid=2002(s35dock) groups=2002(s35dock),102(docker) | UNKNOWN:UNKNOWN 700 /usr/local/bin/nca
+[16:19:40] m3 CLI copy of the ordinary users: nca 1.2.2 | rc=0
+[16:19:41] m4 users: uid=2001(s35user) gid=2001(s35user) groups=2001(s35user) | uid=2002(s35dock) gid=2002(s35dock) groups=2002(s35dock),102(docker) | UNKNOWN:UNKNOWN 700 /usr/local/bin/nca
+[16:19:41] m4 CLI copy of the ordinary users: nca 1.2.2 | rc=0
+[16:19:42] HOLDS | the route table is read from daemon/src/api/v2/mod.rs, identical to the tree of the binary (git b1112ce3) | sha256 d2e8a8bbdff8
+[16:19:42] HOLDS | every .route() of the router is in the table (templates parsed = .route( calls) | 53 templates; 85 requests: {'admin': 71, 'local': 13, 'join': 1}
+[16:19:42] issued infra: id d84529cff3f1 scope infrastructure (value kept, length 1143)
+[16:19:42] issued read: id 051075117f83 scope read (value kept, length 1143)
+[16:19:42] HOLDS | secret s35sec exists | 
+[16:19:42] HOLDS | app s35app and manual job s35job are deployed | status 200 b'{"action":"created","app_id":null,"changes":[{"action":"create","diff":{"connects_to":{"after":[],"before":null},"id":{"'
+[16:19:43] HOLDS | credential admin is valid (GET /v3/tokens on m2) | status 200
+[16:19:43] HOLDS | credential infrastructure is valid (GET /v3/machines on m2) | status 200
+[16:19:43] HOLDS | credential read is valid (GET /v3/apps on m2) | status 200
+[16:19:43] HOLDS | control: the infrastructure key is refused on an admin read (GET /v3/tokens) | status 403
+[16:19:43] HOLDS | the worker's certificate is accepted by the peer API (GET /peer/v1/ping on m2) | status 200
+[16:19:43] app pod running: True
+[16:20:03] cluster ok: True

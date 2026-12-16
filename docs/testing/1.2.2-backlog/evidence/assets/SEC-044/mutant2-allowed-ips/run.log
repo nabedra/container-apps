@@ -1,0 +1,126 @@
+    0.0s SEC-044 run mutant load 13.10
+   25.5s pod srv: m1 nca-srv-main-0-g1 100.64.0.2
+   25.5s pod cli2: m2 nca-cli2-main-0-g1 100.64.1.2
+   25.5s pod cli3: m3 nca-cli3-main-0-g1 100.64.2.2
+   25.5s pod web: m3 nca-web-main-0-g1 100.64.2.3
+   25.5s PASS pods are where they are pinned: {'srv': 'm1', 'cli2': 'm2', 'cli3': 'm3', 'web': 'm3'}
+   25.9s PASS WireGuard: each machine has exactly the two other machines as peers: {'m1': 2, 'm2': 2, 'm3': 2}
+   29.7s captures A running: {'bridge': '/home/dev/nca123/t13/.run/sec044-mutant2/cap/bridge.pcap', 'm1': '/home/dev/nca123/t13/.run/sec044-mutant2/cap/m1.pcap', 'm2': '/home/dev/nca123/t13/.run/sec044-mutant2/cap/m2.pcap', 'm3': '/home/dev/nca123/t13/.run/sec044-mutant2/cap/m3.pcap'}
+   32.9s PASS reference flow start tcp m1->m2 (plaintext, own marker) delivered: {'from': 'm1', 'to': 'm2', 'sent': 30, 'acked': 30, 'received': 30}
+   36.1s PASS reference flow start udp m3->m1 (plaintext, own marker) delivered: {'from': 'm3', 'to': 'm1', 'sent': 30, 'acked': 0, 'received': 30}
+   36.1s window W0-baseline: flows ['tcp', 'udp', 'ing'], load 13.14
+   55.3s FAIL W0-baseline: tcp flow, sent == acked == received at the endpoint, sequence 1..sent complete: {'sent': 0, 'acked': 0, 'received': 0, 'failed': 5, 'seconds': 15.02, 'sources_seen_by_server': [], 'first_failures': [[1, 'TimeoutError: timed out', 0.0], [2, 'TimeoutError: timed out', 3.01], [3, 'TimeoutError: timed out', 6.02], [4, 'TimeoutError: timed out', 9.02], [5, 'TimeoutError: timed out', 12.02]]}
+   55.9s PASS W0-baseline: udp flow, sent == acked == received at the endpoint, sequence 1..sent complete: {'sent': 151, 'acked': 0, 'received': 151, 'failed': 0, 'seconds': 15.1, 'sources_seen_by_server': ['100.64.1.2'], 'first_failures': []}
+   57.3s FAIL W0-baseline: ing flow, sent == acked == received at the endpoint, sequence 1..sent complete: {'sent': 156, 'acked': 0, 'received': 0, 'failed': 156, 'seconds': 15.6, 'sources_seen_by_server': [], 'first_failures': [[1, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.0], [2, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.1], [3, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.2], [4, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.3], [5, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.4]]}
+   57.3s window W1-restart-m1: flows ['tcp', 'udp', 'ing'], load 11.07
+   81.7s FAIL W1-restart-m1: tcp flow, sent == acked == received at the endpoint, sequence 1..sent complete: {'sent': 0, 'acked': 0, 'received': 0, 'failed': 7, 'seconds': 21.02, 'sources_seen_by_server': [], 'first_failures': [[1, 'TimeoutError: timed out', 0.0], [2, 'TimeoutError: timed out', 3.0], [3, 'TimeoutError: timed out', 6.01], [4, 'TimeoutError: timed out', 9.01], [5, 'TimeoutError: timed out', 12.01]]}
+   82.5s PASS W1-restart-m1: udp flow, sent == acked == received at the endpoint, sequence 1..sent complete: {'sent': 213, 'acked': 0, 'received': 213, 'failed': 0, 'seconds': 21.3, 'sources_seen_by_server': ['100.64.1.2'], 'first_failures': []}
+   83.2s FAIL W1-restart-m1: ing flow, sent == acked == received at the endpoint, sequence 1..sent complete: {'sent': 216, 'acked': 0, 'received': 0, 'failed': 216, 'seconds': 21.6, 'sources_seen_by_server': [], 'first_failures': [[1, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.0], [2, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.1], [3, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.2], [4, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.3], [5, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.4]]}
+   83.2s restart of m1: {'restart_command_seconds': 0.2, 'answering_after_seconds': 2.4}
+   83.2s window W2-restart-m2: flows ['tcp', 'udp', 'ing'], load 10.44
+  107.6s FAIL W2-restart-m2: tcp flow, sent == acked == received at the endpoint, sequence 1..sent complete: {'sent': 0, 'acked': 0, 'received': 0, 'failed': 7, 'seconds': 21.02, 'sources_seen_by_server': [], 'first_failures': [[1, 'TimeoutError: timed out', 0.0], [2, 'TimeoutError: timed out', 3.01], [3, 'TimeoutError: timed out', 6.01], [4, 'TimeoutError: timed out', 9.01], [5, 'TimeoutError: timed out', 12.01]]}
+  108.1s PASS W2-restart-m2: udp flow, sent == acked == received at the endpoint, sequence 1..sent complete: {'sent': 214, 'acked': 0, 'received': 214, 'failed': 0, 'seconds': 21.41, 'sources_seen_by_server': ['100.64.1.2'], 'first_failures': []}
+  108.6s FAIL W2-restart-m2: ing flow, sent == acked == received at the endpoint, sequence 1..sent complete: {'sent': 217, 'acked': 0, 'received': 0, 'failed': 217, 'seconds': 21.7, 'sources_seen_by_server': [], 'first_failures': [[1, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.0], [2, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.1], [3, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.2], [4, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.3], [5, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.4]]}
+  108.6s restart of m2: {'restart_command_seconds': 0.2, 'answering_after_seconds': 2.4}
+  108.6s window W3-restart-m3: flows ['tcp', 'udp', 'ing'], load 12.31
+  132.7s FAIL W3-restart-m3: tcp flow, sent == acked == received at the endpoint, sequence 1..sent complete: {'sent': 0, 'acked': 0, 'received': 0, 'failed': 7, 'seconds': 21.02, 'sources_seen_by_server': [], 'first_failures': [[1, 'TimeoutError: timed out', 0.0], [2, 'TimeoutError: timed out', 3.0], [3, 'TimeoutError: timed out', 6.01], [4, 'TimeoutError: timed out', 9.01], [5, 'TimeoutError: timed out', 12.01]]}
+  133.3s PASS W3-restart-m3: udp flow, sent == acked == received at the endpoint, sequence 1..sent complete: {'sent': 212, 'acked': 0, 'received': 212, 'failed': 0, 'seconds': 21.2, 'sources_seen_by_server': ['100.64.1.2'], 'first_failures': []}
+  133.9s FAIL W3-restart-m3: ing flow, sent == acked == received at the endpoint, sequence 1..sent complete: {'sent': 214, 'acked': 0, 'received': 0, 'failed': 214, 'seconds': 21.4, 'sources_seen_by_server': [], 'first_failures': [[1, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.0], [2, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.1], [3, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.2], [4, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.3], [5, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.4]]}
+  133.9s restart of m3: {'restart_command_seconds': 0.2, 'answering_after_seconds': 2.4}
+  133.9s window W4-before-rotation: flows ['tcp', 'udp', 'ing'], load 13.55
+  152.6s FAIL W4-before-rotation: tcp flow, sent == acked == received at the endpoint, sequence 1..sent complete: {'sent': 0, 'acked': 0, 'received': 0, 'failed': 5, 'seconds': 15.01, 'sources_seen_by_server': [], 'first_failures': [[1, 'TimeoutError: timed out', 0.0], [2, 'TimeoutError: timed out', 3.0], [3, 'TimeoutError: timed out', 6.01], [4, 'TimeoutError: timed out', 9.01], [5, 'TimeoutError: timed out', 12.01]]}
+  153.3s PASS W4-before-rotation: udp flow, sent == acked == received at the endpoint, sequence 1..sent complete: {'sent': 153, 'acked': 0, 'received': 153, 'failed': 0, 'seconds': 15.3, 'sources_seen_by_server': ['100.64.1.2'], 'first_failures': []}
+  154.1s FAIL W4-before-rotation: ing flow, sent == acked == received at the endpoint, sequence 1..sent complete: {'sent': 156, 'acked': 0, 'received': 0, 'failed': 156, 'seconds': 15.6, 'sources_seen_by_server': [], 'first_failures': [[1, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.0], [2, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.1], [3, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.2], [4, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.3], [5, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.4]]}
+  154.7s window W5-rotation: flows ['tcp'], load 11.95
+  806.1s FAIL W5-rotation: tcp flow, sent == acked == received at the endpoint, sequence 1..sent complete: {'sent': 0, 'acked': 0, 'received': 0, 'failed': 216, 'seconds': 648.56, 'sources_seen_by_server': [], 'first_failures': [[1, 'TimeoutError: timed out', 0.0], [2, 'TimeoutError: timed out', 3.0], [3, 'TimeoutError: timed out', 6.01], [4, 'TimeoutError: timed out', 9.01], [5, 'TimeoutError: timed out', 12.01]]}
+  806.1s PASS rotation: the key of m2 is a new one: {'old': '/tJdJq...(key redacted)', 'new': 'DA0D0w...(key redacted)', 'old_id': '0000000000000002', 'new_id': '0000000000000004'}
+  806.1s PASS rotation: the keys of m1 and m3 are unchanged
+  806.1s FAIL rotation: the old key of m2 is no peer of m1 or m3, the new one is: {'m1': 1, 'm3': 2}
+  806.1s FAIL rotation: m1, m2 and m3 each have both other machines as peers with a recent handshake: {'seconds': None, 'error': 'every machine has the other two as peers and a recent handshake with each: not true after 600 s'}
+  806.5s PASS after the rotation the pods of srv, cli3 and web are the ones of before (the deploy of cli2 touched nothing else), cli2 is on m2 again: {'srv': ('srv:0:45', 'srv:0:45', 'm1'), 'cli2': ('cli2:0:45', 'cli2:0:159', 'm2'), 'cli3': ('cli3:0:45', 'cli3:0:45', 'm3'), 'web': ('web:0:45', 'web:0:45', 'm3')}
+  806.5s window W6-after-rotation: flows ['tcp', 'udp', 'ing'], load 8.39
+  824.9s FAIL W6-after-rotation: tcp flow, sent == acked == received at the endpoint, sequence 1..sent complete: {'sent': 0, 'acked': 0, 'received': 0, 'failed': 5, 'seconds': 15.02, 'sources_seen_by_server': [], 'first_failures': [[1, 'TimeoutError: timed out', 0.0], [2, 'TimeoutError: timed out', 3.01], [3, 'TimeoutError: timed out', 6.01], [4, 'TimeoutError: timed out', 9.01], [5, 'TimeoutError: timed out', 12.01]]}
+  825.5s PASS W6-after-rotation: udp flow, sent == acked == received at the endpoint, sequence 1..sent complete: {'sent': 153, 'acked': 0, 'received': 153, 'failed': 0, 'seconds': 15.3, 'sources_seen_by_server': ['100.64.1.2'], 'first_failures': []}
+  826.1s FAIL W6-after-rotation: ing flow, sent == acked == received at the endpoint, sequence 1..sent complete: {'sent': 157, 'acked': 0, 'received': 0, 'failed': 157, 'seconds': 15.7, 'sources_seen_by_server': [], 'first_failures': [[1, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.0], [2, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.1], [3, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.2], [4, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.3], [5, 'bad answer: HTTP/1.1 502 Bad Gateway\r\nServer: Caddy\r', 0.4]]}
+  829.5s PASS reference flow end tcp m1->m2 (plaintext, own marker) delivered: {'from': 'm1', 'to': 'm2', 'sent': 30, 'acked': 30, 'received': 30}
+  832.8s PASS reference flow end udp m3->m1 (plaintext, own marker) delivered: {'from': 'm3', 'to': 'm1', 'sent': 30, 'acked': 0, 'received': 30}
+  836.2s captures A stopped: {'bridge': {'captured': 50356, 'received_by_filter': 50356, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}, 'm1': {'captured': 46234, 'received_by_filter': 46234, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}, 'm2': {'captured': 28497, 'received_by_filter': 28497, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}, 'm3': {'captured': 25765, 'received_by_filter': 25765, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}}
+  838.8s PASS capture bridge is complete (captured == received by filter == frames read == 50356, dropped by kernel 0, by interface 0, truncated 0): {'captured': 50356, 'received_by_filter': 50356, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  838.8s PASS bridge: 19 workload markers, 0 hits in plain, hex, HEX and base64
+  838.8s PASS bridge: 0 packets with UDP port 4789 or 8472 (raw VXLAN)
+  838.8s PASS bridge: 0 packets with a pod address (100.64.0.0/10) as source or destination: {'packets': 0, 'examples': []}
+  838.8s PASS bridge: every UDP 51820 packet is WireGuard-shaped and between two machines of the cluster: {'types': {'data': 1852, 'keepalive': 155, 'initiation': 16, 'response': 14}, 'not_wg': 0, 'other_hosts': 0}
+  841.1s PASS capture m1 is complete (captured == received by filter == frames read == 46234, dropped by kernel 0, by interface 0, truncated 0): {'captured': 46234, 'received_by_filter': 46234, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  841.1s PASS m1: 19 workload markers, 0 hits in plain, hex, HEX and base64
+  841.1s PASS m1: 0 packets with UDP port 4789 or 8472 (raw VXLAN)
+  841.1s PASS m1: 0 packets with a pod address (100.64.0.0/10) as source or destination: {'packets': 0, 'examples': []}
+  841.1s PASS m1: every UDP 51820 packet is WireGuard-shaped and between two machines of the cluster: {'types': {'data': 1852, 'keepalive': 93, 'initiation': 9, 'response': 8}, 'not_wg': 0, 'other_hosts': 0}
+  842.4s PASS capture m2 is complete (captured == received by filter == frames read == 28497, dropped by kernel 0, by interface 0, truncated 0): {'captured': 28497, 'received_by_filter': 28497, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  842.6s PASS m2: 19 workload markers, 0 hits in plain, hex, HEX and base64
+  842.6s PASS m2: 0 packets with UDP port 4789 or 8472 (raw VXLAN)
+  842.6s PASS m2: 0 packets with a pod address (100.64.0.0/10) as source or destination: {'packets': 0, 'examples': []}
+  842.6s PASS m2: every UDP 51820 packet is WireGuard-shaped and between two machines of the cluster: {'types': {'data': 1096, 'keepalive': 80, 'initiation': 10, 'response': 8}, 'not_wg': 0, 'other_hosts': 0}
+  843.5s PASS capture m3 is complete (captured == received by filter == frames read == 25765, dropped by kernel 0, by interface 0, truncated 0): {'captured': 25765, 'received_by_filter': 25765, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  843.5s PASS m3: 19 workload markers, 0 hits in plain, hex, HEX and base64
+  843.5s PASS m3: 0 packets with UDP port 4789 or 8472 (raw VXLAN)
+  843.5s PASS m3: 0 packets with a pod address (100.64.0.0/10) as source or destination: {'packets': 0, 'examples': []}
+  843.5s PASS m3: every UDP 51820 packet is WireGuard-shaped and between two machines of the cluster: {'types': {'data': 756, 'keepalive': 137, 'initiation': 13, 'response': 12}, 'not_wg': 0, 'other_hosts': 0}
+  843.5s PASS bridge: the plaintext reference markers are found in plain by the same search (4 expected): {'found': ['reference-end:tcp', 'reference-end:udp', 'reference-start:tcp', 'reference-start:udp'], 'expected': ['reference-end:tcp', 'reference-end:udp', 'reference-start:tcp', 'reference-start:udp']}
+  843.5s PASS m1: the plaintext reference markers are found in plain by the same search (4 expected): {'found': ['reference-end:tcp', 'reference-end:udp', 'reference-start:tcp', 'reference-start:udp'], 'expected': ['reference-end:tcp', 'reference-end:udp', 'reference-start:tcp', 'reference-start:udp']}
+  843.5s PASS m2: the plaintext reference markers are found in plain by the same search (2 expected): {'found': ['reference-end:tcp', 'reference-start:tcp'], 'expected': ['reference-end:tcp', 'reference-start:tcp']}
+  843.5s PASS m3: the plaintext reference markers are found in plain by the same search (2 expected): {'found': ['reference-end:udp', 'reference-start:udp'], 'expected': ['reference-end:udp', 'reference-start:udp']}
+  843.5s PASS bridge: UDP 51820 only between machines, in both directions of each of the 3 pairs: {'pairs': {'m2>m1': 1100, 'm3>m1': 769, 'm1>m3': 74, 'm3>m2': 41, 'm2>m3': 34, 'm1>m2': 19}}
+  843.5s FAIL bridge: WireGuard data packets (not only keepalives and handshakes) on each of the 3 pairs, which the flows use: {'data_bytes': {'m2>m1': 237200, 'm3>m1': 72576}}
+  844.2s FAIL m1 eth0 and the bridge saw the same frames in the common window (46044 frames): {'machine_frames_in_window': 46044, 'bridge_frames_for_it': 46041, 'in_machine_not_in_bridge': 3, 'in_bridge_not_in_machine': 0}
+  844.5s FAIL m2 eth0 and the bridge saw the same frames in the common window (28337 frames): {'machine_frames_in_window': 28337, 'bridge_frames_for_it': 28333, 'in_machine_not_in_bridge': 4, 'in_bridge_not_in_machine': 0}
+  844.8s FAIL m3 eth0 and the bridge saw the same frames in the common window (25729 frames): {'machine_frames_in_window': 25729, 'bridge_frames_for_it': 25726, 'in_machine_not_in_bridge': 3, 'in_bridge_not_in_machine': 0}
+  865.5s PASS B capture bridge is complete (821 frames, dropped 0): {'captured': 821, 'received_by_filter': 821, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  865.5s PASS B capture target-eth0-underlay is complete (761 frames, dropped 0): {'captured': 761, 'received_by_filter': 761, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  865.5s PASS B capture target-wg is complete (40 frames, dropped 0): {'captured': 40, 'received_by_filter': 40, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  865.5s PASS B capture target-nca0 is complete (90 frames, dropped 0): {'captured': 90, 'received_by_filter': 90, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  865.5s PASS B capture target-pod is complete (80 frames, dropped 0): {'captured': 80, 'received_by_filter': 80, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  865.5s PASS B capture sender-wg is complete (45 frames, dropped 0): {'captured': 45, 'received_by_filter': 45, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  865.5s PASS B capture sender-eth0-underlay is complete (434 frames, dropped 0): {'captured': 434, 'received_by_filter': 434, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  865.6s FAIL B F1: forged by m2, source of cli3's pod (block of another machine), UDP: seen {'sender-wg': 5, 'target-wg': 5, 'target-nca0': 5, 'target-pod': 5}, expected {'sender-wg': 5, 'target-wg': 0, 'target-nca0': 0, 'target-pod': 0}: {'sent': 5, 'all_captures': {'bridge': 0, 'target-eth0-underlay': 0, 'target-wg': 5, 'target-nca0': 5, 'target-pod': 5, 'sender-wg': 5, 'sender-eth0-underlay': 0}}
+  865.6s PASS B F2: control: same packet from m2, source of a pod of m2 (right source), UDP: seen {'sender-wg': 5, 'target-wg': 5, 'target-nca0': 5, 'target-pod': 5}, expected {'sender-wg': 5, 'target-wg': 5, 'target-nca0': 5, 'target-pod': 5}: {'sent': 5, 'all_captures': {'bridge': 0, 'target-eth0-underlay': 0, 'target-wg': 5, 'target-nca0': 5, 'target-pod': 5, 'sender-wg': 5, 'sender-eth0-underlay': 0}}
+  865.6s FAIL B F3: forged by m2, source of cli3's pod, TCP SYN: seen {'sender-wg': 5, 'target-wg': 5, 'target-nca0': 5, 'target-pod': 5}, expected {'sender-wg': 5, 'target-wg': 0, 'target-nca0': 0, 'target-pod': 0}: {'sent': 5, 'all_captures': {'bridge': 0, 'target-eth0-underlay': 0, 'target-wg': 5, 'target-nca0': 5, 'target-pod': 5, 'sender-wg': 5, 'sender-eth0-underlay': 0}}
+  865.6s PASS B F4: control: same SYN, right source: seen {'sender-wg': 5, 'target-wg': 5, 'target-nca0': 5, 'target-pod': 5}, expected {'sender-wg': 5, 'target-wg': 5, 'target-nca0': 5, 'target-pod': 5}: {'sent': 5, 'all_captures': {'bridge': 0, 'target-eth0-underlay': 0, 'target-wg': 5, 'target-nca0': 5, 'target-pod': 5, 'sender-wg': 5, 'sender-eth0-underlay': 0}}
+  865.6s PASS B P1: plain UDP on the underlay to the pod address, source an underlay address: seen {'target-eth0-underlay': 5, 'target-nca0': 0, 'target-pod': 0, 'target-wg': 0}, expected {'target-eth0-underlay': 5, 'target-nca0': 0, 'target-pod': 0, 'target-wg': 0}: {'sent': 5, 'all_captures': {'bridge': 5, 'target-eth0-underlay': 5, 'target-wg': 0, 'target-nca0': 0, 'target-pod': 0, 'sender-wg': 0, 'sender-eth0-underlay': 0}}
+  865.6s PASS B P2: plain UDP on the underlay to the pod address, claiming a pod's address: seen {'target-eth0-underlay': 5, 'target-nca0': 0, 'target-pod': 0, 'target-wg': 0}, expected {'target-eth0-underlay': 5, 'target-nca0': 0, 'target-pod': 0, 'target-wg': 0}: {'sent': 5, 'all_captures': {'bridge': 5, 'target-eth0-underlay': 5, 'target-wg': 0, 'target-nca0': 0, 'target-pod': 0, 'sender-wg': 0, 'sender-eth0-underlay': 0}}
+  865.6s PASS B P3: plain TCP SYN on the underlay to the pod address: seen {'target-eth0-underlay': 5, 'target-nca0': 0, 'target-pod': 0, 'target-wg': 0}, expected {'target-eth0-underlay': 5, 'target-nca0': 0, 'target-pod': 0, 'target-wg': 0}: {'sent': 5, 'all_captures': {'bridge': 5, 'target-eth0-underlay': 5, 'target-wg': 0, 'target-nca0': 0, 'target-pod': 0, 'sender-wg': 0, 'sender-eth0-underlay': 0}}
+  865.6s PASS B P4: plain TCP SYN on the underlay to the pod address, claiming a pod's address: seen {'target-eth0-underlay': 5, 'target-nca0': 0, 'target-pod': 0, 'target-wg': 0}, expected {'target-eth0-underlay': 5, 'target-nca0': 0, 'target-pod': 0, 'target-wg': 0}: {'sent': 5, 'all_captures': {'bridge': 5, 'target-eth0-underlay': 5, 'target-wg': 0, 'target-nca0': 0, 'target-pod': 0, 'sender-wg': 0, 'sender-eth0-underlay': 0}}
+  865.6s FAIL B F1: the endpoint counted 5 datagrams of its marker, expected 0: ['100.64.2.2']
+  865.6s PASS B F2: the endpoint counted 5 datagrams of its marker, expected 5: ['100.64.1.2']
+  865.6s PASS B P1: the endpoint counted 0 datagrams of its marker, expected 0
+  865.6s PASS B P2: the endpoint counted 0 datagrams of its marker, expected 0
+  865.6s FAIL B L1: the claimed machine's own pod sent 10 datagrams, the endpoint counted 0, from None
+  865.6s PASS B bridge: markers of the tunnel packets F1, F2, L1 invisible on the underlay (hits [0, 0, 0])
+  865.6s PASS B bridge: markers of the plain packets P1, P2 visible on the underlay (hits [10, 10])
+  865.6s PASS B target-eth0-underlay: markers of the tunnel packets F1, F2, L1 invisible on the underlay (hits [0, 0, 0])
+  865.6s PASS B target-eth0-underlay: markers of the plain packets P1, P2 visible on the underlay (hits [10, 10])
+  865.6s PASS B sender-eth0-underlay: markers of the tunnel packets F1, F2, L1 invisible on the underlay (hits [0, 0, 0])
+  865.6s 61 checks passed, 23 failed
+  865.6s FAILED: W0-baseline: tcp flow, sent == acked == received at the endpoint, sequence 1..sent complete
+  865.6s FAILED: W0-baseline: ing flow, sent == acked == received at the endpoint, sequence 1..sent complete
+  865.6s FAILED: W1-restart-m1: tcp flow, sent == acked == received at the endpoint, sequence 1..sent complete
+  865.6s FAILED: W1-restart-m1: ing flow, sent == acked == received at the endpoint, sequence 1..sent complete
+  865.6s FAILED: W2-restart-m2: tcp flow, sent == acked == received at the endpoint, sequence 1..sent complete
+  865.6s FAILED: W2-restart-m2: ing flow, sent == acked == received at the endpoint, sequence 1..sent complete
+  865.6s FAILED: W3-restart-m3: tcp flow, sent == acked == received at the endpoint, sequence 1..sent complete
+  865.6s FAILED: W3-restart-m3: ing flow, sent == acked == received at the endpoint, sequence 1..sent complete
+  865.6s FAILED: W4-before-rotation: tcp flow, sent == acked == received at the endpoint, sequence 1..sent complete
+  865.6s FAILED: W4-before-rotation: ing flow, sent == acked == received at the endpoint, sequence 1..sent complete
+  865.6s FAILED: W5-rotation: tcp flow, sent == acked == received at the endpoint, sequence 1..sent complete
+  865.6s FAILED: rotation: the old key of m2 is no peer of m1 or m3, the new one is
+  865.6s FAILED: rotation: m1, m2 and m3 each have both other machines as peers with a recent handshake
+  865.6s FAILED: W6-after-rotation: tcp flow, sent == acked == received at the endpoint, sequence 1..sent complete
+  865.6s FAILED: W6-after-rotation: ing flow, sent == acked == received at the endpoint, sequence 1..sent complete
+  865.6s FAILED: bridge: WireGuard data packets (not only keepalives and handshakes) on each of the 3 pairs, which the flows use
+  865.6s FAILED: m1 eth0 and the bridge saw the same frames in the common window (46044 frames)
+  865.6s FAILED: m2 eth0 and the bridge saw the same frames in the common window (28337 frames)
+  865.6s FAILED: m3 eth0 and the bridge saw the same frames in the common window (25729 frames)
+  865.6s FAILED: B F1: forged by m2, source of cli3's pod (block of another machine), UDP: seen {'sender-wg': 5, 'target-wg': 5, 'target-nca0': 5, 'target-pod': 5}, expected {'sender-wg': 5, 'target-wg': 0, 'target-nca0': 0, 'target-pod': 0}
+  865.6s FAILED: B F3: forged by m2, source of cli3's pod, TCP SYN: seen {'sender-wg': 5, 'target-wg': 5, 'target-nca0': 5, 'target-pod': 5}, expected {'sender-wg': 5, 'target-wg': 0, 'target-nca0': 0, 'target-pod': 0}
+  865.6s FAILED: B F1: the endpoint counted 5 datagrams of its marker, expected 0
+  865.6s FAILED: B L1: the claimed machine's own pod sent 10 datagrams, the endpoint counted 0, from None
+  865.6s ABORTED SystemExit 1

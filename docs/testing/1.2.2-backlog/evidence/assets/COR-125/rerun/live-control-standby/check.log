@@ -1,0 +1,37 @@
+[   11.3s] 1 init of m1: revision 0 read through ['m1'] and workers []; quiet after 9.3 s; load ['10.87', '13.84', '15.90']
+[   11.3s] join m2 as controller through m1
+[   23.1s] 2 join of m2 (controller): revision 0 read through ['m1', 'm2'] and workers []; quiet after 9.4 s; load ['9.96', '13.55', '15.79']
+[   23.1s] join m3 as worker through m2
+[   36.6s] 3 join of m3 (worker): revision 0 read through ['m1', 'm2'] and workers ['m3']; quiet after 9.8 s; load ['11.28', '13.65', '15.78']
+[   36.6s] join m4 as controller through m2
+[   53.6s] 4 join of m4 (controller): revision 0 read through ['m1', 'm2', 'm4'] and workers ['m3']; quiet after 12.4 s; load ['13.92', '14.16', '15.91']
+[   53.6s] join m5 as controller through m2
+[   69.2s] 5 join of m5 (controller): revision 0 read through ['m1', 'm2', 'm4', 'm5'] and workers ['m3']; quiet after 11.7 s; load ['13.28', '14.02', '15.84']
+[   69.2s] idle window of 180 s
+[  267.5s] 6 deploy (a=3 running, p=2 pending): revision 1 read through ['m1', 'm2', 'm4', 'm5'] and workers ['m3']; quiet after 12.4 s; load ['8.12', '10.48', '14.05']
+[  293.0s] 7 scale up a to 5: revision 2 read through ['m1', 'm2', 'm4', 'm5'] and workers ['m3']; quiet after 19.7 s; load ['6.47', '9.89', '13.76']
+[  307.3s] 8 scale down a to 2: revision 3 read through ['m1', 'm2', 'm4', 'm5'] and workers ['m3']; quiet after 10.3 s; load ['6.06', '9.63', '13.61']
+[  322.1s] 9 remove app a (p stays, 2 pending pods): revision 4 read through ['m1', 'm2', 'm4', 'm5'] and workers ['m3']; quiet after 12.1 s; load ['10.48', '10.41', '13.80']
+[  343.3s] 10 leave of the worker m3: revision 4 read through ['m1', 'm2', 'm4', 'm5'] and workers []; quiet after 12.0 s; load ['17.52', '12.05', '14.27']
+[  343.3s] FAIL watch: steps 1 to 10 and the idle window: m2: quorum_available was false in 2 of 1312 answers (first: [{'t': 193.463, 'phase': 'idle 180 s after step 5', 'kind': 'false', 'body': {'id': '5f5f8c28-1c27-4d79-b34b-8bc9dc4aa5c4', 'name': 'nca-bl-cor125', 'revision': 0, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 5, 'app_count': 0, 'pod_count': 0}}, {'t': 195.459, 'phase': 'idle 180 s after step 5', 'kind': 'false', 'body': {'id': '5f5f8c28-1c27-4d79-b34b-8bc9dc4aa5c4', 'name': 'nca-bl-cor125', 'revision': 0, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 5, 'app_count': 0, 'pod_count': 0}}])
+[  343.3s] FAIL watch: steps 1 to 10 and the idle window: m4: 1 polls without an answer (first: [{'t': 41.196, 'phase': '4 join of m4 (controller)', 'kind': 'no answer', 'body': 'HTTP 401'}])
+[  343.3s] watch m1: 1364 answers, 0 false, 0 without answer, slowest 0.053 s
+[  343.3s] watch m2: 1312 answers, 2 false, 0 without answer, slowest 1.996 s
+[  343.3s] watch m4: 1208 answers, 0 false, 1 without answer, slowest 1.125 s
+[  343.3s] watch m5: 1145 answers, 0 false, 0 without answer, slowest 1.052 s
+[  353.9s] voters m2 stopped at +346.3..346.9 s, m4 at +352.9..353.9 s
+[  444.0s] FAIL 11 quorum lost and back: m5 did not answer quorum_available false within 90 s of the second voter stopping
+[  444.0s] FAIL 11 quorum lost and back: m5: raw status while the voters are down: HTTP 200 {'id': '5f5f8c28-1c27-4d79-b34b-8bc9dc4aa5c4', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': True, 'machine_count': 4, 'app_count': 1, 'pod_count': 2}
+[  444.1s] FAIL 11 quorum lost and back: m5: SDK form {'id': '5f5f8c28-1c27-4d79-b34b-8bc9dc4aa5c4', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': True, 'machine_count': 4, 'app_count': 1, 'pod_count': 2}
+[  444.1s] FAIL 11 quorum lost and back: m5: CLI form (0, {'app_count': 1, 'id': '5f5f8c28-1c27-4d79-b34b-8bc9dc4aa5c4', 'leader_id': '0000000000000001', 'machine_count': 4, 'name': 'nca-bl-cor125', 'pod_count': 2, 'quorum_available': True, 'revision': 4, 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004']}, '')
+[  454.5s] m1: {'first_false_send_after_second_stop_end': 0.903, 'first_false_recv_after_second_stop_end': 0.91, 'last_true_send_after_second_stop_end': 0.883, 'first_false_send_after_second_stop_start': 1.946, 'polls': 4867, 'rtt_max_s': 0.11, 'polls_while_down': 4309, 'not_false_while_down': 0}; back {'first_true_send_after_start_end': 0.13, 'polls': 5387, 'polls_after': 499, 'not_true_after': 0}
+[  454.5s] m5: {'first_false_send_after_second_stop_end': None, 'first_false_recv_after_second_stop_end': None, 'last_true_send_after_second_stop_end': 90.03, 'first_false_send_after_second_stop_start': None, 'polls': 4863, 'rtt_max_s': 0.687}; back {'first_true_send_after_start_end': -0.109, 'polls': 5383, 'polls_after': 511, 'not_true_after': 0}
+[  465.8s] 11b after the voters are back: revision 4 read through ['m1', 'm2', 'm4', 'm5'] and workers []; quiet after 10.1 s; load ['12.12', '12.61', '14.25']
+[  465.9s] 591 checks, 6 failed
+RESULT {"checks": 591, "failures": 6}
+FAILED watch: steps 1 to 10 and the idle window: m2: quorum_available was false in 2 of 1312 answers (first: [{'t': 193.463, 'phase': 'idle 180 s after step 5', 'kind': 'false', 'body': {'id': '5f5f8c28-1c27-4d79-b34b-8bc9dc4aa5c4', 'name': 'nca-bl-cor125', 'revision': 0, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 5, 'app_count': 0, 'pod_count': 0}}, {'t': 195.459, 'phase': 'idle 180 s after step 5', 'kind': 'false', 'body': {'id': '5f5f8c28-1c27-4d79-b34b-8bc9dc4aa5c4', 'name': 'nca-bl-cor125', 'revision': 0, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 5, 'app_count': 0, 'pod_count': 0}}])
+FAILED watch: steps 1 to 10 and the idle window: m4: 1 polls without an answer (first: [{'t': 41.196, 'phase': '4 join of m4 (controller)', 'kind': 'no answer', 'body': 'HTTP 401'}])
+FAILED 11 quorum lost and back: m5 did not answer quorum_available false within 90 s of the second voter stopping
+FAILED 11 quorum lost and back: m5: raw status while the voters are down: HTTP 200 {'id': '5f5f8c28-1c27-4d79-b34b-8bc9dc4aa5c4', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': True, 'machine_count': 4, 'app_count': 1, 'pod_count': 2}
+FAILED 11 quorum lost and back: m5: SDK form {'id': '5f5f8c28-1c27-4d79-b34b-8bc9dc4aa5c4', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000001', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': True, 'machine_count': 4, 'app_count': 1, 'pod_count': 2}
+FAILED 11 quorum lost and back: m5: CLI form (0, {'app_count': 1, 'id': '5f5f8c28-1c27-4d79-b34b-8bc9dc4aa5c4', 'leader_id': '0000000000000001', 'machine_count': 4, 'name': 'nca-bl-cor125', 'pod_count': 2, 'quorum_available': True, 'revision': 4, 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004']}, '')

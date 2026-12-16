@@ -1,0 +1,28 @@
+{
+ "m1": [
+  "nca::audit: audit action=\"cluster.initialised\" subject=\"cluster/791e80ec-5447-4001-9652-6611397de03a\" actor=\"local\" outcome=\"ok\" request_id=\"req_a0ffe554498b435e82fbe38224b85436\"",
+  "nca::audit: audit action=\"token.created\" subject=\"token/037e3b4abf16\" actor=\"token/9767bc68ba23\" outcome=\"ok\" request_id=\"req_9bc024698f5e4db6b048c14e1febf5d2\"",
+  "nca::audit: audit action=\"token.confirmed\" subject=\"token/037e3b4abf16\" actor=\"token/9767bc68ba23\" outcome=\"ok\" request_id=\"req_af70e290994e418f8acb3570e0f3408e\"",
+  "nca::audit: audit action=\"machine.joined\" subject=\"machine/0000000000000002\" actor=\"token/037e3b4abf16\" outcome=\"ok\" request_id=\"req_a3627860bbae46a98e68077b78aebaf4\"",
+  "nca::audit: audit action=\"token.created\" subject=\"token/7e4aea1eed7b\" actor=\"token/9767bc68ba23\" outcome=\"ok\" request_id=\"req_7a09d40620ad44fe892f6bc45d33ca11\"",
+  "nca::audit: audit action=\"token.confirmed\" subject=\"token/7e4aea1eed7b\" actor=\"token/9767bc68ba23\" outcome=\"ok\" request_id=\"req_27d0fd61811949d486bd543c067cb9f8\"",
+  "nca::audit: audit action=\"machine.joined\" subject=\"machine/0000000000000003\" actor=\"token/7e4aea1eed7b\" outcome=\"ok\" request_id=\"req_5da4b878470e4f979b5575d13c19dbbf\"",
+  "nca::audit: audit action=\"token.created\" subject=\"token/368926040dfb\" actor=\"token/9767bc68ba23\" outcome=\"ok\" request_id=\"req_2f862a0af6d440c7b5f542dcf0ef2c62\"",
+  "nca::audit: audit action=\"token.confirmed\" subject=\"token/368926040dfb\" actor=\"token/9767bc68ba23\" outcome=\"ok\" request_id=\"req_7cf9734dc7394a33a5481023c0b01755\"",
+  "nca::audit: audit action=\"machine.joined\" subject=\"machine/0000000000000004\" actor=\"token/368926040dfb\" outcome=\"ok\" request_id=\"req_a3cf746de6ce41c18c428189b33e967d\"",
+  "nca::audit: audit action=\"token.created\" subject=\"token/4d96ea1043dc\" actor=\"token/9767bc68ba23\" outcome=\"ok\" request_id=\"req_209d9b07db274aea83cad4a5db689e44\"",
+  "nca::audit: audit action=\"token.confirmed\" subject=\"token/4d96ea1043dc\" actor=\"token/9767bc68ba23\" outcome=\"ok\" request_id=\"req_a422046852e9459f864b11d784da4d84\"",
+  "nca::audit: audit action=\"machine.joined\" subject=\"machine/0000000000000005\" actor=\"token/4d96ea1043dc\" outcome=\"ok\" request_id=\"req_9e21c14e5b5948fdac5dec6bcb13666c\"",
+  "nca::audit: audit action=\"secret.set\" subject=\"secret/sec046-s1\" actor=\"token/9767bc68ba23\" outcome=\"ok\" request_id=\"req_e74743b7395f455387cb1db46ee13337\"",
+  "nca::audit: audit action=\"secret.set\" subject=\"secret/sec046-s2\" actor=\"token/9767bc68ba23\" outcome=\"ok\" request_id=\"req_41df7fa2fb724afaa1e21b288e003c18\"",
+  "nca::audit: audit action=\"secret.set\" subject=\"secret/sec046-reg1pw\" actor=\"token/9767bc68ba23\" outcome=\"ok\" request_id=\"req_26c680421406475d9aafbddde02992f3\"",
+  "nca::audit: audit action=\"secret.set\" subject=\"secret/sec046-reg2pw\" actor=\"token/9767bc68ba23\" outcome=\"ok\" request_id=\"req_fbc7bead773d46ce8c4d77629b3ce904\"",
+  "nca::audit: audit action=\"secret.set\" subject=\"secret/sec046-s1\" actor=\"token/9767bc68ba23\" outcome=\"ok\" request_id=\"req_223e89390c6f43508ae00ac57abcb9b1\"",
+  "nca::audit: audit action=\"secret.set\" subject=\"secret/sec046-s1\" actor=\"token/9767bc68ba23\" outcome=\"ok\" request_id=\"req_b61d60e80048456dae9ee666c7985db6\"",
+  "nca::audit: audit action=\"secret.set\" subject=\"secret/sec046-reg1pw\" actor=\"token/9767bc68ba23\" outcome=\"ok\" request_id=\"req_1f5c4881d76443b287e2564dd29fb887\""
+ ],
+ "m2": [],
+ "m3": [],
+ "m4": [],
+ "m5": []
+}

@@ -4832,6 +4832,7 @@ fn sec205_open_policy(base: &PolicySet, pods: &[cw::PodAt]) -> PolicySet {
             to: all.clone(),
             ports: vec![],
             protocol,
+            id: 0,
         })
         .collect();
     p

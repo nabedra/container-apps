@@ -1,0 +1,136 @@
+{
+ "cache": [
+  {
+   "allocated_at": 126,
+   "bytes": 283,
+   "env_vars": [
+    "S2VAL"
+   ],
+   "files": [
+    "sec046-s2"
+   ],
+   "generation": 1,
+   "instance": "_crons/job2.r-e85c460e234dc69a/1",
+   "labels": {
+    "R2p1": 1,
+    "S2v1": 2
+   },
+   "opens_with": {
+    "own cache key": true,
+    "vault key": false
+   },
+   "registry": true
+  },
+  {
+   "allocated_at": 128,
+   "bytes": 283,
+   "env_vars": [
+    "S2VAL"
+   ],
+   "files": [
+    "sec046-s2"
+   ],
+   "generation": 2,
+   "instance": "app2/main/0",
+   "labels": {
+    "R2p1": 1,
+    "S2v1": 2
+   },
+   "opens_with": {
+    "own cache key": true,
+    "vault key": false
+   },
+   "registry": true
+  }
+ ],
+ "containers": [
+  {
+   "container": "nca-app2-main-0-g2",
+   "image": "172.31.244.28:5002/live/w2@sha256:d220b4f4b4dd6a8ea696148efbe9ae1a8bf9ddd923e76fa18ee82ae731f892c8",
+   "labels": [
+    "S2v1"
+   ],
+   "state": "running"
+  },
+  {
+   "container": "nca-_crons-job2.r-e85c460e234dc69a-1-g1",
+   "image": "172.31.244.28:5002/live/w2@sha256:c4f66751d8c674c23dab9f87af52884fac2d8af024629120121374268335372a",
+   "labels": [
+    "S2v1"
+   ],
+   "state": "running"
+  }
+ ],
+ "sources": {
+  "W2-after-end:cache-opened": {
+   "bytes": 566,
+   "groups": {
+    "R2p1": 2,
+    "S2v1": 4
+   },
+   "items": 2
+  },
+  "W2-after-end:files:/dev/shm": {
+   "bytes": 88,
+   "groups": {
+    "S2v1": 2
+   },
+   "items": 2
+  },
+  "W2-after-end:files:/etc/nca": {
+   "bytes": 2919,
+   "groups": {},
+   "items": 1
+  },
+  "W2-after-end:files:/var/lib/docker/containers": {
+   "bytes": 11676,
+   "groups": {
+    "S2v1": 2
+   },
+   "items": 14
+  },
+  "W2-after-end:files:/var/lib/nca": {
+   "bytes": 3369393,
+   "groups": {},
+   "items": 15
+  },
+  "W2-after-end:inner-docker": {
+   "bytes": 17847,
+   "groups": {
+    "S2v1": 2
+   },
+   "items": 2
+  },
+  "W2-after-end:journal": {
+   "bytes": 2392951,
+   "groups": {},
+   "items": 1
+  },
+  "W2-after-end:journal-files": {
+   "bytes": 8388608,
+   "groups": {},
+   "items": 1
+  },
+  "W2-after-end:memory-dockerd": {
+   "bytes": 346537984,
+   "groups": {
+    "R2p1": 4,
+    "S2v1": 51
+   },
+   "items": 1
+  },
+  "W2-after-end:memory-nca": {
+   "bytes": 122728448,
+   "groups": {
+    "R2p1": 3,
+    "S2v1": 5
+   },
+   "items": 1
+  },
+  "W2-after-end:sqlite-dump": {
+   "bytes": 46048,
+   "groups": {},
+   "items": 4
+  }
+ }
+}

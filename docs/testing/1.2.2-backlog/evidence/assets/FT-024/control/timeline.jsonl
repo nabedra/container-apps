@@ -1,0 +1,24 @@
+{"t": 1797428072.746, "ev": "start", "machines": {"0000000000000001": "m1", "0000000000000002": "m2", "0000000000000003": "m4", "0000000000000004": "m3", "0000000000000005": "m5"}, "version": "nca 1.2.2"}
+{"t": 1797428072.749, "ev": "uptime", "tag": "start", "uptime": "14:34:32 up  2:42,  1 user,  load average: 12.66, 12.22, 13.40"}
+{"t": 1797428110.586, "ev": "ready", "seconds": 37.8, "state": {"web1": [{"id": "web1:0:55", "app": "web1", "slot": 0, "machine": "m3", "generation": 1, "state": "ready", "ready": true, "addresses": ["100.64.3.3"]}, {"id": "web1:1:55", "app": "web1", "slot": 1, "machine": "m5", "generation": 1, "state": "ready", "ready": true, "addresses": ["100.64.4.3"]}], "web2": [{"id": "web2:0:55", "app": "web2", "slot": 0, "machine": "m3", "generation": 1, "state": "ready", "ready": true, "addresses": ["100.64.3.4"]}, {"id": "web2:1:55", "app": "web2", "slot": 1, "machine": "m5", "generation": 1, "state": "ready", "ready": true, "addresses": ["100.64.4.4"]}], "cli-a": [{"id": "cli-a:0:55", "app": "cli-a", "slot": 0, "machine": "m3", "generation": 1, "state": "ready", "ready": true, "addresses": ["100.64.3.2"]}], "cli-b": [{"id": "cli-b:0:55", "app": "cli-b", "slot": 0, "machine": "m5", "generation": 1, "state": "ready", "ready": true, "addresses": ["100.64.4.2"]}]}, "spread_on_both_members": true}
+{"t": 1797428110.586, "ev": "expected-sets", "sets": {"web1": ["100.64.3.3", "100.64.4.3"], "web2": ["100.64.3.4", "100.64.4.4"]}}
+{"t": 1797428114.116, "ev": "stream-started", "app": "cli-b", "container": "ed93d4a6188f"}
+{"t": 1797428114.119, "ev": "stream-started", "app": "cli-a", "container": "c86b0521b3aa"}
+{"t": 1797428117.917, "ev": "uptime", "tag": "baseline-start", "uptime": "14:35:17 up  2:43,  1 user,  load average: 19.95, 14.13, 13.98"}
+{"t": 1797428117.918, "ev": "baseline-start"}
+{"t": 1797428178.324, "ev": "baseline-check", "internal_queries": 224, "not_matching": 0}
+{"t": 1797428178.324, "ev": "baseline-end", "ok": true}
+{"t": 1797428178.324, "ev": "phase1-cut", "members": ["m3", "m5"], "voters": ["m1", "m2", "m4"]}
+{"t": 1797428178.626, "ev": "phase1-rules", "drops": {"m3": 14, "m5": 14}}
+{"t": 1797428233.822, "ev": "fine-probe-started"}
+{"t": 1797428238.823, "ev": "restart-cmd", "m": "m3", "control": "stop, delete local.db, start"}
+{"t": 1797428244.591, "ev": "daemon-stopped"}
+{"t": 1797428244.703, "ev": "local-db-deleted", "listing": "total 888\ndrwx------ 3 root root   4096 Dec 16 13:37 .\ndrwxr-xr-x 1 root root   4096 Dec 16 13:34 ..\n-rw------- 1 root root     45 Dec 16 13:34 overlay.key\n-rw-r--r-- 1 root root  16384 Dec 16 13:37 raft.db\n-rw-r--r-- 1 root root 843776 Dec 16 13:37 state.db\ndrwxr-xr-x 2 root root   4096 Dec 16 13:34 tls\n-rw-r--r-- 1 root root  28672 Dec 16 13:37 usage.db\n"}
+{"t": 1797428244.806, "ev": "daemon-start-returned"}
+{"t": 1797428244.909, "ev": "unit-after-restart", "show": "ExecMainStartTimestamp=Wed 2026-12-16 13:37:24 UTC\nExecMainPID=3716\nActiveEnterTimestamp=Wed 2026-12-16 13:37:24 UTC\n"}
+{"t": 1797428246.145, "ev": "socket-after-restart", "drops": 14}
+{"t": 1797428378.096, "ev": "phase1-end", "view": {"m3": {"view_age_ms": null, "view_cursor": null, "leader": null}, "m5": {"view_age_ms": 199473, "view_cursor": 78, "leader": "0000000000000001"}}, "drops": {"m3": 14, "m5": 14}, "voters_reachable": {"m3": {"m1": false, "m2": false, "m4": false}, "m5": {"m1": false, "m2": false, "m4": false}}}
+{"t": 1797428379.054, "ev": "phase1-healed", "t_heal": 1797428378.0972168, "drops": {"m3": 2, "m5": 2}}
+{"t": 1797428393.829, "ev": "stream-started", "app": "cli-b", "container": "2e9eaf8b41eb"}
+{"t": 1797428400.062, "ev": "uptime", "tag": "end", "uptime": "14:40:00 up  2:48,  1 user,  load average: 13.50, 14.99, 14.39"}
+{"t": 1797428407.374, "ev": "end"}
