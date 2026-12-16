@@ -61,3 +61,7 @@ The shrinks `S50` and `S80` and the CLI shrink were refused `invalid`, data, con
     python3 docs/testing/1.2.2-backlog/helpers/EDGE-024/table.py OUT_DIR/raw.json; python3 .../extras.py OUT_DIR/raw.json
 
 Raw data: `assets/EDGE-024/rerun/product/`, `product-A/` and `mutant/` (`check.log`, `checks.json`, `table.txt`, `extras.txt`, `env.txt`, `bringup.log`, `raw.json.gz`). `raw.json` holds every snapshot and every deploy answer.
+
+## Verdict
+
+PASS, on the second attempt. 50Mi and 80Mi are refused as `invalid`, and a size beyond the machine's real free disk as `conflict`, which the first attempt accepted (fixed in #232). After every refusal the volume is still 100Mi, the data has the same hash, the containers are the same and nothing else of the deploy is committed. 200Mi then succeeds. The same holds at `scale=0` and for both slots of a two-pod app. The build that accepts a smaller size fails every shrink. Case A was run again alone because its test data was never written in the full run (the write was killed on the loaded laptop). The free-disk refusal for a slot on a second machine with another amount of free disk was not shown: the machines share one disk.
