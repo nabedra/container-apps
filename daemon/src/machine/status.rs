@@ -771,13 +771,16 @@ async fn send_reports(
         {
             continue;
         }
+        // Start and route receipts are kept in `local.db` so that a restart sends them again.
+        // One that cannot be stored (a full disk) is sent from memory all the same: no step
+        // waits for it to be stored, holding it would hold every report of this machine, and
+        // after a restart a start is recovered from its container (`recover_starts`) and a
+        // route from the next proxy load.
         if let Err(e) = sender.persist_starts(&ctx.local, &starts, false) {
             tracing::warn!("persisting pod-start receipts failed: {e}");
-            continue;
         }
         if let Err(e) = sender.persist_routes(&ctx.local, &routes, false) {
             tracing::warn!("persisting route receipts failed: {e}");
-            continue;
         }
         if let Err(e) = super::volume_observer::persist(&ctx.local, &volumes) {
             tracing::warn!("persisting volume receipts failed: {e}");

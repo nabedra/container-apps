@@ -69,8 +69,18 @@ pub struct MachineContext {
     pub images: images::ImageLocks,
 }
 
-/// The voters' peer endpoints from `local.db`.
+/// The voters' peer endpoints from `local.db`, or from the view while it could not be stored
+/// there (a full disk).
 pub fn voters(ctx: &MachineContext) -> Vec<SocketAddr> {
+    if ctx.view.unstored()
+        && let Some(listed) = ctx
+            .view
+            .current()
+            .map(|v| view::listed_voters(&v))
+            .filter(|v| !v.is_empty())
+    {
+        return listed;
+    }
     match ctx.local.get(VOTERS_KEY) {
         Ok(Some(bytes)) => serde_json::from_slice::<Vec<SocketAddr>>(&bytes).unwrap_or_default(),
         _ => Vec::new(),
