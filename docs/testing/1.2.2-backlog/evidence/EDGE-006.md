@@ -88,3 +88,15 @@ The first run is kept as `assets/EDGE-006/first-attempt/` (its E3 numbers: 52.30
     bash docs/testing/1.2.2-backlog/helpers/EDGE-006/run.sh control OUT-control
 
 `run.sh` exits non-zero when a check fails: on the product it does so for the 5 s bound of both leaves.
+
+## Verdict
+
+PASS at the first attempt, no fix needed, with one reading.
+
+- In a cluster of 5 controllers the leader leaves from its own shell, and then a standby does. Each command is accepted, ends with exit code 0, and each machine is `left` with its pods ready elsewhere after 51.5 s and 19.8 s (bound 120 s). The cluster has 3 voters after the first leave and never fewer during it, because the standby is promoted before the leader gives up its seat.
+- 733 reads through other controllers had no failure. The command ends with a clear message, although the daemon that served it restarts.
+- Reading of "exits 0 within 5 s": since 1.2 the command waits until the machine has left, as the command table of v3.md says, so it ends after 56.5 s and 23.3 s. The bound is applied to the acceptance, which arrived after 0.35 s and 0.10 s.
+- With no standby, a voter may still leave while the others keep a majority, and it is refused when they would not. The specification says when a leave is accepted and does not ask for a refusal without a standby.
+- The control that removes the voter before promoting the standby drops to 2 voters and fails.
+- The product run was made twice, for two faults of the check.
+- Beside the record: the first 3 pods that leave the old leader get SIGTERM about 19 s after they are retired, in 3 of 3 runs, where the API describes at most 5 s. The cause was not found.

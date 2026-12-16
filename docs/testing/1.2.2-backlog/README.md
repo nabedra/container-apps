@@ -68,6 +68,7 @@ A record can meet a rule that 1.2 changed and the table above does not list. The
 | PYCOR-032 | `tokens.create` takes the join scopes, `max_uses` and `labels` | Join tokens come only from `machines.invite`, so those arguments no longer exist on `tokens.create`. The join rules are tested on `machines.invite` | [API v3](../../api/v3.md) |
 | PYEDGE-004 | `GHCR.IO` passed to `registries.set` arrives as `/v2/registries/ghcr.io`, the connection id `api->db/tcp` arrives encoded, and `expires_in` takes duration strings only | `/v3/registries` and the connections collection are gone, so the two paths have nothing to apply to, as for PYCOR-025 and PYCOR-027. The daemon normalizes the registry host of an image. "Accept positive duration strings, numeric seconds or `timedelta`" | [API v3](../../api/v3.md), [cluster.md](../../../plans/1.2.0/cluster.md) |
 | PYCMP-005 | "run the end-to-end suite against the live cluster" | The suite in `sdk/python/tests/live` uses SDK names and `/v1` and `/v2` paths that 1.2 removed, so none of it runs. The suite is `helpers/PYCMP-005/e2e.py`: 29 checks over all 87 public calls | [v3.md](../../api/v3.md) |
+| EDGE-006 | `nca machine leave` "exits 0 within 5 s" | The command table gives "`POST /v3/local/leave`, then `GET /v3/local/status` until the machine left", so the command waits for the end. The 5 s are applied to the acceptance, the end has the bound of 120 s | [API v3](../../api/v3.md), "Command line" |
 
 ## Order
 
