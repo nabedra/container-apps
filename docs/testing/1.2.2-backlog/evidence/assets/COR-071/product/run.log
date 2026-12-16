@@ -1,0 +1,81 @@
+    0.0s uptime at start: 12:53:19 up  1:01,  1 user,  load average: 12.62, 14.64, 13.36
+    0.0s machines: [{"id": "0000000000000001", "name": "m1", "address": "172.31.250.11:7400", "role": "controller", "state": "active"}, {"id": "0000000000000002", "name": "m2", "address": "172.31.250.12:7400", "role": "controller", "state": "active"}, {"id": "0000000000000003", "name": "m3", "address": "172.31.250.13:7400", "role": "worker", "state": "active"}, {"id": "0000000000000004", "name": "m4", "address": "172.31.250.14:7400", "role": "controller", "state": "active"}]
+    0.3s nft m1: ['ip saddr 100.64.0.0/24 ip daddr != 100.64.0.0/10 masquerade']  daemon exe sha256 86862742d219b63f
+    0.6s nft m2: ['ip saddr 100.64.1.0/24 ip daddr != 100.64.0.0/10 masquerade']  daemon exe sha256 86862742d219b63f
+    0.9s nft m3: ['ip saddr 100.64.2.0/24 ip daddr != 100.64.0.0/10 masquerade']  daemon exe sha256 86862742d219b63f
+    1.1s nft m4: ['ip saddr 100.64.3.0/24 ip daddr != 100.64.0.0/10 masquerade']  daemon exe sha256 86862742d219b63f
+    1.1s PASS every machine runs one daemon binary (sha256 of /proc/<pid>/exe): m1=86862742d219, m2=86862742d219, m3=86862742d219, m4=86862742d219
+    1.1s postrouting masquerade rules: {"m1": ["ip saddr 100.64.0.0/24 ip daddr != 100.64.0.0/10 masquerade"], "m2": ["ip saddr 100.64.1.0/24 ip daddr != 100.64.0.0/10 masquerade"], "m3": ["ip saddr 100.64.2.0/24 ip daddr != 100.64.0.0/10 masquerade"], "m4": ["ip saddr 100.64.3.0/24 ip daddr != 100.64.0.0/10 masquerade"]}
+    1.1s echo connects_to ('client', 'client/udp') client connects_to ('echo', 'echo/udp')
+    1.1s deployed, 6 pods ready after 0.0 s
+    1.1s placement echo slot 0: pod echo:0:61 on m1 (0000000000000001) address ['100.64.0.3'] state ready ready True
+    1.1s placement echo slot 1: pod echo:1:61 on m2 (0000000000000002) address ['100.64.1.3'] state ready ready True
+    1.1s placement echo slot 2: pod echo:2:61 on m3 (0000000000000003) address ['100.64.2.3'] state ready ready True
+    1.1s placement client slot 0: pod client:0:61 on m1 (0000000000000001) address ['100.64.0.2'] state ready ready True
+    1.1s placement client slot 1: pod client:1:61 on m2 (0000000000000002) address ['100.64.1.2'] state ready ready True
+    1.1s placement client slot 2: pod client:2:61 on m3 (0000000000000003) address ['100.64.2.2'] state ready ready True
+    1.1s PASS precondition: the 3 pods of echo run on 3 different machines: echo:0:61@m1, echo:1:61@m2, echo:2:61@m3
+    1.1s PASS precondition: the 3 pods of client run on 3 different machines: client:0:61@m1, client:1:61@m2, client:2:61@m3
+    7.4s client client:0:61 on m1 (100.64.0.2) done in 0.7 s
+    8.1s client client:1:61 on m2 (100.64.1.2) done in 0.7 s
+    8.8s client client:2:61 on m3 (100.64.2.2) done in 0.7 s
+   14.3s tcp: 9 of 9 exchanges pass
+   14.3s udp: 9 of 9 exchanges pass
+   14.3s #1 tcp client:0:61@m1 -> echo:0:61@m1 cross=False client_api=100.64.0.2 inpod=['100.64.0.2'] local=['100.64.0.2', 53700] echo_saw=['100.64.0.2'] reply_src=100.64.0.2 cb_ok=True nonce=True src_ok=True ok=True
+   14.3s #2 udp client:0:61@m1 -> echo:0:61@m1 cross=False client_api=100.64.0.2 inpod=['100.64.0.2'] local=['100.64.0.2', 60029] echo_saw=['100.64.0.2'] reply_src=100.64.0.2 cb_ok=True nonce=True src_ok=True ok=True
+   14.3s #3 tcp client:0:61@m1 -> echo:1:61@m2 cross=True client_api=100.64.0.2 inpod=['100.64.0.2'] local=['100.64.0.2', 45870] echo_saw=['100.64.0.2'] reply_src=100.64.0.2 cb_ok=True nonce=True src_ok=True ok=True
+   14.3s #4 udp client:0:61@m1 -> echo:1:61@m2 cross=True client_api=100.64.0.2 inpod=['100.64.0.2'] local=['100.64.0.2', 35542] echo_saw=['100.64.0.2'] reply_src=100.64.0.2 cb_ok=True nonce=True src_ok=True ok=True
+   14.3s #5 tcp client:0:61@m1 -> echo:2:61@m3 cross=True client_api=100.64.0.2 inpod=['100.64.0.2'] local=['100.64.0.2', 52318] echo_saw=['100.64.0.2'] reply_src=100.64.0.2 cb_ok=True nonce=True src_ok=True ok=True
+   14.3s #6 udp client:0:61@m1 -> echo:2:61@m3 cross=True client_api=100.64.0.2 inpod=['100.64.0.2'] local=['100.64.0.2', 53840] echo_saw=['100.64.0.2'] reply_src=100.64.0.2 cb_ok=True nonce=True src_ok=True ok=True
+   14.3s #7 tcp client:1:61@m2 -> echo:0:61@m1 cross=True client_api=100.64.1.2 inpod=['100.64.1.2'] local=['100.64.1.2', 53730] echo_saw=['100.64.1.2'] reply_src=100.64.1.2 cb_ok=True nonce=True src_ok=True ok=True
+   14.3s #8 udp client:1:61@m2 -> echo:0:61@m1 cross=True client_api=100.64.1.2 inpod=['100.64.1.2'] local=['100.64.1.2', 33554] echo_saw=['100.64.1.2'] reply_src=100.64.1.2 cb_ok=True nonce=True src_ok=True ok=True
+   14.3s #9 tcp client:1:61@m2 -> echo:1:61@m2 cross=False client_api=100.64.1.2 inpod=['100.64.1.2'] local=['100.64.1.2', 57668] echo_saw=['100.64.1.2'] reply_src=100.64.1.2 cb_ok=True nonce=True src_ok=True ok=True
+   14.3s #10 udp client:1:61@m2 -> echo:1:61@m2 cross=False client_api=100.64.1.2 inpod=['100.64.1.2'] local=['100.64.1.2', 34326] echo_saw=['100.64.1.2'] reply_src=100.64.1.2 cb_ok=True nonce=True src_ok=True ok=True
+   14.3s #11 tcp client:1:61@m2 -> echo:2:61@m3 cross=True client_api=100.64.1.2 inpod=['100.64.1.2'] local=['100.64.1.2', 34356] echo_saw=['100.64.1.2'] reply_src=100.64.1.2 cb_ok=True nonce=True src_ok=True ok=True
+   14.3s #12 udp client:1:61@m2 -> echo:2:61@m3 cross=True client_api=100.64.1.2 inpod=['100.64.1.2'] local=['100.64.1.2', 51852] echo_saw=['100.64.1.2'] reply_src=100.64.1.2 cb_ok=True nonce=True src_ok=True ok=True
+   14.3s #13 tcp client:2:61@m3 -> echo:0:61@m1 cross=True client_api=100.64.2.2 inpod=['100.64.2.2'] local=['100.64.2.2', 54370] echo_saw=['100.64.2.2'] reply_src=100.64.2.2 cb_ok=True nonce=True src_ok=True ok=True
+   14.3s #14 udp client:2:61@m3 -> echo:0:61@m1 cross=True client_api=100.64.2.2 inpod=['100.64.2.2'] local=['100.64.2.2', 56528] echo_saw=['100.64.2.2'] reply_src=100.64.2.2 cb_ok=True nonce=True src_ok=True ok=True
+   14.3s #15 tcp client:2:61@m3 -> echo:1:61@m2 cross=True client_api=100.64.2.2 inpod=['100.64.2.2'] local=['100.64.2.2', 58802] echo_saw=['100.64.2.2'] reply_src=100.64.2.2 cb_ok=True nonce=True src_ok=True ok=True
+   14.3s #16 udp client:2:61@m3 -> echo:1:61@m2 cross=True client_api=100.64.2.2 inpod=['100.64.2.2'] local=['100.64.2.2', 59486] echo_saw=['100.64.2.2'] reply_src=100.64.2.2 cb_ok=True nonce=True src_ok=True ok=True
+   14.3s #17 tcp client:2:61@m3 -> echo:2:61@m3 cross=False client_api=100.64.2.2 inpod=['100.64.2.2'] local=['100.64.2.2', 51606] echo_saw=['100.64.2.2'] reply_src=100.64.2.2 cb_ok=True nonce=True src_ok=True ok=True
+   14.3s #18 udp client:2:61@m3 -> echo:2:61@m3 cross=False client_api=100.64.2.2 inpod=['100.64.2.2'] local=['100.64.2.2', 38801] echo_saw=['100.64.2.2'] reply_src=100.64.2.2 cb_ok=True nonce=True src_ok=True ok=True
+   14.3s PASS 18 exchanges were made: 18
+   14.3s PASS at least 12 of the 18 exchanges cross machines: 12 cross, 6 same machine
+   14.3s PASS the source the echo recorded equals the client's own address in 18 of 18 (API, in-pod, socket): 18 of 18
+   14.3s PASS the call back reaches the same client pod (nonce) in 18 of 18: 18 of 18
+   14.3s PASS 18 of 18 exchanges pass both: 18 of 18
+   14.3s --- pairs of one app (app pair, scale 5)
+   29.7s placement pair slot 0: pod pair:0:98 on m1 address ['100.64.0.4']
+   29.7s placement pair slot 1: pod pair:1:98 on m2 address ['100.64.1.4']
+   29.7s placement pair slot 2: pod pair:2:98 on m3 address ['100.64.2.4']
+   29.7s placement pair slot 3: pod pair:3:98 on m4 address ['100.64.3.2']
+   29.7s placement pair slot 4: pod pair:4:98 on m1 address ['100.64.0.5']
+   34.7s PASS pair: two pods of one app share a machine and one is elsewhere: {'m1': ['pair:0:98', 'pair:4:98'], 'm2': ['pair:1:98'], 'm3': ['pair:2:98'], 'm4': ['pair:3:98']}
+   46.2s pair #1 tcp pair:0:98@m1 -> pair:4:98@m1 cross=False client_api=100.64.0.4 local=['100.64.0.4', 55472] echo_saw=['100.64.0.4'] cb_ok=True nonce=True ok=True
+   46.2s pair #2 udp pair:0:98@m1 -> pair:4:98@m1 cross=False client_api=100.64.0.4 local=['100.64.0.4', 60199] echo_saw=['100.64.0.4'] cb_ok=True nonce=True ok=True
+   46.2s pair #3 tcp pair:0:98@m1 -> pair:1:98@m2 cross=True client_api=100.64.0.4 local=['100.64.0.4', 35892] echo_saw=['100.64.0.4'] cb_ok=True nonce=True ok=True
+   46.2s pair #4 udp pair:0:98@m1 -> pair:1:98@m2 cross=True client_api=100.64.0.4 local=['100.64.0.4', 41242] echo_saw=['100.64.0.4'] cb_ok=True nonce=True ok=True
+   46.2s pair #5 tcp pair:4:98@m1 -> pair:0:98@m1 cross=False client_api=100.64.0.5 local=['100.64.0.5', 50248] echo_saw=['100.64.0.5'] cb_ok=True nonce=True ok=True
+   46.2s pair #6 udp pair:4:98@m1 -> pair:0:98@m1 cross=False client_api=100.64.0.5 local=['100.64.0.5', 49194] echo_saw=['100.64.0.5'] cb_ok=True nonce=True ok=True
+   46.2s pair #7 tcp pair:4:98@m1 -> pair:1:98@m2 cross=True client_api=100.64.0.5 local=['100.64.0.5', 50496] echo_saw=['100.64.0.5'] cb_ok=True nonce=True ok=True
+   46.2s pair #8 udp pair:4:98@m1 -> pair:1:98@m2 cross=True client_api=100.64.0.5 local=['100.64.0.5', 42123] echo_saw=['100.64.0.5'] cb_ok=True nonce=True ok=True
+   46.2s pair #9 tcp pair:1:98@m2 -> pair:0:98@m1 cross=True client_api=100.64.1.4 local=['100.64.1.4', 52270] echo_saw=['100.64.1.4'] cb_ok=True nonce=True ok=True
+   46.2s pair #10 udp pair:1:98@m2 -> pair:0:98@m1 cross=True client_api=100.64.1.4 local=['100.64.1.4', 35474] echo_saw=['100.64.1.4'] cb_ok=True nonce=True ok=True
+   46.2s PASS pair: pod to pod inside one app on one machine keeps the source (TCP and UDP): 4 of 4
+   46.2s PASS pair: pod to pod inside one app across machines keeps the source (TCP and UDP): 6 of 6
+   46.2s --- traffic to an address outside the pod CIDR
+   46.2s listener outside the pod CIDR at 172.31.250.1:9099 (tcp and udp)
+   47.2s outside tcp client:0:61@m1 pod 100.64.0.2 local ['100.64.0.2', 47096] -> listener saw 172.31.250.11 (machine 172.31.250.11) 
+   47.2s outside udp client:0:61@m1 pod 100.64.0.2 local ['100.64.0.2', 52786] -> listener saw 172.31.250.11 (machine 172.31.250.11) 
+   48.5s outside tcp client:1:61@m2 pod 100.64.1.2 local ['100.64.1.2', 59922] -> listener saw 172.31.250.12 (machine 172.31.250.12) 
+   48.5s outside udp client:1:61@m2 pod 100.64.1.2 local ['100.64.1.2', 56392] -> listener saw 172.31.250.12 (machine 172.31.250.12) 
+   49.7s outside tcp client:2:61@m3 pod 100.64.2.2 local ['100.64.2.2', 49562] -> listener saw 172.31.250.13 (machine 172.31.250.13) 
+   49.7s outside udp client:2:61@m3 pod 100.64.2.2 local ['100.64.2.2', 46751] -> listener saw 172.31.250.13 (machine 172.31.250.13) 
+   50.2s PASS outside: traffic from a pod to an address outside the pod CIDR leaves with the machine's address (TCP and UDP, 3 pods): 6 of 6
+   50.8s nft m1: ['ip saddr 100.64.0.0/24 ip daddr != 100.64.0.0/10 masquerade']  daemon exe sha256 86862742d219b63f
+   51.4s nft m2: ['ip saddr 100.64.1.0/24 ip daddr != 100.64.0.0/10 masquerade']  daemon exe sha256 86862742d219b63f
+   52.1s nft m3: ['ip saddr 100.64.2.0/24 ip daddr != 100.64.0.0/10 masquerade']  daemon exe sha256 86862742d219b63f
+   53.0s nft m4: ['ip saddr 100.64.3.0/24 ip daddr != 100.64.0.0/10 masquerade']  daemon exe sha256 86862742d219b63f
+   53.0s uptime at end: 12:54:12 up  1:02,  1 user,  load average: 24.61, 17.34, 14.33
+   53.0s 12 of 12 checks hold; failed: []
+   53.0s ABORTED: SystemExit(0)

@@ -1,0 +1,19 @@
+n	proto	client	client_machine	client_api	client_inpod	client_local	echo	echo_machine	echo_api	seen_log	seen_reply	cb_ok	cb_nonce_match	cb_answer_app	cb_tries	client_recv_from	udp_tries	cross	src_ok	ok
+1	tcp	client:0:48	m1	100.64.0.2	['100.64.0.2']	['100.64.0.2', 59772]	echo:0:48	m1	100.64.0.3	['100.64.0.1']	100.64.0.1	False	False	None	None	[]	None	False	False	False
+2	udp	client:0:48	m1	100.64.0.2	['100.64.0.2']	['100.64.0.2', 50246]	echo:0:48	m1	100.64.0.3	['100.64.0.1']	100.64.0.1	False	False	None	3	[]	1	False	False	False
+3	tcp	client:0:48	m1	100.64.0.2	['100.64.0.2']	['100.64.0.2', 53512]	echo:1:48	m2	100.64.1.3	['100.64.0.1']	100.64.0.1	False	False	None	None	[]	None	True	False	False
+4	udp	client:0:48	m1	100.64.0.2	['100.64.0.2']	['100.64.0.2', 45221]	echo:1:48	m2	100.64.1.3	['100.64.0.1']	100.64.0.1	False	False	None	3	[]	1	True	False	False
+5	tcp	client:0:48	m1	100.64.0.2	['100.64.0.2']	['100.64.0.2', 46450]	echo:2:48	m3	100.64.2.3	['100.64.0.1']	100.64.0.1	False	False	None	None	[]	None	True	False	False
+6	udp	client:0:48	m1	100.64.0.2	['100.64.0.2']	['100.64.0.2', 35679]	echo:2:48	m3	100.64.2.3	['100.64.0.1']	100.64.0.1	False	False	None	3	[]	1	True	False	False
+7	tcp	client:1:48	m2	100.64.1.2	['100.64.1.2']	['100.64.1.2', 36800]	echo:0:48	m1	100.64.0.3	['100.64.1.1']	100.64.1.1	False	False	None	None	[]	None	True	False	False
+8	udp	client:1:48	m2	100.64.1.2	['100.64.1.2']	['100.64.1.2', 54634]	echo:0:48	m1	100.64.0.3	['100.64.1.1']	100.64.1.1	False	False	None	3	[]	1	True	False	False
+9	tcp	client:1:48	m2	100.64.1.2	['100.64.1.2']	['100.64.1.2', 39120]	echo:1:48	m2	100.64.1.3	['100.64.1.1']	100.64.1.1	False	False	None	None	[]	None	False	False	False
+10	udp	client:1:48	m2	100.64.1.2	['100.64.1.2']	['100.64.1.2', 56832]	echo:1:48	m2	100.64.1.3	['100.64.1.1']	100.64.1.1	False	False	None	3	[]	1	False	False	False
+11	tcp	client:1:48	m2	100.64.1.2	['100.64.1.2']	['100.64.1.2', 53924]	echo:2:48	m3	100.64.2.3	['100.64.1.1']	100.64.1.1	False	False	None	None	[]	None	True	False	False
+12	udp	client:1:48	m2	100.64.1.2	['100.64.1.2']	['100.64.1.2', 56989]	echo:2:48	m3	100.64.2.3	['100.64.1.1']	100.64.1.1	False	False	None	3	[]	1	True	False	False
+13	tcp	client:2:48	m3	100.64.2.2	['100.64.2.2']	['100.64.2.2', 49532]	echo:0:48	m1	100.64.0.3	['100.64.2.1']	100.64.2.1	False	False	None	None	[]	None	True	False	False
+14	udp	client:2:48	m3	100.64.2.2	['100.64.2.2']	['100.64.2.2', 57852]	echo:0:48	m1	100.64.0.3	['100.64.2.1']	100.64.2.1	False	False	None	3	[]	1	True	False	False
+15	tcp	client:2:48	m3	100.64.2.2	['100.64.2.2']	['100.64.2.2', 58760]	echo:1:48	m2	100.64.1.3	['100.64.2.1']	100.64.2.1	False	False	None	None	[]	None	True	False	False
+16	udp	client:2:48	m3	100.64.2.2	['100.64.2.2']	['100.64.2.2', 43686]	echo:1:48	m2	100.64.1.3	['100.64.2.1']	100.64.2.1	False	False	None	3	[]	1	True	False	False
+17	tcp	client:2:48	m3	100.64.2.2	['100.64.2.2']	['100.64.2.2', 42050]	echo:2:48	m3	100.64.2.3	['100.64.2.1']	100.64.2.1	False	False	None	None	[]	None	False	False	False
+18	udp	client:2:48	m3	100.64.2.2	['100.64.2.2']	['100.64.2.2', 48426]	echo:2:48	m3	100.64.2.3	['100.64.2.1']	100.64.2.1	False	False	None	3	[]	1	False	False	False

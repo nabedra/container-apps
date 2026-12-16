@@ -1,0 +1,571 @@
+[
+ {
+  "at": null,
+  "data": {
+   "machine_id": "0000000000000003"
+  },
+  "id": 571,
+  "subject": null,
+  "type": "machine.suspected"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "probe",
+   "generation": 4,
+   "machine_id": "0000000000000003",
+   "pod_id": "probe:0:1606"
+  },
+  "id": 572,
+  "subject": null,
+  "type": "pod.draining"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "probe",
+   "generation": 4,
+   "machine_id": "0000000000000001",
+   "pod_id": "probe:1:1606"
+  },
+  "id": 573,
+  "subject": null,
+  "type": "pod.draining"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "probe",
+   "generation": 4,
+   "machine_id": "0000000000000002",
+   "pod_id": "probe:2:1606"
+  },
+  "id": 574,
+  "subject": null,
+  "type": "pod.draining"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "probe",
+   "generation": 4,
+   "machine_id": "0000000000000004",
+   "pod_id": "probe:3:1606"
+  },
+  "id": 575,
+  "subject": null,
+  "type": "pod.draining"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "probe",
+   "generation": 4,
+   "requires_rollout": false,
+   "revision": 12
+  },
+  "id": 576,
+  "subject": null,
+  "type": "app.updated"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stubborn",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "pod_id": "stubborn:0:1606"
+  },
+  "id": 577,
+  "subject": null,
+  "type": "pod.draining"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stubborn",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "stubborn:1:1606"
+  },
+  "id": 578,
+  "subject": null,
+  "type": "pod.draining"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stubborn",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "pod_id": "stubborn:2:1606"
+  },
+  "id": 579,
+  "subject": null,
+  "type": "pod.draining"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stubborn",
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "pod_id": "stubborn:3:1606"
+  },
+  "id": 580,
+  "subject": null,
+  "type": "pod.draining"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stubborn",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "pod_id": "stubborn:4:1606"
+  },
+  "id": 581,
+  "subject": null,
+  "type": "pod.draining"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stubborn",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "stubborn:5:1606"
+  },
+  "id": 582,
+  "subject": null,
+  "type": "pod.draining"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stubborn",
+   "domain": "stub.rec018.test",
+   "message": "no ready pod serves this route any more",
+   "path": "/",
+   "route_id": "r-580bbe8ab41f"
+  },
+  "id": 583,
+  "subject": null,
+  "type": "route.failed"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stubborn",
+   "generation": 1,
+   "requires_rollout": false,
+   "revision": 12
+  },
+  "id": 584,
+  "subject": null,
+  "type": "app.updated"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "pod_id": "web:0:1606"
+  },
+  "id": 585,
+  "subject": null,
+  "type": "pod.draining"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "web:1:1606"
+  },
+  "id": 586,
+  "subject": null,
+  "type": "pod.draining"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "pod_id": "web:2:1606"
+  },
+  "id": 587,
+  "subject": null,
+  "type": "pod.draining"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "pod_id": "web:3:1606"
+  },
+  "id": 588,
+  "subject": null,
+  "type": "pod.draining"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "pod_id": "web:4:1606"
+  },
+  "id": 589,
+  "subject": null,
+  "type": "pod.draining"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "web:5:1606"
+  },
+  "id": 590,
+  "subject": null,
+  "type": "pod.draining"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "pod_id": "web:6:1606"
+  },
+  "id": 591,
+  "subject": null,
+  "type": "pod.draining"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "pod_id": "web:7:1606"
+  },
+  "id": 592,
+  "subject": null,
+  "type": "pod.draining"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "web",
+   "domain": "web.rec018.test",
+   "message": "no ready pod serves this route any more",
+   "path": "/",
+   "route_id": "r-c64737d07cff"
+  },
+  "id": 593,
+  "subject": null,
+  "type": "route.failed"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "requires_rollout": false,
+   "revision": 12
+  },
+  "id": 594,
+  "subject": null,
+  "type": "app.updated"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "pod_id": "web:2:1606"
+  },
+  "id": 595,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "web:1:1606"
+  },
+  "id": 596,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "pod_id": "web:6:1606"
+  },
+  "id": 597,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "pod_id": "web:3:1606"
+  },
+  "id": 598,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "pod_id": "web:7:1606"
+  },
+  "id": 599,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "probe",
+   "generation": 4,
+   "machine_id": "0000000000000002",
+   "pod_id": "probe:2:1606"
+  },
+  "id": 600,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "web:5:1606"
+  },
+  "id": 601,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "probe",
+   "generation": 4,
+   "machine_id": "0000000000000004",
+   "pod_id": "probe:3:1606"
+  },
+  "id": 602,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "probe",
+   "generation": 4,
+   "machine_id": "0000000000000001",
+   "pod_id": "probe:1:1606"
+  },
+  "id": 603,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stubborn",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "pod_id": "stubborn:2:1606"
+  },
+  "id": 604,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stubborn",
+   "generation": 1,
+   "machine_id": "0000000000000004",
+   "pod_id": "stubborn:3:1606"
+  },
+  "id": 605,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stubborn",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "stubborn:5:1606"
+  },
+  "id": 606,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stubborn",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "stubborn:1:1606"
+  },
+  "id": 607,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "machine_id": "0000000000000003"
+  },
+  "id": 608,
+  "subject": null,
+  "type": "machine.lost"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "keep",
+   "desired_pods": 1,
+   "generation": 5,
+   "message": "0 of 1 pods ready; machine 0000000000000003 is unreachable",
+   "ready_pods": 0
+  },
+  "id": 609,
+  "subject": null,
+  "type": "app.degraded"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "vol",
+   "desired_pods": 1,
+   "generation": 1,
+   "message": "0 of 1 pods ready; machine 0000000000000003 is unreachable",
+   "ready_pods": 0
+  },
+  "id": 610,
+  "subject": null,
+  "type": "app.degraded"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "probe",
+   "generation": 4,
+   "machine_id": "0000000000000003",
+   "pod_id": "probe:0:1606"
+  },
+  "id": 611,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stubborn",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "pod_id": "stubborn:0:1606"
+  },
+  "id": 612,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "stubborn",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "pod_id": "stubborn:4:1606"
+  },
+  "id": 613,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "pod_id": "web:0:1606"
+  },
+  "id": 614,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "pod_id": "web:4:1606"
+  },
+  "id": 615,
+  "subject": null,
+  "type": "pod.stopped"
+ },
+ {
+  "at": null,
+  "data": {
+   "machine_id": "0000000000000003"
+  },
+  "id": 616,
+  "subject": null,
+  "type": "machine.ready"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "keep",
+   "generation": 5,
+   "ready_pods": 1
+  },
+  "id": 617,
+  "subject": null,
+  "type": "app.ready"
+ },
+ {
+  "at": null,
+  "data": {
+   "app_id": "vol",
+   "generation": 1,
+   "ready_pods": 1
+  },
+  "id": 618,
+  "subject": null,
+  "type": "app.ready"
+ }
+]
