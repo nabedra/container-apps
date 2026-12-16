@@ -1,0 +1,167 @@
+# COR-001 (install on a host with only Docker) and COR-002 (uninstall keeps data and containers) on
+# fresh GitHub-hosted runners. One build of the product commit, two control builds from patches, then
+# four test jobs (product and control for each record). Read-only token, no repository secrets.
+# The API key that `nca init` prints goes to a 0600 file on the runner and is masked; it is never in a log.
+name: COR-001 and COR-002 install smoke
+
+on:
+  push:
+    branches: [bl/COR-001]
+    paths:
+      - .github/workflows/cor001-install-smoke.yml
+      - docs/testing/1.2.2-backlog/helpers/COR-001/**
+
+permissions:
+  contents: read
+
+env:
+  PRODUCT_SHA: d93679daf924bd5859a3e21a1218b6767c3e7952
+  HELPERS: docs/testing/1.2.2-backlog/helpers/COR-001
+  # COR-002 needs wg, nftables and kernel modules for `nca init` (README, Requirements). false: try without.
+  INSTALL_WG: "false"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          sparse-checkout: docs/testing/1.2.2-backlog/helpers/COR-001
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PRODUCT_SHA }}
+          path: product
+      - name: Toolchain
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' product/rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+          echo "ImageVersion=$ImageVersion"
+          git -C product rev-parse HEAD
+      - name: Build the product once
+        working-directory: product/daemon
+        run: |
+          cargo build --release --locked
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp target/release/nca "$GITHUB_WORKSPACE/out/nca-product"
+      - name: Build the control that skips systemctl enable
+        working-directory: product
+        run: |
+          git apply "$GITHUB_WORKSPACE/harness/$HELPERS/install-skips-enable.patch"
+          git diff --stat
+          (cd daemon && cargo build --release --locked)
+          cp daemon/target/release/nca "$GITHUB_WORKSPACE/out/nca-skips-enable"
+          git checkout -- daemon/src
+      - name: Build the control that removes containers on uninstall
+        working-directory: product
+        run: |
+          git apply "$GITHUB_WORKSPACE/harness/$HELPERS/uninstall-removes-containers.patch"
+          git diff --stat
+          (cd daemon && cargo build --release --locked)
+          cp daemon/target/release/nca "$GITHUB_WORKSPACE/out/nca-removes-containers"
+          git checkout -- daemon/src
+          test -z "$(git status --porcelain)"
+      - name: Checksums
+        id: sums
+        run: |
+          cd out
+          sha256sum nca-* | tee SHA256SUMS
+          {
+            echo 'sums<<EOF'
+            cat SHA256SUMS
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nca-binaries
+          path: out/
+          if-no-files-found: error
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { record: cor001, mode: product, binary: nca-product }
+          - { record: cor001, mode: control, binary: nca-skips-enable }
+          - { record: cor002, mode: product, binary: nca-product }
+          - { record: cor002, mode: control, binary: nca-removes-containers }
+    name: ${{ matrix.record }} ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            docs/testing/1.2.2-backlog/helpers/COR-001
+            scripts/live/install-smoke-images.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        if: matrix.record == 'cor002'
+        with:
+          ref: ${{ env.PRODUCT_SHA }}
+          path: product
+          sparse-checkout: sdk/python
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: nca-binaries
+          path: ${{ runner.temp }}/bin
+      - name: Verify the binary against the build job and put it in place
+        env:
+          SUMS: ${{ needs.build.outputs.sums }}
+        run: |
+          cd "$RUNNER_TEMP/bin"
+          printf '%s\n' "$SUMS" | grep " ${{ matrix.binary }}\$" | sha256sum -c -
+          sudo install -m 0755 "${{ matrix.binary }}" /usr/local/bin/nca
+          sha256sum /usr/local/bin/nca
+          mkdir -p "$RUNNER_TEMP/out"
+          echo "SMOKE_OUT=$RUNNER_TEMP/out" >> "$GITHUB_ENV"
+      - name: Observer tool (strace) and what the image already has
+        run: |
+          command -v strace >/dev/null && echo "strace was already on the image" || {
+            sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends strace; echo "strace installed by this step"; }
+      - name: Docker images the app needs, through a registry mirror (COR-002 only)
+        if: matrix.record == 'cor002'
+        run: bash scripts/live/install-smoke-images.sh
+      - name: Packages for nca init, when the run asks for them (COR-002 only)
+        if: matrix.record == 'cor002' && env.INSTALL_WG == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends wireguard-tools
+          sudo modprobe -a wireguard br_netfilter
+      - name: ${{ matrix.record }} ${{ matrix.mode }}
+        env:
+          PRODUCT_DIR: ${{ github.workspace }}/product
+        run: python3 "$HELPERS/smoke.py" ${{ matrix.record }} ${{ matrix.mode }}
+      - name: Keep the key out of everything that is uploaded
+        if: always()
+        run: |
+          sudo chown -R "$USER" "$SMOKE_OUT" || true
+          for f in "$RUNNER_TEMP"/cor00*-api-key; do
+            [ -f "$f" ] || continue
+            if grep -rlF -f "$f" "$SMOKE_OUT"; then echo "the key is in the output above"; rm -rf "$SMOKE_OUT"; exit 1; fi
+            shred -u "$f"
+          done
+          if grep -rIlE 'nca_v1\.[A-Za-z0-9]' "$SMOKE_OUT"; then echo "a key-shaped string is in the output above"; rm -rf "$SMOKE_OUT"; exit 1; fi
+          echo "no key in the output"
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '### ${{ matrix.record }} ${{ matrix.mode }} (image '"$ImageOS $ImageVersion"')'
+            echo '```'
+            grep -E '^(CHECK|RESULT|CONTROL|CRITERIA)' "$SMOKE_OUT"/*.log | sed 's/^[^:]*://' || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-${{ matrix.record }}-${{ matrix.mode }}
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: warn

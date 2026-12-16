@@ -1,0 +1,15 @@
+Hand rehearsal of the two control rules (nft edited by hand on the four machines of the product cluster, after the
+product run; not part of any run, only to see what each rule does before building the control binaries).
+Client pod 100.64.0.2 on m1, one TCP and one UDP exchange (probe.py) to echo 100.64.0.3 (m1) and echo 100.64.1.3 (m2).
+
+rule 1: ip saddr 100.64.X.0/24 masquerade          (plain masquerade of everything, also inside the pod CIDR)
+  tcp 100.64.0.3  echo saw src 100.64.0.1 (the bridge address of m1), call back refused
+  udp 100.64.0.3  echo saw src 100.64.0.1, call back timed out
+  tcp 100.64.1.3  timed out: the echo on m2 recorded nothing (the packet did not arrive)
+  udp 100.64.1.3  no answer: the echo on m2 recorded nothing
+
+rule 2: ip saddr 100.64.X.0/24 ip daddr 100.64.0.0/10 snat ip to 100.64.X.1 (added before the unchanged masquerade rule)
+  tcp 100.64.0.3  echo saw src 100.64.0.1, call back refused
+  udp 100.64.0.3  echo saw src 100.64.0.1, call back timed out
+  tcp 100.64.1.3  echo on m2 saw src 100.64.0.1, call back refused
+  udp 100.64.1.3  echo on m2 saw src 100.64.0.1, call back timed out

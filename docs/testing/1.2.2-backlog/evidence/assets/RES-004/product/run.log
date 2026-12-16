@@ -1,0 +1,146 @@
+    0.0s uptime at start: 13:29:46 up  1:37,  1 user,  load average: 13.12, 12.17, 13.48
+    0.0s machines: {'0000000000000001': ('m1', 'active'), '0000000000000002': ('m2', 'active'), '0000000000000003': ('m3', 'active')}
+    0.0s PASS precondition: m1, m2, m3 active: {'0000000000000001': ('m1', 'active'), '0000000000000002': ('m2', 'active'), '0000000000000003': ('m3', 'active')}
+    0.0s PASS precondition: m3 is a worker joined with --ingress (machine record ingress true): role worker ingress True
+    0.5s snapshot m3 1-joined: 1066 lines
+   17.6s deployed t1, c1, c2; ready after 16.7 s
+   17.6s placement t1: pod t1:0:43 on m3 addresses ['100.64.2.2'] state ready ready True
+   17.6s placement c1: pod c1:0:43 on m1 addresses ['100.64.0.2'] state ready ready True
+   17.6s placement c2: pod c2:0:43 on m2 addresses ['100.64.1.2'] state ready ready True
+   17.6s PASS precondition: t1's pod is on m3: m3 ['100.64.2.2']
+   19.0s PASS precondition c1 (m1) -> t1 (m3): 5 of 5 requests answered with the identity of t1's pod (t1:0:43 on m3, 100.64.2.2); source seen = caller pod 100.64.0.2: 5 of 5; errors []; resolved ['100.64.2.2']
+   20.5s PASS precondition c2 (m2) -> t1 (m3): 5 of 5 requests answered with the identity of t1's pod (t1:0:43 on m3, 100.64.2.2); source seen = caller pod 100.64.1.2: 5 of 5; errors []; resolved ['100.64.2.2']
+   21.0s snapshot m3 2-precondition: 1119 lines
+   21.3s snapshot m1 2-precondition: 1114 lines
+   21.7s snapshot m2 2-precondition: 1111 lines
+   21.8s m3's block: 100.64.2.0/24 (nca0 100.64.2.1/24)
+   21.9s PASS precondition m3: bridge device nca0 and overlay device nca-wg: docker0 eth0 lo nca-wg nca0 veth286caf0
+   21.9s PASS precondition m3: Docker network nca: bridge bridge local | host host local | nca bridge local | none null local
+   21.9s PASS precondition m3: peer routes (routes towards the blocks of m1 and m2 over nca-wg): 100.64.0.0/24 dev nca-wg scope link src 100.64.2.1 ; 100.64.1.0/24 dev nca-wg scope link src 100.64.2.1 
+   21.9s PASS precondition m3: WireGuard peers for m1 and m2: device nca-wg | WOqTUKZXjbBBecY4vqFDM635rz6CBcphcWu6/eRnOU4=	100.64.0.0/24 | u9LUj5eecvA/QvDVyRrxVScJFIyPCHIUcf5RMaJZLhQ=	100.64.1.0/24
+   21.9s PASS precondition m3: firewall tables inet nca and inet nca_overlay_auth: table inet nca | table inet nca_overlay_auth | table ip filter | table ip nat
+   21.9s PASS precondition m3: the ingress proxy container (nca-caddy) and its resolver: nca-caddy caddy:2.10.2 Up 20 seconds | nca-caddy-dns coredns/coredns:1.13.1 Up 20 seconds | nca-t1-main-0-g1 172.31.250.29:5000/live/py Up 8 seconds
+   21.9s PASS precondition m1: route, WireGuard allowed-ips and peer for m3's block 100.64.2.0/24: routes: 100.64.2.0/24 dev nca-wg scope link src 100.64.0.1  | allowed-ips: KadffE/dNhAsClUjAvODCBxnaUHmjUHxfgykGXmz9hU=	100.64.2.0/24
+   21.9s PASS precondition m2: route, WireGuard allowed-ips and peer for m3's block 100.64.2.0/24: routes: 100.64.2.0/24 dev nca-wg scope link src 100.64.1.1  | allowed-ips: KadffE/dNhAsClUjAvODCBxnaUHmjUHxfgykGXmz9hU=	100.64.2.0/24
+   24.5s uptime before drain: 13:30:11 up  1:38,  1 user,  load average: 12.62, 12.15, 13.44
+   45.2s drain m3: exit 0 after 20.7 s; {
+  "deadline": null,
+  "machine_id": "0000000000000003",
+  "message": null,
+  "reason": null,
+  "state": "completed",
+  "termination_remaining_ms": 0,
+  "worker_count": 1
+} 
+   45.2s PASS drain of m3 completes (exit 0): exit 0
+   45.2s t1 pods after drain: [('t1:0:65', 'm1')]
+   51.7s leave on m3: exit 0 after 6.5 s; {
+  "cluster_id": "49a39b2e-e51e-40d2-af42-cc7a3d317c37",
+  "machine_id": "0000000000000003",
+  "state": "left"
+} 
+   51.7s PASS leave on m3 answers success (exit 0): exit 0
+   51.7s m3's record is gone from nca machines
+   51.7s uptime at the commit: 13:30:38 up  1:38,  1 user,  load average: 10.74, 11.75, 13.28
+   96.7s PASS a machine.left event for m3 exists: 1
+   96.7s commit (machine.left timestamp) 1797424232.417; record seen gone by this script at 1797424238.432 (+6.015 s)
+   99.3s first poll of nca machines without m3: 1797424232.589
+   99.3s machine.left received by the follower at ['1797424232.460']
+   99.3s poll m1: 597 samples in all, 401 within -10/+40 s of the commit, longest gap 0.204 s, median 0.123 s
+   99.3s PASS m1: the entry poll cycle is at most 0.5 s everywhere in the window (-10 s to +40 s of the commit): longest 0.204 s over 400 cycles
+   99.3s FAIL m1: before the leave the entries were present (R, W, K all above 0 in every sample): 185 samples; first {'R': 1, 'W': 1, 'K': 1, 'N': 0, 'F': 1, 'T': 3, 't': 1797424208.7701979}
+   99.3s poll m1: last sample with a route, allowed-ips line, peer key or neighbour entry for the block at -2.692 s from the commit; first sample with none, and none later: -2.564 s; last sample with an nftables line for the block: -2.814 s
+   99.3s PASS m1: no route, WireGuard allowed-ips, peer or neighbour entry for m3's block within 30 s of the commit, and none returns until +45 s: first all-zero sample -2.564 s from the commit; samples after it: 429
+   99.3s FAIL m1: the last entry was removed after the leave call, not before (entries observed present until -2.692 s from the commit)
+   99.3s poll m2: 598 samples in all, 401 within -10/+40 s of the commit, longest gap 0.179 s, median 0.123 s
+   99.3s PASS m2: the entry poll cycle is at most 0.5 s everywhere in the window (-10 s to +40 s of the commit): longest 0.179 s over 400 cycles
+   99.3s FAIL m2: before the leave the entries were present (R, W, K all above 0 in every sample): 185 samples; first {'R': 1, 'W': 1, 'K': 1, 'N': 0, 'F': 1, 'T': 3, 't': 1797424208.8664165}
+   99.3s poll m2: last sample with a route, allowed-ips line, peer key or neighbour entry for the block at -2.774 s from the commit; first sample with none, and none later: -2.652 s; last sample with an nftables line for the block: -2.774 s
+   99.3s PASS m2: no route, WireGuard allowed-ips, peer or neighbour entry for m3's block within 30 s of the commit, and none returns until +45 s: first all-zero sample -2.652 s from the commit; samples after it: 431
+   99.3s FAIL m2: the last entry was removed after the leave call, not before (entries observed present until -2.774 s from the commit)
+   99.6s snapshot m1 3-after-leave: 1124 lines
+  100.0s snapshot m2 3-after-leave: 1109 lines
+  100.4s snapshot m3 3-after-leave: 938 lines
+  100.4s PASS (observation) after leave (before uninstall): no bridge device nca0 and no overlay device nca-wg on m3: docker0 eth0 lo
+  100.4s PASS (observation) after leave (before uninstall): the set of network devices equals the one before the install: before ['docker0', 'eth0', 'lo'] after ['docker0', 'eth0', 'lo']
+  100.4s PASS (observation) after leave (before uninstall): `docker network ls` shows no network named nca: bridge host none
+  100.4s PASS (observation) after leave (before uninstall): `docker network ls` equals the list before the install
+  100.4s PASS (observation) after leave (before uninstall): no container of the product (ingress proxy, resolver) and none at all in the inner Docker: ''
+  100.4s PASS (observation) after leave (before uninstall): routes in every table (IPv4 and IPv6) equal those before the install: before '10.210.0.0/24 dev docker0 proto kernel scope link src 10.210.0.1 linkdown \n172.31.250.0/24 dev eth0 proto kernel scope link src 172.31.250.13 \ndefault via 172.31.250.1 dev eth0 ' after '10.210.0.0/24 dev docker0 proto kernel scope link src 10.210.0.1 linkdown \n172.31.250.0/24 dev eth0 proto kernel scope link src 172.31.250.13 \ndefault via 172.31.250.1 dev eth0 '
+  100.4s PASS (observation) after leave (before uninstall): no route towards 100.64.0.0/10
+  100.4s PASS (observation) after leave (before uninstall): ip rules equal
+  100.4s FAIL (observation) after leave (before uninstall): no neighbour entry for a pod address, neighbour entries on eth0 only: 0.0.0.0 dev lo lladdr 00:00:00:00:00:00 NOARP  | 172.31.250.11 dev eth0 lladdr de:33:8e:13:6b:de REACHABLE  | 172.31.250.12 dev eth0 lladdr 42:48:54:9f:4c:4b REACHABLE 
+  100.4s PASS (observation) after leave (before uninstall): no bridge forwarding entry besides docker0's permanent ones (equal to before): '02:42:89:d5:59:52 dev docker0 master docker0 permanent\n02:42:89:d5:59:52 dev docker0 vlan 1 master docker0 permanent'
+  100.4s PASS (observation) after leave (before uninstall): no WireGuard device and no peers: ''
+  100.4s PASS (observation) after leave (before uninstall): nftables tables equal those before the install (no inet nca*): table ip filter | table ip nat
+  100.4s PASS (observation) after leave (before uninstall): the whole nftables ruleset equals the one before the install (counters and ports ignored)
+  100.4s PASS (observation) after leave (before uninstall): iptables chains and rules (filter, nat, DOCKER-USER, IPv6) equal those before the install
+  100.4s PASS (observation) after leave (before uninstall): no DOCKER-USER rule for nca-wg
+  100.4s PASS (observation) after leave (before uninstall): the sysctls the product sets (ip_forward, bridge-nf-call-iptables) equal those before the install: before 'net.ipv4.ip_forward = 1\nnet.bridge.bridge-nf-call-iptables = 1\nnet.bridge.bridge-nf-call-ip6tables = 1\nnet.bridge.bridge-nf-call-arptables = 1\nnet.ipv4.conf.all.forwarding = 1\nnet.ipv4.conf.all.rp_filter = 2\nnet.ipv4.conf.default.rp_filter = 2\nnet.ipv4.conf.all.route_localnet = 0\nnet.ipv4.conf.all.proxy_arp = 0\nnet.ipv6.conf.all.forwarding = 0' after 'net.ipv4.ip_forward = 1\nnet.bridge.bridge-nf-call-iptables = 1\nnet.bridge.bridge-nf-call-ip6tables = 1\nnet.bridge.bridge-nf-call-arptables = 1\nnet.ipv4.conf.all.forwarding = 1\nnet.ipv4.conf.all.rp_filter = 2\nnet.ipv4.conf.default.rp_filter = 2\nnet.ipv4.conf.all.route_localnet = 0\nnet.ipv4.conf.all.proxy_arp = 0\nnet.ipv6.conf.all.forwarding = 0'
+  100.4s FAIL (observation) after leave (before uninstall): no systemd unit nca, not active, no unit file: 'nca.service enabled enabled\n-- active\nactive\n-- failed\n-rw-r--r-- 1 root root  574 Dec 16 12:29 nca.service\nlrwxrwxrwx 1 root root 31 Dec 16 12:29 nca.service -> /etc/systemd/system/nca.service'
+  100.4s FAIL (observation) after leave (before uninstall): /var/lib/nca, /etc/nca and /run/nca do not exist: '/etc/nca d 700 4096\n/etc/nca/config.json f 600 2919\n/run/nca d 700 60\n/run/nca/nca.sock s 600 0\n/var/lib/nca d 700 4096\n/var/lib/nca/caddy d 755 4096\n/var/lib/nca/caddy/certs d 700 4096\n/var/lib/nca/caddy/config d 755 4096\n/var/lib/nca/caddy/config/caddy d 700 4096\n/var/lib/nca/caddy/config/caddy/autosave.json f 600 232\n/var/lib/nca/caddy/data d 755 4096\n/var/lib/nca/caddy/data/caddy d 700 4096\n/var/lib/nca/caddy/data/caddy/instance.uuid f 600 36\n/var/lib/nca/caddy/data/caddy/last_clean.json f 600 107\n/var/lib/nca/caddy/data/caddy/locks d 700 4096\n/var/lib/nca/caddy/upstreams d 755 4096\n/var/lib/nca/caddy/upstreams/Corefile f 644 139\n/var/lib/nca/caddy/upstreams/hosts f 644 144\n/var/lib/nca/local.db f 600 151552\n/var/lib/nca/local.db-shm f 600 32768\n/var/lib/nca/local.db-wal f 600 119512\n/var/lib/nca/tls d 755 4096'
+  100.4s FAIL (observation) after leave (before uninstall): no nca, caddy or coredns process: '1810 nca             /usr/local/bin/nca daemon'
+  100.4s PASS (observation) after leave (before uninstall): listening sockets equal those before the install (Docker's own resolver ports ignored): tcp 127.0.0.11:33985 | tcp 127.0.0.1:36143 | udp 127.0.0.11:39696
+  100.4s files outside the network items: 25 paths present after and not before, 0 gone; binary: before "ls: cannot access '/usr/local/bin/nca': No such file or directory", after '-rwx------ 1 1000 1000 42022728 Dec 16 12:29 /usr/local/bin/nca'
+  100.4s PASS m1 after the leave: snapshot shows nothing that mentions 100.64.2.x (route, allowed-ips, neighbour, nftables, fdb)
+  100.5s PASS m1 after the leave: m3's WireGuard key is not a peer
+  100.5s PASS m2 after the leave: snapshot shows nothing that mentions 100.64.2.x (route, allowed-ips, neighbour, nftables, fdb)
+  100.5s PASS m2 after the leave: m3's WireGuard key is not a peer
+  100.5s uptime before uninstall: 13:31:27 up  1:39,  1 user,  load average: 10.21, 11.35, 13.05
+  100.9s uninstall --purge on m3: exit 0 after 0.3 s
+removed unit /etc/systemd/system/nca.service
+removed directory /var/lib/nca
+removed directory /etc/nca
+uninstalled and purged: this machine can be installed and enrolled again
+
+  100.9s PASS nca uninstall --purge exits 0: exit 0
+  101.2s snapshot m3 4-after-uninstall: 875 lines
+  101.3s PASS after uninstall: no bridge device nca0 and no overlay device nca-wg on m3: docker0 eth0 lo
+  101.3s PASS after uninstall: the set of network devices equals the one before the install: before ['docker0', 'eth0', 'lo'] after ['docker0', 'eth0', 'lo']
+  101.3s PASS after uninstall: `docker network ls` shows no network named nca: bridge host none
+  101.3s PASS after uninstall: `docker network ls` equals the list before the install
+  101.3s PASS after uninstall: no container of the product (ingress proxy, resolver) and none at all in the inner Docker: ''
+  101.3s PASS after uninstall: routes in every table (IPv4 and IPv6) equal those before the install: before '10.210.0.0/24 dev docker0 proto kernel scope link src 10.210.0.1 linkdown \n172.31.250.0/24 dev eth0 proto kernel scope link src 172.31.250.13 \ndefault via 172.31.250.1 dev eth0 ' after '10.210.0.0/24 dev docker0 proto kernel scope link src 10.210.0.1 linkdown \n172.31.250.0/24 dev eth0 proto kernel scope link src 172.31.250.13 \ndefault via 172.31.250.1 dev eth0 '
+  101.3s PASS after uninstall: no route towards 100.64.0.0/10
+  101.3s PASS after uninstall: ip rules equal
+  101.3s FAIL after uninstall: no neighbour entry for a pod address, neighbour entries on eth0 only: 0.0.0.0 dev lo lladdr 00:00:00:00:00:00 NOARP  | 172.31.250.11 dev eth0 lladdr de:33:8e:13:6b:de REACHABLE  | 172.31.250.12 dev eth0 lladdr 42:48:54:9f:4c:4b REACHABLE 
+  101.3s PASS after uninstall: no bridge forwarding entry besides docker0's permanent ones (equal to before): '02:42:89:d5:59:52 dev docker0 master docker0 permanent\n02:42:89:d5:59:52 dev docker0 vlan 1 master docker0 permanent'
+  101.3s PASS after uninstall: no WireGuard device and no peers: ''
+  101.3s PASS after uninstall: nftables tables equal those before the install (no inet nca*): table ip filter | table ip nat
+  101.3s PASS after uninstall: the whole nftables ruleset equals the one before the install (counters and ports ignored)
+  101.3s PASS after uninstall: iptables chains and rules (filter, nat, DOCKER-USER, IPv6) equal those before the install
+  101.3s PASS after uninstall: no DOCKER-USER rule for nca-wg
+  101.3s PASS after uninstall: the sysctls the product sets (ip_forward, bridge-nf-call-iptables) equal those before the install: before 'net.ipv4.ip_forward = 1\nnet.bridge.bridge-nf-call-iptables = 1\nnet.bridge.bridge-nf-call-ip6tables = 1\nnet.bridge.bridge-nf-call-arptables = 1\nnet.ipv4.conf.all.forwarding = 1\nnet.ipv4.conf.all.rp_filter = 2\nnet.ipv4.conf.default.rp_filter = 2\nnet.ipv4.conf.all.route_localnet = 0\nnet.ipv4.conf.all.proxy_arp = 0\nnet.ipv6.conf.all.forwarding = 0' after 'net.ipv4.ip_forward = 1\nnet.bridge.bridge-nf-call-iptables = 1\nnet.bridge.bridge-nf-call-ip6tables = 1\nnet.bridge.bridge-nf-call-arptables = 1\nnet.ipv4.conf.all.forwarding = 1\nnet.ipv4.conf.all.rp_filter = 2\nnet.ipv4.conf.default.rp_filter = 2\nnet.ipv4.conf.all.route_localnet = 0\nnet.ipv4.conf.all.proxy_arp = 0\nnet.ipv6.conf.all.forwarding = 0'
+  101.3s PASS after uninstall: no systemd unit nca, not active, no unit file: '-- active\ninactive\n-- failed'
+  101.3s PASS after uninstall: /var/lib/nca, /etc/nca and /run/nca do not exist: "find: '/etc/nca': No such file or directory\nfind: '/run/nca': No such file or directory\nfind: '/var/lib/nca': No such file or directory"
+  101.3s PASS after uninstall: no nca, caddy or coredns process: ''
+  101.3s PASS after uninstall: listening sockets equal those before the install (Docker's own resolver ports ignored): tcp 127.0.0.11:33985 | tcp 127.0.0.1:36143 | udp 127.0.0.11:39696
+  101.3s files outside the network items: 1 paths present after and not before, 0 gone; binary: before "ls: cannot access '/usr/local/bin/nca': No such file or directory", after '-rwx------ 1 1000 1000 42022728 Dec 16 12:29 /usr/local/bin/nca'
+  101.3s ---- m4 takes the freed block
+  104.5s m4 joined as machine 0000000000000004, state active
+  104.6s m4's block: nca0 100.64.2.1/24
+  104.6s PASS (observation) m4 takes the freed block of m3 at once (lowest free block): m4 nca0 100.64.2.1/24; m3's block was 100.64.2.0/24
+  120.5s t4 ready; c1 and c2 updated; 15.8 s
+  120.5s PASS t4's pod has an address in m4's block: ['100.64.2.2']
+  121.8s PASS block reuse: c1 (m1) -> t4 (m4, block 100.64.2.0/24, m3's old block was 100.64.2.0/24): 5 of 5 requests answered with the identity of t4's pod (t4:0:91 on m4, 100.64.2.2); source seen = caller pod 100.64.0.2: 5 of 5; errors []; resolved ['100.64.2.2']
+  123.0s PASS block reuse: c2 (m2) -> t4 (m4, block 100.64.2.0/24, m3's old block was 100.64.2.0/24): 5 of 5 requests answered with the identity of t4's pod (t4:0:91 on m4, 100.64.2.2); source seen = caller pod 100.64.1.2: 5 of 5; errors []; resolved ['100.64.2.2']
+  123.2s PASS m1: the peer holding m4's block 100.64.2.0/24 is m4 (its key, its endpoint 172.31.250.14), not m3's old key: holders 1, endpoint 172.31.250.14:51820
+  123.2s PASS m1: route for m4's block goes over nca-wg: 100.64.2.0/24 dev nca-wg scope link src 100.64.0.1
+  123.4s PASS m2: the peer holding m4's block 100.64.2.0/24 is m4 (its key, its endpoint 172.31.250.14), not m3's old key: holders 1, endpoint 172.31.250.14:51820
+  123.4s PASS m2: route for m4's block goes over nca-wg: 100.64.2.0/24 dev nca-wg scope link src 100.64.1.1
+  123.8s snapshot m4 5-block-taken: 1070 lines
+  123.8s ---- m3 installs and joins again
+  127.7s PASS m3 joined again with a fresh token reaches active (within 120 s): machine 0000000000000005, 2.0 s after the join call
+  127.7s m3 joined again as machine 0000000000000005; block nca0 100.64.3.1/24; the first was 100.64.2.0/24; same block: False
+  136.7s PASS a pod placed on the rejoined m3 reaches ready: pod t3:0:109 on m3 ['100.64.3.2']
+  138.3s PASS rejoin: c1 (m1) -> t3 (m3): 5 of 5 requests answered with the identity of t3's pod (t3:0:109 on m3, 100.64.3.2); source seen = caller pod 100.64.0.2: 5 of 5; errors []; resolved ['100.64.3.2']
+  139.7s PASS rejoin: c2 (m2) -> t3 (m3): 5 of 5 requests answered with the identity of t3's pod (t3:0:109 on m3, 100.64.3.2); source seen = caller pod 100.64.1.2: 5 of 5; errors []; resolved ['100.64.3.2']
+  141.2s PASS rejoin: c1 (m1) -> t4 (m4) still: 5 of 5 requests answered with the identity of t4's pod (t4:0:91 on m4, 100.64.2.2); source seen = caller pod 100.64.0.2: 5 of 5; errors []; resolved ['100.64.2.2']
+  141.7s snapshot m3 6-rejoined: 1119 lines
+  141.7s uptime at the end: 13:32:08 up  1:40,  1 user,  load average: 9.38, 10.98, 12.86
+  141.7s RESULT product: 56 of 61 judged checks hold; observations: [('after leave (before uninstall): no bridge device nca0 and no overlay device nca-wg on m3', True), ('after leave (before uninstall): the set of network devices equals the one before the install', True), ('after leave (before uninstall): `docker network ls` shows no network named nca', True), ('after leave (before uninstall): `docker network ls` equals the list before the install', True), ('after leave (before uninstall): no container of the product (ingress proxy, resolver) and none at all in the inner Docker', True), ('after leave (before uninstall): routes in every table (IPv4 and IPv6) equal those before the install', True), ('after leave (before uninstall): no route towards 100.64.0.0/10', True), ('after leave (before uninstall): ip rules equal', True), ('after leave (before uninstall): no neighbour entry for a pod address, neighbour entries on eth0 only', False), ("after leave (before uninstall): no bridge forwarding entry besides docker0's permanent ones (equal to before)", True), ('after leave (before uninstall): no WireGuard device and no peers', True), ('after leave (before uninstall): nftables tables equal those before the install (no inet nca*)', True), ('after leave (before uninstall): the whole nftables ruleset equals the one before the install (counters and ports ignored)', True), ('after leave (before uninstall): iptables chains and rules (filter, nat, DOCKER-USER, IPv6) equal those before the install', True), ('after leave (before uninstall): no DOCKER-USER rule for nca-wg', True), ('after leave (before uninstall): the sysctls the product sets (ip_forward, bridge-nf-call-iptables) equal those before the install', True), ('after leave (before uninstall): no systemd unit nca, not active, no unit file', False), ('after leave (before uninstall): /var/lib/nca, /etc/nca and /run/nca do not exist', False), ('after leave (before uninstall): no nca, caddy or coredns process', False), ("after leave (before uninstall): listening sockets equal those before the install (Docker's own resolver ports ignored)", True), ('m4 takes the freed block of m3 at once (lowest free block)', True)]
+  141.7s   FAILS: m1: before the leave the entries were present (R, W, K all above 0 in every sample)
+  141.7s   FAILS: m1: the last entry was removed after the leave call, not before (entries observed present until -2.692 s from the commit)
+  141.7s   FAILS: m2: before the leave the entries were present (R, W, K all above 0 in every sample)
+  141.7s   FAILS: m2: the last entry was removed after the leave call, not before (entries observed present until -2.774 s from the commit)
+  141.7s   FAILS: after uninstall: no neighbour entry for a pod address, neighbour entries on eth0 only

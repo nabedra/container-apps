@@ -1,0 +1,90 @@
+{
+ "control: the search finds a planted key (plain, base64, hex) and a planted PEM, DER and raw scalar, raw and sealed": {
+  "ok": true,
+  "detail": "12 of 77 forms found raw, 12 found sealed; 0 in the untouched backup"
+ },
+ "control: the free-page search finds planted values that sit only in free pages": {
+  "ok": true,
+  "detail": "22 free pages, 77 of 77 forms found"
+ },
+ "local-022 backup: it is the sealed file (trailer and sha256 valid)": {
+  "ok": true,
+  "detail": "901184 bytes, 89 tables"
+ },
+ "local-022 backup: the vault key is in it, once, as 32 raw bytes (natural positive of the search)": {
+  "ok": true,
+  "detail": "[[\"plain\", 1, 0]]"
+ },
+ "local-022 backup: the secret value and the certificate key are in it only sealed (found 0 times raw, found after unsealing with its vault key)": {
+  "ok": true,
+  "detail": "[\"vault-cert.pem\", \"vault-cert.stored-pem\", \"vault-cert.stored-pem-line0\", \"vault-cert.stored-pem-line1\", \"vault-cert.stored-pem-line2\", \"vault_secret\"]"
+ },
+ "local-022 backup: it holds no entry of a CA private key (control or worker CA), PEM, DER or raw scalar, raw or sealed": {
+  "ok": true,
+  "detail": "660 needles searched, 0 hits raw, 0 after unsealing"
+ },
+ "local-022 backup: it holds no entry of a machine certificate private key, raw or sealed": {
+  "ok": true,
+  "detail": "660 needles searched, 0 hits raw, 0 after unsealing"
+ },
+ "control, old binary, local-022 backup: the same search finds a join token or the secret of a join token after unsealing with its own vault key": {
+  "ok": true,
+  "detail": "found: join_controller, join_controller_bearer, join_controller_bearer.secret, join_replay, join_replay_bearer, join_replay_bearer.secret, join_worker, join_worker_bearer, join_worker_bearer.secret; 0 raw, 18 after unsealing with its own vault key"
+ },
+ "control, old binary, local-022 backup: the same search finds an administrator key usable for login after unsealing with its own vault key": {
+  "ok": true,
+  "detail": "found: admin2, admin2.secret; 0 raw, 2 after unsealing with its own vault key"
+ },
+ "control, old binary, local-022 backup: the same search finds a read, infrastructure, deploy key or the credential of an infrastructure job's run after unsealing with its own vault key": {
+  "ok": true,
+  "detail": "found: deploy, deploy.secret, infra, infra.secret, read, read.secret, read_replay, read_replay.secret, run_infra, run_infra.secret; 0 raw, 10 after unsealing with its own vault key"
+ },
+ "local-022 backup: the 0 free pages of the SQLite file (0 bytes) hold no needle": {
+  "ok": true,
+  "detail": "walked 0, header 0, freelist_count 0, non-zero bytes 0, needles found []"
+ },
+ "control, old binary, local-022 backup: an administrator key recovered from it logs in": {
+  "ok": true,
+  "detail": "12 credentials recovered from sealed cells; admin logins (GET /v3/tokens 200): 1"
+ },
+ "remote-022 backup: it is the sealed file (trailer and sha256 valid)": {
+  "ok": true,
+  "detail": "901184 bytes, 89 tables"
+ },
+ "remote-022 backup: the vault key is in it, once, as 32 raw bytes (natural positive of the search)": {
+  "ok": true,
+  "detail": "[[\"plain\", 1, 0]]"
+ },
+ "remote-022 backup: the secret value and the certificate key are in it only sealed (found 0 times raw, found after unsealing with its vault key)": {
+  "ok": true,
+  "detail": "[\"vault-cert.pem\", \"vault-cert.stored-pem\", \"vault-cert.stored-pem-line0\", \"vault-cert.stored-pem-line1\", \"vault-cert.stored-pem-line2\", \"vault_secret\"]"
+ },
+ "remote-022 backup: it holds no entry of a CA private key (control or worker CA), PEM, DER or raw scalar, raw or sealed": {
+  "ok": true,
+  "detail": "660 needles searched, 0 hits raw, 0 after unsealing"
+ },
+ "remote-022 backup: it holds no entry of a machine certificate private key, raw or sealed": {
+  "ok": true,
+  "detail": "660 needles searched, 0 hits raw, 0 after unsealing"
+ },
+ "control, old binary, remote-022 backup: the same search finds a join token or the secret of a join token after unsealing with its own vault key": {
+  "ok": true,
+  "detail": "found: join_controller, join_controller_bearer, join_controller_bearer.secret, join_replay, join_replay_bearer, join_replay_bearer.secret, join_worker, join_worker_bearer, join_worker_bearer.secret; 0 raw, 18 after unsealing with its own vault key"
+ },
+ "control, old binary, remote-022 backup: the same search finds an administrator key usable for login after unsealing with its own vault key": {
+  "ok": true,
+  "detail": "found: admin2, admin2.secret; 0 raw, 2 after unsealing with its own vault key"
+ },
+ "control, old binary, remote-022 backup: the same search finds a read, infrastructure, deploy key or the credential of an infrastructure job's run after unsealing with its own vault key": {
+  "ok": true,
+  "detail": "found: deploy, deploy.secret, infra, infra.secret, read, read.secret, read_replay, read_replay.secret, run_infra, run_infra.secret; 0 raw, 10 after unsealing with its own vault key"
+ },
+ "remote-022 backup: the 0 free pages of the SQLite file (0 bytes) hold no needle": {
+  "ok": true,
+  "detail": "walked 0, header 0, freelist_count 0, non-zero bytes 0, needles found []"
+ },
+ "control, old binary, remote-022 backup: an administrator key recovered from it logs in": {
+  "ok": true,
+  "detail": "12 credentials recovered from sealed cells; admin logins (GET /v3/tokens 200): 1"
+ }
+}

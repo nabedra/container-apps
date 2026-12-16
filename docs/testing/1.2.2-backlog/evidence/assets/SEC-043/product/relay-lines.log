@@ -1,0 +1,1 @@
+m7 2026-12-16T12:50:00.136760+00:00 m7 nca[285]: 2026-12-16T12:50:00.136665Z  WARN nca::audit: audit action="auth.failures" source="172.31.251.43" failures=100 routes="GET /v3/apps/{app_id}/status x20, GET /v3/info x40, GET /v3/machines x30, POST /v3/tokens x10"

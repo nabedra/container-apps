@@ -1,0 +1,6 @@
+ 12:49:58 up 58 min,  1 user,  load average: 20.62, 17.33, 13.71
+86862742d219b63f47c792b560b9000a4c096befc39fc58785a6f0275fe7d812  /home/dev/nca123/rel/nca-e7c08286
+86862742d219b63f47c792b560b9000a4c096befc39fc58785a6f0275fe7d812  /usr/local/bin/nca
+Docker version 29.1.3, build 29.1.3-0ubuntu4.1
+Docker version 26.1.5+dfsg1, build a72d7cd
+ 12:55:19 up  1:03,  1 user,  load average: 27.39, 19.70, 15.37

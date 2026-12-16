@@ -1,0 +1,2010 @@
+{
+ "api_polls_during_hold": [
+  {
+   "at": 1797422455.3482742,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "active",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [
+     [
+      "probe:0:1606",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.29"
+      ]
+     ],
+     [
+      "probe:1:1606",
+      "01",
+      "ready",
+      true,
+      [
+       "100.64.0.24"
+      ]
+     ],
+     [
+      "probe:2:1606",
+      "02",
+      "ready",
+      true,
+      [
+       "100.64.1.21"
+      ]
+     ],
+     [
+      "probe:3:1606",
+      "04",
+      "ready",
+      true,
+      [
+       "100.64.3.17"
+      ]
+     ]
+    ],
+    "stubborn": [
+     [
+      "stubborn:0:1606",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.30"
+      ]
+     ],
+     [
+      "stubborn:1:1606",
+      "01",
+      "ready",
+      true,
+      [
+       "100.64.0.25"
+      ]
+     ],
+     [
+      "stubborn:2:1606",
+      "02",
+      "ready",
+      true,
+      [
+       "100.64.1.22"
+      ]
+     ],
+     [
+      "stubborn:3:1606",
+      "04",
+      "ready",
+      true,
+      [
+       "100.64.3.18"
+      ]
+     ],
+     [
+      "stubborn:4:1606",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.31"
+      ]
+     ],
+     [
+      "stubborn:5:1606",
+      "01",
+      "ready",
+      true,
+      [
+       "100.64.0.26"
+      ]
+     ]
+    ],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": [
+     [
+      "web:0:1606",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.32"
+      ]
+     ],
+     [
+      "web:1:1606",
+      "01",
+      "ready",
+      true,
+      [
+       "100.64.0.27"
+      ]
+     ],
+     [
+      "web:2:1606",
+      "02",
+      "ready",
+      true,
+      [
+       "100.64.1.23"
+      ]
+     ],
+     [
+      "web:3:1606",
+      "04",
+      "ready",
+      true,
+      [
+       "100.64.3.19"
+      ]
+     ],
+     [
+      "web:4:1606",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.33"
+      ]
+     ],
+     [
+      "web:5:1606",
+      "01",
+      "ready",
+      true,
+      [
+       "100.64.0.28"
+      ]
+     ],
+     [
+      "web:6:1606",
+      "02",
+      "ready",
+      true,
+      [
+       "100.64.1.24"
+      ]
+     ],
+     [
+      "web:7:1606",
+      "04",
+      "ready",
+      true,
+      [
+       "100.64.3.20"
+      ]
+     ]
+    ]
+   },
+   "t": 0.0
+  },
+  {
+   "at": 1797422460.5269663,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "suspect",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [
+     [
+      "probe:0:1606",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.29"
+      ]
+     ],
+     [
+      "probe:1:1606",
+      "01",
+      "ready",
+      true,
+      [
+       "100.64.0.24"
+      ]
+     ],
+     [
+      "probe:2:1606",
+      "02",
+      "ready",
+      true,
+      [
+       "100.64.1.21"
+      ]
+     ],
+     [
+      "probe:3:1606",
+      "04",
+      "ready",
+      true,
+      [
+       "100.64.3.17"
+      ]
+     ]
+    ],
+    "stubborn": [
+     [
+      "stubborn:0:1606",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.30"
+      ]
+     ],
+     [
+      "stubborn:1:1606",
+      "01",
+      "ready",
+      true,
+      [
+       "100.64.0.25"
+      ]
+     ],
+     [
+      "stubborn:2:1606",
+      "02",
+      "ready",
+      true,
+      [
+       "100.64.1.22"
+      ]
+     ],
+     [
+      "stubborn:3:1606",
+      "04",
+      "ready",
+      true,
+      [
+       "100.64.3.18"
+      ]
+     ],
+     [
+      "stubborn:4:1606",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.31"
+      ]
+     ],
+     [
+      "stubborn:5:1606",
+      "01",
+      "ready",
+      true,
+      [
+       "100.64.0.26"
+      ]
+     ]
+    ],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": [
+     [
+      "web:0:1606",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.32"
+      ]
+     ],
+     [
+      "web:1:1606",
+      "01",
+      "ready",
+      true,
+      [
+       "100.64.0.27"
+      ]
+     ],
+     [
+      "web:2:1606",
+      "02",
+      "ready",
+      true,
+      [
+       "100.64.1.23"
+      ]
+     ],
+     [
+      "web:3:1606",
+      "04",
+      "ready",
+      true,
+      [
+       "100.64.3.19"
+      ]
+     ],
+     [
+      "web:4:1606",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.33"
+      ]
+     ],
+     [
+      "web:5:1606",
+      "01",
+      "ready",
+      true,
+      [
+       "100.64.0.28"
+      ]
+     ],
+     [
+      "web:6:1606",
+      "02",
+      "ready",
+      true,
+      [
+       "100.64.1.24"
+      ]
+     ],
+     [
+      "web:7:1606",
+      "04",
+      "ready",
+      true,
+      [
+       "100.64.3.20"
+      ]
+     ]
+    ]
+   },
+   "t": 5.2
+  },
+  {
+   "at": 1797422465.698983,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "suspect",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [
+     [
+      "probe:0:1606",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.29"
+      ]
+     ],
+     [
+      "probe:1:1606",
+      "01",
+      "ready",
+      true,
+      [
+       "100.64.0.24"
+      ]
+     ],
+     [
+      "probe:2:1606",
+      "02",
+      "ready",
+      true,
+      [
+       "100.64.1.21"
+      ]
+     ],
+     [
+      "probe:3:1606",
+      "04",
+      "ready",
+      true,
+      [
+       "100.64.3.17"
+      ]
+     ]
+    ],
+    "stubborn": [
+     [
+      "stubborn:0:1606",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.30"
+      ]
+     ],
+     [
+      "stubborn:1:1606",
+      "01",
+      "ready",
+      true,
+      [
+       "100.64.0.25"
+      ]
+     ],
+     [
+      "stubborn:2:1606",
+      "02",
+      "ready",
+      true,
+      [
+       "100.64.1.22"
+      ]
+     ],
+     [
+      "stubborn:3:1606",
+      "04",
+      "ready",
+      true,
+      [
+       "100.64.3.18"
+      ]
+     ],
+     [
+      "stubborn:4:1606",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.31"
+      ]
+     ],
+     [
+      "stubborn:5:1606",
+      "01",
+      "ready",
+      true,
+      [
+       "100.64.0.26"
+      ]
+     ]
+    ],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": [
+     [
+      "web:0:1606",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.32"
+      ]
+     ],
+     [
+      "web:1:1606",
+      "01",
+      "ready",
+      true,
+      [
+       "100.64.0.27"
+      ]
+     ],
+     [
+      "web:2:1606",
+      "02",
+      "ready",
+      true,
+      [
+       "100.64.1.23"
+      ]
+     ],
+     [
+      "web:3:1606",
+      "04",
+      "ready",
+      true,
+      [
+       "100.64.3.19"
+      ]
+     ],
+     [
+      "web:4:1606",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.33"
+      ]
+     ],
+     [
+      "web:5:1606",
+      "01",
+      "ready",
+      true,
+      [
+       "100.64.0.28"
+      ]
+     ],
+     [
+      "web:6:1606",
+      "02",
+      "ready",
+      true,
+      [
+       "100.64.1.24"
+      ]
+     ],
+     [
+      "web:7:1606",
+      "04",
+      "ready",
+      true,
+      [
+       "100.64.3.20"
+      ]
+     ]
+    ]
+   },
+   "t": 10.4
+  },
+  {
+   "at": 1797422471.250345,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "suspect",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [
+     [
+      "probe:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.29"
+      ]
+     ],
+     [
+      "probe:1:1606",
+      "01",
+      "draining",
+      false,
+      [
+       "100.64.0.24"
+      ]
+     ],
+     [
+      "probe:2:1606",
+      "02",
+      "draining",
+      false,
+      [
+       "100.64.1.21"
+      ]
+     ],
+     [
+      "probe:3:1606",
+      "04",
+      "draining",
+      false,
+      [
+       "100.64.3.17"
+      ]
+     ]
+    ],
+    "stubborn": [
+     [
+      "stubborn:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.30"
+      ]
+     ],
+     [
+      "stubborn:1:1606",
+      "01",
+      "draining",
+      false,
+      [
+       "100.64.0.25"
+      ]
+     ],
+     [
+      "stubborn:2:1606",
+      "02",
+      "draining",
+      false,
+      [
+       "100.64.1.22"
+      ]
+     ],
+     [
+      "stubborn:3:1606",
+      "04",
+      "draining",
+      false,
+      [
+       "100.64.3.18"
+      ]
+     ],
+     [
+      "stubborn:4:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.31"
+      ]
+     ],
+     [
+      "stubborn:5:1606",
+      "01",
+      "draining",
+      false,
+      [
+       "100.64.0.26"
+      ]
+     ]
+    ],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": [
+     [
+      "web:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.32"
+      ]
+     ],
+     [
+      "web:1:1606",
+      "01",
+      "draining",
+      false,
+      [
+       "100.64.0.27"
+      ]
+     ],
+     [
+      "web:2:1606",
+      "02",
+      "draining",
+      false,
+      [
+       "100.64.1.23"
+      ]
+     ],
+     [
+      "web:3:1606",
+      "04",
+      "draining",
+      false,
+      [
+       "100.64.3.19"
+      ]
+     ],
+     [
+      "web:4:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.33"
+      ]
+     ],
+     [
+      "web:5:1606",
+      "01",
+      "draining",
+      false,
+      [
+       "100.64.0.28"
+      ]
+     ],
+     [
+      "web:6:1606",
+      "02",
+      "draining",
+      false,
+      [
+       "100.64.1.24"
+      ]
+     ],
+     [
+      "web:7:1606",
+      "04",
+      "draining",
+      false,
+      [
+       "100.64.3.20"
+      ]
+     ]
+    ]
+   },
+   "t": 15.9
+  },
+  {
+   "at": 1797422488.5542388,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "suspect",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [
+     [
+      "probe:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.29"
+      ]
+     ]
+    ],
+    "stubborn": [
+     [
+      "stubborn:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.30"
+      ]
+     ],
+     [
+      "stubborn:1:1606",
+      "01",
+      "draining",
+      false,
+      [
+       "100.64.0.25"
+      ]
+     ],
+     [
+      "stubborn:2:1606",
+      "02",
+      "draining",
+      false,
+      [
+       "100.64.1.22"
+      ]
+     ],
+     [
+      "stubborn:3:1606",
+      "04",
+      "draining",
+      false,
+      [
+       "100.64.3.18"
+      ]
+     ],
+     [
+      "stubborn:4:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.31"
+      ]
+     ],
+     [
+      "stubborn:5:1606",
+      "01",
+      "draining",
+      false,
+      [
+       "100.64.0.26"
+      ]
+     ]
+    ],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": [
+     [
+      "web:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.32"
+      ]
+     ],
+     [
+      "web:4:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.33"
+      ]
+     ]
+    ]
+   },
+   "t": 33.2
+  },
+  {
+   "at": 1797422493.7723339,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "suspect",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [
+     [
+      "probe:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.29"
+      ]
+     ]
+    ],
+    "stubborn": [
+     [
+      "stubborn:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.30"
+      ]
+     ],
+     [
+      "stubborn:1:1606",
+      "01",
+      "draining",
+      false,
+      [
+       "100.64.0.25"
+      ]
+     ],
+     [
+      "stubborn:2:1606",
+      "02",
+      "draining",
+      false,
+      [
+       "100.64.1.22"
+      ]
+     ],
+     [
+      "stubborn:3:1606",
+      "04",
+      "draining",
+      false,
+      [
+       "100.64.3.18"
+      ]
+     ],
+     [
+      "stubborn:4:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.31"
+      ]
+     ],
+     [
+      "stubborn:5:1606",
+      "01",
+      "draining",
+      false,
+      [
+       "100.64.0.26"
+      ]
+     ]
+    ],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": [
+     [
+      "web:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.32"
+      ]
+     ],
+     [
+      "web:4:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.33"
+      ]
+     ]
+    ]
+   },
+   "t": 38.4
+  },
+  {
+   "at": 1797422499.0219996,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "suspect",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [
+     [
+      "probe:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.29"
+      ]
+     ]
+    ],
+    "stubborn": [
+     [
+      "stubborn:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.30"
+      ]
+     ],
+     [
+      "stubborn:1:1606",
+      "01",
+      "draining",
+      false,
+      [
+       "100.64.0.25"
+      ]
+     ],
+     [
+      "stubborn:2:1606",
+      "02",
+      "draining",
+      false,
+      [
+       "100.64.1.22"
+      ]
+     ],
+     [
+      "stubborn:3:1606",
+      "04",
+      "draining",
+      false,
+      [
+       "100.64.3.18"
+      ]
+     ],
+     [
+      "stubborn:4:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.31"
+      ]
+     ],
+     [
+      "stubborn:5:1606",
+      "01",
+      "draining",
+      false,
+      [
+       "100.64.0.26"
+      ]
+     ]
+    ],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": [
+     [
+      "web:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.32"
+      ]
+     ],
+     [
+      "web:4:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.33"
+      ]
+     ]
+    ]
+   },
+   "t": 43.7
+  },
+  {
+   "at": 1797422504.1291215,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "suspect",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [
+     [
+      "probe:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.29"
+      ]
+     ]
+    ],
+    "stubborn": [
+     [
+      "stubborn:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.30"
+      ]
+     ],
+     [
+      "stubborn:4:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.31"
+      ]
+     ]
+    ],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": [
+     [
+      "web:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.32"
+      ]
+     ],
+     [
+      "web:4:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.33"
+      ]
+     ]
+    ]
+   },
+   "t": 48.8
+  },
+  {
+   "at": 1797422509.2529902,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "suspect",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [
+     [
+      "probe:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.29"
+      ]
+     ]
+    ],
+    "stubborn": [
+     [
+      "stubborn:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.30"
+      ]
+     ],
+     [
+      "stubborn:4:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.31"
+      ]
+     ]
+    ],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": [
+     [
+      "web:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.32"
+      ]
+     ],
+     [
+      "web:4:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.33"
+      ]
+     ]
+    ]
+   },
+   "t": 53.9
+  },
+  {
+   "at": 1797422514.3566513,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "suspect",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [
+     [
+      "probe:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.29"
+      ]
+     ]
+    ],
+    "stubborn": [
+     [
+      "stubborn:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.30"
+      ]
+     ],
+     [
+      "stubborn:4:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.31"
+      ]
+     ]
+    ],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "ready",
+      true,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": [
+     [
+      "web:0:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.32"
+      ]
+     ],
+     [
+      "web:4:1606",
+      "03",
+      "draining",
+      false,
+      [
+       "100.64.2.33"
+      ]
+     ]
+    ]
+   },
+   "t": 59.0
+  },
+  {
+   "at": 1797422519.4727657,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "unreachable",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [],
+    "stubborn": [],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": [
+     [
+      "web:0:1606",
+      "03",
+      "unknown",
+      false,
+      [
+       "100.64.2.32"
+      ]
+     ],
+     [
+      "web:4:1606",
+      "03",
+      "unknown",
+      false,
+      [
+       "100.64.2.33"
+      ]
+     ]
+    ]
+   },
+   "t": 64.1
+  },
+  {
+   "at": 1797422524.6279979,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "unreachable",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [],
+    "stubborn": [],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": []
+   },
+   "t": 69.3
+  },
+  {
+   "at": 1797422529.731995,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "unreachable",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [],
+    "stubborn": [],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": []
+   },
+   "t": 74.4
+  },
+  {
+   "at": 1797422534.8118908,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "unreachable",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [],
+    "stubborn": [],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": []
+   },
+   "t": 79.5
+  },
+  {
+   "at": 1797422539.8828676,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "unreachable",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [],
+    "stubborn": [],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": []
+   },
+   "t": 84.5
+  },
+  {
+   "at": 1797422544.9746187,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "unreachable",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [],
+    "stubborn": [],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": []
+   },
+   "t": 89.6
+  },
+  {
+   "at": 1797422550.0709755,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "unreachable",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [],
+    "stubborn": [],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": []
+   },
+   "t": 94.7
+  },
+  {
+   "at": 1797422555.1601963,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "unreachable",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [],
+    "stubborn": [],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": []
+   },
+   "t": 99.8
+  },
+  {
+   "at": 1797422560.2573564,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "unreachable",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [],
+    "stubborn": [],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": []
+   },
+   "t": 104.9
+  },
+  {
+   "at": 1797422565.3677518,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "unreachable",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [],
+    "stubborn": [],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": []
+   },
+   "t": 110.0
+  },
+  {
+   "at": 1797422580.8474586,
+   "machines": {
+    "01": "active",
+    "02": "active",
+    "03": "unreachable",
+    "04": "active"
+   },
+   "pods": {
+    "keep": [
+     [
+      "keep:0:704",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.21"
+      ]
+     ]
+    ],
+    "probe": [],
+    "stubborn": [],
+    "vol": [
+     [
+      "vol:0:49",
+      "03",
+      "pending",
+      false,
+      [
+       "100.64.2.3"
+      ]
+     ]
+    ],
+    "web": []
+   },
+   "t": 125.5
+  }
+ ],
+ "case": "c3",
+ "cut_rc": 0,
+ "delay_s": 60,
+ "docker_ps_immediately_before": {
+  "at": 1797422455.067516,
+  "names": [
+   "nca-web-main-4-g1",
+   "nca-stubborn-main-4-g1",
+   "nca-web-main-0-g1",
+   "nca-probe-main-0-g4",
+   "nca-stubborn-main-0-g1",
+   "nca-keep-main-0-g5",
+   "nca-vol-main-0-g1"
+  ],
+  "rc": 0
+ },
+ "elsewhere_docker_at_hold_end": {
+  "m1": {
+   "containers": [],
+   "rc": 0
+  },
+  "m2": {
+   "containers": [],
+   "rc": 0
+  },
+  "m4": {
+   "containers": [],
+   "rc": 0
+  }
+ },
+ "hold_end_api": {
+  "at": 1797422581.4339564,
+  "machines": {
+   "01": "active",
+   "02": "active",
+   "03": "unreachable",
+   "04": "active"
+  },
+  "pods": {
+   "keep": [
+    [
+     "keep:0:704",
+     "03",
+     "pending",
+     false,
+     [
+      "100.64.2.21"
+     ]
+    ]
+   ],
+   "probe": [],
+   "stubborn": [],
+   "vol": [
+    [
+     "vol:0:49",
+     "03",
+     "pending",
+     false,
+     [
+      "100.64.2.3"
+     ]
+    ]
+   ],
+   "web": []
+  },
+  "t": 126.1
+ },
+ "hold_s": 125,
+ "iptables_after_lift": "-P INPUT ACCEPT\n-P FORWARD ACCEPT\n-P OUTPUT ACCEPT\n-N DOCKER\n-N DOCKER-ISOLATION-STAGE-1\n-N DOCKER-ISOLATION-STAGE-2\n-N DOCKER-USER\n-A FORWARD -j DOCKER-USER\n-A FORWARD -j DOCKER-ISOLATION-STAGE-1\n-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o docker0 -j DOCKER\n-A FORWARD -i docker0 ! -o docker0 -j ACCEPT\n-A FORWARD -i docker0 -o docker0 -j ACCEPT\n-A FORWARD -o nca0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o nca0 -j DOCKER\n-A FORWARD -i nca0 ! -o nca0 -j ACCEPT\n-A FORWARD -i nca0 -o nca0 -j ACCEPT\n-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -i nca0 ! -o nca0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -j RETURN\n-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -o nca0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -j RETURN\n-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT\n-A DOCKER-USER -j RETURN",
+ "lift_rc": 0,
+ "load_end": "18.91 19.42 17.19 14/3678 2094954",
+ "load_start": "32.57 21.05 16.76 39/4674 1945492",
+ "probes": {
+  "proof_20s": {
+   "at": 1797422475.7035987,
+   "curl_rc": {
+    "m1": 28,
+    "m2": 28,
+    "m4": 28
+   },
+   "drop_counters": {
+    "INPUT 172.31.252.11": 50,
+    "INPUT 172.31.252.12": 51,
+    "INPUT 172.31.252.14": 56,
+    "OUTPUT 172.31.252.11": 210,
+    "OUTPUT 172.31.252.12": 162,
+    "OUTPUT 172.31.252.14": 147
+   },
+   "load": "28.66 21.80 17.24 26/4496 1970853",
+   "tag": "proof_20s",
+   "view_age_ms": 43140,
+   "view_cursor": 1698
+  },
+  "proof_end": {
+   "at": 1797422568.5324457,
+   "curl_rc": {
+    "m1": 28,
+    "m2": 28,
+    "m4": 28
+   },
+   "drop_counters": {
+    "INPUT 172.31.252.11": 153,
+    "INPUT 172.31.252.12": 150,
+    "INPUT 172.31.252.14": 153,
+    "OUTPUT 172.31.252.11": 753,
+    "OUTPUT 172.31.252.12": 615,
+    "OUTPUT 172.31.252.14": 558
+   },
+   "load": "13.88 18.81 16.61 11/4397 2021973",
+   "tag": "proof_end",
+   "view_age_ms": 135983,
+   "view_cursor": 1698
+  },
+  "release": {
+   "at": 1797422470.7494936,
+   "what": "web, stubborn and probe scaled to 0"
+  }
+ },
+ "stale_keys": [
+  [
+   "probe/main/0",
+   "4",
+   "1606"
+  ],
+  [
+   "stubborn/main/0",
+   "1",
+   "1606"
+  ],
+  [
+   "stubborn/main/4",
+   "1",
+   "1606"
+  ],
+  [
+   "web/main/0",
+   "1",
+   "1606"
+  ],
+  [
+   "web/main/4",
+   "1",
+   "1606"
+  ]
+ ],
+ "t_clear": 1797422440.0668101,
+ "t_cut_begin": 1797422455.2952921,
+ "t_cut_end": 1797422455.3364482,
+ "t_fault_begin": 1797422455.217762,
+ "t_heal": 1797422581.96008,
+ "t_lift_begin": 1797422581.8173802,
+ "t_released": 1797422470.7494936,
+ "t_watch_end": 1797422733.784621,
+ "watch_cleared_at": 1797422620.7416081
+}

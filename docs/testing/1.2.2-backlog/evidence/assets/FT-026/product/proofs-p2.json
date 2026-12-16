@@ -1,0 +1,193 @@
+{
+ "before": {
+  "status": {
+   "m4": {
+    "view_age_ms": 3389,
+    "view_cursor": 124,
+    "leader": "0000000000000003",
+    "role": "member",
+    "voter": false,
+    "daemon": "running",
+    "unit": "active"
+   },
+   "m5": {
+    "view_age_ms": 16733,
+    "view_cursor": 104,
+    "leader": "0000000000000003",
+    "role": "member",
+    "voter": false,
+    "daemon": "running",
+    "unit": "active"
+   }
+  },
+  "lease": {
+   "m4": {
+    "uptime_s": 8384.9,
+    "age_db_s": 2.1,
+    "age_last_accepted_s": 0.0,
+    "remaining_last_accepted_s": 900.0,
+    "nft": "table inet nca_overlay_auth {set permitted {type ipv4_addrflags interval,timeoutelements = { 100.64.0.0/24, 100.64.4.0/24 timeout 14m43s96ms expires 14m29s796ms }}}"
+   },
+   "m5": {
+    "uptime_s": 8385.0,
+    "age_db_s": 12.8,
+    "age_last_accepted_s": 0.7,
+    "remaining_last_accepted_s": 899.3,
+    "nft": "table inet nca_overlay_auth {set permitted {type ipv4_addrflags interval,timeoutelements = { 100.64.0.0/24, 100.64.3.0/24 timeout 14m43s448ms expires 14m35s204ms }}}"
+   }
+  }
+ },
+ "stopped": [
+  "m1",
+  "m2"
+ ],
+ "leader": "m3",
+ "early": {
+  "stopped_units": {
+   "m1": {
+    "unit": "inactive",
+    "curl_exit_from_host": "7"
+   },
+   "m2": {
+    "unit": "inactive",
+    "curl_exit_from_host": "7"
+   }
+  },
+  "write": {
+   "tag": "p2-t30",
+   "leader": "m3",
+   "exit": 1,
+   "seconds": 10.52,
+   "output": "{\"error\":{\"code\":\"unavailable\",\"message\":\"not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {3} (request req_c5a3a85b9cbf45efb048a27761aedb32)\",\"path\":null}}"
+  },
+  "status": {
+   "m4": {
+    "view_age_ms": 10594,
+    "view_cursor": 124,
+    "leader": "0000000000000003",
+    "role": "member",
+    "voter": false,
+    "daemon": "running",
+    "unit": "active"
+   },
+   "m5": {
+    "view_age_ms": 10687,
+    "view_cursor": 104,
+    "leader": "0000000000000003",
+    "role": "member",
+    "voter": false,
+    "daemon": "running",
+    "unit": "active"
+   }
+  },
+  "leader_status": {
+   "view_age_ms": 10791,
+   "view_cursor": 103,
+   "leader": "0000000000000003",
+   "role": "voter",
+   "voter": true,
+   "daemon": "running",
+   "unit": "active"
+  },
+  "lease": {
+   "m4": {
+    "uptime_s": 8426.79,
+    "age_db_s": 44.0,
+    "age_last_accepted_s": 41.9,
+    "remaining_last_accepted_s": 858.1,
+    "nft": "table inet nca_overlay_auth {set permitted {type ipv4_addrflags interval,timeoutelements = { 100.64.0.0/24, 100.64.4.0/24 timeout 14m12s240ms expires 14m2s32ms }}}"
+   },
+   "m5": {
+    "uptime_s": 8426.96,
+    "age_db_s": 54.8,
+    "age_last_accepted_s": 41.7,
+    "remaining_last_accepted_s": 858.3,
+    "nft": "table inet nca_overlay_auth {set permitted {type ipv4_addrflags interval,timeoutelements = { 100.64.0.0/24, 100.64.3.0/24 timeout 14m7s528ms expires 14m2s328ms }}}"
+   }
+  }
+ },
+ "late": {
+  "stopped_units": {
+   "m1": {
+    "unit": "inactive",
+    "curl_exit_from_host": "7"
+   },
+   "m2": {
+    "unit": "inactive",
+    "curl_exit_from_host": "7"
+   }
+  },
+  "write": {
+   "tag": "p2-t570",
+   "leader": "m3",
+   "exit": 1,
+   "seconds": 10.49,
+   "output": "{\"error\":{\"code\":\"unavailable\",\"message\":\"not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {3} (request req_ae590d5309b94930b3b909dbce1772e8)\",\"path\":null}}"
+  },
+  "status": {
+   "m4": {
+    "view_age_ms": 16411,
+    "view_cursor": 124,
+    "leader": "0000000000000003",
+    "role": "member",
+    "voter": false,
+    "daemon": "running",
+    "unit": "active"
+   },
+   "m5": {
+    "view_age_ms": 15756,
+    "view_cursor": 104,
+    "leader": "0000000000000003",
+    "role": "member",
+    "voter": false,
+    "daemon": "running",
+    "unit": "active"
+   }
+  },
+  "leader_status": {
+   "view_age_ms": 16559,
+   "view_cursor": 103,
+   "leader": "0000000000000003",
+   "role": "voter",
+   "voter": true,
+   "daemon": "running",
+   "unit": "active"
+  }
+ },
+ "end_lease": {
+  "m4": {
+   "uptime_s": 8980.77,
+   "age_db_s": 597.9,
+   "age_last_accepted_s": 595.9,
+   "remaining_last_accepted_s": 304.1,
+   "nft": "table inet nca_overlay_auth {set permitted {type ipv4_addrflags interval,timeoutelements = { 100.64.0.0/24, 100.64.4.0/24 timeout 4m57s240ms expires 4m48s80ms }}}"
+  },
+  "m5": {
+   "uptime_s": 8980.97,
+   "age_db_s": 608.8,
+   "age_last_accepted_s": 595.7,
+   "remaining_last_accepted_s": 304.3,
+   "nft": "table inet nca_overlay_auth {set permitted {type ipv4_addrflags interval,timeoutelements = { 100.64.0.0/24, 100.64.3.0/24 timeout 4m52s528ms expires 4m48s336ms }}}"
+  }
+ },
+ "end_status": {
+  "m4": {
+   "view_age_ms": 29606,
+   "view_cursor": 124,
+   "leader": "0000000000000003",
+   "role": "member",
+   "voter": false,
+   "daemon": "running",
+   "unit": "active"
+  },
+  "m5": {
+   "view_age_ms": 28988,
+   "view_cursor": 104,
+   "leader": "0000000000000003",
+   "role": "member",
+   "voter": false,
+   "daemon": "running",
+   "unit": "active"
+  }
+ }
+}

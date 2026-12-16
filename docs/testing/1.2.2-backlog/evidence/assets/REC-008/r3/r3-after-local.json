@@ -1,0 +1,29 @@
+{
+ "local_db": "view|0\nview_endpoint|0\nworker_secret_cache|0\nidentity_keys|left\nleft|{\"cluster_id\":\"b177a6d1-7f96-4e0d-8027-d56ccc351c6e\",\"machine\":\"0000000000000007\",\"at\":1797424609055,\"forgotten\":true,\"host_released\":true}\n---\narmed_pod_restart         local_event               stop_began              \nclosing_volume_container  pending_pod_restart       stop_grace              \ndaemon_webhook            pending_pod_start         view                    \ndelivery                  pending_report            view_endpoint           \nidentity                  pending_route_ready       worker_secret_cache",
+ "nca_status_err": "",
+ "nca_status_json": {
+  "cluster": null,
+  "daemon": "running",
+  "error": {
+   "code": "gone",
+   "message": "machine 0000000000000007 left cluster b177a6d1-7f96-4e0d-8027-d56ccc351c6e: its containers and cluster network are removed and this daemon no longer acts for the cluster. To join a cluster again, run nca join --peer ADDRESS --token-stdin with a token from nca machine invite; to remove nca from this host, run nca uninstall --purge"
+  },
+  "local": {
+   "api_version": 3,
+   "initialised": false,
+   "left": {
+    "cluster_id": "b177a6d1-7f96-4e0d-8027-d56ccc351c6e",
+    "left_at": 1797424609055,
+    "machine": "0000000000000007"
+   },
+   "message": "machine 0000000000000007 left cluster b177a6d1-7f96-4e0d-8027-d56ccc351c6e: its containers and cluster network are removed and this daemon no longer acts for the cluster. To join a cluster again, run nca join --peer ADDRESS --token-stdin with a token from nca machine invite; to remove nca from this host, run nca uninstall --purge",
+   "version": "1.2.2"
+  },
+  "unit": "active"
+ },
+ "nca_status_rc": 0,
+ "nca_status_text": "daemon      running (unit: active)\nversion     1.2.2\napi         v3\nstate       left the cluster\nmachine     0000000000000007 (no longer a member)\ncluster id  b177a6d1-7f96-4e0d-8027-d56ccc351c6e\nleft at     2026-12-16T12:36:49Z\n\nmachine 0000000000000007 left cluster b177a6d1-7f96-4e0d-80\u2026",
+ "socket /v3/cluster/status": "{\"error\":{\"code\":\"unavailable\",\"message\":\"this daemon is not initialised: run `nca init` or `nca join`\",\"request_id\":\"req_ed6eb80b53ea42bea202b98ed920fe22\"}} [503]",
+ "socket /v3/local/status": "{\"api_version\":3,\"initialised\":false,\"left\":{\"cluster_id\":\"b177a6d1-7f96-4e0d-8027-d56ccc351c6e\",\"left_at\":1797424609055,\"machine\":\"0000000000000007\"},\"message\":\"machine 0000000000000007 left cluster b177a6d1-7f96-4e0d-8027-d56ccc351c6e: its containers and cluster network are removed and this daemon",
+ "socket /v3/machines": "{\"error\":{\"code\":\"unavailable\",\"message\":\"this daemon is not initialised: run `nca init` or `nca join`\",\"request_id\":\"req_dfc3ccb9bc264d2382b5fbb56a2225d2\"}} [503]"
+}

@@ -1,0 +1,7 @@
+# phase tools, load average 8.73 9.32 11.38
+m2 apt 0 | strace -- version 6.13
+m4 apt 0 | strace -- version 6.13
+load 8.20
+
+tools: 0 statements, 0 hold, 0 fail
+# exit 0

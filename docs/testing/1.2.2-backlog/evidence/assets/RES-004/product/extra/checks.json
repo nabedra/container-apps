@@ -1,0 +1,308 @@
+[
+ {
+  "name": "A m1: entries for m3's block were present before the leave call (all 58 samples)",
+  "ok": true,
+  "detail": "",
+  "judged": false
+ },
+ {
+  "name": "A m1: no route, allowed-ips, peer or neighbour entry for the block within 30 s of the commit and none returns until +45 s",
+  "ok": true,
+  "detail": "first all-zero sample +0.217 s",
+  "judged": false
+ },
+ {
+  "name": "A m2: entries for m3's block were present before the leave call (all 57 samples)",
+  "ok": true,
+  "detail": "",
+  "judged": false
+ },
+ {
+  "name": "A m2: no route, allowed-ips, peer or neighbour entry for the block within 30 s of the commit and none returns until +45 s",
+  "ok": true,
+  "detail": "first all-zero sample +0.479 s",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): no bridge device nca0 and no overlay device nca-wg on m3",
+  "ok": true,
+  "detail": "docker0 eth0 lo",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): the set of network devices equals the one before the install",
+  "ok": true,
+  "detail": "before ['docker0', 'eth0', 'lo'] after ['docker0', 'eth0', 'lo']",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): `docker network ls` shows no network named nca",
+  "ok": true,
+  "detail": "bridge host none",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): `docker network ls` equals the list before the install",
+  "ok": true,
+  "detail": "",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): no container of the product (ingress proxy, resolver) and none at all in the inner Docker",
+  "ok": true,
+  "detail": "''",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): routes in every table (IPv4 and IPv6) equal those before the install",
+  "ok": true,
+  "detail": "before '10.210.0.0/24 dev docker0 proto kernel scope link src 10.210.0.1 linkdown \\n172.31.250.0/24 dev eth0 proto kernel scope link src 172.31.250.13 \\ndefault via 172.31.250.1 dev eth0 ' after '10.210.0.0/24 dev docker0 proto kernel scope link src 10.210.0.1 linkdown \\n172.31.250.0/24 dev eth0 proto kernel scope link src 172.31.250.13 \\ndefault via 172.31.250.1 dev eth0 '",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): no route towards 100.64.0.0/10",
+  "ok": true,
+  "detail": "",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): ip rules equal",
+  "ok": true,
+  "detail": "",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): no neighbour entry for a pod address, neighbour entries on eth0 only",
+  "ok": false,
+  "detail": "0.0.0.0 dev lo lladdr 00:00:00:00:00:00 NOARP  | 172.31.250.11 dev eth0 lladdr de:33:8e:13:6b:de REACHABLE  | 172.31.250.12 dev eth0 lladdr 42:48:54:9f:4c:4b REACHABLE  | 172.31.250.14 dev eth0 lladdr a6:19:54:aa:3b:53 REACHABLE ",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): no bridge forwarding entry besides docker0's permanent ones (equal to before)",
+  "ok": true,
+  "detail": "'02:42:89:d5:59:52 dev docker0 master docker0 permanent\\n02:42:89:d5:59:52 dev docker0 vlan 1 master docker0 permanent'",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): no WireGuard device and no peers",
+  "ok": true,
+  "detail": "''",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): nftables tables equal those before the install (no inet nca*)",
+  "ok": true,
+  "detail": "table ip filter | table ip nat",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): the whole nftables ruleset equals the one before the install (counters and ports ignored)",
+  "ok": true,
+  "detail": "",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): iptables chains and rules (filter, nat, DOCKER-USER, IPv6) equal those before the install",
+  "ok": true,
+  "detail": "",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): no DOCKER-USER rule for nca-wg",
+  "ok": true,
+  "detail": "",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): the sysctls the product sets (ip_forward, bridge-nf-call-iptables) equal those before the install",
+  "ok": true,
+  "detail": "before 'net.ipv4.ip_forward = 1\\nnet.bridge.bridge-nf-call-iptables = 1\\nnet.bridge.bridge-nf-call-ip6tables = 1\\nnet.bridge.bridge-nf-call-arptables = 1\\nnet.ipv4.conf.all.forwarding = 1\\nnet.ipv4.conf.all.rp_filter = 2\\nnet.ipv4.conf.default.rp_filter = 2\\nnet.ipv4.conf.all.route_localnet = 0\\nnet.ipv4.conf.all.proxy_arp = 0\\nnet.ipv6.conf.all.forwarding = 0' after 'net.ipv4.ip_forward = 1\\nnet.bridge.bridge-nf-call-iptables = 1\\nnet.bridge.bridge-nf-call-ip6tables = 1\\nnet.bridge.bridge-nf-call-arptables = 1\\nnet.ipv4.conf.all.forwarding = 1\\nnet.ipv4.conf.all.rp_filter = 2\\nnet.ipv4.conf.default.rp_filter = 2\\nnet.ipv4.conf.all.route_localnet = 0\\nnet.ipv4.conf.all.proxy_arp = 0\\nnet.ipv6.conf.all.forwarding = 0'",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): no systemd unit nca, not active, no unit file",
+  "ok": false,
+  "detail": "'nca.service enabled enabled\\n-- active\\nactive\\n-- failed\\n-rw-r--r-- 1 root root  574 Dec 16 12:31 nca.service\\nlrwxrwxrwx 1 root root 31 Dec 16 12:31 nca.service -> /etc/systemd/system/nca.service'",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): /var/lib/nca, /etc/nca and /run/nca do not exist",
+  "ok": false,
+  "detail": "'/etc/nca d 700 4096\\n/etc/nca/config.json f 600 2919\\n/run/nca d 700 60\\n/run/nca/nca.sock s 600 0\\n/var/lib/nca d 700 4096\\n/var/lib/nca/caddy d 755 4096\\n/var/lib/nca/caddy/certs d 700 4096\\n/var/lib/nca/caddy/config d 755 4096\\n/var/lib/nca/caddy/config/caddy d 700 4096\\n/var/lib/nca/caddy/config/caddy/autosave.json f 600 232\\n/var/lib/nca/caddy/data d 755 4096\\n/var/lib/nca/caddy/data/caddy d 700 4096\\n/var/lib/nca/caddy/data/caddy/instance.uuid f 600 36\\n/var/lib/nca/caddy/data/caddy/last_clean.json f 600 106\\n/var/lib/nca/caddy/data/caddy/locks d 700 4096\\n/var/lib/nca/caddy/upstreams d 755 4096\\n/var/lib/nca/caddy/upstreams/Corefile f 644 139\\n/var/lib/nca/caddy/upstreams/hosts f 644 144\\n/var/lib/nca/local.db f 600 151552\\n/var/lib/nca/local.db-shm f 600 32768\\n/var/lib/nca/local.db-wal f 600 119512\\n/var/lib/nca/tls d 755 4096'",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): no nca, caddy or coredns process",
+  "ok": false,
+  "detail": "'3867 nca             /usr/local/bin/nca daemon'",
+  "judged": false
+ },
+ {
+  "name": "A after leave (before uninstall): listening sockets equal those before the install (Docker's own resolver ports ignored)",
+  "ok": true,
+  "detail": "tcp 127.0.0.11:33985 | tcp 127.0.0.1:36143 | udp 127.0.0.11:39696",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: no bridge device nca0 and no overlay device nca-wg on m3",
+  "ok": true,
+  "detail": "docker0 eth0 lo",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: the set of network devices equals the one before the install",
+  "ok": true,
+  "detail": "before ['docker0', 'eth0', 'lo'] after ['docker0', 'eth0', 'lo']",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: `docker network ls` shows no network named nca",
+  "ok": true,
+  "detail": "bridge host none",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: `docker network ls` equals the list before the install",
+  "ok": true,
+  "detail": "",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: no container of the product (ingress proxy, resolver) and none at all in the inner Docker",
+  "ok": true,
+  "detail": "''",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: routes in every table (IPv4 and IPv6) equal those before the install",
+  "ok": true,
+  "detail": "before '10.210.0.0/24 dev docker0 proto kernel scope link src 10.210.0.1 linkdown \\n172.31.250.0/24 dev eth0 proto kernel scope link src 172.31.250.13 \\ndefault via 172.31.250.1 dev eth0 ' after '10.210.0.0/24 dev docker0 proto kernel scope link src 10.210.0.1 linkdown \\n172.31.250.0/24 dev eth0 proto kernel scope link src 172.31.250.13 \\ndefault via 172.31.250.1 dev eth0 '",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: no route towards 100.64.0.0/10",
+  "ok": true,
+  "detail": "",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: ip rules equal",
+  "ok": true,
+  "detail": "",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: no neighbour entry for a pod address, neighbour entries on eth0 only",
+  "ok": false,
+  "detail": "0.0.0.0 dev lo lladdr 00:00:00:00:00:00 NOARP  | 172.31.250.11 dev eth0 lladdr de:33:8e:13:6b:de REACHABLE  | 172.31.250.12 dev eth0 lladdr 42:48:54:9f:4c:4b REACHABLE  | 172.31.250.14 dev eth0 lladdr a6:19:54:aa:3b:53 REACHABLE ",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: no bridge forwarding entry besides docker0's permanent ones (equal to before)",
+  "ok": true,
+  "detail": "'02:42:89:d5:59:52 dev docker0 master docker0 permanent\\n02:42:89:d5:59:52 dev docker0 vlan 1 master docker0 permanent'",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: no WireGuard device and no peers",
+  "ok": true,
+  "detail": "''",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: nftables tables equal those before the install (no inet nca*)",
+  "ok": true,
+  "detail": "table ip filter | table ip nat",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: the whole nftables ruleset equals the one before the install (counters and ports ignored)",
+  "ok": true,
+  "detail": "",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: iptables chains and rules (filter, nat, DOCKER-USER, IPv6) equal those before the install",
+  "ok": true,
+  "detail": "",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: no DOCKER-USER rule for nca-wg",
+  "ok": true,
+  "detail": "",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: the sysctls the product sets (ip_forward, bridge-nf-call-iptables) equal those before the install",
+  "ok": true,
+  "detail": "before 'net.ipv4.ip_forward = 1\\nnet.bridge.bridge-nf-call-iptables = 1\\nnet.bridge.bridge-nf-call-ip6tables = 1\\nnet.bridge.bridge-nf-call-arptables = 1\\nnet.ipv4.conf.all.forwarding = 1\\nnet.ipv4.conf.all.rp_filter = 2\\nnet.ipv4.conf.default.rp_filter = 2\\nnet.ipv4.conf.all.route_localnet = 0\\nnet.ipv4.conf.all.proxy_arp = 0\\nnet.ipv6.conf.all.forwarding = 0' after 'net.ipv4.ip_forward = 1\\nnet.bridge.bridge-nf-call-iptables = 1\\nnet.bridge.bridge-nf-call-ip6tables = 1\\nnet.bridge.bridge-nf-call-arptables = 1\\nnet.ipv4.conf.all.forwarding = 1\\nnet.ipv4.conf.all.rp_filter = 2\\nnet.ipv4.conf.default.rp_filter = 2\\nnet.ipv4.conf.all.route_localnet = 0\\nnet.ipv4.conf.all.proxy_arp = 0\\nnet.ipv6.conf.all.forwarding = 0'",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: no systemd unit nca, not active, no unit file",
+  "ok": true,
+  "detail": "'-- active\\ninactive\\n-- failed'",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: /var/lib/nca, /etc/nca and /run/nca do not exist",
+  "ok": true,
+  "detail": "\"find: '/etc/nca': No such file or directory\\nfind: '/run/nca': No such file or directory\\nfind: '/var/lib/nca': No such file or directory\"",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: no nca, caddy or coredns process",
+  "ok": true,
+  "detail": "''",
+  "judged": false
+ },
+ {
+  "name": "A after uninstall: listening sockets equal those before the install (Docker's own resolver ports ignored)",
+  "ok": true,
+  "detail": "tcp 127.0.0.11:33985 | tcp 127.0.0.1:36143 | udp 127.0.0.11:39696",
+  "judged": false
+ },
+ {
+  "name": "B m4 after uninstall: no nca0, no nca-wg",
+  "ok": true,
+  "detail": "docker0 eth0 lo",
+  "judged": false
+ },
+ {
+  "name": "B m4 after uninstall: no Docker network nca",
+  "ok": true,
+  "detail": "bridge bridge local | host host local | none null local",
+  "judged": false
+ },
+ {
+  "name": "B m4 after uninstall: no inet nca* table",
+  "ok": true,
+  "detail": "table ip filter | table ip nat",
+  "judged": false
+ },
+ {
+  "name": "B m4 after uninstall: no container",
+  "ok": true,
+  "detail": "''",
+  "judged": false
+ },
+ {
+  "name": "B m4 after uninstall: no nca-wg in the iptables rules",
+  "ok": true,
+  "detail": "",
+  "judged": false
+ },
+ {
+  "name": "B m4 after uninstall: no route towards 100.64.x.x",
+  "ok": true,
+  "detail": "10.210.0.0/24 dev docker0 proto kernel scope link src 10.210.0.1 linkdown  | 172.31.250.0/24 dev eth0 proto kernel scope link src 172.31.250.14  | default via 172.31.250.1 dev eth0 ",
+  "judged": false
+ },
+ {
+  "name": "B m4 after uninstall: no unit, no /var/lib/nca /etc/nca /run/nca",
+  "ok": true,
+  "detail": "",
+  "judged": false
+ }
+]
