@@ -2550,6 +2550,10 @@ pub struct PolicyRule {
     /// Empty: all ports.
     pub ports: Vec<u16>,
     pub protocol: Protocol,
+    /// The grant the rule comes from (an app, a direction of a connection, a route), as the
+    /// conntrack mark of the flows it admits. Stable while the grant exists.
+    #[serde(default)]
+    pub id: u32,
 }
 
 /// The whole forward ruleset for one machine, applied atomically with `nft -f`.
@@ -2558,11 +2562,23 @@ pub struct PolicyRule {
 pub struct PolicySet {
     pub pod_cidr: Ipv4Net,
     pub block: Ipv4Net,
+    /// New connections this machine's pods may open (`from` is local).
     pub allow: Vec<PolicyRule>,
     /// (P8) Local handler-run addresses: the only pods that may reach the instance metadata
     /// service (169.254.169.254).
     #[serde(default)]
     pub imds: Vec<Ipv4Addr>,
+    /// New connections from other machines this machine's pods may accept (`to` is local).
+    #[serde(default)]
+    pub inbound: Vec<PolicyRule>,
+    /// Every grant that touches this machine's pods, its withdrawn pods that still run
+    /// included, with all the pods on each side and no ports: what an established flow
+    /// between pods needs to keep passing.
+    #[serde(default)]
+    pub established: Vec<PolicyRule>,
+    /// Every pod address the view names (and the peers' bridge gateways).
+    #[serde(default)]
+    pub known: Vec<Ipv4Addr>,
 }
 
 /// A route with its ready upstreams, as `trait Proxy` loads it.
@@ -2711,10 +2727,11 @@ pub struct View {
     pub record: MachineRecord,
     pub allocations: Vec<ViewAllocation>,
     pub secrets: Vec<SealedSecret>,
-    /// Endpoints of every app this machine's pods may reach, including their own apps.
+    /// Endpoints of this machine's apps and of every app at the other end of one of their
+    /// connections: the pods its pods may reach, and the pods that may reach them.
     pub endpoints: Vec<Endpoint>,
     pub connections: Vec<Connection>,
-    /// Only on ingress machines.
+    /// Every route on ingress machines; on other machines the routes of their own apps.
     pub routes: Vec<Route>,
     pub peers: Vec<PeerRoute>,
     /// Daemon-scope webhooks are not here; cluster webhooks are delivered by the leader.

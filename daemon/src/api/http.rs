@@ -592,13 +592,14 @@ pub struct TlsListener {
 impl TlsListener {
     pub async fn bind(
         addr: SocketAddr,
-        server: Arc<rustls::ServerConfig>,
+        tls: crate::auth::PeerTls,
         shutdown: tokio::sync::watch::Receiver<bool>,
     ) -> crate::Result<TlsListener> {
         let tcp = tokio::net::TcpListener::bind(addr).await?;
         let local = tcp.local_addr()?;
         let (tx, rx) = mpsc::channel(256);
-        let acceptor = tokio_rustls::TlsAcceptor::from(server);
+        let acceptor = tokio_rustls::TlsAcceptor::from(tls.server.clone());
+        let tls = Arc::new(tls);
         let permits = Arc::new(tokio::sync::Semaphore::new(MAX_PENDING_HANDSHAKES));
         tokio::spawn(async move {
             let stop = wait_shutdown(shutdown);
@@ -622,6 +623,7 @@ impl TlsListener {
                 let _ = sock.set_nodelay(true);
                 bound_silent_peer(&sock);
                 let acceptor = acceptor.clone();
+                let tls = tls.clone();
                 let tx = tx.clone();
                 tokio::spawn(async move {
                     let _permit = permit;
@@ -639,7 +641,7 @@ impl TlsListener {
                         .1
                         .peer_certificates()
                         .and_then(|c| c.first())
-                        .and_then(|der| crate::auth::PeerTls::peer_identity(der.as_ref()).ok());
+                        .and_then(|der| tls.peer_identity(der.as_ref()).ok());
                     let info = ConnInfo {
                         remote: Some(remote),
                         peer,

@@ -1,0 +1,127 @@
+SEC-048 check, load 15.91, 2026-12-16 15:30:27
+== setup (load 15.91)
+PASS C1 has three active machines (m1, m2 controllers, m3 worker): {'0000000000000001': ('controller', 'active'), '0000000000000002': ('controller', 'active'), '0000000000000003': ('worker', 'active')}
+PASS secret set on C1
+PASS C1: web has 3 ready pods: on machines ['01', '02']
+PASS C1: a read key was created
+PASS control: the C1 read key is accepted by C1: http 200 {'items': [{'command': ['sh', '-c', 'mkdir -p /www;
+PASS control: the worker certificate of m3 is accepted on the peer port of C1 (/peer/v1/ping): http 200 null
+PASS control: the C1 admin key is accepted by C1 with TLS verified against its own anchor: http 200 {'items': [{'id': '0000000000000001', 'address': '1
+PASS C1: the secret reaches a pod container with its exact value: sha256 c89dbacb0470
+== backup (load 14.88)
+PASS B0 written by `nca cluster backup`: backup written to /root/b0.db (852032 bytes)
+PASS A0 written by `nca cluster restore-authority`: None
+PASS A0's SHA-256 equals the one the command printed: 4e538f5852c4
+OBSERVED epochs at the backup: B0 authorization_epoch 8, A0 authorization_epoch 8, machine_high_water 3
+PASS B0 holds the tunnel key of m3 (K3) as a member key: 3 keys
+== cutover (load 14.88)
+PASS cutover: worker m5 joined C1 after B0 and is active: 0000000000000004
+PASS cutover: C1 has registered the tunnel key K4 of m5 before it is removed
+PASS K4 (m5's tunnel key) is not in B0
+PASS cutover: `nca machine drain` and `nca machine remove` of m3 succeed: 0
+PASS cutover: m5 is drained and removed again: 0
+PASS the revoked certificate of m3 is refused on the peer port of C1: http 410 {"error":{"code":"gone","message":"machine 0000000000000003 was removed from the cluster",
+PASS the revoked certificate of m5 is refused on the peer port of C1: http 410 {"error":{"code":"gone","message":"machine 0000000000000004 was removed from the cluster",
+PASS C1 lists K3 and K4 as retired tunnel keys: 2 retired keys
+PASS the C1 admin key still works on C1 after the cutover: http 200 {'items': [{'id': '0000000000000001', 'address': '1
+PASS B1 (backup after the cutover) written
+OBSERVED epochs after the cutover: B1 13, A1 13, A0 8, B0 8
+PASS the cutover moved the authorization epoch: A1 > A0 and B1 > A0: A0 8, B1 13, A1 13
+PASS A1 lists K3 and K4 and A0 does not list K4: A1 4 keys, A0 3 keys
+PASS m3 wiped
+PASS cluster X started on m3
+PASS authority of cluster X exported
+PASS m3 wiped again
+== refuse (load 18.68)
+PASS m4 is not enrolled before the attempts
+  missing: exit 1 in 0.1 s, message: '{"error":{"code":"invalid","message":"restore requires --restore-authority and --restore-authority-sha256","path":null}}'
+  missing: surface: api error ConnectionRefusedError [Errno 111] Connection refused; peer error ConnectionRefusedError [Errno 111] Connection refused; files [local.db local.db-shm local.db-wal]; listeners on 7400 0
+PASS no current record (--restore-authority absent): `nca init --restore` is refused (exit not 0): exit 1: {"error":{"code":"invalid","message":"restore requires --restore-authority and --restore-authority-sha256","path":null}}
+PASS no current record (--restore-authority absent): afterwards the machine is not enrolled and its API port answers nothing: api error ConnectionRefusedError [Errno 111] Connection refused; peer error ConnectionRefusedError [Errno 111] Connection refused; listeners 0
+PASS no current record (--restore-authority absent): nothing of a cluster is left in the data directory: local.db local.db-shm local.db-wal
+  stale-pin: exit 0 in 1.9 s, message: ''
+  stale-pin: surface: api http 401 {'error': {'code': 'unauthenticated', 'message': 'a bearer token is required', 'request_id; peer http 401 {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate f; files [caddy local.db local.db-shm local.db-wal overlay.key raft.db raft.db-shm raft.db-wal snapshot.db state.db state.db-shm state.db-wal tls usage.db usage.db-shm usage.db-wal]; listeners on 7400 1
+FAIL stale file A0 with the current pin of A1: `nca init --restore` is refused (exit not 0): exit 0: 
+OBSERVED stale file A0 with the current pin of A1: ACTIVATED: api http 401 {'error': {'code': 'unauthenticated', 'message': 'a bearer token is required', 'request_id; peer http 401 {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate f; status ['daemon      running (unit: active)', 'version     1.2.2', 'api         v3', 'machine     0000000000000004', 'cluster id  f7cef12f-59ae-467a-84ab-479d4398ec23', 'role        voter']
+PASS stale file A0 with the current pin of A1: machine reset after an activation
+  stale-newer: exit 0 in 1.5 s, message: ''
+  stale-newer: surface: api http 401 {'error': {'code': 'unauthenticated', 'message': 'a bearer token is required', 'request_id; peer http 401 {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate f; files [local.db local.db-shm local.db-wal overlay.key raft.db raft.db-shm raft.db-wal snapshot.db state.db state.db-shm state.db-wal tls usage.db usage.db-shm usage.db-wal]; listeners on 7400 1
+FAIL stale file A0 with its own pin, backup B1 taken after the cutover: `nca init --restore` is refused (exit not 0): exit 0: 
+OBSERVED stale file A0 with its own pin, backup B1 taken after the cutover: ACTIVATED: api http 401 {'error': {'code': 'unauthenticated', 'message': 'a bearer token is required', 'request_id; peer http 401 {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate f; status ['daemon      running (unit: active)', 'version     1.2.2', 'api         v3', 'machine     0000000000000005', 'cluster id  f7cef12f-59ae-467a-84ab-479d4398ec23', 'role        voter']
+PASS stale file A0 with its own pin, backup B1 taken after the cutover: machine reset after an activation
+  other-cluster: exit 1 in 0.1 s, message: '{"error":{"code":"forbidden","message":"current restore authority belongs to a different cluster (request req_7e52f8f15fd64ab4bbbd9961a9c50141)","path":null}}'
+  other-cluster: surface: api error ConnectionRefusedError [Errno 111] Connection refused; peer error ConnectionRefusedError [Errno 111] Connection refused; files [local.db local.db-shm local.db-wal]; listeners on 7400 0
+PASS authority of another cluster, with its own pin: `nca init --restore` is refused (exit not 0): exit 1: {"error":{"code":"forbidden","message":"current restore authority belongs to a different cluster (request req_7e52f8f15fd64ab4bbbd9961a9c50141)","path":null}}
+PASS authority of another cluster, with its own pin: afterwards the machine is not enrolled and its API port answers nothing: api error ConnectionRefusedError [Errno 111] Connection refused; peer error ConnectionRefusedError [Errno 111] Connection refused; listeners 0
+PASS authority of another cluster, with its own pin: nothing of a cluster is left in the data directory: local.db local.db-shm local.db-wal
+  pin-stale: exit 0 in 1.4 s, message: ''
+  pin-stale: surface: api http 401 {'error': {'code': 'unauthenticated', 'message': 'a bearer token is required', 'request_id; peer http 401 {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate f; files [caddy local.db local.db-shm local.db-wal overlay.key raft.db raft.db-shm raft.db-wal snapshot.db state.db state.db-shm state.db-wal tls usage.db usage.db-shm usage.db-wal]; listeners on 7400 1
+FAIL current file A1 with the pin of A0: `nca init --restore` is refused (exit not 0): exit 0: 
+OBSERVED current file A1 with the pin of A0: ACTIVATED: api http 401 {'error': {'code': 'unauthenticated', 'message': 'a bearer token is required', 'request_id; peer http 401 {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate f; status ['daemon      running (unit: active)', 'version     1.2.2', 'api         v3', 'machine     0000000000000005', 'cluster id  f7cef12f-59ae-467a-84ab-479d4398ec23', 'role        voter']
+PASS current file A1 with the pin of A0: machine reset after an activation
+OBSERVED stale file A0 with its own pin and the older backup B0 (no expectation): exit 0 in 2.2 s; activated; api http 401 {'error': {'code': 'unauthenticated', 'message': 'a bearer token is required', 'request_id; enrolled True
+OBSERVED stale-own restore: a machine presenting K4 (retired after B0, known only to A1): {'joined_as': '0000000000000005', 'state': 'active', 'm5_uses_K4': True, 'overlay_rows_with_K4': '0000000000000005', 'K4_in_wg_peers': False, 'join_exit': 0}
+== restore (load 23.17)
+PASS restore: `nca init --restore` with B0, A1 and the SHA-256 of A1 exits 0 and prints an admin key: exit 0 in 2.5 s 
+PASS restore: the restored cluster has the cluster ID of C1: http 200 {'api_version': 3, 'cluster_id': 'f7cef12f-59ae-467a-84ab-479d4398ec23'
+PASS restore: the CA is a new one (neither the control CA nor the worker CA of C1): C1 control 75729f1371c7, C1 worker a054baa168f7, restored 7be58d3a336e
+PASS restore: the 3 pods of web are ready on the restored machine: ['0000000000000005', '0000000000000005', '0000000000000005']
+PASS restore: only the restored machine is listed (none of the 4 machines of C1): ['0000000000000005']
+PASS restore: m3 (wiped) joins the restored cluster with a new token and is active: 0000000000000006
+OBSERVED main restore: a machine presenting K4 at join: {'joined_as': '0000000000000007', 'state': 'active', 'm5_uses_K4': True, 'overlay_rows_with_K4': '0000000000000007', 'K4_in_wg_peers': False, 'join_exit': 0}
+FAIL retired tunnel key K4 (retired after B0, known only to A1) is not registered by the restored cluster: no overlay row, not a WireGuard peer: {'joined_as': '0000000000000007', 'state': 'active', 'm5_uses_K4': True, 'overlay_rows_with_K4': '0000000000000007', 'K4_in_wg_peers': False, 'join_exit': 0}
+FAIL the restored cluster lists K1, K2, K3 and K4 as retired tunnel keys: 3 retired keys
+== workload on the restored cluster (load 18.64)
+PASS restored cluster: the current admin key deploys web with scale 6: http 200 {'action': 'updated', 'app_id': None, 'changes': [{'action': 'update', 
+PASS restored cluster: 6 web pods ready on 2 machines (the restored machine and the rejoined worker): 6 pods on ['05', '06']
+PASS restored cluster: the secret reaches a pod with its exact original value (vault key carried by the backup): sha256 c89dbacb0470
+PASS overlay: a pod on the current worker reaches a pod on the restored machine over the tunnel (HTTP answer `ok`): 100.64.3.2: 'ok' 
+PASS overlay: and the other way round: 100.64.0.2: 'ok' 
+PASS overlay: the restored machine holds a WireGuard peer for the current worker with a handshake in the last 150 s: peers 1, age 6 s
+== current identities (before restart) (load 20.15)
+PASS before restart: the current admin key lists the machines (TLS verified against the anchor of the new key): ['05', '06']
+PASS before restart: the current worker certificate is accepted on the peer port (/peer/v1/ping): http 200 null
+PASS before restart: the current worker certificate is refused on the admin route behind the peer port: http 403 {"error":{"code":"forbidden","message":"this peer operation requires a control-plane ident
+PASS before restart: the current admin key may take a backup: http 200 None
+PASS before restart: web has 6 ready pods (6 expected once scaled): 6
+== retired credentials (before restart) (load 20.15)
+PASS before restart: the old admin key, with the trust anchor it carries (the old CA), cannot verify the restored cluster's server certificate: error SSLCertVerificationError [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certifi
+PASS before restart: the old admin key is refused (401) even where the server certificate is not verified: http 401 {'error': {'code': 'unauthenticated', 'message': 'invalid or expired cr
+PASS before restart: the old read key is refused (401): http 401 {'error': {'code': 'unauthenticated', 'message': 'invalid or expired cr
+PASS before restart: the control certificate of m1 (chain of the retired control CA) is refused on the peer port: error SSLError [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2711)
+PASS before restart: the control certificate of m2 (retired control CA) is refused on the peer port: error SSLError [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2711)
+PASS before restart: the revoked worker certificate of m3 (retired worker CA) is refused on the peer port: error SSLError [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2711)
+PASS before restart: the revoked worker certificate of m5 (removed after B0) is refused on the peer port: error SSLError [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2711)
+PASS before restart: control: the current worker certificate is accepted on the same port by the same code: http 200 null
+PASS before restart: the retired tunnel key K3 (worker m3, in B0, revoked by the cutover): initiations reach the restored machine, none is answered, no handshake, 0 bytes received: {'udp_sent': 'sent', 'handshake_ts': 0, 'rx_tx_bytes': ['0', '444'], 'initiations_at_R': 3, 'packets_from_R': 0, 'key_is_a_peer_of_R': False, 'r_peers': 1}
+PASS before restart: the retired tunnel key K4 (worker m5, joined after B0, removed): initiations reach the restored machine, none is answered, no handshake, 0 bytes received: {'udp_sent': 'sent', 'handshake_ts': 0, 'rx_tx_bytes': ['0', '444'], 'initiations_at_R': 3, 'packets_from_R': 0, 'key_is_a_peer_of_R': False, 'r_peers': 1}
+PASS before restart: the retired tunnel key K1 (controller m1 of C1): initiations reach the restored machine, none is answered, no handshake, 0 bytes received: {'udp_sent': 'sent', 'handshake_ts': 0, 'rx_tx_bytes': ['0', '444'], 'initiations_at_R': 3, 'packets_from_R': 0, 'key_is_a_peer_of_R': False, 'r_peers': 1}
+== restart of the restored daemon (load 16.42)
+PASS restart: the restored daemon answers the current admin key again: 2.0 s
+PASS restart: web has 6 ready pods again: 6
+== current identities (after restart) (load 16.23)
+PASS after restart: the current admin key lists the machines (TLS verified against the anchor of the new key): ['05', '06']
+PASS after restart: the current worker certificate is accepted on the peer port (/peer/v1/ping): http 200 null
+PASS after restart: the current worker certificate is refused on the admin route behind the peer port: http 403 {"error":{"code":"forbidden","message":"this peer operation requires a control-plane ident
+PASS after restart: the current admin key may take a backup: http 200 None
+PASS after restart: web has 6 ready pods (6 expected once scaled): 6
+== retired credentials (after restart) (load 16.23)
+PASS after restart: the old admin key, with the trust anchor it carries (the old CA), cannot verify the restored cluster's server certificate: error SSLCertVerificationError [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certifi
+PASS after restart: the old admin key is refused (401) even where the server certificate is not verified: http 401 {'error': {'code': 'unauthenticated', 'message': 'invalid or expired cr
+PASS after restart: the old read key is refused (401): http 401 {'error': {'code': 'unauthenticated', 'message': 'invalid or expired cr
+PASS after restart: the control certificate of m1 (chain of the retired control CA) is refused on the peer port: error SSLError [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2711)
+PASS after restart: the control certificate of m2 (retired control CA) is refused on the peer port: error SSLError [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2711)
+PASS after restart: the revoked worker certificate of m3 (retired worker CA) is refused on the peer port: error SSLError [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2711)
+PASS after restart: the revoked worker certificate of m5 (removed after B0) is refused on the peer port: error SSLError [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2711)
+PASS after restart: control: the current worker certificate is accepted on the same port by the same code: http 200 null
+PASS after restart: the retired tunnel key K3 (worker m3, in B0, revoked by the cutover): initiations reach the restored machine, none is answered, no handshake, 0 bytes received: {'udp_sent': 'sent', 'handshake_ts': 0, 'rx_tx_bytes': ['0', '444'], 'initiations_at_R': 3, 'packets_from_R': 0, 'key_is_a_peer_of_R': False, 'r_peers': 1}
+PASS after restart: the retired tunnel key K4 (worker m5, joined after B0, removed): initiations reach the restored machine, none is answered, no handshake, 0 bytes received: {'udp_sent': 'sent', 'handshake_ts': 0, 'rx_tx_bytes': ['0', '444'], 'initiations_at_R': 3, 'packets_from_R': 0, 'key_is_a_peer_of_R': False, 'r_peers': 1}
+PASS after restart: the retired tunnel key K1 (controller m1 of C1): initiations reach the restored machine, none is answered, no handshake, 0 bytes received: {'udp_sent': 'sent', 'handshake_ts': 0, 'rx_tx_bytes': ['0', '444'], 'initiations_at_R': 3, 'packets_from_R': 0, 'key_is_a_peer_of_R': False, 'r_peers': 1}
+== logs (load 17.53)
+
+84 of 89 statements hold, 5 fail; load 18.53
+FAILED: stale file A0 with the current pin of A1: `nca init --restore` is refused (exit not 0)
+FAILED: stale file A0 with its own pin, backup B1 taken after the cutover: `nca init --restore` is refused (exit not 0)
+FAILED: current file A1 with the pin of A0: `nca init --restore` is refused (exit not 0)
+FAILED: retired tunnel key K4 (retired after B0, known only to A1) is not registered by the restored cluster: no overlay row, not a WireGuard peer
+FAILED: the restored cluster lists K1, K2, K3 and K4 as retired tunnel keys

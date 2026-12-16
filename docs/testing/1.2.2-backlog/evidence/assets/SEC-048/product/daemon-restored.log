@@ -1,0 +1,2 @@
+2026-12-16T14:22:06.671066Z  INFO nca::audit: audit action="cluster.restored" subject="cluster/fb885ef7-652c-4281-ba8e-ddd563cb57a8" actor="local" outcome="ok" request_id="req_d8dc0b168bb54dbc8afcda22e49043e7"
+2026-12-16T14:22:56.335670Z  INFO nca::audit: audit action="cluster.restored" subject="cluster/fb885ef7-652c-4281-ba8e-ddd563cb57a8" actor="local" outcome="ok" request_id="req_047d992d4a6544e997525befff09190c"
