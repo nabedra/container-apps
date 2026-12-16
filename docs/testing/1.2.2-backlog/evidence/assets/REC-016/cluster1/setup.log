@@ -1,0 +1,7 @@
+23:01:20 SETUP {"id": "0000000000000004", "machine_under_test": "m4"}
+23:01:20 LABEL {"err": "", "rc": 0}
+23:01:25 DEPLOYED {"load": ["4.70", "13.11", "19.27"], "seconds": 5.1}
+23:01:26 UNITS {"cut": "enabled", "events": "active", "sampler": "active"}
+23:01:27 STATE {"at": 1797372087.0052469, "pods": {"stateful": [{"addresses": ["100.64.3.2"], "created_at": "2026-12-15T22:01:20.636000+00:00", "generation": 1, "id": "stateful:0:61", "machine_id": "0000000000000004", "message": null, "ready": true, "slot": 0, "state": "ready"}], "stateless": [{"addresses": ["100.64.3.3"], "created_at": "2026-12-15T22:01:20.636000+00:00", "generation": 1, "id": "stateless:0:61", "machine_id": "0000000000000004", "message": null, "ready": true, "slot": 0, "state": "ready"}]}}
+23:01:27 READY_ON_M {"ok": true}
+23:01:27 RESCHEDULE_DELAY [{"nanos": 0, "secs": 60}, {"nanos": 0, "secs": 60}, {"nanos": 0, "secs": 60}, {"nanos": 0, "secs": 60}, {"nanos": 0, "secs": 60}]

@@ -1,0 +1,29 @@
+[
+ {
+  "at": null,
+  "data": {
+   "machine_id": "0000000000000004"
+  },
+  "id": 49,
+  "subject": null,
+  "type": "machine.suspected"
+ },
+ {
+  "at": null,
+  "data": {
+   "machine_id": "0000000000000003"
+  },
+  "id": 50,
+  "subject": null,
+  "type": "machine.lost"
+ },
+ {
+  "at": null,
+  "data": {
+   "machine_id": "0000000000000003"
+  },
+  "id": 51,
+  "subject": null,
+  "type": "machine.ready"
+ }
+]

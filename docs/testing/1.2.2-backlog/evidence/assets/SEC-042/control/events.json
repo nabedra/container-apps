@@ -1,0 +1,110 @@
+[
+ {
+  "app_id": null,
+  "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+  "cursor": 1,
+  "data": {
+   "machine_id": "0000000000000001"
+  },
+  "id": 1,
+  "machine_id": "0000000000000001",
+  "timestamp": 1797369156578,
+  "type": "machine.ready"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+  "cursor": 2,
+  "data": {
+   "machine_id": "0000000000000002"
+  },
+  "id": 2,
+  "machine_id": "0000000000000002",
+  "timestamp": 1797369160284,
+  "type": "machine.ready"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+  "cursor": 3,
+  "data": {
+   "machine_id": "0000000000000003"
+  },
+  "id": 3,
+  "machine_id": "0000000000000003",
+  "timestamp": 1797369162357,
+  "type": "machine.ready"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+  "cursor": 4,
+  "data": {
+   "machine_id": "0000000000000004"
+  },
+  "id": 4,
+  "machine_id": "0000000000000004",
+  "timestamp": 1797369164362,
+  "type": "machine.ready"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+  "cursor": 5,
+  "data": {
+   "machine_id": "0000000000000003"
+  },
+  "id": 5,
+  "machine_id": "0000000000000003",
+  "timestamp": 1797369178713,
+  "type": "machine.left"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+  "cursor": 6,
+  "data": {
+   "machine_id": "0000000000000005"
+  },
+  "id": 6,
+  "machine_id": "0000000000000005",
+  "timestamp": 1797369183880,
+  "type": "machine.ready"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+  "cursor": 7,
+  "data": {
+   "machine_id": "0000000000000005"
+  },
+  "id": 7,
+  "machine_id": "0000000000000005",
+  "timestamp": 1797369194599,
+  "type": "machine.left"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+  "cursor": 8,
+  "data": {
+   "machine_id": "0000000000000006"
+  },
+  "id": 8,
+  "machine_id": "0000000000000006",
+  "timestamp": 1797369200367,
+  "type": "machine.ready"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4",
+  "cursor": 9,
+  "data": {
+   "machine_id": "0000000000000006"
+  },
+  "id": 9,
+  "machine_id": "0000000000000006",
+  "timestamp": 1797369211174,
+  "type": "machine.left"
+ }
+]

@@ -1,0 +1,883 @@
+{
+ "phases": {
+  "p1": {
+   "after": {
+    "docker_started_at_max": 1797418732.110203,
+    "lift_begin": 1797418724.128578,
+    "lift_end": 1797418724.2599747,
+    "seconds_from_lift_begin_to_start_event": 7.987,
+    "seconds_from_lift_end_to_StartedAt": 7.85,
+    "seconds_from_lift_end_to_start_event": 7.855,
+    "start_event_at": 1797418732.115
+   },
+   "delay_s": 60,
+   "hold_s": 185,
+   "lift": {
+    "begin": 1797418724.128578,
+    "end": 1797418724.2599747,
+    "host_after": 1797418724.2651486,
+    "host_before": 1797418724.0733418,
+    "left_rules": "-P INPUT ACCEPT\n-P FORWARD ACCEPT\n-P OUTPUT ACCEPT\n-N DOCKER\n-N DOCKER-ISOLATION-STAGE-1\n-N DOCKER-ISOLATION-STAGE-2\n-N DOCKER-USER\n-A FORWARD -j DOCKER-USER\n-A FORWARD -j DOCKER-ISOLATION-STAGE-1\n-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o docker0 -j DOCKER\n-A FORWARD -i docker0 ! -o docker0 -j ACCEPT\n-A FORWARD -i docker0 -o docker0 -j ACCEPT\n-A FORWARD -o nca0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o nca0 -j DOCKER\n-A FORWARD -i nca0 ! -o nca0 -j ACCEPT\n-A FORWARD -i nca0 -o nca0 -j ACCEPT\n-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -i nca0 ! -o nca0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -j RETURN\n-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -o nca0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -j RETURN\n-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT\n-A DOCKER-USER -j RETURN",
+    "rc": 0
+   },
+   "pods_after": {
+    "at": 1797418734.0434859,
+    "pods": {
+     "stateful": [
+      {
+       "addresses": [
+        "100.64.3.2"
+       ],
+       "created_at": "2026-12-16T10:55:12.470000+00:00",
+       "generation": 1,
+       "id": "stateful:0:58",
+       "machine_id": "0000000000000004",
+       "message": null,
+       "ready": true,
+       "slot": 0,
+       "state": "ready"
+      }
+     ],
+     "stateless": [
+      {
+       "addresses": [
+        "100.64.3.3"
+       ],
+       "created_at": "2026-12-16T10:55:12.470000+00:00",
+       "generation": 1,
+       "id": "stateless:0:58",
+       "machine_id": "0000000000000004",
+       "message": null,
+       "ready": true,
+       "slot": 0,
+       "state": "ready"
+      }
+     ]
+    }
+   },
+   "probes": {
+    "proof_20s": {
+     "at": 1797418558.272204,
+     "curl_rc": {
+      "m1": 28,
+      "m2": 28,
+      "m3": 28
+     },
+     "drop_counters": {
+      "INPUT 172.31.252.11": 26,
+      "INPUT 172.31.252.12": 27,
+      "INPUT 172.31.252.13": 26,
+      "OUTPUT 172.31.252.11": 62,
+      "OUTPUT 172.31.252.12": 51,
+      "OUTPUT 172.31.252.13": 50
+     },
+     "load": "11.85 5.39 2.14 23/2302 79249",
+     "sent_by_kind": {
+      "m1": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      },
+      "m2": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      },
+      "m3": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      }
+     },
+     "sent_to_voters": {
+      "m1": 0,
+      "m2": 0,
+      "m3": 0
+     },
+     "stamps": {
+      "docker": {
+       "ActiveEnterTimestampMonotonic": 224110546,
+       "InactiveExitTimestampMonotonic": 223449331
+      },
+      "nca": {
+       "ActiveEnterTimestampMonotonic": 224115469,
+       "InactiveExitTimestampMonotonic": 224115469
+      },
+      "rec016-cut": {
+       "ActiveEnterTimestampMonotonic": 223296919,
+       "InactiveExitTimestampMonotonic": 223223508
+      }
+     },
+     "tag": "proof_20s",
+     "view_age_ms": 41820,
+     "view_cursor": 66
+    },
+    "proof_end": {
+     "at": 1797418711.35127,
+     "curl_rc": {
+      "m1": 28,
+      "m2": 28,
+      "m3": 28
+     },
+     "drop_counters": {
+      "INPUT 172.31.252.11": 136,
+      "INPUT 172.31.252.12": 130,
+      "INPUT 172.31.252.13": 136,
+      "OUTPUT 172.31.252.11": 301,
+      "OUTPUT 172.31.252.12": 285,
+      "OUTPUT 172.31.252.13": 293
+     },
+     "load": "14.47 10.58 4.69 7/2236 125532",
+     "sent_by_kind": {
+      "m1": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      },
+      "m2": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      },
+      "m3": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      }
+     },
+     "sent_to_voters": {
+      "m1": 0,
+      "m2": 0,
+      "m3": 0
+     },
+     "stamps": {
+      "docker": {
+       "ActiveEnterTimestampMonotonic": 224110546,
+       "InactiveExitTimestampMonotonic": 223449331
+      },
+      "nca": {
+       "ActiveEnterTimestampMonotonic": 224115469,
+       "InactiveExitTimestampMonotonic": 224115469
+      },
+      "rec016-cut": {
+       "ActiveEnterTimestampMonotonic": 223296919,
+       "InactiveExitTimestampMonotonic": 223223508
+      }
+     },
+     "tag": "proof_end",
+     "view_age_ms": 194898,
+     "view_cursor": 66
+    }
+   },
+   "ready_at": 1797418734.0507948,
+   "running_seen_at": 1797418732.9481814,
+   "stateful_before": [
+    "e72be84be5b2bdb591a7d015e6a3fcb2ccf4f365f6b2e1ffe1d79c4767b5338c",
+    "running"
+   ],
+   "stop_took_s": 10.88904356956482,
+   "t_applied": 1797418538.0193083,
+   "t_win0": 1797418537.5137708,
+   "uptime": "13.55 10.51 4.73 6/2347 128857",
+   "window": {
+    "first_stateful_sample": {
+     "state": "exited",
+     "t": 1797418538.8639815
+    },
+    "max_gap_s": 1.3,
+    "samples": 169,
+    "stateful_running_samples": 0,
+    "stateful_start_events": [],
+    "stateful_states": {
+     "exited": 169
+    },
+    "stateless_running_samples": 168,
+    "stateless_start_events": [
+     1797418539.631
+    ],
+    "stateless_states": {
+     "exited": 1,
+     "running": 168
+    }
+   }
+  },
+  "p2": {
+   "after": {
+    "docker_started_at_max": 1797418940.731133,
+    "lift_begin": 1797418934.0626278,
+    "lift_end": 1797418934.2472148,
+    "seconds_from_lift_begin_to_start_event": 6.684,
+    "seconds_from_lift_end_to_StartedAt": 6.484,
+    "seconds_from_lift_end_to_start_event": 6.499,
+    "start_event_at": 1797418940.746
+   },
+   "delay_s": 60,
+   "lift": {
+    "begin": 1797418934.0626278,
+    "end": 1797418934.2472148,
+    "host_after": 1797418934.2602851,
+    "host_before": 1797418933.9524877,
+    "left_rules": "-P INPUT ACCEPT\n-P FORWARD ACCEPT\n-P OUTPUT ACCEPT\n-N DOCKER\n-N DOCKER-ISOLATION-STAGE-1\n-N DOCKER-ISOLATION-STAGE-2\n-N DOCKER-USER\n-A FORWARD -j DOCKER-USER\n-A FORWARD -j DOCKER-ISOLATION-STAGE-1\n-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o docker0 -j DOCKER\n-A FORWARD -i docker0 ! -o docker0 -j ACCEPT\n-A FORWARD -i docker0 -o docker0 -j ACCEPT\n-A FORWARD -o nca0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o nca0 -j DOCKER\n-A FORWARD -i nca0 ! -o nca0 -j ACCEPT\n-A FORWARD -i nca0 -o nca0 -j ACCEPT\n-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -i nca0 ! -o nca0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -j RETURN\n-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -o nca0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -j RETURN\n-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT\n-A DOCKER-USER -j RETURN",
+    "rc": 0
+   },
+   "pods_after": {
+    "at": 1797418944.9942336,
+    "pods": {
+     "stateful": [
+      {
+       "addresses": [
+        "100.64.3.2"
+       ],
+       "created_at": "2026-12-16T10:55:12.470000+00:00",
+       "generation": 1,
+       "id": "stateful:0:58",
+       "machine_id": "0000000000000004",
+       "message": null,
+       "ready": true,
+       "slot": 0,
+       "state": "ready"
+      }
+     ],
+     "stateless": [
+      {
+       "addresses": [
+        "100.64.3.4"
+       ],
+       "created_at": "2026-12-16T11:02:15.259000+00:00",
+       "generation": 1,
+       "id": "stateless:0:101",
+       "machine_id": "0000000000000004",
+       "message": null,
+       "ready": true,
+       "slot": 0,
+       "state": "ready"
+      }
+     ]
+    }
+   },
+   "probes": {
+    "proof_20s": {
+     "at": 1797418767.2760072,
+     "curl_rc": {
+      "m1": 28,
+      "m2": 28,
+      "m3": 28
+     },
+     "drop_counters": {
+      "INPUT 172.31.252.11": 27,
+      "INPUT 172.31.252.12": 28,
+      "INPUT 172.31.252.13": 29,
+      "OUTPUT 172.31.252.11": 63,
+      "OUTPUT 172.31.252.12": 57,
+      "OUTPUT 172.31.252.13": 49
+     },
+     "load": "13.71 10.85 5.12 5/2526 142420",
+     "sent_by_kind": {
+      "m1": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      },
+      "m2": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      },
+      "m3": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      }
+     },
+     "sent_to_voters": {
+      "m1": 0,
+      "m2": 0,
+      "m3": 0
+     },
+     "stamps": {
+      "docker": {
+       "ActiveEnterTimestampMonotonic": 224110546,
+       "InactiveExitTimestampMonotonic": 223449331
+      },
+      "nca": {
+       "ActiveEnterTimestampMonotonic": 432469446,
+       "InactiveExitTimestampMonotonic": 432469446
+      },
+      "rec016-cut": {
+       "ActiveEnterTimestampMonotonic": 223296919,
+       "InactiveExitTimestampMonotonic": 223223508
+      }
+     },
+     "tag": "proof_20s",
+     "view_age_ms": 33666,
+     "view_cursor": 85
+    },
+    "proof_end": {
+     "at": 1797418920.3580995,
+     "curl_rc": {
+      "m1": 28,
+      "m2": 28,
+      "m3": 28
+     },
+     "drop_counters": {
+      "INPUT 172.31.252.11": 135,
+      "INPUT 172.31.252.12": 139,
+      "INPUT 172.31.252.13": 137,
+      "OUTPUT 172.31.252.11": 293,
+      "OUTPUT 172.31.252.12": 294,
+      "OUTPUT 172.31.252.13": 290
+     },
+     "load": "21.61 14.52 7.33 19/3298 182960",
+     "sent_by_kind": {
+      "m1": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      },
+      "m2": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      },
+      "m3": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      }
+     },
+     "sent_to_voters": {
+      "m1": 0,
+      "m2": 0,
+      "m3": 0
+     },
+     "stamps": {
+      "docker": {
+       "ActiveEnterTimestampMonotonic": 224110546,
+       "InactiveExitTimestampMonotonic": 223449331
+      },
+      "nca": {
+       "ActiveEnterTimestampMonotonic": 432469446,
+       "InactiveExitTimestampMonotonic": 432469446
+      },
+      "rec016-cut": {
+       "ActiveEnterTimestampMonotonic": 223296919,
+       "InactiveExitTimestampMonotonic": 223223508
+      }
+     },
+     "tag": "proof_end",
+     "view_age_ms": 186739,
+     "view_cursor": 85
+    }
+   },
+   "ready_at": 1797418945.0147488,
+   "t_applied": 1797418746.8873696,
+   "t_stopped": 1797418746.5897305,
+   "t_win0": 1797418747.1249428,
+   "uptime": "21.56 14.86 7.55 10/3373 187331",
+   "window": {
+    "first_stateful_sample": {
+     "state": "exited",
+     "t": 1797418746.9096177
+    },
+    "max_gap_s": 1.54,
+    "samples": 172,
+    "stateful_running_samples": 0,
+    "stateful_start_events": [],
+    "stateful_states": {
+     "exited": 172
+    },
+    "stateless_running_samples": 172,
+    "stateless_start_events": [],
+    "stateless_states": {
+     "running": 172
+    }
+   }
+  },
+  "p3": {
+   "delay_s": 60,
+   "events_after_lift_40s": [],
+   "lift": {
+    "begin": 1797419142.5537992,
+    "end": 1797419142.723789,
+    "host_after": 1797419142.752404,
+    "host_before": 1797419142.4833186,
+    "left_rules": "-P INPUT ACCEPT\n-P FORWARD ACCEPT\n-P OUTPUT ACCEPT\n-N DOCKER\n-N DOCKER-ISOLATION-STAGE-1\n-N DOCKER-ISOLATION-STAGE-2\n-N DOCKER-USER\n-A FORWARD -j DOCKER-USER\n-A FORWARD -j DOCKER-ISOLATION-STAGE-1\n-A FORWARD -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o docker0 -j DOCKER\n-A FORWARD -i docker0 ! -o docker0 -j ACCEPT\n-A FORWARD -i docker0 -o docker0 -j ACCEPT\n-A FORWARD -o nca0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A FORWARD -o nca0 -j DOCKER\n-A FORWARD -i nca0 ! -o nca0 -j ACCEPT\n-A FORWARD -i nca0 -o nca0 -j ACCEPT\n-A DOCKER-ISOLATION-STAGE-1 -i docker0 ! -o docker0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -i nca0 ! -o nca0 -j DOCKER-ISOLATION-STAGE-2\n-A DOCKER-ISOLATION-STAGE-1 -j RETURN\n-A DOCKER-ISOLATION-STAGE-2 -o docker0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -o nca0 -j DROP\n-A DOCKER-ISOLATION-STAGE-2 -j RETURN\n-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT\n-A DOCKER-USER -j RETURN",
+    "rc": 0
+   },
+   "probes": {
+    "proof_20s": {
+     "at": 1797418976.148952,
+     "curl_rc": {
+      "m1": 28,
+      "m2": 28,
+      "m3": 28
+     },
+     "drop_counters": {
+      "INPUT 172.31.252.11": 33,
+      "INPUT 172.31.252.12": 26,
+      "INPUT 172.31.252.13": 34,
+      "OUTPUT 172.31.252.11": 80,
+      "OUTPUT 172.31.252.12": 68,
+      "OUTPUT 172.31.252.13": 63
+     },
+     "load": "17.46 14.64 7.79 18/3027 199875",
+     "sent_by_kind": {
+      "m1": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      },
+      "m2": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      },
+      "m3": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      }
+     },
+     "sent_to_voters": {
+      "m1": 0,
+      "m2": 0,
+      "m3": 0
+     },
+     "stamps": {
+      "docker": {
+       "ActiveEnterTimestampMonotonic": 224110546,
+       "InactiveExitTimestampMonotonic": 223449331
+      },
+      "nca": {
+       "ActiveEnterTimestampMonotonic": 641544627,
+       "InactiveExitTimestampMonotonic": 641544627
+      },
+      "rec016-cut": {
+       "ActiveEnterTimestampMonotonic": 223296919,
+       "InactiveExitTimestampMonotonic": 223223508
+      }
+     },
+     "tag": "proof_20s",
+     "view_age_ms": 31300,
+     "view_cursor": 112
+    },
+    "proof_end": {
+     "at": 1797419129.0970101,
+     "curl_rc": {
+      "m1": 28,
+      "m2": 28,
+      "m3": 28
+     },
+     "drop_counters": {
+      "INPUT 172.31.252.11": 144,
+      "INPUT 172.31.252.12": 136,
+      "INPUT 172.31.252.13": 146,
+      "OUTPUT 172.31.252.11": 324,
+      "OUTPUT 172.31.252.12": 304,
+      "OUTPUT 172.31.252.13": 306
+     },
+     "load": "16.15 15.66 9.23 6/3475 253594",
+     "sent_by_kind": {
+      "m1": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      },
+      "m2": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      },
+      "m3": {
+       "icmp": 0,
+       "syn": 0,
+       "tcp": 0,
+       "udp": 0
+      }
+     },
+     "sent_to_voters": {
+      "m1": 0,
+      "m2": 0,
+      "m3": 0
+     },
+     "stamps": {
+      "docker": {
+       "ActiveEnterTimestampMonotonic": 224110546,
+       "InactiveExitTimestampMonotonic": 223449331
+      },
+      "nca": {
+       "ActiveEnterTimestampMonotonic": 641544627,
+       "InactiveExitTimestampMonotonic": 641544627
+      },
+      "rec016-cut": {
+       "ActiveEnterTimestampMonotonic": 223296919,
+       "InactiveExitTimestampMonotonic": 223223508
+      }
+     },
+     "tag": "proof_end",
+     "view_age_ms": 184219,
+     "view_cursor": 112
+    }
+   },
+   "stateful_before": [
+    "e72be84be5b2bdb591a7d015e6a3fcb2ccf4f365f6b2e1ffe1d79c4767b5338c",
+    "2026-12-16T11:02:20.731133329Z",
+    "running"
+   ],
+   "stateless_before": [
+    "d1740920e7e3fddde483d047c0b8ed218d57f0bfb45bae7d0a7fc9b2ad733070",
+    "2026-12-16T11:02:23.207095801Z"
+   ],
+   "t_applied": 1797418953.5464056,
+   "t_win0": 1797418955.9149833,
+   "uptime": "13.71 15.07 9.30 6/3458 268695",
+   "window": {
+    "first_stateful_sample": {
+     "state": "running",
+     "t": 1797418956.508063
+    },
+    "max_gap_s": 1.43,
+    "samples": 164,
+    "stateful_running_samples": 164,
+    "stateful_start_events": [],
+    "stateful_states": {
+     "running": 164
+    },
+    "stateless_running_samples": 164,
+    "stateless_start_events": [],
+    "stateless_states": {
+     "running": 164
+    }
+   }
+  },
+  "p4": {
+   "after": {
+    "api_quorum_at": 1797419321.8537254,
+    "seconds_from_api_quorum": 1.36,
+    "seconds_from_voters_start_cmd": 2.82,
+    "start_event_at": 1797419323.211,
+    "voters_start_cmd_at": 1797419320.3922296
+   },
+   "pods_after": {
+    "at": 1797419323.2798345,
+    "pods": {
+     "stateful": [
+      {
+       "addresses": [
+        "100.64.3.2"
+       ],
+       "created_at": "2026-12-16T10:55:12.470000+00:00",
+       "generation": 1,
+       "id": "stateful:0:58",
+       "machine_id": "0000000000000004",
+       "message": null,
+       "ready": true,
+       "slot": 0,
+       "state": "ready"
+      }
+     ],
+     "stateless": [
+      {
+       "addresses": [
+        "100.64.3.4"
+       ],
+       "created_at": "2026-12-16T11:02:15.259000+00:00",
+       "generation": 1,
+       "id": "stateless:0:101",
+       "machine_id": "0000000000000004",
+       "message": null,
+       "ready": true,
+       "slot": 0,
+       "state": "ready"
+      }
+     ]
+    }
+   },
+   "probes": {
+    "proof_20s": {
+     "at": 1797419231.1463532,
+     "m1_cluster_status": {
+      "leader_id": "0000000000000001",
+      "quorum_available": true,
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000003"
+      ]
+     },
+     "m1_write_out": "{\"error\":{\"code\":\"unavailable\",\"message\":\"not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} (request req_8cb59956595f4ebbba70893cf58acdb0)\",\"path\":null}}",
+     "m1_write_rc": 1,
+     "m_leader": "0000000000000001",
+     "m_view_age_ms": 286299,
+     "m_view_cursor": 112,
+     "sent_to_voters": {
+      "m1": 287,
+      "m2": 108,
+      "m3": 101
+     }
+    },
+    "proof_end": {
+     "at": 1797419319.2972336,
+     "m1_cluster_status": {
+      "leader_id": "0000000000000001",
+      "quorum_available": true,
+      "voter_ids": [
+       "0000000000000001",
+       "0000000000000002",
+       "0000000000000003"
+      ]
+     },
+     "m1_write_out": "{\"error\":{\"code\":\"unavailable\",\"message\":\"not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} (request req_7d2cb82aa9ff4cbcb453ed4ddac0d5fe)\",\"path\":null}}",
+     "m1_write_rc": 1,
+     "m_leader": "0000000000000001",
+     "m_view_age_ms": 374447,
+     "m_view_cursor": 112,
+     "sent_to_voters": {
+      "m1": 662,
+      "m2": 220,
+      "m3": 211
+     }
+    }
+   },
+   "ready_at": 1797419323.2929416,
+   "t_win0": 1797419200.2656703,
+   "uptime": "11.27 13.21 9.40 24/3200 320414",
+   "window": {
+    "first_stateful_sample": {
+     "state": "exited",
+     "t": 1797419196.579614
+    },
+    "max_gap_s": 1.43,
+    "samples": 112,
+    "stateful_running_samples": 0,
+    "stateful_start_events": [],
+    "stateful_states": {
+     "exited": 112
+    },
+    "stateless_running_samples": 112,
+    "stateless_start_events": [],
+    "stateless_states": {
+     "running": 112
+    }
+   }
+  },
+  "p5": {
+   "api_after_watch": {
+    "app": {
+     "command": [
+      "sh",
+      "-c",
+      "echo started >> /data/boots; exec httpd -f -p 8080 -h /etc"
+     ],
+     "connects_to": [],
+     "env": {},
+     "files": {},
+     "health": null,
+     "id": "stateful",
+     "image": "172.31.252.29:5000/live/busybox:stable",
+     "labels": {},
+     "max_cpu": null,
+     "max_memory": null,
+     "max_runtime": null,
+     "metrics_port": null,
+     "port": 8080,
+     "requires": {
+      "rec016": "target"
+     },
+     "reserved_cpu": 0.05,
+     "reserved_memory": 33554432,
+     "routes": [],
+     "scale": 1,
+     "stop_timeout": 1000,
+     "version": 1,
+     "volumes": {
+      "/data": {
+       "name": "data",
+       "retain": true,
+       "size": 67108864,
+       "type": "local"
+      }
+     }
+    },
+    "machines": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000005": "active"
+    },
+    "pods": [
+     {
+      "addresses": [],
+      "created_at": "2026-12-16T11:12:08.997000+00:00",
+      "generation": 1,
+      "id": "stateful:0:pending",
+      "machine_id": null,
+      "message": "the data of its local volume was on machine 0000000000000004, which is gone from the cluster; it stays pending until the volume (or its app) is removed and declared again, which starts it with an empty volume",
+      "ready": false,
+      "slot": 0,
+      "state": "pending"
+     }
+    ],
+    "volumes": {
+     "items": [
+      {
+       "app_id": "stateful",
+       "app_incarnation": 1,
+       "backing": "local",
+       "external_id": null,
+       "machine_id": "0000000000000004",
+       "message": "data pinned to unavailable machine 0000000000000004",
+       "name": "data",
+       "request_id": null,
+       "size_bytes": 67108864,
+       "slot": 0,
+       "state": "pending",
+       "type": "local",
+       "volume_id": "v-a372349a2849289a",
+       "zone": null
+      }
+     ],
+     "next_page_token": null
+    }
+   },
+   "api_before": {
+    "pods": [
+     {
+      "addresses": [
+       "100.64.3.2"
+      ],
+      "created_at": "2026-12-16T10:55:12.470000+00:00",
+      "generation": 1,
+      "id": "stateful:0:58",
+      "machine_id": "0000000000000004",
+      "message": null,
+      "ready": true,
+      "slot": 0,
+      "state": "ready"
+     }
+    ],
+    "volumes": {
+     "items": [
+      {
+       "app_id": "stateful",
+       "app_incarnation": 1,
+       "backing": "local",
+       "external_id": null,
+       "machine_id": "0000000000000004",
+       "message": null,
+       "name": "data",
+       "request_id": null,
+       "size_bytes": 67108864,
+       "slot": 0,
+       "state": "available",
+       "type": "local",
+       "volume_id": "v-a372349a2849289a",
+       "zone": null
+      }
+     ],
+     "next_page_token": null
+    }
+   },
+   "delay_s": 60,
+   "last_sample_ps": {},
+   "probes": [
+    {
+     "at": 1797419374.0153852,
+     "local": {
+      "cluster_id": null,
+      "initialised": false,
+      "leader": null,
+      "role": null,
+      "view_age_ms": null,
+      "view_cursor": null
+     },
+     "offset": 30,
+     "ps": []
+    },
+    {
+     "at": 1797419434.2431252,
+     "local": {
+      "cluster_id": null,
+      "initialised": false,
+      "leader": null,
+      "role": null,
+      "view_age_ms": null,
+      "view_cursor": null
+     },
+     "offset": 90,
+     "ps": []
+    },
+    {
+     "at": 1797419518.9028623,
+     "local": {
+      "cluster_id": null,
+      "initialised": false,
+      "leader": null,
+      "role": null,
+      "view_age_ms": null,
+      "view_cursor": null
+     },
+     "offset": 175,
+     "ps": []
+    }
+   ],
+   "stateful_before": [
+    "e72be84be5b2bdb591a7d015e6a3fcb2ccf4f365f6b2e1ffe1d79c4767b5338c",
+    "2026-12-16T11:08:43.178012508Z"
+   ],
+   "stateful_events_on_M": [
+    [
+     1797419347.335,
+     "destroy",
+     "nca-stateful-main-0-g1"
+    ]
+   ],
+   "t_end": 1797419528.9811993,
+   "t_removed": [
+    1797419343.6834145,
+    1797419343.7270238
+   ],
+   "t_win0": 1797419343.783278,
+   "unreachable": [
+    1797419343.6832962,
+    "suspect"
+   ],
+   "uptime": "17.93 16.40 11.47 4/3301 408307",
+   "window": {
+    "first_stateful_sample": {
+     "state": "exited",
+     "t": 1797419346.853047
+    },
+    "max_gap_s": 2.35,
+    "samples": 172,
+    "stateful_running_samples": 0,
+    "stateful_start_events": [],
+    "stateful_states": {
+     "exited": 1
+    },
+    "stateless_running_samples": 0,
+    "stateless_start_events": [],
+    "stateless_states": {
+     "exited": 1
+    }
+   }
+  }
+ }
+}

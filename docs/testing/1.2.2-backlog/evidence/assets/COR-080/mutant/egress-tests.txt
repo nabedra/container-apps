@@ -1,0 +1,14 @@
+# capture on br-1fadd10942bc started 2026-12-16T11:36:56.565147687Z, tcpdump pid 1029507
+# tests of the rule: each must fail
+m1: getent hosts acme-v02.api.letsencrypt.org -> exit=2 
+m1: getent hosts acme-staging-v02.api.letsencrypt.org -> exit=2 
+m1: getent hosts acme.zerossl.com -> exit=2 
+m1: TCP connect 1.1.1.1:443 from the machine -> bash: connect: Network is unreachable bash: line 1: /dev/tcp/1.1.1.1/443: Network is unreachable exit=1 
+m1: resolver file of the machine and of the proxy container -> nameserver 127.0.0.77 nameserver 127.0.0.77 
+m1: proxy container, wget https://acme-v02.api.letsencrypt.org/directory -> wget: bad address 'acme-v02.api.letsencrypt.org' exit=1 
+m2: getent hosts acme-v02.api.letsencrypt.org -> exit=2 
+m2: getent hosts acme-staging-v02.api.letsencrypt.org -> exit=2 
+m2: getent hosts acme.zerossl.com -> exit=2 
+m2: TCP connect 1.1.1.1:443 from the machine -> bash: connect: Network is unreachable bash: line 1: /dev/tcp/1.1.1.1/443: Network is unreachable exit=1 
+m2: resolver file of the machine and of the proxy container -> nameserver 127.0.0.77 nameserver 127.0.0.77 
+m2: proxy container, wget https://acme-v02.api.letsencrypt.org/directory -> wget: bad address 'acme-v02.api.letsencrypt.org' exit=1 

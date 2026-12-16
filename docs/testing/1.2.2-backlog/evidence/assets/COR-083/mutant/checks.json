@@ -1,0 +1,112 @@
+[
+ {
+  "name": "m1 and m2 are ingress machines, m3 is not (machine list)",
+  "ok": true,
+  "detail": "m1=True, m2=True, m3=False"
+ },
+ {
+  "name": "two client containers have the fixed addresses and are not cluster machines",
+  "ok": true,
+  "detail": "{'c1': '172.31.244.41', 'c2': '172.31.244.42'}; machines ['172.31.244.11', '172.31.244.12', '172.31.244.13']"
+ },
+ {
+  "name": "each ingress machine has a ready pod of echo on its own machine and one on another machine",
+  "ok": true,
+  "detail": "{'m1': {'local': 1, 'remote': 1}, 'm2': {'local': 1, 'remote': 1}}"
+ },
+ {
+  "name": "proxy connection: ss on the ingress machine shows the held connection, peer = the client's address, process caddy",
+  "ok": true,
+  "detail": "{'m1': ['0      0      [::ffff:172.31.244.11]:80 [::ffff:172.31.244.41]:41494 users:((\"caddy\",pid=678,fd=12))'], 'm2': ['0      0      [::ffff:172.31.244.12]:443 [::ffff:172.31.244.42]:34834 users:((\"caddy\",pid=671,fd=4))']}"
+ },
+ {
+  "name": "400 requests sent (200 with the forged header, 200 without)",
+  "ok": true,
+  "detail": "400 sent, 200 forged"
+ },
+ {
+  "name": "400 of 400 requests GOOD (last X-Forwarded-For entry = the client's address, forged value not last, X-Forwarded-Proto = scheme)",
+  "ok": false,
+  "detail": "200 of 400"
+ },
+ {
+  "name": "200 of 200 forged requests GOOD",
+  "ok": false,
+  "detail": "0 of 200"
+ },
+ {
+  "name": "200 of 200 requests without the header GOOD",
+  "ok": true,
+  "detail": "200 of 200"
+ },
+ {
+  "name": "m1: 200 of 200 GOOD",
+  "ok": false,
+  "detail": "100 of 200"
+ },
+ {
+  "name": "m2: 200 of 200 GOOD",
+  "ok": false,
+  "detail": "100 of 200"
+ },
+ {
+  "name": "c1 (address 172.31.244.41): 200 of 200 GOOD",
+  "ok": false,
+  "detail": "100 of 200"
+ },
+ {
+  "name": "c2 (address 172.31.244.42): 200 of 200 GOOD",
+  "ok": false,
+  "detail": "100 of 200"
+ },
+ {
+  "name": "route plain (plain.test): 200 of 200 GOOD, X-Forwarded-Proto http in 200 of 200",
+  "ok": false,
+  "detail": "100 of 200"
+ },
+ {
+  "name": "route secure (secure.test): 200 of 200 GOOD, X-Forwarded-Proto https in 200 of 200",
+  "ok": false,
+  "detail": "100 of 200"
+ },
+ {
+  "name": "the client's socket address was the fixed address in 400 of 400 requests",
+  "ok": true,
+  "detail": "400 of 400"
+ },
+ {
+  "name": "m1: requests served by a pod on the same machine (100) and by a pod on another machine (100) both occur, all GOOD",
+  "ok": false,
+  "detail": "local GOOD 50/100, remote GOOD 50/100"
+ },
+ {
+  "name": "m2: requests served by a pod on the same machine (100) and by a pod on another machine (100) both occur, all GOOD",
+  "ok": false,
+  "detail": "local GOOD 52/100, remote GOOD 48/100"
+ },
+ {
+  "name": "every answering pod address maps to a pod listed by the API",
+  "ok": true,
+  "detail": "0 unmapped"
+ },
+ {
+  "name": "capture on m1: a SYN from the client's own address and port exists for 200 of 200 requests; sources seen {'172.31.244.41': 100, '172.31.244.42': 100}",
+  "ok": true,
+  "detail": "200 of 200; other sources: []"
+ },
+ {
+  "name": "capture on m2: a SYN from the client's own address and port exists for 200 of 200 requests; sources seen {'172.31.244.41': 100, '172.31.244.42': 100}",
+  "ok": true,
+  "detail": "200 of 200; other sources: []"
+ },
+ {
+  "name": "the two pods of echo stayed ready on the same machines during the 400",
+  "ok": true,
+  "detail": "[('echo:0:39', 'm1', True), ('echo:1:39', 'm2', True)]"
+ },
+ {
+  "name": "reported: HTTP requests to the https=True and the internal routes got a redirect and no pod answered",
+  "ok": true,
+  "detail": "statuses {308: 8}"
+ }
+]

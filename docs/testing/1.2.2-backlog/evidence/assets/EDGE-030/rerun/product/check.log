@@ -1,0 +1,105 @@
+binary 86862742d219b63f47c792b560b9000a4c096befc39fc58785a6f0275fe7d812 nca 1.2.2
+uptime 12:01:30 up 9 min,  1 user,  load average: 16.96, 12.62, 6.41
+commit 8cfba8c976168fbf44da6de1e294d81448a39283
+deploy on m1: exit 0: KIND  RESOURCE     ROLLOUT
+create  app   edge030-app  true
+deployment d-1: ready
+deploy on m4: exit 0: KIND  RESOURCE     ROLLOUT
+create  app   edge030-app  true
+deployment d-1: ready
+clusters: {'A': ('nca-bl-edge030-a', '314008c3-3d03-4636-a9bc-0973a21400b3'), 'B': ('nca-bl-edge030-b', '121ad9f9-8349-4a4d-8f0b-28990b4f9848')}
+PASS A and B have different ids and run their apps: 3 pods on A, 1 pod on B
+PASS backup and authority A written: db 860224 bytes, authority printed sha256 equals file sha256: True
+PASS backup and authority B written: db 852032 bytes, authority printed sha256 equals file sha256: True
+force-like flags in help text: {'--help': [], 'init --help': [], 'join --help': [], 'cluster --help': [], 'machine --help': [], 'uninstall --help': []} ; document lines: ['docs/api/v2.md:601', 'docs/api/v2.md:1072']
+idle: waiting 65 s with no attempt; uptime 12:02:17 up 10 min,  1 user,  load average: 21.80, 14.68, 7.41
+volatile on m1: files ['/var/lib/nca/local.db-shm', '/var/lib/nca/local.db-wal', '/var/lib/nca/raft.db-shm', '/var/lib/nca/raft.db-wal', '/var/lib/nca/state.db-shm', '/var/lib/nca/state.db-wal']; identity keys ['worker_authorization_lease']
+PASS m1: no cluster id, machine id, key, certificate or block drifts at rest: drifting identity keys: ['worker_authorization_lease']
+volatile on m2: files ['/var/lib/nca/local.db-shm', '/var/lib/nca/local.db-wal', '/var/lib/nca/raft.db-shm', '/var/lib/nca/raft.db-wal', '/var/lib/nca/state.db-shm', '/var/lib/nca/state.db-wal']; identity keys ['worker_authorization_lease']
+PASS m2: no cluster id, machine id, key, certificate or block drifts at rest: drifting identity keys: ['worker_authorization_lease']
+volatile on m3: files ['/var/lib/nca/local.db-shm', '/var/lib/nca/local.db-wal', '/var/lib/nca/raft.db-shm', '/var/lib/nca/raft.db-wal', '/var/lib/nca/state.db-shm', '/var/lib/nca/state.db-wal']; identity keys ['worker_authorization_lease']
+PASS m3: no cluster id, machine id, key, certificate or block drifts at rest: drifting identity keys: ['worker_authorization_lease']
+volatile on m4: files ['/var/lib/nca/local.db-shm', '/var/lib/nca/local.db-wal', '/var/lib/nca/raft.db-shm', '/var/lib/nca/raft.db-wal', '/var/lib/nca/state.db-shm', '/var/lib/nca/state.db-wal']; identity keys ['worker_authorization_lease']
+PASS m4: no cluster id, machine id, key, certificate or block drifts at rest: drifting identity keys: ['worker_authorization_lease']
+PASS m1: in cluster A before the attempts: cluster 314008c3-3d03-4636-a9bc-0973a21400b3, machine 0000000000000001, 3 machines, voters 3
+PASS m2: in cluster A before the attempts: cluster 314008c3-3d03-4636-a9bc-0973a21400b3, machine 0000000000000002, 3 machines, voters 3
+PASS m3: in cluster A before the attempts: cluster 314008c3-3d03-4636-a9bc-0973a21400b3, machine 0000000000000003, 3 machines, voters 3
+PASS one app pod running on each of m1, m2 and m3, one on m4: {'m1': 1, 'm2': 1, 'm3': 1, 'm4': 1}
+[m1] running m1 restore A: exit 1 in 0.1s: 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3); nca init does not start another cluster here (request req_e4eafb25da554928b664082b62367429)'
+PASS running m1 restore A: exits non-zero: exit 1
+PASS running m1 restore A: message names the cluster of the machine: expects 'cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3)': True; text 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3); nca init does not start another cluster here (request req_e4eafb25da554928b664082'
+PASS running m1 restore A: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged: 1 tls files, 20 files hashed, raft prefix 60 entries; differences: []
+PASS running m1 restore A: a write through m1 commits: set edge030-m1-1 exit 0, listed on ['m1', 'm2', 'm3'] of ['m1', 'm2', 'm3']
+[m1] running m1 restore B: exit 1 in 0.1s: 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3); nca init does not start another cluster here (request req_9e191a26362748f3949028df186bf3f0)'
+PASS running m1 restore B: exits non-zero: exit 1
+PASS running m1 restore B: message names the cluster of the machine: expects 'cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3)': True; text 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3); nca init does not start another cluster here (request req_9e191a26362748f3949028d'
+PASS running m1 restore B: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged: 1 tls files, 20 files hashed, raft prefix 63 entries; differences: []
+PASS running m1 restore B: a write through m1 commits: set edge030-m1-2 exit 0, listed on ['m1', 'm2', 'm3'] of ['m1', 'm2', 'm3']
+[m2] running m2 restore A: exit 1 in 0.1s: 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3); nca init does not start another cluster here (request req_ba1ccd02a4b4431b81cc514af9ac31a9)'
+PASS running m2 restore A: exits non-zero: exit 1
+PASS running m2 restore A: message names the cluster of the machine: expects 'cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3)': True; text 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3); nca init does not start another cluster here (request req_ba1ccd02a4b4431b81cc514'
+PASS running m2 restore A: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged: 1 tls files, 15 files hashed, raft prefix 64 entries; differences: []
+PASS running m2 restore A: a write through m2 commits: set edge030-m2-3 exit 0, listed on ['m1', 'm2', 'm3'] of ['m1', 'm2', 'm3']
+[m2] running m2 restore B: exit 1 in 0.2s: 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3); nca init does not start another cluster here (request req_61d615ca59de4c8fba0ae363617ee19a)'
+PASS running m2 restore B: exits non-zero: exit 1
+PASS running m2 restore B: message names the cluster of the machine: expects 'cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3)': True; text 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3); nca init does not start another cluster here (request req_61d615ca59de4c8fba0ae36'
+PASS running m2 restore B: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged: 1 tls files, 15 files hashed, raft prefix 65 entries; differences: []
+PASS running m2 restore B: a write through m2 commits: set edge030-m2-4 exit 0, listed on ['m1', 'm2', 'm3'] of ['m1', 'm2', 'm3']
+PASS stopped m1: `nca stop` stops the daemon: exit 0, unit inactive
+[m1] stopped m1 restore A: exit 1 in 0.2s: 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3); nca init does not start another cluster here (the daemon of this machine is not running; start it with nca start)'
+PASS stopped m1 restore A: exits non-zero: exit 1
+PASS stopped m1 restore A: message names the cluster of the machine: local.db caches the name 'nca-bl-edge030-a'; expects 'cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3)': True; text 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3); nca init does not start another cluster here (the daemon of this machine is not running; start it with nca start)'
+PASS stopped m1 restore A: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged: 1 tls files, 14 files hashed, raft prefix 66 entries; differences: []
+[m1] stopped m1 restore B: exit 1 in 0.2s: 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3); nca init does not start another cluster here (the daemon of this machine is not running; start it with nca start)'
+PASS stopped m1 restore B: exits non-zero: exit 1
+PASS stopped m1 restore B: message names the cluster of the machine: local.db caches the name 'nca-bl-edge030-a'; expects 'cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3)': True; text 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3); nca init does not start another cluster here (the daemon of this machine is not running; start it with nca start)'
+PASS stopped m1 restore B: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged: 1 tls files, 14 files hashed, raft prefix 66 entries; differences: []
+PASS stopped m1: after `nca start` the machine is back in cluster A with the same tls files, identity rows (not last_leader, worker_authorization_lease), log prefix, files outside the four databases and status: start exit 0; status back: True; differences to before the stop: []
+PASS stopped m1: after `nca start` every container has the same id and start time: 3 containers; differences: []
+PASS stopped m1: a write through m1 commits after the restart: set edge030-m1-5 exit 0, listed on ['m1', 'm2', 'm3'] of ['m1', 'm2', 'm3']
+PASS stopped m2: `nca stop` stops the daemon: exit 0, unit inactive
+[m2] stopped m2 restore A: exit 1 in 0.1s: 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3); nca init does not start another cluster here (the daemon of this machine is not running; start it with nca start)'
+PASS stopped m2 restore A: exits non-zero: exit 1
+PASS stopped m2 restore A: message names the cluster of the machine: local.db caches the name 'nca-bl-edge030-a'; expects 'cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3)': True; text 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3); nca init does not start another cluster here (the daemon of this machine is not running; start it with nca start)'
+PASS stopped m2 restore A: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged: 1 tls files, 7 files hashed, raft prefix 76 entries; differences: []
+[m2] stopped m2 restore B: exit 1 in 0.1s: 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3); nca init does not start another cluster here (the daemon of this machine is not running; start it with nca start)'
+PASS stopped m2 restore B: exits non-zero: exit 1
+PASS stopped m2 restore B: message names the cluster of the machine: local.db caches the name 'nca-bl-edge030-a'; expects 'cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3)': True; text 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-a" (id 314008c3-3d03-4636-a9bc-0973a21400b3); nca init does not start another cluster here (the daemon of this machine is not running; start it with nca start)'
+PASS stopped m2 restore B: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged: 1 tls files, 7 files hashed, raft prefix 76 entries; differences: []
+PASS stopped m2: after `nca start` the machine is back in cluster A with the same tls files, identity rows (not last_leader, worker_authorization_lease), log prefix, files outside the four databases and status: start exit 0; status back: True; differences to before the stop: []
+PASS stopped m2: after `nca start` every container has the same id and start time: 1 containers; differences: []
+PASS stopped m2: a write through m2 commits after the restart: set edge030-m2-6 exit 0, listed on ['m1', 'm2', 'm3'] of ['m1', 'm2', 'm3']
+PASS cluster B shut down: machine m4 stopped
+restore of B on m5: exit 0 in 5.4s; cluster id 121ad9f9-8349-4a4d-8f0b-28990b4f9848
+PASS restore of B's backup on the fresh m5 succeeds with B's cluster id: exit 0, cluster id 121ad9f9-8349-4a4d-8f0b-28990b4f9848, B's 121ad9f9-8349-4a4d-8f0b-28990b4f9848
+PASS stopped m5 right after its restore: `nca stop` stops the daemon: exit 0
+m5 stopped right after the restore: name cached in local.db: 'nca-bl-edge030-b'
+[m5] stopped m5 (just restored) restore A: exit 1 in 0.1s: 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-b" (id 121ad9f9-8349-4a4d-8f0b-28990b4f9848); nca init does not start another cluster here (the daemon of this machine is not running; start it with nca start)'
+PASS stopped m5 (just restored) restore A: exits non-zero: exit 1
+PASS stopped m5 (just restored) restore A: message names the cluster of the machine: local.db caches the name 'nca-bl-edge030-b'; expects 'cluster "nca-bl-edge030-b" (id 121ad9f9-8349-4a4d-8f0b-28990b4f9848)': True; text 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-b" (id 121ad9f9-8349-4a4d-8f0b-28990b4f9848); nca init does not start another cluster here (the daemon of this machine is not running; start it with nca start)'
+PASS stopped m5 (just restored) restore A: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged: 1 tls files, 15 files hashed, raft prefix 7 entries; differences: []
+PASS m5 is back in B's cluster after `nca start`: start exit 0; status back: True
+volatile on m5: files ['/var/lib/nca/local.db-shm', '/var/lib/nca/local.db-wal', '/var/lib/nca/raft.db-shm', '/var/lib/nca/raft.db-wal', '/var/lib/nca/state.db-shm', '/var/lib/nca/state.db-wal']; identity keys ['worker_authorization_lease']
+[m5] running m5 (restored) restore B: exit 1 in 0.1s: 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-b" (id 121ad9f9-8349-4a4d-8f0b-28990b4f9848); nca init does not start another cluster here (request req_2a6b23bc3aae4e28a9dafc020a3b0630)'
+PASS running m5 (restored) restore B: exits non-zero: exit 1
+PASS running m5 (restored) restore B: message names the cluster of the machine: expects 'cluster "nca-bl-edge030-b" (id 121ad9f9-8349-4a4d-8f0b-28990b4f9848)': True; text 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-b" (id 121ad9f9-8349-4a4d-8f0b-28990b4f9848); nca init does not start another cluster here (request req_2a6b23bc3aae4e28a9dafc0'
+PASS running m5 (restored) restore B: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged: 1 tls files, 21 files hashed, raft prefix 18 entries; differences: []
+PASS running m5 (restored) restore B: a write through m5 commits: set edge030-m5-7 exit 0, listed on ['m5'] of ['m5']
+[m5] running m5 (restored) restore A: exit 1 in 0.1s: 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-b" (id 121ad9f9-8349-4a4d-8f0b-28990b4f9848); nca init does not start another cluster here (request req_5e3b1dbe368c4ac3bf7811ff92a71f4b)'
+PASS running m5 (restored) restore A: exits non-zero: exit 1
+PASS running m5 (restored) restore A: message names the cluster of the machine: expects 'cluster "nca-bl-edge030-b" (id 121ad9f9-8349-4a4d-8f0b-28990b4f9848)': True; text 'error: conflict: this machine already belongs to cluster "nca-bl-edge030-b" (id 121ad9f9-8349-4a4d-8f0b-28990b4f9848); nca init does not start another cluster here (request req_5e3b1dbe368c4ac3bf7811f'
+PASS running m5 (restored) restore A: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged: 1 tls files, 21 files hashed, raft prefix 19 entries; differences: []
+PASS running m5 (restored) restore A: a write through m5 commits: set edge030-m5-8 exit 0, listed on ['m5'] of ['m5']
+compare_restart on the running attempts: {'running m1 restore A': [], 'running m1 restore B': [], 'running m2 restore A': [], 'running m2 restore B': [], 'running m5 (restored) restore B': [], 'running m5 (restored) restore A': []}
+PASS m1: still in cluster A at the end: cluster 314008c3-3d03-4636-a9bc-0973a21400b3, machine 0000000000000001 (was 0000000000000001), 3 machines
+PASS m1: tls files, identity rows (not last_leader, worker_authorization_lease) and containers at the end equal those before the first attempt: differences: []
+PASS m2: still in cluster A at the end: cluster 314008c3-3d03-4636-a9bc-0973a21400b3, machine 0000000000000002 (was 0000000000000002), 3 machines
+PASS m2: tls files, identity rows (not last_leader, worker_authorization_lease) and containers at the end equal those before the first attempt: differences: []
+PASS m3: still in cluster A at the end: cluster 314008c3-3d03-4636-a9bc-0973a21400b3, machine 0000000000000003 (was 0000000000000003), 3 machines
+PASS m3: tls files, identity rows (not last_leader, worker_authorization_lease) and containers at the end equal those before the first attempt: differences: []
+PASS A's app still has 3 ready pods at the end: 3 of 3 ready
+PASS a write through m3 commits at the end: set edge030-m3-9 exit 0, listed on ['m1', 'm2', 'm3'] of ['m1', 'm2', 'm3']
+PASS no key or token in the output files: files holding one: []
+71 of 71 assertions hold; failing: []
+uptime 12:06:40 up 14 min,  1 user,  load average: 13.39, 14.92, 9.35
+exit 0

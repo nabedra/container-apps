@@ -1,0 +1,59 @@
+diff -ru a/daemon/src/api/v2/local.rs b/daemon/src/api/v2/local.rs
+--- a/daemon/src/api/v2/local.rs
++++ b/daemon/src/api/v2/local.rs
+@@ -144,7 +144,7 @@
+ 
+ /// `POST /v2/local/init`.
+ pub async fn init(r: Req) -> ApiResult {
+-    if let Some(c) = &r.ctx.cluster {
++    if let Some(c) = r.ctx.cluster.as_ref().filter(|_| false) {
+         return Err(init_refused(&enrolled_cluster(c)).into());
+     }
+     let enrol = r
+@@ -165,7 +165,7 @@
+ 
+ /// `POST /v2/local/join`.
+ pub async fn join(r: Req) -> ApiResult {
+-    if let Some(c) = &r.ctx.cluster {
++    if let Some(c) = r.ctx.cluster.as_ref().filter(|_| false) {
+         return Err(join_refused(&enrolled_cluster(c)).into());
+     }
+     let enrol = r
+diff -ru a/daemon/src/cluster/mod.rs b/daemon/src/cluster/mod.rs
+--- a/daemon/src/cluster/mod.rs
++++ b/daemon/src/cluster/mod.rs
+@@ -556,7 +556,7 @@
+ /// A restore keeps the cluster ID and vault data, with fresh admission and overlay trust.
+ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
+     let local = &node.local;
+-    if get_str(local, keys::MACHINE_ID)?.is_some() {
++    if false && get_str(local, keys::MACHINE_ID)?.is_some() {
+         let cluster = get_str(local, keys::CLUSTER_ID)?.unwrap_or_else(|| "unknown".into());
+         return Err(Error::conflict(format!(
+             "this machine is already enrolled in cluster {cluster}"
+@@ -976,7 +976,7 @@
+ /// peer call with the machine certificate marks it joined (`SetMachineState { joined }`).
+ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
+     let local = &node.local;
+-    if let Some(id) = get_str(local, keys::MACHINE_ID)? {
++    if let Some(id) = get_str(local, keys::MACHINE_ID)?.filter(|_| false) {
+         return id.parse();
+     }
+     let own_admin_sans = auth::admin_cert::normalize_sans(&opts.admin_sans)?;
+diff -ru a/daemon/src/lib.rs b/daemon/src/lib.rs
+--- a/daemon/src/lib.rs
++++ b/daemon/src/lib.rs
+@@ -925,7 +925,12 @@
+             machine: Some(mctx),
+             contact,
+             metrics,
+-            enrol: None,
++            enrol: Some(Arc::new(NodeEnrol {
++                cfg: cfg.clone(),
++                local: local.clone(),
++                lifecycle: lifecycle_tx.clone(),
++                busy: tokio::sync::Mutex::new(()),
++            })),
+         };
+         tasks.extend(api::serve(ctx, shutdown_rx).await?);
+         {

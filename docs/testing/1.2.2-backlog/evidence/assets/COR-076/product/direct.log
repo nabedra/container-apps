@@ -1,0 +1,8 @@
+{'query': 'A:www.example.test', 'direct_final': 'udp', 'direct_udp_tc': False, 'direct_size': 140, 'host_size': 140, 'via_docker_size': 84, 'direct_equals_host_bytes': True, 'via_docker_equals_host_bytes': False}
+{'query': 'AAAA:www.example.test', 'direct_final': 'udp', 'direct_udp_tc': False, 'direct_size': 164, 'host_size': 164, 'via_docker_size': 108, 'direct_equals_host_bytes': True, 'via_docker_equals_host_bytes': False}
+{'query': 'CNAME:alias.example.test', 'direct_final': 'udp', 'direct_udp_tc': False, 'direct_size': 126, 'host_size': 126, 'via_docker_size': 72, 'direct_equals_host_bytes': True, 'via_docker_equals_host_bytes': False}
+{'query': 'MX:example.test', 'direct_final': 'udp', 'direct_udp_tc': False, 'direct_size': 232, 'host_size': 232, 'via_docker_size': 124, 'direct_equals_host_bytes': True, 'via_docker_equals_host_bytes': False}
+{'query': 'TXT:info.example.test', 'direct_final': 'udp', 'direct_udp_tc': False, 'direct_size': 128, 'host_size': 128, 'via_docker_size': 87, 'direct_equals_host_bytes': True, 'via_docker_equals_host_bytes': False}
+{'query': 'TXT:big.example.test', 'direct_final': 'tcp', 'direct_udp_tc': True, 'direct_size': 2152, 'host_size': 2152, 'via_docker_size': 2112, 'direct_equals_host_bytes': True, 'via_docker_equals_host_bytes': False}
+{'query': 'A:missing.example.test', 'direct_final': 'udp', 'direct_udp_tc': False, 'direct_size': 125, 'host_size': 125, 'via_docker_size': 89, 'direct_equals_host_bytes': True, 'via_docker_equals_host_bytes': False}
+direct to 100.64.0.1 from q:0:49 on m1: bytes equal to the host's apart from the id: 7 of 7; through Docker's resolver: 0 of 7

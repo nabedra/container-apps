@@ -1,0 +1,307 @@
+[
+ {
+  "name": "A and B have different ids and run their apps",
+  "ok": true,
+  "detail": "3 pods on A, 1 pod on B"
+ },
+ {
+  "name": "backup and authority A written",
+  "ok": true,
+  "detail": "db 860224 bytes, authority printed sha256 equals file sha256: True"
+ },
+ {
+  "name": "backup and authority B written",
+  "ok": true,
+  "detail": "db 852032 bytes, authority printed sha256 equals file sha256: True"
+ },
+ {
+  "name": "m1: no cluster id, machine id, key, certificate or block drifts at rest",
+  "ok": true,
+  "detail": "drifting identity keys: ['worker_authorization_lease']"
+ },
+ {
+  "name": "m2: no cluster id, machine id, key, certificate or block drifts at rest",
+  "ok": true,
+  "detail": "drifting identity keys: ['worker_authorization_lease']"
+ },
+ {
+  "name": "m3: no cluster id, machine id, key, certificate or block drifts at rest",
+  "ok": true,
+  "detail": "drifting identity keys: ['worker_authorization_lease']"
+ },
+ {
+  "name": "m4: no cluster id, machine id, key, certificate or block drifts at rest",
+  "ok": true,
+  "detail": "drifting identity keys: ['worker_authorization_lease']"
+ },
+ {
+  "name": "m1: in cluster A before the attempts",
+  "ok": true,
+  "detail": "cluster 294caf96-24d8-4be5-8fd2-af621479dd2a, machine 0000000000000001, 3 machines, voters 3"
+ },
+ {
+  "name": "m2: in cluster A before the attempts",
+  "ok": true,
+  "detail": "cluster 294caf96-24d8-4be5-8fd2-af621479dd2a, machine 0000000000000002, 3 machines, voters 3"
+ },
+ {
+  "name": "m3: in cluster A before the attempts",
+  "ok": true,
+  "detail": "cluster 294caf96-24d8-4be5-8fd2-af621479dd2a, machine 0000000000000003, 3 machines, voters 3"
+ },
+ {
+  "name": "one app pod running on each of m1, m2 and m3, one on m4",
+  "ok": true,
+  "detail": "{'m1': 1, 'm2': 1, 'm3': 1, 'm4': 1}"
+ },
+ {
+  "name": "running m1 restore A: exits non-zero",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "running m1 restore A: message names the cluster of the machine",
+  "ok": true,
+  "detail": "expects 'cluster \"nca-bl-edge030-a\" (id 294caf96-24d8-4be5-8fd2-af621479dd2a)': True; text 'error: conflict: this machine already belongs to cluster \"nca-bl-edge030-a\" (id 294caf96-24d8-4be5-8fd2-af621479dd2a); nca init does not start another cluster here (request req_d7e6b7d13d6148918f6d1e3'"
+ },
+ {
+  "name": "running m1 restore A: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": true,
+  "detail": "1 tls files, 20 files hashed, raft prefix 59 entries; differences: []"
+ },
+ {
+  "name": "running m1 restore A: a write through m1 commits",
+  "ok": true,
+  "detail": "set edge030-m1-1 exit 0, listed on ['m1', 'm2', 'm3'] of ['m1', 'm2', 'm3']"
+ },
+ {
+  "name": "running m1 restore B: exits non-zero",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "running m1 restore B: message names the cluster of the machine",
+  "ok": true,
+  "detail": "expects 'cluster \"nca-bl-edge030-a\" (id 294caf96-24d8-4be5-8fd2-af621479dd2a)': True; text 'error: conflict: this machine already belongs to cluster \"nca-bl-edge030-a\" (id 294caf96-24d8-4be5-8fd2-af621479dd2a); nca init does not start another cluster here (request req_916f54db788542fc9be53ae'"
+ },
+ {
+  "name": "running m1 restore B: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": true,
+  "detail": "1 tls files, 20 files hashed, raft prefix 61 entries; differences: []"
+ },
+ {
+  "name": "running m1 restore B: a write through m1 commits",
+  "ok": true,
+  "detail": "set edge030-m1-2 exit 0, listed on ['m1', 'm2', 'm3'] of ['m1', 'm2', 'm3']"
+ },
+ {
+  "name": "running m2 restore A: exits non-zero",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "running m2 restore A: message names the cluster of the machine",
+  "ok": true,
+  "detail": "expects 'cluster \"nca-bl-edge030-a\" (id 294caf96-24d8-4be5-8fd2-af621479dd2a)': True; text 'error: conflict: this machine already belongs to cluster \"nca-bl-edge030-a\" (id 294caf96-24d8-4be5-8fd2-af621479dd2a); nca init does not start another cluster here (request req_9a61b6fcf24c40368814919'"
+ },
+ {
+  "name": "running m2 restore A: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": true,
+  "detail": "1 tls files, 15 files hashed, raft prefix 66 entries; differences: []"
+ },
+ {
+  "name": "running m2 restore A: a write through m2 commits",
+  "ok": true,
+  "detail": "set edge030-m2-3 exit 0, listed on ['m1', 'm2', 'm3'] of ['m1', 'm2', 'm3']"
+ },
+ {
+  "name": "running m2 restore B: exits non-zero",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "running m2 restore B: message names the cluster of the machine",
+  "ok": true,
+  "detail": "expects 'cluster \"nca-bl-edge030-a\" (id 294caf96-24d8-4be5-8fd2-af621479dd2a)': True; text 'error: conflict: this machine already belongs to cluster \"nca-bl-edge030-a\" (id 294caf96-24d8-4be5-8fd2-af621479dd2a); nca init does not start another cluster here (request req_86552f7a0fb44c9c9d077a5'"
+ },
+ {
+  "name": "running m2 restore B: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": true,
+  "detail": "1 tls files, 15 files hashed, raft prefix 67 entries; differences: []"
+ },
+ {
+  "name": "running m2 restore B: a write through m2 commits",
+  "ok": true,
+  "detail": "set edge030-m2-4 exit 0, listed on ['m1', 'm2', 'm3'] of ['m1', 'm2', 'm3']"
+ },
+ {
+  "name": "stopped m1: `nca stop` stops the daemon",
+  "ok": true,
+  "detail": "exit 0, unit inactive"
+ },
+ {
+  "name": "stopped m1 restore A: exits non-zero",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "stopped m1 restore A: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": true,
+  "detail": "1 tls files, 14 files hashed, raft prefix 68 entries; differences: []"
+ },
+ {
+  "name": "stopped m1 restore B: exits non-zero",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "stopped m1 restore B: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": true,
+  "detail": "1 tls files, 14 files hashed, raft prefix 68 entries; differences: []"
+ },
+ {
+  "name": "stopped m1: after `nca start` the machine is back in cluster A with the same tls files, identity and log prefix",
+  "ok": false,
+  "detail": "start exit 0; status back: True; differences to before the stop: [('files', ['/var/lib/nca/local.db', '/var/lib/nca/raft.db', '/var/lib/nca/usage.db', '/var/lib/nca/usage.db-shm', '/var/lib/nca/usage.db-wal']), ('identity', ['last_leader'])]"
+ },
+ {
+  "name": "stopped m1: after `nca start` every container has the same id and start time",
+  "ok": true,
+  "detail": "3 containers; differences: []"
+ },
+ {
+  "name": "stopped m1: a write through m1 commits after the restart",
+  "ok": true,
+  "detail": "set edge030-m1-5 exit 0, listed on ['m1', 'm2', 'm3'] of ['m1', 'm2', 'm3']"
+ },
+ {
+  "name": "stopped m2: `nca stop` stops the daemon",
+  "ok": true,
+  "detail": "exit 0, unit inactive"
+ },
+ {
+  "name": "stopped m2 restore A: exits non-zero",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "stopped m2 restore A: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": true,
+  "detail": "1 tls files, 9 files hashed, raft prefix 77 entries; differences: []"
+ },
+ {
+  "name": "stopped m2 restore B: exits non-zero",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "stopped m2 restore B: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": true,
+  "detail": "1 tls files, 9 files hashed, raft prefix 77 entries; differences: []"
+ },
+ {
+  "name": "stopped m2: after `nca start` the machine is back in cluster A with the same tls files, identity and log prefix",
+  "ok": false,
+  "detail": "start exit 0; status back: True; differences to before the stop: [('files', ['/var/lib/nca/local.db', '/var/lib/nca/raft.db', '/var/lib/nca/usage.db', '/var/lib/nca/usage.db-shm', '/var/lib/nca/usage.db-wal']), ('identity', ['last_leader'])]"
+ },
+ {
+  "name": "stopped m2: after `nca start` every container has the same id and start time",
+  "ok": true,
+  "detail": "1 containers; differences: []"
+ },
+ {
+  "name": "stopped m2: a write through m2 commits after the restart",
+  "ok": true,
+  "detail": "set edge030-m2-6 exit 0, listed on ['m1', 'm2', 'm3'] of ['m1', 'm2', 'm3']"
+ },
+ {
+  "name": "cluster B shut down",
+  "ok": true,
+  "detail": "machine m4 stopped"
+ },
+ {
+  "name": "restore of B's backup on the fresh m5 succeeds with B's cluster id",
+  "ok": true,
+  "detail": "exit 0, cluster id 0e9273e0-fd91-42d3-8f82-06acf1af9bd1, B's 0e9273e0-fd91-42d3-8f82-06acf1af9bd1"
+ },
+ {
+  "name": "running m5 (restored) restore B: exits non-zero",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "running m5 (restored) restore B: message names the cluster of the machine",
+  "ok": true,
+  "detail": "expects 'cluster \"nca-bl-edge030-b\" (id 0e9273e0-fd91-42d3-8f82-06acf1af9bd1)': True; text 'error: conflict: this machine already belongs to cluster \"nca-bl-edge030-b\" (id 0e9273e0-fd91-42d3-8f82-06acf1af9bd1); nca init does not start another cluster here (request req_938cca6ab357408886fa200'"
+ },
+ {
+  "name": "running m5 (restored) restore B: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": true,
+  "detail": "1 tls files, 21 files hashed, raft prefix 14 entries; differences: []"
+ },
+ {
+  "name": "running m5 (restored) restore B: a write through m5 commits",
+  "ok": true,
+  "detail": "set edge030-m5-7 exit 0, listed on ['m5'] of ['m5']"
+ },
+ {
+  "name": "running m5 (restored) restore A: exits non-zero",
+  "ok": true,
+  "detail": "exit 1"
+ },
+ {
+  "name": "running m5 (restored) restore A: message names the cluster of the machine",
+  "ok": true,
+  "detail": "expects 'cluster \"nca-bl-edge030-b\" (id 0e9273e0-fd91-42d3-8f82-06acf1af9bd1)': True; text 'error: conflict: this machine already belongs to cluster \"nca-bl-edge030-b\" (id 0e9273e0-fd91-42d3-8f82-06acf1af9bd1); nca init does not start another cluster here (request req_133a85c357a24b1694bc780'"
+ },
+ {
+  "name": "running m5 (restored) restore A: tls files, files of /var/lib/nca, identity, log prefix, containers, status unchanged",
+  "ok": true,
+  "detail": "1 tls files, 21 files hashed, raft prefix 15 entries; differences: []"
+ },
+ {
+  "name": "running m5 (restored) restore A: a write through m5 commits",
+  "ok": true,
+  "detail": "set edge030-m5-8 exit 0, listed on ['m5'] of ['m5']"
+ },
+ {
+  "name": "m1: still in cluster A at the end",
+  "ok": true,
+  "detail": "cluster 294caf96-24d8-4be5-8fd2-af621479dd2a, machine 0000000000000001 (was 0000000000000001), 3 machines"
+ },
+ {
+  "name": "m1: tls files, identity rows and containers at the end equal those before the first attempt",
+  "ok": false,
+  "detail": "differences: [('identity', ['last_leader'])]"
+ },
+ {
+  "name": "m2: still in cluster A at the end",
+  "ok": true,
+  "detail": "cluster 294caf96-24d8-4be5-8fd2-af621479dd2a, machine 0000000000000002 (was 0000000000000002), 3 machines"
+ },
+ {
+  "name": "m2: tls files, identity rows and containers at the end equal those before the first attempt",
+  "ok": false,
+  "detail": "differences: [('identity', ['last_leader'])]"
+ },
+ {
+  "name": "m3: still in cluster A at the end",
+  "ok": true,
+  "detail": "cluster 294caf96-24d8-4be5-8fd2-af621479dd2a, machine 0000000000000003 (was 0000000000000003), 3 machines"
+ },
+ {
+  "name": "m3: tls files, identity rows and containers at the end equal those before the first attempt",
+  "ok": false,
+  "detail": "differences: [('identity', ['last_leader'])]"
+ },
+ {
+  "name": "A's app still has 3 ready pods at the end",
+  "ok": true,
+  "detail": "3 of 3 ready"
+ },
+ {
+  "name": "a write through m3 commits at the end",
+  "ok": true,
+  "detail": "set edge030-m3-9 exit 0, listed on ['m1', 'm2', 'm3'] of ['m1', 'm2', 'm3']"
+ }
+]
