@@ -1,0 +1,2 @@
+2026-12-16T17:19:59+00:00 m3 nca[508]: 2026-12-16T17:19:59.245725Z  INFO openraft::core::raft_core: done joining removed replication: 1
+2026-12-16T17:19:59+00:00 m3 nca[508]: 2026-12-16T17:19:59.245757Z  INFO openraft::core::raft_core: done joining removed replication: 2
