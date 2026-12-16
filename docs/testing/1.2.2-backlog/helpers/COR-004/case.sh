@@ -73,9 +73,10 @@ break_item() {
   log "break $ITEM"
   case $ITEM in
     wireguard|br_netfilter|nf_tables)
+      log "$MOD loaded before the unload: $(grep -c "^$MOD " /proc/modules)"
       echo "install $MOD /bin/false" > "$BLOCK"
       if [ "$ITEM" = nf_tables ]; then unload_nf; else rmmod "$MOD" 2>>"$OUT/case.log"; fi
-      grep -q "^$MOD " /proc/modules && log "STILL LOADED: $(grep "^$MOD " /proc/modules)" ;;
+      log "$MOD after the unload: loaded=$(grep -c "^$MOD " /proc/modules); $BLOCK says: $(cat "$BLOCK")" ;;
     docker_stopped) systemctl stop docker.service docker.socket ;;
     docker_api)
       if ! [ -S "$PROXY_SOCK" ]; then

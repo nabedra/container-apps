@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 env:
-  PRODUCT_SHA: c586511b3918ed275fed03dc2b08c1f19e2161ac
+  PRODUCT_SHA: 99c364edcf89b49bcdcfa2befe953a0217c313cf
   HELPERS: docs/testing/1.2.2-backlog/helpers/COR-004
 
 jobs:
