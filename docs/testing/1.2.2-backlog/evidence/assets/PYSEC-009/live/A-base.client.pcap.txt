@@ -1,0 +1,13 @@
+17:52:03.848211 eth0  Out IP 172.31.235.30.60034 > 172.31.235.12.7400: Flags [S], seq 2004453055, win 64240, options [mss 1460,sackOK,TS val 3196552146 ecr 0,nop,wscale 10], length 0
+17:52:03.848273 eth0  Out IP 172.31.235.30.60034 > 172.31.235.12.7400: Flags [.], ack 681337266, win 63, options [nop,nop,TS val 3196552146 ecr 2321111139], length 0
+17:52:03.848640 eth0  Out IP 172.31.235.30.60034 > 172.31.235.12.7400: Flags [P.], seq 0:517, ack 1, win 63, options [nop,nop,TS val 3196552147 ecr 2321111139], length 517
+17:52:03.848947 eth0  Out IP 172.31.235.30.60034 > 172.31.235.12.7400: Flags [.], ack 1427, win 66, options [nop,nop,TS val 3196552147 ecr 2321111140], length 0
+17:52:03.850610 eth0  Out IP 172.31.235.30.60034 > 172.31.235.12.7400: Flags [P.], seq 517:627, ack 1427, win 66, options [nop,nop,TS val 3196552149 ecr 2321111140], length 110
+17:52:03.850893 eth0  Out IP 172.31.235.30.60034 > 172.31.235.12.7400: Flags [P.], seq 627:2046, ack 1611, win 69, options [nop,nop,TS val 3196552149 ecr 2321111142], length 1419
+17:52:03.851684 eth0  Out IP 172.31.235.30.60034 > 172.31.235.12.7400: Flags [P.], seq 2046:3587, ack 2047, win 72, options [nop,nop,TS val 3196552150 ecr 2321111142], length 1541
+17:52:03.851794 eth0  Out IP 172.31.235.30.60034 > 172.31.235.12.7400: Flags [P.], seq 3587:4060, ack 2047, win 72, options [nop,nop,TS val 3196552150 ecr 2321111143], length 473
+17:52:03.888906 eth0  Out IP 172.31.235.30.60034 > 172.31.235.12.7400: Flags [P.], seq 4060:5479, ack 3198, win 74, options [nop,nop,TS val 3196552187 ecr 2321111179], length 1419
+17:52:03.893556 eth0  Out IP 172.31.235.30.60034 > 172.31.235.12.7400: Flags [P.], seq 5479:6908, ack 3869, win 76, options [nop,nop,TS val 3196552192 ecr 2321111184], length 1429
+17:52:03.894493 eth0  Out IP 172.31.235.30.60034 > 172.31.235.12.7400: Flags [F.], seq 6908, ack 4385, win 76, options [nop,nop,TS val 3196552193 ecr 2321111185], length 0
+17:52:03.894649 eth0  Out IP 172.31.235.30.60034 > 172.31.235.12.7400: Flags [R], seq 2004459965, win 0, length 0
+

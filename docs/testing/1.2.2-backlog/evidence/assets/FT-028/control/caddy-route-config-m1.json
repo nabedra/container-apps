@@ -1,0 +1,39 @@
+{
+    "handle": [
+        {
+            "dynamic_upstreams": {
+                "dial_timeout": "1s",
+                "name": "web-d2797e5a8b9010e4.upstreams.nca.",
+                "port": "8080",
+                "refresh": "500ms",
+                "resolver": {
+                    "addresses": [
+                        "udp/127.0.0.1:2053"
+                    ]
+                },
+                "source": "a",
+                "versions": {
+                    "ipv4": true
+                }
+            },
+            "handler": "reverse_proxy",
+            "load_balancing": {
+                "selection_policy": {
+                    "policy": "round_robin"
+                }
+            },
+            "transport": {
+                "dial_timeout": "1s",
+                "protocol": "http"
+            }
+        }
+    ],
+    "match": [
+        {
+            "host": [
+                "ft028.test"
+            ]
+        }
+    ],
+    "terminal": true
+}

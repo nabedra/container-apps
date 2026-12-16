@@ -1,0 +1,470 @@
+== negative control: a copy of the SDK that never sends the confirm ==
+--- sdk/python/src/nabedra_container_apps/_tokens.py	2026-12-15 17:55:23.819603293 +0100
++++ /tmp/nca-bl-pycor032.Ggvbnu/src/nabedra_container_apps/_tokens.py	2026-12-16 17:58:48.424697947 +0100
+@@ -35,7 +35,7 @@
+         # A server-sent ID, so a malformed answer, never a ValidationError of the caller.
+         raise malformed("Token", "id is not an ID issued by the cluster", "id")
+     secrets = [token.value] + ([token.bootstrap] if token.bootstrap else [])
+-    transport.request("POST", f"/v3/tokens/{seg(token.id)}:confirm", {}, write="repeatable", redact=secrets)
++    pass  # mutant: the confirm is never sent
+     return token
+ 
+ 
+uptime  17:58:48 up  6:06,  1 user,  load average: 12.83, 12.36, 10.49
+sdk /tmp/nca-bl-pycor032.Ggvbnu/src; nca 1.2.2; python 3.14.4; uptime ['12.83', '12.36', '10.49']
+== scripted ==
+ok   S1 tokens.create: returns a Token (exception: none)
+FAIL S1 tokens.create: requests are issue then confirm (['issue'])
+ok   S1 tokens.create: one issuance, returned id is its id
+FAIL S1 tokens.create: the confirm names the token id
+FAIL S1 tokens.create: confirm has its own key and body {}
+ok   S1 tokens.create: Token fields (scope read, bootstrap False, expires_at False, uses_left None)
+FAIL S1 tokens.create: the value works (AuthenticationError)
+FAIL S2 tokens.create: the confirm reaches the endpoint -1.00 s after the issue request (answer body held 0.6 s; need >= 0.55)
+FAIL S1 machines.invite: returns a Token (exception: TransportError)
+ok   S3 tokens.create cut once at headers only: the SDK retries inside the call and returns a Token (exception: none)
+ok   S3 tokens.create cut once at headers only: 2 issue requests, one key, 1 issuance minted (2, 1, 1)
+FAIL S3 tokens.create cut once at headers only: 1 confirm, naming the returned id, after the second issue request (0)
+FAIL S3 tokens.create cut once at headers only: the value works (AuthenticationError)
+ok   S3 tokens.create cut once at half the body: the SDK retries inside the call and returns a Token (exception: none)
+ok   S3 tokens.create cut once at half the body: 2 issue requests, one key, 1 issuance minted (2, 1, 1)
+FAIL S3 tokens.create cut once at half the body: 1 confirm, naming the returned id, after the second issue request (0)
+FAIL S3 tokens.create cut once at half the body: the value works (AuthenticationError)
+ok   S3 tokens.create cut once at whole body without the final chunk: the SDK retries inside the call and returns a Token (exception: none)
+ok   S3 tokens.create cut once at whole body without the final chunk: 2 issue requests, one key, 1 issuance minted (2, 1, 1)
+FAIL S3 tokens.create cut once at whole body without the final chunk: 1 confirm, naming the returned id, after the second issue request (0)
+FAIL S3 tokens.create cut once at whole body without the final chunk: the value works (AuthenticationError)
+FAIL S3 machines.invite cut once at headers only: the SDK retries inside the call and returns a Token (exception: TransportError)
+ok   S3 machines.invite cut once at headers only: 2 issue requests, one key, 1 issuance minted (2, 1, 1)
+FAIL S3 machines.invite cut once at headers only: 1 confirm, naming the returned id, after the second issue request (0)
+FAIL S3 machines.invite cut once at headers only: the value works (no token)
+FAIL S3 machines.invite cut once at half the body: the SDK retries inside the call and returns a Token (exception: TransportError)
+ok   S3 machines.invite cut once at half the body: 2 issue requests, one key, 1 issuance minted (2, 1, 1)
+FAIL S3 machines.invite cut once at half the body: 1 confirm, naming the returned id, after the second issue request (0)
+FAIL S3 machines.invite cut once at half the body: the value works (no token)
+FAIL S3 machines.invite cut once at whole body without the final chunk: the SDK retries inside the call and returns a Token (exception: TransportError)
+ok   S3 machines.invite cut once at whole body without the final chunk: 2 issue requests, one key, 1 issuance minted (2, 1, 1)
+FAIL S3 machines.invite cut once at whole body without the final chunk: 1 confirm, naming the returned id, after the second issue request (0)
+FAIL S3 machines.invite cut once at whole body without the final chunk: the value works (no token)
+ok   S4 tokens.create cut on every attempt at headers only: exactly TransportError (got TransportError)
+ok   S4 tokens.create cut on every attempt at headers only: not UnknownOutcomeError
+ok   S4 tokens.create cut on every attempt at headers only: 5 issue requests (one key: True), 0 confirm requests
+ok   S4 tokens.create cut on every attempt at headers only: the daemon holds one inactive issuance
+ok   S4 tokens.create cut on every attempt at headers only: the value is in no part of the exception
+ok   S4 tokens.create cut on every attempt at headers only: the value of the cut issuance as api_key gives AuthenticationError (expected AuthenticationError)
+ok   S4 tokens.create cut on every attempt at headers only: a second call returns a Token with a new id (none)
+FAIL S4 tokens.create cut on every attempt at headers only: second call: 1 issue (new key), 1 confirm naming its id
+FAIL S4 tokens.create cut on every attempt at headers only: the second value works (AuthenticationError)
+FAIL S4 tokens.create cut on every attempt at headers only: 1 active token of the pair (active 0 of 2 issued)
+ok   S4 tokens.create cut on every attempt at half the body: exactly TransportError (got TransportError)
+ok   S4 tokens.create cut on every attempt at half the body: not UnknownOutcomeError
+ok   S4 tokens.create cut on every attempt at half the body: 5 issue requests (one key: True), 0 confirm requests
+ok   S4 tokens.create cut on every attempt at half the body: the daemon holds one inactive issuance
+ok   S4 tokens.create cut on every attempt at half the body: the value is in no part of the exception
+ok   S4 tokens.create cut on every attempt at half the body: the value of the cut issuance as api_key gives AuthenticationError (expected AuthenticationError)
+ok   S4 tokens.create cut on every attempt at half the body: a second call returns a Token with a new id (none)
+FAIL S4 tokens.create cut on every attempt at half the body: second call: 1 issue (new key), 1 confirm naming its id
+FAIL S4 tokens.create cut on every attempt at half the body: the second value works (AuthenticationError)
+FAIL S4 tokens.create cut on every attempt at half the body: 1 active token of the pair (active 0 of 2 issued)
+ok   S4 tokens.create cut on every attempt at whole body without the final chunk: exactly TransportError (got TransportError)
+ok   S4 tokens.create cut on every attempt at whole body without the final chunk: not UnknownOutcomeError
+ok   S4 tokens.create cut on every attempt at whole body without the final chunk: 5 issue requests (one key: True), 0 confirm requests
+ok   S4 tokens.create cut on every attempt at whole body without the final chunk: the daemon holds one inactive issuance
+ok   S4 tokens.create cut on every attempt at whole body without the final chunk: the value is in no part of the exception
+ok   S4 tokens.create cut on every attempt at whole body without the final chunk: the value of the cut issuance as api_key gives AuthenticationError (expected AuthenticationError)
+ok   S4 tokens.create cut on every attempt at whole body without the final chunk: a second call returns a Token with a new id (none)
+FAIL S4 tokens.create cut on every attempt at whole body without the final chunk: second call: 1 issue (new key), 1 confirm naming its id
+FAIL S4 tokens.create cut on every attempt at whole body without the final chunk: the second value works (AuthenticationError)
+FAIL S4 tokens.create cut on every attempt at whole body without the final chunk: 1 active token of the pair (active 0 of 2 issued)
+ok   S4 machines.invite cut on every attempt at headers only: exactly TransportError (got TransportError)
+ok   S4 machines.invite cut on every attempt at headers only: not UnknownOutcomeError
+ok   S4 machines.invite cut on every attempt at headers only: 5 issue requests (one key: True), 0 confirm requests
+ok   S4 machines.invite cut on every attempt at headers only: the daemon holds one inactive issuance
+ok   S4 machines.invite cut on every attempt at headers only: the value is in no part of the exception
+FAIL S4 machines.invite cut on every attempt at headers only: a second call returns a Token with a new id (TransportError)
+FAIL S4 machines.invite cut on every attempt at headers only: second call: 1 issue (new key), 1 confirm naming its id
+FAIL S4 machines.invite cut on every attempt at headers only: the second value works (no token)
+FAIL S4 machines.invite cut on every attempt at headers only: 1 active token of the pair (active 0 of 2 issued)
+ok   S4 machines.invite cut on every attempt at half the body: exactly TransportError (got TransportError)
+ok   S4 machines.invite cut on every attempt at half the body: not UnknownOutcomeError
+ok   S4 machines.invite cut on every attempt at half the body: 5 issue requests (one key: True), 0 confirm requests
+ok   S4 machines.invite cut on every attempt at half the body: the daemon holds one inactive issuance
+ok   S4 machines.invite cut on every attempt at half the body: the value is in no part of the exception
+FAIL S4 machines.invite cut on every attempt at half the body: a second call returns a Token with a new id (TransportError)
+FAIL S4 machines.invite cut on every attempt at half the body: second call: 1 issue (new key), 1 confirm naming its id
+FAIL S4 machines.invite cut on every attempt at half the body: the second value works (no token)
+FAIL S4 machines.invite cut on every attempt at half the body: 1 active token of the pair (active 0 of 2 issued)
+ok   S4 machines.invite cut on every attempt at whole body without the final chunk: exactly TransportError (got TransportError)
+ok   S4 machines.invite cut on every attempt at whole body without the final chunk: not UnknownOutcomeError
+ok   S4 machines.invite cut on every attempt at whole body without the final chunk: 5 issue requests (one key: True), 0 confirm requests
+ok   S4 machines.invite cut on every attempt at whole body without the final chunk: the daemon holds one inactive issuance
+ok   S4 machines.invite cut on every attempt at whole body without the final chunk: the value is in no part of the exception
+FAIL S4 machines.invite cut on every attempt at whole body without the final chunk: a second call returns a Token with a new id (TransportError)
+FAIL S4 machines.invite cut on every attempt at whole body without the final chunk: second call: 1 issue (new key), 1 confirm naming its id
+FAIL S4 machines.invite cut on every attempt at whole body without the final chunk: the second value works (no token)
+FAIL S4 machines.invite cut on every attempt at whole body without the final chunk: 1 active token of the pair (active 0 of 2 issued)
+ok   S5 1 tokens.create(scope='join'): exactly ValidationError (got ValidationError, path scope)
+ok   S5 2 tokens.create(scope='join-control-plane'): exactly ValidationError (got ValidationError, path scope)
+ok   S5 3 tokens.create(scope='join-as-worker'): exactly ValidationError (got ValidationError, path scope)
+ok   S5 4 tokens.create(scope='join-as-controller'): exactly ValidationError (got ValidationError, path scope)
+ok   S5 5 tokens.create(scope='owner'): exactly ValidationError (got ValidationError, path scope)
+ok   S5 6 machines.invite(role='controller', labels={'zone': 'a'}): exactly ValidationError (got ValidationError, path labels)
+ok   S5 7 tokens.create(scope='admin', expires_in=0): exactly ValidationError (got ValidationError, path expires_in)
+ok   S5 8 tokens.create(scope='read', expires_in='-5m'): exactly ValidationError (got ValidationError, path expires_in)
+ok   S5 9 machines.invite(expires_in=0): exactly ValidationError (got ValidationError, path expires_in)
+ok   S5 10 machines.invite(max_uses=0): exactly ValidationError (got ValidationError, path max_uses)
+ok   S5 11 machines.invite(max_uses=-1): exactly ValidationError (got ValidationError, path max_uses)
+ok   S5 12 machines.invite(role='admin'): exactly ValidationError (got ValidationError, path role)
+ok   S5: 0 requests, 0 connections, 0 lookups for the 12 combinations (log 0, failed 0, lookups 0)
+== live ==
+ok   live: admin key lists tokens directly on 172.31.247.11 (none)
+live: 44 tokens before
+live: voters 3, machines 4, quorum True
+ok   live: 3 controllers (voters 3)
+ok   L1 tokens.create #0 (cut at headers only): the SDK retries inside the call and returns a Token (none)
+ok   L1 tokens.create #0 (cut at headers only): 2 issue requests, one key, first cut (251 of 1522 bytes), second whole
+FAIL L1 tokens.create #0 (cut at headers only): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 tokens.create #0 (cut at headers only): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 tokens.create #0 (cut at headers only): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 tokens.create #0 (cut at headers only): listed with value None, bootstrap None, scope None
+FAIL L1 tokens.create #0 (cut at headers only): the value captured from the cut answer works as api_key (AuthenticationError): it is the confirmed issuance
+FAIL L1 tokens.create #0 (cut at headers only): the returned value works as api_key (AuthenticationError)
+ok   L1 tokens.create #1 (cut at half the body): the SDK retries inside the call and returns a Token (none)
+ok   L1 tokens.create #1 (cut at half the body): 2 issue requests, one key, first cut (885 of 1522 bytes), second whole
+FAIL L1 tokens.create #1 (cut at half the body): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 tokens.create #1 (cut at half the body): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 tokens.create #1 (cut at half the body): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 tokens.create #1 (cut at half the body): listed with value None, bootstrap None, scope None
+FAIL L1 tokens.create #1 (cut at half the body): the value captured from the cut answer works as api_key (AuthenticationError): it is the confirmed issuance
+FAIL L1 tokens.create #1 (cut at half the body): the returned value works as api_key (AuthenticationError)
+ok   L1 tokens.create #2 (cut at whole body without the final chunk): the SDK retries inside the call and returns a Token (none)
+ok   L1 tokens.create #2 (cut at whole body without the final chunk): 2 issue requests, one key, first cut (1517 of 1522 bytes), second whole
+FAIL L1 tokens.create #2 (cut at whole body without the final chunk): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 tokens.create #2 (cut at whole body without the final chunk): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 tokens.create #2 (cut at whole body without the final chunk): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 tokens.create #2 (cut at whole body without the final chunk): listed with value None, bootstrap None, scope None
+FAIL L1 tokens.create #2 (cut at whole body without the final chunk): the value captured from the cut answer works as api_key (AuthenticationError): it is the confirmed issuance
+FAIL L1 tokens.create #2 (cut at whole body without the final chunk): the returned value works as api_key (AuthenticationError)
+ok   L1 tokens.create #3 (cut at headers only): the SDK retries inside the call and returns a Token (none)
+ok   L1 tokens.create #3 (cut at headers only): 2 issue requests, one key, first cut (251 of 1522 bytes), second whole
+FAIL L1 tokens.create #3 (cut at headers only): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 tokens.create #3 (cut at headers only): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 tokens.create #3 (cut at headers only): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 tokens.create #3 (cut at headers only): listed with value None, bootstrap None, scope None
+FAIL L1 tokens.create #3 (cut at headers only): the value captured from the cut answer works as api_key (AuthenticationError): it is the confirmed issuance
+FAIL L1 tokens.create #3 (cut at headers only): the returned value works as api_key (AuthenticationError)
+ok   L1 tokens.create #4 (cut at half the body): the SDK retries inside the call and returns a Token (none)
+ok   L1 tokens.create #4 (cut at half the body): 2 issue requests, one key, first cut (885 of 1522 bytes), second whole
+FAIL L1 tokens.create #4 (cut at half the body): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 tokens.create #4 (cut at half the body): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 tokens.create #4 (cut at half the body): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 tokens.create #4 (cut at half the body): listed with value None, bootstrap None, scope None
+FAIL L1 tokens.create #4 (cut at half the body): the value captured from the cut answer works as api_key (AuthenticationError): it is the confirmed issuance
+FAIL L1 tokens.create #4 (cut at half the body): the returned value works as api_key (AuthenticationError)
+ok   L1 tokens.create #5 (cut at whole body without the final chunk): the SDK retries inside the call and returns a Token (none)
+ok   L1 tokens.create #5 (cut at whole body without the final chunk): 2 issue requests, one key, first cut (1517 of 1522 bytes), second whole
+FAIL L1 tokens.create #5 (cut at whole body without the final chunk): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 tokens.create #5 (cut at whole body without the final chunk): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 tokens.create #5 (cut at whole body without the final chunk): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 tokens.create #5 (cut at whole body without the final chunk): listed with value None, bootstrap None, scope None
+FAIL L1 tokens.create #5 (cut at whole body without the final chunk): the value captured from the cut answer works as api_key (AuthenticationError): it is the confirmed issuance
+FAIL L1 tokens.create #5 (cut at whole body without the final chunk): the returned value works as api_key (AuthenticationError)
+ok   L1 tokens.create #6 (cut at headers only): the SDK retries inside the call and returns a Token (none)
+ok   L1 tokens.create #6 (cut at headers only): 2 issue requests, one key, first cut (251 of 1522 bytes), second whole
+FAIL L1 tokens.create #6 (cut at headers only): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 tokens.create #6 (cut at headers only): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 tokens.create #6 (cut at headers only): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 tokens.create #6 (cut at headers only): listed with value None, bootstrap None, scope None
+FAIL L1 tokens.create #6 (cut at headers only): the value captured from the cut answer works as api_key (AuthenticationError): it is the confirmed issuance
+FAIL L1 tokens.create #6 (cut at headers only): the returned value works as api_key (AuthenticationError)
+ok   L1 tokens.create #7 (cut at half the body): the SDK retries inside the call and returns a Token (none)
+ok   L1 tokens.create #7 (cut at half the body): 2 issue requests, one key, first cut (885 of 1522 bytes), second whole
+FAIL L1 tokens.create #7 (cut at half the body): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 tokens.create #7 (cut at half the body): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 tokens.create #7 (cut at half the body): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 tokens.create #7 (cut at half the body): listed with value None, bootstrap None, scope None
+FAIL L1 tokens.create #7 (cut at half the body): the value captured from the cut answer works as api_key (AuthenticationError): it is the confirmed issuance
+FAIL L1 tokens.create #7 (cut at half the body): the returned value works as api_key (AuthenticationError)
+ok   L1 tokens.create #8 (cut at whole body without the final chunk): the SDK retries inside the call and returns a Token (none)
+ok   L1 tokens.create #8 (cut at whole body without the final chunk): 2 issue requests, one key, first cut (1517 of 1522 bytes), second whole
+FAIL L1 tokens.create #8 (cut at whole body without the final chunk): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 tokens.create #8 (cut at whole body without the final chunk): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 tokens.create #8 (cut at whole body without the final chunk): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 tokens.create #8 (cut at whole body without the final chunk): listed with value None, bootstrap None, scope None
+FAIL L1 tokens.create #8 (cut at whole body without the final chunk): the value captured from the cut answer works as api_key (AuthenticationError): it is the confirmed issuance
+FAIL L1 tokens.create #8 (cut at whole body without the final chunk): the returned value works as api_key (AuthenticationError)
+ok   L1 tokens.create #9 (cut at headers only): the SDK retries inside the call and returns a Token (none)
+ok   L1 tokens.create #9 (cut at headers only): 2 issue requests, one key, first cut (251 of 1522 bytes), second whole
+FAIL L1 tokens.create #9 (cut at headers only): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 tokens.create #9 (cut at headers only): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 tokens.create #9 (cut at headers only): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 tokens.create #9 (cut at headers only): listed with value None, bootstrap None, scope None
+FAIL L1 tokens.create #9 (cut at headers only): the value captured from the cut answer works as api_key (AuthenticationError): it is the confirmed issuance
+FAIL L1 tokens.create #9 (cut at headers only): the returned value works as api_key (AuthenticationError)
+ok   L1 machines.invite #0 (cut at headers only): the SDK retries inside the call and returns a Token (none)
+ok   L1 machines.invite #0 (cut at headers only): 2 issue requests, one key, first cut (251 of 3411 bytes), second whole
+FAIL L1 machines.invite #0 (cut at headers only): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 machines.invite #0 (cut at headers only): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 machines.invite #0 (cut at headers only): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 machines.invite #0 (cut at headers only): listed with value None, bootstrap None, scope None
+FAIL L1 machines.invite #0 (cut at headers only): invite carries a bootstrap and uses_left 1 and is active in the list
+ok   L1 machines.invite #1 (cut at half the body): the SDK retries inside the call and returns a Token (none)
+ok   L1 machines.invite #1 (cut at half the body): 2 issue requests, one key, first cut (1830 of 3411 bytes), second whole
+FAIL L1 machines.invite #1 (cut at half the body): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 machines.invite #1 (cut at half the body): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 machines.invite #1 (cut at half the body): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 machines.invite #1 (cut at half the body): listed with value None, bootstrap None, scope None
+FAIL L1 machines.invite #1 (cut at half the body): invite carries a bootstrap and uses_left 1 and is active in the list
+ok   L1 machines.invite #2 (cut at whole body without the final chunk): the SDK retries inside the call and returns a Token (none)
+ok   L1 machines.invite #2 (cut at whole body without the final chunk): 2 issue requests, one key, first cut (3406 of 3411 bytes), second whole
+FAIL L1 machines.invite #2 (cut at whole body without the final chunk): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 machines.invite #2 (cut at whole body without the final chunk): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 machines.invite #2 (cut at whole body without the final chunk): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 machines.invite #2 (cut at whole body without the final chunk): listed with value None, bootstrap None, scope None
+FAIL L1 machines.invite #2 (cut at whole body without the final chunk): invite carries a bootstrap and uses_left 1 and is active in the list
+ok   L1 machines.invite #3 (cut at headers only): the SDK retries inside the call and returns a Token (none)
+ok   L1 machines.invite #3 (cut at headers only): 2 issue requests, one key, first cut (251 of 3411 bytes), second whole
+FAIL L1 machines.invite #3 (cut at headers only): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 machines.invite #3 (cut at headers only): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 machines.invite #3 (cut at headers only): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 machines.invite #3 (cut at headers only): listed with value None, bootstrap None, scope None
+FAIL L1 machines.invite #3 (cut at headers only): invite carries a bootstrap and uses_left 1 and is active in the list
+ok   L1 machines.invite #4 (cut at half the body): the SDK retries inside the call and returns a Token (none)
+ok   L1 machines.invite #4 (cut at half the body): 2 issue requests, one key, first cut (1830 of 3411 bytes), second whole
+FAIL L1 machines.invite #4 (cut at half the body): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 machines.invite #4 (cut at half the body): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 machines.invite #4 (cut at half the body): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 machines.invite #4 (cut at half the body): listed with value None, bootstrap None, scope None
+FAIL L1 machines.invite #4 (cut at half the body): invite carries a bootstrap and uses_left 1 and is active in the list
+ok   L1 machines.invite #5 (cut at whole body without the final chunk): the SDK retries inside the call and returns a Token (none)
+ok   L1 machines.invite #5 (cut at whole body without the final chunk): 2 issue requests, one key, first cut (3406 of 3411 bytes), second whole
+FAIL L1 machines.invite #5 (cut at whole body without the final chunk): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 machines.invite #5 (cut at whole body without the final chunk): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 machines.invite #5 (cut at whole body without the final chunk): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 machines.invite #5 (cut at whole body without the final chunk): listed with value None, bootstrap None, scope None
+FAIL L1 machines.invite #5 (cut at whole body without the final chunk): invite carries a bootstrap and uses_left 1 and is active in the list
+ok   L1 machines.invite #6 (cut at headers only): the SDK retries inside the call and returns a Token (none)
+ok   L1 machines.invite #6 (cut at headers only): 2 issue requests, one key, first cut (251 of 3411 bytes), second whole
+FAIL L1 machines.invite #6 (cut at headers only): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 machines.invite #6 (cut at headers only): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 machines.invite #6 (cut at headers only): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 machines.invite #6 (cut at headers only): listed with value None, bootstrap None, scope None
+FAIL L1 machines.invite #6 (cut at headers only): invite carries a bootstrap and uses_left 1 and is active in the list
+ok   L1 machines.invite #7 (cut at half the body): the SDK retries inside the call and returns a Token (none)
+ok   L1 machines.invite #7 (cut at half the body): 2 issue requests, one key, first cut (1830 of 3411 bytes), second whole
+FAIL L1 machines.invite #7 (cut at half the body): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 machines.invite #7 (cut at half the body): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 machines.invite #7 (cut at half the body): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 machines.invite #7 (cut at half the body): listed with value None, bootstrap None, scope None
+FAIL L1 machines.invite #7 (cut at half the body): invite carries a bootstrap and uses_left 1 and is active in the list
+ok   L1 machines.invite #8 (cut at whole body without the final chunk): the SDK retries inside the call and returns a Token (none)
+ok   L1 machines.invite #8 (cut at whole body without the final chunk): 2 issue requests, one key, first cut (3406 of 3411 bytes), second whole
+FAIL L1 machines.invite #8 (cut at whole body without the final chunk): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 machines.invite #8 (cut at whole body without the final chunk): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 machines.invite #8 (cut at whole body without the final chunk): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 machines.invite #8 (cut at whole body without the final chunk): listed with value None, bootstrap None, scope None
+FAIL L1 machines.invite #8 (cut at whole body without the final chunk): invite carries a bootstrap and uses_left 1 and is active in the list
+ok   L1 machines.invite #9 (cut at headers only): the SDK retries inside the call and returns a Token (none)
+ok   L1 machines.invite #9 (cut at headers only): 2 issue requests, one key, first cut (251 of 3411 bytes), second whole
+FAIL L1 machines.invite #9 (cut at headers only): 1 confirm (status None) naming the returned id, after the second issue request
+ok   L1 machines.invite #9 (cut at headers only): the daemon replayed the original issuance (captured ids and values equal the returned ones: 2 answers)
+FAIL L1 machines.invite #9 (cut at headers only): tokens.list() has exactly 1 new token and it is the returned one (0 new)
+FAIL L1 machines.invite #9 (cut at headers only): listed with value None, bootstrap None, scope None
+FAIL L1 machines.invite #9 (cut at headers only): invite carries a bootstrap and uses_left 1 and is active in the list
+ok   L2 tokens.create #0 (cut at headers only): first call raises exactly TransportError (TransportError)
+ok   L2 tokens.create #0 (cut at headers only): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 tokens.create #0 (cut at headers only): tokens.list() unchanged after the failed call (0 new)
+ok   L2 tokens.create #0 (cut at headers only): the value is in no part of the exception
+ok   L2 tokens.create #0 (cut at headers only): every replay carried the same issuance
+ok   L2 tokens.create #0 (cut at headers only): the captured value as api_key gives AuthenticationError (expected AuthenticationError)
+ok   L2 tokens.create #0 (cut at headers only): second call returns a Token with a new id (none)
+FAIL L2 tokens.create #0 (cut at headers only): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 tokens.create #0 (cut at headers only): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 tokens.create #0 (cut at headers only): the second value works as api_key (AuthenticationError)
+ok   L2 tokens.create #1 (cut at half the body): first call raises exactly TransportError (TransportError)
+ok   L2 tokens.create #1 (cut at half the body): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 tokens.create #1 (cut at half the body): tokens.list() unchanged after the failed call (0 new)
+ok   L2 tokens.create #1 (cut at half the body): the value is in no part of the exception
+ok   L2 tokens.create #1 (cut at half the body): every replay carried the same issuance
+ok   L2 tokens.create #1 (cut at half the body): the captured value as api_key gives AuthenticationError (expected AuthenticationError)
+ok   L2 tokens.create #1 (cut at half the body): second call returns a Token with a new id (none)
+FAIL L2 tokens.create #1 (cut at half the body): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 tokens.create #1 (cut at half the body): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 tokens.create #1 (cut at half the body): the second value works as api_key (AuthenticationError)
+ok   L2 tokens.create #2 (cut at whole body without the final chunk): first call raises exactly TransportError (TransportError)
+ok   L2 tokens.create #2 (cut at whole body without the final chunk): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 tokens.create #2 (cut at whole body without the final chunk): tokens.list() unchanged after the failed call (0 new)
+ok   L2 tokens.create #2 (cut at whole body without the final chunk): the value is in no part of the exception
+ok   L2 tokens.create #2 (cut at whole body without the final chunk): every replay carried the same issuance
+ok   L2 tokens.create #2 (cut at whole body without the final chunk): the captured value as api_key gives AuthenticationError (expected AuthenticationError)
+ok   L2 tokens.create #2 (cut at whole body without the final chunk): second call returns a Token with a new id (none)
+FAIL L2 tokens.create #2 (cut at whole body without the final chunk): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 tokens.create #2 (cut at whole body without the final chunk): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 tokens.create #2 (cut at whole body without the final chunk): the second value works as api_key (AuthenticationError)
+ok   L2 tokens.create #3 (cut at headers only): first call raises exactly TransportError (TransportError)
+ok   L2 tokens.create #3 (cut at headers only): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 tokens.create #3 (cut at headers only): tokens.list() unchanged after the failed call (0 new)
+ok   L2 tokens.create #3 (cut at headers only): the value is in no part of the exception
+ok   L2 tokens.create #3 (cut at headers only): every replay carried the same issuance
+ok   L2 tokens.create #3 (cut at headers only): the captured value as api_key gives AuthenticationError (expected AuthenticationError)
+ok   L2 tokens.create #3 (cut at headers only): second call returns a Token with a new id (none)
+FAIL L2 tokens.create #3 (cut at headers only): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 tokens.create #3 (cut at headers only): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 tokens.create #3 (cut at headers only): the second value works as api_key (AuthenticationError)
+ok   L2 tokens.create #4 (cut at half the body): first call raises exactly TransportError (TransportError)
+ok   L2 tokens.create #4 (cut at half the body): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 tokens.create #4 (cut at half the body): tokens.list() unchanged after the failed call (0 new)
+ok   L2 tokens.create #4 (cut at half the body): the value is in no part of the exception
+ok   L2 tokens.create #4 (cut at half the body): every replay carried the same issuance
+ok   L2 tokens.create #4 (cut at half the body): the captured value as api_key gives AuthenticationError (expected AuthenticationError)
+ok   L2 tokens.create #4 (cut at half the body): second call returns a Token with a new id (none)
+FAIL L2 tokens.create #4 (cut at half the body): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 tokens.create #4 (cut at half the body): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 tokens.create #4 (cut at half the body): the second value works as api_key (AuthenticationError)
+ok   L2 tokens.create #5 (cut at whole body without the final chunk): first call raises exactly TransportError (TransportError)
+ok   L2 tokens.create #5 (cut at whole body without the final chunk): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 tokens.create #5 (cut at whole body without the final chunk): tokens.list() unchanged after the failed call (0 new)
+ok   L2 tokens.create #5 (cut at whole body without the final chunk): the value is in no part of the exception
+ok   L2 tokens.create #5 (cut at whole body without the final chunk): every replay carried the same issuance
+ok   L2 tokens.create #5 (cut at whole body without the final chunk): the captured value as api_key gives AuthenticationError (expected AuthenticationError)
+ok   L2 tokens.create #5 (cut at whole body without the final chunk): second call returns a Token with a new id (none)
+FAIL L2 tokens.create #5 (cut at whole body without the final chunk): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 tokens.create #5 (cut at whole body without the final chunk): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 tokens.create #5 (cut at whole body without the final chunk): the second value works as api_key (AuthenticationError)
+ok   L2 tokens.create #6 (cut at headers only): first call raises exactly TransportError (TransportError)
+ok   L2 tokens.create #6 (cut at headers only): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 tokens.create #6 (cut at headers only): tokens.list() unchanged after the failed call (0 new)
+ok   L2 tokens.create #6 (cut at headers only): the value is in no part of the exception
+ok   L2 tokens.create #6 (cut at headers only): every replay carried the same issuance
+ok   L2 tokens.create #6 (cut at headers only): the captured value as api_key gives AuthenticationError (expected AuthenticationError)
+ok   L2 tokens.create #6 (cut at headers only): second call returns a Token with a new id (none)
+FAIL L2 tokens.create #6 (cut at headers only): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 tokens.create #6 (cut at headers only): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 tokens.create #6 (cut at headers only): the second value works as api_key (AuthenticationError)
+ok   L2 tokens.create #7 (cut at half the body): first call raises exactly TransportError (TransportError)
+ok   L2 tokens.create #7 (cut at half the body): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 tokens.create #7 (cut at half the body): tokens.list() unchanged after the failed call (0 new)
+ok   L2 tokens.create #7 (cut at half the body): the value is in no part of the exception
+ok   L2 tokens.create #7 (cut at half the body): every replay carried the same issuance
+ok   L2 tokens.create #7 (cut at half the body): the captured value as api_key gives AuthenticationError (expected AuthenticationError)
+ok   L2 tokens.create #7 (cut at half the body): second call returns a Token with a new id (none)
+FAIL L2 tokens.create #7 (cut at half the body): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 tokens.create #7 (cut at half the body): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 tokens.create #7 (cut at half the body): the second value works as api_key (AuthenticationError)
+ok   L2 tokens.create #8 (cut at whole body without the final chunk): first call raises exactly TransportError (TransportError)
+ok   L2 tokens.create #8 (cut at whole body without the final chunk): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 tokens.create #8 (cut at whole body without the final chunk): tokens.list() unchanged after the failed call (0 new)
+ok   L2 tokens.create #8 (cut at whole body without the final chunk): the value is in no part of the exception
+ok   L2 tokens.create #8 (cut at whole body without the final chunk): every replay carried the same issuance
+ok   L2 tokens.create #8 (cut at whole body without the final chunk): the captured value as api_key gives AuthenticationError (expected AuthenticationError)
+ok   L2 tokens.create #8 (cut at whole body without the final chunk): second call returns a Token with a new id (none)
+FAIL L2 tokens.create #8 (cut at whole body without the final chunk): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 tokens.create #8 (cut at whole body without the final chunk): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 tokens.create #8 (cut at whole body without the final chunk): the second value works as api_key (AuthenticationError)
+ok   L2 tokens.create #9 (cut at headers only): first call raises exactly TransportError (TransportError)
+ok   L2 tokens.create #9 (cut at headers only): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 tokens.create #9 (cut at headers only): tokens.list() unchanged after the failed call (0 new)
+ok   L2 tokens.create #9 (cut at headers only): the value is in no part of the exception
+ok   L2 tokens.create #9 (cut at headers only): every replay carried the same issuance
+ok   L2 tokens.create #9 (cut at headers only): the captured value as api_key gives AuthenticationError (expected AuthenticationError)
+ok   L2 tokens.create #9 (cut at headers only): second call returns a Token with a new id (none)
+FAIL L2 tokens.create #9 (cut at headers only): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 tokens.create #9 (cut at headers only): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 tokens.create #9 (cut at headers only): the second value works as api_key (AuthenticationError)
+ok   L2 machines.invite #0 (cut at headers only): first call raises exactly TransportError (TransportError)
+ok   L2 machines.invite #0 (cut at headers only): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 machines.invite #0 (cut at headers only): tokens.list() unchanged after the failed call (0 new)
+ok   L2 machines.invite #0 (cut at headers only): the value is in no part of the exception
+ok   L2 machines.invite #0 (cut at headers only): every replay carried the same issuance
+ok   L2 machines.invite #0 (cut at headers only): second call returns a Token with a new id (none)
+FAIL L2 machines.invite #0 (cut at headers only): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 machines.invite #0 (cut at headers only): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 machines.invite #0 (cut at headers only): the invite is active in the list with uses_left 1
+ok   L2 machines.invite #1 (cut at half the body): first call raises exactly TransportError (TransportError)
+ok   L2 machines.invite #1 (cut at half the body): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 machines.invite #1 (cut at half the body): tokens.list() unchanged after the failed call (0 new)
+ok   L2 machines.invite #1 (cut at half the body): the value is in no part of the exception
+ok   L2 machines.invite #1 (cut at half the body): every replay carried the same issuance
+ok   L2 machines.invite #1 (cut at half the body): second call returns a Token with a new id (none)
+FAIL L2 machines.invite #1 (cut at half the body): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 machines.invite #1 (cut at half the body): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 machines.invite #1 (cut at half the body): the invite is active in the list with uses_left 1
+ok   L2 machines.invite #2 (cut at whole body without the final chunk): first call raises exactly TransportError (TransportError)
+ok   L2 machines.invite #2 (cut at whole body without the final chunk): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 machines.invite #2 (cut at whole body without the final chunk): tokens.list() unchanged after the failed call (0 new)
+ok   L2 machines.invite #2 (cut at whole body without the final chunk): the value is in no part of the exception
+ok   L2 machines.invite #2 (cut at whole body without the final chunk): every replay carried the same issuance
+ok   L2 machines.invite #2 (cut at whole body without the final chunk): second call returns a Token with a new id (none)
+FAIL L2 machines.invite #2 (cut at whole body without the final chunk): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 machines.invite #2 (cut at whole body without the final chunk): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 machines.invite #2 (cut at whole body without the final chunk): the invite is active in the list with uses_left 1
+ok   L2 machines.invite #3 (cut at headers only): first call raises exactly TransportError (TransportError)
+ok   L2 machines.invite #3 (cut at headers only): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 machines.invite #3 (cut at headers only): tokens.list() unchanged after the failed call (0 new)
+ok   L2 machines.invite #3 (cut at headers only): the value is in no part of the exception
+ok   L2 machines.invite #3 (cut at headers only): every replay carried the same issuance
+ok   L2 machines.invite #3 (cut at headers only): second call returns a Token with a new id (none)
+FAIL L2 machines.invite #3 (cut at headers only): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 machines.invite #3 (cut at headers only): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 machines.invite #3 (cut at headers only): the invite is active in the list with uses_left 1
+ok   L2 machines.invite #4 (cut at half the body): first call raises exactly TransportError (TransportError)
+ok   L2 machines.invite #4 (cut at half the body): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 machines.invite #4 (cut at half the body): tokens.list() unchanged after the failed call (0 new)
+ok   L2 machines.invite #4 (cut at half the body): the value is in no part of the exception
+ok   L2 machines.invite #4 (cut at half the body): every replay carried the same issuance
+ok   L2 machines.invite #4 (cut at half the body): second call returns a Token with a new id (none)
+FAIL L2 machines.invite #4 (cut at half the body): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 machines.invite #4 (cut at half the body): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 machines.invite #4 (cut at half the body): the invite is active in the list with uses_left 1
+ok   L2 machines.invite #5 (cut at whole body without the final chunk): first call raises exactly TransportError (TransportError)
+ok   L2 machines.invite #5 (cut at whole body without the final chunk): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 machines.invite #5 (cut at whole body without the final chunk): tokens.list() unchanged after the failed call (0 new)
+ok   L2 machines.invite #5 (cut at whole body without the final chunk): the value is in no part of the exception
+ok   L2 machines.invite #5 (cut at whole body without the final chunk): every replay carried the same issuance
+ok   L2 machines.invite #5 (cut at whole body without the final chunk): second call returns a Token with a new id (none)
+FAIL L2 machines.invite #5 (cut at whole body without the final chunk): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 machines.invite #5 (cut at whole body without the final chunk): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 machines.invite #5 (cut at whole body without the final chunk): the invite is active in the list with uses_left 1
+ok   L2 machines.invite #6 (cut at headers only): first call raises exactly TransportError (TransportError)
+ok   L2 machines.invite #6 (cut at headers only): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 machines.invite #6 (cut at headers only): tokens.list() unchanged after the failed call (0 new)
+ok   L2 machines.invite #6 (cut at headers only): the value is in no part of the exception
+ok   L2 machines.invite #6 (cut at headers only): every replay carried the same issuance
+ok   L2 machines.invite #6 (cut at headers only): second call returns a Token with a new id (none)
+FAIL L2 machines.invite #6 (cut at headers only): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 machines.invite #6 (cut at headers only): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 machines.invite #6 (cut at headers only): the invite is active in the list with uses_left 1
+ok   L2 machines.invite #7 (cut at half the body): first call raises exactly TransportError (TransportError)
+ok   L2 machines.invite #7 (cut at half the body): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 machines.invite #7 (cut at half the body): tokens.list() unchanged after the failed call (0 new)
+ok   L2 machines.invite #7 (cut at half the body): the value is in no part of the exception
+ok   L2 machines.invite #7 (cut at half the body): every replay carried the same issuance
+ok   L2 machines.invite #7 (cut at half the body): second call returns a Token with a new id (none)
+FAIL L2 machines.invite #7 (cut at half the body): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 machines.invite #7 (cut at half the body): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 machines.invite #7 (cut at half the body): the invite is active in the list with uses_left 1
+ok   L2 machines.invite #8 (cut at whole body without the final chunk): first call raises exactly TransportError (TransportError)
+ok   L2 machines.invite #8 (cut at whole body without the final chunk): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 machines.invite #8 (cut at whole body without the final chunk): tokens.list() unchanged after the failed call (0 new)
+ok   L2 machines.invite #8 (cut at whole body without the final chunk): the value is in no part of the exception
+ok   L2 machines.invite #8 (cut at whole body without the final chunk): every replay carried the same issuance
+ok   L2 machines.invite #8 (cut at whole body without the final chunk): second call returns a Token with a new id (none)
+FAIL L2 machines.invite #8 (cut at whole body without the final chunk): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 machines.invite #8 (cut at whole body without the final chunk): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 machines.invite #8 (cut at whole body without the final chunk): the invite is active in the list with uses_left 1
+ok   L2 machines.invite #9 (cut at headers only): first call raises exactly TransportError (TransportError)
+ok   L2 machines.invite #9 (cut at headers only): 5 issue requests, one key, all cut; 0 confirm requests
+ok   L2 machines.invite #9 (cut at headers only): tokens.list() unchanged after the failed call (0 new)
+ok   L2 machines.invite #9 (cut at headers only): the value is in no part of the exception
+ok   L2 machines.invite #9 (cut at headers only): every replay carried the same issuance
+ok   L2 machines.invite #9 (cut at headers only): second call returns a Token with a new id (none)
+FAIL L2 machines.invite #9 (cut at headers only): second call: 1 issue (new key), 1 confirm naming its id (status None)
+FAIL L2 machines.invite #9 (cut at headers only): the pair adds exactly 1 token to tokens.list() (0 new over the pair); the cut issuance is not listed
+FAIL L2 machines.invite #9 (cut at headers only): the invite is active in the list with uses_left 1
+FAIL live: tokens.list() ends with 44 tokens = 44 before + 40 (10+10 in L1, 10+10 second calls in L2)
+ok   live: every listed token has value None and bootstrap None
+load ['8.28', '13.11', '11.51']
+FAIL: 193 expectations failed
+exit code 1 (must not be 0)
+uptime  18:03:21 up  6:11,  1 user,  load average: 8.28, 13.11, 11.51
+(an empty list above: the product tree is unchanged)

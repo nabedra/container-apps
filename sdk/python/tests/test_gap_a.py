@@ -187,6 +187,7 @@ class SingleEndpointTests(FakeCase):
 
 class VersionTests(FakeCase):
     SDK = nca.__version__
+    LINE = ".".join(SDK.split(".")[:2])
 
     def test_pycmp_001_matching_majors_proceed_whatever_the_minor_and_patch(self) -> None:
         for version in ("1.1.0", "1.1.7", "1.4.0", "1.99.99"):
@@ -213,7 +214,8 @@ class VersionTests(FakeCase):
                     message = first.exception.message
                     self.assertIn(self.SDK, message, "the SDK version")
                     self.assertIn(version, message, "the daemon version")
-                    self.assertRegex(message, r"use .*matches nca " + re.escape(version), "the version to use")
+                    self.assertIn(f"Run an nca {self.LINE} release on the daemon, or use a nabedra-container-apps "
+                                  f"{version[:3]} release with this daemon.", message, "the versions to use")
                     self.assertEqual(paths(fake), ["/v2/info"], "no request after the compatibility read")
                     # the same error from later calls (reads and a write), with no further I/O
                     for later in (lambda: client.status(), lambda: client.apps.list(), lambda: client.apps.deploy(web()),
@@ -233,8 +235,7 @@ class VersionTests(FakeCase):
         self.assertIs(type(first.exception), nca.UnavailableError)
         self.assertEqual(first.exception.code, "incompatible_api")
         self.assertIn(self.SDK, first.exception.message)
-        self.assertIn("1.0", first.exception.message, "names the release to use")
-        self.assertIn("nabedra-container-apps 1.0", first.exception.message)
+        self.assertIn(f"Run an nca {self.LINE} release on the daemon", first.exception.message, "names the release to use")
         with self.assertRaises(nca.UnavailableError) as second:
             client.apps.list()
         self.assertEqual(second.exception.message, first.exception.message)

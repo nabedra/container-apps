@@ -1,0 +1,4 @@
+17:58:51 REP_START {"load": ["12.83", "12.36", "10.49"], "mode": "crash", "name": "control-1"}
+17:59:23 FAULT {"at": 1797440362.1145754, "load": ["16.95", "13.41", "10.90"], "mode": "crash"}
+18:01:20 REPLACEMENT_READY {"after_fault_s": 118.5}
+18:01:52 REP_END {"load": ["21.19", "15.64", "12.05"], "load_log": "sent 3576 requests", "name": "control-1"}

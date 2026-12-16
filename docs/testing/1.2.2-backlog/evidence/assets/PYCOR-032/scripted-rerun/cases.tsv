@@ -1,0 +1,29 @@
+case	confirm	exc	gap_s	issue	path	second_exc	second_works	works
+S1 tokens.create	1	none		1				ok
+S2 tokens.create		none	0.601					
+S1 machines.invite	1	none		1				ok
+S2 machines.invite		none	0.601					
+S3 tokens.create cut once at headers only	1	none		2				ok
+S3 tokens.create cut once at half the body	1	none		2				ok
+S3 tokens.create cut once at whole body without the final chunk	1	none		2				ok
+S3 machines.invite cut once at headers only	1	none		2				ok
+S3 machines.invite cut once at half the body	1	none		2				ok
+S3 machines.invite cut once at whole body without the final chunk	1	none		2				ok
+S4 tokens.create cut on every attempt at headers only	0	TransportError		5		none	ok	
+S4 tokens.create cut on every attempt at half the body	0	TransportError		5		none	ok	
+S4 tokens.create cut on every attempt at whole body without the final chunk	0	TransportError		5		none	ok	
+S4 machines.invite cut on every attempt at headers only	0	TransportError		5		none	ok	
+S4 machines.invite cut on every attempt at half the body	0	TransportError		5		none	ok	
+S4 machines.invite cut on every attempt at whole body without the final chunk	0	TransportError		5		none	ok	
+S5 1 tokens.create(scope='join')		ValidationError			scope			
+S5 2 tokens.create(scope='join-control-plane')		ValidationError			scope			
+S5 3 tokens.create(scope='join-as-worker')		ValidationError			scope			
+S5 4 tokens.create(scope='join-as-controller')		ValidationError			scope			
+S5 5 tokens.create(scope='owner')		ValidationError			scope			
+S5 6 machines.invite(role='controller', labels={'zone': 'a'})		ValidationError			labels			
+S5 7 tokens.create(scope='admin', expires_in=0)		ValidationError			expires_in			
+S5 8 tokens.create(scope='read', expires_in='-5m')		ValidationError			expires_in			
+S5 9 machines.invite(expires_in=0)		ValidationError			expires_in			
+S5 10 machines.invite(max_uses=0)		ValidationError			max_uses			
+S5 11 machines.invite(max_uses=-1)		ValidationError			max_uses			
+S5 12 machines.invite(role='admin')		ValidationError			role			

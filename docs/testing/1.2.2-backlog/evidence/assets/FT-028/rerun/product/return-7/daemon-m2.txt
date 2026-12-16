@@ -1,0 +1,2 @@
+1797439469.622502 m2 nca[511]: 2026-12-16T16:44:29.622368Z  WARN nabedra_container_apps::machine::reach: the machine does not answer over the overlay; the proxy leaves its pods out of each route that has another pod machine=0000000000000003
+1797439488.755993 m2 nca[511]: 2026-12-16T16:44:48.755716Z  INFO nabedra_container_apps::machine::reach: the machine answers over the overlay again; the proxy sends requests to its pods machine=0000000000000003
