@@ -1,0 +1,72 @@
+The push refers to repository [127.0.0.1:33002/live/py017]
+881fc932939e: Unavailable
+ffce9e6de4b9: Unavailable
+3331eff5fe3d: Pushed
+eb077a2a7308: Pushed
+881fc932939e: Pushed
+ffce9e6de4b9: Pushed
+1: digest: sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5 size: 1735
+
+ Info -> Not all multiplatform-content is present and only the available single-platform image was pushed
+         [31msha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1[0m -> [32msha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5[0m
+1: Pulling from live/py017
+881fc932939e: Pulling fs layer
+3331eff5fe3d: Pulling fs layer
+ffce9e6de4b9: Pulling fs layer
+eb077a2a7308: Pulling fs layer
+eb077a2a7308: Waiting
+3331eff5fe3d: Download complete
+881fc932939e: Verifying Checksum
+881fc932939e: Download complete
+eb077a2a7308: Download complete
+ffce9e6de4b9: Verifying Checksum
+ffce9e6de4b9: Download complete
+881fc932939e: Pull complete
+3331eff5fe3d: Pull complete
+ffce9e6de4b9: Pull complete
+eb077a2a7308: Pull complete
+Digest: sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5
+Status: Downloaded newer image for 172.31.242.29:5000/live/py017:1
+172.31.242.29:5000/live/py017:1
+1: Pulling from live/py017
+881fc932939e: Pulling fs layer
+3331eff5fe3d: Pulling fs layer
+ffce9e6de4b9: Pulling fs layer
+eb077a2a7308: Pulling fs layer
+eb077a2a7308: Waiting
+3331eff5fe3d: Verifying Checksum
+3331eff5fe3d: Download complete
+eb077a2a7308: Verifying Checksum
+eb077a2a7308: Download complete
+881fc932939e: Verifying Checksum
+881fc932939e: Download complete
+ffce9e6de4b9: Verifying Checksum
+ffce9e6de4b9: Download complete
+881fc932939e: Pull complete
+3331eff5fe3d: Pull complete
+ffce9e6de4b9: Pull complete
+eb077a2a7308: Pull complete
+Digest: sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5
+Status: Downloaded newer image for 172.31.242.29:5000/live/py017:1
+172.31.242.29:5000/live/py017:1
+1: Pulling from live/py017
+881fc932939e: Pulling fs layer
+3331eff5fe3d: Pulling fs layer
+ffce9e6de4b9: Pulling fs layer
+eb077a2a7308: Pulling fs layer
+eb077a2a7308: Waiting
+3331eff5fe3d: Verifying Checksum
+3331eff5fe3d: Download complete
+eb077a2a7308: Verifying Checksum
+eb077a2a7308: Download complete
+881fc932939e: Verifying Checksum
+881fc932939e: Download complete
+ffce9e6de4b9: Verifying Checksum
+ffce9e6de4b9: Download complete
+881fc932939e: Pull complete
+3331eff5fe3d: Pull complete
+ffce9e6de4b9: Pull complete
+eb077a2a7308: Pull complete
+Digest: sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5
+Status: Downloaded newer image for 172.31.242.29:5000/live/py017:1
+172.31.242.29:5000/live/py017:1

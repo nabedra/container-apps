@@ -1,0 +1,174 @@
+commit b6db3da64e3a16f490e9e44a59b8cdf5c4dfe19d  python Python 3.14.4
+binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+sdk tree sha256 d502fb298f5163d8af543fba7fbc6f38a2d0827b3917352444f86200339ed3ec
+uptime  18:40:01 up  6:48,  1 user,  load average: 18.64, 17.35, 16.81
+== check on the SDK of this clone ==
+PYCOR-035 tag eq parts ['a', 'b', 'd', 'j', 'k', 'w'] sdk sdk/python/src of this clone
+load average at the start: (18.64453125, 17.34521484375, 16.8095703125)
+ok   cluster: 3 voters ['0000000000000001', '0000000000000002', '0000000000000004'], quorum True, 4 machines
+== part a: app eq-a
+ok   A1 base deploy: action created
+ok   A1 base deployment ready within 3 minutes
+ok   A1 base state: generation 1, pods ['eq-a:0:89'], history [7], containers 1
+base snapshot {"cluster_rev": 7, "app_rev": 7, "generation": 1, "history": [7], "pods": ["eq-a:0:89"], "pod_generations": [1], "containers": [["80c7a79f3b81e6ac0e293dc70f2b2ebd4f0f282225985c5713b7af0a4454c0e4", "nca-eq-a-main-0-g1"]]}
+ok   A2 I01 identical via m1: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A2 I02 identical via m2: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A2 I03 identical via m4: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A2 I04 identical via m1: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A2 I05 identical via m2: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A2 I06 identical via m4: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A2 I07 identical via m1: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A2 I08 identical via m2: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A2 I09 identical via m4: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A2 I10 identical via m1: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A2 I11 identical via m2: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A2 I12 identical via m4: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A2 I13 identical via m1: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A2 I14 identical via m2: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A2 I15 identical via m4: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A2 I16 identical via m1: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A2 I17 identical via m2: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A2 I18 identical via m4: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A2 I19 identical via m1: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A2 I20 identical via m2: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V01 reserved_memory="1024Mi" via m1: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V02 reserved_memory=1073741824 via m2: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V03 reserved_memory="1048576Ki" via m4: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V04 reserved_memory="1.0Gi" via m1: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V05 reserved_cpu=0.50 via m2: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V06 port=8080 via m4: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V07 scale=1 via m1: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V08 max_cpu=0.5 via m2: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V09 max_memory="1Gi" via m4: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V10 reserved_memory="1024Mi", max_memory="1024Mi" via m1: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V11 stop_timeout="30s" via m2: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V12 stop_timeout="30000ms" via m4: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V13 env keys reversed via m1: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V14 labels keys reversed via m2: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V15 routes reversed via m4: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V16 routes rotated via m1: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V17 path="/" spelled via m2: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V18 optional fields spelled empty via m4: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V19 command as a tuple via m1: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+ok   A3 V20 V01+V05..V09+V11+V13..V15+V17..V19 via m2: action unchanged, changes 0, revision 7 (base 7), snapshot equal
+A3: 7 of 20 variants reach the daemon with JSON text that differs from the base's
+ok   A4 command reordered: action updated, changes 1, revision 8 (before 7)
+ok   A4 reordered deployment ready within 3 minutes
+ok   A4 history [8, 7] (was [7]), generation 2 (was 1)
+ok   A4 again the reordered app deployed a second time via m1: action unchanged, changes 0, revision 8 (base 8), snapshot equal
+ok   A5 G1 apps.get deployed again via m1: action unchanged, changes 0, revision 8 (base 8), snapshot equal
+ok   A5 G2 apps.get deployed again via m2: action unchanged, changes 0, revision 8 (base 8), snapshot equal
+ok   A5 G3 apps.get deployed again via m4: action unchanged, changes 0, revision 8 (base 8), snapshot equal
+final containers of eq-a: [('796bf68cdbb94e578857195d725fa689b4e8316feee2b603ccc511ffd22c1566', 'nca-eq-a-main-0-g2')]
+ok   S1 reserved_cpu='0.50' refused locally: ValidationError path reserved_cpu
+== part w: app eq-w (raw JSON through the transport)
+ok   W0 raw base deploy: action created
+base snapshot {"cluster_rev": 10, "app_rev": 10, "generation": 1, "history": [10], "pods": ["eq-w:0:161"], "pod_generations": [1], "containers": [["9a17d4593f4591e7758044d8cc3305f007c78ba822e3c92b55dbd83cd52abf70", "nca-eq-w-main-0-g1"]]}
+ok   W W1 env members reversed via m1: action unchanged, changes 0, revision 10 (base 10), snapshot equal
+ok   W W2 labels members reversed via m2: action unchanged, changes 0, revision 10 (base 10), snapshot equal
+ok   W W3 routes reversed via m4: action unchanged, changes 0, revision 10 (base 10), snapshot equal
+ok   W W4 routes rotated via m1: action unchanged, changes 0, revision 10 (base 10), snapshot equal
+ok   W W5 optional keys that hold their default omitted via m2: action unchanged, changes 0, revision 10 (base 10), snapshot equal
+ok   W W6 root path omitted on route objects via m4: action unchanged, changes 0, revision 10 (base 10), snapshot equal
+ok   W W7 spec members in reversed order via m1: action unchanged, changes 0, revision 10 (base 10), snapshot equal
+ok   W W8 max_cpu and max_memory spelled out via m2: action unchanged, changes 0, revision 10 (base 10), snapshot equal
+ok   W W9 env, labels, routes reversed and W5 via m4: action unchanged, changes 0, revision 10 (base 10), snapshot equal
+note raw reserved_cpu '0.50' (string): ValidationError invalid invalid: resources[0].reserved_cpu: invalid type: string, expected f64 (request req_15e39faf595442928cae1886826d2457)
+== part d: app eq-d (Docker Hub image)
+ok   D0 base deploy of busybox:latest: action created
+ok   D0 base deployment ready within 3 minutes
+base snapshot {"cluster_rev": 12, "app_rev": 12, "generation": 1, "history": [12], "pods": ["eq-d:0:184"], "pod_generations": [1], "containers": [["5ebc71b0d510c62630f94cc1e4e6bf2f84f06c74f320c53a5c985b8627aea02e", "nca-eq-d-main-0-g1"]]}
+ok   D D1 docker.io/library/busybox:latest via m1: action unchanged, changes 0, revision 12 (base 12), snapshot equal
+ok   D D2 DOCKER.IO/library/busybox:latest via m2: action unchanged, changes 0, revision 12 (base 12), snapshot equal
+ok   D D3 docker.io/library/busybox via m4: action unchanged, changes 0, revision 12 (base 12), snapshot equal
+ok   D D4 library/busybox via m1: action unchanged, changes 0, revision 12 (base 12), snapshot equal
+ok   D D5 busybox via m2: action unchanged, changes 0, revision 12 (base 12), snapshot equal
+ok   D D6 docker.io/busybox:latest via m4: action unchanged, changes 0, revision 12 (base 12), snapshot equal
+ok   D7 busybox:stable: action updated, changes 1, revision 13 (before 12)
+== part k: 8 threads, 5 rounds (app)
+ok   K round 1 (eq-k1): actions {'unchanged': 7, 'created': 1}, errors []
+ok   K round 1 (eq-k1): receipt revisions [15], expected [15] (cluster revision before 14)
+ok   K round 1 (eq-k1): cluster revision after 15, before 14
+ok   K round 1 (eq-k1) eq-k1: history length by controller {'m1': 1, 'm2': 1, 'm4': 1}, newest id 15
+ok   K round 1 (eq-k1) eq-k1: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['eq-k1:0:208', 'eq-k1:1:208'], pod.scheduled ['eq-k1:0:208', 'eq-k1:1:208'], app.created 1, app.updated 0
+ok   K round 2 (eq-k2): actions {'unchanged': 7, 'created': 1}, errors []
+ok   K round 2 (eq-k2): receipt revisions [17], expected [17] (cluster revision before 16)
+ok   K round 2 (eq-k2): cluster revision after 17, before 16
+ok   K round 2 (eq-k2) eq-k2: history length by controller {'m1': 1, 'm2': 1, 'm4': 1}, newest id 17
+ok   K round 2 (eq-k2) eq-k2: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['eq-k2:0:233', 'eq-k2:1:233'], pod.scheduled ['eq-k2:0:233', 'eq-k2:1:233'], app.created 1, app.updated 0
+ok   K round 3 (eq-k3): actions {'unchanged': 7, 'created': 1}, errors []
+ok   K round 3 (eq-k3): receipt revisions [19], expected [19] (cluster revision before 18)
+ok   K round 3 (eq-k3): cluster revision after 19, before 18
+ok   K round 3 (eq-k3) eq-k3: history length by controller {'m1': 1, 'm2': 1, 'm4': 1}, newest id 19
+ok   K round 3 (eq-k3) eq-k3: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['eq-k3:0:258', 'eq-k3:1:258'], pod.scheduled ['eq-k3:0:258', 'eq-k3:1:258'], app.created 1, app.updated 0
+ok   K round 4 (eq-k4): actions {'unchanged': 7, 'created': 1}, errors []
+ok   K round 4 (eq-k4): receipt revisions [21], expected [21] (cluster revision before 20)
+ok   K round 4 (eq-k4): cluster revision after 21, before 20
+ok   K round 4 (eq-k4) eq-k4: history length by controller {'m1': 1, 'm2': 1, 'm4': 1}, newest id 21
+ok   K round 4 (eq-k4) eq-k4: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['eq-k4:0:277', 'eq-k4:1:277'], pod.scheduled ['eq-k4:0:277', 'eq-k4:1:277'], app.created 1, app.updated 0
+ok   K round 5 (eq-k5): actions {'unchanged': 7, 'created': 1}, errors []
+ok   K round 5 (eq-k5): receipt revisions [23], expected [23] (cluster revision before 22)
+ok   K round 5 (eq-k5): cluster revision after 23, before 22
+ok   K round 5 (eq-k5) eq-k5: history length by controller {'m1': 1, 'm2': 1, 'm4': 1}, newest id 23
+ok   K round 5 (eq-k5) eq-k5: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['eq-k5:0:302', 'eq-k5:1:302'], pod.scheduled ['eq-k5:0:302', 'eq-k5:1:302'], app.created 1, app.updated 0
+== part j: 8 threads, 5 rounds (job)
+ok   J round 1 (eq-j1): actions {'unchanged': 7, 'created': 1}, errors []
+ok   J round 1 (eq-j1): receipt revisions [25], expected [25] (cluster revision before 24)
+ok   J round 1 (eq-j1): cluster revision after 25, before 24
+ok   J round 1 (eq-j1): job version/incarnation by controller [('m1', 25, 25), ('m2', 25, 25), ('m4', 25, 25)], runs 0
+ok   J round 2 (eq-j2): actions {'unchanged': 7, 'created': 1}, errors []
+ok   J round 2 (eq-j2): receipt revisions [27], expected [27] (cluster revision before 26)
+ok   J round 2 (eq-j2): cluster revision after 27, before 26
+ok   J round 2 (eq-j2): job version/incarnation by controller [('m1', 27, 27), ('m2', 27, 27), ('m4', 27, 27)], runs 0
+ok   J round 3 (eq-j3): actions {'unchanged': 7, 'created': 1}, errors []
+ok   J round 3 (eq-j3): receipt revisions [29], expected [29] (cluster revision before 28)
+ok   J round 3 (eq-j3): cluster revision after 29, before 28
+ok   J round 3 (eq-j3): job version/incarnation by controller [('m1', 29, 29), ('m2', 29, 29), ('m4', 29, 29)], runs 0
+ok   J round 4 (eq-j4): actions {'unchanged': 7, 'created': 1}, errors []
+ok   J round 4 (eq-j4): receipt revisions [31], expected [31] (cluster revision before 30)
+ok   J round 4 (eq-j4): cluster revision after 31, before 30
+ok   J round 4 (eq-j4): job version/incarnation by controller [('m1', 31, 31), ('m2', 31, 31), ('m4', 31, 31)], runs 0
+ok   J round 5 (eq-j5): actions {'unchanged': 7, 'created': 1}, errors []
+ok   J round 5 (eq-j5): receipt revisions [33], expected [33] (cluster revision before 32)
+ok   J round 5 (eq-j5): cluster revision after 33, before 32
+ok   J round 5 (eq-j5): job version/incarnation by controller [('m1', 33, 33), ('m2', 33, 33), ('m4', 33, 33)], runs 0
+== part b: 8 threads, 5 rounds (batch of two apps)
+ok   B round 1 (eq-b1a, eq-b1b): actions {'unchanged': 7, 'created': 1}, errors []
+ok   B round 1 (eq-b1a, eq-b1b): receipt revisions [35], expected [35] (cluster revision before 34)
+ok   B round 1 (eq-b1a, eq-b1b): cluster revision after 35, before 34
+ok   B round 1 (eq-b1a, eq-b1b) eq-b1a: history length by controller {'m1': 1, 'm2': 1, 'm4': 1}, newest id 35
+ok   B round 1 (eq-b1a, eq-b1b) eq-b1a: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['eq-b1a:0:371'], pod.scheduled ['eq-b1a:0:371'], app.created 1, app.updated 0
+ok   B round 1 (eq-b1a, eq-b1b) eq-b1b: history length by controller {'m1': 1, 'm2': 1, 'm4': 1}, newest id 35
+ok   B round 1 (eq-b1a, eq-b1b) eq-b1b: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['eq-b1b:0:371'], pod.scheduled ['eq-b1b:0:371'], app.created 1, app.updated 0
+ok   B round 2 (eq-b2a, eq-b2b): actions {'unchanged': 7, 'created': 1}, errors []
+ok   B round 2 (eq-b2a, eq-b2b): receipt revisions [38], expected [38] (cluster revision before 37)
+ok   B round 2 (eq-b2a, eq-b2b): cluster revision after 38, before 37
+ok   B round 2 (eq-b2a, eq-b2b) eq-b2a: history length by controller {'m1': 1, 'm2': 1, 'm4': 1}, newest id 38
+ok   B round 2 (eq-b2a, eq-b2b) eq-b2a: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['eq-b2a:0:392'], pod.scheduled ['eq-b2a:0:392'], app.created 1, app.updated 0
+ok   B round 2 (eq-b2a, eq-b2b) eq-b2b: history length by controller {'m1': 1, 'm2': 1, 'm4': 1}, newest id 38
+ok   B round 2 (eq-b2a, eq-b2b) eq-b2b: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['eq-b2b:0:392'], pod.scheduled ['eq-b2b:0:392'], app.created 1, app.updated 0
+ok   B round 3 (eq-b3a, eq-b3b): actions {'unchanged': 7, 'created': 1}, errors []
+ok   B round 3 (eq-b3a, eq-b3b): receipt revisions [41], expected [41] (cluster revision before 40)
+ok   B round 3 (eq-b3a, eq-b3b): cluster revision after 41, before 40
+ok   B round 3 (eq-b3a, eq-b3b) eq-b3a: history length by controller {'m1': 1, 'm2': 1, 'm4': 1}, newest id 41
+ok   B round 3 (eq-b3a, eq-b3b) eq-b3a: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['eq-b3a:0:424'], pod.scheduled ['eq-b3a:0:424'], app.created 1, app.updated 0
+ok   B round 3 (eq-b3a, eq-b3b) eq-b3b: history length by controller {'m1': 1, 'm2': 1, 'm4': 1}, newest id 41
+ok   B round 3 (eq-b3a, eq-b3b) eq-b3b: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['eq-b3b:0:424'], pod.scheduled ['eq-b3b:0:424'], app.created 1, app.updated 0
+ok   B round 4 (eq-b4a, eq-b4b): actions {'created': 1, 'unchanged': 7}, errors []
+ok   B round 4 (eq-b4a, eq-b4b): receipt revisions [44], expected [44] (cluster revision before 43)
+ok   B round 4 (eq-b4a, eq-b4b): cluster revision after 44, before 43
+ok   B round 4 (eq-b4a, eq-b4b) eq-b4a: history length by controller {'m1': 1, 'm2': 1, 'm4': 1}, newest id 44
+ok   B round 4 (eq-b4a, eq-b4b) eq-b4a: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['eq-b4a:0:449'], pod.scheduled ['eq-b4a:0:449'], app.created 1, app.updated 0
+ok   B round 4 (eq-b4a, eq-b4b) eq-b4b: history length by controller {'m1': 1, 'm2': 1, 'm4': 1}, newest id 44
+ok   B round 4 (eq-b4a, eq-b4b) eq-b4b: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['eq-b4b:0:449'], pod.scheduled ['eq-b4b:0:449'], app.created 1, app.updated 0
+ok   B round 5 (eq-b5a, eq-b5b): actions {'created': 1, 'unchanged': 7}, errors []
+ok   B round 5 (eq-b5a, eq-b5b): receipt revisions [47], expected [47] (cluster revision before 46)
+ok   B round 5 (eq-b5a, eq-b5b): cluster revision after 47, before 46
+ok   B round 5 (eq-b5a, eq-b5b) eq-b5a: history length by controller {'m1': 1, 'm2': 1, 'm4': 1}, newest id 47
+ok   B round 5 (eq-b5a, eq-b5b) eq-b5a: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['eq-b5a:0:469'], pod.scheduled ['eq-b5a:0:469'], app.created 1, app.updated 0
+ok   B round 5 (eq-b5a, eq-b5b) eq-b5b: history length by controller {'m1': 1, 'm2': 1, 'm4': 1}, newest id 47
+ok   B round 5 (eq-b5a, eq-b5b) eq-b5b: generation by controller {'m1': 1, 'm2': 1, 'm4': 1}, receipts' target generation [1], pods ['eq-b5b:0:469'], pod.scheduled ['eq-b5b:0:469'], app.created 1, app.updated 0
+load average at the end: (18.5771484375, 21.1181640625, 18.607421875)
+PASS: 0 failures of 151 expectations
+exit code 0
+uptime  18:44:08 up  6:52,  1 user,  load average: 18.58, 21.12, 18.61

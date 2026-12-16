@@ -1,0 +1,68 @@
+--- /home/dev/nca123/t14/sdk/python/src/nabedra_container_apps/cluster.py	2026-12-15 18:33:00.356045018 +0100
++++ /tmp/nca-bl-pycor038.FnNTrT/src/nabedra_container_apps/cluster.py	2026-12-16 18:47:03.809275797 +0100
+@@ -28,7 +28,7 @@
+ from ._usage import UsageCollection
+ from ._volumes import VolumeCollection
+ from ._webhooks import WebhookCollection
+-from .errors import ValidationError
++from .errors import ContainerAppsError, ValidationError
+ from .events import Watch
+ from .specs import App, Job, MachineScale, PriceSheet, Webhook, _Fields, _Resource, _sequence
+ from .status import ClusterResources, ClusterStatus, Metrics
+@@ -71,6 +71,14 @@
+     raise invalid(f"resources[{index}]", _EXPECTED)
+ 
+ 
++class _SplitPreview:
++    """Mutant: one Preview per resource."""
++
++    def __init__(self, parts: list[Preview]) -> None:
++        self.parts = parts
++        self.changes = tuple(change for part in parts for change in part.changes)
++
++
+ class Cluster:
+     """Authenticated client for one logical cluster: one endpoint and one ``nca_v1`` API key.
+ 
+@@ -190,7 +198,7 @@
+                dry_run: bool, adopt: Sequence[str] | None = None) -> Deployment | Preview: ...
+ 
+     @_review_args
+-    def deploy(
++    def _deploy_whole(
+         self,
+         *resources: _Declaration | Preview,
+         refresh_images: bool = False,
+@@ -233,6 +241,32 @@
+             return Preview._from_wire(data, body)
+         return Deployment._from_wire(data, self._transport)
+ 
++    def deploy(self, *resources: Any, refresh_images: bool = False, dry_run: bool = False,
++               adopt: Sequence[str] | None = None) -> Any:
++        """Mutant: every resource goes out as its own request; the first error is raised after all were sent."""
++        if len(resources) == 1 and isinstance(resources[0], _SplitPreview):
++            argsets: list[tuple[tuple[Any, ...], dict[str, Any]]] = [((part,), {}) for part in resources[0].parts]
++            wrap = False
++        elif len(resources) == 1 and isinstance(resources[0], Preview):
++            return self._deploy_whole(*resources)
++        else:
++            argsets = [((r,), dict(refresh_images=refresh_images, dry_run=dry_run,
++                                   adopt=adopt if i == 0 else None)) for i, r in enumerate(resources)]
++            wrap = dry_run is True
++        first: Exception | None = None
++        done: list[Any] = []
++        for args, kw in argsets:
++            try:
++                done.append(self._deploy_whole(*args, **kw))
++            except ContainerAppsError as exc:
++                if first is None:
++                    first = exc
++        if first is not None:
++            raise first
++        if wrap:
++            return _SplitPreview(done)
++        return done[-1] if done else None
++
+     def watch(self, *, events: Sequence[str] | None = None, cursor: int | None = None) -> Watch:
+         """The committed event stream: event types or ``"prefix.*"`` patterns (``None``: all),
+         after ``cursor`` (``None``: from now). See :class:`Watch`."""

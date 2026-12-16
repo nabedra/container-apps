@@ -1,0 +1,210 @@
+PYCOR-038 check; sdk /tmp/nca-bl-pycor038.FnNTrT/src/nabedra_container_apps; tree sha256 91c419f6cd392552963b74183d908699f57d71a1348a52051559ac2830c98afa
+python 3.14.4; load 17.71 17.60 17.57; 2026-12-16 18:47:04
+== local part: scripted endpoint
+FAIL L same object twice [a, b, a]: ValidationError, 0 requests, 0 connections  [no exception; path None; requests 4; wanted path resources[2]]
+FAIL L two apps one id [a, a2, c]: ValidationError, 0 requests, 0 connections  [no exception; path None; requests 3; wanted path resources[1]]
+FAIL L two jobs one id [a, j, j2]: ValidationError, 0 requests, 0 connections  [no exception; path None; requests 3; wanted path resources[2]]
+FAIL L two price sheets [a, s1, s2]: ValidationError, 0 requests, 0 connections  [no exception; path None; requests 3; wanted path resources[2]]
+FAIL L two webhooks one id [a, w, w2]: ValidationError, 0 requests, 0 connections  [no exception; path None; requests 3; wanted path resources[2]]
+FAIL L a dict as second resource: ValidationError, 0 requests, 0 connections  [ValidationError: invalid: resources[0]: must be an App, Job, Webhook, PriceSheet or MachineScale; path 'resources[0]'; requests 2; wanted path resources[1]]
+FAIL L None as second resource: ValidationError, 0 requests, 0 connections  [ValidationError: invalid: resources[0]: must be an App, Job, Webhook, PriceSheet or MachineScale; path 'resources[0]'; requests 2; wanted path resources[1]]
+FAIL L no resource: ValidationError, 0 requests, 0 connections  [no exception; path None; requests 0; wanted path resources]
+FAIL L adopt with a repeated id: ValidationError, 0 requests, 0 connections  [ValidationError: invalid: adopt[1]: duplicate volume ID; path 'adopt[1]'; requests 1; wanted path adopt[1]]
+FAIL L adopt with a bad id: ValidationError, 0 requests, 0 connections  [ValidationError: invalid: adopt[0]: must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-'); path 'adopt[0]'; requests 1; wanted path adopt[0]]
+ok   L refresh_images a string: ValidationError, 0 requests, 0 connections  [ValidationError: invalid: refresh_images: must be True or False; path 'refresh_images'; requests 0; wanted path refresh_images]
+ok   L dry_run a string: ValidationError, 0 requests, 0 connections  [ValidationError: invalid: dry_run: must be True or False; path 'dry_run'; requests 0; wanted path dry_run]
+ok   L invalid spec: empty image, second of 3: ValidationError, 0 requests, 0 connections  [ValidationError: invalid: image: must be an OCI image reference [registry[:port]/]repository[:tag][@sha256:<64 hex>] with a lowercase repository; path 'image'; requests 0; wanted path None]
+ok   L invalid spec: id Bad_ID, second of 3: ValidationError, 0 requests, 0 connections  [ValidationError: invalid: id: must be a lowercase DNS label: 1-63 characters of a-z, 0-9 and inner '-'; path 'id'; requests 0; wanted path None]
+ok   L invalid spec: port 70000, second of 3: ValidationError, 0 requests, 0 connections  [ValidationError: invalid: port: must be at most 65535; path 'port'; requests 0; wanted path None]
+ok   L invalid spec: scale -1, second of 3: ValidationError, 0 requests, 0 connections  [ValidationError: invalid: scale: must be at least 0; path 'scale'; requests 0; wanted path None]
+FAIL L a Preview with another resource: ValidationError, 0 requests after the preview  [ValidationError: invalid: resources[0]: must be an App, Job, Webhook, PriceSheet or MachineScale; requests 1]
+FAIL S1 a batch of 3 is exactly 1 request (POST /v3/deploy), 3 resources in the order passed, specs as to_dict()  [requests ['POST /v3/deploy', 'POST /v3/deploy', 'POST /v3/deploy']; resources ['app']]
+FAIL S2 answer 400 invalid: ValidationError, path 'resources[1].env.TOKEN', 1 write request  [ValidationError: invalid: resources[1].env.TOKEN: refused (request req_1); write requests 3]
+FAIL S2 answer 409 conflict: ConflictError, path 'resources[1].routes[0]', 1 write request  [ConflictError: conflict: resources[1].routes[0]: refused (request req_1); write requests 3]
+== live part: cluster nca-bl-pycor038, subnet 172.31.249.x, tag de17; load 17.71 17.60 17.57
+baseline: revision 54, 5 apps ready and 1 job, 0.9 s; machines 4, voters 3; load 17.57 17.57 17.56
+ok   setup: baseline of 5 apps and 1 job deployed and ready, 3 voters
+-- D1 missing secret in env: write on m1, reads on m1 then m2; batch ['p38de17-d1a', 'p38de17-e1', 'p38de17-d1j']; defect in p38de17-e1; load 17.57 17.57 17.56
+   S0 revision 54, 5 apps, 1 jobs, history lengths [1, 1, 1, 1, 1], 5 pods, sha 14bae3f5ffc3
+   call: ValidationError: invalid: resources[0].env["TOKEN"]: secret "p38-missing-de17" does not exist (request req_f96cd391a55f490f9783258064366a8b) after 0.10 s; path 'resources[0].env["TOKEN"]'
+ok   D1 the call raises exactly ValidationError  [ValidationError: invalid: resources[0].env["TOKEN"]: secret "p38-missing-de17" does not exist (request req_f96cd391a55f490f9783258064366a8b)]
+FAIL D1 the error names the offending resource (path resources[1]: False; id p38de17-e1 in the message: False)  [invalid: resources[0].env["TOKEN"]: secret "p38-missing-de17" does not exist (request req_f96cd391a55f490f9783258064366a8b)]
+   S1 revision 56, 6 apps, 2 jobs, history lengths [1, 1, 1, 1, 1, 1], 6 pods, sha 596b1f3c1d79
+FAIL D1 apps.list(), jobs.list(), revision, history lengths, pod ids and runs right after: identical to before  [apps: added ['p38de17-d1a'], removed [], changed []; jobs: added ['p38de17-d1j'], removed [], changed []; revision: 54 -> 56; history[p38de17-d1a]: "absent" -> 1; pods[p38de17-d1a]: "absent" -> ["p38de17-d1a:0:205"]]
+   S2 (15 s later, read on m2) revision 56, 6 apps, 2 jobs, history lengths [1, 1, 1, 1, 1, 1], 6 pods, sha 596b1f3c1d79
+FAIL D1 the same 15 s later, read on another controller  [apps: added ['p38de17-d1a'], removed [], changed []; jobs: added ['p38de17-d1j'], removed [], changed []; revision: 54 -> 56; history[p38de17-d1a]: "absent" -> 1; pods[p38de17-d1a]: "absent" -> ["p38de17-d1a:0:205"]]
+FAIL D1 the new ids ['p38de17-d1a', 'p38de17-d1j'] are in neither list and have no history  [['p38de17-d1a', 'p38de17-d1j']]
+ok   D1 the changed ids ['p38de17-e1'] keep their declaration, version and history length
+-- D2 (domain, path) in use: write on m2, reads on m2 then m4; batch ['p38de17-e2', 'p38de17-d2b', 'p38de17-d2c']; defect in p38de17-d2b; load 16.22 17.28 17.47
+   S0 revision 56, 6 apps, 2 jobs, history lengths [1, 1, 1, 1, 1], 5 pods, sha d6f699510474
+   call: ConflictError: conflict: resources[0].routes[0]: route own-de17.nca-test.example/ is owned by app "p38de17-own" (request req_b6ed402a1a114537bf4ed99ab50fb2f8) after 0.13 s; path 'resources[0].routes[0]'
+ok   D2 the call raises exactly ConflictError  [ConflictError: conflict: resources[0].routes[0]: route own-de17.nca-test.example/ is owned by app "p38de17-own" (request req_b6ed402a1a114537bf4ed99ab50fb2f8)]
+FAIL D2 the error names the offending resource (path resources[1]: False; id p38de17-d2b in the message: False)  [conflict: resources[0].routes[0]: route own-de17.nca-test.example/ is owned by app "p38de17-own" (request req_b6ed402a1a114537bf4ed99ab50fb2f8)]
+   S1 revision 58, 7 apps, 2 jobs, history lengths [1, 1, 1, 1, 1, 2], 7 pods, sha 99454f4f7f14
+FAIL D2 apps.list(), jobs.list(), revision, history lengths, pod ids and runs right after: identical to before  [apps: added ['p38de17-d2c'], removed [], changed ['p38de17-e2']; revision: 56 -> 58; history[p38de17-d2c]: "absent" -> 1; history[p38de17-e2]: 1 -> 2; pods[p38de17-d2c]: "absent" -> ["p38de17-d2c:0:230"]; pods[p38de17-e2]: ["p38de17-e2:0:198"] -> ["p38de17-e2:0:198","p38de17-e2:0:227"]]
+   S2 (15 s later, read on m4) revision 58, 7 apps, 2 jobs, history lengths [1, 1, 1, 1, 1, 2], 6 pods, sha 477d8c0915f4
+FAIL D2 the same 15 s later, read on another controller  [apps: added ['p38de17-d2c'], removed [], changed ['p38de17-e2']; revision: 56 -> 58; history[p38de17-d2c]: "absent" -> 1; history[p38de17-e2]: 1 -> 2; pods[p38de17-d2c]: "absent" -> ["p38de17-d2c:0:230"]; pods[p38de17-e2]: ["p38de17-e2:0:198"] -> ["p38de17-e2:0:227"]]
+FAIL D2 the new ids ['p38de17-d2b', 'p38de17-d2c'] are in neither list and have no history  [['p38de17-d2c']]
+FAIL D2 the changed ids ['p38de17-e2'] keep their declaration, version and history length
+-- D3 stale expected_revision (a touched resource since the preview): write on m4, reads on m4 then m1; batch ['p38de17-d3a', 'p38de17-e3', 'p38de17-j1']; defect in p38de17-e3; load 16.18 17.22 17.44
+   preview taken, then p38de17-e3 changed by another write (revision 59), ready
+   S0 revision 59, 7 apps, 2 jobs, history lengths [1, 1, 1, 2, 2], 5 pods, sha ec566c1c382e
+   call: ConflictError: conflict: reviewed deployment or dependency changed (request req_44f8b06b945e4526bb5a7942d6be0cbf) after 0.17 s; path None
+ok   D3 the call raises exactly ConflictError  [ConflictError: conflict: reviewed deployment or dependency changed (request req_44f8b06b945e4526bb5a7942d6be0cbf)]
+FAIL D3 the error names the offending resource (path resources[1]: False; id p38de17-e3 in the message: False)  [conflict: reviewed deployment or dependency changed (request req_44f8b06b945e4526bb5a7942d6be0cbf)]
+   S1 revision 61, 8 apps, 2 jobs, history lengths [1, 1, 1, 1, 2, 2], 6 pods, sha 7e2830bbad58
+FAIL D3 apps.list(), jobs.list(), revision, history lengths, pod ids and runs right after: identical to before  [apps: added ['p38de17-d3a'], removed [], changed []; jobs: added [], removed [], changed ['p38de17-j1']; revision: 59 -> 61; history[p38de17-d3a]: "absent" -> 1; pods[p38de17-d3a]: "absent" -> ["p38de17-d3a:0:259"]]
+   S2 (15 s later, read on m1) revision 61, 8 apps, 2 jobs, history lengths [1, 1, 1, 1, 2, 2], 6 pods, sha 7e2830bbad58
+FAIL D3 the same 15 s later, read on another controller  [apps: added ['p38de17-d3a'], removed [], changed []; jobs: added [], removed [], changed ['p38de17-j1']; revision: 59 -> 61; history[p38de17-d3a]: "absent" -> 1; pods[p38de17-d3a]: "absent" -> ["p38de17-d3a:0:259"]]
+FAIL D3 the new ids ['p38de17-d3a'] are in neither list and have no history  [['p38de17-d3a']]
+FAIL D3 the changed ids ['p38de17-e3', 'p38de17-j1'] keep their declaration, version and history length
+-- D4 image that does not exist: write on m1, reads on m1 then m2; batch ['p38de17-d4a', 'p38de17-d4b', 'p38de17-e4']; defect in p38de17-d4b; load 12.73 16.33 17.14
+   S0 revision 61, 8 apps, 2 jobs, history lengths [1, 1, 1, 2, 2], 5 pods, sha f21a1999320a
+   call: ValidationError: invalid: resources[0].image: image "172.31.249.29:5000/live/nca-no-such-image-de17:1" was not found (request req_a780f2fb3049429097ff485be21830f4) after 0.38 s; path 'resources[0].image'
+ok   D4 the call raises exactly ValidationError  [ValidationError: invalid: resources[0].image: image "172.31.249.29:5000/live/nca-no-such-image-de17:1" was not found (request req_a780f2fb3049429097ff485be21830f4)]
+FAIL D4 the error names the offending resource (path resources[1]: False; id p38de17-d4b in the message: False)  [invalid: resources[0].image: image "172.31.249.29:5000/live/nca-no-such-image-de17:1" was not found (request req_a780f2fb3049429097ff485be21830f4)]
+   S1 revision 63, 9 apps, 2 jobs, history lengths [1, 1, 1, 2, 2, 2], 7 pods, sha d5cb2cd11a83
+FAIL D4 apps.list(), jobs.list(), revision, history lengths, pod ids and runs right after: identical to before  [apps: added ['p38de17-d4a'], removed [], changed ['p38de17-e4']; revision: 61 -> 63; history[p38de17-d4a]: "absent" -> 1; history[p38de17-e4]: 1 -> 2; pods[p38de17-d4a]: "absent" -> ["p38de17-d4a:0:266"]; pods[p38de17-e4]: ["p38de17-e4:0:201"] -> ["p38de17-e4:0:201","p38de17-e4:0:268"]]
+   S2 (15 s later, read on m2) revision 63, 9 apps, 2 jobs, history lengths [1, 1, 1, 2, 2, 2], 6 pods, sha 2041800ed7a9
+FAIL D4 the same 15 s later, read on another controller  [apps: added ['p38de17-d4a'], removed [], changed ['p38de17-e4']; revision: 61 -> 63; history[p38de17-d4a]: "absent" -> 1; history[p38de17-e4]: 1 -> 2; pods[p38de17-d4a]: "absent" -> ["p38de17-d4a:0:266"]; pods[p38de17-e4]: ["p38de17-e4:0:201"] -> ["p38de17-e4:0:268"]]
+FAIL D4 the new ids ['p38de17-d4a', 'p38de17-d4b'] are in neither list and have no history  [['p38de17-d4a']]
+FAIL D4 the changed ids ['p38de17-e4'] keep their declaration, version and history length
+-- D5 connects_to names an app that does not exist: write on m2, reads on m2 then m4; batch ['p38de17-d5a', 'p38de17-d5b', 'p38de17-e1']; defect in p38de17-d5b; load 11.25 15.78 16.94
+   S0 revision 63, 9 apps, 2 jobs, history lengths [1, 1, 2, 2, 2], 5 pods, sha 510ac5b783aa
+   call: ValidationError: invalid: resources[0].connects_to: target "no-such-app-de17" needs an app with a primary port (request req_aeed08e4d382434b994fd4ef2d201479) after 0.09 s; path 'resources[0].connects_to'
+ok   D5 the call raises exactly ValidationError  [ValidationError: invalid: resources[0].connects_to: target "no-such-app-de17" needs an app with a primary port (request req_aeed08e4d382434b994fd4ef2d201479)]
+FAIL D5 the error names the offending resource (path resources[1]: False; id p38de17-d5b in the message: False)  [invalid: resources[0].connects_to: target "no-such-app-de17" needs an app with a primary port (request req_aeed08e4d382434b994fd4ef2d201479)]
+   S1 revision 65, 10 apps, 2 jobs, history lengths [1, 1, 2, 2, 2, 2], 7 pods, sha 22ffc7434a79
+FAIL D5 apps.list(), jobs.list(), revision, history lengths, pod ids and runs right after: identical to before  [apps: added ['p38de17-d5a'], removed [], changed ['p38de17-e1']; revision: 63 -> 65; history[p38de17-d5a]: "absent" -> 1; history[p38de17-e1]: 1 -> 2; pods[p38de17-d5a]: "absent" -> ["p38de17-d5a:0:282"]; pods[p38de17-e1]: ["p38de17-e1:0:194"] -> ["p38de17-e1:0:194","p38de17-e1:0:285"]]
+   S2 (15 s later, read on m4) revision 65, 10 apps, 2 jobs, history lengths [1, 1, 2, 2, 2, 2], 7 pods, sha 22ffc7434a79
+FAIL D5 the same 15 s later, read on another controller  [apps: added ['p38de17-d5a'], removed [], changed ['p38de17-e1']; revision: 63 -> 65; history[p38de17-d5a]: "absent" -> 1; history[p38de17-e1]: 1 -> 2; pods[p38de17-d5a]: "absent" -> ["p38de17-d5a:0:282"]; pods[p38de17-e1]: ["p38de17-e1:0:194"] -> ["p38de17-e1:0:194","p38de17-e1:0:285"]]
+FAIL D5 the new ids ['p38de17-d5a', 'p38de17-d5b'] are in neither list and have no history  [['p38de17-d5a']]
+FAIL D5 the changed ids ['p38de17-e1'] keep their declaration, version and history length
+-- D6 job answering capacity.needed without a machine scale: write on m4, reads on m4 then m1; batch ['p38de17-d6a', 'p38de17-d6j', 'p38de17-e2']; defect in p38de17-d6j; load 10.28 15.34 16.78
+   S0 revision 65, 10 apps, 2 jobs, history lengths [1, 2, 2, 2, 2], 5 pods, sha 79938cb63c52
+   call: ValidationError: invalid: resources[0].on: job/p38de17-d6j handles capacity.needed, which requires a machine_scale declaration (MachineScale(min=..., max=...)) in this deploymen after 0.17 s; path 'resources[0].on'
+ok   D6 the call raises exactly ValidationError  [ValidationError: invalid: resources[0].on: job/p38de17-d6j handles capacity.needed, which requires a machine_scale declaration (MachineScale(min=..., max=...)) in this deploymen]
+ok   D6 the error names the offending resource (path resources[1]: False; id p38de17-d6j in the message: True)  [invalid: resources[0].on: job/p38de17-d6j handles capacity.needed, which requires a machine_scale declaration (MachineScale(min=..., max=...)) in this deployment or already deployed (request req_4823d]
+   S1 revision 67, 11 apps, 2 jobs, history lengths [1, 1, 2, 2, 2, 3], 7 pods, sha 03f12e7f979d
+FAIL D6 apps.list(), jobs.list(), revision, history lengths, pod ids and runs right after: identical to before  [apps: added ['p38de17-d6a'], removed [], changed ['p38de17-e2']; revision: 65 -> 67; history[p38de17-d6a]: "absent" -> 1; history[p38de17-e2]: 2 -> 3; pods[p38de17-d6a]: "absent" -> ["p38de17-d6a:0:303"]; pods[p38de17-e2]: ["p38de17-e2:0:227"] -> ["p38de17-e2:0:227","p38de17-e2:0:306"]]
+   S2 (15 s later, read on m1) revision 67, 11 apps, 2 jobs, history lengths [1, 1, 2, 2, 2, 3], 6 pods, sha d470b12df1a5
+FAIL D6 the same 15 s later, read on another controller  [apps: added ['p38de17-d6a'], removed [], changed ['p38de17-e2']; revision: 65 -> 67; history[p38de17-d6a]: "absent" -> 1; history[p38de17-e2]: 2 -> 3; pods[p38de17-d6a]: "absent" -> ["p38de17-d6a:0:303"]; pods[p38de17-e2]: ["p38de17-e2:0:227"] -> ["p38de17-e2:0:306"]]
+FAIL D6 the new ids ['p38de17-d6a', 'p38de17-d6j'] are in neither list and have no history  [['p38de17-d6a']]
+FAIL D6 the changed ids ['p38de17-e2'] keep their declaration, version and history length
+-- rounds: 10 rounds of two clients; load 10.31 15.11 16.68
+   round 0: clients m1 (X) and m2 (Y), r=67; results {'X': ('ok', 'revision 70'), 'Y': ('err', 'ConflictError: conflict: reviewed deployment or dependency changed (request req_5bae72c5e019438d95358c8b8f1516e3)')}; revision after previews [67], after 70; present ['p38de17-r0a', 'p38de17-r0b', 'p38de17-r0c']; history [1, 1]; end-of-commit skew 40 ms; load 10.31 15.11 16.68
+ok   R0 exactly 1 call returns a Deployment and the other raises exactly ConflictError  [{'X': 'ok', 'Y': 'err'}]
+ok   R0 previews wrote nothing (revision 67 before, [67] after both previews)
+ok   R0 a, b and c all exist and each equals the winner's declaration (one batch, winner X)  [['p38de17-r0a', 'p38de17-r0b', 'p38de17-r0c']]
+FAIL R0 the revision is r+1 = 68 and equals the winner's Deployment (after: 70)  [70]
+ok   R0 apps.history of a and b has length 1  [[1, 1]]
+   round 1: clients m2 (X) and m4 (Y), r=73; results {'X': ('ok', 'revision 76'), 'Y': ('err', 'ConflictError: conflict: reviewed deployment or dependency changed (request req_9f39cffe449b42e5ac946c879ef8afdc)')}; revision after previews [73], after 76; present ['p38de17-r1a', 'p38de17-r1b', 'p38de17-r1c']; history [1, 1]; end-of-commit skew 17 ms; load 10.31 15.11 16.68
+ok   R1 exactly 1 call returns a Deployment and the other raises exactly ConflictError  [{'X': 'ok', 'Y': 'err'}]
+ok   R1 previews wrote nothing (revision 73 before, [73] after both previews)
+ok   R1 a, b and c all exist and each equals the winner's declaration (one batch, winner X)  [['p38de17-r1a', 'p38de17-r1b', 'p38de17-r1c']]
+FAIL R1 the revision is r+1 = 74 and equals the winner's Deployment (after: 76)  [76]
+ok   R1 apps.history of a and b has length 1  [[1, 1]]
+   round 2: clients m4 (X) and m1 (Y), r=79; results {'Y': ('ok', 'revision 82'), 'X': ('err', 'ConflictError: conflict: reviewed deployment or dependency changed (request req_825f3af9787c4969978e47e1ebc73579)')}; revision after previews [79], after 82; present ['p38de17-r2a', 'p38de17-r2b', 'p38de17-r2c']; history [1, 1]; end-of-commit skew 34 ms; load 11.32 15.24 16.72
+ok   R2 exactly 1 call returns a Deployment and the other raises exactly ConflictError  [{'Y': 'ok', 'X': 'err'}]
+ok   R2 previews wrote nothing (revision 79 before, [79] after both previews)
+ok   R2 a, b and c all exist and each equals the winner's declaration (one batch, winner Y)  [['p38de17-r2a', 'p38de17-r2b', 'p38de17-r2c']]
+FAIL R2 the revision is r+1 = 80 and equals the winner's Deployment (after: 82)  [82]
+ok   R2 apps.history of a and b has length 1  [[1, 1]]
+   round 3: clients m1 (X) and m2 (Y), r=85; results {'X': ('ok', 'revision 88'), 'Y': ('err', 'ConflictError: conflict: reviewed deployment or dependency changed (request req_347c33aa310e45b687e53f15494bc71f)')}; revision after previews [85], after 88; present ['p38de17-r3a', 'p38de17-r3b', 'p38de17-r3c']; history [1, 1]; end-of-commit skew 74 ms; load 11.32 15.24 16.72
+ok   R3 exactly 1 call returns a Deployment and the other raises exactly ConflictError  [{'X': 'ok', 'Y': 'err'}]
+ok   R3 previews wrote nothing (revision 85 before, [85] after both previews)
+ok   R3 a, b and c all exist and each equals the winner's declaration (one batch, winner X)  [['p38de17-r3a', 'p38de17-r3b', 'p38de17-r3c']]
+FAIL R3 the revision is r+1 = 86 and equals the winner's Deployment (after: 88)  [88]
+ok   R3 apps.history of a and b has length 1  [[1, 1]]
+   round 4: clients m2 (X) and m4 (Y), r=91; results {'X': ('ok', 'revision 94'), 'Y': ('err', 'ConflictError: conflict: reviewed deployment or dependency changed (request req_e4d2d58bc0794fd9988ddc689084e2e1)')}; revision after previews [91], after 94; present ['p38de17-r4a', 'p38de17-r4b', 'p38de17-r4c']; history [1, 1]; end-of-commit skew 16 ms; load 12.50 15.42 16.77
+ok   R4 exactly 1 call returns a Deployment and the other raises exactly ConflictError  [{'X': 'ok', 'Y': 'err'}]
+ok   R4 previews wrote nothing (revision 91 before, [91] after both previews)
+ok   R4 a, b and c all exist and each equals the winner's declaration (one batch, winner X)  [['p38de17-r4a', 'p38de17-r4b', 'p38de17-r4c']]
+FAIL R4 the revision is r+1 = 92 and equals the winner's Deployment (after: 94)  [94]
+ok   R4 apps.history of a and b has length 1  [[1, 1]]
+   round 5: clients m4 (X) and m1 (Y), r=97; results {'Y': ('ok', 'revision 100'), 'X': ('err', 'ConflictError: conflict: reviewed deployment or dependency changed (request req_92332847aae84ca98440f9730a8dfda2)')}; revision after previews [97], after 100; present ['p38de17-r5a', 'p38de17-r5b', 'p38de17-r5c']; history [1, 1]; end-of-commit skew 37 ms; load 12.50 15.42 16.77
+ok   R5 exactly 1 call returns a Deployment and the other raises exactly ConflictError  [{'Y': 'ok', 'X': 'err'}]
+ok   R5 previews wrote nothing (revision 97 before, [97] after both previews)
+ok   R5 a, b and c all exist and each equals the winner's declaration (one batch, winner Y)  [['p38de17-r5a', 'p38de17-r5b', 'p38de17-r5c']]
+FAIL R5 the revision is r+1 = 98 and equals the winner's Deployment (after: 100)  [100]
+ok   R5 apps.history of a and b has length 1  [[1, 1]]
+   round 6: clients m1 (X) and m2 (Y), r=103; results {'X': ('ok', 'revision 106'), 'Y': ('err', 'ConflictError: conflict: reviewed deployment or dependency changed (request req_d3e9ee0b79ce47f3ad0d3c3c54559984)')}; revision after previews [103], after 106; present ['p38de17-r6a', 'p38de17-r6b', 'p38de17-r6c']; history [1, 1]; end-of-commit skew 35 ms; load 11.90 15.24 16.70
+ok   R6 exactly 1 call returns a Deployment and the other raises exactly ConflictError  [{'X': 'ok', 'Y': 'err'}]
+ok   R6 previews wrote nothing (revision 103 before, [103] after both previews)
+ok   R6 a, b and c all exist and each equals the winner's declaration (one batch, winner X)  [['p38de17-r6a', 'p38de17-r6b', 'p38de17-r6c']]
+FAIL R6 the revision is r+1 = 104 and equals the winner's Deployment (after: 106)  [106]
+ok   R6 apps.history of a and b has length 1  [[1, 1]]
+   round 7: clients m2 (X) and m4 (Y), r=109; results {'Y': ('ok', 'revision 112'), 'X': ('err', 'ConflictError: conflict: reviewed deployment or dependency changed (request req_337cc3efcb0349fabb97f9e4d55fc434)')}; revision after previews [109], after 112; present ['p38de17-r7a', 'p38de17-r7b', 'p38de17-r7c']; history [1, 1]; end-of-commit skew 13 ms; load 11.90 15.24 16.70
+ok   R7 exactly 1 call returns a Deployment and the other raises exactly ConflictError  [{'Y': 'ok', 'X': 'err'}]
+ok   R7 previews wrote nothing (revision 109 before, [109] after both previews)
+ok   R7 a, b and c all exist and each equals the winner's declaration (one batch, winner Y)  [['p38de17-r7a', 'p38de17-r7b', 'p38de17-r7c']]
+FAIL R7 the revision is r+1 = 110 and equals the winner's Deployment (after: 112)  [112]
+ok   R7 apps.history of a and b has length 1  [[1, 1]]
+   round 8: clients m4 (X) and m1 (Y), r=115; results {'Y': ('ok', 'revision 118'), 'X': ('err', 'ConflictError: conflict: reviewed deployment or dependency changed (request req_c2fb356e788c4caab982e738d1a0fbe7)')}; revision after previews [115], after 118; present ['p38de17-r8a', 'p38de17-r8b', 'p38de17-r8c']; history [1, 1]; end-of-commit skew 115 ms; load 11.90 15.24 16.70
+ok   R8 exactly 1 call returns a Deployment and the other raises exactly ConflictError  [{'Y': 'ok', 'X': 'err'}]
+ok   R8 previews wrote nothing (revision 115 before, [115] after both previews)
+ok   R8 a, b and c all exist and each equals the winner's declaration (one batch, winner Y)  [['p38de17-r8a', 'p38de17-r8b', 'p38de17-r8c']]
+FAIL R8 the revision is r+1 = 116 and equals the winner's Deployment (after: 118)  [118]
+ok   R8 apps.history of a and b has length 1  [[1, 1]]
+   round 9: clients m1 (X) and m2 (Y), r=121; results {'X': ('ok', 'revision 124'), 'Y': ('err', 'ConflictError: conflict: reviewed deployment or dependency changed (request req_842f446a81e74ccb9a286adc93142df1)')}; revision after previews [121], after 124; present ['p38de17-r9a', 'p38de17-r9b', 'p38de17-r9c']; history [1, 1]; end-of-commit skew 22 ms; load 11.90 15.24 16.70
+ok   R9 exactly 1 call returns a Deployment and the other raises exactly ConflictError  [{'X': 'ok', 'Y': 'err'}]
+ok   R9 previews wrote nothing (revision 121 before, [121] after both previews)
+ok   R9 a, b and c all exist and each equals the winner's declaration (one batch, winner X)  [['p38de17-r9a', 'p38de17-r9b', 'p38de17-r9c']]
+FAIL R9 the revision is r+1 = 122 and equals the winner's Deployment (after: 124)  [124]
+ok   R9 apps.history of a and b has length 1  [[1, 1]]
+   wins: X 6, Y 4
+cleanup: removed 11 apps and 2 jobs of tag de17
+summary: L 6/17, S1 0/1, S2 0/2, setup 1/1, D 8/36, R 40/50; 55 of 107 held; load 11.51 15.11 16.65
+  FAILED: L same object twice [a, b, a]: ValidationError, 0 requests, 0 connections
+  FAILED: L two apps one id [a, a2, c]: ValidationError, 0 requests, 0 connections
+  FAILED: L two jobs one id [a, j, j2]: ValidationError, 0 requests, 0 connections
+  FAILED: L two price sheets [a, s1, s2]: ValidationError, 0 requests, 0 connections
+  FAILED: L two webhooks one id [a, w, w2]: ValidationError, 0 requests, 0 connections
+  FAILED: L a dict as second resource: ValidationError, 0 requests, 0 connections
+  FAILED: L None as second resource: ValidationError, 0 requests, 0 connections
+  FAILED: L no resource: ValidationError, 0 requests, 0 connections
+  FAILED: L adopt with a repeated id: ValidationError, 0 requests, 0 connections
+  FAILED: L adopt with a bad id: ValidationError, 0 requests, 0 connections
+  FAILED: L a Preview with another resource: ValidationError, 0 requests after the preview
+  FAILED: S1 a batch of 3 is exactly 1 request (POST /v3/deploy), 3 resources in the order passed, specs as to_dict()
+  FAILED: S2 answer 400 invalid: ValidationError, path 'resources[1].env.TOKEN', 1 write request
+  FAILED: S2 answer 409 conflict: ConflictError, path 'resources[1].routes[0]', 1 write request
+  FAILED: D1 the error names the offending resource (path resources[1]: False; id p38de17-e1 in the message: False)
+  FAILED: D1 apps.list(), jobs.list(), revision, history lengths, pod ids and runs right after: identical to before
+  FAILED: D1 the same 15 s later, read on another controller
+  FAILED: D1 the new ids ['p38de17-d1a', 'p38de17-d1j'] are in neither list and have no history
+  FAILED: D2 the error names the offending resource (path resources[1]: False; id p38de17-d2b in the message: False)
+  FAILED: D2 apps.list(), jobs.list(), revision, history lengths, pod ids and runs right after: identical to before
+  FAILED: D2 the same 15 s later, read on another controller
+  FAILED: D2 the new ids ['p38de17-d2b', 'p38de17-d2c'] are in neither list and have no history
+  FAILED: D2 the changed ids ['p38de17-e2'] keep their declaration, version and history length
+  FAILED: D3 the error names the offending resource (path resources[1]: False; id p38de17-e3 in the message: False)
+  FAILED: D3 apps.list(), jobs.list(), revision, history lengths, pod ids and runs right after: identical to before
+  FAILED: D3 the same 15 s later, read on another controller
+  FAILED: D3 the new ids ['p38de17-d3a'] are in neither list and have no history
+  FAILED: D3 the changed ids ['p38de17-e3', 'p38de17-j1'] keep their declaration, version and history length
+  FAILED: D4 the error names the offending resource (path resources[1]: False; id p38de17-d4b in the message: False)
+  FAILED: D4 apps.list(), jobs.list(), revision, history lengths, pod ids and runs right after: identical to before
+  FAILED: D4 the same 15 s later, read on another controller
+  FAILED: D4 the new ids ['p38de17-d4a', 'p38de17-d4b'] are in neither list and have no history
+  FAILED: D4 the changed ids ['p38de17-e4'] keep their declaration, version and history length
+  FAILED: D5 the error names the offending resource (path resources[1]: False; id p38de17-d5b in the message: False)
+  FAILED: D5 apps.list(), jobs.list(), revision, history lengths, pod ids and runs right after: identical to before
+  FAILED: D5 the same 15 s later, read on another controller
+  FAILED: D5 the new ids ['p38de17-d5a', 'p38de17-d5b'] are in neither list and have no history
+  FAILED: D5 the changed ids ['p38de17-e1'] keep their declaration, version and history length
+  FAILED: D6 apps.list(), jobs.list(), revision, history lengths, pod ids and runs right after: identical to before
+  FAILED: D6 the same 15 s later, read on another controller
+  FAILED: D6 the new ids ['p38de17-d6a', 'p38de17-d6j'] are in neither list and have no history
+  FAILED: D6 the changed ids ['p38de17-e2'] keep their declaration, version and history length
+  FAILED: R0 the revision is r+1 = 68 and equals the winner's Deployment (after: 70)
+  FAILED: R1 the revision is r+1 = 74 and equals the winner's Deployment (after: 76)
+  FAILED: R2 the revision is r+1 = 80 and equals the winner's Deployment (after: 82)
+  FAILED: R3 the revision is r+1 = 86 and equals the winner's Deployment (after: 88)
+  FAILED: R4 the revision is r+1 = 92 and equals the winner's Deployment (after: 94)
+  FAILED: R5 the revision is r+1 = 98 and equals the winner's Deployment (after: 100)
+  FAILED: R6 the revision is r+1 = 104 and equals the winner's Deployment (after: 106)
+  FAILED: R7 the revision is r+1 = 110 and equals the winner's Deployment (after: 112)
+  FAILED: R8 the revision is r+1 = 116 and equals the winner's Deployment (after: 118)
+  FAILED: R9 the revision is r+1 = 122 and equals the winner's Deployment (after: 124)
+FAIL: 52 of 107 lines failed

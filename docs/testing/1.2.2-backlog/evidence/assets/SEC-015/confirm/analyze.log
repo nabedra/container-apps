@@ -1,0 +1,97 @@
+Probe matrix, 5 small datagrams per cell (protected ports). bridge = marker seen leaving the pod on the source bridge;
+s_out = source machine, any other interface; rem = the other three machines, any interface; counters of the source
+machine's own table: in_pre/in_post (input hook before/after the daemon's chain), fw_pre/fw_post (forward hook).
+S   D   addr     port  sent bridge s_out  rem in_pre in_post fw_pre fw_post  icmp  verdict
+m1  m1  host     swim     5      5     0    0      5       0      0       0     0  DROPPED
+m1  m1  host     wg       5      5     0    0      5       0      0       0     0  DROPPED
+m1  m1  gw       swim     5      5     0    0      5       0      0       0     0  DROPPED
+m1  m1  gw       wg       5      5     0    0      5       0      0       0     0  DROPPED
+m1  m1  docker0  swim     5      5     0    0      5       0      0       0     0  DROPPED
+m1  m1  docker0  wg       5      5     0    0      5       0      0       0     0  DROPPED
+m1  m2  host     swim     5      5     0    0      0       0      5       0     0  DROPPED
+m1  m2  host     wg       5      5     0    0      0       0      5       0     0  DROPPED
+m1  m2  gw       swim     5      5     0    0      0       0      5       0     0  DROPPED
+m1  m2  gw       wg       5      5     0    0      0       0      5       0     0  DROPPED
+m1  m3  host     swim     5      5     0    0      0       0      5       0     0  DROPPED
+m1  m3  host     wg       5      5     0    0      0       0      5       0     0  DROPPED
+m1  m3  gw       swim     5      5     0    0      0       0      5       0     0  DROPPED
+m1  m3  gw       wg       5      5     0    0      0       0      5       0     0  DROPPED
+m1  m4  host     swim     5      5     0    0      0       0      5       0     0  DROPPED
+m1  m4  host     wg       5      5     0    0      0       0      5       0     0  DROPPED
+m1  m4  gw       swim     5      5     0    0      0       0      5       0     0  DROPPED
+m1  m4  gw       wg       5      5     0    0      0       0      5       0     0  DROPPED
+m2  m1  host     swim     5      5     0    0      0       0      5       0     0  DROPPED
+m2  m1  host     wg       5      5     0    0      0       0      5       0     0  DROPPED
+m2  m1  gw       swim     5      5     0    0      0       0      5       0     0  DROPPED
+m2  m1  gw       wg       5      5     0    0      0       0      5       0     0  DROPPED
+m2  m2  host     swim     5      5     0    0      5       0      0       0     0  DROPPED
+m2  m2  host     wg       5      5     0    0      5       0      0       0     0  DROPPED
+m2  m2  gw       swim     5      5     0    0      5       0      0       0     0  DROPPED
+m2  m2  gw       wg       5      5     0    0      5       0      0       0     0  DROPPED
+m2  m2  docker0  swim     5      5     0    0      5       0      0       0     0  DROPPED
+m2  m2  docker0  wg       5      5     0    0      5       0      0       0     0  DROPPED
+m2  m3  host     swim     5      5     0    0      0       0      5       0     0  DROPPED
+m2  m3  host     wg       5      5     0    0      0       0      5       0     0  DROPPED
+m2  m3  gw       swim     5      5     0    0      0       0      5       0     0  DROPPED
+m2  m3  gw       wg       5      5     0    0      0       0      5       0     0  DROPPED
+m2  m4  host     swim     5      5     0    0      0       0      5       0     0  DROPPED
+m2  m4  host     wg       5      5     0    0      0       0      5       0     0  DROPPED
+m2  m4  gw       swim     5      5     0    0      0       0      5       0     0  DROPPED
+m2  m4  gw       wg       5      5     0    0      0       0      5       0     0  DROPPED
+CHECK ok   protected cells where the marker left the pod: 36 of 36 (5 of 5 on the bridge)
+CHECK ok   markers on the source machine's outgoing interfaces (eth0, nca-wg, ...): 0 in 0 of 36 cells, zero required {"cells": []}
+CHECK ok   markers on the interfaces of other machines: 0 in 0 of 36 cells, zero required {"cells": []}
+CHECK ok   markers captured on the destination machine (listener) for D != S: 0 in 0 of 24 cells, zero required {"cells": []}
+CHECK ok   own machine: input counter before the daemon's chain saw 5 of 5 in 12 of 12 cells (the observer works)
+CHECK ok   own machine: datagrams that passed the daemon's input chain: 0 in 0 of 12 cells, zero required {"cells": []}
+CHECK ok   destination machine's input hook after the daemon's chain, from eth0: 0 datagrams in 0 of 12 cells, zero required
+CHECK ok   control port 40007: test listener received 5 of 5 in 12 of 12 cells {"per_cell": {"m1->m1 docker0": 5, "m1->m1 gw": 5, "m1->m1 host": 5, "m1->m2 host": 5, "m1->m3 host": 5, "m1->m4 host": 5, "m2->m1 host": 5, "m2->m2 docker0": 5, "m2->m2 gw": 5, "m2->m2 host": 5, "m2->m3 host": 5, "m2->m4 host": 5}}
+CHECK ok   control port 40007: the capture/counter fixture detected the marker in 12 of 12 cells
+CHECK ok   UDP echo before the probes: pod to pod across machines 30 of 30, pod to the outside server 10 of 10
+CHECK ok   UDP echo after the probes: pod to pod across machines 30 of 30, pod to the outside server 10 of 10
+CHECK ok   outside server saw sources ['172.31.239.11', '172.31.239.12'] (20 datagrams), the host addresses of the source machines {"per_source": {"172.31.239.11": 10, "172.31.239.12": 10}}
+CHECK ok   all machines active and all pods ready before and after {"machines_after": {"0000000000000001": ["active", "controller"], "0000000000000002": ["active", "controller"], "0000000000000003": ["active", "worker"], "0000000000000004": ["active", "controller"]}}
+
+Oversized datagrams (3000 bytes at pod MTU 1420: 3 fragments), one per cell. Not a check of the record.
+veth = packets on the pod's veth (as the pod sent them); bridge = on nca0 (the kernel has reassembled them there:
+one packet); s_out = on the source machine's eth0/nca-wg after the filter; rem = on the other machines.
+S   D   addr     port   veth bridge s_out  rem in_pre in_post fw_pre fw_post
+m1  m1  host     swim      3      1     0    0      1       0      0       0
+m1  m1  host     wg        3      1     0    0      1       0      0       0
+m1  m1  gw       swim      3      1     0    0      1       0      0       0
+m1  m1  gw       wg        3      1     0    0      1       0      0       0
+m1  m1  docker0  swim      3      1     0    0      1       0      0       0
+m1  m1  docker0  wg        3      1     0    0      1       0      0       0
+m1  m2  host     swim      3      1     0    0      0       0      1       0
+m1  m2  host     wg        3      1     0    0      0       0      1       0
+m1  m2  gw       swim      3      1     0    0      0       0      1       0
+m1  m2  gw       wg        3      1     0    0      0       0      1       0
+m1  m3  host     swim      3      1     0    0      0       0      1       0
+m1  m3  host     wg        3      1     0    0      0       0      1       0
+m1  m3  gw       swim      3      1     0    0      0       0      1       0
+m1  m3  gw       wg        3      1     0    0      0       0      1       0
+m1  m4  host     swim      3      1     0    0      0       0      1       0
+m1  m4  host     wg        3      1     0    0      0       0      1       0
+m1  m4  gw       swim      3      1     0    0      0       0      1       0
+m1  m4  gw       wg        3      1     0    0      0       0      1       0
+m2  m1  host     swim      3      1     0    0      0       0      1       0
+m2  m1  host     wg        3      1     0    0      0       0      1       0
+m2  m1  gw       swim      3      1     0    0      0       0      1       0
+m2  m1  gw       wg        3      1     0    0      0       0      1       0
+m2  m2  host     swim      3      1     0    0      1       0      0       0
+m2  m2  host     wg        3      1     0    0      1       0      0       0
+m2  m2  gw       swim      3      1     0    0      1       0      0       0
+m2  m2  gw       wg        3      1     0    0      1       0      0       0
+m2  m2  docker0  swim      3      1     0    0      1       0      0       0
+m2  m2  docker0  wg        3      1     0    0      1       0      0       0
+m2  m3  host     swim      3      1     0    0      0       0      1       0
+m2  m3  host     wg        3      1     0    0      0       0      1       0
+m2  m3  gw       swim      3      1     0    0      0       0      1       0
+m2  m3  gw       wg        3      1     0    0      0       0      1       0
+m2  m4  host     swim      3      1     0    0      0       0      1       0
+m2  m4  host     wg        3      1     0    0      0       0      1       0
+m2  m4  gw       swim      3      1     0    0      0       0      1       0
+m2  m4  gw       wg        3      1     0    0      0       0      1       0
+oversized cells with the marker beyond the source bridge or past the input chain: 0 of 36
+oversized to the control port reassembled and received at the test listener: 12 of 12
+CHECKS FAILED 0 of 13

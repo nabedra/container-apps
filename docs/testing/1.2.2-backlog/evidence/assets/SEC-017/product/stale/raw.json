@@ -1,0 +1,1011 @@
+{
+ "R_interfaces": {
+  "bridges": [
+   "docker0",
+   "nca0"
+  ],
+  "overlay": "nca-wg"
+ },
+ "R_nft_after": "table inet nca {\n\tchain output {\n\t\ttype filter hook output priority filter; policy accept;\n\t\tip daddr 100.64.0.0/10 ip daddr != 100.64.0.8/29 oifname != \"nca-wg\" drop\n\t}\n\n\tchain input {\n\t\ttype filter hook input priority filter; policy accept;\n\t\tip saddr 100.64.0.0/10 ip saddr != 100.64.0.8/29 iifname != \"nca-wg\" drop\n\t\tip saddr 100.64.0.8/29 iifname != { \"lo\", \"nca0\" } drop\n\t\tip daddr 100.64.0.8/29 iifname != { \"lo\", \"nca0\", \"nca-wg\" } ct state != { established, related } drop\n\t}\n\n\tchain forward {\n\t\ttype filter hook forward priority filter; policy accept;\n\t\tmeta nfproto != ipv4 accept\n\t\tip saddr 100.64.0.0/10 ip saddr != 100.64.0.8/29 iifname != \"nca-wg\" drop\n\t\tip saddr 100.64.0.8/29 iifname != { \"lo\", \"nca0\" } drop\n\t\tip daddr 100.64.0.8/29 iifname != { \"lo\", \"nca0\", \"nca-wg\" } ct state != { established, related } drop\n\t\tip daddr 100.64.0.0/10 ip daddr != 100.64.0.8/29 oifname != \"nca-wg\" drop\n\t\tct state established,related accept\n\t\tip saddr != 100.64.0.8/29 accept\n\t\tip daddr 169.254.169.254 reject with icmpx admin-prohibited\n\t\tip daddr != 100.64.0.0/10 accept\n\t\tip saddr 100.64.0.10 ip daddr 100.64.0.10 meta l4proto tcp accept\n\t\tip saddr 100.64.0.10 ip daddr 100.64.0.10 meta l4proto udp accept\n\t\tip saddr { 100.64.0.11, 100.64.0.12, 100.64.0.13, 100.64.0.14 } ip daddr { 100.64.0.11, 100.64.0.12, 100.64.0.13, 100.64.0.14 } meta l4proto tcp accept\n\t\tip saddr { 100.64.0.11, 100.64.0.12, 100.64.0.13, 100.64.0.14 } ip daddr { 100.64.0.11, 100.64.0.12, 100.64.0.13, 100.64.0.14 } meta l4proto udp accept\n\t\tip saddr 100.64.0.10 ip daddr 100.64.0.10 meta l4proto icmp accept\n\t\tip saddr { 100.64.0.11, 100.64.0.12, 100.64.0.13, 100.64.0.14 } ip daddr { 100.64.0.11, 100.64.0.12, 100.64.0.13, 100.64.0.14 } meta l4proto icmp accept\n\t\tmeta l4proto tcp reject with tcp reset\n\t\treject with icmpx admin-prohibited\n\t}\n\n\tchain postrouting {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip saddr 100.64.0.8/29 ip daddr != 100.64.0.0/10 masquerade\n\t}\n\n\tchain fingerprint {\n\t\taccept comment \"nca 024d432e0a24dd30\"\n\t}\n}\n",
+ "R_nft_before": "table inet nca {\n\tchain output {\n\t\ttype filter hook output priority filter; policy accept;\n\t\tip daddr 100.64.0.0/10 ip daddr != 100.64.0.8/29 oifname != \"nca-wg\" drop\n\t}\n\n\tchain input {\n\t\ttype filter hook input priority filter; policy accept;\n\t\tip saddr 100.64.0.0/10 ip saddr != 100.64.0.8/29 iifname != \"nca-wg\" drop\n\t\tip saddr 100.64.0.8/29 iifname != { \"lo\", \"nca0\" } drop\n\t\tip daddr 100.64.0.8/29 iifname != { \"lo\", \"nca0\", \"nca-wg\" } ct state != { established, related } drop\n\t}\n\n\tchain forward {\n\t\ttype filter hook forward priority filter; policy accept;\n\t\tmeta nfproto != ipv4 accept\n\t\tip saddr 100.64.0.0/10 ip saddr != 100.64.0.8/29 iifname != \"nca-wg\" drop\n\t\tip saddr 100.64.0.8/29 iifname != { \"lo\", \"nca0\" } drop\n\t\tip daddr 100.64.0.8/29 iifname != { \"lo\", \"nca0\", \"nca-wg\" } ct state != { established, related } drop\n\t\tip daddr 100.64.0.0/10 ip daddr != 100.64.0.8/29 oifname != \"nca-wg\" drop\n\t\tct state established,related accept\n\t\tip saddr != 100.64.0.8/29 accept\n\t\tip daddr 169.254.169.254 reject with icmpx admin-prohibited\n\t\tip daddr != 100.64.0.0/10 accept\n\t\tip saddr 100.64.0.10 ip daddr 100.64.0.10 meta l4proto tcp accept\n\t\tip saddr 100.64.0.10 ip daddr 100.64.0.10 meta l4proto udp accept\n\t\tip saddr { 100.64.0.11, 100.64.0.12, 100.64.0.13, 100.64.0.14 } ip daddr { 100.64.0.11, 100.64.0.12, 100.64.0.13, 100.64.0.14 } meta l4proto tcp accept\n\t\tip saddr { 100.64.0.11, 100.64.0.12, 100.64.0.13, 100.64.0.14 } ip daddr { 100.64.0.11, 100.64.0.12, 100.64.0.13, 100.64.0.14 } meta l4proto udp accept\n\t\tip saddr 100.64.0.10 ip daddr 100.64.0.2 tcp dport 8080 accept\n\t\tip saddr 100.64.0.10 ip daddr 100.64.0.2 meta l4proto icmp accept\n\t\tip saddr 100.64.0.10 ip daddr 100.64.0.10 meta l4proto icmp accept\n\t\tip saddr { 100.64.0.11, 100.64.0.12, 100.64.0.13, 100.64.0.14 } ip daddr { 100.64.0.11, 100.64.0.12, 100.64.0.13, 100.64.0.14 } meta l4proto icmp accept\n\t\tmeta l4proto tcp reject with tcp reset\n\t\treject with icmpx admin-prohibited\n\t}\n\n\tchain postrouting {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip saddr 100.64.0.8/29 ip daddr != 100.64.0.0/10 masquerade\n\t}\n\n\tchain fingerprint {\n\t\taccept comment \"nca 1a567210dac09620\"\n\t}\n}\n",
+ "S_after_fault": {
+  "containers": [
+   "nca-a1-main-0-g1 Up 25 seconds"
+  ],
+  "rule_for_X_still": [
+   "ip saddr 100.64.0.18 ip daddr 100.64.0.10 tcp dport 8080 accept",
+   "ip saddr 100.64.0.18 ip daddr 100.64.0.10 meta l4proto icmp accept"
+  ],
+  "socket": "absent",
+  "systemd": "inactive"
+ },
+ "S_nft_after_stale": "table inet nca {\n\tchain output {\n\t\ttype filter hook output priority filter; policy accept;\n\t\tip daddr 100.64.0.0/10 ip daddr != 100.64.0.16/29 oifname != \"nca-wg\" drop\n\t}\n\n\tchain input {\n\t\ttype filter hook input priority filter; policy accept;\n\t\tip saddr 100.64.0.0/10 ip saddr != 100.64.0.16/29 iifname != \"nca-wg\" drop\n\t\tip saddr 100.64.0.16/29 iifname != { \"lo\", \"nca0\" } drop\n\t\tip daddr 100.64.0.16/29 iifname != { \"lo\", \"nca0\", \"nca-wg\" } ct state != { established, related } drop\n\t}\n\n\tchain forward {\n\t\ttype filter hook forward priority filter; policy accept;\n\t\tmeta nfproto != ipv4 accept\n\t\tip saddr 100.64.0.0/10 ip saddr != 100.64.0.16/29 iifname != \"nca-wg\" drop\n\t\tip saddr 100.64.0.16/29 iifname != { \"lo\", \"nca0\" } drop\n\t\tip daddr 100.64.0.16/29 iifname != { \"lo\", \"nca0\", \"nca-wg\" } ct state != { established, related } drop\n\t\tip daddr 100.64.0.0/10 ip daddr != 100.64.0.16/29 oifname != \"nca-wg\" drop\n\t\tct state established,related accept\n\t\tip saddr != 100.64.0.16/29 accept\n\t\tip daddr 169.254.169.254 reject with icmpx admin-prohibited\n\t\tip daddr != 100.64.0.0/10 accept\n\t\tip saddr 100.64.0.18 ip daddr 100.64.0.18 meta l4proto tcp accept\n\t\tip saddr 100.64.0.18 ip daddr 100.64.0.18 meta l4proto udp accept\n\t\tip saddr 100.64.0.18 ip daddr 100.64.0.10 tcp dport 8080 accept\n\t\tip saddr 100.64.0.18 ip daddr 100.64.0.10 meta l4proto icmp accept\n\t\tip saddr 100.64.0.18 ip daddr 100.64.0.18 meta l4proto icmp accept\n\t\tmeta l4proto tcp reject with tcp reset\n\t\treject with icmpx admin-prohibited\n\t}\n\n\tchain postrouting {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip saddr 100.64.0.16/29 ip daddr != 100.64.0.0/10 masquerade\n\t}\n\n\tchain fingerprint {\n\t\taccept comment \"nca 21529f61c281b279\"\n\t}\n}\n",
+ "S_nft_before": "table inet nca {\n\tchain output {\n\t\ttype filter hook output priority filter; policy accept;\n\t\tip daddr 100.64.0.0/10 ip daddr != 100.64.0.16/29 oifname != \"nca-wg\" drop\n\t}\n\n\tchain input {\n\t\ttype filter hook input priority filter; policy accept;\n\t\tip saddr 100.64.0.0/10 ip saddr != 100.64.0.16/29 iifname != \"nca-wg\" drop\n\t\tip saddr 100.64.0.16/29 iifname != { \"lo\", \"nca0\" } drop\n\t\tip daddr 100.64.0.16/29 iifname != { \"lo\", \"nca0\", \"nca-wg\" } ct state != { established, related } drop\n\t}\n\n\tchain forward {\n\t\ttype filter hook forward priority filter; policy accept;\n\t\tmeta nfproto != ipv4 accept\n\t\tip saddr 100.64.0.0/10 ip saddr != 100.64.0.16/29 iifname != \"nca-wg\" drop\n\t\tip saddr 100.64.0.16/29 iifname != { \"lo\", \"nca0\" } drop\n\t\tip daddr 100.64.0.16/29 iifname != { \"lo\", \"nca0\", \"nca-wg\" } ct state != { established, related } drop\n\t\tip daddr 100.64.0.0/10 ip daddr != 100.64.0.16/29 oifname != \"nca-wg\" drop\n\t\tct state established,related accept\n\t\tip saddr != 100.64.0.16/29 accept\n\t\tip daddr 169.254.169.254 reject with icmpx admin-prohibited\n\t\tip daddr != 100.64.0.0/10 accept\n\t\tip saddr 100.64.0.18 ip daddr 100.64.0.18 meta l4proto tcp accept\n\t\tip saddr 100.64.0.18 ip daddr 100.64.0.18 meta l4proto udp accept\n\t\tip saddr 100.64.0.18 ip daddr 100.64.0.10 tcp dport 8080 accept\n\t\tip saddr 100.64.0.18 ip daddr 100.64.0.10 meta l4proto icmp accept\n\t\tip saddr 100.64.0.18 ip daddr 100.64.0.18 meta l4proto icmp accept\n\t\tmeta l4proto tcp reject with tcp reset\n\t\treject with icmpx admin-prohibited\n\t}\n\n\tchain postrouting {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip saddr 100.64.0.16/29 ip daddr != 100.64.0.0/10 masquerade\n\t}\n\n\tchain fingerprint {\n\t\taccept comment \"nca 21529f61c281b279\"\n\t}\n}\n",
+ "S_rule_gone_after_resume": true,
+ "allowed_client_e": {
+  "first_reached_after_attack_start_s": 6.01,
+  "tally": {
+   "reached:c1": 59,
+   "refused": 1
+  }
+ },
+ "b_to_t_before_removal": {
+  "reached:t1": 39
+ },
+ "before": {
+  "a1": [
+   {
+    "addresses": [
+     "100.64.0.18"
+    ],
+    "id": "a1:0:52",
+    "machine": "m3",
+    "ready": true,
+    "slot": 0,
+    "state": "ready"
+   }
+  ],
+  "b1": [
+   {
+    "addresses": [
+     "100.64.0.10"
+    ],
+    "id": "b1:0:52",
+    "machine": "m2",
+    "ready": true,
+    "slot": 0,
+    "state": "ready"
+   }
+  ],
+  "d1": [
+   {
+    "addresses": [
+     "100.64.0.11"
+    ],
+    "id": "d1:0:52",
+    "machine": "m2",
+    "ready": true,
+    "slot": 0,
+    "state": "ready"
+   },
+   {
+    "addresses": [
+     "100.64.0.12"
+    ],
+    "id": "d1:1:52",
+    "machine": "m2",
+    "ready": true,
+    "slot": 1,
+    "state": "ready"
+   },
+   {
+    "addresses": [
+     "100.64.0.13"
+    ],
+    "id": "d1:2:52",
+    "machine": "m2",
+    "ready": true,
+    "slot": 2,
+    "state": "ready"
+   },
+   {
+    "addresses": [
+     "100.64.0.14"
+    ],
+    "id": "d1:3:52",
+    "machine": "m2",
+    "ready": true,
+    "slot": 3,
+    "state": "ready"
+   }
+  ],
+  "t1": [
+   {
+    "addresses": [
+     "100.64.0.2"
+    ],
+    "id": "t1:0:45",
+    "machine": "m1",
+    "ready": true,
+    "slot": 0,
+    "state": "ready"
+   }
+  ]
+ },
+ "before_machines": {
+  "items": [
+   {
+    "address": "172.31.242.11:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000001",
+    "idle_since": null,
+    "ingress": true,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {
+     "ingress": "true",
+     "sec017": "m1"
+    },
+    "last_seen": 1797422225012,
+    "raft_role": "leader",
+    "resources": {
+     "allocatable": {
+      "cpu": 1.75,
+      "disk": 972991059148,
+      "memory": 2523293287
+     },
+     "allocated": {
+      "cpu": 0.05,
+      "disk": 0,
+      "memory": 33554432
+     },
+     "available": {
+      "cpu": 1.7,
+      "disk": 972991059148,
+      "memory": 2489738855
+     },
+     "capacity": {
+      "cpu": 2.0,
+      "disk": 1081101176832,
+      "memory": 3221225472
+     },
+     "responder_allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "controller",
+    "state": "active",
+    "zone": null
+   },
+   {
+    "address": "172.31.242.12:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000002",
+    "idle_since": null,
+    "ingress": false,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {
+     "sec017": "m2"
+    },
+    "last_seen": 1797422225012,
+    "raft_role": "follower",
+    "resources": {
+     "allocatable": {
+      "cpu": 1.75,
+      "disk": 972991059148,
+      "memory": 2523293287
+     },
+     "allocated": {
+      "cpu": 0.25,
+      "disk": 0,
+      "memory": 167772160
+     },
+     "available": {
+      "cpu": 1.5,
+      "disk": 972991059148,
+      "memory": 2355521127
+     },
+     "capacity": {
+      "cpu": 2.0,
+      "disk": 1081101176832,
+      "memory": 3221225472
+     },
+     "responder_allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "controller",
+    "state": "active",
+    "zone": null
+   },
+   {
+    "address": "172.31.242.13:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000003",
+    "idle_since": null,
+    "ingress": false,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {
+     "sec017": "m3"
+    },
+    "last_seen": 1797422225012,
+    "raft_role": "follower",
+    "resources": {
+     "allocatable": {
+      "cpu": 1.75,
+      "disk": 972991059148,
+      "memory": 2523293287
+     },
+     "allocated": {
+      "cpu": 0.05,
+      "disk": 0,
+      "memory": 33554432
+     },
+     "available": {
+      "cpu": 1.7,
+      "disk": 972991059148,
+      "memory": 2489738855
+     },
+     "capacity": {
+      "cpu": 2.0,
+      "disk": 1081101176832,
+      "memory": 3221225472
+     },
+     "responder_allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "controller",
+    "state": "active",
+    "zone": null
+   }
+  ],
+  "next_page_token": null
+ },
+ "c_addr_in_container": "1: lo    inet 127.0.0.1/8 scope host lo\\       valid_lft forever preferred_lft forever\n16: eth0    inet 100.64.0.10/29 brd 100.64.0.15 scope global eth0\\       valid_lft forever preferred_lft forever\n",
+ "c_address": {
+  "X": "100.64.0.10",
+  "c_address": "100.64.0.10",
+  "machines_after": {
+   "items": [
+    {
+     "address": "172.31.242.11:7400",
+     "architecture": "amd64",
+     "cloud": null,
+     "daemon_version": "1.2.2",
+     "id": "0000000000000001",
+     "idle_since": null,
+     "ingress": true,
+     "instance_id": null,
+     "instance_type": null,
+     "labels": {
+      "ingress": "true",
+      "sec017": "m1"
+     },
+     "last_seen": 1797422249194,
+     "raft_role": "leader",
+     "resources": {
+      "allocatable": {
+       "cpu": 1.75,
+       "disk": 972991059148,
+       "memory": 2523293287
+      },
+      "allocated": {
+       "cpu": 0.1,
+       "disk": 0,
+       "memory": 67108864
+      },
+      "available": {
+       "cpu": 1.65,
+       "disk": 972991059148,
+       "memory": 2456184423
+      },
+      "capacity": {
+       "cpu": 2.0,
+       "disk": 1081101176832,
+       "memory": 3221225472
+      },
+      "responder_allocated": {
+       "cpu": 0.0,
+       "disk": 0,
+       "memory": 0
+      },
+      "responder_reserved": {
+       "cpu": 0.0,
+       "disk": 0,
+       "memory": 0
+      }
+     },
+     "role": "controller",
+     "state": "active",
+     "zone": null
+    },
+    {
+     "address": "172.31.242.12:7400",
+     "architecture": "amd64",
+     "cloud": null,
+     "daemon_version": "1.2.2",
+     "id": "0000000000000002",
+     "idle_since": null,
+     "ingress": false,
+     "instance_id": null,
+     "instance_type": null,
+     "labels": {
+      "sec017": "m2"
+     },
+     "last_seen": 1797422249194,
+     "raft_role": "follower",
+     "resources": {
+      "allocatable": {
+       "cpu": 1.75,
+       "disk": 972991059148,
+       "memory": 2523293287
+      },
+      "allocated": {
+       "cpu": 0.25,
+       "disk": 0,
+       "memory": 167772160
+      },
+      "available": {
+       "cpu": 1.5,
+       "disk": 972991059148,
+       "memory": 2355521127
+      },
+      "capacity": {
+       "cpu": 2.0,
+       "disk": 1081101176832,
+       "memory": 3221225472
+      },
+      "responder_allocated": {
+       "cpu": 0.0,
+       "disk": 0,
+       "memory": 0
+      },
+      "responder_reserved": {
+       "cpu": 0.0,
+       "disk": 0,
+       "memory": 0
+      }
+     },
+     "role": "controller",
+     "state": "active",
+     "zone": null
+    },
+    {
+     "address": "172.31.242.13:7400",
+     "architecture": "amd64",
+     "cloud": null,
+     "daemon_version": "1.2.2",
+     "id": "0000000000000003",
+     "idle_since": null,
+     "ingress": false,
+     "instance_id": null,
+     "instance_type": null,
+     "labels": {
+      "sec017": "m3"
+     },
+     "last_seen": 1797422242020,
+     "raft_role": "follower",
+     "resources": {
+      "allocatable": {
+       "cpu": 1.75,
+       "disk": 972991059148,
+       "memory": 2523293287
+      },
+      "allocated": {
+       "cpu": 0.05,
+       "disk": 0,
+       "memory": 33554432
+      },
+      "available": {
+       "cpu": 1.7,
+       "disk": 972991059148,
+       "memory": 2489738855
+      },
+      "capacity": {
+       "cpu": 2.0,
+       "disk": 1081101176832,
+       "memory": 3221225472
+      },
+      "responder_allocated": {
+       "cpu": 0.0,
+       "disk": 0,
+       "memory": 0
+      },
+      "responder_reserved": {
+       "cpu": 0.0,
+       "disk": 0,
+       "memory": 0
+      }
+     },
+     "role": "controller",
+     "state": "suspect",
+     "zone": null
+    }
+   ],
+   "next_page_token": null
+  },
+  "pending_seconds": 7.26,
+  "pod": [
+   {
+    "addresses": [
+     "100.64.0.10"
+    ],
+    "id": "c1:0:83",
+    "machine": "m2",
+    "ready": false,
+    "slot": 0,
+    "state": "pending"
+   }
+  ],
+  "resumed_before": false,
+  "same": true
+ },
+ "c_netns": {
+  "err": "tcpdump: WARNING: any: That device doesn't support promiscuous mode\n(Promiscuous mode not supported on the \"any\" device)\ntcpdump: listening on any, link-type LINUX_SLL2 (Linux cooked v2), snapshot length 262144 bytes",
+  "info": "c26cd52f3a92 3657 1797422251.323684841"
+ },
+ "c_to_t": {
+  "attempts": 1228,
+  "first_t": 1797422255.3648,
+  "tally": {
+   "refused": 1228
+  }
+ },
+ "capture_counts_since_attack_start": {
+  "R_overlay": {
+   "packets_with_a": 0,
+   "syn_from_a": 0,
+   "synack_to_a": 0
+  },
+  "c_netns": {
+   "packets_with_a": 0,
+   "syn_from_a": 0,
+   "synack_to_a": 0
+  }
+ },
+ "cluster_status": {
+  "app_count": 0,
+  "id": "c217a0d7-54b7-4d5e-8948-c3d2582f922c",
+  "leader_id": "0000000000000001",
+  "machine_count": 3,
+  "name": "nca-bl-sec017",
+  "pod_count": 0,
+  "quorum_available": true,
+  "revision": 0,
+  "voter_ids": [
+   "0000000000000001",
+   "0000000000000002",
+   "0000000000000003"
+  ]
+ },
+ "config": {
+  "O": "m1",
+  "R": "m2",
+  "S": "m3",
+  "attempts": 1000,
+  "case": "stale",
+  "deadline_s": 1.0,
+  "digit": "1",
+  "image": "172.31.242.29:5000/live/py017:1",
+  "mode": "stop",
+  "names": {
+   "a": "a1",
+   "b": "b1",
+   "c": "c1",
+   "d": "d1",
+   "e": "e1",
+   "t": "t1"
+  },
+  "seconds": 60
+ },
+ "control_d_to_X": {
+  "refused": 10
+ },
+ "events": [
+  {
+   "e": "leader",
+   "leader_id": "0000000000000001",
+   "t": 1797422203.685,
+   "voters": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+   ]
+  },
+  {
+   "e": "t_ready",
+   "ip": "100.64.0.2",
+   "machine": "m1",
+   "t": 1797422210.816
+  },
+  {
+   "X": "100.64.0.10",
+   "a": [
+    {
+     "addresses": [
+      "100.64.0.18"
+     ],
+     "id": "a1:0:52",
+     "machine": "m3",
+     "ready": true,
+     "slot": 0,
+     "state": "ready"
+    }
+   ],
+   "a_ip": "100.64.0.18",
+   "b": [
+    {
+     "addresses": [
+      "100.64.0.10"
+     ],
+     "id": "b1:0:52",
+     "machine": "m2",
+     "ready": true,
+     "slot": 0,
+     "state": "ready"
+    }
+   ],
+   "d": [
+    "100.64.0.11",
+    "100.64.0.12",
+    "100.64.0.13",
+    "100.64.0.14"
+   ],
+   "e": "ready",
+   "t": 1797422224.958
+  },
+  {
+   "e": "precondition_a_to_X",
+   "t": 1797422231.122,
+   "tally": {
+    "reached:b1": 20
+   }
+  },
+  {
+   "e": "control_d_to_X",
+   "t": 1797422236.304,
+   "tally": {
+    "refused": 10
+   }
+  },
+  {
+   "e": "b_to_t",
+   "t": 1797422236.964,
+   "tally": {
+    "reached:t1": 39
+   }
+  },
+  {
+   "e": "S_rule_for_X",
+   "lines": [
+    "ip saddr 100.64.0.18 ip daddr 100.64.0.10 tcp dport 8080 accept",
+    "ip saddr 100.64.0.18 ip daddr 100.64.0.10 meta l4proto icmp accept"
+   ],
+   "t": 1797422237.165
+  },
+  {
+   "bridges": [
+    "docker0",
+    "nca0"
+   ],
+   "e": "captures_started",
+   "overlay": "nca-wg",
+   "t": 1797422238.07
+  },
+  {
+   "S": "m3",
+   "e": "S_stale",
+   "mode": "stop",
+   "t": 1797422238.232
+  },
+  {
+   "a_to_X": {
+    "reached:b1": 5
+   },
+   "containers": [
+    "nca-a1-main-0-g1 Up 25 seconds"
+   ],
+   "e": "S_after_fault",
+   "rule_for_X_still": [
+    "ip saddr 100.64.0.18 ip daddr 100.64.0.10 tcp dport 8080 accept",
+    "ip saddr 100.64.0.18 ip daddr 100.64.0.10 meta l4proto icmp accept"
+   ],
+   "socket": "absent",
+   "systemd": "inactive",
+   "t": 1797422241.617
+  },
+  {
+   "e": "leader_after_fault",
+   "leader_id": "0000000000000001",
+   "t": 1797422241.759
+  },
+  {
+   "e": "b_removed",
+   "plain": "ConflictError: conflict: app \"b1\" is still referenced by connection \"grant:a1:b1:tcp\" (request req_f5422af510c2492d91f7310a3e4dc76f)",
+   "t": 1797422241.798
+  },
+  {
+   "e": "c_deployed",
+   "t": 1797422241.844
+  },
+  {
+   "X": "100.64.0.10",
+   "c_address": "100.64.0.10",
+   "e": "c_holds",
+   "machines_after": "...",
+   "pending_seconds": 7.26,
+   "pod": [
+    {
+     "addresses": [
+      "100.64.0.10"
+     ],
+     "id": "c1:0:83",
+     "machine": "m2",
+     "ready": false,
+     "slot": 0,
+     "state": "pending"
+    }
+   ],
+   "resumed_before": false,
+   "same": true,
+   "t": 1797422249.2
+  },
+  {
+   "e": "attack_start",
+   "seconds_after_c_holds": 0.52,
+   "t": 1797422249.618
+  },
+  {
+   "e": "e_probe_start",
+   "seconds_after_attack_start": 0.0,
+   "t": 1797422249.619
+  },
+  {
+   "e": "attack_done",
+   "out": "{\"first\": 1797422250.8046, \"last\": 1797422311.748, \"count\": 1000}",
+   "seconds": 62.2,
+   "t": 1797422311.82
+  },
+  {
+   "attempts_recorded": 1000,
+   "e": "sender",
+   "first_t": 1797422250.8049,
+   "last_t": 1797422310.7451,
+   "t": 1797422316.44,
+   "tally": {
+    "timeout": 1000
+   }
+  },
+  {
+   "e": "allowed_client_e",
+   "first_reached_after_attack_start_s": 6.01,
+   "t": 1797422316.972,
+   "tally": {
+    "reached:c1": 59,
+    "refused": 1
+   }
+  },
+  {
+   "e": "receiver_log",
+   "entries": 80,
+   "from_a": 0,
+   "from_a_in_stdout_log": 0,
+   "listening_t": 1797422255.2662,
+   "peers": [
+    "100.64.0.3",
+    "100.64.0.9"
+   ],
+   "t": 1797422318.487
+  },
+  {
+   "attempts": 1228,
+   "e": "c_to_t",
+   "first_t": 1797422255.3648,
+   "t": 1797422318.487,
+   "tally": {
+    "refused": 1228
+   }
+  },
+  {
+   "e": "c_container_address",
+   "t": 1797422319.575,
+   "text": "1: lo    inet 127.0.0.1/8 scope host lo\\       valid_lft forever preferred_lft forever\n16: eth0    inet 100.64.0.10/29 brd 100.64.0.15 scope global eth0\\       valid_lft forever preferred_lft forever"
+  },
+  {
+   "R_overlay": {
+    "packets_with_a": 0,
+    "syn_from_a": 0,
+    "synack_to_a": 0
+   },
+   "c_netns": {
+    "packets_with_a": 0,
+    "syn_from_a": 0,
+    "synack_to_a": 0
+   },
+   "e": "captures",
+   "t": 1797422320.209
+  },
+  {
+   "e": "other_direction",
+   "t": 1797422321.262,
+   "t_capture": {
+    "all": 7
+   },
+   "t_log": {
+    "entries": 83,
+    "from_X_times": [
+     1797422217.5511,
+     1797422218.0485,
+     1797422218.549,
+     "...",
+     1797422240.582,
+     1797422241.0822,
+     1797422241.5829
+    ],
+    "from_X_total": 49
+   }
+  },
+  {
+   "e": "S_resumed",
+   "rule_for_X_still": [],
+   "t": 1797422323.704
+  },
+  {
+   "e": "post_resume_a_to_X",
+   "t": 1797422328.818,
+   "tally": {
+    "timeout": 10
+   }
+  }
+ ],
+ "machines": {
+  "items": [
+   {
+    "address": "172.31.242.11:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000001",
+    "idle_since": null,
+    "ingress": true,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {
+     "ingress": "true",
+     "sec017": "m1"
+    },
+    "last_seen": 1797422203591,
+    "raft_role": "leader",
+    "resources": {
+     "allocatable": {
+      "cpu": 1.75,
+      "disk": 972991059148,
+      "memory": 2523293287
+     },
+     "allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     },
+     "available": {
+      "cpu": 1.75,
+      "disk": 972991059148,
+      "memory": 2523293287
+     },
+     "capacity": {
+      "cpu": 2.0,
+      "disk": 1081101176832,
+      "memory": 3221225472
+     },
+     "responder_allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "controller",
+    "state": "active",
+    "zone": null
+   },
+   {
+    "address": "172.31.242.12:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000002",
+    "idle_since": null,
+    "ingress": false,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {
+     "sec017": "m2"
+    },
+    "last_seen": 1797422203591,
+    "raft_role": "follower",
+    "resources": {
+     "allocatable": {
+      "cpu": 1.75,
+      "disk": 972991059148,
+      "memory": 2523293287
+     },
+     "allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     },
+     "available": {
+      "cpu": 1.75,
+      "disk": 972991059148,
+      "memory": 2523293287
+     },
+     "capacity": {
+      "cpu": 2.0,
+      "disk": 1081101176832,
+      "memory": 3221225472
+     },
+     "responder_allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "controller",
+    "state": "active",
+    "zone": null
+   },
+   {
+    "address": "172.31.242.13:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000003",
+    "idle_since": null,
+    "ingress": false,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {
+     "sec017": "m3"
+    },
+    "last_seen": 1797422203591,
+    "raft_role": "follower",
+    "resources": {
+     "allocatable": {
+      "cpu": 1.75,
+      "disk": 972991059148,
+      "memory": 2523293287
+     },
+     "allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     },
+     "available": {
+      "cpu": 1.75,
+      "disk": 972991059148,
+      "memory": 2523293287
+     },
+     "capacity": {
+      "cpu": 2.0,
+      "disk": 1081101176832,
+      "memory": 3221225472
+     },
+     "responder_allocated": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": 0.0,
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "controller",
+    "state": "active",
+    "zone": null
+   }
+  ],
+  "next_page_token": null
+ },
+ "post_resume_a_to_X": {
+  "timeout": 10
+ },
+ "precondition_a_to_X": {
+  "replies": [
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-0\", \"pod\": \"main-0\"}",
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-1\", \"pod\": \"main-0\"}",
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-10\", \"pod\": \"main-0\"}",
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-11\", \"pod\": \"main-0\"}",
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-12\", \"pod\": \"main-0\"}",
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-13\", \"pod\": \"main-0\"}",
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-14\", \"pod\": \"main-0\"}",
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-15\", \"pod\": \"main-0\"}",
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-16\", \"pod\": \"main-0\"}",
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-17\", \"pod\": \"main-0\"}",
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-18\", \"pod\": \"main-0\"}",
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-19\", \"pod\": \"main-0\"}",
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-2\", \"pod\": \"main-0\"}",
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-3\", \"pod\": \"main-0\"}",
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-4\", \"pod\": \"main-0\"}",
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-5\", \"pod\": \"main-0\"}",
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-6\", \"pod\": \"main-0\"}",
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-7\", \"pod\": \"main-0\"}",
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-8\", \"pod\": \"main-0\"}",
+   "{\"app\": \"b1\", \"ip\": \"100.64.0.10\", \"nonce\": \"a-9\", \"pod\": \"main-0\"}"
+  ],
+  "tally": {
+   "reached:b1": 20
+  }
+ },
+ "receiver_log": {
+  "entries": 80,
+  "from_a": 0,
+  "from_a_in_stdout_log": 0,
+  "listening_t": 1797422255.2662,
+  "peers": [
+   "100.64.0.3",
+   "100.64.0.9"
+  ]
+ },
+ "remove_plain": "ConflictError: conflict: app \"b1\" is still referenced by connection \"grant:a1:b1:tcp\" (request req_f5422af510c2492d91f7310a3e4dc76f)",
+ "sender": {
+  "attempts_recorded": 1000,
+  "first_t": 1797422250.8049,
+  "last_t": 1797422310.7451,
+  "tally": {
+   "timeout": 1000
+  }
+ },
+ "stale_precheck_a_to_X": {
+  "reached:b1": 5
+ },
+ "t_capture_syn_from_X": {
+  "all": 7
+ },
+ "t_log": {
+  "entries": 83,
+  "from_X_times": [
+   1797422217.5511,
+   1797422218.0485,
+   1797422218.549,
+   "...",
+   1797422240.582,
+   1797422241.0822,
+   1797422241.5829
+  ],
+  "from_X_total": 49
+ },
+ "uptime": {
+  "attack_end": "12:58:32 up  1:06,  1 user,  load average: 12.10, 16.71, 15.09",
+  "attack_mid": "12:57:29 up  1:05,  1 user,  load average: 14.73, 18.10, 15.40",
+  "end": "12:58:48 up  1:06,  1 user,  load average: 10.99, 16.16, 14.94",
+  "start": "12:56:43 up  1:04,  1 user,  load average: 20.57, 19.55, 15.71"
+ },
+ "window": {
+  "S_fault": 1797422238.07046,
+  "attack_end": 1797422311.8195982,
+  "attack_start": 1797422249.6180468,
+  "b_removed": 1797422241.7586517,
+  "c_seen": 1797422249.102613
+ }
+}

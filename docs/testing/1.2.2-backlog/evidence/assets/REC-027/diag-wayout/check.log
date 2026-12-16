@@ -1,0 +1,113 @@
+START 2026-12-16 15:17:08 load 17.00 commit 8ac85928008105c705d699b4b5d8adb7db251ffe
+BINARY 01d87abdff71b3959cd21b159262f25ff18287e5dff2aa66062629f9ab325bd9  /usr/local/bin/nca | nca 1.2.2
+BOUNDS config of m4: propose_timeout 10.0 s, election_timeout_max 2.0 s, reschedule_delay 60.0 s -> leader wait W = max(propose_timeout, 2 x election_timeout_max) = 10.0 s; Ready bound B = 60.0 + 60 + S (S measured below)
+PASS m2 joined m1 as a controller: 2.2 s
+PASS two active machines
+PASS web (4 instances) deployed and ready on m1 and m2: ready d-1
+PASS m3 joined m1 as a controller: 2.5 s
+PASS three active machines
+PASS three voters (the joined controllers are promoted to voters): ['0000000000000001', '0000000000000002', '0000000000000003']
+PASS m3 labelled nca-rec027=data (nca machine label): {'nca-rec027': 'data'}
+PASS store (local volume) deployed and ready: ready d-2
+PASS DIAG: store0 (a local volume with retain=False) deployed and ready: ready d-3
+START TIMES (healthy cluster, container created -> pod.ready event): {"web:0:34": {"container": "nca-web-main-0-g1", "created_ms": 1797430639925, "machine": "m1", "ready_ms": 1797430642031, "start_s": 2.105}, "web:1:34": {"container": "nca-web-main-1-g1", "created_ms": 1797430637736, "machine": "m2", "ready_ms": 1797430642117, "start_s": 4.38}, "web:2:34": {"container": "nca-web-main-2-g1", "created_ms": 1797430639925, "machine": "m1", "ready_ms": 1797430642031, "start_s": 2.105}, "web:3:34": {"container": "nca-web-main-3-g1", "created_ms": 1797430637736, "machine": "m2", "ready_ms": 1797430642117, "start_s": 4.38}}
+PASS start time measured for the 4 instances: [2.105, 2.105, 4.38, 4.38] s
+BOUND Ready: B = 60.0 + 60 + S = 124.38 s (S = 4.380 s, the largest of the four); leader wait W = 10.0 s
+DOCKER PS before the backup (docker ps -a in the inner Docker of each machine):
+m1	nca-web-main-0-g1	Up 18 seconds	172.31.252.29:5000/live/rec027@sha256:d22c41b19e28b177c93ed7	web/main/0
+m1	nca-web-main-2-g1	Up 18 seconds	172.31.252.29:5000/live/rec027@sha256:d22c41b19e28b177c93ed7	web/main/2
+m1	nca-caddy	Up 24 seconds	caddy:2.10.2	-
+m1	nca-caddy-dns	Up 25 seconds	coredns/coredns:1.13.1	-
+m2	nca-web-main-3-g1	Up 19 seconds	172.31.252.29:5000/live/rec027@sha256:d22c41b19e28b177c93ed7	web/main/3
+m2	nca-web-main-1-g1	Up 19 seconds	172.31.252.29:5000/live/rec027@sha256:d22c41b19e28b177c93ed7	web/main/1
+m3	nca-store0-main-0-g1	Up 3 seconds	172.31.252.29:5000/live/rec027@sha256:d22c41b19e28b177c93ed7	store0/main/0
+m3	nca-store-main-0-g1	Up 7 seconds	172.31.252.29:5000/live/rec027@sha256:d22c41b19e28b177c93ed7	store/main/0
+PASS docker ps: 2 web containers on m1, 2 on m2, none on m3: {'m1': 2, 'm2': 2, 'm3': 0}
+PASS docker ps: the store container on m3, not on m1 or m2
+PASS store's first start sees an empty volume: empty
+SOURCE machines.list(): ["0000000000000001", "0000000000000002", "0000000000000003"]
+PASS three voters at the backup: ['0000000000000001', '0000000000000002', '0000000000000003']
+IMAGES on m4 and m5 before the restore: {'m4': ['caddy:2.10.2', 'coredns/coredns:1.13.1', '172.31.252.29:5000/live/busybox:stable'], 'm5': ['caddy:2.10.2', 'coredns/coredns:1.13.1', '172.31.252.29:5000/live/busybox:stable']} | the web image of the source: ['172.31.252.29:5000/live/rec027@sha256:d22c41b19e28b177c93ed7e9f3de7f3dc261ec38fe0c6f796b326a2f60a0196f']
+PASS m4 and m5 hold no copy of the rec027 image before the restore (only the old machines pulled it)
+BACKUP rc 0/0, 0.4 s, backup 868416 bytes, authority 2457 bytes sha256 5ff4b8776040bfcb03e0a3d19a1b143944252ef4ec817c19a39dd9e899b6ffdb
+PASS backup and restore authority taken, printed authority sha256 equals the file's
+LOSS m1, m2 removed with their volumes, m3 stopped (13.7 s). containers now:
+nca-bl-rec027-m5 Up About a minute
+nca-bl-rec027-m4 Up About a minute
+nca-bl-rec027-m3 Exited (130) Less than a second ago
+volumes now: ['nca-bl-rec027-m3-docker', 'nca-bl-rec027-m4-docker', 'nca-bl-rec027-m5-docker']
+PASS m1 and m2 are gone with their data, m3 is stopped: nca-bl-rec027-m5 Up About a minute | nca-bl-rec027-m4 Up About a minute | nca-bl-rec027-m3 Exited (130) Less than a second ago
+RESTORE start, load 13.97
+RESTORE nca init --restore rc 0, 1.53 s; result keys ['ca_fingerprint', 'cluster_id', 'machine']; new key received: True
+PASS nca init --restore on the fresh m4 exits 0 and prints a new admin key: 1.53 s
+FIRST READ  1.54 s after the start of nca init --restore, 0.01 s after it returned; apps listed ['store', 'store0', 'web']
+FIRST WRITE 1.55 s after the start of nca init --restore, 0.03 s after it returned
+PASS first successful read within the leader wait W = 10.0 s of the start of the restored daemon: 1.54 s from the start of init --restore, 0.01 s from its return
+FAIL the read lists the restored apps web and store: ['store', 'store0', 'web']
+PASS first successful write within the leader wait W = 10.0 s of the start of the restored daemon: 1.55 s from the start of init --restore, 0.03 s from its return
+JOIN m5 as a worker of the restored cluster rc 0, 1.8 s, started 1.56 s after the start of the restore; load 13.97
+PASS m5 joined the restored cluster with a new join token: {'machine': '0000000000000005'}
+WEB READY? True at 7.46 s after the restore returned, load 15.68
+SDK at +8.21 s: {"list": ["0000000000000004", "0000000000000005"], "get": {"0000000000000001": "not_found", "0000000000000002": "not_found", "0000000000000003": "not_found"}}
+SDK at +191.12 s: {"list": ["0000000000000004", "0000000000000005"], "get": {"0000000000000001": "not_found", "0000000000000002": "not_found", "0000000000000003": "not_found"}}
+WATCH ended 191.12 s after the restore returned (3.19 reschedule delays); load 9.64
+ROOM (machine.ready events): {'0000000000000004': 0.71, '0000000000000005': 3.27} seconds after the start of the restore
+INSTANCES (pod.ready events after the restore): {"web:0:14": {"machine": "0000000000000004", "ready_s_from_join_return": null, "ready_s_from_restore_return": 1.96, "ready_s_from_restore_start": 3.48, "ready_s_from_room": 2.77, "scheduled_s": 1.46}, "web:1:14": {"machine": "0000000000000004", "ready_s_from_join_return": null, "ready_s_from_restore_return": 1.96, "ready_s_from_restore_start": 3.48, "ready_s_from_room": 2.77, "scheduled_s": 1.46}, "web:2:30": {"machine": "0000000000000005", "ready_s_from_join_return": 4.9, "ready_s_from_restore_return": 6.86, "ready_s_from_restore_start": 8.38, "ready_s_from_room": 5.11, "scheduled_s": 5.45}, "web:3:30": {"machine": "0000000000000005", "ready_s_from_join_return": 3.91, "ready_s_from_restore_return": 5.87, "ready_s_from_restore_start": 7.39, "ready_s_from_room": 4.12, "scheduled_s": 5.45}}
+POLL first sample with ready=true, seconds after the restore returned: {"web:0:14": 2.2, "web:1:14": 2.2, "web:2:30": 7.29, "web:3:30": 6.22}
+PASS the 4 stateless instances are Ready on m4 and m5 (none on m1 to m3): [('web:0:14', '0000000000000004', 'ready'), ('web:1:14', '0000000000000004', 'ready'), ('web:2:30', '0000000000000005', 'ready'), ('web:3:30', '0000000000000005', 'ready')]
+PASS the 4 instances use both m4 and m5 (2 and 2: m4 had room for 2 only, the other 2 waited for m5): ['0000000000000004', '0000000000000004', '0000000000000005', '0000000000000005']
+PASS each instance Ready within B = 124.4 s of the moment its machine had room: slowest 5.11 s
+PASS no web instance was ever assigned to m1, m2 or m3 in the restored cluster: 360 samples
+MACHINES listed in 360 polls (every 0.5 s from the first read): ['0000000000000004', '0000000000000005']
+PASS machines.list() (raw /v3/machines, every poll) shows none of m1 to m3: 360 samples, ids seen ['0000000000000004', '0000000000000005']
+GET /v3/machines/ID: {'0000000000000001': ["(404, 'not_found')"], '0000000000000002': ["(404, 'not_found')"], '0000000000000003': ["(404, 'not_found')"]}
+PASS GET /v3/machines/{id} of each of m1 to m3 is 404 not_found at every sample: 95 samples
+PASS SDK at +8.21 s: machines.list() has none of m1 to m3 and machines.get(id) raises NotFoundError for each: {"list": ["0000000000000004", "0000000000000005"], "get": {"0000000000000001": "not_found", "0000000000000002": "not_found", "0000000000000003": "not_found"}}
+PASS SDK at +191.12 s: machines.list() has none of m1 to m3 and machines.get(id) raises NotFoundError for each: {"list": ["0000000000000004", "0000000000000005"], "get": {"0000000000000001": "not_found", "0000000000000002": "not_found", "0000000000000003": "not_found"}}
+STORE pod (machine_id, state, ready) seen: ["(None, 'pending', False)"]
+STORE pod messages: {
+ "the data of its local volume was on machine 0000000000000003, which is gone from the cluster; it stays pending until the volume (or its app) is removed and declared again, which starts it with an empty volume": 360
+}
+STORE volume status (state, machine_id, message): {
+ "('pending', '0000000000000003', 'data pinned to unavailable machine 0000000000000003')": 360
+}
+PASS the stateful instance reads pending with no machine at every poll: 360 polls, ["(None, 'pending', False)"]
+PASS the pod's message says that the data of its volume was on machine 0000000000000003, which is gone: ['the data of its local volume was on machine 0000000000000003, which is gone from the cluster; it stays pending until the volume (or its app) is removed and declared again, which starts it with an empty volume']
+PASS the volume's status names the machine that is gone (machine_id and message hold 0000000000000003): [['pending', '0000000000000003', 'data pinned to unavailable machine 0000000000000003']]
+FAIL (wording) the volume's message says the machine is gone: ['data pinned to unavailable machine 0000000000000003']
+DOCKER PS -a on m4 and m5: 112 samples (0 failed) from -0.11 s to 191.87 s after the start of the restore; web containers seen ['nca-web-main-0-g1', 'nca-web-main-1-g1', 'nca-web-main-2-g1', 'nca-web-main-3-g1']
+PASS no container of the stateful app on m4 or m5 at any of the docker ps -a samples: 112 samples, 0 rows
+IMAGES of the web containers now on m4 and m5: {'m4': ['172.31.252.29:5000/live/rec027@sha256:d22c41b19e28b177c93ed7e9f3de7f3dc261ec38fe0c6f796b326a2f60a0196f'], 'm5': ['172.31.252.29:5000/live/rec027@sha256:d22c41b19e28b177c93ed7e9f3de7f3dc261ec38fe0c6f796b326a2f60a0196f']}
+PASS the web containers of m4 and m5 run the image digest the old machines pulled (pulled by m4 and m5 from the fixture registry): {'m4': ['172.31.252.29:5000/live/rec027@sha256:d22c41b19e28b177c93ed7e9f3de7f3dc261ec38fe0c6f796b326a2f60a0196f'], 'm5': ['172.31.252.29:5000/live/rec027@sha256:d22c41b19e28b177c93ed7e9f3de7f3dc261ec38fe0c6f796b326a2f60a0196f']}
+WAY OUT: label m5, remove the app store, declare it again
+PASS m5 labelled nca-rec027=data (machines.label): labelled
+PASS the app store removed (apps.remove): removed
+STORE volume right after the app was removed: [['v-19a7db04e7f6f713', 'retained', '0000000000000003', 'data pinned to unavailable machine 0000000000000003']]
+FAIL way out as worded: after the removal of the app, declaring it again starts it (Ready within 120 s): 0.6 s; nabedra_container_apps.errors.ConflictError: conflict: retained host was removed (request req_027b3ea9ab244cd6817f485c12b4b5c7)
+PASS the stale volume removed (volumes.remove): volume removed
+STORE volumes after volumes.remove: [['v-19a7db04e7f6f713', 'deleting', '0000000000000003']]
+FAIL after the volume was removed, declaring the app again starts it (Ready): 1.0 s; nabedra_container_apps.errors.ConflictError: conflict: retained host was removed (request req_99ce34c60bac4f58839c8f66a1cdff84)
+STORE after the way out: pods [] volumes [['deleting', '0000000000000003', 'cleanup pending on unavailable machine 0000000000000003']]
+FAIL the new store pod runs on m5 (the machine with the label): []
+FAIL the redeclared slot starts with an empty volume: no store container on m5
+DIAG D1: store0 (retain=False): remove the app, declare it again
+DIAG store0 volume before: [['v-75eecad4f6c9a9a0', 'pending', '0000000000000003', 'data pinned to unavailable machine 0000000000000003']]
+DIAG store0 volume after the app removal: [['v-75eecad4f6c9a9a0', 'deleting', '0000000000000003', 'cleanup pending on unavailable machine 0000000000000003']]
+FAIL DIAG D1: store0 (retain=False) removed and declared again starts: nabedra_container_apps.errors.ConflictError: conflict: retained host was removed (request req_daac2646e29946d4bb47201835404c18)
+DIAG D2: store declared again every 10 s after volumes.remove, up to 150 s
+DIAG D2 at +1 s: volumes [['v-19a7db04e7f6f713', 'deleting', '0000000000000003', 'cleanup pending on unavailable machine 0000000000000003']]; redeclare rc 1 nabedra_container_apps.errors.ConflictError: conflict: retained host was removed (request req_be12009959254e189789c777a73619cd)
+DIAG D2 at +12 s: volumes [['v-19a7db04e7f6f713', 'deleting', '0000000000000003', 'cleanup pending on unavailable machine 0000000000000003']]; redeclare rc 1 nabedra_container_apps.errors.ConflictError: conflict: retained host was removed (request req_8dcaf441e45e46cda36cde0c72f161f1)
+DIAG D2 at +22 s: volumes [['v-19a7db04e7f6f713', 'deleting', '0000000000000003', 'cleanup pending on unavailable machine 0000000000000003']]; redeclare rc 1 nabedra_container_apps.errors.ConflictError: conflict: retained host was removed (request req_e37ed1f303b8478491efe328d030f62c)
+DIAG D2 at +33 s: volumes [['v-19a7db04e7f6f713', 'deleting', '0000000000000003', 'cleanup pending on unavailable machine 0000000000000003']]; redeclare rc 1 nabedra_container_apps.errors.ConflictError: conflict: retained host was removed (request req_a9210c8de38440908a50b5272db5280c)
+DIAG D2 at +44 s: volumes [['v-19a7db04e7f6f713', 'deleting', '0000000000000003', 'cleanup pending on unavailable machine 0000000000000003']]; redeclare rc 1 nabedra_container_apps.errors.ConflictError: conflict: retained host was removed (request req_d7ee023fafde40ffa564725e4b53568f)
+DIAG D2 at +55 s: volumes [['v-19a7db04e7f6f713', 'deleting', '0000000000000003', 'cleanup pending on unavailable machine 0000000000000003']]; redeclare rc 1 nabedra_container_apps.errors.ConflictError: conflict: retained host was removed (request req_b03f143e07664991a680f61d833b92a0)
+DIAG D2 at +66 s: volumes [['v-19a7db04e7f6f713', 'deleting', '0000000000000003', 'cleanup pending on unavailable machine 0000000000000003']]; redeclare rc 1 nabedra_container_apps.errors.ConflictError: conflict: retained host was removed (request req_d69e51aa9f9440d3a9544192eee7c608)
+DIAG D2 at +76 s: volumes [['v-19a7db04e7f6f713', 'deleting', '0000000000000003', 'cleanup pending on unavailable machine 0000000000000003']]; redeclare rc 1 nabedra_container_apps.errors.ConflictError: conflict: retained host was removed (request req_9766842dedbe46f7a0497193aa695105)
+DIAG D2 at +88 s: volumes [['v-19a7db04e7f6f713', 'deleting', '0000000000000003', 'cleanup pending on unavailable machine 0000000000000003']]; redeclare rc 1 nabedra_container_apps.errors.ConflictError: conflict: retained host was removed (request req_d762847114bb4f3f80d6a6e864640de7)
+DIAG D2 at +99 s: volumes [['v-19a7db04e7f6f713', 'deleting', '0000000000000003', 'cleanup pending on unavailable machine 0000000000000003']]; redeclare rc 1 nabedra_container_apps.errors.ConflictError: conflict: retained host was removed (request req_58b2fd5ca754481d8a375d2e419aa13c)
+DIAG D2 at +110 s: volumes [['v-19a7db04e7f6f713', 'deleting', '0000000000000003', 'cleanup pending on unavailable machine 0000000000000003']]; redeclare rc 1 nabedra_container_apps.errors.ConflictError: conflict: retained host was removed (request req_dbd9e4ecf74343fbb4a65f35aebf4809)
+DIAG D2 at +120 s: volumes [['v-19a7db04e7f6f713', 'deleting', '0000000000000003', 'cleanup pending on unavailable machine 0000000000000003']]; redeclare rc 1 nabedra_container_apps.errors.ConflictError: conflict: retained host was removed (request req_2cec6d5e21cd44a087afc4eef4980910)
+DIAG D2 at +131 s: volumes [['v-19a7db04e7f6f713', 'deleting', '0000000000000003', 'cleanup pending on unavailable machine 0000000000000003']]; redeclare rc 1 nabedra_container_apps.errors.ConflictError: conflict: retained host was removed (request req_e9b816d9e5ed46fbbcd5e1a6c398e8f4)
+DIAG D2 at +142 s: volumes [['v-19a7db04e7f6f713', 'deleting', '0000000000000003', 'cleanup pending on unavailable machine 0000000000000003']]; redeclare rc 1 nabedra_container_apps.errors.ConflictError: conflict: retained host was removed (request req_2436d1f0d4cc46a6bc2e4042e7878057)
+FAIL DIAG D2: store declared again after volumes.remove starts within 150 s: 152 s
+37 of 45 assertions hold, 8 fail; END 15:23:55 load 10.96

@@ -1,0 +1,355 @@
+session	time	conn	what	detail
+A-one	1797440812.721	1	close-after-answer	fin
+A-one	1797440818.730	2	close-after-answer	fin
+A-one	1797440830.736	3	close-after-answer	fin
+A-one	1797440842.739	4	close-after-answer	fin
+A-one	1797440854.744	5	close-after-answer	fin
+A-one	1797440866.748	6	close-after-answer	fin
+A-one	1797440878.752	7	close-after-answer	fin
+A-one	1797440890.755	8	close-after-answer	fin
+A-one	1797440902.758	9	close-after-answer	fin
+A-one	1797440914.763	10	close-after-answer	fin
+A-one	1797440926.766	11	close-after-answer	fin
+A-one	1797440938.769	12	close-after-answer	fin
+A-one	1797440950.773	13	close-after-answer	fin
+A-one	1797440962.776	14	close-after-answer	fin
+A-one	1797440974.780	15	close-after-answer	fin
+A-one	1797440986.783	16	close-after-answer	fin
+A-one	1797440998.787	17	close-after-answer	fin
+A-one	1797441010.790	18	close-after-answer	fin
+A-one	1797441022.793	19	close-after-answer	fin
+A-one	1797441034.796	20	close-after-answer	fin
+A-one	1797441046.801	21	close-after-answer	fin
+A-one	1797441058.805	22	close-after-answer	fin
+A-one	1797441070.811	23	close-after-answer	fin
+A-one	1797441082.815	24	close-after-answer	fin
+A-one	1797441094.821	25	close-after-answer	fin
+A-one	1797441106.826	26	close-after-answer	fin
+A-one	1797441118.830	27	close-after-answer	fin
+A-one	1797441130.851	28	close-after-answer	fin
+A-one	1797441142.855	29	close-after-answer	fin
+A-one	1797441154.859	30	close-after-answer	fin
+A-one	1797441166.865	31	close-after-answer	fin
+A-one	1797441178.881	32	close-after-answer	fin
+A-one	1797441190.895	33	close-after-answer	fin
+A-one	1797441202.900	34	close-after-answer	fin
+A-one	1797441214.904	35	close-after-answer	fin
+A-one	1797441226.908	36	close-after-answer	fin
+A-one	1797441238.912	37	close-after-answer	fin
+A-one	1797441250.917	38	close-after-answer	fin
+A-one	1797441262.944	39	close-after-answer	fin
+A-one	1797441274.958	40	close-after-answer	fin
+A-one	1797441286.974	41	close-after-answer	fin
+A-one	1797441298.982	42	close-after-answer	fin
+A-one	1797441311.014	43	close-after-answer	fin
+A-one	1797441323.059	44	close-after-answer	fin
+A-one	1797441335.065	45	close-after-answer	fin
+A-one	1797441347.069	46	close-after-answer	fin
+A-one	1797441359.077	47	close-after-answer	fin
+A-one	1797441371.086	48	close-after-answer	fin
+A-one	1797441383.116	49	close-after-answer	fin
+A-one	1797441395.131	50	close-after-answer	fin
+A-one	1797441407.140	51	close-after-answer	fin
+B-idle	1797440817.770	1	idle-close	5.0 s without a request
+B-idle	1797440829.774	2	idle-close	5.0 s without a request
+B-idle	1797440841.826	3	idle-close	5.0 s without a request
+B-idle	1797440853.870	4	idle-close	5.0 s without a request
+B-idle	1797440865.918	5	idle-close	5.0 s without a request
+B-idle	1797440877.966	6	idle-close	5.0 s without a request
+B-idle	1797440890.010	7	idle-close	5.0 s without a request
+B-idle	1797440902.058	8	idle-close	5.0 s without a request
+B-idle	1797440914.102	9	idle-close	5.0 s without a request
+B-idle	1797440926.150	10	idle-close	5.0 s without a request
+B-idle	1797440938.198	11	idle-close	5.0 s without a request
+B-idle	1797440950.245	12	idle-close	5.0 s without a request
+B-idle	1797440962.294	13	idle-close	5.0 s without a request
+B-idle	1797440974.337	14	idle-close	5.0 s without a request
+B-idle	1797440986.386	15	idle-close	5.0 s without a request
+B-idle	1797440998.434	16	idle-close	5.0 s without a request
+B-idle	1797441010.478	17	idle-close	5.0 s without a request
+B-idle	1797441022.523	18	idle-close	5.0 s without a request
+B-idle	1797441034.574	19	idle-close	5.0 s without a request
+B-idle	1797441046.622	20	idle-close	5.0 s without a request
+B-idle	1797441058.670	21	idle-close	5.0 s without a request
+B-idle	1797441070.719	22	idle-close	5.0 s without a request
+B-idle	1797441082.766	23	idle-close	5.0 s without a request
+B-idle	1797441094.814	24	idle-close	5.0 s without a request
+B-idle	1797441106.862	25	idle-close	5.0 s without a request
+B-idle	1797441118.918	26	idle-close	5.0 s without a request
+B-idle	1797441130.976	27	idle-close	5.0 s without a request
+B-idle	1797441143.022	28	idle-close	5.0 s without a request
+B-idle	1797441155.070	29	idle-close	5.0 s without a request
+B-idle	1797441167.119	30	idle-close	5.0 s without a request
+B-idle	1797441179.179	31	idle-close	5.0 s without a request
+B-idle	1797441191.228	32	idle-close	5.0 s without a request
+B-idle	1797441203.275	33	idle-close	5.0 s without a request
+B-idle	1797441215.326	34	idle-close	5.0 s without a request
+B-idle	1797441227.370	35	idle-close	5.0 s without a request
+B-idle	1797441239.423	36	idle-close	5.0 s without a request
+B-idle	1797441251.474	37	idle-close	5.0 s without a request
+B-idle	1797441263.533	38	idle-close	5.0 s without a request
+B-idle	1797441275.581	39	idle-close	5.0 s without a request
+B-idle	1797441287.643	40	idle-close	5.0 s without a request
+B-idle	1797441299.698	41	idle-close	5.0 s without a request
+B-idle	1797441311.758	42	idle-close	5.0 s without a request
+B-idle	1797441323.816	43	idle-close	5.0 s without a request
+B-idle	1797441335.877	44	idle-close	5.0 s without a request
+B-idle	1797441347.918	45	idle-close	5.0 s without a request
+B-idle	1797441359.962	46	idle-close	5.0 s without a request
+B-idle	1797441372.017	47	idle-close	5.0 s without a request
+B-idle	1797441384.070	48	idle-close	5.0 s without a request
+B-idle	1797441396.627	49	idle-close	5.0 s without a request
+B-idle	1797441408.683	50	idle-close	5.0 s without a request
+C-reset	1797440812.722	1	close-after-answer	reset
+C-reset	1797440818.776	2	close-after-answer	reset
+C-reset	1797440830.781	3	close-after-answer	reset
+C-reset	1797440842.824	4	close-after-answer	reset
+C-reset	1797440854.828	5	close-after-answer	reset
+C-reset	1797440866.873	6	close-after-answer	reset
+C-reset	1797440878.876	7	close-after-answer	reset
+C-reset	1797440890.879	8	close-after-answer	reset
+C-reset	1797440902.926	9	close-after-answer	reset
+C-reset	1797440914.930	10	close-after-answer	reset
+C-reset	1797440926.933	11	close-after-answer	reset
+C-reset	1797440938.936	12	close-after-answer	reset
+C-reset	1797440950.939	13	close-after-answer	reset
+C-reset	1797440962.989	14	close-after-answer	reset
+C-reset	1797440975.037	15	close-after-answer	reset
+C-reset	1797440987.040	16	close-after-answer	reset
+C-reset	1797440999.044	17	close-after-answer	reset
+C-reset	1797441011.046	18	close-after-answer	reset
+C-reset	1797441023.050	19	close-after-answer	reset
+C-reset	1797441035.093	20	close-after-answer	reset
+C-reset	1797441047.137	21	close-after-answer	reset
+C-reset	1797441059.141	22	close-after-answer	reset
+C-reset	1797441071.186	23	close-after-answer	reset
+C-reset	1797441083.230	24	close-after-answer	reset
+C-reset	1797441095.279	25	close-after-answer	reset
+C-reset	1797441107.284	26	close-after-answer	reset
+C-reset	1797441119.328	27	close-after-answer	reset
+C-reset	1797441131.340	28	close-after-answer	reset
+C-reset	1797441143.386	29	close-after-answer	reset
+C-reset	1797441155.390	30	close-after-answer	reset
+C-reset	1797441167.395	31	close-after-answer	reset
+C-reset	1797441179.401	32	close-after-answer	reset
+C-reset	1797441191.410	33	close-after-answer	reset
+C-reset	1797441203.457	34	close-after-answer	reset
+C-reset	1797441215.462	35	close-after-answer	reset
+C-reset	1797441227.505	36	close-after-answer	reset
+C-reset	1797441239.510	37	close-after-answer	reset
+C-reset	1797441251.515	38	close-after-answer	reset
+C-reset	1797441263.570	39	close-after-answer	reset
+C-reset	1797441275.580	40	close-after-answer	reset
+C-reset	1797441287.629	41	close-after-answer	reset
+C-reset	1797441299.635	42	close-after-answer	reset
+C-reset	1797441311.661	43	close-after-answer	reset
+C-reset	1797441323.722	44	close-after-answer	reset
+C-reset	1797441335.773	45	close-after-answer	reset
+C-reset	1797441347.819	46	close-after-answer	reset
+C-reset	1797441359.829	47	close-after-answer	reset
+C-reset	1797441371.890	48	close-after-answer	reset
+C-reset	1797441383.952	49	close-after-answer	reset
+C-reset	1797441395.958	50	close-after-answer	reset
+C-reset	1797441408.009	51	close-after-answer	reset
+D1-drop-fin-reused	1797440818.764	1	drop	fin
+D1-drop-fin-reused	1797440830.816	2	drop	fin
+D1-drop-fin-reused	1797440842.863	3	drop	fin
+D1-drop-fin-reused	1797440854.911	4	drop	fin
+D1-drop-fin-reused	1797440866.959	5	drop	fin
+D1-drop-fin-reused	1797440879.008	6	drop	fin
+D1-drop-fin-reused	1797440891.055	7	drop	fin
+D1-drop-fin-reused	1797440903.103	8	drop	fin
+D1-drop-fin-reused	1797440915.154	9	drop	fin
+D1-drop-fin-reused	1797440927.202	10	drop	fin
+D1-drop-fin-reused	1797440939.246	11	drop	fin
+D1-drop-fin-reused	1797440951.290	12	drop	fin
+D1-drop-fin-reused	1797440963.334	13	drop	fin
+D1-drop-fin-reused	1797440975.379	14	drop	fin
+D1-drop-fin-reused	1797440987.431	15	drop	fin
+D1-drop-fin-reused	1797440999.474	16	drop	fin
+D1-drop-fin-reused	1797441011.518	17	drop	fin
+D1-drop-fin-reused	1797441023.567	18	drop	fin
+D1-drop-fin-reused	1797441035.618	19	drop	fin
+D1-drop-fin-reused	1797441047.663	20	drop	fin
+D1-drop-fin-reused	1797441059.711	21	drop	fin
+D1-drop-fin-reused	1797441071.759	22	drop	fin
+D1-drop-fin-reused	1797441083.807	23	drop	fin
+D1-drop-fin-reused	1797441095.859	24	drop	fin
+D1-drop-fin-reused	1797441107.907	25	drop	fin
+D1-drop-fin-reused	1797441119.955	26	drop	fin
+D1-drop-fin-reused	1797441132.017	27	drop	fin
+D1-drop-fin-reused	1797441144.067	28	drop	fin
+D1-drop-fin-reused	1797441156.115	29	drop	fin
+D1-drop-fin-reused	1797441168.163	30	drop	fin
+D1-drop-fin-reused	1797441180.215	31	drop	fin
+D1-drop-fin-reused	1797441192.267	32	drop	fin
+D1-drop-fin-reused	1797441204.315	33	drop	fin
+D1-drop-fin-reused	1797441216.363	34	drop	fin
+D1-drop-fin-reused	1797441228.415	35	drop	fin
+D1-drop-fin-reused	1797441240.463	36	drop	fin
+D1-drop-fin-reused	1797441252.515	37	drop	fin
+D1-drop-fin-reused	1797441264.563	38	drop	fin
+D1-drop-fin-reused	1797441276.619	39	drop	fin
+D1-drop-fin-reused	1797441288.670	40	drop	fin
+D1-drop-fin-reused	1797441300.733	41	drop	fin
+D1-drop-fin-reused	1797441312.807	42	drop	fin
+D1-drop-fin-reused	1797441324.882	43	drop	fin
+D1-drop-fin-reused	1797441336.939	44	drop	fin
+D1-drop-fin-reused	1797441348.990	45	drop	fin
+D1-drop-fin-reused	1797441361.039	46	drop	fin
+D1-drop-fin-reused	1797441373.094	47	drop	fin
+D1-drop-fin-reused	1797441385.158	48	drop	fin
+D1-drop-fin-reused	1797441397.668	49	drop	fin
+D1-drop-fin-reused	1797441409.730	50	drop	fin
+D2-drop-rst-reused	1797440818.764	1	drop	reset
+D2-drop-rst-reused	1797440830.867	2	drop	reset
+D2-drop-rst-reused	1797440842.966	3	drop	reset
+D2-drop-rst-reused	1797440855.063	4	drop	reset
+D2-drop-rst-reused	1797440867.159	5	drop	reset
+D2-drop-rst-reused	1797440879.254	6	drop	reset
+D2-drop-rst-reused	1797440891.351	7	drop	reset
+D2-drop-rst-reused	1797440903.450	8	drop	reset
+D2-drop-rst-reused	1797440915.547	9	drop	reset
+D2-drop-rst-reused	1797440927.647	10	drop	reset
+D2-drop-rst-reused	1797440939.747	11	drop	reset
+D2-drop-rst-reused	1797440951.842	12	drop	reset
+D2-drop-rst-reused	1797440963.938	13	drop	reset
+D2-drop-rst-reused	1797440976.034	14	drop	reset
+D2-drop-rst-reused	1797440988.130	15	drop	reset
+D2-drop-rst-reused	1797441000.226	16	drop	reset
+D2-drop-rst-reused	1797441012.327	17	drop	reset
+D2-drop-rst-reused	1797441024.426	18	drop	reset
+D2-drop-rst-reused	1797441036.523	19	drop	reset
+D2-drop-rst-reused	1797441048.618	20	drop	reset
+D2-drop-rst-reused	1797441060.719	21	drop	reset
+D2-drop-rst-reused	1797441072.819	22	drop	reset
+D2-drop-rst-reused	1797441084.915	23	drop	reset
+D2-drop-rst-reused	1797441097.016	24	drop	reset
+D2-drop-rst-reused	1797441109.115	25	drop	reset
+D2-drop-rst-reused	1797441121.215	26	drop	reset
+D2-drop-rst-reused	1797441133.315	27	drop	reset
+D2-drop-rst-reused	1797441145.411	28	drop	reset
+D2-drop-rst-reused	1797441157.506	29	drop	reset
+D2-drop-rst-reused	1797441169.604	30	drop	reset
+D2-drop-rst-reused	1797441181.705	31	drop	reset
+D2-drop-rst-reused	1797441193.807	32	drop	reset
+D2-drop-rst-reused	1797441205.904	33	drop	reset
+D2-drop-rst-reused	1797441218.004	34	drop	reset
+D2-drop-rst-reused	1797441230.099	35	drop	reset
+D2-drop-rst-reused	1797441242.203	36	drop	reset
+D2-drop-rst-reused	1797441254.299	37	drop	reset
+D2-drop-rst-reused	1797441266.419	38	drop	reset
+D2-drop-rst-reused	1797441278.527	39	drop	reset
+D2-drop-rst-reused	1797441290.634	40	drop	reset
+D2-drop-rst-reused	1797441302.738	41	drop	reset
+D2-drop-rst-reused	1797441314.861	42	drop	reset
+D2-drop-rst-reused	1797441326.974	43	drop	reset
+D2-drop-rst-reused	1797441339.083	44	drop	reset
+D2-drop-rst-reused	1797441351.182	45	drop	reset
+D2-drop-rst-reused	1797441363.289	46	drop	reset
+D2-drop-rst-reused	1797441375.398	47	drop	reset
+D2-drop-rst-reused	1797441387.510	48	drop	reset
+D2-drop-rst-reused	1797441399.614	49	drop	reset
+D2-drop-rst-reused	1797441411.724	50	drop	reset
+D3-drop-fin-fresh	1797440812.721	1	close-after-answer	fin
+D3-drop-fin-fresh	1797440818.730	2	drop	fin
+D3-drop-fin-fresh	1797440824.733	3	close-after-answer	fin
+D3-drop-fin-fresh	1797440836.738	4	close-after-answer	fin
+D3-drop-fin-fresh	1797440848.742	5	close-after-answer	fin
+D3-drop-fin-fresh	1797440860.745	6	close-after-answer	fin
+D3-drop-fin-fresh	1797440872.750	7	close-after-answer	fin
+D3-drop-fin-fresh	1797440884.753	8	close-after-answer	fin
+D3-drop-fin-fresh	1797440896.758	9	close-after-answer	fin
+D3-drop-fin-fresh	1797440908.763	10	close-after-answer	fin
+D3-drop-fin-fresh	1797440920.766	11	close-after-answer	fin
+D3-drop-fin-fresh	1797440932.770	12	close-after-answer	fin
+D3-drop-fin-fresh	1797440944.774	13	close-after-answer	fin
+D3-drop-fin-fresh	1797440956.777	14	close-after-answer	fin
+D3-drop-fin-fresh	1797440968.780	15	close-after-answer	fin
+D3-drop-fin-fresh	1797440980.783	16	close-after-answer	fin
+D3-drop-fin-fresh	1797440992.786	17	close-after-answer	fin
+D3-drop-fin-fresh	1797441004.789	18	close-after-answer	fin
+D3-drop-fin-fresh	1797441016.793	19	close-after-answer	fin
+D3-drop-fin-fresh	1797441028.797	20	close-after-answer	fin
+D3-drop-fin-fresh	1797441040.800	21	close-after-answer	fin
+D3-drop-fin-fresh	1797441052.804	22	close-after-answer	fin
+D3-drop-fin-fresh	1797441064.808	23	close-after-answer	fin
+D3-drop-fin-fresh	1797441076.812	24	close-after-answer	fin
+D3-drop-fin-fresh	1797441088.816	25	close-after-answer	fin
+D3-drop-fin-fresh	1797441100.820	26	close-after-answer	fin
+D3-drop-fin-fresh	1797441112.825	27	close-after-answer	fin
+D3-drop-fin-fresh	1797441124.829	28	close-after-answer	fin
+D3-drop-fin-fresh	1797441136.834	29	close-after-answer	fin
+D3-drop-fin-fresh	1797441148.838	30	close-after-answer	fin
+D3-drop-fin-fresh	1797441160.843	31	close-after-answer	fin
+D3-drop-fin-fresh	1797441172.847	32	close-after-answer	fin
+D3-drop-fin-fresh	1797441184.852	33	close-after-answer	fin
+D3-drop-fin-fresh	1797441196.857	34	close-after-answer	fin
+D3-drop-fin-fresh	1797441208.861	35	close-after-answer	fin
+D3-drop-fin-fresh	1797441220.865	36	close-after-answer	fin
+D3-drop-fin-fresh	1797441232.868	37	close-after-answer	fin
+D3-drop-fin-fresh	1797441244.873	38	close-after-answer	fin
+D3-drop-fin-fresh	1797441256.880	39	close-after-answer	fin
+D3-drop-fin-fresh	1797441268.894	40	close-after-answer	fin
+D3-drop-fin-fresh	1797441280.914	41	close-after-answer	fin
+D3-drop-fin-fresh	1797441292.926	42	close-after-answer	fin
+D3-drop-fin-fresh	1797441304.959	43	close-after-answer	fin
+D3-drop-fin-fresh	1797441316.985	44	close-after-answer	fin
+D3-drop-fin-fresh	1797441329.013	45	close-after-answer	fin
+D3-drop-fin-fresh	1797441341.024	46	close-after-answer	fin
+D3-drop-fin-fresh	1797441353.028	47	close-after-answer	fin
+D3-drop-fin-fresh	1797441365.043	48	close-after-answer	fin
+D3-drop-fin-fresh	1797441377.057	49	close-after-answer	fin
+D3-drop-fin-fresh	1797441389.073	50	close-after-answer	fin
+D3-drop-fin-fresh	1797441401.103	51	close-after-answer	fin
+D4-drop-rst-fresh	1797440812.721	1	close-after-answer	fin
+D4-drop-rst-fresh	1797440818.729	2	drop	reset
+D4-drop-rst-fresh	1797440824.785	3	close-after-answer	fin
+D4-drop-rst-fresh	1797440836.789	4	close-after-answer	fin
+D4-drop-rst-fresh	1797440848.792	5	close-after-answer	fin
+D4-drop-rst-fresh	1797440860.796	6	close-after-answer	fin
+D4-drop-rst-fresh	1797440872.799	7	close-after-answer	fin
+D4-drop-rst-fresh	1797440884.804	8	close-after-answer	fin
+D4-drop-rst-fresh	1797440896.807	9	close-after-answer	fin
+D4-drop-rst-fresh	1797440908.811	10	close-after-answer	fin
+D4-drop-rst-fresh	1797440920.814	11	close-after-answer	fin
+D4-drop-rst-fresh	1797440932.819	12	close-after-answer	fin
+D4-drop-rst-fresh	1797440944.823	13	close-after-answer	fin
+D4-drop-rst-fresh	1797440956.827	14	close-after-answer	fin
+D4-drop-rst-fresh	1797440968.830	15	close-after-answer	fin
+D4-drop-rst-fresh	1797440980.833	16	close-after-answer	fin
+D4-drop-rst-fresh	1797440992.836	17	close-after-answer	fin
+D4-drop-rst-fresh	1797441004.840	18	close-after-answer	fin
+D4-drop-rst-fresh	1797441016.844	19	close-after-answer	fin
+D4-drop-rst-fresh	1797441028.848	20	close-after-answer	fin
+D4-drop-rst-fresh	1797441040.852	21	close-after-answer	fin
+D4-drop-rst-fresh	1797441052.855	22	close-after-answer	fin
+D4-drop-rst-fresh	1797441064.859	23	close-after-answer	fin
+D4-drop-rst-fresh	1797441076.863	24	close-after-answer	fin
+D4-drop-rst-fresh	1797441088.868	25	close-after-answer	fin
+D4-drop-rst-fresh	1797441100.873	26	close-after-answer	fin
+D4-drop-rst-fresh	1797441112.892	27	close-after-answer	fin
+D4-drop-rst-fresh	1797441124.896	28	close-after-answer	fin
+D4-drop-rst-fresh	1797441136.911	29	close-after-answer	fin
+D4-drop-rst-fresh	1797441148.916	30	close-after-answer	fin
+D4-drop-rst-fresh	1797441160.925	31	close-after-answer	fin
+D4-drop-rst-fresh	1797441172.930	32	close-after-answer	fin
+D4-drop-rst-fresh	1797441184.950	33	close-after-answer	fin
+D4-drop-rst-fresh	1797441196.960	34	close-after-answer	fin
+D4-drop-rst-fresh	1797441208.963	35	close-after-answer	fin
+D4-drop-rst-fresh	1797441220.968	36	close-after-answer	fin
+D4-drop-rst-fresh	1797441232.973	37	close-after-answer	fin
+D4-drop-rst-fresh	1797441244.978	38	close-after-answer	fin
+D4-drop-rst-fresh	1797441256.984	39	close-after-answer	fin
+D4-drop-rst-fresh	1797441269.000	40	close-after-answer	fin
+D4-drop-rst-fresh	1797441281.016	41	close-after-answer	fin
+D4-drop-rst-fresh	1797441293.035	42	close-after-answer	fin
+D4-drop-rst-fresh	1797441305.067	43	close-after-answer	fin
+D4-drop-rst-fresh	1797441317.110	44	close-after-answer	fin
+D4-drop-rst-fresh	1797441329.129	45	close-after-answer	fin
+D4-drop-rst-fresh	1797441341.135	46	close-after-answer	fin
+D4-drop-rst-fresh	1797441353.141	47	close-after-answer	fin
+D4-drop-rst-fresh	1797441365.158	48	close-after-answer	fin
+D4-drop-rst-fresh	1797441377.170	49	close-after-answer	fin
+D4-drop-rst-fresh	1797441389.181	50	close-after-answer	fin
+D4-drop-rst-fresh	1797441401.195	51	close-after-answer	fin

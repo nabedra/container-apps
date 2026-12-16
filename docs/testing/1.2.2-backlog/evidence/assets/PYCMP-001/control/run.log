@@ -1,0 +1,114 @@
+== negative control: SDK copy without the version check ==
+--- sdk/python/src/nabedra_container_apps/_transport.py	2026-12-15 17:55:21.998148939 +0100
++++ /home/dev/nca123/rel/mut-PYCMP-001/src/nabedra_container_apps/_transport.py	2026-12-16 17:48:46.127931964 +0100
+@@ -1442,7 +1442,7 @@
+             daemon_version = info.get("daemon_version")
+             shown = daemon_version if isinstance(daemon_version, str) else "unknown"
+             daemon_major = _major(daemon_version)
+-            if (
++            if False and (
+                 not isinstance(api_version, int)
+                 or isinstance(api_version, bool)
+                 or api_version != API_VERSION
+uptime  17:48:46 up  5:56,  1 user,  load average: 3.79, 6.51, 8.69
+sdk 1.2.2 from /home/dev/nca123/rel/mut-PYCMP-001/src/nabedra_container_apps/__init__.py
+ok   S1 first call succeeds: None
+ok   S1 requests are exactly GET /v3/info then GET /v3/cluster/status: GET /v3/info GET /v3/cluster/status
+ok   S1 every request names X-NCA-API-Version 3 and carries a bearer
+ok   S1 the version the SDK learned is the one reported: 1.2.2
+ok   S1 a second call is one request (the handshake is not repeated): 1
+ok   S2 first call succeeds: None
+ok   S2 requests are exactly GET /v3/info then GET /v3/cluster/status: GET /v3/info GET /v3/cluster/status
+ok   S2 every request names X-NCA-API-Version 3 and carries a bearer
+ok   S2 the version the SDK learned is the one reported: 1.2.7
+ok   S2 a second call is one request (the handshake is not repeated): 1
+ok   S3 first call succeeds: None
+ok   S3 requests are exactly GET /v3/info then GET /v3/cluster/status: GET /v3/info GET /v3/cluster/status
+ok   S3 every request names X-NCA-API-Version 3 and carries a bearer
+ok   S3 the version the SDK learned is the one reported: 1.4.0
+ok   S3 a second call is one request (the handshake is not repeated): 1
+ok   F4 raises exactly UnavailableError: UnavailableError
+ok   F4 code is incompatible_api: 'incompatible_api'
+FAIL F4 message names the SDK version: sdk 1.2.2
+ok   F4 message names the version to use: text after 'use' holds a dotted version number
+ok   F4 no request after the first call but the compatibility read: GET /v3/info
+ok   F4 second call raises the same error: UnavailableError incompatible_api
+ok   F4 later call apps.list raises the same error: UnavailableError incompatible_api
+ok   F4 later call machines.list raises the same error: UnavailableError incompatible_api
+ok   F4 later call secrets.set raises the same error: UnavailableError incompatible_api
+ok   F4 later call watch raises the same error: UnavailableError incompatible_api
+ok   F4 no request at all after the first call (second call and four later calls): 1 requests in total, 1 after the first call
+ok   F4 no request names another API version or touches /v1, /v2 or machines: GET /v3/info
+FAIL F5 raises exactly UnavailableError: no exception: the call proceeded
+FAIL F5 no request after the first call but the compatibility read: GET /v3/info GET /v3/cluster/status
+FAIL F6 raises exactly UnavailableError: no exception: the call proceeded
+FAIL F6 no request after the first call but the compatibility read: GET /v3/info GET /v3/cluster/status
+FAIL F7 raises exactly UnavailableError: no exception: the call proceeded
+FAIL F7 no request after the first call but the compatibility read: GET /v3/info GET /v3/cluster/status
+FAIL P1 raises exactly UnavailableError: no exception: the call proceeded
+FAIL P1 no request after the first call but the compatibility read: GET /v3/info GET /v3/cluster/status
+FAIL P2 raises exactly UnavailableError: no exception: the call proceeded
+FAIL P2 no request after the first call but the compatibility read: GET /v3/info GET /v3/cluster/status
+FAIL P3 raises exactly UnavailableError: no exception: the call proceeded
+FAIL P3 no request after the first call but the compatibility read: GET /v3/info GET /v3/cluster/status
+ok   L0 raises exactly UnavailableError: UnavailableError
+ok   L0 code is incompatible_api: 'incompatible_api'
+ok   L0 message names the SDK version: sdk 1.2.2
+FAIL L0 message names the version to use: text after 'use' holds a dotted version number
+ok   L0 the 410 call is one request (not retried): 1
+ok   L0 the next call raises the same error: UnavailableError
+ok   L0 and the one after it
+ok   L0 no request after the 410: 0 more
+ok   L1 the call before the 410 succeeds: None
+ok   L1 raises exactly UnavailableError: UnavailableError
+ok   L1 code is incompatible_api: 'incompatible_api'
+ok   L1 message names the SDK version: sdk 1.2.2
+FAIL L1 message names the version to use: text after 'use' holds a dotted version number
+ok   L1 the 410 call is one request (not retried): 1
+ok   L1 the next call raises the same error: UnavailableError
+ok   L1 and the one after it
+ok   L1 no request after the 410: 0 more
+ok   L2 the call before the 410 succeeds: None
+ok   L2 raises exactly UnavailableError: UnavailableError
+FAIL L2 code is incompatible_api: 'incompati***le_api'
+FAIL L2 message names the SDK version: sdk 1.2.2
+FAIL L2 message names the version to use: text after 'use' holds a dotted version number
+ok   L2 the 410 call is one request (not retried): 1
+FAIL L2 the next call raises the same error: None
+FAIL L2 and the one after it
+FAIL L2 no request after the 410: 2 more
+ok   L3 the call before the 410 succeeds: None
+ok   L3 raises exactly UnavailableError: UnavailableError
+ok   L3 code is incompatible_api: 'incompatible_api'
+ok   L3 message names the SDK version: sdk 1.2.2
+FAIL L3 message names the version to use: text after 'use' holds a dotted version number
+ok   L3 the 410 call is one request (not retried): 1
+ok   L3 the next call raises the same error: UnavailableError
+ok   L3 and the one after it
+ok   L3 no request after the 410: 0 more
+74 expectations, 22 failing
+  FAILED F4: message names the SDK version sdk 1.2.2
+  FAILED F5: raises exactly UnavailableError no exception: the call proceeded
+  FAILED F5: no request after the first call but the compatibility read GET /v3/info GET /v3/cluster/status
+  FAILED F6: raises exactly UnavailableError no exception: the call proceeded
+  FAILED F6: no request after the first call but the compatibility read GET /v3/info GET /v3/cluster/status
+  FAILED F7: raises exactly UnavailableError no exception: the call proceeded
+  FAILED F7: no request after the first call but the compatibility read GET /v3/info GET /v3/cluster/status
+  FAILED P1: raises exactly UnavailableError no exception: the call proceeded
+  FAILED P1: no request after the first call but the compatibility read GET /v3/info GET /v3/cluster/status
+  FAILED P2: raises exactly UnavailableError no exception: the call proceeded
+  FAILED P2: no request after the first call but the compatibility read GET /v3/info GET /v3/cluster/status
+  FAILED P3: raises exactly UnavailableError no exception: the call proceeded
+  FAILED P3: no request after the first call but the compatibility read GET /v3/info GET /v3/cluster/status
+  FAILED L0: message names the version to use text after 'use' holds a dotted version number
+  FAILED L1: message names the version to use text after 'use' holds a dotted version number
+  FAILED L2: code is incompatible_api 'incompati***le_api'
+  FAILED L2: message names the SDK version sdk 1.2.2
+  FAILED L2: message names the version to use text after 'use' holds a dotted version number
+  FAILED L2: the next call raises the same error None
+  FAILED L2: and the one after it 
+  FAILED L2: no request after the 410 2 more
+  FAILED L3: message names the version to use text after 'use' holds a dotted version number
+exit code 1 (must not be 0)
+uptime  17:48:47 up  5:56,  1 user,  load average: 3.57, 6.42, 8.65
+git diff of the product trees: 0 lines

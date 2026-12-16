@@ -1,0 +1,134 @@
+{
+ "m1 met-burn:0:51": {
+  "app": "met-burn",
+  "changes": 7,
+  "max_unchanged_s": 21.28,
+  "gaps_s": [
+   3.0,
+   22.0,
+   22.0,
+   18.0,
+   6.0,
+   22.2,
+   22.0
+  ]
+ },
+ "m1 met-burn:1:51": {
+  "app": "met-burn",
+  "changes": 7,
+  "max_unchanged_s": 25.12,
+  "gaps_s": [
+   3.0,
+   23.0,
+   15.0,
+   7.0,
+   22.0,
+   23.2,
+   4.0
+  ]
+ },
+ "m1 met-idle:0:51": {
+  "app": "met-idle",
+  "changes": 3,
+  "max_unchanged_s": 57.29,
+  "gaps_s": [
+   3.0,
+   44.0,
+   18.0
+  ]
+ },
+ "m1 met-auto:0:51": {
+  "app": "met-auto",
+  "changes": 13,
+  "max_unchanged_s": 12.12,
+  "gaps_s": [
+   3.0,
+   3.0,
+   8.0,
+   11.0,
+   11.0,
+   11.0,
+   13.0,
+   5.0,
+   6.0,
+   10.2,
+   12.0,
+   10.0,
+   12.0
+  ]
+ },
+ "m1 met-stale:0:51": {
+  "app": "met-stale",
+  "changes": 7,
+  "max_unchanged_s": 21.28,
+  "gaps_s": [
+   3.0,
+   22.0,
+   22.0,
+   18.0,
+   6.0,
+   22.2,
+   22.0
+  ]
+ },
+ "m2 met-burn:0:51": {
+  "app": "met-burn",
+  "changes": 0,
+  "max_unchanged_s": 0.0,
+  "gaps_s": []
+ },
+ "m2 met-burn:1:51": {
+  "app": "met-burn",
+  "changes": 0,
+  "max_unchanged_s": 0.0,
+  "gaps_s": []
+ },
+ "m2 met-idle:0:51": {
+  "app": "met-idle",
+  "changes": 0,
+  "max_unchanged_s": 0.0,
+  "gaps_s": []
+ },
+ "m2 met-auto:0:51": {
+  "app": "met-auto",
+  "changes": 0,
+  "max_unchanged_s": 0.0,
+  "gaps_s": []
+ },
+ "m2 met-stale:0:51": {
+  "app": "met-stale",
+  "changes": 0,
+  "max_unchanged_s": 0.0,
+  "gaps_s": []
+ },
+ "m4 met-burn:0:51": {
+  "app": "met-burn",
+  "changes": 0,
+  "max_unchanged_s": 0.0,
+  "gaps_s": []
+ },
+ "m4 met-burn:1:51": {
+  "app": "met-burn",
+  "changes": 0,
+  "max_unchanged_s": 0.0,
+  "gaps_s": []
+ },
+ "m4 met-idle:0:51": {
+  "app": "met-idle",
+  "changes": 0,
+  "max_unchanged_s": 0.0,
+  "gaps_s": []
+ },
+ "m4 met-auto:0:51": {
+  "app": "met-auto",
+  "changes": 0,
+  "max_unchanged_s": 0.0,
+  "gaps_s": []
+ },
+ "m4 met-stale:0:51": {
+  "app": "met-stale",
+  "changes": 0,
+  "max_unchanged_s": 0.0,
+  "gaps_s": []
+ }
+}
