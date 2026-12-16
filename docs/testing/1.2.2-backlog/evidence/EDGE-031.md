@@ -121,3 +121,13 @@ python3 docs/testing/1.2.2-backlog/helpers/EDGE-031/diag_appdecl.py ~/nca123/rel
 Raw data: `assets/EDGE-031/{product,control}/` (`check.log`, `cases.tsv` with one row per case, `rows.json.gz`, `results.json.gz`, `listings.jsonl.gz` with the before and after listing of every case, `numbers.json` with the seeds and offsets, `env.txt`, `up.log`) and `assets/EDGE-031/diag-appdecl.log`. No key, token, backup or authority is in any file; the accepted restores printed a key to the check, which dropped it without writing it.
 
 Cleanup: fleet, registry, client, network and `$LIVE_WORK` of `nca-bl-edge031` removed (0 containers, networks, volumes left), `~/nca123/rel/mut-EDGE-031` deleted.
+
+## Verdict
+
+PASS at the first attempt, no fix needed.
+
+- 131 of 131 damaged files are refused with exit code 1 and a message naming what is wrong: empty, an image, cut at 37 places, one byte changed at 20 places and at each of the 64 trailer bytes, one byte added or removed, another format and no trailer. Each leaves no state database and no log, and the machine stays uninitialised.
+- The good backup then restores on the same machine and the cluster lists its apps.
+- Both controls behave as the record says: a build without the checksum accepts 53 changed files, and the product accepts 21 of 21 changed files whose trailer the test computed again.
+- One assertion failed and it was a wrong prediction of the check: it changed a copy of a value that the API does not read.
+- Beside the record: `docs/api/v2.md:1047` gives 2 as the state format in the trailer, and the daemon writes 3.
