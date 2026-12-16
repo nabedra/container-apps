@@ -1,0 +1,7 @@
+# phase replay, load average 9.76 10.63 12.48
+HOLDS: after the backups, the same request with the same Idempotency-Key (/v3/tokens, read_replay) replays the original answer -- status 201, value and id equal to the first answer: True, sha256 of the value c22804c41444
+HOLDS: after the backups, the same request with the same Idempotency-Key (/v3/machines:invite, join_replay) replays the original answer -- status 201, value and id equal to the first answer: True, sha256 of the value b61f15fe7462
+HOLDS: the key issued through the API before the backups still authenticates on the cluster that took them -- GET /v3/apps 200
+
+replay: 3 statements, 3 hold, 0 fail
+# exit 0

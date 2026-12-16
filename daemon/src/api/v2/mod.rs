@@ -375,36 +375,77 @@ fn percent_decode(s: &str) -> String {
 
 // ───────────────────────────── authentication ─────────────────────────────
 
+/// What [`authenticate`] learnt of a request before it answered.
+#[derive(Default)]
+struct Seen {
+    /// `METHOD template[:verb]`, once the route is known.
+    route: Option<String>,
+    /// The caller, once known.
+    principal: Option<Principal>,
+    /// A key that is not valid, refused with `403` (a socket-only route over TCP).
+    bad_key: bool,
+}
+
 /// Authenticates and serves one request. A `403` to a caller whose key was verified (or to
 /// the Unix socket) writes an audit line on the machine that decided it: a request relayed
-/// to a voter is refused, and written, by the voter.
+/// to a voter is refused, and written, by the voter. A `401` is counted against the TCP
+/// peer's address (`audit::unauthenticated`) by the daemon the client reached: a voter does
+/// not count a request another controller relayed to it, the relaying controller counts the
+/// voter's `401` against its own client. A key that is not valid on a socket-only route is
+/// answered `403` like any other key and counted as a `401` would be.
 async fn auth(State(ctx): State<ApiContext>, req: Request<Body>, next: Next) -> Response<Body> {
     let request_id = req
         .extensions()
         .get::<http::RequestId>()
         .map(|r| r.0.clone())
         .unwrap_or_default();
-    let mut refusable = None;
-    let resp = match authenticate(&ctx, req, &mut refusable).await {
+    let client = if req.extensions().get::<super::peer::PeerMachine>().is_some() {
+        None
+    } else {
+        req.extensions()
+            .get::<ConnectInfo<ConnInfo>>()
+            .and_then(|c| c.0.remote)
+    };
+    let mut seen = Seen::default();
+    let resp = match authenticate(&ctx, req, &mut seen).await {
         Ok(Ok(req)) => next.run(req).await,
-        Ok(Err(relayed)) => return relayed,
+        Ok(Err(relayed)) => relayed,
         Err(e) => ApiError(e).into_response(),
     };
-    if resp.status() == axum::http::StatusCode::FORBIDDEN
-        && resp.extensions().get::<http::Relayed>().is_none()
-        && let Some((principal, route)) = refusable
-    {
-        crate::api::audit::refused(&principal, &route, &request_id);
+    match resp.status() {
+        axum::http::StatusCode::FORBIDDEN => {
+            if resp.extensions().get::<http::Relayed>().is_none() {
+                match seen {
+                    Seen {
+                        route: Some(route),
+                        principal: Some(principal),
+                        ..
+                    } => crate::api::audit::refused(&principal, &route, &request_id),
+                    Seen {
+                        route: Some(route),
+                        bad_key: true,
+                        ..
+                    } => crate::api::audit::unauthenticated(client, &route),
+                    _ => {}
+                }
+            }
+        }
+        axum::http::StatusCode::UNAUTHORIZED => {
+            if let Some(route) = seen.route {
+                crate::api::audit::unauthenticated(client, &route);
+            }
+        }
+        _ => {}
     }
     resp
 }
 
-/// `Ok(Ok(req))`: serve here; `Ok(Err(resp))`: relayed from a voter. `refusable` is set to
-/// the caller and the route (`METHOD template[:verb]`) once the caller is known.
+/// `Ok(Ok(req))`: serve here; `Ok(Err(resp))`: relayed from a voter. `seen` gets the route
+/// (`METHOD template[:verb]`) before the bearer is read, and the caller once known.
 async fn authenticate(
     ctx: &ApiContext,
     mut req: Request<Body>,
-    refusable: &mut Option<(Principal, String)>,
+    seen: &mut Seen,
 ) -> crate::Result<std::result::Result<Request<Body>, Response<Body>>> {
     let template = req
         .extensions()
@@ -421,18 +462,31 @@ async fn authenticate(
             .extensions()
             .get::<ConnectInfo<ConnInfo>>()
             .is_some_and(|c| c.0.is_local_socket());
+    let method = crate::api::audit::method_name(req.method());
+    seen.route = Some(match &target.verb {
+        Some(verb) => format!("{method} {template}:{verb}"),
+        None => format!("{method} {template}"),
+    });
     let bearer = http::bearer(req.headers())?;
-    let route = match &target.verb {
-        Some(verb) => format!("{} {template}:{verb}", req.method()),
-        None => format!("{} {template}", req.method()),
-    };
     req.extensions_mut().insert(target);
 
     if gate == Gate::Local {
         if !local {
+            // The same answer for any key, or none. A machine that holds the cluster's state
+            // checks the key only to name a valid one in the refusal line and to count one
+            // that is not valid as a `401` would be; the others hold no keys to check.
+            if let Some(b) = bearer.as_deref()
+                && let Some(cluster) = &ctx.cluster
+                && let Some(state) = cluster.group_state()
+            {
+                match scope::authenticate_bearer(cluster, state, b) {
+                    Ok(principal) => seen.principal = Some(principal),
+                    Err(e) => seen.bad_key = e.code == crate::error::ErrorCode::Unauthenticated,
+                }
+            }
             return Err(Error::forbidden("only on the local Unix socket"));
         }
-        *refusable = Some((Principal::Local, route));
+        seen.principal = Some(Principal::Local);
         req.extensions_mut().insert(Caller(Principal::Local));
         req.extensions_mut().insert(CallerScope(Scope::Admin));
         return Ok(Ok(req));
@@ -442,6 +496,7 @@ async fn authenticate(
     };
     if !cluster.identity.control_plane() {
         if local {
+            seen.principal = Some(Principal::Local);
             return Err(Error::forbidden(WORKER_SOCKET));
         }
         return Err(Error::forbidden(
@@ -494,7 +549,7 @@ async fn authenticate(
         None if local || operator => Principal::Local,
         None => return Err(Error::unauthenticated("a bearer token is required")),
     };
-    *refusable = Some((principal.clone(), route));
+    seen.principal = Some(principal.clone());
     let caller_scope = scope::scope_of(&principal)?;
     if caller_scope == Scope::Deploy {
         let caller = Caller(principal.clone());

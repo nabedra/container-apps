@@ -1,0 +1,22 @@
+The push refers to repository [127.0.0.1:32984/live/py]
+881fc932939e: Layer already exists
+ffce9e6de4b9: Layer already exists
+eb077a2a7308: Layer already exists
+3331eff5fe3d: Layer already exists
+1: digest: sha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5 size: 1735
+
+ Info -> Not all multiplatform-content is present and only the available single-platform image was pushed
+         [31msha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1[0m -> [32msha256:769f2b47fc4722cc68ce31b9629672b2253919ce8286197c9d4fec7bf44c9ae5[0m
+The push refers to repository [127.0.0.1:32984/live/curl]
+9ef7ac29ea91: Layer already exists
+0a2538e70241: Layer already exists
+a15837cd0279: Layer already exists
+881fc932939e: Layer already exists
+6b9af336fec6: Layer already exists
+4e8f70fb44a1: Layer already exists
+b127155b7468: Layer already exists
+1744e1e40983: Layer already exists
+1: digest: sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5 size: 2493
+
+ Info -> Not all multiplatform-content is present and only the available single-platform image was pushed
+         [31msha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3[0m -> [32msha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5[0m

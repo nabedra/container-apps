@@ -1,0 +1,20 @@
+== ldd on the host: /home/dev/nca123/rel/mut-COR-005
+	linux-vdso.so.1 (0x000070672ff88000)
+	libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 (0x000070672bbd2000)
+	libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x000070672baac000)
+	libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x000070672b800000)
+	/lib64/ld-linux-x86-64.so.2 (0x000070672ff8a000)
+== ldd in m1: /usr/local/bin/nca
+	linux-vdso.so.1 (0x0000767828868000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007678244e8000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007678243f8000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x0000767824204000)
+	/lib64/ld-linux-x86-64.so.2 (0x000076782886a000)
+== DT_NEEDED
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+== python in the dynamic symbols or strings of the binary
+0
+0

@@ -1,0 +1,18 @@
+packets in the capture: 171357; IPv4 171356; IPv6 0; other 1
+first 1797426388.645323, last 1797427254.541854
+IPv4 packets with an address outside 172.31.244.0/24: 0
+packets involving port 53 or 853 (name lookups): 0
+# connections opened (SYN without ACK) by an address of the cluster subnet towards the gateway 172.31.244.1, the only way out of the bridge
+0
+# UDP packets that are not WireGuard (51820) between machines: count
+4601
+# ICMP packets: count
+35
+## m1: proxy log lines that name a certificate authority or an address it dialled (m1's log is that of its last container run)
+lines naming acme-v02.api.letsencrypt.org or acme.zerossl.com: 0
+log lines with 'dial tcp <ip>' towards an address outside the cluster: 0
+log lines 'certificate obtained successfully' by issuer:       1 "identifier":"internal.ft027.test","issuer":"local";
+## m2: proxy log lines that name a certificate authority or an address it dialled (m1's log is that of its last container run)
+lines naming acme-v02.api.letsencrypt.org or acme.zerossl.com: 0
+log lines with 'dial tcp <ip>' towards an address outside the cluster: 0
+log lines 'certificate obtained successfully' by issuer:       1 "identifier":"internal.ft027.test","issuer":"local";

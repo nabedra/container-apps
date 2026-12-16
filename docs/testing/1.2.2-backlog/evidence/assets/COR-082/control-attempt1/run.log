@@ -1,0 +1,16 @@
+    0.0s COR-082 CONTROL run; prefix nca-bl-cor082; subnet 172.31.253; images {'v1': '172.31.253.29:5000/live/cor082:v1', 'v2': '172.31.253.29:5000/live/cor082:v2'}
+    0.0s machines: [{"id": "0000000000000001", "address": "172.31.253.11:7400", "role": "controller", "ingress": true, "state": "active"}, {"id": "0000000000000002", "address": "172.31.253.12:7400", "role": "controller", "ingress": true, "state": "active"}, {"id": "0000000000000003", "address": "172.31.253.13:7400", "role": "worker", "ingress": false, "state": "active"}]
+    1.3s === run 1: setup (v1 in place) ===
+   15.3s v1 deployed and routed after 14.0 s; quiet for 20 s
+   35.3s run 1: load average at the start 11.75; uptime 13:25:30 up  1:33,  1 user,  load average: 11.75, 11.54, 13.72
+   36.2s run 1: clients started, first due times 12:25:31.364
+   51.7s run 1: update to v2 called at 12:25:46.364, answered after 0.06 s, deployment d-2 (updated)
+   51.7s run 1: deployment pending at 12:25:46.443 (0.08 s after the call) pod web:0:pending: waiting to be placed on a machine
+   52.0s run 1: deployment rolling_out at 12:25:46.701 (0.34 s after the call)
+   97.2s run 1: deployment ready at 12:26:31.928 (45.56 s after the call)
+  127.5s run 1: clients stopped; summaries {"c1": {"started": 4534, "recorded": 4534, "kinds": {"ok": 4534}}, "c2": {"started": 4532, "recorded": 4532, "kinds": {"ok": 4532}}}
+  135.5s run 1: load average at the end 14.90
+  135.8s run 1: 9066 requests (4557 between the update call and the end of the rollout), kinds {'ok': 9066}, rollout 45.56 s, run 90.7 s, rate {'m1': 50.0, 'm2': 50.0}, late>50ms 0 (max 46.7 ms), load 11.75 -> 14.90 (max 15.85)
+  135.8s FAIL run 1 control: at least 1 failed request: 0 failed of 9066: {'ok': 9066}
+  137.6s 0 checks passed, 1 failed
+  137.6s FAILED: run 1 control: at least 1 failed request 0 failed of 9066: {'ok': 9066}

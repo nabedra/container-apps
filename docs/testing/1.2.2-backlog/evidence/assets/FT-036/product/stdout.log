@@ -1,0 +1,38 @@
+13:49:37 START {"load": ["18.69", "12.64", "11.47"], "machines": ["m1", "m2", "m3", "m4", "m5", "m6"], "outage_s": 300, "period_s": 10}
+13:49:58 HEALTHY_AT_START {"healthy": true, "waited_s": 20.5}
+13:49:58 TRUTH_BEFORE {"leader": 1, "load": ["19.30", "13.14", "11.65"], "machines": [{"id": "0000000000000001", "raft_role": "leader", "role": "controller", "state": "active"}, {"id": "0000000000000002", "raft_role": "follower", "role": "controller", "state": "active"}, {"id": "0000000000000003", "raft_role": "follower", "role": "controller", "state": "active"}, {"id": "0000000000000004", "raft_role": null, "role": "worker", "state": "active"}, {"id": "0000000000000005", "raft_role": null, "role": "worker", "state": "active"}, {"id": "0000000000000006", "raft_role": "learner", "role": "controller", "state": "active"}], "phase": "p1", "voters": ["0000000000000001", "0000000000000002", "0000000000000003"]}
+13:49:59 FAULT_P1 {"leader": "m1", "stop": ["m1", "m2"], "survivor": "m3"}
+13:50:38 PROOF_P1 {"off": 25, "quorum": false, "write_err": "{\"error\":{\"code\":\"unavailable\",\"message\":\"no leader (request req_d292abe8a82e49bebe3ecc833bb67c2a)\",\"path\":null}}\n", "write_rc": 1, "write_secs": 10.18}
+13:50:58 TIMED {"max_s": 0.001283, "off": 55, "phase": "p1"}
+13:52:28 TIMED {"max_s": 0.001037, "off": 145, "phase": "p1"}
+13:53:58 TIMED {"max_s": 0.00387, "off": 235, "phase": "p1"}
+13:54:38 PROOF_P1 {"off": 265, "quorum": false, "write_err": "{\"error\":{\"code\":\"unavailable\",\"message\":\"no leader (request req_d120932725134a9f9a4bb67639610b29)\",\"path\":null}}\n", "write_rc": 1, "write_secs": 10.073}
+13:55:04 HEAL_P1 {"started": ["m1", "m2"]}
+13:55:28 WAIT_HEALTHY {"healthy": true, "phase": "p1", "waited_s": 24.0}
+13:56:29 TRUTH_BEFORE {"leader": 3, "load": ["14.98", "14.49", "13.09"], "machines": [{"id": "0000000000000001", "raft_role": "follower", "role": "controller", "state": "active"}, {"id": "0000000000000002", "raft_role": "follower", "role": "controller", "state": "active"}, {"id": "0000000000000003", "raft_role": "leader", "role": "controller", "state": "active"}, {"id": "0000000000000004", "raft_role": null, "role": "worker", "state": "active"}, {"id": "0000000000000005", "raft_role": null, "role": "worker", "state": "active"}, {"id": "0000000000000006", "raft_role": "learner", "role": "controller", "state": "active"}], "phase": "p2", "voters": ["0000000000000001", "0000000000000002", "0000000000000003"]}
+13:56:29 FAULT_P2 {"cut": "m4", "from": ["172.31.253.11", "172.31.253.12", "172.31.253.13"]}
+13:57:07 PROOF_P2 {"curl_rc": {"m1": 28, "m2": 28, "m3": 28}, "off": 25, "voters_see_cut": "active"}
+13:57:25 TIMED {"max_s": 0.001167, "off": 55, "phase": "p2"}
+13:58:55 TIMED {"max_s": 0.006663, "off": 145, "phase": "p2"}
+14:00:25 TIMED {"max_s": 0.003101, "off": 235, "phase": "p2"}
+14:01:07 PROOF_P2 {"curl_rc": {"m1": 28, "m2": 28, "m3": 28}, "off": 265, "voters_see_cut": "active"}
+14:01:30 HEAL_P2 {}
+14:01:49 WAIT_HEALTHY {"healthy": true, "phase": "p2", "waited_s": 19.0}
+14:02:49 CHECK {"bad": {}, "check": "p1 m3: 30 samples, exit 0, <= 2 s inside, role voter, leader 1, age present", "docker_exec_s_max": 0.304, "in_secs_max": 0.069, "ok": true}
+14:02:49 CHECK {"bad": {}, "check": "p1 m4: 30 samples, exit 0, <= 2 s inside, role member, leader 1, age present", "docker_exec_s_max": 0.834, "in_secs_max": 0.069, "ok": true}
+14:02:49 CHECK {"bad": {}, "check": "p1 m5: 30 samples, exit 0, <= 2 s inside, role member, leader 1, age present", "docker_exec_s_max": 0.83, "in_secs_max": 0.07, "ok": true}
+14:02:49 CHECK {"bad": {}, "check": "p1 m6: 30 samples, exit 0, <= 2 s inside, role standby, leader 1, age present", "docker_exec_s_max": 0.32, "in_secs_max": 0.069, "ok": true}
+14:02:49 CHECK {"bad": [], "check": "p1 text output at +155s equals the JSON on 4 machines", "ok": true}
+14:02:49 CHECK {"check": "p1 trace at +95s: CLI connects only to a Unix socket on 4 machines", "ok": true, "summary": {"m3": {"connects": 4, "execs": [], "inet_lines": 0, "strace_rc": "0", "unix_paths": ["/run/nca/nca.sock", "/run/systemd/private"]}, "m4": {"connects": 4, "execs": [], "inet_lines": 0, "strace_rc": "0", "unix_paths": ["/run/nca/nca.sock", "/run/systemd/private"]}, "m5": {"connects": 4, "execs": [], "inet_lines": 0, "strace_rc": "0", "unix_paths": ["/run/nca/nca.sock", "/run/systemd/private"]}, "m6": {"connects": 4, "execs": [], "inet_lines": 0, "strace_rc": "0", "unix_paths": ["/run/nca/nca.sock", "/run/systemd/private"]}}, "violations": []}
+14:02:49 CHECK {"bad": {"leader": 9}, "check": "p2 m1: 30 samples, exit 0, <= 2 s inside, role voter, leader 3, age present", "docker_exec_s_max": 1.248, "in_secs_max": 1.176, "ok": false}
+14:02:49 CHECK {"bad": {"leader": 9}, "check": "p2 m2: 30 samples, exit 0, <= 2 s inside, role voter, leader 3, age present", "docker_exec_s_max": 1.247, "in_secs_max": 1.171, "ok": false}
+14:02:49 CHECK {"bad": {"leader": 9}, "check": "p2 m3: 30 samples, exit 0, <= 2 s inside, role voter, leader 3, age present", "docker_exec_s_max": 1.253, "in_secs_max": 1.182, "ok": false}
+14:02:49 CHECK {"bad": {}, "check": "p2 m4: 30 samples, exit 0, <= 2 s inside, role member, leader 3, age present", "docker_exec_s_max": 0.427, "in_secs_max": 0.262, "ok": true}
+14:02:49 CHECK {"bad": {"leader": 7}, "check": "p2 m5: 30 samples, exit 0, <= 2 s inside, role member, leader 3, age present", "docker_exec_s_max": 0.429, "in_secs_max": 0.255, "ok": false}
+14:02:49 CHECK {"bad": {"leader": 9}, "check": "p2 m6: 30 samples, exit 0, <= 2 s inside, role standby, leader 3, age present", "docker_exec_s_max": 0.367, "in_secs_max": 0.259, "ok": false}
+14:02:49 CHECK {"check": "p2 m4: age grows by the time between calls +-2 s in all 29 pairs", "first_age_ms": 20597, "last_age_ms": 310598, "ok": true, "worst_abs_dev_s": 0.235}
+14:02:49 CHECK {"check": "p2 leader seen by the voters stayed the one before the cut", "leaders": ["0000000000000002", "0000000000000003"], "ok": false}
+14:02:49 CHECK {"bad": [], "check": "p2 text output at +155s equals the JSON on 6 machines", "ok": true}
+14:02:49 CHECK {"check": "p2 trace at +95s: CLI connects only to a Unix socket on 6 machines", "ok": true, "summary": {"m1": {"connects": 4, "execs": [], "inet_lines": 0, "strace_rc": "0", "unix_paths": ["/run/nca/nca.sock", "/run/systemd/private"]}, "m2": {"connects": 4, "execs": [], "inet_lines": 0, "strace_rc": "0", "unix_paths": ["/run/nca/nca.sock", "/run/systemd/private"]}, "m3": {"connects": 4, "execs": [], "inet_lines": 0, "strace_rc": "0", "unix_paths": ["/run/nca/nca.sock", "/run/systemd/private"]}, "m4": {"connects": 4, "execs": [], "inet_lines": 0, "strace_rc": "0", "unix_paths": ["/run/nca/nca.sock", "/run/systemd/private"]}, "m5": {"connects": 4, "execs": [], "inet_lines": 0, "strace_rc": "0", "unix_paths": ["/run/nca/nca.sock", "/run/systemd/private"]}, "m6": {"connects": 4, "execs": [], "inet_lines": 0, "strace_rc": "0", "unix_paths": ["/run/nca/nca.sock", "/run/systemd/private"]}}, "violations": []}
+14:02:49 RESULT {"checks": 16, "failed": 6}
+check.py exit 1

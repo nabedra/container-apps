@@ -1,0 +1,46 @@
+{
+ "active": {
+  "id": "0000000000000009",
+  "role": "controller",
+  "seconds": 0.1
+ },
+ "invite_rc": 0,
+ "join_err": "",
+ "join_out_len": 34,
+ "join_out_text": "joined as machine 0000000000000009",
+ "join_rc": 0,
+ "join_seconds": 3.9,
+ "joined": true,
+ "status_after": {
+  "cluster": {
+   "app_count": 2,
+   "id": "b177a6d1-7f96-4e0d-8027-d56ccc351c6e",
+   "leader_id": "0000000000000004",
+   "machine_count": 4,
+   "name": "nca-bl-rec008",
+   "pod_count": 3,
+   "quorum_available": true,
+   "revision": 5,
+   "voter_ids": [
+    "0000000000000001",
+    "0000000000000004"
+   ]
+  },
+  "daemon": "running",
+  "error": null,
+  "local": {
+   "api_version": 3,
+   "cluster_id": "b177a6d1-7f96-4e0d-8027-d56ccc351c6e",
+   "initialised": true,
+   "leader": "0000000000000004",
+   "leader_addr": "172.31.235.14:7400",
+   "machine": "0000000000000009",
+   "role": "member",
+   "version": "1.2.2",
+   "view_age_ms": 198,
+   "view_cursor": 266,
+   "voter": false
+  },
+  "unit": "active"
+ }
+}

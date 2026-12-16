@@ -1,0 +1,11 @@
+--- a/daemon/src/net/mod.rs
++++ b/daemon/src/net/mod.rs
+@@ -542,7 +542,7 @@
+         let mut upstreams: Vec<SocketAddr> = view
+             .endpoints
+             .iter()
+-            .filter(|e| e.ready && e.instance.app == app && e.instance.pod == pod)
++            .filter(|e| e.instance.app == app && e.instance.pod == pod)
+             .map(|e| SocketAddr::new(IpAddr::V4(e.ip), port))
+             .collect();
+         upstreams.sort();

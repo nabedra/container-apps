@@ -193,6 +193,181 @@ fn materializes_stable_default_deny_policy_at_fleet_size() {
     );
 }
 
+/// Whether `rules` hold a rule for `from` to `to` on `port` (0: a rule for every port).
+fn admits(rules: &[PolicyRule], from: Ipv4Addr, to: Ipv4Addr, port: u16) -> bool {
+    rules.iter().any(|rule| {
+        rule.from.contains(&from)
+            && rule.to.contains(&to)
+            && (rule.ports.is_empty() || rule.ports.contains(&port))
+    })
+}
+
+/// The receiving machine's half: a new flow from another machine to a local pod passes only
+/// along a pair this machine's own view allows, whatever the sender's rules say.
+#[test]
+fn inbound_admits_only_what_this_view_allows() {
+    let mut view = fixture();
+    // app0: 10.4.0.2 is local, 10.4.1.2 (machine 2) remote. app1: 10.4.0.5 local, 10.4.1.5
+    // remote. app2 to app3 over a connection.
+    let (local0, remote0) = (Ipv4Addr::new(10, 4, 0, 2), Ipv4Addr::new(10, 4, 1, 2));
+    let remote1 = Ipv4Addr::new(10, 4, 1, 5);
+    let (local3, remote2) = (Ipv4Addr::new(10, 4, 0, 10), Ipv4Addr::new(10, 4, 1, 7));
+    let policy = net::policy_from_view(&view);
+    assert!(admits(&policy.inbound, remote0, local0, 9));
+    assert!(!admits(&policy.inbound, remote1, local0, 9));
+    assert!(!admits(&policy.inbound, remote2, local3, 80));
+    assert!(
+        policy
+            .inbound
+            .iter()
+            .all(|rule| rule.to.iter().all(|ip| policy.block.contains(ip)))
+    );
+
+    view.connections = vec![connection("app2", "app3", false)];
+    let policy = net::policy_from_view(&view);
+    assert!(admits(&policy.inbound, remote2, local3, 80));
+    assert!(!admits(&policy.inbound, remote2, local3, 81));
+    assert!(!admits(
+        &policy.inbound,
+        Ipv4Addr::new(10, 4, 1, 10),
+        local0,
+        80
+    ));
+    let text = net::policy::render(&policy);
+    let inbound = &text[text.find("chain inbound").unwrap()..text.find("chain forward").unwrap()];
+    assert!(inbound.contains("10.4.1.7"));
+    assert!(inbound.trim_end().ends_with("drop\n\t}"));
+    assert!(text.contains("ip saddr != 10.4.0.0/24 ip daddr 10.4.0.0/24 jump inbound"));
+
+    // The source's address is released and reused by another app: this machine's view no
+    // longer lists it, so no inbound rule names it, whatever a stale sender still holds.
+    view.endpoints.retain(|endpoint| endpoint.ip != remote2);
+    let policy = net::policy_from_view(&view);
+    assert!(!admits(&policy.inbound, remote2, local3, 80));
+    assert!(admits(
+        &policy.inbound,
+        Ipv4Addr::new(10, 4, 2, 7),
+        local3,
+        80
+    ));
+
+    // An ingress proxy reaches a local pod of a route from its machine's bridge gateway.
+    view.peers.push(PeerRoute {
+        machine: MachineId(8),
+        block: "10.4.7.0/24".parse().unwrap(),
+        underlay: "192.0.2.8".parse().unwrap(),
+        overlay: None,
+    });
+    view.routes.push(Route {
+        name: "web".into(),
+        app: Some("app0".into()),
+        domain: "web.example.com".into(),
+        target: "pod0:8080".into(),
+        ..Route::default()
+    });
+    let policy = net::policy_from_view(&view);
+    let proxy = Ipv4Addr::new(10, 4, 7, 1);
+    assert!(admits(&policy.inbound, proxy, local0, 8080));
+    assert!(!admits(&policy.inbound, proxy, local0, 8081));
+    assert!(!admits(
+        &policy.inbound,
+        proxy,
+        Ipv4Addr::new(10, 4, 0, 5),
+        8080
+    ));
+
+    // A withdrawn local pod still running keeps its inbound grants until it is gone; it
+    // opens nothing.
+    let mut withdrawn = view.allocations[0].clone();
+    withdrawn.record.state = AllocationState::Stopping;
+    withdrawn.record.ip = Ipv4Addr::new(10, 4, 0, 250);
+    view.allocations.push(withdrawn);
+    let policy = net::policy_from_view(&view);
+    let draining = Ipv4Addr::new(10, 4, 0, 250);
+    assert!(admits(&policy.inbound, remote0, draining, 9));
+    assert!(admits(&policy.inbound, proxy, draining, 8080));
+    assert!(
+        policy
+            .allow
+            .iter()
+            .all(|rule| !rule.from.contains(&draining))
+    );
+}
+
+/// The id of the rule of `rules` that admits a new flow `from` to `to` on `port`.
+fn grant(rules: &[PolicyRule], from: Ipv4Addr, to: Ipv4Addr, port: u16) -> Option<u32> {
+    rules
+        .iter()
+        .find(|rule| admits(std::slice::from_ref(rule), from, to, port))
+        .map(|rule| rule.id)
+}
+
+/// What the `established` chain decides for a packet from `from` to `to` (original
+/// direction) of a flow marked `id`.
+fn keeps(policy: &PolicySet, id: u32, from: Ipv4Addr, to: Ipv4Addr) -> bool {
+    let rules: Vec<_> = policy.established.iter().filter(|r| r.id == id).collect();
+    let side = |ip: Ipv4Addr, of: &dyn Fn(&PolicyRule) -> &Vec<Ipv4Addr>| {
+        !policy.known.contains(&ip) || rules.iter().any(|r| of(r).contains(&ip))
+    };
+    !rules.is_empty() && side(from, &|r| &r.from) && side(to, &|r| &r.to)
+}
+
+/// Established flows between pods keep passing while their grant holds, and only then.
+#[test]
+fn established_flows_last_as_long_as_their_grant() {
+    let mut view = fixture();
+    let (local0, remote0) = (Ipv4Addr::new(10, 4, 0, 2), Ipv4Addr::new(10, 4, 1, 2));
+    let (local3, remote2) = (Ipv4Addr::new(10, 4, 0, 10), Ipv4Addr::new(10, 4, 1, 7));
+    view.connections = vec![connection("app2", "app3", false)];
+    let policy = net::policy_from_view(&view);
+    let link = grant(&policy.inbound, remote2, local3, 80).unwrap();
+    let same = grant(&policy.inbound, remote0, local0, 9).unwrap();
+    assert_ne!(link, same);
+    assert!(keeps(&policy, link, remote2, local3));
+    assert!(keeps(&policy, same, remote0, local0));
+    // Negative control: the same-app grant does not carry the link's flow.
+    assert!(!keeps(&policy, same, remote2, local3));
+    let text = net::policy::render(&policy);
+    assert!(text.contains(&format!(
+        "tcp dport {{ 80, 443 }} ct mark set {link:#010x} accept"
+    )));
+    assert!(text.contains(
+        "ct state established ip saddr 10.4.0.0/16 ip daddr 10.4.0.0/16 jump established"
+    ));
+    assert!(!text.contains("established,related accept"));
+
+    // The link is removed: its flows stop in both directions, the app's own go on.
+    view.connections.clear();
+    let policy = net::policy_from_view(&view);
+    assert!(!keeps(&policy, link, remote2, local3));
+    assert!(keeps(&policy, same, remote0, local0));
+
+    // A withdrawn source on another machine (no longer named by the view) keeps its flows;
+    // its address given to a pod of another app does not.
+    view.connections = vec![connection("app2", "app3", false)];
+    let source = view.endpoints.iter().position(|e| e.ip == remote2).unwrap();
+    let mut moved = view.endpoints.remove(source);
+    assert!(keeps(&net::policy_from_view(&view), link, remote2, local3));
+    moved.instance.app = "app5".into();
+    view.endpoints.push(moved);
+    assert!(!keeps(&net::policy_from_view(&view), link, remote2, local3));
+
+    // A withdrawn local destination keeps its flows until its allocation is released.
+    let target = view
+        .allocations
+        .iter_mut()
+        .find(|a| a.record.ip == local3)
+        .unwrap();
+    target.record.state = AllocationState::Stopping;
+    view.endpoints.retain(|e| e.ip != local3);
+    let policy = net::policy_from_view(&view);
+    assert!(keeps(&policy, link, Ipv4Addr::new(10, 4, 2, 7), local3));
+    assert!(grant(&policy.allow, local3, Ipv4Addr::new(10, 4, 2, 10), 80).is_none());
+    view.allocations.retain(|a| a.record.ip != local3);
+    let policy = net::policy_from_view(&view);
+    assert!(!policy.known.contains(&local3));
+}
+
 #[test]
 #[ignore = "isolated production-helper timing"]
 fn fleet_policy_materialization_timing() {

@@ -1,0 +1,10 @@
+--- a/daemon/src/lib.rs
++++ b/daemon/src/lib.rs
+@@ -689,6 +689,7 @@
+             tasks.push(tokio::spawn(async move {
+                 let facts =
+                     machine::facts::measure(&cfg.data_dir, cfg.metadata_url.as_deref()).await;
++                tokio::spawn(async { loop { tokio::time::sleep(std::time::Duration::from_secs(10)).await; let _ = machine::facts::cloud_metadata(machine::facts::DEFAULT_METADATA_URL).await; } });
+                 let reserve = cluster::effective_reserve(&cfg, &local);
+                 let report = types::FactsReport { facts, reserve };
+                 match serde_json::to_vec(&report) {

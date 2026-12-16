@@ -1,0 +1,132 @@
+# load average at the start 10.21 12.89 11.78
+# phase keys at 2026-12-16T11:47:00Z, load average 10.21 12.89 11.78
+INFO: key provenance (read from the storage of controller m1, kept in memory and in the private store) -- cluster CA key: PEM, 306 chars, ECPrivateKey secp384r1; worker CA key: PEM, 306 chars, ECPrivateKey; vault key: 32 bytes stored as 44 chars of base64 in local.db identity row data_key; key ids (SHA-256 of the public key) cluster CA d002fef18f31e789, worker CA 2fee77e9de75a679
+HOLDS: the two CA key sentinels are the signing keys of the cluster's own CA certificates -- cluster CA certificate CN=nca cluster CA nca-bl-sec005 matches the first key; worker CA certificate CN=nca cluster CA nca-bl-sec005 workers matches the second
+HOLDS: the search has needles for the three sentinels in many forms -- 167 needles: cluster-ca-key 77, vault-key 13, worker-ca-key 77
+INFO: forms searched -- 9 forms: HEX, b64.0, b64.1, b64.2, b64.3, b64.4, b64.5, hex, plain
+INFO: m3 before its join -- local.db identity rows: none
+INFO: m5 before its join -- local.db identity rows: none
+# phase proxy at 2026-12-16T11:47:01Z, load average 10.21 12.89 11.78
+recording point on 172.31.239.1:7400, relaying to 172.31.239.11:7400 (pid 1467165)
+# phase controllers at 2026-12-16T11:47:01Z, load average 10.21 12.89 11.78
+HOLDS: controller m2 joins with a controller token through the recording point -- exit 0, 1.6 s, joined as machine 0000000000000002
+HOLDS: controller m2: its enrolment answer carries the control-plane block (what a controller receives, by contrast) -- control_plane: {'admin_sans': 'list(0)', 'ca_key_pem': 'pem:PRIVATE KEY(306 chars)', 'data_key': 'str(44)', 'worker_ca_key_pem': 'pem:PRIVATE KEY(306 chars)'}
+HOLDS: controller m2: the same search finds all three sentinels in its enrolment answer (positive control of the search) -- matches {'cluster-ca-key': 10, 'worker-ca-key': 10, 'vault-key': 6}
+INFO: controller m2: certificate -- {"issuer": "cluster CA", "subject_ou": ["nca control plane"], "key_id": "67b9ad49bc3bff4722d2ca3466a6f7e777d3e6eb13c478f6b10a308b0d3fb9b5", "san": ["<DNSName(value='nca-peer')>", "<DNSName(value='m0000000000000002.nca')>", "<IPAddress(value=172.31.239.12)>"]}
+HOLDS: controller m2: what the recording point saw is what the joiner kept: its stored CA keys, vault key and certificate equal the recorded answer's -- compared in memory, not printed
+HOLDS: controller m4 joins with a controller token through the recording point -- exit 0, 1.3 s, joined as machine 0000000000000003
+HOLDS: controller m4: its enrolment answer carries the control-plane block (what a controller receives, by contrast) -- control_plane: {'admin_sans': 'list(0)', 'ca_key_pem': 'pem:PRIVATE KEY(306 chars)', 'data_key': 'str(44)', 'worker_ca_key_pem': 'pem:PRIVATE KEY(306 chars)'}
+HOLDS: controller m4: the same search finds all three sentinels in its enrolment answer (positive control of the search) -- matches {'cluster-ca-key': 10, 'worker-ca-key': 10, 'vault-key': 6}
+INFO: controller m4: certificate -- {"issuer": "cluster CA", "subject_ou": ["nca control plane"], "key_id": "3218abb15afa3e6d61c7f6f60a4d3657038f23f137d02cd008cb1d98cbf0223e", "san": ["<DNSName(value='nca-peer')>", "<DNSName(value='m0000000000000003.nca')>", "<IPAddress(value=172.31.239.14)>"]}
+HOLDS: controller m4: what the recording point saw is what the joiner kept: its stored CA keys, vault key and certificate equal the recorded answer's -- compared in memory, not printed
+HOLDS: the three controllers are admitted and form the expected quorum -- voter_ids ['0000000000000001', '0000000000000002', '0000000000000003'], leader 0000000000000001, machines [{"id": "0000000000000001", "role": "controller", "state": "active"}, {"id": "0000000000000002", "role": "controller", "state": "active"}, {"id": "0000000000000003", "role": "controller", "state": "active"}]
+# phase worker3 at 2026-12-16T11:47:08Z, load average 9.70 12.70 11.73
+HOLDS: worker m3 joins with a worker token through the recording point -- exit 0, 1.3 s, joined as machine 0000000000000004
+HOLDS: m3: the whole decrypted enrolment answer holds only public trust material: no control_plane block and exactly the fields block, ca_pem, cert_pem, cluster_id, machine, seeds, voters, worker_ca_pem -- fields ['block', 'ca_pem', 'cert_pem', 'cluster_id', 'machine', 'seeds', 'voters', 'worker_ca_pem']; shape {"block": "str(13)", "ca_pem": "pem:CERTIFICATE(692 chars)", "cert_pem": "pem:CERTIFICATE(794 chars)", "cluster_id": "str(36)", "machine": "str(16)", "seeds": "list(3) of str(18)", "voters": "list(3) of str(18)", "worker_ca_pem": "pem:CERTIFICATE(717 chars)"}
+HOLDS: m3: no private-key PEM header anywhere in the answer -- 0 occurrences of 'PRIVATE KEY' in 2780 bytes (a controller's answer has 4)
+HOLDS: m3: zero matches of the three sentinels in the request and the answer (raw bytes and every string leaf, plain and base64-decoded) -- matches none; request 1356 bytes, answer 2780 bytes
+HOLDS: m3: the certificate comes from the worker CA and carries no control-plane unit -- {"issuer": "worker CA", "subject_ou": [], "key_id": "b74b30dc8fdf58313b50eeb745e1c9677ae6eed6fc12dafc9956444b85c115e8", "san": ["<DNSName(value='nca-peer')>", "<DNSName(value='m0000000000000004.nca')>", "<IPAddress(value=172.31.239.13)>"]}
+HOLDS: m3 is listed as a worker and is not a voter -- role worker, state active, labels {'s5': 'worker'}; voters ['0000000000000001', '0000000000000002', '0000000000000003']
+HOLDS: m3: what the recording point saw is what the joiner kept: its stored certificate, both CA certificates, machine id and block equal the recorded answer's; it stored no other key -- equal {'cert.pem': True, 'ca.pem': True, 'worker_ca.pem': True, 'machine_id': True, 'block': True}; identity rows on m3: ['admin_sans', 'advertise', 'block', 'ca.pem', 'cert.pem', 'cluster_id', 'data_format', 'facts', 'install_id', 'key.pem', 'last_leader', 'machine_id', 'reserve', 'view_pod_cidr', 'voters', 'worker_authorization_lease', 'worker_authorization_roster', 'worker_ca.pem', 'worker_secret_cache_key']
+HOLDS: m3: the request is a certificate request signed by a key whose private half is in m3's own local.db, and the issued certificate is for that key -- CSR signature valid True; key id (SHA-256 of the public key) in the CSR b74b30dc8fdf5831, in m3's key.pem b74b30dc8fdf5831, in the certificate b74b30dc8fdf5831
+HOLDS: m3: the cluster committed that key id as the machine's recipient key, with control_plane 0 -- state.db machine_identity: recipient_key b74b30dc8fdf5831 control_plane 0
+HOLDS: after the join: worker m3 holds none of the three sentinels in files, sqlite dumps or journal -- 15 files 2334072 bytes under /var/lib/nca, /etc/nca, /run/nca; 4 sqlite databases dumped (38051 bytes); journal 1147229 bytes; matches {'cluster-ca-key': 0, 'worker-ca-key': 0, 'vault-key': 0}
+INFO: after the join: worker m3 daemon memory (extra, reported apart) -- 85721088 bytes read; matches {'cluster-ca-key': 0, 'worker-ca-key': 0, 'vault-key': 0}
+HOLDS: after the join: worker m3 daemon memory holds none of the three sentinels (extra) -- matches {'cluster-ca-key': 0, 'worker-ca-key': 0, 'vault-key': 0}
+HOLDS: after the join: the search sees what a worker does hold: its own private key in m3's local.db -- files 30, daemon memory 3356
+HOLDS: after the join: m3 holds no other worker's private key -- {'workerkey-m5': 0}
+# phase lost5 at 2026-12-16T11:47:13Z, load average 9.25 12.55 11.69
+HOLDS: lost reply: the controller committed the join (status 200, the whole answer read) and the joiner was not given a byte of it -- status line 'HTTP/1.1 200 OK', 2780 bytes read by the recording point, delivered False
+join process still running after the cut: True
+INFO: window -- machines listed [('0000000000000001', 'active', 'controller'), ('0000000000000002', 'active', 'controller'), ('0000000000000003', 'active', 'controller'), ('0000000000000004', 'active', 'worker'), ('0000000000000005', 'joining', 'worker')]; machine rows hash 0c00218d04e4, identity rows hash 6d2e3693e95e; install id 3ee7d913
+HOLDS: retry refused: A worker token, same install id and key, asks for the controller role -- status 403; forbidden: join token does not allow the requested machine role
+HOLDS: retry refused: B worker token, same install id, another key -- status 409; conflict: this installation is bound to another recipient key
+HOLDS: retry refused: C worker token, same install id, another key and the controller role -- status 403; forbidden: join token does not allow the requested machine role
+HOLDS: retry refused: D controller token, same install id and key -- status 409; conflict: this install is registered with another token
+HOLDS: retry refused: E controller token, same install id, another key -- status 409; conflict: this install is registered with another token
+HOLDS: retry refused: F worker token, a new install id, the controller role -- status 403; forbidden: join token does not allow the requested machine role
+HOLDS: retry with the same worker token, install id and key (no role asked) is answered with the same identity and role -- status 200; machine 0000000000000005 (first answer 0000000000000005); block same True; fields ['block', 'ca_pem', 'cert_pem', 'cluster_id', 'machine', 'seeds', 'voters', 'worker_ca_pem']
+HOLDS: the retried answer certifies the same key as the first -- key id cd08f2eef546f345 both times
+HOLDS: nothing changed in the cluster during the refused and repeated retries: same machine list, same machine rows, same recipient keys -- machine rows hash 0c00218d04e4 -> 0c00218d04e4; identity rows hash 6d2e3693e95e -> 6d2e3693e95e; 5 -> 5 listed machines
+HOLDS: nca join retries by itself after the cut and succeeds -- exit 0, 4.8 s after the cut; joined as machine 0000000000000005
+HOLDS: the temporary refusal rules on m5 are removed -- -P OUTPUT ACCEPT
+HOLDS: the retry that reaches the joiner carries the same install id and the same certificate request -- install id 3ee7d913 both; request bodies equal True
+HOLDS: the answer the joiner finally gets has the same machine id, block and certified key as the lost one, and still no control-plane block -- machine 0000000000000005 (lost answer 0000000000000005), block 100.64.4.0/24, key id cd08f2eef546f345, fields ['block', 'ca_pem', 'cert_pem', 'cluster_id', 'machine', 'seeds', 'voters', 'worker_ca_pem']
+HOLDS: m5 lost answer: zero matches of the three sentinels -- matches none; 2780 bytes
+HOLDS: m5 delivered answer: zero matches of the three sentinels -- matches none; 2780 bytes
+HOLDS: exactly one machine exists for the install: one row for the install id, role worker, identity unchanged -- rows for the install id 1; machines in the cluster 5 (listed 5); m5 holds machine_id 0000000000000005, role worker, state active
+HOLDS: after the join, another key for the same install id is still refused -- status 409; conflict: this install has already joined
+HOLDS: m5: what the recording point saw is what the joiner kept: its stored certificate, both CA certificates, machine id and block equal the retried answer's; it stored no other key -- equal {'cert.pem': True, 'ca.pem': True, 'worker_ca.pem': True, 'machine_id': True, 'block': True}; identity rows on m5: ['admin_sans', 'advertise', 'block', 'ca.pem', 'cert.pem', 'cluster_id', 'data_format', 'facts', 'install_id', 'key.pem', 'last_leader', 'machine_id', 'reserve', 'view_pod_cidr', 'voters', 'worker_authorization_lease', 'worker_authorization_roster', 'worker_ca.pem', 'worker_secret_cache_key']
+HOLDS: m5: the request is a certificate request signed by a key whose private half is in m5's own local.db, and the issued certificate is for that key -- CSR signature valid True; key id (SHA-256 of the public key) in the CSR cd08f2eef546f345, in m5's key.pem cd08f2eef546f345, in the certificate cd08f2eef546f345
+HOLDS: m5: the cluster committed that key id as the machine's recipient key, with control_plane 0 -- state.db machine_identity: recipient_key cd08f2eef546f345 control_plane 0
+HOLDS: the two workers' keys are different (worker-specific) -- m3 b74b30dc8fdf5831, m5 cd08f2eef546f345
+HOLDS: after the lost reply and the retry: worker m5 holds none of the three sentinels in files, sqlite dumps or journal -- 15 files 2325832 bytes under /var/lib/nca, /etc/nca, /run/nca; 4 sqlite databases dumped (38542 bytes); journal 1163272 bytes; matches {'cluster-ca-key': 0, 'worker-ca-key': 0, 'vault-key': 0}
+INFO: after the lost reply and the retry: worker m5 daemon memory (extra, reported apart) -- 83402752 bytes read; matches {'cluster-ca-key': 0, 'worker-ca-key': 0, 'vault-key': 0}
+HOLDS: after the lost reply and the retry: worker m5 daemon memory holds none of the three sentinels (extra) -- matches {'cluster-ca-key': 0, 'worker-ca-key': 0, 'vault-key': 0}
+HOLDS: after the lost reply and the retry: the search sees what a worker does hold: its own private key in m5's local.db -- files 25, daemon memory 3349
+HOLDS: after the lost reply and the retry: m5 holds no other worker's private key -- {'workerkey-m3': 0}
+# phase views at 2026-12-16T11:47:27Z, load average 9.68 12.54 11.69
+HOLDS: join: worker m3's view answer (asked with its own certificate) holds zero matches of the three sentinels -- status 200, 1812 bytes, matches none; top-level fields ['connections', 'endpoints', 'endpoints_at', 'endpoints_digest', 'from', 'full', 'peers', 'record', 'removed_allocations', 'removed_endpoints', 'routes', 'sections', 'to', 'upsert_allocations', 'upsert_endpoints', 'upsert_secrets']; allocations 0; secrets section 0 entries; field names that mention key, secret, cipher, token, private or sign: ['full.record.token', 'full.secrets', 'upsert_secrets']
+HOLDS: join: worker m3's ping answer -- status 200, 4 bytes
+HOLDS: join: a control-plane-only peer route is refused to worker m3's certificate -- GET /peer/v1/volumes/usage: status 403; b'{"error":{"code":"forbidden","message":"this peer operation requires a control-plane identity","request_id":"req_2cf793f460934475bb8a2adcd89'
+INFO: join: worker m3 asks for ingress certificate keys (a route a worker may use, for committed ingress machines only) -- status 403, 132 bytes, sentinel matches none; b'{"error":{"code":"forbidden","message":"the machine is not an ingress machine","request_id":"req_6517a70418484c45a10907b'
+HOLDS: join: worker m5's view answer (asked with its own certificate) holds zero matches of the three sentinels -- status 200, 1813 bytes, matches none; top-level fields ['connections', 'endpoints', 'endpoints_at', 'endpoints_digest', 'from', 'full', 'peers', 'record', 'removed_allocations', 'removed_endpoints', 'routes', 'sections', 'to', 'upsert_allocations', 'upsert_endpoints', 'upsert_secrets']; allocations 0; secrets section 0 entries; field names that mention key, secret, cipher, token, private or sign: ['full.record.token', 'full.secrets', 'upsert_secrets']
+HOLDS: join: worker m5's ping answer -- status 200, 4 bytes
+HOLDS: join: a control-plane-only peer route is refused to worker m5's certificate -- GET /peer/v1/volumes/usage: status 403; b'{"error":{"code":"forbidden","message":"this peer operation requires a control-plane identity","request_id":"req_b807f802a9b44770b40af6b69ff'
+INFO: join: worker m5 asks for ingress certificate keys (a route a worker may use, for committed ingress machines only) -- status 403, 132 bytes, sentinel matches none; b'{"error":{"code":"forbidden","message":"the machine is not an ingress machine","request_id":"req_fea733dc41b14dd19f46ee3'
+# phase secret at 2026-12-16T11:47:27Z, load average 10.10 12.58 11.71
+HOLDS: a secret is stored by the cluster (synthetic value) -- exit 0
+HOLDS: an app that reads the secret and must run on a worker is deployed -- status 200
+HOLDS: the pod runs on a worker -- pod on machine 0000000000000004 = m3; workers {'m3': '0000000000000004', 'm5': '0000000000000005'}
+HOLDS: the worker that runs the pod gets the secret's value in the container's environment (what a pod must receive) -- docker inspect of the pod's container on m3: 8149 bytes; matches {'secretvalue': 1}
+HOLDS: the voter's answer to the worker for that allocation is the secret's value, never the vault key or a CA key -- status 200, 80 bytes; shape {"environment": {"S5VAL": "str(36)"}, "registry": "NoneType"}; matches {'secretvalue': 2}
+HOLDS: the other worker cannot get that allocation's secrets -- status 403; b'{"error":{"code":"forbidden","message":"the allocation is not assigned to this worker","request_id":"req_784647f7314b43a'
+INFO: the worker's secret cache -- rows|bytes 1|108 (sealed with the machine's own worker_secret_cache_key)
+HOLDS: the vault key sentinel opens the cluster's stored copy of the secret on a controller (it is a real decrypt key) -- 1 stored copy, opened True
+HOLDS: the worker's cached copy of what it was given opens only with the worker's own cache key, not with the vault key -- 1 cached rows; opened by the vault key 0, by the worker's own key 1 (and holding the value)
+HOLDS: with the secret in use: worker m3 holds none of the three sentinels anywhere searched (files, dumps, journal, inner Docker, daemon memory) -- matches {'cluster-ca-key': 0, 'worker-ca-key': 0, 'vault-key': 0}
+INFO: where the secret value is on worker m3 -- files and dumps 0, inner Docker config 1, daemon memory 4
+HOLDS: with the secret in use: worker m5 holds none of the three sentinels anywhere searched (files, dumps, journal, inner Docker, daemon memory) -- matches {'cluster-ca-key': 0, 'worker-ca-key': 0, 'vault-key': 0}
+INFO: where the secret value is on worker m5 -- files and dumps 0, inner Docker config 0, daemon memory 0
+# phase restart at 2026-12-16T11:47:42Z, load average 13.52 13.24 11.94
+HOLDS: worker m3's daemon was restarted and the cluster sees it again -- pid 501 -> 940
+HOLDS: worker m5's daemon was restarted and the cluster sees it again -- pid 496 -> 844
+HOLDS: after the restart: worker m3 holds none of the three sentinels in files, sqlite dumps or journal -- 15 files 1232904 bytes under /var/lib/nca, /etc/nca, /run/nca; 4 sqlite databases dumped (41534 bytes); journal 1610051 bytes; matches {'cluster-ca-key': 0, 'worker-ca-key': 0, 'vault-key': 0}
+INFO: after the restart: worker m3 daemon memory (extra, reported apart) -- 82657280 bytes read; matches {'cluster-ca-key': 0, 'worker-ca-key': 0, 'vault-key': 0}
+HOLDS: after the restart: worker m3 daemon memory holds none of the three sentinels (extra) -- matches {'cluster-ca-key': 0, 'worker-ca-key': 0, 'vault-key': 0}
+HOLDS: after the restart: the search sees what a worker does hold: its own private key in m3's local.db -- files 10, daemon memory 3336
+HOLDS: after the restart: m3 holds no other worker's private key -- {'workerkey-m5': 0}
+INFO: after the restart: worker m3 -- inner Docker: secret value 1, cluster sentinels 0
+HOLDS: after the restart: worker m5 holds none of the three sentinels in files, sqlite dumps or journal -- 15 files 1220544 bytes under /var/lib/nca, /etc/nca, /run/nca; 4 sqlite databases dumped (39158 bytes); journal 1648066 bytes; matches {'cluster-ca-key': 0, 'worker-ca-key': 0, 'vault-key': 0}
+INFO: after the restart: worker m5 daemon memory (extra, reported apart) -- 82644992 bytes read; matches {'cluster-ca-key': 0, 'worker-ca-key': 0, 'vault-key': 0}
+HOLDS: after the restart: worker m5 daemon memory holds none of the three sentinels (extra) -- matches {'cluster-ca-key': 0, 'worker-ca-key': 0, 'vault-key': 0}
+HOLDS: after the restart: the search sees what a worker does hold: its own private key in m5's local.db -- files 10, daemon memory 3330
+HOLDS: after the restart: m5 holds no other worker's private key -- {'workerkey-m3': 0}
+INFO: after the restart: worker m5 -- inner Docker: secret value 0, cluster sentinels 0
+HOLDS: restart: worker m3's view answer (asked with its own certificate) holds zero matches of the three sentinels -- status 200, 3198 bytes, matches none; top-level fields ['connections', 'endpoints', 'endpoints_at', 'endpoints_digest', 'from', 'full', 'peers', 'record', 'removed_allocations', 'removed_endpoints', 'routes', 'sections', 'to', 'upsert_allocations', 'upsert_endpoints', 'upsert_secrets']; allocations 1; secrets section 0 entries; field names that mention key, secret, cipher, token, private or sign: ['full.allocations.app_secrets', 'full.allocations.secret_versions', 'full.allocations.secret_versions.s5secret', 'full.record.token', 'full.secrets', 'upsert_secrets']
+HOLDS: restart: worker m3's ping answer -- status 200, 4 bytes
+HOLDS: restart: a control-plane-only peer route is refused to worker m3's certificate -- GET /peer/v1/volumes/usage: status 403; b'{"error":{"code":"forbidden","message":"this peer operation requires a control-plane identity","request_id":"req_4b99d434513147bf9667b5e704e'
+INFO: restart: worker m3 asks for ingress certificate keys (a route a worker may use, for committed ingress machines only) -- status 403, 132 bytes, sentinel matches none; b'{"error":{"code":"forbidden","message":"the machine is not an ingress machine","request_id":"req_584adfd035834fcfafc5d02'
+HOLDS: restart: worker m5's view answer (asked with its own certificate) holds zero matches of the three sentinels -- status 200, 1813 bytes, matches none; top-level fields ['connections', 'endpoints', 'endpoints_at', 'endpoints_digest', 'from', 'full', 'peers', 'record', 'removed_allocations', 'removed_endpoints', 'routes', 'sections', 'to', 'upsert_allocations', 'upsert_endpoints', 'upsert_secrets']; allocations 0; secrets section 0 entries; field names that mention key, secret, cipher, token, private or sign: ['full.record.token', 'full.secrets', 'upsert_secrets']
+HOLDS: restart: worker m5's ping answer -- status 200, 4 bytes
+HOLDS: restart: a control-plane-only peer route is refused to worker m5's certificate -- GET /peer/v1/volumes/usage: status 403; b'{"error":{"code":"forbidden","message":"this peer operation requires a control-plane identity","request_id":"req_aff4fbc2c2554104bab7060435a'
+INFO: restart: worker m5 asks for ingress certificate keys (a route a worker may use, for committed ingress machines only) -- status 403, 132 bytes, sentinel matches none; b'{"error":{"code":"forbidden","message":"the machine is not an ingress machine","request_id":"req_a8a96fe30d644900a1ac7cd'
+# phase final at 2026-12-16T11:48:24Z, load average 22.87 15.64 12.80
+HOLDS: control-plane authority is a committed record: control_plane 1 for exactly the three machines admitted with a controller token, 0 for both workers; the voters are those three -- machine_identity {'0000000000000001': '1', '0000000000000002': '1', '0000000000000003': '1', '0000000000000004': '0', '0000000000000005': '0'}; voter_ids ['0000000000000001', '0000000000000002', '0000000000000003']; quorum_available True
+HOLDS: final scan: positive control, controller m1: the search finds the sentinels in its storage -- files {'cluster-ca-key': 54, 'worker-ca-key': 54, 'vault-key': 18}; sqlite dumps {'cluster-ca-key': 6, 'worker-ca-key': 6, 'vault-key': 1}; journal {'cluster-ca-key': 0, 'worker-ca-key': 0, 'vault-key': 0}
+INFO: final scan: controller m1 daemon memory (extra) -- matches {'cluster-ca-key': 6305, 'worker-ca-key': 6369, 'vault-key': 1214}
+HOLDS: final scan: controller m1 holds no worker private key (files, dumps, journal, memory) -- {'workerkey-m3': 0, 'workerkey-m5': 0}
+HOLDS: final scan: positive control, controller m2: the search finds the sentinels in its storage -- files {'cluster-ca-key': 36, 'worker-ca-key': 36, 'vault-key': 12}; sqlite dumps {'cluster-ca-key': 6, 'worker-ca-key': 6, 'vault-key': 1}; journal {'cluster-ca-key': 0, 'worker-ca-key': 0, 'vault-key': 0}
+INFO: final scan: controller m2 daemon memory (extra) -- matches {'cluster-ca-key': 6509, 'worker-ca-key': 6546, 'vault-key': 1406}
+HOLDS: final scan: controller m2 holds no worker private key (files, dumps, journal, memory) -- {'workerkey-m3': 0, 'workerkey-m5': 0}
+HOLDS: final scan: positive control, controller m4: the search finds the sentinels in its storage -- files {'cluster-ca-key': 42, 'worker-ca-key': 42, 'vault-key': 14}; sqlite dumps {'cluster-ca-key': 6, 'worker-ca-key': 6, 'vault-key': 1}; journal {'cluster-ca-key': 0, 'worker-ca-key': 0, 'vault-key': 0}
+INFO: final scan: controller m4 daemon memory (extra) -- matches {'cluster-ca-key': 6469, 'worker-ca-key': 6441, 'vault-key': 1256}
+HOLDS: final scan: controller m4 holds no worker private key (files, dumps, journal, memory) -- {'workerkey-m3': 0, 'workerkey-m5': 0}
+HOLDS: on the wire (everything the recording point relayed, both directions, both workers): no sentinel in a worker's exchange, no worker private key anywhere -- 5 HTTP messages, 22066 bytes; matches in workers' exchanges none; matches in controllers' exchanges {'172.31.239.12:cluster-ca-key': 10, '172.31.239.12:worker-ca-key': 10, '172.31.239.12:vault-key': 6, '172.31.239.14:cluster-ca-key': 10, '172.31.239.14:worker-ca-key': 10, '172.31.239.14:vault-key': 6}
+# phase review at 2026-12-16T11:48:44Z, load average 23.15 16.14 13.03
+wrote source-review.txt (276 lines)
+# phase leak at 2026-12-16T11:48:44Z, load average 23.15 16.14 13.03
+HOLDS: the files this check wrote hold none of the sentinels, the secret value, a join token or the API key -- 42 files, 294798 bytes, 325 needles; matches none
+# phase clean at 2026-12-16T11:48:44Z, load average 23.15 16.14 13.03
+private store removed: True
+# check.py exit 0; load average at the end 23.15 16.14 13.03
