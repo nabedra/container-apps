@@ -1,0 +1,102 @@
+    0.0s machines: [{"id": "0000000000000001", "address": "172.31.244.11:7400", "role": "controller", "ingress": true, "state": "active"}, {"id": "0000000000000002", "address": "172.31.244.12:7400", "role": "controller", "ingress": true, "state": "active"}, {"id": "0000000000000003", "address": "172.31.244.13:7400", "role": "worker", "ingress": false, "state": "active"}]
+    0.0s PASS m1 is an ingress machine and m3 is not (machine list): m1=True, m2=True, m3=False
+    0.3s before routes: m1 listens on [53, 80, 2019, 2053, 2054, 7400, 32833, 34537]
+    0.3s before routes: m2 listens on [53, 2054, 7400, 34349, 34775]
+    0.3s before routes: m3 listens on [53, 7400, 35047, 40467]
+    0.3s before routes: GET / Host shop.test to m1:80 -> 404
+    0.3s before routes: GET / Host shop.test to m2:80 -> ConnectionRefusedError: [Errno 111] Connection refused
+    0.3s before routes: GET / Host shop.test to m3:80 -> ConnectionRefusedError: [Errno 111] Connection refused
+    0.4s before routes: connect to m3:80 from inside {'from m1': 'rc=1', 'from m2': 'rc=1'}
+    0.4s PASS before the routes exist, port 80 of the third machine has no listening socket: m3 listens on [53, 7400, 35047, 40467]
+    0.4s PASS before the routes exist, the third machine's port 80 answers nothing from outside: ConnectionRefusedError: [Errno 111] Connection refused
+    0.4s PASS before the routes exist, a connect to the third machine's port 80 from m1 and m2 fails: {'from m1': 'rc=1', 'from m2': 'rc=1'}
+    0.4s routes: ['shop.test/'] ['shop.test/api'] https: [False, False]
+   11.7s deployed, 4 pods ready after 11.3 s
+   11.8s pods of web: [{"id": "web:0:39", "machine_id": "0000000000000001", "state": "ready", "ready": true, "addresses": ["100.64.0.3"]}, {"id": "web:1:39", "machine_id": "0000000000000002", "state": "ready", "ready": true, "addresses": ["100.64.1.3"]}]
+   11.8s pods of api: [{"id": "api:0:39", "machine_id": "0000000000000001", "state": "ready", "ready": true, "addresses": ["100.64.0.2"]}, {"id": "api:1:39", "machine_id": "0000000000000002", "state": "ready", "ready": true, "addresses": ["100.64.1.2"]}]
+  162.0s route probes: 202 requests, ready: {'m1/': True, 'm1/api': True, 'm2/': False, 'm2/api': False}
+  163.9s m1 /: sent 20, right app and path 20, right app 20, path as sent 20, statuses {'200': 20}, pods {'main-0': 10, 'main-1': 10}
+  163.9s m1 /about: sent 20, right app and path 20, right app 20, path as sent 20, statuses {'200': 20}, pods {'main-1': 10, 'main-0': 10}
+  163.9s m1 /api: sent 20, right app and path 20, right app 20, path as sent 20, statuses {'200': 20}, pods {'main-0': 20}
+  163.9s m1 /api/v1/items: sent 20, right app and path 20, right app 20, path as sent 20, statuses {'200': 20}, pods {'main-1': 20}
+  163.9s m1 /apix: sent 20, right app and path 20, right app 20, path as sent 20, statuses {'200': 20}, pods {'main-0': 10, 'main-1': 10}
+  163.9s m2 /: sent 20, right app and path 0, right app 0, path as sent 0, statuses {'ConnectionRefusedError: [Errno 111] Connection refused': 20}, pods {None: 20}
+  163.9s m2 /about: sent 20, right app and path 0, right app 0, path as sent 0, statuses {'ConnectionRefusedError: [Errno 111] Connection refused': 20}, pods {None: 20}
+  163.9s m2 /api: sent 20, right app and path 0, right app 0, path as sent 0, statuses {'ConnectionRefusedError: [Errno 111] Connection refused': 20}, pods {None: 20}
+  163.9s m2 /api/v1/items: sent 20, right app and path 0, right app 0, path as sent 0, statuses {'ConnectionRefusedError: [Errno 111] Connection refused': 20}, pods {None: 20}
+  163.9s m2 /apix: sent 20, right app and path 0, right app 0, path as sent 0, statuses {'ConnectionRefusedError: [Errno 111] Connection refused': 20}, pods {None: 20}
+  163.9s PASS m1: 100 of 100 requests reach the expected app with the path unchanged: 100 of 100
+  163.9s FAIL m2: 100 of 100 requests reach the expected app with the path unchanged: 0 of 100
+  163.9s FAIL 200 of 200 requests reach the expected app with the path unchanged: 100 of 200
+  163.9s FAIL /apix goes to web: 40 of 40: 20 of 40
+  163.9s Host header as the backend received it: {'shop.test': 100, None: 100}
+  163.9s requests where the handler's self.path differs from the request-line target: 0
+  164.3s extras (observed, not judged): machine | label | Host | sent | status | app | pod | target received | self.path
+  164.3s extra m1 | query on / | shop.test | /?q=1&r=%20s | 200 | web | main-0 | /?q=1&r=%20s | /?q=1&r=%20s
+  164.3s extra m1 | query on /api | shop.test | /api?x=1&y=a%2Fb | 200 | api | main-0 | /api?x=1&y=a%2Fb | /api?x=1&y=a%2Fb
+  164.3s extra m1 | query on /api/v1/items | shop.test | /api/v1/items?page=2 | 200 | api | main-1 | /api/v1/items?page=2 | /api/v1/items?page=2
+  164.3s extra m1 | empty query after /api | shop.test | /api? | 200 | api | main-0 | /api? | /api?
+  164.3s extra m1 | percent-encoded slash | shop.test | /api/a%2Fb | 200 | api | main-1 | /api/a%2Fb | /api/a%2Fb
+  164.3s extra m1 | percent-encoded letter in prefix | shop.test | /%61pi/x | 200 | api | main-0 | /%61pi/x | /%61pi/x
+  164.3s extra m1 | trailing slash on /api | shop.test | /api/ | 200 | api | main-1 | /api/ | /api/
+  164.3s extra m1 | trailing slash on /about | shop.test | /about/ | 200 | web | main-1 | /about/ | /about/
+  164.3s extra m1 | double slash inside | shop.test | /api//v1 | 200 | api | main-0 | /api//v1 | /api//v1
+  164.3s extra m1 | double slash at the start | shop.test | //api | 200 | api | main-1 | //api | /api
+  164.3s extra m1 | double slash only | shop.test | // | 200 | web | main-0 | // | /
+  164.3s extra m1 | upper case /API | shop.test | /API | 200 | web | main-1 | /API | /API
+  164.3s extra m1 | upper case /API/v1 | shop.test | /API/v1 | 200 | web | main-0 | /API/v1 | /API/v1
+  164.3s extra m1 | dot segments | shop.test | /api/../about | 200 | web | main-1 | /api/../about | /api/../about
+  164.3s extra m1 | Host with a port, / | shop.test:80 | / | 200 | web | main-0 | / | /
+  164.3s extra m1 | Host with a port, /api | shop.test:80 | /api | 200 | api | main-0 | /api | /api
+  164.3s extra m1 | Host with a port, /api/v1/items | shop.test:80 | /api/v1/items | 200 | api | main-1 | /api/v1/items | /api/v1/items
+  164.3s extra m1 | Host with a port, /apix | shop.test:80 | /apix | 200 | web | main-1 | /apix | /apix
+  164.3s extra m1 | Host in upper case, /api | SHOP.TEST | /api | 200 | api | main-0 | /api | /api
+  164.3s extra m1 | Host without a route, /api | other.test | /api | 404 | None | None | None | None
+  164.3s extra m2 | query on / | shop.test | /?q=1&r=%20s | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s extra m2 | query on /api | shop.test | /api?x=1&y=a%2Fb | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s extra m2 | query on /api/v1/items | shop.test | /api/v1/items?page=2 | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s extra m2 | empty query after /api | shop.test | /api? | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s extra m2 | percent-encoded slash | shop.test | /api/a%2Fb | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s extra m2 | percent-encoded letter in prefix | shop.test | /%61pi/x | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s extra m2 | trailing slash on /api | shop.test | /api/ | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s extra m2 | trailing slash on /about | shop.test | /about/ | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s extra m2 | double slash inside | shop.test | /api//v1 | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s extra m2 | double slash at the start | shop.test | //api | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s extra m2 | double slash only | shop.test | // | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s extra m2 | upper case /API | shop.test | /API | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s extra m2 | upper case /API/v1 | shop.test | /API/v1 | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s extra m2 | dot segments | shop.test | /api/../about | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s extra m2 | Host with a port, / | shop.test:80 | / | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s extra m2 | Host with a port, /api | shop.test:80 | /api | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s extra m2 | Host with a port, /api/v1/items | shop.test:80 | /api/v1/items | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s extra m2 | Host with a port, /apix | shop.test:80 | /apix | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s extra m2 | Host in upper case, /api | SHOP.TEST | /api | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s extra m2 | Host without a route, /api | other.test | /api | ConnectionRefusedError: [Errno 111] Connection refused | None | None | None | None
+  164.3s PASS m1: /API (case differs from the route /api) goes to web with the path unchanged: 200 app web
+  164.3s PASS m1: /API/v1 (case differs from the route /api) goes to web with the path unchanged: 200 app web
+  164.3s FAIL m2: /API (case differs from the route /api) goes to web with the path unchanged: ConnectionRefusedError: [Errno 111] Connection refused app None
+  164.3s FAIL m2: /API/v1 (case differs from the route /api) goes to web with the path unchanged: ConnectionRefusedError: [Errno 111] Connection refused app None
+  164.3s third machine: 25 requests from outside, answered 0, errors {'ConnectionRefusedError: [Errno 111] Connection refused': 25}
+  165.0s after routes: m1 listens on [('tcp:01004064', 53), ('tcp6:00000000000000000000000000000000', 80), ('tcp:0100007F', 2019), ('tcp:0100007F', 2053), ('tcp:0100007F', 2054), ('tcp:00000000', 7400), ('tcp:0B00007F', 32833), ('tcp:0100007F', 34537)]
+  165.0s after routes: m2 listens on [('tcp:01014064', 53), ('tcp:0100007F', 2054), ('tcp:00000000', 7400), ('tcp:0B00007F', 34349), ('tcp:0100007F', 34775)]
+  165.0s after routes: m3 listens on [('tcp:01024064', 53), ('tcp:00000000', 7400), ('tcp:0100007F', 35047), ('tcp:0B00007F', 40467)]
+  165.2s after routes: connect to m3:80 from inside {'from m1': 'rc=1', 'from m2': 'rc=1'}
+  165.2s PASS after the routes exist, port 80 of the third machine answers nothing: 0 of 25 requests answered: 0 answered
+  165.2s PASS after the routes exist, the third machine has no listening socket on port 80: m3 listens on [53, 7400, 35047, 40467]
+  165.2s PASS after the routes exist, a connect to the third machine's port 80 from m1 and m2 fails: {'from m1': 'rc=1', 'from m2': 'rc=1'}
+  165.2s FAIL after the routes exist, m1 and m2 listen on port 80: m1=[53, 80, 2019, 2053, 2054, 7400, 32833, 34537], m2=[53, 2054, 7400, 34349, 34775]
+  165.2s answering pods (pod, address) per app: {'web': [['main-0', '100.64.0.3'], ['main-1', '100.64.1.3']], 'api': [['main-0', '100.64.0.2'], ['main-1', '100.64.1.2']], None: [[None, None]]}
+  165.2s PASS web: every answering pod address is a ready pod of web in the API read before the requests (2 answered of 2 ready): answered ['100.64.0.3', '100.64.1.3'], ready ['100.64.0.3', '100.64.1.3']
+  165.2s PASS web: every answering pod address is a ready pod of web in the API read after the requests (2 answered of 2 ready): answered ['100.64.0.3', '100.64.1.3'], ready ['100.64.0.3', '100.64.1.3']
+  165.2s PASS web has 2 pods, both ready, both answered requests: pods [('web:0:39', '01', True), ('web:1:39', '02', True)], answered by ['main-0', 'main-1']
+  165.2s PASS api: every answering pod address is a ready pod of api in the API read before the requests (2 answered of 2 ready): answered ['100.64.0.2', '100.64.1.2'], ready ['100.64.0.2', '100.64.1.2']
+  165.2s PASS api: every answering pod address is a ready pod of api in the API read after the requests (2 answered of 2 ready): answered ['100.64.0.2', '100.64.1.2'], ready ['100.64.0.2', '100.64.1.2']
+  165.2s PASS api has 2 pods, both ready, both answered requests: pods [('api:0:39', '01', True), ('api:1:39', '02', True)], answered by ['main-0', 'main-1']
+  165.2s highest request counter reported by each pod: {'web/main-0': 81, 'web/main-1': 82, 'api/main-0': 73, 'api/main-1': 73}
+  165.2s checks: 16 passed, 6 FAILED
+  165.2s FAILED: m2: 100 of 100 requests reach the expected app with the path unchanged | 0 of 100
+  165.2s FAILED: 200 of 200 requests reach the expected app with the path unchanged | 100 of 200
+  165.2s FAILED: /apix goes to web: 40 of 40 | 20 of 40
+  165.2s FAILED: m2: /API (case differs from the route /api) goes to web with the path unchanged | ConnectionRefusedError: [Errno 111] Connection refused app None
+  165.2s FAILED: m2: /API/v1 (case differs from the route /api) goes to web with the path unchanged | ConnectionRefusedError: [Errno 111] Connection refused app None
+  165.2s FAILED: after the routes exist, m1 and m2 listen on port 80 | m1=[53, 80, 2019, 2053, 2054, 7400, 32833, 34537], m2=[53, 2054, 7400, 34349, 34775]

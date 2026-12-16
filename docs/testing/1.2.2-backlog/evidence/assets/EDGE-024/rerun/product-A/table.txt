@@ -1,0 +1,20 @@
+== docs/testing/1.2.2-backlog/evidence/assets/EDGE-024/rerun/product-A/raw.json label=product loadavg 12.06 13.32 9.48 8/2785 324946 -> None
+-- case A app edge024-a scale 1 homes {'0': ('m1', 'v-51f6f164307058de')} expected {'0': '843c0f12'}
+   free read: df avail {'0': 464461844480} declared 465535586304 (465535586304); daemon allocatable/allocated disk {'m1': (972991059148, 104857600), 'm2': (972991059148, 0), 'm3': (972991059148, 0), 'm4': (972991059148, 0)}
+  step S50 size=50Mi tag=changed-S50 via=sdk: REFUSED invalid at resources[0].volumes["/data"].size: resources[0].volumes["/data"].size: cannot shrink volume "data" from 104857600 bytes
+    S50:before       vol[s0:100Mi/available/m1] app v1 TAG=base size=100Mi rev=1 events=13(last 13) cont[36595e11@11:08:56.293r0] data[s0:843c0f12/pod:843c0f12]
+    S50:after        vol[s0:100Mi/available/m1] app v1 TAG=base size=100Mi rev=1 events=13(last 13) cont[36595e11@11:08:56.293r0] data[s0:843c0f12/pod:843c0f12]
+  step S80 size=80Mi tag=changed-S80 via=sdk: REFUSED invalid at resources[0].volumes["/data"].size: resources[0].volumes["/data"].size: cannot shrink volume "data" from 104857600 bytes
+    S80:before       vol[s0:100Mi/available/m1] app v1 TAG=base size=100Mi rev=1 events=13(last 13) cont[36595e11@11:08:56.293r0] data[s0:843c0f12/pod:843c0f12]
+    S80:after        vol[s0:100Mi/available/m1] app v1 TAG=base size=100Mi rev=1 events=13(last 13) cont[36595e11@11:08:56.293r0] data[s0:843c0f12/pod:843c0f12]
+  step S50C size=50Mi tag=changed-S50C via=cli: REFUSED invalid at resources[0].volumes["/data"].size: resources[0].volumes["/data"].size: cannot shrink volume "data" from 104857600 bytes (request req_7ece4287c6e9464e8d7a0ddaf9f3053d)
+    S50C:before      vol[s0:100Mi/available/m1] app v1 TAG=base size=100Mi rev=1 events=13(last 13) cont[36595e11@11:08:56.293r0] data[s0:843c0f12/pod:843c0f12]
+    S50C:after       vol[s0:100Mi/available/m1] app v1 TAG=base size=100Mi rev=1 events=13(last 13) cont[36595e11@11:08:56.293r0] data[s0:843c0f12/pod:843c0f12]
+  step SFREE size=465535586304 tag=changed-SFREE via=sdk: REFUSED conflict at resources[0].volumes["/data"].size: resources[0].volumes["/data"].size: growing volume "data" needs 454563152Ki more disk on machine 0000000000000001, whose file system has 453571896Ki free
+    SFREE:before     vol[s0:100Mi/available/m1] app v1 TAG=base size=100Mi rev=1 events=13(last 13) cont[36595e11@11:08:56.293r0] data[s0:843c0f12/pod:843c0f12]
+    SFREE:after      vol[s0:100Mi/available/m1] app v1 TAG=base size=100Mi rev=1 events=13(last 13) cont[36595e11@11:08:56.293r0] data[s0:843c0f12/pod:843c0f12]
+  step S200 size=200Mi tag=base via=sdk: accepted
+    S200:before      vol[s0:100Mi/available/m1] app v1 TAG=base size=100Mi rev=1 events=13(last 13) cont[36595e11@11:08:56.293r0] data[s0:843c0f12/pod:843c0f12]
+    S200:after       vol[s0:200Mi/available/m1] app v2 TAG=base size=200Mi rev=2 events=14(last 15) cont[36595e11@11:08:56.293r0] data[s0:843c0f12/pod:843c0f12]
+    S200:settled     vol[s0:200Mi/available/m1] app v2 TAG=base size=200Mi rev=2 events=14(last 15) cont[36595e11@11:08:56.293r0] data[s0:843c0f12/pod:843c0f12]
+    container replaced: False
