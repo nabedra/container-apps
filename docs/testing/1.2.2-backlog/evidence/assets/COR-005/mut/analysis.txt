@@ -1,0 +1,76 @@
+COR-005 analysis, group mut
+trace: 54152 exec calls kernel-wide, 37266 new processes, 379 opens of a path with .py by a tree; 275.4 s from the first to the last line; lost events 0; unreadable lines 0
+bpftrace counters at exit: {'open_py': 379, 'open_tree': 38077, 'x_total': 54152, 'x_tree1': 11308, 'x_tree2': 642}
+first nca exec of the cluster to the last exec in a tree: 270.1 s; trace begun 4.5 s before the first, ended 0.8 s after the last
+
+completeness: the script started 12 `nca` commands in the machines; the trace holds 12 nca command execs there (missing from the trace 0, in the trace but not started by the script 0)
+nca commands by machine: m1 6, m2 3, m3 2, m4 1
+
+daemons: 4 exec(s) of `nca daemon`: m1 tgid 26710 file /usr/local/bin/nca argv /usr/local/bin/nca daemon; m2 tgid 27049 file /usr/local/bin/nca argv /usr/local/bin/nca daemon; m3 tgid 27556 file /usr/local/bin/nca argv /usr/local/bin/nca daemon; m4 tgid 28000 file /usr/local/bin/nca argv /usr/local/bin/nca daemon
+
+executions by the daemon trees (children of `nca daemon`, any depth): 4241 execve calls, 1125 launches; by the nca command trees (children of a command): 80 calls, 20 launches
+python in a daemon tree: 1508 execve calls (377 launches); in a command tree: 0; nca execs themselves naming python: 0
+  daemon tree on m2: file /usr/local/sbin/python3 argv python3 -c pass
+  daemon tree on m2: file /usr/local/bin/python3 argv python3 -c pass
+  daemon tree on m2: file /usr/sbin/python3 argv python3 -c pass
+  daemon tree on m2: file /usr/bin/python3 argv python3 -c pass
+  daemon tree on m1: file /usr/local/sbin/python3 argv python3 -c pass
+  daemon tree on m1: file /usr/local/bin/python3 argv python3 -c pass
+  daemon tree on m1: file /usr/sbin/python3 argv python3 -c pass
+  daemon tree on m1: file /usr/bin/python3 argv python3 -c pass
+  daemon tree on m1: file /usr/local/sbin/python3 argv python3 -c pass
+  daemon tree on m1: file /usr/local/bin/python3 argv python3 -c pass
+  daemon tree on m1: file /usr/sbin/python3 argv python3 -c pass
+  daemon tree on m1: file /usr/bin/python3 argv python3 -c pass
+  daemon tree on m2: file /usr/local/sbin/python3 argv python3 -c pass
+  daemon tree on m2: file /usr/local/bin/python3 argv python3 -c pass
+  daemon tree on m2: file /usr/sbin/python3 argv python3 -c pass
+  daemon tree on m2: file /usr/bin/python3 argv python3 -c pass
+  daemon tree on m1: file /usr/local/sbin/python3 argv python3 -c pass
+  daemon tree on m1: file /usr/local/bin/python3 argv python3 -c pass
+  daemon tree on m1: file /usr/sbin/python3 argv python3 -c pass
+  daemon tree on m1: file /usr/bin/python3 argv python3 -c pass
+python anywhere in the four machines' PID namespaces (any process, any parent): 1508
+  m2: tree 1 file /usr/local/sbin/python3
+  m2: tree 1 file /usr/local/bin/python3
+  m2: tree 1 file /usr/sbin/python3
+  m2: tree 1 file /usr/bin/python3
+  m1: tree 1 file /usr/local/sbin/python3
+  m1: tree 1 file /usr/local/bin/python3
+  m1: tree 1 file /usr/sbin/python3
+  m1: tree 1 file /usr/bin/python3
+  m1: tree 1 file /usr/local/sbin/python3
+  m1: tree 1 file /usr/local/bin/python3
+python execs in the client container's PID namespace (the SDK steps and the receiver run there): 2: python3
+python execs kernel-wide (host scripts, the client container, other agents' clusters): 2008 ({'elsewhere': 500, 'machine': 1508}); the tracer sees python when it runs
+every execve call is counted, the failed ones too: the trace is taken at the call, before the kernel answers
+
+cross-checks: execs of the four machines where the kernel's flag and the fork log disagree on the tree: 0 of 4805; execs outside the four machines' PID namespaces that the fork log puts in one of their trees: 0
+
+opens of a path containing '.py' by a process in a daemon tree of the four machines: 379
+  tgid 27049 openat /etc/nca/cor005-control.py
+  tgid 26710 openat /etc/nca/cor005-control.py
+  tgid 26710 openat /etc/nca/cor005-control.py
+  tgid 27049 openat /etc/nca/cor005-control.py
+  tgid 26710 openat /etc/nca/cor005-control.py
+  tgid 26710 openat /etc/nca/cor005-control.py
+  tgid 27049 openat /etc/nca/cor005-control.py
+  tgid 26710 openat /etc/nca/cor005-control.py
+  tgid 26710 openat /etc/nca/cor005-control.py
+  tgid 27049 openat /etc/nca/cor005-control.py
+opens of a path containing '.py' by a process in a command tree: 0
+opens by any tree of any cluster in the kernel (the in-kernel flag): 379
+
+programs executed by the daemon trees: 1125 launches (4241 execve calls), 5 different programs
+     489 launches   1956 calls  wg   first words: show x478, set x5, genkey x3, pubkey x3
+     377 launches   1508 calls  python3   first words: -c pass x377
+     149 launches    447 calls  ip   first words: -j link x85, -j -4 x56, link x6, route x2
+      84 launches    252 calls  nft   first words: list x35, -s list x29, -f - x20
+      26 launches     78 calls  iptables   first words: -w 5 x26
+
+programs executed by `nca` commands: 20 launches (80 execve calls), 1 different programs
+      20 launches     80 calls  systemctl   first words: is-active x8, daemon-reload x4, enable x4, start x4
+
+nca.service at the end: NRestarts ['0', '0', '0', '0']; processes in its cgroup [1, 1, 1, 1]; mappings of the daemon naming python ['0', '0', '0', '0']
+
+CHECK FAIL: python execs in a daemon tree 1508; python execs in a command tree 0; nca execs naming python 0; opens of .py by a daemon tree 379; opens of .py by a command tree 0; lost events 0; commands started but not traced 0

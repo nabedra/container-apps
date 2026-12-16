@@ -1,0 +1,7 @@
+group mut
+2026-12-16T14:00:33Z
+load 10.21 12.88 15.26  procs 696
+binary /home/dev/nca123/rel/mut-COR-005 68e47ac3aac7f9fadd01235ca4effc31b2ce5786ec1b8e5db0eafe7b47856777  nca 1.2.2
+kernel 6.18.58.1-microsoft-standard-WSL2  bpftrace bpftrace v0.25.0
+image nca-bl-cor005-machine:nopy sha256:b62b7928e5ba13823ace59fdef19f4a23cd11a6db4b90ea18f3867a5ddd27fc6
+df C: C:\             927G  874G   53G  95% /mnt/c

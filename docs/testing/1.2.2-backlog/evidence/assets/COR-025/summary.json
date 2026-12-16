@@ -1,0 +1,19 @@
+{
+ "runs": 139,
+ "equal_histogram": {
+  "n/a": 59,
+  "yes": 72,
+  "no": 8
+ },
+ "deviating": [
+  "app sources  [direct]: the CLI prints a bare array of 23 items; the API body is an object with items and next_page_token (the items are equal); $: CLI [{\"id\": \"a01\", \"kind\": \"app\", \"protocol\": \"tcp\"}, {\"id\": \"a02\", \"kind... vs API {\"items\": [{\"id\": \"a01\", \"kind\": \"app\", \"protocol\": \"tcp\"}, {\"id\": \"a...",
+  "webhook list  [direct]: the CLI prints a bare array of 23 items; the API body is an object with items and next_page_token (the items are equal); $: CLI [{\"events\": [\"app.updated\"], \"id\": \"wh01\", \"infrastructure\": false, \"... vs API {\"items\": [{\"events\": [\"app.updated\"], \"id\": \"wh01\", \"infrastructure\"...",
+  "webhook deliveries  [direct]: the CLI prints a bare array of 1 items; the API body is an object with items and next_page_token (the items are equal); $: CLI [{\"attempts\": 9, \"event_id\": 87, \"id\": \"wh01:87\", \"last_attempt_at\": ... vs API {\"items\": [{\"attempts\": 9, \"event_id\": 87, \"id\": \"wh01:87\", \"last_att...",
+  "events --limit 3 [direct]: $.next_page_token: CLI null vs API \"pc1.z4Og_lZoEK7KwIfAGwJhpGad3rPAqBma-DdGsfLcJ1cAMw\"",
+  "job runs --limit 5 [direct]: $.next_page_token: CLI null vs API \"pc1.EFsj9cGw1BmGePaLuR0hXIR7fThqD1rskYGLCDuM76QBMTc5NzQyMzE4NDMzOTpy...",
+  "app sources  [pages]: the CLI prints a bare array of 23 items; the API body is an object with items and next_page_token (the items are equal); $: CLI [{\"id\": \"a01\", \"kind\": \"app\", \"protocol\": \"tcp\"}, {\"id\": \"a02\", \"kind... vs API {\"items\": [{\"id\": \"a01\", \"kind\": \"app\", \"protocol\": \"tcp\"}, {\"id\": \"a...",
+  "webhook list  [pages]: the CLI prints a bare array of 23 items; the API body is an object with items and next_page_token (the items are equal); $: CLI [{\"events\": [\"app.updated\"], \"id\": \"wh01\", \"infrastructure\": false, \"... vs API {\"items\": [{\"events\": [\"app.updated\"], \"id\": \"wh01\", \"infrastructure\"...",
+  "webhook deliveries  [pages]: the CLI prints a bare array of 1 items; the API body is an object with items and next_page_token (the items are equal); $: CLI [{\"attempts\": 9, \"event_id\": 87, \"id\": \"wh01:87\", \"last_attempt_at\": ... vs API {\"items\": [{\"attempts\": 9, \"event_id\": 87, \"id\": \"wh01:87\", \"last_att...",
+  "status daemon stopped [state@m3]: stdout is empty"
+ ]
+}

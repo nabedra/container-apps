@@ -1,0 +1,29 @@
+[    0.1s] start {"control": false}
+[    1.8s] m3.nca.restart {"rc": 0}
+[   11.3s] fill.started 
+[   11.5s] fill.zero {"seconds": 0.2}
+[   11.8s] step1.start {"leader": "0000000000000001", "uptime": "15:07:16 up  3:15,  1 user,  load average: 14.82, 11.79, 13.63"}
+[   27.9s] step1.end {"tally": {"success": 200}}
+[   28.6s] m2.nca.stop {"rc": 0}
+[   30.7s] step2.start {"leader": "0000000000000001", "quorum": false}
+[  551.6s] step2.end {"tally": {"unavailable": 50}}
+[  553.1s] m2.nca.start {"rc": 0}
+[  555.0s] fill.removed {"free": 56098816}
+[  555.1s] m3.nca.restart {"rc": 0}
+[  558.4s] core.done 
+[  558.6s] V.start {"stopped": "m1"}
+[  558.8s] m1.nca.stop {"rc": 0}
+[  558.9s] fill.started 
+[  558.9s] fill.zero {"seconds": 0.1}
+[  614.9s] fill.removed {"free": 52396032}
+[  615.0s] m1.nca.start {"rc": 0}
+[  615.1s] m3.nca.restart {"rc": 0}
+[  617.7s] V.end 
+[  617.9s] m2.nca.stop {"rc": 0}
+[  622.6s] m2.nca.start {"rc": 0}
+[  625.3s] m1.nca.stop {"rc": 0}
+[  628.6s] m1.nca.start {"rc": 0}
+[  631.6s] m2.nca.stop {"rc": 0}
+[  634.8s] m2.nca.start {"rc": 0}
+[  637.5s] done 
+run-exit 0

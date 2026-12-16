@@ -382,6 +382,8 @@ struct Seen {
     route: Option<String>,
     /// The caller, once known.
     principal: Option<Principal>,
+    /// A key that is not valid, refused with `403` (a socket-only route over TCP).
+    bad_key: bool,
 }
 
 /// Authenticates and serves one request. A `403` to a caller whose key was verified (or to
@@ -389,7 +391,8 @@ struct Seen {
 /// to a voter is refused, and written, by the voter. A `401` is counted against the TCP
 /// peer's address (`audit::unauthenticated`) by the daemon the client reached: a voter does
 /// not count a request another controller relayed to it, the relaying controller counts the
-/// voter's `401` against its own client.
+/// voter's `401` against its own client. A key that is not valid on a socket-only route is
+/// answered `403` like any other key and counted as a `401` would be.
 async fn auth(State(ctx): State<ApiContext>, req: Request<Body>, next: Next) -> Response<Body> {
     let request_id = req
         .extensions()
@@ -411,13 +414,20 @@ async fn auth(State(ctx): State<ApiContext>, req: Request<Body>, next: Next) -> 
     };
     match resp.status() {
         axum::http::StatusCode::FORBIDDEN => {
-            if resp.extensions().get::<http::Relayed>().is_none()
-                && let Seen {
-                    route: Some(route),
-                    principal: Some(principal),
-                } = seen
-            {
-                crate::api::audit::refused(&principal, &route, &request_id);
+            if resp.extensions().get::<http::Relayed>().is_none() {
+                match seen {
+                    Seen {
+                        route: Some(route),
+                        principal: Some(principal),
+                        ..
+                    } => crate::api::audit::refused(&principal, &route, &request_id),
+                    Seen {
+                        route: Some(route),
+                        bad_key: true,
+                        ..
+                    } => crate::api::audit::unauthenticated(client, &route),
+                    _ => {}
+                }
             }
         }
         axum::http::StatusCode::UNAUTHORIZED => {
@@ -462,6 +472,18 @@ async fn authenticate(
 
     if gate == Gate::Local {
         if !local {
+            // The same answer for any key, or none. A machine that holds the cluster's state
+            // checks the key only to name a valid one in the refusal line and to count one
+            // that is not valid as a `401` would be; the others hold no keys to check.
+            if let Some(b) = bearer.as_deref()
+                && let Some(cluster) = &ctx.cluster
+                && let Some(state) = cluster.group_state()
+            {
+                match scope::authenticate_bearer(cluster, state, b) {
+                    Ok(principal) => seen.principal = Some(principal),
+                    Err(e) => seen.bad_key = e.code == crate::error::ErrorCode::Unauthenticated,
+                }
+            }
             return Err(Error::forbidden("only on the local Unix socket"));
         }
         seen.principal = Some(Principal::Local);
@@ -474,6 +496,7 @@ async fn authenticate(
     };
     if !cluster.identity.control_plane() {
         if local {
+            seen.principal = Some(Principal::Local);
             return Err(Error::forbidden(WORKER_SOCKET));
         }
         return Err(Error::forbidden(

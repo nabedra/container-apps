@@ -1,0 +1,5 @@
+2026-12-16T14:31:08.209724Z  INFO nca::audit: audit action="cluster.restored" subject="cluster/f7cef12f-59ae-467a-84ab-479d4398ec23" actor="local" outcome="ok" request_id="req_03ef69795f0a4c85a11c99cdaefa8678"
+2026-12-16T14:31:13.835745Z  INFO nca::audit: audit action="cluster.restored" subject="cluster/f7cef12f-59ae-467a-84ab-479d4398ec23" actor="local" outcome="ok" request_id="req_8e6555dadc474c4c954daae22d545845"
+2026-12-16T14:31:20.732107Z  INFO nca::audit: audit action="cluster.restored" subject="cluster/f7cef12f-59ae-467a-84ab-479d4398ec23" actor="local" outcome="ok" request_id="req_0b57023f2eb0443f8ba77137559c8436"
+2026-12-16T14:31:25.748901Z  INFO nca::audit: audit action="cluster.restored" subject="cluster/f7cef12f-59ae-467a-84ab-479d4398ec23" actor="local" outcome="ok" request_id="req_6d25f704b1734afea105a13a79bd3ce8"
+2026-12-16T14:32:08.298029Z  INFO nca::audit: audit action="cluster.restored" subject="cluster/f7cef12f-59ae-467a-84ab-479d4398ec23" actor="local" outcome="ok" request_id="req_365c470798c8452a8e7cbd0f5b1b26cf"

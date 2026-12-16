@@ -1,0 +1,69 @@
+{
+ "check_pass": false,
+ "check": {
+  "python execs in a daemon tree": 1508,
+  "python execs in a command tree": 0,
+  "nca execs naming python": 0,
+  "opens of .py by a daemon tree": 379,
+  "opens of .py by a command tree": 0,
+  "lost events": 0,
+  "commands started but not traced": 0
+ },
+ "group": "mut",
+ "exec_calls": 54152,
+ "new_processes": 37266,
+ "duration_s": 275.384661549,
+ "lost_events": 0,
+ "bad_lines": 0,
+ "counters": {
+  "open_py": 379,
+  "open_tree": 38077,
+  "x_total": 54152,
+  "x_tree1": 11308,
+  "x_tree2": 642
+ },
+ "commands_started": 12,
+ "commands_traced": 12,
+ "commands_missing": 0,
+ "commands_extra": 0,
+ "daemon_execs": 4,
+ "daemon_tree_calls": 4241,
+ "daemon_tree_launches": 1125,
+ "command_tree_calls": 80,
+ "command_tree_launches": 20,
+ "python_in_daemon_tree": 1508,
+ "python_in_command_tree": 0,
+ "python_nca_exec": 0,
+ "flag_vs_log_disagreements": 0,
+ "execs_in_my_machines": 4805,
+ "tree_execs_outside_machine_ns": 0,
+ "python_in_machines": 1508,
+ "python_kernel_wide": 2008,
+ "python_in_client_container": 2,
+ "py_opens_daemon_tree": 379,
+ "py_opens_command_tree": 0,
+ "py_opens_all_trees": 379,
+ "nca_service_nrestarts": [
+  "0",
+  "0",
+  "0",
+  "0"
+ ],
+ "first_to_last_s": 270.087543679,
+ "programs_daemon": {
+  "nft": 84,
+  "ip": 149,
+  "wg": 489,
+  "iptables": 26,
+  "python3": 377
+ },
+ "programs_commands": {
+  "systemctl": 20
+ },
+ "python_daemon_files": [
+  "/usr/bin/python3",
+  "/usr/local/bin/python3",
+  "/usr/local/sbin/python3",
+  "/usr/sbin/python3"
+ ]
+}
