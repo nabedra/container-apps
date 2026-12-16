@@ -1,0 +1,9 @@
+daemon      running (unit: active)
+version     1.2.2
+api         v3
+state       left the cluster
+machine     0000000000000001 (no longer a member)
+cluster id  d7956ab7-f85a-4238-9ae5-715e3449137d
+left at     2026-12-16T17:37:58Z
+
+machine 0000000000000001 left cluster d7956ab7-f85a-4238-9a…

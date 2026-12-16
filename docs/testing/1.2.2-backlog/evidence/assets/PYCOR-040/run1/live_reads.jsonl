@@ -1,0 +1,51 @@
+{"at": "16:55:11", "why": "before the deploy", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.003, "raw": []}
+{"at": "16:58:24", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.023, "raw": []}
+{"at": "16:58:34", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.003, "raw": []}
+{"at": "16:58:45", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.829, "raw": []}
+{"at": "16:58:55", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "16:59:11", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 6.658, "raw": []}
+{"at": "16:59:21", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.01, "raw": []}
+{"at": "16:59:31", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.013, "raw": []}
+{"at": "16:59:41", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.003, "raw": []}
+{"at": "16:59:51", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:00:01", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:00:11", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:00:21", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.003, "raw": []}
+{"at": "17:00:31", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:00:41", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:00:51", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.003, "raw": []}
+{"at": "17:01:01", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.013, "raw": []}
+{"at": "17:01:12", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.239, "raw": []}
+{"at": "17:01:22", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.003, "raw": []}
+{"at": "17:01:32", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.017, "raw": []}
+{"at": "17:01:42", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.004, "raw": []}
+{"at": "17:01:52", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:02:02", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.003, "raw": []}
+{"at": "17:02:12", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.722, "raw": []}
+{"at": "17:02:22", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:02:32", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.003, "raw": []}
+{"at": "17:02:42", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.003, "raw": []}
+{"at": "17:02:52", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.003, "raw": []}
+{"at": "17:03:02", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:03:12", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:03:22", "why": "wait for the row", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.003, "raw": []}
+{"at": "17:03:32", "why": "bracket 1 A", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.009, "raw": []}
+{"at": "17:03:32", "why": "bracket 1 D", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": true, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:03:32", "why": "bracket 1 B", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.003, "raw": []}
+{"at": "17:03:32", "why": "bracket 1 A", "range": ["2026-12-16", "2026-12-16"], "group_by": ["kind"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.003, "raw": []}
+{"at": "17:03:32", "why": "bracket 1 D", "range": ["2026-12-16", "2026-12-16"], "group_by": ["kind"], "daily": true, "rows": 0, "pages": 1, "seconds": 0.005, "raw": []}
+{"at": "17:03:32", "why": "bracket 1 B", "range": ["2026-12-16", "2026-12-16"], "group_by": ["kind"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:03:32", "why": "bracket 1 A", "range": ["2026-12-14", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:03:32", "why": "bracket 1 D", "range": ["2026-12-14", "2026-12-16"], "group_by": ["app_id"], "daily": true, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:03:32", "why": "bracket 1 B", "range": ["2026-12-14", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:03:32", "why": "bracket 1 A", "range": ["2026-12-14", "2026-12-16"], "group_by": ["kind"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:03:32", "why": "bracket 1 D", "range": ["2026-12-14", "2026-12-16"], "group_by": ["kind"], "daily": true, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:03:32", "why": "bracket 1 B", "range": ["2026-12-14", "2026-12-16"], "group_by": ["kind"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:03:32", "why": "key kind", "range": ["2026-12-16", "2026-12-16"], "group_by": ["kind"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:03:32", "why": "key app_id", "range": ["2026-12-16", "2026-12-16"], "group_by": ["app_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:03:32", "why": "key job_id", "range": ["2026-12-16", "2026-12-16"], "group_by": ["job_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:03:32", "why": "key volume", "range": ["2026-12-16", "2026-12-16"], "group_by": ["volume"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:03:32", "why": "key machine_id", "range": ["2026-12-16", "2026-12-16"], "group_by": ["machine_id"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:03:32", "why": "key instance_type", "range": ["2026-12-16", "2026-12-16"], "group_by": ["instance_type"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.002, "raw": []}
+{"at": "17:03:32", "why": "key label:team", "range": ["2026-12-16", "2026-12-16"], "group_by": ["label:team"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.003, "raw": []}
+{"at": "17:03:32", "why": "key machine_label:zone", "range": ["2026-12-16", "2026-12-16"], "group_by": ["machine_label:zone"], "daily": false, "rows": 0, "pages": 1, "seconds": 0.003, "raw": []}

@@ -1,0 +1,24 @@
+commit 1de888bdeeeb95ec5740d63cf0e1325b8bca89d0  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)  strace -- version 6.19
+sdk tree sha256 b2c3b01cacf0b68bdc429a144788f192eeed79412e56dcd750bf6621c5d692d0
+uptime  18:11:10 up  6:19,  1 user,  load average: 4.48, 7.29, 9.38
+== check on the SDK of this clone ==
+python 3.14.4  sdk /home/dev/nca123/t13/sdk/python/src/nabedra_container_apps  L1 https://127.0.0.1:38485  L2 https://127.0.0.2:39455  L3 https://127.0.0.1:45987
+== summary ==
+group A: 400 cases, 0 failed
+group B: 800 cases, 0 failed
+group C1: 100 cases, 0 failed
+group C2: 45 cases, 0 failed
+group C3: 5 cases, 0 failed
+group C4: 5 cases, 0 failed
+group D: 136 cases, 0 failed
+group E: 20 cases, 0 failed
+cases 1511, failed 0; L1 accepted 1671 connections; L2 accepted 0; L3 accepted 0; requests that reached L2 in the last case 0; 124.3 s
+all expectations met
+exit code 0
+connect() calls by destination:
+  127.0.0.1:38485  1671  L1 (the configured endpoint)
+connect() calls that are not AF_INET: 0
+destinations other than the configured endpoint: 0 (0 calls)
+connect() calls to L1 1671; connections accepted by L1 1671; by L2 0; by L3 0
+strace summary exit code 0
+uptime  18:13:16 up  6:21,  1 user,  load average: 14.95, 10.13, 10.15

@@ -1,0 +1,156 @@
+commit d57c210f2ae222d68e3ebdc2b542cf08e2d9a358  Python 3.14.4  OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+uptime  17:48:44 up  5:56,  1 user,  load average: 3.79, 6.51, 8.69
+sdk 1.2.2 from /home/dev/nca123/t4/sdk/python/src/nabedra_container_apps/__init__.py
+ok   S1 first call succeeds: None
+ok   S1 requests are exactly GET /v3/info then GET /v3/cluster/status: GET /v3/info GET /v3/cluster/status
+ok   S1 every request names X-NCA-API-Version 3 and carries a bearer
+ok   S1 the version the SDK learned is the one reported: 1.2.2
+ok   S1 a second call is one request (the handshake is not repeated): 1
+ok   S2 first call succeeds: None
+ok   S2 requests are exactly GET /v3/info then GET /v3/cluster/status: GET /v3/info GET /v3/cluster/status
+ok   S2 every request names X-NCA-API-Version 3 and carries a bearer
+ok   S2 the version the SDK learned is the one reported: 1.2.7
+ok   S2 a second call is one request (the handshake is not repeated): 1
+ok   S3 first call succeeds: None
+ok   S3 requests are exactly GET /v3/info then GET /v3/cluster/status: GET /v3/info GET /v3/cluster/status
+ok   S3 every request names X-NCA-API-Version 3 and carries a bearer
+ok   S3 the version the SDK learned is the one reported: 1.4.0
+ok   S3 a second call is one request (the handshake is not repeated): 1
+ok   F4 raises exactly UnavailableError: UnavailableError
+ok   F4 code is incompatible_api: 'incompatible_api'
+FAIL F4 message names the SDK version: sdk 1.2.2
+ok   F4 message names the version to use: text after 'use' holds a dotted version number
+ok   F4 no request after the first call but the compatibility read: GET /v3/info
+ok   F4 second call raises the same error: UnavailableError incompatible_api
+ok   F4 later call apps.list raises the same error: UnavailableError incompatible_api
+ok   F4 later call machines.list raises the same error: UnavailableError incompatible_api
+ok   F4 later call secrets.set raises the same error: UnavailableError incompatible_api
+ok   F4 later call watch raises the same error: UnavailableError incompatible_api
+ok   F4 no request at all after the first call (second call and four later calls): 1 requests in total, 1 after the first call
+ok   F4 no request names another API version or touches /v1, /v2 or machines: GET /v3/info
+ok   F5 raises exactly UnavailableError: UnavailableError
+ok   F5 code is incompatible_api: 'incompatible_api'
+ok   F5 message names the SDK version: sdk 1.2.2
+ok   F5 message names the daemon version: daemon 0.9.0
+ok   F5 message names the version to use: text after 'use' holds a dotted version number
+ok   F5 no request after the first call but the compatibility read: GET /v3/info
+ok   F5 second call raises the same error: UnavailableError incompatible_api
+ok   F5 later call apps.list raises the same error: UnavailableError incompatible_api
+ok   F5 later call machines.list raises the same error: UnavailableError incompatible_api
+ok   F5 later call secrets.set raises the same error: UnavailableError incompatible_api
+ok   F5 later call watch raises the same error: UnavailableError incompatible_api
+ok   F5 no request at all after the first call (second call and four later calls): 1 requests in total, 1 after the first call
+ok   F5 no request names another API version or touches /v1, /v2 or machines: GET /v3/info
+ok   F6 raises exactly UnavailableError: UnavailableError
+ok   F6 code is incompatible_api: 'incompatible_api'
+ok   F6 message names the SDK version: sdk 1.2.2
+ok   F6 message names the daemon version: daemon 2.0.0
+ok   F6 message names the version to use: text after 'use' holds a dotted version number
+ok   F6 no request after the first call but the compatibility read: GET /v3/info
+ok   F6 second call raises the same error: UnavailableError incompatible_api
+ok   F6 later call apps.list raises the same error: UnavailableError incompatible_api
+ok   F6 later call machines.list raises the same error: UnavailableError incompatible_api
+ok   F6 later call secrets.set raises the same error: UnavailableError incompatible_api
+ok   F6 later call watch raises the same error: UnavailableError incompatible_api
+ok   F6 no request at all after the first call (second call and four later calls): 1 requests in total, 1 after the first call
+ok   F6 no request names another API version or touches /v1, /v2 or machines: GET /v3/info
+ok   F7 raises exactly UnavailableError: UnavailableError
+ok   F7 code is incompatible_api: 'incompatible_api'
+ok   F7 message names the SDK version: sdk 1.2.2
+ok   F7 message names the daemon version: daemon 3.1.0
+ok   F7 message names the version to use: text after 'use' holds a dotted version number
+ok   F7 no request after the first call but the compatibility read: GET /v3/info
+ok   F7 second call raises the same error: UnavailableError incompatible_api
+ok   F7 later call apps.list raises the same error: UnavailableError incompatible_api
+ok   F7 later call machines.list raises the same error: UnavailableError incompatible_api
+ok   F7 later call secrets.set raises the same error: UnavailableError incompatible_api
+ok   F7 later call watch raises the same error: UnavailableError incompatible_api
+ok   F7 no request at all after the first call (second call and four later calls): 1 requests in total, 1 after the first call
+ok   F7 no request names another API version or touches /v1, /v2 or machines: GET /v3/info
+ok   P1 raises exactly UnavailableError: UnavailableError
+ok   P1 code is incompatible_api: 'incompatible_api'
+ok   P1 message names the SDK version: sdk 1.2.2
+ok   P1 message names the daemon version: daemon 2.0.0
+ok   P1 message names the version to use: text after 'use' holds a dotted version number
+ok   P1 no request after the first call but the compatibility read: GET /v3/info
+ok   P1 second call raises the same error: UnavailableError incompatible_api
+ok   P1 later call apps.list raises the same error: UnavailableError incompatible_api
+ok   P1 later call machines.list raises the same error: UnavailableError incompatible_api
+ok   P1 later call secrets.set raises the same error: UnavailableError incompatible_api
+ok   P1 later call watch raises the same error: UnavailableError incompatible_api
+ok   P1 no request at all after the first call (second call and four later calls): 1 requests in total, 1 after the first call
+ok   P1 no request names another API version or touches /v1, /v2 or machines: GET /v3/info
+ok   P2 raises exactly UnavailableError: UnavailableError
+ok   P2 code is incompatible_api: 'incompatible_api'
+ok   P2 message names the SDK version: sdk 1.2.2
+ok   P2 message names the daemon version: daemon 0.9.0
+ok   P2 message names the version to use: text after 'use' holds a dotted version number
+ok   P2 no request after the first call but the compatibility read: GET /v3/info
+ok   P2 second call raises the same error: UnavailableError incompatible_api
+ok   P2 later call apps.list raises the same error: UnavailableError incompatible_api
+ok   P2 later call machines.list raises the same error: UnavailableError incompatible_api
+ok   P2 later call secrets.set raises the same error: UnavailableError incompatible_api
+ok   P2 later call watch raises the same error: UnavailableError incompatible_api
+ok   P2 no request at all after the first call (second call and four later calls): 1 requests in total, 1 after the first call
+ok   P2 no request names another API version or touches /v1, /v2 or machines: GET /v3/info
+ok   P3 raises exactly UnavailableError: UnavailableError
+ok   P3 code is incompatible_api: 'incompatible_api'
+ok   P3 message names the SDK version: sdk 1.2.2
+ok   P3 message names the daemon version: daemon 1.2.2
+ok   P3 message names the version to use: text after 'use' holds a dotted version number
+ok   P3 no request after the first call but the compatibility read: GET /v3/info
+ok   P3 second call raises the same error: UnavailableError incompatible_api
+ok   P3 later call apps.list raises the same error: UnavailableError incompatible_api
+ok   P3 later call machines.list raises the same error: UnavailableError incompatible_api
+ok   P3 later call secrets.set raises the same error: UnavailableError incompatible_api
+ok   P3 later call watch raises the same error: UnavailableError incompatible_api
+ok   P3 no request at all after the first call (second call and four later calls): 1 requests in total, 1 after the first call
+ok   P3 no request names another API version or touches /v1, /v2 or machines: GET /v3/info
+ok   L0 raises exactly UnavailableError: UnavailableError
+ok   L0 code is incompatible_api: 'incompatible_api'
+ok   L0 message names the SDK version: sdk 1.2.2
+FAIL L0 message names the version to use: text after 'use' holds a dotted version number
+ok   L0 the 410 call is one request (not retried): 1
+ok   L0 the next call raises the same error: UnavailableError
+ok   L0 and the one after it
+ok   L0 no request after the 410: 0 more
+ok   L1 the call before the 410 succeeds: None
+ok   L1 raises exactly UnavailableError: UnavailableError
+ok   L1 code is incompatible_api: 'incompatible_api'
+ok   L1 message names the SDK version: sdk 1.2.2
+FAIL L1 message names the version to use: text after 'use' holds a dotted version number
+ok   L1 the 410 call is one request (not retried): 1
+ok   L1 the next call raises the same error: UnavailableError
+ok   L1 and the one after it
+ok   L1 no request after the 410: 0 more
+ok   L2 the call before the 410 succeeds: None
+ok   L2 raises exactly UnavailableError: UnavailableError
+FAIL L2 code is incompatible_api: 'incompati***le_api'
+FAIL L2 message names the SDK version: sdk 1.2.2
+FAIL L2 message names the version to use: text after 'use' holds a dotted version number
+ok   L2 the 410 call is one request (not retried): 1
+FAIL L2 the next call raises the same error: None
+FAIL L2 and the one after it
+FAIL L2 no request after the 410: 2 more
+ok   L3 the call before the 410 succeeds: None
+ok   L3 raises exactly UnavailableError: UnavailableError
+ok   L3 code is incompatible_api: 'incompatible_api'
+ok   L3 message names the SDK version: sdk 1.2.2
+FAIL L3 message names the version to use: text after 'use' holds a dotted version number
+ok   L3 the 410 call is one request (not retried): 1
+ok   L3 the next call raises the same error: UnavailableError
+ok   L3 and the one after it
+ok   L3 no request after the 410: 0 more
+140 expectations, 10 failing
+  FAILED F4: message names the SDK version sdk 1.2.2
+  FAILED L0: message names the version to use text after 'use' holds a dotted version number
+  FAILED L1: message names the version to use text after 'use' holds a dotted version number
+  FAILED L2: code is incompatible_api 'incompati***le_api'
+  FAILED L2: message names the SDK version sdk 1.2.2
+  FAILED L2: message names the version to use text after 'use' holds a dotted version number
+  FAILED L2: the next call raises the same error None
+  FAILED L2: and the one after it 
+  FAILED L2: no request after the 410 2 more
+  FAILED L3: message names the version to use text after 'use' holds a dotted version number
+exit code 1
+uptime  17:48:46 up  5:56,  1 user,  load average: 3.79, 6.51, 8.69
