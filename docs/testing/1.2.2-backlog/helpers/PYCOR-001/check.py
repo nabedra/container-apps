@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """PYCOR-001: any reachable trusted controller serves every call (Python SDK 1.2.2, admin API v3).
 
+The calls of one entry are 0.8 s apart (GAP): the first run had none, so the capture window of a call (to 0.5 s after it)
+contained the next call and the raw checks, and part A5 failed for that reason (evidence note, "Reruns").
+
     python3 check.py [--out DIR] [--parts A,B,C] [--capture FILE]
 
 Cluster: ~/nca123/bin/live (LIVE_PREFIX, LIVE_SUBNET_PREFIX), 3 controllers (m1, m2, m4) and 1 worker (m3).
@@ -294,7 +297,10 @@ JOURNAL_ROWS: list[dict] = []
 REV_ROWS: list[dict] = []
 
 
-def timed(entry: str, call: str, fn):
+GAP = 0.8   # seconds of silence after each call: the capture window of a call ends 0.5 s after it, so windows never overlap
+
+
+def timed(entry: str, call: str, fn, after=None):
     t0 = time.time()
     res = exc = None
     try:
@@ -303,6 +309,9 @@ def timed(entry: str, call: str, fn):
         exc = e
     t1 = time.time()
     WINDOWS.append({"entry": entry, "call": call, "t0": t0, "t1": t1, "ok": exc is None, "error": cname(exc)})
+    if after is not None:
+        after(res, exc)   # reads that must be the first after the call returned (they send nothing between controllers)
+    time.sleep(GAP)
     return res, exc, t1 - t0
 
 
@@ -360,14 +369,11 @@ def run_entry(out, key, raw, ip, order, leader_ip, ip_to_machine, base_status, a
                f"{st.app_count} vs {len(raw.app_ids(leader_now))}")
 
     rev_before = raw.status(leader_now)["revision"]
-    dep, exc, sec = timed(name, "deploy", lambda: cluster.deploy(declared))
-    expect(exc is None, f"A1 {name}: cluster.deploy(new app) returns", cname(exc))
-    if dep is not None:
-        res["deploy"] = {"action": dep.action, "changes": [(c.kind, c.action) for c in dep.changes]}
-        expect(dep.action == "created" and [(c.kind, c.action) for c in dep.changes] == [("app", "create")],
-               f"A2 {name}: deploy is action created with the one change (app, create)", str(res["deploy"]))
-        expect(dep.revision == rev_before + 1, f"A2 {name}: deploy revision is the revision before + 1",
-               f"{dep.revision} vs {rev_before}+1")
+    reads: list[dict] = []
+
+    def read_revisions(dep, exc):
+        if dep is None:
+            return
         t_ret = time.time()
         for target in [*others, ip]:
             t_read = time.time()
@@ -378,9 +384,21 @@ def run_entry(out, key, raw, ip, order, leader_ip, ip_to_machine, base_status, a
                 while time.time() < end and raw.status(target)["revision"] != dep.revision:
                     time.sleep(0.02)
                 lag = time.time() - t_read
+            reads.append({"target": target, "first": first, "lag": lag, "since": t_read - t_ret})
+
+    dep, exc, sec = timed(name, "deploy", lambda: cluster.deploy(declared), after=read_revisions)
+    expect(exc is None, f"A1 {name}: cluster.deploy(new app) returns", cname(exc))
+    if dep is not None:
+        res["deploy"] = {"action": dep.action, "changes": [(c.kind, c.action) for c in dep.changes]}
+        expect(dep.action == "created" and [(c.kind, c.action) for c in dep.changes] == [("app", "create")],
+               f"A2 {name}: deploy is action created with the one change (app, create)", str(res["deploy"]))
+        expect(dep.revision == rev_before + 1, f"A2 {name}: deploy revision is the revision before + 1",
+               f"{dep.revision} vs {rev_before}+1")
+        for r in reads:
+            target, first, lag = r["target"], r["first"], r["lag"]
             same = first == dep.revision
             REV_ROWS.append({"entry": name, "read_through": ip_name(target), "deploy_revision": dep.revision, "first_read": first,
-                             "equal_at_first_read": same, "lag_s": round(lag, 3), "since_return_s": round(t_read - t_ret, 4)})
+                             "equal_at_first_read": same, "lag_s": round(lag, 3), "since_return_s": round(r["since"], 4)})
             who = "itself" if target == ip else f"{ip_name(target)}"
             expect(same, f"A3 {name}: status().revision through {who} right after the deploy equals the deploy's revision",
                    f"{first} vs {dep.revision}" + ("" if same else f", equal after {lag:.3f} s"))
@@ -415,6 +433,7 @@ def run_entry(out, key, raw, ip, order, leader_ip, ip_to_machine, base_status, a
     cluster.close()
     with direct():
         admin.secrets.remove(secret)
+    time.sleep(GAP)
     RESULTS[name] = res
     leader_after = next(i for i, m in ip_to_machine.items() if m["id"] == raw.status(ip)["leader_id"])
     if leader_after != leader_now:

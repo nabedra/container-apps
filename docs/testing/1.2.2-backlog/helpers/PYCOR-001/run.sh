@@ -31,7 +31,7 @@ tree_hash() { (cd "$1" && find nabedra_container_apps -name '*.py' | LC_ALL=C so
   echo "== check on the SDK of this clone =="
 } | tee "$OUT/run.log"
 start_cap "$OUT/capture.txt"
-TAG=${TAG_MAIN:-a} python3 "$HERE/check.py" --parts A,B,C --out "$OUT" --capture "$OUT/capture.txt" 2>&1 | tee -a "$OUT/run.log"
+TAG=${TAG_MAIN:-a} python3 "$HERE/check.py" --parts "${PARTS:-A,B,C}" --out "$OUT" --capture "$OUT/capture.txt" 2>&1 | tee -a "$OUT/run.log"
 echo "exit code ${PIPESTATUS[0]}" | tee -a "$OUT/run.log"
 stop_cap "$OUT/capture.txt"
 echo "uptime $(uptime)" | tee -a "$OUT/run.log"
