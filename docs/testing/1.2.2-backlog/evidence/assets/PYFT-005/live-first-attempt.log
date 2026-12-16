@@ -1,0 +1,97 @@
+commit 05f238895b4bf7489ef9fd78ab3a9499622bc094  python Python 3.14.4  binary 92e7d313cb29297f
+start 18:09:33  uptime 18:09:33 up  6:17,  1 user,  load average: 5.72, 8.75, 10.04
+SDK source sdk/python/src of the clone  endpoint https://172.31.240.14:7400 (machine m4)
+binary on m1: sha256 92e7d313cb29297f...  nca 1.2.2 (admin API v3)
+binary on m2: sha256 92e7d313cb29297f...  nca 1.2.2 (admin API v3)
+binary on m4: sha256 92e7d313cb29297f...  nca 1.2.2 (admin API v3)
+nca restart is a command of this release: True
+controllers: ['0000000000000001', '0000000000000002', '0000000000000004']  leader 0000000000000001
+{"iteration": 1, "pool_before_restart": 1, "local_port_before": 60824, "host_state_before": "ESTAB", "daemon_sees_before": "ESTAB", "restart_exit": 0, "restart_s": 0.11, "status_running_after_s": 1.25, "pid_before": "510", "pid_after": "748", "pool_after_restart": 1, "host_state_after": "CLOSE-WAIT", "daemon_sees_after": "FIN-WAIT-2", "stale_after": [true], "kind": "read", "call_s": 0.004, "from_running_s": 0.111, "error": null, "local_port_after": 54528}
+{"iteration": 2, "pool_before_restart": 1, "local_port_before": 54528, "host_state_before": "ESTAB", "daemon_sees_before": "ESTAB", "restart_exit": 0, "restart_s": 0.1, "status_running_after_s": 1.23, "pid_before": "748", "pid_after": "826", "pool_after_restart": 1, "host_state_after": "CLOSE-WAIT", "daemon_sees_after": "FIN-WAIT-2", "stale_after": [true], "kind": "write", "call_s": 0.017, "from_running_s": 0.108, "error": null, "local_port_after": 54530}
+{"iteration": 3, "pool_before_restart": 1, "local_port_before": 54530, "host_state_before": "ESTAB", "daemon_sees_before": "ESTAB", "restart_exit": 0, "restart_s": 0.08, "status_running_after_s": 1.22, "pid_before": "826", "pid_after": "905", "pool_after_restart": 1, "host_state_after": "CLOSE-WAIT", "daemon_sees_after": "FIN-WAIT-2", "stale_after": [true], "kind": "read", "call_s": 0.003, "from_running_s": 0.122, "error": null, "local_port_after": 54534}
+{"iteration": 4, "pool_before_restart": 1, "local_port_before": 54534, "host_state_before": "ESTAB", "daemon_sees_before": "ESTAB", "restart_exit": 0, "restart_s": 0.07, "status_running_after_s": 1.19, "pid_before": "905", "pid_after": "984", "pool_after_restart": 1, "host_state_after": "CLOSE-WAIT", "daemon_sees_after": "FIN-WAIT-2", "stale_after": [true], "kind": "write", "call_s": 0.014, "from_running_s": 0.14, "error": null, "local_port_after": 54550}
+{"iteration": 5, "pool_before_restart": 1, "local_port_before": 54550, "host_state_before": "ESTAB", "daemon_sees_before": "ESTAB", "restart_exit": 0, "restart_s": 0.07, "status_running_after_s": 1.19, "pid_before": "984", "pid_after": "1063", "pool_after_restart": 1, "host_state_after": "CLOSE-WAIT", "daemon_sees_after": "FIN-WAIT-2", "stale_after": [true], "kind": "read", "call_s": 0.004, "from_running_s": 0.173, "error": null, "local_port_after": 54564}
+{"iteration": 6, "pool_before_restart": 1, "local_port_before": 54564, "host_state_before": "ESTAB", "daemon_sees_before": "ESTAB", "restart_exit": 1, "restart_s": 0.1, "status_running_after_s": null, "pid_before": "1063", "pid_after": "0", "pool_after_restart": 1, "host_state_after": "CLOSE-WAIT", "daemon_sees_after": "none", "stale_after": [true], "kind": "write", "call_s": 8.366, "from_running_s": null, "error": "TransportError: transport: POST /v3/deploy: no answer from https://172.31.240.14:7400 after 5 attempt(s): cannot connect to https://172.31.240.14:7400: Connection refused", "local_port_after": null}
+Traceback (most recent call last):
+  File "/home/dev/nca123/t11/docs/testing/1.2.2-backlog/helpers/PYFT-005/live_check.py", line 190, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/nca123/t11/docs/testing/1.2.2-backlog/helpers/PYFT-005/live_check.py", line 114, in main
+    cluster.status()  # the prime
+    ~~~~~~~~~~~~~~^^
+  File "/home/dev/nca123/t11/sdk/python/src/nabedra_container_apps/cluster.py", line 144, in status
+    return ClusterStatus._from_wire(self._transport.request("GET", "/v3/cluster/status"))
+                                    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t11/sdk/python/src/nabedra_container_apps/_transport.py", line 962, in request
+    return self.exchange(
+           ~~~~~~~~~~~~~^
+        method, path, body, query=query, write=write, if_match=if_match, redact=redact, budget=budget
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ).data
+    ^
+  File "/home/dev/nca123/t11/sdk/python/src/nabedra_container_apps/_transport.py", line 997, in exchange
+    answer = self._call(method, path, target, payload, write, if_match, tuple(redact), call_deadline, stream=False)
+  File "/home/dev/nca123/t11/sdk/python/src/nabedra_container_apps/_transport.py", line 1351, in _call
+    raise _exhausted(
+    ...<4 lines>...
+    )
+nabedra_container_apps.errors.TransportError: transport: GET /v3/cluster/status: no answer from https://172.31.240.14:7400 after 5 attempt(s): cannot connect to https://172.31.240.14:7400: Connection refused
+exit code 1
+== negative control on the live cluster: the same check, SDK copy with a dead pooled connection taken and one attempt ==
+--- sdk/python/src/nabedra_container_apps/_transport.py	2026-12-15 18:17:06.007918355 +0100
++++ /home/dev/nca123/rel/mut-PYFT-005/src/nabedra_container_apps/_transport.py	2026-12-16 18:11:59.518277015 +0100
+@@ -103,7 +103,7 @@
+ 
+ API_VERSION = 3
+ DEFAULT_PORT = 7400
+-MAX_ATTEMPTS = 5
++MAX_ATTEMPTS = 1  # mutant: no second attempt on a new connection
+ BUDGET_SECONDS = 300.0
+ BACKOFF_SECONDS = (0.5, 1.0, 2.0, 4.0)
+ JITTER = 0.2
+@@ -1139,7 +1139,7 @@
+                 conn = self._idle.pop() if self._idle else None
+             if conn is None:
+                 break
+-            if conn.stale():
++            if False:  # mutant: a dead connection is taken as it is
+                 conn.close()
+                 continue
+             conn.cancelled = self._closed_event.is_set
+mutant tree sha256 (list of file sha256s): f58d0973e491f58c03dc33d3bf326304126ace645bcb7607f4dc42ba30ff7b71
+start 18:11:59  uptime 18:11:59 up  6:20,  1 user,  load average: 9.41, 8.16, 9.57
+SDK source /home/dev/nca123/rel/mut-PYFT-005/src  endpoint https://172.31.240.14:7400 (machine m4)
+binary on m1: sha256 92e7d313cb29297f...  nca 1.2.2 (admin API v3)
+binary on m2: sha256 92e7d313cb29297f...  nca 1.2.2 (admin API v3)
+binary on m4: sha256 92e7d313cb29297f...  nca 1.2.2 (admin API v3)
+nca restart is a command of this release: True
+controllers: ['0000000000000001', '0000000000000002', '0000000000000004']  leader 0000000000000001
+Traceback (most recent call last):
+  File "/home/dev/nca123/t11/docs/testing/1.2.2-backlog/helpers/PYFT-005/live_check.py", line 190, in <module>
+    main()
+    ~~~~^^
+  File "/home/dev/nca123/t11/docs/testing/1.2.2-backlog/helpers/PYFT-005/live_check.py", line 114, in main
+    cluster.status()  # the prime
+    ~~~~~~~~~~~~~~^^
+  File "/home/dev/nca123/rel/mut-PYFT-005/src/nabedra_container_apps/cluster.py", line 144, in status
+    return ClusterStatus._from_wire(self._transport.request("GET", "/v3/cluster/status"))
+                                    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/rel/mut-PYFT-005/src/nabedra_container_apps/_transport.py", line 962, in request
+    return self.exchange(
+           ~~~~~~~~~~~~~^
+        method, path, body, query=query, write=write, if_match=if_match, redact=redact, budget=budget
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ).data
+    ^
+  File "/home/dev/nca123/rel/mut-PYFT-005/src/nabedra_container_apps/_transport.py", line 996, in exchange
+    self._ensure_handshake(call_deadline)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/rel/mut-PYFT-005/src/nabedra_container_apps/_transport.py", line 1427, in _ensure_handshake
+    answer = self._call("GET", "/v3/info", "/v3/info", None, None, None, (), call_deadline, stream=False)
+  File "/home/dev/nca123/rel/mut-PYFT-005/src/nabedra_container_apps/_transport.py", line 1351, in _call
+    raise _exhausted(
+    ...<4 lines>...
+    )
+nabedra_container_apps.errors.TransportError: transport: GET /v3/info: no answer from https://172.31.240.14:7400 after 1 attempt(s): cannot connect to https://172.31.240.14:7400: Connection refused
+exit code 1 (must not be 0)
+== git status of the product tree (must print nothing) ==
