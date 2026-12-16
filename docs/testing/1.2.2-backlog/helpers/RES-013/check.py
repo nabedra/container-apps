@@ -202,14 +202,29 @@ def pod_row(p):
             "created_at": p.created_at.isoformat(), "job_id": p.job_id, "run_id": p.run_id}
 
 
+def host_idle_cores(seconds=5.0):
+    """Idle + iowait of the host's /proc/stat over `seconds`, in cores."""
+    def snap():
+        f = [int(x) for x in open("/proc/stat").readline().split()[1:]]
+        return f[3] + f[4], time.time()
+    i0, t0 = snap()
+    time.sleep(seconds)
+    i1, t1 = snap()
+    return (i1 - i0) / int(host("getconf", "CLK_TCK").strip()) / (t1 - t0)
+
+
 def wait_quiet():
+    """Before the pods are deployed: the one-minute load is at most 10 (the brief) and, added after the first run
+    met a burst of other work in its first window, the host's idle CPU over 5 s is at least 6 cores (a stricter test than the
+    record's 2 idle cores, taken without the pods). Waits up to 20 minutes, then goes on and says so."""
     start = time.time()
     while True:
-        la = load1()
-        if la <= LOAD_QUIET or time.time() - start > LOAD_WAIT_LIMIT:
-            lib.log("LOAD_WAIT", {"load1": la, "waited_s": round(time.time() - start, 1), "limit": LOAD_QUIET, "gave_up": la > LOAD_QUIET})
+        la, idle = load1(), host_idle_cores()
+        quiet = la <= LOAD_QUIET and idle >= 6.0
+        if quiet or time.time() - start > LOAD_WAIT_LIMIT:
+            lib.log("LOAD_WAIT", {"load1": la, "host_idle_cores_5s": round(idle, 2), "waited_s": round(time.time() - start, 1), "limit": LOAD_QUIET, "gave_up": not quiet})
             return la
-        time.sleep(15)
+        time.sleep(10)
 
 
 def main():
