@@ -1,0 +1,13 @@
+--- a/daemon/src/install.rs	2026-12-16 17:07:55.686808500 +0100
++++ b/daemon/src/install.rs	2026-12-16 17:07:55.712504634 +0100
+@@ -184,8 +184,8 @@
+     ensure_dir(DATA_DIR, 0o700)?;
+     ensure_dir(RUN_DIR, 0o700)?;
+ 
+-    if needs_config && !cfg_path.exists() {
+-        let text = serde_json::to_vec_pretty(&config)?;
++    if true || (needs_config && !cfg_path.exists()) {
++        let text = serde_json::to_vec_pretty(&NodeConfig::default())?;
+         write_if_changed(&cfg_path, &text, 0o600)?;
+     }
+ 

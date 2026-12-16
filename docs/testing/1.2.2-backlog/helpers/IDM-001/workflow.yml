@@ -1,0 +1,139 @@
+# Moved here after the runs. To run it again, copy it to .github/workflows/idm001-install-smoke.yml on branch bl/IDM-001 and push.
+# IDM-001 (`nca install` run twice changes nothing) on fresh GitHub-hosted runners with real systemd. One build of the
+# product commit, one build of the control (an install that rewrites config.json with defaults), then two smoke jobs:
+# the product (installs 1 to 5, init, one app with 2 instances, a control window without an install) and the
+# control (installs 1 and 2). Read-only token, no repository secrets, runs on a push to this branch only.
+# The API key that `nca init` prints is parsed in memory, masked and dropped: it is never written to a file.
+name: IDM-001 install smoke
+
+on:
+  push:
+    branches: [bl/IDM-001]
+    paths:
+      - .github/workflows/idm001-install-smoke.yml
+
+permissions:
+  contents: read
+
+env:
+  PRODUCT_SHA: 99c364edcf89b49bcdcfa2befe953a0217c313cf
+  HELPERS: docs/testing/1.2.2-backlog/helpers/IDM-001
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          sparse-checkout: docs/testing/1.2.2-backlog/helpers/IDM-001
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PRODUCT_SHA }}
+          path: product
+      - name: Toolchain
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' product/rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+          echo "ImageVersion=$ImageVersion"
+          git -C product rev-parse HEAD
+      - name: Build the product once
+        working-directory: product/daemon
+        run: |
+          cargo build --release --locked
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp target/release/nca "$GITHUB_WORKSPACE/out/nca-product"
+      - name: Build the control whose install rewrites config.json with defaults
+        working-directory: product
+        run: |
+          git apply "$GITHUB_WORKSPACE/harness/$HELPERS/rewrite-config.patch"
+          git diff --stat
+          (cd daemon && cargo build --release --locked)
+          cp daemon/target/release/nca "$GITHUB_WORKSPACE/out/nca-rewrites-config"
+          git checkout -- daemon/src
+          test -z "$(git status --porcelain)"
+      - name: Checksums
+        id: sums
+        run: |
+          cd out
+          sha256sum nca-* | tee SHA256SUMS
+          {
+            echo 'sums<<EOF'
+            cat SHA256SUMS
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nca-binaries
+          path: out/
+          if-no-files-found: error
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mode: product, binary: nca-product }
+          - { mode: control, binary: nca-rewrites-config }
+    name: idm001 ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            docs/testing/1.2.2-backlog/helpers/IDM-001
+            scripts/live/install-smoke-images.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: nca-binaries
+          path: ${{ runner.temp }}/bin
+      - name: Verify the binary against the build job and put it in place
+        env:
+          SUMS: ${{ needs.build.outputs.sums }}
+        run: |
+          cd "$RUNNER_TEMP/bin"
+          printf '%s\n' "$SUMS" | grep " ${{ matrix.binary }}\$" | sha256sum -c -
+          sudo install -m 0755 "${{ matrix.binary }}" /usr/local/bin/nca
+          sha256sum /usr/local/bin/nca
+          mkdir -p "$RUNNER_TEMP/out"
+          echo "SMOKE_OUT=$RUNNER_TEMP/out" >> "$GITHUB_ENV"
+      - name: Docker images the app needs, through a registry mirror
+        if: matrix.mode == 'product'
+        run: bash scripts/live/install-smoke-images.sh
+      - name: Packages that nca install and nca init check for (README, Requirements), and the sqlite3 reader
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends wireguard-tools nftables iproute2 sqlite3
+          sudo modprobe -a wireguard br_netfilter || true
+          command -v wg nft ip sqlite3
+      - name: idm001 ${{ matrix.mode }}
+        shell: bash
+        run: python3 -u "$HELPERS/smoke.py" ${{ matrix.mode }}
+      - name: Keep keys out of everything that is uploaded
+        if: always()
+        run: |
+          sudo chown -R "$USER" "$SMOKE_OUT" || true
+          if grep -rIlE 'nca_v1\.[A-Za-z0-9_-]{8,}|nca_[a-z]*_?[0-9a-f]{12}_[A-Za-z0-9]{8,}' "$SMOKE_OUT"; then echo "a key-shaped string is in the output above"; rm -rf "$SMOKE_OUT"; exit 1; fi
+          echo "no key in the output"
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '### idm001 ${{ matrix.mode }} (image '"$ImageOS $ImageVersion"')'
+            echo '```'
+            grep -E '^(CHECK \[req\]|INSTALL|CONTROL|RESULT|SUMMARY|  FAIL)' "$SMOKE_OUT/smoke.log" | cut -c1-400 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-idm001-${{ matrix.mode }}
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: warn

@@ -1,0 +1,25 @@
+case	page	target	daily pair
+A01	1	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=app_id	-
+A01	2	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=app_id&page_token=tok-A01-1	-
+A02	1	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=kind	-
+A03	1	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=kind%2Capp_id	-
+A04	1	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=job_id	-
+A05	1	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=volume	-
+A06	1	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=machine_id%2Cinstance_type	-
+A07	1	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=label%3Ateam%2Cmachine_label%3Azone&label=team%3Dweather&label=tier%3Dgold	-
+A08	1	/v3/usage?start=2026-11-28&end=2026-11-30&group_by=app_id&daily=true	('daily', 'true')
+A09	1	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=app_id	-
+A10	1	/v3/usage?start=2026-11-29&end=2026-11-30&group_by=kind%2Capp_id&daily=true	('daily', 'true')
+A11	1	/v3/usage?start=2026-12-14&end=2026-12-16&group_by=app_id	-
+A12	1	/v3/usage?start=2026-01-01&end=2026-01-01&group_by=app_id	-
+C	1	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=kind	-
+C	1	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=app_id	-
+C	1	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=job_id	-
+C	1	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=volume	-
+C	1	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=machine_id	-
+C	1	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=instance_type	-
+C	1	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=label%3Ateam	-
+C	1	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=machine_label%3Azone	-
+C	1	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=label%3Aa.b_c-d	-
+C	1	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=machine_label%3Arack-1	-
+C	1	/v3/usage?start=2026-11-01&end=2026-11-30&group_by=kind%2Capp_id%2Cjob_id%2Cvolume%2Cmachine_id%2Cinstance_type%2Clabel%3Ateam%2Cmachine_label%3Azone	-

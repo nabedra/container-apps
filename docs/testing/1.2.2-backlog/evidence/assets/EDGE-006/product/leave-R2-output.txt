@@ -1,0 +1,3 @@
+   1.596 stdout: machine 0000000000000003 is leaving the cluster: its pods move to other machines, a controller gives up its Raft seat, then the machine is removed from nca machines; waiting...
+  45.717 stdout: machine 0000000000000003 left cluster 84a16f26-6a7c-43f4-9ba5-3bde330f9cf5: it is no longer in nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join
+exit 0

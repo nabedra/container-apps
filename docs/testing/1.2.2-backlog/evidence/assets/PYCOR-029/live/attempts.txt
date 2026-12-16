@@ -1,0 +1,11 @@
+pycor029-infra hr-9314eeaa9551182c state succeeded attempt 2 reason None message None
+   attempt {"attempt": 1, "created_at": 1797441637606, "exit_code": null, "finished_at": 1797441650540, "machine_id": "0000000000000001", "message": "attempt 1 ended with an error", "pending_ms": 12934, "pod_id": "_crons:pycor029-infra.hr-9314eeaa9551182c:1", "started_at": 1797441650540, "state": "failed"}
+   attempt {"attempt": 2, "created_at": 1797441651788, "exit_code": 0, "finished_at": 1797441666281, "machine_id": "0000000000000001", "message": null, "pending_ms": 4463, "pod_id": "_crons:pycor029-infra.hr-9314eeaa9551182c:2", "started_at": 1797441656251, "state": "succeeded"}
+   logs attempt 1 lines 1 PYCOR029 lines 1 first 120: PYCOR029 {"cluster_from_env": {"endpoint": "https://172.31.249.11:7400"}, "event": {"app_id": null, "cluster_id": "6b17c
+   logs attempt 2 lines 1 PYCOR029 lines 1 first 120: PYCOR029 {"cluster_from_env": {"endpoint": "https://172.31.249.11:7400"}, "event": {"app_id": null, "cluster_id": "6b17c
+pycor029-ord r-628ba579997bc2cc state succeeded attempt 1 reason None message None
+   attempt {"attempt": 1, "created_at": 1797441607963, "exit_code": 0, "finished_at": 1797441634400, "machine_id": "0000000000000002", "message": null, "pending_ms": 20980, "pod_id": "_crons:pycor029-ord.r-628ba579997bc2cc:1", "started_at": 1797441628943, "state": "succeeded"}
+   logs attempt 1 lines 1 PYCOR029 lines 1 first 120: PYCOR029 {"cluster_from_env": {"error": "ValidationError", "message": "invalid: NCA_ENDPOINT is not set", "path": "NCA_E
+pycor029-ord r-eb5ae41a141d87c4 state succeeded attempt 1 reason None message None
+   attempt {"attempt": 1, "created_at": 1797441573165, "exit_code": 0, "finished_at": 1797441604289, "machine_id": "0000000000000001", "message": null, "pending_ms": 18903, "pod_id": "_crons:pycor029-ord.r-eb5ae41a141d87c4:1", "started_at": 1797441592068, "state": "succeeded"}
+   logs attempt 1 lines 1 PYCOR029 lines 1 first 120: PYCOR029 {"cluster_from_env": {"error": "ValidationError", "message": "invalid: NCA_ENDPOINT is not set", "path": "NCA_E

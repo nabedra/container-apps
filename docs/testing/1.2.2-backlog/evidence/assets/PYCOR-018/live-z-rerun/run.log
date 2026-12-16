@@ -1,0 +1,75 @@
+commit 5fe816765860e0a2de8d4472af027b36fa397cb4  python Python 3.14.4
+92e7d313cb29297f
+uptime  18:34:42 up  6:42,  1 user,  load average: 16.25, 13.81, 15.63
+[    0.1s load 16.25] sdk /home/dev/nca123/t6/sdk/python/src/nabedra_container_apps/__init__.py; 18:34:42 up  6:42,  1 user,  load average: 16.25, 13.81, 15.63
+[    3.2s load 15.91] pcz-02 start
+[    3.2s load 15.91] pcz-05 start
+[    3.2s load 15.91] pcz-03 start
+[    3.2s load 15.91] pcz-01 start
+[    3.2s load 15.91] pcz-04 start
+[   91.1s load 21.63] pcz-04 done ok=True checks=8 (88s)
+[   91.1s load 21.63] pcz-06 start
+[   91.3s load 21.63] pcz-01 done ok=True checks=8 (88s)
+[   91.3s load 21.63] pcz-02 done ok=True checks=8 (88s)
+[   91.3s load 21.63] pcz-03 done ok=True checks=8 (88s)
+[   91.3s load 21.63] pcz-07 start
+[   91.3s load 21.63] pcz-08 start
+[   91.3s load 21.63] pcz-09 start
+[   93.9s load 22.30] pcz-05 done ok=True checks=8 (91s)
+[   93.9s load 22.30] pcz-10 start
+[  171.0s load 19.06] pcz-06 done ok=True checks=8 (80s)
+[  175.2s load 18.97] pcz-07 done ok=True checks=8 (84s)
+[  175.2s load 18.97] pcz-10 done ok=True checks=8 (81s)
+[  175.3s load 18.97] pcz-09 done ok=True checks=8 (84s)
+[  175.3s load 18.97] pcz-08 done ok=True checks=8 (84s)
+[  175.3s load 18.97] group Z: 10/10 runs all ok
+{
+ "sdk": "/home/dev/nca123/t6/sdk/python/src/nabedra_container_apps/__init__.py",
+ "start": "2026-12-16 18:34:42",
+ "uptime_start": "18:34:42 up  6:42,  1 user,  load average: 16.25, 13.81, 15.63",
+ "machines": [
+  [
+   "0000000000000001",
+   "controller",
+   "active"
+  ],
+  [
+   "0000000000000002",
+   "controller",
+   "active"
+  ],
+  [
+   "0000000000000003",
+   "worker",
+   "active"
+  ],
+  [
+   "0000000000000004",
+   "controller",
+   "active"
+  ]
+ ],
+ "groups": {
+  "Z": {
+   "seconds": 172,
+   "uptime_start": "18:34:45 up  6:42,  1 user,  load average: 15.91, 13.77, 15.61",
+   "uptime_end": "18:37:38 up  6:45,  1 user,  load average: 18.97, 17.22, 16.72",
+   "runs_all_ok": 10,
+   "runs": 10,
+   "table": {
+    "Z1: deploy action": "10/10",
+    "Z1: ready": "10/10",
+    "Z2: held at 3 pods by the pushed metric": "10/10",
+    "Z3: identical redeploy is `unchanged`": "10/10",
+    "Z3: 3 pods, same pods, same revision and generation for 60 s": "10/10",
+    "Z3: the declaration is unchanged": "10/10",
+    "Z3: no container of the app created or started, exactly 3 running in every 2 s bin": "10/10",
+    "Z3: pushes kept coming (none failed, longest gap < 30 s)": "10/10"
+   }
+  }
+ },
+ "uptime_end": "18:37:40 up  6:45,  1 user,  load average: 23.54, 18.19, 17.03"
+}
+failed checks: 0
+exit code 0
+uptime  18:37:40 up  6:45,  1 user,  load average: 23.54, 18.19, 17.03

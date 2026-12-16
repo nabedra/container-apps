@@ -1,0 +1,47 @@
+{
+ "sdk": "/home/dev/nca123/t6/sdk/python/src/nabedra_container_apps/__init__.py",
+ "start": "2026-12-16 18:34:42",
+ "uptime_start": "18:34:42 up  6:42,  1 user,  load average: 16.25, 13.81, 15.63",
+ "machines": [
+  [
+   "0000000000000001",
+   "controller",
+   "active"
+  ],
+  [
+   "0000000000000002",
+   "controller",
+   "active"
+  ],
+  [
+   "0000000000000003",
+   "worker",
+   "active"
+  ],
+  [
+   "0000000000000004",
+   "controller",
+   "active"
+  ]
+ ],
+ "groups": {
+  "Z": {
+   "seconds": 172,
+   "uptime_start": "18:34:45 up  6:42,  1 user,  load average: 15.91, 13.77, 15.61",
+   "uptime_end": "18:37:38 up  6:45,  1 user,  load average: 18.97, 17.22, 16.72",
+   "runs_all_ok": 10,
+   "runs": 10,
+   "table": {
+    "Z1: deploy action": "10/10",
+    "Z1: ready": "10/10",
+    "Z2: held at 3 pods by the pushed metric": "10/10",
+    "Z3: identical redeploy is `unchanged`": "10/10",
+    "Z3: 3 pods, same pods, same revision and generation for 60 s": "10/10",
+    "Z3: the declaration is unchanged": "10/10",
+    "Z3: no container of the app created or started, exactly 3 running in every 2 s bin": "10/10",
+    "Z3: pushes kept coming (none failed, longest gap < 30 s)": "10/10"
+   }
+  }
+ },
+ "uptime_end": "18:37:40 up  6:45,  1 user,  load average: 23.54, 18.19, 17.03"
+}
