@@ -573,7 +573,10 @@ pub struct MachineCert {
 
 impl MachineCert {
     pub(crate) fn key_id(&self) -> Result<String> {
-        Ok(PeerTls::peer_identity(first_cert_der(&self.cert_pem)?.as_ref())?.2)
+        Ok(machine_subject(&parse_machine_cert(
+            first_cert_der(&self.cert_pem)?.as_ref(),
+        )?)?
+        .2)
     }
 }
 
@@ -607,6 +610,8 @@ pub struct PeerTls {
     pub client: Arc<rustls::ClientConfig>,
     /// Directed workload RPCs may also use worker server certificates.
     pub member_client: Arc<rustls::ClientConfig>,
+    /// The control-plane CA certificate: only a client certificate it signed is a controller.
+    control_ca: CertificateDer<'static>,
 }
 
 fn provider() -> Arc<rustls::crypto::CryptoProvider> {
@@ -623,6 +628,7 @@ impl PeerTls {
         let worker_ca_der = first_cert_der(&identity.keys.worker_ca.cert_pem)?;
         let mut roots = rustls::RootCertStore::empty();
         roots.add(ca_der.clone()).map_err(tls_err)?;
+        let control_ca = ca_der.clone();
         let control_roots = Arc::new(roots.clone());
         roots.add(worker_ca_der.clone()).map_err(tls_err)?;
         let roots = Arc::new(roots);
@@ -677,31 +683,55 @@ impl PeerTls {
             server: Arc::new(server),
             client: client(control_roots)?,
             member_client: client(roots)?,
+            control_ca,
         })
     }
     /// The machine id in a verified peer certificate.
     pub fn peer_machine(cert_der: &[u8]) -> Result<MachineId> {
-        Ok(Self::peer_identity(cert_der)?.0)
+        Ok(machine_subject(&parse_machine_cert(cert_der)?)?.0)
     }
 
-    pub(crate) fn peer_identity(cert_der: &[u8]) -> Result<(MachineId, bool, String)> {
-        let (_, cert) = x509_parser::parse_x509_certificate(cert_der)
-            .map_err(|_| Error::unauthenticated("bad peer certificate"))?;
-        let cn = cert
-            .subject()
-            .iter_common_name()
-            .next()
-            .and_then(|cn| cn.as_str().ok())
-            .ok_or_else(|| Error::unauthenticated("peer certificate names no machine"))?;
-        let id = cn
-            .parse()
-            .map_err(|_| Error::unauthenticated("peer certificate names no machine"))?;
-        let control = cert
-            .subject()
-            .iter_organizational_unit()
-            .any(|value| value.as_str().ok() == Some("nca control plane"));
-        Ok((id, control, fingerprint_der(cert.public_key().raw)))
+    /// Machine id, control-plane role and public-key fingerprint of a client certificate
+    /// that [`PeerTls::server`] verified. That verifier trusts both CAs, so the control unit
+    /// alone does not make a controller: the certificate must also carry the control-plane
+    /// CA's signature. The signature is checked against that CA's key, not matched by issuer
+    /// name, so a chain through the worker CA cannot borrow the control CA's name. Once per
+    /// connection, and only for a certificate with the unit.
+    pub(crate) fn peer_identity(&self, cert_der: &[u8]) -> Result<(MachineId, bool, String)> {
+        let cert = parse_machine_cert(cert_der)?;
+        let (id, unit, key_id) = machine_subject(&cert)?;
+        let control = unit
+            && x509_parser::parse_x509_certificate(self.control_ca.as_ref())
+                .is_ok_and(|(_, ca)| cert.verify_signature(Some(ca.public_key())).is_ok());
+        Ok((id, control, key_id))
     }
+}
+
+fn parse_machine_cert(cert_der: &[u8]) -> Result<x509_parser::certificate::X509Certificate<'_>> {
+    x509_parser::parse_x509_certificate(cert_der)
+        .map(|(_, cert)| cert)
+        .map_err(|_| Error::unauthenticated("bad peer certificate"))
+}
+
+/// Machine id, whether the subject carries the control-plane unit, and the public-key
+/// fingerprint. The unit is the controller role only with [`PeerTls::peer_identity`]'s check.
+fn machine_subject(
+    cert: &x509_parser::certificate::X509Certificate<'_>,
+) -> Result<(MachineId, bool, String)> {
+    let cn = cert
+        .subject()
+        .iter_common_name()
+        .next()
+        .and_then(|cn| cn.as_str().ok())
+        .ok_or_else(|| Error::unauthenticated("peer certificate names no machine"))?;
+    let id = cn
+        .parse()
+        .map_err(|_| Error::unauthenticated("peer certificate names no machine"))?;
+    let unit = cert
+        .subject()
+        .iter_organizational_unit()
+        .any(|value| value.as_str().ok() == Some("nca control plane"));
+    Ok((id, unit, fingerprint_der(cert.public_key().raw)))
 }
 
 /// Client config for a joiner: no client certificate, and the server chain must contain the
@@ -893,4 +923,46 @@ pub(crate) fn key32_from_b64(s: &str) -> Result<[u8; 32]> {
 
 pub(crate) fn b64(bytes: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_control_plane_ca_grants_the_controller_role() {
+        // Both CAs under one name: the role must not depend on the issuer name.
+        let keys = ClusterKeys {
+            ca: Ca::generate("c").unwrap(),
+            worker_ca: Ca::generate("c").unwrap(),
+            data_key: None,
+        };
+        let tls = PeerTls::new(&Identity {
+            machine: MachineId(1),
+            install_id: uuid::Uuid::nil(),
+            cluster: uuid::Uuid::nil(),
+            cert: keys.ca.issue(MachineId(1), &[]).unwrap(),
+            keys: keys.clone(),
+            admin_sans: Vec::new(),
+        })
+        .unwrap();
+        let identity = |pem: &str| {
+            tls.peer_identity(first_cert_der(pem).unwrap().as_ref())
+                .unwrap()
+        };
+        // `Ca::issue` always writes the control unit.
+        let controller = keys.ca.issue(MachineId(2), &[]).unwrap().cert_pem;
+        assert_eq!(identity(&controller).0, MachineId(2));
+        assert!(identity(&controller).1);
+        let forged = keys.worker_ca.issue(MachineId(2), &[]).unwrap().cert_pem;
+        assert_eq!(identity(&forged).0, MachineId(2));
+        assert!(!identity(&forged).1);
+        let csr = machine_csr(&machine_key().unwrap()).unwrap();
+        let worker = keys
+            .worker_ca
+            .issue_csr(MachineId(3), &[], false, &csr)
+            .unwrap();
+        assert_eq!(identity(&worker).0, MachineId(3));
+        assert!(!identity(&worker).1);
+    }
 }
