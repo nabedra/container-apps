@@ -1,0 +1,7 @@
+01d87abdff71b3959cd21b159262f25ff18287e5dff2aa66062629f9ab325bd9  /home/dev/nca123/rel/nca-62699a1a
+42760da28d4a3d37f53011afcdfc089b1b3de4069fba0f3d90b9c1ba9af3e622  /home/dev/nca123/rel/mut-COR-025
+ 14:25:18 up  2:33,  1 user,  load average: 8.10, 13.56, 14.64
+Prepared nca-bl-cor025 at 172.31.247.29:5000; log /home/dev/nca123/live-nca-bl-cor025/fixture.log
+ 14:25:18 up  2:33,  1 user,  load average: 8.10, 13.56, 14.64
+ 14:37:08 up  2:45,  1 user,  load average: 12.90, 13.50, 13.79
+ 14:44:25 up  2:52,  1 user,  load average: 10.44, 13.00, 13.72

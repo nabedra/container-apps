@@ -1,5 +1,5 @@
-//! Owner: F (1.1.0: P11). Plan: CLI reference; wire: `docs/api/v3.md` §17 (one command per
-//! endpoint). Every command accepts `--json` and `--context`.
+//! Owner: F (1.1.0: P11). Plan: CLI reference; wire: `docs/api/v3.md`, "Command line" (one
+//! command per endpoint). Every command accepts `--json` and `--context`.
 //!
 //! Operator commands talk to the local daemon over its Unix socket; the admin commands map
 //! one to one onto the `/v3` collections. Secrets, passwords, tokens and API keys are only
@@ -248,7 +248,7 @@ pub struct EventsArgs {
     #[arg(long, short)]
     pub follow: bool,
     /// At most this many events (page mode).
-    #[arg(long)]
+    #[arg(long, value_parser = clap::value_parser!(u32).range(1..))]
     pub limit: Option<u32>,
     /// This daemon's own events, over the local socket.
     #[arg(long)]
@@ -467,7 +467,7 @@ pub enum JobCmd {
         /// pending, running, unknown, succeeded, failed, cancelled or skipped.
         #[arg(long)]
         state: Option<String>,
-        #[arg(long)]
+        #[arg(long, value_parser = clap::value_parser!(u32).range(1..))]
         limit: Option<u32>,
     },
     #[command(subcommand)]

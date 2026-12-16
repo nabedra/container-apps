@@ -1,0 +1,44 @@
+[
+ {
+  "action": "destroy",
+  "exit": null,
+  "name": "nca-term-main-1-g1",
+  "signal": null,
+  "t_from_gone": 0.03
+ },
+ {
+  "action": "destroy",
+  "exit": null,
+  "name": "nca-term-main-0-g1",
+  "signal": null,
+  "t_from_gone": 0.05
+ },
+ {
+  "action": "start",
+  "exit": null,
+  "name": "nca-stubborn-main-0-g1",
+  "signal": null,
+  "t_from_gone": 0.7
+ },
+ {
+  "action": "kill",
+  "exit": null,
+  "name": "nca-stubborn-main-0-g1",
+  "signal": "9",
+  "t_from_gone": 0.72
+ },
+ {
+  "action": "die",
+  "exit": "137",
+  "name": "nca-stubborn-main-0-g1",
+  "signal": null,
+  "t_from_gone": 1.04
+ },
+ {
+  "action": "destroy",
+  "exit": null,
+  "name": "nca-stubborn-main-0-g1",
+  "signal": null,
+  "t_from_gone": 1.06
+ }
+]

@@ -1,0 +1,35 @@
+COR-005 analysis, group main
+trace: 146270 exec calls kernel-wide, 92119 new processes, 0 opens of a path with .py by a tree; 638.1 s from the first to the last line; lost events 0; unreadable lines 0
+bpftrace counters at exit: {'open_tree': 86000, 'x_total': 146270, 'x_tree1': 23754, 'x_tree2': 1355}
+first nca exec of the cluster to the last exec in a tree: 632.2 s; trace begun 4.3 s before the first, ended 1.6 s after the last
+
+completeness: the script started 58 `nca` commands in the machines; the trace holds 58 nca command execs there (missing from the trace 0, in the trace but not started by the script 0)
+nca commands by machine: m1 20, m2 3, m3 3, m4 32
+
+daemons: 4 exec(s) of `nca daemon`: m1 tgid 5040 file /usr/local/bin/nca argv /usr/local/bin/nca daemon; m2 tgid 5756 file /usr/local/bin/nca argv /usr/local/bin/nca daemon; m3 tgid 6500 file /usr/local/bin/nca argv /usr/local/bin/nca daemon; m4 tgid 7070 file /usr/local/bin/nca argv /usr/local/bin/nca daemon
+
+executions by the daemon trees (children of `nca daemon`, any depth): 7505 execve calls, 2059 launches; by the nca command trees (children of a command): 160 calls, 40 launches
+python in a daemon tree: 0 execve calls (0 launches); in a command tree: 0; nca execs themselves naming python: 0
+python anywhere in the four machines' PID namespaces (any process, any parent): 0
+python execs in the client container's PID namespace (the SDK steps and the receiver run there): 2: python3
+python execs kernel-wide (host scripts, the client container, other agents' clusters): 859 ({'elsewhere': 859}); the tracer sees python when it runs
+every execve call is counted, the failed ones too: the trace is taken at the call, before the kernel answers
+
+cross-checks: execs of the four machines where the kernel's flag and the fork log disagree on the tree: 0 of 8609; execs outside the four machines' PID namespaces that the fork log puts in one of their trees: 0
+
+opens of a path containing '.py' by a process in a daemon tree of the four machines: 0
+opens of a path containing '.py' by a process in a command tree: 0
+opens by any tree of any cluster in the kernel (the in-kernel flag): 0
+
+programs executed by the daemon trees: 2059 launches (7505 execve calls), 4 different programs
+    1328 launches   5312 calls  wg   first words: show x1314, set x6, genkey x4, pubkey x4
+     427 launches   1281 calls  ip   first words: -j link x254, -j -4 x163, link x8, route x2
+     217 launches    651 calls  nft   first words: list x99, -s list x91, -f - x27
+      87 launches    261 calls  iptables   first words: -w 5 x87
+
+programs executed by `nca` commands: 40 launches (160 execve calls), 1 different programs
+      40 launches    160 calls  systemctl   first words: is-active x28, daemon-reload x4, enable x4, start x4
+
+nca.service at the end: NRestarts ['0', '0', '0', '0']; processes in its cgroup [1, 1, 1, 1]; mappings of the daemon naming python ['0', '0', '0', '0']
+
+CHECK PASS: python execs in a daemon tree 0; python execs in a command tree 0; nca execs naming python 0; opens of .py by a daemon tree 0; opens of .py by a command tree 0; lost events 0; commands started but not traced 0

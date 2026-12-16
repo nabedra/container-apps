@@ -1,0 +1,137 @@
+// COR-005: every execve and execveat of the kernel (host, machine containers and their inner Docker
+// containers share it), the new processes (fork, not threads) that give the process tree, and every open of a
+// path containing ".py" by a process of a nca daemon tree. Run as root with BPFTRACE_MAX_STRLEN=1024.
+//
+//   B <ns>                               first line, written when the probes are attached
+//   X <ns> <tgid> <tid> <ppid> <tree> <pidns> <file>   one per exec call, before its argv
+//                                        <pidns>: inode number of the PID namespace of the caller
+//                                        <tree>: 0 outside, 1 in a tree whose root is `nca daemon`,
+//                                        2 in a tree whose root is a `nca` command (the CLI)
+//   A <ns> <tgid> <i> <string>           argv[i] (at most 32)
+//   T <ns> <tgid>                        argv longer than 32
+//   F <ns> <parent tgid> <child tgid>    a new process (fork or vfork, not a thread)
+//   O <ns> <tgid> <tree> <call> <path>   open, openat, openat2 or creat of a path containing ".py" by a process
+//                                        of tree 1 or 2 (the whole path is the string given to the call)
+//   E <ns>                               last line, written when the script ends
+// <ns> is CLOCK_MONOTONIC. The tree flag is kept in the kernel: a process that execs /usr/local/bin/nca with
+// argv[1] "daemon" is tree 1, any other exec of /usr/local/bin/nca is tree 2, a new process copies its
+// parent's flag, the flag is dropped when the thread group leader exits. The analysis recomputes the trees
+// from the F lines and the machine namespaces; the flag only keeps the open probe cheap.
+// At the end the counters are printed by bpftrace itself (@x_total, @x_tree1, @x_tree2, @open_tree, @open_py).
+
+BEGIN
+{
+  printf("B %llu\n", nsecs);
+}
+
+tracepoint:syscalls:sys_enter_execve
+{
+  $t = (struct task_struct *)curtask;
+  $a1 = *(args->argv + 1);
+  $flag = @tree[$t->tgid];
+  if (strncmp(str(args->filename), "/usr/local/bin/nca", 19) == 0) {
+    if ($a1 != 0 && strncmp(str($a1), "daemon", 7) == 0) { $flag = 1; } else { $flag = 2; }
+    @tree[$t->tgid] = $flag;
+  }
+  @x_total = count();
+  if ($flag == 1) { @x_tree1 = count(); }
+  if ($flag == 2) { @x_tree2 = count(); }
+  printf("X %llu %d %d %d %d %u %s\n", nsecs, $t->tgid, $t->pid, $t->real_parent->tgid, $flag, $t->nsproxy->pid_ns_for_children->ns.inum, str(args->filename));
+  $i = 0;
+  while ($i < 32) {
+    $p = *(args->argv + $i);
+    if ($p == 0) { break; }
+    printf("A %llu %d %d %s\n", nsecs, $t->tgid, $i, str($p));
+    $i++;
+  }
+  if ($i == 32 && *(args->argv + 32) != 0) { printf("T %llu %d\n", nsecs, $t->tgid); }
+}
+
+tracepoint:syscalls:sys_enter_execveat
+{
+  $t = (struct task_struct *)curtask;
+  $a1 = *(args->argv + 1);
+  $flag = @tree[$t->tgid];
+  if (strncmp(str(args->filename), "/usr/local/bin/nca", 19) == 0) {
+    if ($a1 != 0 && strncmp(str($a1), "daemon", 7) == 0) { $flag = 1; } else { $flag = 2; }
+    @tree[$t->tgid] = $flag;
+  }
+  @x_total = count();
+  if ($flag == 1) { @x_tree1 = count(); }
+  if ($flag == 2) { @x_tree2 = count(); }
+  printf("X %llu %d %d %d %d %u %s\n", nsecs, $t->tgid, $t->pid, $t->real_parent->tgid, $flag, $t->nsproxy->pid_ns_for_children->ns.inum, str(args->filename));
+  $i = 0;
+  while ($i < 32) {
+    $p = *(args->argv + $i);
+    if ($p == 0) { break; }
+    printf("A %llu %d %d %s\n", nsecs, $t->tgid, $i, str($p));
+    $i++;
+  }
+  if ($i == 32 && *(args->argv + 32) != 0) { printf("T %llu %d\n", nsecs, $t->tgid); }
+}
+
+rawtracepoint:sched_process_fork
+{
+  $p = (struct task_struct *)arg0;
+  $c = (struct task_struct *)arg1;
+  if ($c->tgid == $c->pid) {
+    printf("F %llu %d %d\n", nsecs, $p->tgid, $c->tgid);
+    $f = @tree[$p->tgid];
+    if ($f != 0) { @tree[$c->tgid] = $f; }
+  }
+}
+
+tracepoint:sched:sched_process_exit
+{
+  $t = (struct task_struct *)curtask;
+  if ($t->pid == $t->tgid) { delete(@tree[$t->tgid]); }
+}
+
+tracepoint:syscalls:sys_enter_openat
+{
+  $t = (struct task_struct *)curtask;
+  $f = @tree[$t->tgid];
+  if ($f != 0) {
+    @open_tree = count();
+    $s = str(args->filename);
+    if (strcontains($s, ".py")) { @open_py = count(); printf("O %llu %d %d openat %s\n", nsecs, $t->tgid, $f, $s); }
+  }
+}
+
+tracepoint:syscalls:sys_enter_openat2
+{
+  $t = (struct task_struct *)curtask;
+  $f = @tree[$t->tgid];
+  if ($f != 0) {
+    @open_tree = count();
+    $s = str(args->filename);
+    if (strcontains($s, ".py")) { @open_py = count(); printf("O %llu %d %d openat2 %s\n", nsecs, $t->tgid, $f, $s); }
+  }
+}
+
+tracepoint:syscalls:sys_enter_open
+{
+  $t = (struct task_struct *)curtask;
+  $f = @tree[$t->tgid];
+  if ($f != 0) {
+    @open_tree = count();
+    $s = str(args->filename);
+    if (strcontains($s, ".py")) { @open_py = count(); printf("O %llu %d %d open %s\n", nsecs, $t->tgid, $f, $s); }
+  }
+}
+
+tracepoint:syscalls:sys_enter_creat
+{
+  $t = (struct task_struct *)curtask;
+  $f = @tree[$t->tgid];
+  if ($f != 0) {
+    @open_tree = count();
+    $s = str(args->pathname);
+    if (strcontains($s, ".py")) { @open_py = count(); printf("O %llu %d %d creat %s\n", nsecs, $t->tgid, $f, $s); }
+  }
+}
+
+END
+{
+  printf("E %llu\n", nsecs);
+}

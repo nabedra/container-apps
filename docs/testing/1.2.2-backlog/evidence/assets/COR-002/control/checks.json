@@ -1,0 +1,219 @@
+[
+ {
+  "name": "pre: `systemctl list-unit-files nca.service` lists nothing",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: /var/lib/nca does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: /etc/nca does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: /run/nca does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: /etc/systemd/system/nca.service does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: no nca process",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: no Docker network or device or nftables table of nca",
+  "ok": true,
+  "detail": "networks ['bridge', 'host', 'none']; devices ['docker0', 'enp39s0', 'lo']; tables ['table ip filter', 'table ip nat', 'table ip6 filter', 'table ip6 nat']",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: no container with an nca.* label",
+  "ok": true,
+  "detail": "0 found",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: the only file named nca* there is the binary just copied to /usr/local/bin/nca",
+  "ok": true,
+  "detail": "['/usr/local/bin/nca']",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "`sudo nca install` exits 0",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "both pods are ready",
+  "ok": true,
+  "detail": "2.9 s after the deploy call",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "two running containers carry the pods' nca.alloc labels",
+  "ok": true,
+  "detail": "2 containers",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "each pod of the API is one of the two containers (pod id web:<slot>:<allocation> = nca.alloc and nca.allocated_at)",
+  "ok": true,
+  "detail": "pods ['web:0:25', 'web:1:25']",
+  "group": "extra",
+  "target": false
+ },
+ {
+  "name": "`sudo nca uninstall` exits 0",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "the unit file is absent",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "`systemctl list-unit-files nca.service` lists nothing; no wants link",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "`systemctl is-active nca` is not active",
+  "ok": true,
+  "detail": "printed 'inactive', exit 4",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "no nca daemon process is left",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "/var/lib/nca/state.db exists",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "/var/lib/nca/tls exists",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "/etc/nca/config.json exists",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "/run/nca is gone",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "every file under /etc/nca keeps its sha256 (and none was added or removed)",
+  "ok": true,
+  "detail": "1 files compared; differences []",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "no file or directory under /var/lib/nca was deleted (SQLite -wal and -shm files that a clean stop folds into the database are not counted)",
+  "ok": true,
+  "detail": "28 entries before, 22 after; deleted []; sidecars folded at stop ['f /var/lib/nca/local.db-shm', 'f /var/lib/nca/local.db-wal', 'f /var/lib/nca/raft.db-shm', 'f /var/lib/nca/raft.db-wal', 'f /var/lib/nca/usage.db-shm', 'f /var/lib/nca/usage.db-wal']; new []",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "both pod containers are running with the recorded ids",
+  "ok": false,
+  "detail": "missing ['9948a4c0fa49', '6c399ebf5104'], not running []; ids ['9948a4c0fa49', '6c399ebf5104']",
+  "group": "criteria",
+  "target": true
+ },
+ {
+  "name": "their start times (docker inspect State.StartedAt) are unchanged and restart counts are 0",
+  "ok": false,
+  "detail": "changed {}; started ['2026-12-16T13:28:49.435062659Z', '2026-12-16T13:28:49.434837016Z']",
+  "group": "criteria",
+  "target": true
+ },
+ {
+  "name": "every other container (Caddy, DNS) is also still the same container, running",
+  "ok": false,
+  "detail": "2 others: nca-caddy=removed, nca-caddy-dns=removed",
+  "group": "extra",
+  "target": true
+ },
+ {
+  "name": "Docker reports no kill, stop, die, destroy, pause, restart or oom of a container during the uninstall",
+  "ok": false,
+  "detail": "events {'container/kill': 4, 'network/disconnect': 4, 'container/die': 4, 'container/destroy': 4, 'network/destroy': 1}",
+  "group": "criteria",
+  "target": true
+ },
+ {
+  "name": "each pod still answers HTTP 200 on its address after the uninstall",
+  "ok": false,
+  "detail": "{'9948a4c0fa493bb328135bd269a50f6dde9a403709e0e1d2eb9a8b2cd07b6663': ['URLError'], '6c399ebf5104e2090eaa570c540b66471ada1129cafcb2407ca91d5f0c26fbf0': ['URLError']}",
+  "group": "extra",
+  "target": true
+ },
+ {
+  "name": "the host was not powered off or rebooted (same boot id and boot time)",
+  "ok": true,
+  "detail": "boot 2026-12-16 13:18:46",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "the machine was not removed from the cluster: every database file that named the cluster id still names it (state.db among them)",
+  "ok": true,
+  "detail": "before ['/var/lib/nca/local.db', '/var/lib/nca/local.db-wal', '/var/lib/nca/raft.db', '/var/lib/nca/raft.db-wal', '/var/lib/nca/state.db', '/var/lib/nca/state.db-wal']; after ['/var/lib/nca/local.db', '/var/lib/nca/raft.db', '/var/lib/nca/state.db', '/var/lib/nca/state.db-wal']",
+  "group": "criteria",
+  "target": false
+ }
+]

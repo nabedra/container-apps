@@ -227,7 +227,8 @@ nca volumes --state retained
   machine runs the identical `nca` version: a daemon refuses peers of any other version, so
   there are no rolling upgrades. 1.2.2 reads no state of an earlier version: start a new cluster.
 - **Network**: between machines, TCP and UDP 7400 (API, calls between machines, membership)
-  and UDP 51820 (WireGuard). Ingress machines take TCP 80 and 443. Clients reach a controller
+  and UDP 51820 (WireGuard). Ingress machines take TCP 80 and, while a route uses HTTPS, TCP and
+  UDP 443 ([all listening ports](docs/api/v3.md#listening-ports)). Clients reach a controller
   on TCP 7400; the admin certificate covers the advertised IP and the names given with
   `--admin-san` at `nca init`.
 - **Ingress machines** need `caddy:2.10.2` and

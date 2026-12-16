@@ -1,0 +1,28 @@
+{"t": 1797424144.556, "ev": "start", "machines": {"0000000000000001": "m1", "0000000000000002": "m2", "0000000000000003": "m4", "0000000000000004": "m3", "0000000000000005": "m5"}, "version": "nca 1.2.2"}
+{"t": 1797424144.559, "ev": "uptime", "tag": "start", "uptime": "13:29:04 up  1:37,  1 user,  load average: 9.83, 11.49, 13.33"}
+{"t": 1797424168.955, "ev": "ready", "seconds": 24.3, "state": {"web1": [{"id": "web1:0:61", "app": "web1", "slot": 0, "machine": "m3", "generation": 1, "state": "ready", "ready": true, "addresses": ["100.64.3.3"]}, {"id": "web1:1:61", "app": "web1", "slot": 1, "machine": "m5", "generation": 1, "state": "ready", "ready": true, "addresses": ["100.64.4.3"]}], "web2": [{"id": "web2:0:61", "app": "web2", "slot": 0, "machine": "m3", "generation": 1, "state": "ready", "ready": true, "addresses": ["100.64.3.4"]}, {"id": "web2:1:61", "app": "web2", "slot": 1, "machine": "m5", "generation": 1, "state": "ready", "ready": true, "addresses": ["100.64.4.4"]}], "cli-a": [{"id": "cli-a:0:61", "app": "cli-a", "slot": 0, "machine": "m3", "generation": 1, "state": "ready", "ready": true, "addresses": ["100.64.3.2"]}], "cli-b": [{"id": "cli-b:0:61", "app": "cli-b", "slot": 0, "machine": "m5", "generation": 1, "state": "ready", "ready": true, "addresses": ["100.64.4.2"]}]}, "spread_on_both_members": true}
+{"t": 1797424168.955, "ev": "expected-sets", "sets": {"web1": ["100.64.3.3", "100.64.4.3"], "web2": ["100.64.3.4", "100.64.4.4"]}}
+{"t": 1797424170.175, "ev": "uptime", "tag": "baseline-start", "uptime": "13:29:30 up  1:37,  1 user,  load average: 13.61, 12.22, 13.52"}
+{"t": 1797424170.175, "ev": "baseline-start"}
+{"t": 1797424230.728, "ev": "baseline-check", "internal_queries": 220, "not_matching": 0}
+{"t": 1797424230.728, "ev": "baseline-end", "ok": true}
+{"t": 1797424230.728, "ev": "phase1-cut", "members": ["m3", "m5"], "voters": ["m1", "m2", "m4"]}
+{"t": 1797424231.067, "ev": "phase1-rules", "drops": {"m3": 14, "m5": 14}}
+{"t": 1797424526.297, "ev": "fine-probe-started"}
+{"t": 1797424531.299, "ev": "restart-cmd", "m": "m3"}
+{"t": 1797424536.448, "ev": "restart-returned"}
+{"t": 1797424536.544, "ev": "unit-after-restart", "show": "ExecMainStartTimestamp=Wed 2026-12-16 12:35:36 UTC\nExecMainPID=4034\nActiveEnterTimestamp=Wed 2026-12-16 12:35:36 UTC\n"}
+{"t": 1797424536.699, "ev": "socket-after-restart", "drops": 14}
+{"t": 1797424850.242, "ev": "phase1-end", "view": {"m3": {"view_age_ms": 672017, "view_cursor": 81, "leader": "0000000000000001"}, "m5": {"view_age_ms": 612163, "view_cursor": 81, "leader": "0000000000000001"}}, "drops": {"m3": 14, "m5": 14}, "voters_reachable": {"m3": {"m1": false, "m2": false, "m4": false}, "m5": {"m1": false, "m2": false, "m4": false}}}
+{"t": 1797424851.016, "ev": "phase1-healed", "t_heal": 1797424850.2425694, "drops": {"m3": 2, "m5": 2}}
+{"t": 1797425213.804, "ev": "settled", "seconds": 362.8, "state": {"web1": [{"id": "web1:0:130", "app": "web1", "slot": 0, "machine": "m5", "generation": 1, "state": "ready", "ready": true, "addresses": ["100.64.4.6"]}, {"id": "web1:1:130", "app": "web1", "slot": 1, "machine": "m5", "generation": 1, "state": "ready", "ready": true, "addresses": ["100.64.4.7"]}], "web2": [{"id": "web2:0:130", "app": "web2", "slot": 0, "machine": "m5", "generation": 1, "state": "ready", "ready": true, "addresses": ["100.64.4.8"]}, {"id": "web2:1:130", "app": "web2", "slot": 1, "machine": "m5", "generation": 1, "state": "ready", "ready": true, "addresses": ["100.64.4.9"]}], "cli-a": [{"id": "cli-a:0:132", "app": "cli-a", "slot": 0, "machine": "m3", "generation": 1, "state": "ready", "ready": true, "addresses": ["100.64.3.5"]}], "cli-b": [{"id": "cli-b:0:130", "app": "cli-b", "slot": 0, "machine": "m5", "generation": 1, "state": "ready", "ready": true, "addresses": ["100.64.4.5"]}]}, "sets_equal": false}
+{"t": 1797425213.808, "ev": "uptime", "tag": "phase2-start", "uptime": "13:46:53 up  1:54,  1 user,  load average: 7.20, 8.35, 10.19"}
+{"t": 1797425213.808, "ev": "phase2-stop-voters", "stopped": ["m2", "m4"]}
+{"t": 1797425214.039, "ev": "phase2-voters-stopped"}
+{"t": 1797425294.784, "ev": "write-attempt", "tag": "start", "accepted": false, "error": "UnavailableError: unavailable: not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} (request req_a96da6aa313249ccb8553fb1aab84a99)", "seconds": 60.74}
+{"t": 1797425295.203, "ev": "phase2-m1-view", "view": {"view_age_ms": 17964, "view_cursor": 55, "leader": "0000000000000001"}, "cluster": {"app_count": 4, "id": "6ca00270-192f-421b-941f-e599d262332e", "leader_id": "0000000000000001", "machine_count": 5, "name": "nca-bl-ft024", "pod_count": 6, "quorum_available": false, "revision": 1, "voter_ids": ["0000000000000001", "0000000000000002", "0000000000000003"]}}
+{"t": 1797425775.778, "ev": "write-attempt", "tag": "end", "accepted": false, "error": "UnavailableError: unavailable: not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} (request req_2a52932abac345a2a2d4a5e840313874)", "seconds": 60.54}
+{"t": 1797425815.337, "ev": "phase2-end", "view": {"m3": {"view_age_ms": 18118, "view_cursor": 151, "leader": "0000000000000001"}, "m5": {"view_age_ms": 2403, "view_cursor": 151, "leader": "0000000000000001"}}}
+{"t": 1797425815.72, "ev": "voters-started"}
+{"t": 1797425846.723, "ev": "uptime", "tag": "end", "uptime": "13:57:26 up  2:05,  1 user,  load average: 13.91, 14.42, 13.16"}
+{"t": 1797425848.275, "ev": "end"}

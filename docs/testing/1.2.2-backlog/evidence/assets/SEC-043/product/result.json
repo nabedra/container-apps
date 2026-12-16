@@ -1,0 +1,816 @@
+{
+ "info": {
+  "label": "product",
+  "uptime_start": "13:38:54 up  1:46,  1 user,  load average: 7.26, 9.14, 11.39",
+  "prefix": "nca-bl-sec043",
+  "subnet": "172.31.251",
+  "binary_sha256": "6049e0edeef346b876838ce444377cc77781a7503831d3dbb2832c6f3ffe6c4c",
+  "version": "nca 1.2.2 (admin API v3)",
+  "uptime_launch": "load at launch: 13:42:12 up  1:50,  1 user,  load average: 12.33, 10.05, 11.27",
+  "journal_bytes": {
+   "m1": 478978,
+   "m2": 457290,
+   "m3": 452307,
+   "m4": 451602
+  },
+  "id_in_lifecycle_lines": {
+   "wrong-secret": 2,
+   "expired": 2,
+   "revoked": 3
+  },
+  "uptime_end": "13:43:32 up  1:51,  1 user,  load average: 8.27, 9.12, 10.83"
+ },
+ "verdicts": [
+  {
+   "name": "journal: every auth.failures line parses",
+   "ok": true,
+   "detail": "11 parsed, 0 unparsed"
+  },
+  {
+   "name": "A 100/30s: answers",
+   "ok": true,
+   "detail": "100 answered 401 of 100 bad requests; statuses {'401': 100}"
+  },
+  {
+   "name": "A 100/30s: lines",
+   "ok": true,
+   "detail": "1 auth.failures lines for 172.31.251.31 (expected 1)"
+  },
+  {
+   "name": "A 100/30s: failures",
+   "ok": true,
+   "detail": "line counts [100], sum 100 (expected 100)"
+  },
+  {
+   "name": "A 100/30s: routes",
+   "ok": true,
+   "detail": "lines {'GET /v3/apps/{app_id}/status': 20, 'GET /v3/info': 40, 'GET /v3/machines': 30, 'POST /v3/tokens': 10} vs sent {'GET /v3/apps/{app_id}/status': 20, 'GET /v3/info': 40, 'GET /v3/machines': 30, 'POST /v3/tokens': 10}"
+  },
+  {
+   "name": "B 100/30s concurrent: answers",
+   "ok": true,
+   "detail": "100 answered 401 of 100 bad requests; statuses {'401': 100}"
+  },
+  {
+   "name": "B 100/30s concurrent: lines",
+   "ok": true,
+   "detail": "1 auth.failures lines for 172.31.251.32 (expected 1)"
+  },
+  {
+   "name": "B 100/30s concurrent: failures",
+   "ok": true,
+   "detail": "line counts [100], sum 100 (expected 100)"
+  },
+  {
+   "name": "B 100/30s concurrent: routes",
+   "ok": true,
+   "detail": "lines {'GET /v3/apps/{app_id}/status': 20, 'GET /v3/info': 40, 'GET /v3/machines': 30, 'POST /v3/tokens': 10} vs sent {'GET /v3/info': 40, 'GET /v3/machines': 30, 'GET /v3/apps/{app_id}/status': 20, 'POST /v3/tokens': 10}"
+  },
+  {
+   "name": "B: A and B ran at the same time",
+   "ok": true,
+   "detail": "first requests 0.05 s apart; A and B lines [100] / [100]"
+  },
+  {
+   "name": "C 1000/180s: answers",
+   "ok": true,
+   "detail": "1000 answered 401 of 1000 bad requests; statuses {'401': 1000}"
+  },
+  {
+   "name": "C 1000/180s: lines",
+   "ok": true,
+   "detail": "3 auth.failures lines for 172.31.251.33 (expected 3)"
+  },
+  {
+   "name": "C 1000/180s: failures",
+   "ok": true,
+   "detail": "line counts [334, 334, 332], sum 1000 (expected 1000)"
+  },
+  {
+   "name": "C 1000/180s: routes",
+   "ok": true,
+   "detail": "lines {'GET /v3/apps/{app_id}/status': 200, 'GET /v3/info': 400, 'GET /v3/machines': 300, 'POST /v3/tokens': 100} vs sent {'GET /v3/machines': 300, 'GET /v3/info': 400, 'GET /v3/apps/{app_id}/status': 200, 'POST /v3/tokens': 100}"
+  },
+  {
+   "name": "C: each line's count within 2 of the count the client's send times give for its window",
+   "ok": true,
+   "detail": "model [334, 334, 332] vs lines [334, 334, 332]"
+  },
+  {
+   "name": "C: lines at least 59 s apart",
+   "ok": true,
+   "detail": "gaps [60.09, 60.12] s"
+  },
+  {
+   "name": "D 5 requests: answers",
+   "ok": true,
+   "detail": "5 answered 401 of 5 bad requests; statuses {'401': 5}"
+  },
+  {
+   "name": "D 5 requests: lines",
+   "ok": true,
+   "detail": "0 auth.failures lines for 172.31.251.34 (expected 0)"
+  },
+  {
+   "name": "E 10 requests: answers",
+   "ok": true,
+   "detail": "10 answered 401 of 10 bad requests; statuses {'401': 10}"
+  },
+  {
+   "name": "E 10 requests: lines",
+   "ok": true,
+   "detail": "0 auth.failures lines for 172.31.251.35 (expected 0)"
+  },
+  {
+   "name": "F 11 requests: answers",
+   "ok": true,
+   "detail": "11 answered 401 of 11 bad requests; statuses {'401': 11}"
+  },
+  {
+   "name": "F 11 requests: lines",
+   "ok": true,
+   "detail": "1 auth.failures lines for 172.31.251.36 (expected 1)"
+  },
+  {
+   "name": "F 11 requests: failures",
+   "ok": true,
+   "detail": "line counts [11], sum 11 (expected 11)"
+  },
+  {
+   "name": "F 11 requests: routes",
+   "ok": true,
+   "detail": "lines {'GET /v3/apps/{app_id}/status': 2, 'GET /v3/info': 5, 'GET /v3/machines': 3, 'POST /v3/tokens': 1} vs sent {'GET /v3/machines': 3, 'POST /v3/tokens': 1, 'GET /v3/info': 5, 'GET /v3/apps/{app_id}/status': 2}"
+  },
+  {
+   "name": "G peer 100/30s: answers",
+   "ok": true,
+   "detail": "100 answered 401 of 100 bad requests; statuses {'401': 100}"
+  },
+  {
+   "name": "G peer 100/30s: lines",
+   "ok": true,
+   "detail": "1 auth.failures lines for 172.31.251.37 (expected 1)"
+  },
+  {
+   "name": "G peer 100/30s: failures",
+   "ok": true,
+   "detail": "line counts [100], sum 100 (expected 100)"
+  },
+  {
+   "name": "G peer 100/30s: routes",
+   "ok": true,
+   "detail": "lines {'GET /peer/v1/instances/{app}/{pod}/{n}/logs': 10, 'GET /peer/v1/status': 30, 'GET /peer/v1/view': 40, 'POST /peer/v1/propose': 20} vs sent {'GET /peer/v1/status': 30, 'GET /peer/v1/view': 40, 'POST /peer/v1/propose': 20, 'GET /peer/v1/instances/{app}/{pod}/{n}/logs': 10}"
+  },
+  {
+   "name": "H both APIs 100/30s: answers",
+   "ok": true,
+   "detail": "100 answered 401 of 100 bad requests; statuses {'401': 100}"
+  },
+  {
+   "name": "H both APIs 100/30s: lines",
+   "ok": true,
+   "detail": "1 auth.failures lines for 172.31.251.38 (expected 1)"
+  },
+  {
+   "name": "H both APIs 100/30s: failures",
+   "ok": true,
+   "detail": "line counts [100], sum 100 (expected 100)"
+  },
+  {
+   "name": "H both APIs 100/30s: routes",
+   "ok": true,
+   "detail": "lines {'GET /peer/v1/status': 13, 'GET /peer/v1/view': 18, 'GET /v3/apps/{app_id}/status': 13, 'GET /v3/info': 27, 'GET /v3/machines': 20, 'POST /peer/v1/propose': 9} vs sent {'GET /v3/apps/{app_id}/status': 13, 'POST /peer/v1/propose': 9, 'GET /v3/machines': 20, 'GET /peer/v1/view': 18, 'GET /v3/info': 27, 'GET /peer/v1/status': 13}"
+  },
+  {
+   "name": "H: the line names both APIs",
+   "ok": true,
+   "detail": "routes {'GET /peer/v1/status': 13, 'GET /peer/v1/view': 18, 'GET /v3/apps/{app_id}/status': 13, 'GET /v3/info': 27, 'GET /v3/machines': 20, 'POST /peer/v1/propose': 9}"
+  },
+  {
+   "name": "I bearer kinds: answers",
+   "ok": true,
+   "detail": "100 answered 401 of 100 bad requests; statuses {'401': 100}"
+  },
+  {
+   "name": "I bearer kinds: lines",
+   "ok": true,
+   "detail": "1 auth.failures lines for 172.31.251.39 (expected 1)"
+  },
+  {
+   "name": "I bearer kinds: failures",
+   "ok": true,
+   "detail": "line counts [100], sum 100 (expected 100)"
+  },
+  {
+   "name": "I bearer kinds: routes",
+   "ok": true,
+   "detail": "lines {'GET /v3/apps/{app_id}/status': 20, 'GET /v3/info': 40, 'GET /v3/machines': 30, 'POST /v3/tokens': 10} vs sent {'GET /v3/apps/{app_id}/status': 20, 'GET /v3/machines': 30, 'GET /v3/info': 40, 'POST /v3/tokens': 10}"
+  },
+  {
+   "name": "I: every kind answered 401",
+   "ok": true,
+   "detail": "{('wrong', 401): 20, ('malformed', 401): 20, ('expired', 401): 20, ('revoked', 401): 20, ('none', 401): 20}"
+  },
+  {
+   "name": "J forwarded headers: answers",
+   "ok": true,
+   "detail": "100 answered 401 of 100 bad requests; statuses {'401': 100}"
+  },
+  {
+   "name": "J forwarded headers: lines",
+   "ok": true,
+   "detail": "1 auth.failures lines for 172.31.251.40 (expected 1)"
+  },
+  {
+   "name": "J forwarded headers: failures",
+   "ok": true,
+   "detail": "line counts [100], sum 100 (expected 100)"
+  },
+  {
+   "name": "J forwarded headers: routes",
+   "ok": true,
+   "detail": "lines {'GET /v3/apps/{app_id}/status': 20, 'GET /v3/info': 40, 'GET /v3/machines': 30, 'POST /v3/tokens': 10} vs sent {'GET /v3/apps/{app_id}/status': 20, 'GET /v3/info': 40, 'GET /v3/machines': 30, 'POST /v3/tokens': 10}"
+  },
+  {
+   "name": "J: no line for or naming a forwarded address",
+   "ok": true,
+   "detail": "0 such lines"
+  },
+  {
+   "name": "K valid and 403 mixed in: answers",
+   "ok": true,
+   "detail": "100 answered 401 of 100 bad requests; statuses {'401': 100, '200': 100, '403': 100}"
+  },
+  {
+   "name": "K valid and 403 mixed in: lines",
+   "ok": true,
+   "detail": "1 auth.failures lines for 172.31.251.41 (expected 1)"
+  },
+  {
+   "name": "K valid and 403 mixed in: failures",
+   "ok": true,
+   "detail": "line counts [100], sum 100 (expected 100)"
+  },
+  {
+   "name": "K valid and 403 mixed in: routes",
+   "ok": true,
+   "detail": "lines {'GET /v3/apps/{app_id}/status': 20, 'GET /v3/info': 40, 'GET /v3/machines': 30, 'POST /v3/tokens': 10} vs sent {'GET /v3/info': 40, 'GET /v3/machines': 30, 'GET /v3/apps/{app_id}/status': 20, 'POST /v3/tokens': 10}"
+  },
+  {
+   "name": "K: valid answered 200, forbidden 403, bad 401",
+   "ok": true,
+   "detail": "{('bad', 401): 100, ('valid', 200): 100, ('forbidden', 403): 100}"
+  },
+  {
+   "name": "m2, m3, m4: no auth.failures line",
+   "ok": true,
+   "detail": "0 lines"
+  },
+  {
+   "name": "m1: no line for a source that is not a sender",
+   "ok": true,
+   "detail": "0 lines, sources []"
+  },
+  {
+   "name": "A: line written 59 s to 66 s after the first request",
+   "ok": true,
+   "detail": "60.07 s"
+  },
+  {
+   "name": "B: line written 59 s to 66 s after the first request",
+   "ok": true,
+   "detail": "60.02 s"
+  },
+  {
+   "name": "F: line written 59 s to 66 s after the first request",
+   "ok": true,
+   "detail": "60.04 s"
+  },
+  {
+   "name": "G: line written 59 s to 66 s after the first request",
+   "ok": true,
+   "detail": "60.02 s"
+  },
+  {
+   "name": "H: line written 59 s to 66 s after the first request",
+   "ok": true,
+   "detail": "60.05 s"
+  },
+  {
+   "name": "I: line written 59 s to 66 s after the first request",
+   "ok": true,
+   "detail": "60.12 s"
+  },
+  {
+   "name": "J: line written 59 s to 66 s after the first request",
+   "ok": true,
+   "detail": "60.01 s"
+  },
+  {
+   "name": "K: line written 59 s to 66 s after the first request",
+   "ok": true,
+   "detail": "60.01 s"
+  },
+  {
+   "name": "C: line 1 written 59 s to 66 s after the first request of its window",
+   "ok": true,
+   "detail": "60.04 s"
+  },
+  {
+   "name": "C: line 2 written 59 s to 66 s after the first request of its window",
+   "ok": true,
+   "detail": "60.00 s"
+  },
+  {
+   "name": "C: line 3 written 59 s to 66 s after the first request of its window",
+   "ok": true,
+   "detail": "60.01 s"
+  },
+  {
+   "name": "scan: no part of a case-I bearer in any journal",
+   "ok": true,
+   "detail": "51 (kind, part, form) groups x 4 machines scanned in 0 s; hits in 0 groups: []"
+  },
+  {
+   "name": "scan: no made-up bearer (whole, metadata, secret segment; plain) in any journal",
+   "ok": true,
+   "detail": "1426 bearers, 4278 patterns x 4 machines, 0 hits"
+  },
+  {
+   "name": "scan: finds a planted decoy in every form (3 parts x plain, hex, base64) on m1, and none on m2",
+   "ok": true,
+   "detail": "hits on m1 {'id/base64': 2, 'id/hex': 2, 'id/plain': 1, 'secret/base64': 4, 'secret/hex': 2, 'secret/plain': 2, 'whole/base64': 1, 'whole/hex': 1, 'whole/plain': 1}"
+  }
+ ],
+ "scan": {
+  "expired/id/base64": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "expired/id/hex": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "expired/id/plain": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "expired/meta/base64": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "expired/meta/hex": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "expired/meta/plain": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "expired/secret/base64": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "expired/secret/hex": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "expired/secret/plain": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "expired/whole/base64": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "expired/whole/hex": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "expired/whole/plain": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "malformed/meta/base64": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "malformed/meta/hex": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "malformed/meta/plain": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "malformed/secret/base64": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "malformed/secret/hex": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "malformed/secret/plain": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "malformed/segment/base64": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "malformed/segment/hex": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "malformed/segment/plain": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "malformed/whole/base64": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "malformed/whole/hex": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "malformed/whole/plain": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "revoked/id/base64": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "revoked/id/hex": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "revoked/id/plain": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "revoked/meta/base64": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "revoked/meta/hex": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "revoked/meta/plain": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "revoked/secret/base64": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "revoked/secret/hex": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "revoked/secret/plain": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "revoked/whole/base64": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "revoked/whole/hex": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "revoked/whole/plain": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "wrong-secret/id/base64": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "wrong-secret/id/hex": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "wrong-secret/id/plain": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "wrong-secret/meta/base64": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "wrong-secret/meta/hex": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "wrong-secret/meta/plain": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "wrong-secret/real-secret/base64": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "wrong-secret/real-secret/hex": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "wrong-secret/real-secret/plain": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "wrong-secret/secret/base64": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "wrong-secret/secret/hex": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "wrong-secret/secret/plain": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "wrong-secret/whole/base64": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "wrong-secret/whole/hex": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  },
+  "wrong-secret/whole/plain": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  }
+ },
+ "model_C": [
+  [
+   1797424752.8527298,
+   334
+  ],
+  [
+   1797424812.9728293,
+   334
+  ],
+  [
+   1797424873.0928867,
+   332
+  ]
+ ],
+ "sources": {
+  "A": "172.31.251.31",
+  "B": "172.31.251.32",
+  "C": "172.31.251.33",
+  "D": "172.31.251.34",
+  "E": "172.31.251.35",
+  "F": "172.31.251.36",
+  "G": "172.31.251.37",
+  "H": "172.31.251.38",
+  "I": "172.31.251.39",
+  "J": "172.31.251.40",
+  "K": "172.31.251.41"
+ },
+ "lines": [
+  {
+   "machine": "m1",
+   "time": 1797424812.795059,
+   "source": "172.31.251.32",
+   "failures": 100,
+   "routes": {
+    "GET /v3/apps/{app_id}/status": 20,
+    "GET /v3/info": 40,
+    "GET /v3/machines": 30,
+    "POST /v3/tokens": 10
+   }
+  },
+  {
+   "machine": "m1",
+   "time": 1797424812.888155,
+   "source": "172.31.251.39",
+   "failures": 100,
+   "routes": {
+    "GET /v3/apps/{app_id}/status": 20,
+    "GET /v3/info": 40,
+    "GET /v3/machines": 30,
+    "POST /v3/tokens": 10
+   }
+  },
+  {
+   "machine": "m1",
+   "time": 1797424812.888155,
+   "source": "172.31.251.31",
+   "failures": 100,
+   "routes": {
+    "GET /v3/apps/{app_id}/status": 20,
+    "GET /v3/info": 40,
+    "GET /v3/machines": 30,
+    "POST /v3/tokens": 10
+   }
+  },
+  {
+   "machine": "m1",
+   "time": 1797424812.888155,
+   "source": "172.31.251.38",
+   "failures": 100,
+   "routes": {
+    "GET /peer/v1/status": 13,
+    "GET /peer/v1/view": 18,
+    "GET /v3/apps/{app_id}/status": 13,
+    "GET /v3/info": 27,
+    "GET /v3/machines": 20,
+    "POST /peer/v1/propose": 9
+   }
+  },
+  {
+   "machine": "m1",
+   "time": 1797424812.888155,
+   "source": "172.31.251.36",
+   "failures": 11,
+   "routes": {
+    "GET /v3/apps/{app_id}/status": 2,
+    "GET /v3/info": 5,
+    "GET /v3/machines": 3,
+    "POST /v3/tokens": 1
+   }
+  },
+  {
+   "machine": "m1",
+   "time": 1797424812.888155,
+   "source": "172.31.251.33",
+   "failures": 334,
+   "routes": {
+    "GET /v3/apps/{app_id}/status": 69,
+    "GET /v3/info": 131,
+    "GET /v3/machines": 101,
+    "POST /v3/tokens": 33
+   }
+  },
+  {
+   "machine": "m1",
+   "time": 1797424812.89046,
+   "source": "172.31.251.37",
+   "failures": 100,
+   "routes": {
+    "GET /peer/v1/instances/{app}/{pod}/{n}/logs": 10,
+    "GET /peer/v1/status": 30,
+    "GET /peer/v1/view": 40,
+    "POST /peer/v1/propose": 20
+   }
+  },
+  {
+   "machine": "m1",
+   "time": 1797424812.912778,
+   "source": "172.31.251.40",
+   "failures": 100,
+   "routes": {
+    "GET /v3/apps/{app_id}/status": 20,
+    "GET /v3/info": 40,
+    "GET /v3/machines": 30,
+    "POST /v3/tokens": 10
+   }
+  },
+  {
+   "machine": "m1",
+   "time": 1797424812.912778,
+   "source": "172.31.251.41",
+   "failures": 100,
+   "routes": {
+    "GET /v3/apps/{app_id}/status": 20,
+    "GET /v3/info": 40,
+    "GET /v3/machines": 30,
+    "POST /v3/tokens": 10
+   }
+  },
+  {
+   "machine": "m1",
+   "time": 1797424872.976372,
+   "source": "172.31.251.33",
+   "failures": 334,
+   "routes": {
+    "GET /v3/apps/{app_id}/status": 71,
+    "GET /v3/info": 131,
+    "GET /v3/machines": 99,
+    "POST /v3/tokens": 33
+   }
+  },
+  {
+   "machine": "m1",
+   "time": 1797424933.098725,
+   "source": "172.31.251.33",
+   "failures": 332,
+   "routes": {
+    "GET /v3/apps/{app_id}/status": 60,
+    "GET /v3/info": 138,
+    "GET /v3/machines": 100,
+    "POST /v3/tokens": 34
+   }
+  }
+ ]
+}

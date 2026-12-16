@@ -1,0 +1,1 @@
+2657  execve("/usr/local/bin/nca", ["/usr/local/bin/nca", "daemon"], 0x7ffd6ccc9038 /* 11 vars */) = 0

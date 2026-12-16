@@ -1,0 +1,12 @@
+{
+ "runs": 72,
+ "equal_histogram": {
+  "no": 2,
+  "yes": 69,
+  "n/a": 1
+ },
+ "deviating": [
+  "cluster status  [direct]: $.app_count: missing from the CLI output (API: 28); $.id: missing from the CLI output (API: \"9ed6f60f-988d-4649-a147-e98c72e97a16\"); $.leader_id: missing from the CLI output (API: \"0000000000000002\"); $.machine_count: missing from the CLI output (API: 23); $.name: missing from the CLI output (API: \"nca-bl-cor025\"); $.pod_count: missing from the CLI output (API: 50); $.quorum_available: missing from the CLI output (API: true); $.revision: missing from the CLI output (API: 26)",
+  "apps  [pages]: $.items: 7 items in the CLI output, 28 in the API body"
+ ]
+}

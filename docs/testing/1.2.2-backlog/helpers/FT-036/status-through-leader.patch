@@ -1,0 +1,10 @@
+--- a/daemon/src/api/v2/local.rs	2026-12-16 14:16:25.525738449 +0100
++++ b/daemon/src/api/v2/local.rs	2026-12-16 14:16:25.551801626 +0100
+@@ -30,6 +30,7 @@
+             body
+         }
+         Some(c) => {
++            if c.group_state().is_some() { if let Some(raft) = &c.raft { raft.read_barrier().await?; } }
+             let leader = c.raft.as_ref().and_then(|raft| raft.leader());
+             let role = match &c.raft {
+                 Some(raft) => {

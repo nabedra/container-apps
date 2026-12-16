@@ -1,0 +1,5 @@
+commit af38028d016b5aa378da2307b597d4b30f5edacb; binary /home/dev/nca123/rel/nca-62699a1a sha256 01d87abdff71b3959cd21b159262f25ff18287e5dff2aa66062629f9ab325bd9
+ 15:04:34 up  3:12,  1 user,  load average: 10.41, 10.82, 13.77
+Prepared nca-bl-sec046 at 172.31.244.29:5000; log /home/dev/nca123/live-nca-bl-sec046/fixture.log
+registries up: {"1": "172.31.244.27:5001", "2": "172.31.244.28:5002"} images: ['w1-app', 'w1-job', 'w2-app', 'w2-job']
+cluster up: 3 controllers m1 m2 m4, workers m3 (w=w1) and m5 (w=w2), registries .27:5001 and .28:5002;  15:06:11 up  3:14,  1 user,  load average: 10.71, 10.91, 13.52

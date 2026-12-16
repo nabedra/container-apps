@@ -1,0 +1,254 @@
+{
+ "before": {
+  "status": {
+   "m4": {
+    "view_age_ms": 12227,
+    "view_cursor": 81,
+    "leader": "0000000000000002",
+    "role": "member",
+    "voter": false,
+    "daemon": "running",
+    "unit": "active"
+   },
+   "m5": {
+    "view_age_ms": 12308,
+    "view_cursor": 81,
+    "leader": "0000000000000002",
+    "role": "member",
+    "voter": false,
+    "daemon": "running",
+    "unit": "active"
+   }
+  },
+  "lease": {
+   "m4": {
+    "uptime_s": 7750.65,
+    "age_db_s": 1.8,
+    "age_last_accepted_s": 0.8,
+    "remaining_last_accepted_s": 899.2,
+    "nft": "table inet nca_overlay_auth {set permitted {type ipv4_addrflags interval,timeoutelements = { 100.64.0.0/24, 100.64.4.0/24 timeout 14m43s328ms expires 14m39s140ms }}}"
+   },
+   "m5": {
+    "uptime_s": 7750.75,
+    "age_db_s": 1.8,
+    "age_last_accepted_s": 0.8,
+    "remaining_last_accepted_s": 899.2,
+    "nft": "table inet nca_overlay_auth {set permitted {type ipv4_addrflags interval,timeoutelements = { 100.64.0.0/24, 100.64.3.0/24 timeout 14m43s144ms expires 14m39s140ms }}}"
+   }
+  },
+  "reach": [
+   "172.31.252.11 rc=0 http=404 t=0.012444",
+   "172.31.252.12 rc=0 http=404 t=0.011886",
+   "172.31.252.13 rc=0 http=404 t=0.012442"
+  ],
+  "write": {
+   "tag": "p1-before-cut",
+   "exit": 0,
+   "seconds": 0.32,
+   "output": "{   \"address\": \"172.31.252.14:7400\",   \"architecture\": \"amd64\",   \"cloud\": null,   \"daemon_version\": \"1.2.2\",   \"id\": \"0000000000000004\",   \"idle_since\": 1797426009653,   \"ingress\": true,   \"instance_id\": null,   \"instance_type\": null,   \"labels\": {     \"ft026\": \"member\",     \"ft026wr\": \"p1-before-c"
+  }
+ },
+ "early": {
+  "reach": [
+   "172.31.252.11 rc=28 http=000 t=4.002431",
+   "172.31.252.12 rc=28 http=000 t=4.002419",
+   "172.31.252.13 rc=28 http=000 t=4.002485"
+  ],
+  "status": {
+   "view_age_ms": 34599,
+   "view_cursor": 86,
+   "leader": "0000000000000002",
+   "role": "member",
+   "voter": false,
+   "daemon": "running",
+   "unit": "active"
+  },
+  "write": {
+   "tag": "p1-t30",
+   "exit": 1,
+   "seconds": 10.07,
+   "output": "{\"error\":{\"code\":\"unavailable\",\"message\":\"connecting to 172.31.252.11:7400: timed out\",\"path\":null}}"
+  },
+  "counters": "Chain NCA_BL_CUT_IN (1 references)\n    pkts      bytes target     prot opt in     out     source               destination         \n      37    12799 DROP       udp  --  *      *       172.31.252.11        0.0.0.0/0           \n       8      416 DROP       tcp  --  *      *       172.31.252.11        0.0.0.0/0           \n       0        0 DROP       all  --  *      *       172.31.252.11        0.0.0.0/0           \n      33    11767 DROP       udp  --  *      *       172.31.252.12        0.0.0.0/0           \n      11      572 DROP       tcp  --  *      *       172.31.252.12        0.0.0.0/0           \n       0        0 DROP       all  --  *      *       172.31.252.12        0.0.0.0/0           \n      34    12036 DROP       udp  --  *      *       172.31.252.13        0.0.0.0/0           \n      12     4320 DROP       tcp  --  *      *       172.31.252.13        0.0.0.0/0           \n       0        0 DROP       all  --  *      *       172.31.252.13        0.0.0.0/0           \nChain NCA_BL_CUT_OUT (1 references)\n    pkts      bytes target     prot opt in     out     source               destination         \n      36    14199 DROP       udp  --  *      *       0.0.0.0/0            172.31.252.11       \n      77    12974 DROP       tcp  --  *      *       0.0.0.0/0            172.31.252.11       \n       0        0 DROP       all  --  *      *       0.0.0.0/0            172.31.252.11       \n      33    13555 DROP       udp  --  *      *       0.0.0.0/0            172.31.252.12       \n      75    16472 DROP       tcp  --  *      *       0.0.0.0/0            172.31.252.12       \n       0        0 DROP       all  --  *      *       0.0.0.0/0            172.31.252.12       \n      31    12807 DROP       udp  --  *      *       0.0.0.0/0            172.31.252.13       \n      55     7578 DROP       tcp  --  *      *       0.0.0.0/0            172.31.252.13       \n       0        0 DROP       all  --  *      *       0.0.0.0/0            172.31.252.13       \n",
+  "lease": {
+   "uptime_s": 7795.46,
+   "age_db_s": 46.6,
+   "age_last_accepted_s": 44.6,
+   "remaining_last_accepted_s": 855.4,
+   "nft": "table inet nca_overlay_auth {set permitted {type ipv4_addrflags interval,timeoutelements = { 100.64.0.0/24, 100.64.4.0/24 timeout 14m3s380ms expires 13m59s376ms }}}"
+  },
+  "api": null,
+  "voter_view_of_machines": [
+   {
+    "id": "01",
+    "state": "active"
+   },
+   {
+    "id": "02",
+    "state": "active"
+   },
+   {
+    "id": "03",
+    "state": "active"
+   },
+   {
+    "id": "04",
+    "state": "active"
+   },
+   {
+    "id": "05",
+    "state": "active"
+   }
+  ]
+ },
+ "restart": {
+  "status_before": {
+   "view_age_ms": 300528,
+   "view_cursor": 86,
+   "leader": "0000000000000002",
+   "role": "member",
+   "voter": false,
+   "daemon": "running",
+   "unit": "active"
+  },
+  "rc": 0,
+  "status_after": {
+   "view_age_ms": 306721,
+   "view_cursor": 86,
+   "leader": "0000000000000002",
+   "role": "member",
+   "voter": false,
+   "daemon": "running",
+   "unit": "active"
+  },
+  "lease_after": {
+   "uptime_s": 8057.4,
+   "age_db_s": 308.6,
+   "age_last_accepted_s": 306.5,
+   "remaining_last_accepted_s": 593.5,
+   "nft": "table inet nca_overlay_auth {set permitted {type ipv4_addrflags interval,timeoutelements = { 100.64.0.0/24, 100.64.4.0/24 timeout 9m36s172ms expires 9m35s412ms }}}"
+  }
+ },
+ "late": {
+  "reach": [
+   "172.31.252.11 rc=28 http=000 t=4.002086",
+   "172.31.252.12 rc=28 http=000 t=4.001995",
+   "172.31.252.13 rc=28 http=000 t=4.002648"
+  ],
+  "status": {
+   "view_age_ms": 544819,
+   "view_cursor": 86,
+   "leader": "0000000000000002",
+   "role": "member",
+   "voter": false,
+   "daemon": "running",
+   "unit": "active"
+  },
+  "write": {
+   "tag": "p1-t570",
+   "exit": 1,
+   "seconds": 10.16,
+   "output": "{\"error\":{\"code\":\"unavailable\",\"message\":\"connecting to 172.31.252.11:7400: timed out\",\"path\":null}}"
+  },
+  "counters": "Chain NCA_BL_CUT_IN (1 references)\n    pkts      bytes target     prot opt in     out     source               destination         \n     496   162877 DROP       udp  --  *      *       172.31.252.11        0.0.0.0/0           \n       8      416 DROP       tcp  --  *      *       172.31.252.11        0.0.0.0/0           \n       0        0 DROP       all  --  *      *       172.31.252.11        0.0.0.0/0           \n     411   145885 DROP       udp  --  *      *       172.31.252.12        0.0.0.0/0           \n      12      624 DROP       tcp  --  *      *       172.31.252.12        0.0.0.0/0           \n       0        0 DROP       all  --  *      *       172.31.252.12        0.0.0.0/0           \n     415   147811 DROP       udp  --  *      *       172.31.252.13        0.0.0.0/0           \n      13     4834 DROP       tcp  --  *      *       172.31.252.13        0.0.0.0/0           \n       0        0 DROP       all  --  *      *       172.31.252.13        0.0.0.0/0           \nChain NCA_BL_CUT_OUT (1 references)\n    pkts      bytes target     prot opt in     out     source               destination         \n     393   133405 DROP       udp  --  *      *       0.0.0.0/0            172.31.252.11       \n     760    54811 DROP       tcp  --  *      *       0.0.0.0/0            172.31.252.11       \n       0        0 DROP       all  --  *      *       0.0.0.0/0            172.31.252.11       \n     304   117645 DROP       udp  --  *      *       0.0.0.0/0            172.31.252.12       \n     751    58258 DROP       tcp  --  *      *       0.0.0.0/0            172.31.252.12       \n       0        0 DROP       all  --  *      *       0.0.0.0/0            172.31.252.12       \n     300   115981 DROP       udp  --  *      *       0.0.0.0/0            172.31.252.13       \n     729    48613 DROP       tcp  --  *      *       0.0.0.0/0            172.31.252.13       \n       0        0 DROP       all  --  *      *       0.0.0.0/0            172.31.252.13       \n",
+  "api": {
+   "pods": [
+    {
+     "id": "web:0:65",
+     "machine": "m4",
+     "ready": true,
+     "state": "ready"
+    },
+    {
+     "id": "web:1:65",
+     "machine": "m5",
+     "ready": true,
+     "state": "ready"
+    }
+   ],
+   "machines": [
+    {
+     "id": "01",
+     "state": "active",
+     "role": "controller",
+     "ingress": true
+    },
+    {
+     "id": "02",
+     "state": "active",
+     "role": "controller",
+     "ingress": false
+    },
+    {
+     "id": "03",
+     "state": "active",
+     "role": "controller",
+     "ingress": false
+    },
+    {
+     "id": "04",
+     "state": "active",
+     "role": "worker",
+     "ingress": true
+    },
+    {
+     "id": "05",
+     "state": "active",
+     "role": "worker",
+     "ingress": false
+    }
+   ],
+   "cluster": {
+    "app_count": 1,
+    "id": "659f551e-4185-4941-ad0b-6a222056564f",
+    "leader_id": "0000000000000003",
+    "machine_count": 5,
+    "name": "nca-bl-ft026",
+    "pod_count": 2,
+    "quorum_available": true,
+    "revision": 1,
+    "voter_ids": [
+     "0000000000000001",
+     "0000000000000002",
+     "0000000000000003"
+    ]
+   }
+  }
+ },
+ "end_lease": {
+  "m4": {
+   "uptime_s": 8346.12,
+   "age_db_s": 597.3,
+   "age_last_accepted_s": 595.3,
+   "remaining_last_accepted_s": 304.7,
+   "nft": "table inet nca_overlay_auth {set permitted {type ipv4_addrflags interval,timeoutelements = { 100.64.0.0/24, 100.64.4.0/24 timeout 4m51s212ms expires 4m46s700ms }}}"
+  },
+  "m5": {
+   "uptime_s": 8346.23,
+   "age_db_s": 4.4,
+   "age_last_accepted_s": 0.3,
+   "remaining_last_accepted_s": 899.7,
+   "nft": "table inet nca_overlay_auth {set permitted {type ipv4_addrflags interval,timeoutelements = { 100.64.0.0/24, 100.64.3.0/24 timeout 14m43s972ms expires 14m29s492ms }}}"
+  }
+ },
+ "end_status": {
+  "m4": {
+   "view_age_ms": 595792,
+   "view_cursor": 86,
+   "leader": "0000000000000002",
+   "role": "member",
+   "voter": false,
+   "daemon": "running",
+   "unit": "active"
+  },
+  "m5": {
+   "view_age_ms": 8436,
+   "view_cursor": 104,
+   "leader": "0000000000000003",
+   "role": "member",
+   "voter": false,
+   "daemon": "running",
+   "unit": "active"
+  }
+ }
+}
