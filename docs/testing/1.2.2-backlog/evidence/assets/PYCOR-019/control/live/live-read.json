@@ -1,0 +1,889 @@
+{
+ "uptime_start": "18:31:46 up  6:39,  1 user,  load average: 11.45, 14.24, 16.24",
+ "uptime_end": "18:32:12 up  6:40,  1 user,  load average: 9.41, 13.53, 15.95",
+ "checks": [
+  {
+   "check": "m1-N1-full-read",
+   "ok": true,
+   "records": 1600,
+   "pods": [
+    "pycor019-num:0:48",
+    "pycor019-num:1:48"
+   ],
+   "per_pod": {
+    "pycor019-num:0:48": [
+     400,
+     400
+    ],
+    "pycor019-num:1:48": [
+     400,
+     400
+    ]
+   },
+   "aware_utc": true
+  },
+  {
+   "check": "m1-N2-stream-stderr",
+   "ok": true,
+   "records": 800,
+   "streams": [
+    "stderr"
+   ],
+   "pods": [
+    "pycor019-num:0:48",
+    "pycor019-num:1:48"
+   ]
+  },
+  {
+   "check": "m1-N2-stream-stdout",
+   "ok": true,
+   "records": 800,
+   "streams": [
+    "stdout"
+   ],
+   "pods": [
+    "pycor019-num:0:48",
+    "pycor019-num:1:48"
+   ]
+  },
+  {
+   "check": "m1-N3-tail10-stderr",
+   "ok": true,
+   "records": 20,
+   "per_pod": {
+    "pycor019-num:0:48": [
+     391,
+     392,
+     393,
+     394,
+     395,
+     396,
+     397,
+     398,
+     399,
+     400
+    ],
+    "pycor019-num:1:48": [
+     391,
+     392,
+     393,
+     394,
+     395,
+     396,
+     397,
+     398,
+     399,
+     400
+    ]
+   }
+  },
+  {
+   "check": "m1-N3-tail10-all-streams",
+   "ok": true,
+   "records": 20,
+   "per_pod_tail": {
+    "pycor019-num:0:48": [
+     "s 0396",
+     "s 0396",
+     "s 0397",
+     "s 0397",
+     "s 0398",
+     "s 0398",
+     "s 0399",
+     "s 0399",
+     "s 0400",
+     "s 0400"
+    ],
+    "pycor019-num:1:48": [
+     "s 0396",
+     "s 0396",
+     "s 0397",
+     "s 0397",
+     "s 0398",
+     "s 0398",
+     "s 0399",
+     "s 0399",
+     "s 0400",
+     "s 0400"
+    ]
+   }
+  },
+  {
+   "check": "m1-N4-pod_id-pycor019-num:0:48",
+   "ok": true,
+   "records": 800,
+   "tag": "0786bf189853",
+   "other_tags": [
+    "eaf89983667f"
+   ]
+  },
+  {
+   "check": "m1-N4-pod_id-pycor019-num:0:48-stderr-tail10",
+   "ok": true,
+   "records": 10,
+   "numbers": [
+    391,
+    392,
+    393,
+    394,
+    395,
+    396,
+    397,
+    398,
+    399,
+    400
+   ]
+  },
+  {
+   "check": "m1-N4-pod_id-pycor019-num:1:48",
+   "ok": true,
+   "records": 800,
+   "tag": "eaf89983667f",
+   "other_tags": [
+    "0786bf189853"
+   ]
+  },
+  {
+   "check": "m1-N4-pod_id-pycor019-num:1:48-stderr-tail10",
+   "ok": true,
+   "records": 10,
+   "numbers": [
+    391,
+    392,
+    393,
+    394,
+    395,
+    396,
+    397,
+    398,
+    399,
+    400
+   ]
+  },
+  {
+   "check": "m1-N5-unknown-pod",
+   "ok": true,
+   "outcome": "NotFoundError"
+  },
+  {
+   "check": "m1-N6-follow-tail10",
+   "ok": true,
+   "first_10_after_s": 0.0,
+   "still_open_after_3s": true,
+   "ended": [
+    "end"
+   ],
+   "extra": 0
+  },
+  {
+   "check": "m1-O-odd-app",
+   "ok": false,
+   "records": 10,
+   "stdout": [
+    "first",
+    "crlf-line",
+    "   ",
+    "mid\rcr-kept",
+    "bad-\ufffd\ufffd-bytes",
+    "lone-\ufffd-cont-\ufffd-c0",
+    "h\u00e9llo \u2603 \u65e5\u672c\u8a9e \ud83d\ude00",
+    "Sxxxxxxxxxxxxxxxxxxx...(16384 chars)...xxxxxxxxxxxxxxxxxxxE"
+   ],
+   "stderr": [
+    "err-line",
+    "err-crlf"
+   ],
+   "stdout_diff": [
+    [
+     1,
+     "crlf-line",
+     ""
+    ],
+    [
+     2,
+     "   ",
+     "crlf-line"
+    ],
+    [
+     3,
+     "mid\rcr-kept",
+     ""
+    ],
+    [
+     4,
+     "bad-\ufffd\ufffd-bytes",
+     "   "
+    ]
+   ]
+  },
+  {
+   "check": "m1-O-odd-app-stream-stdout",
+   "ok": false,
+   "records": 8
+  },
+  {
+   "check": "m1-O-odd-app-stream-stderr",
+   "ok": true,
+   "records": 2
+  },
+  {
+   "check": "m1-J-job-run-logs",
+   "ok": false,
+   "state": "succeeded",
+   "records": 11,
+   "stdout": [
+    "first",
+    "crlf-line",
+    "   ",
+    "mid\rcr-kept",
+    "bad-\ufffd\ufffd-bytes",
+    "lone-\ufffd-cont-\ufffd-c0",
+    "h\u00e9llo \u2603 \u65e5\u672c\u8a9e \ud83d\ude00",
+    "Sxxxxxxxxxxxxxxxxxxx...(16384 chars)...xxxxxxxxxxxxxxxxxxxE",
+    "last-no-terminator"
+   ],
+   "stderr": [
+    "err-line",
+    "err-crlf"
+   ],
+   "fields": [
+    [
+     "pycor019-job",
+     "r-8f5e67f7c075056e",
+     1,
+     null,
+     "_crons:pycor019-job.r-8f5e67f7c075056e:1"
+    ]
+   ],
+   "stdout_diff": [
+    [
+     1,
+     "crlf-line",
+     ""
+    ],
+    [
+     2,
+     "   ",
+     "crlf-line"
+    ],
+    [
+     3,
+     "mid\rcr-kept",
+     ""
+    ],
+    [
+     4,
+     "bad-\ufffd\ufffd-bytes",
+     "   "
+    ]
+   ]
+  },
+  {
+   "check": "m2-N1-full-read",
+   "ok": true,
+   "records": 1600,
+   "pods": [
+    "pycor019-num:0:48",
+    "pycor019-num:1:48"
+   ],
+   "per_pod": {
+    "pycor019-num:0:48": [
+     400,
+     400
+    ],
+    "pycor019-num:1:48": [
+     400,
+     400
+    ]
+   },
+   "aware_utc": true
+  },
+  {
+   "check": "m2-N2-stream-stderr",
+   "ok": true,
+   "records": 800,
+   "streams": [
+    "stderr"
+   ],
+   "pods": [
+    "pycor019-num:0:48",
+    "pycor019-num:1:48"
+   ]
+  },
+  {
+   "check": "m2-N2-stream-stdout",
+   "ok": true,
+   "records": 800,
+   "streams": [
+    "stdout"
+   ],
+   "pods": [
+    "pycor019-num:0:48",
+    "pycor019-num:1:48"
+   ]
+  },
+  {
+   "check": "m2-N3-tail10-stderr",
+   "ok": true,
+   "records": 20,
+   "per_pod": {
+    "pycor019-num:0:48": [
+     391,
+     392,
+     393,
+     394,
+     395,
+     396,
+     397,
+     398,
+     399,
+     400
+    ],
+    "pycor019-num:1:48": [
+     391,
+     392,
+     393,
+     394,
+     395,
+     396,
+     397,
+     398,
+     399,
+     400
+    ]
+   }
+  },
+  {
+   "check": "m2-N3-tail10-all-streams",
+   "ok": true,
+   "records": 20,
+   "per_pod_tail": {
+    "pycor019-num:0:48": [
+     "s 0396",
+     "s 0396",
+     "s 0397",
+     "s 0397",
+     "s 0398",
+     "s 0398",
+     "s 0399",
+     "s 0399",
+     "s 0400",
+     "s 0400"
+    ],
+    "pycor019-num:1:48": [
+     "s 0396",
+     "s 0396",
+     "s 0397",
+     "s 0397",
+     "s 0398",
+     "s 0398",
+     "s 0399",
+     "s 0399",
+     "s 0400",
+     "s 0400"
+    ]
+   }
+  },
+  {
+   "check": "m2-N4-pod_id-pycor019-num:0:48",
+   "ok": true,
+   "records": 800,
+   "tag": "0786bf189853",
+   "other_tags": [
+    "eaf89983667f"
+   ]
+  },
+  {
+   "check": "m2-N4-pod_id-pycor019-num:0:48-stderr-tail10",
+   "ok": true,
+   "records": 10,
+   "numbers": [
+    391,
+    392,
+    393,
+    394,
+    395,
+    396,
+    397,
+    398,
+    399,
+    400
+   ]
+  },
+  {
+   "check": "m2-N4-pod_id-pycor019-num:1:48",
+   "ok": true,
+   "records": 800,
+   "tag": "eaf89983667f",
+   "other_tags": [
+    "0786bf189853"
+   ]
+  },
+  {
+   "check": "m2-N4-pod_id-pycor019-num:1:48-stderr-tail10",
+   "ok": true,
+   "records": 10,
+   "numbers": [
+    391,
+    392,
+    393,
+    394,
+    395,
+    396,
+    397,
+    398,
+    399,
+    400
+   ]
+  },
+  {
+   "check": "m2-N5-unknown-pod",
+   "ok": true,
+   "outcome": "NotFoundError"
+  },
+  {
+   "check": "m2-N6-follow-tail10",
+   "ok": true,
+   "first_10_after_s": 0.0,
+   "still_open_after_3s": true,
+   "ended": [
+    "end"
+   ],
+   "extra": 0
+  },
+  {
+   "check": "m2-O-odd-app",
+   "ok": false,
+   "records": 10,
+   "stdout": [
+    "first",
+    "crlf-line",
+    "   ",
+    "mid\rcr-kept",
+    "bad-\ufffd\ufffd-bytes",
+    "lone-\ufffd-cont-\ufffd-c0",
+    "h\u00e9llo \u2603 \u65e5\u672c\u8a9e \ud83d\ude00",
+    "Sxxxxxxxxxxxxxxxxxxx...(16384 chars)...xxxxxxxxxxxxxxxxxxxE"
+   ],
+   "stderr": [
+    "err-line",
+    "err-crlf"
+   ],
+   "stdout_diff": [
+    [
+     1,
+     "crlf-line",
+     ""
+    ],
+    [
+     2,
+     "   ",
+     "crlf-line"
+    ],
+    [
+     3,
+     "mid\rcr-kept",
+     ""
+    ],
+    [
+     4,
+     "bad-\ufffd\ufffd-bytes",
+     "   "
+    ]
+   ]
+  },
+  {
+   "check": "m2-O-odd-app-stream-stdout",
+   "ok": false,
+   "records": 8
+  },
+  {
+   "check": "m2-O-odd-app-stream-stderr",
+   "ok": true,
+   "records": 2
+  },
+  {
+   "check": "m2-J-job-run-logs",
+   "ok": false,
+   "state": "succeeded",
+   "records": 11,
+   "stdout": [
+    "first",
+    "crlf-line",
+    "   ",
+    "mid\rcr-kept",
+    "bad-\ufffd\ufffd-bytes",
+    "lone-\ufffd-cont-\ufffd-c0",
+    "h\u00e9llo \u2603 \u65e5\u672c\u8a9e \ud83d\ude00",
+    "Sxxxxxxxxxxxxxxxxxxx...(16384 chars)...xxxxxxxxxxxxxxxxxxxE",
+    "last-no-terminator"
+   ],
+   "stderr": [
+    "err-line",
+    "err-crlf"
+   ],
+   "fields": [
+    [
+     "pycor019-job",
+     "r-8f5e67f7c075056e",
+     1,
+     null,
+     "_crons:pycor019-job.r-8f5e67f7c075056e:1"
+    ]
+   ],
+   "stdout_diff": [
+    [
+     1,
+     "crlf-line",
+     ""
+    ],
+    [
+     2,
+     "   ",
+     "crlf-line"
+    ],
+    [
+     3,
+     "mid\rcr-kept",
+     ""
+    ],
+    [
+     4,
+     "bad-\ufffd\ufffd-bytes",
+     "   "
+    ]
+   ]
+  },
+  {
+   "check": "m4-N1-full-read",
+   "ok": true,
+   "records": 1600,
+   "pods": [
+    "pycor019-num:0:48",
+    "pycor019-num:1:48"
+   ],
+   "per_pod": {
+    "pycor019-num:0:48": [
+     400,
+     400
+    ],
+    "pycor019-num:1:48": [
+     400,
+     400
+    ]
+   },
+   "aware_utc": true
+  },
+  {
+   "check": "m4-N2-stream-stderr",
+   "ok": true,
+   "records": 800,
+   "streams": [
+    "stderr"
+   ],
+   "pods": [
+    "pycor019-num:0:48",
+    "pycor019-num:1:48"
+   ]
+  },
+  {
+   "check": "m4-N2-stream-stdout",
+   "ok": true,
+   "records": 800,
+   "streams": [
+    "stdout"
+   ],
+   "pods": [
+    "pycor019-num:0:48",
+    "pycor019-num:1:48"
+   ]
+  },
+  {
+   "check": "m4-N3-tail10-stderr",
+   "ok": true,
+   "records": 20,
+   "per_pod": {
+    "pycor019-num:0:48": [
+     391,
+     392,
+     393,
+     394,
+     395,
+     396,
+     397,
+     398,
+     399,
+     400
+    ],
+    "pycor019-num:1:48": [
+     391,
+     392,
+     393,
+     394,
+     395,
+     396,
+     397,
+     398,
+     399,
+     400
+    ]
+   }
+  },
+  {
+   "check": "m4-N3-tail10-all-streams",
+   "ok": true,
+   "records": 20,
+   "per_pod_tail": {
+    "pycor019-num:0:48": [
+     "s 0396",
+     "s 0396",
+     "s 0397",
+     "s 0397",
+     "s 0398",
+     "s 0398",
+     "s 0399",
+     "s 0399",
+     "s 0400",
+     "s 0400"
+    ],
+    "pycor019-num:1:48": [
+     "s 0396",
+     "s 0396",
+     "s 0397",
+     "s 0397",
+     "s 0398",
+     "s 0398",
+     "s 0399",
+     "s 0399",
+     "s 0400",
+     "s 0400"
+    ]
+   }
+  },
+  {
+   "check": "m4-N4-pod_id-pycor019-num:0:48",
+   "ok": true,
+   "records": 800,
+   "tag": "0786bf189853",
+   "other_tags": [
+    "eaf89983667f"
+   ]
+  },
+  {
+   "check": "m4-N4-pod_id-pycor019-num:0:48-stderr-tail10",
+   "ok": true,
+   "records": 10,
+   "numbers": [
+    391,
+    392,
+    393,
+    394,
+    395,
+    396,
+    397,
+    398,
+    399,
+    400
+   ]
+  },
+  {
+   "check": "m4-N4-pod_id-pycor019-num:1:48",
+   "ok": true,
+   "records": 800,
+   "tag": "eaf89983667f",
+   "other_tags": [
+    "0786bf189853"
+   ]
+  },
+  {
+   "check": "m4-N4-pod_id-pycor019-num:1:48-stderr-tail10",
+   "ok": true,
+   "records": 10,
+   "numbers": [
+    391,
+    392,
+    393,
+    394,
+    395,
+    396,
+    397,
+    398,
+    399,
+    400
+   ]
+  },
+  {
+   "check": "m4-N5-unknown-pod",
+   "ok": true,
+   "outcome": "NotFoundError"
+  },
+  {
+   "check": "m4-N6-follow-tail10",
+   "ok": true,
+   "first_10_after_s": 0.0,
+   "still_open_after_3s": true,
+   "ended": [
+    "end"
+   ],
+   "extra": 0
+  },
+  {
+   "check": "m4-O-odd-app",
+   "ok": false,
+   "records": 10,
+   "stdout": [
+    "first",
+    "crlf-line",
+    "   ",
+    "mid\rcr-kept",
+    "bad-\ufffd\ufffd-bytes",
+    "lone-\ufffd-cont-\ufffd-c0",
+    "h\u00e9llo \u2603 \u65e5\u672c\u8a9e \ud83d\ude00",
+    "Sxxxxxxxxxxxxxxxxxxx...(16384 chars)...xxxxxxxxxxxxxxxxxxxE"
+   ],
+   "stderr": [
+    "err-line",
+    "err-crlf"
+   ],
+   "stdout_diff": [
+    [
+     1,
+     "crlf-line",
+     ""
+    ],
+    [
+     2,
+     "   ",
+     "crlf-line"
+    ],
+    [
+     3,
+     "mid\rcr-kept",
+     ""
+    ],
+    [
+     4,
+     "bad-\ufffd\ufffd-bytes",
+     "   "
+    ]
+   ]
+  },
+  {
+   "check": "m4-O-odd-app-stream-stdout",
+   "ok": false,
+   "records": 8
+  },
+  {
+   "check": "m4-O-odd-app-stream-stderr",
+   "ok": true,
+   "records": 2
+  },
+  {
+   "check": "m4-J-job-run-logs",
+   "ok": false,
+   "state": "succeeded",
+   "records": 11,
+   "stdout": [
+    "first",
+    "crlf-line",
+    "   ",
+    "mid\rcr-kept",
+    "bad-\ufffd\ufffd-bytes",
+    "lone-\ufffd-cont-\ufffd-c0",
+    "h\u00e9llo \u2603 \u65e5\u672c\u8a9e \ud83d\ude00",
+    "Sxxxxxxxxxxxxxxxxxxx...(16384 chars)...xxxxxxxxxxxxxxxxxxxE",
+    "last-no-terminator"
+   ],
+   "stderr": [
+    "err-line",
+    "err-crlf"
+   ],
+   "fields": [
+    [
+     "pycor019-job",
+     "r-8f5e67f7c075056e",
+     1,
+     null,
+     "_crons:pycor019-job.r-8f5e67f7c075056e:1"
+    ]
+   ],
+   "stdout_diff": [
+    [
+     1,
+     "crlf-line",
+     ""
+    ],
+    [
+     2,
+     "   ",
+     "crlf-line"
+    ],
+    [
+     3,
+     "mid\rcr-kept",
+     ""
+    ],
+    [
+     4,
+     "bad-\ufffd\ufffd-bytes",
+     "   "
+    ]
+   ]
+  },
+  {
+   "check": "X-same-through-3-controllers-full",
+   "ok": true,
+   "per_pod_stream_equal": true,
+   "merged_order_identical": false,
+   "records": {
+    "m1": 1600,
+    "m2": 1600,
+    "m4": 1600
+   }
+  },
+  {
+   "check": "X-same-through-3-controllers-stderr",
+   "ok": true,
+   "per_pod_stream_equal": true,
+   "merged_order_identical": false,
+   "records": {
+    "m1": 800,
+    "m2": 800,
+    "m4": 800
+   }
+  },
+  {
+   "check": "X-same-through-3-controllers-stdout",
+   "ok": true,
+   "per_pod_stream_equal": true,
+   "merged_order_identical": false,
+   "records": {
+    "m1": 800,
+    "m2": 800,
+    "m4": 800
+   }
+  },
+  {
+   "check": "X-same-through-3-controllers-odd",
+   "ok": true,
+   "per_pod_stream_equal": true,
+   "merged_order_identical": true,
+   "records": {
+    "m1": 10,
+    "m2": 10,
+    "m4": 10
+   }
+  },
+  {
+   "check": "X-same-through-3-controllers-job",
+   "ok": true,
+   "per_pod_stream_equal": true,
+   "merged_order_identical": true,
+   "records": {
+    "m1": 11,
+    "m2": 11,
+    "m4": 11
+   }
+  }
+ ]
+}

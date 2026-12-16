@@ -1,0 +1,12 @@
+packets parsed 6
+flows (protocol, interface, direction, source, destination, count):
+  TCP eth0 In 172.31.245.11 > 172.31.245.30:51370  2
+  TCP eth0 Out 172.31.245.30 > 172.31.245.11:7400  4
+packets sent by the client outside lo, by destination:
+  TCP 172.31.245.11:7400  4
+connection attempts (SYN) outside lo: 1
+  SYN to 172.31.245.11:7400  1
+peers (IPs other than the client's, non-loopback): ['172.31.245.11']
+ARP: {'Request who-has 172.31.245.11': 1, 'Reply 172.31.245.11': 1}
+instrument check: SYN to 172.31.245.11:7400 seen 1
+summary exit 0

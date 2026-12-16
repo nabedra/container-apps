@@ -1,0 +1,12 @@
+/etc/nca:
+config.json
+
+/run/nca:
+nca.sock
+
+/var/lib/nca:
+caddy
+local.db
+local.db-shm
+local.db-wal
+tls
