@@ -1,0 +1,95 @@
+    0.0s load 12.04 machines: [{"id": "0000000000000001", "address": "172.31.253.11:7400", "role": "controller", "ingress": true, "state": "active"}, {"id": "0000000000000002", "address": "172.31.253.12:7400", "role": "controller", "ingress": true, "state": "active"}, {"id": "0000000000000003", "address": "172.31.253.13:7400", "role": "worker", "ingress": false, "state": "active"}]
+    0.0s PASS two ingress machines and a third without ingress: m1=True, m2=True, m3=False
+    0.0s routes: [('a.test/', 'internal'), ('b.test/', False), ('c.test/', True)]
+    0.2s proxy storage files before the deploy: {'m1': 5, 'm2': 5}
+   17.6s deployed; all pods ready after 17.3 s
+  168.0s setup wait 150.3 s: [('m1', 'b.test:80 200', 0.0), ('m2', 'b.test:80 200', 0.1)] not ready: none
+  168.0s pods of a: [["a:0:40", "01", true], ["a:1:40", "02", true]]
+  168.0s pods of b: [["b:0:40", "01", true], ["b:1:40", "02", true]]
+  168.0s pods of c: [["c:0:40", "01", true]]
+  168.2s local roots read from each machine's storage: {'m1': {'path': None, 'sha256': None}, 'm2': {'path': None, 'sha256': None}}
+  168.2s the two ingress machines share one root: False
+  168.2s m1 a.test: root None subject None
+  168.2s m1 a.test: s_client null
+  168.2s m1 a.test: leaf null issuer None dates None certs sent None
+  168.2s m1 a.test: openssl verify -> null
+  168.2s m1 a.test: None of 5 verified handshakes, None of 5 requests answered 200 by app a with Host a.test and the target as sent; X-Forwarded-Proto None
+  168.2s m2 a.test: root None subject None
+  168.2s m2 a.test: s_client null
+  168.2s m2 a.test: leaf null issuer None dates None certs sent None
+  168.2s m2 a.test: openssl verify -> null
+  168.2s m2 a.test: None of 5 verified handshakes, None of 5 requests answered 200 by app a with Host a.test and the target as sent; X-Forwarded-Proto None
+  168.2s FAIL m1: a.test handshake verified, chain ends at the root read from m1's own proxy storage, a.test in the SAN, HTTP 200 from the app on all 5 requests: chain_ok=False san_ok=False verified handshakes None/5 requests good None/5 root None
+  168.2s FAIL m2: a.test handshake verified, chain ends at the root read from m2's own proxy storage, a.test in the SAN, HTTP 200 from the app on all 5 requests: chain_ok=False san_ok=False verified handshakes None/5 requests good None/5 root None
+  169.9s m1 b.test: port 80 5 of 5 requests answered 200 by app b with Host b.test, no Location header: True
+  169.9s m1 b.test: storage has 7 files; by file name []; certificates inside 0 ([]); with b.test inside []; files holding the bytes b.test: ['/var/lib/nca/caddy/config/caddy/autosave.json']
+  169.9s m1 b.test: handshake with server name b.test (python, verified against local root): failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081); openssl: certs sent 0 alert [] verify []
+  169.9s FAIL m1: b.test answers 200 on port 80 from the app (5 of 5, echo shows Host b.test), no redirect, and no certificate for b.test exists in the proxy's storage: 200s 5/5, Location {None}, files named b.test 0, certificates naming b.test 0 of 0 certificates searched
+  170.6s m1 c.test port 80 GET / -> status 308 Location https://c.test/
+  170.6s m1 c.test port 80 GET /x/y?q=1 -> status 308 Location https://c.test/x/y?q=1
+  170.6s m1 c.test: TCP connect to 443: connected; handshake: python failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081); openssl alert [] certs sent 0
+  170.6s m1 c.test: certificates for c.test in storage: by file name ['/var/lib/nca/caddy/data/caddy/locks/issue_cert_c.test.lock'], names inside []
+  170.6s PASS m1: c.test on port 80 answers 301 or 308 with Location https://c.test/, and port 443 accepts a TCP connection: status 308 Location https://c.test/ tcp443 connected
+  171.3s m2 b.test: port 80 5 of 5 requests answered 200 by app b with Host b.test, no Location header: True
+  171.3s m2 b.test: storage has 7 files; by file name []; certificates inside 0 ([]); with b.test inside []; files holding the bytes b.test: ['/var/lib/nca/caddy/config/caddy/autosave.json']
+  171.3s m2 b.test: handshake with server name b.test (python, verified against local root): failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081); openssl: certs sent 0 alert [] verify []
+  171.3s FAIL m2: b.test answers 200 on port 80 from the app (5 of 5, echo shows Host b.test), no redirect, and no certificate for b.test exists in the proxy's storage: 200s 5/5, Location {None}, files named b.test 0, certificates naming b.test 0 of 0 certificates searched
+  172.3s m2 c.test port 80 GET / -> status 308 Location https://c.test/
+  172.3s m2 c.test port 80 GET /x/y?q=1 -> status 308 Location https://c.test/x/y?q=1
+  172.3s m2 c.test: TCP connect to 443: connected; handshake: python failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081); openssl alert [] certs sent 0
+  172.3s m2 c.test: certificates for c.test in storage: by file name ['/var/lib/nca/caddy/data/caddy/locks/issue_cert_c.test.lock'], names inside []
+  172.3s PASS m2: c.test on port 80 answers 301 or 308 with Location https://c.test/, and port 443 accepts a TCP connection: status 308 Location https://c.test/ tcp443 connected
+  172.3s m1 a.test on port 80 (observed): status 308 Location https://a.test/
+  172.3s m2 a.test on port 80 (observed): status 308 Location https://a.test/
+  172.3s --- b.test switched to "internal"
+  172.9s before: a pod a:0:40 gen 1 on 01 created 2026-12-16T11:37:05.753000+00:00 | container 86ee6a0b69f2 started 2026-12-16T11:37:19.272236646Z pid 1114
+  172.9s before: a pod a:1:40 gen 1 on 02 created 2026-12-16T11:37:05.753000+00:00 | container 57e9c208d832 started 2026-12-16T11:37:18.901295338Z pid 1073
+  172.9s before: b pod b:0:40 gen 1 on 01 created 2026-12-16T11:37:05.753000+00:00 | container 8c904b41d335 started 2026-12-16T11:37:17.980387732Z pid 1016
+  172.9s before: b pod b:1:40 gen 1 on 02 created 2026-12-16T11:37:05.753000+00:00 | container ad9ada10837c started 2026-12-16T11:37:17.934592202Z pid 1010
+  172.9s before: c pod c:0:40 gen 1 on 01 created 2026-12-16T11:37:05.753000+00:00 | container f10902163025 started 2026-12-16T11:37:19.189316089Z pid 1107
+  173.0s deploy call returned (load 19.70)
+  203.7s after:  a pod a:0:40 gen 1 on 01 created 2026-12-16T11:37:05.753000+00:00 | container 86ee6a0b69f2 started 2026-12-16T11:37:19.272236646Z pid 1114
+  203.7s after:  a pod a:1:40 gen 1 on 02 created 2026-12-16T11:37:05.753000+00:00 | container 57e9c208d832 started 2026-12-16T11:37:18.901295338Z pid 1073
+  203.7s after:  b pod b:0:40 gen 1 on 01 created 2026-12-16T11:37:05.753000+00:00 | container 8c904b41d335 started 2026-12-16T11:37:17.980387732Z pid 1016
+  203.7s after:  b pod b:1:40 gen 1 on 02 created 2026-12-16T11:37:05.753000+00:00 | container ad9ada10837c started 2026-12-16T11:37:17.934592202Z pid 1010
+  203.7s after:  c pod c:0:40 gen 1 on 01 created 2026-12-16T11:37:05.753000+00:00 | container f10902163025 started 2026-12-16T11:37:19.189316089Z pid 1107
+  203.7s m1: 146 polls, 4.88 per s, first success completed None s after the deploy call returned (that poll started at None s); outcomes {'SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)': 146}
+  203.7s m2: 146 polls, 4.9 per s, first success completed None s after the deploy call returned (that poll started at None s); outcomes {'SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)': 146}
+  203.7s FAIL m1: b.test switched to "internal" completes a verified handshake and answers 200 from app b within 30 s of the deploy call returning, polled at least twice a second: success at None s, 146 polls, 4.88 per s
+  203.7s FAIL m2: b.test switched to "internal" completes a verified handshake and answers 200 from app b within 30 s of the deploy call returning, polled at least twice a second: success at None s, 146 polls, 4.9 per s
+  203.7s PASS b: pod ids, generations, container ids and container start times are the same before and after the switch to "internal": equal
+  203.7s b.test after the switch, port 80 (observed): [('m1', 308, 'https://b.test/'), ('m2', 308, 'https://b.test/')]
+  205.5s certificates naming b.test in storage after the switch: {'m1': [], 'm2': []}
+  205.5s m1 b.test over HTTPS after the switch: [('/', None, None, None, None), ('/k?v=1', None, None, None, None)]
+  205.6s m2 b.test over HTTPS after the switch: [('/', None, None, None, None), ('/k?v=1', None, None, None, None)]
+  205.6s --- a.test switched from "internal" to False
+  206.2s before: a pod a:0:40 gen 1 on 01 created 2026-12-16T11:37:05.753000+00:00 | container 86ee6a0b69f2 started 2026-12-16T11:37:19.272236646Z pid 1114
+  206.2s before: a pod a:1:40 gen 1 on 02 created 2026-12-16T11:37:05.753000+00:00 | container 57e9c208d832 started 2026-12-16T11:37:18.901295338Z pid 1073
+  206.2s before: b pod b:0:40 gen 1 on 01 created 2026-12-16T11:37:05.753000+00:00 | container 8c904b41d335 started 2026-12-16T11:37:17.980387732Z pid 1016
+  206.2s before: b pod b:1:40 gen 1 on 02 created 2026-12-16T11:37:05.753000+00:00 | container ad9ada10837c started 2026-12-16T11:37:17.934592202Z pid 1010
+  206.2s before: c pod c:0:40 gen 1 on 01 created 2026-12-16T11:37:05.753000+00:00 | container f10902163025 started 2026-12-16T11:37:19.189316089Z pid 1107
+  206.3s deploy call returned (load 21.00)
+  207.2s after:  a pod a:0:40 gen 1 on 01 created 2026-12-16T11:37:05.753000+00:00 | container 86ee6a0b69f2 started 2026-12-16T11:37:19.272236646Z pid 1114
+  207.2s after:  a pod a:1:40 gen 1 on 02 created 2026-12-16T11:37:05.753000+00:00 | container 57e9c208d832 started 2026-12-16T11:37:18.901295338Z pid 1073
+  207.2s after:  b pod b:0:40 gen 1 on 01 created 2026-12-16T11:37:05.753000+00:00 | container 8c904b41d335 started 2026-12-16T11:37:17.980387732Z pid 1016
+  207.2s after:  b pod b:1:40 gen 1 on 02 created 2026-12-16T11:37:05.753000+00:00 | container ad9ada10837c started 2026-12-16T11:37:17.934592202Z pid 1010
+  207.2s after:  c pod c:0:40 gen 1 on 01 created 2026-12-16T11:37:05.753000+00:00 | container f10902163025 started 2026-12-16T11:37:19.189316089Z pid 1107
+  207.2s m1: 2 polls, 9.9 per s, first success completed 0.212 s after the deploy call returned (that poll started at 0.203 s); outcomes {'status 308 Location https://a.test/': 1, '200 no redirect': 1}
+  207.2s m2: 2 polls, 9.71 per s, first success completed 0.214 s after the deploy call returned (that poll started at 0.207 s); outcomes {'status 308 Location https://a.test/': 1, '200 no redirect': 1}
+  207.2s PASS m1: a.test switched from "internal" to False answers 200 on port 80 without a redirect within 30 s of the deploy call returning: success at 0.212 s, 2 polls, outcomes {'status 308 Location https://a.test/': 1, '200 no redirect': 1}
+  207.2s PASS m2: a.test switched from "internal" to False answers 200 on port 80 without a redirect within 30 s of the deploy call returning: success at 0.214 s, 2 polls, outcomes {'status 308 Location https://a.test/': 1, '200 no redirect': 1}
+  207.2s PASS a: pod ids, generations, container ids and container start times are the same before and after the switch to False: equal
+  207.2s m1 a.test on 443 now: verified handshake failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081); unverified failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081) None; openssl certs sent 0 alert []
+  207.2s m2 a.test on 443 now: verified handshake failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081); unverified failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081) None; openssl certs sent 0 alert []
+  217.2s m1 a.test on 443 10 s later: verified handshake failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081); unverified failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081) None; openssl certs sent 0 alert []
+  217.2s m2 a.test on 443 10 s later: verified handshake failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081); unverified failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081) None; openssl certs sent 0 alert []
+  218.7s certificates naming a.test still in storage after the switch to False: {'m1': [], 'm2': []}
+  218.7s a.test on port 80 after the switch: {'m1': [('/', 200, 'a'), ('/x?y=1', 200, 'a')], 'm2': [('/', 200, 'a'), ('/x?y=1', 200, 'a')]}
+  218.8s load at the end 19.14
+  218.8s checks: 7 passed, 6 FAILED
+  218.8s FAILED: m1: a.test handshake verified, chain ends at the root read from m1's own proxy storage, a.test in the SAN, HTTP 200 from the app on all 5 requests | chain_ok=False san_ok=False verified handshakes None/5 requests good None/5 root None
+  218.8s FAILED: m2: a.test handshake verified, chain ends at the root read from m2's own proxy storage, a.test in the SAN, HTTP 200 from the app on all 5 requests | chain_ok=False san_ok=False verified handshakes None/5 requests good None/5 root None
+  218.8s FAILED: m1: b.test answers 200 on port 80 from the app (5 of 5, echo shows Host b.test), no redirect, and no certificate for b.test exists in the proxy's storage | 200s 5/5, Location {None}, files named b.test 0, certificates naming b.test 0 of 0 certificates searched
+  218.8s FAILED: m2: b.test answers 200 on port 80 from the app (5 of 5, echo shows Host b.test), no redirect, and no certificate for b.test exists in the proxy's storage | 200s 5/5, Location {None}, files named b.test 0, certificates naming b.test 0 of 0 certificates searched
+  218.8s FAILED: m1: b.test switched to "internal" completes a verified handshake and answers 200 from app b within 30 s of the deploy call returning, polled at least twice a second | success at None s, 146 polls, 4.88 per s
+  218.8s FAILED: m2: b.test switched to "internal" completes a verified handshake and answers 200 from app b within 30 s of the deploy call returning, polled at least twice a second | success at None s, 146 polls, 4.9 per s
