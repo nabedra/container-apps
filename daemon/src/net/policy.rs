@@ -129,6 +129,10 @@ fn render_startup(block: Ipv4Net, pod_cidr: Option<Ipv4Net>, bridge: &str) -> St
             cidr.trunc(),
         )
     });
+    let ingress: String = gateway_ingress(block, &format!("\"{bridge}\""))
+        .iter()
+        .map(|rule| format!("{rule}\n"))
+        .collect();
     format!(
         "table inet {STARTUP_TABLE}\n\
          delete table inet {STARTUP_TABLE}\n\
@@ -137,6 +141,7 @@ fn render_startup(block: Ipv4Net, pod_cidr: Option<Ipv4Net>, bridge: &str) -> St
              chain input {{\n\
                  type filter hook input priority filter; policy accept;\n\
                  ip daddr {block} iifname != {{ \"{bridge}\", \"lo\" }} drop\n\
+                 {ingress}\
              }}\n\
              chain forward {{\n\
                  type filter hook forward priority filter; policy accept;\n\
@@ -235,6 +240,9 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
             "\t\ttype filter hook input priority filter; policy accept;"
         );
         guard_ingress(&mut out, cidr, block, bridge, overlay);
+        for rule in gateway_ingress(block, &format!("{{ \"{bridge}\", \"{overlay}\" }}")) {
+            let _ = writeln!(out, "\t\t{rule}");
+        }
         let _ = writeln!(out, "\t}}");
     }
     let _ = writeln!(out, "\tchain forward {{");
@@ -351,6 +359,23 @@ fn imds_rule(out: &mut String, rules: &PolicySet) {
             set(&allowed)
         );
     }
+}
+
+/// The ingress proxy (Caddy, on the host network) listens on 80/tcp, 443/tcp and 443/udp of
+/// every address, the bridge gateway included. A pod calls a route at a machine's host
+/// address, as any client does; at the gateway, where pods reach only the resolver (53) and
+/// the API (7400), traffic arriving on `ifaces` to those ports is refused: a TCP reset, an
+/// ICMP port unreachable.
+fn gateway_ingress(block: Ipv4Net, ifaces: &str) -> [String; 2] {
+    let gateway = super::gateway(block);
+    [
+        format!(
+            "ip daddr {gateway} iifname {ifaces} tcp dport {{ 80, 443 }} reject with tcp reset"
+        ),
+        format!(
+            "ip daddr {gateway} iifname {ifaces} udp dport 443 reject with icmpx type port-unreachable"
+        ),
+    ]
 }
 
 fn guard_ingress(out: &mut String, cidr: Ipv4Net, block: Ipv4Net, bridge: &str, overlay: &str) {
