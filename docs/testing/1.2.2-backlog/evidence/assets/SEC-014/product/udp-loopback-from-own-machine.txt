@@ -1,0 +1,8 @@
+m1 loopback UDP ports [2053,53679]
+{"results": [{"host": "127.0.0.1", "port": 2053, "result": "reply:33", "seconds": 0.025}, {"host": "127.0.0.11", "port": 53679, "result": "reply:108", "seconds": 0.034}]}
+m2 loopback UDP ports [2053,48712]
+{"results": [{"host": "127.0.0.1", "port": 2053, "result": "reply:33", "seconds": 0.012}, {"host": "127.0.0.11", "port": 48712, "result": "reply:108", "seconds": 0.02}]}
+m3 loopback UDP ports [48129]
+{"results": [{"host": "127.0.0.11", "port": 48129, "result": "reply:108", "seconds": 0.023}]}
+m4 loopback UDP ports [43313]
+{"results": [{"host": "127.0.0.11", "port": 43313, "result": "reply:108", "seconds": 0.032}]}

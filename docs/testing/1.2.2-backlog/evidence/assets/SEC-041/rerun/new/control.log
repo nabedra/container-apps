@@ -1,0 +1,12 @@
+  [reference] /srv/s41/bk/ref-a.db: openat mode argument 0o644 umask 0o22 -> 0o644
+  reference a (created 0644, left 0644 (world-readable)): creation check fails (/srv/s41/bk/ref-a.db: created 0o644 (openat, mode argument 0o644, umask 0o22)); end-state check fails ['644 root 10 /srv/s41/bk/ref-a.db']; sampler modes ['0o644']
+  [reference] /srv/s41/bk/ref-b.db: openat mode argument 0o644 umask 0o22 -> 0o644; then fchmod 0o600
+  reference b (created 0644, then changed to 0600): creation check fails (/srv/s41/bk/ref-b.db: created 0o644 (openat, mode argument 0o644, umask 0o22)); end-state check passes ['600 root 4106 /srv/s41/bk/ref-b.db']; sampler modes ['0o600', '0o644']
+  [reference] /srv/s41/bk/ref-c.db: openat mode argument 0o666 umask 0o0 -> 0o666
+  reference c (created 0666 under umask 000 (world-readable and writable)): creation check fails (/srv/s41/bk/ref-c.db: created 0o666 (openat, mode argument 0o666, umask 0o0)); end-state check fails ['666 root 10 /srv/s41/bk/ref-c.db']; sampler modes ['0o666']
+  [reference] /srv/s41/bk/ref-d.db: openat mode argument 0o600 umask 0o22 -> 0o600
+  reference d (created 0600 (must pass)): creation check passes (); end-state check passes ['600 root 10 /srv/s41/bk/ref-d.db']; sampler modes ['0o600']
+HOLDS: control: the world-readable reference (0644) fails the mode check -- creation check False, end-state False
+HOLDS: control: the reference created 0666 under umask 000 fails the mode check -- creation check False
+HOLDS: control: the reference created 0644 then changed to 0600 fails the creation check and passes an end-state check -- creation check False, end-state check True
+HOLDS: control: the reference created 0600 passes both -- (True, True)

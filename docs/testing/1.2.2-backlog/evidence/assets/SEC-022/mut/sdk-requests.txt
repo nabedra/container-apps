@@ -1,0 +1,70 @@
+GET /v3/info  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Connection  body_bytes=0
+PUT /v3/secrets/sec022-m1?value=<MS1>  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Content-Type,Content-Length,Idempotency-Key,Connection  body_bytes=76
+PUT /v3/secrets/sec022-m1?value=<MR1>  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Content-Type,Content-Length,Idempotency-Key,Connection  body_bytes=76
+PUT /v3/secrets/sec022-m2?value=<MS2>  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Content-Type,Content-Length,Idempotency-Key,Connection  body_bytes=76
+PUT /v3/secrets/sec022-m2?value=<MR2>  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Content-Type,Content-Length,Idempotency-Key,Connection  body_bytes=76
+PUT /v3/secrets/sec022-m3?value=<MS3>  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Content-Type,Content-Length,Idempotency-Key,Connection  body_bytes=76
+PUT /v3/secrets/sec022-m3?value=<MR3>  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Content-Type,Content-Length,Idempotency-Key,Connection  body_bytes=76
+GET /v3/secrets/sec022-m1  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Connection  body_bytes=0
+GET /v3/secrets/sec022-m2  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Connection  body_bytes=0
+GET /v3/secrets/sec022-m3  headers=Host,User-Agent,Accept,X-NCA-API-Version,X-Request-Id,Authorization,Connection  body_bytes=0
+{
+ "python": "3.11.18",
+ "sdk_path": "/tmp/sdk-mut/nabedra_container_apps",
+ "requests_sent": 10,
+ "results": [
+  {
+   "name": "sec022-m1",
+   "step": "set",
+   "version": 3,
+   "error": null
+  },
+  {
+   "name": "sec022-m1",
+   "step": "rotate",
+   "version": 4,
+   "error": null
+  },
+  {
+   "name": "sec022-m2",
+   "step": "set",
+   "version": 3,
+   "error": null
+  },
+  {
+   "name": "sec022-m2",
+   "step": "rotate",
+   "version": 4,
+   "error": null
+  },
+  {
+   "name": "sec022-m3",
+   "step": "set",
+   "version": 3,
+   "error": null
+  },
+  {
+   "name": "sec022-m3",
+   "step": "rotate",
+   "version": 4,
+   "error": null
+  }
+ ],
+ "final_versions": {
+  "sec022-m1": 4,
+  "sec022-m2": 4,
+  "sec022-m3": 4
+ },
+ "value_occurrences_in_request_lines": 6,
+ "in_headers": 0,
+ "in_bodies": 6,
+ "bodies_with_a_value": 6,
+ "request_lines_with_a_value": [
+  "PUT /v3/secrets/sec022-m1?value=<MS1>",
+  "PUT /v3/secrets/sec022-m1?value=<MR1>",
+  "PUT /v3/secrets/sec022-m2?value=<MS2>",
+  "PUT /v3/secrets/sec022-m2?value=<MR2>",
+  "PUT /v3/secrets/sec022-m3?value=<MS3>",
+  "PUT /v3/secrets/sec022-m3?value=<MR3>"
+ ]
+}

@@ -1,0 +1,275 @@
+--- daemon/src/cluster/mod.rs lines 936-961 at e7c08286
+936: /// `POST /v1/join` response: identity plus the cluster keys, over the CA-pinned channel.
+937: #[derive(Clone, serde::Serialize, serde::Deserialize)]
+938: pub struct JoinResponse {
+939:     pub machine: MachineId,
+940:     pub cluster_id: uuid::Uuid,
+941:     pub block: Ipv4Net,
+942:     pub ca_pem: String,
+943:     pub worker_ca_pem: String,
+944:     pub cert_pem: String,
+945:     #[serde(default, skip_serializing_if = "Option::is_none")]
+946:     control_plane: Option<ControlPlaneJoinKeys>,
+947:     /// Voters to long-poll and SWIM seeds.
+948:     pub voters: Vec<SocketAddr>,
+949:     pub seeds: Vec<SocketAddr>,
+950: }
+951: 
+952: #[derive(Clone, serde::Serialize, serde::Deserialize)]
+953: struct ControlPlaneJoinKeys {
+954:     ca_key_pem: String,
+955:     worker_ca_key_pem: String,
+956:     data_key: String,
+957:     /// (1.1.0) The cluster-wide admin SANs (`cluster_config.admin_sans`), copied to every
+958:     /// controller that joins.
+959:     #[serde(default)]
+960:     admin_sans: Vec<String>,
+961: }
+
+--- daemon/src/cluster/mod.rs lines 1084-1125 at e7c08286
+1084:     let identity = Identity {
+1085:         machine: r.machine,
+1086:         install_id: install,
+1087:         cluster: r.cluster_id,
+1088:         cert: MachineCert {
+1089:             cert_pem: r.cert_pem,
+1090:             key_pem: private_key,
+1091:         },
+1092:         keys: ClusterKeys {
+1093:             ca: Ca {
+1094:                 key_pem: r
+1095:                     .control_plane
+1096:                     .as_ref()
+1097:                     .map(|keys| keys.ca_key_pem.clone())
+1098:                     .unwrap_or_default(),
+1099:                 ..ca
+1100:             },
+1101:             worker_ca: Ca {
+1102:                 cert_pem: r.worker_ca_pem,
+1103:                 key_pem: r
+1104:                     .control_plane
+1105:                     .as_ref()
+1106:                     .map(|keys| keys.worker_ca_key_pem.clone())
+1107:                     .unwrap_or_default(),
+1108:             },
+1109:             data_key: r
+1110:                 .control_plane
+1111:                 .as_ref()
+1112:                 .map(|keys| auth::key32_from_b64(&keys.data_key).map(DataKey))
+1113:                 .transpose()?,
+1114:         },
+1115:         admin_sans: match &r.control_plane {
+1116:             Some(keys) => machine_admin_sans(&node.cfg, &keys.admin_sans, &own_admin_sans)?,
+1117:             None => Vec::new(),
+1118:         },
+1119:     };
+1120:     auth::PeerTls::new(&identity)?;
+1121:     write_ca_pem(&node.cfg, &identity.keys.ca.cert_pem)?;
+1122:     store_identity(local, &identity, r.block, advertise, &r.voters)?;
+1123:     tracing::info!(machine = %r.machine, "joined the cluster");
+1124:     Ok(r.machine)
+1125: }
+
+--- daemon/src/cluster/mod.rs lines 1261-1297 at e7c08286
+1261:     let (committed_key, control) = state
+1262:         .machine_identity(id)?
+1263:         .ok_or_else(|| Error::unavailable("the committed machine has no recipient identity"))?;
+1264:     if committed_key != recipient_key {
+1265:         return Err(Error::conflict(
+1266:             "this installation is bound to another recipient key",
+1267:         ));
+1268:     }
+1269:     let mut sans = req.info.addresses.clone();
+1270:     if !sans.contains(&req.info.advertise.ip()) {
+1271:         sans.push(req.info.advertise.ip());
+1272:     }
+1273:     let keys = &cluster.identity.keys;
+1274:     let issuer = if control { &keys.ca } else { &keys.worker_ca };
+1275:     let cert_pem = issuer.issue_csr(id, &sans, control, &req.csr_pem)?;
+1276:     let voters = voter_addrs(raft, state)?;
+1277:     let response = JoinResponse {
+1278:         machine: id,
+1279:         cluster_id: cluster.identity.cluster,
+1280:         block,
+1281:         ca_pem: keys.ca.cert_pem.clone(),
+1282:         worker_ca_pem: keys.worker_ca.cert_pem.clone(),
+1283:         cert_pem,
+1284:         control_plane: if control {
+1285:             Some(ControlPlaneJoinKeys {
+1286:                 ca_key_pem: keys.ca.key_pem.clone(),
+1287:                 worker_ca_key_pem: keys.worker_ca.key_pem.clone(),
+1288:                 data_key: auth::b64(&keys.vault_key()?.0),
+1289:                 admin_sans: state.admin_sans()?,
+1290:             })
+1291:         } else {
+1292:             None
+1293:         },
+1294:         seeds: voters.clone(),
+1295:         voters,
+1296:     };
+1297:     Ok((response, registered))
+
+--- daemon/src/cluster/mod.rs lines 386-419 at e7c08286
+386: fn store_identity(
+387:     local: &crate::local::LocalHandle,
+388:     id: &Identity,
+389:     block: Ipv4Net,
+390:     advertise: SocketAddr,
+391:     voters: &[SocketAddr],
+392: ) -> Result<()> {
+393:     local.put(keys::CLUSTER_ID, id.cluster.to_string().as_bytes())?;
+394:     local.put(keys::CA_CERT, id.keys.ca.cert_pem.as_bytes())?;
+395:     local.put(keys::WORKER_CA_CERT, id.keys.worker_ca.cert_pem.as_bytes())?;
+396:     local.put(keys::CERT, id.cert.cert_pem.as_bytes())?;
+397:     local.put(keys::KEY, id.cert.key_pem.as_bytes())?;
+398:     if let Some(key) = &id.keys.data_key {
+399:         local.put(keys::CA_KEY, id.keys.ca.key_pem.as_bytes())?;
+400:         local.put(keys::WORKER_CA_KEY, id.keys.worker_ca.key_pem.as_bytes())?;
+401:         local.put(keys::DATA_KEY, auth::b64(&key.0).as_bytes())?;
+402:     }
+403:     local.put(keys::BLOCK, block.to_string().as_bytes())?;
+404:     local.put(keys::ADVERTISE, advertise.to_string().as_bytes())?;
+405:     local.put(keys::ADMIN_SANS, &serde_json::to_vec(&id.admin_sans)?)?;
+406:     store_voters(local, voters)?;
+407:     local.put(
+408:         keys::DATA_FORMAT,
+409:         crate::state::STATE_FORMAT.to_string().as_bytes(),
+410:     )?;
+411:     // A cluster this machine left before is history once it is enrolled again.
+412:     local
+413:         .conn
+414:         .lock()
+415:         .map_err(|_| Error::internal("local.db lock poisoned"))?
+416:         .execute("DELETE FROM identity WHERE key = ?1", [keys::LEFT])?;
+417:     local.put(keys::MACHINE_ID, id.machine.to_string().as_bytes())?;
+418:     Ok(())
+419: }
+
+--- daemon/src/auth/mod.rs lines 395-409 at e7c08286
+395: /// Workers hold the CA certificates. Cluster signing and vault secrets
+396: /// are provisioned only to a machine explicitly enrolled for the control plane.
+397: #[derive(Clone)]
+398: pub struct ClusterKeys {
+399:     pub ca: Ca,
+400:     pub worker_ca: Ca,
+401:     pub data_key: Option<DataKey>,
+402: }
+403: 
+404: impl ClusterKeys {
+405:     pub fn vault_key(&self) -> Result<&DataKey> {
+406:         self.data_key
+407:             .as_ref()
+408:             .ok_or_else(|| Error::forbidden("the worker has no control-plane vault key"))
+409:     }
+
+--- daemon/src/auth/mod.rs lines 596-599 at e7c08286
+596:     pub fn control_plane(&self) -> bool {
+597:         self.keys.data_key.is_some()
+598:     }
+599: }
+
+--- daemon/src/api/peer.rs lines 105-128 at e7c08286
+105:     let path = req.uri().path();
+106:     let renewal = path == crate::machine::authorization::PATH;
+107:     // DECISIONS 36: a worker reaches `propose` only to forward its own leave; `propose`
+108:     // refuses every other command from a worker identity.
+109:     if !control
+110:         && !renewal
+111:         && !matches!(
+112:             path,
+113:             "/peer/v1/view"
+114:                 | "/peer/v1/status"
+115:                 | "/peer/v1/ping"
+116:                 | "/peer/v1/propose"
+117:                 | WAKE_PATH
+118:                 | OVERLAY_PATH
+119:                 | ASSIGNMENT_SECRETS_PATH
+120:                 | INGRESS_CERTIFICATE_KEYS_PATH
+121:                 | crate::usage::REPORT_PATH
+122:         )
+123:     {
+124:         return ApiError(Error::forbidden(
+125:             "this peer operation requires a control-plane identity",
+126:         ))
+127:         .into_response();
+128:     }
+
+--- daemon/src/api/peer.rs lines 201-237 at e7c08286
+201: async fn assignment_secrets(
+202:     State(ctx): State<ApiContext>,
+203:     axum::Extension(PeerMachine(machine, key_id)): axum::Extension<PeerMachine>,
+204:     body: Bytes,
+205: ) -> ApiResult {
+206:     let assignment: crate::state::secrets::Assignment = parse_body(&body)?;
+207:     let (cluster, state) = voter(&ctx)?;
+208:     let raft = cluster
+209:         .raft
+210:         .as_ref()
+211:         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
+212:     raft.read_barrier().await?;
+213:     let key = cluster.identity.keys.vault_key()?.clone();
+214:     let state = state.clone();
+215:     static SECRET_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
+216:     let (mut values, ecr) = http::blocking_read(&SECRET_READS, move || {
+217:         state.assignment_secrets(machine, &key_id, &assignment, &key)
+218:     })
+219:     .await?;
+220:     // (1.2.2) `aws_iam` keys stay on this voter: the worker receives only the ECR login.
+221:     if let Some(request) = ecr {
+222:         let tokens = ctx
+223:             .machine
+224:             .as_ref()
+225:             .map(|m| m.ecr.clone())
+226:             .ok_or_else(|| Error::unavailable("this voter runs no machine context"))?;
+227:         let auth = tokens
+228:             .with_keys(&request.server, &request.keys, request.region.as_deref())
+229:             .await?;
+230:         values.registry = Some(crate::state::secrets::WorkerRegistryAuth {
+231:             server: auth.server,
+232:             username: auth.username,
+233:             password: auth.password,
+234:         });
+235:     }
+236:     ok(&values)
+237: }
+
+--- daemon/src/state/secrets.rs lines 698-736 at e7c08286
+698:     pub(crate) fn assignment_secrets(
+699:         &self,
+700:         worker: MachineId,
+701:         key_id: &str,
+702:         assignment: &Assignment,
+703:         key: &crate::auth::DataKey,
+704:     ) -> Result<(WorkerSecrets, Option<EcrKeysRequest>)> {
+705:         self.read(|tx| {
+706:             let Some(machine) = db::get_machine(tx, worker)?.filter(|machine| machine.joined) else {
+707:                 return Err(Error::forbidden("the worker is not admitted"));
+708:             };
+709:             let authorized: bool = tx.query_row(
+710:                 "SELECT EXISTS(SELECT 1 FROM machine_identity WHERE machine = ?1 AND recipient_key = ?2)",
+711:                 params![worker.to_string(), key_id], |row| row.get(0),
+712:             )?;
+713:             if !authorized {
+714:                 return Err(Error::forbidden("the TLS key is not the committed recipient"));
+715:             }
+716:             let current = db::get_alloc_at(
+717:                 tx,
+718:                 &assignment.instance,
+719:                 assignment.generation,
+720:                 assignment.allocated_at,
+721:             )?;
+722:             if !current.is_some_and(|rec| rec.machine == worker && rec.state == AllocationState::Active) {
+723:                 return Err(Error::forbidden("the allocation is not assigned to this worker"));
+724:             }
+725:             let pins = tx.query_row(
+726:                 "SELECT spec FROM allocation_secret_pins WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3",
+727:                 params![assignment.instance.to_string(), db::i(assignment.generation), db::i(assignment.allocated_at)],
+728:                 |row| row.get::<_, String>(0),
+729:             ).optional()?;
+730:             // P8: a handler attempt's NCA_EVENT, NCA_ENDPOINT and NCA_API_KEY.
+731:             let mut secrets = WorkerSecrets {
+732:                 environment: super::handlers::run_environment(tx, &assignment.instance, &machine, key)?,
+733:                 files: BTreeMap::new(),
+734:                 registry: None,
+735:             };
+736:             let Some(pins) = pins else { return Ok((secrets, None)); };

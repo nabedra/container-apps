@@ -1,0 +1,490 @@
+[
+ {
+  "check": "1 precondition: m3 runs >= 2 web pods (no volume) and a stubborn, a probe, vol and keep; docker ps exits 0",
+  "ok": true,
+  "stateless_on_m3": {
+   "web": 2,
+   "stubborn": 2,
+   "probe": 1
+  },
+  "running": 5,
+  "keepers_running": 2,
+  "docker_ps_immediately_before": [
+   "nca-web-main-0-g1",
+   "nca-web-main-4-g1",
+   "nca-vol-main-0-g1",
+   "nca-stubborn-main-4-g1",
+   "nca-probe-main-0-g1",
+   "nca-stubborn-main-0-g1",
+   "nca-keep-main-0-g1"
+  ],
+  "load": "13.59 16.36 16.30 9/5738 2394267"
+ },
+ {
+  "check": "2 hold: m3 cut off for >= 2 reschedule delays (curl to each voter exits 28 twice, view cursor fixed, age growing)",
+  "ok": true,
+  "held_s": 126.5,
+  "reschedule_delay_s": 60,
+  "curl_rc": {
+   "proof_20s": {
+    "m1": 28,
+    "m2": 28,
+    "m4": 28
+   },
+   "proof_end": {
+    "m1": 28,
+    "m2": 28,
+    "m4": 28
+   }
+  },
+  "cursors_in_hold": [
+   89
+  ],
+  "view_samples": 892,
+  "age_first_last_ms": [
+   20503,
+   143772
+  ],
+  "drop_counters_20s": {
+   "INPUT 172.31.252.11": 50,
+   "INPUT 172.31.252.12": 48,
+   "INPUT 172.31.252.14": 56,
+   "OUTPUT 172.31.252.11": 219,
+   "OUTPUT 172.31.252.12": 157,
+   "OUTPUT 172.31.252.14": 151
+  },
+  "drop_counters_end": {
+   "INPUT 172.31.252.11": 161,
+   "INPUT 172.31.252.12": 157,
+   "INPUT 172.31.252.14": 166,
+   "OUTPUT 172.31.252.11": 772,
+   "OUTPUT 172.31.252.12": 591,
+   "OUTPUT 172.31.252.14": 534
+  }
+ },
+ {
+  "check": "3 reallocation: every stateless pod of m3 has a ready replacement elsewhere before the heal, machine.lost committed",
+  "ok": true,
+  "stale_slots": 5,
+  "moved": 5,
+  "missing": [],
+  "machine_lost_events": 1,
+  "machine_states_at_hold_end": {
+   "01": "active",
+   "02": "active",
+   "03": "unreachable",
+   "04": "active"
+  },
+  "first_seen_elsewhere_s": {
+   "probe:0": 79.83,
+   "stubborn:0": 69.54,
+   "stubborn:4": 69.54,
+   "web:0": 69.54,
+   "web:4": 69.54
+  }
+ },
+ {
+  "check": "4 docker ps: every call of the 1 s sampler (docker ps and docker ps -a) and of the watch exits 0",
+  "ok": true,
+  "samples": 250,
+  "failed_samples": [],
+  "failed_watch": 0,
+  "watch_polls": 72,
+  "max_gap_s": 2.19,
+  "gaps_over_3s": []
+ },
+ {
+  "check": "5 removal: zero containers of the released allocations on m3 within 65 s of the heal, docker ps exits 0",
+  "ok": false,
+  "bound_s": 65.0,
+  "stale_containers": 5,
+  "still_listed_in_last_sample": [
+   "nca-web-main-0-g1",
+   "nca-web-main-4-g1",
+   "nca-stubborn-main-4-g1",
+   "nca-probe-main-0-g1",
+   "nca-stubborn-main-0-g1"
+  ],
+  "docker_ps_running_list_free_of_them_s_after_heal": null,
+  "first_answered_poll_s_after_heal": 6.6,
+  "view_change_s_after_heal": 6.74,
+  "view_change_between_samples_s_after_heal": [
+   6.6,
+   6.74
+  ],
+  "destroy_event_s_after_heal": {},
+  "load_end": "10.00 12.41 14.56 5/5955 2561859"
+ },
+ {
+  "check": "6 stops: web and probe exit on SIGTERM; stubborn ignores it and is killed after the 30 s stop grace",
+  "ok": false,
+  "sigterm_to_die_web_probe": [],
+  "sigterm_to_die_stubborn": [],
+  "no_sigterm_seen": {
+   "nca-stubborn-main-4-g1": [],
+   "nca-probe-main-0-g1": [],
+   "nca-web-main-4-g1": [],
+   "nca-stubborn-main-0-g1": [],
+   "nca-web-main-0-g1": []
+  },
+  "terms_s_after_heal": {},
+  "terms_s_after_view_change": {}
+ },
+ {
+  "check": "7 keepers: vol, keep and the proxy and resolver containers keep id and start time, run in every sample, no stop or removal event",
+  "ok": true,
+  "samples": 256,
+  "problems": [],
+  "events": [],
+  "distinct_StartedAt": {
+   "nca-vol-main-0-g1": 1,
+   "nca-keep-main-0-g1": 1,
+   "nca-caddy": 1,
+   "nca-caddy-dns": 1
+  },
+  "keepers": [
+   [
+    "nca-vol-main-0-g1",
+    "adbba87c7a3b",
+    "2026-12-16T12:15:43.192845854Z"
+   ],
+   [
+    "nca-keep-main-0-g1",
+    "6fb14aec6649",
+    "2026-12-16T12:15:40.398770333Z"
+   ]
+  ],
+  "pods_before": {
+   "vol": [
+    [
+     "vol:0:51",
+     "03",
+     true
+    ]
+   ],
+   "keep": [
+    [
+     "keep:0:51",
+     "03",
+     true
+    ]
+   ]
+  },
+  "pods_after": {
+   "vol": [
+    [
+     "vol:0:51",
+     "03",
+     true
+    ]
+   ],
+   "keep": [
+    [
+     "keep:0:51",
+     "03",
+     true
+    ]
+   ]
+  }
+ },
+ {
+  "check": "8 dns: m3's resolver, asked from the pods keep and probe, lists no stale address later than 5 s after m3's view changed",
+  "ok": true,
+  "view_change_s_after_heal": 6.74,
+  "view_change_between_samples_s_after_heal": [
+   6.6,
+   6.74
+  ],
+  "first_answered_poll_s_after_heal": 6.6,
+  "stale_addresses": {
+   "probe": [
+    "100.64.2.4"
+   ],
+   "stubborn": [
+    "100.64.2.5",
+    "100.64.2.6"
+   ],
+   "web": [
+    "100.64.2.7",
+    "100.64.2.8"
+   ]
+  },
+  "stale_seen_in_hold": {
+   "web": true,
+   "stubborn": true
+  },
+  "stale_observable": true,
+  "final_matches_api": true,
+  "expected_final": {
+   "web": [
+    "100.64.0.5",
+    "100.64.0.6",
+    "100.64.0.8",
+    "100.64.1.4",
+    "100.64.1.5",
+    "100.64.1.7",
+    "100.64.3.4",
+    "100.64.3.5"
+   ],
+   "stubborn": [
+    "100.64.0.3",
+    "100.64.0.4",
+    "100.64.1.3",
+    "100.64.1.6",
+    "100.64.3.3",
+    "100.64.3.6"
+   ]
+  },
+  "streams": [
+   {
+    "stream": "nca-probe-main-0-g1",
+    "name": "web",
+    "samples": 1446,
+    "per_second": 5.0,
+    "first_s_before_fault": 11.92,
+    "last_s_after_heal": 150.35,
+    "hold_samples": 623,
+    "hold_with_stale": 623,
+    "hold_answers": {
+     "(8, 2)": 623
+    },
+    "hold_rc": {
+     "('rc=0', 'addr')": 623
+    },
+    "last_stale_s_after_view_change": -0.19,
+    "answers_with_stale_after_heal": 33,
+    "answers_with_stale_after_view_change_plus_5s": 0,
+    "final_union": [
+     "100.64.0.5",
+     "100.64.0.6",
+     "100.64.0.8",
+     "100.64.1.4",
+     "100.64.1.5",
+     "100.64.1.7",
+     "100.64.3.4",
+     "100.64.3.5"
+    ],
+    "ok_drop": true
+   },
+   {
+    "stream": "nca-probe-main-0-g1",
+    "name": "stubborn",
+    "samples": 1446,
+    "per_second": 5.0,
+    "first_s_before_fault": 11.92,
+    "last_s_after_heal": 150.35,
+    "hold_samples": 623,
+    "hold_with_stale": 623,
+    "hold_answers": {
+     "(6, 2)": 623
+    },
+    "hold_rc": {
+     "('rc=0', 'addr')": 623
+    },
+    "last_stale_s_after_view_change": -0.19,
+    "answers_with_stale_after_heal": 33,
+    "answers_with_stale_after_view_change_plus_5s": 0,
+    "final_union": [
+     "100.64.0.3",
+     "100.64.0.4",
+     "100.64.1.3",
+     "100.64.1.6",
+     "100.64.3.3",
+     "100.64.3.6"
+    ],
+    "ok_drop": true
+   },
+   {
+    "stream": "nca-keep-main-0-g1",
+    "name": "web",
+    "samples": 1446,
+    "per_second": 5.0,
+    "first_s_before_fault": 11.91,
+    "last_s_after_heal": 150.37,
+    "hold_samples": 623,
+    "hold_with_stale": 623,
+    "hold_answers": {
+     "(8, 2)": 623
+    },
+    "hold_rc": {
+     "('rc=0', 'addr')": 623
+    },
+    "last_stale_s_after_view_change": -0.18,
+    "answers_with_stale_after_heal": 33,
+    "answers_with_stale_after_view_change_plus_5s": 0,
+    "final_union": [
+     "100.64.0.5",
+     "100.64.0.6",
+     "100.64.0.8",
+     "100.64.1.4",
+     "100.64.1.5",
+     "100.64.1.7",
+     "100.64.3.4",
+     "100.64.3.5"
+    ],
+    "ok_drop": true
+   },
+   {
+    "stream": "nca-keep-main-0-g1",
+    "name": "stubborn",
+    "samples": 1445,
+    "per_second": 5.0,
+    "first_s_before_fault": 11.81,
+    "last_s_after_heal": 150.26,
+    "hold_samples": 622,
+    "hold_with_stale": 622,
+    "hold_answers": {
+     "(6, 2)": 622
+    },
+    "hold_rc": {
+     "('rc=0', 'addr')": 622
+    },
+    "last_stale_s_after_view_change": -0.28,
+    "answers_with_stale_after_heal": 33,
+    "answers_with_stale_after_view_change_plus_5s": 0,
+    "final_union": [
+     "100.64.0.3",
+     "100.64.0.4",
+     "100.64.1.3",
+     "100.64.1.6",
+     "100.64.3.3",
+     "100.64.3.6"
+    ],
+    "ok_drop": true
+   }
+  ]
+ },
+ {
+  "check": "8b dns rate: the keep stream asks for each name at least 5 times a second (samples per second of running time)",
+  "ok": true,
+  "rates": {
+   "nca-probe-main-0-g1 web": 5.0,
+   "nca-probe-main-0-g1 stubborn": 5.0,
+   "nca-keep-main-0-g1 web": 5.0,
+   "nca-keep-main-0-g1 stubborn": 5.0
+  }
+ },
+ {
+  "check": "9 ingress: the upstream file of m3's proxy lists no stale address later than 5 s after m3's view changed",
+  "ok": true,
+  "per_route": {
+   "web": {
+    "samples": 2049,
+    "hold_samples": 900,
+    "hold_with_stale": 900,
+    "first_set_size": 8,
+    "last_stale_s_after_view_change": -0.12,
+    "first_change_s_after_view_change": 0.03,
+    "first_change_file_mtime_s_after_view_change": -0.03,
+    "final_set": [
+     "100.64.0.5",
+     "100.64.0.6",
+     "100.64.0.8",
+     "100.64.1.4",
+     "100.64.1.5",
+     "100.64.1.7",
+     "100.64.3.4",
+     "100.64.3.5"
+    ],
+    "ok": true
+   },
+   "stubborn": {
+    "samples": 2049,
+    "hold_samples": 900,
+    "hold_with_stale": 900,
+    "first_set_size": 6,
+    "last_stale_s_after_view_change": -0.12,
+    "first_change_s_after_view_change": 0.03,
+    "first_change_file_mtime_s_after_view_change": -0.03,
+    "final_set": [
+     "100.64.0.3",
+     "100.64.0.4",
+     "100.64.1.3",
+     "100.64.1.6",
+     "100.64.3.3",
+     "100.64.3.6"
+    ],
+    "ok": true
+   }
+  },
+  "expected_final": {
+   "web": [
+    "100.64.0.5",
+    "100.64.0.6",
+    "100.64.0.8",
+    "100.64.1.4",
+    "100.64.1.5",
+    "100.64.1.7",
+    "100.64.3.4",
+    "100.64.3.5"
+   ],
+   "stubborn": [
+    "100.64.0.3",
+    "100.64.0.4",
+    "100.64.1.3",
+    "100.64.1.6",
+    "100.64.3.3",
+    "100.64.3.6"
+   ]
+  }
+ },
+ {
+  "check": "10 route: a request through m3's proxy is answered by no stale pod later than 5 s after m3's view changed",
+  "ok": true,
+  "per_route": {
+   "web": {
+    "requests": 1428,
+    "per_second": 4.94,
+    "hold_requests": 615,
+    "answers_from_heal_to_view_change_plus_5s": {
+     "other/200": 49,
+     "stale/200": 9
+    },
+    "hold_answers": {
+     "stale/200": 409,
+     "-/000": 205,
+     "other/200": 1
+    },
+    "last_stale_answer_s_after_view_change": 0.3,
+    "stale_answers_after_view_change_plus_5s": 0,
+    "stale_answer_observed_before_the_drop": true,
+    "status_after_view_change_plus_5s": {
+     "200": 684
+    },
+    "ok": true
+   },
+   "stub": {
+    "requests": 1428,
+    "per_second": 4.94,
+    "hold_requests": 615,
+    "answers_from_heal_to_view_change_plus_5s": {
+     "other/200": 46,
+     "stale/200": 12
+    },
+    "hold_answers": {
+     "stale/200": 477,
+     "-/000": 138
+    },
+    "last_stale_answer_s_after_view_change": 0.1,
+    "stale_answers_after_view_change_plus_5s": 0,
+    "stale_answer_observed_before_the_drop": true,
+    "status_after_view_change_plus_5s": {
+     "200": 684
+    },
+    "ok": true
+   }
+  },
+  "stale_stubborn_running_at_view_change_plus_5s": [
+   "nca-stubborn-main-0-g1",
+   "nca-stubborn-main-4-g1"
+  ]
+ },
+ {
+  "check": "10b route rate: at least 4.5 requests a second to each route (requests per second of running time)",
+  "ok": true,
+  "rates": {
+   "web": 4.94,
+   "stub": 4.94
+  }
+ }
+]

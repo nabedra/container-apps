@@ -1,0 +1,501 @@
+{
+ "run": 1,
+ "requests": 8970,
+ "requests_in_rollout_window": 4462,
+ "kinds": {
+  "ok": 8970
+ },
+ "kinds_by_ingress": {
+  "m1": {
+   "ok": 4485
+  },
+  "m2": {
+   "ok": 4485
+  }
+ },
+ "failed": 0,
+ "rate_per_ingress": {
+  "m1": 50.0,
+  "m2": 50.0
+ },
+ "late_over_50ms": 0,
+ "late_over_250ms": 0,
+ "lag_max_ms": 13.5,
+ "lag_p99_ms": 3.1,
+ "answer_ms_median": 3.3,
+ "answer_ms_p99": 16.9,
+ "answer_ms_max": 62.6,
+ "t_update": 1797423391.4841104,
+ "t_done_lo": 1797423435.843115,
+ "t_done_hi": 1797423436.0974865,
+ "rollout_s": 44.61,
+ "run_s": 89.7,
+ "versions_in_rollout": {
+  "v1": 2853,
+  "v2": 1609
+ },
+ "versions_all": {
+  "v1": 4351,
+  "v2": 4619
+ },
+ "last_v1_send_minus_done_lo": -0.79,
+ "last_v1_send_minus_done_hi": -1.04,
+ "first_v2_send_minus_update": 14.07,
+ "tail_25s_requests": 2499,
+ "tail_25s_not_v2": 0,
+ "after_5s_requests": 2536,
+ "after_5s_v1": 0,
+ "load_start": "10.48",
+ "load_end": "7.15",
+ "load_max": 14.37,
+ "new_pods": [
+  {
+   "boot": "97a73346",
+   "addr": "100.64.0.4",
+   "machine": "m1",
+   "start": 1797423393.6,
+   "probe_ready": 1797423395.034,
+   "first_request": 1797423405.559,
+   "sigterm": null,
+   "first_request_minus_probe": 10.53
+  },
+  {
+   "boot": "0aa9185e",
+   "addr": "100.64.0.5",
+   "machine": "m1",
+   "start": 1797423408.591,
+   "probe_ready": 1797423409.136,
+   "first_request": 1797423419.506,
+   "sigterm": null,
+   "first_request_minus_probe": 10.37
+  },
+  {
+   "boot": "06080996",
+   "addr": "100.64.1.4",
+   "machine": "m2",
+   "start": 1797423422.377,
+   "probe_ready": 1797423424.001,
+   "first_request": 1797423434.948,
+   "sigterm": null,
+   "first_request_minus_probe": 10.95
+  }
+ ],
+ "old_pods_sigterm": [
+  {
+   "boot": "a1a656d3",
+   "addr": "100.64.0.3",
+   "machine": "m1",
+   "sigterm": 1797423406.074,
+   "inflight_at_sigterm": 0,
+   "served": 991,
+   "last_request_start": 1797423405.506,
+   "last_request_end": 1797423405.506,
+   "sigterm_minus_last_request_end": 0.568
+  },
+  {
+   "boot": "d3feda0a",
+   "addr": "100.64.1.3",
+   "machine": "m2",
+   "sigterm": 1797423420.066,
+   "inflight_at_sigterm": 0,
+   "served": 1440,
+   "last_request_start": 1797423419.497,
+   "last_request_end": 1797423419.497,
+   "sigterm_minus_last_request_end": 0.569
+  },
+  {
+   "boot": "bde8e95e",
+   "addr": "100.64.2.3",
+   "machine": "m3",
+   "sigterm": 1797423435.633,
+   "inflight_at_sigterm": 0,
+   "served": 1956,
+   "last_request_start": 1797423435.061,
+   "last_request_end": 1797423435.062,
+   "sigterm_minus_last_request_end": 0.571
+  }
+ ],
+ "pod_transitions": {
+  "web:0:103": {
+   "gen": 2,
+   "addr": [
+    "100.64.0.3"
+   ],
+   "machine": "0000000000000001",
+   "tr": [
+    [
+     1797423370.76,
+     "ready",
+     true
+    ],
+    [
+     1797423405.31,
+     "draining",
+     false
+    ]
+   ]
+  },
+  "web:1:103": {
+   "gen": 2,
+   "addr": [
+    "100.64.1.3"
+   ],
+   "machine": "0000000000000002",
+   "tr": [
+    [
+     1797423370.76,
+     "ready",
+     true
+    ],
+    [
+     1797423419.31,
+     "draining",
+     false
+    ]
+   ]
+  },
+  "web:2:103": {
+   "gen": 2,
+   "addr": [
+    "100.64.2.3"
+   ],
+   "machine": "0000000000000003",
+   "tr": [
+    [
+     1797423370.76,
+     "ready",
+     true
+    ],
+    [
+     1797423434.83,
+     "draining",
+     false
+    ]
+   ]
+  },
+  "web:0:129": {
+   "gen": 3,
+   "addr": [
+    "100.64.0.4"
+   ],
+   "machine": "0000000000000001",
+   "tr": [
+    [
+     1797423391.77,
+     "starting",
+     false
+    ],
+    [
+     1797423393.27,
+     "running",
+     false
+    ],
+    [
+     1797423395.27,
+     "ready",
+     true
+    ]
+   ]
+  },
+  "web:1:143": {
+   "gen": 3,
+   "addr": [
+    "100.64.0.5"
+   ],
+   "machine": "0000000000000001",
+   "tr": [
+    [
+     1797423406.81,
+     "starting",
+     false
+    ],
+    [
+     1797423407.31,
+     "running",
+     false
+    ],
+    [
+     1797423409.31,
+     "ready",
+     true
+    ]
+   ]
+  },
+  "web:2:154": {
+   "gen": 3,
+   "addr": [
+    "100.64.1.4"
+   ],
+   "machine": "0000000000000002",
+   "tr": [
+    [
+     1797423420.81,
+     "starting",
+     false
+    ],
+    [
+     1797423422.31,
+     "running",
+     false
+    ],
+    [
+     1797423424.81,
+     "ready",
+     true
+    ]
+   ]
+  }
+ },
+ "polls_deployment": [
+  [
+   1797423434.429,
+   1797423434.833,
+   "rolling_out"
+  ],
+  [
+   1797423435.084,
+   1797423435.087,
+   "rolling_out"
+  ],
+  [
+   1797423435.337,
+   1797423435.339,
+   "rolling_out"
+  ],
+  [
+   1797423435.589,
+   1797423435.593,
+   "rolling_out"
+  ],
+  [
+   1797423435.843,
+   1797423435.845,
+   "rolling_out"
+  ],
+  [
+   1797423436.095,
+   1797423436.097,
+   "ready"
+  ]
+ ],
+ "deployment_state_changes": [
+  [
+   1797423391.516,
+   "pending"
+  ],
+  [
+   1797423391.768,
+   "rolling_out"
+  ],
+  [
+   1797423436.097,
+   "ready"
+  ]
+ ],
+ "clients": {
+  "c1": {
+   "ip": "172.31.253.11",
+   "started": 4485,
+   "recorded": 4485,
+   "t0": 1797423376.4835868,
+   "t_stop": 1797423466.1640975,
+   "kinds": {
+    "ok": 4485
+   },
+   "rate": 50.0
+  },
+  "c2": {
+   "ip": "172.31.253.12",
+   "started": 4485,
+   "recorded": 4485,
+   "t0": 1797423376.5346606,
+   "t_stop": 1797423466.2154193,
+   "kinds": {
+    "ok": 4485
+   },
+   "rate": 50.0
+  }
+ },
+ "events": [
+  {
+   "local": 1797423391.512,
+   "type": "app.updated",
+   "pod": null,
+   "machine": null
+  },
+  {
+   "local": 1797423391.542,
+   "type": "pod.scheduled",
+   "pod": "web:0:129",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797423392.071,
+   "type": "pod.started",
+   "pod": "web:0:129",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797423395.083,
+   "type": "pod.ready",
+   "pod": "web:0:129",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797423405.189,
+   "type": "pod.draining",
+   "pod": "web:0:103",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797423406.547,
+   "type": "pod.stopped",
+   "pod": "web:0:103",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797423406.567,
+   "type": "pod.scheduled",
+   "pod": "web:1:143",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797423407.046,
+   "type": "pod.started",
+   "pod": "web:1:143",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797423409.181,
+   "type": "pod.ready",
+   "pod": "web:1:143",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797423419.283,
+   "type": "pod.draining",
+   "pod": "web:1:103",
+   "machine": "0000000000000002"
+  },
+  {
+   "local": 1797423420.534,
+   "type": "pod.stopped",
+   "pod": "web:1:103",
+   "machine": "0000000000000002"
+  },
+  {
+   "local": 1797423420.548,
+   "type": "pod.scheduled",
+   "pod": "web:2:154",
+   "machine": "0000000000000002"
+  },
+  {
+   "local": 1797423421.035,
+   "type": "pod.started",
+   "pod": "web:2:154",
+   "machine": "0000000000000002"
+  },
+  {
+   "local": 1797423424.37,
+   "type": "pod.ready",
+   "pod": "web:2:154",
+   "machine": "0000000000000002"
+  },
+  {
+   "local": 1797423434.827,
+   "type": "pod.draining",
+   "pod": "web:2:103",
+   "machine": "0000000000000003"
+  },
+  {
+   "local": 1797423436.081,
+   "type": "pod.stopped",
+   "pod": "web:2:103",
+   "machine": "0000000000000003"
+  }
+ ],
+ "pods_backend": {
+  "a1a656d3": {
+   "boot": "a1a656d3",
+   "version": "v1",
+   "machine": "m1",
+   "start": 1797423350.945,
+   "host": "main-0",
+   "addr": "100.64.0.3",
+   "probe_ready": 1797423351.739,
+   "first_request": 1797423353.384,
+   "probe_live": 1797423361.741,
+   "sigterm": 1797423406.074,
+   "inflight": 0,
+   "served": 991,
+   "last_request_start": 1797423405.506,
+   "last_request_end": 1797423405.506
+  },
+  "97a73346": {
+   "boot": "97a73346",
+   "version": "v2",
+   "machine": "m1",
+   "start": 1797423393.6,
+   "host": "main-0",
+   "addr": "100.64.0.4",
+   "probe_ready": 1797423395.034,
+   "probe_live": 1797423405.037,
+   "first_request": 1797423405.559
+  },
+  "0aa9185e": {
+   "boot": "0aa9185e",
+   "version": "v2",
+   "machine": "m1",
+   "start": 1797423408.591,
+   "host": "main-1",
+   "addr": "100.64.0.5",
+   "probe_ready": 1797423409.136,
+   "probe_live": 1797423419.139,
+   "first_request": 1797423419.506
+  },
+  "06080996": {
+   "boot": "06080996",
+   "version": "v2",
+   "machine": "m2",
+   "start": 1797423422.377,
+   "host": "main-2",
+   "addr": "100.64.1.4",
+   "probe_ready": 1797423424.001,
+   "probe_live": 1797423434.003,
+   "first_request": 1797423434.948
+  },
+  "d3feda0a": {
+   "boot": "d3feda0a",
+   "version": "v1",
+   "machine": "m2",
+   "start": 1797423350.947,
+   "host": "main-1",
+   "addr": "100.64.1.3",
+   "probe_ready": 1797423352.479,
+   "first_request": 1797423355.453,
+   "probe_live": 1797423362.482,
+   "sigterm": 1797423420.066,
+   "inflight": 0,
+   "served": 1440,
+   "last_request_start": 1797423419.497,
+   "last_request_end": 1797423419.497
+  },
+  "bde8e95e": {
+   "boot": "bde8e95e",
+   "version": "v1",
+   "machine": "m3",
+   "start": 1797423351.105,
+   "host": "main-2",
+   "addr": "100.64.2.3",
+   "probe_ready": 1797423352.556,
+   "first_request": 1797423355.456,
+   "probe_live": 1797423362.558,
+   "sigterm": 1797423435.633,
+   "inflight": 0,
+   "served": 1956,
+   "last_request_start": 1797423435.061,
+   "last_request_end": 1797423435.062
+  }
+ },
+ "failure_timeline": []
+}

@@ -1,0 +1,7 @@
+$ nca secret rotate NAME --value-stdin
+error: unrecognized subcommand 'rotate'
+
+Usage: nca-e7c08286 secret [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+exit 2

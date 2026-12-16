@@ -1,0 +1,8 @@
+1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
+2: eth0    inet 172.31.240.11/24 brd 172.31.240.255 scope global eth0\       valid_lft forever preferred_lft forever
+3: docker0    inet 10.210.0.1/24 brd 10.210.0.255 scope global docker0\       valid_lft forever preferred_lft forever
+4: nca0    inet 100.64.0.1/24 brd 100.64.0.255 scope global nca0\       valid_lft forever preferred_lft forever
+---
+5: nca-wg: <POINTOPOINT,NOARP,UP,LOWER_UP> mtu 1420 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+    link/none  promiscuity 0 allmulti 0 minmtu 0 maxmtu 2147483552 
+    wireguard addrgenmode none numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 

@@ -1,0 +1,32 @@
+[    0.0s] uptime start: 12:55:13 up  1:03,  1 user,  load average: 26.73, 19.44, 15.27
+[    0.0s] machines: [["01", "172.31.244.11:7400", true, "active"], ["02", "172.31.244.12:7400", true, "active"], ["03", "172.31.244.13:7400", false, "active"]]
+[    0.4s] leader m1, log index 37, event seq 6 before the deploy
+[    0.4s] mark deploy3 {}
+[   20.8s] pods: [{"id": "web:0:39", "slot": 0, "machine": "m1", "state": "ready", "ready": true, "addresses": ["100.64.0.2"], "generation": 1}, {"id": "web:1:39", "slot": 1, "machine": "m2", "state": "ready", "ready": true, "addresses": ["100.64.1.2"], "generation": 1}, {"id": "web:2:39", "slot": 2, "machine": "m3", "state": "ready", "ready": true, "addresses": ["100.64.2.2"], "generation": 1}]
+[   21.5s] mark route_ready {}
+[  141.5s] load gate: 1-minute load average 13.87 after waiting 120 s (limit 14.0)
+[  141.5s] mark load_start {"planned_start": 1797422258.3630543}
+[  159.5s] uptime timed_start: 12:57:53 up  1:05,  1 user,  load average: 12.51, 17.28, 15.20
+[  159.5s] precondition read from the API at 1797422273.374: ready slots [0, 1, 2] -> ok
+[  159.5s] mark c1_off_asked {"slot": 0, "machine": "m1"}
+[  159.8s] toggle slot 0 on m1: not ready (file set at 1797422273.645)
+[  170.8s] cycle 1, not ready: listed [1, 2], last change read at 1797422284.487; holding until +24.8 s
+[  195.8s] mark c1_on_asked {"slot": 0}
+[  196.1s] toggle slot 0 on m1: ready (file set at 1797422309.984)
+[  200.6s] cycle 1, ready again: listed [0, 1, 2], last change read at 1797422314.371; holding until +24.9 s
+[  225.6s] mark c2_off_asked {"slot": 2, "machine": "m3"}
+[  226.1s] toggle slot 2 on m3: not ready (file set at 1797422339.963)
+[  239.1s] cycle 2, not ready: listed [0, 1], last change read at 1797422352.728; holding until +24.7 s
+[  264.0s] mark c2_on_asked {"slot": 2}
+[  264.4s] toggle slot 2 on m3: ready (file set at 1797422378.242)
+[  268.9s] cycle 2, ready again: listed [0, 1, 2], last change read at 1797422382.751; holding until +25.0 s
+[  295.5s] mark scale5_asked {}
+[  301.0s] scale 5: listed [0, 1, 2, 3, 4], last change read at 1797422414.565; holding until +24.6 s
+[  330.2s] mark scale2_asked {}
+[  333.8s] scale 2: listed [0, 1], last change read at 1797422444.193; holding until +21.5 s
+[  356.3s] mark end_of_steps {}
+m2: 4258 requests written
+m1: 4258 requests written
+[  357.5s] mark load_stopped {}
+[  359.7s] uptime end: 13:01:13 up  1:09,  1 user,  load average: 29.84, 21.67, 17.13
+[  360.4s] truth: 100 log rows, 33 events

@@ -1,0 +1,7 @@
+group main
+2026-12-16T11:38:47Z
+load 10.53 11.42 10.08  procs 793
+binary 86862742d219b63f  nca 1.2.2
+kernel 6.18.58.1-microsoft-standard-WSL2  bpftrace bpftrace v0.25.0  strace -- version 6.19
+clock real 1797421127400548742 2812675158185
+run main done: load 17.48 13.58 10.91

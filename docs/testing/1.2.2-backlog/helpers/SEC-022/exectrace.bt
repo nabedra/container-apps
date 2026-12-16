@@ -1,0 +1,57 @@
+// Every execve and execveat of the kernel (host, machine containers and their inner Docker
+// containers share it): the file name, every argv string and every envp string, one line each.
+//   X <ns> <tgid> <tid> <file>        one per exec call, before its argv and envp
+//   A <ns> <tgid> <i> <string>        argv[i]
+//   V <ns> <tgid> <i> <string>        envp[i]
+//   T <ns> <tgid> argv|envp           the list was longer than the loop bound (64 argv, 256 envp)
+//   Q <ns> <tgid> <comm>              the thread group leader exited
+// <ns> is CLOCK_MONOTONIC. Run as root with BPFTRACE_MAX_STRLEN=1024.
+tracepoint:syscalls:sys_enter_execve
+{
+  $t = (struct task_struct *)curtask;
+  printf("X %llu %d %d %s\n", nsecs, $t->tgid, $t->pid, str(args->filename));
+  $i = 0;
+  while ($i < 64) {
+    $p = *(args->argv + $i);
+    if ($p == 0) { break; }
+    printf("A %llu %d %d %s\n", nsecs, $t->tgid, $i, str($p));
+    $i++;
+  }
+  if ($i == 64 && *(args->argv + 64) != 0) { printf("T %llu %d argv\n", nsecs, $t->tgid); }
+  $i = 0;
+  while ($i < 256) {
+    $p = *(args->envp + $i);
+    if ($p == 0) { break; }
+    printf("V %llu %d %d %s\n", nsecs, $t->tgid, $i, str($p));
+    $i++;
+  }
+  if ($i == 256 && *(args->envp + 256) != 0) { printf("T %llu %d envp\n", nsecs, $t->tgid); }
+}
+
+tracepoint:syscalls:sys_enter_execveat
+{
+  $t = (struct task_struct *)curtask;
+  printf("X %llu %d %d %s\n", nsecs, $t->tgid, $t->pid, str(args->filename));
+  $i = 0;
+  while ($i < 64) {
+    $p = *(args->argv + $i);
+    if ($p == 0) { break; }
+    printf("A %llu %d %d %s\n", nsecs, $t->tgid, $i, str($p));
+    $i++;
+  }
+  if ($i == 64 && *(args->argv + 64) != 0) { printf("T %llu %d argv\n", nsecs, $t->tgid); }
+  $i = 0;
+  while ($i < 256) {
+    $p = *(args->envp + $i);
+    if ($p == 0) { break; }
+    printf("V %llu %d %d %s\n", nsecs, $t->tgid, $i, str($p));
+    $i++;
+  }
+  if ($i == 256 && *(args->envp + 256) != 0) { printf("T %llu %d envp\n", nsecs, $t->tgid); }
+}
+
+tracepoint:sched:sched_process_exit
+{
+  $t = (struct task_struct *)curtask;
+  if ($t->pid == $t->tgid) { printf("Q %llu %d %s\n", nsecs, $t->tgid, comm); }
+}
