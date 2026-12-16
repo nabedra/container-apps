@@ -17,10 +17,11 @@ per connection of the control channel and answers one JSON line:
     quit
 
 A connection is "busy" while the last bytes it carried went to the target, or the last bytes from the target are
-younger than 30 ms: a request is in flight.
+younger than 5 ms: a request is in flight.
 """
 
 import json
+import select
 import socket
 import struct
 import sys
@@ -35,29 +36,26 @@ COUNT = {"opened": 0, "resets": 0, "reset_conns": 0}
 
 
 class Conn:
+    """Both sockets are closed by this connection's own thread (serve), never by the thread that resets: closing a
+    socket while another thread is blocked in recv on it does not release the connection on Linux, so no RST is sent."""
+
     def __init__(self, number: int, client: socket.socket, upstream: socket.socket) -> None:
         self.number, self.client, self.upstream = number, client, upstream
         self.last_dir = "none"
         self.last_down = 0.0
+        self.kill = threading.Event()
+        self.closed = threading.Event()
 
     def busy(self) -> bool:
-        return self.last_dir == "up" or (time.monotonic() - self.last_down) < 0.03
-
-    def rst(self) -> None:
-        for sock in (self.client, self.upstream):
-            try:
-                sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
-            except OSError:
-                pass
-            try:
-                sock.close()
-            except OSError:
-                pass
+        return self.last_dir == "up" or (time.monotonic() - self.last_down) < 0.005
 
 
 def pump(conn: Conn, source: socket.socket, sink: socket.socket, up: bool) -> None:
     try:
-        while True:
+        while not conn.kill.is_set():
+            ready, _, _ = select.select([source], [], [], 0.05)
+            if not ready:
+                continue
             data = source.recv(65536)
             if not data:
                 break
@@ -69,13 +67,14 @@ def pump(conn: Conn, source: socket.socket, sink: socket.socket, up: bool) -> No
                 conn.last_dir = "down"
                 conn.last_down = time.monotonic()
             sink.sendall(data)
-    except OSError:
+    except (OSError, ValueError):
         pass
     finally:
-        try:
-            sink.shutdown(socket.SHUT_WR)
-        except OSError:
-            pass
+        if not conn.kill.is_set():
+            try:
+                sink.shutdown(socket.SHUT_WR)
+            except OSError:
+                pass
 
 
 def serve(number: int, client: socket.socket) -> None:
@@ -97,12 +96,18 @@ def serve(number: int, client: socket.socket) -> None:
     a.join()
     b.join()
     for sock in (client, upstream):
+        if conn.kill.is_set():  # a reset: close with SO_LINGER 0, so that the kernel sends an RST and not a FIN
+            try:
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+            except OSError:
+                pass
         try:
             sock.close()
         except OSError:
             pass
     with LOCK:
         CONNS.pop(number, None)
+    conn.closed.set()
 
 
 def accept_loop(server: socket.socket) -> None:
@@ -136,12 +141,13 @@ def do_reset(min_busy: int, max_wait: float) -> dict:
     busy = sum(1 for c in conns if c.busy())
     t_reset = time.time()
     for conn in conns:
-        conn.rst()
+        conn.kill.set()
+    sent = sum(1 for conn in conns if conn.closed.wait(2.0))
     with LOCK:
         COUNT["resets"] += 1
         COUNT["reset_conns"] += len(conns)
-    return {"n_reset": len(conns), "busy_at_reset": busy, "open_at_reset": len(conns),
-            "waited": round(time.monotonic() - start, 3), "t_reset": t_reset, "forced": busy < min_busy}
+    return {"n_reset": len(conns), "rst_sent": sent, "busy_at_reset": busy, "open_at_reset": len(conns),
+            "waited": round(time.monotonic() - start, 3), "t_reset": t_reset, "t_done": time.time(), "forced": busy < min_busy}
 
 
 def control(sock: socket.socket) -> None:

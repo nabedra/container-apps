@@ -75,7 +75,8 @@ criterion. The control runs against the scripted endpoint only.
 `Cluster` of the SDK on the WSL host, endpoint `https://172.31.235.12:7400` (m2). Its address is reached through a plain
 TCP relay (`relay.py`, a separate process; it carries the TLS bytes untouched and holds no key): `socket.getaddrinfo` of
 the test process maps exactly that host and port to the relay's loopback port, so that the name checked in the
-certificate stays the machine's address. The relay delays every chunk from the daemon by 20 ms (to give the in-flight
+certificate stays the machine's address. A reset is made by the connection's own thread (SO_LINGER 0, then close, so
+the kernel sends an RST on both sides). The relay delays every chunk from the daemon by 20 ms (to give the in-flight
 window a width). Setup, verification and the reference watch go straight to m4 with a second `Cluster`.
 
 Setup: 250 secrets `pycor004-s000` to `pycor004-s249`; 4 apps `pycor004-m0` to `-m3` (scale 0) with `MARK` = `<tag>-m<k>`;
@@ -88,8 +89,8 @@ Main phase: 16 threads, one shared `Cluster`, 300 s. Each thread loops until 300
 the 4 apps 35 %, `secrets.list()` 25 %, `deploy` of its own app 10 % (marker `<tag>-t<ii>-d<nnnn>`, scale 0), each
 checked as in the definitions: `status`: `id` is the cluster id, 3 voters, 4 machines; `apps.get(m<k>)`: `id`, `env`
 equal to `{"MARK": <tag>-m<k>}`; `secrets.list()`: exactly the 250 names set at setup, each once; `deploy`: the receipt
-names the thread's own app (`resource_id`, `app_id`, one change with that `resource_id`), `action` is `created` for the
-thread's first and `updated` after, its `id` differs from every other receipt's, its `revision` is above the thread's
+names the thread's own app (`resource_id` is `app/<id>` as the daemon writes it, `app_id` is `None` in a one-app receipt,
+one change of kind `app` with the bare id), `action` is `created` for the thread's first and `updated` after, its `id` differs from every other receipt's, its `revision` is above the thread's
 previous one; then `apps.get` of the own app on the same `Cluster` shows `env == {"MARK": <that marker>}`. After the
 main phase the same marker of each thread app is read through the second `Cluster` (m4), and the history of each thread app
 must hold as many revisions as the thread had deploy calls that returned (one more or fewer is allowed for each call that
@@ -113,6 +114,8 @@ Extras, beside the calls, on the same `Cluster`, in 3 more threads for the whole
   Expected: cursors strictly increasing with no repeat; every event's `app_id` is one of ours; and after the phase,
   the cursors of the shared one are exactly the cursors of the reference one between the first cursor both saw and the
   last cursor both saw. If the watch raises, it is reopened with `cursor=` its last cursor (counted).
+  Also: each deploy receipt of a thread (its `revision`) has an `app.created` or `app.updated` event of that thread's
+  app with `data.revision` equal to it in the shared Watch.
 - Log follow: `apps.logs("pycor004-log", follow=True, tail=0)`; each line is `pycor004-log <i>` of that app; `i` strictly
   increasing within the stream and across a reopening after a break (`TransportError` of a reset is the documented
   end of a log stream; it is reopened and counted). Gaps in `i` are counted and not judged.
