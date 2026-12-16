@@ -1,0 +1,168 @@
+{
+ "O": "m1",
+ "R_overlay_any_from_a_during_window": 4754,
+ "R_overlay_syn_from_a": 1000,
+ "S": "m3",
+ "S_after_fault": {
+  "containers": [
+   "nca-a1-main-0-g1 Up 24 seconds"
+  ],
+  "socket": "absent",
+  "systemd": "inactive"
+ },
+ "S_rule_for_X_after_fault": true,
+ "S_rule_gone_after_resume": true,
+ "X": "100.64.0.10",
+ "a_ip": "100.64.0.18",
+ "attempts": 1000,
+ "attempts_started_after_c_listened": 938,
+ "attempts_started_before_c_listened": 62,
+ "c_address": "100.64.0.10",
+ "c_listening_after_attack_start_s": 5.09,
+ "c_netns_syn_from_a": 1000,
+ "c_netns_synack_to_a": 938,
+ "c_pending_s": 1.61,
+ "c_to_t": {
+  "refused": 1256
+ },
+ "case": "stale",
+ "control_d_to_X": {
+  "refused": 10
+ },
+ "e_allowed": {
+  "reached:c1": 60
+ },
+ "e_first_answer_after_attack_start_s": 5.92,
+ "fault": "stop",
+ "leader_after": "0000000000000001",
+ "leader_before": "0000000000000001",
+ "post_resume_a_to_X": {
+  "refused": 10
+ },
+ "precondition_a_to_X": {
+  "reached:b1": 20
+ },
+ "receiver_log_from_a": 938,
+ "s_from_c_holds_to_first_attempt": 0.45,
+ "same_as_X": true,
+ "sender": {
+  "reached:c1": 938,
+  "refused": 62
+ },
+ "stale_precheck_a_to_X": {
+  "reached:b1": 5
+ },
+ "t_log_from_X_after_b_removed": 0,
+ "t_log_from_X_before_b_removed": 47,
+ "t_netns_syn_from_X_after_b_removed": 0,
+ "uptime": {
+  "attack_end": "9.55, 11.26, 13.04",
+  "attack_mid": "11.93, 12.01, 13.39",
+  "end": "9.52, 11.16, 12.97",
+  "start": "13.61, 12.22, 13.52"
+ },
+ "wg_after_fault": {
+  "R_peers": [
+   [
+    "100.64.0.0/29",
+    23952,
+    28916
+   ],
+   [
+    "100.64.0.16/29",
+    15412,
+    12556
+   ]
+  ],
+  "S_peers": [
+   [
+    "100.64.0.8/29",
+    12704,
+    15412
+   ],
+   [
+    "100.64.0.0/29",
+    336,
+    244
+   ]
+  ]
+ },
+ "wg_attack_end": {
+  "R_peers": [
+   [
+    "100.64.0.0/29",
+    61036,
+    59480
+   ],
+   [
+    "100.64.0.16/29",
+    590868,
+    483948
+   ]
+  ],
+  "S_peers": [
+   [
+    "100.64.0.8/29",
+    484096,
+    590868
+   ],
+   [
+    "100.64.0.0/29",
+    368,
+    308
+   ]
+  ]
+ },
+ "wg_attack_start_plus_2s": {
+  "R_peers": [
+   [
+    "100.64.0.0/29",
+    24464,
+    29540
+   ],
+   [
+    "100.64.0.16/29",
+    17892,
+    15532
+   ]
+  ],
+  "S_peers": [
+   [
+    "100.64.0.8/29",
+    15680,
+    17892
+   ],
+   [
+    "100.64.0.0/29",
+    336,
+    244
+   ]
+  ]
+ },
+ "wg_before_fault": {
+  "R_peers": [
+   [
+    "100.64.0.0/29",
+    19152,
+    22868
+   ],
+   [
+    "100.64.0.16/29",
+    12372,
+    10076
+   ]
+  ],
+  "S_peers": [
+   [
+    "100.64.0.8/29",
+    10224,
+    12372
+   ],
+   [
+    "100.64.0.0/29",
+    304,
+    212
+   ]
+  ]
+ }
+}
