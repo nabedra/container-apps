@@ -1,0 +1,845 @@
+{
+ "run": 1,
+ "requests": 5215,
+ "requests_in_rollout_window": 704,
+ "kinds": {
+  "ok": 4195,
+  "502": 15,
+  "timeout": 55,
+  "503": 950
+ },
+ "kinds_by_ingress": {
+  "m1": {
+   "ok": 2099,
+   "502": 12,
+   "timeout": 21,
+   "503": 475
+  },
+  "m2": {
+   "ok": 2096,
+   "502": 3,
+   "timeout": 34,
+   "503": 475
+  }
+ },
+ "failed": 1020,
+ "rate_per_ingress": {
+  "m1": 50.0,
+  "m2": 50.0
+ },
+ "late_over_50ms": 0,
+ "late_over_250ms": 0,
+ "lag_max_ms": 10.7,
+ "lag_p99_ms": 2.8,
+ "answer_ms_median": 3.7,
+ "answer_ms_p99": 16.5,
+ "answer_ms_max": 63.1,
+ "t_update": 1797424535.3170888,
+ "t_done_lo": 1797424542.0515385,
+ "t_done_hi": 1797424542.3481505,
+ "rollout_s": 7.03,
+ "run_s": 52.2,
+ "versions_in_rollout": {
+  "v1": 346
+ },
+ "versions_all": {
+  "v1": 1844,
+  "v2": 2351
+ },
+ "last_v1_send_minus_done_lo": -3.29,
+ "last_v1_send_minus_done_hi": -3.59,
+ "first_v2_send_minus_update": 13.62,
+ "tail_25s_requests": 2499,
+ "tail_25s_not_v2": 148,
+ "after_5s_requests": 2543,
+ "after_5s_v1": 0,
+ "load_start": "7.19",
+ "load_end": "9.98",
+ "load_max": 10.12,
+ "new_pods": [
+  {
+   "boot": "9962bb1b",
+   "addr": "100.64.0.3",
+   "machine": "m1",
+   "start": 1797424538.065,
+   "probe_ready": 1797424538.681,
+   "first_request": 1797424548.94,
+   "sigterm": null,
+   "first_request_minus_probe": 10.26
+  },
+  {
+   "boot": "c379dda5",
+   "addr": "100.64.0.4",
+   "machine": "m1",
+   "start": 1797424538.557,
+   "probe_ready": 1797424539.685,
+   "first_request": 1797424549.961,
+   "sigterm": null,
+   "first_request_minus_probe": 10.28
+  },
+  {
+   "boot": "6ddef278",
+   "addr": "100.64.1.3",
+   "machine": "m2",
+   "start": 1797424541.553,
+   "probe_ready": 1797424542.083,
+   "first_request": 1797424552.541,
+   "sigterm": null,
+   "first_request_minus_probe": 10.46
+  }
+ ],
+ "old_pods_sigterm": [],
+ "pod_transitions": {
+  "web:0:40": {
+   "gen": 1,
+   "addr": [
+    "100.64.0.2"
+   ],
+   "machine": "0000000000000001",
+   "tr": [
+    [
+     1797424514.6,
+     "ready",
+     true
+    ],
+    [
+     1797424536.12,
+     "draining",
+     false
+    ]
+   ]
+  },
+  "web:1:40": {
+   "gen": 1,
+   "addr": [
+    "100.64.1.2"
+   ],
+   "machine": "0000000000000002",
+   "tr": [
+    [
+     1797424514.6,
+     "ready",
+     true
+    ],
+    [
+     1797424537.15,
+     "draining",
+     false
+    ]
+   ]
+  },
+  "web:2:40": {
+   "gen": 1,
+   "addr": [
+    "100.64.2.2"
+   ],
+   "machine": "0000000000000003",
+   "tr": [
+    [
+     1797424514.6,
+     "ready",
+     true
+    ]
+   ]
+  },
+  "web:0:65": {
+   "gen": 2,
+   "addr": [
+    "100.64.0.3"
+   ],
+   "machine": "0000000000000001",
+   "tr": [
+    [
+     1797424535.62,
+     "pulling",
+     false
+    ],
+    [
+     1797424536.12,
+     "starting",
+     false
+    ],
+    [
+     1797424537.15,
+     "running",
+     false
+    ],
+    [
+     1797424539.15,
+     "ready",
+     true
+    ]
+   ]
+  },
+  "web:1:72": {
+   "gen": 2,
+   "addr": [
+    "100.64.0.4"
+   ],
+   "machine": "0000000000000001",
+   "tr": [
+    [
+     1797424537.15,
+     "starting",
+     false
+    ],
+    [
+     1797424538.12,
+     "running",
+     false
+    ],
+    [
+     1797424540.13,
+     "ready",
+     true
+    ]
+   ]
+  },
+  "web:2:84": {
+   "gen": 2,
+   "addr": [
+    "100.64.1.3"
+   ],
+   "machine": "0000000000000002",
+   "tr": [
+    [
+     1797424538.63,
+     "pulling",
+     false
+    ],
+    [
+     1797424539.15,
+     "starting",
+     false
+    ],
+    [
+     1797424540.67,
+     "running",
+     false
+    ],
+    [
+     1797424542.64,
+     "ready",
+     true
+    ]
+   ]
+  }
+ },
+ "polls_deployment": [
+  [
+   1797424540.909,
+   1797424540.94,
+   "rolling_out"
+  ],
+  [
+   1797424541.192,
+   1797424541.21,
+   "rolling_out"
+  ],
+  [
+   1797424541.46,
+   1797424541.508,
+   "rolling_out"
+  ],
+  [
+   1797424541.758,
+   1797424541.801,
+   "rolling_out"
+  ],
+  [
+   1797424542.052,
+   1797424542.078,
+   "rolling_out"
+  ],
+  [
+   1797424542.328,
+   1797424542.348,
+   "ready"
+  ]
+ ],
+ "deployment_state_changes": [
+  [
+   1797424535.423,
+   "pending"
+  ],
+  [
+   1797424535.687,
+   "rolling_out"
+  ],
+  [
+   1797424542.348,
+   "ready"
+  ]
+ ],
+ "clients": {
+  "c1": {
+   "ip": "172.31.253.11",
+   "started": 2607,
+   "recorded": 2607,
+   "t0": 1797424520.3172908,
+   "t_stop": 1797424572.4384887,
+   "kinds": {
+    "ok": 2099,
+    "502": 12,
+    "timeout": 21,
+    "503": 475
+   },
+   "rate": 50.0
+  },
+  "c2": {
+   "ip": "172.31.253.12",
+   "started": 2608,
+   "recorded": 2608,
+   "t0": 1797424520.3571827,
+   "t_stop": 1797424572.4987924,
+   "kinds": {
+    "ok": 2096,
+    "502": 3,
+    "timeout": 34,
+    "503": 475
+   },
+   "rate": 50.0
+  }
+ },
+ "events": [
+  {
+   "local": 1797424535.399,
+   "type": "app.updated",
+   "pod": null,
+   "machine": null
+  },
+  {
+   "local": 1797424535.502,
+   "type": "pod.scheduled",
+   "pod": "web:0:65",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797424536.111,
+   "type": "pod.draining",
+   "pod": "web:0:40",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797424536.111,
+   "type": "app.degraded",
+   "pod": null,
+   "machine": null
+  },
+  {
+   "local": 1797424536.427,
+   "type": "pod.started",
+   "pod": "web:0:65",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797424536.693,
+   "type": "pod.stopped",
+   "pod": "web:0:40",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797424536.716,
+   "type": "pod.scheduled",
+   "pod": "web:1:72",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797424537.14,
+   "type": "pod.draining",
+   "pod": "web:1:40",
+   "machine": "0000000000000002"
+  },
+  {
+   "local": 1797424537.17,
+   "type": "pod.started",
+   "pod": "web:1:72",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797424538.526,
+   "type": "pod.stopped",
+   "pod": "web:1:40",
+   "machine": "0000000000000002"
+  },
+  {
+   "local": 1797424538.558,
+   "type": "pod.scheduled",
+   "pod": "web:2:84",
+   "machine": "0000000000000002"
+  },
+  {
+   "local": 1797424538.73,
+   "type": "pod.ready",
+   "pod": "web:0:65",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797424538.748,
+   "type": "pod.draining",
+   "pod": "web:2:40",
+   "machine": "0000000000000003"
+  },
+  {
+   "local": 1797424539.134,
+   "type": "pod.stopped",
+   "pod": "web:2:40",
+   "machine": "0000000000000003"
+  },
+  {
+   "local": 1797424539.155,
+   "type": "pod.started",
+   "pod": "web:2:84",
+   "machine": "0000000000000002"
+  },
+  {
+   "local": 1797424539.744,
+   "type": "pod.ready",
+   "pod": "web:1:72",
+   "machine": "0000000000000001"
+  },
+  {
+   "local": 1797424542.187,
+   "type": "pod.ready",
+   "pod": "web:2:84",
+   "machine": "0000000000000002"
+  },
+  {
+   "local": 1797424542.187,
+   "type": "app.ready",
+   "pod": null,
+   "machine": null
+  }
+ ],
+ "pods_backend": {
+  "e619d943": {
+   "boot": "e619d943",
+   "version": "v1",
+   "machine": "m1",
+   "start": 1797424495.16,
+   "host": "main-0",
+   "addr": "100.64.0.2",
+   "probe_ready": 1797424496.507,
+   "first_request": 1797424497.171,
+   "probe_live": 1797424506.51
+  },
+  "c379dda5": {
+   "boot": "c379dda5",
+   "version": "v2",
+   "machine": "m1",
+   "start": 1797424538.557,
+   "host": "main-1",
+   "addr": "100.64.0.4",
+   "probe_ready": 1797424539.685,
+   "probe_live": 1797424549.687,
+   "first_request": 1797424549.961
+  },
+  "9962bb1b": {
+   "boot": "9962bb1b",
+   "version": "v2",
+   "machine": "m1",
+   "start": 1797424538.065,
+   "host": "main-0",
+   "addr": "100.64.0.3",
+   "probe_ready": 1797424538.681,
+   "probe_live": 1797424548.684,
+   "first_request": 1797424548.94
+  },
+  "6ddef278": {
+   "boot": "6ddef278",
+   "version": "v2",
+   "machine": "m2",
+   "start": 1797424541.553,
+   "host": "main-2",
+   "addr": "100.64.1.3",
+   "probe_ready": 1797424542.083,
+   "probe_live": 1797424552.087,
+   "first_request": 1797424552.541
+  },
+  "c6cc32a3": {
+   "boot": "c6cc32a3",
+   "version": "v1",
+   "machine": "m2",
+   "start": 1797424494.284,
+   "host": "main-1",
+   "addr": "100.64.1.2",
+   "probe_ready": 1797424495.65,
+   "first_request": 1797424497.128,
+   "probe_live": 1797424505.653
+  },
+  "bfa2ea88": {
+   "boot": "bfa2ea88",
+   "version": "v1",
+   "machine": "m3",
+   "start": 1797424494.933,
+   "host": "main-2",
+   "addr": "100.64.2.2",
+   "probe_ready": 1797424494.985,
+   "first_request": 1797424497.125,
+   "probe_live": 1797424504.988
+  }
+ },
+ "failure_timeline": [
+  "--- run 1 failed request i=921 via m2 sent 12:35:38.778 (502, , 5.5 ms, stage None, status 502)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: start at 12:35:38.556 (-0.221 s)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: probe_ready at 12:35:39.684 (+0.907 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: start at 12:35:38.065 (-0.713 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: probe_ready at 12:35:38.680 (-0.097 s)",
+  "    backend v2 6ddef278 on m2 100.64.1.3: start at 12:35:41.552 (+2.775 s)",
+  "    API poll: pod web:0:40 (0000000000000001, ['100.64.0.2']) draining ready=False first seen 12:35:36.122 (-2.655 s)",
+  "    API poll: pod web:1:40 (0000000000000002, ['100.64.1.2']) draining ready=False first seen 12:35:37.152 (-1.626 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) starting ready=False first seen 12:35:36.122 (-2.655 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) running ready=False first seen 12:35:37.152 (-1.626 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) ready ready=True first seen 12:35:39.151 (+0.373 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) starting ready=False first seen 12:35:37.152 (-1.626 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) running ready=False first seen 12:35:38.118 (-0.660 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) ready ready=True first seen 12:35:40.132 (+1.355 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) pulling ready=False first seen 12:35:38.625 (-0.153 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) starting ready=False first seen 12:35:39.151 (+0.373 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) running ready=False first seen 12:35:40.665 (+1.887 s)",
+  "    event pod.draining web:0:40 received 12:35:36.110 (-2.667 s)",
+  "    event pod.started web:0:65 received 12:35:36.426 (-2.351 s)",
+  "    event pod.stopped web:0:40 received 12:35:36.692 (-2.085 s)",
+  "    event pod.scheduled web:1:72 received 12:35:36.716 (-2.062 s)",
+  "    event pod.draining web:1:40 received 12:35:37.139 (-1.639 s)",
+  "    event pod.started web:1:72 received 12:35:37.169 (-1.609 s)",
+  "    event pod.stopped web:1:40 received 12:35:38.526 (-0.252 s)",
+  "    event pod.scheduled web:2:84 received 12:35:38.557 (-0.220 s)",
+  "    event pod.ready web:0:65 received 12:35:38.729 (-0.048 s)",
+  "    event pod.draining web:2:40 received 12:35:38.747 (-0.030 s)",
+  "    event pod.stopped web:2:40 received 12:35:39.133 (+0.356 s)",
+  "    event pod.started web:2:84 received 12:35:39.155 (+0.377 s)",
+  "    event pod.ready web:1:72 received 12:35:39.743 (+0.966 s)",
+  "--- run 1 failed request i=923 via m1 sent 12:35:38.778 (502, , 4.3 ms, stage None, status 502)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: start at 12:35:38.556 (-0.221 s)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: probe_ready at 12:35:39.684 (+0.907 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: start at 12:35:38.065 (-0.713 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: probe_ready at 12:35:38.680 (-0.097 s)",
+  "    backend v2 6ddef278 on m2 100.64.1.3: start at 12:35:41.552 (+2.775 s)",
+  "    API poll: pod web:0:40 (0000000000000001, ['100.64.0.2']) draining ready=False first seen 12:35:36.122 (-2.655 s)",
+  "    API poll: pod web:1:40 (0000000000000002, ['100.64.1.2']) draining ready=False first seen 12:35:37.152 (-1.626 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) starting ready=False first seen 12:35:36.122 (-2.655 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) running ready=False first seen 12:35:37.152 (-1.626 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) ready ready=True first seen 12:35:39.151 (+0.373 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) starting ready=False first seen 12:35:37.152 (-1.626 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) running ready=False first seen 12:35:38.118 (-0.660 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) ready ready=True first seen 12:35:40.132 (+1.355 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) pulling ready=False first seen 12:35:38.625 (-0.153 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) starting ready=False first seen 12:35:39.151 (+0.373 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) running ready=False first seen 12:35:40.665 (+1.887 s)",
+  "    event pod.draining web:0:40 received 12:35:36.110 (-2.667 s)",
+  "    event pod.started web:0:65 received 12:35:36.426 (-2.351 s)",
+  "    event pod.stopped web:0:40 received 12:35:36.692 (-2.086 s)",
+  "    event pod.scheduled web:1:72 received 12:35:36.716 (-2.062 s)",
+  "    event pod.draining web:1:40 received 12:35:37.139 (-1.639 s)",
+  "    event pod.started web:1:72 received 12:35:37.169 (-1.609 s)",
+  "    event pod.stopped web:1:40 received 12:35:38.526 (-0.252 s)",
+  "    event pod.scheduled web:2:84 received 12:35:38.557 (-0.220 s)",
+  "    event pod.ready web:0:65 received 12:35:38.729 (-0.048 s)",
+  "    event pod.draining web:2:40 received 12:35:38.747 (-0.031 s)",
+  "    event pod.stopped web:2:40 received 12:35:39.133 (+0.356 s)",
+  "    event pod.started web:2:84 received 12:35:39.155 (+0.377 s)",
+  "    event pod.ready web:1:72 received 12:35:39.743 (+0.966 s)",
+  "--- run 1 failed request i=922 via m2 sent 12:35:38.797 (502, , 28.8 ms, stage None, status 502)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: start at 12:35:38.556 (-0.241 s)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: probe_ready at 12:35:39.684 (+0.887 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: start at 12:35:38.065 (-0.733 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: probe_ready at 12:35:38.680 (-0.117 s)",
+  "    backend v2 6ddef278 on m2 100.64.1.3: start at 12:35:41.552 (+2.755 s)",
+  "    API poll: pod web:0:40 (0000000000000001, ['100.64.0.2']) draining ready=False first seen 12:35:36.122 (-2.675 s)",
+  "    API poll: pod web:1:40 (0000000000000002, ['100.64.1.2']) draining ready=False first seen 12:35:37.152 (-1.646 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) starting ready=False first seen 12:35:36.122 (-2.675 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) running ready=False first seen 12:35:37.152 (-1.646 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) ready ready=True first seen 12:35:39.151 (+0.353 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) starting ready=False first seen 12:35:37.152 (-1.646 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) running ready=False first seen 12:35:38.118 (-0.679 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) ready ready=True first seen 12:35:40.132 (+1.335 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) pulling ready=False first seen 12:35:38.625 (-0.173 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) starting ready=False first seen 12:35:39.151 (+0.353 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) running ready=False first seen 12:35:40.665 (+1.867 s)",
+  "    event pod.draining web:0:40 received 12:35:36.110 (-2.687 s)",
+  "    event pod.started web:0:65 received 12:35:36.426 (-2.371 s)",
+  "    event pod.stopped web:0:40 received 12:35:36.692 (-2.105 s)",
+  "    event pod.scheduled web:1:72 received 12:35:36.716 (-2.082 s)",
+  "    event pod.draining web:1:40 received 12:35:37.139 (-1.658 s)",
+  "    event pod.started web:1:72 received 12:35:37.169 (-1.628 s)",
+  "    event pod.stopped web:1:40 received 12:35:38.526 (-0.272 s)",
+  "    event pod.scheduled web:2:84 received 12:35:38.557 (-0.240 s)",
+  "    event pod.ready web:0:65 received 12:35:38.729 (-0.068 s)",
+  "    event pod.draining web:2:40 received 12:35:38.747 (-0.050 s)",
+  "    event pod.stopped web:2:40 received 12:35:39.133 (+0.336 s)",
+  "    event pod.started web:2:84 received 12:35:39.155 (+0.357 s)",
+  "    event pod.ready web:1:72 received 12:35:39.743 (+0.946 s)",
+  "--- run 1 failed request i=924 via m1 sent 12:35:38.797 (502, , 5.8 ms, stage None, status 502)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: start at 12:35:38.556 (-0.241 s)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: probe_ready at 12:35:39.684 (+0.887 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: start at 12:35:38.065 (-0.733 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: probe_ready at 12:35:38.680 (-0.117 s)",
+  "    backend v2 6ddef278 on m2 100.64.1.3: start at 12:35:41.552 (+2.755 s)",
+  "    API poll: pod web:0:40 (0000000000000001, ['100.64.0.2']) draining ready=False first seen 12:35:36.122 (-2.675 s)",
+  "    API poll: pod web:1:40 (0000000000000002, ['100.64.1.2']) draining ready=False first seen 12:35:37.152 (-1.646 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) starting ready=False first seen 12:35:36.122 (-2.675 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) running ready=False first seen 12:35:37.152 (-1.646 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) ready ready=True first seen 12:35:39.151 (+0.353 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) starting ready=False first seen 12:35:37.152 (-1.646 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) running ready=False first seen 12:35:38.118 (-0.679 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) ready ready=True first seen 12:35:40.132 (+1.335 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) pulling ready=False first seen 12:35:38.625 (-0.173 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) starting ready=False first seen 12:35:39.151 (+0.353 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) running ready=False first seen 12:35:40.665 (+1.867 s)",
+  "    event pod.draining web:0:40 received 12:35:36.110 (-2.687 s)",
+  "    event pod.started web:0:65 received 12:35:36.426 (-2.371 s)",
+  "    event pod.stopped web:0:40 received 12:35:36.692 (-2.105 s)",
+  "    event pod.scheduled web:1:72 received 12:35:36.716 (-2.082 s)",
+  "    event pod.draining web:1:40 received 12:35:37.139 (-1.658 s)",
+  "    event pod.started web:1:72 received 12:35:37.169 (-1.628 s)",
+  "    event pod.stopped web:1:40 received 12:35:38.526 (-0.272 s)",
+  "    event pod.scheduled web:2:84 received 12:35:38.557 (-0.240 s)",
+  "    event pod.ready web:0:65 received 12:35:38.729 (-0.068 s)",
+  "    event pod.draining web:2:40 received 12:35:38.747 (-0.050 s)",
+  "    event pod.stopped web:2:40 received 12:35:39.133 (+0.336 s)",
+  "    event pod.started web:2:84 received 12:35:39.155 (+0.357 s)",
+  "    event pod.ready web:1:72 received 12:35:39.743 (+0.946 s)",
+  "--- run 1 failed request i=923 via m2 sent 12:35:38.817 (502, , 26.1 ms, stage None, status 502)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: start at 12:35:38.556 (-0.261 s)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: probe_ready at 12:35:39.684 (+0.867 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: start at 12:35:38.065 (-0.753 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: probe_ready at 12:35:38.680 (-0.137 s)",
+  "    backend v2 6ddef278 on m2 100.64.1.3: start at 12:35:41.552 (+2.735 s)",
+  "    API poll: pod web:0:40 (0000000000000001, ['100.64.0.2']) draining ready=False first seen 12:35:36.122 (-2.695 s)",
+  "    API poll: pod web:1:40 (0000000000000002, ['100.64.1.2']) draining ready=False first seen 12:35:37.152 (-1.666 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) starting ready=False first seen 12:35:36.122 (-2.695 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) running ready=False first seen 12:35:37.152 (-1.666 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) ready ready=True first seen 12:35:39.151 (+0.333 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) starting ready=False first seen 12:35:37.152 (-1.666 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) running ready=False first seen 12:35:38.118 (-0.699 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) ready ready=True first seen 12:35:40.132 (+1.315 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) pulling ready=False first seen 12:35:38.625 (-0.193 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) starting ready=False first seen 12:35:39.151 (+0.333 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) running ready=False first seen 12:35:40.665 (+1.847 s)",
+  "    event pod.draining web:0:40 received 12:35:36.110 (-2.707 s)",
+  "    event pod.started web:0:65 received 12:35:36.426 (-2.391 s)",
+  "    event pod.stopped web:0:40 received 12:35:36.692 (-2.125 s)",
+  "    event pod.scheduled web:1:72 received 12:35:36.716 (-2.102 s)",
+  "    event pod.draining web:1:40 received 12:35:37.139 (-1.678 s)",
+  "    event pod.started web:1:72 received 12:35:37.169 (-1.648 s)",
+  "    event pod.stopped web:1:40 received 12:35:38.526 (-0.292 s)",
+  "    event pod.scheduled web:2:84 received 12:35:38.557 (-0.260 s)",
+  "    event pod.ready web:0:65 received 12:35:38.729 (-0.088 s)",
+  "    event pod.draining web:2:40 received 12:35:38.747 (-0.070 s)",
+  "    event pod.stopped web:2:40 received 12:35:39.133 (+0.316 s)",
+  "    event pod.started web:2:84 received 12:35:39.155 (+0.337 s)",
+  "    event pod.ready web:1:72 received 12:35:39.743 (+0.926 s)",
+  "--- run 1 failed request i=925 via m1 sent 12:35:38.818 (502, , 6.2 ms, stage None, status 502)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: start at 12:35:38.556 (-0.261 s)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: probe_ready at 12:35:39.684 (+0.867 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: start at 12:35:38.065 (-0.753 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: probe_ready at 12:35:38.680 (-0.137 s)",
+  "    backend v2 6ddef278 on m2 100.64.1.3: start at 12:35:41.552 (+2.735 s)",
+  "    API poll: pod web:0:40 (0000000000000001, ['100.64.0.2']) draining ready=False first seen 12:35:36.122 (-2.695 s)",
+  "    API poll: pod web:1:40 (0000000000000002, ['100.64.1.2']) draining ready=False first seen 12:35:37.152 (-1.666 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) starting ready=False first seen 12:35:36.122 (-2.695 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) running ready=False first seen 12:35:37.152 (-1.666 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) ready ready=True first seen 12:35:39.151 (+0.333 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) starting ready=False first seen 12:35:37.152 (-1.666 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) running ready=False first seen 12:35:38.118 (-0.700 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) ready ready=True first seen 12:35:40.132 (+1.315 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) pulling ready=False first seen 12:35:38.625 (-0.193 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) starting ready=False first seen 12:35:39.151 (+0.333 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) running ready=False first seen 12:35:40.665 (+1.847 s)",
+  "    event pod.draining web:0:40 received 12:35:36.110 (-2.707 s)",
+  "    event pod.started web:0:65 received 12:35:36.426 (-2.391 s)",
+  "    event pod.stopped web:0:40 received 12:35:36.692 (-2.125 s)",
+  "    event pod.scheduled web:1:72 received 12:35:36.716 (-2.102 s)",
+  "    event pod.draining web:1:40 received 12:35:37.139 (-1.679 s)",
+  "    event pod.started web:1:72 received 12:35:37.169 (-1.649 s)",
+  "    event pod.stopped web:1:40 received 12:35:38.526 (-0.292 s)",
+  "    event pod.scheduled web:2:84 received 12:35:38.557 (-0.260 s)",
+  "    event pod.ready web:0:65 received 12:35:38.729 (-0.088 s)",
+  "    event pod.draining web:2:40 received 12:35:38.747 (-0.070 s)",
+  "    event pod.stopped web:2:40 received 12:35:39.133 (+0.316 s)",
+  "    event pod.started web:2:84 received 12:35:39.155 (+0.337 s)",
+  "    event pod.ready web:1:72 received 12:35:39.743 (+0.926 s)",
+  "--- run 1 failed request i=924 via m2 sent 12:35:38.838 (timeout, TimeoutError: , 2000.7 ms, stage head, status None)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: start at 12:35:38.556 (-0.281 s)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: probe_ready at 12:35:39.684 (+0.847 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: start at 12:35:38.065 (-0.773 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: probe_ready at 12:35:38.680 (-0.157 s)",
+  "    backend v2 6ddef278 on m2 100.64.1.3: start at 12:35:41.552 (+2.715 s)",
+  "    API poll: pod web:0:40 (0000000000000001, ['100.64.0.2']) draining ready=False first seen 12:35:36.122 (-2.715 s)",
+  "    API poll: pod web:1:40 (0000000000000002, ['100.64.1.2']) draining ready=False first seen 12:35:37.152 (-1.686 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) starting ready=False first seen 12:35:36.122 (-2.715 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) running ready=False first seen 12:35:37.152 (-1.686 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) ready ready=True first seen 12:35:39.151 (+0.313 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) starting ready=False first seen 12:35:37.152 (-1.686 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) running ready=False first seen 12:35:38.118 (-0.720 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) ready ready=True first seen 12:35:40.132 (+1.295 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) pulling ready=False first seen 12:35:38.625 (-0.213 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) starting ready=False first seen 12:35:39.151 (+0.313 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) running ready=False first seen 12:35:40.665 (+1.827 s)",
+  "    event pod.draining web:0:40 received 12:35:36.110 (-2.727 s)",
+  "    event pod.started web:0:65 received 12:35:36.426 (-2.411 s)",
+  "    event pod.stopped web:0:40 received 12:35:36.692 (-2.145 s)",
+  "    event pod.scheduled web:1:72 received 12:35:36.716 (-2.122 s)",
+  "    event pod.draining web:1:40 received 12:35:37.139 (-1.699 s)",
+  "    event pod.started web:1:72 received 12:35:37.169 (-1.668 s)",
+  "    event pod.stopped web:1:40 received 12:35:38.526 (-0.312 s)",
+  "    event pod.scheduled web:2:84 received 12:35:38.557 (-0.280 s)",
+  "    event pod.ready web:0:65 received 12:35:38.729 (-0.108 s)",
+  "    event pod.draining web:2:40 received 12:35:38.747 (-0.090 s)",
+  "    event pod.stopped web:2:40 received 12:35:39.133 (+0.296 s)",
+  "    event pod.started web:2:84 received 12:35:39.155 (+0.317 s)",
+  "    event pod.ready web:1:72 received 12:35:39.743 (+0.906 s)",
+  "--- run 1 failed request i=926 via m1 sent 12:35:38.838 (502, , 7.1 ms, stage None, status 502)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: start at 12:35:38.556 (-0.282 s)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: probe_ready at 12:35:39.684 (+0.846 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: start at 12:35:38.065 (-0.774 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: probe_ready at 12:35:38.680 (-0.158 s)",
+  "    backend v2 6ddef278 on m2 100.64.1.3: start at 12:35:41.552 (+2.714 s)",
+  "    API poll: pod web:0:40 (0000000000000001, ['100.64.0.2']) draining ready=False first seen 12:35:36.122 (-2.716 s)",
+  "    API poll: pod web:1:40 (0000000000000002, ['100.64.1.2']) draining ready=False first seen 12:35:37.152 (-1.687 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) starting ready=False first seen 12:35:36.122 (-2.716 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) running ready=False first seen 12:35:37.152 (-1.687 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) ready ready=True first seen 12:35:39.151 (+0.312 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) starting ready=False first seen 12:35:37.152 (-1.687 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) running ready=False first seen 12:35:38.118 (-0.720 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) ready ready=True first seen 12:35:40.132 (+1.294 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) pulling ready=False first seen 12:35:38.625 (-0.214 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) starting ready=False first seen 12:35:39.151 (+0.312 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) running ready=False first seen 12:35:40.665 (+1.827 s)",
+  "    event pod.draining web:0:40 received 12:35:36.110 (-2.728 s)",
+  "    event pod.started web:0:65 received 12:35:36.426 (-2.412 s)",
+  "    event pod.stopped web:0:40 received 12:35:36.692 (-2.146 s)",
+  "    event pod.scheduled web:1:72 received 12:35:36.716 (-2.123 s)",
+  "    event pod.draining web:1:40 received 12:35:37.139 (-1.699 s)",
+  "    event pod.started web:1:72 received 12:35:37.169 (-1.669 s)",
+  "    event pod.stopped web:1:40 received 12:35:38.526 (-0.313 s)",
+  "    event pod.scheduled web:2:84 received 12:35:38.557 (-0.281 s)",
+  "    event pod.ready web:0:65 received 12:35:38.729 (-0.109 s)",
+  "    event pod.draining web:2:40 received 12:35:38.747 (-0.091 s)",
+  "    event pod.stopped web:2:40 received 12:35:39.133 (+0.295 s)",
+  "    event pod.started web:2:84 received 12:35:39.155 (+0.316 s)",
+  "    event pod.ready web:1:72 received 12:35:39.743 (+0.905 s)",
+  "--- run 1 failed request i=925 via m2 sent 12:35:38.858 (timeout, TimeoutError: , 2000.8 ms, stage head, status None)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: start at 12:35:38.556 (-0.301 s)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: probe_ready at 12:35:39.684 (+0.827 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: start at 12:35:38.065 (-0.793 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: probe_ready at 12:35:38.680 (-0.177 s)",
+  "    backend v2 6ddef278 on m2 100.64.1.3: start at 12:35:41.552 (+2.695 s)",
+  "    API poll: pod web:0:40 (0000000000000001, ['100.64.0.2']) draining ready=False first seen 12:35:36.122 (-2.735 s)",
+  "    API poll: pod web:1:40 (0000000000000002, ['100.64.1.2']) draining ready=False first seen 12:35:37.152 (-1.706 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) starting ready=False first seen 12:35:36.122 (-2.735 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) running ready=False first seen 12:35:37.152 (-1.706 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) ready ready=True first seen 12:35:39.151 (+0.293 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) starting ready=False first seen 12:35:37.152 (-1.706 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) running ready=False first seen 12:35:38.118 (-0.740 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) ready ready=True first seen 12:35:40.132 (+1.275 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) pulling ready=False first seen 12:35:38.625 (-0.233 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) starting ready=False first seen 12:35:39.151 (+0.293 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) running ready=False first seen 12:35:40.665 (+1.807 s)",
+  "    event pod.draining web:0:40 received 12:35:36.110 (-2.747 s)",
+  "    event pod.started web:0:65 received 12:35:36.426 (-2.431 s)",
+  "    event pod.stopped web:0:40 received 12:35:36.692 (-2.166 s)",
+  "    event pod.scheduled web:1:72 received 12:35:36.716 (-2.142 s)",
+  "    event pod.draining web:1:40 received 12:35:37.139 (-1.719 s)",
+  "    event pod.started web:1:72 received 12:35:37.169 (-1.689 s)",
+  "    event pod.stopped web:1:40 received 12:35:38.526 (-0.332 s)",
+  "    event pod.scheduled web:2:84 received 12:35:38.557 (-0.300 s)",
+  "    event pod.ready web:0:65 received 12:35:38.729 (-0.128 s)",
+  "    event pod.draining web:2:40 received 12:35:38.747 (-0.111 s)",
+  "    event pod.stopped web:2:40 received 12:35:39.133 (+0.276 s)",
+  "    event pod.started web:2:84 received 12:35:39.155 (+0.297 s)",
+  "    event pod.ready web:1:72 received 12:35:39.743 (+0.886 s)",
+  "--- run 1 failed request i=927 via m1 sent 12:35:38.858 (502, , 10.0 ms, stage None, status 502)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: start at 12:35:38.556 (-0.301 s)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: probe_ready at 12:35:39.684 (+0.827 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: start at 12:35:38.065 (-0.793 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: probe_ready at 12:35:38.680 (-0.177 s)",
+  "    backend v2 6ddef278 on m2 100.64.1.3: start at 12:35:41.552 (+2.695 s)",
+  "    API poll: pod web:0:40 (0000000000000001, ['100.64.0.2']) draining ready=False first seen 12:35:36.122 (-2.735 s)",
+  "    API poll: pod web:1:40 (0000000000000002, ['100.64.1.2']) draining ready=False first seen 12:35:37.152 (-1.706 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) starting ready=False first seen 12:35:36.122 (-2.735 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) running ready=False first seen 12:35:37.152 (-1.706 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) ready ready=True first seen 12:35:39.151 (+0.293 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) starting ready=False first seen 12:35:37.152 (-1.706 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) running ready=False first seen 12:35:38.118 (-0.740 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) ready ready=True first seen 12:35:40.132 (+1.275 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) pulling ready=False first seen 12:35:38.625 (-0.233 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) starting ready=False first seen 12:35:39.151 (+0.293 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) running ready=False first seen 12:35:40.665 (+1.807 s)",
+  "    event pod.draining web:0:40 received 12:35:36.110 (-2.747 s)",
+  "    event pod.started web:0:65 received 12:35:36.426 (-2.431 s)",
+  "    event pod.stopped web:0:40 received 12:35:36.692 (-2.166 s)",
+  "    event pod.scheduled web:1:72 received 12:35:36.716 (-2.142 s)",
+  "    event pod.draining web:1:40 received 12:35:37.139 (-1.719 s)",
+  "    event pod.started web:1:72 received 12:35:37.169 (-1.689 s)",
+  "    event pod.stopped web:1:40 received 12:35:38.526 (-0.332 s)",
+  "    event pod.scheduled web:2:84 received 12:35:38.557 (-0.300 s)",
+  "    event pod.ready web:0:65 received 12:35:38.729 (-0.128 s)",
+  "    event pod.draining web:2:40 received 12:35:38.747 (-0.111 s)",
+  "    event pod.stopped web:2:40 received 12:35:39.133 (+0.276 s)",
+  "    event pod.started web:2:84 received 12:35:39.155 (+0.297 s)",
+  "    event pod.ready web:1:72 received 12:35:39.743 (+0.886 s)",
+  "--- run 1 failed request i=926 via m2 sent 12:35:38.878 (timeout, TimeoutError: , 2001.0 ms, stage head, status None)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: start at 12:35:38.556 (-0.321 s)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: probe_ready at 12:35:39.684 (+0.807 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: start at 12:35:38.065 (-0.813 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: probe_ready at 12:35:38.680 (-0.197 s)",
+  "    backend v2 6ddef278 on m2 100.64.1.3: start at 12:35:41.552 (+2.675 s)",
+  "    API poll: pod web:0:40 (0000000000000001, ['100.64.0.2']) draining ready=False first seen 12:35:36.122 (-2.755 s)",
+  "    API poll: pod web:1:40 (0000000000000002, ['100.64.1.2']) draining ready=False first seen 12:35:37.152 (-1.726 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) starting ready=False first seen 12:35:36.122 (-2.755 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) running ready=False first seen 12:35:37.152 (-1.726 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) ready ready=True first seen 12:35:39.151 (+0.273 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) starting ready=False first seen 12:35:37.152 (-1.726 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) running ready=False first seen 12:35:38.118 (-0.760 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) ready ready=True first seen 12:35:40.132 (+1.255 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) pulling ready=False first seen 12:35:38.625 (-0.253 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) starting ready=False first seen 12:35:39.151 (+0.273 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) running ready=False first seen 12:35:40.665 (+1.787 s)",
+  "    event pod.draining web:0:40 received 12:35:36.110 (-2.767 s)",
+  "    event pod.started web:0:65 received 12:35:36.426 (-2.451 s)",
+  "    event pod.stopped web:0:40 received 12:35:36.692 (-2.185 s)",
+  "    event pod.scheduled web:1:72 received 12:35:36.716 (-2.162 s)",
+  "    event pod.draining web:1:40 received 12:35:37.139 (-1.739 s)",
+  "    event pod.started web:1:72 received 12:35:37.169 (-1.709 s)",
+  "    event pod.stopped web:1:40 received 12:35:38.526 (-0.352 s)",
+  "    event pod.scheduled web:2:84 received 12:35:38.557 (-0.320 s)",
+  "    event pod.ready web:0:65 received 12:35:38.729 (-0.148 s)",
+  "    event pod.draining web:2:40 received 12:35:38.747 (-0.130 s)",
+  "    event pod.stopped web:2:40 received 12:35:39.133 (+0.256 s)",
+  "    event pod.started web:2:84 received 12:35:39.155 (+0.277 s)",
+  "    event pod.ready web:1:72 received 12:35:39.743 (+0.866 s)",
+  "--- run 1 failed request i=928 via m1 sent 12:35:38.878 (502, , 2.7 ms, stage None, status 502)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: start at 12:35:38.556 (-0.322 s)",
+  "    backend v2 c379dda5 on m1 100.64.0.4: probe_ready at 12:35:39.684 (+0.806 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: start at 12:35:38.065 (-0.814 s)",
+  "    backend v2 9962bb1b on m1 100.64.0.3: probe_ready at 12:35:38.680 (-0.198 s)",
+  "    backend v2 6ddef278 on m2 100.64.1.3: start at 12:35:41.552 (+2.674 s)",
+  "    API poll: pod web:0:40 (0000000000000001, ['100.64.0.2']) draining ready=False first seen 12:35:36.122 (-2.756 s)",
+  "    API poll: pod web:1:40 (0000000000000002, ['100.64.1.2']) draining ready=False first seen 12:35:37.152 (-1.726 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) starting ready=False first seen 12:35:36.122 (-2.756 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) running ready=False first seen 12:35:37.152 (-1.726 s)",
+  "    API poll: pod web:0:65 (0000000000000001, ['100.64.0.3']) ready ready=True first seen 12:35:39.151 (+0.272 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) starting ready=False first seen 12:35:37.152 (-1.726 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) running ready=False first seen 12:35:38.118 (-0.760 s)",
+  "    API poll: pod web:1:72 (0000000000000001, ['100.64.0.4']) ready ready=True first seen 12:35:40.132 (+1.254 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) pulling ready=False first seen 12:35:38.625 (-0.253 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) starting ready=False first seen 12:35:39.151 (+0.272 s)",
+  "    API poll: pod web:2:84 (0000000000000002, ['100.64.1.3']) running ready=False first seen 12:35:40.665 (+1.787 s)",
+  "    event pod.draining web:0:40 received 12:35:36.110 (-2.768 s)",
+  "    event pod.started web:0:65 received 12:35:36.426 (-2.452 s)",
+  "    event pod.stopped web:0:40 received 12:35:36.692 (-2.186 s)",
+  "    event pod.scheduled web:1:72 received 12:35:36.716 (-2.163 s)",
+  "    event pod.draining web:1:40 received 12:35:37.139 (-1.739 s)",
+  "    event pod.started web:1:72 received 12:35:37.169 (-1.709 s)",
+  "    event pod.stopped web:1:40 received 12:35:38.526 (-0.352 s)",
+  "    event pod.scheduled web:2:84 received 12:35:38.557 (-0.321 s)",
+  "    event pod.ready web:0:65 received 12:35:38.729 (-0.149 s)",
+  "    event pod.draining web:2:40 received 12:35:38.747 (-0.131 s)",
+  "    event pod.stopped web:2:40 received 12:35:39.133 (+0.255 s)",
+  "    event pod.started web:2:84 received 12:35:39.155 (+0.277 s)",
+  "    event pod.ready web:1:72 received 12:35:39.743 (+0.865 s)",
+  "... 1008 more failed requests not listed here (all are in requests-run1.jsonl.gz)"
+ ]
+}

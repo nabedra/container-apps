@@ -1,0 +1,107 @@
+[
+ {
+  "name": "run 1: at least 6000 requests",
+  "ok": true,
+  "detail": "8970 (rollout window 4462)"
+ },
+ {
+  "name": "run 1: 0 failed requests",
+  "ok": true,
+  "detail": "0 of 8970: {'ok': 8970}; by ingress {'m1': {'ok': 4485}, 'm2': {'ok': 4485}}"
+ },
+ {
+  "name": "run 1: v1 and v2 answers both seen between the update call and the end of the rollout",
+  "ok": true,
+  "detail": "{'v1': 2853, 'v2': 1609}"
+ },
+ {
+  "name": "run 1: the last 25 s are 100 percent v2",
+  "ok": true,
+  "detail": "2499 requests, 0 not v2 ok"
+ },
+ {
+  "name": "run 1: no v1 answer to a request started 5 s or more after the rollout completed",
+  "ok": true,
+  "detail": "2536 requests, 0 v1; last v1 request started -0.79 s after t_done_lo, -1.04 s after t_done_hi"
+ },
+ {
+  "name": "run 1: each new pod got its first request at least 10 s after its first passing ready probe",
+  "ok": true,
+  "detail": "3 new pods, 3 served; first request minus first probe: 10.53, 10.37, 10.95"
+ },
+ {
+  "name": "run 1: each old pod answered its last request before it got SIGTERM",
+  "ok": true,
+  "detail": "3 old pods; SIGTERM minus last request end: 0.568, 0.569, 0.571; in flight at SIGTERM: 0, 0, 0"
+ },
+ {
+  "name": "run 2: at least 6000 requests",
+  "ok": true,
+  "detail": "9566 (rollout window 5058)"
+ },
+ {
+  "name": "run 2: 0 failed requests",
+  "ok": true,
+  "detail": "0 of 9566: {'ok': 9566}; by ingress {'m1': {'ok': 4783}, 'm2': {'ok': 4783}}"
+ },
+ {
+  "name": "run 2: v1 and v2 answers both seen between the update call and the end of the rollout",
+  "ok": true,
+  "detail": "{'v1': 3392, 'v2': 1666}"
+ },
+ {
+  "name": "run 2: the last 25 s are 100 percent v2",
+  "ok": true,
+  "detail": "2498 requests, 0 not v2 ok"
+ },
+ {
+  "name": "run 2: no v1 answer to a request started 5 s or more after the rollout completed",
+  "ok": true,
+  "detail": "2537 requests, 0 v1; last v1 request started -1.07 s after t_done_lo, -1.33 s after t_done_hi"
+ },
+ {
+  "name": "run 2: each new pod got its first request at least 10 s after its first passing ready probe",
+  "ok": true,
+  "detail": "3 new pods, 3 served; first request minus first probe: 13.91, 10.59, 10.39"
+ },
+ {
+  "name": "run 2: each old pod answered its last request before it got SIGTERM",
+  "ok": true,
+  "detail": "3 old pods; SIGTERM minus last request end: 0.532, 0.246, 0.433; in flight at SIGTERM: 0, 0, 0"
+ },
+ {
+  "name": "run 3: at least 6000 requests",
+  "ok": true,
+  "detail": "8886 (rollout window 4377)"
+ },
+ {
+  "name": "run 3: 0 failed requests",
+  "ok": true,
+  "detail": "0 of 8886: {'ok': 8886}; by ingress {'m1': {'ok': 4442}, 'm2': {'ok': 4444}}"
+ },
+ {
+  "name": "run 3: v1 and v2 answers both seen between the update call and the end of the rollout",
+  "ok": true,
+  "detail": "{'v1': 2843, 'v2': 1534}"
+ },
+ {
+  "name": "run 3: the last 25 s are 100 percent v2",
+  "ok": true,
+  "detail": "2497 requests, 0 not v2 ok"
+ },
+ {
+  "name": "run 3: no v1 answer to a request started 5 s or more after the rollout completed",
+  "ok": true,
+  "detail": "2539 requests, 0 v1; last v1 request started -0.48 s after t_done_lo, -0.75 s after t_done_hi"
+ },
+ {
+  "name": "run 3: each new pod got its first request at least 10 s after its first passing ready probe",
+  "ok": true,
+  "detail": "3 new pods, 3 served; first request minus first probe: 10.28, 10.66, 10.43"
+ },
+ {
+  "name": "run 3: each old pod answered its last request before it got SIGTERM",
+  "ok": true,
+  "detail": "3 old pods; SIGTERM minus last request end: 0.475, 0.155, 0.299; in flight at SIGTERM: 0, 0, 0"
+ }
+]

@@ -1,0 +1,10 @@
+{
+ "old binary: local backup taken (CLI on the socket)": {
+  "ok": true,
+  "detail": "exit 0, stat ['600 root 901184 /srv/s41/bk/loc-022.db']"
+ },
+ "old binary: remote backup taken (admin key over TLS)": {
+  "ok": true,
+  "detail": "exit 0, stat ['600 root 901184 /srv/s41/bk/rem-022.db']"
+ }
+}

@@ -1,0 +1,29 @@
+load 9.43
+issued read: id 6f1e54789fb2 scope read (value kept, length 1143)
+issued infra: id d795f161a452 scope infrastructure (value kept, length 1143)
+issued admin2: id ba296ebbaf00 scope admin (value kept, length 1143)
+issued deploy: id 537b86c8d2ba scope deploy (value kept, length 1143)
+issued join_worker: id 97015016a124 scope join-as-worker (value kept, length 317)
+issued join_controller: id 1baaa52330ac scope join-as-controller (value kept, length 317)
+run credential of job s41infra read from the container on m1 (kept, length 1143)
+HOLDS: a secret and a certificate with its private key are stored (vault data) -- certificate status 201
+HOLDS: credential admin is valid (GET /v3/tokens) -- status 200
+HOLDS: credential admin2 is valid (GET /v3/tokens) -- status 200
+HOLDS: credential read is valid (GET /v3/apps) -- status 200
+HOLDS: credential infra is valid (GET /v3/machines) -- status 200
+HOLDS: credential deploy is valid (GET /v3/apps/s41app/status) -- status 200
+HOLDS: credential run_infra is valid (GET /v3/machines) -- status 200
+HOLDS: worker machine certificate is accepted by the peer API (GET /peer/v1/ping) -- status 200
+token list (ids, scopes, expiry, uses):
+ID            SCOPE               EXPIRES               USES_LEFT
+1baaa52330ac  join-as-controller  2026-12-16T01:57:52Z  1
+537b86c8d2ba  deploy              -                     -
+6f1e54789fb2  read                -                     -
+97015016a124  join-as-worker      2026-12-16T01:57:52Z  1
+981e343e7685  admin               -                     -
+ba296ebbaf00  admin               -                     -
+be8a813ad166  join-as-controller  2026-12-15T22:12:24Z  0
+d795f161a452  infrastructure      -                     -
+dcf8ef737f88  join-as-worker      2026-12-15T22:12:23Z  0
+f298cb19e92f  join-as-controller  2026-12-15T22:12:19Z  0
+
