@@ -1,0 +1,18 @@
+{"uptime_start": "13:48:49 up  1:56,  1 user,  load average: 17.69, 11.04, 10.90", "relay_up_exit": 0, "relay_up_tail": ["reused: m5, m6, m7 are up"]}
+PASS m5, m6, m7 joined as controllers and are active :: relay-up.sh exit 0
+{'id': '0000000000000001', 'address': '172.31.251.11:7400', 'role': 'controller', 'raft_role': 'leader', 'state': 'active'}
+{'id': '0000000000000002', 'address': '172.31.251.12:7400', 'role': 'controller', 'raft_role': 'follower', 'state': 'active'}
+{'id': '0000000000000003', 'address': '172.31.251.13:7400', 'role': 'worker', 'raft_role': None, 'state': 'active'}
+{'id': '0000000000000004', 'address': '172.31.251.14:7400', 'role': 'controller', 'raft_role': 'follower', 'state': 'active'}
+{'id': '0000000000000005', 'address': '172.31.251.15:7400', 'role': 'controller', 'raft_role': 'learner', 'state': 'active'}
+{'id': '0000000000000006', 'address': '172.31.251.16:7400', 'role': 'controller', 'raft_role': 'learner', 'state': 'active'}
+{'id': '0000000000000007', 'address': '172.31.251.17:7400', 'role': 'controller', 'raft_role': None, 'state': 'active'}
+PASS exactly one active controller is neither voter nor learner :: controllers 6, voters 3, learners 2, neither 1
+PASS relayed: valid request answered 200 and 100 bad answered 401 by the controller :: {('valid', 200): 1, ('bad', 401): 100}
+PASS relayed: exactly 1 line on m7, the controller that is neither voter nor learner :: 1 lines for 172.31.251.43
+PASS relayed: failures 100 and routes equal to what was sent :: failures 100, routes {'GET /v3/apps/{app_id}/status': 20, 'GET /v3/info': 40, 'GET /v3/machines': 30, 'POST /v3/tokens': 10} vs sent {'GET /v3/apps/{app_id}/status': 20, 'GET /v3/info': 40, 'GET /v3/machines': 30, 'POST /v3/tokens': 10}
+PASS relayed: line written 59 s to 66 s after the first bad request :: 60.01 s
+PASS relayed: no other auth.failures line on any machine, voters included :: 0 other lines on []
+PASS relayed: no whole bearer or secret in any of the 7 journals :: 0 hits in 100 bearers
+
+0 of 8 expectations failed; 13:48:49 up  1:56,  1 user,  load average: 17.69, 11.04, 10.90 ... 13:50:47 up  1:58,  1 user,  load average: 20.47, 14.53, 12.22

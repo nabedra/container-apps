@@ -1,0 +1,56 @@
+meta /home/dev/nca123/rel/nca-d93679da load start 17.53 15.71 13.95 8/5694 4017556 load end 18.33 17.73 15.05 9/5561 4102437
+
+== sequence A on m2  leader before m1 after m1  load 16.61 -> 19.53
+containers before: {'proxy': 2, 'workload': 2} policies ['no'] pods on machine ['web:1:48', 'web:5:48']
+nca stop: rc 0 took 0.21s stdout 'nca.service: inactive' stderr ''
+nca start: rc 0 took 0.39s stdout 'nca.service: active' stderr ''
+nca restart: rc 0 took 0.31s stdout 'nca.service: active' stderr ''
+is-active after stop (0 s, 10 s, 19 s): ['inactive', 'inactive', 'inactive'] after start active after restart active
+status --json after stop: rc 1 stdout '' stderr {"error":{"code":"unavailable","message":"the daemon is not running (unit: inactive); start it with `nca start`","path":null}}
+running with cluster id after call: start 1.7 s, restart 0.53 s
+status attempts start: [(0.78, 1, None), (1.7, 0, 'running')]
+status attempts restart: [(0.53, 0, 'running')]
+main pid 503 0 1748 1955
+docker events counts since stop call: {}
+poller reads 49 errors 0 []
+cluster event types {'machine.suspected': 2}
+daemon events [[1, 'daemon.started', 1797426499651], [2, 'daemon.ready', 1797426499658], [3, 'daemon.started', 1797426506957], [4, 'daemon.ready', 1797426507893], [5, 'daemon.stopping', 1797426760867], [6, 'daemon.started', 1797426781902], [7, 'daemon.ready', 1797426782325], [8, 'daemon.stopping', 1797426794357], [9, 'daemon.started', 1797426794471], [10, 'daemon.ready', 1797426794691]]
+stream 339 requests, 0 failures
+journal (restart):
+
+== sequence B on m3  leader before m1 after m1  load 19.53 -> 25.70
+containers before: {'workload': 3} policies ['no'] pods on machine ['web:2:48', 'wk:0:72', 'wk:1:72']
+nca stop: rc 0 took 0.35s stdout 'nca.service: inactive' stderr ''
+nca start: rc 0 took 0.17s stdout 'nca.service: active' stderr ''
+nca restart: rc 0 took 0.14s stdout 'nca.service: active' stderr ''
+is-active after stop (0 s, 10 s, 19 s): ['inactive', 'inactive', 'inactive'] after start active after restart active
+status --json after stop: rc 1 stdout '' stderr {"error":{"code":"unavailable","message":"the daemon is not running (unit: inactive); start it with `nca start`","path":null}}
+running with cluster id after call: start 2.74 s, restart 1.29 s
+status attempts start: [(0.26, 1, None), (0.45, 1, None), (0.65, 1, None), (0.84, 1, None), (1.02, 1, None), (1.22, 1, None), (1.41, 1, None), (1.62, 1, None), (1.82, 1, None), (2.04, 1, None), (2.74, 0, 'running')]
+status attempts restart: [(0.21, 1, None), (1.29, 0, 'running')]
+main pid 490 0 1724 2035
+docker events counts since stop call: {}
+poller reads 49 errors 0 []
+cluster event types {'machine.suspected': 1}
+daemon events [[1, 'daemon.started', 1797426500647], [2, 'daemon.ready', 1797426500668], [3, 'daemon.started', 1797426509042], [4, 'daemon.ready', 1797426509823], [5, 'daemon.stopping', 1797426817456], [6, 'daemon.started', 1797426839307], [7, 'daemon.ready', 1797426839697], [8, 'daemon.stopping', 1797426851040], [9, 'daemon.started', 1797426851122], [10, 'daemon.ready', 1797426851194]]
+stream 361 requests, 0 failures
+journal (restart):
+
+== sequence C on m1  leader before m1 after m4  load 25.70 -> 18.33
+containers before: {'proxy': 2, 'workload': 2} policies ['no'] pods on machine ['web:0:48', 'web:4:48']
+nca stop: rc 0 took 0.20s stdout 'nca.service: inactive' stderr ''
+nca start: rc 0 took 0.10s stdout 'nca.service: active' stderr ''
+nca restart: rc 0 took 0.55s stdout 'nca.service: active' stderr ''
+is-active after stop (0 s, 10 s, 19 s): ['inactive', 'inactive', 'inactive'] after start active after restart active
+status --json after stop: rc 1 stdout '' stderr {"error":{"code":"unavailable","message":"the daemon is not running (unit: inactive); start it with `nca start`","path":null}}
+running with cluster id after call: start 0.36 s, restart 1.02 s
+status attempts start: [(0.19, 1, None), (0.36, 0, 'running')]
+status attempts restart: [(0.64, 1, None), (1.02, 0, 'running')]
+main pid 485 0 1941 2174
+docker events counts since stop call: {}
+poller reads 41 errors 0 []
+cluster event types {'machine.suspected': 1}
+daemon events [[1, 'daemon.started', 1797426498648], [2, 'daemon.ready', 1797426498654], [3, 'daemon.started', 1797426504214], [4, 'daemon.ready', 1797426504553], [5, 'daemon.stopping', 1797426875372], [6, 'daemon.started', 1797426895580], [7, 'daemon.ready', 1797426895676], [8, 'daemon.stopping', 1797426906317], [9, 'daemon.started', 1797426906778], [10, 'daemon.ready', 1797426906975]]
+stream 355 requests, 0 failures
+journal (restart):
+summary {'failing_required': 0, 'required': 114}
