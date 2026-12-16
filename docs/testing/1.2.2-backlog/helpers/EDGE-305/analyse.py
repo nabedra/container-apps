@@ -46,7 +46,8 @@ for line in open(TRACE, errors="replace"):
     if not m:
         continue
     ts, ns, pid, path, argv = m.groups()
-    argv = argv.strip()
+    # bpftrace prints the bytes after the end of a short argv (stale memory): keep printable characters only
+    argv = re.sub(r"[^\x20-\x7e]", "", argv).strip()
     secs = sum(float(x) * f for x, f in zip(ts.split(":"), (3600, 60, 1)))
     if prev and prev["pid"] == pid and prev["argv"] == argv and secs - prev["t"] < 0.05:
         prev["t"] = secs
@@ -262,9 +263,20 @@ writers = [e for e in execs if OTHER.match(e["cmd"]) and re.search(r"/dev/loop\d
 check("C8", "no wipefs, sgdisk, dd, tune2fs, e2label, xfs_admin, resize2fs or mkswap names a loop device in the whole run",
       not writers, f"{len(writers)}: {[e['argv'] for e in writers][:5]}")
 
+anyw = [e for e in execs if OTHER.match(e["cmd"])]
+check("C8b", "(added after the runs, stricter than C8: the tracer can fail to read an argv word) no wipefs, sgdisk, dd, tune2fs, e2label, xfs_admin, resize2fs or mkswap is exec'd at all in the two machines, whatever its argv",
+      not anyw, f"{len(anyw)} execs: {sorted({e['cmd'] for e in anyw})}")
+unread = [e for e in execs if MKFS.match(e["cmd"]) and not re.search(r"/dev/loop\d+", e["argv"])]
+check("C8c", "(added after the runs) every mkfs exec of the run has its device in the trace (none with an unread argv)",
+      not unread, f"{len(unread)} mkfs execs without a device word")
+
 # C9 leftovers
 left = by_k["volumes-left"]
 check("C9", "the volumes were disposed of at the end", bool(left) and left[0]["left"] == [], f"{left[0]['left'] if left else None}")
 print()
+print("Commands of the daemon that touch disks, from the trace (one line per exec):")
+for e in execs:
+    if e["cmd"] in ("blkid", "mount", "umount", "mkfs.ext4", "mke2fs", "mkfs", "resize2fs") or MKFS.match(e["cmd"]):
+        print(f"  {e['ts']} ns={e['ns']} pid={e['pid']} {e['cmd']} {e['argv']}")
 bad = [r for r in results if not r[2] and r[0] != "APART"]
 print(f"SUMMARY: {sum(1 for r in results if r[2])} of {len(results)} checks pass; failing: {[r[0] for r in results if not r[2]]}")
