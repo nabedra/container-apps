@@ -150,6 +150,8 @@ impl HostNet for LinuxNet {
         let _guard = HOST_LOCK.lock().await;
         let identity = self.local_overlay_identity().await?;
         overlay::ensure_device(&self.cfg, identity).await?;
+        // Also on this periodic pass: a rule the operator adds after ours is put before it.
+        allow_overlay_in_docker_filter(&self.cfg).await;
         overlay::reconcile(
             &self.cfg,
             block.trunc(),
@@ -711,31 +713,126 @@ async fn ensure_br_netfilter() -> Result<()> {
     set_sysctl(KNOB, "1").await
 }
 
+/// Docker's chain for the operator's own `FORWARD` rules, and for our one exception.
+const DOCKER_USER: &str = "DOCKER-USER";
+/// Set while a `DOCKER-USER` failure has been logged: a failure that persists warns once.
+static DOCKER_USER_WARNED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 /// Docker's own iptables `FORWARD` chain drops new connections into a bridge network that
 /// arrive from another interface. `DOCKER-USER` is Docker's documented hook for exceptions:
 /// accept traffic from the overlay into the pod bridge there; our `inet nca` table still
-/// decides (a packet must pass every base chain). Best effort: without Docker's iptables
-/// integration there is nothing to open.
+/// decides (a packet must pass every base chain). The chain also holds the operator's rules:
+/// ours stays after all of them ([`docker_user_plan`]), so a packet they drop stays dropped.
+/// Runs on every new view and every overlay repair pass. Best effort: without Docker's
+/// iptables integration there is nothing to open.
 async fn allow_overlay_in_docker_filter(cfg: &crate::NodeConfig) {
-    let rule = |op: &str| {
-        let mut v = argv(&["-w", "5", op, "DOCKER-USER"]);
-        if op == "-I" {
-            v.push("1".into());
-        }
-        v.extend(argv(&[
-            "-i",
-            &cfg.wireguard_device,
-            "-o",
-            &cfg.bridge_device,
-            "-j",
-            "ACCEPT",
-        ]));
+    let spec = argv(&[
+        "-i",
+        &cfg.wireguard_device,
+        "-o",
+        &cfg.bridge_device,
+        "-j",
+        "ACCEPT",
+    ]);
+    let rule = |op: &[&str]| {
+        let mut v = argv(&["-w", "5"]);
+        v.extend(argv(op));
+        v.extend(spec.iter().cloned());
         v
     };
-    if run("iptables", &rule("-C"), None).await.is_ok() {
-        return;
+    let result = async {
+        let listing = run("iptables", &argv(&["-w", "5", "-S", DOCKER_USER]), None).await?;
+        let own = format!("-A {DOCKER_USER} {}", spec.join(" "));
+        let (insert, deletes) = docker_user_plan(&listing, &own);
+        // The new copy first, then the earlier ones: overlay traffic is never without it.
+        if let Some(at) = insert {
+            run(
+                "iptables",
+                &rule(&["-I", DOCKER_USER, &at.to_string()]),
+                None,
+            )
+            .await?;
+        }
+        for _ in 0..deletes {
+            run("iptables", &rule(&["-D", DOCKER_USER]), None).await?;
+        }
+        Ok::<_, Error>(())
     }
-    if let Err(e) = run("iptables", &rule("-I"), None).await {
-        tracing::warn!(error = %e, "cannot open DOCKER-USER for overlay traffic");
+    .await;
+    use std::sync::atomic::Ordering::Relaxed;
+    match result {
+        Ok(()) => DOCKER_USER_WARNED.store(false, Relaxed),
+        Err(e) if DOCKER_USER_WARNED.swap(true, Relaxed) => {
+            tracing::debug!(error = %e, "cannot open DOCKER-USER for overlay traffic");
+        }
+        Err(e) => tracing::warn!(error = %e, "cannot open DOCKER-USER for overlay traffic"),
+    }
+}
+
+/// Where our rule `own` (as `iptables -S` prints it) belongs in the `DOCKER-USER` `listing`:
+/// once, after every other rule, directly before the chain's first bare `-j RETURN` (Docker
+/// up to 27 ends the chain with one) or last. Returns the rule number at which to insert a
+/// new copy (`None`: the rule right before that point is already `own`) and how many copies
+/// to delete after that. Each delete is by spec, so it removes the earliest copy and never
+/// another line. A copy after the bare `RETURN` is never reached and is left to leave/purge.
+fn docker_user_plan(listing: &str, own: &str) -> (Option<usize>, usize) {
+    let bare_return = format!("-A {DOCKER_USER} -j RETURN");
+    let rules: Vec<&str> = listing
+        .lines()
+        .map(str::trim_end)
+        .filter(|l| l.starts_with("-A "))
+        .collect();
+    let end = rules
+        .iter()
+        .position(|r| *r == bare_return)
+        .unwrap_or(rules.len());
+    let copies = rules[..end].iter().filter(|r| **r == own).count();
+    if end > 0 && rules[end - 1] == own {
+        (None, copies - 1)
+    } else {
+        (Some(end + 1), copies)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Our rule goes after every operator rule and before the first bare `RETURN`, is moved
+    /// (insert, then delete the old copy) when an operator rule follows it, is left alone in
+    /// place, and loses its duplicates.
+    #[test]
+    fn docker_user_rule_follows_operator_rules() {
+        const OWN: &str = "-A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT";
+        const DROP: &str = "-A DOCKER-USER -i nca-wg -o nca0 -p tcp --dport 8081 -j DROP";
+        const RET: &str = "-A DOCKER-USER -j RETURN";
+        let plan = |rules: &[&str]| {
+            let listing = std::iter::once("-N DOCKER-USER")
+                .chain(rules.iter().copied())
+                .collect::<Vec<_>>()
+                .join("\n");
+            docker_user_plan(&listing, OWN)
+        };
+        // Docker 28 and later: an empty chain; Docker up to 27: a bare RETURN at the end.
+        assert_eq!(plan(&[]), (Some(1), 0));
+        assert_eq!(plan(&[RET]), (Some(1), 0));
+        assert_eq!(plan(&[DROP]), (Some(2), 0));
+        assert_eq!(plan(&[DROP, RET]), (Some(2), 0));
+        // In place: nothing is written.
+        assert_eq!(plan(&[DROP, OWN]), (None, 0));
+        assert_eq!(plan(&[DROP, OWN, RET]), (None, 0));
+        // An operator rule after ours (also the place an older nca put it): moved.
+        assert_eq!(plan(&[OWN, DROP, RET]), (Some(3), 1));
+        assert_eq!(plan(&[OWN, DROP]), (Some(3), 1));
+        // Duplicates are reduced to one.
+        assert_eq!(plan(&[OWN, OWN, RET]), (None, 1));
+        assert_eq!(plan(&[OWN, DROP, OWN, OWN]), (None, 2));
+        assert_eq!(plan(&[OWN, OWN, DROP, RET]), (Some(4), 2));
+        // A line that is not exactly ours is the operator's; a copy after RETURN is not counted.
+        let similar = "-A DOCKER-USER -i nca-wg -o nca0 -m comment --comment x -j ACCEPT";
+        assert_eq!(plan(&[OWN, similar]), (Some(3), 1));
+        assert_eq!(plan(&[DROP, RET, OWN]), (Some(2), 0));
+        assert_eq!(plan(&[DROP, RET, DROP, RET]), (Some(2), 0));
     }
 }
