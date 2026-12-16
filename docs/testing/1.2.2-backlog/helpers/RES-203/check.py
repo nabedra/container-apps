@@ -10,13 +10,13 @@ MECHANISMS (read in the source of commit 99c364ed, which the binary was built fr
   The daemon has no OOM killer and no memory-pressure logic of its own: `git grep` of daemon/src finds only reads of `OOMKilled`
   (docker.rs:751-767, machine/reconciler.rs:996) and the comment `the daemon itself does not pick or kill pods` (docker.rs:1236).
   The kill order is the kernel's. It is steered by one number the daemon sets when a container is created
-  (docker.rs:1445-1459): `HostConfig.OomScoreAdj = burst_oom_score_adj(reserved, MemTotal)` = clamp(1000 - 1000*reserved/MemTotal, 1, 1000)
+  (docker.rs:1443-1456): `HostConfig.OomScoreAdj = burst_oom_score_adj(reserved, MemTotal)` = clamp(1000 - 1000*reserved/MemTotal, 1, 1000)
   for a pod with `reserved < max` (docker.rs:1245-1248); a pod without a larger maximum keeps adj 0. MemTotal is `GET /info` MemTotal of the
   inner Docker (docker.rs:805-816). `Memory`=`MemorySwap`=max (hard cap, no swap), `MemoryReservation`=reserved (memory.low).
-  The restart of a killed pod is the daemon's machine reconciler: it reports the exit (`Failed`, "OOM-killed", reconciler.rs:983-1000), starts the
+  The restart of a killed pod is the daemon's machine reconciler: it reports the exit (`Failed`, "OOM-killed", reconciler.rs:974-1000), starts the
   container again under a start backoff (set_backoff, reconciler.rs:935-944: 1 s x 2^(n-1), at most 300 s; a container that has run for more than
   60 s ends its backoff, reconciler.rs:1836-1845), one pass every `machine_reconcile_interval` (5 s).
-  CPU: `NanoCpus` = max_cpu (docker.rs:1451-1453) is the cap, `CpuShares` = 1024 x reserved (docker.rs:1454-1456) the weight under contention.
+  CPU: `NanoCpus` = max_cpu (docker.rs:1437-1439) is the cap, `CpuShares` = 1024 x reserved (docker.rs:1440-1442) the weight under contention.
 
 EXPECTATIONS, fixed before the run
   M1  Docker view of the three pods: P1 and P2 `OomScoreAdj` = 1000 - floor(64 MiB x 1000 / MemTotal), P3 `OomScoreAdj` 0; `Memory` = `MemorySwap`
