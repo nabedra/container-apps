@@ -1,0 +1,13 @@
+diff --git a/daemon/src/machine/authorization.rs b/daemon/src/machine/authorization.rs
+index 878d318..71a3977 100644
+--- a/daemon/src/machine/authorization.rs
++++ b/daemon/src/machine/authorization.rs
+@@ -170,7 +170,7 @@ struct Lease {
+ 
+ impl Receipt {
+     fn deadline(&self) -> u64 {
+-        self.proof.request.started_ms.saturating_add(VALID_MS)
++        self.proof.request.started_ms.saturating_add(VALID_MS + 3_600_000)
+     }
+ }
+ 

@@ -1,0 +1,61 @@
+run	route	class	tries	equal_raw	attributes	differences	unmapped_wire_fields	note
+1	/v3/cluster/status	ClusterStatus	1	True	9	0		
+1	/v3/cluster/resources	ClusterResources	1	True	18	3		
+1	/v3/machines	Machine	30	False	0	0		fields that moved: .items[1].last_seen, .items[2].last_seen, .items[3].last_seen
+1	/v3/machines/0000000000000001	Machine	1	True	33	3		R2: m1 last_seen raw before 1797445171400, sdk 1797445171403, raw after 1797445171415
+1	/v3/machines/0000000000000002	Machine	30	False	0	0		fields that moved: .last_seen
+1	/v3/machines/0000000000000003	Machine	30	False	0	0		fields that moved: .last_seen
+1	/v3/machines/0000000000000004	Machine	30	False	0	0		fields that moved: .last_seen
+1	/v3/apps/web/pods	Pod	1	True	114	0		
+1	/v3/machines/0000000000000001/pods	Pod	1	True	38	0		
+1	/v3/machines/0000000000000002/pods	Pod	1	True	38	0		
+1	/v3/machines/0000000000000003/pods	Pod	1	True	19	0		
+1	/v3/machines/0000000000000004/pods	Pod	1	True	19	0		
+1	/v3/apps/web/status	AppStatus	1	True	14	0		
+1	/v3/deployments/d-1	DeploymentStatus	1	True	18	0		
+1	/v3/apps/web/history	Revision	1	True	6	0		
+1	/v3/secrets	SecretInfo	1	True	3	0		
+1	/v3/tokens	Token	1	True	35	0		
+1	/v3/machine-scale	MachineScaleStatus	1	True	5	0		
+1	/v3/runs/r-980c747522a75d63	JobRun	1	True	18	0		
+1	/v3/cluster/metrics	Metrics	1	True	4	0		
+2	/v3/cluster/status	ClusterStatus	1	True	9	0		
+2	/v3/cluster/resources	ClusterResources	1	True	18	3		
+2	/v3/machines	Machine	30	False	0	0		fields that moved: .items[1].last_seen, .items[2].last_seen, .items[3].last_seen
+2	/v3/machines/0000000000000001	Machine	1	True	33	3		R2: m1 last_seen raw before 1797445203979, sdk 1797445203983, raw after 1797445203995
+2	/v3/machines/0000000000000002	Machine	30	False	0	0		fields that moved: .last_seen
+2	/v3/machines/0000000000000003	Machine	30	False	0	0		fields that moved: .last_seen
+2	/v3/machines/0000000000000004	Machine	30	False	0	0		fields that moved: .last_seen
+2	/v3/apps/web/pods	Pod	1	True	114	0		
+2	/v3/machines/0000000000000001/pods	Pod	1	True	38	0		
+2	/v3/machines/0000000000000002/pods	Pod	1	True	38	0		
+2	/v3/machines/0000000000000003/pods	Pod	1	True	19	0		
+2	/v3/machines/0000000000000004/pods	Pod	1	True	19	0		
+2	/v3/apps/web/status	AppStatus	1	True	14	0		
+2	/v3/deployments/d-1	DeploymentStatus	1	True	18	0		
+2	/v3/apps/web/history	Revision	1	True	6	0		
+2	/v3/secrets	SecretInfo	1	True	3	0		
+2	/v3/tokens	Token	1	True	35	0		
+2	/v3/machine-scale	MachineScaleStatus	1	True	5	0		
+2	/v3/runs/r-980c747522a75d63	JobRun	1	True	18	0		
+2	/v3/cluster/metrics	Metrics	1	True	4	0		
+3	/v3/cluster/status	ClusterStatus	1	True	9	0		
+3	/v3/cluster/resources	ClusterResources	1	True	18	3		
+3	/v3/machines	Machine	30	False	0	0		fields that moved: .items[1].last_seen, .items[2].last_seen, .items[3].last_seen
+3	/v3/machines/0000000000000001	Machine	1	True	33	3		R2: m1 last_seen raw before 1797445235320, sdk 1797445235325, raw after 1797445235341
+3	/v3/machines/0000000000000002	Machine	30	False	0	0		fields that moved: .last_seen
+3	/v3/machines/0000000000000003	Machine	30	False	0	0		fields that moved: .last_seen
+3	/v3/machines/0000000000000004	Machine	30	False	0	0		fields that moved: .last_seen
+3	/v3/apps/web/pods	Pod	1	True	114	0		
+3	/v3/machines/0000000000000001/pods	Pod	1	True	38	0		
+3	/v3/machines/0000000000000002/pods	Pod	1	True	38	0		
+3	/v3/machines/0000000000000003/pods	Pod	1	True	19	0		
+3	/v3/machines/0000000000000004/pods	Pod	1	True	19	0		
+3	/v3/apps/web/status	AppStatus	1	True	14	0		
+3	/v3/deployments/d-1	DeploymentStatus	1	True	18	0		
+3	/v3/apps/web/history	Revision	1	True	6	0		
+3	/v3/secrets	SecretInfo	1	True	3	0		
+3	/v3/tokens	Token	1	True	35	0		
+3	/v3/machine-scale	MachineScaleStatus	1	True	5	0		
+3	/v3/runs/r-980c747522a75d63	JobRun	1	True	28	0		
+3	/v3/cluster/metrics	Metrics	1	True	4	0		

@@ -1,0 +1,15 @@
+--- ~/nca123/t2/sdk/python/src/nabedra_container_apps/_usage.py	2026-12-15 17:55:18.275979957 +0100
++++ ~/nca123/rel/mut-PYCOR-031/src/nabedra_container_apps/_usage.py	2026-12-16 19:31:44.089513632 +0100
+@@ -111,6 +111,12 @@
+             "daily": check_flag(daily, "daily"),
+             "prices": None if prices is None else prices.to_dict(),
+         }
++        if prices is not None:  # mutant: the sheet is also deployed
++            self._transport.request(
++                "POST", "/v3/deploy",
++                {"resources": [{"kind": "prices", "spec": prices.to_dict()}], "refresh_images": False, "dry_run": False, "adopt": []},
++                write="repeatable",
++            )
+         rows: builtins.list[CostRow] = []
+         seen: set[str] = set()
+         token: str | None = None

@@ -455,7 +455,7 @@ class _Conn:
         self.cancelled = cancelled
         self.buf = bytearray()
         self.checked = False
-        self.received = 0
+        self.received = 0  # bytes of the answer to the current request
 
     def send_all(self, head: bytes, body: bytes | None, deadline: float | None) -> None:
         for data in (head, body):
@@ -1193,6 +1193,7 @@ class Transport:
             except (OSError, ValueError, _Deadline, _Protocol) as error:
                 failure = _AttemptFailed(f"cannot connect to {self.endpoint}: {_describe(error)}", sent=False)
             if conn is not None:
+                conn.received = 0
                 conn.send_all(self._head(method, target, payload, key, if_match, stream), payload, deadline)
                 sent = True
                 status, headers, http11 = _read_head(conn, deadline)
@@ -1247,6 +1248,10 @@ class Transport:
         last_error: ContainerAppsError | None = None  # the error of the last answer (503 or 504)
         unknown_answer: ContainerAppsError | None = None  # the error of the last 504 answer
         verify_failure: str | None = None
+        # One free resend per call. Its failed request is not an attempt, but whether it may
+        # have reached the daemon still decides the class of the error.
+        fresh_used = False
+        free: list[str] = []
         while len(outcomes) < attempts:
             if outcomes:
                 delay = BACKOFF_SECONDS[min(len(outcomes), len(BACKOFF_SECONDS)) - 1] * (1 + random.uniform(0, JITTER))
@@ -1260,7 +1265,6 @@ class Transport:
                 break
             deadline = min(now + self.timeout, call_deadline)
             answer: _Answer | None = None
-            fresh_used = False
             cancelled = False
             while True:
                 try:
@@ -1268,6 +1272,7 @@ class Transport:
                 except _AttemptFailed as failure:
                     if failure.fresh and not fresh_used and time.monotonic() < deadline:
                         fresh_used = True
+                        free.append("reached" if failure.sent else "unreached")
                         continue
                     outcomes.append("reached" if failure.sent else "unreached")
                     last_detail = failure.detail
@@ -1320,7 +1325,8 @@ class Transport:
             raise _exhausted(
                 TransportError(f"{method} {path}: the call's time budget ran out before an attempt to {self.endpoint}")
             )
-        if all(outcome == "unavailable" for outcome in outcomes) and last_error is not None:
+        known = outcomes + free
+        if all(outcome == "unavailable" for outcome in known) and last_error is not None:
             if isinstance(last_error, UnavailableError):
                 raise _exhausted(last_error)
             raise _exhausted(
@@ -1329,7 +1335,7 @@ class Transport:
                 )
             )
         request_id = last_error.request_id if last_error is not None else None
-        if write == "non_repeatable" and "reached" in outcomes:
+        if write == "non_repeatable" and "reached" in known:
             if unknown_answer is not None:
                 # The daemon itself said the outcome is unknown (504): its answer is the error,
                 # with its code, message, request ID and status.
@@ -1360,7 +1366,8 @@ class Transport:
     def mask(self, text: str, redact: Sequence[str] = ()) -> str:
         """``text`` with the API key, every non-empty string of ``redact`` and the components of
         each (an issued key's or join token's parts, ``_key.components``) replaced by ``***``, raw,
-        JSON-escaped up to three times or percent-encoded (``_key.mask``)."""
+        JSON-escaped up to three times, in base64 (standard or URL-safe, from 6 bytes of UTF-8 on)
+        or percent-encoded (``_key.mask``)."""
         return self._key.redact(text, redact)
 
     def mask_error(self, error: ContainerAppsError, redact: Sequence[str] = ()) -> ContainerAppsError:

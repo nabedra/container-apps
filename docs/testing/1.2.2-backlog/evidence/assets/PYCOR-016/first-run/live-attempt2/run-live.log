@@ -1,0 +1,26 @@
+commit 9ac3c99eaab38b961d3cf0cdf41745ff22b6b0d5
+uptime at the start:  19:44:59 up  7:53,  1 user,  load average: 6.56, 9.28, 11.13
+mutant tree sha256 4fbd359f4ebde72a6f1cd04c81dedb976791b44bab52230aa8672a71b5a5c685
+live: product
+live exit code 1
+cleanup: remove job done
+cleanup: remove secret done
+
+load 10.00 9.92 11.31  1 failed expectations
+  FAIL: L3 50 result objects were picked (40)
+RESULT FAIL
+live: control
+live control exit code 1 (must not be 0)
+ok   L3 0 requests, 0 connections, 0 socket connects at the proxy and in the process while the 50 objects were printed and read (requests, connections, failed (25, 1, 0) -> (25, 1, 0); connects 0)
+== cleanup ==
+cleanup: remove app done
+cleanup: wait runs done
+cleanup: remove job done
+cleanup: remove secret done
+
+load 16.03 11.33 11.75  3 failed expectations
+  FAIL: L2 the second apps.status, 3574 ms after the first, returns the new count 3 (1)
+  FAIL: L2 3 status calls reached the proxy as 3 status requests, none answered by the client (0 requests)
+  FAIL: L3 50 result objects were picked (41)
+RESULT FAIL
+uptime at the end:  19:45:37 up  7:53,  1 user,  load average: 16.03, 11.33, 11.75

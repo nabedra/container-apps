@@ -1,0 +1,2 @@
+3.11.9 OpenSSL 3.0.13 30 Jan 2024 <WORK>\venv-3.11\Scripts\python.exe
+pip 24.0 from <WORK>\venv-3.11\Lib\site-packages\pip (python 3.11)

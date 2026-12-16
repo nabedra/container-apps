@@ -1,0 +1,14 @@
+commit 32443c8197fe46056d9c95d7baecd33cbb6a24c8
+sdk/python tree 605fb9827d7e292a06796bcdafed12e572bbb7c5
+git status of sdk/python, daemon and aws-handler: 0 lines
+e2e.py sha256 89b81752118e9c1993dcd5f8c1c24409cb267e0b18d1a068ef149b6e83b372b2  (helpers/PYCMP-005/e2e.py, git blob 856c534cc89a6ef96b576111690f132322810d92)
+pyproject: 13:dependencies = []
+build exit 0
+control mutation: one line `import requests` added to sdk/python/src/nabedra_container_apps/_units.py before `from .errors import ValidationError`
+control build exit 0
+product wheel sha256 8be19f58723bfa6d47264601e15559a121b6c6a24786444ae5febb63a2ee7aa9  ./nabedra_container_apps-1.2.2-py3-none-any.whl
+control wheel sha256 60ebcf6861e46c2c56a9c23698fc9c44a6e7e05771c8acd642cee997a6b65c62  ./nabedra_container_apps-1.2.2-py3-none-any.whl
+source diff product vs control: 19c19
+source diff product vs control: < eaab59aacfb3336d11bf63e3b86b70549e81880d27911111764fb5ddf17c5171  src/nabedra_container_apps/_units.py
+source diff product vs control: ---
+source diff product vs control: > db2eacbfe5f3a8918c7cbe86b7d26a48214ae0e236f92fb57b81fcf0dabcd6bf  src/nabedra_container_apps/_units.py

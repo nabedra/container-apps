@@ -1,0 +1,28 @@
+{
+ "items": [
+  {
+   "addresses": [
+    "100.64.3.2"
+   ],
+   "app_id": "web",
+   "cpu_usage": 0.0,
+   "created_at": 1797444980594,
+   "generation": 1,
+   "id": "web:3:48",
+   "image": "172.31.240.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+   "job_id": null,
+   "machine_id": "0000000000000004",
+   "max_cpu": 0.1,
+   "max_memory": 33554432,
+   "memory_usage": 466944,
+   "message": null,
+   "ready": true,
+   "reserved_cpu": 0.1,
+   "reserved_memory": 33554432,
+   "run_id": null,
+   "slot": 3,
+   "state": "ready"
+  }
+ ],
+ "next_page_token": null
+}

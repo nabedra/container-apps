@@ -1,0 +1,92 @@
+{
+ "failed": [
+  "E2"
+ ],
+ "load_end": [
+  9.818359375,
+  18.76025390625,
+  19.25927734375
+ ],
+ "passed": [
+  "P1",
+  "E3",
+  "E4",
+  "E5",
+  "E6",
+  "E7",
+  "E8",
+  "E9",
+  "W",
+  "E10"
+ ],
+ "python": "3.11.18",
+ "run": "pe17fa3",
+ "sentences": [
+  {
+   "detail": "{\"main\": {\"connect\": [[\"MainThread\", \"('172.31.253.12', 7400)\"]], \"getaddrinfo\": [[\"MainThread\", \"nca-bl-pyedge001-m2.test\"], [\"nca-resolve\", \"nca-bl-pyedge001-m2.test\"]]}, \"raw\": {\"connect\": [[\"probe-raw\", \"('172.31.253.12', 7400)\"], [\"probe-second\", \"('172.31.253.12', 7400)\"]], \"getaddrinfo\": [[\"probe-raw\", \"nca-bl-pyedge001-m2.test\"], [\"probe-second\", \"nca-bl-pyedge001-m2.test\"], [\"nca-resolve\", \"nca-bl-pyedge001-m2.test\"]]}, \"second\": {\"connect\": [[\"probe-raw\", \"('172.31.253.12', 7400)\"], [\"probe-second\", \"('172.31.253.12', 7400)\"]], \"getaddrinfo\": [[\"probe-second\", \"nca-bl-pyedge001-m2.test\"], [\"nca-resolve\", \"nca-bl-pyedge001-m2.test\"]]}}",
+   "id": "P1",
+   "pass": true,
+   "text": "the audit hook records a name lookup and a connect, from the main thread, a second thread, the SDK's resolver thread and a raw socket thread"
+  },
+  {
+   "detail": "reader-watch-sync: silent 1.8 s, alive True; reader-watch-async: silent 1.8 s, alive True",
+   "id": "E2",
+   "pass": false,
+   "text": "Deployment, App, 250 secrets, sync Watch, async Watch, app log follow and run log follow are open with items having flowed and every stream silent and blocked at the close"
+  },
+  {
+   "detail": "7 {'ESTAB': 7} (4 streams + 3 pooled idle); to m4 (the second client): 1",
+   "id": "E3",
+   "pass": true,
+   "text": "ss shows the open connections of the process to the endpoint before the close"
+  },
+  {
+   "detail": "{\"reader-applog\": {\"class\": null, \"ended_after_s\": 0.027, \"items_after_close\": 0, \"kind\": \"exhausted\", \"message\": null}, \"reader-runlog\": {\"class\": null, \"ended_after_s\": 0.027, \"items_after_close\": 0, \"kind\": \"exhausted\", \"message\": null}, \"reader-watch-async\": {\"class\": \"TransportError\", \"ended_after_s\": 0.076, \"items_after_close\": 0, \"kind\": \"raised\", \"message\": \"transport: the client is closed\"}, \"reader-watch-sync\": {\"class\": \"TransportError\", \"ended_after_s\": 0.074, \"items_after_close\": 0, \"kind\": \"raised\", \"message\": \"transport: the client is closed\"}}",
+   "id": "E4",
+   "pass": true,
+   "text": "the 4 blocked iterator threads end within 2.0 s of close(), by exhaustion or by TransportError saying the client is closed"
+  },
+  {
+   "detail": "first 0 at 0.118 s after close() returned; 17 samples, last {}, before {'ESTAB': 7}",
+   "id": "E5",
+   "pass": true,
+   "text": "ss shows 0 connections of the process to the endpoint within 2 s of close()"
+  },
+  {
+   "detail": "67 methods in 71 calls (found 70, excluded ['close', 'from_env', 'resources_from_dict']); not ok []; unlisted []; table names not found []; messages ['the client is closed']",
+   "id": "E6",
+   "pass": true,
+   "text": "every public method of Cluster and its collections raises exactly TransportError saying the client is closed, with no socket event and no send"
+  },
+  {
+   "detail": "[{\"call\": \"Deployment.status\", \"events\": 0, \"message\": \"the client is closed\", \"raised\": \"TransportError\", \"seconds\": 0.0003}, {\"call\": \"Deployment.wait_ready\", \"events\": 0, \"message\": \"the client is closed\", \"raised\": \"TransportError\", \"seconds\": 0.0004}, {\"call\": \"deploy#preview\", \"events\": 0, \"message\": \"the client is closed\", \"raised\": \"TransportError\", \"seconds\": 0.0002}]",
+   "id": "E7",
+   "pass": true,
+   "text": "Deployment.status, Deployment.wait_ready and the commit of an earlier Preview raise TransportError saying the client is closed, with no socket event and no send"
+  },
+  {
+   "detail": "250 secrets, App pe17fa3-web, Deployment d-4",
+   "id": "E8",
+   "pass": true,
+   "text": "the list of 250 secrets, the App, the Deployment, the Preview and new specs stay usable, with no socket event"
+  },
+  {
+   "detail": "3 closes and a with block raised nothing, [0.0, 0.0, 0.0002] s",
+   "id": "E9",
+   "pass": true,
+   "text": "a second close() (3 more, one from another thread, and a with block) raises nothing and records no socket event"
+  },
+  {
+   "detail": "0 socket events [], 0 network send attempts [], sends on other socket families (not network): [[92.3038, 132141347215040, 'nca-watch', 'socket.send', 1, '1']], ss to m2 {}, ss to m4 (the second client, never closed) {'ESTAB': 1}",
+   "id": "W",
+   "pass": true,
+   "text": "from the call of close() until the later Cluster, the process recorded no socket event and no send attempt, from any thread, and ss still shows 0 connections to the endpoint"
+  },
+  {
+   "detail": "revision 9 -> 9 (revision series before [9, 9]), 2 apps, 3 jobs, 2 machine pods, 32 runs, 6 containers, the long run [['r-d8c901af021fa14d', 'running']]",
+   "id": "E10",
+   "pass": true,
+   "text": "the cluster is unchanged by the close: revision, versions, pods, runs and containers equal before and after (snapshot by a later Cluster)"
+  }
+ ]
+}

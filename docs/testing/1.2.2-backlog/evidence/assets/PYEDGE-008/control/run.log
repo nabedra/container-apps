@@ -1,0 +1,109 @@
+== negative control: a copy of the package that stops at the first empty page ==
+diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/_transport.py /tmp/nca-bl-pyedge008.sydJDS/src/nabedra_container_apps/_transport.py
+--- sdk/python/src/nabedra_container_apps/_transport.py	2026-12-16 19:42:24.709994991 +0100
++++ /tmp/nca-bl-pyedge008.sydJDS/src/nabedra_container_apps/_transport.py	2026-12-16 19:51:17.765189097 +0100
+@@ -1024,6 +1024,8 @@
+             items = page.get("items") if isinstance(page, dict) else None
+             if not isinstance(items, list):
+                 raise _malformed_answer(f"the list answer of {path} is malformed: items is missing or not a list", path="items")
++            if not items:  # mutant: an empty page is the end
++                return
+             for item in items:
+                 yield item
+                 count += 1
+diff -ru -x __pycache__ sdk/python/src/nabedra_container_apps/_usage.py /tmp/nca-bl-pyedge008.sydJDS/src/nabedra_container_apps/_usage.py
+--- sdk/python/src/nabedra_container_apps/_usage.py	2026-12-15 17:55:23.819695183 +0100
++++ /tmp/nca-bl-pyedge008.sydJDS/src/nabedra_container_apps/_usage.py	2026-12-16 19:51:17.765293960 +0100
+@@ -120,6 +120,8 @@
+             items = page.get("items")
+             if not isinstance(items, builtins.list):
+                 raise malformed("cost list", "items is missing or not a list", "items")
++            if not items:  # mutant: an empty page is the end
++                return rows
+             rows += items_of(items, lambda item, path: CostRow._from_wire(item, path=path))
+             next_token = page.get("next_page_token")
+             if next_token is None:
+uptime  19:51:17 up  7:59,  1 user,  load average: 7.72, 8.03, 10.02
+python 3.14.4; sdk /tmp/nca-bl-pyedge008.sydJDS/src/nabedra_container_apps/__init__.py; version 1.2.2
+introspection found 16 list calls: apps.history, apps.list, apps.pods, apps.sources, certificates.list, jobs.list, jobs.runs.list, machines.list, machines.pods, secrets.list, tokens.list, usage.costs, usage.query, volumes.list, webhooks.deliveries, webhooks.list
+limit parameter on: apps.history, jobs.runs.list, webhooks.deliveries
+FAIL S4a secrets.list empty page with a token, then 3 items: returned 0 items; 1 requests
+FAIL S4d secrets.list empty page with t1, then an empty page with t1: raised nothing; a list was returned ([]); 1 requests
+FAIL S4e secrets.list 5 empty pages with distinct tokens, then 3 items: returned 0 items; 1 requests
+FAIL S4f secrets.list empty page with a token, then an empty page with a null token: 1 requests
+FAIL S4a certificates.list empty page with a token, then 3 items: returned 0 items; 1 requests
+FAIL S4d certificates.list empty page with t1, then an empty page with t1: raised nothing; a list was returned ([]); 1 requests
+FAIL S4e certificates.list 5 empty pages with distinct tokens, then 3 items: returned 0 items; 1 requests
+FAIL S4f certificates.list empty page with a token, then an empty page with a null token: 1 requests
+FAIL S4a webhooks.list empty page with a token, then 3 items: returned 0 items; 1 requests
+FAIL S4d webhooks.list empty page with t1, then an empty page with t1: raised nothing; a list was returned ([]); 1 requests
+FAIL S4e webhooks.list 5 empty pages with distinct tokens, then 3 items: returned 0 items; 1 requests
+FAIL S4f webhooks.list empty page with a token, then an empty page with a null token: 1 requests
+FAIL S4a webhooks.deliveries empty page with a token, then 3 items: returned 0 items; 1 requests
+FAIL S4d webhooks.deliveries empty page with t1, then an empty page with t1: raised nothing; a list was returned ([]); 1 requests
+FAIL S4e webhooks.deliveries 5 empty pages with distinct tokens, then 3 items: returned 0 items; 1 requests
+FAIL S4f webhooks.deliveries empty page with a token, then an empty page with a null token: 1 requests
+FAIL S4a volumes.list empty page with a token, then 3 items: returned 0 items; 1 requests
+FAIL S4d volumes.list empty page with t1, then an empty page with t1: raised nothing; a list was returned ([]); 1 requests
+FAIL S4e volumes.list 5 empty pages with distinct tokens, then 3 items: returned 0 items; 1 requests
+FAIL S4f volumes.list empty page with a token, then an empty page with a null token: 1 requests
+FAIL S4a machines.list empty page with a token, then 3 items: returned 0 items; 1 requests
+FAIL S4d machines.list empty page with t1, then an empty page with t1: raised nothing; a list was returned ([]); 1 requests
+FAIL S4e machines.list 5 empty pages with distinct tokens, then 3 items: returned 0 items; 1 requests
+FAIL S4f machines.list empty page with a token, then an empty page with a null token: 1 requests
+FAIL S4a machines.pods empty page with a token, then 3 items: returned 0 items; 1 requests
+FAIL S4d machines.pods empty page with t1, then an empty page with t1: raised nothing; a list was returned ([]); 1 requests
+FAIL S4e machines.pods 5 empty pages with distinct tokens, then 3 items: returned 0 items; 1 requests
+FAIL S4f machines.pods empty page with a token, then an empty page with a null token: 1 requests
+FAIL S4a apps.list empty page with a token, then 3 items: returned 0 items; 1 requests
+FAIL S4d apps.list empty page with t1, then an empty page with t1: raised nothing; a list was returned ([]); 1 requests
+FAIL S4e apps.list 5 empty pages with distinct tokens, then 3 items: returned 0 items; 1 requests
+FAIL S4f apps.list empty page with a token, then an empty page with a null token: 1 requests
+FAIL S4a apps.pods empty page with a token, then 3 items: returned 0 items; 1 requests
+FAIL S4d apps.pods empty page with t1, then an empty page with t1: raised nothing; a list was returned ([]); 1 requests
+FAIL S4e apps.pods 5 empty pages with distinct tokens, then 3 items: returned 0 items; 1 requests
+FAIL S4f apps.pods empty page with a token, then an empty page with a null token: 1 requests
+FAIL S4a apps.sources empty page with a token, then 3 items: returned 0 items; 1 requests
+FAIL S4d apps.sources empty page with t1, then an empty page with t1: raised nothing; a list was returned ([]); 1 requests
+FAIL S4e apps.sources 5 empty pages with distinct tokens, then 3 items: returned 0 items; 1 requests
+FAIL S4f apps.sources empty page with a token, then an empty page with a null token: 1 requests
+FAIL S4a apps.history empty page with a token, then 3 items: returned 0 items; 1 requests
+FAIL S4d apps.history empty page with t1, then an empty page with t1: raised nothing; a list was returned ([]); 1 requests
+FAIL S4e apps.history 5 empty pages with distinct tokens, then 3 items: returned 0 items; 1 requests
+FAIL S4f apps.history empty page with a token, then an empty page with a null token: 1 requests
+FAIL S4a usage.query empty page with a token, then 3 items: returned 0 items; 1 requests
+FAIL S4d usage.query empty page with t1, then an empty page with t1: raised nothing; a list was returned ([]); 1 requests
+FAIL S4e usage.query 5 empty pages with distinct tokens, then 3 items: returned 0 items; 1 requests
+FAIL S4f usage.query empty page with a token, then an empty page with a null token: 1 requests
+FAIL S4a usage.costs empty page with a token, then 3 items: returned 0 items; 1 requests
+FAIL S4d usage.costs empty page with t1, then an empty page with t1: raised nothing; a list was returned ([]); 1 requests
+FAIL S4e usage.costs 5 empty pages with distinct tokens, then 3 items: returned 0 items; 1 requests
+FAIL S4f usage.costs empty page with a token, then an empty page with a null token: 1 requests
+FAIL S4a tokens.list empty page with a token, then 3 items: returned 0 items; 1 requests
+FAIL S4d tokens.list empty page with t1, then an empty page with t1: raised nothing; a list was returned ([]); 1 requests
+FAIL S4e tokens.list 5 empty pages with distinct tokens, then 3 items: returned 0 items; 1 requests
+FAIL S4f tokens.list empty page with a token, then an empty page with a null token: 1 requests
+FAIL S4a jobs.list empty page with a token, then 3 items: returned 0 items; 1 requests
+FAIL S4d jobs.list empty page with t1, then an empty page with t1: raised nothing; a list was returned ([]); 1 requests
+FAIL S4e jobs.list 5 empty pages with distinct tokens, then 3 items: returned 0 items; 1 requests
+FAIL S4f jobs.list empty page with a token, then an empty page with a null token: 1 requests
+FAIL S4a jobs.runs.list empty page with a token, then 3 items: returned 0 items; 1 requests
+FAIL S4d jobs.runs.list empty page with t1, then an empty page with t1: raised nothing; a list was returned ([]); 1 requests
+FAIL S4e jobs.runs.list 5 empty pages with distinct tokens, then 3 items: returned 0 items; 1 requests
+FAIL S4f jobs.runs.list empty page with a token, then an empty page with a null token: 1 requests
+S1: 448 cases, 0 failed
+S2: 159 cases, 0 failed
+S3: 18 cases, 0 failed
+S4a: 16 cases, 16 failed
+S4b: 16 cases, 0 failed
+S4c: 16 cases, 0 failed
+S4d: 16 cases, 16 failed
+S4e: 16 cases, 16 failed
+S4f: 16 cases, 16 failed
+S5: 1 cases, 0 failed
+limit values sent in all cases: requests with a limit 186, without 912; distinct values [1, 7, 1000]; not a plain decimal: []
+every limit sent is an integer from 1 to 1000: True
+S1 (default calls, no limit argument): 0 cases had a request that carried a limit
+FAIL: 64 of 722 cases failed in 15.4 s
+exit code 1 (must not be 0)
+(an empty list above: the product tree is unchanged)

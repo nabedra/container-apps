@@ -1,0 +1,5 @@
+$ python -I -m pip install --no-index --no-deps --disable-pip-version-check nabedra_container_apps-1.2.2-py3-none-any.whl   (windows 3.14, control wheel)
+Processing .\kit\control\nabedra_container_apps-1.2.2-py3-none-any.whl
+Installing collected packages: nabedra-container-apps
+Successfully installed nabedra-container-apps-1.2.2
+pip exit code 0

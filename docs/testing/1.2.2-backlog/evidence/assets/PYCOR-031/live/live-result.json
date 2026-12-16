@@ -1,0 +1,1230 @@
+{
+ "tag": "21f687",
+ "today": "2026-12-16",
+ "control": false,
+ "started": "2026-12-16T18:35:27+00:00",
+ "machines": {
+  "11": "0000000000000001",
+  "12": "0000000000000002",
+  "13": "0000000000000003",
+  "14": "0000000000000004"
+ },
+ "usage_settle_config": {
+  "m1": "\"usage_settle\":{\"secs\":300,\"nanos\":0",
+  "m2": "\"usage_settle\":{\"secs\":300,\"nanos\":0",
+  "m3": "\"usage_settle\":{\"secs\":300,\"nanos\":0",
+  "m4": "\"usage_settle\":{\"secs\":300,\"nanos\":0"
+ },
+ "machine_labels": {
+  "11": {
+   "ingress": "true"
+  },
+  "12": {
+   "ingress": "true"
+  },
+  "13": {
+   "capacity_type": "spot",
+   "tier": "gold",
+   "zone": "a"
+  },
+  "14": {
+   "tier": "gold",
+   "zone": "b"
+  }
+ },
+ "placement": {
+  "c3121f687-a": [
+   "0000000000000003"
+  ],
+  "c3121f687-b": [
+   "0000000000000004"
+  ]
+ },
+ "ticks": [
+  "18:38:28",
+  "18:42:10",
+  "18:47:13"
+ ],
+ "settled_after_s": 565,
+ "P1_state_before": {
+  "revision m1": 3,
+  "prices m1": "NotFoundError",
+  "revision m2": 3,
+  "prices m2": "NotFoundError",
+  "revision m4": 3,
+  "prices m4": "NotFoundError",
+  "history c3121f687-a": "NotFoundError",
+  "history c3121f687-b": "NotFoundError",
+  "tables m2": {
+   "deployment": [
+    {
+     "seq": 1,
+     "kind": "batch",
+     "resource_id": "app/c3121f687-a,app/c3121f687-b",
+     "revision": 1
+    }
+   ],
+   "revision_v2": [
+    {
+     "kind": "app",
+     "resource_id": "c3121f687-a",
+     "revision": 1
+    },
+    {
+     "kind": "app",
+     "resource_id": "c3121f687-b",
+     "revision": 1
+    }
+   ],
+   "decl": [],
+   "cluster_revision": [
+    {
+     "value": 3
+    }
+   ]
+  },
+  "tables m4": {
+   "deployment": [
+    {
+     "seq": 1,
+     "kind": "batch",
+     "resource_id": "app/c3121f687-a,app/c3121f687-b",
+     "revision": 1
+    }
+   ],
+   "revision_v2": [
+    {
+     "kind": "app",
+     "resource_id": "c3121f687-a",
+     "revision": 1
+    },
+    {
+     "kind": "app",
+     "resource_id": "c3121f687-b",
+     "revision": 1
+    }
+   ],
+   "decl": [],
+   "cluster_revision": [
+    {
+     "value": 3
+    }
+   ]
+  }
+ },
+ "P1_raw_usage": [
+  {
+   "day": "2026-12-16",
+   "kind": "app",
+   "resource_id": "c3121f687-a",
+   "machine_id": "0000000000000003",
+   "labels": "{\"pycor031\":\"21f687\"}",
+   "machine_labels": "{\"capacity_type\":\"spot\",\"tier\":\"gold\",\"zone\":\"a\"}",
+   "pod_ms": 167747,
+   "cpu_reserved_core_ms": 16774,
+   "cpu_used_core_ms": 47660,
+   "cpu_burst_core_ms": 30886,
+   "memory_reserved_mib_ms": 42943232,
+   "memory_used_mib_ms": 74696,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 0
+  },
+  {
+   "day": "2026-12-16",
+   "kind": "app",
+   "resource_id": "c3121f687-b",
+   "machine_id": "0000000000000004",
+   "labels": "{\"pycor031\":\"21f687\"}",
+   "machine_labels": "{\"tier\":\"gold\",\"zone\":\"b\"}",
+   "pod_ms": 167981,
+   "cpu_reserved_core_ms": 8399,
+   "cpu_used_core_ms": 16207,
+   "cpu_burst_core_ms": 7808,
+   "memory_reserved_mib_ms": 21501568,
+   "memory_used_mib_ms": 75457,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 0
+  },
+  {
+   "day": "2026-12-16",
+   "kind": "machine",
+   "resource_id": "0000000000000001",
+   "machine_id": "0000000000000001",
+   "labels": "{}",
+   "machine_labels": "{\"ingress\":\"true\"}",
+   "pod_ms": 0,
+   "cpu_reserved_core_ms": 1575000,
+   "cpu_used_core_ms": 0,
+   "cpu_burst_core_ms": 0,
+   "memory_reserved_mib_ms": 2165760000,
+   "memory_used_mib_ms": 0,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 0
+  },
+  {
+   "day": "2026-12-16",
+   "kind": "machine",
+   "resource_id": "0000000000000002",
+   "machine_id": "0000000000000002",
+   "labels": "{}",
+   "machine_labels": "{\"ingress\":\"true\"}",
+   "pod_ms": 0,
+   "cpu_reserved_core_ms": 1575028,
+   "cpu_used_core_ms": 0,
+   "cpu_burst_core_ms": 0,
+   "memory_reserved_mib_ms": 2165798502,
+   "memory_used_mib_ms": 0,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 0
+  },
+  {
+   "day": "2026-12-16",
+   "kind": "machine",
+   "resource_id": "0000000000000003",
+   "machine_id": "0000000000000003",
+   "labels": "{}",
+   "machine_labels": "{\"capacity_type\":\"spot\",\"tier\":\"gold\",\"zone\":\"a\"}",
+   "pod_ms": 0,
+   "cpu_reserved_core_ms": 734924,
+   "cpu_used_core_ms": 0,
+   "cpu_burst_core_ms": 0,
+   "memory_reserved_mib_ms": 1010584525,
+   "memory_used_mib_ms": 0,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 0
+  },
+  {
+   "day": "2026-12-16",
+   "kind": "machine",
+   "resource_id": "0000000000000003",
+   "machine_id": "0000000000000003",
+   "labels": "{}",
+   "machine_labels": "{}",
+   "pod_ms": 0,
+   "cpu_reserved_core_ms": 837450,
+   "cpu_used_core_ms": 0,
+   "cpu_burst_core_ms": 0,
+   "memory_reserved_mib_ms": 1151565875,
+   "memory_used_mib_ms": 0,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 0
+  },
+  {
+   "day": "2026-12-16",
+   "kind": "machine",
+   "resource_id": "0000000000000004",
+   "machine_id": "0000000000000004",
+   "labels": "{}",
+   "machine_labels": "{\"tier\":\"gold\",\"zone\":\"b\"}",
+   "pod_ms": 0,
+   "cpu_reserved_core_ms": 736393,
+   "cpu_used_core_ms": 0,
+   "cpu_burst_core_ms": 0,
+   "memory_reserved_mib_ms": 1012603494,
+   "memory_used_mib_ms": 0,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 0
+  },
+  {
+   "day": "2026-12-16",
+   "kind": "machine",
+   "resource_id": "0000000000000004",
+   "machine_id": "0000000000000004",
+   "labels": "{}",
+   "machine_labels": "{}",
+   "pod_ms": 0,
+   "cpu_reserved_core_ms": 838608,
+   "cpu_used_core_ms": 0,
+   "cpu_burst_core_ms": 0,
+   "memory_reserved_mib_ms": 1153158912,
+   "memory_used_mib_ms": 0,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 0
+  },
+  {
+   "day": "2026-12-16",
+   "kind": "volume",
+   "resource_id": "c3121f687-a/v",
+   "machine_id": "0000000000000003",
+   "labels": "{\"pycor031\":\"21f687\"}",
+   "machine_labels": "{\"capacity_type\":\"spot\",\"tier\":\"gold\",\"zone\":\"a\"}",
+   "pod_ms": 0,
+   "cpu_reserved_core_ms": 0,
+   "cpu_used_core_ms": 0,
+   "cpu_burst_core_ms": 0,
+   "memory_reserved_mib_ms": 0,
+   "memory_used_mib_ms": 0,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 4483648
+  },
+  {
+   "day": "2026-12-16",
+   "kind": "volume",
+   "resource_id": "c3121f687-a/v",
+   "machine_id": "0000000000000003",
+   "labels": "{}",
+   "machine_labels": "{\"capacity_type\":\"spot\",\"tier\":\"gold\",\"zone\":\"a\"}",
+   "pod_ms": 0,
+   "cpu_reserved_core_ms": 0,
+   "cpu_used_core_ms": 0,
+   "cpu_burst_core_ms": 0,
+   "memory_reserved_mib_ms": 0,
+   "memory_used_mib_ms": 0,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 2006976
+  }
+ ],
+ "P2_state_after_deploy": {
+  "revision m1": 4,
+  "prices m1": {
+   "sheet": {
+    "currency": "USD",
+    "basis": "used",
+    "rules": [
+     {
+      "match": {
+       "tier": "gold"
+      },
+      "cpu_core_hour": "321.987654",
+      "memory_gib_hour": "654.321098",
+      "disk_gib_month": "98765.432101"
+     },
+     {
+      "match": {},
+      "cpu_core_hour": "111.222333",
+      "memory_gib_hour": "222.333444",
+      "disk_gib_month": "33333.444555"
+     }
+    ]
+   },
+   "version": 4
+  },
+  "revision m2": 4,
+  "prices m2": {
+   "sheet": {
+    "currency": "USD",
+    "basis": "used",
+    "rules": [
+     {
+      "match": {
+       "tier": "gold"
+      },
+      "cpu_core_hour": "321.987654",
+      "memory_gib_hour": "654.321098",
+      "disk_gib_month": "98765.432101"
+     },
+     {
+      "match": {},
+      "cpu_core_hour": "111.222333",
+      "memory_gib_hour": "222.333444",
+      "disk_gib_month": "33333.444555"
+     }
+    ]
+   },
+   "version": 4
+  },
+  "revision m4": 4,
+  "prices m4": {
+   "sheet": {
+    "currency": "USD",
+    "basis": "used",
+    "rules": [
+     {
+      "match": {
+       "tier": "gold"
+      },
+      "cpu_core_hour": "321.987654",
+      "memory_gib_hour": "654.321098",
+      "disk_gib_month": "98765.432101"
+     },
+     {
+      "match": {},
+      "cpu_core_hour": "111.222333",
+      "memory_gib_hour": "222.333444",
+      "disk_gib_month": "33333.444555"
+     }
+    ]
+   },
+   "version": 4
+  },
+  "history c3121f687-a": "NotFoundError",
+  "history c3121f687-b": "NotFoundError",
+  "tables m2": {
+   "deployment": [
+    {
+     "seq": 1,
+     "kind": "batch",
+     "resource_id": "app/c3121f687-a,app/c3121f687-b",
+     "revision": 1
+    },
+    {
+     "seq": 2,
+     "kind": "batch",
+     "resource_id": "prices/prices",
+     "revision": 4
+    }
+   ],
+   "revision_v2": [
+    {
+     "kind": "app",
+     "resource_id": "c3121f687-a",
+     "revision": 1
+    },
+    {
+     "kind": "app",
+     "resource_id": "c3121f687-b",
+     "revision": 1
+    },
+    {
+     "kind": "prices",
+     "resource_id": "prices",
+     "revision": 4
+    }
+   ],
+   "decl": [
+    {
+     "kind": "prices",
+     "id": "prices",
+     "revision": 4,
+     "declared": "{\"basis\":\"used\",\"currency\":\"USD\",\"rules\":[{\"cpu_core_hour\":\"321.987654\",\"disk_gib_month\":\"98765.432101\",\"match\":{\"tier\":\"gold\"},\"memory_gib_hour\":\"654.321098\"},{\"cpu_core_hour\":\"111.222333\",\"disk_gib_month\":\"33333.444555\",\"match\":{},\"memory_gib_hour\":\"222.333444\"}]}"
+    }
+   ],
+   "cluster_revision": [
+    {
+     "value": 4
+    }
+   ]
+  },
+  "tables m4": {
+   "deployment": [
+    {
+     "seq": 1,
+     "kind": "batch",
+     "resource_id": "app/c3121f687-a,app/c3121f687-b",
+     "revision": 1
+    },
+    {
+     "seq": 2,
+     "kind": "batch",
+     "resource_id": "prices/prices",
+     "revision": 4
+    }
+   ],
+   "revision_v2": [
+    {
+     "kind": "app",
+     "resource_id": "c3121f687-a",
+     "revision": 1
+    },
+    {
+     "kind": "app",
+     "resource_id": "c3121f687-b",
+     "revision": 1
+    },
+    {
+     "kind": "prices",
+     "resource_id": "prices",
+     "revision": 4
+    }
+   ],
+   "decl": [
+    {
+     "kind": "prices",
+     "id": "prices",
+     "revision": 4,
+     "declared": "{\"basis\":\"used\",\"currency\":\"USD\",\"rules\":[{\"cpu_core_hour\":\"321.987654\",\"disk_gib_month\":\"98765.432101\",\"match\":{\"tier\":\"gold\"},\"memory_gib_hour\":\"654.321098\"},{\"cpu_core_hour\":\"111.222333\",\"disk_gib_month\":\"33333.444555\",\"match\":{},\"memory_gib_hour\":\"222.333444\"}]}"
+    }
+   ],
+   "cluster_revision": [
+    {
+     "value": 4
+    }
+   ]
+  }
+ },
+ "P3_rows": {
+  "SA": {
+   "('kind', 'machine_id')": [
+    {
+     "group": {
+      "kind": "app",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "18.64",
+     "memory": "93.20",
+     "disk": "0.00",
+     "total": "111.83",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "app",
+      "machine_id": "0000000000000004"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "1.63",
+     "memory": "8.17",
+     "disk": "0.00",
+     "total": "9.80",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "machine",
+      "machine_id": "0000000000000001"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "22.22",
+     "memory": "59.27",
+     "disk": "0.00",
+     "total": "81.49",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "machine",
+      "machine_id": "0000000000000002"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "22.22",
+     "memory": "59.27",
+     "disk": "0.00",
+     "total": "81.49",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "machine",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "809.78",
+     "memory": "2131.49",
+     "disk": "0.00",
+     "total": "2941.27",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "machine",
+      "machine_id": "0000000000000004"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "153.47",
+     "memory": "408.10",
+     "disk": "0.00",
+     "total": "561.58",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "volume",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "0.29",
+     "total": "0.29",
+     "complete": false
+    }
+   ],
+   "('kind',)": [
+    {
+     "group": {
+      "kind": "app"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "20.27",
+     "memory": "101.36",
+     "disk": "0.00",
+     "total": "121.64",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "machine"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "1007.68",
+     "memory": "2658.14",
+     "disk": "0.00",
+     "total": "3665.82",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "volume"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "0.29",
+     "total": "0.29",
+     "complete": false
+    }
+   ],
+   "('machine_label:capacity_type',)": [
+    {
+     "group": {
+      "machine_label:capacity_type": null
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "211.35",
+     "memory": "566.33",
+     "disk": "0.00",
+     "total": "777.68",
+     "complete": false
+    },
+    {
+     "group": {
+      "machine_label:capacity_type": "spot"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "816.60",
+     "memory": "2193.17",
+     "disk": "0.29",
+     "total": "3010.06",
+     "complete": false
+    }
+   ],
+   "('kind', 'app_id', 'machine_id')": [
+    {
+     "group": {
+      "app_id": "c3121f687-a",
+      "kind": "app",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "18.64",
+     "memory": "93.20",
+     "disk": "0.00",
+     "total": "111.83",
+     "complete": false
+    },
+    {
+     "group": {
+      "app_id": "c3121f687-b",
+      "kind": "app",
+      "machine_id": "0000000000000004"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "1.63",
+     "memory": "8.17",
+     "disk": "0.00",
+     "total": "9.80",
+     "complete": false
+    },
+    {
+     "group": {
+      "app_id": null,
+      "kind": "machine",
+      "machine_id": "0000000000000001"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "22.22",
+     "memory": "59.27",
+     "disk": "0.00",
+     "total": "81.49",
+     "complete": false
+    },
+    {
+     "group": {
+      "app_id": null,
+      "kind": "machine",
+      "machine_id": "0000000000000002"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "22.22",
+     "memory": "59.27",
+     "disk": "0.00",
+     "total": "81.49",
+     "complete": false
+    },
+    {
+     "group": {
+      "app_id": null,
+      "kind": "machine",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "809.78",
+     "memory": "2131.49",
+     "disk": "0.00",
+     "total": "2941.27",
+     "complete": false
+    },
+    {
+     "group": {
+      "app_id": null,
+      "kind": "machine",
+      "machine_id": "0000000000000004"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "153.47",
+     "memory": "408.10",
+     "disk": "0.00",
+     "total": "561.58",
+     "complete": false
+    },
+    {
+     "group": {
+      "app_id": "c3121f687-a",
+      "kind": "volume",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "0.29",
+     "total": "0.29",
+     "complete": false
+    }
+   ]
+  },
+  "SB": {
+   "('kind', 'machine_id')": [
+    {
+     "group": {
+      "kind": "app",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "3.26",
+     "memory": "16.32",
+     "disk": "0.00",
+     "total": "19.58",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "app",
+      "machine_id": "0000000000000004"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "1.63",
+     "memory": "8.17",
+     "disk": "0.00",
+     "total": "9.80",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "machine",
+      "machine_id": "0000000000000001"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "22.22",
+     "memory": "59.27",
+     "disk": "0.00",
+     "total": "81.49",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "machine",
+      "machine_id": "0000000000000002"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "22.22",
+     "memory": "59.27",
+     "disk": "0.00",
+     "total": "81.49",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "machine",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "151.54",
+     "memory": "399.15",
+     "disk": "0.00",
+     "total": "550.69",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "machine",
+      "machine_id": "0000000000000004"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "153.47",
+     "memory": "408.10",
+     "disk": "0.00",
+     "total": "561.58",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "volume",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "0.05",
+     "total": "0.05",
+     "complete": false
+    }
+   ],
+   "('kind',)": [
+    {
+     "group": {
+      "kind": "app"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "4.90",
+     "memory": "24.48",
+     "disk": "0.00",
+     "total": "29.38",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "machine"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "349.44",
+     "memory": "925.80",
+     "disk": "0.00",
+     "total": "1275.24",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "volume"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "0.05",
+     "total": "0.05",
+     "complete": false
+    }
+   ],
+   "('machine_label:capacity_type',)": [
+    {
+     "group": {
+      "machine_label:capacity_type": null
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "211.35",
+     "memory": "566.33",
+     "disk": "0.00",
+     "total": "777.68",
+     "complete": false
+    },
+    {
+     "group": {
+      "machine_label:capacity_type": "spot"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "142.99",
+     "memory": "383.95",
+     "disk": "0.05",
+     "total": "526.99",
+     "complete": false
+    }
+   ],
+   "('kind', 'app_id', 'machine_id')": [
+    {
+     "group": {
+      "app_id": "c3121f687-a",
+      "kind": "app",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "3.26",
+     "memory": "16.32",
+     "disk": "0.00",
+     "total": "19.58",
+     "complete": false
+    },
+    {
+     "group": {
+      "app_id": "c3121f687-b",
+      "kind": "app",
+      "machine_id": "0000000000000004"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "1.63",
+     "memory": "8.17",
+     "disk": "0.00",
+     "total": "9.80",
+     "complete": false
+    },
+    {
+     "group": {
+      "app_id": null,
+      "kind": "machine",
+      "machine_id": "0000000000000001"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "22.22",
+     "memory": "59.27",
+     "disk": "0.00",
+     "total": "81.49",
+     "complete": false
+    },
+    {
+     "group": {
+      "app_id": null,
+      "kind": "machine",
+      "machine_id": "0000000000000002"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "22.22",
+     "memory": "59.27",
+     "disk": "0.00",
+     "total": "81.49",
+     "complete": false
+    },
+    {
+     "group": {
+      "app_id": null,
+      "kind": "machine",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "151.54",
+     "memory": "399.15",
+     "disk": "0.00",
+     "total": "550.69",
+     "complete": false
+    },
+    {
+     "group": {
+      "app_id": null,
+      "kind": "machine",
+      "machine_id": "0000000000000004"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "153.47",
+     "memory": "408.10",
+     "disk": "0.00",
+     "total": "561.58",
+     "complete": false
+    },
+    {
+     "group": {
+      "app_id": "c3121f687-a",
+      "kind": "volume",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "0.05",
+     "total": "0.05",
+     "complete": false
+    }
+   ]
+  },
+  "S2": {
+   "('kind', 'machine_id')": [
+    {
+     "group": {
+      "kind": "app",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "4.26",
+     "memory": "0.01",
+     "disk": "0.00",
+     "total": "4.28",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "app",
+      "machine_id": "0000000000000004"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "1.45",
+     "memory": "0.01",
+     "disk": "0.00",
+     "total": "1.46",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "machine",
+      "machine_id": "0000000000000001"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "48.66",
+     "memory": "130.62",
+     "disk": "0.00",
+     "total": "179.28",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "machine",
+      "machine_id": "0000000000000002"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "48.66",
+     "memory": "130.62",
+     "disk": "0.00",
+     "total": "179.28",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "machine",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "90.11",
+     "memory": "241.21",
+     "disk": "0.00",
+     "total": "331.31",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "machine",
+      "machine_id": "0000000000000004"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "91.02",
+     "memory": "245.47",
+     "disk": "0.00",
+     "total": "336.49",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "volume",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "0.24",
+     "total": "0.24",
+     "complete": false
+    }
+   ],
+   "('kind',)": [
+    {
+     "group": {
+      "kind": "app"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "5.71",
+     "memory": "0.03",
+     "disk": "0.00",
+     "total": "5.74",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "machine"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "278.45",
+     "memory": "747.92",
+     "disk": "0.00",
+     "total": "1026.36",
+     "complete": false
+    },
+    {
+     "group": {
+      "kind": "volume"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "0.24",
+     "total": "0.24",
+     "complete": false
+    }
+   ],
+   "('machine_label:capacity_type',)": [
+    {
+     "group": {
+      "machine_label:capacity_type": null
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "215.66",
+     "memory": "576.18",
+     "disk": "0.00",
+     "total": "791.84",
+     "complete": false
+    },
+    {
+     "group": {
+      "machine_label:capacity_type": "spot"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "68.49",
+     "memory": "171.77",
+     "disk": "0.24",
+     "total": "240.50",
+     "complete": false
+    }
+   ],
+   "('kind', 'app_id', 'machine_id')": [
+    {
+     "group": {
+      "app_id": "c3121f687-a",
+      "kind": "app",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "4.26",
+     "memory": "0.01",
+     "disk": "0.00",
+     "total": "4.28",
+     "complete": false
+    },
+    {
+     "group": {
+      "app_id": "c3121f687-b",
+      "kind": "app",
+      "machine_id": "0000000000000004"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "1.45",
+     "memory": "0.01",
+     "disk": "0.00",
+     "total": "1.46",
+     "complete": false
+    },
+    {
+     "group": {
+      "app_id": null,
+      "kind": "machine",
+      "machine_id": "0000000000000001"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "48.66",
+     "memory": "130.62",
+     "disk": "0.00",
+     "total": "179.28",
+     "complete": false
+    },
+    {
+     "group": {
+      "app_id": null,
+      "kind": "machine",
+      "machine_id": "0000000000000002"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "48.66",
+     "memory": "130.62",
+     "disk": "0.00",
+     "total": "179.28",
+     "complete": false
+    },
+    {
+     "group": {
+      "app_id": null,
+      "kind": "machine",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "90.11",
+     "memory": "241.21",
+     "disk": "0.00",
+     "total": "331.31",
+     "complete": false
+    },
+    {
+     "group": {
+      "app_id": null,
+      "kind": "machine",
+      "machine_id": "0000000000000004"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "91.02",
+     "memory": "245.47",
+     "disk": "0.00",
+     "total": "336.49",
+     "complete": false
+    },
+    {
+     "group": {
+      "app_id": "c3121f687-a",
+      "kind": "volume",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "0.24",
+     "total": "0.24",
+     "complete": false
+    }
+   ]
+  }
+ },
+ "finished": "2026-12-16T18:47:21+00:00",
+ "failed": [
+  "P2 m2: exactly one new deployment row and one new revision_v2 row, both of kind prices at revision 4, and the decl row of the sheet",
+  "P2 m4: exactly one new deployment row and one new revision_v2 row, both of kind prices at revision 4, and the decl row of the sheet"
+ ],
+ "prices_calls": 25
+}

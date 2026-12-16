@@ -1,0 +1,40 @@
+linux-3.11 (3.11.18): install True; pip list ['nabedra-container-apps', 'pip', 'setuptools'] True; pip check True; Requires-Dist 0/0; suite 29/29 calls 87/87 True; modules 243 (package 26, stdlib 214, other 1: ['_distutils_hack'], after snap0 [], problems []) holds True; static outside stdlib []
+linux-3.12 (3.12.16): install True; pip list ['nabedra-container-apps', 'pip'] True; pip check True; Requires-Dist 0/0; suite 29/29 calls 87/87 True; modules 245 (package 26, stdlib 217, other 0: [], after snap0 [], problems []) holds True; static outside stdlib []
+linux-3.13 (3.13.18): install True; pip list ['nabedra-container-apps', 'pip'] True; pip check True; Requires-Dist 0/0; suite 29/29 calls 87/87 True; modules 229 (package 26, stdlib 201, other 0: [], after snap0 [], problems []) holds True; static outside stdlib []
+linux-3.14 (3.14.4): install True; pip list ['nabedra-container-apps', 'pip'] True; pip check True; Requires-Dist 0/0; suite 29/29 calls 87/87 True; modules 234 (package 26, stdlib 205, other 1: ['sitecustomize'], after snap0 [], problems []) holds True; static outside stdlib []
+windows-3.11 (3.11.9): install True; pip list ['nabedra-container-apps', 'pip', 'setuptools'] True; pip check True; Requires-Dist 0/0; suite 29/29 calls 87/87 True; modules 246 (package 26, stdlib 217, other 1: ['_distutils_hack'], after snap0 [], problems []) holds True; static outside stdlib []
+windows-3.12 (3.12.10): install True; pip list ['nabedra-container-apps', 'pip'] True; pip check True; Requires-Dist 0/0; suite 29/29 calls 87/87 True; modules 247 (package 26, stdlib 219, other 0: [], after snap0 [], problems []) holds True; static outside stdlib []
+windows-3.13 (3.13.17): install True; pip list ['nabedra-container-apps', 'pip'] True; pip check True; Requires-Dist 0/0; suite 29/29 calls 87/87 True; modules 230 (package 26, stdlib 202, other 0: [], after snap0 [], problems []) holds True; static outside stdlib []
+windows-3.14 (3.14.11): install True; pip list ['nabedra-container-apps', 'pip'] True; pip check True; Requires-Dist 0/0; suite 29/29 calls 87/87 True; modules 237 (package 26, stdlib 209, other 0: [], after snap0 [], problems []) holds True; static outside stdlib []
+tokens of every check (identical in every environment):
+  E00: installed
+  E01: roundtrip
+  E02: parsed3
+  E03: verified
+  E10: voters3-machines4
+  E11: read
+  E12: versions
+  E13: read-revoked
+  E14: drain-NotFoundError-remove-ok-force-ok
+  E19: opened
+  E20: six-creates
+  E21: ready
+  E22: read
+  E23: tail-follow
+  E24: pushed
+  E25: set-cleared
+  E26: stop-start-restart
+  E27: rollback-stale-conflict
+  E28: events-cursor-resume-async
+  E29: run-cancel-pause-remove
+  E30: webhook
+  E31: prices-usage
+  E32: scale
+  E33: certificate
+  E34: deploy-token-workloads-created-0-listed-0
+  E35: errors
+  E40: removed
+  E41: done-NotFoundError-failed-NotFoundError
+  E42: clean
+pass rule: HOLDS
+exit 0
