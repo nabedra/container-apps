@@ -1,0 +1,1528 @@
+{
+ "checks": [
+  {
+   "check": "attempt=1 read through m1 after its container is gone: exactly attempt 1's 2,010 lines, nothing of attempt 2",
+   "error": null,
+   "judged": {
+    "attempts": [],
+    "first_stdout_mismatch": null,
+    "foreign_lines": 0,
+    "foreign_sample": [],
+    "interleave_as_written": false,
+    "n": 0,
+    "ok": false,
+    "stderr": 0,
+    "stderr_in_order": false,
+    "stderr_positions": [],
+    "stderr_positions_as_written": [
+     200,
+     401,
+     602,
+     803,
+     1004,
+     1205,
+     1406,
+     1607,
+     1808,
+     2009
+    ],
+    "stdout": 0,
+    "stdout_in_order": false
+   },
+   "ok": false,
+   "required": false
+  },
+  {
+   "attempts": [
+    {
+     "attempt": 1,
+     "created_at": 1797368762370,
+     "exit_code": 1,
+     "finished_at": 1797368783666,
+     "machine_id": "0000000000000001",
+     "message": "container exited with code 1",
+     "pending_ms": 1176,
+     "pod_id": "_crons:lg.r-e66d77966b46b768:1",
+     "started_at": 1797368763546,
+     "state": "failed"
+    },
+    {
+     "attempt": 2,
+     "created_at": 1797368783701,
+     "exit_code": 0,
+     "finished_at": 1797368799785,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "pending_ms": 516,
+     "pod_id": "_crons:lg.r-e66d77966b46b768:2",
+     "started_at": 1797368784217,
+     "state": "succeeded"
+    }
+   ],
+   "check": "run: two attempts, 1 failed with exit 1, 2 succeeded with exit 0 (retries=1)",
+   "ok": true,
+   "required": true,
+   "trigger": "manual"
+  },
+  {
+   "check": "both containers of the run are gone from every machine (docker ps -a, docker inspect)",
+   "containers": 2,
+   "inspect": {
+    "4d82469ca8ff": {
+     "machine": "m1",
+     "returncode": 1,
+     "stderr": "Error: No such object: 4d82469ca8ff508b11548c64172d87432071ca649fbeb215bea6c61d4f5b72db"
+    },
+    "7a9ee1d63656": {
+     "machine": "m1",
+     "returncode": 1,
+     "stderr": "Error: No such object: 7a9ee1d63656a05a27b08f0f9584f986ad03f876ca440b3dcb422d370e5515e5"
+    }
+   },
+   "ok": true,
+   "ps_a_lines_of_run": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0
+   },
+   "required": true
+  },
+  {
+   "attempt_after": 1,
+   "check": "attempt 1 read in full while it runs: exactly its 2,010 lines, prefix A, attempt 1",
+   "judged": {
+    "attempts": [
+     1
+    ],
+    "first_stdout_mismatch": null,
+    "foreign_lines": 0,
+    "foreign_sample": [],
+    "interleave_as_written": false,
+    "n": 2010,
+    "ok": true,
+    "stderr": 10,
+    "stderr_in_order": true,
+    "stderr_positions": [
+     200,
+     401,
+     592,
+     803,
+     994,
+     1195,
+     1396,
+     1598,
+     1798,
+     2000
+    ],
+    "stderr_positions_as_written": [
+     200,
+     401,
+     602,
+     803,
+     1004,
+     1205,
+     1406,
+     1607,
+     1808,
+     2009
+    ],
+    "stdout": 2000,
+    "stdout_in_order": true
+   },
+   "ok": true,
+   "required": true,
+   "state_after": "running",
+   "state_before": "running"
+  },
+  {
+   "check": "every read between attempt 1 and attempt 2 holds only attempt 1 and, when complete, its exact lines",
+   "complete": 30,
+   "empty": 0,
+   "errors": [],
+   "first": [
+    {
+     "attempts": [
+      1
+     ],
+     "error": null,
+     "judged": true,
+     "n": 2010,
+     "placed2_after": false,
+     "run_attempt_after": 1,
+     "run_attempt_before": 1,
+     "since_trigger": 12.25,
+     "state_after": "running",
+     "state_before": "running",
+     "t": 1797368774.7081132
+    }
+   ],
+   "last": [
+    {
+     "attempts": [
+      1
+     ],
+     "error": null,
+     "judged": true,
+     "n": 2010,
+     "placed2_after": false,
+     "run_attempt_after": 1,
+     "run_attempt_before": 1,
+     "since_trigger": 21.03,
+     "state_after": "running",
+     "state_before": "running",
+     "t": 1797368783.4912524
+    }
+   ],
+   "mixed": 0,
+   "ok": true,
+   "reads": 30,
+   "required": false
+  },
+  {
+   "check": "a read after attempt 1's container was removed and before attempt 2 started returns attempt 1's 2,010 lines",
+   "note": "no read fell between the removal of attempt 1's container and the run's next attempt",
+   "ok": false,
+   "required": false
+  },
+  {
+   "check": "sdk-m1: exactly the 2,010 lines of attempt 2, in stream order, none of attempt 1",
+   "error": null,
+   "judged": {
+    "attempts": [],
+    "first_stdout_mismatch": null,
+    "foreign_lines": 0,
+    "foreign_sample": [],
+    "interleave_as_written": false,
+    "n": 0,
+    "ok": false,
+    "stderr": 0,
+    "stderr_in_order": false,
+    "stderr_positions": [],
+    "stderr_positions_as_written": [
+     200,
+     401,
+     602,
+     803,
+     1004,
+     1205,
+     1406,
+     1607,
+     1808,
+     2009
+    ],
+    "stdout": 0,
+    "stdout_in_order": false
+   },
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "sdk-m2: exactly the 2,010 lines of attempt 2, in stream order, none of attempt 1",
+   "error": null,
+   "judged": {
+    "attempts": [],
+    "first_stdout_mismatch": null,
+    "foreign_lines": 0,
+    "foreign_sample": [],
+    "interleave_as_written": false,
+    "n": 0,
+    "ok": false,
+    "stderr": 0,
+    "stderr_in_order": false,
+    "stderr_positions": [],
+    "stderr_positions_as_written": [
+     200,
+     401,
+     602,
+     803,
+     1004,
+     1205,
+     1406,
+     1607,
+     1808,
+     2009
+    ],
+    "stdout": 0,
+    "stdout_in_order": false
+   },
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "sdk-m4: exactly the 2,010 lines of attempt 2, in stream order, none of attempt 1",
+   "error": null,
+   "judged": {
+    "attempts": [],
+    "first_stdout_mismatch": null,
+    "foreign_lines": 0,
+    "foreign_sample": [],
+    "interleave_as_written": false,
+    "n": 0,
+    "ok": false,
+    "stderr": 0,
+    "stderr_in_order": false,
+    "stderr_positions": [],
+    "stderr_positions_as_written": [
+     200,
+     401,
+     602,
+     803,
+     1004,
+     1205,
+     1406,
+     1607,
+     1808,
+     2009
+    ],
+    "stdout": 0,
+    "stdout_in_order": false
+   },
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "cli-m1: exactly the 2,010 lines of attempt 2, in stream order, none of attempt 1",
+   "error": null,
+   "judged": {
+    "attempts": [],
+    "first_stdout_mismatch": null,
+    "foreign_lines": 0,
+    "foreign_sample": [],
+    "interleave_as_written": false,
+    "n": 0,
+    "ok": false,
+    "stderr": 0,
+    "stderr_in_order": false,
+    "stderr_positions": [],
+    "stderr_positions_as_written": [
+     200,
+     401,
+     602,
+     803,
+     1004,
+     1205,
+     1406,
+     1607,
+     1808,
+     2009
+    ],
+    "stdout": 0,
+    "stdout_in_order": false
+   },
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "cli-m2: exactly the 2,010 lines of attempt 2, in stream order, none of attempt 1",
+   "error": null,
+   "judged": {
+    "attempts": [],
+    "first_stdout_mismatch": null,
+    "foreign_lines": 0,
+    "foreign_sample": [],
+    "interleave_as_written": false,
+    "n": 0,
+    "ok": false,
+    "stderr": 0,
+    "stderr_in_order": false,
+    "stderr_positions": [],
+    "stderr_positions_as_written": [
+     200,
+     401,
+     602,
+     803,
+     1004,
+     1205,
+     1406,
+     1607,
+     1808,
+     2009
+    ],
+    "stdout": 0,
+    "stdout_in_order": false
+   },
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "cli-m4: exactly the 2,010 lines of attempt 2, in stream order, none of attempt 1",
+   "error": null,
+   "judged": {
+    "attempts": [],
+    "first_stdout_mismatch": null,
+    "foreign_lines": 0,
+    "foreign_sample": [],
+    "interleave_as_written": false,
+    "n": 0,
+    "ok": false,
+    "stderr": 0,
+    "stderr_in_order": false,
+    "stderr_positions": [],
+    "stderr_positions_as_written": [
+     200,
+     401,
+     602,
+     803,
+     1004,
+     1205,
+     1406,
+     1607,
+     1808,
+     2009
+    ],
+    "stdout": 0,
+    "stdout_in_order": false
+   },
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "the six final reads are equal record for record",
+   "ok": true,
+   "required": false,
+   "sizes": {
+    "cli-m1": 0,
+    "cli-m2": 0,
+    "cli-m4": 0,
+    "sdk-m1": 0,
+    "sdk-m2": 0,
+    "sdk-m4": 0
+   }
+  },
+  {
+   "check": "follow: all 2,010 lines of attempt 2, in stream order, none of attempt 1",
+   "error": null,
+   "judged": {
+    "attempts": [
+     2
+    ],
+    "first_stdout_mismatch": null,
+    "foreign_lines": 0,
+    "foreign_sample": [],
+    "interleave_as_written": false,
+    "n": 2010,
+    "ok": true,
+    "stderr": 10,
+    "stderr_in_order": true,
+    "stderr_positions": [
+     200,
+     391,
+     593,
+     794,
+     994,
+     1196,
+     1396,
+     1598,
+     1808,
+     2009
+    ],
+    "stderr_positions_as_written": [
+     200,
+     401,
+     602,
+     803,
+     1004,
+     1205,
+     1406,
+     1607,
+     1808,
+     2009
+    ],
+    "stdout": 2000,
+    "stdout_in_order": true
+   },
+   "ok": true,
+   "reopened": 0,
+   "required": true
+  },
+  {
+   "check": "follow: the stream closed within 5 s of the container's exit (Docker's die event)",
+   "closed_unix": 1797368794.7191985,
+   "exit_unix": 1797368794.8426156,
+   "last_line_unix": 1797368794.6854236,
+   "ok": true,
+   "required": true,
+   "seconds_close_minus_exit": -0.123417095,
+   "seconds_close_minus_last_line": 0.033774902,
+   "seconds_exit_minus_last_line": 0.157191997
+  },
+  {
+   "check": "follow: opened at the start of attempt 2 (before its first line, after the run listed it as placed)",
+   "first_line_unix": 1797368784.3977246,
+   "lines_before_first_arrival": null,
+   "ok": true,
+   "required": false,
+   "seconds_open_minus_container_start": 0.069364723
+  },
+  {
+   "check": "follow: lines arrived while the attempt ran, not all at the end",
+   "ok": true,
+   "required": false,
+   "seconds_first_to_last_arrival": 10.287698755
+  }
+ ],
+ "cli_plain_m1_lines": 0,
+ "events": [
+  {
+   "action": "create",
+   "alloc": "_crons/lg.r-e66d77966b46b768/1",
+   "attempt": 1,
+   "container": "7a9ee1d63656",
+   "exitCode": null,
+   "machine": "m1",
+   "t_ns": 1797368762754751045
+  },
+  {
+   "action": "start",
+   "alloc": "_crons/lg.r-e66d77966b46b768/1",
+   "attempt": 1,
+   "container": "7a9ee1d63656",
+   "exitCode": null,
+   "machine": "m1",
+   "t_ns": 1797368763516665649
+  },
+  {
+   "action": "die",
+   "alloc": "_crons/lg.r-e66d77966b46b768/1",
+   "attempt": 1,
+   "container": "7a9ee1d63656",
+   "exitCode": "1",
+   "machine": "m1",
+   "t_ns": 1797368782542120007
+  },
+  {
+   "action": "create",
+   "alloc": "_crons/lg.r-e66d77966b46b768/2",
+   "attempt": 2,
+   "container": "4d82469ca8ff",
+   "exitCode": null,
+   "machine": "m1",
+   "t_ns": 1797368783816134022
+  },
+  {
+   "action": "destroy",
+   "alloc": "_crons/lg.r-e66d77966b46b768/1",
+   "attempt": 1,
+   "container": "7a9ee1d63656",
+   "exitCode": null,
+   "machine": "m1",
+   "t_ns": 1797368783909454044
+  },
+  {
+   "action": "start",
+   "alloc": "_crons/lg.r-e66d77966b46b768/2",
+   "attempt": 2,
+   "container": "4d82469ca8ff",
+   "exitCode": null,
+   "machine": "m1",
+   "t_ns": 1797368784188340110
+  },
+  {
+   "action": "die",
+   "alloc": "_crons/lg.r-e66d77966b46b768/2",
+   "attempt": 2,
+   "container": "4d82469ca8ff",
+   "exitCode": "0",
+   "machine": "m1",
+   "t_ns": 1797368794842615527
+  },
+  {
+   "action": "destroy",
+   "alloc": "_crons/lg.r-e66d77966b46b768/2",
+   "attempt": 2,
+   "container": "4d82469ca8ff",
+   "exitCode": null,
+   "machine": "m1",
+   "t_ns": 1797368799965996510
+  }
+ ],
+ "follow": {
+  "closed_unix": 1797368794.7191985,
+  "error": null,
+  "judged": {
+   "attempts": [
+    2
+   ],
+   "first_stdout_mismatch": null,
+   "foreign_lines": 0,
+   "foreign_sample": [],
+   "interleave_as_written": false,
+   "n": 2010,
+   "ok": true,
+   "stderr": 10,
+   "stderr_in_order": true,
+   "stderr_positions": [
+    200,
+    391,
+    593,
+    794,
+    994,
+    1196,
+    1396,
+    1598,
+    1808,
+    2009
+   ],
+   "stderr_positions_as_written": [
+    200,
+    401,
+    602,
+    803,
+    1004,
+    1205,
+    1406,
+    1607,
+    1808,
+    2009
+   ],
+   "stdout": 2000,
+   "stdout_in_order": true
+  },
+  "n": 2010,
+  "opened_unix": 1797368784.257705,
+  "reopened": 0
+ },
+ "gap_reads": [
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 12.25,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368774.7081132
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 12.55,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368775.0070517
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 12.87,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368775.3270981
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 13.18,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368775.6362011
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 13.5,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368775.9534903
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 13.81,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368776.2690983
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 14.12,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368776.5745852
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 14.44,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368776.8991036
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 14.73,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368777.1916194
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 15.03,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368777.490781
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 15.36,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368777.8130662
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 15.65,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368778.1096392
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 15.96,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368778.416335
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 16.27,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368778.7305684
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 16.58,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368779.042085
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 16.9,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368779.3578823
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 17.19,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368779.6468744
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 17.49,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368779.947255
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 17.8,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368780.2584927
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 18.09,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368780.5476246
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 18.38,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368780.8366997
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 18.67,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368781.1307466
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 18.95,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368781.4115686
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 19.24,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368781.693936
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 19.52,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368781.9758148
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 19.81,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368782.270528
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 20.11,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368782.5628889
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 20.41,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368782.8699906
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 20.72,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368783.175595
+  },
+  {
+   "attempts": [
+    1
+   ],
+   "error": null,
+   "judged": true,
+   "n": 2010,
+   "placed2_after": false,
+   "run_attempt_after": 1,
+   "run_attempt_before": 1,
+   "since_trigger": 21.03,
+   "state_after": "running",
+   "state_before": "running",
+   "t": 1797368783.4912524
+  }
+ ],
+ "partial_reads_of_attempt_1": [
+  [
+   1.21,
+   10
+  ],
+  [
+   1.47,
+   50
+  ],
+  [
+   1.75,
+   100
+  ],
+  [
+   2.0,
+   150
+  ],
+  [
+   2.27,
+   201
+  ],
+  [
+   2.55,
+   251
+  ],
+  [
+   2.84,
+   301
+  ],
+  [
+   3.12,
+   351
+  ],
+  [
+   3.39,
+   402
+  ],
+  [
+   3.67,
+   452
+  ],
+  [
+   3.95,
+   512
+  ],
+  [
+   4.27,
+   572
+  ],
+  [
+   4.65,
+   633
+  ],
+  [
+   4.97,
+   683
+  ],
+  [
+   5.26,
+   743
+  ],
+  [
+   5.6,
+   804
+  ],
+  [
+   5.92,
+   864
+  ],
+  [
+   6.22,
+   914
+  ],
+  [
+   6.5,
+   974
+  ],
+  [
+   6.78,
+   1025
+  ],
+  [
+   7.06,
+   1075
+  ],
+  [
+   7.33,
+   1135
+  ],
+  [
+   7.6,
+   1185
+  ],
+  [
+   7.88,
+   1236
+  ],
+  [
+   8.16,
+   1286
+  ],
+  [
+   8.46,
+   1346
+  ],
+  [
+   8.75,
+   1407
+  ],
+  [
+   9.04,
+   1457
+  ],
+  [
+   9.32,
+   1517
+  ],
+  [
+   9.62,
+   1577
+  ],
+  [
+   9.9,
+   1628
+  ],
+  [
+   10.21,
+   1688
+  ],
+  [
+   10.49,
+   1738
+  ],
+  [
+   10.79,
+   1798
+  ],
+  [
+   11.08,
+   1859
+  ],
+  [
+   11.37,
+   1909
+  ],
+  [
+   11.66,
+   1969
+  ]
+ ],
+ "reads": {
+  "cli-m1": {
+   "at": 1797368801.3718889,
+   "error": null,
+   "judged": {
+    "attempts": [],
+    "first_stdout_mismatch": null,
+    "foreign_lines": 0,
+    "foreign_sample": [],
+    "interleave_as_written": false,
+    "n": 0,
+    "ok": false,
+    "stderr": 0,
+    "stderr_in_order": false,
+    "stderr_positions": [],
+    "stderr_positions_as_written": [
+     200,
+     401,
+     602,
+     803,
+     1004,
+     1205,
+     1406,
+     1607,
+     1808,
+     2009
+    ],
+    "stdout": 0,
+    "stdout_in_order": false
+   }
+  },
+  "cli-m2": {
+   "at": 1797368801.5345194,
+   "error": null,
+   "judged": {
+    "attempts": [],
+    "first_stdout_mismatch": null,
+    "foreign_lines": 0,
+    "foreign_sample": [],
+    "interleave_as_written": false,
+    "n": 0,
+    "ok": false,
+    "stderr": 0,
+    "stderr_in_order": false,
+    "stderr_positions": [],
+    "stderr_positions_as_written": [
+     200,
+     401,
+     602,
+     803,
+     1004,
+     1205,
+     1406,
+     1607,
+     1808,
+     2009
+    ],
+    "stdout": 0,
+    "stdout_in_order": false
+   }
+  },
+  "cli-m4": {
+   "at": 1797368801.6312184,
+   "error": null,
+   "judged": {
+    "attempts": [],
+    "first_stdout_mismatch": null,
+    "foreign_lines": 0,
+    "foreign_sample": [],
+    "interleave_as_written": false,
+    "n": 0,
+    "ok": false,
+    "stderr": 0,
+    "stderr_in_order": false,
+    "stderr_positions": [],
+    "stderr_positions_as_written": [
+     200,
+     401,
+     602,
+     803,
+     1004,
+     1205,
+     1406,
+     1607,
+     1808,
+     2009
+    ],
+    "stdout": 0,
+    "stdout_in_order": false
+   }
+  },
+  "sdk-m1": {
+   "at": 1797368801.3021512,
+   "error": null,
+   "judged": {
+    "attempts": [],
+    "first_stdout_mismatch": null,
+    "foreign_lines": 0,
+    "foreign_sample": [],
+    "interleave_as_written": false,
+    "n": 0,
+    "ok": false,
+    "stderr": 0,
+    "stderr_in_order": false,
+    "stderr_positions": [],
+    "stderr_positions_as_written": [
+     200,
+     401,
+     602,
+     803,
+     1004,
+     1205,
+     1406,
+     1607,
+     1808,
+     2009
+    ],
+    "stdout": 0,
+    "stdout_in_order": false
+   }
+  },
+  "sdk-m2": {
+   "at": 1797368801.3118126,
+   "error": null,
+   "judged": {
+    "attempts": [],
+    "first_stdout_mismatch": null,
+    "foreign_lines": 0,
+    "foreign_sample": [],
+    "interleave_as_written": false,
+    "n": 0,
+    "ok": false,
+    "stderr": 0,
+    "stderr_in_order": false,
+    "stderr_positions": [],
+    "stderr_positions_as_written": [
+     200,
+     401,
+     602,
+     803,
+     1004,
+     1205,
+     1406,
+     1607,
+     1808,
+     2009
+    ],
+    "stdout": 0,
+    "stdout_in_order": false
+   }
+  },
+  "sdk-m4": {
+   "at": 1797368801.3413303,
+   "error": null,
+   "judged": {
+    "attempts": [],
+    "first_stdout_mismatch": null,
+    "foreign_lines": 0,
+    "foreign_sample": [],
+    "interleave_as_written": false,
+    "n": 0,
+    "ok": false,
+    "stderr": 0,
+    "stderr_in_order": false,
+    "stderr_positions": [],
+    "stderr_positions_as_written": [
+     200,
+     401,
+     602,
+     803,
+     1004,
+     1205,
+     1406,
+     1607,
+     1808,
+     2009
+    ],
+    "stdout": 0,
+    "stdout_in_order": false
+   }
+  }
+ },
+ "run_id": "r-e66d77966b46b768",
+ "timeline": [
+  {
+   "event": "start",
+   "t": 0.0,
+   "unix": 1797368761.083,
+   "uptime": "22:06:01 up  6:11,  1 user,  load average: 20.73, 31.50, 25.51"
+  },
+  {
+   "event": "job deployed",
+   "retries": 1,
+   "schedule": "0 0 1 1 *",
+   "t": 0.21,
+   "timeout": "1h",
+   "unix": 1797368761.292
+  },
+  {
+   "event": "events recorded on 4 machines",
+   "t": 1.28,
+   "unix": 1797368762.358,
+   "uptime": "22:06:02 up  6:11,  1 user,  load average: 20.73, 31.50, 25.51"
+  },
+  {
+   "event": "run started by hand",
+   "run": "r-e66d77966b46b768",
+   "state": "pending",
+   "t": 1.38,
+   "trigger": "manual",
+   "unix": 1797368762.458
+  },
+  {
+   "attempt_after": 1,
+   "event": "read of attempt 1 while it runs",
+   "lines": 2010,
+   "state_after": "running",
+   "t": 13.42,
+   "unix": 1797368774.5
+  },
+  {
+   "attempt_state": "pending",
+   "event": "attempt 2 placed, not started yet",
+   "t": 22.76,
+   "unix": 1797368783.844
+  },
+  {
+   "attempt_state": "running",
+   "attempts": 2,
+   "event": "follow opened",
+   "machine": "0000000000000001",
+   "open_at": "running",
+   "started_at": 1797368784217,
+   "t": 23.18,
+   "unix": 1797368784.258
+  },
+  {
+   "attempt": 2,
+   "attempts": [
+    {
+     "attempt": 1,
+     "exit_code": 1,
+     "machine_id": "0000000000000001",
+     "message": "container exited with code 1",
+     "state": "failed"
+    },
+    {
+     "attempt": 2,
+     "exit_code": 0,
+     "machine_id": "0000000000000001",
+     "message": null,
+     "state": "succeeded"
+    }
+   ],
+   "event": "run ended",
+   "exit_code": 0,
+   "state": "succeeded",
+   "t": 39.69,
+   "unix": 1797368800.772
+  },
+  {
+   "event": "containers",
+   "gone_after_s": 38.65,
+   "inspect": {
+    "4d82469ca8ff": {
+     "machine": "m1",
+     "returncode": 1,
+     "stderr": "Error: No such object: 4d82469ca8ff508b11548c64172d87432071ca649fbeb215bea6c61d4f5b72db"
+    },
+    "7a9ee1d63656": {
+     "machine": "m1",
+     "returncode": 1,
+     "stderr": "Error: No such object: 7a9ee1d63656a05a27b08f0f9584f986ad03f876ca440b3dcb422d370e5515e5"
+    }
+   },
+   "run_lines_in_ps_a": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0
+   },
+   "t": 40.22,
+   "unix": 1797368801.302,
+   "uptime": "22:06:41 up  6:11,  1 user,  load average: 14.20, 28.59, 24.79"
+  },
+  {
+   "event": "reads done",
+   "state": "succeeded",
+   "t": 40.67,
+   "unix": 1797368801.751,
+   "uptime": "22:06:41 up  6:11,  1 user,  load average: 14.20, 28.59, 24.79"
+  },
+  {
+   "event": "attempt placement",
+   "placements": {
+    "1": "0000000000000001",
+    "2": "0000000000000001"
+   },
+   "t": 40.68,
+   "unix": 1797368801.755
+  },
+  {
+   "after_exit_of_attempt_1": 4,
+   "after_removal_of_attempt_1": 0,
+   "attempt_1_destroy_ns": 1797368783909454044,
+   "attempt_1_die_ns": 1797368782542120007,
+   "event": "gap reads",
+   "n": 30,
+   "t": 40.68,
+   "unix": 1797368801.757
+  },
+  {
+   "as_written": {
+    "cli-m1": false,
+    "cli-m2": false,
+    "cli-m4": false,
+    "sdk-m1": false,
+    "sdk-m2": false,
+    "sdk-m4": false
+   },
+   "event": "interleaving of stdout and stderr (reported, not judged)",
+   "stderr_positions": [],
+   "t": 40.68,
+   "unix": 1797368801.763,
+   "written": [
+    200,
+    401,
+    602,
+    803,
+    1004,
+    1205,
+    1406,
+    1607,
+    1808,
+    2009
+   ]
+  }
+ ],
+ "trigger_unix": 1797368762.4575136,
+ "uptime_end": "22:06:41 up  6:11,  1 user,  load average: 14.20, 28.59, 24.79"
+}
