@@ -19,16 +19,19 @@ for ip in "$@"; do
     echo | timeout 12 openssl s_client -connect "$ip:7400" -cert "$T/cert.pem" -key "$T/key.pem" -CAfile "$T/ca.pem" \
         -verify_return_error 2>&1 | grep -E "^(verify|Verification|depth|CONNECTED|.*error|.*alert)" | head -6
     echo "(a) exit ${PIPESTATUS[1]}"
+    rm -f "$T/body"
     echo "== $ip (b) server check switched off, old client certificate, POST /peer/v1/raft with the version header"
     timeout 15 curl -sk -m 12 -v --cert "$T/cert.pem" --key "$T/key.pem" -X POST -H 'content-type: application/json' \
         -H "x-nca-daemon-version: $VER" -d '{}' -o "$T/body" -w 'http_code=%{http_code}\n' "https://$ip:7400/peer/v1/raft" 2>&1 |
-        grep -iE "alert|handshake|SSL|TLS.*(error|fail)|http_code|HTTP/1|Connection reset|reset by peer" | head -8
+        grep -iE "alert|SSL|TLS.*(error|fail)|http_code|HTTP/1|Connection reset|reset by peer|unknown ca|bad certificate" | head -8
     echo "(b) curl exit ${PIPESTATUS[0]}; body: $(head -c 200 "$T/body" 2>/dev/null)"
+    rm -f "$T/body"
     echo "== $ip (c) no client certificate (anonymous), GET /peer/v1/ping"
     timeout 15 curl -sk -m 12 -H "x-nca-daemon-version: $VER" -o "$T/body" -w 'http_code=%{http_code}\n' "https://$ip:7400/peer/v1/ping" 2>&1 | head -3
     echo "(c) curl exit ${PIPESTATUS[0]}; body: $(head -c 200 "$T/body" 2>/dev/null)"
 done
 if [ -n "${OLD_PEER:-}" ]; then
+    rm -f "$T/body"
     echo "== $OLD_PEER (control) old certificate and old CA, GET /peer/v1/ping to machine 3 of the old cluster"
     timeout 15 curl -s -m 12 --cert "$T/cert.pem" --key "$T/key.pem" --cacert "$T/ca.pem" -H "x-nca-daemon-version: $VER" \
         -o "$T/body" -w 'http_code=%{http_code}\n' "https://$OLD_PEER:7400/peer/v1/ping" 2>&1 | head -3
