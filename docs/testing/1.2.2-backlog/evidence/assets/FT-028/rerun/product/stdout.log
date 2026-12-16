@@ -1,0 +1,663 @@
+17:17:44 MACHINES [{"id": "0000000000000001", "ingress": true, "labels": {"ingress": "true"}, "role": "controller", "state": "active"}, {"id": "0000000000000002", "ingress": true, "labels": {"ft028": "on", "ingress": "true"}, "role": "controller", "state": "active"}, {"id": "0000000000000003", "ingress": false, "labels": {"ft028": "on"}, "role": "worker", "state": "active"}, {"id": "0000000000000004", "ingress": false, "labels": {"ft028": "on"}, "role": "controller", "state": "active"}]
+17:17:47 REMOVED {"gone_after_s": 3.2}
+17:17:49 DEPLOYED {"load": ["13.88", "13.67", "13.53"], "seconds": 2.1}
+17:17:50 PLACEMENT {"containers": {"m2": ["57f27723a0b5"], "m3": ["c2266e96785f"], "m4": []}, "pods": [{"generation": 2, "id": "web:0:84", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 2, "id": "web:1:84", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
+GATE quiet 16:17:54 load1=13.09 waited=0s load average: 13.09, 13.50, 13.48
+17:17:55 QUIET_START {"load": ["13.09", "13.50", "13.48"], "name": "quiet-1", "seconds": 360.0}
+17:23:55 QUIET_END {"load": ["16.44", "11.99", "12.54"], "load_log": "sent 7190 requests", "name": "quiet-1"}
+GATE crash-1 16:25:55 load1=11.33 waited=120s load average: 11.33, 12.20, 12.59
+17:25:56 REP_START {"load": ["11.14", "12.15", "12.57"], "mode": "crash", "name": "crash-1"}
+17:26:33 FAULT {"at": 1797438386.9205852, "load": ["12.14", "12.31", "12.61"], "mode": "crash"}
+17:27:59 REPLACEMENT_READY {"after_fault_s": 92.1}
+17:28:30 REP_END {"load": ["14.95", "12.66", "12.67"], "load_log": "sent 3042 requests", "name": "crash-1"}
+17:28:31 M3_STARTED {"rc": 0}
+17:28:35 M3_ACTIVE {"after_s": 4.0}
+17:28:38 REMOVED {"gone_after_s": 2.7}
+17:28:41 DEPLOYED {"load": ["15.43", "12.89", "12.74"], "seconds": 3.1}
+17:28:42 PLACEMENT {"containers": {"m2": ["911bf4223820"], "m3": ["6e2f9e44cc46"], "m4": []}, "pods": [{"generation": 3, "id": "web:0:178", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 3, "id": "web:1:178", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
+GATE crash-2 16:29:06 load1=13.19 waited=20s load average: 13.19, 12.57, 12.64
+17:29:06 REP_START {"load": ["13.19", "12.57", "12.64"], "mode": "crash", "name": "crash-2"}
+17:29:38 FAULT {"at": 1797438577.734327, "load": ["12.83", "12.51", "12.61"], "mode": "crash"}
+17:30:46 REPLACEMENT_READY {"after_fault_s": 68.5}
+17:31:17 REP_END {"load": ["6.94", "10.44", "11.85"], "load_log": "sent 2570 requests", "name": "crash-2"}
+17:31:17 M3_STARTED {"rc": 0}
+17:31:19 M3_ACTIVE {"after_s": 2.0}
+17:31:22 REMOVED {"gone_after_s": 2.6}
+17:31:25 DEPLOYED {"load": ["6.54", "10.30", "11.80"], "seconds": 3.1}
+17:31:25 PLACEMENT {"containers": {"m2": ["7ec258cc9ac7"], "m3": ["633a39d5749e"], "m4": []}, "pods": [{"generation": 4, "id": "web:0:222", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 4, "id": "web:1:222", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
+GATE crash-3 16:31:30 load1=6.02 waited=0s load average: 6.02, 10.12, 11.73
+17:31:30 REP_START {"load": ["6.02", "10.12", "11.73"], "mode": "crash", "name": "crash-3"}
+17:32:02 FAULT {"at": 1797438721.615296, "load": ["5.81", "9.62", "11.50"], "mode": "crash"}
+17:33:11 REPLACEMENT_READY {"after_fault_s": 69.5}
+17:33:42 REP_END {"load": ["8.46", "9.27", "11.17"], "load_log": "sent 2590 requests", "name": "crash-3"}
+17:33:42 M3_STARTED {"rc": 0}
+17:33:46 M3_ACTIVE {"after_s": 4.0}
+17:33:52 REMOVED {"gone_after_s": 3.9}
+17:33:57 DEPLOYED {"load": ["9.61", "9.47", "11.21"], "seconds": 5.2}
+17:33:58 PLACEMENT {"containers": {"m2": ["43574d62ec08"], "m3": ["2e291ea0f358"], "m4": []}, "pods": [{"generation": 5, "id": "web:0:265", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 5, "id": "web:1:265", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
+GATE crash-4 16:34:02 load1=9.88 waited=0s load average: 9.88, 9.53, 11.22
+17:34:02 REP_START {"load": ["9.88", "9.53", "11.22"], "mode": "crash", "name": "crash-4"}
+17:34:36 FAULT {"at": 1797438873.8136122, "load": ["13.14", "10.29", "11.41"], "mode": "crash"}
+17:35:44 REPLACEMENT_READY {"after_fault_s": 70.7}
+17:36:15 REP_END {"load": ["5.59", "8.69", "10.74"], "load_log": "sent 2613 requests", "name": "crash-4"}
+17:36:16 M3_STARTED {"rc": 0}
+17:36:18 M3_ACTIVE {"after_s": 2.0}
+17:36:20 REMOVED {"gone_after_s": 2.6}
+17:36:22 DEPLOYED {"load": ["7.24", "8.93", "10.80"], "seconds": 2.1}
+17:36:23 PLACEMENT {"containers": {"m2": ["af74ef53731e"], "m3": ["a94cff6049dd"], "m4": []}, "pods": [{"generation": 6, "id": "web:0:310", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 6, "id": "web:1:310", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
+GATE crash-5 16:36:28 load1=6.74 waited=0s load average: 6.74, 8.80, 10.75
+17:36:28 REP_START {"load": ["6.74", "8.80", "10.75"], "mode": "crash", "name": "crash-5"}
+17:36:59 FAULT {"at": 1797439019.3164656, "load": ["5.62", "8.34", "10.53"], "mode": "crash"}
+17:38:07 REPLACEMENT_READY {"after_fault_s": 67.5}
+17:38:37 REP_END {"load": ["6.29", "7.95", "10.17"], "load_log": "sent 2550 requests", "name": "crash-5"}
+17:38:38 M3_STARTED {"rc": 0}
+17:38:40 M3_ACTIVE {"after_s": 2.0}
+17:38:43 REMOVED {"gone_after_s": 2.7}
+17:38:45 DEPLOYED {"load": ["6.10", "7.89", "10.14"], "seconds": 2.0}
+17:38:45 PLACEMENT {"containers": {"m2": ["5538a64e3619"], "m3": ["4dbe33df801a"], "m4": []}, "pods": [{"generation": 7, "id": "web:0:356", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 7, "id": "web:1:356", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
+GATE cut-6 16:38:50 load1=5.61 waited=0s load average: 5.61, 7.75, 10.08
+17:38:50 REP_START {"load": ["5.61", "7.75", "10.08"], "mode": "cut", "name": "cut-6"}
+17:39:21 FAULT {"at": 1797439161.030842, "load": ["3.80", "7.12", "9.80"], "mode": "cut"}
+17:41:51 NO_REPLACEMENT {"deadline_after_fault_s": 150.0}
+17:41:51 HEALED {"after_fault_s": 150.1, "rc": 0}
+17:42:23 REP_END {"load": ["13.83", "8.51", "9.74"], "load_log": "sent 4202 requests", "name": "cut-6"}
+17:42:23 M3_ACTIVE {"after_s": 0.0}
+17:42:27 REMOVED {"gone_after_s": 3.5}
+17:42:30 DEPLOYED {"load": ["16.40", "9.13", "9.93"], "seconds": 3.1}
+17:42:30 PLACEMENT {"containers": {"m2": ["c9a85da13259"], "m3": ["913fb605289a"], "m4": []}, "pods": [{"generation": 8, "id": "web:0:394", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 8, "id": "web:1:394", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
+GATE return-7 16:43:55 load1=12.43 waited=80s load average: 12.43, 10.27, 10.30
+17:43:55 REP_START {"load": ["12.43", "10.27", "10.30"], "mode": "crashreturn", "name": "return-7"}
+17:44:26 FAULT {"at": 1797439466.5218923, "load": ["8.48", "9.52", "10.05"], "mode": "crashreturn"}
+17:44:46 M3_STARTED {"after_fault_s": 20.0, "rc": 0}
+17:46:18 REP_END {"load": ["6.43", "8.51", "9.61"], "load_log": "sent 2799 requests", "name": "return-7"}
+17:46:18 M3_ACTIVE {"after_s": 0.0}
+17:46:21 REMOVED {"gone_after_s": 2.6}
+17:46:24 DEPLOYED {"load": ["5.92", "8.37", "9.56"], "seconds": 3.0}
+17:46:24 PLACEMENT {"containers": {"m2": ["d331e917fecf"], "m3": ["372ff11f7c67"], "m4": []}, "pods": [{"generation": 9, "id": "web:0:437", "machine": "0000000000000002", "ready": true, "state": "ready"}, {"generation": 9, "id": "web:1:437", "machine": "0000000000000003", "ready": true, "state": "ready"}]}
+## crash-1 (crash)
+load average at start ['11.14', '12.15', '12.57'], at the fault ['12.14', '12.31', '12.61'], at the end ['14.95', '12.66', '12.67']
+placement before the fault (apps.pods): [('web:0:84', '02', True), ('web:1:84', '03', True)]  ok=True
+docker ps on m3 0.097 s, finished -0.00 s before the fault call:
+    c2266e96785f nca-web-main-1-g2 172.31.251.29:5000/live/busybox Up 8 minutes
+fault: docker kill, call returned after 6.864 s, rc 0
+  machine m3 reads 'active' at -30.5 s
+  machine m3 reads 'suspect' at +5.0 s
+  machine m3 reads 'unreachable' at +87.1 s
+  pod web:1:pending on m- ready=False state=pending at +87.1 s
+  pod web:1:156 on m4 ready=False state=pending at +88.1 s
+  pod web:1:156 on m4 ready=False state=starting at +89.1 s
+  pod web:1:156 on m4 ready=True state=ready at +92.1 s
+replacement ready: +92.1 s; window -30 s to +122.1 s after the fault; 3041 requests in it
+requests sent 3042; achieved rate in window 19.99/s; send lag max 154.5 ms, p99 2.9 ms
+failures in the window: 0  (before the fault 0, within 10 s 0, after 10 s 0)
+requests sent after 10 s and inside the window: 2242, not 2xx: 0
+latency of 2xx requests by send time (s after the fault; n, p50, p95, max, in seconds):
+  [ -30, -25) n= 99 fail= 0 p50=0.0039 p95=0.0095 max=0.0148
+  [ -25, -20) n=100 fail= 0 p50=0.0036 p95=0.0100 max=0.0144
+  [ -20, -15) n=100 fail= 0 p50=0.0043 p95=0.0081 max=0.0096
+  [ -15, -10) n=100 fail= 0 p50=0.0051 p95=0.0093 max=0.0106
+  [ -10,  -5) n=100 fail= 0 p50=0.0057 p95=0.0109 max=0.0165
+  [  -5,  +0) n=100 fail= 0 p50=0.0051 p95=0.0085 max=0.0147
+  [  +0,  +5) n=100 fail= 0 p50=0.0054 p95=1.0052 max=1.0087
+  [  +5, +10) n=100 fail= 0 p50=0.0044 p95=1.0054 max=1.0071
+  [ +10, +15) n= 98 fail= 0 p50=0.0033 p95=0.0072 max=0.0150
+  [ +15, +20) n=102 fail= 0 p50=0.0032 p95=0.0065 max=0.0097
+  [ +20, +25) n=100 fail= 0 p50=0.0031 p95=0.0051 max=0.0098
+  [ +25, +30) n=100 fail= 0 p50=0.0032 p95=0.0090 max=0.0128
+  [ +30, +35) n=100 fail= 0 p50=0.0031 p95=0.0062 max=0.0081
+  [ +35, +40) n=100 fail= 0 p50=0.0035 p95=0.0062 max=0.0088
+  [ +40, +45) n=100 fail= 0 p50=0.0033 p95=0.0061 max=0.0089
+  [ +45, +50) n=100 fail= 0 p50=0.0036 p95=0.0073 max=0.0201
+  [ +50, +55) n=100 fail= 0 p50=0.0038 p95=0.0065 max=0.0112
+  [ +55, +60) n=100 fail= 0 p50=0.0046 p95=0.0094 max=0.0359
+  [ +60, +65) n=100 fail= 0 p50=0.0032 p95=0.0074 max=0.0119
+  [ +65, +70) n=100 fail= 0 p50=0.0040 p95=0.0087 max=0.0157
+  [ +70, +75) n=100 fail= 0 p50=0.0037 p95=0.0090 max=0.0203
+  [ +75, +80) n=100 fail= 0 p50=0.0039 p95=0.0094 max=0.0200
+  [ +80, +85) n=100 fail= 0 p50=0.0037 p95=0.0081 max=0.0092
+  [ +85, +90) n=100 fail= 0 p50=0.0039 p95=1.0028 max=1.0049
+  [ +90, +95) n=100 fail= 0 p50=0.0052 p95=0.0100 max=0.0140
+  [ +95,+100) n=100 fail= 0 p50=0.0052 p95=0.0098 max=0.0515
+  [+100,+105) n=100 fail= 0 p50=0.0043 p95=0.0095 max=0.0168
+  [+105,+110) n=100 fail= 0 p50=0.0043 p95=0.0092 max=0.0128
+  [+110,+115) n=100 fail= 0 p50=0.0046 p95=0.0116 max=0.0157
+  [+115,+120) n=100 fail= 0 p50=0.0051 p95=0.0101 max=0.0170
+  [+120,+125) n= 42 fail= 0 p50=0.0039 p95=0.0084 max=0.0100
+2xx requests slower than 0.5 s in the window: 30
+  slow seq 660 sent +3.092 s latency 1.004 s served main-0
+  slow seq 662 sent +3.192 s latency 1.007 s served main-0
+  slow seq 664 sent +3.292 s latency 1.003 s served main-0
+  slow seq 666 sent +3.392 s latency 1.004 s served main-0
+  slow seq 668 sent +3.492 s latency 1.007 s served main-0
+  slow seq 670 sent +3.683 s latency 1.009 s served main-0
+  slow seq 672 sent +3.692 s latency 1.007 s served main-0
+  slow seq 674 sent +3.792 s latency 1.005 s served main-0
+  slow seq 676 sent +3.892 s latency 1.004 s served main-0
+  slow seq 678 sent +3.991 s latency 1.005 s served main-0
+  slow seq 680 sent +4.092 s latency 1.005 s served main-0
+  slow seq 681 sent +4.142 s latency 1.004 s served main-0
+  slow seq 702 sent +5.193 s latency 1.007 s served main-0
+  slow seq 704 sent +5.292 s latency 1.005 s served main-0
+  slow seq 706 sent +5.392 s latency 1.005 s served main-0
+  slow seq 708 sent +5.492 s latency 1.006 s served main-0
+  slow seq 710 sent +5.592 s latency 1.005 s served main-0
+  slow seq 712 sent +5.692 s latency 1.006 s served main-0
+  slow seq 714 sent +5.792 s latency 1.005 s served main-0
+  slow seq 716 sent +5.892 s latency 1.006 s served main-0
+  slow seq 718 sent +5.992 s latency 1.006 s served main-0
+  slow seq 720 sent +6.092 s latency 1.004 s served main-0
+  slow seq 722 sent +6.192 s latency 1.004 s served main-0
+  slow seq 723 sent +6.242 s latency 1.003 s served main-0
+  slow seq 2343 sent +87.242 s latency 1.004 s served main-0
+  slow seq 2345 sent +87.342 s latency 1.003 s served main-0
+  slow seq 2347 sent +87.442 s latency 1.003 s served main-0
+  slow seq 2349 sent +87.542 s latency 1.003 s served main-0
+  slow seq 2351 sent +87.642 s latency 1.005 s served main-0
+  slow seq 2353 sent +87.742 s latency 1.003 s served main-0
+2xx latency in the window: n=3041 p50=0.0039 p99=0.0515 max=1.0087
+the lost pod answers to /hostname as 'main-1' (docker ps on m3 above lists its container)
+  answered, sent before the fault: {'main-0': 299, 'main-1': 300}
+  answered, sent 0 to 10 s: {'main-0': 200}
+  answered, sent 10 s to replacement ready: {'main-0': 1636, 'main-1': 6}
+  answered, sent replacement ready to end: {'main-0': 300, 'main-1': 300}
+2xx answers named 'main-1' to requests sent after 10 s and before the replacement was ready: 6
+A (failures only within 10 s of the fault, none before it): True
+B (all 2xx from 10 s after the fault to the end of the window): True
+C (replacement ready observed): True
+RESULT crash-1: PASS
+
+## crash-2 (crash)
+load average at start ['13.19', '12.57', '12.64'], at the fault ['12.83', '12.51', '12.61'], at the end ['6.94', '10.44', '11.85']
+placement before the fault (apps.pods): [('web:0:178', '02', True), ('web:1:178', '03', True)]  ok=True
+docker ps on m3 0.095 s, finished -0.00 s before the fault call:
+    6e2f9e44cc46 nca-web-main-1-g3 172.31.251.29:5000/live/busybox Up 57 seconds
+fault: docker kill, call returned after 1.066 s, rc 0
+  machine m3 reads 'active' at -30.5 s
+  machine m3 reads 'suspect' at +6.5 s
+  machine m3 reads 'unreachable' at +64.5 s
+  pod web:1:pending on m- ready=False state=pending at +64.5 s
+  pod web:1:199 on m4 ready=False state=pending at +65.5 s
+  pod web:1:199 on m4 ready=False state=starting at +66.5 s
+  pod web:1:199 on m4 ready=True state=ready at +68.5 s
+replacement ready: +68.5 s; window -30 s to +98.5 s after the fault; 2569 requests in it
+requests sent 2570; achieved rate in window 19.99/s; send lag max 11.3 ms, p99 2.2 ms
+failures in the window: 0  (before the fault 0, within 10 s 0, after 10 s 0)
+requests sent after 10 s and inside the window: 1771, not 2xx: 0
+latency of 2xx requests by send time (s after the fault; n, p50, p95, max, in seconds):
+  [ -30, -25) n= 98 fail= 0 p50=0.0038 p95=0.0080 max=0.0092
+  [ -25, -20) n=100 fail= 0 p50=0.0037 p95=0.0081 max=0.0109
+  [ -20, -15) n=100 fail= 0 p50=0.0030 p95=0.0055 max=0.0136
+  [ -15, -10) n=100 fail= 0 p50=0.0050 p95=0.0211 max=0.1932
+  [ -10,  -5) n=100 fail= 0 p50=0.0041 p95=0.0088 max=0.0181
+  [  -5,  +0) n=100 fail= 0 p50=0.0040 p95=0.0078 max=0.0120
+  [  +0,  +5) n=100 fail= 0 p50=0.0042 p95=1.0041 max=1.0079
+  [  +5, +10) n=100 fail= 0 p50=0.0040 p95=0.0073 max=0.0105
+  [ +10, +15) n=100 fail= 0 p50=0.0044 p95=0.0090 max=0.0108
+  [ +15, +20) n=100 fail= 0 p50=0.0041 p95=0.0084 max=0.0194
+  [ +20, +25) n=100 fail= 0 p50=0.0037 p95=0.0085 max=0.0138
+  [ +25, +30) n=100 fail= 0 p50=0.0043 p95=0.0464 max=0.0589
+  [ +30, +35) n=100 fail= 0 p50=0.0036 p95=0.0070 max=0.0099
+  [ +35, +40) n=100 fail= 0 p50=0.0042 p95=0.0106 max=0.0706
+  [ +40, +45) n=100 fail= 0 p50=0.0034 p95=0.0070 max=0.0179
+  [ +45, +50) n=100 fail= 0 p50=0.0036 p95=0.0073 max=0.0242
+  [ +50, +55) n=100 fail= 0 p50=0.0037 p95=0.0071 max=0.0094
+  [ +55, +60) n=100 fail= 0 p50=0.0038 p95=0.0068 max=0.0094
+  [ +60, +65) n=100 fail= 0 p50=0.0043 p95=0.0068 max=0.0096
+  [ +65, +70) n=100 fail= 0 p50=0.0044 p95=0.0087 max=0.0133
+  [ +70, +75) n=100 fail= 0 p50=0.0046 p95=0.0076 max=0.0099
+  [ +75, +80) n=100 fail= 0 p50=0.0044 p95=0.0071 max=0.0151
+  [ +80, +85) n=100 fail= 0 p50=0.0047 p95=0.0117 max=0.0215
+  [ +85, +90) n=100 fail= 0 p50=0.0043 p95=0.0081 max=0.0095
+  [ +90, +95) n=100 fail= 0 p50=0.0041 p95=0.0073 max=0.0098
+  [ +95,+100) n= 71 fail= 0 p50=0.0050 p95=0.0082 max=0.0098
+2xx requests slower than 0.5 s in the window: 21
+  slow seq 614 sent +0.801 s latency 1.007 s served main-0
+  slow seq 616 sent +0.901 s latency 1.004 s served main-0
+  slow seq 618 sent +1.001 s latency 1.003 s served main-0
+  slow seq 620 sent +1.101 s latency 1.004 s served main-0
+  slow seq 622 sent +1.200 s latency 1.004 s served main-0
+  slow seq 624 sent +1.300 s latency 1.004 s served main-0
+  slow seq 626 sent +1.401 s latency 1.003 s served main-0
+  slow seq 628 sent +1.501 s latency 1.004 s served main-0
+  slow seq 630 sent +1.601 s latency 1.004 s served main-0
+  slow seq 632 sent +1.701 s latency 1.005 s served main-0
+  slow seq 634 sent +1.801 s latency 1.004 s served main-0
+  slow seq 635 sent +1.851 s latency 1.003 s served main-0
+  slow seq 656 sent +2.901 s latency 1.008 s served main-0
+  slow seq 658 sent +3.001 s latency 1.004 s served main-0
+  slow seq 660 sent +3.101 s latency 1.003 s served main-0
+  slow seq 662 sent +3.201 s latency 1.003 s served main-0
+  slow seq 664 sent +3.300 s latency 1.004 s served main-0
+  slow seq 666 sent +3.401 s latency 1.003 s served main-0
+  slow seq 668 sent +3.501 s latency 1.003 s served main-0
+  slow seq 670 sent +3.601 s latency 1.003 s served main-0
+  slow seq 672 sent +3.701 s latency 1.004 s served main-0
+2xx latency in the window: n=2569 p50=0.0040 p99=0.0545 max=1.0079
+the lost pod answers to /hostname as 'main-1' (docker ps on m3 above lists its container)
+  answered, sent before the fault: {'main-0': 299, 'main-1': 299}
+  answered, sent 0 to 10 s: {'main-0': 198, 'main-1': 2}
+  answered, sent 10 s to replacement ready: {'main-0': 1171}
+  answered, sent replacement ready to end: {'main-0': 304, 'main-1': 296}
+2xx answers named 'main-1' to requests sent after 10 s and before the replacement was ready: 0
+A (failures only within 10 s of the fault, none before it): True
+B (all 2xx from 10 s after the fault to the end of the window): True
+C (replacement ready observed): True
+RESULT crash-2: PASS
+
+## crash-3 (crash)
+load average at start ['6.02', '10.12', '11.73'], at the fault ['5.81', '9.62', '11.50'], at the end ['8.46', '9.27', '11.17']
+placement before the fault (apps.pods): [('web:0:222', '02', True), ('web:1:222', '03', True)]  ok=True
+docker ps on m3 0.076 s, finished -0.00 s before the fault call:
+    633a39d5749e nca-web-main-1-g4 172.31.251.29:5000/live/busybox Up 37 seconds
+fault: docker kill, call returned after 1.301 s, rc 0
+  machine m3 reads 'active' at -30.5 s
+  machine m3 reads 'suspect' at +4.5 s
+  machine m3 reads 'unreachable' at +63.5 s
+  pod web:1:pending on m- ready=False state=pending at +63.5 s
+  pod web:1:243 on m4 ready=False state=pending at +64.5 s
+  pod web:1:243 on m4 ready=False state=starting at +65.5 s
+  pod web:1:243 on m4 ready=True state=ready at +69.5 s
+replacement ready: +69.5 s; window -30 s to +99.5 s after the fault; 2589 requests in it
+requests sent 2590; achieved rate in window 19.99/s; send lag max 546.9 ms, p99 3.8 ms
+failures in the window: 0  (before the fault 0, within 10 s 0, after 10 s 0)
+requests sent after 10 s and inside the window: 1790, not 2xx: 0
+latency of 2xx requests by send time (s after the fault; n, p50, p95, max, in seconds):
+  [ -30, -25) n= 99 fail= 0 p50=0.0045 p95=0.0078 max=0.0102
+  [ -25, -20) n=100 fail= 0 p50=0.0037 p95=0.0076 max=0.0090
+  [ -20, -15) n=100 fail= 0 p50=0.0044 p95=0.0080 max=0.0202
+  [ -15, -10) n=100 fail= 0 p50=0.0040 p95=0.0060 max=0.0084
+  [ -10,  -5) n=100 fail= 0 p50=0.0040 p95=0.0063 max=0.0119
+  [  -5,  +0) n=100 fail= 0 p50=0.0032 p95=0.0064 max=0.0093
+  [  +0,  +5) n=100 fail= 0 p50=0.0041 p95=1.0042 max=1.0086
+  [  +5, +10) n=100 fail= 0 p50=0.0033 p95=0.0072 max=0.0126
+  [ +10, +15) n=100 fail= 0 p50=0.0040 p95=0.0092 max=0.0225
+  [ +15, +20) n=100 fail= 0 p50=0.0032 p95=0.0063 max=0.0097
+  [ +20, +25) n=100 fail= 0 p50=0.0032 p95=0.0058 max=0.0075
+  [ +25, +30) n=100 fail= 0 p50=0.0036 p95=0.0074 max=0.0102
+  [ +30, +35) n=100 fail= 0 p50=0.0035 p95=0.0059 max=0.0102
+  [ +35, +40) n=100 fail= 0 p50=0.0043 p95=0.0086 max=0.0097
+  [ +40, +45) n=100 fail= 0 p50=0.0033 p95=0.0081 max=0.0108
+  [ +45, +50) n=100 fail= 0 p50=0.0033 p95=0.0071 max=0.0134
+  [ +50, +55) n=100 fail= 0 p50=0.0032 p95=0.0070 max=0.0095
+  [ +55, +60) n=100 fail= 0 p50=0.0030 p95=0.0050 max=0.0075
+  [ +60, +65) n=100 fail= 0 p50=0.0036 p95=0.0098 max=0.0544
+  [ +65, +70) n= 98 fail= 0 p50=0.0035 p95=0.0083 max=0.0311
+  [ +70, +75) n=102 fail= 0 p50=0.0043 p95=0.0079 max=0.0124
+  [ +75, +80) n=100 fail= 0 p50=0.0038 p95=0.0060 max=0.0079
+  [ +80, +85) n=100 fail= 0 p50=0.0039 p95=0.0068 max=0.0122
+  [ +85, +90) n=100 fail= 0 p50=0.0028 p95=0.0064 max=0.0387
+  [ +90, +95) n=100 fail= 0 p50=0.0034 p95=0.0076 max=0.0105
+  [ +95,+100) n= 90 fail= 0 p50=0.0036 p95=0.0075 max=0.0676
+2xx requests slower than 0.5 s in the window: 22
+  slow seq 620 sent +1.096 s latency 1.005 s served main-0
+  slow seq 622 sent +1.195 s latency 1.004 s served main-0
+  slow seq 624 sent +1.296 s latency 1.004 s served main-0
+  slow seq 626 sent +1.396 s latency 1.004 s served main-0
+  slow seq 628 sent +1.495 s latency 1.004 s served main-0
+  slow seq 630 sent +1.596 s latency 1.003 s served main-0
+  slow seq 632 sent +1.696 s latency 1.004 s served main-0
+  slow seq 634 sent +1.796 s latency 1.004 s served main-0
+  slow seq 636 sent +1.896 s latency 1.004 s served main-0
+  slow seq 638 sent +1.996 s latency 1.006 s served main-0
+  slow seq 640 sent +2.095 s latency 1.009 s served main-0
+  slow seq 641 sent +2.146 s latency 1.003 s served main-0
+  slow seq 662 sent +3.195 s latency 1.004 s served main-0
+  slow seq 664 sent +3.295 s latency 1.003 s served main-0
+  slow seq 666 sent +3.395 s latency 1.004 s served main-0
+  slow seq 668 sent +3.496 s latency 1.004 s served main-0
+  slow seq 670 sent +3.595 s latency 1.004 s served main-0
+  slow seq 672 sent +3.696 s latency 1.003 s served main-0
+  slow seq 674 sent +3.795 s latency 1.004 s served main-0
+  slow seq 676 sent +3.896 s latency 1.003 s served main-0
+  slow seq 678 sent +3.996 s latency 1.004 s served main-0
+  slow seq 680 sent +4.095 s latency 1.004 s served main-0
+2xx latency in the window: n=2589 p50=0.0036 p99=0.0311 max=1.0086
+the lost pod answers to /hostname as 'main-1' (docker ps on m3 above lists its container)
+  answered, sent before the fault: {'main-0': 299, 'main-1': 300}
+  answered, sent 0 to 10 s: {'main-0': 200}
+  answered, sent 10 s to replacement ready: {'main-0': 1188, 'main-1': 2}
+  answered, sent replacement ready to end: {'main-0': 300, 'main-1': 300}
+2xx answers named 'main-1' to requests sent after 10 s and before the replacement was ready: 2
+A (failures only within 10 s of the fault, none before it): True
+B (all 2xx from 10 s after the fault to the end of the window): True
+C (replacement ready observed): True
+RESULT crash-3: PASS
+
+## crash-4 (crash)
+load average at start ['9.88', '9.53', '11.22'], at the fault ['13.14', '10.29', '11.41'], at the end ['5.59', '8.69', '10.74']
+placement before the fault (apps.pods): [('web:0:265', '02', True), ('web:1:265', '03', True)]  ok=True
+docker ps on m3 0.104 s, finished 0.00 s before the fault call:
+    2e291ea0f358 nca-web-main-1-g5 172.31.251.29:5000/live/busybox Up 39 seconds
+fault: docker kill, call returned after 2.54 s, rc 0
+  machine m3 reads 'active' at -30.5 s
+  machine m3 reads 'suspect' at +6.5 s
+  machine m3 reads 'unreachable' at +66.5 s
+  pod web:1:pending on m- ready=False state=pending at +66.5 s
+  pod web:1:285 on m4 ready=False state=pending at +67.5 s
+  pod web:1:285 on m4 ready=True state=ready at +70.7 s
+replacement ready: +70.7 s; window -30 s to +100.7 s after the fault; 2612 requests in it
+requests sent 2613; achieved rate in window 19.99/s; send lag max 75.2 ms, p99 1.7 ms
+failures in the window: 0  (before the fault 0, within 10 s 0, after 10 s 0)
+requests sent after 10 s and inside the window: 1813, not 2xx: 0
+latency of 2xx requests by send time (s after the fault; n, p50, p95, max, in seconds):
+  [ -30, -25) n= 99 fail= 0 p50=0.0036 p95=0.0102 max=0.0176
+  [ -25, -20) n=100 fail= 0 p50=0.0035 p95=0.0059 max=0.0105
+  [ -20, -15) n=100 fail= 0 p50=0.0032 p95=0.0046 max=0.0123
+  [ -15, -10) n=100 fail= 0 p50=0.0033 p95=0.0058 max=0.0085
+  [ -10,  -5) n=100 fail= 0 p50=0.0031 p95=0.0067 max=0.0103
+  [  -5,  +0) n=100 fail= 0 p50=0.0037 p95=0.0073 max=0.0104
+  [  +0,  +5) n=100 fail= 0 p50=0.0037 p95=1.0048 max=1.0130
+  [  +5, +10) n=100 fail= 0 p50=0.0032 p95=0.0075 max=1.0044
+  [ +10, +15) n=100 fail= 0 p50=0.0042 p95=0.0059 max=0.0068
+  [ +15, +20) n=100 fail= 0 p50=0.0043 p95=0.0073 max=0.0428
+  [ +20, +25) n=100 fail= 0 p50=0.0036 p95=0.0072 max=0.0274
+  [ +25, +30) n=100 fail= 0 p50=0.0033 p95=0.0078 max=0.0117
+  [ +30, +35) n=100 fail= 0 p50=0.0030 p95=0.0059 max=0.0094
+  [ +35, +40) n=100 fail= 0 p50=0.0028 p95=0.0051 max=0.0069
+  [ +40, +45) n=100 fail= 0 p50=0.0030 p95=0.0052 max=0.0067
+  [ +45, +50) n=100 fail= 0 p50=0.0030 p95=0.0047 max=0.0099
+  [ +50, +55) n=100 fail= 0 p50=0.0029 p95=0.0044 max=0.0088
+  [ +55, +60) n=100 fail= 0 p50=0.0030 p95=0.0049 max=0.0070
+  [ +60, +65) n=100 fail= 0 p50=0.0033 p95=0.0066 max=0.0096
+  [ +65, +70) n=100 fail= 0 p50=0.0033 p95=0.0076 max=0.0158
+  [ +70, +75) n=100 fail= 0 p50=0.0036 p95=0.0061 max=0.0103
+  [ +75, +80) n=100 fail= 0 p50=0.0033 p95=0.0055 max=0.0091
+  [ +80, +85) n=100 fail= 0 p50=0.0033 p95=0.0052 max=0.0085
+  [ +85, +90) n=100 fail= 0 p50=0.0032 p95=0.0069 max=0.0101
+  [ +90, +95) n=100 fail= 0 p50=0.0032 p95=0.0060 max=0.0082
+  [ +95,+100) n=100 fail= 0 p50=0.0030 p95=0.0054 max=0.0080
+  [+100,+105) n= 13 fail= 0 p50=0.0028 p95=0.0033 max=0.0035
+2xx requests slower than 0.5 s in the window: 22
+  slow seq 645 sent +2.330 s latency 1.003 s served main-0
+  slow seq 647 sent +2.430 s latency 1.006 s served main-0
+  slow seq 649 sent +2.530 s latency 1.004 s served main-0
+  slow seq 651 sent +2.630 s latency 1.004 s served main-0
+  slow seq 653 sent +2.730 s latency 1.013 s served main-0
+  slow seq 655 sent +2.830 s latency 1.004 s served main-0
+  slow seq 657 sent +2.931 s latency 1.006 s served main-0
+  slow seq 659 sent +3.030 s latency 1.004 s served main-0
+  slow seq 661 sent +3.130 s latency 1.007 s served main-0
+  slow seq 663 sent +3.230 s latency 1.004 s served main-0
+  slow seq 665 sent +3.330 s latency 1.006 s served main-0
+  slow seq 666 sent +3.381 s latency 1.004 s served main-0
+  slow seq 687 sent +4.431 s latency 1.003 s served main-0
+  slow seq 689 sent +4.530 s latency 1.003 s served main-0
+  slow seq 691 sent +4.631 s latency 1.003 s served main-0
+  slow seq 693 sent +4.730 s latency 1.004 s served main-0
+  slow seq 695 sent +4.831 s latency 1.004 s served main-0
+  slow seq 697 sent +4.930 s latency 1.005 s served main-0
+  slow seq 699 sent +5.030 s latency 1.004 s served main-0
+  slow seq 701 sent +5.130 s latency 1.004 s served main-0
+  slow seq 703 sent +5.230 s latency 1.003 s served main-0
+  slow seq 705 sent +5.330 s latency 1.004 s served main-0
+2xx latency in the window: n=2612 p50=0.0032 p99=0.0158 max=1.0130
+the lost pod answers to /hostname as 'main-1' (docker ps on m3 above lists its container)
+  answered, sent before the fault: {'main-0': 299, 'main-1': 300}
+  answered, sent 0 to 10 s: {'main-0': 181, 'main-1': 19}
+  answered, sent 10 s to replacement ready: {'main-0': 1213}
+  answered, sent replacement ready to end: {'main-0': 304, 'main-1': 296}
+2xx answers named 'main-1' to requests sent after 10 s and before the replacement was ready: 0
+A (failures only within 10 s of the fault, none before it): True
+B (all 2xx from 10 s after the fault to the end of the window): True
+C (replacement ready observed): True
+RESULT crash-4: PASS
+
+## crash-5 (crash)
+load average at start ['6.74', '8.80', '10.75'], at the fault ['5.62', '8.34', '10.53'], at the end ['6.29', '7.95', '10.17']
+placement before the fault (apps.pods): [('web:0:310', '02', True), ('web:1:310', '03', True)]  ok=True
+docker ps on m3 0.111 s, finished 0.00 s before the fault call:
+    a94cff6049dd nca-web-main-1-g6 172.31.251.29:5000/live/busybox Up 37 seconds
+fault: docker kill, call returned after 0.351 s, rc 0
+  machine m3 reads 'active' at -30.5 s
+  machine m3 reads 'suspect' at +3.5 s
+  machine m3 reads 'unreachable' at +63.5 s
+  pod web:1:pending on m- ready=False state=pending at +63.5 s
+  pod web:1:332 on m4 ready=False state=pending at +64.5 s
+  pod web:1:332 on m4 ready=False state=starting at +65.5 s
+  pod web:1:332 on m4 ready=True state=ready at +67.5 s
+replacement ready: +67.5 s; window -30 s to +97.5 s after the fault; 2549 requests in it
+requests sent 2550; achieved rate in window 19.99/s; send lag max 6.0 ms, p99 1.8 ms
+failures in the window: 0  (before the fault 0, within 10 s 0, after 10 s 0)
+requests sent after 10 s and inside the window: 1750, not 2xx: 0
+latency of 2xx requests by send time (s after the fault; n, p50, p95, max, in seconds):
+  [ -30, -25) n= 99 fail= 0 p50=0.0031 p95=0.0062 max=0.0125
+  [ -25, -20) n=100 fail= 0 p50=0.0031 p95=0.0053 max=0.0077
+  [ -20, -15) n=100 fail= 0 p50=0.0032 p95=0.0061 max=0.0090
+  [ -15, -10) n=100 fail= 0 p50=0.0034 p95=0.0052 max=0.0092
+  [ -10,  -5) n=100 fail= 0 p50=0.0033 p95=0.0059 max=0.0079
+  [  -5,  +0) n=100 fail= 0 p50=0.0037 p95=0.0065 max=0.0090
+  [  +0,  +5) n=100 fail= 0 p50=0.0048 p95=1.0059 max=1.0077
+  [  +5, +10) n=100 fail= 0 p50=0.0034 p95=0.0069 max=0.0102
+  [ +10, +15) n=100 fail= 0 p50=0.0036 p95=0.0062 max=0.0078
+  [ +15, +20) n=100 fail= 0 p50=0.0039 p95=0.0068 max=0.0079
+  [ +20, +25) n=100 fail= 0 p50=0.0036 p95=0.0069 max=0.0088
+  [ +25, +30) n=100 fail= 0 p50=0.0031 p95=0.0060 max=0.0080
+  [ +30, +35) n=100 fail= 0 p50=0.0030 p95=0.0053 max=0.0077
+  [ +35, +40) n=100 fail= 0 p50=0.0031 p95=0.0063 max=0.0089
+  [ +40, +45) n=100 fail= 0 p50=0.0032 p95=0.0055 max=0.0106
+  [ +45, +50) n=100 fail= 0 p50=0.0037 p95=0.0081 max=0.0105
+  [ +50, +55) n=100 fail= 0 p50=0.0043 p95=0.0076 max=0.0141
+  [ +55, +60) n=100 fail= 0 p50=0.0034 p95=0.0068 max=0.0151
+  [ +60, +65) n=100 fail= 0 p50=0.0044 p95=0.0080 max=0.0191
+  [ +65, +70) n=100 fail= 0 p50=0.0042 p95=0.0085 max=0.0191
+  [ +70, +75) n=100 fail= 0 p50=0.0037 p95=0.0060 max=0.0103
+  [ +75, +80) n=100 fail= 0 p50=0.0036 p95=0.0050 max=0.0076
+  [ +80, +85) n=100 fail= 0 p50=0.0037 p95=0.0063 max=0.0109
+  [ +85, +90) n=100 fail= 0 p50=0.0034 p95=0.0055 max=0.0063
+  [ +90, +95) n=100 fail= 0 p50=0.0033 p95=0.0060 max=0.0078
+  [ +95,+100) n= 50 fail= 0 p50=0.0029 p95=0.0051 max=0.0062
+2xx requests slower than 0.5 s in the window: 18
+  slow seq 602 sent +0.183 s latency 1.007 s served main-0
+  slow seq 604 sent +0.283 s latency 1.005 s served main-0
+  slow seq 606 sent +0.383 s latency 1.006 s served main-0
+  slow seq 608 sent +0.483 s latency 1.006 s served main-0
+  slow seq 610 sent +0.583 s latency 1.005 s served main-0
+  slow seq 612 sent +0.683 s latency 1.006 s served main-0
+  slow seq 614 sent +0.783 s latency 1.005 s served main-0
+  slow seq 616 sent +0.883 s latency 1.007 s served main-0
+  slow seq 618 sent +0.983 s latency 1.004 s served main-0
+  slow seq 620 sent +1.083 s latency 1.007 s served main-0
+  slow seq 622 sent +1.183 s latency 1.008 s served main-0
+  slow seq 623 sent +1.233 s latency 1.005 s served main-0
+  slow seq 644 sent +2.283 s latency 1.007 s served main-0
+  slow seq 646 sent +2.383 s latency 1.005 s served main-0
+  slow seq 648 sent +2.483 s latency 1.005 s served main-0
+  slow seq 650 sent +2.583 s latency 1.004 s served main-0
+  slow seq 652 sent +2.683 s latency 1.005 s served main-0
+  slow seq 654 sent +2.783 s latency 1.004 s served main-0
+2xx latency in the window: n=2549 p50=0.0035 p99=0.0123 max=1.0077
+the lost pod answers to /hostname as 'main-1' (docker ps on m3 above lists its container)
+  answered, sent before the fault: {'main-0': 299, 'main-1': 300}
+  answered, sent 0 to 10 s: {'main-0': 199, 'main-1': 1}
+  answered, sent 10 s to replacement ready: {'main-0': 1150}
+  answered, sent replacement ready to end: {'main-0': 305, 'main-1': 295}
+2xx answers named 'main-1' to requests sent after 10 s and before the replacement was ready: 0
+A (failures only within 10 s of the fault, none before it): True
+B (all 2xx from 10 s after the fault to the end of the window): True
+C (replacement ready observed): True
+RESULT crash-5: PASS
+
+## cut-6 (cut)
+load average at start ['5.61', '7.75', '10.08'], at the fault ['3.80', '7.12', '9.80'], at the end ['13.83', '8.51', '9.74']
+placement before the fault (apps.pods): [('web:0:356', '02', True), ('web:1:356', '03', True)]  ok=True
+docker ps on m3 0.09 s, finished 0.00 s before the fault call:
+    4dbe33df801a nca-web-main-1-g7 172.31.251.29:5000/live/busybox Up 37 seconds
+fault: iptables cut m3 <-> m1, call returned after 0.058 s, rc 0
+  machine m3 reads 'active' at -30.5 s
+replacement ready: never; window -30 s to +180.1 s after the fault; 4201 requests in it
+requests sent 4202; achieved rate in window 19.99/s; send lag max 35.4 ms, p99 5.9 ms
+failures in the window: 0  (before the fault 0, within 10 s 0, after 10 s 0)
+requests sent after 10 s and inside the window: 3402, not 2xx: 0
+latency of 2xx requests by send time (s after the fault; n, p50, p95, max, in seconds):
+  [ -30, -25) n= 99 fail= 0 p50=0.0032 p95=0.0054 max=0.0080
+  [ -25, -20) n=100 fail= 0 p50=0.0033 p95=0.0091 max=0.0136
+  [ -20, -15) n=100 fail= 0 p50=0.0034 p95=0.0052 max=0.0095
+  [ -15, -10) n=100 fail= 0 p50=0.0033 p95=0.0054 max=0.0099
+  [ -10,  -5) n=100 fail= 0 p50=0.0030 p95=0.0054 max=0.0093
+  [  -5,  +0) n=100 fail= 0 p50=0.0029 p95=0.0048 max=0.0081
+  [  +0,  +5) n=100 fail= 0 p50=0.0030 p95=1.0035 max=2.0039
+  [  +5, +10) n=100 fail= 0 p50=0.0030 p95=0.0045 max=0.0078
+  [ +10, +15) n=100 fail= 0 p50=0.0034 p95=0.0067 max=0.0097
+  [ +15, +20) n=100 fail= 0 p50=0.0034 p95=0.0063 max=0.0146
+  [ +20, +25) n=100 fail= 0 p50=0.0033 p95=0.0062 max=0.0097
+  [ +25, +30) n=100 fail= 0 p50=0.0035 p95=0.0086 max=0.0105
+  [ +30, +35) n=100 fail= 0 p50=0.0038 p95=0.0092 max=0.0124
+  [ +35, +40) n=100 fail= 0 p50=0.0036 p95=0.0075 max=0.0107
+  [ +40, +45) n=100 fail= 0 p50=0.0037 p95=0.0072 max=0.0204
+  [ +45, +50) n=100 fail= 0 p50=0.0038 p95=0.0068 max=0.0097
+  [ +50, +55) n=100 fail= 0 p50=0.0037 p95=0.0068 max=0.0154
+  [ +55, +60) n=100 fail= 0 p50=0.0030 p95=0.0059 max=0.0107
+  [ +60, +65) n=100 fail= 0 p50=0.0028 p95=0.0040 max=0.0059
+  [ +65, +70) n=100 fail= 0 p50=0.0032 p95=0.0053 max=0.0145
+  [ +70, +75) n=100 fail= 0 p50=0.0031 p95=0.0050 max=0.0123
+  [ +75, +80) n=100 fail= 0 p50=0.0029 p95=0.0041 max=0.0088
+  [ +80, +85) n=100 fail= 0 p50=0.0033 p95=0.0077 max=0.0240
+  [ +85, +90) n=100 fail= 0 p50=0.0031 p95=0.0050 max=0.0102
+  [ +90, +95) n=100 fail= 0 p50=0.0031 p95=0.0059 max=0.0094
+  [ +95,+100) n=100 fail= 0 p50=0.0032 p95=0.0057 max=0.0124
+  [+100,+105) n=100 fail= 0 p50=0.0038 p95=0.0097 max=0.0192
+  [+105,+110) n=100 fail= 0 p50=0.0036 p95=0.0052 max=0.0077
+  [+110,+115) n=100 fail= 0 p50=0.0034 p95=0.0049 max=0.0120
+  [+115,+120) n=100 fail= 0 p50=0.0034 p95=0.0068 max=0.0097
+  [+120,+125) n=100 fail= 0 p50=0.0036 p95=0.0059 max=0.0077
+  [+125,+130) n=100 fail= 0 p50=0.0039 p95=0.0063 max=0.0198
+  [+130,+135) n=100 fail= 0 p50=0.0043 p95=0.0103 max=0.0223
+  [+135,+140) n=100 fail= 0 p50=0.0067 p95=0.0208 max=0.0635
+  [+140,+145) n=100 fail= 0 p50=0.0064 p95=0.0153 max=0.0729
+  [+145,+150) n=100 fail= 0 p50=0.0101 p95=0.0299 max=0.0455
+  [+150,+155) n=100 fail= 0 p50=0.0045 p95=0.0084 max=0.0105
+  [+155,+160) n=100 fail= 0 p50=0.0039 p95=0.0066 max=0.0091
+  [+160,+165) n=100 fail= 0 p50=0.0095 p95=0.0319 max=0.1107
+  [+165,+170) n=100 fail= 0 p50=0.0103 p95=0.0177 max=0.0320
+  [+170,+175) n=100 fail= 0 p50=0.0109 p95=0.0215 max=0.0318
+  [+175,+180) n=100 fail= 0 p50=0.0119 p95=0.0252 max=0.0546
+  [+180,+185) n=  2 fail= 0 p50=0.0082 p95=0.0111 max=0.0111
+2xx requests slower than 0.5 s in the window: 21
+  slow seq 600 sent +0.074 s latency 1.003 s served main-0
+  slow seq 602 sent +0.174 s latency 1.003 s served main-0
+  slow seq 604 sent +0.274 s latency 1.003 s served main-0
+  slow seq 606 sent +0.374 s latency 1.003 s served main-0
+  slow seq 608 sent +0.474 s latency 1.004 s served main-0
+  slow seq 610 sent +0.575 s latency 1.003 s served main-0
+  slow seq 612 sent +0.674 s latency 1.003 s served main-0
+  slow seq 614 sent +0.775 s latency 1.003 s served main-0
+  slow seq 616 sent +0.874 s latency 1.003 s served main-0
+  slow seq 618 sent +0.974 s latency 1.003 s served main-0
+  slow seq 620 sent +1.074 s latency 1.003 s served main-0
+  slow seq 621 sent +1.124 s latency 2.004 s served main-0
+  slow seq 643 sent +2.224 s latency 1.004 s served main-0
+  slow seq 645 sent +2.325 s latency 1.003 s served main-0
+  slow seq 647 sent +2.424 s latency 1.003 s served main-0
+  slow seq 649 sent +2.524 s latency 1.003 s served main-0
+  slow seq 651 sent +2.624 s latency 1.004 s served main-0
+  slow seq 653 sent +2.724 s latency 1.004 s served main-0
+  slow seq 655 sent +2.825 s latency 1.003 s served main-0
+  slow seq 657 sent +2.924 s latency 1.004 s served main-0
+  slow seq 659 sent +3.025 s latency 1.003 s served main-0
+2xx latency in the window: n=4201 p50=0.0036 p99=0.0297 max=2.0039
+the lost pod answers to /hostname as 'main-1' (docker ps on m3 above lists its container)
+  answered, sent before the fault: {'main-0': 299, 'main-1': 300}
+  answered, sent 0 to 10 s: {'main-0': 200}
+  answered, sent 10 s to replacement ready: {'main-0': 3146, 'main-1': 256}
+  answered, sent replacement ready to end: {}
+2xx answers named 'main-1' to requests sent after 10 s and before the replacement was ready: 256
+A (failures only within 10 s of the fault, none before it): True
+B (all 2xx from 10 s after the fault to the end of the window): True
+C (replacement ready observed): False
+RESULT cut-6: FAIL
+
+SUMMARY
+{"name": "crash-1", "A": true, "B": true, "C": true, "fails": 0, "late": 0, "pre": 0, "ready_after": 92.0990219116211, "requests": 3041}
+{"name": "crash-2", "A": true, "B": true, "C": true, "fails": 0, "late": 0, "pre": 0, "ready_after": 68.51927495002747, "requests": 2569}
+{"name": "crash-3", "A": true, "B": true, "C": true, "fails": 0, "late": 0, "pre": 0, "ready_after": 69.5364305973053, "requests": 2589}
+{"name": "crash-4", "A": true, "B": true, "C": true, "fails": 0, "late": 0, "pre": 0, "ready_after": 70.67905950546265, "requests": 2612}
+{"name": "crash-5", "A": true, "B": true, "C": true, "fails": 0, "late": 0, "pre": 0, "ready_after": 67.50618720054626, "requests": 2549}
+{"name": "cut-6", "A": true, "B": true, "C": false, "fails": 0, "late": 0, "pre": 0, "ready_after": null, "requests": 4201}
+## crash-1 (crash)
+load average at start ['11.14', '12.15', '12.57'], at the fault ['12.14', '12.31', '12.61'], at the end ['14.95', '12.66', '12.67']
+requests sent in the window (fault-30 s to end) 3041, of them after the fault 2442; not 2xx in the window 0 (before the fault 0, after 0)
+last failed request after the fault: none
+failures sent within 10 s of the fault: 0; after 10 s: 0
+stalls above 200 ms in the whole run: host 0 (# samples 3060 worst 0.0070), inside m1 0 (# samples 3040 worst 0.0100)
+failed requests in a stall (during): 0 of 0; counts above include all of them
+  daemon m1: out machine=0000000000000003 at +6.01 s after the fault
+  daemon m2: out machine=0000000000000003 at +6.01 s after the fault
+
+## crash-2 (crash)
+load average at start ['13.19', '12.57', '12.64'], at the fault ['12.83', '12.51', '12.61'], at the end ['6.94', '10.44', '11.85']
+requests sent in the window (fault-30 s to end) 2569, of them after the fault 1971; not 2xx in the window 0 (before the fault 0, after 0)
+last failed request after the fault: none
+failures sent within 10 s of the fault: 0; after 10 s: 0
+stalls above 200 ms in the whole run: host 0 (# samples 2580 worst 0.0161), inside m1 0 (# samples 2580 worst 0.0100)
+failed requests in a stall (during): 0 of 0; counts above include all of them
+  daemon m1: out machine=0000000000000003 at +3.55 s after the fault
+  daemon m2: out machine=0000000000000003 at +2.89 s after the fault
+
+## crash-3 (crash)
+load average at start ['6.02', '10.12', '11.73'], at the fault ['5.81', '9.62', '11.50'], at the end ['8.46', '9.27', '11.17']
+requests sent in the window (fault-30 s to end) 2589, of them after the fault 1990; not 2xx in the window 0 (before the fault 0, after 0)
+last failed request after the fault: none
+failures sent within 10 s of the fault: 0; after 10 s: 0
+stalls above 200 ms in the whole run: host 0 (# samples 2600 worst 0.0100), inside m1 0 (# samples 2600 worst 0.0100)
+failed requests in a stall (during): 0 of 0; counts above include all of them
+  daemon m1: out machine=0000000000000003 at +3.84 s after the fault
+  daemon m2: out machine=0000000000000003 at +3.20 s after the fault
+
+## crash-4 (crash)
+load average at start ['9.88', '9.53', '11.22'], at the fault ['13.14', '10.29', '11.41'], at the end ['5.59', '8.69', '10.74']
+requests sent in the window (fault-30 s to end) 2612, of them after the fault 2013; not 2xx in the window 0 (before the fault 0, after 0)
+last failed request after the fault: none
+failures sent within 10 s of the fault: 0; after 10 s: 0
+stalls above 200 ms in the whole run: host 0 (# samples 2620 worst 0.0102), inside m1 0 (# samples 2620 worst 0.0200)
+failed requests in a stall (during): 0 of 0; counts above include all of them
+  daemon m1: out machine=0000000000000003 at +5.04 s after the fault
+  daemon m2: out machine=0000000000000003 at +4.52 s after the fault
+
+## crash-5 (crash)
+load average at start ['6.74', '8.80', '10.75'], at the fault ['5.62', '8.34', '10.53'], at the end ['6.29', '7.95', '10.17']
+requests sent in the window (fault-30 s to end) 2549, of them after the fault 1950; not 2xx in the window 0 (before the fault 0, after 0)
+last failed request after the fault: none
+failures sent within 10 s of the fault: 0; after 10 s: 0
+stalls above 200 ms in the whole run: host 0 (# samples 2560 worst 0.0025), inside m1 0 (# samples 2560 worst 0.0100)
+failed requests in a stall (during): 0 of 0; counts above include all of them
+  daemon m1: out machine=0000000000000003 at +2.63 s after the fault
+  daemon m2: out machine=0000000000000003 at +3.19 s after the fault
+
+## cut-6 (cut)
+load average at start ['5.61', '7.75', '10.08'], at the fault ['3.80', '7.12', '9.80'], at the end ['13.83', '8.51', '9.74']
+requests sent in the window (fault-30 s to end) 4201, of them after the fault 3602; not 2xx in the window 0 (before the fault 0, after 0)
+last failed request after the fault: none
+failures sent within 10 s of the fault: 0; after 10 s: 0
+stalls above 200 ms in the whole run: host 0 (# samples 4200 worst 0.0187), inside m1 0 (# samples 4200 worst 0.0200)
+failed requests in a stall (during): 0 of 0; counts above include all of them
+  daemon m1: out machine=0000000000000003 at +3.02 s after the fault, -147.10 s after the end of the fault
+  daemon m1: back machine=0000000000000003 at +154.24 s after the fault, +4.12 s after the end of the fault
+way back: the fault ended at +150.1 s after the fault; requests sent from then to the end 601, not 2xx 0, 2xx slower than 0.5 s 0
+  first answer of 'main-1' (the pod of m3) sent +4.406 s after the end of the fault
+  failures sent after that first answer: 0
+  answered after the end of the fault: {'main-0': 344, 'main-1': 257}
+
+## quiet-1 (no fault, 360.0 s requested, 360 s of load)
+load average at start ['13.09', '13.50', '13.48'], every 30 s [['13.60', '13.61', '13.52'], ['11.27', '13.09', '13.35'], ['9.66', '12.53', '13.15'], ['8.40', '11.96', '12.95'], ['8.23', '11.58', '12.79'], ['7.04', '10.98', '12.55'], ['6.13', '10.38', '12.30'], ['8.21', '10.50', '12.28'], ['5.78', '9.71', '11.96'], ['6.80', '9.58', '11.84'], ['14.26', '11.16', '12.30'], ['16.44', '11.99', '12.54']], at the end ['16.44', '11.99', '12.54']
+requests sent 7190, not 2xx 0; slower than 0.5 s: 0; max latency 0.1447 s
+stalls above 200 ms: host 0 (# samples 7180 worst 0.0114), inside m1 0 (# samples 7160 worst 0.0100)
+daemon lines 'does not answer over the overlay' (a machine left out) during the load: 0; 'answers again': 0; 'cannot update the proxy': 0
+RESULT quiet-1: leave-out events 0, failed requests 0
+
+## return-7 (crashreturn)
+load average at start ['12.43', '10.27', '10.30'], at the fault ['8.48', '9.52', '10.05'], at the end ['6.43', '8.51', '9.61']
+requests sent in the window (fault-30 s to end) 2798, of them after the fault 2200; not 2xx in the window 0 (before the fault 0, after 0)
+last failed request after the fault: none
+failures sent within 10 s of the fault: 0; after 10 s: 0
+stalls above 200 ms in the whole run: host 0 (# samples 2820 worst 0.0164), inside m1 0 (# samples 2800 worst 0.0100)
+failed requests in a stall (during): 0 of 0; counts above include all of them
+  daemon m1: out machine=0000000000000003 at +2.77 s after the fault, -17.23 s after the end of the fault
+  daemon m1: back machine=0000000000000003 at +21.88 s after the fault, +1.88 s after the end of the fault
+  daemon m2: out machine=0000000000000003 at +3.10 s after the fault, -16.90 s after the end of the fault
+  daemon m2: back machine=0000000000000003 at +22.23 s after the fault, +2.23 s after the end of the fault
+way back: the fault ended at +20.0 s after the fault; requests sent from then to the end 1801, not 2xx 0, 2xx slower than 0.5 s 0
+  first answer of 'main-1' (the pod of m3) sent +2.603 s after the end of the fault
+  failures sent after that first answer: 0
+  answered after the end of the fault: {'main-0': 931, 'main-1': 870}
+
+finished rc=0

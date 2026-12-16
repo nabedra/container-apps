@@ -1,0 +1,8 @@
+GATE quiet 16:17:54 load1=13.09 waited=0s load average: 13.09, 13.50, 13.48
+GATE crash-1 16:25:55 load1=11.33 waited=120s load average: 11.33, 12.20, 12.59
+GATE crash-2 16:29:06 load1=13.19 waited=20s load average: 13.19, 12.57, 12.64
+GATE crash-3 16:31:30 load1=6.02 waited=0s load average: 6.02, 10.12, 11.73
+GATE crash-4 16:34:02 load1=9.88 waited=0s load average: 9.88, 9.53, 11.22
+GATE crash-5 16:36:28 load1=6.74 waited=0s load average: 6.74, 8.80, 10.75
+GATE cut-6 16:38:50 load1=5.61 waited=0s load average: 5.61, 7.75, 10.08
+GATE return-7 16:43:55 load1=12.43 waited=80s load average: 12.43, 10.27, 10.30

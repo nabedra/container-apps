@@ -1,0 +1,10 @@
+Checking patch daemon/src/proxy/mod.rs...
+Checking patch daemon/src/machine/mod.rs...
+Applied patch daemon/src/proxy/mod.rs cleanly.
+Applied patch daemon/src/machine/mod.rs cleanly.
+ daemon/src/machine/mod.rs | 1 -
+ daemon/src/proxy/mod.rs   | 3 +--
+ 2 files changed, 1 insertion(+), 3 deletions(-)
+   Compiling nabedra-container-apps v1.2.2 (/home/dev/nca123/mut/daemon)
+    Finished `dev` profile [unoptimized] target(s) in 1m 44s
+4eb45cb85666af03873ad854c91e6b8cd8c11010a3c58cc0e2cbbcff8477a9e6  /home/dev/nca123/rel/mut-FT-028
