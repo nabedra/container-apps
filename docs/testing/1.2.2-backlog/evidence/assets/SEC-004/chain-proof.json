@@ -1,0 +1,105 @@
+{
+ "real_ca_sha256": "0d40d9e58d8233fb5180ecd24f2c84ab7e92aa875b3bb0f6a0cfa752173270e9",
+ "servers": {
+  "impostor a": {
+   "address": "172.31.249.1:17441",
+   "chain_sha256": [
+    "7f7b4e8ae7d1c3a6e8d9224173374de5b24b73e6b0df52a6fe0d018af7d3ee0e"
+   ],
+   "real_ca_in_chain": false,
+   "openssl_with_real_ca_only": [
+    "verify error:num=18:self-signed certificate",
+    "Verify return code: 18 (self-signed certificate)"
+   ]
+  },
+  "impostor e": {
+   "address": "172.31.249.1:17445",
+   "chain_sha256": [
+    "6ef7104df8897f66dcc69e7b1a5c2a74c30bfcebede101ed3444bb26f55aa924",
+    "0d40d9e58d8233fb5180ecd24f2c84ab7e92aa875b3bb0f6a0cfa752173270e9"
+   ],
+   "real_ca_in_chain": true,
+   "openssl_with_real_ca_only": [
+    "verify error:num=18:self-signed certificate",
+    "Verify return code: 18 (self-signed certificate)"
+   ]
+  },
+  "impostor e2": {
+   "address": "172.31.249.1:17446",
+   "chain_sha256": [
+    "1444c36e6edaec060097d0414061b060dc98ad42044d7d4fa1fd83d9f1e01aaa",
+    "0d40d9e58d8233fb5180ecd24f2c84ab7e92aa875b3bb0f6a0cfa752173270e9"
+   ],
+   "real_ca_in_chain": true,
+   "openssl_with_real_ca_only": [
+    "verify error:num=7:certificate signature failure",
+    "Verify return code: 7 (certificate signature failure)"
+   ]
+  },
+  "real machine 1": {
+   "address": "172.31.249.11:7400",
+   "chain_sha256": [
+    "ae1597df7d78239b20bc1592b35b3bad6a53c2fa38e083bbaeecd18cdb5e1207",
+    "0d40d9e58d8233fb5180ecd24f2c84ab7e92aa875b3bb0f6a0cfa752173270e9"
+   ],
+   "real_ca_in_chain": true,
+   "openssl_with_real_ca_only": [
+    "Verify return code: 0 (ok)",
+    "Verify return code: 0 (ok)",
+    "Verify return code: 0 (ok)"
+   ]
+  }
+ },
+ "fresh_install_state": {
+  "files": {
+   "nca": {
+    "type": "d",
+    "mode": "0o700",
+    "kind": "directory",
+    "size": 0,
+    "sha256": null
+   },
+   "nca/local.db-wal": {
+    "type": "f",
+    "mode": "0o600",
+    "kind": "sqlite write-ahead log",
+    "size": 8272,
+    "sha256": "012875b6ce83471af37ef681114c4f6b21d4266b8d9dc0954c4c975116a21180"
+   },
+   "nca/local.db-shm": {
+    "type": "f",
+    "mode": "0o600",
+    "kind": "sqlite shared memory",
+    "size": 32768,
+    "sha256": "156a3ee22c2d266494992bcb77d1eaa7d2edfbf51392b5f95646e85bdbdc8982"
+   },
+   "nca/local.db": {
+    "type": "f",
+    "mode": "0o600",
+    "kind": "sqlite database",
+    "size": 135168,
+    "sha256": "788ea346bcc1b066c434fe486bf51c9f6892d7285da56e5b614a9ab4de84fb09"
+   }
+  },
+  "identity": {},
+  "tables": {
+   "armed_pod_restart": 0,
+   "closing_volume_container": 0,
+   "daemon_webhook": 0,
+   "delivery": 0,
+   "identity": 0,
+   "ingress_certificate_key": 0,
+   "local_event": 8,
+   "pending_pod_restart": 0,
+   "pending_pod_start": 0,
+   "pending_report": 0,
+   "pending_route_ready": 0,
+   "pending_volume_receipt": 0,
+   "stop_began": 0,
+   "stop_grace": 0,
+   "view": 0,
+   "view_endpoint": 0,
+   "worker_secret_cache": 0
+  }
+ }
+}

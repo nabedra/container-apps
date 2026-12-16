@@ -1,0 +1,89 @@
+allocation (2 rows): instance TEXT, machine TEXT, generation INTEGER, state TEXT, status TEXT, cpu_milli INTEGER, memory_bytes INTEGER, digest TEXT, changed_at INTEGER, ip TEXT, allocated_at INTEGER
+allocation_extra (2 rows): instance TEXT, generation INTEGER, disk_bytes INTEGER, gpu INTEGER
+allocation_limits (2 rows): instance TEXT, generation INTEGER, allocated_at INTEGER, max_cpu REAL, max_memory INTEGER
+allocation_ports (1 rows): instance TEXT, generation INTEGER, allocated_at INTEGER, ports TEXT
+allocation_secret_pins (0 rows): instance TEXT, generation INTEGER, allocated_at INTEGER, spec TEXT
+app_activation (2 rows): app TEXT, activation INTEGER, max_runtime INTEGER, overridden INTEGER, started_at INTEGER, expires_at INTEGER, stopped INTEGER, reason TEXT
+app_decl (2 rows): app TEXT, incarnation INTEGER, declared TEXT, normalized_hash BLOB, resolved_images TEXT, revision INTEGER
+applied (1 rows): id INTEGER, log_idx INTEGER
+attempt_history (1 rows): id TEXT, attempt INTEGER, created_at INTEGER, finished_at INTEGER, message TEXT, exit_code INTEGER
+cell_drain (0 rows): cell TEXT, started_at INTEGER, completed_at INTEGER
+certificate (1 rows): id TEXT, fingerprint BLOB, domains TEXT, issuer TEXT, key_type TEXT, not_before INTEGER, not_after INTEGER, created_at INTEGER, chain TEXT, key BLOB [opens with the vault key], warned INTEGER
+cluster_config (3 rows): key TEXT, value TEXT
+cron_cutoff (0 rows): cron TEXT, cutoff INTEGER
+cron_occurrence (0 rows): cron TEXT, scheduled_at INTEGER, job_run TEXT
+cron_protocol (1 rows): id INTEGER, activated_at INTEGER, sweep_app TEXT, sweep_name TEXT
+cron_recovery (0 rows): cron TEXT, version INTEGER, cutoff INTEGER, resume_cursor INTEGER, floor INTEGER, scheduled_at INTEGER, job_run TEXT
+cron_run (1 rows): id TEXT, cron_id TEXT, revision INTEGER, state TEXT, attempt INTEGER, created_at INTEGER, started_at INTEGER, finished_at INTEGER, exit_code INTEGER, message TEXT
+cron_state (0 rows): cron TEXT, paused INTEGER, cursor INTEGER
+decl (2 rows): kind TEXT, id TEXT, declared TEXT, normalized_hash BLOB, resolved_images TEXT, revision INTEGER
+deployment (3 rows): seq INTEGER, kind TEXT, resource_id TEXT, revision INTEGER, targets TEXT, created_at INTEGER
+drain_episode (0 rows): machine TEXT, started_at INTEGER, deadline INTEGER, state TEXT, message TEXT, finished_at INTEGER, reason TEXT
+event (17 rows): seq INTEGER, type TEXT, ts INTEGER, data TEXT
+generation_digest (1 rows): app TEXT, pod TEXT, generation INTEGER, digest TEXT
+handler (0 rows): app TEXT, job TEXT, event TEXT, cpu_milli INTEGER, memory_bytes INTEGER, since INTEGER
+handler_cursor (0 rows): app TEXT, seq INTEGER, run TEXT
+handler_delivery (0 rows): run TEXT, app TEXT, event_seq INTEGER, idx INTEGER, state TEXT, message TEXT, finished_at INTEGER
+idempotency (23 rows): key TEXT, token TEXT, request_hash BLOB, response TEXT, created_at INTEGER
+job_attempt (1 rows): id TEXT, attempt INTEGER, machine TEXT, started_at INTEGER
+job_identity (1 rows): id TEXT, incarnation INTEGER
+job_mount_configuration (1 rows): machine TEXT, instance TEXT, generation INTEGER, allocated_at INTEGER, spec TEXT
+job_run (1 rows): id TEXT, attempt INTEGER, state TEXT
+lifecycle_app (2 rows): app TEXT, phase TEXT
+lifecycle_new_slot (0 rows): app TEXT, pod TEXT, ordinal INTEGER, autoscaled INTEGER
+lifecycle_revision (0 rows): id INTEGER, revision INTEGER, failed INTEGER, reconciled INTEGER
+lifecycle_target (0 rows): app TEXT, pods TEXT, complete INTEGER
+local_disk (0 rows): volume_id TEXT, instance TEXT, app TEXT, name TEXT, incarnation INTEGER, machine TEXT, zone TEXT, removed_at INTEGER, deleting INTEGER, legacy_path INTEGER
+machine (4 rows): id TEXT, install_id TEXT, info TEXT, state TEXT, reachable INTEGER, joined INTEGER, token TEXT, block TEXT, changed_at INTEGER
+machine_drain_receipt (0 rows): machine TEXT, started_at INTEGER, completed_at INTEGER
+machine_identity (4 rows): machine TEXT, recipient_key TEXT, control_plane INTEGER
+machine_idle_episode (1 rows): machine TEXT, episode INTEGER, since INTEGER, emitted INTEGER
+machine_overlay (4 rows): machine TEXT, public_key TEXT, port INTEGER
+machine_scale (1 rows): id INTEGER, min INTEGER, max INTEGER
+machine_suspicion (0 rows): machine TEXT, incarnation BLOB
+machine_vacate (0 rows): machine TEXT, since INTEGER
+machine_view_loaded (0 rows): machine TEXT, idx INTEGER
+nca_backup_keys (2 rows): key TEXT, value BLOB
+observed_volume (0 rows): machine TEXT, instance TEXT, generation INTEGER, allocated_at INTEGER, resource_app TEXT, volume TEXT, version INTEGER, container TEXT, effect TEXT, retired_at INTEGER
+pinned_secret (0 rows): app TEXT, pod TEXT, generation INTEGER, secret TEXT, version INTEGER
+pod_address_cursor (1 rows): machine TEXT, ip TEXT
+pod_detail (2 rows): instance TEXT, generation INTEGER, allocated_at INTEGER, created_at INTEGER, status TEXT, message TEXT, waiting_since INTEGER, ready_since INTEGER, settled INTEGER, exits INTEGER
+pod_restart_receipt (0 rows): instance TEXT, generation INTEGER, allocated_at INTEGER, container TEXT, started_at_nanos INTEGER
+pod_scale_clock (0 rows): app TEXT, pod TEXT, changed_at INTEGER
+pod_start_receipt (1 rows): instance TEXT, generation INTEGER, allocated_at INTEGER
+price_sheet (0 rows): id INTEGER, spec TEXT
+raft_meta (0 rows): key TEXT, value BLOB
+released_address (0 rows): machine TEXT, ip TEXT, released_ms INTEGER
+removed_machine (0 rows): id TEXT, install_id TEXT
+resource (6 rows): kind TEXT, app TEXT, name TEXT, spec TEXT, generation INTEGER, version INTEGER
+retired_overlay_key (0 rows): public_key TEXT
+retired_recipient_key (0 rows): recipient_key TEXT
+revision (0 rows): id INTEGER, blueprint TEXT, created_at INTEGER
+revision_v2 (4 rows): kind TEXT, resource_id TEXT, revision INTEGER, spec TEXT, resolved_images TEXT, created_at INTEGER
+rollout_state (0 rows): app TEXT, pod TEXT, generation INTEGER, state TEXT, message TEXT, since INTEGER
+rollout_traffic_hold (0 rows): instance TEXT, generation INTEGER, allocated_at INTEGER, reachable_since INTEGER
+route_ready_receipt (0 rows): app TEXT, route TEXT, version INTEGER, pod TEXT, has_upstreams INTEGER
+run (1 rows): id TEXT, app TEXT, job TEXT, cron TEXT, scheduled_at INTEGER, created_at INTEGER, stop INTEGER, done INTEGER, event_seq INTEGER, spec TEXT
+run_trigger (1 rows): id TEXT, job TEXT, incarnation INTEGER, event_seq INTEGER, event TEXT, ancestry TEXT, family TEXT, subject TEXT, retry_at INTEGER, authority_term INTEGER, dispatched INTEGER
+secret (1 rows): name TEXT, ciphertext BLOB [opens with the vault key], version INTEGER
+secret_meta (1 rows): name TEXT, digest BLOB, updated_at INTEGER
+secret_version (0 rows): name TEXT, version INTEGER, ciphertext BLOB
+secret_version_floor (0 rows): name TEXT, version INTEGER
+shortage (1 rows): id INTEGER, zone_key TEXT, opened_at INTEGER, last_emit_at INTEGER, last_payload TEXT, closed_at INTEGER
+state_meta (24 rows): key TEXT, value INTEGER
+stop_gate (0 rows): instance TEXT, generation INTEGER, allocated_at INTEGER, machine TEXT, withdrawn_at INTEGER, withdrawn_ms INTEGER, passed_at INTEGER
+token (12 rows): id TEXT, hash BLOB, role TEXT, expires_at INTEGER, uses_left INTEGER, scope TEXT, state TEXT, labels TEXT, created_by TEXT, pending_until INTEGER, sealed_response BLOB [opens with the vault key], run TEXT
+usage_days (0 rows): day TEXT, kind TEXT, resource_id TEXT, machine_id TEXT, labels TEXT, machine_labels TEXT, pod_ms INTEGER, cpu_reserved_core_ms INTEGER, cpu_used_core_ms INTEGER, cpu_burst_core_ms INTEGER, memory_reserved_mib_ms INTEGER, memory_used_mib_ms INTEGER, memory_burst_mib_ms INTEGER, disk_mib_ms INTEGER, updated_at_ms INTEGER
+usage_meter (0 rows): machine TEXT, id TEXT, kind TEXT, resource_id TEXT, labels TEXT, machine_labels TEXT, cpu_milli INTEGER, memory_bytes INTEGER, run TEXT, settled_ms INTEGER, released_ms INTEGER, stop_ms INTEGER, closed INTEGER
+usage_report (0 rows): machine TEXT, seq INTEGER
+usage_run (0 rows): run TEXT, machine TEXT, meter TEXT, cron TEXT, totals TEXT, closed INTEGER, updated_at_ms INTEGER
+usage_volume (0 rows): volume_id TEXT, at INTEGER
+usage_volume_bytes (0 rows): volume_id TEXT, bytes INTEGER, measured_ms INTEGER, machine TEXT
+volume_gone (0 rows): volume_id TEXT, at INTEGER
+volume_home (0 rows): instance TEXT, scope TEXT, volume TEXT, machine TEXT
+volume_operation (0 rows): request_id TEXT, volume_id TEXT, op TEXT, target TEXT, receipt TEXT, current INTEGER
+volume_v2 (0 rows): volume_id TEXT, app TEXT, incarnation INTEGER, name TEXT, slot INTEGER, type TEXT, backing TEXT, size_bytes INTEGER, external_id TEXT, nfs TEXT, device TEXT, zone TEXT, machine TEXT, state TEXT, retained INTEGER, pending_op TEXT, pending_event INTEGER, pending_since INTEGER, message TEXT, removed INTEGER, force INTEGER, target_size INTEGER, labels TEXT
+webhook_claim (0 rows): webhook TEXT, term INTEGER, revision INTEGER, cursor INTEGER, event INTEGER, token INTEGER
+webhook_cursor (0 rows): webhook TEXT, seq INTEGER
+webhook_dead_letter (0 rows): webhook TEXT, seq INTEGER, attempts INTEGER, error TEXT, at INTEGER
+webhook_delivery (0 rows): webhook TEXT, event_seq INTEGER, attempts INTEGER, state TEXT, last_attempt_at INTEGER, message TEXT

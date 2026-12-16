@@ -1,0 +1,5 @@
+label	via	impostor	command
+mut-a	join	a self-signed TLS server	nca join --peer 172.31.249.1:17441 --token-stdin --advertise 172.31.249.15:7400
+mut-c	join	a server whose certificate comes from a CA in the joiner's system trust store	nca join --peer 172.31.249.1:17443 --token-stdin --advertise 172.31.249.15:7400
+mut-b	join	a second nca cluster (m4, own CA), reached through a transparent relay	nca join --peer 172.31.249.14:7400 --token-stdin --advertise 172.31.249.15:7400
+mut-d	join	a TLS-terminating proxy in front of machine 1, with its own certificate	nca join --peer 172.31.249.11:7400 --token-stdin --advertise 172.31.249.15:7400

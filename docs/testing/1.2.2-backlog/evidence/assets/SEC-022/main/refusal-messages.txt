@@ -1,0 +1,41 @@
+== remote case 1 exit 2
+error: unexpected argument '<X1>' found
+
+Usage: nca-e7c08286 secret set [OPTIONS] <NAME>
+
+For more information, try '--help'.
+
+== remote case 3 exit 2
+error: unexpected value '<X3>' for '--value-stdin' found; no more were expected
+
+Usage: nca-e7c08286 secret set --value-stdin <NAME>
+
+For more information, try '--help'.
+
+== remote case 6 exit 2
+error: unrecognized subcommand 'rotate'
+
+Usage: nca-e7c08286 secret [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+
+== local case 1 exit 2
+error: unexpected argument '<X1>' found
+
+Usage: nca secret set [OPTIONS] <NAME>
+
+For more information, try '--help'.
+
+== local case 3 exit 2
+error: unexpected value '<X3>' for '--value-stdin' found; no more were expected
+
+Usage: nca secret set --value-stdin <NAME>
+
+For more information, try '--help'.
+
+== local case 6 exit 2
+error: unrecognized subcommand 'rotate'
+
+Usage: nca secret [OPTIONS] <COMMAND>
+
+For more information, try '--help'.

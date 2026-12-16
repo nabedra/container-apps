@@ -1,0 +1,101 @@
+    0.0s load 7.88 machines: [{"id": "0000000000000001", "address": "172.31.253.11:7400", "role": "controller", "ingress": true, "state": "active"}, {"id": "0000000000000002", "address": "172.31.253.12:7400", "role": "controller", "ingress": true, "state": "active"}, {"id": "0000000000000003", "address": "172.31.253.13:7400", "role": "worker", "ingress": false, "state": "active"}]
+    0.0s PASS two ingress machines and a third without ingress: m1=True, m2=True, m3=False
+    0.0s routes: [('a.test/', 'internal'), ('b.test/', False), ('c.test/', True)]
+    0.2s proxy storage files before the deploy: {'m1': 5, 'm2': 5}
+   16.3s deployed; all pods ready after 16.1 s
+   17.1s setup wait 0.8 s: [('m1', 'b.test:80 200', 0.0), ('m1', 'a.test:443 verified 200', 0.2), ('m2', 'b.test:80 200', 0.2), ('m2', 'a.test:443 verified 200', 0.3)] not ready: none
+   17.2s pods of a: [["a:0:40", "01", true], ["a:1:40", "02", true]]
+   17.2s pods of b: [["b:0:40", "01", true], ["b:1:40", "02", true]]
+   17.2s pods of c: [["c:0:40", "01", true]]
+   17.4s local roots read from each machine's storage: {'m1': {'path': '/var/lib/nca/caddy/data/caddy/pki/authorities/local/root.crt', 'sha256': 'AF:5A:C2:E3:45:0E:56:48:32:B0:6E:91:15:1E:77:EE:A7:3C:CA:B5:29:0F:DF:A8:4A:FD:B5:6B:BF:EF:67:12'}, 'm2': {'path': '/var/lib/nca/caddy/data/caddy/pki/authorities/local/root.crt', 'sha256': '1A:3F:3D:42:D2:96:C2:A5:1E:E0:5B:AE:B1:1D:CF:7D:39:7F:64:75:E2:FC:79:6F:87:C9:61:D5:AF:55:CD:75'}}
+   17.4s the two ingress machines share one root: False
+   17.7s m1 a.test: root AF:5A:C2:E3:45:0E:56:48:32:B0:6E:91:15:1E:77:EE:A7:3C:CA:B5:29:0F:DF:A8:4A:FD:B5:6B:BF:EF:67:12 subject subject=CN=Caddy Local Authority - 2026 ECC Root
+   17.7s m1 a.test: s_client {"rc": 0, "verify": ["OK", "a.test", "0 (ok)", "0 (ok)"], "alert": [], "certs_sent": 2, "first_lines": ["CONNECTED(00000003)", "---", "Certificate chain", " 0 s:", "   i:CN=Caddy Local Authority - ECC Intermediate", "   a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA256", "-----BEGIN CERTIFICATE-----", "-----END CERTIFICATE-----", " 1 s:CN=Caddy Local Authority - ECC Intermediate", "   i:CN=Caddy Local Authority - 2026 ECC Root", "   a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA256", "-----BEGIN CERTIFICATE-----", "-----END CERTIFICATE-----", "---"]}
+   17.7s m1 a.test: leaf {"subject": "subject=", "san": ["DNS:a.test"]} issuer issuer=CN=Caddy Local Authority - ECC Intermediate dates notBefore=Dec 16 11:33:25 2026 GMT; notAfter=Dec 16 23:33:25 2026 GMT certs sent 2
+   17.7s m1 a.test: openssl verify -> {"rc": 0, "text": "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/evidence/assets/COR-080/product/leaf-m1-a.test.pem: OK\nChain:\ndepth=0:  (untrusted)\ndepth=1: CN=Caddy Local Authority - ECC Intermediate (untrusted)\ndepth=2: CN=Caddy Local Authority - 2026 ECC Root"}
+   17.7s m1 a.test: 5 of 5 verified handshakes, 5 of 5 requests answered 200 by app a with Host a.test and the target as sent; X-Forwarded-Proto ['https']
+   17.7s    m1 https a.test / -> 200 app a pod main-0 host a.test target / tls TLSv1.3
+   17.7s    m1 https a.test /x/y?q=1&r=%20s -> 200 app a pod main-1 host a.test target /x/y?q=1&r=%20s tls TLSv1.3
+   17.7s    m1 https a.test / -> 200 app a pod main-0 host a.test target / tls TLSv1.3
+   17.7s    m1 https a.test /p -> 200 app a pod main-1 host a.test target /p tls TLSv1.3
+   17.7s    m1 https a.test /p?z=9 -> 200 app a pod main-0 host a.test target /p?z=9 tls TLSv1.3
+   18.1s m2 a.test: root 1A:3F:3D:42:D2:96:C2:A5:1E:E0:5B:AE:B1:1D:CF:7D:39:7F:64:75:E2:FC:79:6F:87:C9:61:D5:AF:55:CD:75 subject subject=CN=Caddy Local Authority - 2026 ECC Root
+   18.1s m2 a.test: s_client {"rc": 0, "verify": ["OK", "a.test", "0 (ok)", "0 (ok)"], "alert": [], "certs_sent": 2, "first_lines": ["CONNECTED(00000003)", "---", "Certificate chain", " 0 s:", "   i:CN=Caddy Local Authority - ECC Intermediate", "   a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA256", "-----BEGIN CERTIFICATE-----", "-----END CERTIFICATE-----", " 1 s:CN=Caddy Local Authority - ECC Intermediate", "   i:CN=Caddy Local Authority - 2026 ECC Root", "   a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA256", "-----BEGIN CERTIFICATE-----", "-----END CERTIFICATE-----", "---"]}
+   18.1s m2 a.test: leaf {"subject": "subject=", "san": ["DNS:a.test"]} issuer issuer=CN=Caddy Local Authority - ECC Intermediate dates notBefore=Dec 16 11:33:25 2026 GMT; notAfter=Dec 16 23:33:25 2026 GMT certs sent 2
+   18.1s m2 a.test: openssl verify -> {"rc": 0, "text": "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/evidence/assets/COR-080/product/leaf-m2-a.test.pem: OK\nChain:\ndepth=0:  (untrusted)\ndepth=1: CN=Caddy Local Authority - ECC Intermediate (untrusted)\ndepth=2: CN=Caddy Local Authority - 2026 ECC Root"}
+   18.1s m2 a.test: 5 of 5 verified handshakes, 5 of 5 requests answered 200 by app a with Host a.test and the target as sent; X-Forwarded-Proto ['https']
+   18.1s    m2 https a.test / -> 200 app a pod main-0 host a.test target / tls TLSv1.3
+   18.1s    m2 https a.test /x/y?q=1&r=%20s -> 200 app a pod main-1 host a.test target /x/y?q=1&r=%20s tls TLSv1.3
+   18.1s    m2 https a.test / -> 200 app a pod main-0 host a.test target / tls TLSv1.3
+   18.1s    m2 https a.test /p -> 200 app a pod main-1 host a.test target /p tls TLSv1.3
+   18.1s    m2 https a.test /p?z=9 -> 200 app a pod main-0 host a.test target /p?z=9 tls TLSv1.3
+   18.1s m1 a.test checked against m2's root: handshake failed SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1081)
+   18.1s m2 a.test checked against m1's root: handshake failed SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1081)
+   18.1s PASS m1: a.test handshake verified, chain ends at the root read from m1's own proxy storage, a.test in the SAN, HTTP 200 from the app on all 5 requests: chain_ok=True san_ok=True verified handshakes 5/5 requests good 5/5 root AF:5A:C2:E3:45:0E:56:48:32:B0:6E:91:15:1E:77:EE:A7:3C:CA:B5:29:0F:DF:A8:4A:FD:B5:6B:BF:EF:67:12
+   18.1s PASS m2: a.test handshake verified, chain ends at the root read from m2's own proxy storage, a.test in the SAN, HTTP 200 from the app on all 5 requests: chain_ok=True san_ok=True verified handshakes 5/5 requests good 5/5 root 1A:3F:3D:42:D2:96:C2:A5:1E:E0:5B:AE:B1:1D:CF:7D:39:7F:64:75:E2:FC:79:6F:87:C9:61:D5:AF:55:CD:75
+   19.0s m1 b.test: port 80 5 of 5 requests answered 200 by app b with Host b.test, no Location header: True
+   19.0s m1 b.test: storage has 13 files; by file name []; certificates inside 4 ([('/data/caddy/certificates/local/a.test/a.test.crt', 'subject=', ['DNS:a.test']), ('/data/caddy/certificates/local/a.test/a.test.crt', 'subject=CN=Caddy Local Authority - ECC Intermediate', []), ('/data/caddy/pki/authorities/local/root.crt', 'subject=CN=Caddy Local Authority - 2026 ECC Root', []), ('/data/caddy/pki/authorities/local/intermediate.crt', 'subject=CN=Caddy Local Authority - ECC Intermediate', [])]); with b.test inside []; files holding the bytes b.test: ['/var/lib/nca/caddy/config/caddy/autosave.json']
+   19.0s m1 b.test: handshake with server name b.test (python, verified against local root): failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081); openssl: certs sent 0 alert ['alert internal error:../ssl/record/rec_layer_s3.c:918:SSL alert number 80'] verify ['OK', '0 (ok)']
+   19.0s PASS m1: b.test answers 200 on port 80 from the app (5 of 5, echo shows Host b.test), no redirect, and no certificate for b.test exists in the proxy's storage: 200s 5/5, Location {None}, files named b.test 0, certificates naming b.test 0 of 4 certificates searched
+   20.0s m1 c.test port 80 GET / -> status 308 Location https://c.test/
+   20.0s m1 c.test port 80 GET /x/y?q=1 -> status 308 Location https://c.test/x/y?q=1
+   20.0s m1 c.test: TCP connect to 443: connected; handshake: python failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081); openssl alert ['alert internal error:../ssl/record/rec_layer_s3.c:918:SSL alert number 80'] certs sent 0
+   20.0s m1 c.test: certificates for c.test in storage: by file name ['/var/lib/nca/caddy/data/caddy/locks/issue_cert_c.test.lock'], names inside []
+   20.0s PASS m1: c.test on port 80 answers 301 or 308 with Location https://c.test/, and port 443 accepts a TCP connection: status 308 Location https://c.test/ tcp443 connected
+   21.2s m2 b.test: port 80 5 of 5 requests answered 200 by app b with Host b.test, no Location header: True
+   21.2s m2 b.test: storage has 13 files; by file name []; certificates inside 4 ([('/data/caddy/certificates/local/a.test/a.test.crt', 'subject=', ['DNS:a.test']), ('/data/caddy/certificates/local/a.test/a.test.crt', 'subject=CN=Caddy Local Authority - ECC Intermediate', []), ('/data/caddy/pki/authorities/local/root.crt', 'subject=CN=Caddy Local Authority - 2026 ECC Root', []), ('/data/caddy/pki/authorities/local/intermediate.crt', 'subject=CN=Caddy Local Authority - ECC Intermediate', [])]); with b.test inside []; files holding the bytes b.test: ['/var/lib/nca/caddy/config/caddy/autosave.json']
+   21.2s m2 b.test: handshake with server name b.test (python, verified against local root): failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081); openssl: certs sent 0 alert ['alert internal error:../ssl/record/rec_layer_s3.c:918:SSL alert number 80'] verify ['OK', '0 (ok)']
+   21.2s PASS m2: b.test answers 200 on port 80 from the app (5 of 5, echo shows Host b.test), no redirect, and no certificate for b.test exists in the proxy's storage: 200s 5/5, Location {None}, files named b.test 0, certificates naming b.test 0 of 4 certificates searched
+   22.4s m2 c.test port 80 GET / -> status 308 Location https://c.test/
+   22.4s m2 c.test port 80 GET /x/y?q=1 -> status 308 Location https://c.test/x/y?q=1
+   22.4s m2 c.test: TCP connect to 443: connected; handshake: python failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081); openssl alert ['alert internal error:../ssl/record/rec_layer_s3.c:918:SSL alert number 80'] certs sent 0
+   22.4s m2 c.test: certificates for c.test in storage: by file name ['/var/lib/nca/caddy/data/caddy/locks/issue_cert_c.test.lock'], names inside []
+   22.4s PASS m2: c.test on port 80 answers 301 or 308 with Location https://c.test/, and port 443 accepts a TCP connection: status 308 Location https://c.test/ tcp443 connected
+   22.4s m1 a.test on port 80 (observed): status 308 Location https://a.test/
+   22.4s m2 a.test on port 80 (observed): status 308 Location https://a.test/
+   22.4s --- b.test switched to "internal"
+   23.0s before: a pod a:0:40 gen 1 on 01 created 2026-12-16T11:33:25.098000+00:00 | container 7a85b0a78ea6 started 2026-12-16T11:33:37.483549104Z pid 1114
+   23.0s before: a pod a:1:40 gen 1 on 02 created 2026-12-16T11:33:25.098000+00:00 | container 50bd147852c1 started 2026-12-16T11:33:36.90061744Z pid 1013
+   23.0s before: b pod b:0:40 gen 1 on 01 created 2026-12-16T11:33:25.098000+00:00 | container 2cca4bf40e24 started 2026-12-16T11:33:36.791620878Z pid 1035
+   23.0s before: b pod b:1:40 gen 1 on 02 created 2026-12-16T11:33:25.098000+00:00 | container cac944d263e0 started 2026-12-16T11:33:37.65254814Z pid 1087
+   23.0s before: c pod c:0:40 gen 1 on 01 created 2026-12-16T11:33:25.098000+00:00 | container 50a6fee4bf2e started 2026-12-16T11:33:37.526911122Z pid 1134
+   23.6s deploy call returned (load 10.07)
+   24.7s after:  a pod a:0:40 gen 1 on 01 created 2026-12-16T11:33:25.098000+00:00 | container 7a85b0a78ea6 started 2026-12-16T11:33:37.483549104Z pid 1114
+   24.7s after:  a pod a:1:40 gen 1 on 02 created 2026-12-16T11:33:25.098000+00:00 | container 50bd147852c1 started 2026-12-16T11:33:36.90061744Z pid 1013
+   24.7s after:  b pod b:0:40 gen 1 on 01 created 2026-12-16T11:33:25.098000+00:00 | container 2cca4bf40e24 started 2026-12-16T11:33:36.791620878Z pid 1035
+   24.7s after:  b pod b:1:40 gen 1 on 02 created 2026-12-16T11:33:25.098000+00:00 | container cac944d263e0 started 2026-12-16T11:33:37.65254814Z pid 1087
+   24.7s after:  c pod c:0:40 gen 1 on 01 created 2026-12-16T11:33:25.098000+00:00 | container 50a6fee4bf2e started 2026-12-16T11:33:37.526911122Z pid 1134
+   24.7s m1: 2 polls, 8.93 per s, first success completed 0.281 s after the deploy call returned (that poll started at 0.227 s); outcomes {'SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)': 1, '200 verified': 1}
+   24.7s m2: 2 polls, 9.26 per s, first success completed 0.285 s after the deploy call returned (that poll started at 0.231 s); outcomes {'SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)': 1, '200 verified': 1}
+   24.7s PASS m1: b.test switched to "internal" completes a verified handshake and answers 200 from app b within 30 s of the deploy call returning, polled at least twice a second: success at 0.281 s, 2 polls, 8.93 per s
+   24.7s PASS m2: b.test switched to "internal" completes a verified handshake and answers 200 from app b within 30 s of the deploy call returning, polled at least twice a second: success at 0.285 s, 2 polls, 9.26 per s
+   24.7s PASS b: pod ids, generations, container ids and container start times are the same before and after the switch to "internal": equal
+   24.7s b.test after the switch, port 80 (observed): [('m1', 308, 'https://b.test/'), ('m2', 308, 'https://b.test/')]
+   29.8s certificates naming b.test in storage after the switch: {'m1': [{'file': '/var/lib/nca/caddy/data/caddy/certificates/local/b.test/b.test.crt', 'subject': 'subject=', 'san': ['DNS:b.test']}], 'm2': [{'file': '/var/lib/nca/caddy/data/caddy/certificates/local/b.test/b.test.crt', 'subject': 'subject=', 'san': ['DNS:b.test']}]}
+   29.9s m1 b.test over HTTPS after the switch: [('/', 200, 'b', '/', 'b.test'), ('/k?v=1', 200, 'b', '/k?v=1', 'b.test')]
+   30.0s m2 b.test over HTTPS after the switch: [('/', 200, 'b', '/', 'b.test'), ('/k?v=1', 200, 'b', '/k?v=1', 'b.test')]
+   30.0s --- a.test switched from "internal" to False
+   30.6s before: a pod a:0:40 gen 1 on 01 created 2026-12-16T11:33:25.098000+00:00 | container 7a85b0a78ea6 started 2026-12-16T11:33:37.483549104Z pid 1114
+   30.6s before: a pod a:1:40 gen 1 on 02 created 2026-12-16T11:33:25.098000+00:00 | container 50bd147852c1 started 2026-12-16T11:33:36.90061744Z pid 1013
+   30.6s before: b pod b:0:40 gen 1 on 01 created 2026-12-16T11:33:25.098000+00:00 | container 2cca4bf40e24 started 2026-12-16T11:33:36.791620878Z pid 1035
+   30.6s before: b pod b:1:40 gen 1 on 02 created 2026-12-16T11:33:25.098000+00:00 | container cac944d263e0 started 2026-12-16T11:33:37.65254814Z pid 1087
+   30.6s before: c pod c:0:40 gen 1 on 01 created 2026-12-16T11:33:25.098000+00:00 | container 50a6fee4bf2e started 2026-12-16T11:33:37.526911122Z pid 1134
+   30.6s deploy call returned (load 12.22)
+   31.3s after:  a pod a:0:40 gen 1 on 01 created 2026-12-16T11:33:25.098000+00:00 | container 7a85b0a78ea6 started 2026-12-16T11:33:37.483549104Z pid 1114
+   31.3s after:  a pod a:1:40 gen 1 on 02 created 2026-12-16T11:33:25.098000+00:00 | container 50bd147852c1 started 2026-12-16T11:33:36.90061744Z pid 1013
+   31.3s after:  b pod b:0:40 gen 1 on 01 created 2026-12-16T11:33:25.098000+00:00 | container 2cca4bf40e24 started 2026-12-16T11:33:36.791620878Z pid 1035
+   31.3s after:  b pod b:1:40 gen 1 on 02 created 2026-12-16T11:33:25.098000+00:00 | container cac944d263e0 started 2026-12-16T11:33:37.65254814Z pid 1087
+   31.3s after:  c pod c:0:40 gen 1 on 01 created 2026-12-16T11:33:25.098000+00:00 | container 50a6fee4bf2e started 2026-12-16T11:33:37.526911122Z pid 1134
+   31.3s m1: 2 polls, 9.9 per s, first success completed 0.207 s after the deploy call returned (that poll started at 0.202 s); outcomes {'status 308 Location https://a.test/': 1, '200 no redirect': 1}
+   31.3s m2: 2 polls, 9.9 per s, first success completed 0.208 s after the deploy call returned (that poll started at 0.203 s); outcomes {'status 308 Location https://a.test/': 1, '200 no redirect': 1}
+   31.3s PASS m1: a.test switched from "internal" to False answers 200 on port 80 without a redirect within 30 s of the deploy call returning: success at 0.207 s, 2 polls, outcomes {'status 308 Location https://a.test/': 1, '200 no redirect': 1}
+   31.3s PASS m2: a.test switched from "internal" to False answers 200 on port 80 without a redirect within 30 s of the deploy call returning: success at 0.208 s, 2 polls, outcomes {'status 308 Location https://a.test/': 1, '200 no redirect': 1}
+   31.3s PASS a: pod ids, generations, container ids and container start times are the same before and after the switch to False: equal
+   31.3s m1 a.test on 443 now: verified handshake failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081); unverified failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081) None; openssl certs sent 0 alert ['alert internal error:../ssl/record/rec_layer_s3.c:918:SSL alert number 80']
+   31.4s m2 a.test on 443 now: verified handshake failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081); unverified failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081) None; openssl certs sent 0 alert ['alert internal error:../ssl/record/rec_layer_s3.c:918:SSL alert number 80']
+   41.4s m1 a.test on 443 10 s later: verified handshake failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081); unverified failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081) None; openssl certs sent 0 alert ['alert internal error:../ssl/record/rec_layer_s3.c:918:SSL alert number 80']
+   41.4s m2 a.test on 443 10 s later: verified handshake failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081); unverified failed SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081) None; openssl certs sent 0 alert ['alert internal error:../ssl/record/rec_layer_s3.c:918:SSL alert number 80']
+   44.8s certificates naming a.test still in storage after the switch to False: {'m1': ['/data/caddy/certificates/local/a.test/a.test.crt'], 'm2': ['/data/caddy/certificates/local/a.test/a.test.crt']}
+   44.8s a.test on port 80 after the switch: {'m1': [('/', 200, 'a'), ('/x?y=1', 200, 'a')], 'm2': [('/', 200, 'a'), ('/x?y=1', 200, 'a')]}
+   45.0s load at the end 11.59
+   45.0s checks: 13 passed, 0 FAILED

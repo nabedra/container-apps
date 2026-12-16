@@ -1,0 +1,98 @@
+key material read on the machines (in memory only): m1.ca.key (PEM, 306 bytes), m1.worker_ca.key (PEM, 306 bytes), m1.key.pem (PEM, 241 bytes), m2.key.pem (PEM, 241 bytes), m3.key.pem (PEM, 241 bytes), m4.key.pem (PEM, 241 bytes) ; vault key 32 bytes
+needles: 690 forms of 101 values
+== local-022 backup: 860224 bytes, content 860160 bytes, trailer and sha256 valid: True
+  89 tables; BLOB cells of 28+ bytes 98; cells that open with the backup's own vault key: 2
+    certificate.key: 1 cells open; plaintext kinds PEM
+    secret.ciphertext: 1 cells open; plaintext kinds 32 bytes of other data
+    FOUND vault-cert.pem: plain: raw 0, in unsealed cells 1
+    FOUND vault-cert.stored-pem: plain: raw 0, in unsealed cells 1
+    FOUND vault-cert.stored-pem-line0: plain: raw 0, in unsealed cells 1
+    FOUND vault-cert.stored-pem-line1: plain: raw 0, in unsealed cells 1
+    FOUND vault-cert.stored-pem-line2: plain: raw 0, in unsealed cells 1
+    FOUND vault-key: plain: raw 1, in unsealed cells 0
+    FOUND vault_secret: plain: raw 0, in unsealed cells 1
+  free pages: 0 walked from the freelist (header says 0, PRAGMA freelist_count 0), 0 bytes, 0 non-zero; needles found in them: 0
+  credentials found in unsealed cells: 0
+== remote-022 backup: 860224 bytes, content 860160 bytes, trailer and sha256 valid: True
+  89 tables; BLOB cells of 28+ bytes 98; cells that open with the backup's own vault key: 2
+    certificate.key: 1 cells open; plaintext kinds PEM
+    secret.ciphertext: 1 cells open; plaintext kinds 32 bytes of other data
+    FOUND vault-cert.pem: plain: raw 0, in unsealed cells 1
+    FOUND vault-cert.stored-pem: plain: raw 0, in unsealed cells 1
+    FOUND vault-cert.stored-pem-line0: plain: raw 0, in unsealed cells 1
+    FOUND vault-cert.stored-pem-line1: plain: raw 0, in unsealed cells 1
+    FOUND vault-cert.stored-pem-line2: plain: raw 0, in unsealed cells 1
+    FOUND vault-key: plain: raw 1, in unsealed cells 0
+    FOUND vault_secret: plain: raw 0, in unsealed cells 1
+  free pages: 0 walked from the freelist (header says 0, PRAGMA freelist_count 0), 0 bytes, 0 non-zero; needles found in them: 0
+  credentials found in unsealed cells: 0
+== local-000 backup: 860224 bytes, content 860160 bytes, trailer and sha256 valid: True
+  89 tables; BLOB cells of 28+ bytes 98; cells that open with the backup's own vault key: 2
+    certificate.key: 1 cells open; plaintext kinds PEM
+    secret.ciphertext: 1 cells open; plaintext kinds 32 bytes of other data
+    FOUND vault-cert.pem: plain: raw 0, in unsealed cells 1
+    FOUND vault-cert.stored-pem: plain: raw 0, in unsealed cells 1
+    FOUND vault-cert.stored-pem-line0: plain: raw 0, in unsealed cells 1
+    FOUND vault-cert.stored-pem-line1: plain: raw 0, in unsealed cells 1
+    FOUND vault-cert.stored-pem-line2: plain: raw 0, in unsealed cells 1
+    FOUND vault-key: plain: raw 1, in unsealed cells 0
+    FOUND vault_secret: plain: raw 0, in unsealed cells 1
+  free pages: 0 walked from the freelist (header says 0, PRAGMA freelist_count 0), 0 bytes, 0 non-zero; needles found in them: 0
+  credentials found in unsealed cells: 0
+== remote-000 backup: 860224 bytes, content 860160 bytes, trailer and sha256 valid: True
+  89 tables; BLOB cells of 28+ bytes 98; cells that open with the backup's own vault key: 2
+    certificate.key: 1 cells open; plaintext kinds PEM
+    secret.ciphertext: 1 cells open; plaintext kinds 32 bytes of other data
+    FOUND vault-cert.pem: plain: raw 0, in unsealed cells 1
+    FOUND vault-cert.stored-pem: plain: raw 0, in unsealed cells 1
+    FOUND vault-cert.stored-pem-line0: plain: raw 0, in unsealed cells 1
+    FOUND vault-cert.stored-pem-line1: plain: raw 0, in unsealed cells 1
+    FOUND vault-cert.stored-pem-line2: plain: raw 0, in unsealed cells 1
+    FOUND vault-key: plain: raw 1, in unsealed cells 0
+    FOUND vault_secret: plain: raw 0, in unsealed cells 1
+  free pages: 0 walked from the freelist (header says 0, PRAGMA freelist_count 0), 0 bytes, 0 non-zero; needles found in them: 0
+  credentials found in unsealed cells: 0
+planted positives: 77 forms of a synthetic key and a synthetic EC key; found in the raw copy 12, found after unsealing 12, found in the untouched backup 0
+HOLDS: control: the search finds a planted key (plain, base64, hex) and a planted PEM, DER and raw scalar, raw and sealed -- 12 of 77 forms found raw, 12 found sealed; 0 in the untouched backup
+planted positives in free pages: 22 free pages walked (header 22), 77 of 77 planted forms found in them; 0 in the untouched backup
+HOLDS: control: the free-page search finds planted values that sit only in free pages -- 22 free pages, 77 of 77 forms found
+HOLDS: local-022 backup: it is the sealed file (trailer and sha256 valid) -- 860224 bytes, 89 tables
+HOLDS: local-022 backup: the vault key is in it, once, as 32 raw bytes (natural positive of the search) -- [["plain", 1, 0]]
+HOLDS: local-022 backup: the secret value and the certificate key are in it only sealed (found 0 times raw, found after unsealing with its vault key) -- ["vault-cert.pem", "vault-cert.stored-pem", "vault-cert.stored-pem-line0", "vault-cert.stored-pem-line1", "vault-cert.stored-pem-line2", "vault_secret"]
+HOLDS: local-022 backup: it holds no entry of a CA private key (control or worker CA), PEM, DER or raw scalar, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: local-022 backup: it holds no entry of a machine certificate private key, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: local-022 backup: it holds no entry of a join token or the secret of a join token, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: local-022 backup: it holds no entry of an administrator key usable for login, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: local-022 backup: it holds no entry of a read, infrastructure, deploy key or the credential of an infrastructure job's run, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: local-022 backup: the 0 free pages of the SQLite file (0 bytes) hold no needle -- walked 0, header 0, freelist_count 0, non-zero bytes 0, needles found []
+HOLDS: local-022 backup: no administrator key recovered from it logs in -- 0 credentials recovered from sealed cells; admin scope logins (GET /v3/tokens 200): 0; []
+HOLDS: remote-022 backup: it is the sealed file (trailer and sha256 valid) -- 860224 bytes, 89 tables
+HOLDS: remote-022 backup: the vault key is in it, once, as 32 raw bytes (natural positive of the search) -- [["plain", 1, 0]]
+HOLDS: remote-022 backup: the secret value and the certificate key are in it only sealed (found 0 times raw, found after unsealing with its vault key) -- ["vault-cert.pem", "vault-cert.stored-pem", "vault-cert.stored-pem-line0", "vault-cert.stored-pem-line1", "vault-cert.stored-pem-line2", "vault_secret"]
+HOLDS: remote-022 backup: it holds no entry of a CA private key (control or worker CA), PEM, DER or raw scalar, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: remote-022 backup: it holds no entry of a machine certificate private key, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: remote-022 backup: it holds no entry of a join token or the secret of a join token, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: remote-022 backup: it holds no entry of an administrator key usable for login, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: remote-022 backup: it holds no entry of a read, infrastructure, deploy key or the credential of an infrastructure job's run, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: remote-022 backup: the 0 free pages of the SQLite file (0 bytes) hold no needle -- walked 0, header 0, freelist_count 0, non-zero bytes 0, needles found []
+HOLDS: remote-022 backup: no administrator key recovered from it logs in -- 0 credentials recovered from sealed cells; admin scope logins (GET /v3/tokens 200): 0; []
+HOLDS: local-000 backup: it is the sealed file (trailer and sha256 valid) -- 860224 bytes, 89 tables
+HOLDS: local-000 backup: the vault key is in it, once, as 32 raw bytes (natural positive of the search) -- [["plain", 1, 0]]
+HOLDS: local-000 backup: the secret value and the certificate key are in it only sealed (found 0 times raw, found after unsealing with its vault key) -- ["vault-cert.pem", "vault-cert.stored-pem", "vault-cert.stored-pem-line0", "vault-cert.stored-pem-line1", "vault-cert.stored-pem-line2", "vault_secret"]
+HOLDS: local-000 backup: it holds no entry of a CA private key (control or worker CA), PEM, DER or raw scalar, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: local-000 backup: it holds no entry of a machine certificate private key, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: local-000 backup: it holds no entry of a join token or the secret of a join token, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: local-000 backup: it holds no entry of an administrator key usable for login, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: local-000 backup: it holds no entry of a read, infrastructure, deploy key or the credential of an infrastructure job's run, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: local-000 backup: the 0 free pages of the SQLite file (0 bytes) hold no needle -- walked 0, header 0, freelist_count 0, non-zero bytes 0, needles found []
+HOLDS: local-000 backup: no administrator key recovered from it logs in -- 0 credentials recovered from sealed cells; admin scope logins (GET /v3/tokens 200): 0; []
+HOLDS: remote-000 backup: it is the sealed file (trailer and sha256 valid) -- 860224 bytes, 89 tables
+HOLDS: remote-000 backup: the vault key is in it, once, as 32 raw bytes (natural positive of the search) -- [["plain", 1, 0]]
+HOLDS: remote-000 backup: the secret value and the certificate key are in it only sealed (found 0 times raw, found after unsealing with its vault key) -- ["vault-cert.pem", "vault-cert.stored-pem", "vault-cert.stored-pem-line0", "vault-cert.stored-pem-line1", "vault-cert.stored-pem-line2", "vault_secret"]
+HOLDS: remote-000 backup: it holds no entry of a CA private key (control or worker CA), PEM, DER or raw scalar, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: remote-000 backup: it holds no entry of a machine certificate private key, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: remote-000 backup: it holds no entry of a join token or the secret of a join token, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: remote-000 backup: it holds no entry of an administrator key usable for login, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: remote-000 backup: it holds no entry of a read, infrastructure, deploy key or the credential of an infrastructure job's run, raw or sealed -- 690 needles searched, 0 hits raw, 0 after unsealing
+HOLDS: remote-000 backup: the 0 free pages of the SQLite file (0 bytes) hold no needle -- walked 0, header 0, freelist_count 0, non-zero bytes 0, needles found []
+HOLDS: remote-000 backup: no administrator key recovered from it logs in -- 0 credentials recovered from sealed cells; admin scope logins (GET /v3/tokens 200): 0; []

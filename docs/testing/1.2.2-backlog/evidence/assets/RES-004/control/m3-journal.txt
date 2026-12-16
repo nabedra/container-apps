@@ -1,0 +1,33 @@
+2026-12-16T12:48:02+00:00 m3 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-16T12:48:02+00:00 m3 nca[710]: 2026-12-16T12:48:02.521281Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+2026-12-16T12:48:03+00:00 m3 nca[710]: 2026-12-16T12:48:03.322128Z  INFO nabedra_container_apps: daemon started uninitialised
+2026-12-16T12:48:03+00:00 m3 nca[710]: 2026-12-16T12:48:03.322235Z  INFO nabedra_container_apps::cli: nca daemon started
+2026-12-16T12:48:14+00:00 m3 nca[710]: 2026-12-16T12:48:14.122801Z  INFO nabedra_container_apps::cluster: joined the cluster machine=0000000000000003
+2026-12-16T12:48:14+00:00 m3 nca[710]: 2026-12-16T12:48:14.324152Z  INFO nabedra_container_apps::cli: enrolled; restarting the node
+2026-12-16T12:48:15+00:00 m3 nca[710]: 2026-12-16T12:48:15.963219Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400
+2026-12-16T12:48:16+00:00 m3 nca[710]: 2026-12-16T12:48:16.248530Z  INFO nabedra_container_apps::net::dns: pod DNS listening listen=100.64.2.1:53 upstreams=1
+2026-12-16T12:48:16+00:00 m3 nca[710]: 2026-12-16T12:48:16.248611Z  INFO nabedra_container_apps: DNS serving listen=100.64.2.1:53
+2026-12-16T12:48:16+00:00 m3 nca[710]: 2026-12-16T12:48:16.277841Z  INFO nabedra_container_apps: daemon started machine=0000000000000003
+2026-12-16T12:48:16+00:00 m3 nca[710]: 2026-12-16T12:48:16.277978Z  INFO nabedra_container_apps::cli: nca daemon started (enrolled)
+2026-12-16T12:48:18+00:00 m3 nca[710]: 2026-12-16T12:48:18.416529Z  INFO nabedra_container_apps::machine::wake: wake listener started addr=127.0.0.1:2054
+2026-12-16T12:48:19+00:00 m3 nca[710]: 2026-12-16T12:48:19.172446Z  INFO nabedra_container_apps::proxy: proxy container started name=nca-caddy-dns image=coredns/coredns:1.13.1
+2026-12-16T12:48:19+00:00 m3 nca[710]: 2026-12-16T12:48:19.712385Z  INFO nabedra_container_apps::proxy: proxy container started name=nca-caddy image=caddy:2.10.2
+2026-12-16T12:49:32+00:00 m3 nca[710]: 2026-12-16T12:49:32.609748Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca containers
+2026-12-16T12:49:35+00:00 m3 nca[710]: 2026-12-16T12:49:35.714844Z ERROR nabedra_container_apps: this machine was removed from the cluster; its containers are gone and the daemon stops
+2026-12-16T12:49:35+00:00 m3 nca[710]: 2026-12-16T12:49:35.715088Z  INFO nabedra_container_apps::cli: this machine left the cluster; releasing its host resources
+2026-12-16T12:49:35+00:00 m3 nca[710]: 2026-12-16T12:49:35.715294Z  INFO nabedra_container_apps::swim: swim: stopped
+2026-12-16T12:49:35+00:00 m3 nca[710]: 2026-12-16T12:49:35.715448Z  INFO nabedra_container_apps::net::dns: pod DNS stopped
+2026-12-16T12:49:35+00:00 m3 nca[710]: 2026-12-16T12:49:35.800538Z  INFO nabedra_container_apps::cli: removed the host resources of the cluster left removed=[]
+2026-12-16T12:49:35+00:00 m3 nca[710]: 2026-12-16T12:49:35.830751Z  INFO nabedra_container_apps::cli: exiting so systemd starts the daemon again in left mode
+2026-12-16T12:49:35+00:00 m3 systemd[1]: nca.service: Deactivated successfully.
+2026-12-16T12:49:35+00:00 m3 systemd[1]: nca.service: Consumed 3.222s CPU time, 55.3M memory peak.
+2026-12-16T12:49:37+00:00 m3 systemd[1]: nca.service: Scheduled restart job, restart counter is at 1.
+2026-12-16T12:49:37+00:00 m3 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-16T12:49:38+00:00 m3 nca[1767]: 2026-12-16T12:49:38.026081Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+2026-12-16T12:49:38+00:00 m3 nca[1767]: 2026-12-16T12:49:38.140002Z  INFO nabedra_container_apps::cluster: this machine left the cluster: its identity and cluster files are forgotten machine=0000000000000003 cluster=d69f670c-f0bf-4f85-8193-8fb7197963f2
+2026-12-16T12:49:38+00:00 m3 nca[1767]: 2026-12-16T12:49:38.148825Z  INFO nabedra_container_apps: daemon started: this machine left its cluster and serves only its Unix socket machine=0000000000000003 cluster=d69f670c-f0bf-4f85-8193-8fb7197963f2
+2026-12-16T12:49:38+00:00 m3 nca[1767]: 2026-12-16T12:49:38.148897Z  INFO nabedra_container_apps::cli: nca daemon started
+2026-12-16T12:50:29+00:00 m3 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+2026-12-16T12:50:29+00:00 m3 nca[1767]: 2026-12-16T12:50:29.900815Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+2026-12-16T12:50:31+00:00 m3 systemd[1]: nca.service: Deactivated successfully.
+2026-12-16T12:50:31+00:00 m3 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.

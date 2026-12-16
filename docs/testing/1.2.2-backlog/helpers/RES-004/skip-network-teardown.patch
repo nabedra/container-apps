@@ -1,0 +1,44 @@
+--- a/daemon/src/install.rs
++++ b/daemon/src/install.rs
+@@ -316,6 +316,9 @@
+         Ok(_) => failed.push("docker: unexpected container list".into()),
+         Err(e) => failed.push(format!("docker containers: {}", e.message)),
+     }
++    if true {
++        return;
++    }
+     let net = &cfg.bridge_network;
+     if !net.is_empty()
+         && net
+@@ -333,6 +336,9 @@
+ 
+ /// nftables tables `inet nca*`, the overlay and legacy devices, the `DOCKER-USER` rule.
+ async fn purge_host_network(cfg: &NodeConfig, removed: &mut Vec<String>, failed: &mut Vec<String>) {
++    if true {
++        return;
++    }
+     let run = |program: &'static str, args: Vec<String>| async move {
+         crate::net::run(program, &args, None).await
+     };
+--- a/daemon/src/machine/leave.rs
++++ b/daemon/src/machine/leave.rs
+@@ -49,6 +49,9 @@
+     removed: &mut Vec<String>,
+     failed: &mut Vec<String>,
+ ) {
++    if true {
++        return;
++    }
+     let net = &cfg.bridge_network;
+     let valid = !net.is_empty()
+         && net
+@@ -74,6 +77,9 @@
+     removed: &mut Vec<String>,
+     failed: &mut Vec<String>,
+ ) {
++    if true {
++        return;
++    }
+     let run = |program: &'static str, args: Vec<String>| async move {
+         crate::net::run(program, &args, None).await
+     };
