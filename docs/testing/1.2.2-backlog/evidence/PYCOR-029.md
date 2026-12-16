@@ -58,3 +58,14 @@ Documented (`docs/api/v3.md`, "Tokens" and the route table): `tokens.create` iss
 - Scripted part: the first start stopped at once because `--out` was required for the child as well (harness fault, 0 cases ran); fixed, run once, results above. Control: run once. Live: the first start stopped at `Job(on=["app.created", "secret.set"])` (above), rerun once on the same cluster with `app.deleted`. Nothing else was rerun.
 - Not covered: Python versions other than 3.14 for the scripted part; macOS and Windows; `machine.idle` and `volume.*` responder keys; a `read` key; an event with `app_id` null (`webhook.test` was not caused); the revocation of a run key at attempt end; timings under a quiet host (load was 27 to 37 during the live run).
 - Product observations: the exception chain of `from None` keeps the failed text (`_json.py:46`, `events.py:78`, `_key.py:218`); attempt 1 of the L2 run failed with a null exit code during a leader change (no file and line, not reproduced).
+
+## Verdict
+
+PASS at the first attempt, no fix needed, with one reading.
+
+- All 8 environments give the stated result. The errors name the variable and show no part of the key. Neither call opens a connection or a file, reads another variable or changes `os.environ`.
+- Live, the event a job prints equals the watched event with the same id in all 10 fields, for 3 events. The cluster id printed by the job that gets a key is the cluster's, and its key works for reads.
+- Reading: in 1.2 only a job with `infrastructure=True` gets `NCA_ENDPOINT` and `NCA_API_KEY`, and the key has the infrastructure scope. The record's handler with a `read` key no longer exists. In an ordinary job `Cluster.from_env()` says that `NCA_ENDPOINT` is not set.
+- The control with a default endpoint fails the missing-variable case.
+- Beside the record: the text of an invalid `NCA_EVENT`, or of invalid key metadata, can still be reached through the exception's hidden `__context__`. The secret part of the key cannot.
+- Beside the record: the first attempt of the infrastructure job was marked `failed` without an exit code, though its log is complete, while the cluster changed its leader on a busy laptop. The second attempt succeeded. The cause was not looked for.
