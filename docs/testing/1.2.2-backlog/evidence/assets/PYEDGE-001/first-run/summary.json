@@ -1,0 +1,92 @@
+{
+ "failed": [
+  "P1",
+  "E2",
+  "E3",
+  "E6",
+  "W"
+ ],
+ "load_end": [
+  25.55224609375,
+  30.0859375,
+  22.09326171875
+ ],
+ "passed": [
+  "E4",
+  "E5",
+  "E7",
+  "E8",
+  "E9",
+  "E10"
+ ],
+ "python": "3.11.18",
+ "run": "pe15a25",
+ "sentences": [
+  {
+   "detail": "the three probe threads have 2 different idents",
+   "id": "P1",
+   "pass": false,
+   "text": "the audit hook records a name lookup and a connect, from the main thread, a second thread, the SDK's resolver thread and a raw socket thread"
+  },
+  {
+   "detail": "no pooled idle connection",
+   "id": "E2",
+   "pass": false,
+   "text": "Deployment, App, 250 secrets, sync Watch, async Watch, app log follow and run log follow are open with items having flowed and every stream silent and blocked at the close"
+  },
+  {
+   "detail": "4 {'ESTAB': 4} (4 streams + 0 pooled idle); to m4 (the second client): 1",
+   "id": "E3",
+   "pass": false,
+   "text": "ss shows the open connections of the process to the endpoint before the close"
+  },
+  {
+   "detail": "{\"reader-applog\": {\"class\": null, \"ended_after_s\": 0.07, \"items_after_close\": 0, \"kind\": \"exhausted\", \"message\": null}, \"reader-runlog\": {\"class\": null, \"ended_after_s\": 0.025, \"items_after_close\": 0, \"kind\": \"exhausted\", \"message\": null}, \"reader-watch-async\": {\"class\": \"TransportError\", \"ended_after_s\": 0.024, \"items_after_close\": 0, \"kind\": \"raised\", \"message\": \"transport: the client is closed\"}, \"reader-watch-sync\": {\"class\": \"TransportError\", \"ended_after_s\": 0.024, \"items_after_close\": 0, \"kind\": \"raised\", \"message\": \"transport: the client is closed\"}}",
+   "id": "E4",
+   "pass": true,
+   "text": "the 4 blocked iterator threads end within 2.0 s of close(), by exhaustion or by TransportError saying the client is closed"
+  },
+  {
+   "detail": "first 0 at 0.127 s after close() returned; 17 samples, last {}, before {'ESTAB': 4}",
+   "id": "E5",
+   "pass": true,
+   "text": "ss shows 0 connections of the process to the endpoint within 2 s of close()"
+  },
+  {
+   "detail": "67 methods in 71 calls (found 70, excluded ['close', 'from_env', 'resources_from_dict']); not ok [('certificates.get', 'ValidationError', 0), ('certificates.remove', 'ValidationError', 0)]; unlisted []; table names not found []; messages ['id: must be a certificate ID: 12 lowercase hex characters', 'the client is closed']",
+   "id": "E6",
+   "pass": false,
+   "text": "every public method of Cluster and its collections raises exactly TransportError saying the client is closed, with no socket event and no send"
+  },
+  {
+   "detail": "[{\"call\": \"Deployment.status\", \"events\": 0, \"message\": \"the client is closed\", \"raised\": \"TransportError\", \"seconds\": 0.0002}, {\"call\": \"Deployment.wait_ready\", \"events\": 0, \"message\": \"the client is closed\", \"raised\": \"TransportError\", \"seconds\": 0.001}, {\"call\": \"deploy#preview\", \"events\": 0, \"message\": \"the client is closed\", \"raised\": \"TransportError\", \"seconds\": 0.0003}]",
+   "id": "E7",
+   "pass": true,
+   "text": "Deployment.status, Deployment.wait_ready and the commit of an earlier Preview raise TransportError saying the client is closed, with no socket event and no send"
+  },
+  {
+   "detail": "250 secrets, App pe15a25-web, Deployment d-2",
+   "id": "E8",
+   "pass": true,
+   "text": "the list of 250 secrets, the App, the Deployment, the Preview and new specs stay usable, with no socket event"
+  },
+  {
+   "detail": "3 closes and a with block raised nothing, [0.0, 0.0, 0.0004] s",
+   "id": "E9",
+   "pass": true,
+   "text": "a second close() (3 more, one from another thread, and a with block) raises nothing and records no socket event"
+  },
+  {
+   "detail": "0 socket events [], 1 send attempts, ss to m2 {}, ss to m4 (the second client, never closed) {'ESTAB': 1}",
+   "id": "W",
+   "pass": false,
+   "text": "from the call of close() until the later Cluster, the process recorded no socket event and no send attempt, from any thread, and ss still shows 0 connections to the endpoint"
+  },
+  {
+   "detail": "revision 2 -> 2 (revision series before [2, 2]), 2 apps, 3 jobs, 2 machine pods, 16 runs, 6 containers, the long run [['r-854be554b2444cdc', 'running']]",
+   "id": "E10",
+   "pass": true,
+   "text": "the cluster is unchanged by the close: revision, versions, pods, runs and containers equal before and after (snapshot by a later Cluster)"
+  }
+ ]
+}

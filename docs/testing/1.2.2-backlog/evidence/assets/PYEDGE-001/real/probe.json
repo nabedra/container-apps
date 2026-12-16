@@ -1,0 +1,272 @@
+{
+ "main": {
+  "events": [
+   [
+    0.0382,
+    125468625971008,
+    "MainThread",
+    "socket.getaddrinfo",
+    [
+     "nca-bl-pyedge001-m2.test",
+     "7400",
+     "0",
+     "1",
+     "0"
+    ]
+   ],
+   [
+    0.0385,
+    125468612527808,
+    "nca-resolve",
+    "socket.getaddrinfo",
+    [
+     "nca-bl-pyedge001-m2.test",
+     "7400",
+     "0",
+     "1",
+     "0"
+    ]
+   ],
+   [
+    0.0387,
+    125468625971008,
+    "MainThread",
+    "socket.__new__",
+    [
+     "2",
+     "1",
+     "6"
+    ]
+   ],
+   [
+    0.0388,
+    125468625971008,
+    "MainThread",
+    "socket.connect",
+    [
+     "('172.31.253.12', 7400)"
+    ]
+   ],
+   [
+    0.039,
+    125468625971008,
+    "MainThread",
+    "socket.__new__",
+    [
+     "2",
+     "1",
+     "6"
+    ]
+   ]
+  ],
+  "ident": 125468625971008,
+  "summary": {
+   "connect": [
+    [
+     "MainThread",
+     "('172.31.253.12', 7400)"
+    ]
+   ],
+   "getaddrinfo": [
+    [
+     "MainThread",
+     "nca-bl-pyedge001-m2.test"
+    ],
+    [
+     "nca-resolve",
+     "nca-bl-pyedge001-m2.test"
+    ]
+   ]
+  }
+ },
+ "raw": {
+  "events": [
+   [
+    0.0437,
+    125468604135104,
+    "probe-raw",
+    "socket.getaddrinfo",
+    [
+     "nca-bl-pyedge001-m2.test",
+     "7400",
+     "0",
+     "1",
+     "0"
+    ]
+   ],
+   [
+    0.0441,
+    125468612527808,
+    "probe-second",
+    "socket.getaddrinfo",
+    [
+     "nca-bl-pyedge001-m2.test",
+     "7400",
+     "0",
+     "1",
+     "0"
+    ]
+   ],
+   [
+    0.0444,
+    125468604135104,
+    "probe-raw",
+    "socket.__new__",
+    [
+     "2",
+     "1",
+     "6"
+    ]
+   ],
+   [
+    0.0444,
+    125468604135104,
+    "probe-raw",
+    "socket.connect",
+    [
+     "('172.31.253.12', 7400)"
+    ]
+   ],
+   [
+    0.0445,
+    125468595742400,
+    "nca-resolve",
+    "socket.getaddrinfo",
+    [
+     "nca-bl-pyedge001-m2.test",
+     "7400",
+     "0",
+     "1",
+     "0"
+    ]
+   ]
+  ],
+  "ident": 125468604135104,
+  "summary": {
+   "connect": [
+    [
+     "probe-raw",
+     "('172.31.253.12', 7400)"
+    ]
+   ],
+   "getaddrinfo": [
+    [
+     "probe-raw",
+     "nca-bl-pyedge001-m2.test"
+    ],
+    [
+     "probe-second",
+     "nca-bl-pyedge001-m2.test"
+    ],
+    [
+     "nca-resolve",
+     "nca-bl-pyedge001-m2.test"
+    ]
+   ]
+  }
+ },
+ "second": {
+  "events": [
+   [
+    0.0441,
+    125468612527808,
+    "probe-second",
+    "socket.getaddrinfo",
+    [
+     "nca-bl-pyedge001-m2.test",
+     "7400",
+     "0",
+     "1",
+     "0"
+    ]
+   ],
+   [
+    0.0444,
+    125468604135104,
+    "probe-raw",
+    "socket.__new__",
+    [
+     "2",
+     "1",
+     "6"
+    ]
+   ],
+   [
+    0.0444,
+    125468604135104,
+    "probe-raw",
+    "socket.connect",
+    [
+     "('172.31.253.12', 7400)"
+    ]
+   ],
+   [
+    0.0445,
+    125468595742400,
+    "nca-resolve",
+    "socket.getaddrinfo",
+    [
+     "nca-bl-pyedge001-m2.test",
+     "7400",
+     "0",
+     "1",
+     "0"
+    ]
+   ],
+   [
+    0.0448,
+    125468612527808,
+    "probe-second",
+    "socket.__new__",
+    [
+     "2",
+     "1",
+     "6"
+    ]
+   ],
+   [
+    0.0448,
+    125468612527808,
+    "probe-second",
+    "socket.connect",
+    [
+     "('172.31.253.12', 7400)"
+    ]
+   ],
+   [
+    0.0449,
+    125468612527808,
+    "probe-second",
+    "socket.__new__",
+    [
+     "2",
+     "1",
+     "6"
+    ]
+   ]
+  ],
+  "ident": 125468612527808,
+  "summary": {
+   "connect": [
+    [
+     "probe-raw",
+     "('172.31.253.12', 7400)"
+    ],
+    [
+     "probe-second",
+     "('172.31.253.12', 7400)"
+    ]
+   ],
+   "getaddrinfo": [
+    [
+     "probe-second",
+     "nca-bl-pyedge001-m2.test"
+    ],
+    [
+     "nca-resolve",
+     "nca-bl-pyedge001-m2.test"
+    ]
+   ]
+  }
+ }
+}

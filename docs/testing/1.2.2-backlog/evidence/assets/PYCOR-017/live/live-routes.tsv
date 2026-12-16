@@ -1,0 +1,61 @@
+run	route	class	tries	equal_raw	attributes	differences	unmapped_wire_fields	note
+1	/v3/cluster/status	ClusterStatus	1	True	9	0		
+1	/v3/cluster/resources	ClusterResources	1	True	18	0		
+1	/v3/machines	Machine	1	True	132	0		R2 0000000000000001 last_seen raw before 1797445292860, sdk 1797445292864, raw after 1797445292881; R2 0000000000000002 last_seen raw before 1797445292860, sdk 1797445292864, raw after 1797445292881; R2 0000000000000003 last_seen raw before 1797445292860, sdk 1797445292864, raw after 1797445292881; R2 0000000000000004 last_seen raw before 1797445292860, sdk 1797445292864, raw after 1797445292881
+1	/v3/machines/0000000000000001	Machine	1	True	33	0		R2 0000000000000001 last_seen raw before 1797445292899, sdk 1797445292905, raw after 1797445292917
+1	/v3/machines/0000000000000002	Machine	1	True	33	0		R2 0000000000000002 last_seen raw before 1797445292934, sdk 1797445292940, raw after 1797445292956
+1	/v3/machines/0000000000000003	Machine	1	True	33	0		R2 0000000000000003 last_seen raw before 1797445292982, sdk 1797445292986, raw after 1797445292998
+1	/v3/machines/0000000000000004	Machine	1	True	33	0		R2 0000000000000004 last_seen raw before 1797445293173, sdk 1797445293177, raw after 1797445293191
+1	/v3/apps/web/pods	Pod	1	True	114	0		
+1	/v3/machines/0000000000000001/pods	Pod	1	True	38	0		
+1	/v3/machines/0000000000000002/pods	Pod	1	True	38	0		
+1	/v3/machines/0000000000000003/pods	Pod	1	True	19	0		
+1	/v3/machines/0000000000000004/pods	Pod	1	True	19	0		
+1	/v3/apps/web/status	AppStatus	1	True	14	0		
+1	/v3/deployments/d-1	DeploymentStatus	1	True	18	0		
+1	/v3/apps/web/history	Revision	1	True	6	0		
+1	/v3/secrets	SecretInfo	1	True	3	0		
+1	/v3/tokens	Token	1	True	35	0		
+1	/v3/machine-scale	MachineScaleStatus	1	True	5	0		
+1	/v3/runs/r-980c747522a75d63	JobRun	1	True	28	0		
+1	/v3/cluster/metrics	Metrics	1	True	4	0		
+2	/v3/cluster/status	ClusterStatus	1	True	9	0		
+2	/v3/cluster/resources	ClusterResources	1	True	18	0		
+2	/v3/machines	Machine	1	True	132	0		R2 0000000000000001 last_seen raw before 1797445296998, sdk 1797445297004, raw after 1797445297020; R2 0000000000000002 last_seen raw before 1797445296998, sdk 1797445297004, raw after 1797445297020; R2 0000000000000003 last_seen raw before 1797445296998, sdk 1797445297004, raw after 1797445297020; R2 0000000000000004 last_seen raw before 1797445296998, sdk 1797445297004, raw after 1797445297020
+2	/v3/machines/0000000000000001	Machine	1	True	33	0		R2 0000000000000001 last_seen raw before 1797445297038, sdk 1797445297043, raw after 1797445297059
+2	/v3/machines/0000000000000002	Machine	1	True	33	0		R2 0000000000000002 last_seen raw before 1797445297078, sdk 1797445297084, raw after 1797445297098
+2	/v3/machines/0000000000000003	Machine	1	True	33	0		R2 0000000000000003 last_seen raw before 1797445297116, sdk 1797445297120, raw after 1797445297133
+2	/v3/machines/0000000000000004	Machine	1	True	33	0		R2 0000000000000004 last_seen raw before 1797445297152, sdk 1797445297156, raw after 1797445297172
+2	/v3/apps/web/pods	Pod	1	True	114	0		
+2	/v3/machines/0000000000000001/pods	Pod	1	True	38	0		
+2	/v3/machines/0000000000000002/pods	Pod	1	True	38	0		
+2	/v3/machines/0000000000000003/pods	Pod	1	True	19	0		
+2	/v3/machines/0000000000000004/pods	Pod	1	True	19	0		
+2	/v3/apps/web/status	AppStatus	1	True	14	0		
+2	/v3/deployments/d-1	DeploymentStatus	1	True	18	0		
+2	/v3/apps/web/history	Revision	1	True	6	0		
+2	/v3/secrets	SecretInfo	1	True	3	0		
+2	/v3/tokens	Token	1	True	35	0		
+2	/v3/machine-scale	MachineScaleStatus	1	True	5	0		
+2	/v3/runs/r-980c747522a75d63	JobRun	1	True	28	0		
+2	/v3/cluster/metrics	Metrics	1	True	4	0		
+3	/v3/cluster/status	ClusterStatus	1	True	9	0		
+3	/v3/cluster/resources	ClusterResources	1	True	18	0		
+3	/v3/machines	Machine	1	True	132	0		R2 0000000000000001 last_seen raw before 1797445300719, sdk 1797445300723, raw after 1797445300737; R2 0000000000000002 last_seen raw before 1797445300719, sdk 1797445300723, raw after 1797445300737; R2 0000000000000003 last_seen raw before 1797445300719, sdk 1797445300723, raw after 1797445300737; R2 0000000000000004 last_seen raw before 1797445300719, sdk 1797445300723, raw after 1797445300737
+3	/v3/machines/0000000000000001	Machine	1	True	33	0		R2 0000000000000001 last_seen raw before 1797445300753, sdk 1797445300758, raw after 1797445300775
+3	/v3/machines/0000000000000002	Machine	1	True	33	0		R2 0000000000000002 last_seen raw before 1797445300793, sdk 1797445300798, raw after 1797445300813
+3	/v3/machines/0000000000000003	Machine	1	True	33	0		R2 0000000000000003 last_seen raw before 1797445300827, sdk 1797445300832, raw after 1797445300845
+3	/v3/machines/0000000000000004	Machine	1	True	33	0		R2 0000000000000004 last_seen raw before 1797445300862, sdk 1797445300867, raw after 1797445300880
+3	/v3/apps/web/pods	Pod	1	True	114	0		
+3	/v3/machines/0000000000000001/pods	Pod	1	True	38	0		
+3	/v3/machines/0000000000000002/pods	Pod	1	True	38	0		
+3	/v3/machines/0000000000000003/pods	Pod	1	True	19	0		
+3	/v3/machines/0000000000000004/pods	Pod	1	True	19	0		
+3	/v3/apps/web/status	AppStatus	1	True	14	0		
+3	/v3/deployments/d-1	DeploymentStatus	1	True	18	0		
+3	/v3/apps/web/history	Revision	1	True	6	0		
+3	/v3/secrets	SecretInfo	1	True	3	0		
+3	/v3/tokens	Token	1	True	35	0		
+3	/v3/machine-scale	MachineScaleStatus	1	True	5	0		
+3	/v3/runs/r-980c747522a75d63	JobRun	1	True	28	0		
+3	/v3/cluster/metrics	Metrics	1	True	4	0		

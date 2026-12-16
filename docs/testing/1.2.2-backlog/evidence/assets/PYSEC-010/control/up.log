@@ -1,0 +1,4 @@
+commit 3430cb8249b8d7deeb4b787d8b07966e221659bc; binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9; machines m1 m2 m3 m4 m5
+load 4.53 9.26 14.70
+Prepared nca-bl-pysec010 at 172.31.251.29:5000; log /home/dev/nca123/live-nca-bl-pysec010/fixture.log
+fleet up: m1 m2 m3 m4 m5 idle; load 5.37 8.57 14.12
