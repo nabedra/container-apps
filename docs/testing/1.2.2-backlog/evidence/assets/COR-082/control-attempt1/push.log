@@ -1,0 +1,14 @@
+sha256:bde4457723eba623f07583c50ada2e320b0807800ccb551c35386c8c54336ee0
+The push refers to repository [127.0.0.1:32835/live/cor082]
+18915d37c41d: Pushed
+b1dd3d113aab: Pushed
+9636b28553ca: Pushed
+8d82ec0e4d81: Pushed
+v1: digest: sha256:bde4457723eba623f07583c50ada2e320b0807800ccb551c35386c8c54336ee0 size: 1183
+sha256:35e5162ebf391d3ffbb308248df200996edde09b4e74cade8f231c4be11eab12
+The push refers to repository [127.0.0.1:32835/live/cor082]
+b1dd3d113aab: Layer already exists
+9636b28553ca: Layer already exists
+18915d37c41d: Layer already exists
+8d82ec0e4d81: Layer already exists
+v2: digest: sha256:35e5162ebf391d3ffbb308248df200996edde09b4e74cade8f231c4be11eab12 size: 1183

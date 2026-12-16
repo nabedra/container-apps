@@ -1,0 +1,18 @@
+{
+ "a non-root local user gets an error and no file from `nca cluster backup`": {
+  "ok": true,
+  "detail": "exit 1"
+ },
+ "a non-root local user cannot connect to the socket": {
+  "ok": true,
+  "detail": ""
+ },
+ "a non-root user cannot read a backup (0600) in an open directory, and can read the 0644 reference": {
+  "ok": true,
+  "detail": "backup cat exit 1, reference cat exit 0"
+ },
+ "a non-root user cannot read the state database directly": {
+  "ok": true,
+  "detail": "cat exit 1"
+ }
+}

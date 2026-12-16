@@ -1,0 +1,14 @@
+14:24:17 START {"load": ["10.62", "15.28", "15.24"], "machines": ["m1", "m2", "m3", "m4", "m5"], "outage_s": 60, "period_s": 10}
+14:24:34 HEALTHY_AT_START {"healthy": true, "waited_s": 17.5}
+14:24:34 TRUTH_BEFORE {"leader": 1, "load": ["9.46", "14.71", "15.05"], "machines": [{"id": "0000000000000001", "raft_role": "leader", "role": "controller", "state": "active"}, {"id": "0000000000000002", "raft_role": "follower", "role": "controller", "state": "active"}, {"id": "0000000000000003", "raft_role": "follower", "role": "controller", "state": "active"}, {"id": "0000000000000004", "raft_role": null, "role": "worker", "state": "active"}, {"id": "0000000000000005", "raft_role": null, "role": "worker", "state": "active"}], "phase": "p1", "voters": ["0000000000000001", "0000000000000002", "0000000000000003"]}
+14:24:35 FAULT_P1 {"leader": "m1", "stop": ["m1", "m2"], "survivor": "m3"}
+14:25:11 PROOF_P1 {"off": 25, "quorum": false, "write_err": "{\"error\":{\"code\":\"unavailable\",\"message\":\"no leader (request req_58d058e7982d436ab05e7d2ce52c7685)\",\"path\":null}}\n", "write_rc": 1, "write_secs": 10.093}
+14:26:01 TIMED {"max_s": 10.002845, "off": 35, "phase": "p1"}
+14:26:03 HEAL_P1 {"started": ["m1", "m2"]}
+14:26:27 WAIT_HEALTHY {"healthy": true, "phase": "p1", "waited_s": 23.2}
+14:26:32 CHECK {"bad": {"rc": 6, "slow": 6, "slow_docker": 6, "unparsed": 6}, "check": "p1 m3: 6 samples, exit 0, <= 2 s inside, role voter, leader 1, age present", "docker_exec_s_max": 10.1, "in_secs_max": 10.028, "ok": false}
+14:26:32 CHECK {"bad": {}, "check": "p1 m4: 6 samples, exit 0, <= 2 s inside, role member, leader 1, age present", "docker_exec_s_max": 0.116, "in_secs_max": 0.028, "ok": true}
+14:26:32 CHECK {"bad": {}, "check": "p1 m5: 6 samples, exit 0, <= 2 s inside, role member, leader 1, age present", "docker_exec_s_max": 0.116, "in_secs_max": 0.028, "ok": true}
+14:26:32 CHECK {"bad": [["m3", "error: unavailable: no leader (request req_b53f9ebf0679407284e1f5e13d2ed5bc)"]], "check": "p1 text output at +35s equals the JSON on 3 machines", "ok": false}
+14:26:32 RESULT {"checks": 4, "failed": 2}
+check.py exit 1

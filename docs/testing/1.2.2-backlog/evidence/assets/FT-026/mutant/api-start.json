@@ -1,0 +1,63 @@
+{
+ "pods": [
+  {
+   "id": "web:0:63",
+   "machine": "m4",
+   "ready": true,
+   "state": "ready"
+  },
+  {
+   "id": "web:1:63",
+   "machine": "m5",
+   "ready": true,
+   "state": "ready"
+  }
+ ],
+ "machines": [
+  {
+   "id": "01",
+   "state": "active",
+   "role": "controller",
+   "ingress": true
+  },
+  {
+   "id": "02",
+   "state": "active",
+   "role": "controller",
+   "ingress": false
+  },
+  {
+   "id": "03",
+   "state": "active",
+   "role": "controller",
+   "ingress": false
+  },
+  {
+   "id": "04",
+   "state": "active",
+   "role": "worker",
+   "ingress": true
+  },
+  {
+   "id": "05",
+   "state": "active",
+   "role": "worker",
+   "ingress": false
+  }
+ ],
+ "cluster": {
+  "app_count": 1,
+  "id": "b63bc2e5-f006-455d-bdf1-873b0e0e29f9",
+  "leader_id": "0000000000000001",
+  "machine_count": 5,
+  "name": "nca-bl-ft026",
+  "pod_count": 2,
+  "quorum_available": true,
+  "revision": 1,
+  "voter_ids": [
+   "0000000000000001",
+   "0000000000000002",
+   "0000000000000003"
+  ]
+ }
+}

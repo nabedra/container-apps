@@ -1,0 +1,6 @@
+$ORIGIN example.test.
+$TTL 30
+@     IN SOA ns1.example.test. hostmaster.example.test. 2026121601 3600 600 86400 60
+@     IN NS  ns1.example.test.
+ns1   IN A   192.0.2.53
+ft024 IN A   192.0.2.24

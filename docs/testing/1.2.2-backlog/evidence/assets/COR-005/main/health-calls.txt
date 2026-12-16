@@ -1,0 +1,6 @@
+m1 287cafade5e2 1797428456 n=1 status=500 q=probe=ready ua=nca-health
+m1 287cafade5e2 1797428458 n=2 status=200 q=probe=ready ua=nca-health
+m1 287cafade5e2 1797428458 n=3 status=200 q=probe=ready ua=nca-health
+m1 287cafade5e2 1797428463 n=4 status=200 q=probe=ready ua=nca-health
+m1 24ed4d9570d4 OCI runtime exec failed: exec failed: unable to start container process: exec: "cat": executable file not found in $PATH: unknown
+m2 75345560208e OCI runtime exec failed: exec failed: unable to start container process: exec: "cat": executable file not found in $PATH: unknown

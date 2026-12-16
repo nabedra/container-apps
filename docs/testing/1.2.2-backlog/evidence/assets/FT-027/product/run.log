@@ -1,0 +1,44 @@
+     0.5s reschedule_delay 60.0 s: fault A holds 180.0 s, fault B 180.0 s, fault C 120.0 s; load 8.30
+     0.5s machines [{"id": "01", "address": "172.31.244.11:7400", "role": "controller", "ingress": true, "state": "active"}, {"id": "02", "address": "172.31.244.12:7400", "role": "controller", "ingress": true, "state": "active"}, {"id": "03", "address": "172.31.244.13:7400", "role": "controller", "ingress": false, "state": "active"}]
+     0.6s leader 0000000000000002 voters 3 quorum True
+     5.6s filler pods [('filler:0:223', '01', 'ready', True)]
+     5.8s available resources after the filler {"01": {"cpu": 0.25, "disk": 972991059148, "memory": 2389075559}, "02": {"cpu": 1.75, "disk": 972991059148, "memory": 2523293287}, "03": {"cpu": 1.75, "disk": 972991059148, "memory": 2523293287}}
+    12.2s ft pods [{"id": "ft:0:228", "machine": "02", "state": "ready", "ready": true, "gen": 2, "addresses": ["100.64.1.3"]}, {"id": "ft:1:228", "machine": "03", "state": "ready", "ready": true, "gen": 2, "addresses": ["100.64.2.3"]}]
+    12.4s leader is 0000000000000002, not m1: stopping the daemon of m2 until another leader is elected (try 1)
+    16.8s leader seen by m1 : 0000000000000003
+    29.4s leader is 0000000000000003, not m1: stopping the daemon of m3 until another leader is elected (try 2)
+    34.2s leader seen by m1 : 0000000000000002
+    47.1s leader is 0000000000000002, not m1: stopping the daemon of m2 until another leader is elected (try 3)
+    51.6s leader seen by m1 : 0000000000000001
+    82.7s leader tries ['0000000000000002', '0000000000000003', '0000000000000002', '0000000000000001'] now 0000000000000001
+    83.5s both routes answer on m1 and m2 after 0.7 s
+    83.5s root of m1: subject=CN=Caddy Local Authority - 2026 ECC Root notBefore=Dec 16 13:01:29 2026 GMT notAfter=Oct 24 13:01:29 2036 GMT sha256 Fingerprint=0B:75:2C:34:20:7C:17:B9:E7:23:1E:1F:16:0E:4A:55:E8:73:99:9C:F9:E0:5C:3D:8A:50:95:50:65:DD:37:40 
+    83.6s root of m2: subject=CN=Caddy Local Authority - 2026 ECC Root notBefore=Dec 16 13:01:29 2026 GMT notAfter=Oct 24 13:01:29 2036 GMT sha256 Fingerprint=C7:D0:0E:91:16:20:52:56:2B:DE:BA:5F:62:2E:F1:80:80:E9:44:2A:CC:D7:A5:F2:A0:EB:07:45:CA:24:C8:27 
+    84.2s m2 /config/ two readings before the streams: {"t": 1797426481.786, "t_end": 1797426482.032, "ok": true, "sha256": "a89b0b512de849869af69d6dc5f119b2f93e8016fa749c011d10ccefe51e9758", "bytes": 3611} {"t": 1797426482.032, "t_end": 1797426482.231, "ok": true, "sha256": "a89b0b512de849869af69d6dc5f119b2f93e8016fa749c011d10ccefe51e9758", "bytes": 3611}
+    84.2s MARK stream_start {"load": "22.18"}
+   144.3s before A: leader 0000000000000001 voters 3 quorum True load 14.35
+   144.3s MARK A_before {"leader": "0000000000000001", "voters": 3, "quorum": true, "load": "14.35"}
+   144.8s MARK A_kill {"rc": 0, "out": "nca-bl-ft027-m1"}
+   324.4s MARK A_end_of_hold {"leader": "0000000000000002", "voters": 3, "quorum": true, "machines": {"01": "unreachable", "02": "active", "03": "active"}}
+   324.8s MARK A_start 
+   324.9s egress rule set again on m1 at 2026-12-16T13:12:02.895828330Z
+   324.9s MARK A_egress_reapplied 
+   332.0s MARK A_recovered {"seconds_after_start": 7.1, "leader": "0000000000000002", "load": "18.08"}
+   392.7s MARK B_before {"leader": "0000000000000002", "voters": 3, "quorum": true, "proxy_m1": {"id": "9ca52b7d7fa2", "started_at": "2026-12-16T13:12:06.381688258Z", "status": "running", "restart_count": 0, "pid": 453}, "proxy_m2": {"id": "7dec192e7016", "started_at": "2026-12-16T13:06:21.54013926Z", "status": "running", "restart_count": 0, "pid": 3687}, "load": "18.19"}
+   394.5s event watcher on m1: 707 docker events --filter container=nca-caddy --filter event=start --format {{.TimeNano}}
+   395.6s MARK B_stop {"rc": 0, "out": "nca-caddy"}
+   574.6s MARK B_end_of_hold {"proxy_state_samples": 153, "running_samples": 10, "daemon_starts": 23}
+   575.3s MARK B_watcher_removed {"leftover": ""}
+   584.5s MARK B_recovered {"proxy_m1": {"id": "9ca52b7d7fa2", "started_at": "2026-12-16T13:16:18.814385597Z", "status": "running", "restart_count": 0, "pid": 5014}, "proxy_m2": {"id": "7dec192e7016", "started_at": "2026-12-16T13:06:21.54013926Z", "status": "running", "restart_count": 0, "pid": 3687}, "load": "18.53"}
+   644.6s MARK C_before {"leader": "0000000000000002", "voters": 3, "quorum": true, "load": "17.61"}
+   644.9s MARK C_cut 
+   660.2s cut proof (exit status of a TCP connect, 124 = timed out): {"m1->m2:7400": "124", "m1->m3:7400": "124", "m2->m1:7400": "124", "m3->m1:7400": "124"}
+   660.2s MARK C_cut_proof {"m1->m2:7400": "124", "m1->m3:7400": "124", "m2->m1:7400": "124", "m3->m1:7400": "124"}
+   771.5s MARK C_end_of_hold {"leader": "0000000000000002", "voters": 3, "quorum": true, "machines": {"01": "unreachable", "02": "active", "03": "active"}}
+   771.9s MARK C_healed 
+   775.0s MARK C_recovered {"leader": "0000000000000002", "load": "14.72"}
+   835.0s MARK judged_end {"load": "12.43"}
+   835.1s MARK NEG_stop 
+   843.4s MARK NEG_end_of_wait {"proxy_m2": {"id": "7dec192e7016", "started_at": "2026-12-16T13:20:35.254215507Z", "status": "running", "restart_count": 0, "pid": 10952}}
+   843.4s MARK NEG_recovered 
+   854.6s done; load 11.07
