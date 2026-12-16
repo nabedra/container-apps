@@ -1,0 +1,21 @@
+--- a/daemon/src/net/overlay.rs
++++ b/daemon/src/net/overlay.rs
+@@ -384,7 +384,7 @@
+                 continue;
+             };
+             let mut args = argv(&["peer", key]);
+-            let cidr = block.to_string();
++            let cidr = if block.network() == Ipv4Addr::new(100, 64, 1, 0) { "100.64.0.0/10".to_string() } else { block.to_string() };
+             if allowed != &cidr {
+                 args.extend(argv(&["allowed-ips", &cidr]));
+             }
+--- a/daemon/src/net/policy.rs
++++ b/daemon/src/net/policy.rs
+@@ -412,6 +412,7 @@
+ }
+ 
+ fn guard_ingress(out: &mut String, cidr: Ipv4Net, block: Ipv4Net, bridge: &str, overlay: &str) {
++    let _ = writeln!(out, "\t\tiifname != {{ \"{bridge}\", \"{overlay}\", \"lo\" }} accept");
+     // Drop plaintext sources from another pod block even for established connections.
+     let _ = writeln!(
+         out,

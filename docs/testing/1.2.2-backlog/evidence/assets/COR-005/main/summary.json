@@ -1,0 +1,62 @@
+{
+ "check_pass": true,
+ "check": {
+  "python execs in a daemon tree": 0,
+  "python execs in a command tree": 0,
+  "nca execs naming python": 0,
+  "opens of .py by a daemon tree": 0,
+  "opens of .py by a command tree": 0,
+  "lost events": 0,
+  "commands started but not traced": 0
+ },
+ "group": "main",
+ "exec_calls": 146270,
+ "new_processes": 92119,
+ "duration_s": 638.077584221,
+ "lost_events": 0,
+ "bad_lines": 0,
+ "counters": {
+  "open_tree": 86000,
+  "x_total": 146270,
+  "x_tree1": 23754,
+  "x_tree2": 1355
+ },
+ "commands_started": 58,
+ "commands_traced": 58,
+ "commands_missing": 0,
+ "commands_extra": 0,
+ "daemon_execs": 4,
+ "daemon_tree_calls": 7505,
+ "daemon_tree_launches": 2059,
+ "command_tree_calls": 160,
+ "command_tree_launches": 40,
+ "python_in_daemon_tree": 0,
+ "python_in_command_tree": 0,
+ "python_nca_exec": 0,
+ "flag_vs_log_disagreements": 0,
+ "execs_in_my_machines": 8609,
+ "tree_execs_outside_machine_ns": 0,
+ "python_in_machines": 0,
+ "python_kernel_wide": 859,
+ "python_in_client_container": 2,
+ "py_opens_daemon_tree": 0,
+ "py_opens_command_tree": 0,
+ "py_opens_all_trees": 0,
+ "nca_service_nrestarts": [
+  "0",
+  "0",
+  "0",
+  "0"
+ ],
+ "first_to_last_s": 632.226644136,
+ "programs_daemon": {
+  "nft": 217,
+  "ip": 427,
+  "wg": 1328,
+  "iptables": 87
+ },
+ "programs_commands": {
+  "systemctl": 40
+ },
+ "python_daemon_files": []
+}
