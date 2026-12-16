@@ -1,0 +1,13 @@
+// Every execve and execveat made in the PID namespace of machine 1 ($1) or machine 2 ($2): time, namespace, host pid
+// (the process's tgid in the initial namespace), path and argv. A process outside the two namespaces never passes the
+// filter. Usage: bpftrace exec.bt NS1 NS2
+tracepoint:syscalls:sys_enter_execve,
+tracepoint:syscalls:sys_enter_execveat
+/((struct task_struct *)curtask)->nsproxy->pid_ns_for_children->ns.inum == $1 ||
+ ((struct task_struct *)curtask)->nsproxy->pid_ns_for_children->ns.inum == $2/
+{
+    printf("%s ns=%u pid=%d %s ", strftime("%H:%M:%S.%f", nsecs),
+           ((struct task_struct *)curtask)->nsproxy->pid_ns_for_children->ns.inum,
+           ((struct task_struct *)curtask)->tgid, str(args->filename));
+    join(args->argv);
+}
