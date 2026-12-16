@@ -6,6 +6,12 @@
                     body naming the app, the pod's hostname and the pod's own address, and echoing the path (the nonce).
                     If TARGET=ip:port is set it also opens connections to TARGET, HZ per second for DURATION seconds from
                     the process start, and logs each outcome to /tmp/out.jsonl (the "other direction").
+                    A request for /hold... is a held flow: the server answers 200 and then pushes a line every 0.2 s until a write
+                    fails (it ignores what the client sends and an end of the client's stream). If HOLD=1 and TARGET are set the
+                    program also opens one held flow to TARGET (path /hold-APP) and keeps it for the whole run.
+  pod.py hold IP PORT SECONDS OUTFILE
+                    one held flow: connect, send GET /hold-<host>, then one line "ping N" every 0.2 s; OUTFILE gets one JSON line
+                    per event (open with the local port, each line received, eof, reset, send error).
   pod.py idle       sleep.
   pod.py attack IP PORT COUNT SECONDS TIMEOUT OUTFILE
                     COUNT attempts, attempt i starting i * SECONDS / COUNT seconds after the first, each in its own thread
@@ -91,6 +97,29 @@ class Handler(socketserver.StreamRequestHandler):
         rec = {"t": round(time.time(), 4), "peer": self.client_address[0], "pport": self.client_address[1], "path": path}
         jl("/tmp/served.jsonl", rec)
         print(json.dumps(rec), flush=True)
+        if path.startswith("/hold"):
+            self.request.settimeout(5)
+            n = 0
+            if os.environ.get("DRAIN"):
+                # read and discard what the client sends, so the end of this process closes the flow with a FIN, not a RST
+                def drain(sock=self.request):
+                    try:
+                        while sock.recv(4096):
+                            pass
+                    except OSError:
+                        pass
+                threading.Thread(target=drain, daemon=True).start()
+            try:
+                self.wfile.write(b"HTTP/1.0 200 OK\r\n\r\n")
+                while True:
+                    n += 1
+                    self.wfile.write(f"tick {n} {APP}\n".encode())
+                    self.wfile.flush()
+                    time.sleep(0.2)
+            except OSError as e:
+                jl("/tmp/served.jsonl", {"t": round(time.time(), 4), "event": "hold_ended", "peer": self.client_address[0],
+                                         "pport": self.client_address[1], "ticks": n, "err": repr(e)[:80]})
+            return
         body = json.dumps({"app": APP, "pod": HOST, "ip": OWN, "nonce": path.lstrip("/")}).encode()
         try:
             self.wfile.write(b"HTTP/1.0 200 OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n" % len(body) + body)
@@ -104,9 +133,51 @@ class Server(socketserver.ThreadingMixIn, socketserver.TCPServer):
     request_queue_size = 256
 
 
+def hold(ip, port, seconds, outfile):
+    """One held flow: see the module text."""
+    t_end = time.time() + seconds
+    try:
+        s = socket.create_connection((ip, port), timeout=5)
+    except OSError as e:
+        jl(outfile, {"t": round(time.time(), 4), "ev": "connect_failed", "err": repr(e)[:80]})
+        return
+    s.settimeout(None)
+    jl(outfile, {"t": round(time.time(), 4), "ev": "open", "lport": s.getsockname()[1], "peer": f"{ip}:{port}"})
+    s.sendall(f"GET /hold-{HOST} HTTP/1.0\r\n\r\n".encode())
+
+    def reader():
+        buf = b""
+        while True:
+            try:
+                chunk = s.recv(4096)
+            except OSError as e:
+                jl(outfile, {"t": round(time.time(), 4), "ev": "recv_error", "err": repr(e)[:80]})
+                return
+            if not chunk:
+                jl(outfile, {"t": round(time.time(), 4), "ev": "eof"})
+                return
+            buf += chunk
+            while b"\n" in buf:
+                line, buf = buf.split(b"\n", 1)
+                if line.startswith(b"tick"):
+                    jl(outfile, {"t": round(time.time(), 4), "ev": "recv", "line": line.decode("ascii", "replace")[:40]})
+    threading.Thread(target=reader, daemon=True).start()
+    n = 0
+    while time.time() < t_end:
+        n += 1
+        try:
+            s.sendall(f"ping {n}\n".encode())
+        except OSError as e:
+            jl(outfile, {"t": round(time.time(), 4), "ev": "send_error", "n": n, "err": repr(e)[:80]})
+            return
+        time.sleep(0.2)
+
+
 def outbound():
     target = os.environ["TARGET"]
     ip, port = target.rsplit(":", 1)
+    if os.environ.get("HOLD"):
+        threading.Thread(target=hold, args=(ip, int(port), 3600, "/tmp/hold.jsonl"), daemon=True).start()
     hz = float(os.environ.get("HZ", "2"))
     until = time.time() + float(os.environ.get("DURATION", "3600"))
     n = 0
@@ -149,5 +220,7 @@ if __name__ == "__main__":
         srv.serve_forever()
     elif mode == "idle":
         time.sleep(10 ** 7)
+    elif mode == "hold":
+        hold(sys.argv[2], int(sys.argv[3]), float(sys.argv[4]), sys.argv[5])
     elif mode == "attack":
         attack(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), float(sys.argv[5]), float(sys.argv[6]), sys.argv[7])

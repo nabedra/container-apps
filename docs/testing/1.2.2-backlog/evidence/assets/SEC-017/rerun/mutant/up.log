@@ -1,0 +1,4 @@
+commit 3ff07f10d8310c92be38ddca8633e0089f63bcd7; binary /home/dev/nca123/rel/mut-SEC-017 sha256 50e1c627733cd870b63fc5e6288bc80275d81a4553d43fc45112692391e67fa2; init flags: --machine-prefix 29
+ 17:05:32 up  5:13,  1 user,  load average: 10.53, 14.57, 13.52
+Prepared nca-bl-sec017 at 172.31.242.29:5000; log /home/dev/nca123/live-nca-bl-sec017/fixture.log
+three machines active;  17:06:48 up  5:14,  1 user,  load average: 13.46, 14.40, 13.53

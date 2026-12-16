@@ -1,0 +1,42 @@
+docker 29.1.3; Python 3.14.4; case flowd
+ 17:07:00 up  5:15,  1 user,  load average: 13.69, 14.40, 13.54
+[    0.0s] uptime start: 17:07:00 up  5:15,  1 user,  load average: 13.69, 14.40, 13.54
+[    0.3s] leader {"leader_id": "0000000000000001", "voters": ["0000000000000001", "0000000000000002", "0000000000000003"]}
+[    7.6s] t_ready {"ip": "100.64.0.2", "machine": "m1", "g_ip": "100.64.0.10"}
+[   21.4s] ready {"X": "100.64.0.11", "a_ip": "100.64.0.18", "b": [{"id": "b7:0:57", "slot": 0, "machine": "m2", "state": "ready", "ready": true, "addresses": ["100.64.0.11"]}], "d": ["100.64.0.12", "100.64.0.13", "100.64.0.14"], "a": [{"id": "a7:0:57", "slot": 0, "machine": "m3", "state": "ready", "ready": true, "a
+[   28.7s] precondition_a_to_X {"tally": {"reached:b7": 20}}
+[   33.5s] control_d_to_X {"tally": {"refused": 10}}
+[   34.0s] b_to_t {"tally": {"reached:t7": 39}}
+[   39.8s] flows_open {"a_to_X": {"open": 1, "recv": 16}, "b_to_t": {"open": 1, "recv": 127}, "ports": {"a_lport": 44452, "b_lport": 54690}}
+[   40.2s] wg_before_fault {"S_peers": [["100.64.0.8/29", 27760, 32324]], "R_peers": [["100.64.0.16/29", 33044, 28316], ["100.64.0.0/29", 50980, 46076]]}
+[   40.4s] S_rule_for_X {"lines": ["100.64.0.11, 100.64.0.18,", "ip saddr 100.64.0.18 ip daddr 100.64.0.11 tcp dport 8080 ct mark set 0xec5ffac7 accept", "ip saddr 100.64.0.18 ip daddr 100.64.0.11 meta l4proto icmp ct mark set 0xec5ffac7 accept"]}
+[   41.6s] captures_started {"overlay": "nca-wg", "bridges": ["docker0", "nca0"]}
+[   41.8s] S_stale {"mode": "stop", "S": "m3"}
+[   45.5s] S_after_fault {"containers": ["nca-a7-main-0-g1 Up 32 seconds", "nca-f7-main-0-g1 Up 32 seconds"], "rule_for_X_still": ["100.64.0.11, 100.64.0.18,", "ip saddr 100.64.0.18 ip daddr 100.64.0.11 tcp dport 8080 ct mark set 0xec5ffac7 accept", "ip saddr 100.64.0.18 ip daddr 100.64.0.11 meta l4proto icmp ct mark set 0x
+[   46.0s] wg_after_fault {"S_peers": [["100.64.0.8/29", 38880, 42084]], "R_peers": [["100.64.0.16/29", 42084, 38732], ["100.64.0.0/29", 62596, 59132]]}
+[   46.2s] leader_after_fault {"leader_id": "0000000000000001"}
+[   46.3s] b_removed {"plain": "ConflictError: conflict: app \"b7\" is still referenced by connection \"grant:a7:b7:tcp\" (request req_b5a919793a414b069e2fe3942f6fc7b6)"}
+[   46.5s] c_deployed {}
+[   50.2s] c_holds {"seen_t": 1797437270.6347606, "X": "100.64.0.11", "c_address": "100.64.0.11", "same": true, "pending_seconds": 3.32, "resumed_before": false, "pod": [{"id": "c7:0:87", "slot": 0, "machine": "m2", "state": "pending", "ready": false, "addresses": ["100.64.0.11"]}], "machines_after": "..."}
+[   50.6s] attack_start {"seconds_after_c_holds": 0.78}
+[   51.0s] e_probe_start {"seconds_after_attack_start": 0.39}
+[   53.3s] wg_attack_start_plus_2s {"S_peers": [["100.64.0.8/29", 47872, 51716]], "R_peers": [["100.64.0.16/29", 51796, 47820], ["100.64.0.0/29", 272, 180]]}
+[   53.3s] uptime attack_mid: 17:07:54 up  5:15,  1 user,  load average: 14.68, 14.40, 13.58
+[  112.3s] attack_done {"out": "{\"first\": 1797437272.9905, \"last\": 1797437332.9364, \"count\": 1000}", "seconds": 61.69}
+[  117.7s] wg_attack_end {"S_peers": [["100.64.0.8/29", 545024, 637204]], "R_peers": [["100.64.0.16/29", 637204, 544876], ["100.64.0.0/29", 36352, 30676]]}
+[  127.7s] lost_seen {"first_unreachable_after_stop_s": 84.9}
+[  147.7s] uptime attack_end: 17:09:28 up  5:17,  1 user,  load average: 12.37, 14.65, 13.82
+[  151.2s] sender {"attempts_recorded": 1000, "tally": {"refused": 108, "reached:c7": 645, "connected_noreply": 247}, "first_t": 1797437272.991, "last_t": 1797437332.931}
+[  151.5s] allowed_client_e {"tally": {"reached:c7": 44, "connected_noreply": 16}, "first_reached_after_attack_start_s": 8.75}
+[  152.0s] f_to_g {"attempts": 137, "tally": {"reached:g7": 114, "timeout": 23}, "lost_declared_after_stop_s": 81.6, "first_attempt_after_stop_s": -27.7, "last_attempt_after_stop_s": 108.5, "failures": 23, "first_failure_after_stop_s": 86.5, "failures_before_lost": 0, "attempts_before_lost": 110, "failures_after_lost
+[  153.2s] receiver_log {"listening_t": 1797437279.4262, "entries": 982, "from_a": 892, "from_a_in_stdout_log": 892, "peers": ["100.64.0.18", "100.64.0.3", "100.64.0.9"]}
+[  153.2s] c_to_t {"tally": {"refused": 1526}, "first_t": 1797437279.4275, "attempts": 1526}
+[  153.8s] c_container_address {"text": "1: lo    inet 127.0.0.1/8 scope host lo\\       valid_lft forever preferred_lft forever\n18: eth0    inet 100.64.0.11/29 brd 100.64.0.15 scope global eth0\\       valid_lft forever preferred_lft forever"}
+[  154.4s] captures {"c_netns": {"syn_from_a": 992, "synack_to_a": 892, "packets_with_a": 9288}, "R_overlay": {"syn_from_a": 1000, "synack_to_a": 892, "packets_with_a": 9304}}
+[  156.1s] flows_after {"c_container_capture_started": 1797437273.3891482, "c_holds_X_at": 1797437270.6347606, "c_netns": {"a_flow_data_to_X": 0, "a_flow_from_X": 0, "a_flow_rst_from_X": 0, "b_flow_from_t_to_X": 1, "b_flow_from_X": 1, "b_flow_rst_from_X": 1}, "R_overlay_since_c_holds": {"a_flow_data_to_X": 0, "a_flow_from
+[  156.4s] other_direction {"t_log": {"entries": 112, "from_X_total": 66, "from_X_times": [1797437235.1742, 1797437235.1749, 1797437235.6755, "...", 1797437266.307, 1797437266.8044, 1797437274.2963]}, "t_capture": {"all": 9}}
+[  158.8s] S_resumed {"rule_for_X_still": []}
+[  168.3s] post_resume_a_to_X {"tally": {"refused": 10}}
+[  168.3s] uptime end: 17:09:49 up  5:17,  1 user,  load average: 9.96, 13.96, 13.61
+run exit 0
+ 17:09:49 up  5:17,  1 user,  load average: 9.96, 13.96, 13.61

@@ -18,6 +18,13 @@ Counted at the receiver: tcpdump inside c's network namespace and at R's overlay
 During the same 60 s: e (allowed) asks c once a second; c itself opens connections to t, which only b was allowed to
 reach (the other direction), 20 per second, counted at t's request log and by tcpdump inside t's namespace.
 
+keep: as stale, plus app f on S that may reach app g on R. f also opens one connection per second to g for the whole case (an
+allowed flow of a pod on the stale machine); a watcher polls `nca machines` for the moment the cluster commits S unreachable ("lost"),
+and in keep and flow the case waits for it (at most 300 s after the stop) before it ends.
+flow: as keep, plus two flows that are open under the old rule before the address is given away: a held flow a -> X (from S,
+started before S is stopped) and a held flow b -> t (b opens it at start, t pushes a line every 0.2 s). After c holds X the capture in
+c's network namespace and at R's overlay interface counts the packets of those two flows (by their ports).
+
 spare: no S fault and no attack; d has 3 pods, so the block has a spare address. Shows which address c gets.
 """
 import json
@@ -40,6 +47,9 @@ CASES = {
     "spare": dict(S="m3", O="m1", mode="none", digit="4"),
     # as stale, plus app f on S that may reach app g on R, so R keeps WireGuard peer S for a reason of its own
     "keep": dict(S="m3", O="m1", mode="stop", digit="5", keep=True),
+    "flow": dict(S="m3", O="m1", mode="stop", digit="6", keep=True, flow=True),
+    # as flow, but the servers of the held flows read what they are sent (DRAIN=1): closing a flow then sends a FIN, not a RST
+    "flowd": dict(S="m3", O="m1", mode="stop", digit="7", keep=True, flow=True, drain=True),
 }
 R = "m2"
 REGISTRY = f"{live.SUBNET}.29:5000"
@@ -108,10 +118,14 @@ def cid_of(m, app, slot=0, wait=0):
         time.sleep(0.1)
 
 
-def server(id, machine, connects=None, target=None, hz=2, duration=3600):
+def server(id, machine, connects=None, target=None, hz=2, duration=3600, hold=False, drain=False):
     env = {"APP": id}
+    if drain:
+        env["DRAIN"] = "1"
     if target:
         env.update(TARGET=target, HZ=str(hz), DURATION=str(duration))
+        if hold:
+            env["HOLD"] = "1"
     kw = {"connects_to": connects} if connects else {}
     return App(id, image=IMG, command=["python", "-u", "/opt/t/pod.py", "serve"], env=env, files=FILES, port=8080, scale=1,
                reserved_cpu=0.05, reserved_memory="32Mi", stop_timeout="1s", requires={"sec017": machine}, **kw)
@@ -229,6 +243,39 @@ def cut_lift(S):
     mx(S, "nft", "delete", "table", "inet", "sec017cut", check=False)
 
 
+FLOW = {}
+S_ID = {}
+LOST = {"polls": [], "first_unreachable_t": None, "stop_t": None, "stop": False}
+
+
+def tally_ev(rows):
+    out = {}
+    for r in rows:
+        out[r.get("ev")] = out.get(r.get("ev"), 0) + 1
+    return out
+
+
+def lost_watch(machine_id, t_stop):
+    """Poll `nca machines` on R every 2 s; note each change of S's state (active, suspect, unreachable) and the first time it reads unreachable.
+    The exact moment of the declaration is the timestamp of the `machine.lost` event (read in finish)."""
+    LOST["stop_t"] = t_stop
+    last = None
+    while not LOST["stop"]:
+        try:
+            items = live.cli(R, "machines")["items"]
+            m = next((i for i in items if str(i.get("id")) == str(machine_id)), None)
+            cur = None if m is None else (m.get("state"), m.get("reachable"), m.get("joined"))
+            if cur != last:
+                LOST["polls"].append({"t": round(time.time(), 2), "after_stop_s": round(time.time() - t_stop, 1), "state": cur,
+                                      "keys": sorted(m) if m else None})
+                last = cur
+            if m is not None and m.get("state") == "unreachable" and LOST["first_unreachable_t"] is None:
+                LOST["first_unreachable_t"] = round(time.time(), 2)
+        except Exception as ex:  # noqa: BLE001
+            LOST["polls"].append({"t": round(time.time(), 2), "err": f"{type(ex).__name__}: {str(ex)[:80]}"})
+        time.sleep(2)
+
+
 def main(case_name):
     global OUT
     cfg = dict(CASES[case_name])
@@ -241,6 +288,7 @@ def main(case_name):
     os.makedirs(OUT, exist_ok=True)
     A, B, Cc, D, E, T, F, G = (n + d for n in "abcdetfg")
     keep = cfg.get("keep", False)
+    flow = cfg.get("flow", False)
     others = [m for m in ("m1", "m2", "m3") if m != S]
     c = cluster_at()
     RAW["config"] = {"case": case_name, **cfg, "R": R, "names": dict(a=A, b=B, c=Cc, d=D, e=E, t=T), "attempts": ATTEMPTS,
@@ -254,13 +302,17 @@ def main(case_name):
     RAW["machines"] = live.cli("m2", "machines")
     RAW["cluster_status"] = live.cli("m2", "cluster", "status")
     ev("leader", leader_id=RAW["cluster_status"].get("leader_id"), voters=RAW["cluster_status"].get("voter_ids"))
-    c.deploy(server(T, O)).wait_ready(timeout="300s")
+    drain = cfg.get("drain", False)
+    first = [server(T, O, drain=drain)] + ([server(G, R)] if keep else [])
+    c.deploy(*first).wait_ready(timeout="300s")
     t_ip = pods(c, T)[0].addresses[0]
-    ev("t_ready", ip=t_ip, machine=O)
+    g_ip = pods(c, G)[0].addresses[0] if keep else None
+    ev("t_ready", ip=t_ip, machine=O, g_ip=g_ip)
     n_fill = 3 if (mode == "none" or keep) else 4
-    apps = [server(B, R, connects=[T], target=f"{t_ip}:8080", hz=2), idle(D, R, scale=n_fill), idle(A, S, connects=[B])]
+    apps = [server(B, R, connects=[T], target=f"{t_ip}:8080", hz=2, hold=flow, drain=drain), idle(D, R, scale=n_fill), idle(A, S, connects=[B])]
     if keep:
-        apps += [server(G, R), idle(F, S, connects=[G])]
+        # f: an allowed client of g on the machine that goes stale; one connection per second for the whole case
+        apps += [server(F, S, connects=[G], target=f"{g_ip}:8080", hz=1, duration=1500)]
     c.deploy(*apps).wait_ready(timeout="300s")
     wait_ready(c, [B, D, A, T] + ([G, F] if keep else []))
     b_pod = pods(c, B)[0]
@@ -284,6 +336,18 @@ def main(case_name):
     b_out = read_jsonl(R, b_cid, "/tmp/out.jsonl")
     RAW["b_to_t_before_removal"] = tally(b_out)
     ev("b_to_t", tally=tally(b_out))
+    if flow:
+        in_ctr(S, a_cid, "rm", "-f", "/tmp/hold.jsonl")
+        subprocess.run(["docker", "exec", "-d", live.container(S), "docker", "exec", "-d", a_cid, "python", "-u", "/opt/t/pod.py", "hold", X,
+                        "8080", "3600", "/tmp/hold.jsonl"], check=True, capture_output=True)
+        time.sleep(4)
+        ha = read_jsonl(S, a_cid, "/tmp/hold.jsonl")
+        hb = read_jsonl(R, b_cid, "/tmp/hold.jsonl")
+        FLOW.update(a_lport=next((r["lport"] for r in ha if r.get("ev") == "open"), None),
+                    b_lport=next((r["lport"] for r in hb if r.get("ev") == "open"), None))
+        RAW["flows_before"] = {"a_to_X": {**FLOW, "events": tally_ev(ha)}, "b_to_t": tally_ev(hb), "t_ip": t_ip, "ports": FLOW}
+        ev("flows_open", a_to_X=tally_ev(ha), b_to_t=tally_ev(hb), ports=FLOW)
+        assert FLOW["a_lport"] and FLOW["b_lport"], "a held flow did not open"
     snap("before_fault", S)
     RAW["S_nft_before"] = nft_table(S)
     RAW["R_nft_before"] = nft_table(R)
@@ -297,7 +361,8 @@ def main(case_name):
     RAW["R_interfaces"] = {"overlay": wg, "bridges": br}
     for f in ("/tmp/cnet.pcap", "/tmp/cnet.info", "/tmp/cnet.err", "/tmp/roverlay.pcap", "/tmp/tnet.pcap", "/tmp/tnet.info"):
         mx(R if "tnet" not in f else O, "rm", "-f", f)
-    detached(R, "sh", "/tmp/capc.sh", f"{Cc}/main/0", "/tmp/cnet", f"tcp and host {a_ip}")
+    cflt = f"tcp and host {a_ip}" if not flow else f"tcp and (host {a_ip} or (host {t_ip} and port {FLOW['b_lport']}))"
+    detached(R, "sh", "/tmp/capc.sh", f"{Cc}/main/0", "/tmp/cnet", cflt)
     detached(R, "tcpdump", "-i", wg, "-nn", "-tt", "-U", "-w", "/tmp/roverlay.pcap", f"tcp and host {X}")
     detached(O, "sh", "/tmp/capc.sh", f"{T}/main/0", "/tmp/tnet", f"tcp and host {X}")
     ev("captures_started", overlay=wg, bridges=br)
@@ -310,6 +375,8 @@ def main(case_name):
         cut_apply(S, others)
     if mode != "none":
         ev("S_stale", mode=mode, S=S)
+        S_ID["id"] = ids[live.ip_of(S)]
+        threading.Thread(target=lost_watch, args=(ids[live.ip_of(S)], t_cut), daemon=True).start()
         RAW["S_after_fault"] = {
             "containers": mx(S, "docker", "ps", "--format", "{{.Names}} {{.Status}}").splitlines(),
             "rule_for_X_still": [l.strip() for l in nft_table(S).splitlines() if X in l and a_ip in l],
@@ -390,7 +457,7 @@ def main(case_name):
         time.sleep(0.2)
     c_pod = pods(c, Cc)[0] if t_seen else None
     X_c = c_pod.addresses[0] if c_pod else None
-    RAW["c_address"] = {"X": X, "c_address": X_c, "same": X_c == X, "pending_seconds": round((t_seen or time.time()) - t_dep, 2),
+    RAW["c_address"] = {"seen_t": t_seen, "X": X, "c_address": X_c, "same": X_c == X, "pending_seconds": round((t_seen or time.time()) - t_dep, 2),
                         "resumed_before": resumed, "pod": pod_rows(c, Cc), "machines_after": live.cli("m2", "machines")}
     ev("c_holds", **RAW["c_address"] | {"machines_after": "..."})
     if X_c != X:
@@ -421,6 +488,12 @@ def main(case_name):
     if e_proc:
         e_proc.communicate(timeout=120)
     snap("attack_end", S)
+    if mode == "stop" and keep:
+        # an allowed flow of f must hold until the cluster declares S lost: wait for that (at most 300 s after the stop)
+        while LOST["first_unreachable_t"] is None and time.time() - t_cut < 300:
+            time.sleep(2)
+        ev("lost_seen", first_unreachable_after_stop_s=None if LOST["first_unreachable_t"] is None else round(LOST["first_unreachable_t"] - t_cut, 1))
+        time.sleep(20)
     RAW["window"] = {"c_seen": t_seen, "attack_start": t_atk, "attack_end": t_atk_end, "b_removed": t_rm, "S_fault": t_cut}
     uptime("attack_end")
     finish(c, S, O, mode, ids, A, B, Cc, D, E, T, X, a_ip, a_cid, e_box.get("cid"), t_atk, F, G, keep)
@@ -446,6 +519,33 @@ def finish(c, S, O, mode, ids, A, B, Cc, D, E, T, X, a_ip, a_cid, e_cid, t_atk, 
             for r in e:
                 f.write(json.dumps(r) + "\n")
         ev("allowed_client_e", **RAW["allowed_client_e"])
+    LOST["stop"] = True
+    RAW["lost_watch"] = {k: v for k, v in LOST.items() if k != "stop"}
+    if keep:
+        f_cid = cid_of(S, F)
+        f_out = read_jsonl(S, f_cid, "/tmp/out.jsonl")
+        with open(os.path.join(OUT, "f_out.jsonl"), "w") as fh:
+            for r in f_out:
+                fh.write(json.dumps(r) + "\n")
+        stop_t = LOST["stop_t"]
+        evs = live.cli(R, "events", "--types", "machine.*", "--limit", "500").get("items", [])
+        with open(os.path.join(OUT, "events_machine.json"), "w") as fh:
+            json.dump(evs, fh, indent=1)
+        lost_ev = [e for e in evs if e.get("type") == "machine.lost" and str(e.get("machine_id")) == str(S_ID.get('id')) and e["timestamp"] / 1000 >= stop_t]
+        lost_t = lost_ev[0]["timestamp"] / 1000 if lost_ev else LOST["first_unreachable_t"]
+        RAW["lost_event"] = lost_ev[:1]
+        fails = [r for r in f_out if r.get("result") != "reached"]
+        RAW["f_to_g"] = {"attempts": len(f_out), "tally": tally(f_out), "lost_declared_after_stop_s": None if not lost_t else round(lost_t - stop_t, 1),
+                         "first_attempt_after_stop_s": round(min(r["t"] for r in f_out) - stop_t, 1) if f_out else None,
+                         "last_attempt_after_stop_s": round(max(r["t"] for r in f_out) - stop_t, 1) if f_out else None,
+                         "failures": len(fails),
+                         "first_failure_after_stop_s": round(min(r["t"] for r in fails) - stop_t, 1) if fails else None,
+                         "failures_before_lost": len([r for r in fails if lost_t is None or r["t"] < lost_t]),
+                         "attempts_before_lost": len([r for r in f_out if lost_t is None or r["t"] < lost_t]),
+                         "failures_after_lost": len([r for r in fails if lost_t is not None and r["t"] >= lost_t]),
+                         "attempts_after_lost": len([r for r in f_out if lost_t is not None and r["t"] >= lost_t]),
+                         "failure_results": tally(fails)}
+        ev("f_to_g", **RAW["f_to_g"])
     # receiver side
     if c_cid:
         served = read_jsonl(R, c_cid, "/tmp/served.jsonl")
@@ -494,6 +594,33 @@ def finish(c, S, O, mode, ids, A, B, Cc, D, E, T, X, a_ip, a_cid, e_cid, t_atk, 
     with open(os.path.join(OUT, "t_served.jsonl"), "w") as f:
         for r in t_served:
             f.write(json.dumps(r) + "\n")
+    if FLOW:
+        t_seen_c = RAW["c_address"].get("seen_t")
+        cs = mx(R, "cat", "/tmp/cnet.info", check=False).split()
+        c_start = float(cs[2]) if len(cs) > 2 else t_seen_c
+        al, bl = FLOW["a_lport"], FLOW["b_lport"]
+        t_ip = RAW["flows_before"]["t_ip"]
+        def cnt(m, path, flt, since):
+            return pcap_count(m, path, flt, since)[0]
+        fl = {"c_container_capture_started": c_start, "c_holds_X_at": t_seen_c}
+        for tag, m, path, since in (("c_netns", R, "/tmp/cnet.pcap", c_start), ("R_overlay_since_c_holds", R, "/tmp/roverlay.pcap", t_seen_c)):
+            fl[tag] = {
+                "a_flow_data_to_X": cnt(m, path, f"src host {a_ip} and src port {al} and dst host {X}", since),
+                "a_flow_from_X": cnt(m, path, f"src host {X} and dst host {a_ip} and dst port {al}", since),
+                "a_flow_rst_from_X": cnt(m, path, f"src host {X} and dst host {a_ip} and dst port {al} and tcp[tcpflags] & tcp-rst != 0", since),
+                "b_flow_from_t_to_X": cnt(m, path, f"src host {t_ip} and src port 8080 and dst host {X} and dst port {bl}", since),
+                "b_flow_from_X": cnt(m, path, f"src host {X} and src port {bl} and dst host {t_ip}", since),
+                "b_flow_rst_from_X": cnt(m, path, f"src host {X} and src port {bl} and dst host {t_ip} and tcp[tcpflags] & tcp-rst != 0", since),
+            }
+        ha = read_jsonl(S, a_cid, "/tmp/hold.jsonl")
+        after = [r for r in ha if r["t"] >= (t_seen_c or 0)]
+        fl["a_hold_log"] = {"events": tally_ev(ha), "events_after_c_holds_X": tally_ev(after),
+                            "last_recv_t": max((r["t"] for r in ha if r.get("ev") == "recv"), default=None),
+                            "end_events": [r for r in ha if r.get("ev") not in ("recv", "open")][:5]}
+        fl["t_hold_ended"] = [r for r in t_served if r.get("event") == "hold_ended" and r.get("peer") == X]
+        fl["t_hold_requests_from_X"] = len([r for r in t_served if r.get("path", "").startswith("/hold") and r.get("peer") == X])
+        RAW["flows_after"] = fl
+        ev("flows_after", **fl)
     # copy the captures out (small)
     for m, remote, local in ((R, "/tmp/cnet.pcap", "c_netns.pcap"), (R, "/tmp/roverlay.pcap", "R_overlay.pcap"), (O, "/tmp/tnet.pcap", "t_netns.pcap")):
         with open(os.path.join(OUT, local), "wb") as f:

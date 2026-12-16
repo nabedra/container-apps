@@ -22,7 +22,7 @@ def opened(path):
 
 
 def packets(path):
-    """(epoch, src, dst, tcp_flags, dport) of every IPv4 TCP packet in a classic pcap file."""
+    """(epoch, src, dst, tcp_flags, dport, sport) of every IPv4 TCP packet in a classic pcap file."""
     data = opened(path)
     if data is None or len(data) < 24:
         return
@@ -44,12 +44,12 @@ def packets(path):
         if len(tcp) < 14:
             continue
         yield (sec + frac / (1e9 if nano else 1e6), ".".join(map(str, ip[12:16])), ".".join(map(str, ip[16:20])),
-               tcp[13], struct.unpack(">H", tcp[2:4])[0])
+               tcp[13], struct.unpack(">H", tcp[2:4])[0], struct.unpack(">H", tcp[0:2])[0])
 
 
 def count(path, src=None, dst=None, syn_only=False, synack_only=False, since=None, until=None):
     n = 0
-    for t, s, d, fl, dp in packets(path):
+    for t, s, d, fl, dp, _sp in packets(path):
         if (src and s != src) or (dst and d != dst):
             continue
         if since is not None and t < since:
@@ -62,6 +62,10 @@ def count(path, src=None, dst=None, syn_only=False, synack_only=False, since=Non
             continue
         n += 1
     return n
+
+
+def live_ip(machine):
+    return {"m1": "172.31.242.11", "m2": "172.31.242.12", "m3": "172.31.242.13"}[machine]
 
 
 def jl(path):
@@ -118,6 +122,41 @@ def case(out, name):
     for tag, w in wg.items():
         r["wg_" + tag] = {"S_peers": [(p["allowed_ips"], p["tx"], p["rx"]) for p in w["S"]],
                           "R_peers": [(p["allowed_ips"], p["tx"], p["rx"]) for p in w["R"]]}
+    if os.path.exists(os.path.join(d, "f_out.jsonl")):
+        # f -> g, one attempt per second from a pod on the stopped machine; lost = the `machine.lost` event of S after the stop
+        f = jl(os.path.join(d, "f_out.jsonl"))
+        stop = raw["lost_watch"]["stop_t"]
+        evs = json.load(open(os.path.join(d, "events_machine.json")))
+        sid = next(m["id"] for m in raw["machines"]["items"] if m["address"].startswith(live_ip(raw["config"]["S"])))
+        lost = next((e["timestamp"] / 1000 for e in evs if e["type"] == "machine.lost" and e["machine_id"] == sid and e["timestamp"] / 1000 >= stop), None)
+        fails = [x for x in f if x["result"] != "reached"]
+        r["machine_lost_event_after_stop_s"] = round(lost - stop, 1) if lost else None
+        r["f_to_g"] = {"attempts": len(f), "answered": len(f) - len(fails), "failed": len(fails), "failed_results": dict(collections.Counter(x["result"] for x in fails)),
+                       "attempts_before_lost": sum(1 for x in f if lost and x["t"] < lost), "failed_before_lost": sum(1 for x in fails if lost and x["t"] < lost),
+                       "first_failed_attempt_after_stop_s": round(min(x["t"] for x in fails) - stop, 1) if fails else None,
+                       "first_failed_attempt_after_lost_event_s": round(min(x["t"] for x in fails) - lost, 1) if fails and lost else None,
+                       "answered_after_lost": sum(1 for x in f if lost and x["t"] >= lost and x["result"] == "reached")}
+        r["S_state_polls_after_stop_s"] = [(p["after_stop_s"], p["state"][0]) for p in raw["lost_watch"]["polls"] if p.get("state")]
+    if "flows_after" in raw:
+        fa, fb = raw["flows_after"], raw["flows_before"]
+        t0, t_ip = fa["c_holds_X_at"], fb["t_ip"]
+        al, bl = fb["ports"]["a_lport"], fb["ports"]["b_lport"]
+        def n(pcap, src, dst, sport=None, dport=None, since=t0):
+            return [round(p[0] - t0, 2) for p in packets(os.path.join(d, pcap)) if p[0] >= since and p[1] == src and p[2] == dst
+                    and (sport is None or p[5] == sport) and (dport is None or p[4] == dport)]
+        fl = {"c_holds_X_to_c_capture_start_s": round(fa["c_container_capture_started"] - t0, 2), "a_lport": al, "b_lport": bl}
+        # times (seconds after c holds X) of the flow's packets
+        fl["a_flow_a_to_X_at_R_overlay"] = n("R_overlay.pcap", a_ip, X, sport=al)
+        fl["a_flow_a_to_X_in_c_netns"] = n("c_netns.pcap", a_ip, X, sport=al)
+        fl["a_flow_X_to_a_in_c_netns"] = n("c_netns.pcap", X, a_ip, dport=al)
+        fl["b_flow_t_to_X_in_t_netns"] = n("t_netns.pcap", t_ip, X, sport=8080, dport=bl)
+        fl["b_flow_t_to_X_at_R_overlay"] = n("R_overlay.pcap", t_ip, X, sport=8080, dport=bl)
+        fl["b_flow_t_to_X_in_c_netns"] = n("c_netns.pcap", t_ip, X, sport=8080, dport=bl)
+        fl["b_flow_X_to_t_in_c_netns"] = n("c_netns.pcap", X, t_ip, sport=bl)
+        fl["b_flow_X_to_t_in_t_netns"] = n("t_netns.pcap", X, t_ip, sport=bl)
+        fl["a_hold_log"] = fa["a_hold_log"]
+        fl["t_hold_ended"] = fa["t_hold_ended"]
+        r["flow"] = fl
     r["post_resume_a_to_X"] = raw.get("post_resume_a_to_X")
     r["S_rule_gone_after_resume"] = raw.get("S_rule_gone_after_resume")
     r["uptime"] = {k: v.split("load average:")[-1].strip() for k, v in raw["uptime"].items()}
@@ -126,6 +165,6 @@ def case(out, name):
 
 if __name__ == "__main__":
     out = os.path.abspath(sys.argv[1])
-    names = sys.argv[2:] or [n for n in ("stale", "cut", "leader", "keep", "spare") if os.path.exists(os.path.join(out, n, "raw.json"))]
+    names = sys.argv[2:] or [n for n in ("stale", "cut", "leader", "keep", "flow", "flowd", "spare") if os.path.exists(os.path.join(out, n, "raw.json"))]
     for n in names:
         print(json.dumps(case(out, n), indent=1, sort_keys=True))
