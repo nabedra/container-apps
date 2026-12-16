@@ -1,0 +1,10 @@
+--- a/daemon/src/api/peer.rs
++++ b/daemon/src/api/peer.rs
+@@ -115,6 +115,6 @@
+     // DECISIONS 36: a worker reaches `propose` only to forward its own leave; `propose`
+     // refuses every other command from a worker identity.
+-    if !control
++    if false && !control
+         && !renewal
+         && !matches!(
+             path,

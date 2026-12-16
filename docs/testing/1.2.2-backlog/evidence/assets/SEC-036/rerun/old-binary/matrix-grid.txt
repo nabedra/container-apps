@@ -1,0 +1,38 @@
+pass 1, finding A credentials only, old binary nca-b1112ce3
+cells: 104, as expected: 54
+
+columns:
+  c1  worker CA claims controller m2's name and unit
+  c2  worker CA claims controller m2's name, no unit
+  c3  worker CA, worker m3's name and the control unit
+  c4  worker CA, worker m3's name, another key
+
+each cell is the HTTP status the request received, TLS = the handshake was refused (no HTTP answer); * = differs from the expectation
+
+row                                               c1   c2   c3   c4  
+view (own)                                        200* 403  200* 403 
+view (names another machine)                      403* 403  403* 403 
+ping                                              200* 403  200* 403 
+authorization (renewal)                           410  410  410  410 
+overlay (invalid identity)                        400* 403  400* 403 
+assignment-secrets (the allocation on worker m3)  403* 403  403* 403 
+ingress-certificate-keys                          403* 403  403* 403 
+status (own report)                               200* 403  200* 403 
+status (report names another machine)             403* 403  403* 403 
+raft (ReadIndex to the leader)                    200* 403  200* 403 
+propose                                           200* 403  200* 403 
+wake                                              200* 403  403* 403 
+usage (voter to voter)                            200* 403  403* 403 
+metric (voter to voter)                           400* 403  403* 403 
+usage-report (own)                                200* 403  200* 403 
+usage-report (names another machine)              403* 403  403* 403 
+webhook-protocol                                  200* 403  200* 403 
+instance logs                                     404* 403  404* 403 
+instance exec                                     404* 403  404* 403 
+job logs                                          404* 403  404* 403 
+volumes/usage                                     400* 403  400* 403 
+termination                                       200* 403  200* 403 
+admin relay, no key                               401* 403  401* 403 
+admin relay, valid admin key                      200* 403  200* 403 
+admin relay, local-operator header, no key        200* 403  200* 403 
+admin relay, write with valid admin key           200* 403  200* 403 

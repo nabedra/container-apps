@@ -1,0 +1,469 @@
+row	credential	expected	observed	match	state changed
+view (own)	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	-
+view (own)	controller m1 (voter, leader)	admitted (200)	200	yes	-
+view (own)	controller m2 (voter, ingress)	admitted (200)	200	yes	-
+view (own)	controller m4 (voter)	admitted (200)	200	yes	-
+view (own)	controller m6 (not a voter)	admitted (200)	200	yes	-
+view (own)	worker m3	admitted (200)	200	yes	-
+view (own)	worker m5	admitted (200)	200	yes	-
+view (own)	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	-
+view (own)	expired, worker CA, worker m3's name	TLS refused	tls	yes	-
+view (own)	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	-
+view (own)	unknown cluster, worker m3's name	TLS refused	tls	yes	-
+view (own)	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+view (own)	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+view (own)	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+view (own)	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+view (own)	cluster CA, worker m3's name, no unit, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+view (own)	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	-
+view (own)	worker CA, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	-
+view (names another machine)	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	-
+view (names another machine)	controller m1 (voter, leader)	403 `may only read its own view`	403 forbidden a machine may only read its own view	yes	-
+view (names another machine)	controller m2 (voter, ingress)	403 `may only read its own view`	403 forbidden a machine may only read its own view	yes	-
+view (names another machine)	controller m4 (voter)	403 `may only read its own view`	403 forbidden a machine may only read its own view	yes	-
+view (names another machine)	controller m6 (not a voter)	403 `may only read its own view`	403 forbidden a machine may only read its own view	yes	-
+view (names another machine)	worker m3	403 `may only read its own view`	403 forbidden a machine may only read its own view	yes	-
+view (names another machine)	worker m5	403 `may only read its own view`	403 forbidden a machine may only read its own view	yes	-
+view (names another machine)	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	-
+view (names another machine)	expired, worker CA, worker m3's name	TLS refused	tls	yes	-
+view (names another machine)	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	-
+view (names another machine)	unknown cluster, worker m3's name	TLS refused	tls	yes	-
+view (names another machine)	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+view (names another machine)	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+view (names another machine)	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+view (names another machine)	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+view (names another machine)	cluster CA, worker m3's name, no unit, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+view (names another machine)	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	-
+view (names another machine)	worker CA, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	-
+ping	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	-
+ping	controller m1 (voter, leader)	admitted (200)	200	yes	-
+ping	controller m2 (voter, ingress)	admitted (200)	200	yes	-
+ping	controller m4 (voter)	admitted (200)	200	yes	-
+ping	controller m6 (not a voter)	admitted (200)	200	yes	-
+ping	worker m3	admitted (200)	200	yes	-
+ping	worker m5	admitted (200)	200	yes	-
+ping	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	-
+ping	expired, worker CA, worker m3's name	TLS refused	tls	yes	-
+ping	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	-
+ping	unknown cluster, worker m3's name	TLS refused	tls	yes	-
+ping	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+ping	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+ping	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+ping	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+ping	cluster CA, worker m3's name, no unit, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	-
+ping	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	-
+ping	worker CA, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	-
+authorization (renewal)	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	-
+authorization (renewal)	controller m1 (voter, leader)	admitted (200)	200	yes	-
+authorization (renewal)	controller m2 (voter, ingress)	admitted (200)	200	yes	-
+authorization (renewal)	controller m4 (voter)	admitted (200)	200	yes	-
+authorization (renewal)	controller m6 (not a voter)	admitted (200)	200	yes	-
+authorization (renewal)	worker m3	admitted (200)	200	yes	-
+authorization (renewal)	worker m5	admitted (200)	200	yes	-
+authorization (renewal)	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	-
+authorization (renewal)	expired, worker CA, worker m3's name	TLS refused	tls	yes	-
+authorization (renewal)	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	-
+authorization (renewal)	unknown cluster, worker m3's name	TLS refused	tls	yes	-
+authorization (renewal)	worker CA claims controller m2's name and unit	410 `recipient identity was removed`	410 gone this machine's recipient identity was removed	yes	-
+authorization (renewal)	worker CA claims controller m2's name, no unit	410 `recipient identity was removed`	410 gone this machine's recipient identity was removed	yes	-
+authorization (renewal)	worker CA, worker m3's name and the control unit	410 `recipient identity was removed`	410 gone this machine's recipient identity was removed	yes	-
+authorization (renewal)	worker CA, worker m3's name, another key	410 `recipient identity was removed`	410 gone this machine's recipient identity was removed	yes	-
+authorization (renewal)	cluster CA, worker m3's name, no unit, another key	410 `recipient identity was removed`	410 gone this machine's recipient identity was removed	yes	-
+authorization (renewal)	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	-
+authorization (renewal)	worker CA, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	-
+overlay (invalid identity)	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	unchanged
+overlay (invalid identity)	controller m1 (voter, leader)	admitted (400)	400 invalid overlay identity requires a WireGuard public key and UDP port	yes	unchanged
+overlay (invalid identity)	controller m2 (voter, ingress)	admitted (400)	400 invalid overlay identity requires a WireGuard public key and UDP port	yes	unchanged
+overlay (invalid identity)	controller m4 (voter)	admitted (400)	400 invalid overlay identity requires a WireGuard public key and UDP port	yes	unchanged
+overlay (invalid identity)	controller m6 (not a voter)	admitted (400)	400 invalid overlay identity requires a WireGuard public key and UDP port	yes	unchanged
+overlay (invalid identity)	worker m3	admitted (400)	400 invalid overlay identity requires a WireGuard public key and UDP port	yes	unchanged
+overlay (invalid identity)	worker m5	admitted (400)	400 invalid overlay identity requires a WireGuard public key and UDP port	yes	unchanged
+overlay (invalid identity)	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	unchanged
+overlay (invalid identity)	expired, worker CA, worker m3's name	TLS refused	tls	yes	unchanged
+overlay (invalid identity)	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	unchanged
+overlay (invalid identity)	unknown cluster, worker m3's name	TLS refused	tls	yes	unchanged
+overlay (invalid identity)	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+overlay (invalid identity)	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+overlay (invalid identity)	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+overlay (invalid identity)	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+overlay (invalid identity)	cluster CA, worker m3's name, no unit, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+overlay (invalid identity)	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+overlay (invalid identity)	worker CA, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+assignment-secrets (the allocation on worker m3)	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	unchanged
+assignment-secrets (the allocation on worker m3)	controller m1 (voter, leader)	403 `not assigned to this worker`	403 forbidden the allocation is not assigned to this worker	yes	unchanged
+assignment-secrets (the allocation on worker m3)	controller m2 (voter, ingress)	403 `not assigned to this worker`	403 forbidden the allocation is not assigned to this worker	yes	unchanged
+assignment-secrets (the allocation on worker m3)	controller m4 (voter)	403 `not assigned to this worker`	403 forbidden the allocation is not assigned to this worker	yes	unchanged
+assignment-secrets (the allocation on worker m3)	controller m6 (not a voter)	403 `not assigned to this worker`	403 forbidden the allocation is not assigned to this worker	yes	unchanged
+assignment-secrets (the allocation on worker m3)	worker m3	admitted (200)	200	yes	unchanged
+assignment-secrets (the allocation on worker m3)	worker m5	403 `not assigned to this worker`	403 forbidden the allocation is not assigned to this worker	yes	unchanged
+assignment-secrets (the allocation on worker m3)	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	unchanged
+assignment-secrets (the allocation on worker m3)	expired, worker CA, worker m3's name	TLS refused	tls	yes	unchanged
+assignment-secrets (the allocation on worker m3)	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	unchanged
+assignment-secrets (the allocation on worker m3)	unknown cluster, worker m3's name	TLS refused	tls	yes	unchanged
+assignment-secrets (the allocation on worker m3)	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+assignment-secrets (the allocation on worker m3)	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+assignment-secrets (the allocation on worker m3)	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+assignment-secrets (the allocation on worker m3)	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+assignment-secrets (the allocation on worker m3)	cluster CA, worker m3's name, no unit, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+assignment-secrets (the allocation on worker m3)	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+assignment-secrets (the allocation on worker m3)	worker CA, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+ingress-certificate-keys	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	unchanged
+ingress-certificate-keys	controller m1 (voter, leader)	admitted (200)	200	yes	unchanged
+ingress-certificate-keys	controller m2 (voter, ingress)	admitted (200)	200	yes	unchanged
+ingress-certificate-keys	controller m4 (voter)	403 `not an ingress machine`	403 forbidden the machine is not an ingress machine	yes	unchanged
+ingress-certificate-keys	controller m6 (not a voter)	403 `not an ingress machine`	403 forbidden the machine is not an ingress machine	yes	unchanged
+ingress-certificate-keys	worker m3	403 `not an ingress machine`	403 forbidden the machine is not an ingress machine	yes	unchanged
+ingress-certificate-keys	worker m5	403 `not an ingress machine`	403 forbidden the machine is not an ingress machine	yes	unchanged
+ingress-certificate-keys	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	unchanged
+ingress-certificate-keys	expired, worker CA, worker m3's name	TLS refused	tls	yes	unchanged
+ingress-certificate-keys	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	unchanged
+ingress-certificate-keys	unknown cluster, worker m3's name	TLS refused	tls	yes	unchanged
+ingress-certificate-keys	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+ingress-certificate-keys	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+ingress-certificate-keys	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	moved: index 74->75, tables none, entries batch[record_pod_detail,record_status] (cluster's own)
+ingress-certificate-keys	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+ingress-certificate-keys	cluster CA, worker m3's name, no unit, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+ingress-certificate-keys	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+ingress-certificate-keys	worker CA, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	moved: index 75->77, tables none, entries expire_idempotency,webhook_protocol (cluster's own)
+status (own report)	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	unchanged
+status (own report)	controller m1 (voter, leader)	admitted (200)	200	yes	unchanged
+status (own report)	controller m2 (voter, ingress)	admitted (200)	200	yes	unchanged
+status (own report)	controller m4 (voter)	admitted (200)	200	yes	unchanged
+status (own report)	controller m6 (not a voter)	admitted (200)	200	yes	unchanged
+status (own report)	worker m3	admitted (200)	200	yes	unchanged
+status (own report)	worker m5	admitted (200)	200	yes	unchanged
+status (own report)	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	unchanged
+status (own report)	expired, worker CA, worker m3's name	TLS refused	tls	yes	unchanged
+status (own report)	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	unchanged
+status (own report)	unknown cluster, worker m3's name	TLS refused	tls	yes	unchanged
+status (own report)	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+status (own report)	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+status (own report)	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+status (own report)	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+status (own report)	cluster CA, worker m3's name, no unit, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+status (own report)	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+status (own report)	worker CA, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+status (report names another machine)	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	unchanged
+status (report names another machine)	controller m1 (voter, leader)	403 `only report its own instances`	403 forbidden a machine may only report its own instances	yes	unchanged
+status (report names another machine)	controller m2 (voter, ingress)	403 `only report its own instances`	403 forbidden a machine may only report its own instances	yes	unchanged
+status (report names another machine)	controller m4 (voter)	403 `only report its own instances`	403 forbidden a machine may only report its own instances	yes	unchanged
+status (report names another machine)	controller m6 (not a voter)	403 `only report its own instances`	403 forbidden a machine may only report its own instances	yes	unchanged
+status (report names another machine)	worker m3	403 `only report its own instances`	403 forbidden a machine may only report its own instances	yes	unchanged
+status (report names another machine)	worker m5	403 `only report its own instances`	403 forbidden a machine may only report its own instances	yes	unchanged
+status (report names another machine)	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	unchanged
+status (report names another machine)	expired, worker CA, worker m3's name	TLS refused	tls	yes	unchanged
+status (report names another machine)	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	unchanged
+status (report names another machine)	unknown cluster, worker m3's name	TLS refused	tls	yes	unchanged
+status (report names another machine)	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+status (report names another machine)	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+status (report names another machine)	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+status (report names another machine)	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+status (report names another machine)	cluster CA, worker m3's name, no unit, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+status (report names another machine)	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+status (report names another machine)	worker CA, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+raft (ReadIndex to the leader)	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	unchanged
+raft (ReadIndex to the leader)	controller m1 (voter, leader)	admitted (200)	200	yes	unchanged
+raft (ReadIndex to the leader)	controller m2 (voter, ingress)	admitted (200)	200	yes	unchanged
+raft (ReadIndex to the leader)	controller m4 (voter)	admitted (200)	200	yes	unchanged
+raft (ReadIndex to the leader)	controller m6 (not a voter)	admitted (200)	200	yes	unchanged
+raft (ReadIndex to the leader)	worker m3	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+raft (ReadIndex to the leader)	worker m5	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+raft (ReadIndex to the leader)	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	unchanged
+raft (ReadIndex to the leader)	expired, worker CA, worker m3's name	TLS refused	tls	yes	unchanged
+raft (ReadIndex to the leader)	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	unchanged
+raft (ReadIndex to the leader)	unknown cluster, worker m3's name	TLS refused	tls	yes	unchanged
+raft (ReadIndex to the leader)	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+raft (ReadIndex to the leader)	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+raft (ReadIndex to the leader)	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+raft (ReadIndex to the leader)	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+raft (ReadIndex to the leader)	cluster CA, worker m3's name, no unit, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+raft (ReadIndex to the leader)	cluster CA, unit, machine 99 (not a member)	admitted (200)	200	yes	unchanged
+raft (ReadIndex to the leader)	worker CA, machine 99 (not a member)	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+propose	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	unchanged
+propose	controller m1 (voter, leader)	admitted (not refused by a gate)	200	yes	moved: index 77->78, tables none, entries set_machine_state
+propose	controller m2 (voter, ingress)	admitted (not refused by a gate)	200	yes	moved: index 78->79, tables none, entries set_machine_state
+propose	controller m4 (voter)	admitted (not refused by a gate)	200	yes	moved: index 79->80, tables none, entries set_machine_state
+propose	controller m6 (not a voter)	admitted (not refused by a gate)	200	yes	moved: index 80->81, tables none, entries set_machine_state
+propose	worker m3	403 `worker may forward only its own leave`	403 forbidden a worker may forward only its own leave (its own machine to leaving, nothing else)	yes	unchanged
+propose	worker m5	403 `worker may forward only its own leave`	403 forbidden a worker may forward only its own leave (its own machine to leaving, nothing else)	yes	unchanged
+propose	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	unchanged
+propose	expired, worker CA, worker m3's name	TLS refused	tls	yes	unchanged
+propose	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	unchanged
+propose	unknown cluster, worker m3's name	TLS refused	tls	yes	unchanged
+propose	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+propose	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+propose	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+propose	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+propose	cluster CA, worker m3's name, no unit, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+propose	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+propose	worker CA, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+wake	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	unchanged
+wake	controller m1 (voter, leader)	admitted (not refused by a gate)	200	yes	moved: index 81->82, tables none, entries wake_app
+wake	controller m2 (voter, ingress)	admitted (not refused by a gate)	200	yes	moved: index 82->83, tables none, entries wake_app
+wake	controller m4 (voter)	403 `only an ingress machine may wake an app`	403 forbidden only an ingress machine may wake an app	yes	unchanged
+wake	controller m6 (not a voter)	403 `only an ingress machine may wake an app`	403 forbidden only an ingress machine may wake an app	yes	unchanged
+wake	worker m3	403 `only an ingress machine may wake an app`	403 forbidden only an ingress machine may wake an app	yes	unchanged
+wake	worker m5	403 `only an ingress machine may wake an app`	403 forbidden only an ingress machine may wake an app	yes	unchanged
+wake	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	unchanged
+wake	expired, worker CA, worker m3's name	TLS refused	tls	yes	unchanged
+wake	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	unchanged
+wake	unknown cluster, worker m3's name	TLS refused	tls	yes	unchanged
+wake	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+wake	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+wake	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+wake	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	moved: index 83->85, tables none, entries expire_idempotency,webhook_protocol (cluster's own)
+wake	cluster CA, worker m3's name, no unit, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+wake	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	moved: index 85->86, tables none, entries batch[record_pod_detail,record_status] (cluster's own)
+wake	worker CA, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+usage (voter to voter)	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	unchanged
+usage (voter to voter)	controller m1 (voter, leader)	admitted (200)	200	yes	unchanged
+usage (voter to voter)	controller m2 (voter, ingress)	admitted (200)	200	yes	unchanged
+usage (voter to voter)	controller m4 (voter)	admitted (200)	200	yes	unchanged
+usage (voter to voter)	controller m6 (not a voter)	403 `only a voter hands usage on`	403 forbidden only a voter hands usage on	yes	unchanged
+usage (voter to voter)	worker m3	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+usage (voter to voter)	worker m5	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+usage (voter to voter)	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	unchanged
+usage (voter to voter)	expired, worker CA, worker m3's name	TLS refused	tls	yes	unchanged
+usage (voter to voter)	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	unchanged
+usage (voter to voter)	unknown cluster, worker m3's name	TLS refused	tls	yes	unchanged
+usage (voter to voter)	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+usage (voter to voter)	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+usage (voter to voter)	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+usage (voter to voter)	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+usage (voter to voter)	cluster CA, worker m3's name, no unit, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+usage (voter to voter)	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+usage (voter to voter)	worker CA, machine 99 (not a member)	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+metric (voter to voter)	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	unchanged
+metric (voter to voter)	controller m1 (voter, leader)	admitted (400)	400 invalid json: missing field `app` at line 1 column 2	yes	unchanged
+metric (voter to voter)	controller m2 (voter, ingress)	admitted (400)	400 invalid json: missing field `app` at line 1 column 2	yes	unchanged
+metric (voter to voter)	controller m4 (voter)	admitted (400)	400 invalid json: missing field `app` at line 1 column 2	yes	unchanged
+metric (voter to voter)	controller m6 (not a voter)	403 `only a voter hands custom metrics on`	403 forbidden only a voter hands custom metrics on	yes	unchanged
+metric (voter to voter)	worker m3	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+metric (voter to voter)	worker m5	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+metric (voter to voter)	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	unchanged
+metric (voter to voter)	expired, worker CA, worker m3's name	TLS refused	tls	yes	unchanged
+metric (voter to voter)	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	unchanged
+metric (voter to voter)	unknown cluster, worker m3's name	TLS refused	tls	yes	unchanged
+metric (voter to voter)	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+metric (voter to voter)	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+metric (voter to voter)	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+metric (voter to voter)	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+metric (voter to voter)	cluster CA, worker m3's name, no unit, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+metric (voter to voter)	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+metric (voter to voter)	worker CA, machine 99 (not a member)	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+usage-report (own)	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	unchanged
+usage-report (own)	controller m1 (voter, leader)	admitted (200)	200	yes	unchanged
+usage-report (own)	controller m2 (voter, ingress)	admitted (200)	200	yes	unchanged
+usage-report (own)	controller m4 (voter)	admitted (200)	200	yes	unchanged
+usage-report (own)	controller m6 (not a voter)	admitted (200)	200	yes	unchanged
+usage-report (own)	worker m3	admitted (200)	200	yes	unchanged
+usage-report (own)	worker m5	admitted (200)	200	yes	unchanged
+usage-report (own)	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	unchanged
+usage-report (own)	expired, worker CA, worker m3's name	TLS refused	tls	yes	unchanged
+usage-report (own)	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	unchanged
+usage-report (own)	unknown cluster, worker m3's name	TLS refused	tls	yes	unchanged
+usage-report (own)	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+usage-report (own)	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+usage-report (own)	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+usage-report (own)	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+usage-report (own)	cluster CA, worker m3's name, no unit, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+usage-report (own)	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+usage-report (own)	worker CA, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+usage-report (names another machine)	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	unchanged
+usage-report (names another machine)	controller m1 (voter, leader)	403 `only report its own usage`	403 forbidden a machine may only report its own usage	yes	unchanged
+usage-report (names another machine)	controller m2 (voter, ingress)	403 `only report its own usage`	403 forbidden a machine may only report its own usage	yes	unchanged
+usage-report (names another machine)	controller m4 (voter)	403 `only report its own usage`	403 forbidden a machine may only report its own usage	yes	unchanged
+usage-report (names another machine)	controller m6 (not a voter)	403 `only report its own usage`	403 forbidden a machine may only report its own usage	yes	unchanged
+usage-report (names another machine)	worker m3	403 `only report its own usage`	403 forbidden a machine may only report its own usage	yes	unchanged
+usage-report (names another machine)	worker m5	403 `only report its own usage`	403 forbidden a machine may only report its own usage	yes	unchanged
+usage-report (names another machine)	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	unchanged
+usage-report (names another machine)	expired, worker CA, worker m3's name	TLS refused	tls	yes	unchanged
+usage-report (names another machine)	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	unchanged
+usage-report (names another machine)	unknown cluster, worker m3's name	TLS refused	tls	yes	unchanged
+usage-report (names another machine)	worker CA claims controller m2's name and unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+usage-report (names another machine)	worker CA claims controller m2's name, no unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+usage-report (names another machine)	worker CA, worker m3's name and the control unit	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+usage-report (names another machine)	worker CA, worker m3's name, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+usage-report (names another machine)	cluster CA, worker m3's name, no unit, another key	403 `no current receiver authorization`	403 forbidden the worker has no current receiver authorization	yes	unchanged
+usage-report (names another machine)	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+usage-report (names another machine)	worker CA, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+webhook-protocol	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	-
+webhook-protocol	controller m1 (voter, leader)	admitted (200)	200	yes	-
+webhook-protocol	controller m2 (voter, ingress)	admitted (200)	200	yes	-
+webhook-protocol	controller m4 (voter)	admitted (200)	200	yes	-
+webhook-protocol	controller m6 (not a voter)	admitted (200)	200	yes	-
+webhook-protocol	worker m3	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+webhook-protocol	worker m5	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+webhook-protocol	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	-
+webhook-protocol	expired, worker CA, worker m3's name	TLS refused	tls	yes	-
+webhook-protocol	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	-
+webhook-protocol	unknown cluster, worker m3's name	TLS refused	tls	yes	-
+webhook-protocol	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+webhook-protocol	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+webhook-protocol	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+webhook-protocol	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+webhook-protocol	cluster CA, worker m3's name, no unit, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+webhook-protocol	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	-
+webhook-protocol	worker CA, machine 99 (not a member)	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+instance logs	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	-
+instance logs	controller m1 (voter, leader)	admitted (not refused by a gate)	404 not_found no container for s36none/web/0 on this machine	yes	-
+instance logs	controller m2 (voter, ingress)	admitted (not refused by a gate)	404 not_found no container for s36none/web/0 on this machine	yes	-
+instance logs	controller m4 (voter)	admitted (not refused by a gate)	404 not_found no container for s36none/web/0 on this machine	yes	-
+instance logs	controller m6 (not a voter)	admitted (not refused by a gate)	404 not_found no container for s36none/web/0 on this machine	yes	-
+instance logs	worker m3	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+instance logs	worker m5	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+instance logs	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	-
+instance logs	expired, worker CA, worker m3's name	TLS refused	tls	yes	-
+instance logs	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	-
+instance logs	unknown cluster, worker m3's name	TLS refused	tls	yes	-
+instance logs	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+instance logs	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+instance logs	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+instance logs	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+instance logs	cluster CA, worker m3's name, no unit, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+instance logs	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	-
+instance logs	worker CA, machine 99 (not a member)	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+instance exec	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	unchanged
+instance exec	controller m1 (voter, leader)	admitted (not refused by a gate)	404 not_found no container for s36none/web/0 on this machine	yes	unchanged
+instance exec	controller m2 (voter, ingress)	admitted (not refused by a gate)	404 not_found no container for s36none/web/0 on this machine	yes	unchanged
+instance exec	controller m4 (voter)	admitted (not refused by a gate)	404 not_found no container for s36none/web/0 on this machine	yes	unchanged
+instance exec	controller m6 (not a voter)	admitted (not refused by a gate)	404 not_found no container for s36none/web/0 on this machine	yes	unchanged
+instance exec	worker m3	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+instance exec	worker m5	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	moved: index 86->87, tables none, entries batch[record_pod_detail,record_status] (cluster's own)
+instance exec	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	unchanged
+instance exec	expired, worker CA, worker m3's name	TLS refused	tls	yes	unchanged
+instance exec	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	unchanged
+instance exec	unknown cluster, worker m3's name	TLS refused	tls	yes	unchanged
+instance exec	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+instance exec	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	moved: index 87->89, tables none, entries expire_idempotency,webhook_protocol (cluster's own)
+instance exec	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+instance exec	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+instance exec	cluster CA, worker m3's name, no unit, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+instance exec	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+instance exec	worker CA, machine 99 (not a member)	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+job logs	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	-
+job logs	controller m1 (voter, leader)	admitted (not refused by a gate)	404 not_found no log kept for s36none/job/1 on this machine	yes	-
+job logs	controller m2 (voter, ingress)	admitted (not refused by a gate)	404 not_found no log kept for s36none/job/1 on this machine	yes	-
+job logs	controller m4 (voter)	admitted (not refused by a gate)	404 not_found no log kept for s36none/job/1 on this machine	yes	-
+job logs	controller m6 (not a voter)	admitted (not refused by a gate)	404 not_found no log kept for s36none/job/1 on this machine	yes	-
+job logs	worker m3	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+job logs	worker m5	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+job logs	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	-
+job logs	expired, worker CA, worker m3's name	TLS refused	tls	yes	-
+job logs	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	-
+job logs	unknown cluster, worker m3's name	TLS refused	tls	yes	-
+job logs	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+job logs	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+job logs	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+job logs	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+job logs	cluster CA, worker m3's name, no unit, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+job logs	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	-
+job logs	worker CA, machine 99 (not a member)	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+volumes/usage	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	-
+volumes/usage	controller m1 (voter, leader)	admitted (400)	400 invalid scope: unknown variant `z`, expected one of `pod`, `machine`, `app`, `cluster`	yes	-
+volumes/usage	controller m2 (voter, ingress)	admitted (400)	400 invalid scope: unknown variant `z`, expected one of `pod`, `machine`, `app`, `cluster`	yes	-
+volumes/usage	controller m4 (voter)	admitted (400)	400 invalid scope: unknown variant `z`, expected one of `pod`, `machine`, `app`, `cluster`	yes	-
+volumes/usage	controller m6 (not a voter)	admitted (400)	400 invalid scope: unknown variant `z`, expected one of `pod`, `machine`, `app`, `cluster`	yes	-
+volumes/usage	worker m3	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+volumes/usage	worker m5	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+volumes/usage	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	-
+volumes/usage	expired, worker CA, worker m3's name	TLS refused	tls	yes	-
+volumes/usage	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	-
+volumes/usage	unknown cluster, worker m3's name	TLS refused	tls	yes	-
+volumes/usage	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+volumes/usage	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+volumes/usage	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+volumes/usage	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+volumes/usage	cluster CA, worker m3's name, no unit, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+volumes/usage	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	-
+volumes/usage	worker CA, machine 99 (not a member)	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+termination	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	-
+termination	controller m1 (voter, leader)	admitted (200)	200	yes	-
+termination	controller m2 (voter, ingress)	admitted (200)	200	yes	-
+termination	controller m4 (voter)	admitted (200)	200	yes	-
+termination	controller m6 (not a voter)	admitted (200)	200	yes	-
+termination	worker m3	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+termination	worker m5	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+termination	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	-
+termination	expired, worker CA, worker m3's name	TLS refused	tls	yes	-
+termination	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	-
+termination	unknown cluster, worker m3's name	TLS refused	tls	yes	-
+termination	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+termination	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+termination	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+termination	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+termination	cluster CA, worker m3's name, no unit, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+termination	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	-
+termination	worker CA, machine 99 (not a member)	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, no key	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	-
+admin relay, no key	controller m1 (voter, leader)	401 `bearer token is required`	401 unauthenticated a bearer token is required	yes	-
+admin relay, no key	controller m2 (voter, ingress)	401 `bearer token is required`	401 unauthenticated a bearer token is required	yes	-
+admin relay, no key	controller m4 (voter)	401 `bearer token is required`	401 unauthenticated a bearer token is required	yes	-
+admin relay, no key	controller m6 (not a voter)	401 `bearer token is required`	401 unauthenticated a bearer token is required	yes	-
+admin relay, no key	worker m3	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, no key	worker m5	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, no key	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	-
+admin relay, no key	expired, worker CA, worker m3's name	TLS refused	tls	yes	-
+admin relay, no key	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	-
+admin relay, no key	unknown cluster, worker m3's name	TLS refused	tls	yes	-
+admin relay, no key	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, no key	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, no key	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, no key	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, no key	cluster CA, worker m3's name, no unit, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, no key	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	-
+admin relay, no key	worker CA, machine 99 (not a member)	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, valid admin key	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	-
+admin relay, valid admin key	controller m1 (voter, leader)	admitted (200)	200	yes	-
+admin relay, valid admin key	controller m2 (voter, ingress)	admitted (200)	200	yes	-
+admin relay, valid admin key	controller m4 (voter)	admitted (200)	200	yes	-
+admin relay, valid admin key	controller m6 (not a voter)	admitted (200)	200	yes	-
+admin relay, valid admin key	worker m3	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, valid admin key	worker m5	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, valid admin key	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	-
+admin relay, valid admin key	expired, worker CA, worker m3's name	TLS refused	tls	yes	-
+admin relay, valid admin key	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	-
+admin relay, valid admin key	unknown cluster, worker m3's name	TLS refused	tls	yes	-
+admin relay, valid admin key	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, valid admin key	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, valid admin key	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, valid admin key	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, valid admin key	cluster CA, worker m3's name, no unit, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, valid admin key	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	-
+admin relay, valid admin key	worker CA, machine 99 (not a member)	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, local-operator header, no key	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	-
+admin relay, local-operator header, no key	controller m1 (voter, leader)	admitted (200)	200	yes	-
+admin relay, local-operator header, no key	controller m2 (voter, ingress)	admitted (200)	200	yes	-
+admin relay, local-operator header, no key	controller m4 (voter)	admitted (200)	200	yes	-
+admin relay, local-operator header, no key	controller m6 (not a voter)	admitted (200)	200	yes	-
+admin relay, local-operator header, no key	worker m3	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, local-operator header, no key	worker m5	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, local-operator header, no key	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	-
+admin relay, local-operator header, no key	expired, worker CA, worker m3's name	TLS refused	tls	yes	-
+admin relay, local-operator header, no key	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	-
+admin relay, local-operator header, no key	unknown cluster, worker m3's name	TLS refused	tls	yes	-
+admin relay, local-operator header, no key	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, local-operator header, no key	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, local-operator header, no key	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, local-operator header, no key	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, local-operator header, no key	cluster CA, worker m3's name, no unit, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, local-operator header, no key	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	-
+admin relay, local-operator header, no key	worker CA, machine 99 (not a member)	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	-
+admin relay, write with valid admin key	no certificate	401 `requires a client certificate`	401 unauthenticated the peer API requires a client certificate from the cluster CA	yes	unchanged
+admin relay, write with valid admin key	controller m1 (voter, leader)	admitted (not refused by a gate)	200	yes	unchanged
+admin relay, write with valid admin key	controller m2 (voter, ingress)	admitted (not refused by a gate)	200	yes	unchanged
+admin relay, write with valid admin key	controller m4 (voter)	admitted (not refused by a gate)	200	yes	unchanged
+admin relay, write with valid admin key	controller m6 (not a voter)	admitted (not refused by a gate)	200	yes	unchanged
+admin relay, write with valid admin key	worker m3	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+admin relay, write with valid admin key	worker m5	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+admin relay, write with valid admin key	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes	unchanged
+admin relay, write with valid admin key	expired, worker CA, worker m3's name	TLS refused	tls	yes	unchanged
+admin relay, write with valid admin key	unknown cluster, controller m2's name and unit	TLS refused	tls	yes	unchanged
+admin relay, write with valid admin key	unknown cluster, worker m3's name	TLS refused	tls	yes	unchanged
+admin relay, write with valid admin key	worker CA claims controller m2's name and unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+admin relay, write with valid admin key	worker CA claims controller m2's name, no unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+admin relay, write with valid admin key	worker CA, worker m3's name and the control unit	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+admin relay, write with valid admin key	worker CA, worker m3's name, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+admin relay, write with valid admin key	cluster CA, worker m3's name, no unit, another key	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
+admin relay, write with valid admin key	cluster CA, unit, machine 99 (not a member)	410 `removed from the cluster`	410 gone machine 0000000000000063 was removed from the cluster	yes	unchanged
+admin relay, write with valid admin key	worker CA, machine 99 (not a member)	403 `requires a control-plane identity`	403 forbidden this peer operation requires a control-plane identity	yes	unchanged
