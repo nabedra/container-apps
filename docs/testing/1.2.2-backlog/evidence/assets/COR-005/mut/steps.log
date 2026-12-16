@@ -1,0 +1,22 @@
+STEP fixture-prepare PASS Prepared nca-bl-cor005 at 172.31.250.29:5000; log /home/dev/nca123/live-nca-bl-cor005/fixture.log
+STEP machines-no-python-before PASS m1-m4 m1 command_v=[];m1 rootfs=0;m1 dockerdata=0;m1 libpython=0;m2 command_v=[];m2 rootfs=0;m2 dockerdata=0;m2 libpython=0;m3 command_v=[];m3 rootfs=0;m3 dockerdata=0;m3 libpython=0;m4 command_v=[];m4 rootfs=0;m4 dockerdata=0;m4 libpython=0;
+STEP tracer-attached PASS Attached 10 probes 
+STEP install-4-machines PASS nca install on m1-m4
+STEP init-m1 PASS cluster status: 1 voter
+STEP join-m2-controller-ingress PASS 
+STEP join-m3-worker PASS 
+STEP machines-3-active PASS ['active', 'active', 'active']
+STEP sdk:sdk-status PASS revision 0
+STEP sdk:deploy-accepted PASS d-1 created
+STEP sdk:deploy-ready FAIL DeploymentError: deployment: deployment d-1 was not ready within 3m
+STEP sdk:app-web-ready FAIL state rolling_out ready_pods 0/2
+STEP sdk:app-flaky-ready FAIL state rolling_out ready_pods 0/1
+STEP sdk:job-manual-run PASS run r-ed006ab442db41ba trigger manual state succeeded exit 0
+STEP sdk:webhook-test PASS ok True
+STEP sdk:failing-deploy PASS refused at deploy: ValidationError: invalid: resources[0].image: image "172.31.250.29:5000/live/does-not-exist:1" was not found (request req_33ece7e97068477b8ed0752036dd58e5)
+STEP sdk:sdk-status-after-failure PASS revision 1
+STEP health-fails-once-then-recovers FAIL calls with 500: 0, with 200: 0, probe user agents: 
+STEP control-stops-after-deploy PASS the negative control runs install, init, two joins and the deploy only
+STEP machines-no-python-after PASS m1-m4 m1 command_v=[];m1 rootfs=0;m1 dockerdata=0;m1 libpython=0;m2 command_v=[];m2 rootfs=0;m2 dockerdata=0;m2 libpython=0;m3 command_v=[];m3 rootfs=0;m3 dockerdata=0;m3 libpython=0;m4 command_v=[];m4 rootfs=0;m4 dockerdata=0;m4 libpython=0;
+STEP tracer-ended PASS lost events: 0
+4 steps failed

@@ -41,7 +41,7 @@ sudo nca init --name demo --advertise 10.0.1.10:7400
 initialised cluster 3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10
 machine         00000000000000a1
 ca fingerprint  ...
-api key         nca_v1.eyJ2ZXJzaW9uIjox...
+api key         nca_v1.eyJ2...
 ```
 
 The API key is printed once: store it now. It carries the cluster's CA certificate, so it is
@@ -222,12 +222,16 @@ nca volumes --state retained
 
 ## Requirements and limits
 
-- **Machines**: Linux with systemd, Docker Engine, nftables, kernel WireGuard support and `wg`
-  from `wireguard-tools`; x86_64 or arm64. The release binaries need glibc 2.35 or later. Every
-  machine runs the identical `nca` version: a daemon refuses peers of any other version, so
-  there are no rolling upgrades. 1.2.2 reads no state of an earlier version: start a new cluster.
+- **Machines**: Linux with systemd, Docker Engine 23.0 or later (API 1.42), a kernel with
+  WireGuard, `br_netfilter` and the nftables `inet` family, and the programs `wg`
+  (`wireguard-tools`), `nft` (`nftables`) and `ip` (`iproute2`); x86_64 or arm64. `nca install`,
+  `nca init` and `nca join` check these first and refuse, naming what is missing. The release
+  binaries need glibc 2.35 or later. Every machine runs the identical `nca` version: a daemon
+  refuses peers of any other version, so there are no rolling upgrades. 1.2.2 reads no state
+  of an earlier version: start a new cluster.
 - **Network**: between machines, TCP and UDP 7400 (API, calls between machines, membership)
-  and UDP 51820 (WireGuard). Ingress machines take TCP 80 and 443. Clients reach a controller
+  and UDP 51820 (WireGuard). Ingress machines take TCP 80 and, while a route uses HTTPS, TCP and
+  UDP 443 ([all listening ports](docs/api/v3.md#listening-ports)). Clients reach a controller
   on TCP 7400; the admin certificate covers the advertised IP and the names given with
   `--admin-san` at `nca init`.
 - **Ingress machines** need `caddy:2.10.2` and

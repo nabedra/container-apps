@@ -146,10 +146,12 @@ struct RaftInner {
     /// There was local Raft history to recover before accepting peer traffic.
     recovering_membership: bool,
     /// This node's leadership and the quorum acknowledgements it got ([`observe_quorum`]).
-    quorum: std::sync::Mutex<QuorumTrack>,
-    /// The leader whose append this node accepted last, and when: a follower's or standby's
-    /// evidence that its leader still reaches it ([`RaftHandle::status_view`]).
-    heard: std::sync::Mutex<Option<(u64, std::time::Instant)>>,
+    /// Shared with the network, whose appends say whether it holds ([`QuorumTrack::holds`]).
+    quorum: Arc<std::sync::Mutex<QuorumTrack>>,
+    /// The leader whose append this node accepted last, when, and whether that append said the
+    /// leader held its quorum: a follower's or standby's evidence that a quorum is reachable
+    /// ([`RaftHandle::status_view`]).
+    heard: std::sync::Mutex<Option<(u64, std::time::Instant, bool)>>,
 }
 
 /// One leadership of this node as its quorum acknowledgements show it. Fed by the metrics
@@ -166,6 +168,17 @@ struct QuorumTrack {
     /// When acknowledgements resumed after the last gap of more than one leader lease in that
     /// term (wall clock, ms): the quorum came back then.
     regained: Option<Millis>,
+    /// This node is the only voter, as last observed: it is its own quorum.
+    alone: bool,
+}
+
+impl QuorumTrack {
+    /// A quorum acknowledged this leader of `term` within one `lease` before `now`, or it is
+    /// the only voter: OpenRaft's own test before it accepts a write. A term not observed yet
+    /// has just begun, and winning its election was a quorum's answer.
+    fn holds(&self, term: u64, now: openraft::TokioInstant, lease: Duration) -> bool {
+        self.term != Some(term) || self.alone || self.acked.is_some_and(|q| now < q + lease)
+    }
 }
 
 /// The fields of one metrics update that [`observe_quorum`] reads.
@@ -215,9 +228,10 @@ fn observe_quorum(i: &RaftInner, seen: &QuorumSeen) -> Option<(u64, bool, Option
         *t = QuorumTrack {
             term: Some(seen.term),
             acked: Some(now),
-            regained: None,
+            ..QuorumTrack::default()
         };
     }
+    t.alone = seen.alone;
     if let (Some(q), Some(prev)) = (seen.acked, t.acked)
         && q > prev
     {
@@ -233,8 +247,7 @@ fn observe_quorum(i: &RaftInner, seen: &QuorumSeen) -> Option<(u64, bool, Option
         }
         t.acked = Some(q);
     }
-    let holds = seen.alone || t.acked.is_some_and(|q| now < q + lease);
-    Some((seen.term, holds, t.regained))
+    Some((seen.term, t.holds(seen.term, now, lease), t.regained))
 }
 
 /// The leader's answer to `POST /peer/v1/propose`: the `Response` of `apply` and the log
@@ -324,6 +337,7 @@ impl RaftHandle {
         let removed = machine.removed.clone();
         #[cfg(feature = "integration-faults")]
         let fixture_deploy_entries = machine.fixture_deploy_entries.clone();
+        let quorum = Arc::<std::sync::Mutex<QuorumTrack>>::default();
         let network = net::Network {
             me: id.0,
             store: store.clone(),
@@ -336,6 +350,8 @@ impl RaftHandle {
             // followers stopped acknowledging, commits stalled). Heartbeats stay bounded by
             // OpenRaft's own timer, so this does not delay failure detection.
             rpc_floor: cfg.election_timeout_max,
+            quorum: quorum.clone(),
+            lease: cfg.election_timeout_max,
             #[cfg(feature = "integration-faults")]
             lose_append_reply: Default::default(),
         };
@@ -400,7 +416,7 @@ impl RaftHandle {
                 std::sync::OnceLock::new()
             },
             recovering_membership: initially_active,
-            quorum: Default::default(),
+            quorum,
             heard: Default::default(),
         });
         let watcher = tokio::spawn(watch_metrics(Arc::downgrade(&inner)));
@@ -1317,10 +1333,11 @@ impl RaftHandle {
         Some(QuorumLease { holds, regained_at })
     }
 
-    /// Records an append (a heartbeat included) this node accepted from leader `from`.
-    fn heard_from(&self, from: u64) {
+    /// Records an append (a heartbeat included) this node accepted from leader `from`, and
+    /// whether it said that leader held its quorum.
+    fn heard_from(&self, from: u64, quorum: bool) {
         if let Ok(mut heard) = self.inner.heard.lock() {
-            *heard = Some((from, std::time::Instant::now()));
+            *heard = Some((from, std::time::Instant::now(), quorum));
         }
     }
 
@@ -1494,10 +1511,16 @@ impl RaftHandle {
     ///
     /// Reachable: on the leader, a quorum acknowledged it within one leader lease
     /// (`election_timeout_max`, the test OpenRaft applies before it accepts a write; a single
-    /// voter always); elsewhere, a leader is known and this node accepted an append from it
-    /// within one lease. Either turns false at most one lease after the quorum or the leader
-    /// stops answering. A standby (or, with five voters, a follower on the leader's side of a
-    /// split) that still hears a leader without a quorum cannot tell from here.
+    /// voter always); elsewhere, a leader is known, this node accepted an append from it within
+    /// one lease, and that append said the leader passed the same test when it sent it (every
+    /// append carries [`QuorumTrack::holds`], heartbeats included).
+    ///
+    /// The leader turns false at most one lease after its quorum stops answering. Any other
+    /// controller (a follower or a standby) turns false at most one lease after the leader stops
+    /// reaching it, and, while it still hears the leader, on the leader's first heartbeat after
+    /// the leader turned false: at most one heartbeat interval (`raft_heartbeat`) plus that
+    /// heartbeat's delivery later than the leader. Both turn true again with the first
+    /// acknowledgement or heartbeat after the quorum is back.
     pub(crate) fn status_view(&self) -> (Option<LeaderInfo>, Membership, bool) {
         let (leader, membership, seen) = {
             let metrics = self.inner.raft.metrics();
@@ -1513,9 +1536,12 @@ impl RaftHandle {
             Some(l) if l.is_self => {
                 observe_quorum(&self.inner, &seen).is_some_and(|(_, holds, _)| holds)
             }
-            Some(l) => self.inner.heard.lock().ok().is_some_and(|heard| {
-                heard.is_some_and(|(id, at)| id == l.id.0 && at.elapsed() < lease)
-            }),
+            Some(l) => self
+                .inner
+                .heard
+                .lock()
+                .ok()
+                .is_some_and(|heard| hears_quorum(*heard, l.id.0, lease)),
             None => false,
         };
         (leader, membership, quorum)
@@ -2170,7 +2196,7 @@ impl RaftHandle {
         let raft = &self.inner.raft;
         let fatal = |e: RaftError<TypeConfig>| Error::unavailable(format!("raft: {e}"));
         let resp = match env.body {
-            net::RpcRequest::Append(req) if *req.vote.leader_id().node_id() == from.0 => {
+            net::RpcRequest::Append(req, quorum) if *req.vote.leader_id().node_id() == from.0 => {
                 // Start timing before OpenRaft can install membership from this log.
                 if !req.entries.is_empty() {
                     self.activate_ticker();
@@ -2179,7 +2205,7 @@ impl RaftHandle {
                 let r = raft.append_entries(req).await.map_err(fatal)?;
                 crate::probe::RPC_APPEND_IN.since(t);
                 if !matches!(r, Err(openraft::raft::AppendError::HigherVote(_))) {
-                    self.heard_from(from.0);
+                    self.heard_from(from.0, quorum);
                 }
                 net::RpcResponse::Append(r.map_err(Into::into))
             }
@@ -2479,6 +2505,17 @@ fn caught_up(m: &Metrics, me: u64, id: u64, cfg: &crate::NodeConfig) -> bool {
     }
 }
 
+/// A follower's or standby's reading of the quorum ([`RaftHandle::status_view`]): the append
+/// it accepted last, `heard`, came from `leader` within one `lease` and said that leader held
+/// its quorum.
+fn hears_quorum(
+    heard: Option<(u64, std::time::Instant, bool)>,
+    leader: u64,
+    lease: Duration,
+) -> bool {
+    heard.is_some_and(|(id, at, quorum)| quorum && id == leader && at.elapsed() < lease)
+}
+
 /// Publishes leader changes to `leader_tx` until the Raft node stops.
 async fn watch_metrics(inner: std::sync::Weak<RaftInner>) {
     let (mut rx, me) = match inner.upgrade() {
@@ -2535,4 +2572,38 @@ fn _assert_send(h: &RaftHandle) {
     fn is_send<T: Send>(_: T) {}
     is_send(h.propose(Command::ExpireIdempotency, None));
     let _: Option<ClientWriteResponse<TypeConfig>> = None;
+}
+
+#[cfg(test)]
+mod quorum_reading {
+    use super::*;
+    use openraft::Instant as _;
+
+    #[test]
+    fn appends_carry_the_leaders_lease_and_followers_report_only_that() {
+        let lease = Duration::from_secs(2);
+        let now = openraft::TokioInstant::now();
+        let track = |acked: Duration, alone| QuorumTrack {
+            term: Some(7),
+            acked: Some(now - acked),
+            regained: None,
+            alone,
+        };
+        // The leader's side: an acknowledgement within one lease, the only voter, or a term the
+        // track has not observed yet (just won) holds; an acknowledgement one lease old does not.
+        assert!(track(Duration::from_millis(1_900), false).holds(7, now, lease));
+        assert!(!track(lease, false).holds(7, now, lease));
+        assert!(track(Duration::from_secs(60), true).holds(7, now, lease));
+        assert!(track(Duration::from_secs(60), false).holds(8, now, lease));
+        assert!(QuorumTrack::default().holds(1, now, lease));
+
+        // A follower or standby: true only while the last append came from the leader within
+        // one lease and said it held its quorum.
+        let at = std::time::Instant::now();
+        assert!(hears_quorum(Some((1, at, true)), 1, lease));
+        assert!(!hears_quorum(Some((1, at, false)), 1, lease));
+        assert!(!hears_quorum(Some((2, at, true)), 1, lease));
+        assert!(!hears_quorum(Some((1, at - lease, true)), 1, lease));
+        assert!(!hears_quorum(None, 1, lease));
+    }
 }

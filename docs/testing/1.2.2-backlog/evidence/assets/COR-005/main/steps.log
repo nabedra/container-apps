@@ -1,0 +1,30 @@
+STEP image-build PASS nca-bl-cor005-machine:nopy sha256:b62b7928e5ba
+STEP fixture-prepare PASS Prepared nca-bl-cor005 at 172.31.250.29:5000; log /home/dev/nca123/live-nca-bl-cor005/fixture.log
+STEP machines-no-python-before PASS m1-m4 m1 command_v=[];m1 rootfs=0;m1 dockerdata=0;m1 libpython=0;m2 command_v=[];m2 rootfs=0;m2 dockerdata=0;m2 libpython=0;m3 command_v=[];m3 rootfs=0;m3 dockerdata=0;m3 libpython=0;m4 command_v=[];m4 rootfs=0;m4 dockerdata=0;m4 libpython=0;
+STEP tracer-attached PASS Attached 10 probes 
+STEP install-4-machines PASS nca install on m1-m4
+STEP init-m1 PASS cluster status: 1 voter
+STEP join-m2-controller-ingress PASS 
+STEP join-m3-worker PASS 
+STEP machines-3-active PASS ['active', 'active', 'active']
+STEP sdk:sdk-status PASS revision 0
+STEP sdk:deploy-accepted PASS d-1 created
+STEP sdk:deploy-ready PASS state ready
+STEP sdk:app-web-ready PASS state ready ready_pods 2/2
+STEP sdk:app-flaky-ready PASS state ready ready_pods 1/1
+STEP sdk:job-manual-run PASS run r-5d6224792a103bcd trigger manual state succeeded exit 0
+STEP sdk:webhook-test PASS ok True
+STEP sdk:failing-deploy PASS refused at deploy: ValidationError: invalid: resources[0].image: image "172.31.250.29:5000/live/does-not-exist:1" was not found (request req_04ea3d7fcdf24d43a98fe9fc73b675cc)
+STEP sdk:sdk-status-after-failure PASS revision 1
+STEP health-fails-once-then-recovers PASS calls with 500: 1, with 200: 3, probe user agents:       4 ua=nca-health 
+STEP webhook-deliveries-verified PASS receiver rows 5, signature verified 5, types: {'run.started': 2, 'run.succeeded': 2, 'webhook.test': 1}
+STEP failing-cli-operations PASS exit codes: app get 1, job trigger 1, join with a bad token 1; first lines: {"error":{"code":"not_found","message":"app \"no-such-app\" not found (request r | {"error":{"code":"not_found","message":"job \"no-such-job\" not found (request r | error: conflict: this machine is already enrolled in cluster "nca-bl-cor005" (id
+STEP cli-reads PASS nine read commands on m1
+STEP backup PASS backup written to /root/backup.db (864320 bytes)  size 864320
+STEP restore-authority-export PASS 
+STEP restore-damaged-refused PASS damaged copy: init exit 1, m4 still uninitialised (status exit 1): error: invalid: the backup is refused and nothing was restored: it is damaged: the SHA-256 checksum in its trailer does 
+STEP restore-on-fresh-machine PASS 
+STEP restored-apps-ready PASS ['flaky', 'web'] jobs ['report', 'tick'] machines 1
+STEP machines-no-python-after PASS m1-m4 m1 command_v=[];m1 rootfs=0;m1 dockerdata=0;m1 libpython=0;m2 command_v=[];m2 rootfs=0;m2 dockerdata=0;m2 libpython=0;m3 command_v=[];m3 rootfs=0;m3 dockerdata=0;m3 libpython=0;m4 command_v=[];m4 rootfs=0;m4 dockerdata=0;m4 libpython=0;
+STEP tracer-ended PASS lost events: 0
+0 steps failed
