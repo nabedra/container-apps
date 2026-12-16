@@ -1,0 +1,11 @@
+--- a/daemon/src/cluster/mod.rs
++++ b/daemon/src/cluster/mod.rs
+@@ -1435,7 +1435,7 @@
+     // re-checks that the voters left keep a healthy quorum, and the leave itself was
+     // refused if it would not).
+     if !leaving.is_empty() {
+-        if staying_voters < target.max(1)
++        if false && staying_voters < target.max(1)
+             && let Some(l) = ready
+         {
+             return VoterAction::Promote(l);

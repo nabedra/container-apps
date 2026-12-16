@@ -1,0 +1,118 @@
+== full run (X, Y, Z): 400 checks, 10 failed
+  X1: 2 ready pods: 10/10
+  X1: deploy action: 10/10
+  X1: ready: 10/10
+  X2: A read env MARK=a: 10/10
+  X3: deploy action: 10/10
+  X3: ready: 10/10
+  X4: stopped, no pod running: 10/10
+  X5: env is B's on A, B and C: 10/10
+  X5: revision unchanged by stop and stopped true: 10/10
+  X5: whole declaration equals D_b on A, B and C: 10/10
+  X6: Docker watch saw no pod of the app (>= 15 s, all 4 machines): 10/10
+  X6: identical redeploy is `unchanged`: 10/10
+  X6: stopped, no pod, same revision for 20 s: 10/10
+  X7: declaration is D_b on A, B and C: 10/10
+  X7: revision still R_b: 10/10
+  X7: start makes it ready: 10/10
+  X8: 2 ready pods: 10/10
+  X8: after the rollout generation is G0+1, revision R0, declaration D_b: 10/10
+  X8: generation +1 and same revision right after: 10/10
+  X8: restart deployment ready: 10/10
+  X8: restart returns action `restarted` for the app: 10/10
+  Y1: 2 ready pods: 10/10
+  Y1: deploy action: 10/10
+  Y1: ready: 10/10
+  Y1: stopped, no pod running: 10/10
+  Y2: Docker watch saw no pod of the app (>= 15 s, all 4 machines): 10/10
+  Y2: changed redeploy of the stopped app is `updated`: 10/10
+  Y2: stays stopped, no pod, desired 3, revision constant for 20 s: 10/10
+  Y2: the revision grew: 10/10
+  Y3: env is MARK=c on A, B and C: 10/10
+  Y3: env still MARK=c after start: 10/10
+  Y3: start makes it ready with 3 pods: 10/10
+  Z1: deploy action: 10/10
+  Z1: ready: 10/10
+  Z2: held at 3 pods by the pushed metric: 10/10
+  Z3: 3 pods, same pods, same revision and generation for 60 s: 10/10
+  Z3: identical redeploy is `unchanged`: 10/10
+  Z3: no container of the app created or started, exactly 3 running in every 2 s bin: 10/10
+  Z3: the declaration is unchanged: 10/10
+  run raised: 0/10
+  [X6: stopped, no pod, same revision for 20 s] polls: min 57 max 60 (n=10)
+  [X6: stopped, no pod, same revision for 20 s] seconds: min 20.1 max 20.6 (n=10)
+  [X6: Docker watch saw no pod of the app (>= 15 s, all 4 machines)] sweeps per machine: min 38 max 41 (n=10)
+  [Y2: stays stopped, no pod, desired 3, revision constant for 20 s] polls: min 60 max 60 (n=10)
+  [Y2: Docker watch saw no pod of the app (>= 15 s, all 4 machines)] sweeps per machine: min 41 max 41 (n=10)
+  [Z3: 3 pods, same pods, same revision and generation for 60 s] polls: min 90 max 90 (n=10)
+  [Z3: 3 pods, same pods, same revision and generation for 60 s] seconds: min 60.8 max 61.3 (n=10)
+  [Z3: no container of the app created or started, exactly 3 running in every 2 s bin] bins: min 30 max 31 (n=10)
+  [Z3: no container of the app created or started, exactly 3 running in every 2 s bin] sweeps per machine: min 120 max 125 (n=10)
+  [Z3: pushes kept coming (none failed, longest gap < 30 s)] pushes: none
+  [Z3: pushes kept coming (none failed, longest gap < 30 s)] longest gap s: none
+  [Z2: held at 3 pods by the pushed metric] seconds to 3 ready pods after the deploy was ready: min 0.0 max 1.5 (n=10)
+  [X7: start makes it ready] seconds: min 12.1 max 13.3 (n=10)
+  [X8: restart deployment ready] seconds: min 24.1 max 28.5 (n=10)
+  generations after B's env change (G_b): [2]
+  Z status before the redeploy: pcz-01: {'stopped': False, 'state': 'ready', 'revision': 61, 'generation': 1, 'desired': 3, 'ready': 3, 'running': 3}; pcz-02: {'stopped': False, 'state': 'ready', 'revision': 62, 'generation': 1, 'desired': 3, 'ready': 3, 'running': 3}; pcz-03: {'stopped': False, 'state': 'ready', 'revision': 65, 'generation': 1, 'desired': 3, 'ready': 3, 'running': 3} ...
+== Z rerun: 80 checks, 0 failed
+  Z1: deploy action: 10/10
+  Z1: ready: 10/10
+  Z2: held at 3 pods by the pushed metric: 10/10
+  Z3: 3 pods, same pods, same revision and generation for 60 s: 10/10
+  Z3: identical redeploy is `unchanged`: 10/10
+  Z3: no container of the app created or started, exactly 3 running in every 2 s bin: 10/10
+  Z3: pushes kept coming (none failed, longest gap < 30 s): 10/10
+  Z3: the declaration is unchanged: 10/10
+  [X6: stopped, no pod, same revision for 20 s] polls: none
+  [X6: stopped, no pod, same revision for 20 s] seconds: none
+  [X6: Docker watch saw no pod of the app (>= 15 s, all 4 machines)] sweeps per machine: none
+  [Y2: stays stopped, no pod, desired 3, revision constant for 20 s] polls: none
+  [Y2: Docker watch saw no pod of the app (>= 15 s, all 4 machines)] sweeps per machine: none
+  [Z3: 3 pods, same pods, same revision and generation for 60 s] polls: min 75 max 90 (n=10)
+  [Z3: 3 pods, same pods, same revision and generation for 60 s] seconds: min 60.4 max 61.3 (n=10)
+  [Z3: no container of the app created or started, exactly 3 running in every 2 s bin] bins: min 30 max 31 (n=10)
+  [Z3: no container of the app created or started, exactly 3 running in every 2 s bin] sweeps per machine: min 121 max 125 (n=10)
+  [Z3: pushes kept coming (none failed, longest gap < 30 s)] pushes: min 16 max 18 (n=10)
+  [Z3: pushes kept coming (none failed, longest gap < 30 s)] longest gap s: min 5.4 max 7.0 (n=10)
+  [Z2: held at 3 pods by the pushed metric] seconds to 3 ready pods after the deploy was ready: min 0.0 max 0.0 (n=10)
+  [X7: start makes it ready] seconds: none
+  [X8: restart deployment ready] seconds: none
+  Z status before the redeploy: pcz-01: {'stopped': False, 'state': 'ready', 'revision': 81, 'generation': 2, 'desired': 3, 'ready': 3, 'running': 3}; pcz-02: {'stopped': False, 'state': 'ready', 'revision': 85, 'generation': 2, 'desired': 3, 'ready': 3, 'running': 3}; pcz-03: {'stopped': False, 'state': 'ready', 'revision': 82, 'generation': 2, 'desired': 3, 'ready': 3, 'running': 3} ...
+== control (X on mutant): 210 checks, 60 failed
+  X1: 2 ready pods: 10/10
+  X1: deploy action: 10/10
+  X1: ready: 10/10
+  X2: A read env MARK=a: 10/10
+  X3: deploy action: 10/10
+  X3: ready: 10/10
+  X4: stopped, no pod running: 10/10
+  X5: env is B's on A, B and C: 0/10
+  X5: revision unchanged by stop and stopped true: 0/10
+  X5: whole declaration equals D_b on A, B and C: 0/10
+  X6: Docker watch saw no pod of the app (>= 15 s, all 4 machines): 10/10
+  X6: identical redeploy is `unchanged`: 0/10
+  X6: stopped, no pod, same revision for 20 s: 0/10
+  X7: declaration is D_b on A, B and C: 10/10
+  X7: revision still R_b: 0/10
+  X7: start makes it ready: 10/10
+  X8: 2 ready pods: 10/10
+  X8: after the rollout generation is G0+1, revision R0, declaration D_b: 10/10
+  X8: generation +1 and same revision right after: 10/10
+  X8: restart deployment ready: 10/10
+  X8: restart returns action `restarted` for the app: 10/10
+  [X6: stopped, no pod, same revision for 20 s] polls: min 57 max 60 (n=10)
+  [X6: stopped, no pod, same revision for 20 s] seconds: min 20.0 max 21.1 (n=10)
+  [X6: Docker watch saw no pod of the app (>= 15 s, all 4 machines)] sweeps per machine: min 38 max 41 (n=10)
+  [Y2: stays stopped, no pod, desired 3, revision constant for 20 s] polls: none
+  [Y2: Docker watch saw no pod of the app (>= 15 s, all 4 machines)] sweeps per machine: none
+  [Z3: 3 pods, same pods, same revision and generation for 60 s] polls: none
+  [Z3: 3 pods, same pods, same revision and generation for 60 s] seconds: none
+  [Z3: no container of the app created or started, exactly 3 running in every 2 s bin] bins: none
+  [Z3: no container of the app created or started, exactly 3 running in every 2 s bin] sweeps per machine: none
+  [Z3: pushes kept coming (none failed, longest gap < 30 s)] pushes: none
+  [Z3: pushes kept coming (none failed, longest gap < 30 s)] longest gap s: none
+  [Z2: held at 3 pods by the pushed metric] seconds to 3 ready pods after the deploy was ready: none
+  [X7: start makes it ready] seconds: min 13.2 max 15.8 (n=10)
+  [X8: restart deployment ready] seconds: min 25.3 max 32.8 (n=10)
+  generations after B's env change (G_b): [5]

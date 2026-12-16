@@ -1,0 +1,25 @@
+{
+ "import_exit": 0,
+ "import_output": "1.2.2 <WORK>\\venv-3.12\\Lib\\site-packages\\nabedra_container_apps\\__init__.py",
+ "installed_metadata_equals_wheel_metadata": true,
+ "installed_requires_dist_lines": [],
+ "pip_check_exit": 0,
+ "pip_check_text": "No broken requirements found.",
+ "pip_list": {
+  "nabedra-container-apps": "1.2.2",
+  "pip": "25.0.1"
+ },
+ "pip_list_exit": 0,
+ "pip_list_extra": [],
+ "pip_list_names_allowed": [
+  "nabedra-container-apps",
+  "pip"
+ ],
+ "pip_list_only_allowed": true,
+ "platform": "win32",
+ "prefix_is_venv": true,
+ "python": "3.12.10",
+ "requires_python": ">=3.11",
+ "version": "1.2.2",
+ "wheel_requires_dist_lines": []
+}

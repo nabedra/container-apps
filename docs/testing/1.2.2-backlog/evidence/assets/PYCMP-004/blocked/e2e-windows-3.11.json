@@ -1,0 +1,25 @@
+{
+ "attempt": {
+  "message": "transport: TLS verification of https://172.31.246.12:7400 failed: unable to get local issuer certificate",
+  "status": "raised",
+  "type": "TransportError"
+ },
+ "failed": {},
+ "ids_passed": [
+  "E00",
+  "E01",
+  "E02",
+  "E03"
+ ],
+ "mode": "offline-subset",
+ "not_run": [],
+ "passed": 4,
+ "plan": 4,
+ "python": "3.11.9",
+ "tokens": {
+  "E00": "installed",
+  "E01": "roundtrip",
+  "E02": "parsed3",
+  "E03": "verified"
+ }
+}

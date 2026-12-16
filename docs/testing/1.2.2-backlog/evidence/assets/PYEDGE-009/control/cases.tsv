@@ -1,0 +1,195 @@
+n	section	collection	case	controller	call	outcome	status	code	request_id	ms	message	verdict	reasons
+1	X2	apps	never existed	m1	get(never-e4d5e7-apps)	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+2	X2	apps	never existed	m2	get(never-e4d5e7-apps)	returned NoneType				12		FAIL	N6 returned NoneType None instead of raising
+3	X2	apps	never existed	m4	get(never-e4d5e7-apps)	returned NoneType				9		FAIL	N6 returned NoneType None instead of raising
+4	X2	jobs	never existed	m1	get(never-e4d5e7-jobs)	returned NoneType				4		FAIL	N6 returned NoneType None instead of raising
+5	X2	jobs	never existed	m2	get(never-e4d5e7-jobs)	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+6	X2	jobs	never existed	m4	get(never-e4d5e7-jobs)	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+7	X2	secrets	never existed	m1	get(never-e4d5e7-secrets)	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+8	X2	secrets	never existed	m2	get(never-e4d5e7-secrets)	returned NoneType				4		FAIL	N6 returned NoneType None instead of raising
+9	X2	secrets	never existed	m4	get(never-e4d5e7-secrets)	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+10	X2	webhooks	never existed	m1	get(never-e4d5e7-webhooks)	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+11	X2	webhooks	never existed	m2	get(never-e4d5e7-webhooks)	returned NoneType				9		FAIL	N6 returned NoneType None instead of raising
+12	X2	webhooks	never existed	m4	get(never-e4d5e7-webhooks)	returned NoneType				24		FAIL	N6 returned NoneType None instead of raising
+13	X2	machines	never existed	m1	get(never-e4d5e7-machines)	returned NoneType				43		FAIL	N6 returned NoneType None instead of raising
+14	X2	machines	never existed	m2	get(never-e4d5e7-machines)	returned NoneType				18		FAIL	N6 returned NoneType None instead of raising
+15	X2	machines	never existed	m4	get(never-e4d5e7-machines)	returned NoneType				4		FAIL	N6 returned NoneType None instead of raising
+16	X2	volumes	never existed	m1	get(never-e4d5e7-volumes)	returned NoneType				4		FAIL	N6 returned NoneType None instead of raising
+17	X2	volumes	never existed	m2	get(never-e4d5e7-volumes)	returned NoneType				5		FAIL	N6 returned NoneType None instead of raising
+18	X2	volumes	never existed	m4	get(never-e4d5e7-volumes)	returned NoneType				4		FAIL	N6 returned NoneType None instead of raising
+19	X2	certificates	never existed	m1	get(d6a60e1d881d)	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+20	X2	certificates	never existed	m2	get(d6a60e1d881d)	returned NoneType				4		FAIL	N6 returned NoneType None instead of raising
+21	X2	certificates	never existed	m4	get(d6a60e1d881d)	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+22	X2	jobs.runs	never existed	m1	get(never-e4d5e7-jobs-runs)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+23	X2	jobs.runs	never existed	m2	get(never-e4d5e7-jobs-runs)	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+24	X2	jobs.runs	never existed	m4	get(never-e4d5e7-jobs-runs)	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+25	X2	prices	never existed	m1	get()	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+26	X2	prices	never existed	m2	get()	returned NoneType				4		FAIL	N6 returned NoneType None instead of raising
+27	X2	prices	never existed	m4	get()	returned NoneType				7		FAIL	N6 returned NoneType None instead of raising
+28	X2	machine_scale	never existed	m1	get()	returned NoneType				5		FAIL	N6 returned NoneType None instead of raising
+29	X2	machine_scale	never existed	m2	get()	returned NoneType				5		FAIL	N6 returned NoneType None instead of raising
+30	X2	machine_scale	never existed	m4	get()	returned NoneType				5		FAIL	N6 returned NoneType None instead of raising
+31	X2	apps	other kind (job)	m1	get(ek-job)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+32	X2	apps	other kind (webhook)	m1	get(ek-hook)	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+33	X2	apps	other kind (secret)	m1	get(ek-sec)	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+34	X2	apps	other kind (secret)	m1	get(ek-hooksec)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+35	X2	apps	other kind (machine)	m1	get(0000000000000001)	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+36	X2	apps	other kind (machine)	m1	get(0000000000000003)	returned NoneType				7		FAIL	N6 returned NoneType None instead of raising
+37	X2	apps	other kind (volume)	m1	get(v-a6887884df087624)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+38	X2	apps	other kind (certificate)	m1	get(096885996811)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+39	X2	apps	other kind (run)	m1	get(r-f3487a51b39c6c4d)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+40	X2	jobs	other kind (app)	m1	get(ek-app)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+41	X2	jobs	other kind (app)	m1	get(ab12cd34ef56)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+42	X2	jobs	other kind (webhook)	m1	get(ek-hook)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+43	X2	jobs	other kind (secret)	m1	get(ek-sec)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+44	X2	jobs	other kind (secret)	m1	get(ek-hooksec)	returned NoneType				1		FAIL	N6 returned NoneType None instead of raising
+45	X2	jobs	other kind (machine)	m1	get(0000000000000001)	returned NoneType				1		FAIL	N6 returned NoneType None instead of raising
+46	X2	jobs	other kind (machine)	m1	get(0000000000000003)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+47	X2	jobs	other kind (volume)	m1	get(v-a6887884df087624)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+48	X2	jobs	other kind (certificate)	m1	get(096885996811)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+49	X2	jobs	other kind (run)	m1	get(r-f3487a51b39c6c4d)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+50	X2	secrets	other kind (app)	m1	get(ek-app)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+51	X2	secrets	other kind (app)	m1	get(ab12cd34ef56)	returned NoneType				1		FAIL	N6 returned NoneType None instead of raising
+52	X2	secrets	other kind (job)	m1	get(ek-job)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+53	X2	secrets	other kind (webhook)	m1	get(ek-hook)	returned NoneType				1		FAIL	N6 returned NoneType None instead of raising
+54	X2	secrets	other kind (machine)	m1	get(0000000000000001)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+55	X2	secrets	other kind (machine)	m1	get(0000000000000003)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+56	X2	secrets	other kind (volume)	m1	get(v-a6887884df087624)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+57	X2	secrets	other kind (certificate)	m1	get(096885996811)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+58	X2	secrets	other kind (run)	m1	get(r-f3487a51b39c6c4d)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+59	X2	webhooks	other kind (app)	m1	get(ek-app)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+60	X2	webhooks	other kind (app)	m1	get(ab12cd34ef56)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+61	X2	webhooks	other kind (job)	m1	get(ek-job)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+62	X2	webhooks	other kind (secret)	m1	get(ek-sec)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+63	X2	webhooks	other kind (secret)	m1	get(ek-hooksec)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+64	X2	webhooks	other kind (machine)	m1	get(0000000000000001)	returned NoneType				4		FAIL	N6 returned NoneType None instead of raising
+65	X2	webhooks	other kind (machine)	m1	get(0000000000000003)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+66	X2	webhooks	other kind (volume)	m1	get(v-a6887884df087624)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+67	X2	webhooks	other kind (certificate)	m1	get(096885996811)	returned NoneType				1		FAIL	N6 returned NoneType None instead of raising
+68	X2	webhooks	other kind (run)	m1	get(r-f3487a51b39c6c4d)	returned NoneType				1		FAIL	N6 returned NoneType None instead of raising
+69	X2	machines	other kind (app)	m1	get(ek-app)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+70	X2	machines	other kind (app)	m1	get(ab12cd34ef56)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+71	X2	machines	other kind (job)	m1	get(ek-job)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+72	X2	machines	other kind (webhook)	m1	get(ek-hook)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+73	X2	machines	other kind (secret)	m1	get(ek-sec)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+74	X2	machines	other kind (secret)	m1	get(ek-hooksec)	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+75	X2	machines	other kind (volume)	m1	get(v-a6887884df087624)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+76	X2	machines	other kind (certificate)	m1	get(096885996811)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+77	X2	machines	other kind (run)	m1	get(r-f3487a51b39c6c4d)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+78	X2	volumes	other kind (app)	m1	get(ek-app)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+79	X2	volumes	other kind (app)	m1	get(ab12cd34ef56)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+80	X2	volumes	other kind (job)	m1	get(ek-job)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+81	X2	volumes	other kind (webhook)	m1	get(ek-hook)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+82	X2	volumes	other kind (secret)	m1	get(ek-sec)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+83	X2	volumes	other kind (secret)	m1	get(ek-hooksec)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+84	X2	volumes	other kind (machine)	m1	get(0000000000000001)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+85	X2	volumes	other kind (machine)	m1	get(0000000000000003)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+86	X2	volumes	other kind (certificate)	m1	get(096885996811)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+87	X2	volumes	other kind (run)	m1	get(r-f3487a51b39c6c4d)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+88	X2	certificates	other kind (app)	m1	get(ek-app)	ValidationError	None	invalid		0	id: must be a certificate ID: 12 lowercase hex characters	local	refused locally: nothing was sent
+89	X2	certificates	other kind (app)	m1	get(ab12cd34ef56)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+90	X2	certificates	other kind (job)	m1	get(ek-job)	ValidationError	None	invalid		0	id: must be a certificate ID: 12 lowercase hex characters	local	refused locally: nothing was sent
+91	X2	certificates	other kind (webhook)	m1	get(ek-hook)	ValidationError	None	invalid		0	id: must be a certificate ID: 12 lowercase hex characters	local	refused locally: nothing was sent
+92	X2	certificates	other kind (secret)	m1	get(ek-sec)	ValidationError	None	invalid		0	id: must be a certificate ID: 12 lowercase hex characters	local	refused locally: nothing was sent
+93	X2	certificates	other kind (secret)	m1	get(ek-hooksec)	ValidationError	None	invalid		0	id: must be a certificate ID: 12 lowercase hex characters	local	refused locally: nothing was sent
+94	X2	certificates	other kind (machine)	m1	get(0000000000000001)	ValidationError	None	invalid		0	id: must be a certificate ID: 12 lowercase hex characters	local	refused locally: nothing was sent
+95	X2	certificates	other kind (machine)	m1	get(0000000000000003)	ValidationError	None	invalid		0	id: must be a certificate ID: 12 lowercase hex characters	local	refused locally: nothing was sent
+96	X2	certificates	other kind (volume)	m1	get(v-a6887884df087624)	ValidationError	None	invalid		0	id: must be a certificate ID: 12 lowercase hex characters	local	refused locally: nothing was sent
+97	X2	certificates	other kind (run)	m1	get(r-f3487a51b39c6c4d)	ValidationError	None	invalid		0	id: must be a certificate ID: 12 lowercase hex characters	local	refused locally: nothing was sent
+98	X2	jobs.runs	other kind (app)	m1	get(ek-app)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+99	X2	jobs.runs	other kind (app)	m1	get(ab12cd34ef56)	returned NoneType				1		FAIL	N6 returned NoneType None instead of raising
+100	X2	jobs.runs	other kind (job)	m1	get(ek-job)	returned NoneType				1		FAIL	N6 returned NoneType None instead of raising
+101	X2	jobs.runs	other kind (webhook)	m1	get(ek-hook)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+102	X2	jobs.runs	other kind (secret)	m1	get(ek-sec)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+103	X2	jobs.runs	other kind (secret)	m1	get(ek-hooksec)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+104	X2	jobs.runs	other kind (machine)	m1	get(0000000000000001)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+105	X2	jobs.runs	other kind (machine)	m1	get(0000000000000003)	returned NoneType				1		FAIL	N6 returned NoneType None instead of raising
+106	X2	jobs.runs	other kind (volume)	m1	get(v-a6887884df087624)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+107	X2	jobs.runs	other kind (certificate)	m1	get(096885996811)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+108	X2	prices	extra: machine scale exists	m1	get()	returned NoneType				6		FAIL	N6 returned NoneType None instead of raising
+109	X2	machine_scale	extra: price sheet exists	m1	get()	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+110	X3	apps	missing app	m1	get	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+111	X3	apps	missing app	m1	status	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+112	X3	apps	missing app	m1	pods	TransportError	None	invalid_response		2	the list answer of /v3/apps/ghost-e4d5e7/pods is malformed: items is missing or not a list	FAIL	N1 raised TransportError: invalid_response: the list answer of /v3/apps/ghost-e4d5e7/pods is malformed: items is missing or not a list
+113	X3	apps	missing app	m1	history()	TransportError	None	invalid_response		2	the list answer of /v3/apps/ghost-e4d5e7/history is malformed: items is missing or not a list	FAIL	N1 raised TransportError: invalid_response: the list answer of /v3/apps/ghost-e4d5e7/history is malformed: items is missing or not a list
+114	X3	apps	missing app	m1	history(limit=1)	TransportError	None	invalid_response		2	the list answer of /v3/apps/ghost-e4d5e7/history is malformed: items is missing or not a list	FAIL	N1 raised TransportError: invalid_response: the list answer of /v3/apps/ghost-e4d5e7/history is malformed: items is missing or not a list
+115	X3	apps	missing app	m1	logs()	returned LogStream				2		FAIL	N6 returned LogStream LogStream(closed) instead of raising
+116	X3	apps	missing app	m1	logs(follow=True)	returned LogStream				2		FAIL	N6 returned LogStream LogStream(closed) instead of raising
+117	X3	apps	missing app	m1	logs(pod_id, tail=5, stderr)	returned LogStream				2		FAIL	N6 returned LogStream LogStream(closed) instead of raising
+118	X3	apps	missing app	m1	stop	returned NoneType				1		FAIL	N6 returned NoneType None instead of raising
+119	X3	apps	missing app	m1	start	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+120	X3	apps	missing app	m1	restart	UnknownOutcomeError	None	invalid_response		1	the cluster sent a malformed Deployment: expected a JSON object; the write was answered, but its result cannot be read: check before repeating it	FAIL	N1 raised UnknownOutcomeError: invalid_response: the cluster sent a malformed Deployment: expected a JSON object; the write was answered, but its resul
+121	X3	apps	missing app	m1	rollback(1)	UnknownOutcomeError	None	invalid_response		1	the cluster sent a malformed Deployment: expected a JSON object; the write was answered, but its result cannot be read: check before repeating it	FAIL	N1 raised UnknownOutcomeError: invalid_response: the cluster sent a malformed Deployment: expected a JSON object; the write was answered, but its resul
+122	X3	apps	missing app	m1	rollback(0, if_version=1)	UnknownOutcomeError	None	invalid_response		2	the cluster sent a malformed Deployment: expected a JSON object; the write was answered, but its result cannot be read: check before repeating it	FAIL	N1 raised UnknownOutcomeError: invalid_response: the cluster sent a malformed Deployment: expected a JSON object; the write was answered, but its resul
+123	X3	apps	missing app	m1	metrics	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+124	X3	apps	missing app	m1	metrics_push	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+125	X3	apps	missing app	m1	metrics_push(pod_id)	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+126	X3	apps	missing app	m1	sources	TransportError	None	invalid_response		4	the list answer of /v3/apps/ghost-e4d5e7/sources is malformed: items is missing or not a list	FAIL	N1 raised TransportError: invalid_response: the list answer of /v3/apps/ghost-e4d5e7/sources is malformed: items is missing or not a list
+127	X3	apps	missing app	m1	set_max_runtime('1h')	returned NoneType				62		FAIL	N6 returned NoneType None instead of raising
+128	X3	apps	missing app	m1	set_max_runtime(None)	returned NoneType				48		FAIL	N6 returned NoneType None instead of raising
+129	X4	apps	missing name	m1	apps.remove	returned list				44		ok	
+130	X4	apps	missing name	m1	apps.remove(disconnect=True)	returned list				38		ok	
+131	X4	jobs	missing name	m1	jobs.remove	returned NoneType				28		ok	
+132	X4	webhooks	missing name	m1	webhooks.remove	returned NoneType				48		ok	
+133	X4	secrets	missing name	m1	secrets.remove	returned NoneType				41		ok	
+134	X4	prices	missing name	m1	prices.remove	returned NoneType				58		ok	
+135	X4	machine_scale	missing name	m1	machine_scale.remove	returned NoneType				35		ok	
+136	X4	certificates	missing name	m1	certificates.remove	returned NoneType				24		ok	
+137	X4	certificates	missing name	m1	certificates.remove(force=True)	returned NoneType				22		ok	
+138	X4	machines	missing name	m1	machines.remove	returned NoneType				1		ok	
+139	X4	machines	missing name	m1	machines.remove(force=True)	returned NoneType				1		ok	
+140	X4	tokens	missing name	m1	tokens.revoke	returned NoneType				63		ok	
+141	X4	volumes	missing name	m1	volumes.remove	returned NoneType				55		FAIL	N6 returned NoneType None instead of raising
+142	X4	jobs.runs	missing name	m1	jobs.runs.cancel	returned NoneType				10		FAIL	N6 returned NoneType None instead of raising
+143	extra	jobs	missing name	m1	jobs.run	returned NoneType				15		FAIL	N6 returned NoneType None instead of raising
+144	extra	jobs	missing name	m1	jobs.pause	returned NoneType				6		FAIL	N6 returned NoneType None instead of raising
+145	extra	jobs	missing name	m1	jobs.resume	returned NoneType				7		FAIL	N6 returned NoneType None instead of raising
+146	extra	jobs	missing name	m1	jobs.runs.logs	returned LogStream				6		FAIL	N6 returned LogStream LogStream(closed) instead of raising
+147	extra	jobs	missing name	m1	jobs.runs.wait	AttributeError				5		FAIL	N1 raised AttributeError: 'NoneType' object has no attribute 'state'
+148	extra	webhooks	missing name	m1	webhooks.test	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+149	extra	webhooks	missing name	m1	webhooks.deliveries	TransportError	None	invalid_response		6	the list answer of /v3/webhooks/never-e4d5e7-w/deliveries is malformed: items is missing or not a list	FAIL	N1 raised TransportError: invalid_response: the list answer of /v3/webhooks/never-e4d5e7-w/deliveries is malformed: items is missing or not a list
+150	extra	machines	missing name	m1	machines.pods	TransportError	None	invalid_response		3	the list answer of /v3/machines/never-e4d5e7-m/pods is malformed: items is missing or not a list	FAIL	N1 raised TransportError: invalid_response: the list answer of /v3/machines/never-e4d5e7-m/pods is malformed: items is missing or not a list
+151	extra	machines	missing name	m1	machines.metrics	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+152	extra	machines	missing name	m1	machines.drain_status	TransportError	None	invalid_response		10	the cluster sent a malformed drain state: expected a JSON object	FAIL	N1 raised TransportError: invalid_response: the cluster sent a malformed drain state: expected a JSON object
+153	extra	machines	missing name	m1	machines.label	returned NoneType				14		FAIL	N6 returned NoneType None instead of raising
+154	extra	machines	missing name	m1	machines.drain	TransportError	None	invalid_response		72	the cluster sent a malformed drain answer: expected a JSON object	FAIL	N1 raised TransportError: invalid_response: the cluster sent a malformed drain answer: expected a JSON object
+155	X2	apps	deleted by B	m1	get after 0 ms	returned NoneType				9		FAIL	N6 returned NoneType None instead of raising
+156	X2	apps	deleted by B	m4	get after 9 ms	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+157	X2	apps	deleted by B	m2	get after 12 ms	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+158	X4	apps remove again (deleted name)	missing name	m1	apps remove again (deleted name)	returned list				36		ok	
+159	X2	jobs	deleted by B	m1	get after 0 ms	returned NoneType				12		FAIL	N6 returned NoneType None instead of raising
+160	X2	jobs	deleted by B	m4	get after 12 ms	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+161	X2	jobs	deleted by B	m2	get after 15 ms	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+162	X4	jobs remove again (deleted name)	missing name	m1	jobs remove again (deleted name)	returned NoneType				42		ok	
+163	X2	secrets	deleted by B	m1	get after 0 ms	returned NoneType				9		FAIL	N6 returned NoneType None instead of raising
+164	X2	secrets	deleted by B	m4	get after 9 ms	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+165	X2	secrets	deleted by B	m2	get after 11 ms	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+166	X4	secrets remove again (deleted name)	missing name	m1	secrets remove again (deleted name)	returned NoneType				17		ok	
+167	X2	webhooks	deleted by B	m1	get after 0 ms	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+168	X2	webhooks	deleted by B	m4	get after 2 ms	returned NoneType				5		FAIL	N6 returned NoneType None instead of raising
+169	X2	webhooks	deleted by B	m2	get after 7 ms	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+170	X4	webhooks remove again (deleted name)	missing name	m1	webhooks remove again (deleted name)	returned NoneType				22		ok	
+171	X2	certificates	deleted by B	m1	get after 0 ms	returned NoneType				5		FAIL	N6 returned NoneType None instead of raising
+172	X2	certificates	deleted by B	m4	get after 5 ms	returned NoneType				4		FAIL	N6 returned NoneType None instead of raising
+173	X2	certificates	deleted by B	m2	get after 9 ms	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+174	X4	certificates remove again (deleted name)	missing name	m1	certificates remove again (deleted name)	returned NoneType				16		ok	
+175	X2	prices	deleted by B	m1	get after 0 ms	returned NoneType				4		FAIL	N6 returned NoneType None instead of raising
+176	X2	prices	deleted by B	m4	get after 4 ms	returned NoneType				6		FAIL	N6 returned NoneType None instead of raising
+177	X2	prices	deleted by B	m2	get after 10 ms	returned NoneType				3		FAIL	N6 returned NoneType None instead of raising
+178	X4	prices remove again (deleted name)	missing name	m1	prices remove again (deleted name)	returned NoneType				41		ok	
+179	X2	machine_scale	deleted by B	m1	get after 0 ms	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+180	X2	machine_scale	deleted by B	m4	get after 3 ms	returned NoneType				4		FAIL	N6 returned NoneType None instead of raising
+181	X2	machine_scale	deleted by B	m2	get after 6 ms	returned NoneType				2		FAIL	N6 returned NoneType None instead of raising
+182	X4	machine_scale remove again (deleted name)	missing name	m1	machine_scale remove again (deleted name)	returned NoneType				14		ok	
+183	X2	jobs.runs	extra: job removed, run read	m1	get	returned JobRun				10		ok	
+184	X2	jobs.runs	extra: job removed, run read	m4	get	returned JobRun				3		ok	
+185	X2	jobs.runs	deleted by B	-	-	returned NoneType				0		cannot exist	a run is never deleted by itself
+186	X2	prices	exists as another kind	-	-	returned NoneType				0		cannot exist	one sheet, no name
+187	X2	machine_scale	exists as another kind	-	-	returned NoneType				0		cannot exist	one scale, no name
+188	X2	volumes	deleted by B	m1	get at once	returned VolumeStatus				4		state deleting	
+189	X2	volumes	deleted by B	m4	get at once	returned VolumeStatus				5		state deleting	
+190	X2	volumes	deleted by B	m2	get at once	returned VolumeStatus				4		state deleting	
+191	X2	machines	deleted by B	m1	get after 0 ms	returned NoneType				29		FAIL	N6 returned NoneType None instead of raising
+192	X2	machines	deleted by B	m4	get after 29 ms	returned NoneType				5		FAIL	N6 returned NoneType None instead of raising
+193	X2	machines	deleted by B	m2	get after 34 ms	returned NoneType				106		FAIL	N6 returned NoneType None instead of raising
+194	X4	machines	missing name	m1	machines.remove again (deleted name)	returned NoneType				7		ok	

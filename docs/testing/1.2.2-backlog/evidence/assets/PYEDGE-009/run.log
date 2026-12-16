@@ -1,0 +1,359 @@
+commit 10ad8ff94a615cc0983cb86510cca862ee5f4bbe  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+daemon /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+sdk tree sha256 b2c3b01cacf0b68bdc429a144788f192eeed79412e56dcd750bf6621c5d692d0
+uptime  18:43:34 up  6:51,  1 user,  load average: 27.42, 22.75, 19.01
+== check on the SDK of this clone ==
+sdk /home/dev/nca123/t12/sdk/python/src/nabedra_container_apps/__init__.py version 1.2.2; python 3.14.4; image 172.31.239.29:5000/live/busybox:stable; tag 091bbf
+load (26.10107421875, 22.5546875, 18.96875)
+== X1 inventory ==
+ok   X1 collections with get: ['apps', 'certificates', 'jobs', 'jobs.runs', 'machine_scale', 'machines', 'prices', 'secrets', 'volumes', 'webhooks'] == the expected 10
+ok   X1 no registries, connections, crons
+ok   X1 app calls taking an app_id: ['get', 'history', 'logs', 'metrics', 'metrics_push', 'pods', 'remove', 'restart', 'rollback', 'set_max_runtime', 'sources', 'start', 'status', 'stop'] == the table of X3 and remove
+ok   setup: 3 controllers, 4 machines, quorum (voters 3, machines 4)
+== fixtures ==
+ok   setup: the volume of ek-app is listed
+fixture ids: app ek-app, app ab12cd34ef56, job ek-job, webhook ek-hook, secret ek-sec, machines 4, volume v-9a7efd74e2fec985, certificate 893f2c63b624, run r-d341e22f18530952
+== X2 never existed (read on A, B and C) ==
+ok   X2 apps never existed m1 get(never-091bbf-apps): NotFoundError 404 req_60237891112c4b97ac9d2f0cdc2b5796 2 ms
+ok   X2 apps never existed m2 get(never-091bbf-apps): NotFoundError 404 req_023d504affdf4e92b1e9d7f75c4a80cc 6 ms
+ok   X2 apps never existed m4 get(never-091bbf-apps): NotFoundError 404 req_80c3d5f2e75d4b76b09f5b99d31a9d27 7 ms
+ok   X2 jobs never existed m1 get(never-091bbf-jobs): NotFoundError 404 req_6cb46ce9c0cd432089b88b91d6c70805 2 ms
+ok   X2 jobs never existed m2 get(never-091bbf-jobs): NotFoundError 404 req_fe1d07d8fccd4806b8271eccdc2710b9 2 ms
+ok   X2 jobs never existed m4 get(never-091bbf-jobs): NotFoundError 404 req_1b718d8c9e4042ce99a67d2beff2ff6a 3 ms
+ok   X2 secrets never existed m1 get(never-091bbf-secrets): NotFoundError 404 req_cb196488a588446d83201766f421878f 2 ms
+ok   X2 secrets never existed m2 get(never-091bbf-secrets): NotFoundError 404 req_b3ed6213bf864eb6b3e92684ed01d486 4 ms
+ok   X2 secrets never existed m4 get(never-091bbf-secrets): NotFoundError 404 req_0821bdafcf3c470b88b213e2f875c56f 4 ms
+ok   X2 webhooks never existed m1 get(never-091bbf-webhooks): NotFoundError 404 req_81f2cc86529241d5a0cb081f7f3c8a5b 3 ms
+ok   X2 webhooks never existed m2 get(never-091bbf-webhooks): NotFoundError 404 req_6bb8b6b24f284c228e7e49d21c37cd96 3 ms
+ok   X2 webhooks never existed m4 get(never-091bbf-webhooks): NotFoundError 404 req_06bc837b426e493f99fbcea4773a9dd4 2 ms
+ok   X2 machines never existed m1 get(never-091bbf-machines): NotFoundError 404 req_2058e1dc927547758eb076641d5272c4 2 ms
+ok   X2 machines never existed m2 get(never-091bbf-machines): NotFoundError 404 req_3e183479992540008d77679cc5c967ed 2 ms
+ok   X2 machines never existed m4 get(never-091bbf-machines): NotFoundError 404 req_c2e22d7f51ab483f9bd498e360cc02bd 3 ms
+ok   X2 volumes never existed m1 get(never-091bbf-volumes): NotFoundError 404 req_860e8cf6212e45f1a68ab9e4204955ff 3 ms
+ok   X2 volumes never existed m2 get(never-091bbf-volumes): NotFoundError 404 req_5398f65369d648fda68b41fe0a529ec1 4 ms
+ok   X2 volumes never existed m4 get(never-091bbf-volumes): NotFoundError 404 req_8c3a0f42003c4dc2b7708fd745439f57 5 ms
+ok   X2 certificates never existed m1 get(8d98f0c8fde5): NotFoundError 404 req_3551883e10df4e5aaa3cbb5e431905f4 3 ms
+ok   X2 certificates never existed m2 get(8d98f0c8fde5): NotFoundError 404 req_860034857954479ebb17721ab465fe68 5 ms
+ok   X2 certificates never existed m4 get(8d98f0c8fde5): NotFoundError 404 req_d856c9f5e29d413794e3a26d9db19f9c 3 ms
+ok   X2 jobs.runs never existed m1 get(never-091bbf-jobs-runs): NotFoundError 404 req_8370d2057963469faac2df089bd23e9a 2 ms
+ok   X2 jobs.runs never existed m2 get(never-091bbf-jobs-runs): NotFoundError 404 req_cf63bb0047774f10ada69d891eb64d67 2 ms
+ok   X2 jobs.runs never existed m4 get(never-091bbf-jobs-runs): NotFoundError 404 req_91d794b1f5ad42c4a0ba5740b34254c0 3 ms
+ok   X2 prices never existed m1 get(): NotFoundError 404 req_0b75ede88313425597536d2850f2e48d 2 ms
+ok   X2 prices never existed m2 get(): NotFoundError 404 req_05f444d2cb8340e9b7052032307b3c31 3 ms
+ok   X2 prices never existed m4 get(): NotFoundError 404 req_8e9c6a6d239e442b90cd70ab9a559e04 3 ms
+ok   X2 machine_scale never existed m1 get(): NotFoundError 404 req_6b206e169779479ea510d6b5fd276d9a 3 ms
+ok   X2 machine_scale never existed m2 get(): NotFoundError 404 req_0dfb8b812e54481087004186d9752ba0 5 ms
+ok   X2 machine_scale never existed m4 get(): NotFoundError 404 req_ded386eb700145a784f434cc94f53077 3 ms
+== X2 exists as another kind (read on A) ==
+ok   X2 apps other kind job ek-job: NotFoundError req_d91b4113080949a98b955e187bf4f3f8
+ok   X2 apps other kind webhook ek-hook: NotFoundError req_8702f2796fbd4a6e954fd9b0003066ca
+ok   X2 apps other kind secret ek-sec: NotFoundError req_5ac26f103b4546aeb0fb7b17dc8584a2
+ok   X2 apps other kind secret ek-hooksec: NotFoundError req_06059cabbdbb4fb3bbbbfe4fe44cf263
+ok   X2 apps other kind machine 0000000000000001: NotFoundError req_62ce36cd76ba4fc6926b43d11b461829
+ok   X2 apps other kind machine 0000000000000003: NotFoundError req_799e98b55a944d47a300551554ecc0b0
+ok   X2 apps other kind volume v-9a7efd74e2fec985: NotFoundError req_7c14303996024ff1a4affe0f87842bf4
+ok   X2 apps other kind certificate 893f2c63b624: NotFoundError req_216c860f8800498e9eef73b82d3f9a83
+ok   X2 apps other kind run r-d341e22f18530952: NotFoundError req_a969c00b5f3d45579a50fe7e9b80d992
+ok   X2 apps: 9 identifiers of other kinds reached the server
+ok   X2 jobs other kind app ek-app: NotFoundError req_1cb0c7a5e6b84a3bb4a39d41f12d5217
+ok   X2 jobs other kind app ab12cd34ef56: NotFoundError req_6b609e7cc9554f739fdab2d54eb150aa
+ok   X2 jobs other kind webhook ek-hook: NotFoundError req_6aaf88a62625472e9be070a3a7dbc334
+ok   X2 jobs other kind secret ek-sec: NotFoundError req_61c83db40f3a4f57b046263d7268d220
+ok   X2 jobs other kind secret ek-hooksec: NotFoundError req_5fd422658ad046958880f46788a8aebc
+ok   X2 jobs other kind machine 0000000000000001: NotFoundError req_5275d94557b54dad88623cf5972a1302
+ok   X2 jobs other kind machine 0000000000000003: NotFoundError req_9134f49c136b43ee82b2217f76807381
+ok   X2 jobs other kind volume v-9a7efd74e2fec985: NotFoundError req_b5094b3cf27042a8b0de7a62e3166fa4
+ok   X2 jobs other kind certificate 893f2c63b624: NotFoundError req_61eca64da65f4439a6b4b3656838ac97
+ok   X2 jobs other kind run r-d341e22f18530952: NotFoundError req_796faa9903a3408f889b02155c9318ed
+ok   X2 jobs: 10 identifiers of other kinds reached the server
+ok   X2 secrets other kind app ek-app: NotFoundError req_d2b35cf5141344e0a0ffbe9009c67007
+ok   X2 secrets other kind app ab12cd34ef56: NotFoundError req_eeeb9247c70946eca85ace9d1d330c3c
+ok   X2 secrets other kind job ek-job: NotFoundError req_50e525d0998b4738a1f3a4009d5a7466
+ok   X2 secrets other kind webhook ek-hook: NotFoundError req_3c546a72ce2d447895b6f1fb75c22c25
+ok   X2 secrets other kind machine 0000000000000001: NotFoundError req_f9422d6fa8fe4619a39679c14f22e5f2
+ok   X2 secrets other kind machine 0000000000000003: NotFoundError req_603de70c1e5d49679c4b0858949bdc22
+ok   X2 secrets other kind volume v-9a7efd74e2fec985: NotFoundError req_fb48180e4bbe46d6b509ff35dc88d2c6
+ok   X2 secrets other kind certificate 893f2c63b624: NotFoundError req_f29eb7ae19de4cd48fc0410b2cb571c1
+ok   X2 secrets other kind run r-d341e22f18530952: NotFoundError req_2a8c2bad2a324e6687668837018cbf0d
+ok   X2 secrets: 9 identifiers of other kinds reached the server
+ok   X2 webhooks other kind app ek-app: NotFoundError req_362c14c6fab746118794d23874c0b146
+ok   X2 webhooks other kind app ab12cd34ef56: NotFoundError req_4f7c1458361142889aba39d30347702f
+ok   X2 webhooks other kind job ek-job: NotFoundError req_614b4dcbd539440aae5a5018fada9a81
+ok   X2 webhooks other kind secret ek-sec: NotFoundError req_ad396548f21945ba84d1e10c9321ae24
+ok   X2 webhooks other kind secret ek-hooksec: NotFoundError req_55de0737f75147cb905f0e18a905d5c8
+ok   X2 webhooks other kind machine 0000000000000001: NotFoundError req_64b388d5866e4f6383a4b8dec55f9cd5
+ok   X2 webhooks other kind machine 0000000000000003: NotFoundError req_e8fea14ee9df48c5a31d462995acfd06
+ok   X2 webhooks other kind volume v-9a7efd74e2fec985: NotFoundError req_4fe551f514e74840852cb580d5f30450
+ok   X2 webhooks other kind certificate 893f2c63b624: NotFoundError req_a53ecd3fa53f4660beaa7bd47842c230
+ok   X2 webhooks other kind run r-d341e22f18530952: NotFoundError req_0fb1715618984bdd91468701434c3205
+ok   X2 webhooks: 10 identifiers of other kinds reached the server
+ok   X2 machines other kind app ek-app: NotFoundError req_348366d6d0ad4e0db68533ec57363ce5
+ok   X2 machines other kind app ab12cd34ef56: NotFoundError req_de812298ded24c8fb5561c4581318ed5
+ok   X2 machines other kind job ek-job: NotFoundError req_b560dda7d6264e908a9bd51f790826c3
+ok   X2 machines other kind webhook ek-hook: NotFoundError req_69f3f11b25624ee3979300fb103b783e
+ok   X2 machines other kind secret ek-sec: NotFoundError req_f80ab23db3434a00a45a2815014bb704
+ok   X2 machines other kind secret ek-hooksec: NotFoundError req_1467b62f44c74b6db84077e195686e6b
+ok   X2 machines other kind volume v-9a7efd74e2fec985: NotFoundError req_32e06d82b52e4323940ab0ac067cae31
+ok   X2 machines other kind certificate 893f2c63b624: NotFoundError req_42f004de79f04ce1b31c4d4e2e64a7e4
+ok   X2 machines other kind run r-d341e22f18530952: NotFoundError req_8754f3e363504f5a8ceb0a45301a9414
+ok   X2 machines: 9 identifiers of other kinds reached the server
+ok   X2 volumes other kind app ek-app: NotFoundError req_07f439a36f0a4bab8de318d08f791941
+ok   X2 volumes other kind app ab12cd34ef56: NotFoundError req_6fad1c55eb4443f1a91b76a0b26e5120
+ok   X2 volumes other kind job ek-job: NotFoundError req_0032990ce5ef42b19e3f0f0a6d7870cf
+ok   X2 volumes other kind webhook ek-hook: NotFoundError req_d5f6384ba0ab47f9a21921fa41252c9f
+ok   X2 volumes other kind secret ek-sec: NotFoundError req_f0a519222c0a4c2c9b479385a156d977
+ok   X2 volumes other kind secret ek-hooksec: NotFoundError req_7fd59b94c1ed4f8b8f1f3f568888ad47
+ok   X2 volumes other kind machine 0000000000000001: NotFoundError req_c98575363f404378bcab1a6c6de379fa
+ok   X2 volumes other kind machine 0000000000000003: NotFoundError req_1abaac82341d42328b39f7d176f0ac21
+ok   X2 volumes other kind certificate 893f2c63b624: NotFoundError req_b2653a7b1d704d84ba533d7671d77255
+ok   X2 volumes other kind run r-d341e22f18530952: NotFoundError req_bc9250e9f51d49339d8bd19999002782
+ok   X2 volumes: 10 identifiers of other kinds reached the server
+info certificates get(app id ek-app): refused locally (id: must be a certificate ID: 12 lowercase hex characters)
+ok   X2 certificates other kind app ab12cd34ef56: NotFoundError req_5cfa941497344483a30338af4b83460d
+info certificates get(job id ek-job): refused locally (id: must be a certificate ID: 12 lowercase hex characters)
+info certificates get(webhook id ek-hook): refused locally (id: must be a certificate ID: 12 lowercase hex characters)
+info certificates get(secret id ek-sec): refused locally (id: must be a certificate ID: 12 lowercase hex characters)
+info certificates get(secret id ek-hooksec): refused locally (id: must be a certificate ID: 12 lowercase hex characters)
+info certificates get(machine id 0000000000000001): refused locally (id: must be a certificate ID: 12 lowercase hex characters)
+info certificates get(machine id 0000000000000003): refused locally (id: must be a certificate ID: 12 lowercase hex characters)
+info certificates get(volume id v-9a7efd74e2fec985): refused locally (id: must be a certificate ID: 12 lowercase hex characters)
+info certificates get(run id r-d341e22f18530952): refused locally (id: must be a certificate ID: 12 lowercase hex characters)
+ok   X2 certificates: 1 identifiers of other kinds reached the server
+ok   X2 jobs.runs other kind app ek-app: NotFoundError req_df490cfb9032483199b3a156dc9d48b0
+ok   X2 jobs.runs other kind app ab12cd34ef56: NotFoundError req_399dbe45ae31414fa83512a01bd52580
+ok   X2 jobs.runs other kind job ek-job: NotFoundError req_13bb4c379b784b448a03c5d25ffbe0de
+ok   X2 jobs.runs other kind webhook ek-hook: NotFoundError req_0763be51e4524cb7ab8d47a4e0380391
+ok   X2 jobs.runs other kind secret ek-sec: NotFoundError req_368304b2e3c74ca9b981dc094a62baf1
+ok   X2 jobs.runs other kind secret ek-hooksec: NotFoundError req_34a12b8e32d54580bc6f49aab9433ce2
+ok   X2 jobs.runs other kind machine 0000000000000001: NotFoundError req_d892f0af7dcc4687944ff4d31a8d5525
+ok   X2 jobs.runs other kind machine 0000000000000003: NotFoundError req_6c1f811339744d21b77bbb36dcfd9a06
+ok   X2 jobs.runs other kind volume v-9a7efd74e2fec985: NotFoundError req_2bc337cc0e9043468a7bcc8fd0bd14df
+ok   X2 jobs.runs other kind certificate 893f2c63b624: NotFoundError req_7e4961d85c7543a68987ff4fbdc9ec22
+ok   X2 jobs.runs: 10 identifiers of other kinds reached the server
+== X2 singletons, extra: the other singleton exists ==
+ok   extra: a machine scale is deployed
+ok   [extra] X2 prices extra: machine scale exists m1 get(): NotFoundError 404 req_019cccf056b649aab0c3b6f355094db2 2 ms
+ok   extra: a price sheet is deployed
+ok   [extra] X2 machine_scale extra: price sheet exists m1 get(): NotFoundError 404 req_e7beca1dd22d4da49ca2df0aecf2cfa0 3 ms
+== X3 calls that name a missing app ==
+ok   X3 apps missing app m1 get: NotFoundError 404 req_53d1482782a64101b564a1c3acd78a01 4 ms
+ok   X3 get: revision 7 == 7
+ok   X3 apps missing app m1 status: NotFoundError 404 req_a72405ff3b0640ebaf7b09f4633452a8 3 ms
+ok   X3 status: revision 7 == 7
+ok   X3 apps missing app m1 pods: NotFoundError 404 req_bfb85e41c24245649d19dfa0a6301cd8 3 ms
+ok   X3 pods: revision 7 == 7
+ok   X3 apps missing app m1 history(): NotFoundError 404 req_b23b1eb26e134f3c8cf89a9cd97477f3 3 ms
+ok   X3 history(): revision 7 == 7
+ok   X3 apps missing app m1 history(limit=1): NotFoundError 404 req_933ae0960256443797282e93d31f761c 3 ms
+ok   X3 history(limit=1): revision 7 == 7
+ok   X3 apps missing app m1 logs(): NotFoundError 404 req_6cf28aab986a48879dce100a32334402 3 ms
+ok   X3 logs(): raised by the call itself, before any iterator exists (NotFoundError after 3 ms)
+ok   X3 logs(): revision 7 == 7
+ok   X3 apps missing app m1 logs(follow=True): NotFoundError 404 req_e1266087d4dc4d138fc3619506367211 3 ms
+ok   X3 logs(follow=True): raised by the call itself, before any iterator exists (NotFoundError after 3 ms)
+ok   X3 logs(follow=True): revision 7 == 7
+ok   X3 apps missing app m1 logs(pod_id, tail=5, stderr): NotFoundError 404 req_7962d7837833457392b30919c43b2321 2 ms
+ok   X3 logs(pod_id, tail=5, stderr): raised by the call itself, before any iterator exists (NotFoundError after 2 ms)
+ok   X3 logs(pod_id, tail=5, stderr): revision 7 == 7
+ok   X3 apps missing app m1 stop: NotFoundError 404 req_6608336c339742cab61dfece7e3f73a4 1 ms
+ok   X3 stop: revision 7 == 7
+ok   X3 apps missing app m1 start: NotFoundError 404 req_c409ac56fb1a42b887d73d891a90aac4 2 ms
+ok   X3 start: revision 7 == 7
+ok   X3 apps missing app m1 restart: NotFoundError 404 req_3334f016faba415e9646514aa8143feb 1 ms
+ok   X3 restart: revision 7 == 7
+ok   X3 apps missing app m1 rollback(1): NotFoundError 404 req_bfe4337711b24f4789bf584fceb7623d 2 ms
+ok   X3 rollback(1): revision 7 == 7
+ok   X3 apps missing app m1 rollback(0, if_version=1): NotFoundError 404 req_a54500f8abd449e1a2ef1f0c30af9f8d 1 ms
+ok   X3 rollback(0, if_version=1): revision 7 == 7
+ok   X3 apps missing app m1 metrics: NotFoundError 404 req_44b9572acd214e4cb1aae01638f9b974 2 ms
+ok   X3 metrics: revision 7 == 7
+ok   X3 apps missing app m1 metrics_push: NotFoundError 404 req_5b3753dbc85a43f68d203d16e227d547 2 ms
+ok   X3 metrics_push: revision 7 == 7
+ok   X3 apps missing app m1 metrics_push(pod_id): NotFoundError 404 req_2be8c3b27d1f4d72949c7524fe76d9b3 1 ms
+ok   X3 metrics_push(pod_id): revision 7 == 7
+ok   X3 apps missing app m1 sources: NotFoundError 404 req_4b3291ab49274d40b0026a77d47ee13f 2 ms
+ok   X3 sources: revision 7 == 7
+ok   X3 apps missing app m1 set_max_runtime('1h'): NotFoundError 404 req_a5eeb426cb0c4eefaec6bef40ea6e6fd 16 ms
+ok   X3 set_max_runtime('1h'): revision 7 == 7
+ok   X3 apps missing app m1 set_max_runtime(None): NotFoundError 404 req_94e4c17a3c9d4f8087820c2d04d62b3c 14 ms
+ok   X3 set_max_runtime(None): revision 7 == 7
+ok   X3 every list equal before and after the 19 calls (differing: [])
+== X4 removals of a name that does not exist ==
+ok   X4 apps.remove: no error (none)
+FAIL X4 apps.remove: returns None (returned list [])
+ok   X4 apps.remove: revision 7 == 7
+ok   X4 apps.remove: every list equal (differing [])
+ok   X4 apps.remove(disconnect=True): no error (none)
+FAIL X4 apps.remove(disconnect=True): returns None (returned list [])
+ok   X4 apps.remove(disconnect=True): revision 7 == 7
+ok   X4 apps.remove(disconnect=True): every list equal (differing [])
+ok   X4 jobs.remove: no error (none)
+ok   X4 jobs.remove: returns None (returned NoneType None)
+ok   X4 jobs.remove: revision 7 == 7
+ok   X4 jobs.remove: every list equal (differing [])
+ok   X4 webhooks.remove: no error (none)
+ok   X4 webhooks.remove: returns None (returned NoneType None)
+ok   X4 webhooks.remove: revision 7 == 7
+ok   X4 webhooks.remove: every list equal (differing [])
+ok   X4 secrets.remove: no error (none)
+ok   X4 secrets.remove: returns None (returned NoneType None)
+ok   X4 secrets.remove: revision 7 == 7
+ok   X4 secrets.remove: every list equal (differing [])
+ok   X4 prices.remove: no error (none)
+ok   X4 prices.remove: returns None (returned NoneType None)
+ok   X4 prices.remove: revision 7 == 7
+ok   X4 prices.remove: every list equal (differing [])
+ok   X4 machine_scale.remove: no error (none)
+ok   X4 machine_scale.remove: returns None (returned NoneType None)
+ok   X4 machine_scale.remove: revision 7 == 7
+ok   X4 machine_scale.remove: every list equal (differing [])
+ok   X4 certificates.remove: no error (none)
+ok   X4 certificates.remove: returns None (returned NoneType None)
+ok   X4 certificates.remove: revision 7 == 7
+ok   X4 certificates.remove: every list equal (differing [])
+ok   X4 certificates.remove(force=True): no error (none)
+ok   X4 certificates.remove(force=True): returns None (returned NoneType None)
+ok   X4 certificates.remove(force=True): revision 7 == 7
+ok   X4 certificates.remove(force=True): every list equal (differing [])
+FAIL X4 machines.remove: no error (NotFoundError not_found: machine "never-091bbf" not found (request req_e4ae99b09bfe457496079d40f5e5a2fa))
+ok   X4 machines.remove: returns None (returned NoneType None)
+ok   X4 machines.remove: revision 7 == 7
+ok   X4 machines.remove: every list equal (differing [])
+FAIL X4 machines.remove(force=True): no error (NotFoundError not_found: machine "never-091bbf" not found (request req_86df255a5f0c4f6a95c4515d75a94aae))
+ok   X4 machines.remove(force=True): returns None (returned NoneType None)
+ok   X4 machines.remove(force=True): revision 7 == 7
+ok   X4 machines.remove(force=True): every list equal (differing [])
+ok   X4 tokens.revoke: no error (none)
+ok   X4 tokens.revoke: returns None (returned NoneType None)
+ok   X4 tokens.revoke: revision 7 == 7
+ok   X4 tokens.revoke: every list equal (differing [])
+== X4 not made idempotent by any text: NotFoundError expected ==
+ok   [extra] X4 volumes missing name m1 volumes.remove: NotFoundError 404 req_70ba6d9ba90b428e9870336a5b134c7b 37 ms
+ok   [extra] X4 jobs.runs missing name m1 jobs.runs.cancel: NotFoundError 404 req_c56812d2e44a4d1c94201bc7ecd58186 6 ms
+== X3 follow-up: the missing app's calls left nothing behind ==
+ok   X3 follow-up: the app deployed later is not stopped (ready)
+ok   X3 follow-up: history of the new app has 1 revision
+ok   X3 follow-up: no custom metric sample {}
+== extra: other calls that name a missing resource ==
+ok   [extra] extra jobs missing name m1 jobs.run: NotFoundError 404 req_ef87cb2449d84e57971cf67b1aa42b5a 11 ms
+ok   [extra] extra jobs missing name m1 jobs.pause: NotFoundError 404 req_19d73930695647e2a0750bc04ac76001 8 ms
+ok   [extra] extra jobs missing name m1 jobs.resume: NotFoundError 404 req_eb288a2a970c47ff8ef1253add392829 10 ms
+ok   [extra] extra jobs missing name m1 jobs.runs.logs: NotFoundError 404 req_9970b38092534c33a8ad6365c5734182 19 ms
+ok   [extra] extra jobs missing name m1 jobs.runs.wait: NotFoundError 404 req_df27df77a2424b999f8771c017a34bda 9 ms
+ok   [extra] extra webhooks missing name m1 webhooks.test: NotFoundError 404 req_afe128b99f7e4c9ea70a67c8a32a896d 3 ms
+ok   [extra] extra webhooks missing name m1 webhooks.deliveries: NotFoundError 404 req_cd97ec2bfd1846e8b391c18ec9fb7ba9 4 ms
+ok   [extra] extra machines missing name m1 machines.pods: NotFoundError 404 req_9650fe5b45c341d89ec76d6e802121d6 3 ms
+ok   [extra] extra machines missing name m1 machines.metrics: NotFoundError 404 req_d1ac27871bad4f619dd60710458b77b6 3 ms
+ok   [extra] extra machines missing name m1 machines.drain_status: NotFoundError 404 req_734f01ed02144725b2fe62a7b8ab8572 4 ms
+ok   [extra] extra machines missing name m1 machines.label: NotFoundError 404 req_1ffbc3f65cfa4597b1ef883360208278 2 ms
+ok   [extra] extra machines missing name m1 machines.drain: NotFoundError 404 req_4a504f876ff14a41845412522d6604f9 7 ms
+== X2 deleted through B (m2), read at once on A (m1), C (m4) and B ==
+ok   X2 apps deleted: the resource exists before the deletion (yes)
+ok   X2 apps deleted: B removed it (ok)
+ok   X2 apps deleted by B m1 get after 0 ms: NotFoundError 404 req_ce65145bfe454f3caab0cd6cb65880d2 2 ms
+ok   X2 apps deleted by B m4 get after 2 ms: NotFoundError 404 req_5d28054ee80e41a18b998619d830e6fc 2 ms
+ok   X2 apps deleted by B m2 get after 5 ms: NotFoundError 404 req_1dafbcb28c4f46ab8b6b293c5ac4a4fb 3 ms
+ok   X4 apps remove again (deleted name): no error (none)
+FAIL X4 apps remove again (deleted name): returns None (returned list [])
+ok   X4 apps remove again (deleted name): revision 11 == 11
+ok   X4 apps remove again (deleted name): every list equal (differing [])
+ok   X2 jobs deleted: the resource exists before the deletion (yes)
+ok   X2 jobs deleted: B removed it (ok)
+ok   X2 jobs deleted by B m1 get after 0 ms: NotFoundError 404 req_7956b3161af24d52a8dd2db054ea2ac5 2 ms
+ok   X2 jobs deleted by B m4 get after 2 ms: NotFoundError 404 req_8aadaff7a0b14b0f9d5ef1af3e42b00a 2 ms
+ok   X2 jobs deleted by B m2 get after 4 ms: NotFoundError 404 req_f9ccf1bd354b47a385a41c6f5bffc1db 2 ms
+ok   X4 jobs remove again (deleted name): no error (none)
+ok   X4 jobs remove again (deleted name): returns None (returned NoneType None)
+ok   X4 jobs remove again (deleted name): revision 13 == 13
+ok   X4 jobs remove again (deleted name): every list equal (differing [])
+ok   X2 secrets deleted: the resource exists before the deletion (yes)
+ok   X2 secrets deleted: B removed it (ok)
+ok   X2 secrets deleted by B m1 get after 0 ms: NotFoundError 404 req_dc666bd699f7419da2902553ba68ca4c 3 ms
+ok   X2 secrets deleted by B m4 get after 3 ms: NotFoundError 404 req_18e3e7070974482f81f6a69071f9cceb 3 ms
+ok   X2 secrets deleted by B m2 get after 5 ms: NotFoundError 404 req_8dc517a196e0410a90a3a52c5e4858bb 3 ms
+ok   X4 secrets remove again (deleted name): no error (none)
+ok   X4 secrets remove again (deleted name): returns None (returned NoneType None)
+ok   X4 secrets remove again (deleted name): revision 13 == 13
+ok   X4 secrets remove again (deleted name): every list equal (differing [])
+ok   X2 webhooks deleted: the resource exists before the deletion (yes)
+ok   X2 webhooks deleted: B removed it (ok)
+ok   X2 webhooks deleted by B m1 get after 0 ms: NotFoundError 404 req_0a241406ddf24a1c821b5c097aa04819 2 ms
+ok   X2 webhooks deleted by B m4 get after 2 ms: NotFoundError 404 req_c5b3a0a8fcbf4d1ebc300266a5c0084d 2 ms
+ok   X2 webhooks deleted by B m2 get after 4 ms: NotFoundError 404 req_e86033a4776c42eeb5213c7f4b6c48b6 2 ms
+ok   X4 webhooks remove again (deleted name): no error (none)
+ok   X4 webhooks remove again (deleted name): returns None (returned NoneType None)
+ok   X4 webhooks remove again (deleted name): revision 15 == 15
+ok   X4 webhooks remove again (deleted name): every list equal (differing [])
+ok   X2 certificates deleted: the resource exists before the deletion (yes)
+ok   X2 certificates deleted: B removed it (ok)
+ok   X2 certificates deleted by B m1 get after 0 ms: NotFoundError 404 req_935f2361d11546e08b8ddb679a5469dc 2 ms
+ok   X2 certificates deleted by B m4 get after 2 ms: NotFoundError 404 req_2c7e4122b19748ffa18ce0d0c8dd8371 3 ms
+ok   X2 certificates deleted by B m2 get after 5 ms: NotFoundError 404 req_e0224e55439f4b53896f24b5bd95d5ff 2 ms
+ok   X4 certificates remove again (deleted name): no error (none)
+ok   X4 certificates remove again (deleted name): returns None (returned NoneType None)
+ok   X4 certificates remove again (deleted name): revision 15 == 15
+ok   X4 certificates remove again (deleted name): every list equal (differing [])
+ok   X2 prices deleted: the resource exists before the deletion (yes)
+ok   X2 prices deleted: B removed it (ok)
+ok   X2 prices deleted by B m1 get after 0 ms: NotFoundError 404 req_185b86fd4cda4f499f9fcee1bf6cb839 2 ms
+ok   X2 prices deleted by B m4 get after 2 ms: NotFoundError 404 req_4042f5e98f41479395736452f1bfe21b 2 ms
+ok   X2 prices deleted by B m2 get after 4 ms: NotFoundError 404 req_3f3266369ab144f2a76ab58af96339a5 2 ms
+ok   X4 prices remove again (deleted name): no error (none)
+ok   X4 prices remove again (deleted name): returns None (returned NoneType None)
+ok   X4 prices remove again (deleted name): revision 17 == 17
+ok   X4 prices remove again (deleted name): every list equal (differing [])
+ok   X2 machine_scale deleted: the resource exists before the deletion (yes)
+ok   X2 machine_scale deleted: B removed it (ok)
+ok   X2 machine_scale deleted by B m1 get after 0 ms: NotFoundError 404 req_128c46ebb9c04f5eb1b756ae6ce744c7 2 ms
+ok   X2 machine_scale deleted by B m4 get after 3 ms: NotFoundError 404 req_1d8e233f72c447ab9467695f31127255 3 ms
+ok   X2 machine_scale deleted by B m2 get after 6 ms: NotFoundError 404 req_b0d409387a124b5fb3550ea9cdac4058 4 ms
+ok   X4 machine_scale remove again (deleted name): no error (none)
+ok   X4 machine_scale remove again (deleted name): returns None (returned NoneType None)
+ok   X4 machine_scale remove again (deleted name): revision 19 == 19
+ok   X4 machine_scale remove again (deleted name): every list equal (differing [])
+== X2 jobs.runs: no deleted case; the run stays after its job is removed ==
+ok   extra: run r-52042de91177a66a still readable on m1 after its job was removed (yes)
+ok   extra: run r-52042de91177a66a still readable on m4 after its job was removed (yes)
+== X2 volumes: deleted by disposal through B ==
+ok   X2 volumes deleted: the volume of the removed app is retained
+ok   X2 volumes deleted: B disposed it (11 refusals before)
+info volumes get at once on m1: returned deleting
+info volumes get at once on m4: returned deleting
+info volumes get at once on m2: returned deleting
+info volumes: 3 of 3 reads at once returned the volume; polling every 1 s up to 120 s
+ok   X2 volumes deleted: all three reads raise within 120 s (after 1.0 s)
+ok   X2 volumes deleted by B (after wait) m1 get after 1.0 s: NotFoundError 404 req_8c1844a448b94c9c92a9e828aba5383b 3 ms
+ok   X2 volumes deleted by B (after wait) m4 get after 1.0 s: NotFoundError 404 req_f537df7f541a47ef88b9ec6e4a4c341b 3 ms
+ok   X2 volumes deleted by B (after wait) m2 get after 1.0 s: NotFoundError 404 req_443327de80fc4932a338c113a7a5f643 3 ms
+== X2 machines: the worker, drained and removed through B ==
+ok   X2 machines deleted: no pod left on the worker before the drain (0)
+ok   X2 machines deleted: B drained the worker (ok)
+ok   X2 machines deleted: B removed the worker (ok)
+ok   X2 machines deleted by B m1 get after 0 ms: NotFoundError 404 req_89b85f212983499a9b62975f8f82b55d 3 ms
+ok   X2 machines deleted by B m4 get after 4 ms: NotFoundError 404 req_a743816175fc4ae3bee8307faa0aad05 3 ms
+ok   X2 machines deleted by B m2 get after 6 ms: NotFoundError 404 req_51f4a2f881f0410c942510479267fd02 2 ms
+ok   X4 machines.remove again (deleted name): no error (none)
+ok   X4 machines.remove again (deleted name): returns None (returned NoneType None)
+ok   X4 machines.remove again (deleted name): revision 26 == 26
+ok   X4 machines.remove again (deleted name): every list equal (differing [])
+== X2 matrix (collection: case -> verdicts) ==
+  apps: deleted by B 3x ['ok']; never existed 3x ['ok']; other kind 9x ['ok']
+  certificates: deleted by B 3x ['ok']; never existed 3x ['ok']; other kind 10x ['local', 'ok']
+  jobs: deleted by B 3x ['ok']; never existed 3x ['ok']; other kind 10x ['ok']
+  jobs.runs: deleted by B 1x ['cannot exist']; extra 2x ['ok']; never existed 3x ['ok']; other kind 10x ['ok']
+  machine_scale: deleted by B 3x ['ok']; exists as another kind 1x ['cannot exist']; extra 1x ['ok']; never existed 3x ['ok']
+  machines: deleted by B 3x ['ok']; never existed 3x ['ok']; other kind 9x ['ok']
+  prices: deleted by B 3x ['ok']; exists as another kind 1x ['cannot exist']; extra 1x ['ok']; never existed 3x ['ok']
+  secrets: deleted by B 3x ['ok']; never existed 3x ['ok']; other kind 9x ['ok']
+  volumes: deleted by B 6x ['ok', 'state deleting']; never existed 3x ['ok']; other kind 10x ['ok']
+  webhooks: deleted by B 3x ['ok']; never existed 3x ['ok']; other kind 10x ['ok']
+load (13.67333984375, 18.82666015625, 17.98828125)
+rows 197; failures 5
+  FAILED: X4 apps.remove: returns None (returned list [])
+  FAILED: X4 apps.remove(disconnect=True): returns None (returned list [])
+  FAILED: X4 machines.remove: no error (NotFoundError not_found: machine "never-091bbf" not found (request req_e4ae99b09bfe457496079d40f5e5a2fa))
+  FAILED: X4 machines.remove(force=True): no error (NotFoundError not_found: machine "never-091bbf" not found (request req_86df255a5f0c4f6a95c4515d75a94aae))
+  FAILED: X4 apps remove again (deleted name): returns None (returned list [])
+FAIL: 5 failures
+exit code 1
+uptime  18:45:21 up  6:53,  1 user,  load average: 13.67, 18.83, 17.99

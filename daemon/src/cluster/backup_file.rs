@@ -174,9 +174,12 @@ pub(super) fn verify(file: &mut std::fs::File) -> Result<Verified> {
         } else {
             ("lost", len - content)
         };
+        let were = if diff == 1 { "was" } else { "were" };
         return Err(refused(format!(
-            "it is damaged: its trailer records {len} bytes of content but the file holds \
-             {content}, so {diff} bytes were {more}; restore from an intact copy"
+            "it is damaged: its trailer records {} of content but the file holds {content}, so \
+             {} {were} {more}; restore from an intact copy",
+            bytes(len),
+            bytes(diff)
         )));
     }
     if !intact {
@@ -247,6 +250,15 @@ fn sqlite_size(start: &[u8]) -> Option<u64> {
     (count > 0 && start[92..96] == start[24..28]).then(|| page * u64::from(count))
 }
 
+/// `1 byte`, `2 bytes`.
+fn bytes(n: u64) -> String {
+    if n == 1 {
+        "1 byte".into()
+    } else {
+        format!("{n} bytes")
+    }
+}
+
 /// Why a file that does not end with a trailer is refused.
 fn no_trailer(file: &mut std::fs::File, start: &[u8], total: u64) -> Error {
     // A trailer earlier in the file: bytes were appended, or the trailer is cut short.
@@ -265,15 +277,15 @@ fn no_trailer(file: &mut std::fs::File, start: &[u8], total: u64) -> Error {
         let end = from + at as u64 + TRAILER_LEN;
         return refused(if end < total {
             format!(
-                "it is damaged: {} bytes follow the end of the backup; restore from an intact \
+                "it is damaged: it holds {} after the end of the backup; restore from an intact \
                  copy",
-                total - end
+                bytes(total - end)
             )
         } else {
             format!(
-                "it is cut short: its trailer is missing its last {} bytes (an interrupted copy \
-                 or download); restore from a complete copy",
-                end - total
+                "it is cut short: its trailer is missing its last {} (an interrupted copy or \
+                 download); restore from a complete copy",
+                bytes(end - total)
             )
         });
     }

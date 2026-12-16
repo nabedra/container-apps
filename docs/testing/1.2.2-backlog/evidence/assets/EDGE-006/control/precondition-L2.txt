@@ -1,0 +1,5 @@
+nca-e6c-main-4-g1|172.31.252.29:5000/live/busybox|Up About a minute
+nca-e6a-main-4-g1|172.31.252.29:5000/live/busybox|Up About a minute
+nca-e6b-main-4-g1|172.31.252.29:5000/live/busybox|Up About a minute
+ready pods by the API on m5: 3
+busybox containers by docker ps: 3

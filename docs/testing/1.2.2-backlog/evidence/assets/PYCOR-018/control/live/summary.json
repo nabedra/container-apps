@@ -1,0 +1,60 @@
+{
+ "sdk": "/tmp/nca-bl-pycor018.EHlAVW/src/nabedra_container_apps/__init__.py",
+ "start": "2026-12-16 18:38:49",
+ "uptime_start": "18:38:49 up  6:46,  1 user,  load average: 13.32, 16.23, 16.43",
+ "machines": [
+  [
+   "0000000000000001",
+   "controller",
+   "active"
+  ],
+  [
+   "0000000000000002",
+   "controller",
+   "active"
+  ],
+  [
+   "0000000000000003",
+   "worker",
+   "active"
+  ],
+  [
+   "0000000000000004",
+   "controller",
+   "active"
+  ]
+ ],
+ "groups": {
+  "X": {
+   "seconds": 236,
+   "uptime_start": "18:38:52 up  6:46,  1 user,  load average: 13.32, 16.23, 16.43",
+   "uptime_end": "18:42:48 up  6:50,  1 user,  load average: 35.70, 22.75, 18.80",
+   "runs_all_ok": 0,
+   "runs": 10,
+   "table": {
+    "X1: deploy action": "10/10",
+    "X1: ready": "10/10",
+    "X1: 2 ready pods": "10/10",
+    "X2: A read env MARK=a": "10/10",
+    "X3: deploy action": "10/10",
+    "X3: ready": "10/10",
+    "X4: stopped, no pod running": "10/10",
+    "X5: env is B's on A, B and C": "0/10",
+    "X5: whole declaration equals D_b on A, B and C": "0/10",
+    "X5: revision unchanged by stop and stopped true": "0/10",
+    "X6: identical redeploy is `unchanged`": "0/10",
+    "X6: stopped, no pod, same revision for 20 s": "0/10",
+    "X6: Docker watch saw no pod of the app (>= 15 s, all 4 machines)": "10/10",
+    "X7: start makes it ready": "10/10",
+    "X7: declaration is D_b on A, B and C": "10/10",
+    "X7: revision still R_b": "0/10",
+    "X8: restart returns action `restarted` for the app": "10/10",
+    "X8: generation +1 and same revision right after": "10/10",
+    "X8: restart deployment ready": "10/10",
+    "X8: 2 ready pods": "10/10",
+    "X8: after the rollout generation is G0+1, revision R0, declaration D_b": "10/10"
+   }
+  }
+ },
+ "uptime_end": "18:42:50 up  6:50,  1 user,  load average: 37.81, 23.40, 19.04"
+}

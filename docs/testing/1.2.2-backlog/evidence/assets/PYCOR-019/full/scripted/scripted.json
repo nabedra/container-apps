@@ -1,0 +1,413 @@
+{
+ "uptime_start": "18:24:09 up  6:32,  1 user,  load average: 22.08, 25.16, 19.28",
+ "uptime_end": "18:24:46 up  6:32,  1 user,  load average: 21.99, 24.77, 19.36",
+ "sdk_sha256": "8800171fc2e30996360dc06bcd3029ebfb13f28b1fc45f647afe890363362300",
+ "checks": [
+  {
+   "check": "B-app-request-defaults",
+   "ok": true,
+   "requests": 1,
+   "query": "",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-request-follow=True",
+   "ok": true,
+   "requests": 1,
+   "query": "follow=true",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-request-follow=False",
+   "ok": true,
+   "requests": 1,
+   "query": "",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-request-tail=0",
+   "ok": true,
+   "requests": 1,
+   "query": "tail=0",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-request-tail=7",
+   "ok": true,
+   "requests": 1,
+   "query": "tail=7",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-request-pod_id",
+   "ok": true,
+   "requests": 1,
+   "query": "pod_id=web%3A0%3A4711",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-request-stream=stderr",
+   "ok": true,
+   "requests": 1,
+   "query": "stream=stderr",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-request-stream=stdout",
+   "ok": true,
+   "requests": 1,
+   "query": "stream=stdout",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-request-stream=all",
+   "ok": true,
+   "requests": 1,
+   "query": "",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-request-all four",
+   "ok": true,
+   "requests": 1,
+   "query": "follow=true&pod_id=web%3A0%3A4711&tail=5&stream=stderr",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-run-request-defaults",
+   "ok": true,
+   "requests": 1,
+   "query": "",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-run-request-attempt=2",
+   "ok": true,
+   "requests": 1,
+   "query": "attempt=2",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-run-request-follow=True",
+   "ok": true,
+   "requests": 1,
+   "query": "follow=true",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-run-request-tail=3",
+   "ok": true,
+   "requests": 1,
+   "query": "tail=3",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-run-request-all",
+   "ok": true,
+   "requests": 1,
+   "query": "attempt=2&follow=true&tail=3",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-invalid-{'tail': -1}",
+   "ok": true,
+   "outcome": "ValidationError",
+   "requests": 0
+  },
+  {
+   "check": "B-app-invalid-{'tail': 1.5}",
+   "ok": true,
+   "outcome": "ValidationError",
+   "requests": 0
+  },
+  {
+   "check": "B-app-invalid-{'tail': True}",
+   "ok": true,
+   "outcome": "ValidationError",
+   "requests": 0
+  },
+  {
+   "check": "B-app-invalid-{'tail': '3'}",
+   "ok": true,
+   "outcome": "ValidationError",
+   "requests": 0
+  },
+  {
+   "check": "B-app-invalid-{'stream': 'both'}",
+   "ok": true,
+   "outcome": "ValidationError",
+   "requests": 0
+  },
+  {
+   "check": "B-app-invalid-{'follow': 'yes'}",
+   "ok": true,
+   "outcome": "ValidationError",
+   "requests": 0
+  },
+  {
+   "check": "B-run-invalid-{'tail': -1}",
+   "ok": true,
+   "outcome": "ValidationError",
+   "requests": 0
+  },
+  {
+   "check": "B-run-invalid-{'tail': '3'}",
+   "ok": true,
+   "outcome": "ValidationError",
+   "requests": 0
+  },
+  {
+   "check": "C-app-follow-latency",
+   "ok": true,
+   "error": null,
+   "query": "follow=true&pod_id=web%3A0%3A4711&tail=3&stream=stdout",
+   "load_before": 22.08349609375,
+   "load_after": 22.1923828125,
+   "n": 100,
+   "min_ms": 0.24,
+   "p50_ms": 0.37,
+   "p90_ms": 1.14,
+   "p99_ms": 7.81,
+   "max_ms": 7.81
+  },
+  {
+   "check": "C-run-follow-latency",
+   "ok": true,
+   "error": null,
+   "query": "attempt=2&follow=true&tail=3",
+   "load_before": 22.1923828125,
+   "load_after": 20.66650390625,
+   "n": 100,
+   "min_ms": 0.23,
+   "p50_ms": 0.33,
+   "p90_ms": 0.65,
+   "p99_ms": 1.39,
+   "max_ms": 1.39
+  },
+  {
+   "check": "D-record-in-two-halves",
+   "ok": true,
+   "got": [
+    "zero",
+    "one-in-two-halves",
+    "two"
+   ],
+   "zero_ms": 0.1,
+   "one_after_rest_ms": 0.4,
+   "one_after_half_ms": 250.5
+  },
+  {
+   "check": "D-last-record-without-terminator-and-server-end",
+   "ok": true,
+   "got": [
+    "first",
+    "last-no-terminator"
+   ],
+   "after_end": "STOP"
+  },
+  {
+   "check": "D-caller-stops-by-close",
+   "ok": true,
+   "first": [
+    "open 0",
+    "open 1",
+    "open 2"
+   ],
+   "server_saw_hangup_after_s": 0.0,
+   "next_after_close": "STOP"
+  },
+  {
+   "check": "D-caller-stops-by-with",
+   "ok": true,
+   "first": [
+    "open 0",
+    "open 1",
+    "open 2"
+   ],
+   "server_saw_hangup_after_s": 0.0,
+   "next_after_close": "STOP"
+  },
+  {
+   "check": "A-app-D1-one-chunk-per-record",
+   "ok": true,
+   "records": 10000,
+   "want": 10000,
+   "first_diff": null,
+   "error": null,
+   "pieces": 10000,
+   "cut_offsets": 0,
+   "cut_offsets_seen_as_read_ends": 0,
+   "requests": 1,
+   "seconds": 0.55
+  },
+  {
+   "check": "A-app-D2-awkward-chunks",
+   "ok": true,
+   "records": 10000,
+   "want": 10000,
+   "first_diff": null,
+   "error": null,
+   "pieces": 40117,
+   "cut_offsets": 39753,
+   "cut_offsets_seen_as_read_ends": 39753,
+   "requests": 1,
+   "seconds": 1.41
+  },
+  {
+   "check": "A-app-D3-awkward-pieces-in-one-chunk",
+   "ok": true,
+   "records": 10000,
+   "want": 10000,
+   "first_diff": null,
+   "error": null,
+   "pieces": 40117,
+   "cut_offsets": 39753,
+   "cut_offsets_seen_as_read_ends": 39753,
+   "requests": 1,
+   "seconds": 1.38
+  },
+  {
+   "check": "A-app-D4-one-byte-pieces",
+   "ok": true,
+   "records": 80,
+   "want": 80,
+   "first_diff": null,
+   "error": null,
+   "pieces": 43013,
+   "cut_offsets": 43012,
+   "cut_offsets_seen_as_read_ends": 43012,
+   "requests": 1,
+   "seconds": 1.35
+  },
+  {
+   "check": "A-app-D4b-one-byte-chunks",
+   "ok": true,
+   "records": 80,
+   "want": 80,
+   "first_diff": null,
+   "error": null,
+   "pieces": 43013,
+   "cut_offsets": 43012,
+   "cut_offsets_seen_as_read_ends": 43012,
+   "requests": 1,
+   "seconds": 1.01
+  },
+  {
+   "check": "A-app-B1-keepalives-one-chunk-per-record",
+   "ok": true,
+   "records": 10000,
+   "want": 10000,
+   "first_diff": null,
+   "error": null,
+   "pieces": 10104,
+   "cut_offsets": 0,
+   "cut_offsets_seen_as_read_ends": 0,
+   "requests": 1,
+   "seconds": 0.49
+  },
+  {
+   "check": "A-app-B2-keepalives-awkward-chunks",
+   "ok": true,
+   "records": 10000,
+   "want": 10000,
+   "first_diff": null,
+   "error": null,
+   "pieces": 39934,
+   "cut_offsets": 39553,
+   "cut_offsets_seen_as_read_ends": 39553,
+   "requests": 1,
+   "seconds": 1.4
+  },
+  {
+   "check": "A-run-D1-one-chunk-per-record",
+   "ok": true,
+   "records": 10000,
+   "want": 10000,
+   "first_diff": null,
+   "error": null,
+   "pieces": 10000,
+   "cut_offsets": 0,
+   "cut_offsets_seen_as_read_ends": 0,
+   "requests": 1,
+   "seconds": 0.37
+  },
+  {
+   "check": "A-run-D2-awkward-chunks",
+   "ok": true,
+   "records": 10000,
+   "want": 10000,
+   "first_diff": null,
+   "error": null,
+   "pieces": 40212,
+   "cut_offsets": 39753,
+   "cut_offsets_seen_as_read_ends": 39753,
+   "requests": 1,
+   "seconds": 1.13
+  },
+  {
+   "check": "A-run-D3-awkward-pieces-in-one-chunk",
+   "ok": true,
+   "records": 10000,
+   "want": 10000,
+   "first_diff": null,
+   "error": null,
+   "pieces": 40212,
+   "cut_offsets": 39753,
+   "cut_offsets_seen_as_read_ends": 39753,
+   "requests": 1,
+   "seconds": 1.45
+  },
+  {
+   "check": "A-run-D4-one-byte-pieces",
+   "ok": true,
+   "records": 80,
+   "want": 80,
+   "first_diff": null,
+   "error": null,
+   "pieces": 45893,
+   "cut_offsets": 45892,
+   "cut_offsets_seen_as_read_ends": 45892,
+   "requests": 1,
+   "seconds": 1.2
+  },
+  {
+   "check": "A-run-D4b-one-byte-chunks",
+   "ok": true,
+   "records": 80,
+   "want": 80,
+   "first_diff": null,
+   "error": null,
+   "pieces": 45893,
+   "cut_offsets": 45892,
+   "cut_offsets_seen_as_read_ends": 45892,
+   "requests": 1,
+   "seconds": 1.34
+  },
+  {
+   "check": "A-run-B1-keepalives-one-chunk-per-record",
+   "ok": true,
+   "records": 10000,
+   "want": 10000,
+   "first_diff": null,
+   "error": null,
+   "pieces": 10104,
+   "cut_offsets": 0,
+   "cut_offsets_seen_as_read_ends": 0,
+   "requests": 1,
+   "seconds": 0.78
+  },
+  {
+   "check": "A-run-B2-keepalives-awkward-chunks",
+   "ok": true,
+   "records": 10000,
+   "want": 10000,
+   "first_diff": null,
+   "error": null,
+   "pieces": 40024,
+   "cut_offsets": 39553,
+   "cut_offsets_seen_as_read_ends": 39553,
+   "requests": 1,
+   "seconds": 1.32
+  }
+ ]
+}

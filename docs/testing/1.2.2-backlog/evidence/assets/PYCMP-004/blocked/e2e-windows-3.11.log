@@ -1,0 +1,10 @@
+CLASSIFIER selftest ok=True flagged=['numpy', 'requests', 'requests.adapters', 'urllib3']
+SUBSET ['E00', 'E01', 'E02', 'E03'] of 29 checks; 87 public calls wrapped
+CHECK E00 PASS installed
+CHECK E01 PASS roundtrip
+CHECK E02 PASS parsed3
+CHECK E03 PASS verified
+ATTEMPT status(): {"message": "transport: TLS verification of https://172.31.246.12:7400 failed: unable to get local issuer certificate", "status": "raised", "type": "TransportError"}
+SUMMARY {"attempt": {"message": "transport: TLS verification of https://172.31.246.12:7400 failed: unable to get local issuer certificate", "status": "raised", "type": "TransportError"}, "failed": {}, "mode": "offline-subset", "passed": 4, "plan": 4, "python": "3.11.9"}
+RECORDER {"holds": true, "loaded": 246, "main": 1, "other": 1, "other_after_snap0": [], "other_in_snap0": ["_distutils_hack"], "package": 26, "problems": 0, "stdlib": 217, "suite": 1}
+STATIC {"dynamic_imports": [], "files": 26, "outside_stdlib": {}}
