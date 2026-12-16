@@ -1,0 +1,21 @@
+commit 18b8a56e57f59b6dadfbbfd83f0e24de5d8eec6e  python Python 3.14.4
+sdk tree sha256 b2c3b01cacf0b68bdc429a144788f192eeed79412e56dcd750bf6621c5d692d0
+uptime  19:21:32 up  7:29,  1 user,  load average: 9.98, 21.47, 20.08
+== live part, rerun, on the SDK of this clone ==
+live exit code 0  routes observed 60 of 60; attributes compared 1896; differences 0 (per run {1: 0, 2: 0, 3: 0}) wire fields of raw answers that no row of the table names: [] PASS: 0 failing expectations 
+uptime  19:21:44 up  7:29,  1 user,  load average: 10.61, 21.23, 20.02
+== live part, rerun, on the allocatable-from-capacity copy ==
+--- sdk/python/src/nabedra_container_apps/status.py	2026-12-16 17:08:33.060169572 +0100
++++ /tmp/nca-bl-pycor017.h1OmlM/src/nabedra_container_apps/status.py	2026-12-16 19:21:44.519187863 +0100
+@@ -267,7 +267,7 @@
+         wire = _Wire(data, path, "ClusterResources")
+         return cls(
+             capacity=Quantity._from_wire(wire.sub("capacity"), path=wire.at("capacity")),
+-            allocatable=Quantity._from_wire(wire.sub("allocatable"), path=wire.at("allocatable")),
++            allocatable=Quantity._from_wire(wire.sub("capacity"), path=wire.at("allocatable")),
+             allocated=Quantity._from_wire(wire.sub("allocated"), path=wire.at("allocated")),
+             available=Quantity._from_wire(wire.sub("available"), path=wire.at("available")),
+             responder_reserved=None if wire.raw("responder_reserved") is None else Quantity._from_wire(
+control live exit code 1 (must not be 0)  routes observed 60 of 60; attributes compared 1896; differences 81 (per run {1: 27, 2: 27, 3: 27}) wire fields of raw answers that no row of the table names: [] FAIL: 18 failing expectations 
+uptime  19:21:55 up  7:30,  1 user,  load average: 9.59, 20.67, 19.84
+(an empty list above: the product tree is unchanged)
