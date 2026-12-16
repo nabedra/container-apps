@@ -1,0 +1,15 @@
+commit e1568a7972805f2175bf7d35152b63daf8373912  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+uptime  19:45:44 up  7:53,  1 user,  load average: 14.69, 11.20, 11.70
+nproc 16
+[    0.0s load 14.69] python 3.14.4; SDK /home/dev/nca123/t13/sdk/python/src/nabedra_container_apps/__init__.py; mode scripted
+[    0.0s load 14.69] uptime 14.69 11.20 11.70 2/4016 701581
+[    0.2s load 14.69] CHECK PASS S1 valid pushes: name, value, pod_id and integer-millisecond timestamp as given {"cases": 27, "bad": []}
+[    0.2s load 14.69] CHECK PASS S2 a naive datetime raises ValidationError with 0 requests {"cases": [["datetime(2026,12,16,12,0,0)", "ValidationError", "timestamp", "invalid: timestamp: must be timezone-aware"], ["datetime.now()", "ValidationError", "timestamp", "invalid: timestamp: must be timezone-aware"], ["utc time without tzinfo", "ValidationError", "timestamp", "invalid: timestamp: must be timezone-aware"], ["tzinfo whose utcoffset is None", "ValidationError", "timestamp", "invalid: timestamp: must be timezone-aware"], ["datetime.min", "ValidationError", "timestamp", "invalid: timestamp: must be timezone-aware"]], "requests": 0, "connections_failed": 0}
+[    0.2s load 14.69] CHECK PASS (info) S2b a timestamp that is not a datetime raises ValidationError with 0 requests {"cases": [["int milliseconds", "ValidationError", "timestamp"], ["string", "ValidationError", "timestamp"], ["float seconds", "ValidationError", "timestamp"], ["date", "ValidationError", "timestamp"]], "requests": 0}
+[    0.4s load 14.69] CHECK PASS S3a the record's Autoscale is sent as declared (max_age 20000 ms among the rule's fields) {"sent": {"min": 1, "max": 4, "rules": [{"type": "custom", "name": "queue_depth", "target": 100.0, "aggregation": "total", "source": "external", "max_age": 20000}], "scale_up_cooldown": 5000, "scale_down_cooldown": 10000}, "raw_has_integer_ms": true}
+[    0.4s load 14.69] CHECK PASS S3b the default rules are sent explicitly (cpu 70, 30 s, 5 min) {"sent": {"min": 1, "max": 4, "rules": [{"type": "cpu", "target": 70.0}], "scale_up_cooldown": 30000, "scale_down_cooldown": 300000}}
+[    0.4s load 14.69] uptime 14.69 11.20 11.70 7/4016 701603
+[    0.4s load 14.69] 5 of 5 checks passed; required failed: []
+exit code 0
+uptime  19:45:45 up  7:53,  1 user,  load average: 14.69, 11.20, 11.70
