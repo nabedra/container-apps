@@ -1,0 +1,4 @@
+commit 1b5323f65b857dcd52ca3b767782448cc69b2a4b; binary /home/dev/nca123/rel/mut-REC-018 sha256 f6093e5e58be1c7fed32d4e5f32884a8a3c596bc36074df5772030c4ec9ee722
+ 13:12:07 up  1:20,  1 user,  load average: 14.15, 15.23, 15.76
+Prepared nca-bl-rec018 at 172.31.252.29:5000; log /home/dev/nca123/live-nca-bl-rec018/fixture.log
+four machines active;  13:14:14 up  1:22,  1 user,  load average: 21.11, 18.31, 16.86
