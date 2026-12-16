@@ -1,0 +1,11 @@
+--- a/daemon/src/state/alloc.rs
++++ b/daemon/src/state/alloc.rs
+@@ -418,7 +418,7 @@
+         .query_row([&key], |r| r.get::<_, String>(0))
+         .optional()?
+         .and_then(|ip| ip.parse().ok());
+-    let hosts = || record.block.hosts().skip(1);
++    let hosts = || record.block.hosts().skip(0);
+     let after = |ip: &Ipv4Addr| cursor.is_none_or(|c| *ip > c);
+     let next = hosts()
+         .filter(after)
