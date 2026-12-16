@@ -288,9 +288,21 @@ def start_watch(m):
     live.wait_until(f"watcher on {m}", lambda: mx(m, "wc", "-c", "/tmp/watch.log").split()[0] != "0", 20, every=0.5)
 
 
+def canon(raw):
+    """The watcher's line (keys included) reduced to: sorted allowed prefixes | sorted route prefixes | link flags (no key)."""
+    parts = raw.split("|")
+    if len(parts) != 3:
+        return raw
+    a, r, l = parts
+    cidrs = sorted(c for line in a.split("@") if "\t" in line for c in line.split("\t", 1)[1].split())
+    routes = sorted(line.split()[0] for line in r.split("@") if line.strip())
+    flags = re.search(r"<[^>]*>", l)
+    return ";".join(cidrs) + ";|" + ";".join(routes) + ";|" + (flags.group(0) if flags else l.strip()[:80])
+
+
 def watch_state(m):
     ts, _, st = mx(m, "tail", "-n", "1", "/tmp/watch.log").strip().partition(" ")
-    return float(ts), st
+    return float(ts), canon(st)
 
 
 def events(m, since):
@@ -298,7 +310,7 @@ def events(m, since):
     res = []
     for line in out.splitlines():
         ts, _, st = line.partition(" ")
-        res.append((float(ts), st))
+        res.append((float(ts), canon(st)))
     return res
 
 
@@ -353,6 +365,7 @@ def delta(a, b, m):
 
 # ---------------------------------------------------------------- flows, markers, deliveries
 
+CLUSTER = None
 FLOWS = {}   # name -> {app (sender), mode, dst_app, dst_ip, dst_port}
 MARKS = []   # {t, flow, marker, label, klass}
 MARKER_OF = {}
@@ -362,10 +375,10 @@ def flow_start(name, sender, mode, dst_app, dst_ip=None, label="base", klass="A"
     t = T[sender]
     FLOWS[name] = {"sender": sender, "mode": mode, "dst_app": dst_app, "dst_ip": dst_ip or T[dst_app]["ip"], "port": port}
     mk = newmarker(f"{label}{name}"[:12].replace("-", "").replace("_", "") + "X")
-    mx(t["machine"], "docker", "exec", t["container"], "sh", "-c", f"printf %s {mk} >/tmp/mk-{name}; rm -f /tmp/stop")
+    mx(t["machine"], "docker", "exec", t["container"], "sh", "-c", f"printf %s {mk} >/tmp/mk-{name}; rm -f /tmp/stop-{name}")
     MARKS.append({"t": time.time(), "flow": name, "marker": mk, "label": label, "klass": klass})
     sh("docker", "exec", live.container(t["machine"]), "docker", "exec", "-d", t["container"], "python3", "/opt/send.py", mode,
-       FLOWS[name]["dst_ip"], str(port), str(RATE), f"/tmp/mk-{name}", f"/tmp/log-{name}", "/tmp/stop", "4000")
+       FLOWS[name]["dst_ip"], str(port), str(RATE), f"/tmp/mk-{name}", f"/tmp/log-{name}", f"/tmp/stop-{name}", "4000")
 
 
 def set_markers(label, klass_of=None, only=None):
@@ -382,19 +395,28 @@ def set_markers(label, klass_of=None, only=None):
             MARKS.append({"t": time.time(), "flow": name, "marker": mk, "label": label, "klass": (klass_of or {}).get(name, "A")})
 
 
+def flow_stop(name):
+    t = T[FLOWS[name]["sender"]]
+    try:
+        mx(t["machine"], "docker", "exec", t["container"], "touch", f"/tmp/stop-{name}")
+    except Exception as e:  # noqa: BLE001
+        say("flow_stop:", name, e)
+
+
 def flows_stop():
-    for t in T.values():
-        try:
-            mx(t["machine"], "docker", "exec", t["container"], "touch", "/tmp/stop")
-        except Exception as e:  # noqa: BLE001
-            say("flows_stop:", e)
+    for name in FLOWS:
+        flow_stop(name)
 
 
 def fetch_log(name, tail=None):
     f = FLOWS[name]
     t = T[f["sender"]]
     cmd = ["tail", "-n", str(tail), f"/tmp/log-{name}"] if tail else ["cat", f"/tmp/log-{name}"]
-    out = mx(t["machine"], "docker", "exec", t["container"], *cmd, timeout=120)
+    try:
+        out = mx(t["machine"], "docker", "exec", t["container"], *cmd, timeout=120)
+    except RuntimeError as e:
+        say("fetch_log:", name, str(e)[:160])
+        return []
     rows = []
     for line in out.splitlines():
         p = line.split(" ", 4)
@@ -539,6 +561,7 @@ def judge_periods(tag, periods, flows, expect, margin=0.3):
         log = fetch_log(n, tail=int(RATE * (time.time() - (min(p[0] for p in periods) if periods else time.time()) + 30)))
         sent = delivered = 0
         late = 0
+        violators = []
         for seq, t0, t1, ok in log:
             for s, e in periods:
                 if s + margin <= t0 <= e - margin:
@@ -546,9 +569,11 @@ def judge_periods(tag, periods, flows, expect, margin=0.3):
                     t_r = dl[n].get(seq)
                     if t_r is not None and t_r <= e:
                         delivered += 1
+                        violators.append({"flow": n, "seq": seq, "sent": round(t0 - s, 3), "delivered": round(t_r - s, 3), "period_s": round(e - s, 3),
+                                          "before_period_end_by": round(e - t_r, 3)})
                     elif t_r is not None:
                         late += 1
-        res[n] = {"sent_in_gap": sent, "delivered_in_gap": delivered, "delivered_after_gap": late}
+        res[n] = {"sent_in_gap": sent, "delivered_in_gap": delivered, "delivered_after_gap": late, "violators": violators[:10]}
         want = expect.get(FLOWS[n]["mode"], 0)
         check(f"{tag}: {n}: {sent} messages sent inside the withdrawn periods, {delivered} delivered before they ended (expected {want})",
               delivered == want if want == 0 else True, res[n])
@@ -821,27 +846,7 @@ def phase4():
             res[label][n] = {"sent": len(log), "delivered": got, "acked": sum(1 for r in log if r[3])}
             check(f"{label}: {n}: {len(log)} messages sent, {got} delivered (expected 0)", got == 0 and len(log) > 0, res[label][n])
     rec["legacy_judge"] = res
-    # restoration of m3
-    ev("4 restore")
-    t_r0 = time.time()
-    mx("m3", "systemctl", "start", "nca", timeout=120)
-    live.wait_until("the daemon's guard tables on m3", lambda: "nca" in mx("m3", "nft", "list", "tables", "inet"), 60, every=0.5)
-    mx("m3", "ip", "link", "del", "lg-vx")   # only once the daemon's tables are there again: the old pod's packets must not meet a default route unguarded
-    live.wait_until("3 machines active after m3 restore", lambda: machines_active("m1"), 180, every=3)
-    live.wait_until("baseline after 4", base_ok, 120, every=1)
-    set_markers("P4post")
-    t_ok = time.time()
-    stats = None
-    for attempt in range(8):
-        t_a = time.time() + 2
-        stats = window_stats(P4 + MAIN_FLOWS, t_a, t_a + 8)
-        if clean(stats, P4 + MAIN_FLOWS):
-            break
-        say("4 restore: not clean yet", {n: (v["sent"], v["delivered"]) for n, v in stats.items()})
-    rec["restore"] = {"seconds_after_start_of_nca_on_m3": round(t_a - t_r0, 1), "stats": stats}
-    check("4 restored: the daemon of m3 is back, the tunnel is back and the five flows are all delivered again (%s)" % {n: (v["sent"], v["delivered"]) for n, v in stats.items()},
-          clean(stats, P4 + MAIN_FLOWS))
-    # L's capture: the legacy peer's plaintext reaches a legacy machine
+    # L's capture: the legacy peer's plaintext reaches a legacy machine (read before m3 is restored)
     lstats = lcap.stop()
     rec["L_capture"] = lstats
     lc = pcap.read(lcap.pcap)
@@ -855,6 +860,40 @@ def phase4():
     got_l = sum(1 for r in sent_l if r[0] in seen)
     rec["legacy_control"] = {"sent": len(sent_l), "seen_decapsulated_at_L": got_l}
     check(f"E7 control: the legacy transport works between two machines that speak it: {got_l} of {len(sent_l)} datagrams of the legacy peer reached L decapsulated (>= 90 %)", len(sent_l) > 100 and got_l >= 0.9 * len(sent_l), rec["legacy_control"])
+    # what the pod of m3 holds is lost if the daemon replaces it: keep the logs and the table now
+    RAW["p4_saved"] = {"logs": {n: fetch_log(n) for n in P4 + ["udp-old-L"]}, "old_rows": fetch_rows("old")}
+    # restoration of m3
+    ev("4 restore")
+    t_r0 = time.time()
+    mx("m3", "systemctl", "start", "nca", timeout=120)
+    live.wait_until("the daemon's guard tables on m3", lambda: "nca" in mx("m3", "nft", "list", "tables", "inet"), 60, every=0.5)
+    mx("m3", "ip", "link", "del", "lg-vx")   # only once the daemon's tables are there again: the old pod's packets must not meet a default route unguarded
+    live.wait_until("3 machines active after m3 restore", lambda: machines_active("m1"), 180, every=3)
+    live.wait_until("baseline after 4", base_ok, 120, every=1)
+    # the cluster replaced the pod of m3 while its daemon was away: read the topology again and start the flows of the pair again
+    old_before = dict(T["old"])
+    live.wait_until("old pod ready", lambda: len([p for p in CLUSTER.apps.pods("old") if p.ready and p.state == "ready"]) == 1, 120, every=2)
+    topology(CLUSTER)
+    rec["old_pod"] = {"container_before": old_before["container"], "container_after": T["old"]["container"], "ip_before": old_before["ip"], "ip_after": T["old"]["ip"],
+                      "pid_changed": old_before["pid"] != T["old"]["pid"]}
+    for n in ("tcp-cli-old", "udp-cli-old"):
+        flow_stop(n)
+    P4POST = []
+    for n in P4:
+        f = FLOWS[n]
+        flow_start(n + "-post", f["sender"], f["mode"], f["dst_app"], label="P4post")
+        P4POST.append(n + "-post")
+    t_ok = time.time()
+    stats = None
+    for attempt in range(8):
+        t_a = time.time() + 3
+        stats = window_stats(P4POST + MAIN_FLOWS, t_a, t_a + 8)
+        if clean(stats, P4POST + MAIN_FLOWS):
+            break
+        say("4 restore: not clean yet", {n: (v["sent"], v["delivered"]) for n, v in stats.items()})
+    rec["restore"] = {"seconds_after_start_of_nca_on_m3": round(t_a - t_r0, 1), "stats": stats}
+    check("4 restored: the daemon of m3 is back, the tunnel is back and the five flows are all delivered again (%s)" % {n: (v["sent"], v["delivered"]) for n, v in stats.items()},
+          clean(stats, P4POST + MAIN_FLOWS))
     rec["t"] = {"a": [t_a0, t_a1], "b": [t_b0, t_b1], "c": [t_c0, t_c1]}
     rec["load_end"] = load()
     RAW["phases"].append(rec)
@@ -1032,7 +1071,8 @@ def main():
     RAW["environment"] = {"uname": sh("uname", "-a").strip(), "tcpdump": subprocess.run(["tcpdump", "--version"], capture_output=True, text=True).stderr.splitlines()[:2],
                           "wg": mx("m1", "wg", "--version").strip(), "load_start": load(), "uptime": sh("uptime").strip()}
     live.wait_until("three voters", lambda: len(live.cli("m1", "cluster", "status")["voter_ids"]) == 3 and machines_active("m1"), 240, every=3)
-    cluster = Cluster(f"https://{live.ip_of('m1')}:7400", api_key=live.api_key())
+    global CLUSTER
+    cluster = CLUSTER = Cluster(f"https://{live.ip_of('m1')}:7400", api_key=live.api_key())
     ids = {m.address.split(":")[0]: m.id for m in cluster.machines.list()}
     for m in MACH:
         cluster.machines.label(ids[live.ip_of(m)], {"sec045": m})
@@ -1113,7 +1153,7 @@ def main():
     res["counters_total"] = counters_checks()
     RAW["analysis"] = res
     for m in ("m1", "m2"):
-        RAW[f"watch_{m}"] = open_lines(m, "/tmp/watch.log")
+        RAW[f"watch_{m}"] = [(ts, "baseline" if st == BASE[m] else st) for ts, st in events(m, 0)]
     # raw logs
     logs = {n: fetch_log(n) for n in FLOWS}
     rows = {a: fetch_rows(a) for a in APPS}
