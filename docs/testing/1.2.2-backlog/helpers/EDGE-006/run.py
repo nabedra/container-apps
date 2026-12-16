@@ -244,14 +244,16 @@ def read_jsonl(fname):
 # ---------------------------------------------------------------- the leave
 def run_leave(machine, tag, cap=300.0):
     """`nca machine leave` in the machine's own shell. Returns a dict with times (wall, seconds since start)."""
-    cmd = ["docker", "exec", "-i", live.container(machine), "nca", "machine", "leave"]
+    # `-t`: the command runs on a pseudo terminal, as in an operator's shell. The CLI prints its acceptance line
+    # ("... is leaving the cluster ... waiting...") only when stderr is a terminal (cli/mod.rs `note`).
+    cmd = ["docker", "exec", "-t", live.container(machine), "nca", "machine", "leave"]
     lines = []
     t_start = time.time()
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
+    p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
 
     def pump(stream, name):
         for line in stream:
-            lines.append((time.time(), name, line.rstrip("\n")))
+            lines.append((time.time(), name, line.rstrip("\r\n")))
 
     ths = [threading.Thread(target=pump, args=(p.stdout, "stdout"), daemon=True),
            threading.Thread(target=pump, args=(p.stderr, "stderr"), daemon=True)]
@@ -337,7 +339,7 @@ def leftovers(machine, tag, t_start):
     o["status_rc"] = st.returncode
     o["status_text"] = st.stdout.strip()[:600]
     js = jparse(dx(machine, "nca", "--json", "status").stdout) or {}
-    o["status_left_object"] = js.get("left") if isinstance(js, dict) else None
+    o["status_left_object"] = (js.get("local") or {}).get("left") if isinstance(js, dict) else None
     ps = put("docker-ps-a.txt", dx(machine, "docker", "ps", "-a", "--format", "{{.Names}}|{{.Image}}|{{.Status}}"))
     o["containers_all"] = [l for l in ps.stdout.splitlines() if l.strip()]
     o["unit_active"] = dx(machine, "systemctl", "is-active", "nca").stdout.strip()
@@ -351,8 +353,7 @@ def leftovers(machine, tag, t_start):
     sock = put("local-status.txt", dx(machine, "curl", "-sS", "--max-time", "5", "--unix-socket", "/run/nca/nca.sock",
                                        "-H", f"X-NCA-API-Version: {API_VERSION}", "http://localhost/v3/local/status"))
     o["socket_status"] = sock.returncode
-    since = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t_start - 3))
-    j = dx(machine, "journalctl", "-u", "nca", "--since", since, "--no-pager", "-o", "short-iso", timeout=60)
+    j = dx(machine, "journalctl", "-u", "nca", "--since", f"@{int(t_start - 3)}", "--no-pager", "-o", "short-iso-precise", timeout=60)
     (d / "journal.txt").write_text(j.stdout[-60000:])
     return o
 
