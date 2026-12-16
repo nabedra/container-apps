@@ -2558,11 +2558,15 @@ pub struct PolicyRule {
 pub struct PolicySet {
     pub pod_cidr: Ipv4Net,
     pub block: Ipv4Net,
+    /// New connections this machine's pods may open (`from` is local).
     pub allow: Vec<PolicyRule>,
     /// (P8) Local handler-run addresses: the only pods that may reach the instance metadata
     /// service (169.254.169.254).
     #[serde(default)]
     pub imds: Vec<Ipv4Addr>,
+    /// New connections from other machines this machine's pods may accept (`to` is local).
+    #[serde(default)]
+    pub inbound: Vec<PolicyRule>,
 }
 
 /// A route with its ready upstreams, as `trait Proxy` loads it.
@@ -2711,10 +2715,11 @@ pub struct View {
     pub record: MachineRecord,
     pub allocations: Vec<ViewAllocation>,
     pub secrets: Vec<SealedSecret>,
-    /// Endpoints of every app this machine's pods may reach, including their own apps.
+    /// Endpoints of this machine's apps and of every app at the other end of one of their
+    /// connections: the pods its pods may reach, and the pods that may reach them.
     pub endpoints: Vec<Endpoint>,
     pub connections: Vec<Connection>,
-    /// Only on ingress machines.
+    /// Every route on ingress machines; on other machines the routes of their own apps.
     pub routes: Vec<Route>,
     pub peers: Vec<PeerRoute>,
     /// Daemon-scope webhooks are not here; cluster webhooks are delivered by the leader.

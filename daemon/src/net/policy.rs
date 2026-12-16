@@ -7,11 +7,15 @@
 //! `br_netfilter` loaded, bridged pod-to-pod traffic on one machine passes the `inet`
 //! forward hook too, so one table covers same-machine and cross-machine traffic.
 //!
-//! Enforcement is at the source: a machine decides which new connections its own pods
-//! (addresses in its block) may open. Everything else from a local pod into the pod CIDR
-//! is refused, a TCP reset or an ICMP administratively-prohibited (G13). Replies pass as
-//! `established,related`. ICMP is allowed along every allowed pair, so `ping` works
-//! wherever a connection may be opened.
+//! Both ends decide, each from its own view. The sending machine decides which new
+//! connections its own pods (addresses in its block) may open: everything else from a local
+//! pod into the pod CIDR is refused, a TCP reset or an ICMP administratively-prohibited
+//! (G13). The receiving machine decides which new connections from other machines its pods
+//! may accept (chain `inbound`): everything else is dropped, not refused, so a SYN sent
+//! before it learned a new source pod is retransmitted and passes once it has. A machine
+//! whose view is stale keeps its last rules, so a reused address does not inherit them on
+//! the other end. Replies pass as `established,related`. ICMP is allowed along every
+//! allowed pair, so `ping` works wherever a connection may be opened.
 
 use crate::types::*;
 use std::collections::BTreeSet;
@@ -254,6 +258,16 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
     let _ = writeln!(out, "table inet {TABLE}");
     let _ = writeln!(out, "delete table inet {TABLE}");
     let _ = writeln!(out, "table inet {TABLE} {{");
+    // The receiver's half (declared before the chain that jumps to it): a new flow from
+    // another machine into this machine's block passes only along an `inbound` rule.
+    let _ = writeln!(out, "\tchain inbound {{");
+    allow_rules(
+        &mut out,
+        &rules.inbound,
+        |ip| cidr.contains(ip) && !block.contains(ip),
+        |ip| block.contains(ip),
+    );
+    let _ = writeln!(out, "\t\tdrop\n\t}}");
     if let Some((bridge, overlay)) = devices {
         // Protect host-originated upstream traffic and traffic on the bridge even when a
         // peer is absent and ordinary IP routing would select a physical interface.
@@ -292,24 +306,48 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
         );
     }
     let _ = writeln!(out, "\t\tct state established,related accept");
+    let _ = writeln!(out, "\t\tip saddr != {block} ip daddr {block} jump inbound");
     let _ = writeln!(out, "\t\tip saddr != {block} accept");
     imds_rule(&mut out, rules);
     let _ = writeln!(out, "\t\tip daddr != {cidr} accept");
+    // Only our own pods are decided here; drop anything else from a rule.
+    allow_rules(
+        &mut out,
+        &rules.allow,
+        |ip| block.contains(ip),
+        |ip| cidr.contains(ip),
+    );
+    // G13: a connection no rule allows is refused, not silently dropped.
+    let _ = writeln!(out, "\t\tmeta l4proto tcp reject with tcp reset");
+    let _ = writeln!(out, "\t\treject with icmpx type admin-prohibited");
+    let _ = writeln!(out, "\t}}");
+    let _ = writeln!(out, "\tchain postrouting {{");
+    let _ = writeln!(
+        out,
+        "\t\ttype nat hook postrouting priority srcnat; policy accept;"
+    );
+    let _ = writeln!(out, "\t\tip saddr {block} ip daddr != {cidr} masquerade");
+    let _ = writeln!(out, "\t}}");
+    if devices.is_some() {
+        let fingerprint = close_with_fingerprint(&mut out);
+        return (out, Some(fingerprint));
+    }
+    let _ = writeln!(out, "}}");
+    (out, None)
+}
 
+/// One accept rule per rule of `rules`, its addresses cut to `from_ok` and `to_ok` (a rule
+/// left without either side is skipped), then ICMP along every pair.
+fn allow_rules(
+    out: &mut String,
+    rules: &[PolicyRule],
+    from_ok: impl Fn(&Ipv4Addr) -> bool,
+    to_ok: impl Fn(&Ipv4Addr) -> bool,
+) {
     let mut icmp_pairs: BTreeSet<(Vec<Ipv4Addr>, Vec<Ipv4Addr>)> = BTreeSet::new();
-    for r in &rules.allow {
-        // Only our own pods are decided here; drop anything else from the rule.
-        let mut from: Vec<Ipv4Addr> = r
-            .from
-            .iter()
-            .copied()
-            .filter(|ip| block.contains(ip))
-            .collect();
-        let mut to: Vec<Ipv4Addr> =
-            r.to.iter()
-                .copied()
-                .filter(|ip| cidr.contains(ip))
-                .collect();
+    for r in rules {
+        let mut from: Vec<Ipv4Addr> = r.from.iter().copied().filter(&from_ok).collect();
+        let mut to: Vec<Ipv4Addr> = r.to.iter().copied().filter(&to_ok).collect();
         from.sort();
         from.dedup();
         to.sort();
@@ -347,23 +385,6 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
             set(to)
         );
     }
-    // G13: a connection no rule allows is refused, not silently dropped.
-    let _ = writeln!(out, "\t\tmeta l4proto tcp reject with tcp reset");
-    let _ = writeln!(out, "\t\treject with icmpx type admin-prohibited");
-    let _ = writeln!(out, "\t}}");
-    let _ = writeln!(out, "\tchain postrouting {{");
-    let _ = writeln!(
-        out,
-        "\t\ttype nat hook postrouting priority srcnat; policy accept;"
-    );
-    let _ = writeln!(out, "\t\tip saddr {block} ip daddr != {cidr} masquerade");
-    let _ = writeln!(out, "\t}}");
-    if devices.is_some() {
-        let fingerprint = close_with_fingerprint(&mut out);
-        return (out, Some(fingerprint));
-    }
-    let _ = writeln!(out, "}}");
-    (out, None)
 }
 
 /// The instance metadata service.

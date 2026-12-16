@@ -419,11 +419,43 @@ pub fn name_grants(view: &View) -> HashMap<Ipv4Addr, Arc<BTreeSet<String>>> {
         .collect()
 }
 
+fn push_rule(
+    rules: &mut Vec<PolicyRule>,
+    from: &[Ipv4Addr],
+    to: &[Ipv4Addr],
+    ports: &[u16],
+    protocol: Protocol,
+) {
+    if from.is_empty() || to.is_empty() {
+        return;
+    }
+    let ports: BTreeSet<u16> = ports.iter().copied().filter(|p| *p != 0).collect();
+    let rule = PolicyRule {
+        from: from.to_vec(),
+        to: to.to_vec(),
+        ports: ports.into_iter().collect(),
+        protocol,
+    };
+    if !rules.contains(&rule) {
+        rules.push(rule);
+    }
+}
+
+/// A route's `pod:port` target.
+fn route_target(target: &str) -> Option<(&str, u16)> {
+    target
+        .rsplit_once(':')
+        .and_then(|(p, port)| Some((p, port.parse::<u16>().ok()?)))
+        .filter(|(p, port)| !p.is_empty() && *port != 0)
+}
+
 /// The policy set for this machine: same-app allowed, cross-app only through `Connection`s.
 ///
-/// Rules are enforced where the connection starts: this machine decides which new
-/// connections its own pods may open (the view holds the endpoints they may reach, not
-/// the pods that may reach them). A rule's `from` is always local pod addresses.
+/// Both ends decide. `allow` holds the new connections this machine's own pods may open
+/// (`from` is local). `inbound` holds the new connections from other machines that its pods
+/// may accept (`to` is local), from the same view: its endpoints list every pod of the apps
+/// at either end of a connection of this machine's apps. A machine with a stale view keeps
+/// its last rules, so neither end alone admits a flow the other's current view forbids.
 pub fn policy_from_view(view: &View) -> PolicySet {
     let block = view.record.block.trunc();
     let local = local_pods(view);
@@ -431,46 +463,58 @@ pub fn policy_from_view(view: &View) -> PolicySet {
     for e in &view.endpoints {
         all.insert(e.ip, &e.instance);
     }
+    // Destinations of `inbound`: the local pods, and the withdrawn ones that still run. A
+    // sender that has not loaded the withdrawal may still open a connection to one, and its
+    // stop gate keeps it serving until then (decision 55).
+    let mut served = local.clone();
+    for a in &view.allocations {
+        if a.record.machine == view.machine && block.contains(&a.record.ip) {
+            served.entry(a.record.ip).or_insert(&a.record.instance);
+        }
+    }
     let local = group_addresses(local);
     let all = group_addresses(all);
+    let served = group_addresses(served);
 
     let mut allow: Vec<PolicyRule> = Vec::new();
-    let mut push = |from: &[Ipv4Addr], to: &[Ipv4Addr], ports: &[u16], protocol: Protocol| {
-        if from.is_empty() || to.is_empty() {
-            return;
-        }
-        let ports: BTreeSet<u16> = ports.iter().copied().filter(|p| *p != 0).collect();
-        let rule = PolicyRule {
-            from: from.to_vec(),
-            to: to.to_vec(),
-            ports: ports.into_iter().collect(),
-            protocol,
-        };
-        if !allow.contains(&rule) {
-            allow.push(rule);
-        }
-    };
+    let mut inbound: Vec<PolicyRule> = Vec::new();
 
     // Same app: every protocol, every port. Jobs (including runs of the same
     // declaration) have no implicit peer access.
     for app in local.keys().filter(|name| !name.starts_with('_')) {
         let from = pick(&local, (app, None));
         let to = pick(&all, (app, None));
-        push(from, to, &[], Protocol::Tcp);
-        push(from, to, &[], Protocol::Udp);
+        push_rule(&mut allow, from, to, &[], Protocol::Tcp);
+        push_rule(&mut allow, from, to, &[], Protocol::Udp);
+    }
+    for app in served.keys().filter(|name| !name.starts_with('_')) {
+        let from = pick(&all, (app, None));
+        let to = pick(&served, (app, None));
+        push_rule(&mut inbound, from, to, &[], Protocol::Tcp);
+        push_rule(&mut inbound, from, to, &[], Protocol::Udp);
     }
 
     // Connections: source may open to target; `bidirectional` also the other way. A
     // connection without `ports` (every v2 connection, P5b) opens each destination's own
     // declared `PodSpec.port` (its endpoint's ports) and nothing else: never `metrics_port`,
-    // never an address whose endpoint declares no port (job and handler runs).
+    // never an address whose endpoint declares no port (job and handler runs). A withdrawn
+    // local pod has no endpoint: its allocation's spec declares its ports.
     let mut declared: HashMap<Ipv4Addr, &[u16]> = HashMap::new();
+    for a in &view.allocations {
+        if a.record.machine == view.machine && a.record.state != AllocationState::Active {
+            declared.insert(a.record.ip, &a.pod.ports);
+        }
+    }
     for e in &view.endpoints {
         declared.insert(e.ip, &e.ports);
     }
-    let mut open = |from: &[Ipv4Addr], to: &[Ipv4Addr], ports: &[u16], protocol: Protocol| {
+    let open = |rules: &mut Vec<PolicyRule>,
+                from: &[Ipv4Addr],
+                to: &[Ipv4Addr],
+                ports: &[u16],
+                protocol: Protocol| {
         if !ports.is_empty() {
-            push(from, to, ports, protocol);
+            push_rule(rules, from, to, ports, protocol);
             return;
         }
         let mut by_ports: BTreeMap<Vec<u16>, Vec<Ipv4Addr>> = BTreeMap::new();
@@ -487,7 +531,7 @@ pub fn policy_from_view(view: &View) -> PolicySet {
             by_ports.entry(own).or_default().push(*ip);
         }
         for (ports, to) in by_ports {
-            push(from, &to, &ports, protocol);
+            push_rule(rules, from, &to, &ports, protocol);
         }
     };
     for c in &view.connections {
@@ -495,9 +539,41 @@ pub fn policy_from_view(view: &View) -> PolicySet {
             tracing::warn!(source = %c.source, target = %c.target, "ignoring malformed connection");
             continue;
         };
-        open(pick(&local, src), pick(&all, dst), &c.ports, c.protocol);
-        if c.bidirectional {
-            open(pick(&local, dst), pick(&all, src), &c.ports, c.protocol);
+        let back = c.bidirectional.then_some((dst, src));
+        for (s, d) in std::iter::once((src, dst)).chain(back) {
+            open(
+                &mut allow,
+                pick(&local, s),
+                pick(&all, d),
+                &c.ports,
+                c.protocol,
+            );
+            open(
+                &mut inbound,
+                pick(&all, s),
+                pick(&served, d),
+                &c.ports,
+                c.protocol,
+            );
+        }
+    }
+
+    // Ingress proxies run on the host: a request to a pod on another machine leaves through
+    // the overlay from the bridge gateway of the proxy's machine. A peer's gateway may open
+    // connections to this machine's pods of a route, on the route's port.
+    let mut gateways: Vec<Ipv4Addr> = view
+        .peers
+        .iter()
+        .filter(|p| p.machine != view.machine)
+        .map(|p| gateway(p.block))
+        .collect();
+    gateways.sort_unstable();
+    gateways.dedup();
+    for r in &view.routes {
+        let app = r.app.as_deref().unwrap_or_default();
+        if let Some((pod, port)) = route_target(&r.target) {
+            let to = pick(&served, (app, Some(pod)));
+            push_rule(&mut inbound, &gateways, to, &[port], Protocol::Tcp);
         }
     }
 
@@ -520,6 +596,7 @@ pub fn policy_from_view(view: &View) -> PolicySet {
         block,
         allow,
         imds,
+        inbound,
     }
 }
 
@@ -546,12 +623,7 @@ pub fn routes_from_view(view: &View) -> Vec<ResolvedRoute> {
             tracing::warn!(route = %r.name, "route without an app; skipped");
             continue;
         };
-        let Some((pod, port)) = r
-            .target
-            .rsplit_once(':')
-            .and_then(|(p, port)| Some((p, port.parse::<u16>().ok()?)))
-            .filter(|(p, port)| !p.is_empty() && *port != 0)
-        else {
+        let Some((pod, port)) = route_target(&r.target) else {
             tracing::warn!(route = %r.name, target = %r.target, "route target is not pod:port; skipped");
             continue;
         };
