@@ -42,7 +42,11 @@ ROWS: list[dict] = []       # every request, one row (no Authorization value)
 SUMMARY: list[dict] = []    # one row per case
 STATUS = {"id": CLUSTER_ID, "name": "t", "revision": 1, "leader_id": None, "voter_ids": [], "quorum_available": True,
           "machine_count": 0, "app_count": 0, "pod_count": 0}
-DAEMON_410 = "this daemon serves admin API version 3; the request asked for another version"  # daemon/src/api/v2/mod.rs
+# The first run used the value "b": the SDK masks a secret value wherever it appears in an error, so the "b" inside
+# "incompatible_api" was masked and the write's error lost its code (a harness fault, see the note). The value must not
+# be a substring of any text of the error.
+SECRET_VALUE = "pycmp001-scripted-value"
+DAEMON_410 ="this daemon serves admin API version 3; the request asked for another version"  # daemon/src/api/v2/mod.rs
 
 
 def check(case, sentence, good, detail=""):
@@ -107,7 +111,7 @@ def after_refusal(case, ep, exc1, cluster, first_end):
     check(case, "second call raises the same error", same(exc1, exc2),
           f"{type(exc2).__name__ if exc2 else None} {getattr(exc2, 'code', None)}")
     others = {"apps.list": lambda: cluster.apps.list(), "machines.list": lambda: cluster.machines.list(),
-              "secrets.set": lambda: cluster.secrets.set("a", "b"), "watch": lambda: next(iter(cluster.watch(cursor=0)))}
+              "secrets.set": lambda: cluster.secrets.set("a", SECRET_VALUE), "watch": lambda: next(iter(cluster.watch(cursor=0)))}
     for name, fn in others.items():
         e = attempt(fn)[1]
         check(case, f"later call {name} raises the same error", same(exc1, e), f"{type(e).__name__ if e else None} {getattr(e, 'code', None)}")
@@ -179,7 +183,7 @@ def run_later(case, kind):
             else:
                 got, exc0 = attempt(cluster.status)
                 check(case, "the call before the 410 succeeds", exc0 is None and got is not None, repr(exc0))
-                call = {"read": lambda: cluster.apps.list(), "write": lambda: cluster.secrets.set("a", "b"),
+                call = {"read": lambda: cluster.apps.list(), "write": lambda: cluster.secrets.set("a", SECRET_VALUE),
                         "stream": lambda: next(iter(cluster.watch(cursor=0)))}[kind]
                 got, exc1 = attempt(call)
             first_end = len(ep.log)
@@ -203,22 +207,19 @@ def run_later(case, kind):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default=None)
+    parser.add_argument("--only", default=None, help="comma-separated case ids (default: all)")
     args = parser.parse_args()
+    only = set(args.only.split(",")) if args.only else None
     print(f"sdk {SDK_VERSION} from {nca.__file__}", flush=True)
-    run_ok("S1", "1.2.2", 3)
-    run_ok("S2", "1.2.7", 3)
-    run_ok("S3", "1.4.0", 3)
-    run_refused("F4", None, None, old=True, answered=False)
-    run_refused("F5", "0.9.0", 2)
-    run_refused("F6", "2.0.0", 4)
-    run_refused("F7", "3.1.0", 5)
-    run_refused("P1", "2.0.0", 3)
-    run_refused("P2", "0.9.0", 3)
-    run_refused("P3", "1.2.2", 4)
-    run_later("L0", "handshake")
-    run_later("L1", "read")
-    run_later("L2", "write")
-    run_later("L3", "stream")
+    plan = [("S1", run_ok, ("1.2.2", 3), {}), ("S2", run_ok, ("1.2.7", 3), {}), ("S3", run_ok, ("1.4.0", 3), {}),
+            ("F4", run_refused, (None, None), {"old": True, "answered": False}),
+            ("F5", run_refused, ("0.9.0", 2), {}), ("F6", run_refused, ("2.0.0", 4), {}), ("F7", run_refused, ("3.1.0", 5), {}),
+            ("P1", run_refused, ("2.0.0", 3), {}), ("P2", run_refused, ("0.9.0", 3), {}), ("P3", run_refused, ("1.2.2", 4), {}),
+            ("L0", run_later, ("handshake",), {}), ("L1", run_later, ("read",), {}), ("L2", run_later, ("write",), {}),
+            ("L3", run_later, ("stream",), {})]
+    for case, fn, params, kwargs in plan:
+        if only is None or case in only:
+            fn(case, *params, **kwargs)
     bad = [r for r in RESULTS if not r[2]]
     print(f"{len(RESULTS)} expectations, {len(bad)} failing")
     for case, sentence, _, detail in bad:
