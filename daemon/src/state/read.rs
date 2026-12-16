@@ -546,7 +546,7 @@ impl StateReader {
             }
             let mut query = conn.prepare_cached(
                 "SELECT m.id, i.recipient_key, i.control_plane, json_extract(m.info, '$.advertise'),
-                        o.public_key
+                        o.public_key, o.port
                  FROM machine m JOIN machine_identity i ON i.machine = m.id
                  LEFT JOIN machine_overlay o ON o.machine = m.id WHERE m.joined = 1",
             )?;
@@ -560,6 +560,7 @@ impl StateReader {
                         control: row.get(2)?,
                         address: row.get::<_, String>(3)?.parse().map_err(Error::internal)?,
                         wireguard_key: row.get(4)?,
+                        wireguard_port: row.get(5)?,
                     },
                 );
             }

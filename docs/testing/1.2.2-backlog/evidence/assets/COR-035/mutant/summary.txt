@@ -1,0 +1,125 @@
+ok    the fixture registry holds two different images, the tag c35:t at the first
+ok    a1 (sdk) before: 5 pods ready, a container of it on each of m1, m2, m3
+ok    a1 (sdk) before: the other apps ['a2', 'a3'] are ready
+ok    a1 (sdk): the stop call succeeds
+ok    a1 (sdk): a second stop of the stopped app answers without error and changes nothing
+ok    a1 (sdk): the start call succeeds
+ok    a1 (sdk): a second start of the running app answers without error and changes nothing (containers, pods, history, revision, events)
+ok    a1 (sdk): every status read in the 30 s after the stop (every second, 30 reads) has stopped true and running_pods 0
+FALSE a1 (sdk): desired_pods keeps 5 in every read from the stop to the start
+ok    a1 (sdk): the generation (1) is the same in every read from the stop to the start
+ok    a1 (sdk): every pod still listed in the 30 s after the stop reports stopped (5 listings)
+ok    a1 (sdk): the pod list is empty within 30 s of the stop and stays empty while stopped
+ok    a1 (sdk): within 30 s no machine lists a container of a1 in any state (docker ps -a on m1..m4, sampled every 0.8 s)
+ok    a1 (sdk): each of its 5 containers got SIGTERM, exited with code 0 and was removed, and none was killed with SIGKILL
+ok    a1 (sdk): each process exited within 2 s of SIGTERM
+ok    a1 (sdk): the declaration read by apps.get is equal after the stop (31 s)
+ok    a1 (sdk): the generation (1), the cluster revision (1) and the app revision are equal after the stop (31 s)
+ok    a1 (sdk): the history (ids, specs, resolved images) is equal after the stop (31 s)
+ok    a1 (sdk): no new deployment exists after the stop (31 s) (GET /v3/deployments/d-2 is not_found; d-1 keeps its revision and the generation of a1)
+FALSE (info) a1 (sdk): d-1 reads the same state after the stop (31 s) (not a sentence of the criteria; v3.md: restarting a stopped activation cannot make its earlier deployment ready)
+ok    a1 (sdk): the declaration read by apps.get is equal after the start
+ok    a1 (sdk): the generation (1), the cluster revision (1) and the app revision are equal after the start
+ok    a1 (sdk): the history (ids, specs, resolved images) is equal after the start
+ok    a1 (sdk): no new deployment exists after the start (GET /v3/deployments/d-2 is not_found; d-1 keeps its revision and the generation of a1)
+FALSE (info) a1 (sdk): d-1 reads the same state after the start (not a sentence of the criteria; v3.md: restarting a stopped activation cannot make its earlier deployment ready)
+FALSE a1 (sdk): desired_pods is 5 and the scale in the declaration is unchanged after the stop (31 s)
+FALSE a1 (sdk): apps.get declares the same scale after the start; desired_pods 5
+ok    a1 (sdk): every container of every other app (a2, a3) has the same id, StartedAt, restart count and state 31 s after the stop
+ok    a1 (sdk): ... and just before the start
+ok    a1 (sdk): ... and after the start
+ok    a1 (sdk): a2's container ids and start times are unchanged through stop and start (2 containers)
+ok    a1 (sdk): while stopped (128.5 s from the last container gone to the start call; stop to start 130.1 s) no machine lists a container of the app, no container of it is created or started, and no pod is listed
+ok    a1 (sdk): no event of a pod being scheduled, started or ready, or of the app being created or ready, between the stop and the start
+ok    a1 (sdk): the leader's daemon (m1) was restarted during the stop and the cluster came back; no container of the app was listed afterwards
+ok    a1 (sdk): the restart of the leader's daemon changed no container of the other apps
+FALSE a1 (sdk): after the start, 5 pods are ready within 120 s (None s)
+FALSE a1 (sdk): after the start there are 5 pods, all ready, all at the generation (1) of before
+FALSE (info) a1 (sdk): after the start the pod ids are the same as before (not a sentence of the criteria)
+FALSE a1 (sdk): after the start exactly 5 containers of a1 exist and all run (no more, no fewer)
+FALSE a1 (sdk): the image digest of every pod is the same after the start as before, and it is the digest the tag had when the app was deployed
+FALSE a1 (sdk): the container image ids on the machines are the same after the start as before
+ok    a1 (sdk): the tag had moved to another digest before the start (so the comparison can fail)
+ok    a1 (sdk): the start produced no app.created, deployment or pod.draining event (no rollout)
+ok    a3 (cli) before: 2 pods ready
+FALSE a3 (cli) before: the other apps ['a1', 'a2'] are ready
+ok    a3 (cli) before: every slot of the local volume holds a file whose sha256 equals its stored checksum
+ok    a3 (cli): the stop call succeeds
+ok    a3 (cli): a second stop of the stopped app answers without error and changes nothing
+ok    a3 (cli): the start call succeeds
+ok    a3 (cli): a second start of the running app answers without error and changes nothing (containers, pods, history, revision, events)
+ok    a3 (cli): every status read in the 30 s after the stop (every second, 30 reads) has stopped true and running_pods 0
+FALSE a3 (cli): desired_pods keeps 2 in every read from the stop to the start
+ok    a3 (cli): the generation (1) is the same in every read from the stop to the start
+ok    a3 (cli): every pod still listed in the 30 s after the stop reports stopped (2 listings)
+ok    a3 (cli): the pod list is empty within 30 s of the stop and stays empty while stopped
+ok    a3 (cli): within 30 s no machine lists a container of a3 in any state (docker ps -a on m1..m4, sampled every 0.8 s)
+ok    a3 (cli): each of its 2 containers got SIGTERM, exited with code 0 and was removed, and none was killed with SIGKILL
+ok    a3 (cli): each process exited within 2 s of SIGTERM
+ok    a3 (cli): the declaration read by apps.get is equal after the stop (31 s)
+ok    a3 (cli): the generation (1), the cluster revision (1) and the app revision are equal after the stop (31 s)
+ok    a3 (cli): the history (ids, specs, resolved images) is equal after the stop (31 s)
+ok    a3 (cli): no new deployment exists after the stop (31 s) (GET /v3/deployments/d-2 is not_found; d-1 keeps its revision and the generation of a3)
+FALSE (info) a3 (cli): d-1 reads the same state after the stop (31 s) (not a sentence of the criteria; v3.md: restarting a stopped activation cannot make its earlier deployment ready)
+ok    a3 (cli): the declaration read by apps.get is equal after the start
+ok    a3 (cli): the generation (1), the cluster revision (1) and the app revision are equal after the start
+ok    a3 (cli): the history (ids, specs, resolved images) is equal after the start
+ok    a3 (cli): no new deployment exists after the start (GET /v3/deployments/d-2 is not_found; d-1 keeps its revision and the generation of a3)
+FALSE (info) a3 (cli): d-1 reads the same state after the start (not a sentence of the criteria; v3.md: restarting a stopped activation cannot make its earlier deployment ready)
+FALSE a3 (cli): desired_pods is 2 and the scale in the declaration is unchanged after the stop (31 s)
+FALSE a3 (cli): apps.get declares the same scale after the start; desired_pods 2
+ok    a3 (cli): every container of every other app (a2) has the same id, StartedAt, restart count and state 31 s after the stop
+ok    a3 (cli): ... and just before the start
+ok    a3 (cli): ... and after the start
+ok    a3 (cli): a2's container ids and start times are unchanged through stop and start (2 containers)
+ok    a3 (cli): while stopped (39.1 s from the last container gone to the start call; stop to start 40.0 s) no machine lists a container of the app, no container of it is created or started, and no pod is listed
+ok    a3 (cli): no event of a pod being scheduled, started or ready, or of the app being created or ready, between the stop and the start
+FALSE a3 (cli): after the start, 2 pods are ready within 120 s (None s)
+FALSE a3 (cli): after the start there are 2 pods, all ready, all at the generation (1) of before
+FALSE (info) a3 (cli): after the start the pod ids are the same as before (not a sentence of the criteria)
+FALSE a3 (cli): after the start exactly 2 containers of a3 exist and all run (no more, no fewer)
+ok    a3 (cli): the start produced no app.created, deployment or pod.draining event (no rollout)
+ok    a3 (cli): the local volume's files are untouched while the app is stopped (same machine, directory, sha256, inode, size, mtime)
+FALSE a3 (cli): the volume records of the API (volumes.list) keep id, slot, machine and size after the stop and after the start, and the state is the same before and after the stop-start
+FALSE a3 (cli): after the start the same files are on the same machines with the same sha256, inode, size and mtime, and each slot's starts file has one more line
+
+== a1 via sdk scale 5  load at the stop 3.38
+stop call s 0.053  last container gone by s 1.57  stopped for s {'from_after_t0': 1.6, 'length_s': 128.5, 'to_after_t0': 130.1}
+sigterm to exit s {'025cbc03d43c': 0.543, '42ebf30f18f1': 0.504, '69d0ab0a1d84': 0.499, '731895fc866b': 0.518, 'cfdd42fce8ae': 0.5}
+ready after start s None  final state ready  poll reads in 30 s 30  poll errors 0
+pod listing (s after stop, pods listed, states) [[-2.5, 5, ['ready']], [-1.5, 5, ['ready']], [-0.5, 5, ['ready']], [0.5, 5, ['stopped']], [1.5, 0, []], [2.5, 0, []], [3.5, 0, []], [4.5, 0, []], [5.5, 0, []], [6.5, 0, []]]
+others unchanged B/S/C {'B': True, 'C': True, 'S': True}  raw declaration keys that differ {'B': [], 'C': []}
+second stop {'answer': {'answer': 'None', 'exit': 0}, 'revision': [1, 1], 'event_head': [54, 54]}
+second start {'answer': {'answer': 'None', 'exit': 0}, 'revision': [1, 1], 'event_head': [55, 55]}
+leader restart {'app_containers_after': 0, 'cluster_back_after_s': 0.6, 'err': '', 'leader_after': '0000000000000001', 'leader_before': '0000000000000001', 'machine': 'm1', 'others_same': True, 'rc': 0, 't_restart_after_t0': 60.2}
+tag move {'after_t0': 35.2, 'digest_now': 'sha256:a7856c30883ffc492ba0cd3c8ba5de8e79677d9dd897ca589d42d5e1ffd24c42', 'err': '', 'rc': 0}
+digest {'image_ids_after': [], 'image_ids_before': ['sha256:b116e155074440ffd9e449559433feb4cd2341eb3554b1da1c638c976e56451d'], 'pods_after': [], 'pods_before': ['172.31.253.29:5000/live/c35@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f'], 'registry_digest_at_start': 'sha256:a7856c30883ffc492ba0cd3c8ba5de8e79677d9dd897ca589d42d5e1ffd24c42', 'registry_digest_first': 'sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f'}
+events in the stop phase [[44, 'pod.draining', 'a1'], [45, 'pod.draining', 'a1'], [46, 'pod.draining', 'a1'], [47, 'pod.draining', 'a1'], [48, 'pod.draining', 'a1'], [49, 'app.stopped', 'a1'], [50, 'pod.stopped', 'a1'], [51, 'pod.stopped', 'a1'], [52, 'pod.stopped', 'a1'], [53, 'pod.stopped', 'a1'], [54, 'pod.stopped', 'a1']]
+events in the start phase [[55, 'machine.idle', None]]
+== a3 via cli scale 2  load at the stop 10.48
+stop call s 0.128  last container gone by s 0.96  stopped for s {'from_after_t0': 1.0, 'length_s': 39.1, 'to_after_t0': 40.0}
+sigterm to exit s {'101bd4a3f277': 0.263, '9875482889cc': 0.265}
+ready after start s None  final state ready  poll reads in 30 s 30  poll errors 0
+pod listing (s after stop, pods listed, states) [[-2.5, 2, ['ready']], [-1.5, 2, ['ready']], [-0.5, 2, ['ready']], [0.5, 2, ['stopped']], [1.5, 0, []], [2.5, 0, []], [3.5, 0, []], [4.5, 0, []], [5.5, 0, []], [6.5, 0, []]]
+others unchanged B/S/C {'B': True, 'C': True, 'S': True}  raw declaration keys that differ {'B': [], 'C': []}
+second stop {'answer': {'exit': 0, 'stderr': '', 'stdout': 'app a3 stopped (deploys keep it stopped until `nca app start`)'}, 'revision': [1, 1], 'event_head': [62, 62]}
+second start {'answer': {'exit': 0, 'stderr': '', 'stdout': 'app a3 started'}, 'revision': [1, 1], 'event_head': [62, 62]}
+events in the stop phase [[56, 'pod.draining', 'a3'], [57, 'pod.draining', 'a3'], [58, 'app.stopped', 'a3'], [61, 'pod.stopped', 'a3'], [62, 'pod.stopped', 'a3']]
+events in the start phase []
+
+1.0 load 4.23 images
+1.0 load 4.23 deployed
+23.6 load 3.38 samplers running
+26.5 load 3.38 a1 (sdk): stop called
+57.7 load 4.12 a1 (sdk): 31 s after stop, snapshot taken
+61.8 load 4.12 a1 (sdk): tag moved
+87.5 load 4.12 a1 (sdk): leader's daemon restarted
+130.1 load 3.03 a1 (sdk): second stop
+156.8 load 2.51 a1 (sdk): start called
+277.2 load 8.01 a1 (sdk): start wait over
+309.4 load 10.48 a3 (cli): stop called
+340.9 load 12.02 a3 (cli): 31 s after stop, snapshot taken
+345.8 load 11.30 a3 (cli): second stop
+349.6 load 11.52 a3 (cli): start called
+469.8 load 8.83 a3 (cli): start wait over
+summary {'failing_required': 17, 'required': 78}
