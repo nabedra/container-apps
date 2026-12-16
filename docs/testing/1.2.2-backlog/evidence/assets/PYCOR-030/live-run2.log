@@ -1,0 +1,57 @@
+uptime  18:26:58 up  6:35,  1 user,  load average: 11.87, 20.56, 18.56
+commit 1de888bdeeeb95ec5740d63cf0e1325b8bca89d0
+live PYCOR-030 tag ebe645, day 2026-12-16, load 11.87 20.56 18.56, SDK /home/dev/nca123/t/sdk/python/src/nabedra_container_apps/__init__.py
+S1 {'currency': 'USD', 'basis': 'reserved+burst', 'rules': [{'match': {}, 'cpu_core_hour': '1234.567891', 'memory_gib_hour': '2345.678912345', 'disk_gib_month': '345678.912345678'}]}
+second pass: same apps, same data; deploying S1 first
+== S1 deployed: valid bracket at attempt 1; load 11.87 20.56 18.56
+   usage {'app_id': 'c30ebe645-a', 'kind': 'app', 'machine_id': '0000000000000003', 'machine_label:tier': 'gold'} pod_ms=237972 cpu res/used/burst=23797/68007/44210 mem res/used/burst=60920832/113405/0 disk=0 complete=False
+   usage {'app_id': 'c30ebe645-b', 'kind': 'app', 'machine_id': '0000000000000004', 'machine_label:tier': 'std'} pod_ms=237643 cpu res/used/burst=11882/22922/11040 mem res/used/burst=30418304/107678/0 disk=0 complete=False
+   usage {'app_id': 'c30ebe645-a', 'kind': 'volume', 'machine_id': '0000000000000003', 'machine_label:tier': 'gold'} pod_ms=0 cpu res/used/burst=0/0/0 mem res/used/burst=0/0/0 disk=8885952 complete=False
+ok    usage: pod_ms of A and of B at least 180000
+ok    usage: every row is of A or B and carries the machine label tier (gold for A, std for B)
+ok    usage: complete is False on every row (the range includes today)
+ok    usage: query group_by ('app_id',) agrees with the finest query
+ok    usage: query group_by ('app_id', 'machine_id') agrees with the finest query
+ok    usage: query group_by ('kind', 'app_id', 'machine_id') agrees with the finest query
+ok    S1 deployed, group_by ('app_id',): 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading(s) ['(a and b equal)', 'total_a']; total == cpu+memory+disk in 1/2; scale = 2 digits in 2/2; fields not on the minor unit: 5; largest rounding 0.004647
+ok    S4 prices= (JPY), group_by ('app_id',): 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading(s) ['(a and b equal)']; total == cpu+memory+disk in 2/2; scale = 0 digits in 2/2; fields not on the minor unit: 5; largest rounding 0.457517
+ok    S1 deployed, group_by ('app_id', 'machine_id'): 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading(s) ['(a and b equal)', 'total_a']; total == cpu+memory+disk in 1/2; scale = 2 digits in 2/2; fields not on the minor unit: 5; largest rounding 0.004647
+ok    S4 prices= (JPY), group_by ('app_id', 'machine_id'): 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading(s) ['(a and b equal)']; total == cpu+memory+disk in 2/2; scale = 0 digits in 2/2; fields not on the minor unit: 5; largest rounding 0.457517
+ok    S1 deployed, group_by ('kind', 'app_id', 'machine_id'): 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading(s) ['(a and b equal)', 'total_a']; total == cpu+memory+disk in 2/3; scale = 2 digits in 3/3; fields not on the minor unit: 5; largest rounding 0.004647
+ok    S4 prices= (JPY), group_by ('kind', 'app_id', 'machine_id'): 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading(s) ['(a and b equal)']; total == cpu+memory+disk in 3/3; scale = 0 digits in 3/3; fields not on the minor unit: 5; largest rounding 0.457517
+ok    S4 prices= left the deployed sheet alone (prices.get is S1)
+ok    S1: every cpu and memory amount of A and B is at least 0.50
+ok    S1: rounding is visible in at least one field (exact amount not on a cent)
+== S2 deployed: valid bracket at attempt 1; load 11.24 20.28 18.48
+ok    S2: the usage rows are the ones of S1's bracket (nothing metered since)
+ok    S2 deployed, group_by ('app_id',): 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading(s) ['(a and b equal)']; total == cpu+memory+disk in 2/2; scale = 2 digits in 2/2; fields not on the minor unit: 5; largest rounding 0.002387
+ok    S2 deployed, group_by ('app_id', 'machine_id'): 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading(s) ['(a and b equal)']; total == cpu+memory+disk in 2/2; scale = 2 digits in 2/2; fields not on the minor unit: 5; largest rounding 0.002387
+ok    S2 deployed, group_by ('kind', 'app_id', 'machine_id'): 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading(s) ['(a and b equal)']; total == cpu+memory+disk in 3/3; scale = 2 digits in 3/3; fields not on the minor unit: 5; largest rounding 0.002387
+ok    S2: the costs differ from the S1 costs
+ok    S2: prices.get() is S2
+== S3 deployed: valid bracket at attempt 1; load 11.24 20.28 18.48
+ok    S3 deployed (match rule), group_by ('app_id',): 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading(s) ['(a and b equal)']; total == cpu+memory+disk in 2/2; scale = 2 digits in 2/2; fields not on the minor unit: 5; largest rounding 0.004052
+ok    S1 prices= while S3 is deployed, group_by ('app_id',): 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading(s) ['(a and b equal)', 'total_a']; total == cpu+memory+disk in 1/2; scale = 2 digits in 2/2; fields not on the minor unit: 5; largest rounding 0.004647
+ok    S3 deployed (match rule), group_by ('app_id', 'machine_id'): 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading(s) ['(a and b equal)']; total == cpu+memory+disk in 2/2; scale = 2 digits in 2/2; fields not on the minor unit: 5; largest rounding 0.004052
+ok    S1 prices= while S3 is deployed, group_by ('app_id', 'machine_id'): 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading(s) ['(a and b equal)', 'total_a']; total == cpu+memory+disk in 1/2; scale = 2 digits in 2/2; fields not on the minor unit: 5; largest rounding 0.004647
+ok    S3 deployed (match rule), group_by ('kind', 'app_id', 'machine_id'): 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading(s) ['(a and b equal)']; total == cpu+memory+disk in 3/3; scale = 2 digits in 3/3; fields not on the minor unit: 5; largest rounding 0.004052
+ok    S1 prices= while S3 is deployed, group_by ('kind', 'app_id', 'machine_id'): 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading(s) ['(a and b equal)', 'total_a']; total == cpu+memory+disk in 2/3; scale = 2 digits in 3/3; fields not on the minor unit: 5; largest rounding 0.004647
+ok    S3: prices.get() is S3
+0 failed; load 11.24 20.28 18.48
+exit code 0
+uptime  18:26:58 up  6:35,  1 user,  load average: 11.24, 20.28, 18.48
