@@ -1,0 +1,10 @@
+--- a/daemon/src/api/audit.rs
++++ b/daemon/src/api/audit.rs
+@@ -353,6 +353,7 @@
+     let Some(remote) = remote else {
+         return;
+     };
++    warn_failures(&Report { source: Source::Addr(remote.ip().to_canonical()), failures: 1, routes: route.to_string() });
+     let (ended, opened) = failures(|f| f.fail(remote.ip().to_canonical(), route, Instant::now()));
+     if let Some(r) = ended {
+         warn_failures(&r);

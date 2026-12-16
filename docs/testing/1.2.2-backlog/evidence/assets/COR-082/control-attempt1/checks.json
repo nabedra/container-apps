@@ -1,0 +1,7 @@
+[
+ {
+  "name": "run 1 control: at least 1 failed request",
+  "ok": false,
+  "detail": "0 failed of 9066: {'ok': 9066}"
+ }
+]

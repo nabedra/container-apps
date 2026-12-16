@@ -1,0 +1,6 @@
+# phase keep, load average 9.76 10.63 12.48
+restore authority exported on m2 (exit 0, stat ['600 root 2578 /srv/s41/auth.json']), sha256 8b0c0cfdaf5e, 2578 bytes, keys ['claim', 'control_ca_pem', 'issuer_pem', 'signature']; control CA sha256 d52ce7ddb83d; 12 token ids listed
+kept: remote-022.db, local-022.db, auth.json, secrets.json, meta.json
+
+keep: 0 statements, 0 hold, 0 fail
+# exit 0

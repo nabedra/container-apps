@@ -1,0 +1,8 @@
+net.ipv4.conf.nca0.route_localnet = 1
+net.ipv4.conf.nca0.route_localnet = 1
+table ip sec014ctl {
+	chain pre {
+		type nat hook prerouting priority dstnat; policy accept;
+		iifname "nca0" tcp dport 2019 dnat to 127.0.0.1:2019
+	}
+}

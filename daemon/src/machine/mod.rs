@@ -11,6 +11,7 @@ pub(crate) mod authorization;
 pub(crate) mod certificates; // 1.2.1
 pub mod facts; // 1.1.0: P6
 pub mod health;
+pub mod images; // 1.2.2 image collection
 pub mod joblogs;
 pub mod leave; // 1.1.0: DECISIONS 36
 pub mod reconciler;
@@ -60,6 +61,11 @@ pub struct MachineContext {
     /// Amazon ECR tokens: instance-role logins this machine signs, and (on a voter) logins
     /// signed with keys from secrets for the machines it serves.
     pub ecr: Arc<crate::ecr::EcrTokens>,
+    /// Bumped after this machine started a job attempt's container: a log follow waiting for
+    /// it looks again (`joblogs::stream`).
+    pub job_started: Arc<tokio::sync::watch::Sender<u64>>,
+    /// (1.2.2) Keeps a start and the removal of its image apart (`images`).
+    pub images: images::ImageLocks,
 }
 
 /// The voters' peer endpoints from `local.db`.
@@ -110,6 +116,8 @@ pub async fn start(
     tasks.push(tokio::spawn(health::run(ctx.clone(), shutdown.clone())));
     // (1.1.0, P10) Usage metering of this machine (`usage.db`).
     tasks.push(tokio::spawn(usage::run(ctx.clone(), shutdown.clone())));
+    // (1.2.2) Removal of the images this machine pulled and no longer uses.
+    tasks.push(tokio::spawn(images::run(ctx.clone(), shutdown.clone())));
     // (1.2.2) On ingress machines: the wake listener and the route activity reports.
     tasks.push(tokio::spawn(wake::serve(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(route_activity::run(

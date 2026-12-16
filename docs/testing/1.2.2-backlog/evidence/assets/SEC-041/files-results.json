@@ -1,0 +1,78 @@
+{
+ "local backup, daemon umask 022: every file the daemon created is 0600 from creation": {
+  "ok": true,
+  "detail": "3 files (.backup-828b1b66-3137-40d4-a96d-be731b2591ca.db, .backup-828b1b66-3137-40d4-a96d-be731b2591ca.db-journal, loc-022.db); all 0600, no chmod"
+ },
+ "local backup, umask 022: the CLI exits 0 and the final file is 0600 (end state)": {
+  "ok": true,
+  "detail": "exit 0, stat ['600 root 892992 /srv/s41/bk/loc-022.db']"
+ },
+ "local backup, umask 022: the sampler saw only 0600 on every backup file it caught": {
+  "ok": true,
+  "detail": "3 names, modes ['0o600']"
+ },
+ "remote backup, daemon umask 022: every file the daemon created is 0600 from creation": {
+  "ok": true,
+  "detail": "3 files (.backup-07ed4495-aac0-4b0c-bf80-0d5b6eef4620.db, .backup-07ed4495-aac0-4b0c-bf80-0d5b6eef4620.db-journal, backup-1cf0b09276ca4dfda1babc50b40fe795.tmp); all 0600, no chmod"
+ },
+ "remote backup, CLI umask 022: its temporary file and its final file are 0600 from creation": {
+  "ok": true,
+  "detail": "2 files; created 0600, renamed into place"
+ },
+ "remote backup, CLI umask 022: exit 0 and the final file is 0600 (end state), no temporary file left": {
+  "ok": true,
+  "detail": "exit 0, stat ['600 root 892992 /srv/s41/bk/rem-022.db']"
+ },
+ "remote backup, umask 022: the sampler saw only 0600 on every backup file it caught": {
+  "ok": true,
+  "detail": "daemon dir 3 names, CLI dir 2 names, modes ['0o600']"
+ },
+ "local backup to a path that holds a 0644 file: refused, the file is unchanged (mode, inode, content), no stage left": {
+  "ok": true,
+  "detail": "exit 1, 'error: conflict: /srv/s41/bk/exist-loc.db already exists', still ['644 root 11 /srv/s41/bk/exist-loc.db']"
+ },
+ "POST /v3/local/backup (socket) to a path that holds a 0644 file: refused with a conflict, the file is unchanged": {
+  "ok": true,
+  "detail": "'HTTP/1.1 409 Conflict {\"error\":{\"code\":\"conflict\",\"message\":\"backup file already exists\",\"request_id\":\"req_12079c5a8e8e445499c54b74d298b471\"', still ['644 root 11 /srv/s41/bk/exist-loc.db']"
+ },
+ "remote backup to a path that holds a 0644 file: refused, the file is unchanged (mode, inode, content), no temporary file": {
+  "ok": true,
+  "detail": "exit 1, '{\"error\":{\"code\":\"conflict\",\"message\":\"/srv/s41/bk/exist-rem.db already exists\",\"path\":null}}', still ['644 root 12 /srv/s41/bk/exist-rem.db']"
+ },
+ "remote backup with a stale 0644 temporary file at its path: the file is removed and re-created 0600, final 0600": {
+  "ok": true,
+  "detail": "exit 0, stat ['600 root 892992 /srv/s41/bk/stale-rem.db']; creation 0600"
+ },
+ "CLI with a read key: exit non-zero, no file and no temporary file is created": {
+  "ok": true,
+  "detail": "exit 1, '{\"error\":{\"code\":\"forbidden\",\"message\":\"scope read cannot call GET /v3/backup (request req_08fd18df5'"
+ },
+ "local backup, daemon umask 000: every file the daemon created is 0600 from creation": {
+  "ok": true,
+  "detail": "3 files (.backup-1202405b-83cd-462f-b79c-0bbd380a2f6a.db, .backup-1202405b-83cd-462f-b79c-0bbd380a2f6a.db-journal, loc-000.db); all 0600, no chmod"
+ },
+ "local backup, umask 000: the CLI exits 0 and the final file is 0600 (end state)": {
+  "ok": true,
+  "detail": "exit 0, stat ['600 root 892992 /srv/s41/bk/loc-000.db']"
+ },
+ "local backup, umask 000: the sampler saw only 0600 on every backup file it caught": {
+  "ok": true,
+  "detail": "3 names, modes ['0o600']"
+ },
+ "remote backup, daemon umask 000: every file the daemon created is 0600 from creation": {
+  "ok": true,
+  "detail": "3 files (.backup-58004813-5ad0-45c9-bb9f-3bdb2fdb1de4.db, .backup-58004813-5ad0-45c9-bb9f-3bdb2fdb1de4.db-journal, backup-c60ef3020d9046298a6fb7eb184948f7.tmp); all 0600, no chmod"
+ },
+ "remote backup, CLI umask 000: its temporary file and its final file are 0600 from creation": {
+  "ok": true,
+  "detail": "2 files; created 0600, renamed into place"
+ },
+ "remote backup, CLI umask 000: exit 0 and the final file is 0600 (end state), no temporary file left": {
+  "ok": true,
+  "detail": "exit 0, stat ['600 root 892992 /srv/s41/bk/rem-000.db']"
+ },
+ "remote backup, umask 000: the sampler saw only 0600 on every backup file it caught": {
+  "ok": true,
+  "detail": "daemon dir 3 names, CLI dir 2 names, modes ['0o600']"
+ }
+}

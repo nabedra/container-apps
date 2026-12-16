@@ -1,0 +1,81 @@
+step install 2026-12-16T13:18:30Z; commit 95af5edd1f549456fd9cc3d5f584270b3d14632c; binary /home/dev/nca123/rel/nca-d93679da sha256 6049e0edeef346b876838ce444377cc77781a7503831d3dbb2832c6f3ffe6c4c
+ 14:18:30 up  2:26,  1 user,  load average: 16.99, 17.63, 15.53
+6049e0edeef346b876838ce444377cc77781a7503831d3dbb2832c6f3ffe6c4c  /home/dev/nca123/live-nca-bl-sec001/nca
+nca 1.2.2
+active
+nca 1.2.2
+active
+nca 1.2.2
+active
+state installed; machines ['m1', 'm2', 'm3']; ingress []; 2026-12-16T13:18:33Z; load ['15.95', '17.40', '15.46']
+ok   [installed m1] every expected listener of the root namespace is there
+ok   [installed m1] no listener beyond the table in the root namespace
+ok   [installed m1] the process of each expected listener is the one named
+ok   [installed m1] exact agreement: 3 listeners in the root namespace, 3 expected
+ok   [installed m1] other namespaces (0: ['root']): only a web pod's 8080 and Docker's embedded DNS
+ok   [installed m1] `ss -lnup` and the UDP rows of `ss -lntup` list the same 1 sockets
+ok   [installed m1] no raw socket in any namespace
+NOTE [installed m1] packet sockets: 0
+ok   [installed m1] no UDP VXLAN listener (4789, 8472) in any namespace
+ok   [installed m1] no vxlan link
+ok   [installed m1] no WireGuard interface before enrolment: []
+ok   [installed m1] underlay TCP (wildcard or eth0 address): [] (documented [])
+ok   [installed m1] underlay UDP (wildcard or eth0 address): [] (documented [])
+ok   [installed m1] every `ss` ran without error
+NOTE [installed m1] listeners in the table that no 1.2.2 document names: ['tcp 127.0.0.1:eph']
+ok   [installed m2] every expected listener of the root namespace is there
+ok   [installed m2] no listener beyond the table in the root namespace
+ok   [installed m2] the process of each expected listener is the one named
+ok   [installed m2] exact agreement: 3 listeners in the root namespace, 3 expected
+ok   [installed m2] other namespaces (0: ['root']): only a web pod's 8080 and Docker's embedded DNS
+ok   [installed m2] `ss -lnup` and the UDP rows of `ss -lntup` list the same 1 sockets
+ok   [installed m2] no raw socket in any namespace
+NOTE [installed m2] packet sockets: 0
+ok   [installed m2] no UDP VXLAN listener (4789, 8472) in any namespace
+ok   [installed m2] no vxlan link
+ok   [installed m2] no WireGuard interface before enrolment: []
+ok   [installed m2] underlay TCP (wildcard or eth0 address): [] (documented [])
+ok   [installed m2] underlay UDP (wildcard or eth0 address): [] (documented [])
+ok   [installed m2] every `ss` ran without error
+NOTE [installed m2] listeners in the table that no 1.2.2 document names: ['tcp 127.0.0.1:eph']
+ok   [installed m3] every expected listener of the root namespace is there
+ok   [installed m3] no listener beyond the table in the root namespace
+ok   [installed m3] the process of each expected listener is the one named
+ok   [installed m3] exact agreement: 3 listeners in the root namespace, 3 expected
+ok   [installed m3] other namespaces (0: ['root']): only a web pod's 8080 and Docker's embedded DNS
+ok   [installed m3] `ss -lnup` and the UDP rows of `ss -lntup` list the same 1 sockets
+ok   [installed m3] no raw socket in any namespace
+NOTE [installed m3] packet sockets: 0
+ok   [installed m3] no UDP VXLAN listener (4789, 8472) in any namespace
+ok   [installed m3] no vxlan link
+ok   [installed m3] no WireGuard interface before enrolment: []
+ok   [installed m3] underlay TCP (wildcard or eth0 address): [] (documented [])
+ok   [installed m3] underlay UDP (wildcard or eth0 address): [] (documented [])
+ok   [installed m3] every `ss` ran without error
+NOTE [installed m3] listeners in the table that no 1.2.2 document names: ['tcp 127.0.0.1:eph']
+ok   [installed m1] TCP scan of 172.31.242.11 covered 65535 ports (open 0, refused 65535, filtered 0, other 0) in 24.3 s
+ok   [installed m1] TCP ports open from outside: [] (documented [])
+ok   [installed m1] TCP ports open from outside equal the underlay listeners of the inventory: []
+NOTE [installed m1] UDP probes 172.31.242.11: {53: 'refused', 7400: 'refused', 51820: 'refused', 443: 'refused', 4789: 'refused', 8472: 'refused'}
+ok   [installed m1] UDP 4789 and 8472 refused (no VXLAN listener): refused, refused
+ok   [installed m1] UDP 53 on the host address is not answered: refused
+ok   [installed m1] UDP 7400 refused and 51820 refused (refused expected)
+ok   [installed m1] UDP 443 refused; the inventory has a UDP 443 underlay listener: False
+ok   [installed m2] TCP scan of 172.31.242.12 covered 65535 ports (open 0, refused 65535, filtered 0, other 0) in 23.0 s
+ok   [installed m2] TCP ports open from outside: [] (documented [])
+ok   [installed m2] TCP ports open from outside equal the underlay listeners of the inventory: []
+NOTE [installed m2] UDP probes 172.31.242.12: {53: 'refused', 7400: 'refused', 51820: 'refused', 443: 'refused', 4789: 'refused', 8472: 'refused'}
+ok   [installed m2] UDP 4789 and 8472 refused (no VXLAN listener): refused, refused
+ok   [installed m2] UDP 53 on the host address is not answered: refused
+ok   [installed m2] UDP 7400 refused and 51820 refused (refused expected)
+ok   [installed m2] UDP 443 refused; the inventory has a UDP 443 underlay listener: False
+ok   [installed m3] TCP scan of 172.31.242.13 covered 65535 ports (open 0, refused 65535, filtered 0, other 0) in 22.9 s
+ok   [installed m3] TCP ports open from outside: [] (documented [])
+ok   [installed m3] TCP ports open from outside equal the underlay listeners of the inventory: []
+NOTE [installed m3] UDP probes 172.31.242.13: {53: 'refused', 7400: 'refused', 51820: 'refused', 443: 'refused', 4789: 'refused', 8472: 'refused'}
+ok   [installed m3] UDP 4789 and 8472 refused (no VXLAN listener): refused, refused
+ok   [installed m3] UDP 53 on the host address is not answered: refused
+ok   [installed m3] UDP 7400 refused and 51820 refused (refused expected)
+ok   [installed m3] UDP 443 refused; the inventory has a UDP 443 underlay listener: False
+SUMMARY installed: 0 failing
+exit 0 for installed

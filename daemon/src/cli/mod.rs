@@ -1,5 +1,5 @@
 //! Owner: F (1.1.0: P11). Plan: CLI reference, Contracts ("The CLI and the SDK are two clients
-//! of this one API"); wire: `docs/api/v2.md` §17.
+//! of this one API"); wire and command table: `docs/api/v3.md`, "Command line".
 //!
 //! One function per command (or per command group, taking its subcommand). `main.rs` parses
 //! [`args::Cli`] and calls these. Output: human tables by default; `--json` prints the API's
@@ -150,19 +150,21 @@ fn if_match(rev: &Option<String>) -> Vec<(&str, &str)> {
         .unwrap_or_default()
 }
 
-/// Every item of a list, following `next_page_token`; with `limit`, at most that many (also
-/// sent as the page size, capped at 1000).
+/// Every item of a list, following `next_page_token`.
 async fn list(c: &Client, path: &str) -> Result<Vec<Value>> {
-    list_n(c, "GET", path, None, None).await
+    Ok(list_n(c, "GET", path, None, None).await?.0)
 }
 
+/// [`list`]; with `limit`, at most that many items (also sent as the page size, capped at
+/// 1000) and the API's `next_page_token` when the limit cut the list (`None` when nothing is
+/// left).
 async fn list_n(
     c: &Client,
     method: &str,
     path: &str,
     body: Option<&Value>,
     limit: Option<u32>,
-) -> Result<Vec<Value>> {
+) -> Result<(Vec<Value>, Option<String>)> {
     let mut out: Vec<Value> = Vec::new();
     let mut token: Option<String> = None;
     loop {
@@ -177,7 +179,7 @@ async fn list_n(
         let v: Value = c.request(method, &with_query(path, &q), body, &[]).await?;
         let mut m = match v {
             Value::Object(m) => m,
-            Value::Null => return Ok(out),
+            Value::Null => return Ok((out, None)),
             other => {
                 return Err(Error::unavailable(format!(
                     "{method} {path}: expected a list, got {}",
@@ -188,14 +190,14 @@ async fn list_n(
         if let Some(Value::Array(items)) = m.remove("items") {
             out.extend(items);
         }
-        if let Some(l) = limit {
-            if out.len() >= l as usize {
-                out.truncate(l as usize);
-                return Ok(out);
-            }
-        }
-        match m.remove("next_page_token") {
-            Some(Value::String(next)) if !next.is_empty() => {
+        let next = match m.remove("next_page_token") {
+            Some(Value::String(next)) if !next.is_empty() => Some(next),
+            _ => None,
+        };
+        match after_page(out.len(), limit, next) {
+            Err(why) => return Err(Error::unavailable(format!("{method} {path}: {why}"))),
+            Ok(Page::End(next)) => return Ok((out, next)),
+            Ok(Page::Next(next)) => {
                 if token.as_deref() == Some(next.as_str()) {
                     return Err(Error::unavailable(format!(
                         "{method} {path}: the server repeated a page token"
@@ -203,8 +205,31 @@ async fn list_n(
                 }
                 token = Some(next);
             }
-            _ => return Ok(out),
         }
+    }
+}
+
+#[derive(Debug, PartialEq)]
+enum Page {
+    /// Read the page this token names.
+    Next(String),
+    /// The list ends here, with the API's token (`None` when nothing is left).
+    End(Option<String>),
+}
+
+/// After a page, with `read` items so far: read on while there is a next page and the limit is
+/// not reached. The API's token resumes right after the last item read, so more items than the
+/// limit (more than was asked) is an error rather than a cut whose token would skip items.
+fn after_page(
+    read: usize,
+    limit: Option<u32>,
+    next: Option<String>,
+) -> std::result::Result<Page, String> {
+    let limit = limit.map(|l| l as usize);
+    match (next, limit) {
+        (_, Some(l)) if read > l => Err(format!("the server sent {read} items for a limit of {l}")),
+        (Some(next), l) if l.is_none_or(|l| read < l) => Ok(Page::Next(next)),
+        (next, _) => Ok(Page::End(next)),
     }
 }
 
@@ -340,16 +365,18 @@ fn table(rows: &[Value], cols: &[(&str, &str)]) {
     }
 }
 
-/// Key: value lines for one object; nested values compact.
+/// Key: value lines for one object; nested values compact and whole.
 fn kv(v: &Value) {
     match v {
         Value::Object(m) => {
             let w = m.keys().map(|k| k.len()).max().unwrap_or(0);
             for (k, x) in m {
                 let val = if is_time_key(k) {
-                    x.as_i64().map(fmt_time).unwrap_or_else(|| short(x, 200))
+                    x.as_i64()
+                        .map(fmt_time)
+                        .unwrap_or_else(|| short(x, usize::MAX))
                 } else {
-                    short(x, 200)
+                    short(x, usize::MAX)
                 };
                 println!("{k:<w$}  {val}");
             }
@@ -375,14 +402,29 @@ fn show_list(
     cols: &[(&str, &str)],
     to_row: Option<fn(&Value) -> Value>,
 ) {
+    show_page(g, rows, None, cols, to_row);
+}
+
+/// [`show_list`] of a list that `--limit` may have cut: `next` is the API's token where it
+/// goes on (a note for a person).
+fn show_page(
+    g: &Global,
+    rows: Vec<Value>,
+    next: Option<String>,
+    cols: &[(&str, &str)],
+    to_row: Option<fn(&Value) -> Value>,
+) {
     if g.json {
-        print_json(&json!({ "items": rows, "next_page_token": null }));
+        print_json(&json!({ "items": rows, "next_page_token": next }));
     } else {
         let rows: Vec<Value> = match to_row {
             Some(f) => rows.iter().map(f).collect(),
             None => rows,
         };
         table(&rows, cols);
+        if next.is_some() {
+            note(g, "more items exist: raise --limit to see them");
+        }
     }
 }
 
@@ -703,7 +745,13 @@ pub async fn uninstall(g: &Global, purge: bool) -> Result<()> {
 pub async fn status(g: &Global) -> Result<()> {
     let sock = local_socket();
     let unit = crate::install::unit_state();
-    if tokio::net::UnixStream::connect(&sock).await.is_err() {
+    if let Err(e) = tokio::net::UnixStream::connect(&sock).await {
+        if e.kind() == std::io::ErrorKind::PermissionDenied {
+            return Err(Error::forbidden(format!(
+                "permission denied on {}: this command needs root",
+                sock.display()
+            )));
+        }
         return Err(Error::unavailable(format!(
             "the daemon is not running (unit: {unit}); start it with `nca start`"
         )));
@@ -1502,10 +1550,11 @@ pub async fn events(g: &Global, a: EventsArgs) -> Result<()> {
     if let Some(c) = a.cursor {
         q.push(format!("cursor={c}"));
     }
-    let rows = list_n(&cl, "GET", &with_query("/v3/events", &q), None, a.limit).await?;
-    show_list(
+    let (rows, next) = list_n(&cl, "GET", &with_query("/v3/events", &q), None, a.limit).await?;
+    show_page(
         g,
         rows,
+        next,
         EVENT_COLS,
         Some(|r| {
             let mut r = r.clone();
@@ -1777,34 +1826,80 @@ async fn stream_logs(g: &Global, cl: &Client, path: &str) -> Result<()> {
 pub async fn cluster_webhook(g: &Global, c: ClusterWebhookCmd) -> Result<()> {
     let cl = admin_client(g).await?;
     let path = |id: &str| format!("/v3/webhooks/{}", encode(id));
-    let answer = match c {
-        ClusterWebhookCmd::List => json!(list(&cl, "/v3/webhooks").await?),
-        ClusterWebhookCmd::Get { id } => get(&cl, &path(&id)).await?,
+    match c {
+        ClusterWebhookCmd::List => {
+            let rows = list(&cl, "/v3/webhooks").await?;
+            show_list(
+                g,
+                rows,
+                &[
+                    ("ID", "/id"),
+                    ("URL", "/url"),
+                    ("EVENTS", "/events"),
+                    ("SECRET", "/secret/secret"),
+                    ("INFRA", "/infrastructure"),
+                    ("VERSION", "/version"),
+                ],
+                None,
+            );
+        }
+        ClusterWebhookCmd::Get { id } => show(g, &get(&cl, &path(&id)).await?, kv),
         ClusterWebhookCmd::Remove { id, if_version } => {
-            write(
+            let v = write(
                 &cl,
                 "DELETE",
                 &path(&id),
                 None,
                 &if_match(&if_version.map(|v| v.to_string())),
             )
-            .await?
+            .await?;
+            let msg = if v.get("removed") == Some(&json!(true)) {
+                format!("webhook {id} removed (revision {})", col(&v, "/revision"))
+            } else {
+                format!("webhook {id} did not exist")
+            };
+            done(g, msg, &v);
         }
         ClusterWebhookCmd::Test { id } => {
-            write(
+            let v = write(
                 &cl,
                 "POST",
                 &format!("{}:test", path(&id)),
                 Some(&json!({})),
                 &[],
             )
-            .await?
+            .await?;
+            let outcome = if v.get("ok") == Some(&json!(true)) {
+                "delivered"
+            } else {
+                "failed"
+            };
+            done(
+                g,
+                format!(
+                    "webhook {id} test {outcome} ({})",
+                    str_of(&v, "/message").unwrap_or("-")
+                ),
+                &v,
+            );
         }
         ClusterWebhookCmd::Deliveries { id } => {
-            json!(list(&cl, &format!("{}/deliveries", path(&id))).await?)
+            let rows = list(&cl, &format!("{}/deliveries", path(&id))).await?;
+            show_list(
+                g,
+                rows,
+                &[
+                    ("EVENT", "/event_id"),
+                    ("STATE", "/state"),
+                    ("ATTEMPTS", "/attempts"),
+                    ("LAST_ATTEMPT", "/last_attempt_at"),
+                    ("POD", "/pod_id"),
+                    ("MESSAGE", "/message"),
+                ],
+                None,
+            );
         }
-    };
-    print_json(&answer);
+    }
     Ok(())
 }
 
@@ -2247,6 +2342,10 @@ fn print_deployment(d: &Value) {
         col(d, "/revision"),
         col(d, "/id")
     );
+    print_changes(d);
+}
+
+fn print_changes(d: &Value) {
     let changes: Vec<Value> = d
         .get("changes")
         .and_then(Value::as_array)
@@ -2263,6 +2362,28 @@ fn print_deployment(d: &Value) {
             ],
         );
     }
+}
+
+/// A deploy preview (v3.md, Declarations): the changes, each workload's resolved images and
+/// the review token to submit with the same file.
+fn print_review(v: &Value) {
+    if v.get("changes")
+        .and_then(Value::as_array)
+        .is_none_or(Vec::is_empty)
+    {
+        println!("no changes");
+    }
+    print_changes(v);
+    let images = v.get("resolved_images").and_then(Value::as_object);
+    for (workload, refs) in images.into_iter().flatten() {
+        for (image, resolved) in refs.as_object().into_iter().flatten() {
+            println!("{workload}: {image} -> {}", short(resolved, usize::MAX));
+        }
+    }
+    println!(
+        "review token: {}",
+        str_of(v, "/review_token").unwrap_or("-")
+    );
 }
 
 /// Polls `GET /v3/deployments/{id}` every second until `ready` (Ok), `failed`, `superseded`
@@ -2353,7 +2474,7 @@ pub async fn app(g: &Global, c: AppCmd) -> Result<()> {
     match c {
         AppCmd::Get { id } => {
             // Include read metadata. A deploy file wraps specs in a resources array.
-            print_json(&get(&cl, &app_path(&id)?).await?);
+            show(g, &get(&cl, &app_path(&id)?).await?, kv);
         }
         AppCmd::Status { id } => {
             let v = get(&cl, &format!("{}/status", app_path(&id)?)).await?;
@@ -2485,12 +2606,22 @@ pub async fn app(g: &Global, c: AppCmd) -> Result<()> {
                 json!(parse_duration_ms(&duration)?)
             };
             let path = format!("{}:set-max-runtime", app_path(&id)?);
-            print_json(&write(&cl, "POST", &path, Some(&json!({"max_runtime":value})), &[]).await?);
+            let msg = if value.is_null() {
+                format!("app {id}: max runtime cleared")
+            } else {
+                format!("app {id}: max runtime {duration}")
+            };
+            let v = write(&cl, "POST", &path, Some(&json!({"max_runtime":value})), &[]).await?;
+            done(g, msg, &v);
         }
         AppCmd::Sources { id } => {
-            print_json(&json!(
-                list(&cl, &format!("{}/sources", app_path(&id)?)).await?
-            ));
+            let rows = list(&cl, &format!("{}/sources", app_path(&id)?)).await?;
+            show_list(
+                g,
+                rows,
+                &[("KIND", "/kind"), ("ID", "/id"), ("PROTOCOL", "/protocol")],
+                None,
+            );
         }
     }
     Ok(())
@@ -2548,7 +2679,7 @@ pub async fn job(g: &Global, c: JobCmd) -> Result<()> {
     let cl = admin_client(g).await?;
     match c {
         JobCmd::Get { id } => {
-            print_json(&get(&cl, &job_path(&id)?).await?);
+            show(g, &get(&cl, &job_path(&id)?).await?, kv);
         }
         JobCmd::Remove { id, if_version } => {
             let rev = if_version.map(|r| r.to_string());
@@ -2588,8 +2719,8 @@ pub async fn job(g: &Global, c: JobCmd) -> Result<()> {
             if let Some(s) = &state {
                 q.push(format!("state={}", encode(s)));
             }
-            let rows = list_n(&cl, "GET", &with_query("/v3/runs", &q), None, limit).await?;
-            show_list(g, rows, RUN_COLS, None);
+            let (rows, next) = list_n(&cl, "GET", &with_query("/v3/runs", &q), None, limit).await?;
+            show_page(g, rows, next, RUN_COLS, None);
         }
         JobCmd::Run(RunCmd::Get { run }) => {
             let v = get(&cl, &run_path(&run)?).await?;
@@ -2741,7 +2872,7 @@ pub async fn deploy(g: &Global, args: DeployArgs) -> Result<()> {
     let cl = admin_client(g).await?;
     let reply = write(&cl, "POST", "/v3/deploy", Some(&body), &[]).await?;
     if args.dry_run {
-        print_json(&reply);
+        show(g, &reply, print_review);
         Ok(())
     } else {
         finish_deployment(g, &cl, reply, args.wait.as_deref()).await
@@ -2786,9 +2917,10 @@ pub async fn volume(g: &Global, c: VolumeCmd) -> Result<()> {
     nonempty(&id, "volume id")?;
     let path = format!("/v3/volumes/{}", encode(&id));
     if remove {
-        print_json(&write(&cl, "DELETE", &path, None, &[]).await?);
+        let v = write(&cl, "DELETE", &path, None, &[]).await?;
+        done(g, format!("volume {id}: {}", col(&v, "/state")), &v);
     } else {
-        print_json(&get(&cl, &path).await?);
+        show(g, &get(&cl, &path).await?, kv);
     }
     Ok(())
 }
@@ -2877,7 +3009,7 @@ pub async fn costs(g: &Global, a: CostsArgs) -> Result<()> {
         "prices": prices,
     });
     // A read sent as POST: no Idempotency-Key, paginated through the query (v2.md §11.12).
-    let rows = list_n(&cl, "POST", "/v3/usage:costs", Some(&body), None).await?;
+    let (rows, _) = list_n(&cl, "POST", "/v3/usage:costs", Some(&body), None).await?;
     show_list(
         g,
         rows,
@@ -2903,7 +3035,7 @@ pub async fn costs(g: &Global, a: CostsArgs) -> Result<()> {
 pub async fn prices(g: &Global, c: PricesCmd) -> Result<()> {
     let cl = admin_client(g).await?;
     match c {
-        PricesCmd::Get => print_json(&get(&cl, "/v3/prices").await?),
+        PricesCmd::Get => show(g, &get(&cl, "/v3/prices").await?, kv),
         PricesCmd::Remove { if_version } => {
             let rev = if_version.map(|r| r.to_string());
             let v = write(&cl, "DELETE", "/v3/prices", None, &if_match(&rev)).await?;
@@ -2934,4 +3066,25 @@ pub async fn machine_scale(g: &Global, c: MachineScaleCmd) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_limit_ends_the_list_with_the_api_token() {
+        let t = || Some("t".to_string());
+        // Without a limit: every page.
+        assert_eq!(after_page(100, None, t()), Ok(Page::Next("t".into())));
+        assert_eq!(after_page(100, None, None), Ok(Page::End(None)));
+        // Under the limit: on while there is a next page.
+        assert_eq!(after_page(2, Some(3), t()), Ok(Page::Next("t".into())));
+        assert_eq!(after_page(2, Some(3), None), Ok(Page::End(None)));
+        // At the limit: the API's token when more items exist, none when nothing is left.
+        assert_eq!(after_page(3, Some(3), t()), Ok(Page::End(t())));
+        assert_eq!(after_page(3, Some(3), None), Ok(Page::End(None)));
+        // Past it: no token resumes right after a cut.
+        assert!(after_page(4, Some(3), t()).is_err());
+    }
 }

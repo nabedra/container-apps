@@ -650,9 +650,24 @@ enum PullAuth {
     },
 }
 
+/// Pulls `image`, which was missing, and records it as this machine's (image collection,
+/// `super::images`).
+async fn pull_with(
+    ctx: super::MachineContext,
+    record: AllocationRecord,
+    image: ImageRef,
+    auth: PullAuth,
+) -> crate::Result<ImageDigest> {
+    let pulled = pull_again_if_refused(ctx.clone(), record, image.clone(), auth).await;
+    if pulled.is_ok() {
+        super::images::record_pull(&ctx.local, &image);
+    }
+    pulled
+}
+
 /// Pulls `image`; when the registry refuses the login, drops the cached one and asks once
 /// more (a voter for a delivered login, ECR for a role login).
-async fn pull_with(
+async fn pull_again_if_refused(
     ctx: super::MachineContext,
     record: AllocationRecord,
     image: ImageRef,
@@ -1109,6 +1124,9 @@ async fn create_and_start(
         }
     } else {
         ctx.runtime.start(&id).await?;
+    }
+    if super::joblogs::is_job(&key.instance) {
+        ctx.job_started.send_modify(|n| *n = n.wrapping_add(1));
     }
     if receipt_enabled {
         let observed_at = now_ms();
@@ -1577,6 +1595,9 @@ async fn execute(
 ) -> bool {
     let mut removed_any = false;
     let mut cached_starts = Vec::with_capacity(MAX_CACHED_STARTS);
+    // (1.2.2) Each start's image, held from its check until the end of the pass, after its
+    // container was created: image collection does not remove it meanwhile.
+    let mut images = Vec::new();
     // Preserve removal and report order and give saturated pull slots to the next eligible
     // keys after the last admission. The unchanged order within each group is deterministic.
     actions.sort_by_key(|action| match action {
@@ -1610,6 +1631,11 @@ async fn execute(
                     continue;
                 };
                 let image = pinned_image(alloc);
+                // Being removed right now: the next pass starts it (and pulls it again).
+                let Some(hold) = ctx.images.hold(&image) else {
+                    continue;
+                };
+                images.push(hold);
                 if existing.is_none() && memory.prepared.remove(&key).as_ref() != Some(&image) {
                     if pulls.contains(&key) {
                         continue;
@@ -1690,6 +1716,7 @@ async fn execute(
         }
     }
     start_cached_wave(ctx, memory, &mut cached_starts).await;
+    drop(images);
     removed_any
 }
 
@@ -1699,6 +1726,7 @@ async fn execute(
 pub(crate) async fn prepull(
     me: MachineId,
     view: super::view::ViewCache,
+    local: crate::local::LocalHandle,
     resolver: std::sync::Arc<crate::scheduler::RuntimeResolver>,
     mut shutdown: tokio::sync::watch::Receiver<bool>,
 ) {
@@ -1731,6 +1759,7 @@ pub(crate) async fn prepull(
                 let credentials = resolver.state.handler_image_credentials(&image)?;
                 let auth = resolver.auth_for(&image.0, credentials.as_ref()).await?;
                 resolver.rt.pull(&image, auth.as_ref()).await?;
+                super::images::record_pull(&local, &image);
                 Ok(true)
             };
             let result = tokio::select! {

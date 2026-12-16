@@ -1,0 +1,233 @@
+[
+ {
+  "name": "pre: `systemctl list-unit-files nca.service` lists nothing",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: /var/lib/nca does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: /etc/nca does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: /run/nca does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: /etc/systemd/system/nca.service does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: no nca process",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: no Docker network or device or nftables table of nca",
+  "ok": true,
+  "detail": "networks ['bridge', 'host', 'none']; devices ['docker0', 'enp39s0', 'lo']; tables ['table ip filter', 'table ip nat', 'table ip6 filter', 'table ip6 nat']",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: no container with an nca.* label",
+  "ok": true,
+  "detail": "0 found",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: the only file named nca* there is the binary just copied to /usr/local/bin/nca",
+  "ok": true,
+  "detail": "['/usr/local/bin/nca']",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "`sudo nca install` exits 0",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "systemctl is-active nca prints active",
+  "ok": true,
+  "detail": "printed 'active'; read 0.7 s after the install command started",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "systemctl is-enabled nca prints enabled",
+  "ok": true,
+  "detail": "printed 'enabled'; read 0.7 s after the install command started",
+  "group": "criteria",
+  "target": true
+ },
+ {
+  "name": "the unit file contains Restart=always",
+  "ok": true,
+  "detail": "574 bytes",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "/etc/nca/config.json exists (file)",
+  "ok": true,
+  "detail": "; read 0.7 s after the install command started",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "/var/lib/nca exists (directory)",
+  "ok": true,
+  "detail": "; read 0.7 s after the install command started",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "/run/nca exists (directory)",
+  "ok": true,
+  "detail": "; read 0.7 s after the install command started",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "/run/nca/nca.sock exists (socket)",
+  "ok": true,
+  "detail": "; read 0.7 s after the install command started",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "`nca status --json` reports the daemon running and no cluster",
+  "ok": true,
+  "detail": "exit 0, daemon 'running', unit 'active', local.initialised False, cluster None, error {\"code\": \"unavailable\", \"message\": \"this daemon is not initialised: run `nca init` or `nca join`\"}; read 0.7 s after the install command started",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "`sudo nca machines` exits 1 and names the reason",
+  "ok": true,
+  "detail": "exit 1; stderr: error: unavailable: this daemon is not initialised: run `nca init` or `nca join` (request req_52cae6fe358344e58ba0d46b0022d082); stdout 0 bytes",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "`sudo nca cluster status` exits 1 and names the reason",
+  "ok": true,
+  "detail": "exit 1; stderr: error: unavailable: this daemon is not initialised: run `nca init` or `nca join` (request req_35c4c4efe2d9417abea9246575178ebc); stdout 0 bytes",
+  "group": "extra",
+  "target": false
+ },
+ {
+  "name": "`sudo nca apps` exits 1 and names the reason",
+  "ok": true,
+  "detail": "exit 1; stderr: error: unavailable: this daemon is not initialised: run `nca init` or `nca join` (request req_cfc6e86bcf894a31bece9be1bae2dd4b); stdout 0 bytes",
+  "group": "extra",
+  "target": false
+ },
+ {
+  "name": "`sudo nca jobs` exits 1 and names the reason",
+  "ok": true,
+  "detail": "exit 1; stderr: error: unavailable: this daemon is not initialised: run `nca init` or `nca join` (request req_01e87d0e51784bb78527c4fa9017fe79); stdout 0 bytes",
+  "group": "extra",
+  "target": false
+ },
+ {
+  "name": "`sudo nca volumes` exits 1 and names the reason",
+  "ok": true,
+  "detail": "exit 1; stderr: error: unavailable: this daemon is not initialised: run `nca init` or `nca join` (request req_6ea087bddd484a29bcfffd20350bfd1e); stdout 0 bytes",
+  "group": "extra",
+  "target": false
+ },
+ {
+  "name": "`docker ps --filter label=nca.alloc` lists 0 containers",
+  "ok": true,
+  "detail": "0 listed",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "no container of any kind was created (docker ps -a equals the list before install)",
+  "ok": true,
+  "detail": "before 0, now 0",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "every item above was read within 30 s of the install command starting",
+  "ok": true,
+  "detail": "0.7 s",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "Docker reports no container event from before the install until 60 s after its start",
+  "ok": true,
+  "detail": "0 container events; all events {}",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "still uninitialised 60 s after the install: no cluster, no machine identity, joined nothing",
+  "ok": true,
+  "detail": "local keys ['api_version', 'initialised', 'version']",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "no Docker network, network device or nftables table was created",
+  "ok": true,
+  "detail": "networks ['bridge', 'host', 'none']; tables ['table ip filter', 'table ip nat', 'table ip6 filter', 'table ip6 nat']",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "Restart=always: after kill -9 of the daemon systemd starts a new one and the socket is back",
+  "ok": true,
+  "detail": "old pid 2345, new pid 2527, 2.0 s; NRestarts 1",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "nca.service is a dependency of multi-user.target (WantedBy)",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "the traced daemon is uninitialised as well",
+  "ok": true,
+  "detail": "exit 0",
+  "group": "extra",
+  "target": false
+ },
+ {
+  "name": "after init `sudo nca machines` exits 0",
+  "ok": true,
+  "detail": "exit 0",
+  "group": "extra",
+  "target": false
+ }
+]

@@ -1,0 +1,715 @@
+{
+ "022": {
+  "daemon_umask": 18,
+  "local": {
+   "rows": {
+    "/srv/s41/bk/.backup-828b1b66-3137-40d4-a96d-be731b2591ca.db": {
+     "path": "/srv/s41/bk/.backup-828b1b66-3137-40d4-a96d-be731b2591ca.db",
+     "creation": {
+      "syscall": "openat",
+      "mode_arg": 384,
+      "umask": 18,
+      "effective": 384,
+      "excl": true,
+      "t": "21:58:29.191833",
+      "pid": 561,
+      "line": "openat(AT_FDCWD</>, \"/srv/s41/bk/.backup-828b1b66-3137-40d4-a96d-be731b2591ca.db\", O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC, 0600) = 41"
+     },
+     "later": [
+      {
+       "syscall": "linkat",
+       "t": "21:58:29.347417",
+       "old": "/srv/s41/bk/.backup-828b1b66-3137-40d4-a96d-be731b2591ca.db",
+       "new": "/srv/s41/bk/loc-022.db"
+      },
+      {
+       "syscall": "unlink",
+       "t": "21:58:29.347725"
+      }
+     ],
+     "removed": true
+    },
+    "/srv/s41/bk/.backup-828b1b66-3137-40d4-a96d-be731b2591ca.db-journal": {
+     "path": "/srv/s41/bk/.backup-828b1b66-3137-40d4-a96d-be731b2591ca.db-journal",
+     "creation": {
+      "syscall": "openat",
+      "mode_arg": 384,
+      "umask": 18,
+      "effective": 384,
+      "excl": false,
+      "t": "21:58:29.197091",
+      "pid": 561,
+      "line": "openat(AT_FDCWD</>, \"/srv/s41/bk/.backup-828b1b66-3137-40d4-a96d-be731b2591ca.db-journal\", O_RDWR|O_CREAT|O_NOFOLLOW|O_CLOEXEC, 0600) = 42"
+     },
+     "later": [
+      {
+       "syscall": "unlink",
+       "t": "21:58:29.273166"
+      },
+      {
+       "syscall": "unlink",
+       "t": "21:58:29.308631"
+      },
+      {
+       "syscall": "unlink",
+       "t": "21:58:29.325147"
+      },
+      {
+       "syscall": "unlink",
+       "t": "21:58:29.341654"
+      }
+     ],
+     "removed": true
+    },
+    "/srv/s41/bk/loc-022.db": {
+     "path": "/srv/s41/bk/loc-022.db",
+     "creation": {
+      "syscall": "linkat",
+      "mode_arg": null,
+      "umask": 18,
+      "effective": 384,
+      "inherited_from": "/srv/s41/bk/.backup-828b1b66-3137-40d4-a96d-be731b2591ca.db",
+      "t": "21:58:29.347417",
+      "pid": 561,
+      "line": "linkat(AT_FDCWD</>, \"/srv/s41/bk/.backup-828b1b66-3137-40d4-a96d-be731b2591ca.db\", AT_FDCWD</>, \"/srv/s41/bk/loc-022.db\", 0)"
+     },
+     "later": [
+      {
+       "syscall": "linkat",
+       "t": "21:58:29.347417",
+       "old": "/srv/s41/bk/.backup-828b1b66-3137-40d4-a96d-be731b2591ca.db",
+       "new": "/srv/s41/bk/loc-022.db"
+      }
+     ],
+     "removed": false
+    }
+   },
+   "rc": 0,
+   "stat": [
+    "600 root 892992 /srv/s41/bk/loc-022.db"
+   ],
+   "sampler": {
+    ".backup-828b1b66-3137-40d4-a96d-be731b2591ca.db": [
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600"
+    ],
+    ".backup-828b1b66-3137-40d4-a96d-be731b2591ca.db-journal": [
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600"
+    ],
+    "loc-022.db": [
+     "0o600"
+    ]
+   },
+   "stdout_len": 58
+  },
+  "remote": {
+   "daemon_rows": {
+    "/var/lib/nca/.backup-07ed4495-aac0-4b0c-bf80-0d5b6eef4620.db": {
+     "path": "/var/lib/nca/.backup-07ed4495-aac0-4b0c-bf80-0d5b6eef4620.db",
+     "creation": {
+      "syscall": "openat",
+      "mode_arg": 384,
+      "umask": 18,
+      "effective": 384,
+      "excl": true,
+      "t": "21:58:32.627702",
+      "pid": 561,
+      "line": "openat(AT_FDCWD</>, \"/var/lib/nca/.backup-07ed4495-aac0-4b0c-bf80-0d5b6eef4620.db\", O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC, 0600) = 41"
+     },
+     "later": [
+      {
+       "syscall": "linkat",
+       "t": "21:58:32.703643",
+       "old": "/var/lib/nca/.backup-07ed4495-aac0-4b0c-bf80-0d5b6eef4620.db",
+       "new": "/var/lib/nca/backup-1cf0b09276ca4dfda1babc50b40fe795.tmp"
+      },
+      {
+       "syscall": "unlink",
+       "t": "21:58:32.703848"
+      }
+     ],
+     "removed": true
+    },
+    "/var/lib/nca/.backup-07ed4495-aac0-4b0c-bf80-0d5b6eef4620.db-journal": {
+     "path": "/var/lib/nca/.backup-07ed4495-aac0-4b0c-bf80-0d5b6eef4620.db-journal",
+     "creation": {
+      "syscall": "openat",
+      "mode_arg": 384,
+      "umask": 18,
+      "effective": 384,
+      "excl": false,
+      "t": "21:58:32.634293",
+      "pid": 561,
+      "line": "openat(AT_FDCWD</>, \"/var/lib/nca/.backup-07ed4495-aac0-4b0c-bf80-0d5b6eef4620.db-journal\", O_RDWR|O_CREAT|O_NOFOLLOW|O_CLOEXEC, 0600) = 42"
+     },
+     "later": [
+      {
+       "syscall": "unlink",
+       "t": "21:58:32.663800"
+      },
+      {
+       "syscall": "unlink",
+       "t": "21:58:32.677860"
+      },
+      {
+       "syscall": "unlink",
+       "t": "21:58:32.688042"
+      },
+      {
+       "syscall": "unlink",
+       "t": "21:58:32.699423"
+      }
+     ],
+     "removed": true
+    },
+    "/var/lib/nca/backup-1cf0b09276ca4dfda1babc50b40fe795.tmp": {
+     "path": "/var/lib/nca/backup-1cf0b09276ca4dfda1babc50b40fe795.tmp",
+     "creation": {
+      "syscall": "linkat",
+      "mode_arg": null,
+      "umask": 18,
+      "effective": 384,
+      "inherited_from": "/var/lib/nca/.backup-07ed4495-aac0-4b0c-bf80-0d5b6eef4620.db",
+      "t": "21:58:32.703643",
+      "pid": 561,
+      "line": "linkat(AT_FDCWD</>, \"/var/lib/nca/.backup-07ed4495-aac0-4b0c-bf80-0d5b6eef4620.db\", AT_FDCWD</>, \"/var/lib/nca/backup-1cf0b09276ca4dfda1babc50b40fe795.tmp\", 0)"
+     },
+     "later": [
+      {
+       "syscall": "linkat",
+       "t": "21:58:32.703643",
+       "old": "/var/lib/nca/.backup-07ed4495-aac0-4b0c-bf80-0d5b6eef4620.db",
+       "new": "/var/lib/nca/backup-1cf0b09276ca4dfda1babc50b40fe795.tmp"
+      },
+      {
+       "syscall": "unlink",
+       "t": "21:58:32.705789"
+      }
+     ],
+     "removed": true
+    }
+   },
+   "cli_rows": {
+    "/srv/s41/bk/.rem-022.db.tmp": {
+     "path": "/srv/s41/bk/.rem-022.db.tmp",
+     "creation": {
+      "syscall": "openat",
+      "mode_arg": 384,
+      "umask": 18,
+      "effective": 384,
+      "excl": true,
+      "t": "21:58:32.707531",
+      "pid": 1127,
+      "line": "openat(AT_FDCWD</>, \"/srv/s41/bk/.rem-022.db.tmp\", O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC, 0600) = 10"
+     },
+     "later": [
+      {
+       "syscall": "rename",
+       "t": "21:58:32.730291",
+       "old": "/srv/s41/bk/.rem-022.db.tmp",
+       "new": "/srv/s41/bk/rem-022.db"
+      }
+     ],
+     "removed": false
+    },
+    "/srv/s41/bk/rem-022.db": {
+     "path": "/srv/s41/bk/rem-022.db",
+     "creation": {
+      "syscall": "rename",
+      "mode_arg": null,
+      "umask": 18,
+      "effective": 384,
+      "inherited_from": "/srv/s41/bk/.rem-022.db.tmp",
+      "t": "21:58:32.730291",
+      "pid": 1127,
+      "line": "rename(\"/srv/s41/bk/.rem-022.db.tmp\", \"/srv/s41/bk/rem-022.db\")"
+     },
+     "later": [
+      {
+       "syscall": "rename",
+       "t": "21:58:32.730291",
+       "old": "/srv/s41/bk/.rem-022.db.tmp",
+       "new": "/srv/s41/bk/rem-022.db"
+      }
+     ],
+     "removed": false
+    }
+   },
+   "rc": 0,
+   "stat": [
+    "600 root 892992 /srv/s41/bk/rem-022.db"
+   ],
+   "run_key_valid": [
+    200,
+    200
+   ]
+  }
+ },
+ "000": {
+  "daemon_umask": 0,
+  "local": {
+   "rows": {
+    "/srv/s41/bk/.backup-1202405b-83cd-462f-b79c-0bbd380a2f6a.db": {
+     "path": "/srv/s41/bk/.backup-1202405b-83cd-462f-b79c-0bbd380a2f6a.db",
+     "creation": {
+      "syscall": "openat",
+      "mode_arg": 384,
+      "umask": 0,
+      "effective": 384,
+      "excl": true,
+      "t": "21:58:43.319499",
+      "pid": 1601,
+      "line": "openat(AT_FDCWD</>, \"/srv/s41/bk/.backup-1202405b-83cd-462f-b79c-0bbd380a2f6a.db\", O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC, 0600) = 28"
+     },
+     "later": [
+      {
+       "syscall": "linkat",
+       "t": "21:58:43.566724",
+       "old": "/srv/s41/bk/.backup-1202405b-83cd-462f-b79c-0bbd380a2f6a.db",
+       "new": "/srv/s41/bk/loc-000.db"
+      },
+      {
+       "syscall": "unlink",
+       "t": "21:58:43.567005"
+      }
+     ],
+     "removed": true
+    },
+    "/srv/s41/bk/.backup-1202405b-83cd-462f-b79c-0bbd380a2f6a.db-journal": {
+     "path": "/srv/s41/bk/.backup-1202405b-83cd-462f-b79c-0bbd380a2f6a.db-journal",
+     "creation": {
+      "syscall": "openat",
+      "mode_arg": 384,
+      "umask": 0,
+      "effective": 384,
+      "excl": false,
+      "t": "21:58:43.324985",
+      "pid": 1601,
+      "line": "openat(AT_FDCWD</>, \"/srv/s41/bk/.backup-1202405b-83cd-462f-b79c-0bbd380a2f6a.db-journal\", O_RDWR|O_CREAT|O_NOFOLLOW|O_CLOEXEC, 0600) = 29"
+     },
+     "later": [
+      {
+       "syscall": "unlink",
+       "t": "21:58:43.478181"
+      },
+      {
+       "syscall": "unlink",
+       "t": "21:58:43.512457"
+      },
+      {
+       "syscall": "unlink",
+       "t": "21:58:43.525738"
+      },
+      {
+       "syscall": "unlink",
+       "t": "21:58:43.560198"
+      }
+     ],
+     "removed": true
+    },
+    "/srv/s41/bk/loc-000.db": {
+     "path": "/srv/s41/bk/loc-000.db",
+     "creation": {
+      "syscall": "linkat",
+      "mode_arg": null,
+      "umask": 0,
+      "effective": 384,
+      "inherited_from": "/srv/s41/bk/.backup-1202405b-83cd-462f-b79c-0bbd380a2f6a.db",
+      "t": "21:58:43.566724",
+      "pid": 1601,
+      "line": "linkat(AT_FDCWD</>, \"/srv/s41/bk/.backup-1202405b-83cd-462f-b79c-0bbd380a2f6a.db\", AT_FDCWD</>, \"/srv/s41/bk/loc-000.db\", 0)"
+     },
+     "later": [
+      {
+       "syscall": "linkat",
+       "t": "21:58:43.566724",
+       "old": "/srv/s41/bk/.backup-1202405b-83cd-462f-b79c-0bbd380a2f6a.db",
+       "new": "/srv/s41/bk/loc-000.db"
+      }
+     ],
+     "removed": false
+    }
+   },
+   "rc": 0,
+   "stat": [
+    "600 root 892992 /srv/s41/bk/loc-000.db"
+   ],
+   "sampler": {
+    ".backup-1202405b-83cd-462f-b79c-0bbd380a2f6a.db": [
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600"
+    ],
+    ".backup-1202405b-83cd-462f-b79c-0bbd380a2f6a.db-journal": [
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600",
+     "0o600"
+    ],
+    "loc-000.db": [
+     "0o600"
+    ]
+   },
+   "stdout_len": 58
+  },
+  "remote": {
+   "daemon_rows": {
+    "/var/lib/nca/.backup-58004813-5ad0-45c9-bb9f-3bdb2fdb1de4.db": {
+     "path": "/var/lib/nca/.backup-58004813-5ad0-45c9-bb9f-3bdb2fdb1de4.db",
+     "creation": {
+      "syscall": "openat",
+      "mode_arg": 384,
+      "umask": 0,
+      "effective": 384,
+      "excl": true,
+      "t": "21:58:46.752794",
+      "pid": 1606,
+      "line": "openat(AT_FDCWD</>, \"/var/lib/nca/.backup-58004813-5ad0-45c9-bb9f-3bdb2fdb1de4.db\", O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC, 0600) = 28"
+     },
+     "later": [
+      {
+       "syscall": "linkat",
+       "t": "21:58:46.921663",
+       "old": "/var/lib/nca/.backup-58004813-5ad0-45c9-bb9f-3bdb2fdb1de4.db",
+       "new": "/var/lib/nca/backup-c60ef3020d9046298a6fb7eb184948f7.tmp"
+      },
+      {
+       "syscall": "unlink",
+       "t": "21:58:46.922011"
+      }
+     ],
+     "removed": true
+    },
+    "/var/lib/nca/.backup-58004813-5ad0-45c9-bb9f-3bdb2fdb1de4.db-journal": {
+     "path": "/var/lib/nca/.backup-58004813-5ad0-45c9-bb9f-3bdb2fdb1de4.db-journal",
+     "creation": {
+      "syscall": "openat",
+      "mode_arg": 384,
+      "umask": 0,
+      "effective": 384,
+      "excl": false,
+      "t": "21:58:46.759259",
+      "pid": 1606,
+      "line": "openat(AT_FDCWD</>, \"/var/lib/nca/.backup-58004813-5ad0-45c9-bb9f-3bdb2fdb1de4.db-journal\", O_RDWR|O_CREAT|O_NOFOLLOW|O_CLOEXEC, 0600) = 29"
+     },
+     "later": [
+      {
+       "syscall": "unlink",
+       "t": "21:58:46.849322"
+      },
+      {
+       "syscall": "unlink",
+       "t": "21:58:46.870474"
+      },
+      {
+       "syscall": "unlink",
+       "t": "21:58:46.900678"
+      },
+      {
+       "syscall": "unlink",
+       "t": "21:58:46.915105"
+      }
+     ],
+     "removed": true
+    },
+    "/var/lib/nca/backup-c60ef3020d9046298a6fb7eb184948f7.tmp": {
+     "path": "/var/lib/nca/backup-c60ef3020d9046298a6fb7eb184948f7.tmp",
+     "creation": {
+      "syscall": "linkat",
+      "mode_arg": null,
+      "umask": 0,
+      "effective": 384,
+      "inherited_from": "/var/lib/nca/.backup-58004813-5ad0-45c9-bb9f-3bdb2fdb1de4.db",
+      "t": "21:58:46.921663",
+      "pid": 1606,
+      "line": "linkat(AT_FDCWD</>, \"/var/lib/nca/.backup-58004813-5ad0-45c9-bb9f-3bdb2fdb1de4.db\", AT_FDCWD</>, \"/var/lib/nca/backup-c60ef3020d9046298a6fb7eb184948f7.tmp\", 0)"
+     },
+     "later": [
+      {
+       "syscall": "linkat",
+       "t": "21:58:46.921663",
+       "old": "/var/lib/nca/.backup-58004813-5ad0-45c9-bb9f-3bdb2fdb1de4.db",
+       "new": "/var/lib/nca/backup-c60ef3020d9046298a6fb7eb184948f7.tmp"
+      },
+      {
+       "syscall": "unlink",
+       "t": "21:58:46.924545"
+      }
+     ],
+     "removed": true
+    }
+   },
+   "cli_rows": {
+    "/srv/s41/bk/.rem-000.db.tmp": {
+     "path": "/srv/s41/bk/.rem-000.db.tmp",
+     "creation": {
+      "syscall": "openat",
+      "mode_arg": 384,
+      "umask": 0,
+      "effective": 384,
+      "excl": true,
+      "t": "21:58:46.926829",
+      "pid": 1325,
+      "line": "openat(AT_FDCWD</>, \"/srv/s41/bk/.rem-000.db.tmp\", O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC, 0600) = 10"
+     },
+     "later": [
+      {
+       "syscall": "rename",
+       "t": "21:58:46.970744",
+       "old": "/srv/s41/bk/.rem-000.db.tmp",
+       "new": "/srv/s41/bk/rem-000.db"
+      }
+     ],
+     "removed": false
+    },
+    "/srv/s41/bk/rem-000.db": {
+     "path": "/srv/s41/bk/rem-000.db",
+     "creation": {
+      "syscall": "rename",
+      "mode_arg": null,
+      "umask": 0,
+      "effective": 384,
+      "inherited_from": "/srv/s41/bk/.rem-000.db.tmp",
+      "t": "21:58:46.970744",
+      "pid": 1325,
+      "line": "rename(\"/srv/s41/bk/.rem-000.db.tmp\", \"/srv/s41/bk/rem-000.db\")"
+     },
+     "later": [
+      {
+       "syscall": "rename",
+       "t": "21:58:46.970744",
+       "old": "/srv/s41/bk/.rem-000.db.tmp",
+       "new": "/srv/s41/bk/rem-000.db"
+      }
+     ],
+     "removed": false
+    }
+   },
+   "rc": 0,
+   "stat": [
+    "600 root 892992 /srv/s41/bk/rem-000.db"
+   ],
+   "run_key_valid": [
+    200,
+    200
+   ]
+  }
+ }
+}

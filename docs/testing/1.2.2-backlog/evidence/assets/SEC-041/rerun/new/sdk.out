@@ -1,0 +1,7 @@
+# phase sdk, load average 9.38 10.53 12.44
+grep -rniE 'backup|restore[-_ ]authority' sdk/python/src: exit 1, 0 lines
+grep backup sdk/python/README.md: exit 1, 0 lines
+HOLDS: the 1.2.2 SDK has no call that downloads or writes a backup -- 0 matching lines in sdk/python/src
+
+sdk: 1 statements, 1 hold, 0 fail
+# exit 0

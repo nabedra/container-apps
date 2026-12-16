@@ -1,0 +1,69 @@
+{"label": "product", "uptime_start": "13:38:54 up  1:46,  1 user,  load average: 7.26, 9.14, 11.39", "prefix": "nca-bl-sec043", "subnet": "172.31.251", "binary_sha256": "6049e0edeef346b876838ce444377cc77781a7503831d3dbb2832c6f3ffe6c4c", "version": "nca 1.2.2 (admin API v3)"}
+launching at 1797424752.0; load: 13:39:11 up  1:47,  1 user,  load average: 9.11, 9.41, 11.43
+senders done; waiting 75 s for the last window to end; load 13:42:12 up  1:50,  1 user,  load average: 12.33, 10.05, 11.27
+PASS journal: every auth.failures line parses :: 11 parsed, 0 unparsed
+PASS A 100/30s: answers :: 100 answered 401 of 100 bad requests; statuses {'401': 100}
+PASS A 100/30s: lines :: 1 auth.failures lines for 172.31.251.31 (expected 1)
+PASS A 100/30s: failures :: line counts [100], sum 100 (expected 100)
+PASS A 100/30s: routes :: lines {'GET /v3/apps/{app_id}/status': 20, 'GET /v3/info': 40, 'GET /v3/machines': 30, 'POST /v3/tokens': 10} vs sent {'GET /v3/apps/{app_id}/status': 20, 'GET /v3/info': 40, 'GET /v3/machines': 30, 'POST /v3/tokens': 10}
+PASS B 100/30s concurrent: answers :: 100 answered 401 of 100 bad requests; statuses {'401': 100}
+PASS B 100/30s concurrent: lines :: 1 auth.failures lines for 172.31.251.32 (expected 1)
+PASS B 100/30s concurrent: failures :: line counts [100], sum 100 (expected 100)
+PASS B 100/30s concurrent: routes :: lines {'GET /v3/apps/{app_id}/status': 20, 'GET /v3/info': 40, 'GET /v3/machines': 30, 'POST /v3/tokens': 10} vs sent {'GET /v3/info': 40, 'GET /v3/machines': 30, 'GET /v3/apps/{app_id}/status': 20, 'POST /v3/tokens': 10}
+PASS B: A and B ran at the same time :: first requests 0.05 s apart; A and B lines [100] / [100]
+PASS C 1000/180s: answers :: 1000 answered 401 of 1000 bad requests; statuses {'401': 1000}
+PASS C 1000/180s: lines :: 3 auth.failures lines for 172.31.251.33 (expected 3)
+PASS C 1000/180s: failures :: line counts [334, 334, 332], sum 1000 (expected 1000)
+PASS C 1000/180s: routes :: lines {'GET /v3/apps/{app_id}/status': 200, 'GET /v3/info': 400, 'GET /v3/machines': 300, 'POST /v3/tokens': 100} vs sent {'GET /v3/machines': 300, 'GET /v3/info': 400, 'GET /v3/apps/{app_id}/status': 200, 'POST /v3/tokens': 100}
+PASS C: each line's count within 2 of the count the client's send times give for its window :: model [334, 334, 332] vs lines [334, 334, 332]
+PASS C: lines at least 59 s apart :: gaps [60.09, 60.12] s
+PASS D 5 requests: answers :: 5 answered 401 of 5 bad requests; statuses {'401': 5}
+PASS D 5 requests: lines :: 0 auth.failures lines for 172.31.251.34 (expected 0)
+PASS E 10 requests: answers :: 10 answered 401 of 10 bad requests; statuses {'401': 10}
+PASS E 10 requests: lines :: 0 auth.failures lines for 172.31.251.35 (expected 0)
+PASS F 11 requests: answers :: 11 answered 401 of 11 bad requests; statuses {'401': 11}
+PASS F 11 requests: lines :: 1 auth.failures lines for 172.31.251.36 (expected 1)
+PASS F 11 requests: failures :: line counts [11], sum 11 (expected 11)
+PASS F 11 requests: routes :: lines {'GET /v3/apps/{app_id}/status': 2, 'GET /v3/info': 5, 'GET /v3/machines': 3, 'POST /v3/tokens': 1} vs sent {'GET /v3/machines': 3, 'POST /v3/tokens': 1, 'GET /v3/info': 5, 'GET /v3/apps/{app_id}/status': 2}
+PASS G peer 100/30s: answers :: 100 answered 401 of 100 bad requests; statuses {'401': 100}
+PASS G peer 100/30s: lines :: 1 auth.failures lines for 172.31.251.37 (expected 1)
+PASS G peer 100/30s: failures :: line counts [100], sum 100 (expected 100)
+PASS G peer 100/30s: routes :: lines {'GET /peer/v1/instances/{app}/{pod}/{n}/logs': 10, 'GET /peer/v1/status': 30, 'GET /peer/v1/view': 40, 'POST /peer/v1/propose': 20} vs sent {'GET /peer/v1/status': 30, 'GET /peer/v1/view': 40, 'POST /peer/v1/propose': 20, 'GET /peer/v1/instances/{app}/{pod}/{n}/logs': 10}
+PASS H both APIs 100/30s: answers :: 100 answered 401 of 100 bad requests; statuses {'401': 100}
+PASS H both APIs 100/30s: lines :: 1 auth.failures lines for 172.31.251.38 (expected 1)
+PASS H both APIs 100/30s: failures :: line counts [100], sum 100 (expected 100)
+PASS H both APIs 100/30s: routes :: lines {'GET /peer/v1/status': 13, 'GET /peer/v1/view': 18, 'GET /v3/apps/{app_id}/status': 13, 'GET /v3/info': 27, 'GET /v3/machines': 20, 'POST /peer/v1/propose': 9} vs sent {'GET /v3/apps/{app_id}/status': 13, 'POST /peer/v1/propose': 9, 'GET /v3/machines': 20, 'GET /peer/v1/view': 18, 'GET /v3/info': 27, 'GET /peer/v1/status': 13}
+PASS H: the line names both APIs :: routes {'GET /peer/v1/status': 13, 'GET /peer/v1/view': 18, 'GET /v3/apps/{app_id}/status': 13, 'GET /v3/info': 27, 'GET /v3/machines': 20, 'POST /peer/v1/propose': 9}
+PASS I bearer kinds: answers :: 100 answered 401 of 100 bad requests; statuses {'401': 100}
+PASS I bearer kinds: lines :: 1 auth.failures lines for 172.31.251.39 (expected 1)
+PASS I bearer kinds: failures :: line counts [100], sum 100 (expected 100)
+PASS I bearer kinds: routes :: lines {'GET /v3/apps/{app_id}/status': 20, 'GET /v3/info': 40, 'GET /v3/machines': 30, 'POST /v3/tokens': 10} vs sent {'GET /v3/apps/{app_id}/status': 20, 'GET /v3/machines': 30, 'GET /v3/info': 40, 'POST /v3/tokens': 10}
+PASS I: every kind answered 401 :: {('wrong', 401): 20, ('malformed', 401): 20, ('expired', 401): 20, ('revoked', 401): 20, ('none', 401): 20}
+PASS J forwarded headers: answers :: 100 answered 401 of 100 bad requests; statuses {'401': 100}
+PASS J forwarded headers: lines :: 1 auth.failures lines for 172.31.251.40 (expected 1)
+PASS J forwarded headers: failures :: line counts [100], sum 100 (expected 100)
+PASS J forwarded headers: routes :: lines {'GET /v3/apps/{app_id}/status': 20, 'GET /v3/info': 40, 'GET /v3/machines': 30, 'POST /v3/tokens': 10} vs sent {'GET /v3/apps/{app_id}/status': 20, 'GET /v3/info': 40, 'GET /v3/machines': 30, 'POST /v3/tokens': 10}
+PASS J: no line for or naming a forwarded address :: 0 such lines
+PASS K valid and 403 mixed in: answers :: 100 answered 401 of 100 bad requests; statuses {'401': 100, '200': 100, '403': 100}
+PASS K valid and 403 mixed in: lines :: 1 auth.failures lines for 172.31.251.41 (expected 1)
+PASS K valid and 403 mixed in: failures :: line counts [100], sum 100 (expected 100)
+PASS K valid and 403 mixed in: routes :: lines {'GET /v3/apps/{app_id}/status': 20, 'GET /v3/info': 40, 'GET /v3/machines': 30, 'POST /v3/tokens': 10} vs sent {'GET /v3/info': 40, 'GET /v3/machines': 30, 'GET /v3/apps/{app_id}/status': 20, 'POST /v3/tokens': 10}
+PASS K: valid answered 200, forbidden 403, bad 401 :: {('bad', 401): 100, ('valid', 200): 100, ('forbidden', 403): 100}
+PASS m2, m3, m4: no auth.failures line :: 0 lines
+PASS m1: no line for a source that is not a sender :: 0 lines, sources []
+PASS A: line written 59 s to 66 s after the first request :: 60.07 s
+PASS B: line written 59 s to 66 s after the first request :: 60.02 s
+PASS F: line written 59 s to 66 s after the first request :: 60.04 s
+PASS G: line written 59 s to 66 s after the first request :: 60.02 s
+PASS H: line written 59 s to 66 s after the first request :: 60.05 s
+PASS I: line written 59 s to 66 s after the first request :: 60.12 s
+PASS J: line written 59 s to 66 s after the first request :: 60.01 s
+PASS K: line written 59 s to 66 s after the first request :: 60.01 s
+PASS C: line 1 written 59 s to 66 s after the first request of its window :: 60.04 s
+PASS C: line 2 written 59 s to 66 s after the first request of its window :: 60.00 s
+PASS C: line 3 written 59 s to 66 s after the first request of its window :: 60.01 s
+PASS scan: no part of a case-I bearer in any journal :: 51 (kind, part, form) groups x 4 machines scanned in 0 s; hits in 0 groups: []
+PASS scan: no made-up bearer (whole, metadata, secret segment; plain) in any journal :: 1426 bearers, 4278 patterns x 4 machines, 0 hits
+PASS scan: finds a planted decoy in every form (3 parts x plain, hex, base64) on m1, and none on m2 :: hits on m1 {'id/base64': 2, 'id/hex': 2, 'id/plain': 1, 'secret/base64': 4, 'secret/hex': 2, 'secret/plain': 2, 'whole/base64': 1, 'whole/hex': 1, 'whole/plain': 1}
+
+0 of 64 expectations failed; 13:38:54 up  1:46,  1 user,  load average: 7.26, 9.14, 11.39 ... 13:43:32 up  1:51,  1 user,  load average: 8.27, 9.12, 10.83

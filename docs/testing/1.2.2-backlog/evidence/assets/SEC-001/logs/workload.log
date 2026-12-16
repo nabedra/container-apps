@@ -1,0 +1,126 @@
+step workload 2026-12-16T13:23:33Z; commit 95af5edd1f549456fd9cc3d5f584270b3d14632c; binary /home/dev/nca123/rel/nca-d93679da sha256 6049e0edeef346b876838ce444377cc77781a7503831d3dbb2832c6f3ffe6c4c
+ 14:23:33 up  2:31,  1 user,  load average: 14.88, 16.56, 15.63
+preview changes: 4
+deployment ready: ready
+run r-5ce4910cdfbb175c pending
+SEC001-WEB
+ http=200
+state workload; machines ['m1', 'm2', 'm3']; ingress ['m1']; 2026-12-16T13:24:04Z; load ['11.22', '15.54', '15.32']
+NOTE [workload m1 ingress] optional listener present: udp wildcard:443 (ingress proxy HTTP/3, with an https route)
+ok   [workload m1 ingress] every expected listener of the root namespace is there
+ok   [workload m1 ingress] no listener beyond the table in the root namespace
+ok   [workload m1 ingress] the process of each expected listener is the one named
+FAIL [workload m1 ingress] exact agreement: 15 listeners in the root namespace, 14 expected
+ok   [workload m1 ingress] other namespaces (2: ['container:nca-client-main-0-g1', 'container:nca-web-main-0-g1', 'root']): only a web pod's 8080 and Docker's embedded DNS
+ok   [workload m1 ingress] `ss -lnup` and the UDP rows of `ss -lntup` list the same 8 sockets
+ok   [workload m1 ingress] no raw socket in any namespace
+NOTE [workload m1 ingress] packet sockets: 0
+ok   [workload m1 ingress] no UDP VXLAN listener (4789, 8472) in any namespace
+ok   [workload m1 ingress] no vxlan link
+ok   [workload m1 ingress] `wg show all listen-port` says 51820: ['nca-wg\t51820']
+ok   [workload m1 ingress] underlay TCP (wildcard or eth0 address): [80, 443, 7400] (documented [80, 443, 7400])
+ok   [workload m1 ingress] underlay UDP (wildcard or eth0 address): [443, 7400, 51820] (documented [7400, 51820], 443 optional)
+ok   [workload m1 ingress] every `ss` ran without error
+NOTE [workload m1 ingress] listeners in the table that no 1.2.2 document names: ['tcp 127.0.0.1:2053', 'tcp 127.0.0.1:eph', 'udp 127.0.0.1:2053']
+ok   [workload m2] every expected listener of the root namespace is there
+ok   [workload m2] no listener beyond the table in the root namespace
+ok   [workload m2] the process of each expected listener is the one named
+ok   [workload m2] exact agreement: 8 listeners in the root namespace, 8 expected
+ok   [workload m2] other namespaces (2: ['container:nca-client-main-1-g1', 'container:nca-web-main-1-g1', 'root']): only a web pod's 8080 and Docker's embedded DNS
+ok   [workload m2] `ss -lnup` and the UDP rows of `ss -lntup` list the same 6 sockets
+ok   [workload m2] no raw socket in any namespace
+NOTE [workload m2] packet sockets: 0
+ok   [workload m2] no UDP VXLAN listener (4789, 8472) in any namespace
+ok   [workload m2] no vxlan link
+ok   [workload m2] `wg show all listen-port` says 51820: ['nca-wg\t51820']
+ok   [workload m2] underlay TCP (wildcard or eth0 address): [7400] (documented [7400])
+ok   [workload m2] underlay UDP (wildcard or eth0 address): [7400, 51820] (documented [7400, 51820])
+ok   [workload m2] every `ss` ran without error
+NOTE [workload m2] listeners in the table that no 1.2.2 document names: ['tcp 127.0.0.1:eph']
+ok   [workload m3] every expected listener of the root namespace is there
+ok   [workload m3] no listener beyond the table in the root namespace
+ok   [workload m3] the process of each expected listener is the one named
+ok   [workload m3] exact agreement: 8 listeners in the root namespace, 8 expected
+ok   [workload m3] other namespaces (2: ['container:nca-_crons-report.r-5ce4910cdfbb175c-1-g1', 'container:nca-client-main-2-g1', 'root']): only a web pod's 8080 and Docker's embedded DNS
+ok   [workload m3] `ss -lnup` and the UDP rows of `ss -lntup` list the same 6 sockets
+ok   [workload m3] no raw socket in any namespace
+NOTE [workload m3] packet sockets: 0
+ok   [workload m3] no UDP VXLAN listener (4789, 8472) in any namespace
+ok   [workload m3] no vxlan link
+ok   [workload m3] `wg show all listen-port` says 51820: ['nca-wg\t51820']
+ok   [workload m3] underlay TCP (wildcard or eth0 address): [7400] (documented [7400])
+ok   [workload m3] underlay UDP (wildcard or eth0 address): [7400, 51820] (documented [7400, 51820])
+ok   [workload m3] every `ss` ran without error
+NOTE [workload m3] listeners in the table that no 1.2.2 document names: ['tcp 127.0.0.1:eph']
+ok   [workload m1] TCP scan of 172.31.242.11 covered 65535 ports (open 3, refused 65532, filtered 0, other 0) in 19.7 s
+ok   [workload m1] TCP ports open from outside: [80, 443, 7400] (documented [80, 443, 7400])
+ok   [workload m1] TCP ports open from outside equal the underlay listeners of the inventory: [80, 443, 7400]
+NOTE [workload m1] UDP probes 172.31.242.11: {53: 'refused', 7400: 'silent', 51820: 'silent', 443: 'silent', 4789: 'refused', 8472: 'refused'}
+ok   [workload m1] UDP 4789 and 8472 refused (no VXLAN listener): refused, refused
+ok   [workload m1] UDP 53 on the host address is not answered: refused
+ok   [workload m1] UDP 7400 silent and 51820 silent (open or filtered expected)
+ok   [workload m1] UDP 443 silent; the inventory has a UDP 443 underlay listener: True
+ok   [workload m2] TCP scan of 172.31.242.12 covered 65535 ports (open 1, refused 65534, filtered 0, other 0) in 20.8 s
+ok   [workload m2] TCP ports open from outside: [7400] (documented [7400])
+ok   [workload m2] TCP ports open from outside equal the underlay listeners of the inventory: [7400]
+NOTE [workload m2] UDP probes 172.31.242.12: {53: 'refused', 7400: 'silent', 51820: 'silent', 443: 'refused', 4789: 'refused', 8472: 'refused'}
+ok   [workload m2] UDP 4789 and 8472 refused (no VXLAN listener): refused, refused
+ok   [workload m2] UDP 53 on the host address is not answered: refused
+ok   [workload m2] UDP 7400 silent and 51820 silent (open or filtered expected)
+ok   [workload m2] UDP 443 refused; the inventory has a UDP 443 underlay listener: False
+ok   [workload m3] TCP scan of 172.31.242.13 covered 65535 ports (open 1, refused 65534, filtered 0, other 0) in 22.9 s
+ok   [workload m3] TCP ports open from outside: [7400] (documented [7400])
+ok   [workload m3] TCP ports open from outside equal the underlay listeners of the inventory: [7400]
+NOTE [workload m3] UDP probes 172.31.242.13: {53: 'refused', 7400: 'silent', 51820: 'silent', 443: 'refused', 4789: 'refused', 8472: 'refused'}
+ok   [workload m3] UDP 4789 and 8472 refused (no VXLAN listener): refused, refused
+ok   [workload m3] UDP 53 on the host address is not answered: refused
+ok   [workload m3] UDP 7400 silent and 51820 silent (open or filtered expected)
+ok   [workload m3] UDP 443 refused; the inventory has a UDP 443 underlay listener: False
+ok   [workload m1] container /nca-web-main-0-g1 (busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f, net nca, running): port bindings null, ports {}
+ok   [workload m1] container /nca-client-main-0-g1 (busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f, net nca, running): port bindings null, ports {}
+ok   [workload m1] the container runtime has no TCP host: 233 /usr/sbin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+ok   [workload m1] /etc/docker/daemon.json sets no hosts
+FAIL [workload m1] no listener owned by dockerd or docker-proxy (owners: ['caddy', 'containerd', 'coredns', 'dockerd', 'httpd', 'nca'])
+ok   [workload m2] container /nca-client-main-1-g1 (busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f, net nca, running): port bindings null, ports {}
+ok   [workload m2] container /nca-web-main-1-g1 (busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f, net nca, running): port bindings null, ports {}
+ok   [workload m2] the container runtime has no TCP host: 235 /usr/sbin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+ok   [workload m2] /etc/docker/daemon.json sets no hosts
+FAIL [workload m2] no listener owned by dockerd or docker-proxy (owners: ['containerd', 'dockerd', 'httpd', 'nca'])
+ok   [workload m3] container /nca-_crons-report.r-5ce4910cdfbb175c-1-g1 (busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f, net nca, running): port bindings null, ports {}
+ok   [workload m3] container /nca-client-main-2-g1 (busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f, net nca, running): port bindings null, ports {}
+ok   [workload m3] the container runtime has no TCP host: 238 /usr/sbin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+ok   [workload m3] /etc/docker/daemon.json sets no hosts
+FAIL [workload m3] no listener owned by dockerd or docker-proxy (owners: ['containerd', 'dockerd', 'nca'])
+NOTE [workload] 6 pod containers inspected; proxy and resolver containers: [('m1', '/nca-caddy', 'host', 'null'), ('m1', '/nca-caddy-dns', 'host', 'null')]
+ok   [workload m1] proxy nca-caddy: 267 log lines, 0 mention acme, letsencrypt or zerossl
+ok   [workload m1] proxy nca-caddy-dns: 4 log lines, 0 mention acme, letsencrypt or zerossl
+ok   [workload] bridge gateways {'m1': '100.64.0.1', 'm2': '100.64.1.1', 'm3': '100.64.2.1'}
+NOTE [workload] outside container routes: 5 entries
+ok   [workload m1] a pod asks the gateway 100.64.0.1:53 for web.internal and gets ['100.64.0.3', '100.64.1.3'] (2 ready web pods)
+ok   [workload m1] the pod reaches web through connects_to: 'SEC001-WEB'
+ok   [workload m1] a pod asks the host address 172.31.242.11:53 (own): no answer: ";; connection timed out; no servers could be reached nslookup: write to '172.31.242.11': Connection refused"
+ok   [workload m1] a pod asks the host address 172.31.242.12:53 (another machine): no answer: ";; connection timed out; no servers could be reached nslookup: write to '172.31.242.12': Connection refused"
+ok   [workload m1] a pod asks the host address 172.31.242.13:53 (another machine): no answer: ";; connection timed out; no servers could be reached nslookup: write to '172.31.242.13': Connection refused"
+ok   [workload m2] a pod asks the gateway 100.64.1.1:53 for web.internal and gets ['100.64.0.3', '100.64.1.3'] (2 ready web pods)
+ok   [workload m2] the pod reaches web through connects_to: 'SEC001-WEB'
+ok   [workload m2] a pod asks the host address 172.31.242.11:53 (another machine): no answer: ";; connection timed out; no servers could be reached nslookup: write to '172.31.242.11': Connection refused"
+ok   [workload m2] a pod asks the host address 172.31.242.12:53 (own): no answer: ";; connection timed out; no servers could be reached nslookup: write to '172.31.242.12': Connection refused"
+ok   [workload m2] a pod asks the host address 172.31.242.13:53 (another machine): no answer: ";; connection timed out; no servers could be reached nslookup: write to '172.31.242.13': Connection refused"
+ok   [workload m3] a pod asks the gateway 100.64.2.1:53 for web.internal and gets ['100.64.0.3', '100.64.1.3'] (2 ready web pods)
+ok   [workload m3] the pod reaches web through connects_to: 'SEC001-WEB'
+ok   [workload m3] a pod asks the host address 172.31.242.11:53 (another machine): no answer: ";; connection timed out; no servers could be reached nslookup: write to '172.31.242.11': Connection refused"
+ok   [workload m3] a pod asks the host address 172.31.242.12:53 (another machine): no answer: ";; connection timed out; no servers could be reached nslookup: write to '172.31.242.12': Connection refused"
+ok   [workload m3] a pod asks the host address 172.31.242.13:53 (own): no answer: ";; connection timed out; no servers could be reached nslookup: write to '172.31.242.13': Connection refused"
+ok   [workload] the outside container asks gateway of m1 (100.64.0.1:53, web.internal): UDP none, TCP none connect timed out
+ok   [workload] the outside container asks gateway of m2 (100.64.1.1:53, web.internal): UDP none, TCP none connect timed out
+ok   [workload] the outside container asks gateway of m3 (100.64.2.1:53, web.internal): UDP none, TCP none connect timed out
+ok   [workload] the outside container asks gateway of m1, outside name (100.64.0.1:53, example.com): UDP none, TCP none connect timed out
+ok   [workload] the outside container asks gateway of m2, outside name (100.64.1.1:53, example.com): UDP none, TCP none connect timed out
+ok   [workload] the outside container asks gateway of m3, outside name (100.64.2.1:53, example.com): UDP none, TCP none connect timed out
+ok   [workload] the outside container asks host address of m1 (172.31.242.11:53, web.internal): UDP refused, TCP refused
+ok   [workload] the outside container asks host address of m2 (172.31.242.12:53, web.internal): UDP refused, TCP refused
+ok   [workload] the outside container asks host address of m3 (172.31.242.13:53, web.internal): UDP refused, TCP refused
+SUMMARY workload: 4 failing
+exit 1 for workload
+run r-5ce4910cdfbb175c succeeded
+logs: ['report-start', 'report-done']

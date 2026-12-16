@@ -375,18 +375,77 @@ fn percent_decode(s: &str) -> String {
 
 // ───────────────────────────── authentication ─────────────────────────────
 
+/// What [`authenticate`] learnt of a request before it answered.
+#[derive(Default)]
+struct Seen {
+    /// `METHOD template[:verb]`, once the route is known.
+    route: Option<String>,
+    /// The caller, once known.
+    principal: Option<Principal>,
+    /// A key that is not valid, refused with `403` (a socket-only route over TCP).
+    bad_key: bool,
+}
+
+/// Authenticates and serves one request. A `403` to a caller whose key was verified (or to
+/// the Unix socket) writes an audit line on the machine that decided it: a request relayed
+/// to a voter is refused, and written, by the voter. A `401` is counted against the TCP
+/// peer's address (`audit::unauthenticated`) by the daemon the client reached: a voter does
+/// not count a request another controller relayed to it, the relaying controller counts the
+/// voter's `401` against its own client. A key that is not valid on a socket-only route is
+/// answered `403` like any other key and counted as a `401` would be.
 async fn auth(State(ctx): State<ApiContext>, req: Request<Body>, next: Next) -> Response<Body> {
-    match authenticate(&ctx, req).await {
+    let request_id = req
+        .extensions()
+        .get::<http::RequestId>()
+        .map(|r| r.0.clone())
+        .unwrap_or_default();
+    let client = if req.extensions().get::<super::peer::PeerMachine>().is_some() {
+        None
+    } else {
+        req.extensions()
+            .get::<ConnectInfo<ConnInfo>>()
+            .and_then(|c| c.0.remote)
+    };
+    let mut seen = Seen::default();
+    let resp = match authenticate(&ctx, req, &mut seen).await {
         Ok(Ok(req)) => next.run(req).await,
         Ok(Err(relayed)) => relayed,
         Err(e) => ApiError(e).into_response(),
+    };
+    match resp.status() {
+        axum::http::StatusCode::FORBIDDEN => {
+            if resp.extensions().get::<http::Relayed>().is_none() {
+                match seen {
+                    Seen {
+                        route: Some(route),
+                        principal: Some(principal),
+                        ..
+                    } => crate::api::audit::refused(&principal, &route, &request_id),
+                    Seen {
+                        route: Some(route),
+                        bad_key: true,
+                        ..
+                    } => crate::api::audit::unauthenticated(client, &route),
+                    _ => {}
+                }
+            }
+        }
+        axum::http::StatusCode::UNAUTHORIZED => {
+            if let Some(route) = seen.route {
+                crate::api::audit::unauthenticated(client, &route);
+            }
+        }
+        _ => {}
     }
+    resp
 }
 
-/// `Ok(Ok(req))`: serve here; `Ok(Err(resp))`: relayed from a voter.
+/// `Ok(Ok(req))`: serve here; `Ok(Err(resp))`: relayed from a voter. `seen` gets the route
+/// (`METHOD template[:verb]`) before the bearer is read, and the caller once known.
 async fn authenticate(
     ctx: &ApiContext,
     mut req: Request<Body>,
+    seen: &mut Seen,
 ) -> crate::Result<std::result::Result<Request<Body>, Response<Body>>> {
     let template = req
         .extensions()
@@ -403,13 +462,31 @@ async fn authenticate(
             .extensions()
             .get::<ConnectInfo<ConnInfo>>()
             .is_some_and(|c| c.0.is_local_socket());
+    let method = crate::api::audit::method_name(req.method());
+    seen.route = Some(match &target.verb {
+        Some(verb) => format!("{method} {template}:{verb}"),
+        None => format!("{method} {template}"),
+    });
     let bearer = http::bearer(req.headers())?;
     req.extensions_mut().insert(target);
 
     if gate == Gate::Local {
         if !local {
+            // The same answer for any key, or none. A machine that holds the cluster's state
+            // checks the key only to name a valid one in the refusal line and to count one
+            // that is not valid as a `401` would be; the others hold no keys to check.
+            if let Some(b) = bearer.as_deref()
+                && let Some(cluster) = &ctx.cluster
+                && let Some(state) = cluster.group_state()
+            {
+                match scope::authenticate_bearer(cluster, state, b) {
+                    Ok(principal) => seen.principal = Some(principal),
+                    Err(e) => seen.bad_key = e.code == crate::error::ErrorCode::Unauthenticated,
+                }
+            }
             return Err(Error::forbidden("only on the local Unix socket"));
         }
+        seen.principal = Some(Principal::Local);
         req.extensions_mut().insert(Caller(Principal::Local));
         req.extensions_mut().insert(CallerScope(Scope::Admin));
         return Ok(Ok(req));
@@ -419,6 +496,7 @@ async fn authenticate(
     };
     if !cluster.identity.control_plane() {
         if local {
+            seen.principal = Some(Principal::Local);
             return Err(Error::forbidden(WORKER_SOCKET));
         }
         return Err(Error::forbidden(
@@ -471,6 +549,7 @@ async fn authenticate(
         None if local || operator => Principal::Local,
         None => return Err(Error::unauthenticated("a bearer token is required")),
     };
+    seen.principal = Some(principal.clone());
     let caller_scope = scope::scope_of(&principal)?;
     if caller_scope == Scope::Deploy {
         let caller = Caller(principal.clone());
@@ -565,6 +644,8 @@ pub struct Req {
     /// Every query parameter in request order, repeated names included ([`Req::query_all`]).
     pub query_pairs: Vec<(String, String)>,
     pub body: Bytes,
+    /// The request id (`req_...`), as the answer and the audit line name it.
+    pub request_id: String,
 }
 
 impl FromRequest<ApiContext> for Req {
@@ -586,8 +667,14 @@ impl FromRequest<ApiContext> for Req {
             .get::<Target>()
             .cloned()
             .unwrap_or_default();
+        let request_id = parts
+            .extensions
+            .get::<http::RequestId>()
+            .map(|r| r.0.clone())
+            .unwrap_or_default();
         let body = http::read_body(body, http::ADMIN_BODY_LIMIT).await?;
         Ok(Req {
+            request_id,
             ctx: ctx.clone(),
             caller,
             scope,
@@ -626,6 +713,16 @@ impl Req {
             .filter(|(k, _)| k == name)
             .map(|(_, v)| v.as_str())
             .collect()
+    }
+    /// The audit line of a security action this request committed, its caller the actor
+    /// (`crate::api::audit`).
+    pub fn audit(&self, action: &str, subject: &str) {
+        self.audit_outcome(action, subject, "ok");
+    }
+    /// [`Req::audit`] with another outcome (`unchanged`).
+    pub fn audit_outcome(&self, action: &str, subject: &str, outcome: &str) {
+        let actor = crate::api::audit::actor(&self.caller.0);
+        crate::api::audit::record(action, subject, &actor, outcome, &self.request_id);
     }
 }
 
@@ -677,8 +774,19 @@ async fn join(r: Req) -> ApiResult {
     if !crate::v2::daemon_version_compatible(version) {
         return Err(crate::v2::daemon_version_error(Some(version)).into());
     }
-    http::ok(
-        &crate::cluster::handle_join_for_role(cluster, &bearer, req.request, req.expected_role)
-            .await?,
-    )
+    let (joined, registered) =
+        crate::cluster::handle_join_for_role(cluster, &bearer, req.request, req.expected_role)
+            .await?;
+    // The machine was registered by this request (a retry registers nothing): the join token
+    // is the actor.
+    if let Some(token) = registered {
+        crate::api::audit::record(
+            "machine.joined",
+            &format!("machine/{}", joined.machine),
+            &format!("token/{}", token.0),
+            "ok",
+            &r.request_id,
+        );
+    }
+    http::ok(&joined)
 }

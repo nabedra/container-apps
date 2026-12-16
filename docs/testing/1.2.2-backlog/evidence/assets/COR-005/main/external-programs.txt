@@ -1,0 +1,8 @@
+programs executed by the daemon trees: 2059 launches (7505 execve calls), 4 different programs
+    1328 launches   5312 calls  wg   first words: show x1314, set x6, genkey x4, pubkey x4
+     427 launches   1281 calls  ip   first words: -j link x254, -j -4 x163, link x8, route x2
+     217 launches    651 calls  nft   first words: list x99, -s list x91, -f - x27
+      87 launches    261 calls  iptables   first words: -w 5 x87
+
+programs executed by `nca` commands: 40 launches (160 execve calls), 1 different programs
+      40 launches    160 calls  systemctl   first words: is-active x28, daemon-reload x4, enable x4, start x4

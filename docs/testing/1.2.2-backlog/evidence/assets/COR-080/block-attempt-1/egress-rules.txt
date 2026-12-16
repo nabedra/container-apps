@@ -1,0 +1,43 @@
+# egress rule on each machine container
+## m1
+Chain OUTPUT (policy ACCEPT 3 packets, 2216 bytes)
+num   pkts bytes target     prot opt in     out     source               destination         
+1        3  2216 NCA_BL_EGRESS  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain NCA_BL_EGRESS (1 references)
+num   pkts bytes target     prot opt in     out     source               destination         
+1        3  2216 RETURN     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           
+2        2  2018 RETURN     all  --  *      *       0.0.0.0/0            172.31.253.0/24     
+3        0     0 RETURN     all  --  *      *       0.0.0.0/0            100.64.0.0/10       
+4        0     0 RETURN     all  --  *      *       0.0.0.0/0            10.210.0.0/24       
+5        0     0 REJECT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            reject-with icmp-net-unreachable
+Chain OUTPUT (policy ACCEPT 0 packets, 0 bytes)
+num   pkts bytes target     prot opt in     out     source               destination         
+1        0     0 REJECT     all  --  *      !lo     ::/0                 ::/0                 reject-with icmp6-port-unreachable
+## m2
+Chain OUTPUT (policy ACCEPT 3 packets, 1229 bytes)
+num   pkts bytes target     prot opt in     out     source               destination         
+1        3  1229 NCA_BL_EGRESS  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain NCA_BL_EGRESS (1 references)
+num   pkts bytes target     prot opt in     out     source               destination         
+1        0     0 RETURN     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           
+2        3  1229 RETURN     all  --  *      *       0.0.0.0/0            172.31.253.0/24     
+3        0     0 RETURN     all  --  *      *       0.0.0.0/0            100.64.0.0/10       
+4        0     0 RETURN     all  --  *      *       0.0.0.0/0            10.210.0.0/24       
+5        0     0 REJECT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            reject-with icmp-net-unreachable
+Chain OUTPUT (policy ACCEPT 0 packets, 0 bytes)
+num   pkts bytes target     prot opt in     out     source               destination         
+1        0     0 REJECT     all  --  *      !lo     ::/0                 ::/0                 reject-with icmp6-port-unreachable
+## m3
+Chain OUTPUT (policy ACCEPT 2 packets, 679 bytes)
+num   pkts bytes target     prot opt in     out     source               destination         
+1        2   679 NCA_BL_EGRESS  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain NCA_BL_EGRESS (1 references)
+num   pkts bytes target     prot opt in     out     source               destination         
+1        0     0 RETURN     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           
+2        2   679 RETURN     all  --  *      *       0.0.0.0/0            172.31.253.0/24     
+3        0     0 RETURN     all  --  *      *       0.0.0.0/0            100.64.0.0/10       
+4        0     0 RETURN     all  --  *      *       0.0.0.0/0            10.210.0.0/24       
+5        0     0 REJECT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            reject-with icmp-net-unreachable
+Chain OUTPUT (policy ACCEPT 0 packets, 0 bytes)
+num   pkts bytes target     prot opt in     out     source               destination         
+1        0     0 REJECT     all  --  *      !lo     ::/0                 ::/0                 reject-with icmp6-port-unreachable

@@ -1,0 +1,38 @@
+# phase setup, load average 9.81 10.73 12.67
+load 9.81
+issued read: id 65167f0c416d scope read (value kept, length 1138)
+issued infra: id 5abba7d85f78 scope infrastructure (value kept, length 1138)
+issued admin2: id d91460ca7748 scope admin (value kept, length 1138)
+issued deploy: id 6d8b3ad799f8 scope deploy (value kept, length 1138)
+issued join_worker: id 5600daed8656 scope join-as-worker (value kept, length 317)
+issued join_controller: id f8e17e6ba078 scope join-as-controller (value kept, length 317)
+issued read_replay through /v3/tokens with an Idempotency-Key: status 201, id aa13dc3c8e2d, confirm 200 (value kept, length 1138)
+issued join_replay through /v3/machines:invite with an Idempotency-Key: status 201, id 5d4e7816cb66, confirm 200 (value kept, length 317)
+run credential of job s41infra read from the container on m1 (kept, length 1138)
+HOLDS: a secret and a certificate with its private key are stored (vault data) -- certificate status 201
+HOLDS: credential admin is valid (GET /v3/tokens) -- status 200
+HOLDS: credential admin2 is valid (GET /v3/tokens) -- status 200
+HOLDS: credential read is valid (GET /v3/apps) -- status 200
+HOLDS: credential infra is valid (GET /v3/machines) -- status 200
+HOLDS: credential deploy is valid (GET /v3/apps/s41app/status) -- status 200
+HOLDS: credential run_infra is valid (GET /v3/machines) -- status 200
+HOLDS: credential read_replay is valid (GET /v3/apps) -- status 200
+HOLDS: worker machine certificate is accepted by the peer API (GET /peer/v1/ping) -- status 200
+token list (ids, scopes, expiry, uses):
+ID            SCOPE               EXPIRES               USES_LEFT
+5600daed8656  join-as-worker      2026-12-16T16:33:00Z  1
+5abba7d85f78  infrastructure      -                     -
+5d4e7816cb66  join-as-worker      2026-12-16T16:33:01Z  1
+60aafe42f628  join-as-worker      2026-12-16T12:47:16Z  0
+65167f0c416d  read                -                     -
+6a1cd46e453b  admin               -                     -
+6d8b3ad799f8  deploy              -                     -
+7244bbc20986  join-as-controller  2026-12-16T12:47:18Z  0
+aa13dc3c8e2d  read                -                     -
+d91460ca7748  admin               -                     -
+e7546fbd6f54  join-as-controller  2026-12-16T12:47:12Z  0
+f8e17e6ba078  join-as-controller  2026-12-16T16:33:00Z  1
+
+
+setup: 9 statements, 9 hold, 0 fail
+# exit 0

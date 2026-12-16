@@ -1,0 +1,5 @@
+ca-system: subject CN=nca-sec010-system-test-ca; issuer CN=nca-sec010-system-test-ca; notBefore 2026-12-14; notAfter 2027-01-14; CA True; SAN none; sha256 1c4e64a1c66551b3ccb7b96f713a80ca2bef31b655dfe247a90730404e4e382b
+ca-other: subject CN=nca-sec010-other-test-ca; issuer CN=nca-sec010-other-test-ca; notBefore 2026-12-14; notAfter 2027-01-14; CA True; SAN none; sha256 a100fc34c0043838fb34d036f874e024a37f95fc00c936fc00c50cc67ff71282
+leaf-system: subject CN=nca-sec010-leaf-system; issuer CN=nca-sec010-system-test-ca; notBefore 2026-12-14; notAfter 2027-01-14; CA False; SAN IP:172.31.249.11, DNS:nca-real.test; sha256 7b51c1cbbeff24b774a8c9ca821269bc94e643cf99b32ab1bc85e33c3762e5ae
+leaf-other: subject CN=nca-sec010-leaf-other; issuer CN=nca-sec010-other-test-ca; notBefore 2026-12-14; notAfter 2027-01-14; CA False; SAN IP:172.31.249.11, DNS:nca-real.test; sha256 7a4e09ff0f2bd21a990ee3fa708345898e7b4ca37e38661425f16b17acfbde28
+leaf-self: subject CN=nca-sec010-leaf-self; issuer CN=nca-sec010-leaf-self; notBefore 2026-12-14; notAfter 2027-01-14; CA False; SAN IP:172.31.249.11, DNS:nca-real.test; sha256 3c29329e455bd20490b419dfd7c6a7c3e82b0199f6b4228faf3417d9d8ea449e

@@ -1,0 +1,234 @@
+[
+ {
+  "app_id": null,
+  "cluster_id": "d74eb017-eceb-4666-976e-d0e5163141ef",
+  "cursor": 1,
+  "data": {
+   "address": "172.31.239.11:7400",
+   "architecture": "amd64",
+   "cloud": null,
+   "instance_id": null,
+   "instance_type": null,
+   "labels": {
+    "ingress": "true"
+   },
+   "machine_id": "0000000000000001",
+   "role": "controller",
+   "zone": null
+  },
+  "id": 1,
+  "machine_id": "0000000000000001",
+  "timestamp": 1797367231898,
+  "type": "machine.joined"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "d74eb017-eceb-4666-976e-d0e5163141ef",
+  "cursor": 2,
+  "data": {
+   "machine_id": "0000000000000001"
+  },
+  "id": 2,
+  "machine_id": "0000000000000001",
+  "timestamp": 1797367231898,
+  "type": "machine.ready"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "d74eb017-eceb-4666-976e-d0e5163141ef",
+  "cursor": 3,
+  "data": {
+   "address": "172.31.239.12:7400",
+   "architecture": "amd64",
+   "cloud": null,
+   "instance_id": null,
+   "instance_type": null,
+   "labels": {
+    "ingress": "true"
+   },
+   "machine_id": "0000000000000002",
+   "role": "controller",
+   "zone": null
+  },
+  "id": 3,
+  "machine_id": "0000000000000002",
+  "timestamp": 1797367234069,
+  "type": "machine.joined"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "d74eb017-eceb-4666-976e-d0e5163141ef",
+  "cursor": 4,
+  "data": {
+   "machine_id": "0000000000000002"
+  },
+  "id": 4,
+  "machine_id": "0000000000000002",
+  "timestamp": 1797367234069,
+  "type": "machine.ready"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "d74eb017-eceb-4666-976e-d0e5163141ef",
+  "cursor": 5,
+  "data": {
+   "address": "172.31.239.13:7400",
+   "architecture": "amd64",
+   "cloud": null,
+   "instance_id": null,
+   "instance_type": null,
+   "labels": {},
+   "machine_id": "0000000000000003",
+   "role": "worker",
+   "zone": null
+  },
+  "id": 5,
+  "machine_id": "0000000000000003",
+  "timestamp": 1797367235569,
+  "type": "machine.joined"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "d74eb017-eceb-4666-976e-d0e5163141ef",
+  "cursor": 6,
+  "data": {
+   "machine_id": "0000000000000003"
+  },
+  "id": 6,
+  "machine_id": "0000000000000003",
+  "timestamp": 1797367235569,
+  "type": "machine.ready"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "d74eb017-eceb-4666-976e-d0e5163141ef",
+  "cursor": 7,
+  "data": {
+   "address": "172.31.239.14:7400",
+   "architecture": "amd64",
+   "cloud": null,
+   "instance_id": null,
+   "instance_type": null,
+   "labels": {},
+   "machine_id": "0000000000000004",
+   "role": "controller",
+   "zone": null
+  },
+  "id": 7,
+  "machine_id": "0000000000000004",
+  "timestamp": 1797367236915,
+  "type": "machine.joined"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "d74eb017-eceb-4666-976e-d0e5163141ef",
+  "cursor": 8,
+  "data": {
+   "machine_id": "0000000000000004"
+  },
+  "id": 8,
+  "machine_id": "0000000000000004",
+  "timestamp": 1797367236915,
+  "type": "machine.ready"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "d74eb017-eceb-4666-976e-d0e5163141ef",
+  "cursor": 9,
+  "data": {
+   "machine_id": "0000000000000003"
+  },
+  "id": 9,
+  "machine_id": "0000000000000003",
+  "timestamp": 1797367497048,
+  "type": "machine.left"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "d74eb017-eceb-4666-976e-d0e5163141ef",
+  "cursor": 10,
+  "data": {
+   "address": "172.31.239.13:7400",
+   "architecture": "amd64",
+   "cloud": null,
+   "instance_id": null,
+   "instance_type": null,
+   "labels": {},
+   "machine_id": "0000000000000005",
+   "role": "worker",
+   "zone": null
+  },
+  "id": 10,
+  "machine_id": "0000000000000005",
+  "timestamp": 1797367502064,
+  "type": "machine.joined"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "d74eb017-eceb-4666-976e-d0e5163141ef",
+  "cursor": 11,
+  "data": {
+   "machine_id": "0000000000000005"
+  },
+  "id": 11,
+  "machine_id": "0000000000000005",
+  "timestamp": 1797367502064,
+  "type": "machine.ready"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "d74eb017-eceb-4666-976e-d0e5163141ef",
+  "cursor": 12,
+  "data": {
+   "machine_id": "0000000000000005"
+  },
+  "id": 12,
+  "machine_id": "0000000000000005",
+  "timestamp": 1797367512774,
+  "type": "machine.left"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "d74eb017-eceb-4666-976e-d0e5163141ef",
+  "cursor": 13,
+  "data": {
+   "address": "172.31.239.13:7400",
+   "architecture": "amd64",
+   "cloud": null,
+   "instance_id": null,
+   "instance_type": null,
+   "labels": {},
+   "machine_id": "0000000000000006",
+   "role": "worker",
+   "zone": null
+  },
+  "id": 13,
+  "machine_id": "0000000000000006",
+  "timestamp": 1797367518518,
+  "type": "machine.joined"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "d74eb017-eceb-4666-976e-d0e5163141ef",
+  "cursor": 14,
+  "data": {
+   "machine_id": "0000000000000006"
+  },
+  "id": 14,
+  "machine_id": "0000000000000006",
+  "timestamp": 1797367518518,
+  "type": "machine.ready"
+ },
+ {
+  "app_id": null,
+  "cluster_id": "d74eb017-eceb-4666-976e-d0e5163141ef",
+  "cursor": 15,
+  "data": {
+   "machine_id": "0000000000000006"
+  },
+  "id": 15,
+  "machine_id": "0000000000000006",
+  "timestamp": 1797367529297,
+  "type": "machine.left"
+ }
+]

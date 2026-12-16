@@ -1,0 +1,56 @@
+[
+ {
+  "t": 0.9,
+  "web": [
+   [
+    0,
+    "0000000000000004",
+    "starting",
+    false
+   ],
+   [
+    1,
+    "0000000000000004",
+    "starting",
+    false
+   ]
+  ],
+  "web_status": "degraded",
+  "api": [
+   [
+    0,
+    "0000000000000004",
+    "starting",
+    false
+   ]
+  ],
+  "api_status": "degraded"
+ },
+ {
+  "t": 6.0,
+  "web": [
+   [
+    0,
+    "0000000000000004",
+    "ready",
+    true
+   ],
+   [
+    1,
+    "0000000000000004",
+    "ready",
+    true
+   ]
+  ],
+  "web_status": "ready",
+  "api": [
+   [
+    0,
+    "0000000000000004",
+    "ready",
+    true
+   ]
+  ],
+  "api_status": "ready"
+ }
+]

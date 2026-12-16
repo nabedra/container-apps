@@ -1,0 +1,307 @@
+[
+ {
+  "name": "secret sec-a set",
+  "ok": true,
+  "detail": "version 1"
+ },
+ {
+  "name": "secret sec-b set",
+  "ok": true,
+  "detail": "version 1"
+ },
+ {
+  "name": "secret sec-c set",
+  "ok": true,
+  "detail": "version 1"
+ },
+ {
+  "name": "secret sec-d set",
+  "ok": true,
+  "detail": "version 1"
+ },
+ {
+  "name": "setup deployments",
+  "ok": true,
+  "detail": "7 deployments"
+ },
+ {
+  "name": "token admin2 created",
+  "ok": true,
+  "detail": "rc 0"
+ },
+ {
+  "name": "token read created",
+  "ok": true,
+  "detail": "rc 0"
+ },
+ {
+  "name": "token infrastructure created",
+  "ok": true,
+  "detail": "rc 0"
+ },
+ {
+  "name": "token deploy created",
+  "ok": true,
+  "detail": "rc 0"
+ },
+ {
+  "name": "token read-revoked created",
+  "ok": true,
+  "detail": "rc 0"
+ },
+ {
+  "name": "fifth token revoked",
+  "ok": true,
+  "detail": "{'revoked': True}"
+ },
+ {
+  "name": "source pods ready",
+  "ok": true,
+  "detail": "web 2, api 1"
+ },
+ {
+  "name": "source containers hold the original secret values",
+  "ok": true,
+  "detail": "6 (container, secret) pairs"
+ },
+ {
+  "name": "no write in flight: revision and newest event did not move",
+  "ok": true,
+  "detail": "20 samples over 11.9 s (backup at +5.0 s to +6.5 s), values [(8, 63)]"
+ },
+ {
+  "name": "source reading before and after the backup equal",
+  "ok": true,
+  "detail": "0 differences, 0 new events"
+ },
+ {
+  "name": "b1.db copied out",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "b1-authority.json copied out",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "printed authority sha256 equals the file's",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "five later writes made",
+  "ok": true,
+  "detail": "late {\"1 secret changed\": 2, \"2 token created\": \"01fc6286c6a2\", \"3 app deployed\": 9, \"4 job resumed\": \"weekly\", \"5 webhook deployed\": 10}"
+ },
+ {
+  "name": "source answers key admin2 on /v3/apps with 200",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "name": "source answers key read on /v3/apps with 200",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "name": "source answers key infrastructure on /v3/cluster/status with 200",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "name": "source answers key deploy on /v3/apps/web/status with 200",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "name": "source answers key read-revoked on /v3/apps with 401",
+  "ok": true,
+  "detail": "401"
+ },
+ {
+  "name": "source answers key admin on /v3/apps with 200",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "name": "restore exits 0 and prints an admin key",
+  "ok": true,
+  "detail": "1.3 s"
+ },
+ {
+  "name": "restored cluster answers with the new admin key",
+  "ok": true,
+  "detail": "0.0 s after init returned"
+ },
+ {
+  "name": "apps start on the new machine",
+  "ok": true,
+  "detail": "after 6.0 s; web [(0, '0000000000000004', 'ready', True), (1, '0000000000000004', 'ready', True)]; api [(0, '0000000000000004', 'ready', True)]"
+ },
+ {
+  "name": "collections, history, events up to the backup: JSON difference empty (first reading)",
+  "ok": false,
+  "detail": "3 differences"
+ },
+ {
+  "name": "same revision as at the backup (first reading)",
+  "ok": true,
+  "detail": "8 vs 8"
+ },
+ {
+  "name": "same newest event as at the backup (first reading)",
+  "ok": false,
+  "detail": "73 vs 63; added: [(64, 'machine.joined'), (65, 'machine.ready'), (66, 'machine.left'), (67, 'app.degraded'), (68, 'app.degraded'), (69, 'pod.scheduled'), (70, 'pod.scheduled'), (71, 'pod.scheduled'), (72, 'machine.left'), (73, 'machine.left')]"
+ },
+ {
+  "name": "settled reading: JSON difference empty",
+  "ok": false,
+  "detail": "3 differences"
+ },
+ {
+  "name": "settled reading: same revision",
+  "ok": true,
+  "detail": "8 vs 8"
+ },
+ {
+  "name": "settled reading: same newest event",
+  "ok": false,
+  "detail": "81 vs 63; added: [(64, 'machine.joined'), (65, 'machine.ready'), (66, 'machine.left'), (67, 'app.degraded'), (68, 'app.degraded'), (69, 'pod.scheduled'), (70, 'pod.scheduled'), (71, 'pod.scheduled'), (72, 'machine.left'), (73, 'machine.left'), (74, 'pod.started'), (75, 'pod.started'), (76, 'pod.started'), (77, 'pod.ready'), (78, 'pod.ready'), (79, 'pod.ready'), (80, 'app.ready'), (81, 'app.ready')]"
+ },
+ {
+  "name": "each of the 4 secrets equals the original inside a new container",
+  "ok": true,
+  "detail": "6 pairs: {'S1': [True, True], 'S2': [True, True], 'S3': [True], 'S4': [True]}"
+ },
+ {
+  "name": "the later value of sec-a is not in the new container",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "later write 1 absent: sec-a at the backup's version",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "later write 3 absent: no late-app",
+  "ok": true,
+  "detail": "['api', 'web']"
+ },
+ {
+  "name": "later write 4 absent: weekly still paused",
+  "ok": true,
+  "detail": "[('nightly', True), ('weekly', True)]"
+ },
+ {
+  "name": "later write 5 absent: no late-hook",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "later writes are in the source",
+  "ok": true,
+  "detail": "10 > 8"
+ },
+ {
+  "name": "tokens.list of the restored cluster holds none of the source's tokens",
+  "ok": true,
+  "detail": "restored lists 1: [('admin', True)]"
+ },
+ {
+  "name": "tokens.list holds the new admin key's token",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "API and `nca machines` of the restored cluster list none of the 3 source machines",
+  "ok": true,
+  "detail": "restored lists 1: ['0000000000000004']; CLI 1"
+ },
+ {
+  "name": "old admin2 key refused by the restored cluster with 401",
+  "ok": true,
+  "detail": "401 {'error': {'code': 'unauthenticated', 'message': 'invalid or expired credential', 'request_id': 'req"
+ },
+ {
+  "name": "old read key refused by the restored cluster with 401",
+  "ok": true,
+  "detail": "401 {'error': {'code': 'unauthenticated', 'message': 'invalid or expired credential', 'request_id': 'req"
+ },
+ {
+  "name": "old infrastructure key refused by the restored cluster with 401",
+  "ok": true,
+  "detail": "401 {'error': {'code': 'unauthenticated', 'message': 'invalid or expired credential', 'request_id': 'req"
+ },
+ {
+  "name": "old deploy key refused by the restored cluster with 401",
+  "ok": true,
+  "detail": "401 {'error': {'code': 'unauthenticated', 'message': 'invalid or expired credential', 'request_id': 'req"
+ },
+ {
+  "name": "old read-revoked key refused by the restored cluster with 401",
+  "ok": true,
+  "detail": "401 {'error': {'code': 'unauthenticated', 'message': 'invalid or expired credential', 'request_id': 'req"
+ },
+ {
+  "name": "old admin key refused by the restored cluster with 401",
+  "ok": true,
+  "detail": "401 {'error': {'code': 'unauthenticated', 'message': 'invalid or expired credential', 'request_id': 'req"
+ },
+ {
+  "name": "new admin key works (GET /v3/apps)",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "name": "new admin key works on an admin-only route (GET /v3/tokens)",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "name": "probe works: the restored machine's own certificate is accepted by the peer API",
+  "ok": true,
+  "detail": "HTTP 200 null"
+ },
+ {
+  "name": "probe works: the source accepts its own machine certificate",
+  "ok": true,
+  "detail": "HTTP 200 null"
+ },
+ {
+  "name": "probe works: no certificate gets a 401 from the restored peer API",
+  "ok": true,
+  "detail": "HTTP 401 {\"error\":{\"code\":\"unauthenticated\",\"message\":\"the peer API requires a client certificate from the cluster CA\",\"request_i"
+ },
+ {
+  "name": "old machine certificate of m1 refused by the restored cluster",
+  "ok": true,
+  "detail": "SSLError: [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2711)"
+ },
+ {
+  "name": "old machine certificate of m2 refused by the restored cluster",
+  "ok": true,
+  "detail": "SSLError: [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2711)"
+ },
+ {
+  "name": "old machine certificate of m3 refused by the restored cluster",
+  "ok": true,
+  "detail": "SSLError: [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2711)"
+ },
+ {
+  "name": "control 1 fails the comparison (later writes seen)",
+  "ok": true,
+  "detail": "107 differences"
+ },
+ {
+  "name": "control 2 fails the comparison (one revision missing)",
+  "ok": true,
+  "detail": "10 differences"
+ },
+ {
+  "name": "control 3 notices the newest event",
+  "ok": true,
+  "detail": "3 differences, 11 extra events"
+ }
+]

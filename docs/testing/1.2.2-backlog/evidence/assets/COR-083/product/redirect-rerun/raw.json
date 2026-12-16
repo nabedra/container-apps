@@ -1,0 +1,406 @@
+{
+ "redirects": [
+  {
+   "label": "True route, HTTP",
+   "machine": "m1",
+   "client": "c1",
+   "route": "acme",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.11",
+   "port": 80,
+   "scheme": "http",
+   "host": "acme.test",
+   "target": "/redir?c=c1&m=m1",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.41",
+    36584
+   ],
+   "status": 308,
+   "reply_headers": [
+    [
+     "Location",
+     "https://acme.test/redir?c=c1&m=m1"
+    ],
+    [
+     "Server",
+     "Caddy"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:21:07 GMT"
+    ],
+    [
+     "Content-Length",
+     "0"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "body": "",
+   "ms": 6.2
+  },
+  {
+   "label": "internal route, HTTP",
+   "machine": "m1",
+   "client": "c1",
+   "route": "secure",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.11",
+   "port": 80,
+   "scheme": "http",
+   "host": "secure.test",
+   "target": "/redir?c=c1&m=m1",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.41",
+    36588
+   ],
+   "status": 308,
+   "reply_headers": [
+    [
+     "Location",
+     "https://secure.test/redir?c=c1&m=m1"
+    ],
+    [
+     "Server",
+     "Caddy"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:21:07 GMT"
+    ],
+    [
+     "Content-Length",
+     "0"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "body": "",
+   "ms": 0.6
+  },
+  {
+   "label": "True route, HTTP",
+   "machine": "m2",
+   "client": "c1",
+   "route": "acme",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.12",
+   "port": 80,
+   "scheme": "http",
+   "host": "acme.test",
+   "target": "/redir?c=c1&m=m2",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.41",
+    39708
+   ],
+   "status": 308,
+   "reply_headers": [
+    [
+     "Location",
+     "https://acme.test/redir?c=c1&m=m2"
+    ],
+    [
+     "Server",
+     "Caddy"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:21:07 GMT"
+    ],
+    [
+     "Content-Length",
+     "0"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "body": "",
+   "ms": 51.2
+  },
+  {
+   "label": "internal route, HTTP",
+   "machine": "m2",
+   "client": "c1",
+   "route": "secure",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.12",
+   "port": 80,
+   "scheme": "http",
+   "host": "secure.test",
+   "target": "/redir?c=c1&m=m2",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.41",
+    39718
+   ],
+   "status": 308,
+   "reply_headers": [
+    [
+     "Location",
+     "https://secure.test/redir?c=c1&m=m2"
+    ],
+    [
+     "Server",
+     "Caddy"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:21:07 GMT"
+    ],
+    [
+     "Content-Length",
+     "0"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "body": "",
+   "ms": 0.7
+  },
+  {
+   "label": "True route, HTTP",
+   "machine": "m1",
+   "client": "c2",
+   "route": "acme",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.11",
+   "port": 80,
+   "scheme": "http",
+   "host": "acme.test",
+   "target": "/redir?c=c2&m=m1",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.42",
+    55992
+   ],
+   "status": 308,
+   "reply_headers": [
+    [
+     "Location",
+     "https://acme.test/redir?c=c2&m=m1"
+    ],
+    [
+     "Server",
+     "Caddy"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:21:07 GMT"
+    ],
+    [
+     "Content-Length",
+     "0"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "body": "",
+   "ms": 6.4
+  },
+  {
+   "label": "internal route, HTTP",
+   "machine": "m1",
+   "client": "c2",
+   "route": "secure",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.11",
+   "port": 80,
+   "scheme": "http",
+   "host": "secure.test",
+   "target": "/redir?c=c2&m=m1",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.42",
+    56006
+   ],
+   "status": 308,
+   "reply_headers": [
+    [
+     "Location",
+     "https://secure.test/redir?c=c2&m=m1"
+    ],
+    [
+     "Server",
+     "Caddy"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:21:07 GMT"
+    ],
+    [
+     "Content-Length",
+     "0"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "body": "",
+   "ms": 0.6
+  },
+  {
+   "label": "True route, HTTP",
+   "machine": "m2",
+   "client": "c2",
+   "route": "acme",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.12",
+   "port": 80,
+   "scheme": "http",
+   "host": "acme.test",
+   "target": "/redir?c=c2&m=m2",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.42",
+    33328
+   ],
+   "status": 308,
+   "reply_headers": [
+    [
+     "Location",
+     "https://acme.test/redir?c=c2&m=m2"
+    ],
+    [
+     "Server",
+     "Caddy"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:21:07 GMT"
+    ],
+    [
+     "Content-Length",
+     "0"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "body": "",
+   "ms": 0.6
+  },
+  {
+   "label": "internal route, HTTP",
+   "machine": "m2",
+   "client": "c2",
+   "route": "secure",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.12",
+   "port": 80,
+   "scheme": "http",
+   "host": "secure.test",
+   "target": "/redir?c=c2&m=m2",
+   "lines": [
+    "X-Forwarded-For: 192.0.2.1"
+   ],
+   "local": [
+    "172.31.244.42",
+    33338
+   ],
+   "status": 308,
+   "reply_headers": [
+    [
+     "Location",
+     "https://secure.test/redir?c=c2&m=m2"
+    ],
+    [
+     "Server",
+     "Caddy"
+    ],
+    [
+     "Date",
+     "Wed, 16 Dec 2026 11:21:07 GMT"
+    ],
+    [
+     "Content-Length",
+     "0"
+    ],
+    [
+     "Connection",
+     "close"
+    ]
+   ],
+   "body": "",
+   "ms": 0.4
+  }
+ ],
+ "acme_tls": [
+  {
+   "label": "True route, HTTPS handshake",
+   "machine": "m1",
+   "client": null,
+   "route": "acme",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.11",
+   "port": 443,
+   "scheme": "https",
+   "host": "acme.test",
+   "target": "/tls",
+   "lines": [],
+   "local": [
+    "172.31.244.1",
+    41132
+   ],
+   "error": "SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)",
+   "ms": 1.2
+  },
+  {
+   "label": "True route, HTTPS handshake",
+   "machine": "m2",
+   "client": null,
+   "route": "acme",
+   "i": null,
+   "forged": null,
+   "ip": "172.31.244.12",
+   "port": 443,
+   "scheme": "https",
+   "host": "acme.test",
+   "target": "/tls",
+   "lines": [],
+   "local": [
+    "172.31.244.1",
+    49124
+   ],
+   "error": "SSLError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1081)",
+   "ms": 0.9
+  }
+ ]
+}

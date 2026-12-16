@@ -1,0 +1,13 @@
+diff --git a/daemon/src/net/dns.rs b/daemon/src/net/dns.rs
+index 3afb421..d73ef24 100644
+--- a/daemon/src/net/dns.rs
++++ b/daemon/src/net/dns.rs
+@@ -329,7 +329,7 @@ impl Server {
+             Err(()) => return Some(Some(error_reply(query, &h, RCODE_FORMERR))),
+         };
+         if !in_zone(&q.name) {
+-            return None;
++            return Some(Some(reply(query, &h, &q, RCODE_NXDOMAIN, &[], UDP_LIMIT, false)));
+         }
+         // The watch's lock is held for the clone of an `Arc` only.
+         let state = self.state.borrow().clone();

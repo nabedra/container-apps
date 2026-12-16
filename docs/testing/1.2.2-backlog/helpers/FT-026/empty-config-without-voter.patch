@@ -1,0 +1,20 @@
+--- a/daemon/src/machine/mod.rs	2026-12-16 13:59:24.306034501 +0100
++++ b/daemon/src/machine/mod.rs	2026-12-16 13:59:24.326452880 +0100
+@@ -346,7 +346,7 @@
+                 }
+                 if ingress {
+                     // Restart Caddy after an exit, even if its route config has not changed.
+-                    let routes = crate::net::routes_from_view(&v);
++                    let routes = if ctx.view.confirmed() { crate::net::routes_from_view(&v) } else { Vec::new() };
+                     let certs = certificates::loaded(&ctx, &v, &routes, Some(&mut keys)).await;
+                     match ctx.proxy.load(&routes, &certs).await {
+                         Ok(()) => {
+@@ -380,7 +380,7 @@
+                                 ok = false;
+                             }
+                         }
+-                        if let Some(routes) = inputs.routes {
++                        if let Some(routes) = inputs.routes.map(|r| if ctx.view.confirmed() { r } else { Vec::new() }) {
+                             let certs =
+                                 certificates::loaded(&ctx, &v, &routes, Some(&mut keys)).await;
+                             match ctx.proxy.load(&routes, &certs).await {
