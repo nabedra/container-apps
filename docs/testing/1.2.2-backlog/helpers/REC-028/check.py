@@ -564,6 +564,14 @@ def main():
             except Exception:  # noqa: BLE001
                 pass
             time.sleep(0.25)
+    # The restore restarts the daemon of m4 in-process; wait until m4 listens on its peer port before the invite
+    # (the control run once got "Connection refused" for the invite 1.6 s after the restore returned).
+    t_wait = time.time()
+    while time.time() - t_wait < 60:
+        if probe("m5", ip("m4"))[2] == "answered":
+            break
+        time.sleep(0.25)
+    say(f"M4 peer port 7400 answers (seen from m5) {time.time() - t_wait:.2f} s after the check began", uptime())
     pid_m5_pre = pid_of("m5")
     wt = threading.Thread(target=watch_active, daemon=True)
     wt.start()
