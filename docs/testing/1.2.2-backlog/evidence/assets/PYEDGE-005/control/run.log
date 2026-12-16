@@ -1,0 +1,134 @@
+uptime  19:01:08 up  7:09,  1 user,  load average: 5.77, 8.46, 12.71
+sdk /home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps version 1.2.2 python 3.11.18 tag c load (5.76611328125, 8.4580078125, 12.71435546875)
+cluster revision 430 voters 3 machines 4 apps 0
+  S  1       - ok 
+D-app  1 cluster FAIL no exception was raised; revision other client 432, between 432, after the failed call 433; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-app  2     cli FAIL no exception was raised; revision other client 436, between 436, after the failed call 437; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-app  3 cluster FAIL no exception was raised; revision other client 440, between 440, after the failed call 441; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-app  4     cli FAIL no exception was raised; revision other client 444, between 444, after the failed call 445; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-app  5 cluster FAIL no exception was raised; revision other client 448, between 448, after the failed call 449; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-app  6     cli FAIL no exception was raised; revision other client 452, between 452, after the failed call 453; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-app  7 cluster FAIL no exception was raised; revision other client 456, between 456, after the failed call 457; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-app  8     cli FAIL no exception was raised; revision other client 460, between 460, after the failed call 461; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-app  9 cluster FAIL no exception was raised; revision other client 464, between 464, after the failed call 465; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-app 10     cli FAIL no exception was raised; revision other client 468, between 468, after the failed call 469; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-app 11 cluster FAIL no exception was raised; revision other client 472, between 472, after the failed call 473; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-app 12     cli FAIL no exception was raised; revision other client 476, between 476, after the failed call 477; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-app 13 cluster FAIL no exception was raised; revision other client 480, between 480, after the failed call 481; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-app 14     cli FAIL no exception was raised; revision other client 484, between 484, after the failed call 485; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-app 15 cluster FAIL no exception was raised; revision other client 488, between 488, after the failed call 489; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-app 16     cli FAIL no exception was raised; revision other client 492, between 492, after the failed call 493; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-app 17 cluster FAIL no exception was raised; revision other client 496, between 496, after the failed call 497; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-app 18     cli FAIL no exception was raised; revision other client 500, between 500, after the failed call 501; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-app 19 cluster FAIL no exception was raised; revision other client 504, between 504, after the failed call 505; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-app 20     cli FAIL no exception was raised; revision other client 508, between 508, after the failed call 509; the cluster changed in ['apps', 'history', 'revision']; history changed
+D-job  1 cluster FAIL no exception was raised; revision other client 512, between 512, after the failed call 513; the cluster changed in ['jobs', 'revision']
+D-job  2     cli FAIL no exception was raised; revision other client 516, between 516, after the failed call 517; the cluster changed in ['jobs', 'revision']
+D-job  3 cluster FAIL no exception was raised; revision other client 520, between 520, after the failed call 521; the cluster changed in ['jobs', 'revision']
+D-job  4     cli FAIL no exception was raised; revision other client 524, between 524, after the failed call 525; the cluster changed in ['jobs', 'revision']
+D-job  5 cluster FAIL no exception was raised; revision other client 528, between 528, after the failed call 529; the cluster changed in ['jobs', 'revision']
+D-job  6     cli FAIL no exception was raised; revision other client 532, between 532, after the failed call 533; the cluster changed in ['jobs', 'revision']
+D-job  7 cluster FAIL no exception was raised; revision other client 536, between 536, after the failed call 537; the cluster changed in ['jobs', 'revision']
+D-job  8     cli FAIL no exception was raised; revision other client 540, between 540, after the failed call 541; the cluster changed in ['jobs', 'revision']
+D-job  9 cluster FAIL no exception was raised; revision other client 544, between 544, after the failed call 545; the cluster changed in ['jobs', 'revision']
+D-job 10     cli FAIL no exception was raised; revision other client 548, between 548, after the failed call 549; the cluster changed in ['jobs', 'revision']
+D-webhook  1 cluster FAIL no exception was raised; revision other client 552, between 552, after the failed call 553; the cluster changed in ['revision', 'webhooks']
+D-webhook  2 cluster FAIL no exception was raised; revision other client 556, between 556, after the failed call 557; the cluster changed in ['revision', 'webhooks']
+D-webhook  3     cli FAIL no exception was raised; revision other client 560, between 560, after the failed call 561; the cluster changed in ['revision', 'webhooks']
+D-prices  1 cluster FAIL no exception was raised; revision other client 564, between 564, after the failed call 565; the cluster changed in ['prices', 'revision']
+D-prices  2 cluster FAIL no exception was raised; revision other client 568, between 568, after the failed call 569; the cluster changed in ['prices', 'revision']
+D-prices  3     cli FAIL no exception was raised; revision other client 572, between 572, after the failed call 573; the cluster changed in ['prices', 'revision']
+D-machine_scale  1 cluster FAIL no exception was raised; revision other client 576, between 576, after the failed call 577; the cluster changed in ['machine_scale', 'revision']
+D-machine_scale  2 cluster FAIL no exception was raised; revision other client 580, between 580, after the failed call 581; the cluster changed in ['machine_scale', 'revision']
+D-machine_scale  3     cli FAIL no exception was raised; revision other client 584, between 584, after the failed call 585; the cluster changed in ['machine_scale', 'revision']
+  R  1 cluster FAIL no exception was raised; request line 'POST /v3/apps/pe5c-rb-01:rollback' If-Match None, expected 'POST /v3/apps/pe5c-rb-01:rollback' If-Match '588'; revision other client 589, between 589, after the failed call 590; the cluster changed in ['apps', 'history', 'revision']; history changed
+  R  2     cli FAIL no exception was raised; request line 'POST /v3/apps/pe5c-rb-02:rollback' If-Match None, expected 'POST /v3/apps/pe5c-rb-02:rollback' If-Match '593'; revision other client 594, between 594, after the failed call 595; the cluster changed in ['apps', 'history', 'revision']; history changed
+  R  3 cluster FAIL no exception was raised; request line 'POST /v3/apps/pe5c-rb-03:rollback' If-Match None, expected 'POST /v3/apps/pe5c-rb-03:rollback' If-Match '598'; revision other client 599, between 599, after the failed call 600; the cluster changed in ['apps', 'history', 'revision']; history changed
+  R  4     cli FAIL no exception was raised; request line 'POST /v3/apps/pe5c-rb-04:rollback' If-Match None, expected 'POST /v3/apps/pe5c-rb-04:rollback' If-Match '603'; revision other client 604, between 604, after the failed call 605; the cluster changed in ['apps', 'history', 'revision']; history changed
+  R  5 cluster FAIL no exception was raised; request line 'POST /v3/apps/pe5c-rb-05:rollback' If-Match None, expected 'POST /v3/apps/pe5c-rb-05:rollback' If-Match '608'; revision other client 609, between 609, after the failed call 610; the cluster changed in ['apps', 'history', 'revision']; history changed
+  R  6     cli FAIL no exception was raised; request line 'POST /v3/apps/pe5c-rb-06:rollback' If-Match None, expected 'POST /v3/apps/pe5c-rb-06:rollback' If-Match '613'; revision other client 614, between 614, after the failed call 615; the cluster changed in ['apps', 'history', 'revision']; history changed
+  R  7 cluster FAIL no exception was raised; request line 'POST /v3/apps/pe5c-rb-07:rollback' If-Match None, expected 'POST /v3/apps/pe5c-rb-07:rollback' If-Match '618'; revision other client 619, between 619, after the failed call 620; the cluster changed in ['apps', 'history', 'revision']; history changed
+  R  8     cli FAIL no exception was raised; request line 'POST /v3/apps/pe5c-rb-08:rollback' If-Match None, expected 'POST /v3/apps/pe5c-rb-08:rollback' If-Match '623'; revision other client 624, between 624, after the failed call 625; the cluster changed in ['apps', 'history', 'revision']; history changed
+  R  9 cluster FAIL no exception was raised; request line 'POST /v3/apps/pe5c-rb-09:rollback' If-Match None, expected 'POST /v3/apps/pe5c-rb-09:rollback' If-Match '628'; revision other client 629, between 629, after the failed call 630; the cluster changed in ['apps', 'history', 'revision']; history changed
+  R 10     cli FAIL no exception was raised; request line 'POST /v3/apps/pe5c-rb-10:rollback' If-Match None, expected 'POST /v3/apps/pe5c-rb-10:rollback' If-Match '633'; revision other client 634, between 634, after the failed call 635; the cluster changed in ['apps', 'history', 'revision']; history changed
+  M  1 cluster FAIL no exception was raised; request line 'DELETE /v3/apps/pe5c-m-01' If-Match None, expected 'DELETE /v3/apps/pe5c-m-01' If-Match '637'; revision other client 638, between 638, after the failed call 639; the cluster changed in ['apps', 'history', 'revision']; history changed; harness or product error: ^
+  File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps/_transport.py", line 999, i
+  M  2     cli FAIL no exception was raised; request line 'DELETE /v3/apps/pe5c-m-02' If-Match None, expected 'DELETE /v3/apps/pe5c-m-02' If-Match '640'; revision other client 641, between 641, after the failed call 642; the cluster changed in ['apps', 'history', 'revision']; history changed; harness or product error: ^
+  File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps/_transport.py", line 999, i
+  M  3 cluster FAIL no exception was raised; request line 'DELETE /v3/apps/pe5c-m-03' If-Match None, expected 'DELETE /v3/apps/pe5c-m-03' If-Match '643'; revision other client 644, between 644, after the failed call 645; the cluster changed in ['apps', 'history', 'revision']; history changed; harness or product error: ^
+  File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps/_transport.py", line 999, i
+  M  4     cli FAIL no exception was raised; request line 'DELETE /v3/apps/pe5c-m-04' If-Match None, expected 'DELETE /v3/apps/pe5c-m-04' If-Match '646'; revision other client 647, between 647, after the failed call 648; the cluster changed in ['apps', 'history', 'revision']; history changed; harness or product error: ^
+  File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps/_transport.py", line 999, i
+  M  5 cluster FAIL no exception was raised; request line 'DELETE /v3/apps/pe5c-m-05' If-Match None, expected 'DELETE /v3/apps/pe5c-m-05' If-Match '649'; revision other client 650, between 650, after the failed call 651; the cluster changed in ['apps', 'history', 'revision']; history changed; harness or product error: ^
+  File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps/_transport.py", line 999, i
+  M  6     cli FAIL no exception was raised; request line 'DELETE /v3/apps/pe5c-m-06' If-Match None, expected 'DELETE /v3/apps/pe5c-m-06' If-Match '652'; revision other client 653, between 653, after the failed call 654; the cluster changed in ['apps', 'history', 'revision']; history changed; harness or product error: ^
+  File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps/_transport.py", line 999, i
+  M  7 cluster FAIL no exception was raised; request line 'DELETE /v3/apps/pe5c-m-07' If-Match None, expected 'DELETE /v3/apps/pe5c-m-07' If-Match '655'; revision other client 656, between 656, after the failed call 657; the cluster changed in ['apps', 'history', 'revision']; history changed; harness or product error: ^
+  File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps/_transport.py", line 999, i
+  M  8     cli FAIL no exception was raised; request line 'DELETE /v3/apps/pe5c-m-08' If-Match None, expected 'DELETE /v3/apps/pe5c-m-08' If-Match '658'; revision other client 659, between 659, after the failed call 660; the cluster changed in ['apps', 'history', 'revision']; history changed; harness or product error: ^
+  File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps/_transport.py", line 999, i
+  M  9 cluster FAIL no exception was raised; request line 'DELETE /v3/apps/pe5c-m-09' If-Match None, expected 'DELETE /v3/apps/pe5c-m-09' If-Match '661'; revision other client 662, between 662, after the failed call 663; the cluster changed in ['apps', 'history', 'revision']; history changed; harness or product error: ^
+  File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps/_transport.py", line 999, i
+  M 10     cli FAIL no exception was raised; request line 'DELETE /v3/apps/pe5c-m-10' If-Match None, expected 'DELETE /v3/apps/pe5c-m-10' If-Match '664'; revision other client 665, between 665, after the failed call 666; the cluster changed in ['apps', 'history', 'revision']; history changed; harness or product error: ^
+  File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps/_transport.py", line 999, i
+ MD  1 cluster FAIL no exception was raised; request line 'DELETE /v3/apps/pe5c-md-01?disconnect=true' If-Match None, expected 'DELETE /v3/apps/pe5c-md-01?disconnect=true' If-Match '667'; revision other client 668, between 668, after the failed call 669; the cluster changed in ['apps', 'history', 'revision']; history changed; harness or product error: 
+  File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container
+ MD  2 cluster FAIL no exception was raised; request line 'DELETE /v3/apps/pe5c-md-02?disconnect=true' If-Match None, expected 'DELETE /v3/apps/pe5c-md-02?disconnect=true' If-Match '670'; revision other client 671, between 671, after the failed call 672; the cluster changed in ['apps', 'history', 'revision']; history changed; harness or product error: 
+  File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container
+ MD  3     cli FAIL no exception was raised; request line 'DELETE /v3/apps/pe5c-md-03?disconnect=true' If-Match None, expected 'DELETE /v3/apps/pe5c-md-03?disconnect=true' If-Match '673'; revision other client 674, between 674, after the failed call 675; the cluster changed in ['apps', 'history', 'revision']; history changed; harness or product error: 
+  File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container
+  J  1 cluster FAIL no exception was raised; request line 'DELETE /v3/jobs/pe5c-j-01' If-Match None, expected 'DELETE /v3/jobs/pe5c-j-01' If-Match '676'; revision other client 677, between 677, after the failed call 678; the cluster changed in ['jobs', 'revision']; harness or product error: ^
+  File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps/_transport.py", line 999, in exchange
+    answer = self
+  J  2 cluster FAIL no exception was raised; request line 'DELETE /v3/jobs/pe5c-j-02' If-Match None, expected 'DELETE /v3/jobs/pe5c-j-02' If-Match '679'; revision other client 680, between 680, after the failed call 681; the cluster changed in ['jobs', 'revision']; harness or product error: ^
+  File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps/_transport.py", line 999, in exchange
+    answer = self
+  J  3     cli FAIL no exception was raised; request line 'DELETE /v3/jobs/pe5c-j-03' If-Match None, expected 'DELETE /v3/jobs/pe5c-j-03' If-Match '682'; revision other client 683, between 683, after the failed call 684; the cluster changed in ['jobs', 'revision']; harness or product error: ^
+  File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps/_transport.py", line 999, in exchange
+    answer = self
+  W  1 cluster FAIL no exception was raised; request line 'DELETE /v3/webhooks/pe5c-w-01' If-Match None, expected 'DELETE /v3/webhooks/pe5c-w-01' If-Match '685'; revision other client 686, between 686, after the failed call 687; the cluster changed in ['revision', 'webhooks']; harness or product error: File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps/_transport.py", line 999, in exchange
+    answe
+  W  2 cluster FAIL no exception was raised; request line 'DELETE /v3/webhooks/pe5c-w-02' If-Match None, expected 'DELETE /v3/webhooks/pe5c-w-02' If-Match '688'; revision other client 689, between 689, after the failed call 690; the cluster changed in ['revision', 'webhooks']; harness or product error: File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps/_transport.py", line 999, in exchange
+    answe
+  W  3     cli FAIL no exception was raised; request line 'DELETE /v3/webhooks/pe5c-w-03' If-Match None, expected 'DELETE /v3/webhooks/pe5c-w-03' If-Match '691'; revision other client 692, between 692, after the failed call 693; the cluster changed in ['revision', 'webhooks']; harness or product error: File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps/_transport.py", line 999, in exchange
+    answe
+  P  1 cluster FAIL no exception was raised; request line 'DELETE /v3/prices' If-Match None, expected 'DELETE /v3/prices' If-Match '694'; revision other client 695, between 695, after the failed call 696; the cluster changed in ['prices', 'revision']; harness or product error: 
+  File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps/_transport.py", line 999, in exchange
+    answer = self._call(method, 
+  P  2 cluster FAIL no exception was raised; request line 'DELETE /v3/prices' If-Match None, expected 'DELETE /v3/prices' If-Match '697'; revision other client 698, between 698, after the failed call 699; the cluster changed in ['prices', 'revision']; harness or product error: 
+  File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps/_transport.py", line 999, in exchange
+    answer = self._call(method, 
+  P  3     cli FAIL no exception was raised; request line 'DELETE /v3/prices' If-Match None, expected 'DELETE /v3/prices' If-Match '700'; revision other client 701, between 701, after the failed call 702; the cluster changed in ['prices', 'revision']; harness or product error: 
+  File "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps/_transport.py", line 999, in exchange
+    answer = self._call(method, 
+ V1  1 cluster ok 
+ V1  2     cli ok 
+ V1  3 cluster ok 
+ V1  4     cli ok 
+ V1  5 cluster ok 
+ V2  1 cluster FAIL no exception was raised; request line 'DELETE /v3/apps/pe5c-v2-01' If-Match None, expected 'DELETE /v3/apps/pe5c-v2-01' If-Match '724'; revision other client 724, between 724, after the failed call 725; the cluster changed in ['apps', 'history', 'revision']; history changed
+ V2  2 cluster FAIL no exception was raised; request line 'DELETE /v3/apps/pe5c-v2-02' If-Match None, expected 'DELETE /v3/apps/pe5c-v2-02' If-Match '728'; revision other client 728, between 728, after the failed call 729; the cluster changed in ['apps', 'history', 'revision']; history changed
+ V2  3 cluster FAIL no exception was raised; request line 'DELETE /v3/apps/pe5c-v2-03' If-Match None, expected 'DELETE /v3/apps/pe5c-v2-03' If-Match '732'; revision other client 732, between 732, after the failed call 733; the cluster changed in ['apps', 'history', 'revision']; history changed
+  C  1    race FAIL winners ['m1', 'm4'], conflicts [], other errors []; m1 wrote [(140176248534720, 'POST /v3/apps/pe5c-cc-01:rollback', None)]; m4 wrote [(140176240142016, 'POST /v3/apps/pe5c-cc-01:rollback', None)]
+  C  2    race FAIL winners ['m1', 'm4'], conflicts [], other errors []; m1 wrote [(140176240142016, 'POST /v3/apps/pe5c-cc-02:rollback', None)]; m4 wrote [(140176248534720, 'POST /v3/apps/pe5c-cc-02:rollback', None)]
+  C  3    race FAIL winners ['m4', 'm1'], conflicts [], other errors []; m4 wrote [(140176240142016, 'POST /v3/apps/pe5c-cc-03:rollback', None)]; m1 wrote [(140176248534720, 'POST /v3/apps/pe5c-cc-03:rollback', None)]
+  C  4    race FAIL winners ['m1', 'm4'], conflicts [], other errors []; m1 wrote [(140176248534720, 'POST /v3/apps/pe5c-cc-04:rollback', None)]; m4 wrote [(140176240142016, 'POST /v3/apps/pe5c-cc-04:rollback', None)]
+  C  5    race FAIL winners ['m1', 'm4'], conflicts [], other errors []; m1 wrote [(140176240142016, 'POST /v3/apps/pe5c-cc-05:rollback', None)]; m4 wrote [(140176248534720, 'POST /v3/apps/pe5c-cc-05:rollback', None)]
+  C  6    race FAIL winners ['m1', 'm4'], conflicts [], other errors []; m1 wrote [(140176248534720, 'POST /v3/apps/pe5c-cc-06:rollback', None)]; m4 wrote [(140176240142016, 'POST /v3/apps/pe5c-cc-06:rollback', None)]
+  C  7    race FAIL winners ['m1', 'm4'], conflicts [], other errors []; m1 wrote [(140176240142016, 'POST /v3/apps/pe5c-cc-07:rollback', None)]; m4 wrote [(140176248534720, 'POST /v3/apps/pe5c-cc-07:rollback', None)]
+  C  8    race FAIL winners ['m1', 'm4'], conflicts [], other errors []; m1 wrote [(140176248534720, 'POST /v3/apps/pe5c-cc-08:rollback', None)]; m4 wrote [(140176240142016, 'POST /v3/apps/pe5c-cc-08:rollback', None)]
+  C  9    race FAIL winners ['m1', 'm4'], conflicts [], other errors []; m1 wrote [(140176240142016, 'POST /v3/apps/pe5c-cc-09:rollback', None)]; m4 wrote [(140176248534720, 'POST /v3/apps/pe5c-cc-09:rollback', None)]
+  C 10    race FAIL winners ['m1', 'm4'], conflicts [], other errors []; m1 wrote [(140176248534720, 'POST /v3/apps/pe5c-cc-10:rollback', None)]; m4 wrote [(140176240142016, 'POST /v3/apps/pe5c-cc-10:rollback', None)]
+  X  1 cluster ok 
+  X  2 cluster ok 
+  X  3 cluster ok 
+Q-header  1       - ok 
+Q-header  2       - ok 
+Q-header  3       - ok 
+Q-body  1       - ok 
+Q-body  2       - ok 
+Q-body  3       - ok 
+{"C": {"cases": 10, "ok": 0}, "D-app": {"cases": 20, "ok": 0}, "D-job": {"cases": 10, "ok": 0}, "D-machine_scale": {"cases": 3, "ok": 0}, "D-prices": {"cases": 3, "ok": 0}, "D-webhook": {"cases": 3, "ok": 0}, "J": {"cases": 3, "ok": 0}, "M": {"cases": 10, "ok": 0}, "MD": {"cases": 3, "ok": 0}, "P": {"cases": 3, "ok": 0}, "Q-body": {"cases": 3, "ok": 3}, "Q-header": {"cases": 3, "ok": 3}, "R": {"cases": 10, "ok": 0}, "S": {"cases": 1, "ok": 1}, "V1": {"cases": 5, "ok": 5}, "V2": {"cases": 3, "ok": 0}, "W": {"cases": 3, "ok": 0}, "X": {"cases": 3, "ok": 3}}
+cluster after {'revision': 798, 'apps': 0}
+exit 1
+uptime  19:01:34 up  7:09,  1 user,  load average: 6.79, 8.50, 12.61

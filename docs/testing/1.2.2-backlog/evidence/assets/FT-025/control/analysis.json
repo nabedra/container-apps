@@ -1,0 +1,20 @@
+{
+ "checks": [
+  [
+   "baseline",
+   true,
+   "allowed 480/480 ok, denied 240/240 failed"
+  ],
+  [
+   "control.E1_allowed",
+   true,
+   "every allowed probe ok: 2720/2720"
+  ],
+  [
+   "control.E2_denied",
+   false,
+   "every denied probe failed: 829/1363 failed"
+  ]
+ ],
+ "control": true
+}

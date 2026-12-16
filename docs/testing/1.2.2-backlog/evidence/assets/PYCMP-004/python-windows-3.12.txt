@@ -1,0 +1,2 @@
+3.12.10 OpenSSL 3.0.16 11 Feb 2025 <WORK>\venv-3.12\Scripts\python.exe
+pip 25.0.1 from <WORK>\venv-3.12\Lib\site-packages\pip (python 3.12)

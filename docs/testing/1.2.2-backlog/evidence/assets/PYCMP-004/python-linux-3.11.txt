@@ -1,0 +1,2 @@
+3.11.18 OpenSSL 3.5.9 29 Sep 2026 /home/dev/nca123/p4work/venv-3.11/bin/python
+pip 26.3 from /home/dev/nca123/p4work/venv-3.11/lib/python3.11/site-packages/pip (python 3.11)
