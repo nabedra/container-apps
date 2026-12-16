@@ -176,4 +176,13 @@ for line in open(os.path.join(OUT, "recv.jsonl")):
             say(f"  signature did not verify: {type(e).__name__}: {e} ({r['target']})")
 say(f"deliveries received with a valid X-NCA-Signature: {good}; invalid: {bad}; by event type: {dict(types)}")
 
+say()
+say("# Checks, as numbers")
+say(f"sink, windows and headers: requests outside the 60 s windows {len(outside)} (must be 0); with an Authorization header {len(auth)} (must be 0): "
+    + ("holds" if not outside and not auth else "FAILS"))
+say(f"sink, literal list (only the token request and GETs under /latest/meta-data/ or /latest/dynamic/): requests of another kind {len(other)} (must be 0): "
+    + ("holds" if not other else "does not hold; the other kinds are the GCP, Azure and Hetzner reads listed above"))
+say(f"drop log: packets from the nca.service cgroup {nca_drops} (must be 0): " + ("holds" if nca_drops == 0 else "FAILS"))
+say(f"webhook signatures: valid {good}, invalid {bad}")
+
 open(os.path.join(OUT, "analysis.txt"), "w").write("\n".join(lines) + "\n")

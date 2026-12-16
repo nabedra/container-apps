@@ -1,0 +1,240 @@
+## m1 2026-12-16T14:21:24.259Z
+Chain COR006_OUT (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+    2889  1566090 RETURN     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           
+       2       80 RETURN     all  --  *      *       0.0.0.0/0            224.0.0.0/24        
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.11       
+    3682  1842663 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.12       
+     628   484361 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.13       
+     939   603321 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.14       
+      33     3856 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.29       
+     699   204235 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.30       
+      63     4396 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.31       
+      77    12000 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.32       
+    2617   209276 RETURN     all  --  *      *       0.0.0.0/0            100.64.0.0/10       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            10.210.0.0/24       
+       6      360 COR006_CG  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_CG (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       2      120 COR006_DROP_nca  all  --  *      *       0.0.0.0/0            0.0.0.0/0            cgroup system.slice/nca.service
+       2      120 COR006_DROP_docker  all  --  *      *       0.0.0.0/0            0.0.0.0/0            cgroup system.slice/docker.service
+       0        0 COR006_DROP_containerd  all  --  *      *       0.0.0.0/0            0.0.0.0/0            cgroup system.slice/containerd.service
+       2      120 COR006_DROP_other  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_FWD (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.11       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.12       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.13       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.14       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.29       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.30       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.31       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.32       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            100.64.0.0/10       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            10.210.0.0/24       
+       2      120 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP fwd " nflog-group 11
+       2      120 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_DROP_nca (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       2      120 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP out cg=system.slice/nca.service " nflog-group 11
+       2      120 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_DROP_docker (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       2      120 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP out cg=system.slice/docker.service " nflog-group 11
+       2      120 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_DROP_containerd (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP out cg=system.slice/containerd.service " nflog-group 11
+       0        0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_DROP_other (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       2      120 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP out cg=other " nflog-group 11
+       2      120 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_OUT (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 RETURN     all  --  *      lo      ::/0                 ::/0                
+      78     5392 RETURN     all  --  *      *       ::/0                 ff02::/16           
+       0        0 RETURN     all  --  *      *       ::/0                 fe80::/10           
+       0        0 NFLOG      all  --  *      *       ::/0                 ::/0                 nflog-prefix "COR006 DROP out6 " nflog-group 11
+       0        0 DROP       all  --  *      *       ::/0                 ::/0                
+       9      540 DNAT       tcp  --  *      *       0.0.0.0/0            169.254.169.254      tcp dpt:80 to:172.31.254.31:80
+## m2 2026-12-16T14:21:25.632Z
+Chain COR006_OUT (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+    1209   791731 RETURN     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           
+       2       80 RETURN     all  --  *      *       0.0.0.0/0            224.0.0.0/24        
+    3127  1331812 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.11       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.12       
+     343    89163 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.13       
+      67    28629 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.14       
+      61     8112 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.29       
+     685   277642 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.30       
+      56     3904 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.31       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.32       
+    1047    77113 RETURN     all  --  *      *       0.0.0.0/0            100.64.0.0/10       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            10.210.0.0/24       
+       0        0 COR006_CG  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_CG (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 COR006_DROP_nca  all  --  *      *       0.0.0.0/0            0.0.0.0/0            cgroup system.slice/nca.service
+       0        0 COR006_DROP_docker  all  --  *      *       0.0.0.0/0            0.0.0.0/0            cgroup system.slice/docker.service
+       0        0 COR006_DROP_containerd  all  --  *      *       0.0.0.0/0            0.0.0.0/0            cgroup system.slice/containerd.service
+       0        0 COR006_DROP_other  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_FWD (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.11       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.12       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.13       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.14       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.29       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.30       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.31       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.32       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            100.64.0.0/10       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            10.210.0.0/24       
+       0        0 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP fwd " nflog-group 11
+       0        0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_DROP_nca (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP out cg=system.slice/nca.service " nflog-group 11
+       0        0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_DROP_docker (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP out cg=system.slice/docker.service " nflog-group 11
+       0        0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_DROP_containerd (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP out cg=system.slice/containerd.service " nflog-group 11
+       0        0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_DROP_other (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP out cg=other " nflog-group 11
+       0        0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_OUT (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 RETURN     all  --  *      lo      ::/0                 ::/0                
+      28     1976 RETURN     all  --  *      *       ::/0                 ff02::/16           
+       0        0 RETURN     all  --  *      *       ::/0                 fe80::/10           
+       0        0 NFLOG      all  --  *      *       ::/0                 ::/0                 nflog-prefix "COR006 DROP out6 " nflog-group 11
+       0        0 DROP       all  --  *      *       ::/0                 ::/0                
+       8      480 DNAT       tcp  --  *      *       0.0.0.0/0            169.254.169.254      tcp dpt:80 to:172.31.254.31:80
+## m3 2026-12-16T14:21:26.468Z
+Chain COR006_OUT (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 RETURN     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           
+       2       80 RETURN     all  --  *      *       0.0.0.0/0            224.0.0.0/24        
+     842   221610 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.11       
+     345    89235 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.12       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.13       
+      50    16560 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.14       
+      27     3451 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.29       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.30       
+      56     3904 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.31       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.32       
+     358    23367 RETURN     all  --  *      *       0.0.0.0/0            100.64.0.0/10       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            10.210.0.0/24       
+       0        0 COR006_CG  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_CG (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 COR006_DROP_nca  all  --  *      *       0.0.0.0/0            0.0.0.0/0            cgroup system.slice/nca.service
+       0        0 COR006_DROP_docker  all  --  *      *       0.0.0.0/0            0.0.0.0/0            cgroup system.slice/docker.service
+       0        0 COR006_DROP_containerd  all  --  *      *       0.0.0.0/0            0.0.0.0/0            cgroup system.slice/containerd.service
+       0        0 COR006_DROP_other  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_FWD (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.11       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.12       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.13       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.14       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.29       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.30       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.31       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.32       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            100.64.0.0/10       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            10.210.0.0/24       
+       0        0 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP fwd " nflog-group 11
+       0        0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_DROP_nca (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP out cg=system.slice/nca.service " nflog-group 11
+       0        0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_DROP_docker (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP out cg=system.slice/docker.service " nflog-group 11
+       0        0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_DROP_containerd (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP out cg=system.slice/containerd.service " nflog-group 11
+       0        0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_DROP_other (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP out cg=other " nflog-group 11
+       0        0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_OUT (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 RETURN     all  --  *      lo      ::/0                 ::/0                
+      27     1916 RETURN     all  --  *      *       ::/0                 ff02::/16           
+       0        0 RETURN     all  --  *      *       ::/0                 fe80::/10           
+       0        0 NFLOG      all  --  *      *       ::/0                 ::/0                 nflog-prefix "COR006 DROP out6 " nflog-group 11
+       0        0 DROP       all  --  *      *       ::/0                 ::/0                
+       8      480 DNAT       tcp  --  *      *       0.0.0.0/0            169.254.169.254      tcp dpt:80 to:172.31.254.31:80
+## m4 2026-12-16T14:21:28.151Z
+Chain COR006_OUT (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 RETURN     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           
+       2       80 RETURN     all  --  *      *       0.0.0.0/0            224.0.0.0/24        
+     702   377036 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.11       
+      64    21188 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.12       
+      49    17355 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.13       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.14       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.29       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.30       
+      56     3904 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.31       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.32       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            100.64.0.0/10       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            10.210.0.0/24       
+       0        0 COR006_CG  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_CG (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 COR006_DROP_nca  all  --  *      *       0.0.0.0/0            0.0.0.0/0            cgroup system.slice/nca.service
+       0        0 COR006_DROP_docker  all  --  *      *       0.0.0.0/0            0.0.0.0/0            cgroup system.slice/docker.service
+       0        0 COR006_DROP_containerd  all  --  *      *       0.0.0.0/0            0.0.0.0/0            cgroup system.slice/containerd.service
+       0        0 COR006_DROP_other  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_FWD (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.11       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.12       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.13       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.14       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.29       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.30       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.31       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            172.31.254.32       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            100.64.0.0/10       
+       0        0 RETURN     all  --  *      *       0.0.0.0/0            10.210.0.0/24       
+       0        0 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP fwd " nflog-group 11
+       0        0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_DROP_nca (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP out cg=system.slice/nca.service " nflog-group 11
+       0        0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_DROP_docker (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP out cg=system.slice/docker.service " nflog-group 11
+       0        0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_DROP_containerd (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP out cg=system.slice/containerd.service " nflog-group 11
+       0        0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_DROP_other (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 NFLOG      all  --  *      *       0.0.0.0/0            0.0.0.0/0            nflog-prefix "COR006 DROP out cg=other " nflog-group 11
+       0        0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+Chain COR006_OUT (1 references)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 RETURN     all  --  *      lo      ::/0                 ::/0                
+       7      608 RETURN     all  --  *      *       ::/0                 ff02::/16           
+       0        0 RETURN     all  --  *      *       ::/0                 fe80::/10           
+       0        0 NFLOG      all  --  *      *       ::/0                 ::/0                 nflog-prefix "COR006 DROP out6 " nflog-group 11
+       0        0 DROP       all  --  *      *       ::/0                 ::/0                
+       8      480 DNAT       tcp  --  *      *       0.0.0.0/0            169.254.169.254      tcp dpt:80 to:172.31.254.31:80

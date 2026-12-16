@@ -1,0 +1,2 @@
+start:  15:17:26 up  3:25,  1 user,  load average: 16.10, 14.00, 13.86
+end:  15:28:48 up  3:36,  1 user,  load average: 17.31, 14.40, 13.65

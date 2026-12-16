@@ -1,0 +1,4 @@
+tcpdump: listening on nflog:11, link-type NFLOG (Linux netfilter log messages), snapshot length 262144 bytes
+27 packets captured
+27 packets received by filter
+0 packets dropped by kernel

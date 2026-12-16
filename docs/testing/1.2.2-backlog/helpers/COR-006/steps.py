@@ -273,7 +273,7 @@ def again(c):
         assert s.state == "ready", f"{a}: {s.state} {s.message}"
         out.append(f"{a} {s.ready_pods}/{s.desired_pods}")
     until("web and client answer through both ingress machines",
-          lambda: routes_answer("web.live.test", "web-1-") and routes_answer("client.live.test"), 60)
+          lambda: routes_answer("web.live.test", "web-1-") and routes_answer("client.live.test", path="/secret"), 60)
     return "; ".join(out) + "; web and client answer through both ingress machines"
 
 
