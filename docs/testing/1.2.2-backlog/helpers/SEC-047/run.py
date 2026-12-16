@@ -294,7 +294,10 @@ def isolate():
         rows = lease_lines(m, t_before - 120 * 10 ** 9)
         started = [r for r in rows if r[0] <= t_after + 1 * 10 ** 9]
         last = started[-1]
-        leases[m] = {"journal_ns": last[0], "issued_at": last[1], "started_ms": last[2], "deadline_boot_ms": last[3],
+        leases[m] = {"journal_ns": last[0], "issued_at": last[1], "started_ms": last[2],
+                     # the original expiry the spec speaks of: issuance start + the 15 min validity (equal to the logged
+                     # deadline on the product; a build that stretches the validity logs a later one)
+                     "deadline_boot_ms": last[2] + 900_000, "deadline_logged_ms": last[3],
                      "saved": lib.lease_row(m)}
         leases[m]["deadline_wall_ms"] = leases[m]["deadline_boot_ms"] + lib.clock_offset_ms()
     TL["leases"] = leases
