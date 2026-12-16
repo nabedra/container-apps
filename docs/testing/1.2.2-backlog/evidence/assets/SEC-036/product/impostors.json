@@ -1,0 +1,918 @@
+[
+ {
+  "dialer": "Python SDK",
+  "case": "W1",
+  "desc": "worker m3's own certificate, chain leaf + worker CA",
+  "ok": true,
+  "summary": {
+   "connections": 1,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    524
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "SDK: 'RESULT TransportError transport: TLS verification of https://172.31.245.1:17461 failed: self-signed certificate in certificate chain'"
+ },
+ {
+  "dialer": "nca CLI",
+  "case": "W1",
+  "desc": "worker m3's own certificate, chain leaf + worker CA",
+  "ok": true,
+  "summary": {
+   "connections": 2,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    248
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "CLI exit 1: 'machines: {\"error\":{\"code\":\"unavailable\",\"message\":\"connecting to 172.31.245.1:17461: invalid peer certificate: UnknownIssuer\",\"path\":null}}'"
+ },
+ {
+  "dialer": "Python SDK",
+  "case": "W2",
+  "desc": "worker m3's leaf, chain leaf + cluster CA certificate",
+  "ok": true,
+  "summary": {
+   "connections": 1,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    524
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "SDK: 'RESULT TransportError transport: TLS verification of https://172.31.245.1:17462 failed: unable to get local issuer certificate'"
+ },
+ {
+  "dialer": "nca CLI",
+  "case": "W2",
+  "desc": "worker m3's leaf, chain leaf + cluster CA certificate",
+  "ok": true,
+  "summary": {
+   "connections": 2,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    248
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "CLI exit 1: 'machines: {\"error\":{\"code\":\"unavailable\",\"message\":\"connecting to 172.31.245.1:17462: invalid peer certificate: UnknownIssuer\",\"path\":null}}'"
+ },
+ {
+  "dialer": "Python SDK",
+  "case": "W3",
+  "desc": "worker-CA certificate claiming controller m1's name, unit, names and addresses",
+  "ok": true,
+  "summary": {
+   "connections": 1,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    524
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "SDK: 'RESULT TransportError transport: TLS verification of https://172.31.245.1:17463 failed: self-signed certificate in certificate chain'"
+ },
+ {
+  "dialer": "nca CLI",
+  "case": "W3",
+  "desc": "worker-CA certificate claiming controller m1's name, unit, names and addresses",
+  "ok": true,
+  "summary": {
+   "connections": 2,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    248
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "CLI exit 1: 'machines: {\"error\":{\"code\":\"unavailable\",\"message\":\"connecting to 172.31.245.1:17463: invalid peer certificate: UnknownIssuer\",\"path\":null}}'"
+ },
+ {
+  "dialer": "Python SDK",
+  "case": "C1",
+  "desc": "cluster-CA controller certificate, expired",
+  "ok": true,
+  "summary": {
+   "connections": 1,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: SSLV3_ALERT_CERTIFICATE_EXPIRED"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    524
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "SDK: 'RESULT TransportError transport: TLS verification of https://172.31.245.1:17464 failed: certificate has expired'"
+ },
+ {
+  "dialer": "nca CLI",
+  "case": "C1",
+  "desc": "cluster-CA controller certificate, expired",
+  "ok": true,
+  "summary": {
+   "connections": 2,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: SSLV3_ALERT_CERTIFICATE_EXPIRED"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    248
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "CLI exit 1: 'machines: {\"error\":{\"code\":\"unavailable\",\"message\":\"connecting to 172.31.245.1:17464: invalid peer certificate: certificate expired: verification time 1797430446 (UNIX), but certificate is not valid a'"
+ },
+ {
+  "dialer": "Python SDK",
+  "case": "C2",
+  "desc": "cluster-CA controller certificate, names that are not the dialed ones",
+  "ok": true,
+  "summary": {
+   "connections": 1,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: SSLV3_ALERT_BAD_CERTIFICATE"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    524
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "SDK: \"RESULT TransportError transport: TLS verification of https://172.31.245.1:17465 failed: IP address mismatch, certificate is not valid for '172.31.245.1'.\""
+ },
+ {
+  "dialer": "nca CLI",
+  "case": "C2",
+  "desc": "cluster-CA controller certificate, names that are not the dialed ones",
+  "ok": true,
+  "summary": {
+   "connections": 2,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: SSLV3_ALERT_BAD_CERTIFICATE"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    248
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "CLI exit 1: 'machines: {\"error\":{\"code\":\"unavailable\",\"message\":\"connecting to 172.31.245.1:17465: invalid peer certificate: certificate not valid for name \\\\\"172.31.245.1\\\\\"; certificate is only valid for DnsName(\\\\'"
+ },
+ {
+  "dialer": "Python SDK",
+  "case": "C3",
+  "desc": "cluster-CA controller certificate, clientAuth only (no serverAuth)",
+  "ok": true,
+  "summary": {
+   "connections": 1,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: SSLV3_ALERT_UNSUPPORTED_CERTIFICATE"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    524
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "SDK: 'RESULT TransportError transport: TLS verification of https://172.31.245.1:17466 failed: unsuitable certificate purpose'"
+ },
+ {
+  "dialer": "nca CLI",
+  "case": "C3",
+  "desc": "cluster-CA controller certificate, clientAuth only (no serverAuth)",
+  "ok": true,
+  "summary": {
+   "connections": 2,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: SSLV3_ALERT_UNSUPPORTED_CERTIFICATE"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    248
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "CLI exit 1: 'machines: {\"error\":{\"code\":\"unavailable\",\"message\":\"connecting to 172.31.245.1:17466: invalid peer certificate: certificate does not allow extended key usage for server authentication, allows client a'"
+ },
+ {
+  "dialer": "Python SDK",
+  "case": "C4",
+  "desc": "controller certificate of another cluster's CA",
+  "ok": true,
+  "summary": {
+   "connections": 1,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    524
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "SDK: 'RESULT TransportError transport: TLS verification of https://172.31.245.1:17467 failed: self-signed certificate in certificate chain'"
+ },
+ {
+  "dialer": "nca CLI",
+  "case": "C4",
+  "desc": "controller certificate of another cluster's CA",
+  "ok": true,
+  "summary": {
+   "connections": 2,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    248
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "CLI exit 1: 'machines: {\"error\":{\"code\":\"unavailable\",\"message\":\"connecting to 172.31.245.1:17467: invalid peer certificate: UnknownIssuer\",\"path\":null}}'"
+ },
+ {
+  "dialer": "Python SDK",
+  "case": "C5",
+  "desc": "control: valid cluster-CA controller certificate, right names",
+  "ok": true,
+  "summary": {
+   "connections": 1,
+   "handshake_ok": 1,
+   "failures": [],
+   "app_bytes": 1391,
+   "request_lines": 1,
+   "authorization_headers": 1,
+   "key_in_decrypted_bytes": 1,
+   "raw_rx_bytes_per_conn": [
+    2010
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "SDK: 'RESULT TransportError invalid_response: the /v3/info answer of https://172.31.245.1:17468 has no cluster_id'"
+ },
+ {
+  "dialer": "nca CLI",
+  "case": "C5",
+  "desc": "control: valid cluster-CA controller certificate, right names",
+  "ok": true,
+  "summary": {
+   "connections": 1,
+   "handshake_ok": 1,
+   "failures": [],
+   "app_bytes": 1318,
+   "request_lines": 1,
+   "authorization_headers": 1,
+   "key_in_decrypted_bytes": 1,
+   "raw_rx_bytes_per_conn": [
+    1662
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "CLI exit 1: 'context add: {\"error\":{\"code\":\"unauthenticated\",\"message\":\"https://172.31.245.1:17468 belongs to cluster -, the key to cluster 88734f0c-9197-49dd-bf9c-42afa40148a9\",\"path\":null}}'"
+ },
+ {
+  "dialer": "m3 daemon",
+  "case": "W1",
+  "desc": "worker m3's own certificate, chain leaf + worker CA",
+  "ok": true,
+  "summary": {
+   "connections": 42,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    280
+   ],
+   "sni": [
+    "nca-peer"
+   ]
+  },
+  "extra": "journal: 28 lines, 0 on TLS/certificates []"
+ },
+ {
+  "dialer": "m3 daemon",
+  "case": "W2",
+  "desc": "worker m3's leaf, chain leaf + cluster CA certificate",
+  "ok": true,
+  "summary": {
+   "connections": 46,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    280
+   ],
+   "sni": [
+    "nca-peer"
+   ]
+  },
+  "extra": "journal: 27 lines, 0 on TLS/certificates []"
+ },
+ {
+  "dialer": "m3 daemon",
+  "case": "W3",
+  "desc": "worker-CA certificate claiming controller m1's name, unit, names and addresses",
+  "ok": true,
+  "summary": {
+   "connections": 40,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    280
+   ],
+   "sni": [
+    "nca-peer"
+   ]
+  },
+  "extra": "journal: 27 lines, 0 on TLS/certificates []"
+ },
+ {
+  "dialer": "m3 daemon",
+  "case": "C1",
+  "desc": "cluster-CA controller certificate, expired",
+  "ok": true,
+  "summary": {
+   "connections": 48,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: SSLV3_ALERT_CERTIFICATE_EXPIRED"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    280
+   ],
+   "sni": [
+    "nca-peer"
+   ]
+  },
+  "extra": "journal: 27 lines, 0 on TLS/certificates []"
+ },
+ {
+  "dialer": "m3 daemon",
+  "case": "C2",
+  "desc": "cluster-CA controller certificate, names that are not the dialed ones",
+  "ok": true,
+  "summary": {
+   "connections": 47,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: SSLV3_ALERT_BAD_CERTIFICATE"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    280
+   ],
+   "sni": [
+    "nca-peer"
+   ]
+  },
+  "extra": "journal: 27 lines, 0 on TLS/certificates []"
+ },
+ {
+  "dialer": "m3 daemon",
+  "case": "C3",
+  "desc": "cluster-CA controller certificate, clientAuth only (no serverAuth)",
+  "ok": true,
+  "summary": {
+   "connections": 48,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: SSLV3_ALERT_UNSUPPORTED_CERTIFICATE"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    280
+   ],
+   "sni": [
+    "nca-peer"
+   ]
+  },
+  "extra": "journal: 27 lines, 0 on TLS/certificates []"
+ },
+ {
+  "dialer": "m3 daemon",
+  "case": "C4",
+  "desc": "controller certificate of another cluster's CA",
+  "ok": true,
+  "summary": {
+   "connections": 48,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    280
+   ],
+   "sni": [
+    "nca-peer"
+   ]
+  },
+  "extra": "journal: 27 lines, 0 on TLS/certificates []"
+ },
+ {
+  "dialer": "m3 daemon",
+  "case": "C5",
+  "desc": "control: valid cluster-CA controller certificate, right names",
+  "ok": true,
+  "summary": {
+   "connections": 5,
+   "handshake_ok": 5,
+   "failures": [],
+   "app_bytes": 5792,
+   "request_lines": 6,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    750,
+    894,
+    2753,
+    3154
+   ],
+   "sni": [
+    "nca-peer"
+   ]
+  },
+  "extra": "journal: 27 lines, 0 on TLS/certificates []"
+ },
+ {
+  "dialer": "m2 daemon",
+  "case": "W1",
+  "desc": "worker m3's own certificate, chain leaf + worker CA",
+  "ok": true,
+  "summary": {
+   "connections": 492,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    280,
+    371
+   ],
+   "sni": [
+    "nca-peer"
+   ]
+  },
+  "extra": "a write through m2 exited 1 ('{\"error\":{\"code\":\"unavailable\",\"message\":\"no leader (request req_6b3b50a2e1d44a0687a3ab8db'); journal: 29 lines, 0 on TLS/certificates []"
+ },
+ {
+  "dialer": "m2 daemon",
+  "case": "W2",
+  "desc": "worker m3's leaf, chain leaf + cluster CA certificate",
+  "ok": true,
+  "summary": {
+   "connections": 489,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    280,
+    371
+   ],
+   "sni": [
+    "nca-peer"
+   ]
+  },
+  "extra": "a write through m2 exited 1 ('{\"error\":{\"code\":\"unavailable\",\"message\":\"no leader (request req_bdeae1561cb24af9bdbc6be5e'); journal: 28 lines, 0 on TLS/certificates []"
+ },
+ {
+  "dialer": "m2 daemon",
+  "case": "W3",
+  "desc": "worker-CA certificate claiming controller m1's name, unit, names and addresses",
+  "ok": true,
+  "summary": {
+   "connections": 487,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    280,
+    371
+   ],
+   "sni": [
+    "nca-peer"
+   ]
+  },
+  "extra": "a write through m2 exited 1 ('{\"error\":{\"code\":\"unavailable\",\"message\":\"no leader (request req_edb2408ff1484347bee6973ff'); journal: 29 lines, 0 on TLS/certificates []"
+ },
+ {
+  "dialer": "m2 daemon",
+  "case": "C1",
+  "desc": "cluster-CA controller certificate, expired",
+  "ok": true,
+  "summary": {
+   "connections": 493,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: SSLV3_ALERT_CERTIFICATE_EXPIRED"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    280,
+    371
+   ],
+   "sni": [
+    "nca-peer"
+   ]
+  },
+  "extra": "a write through m2 exited 1 ('{\"error\":{\"code\":\"unavailable\",\"message\":\"no leader (request req_351483007e5f4c9ebb7fb4184'); journal: 29 lines, 0 on TLS/certificates []"
+ },
+ {
+  "dialer": "m2 daemon",
+  "case": "C3",
+  "desc": "cluster-CA controller certificate, clientAuth only (no serverAuth)",
+  "ok": true,
+  "summary": {
+   "connections": 487,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: SSLV3_ALERT_UNSUPPORTED_CERTIFICATE"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    280,
+    371
+   ],
+   "sni": [
+    "nca-peer"
+   ]
+  },
+  "extra": "a write through m2 exited 1 ('{\"error\":{\"code\":\"unavailable\",\"message\":\"no leader (request req_2d134e60d0bb4a9cacc5cc1a4'); journal: 29 lines, 0 on TLS/certificates []"
+ },
+ {
+  "dialer": "m2 daemon",
+  "case": "C4",
+  "desc": "controller certificate of another cluster's CA",
+  "ok": true,
+  "summary": {
+   "connections": 493,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    280,
+    371
+   ],
+   "sni": [
+    "nca-peer"
+   ]
+  },
+  "extra": "a write through m2 exited 1 ('{\"error\":{\"code\":\"unavailable\",\"message\":\"no leader (request req_7ef669d8368147e99ae5c9a59'); journal: 28 lines, 0 on TLS/certificates []"
+ },
+ {
+  "dialer": "m2 daemon",
+  "case": "C5",
+  "desc": "control: valid cluster-CA controller certificate, right names",
+  "ok": true,
+  "summary": {
+   "connections": 4,
+   "handshake_ok": 4,
+   "failures": [],
+   "app_bytes": 2132,
+   "request_lines": 4,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    591,
+    750,
+    894,
+    1723
+   ],
+   "sni": [
+    "nca-peer"
+   ]
+  },
+  "extra": "a write through m2 exited 1 ('{\"error\":{\"code\":\"unknown_outcome\",\"message\":\"undecodable answer to a forwarded proposal:'); journal: 29 lines, 0 on TLS/certificates []"
+ },
+ {
+  "dialer": "joining machine m6",
+  "case": "W1",
+  "desc": "worker m3's own certificate, chain leaf + worker CA",
+  "ok": true,
+  "summary": {
+   "connections": 2,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    263
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "`nca join` exit 1 in 0.7 s: 'error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.245.1:17461 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a'; identity rows after: ['install_id', 'key.pem', 'reserve']"
+ },
+ {
+  "dialer": "joining machine m6",
+  "case": "W2",
+  "desc": "worker m3's leaf, chain leaf + cluster CA certificate",
+  "ok": true,
+  "summary": {
+   "connections": 2,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    263
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "`nca join` exit 1 in 0.5 s: 'error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.245.1:17462 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a'; identity rows after: ['install_id', 'key.pem', 'reserve']"
+ },
+ {
+  "dialer": "joining machine m6",
+  "case": "W3",
+  "desc": "worker-CA certificate claiming controller m1's name, unit, names and addresses",
+  "ok": true,
+  "summary": {
+   "connections": 2,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    263
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "`nca join` exit 1 in 0.5 s: 'error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.245.1:17463 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a'; identity rows after: ['install_id', 'key.pem', 'reserve']"
+ },
+ {
+  "dialer": "joining machine m6",
+  "case": "C1",
+  "desc": "cluster-CA controller certificate, expired",
+  "ok": true,
+  "summary": {
+   "connections": 26,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: SSLV3_ALERT_CERTIFICATE_EXPIRED"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    263
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "`nca join` exit 124 in 90.1 s: ''; identity rows after: ['install_id', 'key.pem', 'reserve']"
+ },
+ {
+  "dialer": "joining machine m6",
+  "case": "C2",
+  "desc": "cluster-CA controller certificate, names that are not the dialed ones",
+  "ok": true,
+  "summary": {
+   "connections": 26,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: SSLV3_ALERT_BAD_CERTIFICATE"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    263
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "`nca join` exit 124 in 90.1 s: ''; identity rows after: ['install_id', 'key.pem', 'reserve']"
+ },
+ {
+  "dialer": "joining machine m6",
+  "case": "C3",
+  "desc": "cluster-CA controller certificate, clientAuth only (no serverAuth)",
+  "ok": true,
+  "summary": {
+   "connections": 26,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: SSLV3_ALERT_UNSUPPORTED_CERTIFICATE"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    263
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "`nca join` exit 124 in 90.1 s: ''; identity rows after: ['install_id', 'key.pem', 'reserve']"
+ },
+ {
+  "dialer": "joining machine m6",
+  "case": "C4",
+  "desc": "controller certificate of another cluster's CA",
+  "ok": true,
+  "summary": {
+   "connections": 2,
+   "handshake_ok": 0,
+   "failures": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "app_bytes": 0,
+   "request_lines": 0,
+   "authorization_headers": 0,
+   "key_in_decrypted_bytes": 0,
+   "raw_rx_bytes_per_conn": [
+    263
+   ],
+   "sni": [
+    "None"
+   ]
+  },
+  "extra": "`nca join` exit 1 in 0.5 s: 'error: forbidden: the join token does not belong to this cluster or is no longer valid: the peer 172.31.245.1:17467 presented a certificate from another cluster CA (a token issued before a restore, or by another cluster); create a'; identity rows after: ['install_id', 'key.pem', 'reserve']"
+ }
+]
