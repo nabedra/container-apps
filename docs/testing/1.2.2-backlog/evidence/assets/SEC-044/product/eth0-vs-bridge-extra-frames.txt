@@ -1,0 +1,5 @@
+Frames in a machine's eth0 capture, inside the common window, that the bridge capture does not hold (decoded offline from the product run's four pcaps).
+m1: 2 frames, 70 bytes, to 33:33:00:00:00:02 (IPv6 all-routers multicast), source MAC 86:e8:fa:a7:17:42, 119.99 s into the window; bridge copies: 0 anywhere in the capture.
+m2: 3 frames, 70 bytes, same destination, source MAC 9e:02:b7:7b:5e:64, first at 5.3 s; bridge copies: 0.
+m3: 3 frames, 70 bytes, same destination, source MAC 1e:10:e7:9c:3d:b6, first at 15.5 s; bridge copies: 0.
+None is IPv4. None carries a workload marker or a pod address (the pod-address scan of all four captures found 0). Frames in the bridge capture that a machine capture lacks: 0 in all three comparisons.
