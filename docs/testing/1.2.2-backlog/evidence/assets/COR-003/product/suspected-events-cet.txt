@@ -1,0 +1,5 @@
+machine.suspected events of the product run, read from the cluster after the run (times CET, as `date`):
+37 machine.suspected 14:12:44.877 machine 0000000000000002   (A: nca stop called 14:12:40.87)
+38 machine.suspected 14:13:02.950 machine 0000000000000002   (A: nca start called about 14:13:01.4, daemon started 14:13:01.81)
+39 machine.suspected 14:13:41.091 machine 0000000000000003   (B: nca stop called 14:13:37.46)
+40 machine.suspected 14:14:40.631 machine 0000000000000001   (C: nca stop called 14:14:35.37)
