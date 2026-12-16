@@ -1,0 +1,322 @@
+{
+ "tag": "21f687",
+ "today": "2026-12-16",
+ "control": true,
+ "started": "2026-12-16T18:51:08+00:00",
+ "machines": {
+  "11": "0000000000000001",
+  "12": "0000000000000002",
+  "13": "0000000000000003",
+  "14": "0000000000000004"
+ },
+ "usage_settle_config": {
+  "m1": "\"usage_settle\":{\"secs\":300,\"nanos\":0",
+  "m2": "\"usage_settle\":{\"secs\":300,\"nanos\":0",
+  "m3": "\"usage_settle\":{\"secs\":300,\"nanos\":0",
+  "m4": "\"usage_settle\":{\"secs\":300,\"nanos\":0"
+ },
+ "LC_state_before": {
+  "revision m1": 7,
+  "prices m1": "NotFoundError",
+  "revision m2": 7,
+  "prices m2": "NotFoundError",
+  "revision m4": 7,
+  "prices m4": "NotFoundError",
+  "history c3121f687-a": "NotFoundError",
+  "history c3121f687-b": "NotFoundError",
+  "tables m2": {
+   "deployment": [
+    {
+     "seq": 1,
+     "kind": "batch",
+     "resource_id": "app/c3121f687-a,app/c3121f687-b",
+     "revision": 1
+    },
+    {
+     "seq": 2,
+     "kind": "batch",
+     "resource_id": "prices/prices",
+     "revision": 4
+    },
+    {
+     "seq": 3,
+     "kind": "batch",
+     "resource_id": "prices/prices",
+     "revision": 5
+    },
+    {
+     "seq": 4,
+     "kind": "batch",
+     "resource_id": "prices/prices",
+     "revision": 6
+    }
+   ],
+   "revision_v2": [
+    {
+     "kind": "app",
+     "resource_id": "c3121f687-a",
+     "revision": 1
+    },
+    {
+     "kind": "app",
+     "resource_id": "c3121f687-b",
+     "revision": 1
+    },
+    {
+     "kind": "prices",
+     "resource_id": "prices",
+     "revision": 4
+    },
+    {
+     "kind": "prices",
+     "resource_id": "prices",
+     "revision": 5
+    },
+    {
+     "kind": "prices",
+     "resource_id": "prices",
+     "revision": 6
+    }
+   ],
+   "decl": [],
+   "cluster_revision": [
+    {
+     "value": 7
+    }
+   ]
+  },
+  "tables m4": {
+   "deployment": [
+    {
+     "seq": 1,
+     "kind": "batch",
+     "resource_id": "app/c3121f687-a,app/c3121f687-b",
+     "revision": 1
+    },
+    {
+     "seq": 2,
+     "kind": "batch",
+     "resource_id": "prices/prices",
+     "revision": 4
+    },
+    {
+     "seq": 3,
+     "kind": "batch",
+     "resource_id": "prices/prices",
+     "revision": 5
+    },
+    {
+     "seq": 4,
+     "kind": "batch",
+     "resource_id": "prices/prices",
+     "revision": 6
+    }
+   ],
+   "revision_v2": [
+    {
+     "kind": "app",
+     "resource_id": "c3121f687-a",
+     "revision": 1
+    },
+    {
+     "kind": "app",
+     "resource_id": "c3121f687-b",
+     "revision": 1
+    },
+    {
+     "kind": "prices",
+     "resource_id": "prices",
+     "revision": 4
+    },
+    {
+     "kind": "prices",
+     "resource_id": "prices",
+     "revision": 5
+    },
+    {
+     "kind": "prices",
+     "resource_id": "prices",
+     "revision": 6
+    }
+   ],
+   "decl": [],
+   "cluster_revision": [
+    {
+     "value": 7
+    }
+   ]
+  }
+ },
+ "LC_raw_usage": [
+  {
+   "day": "2026-12-16",
+   "kind": "app",
+   "resource_id": "c3121f687-a",
+   "machine_id": "0000000000000003",
+   "labels": "{\"pycor031\":\"21f687\"}",
+   "machine_labels": "{\"capacity_type\":\"spot\",\"tier\":\"gold\",\"zone\":\"a\"}",
+   "pod_ms": 167747,
+   "cpu_reserved_core_ms": 16774,
+   "cpu_used_core_ms": 47660,
+   "cpu_burst_core_ms": 30886,
+   "memory_reserved_mib_ms": 42943232,
+   "memory_used_mib_ms": 74696,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 0
+  },
+  {
+   "day": "2026-12-16",
+   "kind": "app",
+   "resource_id": "c3121f687-b",
+   "machine_id": "0000000000000004",
+   "labels": "{\"pycor031\":\"21f687\"}",
+   "machine_labels": "{\"tier\":\"gold\",\"zone\":\"b\"}",
+   "pod_ms": 167981,
+   "cpu_reserved_core_ms": 8399,
+   "cpu_used_core_ms": 16207,
+   "cpu_burst_core_ms": 7808,
+   "memory_reserved_mib_ms": 21501568,
+   "memory_used_mib_ms": 75457,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 0
+  },
+  {
+   "day": "2026-12-16",
+   "kind": "machine",
+   "resource_id": "0000000000000001",
+   "machine_id": "0000000000000001",
+   "labels": "{}",
+   "machine_labels": "{\"ingress\":\"true\"}",
+   "pod_ms": 0,
+   "cpu_reserved_core_ms": 1575000,
+   "cpu_used_core_ms": 0,
+   "cpu_burst_core_ms": 0,
+   "memory_reserved_mib_ms": 2165760000,
+   "memory_used_mib_ms": 0,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 0
+  },
+  {
+   "day": "2026-12-16",
+   "kind": "machine",
+   "resource_id": "0000000000000002",
+   "machine_id": "0000000000000002",
+   "labels": "{}",
+   "machine_labels": "{\"ingress\":\"true\"}",
+   "pod_ms": 0,
+   "cpu_reserved_core_ms": 1575028,
+   "cpu_used_core_ms": 0,
+   "cpu_burst_core_ms": 0,
+   "memory_reserved_mib_ms": 2165798502,
+   "memory_used_mib_ms": 0,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 0
+  },
+  {
+   "day": "2026-12-16",
+   "kind": "machine",
+   "resource_id": "0000000000000003",
+   "machine_id": "0000000000000003",
+   "labels": "{}",
+   "machine_labels": "{\"capacity_type\":\"spot\",\"tier\":\"gold\",\"zone\":\"a\"}",
+   "pod_ms": 0,
+   "cpu_reserved_core_ms": 734924,
+   "cpu_used_core_ms": 0,
+   "cpu_burst_core_ms": 0,
+   "memory_reserved_mib_ms": 1010584525,
+   "memory_used_mib_ms": 0,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 0
+  },
+  {
+   "day": "2026-12-16",
+   "kind": "machine",
+   "resource_id": "0000000000000003",
+   "machine_id": "0000000000000003",
+   "labels": "{}",
+   "machine_labels": "{}",
+   "pod_ms": 0,
+   "cpu_reserved_core_ms": 837450,
+   "cpu_used_core_ms": 0,
+   "cpu_burst_core_ms": 0,
+   "memory_reserved_mib_ms": 1151565875,
+   "memory_used_mib_ms": 0,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 0
+  },
+  {
+   "day": "2026-12-16",
+   "kind": "machine",
+   "resource_id": "0000000000000004",
+   "machine_id": "0000000000000004",
+   "labels": "{}",
+   "machine_labels": "{\"tier\":\"gold\",\"zone\":\"b\"}",
+   "pod_ms": 0,
+   "cpu_reserved_core_ms": 736393,
+   "cpu_used_core_ms": 0,
+   "cpu_burst_core_ms": 0,
+   "memory_reserved_mib_ms": 1012603494,
+   "memory_used_mib_ms": 0,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 0
+  },
+  {
+   "day": "2026-12-16",
+   "kind": "machine",
+   "resource_id": "0000000000000004",
+   "machine_id": "0000000000000004",
+   "labels": "{}",
+   "machine_labels": "{}",
+   "pod_ms": 0,
+   "cpu_reserved_core_ms": 838608,
+   "cpu_used_core_ms": 0,
+   "cpu_burst_core_ms": 0,
+   "memory_reserved_mib_ms": 1153158912,
+   "memory_used_mib_ms": 0,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 0
+  },
+  {
+   "day": "2026-12-16",
+   "kind": "volume",
+   "resource_id": "c3121f687-a/v",
+   "machine_id": "0000000000000003",
+   "labels": "{\"pycor031\":\"21f687\"}",
+   "machine_labels": "{\"capacity_type\":\"spot\",\"tier\":\"gold\",\"zone\":\"a\"}",
+   "pod_ms": 0,
+   "cpu_reserved_core_ms": 0,
+   "cpu_used_core_ms": 0,
+   "cpu_burst_core_ms": 0,
+   "memory_reserved_mib_ms": 0,
+   "memory_used_mib_ms": 0,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 4483648
+  },
+  {
+   "day": "2026-12-16",
+   "kind": "volume",
+   "resource_id": "c3121f687-a/v",
+   "machine_id": "0000000000000003",
+   "labels": "{}",
+   "machine_labels": "{\"capacity_type\":\"spot\",\"tier\":\"gold\",\"zone\":\"a\"}",
+   "pod_ms": 0,
+   "cpu_reserved_core_ms": 0,
+   "cpu_used_core_ms": 0,
+   "cpu_burst_core_ms": 0,
+   "memory_reserved_mib_ms": 0,
+   "memory_used_mib_ms": 0,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 2006976
+  }
+ ],
+ "finished": "2026-12-16T18:51:12+00:00",
+ "failed": [
+  "LC after the 10 calls: status().revision, prices.get() on m1 m2 m4, app histories and the tables of m2 and m4 are unchanged",
+  "LC: prices.get() raises NotFoundError on m1, m2 and m4 after the calls",
+  "LC: status().revision is 7 on m1, m2, m4 after the calls (before: {'revision m1': 7, 'revision m2': 7, 'revision m4': 7}; after: {'revision m1': 8, 'revision m2': 8, 'revision m4': 8})",
+  "LC: no new row in deployment, revision_v2 or decl on m2 and m4",
+  "LC: costs() without prices= still raises NotFoundError",
+  "LC after the 13 calls: status().revision, prices.get() on m1 m2 m4, app histories and the tables of m2 and m4 are unchanged"
+ ],
+ "prices_calls": 13
+}

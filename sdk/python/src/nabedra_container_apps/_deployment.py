@@ -122,8 +122,10 @@ class Deployment:
 
         def expired() -> errors.ContainerAppsError:
             targets = tuple(seen[0].apps) if seen else ()
+            detail = f": {seen[0].message}" if seen and seen[0].message else ""
+            last = f"its last state is {seen[0].state}{detail}" if seen else "its state could not be read"
             return errors.DeploymentError(
-                f"deployment {self.id} was not ready within {timeout}", "timeout", self.id, targets,
+                f"deployment {self.id} was not ready within {timeout}; {last}", "timeout", self.id, targets,
             )
 
         return wait_until(self._transport, poll, interval=_POLL_SECONDS, deadline=deadline, expired=expired)

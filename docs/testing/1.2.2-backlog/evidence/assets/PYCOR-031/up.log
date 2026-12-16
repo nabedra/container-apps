@@ -1,0 +1,6 @@
+uptime  19:26:19 up  7:34,  1 user,  load average: 4.69, 11.50, 16.27
+92e7d313
+Prepared nca-bl-pycor031 at 172.31.235.29:5000; log ~/nca123/live-nca-bl-pycor031/fixture.log
+nca 1.2.2
+Enrolled nca-bl-pycor031, controllers m1/m2/m4 and worker m3
+uptime  19:27:35 up  7:35,  1 user,  load average: 8.12, 11.06, 15.75
