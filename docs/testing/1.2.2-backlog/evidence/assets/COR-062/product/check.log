@@ -1,0 +1,87 @@
+[    0.1s] cluster_status: {"app_count": 0, "id": "14ba54b3-39b8-483d-8c34-e671c7f33ef6", "leader_id": "0000000000000001", "machine_count": 4, "name": "nca-bl-cor062", "pod_count": 0, "quorum_available": true, "revision": 0, "voter_ids": ["0000000000000001", "0000000000000002", "0000000000000004"]}
+[    0.1s] machines: [{"id": "0000000000000001", "role": "controller", "state": "active"}, {"id": "0000000000000002", "role": "controller", "state": "active"}, {"id": "0000000000000003", "role": "worker", "state": "active"}, {"id": "0000000000000004", "role": "controller", "state": "active"}]
+CHECK {"check": "both pods are on m3, a worker", "machines": {"big": ["0000000000000003"], "lg": ["0000000000000003"]}, "ok": true, "pod": "lg:0:49", "required": true, "state": "ready"}
+[   20.4s] container: {"id": "af37c3782062", "started_at": "2026-12-15T19:17:25.263807261Z", "pod": "lg:0:49", "big_pod": "big:0:49"}
+CHECK {"check": "read via m1: lines 1 to 336 each once, no gap, no duplicate", "duplicates": 0, "highest": 336, "missing": 0, "ok": true, "records": 337, "required": true, "unrecognised": 0}
+CHECK {"check": "read via m1: both streams, each line on its own stream", "ok": true, "required": true, "stderr": 168, "stdout": 168, "streams": ["stderr", "stdout"]}
+CHECK {"check": "read via m1: order within stdout and within stderr", "descents_stderr": 0, "descents_stdout": 0, "ok": true, "required": true}
+CHECK {"check": "read via m1: order across the two streams equals the order written", "descents": 0, "ok": true, "required": true}
+CHECK {"check": "read via m1: the 16 KiB line arrives whole, once, on stdout", "content_bytes": 16384, "count": 1, "exact": true, "number_after": 21, "number_before": 20, "ok": true, "required": true, "stdout_neighbours_are_19_and_21": true, "stdout_number_after": 21, "stdout_number_before": 19, "stream": "stdout"}
+CHECK {"check": "read via m2: lines 1 to 336 each once, no gap, no duplicate", "duplicates": 0, "highest": 336, "missing": 0, "ok": true, "records": 337, "required": true, "unrecognised": 0}
+CHECK {"check": "read via m2: both streams, each line on its own stream", "ok": true, "required": true, "stderr": 168, "stdout": 168, "streams": ["stderr", "stdout"]}
+CHECK {"check": "read via m2: order within stdout and within stderr", "descents_stderr": 0, "descents_stdout": 0, "ok": true, "required": true}
+CHECK {"check": "read via m2: order across the two streams equals the order written", "descents": 0, "ok": true, "required": true}
+CHECK {"check": "read via m2: the 16 KiB line arrives whole, once, on stdout", "content_bytes": 16384, "count": 1, "exact": true, "number_after": 21, "number_before": 20, "ok": true, "required": true, "stdout_neighbours_are_19_and_21": true, "stdout_number_after": 21, "stdout_number_before": 19, "stream": "stdout"}
+CHECK {"check": "read via m4: lines 1 to 337 each once, no gap, no duplicate", "duplicates": 0, "highest": 337, "missing": 0, "ok": true, "records": 338, "required": true, "unrecognised": 0}
+CHECK {"check": "read via m4: both streams, each line on its own stream", "ok": true, "required": true, "stderr": 168, "stdout": 169, "streams": ["stderr", "stdout"]}
+CHECK {"check": "read via m4: order within stdout and within stderr", "descents_stderr": 0, "descents_stdout": 0, "ok": true, "required": true}
+CHECK {"check": "read via m4: order across the two streams equals the order written", "descents": 0, "ok": true, "required": true}
+CHECK {"check": "read via m4: the 16 KiB line arrives whole, once, on stdout", "content_bytes": 16384, "count": 1, "exact": true, "number_after": 21, "number_before": 20, "ok": true, "required": true, "stdout_neighbours_are_19_and_21": true, "stdout_number_after": 21, "stdout_number_before": 19, "stream": "stdout"}
+CHECK {"check": "reads via m1, m2 and m4 agree on their common first records (stream, message, timestamp, pod)", "common": 337, "endpoints": ["m1", "m2", "m4"], "ok": true, "required": true}
+CHECK {"api_lines": 337, "check": "the read via m1 equals Docker's own log on m3 (stream, text, order) for every record it holds", "docker_lines": 341, "first_difference": null, "ok": true, "required": true}
+CHECK {"bigs": [["out", 16384, true]], "check": "CLI read via m4: exit 0, lines 1 to N each once, streams by parity, 16 KiB line whole", "highest": 341, "lines": 342, "ok": true, "rc": 0, "required": true, "seconds": 0.15, "stderr": "", "unrecognised": 0}
+[   43.1s] worker_refusal: {"logs_with_key": {"status": 403, "content_type": "application/json", "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"this machine is a worker: it serves no admin API; call a controller's endpoint\",\"request_id\":\"req_5382604a03964220b30da79c666d65cc\"}}"}, "apps_with_key": {"status": 40
+CHECK {"body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"this machine is a worker: it serves no admin API; call a controller's endpoint\",", "check": "the worker answers the logs read 403 forbidden (with the key and without)", "ok": true, "required": true, "with_key": 403, "without_key": 403}
+CHECK {"check": "the worker answers another v3 call (GET /v3/apps) 403 forbidden", "ok": true, "required": true, "status": 403}
+CHECK {"check": "the SDK against the worker raises, and does not return logs", "error": {"class": "TransportError", "code": "transport", "message": "transport: TLS verification of https://172.31.245.13:7400 failed: self-signed certificate in certificate chain", "status": null}, "ok": true, "required": false}
+[   43.1s] long_lines: {"m1": {"16383": {"messages": 1, "piece_sizes": [16383], "joined_equals_written": true, "empty_messages_after": 0}, "16385": {"messages": 1, "piece_sizes": [16385], "joined_equals_written": true, "empty_messages_after": 0}, "32768": {"messages": 1, "piece_sizes": [32768], "joined_equals_written": tr
+CHECK {"check": "information: a line of 16383 bytes of content (16384 with its newline) arrives as one whole message", "empty_messages_after": 0, "joined_equals_written": true, "messages": 1, "ok": true, "piece_sizes": [16383], "required": false}
+CHECK {"check": "information: a line of 16385 bytes of content arrives as one whole message", "empty_messages_after": 0, "joined_equals_written": true, "messages": 1, "ok": true, "piece_sizes": [16385], "required": false}
+CHECK {"check": "information: every longer line's pieces joined equal what was written", "failing": [], "ok": true, "required": false}
+CHECK {"check": "a follow closed by the client: 12 lines read, close() returns at once, no exception, iteration then ends", "close_seconds": 0.0, "exception": null, "ok": true, "read": 12, "required": true, "seconds_to_12_lines": 0.72}
+[   43.9s] following through m1 (SDK, tail=0) and m2 (CLI)
+[  105.9s] follow_state_before_redeploy: {"sdk_rows": 620, "cli_rows": 972, "sdk_alive": true, "sdk_exc": null, "load": "6.90 11.43 10.59 5/3871 561982"}
+[  106.2s] redeploy_scale0: {"exception": null, "call_seconds": 0.03}
+[  107.1s] docker_events_on_m3: {"events": [{"action": "kill", "t_ns": 1797362343311845934, "signal": "15", "exit_code": null, "after_deploy_call_s": 0.31}, {"action": "stop", "t_ns": 1797362343522932594, "signal": null, "exit_code": null, "after_deploy_call_s": 0.52}, {"action": "die", "t_ns": 1797362343531800028, "signal": null,
+CHECK {"check": "the process exits within 2 s of SIGTERM", "exit_code": "0", "ok": true, "required": false, "sigterm_to_exit_s": 0.22}
+[  107.2s] SDK follow: {"records": 625, "unrecognised": [], "exception": null, "ended_cleanly": true, "open_after_call_s": 0.011, "first_number": 352, "last_number": 976, "contiguous": true, "duplicates": 0, "streams_by_parity": true, "lines_scheduled_within_60s_of_the_first": 600, "lines_arrived_within_60s_of_open": 599, "first_line_written_after_call_s": 0.07, "delay_s": {"min": 0.0512, "p50": 0.0518, "p99": 0.0586, "max": 0.1018, "over_5s": 0}, "delay_s_first_600": 0.1018, "last_line_written_before_sigterm_ms": 58.8, "end_after_redeploy_call_s": 0.35, "end_after_redeploy_returned_s": 0.31}
+CHECK {"check": "follow via m1 (SDK): delivered lines are consecutive, no gap, no duplicate, streams by parity", "first": 352, "last": 976, "ok": true, "records": 625, "required": true, "unrecognised": []}
+CHECK {"arrived_within_60s_of_open": 599, "check": "follow via m1 (SDK): 600 lines for 60 s of writing (scheduled within 60 s of the first delivered line)", "count": 600, "ok": true, "required": true}
+CHECK {"check": "follow via m1 (SDK): every line delivered within 5 s of its write time", "max": 0.1018, "min": 0.0512, "ok": true, "over_5s": 0, "p50": 0.0518, "p99": 0.0586, "required": true}
+CHECK {"check": "follow via m1 (SDK): the redeploy with scale=0 ends the stream within 45 s", "ok": true, "redeploy_exception": null, "required": true, "seconds": 0.35}
+CHECK {"check": "follow via m1 (SDK): the end is a clean close (iteration ends, no exception)", "exception": null, "ok": true, "required": true}
+[  107.2s] CLI follow: {"lines": 977, "first": 1, "last": 976, "contiguous_from_1": true, "big_lines": [["out", 16384, true]], "unrecognised": 0, "exit_code": 0, "stderr": "", "streams_by_parity": true, "new_lines_after_start": 0, "delay_s_new_lines": null, "end_after_redeploy_call_s": 0.35}
+CHECK {"big_lines": [["out", 16384, true]], "check": "follow via m2 (CLI): history then new lines are consecutive from 1, streams by parity, 16 KiB line whole once", "first": 1, "last": 976, "lines": 977, "ok": true, "required": true}
+CHECK {"check": "follow via m2 (CLI): every new line printed within 5 s of its write time", "new_lines": 0, "ok": false, "required": true}
+CHECK {"check": "follow via m2 (CLI): after the redeploy with scale=0 it ends within 45 s with exit code 0 and nothing on stderr", "exit_code": 0, "ok": true, "required": true, "seconds": 0.35, "stderr": ""}
+[  112.3s] after_scale0: {"pods": [], "containers_on_m3": [""]}
+[  112.3s] read_of_the_removed_pod_after_scale0: "NotFoundError: not_found: pod \"lg:0:49\" is not a pod of app \"lg\" (request req_d8cd87e772134500b4ff846ef34f2f1a)"
+Traceback (most recent call last):
+  File "/home/dev/nca123/t4/docs/testing/1.2.2-backlog/helpers/COR-062/check.py", line 633, in <module>
+    code = main()
+  File "/home/dev/nca123/t4/docs/testing/1.2.2-backlog/helpers/COR-062/check.py", line 624, in main
+    save()
+    ~~~~^^
+  File "/home/dev/nca123/t4/docs/testing/1.2.2-backlog/helpers/COR-062/check.py", line 79, in save
+    text = json.dumps(RESULTS, indent=1, sort_keys=True, default=jdefault)
+  File "/usr/lib/python3.14/json/__init__.py", line 242, in dumps
+    **kw).encode(obj)
+          ~~~~~~^^^^^
+  File "/usr/lib/python3.14/json/encoder.py", line 202, in encode
+    chunks = self.iterencode(o, _one_shot=True)
+  File "/usr/lib/python3.14/json/encoder.py", line 263, in iterencode
+    return _iterencode(o, 0)
+TypeError: '<' not supported between instances of 'str' and 'int'
+when serializing dict item 'm1'
+when serializing dict item 'long_lines'
+when serializing dict item 'notes'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/dev/nca123/t4/docs/testing/1.2.2-backlog/helpers/COR-062/check.py", line 635, in <module>
+    save()
+    ~~~~^^
+  File "/home/dev/nca123/t4/docs/testing/1.2.2-backlog/helpers/COR-062/check.py", line 79, in save
+    text = json.dumps(RESULTS, indent=1, sort_keys=True, default=jdefault)
+  File "/usr/lib/python3.14/json/__init__.py", line 242, in dumps
+    **kw).encode(obj)
+          ~~~~~~^^^^^
+  File "/usr/lib/python3.14/json/encoder.py", line 202, in encode
+    chunks = self.iterencode(o, _one_shot=True)
+  File "/usr/lib/python3.14/json/encoder.py", line 263, in iterencode
+    return _iterencode(o, 0)
+TypeError: '<' not supported between instances of 'str' and 'int'
+when serializing dict item 'm1'
+when serializing dict item 'long_lines'
+when serializing dict item 'notes'

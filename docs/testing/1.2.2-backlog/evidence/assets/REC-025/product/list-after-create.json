@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "events": [
+        "daemon.started",
+        "daemon.ready",
+        "daemon.stopping"
+      ],
+      "name": "rec025-m2",
+      "scope": "daemon",
+      "secret": "(set)",
+      "url": "http://172.31.252.30:9080/m2"
+    }
+  ],
+  "next_page_token": null
+}

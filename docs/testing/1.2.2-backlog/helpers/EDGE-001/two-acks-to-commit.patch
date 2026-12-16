@@ -1,0 +1,20 @@
+diff --git a/daemon/src/raft/mod.rs b/daemon/src/raft/mod.rs
+--- a/daemon/src/raft/mod.rs
++++ b/daemon/src/raft/mod.rs
+@@ -593,6 +593,16 @@
+         }
+         let _in_flight = InFlight(&self.inner.writes);
+         self.confirm_quorum().await?;
++        // Negative control for EDGE-001: once the marker file exists, a write needs the
++        // acknowledgement of 2 voters before it is proposed. With one voter it never has them.
++        if std::path::Path::new("/var/lib/nca/edge001-two-acks").exists() {
++            let voters = membership_from(&self.require_leader()?).voters.len();
++            if voters < 2 {
++                return Err(Error::unavailable(format!(
++                    "no quorum: a write needs 2 acknowledgements to commit, the cluster has {voters} voter"
++                )));
++            }
++        }
+         let fut = self.inner.raft.client_write(entry);
+         let t = std::time::Instant::now();
+         crate::probe::IN_FLIGHT.fetch_add(1, Relaxed);

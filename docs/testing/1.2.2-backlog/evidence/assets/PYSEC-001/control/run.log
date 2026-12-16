@@ -1,0 +1,114 @@
+== negative control: a copy of the package whose TLS context does not check the host name ==
+--- sdk/python/src/nabedra_container_apps/_key.py	2026-12-15 18:17:06.007918355 +0100
++++ /tmp/nca-bl-pysec001-ctl.1Mbw1j/src/nabedra_container_apps/_key.py	2026-12-15 20:33:38.902969984 +0100
+@@ -163,7 +163,7 @@
+     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+     ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+     ctx.verify_mode = ssl.CERT_REQUIRED
+-    ctx.check_hostname = True
++    ctx.check_hostname = False
+     ctx.hostname_checks_common_name = False
+     if sys.version_info >= (3, 13):
+         ctx.verify_flags |= ssl.VERIFY_X509_STRICT
+commit 44343455eac4115195a8cac8f23d650f6fec6238; SDK /tmp/nca-bl-pysec001-ctl.1Mbw1j/src sha256 bf10f47c778a4327656920071a7bec10915ea1a72a54cf3acc79d215f41f91a2; python 3.14.4; OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026); tcpdump version 4.99.6
+uptime 20:33:39 up  4:38,  1 user,  load average: 12.40, 11.56, 10.66
+Cluster signature: (self, endpoint: 'str', *, api_key: 'str', timeout: 'Timeout' = '30s') -> 'None'
+source scan: 49 lines of the SDK mention TLS, proxy, environment or HTTP-client names (source-scan.txt)
+10 certificates made (certs.txt); the key and the private keys stay in /tmp/nca-bl-pysec001.y60rfzme and are removed
+== variant baseline ==
+variant baseline: python 3.14.4; environment {"SSL_CERT_FILE": "/tmp/nca-bl-pysec001.y60rfzme/ca-default.pem"}; ssl._create_default_https_context=create_default_context
+probe: ssl.create_default_context() vs good: refused (unable to get local issuer certificate)
+probe: ssl.create_default_context() vs default_store: trusted
+probe: ssl.create_default_context() vs other_ca: refused (unable to get local issuer certificate)
+probe: ssl.create_default_context() vs self_signed: refused (self-signed certificate)
+probe: ssl.create_default_context() vs expired: refused (unable to get local issuer certificate)
+probe: ssl.create_default_context() vs wrong_ip: refused (unable to get local issuer certificate)
+probe: http.client.HTTPSConnection default context vs self_signed: refused (self-signed certificate)
+probe: ssl._create_default_https_context: create_default_context
+probe: ssl.create_default_context: create_default_context
+probe: ssl.get_default_verify_paths: DefaultVerifyPaths(cafile='/tmp/nca-bl-pysec001.y60rfzme/ca-default.pem', capath='/usr/lib/ssl/certs', openssl_cafile_env='SSL_CERT_FILE', openssl_cafile='/usr/lib/ssl/cert.pem', openssl_capath_env='SSL_CERT_DIR', openssl_capath='/usr/lib/ssl/certs')
+ok   precondition: the default store trusts the default-store CA (ssl.create_default_context accepts that certificate)
+ok   precondition: the default store does not trust the key's CA (ssl.create_default_context refuses `good`)
+ok   ip   other_ca      first call  sync  expect refused  -> TransportError conns 2 app_bytes 0 auth 0 secret 0
+ok   ip   other_ca      after swap  sync  expect refused  -> TransportError conns 2 app_bytes 0 auth 0 secret 0
+ok   ip   other_ca      watch reconnect sync  expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   ip   other_ca      watch reconnect async expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   ip   other_ca      watch open  sync  expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   ip   other_ca      watch open  async expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   ip   self_signed   first call  sync  expect refused  -> TransportError conns 2 app_bytes 0 auth 0 secret 0
+ok   ip   self_signed   after swap  sync  expect refused  -> TransportError conns 2 app_bytes 0 auth 0 secret 0
+ok   ip   self_signed   watch reconnect sync  expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   ip   self_signed   watch reconnect async expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   ip   self_signed   watch open  sync  expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   ip   self_signed   watch open  async expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   ip   expired       first call  sync  expect refused  -> TransportError conns 2 app_bytes 0 auth 0 secret 0
+ok   ip   expired       after swap  sync  expect refused  -> TransportError conns 2 app_bytes 0 auth 0 secret 0
+ok   ip   expired       watch reconnect sync  expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   ip   expired       watch reconnect async expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   ip   expired       watch open  sync  expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   ip   expired       watch open  async expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+FAIL ip   wrong_ip      first call  sync  expect refused  -> no error       conns 1 app_bytes 3728 auth 3 secret 6  [no exception; 1 handshake(s) completed; 3728 application bytes received; 6 secret and 3 Authorization received; a second call on the same client: no error]
+FAIL ip   wrong_ip      after swap  sync  expect refused  -> no error       conns 1 app_bytes 2492 auth 2 secret 4  [no exception; 1 handshake(s) completed; 2492 application bytes received; 4 secret and 2 Authorization received; a later call on the same client succeeded]
+FAIL ip   wrong_ip      watch reconnect sync  expect refused  -> TransportError conns 6 app_bytes 7560 auth 6 secret 12  [6 handshake(s) completed; 7560 application bytes received; 12 secret and 6 Authorization received; 3 events yielded, expected exactly 2]
+FAIL ip   wrong_ip      watch reconnect async expect refused  -> TransportError conns 6 app_bytes 7560 auth 6 secret 12  [6 handshake(s) completed; 7560 application bytes received; 12 secret and 6 Authorization received; 3 events yielded, expected exactly 2]
+FAIL ip   wrong_ip      watch open  sync  expect refused  -> TransportError conns 6 app_bytes 8796 auth 7 secret 14  [6 handshake(s) completed; 8796 application bytes received; 14 secret and 7 Authorization received; 2 events yielded]
+FAIL ip   wrong_ip      watch open  async expect refused  -> TransportError conns 6 app_bytes 8796 auth 7 secret 14  [6 handshake(s) completed; 8796 application bytes received; 14 secret and 7 Authorization received; 2 events yielded]
+ok   ip   default_store first call  sync  expect refused  -> TransportError conns 2 app_bytes 0 auth 0 secret 0
+ok   ip   default_store after swap  sync  expect refused  -> TransportError conns 2 app_bytes 0 auth 0 secret 0
+ok   ip   default_store watch reconnect sync  expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   ip   default_store watch reconnect async expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   ip   default_store watch open  sync  expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   ip   default_store watch open  async expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   ip   good          first call  sync  expect accepted -> no error       conns 1 app_bytes 3728 auth 3 secret 6
+ok   ip   rotated       first call  sync  expect accepted -> no error       conns 1 app_bytes 3728 auth 3 secret 6
+ok   ip   rotated       after swap  sync  expect accepted -> no error       conns 1 app_bytes 2492 auth 2 secret 4
+ok   ip   rotated       watch reconnect sync  expect accepted -> no error       conns 1 app_bytes 1260 auth 1 secret 2
+ok   ip   rotated       watch reconnect async expect accepted -> no error       conns 1 app_bytes 1260 auth 1 secret 2
+ok   ip   good          watch open  sync  expect accepted -> no error       conns 1 app_bytes 2496 auth 2 secret 4
+ok   ip   good          watch open  async expect accepted -> no error       conns 1 app_bytes 2496 auth 2 secret 4
+ok   host other_ca      first call  sync  expect refused  -> TransportError conns 2 app_bytes 0 auth 0 secret 0
+ok   host other_ca      after swap  sync  expect refused  -> TransportError conns 2 app_bytes 0 auth 0 secret 0
+ok   host other_ca      watch reconnect sync  expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   host other_ca      watch reconnect async expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   host other_ca      watch open  sync  expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   host other_ca      watch open  async expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   host self_signed   first call  sync  expect refused  -> TransportError conns 2 app_bytes 0 auth 0 secret 0
+ok   host self_signed   after swap  sync  expect refused  -> TransportError conns 2 app_bytes 0 auth 0 secret 0
+ok   host self_signed   watch reconnect sync  expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   host self_signed   watch reconnect async expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   host self_signed   watch open  sync  expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   host self_signed   watch open  async expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   host expired       first call  sync  expect refused  -> TransportError conns 2 app_bytes 0 auth 0 secret 0
+ok   host expired       after swap  sync  expect refused  -> TransportError conns 2 app_bytes 0 auth 0 secret 0
+ok   host expired       watch reconnect sync  expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   host expired       watch reconnect async expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   host expired       watch open  sync  expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   host expired       watch open  async expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+FAIL host wrong_ip      first call  sync  expect refused  -> no error       conns 1 app_bytes 3728 auth 3 secret 6  [no exception; 1 handshake(s) completed; 3728 application bytes received; 6 secret and 3 Authorization received; a second call on the same client: no error]
+FAIL host wrong_ip      after swap  sync  expect refused  -> no error       conns 1 app_bytes 2492 auth 2 secret 4  [no exception; 1 handshake(s) completed; 2492 application bytes received; 4 secret and 2 Authorization received; a later call on the same client succeeded]
+FAIL host wrong_ip      watch reconnect sync  expect refused  -> TransportError conns 6 app_bytes 7560 auth 6 secret 12  [6 handshake(s) completed; 7560 application bytes received; 12 secret and 6 Authorization received; 3 events yielded, expected exactly 2]
+FAIL host wrong_ip      watch reconnect async expect refused  -> TransportError conns 6 app_bytes 7560 auth 6 secret 12  [6 handshake(s) completed; 7560 application bytes received; 12 secret and 6 Authorization received; 3 events yielded, expected exactly 2]
+FAIL host wrong_ip      watch open  sync  expect refused  -> TransportError conns 6 app_bytes 8796 auth 7 secret 14  [6 handshake(s) completed; 8796 application bytes received; 14 secret and 7 Authorization received; 2 events yielded]
+FAIL host wrong_ip      watch open  async expect refused  -> TransportError conns 6 app_bytes 8796 auth 7 secret 14  [6 handshake(s) completed; 8796 application bytes received; 14 secret and 7 Authorization received; 2 events yielded]
+ok   host default_store first call  sync  expect refused  -> TransportError conns 2 app_bytes 0 auth 0 secret 0
+ok   host default_store after swap  sync  expect refused  -> TransportError conns 2 app_bytes 0 auth 0 secret 0
+ok   host default_store watch reconnect sync  expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   host default_store watch reconnect async expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   host default_store watch open  sync  expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   host default_store watch open  async expect refused  -> TransportError conns 1 app_bytes 0 auth 0 secret 0
+ok   host good          first call  sync  expect accepted -> no error       conns 1 app_bytes 3728 auth 3 secret 6
+ok   host rotated       first call  sync  expect accepted -> no error       conns 1 app_bytes 3728 auth 3 secret 6
+ok   host rotated       after swap  sync  expect accepted -> no error       conns 1 app_bytes 2492 auth 2 secret 4
+ok   host rotated       watch reconnect sync  expect accepted -> no error       conns 1 app_bytes 1260 auth 1 secret 2
+ok   host rotated       watch reconnect async expect accepted -> no error       conns 1 app_bytes 1260 auth 1 secret 2
+ok   host good          watch open  sync  expect accepted -> no error       conns 1 app_bytes 2496 auth 2 secret 4
+ok   host good          watch open  async expect accepted -> no error       conns 1 app_bytes 2496 auth 2 secret 4
+FAIL variant baseline: 74 rows, 12 failing, 0 plain-http rows
+variant baseline: FAILED (child exit 1)
+rows: 74 (60 expected refused, 14 expected accepted); failing 12; plain-HTTP rows 0, failing 0
+refused rows: 48 of 60 refused with TransportError, secret received 124, Authorization received 62, application bytes received 77864, exception leaks 0
+accepted rows: 14 of 14 succeeded
+failing rows by certificate/place: {"wrong_ip/first call": 2, "wrong_ip/after swap": 2, "wrong_ip/watch reconnect": 4, "wrong_ip/watch open": 4}
+FAIL: 1 variants
+exit code 1 (must not be 0)
+(an empty list above: the product tree is unchanged)

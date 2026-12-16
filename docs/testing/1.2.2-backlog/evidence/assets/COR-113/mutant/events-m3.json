@@ -1,0 +1,125 @@
+{
+  "items": [
+    {
+      "app_id": null,
+      "cluster_id": "9879c254-969a-4f41-a8b9-59ee13d50aa5",
+      "cursor": 1,
+      "data": {
+        "machine": null
+      },
+      "id": 1,
+      "machine_id": null,
+      "timestamp": 1797362508422,
+      "type": "daemon.started"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "9879c254-969a-4f41-a8b9-59ee13d50aa5",
+      "cursor": 2,
+      "data": {
+        "machine": null
+      },
+      "id": 2,
+      "machine_id": null,
+      "timestamp": 1797362508448,
+      "type": "daemon.ready"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "9879c254-969a-4f41-a8b9-59ee13d50aa5",
+      "cursor": 3,
+      "data": {
+        "machine": "0000000000000003"
+      },
+      "id": 3,
+      "machine_id": null,
+      "timestamp": 1797362524651,
+      "type": "daemon.started"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "9879c254-969a-4f41-a8b9-59ee13d50aa5",
+      "cursor": 4,
+      "data": {
+        "machine": "0000000000000003"
+      },
+      "id": 4,
+      "machine_id": null,
+      "timestamp": 1797362525385,
+      "type": "daemon.ready"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "9879c254-969a-4f41-a8b9-59ee13d50aa5",
+      "cursor": 5,
+      "data": {
+        "machine": "0000000000000003"
+      },
+      "id": 5,
+      "machine_id": null,
+      "timestamp": 1797362590774,
+      "type": "daemon.stopping"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "9879c254-969a-4f41-a8b9-59ee13d50aa5",
+      "cursor": 6,
+      "data": {
+        "machine": "0000000000000003"
+      },
+      "id": 6,
+      "machine_id": null,
+      "timestamp": 1797362611452,
+      "type": "daemon.started"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "9879c254-969a-4f41-a8b9-59ee13d50aa5",
+      "cursor": 7,
+      "data": {
+        "machine": "0000000000000003"
+      },
+      "id": 7,
+      "machine_id": null,
+      "timestamp": 1797362611557,
+      "type": "daemon.ready"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "9879c254-969a-4f41-a8b9-59ee13d50aa5",
+      "cursor": 8,
+      "data": {
+        "machine": "0000000000000003"
+      },
+      "id": 8,
+      "machine_id": null,
+      "timestamp": 1797362673903,
+      "type": "daemon.stopping"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "9879c254-969a-4f41-a8b9-59ee13d50aa5",
+      "cursor": 9,
+      "data": {
+        "machine": "0000000000000003"
+      },
+      "id": 9,
+      "machine_id": null,
+      "timestamp": 1797362694232,
+      "type": "daemon.started"
+    },
+    {
+      "app_id": null,
+      "cluster_id": "9879c254-969a-4f41-a8b9-59ee13d50aa5",
+      "cursor": 10,
+      "data": {
+        "machine": "0000000000000003"
+      },
+      "id": 10,
+      "machine_id": null,
+      "timestamp": 1797362695416,
+      "type": "daemon.ready"
+    }
+  ],
+  "next_page_token": null
+}

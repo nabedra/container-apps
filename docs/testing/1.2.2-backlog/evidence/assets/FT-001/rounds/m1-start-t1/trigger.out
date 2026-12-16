@@ -1,0 +1,22 @@
+READY 1797364592.056027624
+EV 1797364592.963687651 1797364592956725854 create nca-act-start-m1-main-1-g1 b838ef17d96003c0101688a259fe06247b1eb3807952847b353551b86d1f748f
+TRIGGER 1797364592.965955529
+KILL 1797364592.969585278 1797364592.971550509 19826 kill9 dry=0
+SNAP 1797364592.974453618
+C 953a13b38678401574fc248b7aae7538b6acbb21d5369ce76e3c2659d1230dfe nca-act-start-m1-main-2-g1 created 1 act-start-m1/main/2
+C 2347fcb4d5f94a753bfdc08a876d7c59ecaa2f8f400df536c2bddd097fe1ba42 nca-act-start-m1-main-3-g1 created 1 act-start-m1/main/3
+C b838ef17d96003c0101688a259fe06247b1eb3807952847b353551b86d1f748f nca-act-start-m1-main-1-g1 created 1 act-start-m1/main/1
+C 3eab8df5d541258c8238f9e8d87f148ef820d2557c8b2e680eab98755461db78 nca-act-start-m1-main-0-g1 created 1 act-start-m1/main/0
+C 85a760ac63c2a3a74e2d47d565393d8fadf68d5137cb8a53acc08ded4b1d6a1b nca-web-m1-main-1-g1 running 1 web-m1/main/1
+C a4815564059903acf2a909be25ac9aa747a44e58dfbeb126ebce55cdf07e031c nca-web-m1-main-0-g1 running 1 web-m1/main/0
+C 2f50f445d3652da66b28c3ce27a2502e208dbfe378078e5f71a0318e1de68153 nca-web-m1-main-2-g1 running 1 web-m1/main/2
+C 1bcf509c39437b035e2d64ae19c04eec841e63dfbebf96225a83cff7c9402964 nca-db-m1-main-2-g1 running 1 db-m1/main/2
+C 4adb28e089f6691e8c6f217cb2895e6d974e972407c20a1407f4a4058524a192 nca-db-m1-main-1-g1 running 1 db-m1/main/1
+C 862fe53fe739f81b4df6c70bc53292ea71da131e3f27f370b76d24c2421247d2 nca-db-m1-main-0-g1 running 1 db-m1/main/0
+C 692c87ab100550ba3215b02db1c5778068660204889d4349e4cad67775243888 nca-caddy running  
+C 0af2853b2876d9bd2eb8135c5a5121c3463a646394ede170eb57eb0a28516dac nca-caddy-dns running  
+I 172.31.253.29:5000/live/ft001-pull:<none> ec2eca494356
+I caddy:2.10.2 aac61abc4024
+I coredns/coredns:1.13.1 aa5e3ebc0dfe
+I 172.31.253.29:5000/live/busybox:stable b116e1550744
+SNAP_END 1797364593.165953573
