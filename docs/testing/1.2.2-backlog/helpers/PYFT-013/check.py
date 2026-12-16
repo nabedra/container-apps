@@ -525,7 +525,7 @@ def run_case(ctx: Ctx, kind: Kind, mode: str, n: int, admin, phase: str):
                f"same body hash {evs[0]['sha'] == evs[1]['sha']}")
         ck(ret is not None and ret == want and all(same(getattr(ret, f), getattr(want, f)) for f in ("value", "bootstrap") if getattr(want, f, None)),
            f"O2 the returned {type(ret).__name__} equals the one parsed from the daemon's first answer")
-        for cond, text in kind.effect(ctx, rid, mode, before, after, want, rev0, rev1):
+        for cond, text in kind.effect(ctx, rid, m, before, after, want, rev0, rev1):
             ck(cond, f"O4 {text}")
     else:
         ck(ret is None and type(exc) is kind.cls_every, f"E1 exactly {kind.cls_every.__name__} (got {cname(exc)})")
@@ -534,7 +534,7 @@ def run_case(ctx: Ctx, kind: Kind, mode: str, n: int, admin, phase: str):
         ck(5 <= len(first_evs) <= 6 and all(e["dropped"] for e in first_evs) and all(e["status"] is not None and e["status"] < 300 for e in first_evs)
            and len({e["sha"] for e in first_evs}) == 1,
            f"E2 {len(first_evs)} requests, one key, all forwarded and dropped, daemon answers 2xx with {len({e['sha'] for e in first_evs})} distinct body")
-        for cond, text in kind.effect(ctx, rid, mode, before, after, want, rev0, rev1):
+        for cond, text in kind.effect(ctx, rid, m, before, after, want, rev0, rev1):
             ck(cond, f"E3 {text}")
 
     # R1: the same request with the same key straight to the daemon
@@ -722,29 +722,27 @@ def main() -> int:
     names = lambda k, modes: [k.rid(args.tag, md, n) for md in modes for n in range(args.cases)]  # noqa: E731
     say("== setup ==")
     t0 = time.time()
+    since0 = t0 - 5
     RB.setup(ctx, names(RB, "oe"))
     JOB.setup(ctx, names(JOB, "oe") + [JOB.rid(args.tag, "l", 0)])
     SEC.setup(ctx, names(SEC, "oe") + [SEC.rid(args.tag, "l", 0)])
     say(f"setup done in {time.time() - t0:.0f} s")
     if "A" in parts:
         say("== phase A: cluster.deploy and apps.rollback, alone on the cluster ==")
-        since = time.time() - 5
         for kind in (DEP, RB):
             kind_thread(ctx, kind, "A")
-        audit_checks(ctx, since, "A")
+        audit_checks(ctx, since0, "A")
     if "B" in parts:
         say("== phase B: jobs.run, secrets.set, tokens.create, machines.invite at the same time ==")
-        since = time.time() - 5
         threads = [threading.Thread(target=kind_thread, args=(ctx, k, "B")) for k in (JOB, SEC, TOK, INV)]
         for t in threads:
             t.start()
         for t in threads:
             t.join()
-        audit_checks(ctx, since, "B")
+        audit_checks(ctx, since0, "B")
     if "C" in parts:
-        since = time.time() - 5
         leader_phase(ctx)
-        audit_leader(ctx, since)
+        audit_leader(ctx, since0)
     ctx.stop()
     if args.out:
         out = Path(args.out)
