@@ -1,0 +1,16 @@
+episode	fault	old_leader	attached	new_leader	leader_seen_s	fault_cmd_s	secrets_set	secrets_set_s	secrets_set_attempts	deploy	deploy_s	deploy_attempts	apps_list_calls	apps_list_errors	apps_list_max_s	status_max_s	ten_max_s	ten_errors	load_start	load_t0	load_end	settle_after_s
+stop-1	stop	m4	m1	m1	3.52	0.14	ok	3.25	1	ok	3.25	1	29	0	3.18	0.0	0.05	0	11.69	11.95	11.03	4.5
+pause-1	pause	m1	m4	m2	4.02	0.03	ok	12.64	2	ok	3.57	1	37	0	10.56	0.0	0.04	0	11.03	10.39	9.94	4.5
+firewall-1	firewall	m2	m1	m1	4.02	0.1	ok	12.54	2	ok	12.58	2	61	0	10.59	0.0	0.03	0	9.94	9.62	9.58	4.4
+stop-2	stop	m1	m4	m2	4.02	0.14	ok	3.49	1	ok	3.49	1	28	0	3.4	0.0	0.04	0	9.58	9.05	8.28	2.4
+pause-2	pause	m2	m1	m1	3.02	0.15	ok	2.72	1	ok	2.72	1	22	0	3.3	0.0	0.09	0	8.28	8.26	7.76	2.3
+firewall-2	firewall	m1	m4	m2	3.52	0.1	ok	3.17	1	ok	3.14	1	66	0	10.58	0.01	0.03	0	7.38	7.67	7.16	5.0
+stop-3	stop	m2	m1	m1	3.57	0.84	ok	3.31	2	ok	3.3	1	29	0	3.18	0.02	0.05	0	7.16	8.91	11.7	4.6
+pause-3	pause	m1	m4	m2	4.07	0.13	ok	12.57	2	ok	3.48	1	38	0	10.59	0.01	0.03	0	11.32	10.66	15.84	4.6
+firewall-3	firewall	m2	m1	m1	3.52	0.09	ok	14.89	2	ok	14.82	2	61	0	10.59	0.0	0.15	0	15.45	14.61	11.69	4.8
+stop-4	stop	m1	m4	m2	3.52	0.1	ok	2.96	1	ok	2.96	1	29	0	2.9	0.0	0.04	0	11.69	12.1	11.29	2.3
+pause-4	pause	m2	m1	m1	4.02	3.81	ok	3.84	1	ok	3.84	1	22	0	4.64	0.0	0.14	0	11.29	10.87	10.34	2.4
+firewall-4	firewall	m1	m4	m2	3.52	0.06	ok	3.13	1	ok	3.13	1	65	0	10.51	0.0	0.02	0	10.34	10.31	10.07	4.6
+stop-5	stop	m2	m1	m4	5.53	0.12	ok	4.82	1	ok	4.82	1	29	0	4.79	0.0	0.02	0	10.07	9.98	10.62	2.3
+pause-5	pause	m4	m2	m2	4.02	0.04	ok	3.83	1	ok	3.82	1	22	0	4.82	0.0	0.25	0	11.05	10.81	11.06	2.4
+firewall-5	firewall	m2	m1	m1	4.02	0.07	ok	13.08	2	ok	3.49	1	57	0	10.51	0.0	0.22	0	11.06	10.82	11.38	5.1

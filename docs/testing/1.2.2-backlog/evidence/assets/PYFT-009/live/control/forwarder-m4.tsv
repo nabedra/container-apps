@@ -1,0 +1,2 @@
+id	t_open	t_close	up	down	t_first_down	t_last_down	ended_by
+1	0.03	108.29	4493	27812	0.04	100.12	client_close

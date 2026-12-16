@@ -1,0 +1,163 @@
+{
+ "run": "A",
+ "cursor": 8,
+ "raw_events": 302,
+ "raw_pages": 4,
+ "raw_last_id": 310,
+ "seconds_driver": 326.4,
+ "events_per_second": 0.925,
+ "driver_writes_ok": 301,
+ "driver_writes_failed": 0,
+ "leader_at_start": "m1",
+ "raw_types": {
+  "app.created": 101,
+  "app.deleted": 100,
+  "app.updated": 100,
+  "machine.idle": 1
+ },
+ "chaos": [
+  {
+   "planned": 40,
+   "action": "reset m1",
+   "t_start": 1797449260.8860548,
+   "cut": 1,
+   "target": "m1",
+   "t_end": 1797449260.8862631
+  },
+  {
+   "planned": 70,
+   "action": "restart m1",
+   "t_start": 1797449290.8860397,
+   "back_after_s": 1.7,
+   "target": "m1",
+   "t_end": 1797449295.073861
+  },
+  {
+   "planned": 120,
+   "action": "reset m1",
+   "t_start": 1797449340.8860643,
+   "cut": 1,
+   "target": "m1",
+   "t_end": 1797449340.8864026
+  },
+  {
+   "planned": 160,
+   "action": "quiet m1",
+   "t_start": 1797449380.8860633,
+   "target": "m1",
+   "t_end": 1797449405.8894777
+  },
+  {
+   "planned": 200,
+   "action": "restart m1",
+   "t_start": 1797449420.8870158,
+   "back_after_s": 0.6,
+   "target": "m1",
+   "t_end": 1797449423.187515
+  },
+  {
+   "planned": 250,
+   "action": "kill m1",
+   "t_start": 1797449470.8860776,
+   "back_after_s": 1.7,
+   "target": "m1",
+   "t_end": 1797449473.712303
+  }
+ ],
+ "watchers": {
+  "m1": {
+   "restarted_in_run": 3,
+   "was_leader_at_start": true,
+   "yielded": 302,
+   "yielded_up_to_raw_last": 302,
+   "raw": 302,
+   "equal_ids": true,
+   "equal_attributes": true,
+   "repeats": 0,
+   "gaps": 0,
+   "in_order": true,
+   "beyond_raw_last": 0,
+   "forwarder_connections": 18,
+   "forwarder_streams": 9,
+   "forwarder_unreachable": 9,
+   "reconnections_by_forwarder": 8,
+   "reconnections_by_sdk_calls": 8,
+   "failed_attempts_by_sdk_calls": 9,
+   "reconnect_cursor_mismatches": [],
+   "ended_by": {
+    "client_close": 1,
+    "proxy_idle": 3,
+    "proxy_reset": 2,
+    "upstream_close": 3,
+    "upstream_unreachable": 9
+   },
+   "break_to_next_connection_s": [
+    0.0,
+    3.77,
+    0.0,
+    0.0,
+    0.55,
+    1.09,
+    3.85,
+    3.67
+   ],
+   "error": null
+  },
+  "m2": {
+   "restarted_in_run": 0,
+   "was_leader_at_start": false,
+   "yielded": 302,
+   "yielded_up_to_raw_last": 302,
+   "raw": 302,
+   "equal_ids": true,
+   "equal_attributes": true,
+   "repeats": 0,
+   "gaps": 0,
+   "in_order": true,
+   "beyond_raw_last": 0,
+   "forwarder_connections": 1,
+   "forwarder_streams": 1,
+   "forwarder_unreachable": 0,
+   "reconnections_by_forwarder": 0,
+   "reconnections_by_sdk_calls": 0,
+   "failed_attempts_by_sdk_calls": 0,
+   "reconnect_cursor_mismatches": [],
+   "ended_by": {
+    "client_close": 1
+   },
+   "break_to_next_connection_s": [],
+   "error": null
+  },
+  "m4": {
+   "restarted_in_run": 0,
+   "was_leader_at_start": false,
+   "yielded": 302,
+   "yielded_up_to_raw_last": 302,
+   "raw": 302,
+   "equal_ids": true,
+   "equal_attributes": true,
+   "repeats": 0,
+   "gaps": 0,
+   "in_order": true,
+   "beyond_raw_last": 0,
+   "forwarder_connections": 1,
+   "forwarder_streams": 1,
+   "forwarder_unreachable": 0,
+   "reconnections_by_forwarder": 0,
+   "reconnections_by_sdk_calls": 0,
+   "failed_attempts_by_sdk_calls": 0,
+   "reconnect_cursor_mismatches": [],
+   "ended_by": {
+    "client_close": 1
+   },
+   "break_to_next_connection_s": [],
+   "error": null
+  }
+ },
+ "caught_up_after_driver_end_s": 8.0,
+ "second_watch": "m2",
+ "second_watch_note": "m2: restarted 0 times, 1 forwarder connection (4503 bytes up, 78798 down), raft role at start follower",
+ "w1_equals_second_watch": true,
+ "reconnections_total_all_watches": 8,
+ "reconnections_w1": 8
+}

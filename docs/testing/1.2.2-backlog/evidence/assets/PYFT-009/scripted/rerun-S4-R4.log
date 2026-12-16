@@ -1,0 +1,9 @@
+python 3.14.4; sdk /home/dev/nca123/t15/sdk/python/src/nabedra_container_apps/__init__.py; load (3.86328125, 5.64208984375, 7.1357421875)
+== S4: refusing endpoint (a refused, b hang up, c 503), real schedule ==
+S4a refused: stream calls after the break 5, requests to /v3/events 1, groups 1, waits [0.598, 1.139, 2.066, 4.488], raised TransportError 8.29 s after the break, ok
+S4b hang-up: stream calls after the break 5, requests to /v3/events 6, groups 5, waits [0.527, 1.163, 2.183, 4.274], raised TransportError 8.15 s after the break, ok
+S4c 503: stream calls after the break 5, requests to /v3/events 6, groups 5, waits [0.515, 1.069, 2.378, 4.268], raised UnavailableError 8.23 s after the break, ok
+== R4: a dead pooled connection before the first reconnect attempt (free resend) ==
+R4 pooled: stream calls after the break 5, requests to /v3/events 7, groups 5, waits [0.517, 1.09, 2.194, 4.461], raised TransportError 8.27 s after the break, ok
+load (2.9619140625, 5.16015625, 6.9072265625)
+PASS: 0 failures
