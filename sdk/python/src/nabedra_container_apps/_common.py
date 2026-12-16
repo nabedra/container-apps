@@ -58,9 +58,10 @@ def check_dns_id(value: object, path: str) -> str:
 
 
 def check_opaque_id(value: object, path: str) -> str:
-    """A server-issued ID: 1-255 characters of ``[A-Za-z0-9._:-]``."""
-    if not isinstance(value, str) or OPAQUE_ID.fullmatch(value) is None:
-        raise invalid(path, "must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-')")
+    """A server-issued ID: 1-255 characters of ``[A-Za-z0-9._:-]``, other than ``.`` and ``..``
+    (they would name another path segment in the URL)."""
+    if not isinstance(value, str) or OPAQUE_ID.fullmatch(value) is None or value in (".", ".."):
+        raise invalid(path, "must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-', not '.' or '..')")
     return value
 
 
