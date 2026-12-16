@@ -158,6 +158,7 @@ def snapshot(phase: str) -> dict:
 LABELS = [("operator_table", "operator table `nft list table inet operfw` byte-identical"),
           ("legacy_iptables", "iptables-legacy-save byte-identical"),
           ("docker_chains", "container runtime's chains unchanged (less Docker's own churn)"),
+          ("docker_user", "DOCKER-USER: the operator's lines unchanged and in the same order, nca's line after them"),
           ("ruleset_tables_chains", "tables, chains, hooks and priorities of the others unchanged"),
           ("hook_order", "evaluation order of the others unchanged"),
           ("listener", "the 9999 listener is up")]
@@ -215,6 +216,25 @@ def legacy_rules() -> bool:
         if r.code:
             ok = False
             say(f"iptables-legacy {' '.join(rule)} FAILED: {first(r.err)}")
+    return ok
+
+
+# The operator's two rules in Docker's DOCKER-USER chain (as in run.py): a marker with no target, and a DROP of tcp/8081
+# for traffic from nca-wg to nca0. Docker 28 has no RETURN at the end of the chain; Docker up to 27 has one, and the two
+# rules are put in front of it (positions 1 and 2).
+DU_MARKER = ["-m", "comment", "--comment", "sec020-operator-marker"]
+DU_DROP = ["-i", "nca-wg", "-o", "nca0", "-p", "tcp", "--dport", "8081", "-j", "DROP"]
+DU_MARKER_LINE = "-A DOCKER-USER -m comment --comment sec020-operator-marker"
+DU_DROP_LINE = "-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP"
+
+
+def operator_docker_user() -> bool:
+    ok = True
+    for pos, spec in (("1", DU_MARKER), ("2", DU_DROP)):
+        r = sudo("iptables", "-w", "5", "-I", "DOCKER-USER", pos, *spec)
+        if r.code:
+            ok = False
+            say(f"iptables -I DOCKER-USER {pos} {' '.join(spec)} FAILED: {first(r.err)}")
     return ok
 
 
@@ -365,9 +385,16 @@ def main() -> int:
     RESULTS["probe_without_drop"] = st
     check("probe control: with the drop rule left out the probe connects to the listener", st["results"].get("open", 0) >= 4, str(st["results"]))
     operator(True)
+    du_ok = operator_docker_user()
+    check("the operator's two rules were put into DOCKER-USER", du_ok)
+    show("sudo iptables -w 5 -S DOCKER-USER")
 
     PH["baseline"] = [time.time(), None]
     r = snapshot("S0-baseline")
+    base_du = fwsnap.docker_user_lines(fwsnap.ipt_norm(BASE["ipt_nft"][0]))
+    check("baseline: DOCKER-USER starts with the operator's marker rule and the operator's drop of tcp/8081, in this order; "
+          "Docker's own lines follow (a RETURN up to Docker 27, none in Docker 28); no nca line",
+          base_du[:2] == [DU_MARKER_LINE, DU_DROP_LINE] and base_du[2:] in ([], ["-A DOCKER-USER -j RETURN"]), str(base_du))
     check("baseline: the operator table has 5 rules including `tcp dport 9999 drop`",
           r["info"]["operator_rules"] == 5 and "tcp dport 9999 drop" in BASE["operfw"][0], str(r["info"]["operator_rules"]))
     check("baseline: the legacy INPUT chain has 3 rules", r["info"]["legacy_input_rules"] == 3, str(r["info"]["legacy_input_rules"]))

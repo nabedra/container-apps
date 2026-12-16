@@ -2,6 +2,8 @@
 # product commit and one of the control (a daemon that flushes the whole ruleset before it applies its policy),
 # then two test jobs. Read-only token, no repository secrets, runs on a push to this branch only.
 # The API key that `nca init` prints goes to a 0600 file on the runner and is masked; it is never in a log.
+# Second attempt: the operator also has two rules in Docker's DOCKER-USER chain (Docker 28 there has no RETURN at its end),
+# and the check compares the chain's order at every snapshot (smoke.py, fwsnap.py).
 name: SEC-020 firewall smoke
 
 on:
@@ -15,7 +17,7 @@ permissions:
   contents: read
 
 env:
-  PRODUCT_SHA: 62699a1a6fd8f5a18602b5931818514a25399f6d
+  PRODUCT_SHA: c586511b3918ed275fed03dc2b08c1f19e2161ac
   HELPERS: docs/testing/1.2.2-backlog/helpers/SEC-020
 
 jobs:

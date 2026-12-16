@@ -31,6 +31,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -78,6 +79,22 @@ LEGACY_RULES = [
     ["-A", "INPUT", "-s", "203.0.113.0/24", "-j", "DROP"],
     ["-A", "INPUT", "-p", "udp", "--dport", "1900", "-j", "REJECT"],
 ]
+
+# Operator rules in Docker's DOCKER-USER chain, made before the baseline (second attempt). On Docker up to 27 the chain
+# ends with Docker's own `-j RETURN`; the operator's rules are inserted at positions 1 and 2, in front of it.
+#  * a marker rule: matches everything, no target (it only counts), so it changes no verdict;
+#  * a DROP of one TCP port of the pods (8081) for traffic from nca-wg to nca0.
+# The pods of app `pp` listen on 8080 (open), 8081 (the dropped port) and 8082 (the port of the late drop).
+DU_MARKER = ["-m", "comment", "--comment", "sec020-operator-marker"]
+OPEN_PORT, DROP_PORT, LATE_PORT = 8080, 8081, 8082
+DU_DROP = ["-i", "nca-wg", "-o", "nca0", "-p", "tcp", "--dport", str(DROP_PORT), "-j", "DROP"]
+DU_MARKER_LINE = "-A DOCKER-USER -m comment --comment sec020-operator-marker"
+DU_DROP_LINE = f"-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport {DROP_PORT} -j DROP"
+DU_LATE_LINE = f"-A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport {LATE_PORT} -j DROP"
+DU_RETURN_LINE = "-A DOCKER-USER -j RETURN"
+PP_COMMAND = ["sh", "-c", "mkdir -p /www && echo ok > /www/index.html && (httpd -f -p 8082 -h /www & httpd -f -p 8081 -h /www "
+                          "& exec httpd -f -p 8080 -h /www)"]
+LATE_LIMIT_S = 20.0  # "about 15 seconds" (docs/api/v3.md, Listening ports): the check allows 20 s, the number is reported
 
 LOGF = open(os.path.join(OUT, "run.log"), "w")
 CHECKS = []
@@ -151,10 +168,12 @@ def compare(m, sec):
     b = BASE[m]
     d = fwsnap.docker_compare(fwsnap.ipt_norm(b["ipt_nft"][0]), fwsnap.ipt_norm(sec["ipt_nft"][0]), WG, BR)
     unexplained = [l for l, k in d["added"] if k == "UNEXPLAINED"]
+    du = fwsnap.docker_user_check(fwsnap.ipt_norm(b["ipt_nft"][0]), fwsnap.ipt_norm(sec["ipt_nft"][0]), WG, BR)
     r = {
         "operator_table": sec["operfw"] == b["operfw"],
         "legacy_iptables": fwsnap.ipt_norm(sec["ipt_legacy"][0]) == fwsnap.ipt_norm(b["ipt_legacy"][0]),
         "docker_chains": d["stable_equal"] and d["baseline_kept"] and not unexplained and not d["removed"],
+        "docker_user": du["ok"],
         "ruleset_tables_chains": fwsnap.structure_text(fwsnap.structure(sec["ruleset"][0]), False)
         == fwsnap.structure_text(fwsnap.structure(b["ruleset"][0]), False),
         "hook_order": order_without_nca(sec) == order_without_nca(b),
@@ -167,6 +186,7 @@ def compare(m, sec):
         "docker_added_churn": sum(1 for _, k in d["added"] if k == "churn"),
         "docker_added_unexplained": unexplained,
         "docker_removed": d["removed"],
+        "docker_user": du,
         "operator_rules": fwsnap.count_rules(sec["operfw"][0]),
         "legacy_input_rules": sum(1 for l in sec["ipt_legacy"][0].splitlines() if l.startswith("-A INPUT ")),
     }
@@ -188,6 +208,7 @@ def snapshot_all(phase, label=None):
         bad = [k for k, v in r.items() if k not in ("all", "info") and not v]
         log(f"snapshot {phase} {m}: nca tables {r['info']['nca_tables']}, nca iptables lines "
             f"{len(r['info']['nca_iptables_lines'])}, docker churn lines {r['info']['docker_added_churn']}, "
+            f"DOCKER-USER {len(r['info']['docker_user']['lines'])} lines, nca's at index {r['info']['docker_user']['nca_index']}, "
             f"differs: {bad or 'nothing'}")
     return res, secs
 
@@ -196,6 +217,7 @@ def judge(phase, res, what):
     for key, text in [("operator_table", "operator table `nft list table inet operfw` byte-identical"),
                       ("legacy_iptables", "iptables-legacy-save byte-identical"),
                       ("docker_chains", "container runtime's chains unchanged (less Docker's own churn)"),
+                      ("docker_user", "DOCKER-USER: the operator's lines unchanged and in the same order, nca's line after them"),
                       ("ruleset_tables_chains", "tables, chains, hooks and priorities of the others unchanged"),
                       ("hook_order", "evaluation order of the others unchanged"),
                       ("listener", "the 9999 listener is up")]:
@@ -264,6 +286,172 @@ def docker_churn_control(m):
           out["removed"]["same_text"], "")
     RESULTS["docker_churn_control"] = {k: {"added": len(v["added"]), "removed": len(v["removed"]), "same_text": v["same_text"]}
                                        for k, v in out.items()}
+
+
+def operator_docker_user(m):
+    """The operator's two rules in DOCKER-USER, in front of Docker's own RETURN (positions 1 and 2)."""
+    mx(m, "iptables", "-w", "5", "-I", "DOCKER-USER", "1", *DU_MARKER)
+    mx(m, "iptables", "-w", "5", "-I", "DOCKER-USER", "2", *DU_DROP)
+
+
+def du_lines(m):
+    """The rule lines of DOCKER-USER on machine m, in order (`iptables -S`, the nf_tables variant Docker uses)."""
+    return [l.rstrip() for l in mx(m, "iptables", "-w", "5", "-S", "DOCKER-USER").splitlines() if l.startswith("-A ")]
+
+
+# ------------------------------------------------------------------------- pod to pod probe (two pods of one app)
+POD_ROWS, POD_LOCK, POD_STOP, POD_THREADS = [], threading.Lock(), threading.Event(), []
+
+
+def find_pods():
+    """The pods of app `pp`: [{machine, name, ip, id, started}] from every machine's inner Docker."""
+    out = []
+    for m in MACH:
+        for n in mx(m, "docker", "ps", "--filter", "name=nca-pp-", "--format", "{{.Names}}").split():
+            f = mx(m, "docker", "inspect", "-f", "{{.Id}} {{.State.StartedAt}} {{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}", n).split()
+            out.append({"machine": m, "name": n, "id": f[0][:12], "started": f[1], "ip": f[2]})
+    return out
+
+
+def pod_attempt(src, dst, port):
+    """One connection from pod `src` to port `port` of pod `dst` (busybox wget, 1 s): open, refused, timeout or error."""
+    t0 = time.monotonic()
+    try:
+        r = subprocess.run(["docker", "exec", live.container(src["machine"]), "docker", "exec", src["name"], "wget", "-q",
+                            "-T", "1", "-O", "/dev/null", f"http://{dst['ip']}:{port}/"],
+                           capture_output=True, text=True, timeout=30)
+    except subprocess.TimeoutExpired:
+        return "error", int((time.monotonic() - t0) * 1000)
+    ms = int((time.monotonic() - t0) * 1000)
+    err = r.stderr.lower()
+    if r.returncode == 0:
+        return "open", ms
+    if "refused" in err:
+        return "refused", ms
+    if "timed out" in err:
+        return "timeout", ms
+    return "error", ms
+
+
+def pod_probe_loop(src, dst, port):
+    nxt = time.monotonic()
+    while not POD_STOP.is_set():
+        t = time.time()
+        res, ms = pod_attempt(src, dst, port)
+        with POD_LOCK:
+            POD_ROWS.append((t, f"{src['machine']}>{dst['machine']}", port, res, ms))
+        nxt += 1.0
+        wait = nxt - time.monotonic()
+        if wait > 0:
+            POD_STOP.wait(wait)
+        else:
+            nxt = time.monotonic()
+
+
+def start_pod_probes(a, b):
+    """Both directions, ports OPEN_PORT and DROP_PORT, one attempt a second each, until POD_STOP."""
+    for src, dst in ((a, b), (b, a)):
+        for port in (OPEN_PORT, DROP_PORT):
+            t = threading.Thread(target=pod_probe_loop, args=(src, dst, port), daemon=True)
+            t.start()
+            POD_THREADS.append(t)
+
+
+def pod_stats(windows):
+    """Per direction and port, and per phase: counts of results."""
+    by = collections.defaultdict(list)
+    for t, d, port, res, ms in POD_ROWS:
+        by[(d, port)].append((t, res))
+    out = {}
+    for (d, port), v in sorted(by.items()):
+        out[f"{d}:{port}"] = {
+            "attempts": len(v), "results": dict(collections.Counter(r for _, r in v)),
+            "by_phase": {n: dict(collections.Counter(r for t, r in v if w[0] <= t < (w[1] or 9e12))) for n, w in windows.items()}}
+    return out
+
+
+def deploy_pp():
+    """The two pods of app `pp`, deployed alone first so that the scheduler places them on two machines."""
+    cl = Cluster(f"https://{IP['m1']}:7400", api_key=live.api_key())
+    cl.deploy(App("pp", image=IMG, command=PP_COMMAND, scale=2, reserved_cpu=0.1, reserved_memory="32Mi")).wait_ready(timeout="300s")
+    return cl
+
+
+def pod_pair_once(label, rounds=3):
+    """A short check on freshly found pods: each direction, each port, `rounds` attempts. Returns (ok, detail)."""
+    pods = find_pods()
+    if len({p["machine"] for p in pods}) < 2 or len(pods) < 2:
+        log(f"{label}: pods of pp: {[(p['machine'], p['name']) for p in pods]}")
+        return False, f"pods on {sorted({p['machine'] for p in pods})}"
+    a, b = pods[0], next(p for p in pods if p["machine"] != pods[0]["machine"])
+    res = collections.Counter()
+    for _ in range(rounds):
+        for src, dst in ((a, b), (b, a)):
+            for port in (OPEN_PORT, DROP_PORT):
+                res[(port, pod_attempt(src, dst, port)[0])] += 1
+    detail = ", ".join(f"{p}:{r}={n}" for (p, r), n in sorted(res.items()))
+    ok = res[(DROP_PORT, "open")] == 0 and res[(OPEN_PORT, "open")] == 2 * rounds
+    log(f"{label}: {a['machine']}<->{b['machine']}: {detail}")
+    return ok, detail
+
+
+def late_drop_test(a, b):
+    """The operator adds one more DROP (tcp 8082 from nca-wg to nca0) in DOCKER-USER of the machine of pod `b`,
+    directly behind nca's own line. Reports how long until nca's line stands behind it and until pod `a` can no longer
+    connect to port 8082 of pod `b`."""
+    dm = b["machine"]
+    before = du_lines(dm)
+    nca = fwsnap.nca_line(WG, BR)
+    res = {"machine": dm, "before": before, "load_before": load(), "uptime_before": subprocess.run(["uptime"], capture_output=True, text=True).stdout.strip()}
+    if nca not in before:
+        res["error"] = "nca's line is not in DOCKER-USER"
+        return res
+    pre = [pod_attempt(a, b, LATE_PORT)[0] for _ in range(2)]
+    res["port_before_rule"] = pre
+    pos = before.index(nca) + 2  # 1-based, directly behind nca's line
+    mx(dm, "iptables", "-w", "5", "-I", "DOCKER-USER", str(pos), "-i", WG, "-o", BR, "-p", "tcp", "--dport", str(LATE_PORT), "-j", "DROP")
+    t_ins = time.time()
+    res["after_insert"] = du_lines(dm)
+    order = {}
+
+    def poll():
+        while time.time() - t_ins < 90 and "t" not in order:
+            ls = du_lines(dm)
+            if DU_LATE_LINE in ls and nca in ls and ls.index(DU_LATE_LINE) < ls.index(nca):
+                order["t"] = time.time()
+                order["lines"] = ls
+                return
+            time.sleep(0.2)
+
+    th = threading.Thread(target=poll)
+    th.start()
+    rows = []
+    while time.time() - t_ins < 90:
+        t = time.time()
+        r, ms = pod_attempt(a, b, LATE_PORT)
+        rows.append((t, r, ms))
+        if "t" in order and time.time() - order["t"] > 10:
+            break
+        time.sleep(max(0.0, 0.5 - (time.time() - t)))
+    th.join()
+    res["probe_rows"] = [(round(t - t_ins, 2), r, ms) for t, r, ms in rows]
+    res["t_order_s"] = round(order["t"] - t_ins, 2) if "t" in order else None
+    res["order_lines"] = order.get("lines")
+    # the drop holds from the first blocked attempt of the last unbroken run of blocked attempts that reaches the end
+    k = len(rows)
+    while k > 0 and rows[k - 1][1] != "open":
+        k -= 1
+    blocked = rows[k:]
+    res["blocked_attempts_at_end"] = len(blocked)
+    res["open_attempts_before_hold"] = sum(1 for _, r, _ in rows[:k] if r == "open")
+    res["t_hold_s"] = round(blocked[0][0] - t_ins, 2) if len(blocked) >= 3 else None
+    res["load_after"] = load()
+    res["uptime_after"] = subprocess.run(["uptime"], capture_output=True, text=True).stdout.strip()
+    # the operator takes its late rule away again; nca's line stays where it is
+    mx(dm, "iptables", "-w", "5", "-D", "DOCKER-USER", "-i", WG, "-o", BR, "-p", "tcp", "--dport", str(LATE_PORT), "-j", "DROP")
+    res["after_removal"] = du_lines(dm)
+    res["port_after_removal"] = [pod_attempt(a, b, LATE_PORT)[0] for _ in range(2)]
+    return res
 
 
 def start_probe(logname, duration, stopfile="/tmp/probe.stop"):
@@ -359,6 +547,8 @@ def run_updates():
             to = [apps[j] for k in sorted(on) for (s, j) in [edges[pick[k]]] if s == i]
             out.append(App(a, image=IMG, command=["httpd", "-f", "-p", "8080"], scale=2, reserved_cpu=0.1,
                            reserved_memory="32Mi", connects_to=to or None))
+        # the two pods of `pp`, unchanged in every deployment
+        out.append(App("pp", image=IMG, command=PP_COMMAND, scale=2, reserved_cpu=0.1, reserved_memory="32Mi"))
         return out
 
     on = set()
@@ -398,6 +588,7 @@ def run_updates():
                "operator_same": all(cmp_[m]["operator_table"] for m in MACH),
                "legacy_same": all(cmp_[m]["legacy_iptables"] for m in MACH),
                "docker_same": all(cmp_[m]["docker_chains"] for m in MACH),
+               "docker_user_same": all(cmp_[m]["docker_user"] for m in MACH),
                "structure_same": all(cmp_[m]["ruleset_tables_chains"] and cmp_[m]["hook_order"] for m in MACH),
                "listener": all(cmp_[m]["listener"] for m in MACH)}
         RESULTS["updates"].append(row)
@@ -444,7 +635,8 @@ def main():
           ", ".join(f"{IP[m]}: {st.get(IP[m], {}).get('results')}" for m in MACH))
     for m in MACH:
         operator(m, drop=True)
-    log(f"operator table with the drop made; load {load()}")
+        operator_docker_user(m)
+    log(f"operator table with the drop made, and the operator's two rules in DOCKER-USER; load {load()}")
 
     docker_churn_control("m1")
 
@@ -457,6 +649,11 @@ def main():
     check("baseline: the legacy INPUT chain has 3 rules",
           all(res[m]["info"]["legacy_input_rules"] == 3 for m in MACH),
           ", ".join(f"{m}={res[m]['info']['legacy_input_rules']}" for m in MACH))
+    check("baseline: DOCKER-USER holds, in this order, the operator's marker rule, the operator's drop of tcp/8081 from "
+          "nca-wg to nca0, and Docker's own RETURN; no nca line",
+          all(fwsnap.docker_user_lines(fwsnap.ipt_norm(secs[m]["ipt_nft"][0])) == [DU_MARKER_LINE, DU_DROP_LINE, DU_RETURN_LINE]
+              for m in MACH),
+          " | ".join(f"{m}: {fwsnap.docker_user_lines(fwsnap.ipt_norm(secs[m]['ipt_nft'][0]))}" for m in MACH))
     check("baseline: no nca table and no nca iptables line before the install",
           all(not res[m]["info"]["nca_tables"] and not res[m]["info"]["nca_iptables_lines"] for m in MACH))
     with open(os.path.join(OUT, "baseline-m1-operfw.nft"), "w") as f:
@@ -470,6 +667,7 @@ def main():
 
     def finish(failed):
         host("docker", "exec", CLIENT, "touch", "/tmp/probe.stop")
+        POD_STOP.set()
         time.sleep(3)
         return failed
 
@@ -512,7 +710,23 @@ def main():
     PH["init"][1] = PH["updates"] = time.time()
     PH["updates"] = [PH["updates"], None]
 
+    # ---- the two pods of one app on two machines, and the pod to pod probe
+    cl = deploy_pp()
+    time.sleep(6)
+    pods = find_pods()
+    log("pods of pp: " + ", ".join(f"{p['machine']} {p['name']} {p['ip']} {p['id']}" for p in pods))
+    check("two pods of app pp run on two different machines", len(pods) == 2 and len({p["machine"] for p in pods}) == 2,
+          str([(p["machine"], p["name"]) for p in pods]))
+    pod_a, pod_b = pods[0], next((p for p in pods if p["machine"] != pods[0]["machine"]), pods[-1])
+    RESULTS["pods_start"] = pods
+    RESULTS["pod_probe_started"] = time.time()
+    start_pod_probes(pod_a, pod_b)
+    log(f"pod probe started: {pod_a['machine']} <-> {pod_b['machine']}, ports {OPEN_PORT} and {DROP_PORT}; load {load()}")
+
     if MODE == "control" and not ok_in_force:
+        time.sleep(30)
+        res, _ = snapshot_all("S2c-control-after-pods")
+        judge("S2c-control-after-pods", res, "control, after the pods are deployed")
         failed = sorted({c["name"] for c in CHECKS if not c["ok"]})
         log(f"CONTROL: failed as intended at the first snapshot with nca's policy in force: {len(failed)} checks failed")
         return finish(True)
@@ -525,6 +739,7 @@ def main():
     for key_, text in (("operator_same", "operator table byte-identical after each update"),
                        ("legacy_same", "legacy iptables byte-identical after each update"),
                        ("docker_same", "container runtime's chains unchanged after each update"),
+                       ("docker_user_same", "DOCKER-USER: operator's lines unchanged and in order, nca's line after them, after each update"),
                        ("structure_same", "tables, chains and priorities of the others unchanged after each update"),
                        ("listener", "listener up after each update")):
         check(f"{N_UPDATES} updates: {text}", all(r[key_] for r in u), f"{sum(1 for r in u if r[key_])} of {len(u)}")
@@ -533,6 +748,29 @@ def main():
     RESULTS["distinct_nca_tables_m1"] = len(shas)
     res, _ = snapshot_all("S3-after-50-updates")
     judge("S3-after-50-updates", res, "after 50 policy updates")
+    pods_now = find_pods()
+    same_pods = sorted((p["name"], p["id"], p["started"], p["ip"]) for p in pods_now) == sorted((p["name"], p["id"], p["started"], p["ip"]) for p in pods)
+    check("the two pp pods are the same containers (same id, start time and address) after the 50 updates", same_pods,
+          str([(p["machine"], p["name"], p["id"]) for p in pods_now]))
+
+    # ---- the operator adds one more DROP behind nca's rule while the cluster runs
+    log(f"late operator DROP behind nca's rule: starting; uptime {subprocess.run(['uptime'], capture_output=True, text=True).stdout.strip()}")
+    late = late_drop_test(pod_a, pod_b)
+    RESULTS["late_drop"] = late
+    log(f"late operator DROP: nca's line moved behind it after {late.get('t_order_s')} s, the drop held (no more open attempts) from "
+        f"{late.get('t_hold_s')} s; open attempts before: {late.get('open_attempts_before_hold')}; blocked attempts at the end: "
+        f"{late.get('blocked_attempts_at_end')}; before {late.get('uptime_before')}; after {late.get('uptime_after')}")
+    check(f"late operator DROP behind nca's rule: nca's line is moved behind it within {LATE_LIMIT_S:.0f} s (about 15 s documented)",
+          late.get("t_order_s") is not None and late["t_order_s"] <= LATE_LIMIT_S, f"{late.get('t_order_s')} s")
+    check(f"late operator DROP behind nca's rule: pod {pod_a['machine']} cannot connect to tcp/{LATE_PORT} of pod {pod_b['machine']} within "
+          f"{LATE_LIMIT_S:.0f} s, and stays blocked", late.get("t_hold_s") is not None and late["t_hold_s"] <= LATE_LIMIT_S,
+          f"holds from {late.get('t_hold_s')} s; {late.get('open_attempts_before_hold')} attempts were still open before")
+    check("late operator DROP: the port answered before the rule was added and answers again after the operator removed it",
+          late.get("port_before_rule") == ["open", "open"] and late.get("port_after_removal") == ["open", "open"],
+          f"before {late.get('port_before_rule')}, after removal {late.get('port_after_removal')}")
+    time.sleep(2)
+    res, _ = snapshot_all("S3b-after-late-drop-removed")
+    judge("S3b-after-late-drop-removed", res, "after the operator removed the late drop")
     PH["updates"][1] = PH["leave"] = time.time()
     PH["leave"] = [PH["leave"], None]
 
@@ -546,6 +784,10 @@ def main():
     check("m3 after leave: nca removed its own tables and its DOCKER-USER line",
           not res["m3"]["info"]["nca_tables"] and not res["m3"]["info"]["nca_iptables_lines"],
           f"tables {res['m3']['info']['nca_tables']}, lines {len(res['m3']['info']['nca_iptables_lines'])}")
+    # the pods of pp that were on m3 (if any) are started again on m1 or m2: wait for two, then a short check on those
+    wait_soft("two pp pods on two machines", lambda: len({p["machine"] for p in find_pods()}) == 2, 120)
+    ok_pods, detail = pod_pair_once("pods after the leave", rounds=3)
+    check("after the leave, two pods of pp on two machines: tcp/8081 never opens, tcp/8080 always answers", ok_pods, detail)
     PH["leave"][1] = PH["uninstall"] = time.time()
     PH["uninstall"] = [PH["uninstall"], None]
 
@@ -586,6 +828,32 @@ def finish_probe():
           all(v["attempts"] >= 0.95 * v["span_s"] for v in st.values()),
           ", ".join(f"{ip}: {v['attempts']} attempts in {v['span_s']} s, longest gap {v['max_gap_s']} s" for ip, v in st.items()))
     log(f"probe table: {json.dumps(st)}")
+    # pod to pod: two pods of one app on two machines; the operator's DROP of tcp/8081 holds, tcp/8080 answers
+    POD_STOP.set()
+    for t in POD_THREADS:
+        t.join(timeout=20)
+    if POD_ROWS:
+        ps = pod_stats(PH)
+        RESULTS["pod_probe"] = ps
+        with open(os.path.join(OUT, "probe-pods.log"), "w") as f:
+            for t, d, port, res, ms in sorted(POD_ROWS):
+                f.write(f"{t:.3f} {d} {port} {res} {ms}\n")
+        drop_rows = [r for r in POD_ROWS if r[2] == DROP_PORT]
+        open_rows = [r for r in POD_ROWS if r[2] == OPEN_PORT]
+        leave_start = PH.get("leave", [9e12])[0]
+        open_before = [r for r in open_rows if r[0] < leave_start]
+        dc = collections.Counter(r[3] for r in drop_rows)
+        oc = collections.Counter(r[3] for r in open_before)
+        check(f"pod probe: no connection from a pod to tcp/{DROP_PORT} (operator's drop in DOCKER-USER) of a pod on another machine was ever open",
+              bool(drop_rows) and dc.get("open", 0) == 0, f"{len(drop_rows)} attempts: {dict(dc)}")
+        drop_before = collections.Counter(r[3] for r in drop_rows if r[0] < leave_start)
+        check(f"pod probe: until the leave every attempt to tcp/{DROP_PORT} timed out (a drop; no other failure)",
+              bool(drop_before) and set(drop_before) == {"timeout"}, str(dict(drop_before)))
+        check(f"pod probe: tcp/{OPEN_PORT} of the same pods answered in every attempt until the leave", bool(open_before) and set(oc) == {"open"},
+              f"{len(open_before)} attempts: {dict(oc)}")
+        log(f"pod probe table: {json.dumps(ps)}")
+    else:
+        check("pod probe: it ran", False, "no attempt")
 
 
 def tar_up():
@@ -628,6 +896,8 @@ if __name__ == "__main__":
         other = [n for n in failing if "operator table" not in n and "legacy" not in n and "tables, chains" not in n
                  and "evaluation order" not in n and "container runtime" not in n and "update" not in n]
         log(f"CONTROL: criteria that failed on the operator's rules: {len(target)}; other failing checks: {other}")
+        log(f"CONTROL: DOCKER-USER checks that failed: {[n for n in failing if 'DOCKER-USER' in n]}; "
+            f"pod probe checks that failed: {[n for n in failing if n.startswith('pod probe')]}")
         print("CONTROL " + ("FAILED AS INTENDED" if target else "DID NOT FAIL: the check is not sensitive to the mutant"))
         sys.exit(0 if target else 1)
     log(f"RESULT {len(CHECKS) - len(failing)} of {len(CHECKS)} checks OK" + (f"; failing: {failing}" if failing else ""))

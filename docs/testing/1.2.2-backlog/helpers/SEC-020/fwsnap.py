@@ -97,12 +97,19 @@ CHURN = re.compile(
 )
 
 
+def is_churn(line, pattern=CHURN):
+    """Docker's own churn: the pattern matches, and the line is not in the operator's chain. A line of `DOCKER-USER`
+    is never churn: the chain holds the operator's rules and nca's one (the operator's drop of a port from `nca-wg` to
+    `nca0` names `nca0`, which the pattern would otherwise take for Docker's)."""
+    return bool(pattern.search(line)) and not line.startswith("-A DOCKER-USER ")
+
+
 def churn_lines(text, pattern=CHURN):
-    return [l for l in text.splitlines() if pattern.search(l)]
+    return [l for l in text.splitlines() if is_churn(l, pattern)]
 
 
 def drop_churn(text, pattern=CHURN):
-    return "\n".join(l for l in text.splitlines() if not pattern.search(l)) + "\n"
+    return "\n".join(l for l in text.splitlines() if not is_churn(l, pattern)) + "\n"
 
 
 def subsequence(small, big):
@@ -126,7 +133,7 @@ def docker_compare(base_norm, now_norm, wg, br, pattern=CHURN):
             removed += base_lines[a0:a1]
         if tag in ("replace", "insert"):
             for l in now_lines[b0:b1]:
-                kind = "nca" if l == nca_line(wg, br) else ("churn" if pattern.search(l) else "UNEXPLAINED")
+                kind = "nca" if l == nca_line(wg, br) else ("churn" if is_churn(l, pattern) else "UNEXPLAINED")
                 added.append((l, kind))
     return {
         "stable_equal": drop_churn(base_norm, pattern) == drop_churn(now_rest, pattern),
@@ -135,6 +142,39 @@ def docker_compare(base_norm, now_norm, wg, br, pattern=CHURN):
         "removed": removed,
         "nca_lines": now_nca,
     }
+
+
+def docker_user_lines(norm_text):
+    """The rule lines of the `DOCKER-USER` chain in `iptables-save` order."""
+    return [l for l in norm_text.splitlines() if l.startswith("-A DOCKER-USER ")]
+
+
+def docker_user_check(base_norm, now_norm, wg, br):
+    """The chain `DOCKER-USER` against the baseline's. The comparison treats nca's line like this: it is found by its
+    exact text (`-A DOCKER-USER -i <wg> -o <br> -j ACCEPT`) wherever it stands and taken out; what is left must equal
+    the baseline's lines of the chain, in the same order (the operator's rules and Docker's own `-j RETURN`).
+    Where it stands is judged separately: at most one copy, after every operator line, and (when Docker's chain ends
+    with a bare `-j RETURN`, as in Docker up to 27) before that RETURN, where it is reached.
+    Returns {"others_equal", "nca_copies", "nca_index", "after_operator", "before_return", "lines", "ok"}."""
+    mine = nca_line(wg, br)
+    base, now = docker_user_lines(base_norm), docker_user_lines(now_norm)
+    rest = [l for l in now if l != mine]
+    copies = len(now) - len(rest)
+    bare = "-A DOCKER-USER -j RETURN"
+    operator = [l for l in base if l != bare]
+    idx = now.index(mine) if copies else None
+    last_operator = max((now.index(l) for l in operator if l in now), default=-1)
+    ret = now.index(bare) if bare in now else None
+    r = {
+        "others_equal": rest == base,
+        "nca_copies": copies,
+        "nca_index": idx,
+        "after_operator": copies == 0 or idx > last_operator,
+        "before_return": copies == 0 or ret is None or idx < ret,
+        "lines": now,
+    }
+    r["ok"] = r["others_equal"] and copies <= 1 and r["after_operator"] and r["before_return"]
+    return r
 
 
 _PRIO = {"raw": -300, "mangle": -150, "dstnat": -100, "filter": 0, "security": 50, "srcnat": 100}
@@ -249,6 +289,7 @@ def compare(base, sec, wg, br):
     dn = docker_compare(ipt_norm(base["ipt_nft"][0]), ipt_norm(sec["ipt_nft"][0]), wg, br)
     dl = docker_compare(ipt_norm(base["ipt_legacy"][0]), ipt_norm(sec["ipt_legacy"][0]), wg, br)
     unexplained = [l for l, k in dn["added"] + dl["added"] if k == "UNEXPLAINED"]
+    du = docker_user_check(ipt_norm(base["ipt_nft"][0]), ipt_norm(sec["ipt_nft"][0]), wg, br)
     legacy_strict = ipt_norm(sec["ipt_legacy"][0]) == ipt_norm(base["ipt_legacy"][0])
     # The legacy text is compared byte for byte. Only when Docker itself keeps its chains there (a host whose
     # `iptables` is the legacy variant) are Docker's churn lines taken out, as for the nf_tables variant.
@@ -258,6 +299,7 @@ def compare(base, sec, wg, br):
         "operator_table": sec["operfw"] == base["operfw"],
         "legacy_iptables": legacy_ok,
         "docker_chains": dn["stable_equal"] and dn["baseline_kept"] and not dn["removed"] and not unexplained,
+        "docker_user": du["ok"],
         "ruleset_tables_chains": _structure_others(sec["ruleset"][0]) == _structure_others(base["ruleset"][0]),
         "hook_order": _order_others(sec["ruleset"][0]) == _order_others(base["ruleset"][0]),
         "listener": ":9999" in sec["listener"][0],
@@ -269,6 +311,7 @@ def compare(base, sec, wg, br):
         "docker_added_churn": sum(1 for _, k in dn["added"] + dl["added"] if k == "churn"),
         "docker_added_unexplained": unexplained,
         "docker_removed": dn["removed"] + dl["removed"],
+        "docker_user": du,
         "legacy_strict_equal": legacy_strict,
         "legacy_has_docker_chains": legacy_has_docker,
         "operator_rules": count_rules(sec["operfw"][0]),
