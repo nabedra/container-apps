@@ -25,6 +25,7 @@ def load(name: str):
 
 problems: list[str] = []
 e2e_all: dict = {}
+partial: dict = {}
 for label in labels:
     env, mods, e2e = load(f"env-{label}.json"), load(f"modules-{label}.json"), load(f"e2e-{label}.json")
     install = (out / f"pip-install-{label}.log")
@@ -52,6 +53,23 @@ for label in labels:
         problems.append(f"{label}: no e2e result")
         print(f"{label}: no e2e result")
         continue
+    if e2e.get("mode") == "offline-subset":  # EXPECTATIONS.txt W3: no cluster reachable from this Windows host
+        partial_ok = mods["suite_exit_code"] == 0 and e2e["passed"] == e2e["plan"] and not e2e["failed"]
+        attempt = e2e["attempt"]
+        static = mods["static_scan"]["outside_stdlib"]
+        print(f"{label} ({env['python']}): install {install_ok}; pip list {sorted(env['pip_list'])} {list_ok}; pip check {check_ok}; "
+              f"Requires-Dist {len(env['installed_requires_dist_lines'])}/{len(env['wheel_requires_dist_lines'])}; "
+              f"OFFLINE SUBSET {e2e['passed']}/{e2e['plan']} {partial_ok}, status() attempt {attempt.get('type', attempt.get('status'))}; "
+              f"modules {mods['modules_loaded_total']} (package {mods['counts']['package']}, stdlib {mods['counts']['stdlib']}, other {len(mods['other'])}: "
+              f"{[o['name'] for o in mods['other']]}, after snap0 {mods['other_after_snap0']}, problems {mods['problems']}) holds {mods['recorder_holds']}; "
+              f"static outside stdlib {sorted(static)}")
+        partial[label] = e2e
+        problems.append(f"{label}: the live suite was not run (no cluster reachable, W3): not observed")
+        for what, value in (("install", install_ok), ("pip list", list_ok), ("pip check", check_ok), ("Requires-Dist", meta_ok), ("offline subset", partial_ok),
+                            ("recorder", mods["recorder_holds"]), ("static scan", not static)):
+            if not value:
+                problems.append(f"{label}: {what}")
+        continue
     e2e_all[label] = e2e
     suite_ok = mods["suite_exit_code"] == 0 and e2e["plan"] == e2e["passed"] == 29 and not e2e["failed"] and not e2e["not_run"] \
         and e2e["calls_invoked"] == e2e["calls_total"] == 87
@@ -75,6 +93,13 @@ if not control and e2e_all:
     print("tokens of every check (identical in every environment):" if len(e2e_all) > 1 else "tokens:")
     for cid, token in sorted(e2e_all[base]["tokens"].items()):
         print(f"  {cid}: {token}")
+if partial and e2e_all:
+    base = next(iter(e2e_all))
+    for label, d in partial.items():
+        for cid in d["ids_passed"]:
+            if d["tokens"][cid] != e2e_all[base]["tokens"].get(cid):
+                problems.append(f"{label}: token of {cid} differs from {base}")
+    print("offline subset: tokens equal to the full suite's on", sorted(partial), "for", sorted(next(iter(partial.values()))["ids_passed"]))
 print("pass rule:", "HOLDS" if not problems else "BROKEN")
 for p in problems:
     print("  -", p)

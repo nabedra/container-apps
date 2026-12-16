@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """PYCMP-004: a plain TCP relay (standard library only) for the Windows run.
 
-    relay.py LISTEN_PORT TARGET_HOST TARGET_PORT [--seconds N]
+    relay.py LISTEN_PORT TARGET_HOST TARGET_PORT [--seconds N] [--bind ADDRESS]
 
 Listens on 127.0.0.1:LISTEN_PORT inside WSL (WSL's localhost forwarding makes that port reachable as 127.0.0.1 from
 Windows) and copies bytes both ways to TARGET_HOST:TARGET_PORT, one thread pair per connection. It does not look at the
@@ -16,6 +16,7 @@ import time
 
 port, host, target_port = int(sys.argv[1]), sys.argv[2], int(sys.argv[3])
 seconds = int(sys.argv[sys.argv.index("--seconds") + 1]) if "--seconds" in sys.argv else 14400
+bind = sys.argv[sys.argv.index("--bind") + 1] if "--bind" in sys.argv else "127.0.0.1"
 LOCK = threading.Lock()
 TOTAL = {"connections": 0, "to_target": 0, "to_client": 0}
 
@@ -62,10 +63,10 @@ def serve(client: socket.socket) -> None:
 
 server = socket.socket()
 server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-server.bind(("127.0.0.1", port))
+server.bind((bind, port))
 server.listen(128)
 server.settimeout(1.0)
-print(f"relay 127.0.0.1:{port} -> {host}:{target_port} for {seconds} s", flush=True)
+print(f"relay {bind}:{port} -> {host}:{target_port} for {seconds} s", flush=True)
 end = time.monotonic() + seconds
 last = 0.0
 while time.monotonic() < end:

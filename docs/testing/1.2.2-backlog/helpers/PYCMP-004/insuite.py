@@ -185,6 +185,36 @@ def install_redirect(spec: str) -> dict:
     return count
 
 
+def run_subset(module, ids: list[str], out: str) -> int:
+    """W3: the checks of e2e.py that need no cluster, called one by one, then one status() attempt as e2e.py's conn() makes it.
+    The checks are the suite's own functions, unchanged; only the driver differs. The outcome of the attempt is recorded, not judged."""
+    wanted = module.instrument()
+    functions = {f.__name__.upper(): f for f in module.STEPS}
+    print(f"SUBSET {ids} of {len(module.PLAN)} checks; {len(wanted)} public calls wrapped")
+    tokens: dict[str, str] = {}
+    failed: dict[str, str] = {}
+    for cid in ids:
+        try:
+            tokens[cid] = functions[cid]() or ""
+            print(f"CHECK {cid} PASS {tokens[cid]}", flush=True)
+        except BaseException as error:  # noqa: BLE001
+            failed[cid] = f"{type(error).__name__}: {error}"[:300]
+            print(f"CHECK {cid} FAIL {failed[cid]}", flush=True)
+    attempt: dict = {}
+    try:
+        with module.conn() as cluster:
+            attempt["status"] = "ok"
+            attempt["machine_count"] = cluster.status().machine_count
+    except BaseException as error:  # noqa: BLE001
+        attempt = {"status": "raised", "type": type(error).__name__, "message": str(error)[:300]}
+    print("ATTEMPT status(): " + json.dumps(attempt, sort_keys=True))
+    summary = {"python": sys.version.split()[0], "mode": "offline-subset", "plan": len(ids), "passed": len(tokens), "ids_passed": sorted(tokens),
+               "tokens": tokens, "failed": failed, "not_run": [], "attempt": attempt}
+    Path(out).write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    print("SUMMARY " + json.dumps({k: summary[k] for k in ("python", "mode", "plan", "passed", "failed", "attempt")}, sort_keys=True))
+    return 0 if len(tokens) == len(ids) else 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--e2e", required=True)
@@ -193,6 +223,7 @@ def main() -> int:
     parser.add_argument("--log", required=True)
     parser.add_argument("--redirect")
     parser.add_argument("--label", default="")
+    parser.add_argument("--only", help="offline subset (EXPECTATIONS.txt, W3): run only these checks of e2e.py (E00,E01,...), then one status() attempt")
     args = parser.parse_args()
 
     log = Filter(args.log, secrets_from_env(), masks_from_env())
@@ -218,8 +249,11 @@ def main() -> int:
         sys.modules[SUITE] = module
         spec.loader.exec_module(module)
         report["suite_loaded"] = True
-        sys.argv = [args.e2e, "--out", args.out]
-        rc = module.main()
+        if args.only:
+            rc = run_subset(module, args.only.split(","), args.out)
+        else:
+            sys.argv = [args.e2e, "--out", args.out]
+            rc = module.main()
     except BaseException:  # noqa: BLE001
         report["suite_loaded"] = module is not None and hasattr(module, "main")
         traceback.print_exc()

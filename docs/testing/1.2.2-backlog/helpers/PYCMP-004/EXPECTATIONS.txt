@@ -82,3 +82,21 @@ X9  Everything created is removed at the end: containers, networks, volumes of t
 Pass of the record = R1 to R8 observed in all 8 environments (R6 on Windows needs W1 to hold). A failure is reported as it is; no
 expectation is loosened and no easier setup is chosen afterwards; a failed part is rerun once, and only for a fault of the harness,
 which is then named.
+
+W3  Added after the one route test (a single status() through the route, Windows 3.14, before any suite run) and before any other
+    Windows run. The route test failed with `TransportError: TLS verification of https://172.31.246.12:7400 failed: unable to get local
+    issuer certificate`. `openssl s_client` on Windows (the one of the Git installation) shows the certificate it receives is issued by
+    "Avast Web/Mail Shield Untrusted Root" for the relay at 127.0.0.1:38412, for a local `openssl s_server` on 127.0.0.1 (issuer "Avast
+    Web/Mail Shield Self-signed Root") and for a relay on the address of the WSL VM: the Avast Web Shield of this laptop replaces the
+    certificate of every TLS connection of a Windows process, loopback included. The SDK refuses it, as it must (it trusts only the CA
+    of the key). Nothing is bypassed: no setting of Avast is changed, no traffic is disguised, no certificate is added to a store. So on
+    this laptop the live suite on Windows cannot be run, and neither can a scripted HTTPS endpoint (a TLS server reached by TCP from a
+    Windows process): the fallback of the brief is taken. On Windows this run covers:
+      R1 to R5 completely (no cluster needed);
+      R6: only the checks of e2e.py that need no cluster, E00 to E03 (insuite.py --only E00,E01,E02,E03: the suite's own functions,
+          unchanged, called one by one), each must pass with the same token as on Linux, then one status() attempt through the route
+          (e2e.py's conn()), whose outcome is recorded and not judged; expected: TransportError that names TLS verification, on all 4.
+          The live sentence for Windows (29 of 29 checks, 87 of 87 calls) is reported as NOT OBSERVED;
+      R7: the recorder after those checks and the attempt (labelled so), and the static scan of the package;
+      R8: complete on Windows (the control fails at the import, no cluster needed).
+    The pass rule of the record is therefore not completed for Windows, whatever the other results are.

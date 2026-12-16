@@ -160,7 +160,7 @@ relay() {
 kit() {  # $1 = the Windows work folder as WSL sees it
     local dir=$1/kit; rm -rf "$dir"; mkdir -p "$dir"
     cp "$W"/dist/*.whl "$dir/"; mkdir -p "$dir/control"; cp "$W"/dist-ctl/*.whl "$dir/control/"
-    cp "$HERE/insuite.py" "$HERE/envcheck.py" "$H5/e2e.py" "$HERE/../PYCOR-012/expected.txt" "$dir/"
+    cp "$HERE/insuite.py" "$HERE/envcheck.py" "$HERE/route.py" "$H5/e2e.py" "$HERE/../PYCOR-012/expected.txt" "$dir/"
     ( cd "$dir" && sha256sum ./*.whl ./control/*.whl )
 }
 

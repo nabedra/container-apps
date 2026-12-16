@@ -1,6 +1,6 @@
 # PYCMP-004, the Windows part: portable CPython 3.11 to 3.14 (the nuget.org `python` packages), nothing installed on the system.
 #
-#   powershell -File windows.ps1 -Work FOLDER -Kit KITFOLDER -Stage setup|venvs|envs|route|e2e|control|export|clean [-Versions 3.11,3.12]
+#   powershell -File windows.ps1 -Work FOLDER -Kit KITFOLDER -Stage setup|venvs|envs|route|e2e|control|export|clean [-Versions 3.11,3.12] [-Offline]
 #
 # FOLDER is a new work folder (everything this script makes lives in it; `clean` deletes it). KITFOLDER holds the wheels and the
 # scripts copied by `run.sh kit` (default: FOLDER\kit). No installer, no registry, no PATH change, no hosts file, no firewall.
@@ -11,6 +11,7 @@
 #   envs     envcheck.py in every venv
 #   route    one status() call through the route (relay in WSL + the socket redirect), per version
 #   e2e      insuite.py (e2e.py + the sys.modules recorder) in the product venvs, one after the other
+#            -Offline: only the checks of e2e.py that need no cluster, then one status() attempt (EXPECTATIONS.txt, W3)
 #   control  the same command in the control venvs
 #   export   copies the results to FOLDER\export with the Windows user name, home and work paths replaced by placeholders
 param(
@@ -18,6 +19,7 @@ param(
     [string]$Kit = "",
     [Parameter(Mandatory = $true)][ValidateSet('setup', 'venvs', 'envs', 'route', 'e2e', 'control', 'export', 'clean')][string]$Stage,
     [string[]]$Versions = @('3.11', '3.12', '3.13', '3.14'),
+    [switch]$Offline,
     [string]$KeyFileWsl = '/home/dev/nca123/live-nca-bl-pycmp004/api_key',
     [string]$Endpoint = 'https://172.31.246.12:7400',
     [string]$Redirect = '172.31.246.12:7400=127.0.0.1:38412',
@@ -40,6 +42,7 @@ function Invoke-Captured([string]$Exe, [string[]]$Arguments, [string]$Log, [int]
     $quoted = $Arguments | ForEach-Object { if ($_ -match "\s") { "`"$_`"" } else { $_ } }
     $p = Start-Process -FilePath $Exe -ArgumentList $quoted -WorkingDirectory $Dir -NoNewWindow -PassThru `
         -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+    $null = $p.Handle  # keeps the process handle, so that ExitCode is available (Windows PowerShell 5.1)
     if (-not $p.WaitForExit($Seconds * 1000)) { $p.Kill(); Write-Log $Log "TIMEOUT after $Seconds s" }
     $p.WaitForExit()
     $code = $p.ExitCode
@@ -160,9 +163,11 @@ switch ($Stage) {
                 if (Test-Path $log) { Remove-Item $log }
                 $scratch = $env:PYCMP5_WORK
                 Write-Host "$Stage $v start $(Get-Date -Format s)"
-                $code = Invoke-Captured (VenvPython $dir) @('-I', '-B', '-X', 'utf8', (Join-Path $Kit 'insuite.py'), '--e2e', (Join-Path $Kit 'e2e.py'),
+                $runArgs = @('-I', '-B', '-X', 'utf8', (Join-Path $Kit 'insuite.py'), '--e2e', (Join-Path $Kit 'e2e.py'),
                     '--out', (Join-Path $dest "e2e-windows-$v.json"), '--modules', (Join-Path $dest "modules-windows-$v.json"),
-                    '--log', (Join-Path $dest "e2e-windows-$v.log"), '--label', "windows-$v", '--redirect', $Redirect) $log 1500 (Join-Path $Work 'neutral')
+                    '--log', (Join-Path $dest "e2e-windows-$v.log"), '--label', "windows-$v", '--redirect', $Redirect)
+                if ($Offline -and -not $control) { $runArgs += @('--only', 'E00,E01,E02,E03') }
+                $code = Invoke-Captured (VenvPython $dir) $runArgs $log 1500 (Join-Path $Work 'neutral')
                 Write-Host "$Stage $v exit $code  $(Get-Date -Format s)"
                 Get-Content (Join-Path $dest "e2e-windows-$v.log") | Select-String -Pattern '^(CHECK .* FAIL|COVERAGE|SUMMARY|RECORDER|STATIC|CLASSIFIER)' | ForEach-Object { $_.Line.Substring(0, [Math]::Min(300, $_.Line.Length)) }
             }
@@ -179,7 +184,10 @@ switch ($Stage) {
             $target = Join-Path $export $rel
             $text = [System.IO.File]::ReadAllText($file.FullName) -replace "`r`n", "`n"
             foreach ($p in $pairs) {
-                foreach ($form in @($p[0], $p[0].Replace('\', '/'), $p[0].Replace('\', '\\'))) { $text = $text.Replace($form, $p[1]) }
+                $slash = $p[0].Replace('\', '/')
+                foreach ($form in @($p[0], $slash, $p[0].Replace('\', '\\'), $slash.Replace(' ', '%20'), $p[0].Replace(' ', '%20'))) {
+                    $text = [regex]::Replace($text, [regex]::Escape($form), $p[1].Replace('$', '$$'), [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+                }
             }
             [System.IO.File]::WriteAllText($target, $text, $Utf8)
         }
