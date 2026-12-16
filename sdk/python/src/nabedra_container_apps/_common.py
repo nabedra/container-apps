@@ -9,6 +9,7 @@ non-repeatable write raises :class:`UnknownOutcomeError` instead (:func:`written
 from __future__ import annotations
 
 import re
+import sys
 import time
 import traceback
 from collections.abc import Iterator, Mapping, Sequence
@@ -60,15 +61,17 @@ def scrubbed(call: _Call) -> _Call:
     traceback lines, but every frame below ``call`` in the tracebacks of the exception and of
     its ``__cause__`` / ``__context__`` chain has its local variables cleared, and the wrapper
     keeps none of the arguments: a crash reporter that records the locals of a kept exception
-    finds no value. The frames of the caller are not touched."""
+    finds no value. The frames of the caller are not touched, nor those of an exception the
+    caller was already handling (it ends the ``__context__`` chain)."""
 
     @wraps(call)
     def scrub(*args: Any, **kwargs: Any) -> Any:
+        handled = sys.exception()
         try:
             return call(*args, **kwargs)
         except BaseException as error:
             del args, kwargs
-            seen: set[int] = set()
+            seen = {id(handled)}
             chain: list[BaseException | None] = [error]
             while chain:
                 current = chain.pop()
