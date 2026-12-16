@@ -91,9 +91,18 @@ def scrub(text: str) -> str:
     return SECRET.sub("<redacted>", text)
 
 
+LOGFILE = None
+
+
 def safe_print(*args, **kw):
+    """Every line is scrubbed, then goes to stdout and to $SMOKE_OUT/smoke.log (the file is written here, not by tee:
+    the `::add-mask::` command for Actions must reach stdout only)."""
     kw.setdefault("flush", True)
-    _print(*[scrub(str(a)) for a in args], **kw)
+    lines = [scrub(str(a)) for a in args]
+    _print(*lines, **kw)
+    if LOGFILE is not None:
+        LOGFILE.write(" ".join(lines) + "\n")
+        LOGFILE.flush()
 
 
 builtins.print = safe_print
@@ -649,7 +658,9 @@ def series(m: Machine, ctrl: Machine, mode: str, role: str) -> bool:
 
 
 def main() -> int:
+    global LOGFILE
     OUT.mkdir(parents=True, exist_ok=True)
+    LOGFILE = open(OUT / "smoke.log", "w")
     mode = MODE
     if mode == "worker":
         ctrl = Machine("ctrl", os.environ["SMOKE_CTRL_EXEC"], os.environ["SMOKE_CTRL_IP"])

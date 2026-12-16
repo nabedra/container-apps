@@ -114,7 +114,7 @@ jobs:
           command -v wg nft ip sqlite3
       - name: idm001 ${{ matrix.mode }}
         shell: bash
-        run: python3 -u "$HELPERS/smoke.py" ${{ matrix.mode }} 2>&1 | tee "$SMOKE_OUT/smoke.log"
+        run: python3 -u "$HELPERS/smoke.py" ${{ matrix.mode }}
       - name: Keep keys out of everything that is uploaded
         if: always()
         run: |
