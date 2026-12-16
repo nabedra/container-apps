@@ -1,0 +1,138 @@
+[
+ {
+  "rec": "all",
+  "name": "pre: `systemctl list-unit-files nca.service` lists nothing",
+  "ok": true,
+  "detail": "",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "all",
+  "name": "pre: /var/lib/nca does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "all",
+  "name": "pre: /etc/nca does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "all",
+  "name": "pre: /run/nca does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "all",
+  "name": "pre: /etc/systemd/system/nca.service does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "all",
+  "name": "pre: no Docker network named nca",
+  "ok": true,
+  "detail": "['bridge', 'host', 'none']",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "all",
+  "name": "pre: nothing listens on TCP 80 or 443",
+  "ok": true,
+  "detail": "free",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "COR-008",
+  "name": "pre: no route, interface address or Docker network of the runner overlaps 10.200.0.0/16",
+  "ok": true,
+  "detail": "none overlaps",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "all",
+  "name": "`sudo nca install` exits 0",
+  "ok": true,
+  "detail": "",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "COR-008",
+  "name": "`sudo nca init` succeeds",
+  "ok": true,
+  "detail": "exit 0",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "COR-008",
+  "name": "the app with scale=5 has 5 pods, all ready",
+  "ok": true,
+  "detail": "2.4 s after the deploy call",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "COR-008",
+  "name": "`docker network inspect nca` shows a /24 as the subnet, inside 10.200.0.0/16",
+  "ok": true,
+  "detail": "subnet 10.200.0.0/24, parent 10.200.0.0/16",
+  "group": "criteria",
+  "target": ""
+ },
+ {
+  "rec": "COR-008",
+  "name": "the machine's bridge network has this block as its subnet: the gateway is the block's first host and the bridge nca0 holds it",
+  "ok": true,
+  "detail": "gateway 10.200.0.1; nca0 addresses ['10.200.0.1/24']",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "COR-008",
+  "name": "every pod address (`Pod.addresses` of `apps.pods`) lies inside the block 10.200.0.0/24",
+  "ok": true,
+  "detail": "5 addresses of 5 pods; outside: []",
+  "group": "criteria",
+  "target": ""
+ },
+ {
+  "rec": "COR-008",
+  "name": "no pod address is the network, the broadcast or the gateway address of the block",
+  "ok": true,
+  "detail": "network 10.200.0.0, broadcast 10.200.0.255, gateway 10.200.0.1; offending: []",
+  "group": "criteria",
+  "target": "ctl008"
+ },
+ {
+  "rec": "COR-008",
+  "name": "the pod addresses are all different",
+  "ok": true,
+  "detail": "5 distinct of 5",
+  "group": "extra",
+  "target": ""
+ },
+ {
+  "rec": "COR-008",
+  "name": "the addresses of the pods in the API are the addresses of the running containers on the nca network",
+  "ok": true,
+  "detail": "API ['10.200.0.2', '10.200.0.3', '10.200.0.4', '10.200.0.5', '10.200.0.6']; Docker ['10.200.0.2', '10.200.0.3', '10.200.0.4', '10.200.0.5', '10.200.0.6']",
+  "group": "extra",
+  "target": ""
+ }
+]

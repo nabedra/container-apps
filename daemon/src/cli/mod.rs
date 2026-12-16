@@ -903,10 +903,7 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
     let rt: Arc<dyn crate::ContainerRuntime> =
         Arc::new(crate::docker::Docker::new(cfg.docker_socket.clone()));
     let net: Arc<dyn crate::HostNet> = Arc::new(crate::net::LinuxNet::new(shared.clone()));
-    let proxy: Arc<dyn crate::Proxy> = Arc::new(crate::proxy::Caddy {
-        cfg: shared,
-        runtime: rt.clone(),
-    });
+    let proxy: Arc<dyn crate::Proxy> = Arc::new(crate::proxy::Caddy::new(shared, rt.clone()));
     use tokio::signal::unix::{SignalKind, signal};
     let mut term = signal(SignalKind::terminate())?;
     let mut int = signal(SignalKind::interrupt())?;

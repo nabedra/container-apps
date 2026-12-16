@@ -14,6 +14,7 @@ pub mod health;
 pub mod images; // 1.2.2 image collection
 pub mod joblogs;
 pub mod leave; // 1.1.0: DECISIONS 36
+mod reach; // 1.2.2 unreachable upstreams
 pub mod reconciler;
 mod route_activity; // 1.2.2 sleep and wake
 pub mod scrape; // 1.1.0: P9
@@ -124,6 +125,8 @@ pub async fn start(
         ctx.clone(),
         shutdown.clone(),
     )));
+    // (1.2.2) On ingress machines: the probes of the machines behind the loaded routes.
+    tasks.push(tokio::spawn(reach::run(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(feed(ctx, shutdown)));
     Ok(tasks)
 }

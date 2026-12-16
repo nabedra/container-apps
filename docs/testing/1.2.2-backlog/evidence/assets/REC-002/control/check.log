@@ -1,0 +1,292 @@
+[    1.2s load 12.11] NOTE leader wait from /etc/nca/config.json propose_timeout={"secs": 10, "nanos": 0} election_timeout_max={"secs": 2, "nanos": 0} W=10
+CHECK [req] setup: machine m1 labelled rec002=m1: PASS out="machine 0000000000000001 labels: ingress=true,rec002=m1"
+CHECK [req] setup: machine m2 labelled rec002=m2: PASS out="machine 0000000000000002 labels: ingress=true,rec002=m2"
+CHECK [req] setup: machine m3 labelled rec002=m3: PASS out="machine 0000000000000003 labels: rec002=m3"
+CHECK [req] setup: machine m4 labelled rec002=m4: PASS out="machine 0000000000000004 labels: rec002=m4"
+[    2.3s load 13.54] NOTE deployed deployment="d-1"
+CHECK [req] setup: first deploy ready: PASS
+CHECK [req] setup: revisions ready: PASS
+CHECK [req] baseline (no change, 15 s apart): m1: I1 workload containers equal in id, StartedAt, pid, restarts, state: PASS before=6 after=6 missing=[] added=[]
+CHECK [info] baseline (no change, 15 s apart): m1: I1h helper containers equal (reported apart): PASS before=["nca-caddy", "nca-caddy-dns"] same=true changed=[]
+CHECK [req] baseline (no change, 15 s apart): m1: I2 machine_id equal: PASS value="0000000000000001"
+CHECK [req] baseline (no change, 15 s apart): m1: I2 install_id equal: PASS value="11d2905a-7403-40aa-a924-3478597940f4"
+CHECK [req] baseline (no change, 15 s apart): m1: I2 cluster_id equal: PASS value="6dd36fe2-38cf-4db5-889d-fb16ec55e3ac"
+CHECK [req] baseline (no change, 15 s apart): m1: I3 machine certificate fingerprint equal: PASS before="38:CE:C6:EF:3C:83:19:80:3C:E2:DB:ED:2B:7C:DE:EA:BC:C8:DD:5B:70:EE:C4:0B:C1:93:07:A2:D6:01:CE:03" after="38:CE:C6:EF:3C:83:19:80:3C:E2:DB:ED:2B:7C:DE:EA:BC:C8:DD:5B:70:EE:C4:0B:C1:93:07:A2:D6:01:CE:03"
+CHECK [req] baseline (no change, 15 s apart): m1: I3 key.pem sha-256 equal: PASS
+CHECK [req] baseline (no change, 15 s apart): m1: I3 ca.pem sha-256 equal: PASS
+CHECK [req] baseline (no change, 15 s apart): m1: I3 worker_ca.pem sha-256 equal: PASS
+CHECK [req] baseline (no change, 15 s apart): m1: I4 identity block equal: PASS before="100.64.0.0/24" after="100.64.0.0/24"
+CHECK [req] baseline (no change, 15 s apart): m1: I2 data_format equal and 3: PASS before="3" after="3"
+CHECK [info] baseline (no change, 15 s apart): m1: I3 certificate presented on 7400 equal: PASS before="6D:7A:7E:C8:C3:7B:91:A9:BD:B8:23:1D:03:72:69:9E:8E:A9:AD:A9:2E:19:DE:5E:9C:53:5E:DE:C1:E5:FC:B0" after="6D:7A:7E:C8:C3:7B:91:A9:BD:B8:23:1D:03:72:69:9E:8E:A9:AD:A9:2E:19:DE:5E:9C:53:5E:DE:C1:E5:FC:B0" equals_cert_pem_at_baseline=false
+CHECK [req] baseline (no change, 15 s apart): m1: I5 cached view equal outside the named paths: PASS differing_top_level_parts=[]
+CHECK [req] baseline (no change, 15 s apart): m1: I5 view cursor and endpoints_at and confirmed_at not lower: PASS cursor=[101, 101] endpoints_at=[101, 101] confirmed_at=[1797433257481, 1797433257481]
+CHECK [info] baseline (no change, 15 s apart): m1: I5 derived hashes sections_hash and reach_hash unchanged when the leader did not change (reported): PASS
+CHECK [req] baseline (no change, 15 s apart): m1: I7 log entries up to index 101 present with the same term and bytes: PASS before=102 after_same_range=102 after_total=102
+CHECK [req] baseline (no change, 15 s apart): m1: I7 term history before is a prefix of the one after, terms never decrease: PASS before=[0, 1, 2] after=[0, 1, 2]
+CHECK [req] baseline (no change, 15 s apart): m1: I7 voter group (sm_membership) equal: PASS before={"configs": [[1, 2, 4]], "nodes": {"1": {"addr": "172.31.244.11:7400"}, "2": {"addr": "172.31.244.12:7400"}, "4": {"addr": "172.31.244.14:7400"}}} after={"configs": [[1, 2, 4]], "nodes": {"1": {"addr": "172.31.244.11:7400"}, "2": {"addr": "172.31.244.12:7400"}, "4": {"addr": "172.31.244.14:7400"}}}
+CHECK [req] baseline (no change, 15 s apart): m1: I7 committed index not lower: PASS before=101 after=101
+CHECK [req] baseline (no change, 15 s apart): m1: I7 sm_applied index not lower: PASS before=101 after=101
+CHECK [req] baseline (no change, 15 s apart): m1: I7 state.db rows of resource, machine, allocation, revision_v2 (history), app_decl, cluster_config, cron_protocol equal (sha-256): PASS before={"resource": 13, "revision": 0, "machine": 4, "allocation": 21, "revision_v2": 9, "app_decl": 6, "cluster_config": 3, "cron_protocol": 1} after={"resource": 13, "revision": 0, "machine": 4, "allocation": 21, "revision_v2": 9, "app_decl": 6, "cluster_config": 3, "cron_protocol": 1} differing=[]
+CHECK [req] baseline (no change, 15 s apart): m1: I7 state.db applied index not lower: PASS before=[101] after=[101]
+CHECK [req] baseline (no change, 15 s apart): m1: I4 machine.block in state.db equal: PASS before={"0000000000000001": "100.64.0.0/24", "0000000000000002": "100.64.1.0/24", "0000000000000003": "100.64.2.0/24", "0000000000000004": "100.64.3.0/24"}
+CHECK [req] baseline (no change, 15 s apart): m1: I7 state_format equal and 3: PASS before=["state_format|3"] after=["state_format|3"]
+CHECK [req] baseline (no change, 15 s apart): m2: I1 workload containers equal in id, StartedAt, pid, restarts, state: PASS before=6 after=6 missing=[] added=[]
+CHECK [info] baseline (no change, 15 s apart): m2: I1h helper containers equal (reported apart): PASS before=["nca-caddy", "nca-caddy-dns"] same=true changed=[]
+CHECK [req] baseline (no change, 15 s apart): m2: I2 machine_id equal: PASS value="0000000000000002"
+CHECK [req] baseline (no change, 15 s apart): m2: I2 install_id equal: PASS value="46af62a1-5a80-40e2-82f5-14984af0f690"
+CHECK [req] baseline (no change, 15 s apart): m2: I2 cluster_id equal: PASS value="6dd36fe2-38cf-4db5-889d-fb16ec55e3ac"
+CHECK [req] baseline (no change, 15 s apart): m2: I3 machine certificate fingerprint equal: PASS before="90:33:65:CF:C7:E1:2A:06:34:1B:1B:D6:A8:3C:09:02:33:2D:D5:F4:A2:27:C3:DC:61:99:E1:90:01:2A:61:E8" after="90:33:65:CF:C7:E1:2A:06:34:1B:1B:D6:A8:3C:09:02:33:2D:D5:F4:A2:27:C3:DC:61:99:E1:90:01:2A:61:E8"
+CHECK [req] baseline (no change, 15 s apart): m2: I3 key.pem sha-256 equal: PASS
+CHECK [req] baseline (no change, 15 s apart): m2: I3 ca.pem sha-256 equal: PASS
+CHECK [req] baseline (no change, 15 s apart): m2: I3 worker_ca.pem sha-256 equal: PASS
+CHECK [req] baseline (no change, 15 s apart): m2: I4 identity block equal: PASS before="100.64.1.0/24" after="100.64.1.0/24"
+CHECK [req] baseline (no change, 15 s apart): m2: I2 data_format equal and 3: PASS before="3" after="3"
+CHECK [info] baseline (no change, 15 s apart): m2: I3 certificate presented on 7400 equal: PASS before="88:2E:74:F7:D3:54:A6:17:EA:AB:65:61:2B:D9:56:BE:A3:24:E5:BD:CC:D8:51:FD:71:5B:14:6B:51:B1:7B:75" after="88:2E:74:F7:D3:54:A6:17:EA:AB:65:61:2B:D9:56:BE:A3:24:E5:BD:CC:D8:51:FD:71:5B:14:6B:51:B1:7B:75" equals_cert_pem_at_baseline=false
+CHECK [req] baseline (no change, 15 s apart): m2: I5 cached view equal outside the named paths: PASS differing_top_level_parts=[]
+CHECK [req] baseline (no change, 15 s apart): m2: I5 view cursor and endpoints_at and confirmed_at not lower: PASS cursor=[101, 101] endpoints_at=[101, 101] confirmed_at=[1797433257914, 1797433257914]
+CHECK [info] baseline (no change, 15 s apart): m2: I5 derived hashes sections_hash and reach_hash unchanged when the leader did not change (reported): PASS
+CHECK [req] baseline (no change, 15 s apart): m2: I7 log entries up to index 101 present with the same term and bytes: PASS before=102 after_same_range=102 after_total=102
+CHECK [req] baseline (no change, 15 s apart): m2: I7 term history before is a prefix of the one after, terms never decrease: PASS before=[0, 1, 2] after=[0, 1, 2]
+CHECK [req] baseline (no change, 15 s apart): m2: I7 voter group (sm_membership) equal: PASS before={"configs": [[1, 2, 4]], "nodes": {"1": {"addr": "172.31.244.11:7400"}, "2": {"addr": "172.31.244.12:7400"}, "4": {"addr": "172.31.244.14:7400"}}} after={"configs": [[1, 2, 4]], "nodes": {"1": {"addr": "172.31.244.11:7400"}, "2": {"addr": "172.31.244.12:7400"}, "4": {"addr": "172.31.244.14:7400"}}}
+CHECK [req] baseline (no change, 15 s apart): m2: I7 committed index not lower: PASS before=101 after=101
+CHECK [req] baseline (no change, 15 s apart): m2: I7 sm_applied index not lower: PASS before=101 after=101
+CHECK [req] baseline (no change, 15 s apart): m2: I7 state.db rows of resource, machine, allocation, revision_v2 (history), app_decl, cluster_config, cron_protocol equal (sha-256): PASS before={"resource": 13, "revision": 0, "machine": 4, "allocation": 21, "revision_v2": 9, "app_decl": 6, "cluster_config": 3, "cron_protocol": 1} after={"resource": 13, "revision": 0, "machine": 4, "allocation": 21, "revision_v2": 9, "app_decl": 6, "cluster_config": 3, "cron_protocol": 1} differing=[]
+CHECK [req] baseline (no change, 15 s apart): m2: I7 state.db applied index not lower: PASS before=[101] after=[101]
+CHECK [req] baseline (no change, 15 s apart): m2: I4 machine.block in state.db equal: PASS before={"0000000000000001": "100.64.0.0/24", "0000000000000002": "100.64.1.0/24", "0000000000000003": "100.64.2.0/24", "0000000000000004": "100.64.3.0/24"}
+CHECK [req] baseline (no change, 15 s apart): m2: I7 state_format equal and 3: PASS before=["state_format|3"] after=["state_format|3"]
+CHECK [req] baseline (no change, 15 s apart): m3: I1 workload containers equal in id, StartedAt, pid, restarts, state: PASS before=5 after=5 missing=[] added=[]
+CHECK [info] baseline (no change, 15 s apart): m3: I1h helper containers equal (reported apart): PASS before=[] same=true changed=[]
+CHECK [req] baseline (no change, 15 s apart): m3: I2 machine_id equal: PASS value="0000000000000003"
+CHECK [req] baseline (no change, 15 s apart): m3: I2 install_id equal: PASS value="af031da1-7c98-4f34-8ae1-607c6bf08fd3"
+CHECK [req] baseline (no change, 15 s apart): m3: I2 cluster_id equal: PASS value="6dd36fe2-38cf-4db5-889d-fb16ec55e3ac"
+CHECK [req] baseline (no change, 15 s apart): m3: I3 machine certificate fingerprint equal: PASS before="FA:BE:0E:6D:5D:F8:17:86:D6:09:85:BD:66:74:E7:36:F2:39:A5:E0:76:73:2A:EB:9F:B5:A1:8F:99:FE:B5:31" after="FA:BE:0E:6D:5D:F8:17:86:D6:09:85:BD:66:74:E7:36:F2:39:A5:E0:76:73:2A:EB:9F:B5:A1:8F:99:FE:B5:31"
+CHECK [req] baseline (no change, 15 s apart): m3: I3 key.pem sha-256 equal: PASS
+CHECK [req] baseline (no change, 15 s apart): m3: I3 ca.pem sha-256 equal: PASS
+CHECK [req] baseline (no change, 15 s apart): m3: I3 worker_ca.pem sha-256 equal: PASS
+CHECK [req] baseline (no change, 15 s apart): m3: I4 identity block equal: PASS before="100.64.2.0/24" after="100.64.2.0/24"
+CHECK [req] baseline (no change, 15 s apart): m3: I2 data_format equal and 3: PASS before="3" after="3"
+CHECK [req] baseline (no change, 15 s apart): m3: I5 cached view equal outside the named paths: PASS differing_top_level_parts=[]
+CHECK [req] baseline (no change, 15 s apart): m3: I5 view cursor and endpoints_at and confirmed_at not lower: PASS cursor=[101, 101] endpoints_at=[101, 101] confirmed_at=[1797433257581, 1797433257581]
+CHECK [info] baseline (no change, 15 s apart): m3: I5 derived hashes sections_hash and reach_hash unchanged when the leader did not change (reported): PASS
+CHECK [req] baseline (no change, 15 s apart): m4: I1 workload containers equal in id, StartedAt, pid, restarts, state: PASS before=4 after=4 missing=[] added=[]
+CHECK [info] baseline (no change, 15 s apart): m4: I1h helper containers equal (reported apart): PASS before=[] same=true changed=[]
+CHECK [req] baseline (no change, 15 s apart): m4: I2 machine_id equal: PASS value="0000000000000004"
+CHECK [req] baseline (no change, 15 s apart): m4: I2 install_id equal: PASS value="5c7c20e2-c52c-4ba6-9bb6-3690b2436329"
+CHECK [req] baseline (no change, 15 s apart): m4: I2 cluster_id equal: PASS value="6dd36fe2-38cf-4db5-889d-fb16ec55e3ac"
+CHECK [req] baseline (no change, 15 s apart): m4: I3 machine certificate fingerprint equal: PASS before="7A:15:F2:D1:C0:8C:E3:01:C7:07:14:74:0A:C7:71:FE:51:1A:D7:A2:86:73:0E:AA:E5:BE:29:83:EF:69:68:C1" after="7A:15:F2:D1:C0:8C:E3:01:C7:07:14:74:0A:C7:71:FE:51:1A:D7:A2:86:73:0E:AA:E5:BE:29:83:EF:69:68:C1"
+CHECK [req] baseline (no change, 15 s apart): m4: I3 key.pem sha-256 equal: PASS
+CHECK [req] baseline (no change, 15 s apart): m4: I3 ca.pem sha-256 equal: PASS
+CHECK [req] baseline (no change, 15 s apart): m4: I3 worker_ca.pem sha-256 equal: PASS
+CHECK [req] baseline (no change, 15 s apart): m4: I4 identity block equal: PASS before="100.64.3.0/24" after="100.64.3.0/24"
+CHECK [req] baseline (no change, 15 s apart): m4: I2 data_format equal and 3: PASS before="3" after="3"
+CHECK [info] baseline (no change, 15 s apart): m4: I3 certificate presented on 7400 equal: PASS before="66:E6:58:7A:F4:8D:CA:3B:F0:CC:F6:C4:77:28:75:D8:60:40:38:A2:63:E3:02:78:E8:9D:DC:55:F7:04:57:02" after="66:E6:58:7A:F4:8D:CA:3B:F0:CC:F6:C4:77:28:75:D8:60:40:38:A2:63:E3:02:78:E8:9D:DC:55:F7:04:57:02" equals_cert_pem_at_baseline=false
+CHECK [req] baseline (no change, 15 s apart): m4: I5 cached view equal outside the named paths: PASS differing_top_level_parts=[]
+CHECK [req] baseline (no change, 15 s apart): m4: I5 view cursor and endpoints_at and confirmed_at not lower: PASS cursor=[101, 101] endpoints_at=[101, 101] confirmed_at=[1797433257944, 1797433257944]
+CHECK [info] baseline (no change, 15 s apart): m4: I5 derived hashes sections_hash and reach_hash unchanged when the leader did not change (reported): PASS
+CHECK [req] baseline (no change, 15 s apart): m4: I7 log entries up to index 101 present with the same term and bytes: PASS before=102 after_same_range=102 after_total=102
+CHECK [req] baseline (no change, 15 s apart): m4: I7 term history before is a prefix of the one after, terms never decrease: PASS before=[0, 1, 2] after=[0, 1, 2]
+CHECK [req] baseline (no change, 15 s apart): m4: I7 voter group (sm_membership) equal: PASS before={"configs": [[1, 2, 4]], "nodes": {"1": {"addr": "172.31.244.11:7400"}, "2": {"addr": "172.31.244.12:7400"}, "4": {"addr": "172.31.244.14:7400"}}} after={"configs": [[1, 2, 4]], "nodes": {"1": {"addr": "172.31.244.11:7400"}, "2": {"addr": "172.31.244.12:7400"}, "4": {"addr": "172.31.244.14:7400"}}}
+CHECK [req] baseline (no change, 15 s apart): m4: I7 committed index not lower: PASS before=101 after=101
+CHECK [req] baseline (no change, 15 s apart): m4: I7 sm_applied index not lower: PASS before=101 after=101
+CHECK [req] baseline (no change, 15 s apart): m4: I7 state.db rows of resource, machine, allocation, revision_v2 (history), app_decl, cluster_config, cron_protocol equal (sha-256): PASS before={"resource": 13, "revision": 0, "machine": 4, "allocation": 21, "revision_v2": 9, "app_decl": 6, "cluster_config": 3, "cron_protocol": 1} after={"resource": 13, "revision": 0, "machine": 4, "allocation": 21, "revision_v2": 9, "app_decl": 6, "cluster_config": 3, "cron_protocol": 1} differing=[]
+CHECK [req] baseline (no change, 15 s apart): m4: I7 state.db applied index not lower: PASS before=[101] after=[101]
+CHECK [req] baseline (no change, 15 s apart): m4: I4 machine.block in state.db equal: PASS before={"0000000000000001": "100.64.0.0/24", "0000000000000002": "100.64.1.0/24", "0000000000000003": "100.64.2.0/24", "0000000000000004": "100.64.3.0/24"}
+CHECK [req] baseline (no change, 15 s apart): m4: I7 state_format equal and 3: PASS before=["state_format|3"] after=["state_format|3"]
+CHECK [req] baseline (no change, 15 s apart): I6 apps.list() identical (every field): PASS apps=["api", "pin-m1", "pin-m2", "pin-m3", "pin-m4", "web"]
+CHECK [req] baseline (no change, 15 s apart): I6 apps.history(app_id) identical for every app: PASS revisions={"api": 2, "pin-m1": 1, "pin-m2": 1, "pin-m3": 1, "pin-m4": 1, "web": 3} unequal=[]
+CHECK [req] baseline (no change, 15 s apart): I6 apps.pods subset equal (id, slot, machine, generation, image, state, ready, addresses): PASS pods=21
+CHECK [req] baseline (no change, 15 s apart): I4 pod addresses equal: PASS
+CHECK [req] baseline (no change, 15 s apart): I2 machines.list() ids equal: PASS ids=["0000000000000001", "0000000000000002", "0000000000000003", "0000000000000004"]
+CHECK [req] baseline (no change, 15 s apart): I6 machines.list() fields equal (id, address, role, ingress, labels, architecture, state, resources): PASS
+CHECK [req] baseline (no change, 15 s apart): I6 last_seen not lower: PASS
+CHECK [req] baseline (no change, 15 s apart): I6 daemon_version of every machine equal in step 1: PASS before={"0000000000000001": "1.2.2", "0000000000000002": "1.2.2", "0000000000000003": "1.2.2", "0000000000000004": "1.2.2"} after={"0000000000000001": "1.2.2", "0000000000000002": "1.2.2", "0000000000000003": "1.2.2", "0000000000000004": "1.2.2"}
+CHECK [req] baseline (no change, 15 s apart): I7 voter_ids equal (status): PASS before=["0000000000000001", "0000000000000002", "0000000000000004"] after=["0000000000000001", "0000000000000002", "0000000000000004"]
+CHECK [req] baseline (no change, 15 s apart): I7 quorum available, revision not lower: PASS before=4 after=4 leader=["0000000000000001", "0000000000000001"]
+CHECK [req] baseline (no change, 15 s apart): I6 the same apps and history through each controller: PASS by_controller={"m1": {"apps": "a4082871b606cf148a0472a55c6ce3ff03318affd637045e757577451b5bbd89", "history": "20ea1e41b365a787c28c0ac59c5cd0d97691ac0c8440e58c5687199e31077634"}, "m2": {"apps": "a4082871b606cf148a0472a55c6ce3ff03318affd637045e757577451b5bbd89", "history": "20ea1e41b365a787c28c0ac59c5cd0d97691ac0c8
+CHECK [req] step 2: each machine has at least 3 Ready instances immediately before: PASS ready={"m1": 6, "m2": 6, "m3": 5, "m4": 4}
+[   35.2s load 17.67] NOTE step 2 stop all stops={"m1": {"rc": 0, "out": "nca.service: inactive", "err": "", "seconds": 0.132}, "m4": {"rc": 0, "out": "nca.service: inactive", "err": "", "seconds": 0.171}, "m2": {"rc": 0, "out": "nca.service: inactive", "err": "", "seconds": 0.185}, "m3": {"rc": 0, "out": "nca.service: inactive", "err": "", "secon seconds=0.19
+CHECK [req] step 2: every daemon is stopped before the install: PASS states={"m1": "inactive", "m2": "inactive", "m3": "inactive", "m4": "inactive"}
+CHECK [req] step 2: workload containers keep running while all daemons are stopped (same ids and start times): PASS per_machine={"m1": true, "m2": true, "m3": true, "m4": true}
+[   76.5s load 32.88] NOTE step 2 placed placed={"m1": {"out": ["before_inode 5089178 e34d6aa9401e121c7bc2deec07de3b84f892751481b9b2eb1344112a47616353", "after_inode 4889820 f172120ce31dcab3388e4143ddc6e649a4fe67bd061685c8123837a83ae15ea3", "nca 1.2.3"]}, "m2": {"out": ["before_inode 5089236 e34d6aa9401e121c7bc2deec07de3b84f892751481b9b2eb1344112
+CHECK [req] step 2: the patch build is placed as a new file on all four machines: PASS placed={"m1": ["before_inode 5089178 e34d6aa9401e121c7bc2deec07de3b84f892751481b9b2eb1344112a47616353", "after_inode 4889820 f172120ce31dcab3388e4143ddc6e649a4fe67bd061685c8123837a83ae15ea3", "nca 1.2.3"], "m2": ["before_inode 5089236 e34d6aa9401e121c7bc2deec07de3b84f892751481b9b2eb1344112a47616353", "afte
+[  145.3s load 31.39] NOTE step 2 start all starts={"m2": {"rc": 0, "out": "nca.service: active", "err": "", "seconds": 0.267}, "m4": {"rc": 0, "out": "nca.service: active", "err": "", "seconds": 0.297}, "m3": {"rc": 0, "out": "nca.service: active", "err": "", "seconds": 0.298}, "m1": {"rc": 0, "out": "nca.service: active", "err": "", "seconds": 0.3 return_after=0.31 running_after={"m1": null, "m2": null, "m3": null, "m4": null} load_start="32.88" writes={"m4_errors": [[0.02, "TransportError: transport: GET /v3/info: no answer from https://172.31.244.14:7400 after 5 attempt(s): cannot connect to"], [8.48, "TransportError: transport: GET /v3/info: no answer from https://172.31.244.14:7400 after 5 attempt(s): cannot connect to"], [16.62, "TransportErr versions={"m1": "nca 1.2.3", "m2": "nca 1.2.3", "m3": "nca 1.2.3", "m4": "nca 1.2.3"}
+CHECK [req] step 2: nca start exits 0 on all four and nca status reports the daemon running with the cluster id: FAIL running_after={"m1": null, "m2": null, "m3": null, "m4": null} load="32.88"
+CHECK [req] step 2: I8 a write through m1 succeeds within the leader wait 10 s of the first start command: FAIL seconds_from_command=null seconds_from_last_start_return=null attempts=8 load_start="32.88" load_end="31.39" early_errors=[[0.01, "TransportError: transport: GET /v3/info: no answer from https://172.31.244.11:7400 after 5 attempt(s): cannot connect to"], [8.56, "TransportError: transport: GET /v3/info: no answer from https://172.31.244.11:7400 after 5 attempt(s): cannot connect to"], [17.19, "TransportError: transport:
+CHECK [req] step 2: I8 a write through m2 succeeds within the leader wait 10 s of the first start command: FAIL seconds_from_command=null seconds_from_last_start_return=null attempts=8 load_start="32.88" load_end="31.39" early_errors=[[0.02, "TransportError: transport: GET /v3/info: no answer from https://172.31.244.12:7400 after 5 attempt(s): cannot connect to"], [8.77, "TransportError: transport: GET /v3/info: no answer from https://172.31.244.12:7400 after 5 attempt(s): cannot connect to"], [16.72, "TransportError: transport:
+CHECK [req] step 2: I8 a write through m4 succeeds within the leader wait 10 s of the first start command: FAIL seconds_from_command=null seconds_from_last_start_return=null attempts=8 load_start="32.88" load_end="31.39" early_errors=[[0.02, "TransportError: transport: GET /v3/info: no answer from https://172.31.244.14:7400 after 5 attempt(s): cannot connect to"], [8.48, "TransportError: transport: GET /v3/info: no answer from https://172.31.244.14:7400 after 5 attempt(s): cannot connect to"], [16.62, "TransportError: transport:
+CHECK [req] step 2: cluster healthy again (4 machines active, 3 voters, every pod ready): FAIL seconds=null
+CHECK [req] step 2: every machine runs the patch build (nca --version 1.2.3, daemon started from the new inode): FAIL versions={"m1": "nca 1.2.3", "m2": "nca 1.2.3", "m3": "nca 1.2.3", "m4": "nca 1.2.3"}
+[  369.1s load 10.23] NOTE step 2 journal lines={"m1": ["2026-12-16T15:02:02+00:00 m1 nca[1593]: 2026-12-16T15:02:02.740530Z  INFO nabedra_container_apps::cli: nca daemon starting (patch build) version=\"1.2.3\"", "2026-12-16T15:02:05+00:00 m1 nca[1658]: 2026-12-16T15:02:05.844354Z  INFO nabedra_container_apps::cli: nca daemon starting (patch bui
+CHECK [req] step 2: the changed log line is in the journal of every machine, with version 1.2.3: PASS lines={"m1": ["2026-12-16T15:02:02+00:00 m1 nca[1593]: 2026-12-16T15:02:02.740530Z  INFO nabedra_container_apps::cli: nca daemon starting (patch build) version=\"1.2.3\""], "m2": ["2026-12-16T15:02:02+00:00 m2 nca[1519]: 2026-12-16T15:02:02.725213Z  INFO nabedra_container_apps::cli: nca daemon starting (p
+CHECK [req] step 2: m1: I1 workload containers equal in id, StartedAt, pid, restarts, state: PASS before=6 after=6 missing=[] added=[]
+CHECK [info] step 2: m1: I1h helper containers equal (reported apart): PASS before=["nca-caddy", "nca-caddy-dns"] same=true changed=[]
+CHECK [req] step 2: m1: I2 machine_id equal: PASS value="0000000000000001"
+CHECK [req] step 2: m1: I2 install_id equal: PASS value="11d2905a-7403-40aa-a924-3478597940f4"
+CHECK [req] step 2: m1: I2 cluster_id equal: PASS value="6dd36fe2-38cf-4db5-889d-fb16ec55e3ac"
+CHECK [req] step 2: m1: I3 machine certificate fingerprint equal: PASS before="38:CE:C6:EF:3C:83:19:80:3C:E2:DB:ED:2B:7C:DE:EA:BC:C8:DD:5B:70:EE:C4:0B:C1:93:07:A2:D6:01:CE:03" after="38:CE:C6:EF:3C:83:19:80:3C:E2:DB:ED:2B:7C:DE:EA:BC:C8:DD:5B:70:EE:C4:0B:C1:93:07:A2:D6:01:CE:03"
+CHECK [req] step 2: m1: I3 key.pem sha-256 equal: PASS
+CHECK [req] step 2: m1: I3 ca.pem sha-256 equal: PASS
+CHECK [req] step 2: m1: I3 worker_ca.pem sha-256 equal: PASS
+CHECK [req] step 2: m1: I4 identity block equal: PASS before="100.64.0.0/24" after="100.64.0.0/24"
+CHECK [req] step 2: m1: I2 data_format equal and 3: PASS before="3" after="3"
+CHECK [info] step 2: m1: I3 certificate presented on 7400 equal: FAIL before="6D:7A:7E:C8:C3:7B:91:A9:BD:B8:23:1D:03:72:69:9E:8E:A9:AD:A9:2E:19:DE:5E:9C:53:5E:DE:C1:E5:FC:B0" after="error: Could not find certificate from <stdin>" equals_cert_pem_at_baseline=false
+CHECK [req] step 2: m1: I5 cached view equal outside the named paths: PASS differing_top_level_parts=[]
+CHECK [req] step 2: m1: I5 view cursor and endpoints_at and confirmed_at not lower: PASS cursor=[101, 101] endpoints_at=[101, 101] confirmed_at=[1797433257481, 1797433257481]
+CHECK [info] step 2: m1: view record daemon_version after the step (reported): PASS before="1.2.2" after="1.2.2"
+CHECK [req] step 2: m1: I7 log entries up to index 101 present with the same term and bytes: PASS before=102 after_same_range=102 after_total=102
+CHECK [req] step 2: m1: I7 term history before is a prefix of the one after, terms never decrease: PASS before=[0, 1, 2] after=[0, 1, 2]
+CHECK [req] step 2: m1: I7 voter group (sm_membership) equal: PASS before={"configs": [[1, 2, 4]], "nodes": {"1": {"addr": "172.31.244.11:7400"}, "2": {"addr": "172.31.244.12:7400"}, "4": {"addr": "172.31.244.14:7400"}}} after={"configs": [[1, 2, 4]], "nodes": {"1": {"addr": "172.31.244.11:7400"}, "2": {"addr": "172.31.244.12:7400"}, "4": {"addr": "172.31.244.14:7400"}}}
+CHECK [req] step 2: m1: I7 committed index not lower: PASS before=101 after=101
+CHECK [req] step 2: m1: I7 sm_applied index not lower: PASS before=101 after=101
+CHECK [req] step 2: m1: I7 state.db rows of resource, machine, allocation, revision_v2 (history), app_decl, cluster_config, cron_protocol equal (sha-256): PASS before={"resource": 13, "revision": 0, "machine": 4, "allocation": 21, "revision_v2": 9, "app_decl": 6, "cluster_config": 3, "cron_protocol": 1} after={"resource": 13, "revision": 0, "machine": 4, "allocation": 21, "revision_v2": 9, "app_decl": 6, "cluster_config": 3, "cron_protocol": 1} differing=[]
+CHECK [req] step 2: m1: I7 state.db applied index not lower: PASS before=[101] after=[101]
+CHECK [req] step 2: m1: I4 machine.block in state.db equal: PASS before={"0000000000000001": "100.64.0.0/24", "0000000000000002": "100.64.1.0/24", "0000000000000003": "100.64.2.0/24", "0000000000000004": "100.64.3.0/24"}
+CHECK [req] step 2: m1: I7 state_format equal and 3: PASS before=["state_format|3"] after=["state_format|3"]
+CHECK [req] step 2: m2: I1 workload containers equal in id, StartedAt, pid, restarts, state: PASS before=6 after=6 missing=[] added=[]
+CHECK [info] step 2: m2: I1h helper containers equal (reported apart): PASS before=["nca-caddy", "nca-caddy-dns"] same=true changed=[]
+CHECK [req] step 2: m2: I2 machine_id equal: PASS value="0000000000000002"
+CHECK [req] step 2: m2: I2 install_id equal: PASS value="46af62a1-5a80-40e2-82f5-14984af0f690"
+CHECK [req] step 2: m2: I2 cluster_id equal: PASS value="6dd36fe2-38cf-4db5-889d-fb16ec55e3ac"
+CHECK [req] step 2: m2: I3 machine certificate fingerprint equal: PASS before="90:33:65:CF:C7:E1:2A:06:34:1B:1B:D6:A8:3C:09:02:33:2D:D5:F4:A2:27:C3:DC:61:99:E1:90:01:2A:61:E8" after="90:33:65:CF:C7:E1:2A:06:34:1B:1B:D6:A8:3C:09:02:33:2D:D5:F4:A2:27:C3:DC:61:99:E1:90:01:2A:61:E8"
+CHECK [req] step 2: m2: I3 key.pem sha-256 equal: PASS
+CHECK [req] step 2: m2: I3 ca.pem sha-256 equal: PASS
+CHECK [req] step 2: m2: I3 worker_ca.pem sha-256 equal: PASS
+CHECK [req] step 2: m2: I4 identity block equal: PASS before="100.64.1.0/24" after="100.64.1.0/24"
+CHECK [req] step 2: m2: I2 data_format equal and 3: PASS before="3" after="3"
+CHECK [info] step 2: m2: I3 certificate presented on 7400 equal: FAIL before="88:2E:74:F7:D3:54:A6:17:EA:AB:65:61:2B:D9:56:BE:A3:24:E5:BD:CC:D8:51:FD:71:5B:14:6B:51:B1:7B:75" after="error: Could not find certificate from <stdin>" equals_cert_pem_at_baseline=false
+CHECK [req] step 2: m2: I5 cached view equal outside the named paths: PASS differing_top_level_parts=[]
+CHECK [req] step 2: m2: I5 view cursor and endpoints_at and confirmed_at not lower: PASS cursor=[101, 101] endpoints_at=[101, 101] confirmed_at=[1797433257914, 1797433257914]
+CHECK [info] step 2: m2: view record daemon_version after the step (reported): PASS before="1.2.2" after="1.2.2"
+CHECK [req] step 2: m2: I7 log entries up to index 101 present with the same term and bytes: PASS before=102 after_same_range=102 after_total=102
+CHECK [req] step 2: m2: I7 term history before is a prefix of the one after, terms never decrease: PASS before=[0, 1, 2] after=[0, 1, 2]
+CHECK [req] step 2: m2: I7 voter group (sm_membership) equal: PASS before={"configs": [[1, 2, 4]], "nodes": {"1": {"addr": "172.31.244.11:7400"}, "2": {"addr": "172.31.244.12:7400"}, "4": {"addr": "172.31.244.14:7400"}}} after={"configs": [[1, 2, 4]], "nodes": {"1": {"addr": "172.31.244.11:7400"}, "2": {"addr": "172.31.244.12:7400"}, "4": {"addr": "172.31.244.14:7400"}}}
+CHECK [req] step 2: m2: I7 committed index not lower: PASS before=101 after=101
+CHECK [req] step 2: m2: I7 sm_applied index not lower: PASS before=101 after=101
+CHECK [req] step 2: m2: I7 state.db rows of resource, machine, allocation, revision_v2 (history), app_decl, cluster_config, cron_protocol equal (sha-256): PASS before={"resource": 13, "revision": 0, "machine": 4, "allocation": 21, "revision_v2": 9, "app_decl": 6, "cluster_config": 3, "cron_protocol": 1} after={"resource": 13, "revision": 0, "machine": 4, "allocation": 21, "revision_v2": 9, "app_decl": 6, "cluster_config": 3, "cron_protocol": 1} differing=[]
+CHECK [req] step 2: m2: I7 state.db applied index not lower: PASS before=[101] after=[101]
+CHECK [req] step 2: m2: I4 machine.block in state.db equal: PASS before={"0000000000000001": "100.64.0.0/24", "0000000000000002": "100.64.1.0/24", "0000000000000003": "100.64.2.0/24", "0000000000000004": "100.64.3.0/24"}
+CHECK [req] step 2: m2: I7 state_format equal and 3: PASS before=["state_format|3"] after=["state_format|3"]
+CHECK [req] step 2: m3: I1 workload containers equal in id, StartedAt, pid, restarts, state: PASS before=5 after=5 missing=[] added=[]
+CHECK [info] step 2: m3: I1h helper containers equal (reported apart): PASS before=[] same=true changed=[]
+CHECK [req] step 2: m3: I2 machine_id equal: PASS value="0000000000000003"
+CHECK [req] step 2: m3: I2 install_id equal: PASS value="af031da1-7c98-4f34-8ae1-607c6bf08fd3"
+CHECK [req] step 2: m3: I2 cluster_id equal: PASS value="6dd36fe2-38cf-4db5-889d-fb16ec55e3ac"
+CHECK [req] step 2: m3: I3 machine certificate fingerprint equal: PASS before="FA:BE:0E:6D:5D:F8:17:86:D6:09:85:BD:66:74:E7:36:F2:39:A5:E0:76:73:2A:EB:9F:B5:A1:8F:99:FE:B5:31" after="FA:BE:0E:6D:5D:F8:17:86:D6:09:85:BD:66:74:E7:36:F2:39:A5:E0:76:73:2A:EB:9F:B5:A1:8F:99:FE:B5:31"
+CHECK [req] step 2: m3: I3 key.pem sha-256 equal: PASS
+CHECK [req] step 2: m3: I3 ca.pem sha-256 equal: PASS
+CHECK [req] step 2: m3: I3 worker_ca.pem sha-256 equal: PASS
+CHECK [req] step 2: m3: I4 identity block equal: PASS before="100.64.2.0/24" after="100.64.2.0/24"
+CHECK [req] step 2: m3: I2 data_format equal and 3: PASS before="3" after="3"
+CHECK [req] step 2: m3: I5 cached view equal outside the named paths: PASS differing_top_level_parts=[]
+CHECK [req] step 2: m3: I5 view cursor and endpoints_at and confirmed_at not lower: PASS cursor=[101, 101] endpoints_at=[101, 101] confirmed_at=[1797433257581, 1797433257581]
+CHECK [info] step 2: m3: view record daemon_version after the step (reported): PASS before="1.2.2" after="1.2.2"
+CHECK [req] step 2: m4: I1 workload containers equal in id, StartedAt, pid, restarts, state: PASS before=4 after=4 missing=[] added=[]
+CHECK [info] step 2: m4: I1h helper containers equal (reported apart): PASS before=[] same=true changed=[]
+CHECK [req] step 2: m4: I2 machine_id equal: PASS value="0000000000000004"
+CHECK [req] step 2: m4: I2 install_id equal: PASS value="5c7c20e2-c52c-4ba6-9bb6-3690b2436329"
+CHECK [req] step 2: m4: I2 cluster_id equal: PASS value="6dd36fe2-38cf-4db5-889d-fb16ec55e3ac"
+CHECK [req] step 2: m4: I3 machine certificate fingerprint equal: PASS before="7A:15:F2:D1:C0:8C:E3:01:C7:07:14:74:0A:C7:71:FE:51:1A:D7:A2:86:73:0E:AA:E5:BE:29:83:EF:69:68:C1" after="7A:15:F2:D1:C0:8C:E3:01:C7:07:14:74:0A:C7:71:FE:51:1A:D7:A2:86:73:0E:AA:E5:BE:29:83:EF:69:68:C1"
+CHECK [req] step 2: m4: I3 key.pem sha-256 equal: PASS
+CHECK [req] step 2: m4: I3 ca.pem sha-256 equal: PASS
+CHECK [req] step 2: m4: I3 worker_ca.pem sha-256 equal: PASS
+CHECK [req] step 2: m4: I4 identity block equal: PASS before="100.64.3.0/24" after="100.64.3.0/24"
+CHECK [req] step 2: m4: I2 data_format equal and 3: PASS before="3" after="3"
+CHECK [info] step 2: m4: I3 certificate presented on 7400 equal: FAIL before="66:E6:58:7A:F4:8D:CA:3B:F0:CC:F6:C4:77:28:75:D8:60:40:38:A2:63:E3:02:78:E8:9D:DC:55:F7:04:57:02" after="error: Could not find certificate from <stdin>" equals_cert_pem_at_baseline=false
+CHECK [req] step 2: m4: I5 cached view equal outside the named paths: PASS differing_top_level_parts=[]
+CHECK [req] step 2: m4: I5 view cursor and endpoints_at and confirmed_at not lower: PASS cursor=[101, 101] endpoints_at=[101, 101] confirmed_at=[1797433257944, 1797433257944]
+CHECK [info] step 2: m4: view record daemon_version after the step (reported): PASS before="1.2.2" after="1.2.2"
+CHECK [req] step 2: m4: I7 log entries up to index 101 present with the same term and bytes: PASS before=102 after_same_range=102 after_total=102
+CHECK [req] step 2: m4: I7 term history before is a prefix of the one after, terms never decrease: PASS before=[0, 1, 2] after=[0, 1, 2]
+CHECK [req] step 2: m4: I7 voter group (sm_membership) equal: PASS before={"configs": [[1, 2, 4]], "nodes": {"1": {"addr": "172.31.244.11:7400"}, "2": {"addr": "172.31.244.12:7400"}, "4": {"addr": "172.31.244.14:7400"}}} after={"configs": [[1, 2, 4]], "nodes": {"1": {"addr": "172.31.244.11:7400"}, "2": {"addr": "172.31.244.12:7400"}, "4": {"addr": "172.31.244.14:7400"}}}
+CHECK [req] step 2: m4: I7 committed index not lower: PASS before=101 after=101
+CHECK [req] step 2: m4: I7 sm_applied index not lower: PASS before=101 after=101
+CHECK [req] step 2: m4: I7 state.db rows of resource, machine, allocation, revision_v2 (history), app_decl, cluster_config, cron_protocol equal (sha-256): PASS before={"resource": 13, "revision": 0, "machine": 4, "allocation": 21, "revision_v2": 9, "app_decl": 6, "cluster_config": 3, "cron_protocol": 1} after={"resource": 13, "revision": 0, "machine": 4, "allocation": 21, "revision_v2": 9, "app_decl": 6, "cluster_config": 3, "cron_protocol": 1} differing=[]
+CHECK [req] step 2: m4: I7 state.db applied index not lower: PASS before=[101] after=[101]
+CHECK [req] step 2: m4: I4 machine.block in state.db equal: PASS before={"0000000000000001": "100.64.0.0/24", "0000000000000002": "100.64.1.0/24", "0000000000000003": "100.64.2.0/24", "0000000000000004": "100.64.3.0/24"}
+CHECK [req] step 2: m4: I7 state_format equal and 3: PASS before=["state_format|3"] after=["state_format|3"]
+CHECK [req] step 2: cluster reads through the SDK: FAIL before=null after="TransportError: transport: GET /v3/apps: no answer from https://172.31.244.14:7400 after 5 attempt(s): cannot connect to https://172.31.244.14:7400: Connection refused"
+CHECK [req] step 2 (offline snapshot to after): m1: I1 workload containers equal in id, StartedAt, pid, restarts, state: PASS before=6 after=6 missing=[] added=[]
+CHECK [info] step 2 (offline snapshot to after): m1: I1h helper containers equal (reported apart): PASS before=["nca-caddy", "nca-caddy-dns"] same=true changed=[]
+CHECK [req] step 2 (offline snapshot to after): m1: I2 machine_id equal: PASS value="0000000000000001"
+CHECK [req] step 2 (offline snapshot to after): m1: I2 install_id equal: PASS value="11d2905a-7403-40aa-a924-3478597940f4"
+CHECK [req] step 2 (offline snapshot to after): m1: I2 cluster_id equal: PASS value="6dd36fe2-38cf-4db5-889d-fb16ec55e3ac"
+CHECK [req] step 2 (offline snapshot to after): m1: I3 machine certificate fingerprint equal: PASS before="38:CE:C6:EF:3C:83:19:80:3C:E2:DB:ED:2B:7C:DE:EA:BC:C8:DD:5B:70:EE:C4:0B:C1:93:07:A2:D6:01:CE:03" after="38:CE:C6:EF:3C:83:19:80:3C:E2:DB:ED:2B:7C:DE:EA:BC:C8:DD:5B:70:EE:C4:0B:C1:93:07:A2:D6:01:CE:03"
+CHECK [req] step 2 (offline snapshot to after): m1: I3 key.pem sha-256 equal: PASS
+CHECK [req] step 2 (offline snapshot to after): m1: I3 ca.pem sha-256 equal: PASS
+CHECK [req] step 2 (offline snapshot to after): m1: I3 worker_ca.pem sha-256 equal: PASS
+CHECK [req] step 2 (offline snapshot to after): m1: I4 identity block equal: PASS before="100.64.0.0/24" after="100.64.0.0/24"
+CHECK [req] step 2 (offline snapshot to after): m1: I2 data_format equal and 3: PASS before="3" after="3"
+CHECK [info] step 2 (offline snapshot to after): m1: I3 certificate presented on 7400 equal: PASS before="error: Could not find certificate from <stdin>" after="error: Could not find certificate from <stdin>" equals_cert_pem_at_baseline=false
+CHECK [req] step 2 (offline snapshot to after): m1: I5 cached view equal outside the named paths: PASS differing_top_level_parts=[]
+CHECK [req] step 2 (offline snapshot to after): m1: I5 view cursor and endpoints_at and confirmed_at not lower: PASS cursor=[101, 101] endpoints_at=[101, 101] confirmed_at=[1797433257481, 1797433257481]
+CHECK [info] step 2 (offline snapshot to after): m1: I5 derived hashes sections_hash and reach_hash unchanged when the leader did not change (reported): PASS
+CHECK [info] step 2 (offline snapshot to after): m1: view record daemon_version after the step (reported): PASS before="1.2.2" after="1.2.2"
+CHECK [req] step 2 (offline snapshot to after): m1: I7 log entries up to index 101 present with the same term and bytes: PASS before=102 after_same_range=102 after_total=102
+CHECK [req] step 2 (offline snapshot to after): m1: I7 term history before is a prefix of the one after, terms never decrease: PASS before=[0, 1, 2] after=[0, 1, 2]
+CHECK [req] step 2 (offline snapshot to after): m1: I7 voter group (sm_membership) equal: PASS before={"configs": [[1, 2, 4]], "nodes": {"1": {"addr": "172.31.244.11:7400"}, "2": {"addr": "172.31.244.12:7400"}, "4": {"addr": "172.31.244.14:7400"}}} after={"configs": [[1, 2, 4]], "nodes": {"1": {"addr": "172.31.244.11:7400"}, "2": {"addr": "172.31.244.12:7400"}, "4": {"addr": "172.31.244.14:7400"}}}
+CHECK [req] step 2 (offline snapshot to after): m1: I7 committed index not lower: PASS before=101 after=101
+CHECK [req] step 2 (offline snapshot to after): m1: I7 sm_applied index not lower: PASS before=101 after=101
+CHECK [req] step 2 (offline snapshot to after): m1: I7 state.db rows of resource, machine, allocation, revision_v2 (history), app_decl, cluster_config, cron_protocol equal (sha-256): PASS before={"resource": 13, "revision": 0, "machine": 4, "allocation": 21, "revision_v2": 9, "app_decl": 6, "cluster_config": 3, "cron_protocol": 1} after={"resource": 13, "revision": 0, "machine": 4, "allocation": 21, "revision_v2": 9, "app_decl": 6, "cluster_config": 3, "cron_protocol": 1} differing=[]
+CHECK [req] step 2 (offline snapshot to after): m1: I7 state.db applied index not lower: PASS before=[101] after=[101]
+CHECK [req] step 2 (offline snapshot to after): m1: I4 machine.block in state.db equal: PASS before={"0000000000000001": "100.64.0.0/24", "0000000000000002": "100.64.1.0/24", "0000000000000003": "100.64.2.0/24", "0000000000000004": "100.64.3.0/24"}
+CHECK [req] step 2 (offline snapshot to after): m1: I7 state_format equal and 3: PASS before=["state_format|3"] after=["state_format|3"]
+CHECK [req] step 2 (offline snapshot to after): m2: I1 workload containers equal in id, StartedAt, pid, restarts, state: PASS before=6 after=6 missing=[] added=[]
+CHECK [info] step 2 (offline snapshot to after): m2: I1h helper containers equal (reported apart): PASS before=["nca-caddy", "nca-caddy-dns"] same=true changed=[]
+CHECK [req] step 2 (offline snapshot to after): m2: I2 machine_id equal: PASS value="0000000000000002"
+CHECK [req] step 2 (offline snapshot to after): m2: I2 install_id equal: PASS value="46af62a1-5a80-40e2-82f5-14984af0f690"
+CHECK [req] step 2 (offline snapshot to after): m2: I2 cluster_id equal: PASS value="6dd36fe2-38cf-4db5-889d-fb16ec55e3ac"
+CHECK [req] step 2 (offline snapshot to after): m2: I3 machine certificate fingerprint equal: PASS before="90:33:65:CF:C7:E1:2A:06:34:1B:1B:D6:A8:3C:09:02:33:2D:D5:F4:A2:27:C3:DC:61:99:E1:90:01:2A:61:E8" after="90:33:65:CF:C7:E1:2A:06:34:1B:1B:D6:A8:3C:09:02:33:2D:D5:F4:A2:27:C3:DC:61:99:E1:90:01:2A:61:E8"
+CHECK [req] step 2 (offline snapshot to after): m2: I3 key.pem sha-256 equal: PASS
+CHECK [req] step 2 (offline snapshot to after): m2: I3 ca.pem sha-256 equal: PASS
+CHECK [req] step 2 (offline snapshot to after): m2: I3 worker_ca.pem sha-256 equal: PASS
+CHECK [req] step 2 (offline snapshot to after): m2: I4 identity block equal: PASS before="100.64.1.0/24" after="100.64.1.0/24"
+CHECK [req] step 2 (offline snapshot to after): m2: I2 data_format equal and 3: PASS before="3" after="3"
+CHECK [info] step 2 (offline snapshot to after): m2: I3 certificate presented on 7400 equal: PASS before="error: Could not find certificate from <stdin>" after="error: Could not find certificate from <stdin>" equals_cert_pem_at_baseline=false
+CHECK [req] step 2 (offline snapshot to after): m2: I5 cached view equal outside the named paths: PASS differing_top_level_parts=[]
+CHECK [req] step 2 (offline snapshot to after): m2: I5 view cursor and endpoints_at and confirmed_at not lower: PASS cursor=[101, 101] endpoints_at=[101, 101] confirmed_at=[1797433257914, 1797433257914]
+CHECK [info] step 2 (offline snapshot to after): m2: I5 derived hashes sections_hash and reach_hash unchanged when the leader did not change (reported): PASS
+CHECK [info] step 2 (offline snapshot to after): m2: view record daemon_version after the step (reported): PASS before="1.2.2" after="1.2.2"
+CHECK [req] step 2 (offline snapshot to after): m2: I7 log entries up to index 101 present with the same term and bytes: PASS before=102 after_same_range=102 after_total=102
+CHECK [req] step 2 (offline snapshot to after): m2: I7 term history before is a prefix of the one after, terms never decrease: PASS before=[0, 1, 2] after=[0, 1, 2]
+CHECK [req] step 2 (offline snapshot to after): m2: I7 voter group (sm_membership) equal: PASS before={"configs": [[1, 2, 4]], "nodes": {"1": {"addr": "172.31.244.11:7400"}, "2": {"addr": "172.31.244.12:7400"}, "4": {"addr": "172.31.244.14:7400"}}} after={"configs": [[1, 2, 4]], "nodes": {"1": {"addr": "172.31.244.11:7400"}, "2": {"addr": "172.31.244.12:7400"}, "4": {"addr": "172.31.244.14:7400"}}}
+CHECK [req] step 2 (offline snapshot to after): m2: I7 committed index not lower: PASS before=101 after=101
+CHECK [req] step 2 (offline snapshot to after): m2: I7 sm_applied index not lower: PASS before=101 after=101
+CHECK [req] step 2 (offline snapshot to after): m2: I7 state.db rows of resource, machine, allocation, revision_v2 (history), app_decl, cluster_config, cron_protocol equal (sha-256): PASS before={"resource": 13, "revision": 0, "machine": 4, "allocation": 21, "revision_v2": 9, "app_decl": 6, "cluster_config": 3, "cron_protocol": 1} after={"resource": 13, "revision": 0, "machine": 4, "allocation": 21, "revision_v2": 9, "app_decl": 6, "cluster_config": 3, "cron_protocol": 1} differing=[]
+CHECK [req] step 2 (offline snapshot to after): m2: I7 state.db applied index not lower: PASS before=[101] after=[101]
+CHECK [req] step 2 (offline snapshot to after): m2: I4 machine.block in state.db equal: PASS before={"0000000000000001": "100.64.0.0/24", "0000000000000002": "100.64.1.0/24", "0000000000000003": "100.64.2.0/24", "0000000000000004": "100.64.3.0/24"}
+CHECK [req] step 2 (offline snapshot to after): m2: I7 state_format equal and 3: PASS before=["state_format|3"] after=["state_format|3"]
+CHECK [req] step 2 (offline snapshot to after): m4: I1 workload containers equal in id, StartedAt, pid, restarts, state: PASS before=4 after=4 missing=[] added=[]
+CHECK [info] step 2 (offline snapshot to after): m4: I1h helper containers equal (reported apart): PASS before=[] same=true changed=[]
+CHECK [req] step 2 (offline snapshot to after): m4: I2 machine_id equal: PASS value="0000000000000004"
+CHECK [req] step 2 (offline snapshot to after): m4: I2 install_id equal: PASS value="5c7c20e2-c52c-4ba6-9bb6-3690b2436329"
+CHECK [req] step 2 (offline snapshot to after): m4: I2 cluster_id equal: PASS value="6dd36fe2-38cf-4db5-889d-fb16ec55e3ac"
+CHECK [req] step 2 (offline snapshot to after): m4: I3 machine certificate fingerprint equal: PASS before="7A:15:F2:D1:C0:8C:E3:01:C7:07:14:74:0A:C7:71:FE:51:1A:D7:A2:86:73:0E:AA:E5:BE:29:83:EF:69:68:C1" after="7A:15:F2:D1:C0:8C:E3:01:C7:07:14:74:0A:C7:71:FE:51:1A:D7:A2:86:73:0E:AA:E5:BE:29:83:EF:69:68:C1"
+CHECK [req] step 2 (offline snapshot to after): m4: I3 key.pem sha-256 equal: PASS
+CHECK [req] step 2 (offline snapshot to after): m4: I3 ca.pem sha-256 equal: PASS
+CHECK [req] step 2 (offline snapshot to after): m4: I3 worker_ca.pem sha-256 equal: PASS
+CHECK [req] step 2 (offline snapshot to after): m4: I4 identity block equal: PASS before="100.64.3.0/24" after="100.64.3.0/24"
+CHECK [req] step 2 (offline snapshot to after): m4: I2 data_format equal and 3: PASS before="3" after="3"
+CHECK [info] step 2 (offline snapshot to after): m4: I3 certificate presented on 7400 equal: PASS before="error: Could not find certificate from <stdin>" after="error: Could not find certificate from <stdin>" equals_cert_pem_at_baseline=false
+CHECK [req] step 2 (offline snapshot to after): m4: I5 cached view equal outside the named paths: PASS differing_top_level_parts=[]
+CHECK [req] step 2 (offline snapshot to after): m4: I5 view cursor and endpoints_at and confirmed_at not lower: PASS cursor=[101, 101] endpoints_at=[101, 101] confirmed_at=[1797433257944, 1797433257944]
+CHECK [info] step 2 (offline snapshot to after): m4: I5 derived hashes sections_hash and reach_hash unchanged when the leader did not change (reported): PASS
+CHECK [info] step 2 (offline snapshot to after): m4: view record daemon_version after the step (reported): PASS before="1.2.2" after="1.2.2"
+CHECK [req] step 2 (offline snapshot to after): m4: I7 log entries up to index 101 present with the same term and bytes: PASS before=102 after_same_range=102 after_total=102
+CHECK [req] step 2 (offline snapshot to after): m4: I7 term history before is a prefix of the one after, terms never decrease: PASS before=[0, 1, 2] after=[0, 1, 2]
+CHECK [req] step 2 (offline snapshot to after): m4: I7 voter group (sm_membership) equal: PASS before={"configs": [[1, 2, 4]], "nodes": {"1": {"addr": "172.31.244.11:7400"}, "2": {"addr": "172.31.244.12:7400"}, "4": {"addr": "172.31.244.14:7400"}}} after={"configs": [[1, 2, 4]], "nodes": {"1": {"addr": "172.31.244.11:7400"}, "2": {"addr": "172.31.244.12:7400"}, "4": {"addr": "172.31.244.14:7400"}}}
+CHECK [req] step 2 (offline snapshot to after): m4: I7 committed index not lower: PASS before=101 after=101
+CHECK [req] step 2 (offline snapshot to after): m4: I7 sm_applied index not lower: PASS before=101 after=101
+CHECK [req] step 2 (offline snapshot to after): m4: I7 state.db rows of resource, machine, allocation, revision_v2 (history), app_decl, cluster_config, cron_protocol equal (sha-256): PASS before={"resource": 13, "revision": 0, "machine": 4, "allocation": 21, "revision_v2": 9, "app_decl": 6, "cluster_config": 3, "cron_protocol": 1} after={"resource": 13, "revision": 0, "machine": 4, "allocation": 21, "revision_v2": 9, "app_decl": 6, "cluster_config": 3, "cron_protocol": 1} differing=[]
+CHECK [req] step 2 (offline snapshot to after): m4: I7 state.db applied index not lower: PASS before=[101] after=[101]
+CHECK [req] step 2 (offline snapshot to after): m4: I4 machine.block in state.db equal: PASS before={"0000000000000001": "100.64.0.0/24", "0000000000000002": "100.64.1.0/24", "0000000000000003": "100.64.2.0/24", "0000000000000004": "100.64.3.0/24"}
+CHECK [req] step 2 (offline snapshot to after): m4: I7 state_format equal and 3: PASS before=["state_format|3"] after=["state_format|3"]
+CHECK [req] step 2 (offline snapshot to after): cluster reads through the SDK: FAIL before="TransportError: transport: GET /v3/apps: no answer from https://172.31.244.14:7400 after 5 attempt(s): cannot connect to https://172.31.244.14:7400: Connection refused" after="TransportError: transport: GET /v3/apps: no answer from https://172.31.244.14:7400 after 5 attempt(s): cannot connect to https://172.31.244.14:7400: Connection refused"
+SUMMARY required checks failing 8 of 243
+  FAIL step 2: nca start exits 0 on all four and nca status reports the daemon running with the cluster id
+  FAIL step 2: I8 a write through m1 succeeds within the leader wait 10 s of the first start command
+  FAIL step 2: I8 a write through m2 succeeds within the leader wait 10 s of the first start command
+  FAIL step 2: I8 a write through m4 succeeds within the leader wait 10 s of the first start command
+  FAIL step 2: cluster healthy again (4 machines active, 3 voters, every pod ready)
+  FAIL step 2: every machine runs the patch build (nca --version 1.2.3, daemon started from the new inode)
+  FAIL step 2: cluster reads through the SDK
+  FAIL step 2 (offline snapshot to after): cluster reads through the SDK

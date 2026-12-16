@@ -1,0 +1,27 @@
+{"t": 1797430024.361, "name": "start", "control": false}
+{"t": 1797430026.123, "name": "m3.nca.restart", "rc": 0}
+{"t": 1797430035.579, "name": "fill.started"}
+{"t": 1797430035.775, "name": "fill.zero", "seconds": 0.2}
+{"t": 1797430036.073, "name": "step1.start", "leader": "0000000000000001", "uptime": "15:07:16 up  3:15,  1 user,  load average: 14.82, 11.79, 13.63"}
+{"t": 1797430052.203, "name": "step1.end", "tally": {"success": 200}}
+{"t": 1797430052.946, "name": "m2.nca.stop", "rc": 0}
+{"t": 1797430055.034, "name": "step2.start", "leader": "0000000000000001", "quorum": false}
+{"t": 1797430575.874, "name": "step2.end", "tally": {"unavailable": 50}}
+{"t": 1797430577.363, "name": "m2.nca.start", "rc": 0}
+{"t": 1797430579.264, "name": "fill.removed", "free": 56098816}
+{"t": 1797430579.438, "name": "m3.nca.restart", "rc": 0}
+{"t": 1797430582.674, "name": "core.done"}
+{"t": 1797430582.907, "name": "V.start", "stopped": "m1"}
+{"t": 1797430583.051, "name": "m1.nca.stop", "rc": 0}
+{"t": 1797430583.166, "name": "fill.started"}
+{"t": 1797430583.233, "name": "fill.zero", "seconds": 0.1}
+{"t": 1797430639.203, "name": "fill.removed", "free": 52396032}
+{"t": 1797430639.252, "name": "m1.nca.start", "rc": 0}
+{"t": 1797430639.376, "name": "m3.nca.restart", "rc": 0}
+{"t": 1797430641.992, "name": "V.end"}
+{"t": 1797430642.163, "name": "m2.nca.stop", "rc": 0}
+{"t": 1797430646.925, "name": "m2.nca.start", "rc": 0}
+{"t": 1797430649.593, "name": "m1.nca.stop", "rc": 0}
+{"t": 1797430652.866, "name": "m1.nca.start", "rc": 0}
+{"t": 1797430655.854, "name": "m2.nca.stop", "rc": 0}
+{"t": 1797430659.103, "name": "m2.nca.start", "rc": 0}

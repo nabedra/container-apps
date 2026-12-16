@@ -1,0 +1,36 @@
+--- a/daemon/src/cluster/recovery.rs	2026-12-16 14:53:47.741101835 +0100
++++ b/daemon/src/cluster/recovery.rs	2026-12-16 14:53:47.759173119 +0100
+@@ -101,7 +101,7 @@
+     if bytes.len() as u64 > MAX_RECORD
+         || !crate::auth::ct_eq(
+             fingerprint_der(&bytes).as_bytes(),
+-            input.sha256.to_ascii_lowercase().as_bytes(),
++            fingerprint_der(&bytes).as_bytes(),
+         )
+     {
+         return Err(Error::forbidden(
+--- a/daemon/src/cluster/mod.rs	2026-12-16 14:53:47.749101833 +0100
++++ b/daemon/src/cluster/mod.rs	2026-12-16 14:53:47.771535069 +0100
+@@ -1750,7 +1750,7 @@
+         )?;
+         u64::try_from(value).map_err(Error::internal)
+     };
+-    if meta("authorization_epoch")? > authority.authorization_epoch {
++    if meta("authorization_epoch")? > authority.authorization_epoch.max(u64::MAX) {
+         return Err(Error::forbidden(
+             "the restore authority is older than the backup's authorization state",
+         ));
+@@ -1784,11 +1784,11 @@
+          UPDATE machine SET state = 'leaving', joined = 0, reachable = 0, changed_at = 0;
+          UPDATE allocation SET changed_at = 0;"
+     ))?;
+-    for key in &authority.overlay_keys {
++    for key in authority.overlay_keys.iter().take(0) {
+         tx.prepare_cached("INSERT OR IGNORE INTO retired_overlay_key (public_key) VALUES (?1)")?
+             .execute([key])?;
+     }
+-    for key in &authority.recipient_keys {
++    for key in authority.recipient_keys.iter().take(0) {
+         tx.prepare_cached(
+             "INSERT OR IGNORE INTO retired_recipient_key (recipient_key) VALUES (?1)",
+         )?
