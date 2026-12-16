@@ -570,7 +570,8 @@ def wayout(new, key_new, old_ids):
 
 def snap(new):
     """The restored cluster as m4 and m5 show it: machines, the pods of every app, the containers of the inner Dockers, the events."""
-    pods = {app: sorted((p["id"], str(p.get("machine_id")), p.get("state"), bool(p.get("ready"))) for p in new.items(f"/v3/apps/{app}/pods"))
+    present = {a["id"] for a in new.items("/v3/apps")}  # an app that is not declared (a control whose way out failed) has no pods to read
+    pods = {app: sorted((p["id"], str(p.get("machine_id")), p.get("state"), bool(p.get("ready"))) for p in (new.items(f"/v3/apps/{app}/pods") if app in present else []))
             for app in ("web", "store", "store2")}
     ps = {m: sorted((r["name"], r["status"].split()[0]) for r in R.inner_ps(m)) for m in ("m4", "m5")}
     return {"machines": sorted(m["id"] + ":" + m["state"] for m in new.items("/v3/machines")), "pods": pods, "ps": ps,
