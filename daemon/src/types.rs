@@ -2550,6 +2550,10 @@ pub struct PolicyRule {
     /// Empty: all ports.
     pub ports: Vec<u16>,
     pub protocol: Protocol,
+    /// The grant the rule comes from (an app, a direction of a connection, a route), as the
+    /// conntrack mark of the flows it admits. Stable while the grant exists.
+    #[serde(default)]
+    pub id: u32,
 }
 
 /// The whole forward ruleset for one machine, applied atomically with `nft -f`.
@@ -2567,6 +2571,14 @@ pub struct PolicySet {
     /// New connections from other machines this machine's pods may accept (`to` is local).
     #[serde(default)]
     pub inbound: Vec<PolicyRule>,
+    /// Every grant that touches this machine's pods, its withdrawn pods that still run
+    /// included, with all the pods on each side and no ports: what an established flow
+    /// between pods needs to keep passing.
+    #[serde(default)]
+    pub established: Vec<PolicyRule>,
+    /// Every pod address the view names (and the peers' bridge gateways).
+    #[serde(default)]
+    pub known: Vec<Ipv4Addr>,
 }
 
 /// A route with its ready upstreams, as `trait Proxy` loads it.

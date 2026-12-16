@@ -14,11 +14,17 @@
 //! may accept (chain `inbound`): everything else is dropped, not refused, so a SYN sent
 //! before it learned a new source pod is retransmitted and passes once it has. A machine
 //! whose view is stale keeps its last rules, so a reused address does not inherit them on
-//! the other end. Replies pass as `established,related`. ICMP is allowed along every
-//! allowed pair, so `ping` works wherever a connection may be opened.
+//! the other end. ICMP is allowed along every allowed pair, so `ping` works wherever a
+//! connection may be opened.
+//!
+//! Established flows between pods are decided again for every packet, at both ends (chain
+//! `established`): a flow lasts as long as the grant that admitted it (an app, a direction of
+//! a connection, a route), so removing a connection cuts its flows within one rule set.
+//! Withdrawn pods keep their flows until they stop. ICMP errors of a flow (`related`) and
+//! replies from outside the pod CIDR pass.
 
 use crate::types::*;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 use std::net::{Ipv4Addr, SocketAddrV4};
 
@@ -258,6 +264,7 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
     let _ = writeln!(out, "table inet {TABLE}");
     let _ = writeln!(out, "delete table inet {TABLE}");
     let _ = writeln!(out, "table inet {TABLE} {{");
+    established_chain(&mut out, rules, cidr);
     // The receiver's half (declared before the chain that jumps to it): a new flow from
     // another machine into this machine's block passes only along an `inbound` rule.
     let _ = writeln!(out, "\tchain inbound {{");
@@ -305,7 +312,14 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
             "\t\tip daddr {cidr} ip daddr != {block} oifname != \"{overlay}\" drop"
         );
     }
-    let _ = writeln!(out, "\t\tct state established,related accept");
+    // Every packet between pods asks whether its grant still holds; replies to pods' own
+    // requests outside the pod CIDR and ICMP errors of a flow pass.
+    let _ = writeln!(out, "\t\tct state related accept");
+    let _ = writeln!(
+        out,
+        "\t\tct state established ip saddr {cidr} ip daddr {cidr} jump established"
+    );
+    let _ = writeln!(out, "\t\tct state established accept");
     let _ = writeln!(out, "\t\tip saddr != {block} ip daddr {block} jump inbound");
     let _ = writeln!(out, "\t\tip saddr != {block} accept");
     imds_rule(&mut out, rules);
@@ -336,15 +350,75 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
     (out, None)
 }
 
+/// The sets and the chain that decide established flows between pods. A rule that admits a
+/// new flow marks it with the id of its grant (conntrack mark). A later packet passes while
+/// that id is a current grant (`valid`) and each end is on the grant's side for its direction
+/// (`from`, `to`), unless the view no longer names that end (`known`): a withdrawn pod on
+/// another machine keeps its flows until it stops. A removed grant cuts its flows in both
+/// directions; an address given to a pod of another app no longer matches the old grant.
+fn established_chain(out: &mut String, rules: &PolicySet, cidr: Ipv4Net) {
+    let mut valid = BTreeSet::new();
+    let (mut from, mut to) = (BTreeSet::new(), BTreeSet::new());
+    for r in &rules.established {
+        valid.insert(r.id);
+        from.extend(
+            r.from
+                .iter()
+                .filter(|ip| cidr.contains(*ip))
+                .map(|ip| (*ip, r.id)),
+        );
+        to.extend(
+            r.to.iter()
+                .filter(|ip| cidr.contains(*ip))
+                .map(|ip| (*ip, r.id)),
+        );
+    }
+    let mark = |id: &u32| format!("{id:#010x}");
+    let member = |(ip, id): &(Ipv4Addr, u32)| format!("{ip} . {}", mark(id));
+    let known: Vec<String> = rules
+        .known
+        .iter()
+        .filter(|ip| cidr.contains(*ip))
+        .map(Ipv4Addr::to_string)
+        .collect();
+    let sets: [(&str, &str, Vec<String>); 4] = [
+        ("valid", "mark", valid.iter().map(mark).collect()),
+        (
+            "from",
+            "ipv4_addr . mark",
+            from.iter().map(member).collect(),
+        ),
+        ("to", "ipv4_addr . mark", to.iter().map(member).collect()),
+        ("known", "ipv4_addr", known),
+    ];
+    for (name, kind, items) in sets {
+        let _ = writeln!(out, "\tset {name} {{\n\t\ttype {kind};");
+        if !items.is_empty() {
+            let _ = writeln!(out, "\t\telements = {{ {} }}", items.join(", "));
+        }
+        let _ = writeln!(out, "\t}}");
+    }
+    let _ = writeln!(
+        out,
+        "\tchain established {{\n\t\tct mark != @valid drop\n\
+         \t\tct direction original ip saddr @known ip saddr . ct mark != @from drop\n\
+         \t\tct direction original ip daddr @known ip daddr . ct mark != @to drop\n\
+         \t\tct direction reply ip saddr @known ip saddr . ct mark != @to drop\n\
+         \t\tct direction reply ip daddr @known ip daddr . ct mark != @from drop\n\
+         \t\taccept\n\t}}"
+    );
+}
+
 /// One accept rule per rule of `rules`, its addresses cut to `from_ok` and `to_ok` (a rule
-/// left without either side is skipped), then ICMP along every pair.
+/// left without either side is skipped), then ICMP along every pair. Each marks the flow it
+/// admits with the id of its grant.
 fn allow_rules(
     out: &mut String,
     rules: &[PolicyRule],
     from_ok: impl Fn(&Ipv4Addr) -> bool,
     to_ok: impl Fn(&Ipv4Addr) -> bool,
 ) {
-    let mut icmp_pairs: BTreeSet<(Vec<Ipv4Addr>, Vec<Ipv4Addr>)> = BTreeSet::new();
+    let mut icmp_pairs: BTreeMap<(Vec<Ipv4Addr>, Vec<Ipv4Addr>), u32> = BTreeMap::new();
     for r in rules {
         let mut from: Vec<Ipv4Addr> = r.from.iter().copied().filter(&from_ok).collect();
         let mut to: Vec<Ipv4Addr> = r.to.iter().copied().filter(&to_ok).collect();
@@ -362,25 +436,25 @@ fn allow_rules(
         let mut ports: Vec<u16> = r.ports.iter().copied().filter(|p| *p != 0).collect();
         ports.sort();
         ports.dedup();
-        let (f, t) = (set(&from), set(&to));
+        let (f, t, id) = (set(&from), set(&to), r.id);
         if ports.is_empty() {
             let _ = writeln!(
                 out,
-                "\t\tip saddr {f} ip daddr {t} meta l4proto {proto} accept"
+                "\t\tip saddr {f} ip daddr {t} meta l4proto {proto} ct mark set {id:#010x} accept"
             );
         } else {
             let _ = writeln!(
                 out,
-                "\t\tip saddr {f} ip daddr {t} {proto} dport {} accept",
+                "\t\tip saddr {f} ip daddr {t} {proto} dport {} ct mark set {id:#010x} accept",
                 set(&ports)
             );
         }
-        icmp_pairs.insert((from, to));
+        icmp_pairs.entry((from, to)).or_insert(id);
     }
-    for (from, to) in &icmp_pairs {
+    for ((from, to), id) in &icmp_pairs {
         let _ = writeln!(
             out,
-            "\t\tip saddr {} ip daddr {} meta l4proto icmp accept",
+            "\t\tip saddr {} ip daddr {} meta l4proto icmp ct mark set {id:#010x} accept",
             set(from),
             set(to)
         );
