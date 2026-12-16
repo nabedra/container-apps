@@ -66,3 +66,12 @@ The cluster is not routable from Windows (Docker bridges inside WSL) and the con
 ## Cleanup
 
 Relay stopped, `live clean` run, no container, network or volume with the prefix left (0, 0, 0), subnet 172.31.246 free, `~/nca123/live-nca-bl-pycmp004` and the Linux work directory removed, the Windows work folder (packages, venvs, wheels, logs) deleted and confirmed absent, no `NCA_*` or `PYCMP*` variable left in the Windows session. No secret was written: `keyscan.sh HEAD` is run before the push (result in the final report); the Windows user name and home path in the Windows logs are replaced by `<USER>`, `<WINHOME>` and `<WORK>` before they are copied (a case-insensitive search of the assets for the user name and the home path finds nothing).
+
+## Verdict
+
+PASS. One wheel, with no `Requires-Dist`, works in 8 virtual environments that hold nothing else: Python 3.11 to 3.14 on Linux and on Windows. The end-to-end suite passes 29 of 29 with all 87 public calls in each, and no module from outside the package and the standard library is loaded after the interpreter has started. With one `import requests` added the suite fails in all 8.
+
+Three of the eight suites failed on their first run and passed on their one rerun. None of the three failures is about a missing module:
+
+- Linux 3.12 met a daemon defect: the log of a run could answer `conflict` while its container was being removed. It is fixed in #354.
+- Windows 3.12 and 3.13 ran into the antivirus program of the laptop, which replaced the certificate of the cluster for short periods. The SDK refused the replaced certificate, which is what it must do.
