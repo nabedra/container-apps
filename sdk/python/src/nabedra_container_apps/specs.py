@@ -1087,7 +1087,8 @@ class Route(_Spec):
     ``domain``: a lowercase host name with at least two labels (no scheme, port, wildcard or IP
     address). ``path``: a path prefix starting with ``/``, without ``?``, ``#``, ``//`` or a
     trailing ``/`` (other than ``/`` itself). ``https``: ``True`` (ACME), ``False`` (plain HTTP)
-    or ``"internal"`` (the cluster's internal CA).
+    or ``"internal"`` (a certificate from the ingress proxy's own local CA; each ingress machine
+    has its own root).
     """
 
     domain: str

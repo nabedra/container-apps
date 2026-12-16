@@ -702,12 +702,15 @@ pub async fn remove(r: Req) -> ApiResult {
         ))
         .into());
     };
-    propose(
+    let outcome = propose(
         cluster,
         super::tokens::guard_infrastructure(&r, command),
         key(&r)?,
     )
     .await?;
+    if !matches!(outcome, Outcome::Replayed { .. }) {
+        r.audit("machine.removed", &format!("machine/{id}"));
+    }
     http::ok(&serde_json::json!({"removed": true}))
 }
 

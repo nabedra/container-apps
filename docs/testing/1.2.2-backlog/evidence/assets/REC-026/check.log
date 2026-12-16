@@ -1,0 +1,184 @@
+# REC-026 run 2026-12-15T21:49:24Z, load 18.96
+VERSION {'api_version': 3, 'version': '1.2.2'}
+PASS secret sec-a set: version 1
+PASS secret sec-b set: version 1
+PASS secret sec-c set: version 1
+PASS secret sec-d set: version 1
+OPS apps 1: rc 0 apps {"deployment": "d-1", "revision": 1, "variant": "1"} 
+OPS apps 2: rc 0 apps {"deployment": "d-2", "revision": 2, "variant": "2"} 
+OPS apps 3: rc 0 apps {"deployment": "d-3", "revision": 3, "variant": "3"} 
+OPS scratch: rc 0 scratch deployed {"deployment": "d-4", "revision": 4}
+scratch removed {"retained": ["v-c7a47156b536f674"]} 
+OPS jobs: rc 0 jobs deployed {"deployment": "d-5", "revision": 6}
+run finished {"run_id": "r-05defb59aa58ae77", "state": "succeeded"}
+jobs paused {"jobs": [["nightly", true], ["weekly", true]]} 
+OPS misc: rc 0 prices and machine scale {"deployment": "d-6", "revision": 7}
+webhooks {"deployment": "d-7", "revision": 8} 
+PASS setup deployments: 7 deployments
+PASS token admin2 created: rc 0
+PASS token read created: rc 0
+PASS token infrastructure created: rc 0
+PASS token deploy created: rc 0
+PASS token read-revoked created: rc 0
+PASS fifth token revoked: {'revoked': True}
+TOKENS source: 7 active: [('admin', '7b25857eceb4'), ('admin', 'f835a50478a4'), ('deploy', '02e9ff2c613b'), ('infrastructure', 'f96ebbd606b6'), ('join-as-controller', '32bb4415c92e'), ('join-as-controller', 'bc99ef02e258'), ('read', 'a34e9508e9e0')]
+PASS source pods ready: web 2, api 1
+PASS source containers hold the original secret values: 6 (container, secret) pairs
+QUIET revision 8 newest event 63 unchanged for 20 s
+READ source before the backup: 2 apps, 2 jobs, 2 webhooks, 4 secrets, 7 tokens, 1 runs, 1 volumes, 63 events, revision 8, 0.9 s, load 11.89
+BACKUP rc 0, authority rc 0, took 1.5 s, load 12.05
+BACKUP output {"bytes": 909376, "file": "/root/b1.db"} | authority output keys ['file', 'sha256']
+PASS no write in flight: revision and newest event did not move: 20 samples over 11.9 s (backup at +5.0 s to +6.5 s), values [(8, 63)]
+READ source right after the backup: 2 apps, 2 jobs, 2 webhooks, 4 secrets, 7 tokens, 1 runs, 1 volumes, 63 events, revision 8, 0.8 s, load 12.05
+DIFF source before vs after the backup (the source was quiet): 0 differences
+PASS source reading before and after the backup equal: 0 differences, 0 new events
+PASS b1.db copied out
+PASS b1-authority.json copied out
+BACKUP file 909376 bytes sha256 5df589278d97312e; authority 2457 bytes sha256 ea40f68306529fe1cbabc44ac92c9331cdd5e7cb6b8c11cb3b269b42399feea3
+PASS printed authority sha256 equals the file's
+OPS late: 0 late {"1 secret changed": 2, "2 token created": "01fc6286c6a2", "3 app deployed": 9, "4 job resumed": "weekly", "5 webhook deployed": 10} 
+PASS five later writes made: late {"1 secret changed": 2, "2 token created": "01fc6286c6a2", "3 app deployed": 9, "4 job resumed": "weekly", "5 webhook deployed": 10}
+READ source after the five later writes: 3 apps, 2 jobs, 3 webhooks, 4 secrets, 8 tokens, 1 runs, 1 volumes, 71 events, revision 10, 0.9 s, load 11.59
+AFTER WRITES revision 10 (backup 8), newest event 71 (backup 63)
+PASS source answers key admin2 on /v3/apps with 200: 200
+PASS source answers key read on /v3/apps with 200: 200
+PASS source answers key infrastructure on /v3/cluster/status with 200: 200
+PASS source answers key deploy on /v3/apps/web/status with 200: 200
+PASS source answers key read-revoked on /v3/apps with 401: 401
+PASS source answers key admin on /v3/apps with 200: 200
+RESTORE init rc 0 1.3 s; result keys ['ca_fingerprint', 'cluster_id', 'machine', 'api_key'] cluster_id 8d74b082-ee38-4bad-9d13-f93f0ef59011 machine 0000000000000004
+PASS restore exits 0 and prints an admin key: 1.3 s
+PASS restored cluster answers with the new admin key: 0.0 s after init returned
+READ restored, first reading: 2 apps, 2 jobs, 2 webhooks, 4 secrets, 1 tokens, 1 runs, 1 volumes, 73 events, revision 8, 0.9 s, load 11.59
+PODS {"t": 0.9, "web": [[0, "0000000000000004", "starting", false], [1, "0000000000000004", "starting", false]], "web_status": "degraded", "api": [[0, "0000000000000004", "starting", false]], "api_status": "degraded"}
+PODS {"t": 6.0, "web": [[0, "0000000000000004", "ready", true], [1, "0000000000000004", "ready", true]], "web_status": "ready", "api": [[0, "0000000000000004", "ready", true]], "api_status": "ready"}
+PODS final {"t": 6.0, "web": [[0, "0000000000000004", "ready", true], [1, "0000000000000004", "ready", true]], "web_status": "ready", "api": [[0, "0000000000000004", "ready", true]], "api_status": "ready"}
+PASS apps start on the new machine: after 6.0 s; web [(0, '0000000000000004', 'ready', True), (1, '0000000000000004', 'ready', True)]; api [(0, '0000000000000004', 'ready', True)]
+READ restored, after the pods started: 2 apps, 2 jobs, 2 webhooks, 4 secrets, 1 tokens, 1 runs, 1 volumes, 81 events, revision 8, 1.4 s, load 12.23
+DIFF restored first reading vs source at the backup: 3 differences
+   .sdk.volumes.list[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+   .volumes[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+   .volumes_retained[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+  first reading: revision 8 (backup 8); newest event 73 (backup 63); 10 events after the backup's newest: [(64, 'machine.joined'), (65, 'machine.ready'), (66, 'machine.left'), (67, 'app.degraded'), (68, 'app.degraded'), (69, 'pod.scheduled'), (70, 'pod.scheduled'), (71, 'pod.scheduled'), (72, 'machine.left'), (73, 'machine.left')]
+DIFF restored settled vs source at the backup: 3 differences
+   .sdk.volumes.list[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+   .volumes[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+   .volumes_retained[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+  settled: revision 8 (backup 8); newest event 81 (backup 63); 18 events after the backup's newest: [(64, 'machine.joined'), (65, 'machine.ready'), (66, 'machine.left'), (67, 'app.degraded'), (68, 'app.degraded'), (69, 'pod.scheduled'), (70, 'pod.scheduled'), (71, 'pod.scheduled'), (72, 'machine.left'), (73, 'machine.left'), (74, 'pod.started'), (75, 'pod.started'), (76, 'pod.started'), (77, 'pod.ready'), (78, 'pod.ready'), (79, 'pod.ready'), (80, 'app.ready'), (81, 'app.ready')]
+DIFF MAIN restored (first reading) vs the backup: 3 differences
+   .sdk.volumes.list[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+   .volumes[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+   .volumes_retained[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+DIFF restored (first reading) vs the reading before the backup: 3 differences
+   .sdk.volumes.list[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+   .volumes[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+   .volumes_retained[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+DIFF restored (settled) vs the backup: 3 differences
+   .sdk.volumes.list[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+   .volumes[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+   .volumes_retained[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+FAIL collections, history, events up to the backup: JSON difference empty (first reading): 3 differences
+PASS same revision as at the backup (first reading): 8 vs 8
+FAIL same newest event as at the backup (first reading): 73 vs 63; added: [(64, 'machine.joined'), (65, 'machine.ready'), (66, 'machine.left'), (67, 'app.degraded'), (68, 'app.degraded'), (69, 'pod.scheduled'), (70, 'pod.scheduled'), (71, 'pod.scheduled'), (72, 'machine.left'), (73, 'machine.left')]
+FAIL settled reading: JSON difference empty: 3 differences
+PASS settled reading: same revision: 8 vs 8
+FAIL settled reading: same newest event: 81 vs 63; added: [(64, 'machine.joined'), (65, 'machine.ready'), (66, 'machine.left'), (67, 'app.degraded'), (68, 'app.degraded'), (69, 'pod.scheduled'), (70, 'pod.scheduled'), (71, 'pod.scheduled'), (72, 'machine.left'), (73, 'machine.left'), (74, 'pod.started'), (75, 'pod.started'), (76, 'pod.started'), (77, 'pod.ready'), (78, 'pod.ready'), (79, 'pod.ready'), (80, 'app.ready'), (81, 'app.ready')]
+RESTORED container secret hashes equal the original: {'S1': [True, True], 'S2': [True, True], 'S3': [True], 'S4': [True]}
+PASS each of the 4 secrets equals the original inside a new container: 6 pairs: {'S1': [True, True], 'S2': [True, True], 'S3': [True], 'S4': [True]}
+PASS the later value of sec-a is not in the new container
+PASS later write 1 absent: sec-a at the backup's version
+PASS later write 3 absent: no late-app: ['api', 'web']
+PASS later write 4 absent: weekly still paused: [('nightly', True), ('weekly', True)]
+PASS later write 5 absent: no late-hook
+PASS later writes are in the source: 10 > 8
+PASS tokens.list of the restored cluster holds none of the source's tokens: restored lists 1: [('admin', True)]
+PASS tokens.list holds the new admin key's token
+MACHINES restored: [('0000000000000004', 'active', 'controller')] | source: ['0000000000000001', '0000000000000002', '0000000000000003']
+PASS API and `nca machines` of the restored cluster list none of the 3 source machines: restored lists 1: ['0000000000000004']; CLI 1
+CLUSTER STATUS restored: id 8d74b082-ee38-4bad-9d13-f93f0ef59011 name nca-bl-rec026 voters ['0000000000000004'] | source id 8d74b082-ee38-4bad-9d13-f93f0ef59011
+PASS old admin2 key refused by the restored cluster with 401: 401 {'error': {'code': 'unauthenticated', 'message': 'invalid or expired credential', 'request_id': 'req
+PASS old read key refused by the restored cluster with 401: 401 {'error': {'code': 'unauthenticated', 'message': 'invalid or expired credential', 'request_id': 'req
+PASS old infrastructure key refused by the restored cluster with 401: 401 {'error': {'code': 'unauthenticated', 'message': 'invalid or expired credential', 'request_id': 'req
+PASS old deploy key refused by the restored cluster with 401: 401 {'error': {'code': 'unauthenticated', 'message': 'invalid or expired credential', 'request_id': 'req
+PASS old read-revoked key refused by the restored cluster with 401: 401 {'error': {'code': 'unauthenticated', 'message': 'invalid or expired credential', 'request_id': 'req
+PASS old admin key refused by the restored cluster with 401: 401 {'error': {'code': 'unauthenticated', 'message': 'invalid or expired credential', 'request_id': 'req
+PASS new admin key works (GET /v3/apps): 200
+PASS new admin key works on an admin-only route (GET /v3/tokens): 200
+OLD admin key trusting the old CA: SSLCertVerificationError [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate c
+PEER restored, no certificate: HTTP 401 {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cluster CA","request_i
+PEER restored, its own machine certificate: HTTP 200 null
+PEER source m1, source m2's certificate: HTTP 200 null
+PASS probe works: the restored machine's own certificate is accepted by the peer API: HTTP 200 null
+PASS probe works: the source accepts its own machine certificate: HTTP 200 null
+PASS probe works: no certificate gets a 401 from the restored peer API: HTTP 401 {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cluster CA","request_i
+PEER restored, old certificate of m1: SSLError: [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2711)
+PASS old machine certificate of m1 refused by the restored cluster: SSLError: [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2711)
+PEER restored, old certificate of m2: SSLError: [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2711)
+PASS old machine certificate of m2 refused by the restored cluster: SSLError: [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2711)
+PEER restored, old certificate of m3: SSLError: [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2711)
+PASS old machine certificate of m3 refused by the restored cluster: SSLError: [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2711)
+# CONTROLS (the same compare() on wrong inputs; they must fail)
+DIFF CONTROL 1: the source read after the five later writes (what a later backup would hold) vs restored: 107 differences
+   .apps[len]: 3  |  2
+   .apps[1].env.S1: "<absent>"  |  {"secret": "sec-a"}
+   .apps[1].env.S2: "<absent>"  |  {"secret": "sec-b"}
+   .apps[1].env.VARIANT: "<absent>"  |  "3"
+   .apps[1].health: null  |  "/"
+   .apps[1].id: "late-app"  |  "web"
+   .apps[1].scale: 1  |  2
+   .apps[1].version: 9  |  3
+   .cluster.revision: 10  |  8
+   .events[63].app_id: "web"  |  null
+   .events[63].data.address: "<absent>"  |  "172.31.252.14:7400"
+   .events[63].data.app_id: "web"  |  "<absent>"
+   .events[63].data.architecture: "<absent>"  |  "amd64"
+   .events[63].data.cloud: "<absent>"  |  null
+   .events[63].data.generation: 4  |  "<absent>"
+   .events[63].data.instance_id: "<absent>"  |  null
+   .events[63].data.instance_type: "<absent>"  |  null
+   .events[63].data.labels: "<absent>"  |  {"ingress": "true"}
+   .events[63].data.machine_id: "0000000000000001"  |  "0000000000000004"
+   .events[63].data.pod_id: "web:0:164"  |  "<absent>"
+   .events[63].data.role: "<absent>"  |  "controller"
+   .events[63].data.zone: "<absent>"  |  null
+   .events[63].machine_id: "0000000000000001"  |  "0000000000000004"
+   .events[63].timestamp: 1797371475345  |  1797371482518
+   .events[63].type: "pod.scheduled"  |  "machine.joined"
+   .events[64].app_id: "late-app"  |  null
+   .events[64].data.app_id: "late-app"  |  "<absent>"
+   .events[64].data.generation: 1  |  "<absent>"
+   .events[64].data.machine_id: "<absent>"  |  "0000000000000004"
+   .events[64].data.revision: 9  |  "<absent>"
+   .events[64].machine_id: null  |  "0000000000000004"
+   .events[64].timestamp: 1797371475505  |  1797371482518
+   .events[64].type: "app.created"  |  "machine.ready"
+   .events[65].app_id: "late-app"  |  null
+   .events[65].data.app_id: "late-app"  |  "<absent>"
+   .events[65].data.generation: 1  |  "<absent>"
+   .events[65].data.pod_id: "late-app:0:170"  |  "<absent>"
+   .events[65].timestamp: 1797371475684  |  1797371483089
+   .events[65].type: "pod.scheduled"  |  "machine.left"
+   .events[66].app_id: "web"  |  "api"
+PASS control 1 fails the comparison (later writes seen): 107 differences
+DIFF CONTROL 2: the saved answers with one revision of `web` removed vs restored: 10 differences
+   .history:web[len]: 2  |  3
+   .history:web[0].created_at: 1797371371146  |  1797371400674
+   .history:web[0].id: 2  |  3
+   .history:web[0].spec.env.VARIANT: "2"  |  "3"
+   .history:web[1].created_at: 1797371366425  |  1797371371146
+   .history:web[1].id: 1  |  2
+   .history:web[1].spec.env.VARIANT: "1"  |  "2"
+   .sdk.volumes.list[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+   .volumes[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+   .volumes_retained[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+PASS control 2 fails the comparison (one revision missing): 10 differences
+DIFF CONTROL 3: the saved answers with the newest event removed vs restored: 3 differences
+   .sdk.volumes.list[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+   .volumes[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+   .volumes_retained[0].message: null  |  "data pinned to unavailable machine 0000000000000001"
+PASS control 3 notices the newest event: 3 differences, 11 extra events
+# 57 of 61 assertions hold, 4 fail
+FAILED: collections, history, events up to the backup: JSON difference empty (first reading) 3 differences
+FAILED: same newest event as at the backup (first reading) 73 vs 63; added: [(64, 'machine.joined'), (65, 'machine.ready'), (66, 'machine.left'), (67, 'app.degraded'), (68, 'app.degraded'), (69, 'pod.scheduled'), (70, 'pod.scheduled'), (71, 'pod.scheduled'), (72, 'machine.left'), (73, 'machine.left')]
+FAILED: settled reading: JSON difference empty 3 differences
+FAILED: settled reading: same newest event 81 vs 63; added: [(64, 'machine.joined'), (65, 'machine.ready'), (66, 'machine.left'), (67, 'app.degraded'), (68, 'app.degraded'), (69, 'pod.scheduled'), (70, 'pod.scheduled'), (71, 'pod.scheduled'), (72, 'machine.left'), (73, 'machine.left'), (74, 'pod.started'), (75, 'pod.started'), (76, 'pod.started'), (77, 'pod.ready'), (78, 'pod.ready'), (79, 'pod.ready'), (80, 'app.ready'), (81, 'app.ready')]

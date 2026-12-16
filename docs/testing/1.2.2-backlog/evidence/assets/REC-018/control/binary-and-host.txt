@@ -1,0 +1,8 @@
+f6093e5e58be1c7fed32d4e5f32884a8a3c596bc36074df5772030c4ec9ee722  /home/dev/nca123/rel/mut-REC-018
+f6093e5e58be1c7fed32d4e5f32884a8a3c596bc36074df5772030c4ec9ee722  /home/dev/nca123/live-nca-bl-rec018/nca
+m1: f6093e5e58be1c7fed32d4e5f32884a8a3c596bc36074df5772030c4ec9ee722  /usr/local/bin/nca
+m2: f6093e5e58be1c7fed32d4e5f32884a8a3c596bc36074df5772030c4ec9ee722  /usr/local/bin/nca
+m3: f6093e5e58be1c7fed32d4e5f32884a8a3c596bc36074df5772030c4ec9ee722  /usr/local/bin/nca
+m4: f6093e5e58be1c7fed32d4e5f32884a8a3c596bc36074df5772030c4ec9ee722  /usr/local/bin/nca
+ 13:14:14 up  1:22,  1 user,  load average: 21.11, 18.31, 16.86
+ 13:20:46 up  1:28,  1 user,  load average: 10.00, 12.41, 14.56

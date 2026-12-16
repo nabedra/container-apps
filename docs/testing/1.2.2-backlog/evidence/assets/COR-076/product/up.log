@@ -1,0 +1,10 @@
+Prepared nca-bl-cor076 at 172.31.253.29:5000; log /home/dev/nca123/live-nca-bl-cor076/fixture.log
+c11909a154f6c7b74ec3d0d1870745614ccf8349125aaca3587e75cb0b49b177
+test server answers
+m1: nameserver 172.31.253.40
+m2: nameserver 172.31.253.40
+m3: nameserver 172.31.253.40
+m4: nameserver 172.31.253.40
+nca 1.2.2
+Enrolled nca-bl-cor076, controllers m1/m2/m4 and worker m3
+exit 0

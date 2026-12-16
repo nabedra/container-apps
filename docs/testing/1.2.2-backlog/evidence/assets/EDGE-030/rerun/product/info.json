@@ -1,0 +1,79 @@
+[
+ [
+  "force flags in help text",
+  {
+   "--help": [],
+   "init --help": [],
+   "join --help": [],
+   "cluster --help": [],
+   "machine --help": [],
+   "uninstall --help": []
+  }
+ ],
+ [
+  "lines in README and API documents that name force or overwrite together with init, restore or join",
+  [
+   "docs/api/v2.md:601",
+   "docs/api/v2.md:1072"
+  ]
+ ],
+ [
+  "stopped m1 restore A",
+  "stopped daemon: cached name 'nca-bl-edge030-a'; form seen: name and id"
+ ],
+ [
+  "stopped m1 restore A: every file, not excluding the files the running daemon writes",
+  []
+ ],
+ [
+  "stopped m1 restore B",
+  "stopped daemon: cached name 'nca-bl-edge030-a'; form seen: name and id"
+ ],
+ [
+  "stopped m1 restore B: every file, not excluding the files the running daemon writes",
+  []
+ ],
+ [
+  "stopped m2 restore A",
+  "stopped daemon: cached name 'nca-bl-edge030-a'; form seen: name and id"
+ ],
+ [
+  "stopped m2 restore A: every file, not excluding the files the running daemon writes",
+  []
+ ],
+ [
+  "stopped m2 restore B",
+  "stopped daemon: cached name 'nca-bl-edge030-a'; form seen: name and id"
+ ],
+ [
+  "stopped m2 restore B: every file, not excluding the files the running daemon writes",
+  []
+ ],
+ [
+  "m5 stopped right after the restore: name cached in local.db",
+  "nca-bl-edge030-b"
+ ],
+ [
+  "stopped m5 (just restored) restore A",
+  "stopped daemon: cached name 'nca-bl-edge030-b'; form seen: name and id"
+ ],
+ [
+  "stopped m5 (just restored) restore A: every file, not excluding the files the running daemon writes",
+  []
+ ],
+ [
+  "m5 serves the restored app pod",
+  true
+ ],
+ [
+  "compare_restart applied to each running attempt: differences",
+  {
+   "running m1 restore A": [],
+   "running m1 restore B": [],
+   "running m2 restore A": [],
+   "running m2 restore B": [],
+   "running m5 (restored) restore B": [],
+   "running m5 (restored) restore A": []
+  }
+ ]
+]

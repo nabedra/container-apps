@@ -185,10 +185,13 @@ pub trait HostNet: Send + Sync + 'static {
         Ok(())
     }
     /// Applies a kernel deadline to the worker prefixes in the current sparse view.
+    /// `listeners`: every enrolled machine's gossip and WireGuard endpoint, which this
+    /// machine's pods may not send to.
     async fn apply_overlay_authorization(
         &self,
         _prefixes: &[(Ipv4Net, bool)],
         _worker_ms: u64,
+        _listeners: &[std::net::SocketAddrV4],
     ) -> Result<()> {
         Ok(())
     }
@@ -831,6 +834,7 @@ impl Node {
                 cfg.ecr_endpoint.clone(),
                 cfg.metadata_url.clone(),
             )),
+            job_started: Arc::new(tokio::sync::watch::channel(0).0),
         };
         tasks.extend(machine::start(mctx.clone(), shutdown_rx.clone()).await?);
         {

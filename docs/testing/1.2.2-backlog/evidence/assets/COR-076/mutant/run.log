@@ -1,0 +1,18 @@
+[    0.1s] machines 4, nca 1.2.2
+[    0.1s] uptime start: 12:15:24 up 23 min,  1 user,  load average: 10.52, 14.05, 11.52
+[   17.7s] uptime deployed: 12:15:42 up 23 min,  1 user,  load average: 9.94, 13.67, 11.45
+[   32.0s] q: 3 pods ready after 14.3s
+[   32.0s] q: chosen q:0:48@m1, q:1:48@m2, q:2:48@m3
+[   37.1s] bare: 3 pods ready after 5.1s
+[   37.2s] bare: chosen bare:0:48@m1, bare:1:48@m2, bare:2:48@m3
+[   42.2s] peer: 1 pods ready after 5.1s
+[   47.3s] other: 1 pods ready after 5.1s
+[   55.8s] set main-q: 3 pod runs, 3 host runs
+[   55.8s] uptime set-main-q: 12:16:20 up 24 min,  1 user,  load average: 6.88, 12.52, 11.14
+[   59.5s] set main-bare: 3 pod runs, 3 host runs
+[   59.5s] uptime set-main-bare: 12:16:23 up 24 min,  1 user,  load average: 7.05, 12.46, 11.13
+[   61.4s] set internal-q: 3 pod runs, 3 host runs
+[   61.4s] uptime set-internal-q: 12:16:25 up 24 min,  1 user,  load average: 7.05, 12.46, 11.13
+[   62.3s] set internal-bare: 3 pod runs, 0 host runs
+[   62.3s] uptime set-internal-bare: 12:16:26 up 24 min,  1 user,  load average: 6.64, 12.28, 11.08
+[   63.0s] uptime end: 12:16:27 up 24 min,  1 user,  load average: 6.64, 12.28, 11.08

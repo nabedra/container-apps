@@ -244,10 +244,11 @@ pub async fn logs(
     let request_id = rid.map(|Extension(RequestId(id))| id).unwrap_or_default();
     let query = super::apps_read::log_query(&r)?;
     read_barrier(&r).await?;
-    let (cluster, state) = voter(&r.ctx)?;
+    let (_, state) = voter(&r.ctx)?;
     let target = state
         .cron_run_target(&run_id)?
         .ok_or_else(|| not_found(&run_id))?;
+    let explicit = r.query.contains_key("attempt");
     let placed = if let Some(value) = r.query.get("attempt") {
         let n = value
             .parse::<u32>()
@@ -260,16 +261,114 @@ pub async fn logs(
     } else {
         target.placed
     };
-    let Some((attempt, machine)) = placed else {
-        return Err(
-            Error::not_found(format!("run {run_id:?} has not started a pod yet: no logs")).into(),
-        );
+    let follow = query.follow;
+    let lines = match placed {
+        Some(placed) => {
+            attempt_lines(
+                &r,
+                (&target.scope, &target.job),
+                &run_id,
+                placed,
+                query,
+                &request_id,
+            )
+            .await?
+        }
+        // A follow of a run that has not placed an attempt yet waits for it.
+        None if follow && !explicit && !finished(state, &run_id)? => {
+            let state = state.clone();
+            let opened = async move {
+                let placed = first_placed(&state, &run_id).await;
+                let lines = match placed {
+                    Ok(Some(placed)) => {
+                        attempt_lines(
+                            &r,
+                            (&target.scope, &target.job),
+                            &run_id,
+                            placed,
+                            query,
+                            &request_id,
+                        )
+                        .await
+                    }
+                    Ok(None) => return futures_util::stream::empty().boxed(),
+                    Err(e) => Err(e),
+                };
+                lines.unwrap_or_else(|e| {
+                    futures_util::stream::iter([error_line(e, &request_id)]).boxed()
+                })
+            };
+            futures_util::stream::once(opened).flatten().boxed()
+        }
+        None => {
+            return Err(Error::not_found(format!(
+                "run {run_id:?} has not started a pod yet: no logs"
+            ))
+            .into());
+        }
     };
-    let instance = InstanceId::new(
-        target.scope.clone(),
-        format!("{}.{run_id}", target.job),
-        attempt,
+    let mut resp = Response::new(Body::from_stream(keepalive(lines, follow)));
+    resp.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/x-ndjson"),
     );
+    Ok(resp)
+}
+
+/// Whether the run ended (or is no longer kept).
+fn finished(state: &crate::state::StateReader, run_id: &str) -> Result<bool> {
+    Ok(state
+        .cron_run(run_id)?
+        .is_none_or(|run| terminal(run.state)))
+}
+
+/// Waits until the run placed an attempt; `None` once it ended without one.
+async fn first_placed(
+    state: &crate::state::StateReader,
+    run_id: &str,
+) -> Result<Option<(u32, MachineId)>> {
+    let mut changes = state.changes();
+    loop {
+        changes.borrow_and_update();
+        let target = state
+            .cron_run_target(run_id)?
+            .ok_or_else(|| not_found(run_id))?;
+        if target.placed.is_some() {
+            return Ok(target.placed);
+        }
+        if finished(state, run_id)? {
+            return Ok(None);
+        }
+        changes
+            .changed()
+            .await
+            .map_err(|_| Error::unavailable("this machine stopped"))?;
+    }
+}
+
+/// The NDJSON lines of one placed attempt, from this machine or the one that ran it.
+async fn attempt_lines(
+    r: &Req,
+    (scope, job): (&str, &str),
+    run_id: &str,
+    (attempt, machine): (u32, MachineId),
+    mut query: LogQuery,
+    request_id: &str,
+) -> Result<futures_util::stream::BoxStream<'static, Bytes>> {
+    let (cluster, state) = voter(&r.ctx)?;
+    // A finished attempt has nothing to wait for: its machine answers what it kept.
+    if query.follow {
+        let done = state.read(|c| {
+            Ok(c.query_row(
+                "SELECT state NOT IN ('pending','running','unknown') FROM job_run WHERE id=?1 AND attempt=?2",
+                params![run_id, attempt],
+                |row| row.get::<_, bool>(0),
+            )
+            .optional()?)
+        })?;
+        query.follow = !done.unwrap_or(false);
+    }
+    let instance = InstanceId::new(scope, format!("{job}.{run_id}"), attempt);
     let rec = state.machine(machine)?.ok_or_else(|| {
         Error::not_found(format!(
             "machine {machine} was removed: the logs of run {run_id:?} went with it"
@@ -284,34 +383,29 @@ pub async fn logs(
         crate::machine::joblogs::stream(m, &instance, &query).await?
     } else {
         if !rec.reachable {
-            return Err(Error::unavailable(format!("machine {machine} is unreachable")).into());
+            return Err(Error::unavailable(format!(
+                "machine {machine} is unreachable"
+            )));
         }
         peer_logs(
-            &r,
+            r,
             cluster,
             (machine, rec.info.advertise),
             &instance,
             &query,
-            &request_id,
+            request_id,
         )
         .await?
     };
-    let pod_id = format!("{}:{}.{run_id}:{attempt}", target.scope, target.job);
-    let lines = ndjson(
+    let pod_id = format!("{scope}:{job}.{run_id}:{attempt}");
+    Ok(ndjson(
         lines,
-        target.job,
-        run_id,
+        job.to_string(),
+        run_id.to_string(),
         attempt,
         pod_id,
-        query.follow,
-        request_id,
-    );
-    let mut resp = Response::new(Body::from_stream(lines));
-    resp.headers_mut().insert(
-        header::CONTENT_TYPE,
-        HeaderValue::from_static("application/x-ndjson"),
-    );
-    Ok(resp)
+        request_id.to_string(),
+    ))
 }
 
 /// The log lines of `instance` from the machine that ran it. The read carries this request's
@@ -366,17 +460,15 @@ async fn peer_logs(
     Ok(crate::api::peer::log_lines_of(body))
 }
 
-/// Log lines -> NDJSON `Log` lines; an error ends the stream with an `{"error"}` line. While
-/// following, an empty line keeps a silent stream open.
+/// Log lines -> NDJSON `Log` lines; an error ends the stream with an `{"error"}` line.
 fn ndjson(
     lines: LogLines,
     job_id: String,
     run_id: String,
     attempt: u32,
     pod_id: String,
-    follow: bool,
     request_id: String,
-) -> impl futures_util::Stream<Item = std::result::Result<Bytes, std::io::Error>> {
+) -> futures_util::stream::BoxStream<'static, Bytes> {
     futures_util::stream::unfold(Some(lines), move |lines| {
         let job_id = job_id.clone();
         let run_id = run_id.clone();
@@ -384,29 +476,44 @@ fn ndjson(
         let request_id = request_id.clone();
         async move {
             let mut lines = lines?;
-            let next = if follow {
-                match tokio::time::timeout(KEEPALIVE, lines.next()).await {
-                    Err(_) => return Some((Ok(Bytes::from_static(b"\n")), Some(lines))),
-                    Ok(next) => next,
-                }
-            } else {
-                lines.next().await
-            };
-            match next? {
+            match lines.next().await? {
                 Ok(line) => {
                     let log = json!({"job_id":job_id,"run_id":run_id,"attempt":attempt,"pod_id":pod_id,
                         "timestamp":line.timestamp,"message":line.message,
                         "stream":match line.stream{LogSource::Stdout=>"stdout",LogSource::Stderr=>"stderr"}});
                     let mut bytes = serde_json::to_vec(&log).unwrap_or_default();
                     bytes.push(b'\n');
-                    Some((Ok(Bytes::from(bytes)), Some(lines)))
+                    Some((Bytes::from(bytes), Some(lines)))
                 }
-                Err(e) => {
-                    let mut bytes = serde_json::to_vec(&e.body(&request_id)).unwrap_or_default();
-                    bytes.push(b'\n');
-                    Some((Ok(Bytes::from(bytes)), None))
-                }
+                Err(e) => Some((error_line(e, &request_id), None)),
             }
         }
+    })
+    .boxed()
+}
+
+/// The `{"error"}` line that ends a stream.
+fn error_line(e: Error, request_id: &str) -> Bytes {
+    let mut bytes = serde_json::to_vec(&e.body(request_id)).unwrap_or_default();
+    bytes.push(b'\n');
+    Bytes::from(bytes)
+}
+
+/// While following, an empty line keeps a silent stream open (also while it waits for the
+/// attempt's pod).
+fn keepalive(
+    lines: futures_util::stream::BoxStream<'static, Bytes>,
+    follow: bool,
+) -> impl futures_util::Stream<Item = std::result::Result<Bytes, std::io::Error>> {
+    futures_util::stream::unfold(lines, move |mut lines| async move {
+        let next = if follow {
+            match tokio::time::timeout(KEEPALIVE, lines.next()).await {
+                Err(_) => return Some((Ok(Bytes::from_static(b"\n")), lines)),
+                Ok(next) => next,
+            }
+        } else {
+            lines.next().await
+        };
+        next.map(|bytes| (Ok(bytes), lines))
     })
 }

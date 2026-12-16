@@ -1164,16 +1164,19 @@ pub async fn handle_join(
     token_bearer: &str,
     req: JoinRequest,
 ) -> Result<JoinResponse> {
-    handle_join_for_role(cluster, token_bearer, req, None).await
+    Ok(handle_join_for_role(cluster, token_bearer, req, None)
+        .await?
+        .0)
 }
 
-/// Serving side of enrolment (rule "Join"): one identity per `install_id`.
+/// Serving side of enrolment (rule "Join"): one identity per `install_id`. Also returns the
+/// join token's id when this request registered the machine (`None` for a retry).
 pub(crate) async fn handle_join_for_role(
     cluster: &crate::NodeCluster,
     token_bearer: &str,
     mut req: JoinRequest,
     expected_role: Option<crate::v2::wire::MachineRole>,
-) -> Result<JoinResponse> {
+) -> Result<(JoinResponse, Option<TokenId>)> {
     let raft = cluster
         .raft
         .as_ref()
@@ -1205,6 +1208,7 @@ pub(crate) async fn handle_join_for_role(
     }
     let recipient_key = auth::csr_key_id(&req.csr_pem)?;
     let existing = state.machine_by_install_id(req.install_id)?;
+    let mut registered = None;
     let (id, block) = match existing {
         Some(rec) => {
             // A retry: same token, same identity, until the machine is joined.
@@ -1239,7 +1243,10 @@ pub(crate) async fn handle_join_for_role(
             )
             .await?
             {
-                Outcome::Machine { id, block } => (id, block),
+                Outcome::Machine { id, block } => {
+                    registered = Some(token_id.clone());
+                    (id, block)
+                }
                 other => {
                     // A replayed or unexpected outcome: read the committed record.
                     tracing::warn!(?other, "register returned no identity; reading it back");
@@ -1267,7 +1274,7 @@ pub(crate) async fn handle_join_for_role(
     let issuer = if control { &keys.ca } else { &keys.worker_ca };
     let cert_pem = issuer.issue_csr(id, &sans, control, &req.csr_pem)?;
     let voters = voter_addrs(raft, state)?;
-    Ok(JoinResponse {
+    let response = JoinResponse {
         machine: id,
         cluster_id: cluster.identity.cluster,
         block,
@@ -1286,7 +1293,8 @@ pub(crate) async fn handle_join_for_role(
         },
         seeds: voters.clone(),
         voters,
-    })
+    };
+    Ok((response, registered))
 }
 
 fn validate_info(info: &MachineInfo) -> Result<()> {
@@ -1547,9 +1555,12 @@ impl crate::leader::LeaderTask for VoterTask {
 /// Backup-only cluster ID and vault key. Signing keys remain on the control plane.
 const BACKUP_KEYS_TABLE: &str = "nca_backup_keys";
 
-/// `nca cluster backup FILE`: snapshot the data with mode 0600 from the first byte, then seal
-/// it with the trailer that names its format and carries the SHA-256 of its content
-/// ([`backup_file`], DECISIONS 37). The file appears at `path` only once it is complete.
+/// `nca cluster backup FILE`: snapshot the data with mode 0600 from the first byte, take every
+/// recoverable credential out of the copy ([`strip_credentials`]), add the cluster ID and the
+/// vault key, rebuild the copy from its live rows (`VACUUM`), then seal it with the trailer that
+/// names its format and carries the SHA-256 of its content ([`backup_file`], DECISIONS 37). The
+/// file appears at `path` only once it is complete. Raft snapshots are not made here and keep
+/// the whole state.
 pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Result<()> {
     let state = cluster
         .group_state()
@@ -1574,6 +1585,7 @@ pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Res
             c.execute("VACUUM INTO ?1", [stage.0.to_string_lossy().as_ref()])?;
         }
         let b = rusqlite::Connection::open(&stage.0)?;
+        strip_credentials(&b)?;
         b.execute_batch(&format!(
             "CREATE TABLE {BACKUP_KEYS_TABLE} (key TEXT PRIMARY KEY, value BLOB NOT NULL);"
         ))?;
@@ -1587,6 +1599,8 @@ pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Res
                 rusqlite::params![k, v],
             )?;
         }
+        // Rebuilt from its live rows: no free page or unused space keeps a cleared cell.
+        b.execute_batch("VACUUM")?;
         drop(b);
         backup_file::seal(&stage.0)?;
         match std::fs::hard_link(&stage.0, path) {
@@ -1599,6 +1613,30 @@ pub async fn backup(cluster: &crate::NodeCluster, path: &std::path::Path) -> Res
     })
     .await
     .map_err(|e| Error::internal(format!("backup task: {e}")))?
+}
+
+/// Clear, in a backup's staged copy, every credential that its vault key would open. The state
+/// database keeps each key and token only as a hash, except in `token.sealed_response`: the
+/// complete answer of `POST /v3/tokens` and `POST /v3/machines:invite` (the key, or the join
+/// token with its bootstrap script), kept for an idempotent retry for 24 hours, and the key of
+/// each run in flight (`token.run`). The live database keeps them; a restore deletes every
+/// token row anyway ([`reset_restored_state`]).
+///
+/// No rollback journal is written (it would hold the pages being cleared; a failed backup
+/// discards the stage anyway), `secure_delete` overwrites the cleared cells where they were,
+/// and the final `VACUUM` of [`backup`] leaves no free page or unused space behind.
+fn strip_credentials(b: &rusqlite::Connection) -> Result<()> {
+    let mode: String = b.query_row("PRAGMA journal_mode = OFF", [], |r| r.get(0))?;
+    if !mode.eq_ignore_ascii_case("off") {
+        return Err(Error::internal(format!(
+            "backup stage journal mode stayed {mode}"
+        )));
+    }
+    b.execute_batch(
+        "PRAGMA secure_delete = ON;
+         UPDATE token SET sealed_response = NULL WHERE sealed_response IS NOT NULL;",
+    )?;
+    Ok(())
 }
 
 struct Restored {

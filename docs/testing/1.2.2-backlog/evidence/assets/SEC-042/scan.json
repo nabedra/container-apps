@@ -1,0 +1,75 @@
+{
+ "sentinel_values": 29,
+ "by_category": {
+  "api key": 12,
+  "join token": 12,
+  "secret value": 5
+ },
+ "corpora": {
+  "journal m1 (all units)": {
+   "bytes": 2201356,
+   "hits": 0,
+   "private key headers": 0
+  },
+  "journal m2 (all units)": {
+   "bytes": 2121784,
+   "hits": 0,
+   "private key headers": 0
+  },
+  "journal m3 (all units)": {
+   "bytes": 2197576,
+   "hits": 0,
+   "private key headers": 0
+  },
+  "journal m4 (all units)": {
+   "bytes": 2081444,
+   "hits": 0,
+   "private key headers": 0
+  },
+  "cluster events": {
+   "bytes": 4414,
+   "hits": 0,
+   "private key headers": 0
+  },
+  "daemon events": {
+   "bytes": 4792,
+   "hits": 0,
+   "private key headers": 0
+  },
+  "audit lines (nca lines naming any action)": {
+   "bytes": 3050,
+   "hits": 0,
+   "private key headers": 0
+  }
+ },
+ "planted": {
+  "secret value / raw": 1,
+  "secret value / hex": 1,
+  "secret value / HEX": 1,
+  "secret value / b64+0": 1,
+  "secret value / b64+1": 1,
+  "secret value / b64+2": 1,
+  "secret value / b64url+0": 1,
+  "secret value / b64url+1": 1,
+  "secret value / b64url+2": 1,
+  "api key / raw": 2,
+  "api key / hex": 2,
+  "api key / HEX": 2,
+  "api key / b64+0": 1,
+  "api key / b64+1": 1,
+  "api key / b64+2": 1,
+  "api key / b64url+0": 1,
+  "api key / b64url+1": 1,
+  "api key / b64url+2": 1,
+  "join token / raw": 1,
+  "join token / hex": 1,
+  "join token / HEX": 1,
+  "join token / b64+0": 1,
+  "join token / b64+1": 1,
+  "join token / b64+2": 1,
+  "join token / b64url+0": 1,
+  "join token / b64url+1": 1,
+  "join token / b64url+2": 1
+ },
+ "total_hits": 0
+}

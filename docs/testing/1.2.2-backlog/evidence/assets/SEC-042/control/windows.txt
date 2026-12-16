@@ -1,0 +1,223 @@
+## 1 create read key via remote sent to m2  call 21:12:49.338 -> success 21:12:49.441 (0.103 s) detail: create 201, confirm 200
+   window 1797369168.839 .. 1797369174.442: 0 events, 0 nca journal lines, 0 naming the action
+   (0 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 2 create infrastructure key via remote sent to m2  call 21:12:49.842 -> success 21:12:49.933 (0.090 s) detail: create 201, confirm 200
+   window 1797369169.343 .. 1797369174.933: 0 events, 0 nca journal lines, 0 naming the action
+   (0 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 3 create deploy key via remote sent to m2  call 21:12:50.333 -> success 21:12:50.438 (0.105 s) detail: create 201, confirm 200
+   window 1797369169.834 .. 1797369175.438: 0 events, 0 nca journal lines, 0 naming the action
+   (0 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 4 create second admin key via remote sent to m2  call 21:12:50.838 -> success 21:12:50.915 (0.076 s) detail: create 201, confirm 200
+   window 1797369170.339 .. 1797369175.915: 0 events, 0 nca journal lines, 0 naming the action
+   (0 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 5 create join-as-worker token (invite) via remote sent to m2  call 21:12:51.315 -> success 21:12:51.384 (0.068 s) detail: create 201, confirm 200
+   window 1797369170.816 .. 1797369176.384: 0 events, 0 nca journal lines, 0 naming the action
+   (0 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 6 create join-as-controller token (invite) via remote sent to m2  call 21:12:51.784 -> success 21:12:51.859 (0.076 s) detail: create 201, confirm 200
+   window 1797369171.284 .. 1797369176.860: 0 events, 0 nca journal lines, 0 naming the action
+   (0 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 7 create join-as-worker token for the first rejoin (invite) via remote sent to m2  call 21:12:52.260 -> success 21:12:52.344 (0.084 s) detail: create 201, confirm 200
+   window 1797369171.760 .. 1797369177.344: 0 events, 0 nca journal lines, 0 naming the action
+   (0 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 8 create read key (local) via local sent to m1  call 21:12:52.744 -> success 21:12:52.866 (0.122 s) detail: rc 0
+   window 1797369172.245 .. 1797369177.867: 0 events, 0 nca journal lines, 0 naming the action
+   (0 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 9 secret set (remote) via remote sent to m2  call 21:12:53.266 -> success 21:12:53.299 (0.033 s) detail: 200 version 1
+   window 1797369172.767 .. 1797369178.300: 0 events, 0 nca journal lines, 0 naming the action
+   (0 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 10 secret set again with a new value (rotation, version 2) (remote) via remote sent to m2  call 21:12:53.700 -> success 21:12:53.731 (0.031 s) detail: 200 version 2
+   window 1797369173.200 .. 1797369178.731: 1 events, 0 nca journal lines, 0 naming the action
+   event 21:12:58.713 {"app_id": null, "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4", "cursor": 5, "data": {"machine_id": "0000000000000003"}, "id": 5, "machine_id": "0000000000000003", "timestamp": 1797369178713, "type": "machine.left"}
+   (0 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 11 secret rotate action POST :rotate (remote) via remote sent to m2  call 21:12:54.131 -> success 21:12:54.136 (0.005 s) detail: 405 {'error': {'code': 'invalid', 'message': 'method not allowed: Method Not Allowed
+   window 1797369173.631 .. 1797369179.137: 1 events, 0 nca journal lines, 0 naming the action
+   event 21:12:58.713 {"app_id": null, "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4", "cursor": 5, "data": {"machine_id": "0000000000000003"}, "id": 5, "machine_id": "0000000000000003", "timestamp": 1797369178713, "type": "machine.left"}
+   (0 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 12 secret removed (remote) via remote sent to m2  call 21:12:54.537 -> success 21:12:54.569 (0.032 s) detail: 200 {'removed': True}
+   window 1797369174.037 .. 1797369179.569: 1 events, 14 nca journal lines, 0 naming the action
+   event 21:12:58.713 {"app_id": null, "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4", "cursor": 5, "data": {"machine_id": "0000000000000003"}, "id": 5, "machine_id": "0000000000000003", "timestamp": 1797369178713, "type": "machine.left"}
+   journal m3 21:12:59.344 2026-12-15T21:12:59.344116Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca containers
+   journal m3 21:12:59.386 2026-12-15T21:12:59.386430Z ERROR nabedra_container_apps: this machine was removed from the cluster; its containers are gone and the daemon stops
+   journal m3 21:12:59.386 2026-12-15T21:12:59.386585Z  INFO nabedra_container_apps::cli: this machine left the cluster; releasing its host resources
+   (11 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 13 refused: secret write with the read key via remote sent to m2  call 21:12:54.969 -> success 21:12:54.974 (0.005 s) detail: 403 {'error': {'code': 'forbidden', 'message': 'scope read cannot call PUT /v3/secrets/{name}', 'request
+   window 1797369174.470 .. 1797369179.974: 1 events, 16 nca journal lines, 0 naming the action
+   event 21:12:58.713 {"app_id": null, "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4", "cursor": 5, "data": {"machine_id": "0000000000000003"}, "id": 5, "machine_id": "0000000000000003", "timestamp": 1797369178713, "type": "machine.left"}
+   journal m3 21:12:59.344 2026-12-15T21:12:59.344116Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca containers
+   journal m3 21:12:59.386 2026-12-15T21:12:59.386430Z ERROR nabedra_container_apps: this machine was removed from the cluster; its containers are gone and the daemon stops
+   journal m3 21:12:59.386 2026-12-15T21:12:59.386585Z  INFO nabedra_container_apps::cli: this machine left the cluster; releasing its host resources
+   journal m3 21:12:59.959 2026-12-15T21:12:59.959337Z  INFO nabedra_container_apps::cli: removed the host resources of the cluster left removed=["docker network nca", "nftables table inet nca_overlay_auth", "nftables table inet nca", "network device nca-wg", "iptables DOCKER-USER overlay rule"]
+   journal m3 21:12:59.968 2026-12-15T21:12:59.968220Z  INFO nabedra_container_apps::cli: exiting so systemd starts the daemon again in left mode
+   (11 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 14 refused: token creation with the infrastructure key via remote sent to m2  call 21:12:55.374 -> success 21:12:55.378 (0.004 s) detail: 403 {'error': {'code': 'forbidden', 'message': 'scope infrastructure cannot call POST /v3/tokens', 'requ
+   window 1797369174.875 .. 1797369180.379: 1 events, 16 nca journal lines, 0 naming the action
+   event 21:12:58.713 {"app_id": null, "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4", "cursor": 5, "data": {"machine_id": "0000000000000003"}, "id": 5, "machine_id": "0000000000000003", "timestamp": 1797369178713, "type": "machine.left"}
+   journal m3 21:12:59.344 2026-12-15T21:12:59.344116Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca containers
+   journal m3 21:12:59.386 2026-12-15T21:12:59.386430Z ERROR nabedra_container_apps: this machine was removed from the cluster; its containers are gone and the daemon stops
+   journal m3 21:12:59.386 2026-12-15T21:12:59.386585Z  INFO nabedra_container_apps::cli: this machine left the cluster; releasing its host resources
+   journal m3 21:12:59.959 2026-12-15T21:12:59.959337Z  INFO nabedra_container_apps::cli: removed the host resources of the cluster left removed=["docker network nca", "nftables table inet nca_overlay_auth", "nftables table inet nca", "network device nca-wg", "iptables DOCKER-USER overlay rule"]
+   journal m3 21:12:59.968 2026-12-15T21:12:59.968220Z  INFO nabedra_container_apps::cli: exiting so systemd starts the daemon again in left mode
+   (11 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 15 secret set (local) via local sent to m1  call 21:12:55.779 -> success 21:12:55.908 (0.129 s) detail: rc 0 
+   window 1797369175.279 .. 1797369180.908: 1 events, 16 nca journal lines, 0 naming the action
+   event 21:12:58.713 {"app_id": null, "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4", "cursor": 5, "data": {"machine_id": "0000000000000003"}, "id": 5, "machine_id": "0000000000000003", "timestamp": 1797369178713, "type": "machine.left"}
+   journal m3 21:12:59.344 2026-12-15T21:12:59.344116Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca containers
+   journal m3 21:12:59.386 2026-12-15T21:12:59.386430Z ERROR nabedra_container_apps: this machine was removed from the cluster; its containers are gone and the daemon stops
+   journal m3 21:12:59.386 2026-12-15T21:12:59.386585Z  INFO nabedra_container_apps::cli: this machine left the cluster; releasing its host resources
+   journal m3 21:12:59.959 2026-12-15T21:12:59.959337Z  INFO nabedra_container_apps::cli: removed the host resources of the cluster left removed=["docker network nca", "nftables table inet nca_overlay_auth", "nftables table inet nca", "network device nca-wg", "iptables DOCKER-USER overlay rule"]
+   journal m3 21:12:59.968 2026-12-15T21:12:59.968220Z  INFO nabedra_container_apps::cli: exiting so systemd starts the daemon again in left mode
+   (11 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 16 secret set again with a new value (rotation, version 2) (local) via local sent to m1  call 21:12:56.308 -> success 21:12:56.396 (0.088 s) detail: rc 0 
+   window 1797369175.808 .. 1797369181.396: 1 events, 16 nca journal lines, 0 naming the action
+   event 21:12:58.713 {"app_id": null, "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4", "cursor": 5, "data": {"machine_id": "0000000000000003"}, "id": 5, "machine_id": "0000000000000003", "timestamp": 1797369178713, "type": "machine.left"}
+   journal m3 21:12:59.344 2026-12-15T21:12:59.344116Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca containers
+   journal m3 21:12:59.386 2026-12-15T21:12:59.386430Z ERROR nabedra_container_apps: this machine was removed from the cluster; its containers are gone and the daemon stops
+   journal m3 21:12:59.386 2026-12-15T21:12:59.386585Z  INFO nabedra_container_apps::cli: this machine left the cluster; releasing its host resources
+   journal m3 21:12:59.959 2026-12-15T21:12:59.959337Z  INFO nabedra_container_apps::cli: removed the host resources of the cluster left removed=["docker network nca", "nftables table inet nca_overlay_auth", "nftables table inet nca", "network device nca-wg", "iptables DOCKER-USER overlay rule"]
+   journal m3 21:12:59.968 2026-12-15T21:12:59.968220Z  INFO nabedra_container_apps::cli: exiting so systemd starts the daemon again in left mode
+   (11 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 17 secret removed (local) via local sent to m1  call 21:12:56.796 -> success 21:12:56.883 (0.087 s) detail: rc 0
+   window 1797369176.296 .. 1797369181.884: 1 events, 16 nca journal lines, 0 naming the action
+   event 21:12:58.713 {"app_id": null, "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4", "cursor": 5, "data": {"machine_id": "0000000000000003"}, "id": 5, "machine_id": "0000000000000003", "timestamp": 1797369178713, "type": "machine.left"}
+   journal m3 21:12:59.344 2026-12-15T21:12:59.344116Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca containers
+   journal m3 21:12:59.386 2026-12-15T21:12:59.386430Z ERROR nabedra_container_apps: this machine was removed from the cluster; its containers are gone and the daemon stops
+   journal m3 21:12:59.386 2026-12-15T21:12:59.386585Z  INFO nabedra_container_apps::cli: this machine left the cluster; releasing its host resources
+   journal m3 21:12:59.959 2026-12-15T21:12:59.959337Z  INFO nabedra_container_apps::cli: removed the host resources of the cluster left removed=["docker network nca", "nftables table inet nca_overlay_auth", "nftables table inet nca", "network device nca-wg", "iptables DOCKER-USER overlay rule"]
+   journal m3 21:12:59.968 2026-12-15T21:12:59.968220Z  INFO nabedra_container_apps::cli: exiting so systemd starts the daemon again in left mode
+   (11 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 18 backup taken (remote) via remote sent to m2  call 21:12:57.283 -> success 21:12:57.356 (0.073 s) detail: 200 897088 bytes
+   window 1797369176.784 .. 1797369182.357: 3 events, 20 nca journal lines, 0 naming the action
+   event 21:12:58.713 {"app_id": null, "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4", "cursor": 5, "data": {"machine_id": "0000000000000003"}, "id": 5, "machine_id": "0000000000000003", "timestamp": 1797369178713, "type": "machine.left"}
+   daemon event (m3) 21:13:02.230 {"app_id": null, "cluster_id": "", "cursor": 5, "data": {"machine": "0000000000000003"}, "id": 5, "machine_id": null, "timestamp": 1797369182231, "type": "daemon.started"}
+   daemon event (m3) 21:13:02.244 {"app_id": null, "cluster_id": "", "cursor": 6, "data": {"machine": null}, "id": 6, "machine_id": null, "timestamp": 1797369182245, "type": "daemon.ready"}
+   journal m3 21:12:59.344 2026-12-15T21:12:59.344116Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca containers
+   journal m3 21:12:59.386 2026-12-15T21:12:59.386430Z ERROR nabedra_container_apps: this machine was removed from the cluster; its containers are gone and the daemon stops
+   journal m3 21:12:59.386 2026-12-15T21:12:59.386585Z  INFO nabedra_container_apps::cli: this machine left the cluster; releasing its host resources
+   journal m3 21:12:59.959 2026-12-15T21:12:59.959337Z  INFO nabedra_container_apps::cli: removed the host resources of the cluster left removed=["docker network nca", "nftables table inet nca_overlay_auth", "nftables table inet nca", "network device nca-wg", "iptables DOCKER-USER overlay rule"]
+   journal m3 21:12:59.968 2026-12-15T21:12:59.968220Z  INFO nabedra_container_apps::cli: exiting so systemd starts the daemon again in left mode
+   journal m3 21:13:02.229 2026-12-15T21:13:02.229601Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+   journal m3 21:13:02.243 2026-12-15T21:13:02.243447Z  INFO nabedra_container_apps::cluster: this machine left the cluster: its identity and cluster files are forgotten machine=0000000000000003 cluster=2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4
+   journal m3 21:13:02.247 2026-12-15T21:13:02.247848Z  INFO nabedra_container_apps: daemon started: this machine left its cluster and serves only its Unix socket machine=0000000000000003 cluster=2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4
+   journal m3 21:13:02.247 2026-12-15T21:13:02.247928Z  INFO nabedra_container_apps::cli: nca daemon started
+   (11 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 19 backup taken (local) via local sent to m1  call 21:12:57.757 -> success 21:12:58.122 (0.365 s) detail: rc 0
+   window 1797369177.258 .. 1797369183.122: 3 events, 20 nca journal lines, 0 naming the action
+   event 21:12:58.713 {"app_id": null, "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4", "cursor": 5, "data": {"machine_id": "0000000000000003"}, "id": 5, "machine_id": "0000000000000003", "timestamp": 1797369178713, "type": "machine.left"}
+   daemon event (m3) 21:13:02.230 {"app_id": null, "cluster_id": "", "cursor": 5, "data": {"machine": "0000000000000003"}, "id": 5, "machine_id": null, "timestamp": 1797369182231, "type": "daemon.started"}
+   daemon event (m3) 21:13:02.244 {"app_id": null, "cluster_id": "", "cursor": 6, "data": {"machine": null}, "id": 6, "machine_id": null, "timestamp": 1797369182245, "type": "daemon.ready"}
+   journal m3 21:12:59.344 2026-12-15T21:12:59.344116Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca containers
+   journal m3 21:12:59.386 2026-12-15T21:12:59.386430Z ERROR nabedra_container_apps: this machine was removed from the cluster; its containers are gone and the daemon stops
+   journal m3 21:12:59.386 2026-12-15T21:12:59.386585Z  INFO nabedra_container_apps::cli: this machine left the cluster; releasing its host resources
+   journal m3 21:12:59.959 2026-12-15T21:12:59.959337Z  INFO nabedra_container_apps::cli: removed the host resources of the cluster left removed=["docker network nca", "nftables table inet nca_overlay_auth", "nftables table inet nca", "network device nca-wg", "iptables DOCKER-USER overlay rule"]
+   journal m3 21:12:59.968 2026-12-15T21:12:59.968220Z  INFO nabedra_container_apps::cli: exiting so systemd starts the daemon again in left mode
+   journal m3 21:13:02.229 2026-12-15T21:13:02.229601Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+   journal m3 21:13:02.243 2026-12-15T21:13:02.243447Z  INFO nabedra_container_apps::cluster: this machine left the cluster: its identity and cluster files are forgotten machine=0000000000000003 cluster=2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4
+   journal m3 21:13:02.247 2026-12-15T21:13:02.247848Z  INFO nabedra_container_apps: daemon started: this machine left its cluster and serves only its Unix socket machine=0000000000000003 cluster=2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4
+   journal m3 21:13:02.247 2026-12-15T21:13:02.247928Z  INFO nabedra_container_apps::cli: nca daemon started
+   (11 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 20 machine removed (remote, infrastructure key) via remote sent to m2  call 21:12:58.694 -> success 21:12:58.878 (0.184 s) detail: 200 {'removed': True}
+   window 1797369178.195 .. 1797369183.878: 5 events, 29 nca journal lines, 6 naming the action
+   event 21:12:58.713 {"app_id": null, "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4", "cursor": 5, "data": {"machine_id": "0000000000000003"}, "id": 5, "machine_id": "0000000000000003", "timestamp": 1797369178713, "type": "machine.left"}
+   daemon event (m3) 21:13:02.230 {"app_id": null, "cluster_id": "", "cursor": 5, "data": {"machine": "0000000000000003"}, "id": 5, "machine_id": null, "timestamp": 1797369182231, "type": "daemon.started"}
+   daemon event (m3) 21:13:02.244 {"app_id": null, "cluster_id": "", "cursor": 6, "data": {"machine": null}, "id": 6, "machine_id": null, "timestamp": 1797369182245, "type": "daemon.ready"}
+   daemon event (m3) 21:13:03.219 {"app_id": null, "cluster_id": "", "cursor": 7, "data": {"machine": "0000000000000005"}, "id": 7, "machine_id": null, "timestamp": 1797369183219, "type": "daemon.started"}
+   daemon event (m3) 21:13:03.878 {"app_id": null, "cluster_id": "", "cursor": 8, "data": {"machine": "0000000000000005"}, "id": 8, "machine_id": null, "timestamp": 1797369183878, "type": "daemon.ready"}
+   journal m3 21:12:59.344 2026-12-15T21:12:59.344116Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca containers
+   journal m3 21:12:59.386 2026-12-15T21:12:59.386430Z ERROR nabedra_container_apps: this machine was removed from the cluster; its containers are gone and the daemon stops
+   journal m3 21:12:59.386 2026-12-15T21:12:59.386585Z  INFO nabedra_container_apps::cli: this machine left the cluster; releasing its host resources
+   journal m3 21:12:59.959 2026-12-15T21:12:59.959337Z  INFO nabedra_container_apps::cli: removed the host resources of the cluster left removed=["docker network nca", "nftables table inet nca_overlay_auth", "nftables table inet nca", "network device nca-wg", "iptables DOCKER-USER overlay rule"]
+   journal m3 21:12:59.968 2026-12-15T21:12:59.968220Z  INFO nabedra_container_apps::cli: exiting so systemd starts the daemon again in left mode
+   journal m3 21:13:02.229 2026-12-15T21:13:02.229601Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+   journal m3 21:13:02.243 2026-12-15T21:13:02.243447Z  INFO nabedra_container_apps::cluster: this machine left the cluster: its identity and cluster files are forgotten machine=0000000000000003 cluster=2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4
+   journal m3 21:13:02.247 2026-12-15T21:13:02.247848Z  INFO nabedra_container_apps: daemon started: this machine left its cluster and serves only its Unix socket machine=0000000000000003 cluster=2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4
+   journal m3 21:13:02.247 2026-12-15T21:13:02.247928Z  INFO nabedra_container_apps::cli: nca daemon started
+   journal m3 21:13:03.214 2026-12-15T21:13:03.214784Z  INFO nabedra_container_apps::cli: enrolled; restarting the node
+   journal m3 21:13:03.867 2026-12-15T21:13:03.867068Z  INFO nabedra_container_apps: DNS serving listen=100.64.2.1:53
+   (18 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 21 machine joined (join token created remotely) via local (join token) sent to m2  call 21:13:02.468 -> success 21:13:04.028 (1.560 s) detail: rc 0
+   window 1797369181.969 .. 1797369189.029: 5 events, 15 nca journal lines, 0 naming the action
+   event 21:13:03.880 {"app_id": null, "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4", "cursor": 6, "data": {"machine_id": "0000000000000005"}, "id": 6, "machine_id": "0000000000000005", "timestamp": 1797369183880, "type": "machine.ready"}
+   daemon event (m3) 21:13:02.230 {"app_id": null, "cluster_id": "", "cursor": 5, "data": {"machine": "0000000000000003"}, "id": 5, "machine_id": null, "timestamp": 1797369182231, "type": "daemon.started"}
+   daemon event (m3) 21:13:02.244 {"app_id": null, "cluster_id": "", "cursor": 6, "data": {"machine": null}, "id": 6, "machine_id": null, "timestamp": 1797369182245, "type": "daemon.ready"}
+   daemon event (m3) 21:13:03.219 {"app_id": null, "cluster_id": "", "cursor": 7, "data": {"machine": "0000000000000005"}, "id": 7, "machine_id": null, "timestamp": 1797369183219, "type": "daemon.started"}
+   daemon event (m3) 21:13:03.878 {"app_id": null, "cluster_id": "", "cursor": 8, "data": {"machine": "0000000000000005"}, "id": 8, "machine_id": null, "timestamp": 1797369183878, "type": "daemon.ready"}
+   journal m3 21:13:02.229 2026-12-15T21:13:02.229601Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+   journal m3 21:13:02.243 2026-12-15T21:13:02.243447Z  INFO nabedra_container_apps::cluster: this machine left the cluster: its identity and cluster files are forgotten machine=0000000000000003 cluster=2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4
+   journal m3 21:13:02.247 2026-12-15T21:13:02.247848Z  INFO nabedra_container_apps: daemon started: this machine left its cluster and serves only its Unix socket machine=0000000000000003 cluster=2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4
+   journal m3 21:13:02.247 2026-12-15T21:13:02.247928Z  INFO nabedra_container_apps::cli: nca daemon started
+   journal m3 21:13:03.214 2026-12-15T21:13:03.214784Z  INFO nabedra_container_apps::cli: enrolled; restarting the node
+   journal m3 21:13:03.867 2026-12-15T21:13:03.867068Z  INFO nabedra_container_apps: DNS serving listen=100.64.2.1:53
+   journal m3 21:13:03.885 2026-12-15T21:13:03.885733Z  INFO nabedra_container_apps: daemon started machine=0000000000000005
+   journal m3 21:13:03.885 2026-12-15T21:13:03.885873Z  INFO nabedra_container_apps::cli: nca daemon started (enrolled)
+   (7 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 22 machine removed (local) via local sent to m1  call 21:13:14.513 -> success 21:13:14.649 (0.136 s) detail: rc 0 {'removed': True}
+   window 1797369194.014 .. 1797369199.650: 3 events, 20 nca journal lines, 6 naming the action
+   event 21:13:14.598 {"app_id": null, "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4", "cursor": 7, "data": {"machine_id": "0000000000000005"}, "id": 7, "machine_id": "0000000000000005", "timestamp": 1797369194599, "type": "machine.left"}
+   daemon event (m3) 21:13:17.489 {"app_id": null, "cluster_id": "", "cursor": 9, "data": {"machine": "0000000000000005"}, "id": 9, "machine_id": null, "timestamp": 1797369197489, "type": "daemon.started"}
+   daemon event (m3) 21:13:17.529 {"app_id": null, "cluster_id": "", "cursor": 10, "data": {"machine": null}, "id": 10, "machine_id": null, "timestamp": 1797369197530, "type": "daemon.ready"}
+   journal m3 21:13:14.671 2026-12-15T21:13:14.671273Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca containers
+   journal m3 21:13:14.691 2026-12-15T21:13:14.691079Z ERROR nabedra_container_apps: this machine was removed from the cluster; its containers are gone and the daemon stops
+   journal m3 21:13:14.691 2026-12-15T21:13:14.691368Z  INFO nabedra_container_apps::cli: this machine left the cluster; releasing its host resources
+   journal m3 21:13:15.183 2026-12-15T21:13:15.183845Z  INFO nabedra_container_apps::cli: removed the host resources of the cluster left removed=["docker network nca", "nftables table inet nca_overlay_auth", "nftables table inet nca", "network device nca-wg", "iptables DOCKER-USER overlay rule"]
+   journal m3 21:13:15.192 2026-12-15T21:13:15.192276Z  INFO nabedra_container_apps::cli: exiting so systemd starts the daemon again in left mode
+   journal m3 21:13:17.486 2026-12-15T21:13:17.486301Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+   journal m3 21:13:17.528 2026-12-15T21:13:17.528319Z  INFO nabedra_container_apps::cluster: this machine left the cluster: its identity and cluster files are forgotten machine=0000000000000005 cluster=2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4
+   journal m3 21:13:17.538 2026-12-15T21:13:17.538048Z  INFO nabedra_container_apps: daemon started: this machine left its cluster and serves only its Unix socket machine=0000000000000005 cluster=2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4
+   journal m3 21:13:17.538 2026-12-15T21:13:17.538161Z  INFO nabedra_container_apps::cli: nca daemon started
+   (11 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 23 create join-as-worker token (invite, local) via local sent to m1  call 21:13:18.255 -> success 21:13:18.483 (0.228 s) detail: rc 0
+   window 1797369197.755 .. 1797369203.483: 3 events, 11 nca journal lines, 0 naming the action
+   event 21:13:20.367 {"app_id": null, "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4", "cursor": 8, "data": {"machine_id": "0000000000000006"}, "id": 8, "machine_id": "0000000000000006", "timestamp": 1797369200367, "type": "machine.ready"}
+   daemon event (m3) 21:13:19.716 {"app_id": null, "cluster_id": "", "cursor": 11, "data": {"machine": "0000000000000006"}, "id": 11, "machine_id": null, "timestamp": 1797369199716, "type": "daemon.started"}
+   daemon event (m3) 21:13:20.365 {"app_id": null, "cluster_id": "", "cursor": 12, "data": {"machine": "0000000000000006"}, "id": 12, "machine_id": null, "timestamp": 1797369200366, "type": "daemon.ready"}
+   journal m3 21:13:19.710 2026-12-15T21:13:19.710634Z  INFO nabedra_container_apps::cli: enrolled; restarting the node
+   journal m3 21:13:20.355 2026-12-15T21:13:20.355766Z  INFO nabedra_container_apps: DNS serving listen=100.64.2.1:53
+   journal m3 21:13:20.369 2026-12-15T21:13:20.368988Z  INFO nabedra_container_apps: daemon started machine=0000000000000006
+   journal m3 21:13:20.369 2026-12-15T21:13:20.369123Z  INFO nabedra_container_apps::cli: nca daemon started (enrolled)
+   (7 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 24 machine joined (join token created locally) via local (join token) sent to m2  call 21:13:18.883 -> success 21:13:20.526 (1.643 s) detail: rc 0
+   window 1797369198.384 .. 1797369205.527: 3 events, 11 nca journal lines, 0 naming the action
+   event 21:13:20.367 {"app_id": null, "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4", "cursor": 8, "data": {"machine_id": "0000000000000006"}, "id": 8, "machine_id": "0000000000000006", "timestamp": 1797369200367, "type": "machine.ready"}
+   daemon event (m3) 21:13:19.716 {"app_id": null, "cluster_id": "", "cursor": 11, "data": {"machine": "0000000000000006"}, "id": 11, "machine_id": null, "timestamp": 1797369199716, "type": "daemon.started"}
+   daemon event (m3) 21:13:20.365 {"app_id": null, "cluster_id": "", "cursor": 12, "data": {"machine": "0000000000000006"}, "id": 12, "machine_id": null, "timestamp": 1797369200366, "type": "daemon.ready"}
+   journal m3 21:13:19.710 2026-12-15T21:13:19.710634Z  INFO nabedra_container_apps::cli: enrolled; restarting the node
+   journal m3 21:13:20.355 2026-12-15T21:13:20.355766Z  INFO nabedra_container_apps: DNS serving listen=100.64.2.1:53
+   journal m3 21:13:20.369 2026-12-15T21:13:20.368988Z  INFO nabedra_container_apps: daemon started machine=0000000000000006
+   journal m3 21:13:20.369 2026-12-15T21:13:20.369123Z  INFO nabedra_container_apps::cli: nca daemon started (enrolled)
+   (7 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 25 machine left (local, machine leave on the machine) via local sent to m3  call 21:13:30.995 -> success 21:13:37.138 (6.143 s) detail: rc 0 {'cluster_id': '2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4', 'machine_id': '0000000000000006', 'state': 'l
+   window 1797369210.496 .. 1797369222.138: 3 events, 20 nca journal lines, 6 naming the action
+   event 21:13:31.174 {"app_id": null, "cluster_id": "2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4", "cursor": 9, "data": {"machine_id": "0000000000000006"}, "id": 9, "machine_id": "0000000000000006", "timestamp": 1797369211174, "type": "machine.left"}
+   daemon event (m3) 21:13:35.246 {"app_id": null, "cluster_id": "", "cursor": 13, "data": {"machine": "0000000000000006"}, "id": 13, "machine_id": null, "timestamp": 1797369215247, "type": "daemon.started"}
+   daemon event (m3) 21:13:35.266 {"app_id": null, "cluster_id": "", "cursor": 14, "data": {"machine": null}, "id": 14, "machine_id": null, "timestamp": 1797369215266, "type": "daemon.ready"}
+   journal m3 21:13:32.576 2026-12-15T21:13:32.576376Z  WARN nabedra_container_apps::machine::view: this machine was removed from the cluster: removing all nca containers
+   journal m3 21:13:32.586 2026-12-15T21:13:32.586119Z ERROR nabedra_container_apps: this machine was removed from the cluster; its containers are gone and the daemon stops
+   journal m3 21:13:32.586 2026-12-15T21:13:32.586290Z  INFO nabedra_container_apps::cli: this machine left the cluster; releasing its host resources
+   journal m3 21:13:33.095 2026-12-15T21:13:33.095535Z  INFO nabedra_container_apps::cli: removed the host resources of the cluster left removed=["docker network nca", "nftables table inet nca_overlay_auth", "nftables table inet nca", "network device nca-wg", "iptables DOCKER-USER overlay rule"]
+   journal m3 21:13:33.101 2026-12-15T21:13:33.101462Z  INFO nabedra_container_apps::cli: exiting so systemd starts the daemon again in left mode
+   journal m3 21:13:35.244 2026-12-15T21:13:35.244181Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+   journal m3 21:13:35.264 2026-12-15T21:13:35.264272Z  INFO nabedra_container_apps::cluster: this machine left the cluster: its identity and cluster files are forgotten machine=0000000000000006 cluster=2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4
+   journal m3 21:13:35.268 2026-12-15T21:13:35.268802Z  INFO nabedra_container_apps: daemon started: this machine left its cluster and serves only its Unix socket machine=0000000000000006 cluster=2c0f64cb-8e33-47c3-8e79-054a1f9a2cf4
+   journal m3 21:13:35.268 2026-12-15T21:13:35.268955Z  INFO nabedra_container_apps::cli: nca daemon started
+   (11 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 26 revoke read key (remote) via remote sent to m2  call 21:13:37.538 -> success 21:13:37.576 (0.038 s) detail: 200 {'revoked': True}
+   window 1797369217.038 .. 1797369222.576: 0 events, 0 nca journal lines, 0 naming the action
+   (0 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 27 revoke infrastructure key (remote) via remote sent to m2  call 21:13:37.976 -> success 21:13:38.014 (0.038 s) detail: 200 {'revoked': True}
+   window 1797369217.477 .. 1797369223.014: 0 events, 0 nca journal lines, 0 naming the action
+   (0 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 28 revoke deploy key (remote) via remote sent to m2  call 21:13:38.414 -> success 21:13:38.444 (0.030 s) detail: 200 {'revoked': True}
+   window 1797369217.915 .. 1797369223.445: 0 events, 1 nca journal lines, 0 naming the action
+   (1 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 29 revoke admin key (remote) via remote sent to m2  call 21:13:38.845 -> success 21:13:38.880 (0.036 s) detail: 200 {'revoked': True}
+   window 1797369218.345 .. 1797369223.881: 0 events, 1 nca journal lines, 0 naming the action
+   (1 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 30 revoke join-as-worker token (remote) via remote sent to m2  call 21:13:39.281 -> success 21:13:39.313 (0.032 s) detail: 200 {'revoked': True}
+   window 1797369218.781 .. 1797369224.313: 0 events, 1 nca journal lines, 0 naming the action
+   (1 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 31 revoke join-as-controller token (remote) via remote sent to m2  call 21:13:39.713 -> success 21:13:39.743 (0.030 s) detail: 200 {'revoked': True}
+   window 1797369219.214 .. 1797369224.744: 0 events, 1 nca journal lines, 0 naming the action
+   (1 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)
+## 32 revoke read key (local) via local sent to m1  call 21:13:40.144 -> success 21:13:40.248 (0.104 s) detail: rc 0 {'revoked': True}
+   window 1797369219.644 .. 1797369225.249: 0 events, 1 nca journal lines, 0 naming the action
+   (1 journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)

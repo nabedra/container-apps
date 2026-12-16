@@ -1,0 +1,1452 @@
+{
+ "answers": [
+  {
+   "body_head": "{\"action\":\"updated\",\"app_id\":null,\"changes\":[{\"action\":\"update\",\"diff\":{\"scale\":{\"after\":4,\"before\":2}},\"kind\":\"app\",\"requires_rollout\":false,\"resource_id\":\"a4\"}],\"id\":\"d-7\",\"kind\":\"batch\",\"resource_id\":\"app/a2,app/a4\",\"revision\":7}",
+   "call": "POST /v3/deploy",
+   "channel": "tls:m1",
+   "load": "23.28",
+   "seconds": 0.032,
+   "status": 200,
+   "step": "outage setup",
+   "wall": 1797370123.367
+  },
+  {
+   "body_head": "TimeoutError('The read operation timed out')",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m2",
+   "load": "17.74",
+   "seconds": 8.008,
+   "status": null,
+   "step": "A write",
+   "wall": 1797370137.373
+  },
+  {
+   "body_head": "TimeoutError('The read operation timed out')",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m2",
+   "load": "16.80",
+   "seconds": 8.008,
+   "status": null,
+   "step": "A read a2",
+   "wall": 1797370145.381
+  },
+  {
+   "body_head": "TimeoutError('The read operation timed out')",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m2",
+   "load": "16.16",
+   "seconds": 8.008,
+   "status": null,
+   "step": "A write",
+   "wall": 1797370183.729
+  },
+  {
+   "body_head": "TimeoutError('The read operation timed out')",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m2",
+   "load": "18.65",
+   "seconds": 8.012,
+   "status": null,
+   "step": "A read a2",
+   "wall": 1797370191.737
+  },
+  {
+   "body_head": "TimeoutError('The read operation timed out')",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m2",
+   "load": "15.15",
+   "seconds": 8.011,
+   "status": null,
+   "step": "A write",
+   "wall": 1797370233.719
+  },
+  {
+   "body_head": "TimeoutError('The read operation timed out')",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m2",
+   "load": "13.35",
+   "seconds": 8.008,
+   "status": null,
+   "step": "A read a2",
+   "wall": 1797370241.73
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":2,\"updated_at\":1797370297161}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "16.57",
+   "seconds": 0.02,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370297.158
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "16.57",
+   "seconds": 0.004,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370297.178
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":3,\"updated_at\":1797370302285}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "15.96",
+   "seconds": 0.849,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370302.283
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "15.96",
+   "seconds": 0.003,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370303.132
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":4,\"updated_at\":1797370308248}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "15.09",
+   "seconds": 0.052,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370308.237
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "15.09",
+   "seconds": 0.026,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370308.289
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":5,\"updated_at\":1797370313549}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "15.96",
+   "seconds": 0.044,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370313.54
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "15.96",
+   "seconds": 0.011,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370313.585
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":6,\"updated_at\":1797370318837}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "16.60",
+   "seconds": 0.029,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370318.832
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "16.60",
+   "seconds": 0.031,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370318.861
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":7,\"updated_at\":1797370324208}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "18.23",
+   "seconds": 0.028,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370324.202
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "18.23",
+   "seconds": 0.011,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370324.231
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":8,\"updated_at\":1797370329424}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "17.97",
+   "seconds": 2.959,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370329.421
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "17.97",
+   "seconds": 0.004,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370332.38
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":9,\"updated_at\":1797370337508}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "17.63",
+   "seconds": 1.769,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370337.506
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "17.63",
+   "seconds": 0.004,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370339.275
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":10,\"updated_at\":1797370344381}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "17.42",
+   "seconds": 0.041,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370344.374
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "17.42",
+   "seconds": 0.009,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370344.415
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":11,\"updated_at\":1797370349609}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "18.59",
+   "seconds": 0.038,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370349.605
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "18.59",
+   "seconds": 0.02,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370349.643
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":12,\"updated_at\":1797370354905}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "18.06",
+   "seconds": 0.02,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370354.901
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "18.06",
+   "seconds": 0.004,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370354.921
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":13,\"updated_at\":1797370360085}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "19.97",
+   "seconds": 0.049,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370360.076
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "19.97",
+   "seconds": 0.005,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370360.125
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":14,\"updated_at\":1797370365347}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "21.10",
+   "seconds": 0.036,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370365.333
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "21.10",
+   "seconds": 0.008,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370365.369
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":15,\"updated_at\":1797370370589}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "21.89",
+   "seconds": 0.125,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370370.58
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "21.89",
+   "seconds": 0.035,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370370.706
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":16,\"updated_at\":1797370376021}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "20.86",
+   "seconds": 0.013,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370376.018
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "20.86",
+   "seconds": 0.005,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370376.032
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":17,\"updated_at\":1797370381169}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "21.43",
+   "seconds": 0.052,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370381.155
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "21.43",
+   "seconds": 0.007,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370381.208
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":18,\"updated_at\":1797370386885}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "23.72",
+   "seconds": 0.037,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370386.881
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "23.72",
+   "seconds": 0.04,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370386.918
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":19,\"updated_at\":1797370392188}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "23.66",
+   "seconds": 0.016,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370392.184
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "23.66",
+   "seconds": 0.006,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370392.2
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":20,\"updated_at\":1797370397331}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "22.57",
+   "seconds": 0.014,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370397.328
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "22.57",
+   "seconds": 0.004,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370397.343
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":21,\"updated_at\":1797370402451}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "22.20",
+   "seconds": 0.012,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370402.449
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "22.20",
+   "seconds": 0.004,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370402.461
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":22,\"updated_at\":1797370407547}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "21.38",
+   "seconds": 0.536,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370407.544
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "21.38",
+   "seconds": 0.006,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370408.08
+  },
+  {
+   "body_head": "{\"name\":\"outage-probe\",\"version\":23,\"updated_at\":1797370413191}",
+   "call": "PUT /v3/secrets/outage-probe",
+   "channel": "tls:m1",
+   "load": "20.31",
+   "seconds": 0.052,
+   "status": 200,
+   "step": "B write",
+   "wall": 1797370413.188
+  },
+  {
+   "body_head": "{\"command\":[\"sh\",\"-c\",\"echo v3; exec sleep 3600\"],\"connects_to\":[],\"env\":{\"V\":\"3\"},\"files\":{},\"health\":null,\"id\":\"a2\",\"image\":\"172.31.237.29:5000/live/busybox:stable\",\"labels\":{},\"max_cpu\":null,\"max_memory\":null,\"max_runtime\":null,\"metrics_",
+   "call": "GET /v3/apps/a2",
+   "channel": "tls:m1",
+   "load": "20.31",
+   "seconds": 0.012,
+   "status": 200,
+   "step": "B read a2",
+   "wall": 1797370413.24
+  }
+ ],
+ "checks": [],
+ "notes": {
+  "phase_A": {
+   "base": {
+    "containers_up": [
+     "a2/main/0 running",
+     "a4/main/1 running",
+     "a4/main/3 running"
+    ],
+    "pods_a2": [
+     "a2:0:77@m2:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:34@m2:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:108@m2:ready"
+    ]
+   },
+   "down": "m1",
+   "held_s": 141.6,
+   "settled": {
+    "a2_placement": {
+     "0000000000000001": 1,
+     "0000000000000002": 1
+    },
+    "a2_ready_s": 5.2,
+    "a4_placement": {
+     "0000000000000001": 2,
+     "0000000000000002": 2
+    },
+    "a4_ready_s": 5.7,
+    "write_m1_s": 5.2,
+    "write_m2_s": 3.1
+   }
+  },
+  "phase_A_rows": [
+   {
+    "containers_up": [
+     "a2/main/0 running",
+     "a4/main/1 running",
+     "a4/main/3 running"
+    ],
+    "pods_a2": null,
+    "pods_a4": null,
+    "read_a2": {
+     "error": "TimeoutError('The read operation timed out')",
+     "seconds": 8.01,
+     "status": null
+    },
+    "t": 0.0,
+    "write": {
+     "body": null,
+     "error": "TimeoutError('The read operation timed out')",
+     "seconds": 8.01,
+     "status": null
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/0 running",
+     "a4/main/1 running",
+     "a4/main/3 running"
+    ],
+    "pods_a2": null,
+    "pods_a4": null,
+    "read_a2": {
+     "error": "TimeoutError('The read operation timed out')",
+     "seconds": 8.01,
+     "status": null
+    },
+    "t": 46.4,
+    "write": {
+     "body": null,
+     "error": "TimeoutError('The read operation timed out')",
+     "seconds": 8.01,
+     "status": null
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/0 running",
+     "a4/main/1 running",
+     "a4/main/3 running"
+    ],
+    "pods_a2": null,
+    "pods_a4": null,
+    "read_a2": {
+     "error": "TimeoutError('The read operation timed out')",
+     "seconds": 8.01,
+     "status": null
+    },
+    "t": 96.3,
+    "write": {
+     "body": null,
+     "error": "TimeoutError('The read operation timed out')",
+     "seconds": 8.01,
+     "status": null
+    }
+   }
+  ],
+  "phase_B": {
+   "base": {
+    "containers_up": [
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/2 running"
+    ],
+    "pods_a2": [
+     "a2:0:77@m2:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:34@m2:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:108@m2:ready"
+    ]
+   },
+   "down": "m2",
+   "held_s": 121.2,
+   "settled": {
+    "a2_placement": {
+     "0000000000000001": 2
+    },
+    "a2_ready_s": 4.1,
+    "a4_placement": {
+     "0000000000000001": 4
+    },
+    "a4_ready_s": 4.1,
+    "write_m1_s": 0.0,
+    "write_m2_s": 4.1
+   }
+  },
+  "phase_B_rows": [
+   {
+    "containers_up": [
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/2 running"
+    ],
+    "pods_a2": [
+     "a2:0:77@m2:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:34@m2:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:108@m2:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.0,
+     "status": 200
+    },
+    "t": 0.0,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.02,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/2 running"
+    ],
+    "pods_a2": [
+     "a2:0:77@m2:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:34@m2:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:108@m2:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.0,
+     "status": 200
+    },
+    "t": 5.1,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.85,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/2 running"
+    ],
+    "pods_a2": [
+     "a2:0:77@m2:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:34@m2:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:108@m2:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.03,
+     "status": 200
+    },
+    "t": 11.1,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.05,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/2 running"
+    ],
+    "pods_a2": [
+     "a2:0:77@m2:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:34@m2:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:108@m2:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.01,
+     "status": 200
+    },
+    "t": 16.4,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.04,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/2 running"
+    ],
+    "pods_a2": [
+     "a2:0:77@m2:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:34@m2:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:108@m2:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.03,
+     "status": 200
+    },
+    "t": 21.7,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.03,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/2 running"
+    ],
+    "pods_a2": [
+     "a2:0:77@m2:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:34@m2:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:108@m2:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.01,
+     "status": 200
+    },
+    "t": 27.0,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.03,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/2 running"
+    ],
+    "pods_a2": [
+     "a2:0:77@m2:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:34@m2:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:108@m2:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.0,
+     "status": 200
+    },
+    "t": 32.3,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 2.96,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/2 running"
+    ],
+    "pods_a2": [
+     "a2:0:77@m2:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:34@m2:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:108@m2:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.0,
+     "status": 200
+    },
+    "t": 40.4,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 1.77,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/2 running"
+    ],
+    "pods_a2": [
+     "a2:0:77@m2:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:34@m2:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:108@m2:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.01,
+     "status": 200
+    },
+    "t": 47.2,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.04,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/2 running"
+    ],
+    "pods_a2": [
+     "a2:0:151@m1:pending",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:151@m1:pending",
+     "a4:2:108@m1:ready",
+     "a4:3:151@m1:pending"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.02,
+     "status": 200
+    },
+    "t": 52.4,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.04,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/0 running",
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/1 running",
+     "a4/main/2 running",
+     "a4/main/3 running"
+    ],
+    "pods_a2": [
+     "a2:0:151@m1:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:151@m1:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:151@m1:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.0,
+     "status": 200
+    },
+    "t": 57.7,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.02,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/0 running",
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/1 running",
+     "a4/main/2 running",
+     "a4/main/3 running"
+    ],
+    "pods_a2": [
+     "a2:0:151@m1:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:151@m1:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:151@m1:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.01,
+     "status": 200
+    },
+    "t": 62.9,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.05,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/0 running",
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/1 running",
+     "a4/main/2 running",
+     "a4/main/3 running"
+    ],
+    "pods_a2": [
+     "a2:0:151@m1:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:151@m1:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:151@m1:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.01,
+     "status": 200
+    },
+    "t": 68.2,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.04,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/0 running",
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/1 running",
+     "a4/main/2 running",
+     "a4/main/3 running"
+    ],
+    "pods_a2": [
+     "a2:0:151@m1:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:151@m1:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:151@m1:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.04,
+     "status": 200
+    },
+    "t": 73.4,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.13,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/0 running",
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/1 running",
+     "a4/main/2 running",
+     "a4/main/3 running"
+    ],
+    "pods_a2": [
+     "a2:0:151@m1:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:151@m1:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:151@m1:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.0,
+     "status": 200
+    },
+    "t": 78.9,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.01,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/0 running",
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/1 running",
+     "a4/main/2 running",
+     "a4/main/3 running"
+    ],
+    "pods_a2": [
+     "a2:0:151@m1:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:151@m1:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:151@m1:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.01,
+     "status": 200
+    },
+    "t": 84.0,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.05,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/0 running",
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/1 running",
+     "a4/main/2 running",
+     "a4/main/3 running"
+    ],
+    "pods_a2": [
+     "a2:0:151@m1:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:151@m1:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:151@m1:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.04,
+     "status": 200
+    },
+    "t": 89.7,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.04,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/0 running",
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/1 running",
+     "a4/main/2 running",
+     "a4/main/3 running"
+    ],
+    "pods_a2": [
+     "a2:0:151@m1:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:151@m1:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:151@m1:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.01,
+     "status": 200
+    },
+    "t": 95.0,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.02,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/0 running",
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/1 running",
+     "a4/main/2 running",
+     "a4/main/3 running"
+    ],
+    "pods_a2": [
+     "a2:0:151@m1:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:151@m1:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:151@m1:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.0,
+     "status": 200
+    },
+    "t": 100.2,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.01,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/0 running",
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/1 running",
+     "a4/main/2 running",
+     "a4/main/3 running"
+    ],
+    "pods_a2": [
+     "a2:0:151@m1:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:151@m1:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:151@m1:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.0,
+     "status": 200
+    },
+    "t": 105.3,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.01,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/0 running",
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/1 running",
+     "a4/main/2 running",
+     "a4/main/3 running"
+    ],
+    "pods_a2": [
+     "a2:0:151@m1:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:151@m1:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:151@m1:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.01,
+     "status": 200
+    },
+    "t": 110.4,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.54,
+     "status": 200
+    }
+   },
+   {
+    "containers_up": [
+     "a2/main/0 running",
+     "a2/main/1 running",
+     "a4/main/0 running",
+     "a4/main/1 running",
+     "a4/main/2 running",
+     "a4/main/3 running"
+    ],
+    "pods_a2": [
+     "a2:0:151@m1:ready",
+     "a2:1:89@m1:ready"
+    ],
+    "pods_a4": [
+     "a4:0:34@m1:ready",
+     "a4:1:151@m1:ready",
+     "a4:2:108@m1:ready",
+     "a4:3:151@m1:ready"
+    ],
+    "read_a2": {
+     "error": null,
+     "seconds": 0.01,
+     "status": 200
+    },
+    "t": 116.0,
+    "write": {
+     "body": null,
+     "error": null,
+     "seconds": 0.05,
+     "status": 200
+    }
+   }
+  ]
+ },
+ "timeline": [
+  {
+   "event": "start",
+   "t": 0.0,
+   "uptime": "22:28:43 up  6:33,  1 user,  load average: 23.28, 22.22, 22.66",
+   "wall": 1797370123.367
+  },
+  {
+   "event": "outage setup a2",
+   "placement": {
+    "0000000000000001": 1,
+    "0000000000000002": 1
+   },
+   "seconds": 0.0,
+   "status": 200,
+   "t": 0.04,
+   "wall": 1797370123.405
+  },
+  {
+   "event": "outage setup a4",
+   "placement": {
+    "0000000000000001": 2,
+    "0000000000000002": 2
+   },
+   "seconds": 2.5,
+   "status": 200,
+   "t": 2.57,
+   "wall": 1797370125.939
+  },
+  {
+   "containers_up": [
+    "a2/main/0 running",
+    "a4/main/1 running",
+    "a4/main/3 running"
+   ],
+   "event": "phase A: before stopping m1",
+   "pods_a2": [
+    "a2:0:77@m2:ready",
+    "a2:1:89@m1:ready"
+   ],
+   "pods_a4": [
+    "a4:0:34@m1:ready",
+    "a4:1:34@m2:ready",
+    "a4:2:108@m1:ready",
+    "a4:3:108@m2:ready"
+   ],
+   "t": 2.66,
+   "wall": 1797370126.025
+  },
+  {
+   "docker_stop_seconds": 11.3,
+   "event": "phase A: m1 stopped",
+   "t": 14.01,
+   "uptime": "22:28:57 up  6:33,  1 user,  load average: 19.00, 21.33, 22.36",
+   "wall": 1797370137.373
+  },
+  {
+   "event": "phase A: m1 started after 141.6 s down",
+   "t": 156.55,
+   "wall": 1797370279.913
+  },
+  {
+   "a2_placement": {
+    "0000000000000001": 1,
+    "0000000000000002": 1
+   },
+   "a2_ready_s": 5.2,
+   "a4_placement": {
+    "0000000000000001": 2,
+    "0000000000000002": 2
+   },
+   "a4_ready_s": 5.7,
+   "event": "settled after m1 back",
+   "t": 162.27,
+   "wall": 1797370285.639,
+   "write_m1_s": 5.2,
+   "write_m2_s": 3.1
+  },
+  {
+   "containers_up": [
+    "a2/main/1 running",
+    "a4/main/0 running",
+    "a4/main/2 running"
+   ],
+   "event": "phase B: before stopping m2",
+   "pods_a2": [
+    "a2:0:77@m2:ready",
+    "a2:1:89@m1:ready"
+   ],
+   "pods_a4": [
+    "a4:0:34@m1:ready",
+    "a4:1:34@m2:ready",
+    "a4:2:108@m1:ready",
+    "a4:3:108@m2:ready"
+   ],
+   "t": 162.44,
+   "wall": 1797370285.8
+  },
+  {
+   "docker_stop_seconds": 11.4,
+   "event": "phase B: m2 stopped",
+   "t": 173.79,
+   "uptime": "22:31:37 up  6:36,  1 user,  load average: 16.57, 18.90, 21.25",
+   "wall": 1797370297.158
+  },
+  {
+   "event": "phase B: m2 started after 121.2 s down",
+   "t": 295.19,
+   "wall": 1797370418.551
+  },
+  {
+   "a2_placement": {
+    "0000000000000001": 2
+   },
+   "a2_ready_s": 4.1,
+   "a4_placement": {
+    "0000000000000001": 4
+   },
+   "a4_ready_s": 4.1,
+   "event": "settled after m2 back",
+   "t": 299.27,
+   "wall": 1797370422.63,
+   "write_m1_s": 0.0,
+   "write_m2_s": 4.1
+  }
+ ]
+}
