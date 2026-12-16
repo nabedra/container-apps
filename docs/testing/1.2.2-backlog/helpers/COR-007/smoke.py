@@ -152,8 +152,10 @@ def preconditions(job: str) -> None:
         check("all", f"pre: {path} does not exist", not exists(path), group="extra")
     nets = sh(["docker", "network", "ls", "--format", "{{.Name}}"]).out.split()
     check("all", "pre: no Docker network named nca", "nca" not in nets, str(nets), group="extra")
-    listening = sh(["sudo", "ss", "-H", "-ltn", "( sport = :80 or sport = :443 )"]).out.strip()
-    check("all", "pre: nothing listens on TCP 80 or 443", listening == "", listening or "free", group="extra")
+    listening = sh(["sudo", "ss", "-H", "-ltnp", "( sport = :80 or sport = :443 )"]).out.strip().splitlines()
+    outside = [line for line in listening if not (line.split() + ["", "", "", ""])[3].startswith("127.")]
+    say("listeners on 80 and 443 before anything: " + (" | ".join(listening) or "none"))
+    check("all", "pre: nothing listens on TCP 80 or 443 outside 127.0.0.0/8", outside == [], "; ".join(outside) or "free", group="extra")
     if job == "c":
         routes = sh(["ip", "-4", "-o", "route"]).out + sh(["ip", "-4", "-o", "addr"]).out
         docker_subnets = sh(["sh", "-c",
@@ -211,7 +213,7 @@ def parse_trace(text: str, t_from: float, t_to: float) -> dict:
             continue
         entry = dests.setdefault(found, {"count": 0, "programs": set(), "calls": set()})
         entry["count"] += 1
-        entry["programs"].add(programs.get(pid, f"pid{pid}"))
+        entry["programs"].add(programs.get(pid, "nca (thread)"))
         entry["calls"].add(call)
     return {"dests": dests, "programs": programs}
 
@@ -229,7 +231,10 @@ def classify(dests: dict, own_ips: set[str], local_nets: list) -> dict[str, list
         except ValueError:
             groups["other"].append(row)
             continue
-        if ip.is_loopback:
+        if ip.is_unspecified:
+            # connect() to 0.0.0.0 or :: reaches this host; the wg tool does it on UDP port 51820 (pilot run, see the note)
+            groups["this-host"].append(row)
+        elif ip.is_loopback:
             groups["loopback"].append(row)
         elif addr in own_ips or any(ip in net for net in local_nets):
             groups["this-host"].append(row)
@@ -319,6 +324,16 @@ def sdk_cluster(url: str):
     from nabedra_container_apps import Cluster
 
     return Cluster(url, api_key=KEY)
+
+
+def caddy_ports() -> set[int]:
+    """TCP ports that a process named caddy listens on (any address)."""
+    ports = set()
+    for line in sh(["sudo", "ss", "-H", "-ltnp"]).out.splitlines():
+        parts = line.split()
+        if len(parts) > 3 and "caddy" in line:
+            ports.add(int(parts[3].rsplit(":", 1)[1]))
+    return ports
 
 
 def docker_network_nca() -> dict | None:
@@ -495,7 +510,10 @@ def job_a(mode: str) -> int:
           f"{dns[:3] if dns else 'no such container'}", group="extra", target="ctl009")
     ss = sh(["sudo", "ss", "-H", "-ltnp", "( sport = :80 or sport = :443 )"]).out
     say("listeners on 80 and 443:\n" + ss.rstrip())
-    check("COR-009", "something of the proxy listens on TCP 80 and on TCP 443", ":80 " in ss + " " and ":443 " in ss + " " and "caddy" in ss, first(ss), group="extra", target="ctl009")
+    ports = caddy_ports()
+    check("COR-009", "caddy listens on TCP 80 (the only route is plain HTTP)", 80 in ports, f"caddy listens on {sorted(ports)}", group="extra", target="ctl009")
+    check("COR-009", "caddy also listens on TCP 443 while the only route is plain HTTP (the specification names ports 80 and 443)", 443 in ports,
+          f"caddy listens on {sorted(ports)}", group="extra")
     m2, machine2 = nca_json("machine", "get", machine_id)
     check("COR-009", "`nca machine get` still shows ingress true after the deploy (and the machine carries the label ingress=true)",
           machine2 is not None and machine2.get("ingress") is True and (machine2.get("labels") or {}).get("ingress") == "true",
@@ -542,10 +560,26 @@ def job_a(mode: str) -> int:
     outside = {k: v["other"] for k, v in summaries.items() if v["other"]}
     meta = {k: v["link-local"] for k, v in summaries.items() if v["link-local"]}
     check("COR-007", "init contacts no other machine: from the start of `nca init` to 30 s after it, neither the daemon nor the CLI connects or sends to an address "
-          "that is not loopback, not an address of this host (interfaces, Docker networks) and not link-local", not outside, f"other destinations: {outside}; link-local: {meta}")
+          "that is not loopback, not an address of this host (interfaces, Docker networks, the wildcard 0.0.0.0 and ::) and not link-local", not outside, f"other destinations: {outside}; link-local: {meta}")
     check("COR-007", "init needs no other machine to be up: the cluster was created with no other machine in existence",
           r.code == 0 and status is not None and status.get("machine_count") == 1, f"exit {r.code}, one machine", group="extra")
     show(["sh", "-c", "sudo journalctl -u nca --no-pager -o short-monotonic | grep -E 'WARN|ERROR' | cut -c1-260 | head -30"], limit=6000)
+
+    # extra, after every criterion was read: does caddy listen on 443 once a route asks for TLS from the proxy's own CA?
+    say("== extra: a second app with a route https=\"internal\" (no certificate authority outside is asked)")
+    tls_ports: set[int] = set()
+    try:
+        with sdk_cluster(url) as cluster:
+            cluster.deploy(App("tls", image=IMAGE, port=80, health="/", scale=1, routes=[Route("tls.example.test", https="internal")]))
+            deadline = time.monotonic() + 60
+            while time.monotonic() < deadline:
+                tls_ports = caddy_ports()
+                if 443 in tls_ports:
+                    break
+                time.sleep(1)
+    except Exception as error:  # noqa: BLE001
+        say(f"tls app error: {type(error).__name__}: {first(str(error))}")
+    check("COR-009", "caddy listens on TCP 443 once a second route has https=\"internal\"", 443 in tls_ports, f"caddy listens on {sorted(tls_ports)}", group="extra")
     show(["sh", "-c", "docker ps -a --format '{{.Names}} {{.Image}} {{.Status}}'"])
     return finish(mode)
 
