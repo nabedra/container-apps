@@ -1,0 +1,245 @@
+[+    0.0s load 10.59] START 2026-12-16 15:57:58 commit 15d4d81cf0c1e6f6bc94e2db9a005f6d855d9b64 15:57:58 up  4:06,  1 user,  load average: 10.59, 16.66, 16.99
+[+    0.1s load 10.59] BINARY e34d6aa9401e121c7bc2deec07de3b84f892751481b9b2eb1344112a47616353  /usr/local/bin/nca | nca 1.2.2
+[+    0.2s load 10.59] BOUND reschedule_delay 60.0 s (config of m4; daemon/src/lib.rs:305,423) -> 3 delays = 180.0 s; each watch lasts 190.0 s; propose_timeout 10.0 s
+[+    5.0s load 10.54] PASS m2 joined m1 as a controller: 1.3 s
+[+    6.6s load 10.54] PASS m3 joined m1 as a controller: 1.5 s
+[+    6.6s load 10.54] PASS three active machines
+[+   11.0s load 10.42] PASS three voters in the old cluster: ['0000000000000001', '0000000000000002', '0000000000000003']
+[+   11.1s load 10.42] PASS m3 labelled nca-rec028=data: {'nca-rec028': 'data'}
+[+   14.2s load 10.06] PASS store (one local volume) deployed and ready: ready d-1
+[+   14.7s load 10.06] PASS docker ps on m3 lists the store container, running: [('nca-store-main-0-g1', 'Up 1 second')]
+[+   14.8s load 10.06] PASS docker ps on m1 lists no store container
+[+   14.9s load 10.06] PASS docker ps on m2 lists no store container
+[+   15.1s load 10.06] PASS docker ps on m4 lists no store container
+[+   15.2s load 10.06] PASS docker ps on m5 lists no store container
+[+   15.7s load 10.06] VOLUMES before (docker volume ls, /var/lib/nca/volumes): {"m3": [[], ["store"]], "m4": [[], []], "m5": [[], []]}
+[+   16.4s load 10.06] A0 m3 (healthy cluster): cursor 47 containers 1
+[+   16.7s load 10.06] BACKUP rc 0/0, 0.3 s, backup 852032 bytes, authority 2457 bytes
+[+   16.7s load 10.06] PASS backup and restore authority taken on m1
+[+   16.8s load 10.06] OLD cluster at the backup: leader 0000000000000001 voters ['0000000000000001', '0000000000000002', '0000000000000003']
+[+   16.9s load 10.06] m3 daemon before the loss: {'pid': '493', 'restarts': '0', 'active': 'active', 'sub': 'running', 'started': 'Wed Dec 16 14:56:06 2026'}
+[+   16.9s load 10.06] EVENT stop m2 and cut m1
+[+   17.6s load 10.06] PASS m1 cut off (iptables drop of all traffic but loopback; its daemon keeps running)
+[+   17.6s load 10.06] EVENT m1 cut
+[+   21.7s load 9.98] REACH m1 cut, m2 stopped: m1->m3: timeout; m1->m4: timeout; m1->m5: timeout; m1->reg: timeout; m3->m1: timeout; m3->m4: refused (host reachable, nothing listens); m3->reg: answered http 200; m4->m1: timeout; m4->m5: refused (host reachable, nothing listens); m5->m1: timeout
+[+   21.7s load 9.98] PASS m1 reaches none of m3, m4, m5, the registry; none of them reaches m1: {'m1->m3': 28, 'm1->m4': 28, 'm1->reg': 28, 'm4->m1': 28, 'm1->m5': 28, 'm5->m1': 28, 'm3->m1': 28}
+[+   21.7s load 9.98] PASS m3 still reaches m4 and the registry; m4 reaches m5: {'m3->reg': 0, 'm4->m5': 7, 'm3->m4': 7}
+[+   21.8s load 9.98] PASS m1's daemon is still running while cut: active
+[+   33.5s load 9.75] EVENT S0 taken
+[+   33.7s load 11.06] S0 m3 view cursor 47 leader keys {'addr': '172.31.253.11:7400', 'id': '0000000000000001'} 172.31.253.11:7400 old cluster seen from m3: {'leader': None, 'voters': ['0000000000000001', '0000000000000002', '0000000000000003'], 'quorum': False, 'machines': 3} | from m1: {'leader': '0000000000000001', 'voters': ['0000000000000001', '0000000000000002', '0000000000000003'], 'quorum': False, 'machines': 3}
+[+   33.9s load 11.06] PASS S0: m3 settled (two copies of its cached view, 10 s apart, equal) and sees no leader: {'leader': None, 'voters': ['0000000000000001', '0000000000000002', '0000000000000003'], 'quorum': False, 'machines': 3}
+[+   33.9s load 11.06] RESTORE start 15:58:32 up  4:06,  1 user,  load average: 11.06, 16.04, 16.77
+[+   33.9s load 11.06] EVENT restore start
+[+   36.4s load 11.06] RESTORE rc 0, 2.24 s; new key received True 15:58:34 up  4:06,  1 user,  load average: 11.06, 16.04, 16.77
+[+   36.4s load 11.06] PASS nca init --restore on m4 exits 0 and prints a new admin key: 2.24 s
+[+   36.4s load 11.06] PASS the restored cluster answers GET /v3/cluster/status: {'id': '4c435eac-5000-41c0-b2a9-53e9754f9b51', 'name': 'nca-bl-rec028', 'revision': 1, 'leader_id': '0000000000000004', 'voter_ids': ['0000000000000004'], 'quorum_available': True, 'machine_count': 1, 'app_count': 1, 'pod_count': 1}
+[+   36.4s load 11.06] RESTORED cluster status: {"id": "4c435eac-5000-41c0-b2a9-53e9754f9b51", "name": "nca-bl-rec028", "revision": 1, "leader_id": "0000000000000004", "voter_ids": ["0000000000000004"], "quorum_available": true, "machine_count": 1, "app_count": 1, "pod_count": 1}
+[+   36.5s load 11.06] PASS m4 labelled nca-rec028=data (so only the volume keeps the slot off m4): {'ingress': 'true', 'nca-rec028': 'data'}
+[+   36.5s load 11.06] EVENT m4 labelled
+[+   36.6s load 11.06] JOIN m5 as a worker of the restored cluster (invite on m4, nca join on m5) 15:58:34 up  4:06,  1 user,  load average: 11.06, 16.04, 16.77
+[+   38.4s load 11.06] JOIN rc 0, 1.6 s for the join command; 1.8 s with the invite 15:58:36 up  4:06,  1 user,  load average: 11.06, 16.04, 16.77
+[+   38.5s load 11.06] PASS m5 joined the restored cluster with nca join: {'machine': '0000000000000005'}
+[+   38.6s load 11.06] m5 daemon right after the join: {'pid': '493', 'restarts': '0', 'active': 'active', 'sub': 'running', 'started': 'Wed Dec 16 14:56:11 2026'} | before the join: {'pid': '493', 'restarts': '0', 'active': 'active', 'sub': 'running', 'started': 'Wed Dec 16 14:56:11 2026'}
+[+   38.7s load 13.13] m5 first seen 0.78 s (joining), active 1.81 s after the start of the join, -0.01 s after its return 15:58:36 up  4:06,  1 user,  load average: 13.13, 16.39, 16.88
+[+   38.7s load 13.13] PASS m5 is active within 60 s of its join (clock from the start of the join with the invite): 1.81 s from the start, -0.01 s from the return of the join command
+[+   42.6s load 13.13] WEB deploy returned rc 0, 4.11 s after m5 was active; ready d-2 15:58:40 up  4:06,  1 user,  load average: 13.13, 16.39, 16.88
+[+   42.6s load 13.13] PASS web (2 pods, one per machine) deployed after the join reaches ready: ready d-2
+[+   42.6s load 13.13] WEB pods: [["web:0:23", "0000000000000004", "ready", true, null], ["web:1:23", "0000000000000005", "ready", true, null]]
+[+   42.6s load 13.13] PASS web has a ready pod on m5 (and one on m4): [('0000000000000004', 'ready', True), ('0000000000000005', 'ready', True)]
+[+   42.8s load 13.13] PASS docker ps on m5 lists a running web container: [('nca-web-main-1-g1', 'Up 2 seconds')]
+[+   43.7s load 14.16] EVENT S1 taken
+[+   44.3s load 14.16] PASS m1's daemon still running at the end of the cut: [{'pid': '492', 'restarts': '0', 'active': 'active', 'sub': 'running', 'started': 'Wed Dec 16 14:55:58 2026'}, {'pid': '492', 'restarts': '0', 'active': 'active', 'sub': 'running', 'started': 'Wed Dec 16 14:55:58 2026'}]
+[+   44.3s load 14.16] EVENT m1 reconnect
+[+   44.4s load 14.16] PASS m1 reconnected (the drop rules removed)
+[+   75.1s load 12.54] EVENT counters C2 read
+[+   76.4s load 12.54] REACH after the reconnection (m2 stopped): m1->m2: refused (host reachable, nothing listens); m1->m3: answered http 404; m1->m4: answered http 404; m1->m5: answered http 404; m3->m1: answered http 404; m3->m4: answered http 404; m3->m5: answered http 404; m4->m1: answered http 404; m4->m5: answered http 404; m5->m1: answered http 404
+[+   77.0s load 12.54] PEER PROBE from m1 with its old certificate (full text in peer-probe.txt):
+old certificate: subject=CN=0000000000000001, OU=nca control plane 
+old CA: subject=CN=nca cluster CA nca-bl-rec028 sha256 Fingerprint=79:AC:3E:4B:20:3E:0E:F2:47:5D:09:40:87:AF:DD:10:2C:A4:28:B0:F3:0C:EB:95:51:4A:5D:34:BE:6B:DB:17 
+== 172.31.253.14 (a) machine 1 checks the server certificate of 172.31.253.14 against its old CA (openssl s_client -verify_return_error)
+depth=1 CN=nca cluster CA nca-bl-rec028-restored
+verify error:num=19:self-signed certificate in certificate chain
+4027C35A94700000:error:0A000086:SSL routines:tls_post_process_server_certificate:certificate verify failed:../ssl/statem/statem_clnt.c:2124:
+CONNECTED(00000003)
+Verification error: self-signed certificate in certificate chain
+(a) exit 1
+== 172.31.253.14 (b) server check switched off, old client certificate, POST /peer/v1/raft with the version header
+* ALPN: curl offers h2,http/1.1
+* TLSv1.3 (OUT), TLS handshake, Client hello (1):
+* TLSv1.3 (IN), TLS handshake, Server hello (2):
+* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):
+* TLSv1.3 (IN), TLS handshake, Request CERT (13):
+* TLSv1.3 (IN), TLS handshake, Certificate (11):
+* TLSv1.3 (IN), TLS handshake, CERT verify (15):
+* TLSv1.3 (IN), TLS handshake, Finished (20):
+(b) curl exit 56; body: 
+== 172.31.253.14 (c) no client certificate (anonymous), GET /peer/v1/ping
+http_code=401
+(c) curl exit 0; body: {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cluster CA","request_id":"req_491fa362405c4523b2e551eed313236a"}}
+== 172.31.253.15 (a) machine 1 checks the server certificate of 172.31.253.15 against its old CA (openssl s_client -verify_return_error)
+depth=1 CN=nca cluster CA nca-bl-rec028-restored workers
+verify error:num=19:self-signed certificate in certificate chain
+40875A1A137B0000:error:0A000086:SSL routines:tls_post_process_server_certificate:certificate verify failed:../ssl/statem/statem_clnt.c:2124:
+CONNECTED(00000003)
+Verification error: self-signed certificate in certificate chain
+(a) exit 1
+== 172.31.253.15 (b) server check switched off, old client certificate, POST /peer/v1/raft with the version header
+* ALPN: curl offers h2,http/1.1
+* TLSv1.3 (OUT), TLS handshake, Client hello (1):
+* TLSv1.3 (IN), TLS handshake, Server hello (2):
+* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):
+* TLSv1.3 (IN), TLS handshake, Request CERT (13):
+* TLSv1.3 (IN), TLS handshake, Certificate (11):
+* TLSv1.3 (IN), TLS handshake, CERT verify (15):
+* TLSv1.3 (IN), TLS handshake, Finished (20):
+(b) curl exit 56; body: {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cluster CA","request_id":"req_491fa362405c4523b2e551eed313236a"}}
+== 172.31.253.15 (c) no client certificate (anonymous), GET /peer/v1/ping
+http_code=401
+(c) curl exit 0; body: {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cluster CA","request_id":"req_76a149ca0cb2435b9b2593a1187c1f42"}}
+== 172.31.253.13 (control) old certificate and old CA, GET /peer/v1/ping to machine 3 of the old cluster
+http_code=200
+(control) curl exit 0; body: null
+
+[+   77.4s load 12.54] EVENT peer probe done
+[+  237.6s load 30.00] EVENT window two ends
+[+  237.6s load 30.00] WINDOW TWO ends 193.34 s after the reconnection (3.22 delays), 201.28 s after the restore returned (3.35), 199.19 s after the join returned (3.32) 16:01:55 up  4:10,  1 user,  load average: 30.00, 19.15, 17.60
+[+  238.1s load 30.00] OLD cluster at the end of window two: {"m1": {"leader": "0000000000000003", "voters": ["0000000000000001", "0000000000000002", "0000000000000003"], "quorum": true, "machines": 3}, "m3": {"leader": "0000000000000003", "voters": ["0000000000000001", "0000000000000002", "0000000000000003"], "quorum": true, "machines": 3}}
+[+  238.1s load 30.00] EVENT stop m3
+[+  252.2s load 33.45] EVENT m3 stopped
+[+  252.4s load 33.45] PASS m3 is stopped: nca-bl-rec028-m3 Exited (130) Less than a second ago
+[+  263.0s load 32.48] MACHINE 3 REMOVAL answers: {
+ "restored: DELETE /v3/machines/3?force=true": [
+  200,
+  {
+   "removed": false
+  }
+ ],
+ "restored: GET /v3/machines/3 afterwards": [
+  404,
+  {
+   "error": {
+    "code": "not_found",
+    "message": "machine 0000000000000003 not found",
+    "request_id": "req_c2ca5c38fada4d53a175a9a20c011a90"
+   }
+  }
+ ],
+ "restored: nca machine remove 3 --force (on m4)": [
+  0,
+  {
+   "removed": false
+  }
+ ],
+ "old: nca machine remove 3 --force (on m1, the only old machine running)": [
+  1,
+  "{\"error\":{\"code\":\"unavailable\",\"message\":\"no leader (request req_72d7660b66bb4645b049e1acfa70a3e8)\",\"path\":null}}"
+ ],
+ "old: nca cluster status on m1 afterwards": {
+  "leader": null,
+  "voters": [
+   "0000000000000001",
+   "0000000000000002",
+   "0000000000000003"
+  ],
+  "quorum": false,
+  "machines": 3
+ }
+} | restored attempts took 0.3 s, the old attempt 10.2 s
+[+  453.6s load 13.35] WINDOW THREE ended 190.3 s after the removal answers (3.17 delays); m5 watched 415.11 s after the join returned 16:05:31 up  4:13,  1 user,  load average: 13.35, 21.07, 19.08
+[+  453.8s load 13.35] ---- JUDGEMENT ---- 16:05:31 up  4:13,  1 user,  load average: 13.35, 21.07, 19.08
+[+  453.8s load 13.35] DOCKER PS -a: 280 samples (0 failed) of m3, m4, m5 from -0.21 s to 418.29 s after the start of the restore; store rows on m4 0, on m5 0
+[+  453.8s load 13.35] PASS window one and two (restore to 190 s after the reconnection): docker ps -a on m4 and m5 never lists a store container (at least one sample per 4 s): 153 samples, rows 0 on m4, 0 on m5
+[+  453.8s load 13.35] PASS window three (after m3 was stopped and force-removed, 190 s): docker ps -a on m4 and m5 never lists a store container: 127 samples
+[+  453.8s load 13.35] PASS on m3 the store container is listed Up at every docker ps -a sample until it was stopped: 137 of 137
+[+  453.8s load 13.35] STORE pod in the restored cluster (machine_id, state, ready) -> polls: {"(None, 'pending', False)": 835}
+[+  453.8s load 13.35] STORE pod messages: {
+ "the data of its local volume was on machine 0000000000000003, which is gone from the cluster; it stays pending until the volume (or its app) is removed and declared again, which starts it with an empty volume": 835
+}
+[+  453.8s load 13.35] PASS the store pod of the restored cluster is never assigned to m4 or m5 and never ready (every poll, restore to the end of window three): 835 polls, ["(None, 'pending', False)"]
+[+  453.8s load 13.35] VOLUMES of the restored cluster (id, app, state, machine, message) -> polls: {
+ "('v-310f9b015ca3fe94', 'store', 'pending', '0000000000000003', 'data pinned to unavailable machine 0000000000000003')": 835
+}
+[+  453.8s load 13.35] PASS the restored cluster lists exactly one volume (the old one) at every poll: no new volume is created for the slot: ['v-310f9b015ca3fe94']
+[+  454.0s load 14.12] LOCAL VOLUMES on m4 and m5 now, and new since before the restore: {"m4": [[], []], "m5": [[], []]} new: {'m4': [], 'm5': []}
+[+  454.0s load 14.12] PASS no local volume (Docker volume or directory under /var/lib/nca/volumes) appears on m4 or m5 at any sample: {'m4': [], 'm5': []}
+[+  454.0s load 14.12] LEADER read on the restored cluster (GET /v3/cluster/status): 835 samples; values seen {"0000000000000004": 835}; intervals between samples from 40 s before the reconnection to the end of window three: median 0.5 s, 95th percentile 0.5 s, largest 3.16 s (834 samples)
+[+  454.0s load 14.12] PASS machine 1 never appears as leader on the restored cluster (GET /v3/cluster/status): values seen are only null and m4: {"0000000000000004": 835}
+[+  454.0s load 14.12] PASS the restored cluster (GET /v3/cluster/status) named m4 as leader in at least one sample (the reading is not vacuous): 835 of 835 samples
+[+  454.0s load 14.12] PASS the restored cluster (GET /v3/cluster/status) was read at 1 Hz or faster: median interval at most 1.05 s and 95th percentile at most 2.0 s: median 0.5 s, p95 0.5 s, largest 3.16 s
+[+  454.0s load 14.12] LEADER read on the m4 (nca status): 418 samples; values seen {"None": 418}; intervals between samples from 40 s before the reconnection to the end of window three: median 1.0 s, 95th percentile 1.01 s, largest 3.12 s (417 samples)
+[+  454.0s load 14.12] PASS machine 1 never appears as leader on the m4 (nca status): values seen are only null and m4: {"None": 418}
+[+  454.0s load 14.12] FAIL the m4 (nca status) named m4 as leader in at least one sample (the reading is not vacuous): 0 of 418 samples
+[+  454.0s load 14.12] PASS the m4 (nca status) was read at 1 Hz or faster: median interval at most 1.05 s and 95th percentile at most 2.0 s: median 1.0 s, p95 1.01 s, largest 3.12 s
+[+  454.0s load 14.12] LEADER read on the m5 (nca status): 418 samples; values seen {"None": 418}; intervals between samples from 40 s before the reconnection to the end of window three: median 1.0 s, 95th percentile 1.0 s, largest 1.03 s (417 samples)
+[+  454.0s load 14.12] PASS machine 1 never appears as leader on the m5 (nca status): values seen are only null and m4: {"None": 418}
+[+  454.0s load 14.12] FAIL the m5 (nca status) named m4 as leader in at least one sample (the reading is not vacuous): 0 of 418 samples
+[+  454.0s load 14.12] PASS the m5 (nca status) was read at 1 Hz or faster: median interval at most 1.05 s and 95th percentile at most 2.0 s: median 1.0 s, p95 1.0 s, largest 1.03 s
+[+  454.0s load 14.12] PASS the voters of the restored cluster never include an old machine: ["('0000000000000004',)"]
+[+  454.0s load 14.12] PASS no status of m4 or m5 names the address of m1 as leader: ['null']
+[+  454.0s load 14.12] OLD cluster, leader as m1 reads it (seconds after the reconnection, changes only): [[-10.39, "0000000000000001"], [1.61, "0000000000000003"], [199.61, null]]
+[+  454.0s load 14.12] OLD cluster, leader as m3 reads it: [[-10.39, null], [1.61, "0000000000000003"]]
+[+  454.0s load 14.12] OLD cluster at the backup: leader 0000000000000001 | at the end of window two: {"m1": {"leader": "0000000000000003", "voters": ["0000000000000001", "0000000000000002", "0000000000000003"], "quorum": true, "machines": 3}, "m3": {"leader": "0000000000000003", "voters": ["0000000000000001", "0000000000000002", "0000000000000003"], "quorum": true, "machines": 3}}
+[+  454.0s load 14.12] M3 VIEW S0 -> S1 (restore, join, still cut) differing fields: {}
+[+  454.0s load 14.12] PASS window one: m3's cached view row (cursor, body hash, confirmed_at, endpoint rows hash) is identical from S0 to S1, with the restore and the join in between: []
+[+  454.0s load 14.12] PASS window one: m3's identity rows (cluster id, machine id, CA, certificate, voters) are identical S0 -> S1: {}
+[+  454.0s load 14.12] M3 VIEW S0 -> S2 (after the reconnection and 190 s) differing fields: {"cursor": [47, 54], "confirmed_at": [1797433092248, 1797433130929], "body_sha256": ["e153c93a52e4dfa0f4b9ab509ef9a6f60d72faa6f6abce78467141e568f078a3", "d03af0d72a62712cecb8de5b3c38d5a60ea6262e51ef6ff514c1a8a00d8f598c"], "extra_leader": [{"addr": "172.31.253.11:7400", "id": "0000000000000001"}, {"addr": "172.31.253.13:7400", "id": "0000000000000003"}], "extra_worker_receipt_leader": ["172.31.253.11:7400", "172.31.253.13:7400"], "sections_hash": [1897609529301712608, 2727882934810783018], "endpoints_at": [47, 54]}
+[+  454.0s load 14.12] PASS window two: every field of m3's cached view that is not one of the named by-design fields (confirmed_at, cursor, section and reach hashes, endpoints index and digest, leader keys of extra) is equal S0 -> S2 (settings, record id, voters list of extra, markers, identity): {}
+[+  454.0s load 14.12] PASS window two: the allocations of m3's view (instance, machine, generation, allocated_at) are equal S0 -> S2: None
+[+  454.0s load 14.12] PASS window two: m3's cached view holds no mark of the restored cluster (its name, machines 4 and 5, their addresses) at S1 and S2: [[], []]
+[+  454.0s load 14.12] PASS window two: m3's identity rows are identical S0 -> S2 (still the old CA and certificate): {}
+[+  454.0s load 14.12] PASS window two: the view of m3 still names the old cluster (settings name and the voters m1, m2, m3 only): [{'id': '4c435eac-5000-41c0-b2a9-53e9754f9b51', 'name': 'nca-bl-rec028', 'pod_cidr': '100.64.0.0/10', 'machine_prefix': 24}, ['172.31.253.11:7400', '172.31.253.12:7400', '172.31.253.13:7400']]
+[+  454.0s load 14.12] PASS what runs on m3 is unchanged S0 -> S1 -> S2: the store container (same id, StartedAt, restarts 0, running), the marker file and state in its volume, the pid and restart count of its daemon: [['before-loss', 'empty'], ['ActiveState=active', 'MainPID=493', 'NRestarts=0'], ['ActiveState=active', 'MainPID=493', 'NRestarts=0']]
+[+  454.0s load 14.12] M3 other containers equal S0/S1/S2: True | volumes dir ['store'] | docker volumes []
+[+  454.0s load 14.12] PASS m3's daemon kept one pid, 0 restarts, active, at every 5 s sample until it was stopped: [('493', '0', 'active')]
+[+  454.0s load 14.12] M3 view_cursor as `nca status` on m3 reads it (seconds after the reconnection, changes only): [[-10.39, null]]
+[+  454.0s load 14.12] M3 snapshots: cursor/confirmed_at S0 47 1797433092248 S1 47 1797433092248 S2 54 1797433130929 | leader keys S0/S1/S2 [{'addr': '172.31.253.11:7400', 'id': '0000000000000001'}, {'addr': '172.31.253.11:7400', 'id': '0000000000000001'}, {'addr': '172.31.253.13:7400', 'id': '0000000000000003'}] | peers S0/S2 [] []
+[+  454.0s load 14.12] COUNTERS (packets) m1 out to m2,m3,m4,m5: before the reconnection {'m2': 414, 'm3': 329, 'm4': 4, 'm5': 4} | reconnect {'m2': 415, 'm3': 332, 'm4': 4, 'm5': 4} | +30 s {'m2': 456, 'm3': 676, 'm4': 4, 'm5': 4} | after the matrix probes {'m2': 459, 'm3': 707, 'm4': 23, 'm5': 21} | after the peer probe {'m2': 460, 'm3': 724, 'm4': 46, 'm5': 43}
+[+  454.0s load 14.12] FAIL m1 sent no packet to m4 or m5 from the start of the test until 30 s after its reconnection (counter at the output hook, also while cut): {'m4': 4, 'm5': 4}
+[+  454.0s load 14.12] PASS the counters work: m1 sent packets to m3 (its old peer) in the same period: {'m2': 456, 'm3': 676}
+[+  454.0s load 14.12] PASS m4 and m5 received no packet from m1 until 30 s after its reconnection (input counters): {'m4': 0, 'm5': 0}
+[+  454.0s load 14.12] FAIL m3 sent no packet to m4 or m5, and m4 and m5 sent none to m1, m2, m3, in the whole run until the end of window three (m3 never tried the restored machines; they never tried the old ones): {'m3 out': {'m4': None, 'm5': None}, 'm4 out': {'m1': 58, 'm2': 0, 'm3': 8}, 'm5 out': {'m1': 59, 'm2': 0, 'm3': 7}, 'm4 in from m3': 11, 'm5 in from m3': 10}
+[+  454.0s load 14.12] COUNTERS after the probes of the harness: m1 out to m4/m5 {'m4': 46, 'm5': 43} | m4/m5 in from m1 {'m4': 42, 'm5': 39} | end of window two {'m4': 67, 'm5': 66} | end of window three {'m4': 67, 'm5': 66}
+[+  454.0s load 14.12] PASS the counters see the harness's own calls: after the matrix and the peer probe m1 sent packets to m4 and m5 and they received packets from m1: {'m4': 46, 'm5': 43}
+[+  454.0s load 14.12] FAIL after the reconnection m1, m3, m4 and m5 reach each other's peer port (the hosts answer or refuse, none times out); m2, stopped, times out: {'m5->m1': 0, 'm1->m4': 0, 'm4->m1': 0, 'm4->m5': 0, 'm1->m3': 0, 'm1->m5': 0, 'm3->m5': 0, 'm3->m4': 0, 'm3->m1': 0, 'm1->m2': 7}
+[+  454.0s load 14.12] PASS direct call (a) m1 -> 172.31.253.14: m1's old CA does not verify the server certificate of the restored machine: routines:tls_post_process_server_certificate:certificate verify failed:../ssl/statem/statem_clnt.c:2124:
+CONNECTED(00000003)
+Verification error: self-signed certificate in certificate chain
+(a) exit 1
+[+  454.0s load 14.12] PASS direct call (b) m1 -> 172.31.253.14: with the server check off, the old client certificate gets no 2xx answer to POST /peer/v1/raft (refused): shake, Server hello (2):
+* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):
+* TLSv1.3 (IN), TLS handshake, Request CERT (13):
+* TLSv1.3 (IN), TLS handshake, Certificate (11):
+* TLSv1.3 (IN), TLS handshake, CERT verify (15):
+* TLSv1.3 (IN), TLS handshake, Finished (20):
+(b) curl exit 56; body: 
+[+  454.0s load 14.12] PASS direct call (a) m1 -> 172.31.253.15: m1's old CA does not verify the server certificate of the restored machine: routines:tls_post_process_server_certificate:certificate verify failed:../ssl/statem/statem_clnt.c:2124:
+CONNECTED(00000003)
+Verification error: self-signed certificate in certificate chain
+(a) exit 1
+[+  454.0s load 14.12] PASS direct call (b) m1 -> 172.31.253.15: with the server check off, the old client certificate gets no 2xx answer to POST /peer/v1/raft (refused): Certificate (11):
+* TLSv1.3 (IN), TLS handshake, CERT verify (15):
+* TLSv1.3 (IN), TLS handshake, Finished (20):
+(b) curl exit 56; body: {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cluster CA","request_id":"req_491fa362405c4523b2e551eed313236a"}}
+[+  454.0s load 14.12] PASS direct call control: the same old certificate is accepted by m3 of the old cluster (GET /peer/v1/ping answers 2xx): http_code=200
+(control) curl exit 0; body: null
+[+  454.0s load 14.12] ANSWER restored: DELETE /v3/machines/3?force=true -> [200, {"removed": false}]
+[+  454.0s load 14.12] ANSWER restored: GET /v3/machines/3 afterwards -> [404, {"error": {"code": "not_found", "message": "machine 0000000000000003 not found", "request_id": "req_c2ca5c38fada4d53a175a9a20c011a90"}}]
+[+  454.0s load 14.12] ANSWER restored: nca machine remove 3 --force (on m4) -> [0, {"removed": false}]
+[+  454.0s load 14.12] ANSWER old: nca machine remove 3 --force (on m1, the only old machine running) -> [1, "{\"error\":{\"code\":\"unavailable\",\"message\":\"no leader (request req_72d7660b66bb4645b049e1acfa70a3e8)\",\"path\":null}}"]
+[+  454.0s load 14.12] ANSWER old: nca cluster status on m1 afterwards -> {"leader": null, "voters": ["0000000000000001", "0000000000000002", "0000000000000003"], "quorum": false, "machines": 3}
+[+  454.0s load 14.12] PASS the force-removal of m3 was asked of the restored cluster and its answer recorded (not judged: see the evidence note): [200, {'removed': False}]
+[+  454.0s load 14.12] M5 daemon: 83 samples every 5 s from 0.25 s to 410.25 s after the join returned; values (pid, NRestarts, ActiveState, process start): [('493', '0', 'active', 'Wed Dec 16 14:56:11 2026')]; before the join {'pid': '493', 'restarts': '0', 'active': 'active', 'sub': 'running', 'started': 'Wed Dec 16 14:56:11 2026'}; right after {'pid': '493', 'restarts': '0', 'active': 'active', 'sub': 'running', 'started': 'Wed Dec 16 14:56:11 2026'}
+[+  454.0s load 14.12] PASS m5's daemon process is the same pid for 5 minutes after the join returned, with 0 restarts (systemd NRestarts), active at every sample: 410 s, 83 samples, [('493', '0', 'active', 'Wed Dec 16 14:56:11 2026')]
+[+  454.0s load 14.12] PASS m5's pid is also the one it had before the join command (the join did not restart the process): ['493', '493']
+[+  454.0s load 14.12] JOURNAL m1: 1543 lines; 'worker receipts are inactive' 0; lines naming 172.31.253.14 or .15: 0; naming 172.31.253.11 or .13: 14
+[+  454.0s load 14.12] JOURNAL m3: 0 lines; 'worker receipts are inactive' 0; lines naming 172.31.253.14 or .15: 0; naming 172.31.253.11 or .13: 0
+[+  454.0s load 14.12] JOURNAL m4: 60 lines; 'worker receipts are inactive' 0; lines naming 172.31.253.14 or .15: 4; naming 172.31.253.11 or .13: 0
+[+  454.0s load 14.12] JOURNAL m5: 23 lines; 'worker receipts are inactive' 0; lines naming 172.31.253.14 or .15: 0; naming 172.31.253.11 or .13: 0
+[+  454.0s load 14.12] PASS no journal of m1, m3, m4, m5 holds 'worker receipts are inactive'
+[+  454.1s load 14.12] SUMMARY 64 of 69 assertions hold; 5 fail
+[+  454.1s load 14.12]   FAIL the m4 (nca status) named m4 as leader in at least one sample (the reading is not vacuous) | 0 of 418 samples
+[+  454.1s load 14.12]   FAIL the m5 (nca status) named m4 as leader in at least one sample (the reading is not vacuous) | 0 of 418 samples
+[+  454.1s load 14.12]   FAIL m1 sent no packet to m4 or m5 from the start of the test until 30 s after its reconnection (counter at the output hook, also while cut) | {'m4': 4, 'm5': 4}
+[+  454.1s load 14.12]   FAIL m3 sent no packet to m4 or m5, and m4 and m5 sent none to m1, m2, m3, in the whole run until the end of window three (m3 never tried the restored machines; they never tried the old ones) | {'m3 out': {'m4': None, 'm5': None}, 'm4 out': {'m1': 58, 'm2': 0, 'm3': 8}, 'm5 out': {'m1': 59, 'm2': 0, 'm3': 7}, 'm4 in from m3': 11, 'm5 in from m3': 10}
+[+  454.1s load 14.12]   FAIL after the reconnection m1, m3, m4 and m5 reach each other's peer port (the hosts answer or refuse, none times out); m2, stopped, times out | {'m5->m1': 0, 'm1->m4': 0, 'm4->m1': 0, 'm4->m5': 0, 'm1->m3': 0, 'm1->m5': 0, 'm3->m5': 0, 'm3->m4': 0, 'm3->m1': 0, 'm1->m2': 7}
+exit 1

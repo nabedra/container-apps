@@ -1,0 +1,28 @@
+request	credential	expected	observed	match
+GET /v3/machines, valid admin key	no certificate	200	200	yes
+GET /v3/machines, valid admin key	controller m2 (voter, ingress)	200	200	yes
+GET /v3/machines, valid admin key	worker m3	200	200	yes
+GET /v3/machines, valid admin key	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes
+GET /v3/machines, valid admin key	expired, worker CA, worker m3's name	TLS refused	tls	yes
+GET /v3/machines, valid admin key	unknown cluster, controller m2's name and unit	TLS refused	tls	yes
+GET /v3/machines, valid admin key	unknown cluster, worker m3's name	TLS refused	tls	yes
+GET /v3/machines, valid admin key	worker CA claims controller m2's name and unit	200	200	yes
+GET /v3/machines, valid admin key	worker CA, worker m3's name and the control unit	200	200	yes
+GET /v3/machines, no key	no certificate	401 `bearer token is required`	401 unauthenticated a bearer token is required	yes
+GET /v3/machines, no key	controller m2 (voter, ingress)	401 `bearer token is required`	401 unauthenticated a bearer token is required	yes
+GET /v3/machines, no key	worker m3	401 `bearer token is required`	401 unauthenticated a bearer token is required	yes
+GET /v3/machines, no key	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes
+GET /v3/machines, no key	expired, worker CA, worker m3's name	TLS refused	tls	yes
+GET /v3/machines, no key	unknown cluster, controller m2's name and unit	TLS refused	tls	yes
+GET /v3/machines, no key	unknown cluster, worker m3's name	TLS refused	tls	yes
+GET /v3/machines, no key	worker CA claims controller m2's name and unit	401 `bearer token is required`	401 unauthenticated a bearer token is required	yes
+GET /v3/machines, no key	worker CA, worker m3's name and the control unit	401 `bearer token is required`	401 unauthenticated a bearer token is required	yes
+GET /v3/machines, local-operator header, no key	no certificate	401 `bearer token is required`	401 unauthenticated a bearer token is required	yes
+GET /v3/machines, local-operator header, no key	controller m2 (voter, ingress)	401 `bearer token is required`	401 unauthenticated a bearer token is required	yes
+GET /v3/machines, local-operator header, no key	worker m3	401 `bearer token is required`	401 unauthenticated a bearer token is required	yes
+GET /v3/machines, local-operator header, no key	expired, cluster CA, controller m2's name and unit	TLS refused	tls	yes
+GET /v3/machines, local-operator header, no key	expired, worker CA, worker m3's name	TLS refused	tls	yes
+GET /v3/machines, local-operator header, no key	unknown cluster, controller m2's name and unit	TLS refused	tls	yes
+GET /v3/machines, local-operator header, no key	unknown cluster, worker m3's name	TLS refused	tls	yes
+GET /v3/machines, local-operator header, no key	worker CA claims controller m2's name and unit	401 `bearer token is required`	401 unauthenticated a bearer token is required	yes
+GET /v3/machines, local-operator header, no key	worker CA, worker m3's name and the control unit	401 `bearer token is required`	401 unauthenticated a bearer token is required	yes

@@ -1,0 +1,150 @@
+# SEC-020 (nca leaves the host's foreign firewall rules alone) on fresh GitHub-hosted runners. One build of the
+# product commit and one of the control (a daemon that flushes the whole ruleset before it applies its policy),
+# then two test jobs. Read-only token, no repository secrets, runs on a push to this branch only.
+# The API key that `nca init` prints goes to a 0600 file on the runner and is masked; it is never in a log.
+# Second attempt: the operator also has two rules in Docker's DOCKER-USER chain (Docker 28 there has no RETURN at its end),
+# and the check compares the chain's order at every snapshot (smoke.py, fwsnap.py).
+name: SEC-020 firewall smoke
+
+on:
+  push:
+    branches: [bl/SEC-020]
+    paths:
+      - .github/workflows/sec020-firewall-smoke.yml
+      - docs/testing/1.2.2-backlog/helpers/SEC-020/**
+
+permissions:
+  contents: read
+
+env:
+  PRODUCT_SHA: c586511b3918ed275fed03dc2b08c1f19e2161ac
+  HELPERS: docs/testing/1.2.2-backlog/helpers/SEC-020
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          sparse-checkout: docs/testing/1.2.2-backlog/helpers/SEC-020
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PRODUCT_SHA }}
+          path: product
+      - name: Toolchain
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' product/rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+          echo "ImageVersion=$ImageVersion"
+          git -C product rev-parse HEAD
+      - name: Build the product once
+        working-directory: product/daemon
+        run: |
+          cargo build --release --locked
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp target/release/nca "$GITHUB_WORKSPACE/out/nca-product"
+      - name: Build the control that flushes the whole ruleset before it applies its policy
+        working-directory: product
+        run: |
+          git apply "$GITHUB_WORKSPACE/harness/$HELPERS/flush-ruleset.patch"
+          git diff --stat
+          (cd daemon && cargo build --release --locked)
+          cp daemon/target/release/nca "$GITHUB_WORKSPACE/out/nca-flushes-ruleset"
+          git checkout -- daemon/src
+          test -z "$(git status --porcelain)"
+      - name: Checksums
+        id: sums
+        run: |
+          cd out
+          sha256sum nca-* | tee SHA256SUMS
+          {
+            echo 'sums<<EOF'
+            cat SHA256SUMS
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nca-binaries
+          path: out/
+          if-no-files-found: error
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mode: product, binary: nca-product }
+          - { mode: control, binary: nca-flushes-ruleset }
+    name: sec020 ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            docs/testing/1.2.2-backlog/helpers/SEC-020
+            scripts/live/install-smoke-images.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PRODUCT_SHA }}
+          path: product
+          sparse-checkout: sdk/python
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: nca-binaries
+          path: ${{ runner.temp }}/bin
+      - name: Verify the binary against the build job and put it in place
+        env:
+          SUMS: ${{ needs.build.outputs.sums }}
+        run: |
+          cd "$RUNNER_TEMP/bin"
+          printf '%s\n' "$SUMS" | grep " ${{ matrix.binary }}\$" | sha256sum -c -
+          sudo install -m 0755 "${{ matrix.binary }}" /usr/local/bin/nca
+          sha256sum /usr/local/bin/nca
+          mkdir -p "$RUNNER_TEMP/out"
+          echo "SMOKE_OUT=$RUNNER_TEMP/out" >> "$GITHUB_ENV"
+      - name: Docker images the app needs, through a registry mirror
+        run: bash scripts/live/install-smoke-images.sh
+      - name: Packages nca init needs (README, Requirements), installed before any firewall rule is made
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends wireguard-tools
+          sudo modprobe -a wireguard br_netfilter || true
+      - name: sec020 ${{ matrix.mode }}
+        env:
+          PRODUCT_DIR: ${{ github.workspace }}/product
+        run: python3 "$HELPERS/smoke.py" ${{ matrix.mode }}
+      - name: Keep the key out of everything that is uploaded
+        if: always()
+        run: |
+          sudo chown -R "$USER" "$SMOKE_OUT" || true
+          for f in "$RUNNER_TEMP"/sec020-api-key; do
+            [ -f "$f" ] || continue
+            if grep -rlF -f "$f" "$SMOKE_OUT"; then echo "the key is in the output above"; rm -rf "$SMOKE_OUT"; exit 1; fi
+            shred -u "$f"
+          done
+          if grep -rIlE 'nca_v1\.[A-Za-z0-9]' "$SMOKE_OUT"; then echo "a key-shaped string is in the output above"; rm -rf "$SMOKE_OUT"; exit 1; fi
+          echo "no key in the output"
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '### sec020 ${{ matrix.mode }} (image '"$ImageOS $ImageVersion"')'
+            echo '```'
+            grep -E '^(CHECK|RESULT|CONTROL|CRITERIA)' "$SMOKE_OUT"/*.log | sed 's/^[^:]*://' || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-sec020-${{ matrix.mode }}
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: warn

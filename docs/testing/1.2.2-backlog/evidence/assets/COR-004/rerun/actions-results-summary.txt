@@ -1,0 +1,119 @@
+== case-br_netfilter-control
+CHECK FAIL install exits 1: exit 0 after 0.53 s
+CHECK FAIL install stderr is one line starting with error:: 0 line(s): 
+CHECK FAIL install stderr names the item (br_netfilter is not available): pattern br_netfilter is not available
+CHECK FAIL install writes nothing on stdout: 93 bytes
+CHECK FAIL refused install wrote nothing: 1,5c1,10|< find: '/etc/nca': No such file or directory|< find: '/etc/systemd/system/nca.service': No such file or directory|< find: '/run/nca': No such file or directory|< find: 
+CHECK FAIL refused install left no unit, no /var/lib/nca, no /run/nca: unit=yes data=yes
+CHECK FAIL init exits 1: exit 0 after 0.57 s
+CHECK FAIL init stderr is one line starting with error:: 0 line(s): 
+CHECK FAIL init stderr names the item (br_netfilter is not available): pattern br_netfilter is not available
+CHECK FAIL init writes nothing on stdout: 1303 bytes
+CHECK FAIL after the refused init the machine is uninitialised, no cluster: status --json
+CHECK FAIL refused init changed nothing on disk or in Docker: 9a10,21|> /var/lib/nca/overlay.key f|> /var/lib/nca/raft.db f|> /var/lib/nca/raft.db-shm f|> /var/lib/nca/raft.db-wal f|> /var/lib/nca/state.db f|> /var/lib/n
+CHECK FAIL no raft, tls or state directory after the refused init: usage.db-wal local.db local.db-shm tls tls/ca.pem state.db-shm state.db raft.db raft.db-shm usage.db state.db-wal raft.db-wal local.db-wal usage.db-shm o
+CHECK FAIL init with the item restored exits 0: exit 1 after 0.00 s
+RESULT br_netfilter control fails=14
+   PASS lines: 8
+== case-br_netfilter-product
+RESULT br_netfilter product fails=0
+   PASS lines: 22
+== case-docker_api-control
+CHECK FAIL install exits 1: exit 0 after 0.55 s
+CHECK FAIL install stderr is one line starting with error:: 0 line(s): 
+CHECK FAIL install stderr names the item (reports API 1\.24): pattern reports API 1\.24
+CHECK FAIL install writes nothing on stdout: 93 bytes
+CHECK FAIL refused install wrote nothing: 3,6c3,10|< find: '/etc/systemd/system/nca.service': No such file or directory|< find: '/run/nca': No such file or directory|< find: '/var/lib/nca': No such file or directory|< en
+CHECK FAIL refused install left no unit, no /var/lib/nca, no /run/nca: unit=yes data=yes
+CHECK FAIL init exits 1: exit 0 after 0.59 s
+CHECK FAIL init stderr is one line starting with error:: 0 line(s): 
+CHECK FAIL init stderr names the item (reports API 1\.24): pattern reports API 1\.24
+CHECK FAIL init writes nothing on stdout: 1303 bytes
+CHECK FAIL after the refused init the machine is uninitialised, no cluster: status --json
+CHECK FAIL refused init changed nothing on disk or in Docker: 6a7,13|> /var/lib/nca/caddy d|> /var/lib/nca/caddy/certs d|> /var/lib/nca/caddy/config d|> /var/lib/nca/caddy/data d|> /var/lib/nca/caddy/upstreams d|> /var/l
+CHECK FAIL no raft, tls or state directory after the refused init: usage.db-wal local.db local.db-shm tls tls/ca.pem state.db-shm state.db raft.db raft.db-shm usage.db state.db-wal raft.db-wal local.db-wal caddy caddy/co
+CHECK FAIL init with the item restored exits 0: exit 1 after 0.00 s
+RESULT docker_api control fails=14
+   PASS lines: 8
+== case-docker_api-product
+RESULT docker_api product fails=0
+   PASS lines: 22
+== case-docker_stopped-control
+CHECK FAIL install exits 1: exit 0 after 1.35 s
+CHECK FAIL install stderr is one line starting with error:: 0 line(s): 
+CHECK FAIL install stderr names the item (Docker Engine is not reachable): pattern Docker Engine is not reachable
+CHECK FAIL install writes nothing on stdout: 93 bytes
+CHECK FAIL refused install wrote nothing: 1,5c1,10|< find: '/etc/nca': No such file or directory|< find: '/etc/systemd/system/nca.service': No such file or directory|< find: '/run/nca': No such file or directory|< find: 
+CHECK FAIL refused install left no unit, no /var/lib/nca, no /run/nca: unit=yes data=yes
+CHECK FAIL init exits 1: exit 0 after 0.63 s
+CHECK FAIL init stderr is one line starting with error:: 0 line(s): 
+CHECK FAIL init stderr names the item (Docker Engine is not reachable): pattern Docker Engine is not reachable
+CHECK FAIL init writes nothing on stdout: 1303 bytes
+CHECK FAIL after the refused init the machine is uninitialised, no cluster: status --json
+CHECK FAIL refused init changed nothing on disk or in Docker: 9a10,21|> /var/lib/nca/overlay.key f|> /var/lib/nca/raft.db f|> /var/lib/nca/raft.db-shm f|> /var/lib/nca/raft.db-wal f|> /var/lib/nca/state.db f|> /var/lib/n
+CHECK FAIL no raft, tls or state directory after the refused init: raft.db-shm state.db-shm usage.db-shm state.db-wal tls tls/ca.pem local.db state.db raft.db usage.db overlay.key local.db-wal raft.db-wal local.db-shm us
+CHECK FAIL premise: the item is back before init: docker_stopped present again
+CHECK FAIL init with the item restored exits 0: exit 1 after 0.01 s
+RESULT docker_stopped control fails=15
+   PASS lines: 7
+== case-docker_stopped-product
+RESULT docker_stopped product fails=0
+   PASS lines: 22
+== case-nf_tables-control
+CHECK FAIL install exits 1: exit 0 after 0.53 s
+CHECK FAIL install stderr is one line starting with error:: 0 line(s): 
+CHECK FAIL install stderr names the item (nftables has no inet family): pattern nftables has no inet family
+CHECK FAIL install writes nothing on stdout: 93 bytes
+CHECK FAIL refused install wrote nothing: 1,5c1,10|< find: '/etc/nca': No such file or directory|< find: '/etc/systemd/system/nca.service': No such file or directory|< find: '/run/nca': No such file or directory|< find: 
+CHECK FAIL refused install left no unit, no /var/lib/nca, no /run/nca: unit=yes data=yes
+CHECK FAIL init exits 1: exit 0 after 60.14 s
+CHECK FAIL init stderr is one line starting with error:: 1 line(s): warning: the daemon did not report itself enrolled within 60 s
+CHECK FAIL init stderr names the item (nftables has no inet family): pattern nftables has no inet family
+CHECK FAIL init writes nothing on stdout: 1303 bytes
+CHECK FAIL after the refused init the machine is uninitialised, no cluster: status --json
+CHECK FAIL refused init changed nothing on disk or in Docker: 4,5d3|< /run/nca d|< /run/nca/nca.sock s|8,9c6,10|< /var/lib/nca/local.db-shm f|< /var/lib/nca/local.db-wal f|---|> /var/lib/nca/raft.db f|> /var/lib/nca/stat
+CHECK FAIL no raft, tls or state directory after the refused init: local.db tls tls/ca.pem state.db raft.db 
+CHECK FAIL init with the item restored exits 0: exit 1 after 0.00 s
+RESULT nf_tables control fails=14
+   PASS lines: 8
+== case-nf_tables-product
+RESULT nf_tables product fails=0
+   PASS lines: 22
+== case-wg_missing-control
+CHECK FAIL install warns that wg is missing: 
+CHECK FAIL init exits 1: exit 0 after 0.65 s
+CHECK FAIL init stderr is one line starting with error:: 0 line(s): 
+CHECK FAIL init stderr names the item (the program wg is missing): pattern the program wg is missing
+CHECK FAIL init writes nothing on stdout: 1303 bytes
+CHECK FAIL after the refused init the machine is uninitialised, no cluster: status --json
+CHECK FAIL refused init changed nothing on disk or in Docker: 9a10,20|> /var/lib/nca/raft.db f|> /var/lib/nca/raft.db-shm f|> /var/lib/nca/raft.db-wal f|> /var/lib/nca/state.db f|> /var/lib/nca/state.db-shm f|> /var/lib/
+CHECK FAIL no raft, tls or state directory after the refused init: raft.db-shm state.db-shm usage.db-shm state.db-wal tls tls/ca.pem local.db state.db raft.db usage.db local.db-wal raft.db-wal local.db-shm usage.db-wal 
+CHECK FAIL init with the item restored exits 0: exit 1 after 0.00 s
+RESULT wg_missing control fails=9
+   PASS lines: 8
+== case-wg_missing-product
+RESULT wg_missing product fails=0
+   PASS lines: 17
+== case-wireguard-control
+CHECK FAIL install exits 1: exit 0 after 0.55 s
+CHECK FAIL install stderr is one line starting with error:: 0 line(s): 
+CHECK FAIL install stderr names the item (WireGuard): pattern WireGuard
+CHECK FAIL install writes nothing on stdout: 93 bytes
+CHECK FAIL refused install wrote nothing: 1,5c1,10|< find: '/etc/nca': No such file or directory|< find: '/etc/systemd/system/nca.service': No such file or directory|< find: '/run/nca': No such file or directory|< find: 
+CHECK FAIL refused install left no unit, no /var/lib/nca, no /run/nca: unit=yes data=yes
+CHECK FAIL init exits 1: exit 0 after 0.57 s
+CHECK FAIL init stderr is one line starting with error:: 0 line(s): 
+CHECK FAIL init stderr names the item (WireGuard): pattern WireGuard
+CHECK FAIL init writes nothing on stdout: 1303 bytes
+CHECK FAIL after the refused init the machine is uninitialised, no cluster: status --json
+CHECK FAIL refused init changed nothing on disk or in Docker: 9a10,21|> /var/lib/nca/overlay.key f|> /var/lib/nca/raft.db f|> /var/lib/nca/raft.db-shm f|> /var/lib/nca/raft.db-wal f|> /var/lib/nca/state.db f|> /var/lib/n
+CHECK FAIL no raft, tls or state directory after the refused init: usage.db-wal local.db local.db-shm tls tls/ca.pem state.db-shm state.db raft.db raft.db-shm usage.db state.db-wal raft.db-wal local.db-wal usage.db-shm o
+CHECK FAIL init with the item restored exits 0: exit 1 after 0.00 s
+RESULT wireguard control fails=14
+   PASS lines: 8
+== case-wireguard-product
+RESULT wireguard product fails=0
+   PASS lines: 22
+
+ed9eee92b5837fc81d684a9f819aec6c16f7b69c243d15bb87d62df1696fb410  nca-check-host-ok
+16badc172409f6c1de1af0055570f95c51fe8cbfac6aed203aa43026efca998c  nca-product

@@ -1,0 +1,16 @@
+15:48:59 df C: C:\             927G  873G   54G  95% /mnt/c
+15:50:12 cluster and images ready
+15:50:12 config m1: 1 lines; image_retention: {'secs': 120, 'nanos': 0}
+15:50:12 config m2: 1 lines; image_retention: {'secs': 120, 'nanos': 0}
+15:50:13 config m3: 1 lines; image_retention: {'secs': 120, 'nanos': 0}
+machines: [('1', 'active'), ('2', 'active'), ('3', 'active')]
+1797432620 m1 172.31.237.29:5000/live/operator:1
+1797432620 m1 172.31.237.29:5000/live/rollapp:01
+1797432620 m2 172.31.237.29:5000/live/operator:1
+1797432620 m2 172.31.237.29:5000/live/rollapp:01
+1797432621 m3 172.31.237.29:5000/live/operator:1
+1797432621 m3 172.31.237.29:5000/live/rollapp:01
+15:50:23 S1 taken; starting the driver
+15:50:55 S2 taken; loop started
+16:14:42 last update at 1797434079.865; S3 taken; waiting 420 s
+16:21:43 S4 taken at +7 minutes
