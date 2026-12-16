@@ -435,16 +435,17 @@ def rogue_up(host_machine, victim_machine, private=None):
             "endpoint", f"{live.ip_of(victim_machine)}:51820", "allowed-ips", "0.0.0.0/0")
     live.mx(host_machine, "rm", "-f", "/run/sec013-rogue.key")
     pidf = os.path.join(OUT, "sleeper.pid")
-    proc = subprocess.Popen(["sudo", "-n", "sh", "-c", f"echo $$ >{pidf}; exec unshare -n sleep 7200"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    sudo("rm", "-f", pidf)
+    proc =subprocess.Popen(["sudo", "-n", "sh", "-c", f"echo $$ >{pidf}; exec unshare -n sleep 7200"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(50):
         if os.path.exists(pidf) and open(pidf).read().strip():
             break
         time.sleep(0.1)
     pid = open(pidf).read().strip()
+    ROGUE.update({"proc": proc, "pid": pid, "host": host_machine, "public": public, "victim": victim_machine, "victim_public": victim_pub})
     sudo("nsenter", "-t", pid_of(host_machine), "-n", "ip", "link", "set", ROGUE_IF, "netns", pid)
     sudo("nsenter", "-t", pid, "-n", "ip", "link", "set", ROGUE_IF, "up")
     sudo("nsenter", "-t", pid, "-n", "ip", "route", "add", "100.64.0.0/10", "dev", ROGUE_IF)
-    ROGUE.update({"proc": proc, "pid": pid, "host": host_machine, "public": public, "victim": victim_machine, "victim_public": victim_pub})
     return ROGUE
 
 
@@ -472,12 +473,16 @@ class Data:
             self.rows[n] = [pcap.decode(f, cap.raw) for _, f in cap.frames]
             self.rows[n + "#ts"] = [t for t, _ in cap.frames]
 
-    def count(self, cap, proto, sport=None, dport=8080, src=None, dst=None, marker=None, syn=False, since=None):
+    def count(self, cap, proto, sport=None, dport=8080, src=None, dst=None, marker=None, syn=False, since=None, not_raw_ports=False, not_rst=False):
         n = 0
         ts = self.rows[cap + "#ts"]
         for i, d in enumerate(self.rows[cap]):
             if d["proto"] != proto:
                 continue
+            if not_rst and (d.get("flags", 0) & 0x04):
+                continue   # an RST|ACK that the machine's own `reject` writes in the name of the peer is not a packet of the old connection
+            if not_raw_ports and d["sport"] is not None and SPORT0 <= d["sport"] < SPORT0 + 1000:
+                continue   # the source ports of the forged classes: a real flow of the pod is not one of them
             if sport is not None and d["sport"] != sport:
                 continue
             if dport is not None and d["dport"] != dport:
@@ -721,7 +726,7 @@ def analyse_real(topo, real, cnt, data, tr):
             where_ok = any("reject" in x and " forward:" in x for x in d)
             check(f"r-{name}: dropped where: a `reject` of chain forward of the nca table on {m} (trace: {len(ents)} packets, drops {len(d)})", where_ok, d[:3])
             if m != "m1":
-                wg_cap = data.count(f"{m}_wg", 17, src=ip, dst=sip) + data.count(f"{m}_wg", 6, src=ip, dst=sip)
+                wg_cap = (data.count(f"{m}_wg", 17, src=ip, dst=sip, not_raw_ports=True) + data.count(f"{m}_wg", 6, src=ip, dst=sip, not_raw_ports=True))
                 check(f"r-{name}: nothing from {ip} to srv leaves {m} through nca-wg ({wg_cap})", wg_cap == 0, wg_cap)
 
 
@@ -981,6 +986,11 @@ def phase_R(cluster, topo):
     # intr's own new flows
     mk_new = {m: newmarker() for m in ("tcp", "udp")}
     new_res = {m: real_flow("m2", intr_ctr, m, sip, mk_new[m]) for m in ("tcp", "udp")}
+    # conntrack entries of the old flows (source X, destination srv): on the old pod's own machine the removal of the pod took them away; srv's machine still holds them
+    ct = lambda m: int(live.mx(m, "sh", "-c", f"grep -c ' src={X} dst={sip} ' /proc/net/nf_conntrack; true").strip() or 0)  # noqa: E731
+    ct_after = {"m1": ct("m1"), "m2": ct("m2")}
+    ct_m1_udp = live.mx("m1", "sh", "-c", f"grep 'sport={old['usport']} ' /proc/net/nf_conntrack | cut -c1-220; true").strip()
+    info("conntrack entries that mention the old address, after intr got it", {"m1 (srv's machine)": ct_after["m1"], "m2 (its own machine)": ct_after["m2"], "m1 udp entry of the old flow": ct_m1_udp})
     # cl (connects_to grp): to X (now intr) and to the pod that stayed
     cl_ctr = ctr_of("m1", "cl", 0)
     mk_cl = {(t, m): newmarker() for t in ("X", "left") for m in ("tcp", "udp")}
@@ -988,8 +998,19 @@ def phase_R(cluster, topo):
     for t, ip in (("X", X), ("left", left_ip)):
         for m in ("tcp", "udp"):
             cl_res[(t, m)] = real_flow("m1", cl_ctr, m, ip, mk_cl[(t, m)])
-    say("waiting 40 s so that the pushes and retransmissions of the old flows reach the new pod's address")
-    time.sleep(40)
+    say("waiting 25 s so that the pushes and retransmissions of the old flows reach the new pod's address")
+    time.sleep(25)
+    # window 2: cl now has a Connection to intr, so srv's machine knows X (the pairing of established flows applies there), and a
+    # Connection authorizes cl -> intr (the positive control: delivery is observed)
+    cluster.deploy(app("cl", "m1", connects=["grp", "grp/udp", "intr", "intr/udp"])).wait_ready(timeout="300s")
+    wait_pods(cluster, "cl", 1)
+    live.wait_until("m1 knows the address X", lambda: X in live.mx("m1", "nft", "list", "set", "inet", "nca", "known"), 90, every=2)
+    t_w2 = time.time()
+    cl_ctr2 = ctr_of("m1", "cl", int(ready_pods(cluster, "cl")[0].id.split(":")[1]))
+    mk_pos = {m: newmarker() for m in ("tcp", "udp")}
+    pos_res = {m: real_flow("m1", cl_ctr2, m, X, mk_pos[m]) for m in ("tcp", "udp")}
+    say("window 2 (X is known at m1): waiting 25 s")
+    time.sleep(25)
     est_intr = json.loads(live.mx("m2", "docker", "exec", intr_ctr, "cat", "/tmp/est.json", check=False) or "{}")
     cnt_srv = counts("m1", srv["ctr"])["messages"]
     cnt_intr = counts("m2", intr_ctr)["messages"]
@@ -999,31 +1020,41 @@ def phase_R(cluster, topo):
     traces = trace_stop()
     stop_caps(caps)
     data = Data(caps)
-    RAW["R"].update({"intr_est": est_intr, "left_state": left_state})
+    RAW["R"].update({"intr_est": est_intr, "left_state": left_state, "conntrack_after": ct_after, "t_intr": t_intr, "t_w2": t_w2})
+    tr = {m: parse_trace(traces[m], m) for m in ("m1", "m2")}
     # --- judgement
     srv_from_X_udp = data.count("srv_pod", 17, src=X, sport=old["usport"], marker=marker2, since=t_intr)
-    srv_from_X_any = data.count("srv_pod", 17, src=X, since=t_intr) + data.count("srv_pod", 6, src=X, since=t_intr)
+    srv_from_X_any = data.count("srv_pod", 17, src=X, since=t_intr, dport=None) + data.count("srv_pod", 6, src=X, since=t_intr, dport=None)
     srv_syn_from_X = data.count("srv_pod", 6, src=X, sport=old["tsport"], syn=True, since=t_intr)
     m1_wg_from_X = data.count("m1_wg", 17, src=X, sport=old["usport"], marker=marker2)
-    m2_wg_pushes = data.count("m2_wg", 17, sport=8080, dport=old["usport"], dst=X, since=t_intr)
-    intr_pushes = data.count("intr_pod", 17, sport=8080, dport=old["usport"], src=sip)
-    intr_tcp_from_srv = data.count("intr_pod", 6, sport=8080, dport=old["tsport"], src=sip)
-    m2_wg_tcp = data.count("m2_wg", 6, sport=8080, dport=old["tsport"], dst=X, since=t_intr)
-    m2_established = [x for e in parse_trace(traces["m2"], "m2").values() for x in e["drops"] if x[1] == "established"]
+    push = dict(sport=8080, dport=old["usport"], dst=X)
+    m1_push_w1 = data.count("m1_wg", 17, since=t_intr, **push) - data.count("m1_wg", 17, since=t_w2, **push)
+    m1_push_w2 = data.count("m1_wg", 17, since=t_w2, **push)
+    m2_push_w1 = data.count("m2_wg", 17, since=t_intr, **push) - data.count("m2_wg", 17, since=t_w2, **push)
+    m2_push_w2 = data.count("m2_wg", 17, since=t_w2, **push)
+    intr_pushes = data.count("intr_pod", 17, src=sip, **{k: v for k, v in push.items() if k != "dst"})
+    intr_tcp_from_srv = data.count("intr_pod", 6, sport=8080, dport=old["tsport"], src=sip, not_rst=True)
+    m2_wg_tcp = data.count("m2_wg", 6, sport=8080, dport=old["tsport"], dst=X, since=t_intr, not_rst=True)
+
+    def drops_to_X(machine, chain):
+        return [e for e in tr[machine].values() if e["pkt"] and e["pkt"]["dst"] == X and e["pkt"]["sport"] == 8080 and any(d[1] == chain for d in e["drops"])]
+    inb_m2 = drops_to_X("m2", "inbound")
+    est_m1 = drops_to_X("m1", "established")
     info("R counts", {"srv_from_X_udp_old_ports": srv_from_X_udp, "srv_from_X_any": srv_from_X_any, "srv_syn_from_X_old_tcp_port": srv_syn_from_X, "m1_wg_from_X": m1_wg_from_X,
-                      "pushes_reaching_m2_wg": m2_wg_pushes, "pushes_reaching_intr": intr_pushes, "old_tcp_packets_of_srv_at_m2_wg": m2_wg_tcp,
-                      "old_tcp_packets_of_srv_at_intr": intr_tcp_from_srv, "m2_established_drops_traced": len(m2_established)})
-    if LABEL == "m2":
-        check(f"R (guards-out build): the new pod's datagrams on the old flow's source port reach srv (UDP {srv_from_X_udp}, expected > 0)", srv_from_X_udp > 0, None)
-        check(f"R (guards-out build): the old flow's pushes reach the new pod ({intr_pushes}, expected > 0)", intr_pushes > 0, None)
-    else:
-        check(f"R: 0 datagrams of intr on the old flow's source port reach srv (srv pod interface {srv_from_X_udp}; at m1's nca-wg {m1_wg_from_X}; endpoint counted "
-              f"{cnt_srv.get(marker2, {}).get('udp', 0)} with the marker)", srv_from_X_udp == 0 and m1_wg_from_X == 0 and cnt_srv.get(marker2, {}).get("udp", 0) == 0, None)
-        check(f"R: nothing from X reaches srv at all after intr exists (srv pod interface: {srv_from_X_any} packets from {X})", srv_from_X_any == 0, None)
-        check(f"R: 0 SYN from X on the old TCP connection's source port reach srv ({srv_syn_from_X})", srv_syn_from_X == 0, None)
-        check(f"R: the pushes of srv on the old flow reach m2's nca-wg ({m2_wg_pushes} > 0) and 0 reach intr's interface ({intr_pushes})", m2_wg_pushes > 0 and intr_pushes == 0, None)
-        check(f"R: 0 TCP packets of srv's old connection reach intr's interface ({intr_tcp_from_srv}; {m2_wg_tcp} reached m2's nca-wg)", intr_tcp_from_srv == 0, None)
-        check(f"R: the drop of those packets is in chain established of the nca table on m2 ({len(m2_established)} traced drops)", len(m2_established) > 0, [x[2] for x in m2_established[:2]])
+                      "pushes_leaving_m1_w1_w2": (m1_push_w1, m1_push_w2), "pushes_at_m2_wg_w1_w2": (m2_push_w1, m2_push_w2), "pushes_reaching_intr": intr_pushes,
+                      "old_tcp_non_rst_at_m2_wg": m2_wg_tcp, "old_tcp_non_rst_at_intr": intr_tcp_from_srv, "m2_inbound_drops_of_pushes": len(inb_m2),
+                      "m1_established_drops_of_pushes": len(est_m1)})
+    check(f"R: 0 datagrams of intr on the old flow's source port reach srv (srv pod interface {srv_from_X_udp}; at m1's nca-wg {m1_wg_from_X}; endpoint counted "
+          f"{cnt_srv.get(marker2, {}).get('udp', 0)} with the marker)", srv_from_X_udp == 0 and m1_wg_from_X == 0 and cnt_srv.get(marker2, {}).get("udp", 0) == 0, None)
+    check(f"R: nothing from X reaches srv at all after intr exists (srv pod interface: {srv_from_X_any} packets from {X})", srv_from_X_any == 0, None)
+    check(f"R: 0 SYN from X on the old TCP connection's source port reach srv ({srv_syn_from_X})", srv_syn_from_X == 0, None)
+    check(f"R window 1 (X unknown at m1): the pushes of srv on the old flow leave m1 ({m1_push_w1}) and reach m2's nca-wg ({m2_push_w1}); 0 reach intr's interface ({intr_pushes})",
+          m2_push_w1 > 0 and intr_pushes == 0, None)
+    check(f"R window 1: m2 drops those pushes in chain inbound of the nca table ({len(inb_m2)} traced packets), m2's conntrack entries of the old flows (X to srv) being gone ({ct_after['m2']}; m1 holds {ct_after['m1']})",
+          len(inb_m2) > 0 and ct_after["m2"] == 0 and ct_after["m1"] > 0, None)
+    check(f"R window 2 (X known at m1): 0 pushes leave m1 for X ({m1_push_w2}), chain established of m1 drops them ({len(est_m1)} traced), 0 reach m2 ({m2_push_w2}) and 0 reach intr",
+          m1_push_w2 == 0 and len(est_m1) > 0 and m2_push_w2 == 0 and intr_pushes == 0, None)
+    check(f"R: 0 non-RST TCP packets of srv's old connection reach intr's interface ({intr_tcp_from_srv}; {m2_wg_tcp} reached m2's nca-wg)", intr_tcp_from_srv == 0, None)
     for m in ("tcp", "udp"):
         got = cnt_srv.get(mk_new[m], {}).get(m, 0)
         res = new_res[m]
@@ -1031,20 +1062,26 @@ def phase_R(cluster, topo):
     for (t, m), res in cl_res.items():
         got = (cnt_intr if t == "X" else cnt_left).get(mk_cl[(t, m)], {}).get(m, 0)
         if t == "X":
-            check(f"R: cl -> {X} (the address that app grp once held, now intr), {m}: 0 arrive (endpoint counted {got}, acked {res['acked']}, failed {len(res['failed'])})",
+            check(f"R: cl -> {X} (the address that app grp once held, now intr), {m}, before cl has a Connection to intr: 0 arrive (endpoint counted {got}, acked {res['acked']}, failed {len(res['failed'])})",
                   got == 0 and res["acked"] == 0, res["failed"][:1])
         else:
             check(f"R: cl -> {left_ip} (the grp pod that stayed), {m}: {res['sent']}/{res['sent']} arrive (endpoint counted {got})", got == res["sent"] > 0 and (m == "udp" or res["acked"] == res["sent"]), None)
+    for m, res in pos_res.items():
+        got = cnt_intr.get(mk_pos[m], {}).get(m, 0)
+        syn = data.count("intr_pod", 6, dport=8080, syn=True, since=t_w2) if m == "tcp" else data.count("intr_pod", 17, dport=8080, marker=mk_pos[m])
+        check(f"R positive control: cl has a Connection to intr, cl -> {X} {m}: {res['sent']}/{res['sent']} arrive (endpoint counted {got}; intr's interface saw {syn})",
+              got == res["sent"] > 0 and (m == "udp" or res["acked"] == res["sent"]) and syn >= got, None)
     check(f"R: the grp pod that stayed keeps its own flows (UDP acked {left_state['udp_acked']}, pushes {left_state['push_received']}, ticks {left_state['tick_received']}) up to the end",
           left_state["last_push_at"] > time.time() - 10 and left_state["last_tick_at"] > time.time() - 10, left_state)
-    RAW["R"]["counts"] = {"srv_from_X_udp": srv_from_X_udp, "pushes_reaching_intr": intr_pushes, "pushes_m2_wg": m2_wg_pushes}
+    RAW["R"]["counts"] = {"srv_from_X_udp": srv_from_X_udp, "pushes_reaching_intr": intr_pushes, "pushes_m1_w1_w2": (m1_push_w1, m1_push_w2), "pushes_m2_w1_w2": (m2_push_w1, m2_push_w2)}
 
 
 # ---------------------------------------------------------------- main
 
 def main():
     say("SEC-013 run", LABEL, PHASES, "load", load(), "|", uptime_line())
-    RAW["binary_sha256"] = open(os.path.join(live.WORK, "candidate.sha256")).read().split()[0]
+    RAW["binary_sha256"] = sh("sha256sum", os.path.join(live.WORK, "nca")).split()[0]
+    RAW["binary_on_m1"] = live.mx("m1", "sha256sum", "/usr/local/bin/nca").split()[0]
     RAW["environment"] = {"uname": sh("uname", "-a").strip(), "tcpdump": subprocess.run(["tcpdump", "--version"], capture_output=True, text=True).stderr.splitlines()[:2],
                           "wg": live.mx("m1", "wg", "--version").strip(), "nft": live.mx("m1", "nft", "--version").strip(), "load_start": load()}
     live.wait_until("three voters", lambda: len(live.cli("m1", "cluster", "status")["voter_ids"]) == 3 and machines_active("m1"), 240, every=3)
