@@ -1,0 +1,15 @@
+phase	attached	call	kind	expected	raised	status	code	message	elapsed_s	load
+L1	m1	secrets.set	repeatable	UnavailableError	UnavailableError	503	unavailable	no leader	60.3	11.43701171875
+L1	m1	apps.stop	repeatable	UnavailableError	UnavailableError	503	unavailable	no leader	60.1	21.1904296875
+L1	m1	cluster.deploy(new app)	repeatable	UnavailableError	UnavailableError	503	unavailable	not the leader: not enough for a quorum, write quorum set: [{1, 2, 4}], got: {1}	61.3	12.158203125
+L1	m1	jobs.run	non_repeatable	UnavailableError	UnavailableError	503	unavailable	not the leader: not enough for a quorum, write quorum set: [{1, 2, 4}], got: {1}	60.2	8.36767578125
+L1	m1	apps.restart	non_repeatable	UnavailableError	UnavailableError	503	unavailable	no leader	59.8	9.78515625
+L1-info	m1	status	read	success	-	None	None		0.0	9.78515625
+L1-info	m1	apps.list	read	success	UnavailableError	503	unavailable	not the leader: not enough for a quorum, write quorum set: [{1, 2, 4}], got: {1}	60.0	5.587890625
+L2	m1	secrets.set	repeatable	TransportError	TransportError	None	transport	GET /v3/info: no answer from https://172.31.238.11:7400 after 5 attempt(s): cannot connect to https://172.31.238.11:7400: Connection refused	8.3	4.78662109375
+L2	m1	jobs.run	non_repeatable	TransportError	TransportError	None	transport	GET /v3/info: no answer from https://172.31.238.11:7400 after 5 attempt(s): cannot connect to https://172.31.238.11:7400: Connection refused	8.0	4.8037109375
+L2	m1	apps.restart	non_repeatable	TransportError	TransportError	None	transport	GET /v3/info: no answer from https://172.31.238.11:7400 after 5 attempt(s): cannot connect to https://172.31.238.11:7400: Connection refused	8.8	4.29248046875
+L2	m1	status	read	TransportError	TransportError	None	transport	GET /v3/info: no answer from https://172.31.238.11:7400 after 5 attempt(s): cannot connect to https://172.31.238.11:7400: Connection refused	8.3	3.85986328125
+L3	m4	jobs.run	non_repeatable	TransportError	TransportError	None	transport	GET /v3/info: no answer from https://172.31.238.14:7400 after 5 attempt(s): cannot connect to https://172.31.238.14:7400: No route to host	34.5	5.88427734375
+L3	m4	secrets.set	repeatable	TransportError	TransportError	None	transport	GET /v3/info: no answer from https://172.31.238.14:7400 after 5 attempt(s): cannot connect to https://172.31.238.14:7400: No route to host	34.5	5.88427734375
+L3	m4	status	read	TransportError	TransportError	None	transport	GET /v3/info: no answer from https://172.31.238.14:7400 after 5 attempt(s): cannot connect to https://172.31.238.14:7400: No route to host	34.5	5.88427734375

@@ -1,0 +1,15 @@
+uptime  17:53:27 up  6:01,  1 user,  load average: 10.97, 8.23, 8.81
+sdk 1.2.2 from /home/dev/nca123/t4/sdk/python/src/nabedra_container_apps/__init__.py
+ok   L2 the call before the 410 succeeds: None
+ok   L2 raises exactly UnavailableError: UnavailableError
+ok   L2 code is incompatible_api: 'incompatible_api'
+ok   L2 message names the SDK version: sdk 1.2.2
+FAIL L2 message names the version to use: text after 'use' holds a dotted version number
+ok   L2 the 410 call is one request (not retried): 1
+ok   L2 the next call raises the same error: UnavailableError
+ok   L2 and the one after it
+ok   L2 no request after the 410: 0 more
+9 expectations, 1 failing
+  FAILED L2: message names the version to use text after 'use' holds a dotted version number
+exit code 1
+uptime  17:53:28 up  6:01,  1 user,  load average: 10.97, 8.23, 8.81
