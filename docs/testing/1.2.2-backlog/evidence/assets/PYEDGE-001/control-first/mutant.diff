@@ -1,0 +1,10 @@
+--- a/nabedra_container_apps/_transport.py
++++ b/nabedra_container_apps/_transport.py
+@@ -929,6 +929,7 @@
+             conn.close()
+         for stream in streams:
+             stream.close()
++        self._closed_event.clear()  # MUTANT: usable again, reconnects lazily
+ 
+     def _check_usable(self) -> None:
+         if self._closed_event.is_set():

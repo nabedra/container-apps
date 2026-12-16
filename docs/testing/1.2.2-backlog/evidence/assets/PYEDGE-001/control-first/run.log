@@ -1,0 +1,98 @@
+uptime  19:23:40 up  7:31,  1 user,  load average: 6.67, 16.97, 18.64
+python 3.11.18  package /home/dev/nca123/rel/mut-PYEDGE-001/src/nabedra_container_apps/__init__.py  version 1.2.2  run pe18792
+pid 300862  host name nca-bl-pyedge001-m2.test -> 172.31.253.12  load (6.673828125, 16.9716796875, 18.6416015625)
+SENTENCE P1 PASS: the audit hook records a name lookup and a connect, from the main thread, a second thread, the SDK's resolver thread and a raw socket thread | {"main": {"connect": [["MainThread", "('172.31.253.12', 7400)"]], "getaddrinfo": [["MainThread", "nca-bl-pyedge001-m2.test"], ["nca-resolve", "nca-bl-pyedge001-m2.test"]]}, "raw": {"connect": [["probe-raw", "('172.31.253.12', 7400)"], ["probe-second", "('172.31.253.12', 7400)"]], "getaddrinfo": [["probe-raw", "nca-bl-pyedge001-m2.test"], ["probe-second", "nca-bl-pyedge001-m2.test"], ["nca-resolve", "nca-bl-pyedge001-m2.test"]]}, "second": {"connect": [["probe-raw", "('172.31.253.12', 7400)"], ["probe-second", "('172.31.253.12', 7400)"]], "getaddrinfo": [["probe-second", "nca-bl-pyedge001-m2.test"], ["nca-resolve", "nca-bl-pyedge001-m2.test"]]}}
+[   9.70s] 250 secrets set
+[  15.84s] scratch resources, event job run done
+[  30.02s] deployment created ready; 250 secrets listed (250 of this run); long run running; pooled idle 3
+[  30.04s] four streams open
+[  82.84s] reader-watch-sync: 27 items, silent for 3.0 s, alive True
+[  82.84s] reader-watch-async: 27 items, silent for 3.0 s, alive True
+[  82.84s] reader-applog: 14 items, silent for 4.2 s, alive True
+[  82.84s] reader-runlog: 12 items, silent for 32.1 s, alive True
+SENTENCE E2 FAIL: Deployment, App, 250 secrets, sync Watch, async Watch, app log follow and run log follow are open with items having flowed and every stream silent and blocked at the close | reader-watch-sync: silent 1.2 s, alive True; reader-watch-async: silent 1.2 s, alive True
+SENTENCE E3 PASS: ss shows the open connections of the process to the endpoint before the close | 7 {'ESTAB': 7} (4 streams + 3 pooled idle); to m4 (the second client): 1
+[  86.29s] close() returned after 0.0004 s
+SENTENCE E4 FAIL: the 4 blocked iterator threads end within 2.0 s of close(), by exhaustion or by TransportError saying the client is closed | reader-watch-sync still running 2.0 s after close(); reader-watch-async still running 2.0 s after close()
+SENTENCE E5 FAIL: ss shows 0 connections of the process to the endpoint within 2 s of close() | first 0 at None s after close() returned; 19 samples, last {'ESTAB': 2}, before {'ESTAB': 7}
+  call status                   returned ClusterStatus events 5 sends 1 0.004 s NOT OK
+  call resources                returned ClusterResources events 0 sends 1 0.003 s NOT OK
+  call metrics                  returned Metrics       events 0 sends 1 0.002 s NOT OK
+  call deploy                   returned Deployment    events 0 sends 2 0.024 s NOT OK
+  call watch                    returned Watch         events 0 sends 1 0.002 s NOT OK
+  call apps.list                returned list          events 5 sends 1 0.005 s NOT OK
+  call apps.get                 returned App           events 0 sends 1 0.003 s NOT OK
+  call apps.remove              returned list          events 0 sends 1 0.015 s NOT OK
+  call apps.sources             returned list          events 0 sends 1 0.003 s NOT OK
+  call apps.set_max_runtime     NotFoundError          events 0 sends 2 0.013 s NOT OK
+  call apps.start               NotFoundError          events 5 sends 2 0.004 s NOT OK
+  call apps.stop                NotFoundError          events 5 sends 2 0.004 s NOT OK
+  call apps.restart             NotFoundError          events 5 sends 2 0.004 s NOT OK
+  call apps.rollback            NotFoundError          events 5 sends 2 0.005 s NOT OK
+  call apps.status              returned AppStatus     events 5 sends 1 0.005 s NOT OK
+  call apps.metrics             returned Metrics       events 0 sends 1 0.003 s NOT OK
+  call apps.pods                returned list          events 0 sends 1 0.003 s NOT OK
+  call apps.history             returned list          events 0 sends 1 0.002 s NOT OK
+  call apps.logs                returned LogStream     events 0 sends 1 0.008 s NOT OK
+  call apps.metrics_push        NotFoundError          events 5 sends 2 0.003 s NOT OK
+  call machines.list            returned list          events 5 sends 1 0.005 s NOT OK
+  call machines.get             returned Machine       events 0 sends 1 0.004 s NOT OK
+  call machines.drain_status    returned dict          events 0 sends 1 0.002 s NOT OK
+  call machines.metrics         returned Metrics       events 0 sends 1 0.002 s NOT OK
+  call machines.pods            returned list          events 0 sends 1 0.002 s NOT OK
+  call machines.invite          returned Token         events 0 sends 4 0.025 s NOT OK
+  call machines.label           returned NoneType      events 0 sends 2 0.014 s NOT OK
+  call machines.drain           NotFoundError          events 0 sends 2 0.004 s NOT OK
+  call machines.remove          returned NoneType      events 5 sends 1 0.005 s NOT OK
+  call secrets.list             returned list          events 0 sends 3 0.005 s NOT OK
+  call secrets.get              returned SecretInfo    events 0 sends 1 0.002 s NOT OK
+  call secrets.set              returned SecretInfo    events 0 sends 2 0.014 s NOT OK
+  call secrets.remove           returned NoneType      events 0 sends 1 0.013 s NOT OK
+  call volumes.list             returned list          events 0 sends 1 0.003 s NOT OK
+  call volumes.get              NotFoundError          events 0 sends 1 0.002 s NOT OK
+  call volumes.remove           NotFoundError          events 0 sends 1 0.013 s NOT OK
+  call volumes.done             NotFoundError          events 0 sends 2 0.013 s NOT OK
+  call volumes.failed           NotFoundError          events 5 sends 2 0.015 s NOT OK
+  call jobs.list                returned list          events 5 sends 1 0.005 s NOT OK
+  call jobs.get                 returned Job           events 0 sends 1 0.002 s NOT OK
+  call jobs.run                 returned JobRun        events 0 sends 2 0.018 s NOT OK
+  call jobs.remove              returned NoneType      events 0 sends 1 0.018 s NOT OK
+  call jobs.pause               returned NoneType      events 0 sends 2 0.034 s NOT OK
+  call jobs.resume              returned NoneType      events 0 sends 2 0.024 s NOT OK
+  call jobs.runs.list           returned list          events 0 sends 1 0.004 s NOT OK
+  call jobs.runs.get            returned JobRun        events 0 sends 1 0.003 s NOT OK
+  call jobs.runs.cancel         returned NoneType      events 0 sends 2 0.002 s NOT OK
+  call jobs.runs.wait           returned JobRun        events 0 sends 1 0.002 s NOT OK
+  call jobs.runs.logs           returned LogStream     events 0 sends 1 0.007 s NOT OK
+  call tokens.create            returned Token         events 5 sends 4 0.028 s NOT OK
+  call tokens.list              returned list          events 0 sends 1 0.003 s NOT OK
+  call tokens.revoke            returned NoneType      events 0 sends 1 0.012 s NOT OK
+  call usage.query              returned list          events 0 sends 1 0.003 s NOT OK
+  call usage.costs              NotFoundError          events 0 sends 2 0.004 s NOT OK
+  call prices.get               NotFoundError          events 5 sends 1 0.005 s NOT OK
+  call prices.remove            returned NoneType      events 0 sends 1 0.013 s NOT OK
+  call webhooks.list            returned list          events 0 sends 1 0.004 s NOT OK
+  call webhooks.get             NotFoundError          events 0 sends 1 0.003 s NOT OK
+  call webhooks.remove          returned NoneType      events 0 sends 1 0.013 s NOT OK
+  call webhooks.test            NotFoundError          events 0 sends 2 0.003 s NOT OK
+  call webhooks.deliveries      NotFoundError          events 5 sends 1 0.005 s NOT OK
+  call certificates.add         returned Certificate   events 0 sends 2 0.017 s NOT OK
+  call certificates.list        returned list          events 0 sends 1 0.004 s NOT OK
+  call certificates.get         NotFoundError          events 0 sends 1 0.002 s NOT OK
+  call certificates.remove      returned NoneType      events 0 sends 1 0.013 s NOT OK
+  call machine_scale.get        NotFoundError          events 0 sends 1 0.003 s NOT OK
+  call machine_scale.remove     returned NoneType      events 0 sends 1 0.011 s NOT OK
+  call deploy#preview           returned Deployment    events 0 sends 2 0.017 s NOT OK
+  call watch#cursor             returned Watch         events 0 sends 1 0.002 s NOT OK
+  call apps.logs#follow         returned LogStream     events 5 sends 1 0.011 s NOT OK
+  call jobs.runs.logs#follow    returned LogStream     events 5 sends 1 0.007 s NOT OK
+HARNESS ERROR TypeError: '<' not supported between instances of 'NoneType' and 'str'
+Traceback (most recent call last):
+  File "/home/dev/nca123/t3/docs/testing/1.2.2-backlog/helpers/PYEDGE-001/check.py", line 747, in main
+    f"unlisted {unlisted}; table names not found {missing}; messages {sorted({r.get('message') for r in records})}")
+                                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<' not supported between instances of 'NoneType' and 'str'
+AUDIT events by phase: {'calls/socket.__new__': 34, 'calls/socket.connect': 17, 'calls/socket.getaddrinfo': 34, 'client/socket.__new__': 6, 'client/socket.connect': 3, 'client/socket.getaddrinfo': 6, 'close/socket.__new__': 4, 'close/socket.connect': 2, 'close/socket.getaddrinfo': 4, 'probe/socket.__new__': 5, 'probe/socket.connect': 3, 'probe/socket.getaddrinfo': 5, 'setup/socket.__new__': 2, 'setup/socket.connect': 1, 'setup/socket.getaddrinfo': 1, 'startup/socket.gethostbyname': 1, 'streams/socket.__new__': 12, 'streams/socket.connect': 5, 'streams/socket.getaddrinfo': 10}
+SUMMARY passed ['P1', 'E3'] failed ['E2', 'E4', 'E5'] harness exit 2
+exit 1
+uptime  19:25:50 up  7:33,  1 user,  load average: 3.17, 11.97, 16.58

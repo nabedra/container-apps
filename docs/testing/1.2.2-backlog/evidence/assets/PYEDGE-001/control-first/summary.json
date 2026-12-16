@@ -1,0 +1,50 @@
+{
+ "failed": [
+  "E2",
+  "E4",
+  "E5"
+ ],
+ "load_end": [
+  3.17333984375,
+  11.97265625,
+  16.57861328125
+ ],
+ "passed": [
+  "P1",
+  "E3"
+ ],
+ "python": "3.11.18",
+ "run": "pe18792",
+ "sentences": [
+  {
+   "detail": "{\"main\": {\"connect\": [[\"MainThread\", \"('172.31.253.12', 7400)\"]], \"getaddrinfo\": [[\"MainThread\", \"nca-bl-pyedge001-m2.test\"], [\"nca-resolve\", \"nca-bl-pyedge001-m2.test\"]]}, \"raw\": {\"connect\": [[\"probe-raw\", \"('172.31.253.12', 7400)\"], [\"probe-second\", \"('172.31.253.12', 7400)\"]], \"getaddrinfo\": [[\"probe-raw\", \"nca-bl-pyedge001-m2.test\"], [\"probe-second\", \"nca-bl-pyedge001-m2.test\"], [\"nca-resolve\", \"nca-bl-pyedge001-m2.test\"]]}, \"second\": {\"connect\": [[\"probe-raw\", \"('172.31.253.12', 7400)\"], [\"probe-second\", \"('172.31.253.12', 7400)\"]], \"getaddrinfo\": [[\"probe-second\", \"nca-bl-pyedge001-m2.test\"], [\"nca-resolve\", \"nca-bl-pyedge001-m2.test\"]]}}",
+   "id": "P1",
+   "pass": true,
+   "text": "the audit hook records a name lookup and a connect, from the main thread, a second thread, the SDK's resolver thread and a raw socket thread"
+  },
+  {
+   "detail": "reader-watch-sync: silent 1.2 s, alive True; reader-watch-async: silent 1.2 s, alive True",
+   "id": "E2",
+   "pass": false,
+   "text": "Deployment, App, 250 secrets, sync Watch, async Watch, app log follow and run log follow are open with items having flowed and every stream silent and blocked at the close"
+  },
+  {
+   "detail": "7 {'ESTAB': 7} (4 streams + 3 pooled idle); to m4 (the second client): 1",
+   "id": "E3",
+   "pass": true,
+   "text": "ss shows the open connections of the process to the endpoint before the close"
+  },
+  {
+   "detail": "reader-watch-sync still running 2.0 s after close(); reader-watch-async still running 2.0 s after close()",
+   "id": "E4",
+   "pass": false,
+   "text": "the 4 blocked iterator threads end within 2.0 s of close(), by exhaustion or by TransportError saying the client is closed"
+  },
+  {
+   "detail": "first 0 at None s after close() returned; 19 samples, last {'ESTAB': 2}, before {'ESTAB': 7}",
+   "id": "E5",
+   "pass": false,
+   "text": "ss shows 0 connections of the process to the endpoint within 2 s of close()"
+  }
+ ]
+}
