@@ -53,3 +53,7 @@ Result: exit 1, 13 failures. In the 3 episodes where the first attempt of a writ
 ## Product observations
 
 None is a defect against a sentence of the record. For the orchestrator: a write relayed to a dead or isolated leader that the attached follower still believes in is answered `504 unknown_outcome` after 12.0 s ("forwarded proposal timed out", `daemon/src/raft/mod.rs:1201-1209`), not `503 unavailable` after the election (2 to 4 s); the SDK retries it and succeeds, but only because the write is repeatable. A frozen attached controller keeps a call busy for 150 s (SDK budget `min(300, 5 x timeout)`, `sdk/python/src/nabedra_container_apps/_transport.py:1110`), which the record's "within the per-request timeout plus 5 s" does not cover.
+
+## Verdict
+
+PASS. In 15 of 15 leader losses (five of each fault) the next `secrets.set` and deploy succeeded at the first call after at most 14.9 s, `leader_id` named the new leader, `apps.list()` never failed, and the 10 calls after took at most 0.25 s each. A stopped attached controller gave `TransportError` after at most 8.8 s, and the first call after its return succeeded. The record allows an `UnavailableError` followed by a success as the other outcome; it did not occur. The control that stays disconnected fails the 10-call check.
