@@ -1,0 +1,31 @@
+date 2026-12-16T11:31:13Z; host Linux 6.18.58.1-microsoft-standard-WSL2 x86_64;  12:31:13 up 39 min,  1 user,  load average: 6.12, 6.81, 8.24
+commit 5acddb29777e642cb31c55b00b485af96c44d612; binary /home/dev/nca123/rel/nca-e7c08286 sha256 86862742d219b63f47c792b560b9000a4c096befc39fc58785a6f0275fe7d812
+Status: Image is up to date for drwetter/testssl.sh@sha256:4d416222ad11e88e16c715e99ebb159a8f535e2f052dd722099e0a3955202e82
+docker.io/drwetter/testssl.sh@sha256:4d416222ad11e88e16c715e99ebb159a8f535e2f052dd722099e0a3955202e82
+== routes of the tools container (the only way out is the lab subnet)
+Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT                                                       
+eth0	00F31FAC	00000000	0001	0	0	0	00FFFFFF	0	0	0                                                                               
+== outside reach attempts, expected to fail
+000
+curl: (7) Failed to connect to example.com port 443 after 37 ms: Could not connect to server
+000
+curl: (7) Failed to connect to 1.1.1.1 port 80 after 0 ms: Could not connect to server
+== versions
+image sha256:4d416222ad11e88e16c715e99ebb159a8f535e2f052dd722099e0a3955202e82 drwetter/testssl.sh@sha256:4d416222ad11e88e16c715e99ebb159a8f535e2f052dd722099e0a3955202e82 created 2026-11-27T14:01:06.149707345+01:00
+  testssl.sh version 3.2.5 from https://testssl.sh/
+  Using OpenSSL 1.0.2-bad (Mar 28 2025)  [~179 ciphers]
+  built: Fri Mar 28 16:54:51 2025, platform: linux-x86_64
+  Using bash 5.2.37
+OpenSSL 3.5.0 8 Apr 2025 (Library: OpenSSL 3.5.0 8 Apr 2025)
+OpenSSL 1.0.2-bad (1.0.2k-dev)
+built on: Fri Mar 28 16:54:51 2025
+platform: linux-x86_64
+e2e993074c87e8df4ab8271185f9789b1dfb9f20d5dfe331824282af34902543  /home/testssl/bin/openssl.Linux.x86_64
+5528a7bf30a8ac54aaeecfdb4782c9c4205dc2a693aa983beba37bf126f404cb  /home/testssl/testssl.sh
+socat version 1.8.0.2 on 11 Dec 2024 12:13:49
+host: OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026); curl 8.18.0 (x86_64-pc-linux-gnu) libcurl/8.18.0 OpenSSL/3.5.5 zlib/1.3.1 brotli/1.2.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.2 libssh2/1.11.1 nghttp2/1.68.0 librtmp/2.3 mit-krb5/1.22.1 OpenLDAP/2.6.10; docker 29.1.3; Python 3.13.18
+nca 1.2.2
+d49e925c7b84b917fa5f69c5b75e530976ce6c9d165d64f2f0d40f862ef8b1f1  /home/dev/nca123/t9/docs/testing/1.2.2-backlog/evidence/assets/SEC-007/cluster-ca.pem
+d49e925c7b84b917fa5f69c5b75e530976ce6c9d165d64f2f0d40f862ef8b1f1  /home/dev/nca123/t9/docs/testing/1.2.2-backlog/evidence/assets/SEC-007/m3-tls-ca.pem
+24f8ad8292f968e0028406c452e0b72d80167ec9e8e7e17255c5d1dc0e7c8737  /home/dev/nca123/t9/docs/testing/1.2.2-backlog/evidence/assets/SEC-007/ref-ca.pem
+990295ae529a9df3b61fade7eb034f40725d679e82fa3186fbb3a68bf651f1e3  /home/dev/nca123/t9/docs/testing/1.2.2-backlog/evidence/assets/SEC-007/term-ca.pem
