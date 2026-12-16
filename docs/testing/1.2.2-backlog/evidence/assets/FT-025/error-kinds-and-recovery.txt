@@ -1,0 +1,69 @@
+===== main
+denied error ('DS', 'tcp-new', 'ConnectionRefusedError: [Errno 111] Connec') 5361
+denied error ('DS', 'tcp-new', 'OSError: [Errno 113] Host is unreachable') 21
+denied error ('DS', 'tcp-new', 'TimeoutError: timed out') 69
+denied error ('DS', 'udp-new', 'OSError: [Errno 113] Host is unreachable') 899
+denied error ('DS', 'udp-new', 'TimeoutError: timed out') 4547
+denied error ('DX', 'tcp-new', 'ConnectionRefusedError: [Errno 111] Connec') 4974
+denied error ('DX', 'tcp-new', 'TimeoutError: timed out') 445
+denied error ('DX', 'udp-new', 'OSError: [Errno 113] Host is unreachable') 4486
+denied error ('DX', 'udp-new', 'TimeoutError: timed out') 933
+state_after_phase1 {'cli1': ('m3', 'cli1:0:140', '100.64.3.5'), 'cli2': ('m5', 'cli2:0:144', '100.64.4.5'), 'den1': ('m5', 'den1:0:144', '100.64.4.6'), 'den2': ('m3', 'den2:0:140', '100.64.3.6'), 'srv1': ('m5', 'srv1:0:144', '100.64.4.7'), 'srv2': ('m3', 'srv2:0:140', '100.64.3.7')}
+state_after_phase2 {'cli1': ('m3', 'cli1:0:140', '100.64.3.5'), 'cli2': ('m5', 'cli2:0:144', '100.64.4.5'), 'den1': ('m5', 'den1:0:144', '100.64.4.6'), 'den2': ('m3', 'den2:0:140', '100.64.3.6'), 'srv1': ('m5', 'srv1:0:144', '100.64.4.7'), 'srv2': ('m3', 'srv2:0:140', '100.64.3.7')}
+state_after_phase3 {'cli1': ('m3', 'cli1:0:233', '100.64.3.8'), 'cli2': ('m5', 'cli2:0:227', '100.64.4.8'), 'den1': ('m5', 'den1:0:227', '100.64.4.9'), 'den2': ('m3', 'den2:0:233', '100.64.3.9'), 'srv1': ('m5', 'srv1:0:227', '100.64.4.10'), 'srv2': ('m3', 'srv2:0:233', '100.64.3.10')}
+state_ready {'cli1': ('m3', 'cli1:0:58', '100.64.3.2'), 'cli2': ('m5', 'cli2:0:58', '100.64.4.2'), 'den1': ('m5', 'den1:0:58', '100.64.4.3'), 'den2': ('m3', 'den2:0:58', '100.64.3.3'), 'srv1': ('m5', 'srv1:0:58', '100.64.4.4'), 'srv2': ('m3', 'srv2:0:58', '100.64.3.4')}
+boot offsets (wall - CLOCK_BOOTTIME) min/max 1797418314.721 1797418314.729 n 12
+uptime {
+"baseline2": "17:39:20 up  5:47,  1 user,  load average: 3.80, 7.12, 9.80",
+"end": "18:21:01 up  6:29,  1 user,  load average: 36.24, 27.19, 18.37",
+"phase1-end": "17:49:55 up  5:58,  1 user,  load average: 8.49, 7.58, 8.92",
+"phase1-start": "17:39:35 up  5:47,  1 user,  load average: 4.07, 7.02, 9.72",
+"phase2-end": "18:00:45 up  6:08,  1 user,  load average: 11.30, 12.86, 10.95",
+"phase2-start": "17:50:44 up  5:58,  1 user,  load average: 5.14, 6.79, 8.57",
+"phase3-end": "18:19:50 up  6:27,  1 user,  load average: 27.68, 24.13, 16.79",
+"phase3-start": "18:01:26 up  6:09,  1 user,  load average: 19.96, 14.88, 11.71",
+"start": "17:37:39 up  5:45,  1 user,  load average: 5.62, 7.98, 10.32"
+}
+===== phase3-rerun
+denied error ('DS', 'tcp-new', 'ConnectionRefusedError: [Errno 111] Connec') 2949
+denied error ('DS', 'tcp-new', 'OSError: [Errno 113] Host is unreachable') 11
+denied error ('DS', 'tcp-new', 'TimeoutError: timed out') 35
+denied error ('DS', 'udp-new', 'OSError: [Errno 113] Host is unreachable') 933
+denied error ('DS', 'udp-new', 'TimeoutError: timed out') 2059
+denied error ('DX', 'tcp-new', 'ConnectionRefusedError: [Errno 111] Connec') 2562
+denied error ('DX', 'tcp-new', 'TimeoutError: timed out') 433
+denied error ('DX', 'udp-new', 'OSError: [Errno 113] Host is unreachable') 2042
+denied error ('DX', 'udp-new', 'TimeoutError: timed out') 952
+state_after_phase3 {'cli1': ('m3', 'cli1:0:332', '100.64.3.11'), 'cli2': ('m5', 'cli2:0:336', '100.64.4.11'), 'den1': ('m5', 'den1:0:336', '100.64.4.12'), 'den2': ('m3', 'den2:0:332', '100.64.3.12'), 'srv1': ('m5', 'srv1:0:336', '100.64.4.13'), 'srv2': ('m3', 'srv2:0:332', '100.64.3.13')}
+state_ready {'cli1': ('m3', 'cli1:0:233', '100.64.3.8'), 'cli2': ('m5', 'cli2:0:227', '100.64.4.8'), 'den1': ('m5', 'den1:0:227', '100.64.4.9'), 'den2': ('m3', 'den2:0:233', '100.64.3.9'), 'srv1': ('m5', 'srv1:0:227', '100.64.4.10'), 'srv2': ('m3', 'srv2:0:233', '100.64.3.10')}
+boot offsets (wall - CLOCK_BOOTTIME) min/max 1797418314.725 1797418314.732 n 4
+first ok after heal ('AX1', 'tcp-est', 'new') +14.01 s
+first ok after heal ('AX1', 'tcp-est', 'old') +1.46 s
+first ok after heal ('AX1', 'tcp-new', 'new') +14.01 s
+first ok after heal ('AX1', 'tcp-new', 'old') +1.45 s
+first ok after heal ('AX1', 'udp-est', 'new') +14.01 s
+first ok after heal ('AX1', 'udp-est', 'old') +1.45 s
+first ok after heal ('AX1', 'udp-new', 'new') +14.01 s
+first ok after heal ('AX1', 'udp-new', 'old') +1.45 s
+first ok after heal ('AX2', 'tcp-est', 'new') +16.78 s
+first ok after heal ('AX2', 'tcp-est', 'old') +1.41 s
+first ok after heal ('AX2', 'tcp-new', 'new') +16.78 s
+first ok after heal ('AX2', 'tcp-new', 'old') +1.41 s
+first ok after heal ('AX2', 'udp-est', 'new') +16.78 s
+first ok after heal ('AX2', 'udp-est', 'old') +1.35 s
+first ok after heal ('AX2', 'udp-new', 'new') +16.78 s
+first ok after heal ('AX2', 'udp-new', 'old') +1.35 s
+container log cli1-m3-0d5f91789dc1 last record +117.0 s from the heal
+container log cli1-m3-a6448f6218ce last record +5.5 s from the heal
+container log cli2-m5-457d1108b361 last record +117.8 s from the heal
+container log cli2-m5-9acd3bc945b1 last record +7.3 s from the heal
+ -1.72 m3 table inet nca_overlay_auth {set permitted {type ipv4_addrflags interval,timeout}}
+ +1.05 m3 table inet nca_overlay_auth {set permitted {type ipv4_addrflags interval,timeoutelements = { 100.64.4.0/24 timeout 14m43s988ms expires 14m43s828ms }}}
+ +2.33 m3 table inet nca_overlay_auth {set permitted {type ipv4_addrflags interval,timeoutelements = { 100.64.4.0/24 timeout 14m43s988ms expires 14m42s540ms }}}
+ +3.49 m3 table inet nca_overlay_auth {set permitted {type ipv4_addrflags interval,timeoutelements = { 100.64.4.0/24 timeout 14m43s988ms expires 14m41s388ms }}}
+uptime {
+"end": "18:45:34 up  6:53,  1 user,  load average: 12.27, 18.35, 17.84",
+"phase3-end": "18:43:43 up  6:51,  1 user,  load average: 25.69, 22.53, 18.98",
+"phase3-start": "18:25:23 up  6:33,  1 user,  load average: 19.31, 23.74, 19.24",
+"start": "18:24:28 up  6:32,  1 user,  load average: 20.67, 24.67, 19.24"
+}

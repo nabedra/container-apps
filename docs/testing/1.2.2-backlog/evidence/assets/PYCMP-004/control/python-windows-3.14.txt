@@ -1,0 +1,2 @@
+3.14.11 OpenSSL 3.5.10 1 Dec 2026 <WORK>\cvenv-3.14\Scripts\python.exe
+pip 26.3 from <WORK>\cvenv-3.14\Lib\site-packages\pip (python 3.14)
