@@ -1,0 +1,14 @@
+13:12:32 fixtures start; load 15.60 15.53 15.84 21/3655 2330354
+13:12:33 contexts: 23 rows with local
+13:12:37 secrets: wk + 23
+13:12:37 machines other than .13 labelled pool=core
+13:12:37 deployed 78 declarations
+13:12:55 hist23: 23 revisions
+13:12:58 ticker: 3 more revisions (25 app.updated events in all)
+13:13:04 runs23: 23 triggered
+13:13:11 tokens: 23 read keys
+13:13:46 certificates: 23
+13:13:56 local webhooks: 23, 23 test deliveries on lw01
+13:14:29 apps ready, runs finished
+13:20:00 usage rows for the labelled apps: 28
+13:20:00 quiet; newest event 367 load 13.07 13.30 14.94 7/5836 2523607

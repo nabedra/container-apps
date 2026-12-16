@@ -1,0 +1,12 @@
+{
+ "runs": 213,
+ "equal_histogram": {
+  "yes": 104,
+  "n/a": 109
+ },
+ "deviating": [
+  "machine get  [plain]: keys not at the start of a line: ['resources']",
+  "cert get  [plain]: the id '05f0a225e8a6' is not in the text; keys not at the start of a line: ['id', 'domains', 'issuer', 'key_type', 'not_before', 'expires_at']",
+  "status daemon stopped [state@m3]: stdout is empty"
+ ]
+}
