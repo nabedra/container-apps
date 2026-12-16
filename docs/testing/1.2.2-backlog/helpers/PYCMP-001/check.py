@@ -18,6 +18,10 @@ Cases (SDK 1.2.2 implements admin API 3; its major version is 1). Each is one fr
 Reading probes (not among the 7; they separate what the SDK compares):
   P1  daemon 2.0.0, api_version 3       P2  daemon 0.9.0, api_version 3       P3  daemon 1.2.2, api_version 4
 Later 410 (a daemon that answers 410 incompatible_api): L0 on the handshake, L1 on a read, L2 on a write, L3 on a stream.
+  L2b, L2c: a write whose secret value is "b" / "api" (substrings of "incompatible_api") answered 410 incompatible_api by a
+  daemon whose text quotes the value; the code must reach the SDK's decision unmangled and the message must be masked.
+Second attempt (SDK with the fix of the incompatible_api texts): the judgement of "names the version to use" is the rule of
+release_to_run() below (no dependence on the word "use"); see evidence/PYCMP-001.md, "Second attempt: judgement fixed before the run".
 
 Exit code 0 when every expectation holds, 1 otherwise. Nothing here writes or prints the API key.
 """
@@ -42,9 +46,8 @@ ROWS: list[dict] = []       # every request, one row (no Authorization value)
 SUMMARY: list[dict] = []    # one row per case
 STATUS = {"id": CLUSTER_ID, "name": "t", "revision": 1, "leader_id": None, "voter_ids": [], "quorum_available": True,
           "machine_count": 0, "app_count": 0, "pod_count": 0}
-# The first run used the value "b": the SDK masks a secret value wherever it appears in an error, so the "b" inside
-# "incompatible_api" was masked and the write's error lost its code (a harness fault, see the note). The value must not
-# be a substring of any text of the error.
+# The ordinary write cases use a value that is no part of any error text. The accidental case of the first attempt
+# ("b" masked the code) is brought back on purpose as L2b and L2c.
 SECRET_VALUE = "pycmp001-scripted-value"
 DAEMON_410 ="this daemon serves admin API version 3; the request asked for another version"  # daemon/src/api/v2/mod.rs
 
@@ -73,10 +76,20 @@ def dump(case, ep):
                      "idempotency-key": "present" if r.header("Idempotency-Key") else "absent"})
 
 
-def use_named(msg):
-    """The text after the word 'use' holds a dotted version number."""
-    m = re.search(r"\buse\b", msg, re.I)
-    return bool(m) and bool(re.search(r"\d+\.\d+", msg[m.start():]))
+VERBS = r"(?:run|use|install|upgrade|downgrade|update|pin|switch|deploy)"
+
+
+def whole(version, msg):
+    """The version string as a whole token (1.2.2 is not found inside 1.2.20 or 11.2.2)."""
+    return re.search(r"(?<![\d.])" + re.escape(version) + r"(?![\d])(?!\.\d)", msg) is not None
+
+
+def release_to_run(msg):
+    """At least one release (line) number, X.Y or X.Y.Z, is given as what to run or install: it stands in a clause that
+    begins with an instruction verb (run, use, install, upgrade, downgrade, update, pin, switch, deploy), in the same
+    sentence (no full stop between the verb and the number). Endpoint URLs and IP literals are removed first."""
+    text = re.sub(r"https?://\S+", "", msg)
+    return re.search(r"\b" + VERBS + r"\b[^.]*?(?<![\d.])v?\d+\.\d+(?:\.\d+)?(?![\d])", text, re.I) is not None
 
 
 def same(a, b):
@@ -98,10 +111,10 @@ def refusal(case, exc, daemon_version, answered):
         return
     check(case, "code is incompatible_api", getattr(exc, "code", None) == "incompatible_api", repr(getattr(exc, "code", None)))
     msg = str(exc)
-    check(case, "message names the SDK version", SDK_VERSION in msg, f"sdk {SDK_VERSION}")
+    check(case, "message names the SDK version", whole(SDK_VERSION, msg), f"sdk {SDK_VERSION}")
     if answered:
-        check(case, "message names the daemon version", daemon_version in msg, f"daemon {daemon_version}")
-    check(case, "message names the version to use", use_named(msg), "text after 'use' holds a dotted version number")
+        check(case, "message names the daemon version", whole(daemon_version, msg), f"daemon {daemon_version}")
+    check(case, "message names a release (line) to run or install", release_to_run(msg), "an instruction verb, then X.Y or X.Y.Z, in one sentence")
 
 
 def after_refusal(case, ep, exc1, cluster, first_end):
@@ -168,14 +181,17 @@ def run_refused(case, daemon_version, api_version, old=False, answered=True, exp
             cluster.close()
 
 
-def run_later(case, kind):
+def run_later(case, kind, value=SECRET_VALUE, quote=False):
+    """quote: the daemon's text and request id quote the secret value `value` (a careless daemon)."""
+    daemon_text = DAEMON_410 + (f' The rejected value was "{value}".' if quote else "")
+    rid = f"rq-{value}-z" if quote else None
     with Endpoint() as ep:
         if kind == "handshake":
-            ep.on("GET", "/v3/info", error(410, "incompatible_api", DAEMON_410))
+            ep.on("GET", "/v3/info", error(410, "incompatible_api", daemon_text))
         ep.on("GET", "/v3/cluster/status", ok(STATUS))
-        ep.on("GET", "/v3/apps", error(410, "incompatible_api", DAEMON_410))
-        ep.on("PUT", "/v3/secrets/*", error(410, "incompatible_api", DAEMON_410))
-        ep.on("GET", "/v3/events", error(410, "incompatible_api", DAEMON_410))
+        ep.on("GET", "/v3/apps", error(410, "incompatible_api", daemon_text))
+        ep.on("PUT", "/v3/secrets/*", error(410, "incompatible_api", daemon_text, request_id=rid))
+        ep.on("GET", "/v3/events", error(410, "incompatible_api", daemon_text))
         cluster = nca.Cluster(ep.url, api_key=ep.api_key)
         try:
             if kind == "handshake":
@@ -183,11 +199,11 @@ def run_later(case, kind):
             else:
                 got, exc0 = attempt(cluster.status)
                 check(case, "the call before the 410 succeeds", exc0 is None and got is not None, repr(exc0))
-                call = {"read": lambda: cluster.apps.list(), "write": lambda: cluster.secrets.set("a", SECRET_VALUE),
+                call = {"read": lambda: cluster.apps.list(), "write": lambda: cluster.secrets.set("a", value),
                         "stream": lambda: next(iter(cluster.watch(cursor=0)))}[kind]
                 got, exc1 = attempt(call)
             first_end = len(ep.log)
-            refusal(case, exc1, "1.2.2", False)
+            refusal(case, exc1, "1.2.2", kind != "handshake")  # a daemon that answered /v3/info reported 1.2.2
             target = {"handshake": "/v3/info", "read": "/v3/apps", "write": "/v3/secrets/a", "stream": "/v3/events"}[kind]
             n_410 = sum(1 for r in ep.log if r.path == target)
             check(case, "the 410 call is one request (not retried)", n_410 == 1, f"{n_410}")
@@ -199,6 +215,20 @@ def run_later(case, kind):
                 e3 = attempt(lambda: cluster.apps.list())[1]
                 check(case, "and the one after it", same(exc1, e3))
                 check(case, "no request after the 410", len(ep.log) == first_end, f"{len(ep.log) - first_end} more")
+                if quote:
+                    sent = [r for r in ep.log if r.path == "/v3/secrets/a"]
+                    check(case, "the write was sent with the secret value in its body", len(sent) == 1 and value.encode() in sent[0].body,
+                          f"{len(sent)} write request(s)")
+                    e4 = attempt(lambda: cluster.secrets.set("a", value))[1]
+                    check(case, "a second write raises the same error and sends 0 requests", same(exc1, e4) and len(ep.log) == first_end,
+                          f"{len(ep.log) - first_end} more")
+                    fields = {"str": str(exc1), "repr": repr(exc1), "args": repr(exc1.args), "message": str(getattr(exc1, "message", "")),
+                              "path": str(getattr(exc1, "path", "")), "request_id": str(getattr(exc1, "request_id", ""))}
+                    quoted = f'value was "{value}"'
+                    leaks = [k for k, v in fields.items() if quoted in v or (rid and rid in v)]
+                    check(case, "the daemon's quote of the secret value is hidden (str, repr, args, message, path, request_id)", not leaks,
+                          f"leaking fields: {leaks}")
+                    check(case, "the masked message shows the mask", "***" in str(exc1), "masked text present")
         finally:
             dump(case, ep)
             cluster.close()
@@ -216,7 +246,9 @@ def main():
             ("F5", run_refused, ("0.9.0", 2), {}), ("F6", run_refused, ("2.0.0", 4), {}), ("F7", run_refused, ("3.1.0", 5), {}),
             ("P1", run_refused, ("2.0.0", 3), {}), ("P2", run_refused, ("0.9.0", 3), {}), ("P3", run_refused, ("1.2.2", 4), {}),
             ("L0", run_later, ("handshake",), {}), ("L1", run_later, ("read",), {}), ("L2", run_later, ("write",), {}),
-            ("L3", run_later, ("stream",), {})]
+            ("L3", run_later, ("stream",), {}),
+            ("L2b", run_later, ("write",), {"value": "b", "quote": True}),
+            ("L2c", run_later, ("write",), {"value": "api", "quote": True})]
     for case, fn, params, kwargs in plan:
         if only is None or case in only:
             fn(case, *params, **kwargs)

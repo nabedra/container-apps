@@ -99,3 +99,23 @@ Cleanup: `live clean`, then 0 containers, 0 networks, 0 volumes with the prefix 
 - The reading of a case with an API integer other than 3 for F5 to F7 (2, 4, 5) was fixed before the run (see Mapping); P1 to P3 cover the two dimensions on their own.
 
 End of work: load average: 16.13, 9.92, 9.33.
+
+## Second attempt: judgement fixed before the run
+
+Written and committed before the second run. SDK under test: the head of `bl/PYCMP-001` (it holds the fix #329, `a7709fe4`, which changes only `sdk/python/src/nabedra_container_apps/_transport.py` and `errors.py`); daemon `nca-99c364ed` (sha256 starts `92e7d313`) for the live part.
+
+How "a message naming the SDK version, the daemon version when the daemon answered one, and the version to use" is judged on the new texts:
+
+1. The SDK's version: the full string of `nabedra_container_apps.__version__` (`1.2.2`) appears in `str(exc)` as a whole token (not inside `1.2.20` or `11.2.2`).
+2. The daemon's version: when the daemon reported one (a `/v3/info` answer with `daemon_version`, which is every case but F4 and L0), that string appears in `str(exc)` as a whole token. For L1, L2, L3 the daemon answered `/v3/info` with `1.2.2` before it answered 410, so the text must name it.
+3. The version to use: at least one release (line) number, `X.Y` or `X.Y.Z`, is given as what to run or install. In the text, after URLs are removed, an instruction verb (run, use, install, upgrade, downgrade, update, pin, switch, deploy) is followed, in the same sentence (no full stop between), by such a number that is a whole token. A release line such as `1.2` counts, because an SDK cannot know which releases exist. A number that is only the SDK's or the daemon's own version in a statement ("This SDK is ... 1.2.2") does not count, because no instruction verb comes before it.
+
+Changes of the check against the first attempt, each with its reason:
+
+- The rule for the version to use. The first attempt's rule was "the text after the word `use` holds a dotted version number". The new texts end in "Run an nca 1.2 release on the daemon" (and, when the daemon's line differs or is unknown, ", or use a nabedra-container-apps X.Y release ..."). The old rule would pass only through the optional second clause and not at all for a text without the word "use", though the text names a release to run. Reason: the record asks for the version to use, not for one word.
+- The versions are matched as whole tokens (a plain substring test would accept `1.2.2` inside `1.2.20`). Reason: the new rule must not pass on a lookalike.
+- L1, L2, L3 also require the daemon's version (see point 2). Reason: the record says "the daemon version when the daemon answered one"; these daemons did answer one.
+- The ordinary write case L2 keeps the value `pycmp001-scripted-value`. Two cases are added on purpose, L2b and L2c: `secrets.set("a", "b")` and `secrets.set("a", "api")`, each answered `410 incompatible_api` by a daemon whose text quotes the value (`... The rejected value was "<value>".`) and whose request id contains it (`rq-<value>-z`). Expected: exact `UnavailableError`, `code == "incompatible_api"` as received, the write was sent with the value in its body, a second call (status, apps.list, and a second write) raises the same error and sends 0 requests, the whole text still names the SDK version, the daemon's version and a release to run, and the quote of the value is not in `str`, `repr`, `args`, `message`, `path` or `request_id` of the error (`***` stands for it). Reason: the first attempt met this case by accident (code mangled to `incompati***le_api`, client still usable); the fix must hold on it.
+- Output goes to `evidence/assets/PYCMP-001/rerun/`; the first attempt's data stays one level up. The stdout of `live prepare` and `live enroll` is not stored (it may carry keys).
+
+The 7 cases of the record, the three reading probes P1 to P3, L0 to L3, the live part (3 controllers, `nca version` against what the SDK learned) and the negative control (the SDK copy with the one `if` of the handshake made `if False and (`) are unchanged. Predicted for the control: the failures are F5, F6, F7, P1, P2, P3 (no exception, a request after the compatibility read); S1 to S3, F4 and L0 to L3, L2b and L2c still hold.
