@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -112,8 +113,11 @@ class Cli:
         if isinstance(stdin, str):
             stdin = stdin.encode()
         t = time.monotonic()
+        # A shell that starts this script in the background leaves SIGINT ignored, and an ignored signal is inherited by a child:
+        # the child gets the default again, so that the SIGINT of a followed stream stops it as a person's Ctrl-C does.
         p = subprocess.Popen([self.binary, *argv], stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, cwd=cwd)
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, cwd=cwd,
+                             preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
         timed_out = False
         try:
             if interrupt_after is not None:

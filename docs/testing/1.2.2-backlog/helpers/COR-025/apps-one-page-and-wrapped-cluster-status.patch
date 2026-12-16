@@ -1,14 +1,14 @@
---- a/daemon/src/cli/mod.rs	2026-12-16 12:42:54.967336004 +0100
-+++ b/daemon/src/cli/mod.rs	2026-12-16 12:42:54.991503232 +0100
-@@ -195,6 +195,7 @@
-             }
-         }
-         match m.remove("next_page_token") {
-+            _ if path == "/v3/apps" => return Ok(out),
-             Some(Value::String(next)) if !next.is_empty() => {
+--- a/daemon/src/cli/mod.rs	2026-12-16 14:20:05.272345120 +0100
++++ b/daemon/src/cli/mod.rs	2026-12-16 14:20:05.300910990 +0100
+@@ -197,6 +197,7 @@
+         match after_page(out.len(), limit, next) {
+             Err(why) => return Err(Error::unavailable(format!("{method} {path}: {why}"))),
+             Ok(Page::End(next)) => return Ok((out, next)),
++            Ok(Page::Next(_)) if path == "/v3/apps" => return Ok((out, None)),
+             Ok(Page::Next(next)) => {
                  if token.as_deref() == Some(next.as_str()) {
                      return Err(Error::unavailable(format!(
-@@ -1333,7 +1334,7 @@
+@@ -1375,7 +1376,7 @@
          ClusterCmd::Status => {
              let cl = admin_client(g).await?;
              let v = get(&cl, "/v3/cluster/status").await?;

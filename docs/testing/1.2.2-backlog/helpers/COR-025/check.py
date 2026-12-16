@@ -195,13 +195,17 @@ class Check:
 
     # ------------------------------------------------------------ the enumeration
     def phase_enumerate(self):
-        res = cmdset.compare(self.a.bin)
+        res = cmdset.compare(self.a.bin, Path(self.a.doc))
         (self.out / "commands.json").write_text(json.dumps(res, indent=1))
         self.leaves = res["leaves"]
-        say(f"enumerate: {res['leaf_count']} leaf commands; 1.1.0 set {res['V2']['reference_count']}; added {len(res['V2']['in_cli_not_in_reference'])}, "
-            f"removed {len(res['V2']['in_reference_not_in_cli'])}")
-        self.add(phase="enumerate", leaf="(all)", mode="help", exit=0, parses=None, equal="n/a",
-                 note=f"{res['leaf_count']} leaf commands in --help; {res['V2']['reference_count']} in v2.md section 17")
+        v3 = res["V3"]
+        same = v3["same_names"] and v3["same_number"]
+        say(f"enumerate: {res['leaf_count']} leaf commands of `nca --help`; table 'Command line' of v3.md {v3['reference_count']}; same names {v3['same_names']}, "
+            f"same number {v3['same_number']}; in the CLI only {v3['in_cli_not_in_reference']}, in the table only {v3['in_reference_not_in_cli']}")
+        self.add(phase="enumerate", leaf="(all)", mode="help", exit=0, parses=None, equal="yes" if same else "no",
+                 diffs=[] if same else [f"CLI only {v3['in_cli_not_in_reference']}; table only {v3['in_reference_not_in_cli']}"],
+                 note=f"{res['leaf_count']} leaf commands in --help; {v3['reference_count']} in the table of v3.md ({v3['table_rows']} rows); "
+                      f"for information, the 1.1.0 set of v2.md section 17 has {res['V2']['reference_count']}")
         return res
 
     # ------------------------------------------------------------ reads
@@ -252,6 +256,7 @@ class Check:
             R("events", ["events", "--types", "app.updated"], "/v3/events?types=app.updated", "list", variant="--types app.updated"),
             R("events", ["events", "--cursor", str(fx["cursor"])], f"/v3/events?cursor={fx['cursor']}", "list", variant="--cursor"),
             R("job runs", ["job", "runs", "--limit", "5"], "/v3/runs?limit=5", "page", variant="--limit 5"),
+            R("job runs", ["job", "runs", "--limit", "100"], "/v3/runs?limit=100", "page", variant="--limit 100"),
         ]
 
     def run_read(self, spec, mode):
@@ -311,6 +316,8 @@ class Check:
                 ds.insert(0, f"the CLI prints a bare array of {len(val)} items; the API body is an object with items and next_page_token"
                           + (" (the items are equal)" if row["items_equal"] else " (the items differ)"))
             row.update(equal="no", diffs=ds)
+        if kind == "page":
+            self.limit_followup(spec, val, row, keys)
         if kind == "list" and isinstance(val, dict) and "items" in val:
             row["cli_items"] = len(val["items"])
             row["api_items"] = len(s1["items"]) if isinstance(s1, dict) and "items" in s1 else None
@@ -319,6 +326,42 @@ class Check:
             pok, _, _ = parse_single(p.text)
             row["plain_exit"], row["plain_is_json"] = p.rc, pok
         return self.add(**row)
+
+    def limit_followup(self, spec, val, row, keys):
+        """`--limit N`: the token is the API's (the whole body was compared), and the next page starts right after the last item
+        printed. The list without a limit is read with curl; the printed items must be its first n; the page that the token names
+        (same limit) must begin with the item that follows the n-th; without a token nothing may follow."""
+        base, _, q = spec["route"].partition("?")
+        params = [p for p in q.split("&") if p]
+        limit = int(next(p[6:] for p in params if p.startswith("limit=")))
+        rest = "&".join(p for p in params if not p.startswith("limit="))
+        full, _ = self.api.pages(base + ("?" + rest if rest else ""))
+        items, tok = val.get("items", []), val.get("next_page_token")
+        n, all_ = len(items), full["items"]
+        chk = {"limit": limit, "printed": n, "items_in_the_list": len(all_), "token_printed": bool(tok)}
+        bad = []
+        if n != min(limit, len(all_)):
+            bad.append(f"{n} items printed for a limit of {limit} on a list of {len(all_)}")
+        if typed(scrub(items, keys, {})) != typed(scrub(all_[:n], keys, {})):
+            bad.append("the printed items are not the first items of the list")
+        if tok:
+            st, body = self.api.get(spec["route"] + "&page_token=" + tok)
+            if st != 200:
+                bad.append(f"the token is refused by the API: {st}")
+            else:
+                nxt = json.loads(body).get("items", [])
+                chk["next_page_items"] = len(nxt)
+                chk["next_page_first_is_item_after_last_printed"] = bool(nxt) and typed(scrub(nxt[0], keys, {})) == typed(scrub(all_[n], keys, {})) if n < len(all_) else False
+                if not chk["next_page_first_is_item_after_last_printed"]:
+                    bad.append("the next page does not start right after the last item printed")
+        else:
+            chk["nothing_follows"] = n == len(all_)
+            if n < len(all_):
+                bad.append(f"no token, but {len(all_) - n} items follow")
+        row["limit_check"] = chk
+        if bad:
+            row["equal"] = "no"
+            row["diffs"] = list(row.get("diffs") or []) + bad
 
     def phase_reads(self, mode):
         q0 = self.quiet(20)
@@ -421,6 +464,181 @@ class Check:
                  stdout_bytes=len(r.out), stderr=redact(r.etext)[:300], parses=ok, shape=shape(val) if ok else None, equal="n/a",
                  diffs=[], note=f"{len(rows) if rows is not None else '?'} rows; next_page_token {val.get('next_page_token') if ok and isinstance(val, dict) else '?'}; no API behind it")
         say(f"  [direct] context list: exit {r.rc} parses {ok} rows {len(rows) if rows is not None else '?'}")
+
+    # ------------------------------------------------------------ the counts of every listable kind
+    def phase_counts(self):
+        """Every listable kind must have 23 items or more before anything is compared: the count of each, read with curl (and the
+        CLI for the contexts), recorded as one row per kind."""
+        fx = self.fx
+        d = fx["today"]
+        local = LocalApi("m1")
+        cost_body = {"start": d, "end": d, "group_by": ["app_id"], "labels": {}, "daily": False, "prices": None}
+        kinds = [
+            ("machines", "/v3/machines", None), ("apps", "/v3/apps", None), ("app pods pods23", "/v3/apps/pods23/pods", None),
+            ("app history hist23", "/v3/apps/hist23/history", None), ("app sources target", "/v3/apps/target/sources", None),
+            ("jobs", "/v3/jobs", None), ("job runs", "/v3/runs", None), ("job runs runs23", "/v3/runs?job_id=runs23", None),
+            ("token list", "/v3/tokens", None), ("secret list", "/v3/secrets", None), ("cert list", "/v3/certificates", None),
+            ("volumes", "/v3/volumes", None), ("usage", f"/v3/usage?start={d}&end={d}", None),
+            ("costs", "/v3/usage:costs", cost_body), ("webhook list", "/v3/webhooks", None),
+            ("webhook deliveries wh01", "/v3/webhooks/wh01/deliveries", None), ("events", "/v3/events", None),
+        ]
+        for name, route, post in kinds:
+            merged, pages = self.api.pages(route, post)
+            n = len(merged["items"])
+            extra = ""
+            if name == "machines":
+                st = {}
+                for m in merged["items"]:
+                    st[m["state"]] = st.get(m["state"], 0) + 1
+                extra = f"; states {st}"
+            self.add(phase="counts", leaf=name, mode="curl", exit=0, parses=None, equal="yes" if n >= 23 else "no", items=n, api_pages=len(pages),
+                     diffs=[] if n >= 23 else [f"{n} items"], note=f"{n} items in {len(pages)} page(s) at the default page size{extra}")
+            say(f"  [counts] {name}: {n}{extra}")
+        for name, route in (("local-webhook list", "/v3/local/webhooks"), ("local-webhook deliveries lw01", "/v3/local/webhooks/lw01/deliveries"),
+                            ("events --daemon", "/v3/events?scope=daemon")):
+            merged, pages = local.pages(route)
+            n = len(merged["items"])
+            self.add(phase="counts", leaf=name, mode="socket m1", exit=0, parses=None, equal="yes" if n >= 23 else "no", items=n, api_pages=len(pages),
+                     diffs=[] if n >= 23 else [f"{n} items"], note=f"{n} items in {len(pages)} page(s) on the socket of machine 1")
+            say(f"  [counts] {name}: {n}")
+        r = self.cli.run(["context", "list", "--json"])
+        ok, val, _ = parse_single(r.text)
+        n = len(val["items"]) if ok else 0
+        self.add(phase="counts", leaf="context list", mode="cli", exit=r.rc, parses=ok, equal="yes" if n >= 23 else "no", items=n,
+                 diffs=[] if n >= 23 else [f"{n} items"], note=f"{n} rows")
+        say(f"  [counts] context list: {n}")
+
+    # ------------------------------------------------------------ the same data as text, without --json
+    # Fixed before the run. Without --json a command prints text for people (v3.md "Command line": a table for a list, `key value`
+    # lines for an object, one line for a change). For every read command of the first two sections:
+    #   * exit 0 and stdout is not JSON: it does not parse as one value and not every line parses as a value;
+    #   * a list prints a table: one header line, then one line for each item of the list (the same list that curl reads, every page),
+    #     in the same order, and the line of an item holds the item's identity as a whole word (TEXT_KEY: the `id`, or the `name`);
+    #     where the items of a kind have no identity of their own (TEXT_KEY None) only the number of lines counts;
+    #   * an object holds its identity (where it has one) as a word, and every top-level key of the API body at the start of a
+    #     line (`key value`); a key that is missing is reported (kv_missing) and judges the line.
+    TEXT_KEY = {"machines": "id", "apps": "id", "app pods": "id", "app history": "id", "app sources": "id", "jobs": "id",
+                "job runs": "id", "token list": "id", "secret list": "name", "cert list": "id", "volumes": "volume_id",
+                "webhook list": "id", "webhook deliveries": "event_id", "events": "id", "context list": "name",
+                "local-webhook list": "name", "local-webhook deliveries": None, "usage": None, "costs": None}
+    TEXT_OBJECT_KEY = {"cluster status": "id", "machine get": "id", "app get": "id", "job get": "id", "job run get": "id",
+                       "secret get": "name", "cert get": "id", "volume get": "volume_id", "webhook get": "id", "app status": "app_id"}
+
+    @staticmethod
+    def not_json(text):
+        ok1, _, _ = parse_single(text)
+        ok2, vals, _ = parse_lines(text)
+        return not ok1 and not (ok2 and vals)
+
+    def judge_text(self, leaf, text, rc, body, kind):
+        """(ok, diffs, extra) for one plain output against the API body (a merged list, or an object)."""
+        diffs, extra = [], {}
+        if rc != 0:
+            diffs.append(f"exit {rc}")
+        if not self.not_json(text):
+            diffs.append("stdout is JSON")
+        lines = [ln for ln in text.split("\n") if ln.strip()]
+        if kind == "list":
+            items = body["items"]
+            rows = lines[1:]
+            extra.update(rows=len(rows), items=len(items))
+            if len(rows) != len(items):
+                diffs.append(f"{len(rows)} rows for {len(items)} items")
+            key = self.TEXT_KEY.get(leaf)
+            if key is not None:
+                miss = [i for i, (it, ln) in enumerate(zip(items, rows)) if str(it.get(key)) not in ln.split()]
+                extra["identity_key"] = key
+                extra["identity_missing"] = len(miss)
+                if miss:
+                    diffs.append(f"{len(miss)} rows do not hold the {key} of the item (first: row {miss[0] + 1})")
+        else:
+            key = self.TEXT_OBJECT_KEY.get(leaf)
+            if key is not None and isinstance(body, dict) and body.get(key) is not None and str(body[key]) not in text.split():
+                diffs.append(f"the {key} {body[key]!r} is not in the text")
+            if isinstance(body, dict):
+                missing = [k for k in body if not re.search(r"^" + re.escape(k) + r"\s", text, re.M)]
+                extra["kv_missing"] = missing
+                if missing:
+                    diffs.append(f"keys not at the start of a line: {missing[:6]}")
+        return not diffs, diffs, extra
+
+    def text_row(self, spec, r, ok, diffs, extra, mode="plain"):
+        row = dict(phase="text", leaf=spec["leaf"], variant=spec.get("variant", ""), mode=mode, argv=list(r.argv), exit=r.rc, secs=r.secs,
+                   stdout_bytes=len(r.out), stderr=redact(r.etext)[:200], text_ok=ok, equal="n/a", parses=None, diffs=diffs, **extra)
+        return self.add(**row)
+
+    def phase_text(self):
+        q0 = self.quiet(20)
+        say(f"text: quiet at event {q0[0]}")
+        for spec in self.reads():
+            kind = spec["kind"]
+            route, post = spec["route"], spec.get("post")
+            if kind == "page":
+                st, b = self.api.get(route)
+                body, k = json.loads(b), "list"
+            elif kind == "list":
+                body, _ = self.api.pages(route, post)
+                k = "list"
+            else:
+                body, k = self.api.json(route), "single"
+            r = self.cli.run(list(spec["argv"]), timeout=180)
+            ok, diffs, extra = self.judge_text(spec["leaf"], r.text, r.rc, body, k)
+            self.text_row(spec, r, ok, diffs, extra)
+            say(f"  [text] {spec['leaf']} {spec.get('variant', '')}: exit {r.rc} ok {ok} {diffs[:1]}")
+        local = LocalApi("m1")
+        for leaf, argv, route in (("local-webhook list", ["local-webhook", "list"], "/v3/local/webhooks"),
+                                  ("local-webhook deliveries", ["local-webhook", "deliveries", "lw01"], "/v3/local/webhooks/lw01/deliveries"),
+                                  ("events", ["events", "--daemon"], "/v3/events?scope=daemon")):
+            body, _ = local.pages(route)
+            r = lib.machine_run("m1", argv)
+            ok, diffs, extra = self.judge_text("events" if leaf == "events" else leaf, r.text, r.rc, body, "list")
+            self.text_row(dict(leaf=leaf, variant="--daemon" if leaf == "events" else ""), r, ok, diffs, extra, mode="plain@m1")
+            say(f"  [text] {leaf}: exit {r.rc} ok {ok} {diffs[:1]}")
+        r = self.cli.run(["context", "list"])
+        body = json.loads(self.cli.run(["context", "list", "--json"]).text)
+        ok, diffs, extra = self.judge_text("context list", r.text, r.rc, body, "list")
+        self.text_row(dict(leaf="context list"), r, ok, diffs, extra)
+        for leaf, argv in (("status", ["status"]), ("version", ["version"])):
+            r = lib.machine_run("m1", argv)
+            diffs = ([f"exit {r.rc}"] if r.rc else []) + (["stdout is JSON"] if not self.not_json(r.text) else []) + (["stdout is empty"] if not r.text.strip() else [])
+            self.text_row(dict(leaf=leaf), r, not diffs, diffs, {}, mode="plain@m1")
+            say(f"  [text] {leaf}: exit {r.rc} ok {not diffs}")
+        # logs and streams, as text: a finished read of 20 lines, the lines of a run, the journal, and 10 s of two follows
+        fx = self.fx
+        r = self.cli.run(["app", "logs", "quiet"], timeout=60)
+        lines = [ln for ln in r.text.split("\n") if ln.strip()]
+        diffs = ([f"exit {r.rc}"] if r.rc else []) + (["stdout is JSON"] if not self.not_json(r.text) else [])
+        if len(lines) != 20 or not all(f"quiet-line-{i}" in ln.split() for i, ln in enumerate(lines, 1)):
+            diffs.append(f"{len(lines)} lines; the 20 lines quiet-line-1..20 are not all there in order")
+        self.text_row(dict(leaf="app logs", variant="quiet"), r, not diffs, diffs, {"lines": len(lines)})
+        r = self.cli.run(["job", "run", "logs", fx["run_id"]], timeout=60)
+        lines = [ln for ln in r.text.split("\n") if ln.strip()]
+        diffs = ([f"exit {r.rc}"] if r.rc else []) + (["stdout is JSON"] if not self.not_json(r.text) else [])
+        if not any("run-output" in ln for ln in lines):
+            diffs.append(f"{len(lines)} lines; the run's line `run-output` is not there")
+        self.text_row(dict(leaf="job run logs", variant="runs23"), r, not diffs, diffs, {"lines": len(lines)})
+        r = lib.machine_run("m1", ["logs"], timeout=120)
+        lines = [ln for ln in r.text.split("\n") if ln.strip()]
+        diffs = ([f"exit {r.rc}"] if r.rc else []) + (["stdout is JSON"] if not self.not_json(r.text) else []) + ([] if lines else ["no line"])
+        self.text_row(dict(leaf="logs"), r, not diffs, diffs, {"lines": len(lines)}, mode="plain@m1")
+        for leaf, variant, argv, where in (("app logs", "--follow ticker", ["app", "logs", "ticker", "--follow"], "host"),
+                                           ("events", "--follow", ["events", "--follow"], "host")):
+            holder = {}
+            th = threading.Thread(target=lambda a=argv: holder.update(r=self.cli.run(a, interrupt_after=10, timeout=100)))
+            th.start()
+            if leaf == "events":
+                time.sleep(2)
+                self.cli.run(["job", "trigger", "runs23"])
+            th.join()
+            r = holder["r"]
+            lines = [ln for ln in r.text.split("\n") if ln.strip()]
+            diffs = (["stdout is JSON"] if not self.not_json(r.text) else []) + ([] if lines else ["no line in 10 s"])
+            if leaf == "app logs" and not all("tick-" in ln for ln in lines):
+                diffs.append("a line is not a tick line")
+            self.text_row(dict(leaf=leaf, variant=variant), r, not diffs, diffs, {"lines": len(lines)}, mode="plain stream 10 s")
+            say(f"  [text] {leaf} {variant}: lines {len(lines)} exit {r.rc} ok {not diffs}")
+        q1 = self.quiet(2)
+        say(f"text: events {q0[0]} -> {q1[0]}")
 
     # ------------------------------------------------------------ streams
     def stream_case(self, leaf, variant, argv, where="host", seconds=10, during=None, oracle=None, ctx=None, note=""):
@@ -574,17 +792,22 @@ class Check:
         subprocess.run(["docker", "exec", lib.live.container("m1"), "systemctl", "start", "nca"], capture_output=True, timeout=120)
         self.wait_cluster(120)
 
+    @staticmethod
+    def real(m):
+        """The four machines of the cluster (.11 to .14); the other 19 listed machines are enrolled identities (`joining`)."""
+        return m["address"].split(":")[0] in {f"{SUBNET}.1{i}" for i in (1, 2, 3, 4)}
+
     def wait_cluster(self, secs):
         deadline = time.monotonic() + secs
         while time.monotonic() < deadline:
             try:
-                ms = self.api.pages("/v3/machines")[0]["items"]
+                ms = [m for m in self.api.pages("/v3/machines")[0]["items"] if self.real(m)]
                 if len(ms) == 4 and all(m["state"] == "active" for m in ms):
                     return
             except Exception:
                 pass
             time.sleep(3)
-        raise SystemExit("the cluster is not back with 4 active machines")
+        raise SystemExit("the cluster is not back with its 4 real machines active")
 
     # ------------------------------------------------------------ state-changing commands
     def st(self, leaf, argv, where="host", stdin=None, secret=False, variant="", readback=None, timeout=300, note=""):
@@ -784,8 +1007,8 @@ class Check:
         by = {}
         for r in self.rows:
             by.setdefault(r.get("leaf"), []).append(r)
-        lines = ["command\truns\texit\tparses\tequal_to_api_body\tplain_is_json\tdifference"]
-        md = ["| command | runs | exit | parses | equal to the API body | difference |", "|---|---|---|---|---|---|"]
+        lines = ["command\truns\texit\tparses\tequal_to_api_body\tplain_is_json\ttext_ok\tdifference"]
+        md = ["| command | runs | exit | parses | equal to the API body | plain text ok | difference |", "|---|---|---|---|---|---|---|"]
         missing = []
         for leaf in res["leaves"]:
             rs = by.get(leaf, [])
@@ -794,6 +1017,17 @@ class Check:
                 lines.append(f"{leaf}\t0\tnot run\t-\t-\t-\tno run recorded")
                 md.append(f"| {leaf} | 0 | not run | - | - | no run recorded |")
                 continue
+            rs_text = [r for r in rs if r.get("phase") == "text"]
+            rs = [r for r in rs if r.get("phase") != "text"]
+            text_ok = "-" if not rs_text else ("yes" if all(r.get("text_ok") for r in rs_text) else "no")
+            tdiffs = []
+            for r in rs_text:
+                for x in r.get("diffs") or []:
+                    t = f"[plain {r.get('variant') or r.get('mode')}] {x}"
+                    if t not in tdiffs:
+                        tdiffs.append(t)
+            if not rs:
+                rs = rs_text
             exits = sorted({str(r.get("exit")) for r in rs})
             parses = "yes" if all(r.get("parses") for r in rs) else ("no" if any(r.get("parses") is False for r in rs) else "-")
             eq = {r.get("equal") for r in rs}
@@ -805,9 +1039,9 @@ class Check:
                     t = f"[{r.get('variant') or r.get('mode')}] {x}"
                     if t not in diffs:
                         diffs.append(t)
-            d = "; ".join(diffs)[:400]
-            lines.append(f"{leaf}\t{len(rs)}\t{','.join(exits)}\t{parses}\t{equal}\t{','.join(sorted(map(str, plain))) or '-'}\t{d}")
-            md.append(f"| {leaf} | {len(rs)} | {','.join(exits)} | {parses} | {equal} | {d.replace('|', '/')} |")
+            d = "; ".join(diffs + tdiffs)[:500]
+            lines.append(f"{leaf}\t{len(rs)}\t{','.join(exits)}\t{parses}\t{equal}\t{','.join(sorted(map(str, plain))) or '-'}\t{text_ok}\t{d}")
+            md.append(f"| {leaf} | {len(rs)} | {','.join(exits)} | {parses} | {equal} | {text_ok} | {d.replace('|', '/')} |")
         (self.out / "table.tsv").write_text("\n".join(lines) + "\n")
         (self.out / "table.md").write_text("\n".join(md) + "\n")
         return missing
@@ -816,8 +1050,10 @@ class Check:
         phases = self.a.phases.split(",")
         if "enumerate" in phases:
             self.phase_enumerate()
-        if {"reads", "pages", "local", "streams", "breaks", "state"} & set(phases):
+        if {"counts", "reads", "pages", "local", "text", "streams", "breaks", "state"} & set(phases):
             self.load_fixture_ids()
+        if "counts" in phases:
+            self.phase_counts()
         if "pages" in phases:
             sock, _ = self.start_proxy("pages", page_size=PAGE, machines_page_size=2)
             self.cli_pages = lib.Cli(self.a.bin, self.work / "home", socket=sock)
@@ -828,6 +1064,8 @@ class Check:
                 self.phase_reads("pages")
             if "local" in phases:
                 self.phase_local()
+            if "text" in phases:
+                self.phase_text()
             if "streams" in phases:
                 self.phase_streams()
             if "breaks" in phases:
@@ -845,7 +1083,8 @@ class Check:
 
     def phase_control(self):
         """The same reads, pages and local checks with the mutant binary, on the same cluster, in the same state."""
-        a2 = argparse.Namespace(bin=self.a.control_bin, work=self.a.work, out=str(self.out / "control"), phases="reads,pages,local", control_bin=None)
+        a2 = argparse.Namespace(bin=self.a.control_bin, work=self.a.work, out=str(self.out / "control"), phases="reads,pages,local", control_bin=None,
+                              doc=self.a.doc)
         c2 = Check(a2)
         c2.run()
         mine = {self.dev_key(r) for r in self.rows if self.deviates(r) and r.get("phase") in ("reads", "pages", "local")}
@@ -862,8 +1101,10 @@ class Check:
     @staticmethod
     def deviates(r):
         ph = r.get("phase")
-        if ph in ("reads", "pages", "local", "state"):
+        if ph in ("reads", "pages", "local", "state", "counts"):
             return r.get("exit") not in (0, None) or r.get("parses") is False or r.get("equal") == "no"
+        if ph == "text":
+            return r.get("exit") not in (0, None, -2, 130) or r.get("text_ok") is False
         if ph == "streams":
             return r.get("parses") is False or r.get("equal") == "no"
         if ph == "breaks":
@@ -887,8 +1128,9 @@ def main():
     ap.add_argument("--bin", required=True)
     ap.add_argument("--work", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--phases", default="enumerate,reads,pages,local")
+    ap.add_argument("--phases", default="enumerate,counts,reads,pages,local,text")
     ap.add_argument("--control-bin", help="the mutant, for the phase `control`")
+    ap.add_argument("--doc", default="docs/api/v3.md", help="the command reference (the table 'Command line' of v3.md)")
     a = ap.parse_args()
     Check(a).run()
 

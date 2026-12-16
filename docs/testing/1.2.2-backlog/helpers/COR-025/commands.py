@@ -1,20 +1,17 @@
 #!/usr/bin/env python3
-"""COR-025: every command of `nca --help`, recursively, compared both ways with the CLI references.
+"""COR-025: every command of `nca --help`, recursively, compared with the table "Command line" of docs/api/v3.md.
 
-    python3 -I commands.py --bin ~/nca123/rel/nca-e7c08286 [--out DIR]
+    python3 -I commands.py --bin ~/nca123/rel/nca-62699a1a --doc docs/api/v3.md [--out DIR]
 
-The record counts the commands of the CLI reference (the 1.1.0 set of DECISIONS.md). `DECISIONS.md` is not in the
-repository, and 1.2.2 has no single CLI reference. The sources that exist are listed below and each is compared on
-its own, in both directions:
-
-  V2    docs/api/v2.md section 17, the 1.1.0 command table (the nearest thing to the 1.1.0 set in the repository).
-  PUB   nabedra-docs/container-apps/reference/cli.mdx (the public CLI page; written for 1.1.0, edited in places for
-        1.2.1 and 1.2.2: it has `cert` and `machine-scale`, says there is no `nca registry`, and still lists crons).
-  TEXT  the commands that the 1.2.x documents name: docs/api/v3.md, docs/release-1.2*.md, README.md, plans/1.2.1 and
-        plans/1.2.2 (the files that say what 1.2 added, changed or removed).
+The record counts the commands of the CLI reference. Since 1.2.2 the reference is the section "Command line" of
+`docs/api/v3.md` (pull request 275): "The table lists every command that `nca --help` shows". The 1.1.0 set (the table of
+`docs/api/v2.md` section 17, which the record's text calls the CLI reference) is older than the product and is no longer
+the reference that counts; it is listed here for information only (`V2_INFO`, not part of the verdict).
 
 A command path is the words that lead to a command that does what it says: `app logs`, `job run cancel`.
-`daemon` and `convert-state` are hidden from `--help` and are not listed by it.
+`daemon` and `convert-state` are hidden from `--help` and are not listed by it; the v3.md table does not list them either.
+
+The comparison is by script, in both directions: the same names, and the same number.
 """
 from __future__ import annotations
 
@@ -30,7 +27,7 @@ def words(s: str):
     return tuple(s.split())
 
 
-# docs/api/v2.md section 17 (nca 1.1.0). `app deploy`, `cron *` and so on are exactly the rows of that table.
+# docs/api/v2.md section 17 (nca 1.1.0), for information only.
 _V2 = """
 install | uninstall | start | stop | restart | logs | version | daemon | status | init | join
 context add | context use | context list
@@ -50,36 +47,6 @@ usage | costs
 prices get | prices deploy | prices remove
 """
 
-# nabedra-docs/container-apps/reference/cli.mdx
-_PUB = """
-install | init | join | status | start | stop | restart | logs | uninstall | version
-app deploy | apps | app get | app status | app pods | app logs | app history | app rollback | app stop | app start | app restart | app remove
-cron deploy | crons | cron get | cron pause | cron resume | cron trigger | cron runs | cron run get | cron run cancel | cron run logs | cron remove
-connection deploy | connection list | connection get | connection remove | volumes | volume status
-secret set | secret rotate | secret list | secret get | secret remove
-cert add | cert list | cert get | cert remove
-machines | machine get | machine invite | machine label | machine drain | machine remove | machine leave | machine-scale get | machine-scale remove
-cluster status | cluster resources | cluster backup | cluster restore-authority | events
-token create | token list | token revoke
-usage | costs | prices deploy | prices get | prices remove
-context add | context use | context list
-"""
-
-# What the 1.2.x documents name (v3.md, release-1.2*.md, README.md, plans/1.2.1, plans/1.2.2). Each with its source.
-TEXT_SRC = {
-    "install": "README.md", "init": "README.md, v3.md, release-1.2.2.md", "join": "README.md",
-    "uninstall": "v3.md, release-1.2.2.md", "status": "README.md (app status), release-1.2.md", "machines": "README.md",
-    "machine invite": "README.md", "machine leave": "v3.md, guarantees.md", "apps": "README.md", "app status": "README.md",
-    "app pods": "README.md", "app set-max-runtime": "README.md", "deploy": "README.md, plans/1.2.2", "jobs": "README.md",
-    "job trigger": "README.md", "job runs": "README.md", "volumes": "README.md", "cluster status": "README.md",
-    "cluster backup": "README.md", "cluster restore-authority": "README.md", "cert add": "release-1.2.1.md, README.md",
-    "cert list": "release-1.2.1.md, README.md", "cert get": "release-1.2.1.md", "cert remove": "release-1.2.1.md",
-    "local-webhook create": "v3.md", "machine-scale get": "release-1.2.2.md, plans/1.2.2", "machine-scale remove": "release-1.2.2.md",
-}
-TEXT_GROUPS = {"webhook": "v3.md: \"`nca webhook` does not list [daemon-local webhooks]\""}
-TEXT_REMOVED = {"registry": "release-1.2.2.md: `nca registry` removed (use PrivateImage)"}
-TEXT_PLANNED_ABSENT = {"cert request": "plans/1.2.1/README.md names `nca cert request`"}
-
 
 def parse(block: str):
     out = set()
@@ -91,8 +58,44 @@ def parse(block: str):
     return out
 
 
-V2_SET, PUB_SET = parse(_V2), parse(_PUB)
-TEXT_SET = {words(k) for k in TEXT_SRC}
+V2_INFO = parse(_V2)
+
+
+# ---------------------------------------------------------------- the table of v3.md
+
+
+def v3_table(doc: Path):
+    """The command paths of the table under the heading `## Command line`: {path: the first cell as written}.
+
+    A row is `| `nca <words> <arguments>` | <what it calls> |`. The words of the command are the leading words that are
+    plain lower-case names (`machine-scale`, `local-webhook` included); the arguments start at the first word that is
+    not (an upper-case placeholder, `[`, `-f`, `<`).
+    """
+    text = doc.read_text()
+    m = re.search(r"^## Command line\s*$", text, re.M)
+    if not m:
+        raise SystemExit(f"{doc}: no section '## Command line'")
+    rest = text[m.end():]
+    nxt = re.search(r"^## ", rest, re.M)
+    section = rest[: nxt.start()] if nxt else rest
+    rows, seen = {}, []
+    for line in section.splitlines():
+        row = re.match(r"^\|\s*`(nca [^`]*)`\s*\|", line)
+        if not row:
+            continue
+        cell = row.group(1)
+        path = []
+        for w in cell.split()[1:]:
+            if re.fullmatch(r"[a-z][a-z0-9-]*", w):
+                path.append(w)
+            else:
+                break
+        if not path:
+            raise SystemExit(f"{doc}: cannot read a command from {cell!r}")
+        seen.append((tuple(path), cell))
+        rows[tuple(path)] = cell
+    dup = sorted({" ".join(p) for p, _ in seen if sum(1 for q, _ in seen if q == p) > 1})
+    return rows, len(seen), dup
 
 
 # ---------------------------------------------------------------- recursive --help
@@ -106,7 +109,7 @@ def run_help(binary: str, path: tuple) -> str:
 
 
 def parse_help(text: str):
-    """(subcommands as [(name, description)], options as [flag names], aliases)."""
+    """(subcommands as [(name, description)], options as [flag names])."""
     subs, opts, section = [], [], None
     for line in text.splitlines():
         if re.match(r"^[A-Z][A-Za-z ]*:$", line):
@@ -155,32 +158,25 @@ def fmt(p):
     return " ".join(p)
 
 
-def compare(binary: str):
+def compare(binary: str, doc: Path):
     found, aliases = enumerate_cli(binary)
     leaves = {p for p, v in found.items() if v["leaf"]}
     groups = {p for p, v in found.items() if not v["leaf"]}
-    res = {"binary": binary, "leaf_count": len(leaves), "leaves": sorted(fmt(p) for p in leaves),
+    table, rows_n, dup = v3_table(doc)
+    ref = set(table)
+    res = {"binary": binary, "doc": str(doc), "leaf_count": len(leaves), "leaves": sorted(fmt(p) for p in leaves),
            "groups_without_command_of_their_own": sorted(fmt(p) for p in groups), "aliases": {fmt(k): v for k, v in aliases.items()}}
-    for name, ref in (("V2", V2_SET), ("PUB", PUB_SET)):
-        # a reference may name a group's command through the group itself (`webhook`), compare leaves only
-        res[name] = {
-            "reference_count": len(ref),
-            "in_cli_not_in_reference": sorted(fmt(p) for p in leaves - ref),
-            "in_reference_not_in_cli": sorted(fmt(p) for p in ref - leaves),
-        }
-    text_in = {p for p in TEXT_SET}
-    res["TEXT"] = {
-        "named_count": len(text_in),
-        "named_but_absent_from_cli": sorted(fmt(p) for p in text_in - leaves),
-        "in_cli_not_named_by_1_2_text": sorted(fmt(p) for p in leaves - text_in),
-        "groups_named": TEXT_GROUPS, "removed_named": TEXT_REMOVED, "planned_but_absent": {
-            k: {"source": v, "in_cli": words(k) in leaves} for k, v in TEXT_PLANNED_ABSENT.items()},
-    }
-    # the three-way table
+    res["V3"] = {"reference_count": len(ref), "table_rows": rows_n, "duplicate_rows": dup,
+                 "in_cli_not_in_reference": sorted(fmt(p) for p in leaves - ref),
+                 "in_reference_not_in_cli": sorted(fmt(p) for p in ref - leaves),
+                 "same_names": leaves == ref, "same_number": len(leaves) == len(ref)}
+    res["V2"] = {"reference_count": len(V2_INFO), "role": "information only (the 1.1.0 set, older than the product)",
+                 "in_cli_not_in_reference": sorted(fmt(p) for p in leaves - V2_INFO),
+                 "in_reference_not_in_cli": sorted(fmt(p) for p in V2_INFO - leaves)}
     rows = []
-    for p in sorted(leaves | V2_SET | PUB_SET | text_in):
-        rows.append({"command": fmt(p), "cli_1_2_2": p in leaves, "v2_s17_1_1_0": p in V2_SET, "public_cli_mdx": p in PUB_SET,
-                     "named_by_1_2_text": p in text_in, "options": found.get(p, {}).get("options", [])})
+    for p in sorted(leaves | ref):
+        rows.append({"command": fmt(p), "cli_help": p in leaves, "v3_table": p in ref, "v3_row": table.get(p),
+                     "options": found.get(p, {}).get("options", [])})
     res["table"] = rows
     return res
 
@@ -188,24 +184,23 @@ def compare(binary: str):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bin", required=True)
+    ap.add_argument("--doc", required=True, help="docs/api/v3.md")
     ap.add_argument("--out")
     a = ap.parse_args()
-    res = compare(a.bin)
+    res = compare(a.bin, Path(a.doc))
+    v3 = res["V3"]
     print(f"leaf commands of `nca --help`: {res['leaf_count']}")
-    print(f"1.1.0 set (v2.md section 17): {res['V2']['reference_count']} commands (counting the hidden `daemon`)")
-    print(f"public cli.mdx: {res['PUB']['reference_count']} commands; 1.2.x text names {res['TEXT']['named_count']}")
-    for name in ("V2", "PUB"):
-        print(f"\n{name}: in the CLI, not in the reference ({len(res[name]['in_cli_not_in_reference'])}):")
-        print("  " + ", ".join(res[name]["in_cli_not_in_reference"]))
-        print(f"{name}: in the reference, not in the CLI ({len(res[name]['in_reference_not_in_cli'])}):")
-        print("  " + ", ".join(res[name]["in_reference_not_in_cli"]))
-    print("\nTEXT: named by the 1.2.x documents but absent from the CLI:", res["TEXT"]["named_but_absent_from_cli"])
-    print("TEXT: in the CLI but not named by any 1.2.x document:", ", ".join(res["TEXT"]["in_cli_not_named_by_1_2_text"]))
+    print(f"commands in the table 'Command line' of v3.md: {v3['reference_count']} ({v3['table_rows']} rows, duplicates {v3['duplicate_rows']})")
+    print(f"same names: {v3['same_names']}; same number: {v3['same_number']}")
+    print("in the CLI, not in the table:", v3["in_cli_not_in_reference"])
+    print("in the table, not in the CLI:", v3["in_reference_not_in_cli"])
+    print(f"(information) the 1.1.0 set of v2.md section 17 has {res['V2']['reference_count']}; {len(res['V2']['in_cli_not_in_reference'])} "
+          f"commands of the CLI are not in it, {len(res['V2']['in_reference_not_in_cli'])} of it are not in the CLI")
     print("aliases:", res["aliases"])
     if a.out:
         Path(a.out).mkdir(parents=True, exist_ok=True)
         (Path(a.out) / "commands.json").write_text(json.dumps(res, indent=1))
-    return 0
+    return 0 if v3["same_names"] and v3["same_number"] else 1
 
 
 if __name__ == "__main__":
