@@ -110,3 +110,27 @@ The value in the memory of the OS (swap, core files), in the TLS library's buffe
 Python), and in the process memory outside Python objects. The scan cannot see a reference held by a C extension that does not
 implement `tp_traverse`. The record's `registries.*` calls (removed). A secret set by `nca secret set` (the CLI), the daemon's vault
 (it must hold the values) and the machines' files.
+
+## Added after the development runs, before the first full run
+
+The development runs (a scripted run and a live run against a throwaway cluster, output in /tmp, none kept) showed four faults of
+the harness, all of them fixed before any run that counts, and nothing was loosened:
+
+1. `Secret`'s public attributes include the inherited classmethod `from_dict`; Q1 lists `name`, `to_dict`, `from_dict`.
+2. The first count of secret references counted the webhook's own `secret` field; a reference is a dict whose `secret` is a string.
+3. The walk visited an object once, whatever the way it was reached, so a string reached first through a traceback frame was not
+   reported again as an attribute of the exception. It now visits an object once per bucket, and the proof has a plant for this case
+   (the same string as an exception argument and as a local of a frame of its traceback).
+4. The audit lines of the daemon are `audit action="secret.set"` (with quotes).
+
+Added sentences and checks (expected values written now):
+
+- Two more failed calls whose exception is dropped at once (`except ...: pass`), one with the value echoed in plain form and one
+  in base64 form. Expected: `ValidationError`, 1 request each, and 0 occurrences at their checkpoint and in every final scan (the
+  Cluster, the returned objects, the SDK state with every live instance of an SDK class), because nothing keeps the exception.
+- Constructors given a value (Q2) keep their exceptions in their own group, `ctor-exceptions`, apart from the exceptions of calls
+  to the cluster, and Q7 is judged for each group.
+- The scan of the other threads is made twice: before the refused call (the SDK's connection and the endpoint's threads are
+  alive) and at the end.
+- Q7 and the SDK-state scan: an SDK object that is alive only because a kept exception's traceback holds its frame is counted under
+  Q7 and not under the SDK state.

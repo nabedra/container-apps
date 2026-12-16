@@ -114,7 +114,7 @@ class Ctx:
         exception kept so far. Counted: ``object`` hits (the SDK keeps the value) per group; frames apart."""
         gc.collect()
         walks = self.walk_groups()
-        row = {"label": label, "groups": {}}
+        row = {"label": label, "groups": {}, "vids": set()}
         for g, walk in walks.items():
             by = collections.Counter()
             for h in walk.hits:
@@ -123,6 +123,8 @@ class Ctx:
                     self.caller_hits[(g, h.place, h.form)] += 1
             row["groups"][g] = {"visited": walk.visited, **{b: by.get(b, 0) for b in ("object", "sdk-frame", "stdlib-frame", "caller-frame")}}
             for h in walk.hits:
+                if h.bucket == "object":
+                    row["vids"].add((h.vid, h.form))
                 if h.bucket != "caller-frame":
                     self.tsv["hits.tsv"].append(f"{label}\t{g}\t{h.vid}\t{h.form}\t{h.bucket}\t{h.kind}\t{h.count}\t{h.place}")
             self.tsv["checkpoints.tsv"].append(
@@ -599,7 +601,7 @@ class Scenario:
         self.stats: dict = {}
 
     # -- one value-carrying call ---------------------------------------------------------------------------------
-    def put(self, name: str, label: str, *, expect_exc: type | None = None, prepare=None, cls_label: str = "") -> dict:
+    def put(self, name: str, label: str, *, keep: bool = True, prepare=None) -> dict:
         """secrets.set(name, <new value>). The value is a local of this function only. ``prepare(vid, value)`` may arm a fault."""
         ctx = self.ctx
         vid, v = ctx.mint(label)
@@ -608,19 +610,23 @@ class Scenario:
         before = len(self.daemon.ep.log)
         t0 = time.monotonic()
         result = exc = None
+        exc_name = None
         try:
             result = self.cluster.secrets.set(name, v)
         except Exception as e:  # noqa: BLE001
-            exc = e
-            ctx.kept.append(e)
+            exc = e if keep else None
+            exc_name = type(e).__name__
+            if keep:
+                ctx.kept.append(e)
         took = time.monotonic() - t0
         if result is not None:
             ctx.ret.append(result)
-        rec = {"vid": vid, "name": name, "label": label, "exc": type(exc).__name__ if exc else None, "result": result, "took": took,
+        rec = {"vid": vid, "name": name, "label": label, "exc": exc_name, "kept": keep, "result": result, "took": took,
                "first": before, "last": len(self.daemon.ep.log), "exc_obj": exc}
         self.calls.append(rec)
         row = ctx.checkpoint(f"{label}")
         rec["checkpoint"] = row
+        rec["own_value_held"] = sorted({f for (v_, f) in row["vids"] if v_ == vid})
         return rec
 
     # -- the flow --------------------------------------------------------------------------------------------------
@@ -748,6 +754,15 @@ class Scenario:
             rec = self.put(f"tok-echo{i}", f"failure: invalid echoing the value ({what})", prepare=arm_echo)
             rec["what"] = what
             self.echo_recs.append(rec)
+        # F2b: two more failed calls whose exception is dropped at once (nothing keeps it or its traceback)
+        self.dropped = []
+        for i, (what, build) in enumerate([echoes[0], echoes[3]], 1):
+            def arm_drop(vid, v, build=build, i=i):
+                parts = build(v)
+                d.arm("PUT", path(f"tok-drop{i}"), Fault("answer", E.ok({"error": {"code": "invalid", "message": parts["message"], "request_id": f"req_scripted_drop{i}"}}, status=400)))
+            rec = self.put(f"tok-drop{i}", f"failure: invalid echoing the value ({what}), exception dropped", prepare=arm_drop, keep=False)
+            rec["what"] = what
+            self.dropped.append(rec)
         # F3: the connection is cut after the request was read, on the first attempt only
         def arm_cut_once(vid, v):
             d.arm("PUT", path("tok-cut1"), Fault("after", E.cut(E.ok({"name": "tok-cut1", "version": 1, "updated_at": 1}), 0, how="fin")))
@@ -757,6 +772,9 @@ class Scenario:
             d.arm("PUT", path("tok-cut2"), Fault("after", E.cut(E.ok({"name": "tok-cut2", "version": 1, "updated_at": 1}), 0, how="reset"), sticky=True))
         self.cut_all = self.put("tok-cut2", "failure: connection cut after the request, every attempt", prepare=arm_cut_all)
         d.faults.clear()
+        # the other threads while the endpoint's server threads and the SDK are still alive (the next step stops the endpoint)
+        gc.collect()
+        self.mid_threads = S.thread_frames(ctx.needles, ctx.classifier, threading.get_ident())
         # F5: a refused connection (the listener is gone after the handshake)
         def arm_refused(vid, v):
             self.refused_before = len(ep.log)
@@ -840,8 +858,8 @@ def final_scan(ctx: Ctx, sc: Scenario, *, live: bool) -> None:
         ctx.expect("Q7", n_ == 0, f"0 occurrences in the local variables of the SDK's and the standard library's frames that the tracebacks of {label} ({len(ctx.groups()[g])} kept) keep alive (frames seen {dict(w.frames)}); found {n_}" + (f" in (function/variable): {top}" if n_ else ""))
     caller = collections.Counter()
     for (g, place, form), n in ctx.caller_hits.items():
-        caller[place.split("/")[0]] += 1
-    ctx.note("Q8", f"the frame of the caller (the harness) keeps the value it passed in {sum(ctx.caller_hits.values())} (group, local variable, form) place(s) across the checkpoints and the final scan, in the functions {dict(caller)}; this is not the SDK's and is not counted")
+        caller[f"{g}:{place}"] += 1
+    ctx.note("Q8", f"the frame of the caller (the harness: function/local variable) keeps the value it passed in these places of the kept exceptions' tracebacks (group:place -> number of checkpoints and scans that saw it): {dict(caller)}; this is the caller's own frame, not the SDK's, and is not counted")
 
     # repr, str, to_dict, Revision.spec, Change.diff of everything returned
     texts = 0
@@ -914,8 +932,8 @@ def final_scan(ctx: Ctx, sc: Scenario, *, live: bool) -> None:
     ctx.expect("Q6", n_hits == 0, f"0 occurrences in the SDK's module globals and class attributes and in {live_count} live objects of SDK classes ({len(roots)} roots, {w.visited} objects) that no kept exception holds; found {n_hits}")
     ctx.note("Q7", f"live SDK objects that are alive only because a kept exception's traceback holds their frame (an _Answer with the answer body, a _Fields of a constructor): {sum(h.count for h in via_tb)} occurrence(s) in {len({h.root for h in via_tb})} object(s)")
 
-    # other threads
-    rows = S.thread_frames(ctx.needles, ctx.classifier, threading.get_ident())
+    # other threads: once while the endpoint and the SDK were alive (before the refused call), once now
+    rows = list(getattr(sc, "mid_threads", [])) + S.thread_frames(ctx.needles, ctx.classifier, threading.get_ident())
     per_class = collections.Counter()
     nframes = collections.Counter()
     for r in rows:
@@ -925,8 +943,14 @@ def final_scan(ctx: Ctx, sc: Scenario, *, live: bool) -> None:
             per_class[h.bucket] += h.count
             if h.bucket != "caller-frame":
                 ctx.tsv["hits.tsv"].append(f"final\tthread:{r['thread']}\t{h.vid}\t{h.form}\t{h.bucket}\t{h.kind}\t{h.count}\t{h.place}")
-    ctx.expect("Q6", per_class.get("sdk-frame", 0) == 0, f"0 occurrences in the SDK-code frames of the other {len(rows)} thread(s) ({dict(nframes)} frames; thread names {sorted({r['thread'] for r in rows})}); found {per_class.get('sdk-frame', 0)}")
+    names = collections.Counter(re.sub(r"\d+", "N", r["thread"]) for r in rows)
+    ctx.expect("Q6", per_class.get("sdk-frame", 0) == 0 and len(rows) > 0, f"0 occurrences in the SDK-code frames of the other threads: {len(rows)} thread scan row(s) over 2 scans, {dict(nframes)} frames, thread names {dict(names)}; found {per_class.get('sdk-frame', 0)}")
     ctx.note("Q6", f"other threads: occurrences in standard-library frames {per_class.get('stdlib-frame', 0)}, in harness frames (the in-process endpoint threads, which are the server of the test, not the SDK) {per_class.get('caller-frame', 0)}")
+    # the transport's own state, for the report
+    for i, c in enumerate(ctx.clusters):
+        t = c._transport
+        idle = list(t._idle)
+        ctx.note("Q6", f"Cluster#{i} transport: {len(idle)} idle connection(s) holding {sum(len(x.buf) for x in idle)} buffered byte(s), {len(list(t._streams))} open stream(s), attributes {sorted(vars(t))}")
 
     # logging, warnings, thread errors, stdout/stderr
     cap = ctx.capture
@@ -939,7 +963,7 @@ def final_scan(ctx: Ctx, sc: Scenario, *, live: bool) -> None:
 
 
 # ------------------------------------------------------------------------------------------------------------ parts
-def summarize(ctx: Ctx) -> None:
+def summarize(ctx: Ctx, sc: "Scenario | None" = None) -> None:
     ctx.say("== checkpoints ==")
     n = len(ctx.checkpoints)
     bad = []
@@ -948,10 +972,13 @@ def summarize(ctx: Ctx) -> None:
         obj = sum(g["object"] for g in row["groups"].values())
         tb += sum(g["sdk-frame"] + g["stdlib-frame"] for g in row["groups"].values())
         if obj:
-            bad.append((row["label"], obj))
+            bad.append((row["label"], obj, sorted(row["vids"])))
     ctx.expect("Q5", not bad, f"{n} checkpoints (one after every call that carried a value, success or failure, plus the deploys, reads and the watch): 0 occurrences reachable from the Cluster, the returned objects and the kept exceptions at every one; {len(bad)} checkpoint(s) with a hit")
-    for label, n_ in bad[:60]:
-        ctx.say(f"   hit at checkpoint '{label}': {n_}")
+    for label, n_, vids in bad[:60]:
+        ctx.say(f"   hit at checkpoint '{label}': {n_} occurrence(s) of {', '.join(f'{v} ({f})' for v, f in vids)}")
+    if sc is not None:
+        own = [(r["vid"], r["label"], r["own_value_held"]) for r in sc.calls if r["own_value_held"]]
+        ctx.note("Q5", f"calls whose own value was held by the SDK at the checkpoint right after the call: {len(own)} of {len(sc.calls)}" + "".join(f"; {v} ({lab}) in form {f}" for v, lab, f in own))
     ctx.note("Q7", f"occurrences in SDK or standard-library frames kept alive by tracebacks, summed over the checkpoints: {tb}")
 
 
@@ -984,6 +1011,8 @@ def check_failures(self: Scenario) -> None:
         masked = e is not None and "***" in str(e) or (e is not None and e.path is not None and "***" in e.path)
         ctx.expect("Q9", type(e) is nca.errors.ValidationError and e.code == "invalid" and e.status == 400,
                    f"invalid that echoes the value ({rec['what']}): raised {type(e).__name__} code {getattr(e, 'code', None)!r}; masked marker in the text: {masked}")
+    for rec in self.dropped:
+        ctx.expect("Q9", rec["exc"] == "ValidationError", f"invalid that echoes the value ({rec['what']}), exception dropped at once: raised {rec['exc']}")
     rec = self.cut_once
     ctx.expect("Q9", rec["exc"] is None and rec["result"] is not None and rec["result"].version == 1,
                f"connection cut after the request on the first attempt: returned a SecretInfo (version {getattr(rec['result'], 'version', None)!r}); raised {rec['exc']}")
@@ -995,6 +1024,59 @@ def check_failures(self: Scenario) -> None:
 
 
 Scenario.check_failures = check_failures  # type: ignore[attr-defined]
+
+
+# ------------------------------------------------------------------------------------------------------------ threads
+def part_threads(ctx: Ctx) -> None:
+    """Added after the full run (see the note): the frames of other threads while the SDK is alive in them. A watch is blocked
+    inside the SDK in a reader thread; 3 calls of ``secrets.set`` and 1 failed call (exception dropped) have finished; a last
+    ``set`` is in flight (its answer is stalled). Expected: the values of the finished calls: 0 occurrences in every frame of
+    every other thread (SDK frames included, and the scan sees SDK frames: the reader thread has some); the value in flight is
+    in the SDK frames of its own thread (the request is being sent), nowhere else; after the call ends: 0 for all."""
+    ctx.say("== threads part: other threads while the SDK is alive in them ==")
+    ep = E.Endpoint()
+    ep.start()
+    d = Scripted(ep)
+    cluster = nca.Cluster(ep.url, api_key=ep.api_key)
+    ctx.clusters.append(cluster)
+    sc = Scenario(ctx, cluster, d)
+    done = [sc.put(n, f"set {n}")["vid"] for n in TOKENS]
+
+    def arm(vid, v):
+        d.arm("PUT", "/v3/secrets/tok-drop", Fault("answer", E.ok({"error": {"code": "invalid", "message": f"bad value: {v}", "request_id": "r"}}, status=400)))
+    done.append(sc.put("tok-drop", "failed call, exception dropped", prepare=arm, keep=False)["vid"])
+    w = cluster.watch(cursor=0)
+    events: list = []
+    reader = threading.Thread(target=lambda: [events.append(e) for e in w], name="harness-watch-reader", daemon=True)
+    reader.start()
+    time.sleep(1.0)
+    flight_vid, flight_value = ctx.mint("set in flight")
+    d.arm("PUT", "/v3/secrets/tok-flight", Fault("answer", E.stall(3.0, E.ok({"name": "tok-flight", "version": 1, "updated_at": 1}))))
+    caller = threading.Thread(target=lambda v=flight_value: cluster.secrets.set("tok-flight", v), name="harness-set-in-flight", daemon=True)
+    caller.start()
+    del flight_value
+    deadline = time.time() + 5
+    rows: list = []
+    while time.time() < deadline:
+        rows = S.thread_frames(ctx.needles, ctx.classifier, threading.get_ident())
+        if any(r["thread"] == "harness-set-in-flight" and any(h.bucket == "sdk-frame" for h in r["hits"]) for r in rows):
+            break
+        time.sleep(0.05)
+    by_thread = {r["thread"]: r for r in rows}
+    rd = by_thread.get("harness-watch-reader")
+    sdk_frames = (rd or {}).get("frames", {}).get("sdk-frame", 0)
+    finished_hits = [(r["thread"], h.bucket) for r in rows for h in r["hits"] if h.vid in done and h.bucket != "caller-frame"]
+    ctx.expect("Q6", rd is not None and sdk_frames > 0 and not finished_hits,
+               f"while a watch is blocked inside the SDK in its reader thread ({sdk_frames} SDK frames in it) and a call is in flight, the {len(done)} finished calls' values have 0 occurrences in the frames of the {len(rows)} other thread(s) {sorted(by_thread)} (found {len(finished_hits)}, outside the harness's own frames)")
+    flight_hits = [(r["thread"], h.bucket, h.form) for r in rows for h in r["hits"] if h.vid == flight_vid]
+    ctx.note("Q6", f"the value in flight (the request is being sent): occurrences by (thread, bucket, form): {sorted(set(flight_hits))}; this is the call itself, not retention")
+    caller.join(15)
+    w.close()
+    reader.join(10)
+    rows = S.thread_frames(ctx.needles, ctx.classifier, threading.get_ident())
+    after = [(r["thread"], h.bucket) for r in rows for h in r["hits"] if h.bucket != "caller-frame"]
+    ctx.expect("Q6", not after, f"after the call and the watch ended: 0 occurrences of any of the {len(done) + 1} values in the frames of the {len(rows)} other thread(s) (found {len(after)})")
+    ep.stop()
 
 
 # ------------------------------------------------------------------------------------------------------------ live
@@ -1037,7 +1119,7 @@ def part_live(ctx: Ctx) -> Scenario:
         n = sum(x[2] for x in hits)
         total += n
         lines += data.count(b"\n")
-        a = sum(1 for ln in data.splitlines() if b"audit action=secret.set" in ln)
+        a = sum(1 for ln in data.splitlines() if b'audit action="secret.set"' in ln)
         audit_set += a
         per[m] = (data.count(b"\n"), len(data), n, a)
         for vid, form, c in hits:
@@ -1045,7 +1127,7 @@ def part_live(ctx: Ctx) -> Scenario:
     ctx.say("  journals (lines, bytes, occurrences, audit secret.set lines): " + ", ".join(f"{m} {v}" for m, v in per.items()))
     ctx.expect("Q11", total == 0, f"0 occurrences of any value in the journals of the 4 daemons ({lines} lines read since the start of the run); found {total}")
     forwarded = sum(1 for m, p in daemon.served if m == "PUT" and p.startswith("/v3/secrets/"))
-    ctx.note("Q11", f"PUT /v3/secrets requests the proxy passed on: {forwarded}; audit lines `secret.set` in the 4 journals: {audit_set}")
+    ctx.note("Q11", f"PUT /v3/secrets requests the proxy passed on: {forwarded}; audit lines `secret.set` in the 4 journals: {audit_set} (one per request that reached a daemon; not part of the record)")
     ev = collections.Counter()
     ev_hits = 0
     for e in ctx.ret:
@@ -1089,8 +1171,10 @@ def main() -> int:
             sc = part_scripted(ctx)
         if "live" in parts:
             sc = part_live(ctx)
+        if "threads" in parts:
+            part_threads(ctx)
         if sc is not None:
-            summarize(ctx)
+            summarize(ctx, sc)
             final_scan(ctx, sc, live="live" in parts)
     finally:
         ctx.capture.stop()

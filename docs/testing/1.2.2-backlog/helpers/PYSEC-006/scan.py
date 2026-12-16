@@ -250,8 +250,9 @@ class Walk:
     visited once per bucket: the same string reached through an exception's attribute (bucket ``object``) and through a
     frame of its traceback (bucket ``sdk-frame``) is reported in both."""
 
-    def __init__(self, needles: Needles, classifier: Classifier, *, limit: int = 3_000_000) -> None:
+    def __init__(self, needles: Needles, classifier: Classifier, *, limit: int = 3_000_000, prune_modules: tuple = ()) -> None:
         self.needles, self.cls, self.limit = needles, classifier, limit
+        self.prune_modules = frozenset(prune_modules)       # objects of these modules (the harness's own types) are not entered
         self.hits: list[Hit] = []
         self.visited = 0
         self.frames = collections.Counter()
@@ -269,6 +270,8 @@ class Walk:
         while stack:
             obj, pkey, bucket, edge = stack.pop()
             if isinstance(obj, _ATOMS) or isinstance(obj, _PRUNED):
+                continue
+            if self.prune_modules and getattr(type(obj), "__module__", None) in self.prune_modules:
                 continue
             oid = id(obj)
             key = (oid, bucket)
@@ -425,7 +428,7 @@ def thread_frames(needles: Needles, classifier: Classifier, skip_ident: int) -> 
             roots.append((f"thread/{depth}", f))
             classes[classifier.of(f.f_code.co_filename)] += 1
             f, depth = f.f_back, depth + 1
-        walk = Walk(needles, classifier)
+        walk = Walk(needles, classifier, prune_modules=("endpoint", "scan", "check", "__main__", "live"))
         # a frame's f_back is not followed by the walk, so every frame of the stack is a root of its own
         walk.run(roots)
         rows.append({"thread": names.get(ident, "?"), "frames": dict(classes), "hits": walk.hits, "visited": walk.visited})
