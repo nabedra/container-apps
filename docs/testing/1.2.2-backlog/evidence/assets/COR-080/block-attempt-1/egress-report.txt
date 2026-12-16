@@ -1,0 +1,5 @@
+packets in the capture: 215; IPv4 214; IPv6 0; other 1
+first 1797420488.293139, last 1797420497.043256
+IPv4 packets with an address outside 172.31.253.0/24: 0
+IPv4 packets from a machine container to the gateway 172.31.253.1 (distinct flows by destination port): 0
+packets involving port 53 or 853 (name lookups): 0

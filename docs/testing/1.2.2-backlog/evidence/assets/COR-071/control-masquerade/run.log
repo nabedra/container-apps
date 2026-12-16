@@ -1,0 +1,62 @@
+    0.0s uptime at start: 12:57:47 up  1:05,  1 user,  load average: 12.58, 17.46, 15.23
+    0.0s machines: [{"id": "0000000000000001", "name": "m1", "address": "172.31.250.11:7400", "role": "controller", "state": "active"}, {"id": "0000000000000002", "name": "m2", "address": "172.31.250.12:7400", "role": "controller", "state": "active"}, {"id": "0000000000000003", "name": "m3", "address": "172.31.250.13:7400", "role": "worker", "state": "active"}, {"id": "0000000000000004", "name": "m4", "address": "172.31.250.14:7400", "role": "controller", "state": "active"}]
+    0.3s nft m1: ['ip saddr 100.64.0.0/24 masquerade']  daemon exe sha256 5974dc5c9c82823f
+    0.5s nft m2: ['ip saddr 100.64.1.0/24 masquerade']  daemon exe sha256 5974dc5c9c82823f
+    0.8s nft m3: ['ip saddr 100.64.2.0/24 masquerade']  daemon exe sha256 5974dc5c9c82823f
+    1.0s nft m4: ['ip saddr 100.64.3.0/24 masquerade']  daemon exe sha256 5974dc5c9c82823f
+    1.0s PASS every machine runs one daemon binary (sha256 of /proc/<pid>/exe): m1=5974dc5c9c82, m2=5974dc5c9c82, m3=5974dc5c9c82, m4=5974dc5c9c82
+    1.0s postrouting masquerade rules: {"m1": ["ip saddr 100.64.0.0/24 masquerade"], "m2": ["ip saddr 100.64.1.0/24 masquerade"], "m3": ["ip saddr 100.64.2.0/24 masquerade"], "m4": ["ip saddr 100.64.3.0/24 masquerade"]}
+    1.0s echo connects_to ('client', 'client/udp') client connects_to ('echo', 'echo/udp')
+   23.5s deployed, 6 pods ready after 22.5 s
+   23.5s placement echo slot 0: pod echo:0:48 on m1 (0000000000000001) address ['100.64.0.3'] state ready ready True
+   23.5s placement echo slot 1: pod echo:1:48 on m2 (0000000000000002) address ['100.64.1.3'] state ready ready True
+   23.5s placement echo slot 2: pod echo:2:48 on m3 (0000000000000003) address ['100.64.2.3'] state ready ready True
+   23.5s placement client slot 0: pod client:0:48 on m1 (0000000000000001) address ['100.64.0.2'] state ready ready True
+   23.5s placement client slot 1: pod client:1:48 on m2 (0000000000000002) address ['100.64.1.2'] state ready ready True
+   23.5s placement client slot 2: pod client:2:48 on m3 (0000000000000003) address ['100.64.2.2'] state ready ready True
+   23.5s PASS precondition: the 3 pods of echo run on 3 different machines: echo:0:48@m1, echo:1:48@m2, echo:2:48@m3
+   23.5s PASS precondition: the 3 pods of client run on 3 different machines: client:0:48@m1, client:1:48@m2, client:2:48@m3
+   92.8s client client:0:48 on m1 (100.64.0.2) done in 63.7 s
+  156.9s client client:1:48 on m2 (100.64.1.2) done in 64.1 s
+  221.0s client client:2:48 on m3 (100.64.2.2) done in 64.1 s
+  228.9s tcp: 0 of 9 exchanges pass
+  228.9s udp: 0 of 9 exchanges pass
+  228.9s #1 tcp client:0:48@m1 -> echo:0:48@m1 cross=False client_api=100.64.0.2 inpod=['100.64.0.2'] local=['100.64.0.2', 52076] echo_saw=['100.64.0.1'] reply_src=100.64.0.1 cb_ok=False nonce=False src_ok=False ok=False
+  228.9s #2 udp client:0:48@m1 -> echo:0:48@m1 cross=False client_api=100.64.0.2 inpod=['100.64.0.2'] local=['100.64.0.2', 44035] echo_saw=['100.64.0.1'] reply_src=100.64.0.1 cb_ok=False nonce=False src_ok=False ok=False
+  228.9s #3 tcp client:0:48@m1 -> echo:1:48@m2 cross=True client_api=100.64.0.2 inpod=['100.64.0.2'] local=None echo_saw=[] reply_src=None cb_ok=False nonce=False src_ok=False ok=False error=TimeoutError('timed out')
+  228.9s #4 udp client:0:48@m1 -> echo:1:48@m2 cross=True client_api=100.64.0.2 inpod=['100.64.0.2'] local=['100.64.0.2', 58073] echo_saw=[] reply_src=None cb_ok=False nonce=False src_ok=False ok=False
+  228.9s #5 tcp client:0:48@m1 -> echo:2:48@m3 cross=True client_api=100.64.0.2 inpod=['100.64.0.2'] local=None echo_saw=[] reply_src=None cb_ok=False nonce=False src_ok=False ok=False error=TimeoutError('timed out')
+  228.9s #6 udp client:0:48@m1 -> echo:2:48@m3 cross=True client_api=100.64.0.2 inpod=['100.64.0.2'] local=['100.64.0.2', 34208] echo_saw=[] reply_src=None cb_ok=False nonce=False src_ok=False ok=False
+  228.9s #7 tcp client:1:48@m2 -> echo:0:48@m1 cross=True client_api=100.64.1.2 inpod=['100.64.1.2'] local=None echo_saw=[] reply_src=None cb_ok=False nonce=False src_ok=False ok=False error=TimeoutError('timed out')
+  228.9s #8 udp client:1:48@m2 -> echo:0:48@m1 cross=True client_api=100.64.1.2 inpod=['100.64.1.2'] local=['100.64.1.2', 37526] echo_saw=[] reply_src=None cb_ok=False nonce=False src_ok=False ok=False
+  228.9s #9 tcp client:1:48@m2 -> echo:1:48@m2 cross=False client_api=100.64.1.2 inpod=['100.64.1.2'] local=['100.64.1.2', 38326] echo_saw=['100.64.1.1'] reply_src=100.64.1.1 cb_ok=False nonce=False src_ok=False ok=False
+  228.9s #10 udp client:1:48@m2 -> echo:1:48@m2 cross=False client_api=100.64.1.2 inpod=['100.64.1.2'] local=['100.64.1.2', 45891] echo_saw=['100.64.1.1'] reply_src=100.64.1.1 cb_ok=False nonce=False src_ok=False ok=False
+  228.9s #11 tcp client:1:48@m2 -> echo:2:48@m3 cross=True client_api=100.64.1.2 inpod=['100.64.1.2'] local=None echo_saw=[] reply_src=None cb_ok=False nonce=False src_ok=False ok=False error=TimeoutError('timed out')
+  228.9s #12 udp client:1:48@m2 -> echo:2:48@m3 cross=True client_api=100.64.1.2 inpod=['100.64.1.2'] local=['100.64.1.2', 44324] echo_saw=[] reply_src=None cb_ok=False nonce=False src_ok=False ok=False
+  228.9s #13 tcp client:2:48@m3 -> echo:0:48@m1 cross=True client_api=100.64.2.2 inpod=['100.64.2.2'] local=None echo_saw=[] reply_src=None cb_ok=False nonce=False src_ok=False ok=False error=TimeoutError('timed out')
+  228.9s #14 udp client:2:48@m3 -> echo:0:48@m1 cross=True client_api=100.64.2.2 inpod=['100.64.2.2'] local=['100.64.2.2', 58660] echo_saw=[] reply_src=None cb_ok=False nonce=False src_ok=False ok=False
+  228.9s #15 tcp client:2:48@m3 -> echo:1:48@m2 cross=True client_api=100.64.2.2 inpod=['100.64.2.2'] local=None echo_saw=[] reply_src=None cb_ok=False nonce=False src_ok=False ok=False error=TimeoutError('timed out')
+  228.9s #16 udp client:2:48@m3 -> echo:1:48@m2 cross=True client_api=100.64.2.2 inpod=['100.64.2.2'] local=['100.64.2.2', 39851] echo_saw=[] reply_src=None cb_ok=False nonce=False src_ok=False ok=False
+  228.9s #17 tcp client:2:48@m3 -> echo:2:48@m3 cross=False client_api=100.64.2.2 inpod=['100.64.2.2'] local=['100.64.2.2', 52470] echo_saw=['100.64.2.1'] reply_src=100.64.2.1 cb_ok=False nonce=False src_ok=False ok=False
+  228.9s #18 udp client:2:48@m3 -> echo:2:48@m3 cross=False client_api=100.64.2.2 inpod=['100.64.2.2'] local=['100.64.2.2', 44777] echo_saw=['100.64.2.1'] reply_src=100.64.2.1 cb_ok=False nonce=False src_ok=False ok=False
+  228.9s PASS 18 exchanges were made: 18
+  228.9s PASS at least 12 of the 18 exchanges cross machines: 12 cross, 6 same machine
+  228.9s FAIL the source the echo recorded equals the client's own address in 18 of 18 (API, in-pod, socket): 0 of 18
+  228.9s FAIL the call back reaches the same client pod (nonce) in 18 of 18: 0 of 18
+  228.9s FAIL 18 of 18 exchanges pass both: 0 of 18
+  228.9s --- traffic to an address outside the pod CIDR
+  228.9s listener outside the pod CIDR at 172.31.250.1:9099 (tcp and udp)
+  229.5s outside tcp client:0:48@m1 pod 100.64.0.2 local ['100.64.0.2', 59720] -> listener saw 172.31.250.11 (machine 172.31.250.11) 
+  229.5s outside udp client:0:48@m1 pod 100.64.0.2 local ['100.64.0.2', 56743] -> listener saw 172.31.250.11 (machine 172.31.250.11) 
+  230.1s outside tcp client:1:48@m2 pod 100.64.1.2 local ['100.64.1.2', 54782] -> listener saw 172.31.250.12 (machine 172.31.250.12) 
+  230.1s outside udp client:1:48@m2 pod 100.64.1.2 local ['100.64.1.2', 33496] -> listener saw 172.31.250.12 (machine 172.31.250.12) 
+  230.7s outside tcp client:2:48@m3 pod 100.64.2.2 local ['100.64.2.2', 60836] -> listener saw 172.31.250.13 (machine 172.31.250.13) 
+  230.7s outside udp client:2:48@m3 pod 100.64.2.2 local ['100.64.2.2', 38763] -> listener saw 172.31.250.13 (machine 172.31.250.13) 
+  231.2s PASS outside: traffic from a pod to an address outside the pod CIDR leaves with the machine's address (TCP and UDP, 3 pods): 6 of 6
+  231.5s nft m1: ['ip saddr 100.64.0.0/24 masquerade']  daemon exe sha256 5974dc5c9c82823f
+  231.9s nft m2: ['ip saddr 100.64.1.0/24 masquerade']  daemon exe sha256 5974dc5c9c82823f
+  232.2s nft m3: ['ip saddr 100.64.2.0/24 masquerade']  daemon exe sha256 5974dc5c9c82823f
+  232.5s nft m4: ['ip saddr 100.64.3.0/24 masquerade']  daemon exe sha256 5974dc5c9c82823f
+  232.5s uptime at end: 13:01:39 up  1:09,  1 user,  load average: 27.71, 21.84, 17.30
+  232.5s 6 of 9 checks hold; failed: ["the source the echo recorded equals the client's own address in 18 of 18 (API, in-pod, socket)", 'the call back reaches the same client pod (nonce) in 18 of 18', '18 of 18 exchanges pass both']
+  232.5s CONTROL: a wrong source recorded in 6 of 18 exchanges, no source recorded (exchange lost) in 12, 0 of 18 pass the product check (the control needs a wrong source in at least 12): NOT as required

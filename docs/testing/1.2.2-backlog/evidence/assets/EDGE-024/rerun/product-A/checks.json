@@ -1,0 +1,212 @@
+[
+ {
+  "name": "A/S50: refused",
+  "ok": true,
+  "detail": "ok=False"
+ },
+ {
+  "name": "A/S50: code invalid",
+  "ok": true,
+  "detail": "code=invalid"
+ },
+ {
+  "name": "A/S50: path is volumes[..].size",
+  "ok": true,
+  "detail": "path=resources[0].volumes[\"/data\"].size"
+ },
+ {
+  "name": "A/S50: nothing changed (volumes, data, containers, app, revision, events)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "A/S50: slot 0 volume stays 100Mi",
+  "ok": true,
+  "detail": "size=104857600 state=available machine=0000000000000001"
+ },
+ {
+  "name": "A/S50: declared env TAG stays base",
+  "ok": true,
+  "detail": "TAG=base"
+ },
+ {
+  "name": "A/S50: slot 0 data sha256 unchanged (machine disk)",
+  "ok": true,
+  "detail": "{'sha': '843c0f12a1237e4453c2748f228417e7634af33d0f2963d87b5c2672a24fec96', 'size': 62914560}"
+ },
+ {
+  "name": "A/S50: slot 0 data sha256 unchanged (in the pod)",
+  "ok": true,
+  "detail": "{'sha': '843c0f12a1237e4453c2748f228417e7634af33d0f2963d87b5c2672a24fec96'}"
+ },
+ {
+  "name": "A/S50: same running containers, same start times",
+  "ok": true,
+  "detail": "1 -> 1"
+ },
+ {
+  "name": "A/S80: refused",
+  "ok": true,
+  "detail": "ok=False"
+ },
+ {
+  "name": "A/S80: code invalid",
+  "ok": true,
+  "detail": "code=invalid"
+ },
+ {
+  "name": "A/S80: path is volumes[..].size",
+  "ok": true,
+  "detail": "path=resources[0].volumes[\"/data\"].size"
+ },
+ {
+  "name": "A/S80: nothing changed (volumes, data, containers, app, revision, events)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "A/S80: slot 0 volume stays 100Mi",
+  "ok": true,
+  "detail": "size=104857600 state=available machine=0000000000000001"
+ },
+ {
+  "name": "A/S80: declared env TAG stays base",
+  "ok": true,
+  "detail": "TAG=base"
+ },
+ {
+  "name": "A/S80: slot 0 data sha256 unchanged (machine disk)",
+  "ok": true,
+  "detail": "{'sha': '843c0f12a1237e4453c2748f228417e7634af33d0f2963d87b5c2672a24fec96', 'size': 62914560}"
+ },
+ {
+  "name": "A/S80: slot 0 data sha256 unchanged (in the pod)",
+  "ok": true,
+  "detail": "{'sha': '843c0f12a1237e4453c2748f228417e7634af33d0f2963d87b5c2672a24fec96'}"
+ },
+ {
+  "name": "A/S80: same running containers, same start times",
+  "ok": true,
+  "detail": "1 -> 1"
+ },
+ {
+  "name": "A/S50C: refused",
+  "ok": true,
+  "detail": "ok=False"
+ },
+ {
+  "name": "A/S50C: code invalid",
+  "ok": true,
+  "detail": "code=invalid"
+ },
+ {
+  "name": "A/S50C: path is volumes[..].size",
+  "ok": true,
+  "detail": "path=resources[0].volumes[\"/data\"].size"
+ },
+ {
+  "name": "A/S50C: nothing changed (volumes, data, containers, app, revision, events)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "A/S50C: slot 0 volume stays 100Mi",
+  "ok": true,
+  "detail": "size=104857600 state=available machine=0000000000000001"
+ },
+ {
+  "name": "A/S50C: declared env TAG stays base",
+  "ok": true,
+  "detail": "TAG=base"
+ },
+ {
+  "name": "A/S50C: slot 0 data sha256 unchanged (machine disk)",
+  "ok": true,
+  "detail": "{'sha': '843c0f12a1237e4453c2748f228417e7634af33d0f2963d87b5c2672a24fec96', 'size': 62914560}"
+ },
+ {
+  "name": "A/S50C: slot 0 data sha256 unchanged (in the pod)",
+  "ok": true,
+  "detail": "{'sha': '843c0f12a1237e4453c2748f228417e7634af33d0f2963d87b5c2672a24fec96'}"
+ },
+ {
+  "name": "A/S50C: same running containers, same start times",
+  "ok": true,
+  "detail": "1 -> 1"
+ },
+ {
+  "name": "A/SFREE: refused",
+  "ok": true,
+  "detail": "ok=False"
+ },
+ {
+  "name": "A/SFREE: code conflict",
+  "ok": true,
+  "detail": "code=conflict"
+ },
+ {
+  "name": "A/SFREE: nothing changed (volumes, data, containers, app, revision, events)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "A/SFREE: slot 0 volume stays 100Mi",
+  "ok": true,
+  "detail": "size=104857600 state=available machine=0000000000000001"
+ },
+ {
+  "name": "A/SFREE: declared env TAG stays base",
+  "ok": true,
+  "detail": "TAG=base"
+ },
+ {
+  "name": "A/SFREE: slot 0 data sha256 unchanged (machine disk)",
+  "ok": true,
+  "detail": "{'sha': '843c0f12a1237e4453c2748f228417e7634af33d0f2963d87b5c2672a24fec96', 'size': 62914560}"
+ },
+ {
+  "name": "A/SFREE: slot 0 data sha256 unchanged (in the pod)",
+  "ok": true,
+  "detail": "{'sha': '843c0f12a1237e4453c2748f228417e7634af33d0f2963d87b5c2672a24fec96'}"
+ },
+ {
+  "name": "A/SFREE: same running containers, same start times",
+  "ok": true,
+  "detail": "1 -> 1"
+ },
+ {
+  "name": "A/S200: succeeds",
+  "ok": true,
+  "detail": "ok=True null"
+ },
+ {
+  "name": "A/S200: slot 0 volume is 200Mi",
+  "ok": true,
+  "detail": "size=209715200 state=available"
+ },
+ {
+  "name": "A/S200: declared size 200Mi",
+  "ok": true,
+  "detail": "{\"/data\": {\"name\": \"data\", \"type\": \"local\", \"size\": \"200Mi\"}}"
+ },
+ {
+  "name": "A/S200: slot 0 data sha256 unchanged (machine disk)",
+  "ok": true,
+  "detail": "{'sha': '843c0f12a1237e4453c2748f228417e7634af33d0f2963d87b5c2672a24fec96', 'size': 62914560}"
+ },
+ {
+  "name": "A/S200: slot 0 data sha256 unchanged (in the pod)",
+  "ok": true,
+  "detail": "{'sha': '843c0f12a1237e4453c2748f228417e7634af33d0f2963d87b5c2672a24fec96'}"
+ },
+ {
+  "name": "A: slot 0 wrote 62914560 bytes",
+  "ok": true,
+  "detail": "rc=0 {'sha': '843c0f12a1237e4453c2748f228417e7634af33d0f2963d87b5c2672a24fec96', 'size': 62914560}"
+ },
+ {
+  "name": "A: slot 0 started with sha256 of the bytes written",
+  "ok": true,
+  "detail": ""
+ }
+]

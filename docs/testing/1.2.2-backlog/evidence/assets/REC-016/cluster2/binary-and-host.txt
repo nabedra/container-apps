@@ -1,0 +1,4 @@
+8ae177fbc02ef9ec3519714831399afa673635ca9193b4375d665182d5997b56  /home/dev/nca123/rel/nca-4d75c7d5
+8ae177fbc02ef9ec3519714831399afa673635ca9193b4375d665182d5997b56  /home/dev/nca123/live-nca-bl-rec016/nca
+ 11:54:27 up 2 min,  1 user,  load average: 9.64, 3.27, 1.17
+ 12:12:09 up 20 min,  1 user,  load average: 17.93, 16.40, 11.47

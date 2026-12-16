@@ -1,0 +1,1400 @@
+{
+ "checks": [
+  {
+   "check": "cluster has no `registries` collection and /v3/registries answers 404 (removed in 1.2.2)",
+   "has_attribute": false,
+   "http_status": 404,
+   "ok": true
+  },
+  {
+   "app_parameters": [
+    "id",
+    "image",
+    "command",
+    "env",
+    "reserved_cpu",
+    "max_cpu",
+    "reserved_memory",
+    "max_memory",
+    "files",
+    "stop_timeout",
+    "labels",
+    "requires",
+    "connects_to",
+    "port",
+    "health",
+    "metrics_port",
+    "routes",
+    "volumes",
+    "scale",
+    "max_runtime"
+   ],
+   "check": "no field of App or Job other than `image` carries or selects a login, and there is no PodSpec",
+   "has_PodSpec": false,
+   "job_parameters": [
+    "id",
+    "image",
+    "command",
+    "env",
+    "reserved_cpu",
+    "max_cpu",
+    "reserved_memory",
+    "max_memory",
+    "files",
+    "stop_timeout",
+    "labels",
+    "requires",
+    "connects_to",
+    "schedule",
+    "timezone",
+    "on",
+    "infrastructure",
+    "timeout",
+    "retries",
+    "overlap"
+   ],
+   "matching_names": {
+    "App": [],
+    "Job": []
+   },
+   "ok": true,
+   "private_image_fields": [
+    "ref",
+    "credentials"
+   ]
+  },
+  {
+   "check": "basic: no machine holds an image of the registry before the test",
+   "held": {
+    "m1": [],
+    "m2": [],
+    "m3": [],
+    "m4": []
+   },
+   "ok": true
+  },
+  {
+   "check": "token: no machine holds an image of the registry before the test",
+   "held": {
+    "m1": [],
+    "m2": [],
+    "m3": [],
+    "m4": []
+   },
+   "ok": true
+  },
+  {
+   "check": "basic: preview with the right login succeeds and resolves the tag to the pushed digest",
+   "error": null,
+   "ok": true,
+   "pushed": "sha256:f27867ef69bf950c2b5e0383b3de10746877d805f6baf2599301179bacc56ec6",
+   "resolved": {
+    "app/probe": {
+     "172.31.242.27:5001/live/basic:ok": "172.31.242.27:5001/live/basic@sha256:f27867ef69bf950c2b5e0383b3de10746877d805f6baf2599301179bacc56ec6"
+    }
+   }
+  },
+  {
+   "check": "basic: that preview downloads no blob",
+   "ok": false,
+   "window": {
+    "blob_clients": [
+     "m2"
+    ],
+    "blob_downloads": 1,
+    "blob_gets": 1,
+    "by_status": {
+     "200": 3,
+     "401": 1
+    },
+    "clients": [
+     "m2"
+    ],
+    "requests": 4
+   }
+  },
+  {
+   "apps_equal": true,
+   "check": "basic: that preview changes no revision, no event and no app",
+   "events": [
+    8,
+    8
+   ],
+   "ok": true,
+   "revision": [
+    0,
+    0
+   ]
+  },
+  {
+   "check": "basic: preview with a wrong password is refused with the registry's refusal in the message",
+   "error": {
+    "class": "ValidationError",
+    "code": "invalid",
+    "message": "resources[0].image: the registry refused access to image \"172.31.242.27:5001/live/basic:ok\": check the registry login",
+    "path": "resources[0].image",
+    "status": 400
+   },
+   "ok": true,
+   "returned": null
+  },
+  {
+   "check": "basic: that refused preview downloads no blob",
+   "ok": true,
+   "window": {
+    "blob_clients": [],
+    "blob_downloads": 0,
+    "blob_gets": 0,
+    "by_status": {
+     "401": 3
+    },
+    "clients": [
+     "m2"
+    ],
+    "requests": 3
+   }
+  },
+  {
+   "check": "basic: the registry was contacted from a machine and answered 401 to that refused preview",
+   "ok": true,
+   "token_server_requests": null,
+   "window": {
+    "blob_clients": [],
+    "blob_downloads": 0,
+    "blob_gets": 0,
+    "by_status": {
+     "401": 3
+    },
+    "clients": [
+     "m2"
+    ],
+    "requests": 3
+   }
+  },
+  {
+   "apps_equal": true,
+   "check": "basic: that refused preview changes no revision, no event and no app",
+   "events": [
+    8,
+    8
+   ],
+   "ok": true,
+   "revision": [
+    0,
+    0
+   ]
+  },
+  {
+   "check": "token: preview with the right login succeeds and resolves the tag to the pushed digest",
+   "error": null,
+   "ok": true,
+   "pushed": "sha256:ee9ec5bcc903b94f2b21cd72b858d8b564b0485ad1cfa6a3cbf9b56be432e03f",
+   "resolved": {
+    "app/probe": {
+     "172.31.242.28:5002/live/token:ok": "172.31.242.28:5002/live/token@sha256:ee9ec5bcc903b94f2b21cd72b858d8b564b0485ad1cfa6a3cbf9b56be432e03f"
+    }
+   }
+  },
+  {
+   "check": "token: that preview downloads no blob",
+   "ok": false,
+   "window": {
+    "blob_clients": [
+     "m2"
+    ],
+    "blob_downloads": 1,
+    "blob_gets": 1,
+    "by_status": {
+     "200": 3,
+     "401": 1
+    },
+    "clients": [
+     "m2"
+    ],
+    "requests": 4
+   }
+  },
+  {
+   "apps_equal": true,
+   "check": "token: that preview changes no revision, no event and no app",
+   "events": [
+    8,
+    8
+   ],
+   "ok": true,
+   "revision": [
+    0,
+    0
+   ]
+  },
+  {
+   "check": "token: preview with a wrong password is refused with the registry's refusal in the message",
+   "error": {
+    "class": "ValidationError",
+    "code": "invalid",
+    "message": "resources[0].image: the registry refused access to image \"172.31.242.28:5002/live/token:ok\": check the registry login",
+    "path": "resources[0].image",
+    "status": 400
+   },
+   "ok": true,
+   "returned": null
+  },
+  {
+   "check": "token: that refused preview downloads no blob",
+   "ok": true,
+   "window": {
+    "blob_clients": [],
+    "blob_downloads": 0,
+    "blob_gets": 0,
+    "by_status": {
+     "401": 1
+    },
+    "clients": [
+     "m2"
+    ],
+    "requests": 1
+   }
+  },
+  {
+   "check": "token: the registry was contacted from a machine and answered 401 to that refused preview",
+   "ok": true,
+   "token_server_requests": [
+    {
+     "client": "172.31.242.12",
+     "method": "GET",
+     "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+     "status": 401
+    }
+   ],
+   "window": {
+    "blob_clients": [],
+    "blob_downloads": 0,
+    "blob_gets": 0,
+    "by_status": {
+     "401": 1
+    },
+    "clients": [
+     "m2"
+    ],
+    "requests": 1
+   }
+  },
+  {
+   "apps_equal": true,
+   "check": "token: that refused preview changes no revision, no event and no app",
+   "events": [
+    8,
+    8
+   ],
+   "ok": true,
+   "revision": [
+    0,
+    0
+   ]
+  },
+  {
+   "check": "basic: 3 apps with the login reach ready, one on each of m1, m2, m3",
+   "deployment_state": "ready",
+   "ok": true,
+   "pods": {
+    "ok-basic-m1": {
+     "image": "172.31.242.27:5001/live/basic@sha256:f27867ef69bf950c2b5e0383b3de10746877d805f6baf2599301179bacc56ec6",
+     "machine": "m1",
+     "message": null,
+     "ready": true,
+     "state": "ready"
+    },
+    "ok-basic-m2": {
+     "image": "172.31.242.27:5001/live/basic@sha256:f27867ef69bf950c2b5e0383b3de10746877d805f6baf2599301179bacc56ec6",
+     "machine": "m2",
+     "message": null,
+     "ready": true,
+     "state": "ready"
+    },
+    "ok-basic-m3": {
+     "image": "172.31.242.27:5001/live/basic@sha256:f27867ef69bf950c2b5e0383b3de10746877d805f6baf2599301179bacc56ec6",
+     "machine": "m3",
+     "message": null,
+     "ready": true,
+     "state": "ready"
+    }
+   },
+   "seconds_to_ready": 14.5,
+   "uptime": "20:44:19 up  4:49,  1 user,  load average: 11.25, 12.71, 12.43"
+  },
+  {
+   "check": "basic: each of m1, m2, m3 pulled the image itself (it is in its Docker and its address downloaded a blob)",
+   "image_present": {
+    "m1": true,
+    "m2": true,
+    "m3": true
+   },
+   "ok": true,
+   "window": {
+    "blob_clients": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "blob_downloads": 6,
+    "blob_gets": 6,
+    "by_status": {
+     "200": 11,
+     "401": 4
+    },
+    "clients": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "requests": 15
+   }
+  },
+  {
+   "check": "token: 3 apps with the login reach ready, one on each of m1, m2, m3",
+   "deployment_state": "ready",
+   "ok": true,
+   "pods": {
+    "ok-token-m1": {
+     "image": "172.31.242.28:5002/live/token@sha256:ee9ec5bcc903b94f2b21cd72b858d8b564b0485ad1cfa6a3cbf9b56be432e03f",
+     "machine": "m1",
+     "message": null,
+     "ready": true,
+     "state": "ready"
+    },
+    "ok-token-m2": {
+     "image": "172.31.242.28:5002/live/token@sha256:ee9ec5bcc903b94f2b21cd72b858d8b564b0485ad1cfa6a3cbf9b56be432e03f",
+     "machine": "m2",
+     "message": null,
+     "ready": true,
+     "state": "ready"
+    },
+    "ok-token-m3": {
+     "image": "172.31.242.28:5002/live/token@sha256:ee9ec5bcc903b94f2b21cd72b858d8b564b0485ad1cfa6a3cbf9b56be432e03f",
+     "machine": "m3",
+     "message": null,
+     "ready": true,
+     "state": "ready"
+    }
+   },
+   "seconds_to_ready": 14.3,
+   "uptime": "20:44:37 up  4:49,  1 user,  load average: 12.31, 12.86, 12.48"
+  },
+  {
+   "check": "token: each of m1, m2, m3 pulled the image itself (it is in its Docker and its address downloaded a blob)",
+   "image_present": {
+    "m1": true,
+    "m2": true,
+    "m3": true
+   },
+   "ok": true,
+   "window": {
+    "blob_clients": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "blob_downloads": 4,
+    "blob_gets": 4,
+    "by_status": {
+     "200": 9,
+     "401": 4
+    },
+    "clients": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "requests": 13
+   }
+  },
+  {
+   "check": "basic: deploying a new app by tag with no login raises an error naming the registry's refusal",
+   "error": {
+    "class": "UnavailableError",
+    "code": "unavailable",
+    "message": "could not resolve image \"172.31.242.27:5001/live/basic:nologin-tag\": the registry is unreachable",
+    "path": null,
+    "status": 503
+   },
+   "ok": false,
+   "returned": null
+  },
+  {
+   "check": "basic: that refused deploy commits nothing: revision, events and app list unchanged, no pod, no blob download, the image is on no machine",
+   "events": [
+    38,
+    38
+   ],
+   "held_before": [],
+   "ok": true,
+   "revision": [
+    2,
+    2
+   ],
+   "window": {
+    "blob_clients": [],
+    "blob_downloads": 0,
+    "blob_gets": 0,
+    "by_status": {
+     "401": 5
+    },
+    "clients": [
+     "m2"
+    ],
+    "requests": 5
+   }
+  },
+  {
+   "check": "basic: deploying a new app by tag with wrong password raises an error naming the registry's refusal",
+   "error": {
+    "class": "ValidationError",
+    "code": "invalid",
+    "message": "resources[0].image: the registry refused access to image \"172.31.242.27:5001/live/basic:wrong-tag\": check the registry login",
+    "path": "resources[0].image",
+    "status": 400
+   },
+   "ok": true,
+   "returned": null
+  },
+  {
+   "check": "basic: that refused deploy commits nothing: revision, events and app list unchanged, no pod, no blob download, the image is on no machine",
+   "events": [
+    38,
+    38
+   ],
+   "held_before": [],
+   "ok": true,
+   "revision": [
+    2,
+    2
+   ],
+   "window": {
+    "blob_clients": [],
+    "blob_downloads": 0,
+    "blob_gets": 0,
+    "by_status": {
+     "401": 3
+    },
+    "clients": [
+     "m2"
+    ],
+    "requests": 3
+   }
+  },
+  {
+   "check": "token: deploying a new app by tag with no login raises an error naming the registry's refusal",
+   "error": {
+    "class": "ValidationError",
+    "code": "invalid",
+    "message": "resources[0].image: the registry refused access to image \"172.31.242.28:5002/live/token:nologin-tag\": check the registry login",
+    "path": "resources[0].image",
+    "status": 400
+   },
+   "ok": true,
+   "returned": null
+  },
+  {
+   "check": "token: that refused deploy commits nothing: revision, events and app list unchanged, no pod, no blob download, the image is on no machine",
+   "events": [
+    38,
+    38
+   ],
+   "held_before": [],
+   "ok": true,
+   "revision": [
+    2,
+    2
+   ],
+   "window": {
+    "blob_clients": [],
+    "blob_downloads": 0,
+    "blob_gets": 0,
+    "by_status": {
+     "401": 3
+    },
+    "clients": [
+     "m2"
+    ],
+    "requests": 3
+   }
+  },
+  {
+   "check": "token: deploying a new app by tag with wrong password raises an error naming the registry's refusal",
+   "error": {
+    "class": "ValidationError",
+    "code": "invalid",
+    "message": "resources[0].image: the registry refused access to image \"172.31.242.28:5002/live/token:wrong-tag\": check the registry login",
+    "path": "resources[0].image",
+    "status": 400
+   },
+   "ok": true,
+   "returned": null
+  },
+  {
+   "check": "token: that refused deploy commits nothing: revision, events and app list unchanged, no pod, no blob download, the image is on no machine",
+   "events": [
+    38,
+    38
+   ],
+   "held_before": [],
+   "ok": true,
+   "revision": [
+    2,
+    2
+   ],
+   "window": {
+    "blob_clients": [],
+    "blob_downloads": 0,
+    "blob_gets": 0,
+    "by_status": {
+     "401": 1
+    },
+    "clients": [
+     "m2"
+    ],
+    "requests": 1
+   }
+  },
+  {
+   "check": "basic: a pod whose digest-pinned image is refused (no login) is `failed` within 60 s with the refusal in Pod.message",
+   "final": [
+    [
+     "failed",
+     "pull failed: docker: 500 Get \"https://172.31.242.27:5001/v2/live/basic/manifests/sha256:98921c64e5148743b413a800c3de8a8918146920718edac81cc818504f39df39\": no basic auth credentials"
+    ]
+   ],
+   "first_failed_seconds": 2.3,
+   "held_after": [],
+   "held_before": [],
+   "ok": false,
+   "still_failed_at_end": true,
+   "transitions": [
+    {
+     "pods": [
+      [
+       "pending",
+       "waiting to be placed on a machine"
+      ]
+     ],
+     "t": 0.0
+    },
+    {
+     "pods": [
+      [
+       "pulling",
+       ""
+      ]
+     ],
+     "t": 1.2
+    },
+    {
+     "pods": [
+      [
+       "failed",
+       "pull failed: docker: 500 Get \"https://172.31.242.27:5001/v2/live/basic/manifests/sha256:98921c64e5148743b413a800c3de8a8918146920718edac81cc818504f39df39\": no basic auth credentials"
+      ]
+     ],
+     "t": 2.3
+    }
+   ]
+  },
+  {
+   "check": "token: a pod whose digest-pinned image is refused (no login) is `failed` within 60 s with the refusal in Pod.message",
+   "final": [
+    [
+     "failed",
+     "pull failed: docker: 404 pull access denied for 172.31.242.28:5002/live/token, repository does not exist or may require 'docker login': denied: requested access to the resource is denied"
+    ]
+   ],
+   "first_failed_seconds": 2.3,
+   "held_after": [],
+   "held_before": [],
+   "ok": true,
+   "still_failed_at_end": true,
+   "transitions": [
+    {
+     "pods": [
+      [
+       "pending",
+       "waiting to be placed on a machine"
+      ]
+     ],
+     "t": 0.0
+    },
+    {
+     "pods": [
+      [
+       "pulling",
+       ""
+      ]
+     ],
+     "t": 1.2
+    },
+    {
+     "pods": [
+      [
+       "failed",
+       "pull failed: docker: 404 pull access denied for 172.31.242.28:5002/live/token, repository does not exist or may require 'docker login': denied: requested access to the resource is denied"
+      ]
+     ],
+     "t": 2.3
+    }
+   ]
+  },
+  {
+   "check": "basic: a pod whose digest-pinned image is refused (wrong password) is `failed` within 60 s with the refusal in Pod.message",
+   "final": [
+    [
+     "failed",
+     "pull failed: docker: 500 unauthorized: authentication required"
+    ]
+   ],
+   "first_failed_seconds": 2.3,
+   "held_after": [],
+   "held_before": [],
+   "ok": true,
+   "still_failed_at_end": true,
+   "transitions": [
+    {
+     "pods": [
+      [
+       "pending",
+       ""
+      ]
+     ],
+     "t": 0.1
+    },
+    {
+     "pods": [
+      [
+       "pulling",
+       ""
+      ]
+     ],
+     "t": 1.3
+    },
+    {
+     "pods": [
+      [
+       "failed",
+       "pull failed: docker: 500 unauthorized: authentication required"
+      ]
+     ],
+     "t": 2.3
+    }
+   ]
+  },
+  {
+   "check": "token: a pod whose digest-pinned image is refused (wrong password) is `failed` within 60 s with the refusal in Pod.message",
+   "final": [
+    [
+     "failed",
+     "pull failed: docker: 500 Get \"https://172.31.242.28:5002/v2/live/token/manifests/sha256:d014fbbf93a4612d55abcbe01ffa18dabbda79b7bdb7fb57686e2e2892f758ea\": unauthorized: incorrect username or password"
+    ]
+   ],
+   "first_failed_seconds": 2.3,
+   "held_after": [],
+   "held_before": [],
+   "ok": true,
+   "still_failed_at_end": true,
+   "transitions": [
+    {
+     "pods": [
+      [
+       "pending",
+       ""
+      ]
+     ],
+     "t": 0.1
+    },
+    {
+     "pods": [
+      [
+       "pulling",
+       ""
+      ]
+     ],
+     "t": 1.3
+    },
+    {
+     "pods": [
+      [
+       "failed",
+       "pull failed: docker: 500 Get \"https://172.31.242.28:5002/v2/live/token/manifests/sha256:d014fbbf93a4612d55abcbe01ffa18dabbda79b7bdb7fb57686e2e2892f758ea\": unauthorized: incorrect username or password"
+      ]
+     ],
+     "t": 2.3
+    }
+   ]
+  },
+  {
+   "check": "basic: the refused digest pulls downloaded no blob and left the image on no machine",
+   "ok": true,
+   "requests_by_client": [
+    "m1",
+    "m2",
+    "m3"
+   ],
+   "window": {
+    "blob_clients": [],
+    "blob_downloads": 0,
+    "blob_gets": 0,
+    "by_status": {
+     "401": 18
+    },
+    "clients": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "requests": 18
+   }
+  },
+  {
+   "check": "token: the refused digest pulls downloaded no blob and left the image on no machine",
+   "ok": true,
+   "requests_by_client": [
+    "m1",
+    "m2",
+    "m3"
+   ],
+   "window": {
+    "blob_clients": [],
+    "blob_downloads": 0,
+    "blob_gets": 0,
+    "by_status": {
+     "401": 18
+    },
+    "clients": [
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "requests": 18
+   }
+  },
+  {
+   "check": "no password or access token (right or wrong) appears in an API answer (secrets, apps, pods, events, history, status)",
+   "hits": {},
+   "ok": true,
+   "sizes": {
+    "GET /v3/apps": 5348,
+    "GET /v3/events": 29176,
+    "GET /v3/secrets": 292,
+    "apps.get": 5676,
+    "apps.history nl-dig-basic": 377,
+    "apps.history nl-dig-token": 377,
+    "apps.history ok-basic-m1": 307,
+    "apps.history ok-basic-m2": 307,
+    "apps.history ok-basic-m3": 307,
+    "apps.history ok-token-m1": 308,
+    "apps.history ok-token-m2": 308,
+    "apps.history ok-token-m3": 308,
+    "apps.history wp-dig-basic": 377,
+    "apps.history wp-dig-token": 377,
+    "apps.pods": 5770,
+    "cluster.status": 260,
+    "login reprs": 502,
+    "secrets.list": 550
+   },
+   "surfaces_scanned": [
+    "GET /v3/apps",
+    "GET /v3/events",
+    "GET /v3/secrets",
+    "apps.get",
+    "apps.history nl-dig-basic",
+    "apps.history nl-dig-token",
+    "apps.history ok-basic-m1",
+    "apps.history ok-basic-m2",
+    "apps.history ok-basic-m3",
+    "apps.history ok-token-m1",
+    "apps.history ok-token-m2",
+    "apps.history ok-token-m3",
+    "apps.history wp-dig-basic",
+    "apps.history wp-dig-token",
+    "apps.pods",
+    "cluster.status",
+    "login reprs",
+    "secrets.list"
+   ]
+  },
+  {
+   "check": "no password or access token (right or wrong) appears in any machine's journal, in `docker inspect` of its containers, or in files under /var/lib/nca, /var/lib/docker/containers, /etc, /root, /var/log",
+   "machines": {
+    "m1": {
+     "files_by_value": {
+      "basic-user": [
+       "/var/lib/nca/state.db-wal",
+       "/var/lib/nca/raft.db-wal"
+      ],
+      "token-user": [
+       "/var/lib/nca/state.db-wal",
+       "/var/lib/nca/raft.db-wal"
+      ]
+     },
+     "inspect_bytes": 35645,
+     "inspect_containers": 4,
+     "inspect_hits": [],
+     "journal_bytes": 303470,
+     "journal_hits": []
+    },
+    "m2": {
+     "files_by_value": {
+      "basic-user": [
+       "/var/lib/nca/state.db-wal",
+       "/var/lib/nca/raft.db-wal"
+      ],
+      "token-user": [
+       "/var/lib/nca/state.db-wal",
+       "/var/lib/nca/raft.db-wal"
+      ]
+     },
+     "inspect_bytes": 35641,
+     "inspect_containers": 4,
+     "inspect_hits": [],
+     "journal_bytes": 278522,
+     "journal_hits": []
+    },
+    "m3": {
+     "files_by_value": {},
+     "inspect_bytes": 16545,
+     "inspect_containers": 2,
+     "inspect_hits": [],
+     "journal_bytes": 281159,
+     "journal_hits": []
+    },
+    "m4": {
+     "files_by_value": {
+      "basic-user": [
+       "/var/lib/nca/state.db-wal",
+       "/var/lib/nca/raft.db-wal"
+      ],
+      "token-user": [
+       "/var/lib/nca/state.db-wal",
+       "/var/lib/nca/raft.db-wal"
+      ]
+     },
+     "inspect_bytes": 0,
+     "inspect_containers": 0,
+     "inspect_hits": [],
+     "journal_bytes": 268548,
+     "journal_hits": []
+    }
+   },
+   "ok": true
+  },
+  {
+   "check": "no user name appears in any machine's journal or in `docker inspect` of its containers",
+   "machines": {
+    "m1": {
+     "inspect": [],
+     "journal": []
+    },
+    "m2": {
+     "inspect": [],
+     "journal": []
+    },
+    "m3": {
+     "inspect": [],
+     "journal": []
+    },
+    "m4": {
+     "inspect": [],
+     "journal": []
+    }
+   },
+   "ok": true
+  }
+ ],
+ "image_holders": {
+  "basic": {
+   "m1": [
+    "172.31.242.27:5001/live/basic:<none> sha256:f27867ef69bf950c2b5e0383b3de10746877d805f6baf2599301179bacc56ec6"
+   ],
+   "m2": [
+    "172.31.242.27:5001/live/basic:<none> sha256:f27867ef69bf950c2b5e0383b3de10746877d805f6baf2599301179bacc56ec6"
+   ],
+   "m3": [
+    "172.31.242.27:5001/live/basic:<none> sha256:f27867ef69bf950c2b5e0383b3de10746877d805f6baf2599301179bacc56ec6"
+   ],
+   "m4": []
+  },
+  "token": {
+   "m1": [
+    "172.31.242.28:5002/live/token:<none> sha256:ee9ec5bcc903b94f2b21cd72b858d8b564b0485ad1cfa6a3cbf9b56be432e03f"
+   ],
+   "m2": [
+    "172.31.242.28:5002/live/token:<none> sha256:ee9ec5bcc903b94f2b21cd72b858d8b564b0485ad1cfa6a3cbf9b56be432e03f"
+   ],
+   "m3": [
+    "172.31.242.28:5002/live/token:<none> sha256:ee9ec5bcc903b94f2b21cd72b858d8b564b0485ad1cfa6a3cbf9b56be432e03f"
+   ],
+   "m4": []
+  }
+ },
+ "steps": [
+  {
+   "answer": "HTTP/2 401 \nwww-authenticate: Basic realm=\"nca-cor061\"",
+   "note": "basic registry challenge (anonymous GET /v2/ from the host)"
+  },
+  {
+   "answer": "HTTP/2 401 \nwww-authenticate: Bearer realm=\"https://172.31.242.26:5003/token\",service=\"nca-cor061-registry\"",
+   "note": "token registry challenge (anonymous GET /v2/ from the host)"
+  },
+  {
+   "leader": "0000000000000001",
+   "machine_ids": {
+    "172.31.242.11": "0000000000000001",
+    "172.31.242.12": "0000000000000002",
+    "172.31.242.13": "0000000000000003",
+    "172.31.242.14": "0000000000000004"
+   },
+   "names": [
+    "reg-basic-pw",
+    "reg-basic-wrong",
+    "reg-token-pw",
+    "reg-token-wrong"
+   ],
+   "note": "secrets set"
+  },
+  {
+   "error": null,
+   "result": "Preview(changes=(Change(action='create', kind='app', resource_id='probe', requires_rollout=True),), resolved_images={'app/probe': {'172.31.242.27:5001/live/basic:ok': '172.31.242.27:5001/live/basic@sha256:f27867ef69bf950c2b5e0383b3de10746877d805f6baf2599301179bacc56ec6'}})",
+   "seconds": 0.25,
+   "step": "basic: preview with right login",
+   "window": {
+    "blob_clients": [
+     "m2"
+    ],
+    "blob_downloads": 1,
+    "blob_gets": 1,
+    "by_status": {
+     "200": 3,
+     "401": 1
+    },
+    "clients": [
+     "m2"
+    ],
+    "requests": 4
+   }
+  },
+  {
+   "error": {
+    "class": "ValidationError",
+    "code": "invalid",
+    "message": "resources[0].image: the registry refused access to image \"172.31.242.27:5001/live/basic:ok\": check the registry login",
+    "path": "resources[0].image",
+    "status": 400
+   },
+   "result": null,
+   "seconds": 0.12,
+   "step": "basic: preview with wrong password",
+   "window": {
+    "blob_clients": [],
+    "blob_downloads": 0,
+    "blob_gets": 0,
+    "by_status": {
+     "401": 3
+    },
+    "clients": [
+     "m2"
+    ],
+    "requests": 3
+   }
+  },
+  {
+   "error": null,
+   "result": "Preview(changes=(Change(action='create', kind='app', resource_id='probe', requires_rollout=True),), resolved_images={'app/probe': {'172.31.242.28:5002/live/token:ok': '172.31.242.28:5002/live/token@sha256:ee9ec5bcc903b94f2b21cd72b858d8b564b0485ad1cfa6a3cbf9b56be432e03f'}})",
+   "seconds": 0.05,
+   "step": "token: preview with right login",
+   "window": {
+    "blob_clients": [
+     "m2"
+    ],
+    "blob_downloads": 1,
+    "blob_gets": 1,
+    "by_status": {
+     "200": 3,
+     "401": 1
+    },
+    "clients": [
+     "m2"
+    ],
+    "requests": 4
+   }
+  },
+  {
+   "error": {
+    "class": "ValidationError",
+    "code": "invalid",
+    "message": "resources[0].image: the registry refused access to image \"172.31.242.28:5002/live/token:ok\": check the registry login",
+    "path": "resources[0].image",
+    "status": 400
+   },
+   "result": null,
+   "seconds": 0.01,
+   "step": "token: preview with wrong password",
+   "window": {
+    "blob_clients": [],
+    "blob_downloads": 0,
+    "blob_gets": 0,
+    "by_status": {
+     "401": 1
+    },
+    "clients": [
+     "m2"
+    ],
+    "requests": 1
+   }
+  },
+  {
+   "error": {
+    "class": "UnavailableError",
+    "code": "unavailable",
+    "message": "could not resolve image \"172.31.242.27:5001/live/basic:nologin-tag\": the registry is unreachable",
+    "path": null,
+    "status": 503
+   },
+   "result": null,
+   "step": "basic: no login, tag",
+   "window": {
+    "blob_clients": [],
+    "blob_downloads": 0,
+    "blob_gets": 0,
+    "by_status": {
+     "401": 5
+    },
+    "clients": [
+     "m2"
+    ],
+    "requests": 5
+   }
+  },
+  {
+   "exception": {
+    "class": "UnavailableError",
+    "code": "unavailable",
+    "message": "could not resolve image \"172.31.242.27:5001/live/basic:nologin-tag\": the registry is unreachable",
+    "path": null,
+    "status": 503
+   },
+   "is_AuthenticationError": false,
+   "note": "basic: no login, tag: the error class"
+  },
+  {
+   "error": {
+    "class": "ValidationError",
+    "code": "invalid",
+    "message": "resources[0].image: the registry refused access to image \"172.31.242.27:5001/live/basic:wrong-tag\": check the registry login",
+    "path": "resources[0].image",
+    "status": 400
+   },
+   "result": null,
+   "step": "basic: wrong password, tag",
+   "window": {
+    "blob_clients": [],
+    "blob_downloads": 0,
+    "blob_gets": 0,
+    "by_status": {
+     "401": 3
+    },
+    "clients": [
+     "m2"
+    ],
+    "requests": 3
+   }
+  },
+  {
+   "exception": {
+    "class": "ValidationError",
+    "code": "invalid",
+    "message": "resources[0].image: the registry refused access to image \"172.31.242.27:5001/live/basic:wrong-tag\": check the registry login",
+    "path": "resources[0].image",
+    "status": 400
+   },
+   "is_AuthenticationError": false,
+   "note": "basic: wrong password, tag: the error class"
+  },
+  {
+   "error": {
+    "class": "ValidationError",
+    "code": "invalid",
+    "message": "resources[0].image: the registry refused access to image \"172.31.242.28:5002/live/token:nologin-tag\": check the registry login",
+    "path": "resources[0].image",
+    "status": 400
+   },
+   "result": null,
+   "step": "token: no login, tag",
+   "window": {
+    "blob_clients": [],
+    "blob_downloads": 0,
+    "blob_gets": 0,
+    "by_status": {
+     "401": 3
+    },
+    "clients": [
+     "m2"
+    ],
+    "requests": 3
+   }
+  },
+  {
+   "exception": {
+    "class": "ValidationError",
+    "code": "invalid",
+    "message": "resources[0].image: the registry refused access to image \"172.31.242.28:5002/live/token:nologin-tag\": check the registry login",
+    "path": "resources[0].image",
+    "status": 400
+   },
+   "is_AuthenticationError": false,
+   "note": "token: no login, tag: the error class"
+  },
+  {
+   "error": {
+    "class": "ValidationError",
+    "code": "invalid",
+    "message": "resources[0].image: the registry refused access to image \"172.31.242.28:5002/live/token:wrong-tag\": check the registry login",
+    "path": "resources[0].image",
+    "status": 400
+   },
+   "result": null,
+   "step": "token: wrong password, tag",
+   "window": {
+    "blob_clients": [],
+    "blob_downloads": 0,
+    "blob_gets": 0,
+    "by_status": {
+     "401": 1
+    },
+    "clients": [
+     "m2"
+    ],
+    "requests": 1
+   }
+  },
+  {
+   "exception": {
+    "class": "ValidationError",
+    "code": "invalid",
+    "message": "resources[0].image: the registry refused access to image \"172.31.242.28:5002/live/token:wrong-tag\": check the registry login",
+    "path": "resources[0].image",
+    "status": 400
+   },
+   "is_AuthenticationError": false,
+   "note": "token: wrong password, tag: the error class"
+  },
+  {
+   "events": [
+    38,
+    50
+   ],
+   "note": "state around the digest deploys",
+   "revision": [
+    2,
+    3
+   ],
+   "uptime": "20:45:35 up  4:50,  1 user,  load average: 16.91, 14.23, 12.99"
+  },
+  {
+   "hits": {
+    "GET /v3/apps": [
+     "basic-user",
+     "token-user"
+    ],
+    "apps.get": [
+     "basic-user",
+     "token-user"
+    ],
+    "login reprs": [
+     "basic-user",
+     "token-user"
+    ]
+   },
+   "note": "user names in API answers (part of the declaration, expected)"
+  }
+ ],
+ "token_rows": [
+  {
+   "basic": true,
+   "client": "172.31.242.12",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 200,
+   "step": "token:preview-right-login",
+   "time": "2026-12-15T19:43:58Z"
+  },
+  {
+   "basic": true,
+   "client": "172.31.242.12",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 401,
+   "step": "token:preview-wrong-password",
+   "time": "2026-12-15T19:44:00Z"
+  },
+  {
+   "basic": true,
+   "client": "172.31.242.12",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 200,
+   "step": "token:login-apps",
+   "time": "2026-12-15T19:44:21Z"
+  },
+  {
+   "basic": true,
+   "client": "172.31.242.12",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 200,
+   "step": "token:login-apps",
+   "time": "2026-12-15T19:44:21Z"
+  },
+  {
+   "basic": true,
+   "client": "172.31.242.13",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 200,
+   "step": "token:login-apps",
+   "time": "2026-12-15T19:44:22Z"
+  },
+  {
+   "basic": true,
+   "client": "172.31.242.11",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 200,
+   "step": "token:login-apps",
+   "time": "2026-12-15T19:44:22Z"
+  },
+  {
+   "basic": false,
+   "client": "172.31.242.12",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 200,
+   "step": "token:no-login-tag",
+   "time": "2026-12-15T19:44:56Z"
+  },
+  {
+   "basic": true,
+   "client": "172.31.242.12",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 401,
+   "step": "token:wrong-password-tag",
+   "time": "2026-12-15T19:45:00Z"
+  },
+  {
+   "basic": false,
+   "client": "172.31.242.12",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 200,
+   "step": "token:digest-pinned-refused",
+   "time": "2026-12-15T19:45:07Z"
+  },
+  {
+   "basic": true,
+   "client": "172.31.242.12",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 401,
+   "step": "token:digest-pinned-refused",
+   "time": "2026-12-15T19:45:07Z"
+  },
+  {
+   "basic": false,
+   "client": "172.31.242.13",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 200,
+   "step": "token:digest-pinned-refused",
+   "time": "2026-12-15T19:45:09Z"
+  },
+  {
+   "basic": true,
+   "client": "172.31.242.11",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 401,
+   "step": "token:digest-pinned-refused",
+   "time": "2026-12-15T19:45:09Z"
+  },
+  {
+   "basic": false,
+   "client": "172.31.242.13",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 200,
+   "step": "token:digest-pinned-refused",
+   "time": "2026-12-15T19:45:10Z"
+  },
+  {
+   "basic": true,
+   "client": "172.31.242.11",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 401,
+   "step": "token:digest-pinned-refused",
+   "time": "2026-12-15T19:45:10Z"
+  },
+  {
+   "basic": true,
+   "client": "172.31.242.11",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 401,
+   "step": "token:digest-pinned-refused",
+   "time": "2026-12-15T19:45:12Z"
+  },
+  {
+   "basic": false,
+   "client": "172.31.242.13",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 200,
+   "step": "token:digest-pinned-refused",
+   "time": "2026-12-15T19:45:12Z"
+  },
+  {
+   "basic": true,
+   "client": "172.31.242.11",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 401,
+   "step": "token:digest-pinned-refused",
+   "time": "2026-12-15T19:45:16Z"
+  },
+  {
+   "basic": false,
+   "client": "172.31.242.13",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 200,
+   "step": "token:digest-pinned-refused",
+   "time": "2026-12-15T19:45:16Z"
+  },
+  {
+   "basic": true,
+   "client": "172.31.242.11",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 401,
+   "step": "token:digest-pinned-refused",
+   "time": "2026-12-15T19:45:24Z"
+  },
+  {
+   "basic": false,
+   "client": "172.31.242.13",
+   "method": "GET",
+   "path": "/token?scope=repository%3Alive%2Ftoken%3Apull&service=nca-cor061-registry",
+   "status": 200,
+   "step": "token:digest-pinned-refused",
+   "time": "2026-12-15T19:45:24Z"
+  }
+ ],
+ "uptime_end": "20:45:38 up  4:50,  1 user,  load average: 16.91, 14.23, 12.99"
+}

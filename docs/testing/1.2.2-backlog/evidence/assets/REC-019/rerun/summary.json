@@ -1,0 +1,108 @@
+{
+ "bound_s": 35.0,
+ "failed_checks": [],
+ "faults": {
+  "acutp1": {
+   "admin_back_after_s": 0.53,
+   "m1_routes": {
+    "a": {
+     "failed_probes": 1,
+     "failure_kinds": [
+      "ConnectionRefusedError: [Errno 111] Connect call failed ('172.31.235.11', 80)"
+     ],
+     "first_failure_s": 0.26,
+     "probes": 80,
+     "recovered_after_s": 0.77,
+     "total_from_fault_s": 0.77
+    },
+    "b": {
+     "failed_probes": 0,
+     "first_failure_s": null,
+     "probes": 80,
+     "recovered_after_s": 0.0,
+     "total_from_fault_s": 0.0
+    }
+   },
+   "posts_count": 11
+  },
+  "d1": {
+   "admin_back_after_s": 1.38,
+   "m1_routes": {
+    "a": {
+     "failed_probes": 9,
+     "failure_kinds": [
+      "ConnectionRefusedError: [Errno 111] Connect call failed ('172.31.235.11', 80)"
+     ],
+     "first_failure_s": -2.94,
+     "probes": 118,
+     "recovered_after_s": 1.57,
+     "total_from_fault_s": 5.07
+    },
+    "b": {
+     "failed_probes": 10,
+     "failure_kinds": [
+      "ConnectionRefusedError: [Errno 111] Connect call failed ('172.31.235.11', 80)"
+     ],
+     "first_failure_s": -3.31,
+     "probes": 118,
+     "recovered_after_s": 1.7,
+     "total_from_fault_s": 5.19
+    }
+   },
+   "posts_count": 14
+  },
+  "d2": {
+   "admin_back_after_s": 0.89,
+   "m1_routes": {
+    "a": {
+     "failed_probes": 5,
+     "failure_kinds": [
+      "ConnectionRefusedError: [Errno 111] Connect call failed ('172.31.235.11', 80)"
+     ],
+     "first_failure_s": -1.59,
+     "probes": 114,
+     "recovered_after_s": 0.92,
+     "total_from_fault_s": 2.97
+    },
+    "b": {
+     "failed_probes": 6,
+     "failure_kinds": [
+      "ConnectionRefusedError: [Errno 111] Connect call failed ('172.31.235.11', 80)"
+     ],
+     "first_failure_s": -1.96,
+     "probes": 115,
+     "recovered_after_s": 1.04,
+     "total_from_fault_s": 3.09
+    }
+   },
+   "posts_count": 14
+  },
+  "d3": {
+   "admin_back_after_s": 0.86,
+   "m1_routes": {
+    "a": {
+     "failed_probes": 6,
+     "failure_kinds": [
+      "ConnectionRefusedError: [Errno 111] Connect call failed ('172.31.235.11', 80)"
+     ],
+     "first_failure_s": -1.82,
+     "probes": 115,
+     "recovered_after_s": 1.18,
+     "total_from_fault_s": 3.45
+    },
+    "b": {
+     "failed_probes": 5,
+     "failure_kinds": [
+      "ConnectionRefusedError: [Errno 111] Connect call failed ('172.31.235.11', 80)"
+     ],
+     "first_failure_s": -1.7,
+     "probes": 116,
+     "recovered_after_s": 0.8,
+     "total_from_fault_s": 3.08
+    }
+   },
+   "posts_count": 14
+  }
+ },
+ "mode": "product"
+}

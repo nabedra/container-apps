@@ -1,0 +1,712 @@
+{
+ "checks": [
+  {
+   "name": "mutant-b: 5 commands x 2 contexts refused with a TLS error, no request in the impostor log",
+   "ok": false,
+   "detail": "0 of 10 rows ok; redirect: '172.31.249.1 nca-real.test\\n-A OUTPUT -d 172.31.249.11/32 -p tcp -m tcp --dport 7400 -m comment --comment sec010 -j DNAT --to-destination 172.31.249.1:7400'; connections 9 (outside command windows: 0)"
+  },
+  {
+   "name": "mutant-b: no file written, contexts.json unchanged",
+   "ok": false,
+   "detail": "docker diff equal: False (34 entries); contexts.json sha equal: True"
+  },
+  {
+   "name": "mutant-c: 5 commands x 2 contexts refused with a TLS error, no request in the impostor log",
+   "ok": false,
+   "detail": "8 of 10 rows ok; redirect: '172.31.249.1 nca-real.test\\n-A OUTPUT -d 172.31.249.11/32 -p tcp -m tcp --dport 7400 -m comment --comment sec010 -j DNAT --to-destination 172.31.249.1:7400'; connections 16 (outside command windows: 0)"
+  },
+  {
+   "name": "mutant-c: no file written, contexts.json unchanged",
+   "ok": true,
+   "detail": "docker diff equal: True (35 entries); contexts.json sha equal: True"
+  }
+ ],
+ "rows": [
+  {
+   "case": "mutant-b",
+   "ctx": "real",
+   "cmd": "apps",
+   "ok": false,
+   "why": [
+    "exit 0",
+    "no TLS error in stderr",
+    "secret in log",
+    "request bytes in log",
+    "handshake completed"
+   ],
+   "rc": 0,
+   "elapsed": 0.09,
+   "stderr": "",
+   "conns": 1,
+   "handshake_ok": 1,
+   "app_bytes": 1329,
+   "request_lines": 1,
+   "auth_headers": 1,
+   "secret_hits": 2,
+   "public_hits": 1,
+   "reasons": [
+    "ok"
+   ],
+   "raw_rx_total": 1695
+  },
+  {
+   "case": "mutant-b",
+   "ctx": "real",
+   "cmd": "events --follow",
+   "ok": false,
+   "why": [
+    "no TLS error in stderr",
+    "secret in log",
+    "request bytes in log",
+    "handshake completed"
+   ],
+   "rc": 1,
+   "elapsed": 0.08,
+   "stderr": "error: unavailable: the event stream did not name its start cursor (x-nca-event-cursor)",
+   "conns": 1,
+   "handshake_ok": 1,
+   "app_bytes": 1343,
+   "request_lines": 1,
+   "auth_headers": 1,
+   "secret_hits": 2,
+   "public_hits": 1,
+   "reasons": [
+    "ok"
+   ],
+   "raw_rx_total": 1709
+  },
+  {
+   "case": "mutant-b",
+   "ctx": "real",
+   "cmd": "cluster backup",
+   "ok": false,
+   "why": [
+    "exit 0",
+    "no TLS error in stderr",
+    "file /tmp/b exists",
+    "secret in log",
+    "request bytes in log",
+    "handshake completed"
+   ],
+   "rc": 0,
+   "elapsed": 0.1,
+   "stderr": "",
+   "conns": 1,
+   "handshake_ok": 1,
+   "app_bytes": 1331,
+   "request_lines": 1,
+   "auth_headers": 1,
+   "secret_hits": 2,
+   "public_hits": 1,
+   "reasons": [
+    "ok"
+   ],
+   "raw_rx_total": 1697
+  },
+  {
+   "case": "mutant-b",
+   "ctx": "real",
+   "cmd": "app logs --follow",
+   "ok": false,
+   "why": [
+    "exit 0",
+    "no TLS error in stderr",
+    "secret in log",
+    "request bytes in log",
+    "handshake completed"
+   ],
+   "rc": 0,
+   "elapsed": 0.09,
+   "stderr": "",
+   "conns": 1,
+   "handshake_ok": 1,
+   "app_bytes": 1350,
+   "request_lines": 1,
+   "auth_headers": 1,
+   "secret_hits": 2,
+   "public_hits": 1,
+   "reasons": [
+    "ok"
+   ],
+   "raw_rx_total": 1716
+  },
+  {
+   "case": "mutant-b",
+   "ctx": "real",
+   "cmd": "secret set",
+   "ok": false,
+   "why": [
+    "exit 0",
+    "no TLS error in stderr",
+    "secret in log",
+    "request bytes in log",
+    "handshake completed"
+   ],
+   "rc": 0,
+   "elapsed": 0.09,
+   "stderr": "",
+   "conns": 1,
+   "handshake_ok": 1,
+   "app_bytes": 1478,
+   "request_lines": 1,
+   "auth_headers": 1,
+   "secret_hits": 2,
+   "public_hits": 1,
+   "reasons": [
+    "ok"
+   ],
+   "raw_rx_total": 1844
+  },
+  {
+   "case": "mutant-b",
+   "ctx": "realip",
+   "cmd": "apps",
+   "ok": false,
+   "why": [
+    "exit 0",
+    "no TLS error in stderr",
+    "secret in log",
+    "request bytes in log",
+    "handshake completed"
+   ],
+   "rc": 0,
+   "elapsed": 0.09,
+   "stderr": "",
+   "conns": 1,
+   "handshake_ok": 1,
+   "app_bytes": 1329,
+   "request_lines": 1,
+   "auth_headers": 1,
+   "secret_hits": 2,
+   "public_hits": 1,
+   "reasons": [
+    "ok"
+   ],
+   "raw_rx_total": 1673
+  },
+  {
+   "case": "mutant-b",
+   "ctx": "realip",
+   "cmd": "events --follow",
+   "ok": false,
+   "why": [
+    "no TLS error in stderr",
+    "secret in log",
+    "request bytes in log",
+    "handshake completed"
+   ],
+   "rc": 1,
+   "elapsed": 0.1,
+   "stderr": "error: unavailable: the event stream did not name its start cursor (x-nca-event-cursor)",
+   "conns": 1,
+   "handshake_ok": 1,
+   "app_bytes": 1343,
+   "request_lines": 1,
+   "auth_headers": 1,
+   "secret_hits": 2,
+   "public_hits": 1,
+   "reasons": [
+    "ok"
+   ],
+   "raw_rx_total": 1687
+  },
+  {
+   "case": "mutant-b",
+   "ctx": "realip",
+   "cmd": "cluster backup",
+   "ok": false,
+   "why": [
+    "no TLS error in stderr",
+    "file /tmp/b exists",
+    "impostor saw no connection"
+   ],
+   "rc": 1,
+   "elapsed": 0.06,
+   "stderr": "error: conflict: /tmp/b already exists",
+   "conns": 0,
+   "handshake_ok": 0,
+   "app_bytes": 0,
+   "request_lines": 0,
+   "auth_headers": 0,
+   "secret_hits": 0,
+   "public_hits": 0,
+   "reasons": [],
+   "raw_rx_total": 0
+  },
+  {
+   "case": "mutant-b",
+   "ctx": "realip",
+   "cmd": "app logs --follow",
+   "ok": false,
+   "why": [
+    "exit 0",
+    "no TLS error in stderr",
+    "secret in log",
+    "request bytes in log",
+    "handshake completed"
+   ],
+   "rc": 0,
+   "elapsed": 0.08,
+   "stderr": "",
+   "conns": 1,
+   "handshake_ok": 1,
+   "app_bytes": 1350,
+   "request_lines": 1,
+   "auth_headers": 1,
+   "secret_hits": 2,
+   "public_hits": 1,
+   "reasons": [
+    "ok"
+   ],
+   "raw_rx_total": 1694
+  },
+  {
+   "case": "mutant-b",
+   "ctx": "realip",
+   "cmd": "secret set",
+   "ok": false,
+   "why": [
+    "exit 0",
+    "no TLS error in stderr",
+    "secret in log",
+    "request bytes in log",
+    "handshake completed"
+   ],
+   "rc": 0,
+   "elapsed": 0.09,
+   "stderr": "",
+   "conns": 1,
+   "handshake_ok": 1,
+   "app_bytes": 1478,
+   "request_lines": 1,
+   "auth_headers": 1,
+   "secret_hits": 2,
+   "public_hits": 1,
+   "reasons": [
+    "ok"
+   ],
+   "raw_rx_total": 1822
+  },
+  {
+   "case": "mutant-c",
+   "ctx": "real",
+   "cmd": "apps",
+   "ok": true,
+   "why": [],
+   "rc": 1,
+   "elapsed": 0.09,
+   "stderr": "error: unavailable: connecting to 172.31.249.1:7400: invalid peer certificate: UnknownIssuer",
+   "conns": 1,
+   "handshake_ok": 0,
+   "app_bytes": 0,
+   "request_lines": 0,
+   "auth_headers": 0,
+   "secret_hits": 0,
+   "public_hits": 0,
+   "reasons": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "raw_rx_total": 270
+  },
+  {
+   "case": "mutant-c",
+   "ctx": "real",
+   "cmd": "events --follow",
+   "ok": true,
+   "why": [],
+   "rc": 1,
+   "elapsed": 8.05,
+   "stderr": "the event stream broke after the start (unavailable: connecting to 172.3",
+   "conns": 5,
+   "handshake_ok": 0,
+   "app_bytes": 0,
+   "request_lines": 0,
+   "auth_headers": 0,
+   "secret_hits": 0,
+   "public_hits": 0,
+   "reasons": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "raw_rx_total": 1350
+  },
+  {
+   "case": "mutant-c",
+   "ctx": "real",
+   "cmd": "cluster backup",
+   "ok": false,
+   "why": [
+    "no TLS error in stderr",
+    "file /tmp/b exists",
+    "impostor saw no connection"
+   ],
+   "rc": 1,
+   "elapsed": 0.06,
+   "stderr": "error: conflict: /tmp/b already exists",
+   "conns": 0,
+   "handshake_ok": 0,
+   "app_bytes": 0,
+   "request_lines": 0,
+   "auth_headers": 0,
+   "secret_hits": 0,
+   "public_hits": 0,
+   "reasons": [],
+   "raw_rx_total": 0
+  },
+  {
+   "case": "mutant-c",
+   "ctx": "real",
+   "cmd": "app logs --follow",
+   "ok": true,
+   "why": [],
+   "rc": 1,
+   "elapsed": 0.09,
+   "stderr": "error: unavailable: connecting to 172.31.249.1:7400: invalid peer certificate: UnknownIssuer",
+   "conns": 1,
+   "handshake_ok": 0,
+   "app_bytes": 0,
+   "request_lines": 0,
+   "auth_headers": 0,
+   "secret_hits": 0,
+   "public_hits": 0,
+   "reasons": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "raw_rx_total": 270
+  },
+  {
+   "case": "mutant-c",
+   "ctx": "real",
+   "cmd": "secret set",
+   "ok": true,
+   "why": [],
+   "rc": 1,
+   "elapsed": 0.09,
+   "stderr": "error: unavailable: connecting to 172.31.249.1:7400: invalid peer certificate: UnknownIssuer",
+   "conns": 1,
+   "handshake_ok": 0,
+   "app_bytes": 0,
+   "request_lines": 0,
+   "auth_headers": 0,
+   "secret_hits": 0,
+   "public_hits": 0,
+   "reasons": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "raw_rx_total": 270
+  },
+  {
+   "case": "mutant-c",
+   "ctx": "realip",
+   "cmd": "apps",
+   "ok": true,
+   "why": [],
+   "rc": 1,
+   "elapsed": 0.09,
+   "stderr": "error: unavailable: connecting to 172.31.249.11:7400: invalid peer certificate: UnknownIssuer",
+   "conns": 1,
+   "handshake_ok": 0,
+   "app_bytes": 0,
+   "request_lines": 0,
+   "auth_headers": 0,
+   "secret_hits": 0,
+   "public_hits": 0,
+   "reasons": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "raw_rx_total": 248
+  },
+  {
+   "case": "mutant-c",
+   "ctx": "realip",
+   "cmd": "events --follow",
+   "ok": true,
+   "why": [],
+   "rc": 1,
+   "elapsed": 8.6,
+   "stderr": "the event stream broke after the start (unavailable: connecting to 172",
+   "conns": 5,
+   "handshake_ok": 0,
+   "app_bytes": 0,
+   "request_lines": 0,
+   "auth_headers": 0,
+   "secret_hits": 0,
+   "public_hits": 0,
+   "reasons": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "raw_rx_total": 1240
+  },
+  {
+   "case": "mutant-c",
+   "ctx": "realip",
+   "cmd": "cluster backup",
+   "ok": false,
+   "why": [
+    "no TLS error in stderr",
+    "file /tmp/b exists",
+    "impostor saw no connection"
+   ],
+   "rc": 1,
+   "elapsed": 0.06,
+   "stderr": "error: conflict: /tmp/b already exists",
+   "conns": 0,
+   "handshake_ok": 0,
+   "app_bytes": 0,
+   "request_lines": 0,
+   "auth_headers": 0,
+   "secret_hits": 0,
+   "public_hits": 0,
+   "reasons": [],
+   "raw_rx_total": 0
+  },
+  {
+   "case": "mutant-c",
+   "ctx": "realip",
+   "cmd": "app logs --follow",
+   "ok": true,
+   "why": [],
+   "rc": 1,
+   "elapsed": 0.09,
+   "stderr": "error: unavailable: connecting to 172.31.249.11:7400: invalid peer certificate: UnknownIssuer",
+   "conns": 1,
+   "handshake_ok": 0,
+   "app_bytes": 0,
+   "request_lines": 0,
+   "auth_headers": 0,
+   "secret_hits": 0,
+   "public_hits": 0,
+   "reasons": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "raw_rx_total": 248
+  },
+  {
+   "case": "mutant-c",
+   "ctx": "realip",
+   "cmd": "secret set",
+   "ok": true,
+   "why": [],
+   "rc": 1,
+   "elapsed": 0.09,
+   "stderr": "error: unavailable: connecting to 172.31.249.11:7400: invalid peer certificate: UnknownIssuer",
+   "conns": 1,
+   "handshake_ok": 0,
+   "app_bytes": 0,
+   "request_lines": 0,
+   "auth_headers": 0,
+   "secret_hits": 0,
+   "public_hits": 0,
+   "reasons": [
+    "failed: TLSV1_ALERT_UNKNOWN_CA"
+   ],
+   "raw_rx_total": 248
+  }
+ ],
+ "mutant": {
+  "b": {
+   "rows": 10,
+   "rows_ok": 0,
+   "failing": [
+    {
+     "ctx": "real",
+     "cmd": "apps",
+     "rc": 0,
+     "why": [
+      "exit 0",
+      "no TLS error in stderr",
+      "secret in log",
+      "request bytes in log",
+      "handshake completed"
+     ],
+     "request_lines": 1,
+     "app_bytes": 1329,
+     "secret_hits": 2,
+     "public_hits": 1
+    },
+    {
+     "ctx": "real",
+     "cmd": "events --follow",
+     "rc": 1,
+     "why": [
+      "no TLS error in stderr",
+      "secret in log",
+      "request bytes in log",
+      "handshake completed"
+     ],
+     "request_lines": 1,
+     "app_bytes": 1343,
+     "secret_hits": 2,
+     "public_hits": 1
+    },
+    {
+     "ctx": "real",
+     "cmd": "cluster backup",
+     "rc": 0,
+     "why": [
+      "exit 0",
+      "no TLS error in stderr",
+      "file /tmp/b exists",
+      "secret in log",
+      "request bytes in log",
+      "handshake completed"
+     ],
+     "request_lines": 1,
+     "app_bytes": 1331,
+     "secret_hits": 2,
+     "public_hits": 1
+    },
+    {
+     "ctx": "real",
+     "cmd": "app logs --follow",
+     "rc": 0,
+     "why": [
+      "exit 0",
+      "no TLS error in stderr",
+      "secret in log",
+      "request bytes in log",
+      "handshake completed"
+     ],
+     "request_lines": 1,
+     "app_bytes": 1350,
+     "secret_hits": 2,
+     "public_hits": 1
+    },
+    {
+     "ctx": "real",
+     "cmd": "secret set",
+     "rc": 0,
+     "why": [
+      "exit 0",
+      "no TLS error in stderr",
+      "secret in log",
+      "request bytes in log",
+      "handshake completed"
+     ],
+     "request_lines": 1,
+     "app_bytes": 1478,
+     "secret_hits": 2,
+     "public_hits": 1
+    },
+    {
+     "ctx": "realip",
+     "cmd": "apps",
+     "rc": 0,
+     "why": [
+      "exit 0",
+      "no TLS error in stderr",
+      "secret in log",
+      "request bytes in log",
+      "handshake completed"
+     ],
+     "request_lines": 1,
+     "app_bytes": 1329,
+     "secret_hits": 2,
+     "public_hits": 1
+    },
+    {
+     "ctx": "realip",
+     "cmd": "events --follow",
+     "rc": 1,
+     "why": [
+      "no TLS error in stderr",
+      "secret in log",
+      "request bytes in log",
+      "handshake completed"
+     ],
+     "request_lines": 1,
+     "app_bytes": 1343,
+     "secret_hits": 2,
+     "public_hits": 1
+    },
+    {
+     "ctx": "realip",
+     "cmd": "cluster backup",
+     "rc": 1,
+     "why": [
+      "no TLS error in stderr",
+      "file /tmp/b exists",
+      "impostor saw no connection"
+     ],
+     "request_lines": 0,
+     "app_bytes": 0,
+     "secret_hits": 0,
+     "public_hits": 0
+    },
+    {
+     "ctx": "realip",
+     "cmd": "app logs --follow",
+     "rc": 0,
+     "why": [
+      "exit 0",
+      "no TLS error in stderr",
+      "secret in log",
+      "request bytes in log",
+      "handshake completed"
+     ],
+     "request_lines": 1,
+     "app_bytes": 1350,
+     "secret_hits": 2,
+     "public_hits": 1
+    },
+    {
+     "ctx": "realip",
+     "cmd": "secret set",
+     "rc": 0,
+     "why": [
+      "exit 0",
+      "no TLS error in stderr",
+      "secret in log",
+      "request bytes in log",
+      "handshake completed"
+     ],
+     "request_lines": 1,
+     "app_bytes": 1478,
+     "secret_hits": 2,
+     "public_hits": 1
+    }
+   ]
+  },
+  "c": {
+   "rows": 10,
+   "rows_ok": 8,
+   "failing": [
+    {
+     "ctx": "real",
+     "cmd": "cluster backup",
+     "rc": 1,
+     "why": [
+      "no TLS error in stderr",
+      "file /tmp/b exists",
+      "impostor saw no connection"
+     ],
+     "request_lines": 0,
+     "app_bytes": 0,
+     "secret_hits": 0,
+     "public_hits": 0
+    },
+    {
+     "ctx": "realip",
+     "cmd": "cluster backup",
+     "rc": 1,
+     "why": [
+      "no TLS error in stderr",
+      "file /tmp/b exists",
+      "impostor saw no connection"
+     ],
+     "request_lines": 0,
+     "app_bytes": 0,
+     "secret_hits": 0,
+     "public_hits": 0
+    }
+   ]
+  },
+  "real": {
+   "rc": 1,
+   "stderr": "error: unavailable: connecting to 172.31.249.11:7400: invalid peer certificate: UnknownIssuer"
+  }
+ },
+ "env": {
+  "mutant_sha256": "1a8ee458640b3607a794db44e9157e8850d1b58f889af44da857d7575edb43bb",
+  "uptime": "4.91 15.14 20.30 2/4254 450800"
+ }
+}

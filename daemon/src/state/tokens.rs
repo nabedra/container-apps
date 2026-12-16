@@ -367,11 +367,13 @@ pub(crate) fn confirm_token(ctx: &Ctx<'_>, id: &TokenId, by: &TokenId) -> Respon
             "only the caller that created a token can confirm it",
         ));
     }
-    if record.state == TokenState::Inactive {
+    let applied = record.state == TokenState::Inactive;
+    if applied {
         ctx.c
             .execute("UPDATE token SET state = 'active' WHERE id = ?1", [&id.0])?;
     }
-    Ok(Outcome::Done)
+    // `applied: false`: the token was active already, nothing changed.
+    Ok(Outcome::Applied { applied })
 }
 
 /// `ExpirePendingTokens`: deletes tokens left unconfirmed past their deadline and expired

@@ -1,0 +1,6 @@
+rep 1: PASS  P1=ok P2=ok P3=ok P4=ok P5=ok P6=ok C1=ok C2=ok C3=ok C4=ok
+rep 2: PASS  P1=ok P2=ok P3=ok P4=ok P5=ok P6=ok C1=ok C2=ok C3=ok C4=ok
+rep 3: PASS  P1=ok P2=ok P3=ok P4=ok P5=ok P6=ok C1=ok C2=ok C3=ok C4=ok C5=ok
+rep 4: PASS  P1=ok P2=ok P3=ok P4=ok P5=ok P6=ok C1=ok C2=ok C3=ok C4=ok
+rep 5: PASS  P1=ok P2=ok P3=ok P4=ok P5=ok P6=ok C1=ok C2=ok C3=ok C4=ok C5=ok
+5 of 5 repetitions hold every required check

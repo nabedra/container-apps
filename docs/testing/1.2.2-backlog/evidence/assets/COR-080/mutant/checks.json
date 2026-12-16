@@ -1,0 +1,67 @@
+[
+ {
+  "name": "two ingress machines and a third without ingress",
+  "ok": true,
+  "detail": "m1=True, m2=True, m3=False"
+ },
+ {
+  "name": "m1: a.test handshake verified, chain ends at the root read from m1's own proxy storage, a.test in the SAN, HTTP 200 from the app on all 5 requests",
+  "ok": false,
+  "detail": "chain_ok=False san_ok=False verified handshakes None/5 requests good None/5 root None"
+ },
+ {
+  "name": "m2: a.test handshake verified, chain ends at the root read from m2's own proxy storage, a.test in the SAN, HTTP 200 from the app on all 5 requests",
+  "ok": false,
+  "detail": "chain_ok=False san_ok=False verified handshakes None/5 requests good None/5 root None"
+ },
+ {
+  "name": "m1: b.test answers 200 on port 80 from the app (5 of 5, echo shows Host b.test), no redirect, and no certificate for b.test exists in the proxy's storage",
+  "ok": false,
+  "detail": "200s 5/5, Location {None}, files named b.test 0, certificates naming b.test 0 of 0 certificates searched"
+ },
+ {
+  "name": "m1: c.test on port 80 answers 301 or 308 with Location https://c.test/, and port 443 accepts a TCP connection",
+  "ok": true,
+  "detail": "status 308 Location https://c.test/ tcp443 connected"
+ },
+ {
+  "name": "m2: b.test answers 200 on port 80 from the app (5 of 5, echo shows Host b.test), no redirect, and no certificate for b.test exists in the proxy's storage",
+  "ok": false,
+  "detail": "200s 5/5, Location {None}, files named b.test 0, certificates naming b.test 0 of 0 certificates searched"
+ },
+ {
+  "name": "m2: c.test on port 80 answers 301 or 308 with Location https://c.test/, and port 443 accepts a TCP connection",
+  "ok": true,
+  "detail": "status 308 Location https://c.test/ tcp443 connected"
+ },
+ {
+  "name": "m1: b.test switched to \"internal\" completes a verified handshake and answers 200 from app b within 30 s of the deploy call returning, polled at least twice a second",
+  "ok": false,
+  "detail": "success at None s, 146 polls, 4.88 per s"
+ },
+ {
+  "name": "m2: b.test switched to \"internal\" completes a verified handshake and answers 200 from app b within 30 s of the deploy call returning, polled at least twice a second",
+  "ok": false,
+  "detail": "success at None s, 146 polls, 4.9 per s"
+ },
+ {
+  "name": "b: pod ids, generations, container ids and container start times are the same before and after the switch to \"internal\"",
+  "ok": true,
+  "detail": "equal"
+ },
+ {
+  "name": "m1: a.test switched from \"internal\" to False answers 200 on port 80 without a redirect within 30 s of the deploy call returning",
+  "ok": true,
+  "detail": "success at 0.212 s, 2 polls, outcomes {'status 308 Location https://a.test/': 1, '200 no redirect': 1}"
+ },
+ {
+  "name": "m2: a.test switched from \"internal\" to False answers 200 on port 80 without a redirect within 30 s of the deploy call returning",
+  "ok": true,
+  "detail": "success at 0.214 s, 2 polls, outcomes {'status 308 Location https://a.test/': 1, '200 no redirect': 1}"
+ },
+ {
+  "name": "a: pod ids, generations, container ids and container start times are the same before and after the switch to False",
+  "ok": true,
+  "detail": "equal"
+ }
+]

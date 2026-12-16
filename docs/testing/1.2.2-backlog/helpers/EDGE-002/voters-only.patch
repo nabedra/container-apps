@@ -1,0 +1,14 @@
+diff --git a/daemon/src/scheduler/liveness.rs b/daemon/src/scheduler/liveness.rs
+--- a/daemon/src/scheduler/liveness.rs
++++ b/daemon/src/scheduler/liveness.rs
+@@ -68,7 +68,9 @@
+             if swim_down || silent {
+                 out.suspected.insert(m.id);
+             }
+-            if swim_down || silent || !heard {
++            // Negative control for EDGE-002: a machine that is not a Raft voter gets no new
++            // placement, as if the scheduler placed on voters only.
++            if swim_down || silent || !heard || !raft.membership().voters.contains(&m.id) {
+                 out.not_alive.insert(m.id);
+             }
+         }

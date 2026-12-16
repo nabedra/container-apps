@@ -298,8 +298,22 @@ pub async fn local_list(r: Req) -> ApiResult {
 /// A new webhook receives the events after the newest one already in the local log.
 pub async fn local_create(r: Req) -> ApiResult {
     let w = local_spec(&r, None)?;
-    crate::webhooks::daemon_put(&r.ctx.local, &w)?;
+    local_store(&r, &w)?;
     http::ok(&crate::webhooks::public_json(&w))
+}
+
+/// Stores a daemon-local webhook, with an audit line when its signing key changed.
+fn local_store(r: &Req, w: &Webhook) -> crate::Result<()> {
+    let before = crate::webhooks::daemon_get(&r.ctx.local, &w.name)?.and_then(|w| w.secret);
+    crate::webhooks::daemon_put(&r.ctx.local, w)?;
+    if before != w.secret {
+        let action = match w.secret {
+            Some(_) => "webhook-key.set",
+            None => "webhook-key.removed",
+        };
+        r.audit(action, &format!("local-webhook/{}", w.name));
+    }
+    Ok(())
 }
 
 /// `GET /v2/local/webhooks/{name}`.
@@ -312,13 +326,19 @@ pub async fn local_get(r: Req) -> ApiResult {
 pub async fn local_put(r: Req) -> ApiResult {
     let name = r.id()?.to_string();
     let w = local_spec(&r, Some(&name))?;
-    crate::webhooks::daemon_put(&r.ctx.local, &w)?;
+    local_store(&r, &w)?;
     http::ok(&crate::webhooks::public_json(&w))
 }
 
 /// `DELETE /v2/local/webhooks/{name}`.
 pub async fn local_remove(r: Req) -> ApiResult {
-    crate::webhooks::daemon_delete(&r.ctx.local, r.id()?)?;
+    let name = r.id()?;
+    let keyed =
+        crate::webhooks::daemon_get(&r.ctx.local, name)?.is_some_and(|w| w.secret.is_some());
+    crate::webhooks::daemon_delete(&r.ctx.local, name)?;
+    if keyed {
+        r.audit("webhook-key.removed", &format!("local-webhook/{name}"));
+    }
     http::ok(&json!({"type": "done"}))
 }
 

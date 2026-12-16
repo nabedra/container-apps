@@ -1,0 +1,11 @@
+case	ctx	cmd	ok	rc	elapsed	conns	handshake_ok	app_bytes	request_lines	auth_headers	secret_hits	public_hits	stderr	why
+mutant-c	real	apps	True	1	0.09	1	0	0	0	0	0	0	error: unavailable: connecting to 172.31.249.1:7400: invalid peer certificate: UnknownIssuer	[]
+mutant-c	real	events --follow	True	1	8.74	5	0	0	0	0	0	0	the event stream broke after the start (unavailable: connecting to 172.3	[]
+mutant-c	real	cluster backup	True	1	0.09	1	0	0	0	0	0	0	error: unavailable: connecting to 172.31.249.1:7400: invalid peer certificate: UnknownIssuer	[]
+mutant-c	real	app logs --follow	True	1	0.09	1	0	0	0	0	0	0	error: unavailable: connecting to 172.31.249.1:7400: invalid peer certificate: UnknownIssuer	[]
+mutant-c	real	secret set	True	1	0.09	1	0	0	0	0	0	0	error: unavailable: connecting to 172.31.249.1:7400: invalid peer certificate: UnknownIssuer	[]
+mutant-c	realip	apps	True	1	0.09	1	0	0	0	0	0	0	error: unavailable: connecting to 172.31.249.11:7400: invalid peer certificate: UnknownIssuer	[]
+mutant-c	realip	events --follow	True	1	8.27	5	0	0	0	0	0	0	the event stream broke after the start (unavailable: connecting to 172	[]
+mutant-c	realip	cluster backup	True	1	0.1	1	0	0	0	0	0	0	error: unavailable: connecting to 172.31.249.11:7400: invalid peer certificate: UnknownIssuer	[]
+mutant-c	realip	app logs --follow	True	1	0.09	1	0	0	0	0	0	0	error: unavailable: connecting to 172.31.249.11:7400: invalid peer certificate: UnknownIssuer	[]
+mutant-c	realip	secret set	True	1	0.09	1	0	0	0	0	0	0	error: unavailable: connecting to 172.31.249.11:7400: invalid peer certificate: UnknownIssuer	[]

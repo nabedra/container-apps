@@ -1,0 +1,10 @@
+## m1: proxy log lines that name a certificate authority or an address it dialled
+lines naming acme-v02.api.letsencrypt.org or acme.zerossl.com: 51
+of them, a name lookup refused at 127.0.0.77:53: 45
+log lines with 'dial tcp <ip>' (a connection to an address): 0
+log lines 'certificate obtained successfully' by issuer: 
+## m2: proxy log lines that name a certificate authority or an address it dialled
+lines naming acme-v02.api.letsencrypt.org or acme.zerossl.com: 51
+of them, a name lookup refused at 127.0.0.77:53: 45
+log lines with 'dial tcp <ip>' (a connection to an address): 0
+log lines 'certificate obtained successfully' by issuer: 
