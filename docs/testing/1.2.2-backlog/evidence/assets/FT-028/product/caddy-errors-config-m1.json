@@ -1,0 +1,55 @@
+{
+    "routes": [
+        {
+            "handle": [
+                {
+                    "handle_response": [
+                        {
+                            "match": {
+                                "status_code": [
+                                    2
+                                ]
+                            },
+                            "routes": [
+                                {
+                                    "handle": [
+                                        {
+                                            "handler": "vars"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "handler": "reverse_proxy",
+                    "rewrite": {
+                        "method": "GET",
+                        "uri": "/wake/web-d2797e5a8b9010e4.upstreams.nca"
+                    },
+                    "transport": {
+                        "protocol": "http",
+                        "response_header_timeout": "35s"
+                    },
+                    "upstreams": [
+                        {
+                            "dial": "127.0.0.1:2054"
+                        }
+                    ]
+                },
+                {
+                    "handler": "invoke",
+                    "name": "wake:web-d2797e5a8b9010e4.upstreams.nca"
+                }
+            ],
+            "match": [
+                {
+                    "expression": "{http.error.status_code} == 503",
+                    "host": [
+                        "ft028.test"
+                    ]
+                }
+            ],
+            "terminal": true
+        }
+    ]
+}

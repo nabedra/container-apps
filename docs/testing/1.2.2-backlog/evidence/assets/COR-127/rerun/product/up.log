@@ -1,0 +1,6 @@
+ 16:59:50 up  5:07,  1 user,  load average: 13.82, 13.45, 12.29
+92e7d313cb29297f
+Prepared nca-bl-cor127 at 172.31.254.29:5000; log /home/dev/nca123/live-nca-bl-cor127/fixture.log
+nca 1.2.2
+Enrolled nca-bl-cor127, controllers m1/m2/m4 and worker m3
+ 17:01:40 up  5:09,  1 user,  load average: 20.60, 15.84, 13.27

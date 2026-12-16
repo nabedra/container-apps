@@ -1,0 +1,87 @@
+{
+ "cluster_after": {
+  "apps": 0,
+  "revision": 798
+ },
+ "groups": {
+  "C": {
+   "cases": 10,
+   "ok": 0
+  },
+  "D-app": {
+   "cases": 20,
+   "ok": 0
+  },
+  "D-job": {
+   "cases": 10,
+   "ok": 0
+  },
+  "D-machine_scale": {
+   "cases": 3,
+   "ok": 0
+  },
+  "D-prices": {
+   "cases": 3,
+   "ok": 0
+  },
+  "D-webhook": {
+   "cases": 3,
+   "ok": 0
+  },
+  "J": {
+   "cases": 3,
+   "ok": 0
+  },
+  "M": {
+   "cases": 10,
+   "ok": 0
+  },
+  "MD": {
+   "cases": 3,
+   "ok": 0
+  },
+  "P": {
+   "cases": 3,
+   "ok": 0
+  },
+  "Q-body": {
+   "cases": 3,
+   "ok": 3
+  },
+  "Q-header": {
+   "cases": 3,
+   "ok": 3
+  },
+  "R": {
+   "cases": 10,
+   "ok": 0
+  },
+  "S": {
+   "cases": 1,
+   "ok": 1
+  },
+  "V1": {
+   "cases": 5,
+   "ok": 5
+  },
+  "V2": {
+   "cases": 3,
+   "ok": 0
+  },
+  "W": {
+   "cases": 3,
+   "ok": 0
+  },
+  "X": {
+   "cases": 3,
+   "ok": 3
+  }
+ },
+ "load_end": [
+  6.78857421875,
+  8.49755859375,
+  12.6142578125
+ ],
+ "sdk": "/home/dev/nca123/rel/mut-PYEDGE-005/src/nabedra_container_apps",
+ "tag": "c"
+}

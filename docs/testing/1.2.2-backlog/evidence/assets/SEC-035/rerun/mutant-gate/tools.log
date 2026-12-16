@@ -1,0 +1,15 @@
+[16:18:54] phase tools load 8.62 12.34 15.11
+[16:19:02] m1 apt 0 | Python 3.13.5 | bash: line 1: strace: command not found | bash: line 1: inotifywait: command not found
+[16:19:11] m2 apt 0 | Python 3.13.5 | strace -- version 6.13 | inotifywait 4.23.9.0
+[16:19:20] m3 apt 0 | Python 3.13.5 | strace -- version 6.13 | inotifywait 4.23.9.0
+[16:19:30] m4 apt 0 | Python 3.13.5 | strace -- version 6.13 | inotifywait 4.23.9.0
+[16:19:30] m1 users: uid=2001(s35user) gid=2001(s35user) groups=2001(s35user) | uid=2002(s35dock) gid=2002(s35dock) groups=2002(s35dock),102(docker) | UNKNOWN:UNKNOWN 700 /usr/local/bin/nca
+[16:19:30] m1 CLI copy of the ordinary users: nca 1.2.2 | rc=0
+[16:19:32] m2 users: uid=2001(s35user) gid=2001(s35user) groups=2001(s35user) | uid=2002(s35dock) gid=2002(s35dock) groups=2002(s35dock),102(docker) | UNKNOWN:UNKNOWN 700 /usr/local/bin/nca
+[16:19:32] m2 CLI copy of the ordinary users: nca 1.2.2 | rc=0
+[16:19:33] m3 users: uid=2001(s35user) gid=2001(s35user) groups=2001(s35user) | uid=2002(s35dock) gid=2002(s35dock) groups=2002(s35dock),102(docker) | UNKNOWN:UNKNOWN 700 /usr/local/bin/nca
+[16:19:33] m3 CLI copy of the ordinary users: nca 1.2.2 | rc=0
+[16:19:34] m4 users: uid=2001(s35user) gid=2001(s35user) groups=2001(s35user) | uid=2002(s35dock) gid=2002(s35dock) groups=2002(s35dock),102(docker) | UNKNOWN:UNKNOWN 700 /usr/local/bin/nca
+[16:19:34] m4 CLI copy of the ordinary users: nca 1.2.2 | rc=0
+[16:19:34] version nca 1.2.2
+[16:19:34] binary 9c559e24a07371e6fdb3d923ac5ed80e0746fb55f923e4bcf598e7a90b17e0f5  /home/dev/nca123/rel/mut-SEC-035

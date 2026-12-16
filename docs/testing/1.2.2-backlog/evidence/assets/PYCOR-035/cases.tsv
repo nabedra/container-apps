@@ -1,0 +1,60 @@
+part	id	variant	via	action	changes	revision	snapshot_equal	wire_differs_from_base	wire
+A2	I01	identical	m1	unchanged	0	7	True	False	e4a6ffb0f1
+A2	I02	identical	m2	unchanged	0	7	True	False	e4a6ffb0f1
+A2	I03	identical	m4	unchanged	0	7	True	False	e4a6ffb0f1
+A2	I04	identical	m1	unchanged	0	7	True	False	e4a6ffb0f1
+A2	I05	identical	m2	unchanged	0	7	True	False	e4a6ffb0f1
+A2	I06	identical	m4	unchanged	0	7	True	False	e4a6ffb0f1
+A2	I07	identical	m1	unchanged	0	7	True	False	e4a6ffb0f1
+A2	I08	identical	m2	unchanged	0	7	True	False	e4a6ffb0f1
+A2	I09	identical	m4	unchanged	0	7	True	False	e4a6ffb0f1
+A2	I10	identical	m1	unchanged	0	7	True	False	e4a6ffb0f1
+A2	I11	identical	m2	unchanged	0	7	True	False	e4a6ffb0f1
+A2	I12	identical	m4	unchanged	0	7	True	False	e4a6ffb0f1
+A2	I13	identical	m1	unchanged	0	7	True	False	e4a6ffb0f1
+A2	I14	identical	m2	unchanged	0	7	True	False	e4a6ffb0f1
+A2	I15	identical	m4	unchanged	0	7	True	False	e4a6ffb0f1
+A2	I16	identical	m1	unchanged	0	7	True	False	e4a6ffb0f1
+A2	I17	identical	m2	unchanged	0	7	True	False	e4a6ffb0f1
+A2	I18	identical	m4	unchanged	0	7	True	False	e4a6ffb0f1
+A2	I19	identical	m1	unchanged	0	7	True	False	e4a6ffb0f1
+A2	I20	identical	m2	unchanged	0	7	True	False	e4a6ffb0f1
+A3	V01	reserved_memory="1024Mi"	m1	unchanged	0	7	True	False	e4a6ffb0f1
+A3	V02	reserved_memory=1073741824	m2	unchanged	0	7	True	False	e4a6ffb0f1
+A3	V03	reserved_memory="1048576Ki"	m4	unchanged	0	7	True	False	e4a6ffb0f1
+A3	V04	reserved_memory="1.0Gi"	m1	unchanged	0	7	True	False	e4a6ffb0f1
+A3	V05	reserved_cpu=0.50	m2	unchanged	0	7	True	False	e4a6ffb0f1
+A3	V06	port=8080	m4	unchanged	0	7	True	False	e4a6ffb0f1
+A3	V07	scale=1	m1	unchanged	0	7	True	False	e4a6ffb0f1
+A3	V08	max_cpu=0.5	m2	unchanged	0	7	True	True	28e9305515
+A3	V09	max_memory="1Gi"	m4	unchanged	0	7	True	True	3e7021436d
+A3	V10	reserved_memory="1024Mi", max_memory="1024Mi"	m1	unchanged	0	7	True	True	3e7021436d
+A3	V11	stop_timeout="30s"	m2	unchanged	0	7	True	False	e4a6ffb0f1
+A3	V12	stop_timeout="30000ms"	m4	unchanged	0	7	True	False	e4a6ffb0f1
+A3	V13	env keys reversed	m1	unchanged	0	7	True	False	e4a6ffb0f1
+A3	V14	labels keys reversed	m2	unchanged	0	7	True	True	ba1f54b772
+A3	V15	routes reversed	m4	unchanged	0	7	True	True	310963e269
+A3	V16	routes rotated	m1	unchanged	0	7	True	True	9cb7bf08ca
+A3	V17	path="/" spelled	m2	unchanged	0	7	True	False	e4a6ffb0f1
+A3	V18	optional fields spelled empty	m4	unchanged	0	7	True	False	e4a6ffb0f1
+A3	V19	command as a tuple	m1	unchanged	0	7	True	False	e4a6ffb0f1
+A3	V20	V01+V05..V09+V11+V13..V15+V17..V19	m2	unchanged	0	7	True	True	4ea4c7bc3e
+A4	again	the reordered app deployed a second time	m1	unchanged	0	8	True	None	-
+A5	G1	apps.get deployed again	m1	unchanged	0	8	True	None	-
+A5	G2	apps.get deployed again	m2	unchanged	0	8	True	None	-
+A5	G3	apps.get deployed again	m4	unchanged	0	8	True	None	-
+W	W1	env members reversed	m1	unchanged	0	10	True	True	26cdbd4a8b
+W	W2	labels members reversed	m2	unchanged	0	10	True	True	b58cdef80e
+W	W3	routes reversed	m4	unchanged	0	10	True	True	7697f63f08
+W	W4	routes rotated	m1	unchanged	0	10	True	True	93d63b68fa
+W	W5	optional keys that hold their default omitted	m2	unchanged	0	10	True	True	051dc34b02
+W	W6	root path omitted on route objects	m4	unchanged	0	10	True	True	102eb7c082
+W	W7	spec members in reversed order	m1	unchanged	0	10	True	True	551fafc823
+W	W8	max_cpu and max_memory spelled out	m2	unchanged	0	10	True	True	44716e3991
+W	W9	env, labels, routes reversed and W5	m4	unchanged	0	10	True	True	bb11548e4d
+D	D1	docker.io/library/busybox:latest	m1	unchanged	0	12	True	True	-
+D	D2	DOCKER.IO/library/busybox:latest	m2	unchanged	0	12	True	True	-
+D	D3	docker.io/library/busybox	m4	unchanged	0	12	True	True	-
+D	D4	library/busybox	m1	unchanged	0	12	True	True	-
+D	D5	busybox	m2	unchanged	0	12	True	True	-
+D	D6	docker.io/busybox:latest	m4	unchanged	0	12	True	True	-

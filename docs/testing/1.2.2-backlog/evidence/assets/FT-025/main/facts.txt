@@ -1,0 +1,56 @@
+windows: {'baseline_end': 1797439113.8, 'baseline_start': 1797439083.8, 'phase1_end': 1797439795.8, 'phase1_restart_cmd': 1797439596.2, 'phase1_restart_returned': 1797439598.3, 'phase1_start': 1797439176.2, 'phase2_end': 1797440446.0, 'phase2_restart_cmd': 1797440265.7, 'phase2_restart_returned': 1797440270.9, 'phase2_start': 1797439844.8, 'phase3_end': 1797441590.9, 'phase3_expiry_min': 1797441388.2, 'phase3_start': 1797440488.8, 'poscontrol_allowed_end': 1797439143.9, 'poscontrol_allowed_start': 1797439123.9, 'poscontrol_deploy': 1797439113.8, 'poscontrol_restored_end': 1797439160.1, 'poscontrol_restored_start': 1797439154.0, 'run_end': 1797441659.6}
+===== phase1 619.7 s
+ proof early +31 s view {'m3': (32323, 98), 'm5': (32396, 98)} drops {'m3': 14, 'm5': 14} voters_reachable {'m3': {'m1': False, 'm2': False, 'm4': False}, 'm5': {'m1': False, 'm2': False, 'm4': False}} other {'m3': True, 'm5': True} stopped None cluster_status None
+ proof late +571 s view {'m3': (602203, 98), 'm5': (572274, 98)} drops {'m3': 14, 'm5': 14} voters_reachable {'m3': {'m1': False, 'm2': False, 'm4': False}, 'm5': {'m1': False, 'm2': False, 'm4': False}} other {'m3': True, 'm5': True} stopped None cluster_status None
+ view_end {'m3': (631759, 98), 'm5': (601827, 98)}
+ view_before {'m3': (1199, 98), 'm5': (1282, 98)}
+ restart m3 cmd +420.1 s returned +422.1 s
+  auth_before {'m3': (-1.25, 20860191, 21760191, 1797439174918), 'm5': (-1.32, 20860120, 21760120, 1797439174846)}
+  auth_after_fault {'m3': (-0.24, 20861199, 21761199, 1797439175926), 'm5': (-0.31, 20861129, 21761129, 1797439175855)}
+  auth_end {'m3': (-0.24, 20861199, 21761199, 1797439175926), 'm5': (-0.31, 20861129, 21761129, 1797439175855)}
+ fingerprint_before {'m3': 'table inet nca {chain fingerprint {accept comment "nca 7ec1b8ff8e1691a0"}}', 'm5': 'table inet nca {chain fingerprint {accept comment "nca 5764b2e6f1774b1b"}}'}
+ fingerprint_end    {'m3': 'table inet nca {chain fingerprint {accept comment "nca 7ec1b8ff8e1691a0"}}', 'm5': 'table inet nca {chain fingerprint {accept comment "nca 5764b2e6f1774b1b"}}'}
+ permitted_end {'m3': ['100.64.4.0/24 timeout 4m56s532ms expires 4m43s180ms'], 'm5': ['100.64.3.0/24 timeout 4m46s672ms expires 4m43s28ms']}
+ permitted_before {'m3': ['100.64.4.0/24 timeout 14m43s536ms expires 14m36s952ms '], 'm5': ['100.64.3.0/24 timeout 14m43s648ms expires 14m40s852ms ']}
+ writes []
+ recovery accepted_after {'m3': 1.22, 'm5': 1.48} permitted_back {'m3': 1.03, 'm5': 1.16}
+===== phase2 601.2 s
+ proof early +31 s view {'m3': (223, 158), 'm5': (10526, 158)} drops {'m3': 2, 'm5': 2} voters_reachable {'m3': {'m1': True, 'm2': False, 'm4': False}, 'm5': {'m1': True, 'm2': False, 'm4': False}} other {'m3': True, 'm5': True} stopped {'m2': 'inactive', 'm4': 'inactive'} cluster_status {"app_count": 6, "id": "7e1e4086-96c7-4445-9100-de4e4f4759fc", "leader_id": "0000000000000001", "machine_count": 5, "name": "nca-bl-ft025", "pod_count": 6, "quorum_available": false, "revision": 3, "v
+ proof late +571 s view {'m3': (3858, 158), 'm5': (610584, 158)} drops {'m3': 2, 'm5': 2} voters_reachable {'m3': {'m1': True, 'm2': False, 'm4': False}, 'm5': {'m1': True, 'm2': False, 'm4': False}} other {'m3': True, 'm5': True} stopped {'m2': 'inactive', 'm4': 'inactive'} cluster_status {"app_count": 6, "id": "7e1e4086-96c7-4445-9100-de4e4f4759fc", "leader_id": "0000000000000001", "machine_count": 5, "name": "nca-bl-ft025", "pod_count": 6, "quorum_available": false, "revision": 3, "v
+ view_end {'m3': (1809, 158), 'm5': (640055, 158)}
+ view_before {'m3': (9757, 158), 'm5': (9575, 158)}
+ restart m5 cmd +420.9 s returned +426.1 s
+  auth_before {'m3': (-1.37, 21528746, 22428746, 1797439843473), 'm5': (-1.1, 21529013, 22429013, 1797439843739)}
+  auth_after_fault {'m3': (-0.36, 21529754, 22429754, 1797439844481), 'm5': (-0.09, 21530022, 22430022, 1797439844747)}
+  auth_end {'m3': (-0.36, 21529754, 22429754, 1797439844481), 'm5': (-0.09, 21530022, 22430022, 1797439844747)}
+ fingerprint_before {'m3': 'table inet nca {chain fingerprint {accept comment "nca b808ce712b311511"}}', 'm5': 'table inet nca {chain fingerprint {accept comment "nca 275c16a4a579f6ba"}}'}
+ fingerprint_end    {'m3': 'table inet nca {chain fingerprint {accept comment "nca b808ce712b311511"}}', 'm5': 'table inet nca {chain fingerprint {accept comment "nca 275c16a4a579f6ba"}}'}
+ permitted_end {'m3': ['100.64.4.0/24 timeout 4m50s88ms expires 4m43s120ms'], 'm5': ['100.64.3.0/24 timeout 4m50s696ms expires 4m41s276ms']}
+ permitted_before {'m3': ['100.64.4.0/24 timeout 14m43s28ms expires 14m36s788ms '], 'm5': ['100.64.3.0/24 timeout 14m43s468ms expires 14m31s972ms ']}
+ writes [{"accepted": false, "error": "UnavailableError: unavailable: not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} (request req_35474ccff4e846d2921f2339b4f31332)", "seconds": 60.5}, {"accepted": false, "error": "UnavailableError: unavailable: not the leader: not enough for a quorum, write quorum set: [{1, 2, 3}], got: {1} (request req_e62a930ea26642a886a82b230e1d9703)", "seconds": 60.2}]
+ recovery accepted_after {'m3': 0.9, 'm5': 0.96} permitted_back {'m3': 0.37, 'm5': 0.6}
+===== phase3 1102.0 s
+ proof early +30 s view {'m3': (44330, 167), 'm5': (39811, 165)} drops {'m3': 14, 'm5': 14} voters_reachable {'m3': {'m1': False, 'm2': False, 'm4': False}, 'm5': {'m1': False, 'm2': False, 'm4': False}} other {'m3': True, 'm5': True} stopped None cluster_status None
+ proof late +1050 s view {'m3': (1063847, 167), 'm5': (1059324, 165)} drops {'m3': 14, 'm5': 14} voters_reachable {'m3': {'m1': False, 'm2': False, 'm4': False}, 'm5': {'m1': False, 'm2': False, 'm4': False}} other {'m3': True, 'm5': True} stopped None cluster_status None
+ view_end {'m3': (1095002, 167), 'm5': (1090545, 165)}
+ view_before {'m3': (13528, 167), 'm5': (9148, 165)}
+  auth_before {'m3': (-3.4, 22170699, 23070699, 1797440485426), 'm5': (-2.64, 22171462, 23071462, 1797440486191)}
+  auth_after_fault {'m3': (-0.36, 22173736, 23073736, 1797440488465), 'm5': (-0.59, 22173507, 23073507, 1797440488241)}
+  auth_end {'m3': (-0.36, 22173736, 23073736, 1797440488465), 'm5': (-0.59, 22173507, 23073507, 1797440488241)}
+ fingerprint_before {'m3': 'table inet nca {chain fingerprint {accept comment "nca b808ce712b311511"}}', 'm5': 'table inet nca {chain fingerprint {accept comment "nca 275c16a4a579f6ba"}}'}
+ fingerprint_end    {'m3': 'table inet nca {chain fingerprint {accept comment "nca b808ce712b311511"}}', 'm5': 'table inet nca {chain fingerprint {accept comment "nca 275c16a4a579f6ba"}}'}
+ permitted_end {'m3': [], 'm5': []}
+ permitted_before {'m3': ['100.64.4.0/24 timeout 14m43s8ms expires 14m38s264ms '], 'm5': ['100.64.3.0/24 timeout 14m43s100ms expires 14m35s832ms ']}
+ writes []
+ recovery accepted_after {'m3': 1.15, 'm5': 1.21} permitted_back {'m3': 14.09, 'm5': 14.14}
+stall phase3 +697.5 s 465 ms  (-201.9 s from D_min)
+stall phase3 +856.0 s 236 ms  (-43.4 s from D_min)
+stall phase3 +901.5 s 218 ms  (+2.1 s from D_min)
+stall phase3 +1079.6 s 548 ms  (+180.2 s from D_min)
+ 17:37:38 up  5:45,  1 user,  load average: 5.62, 7.98, 10.32
+run exit 0
+ 18:21:12 up  6:29,  1 user,  load average: 37.06, 27.68, 18.63
+
+2a57eda79b9084198d22f66afde3762e68464048
+ 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9  /home/dev/nca123/live-nca-bl-ft025/nca
+

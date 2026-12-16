@@ -1,0 +1,5 @@
+commit c6e61ea52031e0c0c2eb81ee6a0bfde4eca62809; binary /home/dev/nca123/rel/mut-REC-028 sha256 9a4676582c2a8bec84c108a3350e662303ad27bdd864d866d02870e9f79017b2; machines m1 m2 m3 m4 m5
+load 14.92 11.84 10.86
+Prepared nca-bl-rec028 at 172.31.253.29:5000; log /home/dev/nca123/live-nca-bl-rec028/fixture.log
+fleet up: m1 m2 m3 m4 m5 idle; load 11.10 11.36 10.76
+172.31.253.29:5000/live/rec028:1

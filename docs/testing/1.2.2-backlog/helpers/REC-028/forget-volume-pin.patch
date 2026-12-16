@@ -1,0 +1,16 @@
+--- a/daemon/src/state/machines.rs	2026-12-16 15:45:07.702045489 +0100
++++ b/daemon/src/state/machines.rs	2026-12-16 15:45:07.725103778 +0100
+@@ -491,11 +491,9 @@
+                     })
+                 })
+         });
+-        if !declared {
++        if true {
+             ctx.c.execute(
+-                "DELETE FROM volume_home WHERE machine = ?1 AND scope = ?2 AND volume = ?3
+-                 AND NOT EXISTS(SELECT 1 FROM local_disk d WHERE d.instance=volume_home.instance
+-                   AND d.app=?2 AND d.name=?3)",
++                "DELETE FROM volume_home WHERE machine = ?1 AND scope = ?2 AND volume = ?3",
+                 params![machine.to_string(), scope, volume],
+             )?;
+         }

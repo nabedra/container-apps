@@ -1,0 +1,23 @@
+## time 1797432618.172585370
+## images (-a, no-trunc): ID|repository:tag|size
+sha256:aac61abc4024c323602ccb9ee38bd68b147601f518626b2a055e06944e01c510|caddy:2.10.2|58.6MB
+sha256:aa5e3ebc0dfed0566805186b9e47110d8f9122291d8bad1497e78873ad291139|coredns/coredns:1.13.1|78.1MB
+sha256:b116e155074440ffd9e449559433feb4cd2341eb3554b1da1c638c976e56451d|172.31.237.29:5000/live/busybox:stable|4.42MB
+## image details: ID|repo digests|repo tags
+sha256:aac61abc4024c323602ccb9ee38bd68b147601f518626b2a055e06944e01c510|[]|[caddy:2.10.2]
+sha256:aa5e3ebc0dfed0566805186b9e47110d8f9122291d8bad1497e78873ad291139|[]|[coredns/coredns:1.13.1]
+sha256:b116e155074440ffd9e449559433feb4cd2341eb3554b1da1c638c976e56451d|[172.31.237.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f]|[172.31.237.29:5000/live/busybox:stable]
+## dangling images (no repository, no tag): ID
+## containers: ID|name|image id|state|started|finished|exit|restarts|nca.alloc|nca.op
+7c70ac61ade306ae5a098f9b0ed2318be4d1f97238645cbeadaa9ea1c1678adc|/nca-caddy|sha256:aac61abc4024c323602ccb9ee38bd68b147601f518626b2a055e06944e01c510|running|2026-12-16T14:49:42.621827806Z|0001-01-01T00:00:00Z|0|0|<no value>|proxy
+88cefa3c94f4fd384f8c664a1dcde139014ba16ec9d902c2fd573795b99bbdeb|/nca-caddy-dns|sha256:aa5e3ebc0dfed0566805186b9e47110d8f9122291d8bad1497e78873ad291139|running|2026-12-16T14:49:42.30224907Z|0001-01-01T00:00:00Z|0|0|<no value>|proxy-dns
+## layers: layerdb entries, overlay2 directories, image content entries
+20
+25
+3
+## docker system df
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          3         2         141.2MB   4.417MB (3%)
+Containers      2         2         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B

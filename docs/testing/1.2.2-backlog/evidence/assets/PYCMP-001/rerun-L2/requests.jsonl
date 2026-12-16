@@ -1,0 +1,3 @@
+{"case": "L2", "n": 0, "method": "GET", "target": "/v3/info", "conn": 1, "x-nca-api-version": "3", "user-agent": "nabedra-container-apps-python/1.2.2", "authorization": "present", "idempotency-key": "absent"}
+{"case": "L2", "n": 1, "method": "GET", "target": "/v3/cluster/status", "conn": 1, "x-nca-api-version": "3", "user-agent": "nabedra-container-apps-python/1.2.2", "authorization": "present", "idempotency-key": "absent"}
+{"case": "L2", "n": 2, "method": "PUT", "target": "/v3/secrets/a", "conn": 1, "x-nca-api-version": "3", "user-agent": "nabedra-container-apps-python/1.2.2", "authorization": "present", "idempotency-key": "present"}

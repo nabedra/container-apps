@@ -1,0 +1,54 @@
+{
+ "app": "p13-web",
+ "jobs": [
+  "p13-ja",
+  "p13-jb",
+  "p13-jc"
+ ],
+ "image": "172.31.237.29:5000/live/busybox:stable",
+ "secret_creation_order_first5": [
+  "p13-sec-195",
+  "p13-sec-010",
+  "p13-sec-182",
+  "p13-sec-123",
+  "p13-sec-060"
+ ],
+ "revisions": 7,
+ "runs": {
+  "accepted": {
+   "p13-ja": 250,
+   "p13-jb": 100,
+   "p13-jc": 50
+  },
+  "refused": [],
+  "backpressure_waits": 0,
+  "submit_seconds": 224.7,
+  "kept": {
+   "p13-ja": 100,
+   "p13-jb": 100,
+   "p13-jc": 50
+  },
+  "kept_states": {
+   "p13-ja": [
+    "succeeded"
+   ],
+   "p13-jb": [
+    "succeeded"
+   ],
+   "p13-jc": [
+    "succeeded"
+   ]
+  },
+  "dropped": {
+   "p13-ja": 150,
+   "p13-jb": 0,
+   "p13-jc": 0
+  },
+  "dropped_answer_not_found": 150,
+  "sampled_max_running": 5,
+  "sampled_max_pending": 5,
+  "sampled_max_pending_plus_running": 9,
+  "samples": 202,
+  "overlap_of_kept_runs_max": 5
+ }
+}

@@ -1,0 +1,111 @@
+== negative control: costs(prices=) also deploys the sheet ==
+--- ~/nca123/t2/sdk/python/src/nabedra_container_apps/_usage.py	2026-12-15 17:55:18.275979957 +0100
++++ ~/nca123/rel/mut-PYCOR-031/src/nabedra_container_apps/_usage.py	2026-12-16 19:31:44.089513632 +0100
+@@ -111,6 +111,12 @@
+             "daily": check_flag(daily, "daily"),
+             "prices": None if prices is None else prices.to_dict(),
+         }
++        if prices is not None:  # mutant: the sheet is also deployed
++            self._transport.request(
++                "POST", "/v3/deploy",
++                {"resources": [{"kind": "prices", "spec": prices.to_dict()}], "refresh_images": False, "dry_run": False, "adopt": []},
++                write="repeatable",
++            )
+         rows: builtins.list[CostRow] = []
+         seen: set[str] = set()
+         token: str | None = None
+uptime  19:35:33 up  7:43,  1 user,  load average: 9.28, 7.24, 11.70
+sdk ~/nca123/rel/mut-PYCOR-031/src/nabedra_container_apps/__init__.py
+ok    SC1 R1-R2-R3: one request POST /v3/usage:costs, rows returned (1)
+ok    SC1 R1-R2-R3: body prices equals the literal wire sheet, rules in the given order
+ok    SC1 R1-R2-R3: body rules list the 3 rules and the default in the given order
+ok    SC1 R1-R2-R3: in the raw body bytes the price strings occur in the given order
+ok    SC1 R1-R2-R3: the other fields of the body are as given
+ok    SC1 R1-R3-R2: one request POST /v3/usage:costs, rows returned (1)
+ok    SC1 R1-R3-R2: body prices equals the literal wire sheet, rules in the given order
+ok    SC1 R1-R3-R2: body rules list the 3 rules and the default in the given order
+ok    SC1 R1-R3-R2: in the raw body bytes the price strings occur in the given order
+ok    SC1 R1-R3-R2: the other fields of the body are as given
+ok    SC1 R2-R1-R3: one request POST /v3/usage:costs, rows returned (1)
+ok    SC1 R2-R1-R3: body prices equals the literal wire sheet, rules in the given order
+ok    SC1 R2-R1-R3: body rules list the 3 rules and the default in the given order
+ok    SC1 R2-R1-R3: in the raw body bytes the price strings occur in the given order
+ok    SC1 R2-R1-R3: the other fields of the body are as given
+ok    SC1 R2-R3-R1: one request POST /v3/usage:costs, rows returned (1)
+ok    SC1 R2-R3-R1: body prices equals the literal wire sheet, rules in the given order
+ok    SC1 R2-R3-R1: body rules list the 3 rules and the default in the given order
+ok    SC1 R2-R3-R1: in the raw body bytes the price strings occur in the given order
+ok    SC1 R2-R3-R1: the other fields of the body are as given
+ok    SC1 R3-R1-R2: one request POST /v3/usage:costs, rows returned (1)
+ok    SC1 R3-R1-R2: body prices equals the literal wire sheet, rules in the given order
+ok    SC1 R3-R1-R2: body rules list the 3 rules and the default in the given order
+ok    SC1 R3-R1-R2: in the raw body bytes the price strings occur in the given order
+ok    SC1 R3-R1-R2: the other fields of the body are as given
+ok    SC1 R3-R2-R1: one request POST /v3/usage:costs, rows returned (1)
+ok    SC1 R3-R2-R1: body prices equals the literal wire sheet, rules in the given order
+ok    SC1 R3-R2-R1: body rules list the 3 rules and the default in the given order
+ok    SC1 R3-R2-R1: in the raw body bytes the price strings occur in the given order
+ok    SC1 R3-R2-R1: the other fields of the body are as given
+ok    SC2 R1-R2-R3: to_dict()['rules'] is in the given order
+ok    SC2 R1-R2-R3: from_dict(to_dict()) has the same order and equals the sheet
+ok    SC2 R1-R2-R3: from_dict(json text, sort_keys) has the same order
+ok    SC2 R1-R2-R3: costs(prices=from_dict(...)) sends the same order
+ok    SC2 R1-R3-R2: to_dict()['rules'] is in the given order
+ok    SC2 R1-R3-R2: from_dict(to_dict()) has the same order and equals the sheet
+ok    SC2 R1-R3-R2: from_dict(json text, sort_keys) has the same order
+ok    SC2 R1-R3-R2: costs(prices=from_dict(...)) sends the same order
+ok    SC2 R2-R1-R3: to_dict()['rules'] is in the given order
+ok    SC2 R2-R1-R3: from_dict(to_dict()) has the same order and equals the sheet
+ok    SC2 R2-R1-R3: from_dict(json text, sort_keys) has the same order
+ok    SC2 R2-R1-R3: costs(prices=from_dict(...)) sends the same order
+ok    SC2 R2-R3-R1: to_dict()['rules'] is in the given order
+ok    SC2 R2-R3-R1: from_dict(to_dict()) has the same order and equals the sheet
+ok    SC2 R2-R3-R1: from_dict(json text, sort_keys) has the same order
+ok    SC2 R2-R3-R1: costs(prices=from_dict(...)) sends the same order
+ok    SC2 R3-R1-R2: to_dict()['rules'] is in the given order
+ok    SC2 R3-R1-R2: from_dict(to_dict()) has the same order and equals the sheet
+ok    SC2 R3-R1-R2: from_dict(json text, sort_keys) has the same order
+ok    SC2 R3-R1-R2: costs(prices=from_dict(...)) sends the same order
+ok    SC2 R3-R2-R1: to_dict()['rules'] is in the given order
+ok    SC2 R3-R2-R1: from_dict(to_dict()) has the same order and equals the sheet
+ok    SC2 R3-R2-R1: from_dict(json text, sort_keys) has the same order
+ok    SC2 R3-R2-R1: costs(prices=from_dict(...)) sends the same order
+ok    SC2 six orders: no two sheets are equal
+ok    SC2 six orders: six different hashes
+ok    SC3 R1-R2-R3: prices.get() rules are in the answer's order (version 7)
+ok    SC3 R1-R3-R2: prices.get() rules are in the answer's order (version 7)
+ok    SC3 R2-R1-R3: prices.get() rules are in the answer's order (version 7)
+ok    SC3 R2-R3-R1: prices.get() rules are in the answer's order (version 7)
+ok    SC3 R3-R1-R2: prices.get() rules are in the answer's order (version 7)
+ok    SC3 R3-R2-R1: prices.get() rules are in the answer's order (version 7)
+ok    SC4 10 calls: 10 POST /v3/usage:costs
+FAIL  SC4 10 calls: no request other than GET /v3/info and the 10 POSTs [('GET', '/v3/info'), ('POST', '/v3/deploy'), ('POST', '/v3/usage:costs'), ('POST', '/v3/deploy'), ('POST', '/v3/usage:costs'), ('POST', '/v3/deploy'), ('POST', '/v3/usage:costs'), ('POST', '/v3/deploy'), ('POST', '/v3/usage:costs'), ('POST', '/v3/deploy'), ('POST', '/v3/usage:costs'), ('POST', '/v3/deploy'), ('POST', '/v3/usage:costs'), ('POST', '/v3/deploy'), ('POST', '/v3/usage:costs'), ('POST', '/v3/deploy'), ('POST', '/v3/usage:costs'), ('POST', '/v3/deploy'), ('POST', '/v3/usage:costs'), ('POST', '/v3/deploy'), ('POST', '/v3/usage:costs')]
+ok    SC4 10 calls: every body's prices equals sheet.to_dict()
+ok    SC4 the sheet and the list passed in are unchanged (same order, equal to the copy made before)
+ok    SC4 costs() without prices sends prices null and starts no other request
+ok    SC5 dict as prices: exactly ValidationError, path 'prices' names ['prices'], 0 requests (0)
+ok    SC5 str as prices: exactly ValidationError, path 'prices' names ['prices'], 0 requests (0)
+ok    SC5 Price as prices: exactly ValidationError, path 'prices' names ['prices'], 0 requests (0)
+ok    SC5 list of Price as prices: exactly ValidationError, path 'prices' names ['prices'], 0 requests (0)
+ok    SC5 last rule has a match: exactly ValidationError, path 'rules[1].match' names ['rules[1]', 'match'], 0 requests (0)
+ok    SC5 empty rules: exactly ValidationError, path 'rules' names ['rules'], 0 requests (0)
+ok    SC5 currency usd: exactly ValidationError, path 'currency' names ['currency'], 0 requests (0)
+ok    SC5 basis peak: exactly ValidationError, path 'basis' names ['basis'], 0 requests (0)
+ok    SC5 price abc: exactly ValidationError, path 'cpu_core_hour' names ['cpu_core_hour'], 0 requests (0)
+ok    SC5 19 fraction digits: exactly ValidationError, path 'memory_gib_hour' names ['memory_gib_hour'], 0 requests (0)
+ok    SC5 negative price: exactly ValidationError, path 'disk_gib_month' names ['disk_gib_month'], 0 requests (0)
+ok    SC5 rule is a dict: exactly ValidationError, path 'rules[0]' names ['rules[0]'], 0 requests (0)
+ok    SC5 bad match key: exactly ValidationError, path 'match["Bad Key"]' names ['match'], 0 requests (0)
+ok    SC5 from_dict unknown field: exactly ValidationError, path 'extra' names ['extra'], 0 requests (0)
+ok    SC5 from_dict without rules: exactly ValidationError, path 'rules' names ['rules'], 0 requests (0)
+ok    SC5 from_dict bad price in rule 1: exactly ValidationError, path 'rules[1].cpu_core_hour' names ['rules[1]', 'cpu_core_hour'], 0 requests (0)
+ok    SC5 valid sheet, start after end: exactly ValidationError, path 'end' names ['start', 'end'], 0 requests (0)
+ok    SC5 after all of them the endpoint saw 0 connections that failed
+ok    SC6 costs() without prices: 404 not_found is NotFoundError (status 404, code not_found)
+ok    SC6 prices.get(): 404 not_found is NotFoundError (status 404, code not_found)
+ok    SC6 costs(prices=sheet) after those answers returns the rows
+87 ok, 1 failed
+  failed: SC4 10 calls: no request other than GET /v3/info and the 10 POSTs
+exit code 1 (must not be 0)
+uptime  19:35:34 up  7:43,  1 user,  load average: 9.28, 7.24, 11.70
+(an empty list above: the product tree is unchanged)

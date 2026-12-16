@@ -1,0 +1,179 @@
+{
+ "S_ms": 1797438796094,
+ "host": "m3",
+ "pod": "met-stale:0:49",
+ "mem_stale": 135761920,
+ "controllers": [
+  "m1",
+  "m2",
+  "m4"
+ ],
+ "summary": {
+  "m1 pod": {
+   "readings": 145,
+   "readings_started_after_S+60": 0,
+   "of_which_hold_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 34,
+   "readings_before_with_the_pod": 105,
+   "first_reading_without_the_pod_ended_s_after_S": 0.24,
+   "last_reading_with_the_pod_started_s_after_S": -0.3
+  },
+  "m1 app": {
+   "readings": 145,
+   "readings_started_after_S+60": 0,
+   "of_which_hold_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 34,
+   "readings_before_with_the_pod": 105,
+   "first_reading_without_the_pod_ended_s_after_S": 0.25,
+   "last_reading_with_the_pod_started_s_after_S": -0.26
+  },
+  "m1 machine": {
+   "readings": 145,
+   "readings_started_after_S+60": 0,
+   "of_which_hold_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 34,
+   "readings_before_with_the_pod": 105,
+   "first_reading_without_the_pod_ended_s_after_S": 0.26,
+   "last_reading_with_the_pod_started_s_after_S": -0.24
+  },
+  "m1 cluster": {
+   "readings": 145,
+   "readings_started_after_S+60": 0,
+   "of_which_hold_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 34,
+   "readings_before_with_the_pod": 105,
+   "first_reading_without_the_pod_ended_s_after_S": 0.26,
+   "last_reading_with_the_pod_started_s_after_S": -0.24
+  },
+  "m2 pod": {
+   "readings": 145,
+   "readings_started_after_S+60": 0,
+   "of_which_hold_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 34,
+   "readings_before_with_the_pod": 105,
+   "first_reading_without_the_pod_ended_s_after_S": 0.3,
+   "last_reading_with_the_pod_started_s_after_S": -0.23
+  },
+  "m2 app": {
+   "readings": 145,
+   "readings_started_after_S+60": 0,
+   "of_which_hold_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 34,
+   "readings_before_with_the_pod": 105,
+   "first_reading_without_the_pod_ended_s_after_S": 0.31,
+   "last_reading_with_the_pod_started_s_after_S": -0.07
+  },
+  "m2 machine": {
+   "readings": 145,
+   "readings_started_after_S+60": 0,
+   "of_which_hold_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 34,
+   "readings_before_with_the_pod": 105,
+   "first_reading_without_the_pod_ended_s_after_S": 0.32,
+   "last_reading_with_the_pod_started_s_after_S": -0.06
+  },
+  "m2 cluster": {
+   "readings": 145,
+   "readings_started_after_S+60": 0,
+   "of_which_hold_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 34,
+   "readings_before_with_the_pod": 105,
+   "first_reading_without_the_pod_ended_s_after_S": 0.33,
+   "last_reading_with_the_pod_started_s_after_S": -0.05
+  },
+  "m4 pod": {
+   "readings": 145,
+   "readings_started_after_S+60": 0,
+   "of_which_hold_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 34,
+   "readings_before_with_the_pod": 105,
+   "first_reading_without_the_pod_ended_s_after_S": 0.36,
+   "last_reading_with_the_pod_started_s_after_S": -0.04
+  },
+  "m4 app": {
+   "readings": 145,
+   "readings_started_after_S+60": 0,
+   "of_which_hold_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 34,
+   "readings_before_with_the_pod": 105,
+   "first_reading_without_the_pod_ended_s_after_S": 0.37,
+   "last_reading_with_the_pod_started_s_after_S": -0.0
+  },
+  "m4 machine": {
+   "readings": 145,
+   "readings_started_after_S+60": 0,
+   "of_which_hold_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 34,
+   "readings_before_with_the_pod": 105,
+   "first_reading_without_the_pod_ended_s_after_S": 0.37,
+   "last_reading_with_the_pod_started_s_after_S": 0.0
+  },
+  "m4 cluster": {
+   "readings": 145,
+   "readings_started_after_S+60": 0,
+   "of_which_hold_the_pod": 0,
+   "readings_ended_before_S+60_without_the_pod": 34,
+   "readings_before_with_the_pod": 105,
+   "first_reading_without_the_pod_ended_s_after_S": 0.38,
+   "last_reading_with_the_pod_started_s_after_S": 0.01
+  }
+ },
+ "timestamps": {
+  "m1": {
+   "held_readings": 105,
+   "ts_values_while_held": [
+    1797438743388,
+    1797438743882,
+    1797438744399,
+    1797438744898,
+    1797438745391
+   ],
+   "free_readings": 0,
+   "free_ts_follow_read_time": true
+  },
+  "m2": {
+   "held_readings": 105,
+   "ts_values_while_held": [
+    1797438743460,
+    1797438743957,
+    1797438744492,
+    1797438744994,
+    1797438745463
+   ],
+   "free_readings": 0,
+   "free_ts_follow_read_time": true
+  },
+  "m4": {
+   "held_readings": 105,
+   "ts_values_while_held": [
+    1797438743516,
+    1797438744008,
+    1797438744566,
+    1797438745079,
+    1797438745525
+   ],
+   "free_readings": 0,
+   "free_ts_follow_read_time": true
+  }
+ },
+ "return_after_start_s": {
+  "m1": {
+   "pod": 13.14,
+   "app": 13.15,
+   "machine": 13.16,
+   "cluster": 13.18
+  },
+  "m2": {
+   "pod": 13.23,
+   "app": 13.24,
+   "machine": 13.25,
+   "cluster": 13.26
+  },
+  "m4": {
+   "pod": 13.3,
+   "app": 13.31,
+   "machine": 13.31,
+   "cluster": 13.32
+  }
+ }
+}

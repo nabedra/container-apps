@@ -802,6 +802,7 @@ pub(super) fn answer(ctx: &Ctx<'_>, request_id: &str, answer: &VolumeReply) -> R
         return Err(stale());
     }
     let mut deleted = false;
+    let mut created = false;
     match answer {
         VolumeReply::Failed { digest } => {
             if digest.len() != 64 || !digest.bytes().all(|b| b.is_ascii_hexdigit()) {
@@ -863,6 +864,7 @@ pub(super) fn answer(ctx: &Ctx<'_>, request_id: &str, answer: &VolumeReply) -> R
             row.nfs = nfs.clone();
             row.device = device.clone();
             settle(&mut row, AVAILABLE);
+            created = op == VolumeOp::Create;
         }
         VolumeReply::Done {
             external_id: None,
@@ -900,6 +902,11 @@ pub(super) fn answer(ctx: &Ctx<'_>, request_id: &str, answer: &VolumeReply) -> R
         clear_unclaimed_resource(ctx, &row.app, &row.name)?;
     } else {
         save(c, &row)?;
+        // Usage: the handler's answer to `volume.create` creates the disk or export; it is
+        // charged from this commit.
+        if created {
+            super::usage::volume_created(ctx, &volume_id)?;
+        }
     }
     c.execute(
         "UPDATE volume_operation SET receipt=?2 WHERE request_id=?1",
@@ -939,11 +946,13 @@ fn fence(ctx: &Ctx<'_>, row: &VolumeRow) -> Result<()> {
 
 /// (deploy) `name` of `app` left its declaration (or the app was removed): with `retain` the
 /// disks and exports are kept and reported `retained`; without, they are detached and
-/// deleted by the leader. Rows that never got a disk are dropped.
+/// deleted by the leader. Rows that never got a disk are dropped, and so are the local disks
+/// of machines that are gone, whatever `retain` says ([`forget_gone_disks`]).
 pub(crate) fn volume_removed(ctx: &Ctx<'_>, app: &str, name: &str, retain: bool) -> Result<()> {
     // Usage: charged up to its removal at the size declared until now (a deleted volume
     // accrues nothing more; a retained one goes on from here).
     super::usage::settle_volume(ctx, app, name)?;
+    forget_gone_disks(ctx, app, name)?;
     ctx.c.execute(
         "UPDATE local_disk SET removed_at=?3, deleting=?4 WHERE app=?1 AND name=?2 AND removed_at IS NULL",
         params![app,name,db::i(ctx.idx),!retain],
@@ -969,6 +978,24 @@ pub(crate) fn volume_removed(ctx: &Ctx<'_>, app: &str, name: &str, retain: bool)
     if retain {
         clear_unbacked_resource(ctx, app, name)?;
     }
+    Ok(())
+}
+
+/// FT-304: the local disks of `name` of `app` on machines that are no members any more (a
+/// forced removal, a leave, a restore) hold nothing: their data went with the machine, so
+/// there is nothing left to keep or to clean up. Their `local_disk` and `volume_home` rows go
+/// at once, and declaring the volume again starts it with an empty one. The caller has
+/// charged their usage up to here.
+pub(super) fn forget_gone_disks(ctx: &Ctx<'_>, app: &str, name: &str) -> Result<()> {
+    ctx.c.execute(
+        "DELETE FROM local_disk WHERE app=?1 AND name=?2 AND machine NOT IN (SELECT id FROM machine)",
+        params![app, name],
+    )?;
+    ctx.c.execute(
+        "DELETE FROM volume_home WHERE scope=?1 AND volume=?2
+         AND machine NOT IN (SELECT id FROM machine)",
+        params![app, name],
+    )?;
     Ok(())
 }
 
@@ -1348,7 +1375,7 @@ fn clear_unclaimed_resource(ctx: &Ctx<'_>, app: &str, name: &str) -> Result<()> 
     Ok(())
 }
 
-fn clear_unbacked_resource(ctx: &Ctx<'_>, app: &str, name: &str) -> Result<()> {
+pub(super) fn clear_unbacked_resource(ctx: &Ctx<'_>, app: &str, name: &str) -> Result<()> {
     if !ctx.c.query_row(
         "SELECT EXISTS(SELECT 1 FROM local_disk WHERE app=?1 AND name=?2)
              OR EXISTS(SELECT 1 FROM volume_home WHERE scope=?1 AND volume=?2)
@@ -1520,14 +1547,20 @@ pub(crate) fn inventory(c: &Connection, app: Option<&str>) -> Result<Vec<wire::V
         } else {
             S::Available
         };
-        let message = if home.as_ref().is_none_or(|m| !m.reachable) {
-            Some(if deleting {
+        // A machine that is gone holds only the slots of declared volumes (FT-304, the others
+        // went with it); one that is a member but not reachable may come back.
+        let message = match &home {
+            None => Some(format!(
+                "its data was on machine {machine}, which is gone from the cluster; its slot \
+                 stays pending until the volume (or its app) is removed and declared again, \
+                 which starts it with an empty volume"
+            )),
+            Some(m) if !m.reachable => Some(if deleting {
                 format!("cleanup pending on unavailable machine {machine}")
             } else {
                 format!("data pinned to unavailable machine {machine}")
-            })
-        } else {
-            None
+            }),
+            Some(_) => None,
         };
         out.push(wire::VolumeStatus {
             volume_id: r.get(0)?,
@@ -1688,4 +1721,77 @@ pub(crate) fn exists(c: &Connection, volume_id: &str) -> Result<bool> {
     )
     .optional()?
     .is_some())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// FT-304: removing a local volume (or its app) drops at once, whatever `retain` says, the
+    /// disks of machines that are gone; a disk on a member stays `retained` or `deleting`.
+    #[test]
+    fn removal_forgets_the_disks_of_machines_that_are_gone() {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(super::super::schema::STATE_DB).unwrap();
+        c.execute(
+            "INSERT INTO machine (id, info, state, changed_at) VALUES ('0000000000000002', '{}', 'active', 0)",
+            [],
+        )
+        .unwrap();
+        for app in ["keep", "drop"] {
+            for (slot, machine) in [(0, "0000000000000002"), (1, "0000000000000003")] {
+                let instance = format!("{app}/{MAIN_POD}/{slot}");
+                c.execute(
+                    "INSERT INTO local_disk (volume_id, instance, app, name, incarnation, machine)
+                     VALUES (?1, ?2, ?3, 'data', 1, ?4)",
+                    params![format!("v-{app}-{slot}"), instance, app, machine],
+                )
+                .unwrap();
+                c.execute(
+                    "INSERT INTO volume_home (instance, scope, volume, machine) VALUES (?1, ?2, 'data', ?3)",
+                    params![instance, app, machine],
+                )
+                .unwrap();
+            }
+        }
+        let ctx = Ctx {
+            c: &c,
+            idx: 7,
+            term: 1,
+            membership_idx: None,
+            at: 1_000,
+            batch: None,
+            allocations: Default::default(),
+        };
+        volume_removed(&ctx, "keep", "data", true).unwrap();
+        volume_removed(&ctx, "drop", "data", false).unwrap();
+        let rows = |table: &str| -> Vec<String> {
+            c.prepare(&format!(
+                "SELECT instance || ' ' || machine FROM {table} ORDER BY 1"
+            ))
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap()
+        };
+        let left = vec![
+            format!("drop/{MAIN_POD}/0 0000000000000002"),
+            format!("keep/{MAIN_POD}/0 0000000000000002"),
+        ];
+        assert_eq!(rows("local_disk"), left);
+        assert_eq!(rows("volume_home"), left);
+        let marks: Vec<(String, bool, bool)> = c
+            .prepare("SELECT app, removed_at IS NOT NULL, deleting FROM local_disk ORDER BY app")
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert_eq!(
+            marks,
+            [("drop".into(), true, true), ("keep".into(), true, false)],
+            "the disks on the member are deleting and retained"
+        );
+    }
 }

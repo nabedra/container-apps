@@ -1,0 +1,1234 @@
+{
+ "checks": [
+  {
+   "check": "A.first_in_bounds_within_90s[m1]",
+   "ok": true,
+   "required": true,
+   "since_ready_s": 12.41
+  },
+  {
+   "check": "A.first_in_bounds_within_90s[m2]",
+   "ok": false,
+   "required": true,
+   "since_ready_s": null
+  },
+  {
+   "check": "A.first_in_bounds_within_90s[m4]",
+   "ok": false,
+   "required": true,
+   "since_ready_s": null
+  },
+  {
+   "check": "A.burner_readings_after_first_in_bounds",
+   "examples": [
+    [
+     "m2",
+     null,
+     null
+    ],
+    [
+     "m2",
+     null,
+     null
+    ],
+    [
+     "m4",
+     null,
+     null
+    ],
+    [
+     "m4",
+     null,
+     null
+    ],
+    [
+     "m2",
+     null,
+     null
+    ],
+    [
+     "m2",
+     null,
+     null
+    ],
+    [
+     "m4",
+     null,
+     null
+    ],
+    [
+     "m4",
+     null,
+     null
+    ]
+   ],
+   "ok": false,
+   "outside": 448,
+   "reads": 672,
+   "required": false
+  },
+  {
+   "check": "A.idle_below_0.05",
+   "max_cpu": 0.002,
+   "ok": true,
+   "reads": 114,
+   "required": true
+  },
+  {
+   "check": "A.sweeps_without_error",
+   "errors": 0,
+   "first": [],
+   "ok": true,
+   "required": false
+  },
+  {
+   "anon_max_MiB": 256.6,
+   "check": "B.load_is_real[met-burn/main/0]",
+   "cpu_mean_cores": 0.4989,
+   "mem_minus_inactive_min_max_MiB": [
+    257.7,
+    258.1
+   ],
+   "ok": true,
+   "required": true,
+   "samples": 120
+  },
+  {
+   "anon_max_MiB": 256.6,
+   "check": "B.load_is_real[met-burn/main/1]",
+   "cpu_mean_cores": 0.4991,
+   "mem_minus_inactive_min_max_MiB": [
+    257.7,
+    258.0
+   ],
+   "ok": true,
+   "required": true,
+   "samples": 123
+  },
+  {
+   "check": "B.api_vs_cgroup_cpu_within_10pct",
+   "max_rel_diff": 0.047,
+   "median_rel_diff": 0.022,
+   "ok": true,
+   "required": false,
+   "samples": 14
+  },
+  {
+   "check": "B.api_vs_cgroup_mem_within_10pct",
+   "max_rel_diff": 0.0009,
+   "ok": true,
+   "required": false,
+   "samples": 14
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m1 t+60s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m2 t+60s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m4 t+60s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m1 t+80s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m2 t+80s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m4 t+80s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m1 t+100s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m2 t+100s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m4 t+100s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "check": "C.controllers_agree[t+100s]",
+   "disagree": [
+    {
+     "field": "cpu",
+     "values": [
+      0.512,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:0:48"
+    },
+    {
+     "field": "mem",
+     "values": [
+      270254080,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:0:48"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.488,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:1:48"
+    },
+    {
+     "field": "mem",
+     "values": [
+      270262272,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:1:48"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.001,
+      null,
+      null
+     ],
+     "view": "pod:met-idle:0:48"
+    },
+    {
+     "field": "mem",
+     "values": [
+      610304,
+      null,
+      null
+     ],
+     "view": "pod:met-idle:0:48"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.051,
+      null,
+      null
+     ],
+     "view": "pod:met-auto:0:48"
+    },
+    {
+     "field": "mem",
+     "values": [
+      782336,
+      null,
+      null
+     ],
+     "view": "pod:met-auto:0:48"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      1.0,
+      null,
+      null
+     ],
+     "view": "app:met-burn"
+    },
+    {
+     "field": "mem",
+     "values": [
+      540516352,
+      null,
+      null
+     ],
+     "view": "app:met-burn"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.001,
+      null,
+      null
+     ],
+     "view": "app:met-idle"
+    },
+    {
+     "field": "mem",
+     "values": [
+      610304,
+      null,
+      null
+     ],
+     "view": "app:met-idle"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.051,
+      null,
+      null
+     ],
+     "view": "app:met-auto"
+    },
+    {
+     "field": "mem",
+     "values": [
+      782336,
+      null,
+      null
+     ],
+     "view": "app:met-auto"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.564,
+      null,
+      null
+     ],
+     "view": "machine:m1"
+    },
+    {
+     "field": "mem",
+     "values": [
+      271646720,
+      null,
+      null
+     ],
+     "view": "machine:m1"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.488,
+      null,
+      null
+     ],
+     "view": "machine:m2"
+    },
+    {
+     "field": "mem",
+     "values": [
+      270262272,
+      null,
+      null
+     ],
+     "view": "machine:m2"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      1.052,
+      null,
+      null
+     ],
+     "view": "cluster:cluster"
+    },
+    {
+     "field": "mem",
+     "values": [
+      541908992,
+      null,
+      null
+     ],
+     "view": "cluster:cluster"
+    }
+   ],
+   "identical": 4,
+   "ok": false,
+   "required": true,
+   "round": "t+100s",
+   "values": 24
+  },
+  {
+   "check": "C.controllers_agree[t+60s]",
+   "disagree": [
+    {
+     "field": "cpu",
+     "values": [
+      0.499,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:0:48"
+    },
+    {
+     "field": "mem",
+     "values": [
+      270258176,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:0:48"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.507,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:1:48"
+    },
+    {
+     "field": "mem",
+     "values": [
+      270376960,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:1:48"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.002,
+      null,
+      null
+     ],
+     "view": "pod:met-idle:0:48"
+    },
+    {
+     "field": "mem",
+     "values": [
+      614400,
+      null,
+      null
+     ],
+     "view": "pod:met-idle:0:48"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.003,
+      null,
+      null
+     ],
+     "view": "pod:met-auto:0:48"
+    },
+    {
+     "field": "mem",
+     "values": [
+      626688,
+      null,
+      null
+     ],
+     "view": "pod:met-auto:0:48"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      1.006,
+      null,
+      null
+     ],
+     "view": "app:met-burn"
+    },
+    {
+     "field": "mem",
+     "values": [
+      540635136,
+      null,
+      null
+     ],
+     "view": "app:met-burn"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.002,
+      null,
+      null
+     ],
+     "view": "app:met-idle"
+    },
+    {
+     "field": "mem",
+     "values": [
+      614400,
+      null,
+      null
+     ],
+     "view": "app:met-idle"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.003,
+      null,
+      null
+     ],
+     "view": "app:met-auto"
+    },
+    {
+     "field": "mem",
+     "values": [
+      626688,
+      null,
+      null
+     ],
+     "view": "app:met-auto"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.504,
+      null,
+      null
+     ],
+     "view": "machine:m1"
+    },
+    {
+     "field": "mem",
+     "values": [
+      271499264,
+      null,
+      null
+     ],
+     "view": "machine:m1"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.507,
+      null,
+      null
+     ],
+     "view": "machine:m2"
+    },
+    {
+     "field": "mem",
+     "values": [
+      270376960,
+      null,
+      null
+     ],
+     "view": "machine:m2"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      1.011,
+      null,
+      null
+     ],
+     "view": "cluster:cluster"
+    },
+    {
+     "field": "mem",
+     "values": [
+      541876224,
+      null,
+      null
+     ],
+     "view": "cluster:cluster"
+    }
+   ],
+   "identical": 4,
+   "ok": false,
+   "required": true,
+   "round": "t+60s",
+   "values": 24
+  },
+  {
+   "check": "C.controllers_agree[t+80s]",
+   "disagree": [
+    {
+     "field": "cpu",
+     "values": [
+      0.49,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:0:48"
+    },
+    {
+     "field": "mem",
+     "values": [
+      270266368,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:0:48"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.506,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:1:48"
+    },
+    {
+     "field": "mem",
+     "values": [
+      270254080,
+      null,
+      null
+     ],
+     "view": "pod:met-burn:1:48"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.001,
+      null,
+      null
+     ],
+     "view": "pod:met-idle:0:48"
+    },
+    {
+     "field": "mem",
+     "values": [
+      610304,
+      null,
+      null
+     ],
+     "view": "pod:met-idle:0:48"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.011,
+      null,
+      null
+     ],
+     "view": "pod:met-auto:0:48"
+    },
+    {
+     "field": "mem",
+     "values": [
+      622592,
+      null,
+      null
+     ],
+     "view": "pod:met-auto:0:48"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.996,
+      null,
+      null
+     ],
+     "view": "app:met-burn"
+    },
+    {
+     "field": "mem",
+     "values": [
+      540520448,
+      null,
+      null
+     ],
+     "view": "app:met-burn"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.001,
+      null,
+      null
+     ],
+     "view": "app:met-idle"
+    },
+    {
+     "field": "mem",
+     "values": [
+      610304,
+      null,
+      null
+     ],
+     "view": "app:met-idle"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.011,
+      null,
+      null
+     ],
+     "view": "app:met-auto"
+    },
+    {
+     "field": "mem",
+     "values": [
+      622592,
+      null,
+      null
+     ],
+     "view": "app:met-auto"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.502,
+      null,
+      null
+     ],
+     "view": "machine:m1"
+    },
+    {
+     "field": "mem",
+     "values": [
+      271499264,
+      null,
+      null
+     ],
+     "view": "machine:m1"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      0.506,
+      null,
+      null
+     ],
+     "view": "machine:m2"
+    },
+    {
+     "field": "mem",
+     "values": [
+      270254080,
+      null,
+      null
+     ],
+     "view": "machine:m2"
+    },
+    {
+     "field": "cpu",
+     "values": [
+      1.008,
+      null,
+      null
+     ],
+     "view": "cluster:cluster"
+    },
+    {
+     "field": "mem",
+     "values": [
+      541753344,
+      null,
+      null
+     ],
+     "view": "cluster:cluster"
+    }
+   ],
+   "identical": 4,
+   "ok": false,
+   "required": true,
+   "round": "t+80s",
+   "values": 24
+  },
+  {
+   "check": "D.age_estimate_ordinary_within_60s",
+   "max_unchanged_s": 44.16,
+   "ok": true,
+   "pods_measured": 3,
+   "required": true,
+   "skipped_constant": [
+    "m2 met-burn:0:48",
+    "m2 met-burn:1:48",
+    "m2 met-idle:0:48",
+    "m4 met-burn:0:48",
+    "m4 met-burn:1:48",
+    "m4 met-idle:0:48"
+   ]
+  },
+  {
+   "check": "D.age_estimate_autoscaled_within_15s",
+   "max_unchanged_s": 11.08,
+   "ok": true,
+   "pods_measured": 1,
+   "required": true,
+   "skipped_constant": [
+    "m2 met-auto:0:48",
+    "m4 met-auto:0:48"
+   ]
+  },
+  {
+   "ack_s": 0.024,
+   "check": "E.custom_42_on_every_controller_within_30s",
+   "ok": true,
+   "required": true,
+   "seen": {
+    "m1": 0.055,
+    "m2": 0.109,
+    "m4": 0.133
+   }
+  },
+  {
+   "check": "E.custom_42_still_there_3s_later",
+   "ok": true,
+   "required": true,
+   "values": {
+    "m1": 42.0,
+    "m2": 42.0,
+    "m4": 42.0
+   }
+  },
+  {
+   "check": "E.custom_only_in_its_app_view",
+   "ok": true,
+   "other_views": {
+    "m1": [
+     {},
+     {},
+     {}
+    ],
+    "m2": [
+     {},
+     {},
+     {}
+    ],
+    "m4": [
+     {},
+     {},
+     {}
+    ]
+   },
+   "required": false
+  },
+  {
+   "ack_s": 0.011,
+   "check": "E.second_push_43_latest_on_every_controller_within_30s",
+   "ok": true,
+   "required": true,
+   "seen": {
+    "m1": 0.029,
+    "m2": 0.05,
+    "m4": 0.074
+   }
+  },
+  {
+   "check": "E.latest_stays_43",
+   "ok": true,
+   "required": true,
+   "values": {
+    "m1": 43.0,
+    "m2": 43.0,
+    "m4": 43.0
+   }
+  },
+  {
+   "check": "E.reading_timestamp_is_push_time",
+   "explicit_push_timestamp": 1797433846.52591,
+   "ok": false,
+   "reading_minus_read_wall_s": {
+    "m1": 0.004,
+    "m2": 0.002,
+    "m4": 0.003
+   },
+   "reading_timestamps": {
+    "m1": 1797433866.566,
+    "m2": 1797433866.598,
+    "m4": 1797433866.621
+   },
+   "required": false
+  },
+  {
+   "check": "F.entries_gone_within_60s[m1]",
+   "deploy_call_s": 0.21,
+   "final": {
+    "burn_pods": [],
+    "cluster": [
+     0.04,
+     1388544
+    ],
+    "conds": {
+     "app_view": true,
+     "cluster_view": true,
+     "machine_view:m1": true,
+     "machine_view:m2": true,
+     "pods_listed_no_usage": true,
+     "pods_not_listed": true
+    },
+    "remaining_apps_report": true,
+    "remaining_pods_sum": [
+     0.04,
+     1388544
+    ],
+    "t": 64.58
+   },
+   "ok": true,
+   "required": true,
+   "since_call_s": {
+    "app_view": 0.64,
+    "cluster_view": 0.64,
+    "machine_view:m1": 0.64,
+    "machine_view:m2": 0.64,
+    "pods_listed_no_usage": 2.6,
+    "pods_not_listed": 2.6
+   }
+  },
+  {
+   "check": "F.stayed_gone_and_others_still_report[m1]",
+   "final": {
+    "burn_pods": [],
+    "cluster": [
+     0.04,
+     1388544
+    ],
+    "conds": {
+     "app_view": true,
+     "cluster_view": true,
+     "machine_view:m1": true,
+     "machine_view:m2": true,
+     "pods_listed_no_usage": true,
+     "pods_not_listed": true
+    },
+    "remaining_apps_report": true,
+    "remaining_pods_sum": [
+     0.04,
+     1388544
+    ],
+    "t": 64.58
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "F.entries_gone_within_60s[m2]",
+   "deploy_call_s": 0.21,
+   "final": {
+    "burn_pods": [],
+    "cluster": [
+     null,
+     null
+    ],
+    "conds": {
+     "app_view": true,
+     "cluster_view": true,
+     "machine_view:m1": true,
+     "machine_view:m2": true,
+     "pods_listed_no_usage": true,
+     "pods_not_listed": true
+    },
+    "remaining_apps_report": false,
+    "remaining_pods_sum": [
+     0.0,
+     0
+    ],
+    "t": 64.66
+   },
+   "ok": true,
+   "required": true,
+   "since_call_s": {
+    "app_view": 1.18,
+    "cluster_view": 1.18,
+    "machine_view:m1": 1.18,
+    "machine_view:m2": 1.18,
+    "pods_listed_no_usage": 1.18,
+    "pods_not_listed": 1.97
+   }
+  },
+  {
+   "check": "F.stayed_gone_and_others_still_report[m2]",
+   "final": {
+    "burn_pods": [],
+    "cluster": [
+     null,
+     null
+    ],
+    "conds": {
+     "app_view": true,
+     "cluster_view": true,
+     "machine_view:m1": true,
+     "machine_view:m2": true,
+     "pods_listed_no_usage": true,
+     "pods_not_listed": true
+    },
+    "remaining_apps_report": false,
+    "remaining_pods_sum": [
+     0.0,
+     0
+    ],
+    "t": 64.66
+   },
+   "ok": false,
+   "required": true
+  },
+  {
+   "check": "F.entries_gone_within_60s[m4]",
+   "deploy_call_s": 0.21,
+   "final": {
+    "burn_pods": [],
+    "cluster": [
+     null,
+     null
+    ],
+    "conds": {
+     "app_view": true,
+     "cluster_view": true,
+     "machine_view:m1": true,
+     "machine_view:m2": true,
+     "pods_listed_no_usage": true,
+     "pods_not_listed": true
+    },
+    "remaining_apps_report": false,
+    "remaining_pods_sum": [
+     0.0,
+     0
+    ],
+    "t": 64.74
+   },
+   "ok": true,
+   "required": true,
+   "since_call_s": {
+    "app_view": 1.46,
+    "cluster_view": 1.46,
+    "machine_view:m1": 1.46,
+    "machine_view:m2": 1.46,
+    "pods_listed_no_usage": 1.46,
+    "pods_not_listed": 2.15
+   }
+  },
+  {
+   "check": "F.stayed_gone_and_others_still_report[m4]",
+   "final": {
+    "burn_pods": [],
+    "cluster": [
+     null,
+     null
+    ],
+    "conds": {
+     "app_view": true,
+     "cluster_view": true,
+     "machine_view:m1": true,
+     "machine_view:m2": true,
+     "pods_listed_no_usage": true,
+     "pods_not_listed": true
+    },
+    "remaining_apps_report": false,
+    "remaining_pods_sum": [
+     0.0,
+     0
+    ],
+    "t": 64.74
+   },
+   "ok": false,
+   "required": true
+  }
+ ],
+ "notes": [
+  {
+   "host_cpus": 16,
+   "leader": "0000000000000001",
+   "note": "start",
+   "uptime": "16:08:38 up  4:16,  1 user,  load average: 11.13, 15.69, 17.29",
+   "voters": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+   ],
+   "worker_m3_answer": "TransportError(code='transport', message='TLS verification of https://172.31.254.13:7400 failed: self-signed certificate in certificate chain', request_id=None)"
+  },
+  {
+   "batch": "d-1",
+   "note": "deployed and ready",
+   "uptime": "16:08:51 up  4:16,  1 user,  load average: 11.88, 15.70, 17.28"
+  },
+  {
+   "note": "placement",
+   "pods": {
+    "met-auto:0:48": {
+     "machine": "0000000000000001",
+     "max_cpu": 0.2,
+     "state": "ready"
+    },
+    "met-burn:0:48": {
+     "machine": "0000000000000001",
+     "max_cpu": 0.5,
+     "state": "ready"
+    },
+    "met-burn:1:48": {
+     "machine": "0000000000000002",
+     "max_cpu": 0.5,
+     "state": "ready"
+    },
+    "met-idle:0:48": {
+     "machine": "0000000000000001",
+     "max_cpu": 0.2,
+     "state": "ready"
+    }
+   },
+   "uptime": "16:08:51 up  4:16,  1 user,  load average: 11.88, 15.70, 17.28"
+  },
+  {
+   "cgroups": {
+    "m1": {
+     "met-auto/main/0": "/system.slice/docker-9a509e9fb9fc33cee6363a51e2808b9bafd70559cda2cfbe77d01d97aab82b78.scope",
+     "met-burn/main/0": "/system.slice/docker-8c6b37664fea5c42ea6180a90ef4b3198462c5ce60407b2c7318326c1062de52.scope",
+     "met-idle/main/0": "/system.slice/docker-4f3e2bfcc403a558c67c3a7df8c6ee218e795d0debd8010b14303f2c561f9259.scope"
+    },
+    "m2": {
+     "met-burn/main/1": "/system.slice/docker-8c4ebce3d9031c45a6b6ee0151aca0b642af9503843c67b78abd8816b0e515d3.scope"
+    }
+   },
+   "note": "cgroup samplers started",
+   "uptime": "16:08:54 up  4:16,  1 user,  load average: 12.37, 15.74, 17.28"
+  },
+  {
+   "ctrl": "m1",
+   "note": "first complete in-bounds reading",
+   "since_ready_s": 12.41,
+   "uptime": "16:09:04 up  4:17,  1 user,  load average: 15.35, 16.26, 17.43"
+  },
+  {
+   "label": "t+60s",
+   "note": "agreement round",
+   "uptime": "16:09:53 up  4:17,  1 user,  load average: 16.15, 16.44, 17.44"
+  },
+  {
+   "label": "t+80s",
+   "note": "agreement round",
+   "uptime": "16:10:13 up  4:18,  1 user,  load average: 14.59, 16.06, 17.29"
+  },
+  {
+   "label": "t+100s",
+   "note": "agreement round",
+   "uptime": "16:10:32 up  4:18,  1 user,  load average: 11.47, 15.26, 17.00"
+  },
+  {
+   "note": "poll finished",
+   "sweeps": 366,
+   "uptime": "16:10:57 up  4:19,  1 user,  load average: 12.19, 15.06, 16.89"
+  },
+  {
+   "note": "independent measurement over the polling window (from ready+20 s)",
+   "uptime": "16:10:59 up  4:19,  1 user,  load average: 12.19, 15.06, 16.89",
+   "values": {
+    "met-auto/main/0": {
+     "anon_max_MiB": 0.2,
+     "cpu_mean_cores": 0.0223,
+     "mem_minus_inactive_min_max_MiB": [
+      0.5,
+      1.0
+     ],
+     "samples": 120
+    },
+    "met-burn/main/0": {
+     "anon_max_MiB": 256.6,
+     "cpu_mean_cores": 0.4989,
+     "mem_minus_inactive_min_max_MiB": [
+      257.7,
+      258.1
+     ],
+     "samples": 120
+    },
+    "met-burn/main/1": {
+     "anon_max_MiB": 256.6,
+     "cpu_mean_cores": 0.4991,
+     "mem_minus_inactive_min_max_MiB": [
+      257.7,
+      258.0
+     ],
+     "samples": 123
+    },
+    "met-idle/main/0": {
+     "anon_max_MiB": 0.2,
+     "cpu_mean_cores": 0.0011,
+     "mem_minus_inactive_min_max_MiB": [
+      0.6,
+      1.0
+     ],
+     "samples": 120
+    }
+   }
+  },
+  {
+   "note": "custom metric phase",
+   "uptime": "16:10:59 up  4:19,  1 user,  load average: 12.19, 15.06, 16.89"
+  },
+  {
+   "note": "scale to zero phase",
+   "uptime": "16:11:06 up  4:19,  1 user,  load average: 13.14, 15.21, 16.92"
+  },
+  {
+   "deploy_call_s": 0.21,
+   "gone": {
+    "m1": {
+     "app_view": 0.64,
+     "cluster_view": 0.64,
+     "machine_view:m1": 0.64,
+     "machine_view:m2": 0.64,
+     "pods_listed_no_usage": 2.6,
+     "pods_not_listed": 2.6
+    },
+    "m2": {
+     "app_view": 1.18,
+     "cluster_view": 1.18,
+     "machine_view:m1": 1.18,
+     "machine_view:m2": 1.18,
+     "pods_listed_no_usage": 1.18,
+     "pods_not_listed": 1.97
+    },
+    "m4": {
+     "app_view": 1.46,
+     "cluster_view": 1.46,
+     "machine_view:m1": 1.46,
+     "machine_view:m2": 1.46,
+     "pods_listed_no_usage": 1.46,
+     "pods_not_listed": 2.15
+    }
+   },
+   "note": "scale to zero finished",
+   "uptime": "16:12:12 up  4:20,  1 user,  load average: 13.18, 14.94, 16.72"
+  },
+  {
+   "note": "done",
+   "uptime": "16:12:12 up  4:20,  1 user,  load average: 12.84, 14.84, 16.68"
+  }
+ ]
+}

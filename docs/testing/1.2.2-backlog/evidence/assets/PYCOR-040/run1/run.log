@@ -1,0 +1,9 @@
+== control: scripted part on the float copy
+control scripted exit 1 (must not be 0)
+FAIL: 81 of 83 checks hold; 2 failed: A09 every field of every row equals the answer's, with its type (day date only when daily, 8 counters int, complete bool); A10 every field of every row equals the answer's, with its type (day date only when daily, 8 counters int, complete bool)
+== cluster
+== product: live part
+live exit 1
+FAIL: 68 of 71 checks hold; 3 failed, first: L2 the app's row appears with pod_ms >= 175000 and stays the same over 10 s (wit; L2 by app_id over today: exactly one row {'app_id': 'p40-usage-ca82'}, 175000 <=; L5 by kind over today: one row kind 'app' and its pod_ms equals the app's
+git diff of the product trees: 0 lines
+run.sh exit 0

@@ -1,0 +1,213 @@
+uptime  19:35:27 up  7:43,  1 user,  load average: 8.53, 7.05, 11.66
+commit 4562da35e28e5981fef6467b59afc58ac219e2df
+live PYCOR-031 tag 21f687, day 2026-12-16, load 8.53 7.05 11.66, SDK ~/nca123/t2/sdk/python/src/nabedra_container_apps/__init__.py, control False, 18:35:27 UTC
+machines by last octet: 11=0000000000000001, 12=0000000000000002, 13=0000000000000003, 14=0000000000000004
+usage_settle in /etc/nca/config.json (not changed): {'m1': '"usage_settle":{"secs":300,"nanos":0', 'm2': '"usage_settle":{"secs":300,"nanos":0', 'm3': '"usage_settle":{"secs":300,"nanos":0', 'm4': '"usage_settle":{"secs":300,"nanos":0'}
+ok    L0: prices.get() raises NotFoundError on m1, m2 and m4 (no sheet deployed yet)
+ok    L0: costs() without prices= raises NotFoundError
+ok    setup: machine labels are m3 {capacity_type spot, tier gold, zone a}, m4 {tier gold, zone b}, m1 and m2 only the system label ingress=true
+ok    setup: apps A and B deployed (no sheet) and ready
+ok    setup: A runs on m3 (spot) and B on m4
+ok    setup: no sheet was deployed by the setup (prices.get() raises NotFoundError)
+measured for 120 s since ready; removing A and B at 18:37:48 UTC; load 12.60 10.16 12.24
+   tick 1 at 18:38:28 UTC (40 s after the removal): pod_ms A 0 B 0; load 8.76 9.47 11.92
+   tick 2 at 18:42:10 UTC (262 s after the removal): pod_ms A 167747 B 167981; load 14.31 11.16 11.97
+   the app rows have pod_ms A 167747 and B 167981 at 18:42:10 UTC; waiting for the next tick
+   tick 3 at 18:47:13 UTC (565 s after the removal): pod_ms A 167747 B 167981; load 6.10 9.31 10.98
+   settled: at tick 3 (18:47:13 UTC) the app and volume rows were equal to those before the tick; 565 s after the removal
+ok    the window is settled (app rows pod_ms >= 100000, then a tick that leaves them as they were) within 30 min
+
+## P1: no sheet deployed, 10 calls of costs(prices=S1)
+ok    P1: prices.get() raises NotFoundError on m1, m2 and m4 before the calls
+ok    P1: costs() without prices= raises NotFoundError before the calls
+== P1 10 calls: valid bracket at attempt 1; 18:47:13 UTC; load 6.10 9.31 10.98
+ok    P1: all 10 answers equal each other (7 rows)
+ok    P1: the rows are of kind app on m3 and m4, and machine rows of all 4 machines
+      kinds and machines in the answer: {'app': 2, 'machine': 4, 'volume': 1}
+ok    P1 the 10 equal answers group_by ('kind', 'machine_id') [RAW]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P1 the 10 equal answers group_by ('kind', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P1: usage.query rows equal the raw rows with my idle rule in all 8 quantities (9 groups of kind, machine, machine labels)
+ok    P1 after the 10 calls: status().revision, prices.get() on m1 m2 m4, app histories and the tables of m2 and m4 are unchanged
+ok    P1: prices.get() raises NotFoundError on m1, m2 and m4 after the calls
+ok    P1: status().revision is 3 on m1, m2, m4 after the calls (before: {'revision m1': 3, 'revision m2': 3, 'revision m4': 3}; after: {'revision m1': 3, 'revision m2': 3, 'revision m4': 3})
+ok    P1: no new row in deployment, revision_v2 or decl on m2 and m4
+ok    P1: costs() without prices= still raises NotFoundError
+== P1 3 more groupings: valid bracket at attempt 1; 18:47:14 UTC; load 6.10 9.31 10.98
+ok    P1 S1 group_by ('kind',) [RAW]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 3/3; 2 fraction digits in 3/3
+ok    P1 S1 group_by ('kind',) [QUERY]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 3/3; 2 fraction digits in 3/3
+ok    P1 S1 group_by ('machine_label:capacity_type',) [RAW]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    P1 S1 group_by ('machine_label:capacity_type',) [QUERY]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    P1 S1 group_by ('kind', 'app_id', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P1 after the 13 calls: status().revision, prices.get() on m1 m2 m4, app histories and the tables of m2 and m4 are unchanged
+
+## P2: deploy S2
+   receipt: id d-2 kind batch revision 4 action created changes 1
+ok    P2: the receipt has revision 4, action created and one change
+ok    P2: status().revision is 4 on m1, m2 and m4
+FAIL  P2 m2: exactly one new deployment row and one new revision_v2 row, both of kind prices at revision 4, and the decl row of the sheet  ([{'seq': 2, 'kind': 'batch', 'resource_id': 'prices/prices', 'revision': 4}], [{'kind': 'prices', 'resource_id': 'prices', 'revision': 4}], [{'kind': 'prices', 'id': 'prices', 'revision': 4, 'declared': '{"basis":"used","currency":"USD","rules":[{"cpu_core_hour":"321.987654","disk_gib_month":"98765.432101","match":{"tier":"gold"},"memory_gib_hour":"654.321098"},{"cpu_core_hour":"111.222333","disk_gib_month":"33333.444555","match":{},"memory_gib_hour":"222.333444"}]}'}])
+FAIL  P2 m4: exactly one new deployment row and one new revision_v2 row, both of kind prices at revision 4, and the decl row of the sheet  ([{'seq': 2, 'kind': 'batch', 'resource_id': 'prices/prices', 'revision': 4}], [{'kind': 'prices', 'resource_id': 'prices', 'revision': 4}], [{'kind': 'prices', 'id': 'prices', 'revision': 4, 'declared': '{"basis":"used","currency":"USD","rules":[{"cpu_core_hour":"321.987654","disk_gib_month":"98765.432101","match":{"tier":"gold"},"memory_gib_hour":"654.321098"},{"cpu_core_hour":"111.222333","disk_gib_month":"33333.444555","match":{},"memory_gib_hour":"222.333444"}]}'}])
+== P2 costs(), costs(prices=S1), costs(): valid bracket at attempt 1; 18:47:18 UTC; load 6.57 9.35 10.99
+ok    P2 costs() with S2 deployed group_by ('kind', 'machine_id') [RAW]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P2 costs() with S2 deployed group_by ('kind', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P2 costs() with S2 deployed group_by ('kind',) [RAW]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 2/3; 2 fraction digits in 3/3
+ok    P2 costs() with S2 deployed group_by ('kind',) [QUERY]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 2/3; 2 fraction digits in 3/3
+ok    P2 costs() with S2 deployed group_by ('machine_label:capacity_type',) [RAW]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    P2 costs() with S2 deployed group_by ('machine_label:capacity_type',) [QUERY]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    P2 costs() with S2 deployed group_by ('kind', 'app_id', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P2 costs(prices=S1) with S2 deployed group_by ('kind', 'machine_id') [RAW]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P2 costs(prices=S1) with S2 deployed group_by ('kind', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P2 costs(prices=S1) with S2 deployed group_by ('kind',) [RAW]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 3/3; 2 fraction digits in 3/3
+ok    P2 costs(prices=S1) with S2 deployed group_by ('kind',) [QUERY]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 3/3; 2 fraction digits in 3/3
+ok    P2 costs(prices=S1) with S2 deployed group_by ('machine_label:capacity_type',) [RAW]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    P2 costs(prices=S1) with S2 deployed group_by ('machine_label:capacity_type',) [QUERY]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    P2 costs(prices=S1) with S2 deployed group_by ('kind', 'app_id', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P2 costs() after the prices=S1 calls group_by ('kind', 'machine_id') [RAW]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P2 costs() after the prices=S1 calls group_by ('kind', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P2 costs() after the prices=S1 calls group_by ('kind',) [RAW]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 2/3; 2 fraction digits in 3/3
+ok    P2 costs() after the prices=S1 calls group_by ('kind',) [QUERY]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 2/3; 2 fraction digits in 3/3
+ok    P2 costs() after the prices=S1 calls group_by ('machine_label:capacity_type',) [RAW]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    P2 costs() after the prices=S1 calls group_by ('machine_label:capacity_type',) [QUERY]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    P2 costs() after the prices=S1 calls group_by ('kind', 'app_id', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P2: the second costs() has the same rows as the first (a prices= call in between changed nothing)
+ok    P2: the S1 rows differ from the S2 rows in every grouping
+ok    P2: S1 total is at least 10 times the S2 total in the groups of kind app and machine ({'app': 104.2439024390244, 'machine': 73.68764371175806})
+ok    P2 m1: prices.get() equals S2 in the order of its rules and is not S1
+ok    P2 m2: prices.get() equals S2 in the order of its rules and is not S1
+ok    P2 m4: prices.get() equals S2 in the order of its rules and is not S1
+ok    P2: status().revision is still 4 on m1, m2, m4 after the calls
+ok    P2 after costs(), costs(prices=S1), costs(): status().revision, prices.get() on m1 m2 m4, app histories and the tables of m2 and m4 are unchanged
+
+## P3: costs(prices=SA) and costs(prices=SB) with S2 deployed
+== P3 SA, SB, costs(): valid bracket at attempt 1; 18:47:19 UTC; load 6.57 9.35 10.99
+ok    P3 costs(prices=SA) group_by ('kind', 'machine_id') [RAW]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P3 costs(prices=SA) group_by ('kind', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P3 costs(prices=SA) group_by ('kind',) [RAW]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 2/3; 2 fraction digits in 3/3
+ok    P3 costs(prices=SA) group_by ('kind',) [QUERY]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 2/3; 2 fraction digits in 3/3
+ok    P3 costs(prices=SA) group_by ('machine_label:capacity_type',) [RAW]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    P3 costs(prices=SA) group_by ('machine_label:capacity_type',) [QUERY]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    P3 costs(prices=SA) group_by ('kind', 'app_id', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P3 costs(prices=SB) group_by ('kind', 'machine_id') [RAW]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 6/7; 2 fraction digits in 7/7
+ok    P3 costs(prices=SB) group_by ('kind', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 6/7; 2 fraction digits in 7/7
+ok    P3 costs(prices=SB) group_by ('kind',) [RAW]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 3/3; 2 fraction digits in 3/3
+ok    P3 costs(prices=SB) group_by ('kind',) [QUERY]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 3/3; 2 fraction digits in 3/3
+ok    P3 costs(prices=SB) group_by ('machine_label:capacity_type',) [RAW]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    P3 costs(prices=SB) group_by ('machine_label:capacity_type',) [QUERY]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    P3 costs(prices=SB) group_by ('kind', 'app_id', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 6/7; 2 fraction digits in 7/7
+ok    P3 costs() after them (S2 deployed) group_by ('kind', 'machine_id') [RAW]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P3 costs() after them (S2 deployed) group_by ('kind', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P3 costs() after them (S2 deployed) group_by ('kind',) [RAW]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 2/3; 2 fraction digits in 3/3
+ok    P3 costs() after them (S2 deployed) group_by ('kind',) [QUERY]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 2/3; 2 fraction digits in 3/3
+ok    P3 costs() after them (S2 deployed) group_by ('machine_label:capacity_type',) [RAW]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    P3 costs() after them (S2 deployed) group_by ('machine_label:capacity_type',) [QUERY]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    P3 costs() after them (S2 deployed) group_by ('kind', 'app_id', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P3: the machine row of m3 (spot and gold) differs between SA and SB
+ok    P3: the app row of A on m3 differs between SA and SB
+ok    P3: the machine rows of m1, m2 and m4 are equal between SA and SB
+ok    P3: the app row of B on m4 (gold only) is equal between SA and SB
+      m3 machine row SA (Decimal('809.78'), Decimal('2131.49'), Decimal('2941.27')) SB (Decimal('151.54'), Decimal('399.15'), Decimal('550.69'))
+ok    P3: grouped by machine_label:capacity_type the group spot differs between SA and SB and the group None is equal
+ok    P3 after the calls with SA and SB: status().revision, prices.get() on m1 m2 m4, app histories and the tables of m2 and m4 are unchanged
+
+## P4: deploy SA, then SB
+ok    P4 SA: the receipt has revision 5, action updated and one change
+ok    P4 SA: status().revision is 5 on m1, m2, m4
+ok    P4 SA m1: prices.get() returns the rules in the deployed order ['999999.999999', '4000.111111', '700.444444', '50.777777']
+ok    P4 SA m2: prices.get() returns the rules in the deployed order ['999999.999999', '4000.111111', '700.444444', '50.777777']
+ok    P4 SA m4: prices.get() returns the rules in the deployed order ['999999.999999', '4000.111111', '700.444444', '50.777777']
+ok    P4 SA m2: the stored declaration (table decl) lists the rules in the deployed order
+ok    P4 SA m4: the stored declaration (table decl) lists the rules in the deployed order
+== P4 SA costs(): valid bracket at attempt 1; 18:47:21 UTC; load 6.57 9.35 10.99
+ok    P4 costs() with SA deployed group_by ('kind', 'machine_id') [RAW]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P4 costs() with SA deployed group_by ('kind', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P4 costs() with SA deployed group_by ('kind',) [RAW]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 2/3; 2 fraction digits in 3/3
+ok    P4 costs() with SA deployed group_by ('kind',) [QUERY]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 2/3; 2 fraction digits in 3/3
+ok    P4 costs() with SA deployed group_by ('machine_label:capacity_type',) [RAW]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    P4 costs() with SA deployed group_by ('machine_label:capacity_type',) [QUERY]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    P4 costs() with SA deployed group_by ('kind', 'app_id', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 5/7; 2 fraction digits in 7/7
+ok    P4 SB: the receipt has revision 6, action updated and one change
+ok    P4 SB: status().revision is 6 on m1, m2, m4
+ok    P4 SB m1: prices.get() returns the rules in the deployed order ['999999.999999', '700.444444', '4000.111111', '50.777777']
+ok    P4 SB m2: prices.get() returns the rules in the deployed order ['999999.999999', '700.444444', '4000.111111', '50.777777']
+ok    P4 SB m4: prices.get() returns the rules in the deployed order ['999999.999999', '700.444444', '4000.111111', '50.777777']
+ok    P4 SB m2: the stored declaration (table decl) lists the rules in the deployed order
+ok    P4 SB m4: the stored declaration (table decl) lists the rules in the deployed order
+== P4 SB costs(): valid bracket at attempt 1; 18:47:21 UTC; load 6.57 9.35 10.99
+ok    P4 costs() with SB deployed group_by ('kind', 'machine_id') [RAW]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 6/7; 2 fraction digits in 7/7
+ok    P4 costs() with SB deployed group_by ('kind', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 6/7; 2 fraction digits in 7/7
+ok    P4 costs() with SB deployed group_by ('kind',) [RAW]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 3/3; 2 fraction digits in 3/3
+ok    P4 costs() with SB deployed group_by ('kind',) [QUERY]: 3 rows, every field equals the computation (3 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 3/3; 2 fraction digits in 3/3
+ok    P4 costs() with SB deployed group_by ('machine_label:capacity_type',) [RAW]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    P4 costs() with SB deployed group_by ('machine_label:capacity_type',) [QUERY]: 2 rows, every field equals the computation (2 groups)
+      even/up differ in 0 rows; total reading ['a=b']; total == cpu+memory+disk in 2/2; 2 fraction digits in 2/2
+ok    P4 costs() with SB deployed group_by ('kind', 'app_id', 'machine_id') [QUERY]: 7 rows, every field equals the computation (7 groups)
+      even/up differ in 0 rows; total reading ['a=b', 'total_a']; total == cpu+memory+disk in 6/7; 2 fraction digits in 7/7
+ok    P4: the order read back after SB differs from the order read back after SA
+ok    P4: SA != SB (equality sees the order)
+ok    W: today (UTC) at the end is the day of the start
+
+114 ok, 2 failed; 25 calls of costs(prices=...) in all; load 6.57 9.35 10.99
+  failed: P2 m2: exactly one new deployment row and one new revision_v2 row, both of kind prices at revision 4, and the decl row of the sheet
+  failed: P2 m4: exactly one new deployment row and one new revision_v2 row, both of kind prices at revision 4, and the decl row of the sheet
+exit code 1
+uptime  19:47:22 up  7:55,  1 user,  load average: 6.57, 9.35, 10.99

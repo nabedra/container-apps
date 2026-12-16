@@ -1,0 +1,15 @@
+n	section	collection	case	controller	call	outcome	status	code	request_id	ms	message	verdict	reasons
+1	wf	machines	never existed (well-formed)	m1	get(00000000000000ff)	NotFoundError	404	not_found	req_ebfb6589db934b8383d8cb9fae7c4a03	8	machine 00000000000000ff not found	ok	
+2	wf	machines	never existed (well-formed)	m2	get(00000000000000ff)	NotFoundError	404	not_found	req_d12dc3fcbe954e62a1080058a900b798	5	machine 00000000000000ff not found	ok	
+3	wf	machines	never existed (well-formed)	m4	get(00000000000000ff)	NotFoundError	404	not_found	req_629dd57caeca4cc381dd866ca15b165a	9	machine 00000000000000ff not found	ok	
+4	wf	volumes	never existed (well-formed)	m1	get(v-00000000000000ff)	NotFoundError	404	not_found	req_5cb78194e4864a63be38b5a62d71e787	2	volume not found	ok	
+5	wf	volumes	never existed (well-formed)	m2	get(v-00000000000000ff)	NotFoundError	404	not_found	req_13e4f2c618c9440f80cf1795e6b473d3	3	volume not found	ok	
+6	wf	volumes	never existed (well-formed)	m4	get(v-00000000000000ff)	NotFoundError	404	not_found	req_4fc0570539084ef497111e126c28f345	3	volume not found	ok	
+7	wf	jobs.runs	never existed (well-formed)	m1	get(r-00000000000000ff)	NotFoundError	404	not_found	req_ad8db5b867284d8b86cb0985527cb9c5	3	run "r-00000000000000ff" not found	ok	
+8	wf	jobs.runs	never existed (well-formed)	m2	get(r-00000000000000ff)	NotFoundError	404	not_found	req_66e8ac49c69d49a7a1458f5123acd163	3	run "r-00000000000000ff" not found	ok	
+9	wf	jobs.runs	never existed (well-formed)	m4	get(r-00000000000000ff)	NotFoundError	404	not_found	req_a8b6d03b804645a9a21c7dee50a5b414	2	run "r-00000000000000ff" not found	ok	
+10	wf	machines	missing name (well-formed)	m1	machines.remove	returned NoneType				2		ok	
+11	wf	machines	missing name (well-formed)	m1	machines.remove(force=True)	returned NoneType				3		ok	
+12	wf	tokens	missing name (well-formed)	m1	tokens.revoke	returned NoneType				70		ok	
+13	wf	volumes	missing name (well-formed)	m1	volumes.remove	NotFoundError	404	not_found	req_20c43cd098a241ddb54c6fd70fd7e79b	78	volume not found	ok	
+14	wf	jobs.runs	missing name (well-formed)	m1	jobs.runs.cancel	NotFoundError	404	not_found	req_db6b4dac13044fccb147b5a05688bce6	11	run "r-00000000000000ff" not found	ok	

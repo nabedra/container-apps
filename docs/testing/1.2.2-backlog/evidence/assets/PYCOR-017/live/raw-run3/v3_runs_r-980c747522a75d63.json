@@ -1,0 +1,47 @@
+{
+ "attempt": 1,
+ "attempts": [
+  {
+   "attempt": 1,
+   "created_at": 1797444986568,
+   "exit_code": 0,
+   "finished_at": 1797444993995,
+   "machine_id": "0000000000000003",
+   "message": null,
+   "pending_ms": 2878,
+   "pod_id": "_crons:report.r-980c747522a75d63:1",
+   "started_at": 1797444989446,
+   "state": "succeeded"
+  }
+ ],
+ "created_at": 1797444986568,
+ "event_id": null,
+ "exit_code": 0,
+ "finished_at": 1797444993995,
+ "id": "r-980c747522a75d63",
+ "image": "172.31.240.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f",
+ "job_id": "report",
+ "job_incarnation": 1,
+ "message": null,
+ "reason": null,
+ "revision": 1,
+ "scheduled_at": null,
+ "started_at": 1797444989446,
+ "state": "succeeded",
+ "trigger": "manual",
+ "usage": {
+  "complete": true,
+  "cpu_burst_core_ms": 0,
+  "cpu_reserved_core_ms": 1811,
+  "cpu_used_core_ms": 0,
+  "day": null,
+  "disk_mib_ms": 0,
+  "group": {
+   "job_id": "report"
+  },
+  "memory_burst_mib_ms": 0,
+  "memory_reserved_mib_ms": 1854976,
+  "memory_used_mib_ms": 0,
+  "pod_ms": 7246
+ }
+}

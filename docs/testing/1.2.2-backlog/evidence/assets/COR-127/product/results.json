@@ -1,0 +1,693 @@
+{
+ "checks": [
+  {
+   "check": "A.first_in_bounds_within_90s[m1]",
+   "ok": true,
+   "required": true,
+   "since_ready_s": 11.55
+  },
+  {
+   "check": "A.first_in_bounds_within_90s[m2]",
+   "ok": true,
+   "required": true,
+   "since_ready_s": 11.6
+  },
+  {
+   "check": "A.first_in_bounds_within_90s[m4]",
+   "ok": true,
+   "required": true,
+   "since_ready_s": 11.67
+  },
+  {
+   "check": "A.burner_readings_after_first_in_bounds",
+   "examples": [
+    [
+     "m1",
+     0.382,
+     270241792
+    ],
+    [
+     "m2",
+     0.382,
+     270241792
+    ],
+    [
+     "m4",
+     0.382,
+     270241792
+    ],
+    [
+     "m1",
+     0.382,
+     270241792
+    ],
+    [
+     "m2",
+     0.382,
+     270241792
+    ],
+    [
+     "m4",
+     0.382,
+     270241792
+    ],
+    [
+     "m1",
+     0.382,
+     270241792
+    ],
+    [
+     "m2",
+     0.382,
+     270241792
+    ]
+   ],
+   "ok": false,
+   "outside": 69,
+   "reads": 668,
+   "required": false
+  },
+  {
+   "check": "A.idle_below_0.05",
+   "max_cpu": 0.002,
+   "ok": true,
+   "reads": 342,
+   "required": true
+  },
+  {
+   "check": "A.sweeps_without_error",
+   "errors": 0,
+   "first": [],
+   "ok": true,
+   "required": false
+  },
+  {
+   "anon_max_MiB": 256.6,
+   "check": "B.load_is_real[met-burn/main/0]",
+   "cpu_mean_cores": null,
+   "mem_minus_inactive_min_max_MiB": [
+    257.7,
+    258.3
+   ],
+   "ok": false,
+   "required": true,
+   "samples": 116
+  },
+  {
+   "anon_max_MiB": 256.6,
+   "check": "B.load_is_real[met-burn/main/1]",
+   "cpu_mean_cores": null,
+   "mem_minus_inactive_min_max_MiB": [
+    259.9,
+    260.4
+   ],
+   "ok": false,
+   "required": true,
+   "samples": 120
+  },
+  {
+   "check": "B.api_vs_cgroup_cpu_within_10pct",
+   "max_rel_diff": 0.161,
+   "median_rel_diff": 0.037,
+   "ok": true,
+   "required": false,
+   "samples": 42
+  },
+  {
+   "check": "B.api_vs_cgroup_mem_within_10pct",
+   "max_rel_diff": 0.0014,
+   "ok": true,
+   "required": false,
+   "samples": 42
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m1 t+60s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m2 t+60s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m4 t+60s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m1 t+80s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m2 t+80s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m4 t+80s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m1 t+100s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m2 t+100s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "attempts": 1,
+   "check": "C.views_agree[m4 t+100s]",
+   "error": null,
+   "mismatches": [],
+   "ok": true,
+   "paired": true,
+   "required": true
+  },
+  {
+   "check": "C.controllers_agree[t+100s]",
+   "disagree": [],
+   "identical": 24,
+   "ok": true,
+   "required": true,
+   "round": "t+100s",
+   "values": 24
+  },
+  {
+   "check": "C.controllers_agree[t+60s]",
+   "disagree": [],
+   "identical": 24,
+   "ok": true,
+   "required": true,
+   "round": "t+60s",
+   "values": 24
+  },
+  {
+   "check": "C.controllers_agree[t+80s]",
+   "disagree": [],
+   "identical": 24,
+   "ok": true,
+   "required": true,
+   "round": "t+80s",
+   "values": 24
+  },
+  {
+   "check": "D.age_estimate_ordinary_within_60s",
+   "max_unchanged_s": 22.25,
+   "ok": true,
+   "pods_measured": 9,
+   "required": true,
+   "skipped_constant": []
+  },
+  {
+   "check": "D.age_estimate_autoscaled_within_15s",
+   "max_unchanged_s": 12.04,
+   "ok": true,
+   "pods_measured": 3,
+   "required": true,
+   "skipped_constant": []
+  },
+  {
+   "ack_s": 0.003,
+   "check": "E.custom_42_on_every_controller_within_30s",
+   "ok": true,
+   "required": true,
+   "seen": {
+    "m1": 0.005,
+    "m2": 0.009,
+    "m4": 0.013
+   }
+  },
+  {
+   "check": "E.custom_42_still_there_3s_later",
+   "ok": true,
+   "required": true,
+   "values": {
+    "m1": 42.0,
+    "m2": 42.0,
+    "m4": 42.0
+   }
+  },
+  {
+   "check": "E.custom_only_in_its_app_view",
+   "ok": true,
+   "other_views": {
+    "m1": [
+     {},
+     {},
+     {}
+    ],
+    "m2": [
+     {},
+     {},
+     {}
+    ],
+    "m4": [
+     {},
+     {},
+     {}
+    ]
+   },
+   "required": false
+  },
+  {
+   "ack_s": 0.003,
+   "check": "E.second_push_43_latest_on_every_controller_within_30s",
+   "ok": true,
+   "required": true,
+   "seen": {
+    "m1": 0.007,
+    "m2": 0.011,
+    "m4": 0.014
+   }
+  },
+  {
+   "check": "E.latest_stays_43",
+   "ok": true,
+   "required": true,
+   "values": {
+    "m1": 43.0,
+    "m2": 43.0,
+    "m4": 43.0
+   }
+  },
+  {
+   "check": "E.reading_timestamp_is_push_time",
+   "explicit_push_timestamp": 1797433460.863961,
+   "ok": false,
+   "reading_minus_read_wall_s": {
+    "m1": 0.001,
+    "m2": 0.001,
+    "m4": 0.001
+   },
+   "reading_timestamps": {
+    "m1": 1797433480.867,
+    "m2": 1797433480.871,
+    "m4": 1797433480.874
+   },
+   "required": false
+  },
+  {
+   "check": "F.entries_gone_within_60s[m1]",
+   "deploy_call_s": 0.12,
+   "final": {
+    "burn_pods": [],
+    "cluster": [
+     0.017,
+     4132864
+    ],
+    "conds": {
+     "app_view": true,
+     "cluster_view": true,
+     "machine_view:m1": true,
+     "machine_view:m2": true,
+     "pods_listed_no_usage": true,
+     "pods_not_listed": true
+    },
+    "remaining_apps_report": true,
+    "remaining_pods_sum": [
+     0.017,
+     4132864
+    ],
+    "t": 64.13
+   },
+   "ok": true,
+   "required": true,
+   "since_call_s": {
+    "app_view": 0.15,
+    "cluster_view": 0.15,
+    "machine_view:m1": 0.15,
+    "machine_view:m2": 0.15,
+    "pods_listed_no_usage": 1.14,
+    "pods_not_listed": 1.14
+   }
+  },
+  {
+   "check": "F.stayed_gone_and_others_still_report[m1]",
+   "final": {
+    "burn_pods": [],
+    "cluster": [
+     0.017,
+     4132864
+    ],
+    "conds": {
+     "app_view": true,
+     "cluster_view": true,
+     "machine_view:m1": true,
+     "machine_view:m2": true,
+     "pods_listed_no_usage": true,
+     "pods_not_listed": true
+    },
+    "remaining_apps_report": true,
+    "remaining_pods_sum": [
+     0.017,
+     4132864
+    ],
+    "t": 64.13
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "F.entries_gone_within_60s[m2]",
+   "deploy_call_s": 0.12,
+   "final": {
+    "burn_pods": [],
+    "cluster": [
+     0.017,
+     4132864
+    ],
+    "conds": {
+     "app_view": true,
+     "cluster_view": true,
+     "machine_view:m1": true,
+     "machine_view:m2": true,
+     "pods_listed_no_usage": true,
+     "pods_not_listed": true
+    },
+    "remaining_apps_report": true,
+    "remaining_pods_sum": [
+     0.017,
+     4132864
+    ],
+    "t": 64.15
+   },
+   "ok": true,
+   "required": true,
+   "since_call_s": {
+    "app_view": 0.17,
+    "cluster_view": 0.17,
+    "machine_view:m1": 0.17,
+    "machine_view:m2": 0.17,
+    "pods_listed_no_usage": 1.19,
+    "pods_not_listed": 1.19
+   }
+  },
+  {
+   "check": "F.stayed_gone_and_others_still_report[m2]",
+   "final": {
+    "burn_pods": [],
+    "cluster": [
+     0.017,
+     4132864
+    ],
+    "conds": {
+     "app_view": true,
+     "cluster_view": true,
+     "machine_view:m1": true,
+     "machine_view:m2": true,
+     "pods_listed_no_usage": true,
+     "pods_not_listed": true
+    },
+    "remaining_apps_report": true,
+    "remaining_pods_sum": [
+     0.017,
+     4132864
+    ],
+    "t": 64.15
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "F.entries_gone_within_60s[m4]",
+   "deploy_call_s": 0.12,
+   "final": {
+    "burn_pods": [],
+    "cluster": [
+     0.017,
+     4132864
+    ],
+    "conds": {
+     "app_view": true,
+     "cluster_view": true,
+     "machine_view:m1": true,
+     "machine_view:m2": true,
+     "pods_listed_no_usage": true,
+     "pods_not_listed": true
+    },
+    "remaining_apps_report": true,
+    "remaining_pods_sum": [
+     0.017,
+     4132864
+    ],
+    "t": 64.16
+   },
+   "ok": true,
+   "required": true,
+   "since_call_s": {
+    "app_view": 0.3,
+    "cluster_view": 0.3,
+    "machine_view:m1": 0.3,
+    "machine_view:m2": 0.3,
+    "pods_listed_no_usage": 1.22,
+    "pods_not_listed": 1.22
+   }
+  },
+  {
+   "check": "F.stayed_gone_and_others_still_report[m4]",
+   "final": {
+    "burn_pods": [],
+    "cluster": [
+     0.017,
+     4132864
+    ],
+    "conds": {
+     "app_view": true,
+     "cluster_view": true,
+     "machine_view:m1": true,
+     "machine_view:m2": true,
+     "pods_listed_no_usage": true,
+     "pods_not_listed": true
+    },
+    "remaining_apps_report": true,
+    "remaining_pods_sum": [
+     0.017,
+     4132864
+    ],
+    "t": 64.16
+   },
+   "ok": true,
+   "required": true
+  }
+ ],
+ "notes": [
+  {
+   "host_cpus": 16,
+   "leader": "0000000000000001",
+   "note": "start",
+   "uptime": "16:02:13 up  4:10,  1 user,  load average: 32.61, 20.49, 18.08",
+   "voters": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+   ],
+   "worker_m3_answer": "TransportError(code='transport', message='TLS verification of https://172.31.254.13:7400 failed: self-signed certificate in certificate chain', request_id=None)"
+  },
+  {
+   "batch": "d-3",
+   "note": "deployed and ready",
+   "uptime": "16:02:27 up  4:10,  1 user,  load average: 33.72, 21.34, 18.40"
+  },
+  {
+   "note": "placement",
+   "pods": {
+    "met-auto:0:78": {
+     "machine": "0000000000000001",
+     "max_cpu": 0.2,
+     "state": "ready"
+    },
+    "met-burn:0:78": {
+     "machine": "0000000000000001",
+     "max_cpu": 0.5,
+     "state": "ready"
+    },
+    "met-burn:1:78": {
+     "machine": "0000000000000002",
+     "max_cpu": 0.5,
+     "state": "ready"
+    },
+    "met-idle:0:78": {
+     "machine": "0000000000000001",
+     "max_cpu": 0.2,
+     "state": "ready"
+    }
+   },
+   "uptime": "16:02:27 up  4:10,  1 user,  load average: 33.72, 21.34, 18.40"
+  },
+  {
+   "cgroups": {
+    "m1": {
+     "met-auto/main/0": "/system.slice/docker-b621e1d47486641b54279bf4b3eb5e416602bf711a02139f08ceb4d4879ee651.scope",
+     "met-burn/main/0": "/system.slice/docker-5f29a99483119ac54931c684fb4d2f14fcb16b773e9daf26d1063a626433a909.scope",
+     "met-idle/main/0": "/system.slice/docker-f2fb94af24df4248c25560a00e426cde7c2b492cb147799fa17d24f1a745b31a.scope"
+    },
+    "m2": {
+     "met-burn/main/1": "/system.slice/docker-31b3f45b9b1e082dd5f5afab9f334dbea517294a326eef02f1af4c0f201fa62c.scope"
+    }
+   },
+   "note": "cgroup samplers started",
+   "uptime": "16:02:30 up  4:10,  1 user,  load average: 33.72, 21.34, 18.40"
+  },
+  {
+   "ctrl": "m1",
+   "note": "first complete in-bounds reading",
+   "since_ready_s": 11.55,
+   "uptime": "16:02:39 up  4:10,  1 user,  load average: 30.91, 21.15, 18.37"
+  },
+  {
+   "ctrl": "m2",
+   "note": "first complete in-bounds reading",
+   "since_ready_s": 11.6,
+   "uptime": "16:02:39 up  4:10,  1 user,  load average: 30.91, 21.15, 18.37"
+  },
+  {
+   "ctrl": "m4",
+   "note": "first complete in-bounds reading",
+   "since_ready_s": 11.67,
+   "uptime": "16:02:39 up  4:10,  1 user,  load average: 30.91, 21.15, 18.37"
+  },
+  {
+   "label": "t+60s",
+   "note": "agreement round",
+   "uptime": "16:03:29 up  4:11,  1 user,  load average: 38.63, 24.45, 19.62"
+  },
+  {
+   "label": "t+80s",
+   "note": "agreement round",
+   "uptime": "16:03:49 up  4:11,  1 user,  load average: 39.10, 25.47, 20.06"
+  },
+  {
+   "label": "t+100s",
+   "note": "agreement round",
+   "uptime": "16:04:08 up  4:12,  1 user,  load average: 34.94, 25.49, 20.18"
+  },
+  {
+   "note": "poll finished",
+   "sweeps": 363,
+   "uptime": "16:04:33 up  4:12,  1 user,  load average: 26.86, 24.37, 19.95"
+  },
+  {
+   "note": "independent measurement over the polling window (from ready+20 s)",
+   "uptime": "16:04:33 up  4:12,  1 user,  load average: 26.86, 24.37, 19.95",
+   "values": {
+    "met-auto/main/0": {
+     "anon_max_MiB": 0.2,
+     "cpu_mean_cores": null,
+     "mem_minus_inactive_min_max_MiB": [
+      0.5,
+      1.0
+     ],
+     "samples": 116
+    },
+    "met-burn/main/0": {
+     "anon_max_MiB": 256.6,
+     "cpu_mean_cores": null,
+     "mem_minus_inactive_min_max_MiB": [
+      257.7,
+      258.3
+     ],
+     "samples": 116
+    },
+    "met-burn/main/1": {
+     "anon_max_MiB": 256.6,
+     "cpu_mean_cores": null,
+     "mem_minus_inactive_min_max_MiB": [
+      259.9,
+      260.4
+     ],
+     "samples": 120
+    },
+    "met-idle/main/0": {
+     "anon_max_MiB": 0.2,
+     "cpu_mean_cores": null,
+     "mem_minus_inactive_min_max_MiB": [
+      2.9,
+      3.3
+     ],
+     "samples": 116
+    }
+   }
+  },
+  {
+   "note": "custom metric phase",
+   "uptime": "16:04:33 up  4:12,  1 user,  load average: 26.86, 24.37, 19.95"
+  },
+  {
+   "note": "scale to zero phase",
+   "uptime": "16:04:41 up  4:12,  1 user,  load average: 25.19, 24.06, 19.88"
+  },
+  {
+   "deploy_call_s": 0.12,
+   "gone": {
+    "m1": {
+     "app_view": 0.15,
+     "cluster_view": 0.15,
+     "machine_view:m1": 0.15,
+     "machine_view:m2": 0.15,
+     "pods_listed_no_usage": 1.14,
+     "pods_not_listed": 1.14
+    },
+    "m2": {
+     "app_view": 0.17,
+     "cluster_view": 0.17,
+     "machine_view:m1": 0.17,
+     "machine_view:m2": 0.17,
+     "pods_listed_no_usage": 1.19,
+     "pods_not_listed": 1.19
+    },
+    "m4": {
+     "app_view": 0.3,
+     "cluster_view": 0.3,
+     "machine_view:m1": 0.3,
+     "machine_view:m2": 0.3,
+     "pods_listed_no_usage": 1.22,
+     "pods_not_listed": 1.22
+    }
+   },
+   "note": "scale to zero finished",
+   "uptime": "16:05:46 up  4:13,  1 user,  load average: 12.25, 20.47, 18.92"
+  },
+  {
+   "note": "done",
+   "uptime": "16:05:46 up  4:13,  1 user,  load average: 12.25, 20.47, 18.92"
+  }
+ ]
+}

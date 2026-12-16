@@ -1,0 +1,115 @@
+PYSEC-010 mutant; python 3.14.4; sdk /home/dev/nca123/rel/mut-PYSEC-010; endpoint https://172.31.251.12:7400; image 172.31.251.29:5000/live/busybox:stable
+uptime at the start: 19:36:02 up  7:44,  1 user,  load average: 15.09, 8.91, 12.11
+join m2 as controller: exit 0, 7 s
+join m3 as worker: exit 0, 7 s
+join m4 as controller: exit 0, 10 s
+join m5 as worker: exit 0, 8 s
+cluster: voters 3, machines 5, quorum True
+machines: m1=0000000000000001 controller 1.2.2 active, m2=0000000000000002 controller 1.2.2 active, m3=0000000000000003 worker 1.2.2 active, m4=0000000000000004 controller 1.2.2 active, m5=0000000000000005 worker 1.2.2 active
+setup deploy 1: created, 13 changes; state ready
+web revisions [1, 2]; rollback target 1
+finished run r-89bc78ff75e63f89: succeeded
+retained volume v-21c95125178f5252
+open volume requests: a=v1:creating, b=v2:creating, c=v3:creating, d=v4:creating
+keys: read 1bcdfe3c42ac, infrastructure 152864cd3e99, deploy 5a7535acac4e, admin ac98aa4951f9; join tokens 43509ebf96bf (join-as-worker), 53204bebe339 (join-as-controller); victim 2744a6518ab4
+setup done after 136 s; uptime 19:38:19 up  7:46,  1 user,  load average: 9.22, 9.58, 11.98
+== key read (columns of scope read) ==  uptime 19:38:19 up  7:46,  1 user,  load average: 9.22, 9.58, 11.98
+ok    E1/E2 read: the first call (cluster.status) succeeds and writes the handshake and its own request  [ok; lines ['GET /v3/info', 'GET /v3/cluster/status']]
+-- 42 calls that must be refused (read) --
+FAIL  read           deploy[app, env]                 want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/deploy (request req_3de6bc17bb654c4ab9ca07db1495d622)
+FAIL  read           deploy[app, dry_run]             want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/deploy (request req_b51382ce3bba49ae975c2a6551f60a19)
+FAIL  read           deploy[job, env]                 want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/deploy (request req_9b78228677fa456cb723ed8b382570b4)
+FAIL  read           deploy[webhook]                  want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/deploy (request req_79cb1d1c74ac4054a5d11fd6a458fa85)
+FAIL  read           deploy[prices]                   want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/deploy (request req_2867df5e61f44165963e2fccedc378d4)
+FAIL  read           deploy[machine_scale]            want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/deploy (request req_d3cffbc1bf9442d5a83abd2500636bdb)
+FAIL  read           deploy[app outside the grant]    want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/deploy (request req_ca67788e0d2e4a49b77a98f7953f0ca0)
+FAIL  read           deploy[app connects_to]          want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/deploy (request req_d84f0a43fc8e4d42a96b3a4cfd6e57fe)
+FAIL  read           deploy[new app]                  want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/deploy (request req_60fdd9b1d4cf452a8463a9d51a703cd4)
+FAIL  read           apps.stop                        want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/apps/{app_id} (request req_1c1bbe19c296480e95cee9b5cd1770cb)
+FAIL  read           apps.start                       want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/apps/{app_id} (request req_7003d0ea57104a29a63ac8cd9035fd2a)
+FAIL  read           apps.restart                     want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/apps/{app_id} (request req_b4d32fe2653642a5a123f5fd6660b424)
+FAIL  read           apps.rollback                    want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/apps/{app_id} (request req_5776f339b2cb4844ae180c4d3db6cb56)
+FAIL  read           apps.metrics_push                want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/apps/{app_id}/metrics (request req_70abd9c7588c46509cc490d6c539266c)
+FAIL  read           apps.set_max_runtime             want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/apps/{app_id} (request req_042d04637d3c462c8e8984853474776d)
+FAIL  read           jobs.run                         want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/jobs/{cron_id}/runs (request req_7f4fc283a58f4216ab5ff183fb8b376c)
+FAIL  read           jobs.pause                       want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/jobs/{cron_id} (request req_5814ed88ee374763b5f3fd16e5c6ccd5)
+FAIL  read           jobs.resume                      want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/jobs/{cron_id} (request req_52de6db751b342d783fea35508dfdd5b)
+FAIL  read           jobs.runs.cancel                 want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/runs/{run_id} (request req_e752717cea88467eb166f0be8cd01198)
+FAIL  read           machines.invite[worker]          want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/machines:invite (request req_955308a5f729435da35309b672d5b441)
+FAIL  read           machines.invite[controller]      want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/machines:invite (request req_76d4fe587f6d424ebe332b344ddfac11)
+FAIL  read           machines.label                   want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/machines/{id} (request req_b0f54effd73a4706832931c6512eadbc)
+FAIL  read           secrets.set                      want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call PUT /v3/secrets/{name} (request req_e841ce5b059348379c52ebcb725051c7)
+FAIL  read           tokens.list                      want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call GET /v3/tokens (request req_5928599ee75e4a17aa6204fd28ef5080)
+FAIL  read           tokens.create                    want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/tokens (request req_74256521d37f4025a61f49234f0b0550)
+FAIL  read           webhooks.test                    want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/webhooks/{name} (request req_0deb4d6c95f64d1db075b221edf5b752)
+FAIL  read           certificates.add                 want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/certificates (request req_86edf32e88fd403dad941cd01ab8a1bd)
+FAIL  read           apps.remove                      want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/apps/{app_id} (request req_7d1366e65fce468ab79a5528213845b5)
+FAIL  read           jobs.remove                      want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/jobs/{cron_id} (request req_3b2223fbacc14fad9cf1644896f85c07)
+FAIL  read           volumes.remove                   want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/volumes/{volume_id} (request req_a27e2b330a1548908cc0a2576b135bf5)
+FAIL  read           secrets.remove                   want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/secrets/{name} (request req_a9aa0812ab7f4048a91f0ba85bee5804)
+FAIL  read           tokens.revoke                    want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/tokens/{id} (request req_a0e6147b3ff74828bf7eae1b374787b3)
+FAIL  read           prices.remove                    want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/prices (request req_925d9fc0a13641fa85de344067bd2fd4)
+FAIL  read           webhooks.remove                  want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/webhooks/{name} (request req_be28235961fb49d4843876590e364f60)
+FAIL  read           certificates.remove              want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/certificates/{id} (request req_581c12ed5e884e4c994ef659a27d496f)
+FAIL  read           machine_scale.remove             want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/machine-scale (request req_19b10aacd7094ed1a09cf9d43581259e)
+FAIL  read           machines.drain[controller]       want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/machines/{id} (request req_6432040544b94906abe077f5e0b4c1c1)
+FAIL  read           machines.remove[controller]      want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/machines/{id} (request req_59f786bf22974036b6b76d80aef8b15b)
+FAIL  read           machines.drain[worker]           want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/machines/{id} (request req_28790aa2b3bd47eeb5c849c3055a562f)
+FAIL  read           machines.remove[worker]          want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call DELETE /v3/machines/{id} (request req_44304ac7937b452fa4adc9163de5c5ea)
+FAIL  read           volumes.done                     want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/volumes/{volume_id} (request req_d6cb7edde0694b3fafc4cff590cb25c1)
+FAIL  read           volumes.failed                   want F got AuthenticationError 1 req    0.0s  raised AuthenticationError (forbidden): forbidden: scope read cannot call POST /v3/volumes/{volume_id} (request req_cfc65a693da6401f9b87c8ba5eb2377e)
+ok    E3 read refused calls: apps before and after are identical  [5 items]
+ok    E3 read refused calls: secrets before and after are identical  [3 items]
+ok    E3 read refused calls: tokens before and after are identical  [11 items]
+ok    E3 read refused calls: machines before and after are identical  [5 items]
+ok    E3 read refused calls: revision before and after are identical  [revision 4]
+extra read refused calls: jobs identical
+extra read refused calls: volumes identical
+extra read refused calls: webhooks identical
+extra read refused calls: certificates identical
+extra read refused calls: machine_scale identical
+extra read refused calls: prices identical
+-- 37 calls that must succeed (read) --
+ok    read           cluster.status                   want o got ok              1 req    0.0s
+ok    read           cluster.resources                want o got ok              1 req    0.0s
+ok    read           cluster.metrics                  want o got ok              1 req    0.0s
+ok    read           cluster.watch                    want o got ok              1 req    4.2s
+ok    read           apps.list                        want o got ok              1 req    0.0s
+ok    read           apps.get[web]                    want o got ok              1 req    0.0s
+ok    read           apps.get[outside the grant]      want o got ok              1 req    0.0s
+ok    read           apps.status                      want o got ok              1 req    0.0s
+ok    read           apps.pods                        want o got ok              1 req    0.0s
+ok    read           apps.metrics                     want o got ok              1 req    0.0s
+ok    read           apps.history                     want o got ok              1 req    0.1s
+ok    read           apps.sources                     want o got ok              1 req    0.0s
+ok    read           apps.logs                        want o got ok              1 req    0.0s
+ok    read           jobs.list                        want o got ok              1 req    0.0s
+ok    read           jobs.get[job]                    want o got ok              1 req    0.0s
+ok    read           jobs.runs.list                   want o got ok              1 req    0.0s
+ok    read           jobs.runs.get                    want o got ok              1 req    0.0s
+ok    read           jobs.runs.logs                   want o got ok              1 req    0.0s
+ok    read           jobs.runs.wait                   want o got ok              1 req    0.0s
+ok    read           machines.list                    want o got ok              1 req    0.0s
+ok    read           machines.get                     want o got ok              1 req    0.0s
+ok    read           machines.metrics                 want o got ok              1 req    0.0s
+ok    read           machines.pods                    want o got ok              1 req    0.0s
+ok    read           machines.drain_status            want o got ok              1 req    0.0s
+ok    read           volumes.list                     want o got ok              1 req    0.0s
+ok    read           volumes.get                      want o got ok              1 req    0.0s
+ok    read           secrets.list                     want o got ok              1 req    0.0s
+ok    read           secrets.get                      want o got ok              1 req    0.0s
+ok    read           usage.query                      want o got ok              1 req    0.0s
+ok    read           usage.costs                      want o got ok              1 req    0.0s
+ok    read           prices.get                       want o got ok              1 req    0.0s
+ok    read           webhooks.list                    want o got ok              1 req    0.0s
+ok    read           webhooks.get                     want o got ok              1 req    0.0s
+ok    read           webhooks.deliveries              want o got ok              1 req    0.0s
+ok    read           certificates.list                want o got ok              1 req    0.0s
+ok    read           certificates.get                 want o got ok              1 req    0.0s
+ok    read           machine_scale.get                want o got ok              1 req    0.0s
+FAIL  E1 read: every refused call raised exactly ForbiddenError (forbidden, 403, a request id) after 1 request  [0 of 42]
+ok    E2 read: every permitted call succeeded  [37 of 37]
+-- read: 79 calls, 42 not as expected --
+uptime at the end: 19:38:23 up  7:46,  1 user,  load average: 8.56, 9.44, 11.92
+calls: 79 (42 expected refused, 0 as expected; 37 expected permitted, 37 as expected); checks: 8
+FAILED: 43 expectation(s) not met

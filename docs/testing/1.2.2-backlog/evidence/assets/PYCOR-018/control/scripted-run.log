@@ -1,0 +1,93 @@
+== negative control: scripted check on the mutant SDK (stop writes the spec read earlier) ==
+diff -ru '--exclude=__pycache__' sdk/python/src/nabedra_container_apps/_apps.py /tmp/nca-bl-pycor018.zVmYBr/src/nabedra_container_apps/_apps.py
+--- sdk/python/src/nabedra_container_apps/_apps.py	2026-12-15 17:55:25.599269258 +0100
++++ /tmp/nca-bl-pycor018.zVmYBr/src/nabedra_container_apps/_apps.py	2026-12-16 18:17:56.734277379 +0100
+@@ -55,7 +55,9 @@
+ 
+     def get(self, app_id: str) -> App:
+         """The app's stored declaration. Raises ``NotFoundError`` when it does not exist."""
+-        return spec_from_wire(self._transport, App, self._transport.request("GET", _path(app_id)), "App")
++        declaration = spec_from_wire(self._transport, App, self._transport.request("GET", _path(app_id)), "App")
++        self.__dict__.setdefault("_seen", {})[app_id] = declaration  # mutant: remember what was read
++        return declaration
+ 
+     def remove(
+         self, app_id: str, *, disconnect: bool = False, if_version: int | None = None,
+@@ -88,6 +90,9 @@
+ 
+     def stop(self, app_id: str) -> None:
+         """Stop all replicas while retaining the declaration and durable data."""
++        earlier = self.__dict__.get("_seen", {}).get(app_id)  # mutant: write the whole spec read earlier
++        if earlier is not None:
++            self._cluster.deploy(earlier)
+         self._transport.request("POST", _path(app_id, ":stop"), {}, write="repeatable")
+ 
+     def restart(self, app_id: str) -> Deployment:
+diff -ru '--exclude=__pycache__' sdk/python/src/nabedra_container_apps/cluster.py /tmp/nca-bl-pycor018.zVmYBr/src/nabedra_container_apps/cluster.py
+--- sdk/python/src/nabedra_container_apps/cluster.py	2026-12-15 17:55:25.599269258 +0100
++++ /tmp/nca-bl-pycor018.zVmYBr/src/nabedra_container_apps/cluster.py	2026-12-16 18:17:56.734393975 +0100
+@@ -109,6 +109,7 @@
+ 
+         transport = self._transport
+         self.apps = AppCollection(transport)
++        self.apps._cluster = self  # mutant
+         self.machines = MachineCollection(transport)
+         self.machine_scale = MachineScaleCollection(transport)
+         self.secrets = SecretCollection(transport)
+uptime  18:17:56 up  6:26,  1 user,  load average: 30.98, 23.06, 15.52
+{
+ "sdk_src": "/tmp/nca-bl-pycor018.zVmYBr/src",
+ "rounds": 10,
+ "checks": 171,
+ "failed": 11,
+ "forbidden_keys": [
+  "MARK",
+  "command",
+  "connects_to",
+  "declaration",
+  "env",
+  "files",
+  "health",
+  "id",
+  "image",
+  "labels",
+  "max_cpu",
+  "max_memory",
+  "max_runtime",
+  "metrics_port",
+  "pod_spec",
+  "port",
+  "requires",
+  "reserved_cpu",
+  "reserved_memory",
+  "resources",
+  "routes",
+  "scale",
+  "spec",
+  "stop_timeout",
+  "volumes"
+ ],
+ "time": "2026-12-16 18:17:57",
+ "load": "30.98 23.06 15.52 3/5238 2829822"
+}
+E1 one request: 30/40 ok
+E2 method, path, no query: 30/30 ok
+E3 body is the operation: 10/10 ok
+E3 body is {}: 20/20 ok
+E4 no declaration key: 30/30 ok
+E5 no declaration value in the bytes: 30/30 ok
+E6 no declaration write in the whole log: 0/1 ok
+E7 restart answer: 10/10 ok
+FAIL {"check": "E1 one request: round 1 stop", "ok": false, "n": 2, "requests": ["POST /v3/deploy", "POST /v3/apps/scripted-app:stop"]}
+FAIL {"check": "E1 one request: round 2 stop", "ok": false, "n": 2, "requests": ["POST /v3/deploy", "POST /v3/apps/scripted-app:stop"]}
+FAIL {"check": "E1 one request: round 3 stop", "ok": false, "n": 2, "requests": ["POST /v3/deploy", "POST /v3/apps/scripted-app:stop"]}
+FAIL {"check": "E1 one request: round 4 stop", "ok": false, "n": 2, "requests": ["POST /v3/deploy", "POST /v3/apps/scripted-app:stop"]}
+FAIL {"check": "E1 one request: round 5 stop", "ok": false, "n": 2, "requests": ["POST /v3/deploy", "POST /v3/apps/scripted-app:stop"]}
+FAIL {"check": "E1 one request: round 6 stop", "ok": false, "n": 2, "requests": ["POST /v3/deploy", "POST /v3/apps/scripted-app:stop"]}
+FAIL {"check": "E1 one request: round 7 stop", "ok": false, "n": 2, "requests": ["POST /v3/deploy", "POST /v3/apps/scripted-app:stop"]}
+FAIL {"check": "E1 one request: round 8 stop", "ok": false, "n": 2, "requests": ["POST /v3/deploy", "POST /v3/apps/scripted-app:stop"]}
+FAIL {"check": "E1 one request: round 9 stop", "ok": false, "n": 2, "requests": ["POST /v3/deploy", "POST /v3/apps/scripted-app:stop"]}
+FAIL {"check": "E1 one request: round 10 stop", "ok": false, "n": 2, "requests": ["POST /v3/deploy", "POST /v3/apps/scripted-app:stop"]}
+FAIL {"check": "E6 no declaration write in the whole log", "ok": false, "found": ["POST /v3/deploy", "POST /v3/deploy", "POST /v3/deploy", "POST /v3/deploy", "POST /v3/deploy", "POST /v3/deploy", "POST /v3/deploy", "POST /v3/deploy", "POST /v3/deploy", "POST /v3/deploy"], "total_requests": 91}
+exit code 1 (must not be 0)
+uptime  18:17:57 up  6:26,  1 user,  load average: 30.98, 23.06, 15.52

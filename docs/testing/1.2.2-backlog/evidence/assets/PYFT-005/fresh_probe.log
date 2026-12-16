@@ -1,0 +1,3 @@
+pool before the write: 1 connection, bytes it has received so far: 592, dead: False
+attempt failed after 0.001 s: sent=True fresh=False (the connection closed before an answer arrived talking to https://127.0.0.1:41349)
+the write returned after 0.591 s; requests of the write: [('POST', 1, '21e10813'), ('POST', 2, '21e10813')]

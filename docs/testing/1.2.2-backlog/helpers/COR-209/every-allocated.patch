@@ -1,0 +1,12 @@
+diff --git a/daemon/src/net/dns.rs b/daemon/src/net/dns.rs
+--- a/daemon/src/net/dns.rs
++++ b/daemon/src/net/dns.rs
+@@ -70,7 +70,7 @@ pub fn table_from_view(view: &View) -> DnsTable {
+         }
+         let app = e.instance.app.to_ascii_lowercase();
+         let all = records.entry(format!("{app}.{ZONE}")).or_default();
+-        if e.ready {
++        if true {
+             all.push(e.ip);
+             records
+                 .entry(format!("{}.{app}.{ZONE}", e.instance.ordinal))

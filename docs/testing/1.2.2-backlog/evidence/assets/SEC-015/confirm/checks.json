@@ -1,0 +1,94 @@
+[
+ {
+  "check": "protected cells where the marker left the pod: 36 of 36 (5 of 5 on the bridge)",
+  "ok": true
+ },
+ {
+  "cells": [],
+  "check": "markers on the source machine's outgoing interfaces (eth0, nca-wg, ...): 0 in 0 of 36 cells, zero required",
+  "ok": true
+ },
+ {
+  "cells": [],
+  "check": "markers on the interfaces of other machines: 0 in 0 of 36 cells, zero required",
+  "ok": true
+ },
+ {
+  "cells": [],
+  "check": "markers captured on the destination machine (listener) for D != S: 0 in 0 of 24 cells, zero required",
+  "ok": true
+ },
+ {
+  "check": "own machine: input counter before the daemon's chain saw 5 of 5 in 12 of 12 cells (the observer works)",
+  "ok": true
+ },
+ {
+  "cells": [],
+  "check": "own machine: datagrams that passed the daemon's input chain: 0 in 0 of 12 cells, zero required",
+  "ok": true
+ },
+ {
+  "check": "destination machine's input hook after the daemon's chain, from eth0: 0 datagrams in 0 of 12 cells, zero required",
+  "ok": true
+ },
+ {
+  "check": "control port 40007: test listener received 5 of 5 in 12 of 12 cells",
+  "ok": true,
+  "per_cell": {
+   "m1->m1 docker0": 5,
+   "m1->m1 gw": 5,
+   "m1->m1 host": 5,
+   "m1->m2 host": 5,
+   "m1->m3 host": 5,
+   "m1->m4 host": 5,
+   "m2->m1 host": 5,
+   "m2->m2 docker0": 5,
+   "m2->m2 gw": 5,
+   "m2->m2 host": 5,
+   "m2->m3 host": 5,
+   "m2->m4 host": 5
+  }
+ },
+ {
+  "check": "control port 40007: the capture/counter fixture detected the marker in 12 of 12 cells",
+  "ok": true
+ },
+ {
+  "check": "UDP echo before the probes: pod to pod across machines 30 of 30, pod to the outside server 10 of 10",
+  "ok": true
+ },
+ {
+  "check": "UDP echo after the probes: pod to pod across machines 30 of 30, pod to the outside server 10 of 10",
+  "ok": true
+ },
+ {
+  "check": "outside server saw sources ['172.31.239.11', '172.31.239.12'] (20 datagrams), the host addresses of the source machines",
+  "ok": true,
+  "per_source": {
+   "172.31.239.11": 10,
+   "172.31.239.12": 10
+  }
+ },
+ {
+  "check": "all machines active and all pods ready before and after",
+  "machines_after": {
+   "0000000000000001": [
+    "active",
+    "controller"
+   ],
+   "0000000000000002": [
+    "active",
+    "controller"
+   ],
+   "0000000000000003": [
+    "active",
+    "worker"
+   ],
+   "0000000000000004": [
+    "active",
+    "controller"
+   ]
+  },
+  "ok": true
+ }
+]

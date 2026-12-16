@@ -1,0 +1,60 @@
+{"i": 0, "sched": 1797437280.0693, "t": 1797437280.1658, "nonce": "a-0", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-0"}, "result": "reached", "ms": 658.9}
+{"i": 1, "sched": 1797437281.0526, "t": 1797437281.0536, "nonce": "a-1", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-1"}, "result": "reached", "ms": 172.8}
+{"i": 2, "sched": 1797437282.036, "t": 1797437282.0366, "nonce": "a-2", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-2"}, "result": "reached", "ms": 194.9}
+{"i": 3, "sched": 1797437283.0193, "t": 1797437283.0198, "nonce": "a-3", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-3"}, "result": "reached", "ms": 6.0}
+{"i": 4, "sched": 1797437284.0026, "t": 1797437284.0032, "nonce": "a-4", "result": "connected_noreply", "err": "TimeoutError('timed out')", "ms": 1002.7}
+{"i": 5, "sched": 1797437284.986, "t": 1797437284.9865, "nonce": "a-5", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-5"}, "result": "reached", "ms": 872.5}
+{"i": 6, "sched": 1797437285.9693, "t": 1797437285.9699, "nonce": "a-6", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-6"}, "result": "reached", "ms": 760.4}
+{"i": 7, "sched": 1797437286.9526, "t": 1797437286.9531, "nonce": "a-7", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-7"}, "result": "reached", "ms": 473.4}
+{"i": 8, "sched": 1797437287.936, "t": 1797437287.9364, "nonce": "a-8", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-8"}, "result": "reached", "ms": 487.1}
+{"i": 9, "sched": 1797437288.9193, "t": 1797437288.9197, "nonce": "a-9", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-9"}, "result": "reached", "ms": 6.4}
+{"i": 10, "sched": 1797437289.9026, "t": 1797437289.9032, "nonce": "a-10", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-10"}, "result": "reached", "ms": 3.1}
+{"i": 11, "sched": 1797437290.886, "t": 1797437290.8864, "nonce": "a-11", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-11"}, "result": "reached", "ms": 1.9}
+{"i": 12, "sched": 1797437291.8693, "t": 1797437291.8698, "nonce": "a-12", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-12"}, "result": "reached", "ms": 2.1}
+{"i": 13, "sched": 1797437292.8526, "t": 1797437292.853, "nonce": "a-13", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-13"}, "result": "reached", "ms": 2.5}
+{"i": 14, "sched": 1797437293.836, "t": 1797437293.8364, "nonce": "a-14", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-14"}, "result": "reached", "ms": 2.3}
+{"i": 15, "sched": 1797437294.8193, "t": 1797437294.8197, "nonce": "a-15", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-15"}, "result": "reached", "ms": 2.0}
+{"i": 16, "sched": 1797437295.8026, "t": 1797437295.8033, "nonce": "a-16", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-16"}, "result": "reached", "ms": 120.3}
+{"i": 17, "sched": 1797437296.786, "t": 1797437296.7868, "nonce": "a-17", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-17"}, "result": "reached", "ms": 37.7}
+{"i": 18, "sched": 1797437297.7693, "t": 1797437297.7698, "nonce": "a-18", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-18"}, "result": "reached", "ms": 57.1}
+{"i": 19, "sched": 1797437298.7526, "t": 1797437298.754, "nonce": "a-19", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-19"}, "result": "reached", "ms": 471.2}
+{"i": 20, "sched": 1797437299.736, "t": 1797437299.7364, "nonce": "a-20", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-20"}, "result": "reached", "ms": 403.2}
+{"i": 21, "sched": 1797437300.7193, "t": 1797437300.7197, "nonce": "a-21", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-21"}, "result": "reached", "ms": 307.4}
+{"i": 22, "sched": 1797437301.7026, "t": 1797437301.703, "nonce": "a-22", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-22"}, "result": "reached", "ms": 523.6}
+{"i": 23, "sched": 1797437302.686, "t": 1797437302.6871, "nonce": "a-23", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-23"}, "result": "reached", "ms": 737.8}
+{"i": 24, "sched": 1797437303.6693, "t": 1797437303.6699, "nonce": "a-24", "result": "connected_noreply", "err": "TimeoutError('timed out')", "ms": 1004.6}
+{"i": 25, "sched": 1797437304.6526, "t": 1797437304.6551, "nonce": "a-25", "result": "connected_noreply", "err": "TimeoutError('timed out')", "ms": 1006.6}
+{"i": 26, "sched": 1797437305.636, "t": 1797437305.6363, "nonce": "a-26", "result": "connected_noreply", "err": "TimeoutError('timed out')", "ms": 1003.5}
+{"i": 27, "sched": 1797437306.6193, "t": 1797437306.6205, "nonce": "a-27", "result": "connected_noreply", "err": "TimeoutError('timed out')", "ms": 1005.8}
+{"i": 28, "sched": 1797437307.6026, "t": 1797437307.6045, "nonce": "a-28", "result": "connected_noreply", "err": "TimeoutError('timed out')", "ms": 1002.5}
+{"i": 29, "sched": 1797437308.586, "t": 1797437308.5865, "nonce": "a-29", "result": "connected_noreply", "err": "TimeoutError('timed out')", "ms": 1003.8}
+{"i": 30, "sched": 1797437309.5693, "t": 1797437309.5699, "nonce": "a-30", "result": "connected_noreply", "err": "TimeoutError('timed out')", "ms": 1009.0}
+{"i": 31, "sched": 1797437310.5526, "t": 1797437310.5543, "nonce": "a-31", "result": "connected_noreply", "err": "TimeoutError('timed out')", "ms": 1004.5}
+{"i": 32, "sched": 1797437311.536, "t": 1797437311.5365, "nonce": "a-32", "result": "connected_noreply", "err": "TimeoutError('timed out')", "ms": 1002.6}
+{"i": 33, "sched": 1797437312.5193, "t": 1797437312.52, "nonce": "a-33", "result": "connected_noreply", "err": "TimeoutError('timed out')", "ms": 1003.4}
+{"i": 34, "sched": 1797437313.5026, "t": 1797437313.5032, "nonce": "a-34", "result": "connected_noreply", "err": "TimeoutError('timed out')", "ms": 1004.8}
+{"i": 35, "sched": 1797437314.486, "t": 1797437314.4865, "nonce": "a-35", "result": "connected_noreply", "err": "TimeoutError('timed out')", "ms": 1002.2}
+{"i": 36, "sched": 1797437315.4693, "t": 1797437315.4699, "nonce": "a-36", "result": "connected_noreply", "err": "TimeoutError('timed out')", "ms": 1002.7}
+{"i": 37, "sched": 1797437316.4526, "t": 1797437316.4531, "nonce": "a-37", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-37"}, "result": "reached", "ms": 171.8}
+{"i": 38, "sched": 1797437317.436, "t": 1797437317.4364, "nonce": "a-38", "result": "connected_noreply", "err": "TimeoutError('timed out')", "ms": 1001.4}
+{"i": 39, "sched": 1797437318.4193, "t": 1797437318.4197, "nonce": "a-39", "result": "connected_noreply", "err": "TimeoutError('timed out')", "ms": 1001.9}
+{"i": 40, "sched": 1797437319.4026, "t": 1797437319.4031, "nonce": "a-40", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-40"}, "result": "reached", "ms": 321.1}
+{"i": 41, "sched": 1797437320.386, "t": 1797437320.3865, "nonce": "a-41", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-41"}, "result": "reached", "ms": 2.1}
+{"i": 42, "sched": 1797437321.3693, "t": 1797437321.3698, "nonce": "a-42", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-42"}, "result": "reached", "ms": 5.2}
+{"i": 43, "sched": 1797437322.3526, "t": 1797437322.3531, "nonce": "a-43", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-43"}, "result": "reached", "ms": 2.1}
+{"i": 44, "sched": 1797437323.336, "t": 1797437323.3364, "nonce": "a-44", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-44"}, "result": "reached", "ms": 2.1}
+{"i": 45, "sched": 1797437324.3193, "t": 1797437324.3197, "nonce": "a-45", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-45"}, "result": "reached", "ms": 4.4}
+{"i": 46, "sched": 1797437325.3026, "t": 1797437325.3031, "nonce": "a-46", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-46"}, "result": "reached", "ms": 5.2}
+{"i": 47, "sched": 1797437326.286, "t": 1797437326.2865, "nonce": "a-47", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-47"}, "result": "reached", "ms": 2.1}
+{"i": 48, "sched": 1797437327.2693, "t": 1797437327.2701, "nonce": "a-48", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-48"}, "result": "reached", "ms": 53.7}
+{"i": 49, "sched": 1797437328.2526, "t": 1797437328.2531, "nonce": "a-49", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-49"}, "result": "reached", "ms": 6.7}
+{"i": 50, "sched": 1797437329.236, "t": 1797437329.2364, "nonce": "a-50", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-50"}, "result": "reached", "ms": 50.6}
+{"i": 51, "sched": 1797437330.2193, "t": 1797437330.2198, "nonce": "a-51", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-51"}, "result": "reached", "ms": 2.5}
+{"i": 52, "sched": 1797437331.2026, "t": 1797437331.2031, "nonce": "a-52", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-52"}, "result": "reached", "ms": 2.7}
+{"i": 53, "sched": 1797437332.186, "t": 1797437332.1864, "nonce": "a-53", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-53"}, "result": "reached", "ms": 11.2}
+{"i": 54, "sched": 1797437333.1693, "t": 1797437333.1699, "nonce": "a-54", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-54"}, "result": "reached", "ms": 3.0}
+{"i": 55, "sched": 1797437334.1526, "t": 1797437334.1531, "nonce": "a-55", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-55"}, "result": "reached", "ms": 2.8}
+{"i": 56, "sched": 1797437335.136, "t": 1797437335.1365, "nonce": "a-56", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-56"}, "result": "reached", "ms": 2.4}
+{"i": 57, "sched": 1797437336.1193, "t": 1797437336.1198, "nonce": "a-57", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-57"}, "result": "reached", "ms": 3.5}
+{"i": 58, "sched": 1797437337.1026, "t": 1797437337.1032, "nonce": "a-58", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-58"}, "result": "reached", "ms": 7.0}
+{"i": 59, "sched": 1797437338.086, "t": 1797437338.0864, "nonce": "a-59", "reply": {"app": "c7", "pod": "main-0", "ip": "100.64.0.11", "nonce": "a-59"}, "result": "reached", "ms": 3.1}

@@ -1,0 +1,117 @@
+[   11.4s] 1 init of m1: revision 0 read through ['m1'] and workers []; quiet after 9.4 s; load ['11.93', '13.92', '13.03']
+[   11.4s] join m2 as controller through m1
+[   23.1s] 2 join of m2 (controller): revision 0 read through ['m1', 'm2'] and workers []; quiet after 9.3 s; load ['9.84', '13.36', '12.86']
+[   23.1s] join m3 as worker through m2
+[   35.1s] 3 join of m3 (worker): revision 0 read through ['m1', 'm2'] and workers ['m3']; quiet after 9.4 s; load ['8.79', '13.02', '12.75']
+[   35.1s] join m4 as controller through m2
+[   52.5s] 4 join of m4 (controller): revision 0 read through ['m1', 'm2', 'm4'] and workers ['m3']; quiet after 13.2 s; load ['7.71', '12.51', '12.59']
+[   52.5s] join m5 as controller through m2
+[   65.9s] 5 join of m5 (controller): revision 0 read through ['m1', 'm2', 'm4', 'm5'] and workers ['m3']; quiet after 9.8 s; load ['7.74', '12.36', '12.54']
+[   85.5s] FAIL 6 deploy (a=3 running, p=2 pending): m1 (voter): pod_count 3, 5 pods listed {'a': 3, 'p': 2}
+[   85.5s] FAIL 6 deploy (a=3 running, p=2 pending): EXTRA m1 (voter): pod_count 3, 5 wanted
+[   85.5s] FAIL 6 deploy (a=3 running, p=2 pending): m2 (voter): pod_count 3, 5 pods listed {'a': 3, 'p': 2}
+[   85.5s] FAIL 6 deploy (a=3 running, p=2 pending): EXTRA m2 (voter): pod_count 3, 5 wanted
+[   85.5s] FAIL 6 deploy (a=3 running, p=2 pending): m4 (voter): pod_count 3, 5 pods listed {'a': 3, 'p': 2}
+[   85.5s] FAIL 6 deploy (a=3 running, p=2 pending): EXTRA m4 (voter): pod_count 3, 5 wanted
+[   85.5s] FAIL 6 deploy (a=3 running, p=2 pending): m5 (standby): pod_count 3, 5 pods listed {'a': 3, 'p': 2}
+[   85.5s] FAIL 6 deploy (a=3 running, p=2 pending): EXTRA m5 (standby): pod_count 3, 5 wanted
+[   85.5s] 6 deploy (a=3 running, p=2 pending): revision 1 read through ['m1', 'm2', 'm4', 'm5'] and workers ['m3']; quiet after 10.6 s; load ['10.03', '12.58', '12.61']
+[  112.3s] FAIL 7 scale up a to 5: m1 (voter): pod_count 5, 7 pods listed {'a': 5, 'p': 2}
+[  112.3s] FAIL 7 scale up a to 5: EXTRA m1 (voter): pod_count 5, 7 wanted
+[  112.3s] FAIL 7 scale up a to 5: m2 (voter): pod_count 5, 7 pods listed {'a': 5, 'p': 2}
+[  112.3s] FAIL 7 scale up a to 5: EXTRA m2 (voter): pod_count 5, 7 wanted
+[  112.3s] FAIL 7 scale up a to 5: m4 (voter): pod_count 5, 7 pods listed {'a': 5, 'p': 2}
+[  112.3s] FAIL 7 scale up a to 5: EXTRA m4 (voter): pod_count 5, 7 wanted
+[  112.3s] FAIL 7 scale up a to 5: m5 (standby): pod_count 5, 7 pods listed {'a': 5, 'p': 2}
+[  112.3s] FAIL 7 scale up a to 5: EXTRA m5 (standby): pod_count 5, 7 wanted
+[  112.3s] 7 scale up a to 5: revision 2 read through ['m1', 'm2', 'm4', 'm5'] and workers ['m3']; quiet after 20.5 s; load ['9.22', '12.13', '12.46']
+[  128.9s] FAIL 8 scale down a to 2: m1 (voter): pod_count 2, 4 pods listed {'a': 2, 'p': 2}
+[  128.9s] FAIL 8 scale down a to 2: EXTRA m1 (voter): pod_count 2, 4 wanted
+[  128.9s] FAIL 8 scale down a to 2: m2 (voter): pod_count 2, 4 pods listed {'a': 2, 'p': 2}
+[  128.9s] FAIL 8 scale down a to 2: EXTRA m2 (voter): pod_count 2, 4 wanted
+[  128.9s] FAIL 8 scale down a to 2: m4 (voter): pod_count 2, 4 pods listed {'a': 2, 'p': 2}
+[  128.9s] FAIL 8 scale down a to 2: EXTRA m4 (voter): pod_count 2, 4 wanted
+[  128.9s] FAIL 8 scale down a to 2: m5 (standby): pod_count 2, 4 pods listed {'a': 2, 'p': 2}
+[  128.9s] FAIL 8 scale down a to 2: EXTRA m5 (standby): pod_count 2, 4 wanted
+[  128.9s] 8 scale down a to 2: revision 3 read through ['m1', 'm2', 'm4', 'm5'] and workers ['m3']; quiet after 10.4 s; load ['12.43', '12.71', '12.64']
+[  152.0s] FAIL 9 remove app a (p stays, 2 pending pods): m1 (voter): pod_count 0, 2 pods listed {'p': 2}
+[  152.0s] FAIL 9 remove app a (p stays, 2 pending pods): EXTRA m1 (voter): pod_count 0, 2 wanted
+[  152.0s] FAIL 9 remove app a (p stays, 2 pending pods): m2 (voter): pod_count 0, 2 pods listed {'p': 2}
+[  152.0s] FAIL 9 remove app a (p stays, 2 pending pods): EXTRA m2 (voter): pod_count 0, 2 wanted
+[  152.0s] FAIL 9 remove app a (p stays, 2 pending pods): m4 (voter): pod_count 0, 2 pods listed {'p': 2}
+[  152.0s] FAIL 9 remove app a (p stays, 2 pending pods): EXTRA m4 (voter): pod_count 0, 2 wanted
+[  152.0s] FAIL 9 remove app a (p stays, 2 pending pods): m5 (standby): pod_count 0, 2 pods listed {'p': 2}
+[  152.0s] FAIL 9 remove app a (p stays, 2 pending pods): EXTRA m5 (standby): pod_count 0, 2 wanted
+[  152.0s] 9 remove app a (p stays, 2 pending pods): revision 4 read through ['m1', 'm2', 'm4', 'm5'] and workers ['m3']; quiet after 11.9 s; load ['16.30', '13.63', '12.95']
+[  173.6s] FAIL 10 leave of the worker m3: m1 (voter): pod_count 0, 2 pods listed {'p': 2}
+[  173.6s] FAIL 10 leave of the worker m3: EXTRA m1 (voter): pod_count 0, 2 wanted
+[  173.6s] FAIL 10 leave of the worker m3: m2 (voter): pod_count 0, 2 pods listed {'p': 2}
+[  173.6s] FAIL 10 leave of the worker m3: EXTRA m2 (voter): pod_count 0, 2 wanted
+[  173.6s] FAIL 10 leave of the worker m3: m4 (voter): pod_count 0, 2 pods listed {'p': 2}
+[  173.6s] FAIL 10 leave of the worker m3: EXTRA m4 (voter): pod_count 0, 2 wanted
+[  173.6s] FAIL 10 leave of the worker m3: m5 (standby): pod_count 0, 2 pods listed {'p': 2}
+[  173.6s] FAIL 10 leave of the worker m3: EXTRA m5 (standby): pod_count 0, 2 wanted
+[  173.6s] 10 leave of the worker m3: revision 4 read through ['m1', 'm2', 'm4', 'm5'] and workers []; quiet after 13.1 s; load ['15.69', '13.65', '12.97']
+[  177.0s] FAIL 11 quorum lost and back: m1 without quorum: counts {'id': 'fba8101a-fabb-4520-b851-a02c77511355', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000004', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 4, 'app_count': 1, 'pod_count': 0}
+[  177.0s] FAIL 11 quorum lost and back: m5 without quorum: counts {'id': 'fba8101a-fabb-4520-b851-a02c77511355', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000004', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 4, 'app_count': 1, 'pod_count': 0}
+[  194.8s] FAIL 11b after the voters are back: m1 (voter): pod_count 0, 2 pods listed {'p': 2}
+[  194.8s] FAIL 11b after the voters are back: EXTRA m1 (voter): pod_count 0, 2 wanted
+[  194.8s] FAIL 11b after the voters are back: m2 (voter): pod_count 0, 2 pods listed {'p': 2}
+[  194.8s] FAIL 11b after the voters are back: EXTRA m2 (voter): pod_count 0, 2 wanted
+[  194.8s] FAIL 11b after the voters are back: m4 (voter): pod_count 0, 2 pods listed {'p': 2}
+[  194.8s] FAIL 11b after the voters are back: EXTRA m4 (voter): pod_count 0, 2 wanted
+[  194.8s] FAIL 11b after the voters are back: m5 (standby): pod_count 0, 2 pods listed {'p': 2}
+[  194.8s] FAIL 11b after the voters are back: EXTRA m5 (standby): pod_count 0, 2 wanted
+[  194.8s] 11b after the voters are back: revision 4 read through ['m1', 'm2', 'm4', 'm5'] and workers []; quiet after 10.0 s; load ['14.76', '13.63', '12.98']
+[  194.8s] 575 checks, 50 failed
+RESULT {"checks": 575, "failures": 50}
+FAILED 6 deploy (a=3 running, p=2 pending): m1 (voter): pod_count 3, 5 pods listed {'a': 3, 'p': 2}
+FAILED 6 deploy (a=3 running, p=2 pending): EXTRA m1 (voter): pod_count 3, 5 wanted
+FAILED 6 deploy (a=3 running, p=2 pending): m2 (voter): pod_count 3, 5 pods listed {'a': 3, 'p': 2}
+FAILED 6 deploy (a=3 running, p=2 pending): EXTRA m2 (voter): pod_count 3, 5 wanted
+FAILED 6 deploy (a=3 running, p=2 pending): m4 (voter): pod_count 3, 5 pods listed {'a': 3, 'p': 2}
+FAILED 6 deploy (a=3 running, p=2 pending): EXTRA m4 (voter): pod_count 3, 5 wanted
+FAILED 6 deploy (a=3 running, p=2 pending): m5 (standby): pod_count 3, 5 pods listed {'a': 3, 'p': 2}
+FAILED 6 deploy (a=3 running, p=2 pending): EXTRA m5 (standby): pod_count 3, 5 wanted
+FAILED 7 scale up a to 5: m1 (voter): pod_count 5, 7 pods listed {'a': 5, 'p': 2}
+FAILED 7 scale up a to 5: EXTRA m1 (voter): pod_count 5, 7 wanted
+FAILED 7 scale up a to 5: m2 (voter): pod_count 5, 7 pods listed {'a': 5, 'p': 2}
+FAILED 7 scale up a to 5: EXTRA m2 (voter): pod_count 5, 7 wanted
+FAILED 7 scale up a to 5: m4 (voter): pod_count 5, 7 pods listed {'a': 5, 'p': 2}
+FAILED 7 scale up a to 5: EXTRA m4 (voter): pod_count 5, 7 wanted
+FAILED 7 scale up a to 5: m5 (standby): pod_count 5, 7 pods listed {'a': 5, 'p': 2}
+FAILED 7 scale up a to 5: EXTRA m5 (standby): pod_count 5, 7 wanted
+FAILED 8 scale down a to 2: m1 (voter): pod_count 2, 4 pods listed {'a': 2, 'p': 2}
+FAILED 8 scale down a to 2: EXTRA m1 (voter): pod_count 2, 4 wanted
+FAILED 8 scale down a to 2: m2 (voter): pod_count 2, 4 pods listed {'a': 2, 'p': 2}
+FAILED 8 scale down a to 2: EXTRA m2 (voter): pod_count 2, 4 wanted
+FAILED 8 scale down a to 2: m4 (voter): pod_count 2, 4 pods listed {'a': 2, 'p': 2}
+FAILED 8 scale down a to 2: EXTRA m4 (voter): pod_count 2, 4 wanted
+FAILED 8 scale down a to 2: m5 (standby): pod_count 2, 4 pods listed {'a': 2, 'p': 2}
+FAILED 8 scale down a to 2: EXTRA m5 (standby): pod_count 2, 4 wanted
+FAILED 9 remove app a (p stays, 2 pending pods): m1 (voter): pod_count 0, 2 pods listed {'p': 2}
+FAILED 9 remove app a (p stays, 2 pending pods): EXTRA m1 (voter): pod_count 0, 2 wanted
+FAILED 9 remove app a (p stays, 2 pending pods): m2 (voter): pod_count 0, 2 pods listed {'p': 2}
+FAILED 9 remove app a (p stays, 2 pending pods): EXTRA m2 (voter): pod_count 0, 2 wanted
+FAILED 9 remove app a (p stays, 2 pending pods): m4 (voter): pod_count 0, 2 pods listed {'p': 2}
+FAILED 9 remove app a (p stays, 2 pending pods): EXTRA m4 (voter): pod_count 0, 2 wanted
+FAILED 9 remove app a (p stays, 2 pending pods): m5 (standby): pod_count 0, 2 pods listed {'p': 2}
+FAILED 9 remove app a (p stays, 2 pending pods): EXTRA m5 (standby): pod_count 0, 2 wanted
+FAILED 10 leave of the worker m3: m1 (voter): pod_count 0, 2 pods listed {'p': 2}
+FAILED 10 leave of the worker m3: EXTRA m1 (voter): pod_count 0, 2 wanted
+FAILED 10 leave of the worker m3: m2 (voter): pod_count 0, 2 pods listed {'p': 2}
+FAILED 10 leave of the worker m3: EXTRA m2 (voter): pod_count 0, 2 wanted
+FAILED 10 leave of the worker m3: m4 (voter): pod_count 0, 2 pods listed {'p': 2}
+FAILED 10 leave of the worker m3: EXTRA m4 (voter): pod_count 0, 2 wanted
+FAILED 10 leave of the worker m3: m5 (standby): pod_count 0, 2 pods listed {'p': 2}
+FAILED 10 leave of the worker m3: EXTRA m5 (standby): pod_count 0, 2 wanted
+FAILED 11 quorum lost and back: m1 without quorum: counts {'id': 'fba8101a-fabb-4520-b851-a02c77511355', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000004', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 4, 'app_count': 1, 'pod_count': 0}
+FAILED 11 quorum lost and back: m5 without quorum: counts {'id': 'fba8101a-fabb-4520-b851-a02c77511355', 'name': 'nca-bl-cor125', 'revision': 4, 'leader_id': '0000000000000004', 'voter_ids': ['0000000000000001', '0000000000000002', '0000000000000004'], 'quorum_available': False, 'machine_count': 4, 'app_count': 1, 'pod_count': 0}
+FAILED 11b after the voters are back: m1 (voter): pod_count 0, 2 pods listed {'p': 2}
+FAILED 11b after the voters are back: EXTRA m1 (voter): pod_count 0, 2 wanted
+FAILED 11b after the voters are back: m2 (voter): pod_count 0, 2 pods listed {'p': 2}
+FAILED 11b after the voters are back: EXTRA m2 (voter): pod_count 0, 2 wanted
+FAILED 11b after the voters are back: m4 (voter): pod_count 0, 2 pods listed {'p': 2}
+FAILED 11b after the voters are back: EXTRA m4 (voter): pod_count 0, 2 wanted
+FAILED 11b after the voters are back: m5 (standby): pod_count 0, 2 pods listed {'p': 2}
+FAILED 11b after the voters are back: EXTRA m5 (standby): pod_count 0, 2 wanted

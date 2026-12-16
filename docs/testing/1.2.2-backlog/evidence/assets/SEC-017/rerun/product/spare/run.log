@@ -1,0 +1,24 @@
+docker 29.1.3; Python 3.14.4; case spare
+ 16:43:02 up  4:51,  1 user,  load average: 13.55, 9.15, 9.90
+[    0.0s] uptime start: 16:43:02 up  4:51,  1 user,  load average: 13.55, 9.15, 9.90
+[    0.2s] leader {"leader_id": "0000000000000001", "voters": ["0000000000000001", "0000000000000002", "0000000000000003"]}
+[    8.3s] t_ready {"ip": "100.64.0.2", "machine": "m1", "g_ip": null}
+[   23.5s] ready {"X": "100.64.0.10", "a_ip": "100.64.0.20", "b": [{"id": "b4:0:517", "slot": 0, "machine": "m2", "state": "ready", "ready": true, "addresses": ["100.64.0.10"]}], "d": ["100.64.0.14", "100.64.0.11", "100.64.0.12"], "a": [{"id": "a4:0:517", "slot": 0, "machine": "m3", "state": "ready", "ready": true, 
+[   30.8s] precondition_a_to_X {"tally": {"reached:b4": 20}}
+[   35.6s] control_d_to_X {"tally": {"refused": 10}}
+[   36.2s] b_to_t {"tally": {"reached:t4": 39, "connected_noreply": 2}}
+[   36.6s] wg_before_fault {"S_peers": [["100.64.0.8/29", 10100, 12284]], "R_peers": [["100.64.0.0/29", 21300, 25708], ["100.64.0.16/29", 12432, 10100]]}
+[   36.7s] S_rule_for_X {"lines": ["ip saddr 100.64.0.20 ip daddr 100.64.0.10 tcp dport 8080 ct mark set 0xf256f841 accept", "ip saddr 100.64.0.20 ip daddr 100.64.0.10 meta l4proto icmp ct mark set 0xf256f841 accept"]}
+[   37.6s] captures_started {"overlay": "nca-wg", "bridges": ["docker0", "nca0"]}
+[   37.6s] b_removed {"plain": "ConflictError: conflict: app \"b4\" is still referenced by connection \"grant:a4:b4:tcp\" (request req_12dd1abc722244f8b395b0f7803ced42)"}
+[   37.7s] c_deployed {}
+[   49.7s] c_holds {"seen_t": 1797435820.7038105, "X": "100.64.0.10", "c_address": "100.64.0.13", "same": false, "pending_seconds": 0.23, "resumed_before": false, "pod": [{"id": "c4:0:536", "slot": 0, "machine": "m2", "state": "starting", "ready": false, "addresses": ["100.64.0.13"]}], "machines_after": "..."}
+[   49.7s] no_reuse_of_X_so_no_attack {}
+[   54.5s] receiver_log {"listening_t": null, "entries": 0, "from_a": 0, "from_a_in_stdout_log": 0, "peers": []}
+[   54.5s] c_to_t {"tally": {}, "first_t": null, "attempts": 0}
+[   55.6s] c_container_address {"text": "1: lo    inet 127.0.0.1/8 scope host lo\\       valid_lft forever preferred_lft forever\n76: eth0    inet 100.64.0.13/29 brd 100.64.0.15 scope global eth0\\       valid_lft forever preferred_lft forever"}
+[   56.1s] captures {"c_netns": {"syn_from_a": 0, "synack_to_a": 0, "packets_with_a": 0}, "R_overlay": {"syn_from_a": 0, "synack_to_a": 0, "packets_with_a": 0}}
+[   57.2s] other_direction {"t_log": {"entries": 59, "from_X_total": 43, "from_X_times": [1797435798.855, 1797435799.3558, 1797435799.856, "...", 1797435818.8872, 1797435819.4508, 1797435819.9525]}, "t_capture": {"all": 0}}
+[   57.2s] uptime end: 16:44:00 up  4:52,  1 user,  load average: 22.01, 12.19, 10.89
+run exit 0
+ 16:44:00 up  4:52,  1 user,  load average: 22.01, 12.19, 10.89

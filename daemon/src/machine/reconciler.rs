@@ -301,6 +301,9 @@ pub fn plan(
     //    boot fencing (`view::fence`) still removes everything.
     //    A container whose stop already runs ([`Stops`]) is left to it: one stop per container.
     //    A container its stop gate holds (decision 55) waits for the gate.
+    //    Until a voter confirmed the view in this run, a container of an allocation newer
+    //    than the view is left alone: it was started from a view `local.db` could not store
+    //    (a full disk), and the first answer of a voter says whether it stays.
     let mut ordered: Vec<&ContainerStatus> = observed
         .iter()
         .filter(|c| c.labels.contains_key(labels::ALLOC))
@@ -320,6 +323,7 @@ pub fn plan(
             Some(k) if active.contains_key(&k) && !kept.contains_key(&k) => {
                 kept.insert(k, c);
             }
+            Some(k) if !boot_confirmed && k.allocated_at > view.cursor => {}
             k => {
                 let graceful = c.state == ContainerState::Running
                     && k.as_ref().is_some_and(|k| {
@@ -1125,6 +1129,10 @@ async fn create_and_start(
     } else {
         ctx.runtime.start(&id).await?;
     }
+    // Before anything else: the pod runs unguarded until its interface is bound.
+    ctx.net
+        .guard_pods(&[(id.clone(), alloc.record.ip)], true)
+        .await;
     if super::joblogs::is_job(&key.instance) {
         ctx.job_started.send_modify(|n| *n = n.wrapping_add(1));
     }
@@ -1824,6 +1832,16 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             }
             match ctx.runtime.list().await {
                 Ok(observed) => {
+                    // (1.2.2) Guards for running pods that lack one (a daemon restart, an
+                    // upgrade, a flushed table), and none for interfaces that are gone.
+                    let block = view.record.block.trunc();
+                    let running: Vec<_> = observed
+                        .iter()
+                        .filter(|c| c.state == ContainerState::Running)
+                        .filter_map(|c| Some((c.id.clone(), c.ip?)))
+                        .filter(|(_, ip)| block.contains(ip))
+                        .collect();
+                    ctx.net.guard_pods(&running, false).await;
                     let now = now_ms();
                     if let Err(error) = super::start_occurrences::recover(&ctx, &observed).await {
                         tracing::warn!(%error, "could not recover observed pod restarts");

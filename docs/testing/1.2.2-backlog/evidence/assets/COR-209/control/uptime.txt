@@ -1,0 +1,9 @@
+ 18:36:09 up  6:44,  1 user,  load average: 21.63, 16.61, 16.48
+load gate: 21.63
+load gate: 19.51
+load gate: 21.96
+load gate: 23.54
+load gate: 16.40
+ 18:38:39 up  6:46,  1 user,  load average: 14.76, 16.59, 16.55
+run exit 1
+ 18:42:50 up  6:50,  1 user,  load average: 37.81, 23.40, 19.04

@@ -1,0 +1,72 @@
+{
+ "cases": 722,
+ "failed": 64,
+ "families": {
+  "S5": [
+   1,
+   0
+  ],
+  "S1": [
+   448,
+   0
+  ],
+  "S2": [
+   159,
+   0
+  ],
+  "S3": [
+   18,
+   0
+  ],
+  "S4a": [
+   16,
+   16
+  ],
+  "S4b": [
+   16,
+   0
+  ],
+  "S4c": [
+   16,
+   0
+  ],
+  "S4d": [
+   16,
+   16
+  ],
+  "S4e": [
+   16,
+   16
+  ],
+  "S4f": [
+   16,
+   16
+  ]
+ },
+ "limits_sent": [
+  1,
+  7,
+  1000
+ ],
+ "requests_with_limit": 186,
+ "requests_without_limit": 912,
+ "introspected": [
+  "apps.history",
+  "apps.list",
+  "apps.pods",
+  "apps.sources",
+  "certificates.list",
+  "jobs.list",
+  "jobs.runs.list",
+  "machines.list",
+  "machines.pods",
+  "secrets.list",
+  "tokens.list",
+  "usage.costs",
+  "usage.query",
+  "volumes.list",
+  "webhooks.deliveries",
+  "webhooks.list"
+ ],
+ "seconds": 15.4
+}

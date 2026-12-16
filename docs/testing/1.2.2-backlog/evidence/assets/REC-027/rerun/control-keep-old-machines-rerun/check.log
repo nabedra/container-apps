@@ -1,0 +1,157 @@
+START 2026-12-16 17:27:25 load 10.94 commit 6705fb90a94acfbad0bc197bf2e001918514d12f
+BINARY f069bccc4d25ba0f5caf9b52eda885e313505384787df3a8602caa7f5e73c2b1  /usr/local/bin/nca | nca 1.2.2
+BOUNDS config of m4: propose_timeout 10.0 s, election_timeout_max 2.0 s, reschedule_delay 60.0 s -> leader wait W = max(propose_timeout, 2 x election_timeout_max) = 10.0 s; Ready bound B = 60.0 + 60 + S (S measured below)
+PASS m2 joined m1 as a controller: 2.4 s
+PASS two active machines
+PASS web (4 instances) deployed and ready on m1 and m2: ready d-1
+PASS m3 joined m1 as a controller: 1.7 s
+PASS three active machines
+PASS three voters (the joined controllers are promoted to voters): ['0000000000000001', '0000000000000002', '0000000000000003']
+PASS m3 labelled nca-rec027=data (nca machine label): {'nca-rec027': 'data'}
+PASS store (local volume) deployed and ready: ready d-2
+PASS store2 (local volume) deployed and ready: ready d-3
+START TIMES (healthy cluster, container created -> pod.ready event): {"web:0:34": {"container": "nca-web-main-0-g1", "created_ms": 1797438455829, "machine": "m1", "ready_ms": 1797438457817, "start_s": 1.987}, "web:1:34": {"container": "nca-web-main-1-g1", "created_ms": 1797438455169, "machine": "m2", "ready_ms": 1797438457302, "start_s": 2.133}, "web:2:34": {"container": "nca-web-main-2-g1", "created_ms": 1797438455829, "machine": "m1", "ready_ms": 1797438457817, "start_s": 1.987}, "web:3:34": {"container": "nca-web-main-3-g1", "created_ms": 1797438455169, "machine": "m2", "ready_ms": 1797438457302, "start_s": 2.133}}
+PASS start time measured for the 4 instances: [1.987, 1.987, 2.133, 2.133] s
+BOUND Ready: B = 60.0 + 60 + S = 122.13 s (S = 2.133 s, the largest of the four); leader wait W = 10.0 s
+DOCKER PS before the backup (docker ps -a in the inner Docker of each machine):
+m1	nca-web-main-2-g1	Up 21 seconds	172.31.252.29:5000/live/rec027@sha256:3a5b0c84cfddb471957152	web/main/2
+m1	nca-web-main-0-g1	Up 20 seconds	172.31.252.29:5000/live/rec027@sha256:3a5b0c84cfddb471957152	web/main/0
+m1	nca-caddy	Up 25 seconds	caddy:2.10.2	-
+m1	nca-caddy-dns	Up 25 seconds	coredns/coredns:1.13.1	-
+m2	nca-web-main-1-g1	Up 21 seconds	172.31.252.29:5000/live/rec027@sha256:3a5b0c84cfddb471957152	web/main/1
+m2	nca-web-main-3-g1	Up 21 seconds	172.31.252.29:5000/live/rec027@sha256:3a5b0c84cfddb471957152	web/main/3
+m3	nca-store2-main-0-g1	Up 2 seconds	172.31.252.29:5000/live/rec027@sha256:3a5b0c84cfddb471957152	store2/main/0
+m3	nca-store-main-0-g1	Up 8 seconds	172.31.252.29:5000/live/rec027@sha256:3a5b0c84cfddb471957152	store/main/0
+PASS docker ps: 2 web containers on m1, 2 on m2, none on m3: {'m1': 2, 'm2': 2, 'm3': 0}
+PASS docker ps: the store and store2 containers on m3, not on m1 or m2
+PASS store's first start sees an empty volume; /data now holds marker and seen: empty ['marker', 'seen']
+PASS store2's first start sees an empty volume; /data now holds marker and seen: empty ['marker', 'seen']
+VOLUME IDS on the source cluster: {'store': ['v-861da4e45bd815da'], 'store2': ['v-a4e26ae59548be43']}
+SOURCE machines.list(): ["0000000000000001", "0000000000000002", "0000000000000003"]
+PASS three voters at the backup: ['0000000000000001', '0000000000000002', '0000000000000003']
+IMAGES on m4 and m5 before the restore: {'m4': ['caddy:2.10.2', 'coredns/coredns:1.13.1', '172.31.252.29:5000/live/busybox:stable'], 'm5': ['caddy:2.10.2', 'coredns/coredns:1.13.1', '172.31.252.29:5000/live/busybox:stable']} | the web image of the source: ['172.31.252.29:5000/live/rec027@sha256:3a5b0c84cfddb471957152955635158896c4f785f60b907d3c7a3adbc2d3f62c']
+PASS m4 and m5 hold no copy of the rec027 image before the restore (only the old machines pulled it)
+BACKUP rc 0/0, 2.8 s, backup 868416 bytes, authority 2457 bytes sha256 573e9f11a75d09486d674d609978060f561d7e529bbe8ee6ff973465a68ea16e
+PASS backup and restore authority taken, printed authority sha256 equals the file's
+LOSS m1, m2 removed with their volumes, m3 stopped (12.8 s). containers now:
+nca-bl-rec027-m5 Up 2 minutes
+nca-bl-rec027-m4 Up 2 minutes
+nca-bl-rec027-m3 Exited (130) Less than a second ago
+volumes now: ['nca-bl-rec027-m3-docker', 'nca-bl-rec027-m4-docker', 'nca-bl-rec027-m5-docker']
+PASS m1 and m2 are gone with their data, m3 is stopped: nca-bl-rec027-m5 Up 2 minutes | nca-bl-rec027-m4 Up 2 minutes | nca-bl-rec027-m3 Exited (130) Less than a second ago
+RESTORE start, load 11.39
+RESTORE nca init --restore rc 0, 5.26 s; result keys ['ca_fingerprint', 'cluster_id', 'machine']; new key received: True
+PASS nca init --restore on the fresh m4 exits 0 and prints a new admin key: 5.26 s
+FIRST READ  5.34 s after the start of nca init --restore, 0.07 s after it returned; apps listed ['store', 'store2', 'web']
+FIRST WRITE 5.39 s after the start of nca init --restore, 0.13 s after it returned
+PASS first successful read within the leader wait W = 10.0 s of the start of the restored daemon: 5.34 s from the start of init --restore, 0.07 s from its return
+PASS the read lists the restored apps web, store and store2: ['store', 'store2', 'web']
+PASS first successful write within the leader wait W = 10.0 s of the start of the restored daemon: 5.39 s from the start of init --restore, 0.13 s from its return
+JOIN m5 as a worker of the restored cluster rc 0, 9.7 s, started 5.39 s after the start of the restore; load 15.20
+PASS m5 joined the restored cluster with a new join token: {'machine': '0000000000000005'}
+WEB READY? True at 13.72 s after the restore returned, load 15.90
+SDK at +14.42 s: {"list": ["0000000000000003", "0000000000000004", "0000000000000005"], "get": {"0000000000000001": "not_found", "0000000000000002": "not_found", "0000000000000003": "found"}}
+SDK at +191.27 s: {"list": ["0000000000000003", "0000000000000004", "0000000000000005"], "get": {"0000000000000001": "not_found", "0000000000000002": "not_found", "0000000000000003": "found"}}
+WATCH ended 191.27 s after the restore returned (3.19 reschedule delays); load 5.94
+ROOM (machine.ready events): {'0000000000000004': 1.31, '0000000000000005': 15.47} seconds after the start of the restore
+INSTANCES (pod.ready events after the restore): {"web:0:14": {"machine": "0000000000000004", "ready_s_from_join_return": null, "ready_s_from_restore_return": 10.34, "ready_s_from_restore_start": 15.6, "ready_s_from_room": 14.29, "scheduled_s": 5.07}, "web:1:18": {"machine": "0000000000000004", "ready_s_from_join_return": null, "ready_s_from_restore_return": 10.34, "ready_s_from_restore_start": 15.6, "ready_s_from_room": 14.29, "scheduled_s": 5.47}, "web:2:34": {"machine": "0000000000000005", "ready_s_from_join_return": 3.01, "ready_s_from_restore_return": 13.23, "ready_s_from_restore_start": 18.49, "ready_s_from_room": 3.03, "scheduled_s": 16.05}, "web:3:34": {"machine": "0000000000000005", "ready_s_from_join_return": 3.01, "ready_s_from_restore_return": 13.23, "ready_s_from_restore_start": 18.49, "ready_s_from_room": 3.03, "scheduled_s": 16.05}}
+POLL first sample with ready=true, seconds after the restore returned: {"web:0:14": 10.6, "web:1:18": 10.6, "web:2:34": 13.41, "web:3:34": 13.41}
+PASS the 4 stateless instances are Ready on m4 and m5 (none on m1 to m3): [('web:0:14', '0000000000000004', 'ready'), ('web:1:18', '0000000000000004', 'ready'), ('web:2:34', '0000000000000005', 'ready'), ('web:3:34', '0000000000000005', 'ready')]
+PASS the 4 instances use both m4 and m5 (2 and 2: m4 had room for 2 only, the other 2 waited for m5): ['0000000000000004', '0000000000000004', '0000000000000005', '0000000000000005']
+PASS each instance Ready within B = 122.1 s of the moment its machine had room: slowest 14.29 s
+PASS no web instance was ever assigned to m1, m2 or m3 in the restored cluster: 334 samples
+MACHINES listed in 334 polls (every 0.5 s from the first read): ['0000000000000003', '0000000000000004', '0000000000000005']
+FAIL machines.list() (raw /v3/machines, every poll) shows none of m1 to m3: 334 samples, ids seen ['0000000000000003', '0000000000000004', '0000000000000005']
+GET /v3/machines/ID: {'0000000000000001': ['(200, None)', "(404, 'not_found')"], '0000000000000002': ['(200, None)', "(404, 'not_found')"], '0000000000000003': ['(200, None)']}
+FAIL GET /v3/machines/{id} of each of m1 to m3 is 404 not_found at every sample: 93 samples
+FAIL SDK at +14.42 s: machines.list() has none of m1 to m3 and machines.get(id) raises NotFoundError for each: {"list": ["0000000000000003", "0000000000000004", "0000000000000005"], "get": {"0000000000000001": "not_found", "0000000000000002": "not_found", "0000000000000003": "found"}}
+FAIL SDK at +191.27 s: machines.list() has none of m1 to m3 and machines.get(id) raises NotFoundError for each: {"list": ["0000000000000003", "0000000000000004", "0000000000000005"], "get": {"0000000000000001": "not_found", "0000000000000002": "not_found", "0000000000000003": "found"}}
+STORE pod (machine_id, state, ready) seen: ["('0000000000000003', 'pending', False)"]
+STORE pod messages: {
+ "machine 0000000000000003 is unreachable": 334
+}
+STORE volume status (state, machine_id, message): {
+ "('available', '0000000000000003', 'data pinned to unavailable machine 0000000000000003')": 334
+}
+FAIL store: the stateful instance reads pending with no machine at every poll: 334 polls, ["('0000000000000003', 'pending', False)"]
+FAIL store: the pod's message says that the data of its volume was on machine 0000000000000003, which is gone: ['machine 0000000000000003 is unreachable']
+PASS store: the volume's status names the machine that is gone (machine_id and message hold 0000000000000003): [['available', '0000000000000003', 'data pinned to unavailable machine 0000000000000003']]
+FAIL store: (wording) the volume's message says the machine is gone: ['data pinned to unavailable machine 0000000000000003']
+STORE2 pod (machine_id, state, ready) seen: ["('0000000000000003', 'pending', False)"]
+STORE2 pod messages: {
+ "machine 0000000000000003 is unreachable": 334
+}
+STORE2 volume status (state, machine_id, message): {
+ "('available', '0000000000000003', 'data pinned to unavailable machine 0000000000000003')": 334
+}
+FAIL store2: the stateful instance reads pending with no machine at every poll: 334 polls, ["('0000000000000003', 'pending', False)"]
+FAIL store2: the pod's message says that the data of its volume was on machine 0000000000000003, which is gone: ['machine 0000000000000003 is unreachable']
+PASS store2: the volume's status names the machine that is gone (machine_id and message hold 0000000000000003): [['available', '0000000000000003', 'data pinned to unavailable machine 0000000000000003']]
+FAIL store2: (wording) the volume's message says the machine is gone: ['data pinned to unavailable machine 0000000000000003']
+VOLUME IDS at the end of the watch (the data of m3): {'store': ['v-861da4e45bd815da'], 'store2': ['v-a4e26ae59548be43']}
+DOCKER PS -a on m4 and m5: 117 samples (0 failed) from -0.06 s to 195.65 s after the start of the restore; web containers seen ['nca-web-main-0-g1', 'nca-web-main-1-g1', 'nca-web-main-2-g1', 'nca-web-main-3-g1']
+PASS no container of the stateful app on m4 or m5 at any of the docker ps -a samples: 117 samples, 0 rows
+IMAGES of the web containers now on m4 and m5: {'m4': ['172.31.252.29:5000/live/rec027@sha256:3a5b0c84cfddb471957152955635158896c4f785f60b907d3c7a3adbc2d3f62c'], 'm5': ['172.31.252.29:5000/live/rec027@sha256:3a5b0c84cfddb471957152955635158896c4f785f60b907d3c7a3adbc2d3f62c']}
+PASS the web containers of m4 and m5 run the image digest the old machines pulled (pulled by m4 and m5 from the fixture registry): {'m4': ['172.31.252.29:5000/live/rec027@sha256:3a5b0c84cfddb471957152955635158896c4f785f60b907d3c7a3adbc2d3f62c'], 'm5': ['172.31.252.29:5000/live/rec027@sha256:3a5b0c84cfddb471957152955635158896c4f785f60b907d3c7a3adbc2d3f62c']}
+PASS the volume ids of the slots are the same before the loss and after the restore: [{'store': ['v-861da4e45bd815da'], 'store2': ['v-a4e26ae59548be43']}, {'store': ['v-861da4e45bd815da'], 'store2': ['v-a4e26ae59548be43']}]
+WAY OUT: label m5, remove the app store, declare it again; 17:31:36 up  5:39,  1 user,  load average: 5.94, 10.04, 11.70
+PASS m5 labelled nca-rec027=data (machines.label): labelled
+PASS the app store removed (apps.remove): removed
+STORE volume right after the app was removed: [['v-861da4e45bd815da', 'retained', '0000000000000003', 'data pinned to unavailable machine 0000000000000003']]
+FAIL way out as worded: after the removal of the app, declaring it again starts it (Ready within 120 s): 0.5 s; nabedra_container_apps.errors.ConflictError: conflict: volume v-861da4e45bd815da cannot be adopted (request req_088b0f9bb6b641daaa73d324b632baa7)
+FAIL the stale volume removed (volumes.remove): line 1312, in _call
+    raise wire_error
+nabedra_container_apps.errors.ConflictError: conflict: disposal requires an unclaimed, unmounted retained volume (request req_5f152062d6594f009fd561597385d204)
+STORE volumes after volumes.remove: [['v-861da4e45bd815da', 'retained', '0000000000000003']]
+FAIL after the volume was removed, declaring the app again starts it (Ready): 0.8 s; nabedra_container_apps.errors.ConflictError: conflict: volume v-861da4e45bd815da cannot be adopted (request req_c55517b2d84b47b59796963da287a447)
+STORE after the way out (first form: app removed, declared again): pods [] volumes [['v-861da4e45bd815da', 'retained', '0000000000000003', 'data pinned to unavailable machine 0000000000000003']]
+FAIL store: after the way out the pod is ready on m5, a machine of the restored cluster: []
+FAIL store: the volume has a new id (not the one of the lost data) and lives on m5, not pending, retained or deleting: [['v-861da4e45bd815da', 'retained', '0000000000000003'], 'old', ['v-861da4e45bd815da']]
+FAIL store: the volume is EMPTY: no running container of the app on m5
+WAY OUT, second form: store2 declared again without its volume, then with it; 17:31:45 up  5:39,  1 user,  load average: 5.71, 9.85, 11.62
+FAIL store2 declared again without its volume is accepted and Ready: 120.7 s; nabedra_container_apps.errors.DeploymentError: deployment: deployment d-4 was not ready within 120s
+STORE2 volumes after the declaration without the volume: [['v-a4e26ae59548be43', 'retained', '0000000000000003', 'data pinned to unavailable machine 0000000000000003']]
+FAIL way out, second form: declaring store2 again with its volume is accepted and starts it (Ready within 120 s): 0.6 s; nabedra_container_apps.errors.ConflictError: conflict: adopt must name the exact retained volume IDs {"v-a4e26ae59548be43"} (request req_af20541e89074165b56c00d3a0da09cf)
+STORE2 after the way out (second form): pods [['store2:0:pending', None, 'pending', False, 'waiting for machine 0000000000000003, which holds its local volume, to accept pods again']] volumes [['v-a4e26ae59548be43', 'retained', '0000000000000003', 'data pinned to unavailable machine 0000000000000003']]
+FAIL store2: after the way out the pod is ready on m5, a machine of the restored cluster: [['store2:0:pending', None, 'pending', False, 'waiting for machine 0000000000000003, which holds its local volume, to accept pods again']]
+FAIL store2: the volume has a new id (not the one of the lost data) and lives on m5, not pending, retained or deleting: [['v-a4e26ae59548be43', 'retained', '0000000000000003'], 'old', ['v-a4e26ae59548be43']]
+FAIL store2: the volume is EMPTY: no running container of the app on m5
+SECTION 6: the old m3 is started again; 17:33:46 up  5:41,  1 user,  load average: 8.42, 9.25, 11.15
+m3 tls dir copied (rc 0), files: ['ca.pem']
+BEFORE the start of m3: machines ['0000000000000003:left', '0000000000000004:active', '0000000000000005:active'] | pods {"web": [["web:0:14", "0000000000000004", "ready", true], ["web:1:18", "0000000000000004", "ready", true], ["web:2:34", "0000000000000005", "ready", true], ["web:3:34", "0000000000000005", "ready", true]], "store": [], "store2": [["store2:0:pending", "None", "pending", false]]} | 17:33:48 up  5:41,  1 user,  load average: 8.42, 9.25, 11.15
+m3 started: docker start rc 0; socket True 4.2 s after the start; 17:33:52 up  5:41,  1 user,  load average: 8.71, 9.30, 11.16
+PASS the old m3 starts again (docker start, its daemon's socket answers)
+m3 `nca status` +4 s: rc 0 {"cluster": {"app_count": 3, "id": "220e6cd8-1c41-4576-8bdc-a48ffca8254f", "leader_id": "0000000000000001", "machine_count": 3, "name": "nca-bl-rec027", "pod_count": 6, "quorum_available": false, "revision": 3, "voter_ids": ["0000000000000001", "0000000000000002", "0000000000000003"]}, "daemon": "ru
+m3 `nca status` +9 s: rc 0 {"cluster": {"app_count": 3, "id": "220e6cd8-1c41-4576-8bdc-a48ffca8254f", "leader_id": null, "machine_count": 3, "name": "nca-bl-rec027", "pod_count": 6, "quorum_available": false, "revision": 3, "voter_ids": ["0000000000000001", "0000000000000002", "0000000000000003"]}, "daemon": "running", "error
+m3 `nca status` +14 s: rc 0 {"cluster": {"app_count": 3, "id": "220e6cd8-1c41-4576-8bdc-a48ffca8254f", "leader_id": null, "machine_count": 3, "name": "nca-bl-rec027", "pod_count": 6, "quorum_available": false, "revision": 3, "voter_ids": ["0000000000000001", "0000000000000002", "0000000000000003"]}, "daemon": "running", "error
+m3's tls files not available: its certificate was not used to probe
+PROBE old admin key -> m4 (restored CA): http 401
+PROBE old admin key -> m5 (restored CA): error SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl
+PROBE restored admin key -> old m3 API (restored CA): error SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl
+PROBE restored admin key -> old m3 API (old CA): http 401
+PROBE old admin key -> old m3 API (old CA), for reference: http 503
+PASS every request between the old m3 and the restored cluster is refused (no 2xx): old admin key -> m4 (restored CA): http 401; old admin key -> m5 (restored CA): error SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl; restored admin key -> old m3 API (restored CA): error SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl; restored admin key -> old m3 API (old CA): http 401
+AFTER 65 s of the old m3 running: machines ['0000000000000003:left', '0000000000000004:active', '0000000000000005:active'] | pods {"web": [["web:0:14", "0000000000000004", "ready", true], ["web:1:18", "0000000000000004", "ready", true], ["web:2:34", "0000000000000005", "ready", true], ["web:3:34", "0000000000000005", "ready", true]], "store": [], "store2": [["store2:0:pending", "None", "pending", false]]} | 17:34:52 up  5:42,  1 user,  load average: 12.58, 10.42, 11.43
+FAIL the restored cluster still lists only m4 and m5 (the old m3 is not listed): ['0000000000000003:left', '0000000000000004:active', '0000000000000005:active']
+FAIL machines.get(id) of the old m3 (and m1, m2) is still 404: {'0000000000000001': 404, '0000000000000002': 404, '0000000000000003': 200}
+PASS the pods of the restored cluster are unaffected by the old m3 (same ids, machines, states, Ready flags): unchanged
+PASS the containers of m4 and m5 are unaffected: unchanged
+EVENTS of the restored cluster during the old m3's run: [] (0 events)
+PASS the events of the restored cluster written while the old m3 ran do not mention it: []
+WHAT THE OLD m3 RUNS (docker ps -a of its inner Docker; its own cluster's pods): [('nca-store2-main-0-g1', 'Exited (137) 6 minutes ago', 'store2/main/0'), ('nca-store-main-0-g1', 'Exited (137) 6 minutes ago', 'store/main/0')]
+JOURNALS: old m3 3 matching lines (m3-journal-filtered.txt); m4 0 lines naming m3 since its start (m4-journal-m3.txt)
+RE-ENROL: nca uninstall --purge, nca install on the old m3; 17:34:53 up  5:42,  1 user,  load average: 12.58, 10.42, 11.43
+nca uninstall --purge rc 0, 2.9 s: moved network device nca-wg
+removed iptables DOCKER-USER overlay rule
+removed directory /var/lib/nca
+removed directory /etc/nca
+uninstalled and purged: this machine can be installed and enrolled again
+PASS nca uninstall --purge on the old m3 succeeds
+PASS nca install on the old m3 succeeds (idle, uninitialised): installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)
+nca join of the old m3 to the restored cluster: rc 0, 1.7 s; 17:34:58 up  5:43,  1 user,  load average: 11.65, 10.26, 11.38; {'machine': '0000000000000006'}
+PASS nca join of the old m3 with a new token is accepted: {'machine': '0000000000000006'}
+MACHINES of the restored cluster after the join: [('0000000000000003', 'left', '172.31.252.13:7400'), ('0000000000000004', 'active', '172.31.252.14:7400'), ('0000000000000005', 'active', '172.31.252.15:7400'), ('0000000000000006', 'active', '172.31.252.13:7400')]
+FAIL the restored cluster lists the enrolled machine as a NEW machine: an id of none of m1 to m3, active, and m4 and m5 remain: [('0000000000000003', 'left'), ('0000000000000006', 'active')]
+FAIL SDK after the join: machines.list() has the new id and none of m1 to m3; machines.get(m1, m2, m3) is not_found: {"list": ["0000000000000003", "0000000000000004", "0000000000000005", "0000000000000006"], "get": {"0000000000000001": "not_found", "0000000000000002": "not_found", "0000000000000003": "found"}}
+PASS the pods of the restored cluster are still unaffected after the join: unchanged
+43 of 68 assertions hold, 25 fail; END 17:34:59 load 11.65

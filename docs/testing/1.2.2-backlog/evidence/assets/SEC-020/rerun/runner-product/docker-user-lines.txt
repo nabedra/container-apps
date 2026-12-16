@@ -1,0 +1,37 @@
+== S0-baseline
+  1. -A DOCKER-USER -m comment --comment sec020-operator-marker
+  2. -A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP
+  3. -A DOCKER-USER -j RETURN
+== S1-install
+  1. -A DOCKER-USER -m comment --comment sec020-operator-marker
+  2. -A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP
+  3. -A DOCKER-USER -j RETURN
+== S2a-after-init
+  1. -A DOCKER-USER -m comment --comment sec020-operator-marker
+  2. -A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP
+  3. -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT    <- nca
+  4. -A DOCKER-USER -j RETURN
+== S2b-nca-in-force
+  1. -A DOCKER-USER -m comment --comment sec020-operator-marker
+  2. -A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP
+  3. -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT    <- nca
+  4. -A DOCKER-USER -j RETURN
+== S3-after-50-updates
+  1. -A DOCKER-USER -m comment --comment sec020-operator-marker
+  2. -A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP
+  3. -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT    <- nca
+  4. -A DOCKER-USER -j RETURN
+== S4-after-leave-attempt
+  1. -A DOCKER-USER -m comment --comment sec020-operator-marker
+  2. -A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP
+  3. -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT    <- nca
+  4. -A DOCKER-USER -j RETURN
+== S5-after-uninstall
+  1. -A DOCKER-USER -m comment --comment sec020-operator-marker
+  2. -A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP
+  3. -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT    <- nca
+  4. -A DOCKER-USER -j RETURN
+== S6-after-uninstall-purge
+  1. -A DOCKER-USER -m comment --comment sec020-operator-marker
+  2. -A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP
+  3. -A DOCKER-USER -j RETURN

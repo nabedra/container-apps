@@ -1,0 +1,413 @@
+{
+ "after": {
+  "app_count": 2,
+  "app_pods": {
+   "pe17fa3-scr": [],
+   "pe17fa3-web": [
+    [
+     "pe17fa3-web:0:941",
+     "ready",
+     "0000000000000001",
+     1,
+     true,
+     "pe17fa3-web",
+     null,
+     null
+    ]
+   ]
+  },
+  "apps": {
+   "pe17fa3-scr": 8,
+   "pe17fa3-web": 9
+  },
+  "containers": {
+   "m1": [
+    "29d3e48fe5cd22618254687858cbd1b06905ad4905925478f6714137398f060f /nca-caddy-dns running 2026-12-16T18:12:19.555199971Z 0",
+    "4b6d3cf5050edf66b7f12722626a626c923c53bef1b872ff0a0ba4bb7e4b56b1 /nca-pe17fa3-web-main-0-g1 running 2026-12-16T18:21:12.175697251Z 0",
+    "8c412371721ca01c4c65c65915391ef02910c49431e932b384e4c3a928a38944 /nca-caddy running 2026-12-16T18:12:20.660498244Z 0"
+   ],
+   "m2": [
+    "1da6b568cbfdaf32642019749bf954317f7463b5d87a8f3d2fc7b1d60dda51df /nca-caddy-dns running 2026-12-16T18:12:22.609513816Z 0",
+    "89a7c92ef2a2ea8334dd998f64ba51a8c5132dddc41765a3e498ffe24306209a /nca-_crons-pe17fa3-long.r-d8c901af021fa14d-1-g1 running 2026-12-16T18:21:23.567824612Z 0",
+    "f41fd1d8aeade09686da67182f5939864dcff418ac61ae67027f4da2b5d2ca6b /nca-caddy running 2026-12-16T18:12:23.119873353Z 0"
+   ],
+   "m3": [],
+   "m4": []
+  },
+  "jobs": {
+   "pe17fa3-ev": 8,
+   "pe17fa3-jscr": 8,
+   "pe17fa3-long": 8
+  },
+  "later_status_revision": 9,
+  "machine_count": 4,
+  "machine_pods": {
+   "0000000000000001": [
+    [
+     "pe17fa3-web:0:941",
+     "ready",
+     "0000000000000001",
+     1,
+     true,
+     "pe17fa3-web",
+     null,
+     null
+    ]
+   ],
+   "0000000000000002": [
+    [
+     "_crons:pe17fa3-long.r-d8c901af021fa14d:1",
+     "running",
+     "0000000000000002",
+     1,
+     false,
+     null,
+     "pe17fa3-long",
+     "r-d8c901af021fa14d"
+    ]
+   ],
+   "0000000000000003": [],
+   "0000000000000004": []
+  },
+  "pod_count": 1,
+  "revision": 9,
+  "runs": [
+   [
+    "r-16b3e735a28488ed",
+    "succeeded"
+   ],
+   [
+    "r-1bf81ef9eb5ce7b4",
+    "succeeded"
+   ],
+   [
+    "r-2120b5de06a807ba",
+    "succeeded"
+   ],
+   [
+    "r-26c485ee4dd6ab79",
+    "succeeded"
+   ],
+   [
+    "r-30b72daaeee5cee1",
+    "succeeded"
+   ],
+   [
+    "r-425c30cb3271c91e",
+    "succeeded"
+   ],
+   [
+    "r-44b087e7522dd1a9",
+    "succeeded"
+   ],
+   [
+    "r-514b535345eec095",
+    "succeeded"
+   ],
+   [
+    "r-7b9178b2bb2155ad",
+    "succeeded"
+   ],
+   [
+    "r-80e8bcaffe6fe832",
+    "succeeded"
+   ],
+   [
+    "r-854be554b2444cdc",
+    "cancelled"
+   ],
+   [
+    "r-8a1e13c04e07ae3e",
+    "succeeded"
+   ],
+   [
+    "r-95ca840773df3b84",
+    "succeeded"
+   ],
+   [
+    "r-9b325ce560aca3a2",
+    "succeeded"
+   ],
+   [
+    "r-9f278b987bc029bf",
+    "succeeded"
+   ],
+   [
+    "r-a80537e7c4188d41",
+    "succeeded"
+   ],
+   [
+    "r-a9fc9a27d9114f66",
+    "succeeded"
+   ],
+   [
+    "r-aec61cca1d4cd20d",
+    "succeeded"
+   ],
+   [
+    "r-af0ab3907d60c922",
+    "succeeded"
+   ],
+   [
+    "r-b314be46890b1f25",
+    "succeeded"
+   ],
+   [
+    "r-b6391f944e4e0bb4",
+    "succeeded"
+   ],
+   [
+    "r-b91e9ea139851c92",
+    "succeeded"
+   ],
+   [
+    "r-ba8359ccb1646346",
+    "succeeded"
+   ],
+   [
+    "r-bc956e5763a611b2",
+    "succeeded"
+   ],
+   [
+    "r-bd03fafb00e3ab79",
+    "succeeded"
+   ],
+   [
+    "r-c22711cc74933eb6",
+    "succeeded"
+   ],
+   [
+    "r-c567a77ec0f396f3",
+    "succeeded"
+   ],
+   [
+    "r-cb3f0b9b64741967",
+    "succeeded"
+   ],
+   [
+    "r-cd15dda1204152c4",
+    "succeeded"
+   ],
+   [
+    "r-d514609c033b2a5b",
+    "succeeded"
+   ],
+   [
+    "r-d8c901af021fa14d",
+    "running"
+   ],
+   [
+    "r-f65cbe4b70fb01fb",
+    "succeeded"
+   ]
+  ],
+  "secrets": 250
+ },
+ "before": {
+  "app_count": 2,
+  "app_pods": {
+   "pe17fa3-scr": [],
+   "pe17fa3-web": [
+    [
+     "pe17fa3-web:0:941",
+     "ready",
+     "0000000000000001",
+     1,
+     true,
+     "pe17fa3-web",
+     null,
+     null
+    ]
+   ]
+  },
+  "apps": {
+   "pe17fa3-scr": 8,
+   "pe17fa3-web": 9
+  },
+  "containers": {
+   "m1": [
+    "29d3e48fe5cd22618254687858cbd1b06905ad4905925478f6714137398f060f /nca-caddy-dns running 2026-12-16T18:12:19.555199971Z 0",
+    "4b6d3cf5050edf66b7f12722626a626c923c53bef1b872ff0a0ba4bb7e4b56b1 /nca-pe17fa3-web-main-0-g1 running 2026-12-16T18:21:12.175697251Z 0",
+    "8c412371721ca01c4c65c65915391ef02910c49431e932b384e4c3a928a38944 /nca-caddy running 2026-12-16T18:12:20.660498244Z 0"
+   ],
+   "m2": [
+    "1da6b568cbfdaf32642019749bf954317f7463b5d87a8f3d2fc7b1d60dda51df /nca-caddy-dns running 2026-12-16T18:12:22.609513816Z 0",
+    "89a7c92ef2a2ea8334dd998f64ba51a8c5132dddc41765a3e498ffe24306209a /nca-_crons-pe17fa3-long.r-d8c901af021fa14d-1-g1 running 2026-12-16T18:21:23.567824612Z 0",
+    "f41fd1d8aeade09686da67182f5939864dcff418ac61ae67027f4da2b5d2ca6b /nca-caddy running 2026-12-16T18:12:23.119873353Z 0"
+   ],
+   "m3": [],
+   "m4": []
+  },
+  "jobs": {
+   "pe17fa3-ev": 8,
+   "pe17fa3-jscr": 8,
+   "pe17fa3-long": 8
+  },
+  "machine_count": 4,
+  "machine_pods": {
+   "0000000000000001": [
+    [
+     "pe17fa3-web:0:941",
+     "ready",
+     "0000000000000001",
+     1,
+     true,
+     "pe17fa3-web",
+     null,
+     null
+    ]
+   ],
+   "0000000000000002": [
+    [
+     "_crons:pe17fa3-long.r-d8c901af021fa14d:1",
+     "running",
+     "0000000000000002",
+     1,
+     false,
+     null,
+     "pe17fa3-long",
+     "r-d8c901af021fa14d"
+    ]
+   ],
+   "0000000000000003": [],
+   "0000000000000004": []
+  },
+  "pod_count": 1,
+  "revision": 9,
+  "revisions": [
+   9,
+   9
+  ],
+  "runs": [
+   [
+    "r-16b3e735a28488ed",
+    "succeeded"
+   ],
+   [
+    "r-1bf81ef9eb5ce7b4",
+    "succeeded"
+   ],
+   [
+    "r-2120b5de06a807ba",
+    "succeeded"
+   ],
+   [
+    "r-26c485ee4dd6ab79",
+    "succeeded"
+   ],
+   [
+    "r-30b72daaeee5cee1",
+    "succeeded"
+   ],
+   [
+    "r-425c30cb3271c91e",
+    "succeeded"
+   ],
+   [
+    "r-44b087e7522dd1a9",
+    "succeeded"
+   ],
+   [
+    "r-514b535345eec095",
+    "succeeded"
+   ],
+   [
+    "r-7b9178b2bb2155ad",
+    "succeeded"
+   ],
+   [
+    "r-80e8bcaffe6fe832",
+    "succeeded"
+   ],
+   [
+    "r-854be554b2444cdc",
+    "cancelled"
+   ],
+   [
+    "r-8a1e13c04e07ae3e",
+    "succeeded"
+   ],
+   [
+    "r-95ca840773df3b84",
+    "succeeded"
+   ],
+   [
+    "r-9b325ce560aca3a2",
+    "succeeded"
+   ],
+   [
+    "r-9f278b987bc029bf",
+    "succeeded"
+   ],
+   [
+    "r-a80537e7c4188d41",
+    "succeeded"
+   ],
+   [
+    "r-a9fc9a27d9114f66",
+    "succeeded"
+   ],
+   [
+    "r-aec61cca1d4cd20d",
+    "succeeded"
+   ],
+   [
+    "r-af0ab3907d60c922",
+    "succeeded"
+   ],
+   [
+    "r-b314be46890b1f25",
+    "succeeded"
+   ],
+   [
+    "r-b6391f944e4e0bb4",
+    "succeeded"
+   ],
+   [
+    "r-b91e9ea139851c92",
+    "succeeded"
+   ],
+   [
+    "r-ba8359ccb1646346",
+    "succeeded"
+   ],
+   [
+    "r-bc956e5763a611b2",
+    "succeeded"
+   ],
+   [
+    "r-bd03fafb00e3ab79",
+    "succeeded"
+   ],
+   [
+    "r-c22711cc74933eb6",
+    "succeeded"
+   ],
+   [
+    "r-c567a77ec0f396f3",
+    "succeeded"
+   ],
+   [
+    "r-cb3f0b9b64741967",
+    "succeeded"
+   ],
+   [
+    "r-cd15dda1204152c4",
+    "succeeded"
+   ],
+   [
+    "r-d514609c033b2a5b",
+    "succeeded"
+   ],
+   [
+    "r-d8c901af021fa14d",
+    "running"
+   ],
+   [
+    "r-f65cbe4b70fb01fb",
+    "succeeded"
+   ]
+  ],
+  "secrets": 250
+ }
+}

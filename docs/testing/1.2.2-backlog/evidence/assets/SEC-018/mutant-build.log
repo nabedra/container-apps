@@ -1,0 +1,7 @@
+Checking patch daemon/src/net/policy.rs...
+Applied patch daemon/src/net/policy.rs cleanly.
+ daemon/src/net/policy.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+   Compiling nabedra-container-apps v1.2.2 (/home/dev/nca123/mut/daemon)
+    Finished `dev` profile [unoptimized] target(s) in 2m 29s
+837db657857f983a37f6c75c97d9019f20d8771ca82fd8c3d95f02f5d30a8a44  /home/dev/nca123/rel/mut-SEC-018

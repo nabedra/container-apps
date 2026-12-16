@@ -1,0 +1,100 @@
+{
+ "addresses": {
+  "100.64.0.3": [
+   "GET /v3/apps/p5d14894-scaler/pods"
+  ],
+  "100.64.0.4": [
+   "GET /v3/apps/p5d14894-web/pods"
+  ],
+  "172.31.245.11:7400": [
+   "GET /v3/machines"
+  ],
+  "172.31.245.12:7400": [
+   "GET /v3/machines",
+   "POST /v3/machines:invite"
+  ],
+  "172.31.245.13:7400": [
+   "GET /v3/machines",
+   "GET /v3/machines/0000000000000003",
+   "POST /v3/machines/0000000000000003:label"
+  ],
+  "172.31.245.14:7400": [
+   "GET /v3/machines"
+  ],
+  "172.31.245.29:5000": [
+   "GET /v3/apps",
+   "GET /v3/apps/p5d14894-db",
+   "GET /v3/apps/p5d14894-db/history",
+   "GET /v3/apps/p5d14894-scaler/pods",
+   "GET /v3/apps/p5d14894-web",
+   "GET /v3/apps/p5d14894-web/history"
+  ]
+ },
+ "bootstrap": [
+  {
+   "addresses": [
+    "172.31.245.12:7400"
+   ],
+   "hosts": [
+    "github.com"
+   ],
+   "length": 2590,
+   "request": "POST /v3/machines:invite"
+  },
+  {
+   "addresses": [
+    "172.31.245.12:7400"
+   ],
+   "hosts": [
+    "github.com"
+   ],
+   "length": 2594,
+   "request": "POST /v3/machines:invite"
+  }
+ ],
+ "connect_addresses": {
+  "('172.31.245.12', 7400)": 21
+ },
+ "connect_calls": 21,
+ "exit": 0,
+ "keyed": {
+  "address": {
+   "172.31.245.11:7400": [
+    "GET /v3/machines"
+   ],
+   "172.31.245.12:7400": [
+    "GET /v3/machines"
+   ],
+   "172.31.245.13:7400": [
+    "GET /v3/machines",
+    "GET /v3/machines/0000000000000003",
+    "POST /v3/machines/0000000000000003:label"
+   ],
+   "172.31.245.14:7400": [
+    "GET /v3/machines"
+   ]
+  },
+  "leader_id": {
+   "0000000000000004": [
+    "GET /v3/cluster/status"
+   ]
+  },
+  "url": {
+   "https://hook.example.com/nca": [
+    "GET /v3/webhooks",
+    "GET /v3/webhooks/p5d14894-hook"
+   ]
+  }
+ },
+ "requests": 405,
+ "url_hosts": {
+  "github.com": [
+   "POST /v3/machines:invite"
+  ],
+  "hook.example.com": [
+   "GET /v3/webhooks",
+   "GET /v3/webhooks/p5d14894-hook",
+   "POST /v3/deploy"
+  ]
+ }
+}

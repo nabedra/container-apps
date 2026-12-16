@@ -1,0 +1,11 @@
+--- a/daemon/src/raft/mod.rs	2026-12-16 15:30:26.252303913 +0100
++++ b/daemon/src/raft/mod.rs	2026-12-16 15:30:26.257366059 +0100
+@@ -2513,7 +2513,7 @@
+     leader: u64,
+     lease: Duration,
+ ) -> bool {
+-    heard.is_some_and(|(id, at, quorum)| quorum && id == leader && at.elapsed() < lease)
++    heard.is_some_and(|(id, at, quorum)| (quorum || !quorum) && id == leader && at.elapsed() < lease)
+ }
+ 
+ /// Publishes leader changes to `leader_tx` until the Raft node stops.

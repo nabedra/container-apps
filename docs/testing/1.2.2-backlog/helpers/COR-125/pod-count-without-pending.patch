@@ -1,0 +1,11 @@
+--- a/daemon/src/state/tokens.rs	2026-12-16 12:52:34.947176126 +0100
++++ b/daemon/src/state/tokens.rs	2026-12-16 12:52:34.976291103 +0100
+@@ -573,7 +573,7 @@
+     };
+     let mut pods = 0u64;
+     for app in &apps {
+-        pods = pods.saturating_add(super::rollout::listed_pod_count(c, app)?);
++        pods = pods.saturating_add(db::allocs_with_prefix(c, &format!("{app}/"))?.len() as u64);
+     }
+     Ok(ClusterCounts {
+         revision: db::u(db::meta_get(c, "cluster_revision")?),

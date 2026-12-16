@@ -1,0 +1,21 @@
+Written on 2026-12-16 before the product run and before the control run.
+
+Product (binary nca-99c364ed, sha256 92e7d313..., with machine::reach), from docs/api/v3.md and daemon/src/machine/reach.rs:
+- After a crash of m3 the ingress machine m1 leaves m3's pod out within about 3 s ("within about 3 seconds"), so
+  requests sent after that go to m2's pod only. Failures: only requests sent in the first seconds after the fault,
+  502 after three tries (about 3 s) or answers that take 1 or 2 s longer. Expectation of the record: every failed
+  request sent within 10 s of the fault; all 2xx from 10 s after the fault until 30 s after the replacement is
+  ready. Expected result of analyse.py: A true, B true, C true.
+- Same for the cut between m3 and m1 (m3 stays active in the cluster): leave out within about 3 s, no failure
+  after 10 s for as long as the cut lasts (150 s here).
+- Way back (only recorded; neither the record nor the documents state an expectation beyond "one answer puts the
+  pods back"): after the cut is healed, the first answer of m3's pod comes within a few seconds (probe once per
+  second, resolver 0.1 s, proxy refresh 0.5 s).
+- False alarm: in 360 s without a fault, 0 lines "the machine does not answer over the overlay".
+
+Negative control (the first attempt's patch adapted to 99c364ed: no "retries", no passive health check, and no
+reach::run task):
+- Both upstreams stay in the round robin until the leader commits m3 unreachable (about 65 s after the kill, first
+  attempt +64.6 to +79.6 s). A request that picks m3's pod address gets a dial error after at most 1 s and, with no
+  retry, is answered 502. About half of all requests fail from the first second on, so several hundred failures
+  later than 10 s (first attempt on 62699a1a: 565 late failures, the last at +66.5 s). analyse.py A false and B false.

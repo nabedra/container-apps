@@ -1,0 +1,5 @@
+commit 06482465df603c2936e8169e06b8b4ac28ab68b4
+sdk/python tree 605fb9827d7e292a06796bcdafed12e572bbb7c5
+git status of sdk/python and daemon: 0 lines
+build exit 0
+9cdefe3f80c616766c71dbbff0b84b62ef169714ee11b9d432bacc8df08105b3  ./nabedra_container_apps-1.2.2-py3-none-any.whl
