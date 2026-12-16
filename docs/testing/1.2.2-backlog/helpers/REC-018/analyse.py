@@ -49,6 +49,13 @@ def jload(path):
         return json.load(f)
 
 
+def active_rate(ts):
+    """Samples per second over the time the stream was running: the gaps over 2 s (an outage) are left out."""
+    ts = sorted(ts)
+    act = sum(b - a for a, b in zip(ts, ts[1:]) if b - a <= 2.0)
+    return len(ts) / act if act > 0 else None
+
+
 def r1(x):
     return None if x is None else round(x, 2)
 
@@ -354,23 +361,27 @@ def dns_checks(c):
             # the resolver sometimes answers with a subset of its addresses (or none), so the final set is the union of the
             # answers of the last 20 s of the watch
             final = [x for x in ss if x[0] >= c.t_end - 20 and x[3]] if c.t_vc else []
-            per.append({"stream": nm, "name": name, "samples": len(ss), "per_second": r1(len(ss) / span) if span else None, "first_s_before_fault": r1(c.t_fault - first),
+            per.append({"stream": nm, "name": name, "samples": len(ss), "per_second": r1(active_rate([x[0] for x in ss])), "first_s_before_fault": r1(c.t_fault - first),
                         "last_s_after_heal": r1(ss[-1][0] - c.t_heal), "hold_samples": len(h), "hold_with_stale": hold_stale,
                         "hold_answers": {str(k): v for k, v in sets.most_common(4)}, "hold_rc": {str(k): v for k, v in rcs.items()},
                         "last_stale_s_after_view_change": r1(last_stale - c.t_vc) if (last_stale and c.t_vc) else None,
+                        "answers_with_stale_after_heal": len(after_stale),
                         "answers_with_stale_after_view_change_plus_5s": sum(1 for x in ss if c.t_vc and x[0] > c.t_vc + DROP_WITHIN and set(x[3]) & stale),
                         "final_union": sorted({ip for x in final for ip in x[3]}) if final else None, "ok_drop": ok_drop})
     keep = [p for p in per if p["stream"].startswith("nca-keep")]
     seen_stale = {n: any(p["hold_with_stale"] > 0 for p in per if p["name"] == n) for n in ("web", "stubborn")}
     expected = {a: sorted(ip for p in c.post[a] if p[2] for ip in p[3]) for a in ("web", "stubborn")}
     final_ok = all(p["final_union"] == expected[p["name"]] for p in per if p["stream"].startswith("nca-keep") and p["final_union"] is not None) if c.name != "c3" else all(p["final_union"] in (None, []) for p in per if p["stream"].startswith("nca-keep"))
-    ok = (c.t_vc is not None and per and all(p["ok_drop"] for p in per) and bool(keep) and all(p["per_second"] and p["per_second"] >= 5 for p in keep)
-          and (c.name == "c2" or all(seen_stale.values())) and final_ok)
+    observed = c.name != "c2" and all(seen_stale.values()) or sum(p["answers_with_stale_after_heal"] for p in per) > 0
+    ok = (c.t_vc is not None and per and all(p["ok_drop"] for p in per) and bool(keep) and observed and final_ok
+          and all(p["first_s_before_fault"] >= 5 and p["last_s_after_heal"] >= 60 for p in keep))
     out.append(mk("8 dns: m3's resolver, asked from the pods keep and probe, lists no stale address later than 5 s after m3's view changed", ok,
                   view_change_s_after_heal=r1(c.t_vc - c.t_heal) if c.t_vc else None,
                   view_change_between_samples_s_after_heal=[r1(c.t_vc_lo - c.t_heal), r1(c.t_vc - c.t_heal)] if c.t_vc and c.t_vc_lo else None,
                   first_answered_poll_s_after_heal=r1(c.t_answer - c.t_heal) if c.t_answer else None,
-                  stale_addresses=c.stale_ips, stale_seen_in_hold=seen_stale, final_matches_api=final_ok, expected_final=expected, streams=per))
+                  stale_addresses=c.stale_ips, stale_seen_in_hold=seen_stale, stale_observable=observed, final_matches_api=final_ok, expected_final=expected, streams=per))
+    out.append(mk("8b dns rate: the keep stream asks for each name at least 5 times a second (samples per second of running time)",
+                  bool(keep) and all(p["per_second"] and p["per_second"] >= 5 for p in keep), rates={f'{p["stream"]} {p["name"]}': p["per_second"] for p in per}))
     return out
 
 
@@ -405,21 +416,26 @@ def route_check(c):
         stale_after = [r[2] for r in rs if r[1] >= c.t_heal and r[4] in stale and r[5] == "200"]
         last = max(stale_after) if stale_after else None
         late = sum(1 for r in rs if c.t_vc and r[1] > c.t_vc + DROP_WITHIN and r[4] in stale and r[5] == "200")
+        observed = any(r[4] in stale and r[5] == "200" and c.t_hold_lo <= r[1] <= (c.t_vc or c.t_heal) + DROP_WITHIN for r in rs)
         span = (rs[-1][1] - rs[0][1]) if rs else 0
+        rate = active_rate([r[1] for r in rs]) if rs else None
+        early = collections.Counter(("stale" if r[4] in stale else "other") + "/" + (r[5] or "rc%d" % r[3]) for r in rs if c.t_heal <= r[1] <= (c.t_vc or c.t_heal) + DROP_WITHIN)
         after_status = collections.Counter(r[5] or "rc%d" % r[3] for r in rs if c.t_vc and r[1] > c.t_vc + DROP_WITHIN)
-        res[key] = {"requests": len(rs), "per_second": r1(len(rs) / span) if span else None, "hold_requests": len(h),
+        res[key] = {"requests": len(rs), "per_second": r1(rate), "hold_requests": len(h), "answers_from_heal_to_view_change_plus_5s": dict(early),
                     "hold_answers": {f"{a}/{b}": n for (a, b), n in hold_bodies.most_common(6)},
                     "last_stale_answer_s_after_view_change": r1(last - c.t_vc) if (last and c.t_vc) else None,
-                    "stale_answers_after_view_change_plus_5s": late, "status_after_view_change_plus_5s": dict(after_status),
-                    "ok": c.t_vc is not None and late == 0 and (last is None or last <= c.t_vc + DROP_WITHIN) and span > 0 and len(rs) / span >= 4.5}
+                    "stale_answers_after_view_change_plus_5s": late, "stale_answer_observed_before_the_drop": observed, "status_after_view_change_plus_5s": dict(after_status),
+                    "ok": c.t_vc is not None and late == 0 and (last is None or last <= c.t_vc + DROP_WITHIN) and bool(rs) and observed}
     # is the stale stubborn copy still running when the proxy should have dropped it? (then a stale answer would be possible)
     alive = None
     if c.t_vc:
         nxt = [s for s in c.ps if s["t"] > c.t_vc + DROP_WITHIN]
         if nxt:
             alive = sorted(c.names.get(i, i[:12]) for i in stale_in(nxt[0], c) if c.names.get(i, "").startswith("nca-stubborn-") and nxt[0]["ps"][i]["state"] == "running")
-    return mk("10 route: a request through m3's proxy is answered by no stale pod later than 5 s after m3's view changed", all(v["ok"] for v in res.values()),
-              per_route=res, stale_stubborn_running_at_view_change_plus_5s=alive)
+    return [mk("10 route: a request through m3's proxy is answered by no stale pod later than 5 s after m3's view changed", all(v["ok"] for v in res.values()),
+               per_route=res, stale_stubborn_running_at_view_change_plus_5s=alive),
+            mk("10b route rate: at least 4.5 requests a second to each route (requests per second of running time)",
+               all(v["per_second"] and v["per_second"] >= 4.5 for v in res.values()), rates={k: v["per_second"] for k, v in res.items()})]
 
 
 def analyse(d):
@@ -436,7 +452,7 @@ def analyse(d):
     out.append(check_keepers(c))
     out += dns_checks(c)
     out.append(hosts_check(c))
-    out.append(route_check(c))
+    out += route_check(c)
     with open(os.path.join(d, "analysis.json"), "w") as f:
         json.dump(out, f, indent=1, default=str)
     return out

@@ -373,24 +373,22 @@ def parse_events(text):
     return out
 
 
+_DNS = re.compile(r"D (web|stubborn) rc=(\w+) (\d+\.\d+) (\d+\.\d+) ((?:\d+\.\d+\.\d+\.\d+,?)*)")
+
+
 def parse_dns(text):
-    """[(t_answer, name, rc, sorted ips, t_sent)] from a followed container log:
-    `<docker timestamp> D <name> rc=<rcode|timeout|err> <sent> <answered> <A records, comma separated>`."""
+    """[(t_answer, name, rc, sorted ips, t_sent)] from a followed container log: records
+    `D <name> rc=<rcode|timeout|err> <sent> <answered> <A records, comma separated>`. The prober's threads can write two records
+    onto one line (print writes the text and the newline apart), so the records are found with a pattern, not by line."""
     out = []
     seen = set()
-    for line in text.splitlines():
-        f = line.split()
-        if len(f) < 6 or f[1] != "D" or not f[3].startswith("rc="):
+    for m in _DNS.finditer(text):
+        name, rc, t0, t1, ips = m.groups()
+        if (name, t0) in seen:
             continue
-        if (f[0], f[2], f[4]) in seen:
-            continue
-        seen.add((f[0], f[2], f[4]))
-        try:
-            t0, t1 = float(f[4]), float(f[5])
-        except ValueError:
-            continue
-        ips = sorted(f[6].split(",")) if len(f) > 6 and f[6] else []
-        out.append((t1, f[2], f[3][3:], ips, t0))
+        seen.add((name, t0))
+        out.append((float(t1), name, rc, sorted(x for x in ips.split(",") if x), float(t0)))
+    out.sort(key=lambda x: x[0])
     return out
 
 
