@@ -51,3 +51,9 @@ None. The first and only full run and the only control are the ones above. Befor
 
 - The refusal message names a job grant with the product's internal form `connection "grant:_job-p37j:p37a:tcp"` (`daemon/src/state/deploy.rs` `referrers`, line 2100 at `99c364ed`). A commit of this branch's history, `0c165d9d` ("Call a job a job in stale-version and still-referenced refusals"), is newer than the binary; its effect was not run. The record's sentences hold with the message as it is.
 - No product defect found against a sentence of the record.
+
+## Verdict
+
+PASS. Seven deploys of a subset changed only the resource they name, compared over the whole cluster: declarations, pods, containers, volumes and their files. Removing an app deleted only that app. A volume with `retain=True` stays listed as `retained` with its data intact, and one with `retain=False` is gone from the list and from the disk. Four removals of an app that others still reach raised `ConflictError` after one request and changed nothing, and removing a missing app changed nothing. The control that prunes what a deploy does not list deletes three apps and fails.
+
+The record's example is written the other way round for 1.2 (reading table): the app that is refused is the one others connect to. The failed expectation was the tester's own guess about version numbers and concerns no sentence of the record. The refusal message named an internal id, which is fixed.
