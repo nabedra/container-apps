@@ -1,0 +1,3 @@
+retry stage rerun on the same cluster; uptime: 16:56:54 up  5:04,  1 user,  load average: 11.53, 12.69, 11.83
+   10.14s retry stage: scale e from 1 to 4 issued at +10.11 via m2
+   47.77s retry stage collected

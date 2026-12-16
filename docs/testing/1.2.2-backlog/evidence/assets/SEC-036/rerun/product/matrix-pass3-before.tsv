@@ -1,0 +1,5 @@
+row	credential	expected	observed	match	state changed
+ping	controller m6 again (forced removal)	admitted (200)	200	yes	-
+raft (ReadIndex to the leader)	controller m6 again (forced removal)	admitted (200)	200	yes	unchanged
+webhook-protocol	controller m6 again (forced removal)	admitted (200)	200	yes	-
+admin relay, valid admin key	controller m6 again (forced removal)	admitted (200)	200	yes	-

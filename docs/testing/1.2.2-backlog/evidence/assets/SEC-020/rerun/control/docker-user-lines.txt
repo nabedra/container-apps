@@ -1,0 +1,37 @@
+== S0-baseline/m1
+  1. -A DOCKER-USER -m comment --comment sec020-operator-marker
+  2. -A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP
+  3. -A DOCKER-USER -j RETURN
+== S0-baseline/m2
+  1. -A DOCKER-USER -m comment --comment sec020-operator-marker
+  2. -A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP
+  3. -A DOCKER-USER -j RETURN
+== S0-baseline/m3
+  1. -A DOCKER-USER -m comment --comment sec020-operator-marker
+  2. -A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP
+  3. -A DOCKER-USER -j RETURN
+== S1-install/m1
+  1. -A DOCKER-USER -m comment --comment sec020-operator-marker
+  2. -A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP
+  3. -A DOCKER-USER -j RETURN
+== S1-install/m2
+  1. -A DOCKER-USER -m comment --comment sec020-operator-marker
+  2. -A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP
+  3. -A DOCKER-USER -j RETURN
+== S1-install/m3
+  1. -A DOCKER-USER -m comment --comment sec020-operator-marker
+  2. -A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP
+  3. -A DOCKER-USER -j RETURN
+== S2a-after-init-and-joins/m1
+== S2a-after-init-and-joins/m2
+== S2a-after-init-and-joins/m3
+  1. -A DOCKER-USER -m comment --comment sec020-operator-marker
+  2. -A DOCKER-USER -i nca-wg -o nca0 -p tcp -m tcp --dport 8081 -j DROP
+  3. -A DOCKER-USER -i nca-wg -o nca0 -j ACCEPT    <- nca
+  4. -A DOCKER-USER -j RETURN
+== S2b-nca-in-force/m1
+== S2b-nca-in-force/m2
+== S2b-nca-in-force/m3
+== S2c-control-after-pods/m1
+== S2c-control-after-pods/m2
+== S2c-control-after-pods/m3
