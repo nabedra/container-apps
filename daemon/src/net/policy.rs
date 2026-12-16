@@ -16,7 +16,7 @@
 use crate::types::*;
 use std::collections::BTreeSet;
 use std::fmt::Write;
-use std::net::Ipv4Addr;
+use std::net::{Ipv4Addr, SocketAddrV4};
 
 /// The full policy table, installed atomically with removal of the startup guard.
 pub const TABLE: &str = "nca";
@@ -102,11 +102,12 @@ pub(super) fn render_startup_guards(
     pod_cidr: Option<Ipv4Net>,
     bridge: &str,
     overlay: &str,
+    own_ports: [u16; 2],
 ) -> String {
     let has = |name: &str| lists_table(installed, name);
     let mut out = String::new();
     if !has(OVERLAY_AUTH_TABLE) {
-        out.push_str(&render_overlay_authorization(overlay, &[], 0).0);
+        out.push_str(&render_overlay_authorization(overlay, bridge, own_ports, &[], 0, &[]).0);
     }
     if !has(TABLE) {
         out.push_str(&render_startup(block, pod_cidr, bridge));
@@ -129,6 +130,10 @@ fn render_startup(block: Ipv4Net, pod_cidr: Option<Ipv4Net>, bridge: &str) -> St
             cidr.trunc(),
         )
     });
+    let ingress: String = gateway_ingress(block, &format!("\"{bridge}\""))
+        .iter()
+        .map(|rule| format!("{rule}\n"))
+        .collect();
     format!(
         "table inet {STARTUP_TABLE}\n\
          delete table inet {STARTUP_TABLE}\n\
@@ -137,6 +142,7 @@ fn render_startup(block: Ipv4Net, pod_cidr: Option<Ipv4Net>, bridge: &str) -> St
              chain input {{\n\
                  type filter hook input priority filter; policy accept;\n\
                  ip daddr {block} iifname != {{ \"{bridge}\", \"lo\" }} drop\n\
+                 {ingress}\
              }}\n\
              chain forward {{\n\
                  type filter hook forward priority filter; policy accept;\n\
@@ -151,10 +157,20 @@ fn render_startup(block: Ipv4Net, pod_cidr: Option<Ipv4Net>, bridge: &str) -> St
 /// control plane uses its own credentials and its prefixes have no worker lease deadline.
 /// Returns the text and its fingerprint (a worker prefix's timeout is part of it, so a
 /// renewal is applied; a set of control prefixes alone renders the same every time).
+///
+/// The same table keeps pods off the machines' gossip and WireGuard listeners (UDP): what
+/// arrives from the bridge for `own_ports` (this machine's, at any of its addresses) is
+/// dropped in `input`, and what the bridge sends to one of `listeners` (every enrolled
+/// machine's advertised address with its gossip and its WireGuard port) is dropped in
+/// `forward`, before routing it out or masquerading it. Other destinations on those ports,
+/// pods and outside hosts, are not matched.
 pub(super) fn render_overlay_authorization(
     overlay: &str,
+    bridge: &str,
+    own_ports: [u16; 2],
     prefixes: &[(Ipv4Net, bool)],
     worker_ms: u64,
+    listeners: &[SocketAddrV4],
 ) -> (String, String) {
     let mut out = format!(
         "table inet {OVERLAY_AUTH_TABLE}\ndelete table inet {OVERLAY_AUTH_TABLE}\ntable inet {OVERLAY_AUTH_TABLE} {{\n"
@@ -179,6 +195,10 @@ pub(super) fn render_overlay_authorization(
         let _ = writeln!(out, "\t\telements = {{ {} }}", items.join(", "));
     }
     let _ = writeln!(out, "\t}}");
+    let mut ports = own_ports.to_vec();
+    ports.sort_unstable();
+    ports.dedup();
+    let listeners: BTreeSet<&SocketAddrV4> = listeners.iter().collect();
     for (chain, hook, ingress, egress) in [
         ("input", "input", true, false),
         ("forward", "forward", true, true),
@@ -193,6 +213,24 @@ pub(super) fn render_overlay_authorization(
         }
         if egress {
             let _ = writeln!(out, "\t\toifname \"{overlay}\" ip daddr != @permitted drop");
+        }
+        if chain == "input" {
+            let _ = writeln!(
+                out,
+                "\t\tiifname \"{bridge}\" udp dport {} drop",
+                set(&ports)
+            );
+        }
+        if chain == "forward" && !listeners.is_empty() {
+            let items: Vec<String> = listeners
+                .iter()
+                .map(|l| format!("{} . {}", l.ip(), l.port()))
+                .collect();
+            let _ = writeln!(
+                out,
+                "\t\tiifname \"{bridge}\" ip daddr . udp dport {{ {} }} drop",
+                items.join(", ")
+            );
         }
         let _ = writeln!(out, "\t}}");
     }
@@ -235,6 +273,9 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
             "\t\ttype filter hook input priority filter; policy accept;"
         );
         guard_ingress(&mut out, cidr, block, bridge, overlay);
+        for rule in gateway_ingress(block, &format!("{{ \"{bridge}\", \"{overlay}\" }}")) {
+            let _ = writeln!(out, "\t\t{rule}");
+        }
         let _ = writeln!(out, "\t}}");
     }
     let _ = writeln!(out, "\tchain forward {{");
@@ -351,6 +392,23 @@ fn imds_rule(out: &mut String, rules: &PolicySet) {
             set(&allowed)
         );
     }
+}
+
+/// The ingress proxy (Caddy, on the host network) listens on 80/tcp, 443/tcp and 443/udp of
+/// every address, the bridge gateway included. A pod calls a route at a machine's host
+/// address, as any client does; at the gateway, where pods reach only the resolver (53) and
+/// the API (7400), traffic arriving on `ifaces` to those ports is refused: a TCP reset, an
+/// ICMP port unreachable.
+fn gateway_ingress(block: Ipv4Net, ifaces: &str) -> [String; 2] {
+    let gateway = super::gateway(block);
+    [
+        format!(
+            "ip daddr {gateway} iifname {ifaces} tcp dport {{ 80, 443 }} reject with tcp reset"
+        ),
+        format!(
+            "ip daddr {gateway} iifname {ifaces} udp dport 443 reject with icmpx type port-unreachable"
+        ),
+    ]
 }
 
 fn guard_ingress(out: &mut String, cidr: Ipv4Net, block: Ipv4Net, bridge: &str, overlay: &str) {

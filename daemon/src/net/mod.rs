@@ -43,6 +43,12 @@ impl LinuxNet {
         }
     }
 
+    /// This machine's UDP listeners that pods must not reach: gossip (SWIM, on the `listen`
+    /// port) and WireGuard.
+    fn listener_ports(&self) -> [u16; 2] {
+        [self.cfg.listen.port(), self.cfg.wireguard_port]
+    }
+
     async fn local_overlay_identity(&self) -> Result<&OverlayIdentity> {
         self.overlay_identity
             .get_or_try_init(|| overlay::local_identity(&self.cfg))
@@ -119,6 +125,7 @@ impl HostNet for LinuxNet {
             pod_cidr,
             &self.cfg.bridge_device,
             &self.cfg.wireguard_device,
+            self.listener_ports(),
         );
         if !text.is_empty() {
             run("nft", &argv(&["-f", "-"]), Some(text.as_bytes())).await?;
@@ -176,11 +183,20 @@ impl HostNet for LinuxNet {
         &self,
         prefixes: &[(Ipv4Net, bool)],
         worker_ms: u64,
+        listeners: &[std::net::SocketAddrV4],
     ) -> Result<()> {
         let _guard = OVERLAY_AUTH_LOCK.lock().await;
         let dev = &self.cfg.wireguard_device;
         valid_ifname(dev)?;
-        let (text, fingerprint) = policy::render_overlay_authorization(dev, prefixes, worker_ms);
+        valid_ifname(&self.cfg.bridge_device)?;
+        let (text, fingerprint) = policy::render_overlay_authorization(
+            dev,
+            &self.cfg.bridge_device,
+            self.listener_ports(),
+            prefixes,
+            worker_ms,
+            listeners,
+        );
         // DECISIONS 50: the same set again (a restart, a view that did not change it) is
         // left as the kernel holds it.
         if installed_as(policy::OVERLAY_AUTH_TABLE, &fingerprint, None).await {
