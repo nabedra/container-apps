@@ -1,0 +1,7 @@
+[16:12:51] phase wtls load 19.29 16.19 17.06
+[16:12:51] HOLDS | the worker's TLS port is reachable: its certificate verifies against the worker CA, and a controller's certificate gets /peer/v1/ping | status 200
+[16:12:52] HOLDS | worker m3 TLS port 7400, admin key: all 85 routes (admin, local and join) are refused 403 forbidden | 85 requests, statuses 403: 85; e.g. GET /v3/info -> 403 forbidden "this machine is a worker: it serves no admin API; call a controller's endpoint"
+[16:12:52] HOLDS | worker m3 TLS port 7400, no key: all 85 routes (admin, local and join) are refused 403 forbidden | 85 requests, statuses 403: 85; e.g. GET /v3/info -> 403 forbidden "this machine is a worker: it serves no admin API; call a controller's endpoint"
+[16:12:53] HOLDS | worker m3 TLS port 7400, infrastructure key: all 85 routes (admin, local and join) are refused 403 forbidden | 85 requests, statuses 403: 85; e.g. GET /v3/info -> 403 forbidden "this machine is a worker: it serves no admin API; call a controller's endpoint"
+[16:12:53] HOLDS | worker m3 TLS port 7400, bad key: all 85 routes (admin, local and join) are refused 403 forbidden | 85 requests, statuses 403: 85; e.g. GET /v3/info -> 403 forbidden "this machine is a worker: it serves no admin API; call a controller's endpoint"
+[16:12:53] HOLDS | worker TLS port: each request gets the same answer with the admin key, no key, an infrastructure key and a key that is not valid | 85 requests each sent with ['admin key', 'bad key', 'infrastructure key', 'no key']: 85 answered identically

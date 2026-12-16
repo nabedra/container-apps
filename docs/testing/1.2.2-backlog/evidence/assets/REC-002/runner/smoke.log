@@ -1,0 +1,87 @@
+2026-12-16T15:14:36.2752144Z == host
+2026-12-16T15:14:36.2813262Z $ uname -r   -> exit 0
+2026-12-16T15:14:36.2813892Z 7.0.0-1018-aws
+2026-12-16T15:14:36.2876622Z $ systemctl --version   -> exit 0
+2026-12-16T15:14:36.2877108Z systemd 255 (255.4-1ubuntu8.19)
+2026-12-16T15:14:36.2878189Z +PAM +AUDIT +SELINUX +APPARMOR +IMA +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +IPTC +KMOD +LIBCRYPTSETUP +LIBFDISK +PCRE2 -PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD -BPF_FRAMEWORK -XKBCOMMON +UTMP +SYSVINIT default-hierarchy=unified
+2026-12-16T15:14:36.2949610Z $ systemctl is-system-running   -> exit 1
+2026-12-16T15:14:36.2950179Z degraded
+2026-12-16T15:14:36.3068908Z $ ps -p 1 -o comm=   -> exit 0
+2026-12-16T15:14:36.3069402Z systemd
+2026-12-16T15:14:36.3137989Z $ systemctl is-active docker   -> exit 0
+2026-12-16T15:14:36.3138444Z active
+2026-12-16T15:14:36.3324226Z $ docker version --format client {{.Client.Version}} server {{.Server.Version}}   -> exit 0
+2026-12-16T15:14:36.3324719Z client 28.0.4 server 28.0.4
+2026-12-16T15:14:36.3373802Z $ sh -c command -v sqlite3 openssl python3 || true   -> exit 0
+2026-12-16T15:14:36.3374214Z /usr/bin/sqlite3
+2026-12-16T15:14:36.3987629Z $ sh -c sha256sum /home/runner/work/_temp/nca-src /usr/local/bin/nca; ls -li /usr/local/bin/nca   -> exit 0
+2026-12-16T15:14:36.3988483Z bbf9044ec8a5b09b4ced33fe29dd50fe1dfb6c02d7892c34e506c6b7ef0dbf10  /home/runner/work/_temp/nca-src
+2026-12-16T15:14:36.3989117Z bbf9044ec8a5b09b4ced33fe29dd50fe1dfb6c02d7892c34e506c6b7ef0dbf10  /usr/local/bin/nca
+2026-12-16T15:14:36.3990080Z 22517 -rwxr-xr-x 1 root root 42247104 Dec 16 15:14 /usr/local/bin/nca
+2026-12-16T15:14:36.3990452Z == nca install, nca init
+2026-12-16T15:14:36.9483519Z CHECK [req] sudo nca install exits 0: PASS err=""
+2026-12-16T15:14:37.5334832Z init ok: cluster d0a1e159-f457-477f-8d7b-d98bcc0656dd machine 0000000000000001; key saved 0600 and masked
+2026-12-16T15:14:42.3676163Z CHECK [req] web (2 pods) ready: PASS
+2026-12-16T15:14:44.3782297Z CHECK [req] web (3 pods, second revision) ready: PASS
+2026-12-16T15:14:49.6355183Z leader wait W = 10 s (propose_timeout, election_timeout_max of /etc/nca/config.json)
+2026-12-16T15:14:49.6355749Z == step 1 on the one machine
+2026-12-16T15:14:49.7799761Z CHECK [req] smoke step 1: each machine has at least 3 Ready instances immediately before: PASS ready={"m1": 3}
+2026-12-16T15:14:49.8769014Z CHECK [req] the binary is a new file (new inode) with the same bytes: PASS placed=["before_inode 22517 bbf9044ec8a5b09b4ced33fe29dd50fe1dfb6c02d7892c34e506c6b7ef0dbf10", "after_inode 30894 bbf9044ec8a5b09b4ced33fe29dd50fe1dfb6c02d7892c34e506c6b7ef0dbf10", "nca 1.2.2"]
+2026-12-16T15:14:50.1697138Z CHECK [req] nca install exits 0: PASS seconds=0.29 out="installed: nca.service is enabled and running (uninitialised until `nca init` or `nca join`)" err=""
+2026-12-16T15:14:50.3048581Z CHECK [req] nca install leaves the running daemon (same main pid), the unit text and the config unchanged: PASS pid=["2747", "2747"] exe_of_running_daemon="exe_inode 22517 /usr/local/bin/nca (deleted)" binary_inode="30894"
+2026-12-16T15:14:50.9045227Z CHECK [req] nca restart exits 0 and nca status reports the daemon running with the cluster id: PASS restart={"rc": 0, "out": "nca.service: active", "err": "", "seconds": 0.028} running_after=0.25 load="0.88"
+2026-12-16T15:14:50.9046693Z CHECK [req] a write through the restarted machine succeeds within the leader wait 10 s of the restart command: PASS seconds_from_command=0.593 seconds_from_return=0.565 attempts=1 load_start="0.88" load_end="0.88" early_errors=[]
+2026-12-16T15:14:50.9083903Z CHECK [req] cluster healthy again (machine active, every pod ready): PASS
+2026-12-16T15:15:01.0539308Z CHECK [req] the restarted daemon is a new process running from the new inode: PASS exe="exe_inode 30894 /usr/local/bin/nca" binary_inode="30894" pid=["2747", "3597"] nrestarts=["0", "0"]
+2026-12-16T15:15:01.0634641Z journal: ["2026-12-16T15:14:50+00:00 ip-10-0-136-111 nca[2747]: 2026-12-16T15:14:50.319810Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running", "2026-12-16T15:14:50+00:00 ip-10-0-136-111 nca[3597]: 2026-12-16T15:14:50.334834Z  INFO nabedra_container_apps::cli: nca daemon starting version=\"1.2.2\"", "2026-12-16T15:14:50+00:00 ip-10-0-136-111 nca[3597]: 2026-12-16T15:14:50.406428Z  INFO nabedra_container_apps::cli: nca daemon started"]
+2026-12-16T15:15:01.0730093Z $ sh -c journalctl -u nca --no-pager -o short-monotonic --utc --since '2026-12-16 15:14:50 UTC' | grep -i 'stopping\|stopped\|started\|nca daemon' | head -20   -> exit 0
+2026-12-16T15:15:01.0730845Z [   56.745462] ip-10-0-136-111 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+2026-12-16T15:15:01.0731568Z [   56.745567] ip-10-0-136-111 nca[2747]: 2026-12-16T15:14:50.319810Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+2026-12-16T15:15:01.0732301Z [   56.745961] ip-10-0-136-111 nca[2747]: 2026-12-16T15:14:50.320300Z  INFO nabedra_container_apps::net::dns: pod DNS stopped
+2026-12-16T15:15:01.0732967Z [   56.746452] ip-10-0-136-111 nca[2747]: 2026-12-16T15:14:50.320794Z  INFO nabedra_container_apps::swim: swim: stopped
+2026-12-16T15:15:01.0733771Z [   56.746668] ip-10-0-136-111 nca[2747]: 2026-12-16T15:14:50.321004Z  INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))
+2026-12-16T15:15:01.0734447Z [   56.752421] ip-10-0-136-111 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+2026-12-16T15:15:01.0735025Z [   56.758200] ip-10-0-136-111 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+2026-12-16T15:15:01.0735602Z [   56.760499] ip-10-0-136-111 nca[3597]: 2026-12-16T15:14:50.334834Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+2026-12-16T15:15:01.0736246Z [   56.817111] ip-10-0-136-111 nca[3597]: 2026-12-16T15:14:50.391435Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400
+2026-12-16T15:15:01.0736892Z [   56.818529] ip-10-0-136-111 nca[3597]: 2026-12-16T15:14:50.391974Z  INFO nabedra_container_apps::machine::wake: wake listener started addr=127.0.0.1:2054
+2026-12-16T15:15:01.0737568Z [   56.832097] ip-10-0-136-111 nca[3597]: 2026-12-16T15:14:50.406400Z  INFO nabedra_container_apps: daemon started machine=0000000000000001
+2026-12-16T15:15:01.0738147Z [   56.832097] ip-10-0-136-111 nca[3597]: 2026-12-16T15:14:50.406428Z  INFO nabedra_container_apps::cli: nca daemon started
+2026-12-16T15:15:01.0739010Z CHECK [req] smoke step 1: m1: I1 workload containers equal in id, StartedAt, pid, restarts, state: PASS before=3 after=3 missing=[] added=[]
+2026-12-16T15:15:01.0739673Z CHECK [info] smoke step 1: m1: I1h helper containers equal (reported apart): PASS before=["nca-caddy-dns", "nca-caddy"] same=true changed=[]
+2026-12-16T15:15:01.0740245Z CHECK [req] smoke step 1: m1: I2 machine_id equal: PASS value="0000000000000001"
+2026-12-16T15:15:01.0740700Z CHECK [req] smoke step 1: m1: I2 install_id equal: PASS value="21d29384-3cda-4537-a2a7-0b67e64e2245"
+2026-12-16T15:15:01.0741252Z CHECK [req] smoke step 1: m1: I2 cluster_id equal: PASS value="d0a1e159-f457-477f-8d7b-d98bcc0656dd"
+2026-12-16T15:15:01.0742063Z CHECK [req] smoke step 1: m1: I3 machine certificate fingerprint equal: PASS before="11:6D:E0:12:0C:D4:9D:83:98:BD:EE:F7:94:EB:98:31:12:9B:38:C7:EF:BE:FF:1C:FD:90:75:24:FB:24:49:74" after="11:6D:E0:12:0C:D4:9D:83:98:BD:EE:F7:94:EB:98:31:12:9B:38:C7:EF:BE:FF:1C:FD:90:75:24:FB:24:49:74"
+2026-12-16T15:15:01.0742866Z CHECK [req] smoke step 1: m1: I3 key.pem sha-256 equal: PASS
+2026-12-16T15:15:01.0743218Z CHECK [req] smoke step 1: m1: I3 ca.pem sha-256 equal: PASS
+2026-12-16T15:15:01.0743821Z CHECK [req] smoke step 1: m1: I3 worker_ca.pem sha-256 equal: PASS
+2026-12-16T15:15:01.0744284Z CHECK [req] smoke step 1: m1: I4 identity block equal: PASS before="100.64.0.0/24" after="100.64.0.0/24"
+2026-12-16T15:15:01.0744773Z CHECK [req] smoke step 1: m1: I2 data_format equal and 3: PASS before="3" after="3"
+2026-12-16T15:15:01.0745599Z CHECK [info] smoke step 1: m1: I3 certificate presented on 7400 equal: FAIL before="95:F4:A5:DE:F4:CE:C6:E8:34:01:4E:CD:C3:F4:84:3C:9F:EE:D6:44:89:5E:B4:15:4B:5B:25:E7:1D:A2:0F:DE" after="F1:11:11:7A:96:A9:F5:A1:51:B4:B9:32:D2:17:78:9E:71:5D:62:A5:6E:3C:48:C3:98:C3:FA:DA:D7:59:A3:E3" equals_cert_pem_at_baseline=false
+2026-12-16T15:15:01.0746426Z CHECK [req] smoke step 1: m1: I5 cached view equal outside the named paths: PASS differing_top_level_parts=[]
+2026-12-16T15:15:01.0747126Z CHECK [req] smoke step 1: m1: I5 view cursor and endpoints_at and confirmed_at not lower: PASS cursor=[35, 41] endpoints_at=[35, 41] confirmed_at=[1797434083921, 1797434090895]
+2026-12-16T15:15:01.0747835Z CHECK [info] smoke step 1: m1: I5 derived hashes sections_hash and reach_hash unchanged when the leader did not change (reported): PASS
+2026-12-16T15:15:01.0748500Z CHECK [req] smoke step 1: m1: I7 log entries up to index 35 present with the same term and bytes: PASS before=36 after_same_range=36 after_total=43
+2026-12-16T15:15:01.0749175Z CHECK [req] smoke step 1: m1: I7 term history before is a prefix of the one after, terms never decrease: PASS before=[0, 1, 2] after=[0, 1, 2, 3]
+2026-12-16T15:15:01.0749994Z CHECK [req] smoke step 1: m1: I7 voter group (sm_membership) equal: PASS before={"configs": [[1]], "nodes": {"1": {"addr": "<runner-ip>:7400"}}} after={"configs": [[1]], "nodes": {"1": {"addr": "<runner-ip>:7400"}}}
+2026-12-16T15:15:01.0750692Z CHECK [req] smoke step 1: m1: I7 committed index not lower: PASS before=35 after=42
+2026-12-16T15:15:01.0751132Z CHECK [req] smoke step 1: m1: I7 sm_applied index not lower: PASS before=35 after=42
+2026-12-16T15:15:01.0752439Z CHECK [req] smoke step 1: m1: I7 state.db rows of resource, machine, allocation, revision_v2 (history), app_decl, cluster_config, cron_protocol equal (sha-256): PASS before={"resource": 3, "revision": 0, "machine": 1, "allocation": 3, "revision_v2": 2, "app_decl": 1, "cluster_config": 3, "cron_protocol": 1} after={"resource": 3, "revision": 0, "machine": 1, "allocation": 3, "revision_v2": 2, "app_decl": 1, "cluster_config": 3, "cron_protocol": 1} differing=[]
+2026-12-16T15:15:01.0753925Z CHECK [req] smoke step 1: m1: I7 state.db applied index not lower: PASS before=[35] after=[42]
+2026-12-16T15:15:01.0754445Z CHECK [req] smoke step 1: m1: I4 machine.block in state.db equal: PASS before={"0000000000000001": "100.64.0.0/24"}
+2026-12-16T15:15:01.0755023Z CHECK [req] smoke step 1: m1: I7 state_format equal and 3: PASS before=["state_format|3"] after=["state_format|3"]
+2026-12-16T15:15:01.0755603Z CHECK [req] smoke step 1: I6 apps.list() identical (every field): PASS apps=["web"]
+2026-12-16T15:15:01.0756089Z CHECK [req] smoke step 1: I6 apps.history(app_id) identical for every app: PASS revisions={"web": 2} unequal=[]
+2026-12-16T15:15:01.0756723Z CHECK [req] smoke step 1: I6 apps.pods subset equal (id, slot, machine, generation, image, state, ready, addresses): PASS pods=3
+2026-12-16T15:15:01.0757218Z CHECK [req] smoke step 1: I4 pod addresses equal: PASS
+2026-12-16T15:15:01.0757628Z CHECK [req] smoke step 1: I2 machines.list() ids equal: PASS ids=["0000000000000001"]
+2026-12-16T15:15:01.0758162Z CHECK [req] smoke step 1: I6 machines.list() fields equal (id, address, role, ingress, labels, architecture, state, resources): PASS
+2026-12-16T15:15:01.0758637Z CHECK [req] smoke step 1: I6 last_seen not lower: PASS
+2026-12-16T15:15:01.0759198Z CHECK [req] smoke step 1: I6 daemon_version of every machine equal in step 1: PASS before={"0000000000000001": "1.2.2"} after={"0000000000000001": "1.2.2"}
+2026-12-16T15:15:01.0759873Z CHECK [req] smoke step 1: I7 voter_ids equal (status): PASS before=["0000000000000001"] after=["0000000000000001"]
+2026-12-16T15:15:01.0760458Z CHECK [req] smoke step 1: I7 quorum available, revision not lower: PASS before=2 after=2 leader=["0000000000000001", "0000000000000001"]
+2026-12-16T15:15:01.0761436Z CHECK [req] smoke step 1: I6 the same apps and history through each controller: PASS by_controller={"m1": {"apps": "78099ef980a5a6e05eaa6a49e8354d0c0d9b2b668cc5d262127b305f2b17371a", "history": "7913fdf39854ff9594780c18c3dac83cdc81c3f01b370f8ff318cfc5d39609b8"}}
+2026-12-16T15:15:01.0762198Z SUMMARY required checks failing 0 of 43
+2026-12-16T15:15:01.0762533Z RESULT PASS
+smoke	Keep the key out of everything that is uploaded	﻿2026-12-16T15:15:01.0949702Z ##[group]Run sudo chown -R "$USER" "$SMOKE_OUT" || true

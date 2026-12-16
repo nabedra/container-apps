@@ -1,0 +1,6 @@
+[16:14:19] phase ratelimit load 10.14 14.37 16.36
+[16:14:19] HOLDS | rate limit: the five refusals of the worker socket have the same answer with no key, a key that is not valid and the admin key | [('no key', 403, 'forbidden'), ('bad key', 403, 'forbidden'), ('admin key', 403, 'forbidden'), ('no key', 403, 'forbidden'), ('bad key', 403, 'forbidden')]
+[16:14:19] burst sent; waiting 62 s
+[16:15:25] HOLDS | m4: 5 identical refusals within a few seconds and one 62+ s later wrote exactly 2 request.refused lines (actor token/<id of the read key>, subject 'GET /v3/local/status') | 2 lines at [1797434059.3, 1797434121.8]; request ids ['req_44b816219b6e46bfab5aed2691d4cefd', 'req_818a90030c0a4ffaa3c7d915bafafde0']; answers 403: 6
+[16:15:25] HOLDS | m4: the first line is the first refusal of the burst (its request id), the second the refusal after the wait (its request id) and says dropped=4, the 4 refusals left out between the two | first req_44b816219b6e46bfab5aed2691d4cefd (burst's req_44b816219b6e46bfab5aed2691d4cefd), dropped None; second req_818a90030c0a4ffaa3c7d915bafafde0 (follow-up req_818a90030c0a4ffaa3c7d915bafafde0), dropped 4; gap 62.6 s
+[16:15:25] FAILS | m3: 5 identical refusals within a few seconds and one 62+ s later wrote exactly 2 request.refused lines (actor local, subject 'GET /v3/tokens') | 0 lines at []; request ids []; answers 403: 6
