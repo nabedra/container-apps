@@ -1,0 +1,22 @@
+Prediction for the two negative controls, written after the product run and before either control was started.
+(The product run of the second attempt passed every required check; this text was written without looking at what the controls do.)
+
+Control 1, mut-COR-127: the first attempt's patch, rebuilt on 99c364ed (no-share-usage.patch: a machine's usage is kept by the
+voter that receives the report and not handed to the other voters). It does not touch the time of a reading, so it does not
+cover the new sentence on its own; it is run again because the record's old sentence (every view, every controller) is still
+part of the check. Expected: the machines report to one voter (m1 in the first attempt); on m2 and m4 the pods carry no usage,
+so A.first_in_bounds_within_90s fails on m2 and m4, C.controllers_agree and C.timestamps_agree fail, D.* has no age for m2 and
+m4 (D.timestamp_is_not_the_read_time fails there), E "later readings carry a newer usage sample time" fails on m2 and m4 (only
+the push reaches them), F.stayed_gone_and_others_still_report fails on m2 and m4, G.usage_visible_before_the_pod_goes_stale
+fails on m2 and m4 for all four views. Every m1 check passes.
+
+Control 2, mut-COR-127b: time-of-read.patch (daemon/src/scaling/api.rs: the app, cluster and machine views answer
+`timestamp: now`, the time of the read, whatever the newest sample is). Expected: values, bounds, agreement, scale to zero and
+the null of a stale sample are unchanged, so A, B, C.views_agree, C.controllers_agree, F and G.null_no_later_than_60s pass.
+These fail on every controller: E.explicit_timestamp_42.first_reading_carries_push_time and push_time_equals_requested_ms,
+E.default_timestamp_42.first_reading_carries_push_time, E.nopod_past.every_reading_carries_the_pushed_time,
+E.nopod_now.every_reading_carries_the_push_time_and_keeps_it_15s, D.timestamp_is_not_the_read_time (the largest age of the
+met-idle view is a few ms, not the 22 s of the sampling period), G.timestamp_is_the_last_sample_time_while_the_sample_is_used,
+and C.timestamps_agree_where_usage_is_identical (the three controllers answer at different instants). D.max_age_* pass
+(age is about zero) and G.timestamp_is_the_read_time_when_no_sample_remains passes: they do not detect it.
+Wed Dec 16 17:14:42 CET 2026

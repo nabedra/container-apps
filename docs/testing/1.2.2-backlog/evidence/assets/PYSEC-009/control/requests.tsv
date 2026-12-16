@@ -1,0 +1,111 @@
+case	method	path	connection	has_authorization
+S1 match / first call status	GET	/v3/info	1	True
+S1 match / first call status	GET	/v3/cluster/status	1	True
+S1 match / first call deploy	GET	/v3/info	1	True
+S1 match / first call deploy	POST	/v3/deploy	1	True
+S1 match / first call apps.list	GET	/v3/info	1	True
+S1 match / first call apps.list	GET	/v3/apps	1	True
+S1 match / first call jobs.run	GET	/v3/info	1	True
+S1 match / first call jobs.run	POST	/v3/jobs/report/runs	1	True
+S1 match / first call apps.logs	GET	/v3/info	1	True
+S1 match / first call apps.logs	GET	/v3/apps/web/logs	1	True
+S1 match / first call watch (for)	GET	/v3/info	1	True
+S1 match / first call watch (for)	GET	/v3/events	1	True
+S1 match / first call watch (async for)	GET	/v3/info	1	True
+S1 match / first call watch (async for)	GET	/v3/events	1	True
+S1 match / one Cluster, status + deploy + apps.list	GET	/v3/info	1	True
+S1 match / one Cluster, status + deploy + apps.list	GET	/v3/cluster/status	1	True
+S1 match / one Cluster, status + deploy + apps.list	POST	/v3/deploy	1	True
+S1 match / one Cluster, status + deploy + apps.list	GET	/v3/apps	1	True
+S2 mismatch / first call status (first)	GET	/v3/info	1	True
+S2 mismatch / first call status (first)	GET	/v3/cluster/status	1	True
+S2 mismatch / first call deploy (first)	GET	/v3/info	1	True
+S2 mismatch / first call deploy (first)	POST	/v3/deploy	1	True
+S2 mismatch / first call apps.list (first)	GET	/v3/info	1	True
+S2 mismatch / first call apps.list (first)	GET	/v3/apps	1	True
+S2 mismatch / first call jobs.run (first)	GET	/v3/info	1	True
+S2 mismatch / first call jobs.run (first)	POST	/v3/jobs/report/runs	1	True
+S2 mismatch / first call apps.logs (first)	GET	/v3/info	1	True
+S2 mismatch / first call apps.logs (first)	GET	/v3/apps/web/logs	1	True
+S2 mismatch / first call watch (for) (first)	GET	/v3/info	1	True
+S2 mismatch / first call watch (for) (first)	GET	/v3/events	1	True
+S2 mismatch / first call watch (async for) (first)	GET	/v3/info	1	True
+S2 mismatch / first call watch (async for) (first)	GET	/v3/events	1	True
+S3 later calls	GET	/v3/info	1	True
+S3 later calls	GET	/v3/events	1	True
+S3 later calls	GET	/v3/events	2	True
+S3 later calls	GET	/v3/cluster/status	3	True
+S3 later calls	GET	/v3/cluster/status	3	True
+S3 later calls	GET	/v3/cluster/resources	3	True
+S3 later calls	GET	/v3/cluster/metrics	3	True
+S3 later calls	POST	/v3/deploy	3	True
+S3 later calls	POST	/v3/deploy	3	True
+S3 later calls	GET	/v3/apps	3	True
+S3 later calls	GET	/v3/apps/web	3	True
+S3 later calls	DELETE	/v3/apps/web	3	True
+S3 later calls	GET	/v3/apps/web/sources	3	True
+S3 later calls	POST	/v3/apps/web:set-max-runtime	3	True
+S3 later calls	POST	/v3/apps/web:start	4	True
+S3 later calls	POST	/v3/apps/web:stop	5	True
+S3 later calls	POST	/v3/apps/web:restart	6	True
+S3 later calls	POST	/v3/apps/web:rollback	7	True
+S3 later calls	GET	/v3/apps/web/status	8	True
+S3 later calls	GET	/v3/apps/web/metrics	8	True
+S3 later calls	GET	/v3/apps/web/pods	8	True
+S3 later calls	GET	/v3/apps/web/history	8	True
+S3 later calls	GET	/v3/apps/web/logs	8	True
+S3 later calls	POST	/v3/apps/web/metrics	9	True
+S3 later calls	GET	/v3/jobs	10	True
+S3 later calls	GET	/v3/jobs/report	10	True
+S3 later calls	POST	/v3/jobs/report/runs	10	True
+S3 later calls	DELETE	/v3/jobs/report	10	True
+S3 later calls	POST	/v3/jobs/report:pause	10	True
+S3 later calls	POST	/v3/jobs/report:resume	11	True
+S3 later calls	GET	/v3/runs	12	True
+S3 later calls	GET	/v3/runs/report%3A1	12	True
+S3 later calls	POST	/v3/runs/report%3A1:cancel	12	True
+S3 later calls	GET	/v3/runs/report%3A1	13	True
+S3 later calls	GET	/v3/runs/report%3A1/logs	13	True
+S3 later calls	GET	/v3/machines	14	True
+S3 later calls	GET	/v3/machines/00000000000000a1	14	True
+S3 later calls	GET	/v3/machines/00000000000000a1/drain	14	True
+S3 later calls	GET	/v3/machines/00000000000000a1/metrics	14	True
+S3 later calls	GET	/v3/machines/00000000000000a1/pods	14	True
+S3 later calls	POST	/v3/machines:invite	14	True
+S3 later calls	POST	/v3/machines/00000000000000a1:label	15	True
+S3 later calls	POST	/v3/machines/00000000000000a1:drain	16	True
+S3 later calls	DELETE	/v3/machines/00000000000000a1	17	True
+S3 later calls	GET	/v3/machine-scale	17	True
+S3 later calls	DELETE	/v3/machine-scale	17	True
+S3 later calls	GET	/v3/secrets	17	True
+S3 later calls	GET	/v3/secrets/db-password	17	True
+S3 later calls	PUT	/v3/secrets/db-password	17	True
+S3 later calls	DELETE	/v3/secrets/db-password	18	True
+S3 later calls	GET	/v3/certificates	18	True
+S3 later calls	GET	/v3/certificates/0123456789ab	18	True
+S3 later calls	DELETE	/v3/certificates/0123456789ab	18	True
+S3 later calls	GET	/v3/volumes	18	True
+S3 later calls	GET	/v3/volumes/v-3f9a0c1e5b7d2a46	18	True
+S3 later calls	DELETE	/v3/volumes/v-3f9a0c1e5b7d2a46	18	True
+S3 later calls	POST	/v3/volumes/req-3f9a0c1e5b7d:done	18	True
+S3 later calls	POST	/v3/volumes/req-3f9a0c1e5b7d:failed	19	True
+S3 later calls	POST	/v3/tokens	20	True
+S3 later calls	GET	/v3/tokens	21	True
+S3 later calls	DELETE	/v3/tokens/4b1d0c9e7a21	21	True
+S3 later calls	GET	/v3/usage	21	True
+S3 later calls	POST	/v3/usage:costs	21	True
+S3 later calls	GET	/v3/prices	22	True
+S3 later calls	DELETE	/v3/prices	22	True
+S3 later calls	GET	/v3/webhooks	22	True
+S3 later calls	GET	/v3/webhooks/ops	22	True
+S3 later calls	DELETE	/v3/webhooks/ops	22	True
+S3 later calls	POST	/v3/webhooks/ops:test	22	True
+S3 later calls	GET	/v3/webhooks/ops/deliveries	23	True
+S3 later calls	GET	/v3/events	23	True
+S3 later calls	GET	/v3/events	24	True
+S4 extra / header removed, body id differs	GET	/v3/info	1	True
+S4 extra / header removed, body id differs	GET	/v3/cluster/status	1	True
+S4 extra / header differs, body id equals the key's	GET	/v3/info	1	True
+S4 extra / header differs, body id equals the key's	GET	/v3/cluster/status	1	True
+S4 extra / header removed, body id equals the key's	GET	/v3/info	1	True
+S4 extra / header removed, body id equals the key's	GET	/v3/cluster/status	1	True

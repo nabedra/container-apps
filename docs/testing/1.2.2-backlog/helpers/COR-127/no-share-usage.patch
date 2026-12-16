@@ -1,0 +1,13 @@
+--- a/daemon/src/machine/status.rs	2026-12-16 15:53:28.016076942 +0100
++++ b/daemon/src/machine/status.rs	2026-12-16 15:53:28.030198179 +0100
+@@ -1188,10 +1188,6 @@
+                 m.record_usage(i.clone(), *u, Some(machine));
+             }
+         }
+-        let raft = raft.clone();
+-        tokio::spawn(async move {
+-            raft.share_usage(machine, &usage).await;
+-        });
+     }
+     // 1.1.0 (P9): scraped custom metrics; the machine sends them to every voter itself.
+     let scraped = report.scraped;

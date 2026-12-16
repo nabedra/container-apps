@@ -1,0 +1,31 @@
+Only in /home/dev/nca123/t11/sdk/python/src/nabedra_container_apps: __pycache__
+diff -ru /home/dev/nca123/t11/sdk/python/src/nabedra_container_apps/_common.py /tmp/nca-bl-pyedge004.1WglA9/src/nabedra_container_apps/_common.py
+--- /home/dev/nca123/t11/sdk/python/src/nabedra_container_apps/_common.py	2026-12-15 19:02:48.288756998 +0100
++++ /tmp/nca-bl-pyedge004.1WglA9/src/nabedra_container_apps/_common.py	2026-12-16 17:53:02.436558679 +0100
+@@ -59,9 +59,7 @@
+ 
+ def check_opaque_id(value: object, path: str) -> str:
+     """A server-issued ID: 1-255 characters of ``[A-Za-z0-9._:-]``."""
+-    if not isinstance(value, str) or OPAQUE_ID.fullmatch(value) is None:
+-        raise invalid(path, "must be an ID issued by the cluster (1-255 characters of A-Z, a-z, 0-9, '.', '_', ':' and '-')")
+-    return value
++    return value  # mutant: no opaque id check
+ 
+ 
+ def check_text(value: object, path: str, *, max_length: int = 1024) -> str:
+diff -ru /home/dev/nca123/t11/sdk/python/src/nabedra_container_apps/specs.py /tmp/nca-bl-pyedge004.1WglA9/src/nabedra_container_apps/specs.py
+--- /home/dev/nca123/t11/sdk/python/src/nabedra_container_apps/specs.py	2026-12-16 15:29:26.286638518 +0100
++++ /tmp/nca-bl-pyedge004.1WglA9/src/nabedra_container_apps/specs.py	2026-12-16 17:53:02.436214311 +0100
+@@ -201,11 +201,7 @@
+ 
+ 
+ def _check_dns_label(value: object, path: str) -> str:
+-    _check_string(value, path)
+-    assert isinstance(value, str)
+-    if not 1 <= len(value) <= 63 or _DNS_LABEL.fullmatch(value) is None:
+-        raise invalid(path, "must be a lowercase DNS label: 1-63 characters of a-z, 0-9 and inner '-'")
+-    return value
++    return value  # mutant: no DNS label check
+ 
+ 
+ def _check_choice(value: object, path: str, choices: Sequence[str]) -> str:

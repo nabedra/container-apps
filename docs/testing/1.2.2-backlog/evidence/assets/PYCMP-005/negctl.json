@@ -1,0 +1,265 @@
+{
+ "certificates": {
+  "equal_extensions": [
+   "basicConstraints",
+   "extendedKeyUsage",
+   "keyUsage",
+   "subjectAltName",
+   "subjectKeyIdentifier"
+  ],
+  "equal_fields": {
+   "issuer": true,
+   "not_after": true,
+   "not_before": true,
+   "public_key_sha256": true,
+   "serial": true,
+   "subject": true
+  },
+  "only_in_no_aki": [],
+  "only_in_with_aki": [
+   "authorityKeyIdentifier"
+  ]
+ },
+ "mutant": {
+  "copy": "/home/dev/nca123/p5work/negctl/mutant",
+  "copy_of": "/home/dev/nca123/p5work/venv-3.13/lib/python3.13/site-packages/nabedra_container_apps",
+  "removed_lines": [
+   "if sys.version_info >= (3, 13):",
+   "        ctx.verify_flags |= ssl.VERIFY_X509_STRICT"
+  ]
+ },
+ "openssl_no_aki": [
+  2,
+  "CN=pycmp005 leaf\nerror 85 at 0 depth lookup: Missing Authority Key Identifier\nerror /home/dev/nca123/p5work/negctl/no_aki.pem: verification failed"
+ ],
+ "openssl_with_aki": [
+  0,
+  "/home/dev/nca123/p5work/negctl/with_aki.pem: OK"
+ ],
+ "runs": [
+  {
+   "certificate": "with_aki",
+   "exit": 0,
+   "flags": "0x8000",
+   "outcome": "accepted",
+   "package": "/home/dev/nca123/p5work/venv-3.11/lib/python3.11/site-packages/nabedra_container_apps/__init__.py",
+   "python": "3.11.18",
+   "server_connections": 1,
+   "server_handshakes": [
+    "ok"
+   ],
+   "server_requests": [
+    [
+     "GET",
+     "/v3/info"
+    ],
+    [
+     "GET",
+     "/v3/cluster/status"
+    ]
+   ],
+   "status_type": "ClusterStatus",
+   "strict_flag_set": false
+  },
+  {
+   "certificate": "no_aki",
+   "exit": 0,
+   "flags": "0x8000",
+   "outcome": "accepted",
+   "package": "/home/dev/nca123/p5work/venv-3.11/lib/python3.11/site-packages/nabedra_container_apps/__init__.py",
+   "python": "3.11.18",
+   "server_connections": 1,
+   "server_handshakes": [
+    "ok"
+   ],
+   "server_requests": [
+    [
+     "GET",
+     "/v3/info"
+    ],
+    [
+     "GET",
+     "/v3/cluster/status"
+    ]
+   ],
+   "status_type": "ClusterStatus",
+   "strict_flag_set": false
+  },
+  {
+   "certificate": "with_aki",
+   "exit": 0,
+   "flags": "0x8000",
+   "outcome": "accepted",
+   "package": "/home/dev/nca123/p5work/venv-3.12/lib/python3.12/site-packages/nabedra_container_apps/__init__.py",
+   "python": "3.12.16",
+   "server_connections": 1,
+   "server_handshakes": [
+    "ok"
+   ],
+   "server_requests": [
+    [
+     "GET",
+     "/v3/info"
+    ],
+    [
+     "GET",
+     "/v3/cluster/status"
+    ]
+   ],
+   "status_type": "ClusterStatus",
+   "strict_flag_set": false
+  },
+  {
+   "certificate": "no_aki",
+   "exit": 0,
+   "flags": "0x8000",
+   "outcome": "accepted",
+   "package": "/home/dev/nca123/p5work/venv-3.12/lib/python3.12/site-packages/nabedra_container_apps/__init__.py",
+   "python": "3.12.16",
+   "server_connections": 1,
+   "server_handshakes": [
+    "ok"
+   ],
+   "server_requests": [
+    [
+     "GET",
+     "/v3/info"
+    ],
+    [
+     "GET",
+     "/v3/cluster/status"
+    ]
+   ],
+   "status_type": "ClusterStatus",
+   "strict_flag_set": false
+  },
+  {
+   "certificate": "with_aki",
+   "exit": 0,
+   "flags": "0x8020",
+   "outcome": "accepted",
+   "package": "/home/dev/nca123/p5work/venv-3.13/lib/python3.13/site-packages/nabedra_container_apps/__init__.py",
+   "python": "3.13.18",
+   "server_connections": 1,
+   "server_handshakes": [
+    "ok"
+   ],
+   "server_requests": [
+    [
+     "GET",
+     "/v3/info"
+    ],
+    [
+     "GET",
+     "/v3/cluster/status"
+    ]
+   ],
+   "status_type": "ClusterStatus",
+   "strict_flag_set": true
+  },
+  {
+   "certificate": "no_aki",
+   "error_class": "TransportError",
+   "error_text": "transport: TLS verification of https://127.0.0.1:33179 failed: Missing Authority Key Identifier",
+   "exit": 0,
+   "flags": "0x8020",
+   "outcome": "refused",
+   "package": "/home/dev/nca123/p5work/venv-3.13/lib/python3.13/site-packages/nabedra_container_apps/__init__.py",
+   "python": "3.13.18",
+   "server_connections": 1,
+   "server_handshakes": [
+    "failed: SSLV3_ALERT_CERTIFICATE_UNKNOWN"
+   ],
+   "server_requests": [],
+   "strict_flag_set": true
+  },
+  {
+   "certificate": "with_aki",
+   "exit": 0,
+   "flags": "0x8020",
+   "outcome": "accepted",
+   "package": "/home/dev/nca123/p5work/venv-3.14/lib/python3.14/site-packages/nabedra_container_apps/__init__.py",
+   "python": "3.14.4",
+   "server_connections": 1,
+   "server_handshakes": [
+    "ok"
+   ],
+   "server_requests": [
+    [
+     "GET",
+     "/v3/info"
+    ],
+    [
+     "GET",
+     "/v3/cluster/status"
+    ]
+   ],
+   "status_type": "ClusterStatus",
+   "strict_flag_set": true
+  },
+  {
+   "certificate": "no_aki",
+   "error_class": "TransportError",
+   "error_text": "transport: TLS verification of https://127.0.0.1:33179 failed: Missing Authority Key Identifier",
+   "exit": 0,
+   "flags": "0x8020",
+   "outcome": "refused",
+   "package": "/home/dev/nca123/p5work/venv-3.14/lib/python3.14/site-packages/nabedra_container_apps/__init__.py",
+   "python": "3.14.4",
+   "server_connections": 1,
+   "server_handshakes": [
+    "failed: SSLV3_ALERT_CERTIFICATE_UNKNOWN"
+   ],
+   "server_requests": [],
+   "strict_flag_set": true
+  },
+  {
+   "certificate": "with_aki",
+   "exit": 0,
+   "flags": "0x8000",
+   "outcome": "accepted",
+   "package": "/home/dev/nca123/p5work/negctl/mutant/nabedra_container_apps/__init__.py",
+   "python": "3.13.18",
+   "server_connections": 1,
+   "server_handshakes": [
+    "ok"
+   ],
+   "server_requests": [
+    [
+     "GET",
+     "/v3/info"
+    ],
+    [
+     "GET",
+     "/v3/cluster/status"
+    ]
+   ],
+   "status_type": "ClusterStatus",
+   "strict_flag_set": false
+  },
+  {
+   "certificate": "no_aki",
+   "exit": 0,
+   "flags": "0x8000",
+   "outcome": "accepted",
+   "package": "/home/dev/nca123/p5work/negctl/mutant/nabedra_container_apps/__init__.py",
+   "python": "3.13.18",
+   "server_connections": 1,
+   "server_handshakes": [
+    "ok"
+   ],
+   "server_requests": [
+    [
+     "GET",
+     "/v3/info"
+    ],
+    [
+     "GET",
+     "/v3/cluster/status"
+    ]
+   ],
+   "status_type": "ClusterStatus",
+   "strict_flag_set": false
+  }
+ ]
+}

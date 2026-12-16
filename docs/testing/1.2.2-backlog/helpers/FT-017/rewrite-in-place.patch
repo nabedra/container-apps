@@ -1,0 +1,10 @@
+--- a/daemon/src/machine/view.rs
++++ b/daemon/src/machine/view.rs
+@@ -1641,6 +1641,7 @@
+                 .conn
+                 .lock()
+                 .map_err(|_| Error::internal("local.db lock poisoned"))?;
++            let _ = conn.execute_batch("DELETE FROM view; DELETE FROM view_endpoint");
+             let tx = conn.unchecked_transaction()?;
+             super::secrets::prune(&tx, &view)?;
+             tx.execute(

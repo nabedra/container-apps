@@ -1,0 +1,52 @@
+| rep | flow before T (s) | pods unchanged | delay b/0 (s) | delay b/1 (s) | arrivals after T+5 b/0, b/1 | acks after T+5 (udp) | new connects/datagrams after T+5 | load at T |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 13.885 | True | 9.314 | 9.317 | 44, 44 | 88 | {'TimeoutError errno=None(?) tim': 4, 'EHOSTUNREACH': 2} (slowest 2.002 s) | 11.01 |
+| 2 | 12.59 | True | 9.31 | 9.31 | 44, 44 | 88 | {'TimeoutError errno=None(?) tim': 4, 'EHOSTUNREACH': 2} (slowest 2.002 s) | 10.84 |
+| 3 | 22.045 | True | 9.35 | 9.256 | 44, 43 | 87 | {'TimeoutError errno=None(?) tim': 4, 'EHOSTUNREACH': 2} (slowest 2.005 s) | 13.34 |
+| 4 | 12.865 | True | 9.236 | 9.236 | 43, 43 | 86 | {'TimeoutError errno=None(?) tim': 4, 'EHOSTUNREACH': 2} (slowest 2.002 s) | 13.48 |
+| 5 | 14.899 | True | 9.202 | 9.202 | 43, 43 | 86 | {'TimeoutError errno=None(?) tim': 4, 'EHOSTUNREACH': 2} (slowest 2.044 s) | 12.13 |
+| 6 | 20.923 | True | 9.279 | 9.282 | 43, 43 | 86 | {'TimeoutError errno=None(?) tim': 3, 'EHOSTUNREACH': 3} (slowest 2.002 s) | 21.82 |
+| 7 | 12.906 | True | 9.294 | 9.295 | 43, 43 | 86 | {'TimeoutError errno=None(?) tim': 4, 'EHOSTUNREACH': 2} (slowest 2.002 s) | 17.03 |
+| 8 | 13.07 | True | 9.231 | 9.231 | 43, 43 | 86 | {'TimeoutError errno=None(?) tim': 4, 'EHOSTUNREACH': 2} (slowest 2.002 s) | 14.34 |
+| 9 | 12.657 | True | 9.244 | 9.244 | 43, 43 | 86 | {'TimeoutError errno=None(?) tim': 4, 'EHOSTUNREACH': 2} (slowest 2.002 s) | 10.65 |
+| 10 | 12.284 | True | 9.316 | 9.32 | 44, 44 | 88 | {'TimeoutError errno=None(?) tim': 4, 'EHOSTUNREACH': 2} (slowest 2.004 s) | 7.98 |
+
+| rep | H b/0 (s) | H b/1 (s) | H after T+5 | O b/0 (s) | O b/1 (s) | O after T+5 | Q b/0 (s) | Q b/1 (s) | Q after T+5 |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 9.919 | 9.919 | 50, 50 | 0.016 | 0.02 | 0, 0 | 10.415 | 10.416 | 55, 55 |
+| 2 | 9.913 | 9.912 | 50, 50 | 0.011 | 0.011 | 0, 0 | 10.31 | 10.311 | 54, 54 |
+| 3 | 10.254 | 10.256 | 53, 53 | 0.751 | 0.752 | 0, 0 | 10.752 | 10.654 | 58, 57 |
+| 4 | 10.033 | 10.033 | 51, 51 | 0.036 | 0.037 | 0, 0 | 10.433 | 10.434 | 55, 55 |
+| 5 | 10.201 | 10.2 | 53, 53 | 0.9 | 0.9 | 0, 0 | 10.902 | 10.902 | 60, 60 |
+| 6 | 9.776 | 9.776 | 48, 48 | 0.475 | 0.478 | 0, 0 | 10.177 | 10.178 | 52, 52 |
+| 7 | 10.294 | 10.297 | 53, 53 | -0.004 | -0.004 | 0, 0 | 10.697 | 10.697 | 57, 57 |
+| 8 | 10.03 | 10.032 | 51, 51 | 0.031 | 0.031 | 0, 0 | 10.331 | 10.331 | 54, 54 |
+| 9 | 9.941 | 9.942 | 50, 50 | 0.042 | 0.042 | 0, 0 | 10.244 | 10.244 | 53, 53 |
+| 10 | 10.118 | 10.118 | 52, 52 | 0.016 | 0.016 | 0, 0 | 10.616 | 10.617 | 57, 57 |
+
+stream C@b/0: 3206 arrivals, max gap 0.165 s, gaps over 0.5 s: []
+stream S10@b/0: 3206 arrivals, max gap 0.19 s, gaps over 0.5 s: []
+stream C@b/1: 3206 arrivals, max gap 0.392 s, gaps over 0.5 s: []
+stream S01@b/1: 3207 arrivals, max gap 0.329 s, gaps over 0.5 s: []
+STALL/WSTALL lines: 86 (WSTALL 80, longest 1.198 s)
+load at the start: 15.86 16.84 14.10 3/4238 844156  at the end: 9.08 13.00 13.29 3/3796 1140729
+checks:
+PASS a on m1, b on m1 and m2, c on m1
+PASS the clock read inside every pod lies between two reads of this script
+PASS a redeploy without the link restarts no pod (pod ids, container ids, start times equal)
+PASS after the last restore, a new stream flows to both pods of b
+PASS 10 repetitions ran with the precondition met
+FAIL every repetition: the last message at each pod of b arrives before T+5 s
+FAIL largest delay at most 5 s
+PASS one-sided UDP stream O: last delivery before T+5 s at both pods in every repetition
+FAIL one-sided UDP stream H: last delivery before T+5 s at both pods in every repetition
+FAIL one-sided UDP stream Q: last delivery before T+5 s at both pods in every repetition
+PASS no pod restarted during any repetition
+PASS streams S and C show no gap above 0.5 s
+
+86 lines in 23 clusters; longest single 1.198 s
+1797437115.1 STALL lines=1 processes=1 longest=0.199 s | io:some avg10=0.11 avg60=4.90 avg300=14.94;full avg10=0.04 avg60=2.94 avg300=9.50 cpu:some avg10=27.08 avg60=21.00 avg300=17.99;full avg10=0.00 avg60=0.00 avg300=0.00
+1797437116.7 STALL lines=1 processes=1 longest=0.201 s | io:some avg10=0.09 avg60=4.74 avg300=14.84;full avg10=0.03 avg60=2.85 avg300=9.43 cpu:some avg10=30.33 avg60=21.79 avg300=18.18;full avg10=0.00 avg60=0.00 avg300=0.00
+ 17:04:08 up  5:12,  1 user,  load average: 15.86, 16.84, 14.10
+run exit 1
+ 17:10:37 up  5:18,  1 user,  load average: 9.08, 13.00, 13.29

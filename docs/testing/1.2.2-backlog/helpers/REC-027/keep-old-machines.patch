@@ -1,0 +1,18 @@
+--- a/daemon/src/cluster/mod.rs
++++ b/daemon/src/cluster/mod.rs
+@@ -1779,7 +1779,6 @@
+          DELETE FROM machine_identity;
+          DELETE FROM token;
+          DELETE FROM raft_meta;
+-         INSERT OR IGNORE INTO removed_machine (id, install_id) SELECT id, install_id FROM machine;
+          UPDATE applied SET log_idx = 0;
+          UPDATE machine SET state = 'leaving', joined = 0, reachable = 0, changed_at = 0;
+          UPDATE allocation SET changed_at = 0;"
+@@ -1823,7 +1822,6 @@
+         .map(|i| i.parse::<InstanceId>().map(|i| (i.app, i.pod)))
+         .collect::<Result<_>>()?;
+     // Child rows (secret pins, receipts) cascade.
+-    tx.execute_batch("DELETE FROM allocation_extra; DELETE FROM allocation;")?;
+     // The rows of a generation that is no longer held nor current go with its last
+     // allocation (`state::db::delete_alloc`); a job attempt's pod name holds a `.`.
+     for (app, pod) in pods.iter().filter(|(_, pod)| !pod.contains('.')) {

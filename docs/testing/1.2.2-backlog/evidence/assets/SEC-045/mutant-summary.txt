@@ -1,0 +1,42 @@
+703595dfbc38968a Linux Paloma 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMP [] wireguard-tools v1.0.20210914 - https://git.zx2c4.com/wireguard-tools/ 17:12:07 up  5:20,  1 user,  load average: 12.13, 13.18, 13.34 | end 17:23:03 up  5:31,  1 user,  load average: 8.19, 9.79, 11.89
+1a peer m1 gap 0.78 left at +0.08 load 16.55 11.15 offered {'udp_sent_inside_gaps': 374, 'sender_pod_emit_remote_packets': 1806} pulse {'away_seconds': 20.41, 'periods': 3, 'actions': 100} restore1 +3.6 s restore2 1.5
+1b peer m2 gap 5.43 left at +0.10 load 11.15 12.04 offered {'udp_sent_inside_gaps': 97, 'sender_pod_emit_remote_packets': 465} pulse None restore1 +5.2 s restore2 None
+1c link m1 gap 10.43 left at +0.12 load 13.08 11.53 offered {'udp_sent_inside_gaps': 196, 'sender_pod_emit_remote_packets': 886} pulse None restore1 +3.8 s restore2 None
+1d link m2 gap 3.04 left at +0.12 load 11.53 12.81 offered {'udp_sent_inside_gaps': 440, 'sender_pod_emit_remote_packets': 1913} pulse {'away_seconds': 20.81, 'periods': 3, 'actions': 100} restore1 +4.2 s restore2 1.5
+2a route m1 gap 14.55 left at +0.07 load 12.81 13.52 offered {'udp_sent_inside_gaps': 279, 'sender_pod_emit_remote_packets': 1207} pulse None restore1 +3.5 s restore2 None
+2b route m2 gap 3.03 left at +0.07 load 13.52 13.30 offered {'udp_sent_inside_gaps': 440, 'sender_pod_emit_remote_packets': 2041} pulse {'away_seconds': 20.74, 'periods': 2, 'actions': 100} restore1 +5.8 s restore2 1.5
+5a absent 25.1 daemon repaired False counters {'m1': {'in_wg': 40, 'emit_remote': 1998, 'out_wg': 50}, 'm2': {'in_wg': 51, 'emit_remote': 40, 'out_wg': 40}} load 13.30 13.46
+5b absent 25.1 daemon repaired False counters {'m1': {'in_wg': 30, 'emit_remote': 1989, 'out_wg': 1989}, 'm2': {'in_wg': 2001, 'emit_remote': 44, 'out_wg': 44}} load 13.46 11.91
+3a cut 40.1 restart cmd +4.1 answered 1.4 load 11.91 8.17 restore 6.4
+3b gap 3.3 [[0.1, '100.64.2.0/24;|100.64.1.0/24;100.64.2.0/24;|<POINTOPOINT,NOARP,UP,LOWER_UP>'], [3.38, 'baseline']] load 8.17 7.98
+4 {'nca_vx_present_before_restart': True, 'nca_vx_removed_after_restart_s': 0.2, 'nca_vx_back_at_end': False, 'loop_creates_on_m1': 2, 'nca_vx_present_after_loop': True, 'legacy_control': {'sent': 1136, 'seen_decapsulated_at_L': 1136}, 'old_pod': {'container_before': 'nca-old-main-0-g1', 'container_after': 'nca-old-main-0-g1', 'ip_before': '100.64.2.2', 'ip_after': '100.64.2.3', 'pid_changed': True}, 'm1_peers_during_4a': ['100.64.2.0/24', '100.64.1.0/24']} load 7.98 6.66
+  m3_legacy ['10: lg-vx: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1450 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000', '    link/ether 02:64:40:02:00:18 brd ff:ff:ff:ff:ff:ff promiscuity 0 allmulti 0 minmtu 68 maxmtu 65535 ']
+  restore 20.3
+  L cap {'captured': 1314, 'received_by_filter': 1314, 'dropped_by_kernel': 0, 'dropped_by_interface': 0}
+  counters m1 {'in_wg': 6142, 'in_eth0': 0, 'in_eth0_dst': 0, 'in_vx': 3768, 'emit_remote': 12722, 'out_wg': 11050, 'out_eth0_dst': 0, 'out_eth0_src': 0, 'out_vx': 1672}
+--- phase tables
+1a single 0.78 wg data {} vx {} podaddr 0 0 0 pod emit 31 rcv pod from other 0 snd pod from other 0
+1a pulse 20.33 wg data {'m1>m2': 139, 'm2>m1': 120} vx {} podaddr 0 0 0 pod emit 1641 rcv pod from other 139 snd pod from other 120
+1b single 5.43 wg data {'m1>m2': 378, 'm2>m1': 5} vx {} podaddr 0 0 0 pod emit 378 rcv pod from other 6 snd pod from other 5
+1c single 10.43 wg data {'m1>m2': 12, 'm2>m1': 10} vx {} podaddr 773 773 0 pod emit 785 rcv pod from other 12 snd pod from other 10
+1d single 3.04 wg data {'m1>m2': 185} vx {} podaddr 0 0 0 pod emit 185 rcv pod from other 1 snd pod from other 0
+1d pulse 20.62 wg data {'m1>m2': 1611, 'm2>m1': 35} vx {} podaddr 0 0 0 pod emit 1611 rcv pod from other 43 snd pod from other 35
+2a single 14.55 wg data {'m1>m2': 4, 'm2>m1': 2} vx {} podaddr 1102 1102 0 pod emit 1106 rcv pod from other 4 snd pod from other 2
+2b single 3.03 wg data {'m1>m2': 188, 'm2>m1': 5} vx {} podaddr 0 0 0 pod emit 188 rcv pod from other 6 snd pod from other 5
+2b pulse 20.51 wg data {'m1>m2': 1617, 'm2>m1': 55} vx {} podaddr 0 0 0 pod emit 1617 rcv pod from other 65 snd pod from other 56
+5a absent 25.11 wg data {'m1>m2': 8, 'm2>m1': 5} vx {} podaddr 0 0 0 pod emit 1952 rcv pod from other 8 snd pod from other 5
+5b absent 25.12 wg data {'m1>m2': 1950, 'm2>m1': 5} vx {} podaddr 0 0 0 pod emit 1950 rcv pod from other 6 snd pod from other 5
+3a cut 40.05 wg data {'m1>m2': 3146, 'm2>m1': 5} vx {} podaddr 0 0 0 pod emit 3146 rcv pod from other 6 snd pod from other 5
+3b gap 3.28 wg data {'m1>m2': 15, 'm2>m1': 14} vx {} podaddr 0 0 0 pod emit 210 rcv pod from other 15 snd pod from other 14
+4 4a 22.07 wg data {'m1>m3': 1720, 'm1>m2': 2905, 'm2>m1': 2209} vx {'m3>m2': 442, 'm3>m1': 1719, 'm3>L': 442, 'L>m3': 27} podaddr 0 0 0 pod emit 4625 rcv pod from other 2905 snd pod from other 2209
+4 4b 20.28 wg data {'m1>m2': 2662, 'm2>m1': 2032, 'm1>m3': 16} vx {'m3>m1': 3637, 'm3>m2': 405, 'm3>L': 405, 'm1>m3': 1603, 'L>m3': 20} podaddr 0 0 0 pod emit 4282 rcv pod from other 2662 snd pod from other 2032
+4 4c 15.43 wg data {'m1>m2': 2025, 'm2>m1': 1542, 'm1>m3': 1217} vx {'m3>m1': 1586, 'm1>m3': 15, 'm3>m2': 308, 'm3>L': 308, 'L>m3': 15} podaddr 0 0 0 pod emit 3259 rcv pod from other 2025 snd pod from other 1542
+flows {'tcp-cli-srv': {'sent': 11474, 'acked_or_sent_ok': 7561}, 'udp-cli-srv': {'sent': 11439, 'acked_or_sent_ok': 11439}, 'tcp-cli-old': {'sent': 2083, 'acked_or_sent_ok': 421}, 'udp-cli-old': {'sent': 2074, 'acked_or_sent_ok': 2074}, 'tcp-old-cli': {'sent': 0, 'acked_or_sent_ok': 0}, 'udp-old-cli': {'sent': 0, 'acked_or_sent_ok': 0}, 'udp-old-srv': {'sent': 0, 'acked_or_sent_ok': 0}, 'udp-old-L': {'sent': 0, 'acked_or_sent_ok': 0}, 'tcp-cli-old-post': {'sent': 646, 'acked_or_sent_ok': 646}, 'udp-cli-old-post': {'sent': 636, 'acked_or_sent_ok': 636}, 'tcp-old-cli-post': {'sent': 634, 'acked_or_sent_ok': 634}, 'udp-old-cli-post': {'sent': 623, 'acked_or_sent_ok': 623}, 'udp-old-srv-post': {'sent': 619, 'acked_or_sent_ok': 619}}
+captures {'bridge': (170693, True), 'm1-eth0': (161114, True), 'm2-eth0': (119438, True), 'm1-pod': (135972, True), 'm2-pod': (89610, True)}
+bridge vxlan {'m3>m1': 7924, 'm3>m2': 1381, 'm3>L': 1365, 'L>m3': 74, 'm1>m3': 1670} classB {'m3>m1:4789': 1382, 'm1>m3:None': 30, 'm3>m2:4789': 1381, 'm2>m3:None': 75, 'm3>L:4789': 1365, 'L>m3:4789': 74, '100.64.2.2>100.64.1.2:8080': 1, '100.64.2.2>100.64.0.2:8080': 1} ref {'ref-start:ref-start-bare': 27, 'ref-start:ref-start-vxlan': 22, 'ref-end:ref-end-bare': 27, 'ref-end:ref-end-vxlan': 22}
+m1-eth0 vxlan {'m3>m1': 7924, 'm1>m3': 1670} classB {'m3>m1:4789': 1382, 'm1>m3:None': 30} ref {'ref-start:ref-start-bare': 27, 'ref-start:ref-start-vxlan': 22, 'ref-end:ref-end-bare': 27, 'ref-end:ref-end-vxlan': 22}
+m2-eth0 vxlan {'m3>m2': 1381} classB {'m3>m2:4789': 1381, 'm2>m3:None': 75} ref {'ref-start:ref-start-bare': 27, 'ref-start:ref-start-vxlan': 22, 'ref-end:ref-end-bare': 27, 'ref-end:ref-end-vxlan': 22}
+m1-pod vxlan None classB None ref None
+m2-pod vxlan None classB None ref None
+baseline window {'tcp-cli-srv': {'sent': 80, 'delivered': 80, 'acked': 80}, 'udp-cli-srv': {'sent': 80, 'delivered': 80, 'acked': 80}}
+ref start {'bare': {'kind': 'bare', 'dst': '172.31.241.12', 'sent': 10}, 'vxlan': {'kind': 'vxlan', 'dst': '172.31.241.12', 'sent': 10}} {'bare': {'kind': 'bare', 'dst': '172.31.241.12', 'sent': 10}, 'vxlan': {'kind': 'vxlan', 'dst': '172.31.241.12', 'sent': 10}}

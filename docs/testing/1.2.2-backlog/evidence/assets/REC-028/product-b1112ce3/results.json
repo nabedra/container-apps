@@ -1,0 +1,549 @@
+[
+ {
+  "name": "the counters exist on m1, m3, m4, m5 (packets and new connections per address)",
+  "ok": true,
+  "detail": {
+   "m1": 8,
+   "m3": 6,
+   "m4": 12,
+   "m5": 12
+  }
+ },
+ {
+  "name": "m2 joined m1 as a controller",
+  "ok": true,
+  "detail": "1.3 s"
+ },
+ {
+  "name": "m3 joined m1 as a controller",
+  "ok": true,
+  "detail": "1.3 s"
+ },
+ {
+  "name": "three active machines",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "three voters in the old cluster",
+  "ok": true,
+  "detail": [
+   "0000000000000001",
+   "0000000000000002",
+   "0000000000000003"
+  ]
+ },
+ {
+  "name": "m3 labelled nca-rec028=data",
+  "ok": true,
+  "detail": "{'nca-rec028': 'data'}"
+ },
+ {
+  "name": "store (one local volume) deployed and ready",
+  "ok": true,
+  "detail": "ready d-1"
+ },
+ {
+  "name": "docker ps on m3 lists the store container, running",
+  "ok": true,
+  "detail": [
+   [
+    "nca-store-main-0-g1",
+    "Up 3 seconds"
+   ]
+  ]
+ },
+ {
+  "name": "docker ps on m1 lists no store container",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "docker ps on m2 lists no store container",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "docker ps on m4 lists no store container",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "docker ps on m5 lists no store container",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "backup and restore authority taken on m1",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "m1 cut off (iptables drop of all traffic but loopback; its daemon keeps running)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "m1 reaches none of m3, m4, m5, the registry; none of them reaches m1",
+  "ok": true,
+  "detail": {
+   "m1->m4": "timeout",
+   "m4->m1": "timeout",
+   "m3->m1": "timeout",
+   "m1->reg": "timeout",
+   "m1->m5": "timeout",
+   "m5->m1": "timeout",
+   "m1->m3": "timeout"
+  }
+ },
+ {
+  "name": "m3 still reaches m4 and the registry; m4 reaches m5",
+  "ok": true,
+  "detail": {
+   "m3->reg": "answered",
+   "m4->m5": "refused",
+   "m3->m4": "refused"
+  }
+ },
+ {
+  "name": "m1's daemon is still running while cut",
+  "ok": true,
+  "detail": "active"
+ },
+ {
+  "name": "S0: m3 settled (two copies of its cached view, 10 s apart, equal) and sees no leader",
+  "ok": true,
+  "detail": {
+   "leader": null,
+   "voters": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+   ],
+   "quorum": false,
+   "machines": 3
+  }
+ },
+ {
+  "name": "nca init --restore on m4 exits 0 and prints a new admin key",
+  "ok": true,
+  "detail": "1.17 s"
+ },
+ {
+  "name": "the restored cluster answers GET /v3/cluster/status",
+  "ok": true,
+  "detail": {
+   "id": "a7dcaf8e-cb01-4b3e-979b-46b15c04d9db",
+   "name": "nca-bl-rec028",
+   "revision": 1,
+   "leader_id": "0000000000000004",
+   "voter_ids": [
+    "0000000000000004"
+   ],
+   "quorum_available": true,
+   "machine_count": 1,
+   "app_count": 1,
+   "pod_count": 1
+  }
+ },
+ {
+  "name": "m4 labelled nca-rec028=data (so only the volume keeps the slot off m4)",
+  "ok": true,
+  "detail": "{'ingress': 'true', 'nca-rec028': 'data'}"
+ },
+ {
+  "name": "m5 joined the restored cluster with nca join",
+  "ok": true,
+  "detail": "{'machine': '0000000000000005'}"
+ },
+ {
+  "name": "m5 is active within 60 s of its join (clock from the start of the join with the invite)",
+  "ok": true,
+  "detail": "1.54 s from the start, -0.15 s from the return of the join command"
+ },
+ {
+  "name": "web (2 pods, one per machine) deployed after the join reaches ready",
+  "ok": true,
+  "detail": "ready d-2"
+ },
+ {
+  "name": "web has a ready pod on m5 (and one on m4)",
+  "ok": true,
+  "detail": [
+   [
+    "0000000000000004",
+    "ready",
+    true
+   ],
+   [
+    "0000000000000005",
+    "ready",
+    true
+   ]
+  ]
+ },
+ {
+  "name": "docker ps on m5 lists a running web container",
+  "ok": true,
+  "detail": [
+   [
+    "nca-web-main-1-g1",
+    "Up 1 second"
+   ]
+  ]
+ },
+ {
+  "name": "m1's daemon still running at the end of the cut",
+  "ok": true,
+  "detail": [
+   {
+    "pid": "487",
+    "restarts": "0",
+    "active": "active",
+    "sub": "running",
+    "started": "Wed Dec 16 15:13:26 2026"
+   },
+   {
+    "pid": "487",
+    "restarts": "0",
+    "active": "active",
+    "sub": "running",
+    "started": "Wed Dec 16 15:13:26 2026"
+   }
+  ]
+ },
+ {
+  "name": "m1 reconnected (the drop rules removed)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "m3 is stopped",
+  "ok": true,
+  "detail": "nca-bl-rec028-m3 Exited (130) Less than a second ago"
+ },
+ {
+  "name": "window one and two (restore to 190 s after the reconnection): docker ps -a on m4 and m5 never lists a store container (at least one sample per 4 s)",
+  "ok": true,
+  "detail": "147 samples, rows 0 on m4, 0 on m5"
+ },
+ {
+  "name": "window three (after m3 was stopped and force-removed, 190 s): docker ps -a on m4 and m5 never lists a store container",
+  "ok": true,
+  "detail": "127 samples"
+ },
+ {
+  "name": "on m3 the store container is listed Up at every docker ps -a sample until it was stopped",
+  "ok": true,
+  "detail": "133 of 133"
+ },
+ {
+  "name": "the store pod of the restored cluster is never assigned to m4 or m5 and never ready (every poll, restore to the end of window three)",
+  "ok": true,
+  "detail": "817 polls, [\"(None, 'pending', False)\"]"
+ },
+ {
+  "name": "the restored cluster lists exactly one volume (the old one) at every poll: no new volume is created for the slot",
+  "ok": true,
+  "detail": [
+   "v-310f9b015ca3fe94"
+  ]
+ },
+ {
+  "name": "no local volume (Docker volume or directory under /var/lib/nca/volumes) appears on m4 or m5 at any sample",
+  "ok": true,
+  "detail": {
+   "m4": [],
+   "m5": []
+  }
+ },
+ {
+  "name": "machine 1 never appears as leader on the restored cluster (GET /v3/cluster/status): values seen are only null and m4",
+  "ok": true,
+  "detail": "{\"0000000000000004\": 817}"
+ },
+ {
+  "name": "the restored cluster (GET /v3/cluster/status) named m4 as leader in at least one sample (the reading is not vacuous)",
+  "ok": true,
+  "detail": "817 of 817 samples"
+ },
+ {
+  "name": "the restored cluster (GET /v3/cluster/status) was read at 1 Hz or faster: median interval at most 1.05 s and 95th percentile at most 2.0 s",
+  "ok": true,
+  "detail": "median 0.5 s, p95 0.5 s, largest 0.73 s"
+ },
+ {
+  "name": "machine 1 never appears as leader on the m4 (nca status): values seen are only null and m4",
+  "ok": true,
+  "detail": "{\"0000000000000004\": 409}"
+ },
+ {
+  "name": "the m4 (nca status) named m4 as leader in at least one sample (the reading is not vacuous)",
+  "ok": true,
+  "detail": "409 of 409 samples"
+ },
+ {
+  "name": "the m4 (nca status) was read at 1 Hz or faster: median interval at most 1.05 s and 95th percentile at most 2.0 s",
+  "ok": true,
+  "detail": "median 1.0 s, p95 1.0 s, largest 1.01 s"
+ },
+ {
+  "name": "machine 1 never appears as leader on the m5 (nca status): values seen are only null and m4",
+  "ok": true,
+  "detail": "{\"None\": 1, \"0000000000000004\": 407}"
+ },
+ {
+  "name": "the m5 (nca status) named m4 as leader in at least one sample (the reading is not vacuous)",
+  "ok": true,
+  "detail": "407 of 408 samples"
+ },
+ {
+  "name": "the m5 (nca status) was read at 1 Hz or faster: median interval at most 1.05 s and 95th percentile at most 2.0 s",
+  "ok": true,
+  "detail": "median 1.0 s, p95 1.0 s, largest 2.0 s"
+ },
+ {
+  "name": "the voters of the restored cluster never include an old machine",
+  "ok": true,
+  "detail": [
+   "('0000000000000004',)"
+  ]
+ },
+ {
+  "name": "no status of m4 or m5 names the address of m1 as leader",
+  "ok": true,
+  "detail": [
+   "\"172.31.253.14:7400\"",
+   "null"
+  ]
+ },
+ {
+  "name": "window one: m3's cached view row (cursor, body hash, confirmed_at, endpoint rows hash) is identical from S0 to S1, with the restore and the join in between",
+  "ok": true,
+  "detail": []
+ },
+ {
+  "name": "window one: m3's identity rows (cluster id, machine id, CA, certificate, voters) are identical S0 -> S1",
+  "ok": true,
+  "detail": {}
+ },
+ {
+  "name": "window two: every field of m3's cached view that is not one of the named by-design fields (confirmed_at, cursor, section and reach hashes, endpoints index and digest, leader keys of extra) is equal S0 -> S2 (settings, record id, voters list of extra, markers, identity)",
+  "ok": true,
+  "detail": {}
+ },
+ {
+  "name": "window two: the allocations of m3's view (instance, machine, generation, allocated_at) are equal S0 -> S2",
+  "ok": true,
+  "detail": null
+ },
+ {
+  "name": "window two: m3's cached view holds no mark of the restored cluster (its name, machines 4 and 5, their addresses) at S1 and S2",
+  "ok": true,
+  "detail": [
+   [],
+   []
+  ]
+ },
+ {
+  "name": "window two: m3's identity rows are identical S0 -> S2 (still the old CA and certificate)",
+  "ok": true,
+  "detail": {}
+ },
+ {
+  "name": "window two: the view of m3 still names the old cluster (settings name and the voters m1, m2, m3 only)",
+  "ok": true,
+  "detail": [
+   {
+    "id": "a7dcaf8e-cb01-4b3e-979b-46b15c04d9db",
+    "name": "nca-bl-rec028",
+    "pod_cidr": "100.64.0.0/10",
+    "machine_prefix": 24
+   },
+   [
+    "172.31.253.11:7400",
+    "172.31.253.12:7400",
+    "172.31.253.13:7400"
+   ]
+  ]
+ },
+ {
+  "name": "what runs on m3 is unchanged S0 -> S1 -> S2: the store container (same id, StartedAt, restarts 0, running), the marker file and state in its volume, the pid and restart count of its daemon",
+  "ok": true,
+  "detail": [
+   [
+    "before-loss",
+    "empty"
+   ],
+   [
+    "ActiveState=active",
+    "MainPID=487",
+    "NRestarts=0"
+   ],
+   [
+    "ActiveState=active",
+    "MainPID=487",
+    "NRestarts=0"
+   ]
+  ]
+ },
+ {
+  "name": "m3's daemon kept one pid, 0 restarts, active, at every 5 s sample until it was stopped",
+  "ok": true,
+  "detail": [
+   [
+    "487",
+    "0",
+    "active"
+   ]
+  ]
+ },
+ {
+  "name": "m1 started no connection to m4 or m5 from the start of the test until 30 s after its reconnection, the harness's own probes taken off (also while cut)",
+  "ok": true,
+  "detail": {
+   "m4": 0,
+   "m5": 0
+  }
+ },
+ {
+  "name": "the counters work: m1 started connections to m2 and m3 (its old peers) in the same period, the harness's probes taken off",
+  "ok": true,
+  "detail": {
+   "m2": 52,
+   "m3": 29
+  }
+ },
+ {
+  "name": "the counters see the harness's own probes: they show new connections from m1 to m4 and m5",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "m4 and m5 accepted no connection started by m1, m2 or m3 from the start to the end of window two (probes taken off)",
+  "ok": true,
+  "detail": {
+   "m4": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "m5": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   }
+  }
+ },
+ {
+  "name": "m3 started no connection to m4 or m5 from the start to the end of window two (probes taken off)",
+  "ok": true,
+  "detail": {
+   "m4": 0,
+   "m5": 0
+  }
+ },
+ {
+  "name": "m4 and m5 started no connection to m1, m2 or m3 from the start to the end of window three (probes taken off)",
+  "ok": true,
+  "detail": {
+   "m4": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "m5": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   }
+  }
+ },
+ {
+  "name": "m1 started no connection to m4 or m5 in window three either",
+  "ok": true,
+  "detail": {
+   "m4": 0,
+   "m5": 0
+  }
+ },
+ {
+  "name": "after the reconnection m1, m3, m4 and m5 answer each other's peer port; m2, stopped, is not reachable (no route or timeout)",
+  "ok": true,
+  "detail": {
+   "m1->m5": "answered",
+   "m3->m1": "answered",
+   "m5->m1": "answered",
+   "m1->m3": "answered",
+   "m3->m5": "answered",
+   "m3->m4": "answered",
+   "m4->m5": "answered",
+   "m1->m4": "answered",
+   "m4->m1": "answered",
+   "m1->m2": "unreachable"
+  }
+ },
+ {
+  "name": "the journals of m1 and m3 name vote requests only to machines of the old cluster (m1 asked m2 and m3; none to 4 or 5)",
+  "ok": true,
+  "detail": {
+   "m1->2": 135,
+   "m1->3": 128,
+   "m3->2": 15,
+   "m3->1": 14
+  }
+ },
+ {
+  "name": "direct call (a) m1 -> 172.31.253.14: m1's old CA does not verify the server certificate of the restored machine",
+  "ok": true,
+  "detail": "routines:tls_post_process_server_certificate:certificate verify failed:../ssl/statem/statem_clnt.c:2124:\nCONNECTED(00000003)\nVerification error: self-signed certificate in certificate chain\n(a) exit 1"
+ },
+ {
+  "name": "direct call (b) m1 -> 172.31.253.14: with the server check off, the old client certificate gets no 2xx answer to POST /peer/v1/raft (refused)",
+  "ok": true,
+  "detail": "e verify result: self-signed certificate in certificate chain (19), continuing anyway.\n* using HTTP/1.x\n> POST /peer/v1/raft HTTP/1.1\n* TLSv1.3 (IN), TLS alert, unknown CA (560):\n* OpenSSL SSL_read: OpenSSL/3.5.10: error:0A000418:SSL routines::tlsv1 alert unknown ca, errno 0\n(b) curl exit 56; body: "
+ },
+ {
+  "name": "direct call (a) m1 -> 172.31.253.15: m1's old CA does not verify the server certificate of the restored machine",
+  "ok": true,
+  "detail": "routines:tls_post_process_server_certificate:certificate verify failed:../ssl/statem/statem_clnt.c:2124:\nCONNECTED(00000003)\nVerification error: self-signed certificate in certificate chain\n(a) exit 1"
+ },
+ {
+  "name": "direct call (b) m1 -> 172.31.253.15: with the server check off, the old client certificate gets no 2xx answer to POST /peer/v1/raft (refused)",
+  "ok": true,
+  "detail": "e verify result: self-signed certificate in certificate chain (19), continuing anyway.\n* using HTTP/1.x\n> POST /peer/v1/raft HTTP/1.1\n* TLSv1.3 (IN), TLS alert, unknown CA (560):\n* OpenSSL SSL_read: OpenSSL/3.5.10: error:0A000418:SSL routines::tlsv1 alert unknown ca, errno 0\n(b) curl exit 56; body: "
+ },
+ {
+  "name": "direct call control: the same old certificate is accepted by m3 of the old cluster (GET /peer/v1/ping answers 2xx)",
+  "ok": true,
+  "detail": "http_code=200\n(control) curl exit 0; body: null"
+ },
+ {
+  "name": "the force-removal of m3 was asked of the restored cluster and its answer recorded (not judged: see the evidence note)",
+  "ok": true,
+  "detail": [
+   200,
+   {
+    "removed": false
+   }
+  ]
+ },
+ {
+  "name": "m5's daemon process is the same pid for 5 minutes after the join returned, with 0 restarts (systemd NRestarts), active at every sample",
+  "ok": true,
+  "detail": "405 s, 82 samples, [('490', '0', 'active', 'Wed Dec 16 15:13:34 2026')]"
+ },
+ {
+  "name": "m5's pid is also the one it had before the join command (the join did not restart the process)",
+  "ok": true,
+  "detail": [
+   "490",
+   "490"
+  ]
+ },
+ {
+  "name": "no journal of m1, m3, m4, m5 holds 'worker receipts are inactive'",
+  "ok": true,
+  "detail": ""
+ }
+]

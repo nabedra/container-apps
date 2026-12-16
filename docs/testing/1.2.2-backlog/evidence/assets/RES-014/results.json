@@ -1,0 +1,660 @@
+{
+ "workload_30_rollouts_30_runs": {
+  "ok": true,
+  "rollouts": 30,
+  "runs": 30,
+  "errors": 0,
+  "runs_succeeded": 30,
+  "rollouts_with_one_pod_on_each_machine": 15
+ },
+ "precondition_each_machine_pulled_10_images": {
+  "ok": true,
+  "pulled_by_daemon": {
+   "m1": 32,
+   "m2": 24,
+   "m3": 23
+  },
+  "by_repo": {
+   "m1": {
+    "rollapp": 29,
+    "job": 1,
+    "steady": 1,
+    "stopapp": 1
+   },
+   "m2": {
+    "rollapp": 22,
+    "job": 1,
+    "steady": 1,
+    "stopapp": 0
+   },
+   "m3": {
+    "rollapp": 21,
+    "job": 1,
+    "steady": 1,
+    "stopapp": 0
+   }
+  }
+ },
+ "exited_containers_removed_within_bound": {
+  "ok": true,
+  "bound_s": 15.0,
+  "containers_seen_to_exit": 118,
+  "removed": 118,
+  "by_op": {
+   "job": 30,
+   "instance": 88
+  },
+  "max_exit_to_removal_s": 5.99,
+  "median_s": 0.02,
+  "over_bound": [],
+  "never_removed_by_end": []
+ },
+ "sampler_crosscheck": {
+  "ticks": 5508,
+  "ticks_over_2s": 0,
+  "exited_containers_seen": 32,
+  "longest_seen_exited_s": [
+   [
+    5.0,
+    "m3",
+    "79bd494e7636"
+   ],
+   [
+    5.0,
+    "m3",
+    "13c4d3b32840"
+   ],
+   [
+    5.0,
+    "m1",
+    "6da1bedb1cf5"
+   ],
+   [
+    5.0,
+    "m1",
+    "095400ebeb0f"
+   ],
+   [
+    4.0,
+    "m3",
+    "a3f72781c593"
+   ]
+  ]
+ },
+ "job_logs_kept_after_containers_gone": {
+  "ok": true,
+  "runs_read": 30,
+  "runs_with_own_complete_log": 30,
+  "checked_runs": [
+   "r-77860b2a8debcb0b",
+   "r-64829ea839fbb411",
+   "r-7ad311f9acf708de"
+  ],
+  "containers_gone": {
+   "r-77860b2a8debcb0b": {
+    "containers": 1,
+    "all_destroyed": true
+   },
+   "r-64829ea839fbb411": {
+    "containers": 1,
+    "all_destroyed": true
+   },
+   "r-7ad311f9acf708de": {
+    "containers": 1,
+    "all_destroyed": true
+   }
+  },
+  "first_lines": {
+   "r-77860b2a8debcb0b": [
+    "run-resjob.r-77860b2a8debcb0b-1 1797418523",
+    "end"
+   ],
+   "r-64829ea839fbb411": [
+    "run-resjob.r-64829ea839fbb411-1 1797419132",
+    "end"
+   ],
+   "r-7ad311f9acf708de": [
+    "run-resjob.r-7ad311f9acf708de-1 1797419837",
+    "end"
+   ]
+  }
+ },
+ "image_reports": {
+  "S1": {
+   "m1": {
+    "images_total": 5,
+    "daemon_pulled_refs": 32,
+    "daemon_pulled_still_present": 0,
+    "daemon_pulled_absent": 32,
+    "unused_by_any_container": 0,
+    "used_image_ids": [
+     "aa5e3ebc0dfe",
+     "aac61abc4024"
+    ],
+    "dangling_images": 0,
+    "layerdb_overlay2_content": [
+     22,
+     27,
+     5
+    ],
+    "unused_sample": []
+   },
+   "m2": {
+    "images_total": 5,
+    "daemon_pulled_refs": 24,
+    "daemon_pulled_still_present": 0,
+    "daemon_pulled_absent": 24,
+    "unused_by_any_container": 0,
+    "used_image_ids": [
+     "aa5e3ebc0dfe",
+     "aac61abc4024"
+    ],
+    "dangling_images": 0,
+    "layerdb_overlay2_content": [
+     22,
+     27,
+     5
+    ],
+    "unused_sample": []
+   },
+   "m3": {
+    "images_total": 5,
+    "daemon_pulled_refs": 23,
+    "daemon_pulled_still_present": 0,
+    "daemon_pulled_absent": 23,
+    "unused_by_any_container": 0,
+    "used_image_ids": [],
+    "dangling_images": 0,
+    "layerdb_overlay2_content": [
+     22,
+     23,
+     5
+    ],
+    "unused_sample": []
+   }
+  },
+  "S3": {
+   "m1": {
+    "images_total": 37,
+    "daemon_pulled_refs": 32,
+    "daemon_pulled_still_present": 32,
+    "daemon_pulled_absent": 0,
+    "unused_by_any_container": 30,
+    "used_image_ids": [
+     "2bfed53dca28",
+     "4947d4e58343",
+     "aa5e3ebc0dfe",
+     "aac61abc4024"
+    ],
+    "dangling_images": 32,
+    "layerdb_overlay2_content": [
+     54,
+     65,
+     37
+    ],
+    "unused_sample": [
+     "00f30704f271",
+     "07a78ac544f1",
+     "1a811ade98ae",
+     "1ae4679b1844",
+     "1e1985017d78"
+    ]
+   },
+   "m2": {
+    "images_total": 29,
+    "daemon_pulled_refs": 24,
+    "daemon_pulled_still_present": 24,
+    "daemon_pulled_absent": 0,
+    "unused_by_any_container": 22,
+    "used_image_ids": [
+     "2bfed53dca28",
+     "4947d4e58343",
+     "aa5e3ebc0dfe",
+     "aac61abc4024"
+    ],
+    "dangling_images": 24,
+    "layerdb_overlay2_content": [
+     46,
+     55,
+     29
+    ],
+    "unused_sample": [
+     "00f30704f271",
+     "07a78ac544f1",
+     "1a811ade98ae",
+     "1ae4679b1844",
+     "1e1985017d78"
+    ]
+   },
+   "m3": {
+    "images_total": 28,
+    "daemon_pulled_refs": 23,
+    "daemon_pulled_still_present": 23,
+    "daemon_pulled_absent": 0,
+    "unused_by_any_container": 22,
+    "used_image_ids": [
+     "4947d4e58343"
+    ],
+    "dangling_images": 23,
+    "layerdb_overlay2_content": [
+     45,
+     48,
+     28
+    ],
+    "unused_sample": [
+     "07a78ac544f1",
+     "1a811ade98ae",
+     "1ae4679b1844",
+     "1e1985017d78",
+     "2ffb7d9916b8"
+    ]
+   }
+  },
+  "S4": {
+   "m1": {
+    "images_total": 37,
+    "daemon_pulled_refs": 32,
+    "daemon_pulled_still_present": 32,
+    "daemon_pulled_absent": 0,
+    "unused_by_any_container": 30,
+    "used_image_ids": [
+     "2bfed53dca28",
+     "4947d4e58343",
+     "aa5e3ebc0dfe",
+     "aac61abc4024"
+    ],
+    "dangling_images": 32,
+    "layerdb_overlay2_content": [
+     54,
+     65,
+     37
+    ],
+    "unused_sample": [
+     "00f30704f271",
+     "07a78ac544f1",
+     "1a811ade98ae",
+     "1ae4679b1844",
+     "1e1985017d78"
+    ]
+   },
+   "m2": {
+    "images_total": 29,
+    "daemon_pulled_refs": 24,
+    "daemon_pulled_still_present": 24,
+    "daemon_pulled_absent": 0,
+    "unused_by_any_container": 22,
+    "used_image_ids": [
+     "2bfed53dca28",
+     "4947d4e58343",
+     "aa5e3ebc0dfe",
+     "aac61abc4024"
+    ],
+    "dangling_images": 24,
+    "layerdb_overlay2_content": [
+     46,
+     55,
+     29
+    ],
+    "unused_sample": [
+     "00f30704f271",
+     "07a78ac544f1",
+     "1a811ade98ae",
+     "1ae4679b1844",
+     "1e1985017d78"
+    ]
+   },
+   "m3": {
+    "images_total": 28,
+    "daemon_pulled_refs": 23,
+    "daemon_pulled_still_present": 23,
+    "daemon_pulled_absent": 0,
+    "unused_by_any_container": 22,
+    "used_image_ids": [
+     "4947d4e58343"
+    ],
+    "dangling_images": 23,
+    "layerdb_overlay2_content": [
+     45,
+     48,
+     28
+    ],
+    "unused_sample": [
+     "07a78ac544f1",
+     "1a811ade98ae",
+     "1ae4679b1844",
+     "1e1985017d78",
+     "2ffb7d9916b8"
+    ]
+   }
+  },
+  "S5": {
+   "m1": {
+    "images_total": 37,
+    "daemon_pulled_refs": 32,
+    "daemon_pulled_still_present": 32,
+    "daemon_pulled_absent": 0,
+    "unused_by_any_container": 29,
+    "used_image_ids": [
+     "2bfed53dca28",
+     "4947d4e58343",
+     "aa5e3ebc0dfe",
+     "aac61abc4024",
+     "b4a1febdc579"
+    ],
+    "dangling_images": 32,
+    "layerdb_overlay2_content": [
+     54,
+     67,
+     37
+    ],
+    "unused_sample": [
+     "00f30704f271",
+     "07a78ac544f1",
+     "1a811ade98ae",
+     "1ae4679b1844",
+     "1e1985017d78"
+    ]
+   },
+   "m2": {
+    "images_total": 29,
+    "daemon_pulled_refs": 24,
+    "daemon_pulled_still_present": 24,
+    "daemon_pulled_absent": 0,
+    "unused_by_any_container": 22,
+    "used_image_ids": [
+     "2bfed53dca28",
+     "4947d4e58343",
+     "aa5e3ebc0dfe",
+     "aac61abc4024"
+    ],
+    "dangling_images": 24,
+    "layerdb_overlay2_content": [
+     46,
+     55,
+     29
+    ],
+    "unused_sample": [
+     "00f30704f271",
+     "07a78ac544f1",
+     "1a811ade98ae",
+     "1ae4679b1844",
+     "1e1985017d78"
+    ]
+   },
+   "m3": {
+    "images_total": 28,
+    "daemon_pulled_refs": 23,
+    "daemon_pulled_still_present": 23,
+    "daemon_pulled_absent": 0,
+    "unused_by_any_container": 22,
+    "used_image_ids": [
+     "4947d4e58343"
+    ],
+    "dangling_images": 23,
+    "layerdb_overlay2_content": [
+     45,
+     48,
+     28
+    ],
+    "unused_sample": [
+     "07a78ac544f1",
+     "1a811ade98ae",
+     "1ae4679b1844",
+     "1e1985017d78",
+     "2ffb7d9916b8"
+    ]
+   }
+  },
+  "S6": {
+   "m1": {
+    "images_total": 37,
+    "daemon_pulled_refs": 32,
+    "daemon_pulled_still_present": 32,
+    "daemon_pulled_absent": 0,
+    "unused_by_any_container": 29,
+    "used_image_ids": [
+     "2bfed53dca28",
+     "4947d4e58343",
+     "aa5e3ebc0dfe",
+     "aac61abc4024",
+     "b4a1febdc579"
+    ],
+    "dangling_images": 32,
+    "layerdb_overlay2_content": [
+     54,
+     67,
+     37
+    ],
+    "unused_sample": [
+     "00f30704f271",
+     "07a78ac544f1",
+     "1a811ade98ae",
+     "1ae4679b1844",
+     "1e1985017d78"
+    ]
+   },
+   "m2": {
+    "images_total": 29,
+    "daemon_pulled_refs": 24,
+    "daemon_pulled_still_present": 24,
+    "daemon_pulled_absent": 0,
+    "unused_by_any_container": 22,
+    "used_image_ids": [
+     "2bfed53dca28",
+     "4947d4e58343",
+     "aa5e3ebc0dfe",
+     "aac61abc4024"
+    ],
+    "dangling_images": 24,
+    "layerdb_overlay2_content": [
+     46,
+     55,
+     29
+    ],
+    "unused_sample": [
+     "00f30704f271",
+     "07a78ac544f1",
+     "1a811ade98ae",
+     "1ae4679b1844",
+     "1e1985017d78"
+    ]
+   },
+   "m3": {
+    "images_total": 27,
+    "daemon_pulled_refs": 23,
+    "daemon_pulled_still_present": 23,
+    "daemon_pulled_absent": 0,
+    "unused_by_any_container": 22,
+    "used_image_ids": [
+     "4947d4e58343"
+    ],
+    "dangling_images": 23,
+    "layerdb_overlay2_content": [
+     44,
+     47,
+     27
+    ],
+    "unused_sample": [
+     "07a78ac544f1",
+     "1a811ade98ae",
+     "1ae4679b1844",
+     "1e1985017d78",
+     "2ffb7d9916b8"
+    ]
+   }
+  }
+ },
+ "seven_minutes_after_last_update": {
+  "ok": true,
+  "seconds_between_last_update_and_snapshot": 421.7
+ },
+ "no_daemon_pulled_image_unused_after_7_min": {
+  "ok": false,
+  "unused_image_ids_per_machine": {
+   "m1": 30,
+   "m2": 22,
+   "m3": 22
+  },
+  "daemon_pulled_present": {
+   "m1": 32,
+   "m2": 24,
+   "m3": 23
+  },
+  "daemon_pulled_absent": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0
+  },
+  "images_total_before_after": {
+   "m1": [
+    5,
+    37
+   ],
+   "m2": [
+    5,
+    29
+   ],
+   "m3": [
+    5,
+    28
+   ]
+  },
+  "dangling_before_after": {
+   "m1": [
+    0,
+    32
+   ],
+   "m2": [
+    0,
+    24
+   ],
+   "m3": [
+    0,
+    23
+   ]
+  },
+  "layerdb_overlay2_content_before_after": {
+   "m1": [
+    [
+     22,
+     27,
+     5
+    ],
+    [
+     54,
+     65,
+     37
+    ]
+   ],
+   "m2": [
+    [
+     22,
+     27,
+     5
+    ],
+    [
+     46,
+     55,
+     29
+    ]
+   ],
+   "m3": [
+    [
+     22,
+     23,
+     5
+    ],
+    [
+     45,
+     48,
+     28
+    ]
+   ]
+  }
+ },
+ "operator_image_remains": {
+  "ok": true,
+  "present_at_7_min": {
+   "m1": true,
+   "m2": true,
+   "m3": true
+  }
+ },
+ "hand_pulled_then_used_by_daemon": {
+  "rollapp_01_tag_present_at_7_min": {
+   "m1": true,
+   "m2": true,
+   "m3": true
+  }
+ },
+ "images_and_containers_in_use_never_removed": {
+  "ok": true,
+  "compared_running_containers": 13,
+  "changed": [],
+  "image_missing_for_running_container": [],
+  "die_events": [],
+  "steady_container_ids": {
+   "m1": [
+    "10cd8e12bfce"
+   ],
+   "m2": [
+    "f7485f59a3e5"
+   ],
+   "m3": [
+    "a0ee01547695"
+   ]
+  },
+  "steady_samples": 5389,
+  "steady_samples_not_running": 0
+ },
+ "no_instance_restarted_because_of_a_removal": {
+  "ok": true,
+  "restart_counts_at_7_min": {
+   "m1": [
+    "0",
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "m2": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "m3": [
+    "0"
+   ]
+  }
+ },
+ "stopped_app_image_and_start": {
+  "ok": true,
+  "stop_left_pods": [],
+  "start_ready": true,
+  "start_seconds": 3.54,
+  "image_present_at_7_min": {
+   "m1": true,
+   "m2": false,
+   "m3": false
+  },
+  "pulled_by_daemon_before": {
+   "m1": [
+    "172.31.237.29:5000/live/stopapp@sha256:9f110442532a488532d5cd395134020e77d6e58bba0c85dfa306ef7db69104a0"
+   ],
+   "m2": [],
+   "m3": []
+  },
+  "pulled_again_after_7_min": {
+   "m1": [],
+   "m2": [],
+   "m3": []
+  }
+ },
+ "selftest_m3": {
+  "unused_before": 22,
+  "unused_after": 22,
+  "operator_present_after": true,
+  "running_ids_unchanged": true
+ }
+}

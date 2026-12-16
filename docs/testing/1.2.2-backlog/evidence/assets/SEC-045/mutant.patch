@@ -1,0 +1,24 @@
+--- a/daemon/src/net/policy.rs
++++ b/daemon/src/net/policy.rs
+@@ -283,10 +283,6 @@
+             out,
+             "\t\ttype filter hook output priority filter; policy accept;"
+         );
+-        let _ = writeln!(
+-            out,
+-            "\t\tip daddr {cidr} ip daddr != {block} oifname != \"{overlay}\" drop"
+-        );
+         let _ = writeln!(out, "\t}}");
+         let _ = writeln!(out, "\tchain input {{");
+         let _ = writeln!(
+@@ -307,10 +303,6 @@
+     let _ = writeln!(out, "\t\tmeta nfproto != ipv4 accept");
+     if let Some((bridge, overlay)) = devices {
+         guard_ingress(&mut out, cidr, block, bridge, overlay);
+-        let _ = writeln!(
+-            out,
+-            "\t\tip daddr {cidr} ip daddr != {block} oifname != \"{overlay}\" drop"
+-        );
+     }
+     // Every packet between pods asks whether its grant still holds; replies to pods' own
+     // requests outside the pod CIDR and ICMP errors of a flow pass.
