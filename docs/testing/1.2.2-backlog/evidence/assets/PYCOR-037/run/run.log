@@ -1,0 +1,187 @@
+START {"prefix": "nca-bl-pycor037", "python": "3.14.4", "sdk": "1.2.2", "sdk_path_is_copy": false, "subnet": "172.31.242", "tree_sha256": "5dad34491020ae9eea99ca8794a0e339910f3da56fdbe7ba72f919e0caa04104", "until": null, "uptime": "19:37:32 up  7:45,  1 user,  load average: 14.85, 10.44, 12.36"}
+BINARY {"sha256": "92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9", "version": "nca 1.2.2"}
+CHECK {"detail": "", "name": "PRE P1 4 active machines, 3 voters, a leader, quorum", "ok": true}
+CHECK {"detail": "{'p37a': 'ready', 'p37b': 'ready', 'p37c': 'ready', 'p37d': 'ready'}", "name": "PRE P2 the setup batch committed and every app is ready", "ok": true}
+CHECK {"detail": "{'keep': ['30c98ec8045c452f5f627f72fc8c4ea536ba19c8406feda8fe6e394ed3f2a007'], 'drop': ['c67595f75b836a8a79778001f1f6ad8833f9bd6846b416351fb58f8fb266f217'], 'bdata': ['c070fddc0f64c63843fc3a3c3897d937dfa9fc3c6b87b3d5371e72a9e50d244a'], 'cdata': ['b166dcf137253469d80dd0703ccd451985ade330100b8062b24515d401bb710d']}", "name": "PRE P3 each of the four files holds the text written (sha256 of the text)", "ok": true}
+CHECK {"detail": "('[[\"app\",\"p37b\",\"tcp\"]]', '[[\"app\",\"p37b\",\"tcp\"],[\"job\",\"p37j\",\"tcp\"]]')", "name": "PRE P4 sources(p37a) == [p37b] and sources(p37d) == [p37b, p37j]", "ok": true}
+CHECK {"detail": "{'p37a': \"200:b'ok\\\\n'\", 'p37b': \"200:b'ok\\\\n'\"}", "name": "P5 both routes answer 200 on m2 (the route sentence is not observed otherwise)", "ok": true}
+SETUP {"a_machine": "[[\"p37a:0:50\",0,1,\"0000000000000001\",\"ready\"]]", "certificate": "f6f8fde9d25f", "volumes": ["volumes/p37c/cdata/0", "volumes/p37a/keep/0", "volumes/p37b/bdata/0", "volumes/p37a/drop/0"]}
+CHECK {"detail": "None", "name": "S1: the deploy call returns", "ok": true}
+CHECK {"detail": "None", "name": "S1: the deployment becomes ready", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "S1: no key of another owner changed", "ok": true}
+CHECK {"detail": "1 -> 2", "name": "S1 X1: status/revision rises by 1", "ok": true}
+CHECK {"detail": "", "name": "S1: the named resource changed (apps/p37a)", "ok": true}
+CHECK {"detail": "1 -> 2", "name": "S1: its version rose (apps/p37a)", "ok": true}
+STEP {"call": "cluster.deploy(p37a with one env value changed)", "changed_owners": ["p37a", "revision"], "keys_changed": 6, "load": 11.431640625, "revision_after": "2", "revision_before": "1", "seconds": 0.05, "step": "S1"}
+CHECK {"detail": "before {\"spec\":{\"command\":[\"sh\",\"-c\",\"test -f /bdata/data.txt || echo p37b-data > /bdat after {\"spec\":{\"command\":[\"sh\",\"-c\",\"test -f /bdata/data.txt || echo p37b-data > /bdat", "name": "S1: apps.get(p37b) unchanged (spec and version)", "ok": true}
+CHECK {"detail": "before {\"spec\":{\"command\":[\"sh\",\"-c\",\"test -f /cdata/data.txt || echo p37c-data > /cdat after {\"spec\":{\"command\":[\"sh\",\"-c\",\"test -f /cdata/data.txt || echo p37c-data > /cdat", "name": "S1: apps.get(p37c) unchanged (spec and version)", "ok": true}
+CHECK {"detail": "before {\"spec\":{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; echo ok > /www/index.html; exec ht after {\"spec\":{\"command\":[\"sh\",\"-c\",\"mkdir -p /www; echo ok > /www/index.html; exec ht", "name": "S1: apps.get(p37d) unchanged (spec and version)", "ok": true}
+CHECK {"detail": "", "name": "S1: the grants (sources of every app and connects_to of every declaration) unchanged", "ok": true}
+CHECK {"detail": "", "name": "S1: secrets.list unchanged", "ok": true}
+CHECK {"detail": "", "name": "S1: the pod and the container of p37a are new (a new generation)", "ok": true}
+CHECK {"detail": "", "name": "S1: the data of keep and drop is the same (volume rows and files unchanged)", "ok": true}
+CHECK {"detail": "None", "name": "S2: the deploy call returns", "ok": true}
+CHECK {"detail": "None", "name": "S2: the deployment becomes ready", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "S2: no key of another owner changed", "ok": true}
+CHECK {"detail": "2 -> 3", "name": "S2 X1: status/revision rises by 1", "ok": true}
+CHECK {"detail": "", "name": "S2: the named resource changed (apps/p37e)", "ok": true}
+CHECK {"detail": "None -> 3", "name": "S2: it was created, with a version (apps/p37e)", "ok": true}
+STEP {"call": "cluster.deploy(p37e), a new app", "changed_owners": ["p37e", "revision"], "keys_changed": 6, "load": 10.5224609375, "revision_after": "3", "revision_before": "2", "seconds": 0.06, "step": "S2"}
+CHECK {"detail": "None", "name": "S3: the deploy call returns", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "S3: no key of another owner changed", "ok": true}
+CHECK {"detail": "3 -> 4", "name": "S3 X1: status/revision rises by 1", "ok": true}
+CHECK {"detail": "", "name": "S3: the named resource changed (jobs/p37j)", "ok": true}
+CHECK {"detail": "1 -> 4", "name": "S3: its version rose (jobs/p37j)", "ok": true}
+STEP {"call": "cluster.deploy(p37j with its command changed)", "changed_owners": ["p37j", "revision"], "keys_changed": 2, "load": 9.21826171875, "revision_after": "4", "revision_before": "3", "seconds": 0.05, "step": "S3"}
+CHECK {"detail": "None", "name": "S4: the deploy call returns", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "S4: no key of another owner changed", "ok": true}
+CHECK {"detail": "4 -> 5", "name": "S4 X1: status/revision rises by 1", "ok": true}
+CHECK {"detail": "", "name": "S4: the named resource changed (webhooks/p37w)", "ok": true}
+CHECK {"detail": "1 -> 5", "name": "S4: its version rose (webhooks/p37w)", "ok": true}
+STEP {"call": "cluster.deploy(p37w with its events changed)", "changed_owners": ["p37w", "revision"], "keys_changed": 2, "load": 8.755859375, "revision_after": "5", "revision_before": "4", "seconds": 0.17, "step": "S4"}
+CHECK {"detail": "None", "name": "S5: the deploy call returns", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "S5: no key of another owner changed", "ok": true}
+CHECK {"detail": "5 -> 6", "name": "S5 X1: status/revision rises by 1", "ok": true}
+CHECK {"detail": "", "name": "S5: the named resource changed (prices)", "ok": true}
+CHECK {"detail": "1 -> 6", "name": "S5: its version rose (prices)", "ok": true}
+STEP {"call": "cluster.deploy(PriceSheet with another rate)", "changed_owners": ["prices", "revision"], "keys_changed": 2, "load": 8.0546875, "revision_after": "6", "revision_before": "5", "seconds": 0.03, "step": "S5"}
+CHECK {"detail": "None", "name": "S6: the deploy call returns", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "S6: no key of another owner changed", "ok": true}
+CHECK {"detail": "6 -> 7", "name": "S6 X1: status/revision rises by 1", "ok": true}
+CHECK {"detail": "", "name": "S6: the named resource changed (machine_scale)", "ok": true}
+CHECK {"detail": "1 -> 7", "name": "S6: its version rose (machine_scale)", "ok": true}
+STEP {"call": "cluster.deploy(MachineScale(min=0, max=5))", "changed_owners": ["machine_scale", "revision"], "keys_changed": 2, "load": 7.53076171875, "revision_after": "7", "revision_before": "6", "seconds": 0.02, "step": "S6"}
+CHECK {"detail": "None", "name": "S7: the deploy call returns", "ok": true}
+CHECK {"detail": "None", "name": "S7: the deployment becomes ready", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "S7: no key of another owner changed", "ok": true}
+CHECK {"detail": "7 -> 7", "name": "S7 X1: status/revision rises by 0", "ok": true}
+STEP {"call": "cluster.deploy(p37a again, unchanged)", "changed_owners": [], "keys_changed": 0, "load": 6.92724609375, "revision_after": "7", "revision_before": "7", "seconds": 0.02, "step": "S7"}
+CHECK {"detail": "changed keys of other owners: []", "name": "R1: no key of another owner changed", "ok": true}
+CHECK {"detail": "[('DELETE', '/v3/apps/p37c', 200)]", "name": "R1: exactly 1 request, DELETE /v3/apps/p37c", "ok": true}
+CHECK {"detail": "None", "name": "R1: no exception", "ok": true}
+CHECK {"detail": "[('DELETE', '/v3/apps/p37c', 200)]", "name": "R1: the request answered 200", "ok": true}
+CHECK {"detail": "list", "name": "R1: returns a list", "ok": true}
+CHECK {"detail": "7 -> 8", "name": "R1: status/revision rises by 1", "ok": true}
+STEP {"call": "apps.remove(p37c)", "changed_owners": ["p37c", "revision"], "keys_changed": 9, "load": 6.13037109375, "requests": [["DELETE", "/v3/apps/p37c", 200]], "revision_after": "8", "revision_before": "7", "seconds": 0.07, "step": "R1"}
+CHECK {"detail": "[]", "name": "R1: the list of changes is empty (no incoming grant)", "ok": true}
+CHECK {"detail": "", "name": "R1: p37c is gone, with its pod and container", "ok": true}
+CHECK {"detail": "[]", "name": "R1: its retain=False volume cdata is gone from volumes.list and from the disk", "ok": true}
+CHECK {"detail": "", "name": "R1: the secret and the volumes keep, drop and bdata (rows and files) are unchanged", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "R2a: no key of another owner changed", "ok": true}
+CHECK {"detail": "[('DELETE', '/v3/apps/p37a', 409)]", "name": "R2a: exactly 1 request, DELETE /v3/apps/p37a", "ok": true}
+CHECK {"detail": "ConflictError: app \"p37a\" is still referenced by connection \"grant:p37b:p37a:tcp\"", "name": "R2a: raises exactly ConflictError (status 409, code conflict)", "ok": true}
+CHECK {"detail": "[('DELETE', '/v3/apps/p37a', 409)]", "name": "R2a: the request answered 409", "ok": true}
+CHECK {"detail": "[]", "name": "R2a: nothing changed (snapshot right after the call equals the one before, every key)", "ok": true}
+CHECK {"detail": "[]", "name": "R2a: nothing changed (settled snapshot equals the one before, every key)", "ok": true}
+STEP {"call": "apps.remove(p37a) while p37b grants it", "changed_owners": [], "keys_changed": 0, "load": 5.66845703125, "requests": [["DELETE", "/v3/apps/p37a", 409]], "revision_after": "8", "revision_before": "8", "seconds": 0.02, "step": "R2a"}
+CHECK {"detail": "app \"p37a\" is still referenced by connection \"grant:p37b:p37a:tcp\"", "name": "R2a: the message names p37b", "ok": true}
+CHECK {"detail": "None", "name": "R2b-deploy: the deploy call returns", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "R2b-deploy: no key of another owner changed", "ok": true}
+CHECK {"detail": "8 -> 9", "name": "R2b-deploy X1: status/revision rises by 1", "ok": true}
+CHECK {"detail": "", "name": "R2b-deploy: the named resource changed (jobs/p37j)", "ok": true}
+CHECK {"detail": "4 -> 9", "name": "R2b-deploy: its version rose (jobs/p37j)", "ok": true}
+STEP {"call": "cluster.deploy(p37j now also granting p37a)", "changed_owners": ["p37a", "p37j", "revision"], "keys_changed": 3, "load": 5.775390625, "revision_after": "9", "revision_before": "8", "seconds": 0.01, "step": "R2b-deploy"}
+CHECK {"detail": "changed keys of other owners: []", "name": "R2b: no key of another owner changed", "ok": true}
+CHECK {"detail": "[('DELETE', '/v3/apps/p37a', 409)]", "name": "R2b: exactly 1 request, DELETE /v3/apps/p37a", "ok": true}
+CHECK {"detail": "ConflictError: app \"p37a\" is still referenced by connection \"grant:_job-p37j:p37a:tcp\", connection \"grant:p37b:p37a:tcp\"", "name": "R2b: raises exactly ConflictError (status 409, code conflict)", "ok": true}
+CHECK {"detail": "[('DELETE', '/v3/apps/p37a', 409)]", "name": "R2b: the request answered 409", "ok": true}
+CHECK {"detail": "[]", "name": "R2b: nothing changed (snapshot right after the call equals the one before, every key)", "ok": true}
+CHECK {"detail": "[]", "name": "R2b: nothing changed (settled snapshot equals the one before, every key)", "ok": true}
+STEP {"call": "apps.remove(p37a) while p37b and p37j grant it", "changed_owners": [], "keys_changed": 0, "load": 6.271484375, "requests": [["DELETE", "/v3/apps/p37a", 409]], "revision_after": "9", "revision_before": "9", "seconds": 0.02, "step": "R2b"}
+CHECK {"detail": "app \"p37a\" is still referenced by connection \"grant:_job-p37j:p37a:tcp\", connection \"grant:p37b:p37a:tcp\"", "name": "R2b: the message names p37j", "ok": true}
+CHECK {"detail": "None", "name": "R2c-deploy: the deploy call returns", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "R2c-deploy: no key of another owner changed", "ok": true}
+CHECK {"detail": "9 -> 10", "name": "R2c-deploy X1: status/revision rises by 1", "ok": true}
+CHECK {"detail": "", "name": "R2c-deploy: the named resource changed (apps/p37b)", "ok": true}
+CHECK {"detail": "1 -> 10", "name": "R2c-deploy: its version rose (apps/p37b)", "ok": true}
+STEP {"call": "cluster.deploy(p37b without its grant to p37a)", "changed_owners": ["p37a", "p37b", "revision"], "keys_changed": 3, "load": 6.43798828125, "revision_after": "10", "revision_before": "9", "seconds": 0.03, "step": "R2c-deploy"}
+CHECK {"detail": "", "name": "R2c X1b: p37b keeps its container and its generation (a list of grants is not a rollout)", "ok": true}
+CHECK {"detail": "[[\"job\",\"p37j\",\"tcp\"]]", "name": "R2c: only the job still names p37a", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "R2c: no key of another owner changed", "ok": true}
+CHECK {"detail": "[('DELETE', '/v3/apps/p37a', 409)]", "name": "R2c: exactly 1 request, DELETE /v3/apps/p37a", "ok": true}
+CHECK {"detail": "ConflictError: app \"p37a\" is still referenced by connection \"grant:_job-p37j:p37a:tcp\"", "name": "R2c: raises exactly ConflictError (status 409, code conflict)", "ok": true}
+CHECK {"detail": "[('DELETE', '/v3/apps/p37a', 409)]", "name": "R2c: the request answered 409", "ok": true}
+CHECK {"detail": "[]", "name": "R2c: nothing changed (snapshot right after the call equals the one before, every key)", "ok": true}
+CHECK {"detail": "[]", "name": "R2c: nothing changed (settled snapshot equals the one before, every key)", "ok": true}
+STEP {"call": "apps.remove(p37a) while only the job p37j grants it", "changed_owners": [], "keys_changed": 0, "load": 6.57275390625, "requests": [["DELETE", "/v3/apps/p37a", 409]], "revision_after": "10", "revision_before": "10", "seconds": 0.09, "step": "R2c"}
+CHECK {"detail": "app \"p37a\" is still referenced by connection \"grant:_job-p37j:p37a:tcp\"", "name": "R2c: the message names p37j and not p37b", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "R2d: no key of another owner changed", "ok": true}
+CHECK {"detail": "[('DELETE', '/v3/apps/p37d', 409)]", "name": "R2d: exactly 1 request, DELETE /v3/apps/p37d", "ok": true}
+CHECK {"detail": "ConflictError: app \"p37d\" is still referenced by connection \"grant:_job-p37j:p37d:tcp\", connection \"grant:p37b:p37d:tcp\"", "name": "R2d: raises exactly ConflictError (status 409, code conflict)", "ok": true}
+CHECK {"detail": "[('DELETE', '/v3/apps/p37d', 409)]", "name": "R2d: the request answered 409", "ok": true}
+CHECK {"detail": "[]", "name": "R2d: nothing changed (snapshot right after the call equals the one before, every key)", "ok": true}
+CHECK {"detail": "[]", "name": "R2d: nothing changed (settled snapshot equals the one before, every key)", "ok": true}
+STEP {"call": "apps.remove(p37d) while p37b and p37j grant it", "changed_owners": [], "keys_changed": 0, "load": 7.11962890625, "requests": [["DELETE", "/v3/apps/p37d", 409]], "revision_after": "10", "revision_before": "10", "seconds": 0.3, "step": "R2d"}
+CHECK {"detail": "app \"p37d\" is still referenced by connection \"grant:_job-p37j:p37d:tcp\", connection \"grant:p37b:p37d:tcp\"", "name": "R2d: the message names p37b and p37j", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "R3: no key of another owner changed", "ok": true}
+CHECK {"detail": "[('DELETE', '/v3/apps/p37d', 200)]", "name": "R3: exactly 1 request, DELETE /v3/apps/p37d", "ok": true}
+CHECK {"detail": "None", "name": "R3: no exception", "ok": true}
+CHECK {"detail": "[('DELETE', '/v3/apps/p37d', 200)]", "name": "R3: the request answered 200", "ok": true}
+CHECK {"detail": "list", "name": "R3: returns a list", "ok": true}
+CHECK {"detail": "10 -> 11", "name": "R3: status/revision rises by 1", "ok": true}
+STEP {"call": "apps.remove(p37d, disconnect=True)", "changed_owners": ["p37b", "p37d", "p37j", "revision"], "keys_changed": 8, "load": 10.44189453125, "requests": [["DELETE", "/v3/apps/p37d", 200]], "revision_after": "11", "revision_before": "10", "seconds": 0.05, "step": "R3"}
+CHECK {"detail": "[('update', 'app', 'p37b'), ('update', 'job', 'p37j')]", "name": "R3: returns exactly 2 changes: update app p37b and update job p37j", "ok": true}
+CHECK {"detail": "{'after': ['p37a'], 'before': ['p37a', 'p37d']}", "name": "R3: the change of p37j drops p37d from connects_to and needs no rollout", "ok": true}
+CHECK {"detail": "{'after': [], 'before': ['p37d']}", "name": "R3: the change of p37b drops p37d from connects_to and needs no rollout", "ok": true}
+CHECK {"detail": "([], ['p37a'])", "name": "R3: p37d is gone, p37b has no grant left and p37j keeps p37a", "ok": true}
+CHECK {"detail": "(10, 11, 9, 11)", "name": "R3: each of the two sources' version rose by 1", "ok": false}
+CHECK {"detail": "", "name": "R3: no container, pod or generation of p37b changed (no source generation is changed)", "ok": true}
+CHECK {"detail": "None", "name": "R4: the deploy call returns", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "R4: no key of another owner changed", "ok": true}
+CHECK {"detail": "11 -> 12", "name": "R4 X1: status/revision rises by 1", "ok": true}
+CHECK {"detail": "", "name": "R4: the named resource changed (jobs/p37j)", "ok": true}
+CHECK {"detail": "11 -> 12", "name": "R4: its version rose (jobs/p37j)", "ok": true}
+STEP {"call": "cluster.deploy(p37j with no grant)", "changed_owners": ["p37a", "p37j", "revision"], "keys_changed": 3, "load": 12.03662109375, "revision_after": "12", "revision_before": "11", "seconds": 0.69, "step": "R4"}
+CHECK {"detail": "[]", "name": "R4: apps.sources(p37a) == []", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "R5: no key of another owner changed", "ok": true}
+CHECK {"detail": "[('DELETE', '/v3/apps/p37a', 200)]", "name": "R5: exactly 1 request, DELETE /v3/apps/p37a", "ok": true}
+CHECK {"detail": "None", "name": "R5: no exception", "ok": true}
+CHECK {"detail": "[('DELETE', '/v3/apps/p37a', 200)]", "name": "R5: the request answered 200", "ok": true}
+CHECK {"detail": "list", "name": "R5: returns a list", "ok": true}
+CHECK {"detail": "12 -> 13", "name": "R5: status/revision rises by 1", "ok": true}
+STEP {"call": "apps.remove(p37a)", "changed_owners": ["p37a", "revision"], "keys_changed": 12, "load": 15.119140625, "requests": [["DELETE", "/v3/apps/p37a", 200]], "revision_after": "13", "revision_before": "12", "seconds": 0.86, "step": "R5"}
+CHECK {"detail": "[]", "name": "R5: the list of changes is empty (no grant to revoke)", "ok": true}
+CHECK {"detail": "", "name": "R5: p37a, its pods and its container are gone", "ok": true}
+CHECK {"detail": "{'volumes/p37a/keep/0': 'retained'}", "name": "R5v: volumes.list shows exactly one row of p37a, keep, state retained", "ok": true}
+CHECK {"detail": "[]", "name": "R5v: volumes.list holds no row named drop (any state)", "ok": true}
+CHECK {"detail": "[('file/m1/p37a/keep/main/0.v-55984f46e2539731/data.txt', '30c98ec8045c452f5f627f72fc8c4ea536ba19c8406feda8fe6e394ed3f2a007')]", "name": "R5v: on the disk of m1 the keep file is present with the text written (sha256 of the text)", "ok": true}
+CHECK {"detail": "", "name": "R5v: that is the same file, same bytes, as before the removal", "ok": true}
+CHECK {"detail": "['file/m1/p37a/keep/main/0.v-55984f46e2539731/data.txt', 'dir/m1/p37a/keep']", "name": "R5v: nowhere on any machine is there a drop directory or file of p37a", "ok": true}
+CHECK {"detail": "", "name": "R5v: p37b's volume bdata, rows and files, unchanged", "ok": true}
+CHECK {"detail": "{'route/p37a/172.31.242.11': '404:', 'route/p37a/172.31.242.12': '404:', 'route/p37b/172.31.242.11': \"200:b'ok\\\\n'\", 'route/p37b/172.31.242.12': \"200:b'ok\\\\n'\"}", "name": "R5v: the route of p37a no longer answers 200 (m1 and m2) and the route of p37b still does on m2", "ok": true}
+CHECK {"detail": "", "name": "R5: p37b, p37e, p37j, p37w, the secret, prices, machine scale and the certificate are unchanged", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "R6a: no key of another owner changed", "ok": true}
+CHECK {"detail": "[('DELETE', '/v3/apps/p37a', 200)]", "name": "R6a: exactly 1 request, DELETE /v3/apps/p37a", "ok": true}
+CHECK {"detail": "None", "name": "R6a: no exception", "ok": true}
+CHECK {"detail": "[('DELETE', '/v3/apps/p37a', 200)]", "name": "R6a: the request answered 200", "ok": true}
+CHECK {"detail": "list", "name": "R6a: returns a list", "ok": true}
+CHECK {"detail": "13 -> 13", "name": "R6a: status/revision rises by 0", "ok": true}
+STEP {"call": "apps.remove(p37a), a missing app", "changed_owners": [], "keys_changed": 0, "load": 14.73876953125, "requests": [["DELETE", "/v3/apps/p37a", 200]], "revision_after": "13", "revision_before": "13", "seconds": 0.38, "step": "R6a"}
+CHECK {"detail": "([], 'None')", "name": "R6a: returns an empty list, raises nothing (no NotFoundError)", "ok": true}
+CHECK {"detail": "[]", "name": "R6a: nothing changed (settled snapshot equals the one before, every key, revision included)", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "R6b: no key of another owner changed", "ok": true}
+CHECK {"detail": "[('DELETE', '/v3/apps/p37zz', 200)]", "name": "R6b: exactly 1 request, DELETE /v3/apps/p37zz", "ok": true}
+CHECK {"detail": "None", "name": "R6b: no exception", "ok": true}
+CHECK {"detail": "[('DELETE', '/v3/apps/p37zz', 200)]", "name": "R6b: the request answered 200", "ok": true}
+CHECK {"detail": "list", "name": "R6b: returns a list", "ok": true}
+CHECK {"detail": "13 -> 13", "name": "R6b: status/revision rises by 0", "ok": true}
+STEP {"call": "apps.remove(p37zz), a missing app", "changed_owners": [], "keys_changed": 0, "load": 15.0068359375, "requests": [["DELETE", "/v3/apps/p37zz", 200]], "revision_after": "13", "revision_before": "13", "seconds": 0.76, "step": "R6b"}
+CHECK {"detail": "([], 'None')", "name": "R6b: returns an empty list, raises nothing (no NotFoundError)", "ok": true}
+CHECK {"detail": "[]", "name": "R6b: nothing changed (settled snapshot equals the one before, every key, revision included)", "ok": true}
+CHECK {"detail": "None", "name": "X3: the call returns", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "X3: no key of another owner changed", "ok": true}
+STEP {"call": "jobs.remove(p37j)", "changed_owners": ["p37j", "revision"], "keys_changed": 3, "load": 14.40283203125, "revision_after": "14", "revision_before": "13", "seconds": 0.03, "step": "X3"}
+CHECK {"detail": "None", "name": "X4: the call returns", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "X4: no key of another owner changed", "ok": true}
+STEP {"call": "webhooks.remove(p37w)", "changed_owners": ["p37w", "revision"], "keys_changed": 2, "load": 13.88525390625, "revision_after": "15", "revision_before": "14", "seconds": 0.01, "step": "X4"}
+CHECK {"detail": "None", "name": "X5: the call returns", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "X5: no key of another owner changed", "ok": true}
+STEP {"call": "prices.remove()", "changed_owners": ["prices", "revision"], "keys_changed": 2, "load": 14.01171875, "revision_after": "16", "revision_before": "15", "seconds": 0.28, "step": "X5"}
+CHECK {"detail": "None", "name": "X6: the call returns", "ok": true}
+CHECK {"detail": "changed keys of other owners: []", "name": "X6: no key of another owner changed", "ok": true}
+STEP {"call": "machine_scale.remove()", "changed_owners": ["machine_scale", "revision"], "keys_changed": 2, "load": 13.7216796875, "revision_after": "17", "revision_before": "16", "seconds": 0.14, "step": "X6"}
+CHECK {"detail": "", "name": "X3 to X6: each removed resource is gone and p37b, p37e, the secret and the certificate remain", "ok": true}
+CHECK {"detail": "{}", "name": "X2: no infra container is recreated and no docker volume changes in any step", "ok": true}
+END {"checks": 158, "failures": 1, "uptime": "19:41:42 up  7:49,  1 user,  load average: 13.72, 10.77, 11.86"}
+FAIL: 1 failures of 158 expectations
+   R3: each of the two sources' version rose by 1: (10, 11, 9, 11)

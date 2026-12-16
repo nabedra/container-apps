@@ -1,0 +1,3 @@
+2026-12-16T18:04:50+00:00 m1 nca[514]: 2026-12-16T18:04:50.476855Z  INFO nca::audit: audit action="machine.removed" subject="machine/0000000000000004" actor="token/7ca76b77dcf8" outcome="ok" request_id="req_a81ca92f9489405ab911404e13489b7b"
+2026-12-16T18:13:18+00:00 m1 nca[514]: 2026-12-16T18:13:18.033213Z  INFO openraft::core::raft_core: done joining removed replication: 2
+2026-12-16T18:13:18+00:00 m1 nca[514]: 2026-12-16T18:13:18.037735Z  INFO openraft::core::raft_core: done joining removed replication: 3

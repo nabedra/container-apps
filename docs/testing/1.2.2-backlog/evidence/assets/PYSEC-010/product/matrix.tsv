@@ -1,0 +1,315 @@
+scope	key	row	expected	observed	code	status	request_id	request_lines	seconds	verdict	problems
+read	read	deploy[app, env]	F	ForbiddenError	forbidden	403	req_831ebf447d034089b7df627ae9a3539b	POST /v3/deploy	0.0	ok	
+read	read	deploy[app, dry_run]	F	ForbiddenError	forbidden	403	req_03db5948dab44761a6ea70e4443c4395	POST /v3/deploy	0.0	ok	
+read	read	deploy[job, env]	F	ForbiddenError	forbidden	403	req_851912328d14459494ae3c4e064d53c2	POST /v3/deploy	0.0	ok	
+read	read	deploy[webhook]	F	ForbiddenError	forbidden	403	req_471109d746a44333858ea46b53122ad2	POST /v3/deploy	0.0	ok	
+read	read	deploy[prices]	F	ForbiddenError	forbidden	403	req_b691647b5a8b453aaf1002f95d12f007	POST /v3/deploy	0.0	ok	
+read	read	deploy[machine_scale]	F	ForbiddenError	forbidden	403	req_56f60c9007e642ef8f42d9a58a178f0f	POST /v3/deploy	0.0	ok	
+read	read	deploy[app outside the grant]	F	ForbiddenError	forbidden	403	req_b30a677c2fd141d5b5c1de153560b254	POST /v3/deploy	0.0	ok	
+read	read	deploy[app connects_to]	F	ForbiddenError	forbidden	403	req_677104360053498ab4f9e622d8017b46	POST /v3/deploy	0.0	ok	
+read	read	deploy[new app]	F	ForbiddenError	forbidden	403	req_c737384f1a484a8dab021f299a4b0d7d	POST /v3/deploy	0.0	ok	
+read	read	apps.stop	F	ForbiddenError	forbidden	403	req_de0c8eb027544984ae55044f24029870	POST /v3/apps/pysec010-web:stop	0.0	ok	
+read	read	apps.start	F	ForbiddenError	forbidden	403	req_34bcf96ffc5048b38d77fe277c34e1b5	POST /v3/apps/pysec010-web:start	0.0	ok	
+read	read	apps.restart	F	ForbiddenError	forbidden	403	req_334a12ff361d49b0918f416989569ad6	POST /v3/apps/pysec010-web:restart	0.0	ok	
+read	read	apps.rollback	F	ForbiddenError	forbidden	403	req_21b5e83c73654661a85010c3a57c315a	POST /v3/apps/pysec010-web:rollback	0.0	ok	
+read	read	apps.metrics_push	F	ForbiddenError	forbidden	403	req_8bfec44dce1f42459298978bf4fc1771	POST /v3/apps/pysec010-scaler/metrics	0.0	ok	
+read	read	apps.set_max_runtime	F	ForbiddenError	forbidden	403	req_9b8cbf5ca115441ab5445c6be97ff3f5	POST /v3/apps/pysec010-web:set-max-runtime	0.0	ok	
+read	read	jobs.run	F	ForbiddenError	forbidden	403	req_94c7d1619122478387c5fa40a27546b5	POST /v3/jobs/pysec010-job/runs	0.0	ok	
+read	read	jobs.pause	F	ForbiddenError	forbidden	403	req_e72b249f3b3f4a248627c9ab2a5a8e5f	POST /v3/jobs/pysec010-job:pause	0.0	ok	
+read	read	jobs.resume	F	ForbiddenError	forbidden	403	req_a61d7cb8a3294a7dbffc06337bd74b1a	POST /v3/jobs/pysec010-job:resume	0.0	ok	
+read	read	jobs.runs.cancel	F	ForbiddenError	forbidden	403	req_3438d47da9cc47869405a10ae0284ae7	POST /v3/runs/r-db5fe3ec12065c4b:cancel	0.0	ok	
+read	read	machines.invite[worker]	F	ForbiddenError	forbidden	403	req_8a43b373a74143b7b09ed2ba7691740d	POST /v3/machines:invite	0.0	ok	
+read	read	machines.invite[controller]	F	ForbiddenError	forbidden	403	req_dd22089b70344f4095f34e49abfe22dc	POST /v3/machines:invite	0.0	ok	
+read	read	machines.label	F	ForbiddenError	forbidden	403	req_f64d2df69fd3473ea7d7601ee4ac39a2	POST /v3/machines/0000000000000001:label	0.0	ok	
+read	read	secrets.set	F	ForbiddenError	forbidden	403	req_a8a53f24c011405bb6e0dfa8e8fd8424	PUT /v3/secrets/pysec010-s1	0.0	ok	
+read	read	tokens.list	F	ForbiddenError	forbidden	403	req_ed32382caffb473e892f59761c885351	GET /v3/tokens	0.0	ok	
+read	read	tokens.create	F	ForbiddenError	forbidden	403	req_8585022a41b8499e9e557f88d7b7e909	POST /v3/tokens	0.0	ok	
+read	read	webhooks.test	F	ForbiddenError	forbidden	403	req_0e62fbc6c91149ce8070a6a971b44e41	POST /v3/webhooks/pysec010-hook:test	0.0	ok	
+read	read	certificates.add	F	ForbiddenError	forbidden	403	req_b9aad1b3f58748b4b1ce0fc5da94418d	POST /v3/certificates	0.0	ok	
+read	read	apps.remove	F	ForbiddenError	forbidden	403	req_63230b9a081c4444a0f2a0fb7c5e4e32	DELETE /v3/apps/pysec010-rm	0.0	ok	
+read	read	jobs.remove	F	ForbiddenError	forbidden	403	req_d50935cbd1ec4b36b1ad0c40b08682cc	DELETE /v3/jobs/pysec010-jobrm	0.0	ok	
+read	read	volumes.remove	F	ForbiddenError	forbidden	403	req_600b9a27a27644f4a892d869784c49de	DELETE /v3/volumes/v-21c95125178f5252	0.0	ok	
+read	read	secrets.remove	F	ForbiddenError	forbidden	403	req_9a2f472d011f4c00968660eb9183c55f	DELETE /v3/secrets/pysec010-s2	0.0	ok	
+read	read	tokens.revoke	F	ForbiddenError	forbidden	403	req_778f62b575234e85b56461e3579e2d33	DELETE /v3/tokens/7cebed245c73	0.0	ok	
+read	read	prices.remove	F	ForbiddenError	forbidden	403	req_40fb3f6ba63d4b73bdfc25b06795196e	DELETE /v3/prices	0.0	ok	
+read	read	webhooks.remove	F	ForbiddenError	forbidden	403	req_298fe138538240868eb5628e7db4deb7	DELETE /v3/webhooks/pysec010-hook	0.0	ok	
+read	read	certificates.remove	F	ForbiddenError	forbidden	403	req_48562bf8476a4911a1bd92ccaba0a2d9	DELETE /v3/certificates/706efe6aa60f	0.0	ok	
+read	read	machine_scale.remove	F	ForbiddenError	forbidden	403	req_8ee84507d8c446a0af59f89b370700c7	DELETE /v3/machine-scale	0.0	ok	
+read	read	machines.drain[controller]	F	ForbiddenError	forbidden	403	req_5d55b6cbd41f454bb4c183f226cfac1b	POST /v3/machines/0000000000000004:drain	0.0	ok	
+read	read	machines.remove[controller]	F	ForbiddenError	forbidden	403	req_ee642abe04ac47d5a429db80c11a07fc	DELETE /v3/machines/0000000000000004	0.0	ok	
+read	read	machines.drain[worker]	F	ForbiddenError	forbidden	403	req_ecbba8fdcc6f4bcfa12368ceec4cdd27	POST /v3/machines/0000000000000003:drain	0.0	ok	
+read	read	machines.remove[worker]	F	ForbiddenError	forbidden	403	req_5a28cab210774c7186c552807f5b050a	DELETE /v3/machines/0000000000000003	0.0	ok	
+read	read	volumes.done	F	ForbiddenError	forbidden	403	req_998265abf46142b88e89dc564ff92a36	POST /v3/volumes/vr-000000000000007d-v-a71adb620e7bf83e:done	0.0	ok	
+read	read	volumes.failed	F	ForbiddenError	forbidden	403	req_1cee0521027a4d059901bd076fc37483	POST /v3/volumes/vr-000000000000007e-v-f0220e93f59d6093:failed	0.0	ok	
+read	read	cluster.status	o	ok	None	None	None	GET /v3/cluster/status	0.0	ok	
+read	read	cluster.resources	o	ok	None	None	None	GET /v3/cluster/resources	0.01	ok	
+read	read	cluster.metrics	o	ok	None	None	None	GET /v3/cluster/metrics	0.01	ok	
+read	read	cluster.watch	o	ok	None	None	None	GET /v3/events?follow=true	4.38	ok	
+read	read	apps.list	o	ok	None	None	None	GET /v3/apps	0.01	ok	
+read	read	apps.get[web]	o	ok	None	None	None	GET /v3/apps/pysec010-web	0.01	ok	
+read	read	apps.get[outside the grant]	o	ok	None	None	None	GET /v3/apps/pysec010-web2	0.01	ok	
+read	read	apps.status	o	ok	None	None	None	GET /v3/apps/pysec010-web/status	0.0	ok	
+read	read	apps.pods	o	ok	None	None	None	GET /v3/apps/pysec010-web/pods	0.01	ok	
+read	read	apps.metrics	o	ok	None	None	None	GET /v3/apps/pysec010-web/metrics	0.0	ok	
+read	read	apps.history	o	ok	None	None	None	GET /v3/apps/pysec010-web/history	0.0	ok	
+read	read	apps.sources	o	ok	None	None	None	GET /v3/apps/pysec010-web/sources	0.0	ok	
+read	read	apps.logs	o	ok	None	None	None	GET /v3/apps/pysec010-web/logs?tail=5	0.01	ok	
+read	read	jobs.list	o	ok	None	None	None	GET /v3/jobs	0.01	ok	
+read	read	jobs.get[job]	o	ok	None	None	None	GET /v3/jobs/pysec010-job	0.0	ok	
+read	read	jobs.runs.list	o	ok	None	None	None	GET /v3/runs?job_id=pysec010-job	0.01	ok	
+read	read	jobs.runs.get	o	ok	None	None	None	GET /v3/runs/r-a63d286e2464b1cc	0.0	ok	
+read	read	jobs.runs.logs	o	ok	None	None	None	GET /v3/runs/r-a63d286e2464b1cc/logs?tail=5	0.01	ok	
+read	read	jobs.runs.wait	o	ok	None	None	None	GET /v3/runs/r-a63d286e2464b1cc	0.01	ok	
+read	read	machines.list	o	ok	None	None	None	GET /v3/machines	0.0	ok	
+read	read	machines.get	o	ok	None	None	None	GET /v3/machines/0000000000000001	0.0	ok	
+read	read	machines.metrics	o	ok	None	None	None	GET /v3/machines/0000000000000001/metrics	0.0	ok	
+read	read	machines.pods	o	ok	None	None	None	GET /v3/machines/0000000000000001/pods	0.0	ok	
+read	read	machines.drain_status	o	ok	None	None	None	GET /v3/machines/0000000000000001/drain	0.0	ok	
+read	read	volumes.list	o	ok	None	None	None	GET /v3/volumes	0.0	ok	
+read	read	volumes.get	o	ok	None	None	None	GET /v3/volumes/v-a71adb620e7bf83e	0.0	ok	
+read	read	secrets.list	o	ok	None	None	None	GET /v3/secrets	0.0	ok	
+read	read	secrets.get	o	ok	None	None	None	GET /v3/secrets/pysec010-s1	0.0	ok	
+read	read	usage.query	o	ok	None	None	None	GET /v3/usage?start=2026-12-15&end=2026-12-17&group_by=app_id	0.0	ok	
+read	read	usage.costs	o	ok	None	None	None	POST /v3/usage:costs	0.0	ok	
+read	read	prices.get	o	ok	None	None	None	GET /v3/prices	0.0	ok	
+read	read	webhooks.list	o	ok	None	None	None	GET /v3/webhooks	0.0	ok	
+read	read	webhooks.get	o	ok	None	None	None	GET /v3/webhooks/pysec010-hook	0.0	ok	
+read	read	webhooks.deliveries	o	ok	None	None	None	GET /v3/webhooks/pysec010-hook/deliveries?limit=10	0.0	ok	
+read	read	certificates.list	o	ok	None	None	None	GET /v3/certificates	0.0	ok	
+read	read	certificates.get	o	ok	None	None	None	GET /v3/certificates/706efe6aa60f	0.0	ok	
+read	read	machine_scale.get	o	ok	None	None	None	GET /v3/machine-scale	0.0	ok	
+deploy	deploy	cluster.status	F	ForbiddenError	forbidden	403	req_9acf1c9e9ddf4e56bb1803b749e17e37	GET /v3/cluster/status	0.0	ok	
+deploy	deploy	cluster.resources	F	ForbiddenError	forbidden	403	req_88622866afae4b99841a2e50a02cb55e	GET /v3/cluster/resources	0.0	ok	
+deploy	deploy	cluster.metrics	F	ForbiddenError	forbidden	403	req_87d35d901f514b67bf2fde5c6d055d53	GET /v3/cluster/metrics	0.0	ok	
+deploy	deploy	cluster.watch	F	ForbiddenError	forbidden	403	req_85510d2a1e7f4f0e9247e4271aedee7b	GET /v3/events?follow=true	0.0	ok	
+deploy	deploy	deploy[webhook]	F	ForbiddenError	forbidden	403	req_0ee925dfdc0e447293978620dec8c820	POST /v3/deploy	0.01	ok	
+deploy	deploy	deploy[prices]	F	ForbiddenError	forbidden	403	req_5c51492e33944ba387a15abd67d1173f	POST /v3/deploy	0.01	ok	
+deploy	deploy	deploy[machine_scale]	F	ForbiddenError	forbidden	403	req_57c4c82b49bd4869b36c29e97963d3e8	POST /v3/deploy	0.01	ok	
+deploy	deploy	deploy[app outside the grant]	F	ForbiddenError	forbidden	403	req_19d464f3bb8448d187b8b130acee1d75	POST /v3/deploy	0.01	ok	
+deploy	deploy	deploy[app connects_to]	F	ForbiddenError	forbidden	403	req_5b1ae98865f34ddaa499ff7c021e1233	POST /v3/deploy	0.01	ok	
+deploy	deploy	deploy[new app]	F	ForbiddenError	forbidden	403	req_43830ee68d0142bba8640b76695efc7e	POST /v3/deploy	0.01	ok	
+deploy	deploy	apps.list	F	ForbiddenError	forbidden	403	req_4092266d8913464abc9e3572041e7bd5	GET /v3/apps	0.0	ok	
+deploy	deploy	apps.get[outside the grant]	F	ForbiddenError	forbidden	403	req_2eac37f797bc44678bc036f7fbffecaa	GET /v3/apps/pysec010-web2	0.0	ok	
+deploy	deploy	apps.pods	F	ForbiddenError	forbidden	403	req_8322eff497804f6dadbcd1a940549724	GET /v3/apps/pysec010-web/pods	0.0	ok	
+deploy	deploy	apps.metrics	F	ForbiddenError	forbidden	403	req_2f215b4f935847849d9ca9b47688dd60	GET /v3/apps/pysec010-web/metrics	0.0	ok	
+deploy	deploy	apps.history	F	ForbiddenError	forbidden	403	req_fb8b4171b8d945078cf89b18dcd250d9	GET /v3/apps/pysec010-web/history	0.0	ok	
+deploy	deploy	apps.sources	F	ForbiddenError	forbidden	403	req_1203e5017b784ec48ab0250ee41a6eda	GET /v3/apps/pysec010-web/sources	0.0	ok	
+deploy	deploy	apps.logs	F	ForbiddenError	forbidden	403	req_ae437dac7f9a4ef49af7e72a6b4adba8	GET /v3/apps/pysec010-web/logs?tail=5	0.0	ok	
+deploy	deploy	apps.stop	F	ForbiddenError	forbidden	403	req_db06a634687a4be29690831eb2451449	POST /v3/apps/pysec010-web:stop	0.0	ok	
+deploy	deploy	apps.start	F	ForbiddenError	forbidden	403	req_7668d2166826493ca5da3727c64c4c3a	POST /v3/apps/pysec010-web:start	0.0	ok	
+deploy	deploy	apps.restart	F	ForbiddenError	forbidden	403	req_f421481f76e74633932167bb2ad28793	POST /v3/apps/pysec010-web:restart	0.0	ok	
+deploy	deploy	apps.rollback	F	ForbiddenError	forbidden	403	req_c0a5cc030e2440709dfd638ae1c1d05e	POST /v3/apps/pysec010-web:rollback	0.0	ok	
+deploy	deploy	apps.metrics_push	F	ForbiddenError	forbidden	403	req_f3aa8e6240b24a4593dd6d196b7bd7f2	POST /v3/apps/pysec010-scaler/metrics	0.0	ok	
+deploy	deploy	apps.set_max_runtime	F	ForbiddenError	forbidden	403	req_304d7165ae404efea9df6ada59a234ab	POST /v3/apps/pysec010-web:set-max-runtime	0.01	ok	
+deploy	deploy	jobs.list	F	ForbiddenError	forbidden	403	req_38cb48e3ebd94c2292d57be5e245c62c	GET /v3/jobs	0.0	ok	
+deploy	deploy	jobs.run	F	ForbiddenError	forbidden	403	req_3c55b85e6a904f7ab55adf8f5d809ec5	POST /v3/jobs/pysec010-job/runs	0.01	ok	
+deploy	deploy	jobs.pause	F	ForbiddenError	forbidden	403	req_cda447beff3d4d068fb8ee834ac4a915	POST /v3/jobs/pysec010-job:pause	0.0	ok	
+deploy	deploy	jobs.resume	F	ForbiddenError	forbidden	403	req_ea8ad9e052ab46e58441cd84128bc54b	POST /v3/jobs/pysec010-job:resume	0.0	ok	
+deploy	deploy	jobs.runs.list	F	ForbiddenError	forbidden	403	req_1ea464cda25e4e48ad8577707cead851	GET /v3/runs?job_id=pysec010-job	0.0	ok	
+deploy	deploy	jobs.runs.get	F	ForbiddenError	forbidden	403	req_b7a597af7a92462ca792d22738f17700	GET /v3/runs/r-a63d286e2464b1cc	0.0	ok	
+deploy	deploy	jobs.runs.logs	F	ForbiddenError	forbidden	403	req_a9c1211655234fe8a059cc221124f7b4	GET /v3/runs/r-a63d286e2464b1cc/logs?tail=5	0.0	ok	
+deploy	deploy	jobs.runs.wait	F	ForbiddenError	forbidden	403	req_2a2eec2d1bf64bee8309b174bd17144c	GET /v3/runs/r-a63d286e2464b1cc	0.0	ok	
+deploy	deploy	jobs.runs.cancel	F	ForbiddenError	forbidden	403	req_186a156462584658b63565cc8482689f	POST /v3/runs/r-db5fe3ec12065c4b:cancel	0.0	ok	
+deploy	deploy	machines.list	F	ForbiddenError	forbidden	403	req_4643dad1aab54f9cb10fd9356aabe547	GET /v3/machines	0.01	ok	
+deploy	deploy	machines.get	F	ForbiddenError	forbidden	403	req_65798f1c7d0341c394b92ad937ad5de9	GET /v3/machines/0000000000000001	0.0	ok	
+deploy	deploy	machines.metrics	F	ForbiddenError	forbidden	403	req_3241d556152642c1b8279ecedf7be432	GET /v3/machines/0000000000000001/metrics	0.0	ok	
+deploy	deploy	machines.pods	F	ForbiddenError	forbidden	403	req_fe5ef810fd5440c68e17bdcd8cde5383	GET /v3/machines/0000000000000001/pods	0.0	ok	
+deploy	deploy	machines.drain_status	F	ForbiddenError	forbidden	403	req_ea6932f5b65543efa32c13d2d8379102	GET /v3/machines/0000000000000001/drain	0.0	ok	
+deploy	deploy	machines.invite[worker]	F	ForbiddenError	forbidden	403	req_c18f5e2b364a4cf7821b0905a301f4fe	POST /v3/machines:invite	0.0	ok	
+deploy	deploy	machines.invite[controller]	F	ForbiddenError	forbidden	403	req_ddcc09cd115e4db6b3c35062dc0f1269	POST /v3/machines:invite	0.0	ok	
+deploy	deploy	machines.label	F	ForbiddenError	forbidden	403	req_a8c5136452a54d4cbbed4e81076a6716	POST /v3/machines/0000000000000001:label	0.01	ok	
+deploy	deploy	volumes.list	F	ForbiddenError	forbidden	403	req_10d181a375e04d739d54d682a3dffa12	GET /v3/volumes	0.0	ok	
+deploy	deploy	volumes.get	F	ForbiddenError	forbidden	403	req_873a0e7f1859413b84b701dce132445a	GET /v3/volumes/v-a71adb620e7bf83e	0.0	ok	
+deploy	deploy	secrets.list	F	ForbiddenError	forbidden	403	req_22dc206d6fe643e8bd59e3123d058f47	GET /v3/secrets	0.0	ok	
+deploy	deploy	secrets.get	F	ForbiddenError	forbidden	403	req_0edecf73c95e4faaaee8bbb0cb758c2c	GET /v3/secrets/pysec010-s1	0.0	ok	
+deploy	deploy	secrets.set	F	ForbiddenError	forbidden	403	req_5501d70706984ba9ab9abc95112c5d49	PUT /v3/secrets/pysec010-s1	0.0	ok	
+deploy	deploy	tokens.list	F	ForbiddenError	forbidden	403	req_fa39e50e212a4b8e9de833d8b601eeb1	GET /v3/tokens	0.01	ok	
+deploy	deploy	tokens.create	F	ForbiddenError	forbidden	403	req_c34ca1fae3154c4480507c2d4833f6ee	POST /v3/tokens	0.0	ok	
+deploy	deploy	usage.query	F	ForbiddenError	forbidden	403	req_c16f2f3a8a8f43a98c7d59d4abd2ce8b	GET /v3/usage?start=2026-12-15&end=2026-12-17&group_by=app_id	0.0	ok	
+deploy	deploy	usage.costs	F	ForbiddenError	forbidden	403	req_dd0875517ac2478285c681bd46cc0c45	POST /v3/usage:costs	0.0	ok	
+deploy	deploy	prices.get	F	ForbiddenError	forbidden	403	req_4cd13c24539a42bcb3a52ca46053484a	GET /v3/prices	0.0	ok	
+deploy	deploy	webhooks.list	F	ForbiddenError	forbidden	403	req_c22e5f3a467440f2a453a17dfd6372e1	GET /v3/webhooks	0.0	ok	
+deploy	deploy	webhooks.get	F	ForbiddenError	forbidden	403	req_20cdf45e5a554dfbaa3ab7e9bd259163	GET /v3/webhooks/pysec010-hook	0.0	ok	
+deploy	deploy	webhooks.deliveries	F	ForbiddenError	forbidden	403	req_98813b79ca2b4ffe8cd9827f5d6baa4a	GET /v3/webhooks/pysec010-hook/deliveries?limit=10	0.0	ok	
+deploy	deploy	webhooks.test	F	ForbiddenError	forbidden	403	req_8bc22932de6949e9b76f94b8abeff192	POST /v3/webhooks/pysec010-hook:test	0.0	ok	
+deploy	deploy	certificates.list	F	ForbiddenError	forbidden	403	req_cd7c62be5acd4804a00ce259a8b5aa93	GET /v3/certificates	0.0	ok	
+deploy	deploy	certificates.get	F	ForbiddenError	forbidden	403	req_9f271ffefeab48a7be3f0723eb3cce6e	GET /v3/certificates/706efe6aa60f	0.0	ok	
+deploy	deploy	certificates.add	F	ForbiddenError	forbidden	403	req_b03e24aef43845c6a1d54594108876fa	POST /v3/certificates	0.0	ok	
+deploy	deploy	machine_scale.get	F	ForbiddenError	forbidden	403	req_47088e01409a42b99760fea78703e611	GET /v3/machine-scale	0.0	ok	
+deploy	deploy	apps.remove	F	ForbiddenError	forbidden	403	req_ce98f5fba67447b488d7543057cc2cd9	DELETE /v3/apps/pysec010-rm	0.0	ok	
+deploy	deploy	jobs.remove	F	ForbiddenError	forbidden	403	req_4437ce39008048dba763f07a83433d24	DELETE /v3/jobs/pysec010-jobrm	0.0	ok	
+deploy	deploy	volumes.remove	F	ForbiddenError	forbidden	403	req_7b144983216a4ba0bb24ba20932cc0f4	DELETE /v3/volumes/v-21c95125178f5252	0.0	ok	
+deploy	deploy	secrets.remove	F	ForbiddenError	forbidden	403	req_14fe4dd898554f758dbf8def13d37a14	DELETE /v3/secrets/pysec010-s2	0.0	ok	
+deploy	deploy	tokens.revoke	F	ForbiddenError	forbidden	403	req_b8929f041fc14a21947c952b4ed280d1	DELETE /v3/tokens/7cebed245c73	0.0	ok	
+deploy	deploy	prices.remove	F	ForbiddenError	forbidden	403	req_dcbb5040e9e8478aba24e487ceed273f	DELETE /v3/prices	0.0	ok	
+deploy	deploy	webhooks.remove	F	ForbiddenError	forbidden	403	req_f0c39e3bfa87434ab2eea5bbcbcff862	DELETE /v3/webhooks/pysec010-hook	0.0	ok	
+deploy	deploy	certificates.remove	F	ForbiddenError	forbidden	403	req_66c8b90c41734ed8870775d8de8763e1	DELETE /v3/certificates/706efe6aa60f	0.0	ok	
+deploy	deploy	machine_scale.remove	F	ForbiddenError	forbidden	403	req_09d576f698014a9d852303618f1cfe7d	DELETE /v3/machine-scale	0.0	ok	
+deploy	deploy	machines.drain[controller]	F	ForbiddenError	forbidden	403	req_47991c95285a45eaa88fde5a55749a78	POST /v3/machines/0000000000000004:drain	0.0	ok	
+deploy	deploy	machines.remove[controller]	F	ForbiddenError	forbidden	403	req_74bda153b6cf431e9932ceaaa87c1039	DELETE /v3/machines/0000000000000004	0.0	ok	
+deploy	deploy	machines.drain[worker]	F	ForbiddenError	forbidden	403	req_ea9112ed52d944168f12e595eec88d17	POST /v3/machines/0000000000000003:drain	0.0	ok	
+deploy	deploy	machines.remove[worker]	F	ForbiddenError	forbidden	403	req_e6b57dee2bbc4305b377735b7c4b69af	DELETE /v3/machines/0000000000000003	0.0	ok	
+deploy	deploy	volumes.done	F	ForbiddenError	forbidden	403	req_ee4303bcbe734190883dc290f6c00aad	POST /v3/volumes/vr-000000000000007d-v-a71adb620e7bf83e:done	0.0	ok	
+deploy	deploy	volumes.failed	F	ForbiddenError	forbidden	403	req_871c0ffd19174067b1532d899e13da29	POST /v3/volumes/vr-000000000000007e-v-f0220e93f59d6093:failed	0.0	ok	
+deploy	deploy	deploy[app, env]	o	ok	None	None	None	POST /v3/deploy | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4 | GET /v3/deployments/d-4	43.18	ok	
+deploy	deploy	deploy[app, dry_run]	o	ok	None	None	None	POST /v3/deploy	0.0	ok	
+deploy	deploy	deploy[job, env]	o	ok	None	None	None	POST /v3/deploy | GET /v3/deployments/d-5	0.02	ok	
+deploy	deploy	apps.get[web]	o	ok	None	None	None	GET /v3/apps/pysec010-web	0.0	ok	
+deploy	deploy	apps.status	o	ok	None	None	None	GET /v3/apps/pysec010-web/status	0.0	ok	
+deploy	deploy	jobs.get[job]	o	ok	None	None	None	GET /v3/jobs/pysec010-job	0.0	ok	
+infrastructure	infrastructure	cluster.metrics	F	ForbiddenError	forbidden	403	req_959f9006eb4f4bc19f150384e9b5f17c	GET /v3/cluster/metrics	0.0	ok	
+infrastructure	infrastructure	cluster.watch	F	ForbiddenError	forbidden	403	req_35cf32a37b244456be81323d8fe5f687	GET /v3/events?follow=true	0.0	ok	
+infrastructure	infrastructure	deploy[app, env]	F	ForbiddenError	forbidden	403	req_911e7c8f9fb3412981566e315f4be17c	POST /v3/deploy	0.0	ok	
+infrastructure	infrastructure	deploy[app, dry_run]	F	ForbiddenError	forbidden	403	req_77f2f74bfddc445bbed238cff96be331	POST /v3/deploy	0.0	ok	
+infrastructure	infrastructure	deploy[job, env]	F	ForbiddenError	forbidden	403	req_ea26e84d87e047898a5f85464718b95f	POST /v3/deploy	0.0	ok	
+infrastructure	infrastructure	deploy[webhook]	F	ForbiddenError	forbidden	403	req_c20a088f6bba4f93a02821bf0934d395	POST /v3/deploy	0.0	ok	
+infrastructure	infrastructure	deploy[prices]	F	ForbiddenError	forbidden	403	req_85b2c9e97f304a39b427c1a556b88faf	POST /v3/deploy	0.0	ok	
+infrastructure	infrastructure	deploy[machine_scale]	F	ForbiddenError	forbidden	403	req_18926b9686644388b96a7110cb1b49cc	POST /v3/deploy	0.0	ok	
+infrastructure	infrastructure	deploy[app outside the grant]	F	ForbiddenError	forbidden	403	req_8ec60616c2c841bd830b44d17a935d4b	POST /v3/deploy	0.0	ok	
+infrastructure	infrastructure	deploy[app connects_to]	F	ForbiddenError	forbidden	403	req_017fd5f82132441390e7434ac8e3b10e	POST /v3/deploy	0.0	ok	
+infrastructure	infrastructure	deploy[new app]	F	ForbiddenError	forbidden	403	req_6b941d71d69b47af8d135d0b89fbfc5a	POST /v3/deploy	0.0	ok	
+infrastructure	infrastructure	apps.list	F	ForbiddenError	forbidden	403	req_9dd8cf56e3ff409bbbc3e5d406b858aa	GET /v3/apps	0.0	ok	
+infrastructure	infrastructure	apps.get[web]	F	ForbiddenError	forbidden	403	req_b7c88bfccbfa456cb421edfe052d3036	GET /v3/apps/pysec010-web	0.0	ok	
+infrastructure	infrastructure	apps.get[outside the grant]	F	ForbiddenError	forbidden	403	req_d0cfedf1317d4dc48466b55a68fd6a82	GET /v3/apps/pysec010-web2	0.0	ok	
+infrastructure	infrastructure	apps.status	F	ForbiddenError	forbidden	403	req_cbc8a3f318094b809d2ac18dcbfea547	GET /v3/apps/pysec010-web/status	0.0	ok	
+infrastructure	infrastructure	apps.pods	F	ForbiddenError	forbidden	403	req_cee8fdc663cf4b2c84c5c39d9d07128d	GET /v3/apps/pysec010-web/pods	0.0	ok	
+infrastructure	infrastructure	apps.metrics	F	ForbiddenError	forbidden	403	req_523b36e20fc942a3b89f7f12466eb820	GET /v3/apps/pysec010-web/metrics	0.0	ok	
+infrastructure	infrastructure	apps.history	F	ForbiddenError	forbidden	403	req_e08a07902deb46dfab09feafb2300cb7	GET /v3/apps/pysec010-web/history	0.0	ok	
+infrastructure	infrastructure	apps.sources	F	ForbiddenError	forbidden	403	req_e10ecbc2c7fd403db4d0ea9f5482e7a5	GET /v3/apps/pysec010-web/sources	0.0	ok	
+infrastructure	infrastructure	apps.logs	F	ForbiddenError	forbidden	403	req_cebfc833b1364506801647df68c6ef68	GET /v3/apps/pysec010-web/logs?tail=5	0.0	ok	
+infrastructure	infrastructure	apps.stop	F	ForbiddenError	forbidden	403	req_2a7154d7892c46dfa18273dd3730e464	POST /v3/apps/pysec010-web:stop	0.0	ok	
+infrastructure	infrastructure	apps.start	F	ForbiddenError	forbidden	403	req_f2001b0bc20548e98717b191e76b1ba8	POST /v3/apps/pysec010-web:start	0.0	ok	
+infrastructure	infrastructure	apps.restart	F	ForbiddenError	forbidden	403	req_d9d312c11563418d88624d71f1466d2f	POST /v3/apps/pysec010-web:restart	0.0	ok	
+infrastructure	infrastructure	apps.rollback	F	ForbiddenError	forbidden	403	req_3256b9c5d241416ba4f73f98750d24ea	POST /v3/apps/pysec010-web:rollback	0.0	ok	
+infrastructure	infrastructure	apps.metrics_push	F	ForbiddenError	forbidden	403	req_8f920ef917304c82a3bbf9bb3808b34c	POST /v3/apps/pysec010-scaler/metrics	0.0	ok	
+infrastructure	infrastructure	apps.set_max_runtime	F	ForbiddenError	forbidden	403	req_fa64eb214ed346fb98e19769cb944e6f	POST /v3/apps/pysec010-web:set-max-runtime	0.0	ok	
+infrastructure	infrastructure	jobs.list	F	ForbiddenError	forbidden	403	req_30c935d659574e5fbad5e3ed03b98edb	GET /v3/jobs	0.0	ok	
+infrastructure	infrastructure	jobs.get[job]	F	ForbiddenError	forbidden	403	req_eb601b2f795d46d38aad1d4736ff7e07	GET /v3/jobs/pysec010-job	0.0	ok	
+infrastructure	infrastructure	jobs.run	F	ForbiddenError	forbidden	403	req_d4cebf267710462fb4e5acdd13ce3b39	POST /v3/jobs/pysec010-job/runs	0.0	ok	
+infrastructure	infrastructure	jobs.pause	F	ForbiddenError	forbidden	403	req_8f6a1e85f5554f30bae500126f4e9edd	POST /v3/jobs/pysec010-job:pause	0.0	ok	
+infrastructure	infrastructure	jobs.resume	F	ForbiddenError	forbidden	403	req_d8399af643a045239eee1a1a35e752d5	POST /v3/jobs/pysec010-job:resume	0.0	ok	
+infrastructure	infrastructure	jobs.runs.list	F	ForbiddenError	forbidden	403	req_1fd6698c0eba4d2d83caf674f9a8c901	GET /v3/runs?job_id=pysec010-job	0.0	ok	
+infrastructure	infrastructure	jobs.runs.get	F	ForbiddenError	forbidden	403	req_0637027d7b254f77967683bdfc13d12f	GET /v3/runs/r-a63d286e2464b1cc	0.0	ok	
+infrastructure	infrastructure	jobs.runs.logs	F	ForbiddenError	forbidden	403	req_7d58425aa3e2490a9caaa8f6c9bcea56	GET /v3/runs/r-a63d286e2464b1cc/logs?tail=5	0.0	ok	
+infrastructure	infrastructure	jobs.runs.wait	F	ForbiddenError	forbidden	403	req_a8cead5e44d14425b4c36cc7a1b53ea9	GET /v3/runs/r-a63d286e2464b1cc	0.0	ok	
+infrastructure	infrastructure	jobs.runs.cancel	F	ForbiddenError	forbidden	403	req_ec7a526c65934dc7b09b1156e7471e9b	POST /v3/runs/r-db5fe3ec12065c4b:cancel	0.0	ok	
+infrastructure	infrastructure	machines.invite[controller]	F	ForbiddenError	forbidden	403	req_6f27c25f16e043a580972c3ee38b9096	POST /v3/machines:invite	0.0	ok	
+infrastructure	infrastructure	machines.label	F	ForbiddenError	forbidden	403	req_fdb8879d842e44be8d8ce17184cde615	POST /v3/machines/0000000000000001:label	0.0	ok	
+infrastructure	infrastructure	secrets.list	F	ForbiddenError	forbidden	403	req_ff598960a0ff40e689bba993ac73267a	GET /v3/secrets	0.0	ok	
+infrastructure	infrastructure	secrets.get	F	ForbiddenError	forbidden	403	req_2d3a6b748d5042e48c1e0d68a14a9405	GET /v3/secrets/pysec010-s1	0.0	ok	
+infrastructure	infrastructure	secrets.set	F	ForbiddenError	forbidden	403	req_b31e7df325c743669728765fb6dafc63	PUT /v3/secrets/pysec010-s1	0.0	ok	
+infrastructure	infrastructure	tokens.list	F	ForbiddenError	forbidden	403	req_337ab6fcc1b64ddbbe88b9724d3cf559	GET /v3/tokens	0.0	ok	
+infrastructure	infrastructure	tokens.create	F	ForbiddenError	forbidden	403	req_99f90b10d8d34e23a79b22e88324ce71	POST /v3/tokens	0.0	ok	
+infrastructure	infrastructure	usage.query	F	ForbiddenError	forbidden	403	req_4e4d4c9e0ddb4861bd3e29513f614b72	GET /v3/usage?start=2026-12-15&end=2026-12-17&group_by=app_id	0.0	ok	
+infrastructure	infrastructure	usage.costs	F	ForbiddenError	forbidden	403	req_064c25b5d4e44bcda89111928f9712b2	POST /v3/usage:costs	0.0	ok	
+infrastructure	infrastructure	prices.get	F	ForbiddenError	forbidden	403	req_ffdc9e1942ee496184735e9bb1feec44	GET /v3/prices	0.0	ok	
+infrastructure	infrastructure	webhooks.list	F	ForbiddenError	forbidden	403	req_131e9ac450c347ae85664dd2dce4db54	GET /v3/webhooks	0.0	ok	
+infrastructure	infrastructure	webhooks.get	F	ForbiddenError	forbidden	403	req_dfc3814497d64cb5b41cfa830a1ecc74	GET /v3/webhooks/pysec010-hook	0.0	ok	
+infrastructure	infrastructure	webhooks.deliveries	F	ForbiddenError	forbidden	403	req_5dee00527f324e4f9c820b4c8716ba71	GET /v3/webhooks/pysec010-hook/deliveries?limit=10	0.0	ok	
+infrastructure	infrastructure	webhooks.test	F	ForbiddenError	forbidden	403	req_231939f15de243caa7fe81382afe0419	POST /v3/webhooks/pysec010-hook:test	0.0	ok	
+infrastructure	infrastructure	certificates.list	F	ForbiddenError	forbidden	403	req_4edc8759f0714a77a809b2678465ef81	GET /v3/certificates	0.0	ok	
+infrastructure	infrastructure	certificates.get	F	ForbiddenError	forbidden	403	req_96ac6a9e7fce480ca303729101eb29ae	GET /v3/certificates/706efe6aa60f	0.0	ok	
+infrastructure	infrastructure	certificates.add	F	ForbiddenError	forbidden	403	req_d8e394041e6b499999c471686a56407b	POST /v3/certificates	0.0	ok	
+infrastructure	infrastructure	apps.remove	F	ForbiddenError	forbidden	403	req_540a0a3f70384266b69eb50eb3739bce	DELETE /v3/apps/pysec010-rm	0.0	ok	
+infrastructure	infrastructure	jobs.remove	F	ForbiddenError	forbidden	403	req_c7d06aad7b1643108f6a6f879f393e70	DELETE /v3/jobs/pysec010-jobrm	0.0	ok	
+infrastructure	infrastructure	volumes.remove	F	ForbiddenError	forbidden	403	req_77079dd44898495c8f7642ce2db58fcd	DELETE /v3/volumes/v-21c95125178f5252	0.0	ok	
+infrastructure	infrastructure	secrets.remove	F	ForbiddenError	forbidden	403	req_09ff9a934b9b42249a398add5dd78c7d	DELETE /v3/secrets/pysec010-s2	0.0	ok	
+infrastructure	infrastructure	tokens.revoke	F	ForbiddenError	forbidden	403	req_9d80ff85c1b643a9bee6011264ffbb27	DELETE /v3/tokens/7cebed245c73	0.0	ok	
+infrastructure	infrastructure	prices.remove	F	ForbiddenError	forbidden	403	req_358d8f995ad7413dab62bc3e4728b096	DELETE /v3/prices	0.0	ok	
+infrastructure	infrastructure	webhooks.remove	F	ForbiddenError	forbidden	403	req_15df16aac7b64081997a12e9967bb50e	DELETE /v3/webhooks/pysec010-hook	0.0	ok	
+infrastructure	infrastructure	certificates.remove	F	ForbiddenError	forbidden	403	req_820fb000747648c5b821681c2f78340b	DELETE /v3/certificates/706efe6aa60f	0.0	ok	
+infrastructure	infrastructure	machine_scale.remove	F	ForbiddenError	forbidden	403	req_470bdb3c6b1f453fb9ccb722d5a286c0	DELETE /v3/machine-scale	0.0	ok	
+infrastructure	infrastructure	machines.drain[controller]	F	ForbiddenError	forbidden	403	req_22db16edd0f247d69f2bd2490642de68	POST /v3/machines/0000000000000004:drain	0.0	ok	
+infrastructure	infrastructure	machines.remove[controller]	F	ForbiddenError	forbidden	403	req_e6d358185741466d8b8c3096dcf126fb	DELETE /v3/machines/0000000000000004	0.0	ok	
+infrastructure	infrastructure	cluster.status	o	ok	None	None	None	GET /v3/cluster/status	0.0	ok	
+infrastructure	infrastructure	cluster.resources	o	ok	None	None	None	GET /v3/cluster/resources	0.0	ok	
+infrastructure	infrastructure	machines.list	o	ok	None	None	None	GET /v3/machines	0.0	ok	
+infrastructure	infrastructure	machines.get	o	ok	None	None	None	GET /v3/machines/0000000000000001	0.0	ok	
+infrastructure	infrastructure	machines.metrics	o	ok	None	None	None	GET /v3/machines/0000000000000001/metrics	0.0	ok	
+infrastructure	infrastructure	machines.pods	o	ok	None	None	None	GET /v3/machines/0000000000000001/pods	0.0	ok	
+infrastructure	infrastructure	machines.drain_status	o	ok	None	None	None	GET /v3/machines/0000000000000001/drain	0.0	ok	
+infrastructure	infrastructure	machines.invite[worker]	o	ok	None	None	None	POST /v3/machines:invite | POST /v3/tokens/fba1592d6d1b:confirm	0.03	ok	
+infrastructure	infrastructure	volumes.list	o	ok	None	None	None	GET /v3/volumes	0.0	ok	
+infrastructure	infrastructure	volumes.get	o	ok	None	None	None	GET /v3/volumes/v-a71adb620e7bf83e	0.0	ok	
+infrastructure	infrastructure	machine_scale.get	o	ok	None	None	None	GET /v3/machine-scale	0.0	ok	
+infrastructure	infrastructure	machines.drain[worker]	o	ok	None	None	None	POST /v3/machines/0000000000000003:drain | GET /v3/machines/0000000000000003/drain	2.02	ok	
+infrastructure	infrastructure	machines.remove[worker]	o	ok	None	None	None	DELETE /v3/machines/0000000000000003	0.04	ok	
+infrastructure	infrastructure	volumes.done	o	ok	None	None	None	POST /v3/volumes/vr-000000000000007d-v-a71adb620e7bf83e:done	0.03	ok	
+infrastructure	infrastructure	volumes.failed	o	ok	None	None	None	POST /v3/volumes/vr-000000000000007e-v-f0220e93f59d6093:failed	0.05	ok	
+admin	admin	cluster.status	o	ok	None	None	None	GET /v3/cluster/status	0.0	ok	
+admin	admin	cluster.resources	o	ok	None	None	None	GET /v3/cluster/resources	0.0	ok	
+admin	admin	cluster.metrics	o	ok	None	None	None	GET /v3/cluster/metrics	0.0	ok	
+admin	admin	cluster.watch	o	ok	None	None	None	GET /v3/events?follow=true	8.0	ok	
+admin	admin	deploy[app, env]	o	ok	None	None	None	POST /v3/deploy | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6 | GET /v3/deployments/d-6	45.33	ok	
+admin	admin	deploy[app, dry_run]	o	ok	None	None	None	POST /v3/deploy	0.0	ok	
+admin	admin	deploy[job, env]	o	ok	None	None	None	POST /v3/deploy | GET /v3/deployments/d-7	0.07	ok	
+admin	admin	deploy[webhook]	o	ok	None	None	None	POST /v3/deploy | GET /v3/deployments/d-8	0.11	ok	
+admin	admin	deploy[prices]	o	ok	None	None	None	POST /v3/deploy | GET /v3/deployments/d-9	0.04	ok	
+admin	admin	deploy[machine_scale]	o	ok	None	None	None	POST /v3/deploy | GET /v3/deployments/d-10	0.06	ok	
+admin	admin	deploy[app outside the grant]	o	ok	None	None	None	POST /v3/deploy | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11 | GET /v3/deployments/d-11	43.22	ok	
+admin	admin	deploy[app connects_to]	o	ok	None	None	None	POST /v3/deploy | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12 | GET /v3/deployments/d-12	42.76	ok	
+admin	admin	deploy[new app]	o	ok	None	None	None	POST /v3/deploy | GET /v3/deployments/d-13 | GET /v3/deployments/d-13 | GET /v3/deployments/d-13 | GET /v3/deployments/d-13 | GET /v3/deployments/d-13 | GET /v3/deployments/d-13 | GET /v3/deployments/d-13 | GET /v3/deployments/d-13 | GET /v3/deployments/d-13 | GET /v3/deployments/d-13 | GET /v3/deployments/d-13 | GET /v3/deployments/d-13 | GET /v3/deployments/d-13 | GET /v3/deployments/d-13 | GET /v3/deployments/d-13	14.13	ok	
+admin	admin	apps.list	o	ok	None	None	None	GET /v3/apps	0.0	ok	
+admin	admin	apps.get[web]	o	ok	None	None	None	GET /v3/apps/pysec010-web	0.0	ok	
+admin	admin	apps.get[outside the grant]	o	ok	None	None	None	GET /v3/apps/pysec010-web2	0.0	ok	
+admin	admin	apps.status	o	ok	None	None	None	GET /v3/apps/pysec010-web/status	0.0	ok	
+admin	admin	apps.pods	o	ok	None	None	None	GET /v3/apps/pysec010-web/pods	0.0	ok	
+admin	admin	apps.metrics	o	ok	None	None	None	GET /v3/apps/pysec010-web/metrics	0.0	ok	
+admin	admin	apps.history	o	ok	None	None	None	GET /v3/apps/pysec010-web/history	0.0	ok	
+admin	admin	apps.sources	o	ok	None	None	None	GET /v3/apps/pysec010-web/sources	0.0	ok	
+admin	admin	apps.logs	o	ok	None	None	None	GET /v3/apps/pysec010-web/logs?tail=5	0.01	ok	
+admin	admin	apps.stop	o	ok	None	None	None	POST /v3/apps/pysec010-web:stop	0.03	ok	
+admin	admin	apps.start	o	ok	None	None	None	POST /v3/apps/pysec010-web:start | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status | GET /v3/apps/pysec010-web/status	46.11	ok	
+admin	admin	apps.restart	o	ok	None	None	None	POST /v3/apps/pysec010-web:restart | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14 | GET /v3/deployments/d-14	43.17	ok	
+admin	admin	apps.rollback	o	ok	None	None	None	POST /v3/apps/pysec010-web:rollback | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15 | GET /v3/deployments/d-15	42.14	ok	
+admin	admin	apps.metrics_push	o	ok	None	None	None	POST /v3/apps/pysec010-scaler/metrics	0.0	ok	
+admin	admin	apps.set_max_runtime	o	ok	None	None	None	POST /v3/apps/pysec010-web:set-max-runtime	0.01	ok	
+admin	admin	jobs.list	o	ok	None	None	None	GET /v3/jobs	0.0	ok	
+admin	admin	jobs.get[job]	o	ok	None	None	None	GET /v3/jobs/pysec010-job	0.0	ok	
+admin	admin	jobs.run	o	ok	None	None	None	POST /v3/jobs/pysec010-job/runs	0.03	ok	
+admin	admin	jobs.pause	o	ok	None	None	None	POST /v3/jobs/pysec010-job:pause	0.02	ok	
+admin	admin	jobs.resume	o	ok	None	None	None	POST /v3/jobs/pysec010-job:resume	0.05	ok	
+admin	admin	jobs.runs.list	o	ok	None	None	None	GET /v3/runs?job_id=pysec010-job	0.02	ok	
+admin	admin	jobs.runs.get	o	ok	None	None	None	GET /v3/runs/r-a63d286e2464b1cc	0.01	ok	
+admin	admin	jobs.runs.logs	o	ok	None	None	None	GET /v3/runs/r-a63d286e2464b1cc/logs?tail=5	0.01	ok	
+admin	admin	jobs.runs.wait	o	ok	None	None	None	GET /v3/runs/r-a63d286e2464b1cc	0.0	ok	
+admin	admin	jobs.runs.cancel	o	ok	None	None	None	POST /v3/runs/r-db5fe3ec12065c4b:cancel	0.02	ok	
+admin	admin	machines.list	o	ok	None	None	None	GET /v3/machines	0.0	ok	
+admin	admin	machines.get	o	ok	None	None	None	GET /v3/machines/0000000000000001	0.0	ok	
+admin	admin	machines.metrics	o	ok	None	None	None	GET /v3/machines/0000000000000001/metrics	0.0	ok	
+admin	admin	machines.pods	o	ok	None	None	None	GET /v3/machines/0000000000000001/pods	0.0	ok	
+admin	admin	machines.drain_status	o	ok	None	None	None	GET /v3/machines/0000000000000001/drain	0.0	ok	
+admin	admin	machines.invite[worker]	o	ok	None	None	None	POST /v3/machines:invite | POST /v3/tokens/8cbad740447e:confirm	0.03	ok	
+admin	admin	machines.invite[controller]	o	ok	None	None	None	POST /v3/machines:invite | POST /v3/tokens/18de4cad0dde:confirm	0.04	ok	
+admin	admin	machines.label	o	ok	None	None	None	POST /v3/machines/0000000000000001:label	0.02	ok	
+admin	admin	volumes.list	o	ok	None	None	None	GET /v3/volumes	0.0	ok	
+admin	admin	volumes.get	o	ok	None	None	None	GET /v3/volumes/v-a71adb620e7bf83e	0.0	ok	
+admin	admin	secrets.list	o	ok	None	None	None	GET /v3/secrets	0.0	ok	
+admin	admin	secrets.get	o	ok	None	None	None	GET /v3/secrets/pysec010-s1	0.0	ok	
+admin	admin	secrets.set	o	ok	None	None	None	PUT /v3/secrets/pysec010-s1	0.02	ok	
+admin	admin	tokens.list	o	ok	None	None	None	GET /v3/tokens	0.0	ok	
+admin	admin	tokens.create	o	ok	None	None	None	POST /v3/tokens | POST /v3/tokens/dd32c53a24be:confirm	0.03	ok	
+admin	admin	usage.query	o	ok	None	None	None	GET /v3/usage?start=2026-12-15&end=2026-12-17&group_by=app_id	0.0	ok	
+admin	admin	usage.costs	o	ok	None	None	None	POST /v3/usage:costs	0.0	ok	
+admin	admin	prices.get	o	ok	None	None	None	GET /v3/prices	0.0	ok	
+admin	admin	webhooks.list	o	ok	None	None	None	GET /v3/webhooks	0.0	ok	
+admin	admin	webhooks.get	o	ok	None	None	None	GET /v3/webhooks/pysec010-hook	0.0	ok	
+admin	admin	webhooks.deliveries	o	ok	None	None	None	GET /v3/webhooks/pysec010-hook/deliveries?limit=10	0.0	ok	
+admin	admin	webhooks.test	o	ok	None	None	None	POST /v3/webhooks/pysec010-hook:test	0.12	ok	
+admin	admin	certificates.list	o	ok	None	None	None	GET /v3/certificates	0.0	ok	
+admin	admin	certificates.get	o	ok	None	None	None	GET /v3/certificates/706efe6aa60f	0.0	ok	
+admin	admin	certificates.add	o	ok	None	None	None	POST /v3/certificates	0.01	ok	
+admin	admin	machine_scale.get	o	ok	None	None	None	GET /v3/machine-scale	0.0	ok	
+admin	admin	apps.remove	o	ok	None	None	None	DELETE /v3/apps/pysec010-rm	0.01	ok	
+admin	admin	jobs.remove	o	ok	None	None	None	DELETE /v3/jobs/pysec010-jobrm	0.02	ok	
+admin	admin	volumes.remove	o	ok	None	None	None	DELETE /v3/volumes/v-21c95125178f5252	0.01	ok	
+admin	admin	secrets.remove	o	ok	None	None	None	DELETE /v3/secrets/pysec010-s2	0.02	ok	
+admin	admin	tokens.revoke	o	ok	None	None	None	DELETE /v3/tokens/7cebed245c73	0.03	ok	
+admin	admin	prices.remove	o	ok	None	None	None	DELETE /v3/prices	0.02	ok	
+admin	admin	webhooks.remove	o	ok	None	None	None	DELETE /v3/webhooks/pysec010-hook	0.01	ok	
+admin	admin	certificates.remove	o	ok	None	None	None	DELETE /v3/certificates/706efe6aa60f	0.01	ok	
+admin	admin	machine_scale.remove	o	ok	None	None	None	DELETE /v3/machine-scale	0.01	ok	
+admin	admin	machines.drain[worker]	o	ok	None	None	None	POST /v3/machines/0000000000000005:drain | GET /v3/machines/0000000000000005/drain	2.02	ok	
+admin	admin	machines.remove[worker]	o	ok	None	None	None	DELETE /v3/machines/0000000000000005	0.01	ok	
+admin	admin	volumes.done	o	ok	None	None	None	POST /v3/volumes/vr-0000000000000080-v-862bed0c1641e2ab:done	0.01	ok	
+admin	admin	volumes.failed	o	ok	None	None	None	POST /v3/volumes/vr-0000000000000081-v-02a2da740d073e1c:failed	0.01	ok	
