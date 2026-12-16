@@ -1,0 +1,107 @@
+[
+ {
+  "action": "kill",
+  "exit": null,
+  "name": "nca-stubborn-main-0-g5",
+  "signal": "9",
+  "t_from_gone": 0.03
+ },
+ {
+  "action": "die",
+  "exit": "137",
+  "name": "nca-stubborn-main-0-g5",
+  "signal": null,
+  "t_from_gone": 0.22
+ },
+ {
+  "action": "destroy",
+  "exit": null,
+  "name": "nca-stubborn-main-0-g5",
+  "signal": null,
+  "t_from_gone": 0.23
+ },
+ {
+  "action": "kill",
+  "exit": null,
+  "name": "nca-term-main-1-g5",
+  "signal": "9",
+  "t_from_gone": 0.24
+ },
+ {
+  "action": "die",
+  "exit": "137",
+  "name": "nca-term-main-1-g5",
+  "signal": null,
+  "t_from_gone": 0.4
+ },
+ {
+  "action": "destroy",
+  "exit": null,
+  "name": "nca-term-main-1-g5",
+  "signal": null,
+  "t_from_gone": 0.41
+ },
+ {
+  "action": "kill",
+  "exit": null,
+  "name": "nca-term-main-0-g5",
+  "signal": "9",
+  "t_from_gone": 0.43
+ },
+ {
+  "action": "die",
+  "exit": "137",
+  "name": "nca-term-main-0-g5",
+  "signal": null,
+  "t_from_gone": 0.59
+ },
+ {
+  "action": "destroy",
+  "exit": null,
+  "name": "nca-term-main-0-g5",
+  "signal": null,
+  "t_from_gone": 0.6
+ },
+ {
+  "action": "kill",
+  "exit": null,
+  "name": "nca-caddy",
+  "signal": "9",
+  "t_from_gone": 0.62
+ },
+ {
+  "action": "die",
+  "exit": "137",
+  "name": "nca-caddy",
+  "signal": null,
+  "t_from_gone": 0.69
+ },
+ {
+  "action": "destroy",
+  "exit": null,
+  "name": "nca-caddy",
+  "signal": null,
+  "t_from_gone": 0.69
+ },
+ {
+  "action": "kill",
+  "exit": null,
+  "name": "nca-caddy-dns",
+  "signal": "9",
+  "t_from_gone": 0.71
+ },
+ {
+  "action": "die",
+  "exit": "137",
+  "name": "nca-caddy-dns",
+  "signal": null,
+  "t_from_gone": 0.77
+ },
+ {
+  "action": "destroy",
+  "exit": null,
+  "name": "nca-caddy-dns",
+  "signal": null,
+  "t_from_gone": 0.78
+ }
+]

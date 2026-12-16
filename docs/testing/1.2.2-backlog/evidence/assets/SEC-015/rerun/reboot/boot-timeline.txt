@@ -1,0 +1,20 @@
+    0.04 m3 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+    0.04 m3 nca[438]: 2026-12-16T12:37:54.699909Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+    0.07 m3 systemd[1]: nca.service: Deactivated successfully.
+    0.07 m3 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+    0.07 m3 systemd[1]: Stopping docker.service - Docker Application Container Engine...
+   11.07 m3 systemd[1]: docker.service: Deactivated successfully.
+   11.07 m3 systemd[1]: Stopped docker.service - Docker Application Container Engine.
+   11.07 m3 systemd[1]: docker.service: Consumed 1.087s CPU time, 41.7M memory peak.
+   12.26 m3 systemd[1]: Starting docker.service - Docker Application Container Engine...
+   12.29 m3 (dockerd)[114]: docker.service: Referenced but unset environment variable evaluates to an empty string: DOCKER_OPTS
+   12.33 m3 dockerd[114]: time="2026-12-16T12:38:06.993865033Z" level=info msg="Starting up"
+   14.70 m3 dockerd[114]: time="2026-12-16T12:38:09.358569622Z" level=info msg="Daemon has completed initialization"
+   14.73 m3 dockerd[114]: time="2026-12-16T12:38:09.385314954Z" level=info msg="API listen on /run/docker.sock"
+   14.73 m3 systemd[1]: Started docker.service - Docker Application Container Engine.
+   14.73 m3 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+   14.75 m3 nca[437]: 2026-12-16T12:38:09.411724Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+   14.85 m3 nca[437]: 2026-12-16T12:38:09.509086Z  INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { leader_id: LeaderId { term: 0,
+   14.85 m3 nca[437]: 2026-12-16T12:38:09.509148Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400
+   14.86 m3 nca[437]: 2026-12-16T12:38:09.517851Z  INFO nabedra_container_apps: daemon started machine=0000000000000003
+   14.86 m3 nca[437]: 2026-12-16T12:38:09.517920Z  INFO nabedra_container_apps::cli: nca daemon started
