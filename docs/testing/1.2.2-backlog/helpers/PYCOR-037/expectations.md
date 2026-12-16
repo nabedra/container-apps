@@ -43,7 +43,7 @@ one commit; the answer is the list of `Change` (one `update` per changed source 
 `p37b` App with `connects_to=["p37a", "p37d"]`, route `p37b.example.test`, volume `/bdata` (`local`, `retain=True`), data written.
 `p37c` App with env `TOKEN=Secret("pycor037-key")`, volume `/cdata` (`local`, `retain=False`), data written. `p37d` App, nothing else.
 `p37e` App created later by a subset deploy. Job `p37j` with `schedule="0 3 29 2 *"` (never due during the run), `connects_to=["p37d"]`.
-Webhook `p37w` (events `["machine.removed"]`, secret reference `pycor037-key`). A `PriceSheet` and a `MachineScale(min=0, max=4)`. A secret
+Webhook `p37w` (events `["machine.lost"]`, changed in S4 to `["machine.lost", "machine.suspected"]`: types the run never causes; secret reference `pycor037-key`). A `PriceSheet` and a `MachineScale(min=0, max=4)`. A secret
 `pycor037-key`, and one certificate (`certificates.add`, self-signed for `p37.example.test`, made in a temporary directory that is removed).
 All pods use the fixture busybox image with `reserved_cpu=0.1`, `reserved_memory="32Mi"`, `stop_timeout="1s"`.
 
