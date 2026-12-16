@@ -1,0 +1,5 @@
+commit 9b5a2169640af8d65a3812413f67be657a9e89f5
+uptime at the start: 17:55:41 up  6:03,  1 user,  load average: 11.57, 9.79, 9.33
+binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297f
+live exit 0
+uptime at the end: 17:57:25 up  6:05,  1 user,  load average: 19.00, 12.62, 10.37
