@@ -1,0 +1,27 @@
+    0.00s SEC-018 udp: load 5.45 7.29 10.91 6/3591 3550041; prefix nca-bl-sec018; reps 1
+   31.73s deployed a, b, c; all ready after 31.6 s
+   31.73s placement {"a/0": ["m1", "100.64.0.2", "nca-a-main-0-g1", "a:0:53"], "b/0": ["m1", "100.64.0.4", "nca-b-main-0-g1", "b:0:53"], "b/1": ["m2", "100.64.1.2", "nca-b-main-1-g1", "b:1:53"], "c/0": ["m1", "100.64.0.3", "nca-c-main-0-g1", "c:0:53"]}
+   31.73s PASS a on m1, b on m1 and m2, c on m1: {"a/0": "m1", "b/0": "m1", "b/1": "m2", "c/0": "m1"}
+   32.92s clock bracket {"a/0": [true, 261.7], "b/0": [true, 303.4], "b/1": [true, 305.5], "c/0": [true, 315.6]}
+   32.92s PASS the clock read inside every pod lies between two reads of this script: {"a/0": 261.7, "b/0": 303.4, "b/1": 305.5, "c/0": 315.6}
+   66.37s PASS a redeploy without the link restarts no pod (pod ids, container ids, start times equal): {"a/0": "ebec00710661 2026-12-16T15:34:52.510029389Z", "b/0": "8cfea0cb8d7f 2026-12-16T15:34:50.337620461Z", "b/1": "5a10805a9746 2026-12-16T15:34:50.118773301Z", "c/0": "d2496af807e1 2026-12-16T15:34:52.21757444Z"}
+   66.37s proof 0 done: pods unchanged across removal and restore
+   82.03s S and C streams running; repetitions start
+   84.69s rep 1: streams of A01 ready at +0.45 s after launch; connect [('OK', '1797435354.980767', '100.64.0.4'), ('OK', '1797435354.980930', '100.64.1.2')]
+   94.49s rep 1: before the removal (12.01 s of flow): {'b/0': {'count': 100, 'max_gap': 0.198}, 'b/1': {'count': 100, 'max_gap': 0.103}}
+   94.53s rep 1: removal returned; T = 1797435367.032 (flowed 12.05 s)
+  108.49s rep 1: delays {"b/0": -0.05, "b/1": -0.05} s; arrivals after T+5: {"b/0": 0, "b/1": 0}; pods unchanged True; probes [('100.64.0.4', 2.0, 'TimeoutError errno=None(?) timed out'), ('100.64.1.2', 2.001, 'TimeoutError errno=None(?) timed out'), ('100.64.0.4', 2.001, 'TimeoutError errno=None(?) timed out'), ('100.64.1.2', 0.0, 'OSError errno=113(EHOSTUNREACH) [Errno 1'), ('100.64.0.4', 0.001, 'OSError errno=113(EHOSTUNREACH) [Errno 1')]
+  114.20s PASS after the last restore, a new stream flows to both pods of b: {"connected_after_restore_s": 0.452, "arrivals": {"b/0": 47, "b/1": 50}, "connect": [["OK", "1797435381.383480", "100.64.0.4"], ["OK", "1797435381.480165", "100.64.1.2"]]}
+  117.12s PASS 1 repetitions ran with the precondition met: 1 of 1 valid
+  117.12s PASS every repetition: the last message at each pod of b arrives before T+5 s: largest delay -0.05 s; per repetition (b0, b1): 1: -0.05,-0.05
+  117.12s PASS largest delay at most 5 s: -0.05
+  117.12s PASS one-sided UDP stream O: last delivery before T+5 s at both pods in every repetition: largest delay -0.049 s; per repetition (b0, b1): 1: -0.049,-0.049
+  117.12s PASS one-sided UDP stream H: last delivery before T+5 s at both pods in every repetition: largest delay -0.05 s; per repetition (b0, b1): 1: -0.05,-0.05
+  117.12s PASS one-sided UDP stream Q: last delivery before T+5 s at both pods in every repetition: largest delay -0.048 s; per repetition (b0, b1): 1: -0.048,-0.048
+  117.12s PASS no pod restarted during any repetition: 1 of 1
+  117.12s stream C@b/0: 321 arrivals, max gap 0.166 s, gaps over 0.5 s: []
+  117.12s stream S10@b/0: 322 arrivals, max gap 0.103 s, gaps over 0.5 s: []
+  117.12s stream C@b/1: 321 arrivals, max gap 0.103 s, gaps over 0.5 s: []
+  117.12s stream S01@b/1: 322 arrivals, max gap 0.111 s, gaps over 0.5 s: []
+  117.12s PASS streams S and C show no gap above 0.5 s: C@b/0 0.166; S10@b/0 0.103; C@b/1 0.103; S01@b/1 0.111
+  117.35s 12 checks passed, 0 failed; load end 5.38 7.06 10.42 2/3445 3576432

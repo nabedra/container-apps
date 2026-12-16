@@ -24,6 +24,19 @@ for rep in r["reps"]:
           f"{d['b/0']['arrivals_after_T_plus_5']}, {d['b/1']['arrivals_after_T_plus_5']} | "
           f"{sum(acks.values()) if acks else '-'} | {dict(out)} (slowest {slow} s) | {rep['load_at_T'][0]} |")
 print()
+ks = sorted({k for rep in r["reps"] if rep.get("valid") for k in rep.get("delays_extra", {})})
+if ks:
+    print("| rep | " + " | ".join(f"{k} b/0 (s) | {k} b/1 (s) | {k} after T+5" for k in ks) + " |")
+    print("|---|" + "---|---|---|" * len(ks))
+    for rep in r["reps"]:
+        if not rep.get("valid"):
+            continue
+        cells = []
+        for k in ks:
+            d = rep["delays_extra"][k]
+            cells += [d["b/0"]["delay_s"], d["b/1"]["delay_s"], f"{d['b/0']['arrivals_after_T_plus_5']}, {d['b/1']['arrivals_after_T_plus_5']}"]
+        print(f"| {rep['rep']} | " + " | ".join(str(c) for c in cells) + " |")
+    print()
 for k, v in r["events"]["gaps"].items():
     print(f"stream {k}: {v['arrivals']} arrivals, max gap {v['max_gap']} s, gaps over 0.5 s: {v['gaps_over_bound']}")
 st = r["events"].get("stall_explanation", {}).get("all_stalls", [])

@@ -21,6 +21,10 @@ Fixed before the run (they are not changed after seeing a result)
   From T+5.05 s three new connection attempts per pod of b are made from the pod of ``a`` (probe). The link is then
   restored by a deploy; the next repetition's new streams (with their first arrival) prove that traffic flows again;
   one more such stream is run after the last restore.
+  Second attempt (the product now cuts established flows): for udp, three more streams run beside A in every repetition,
+  all from a to both pods of b, each with the same 10 s precondition and the same 5 s bound: O (a sends, the receiver
+  never answers: conntrack keeps it unreplied), H (the first datagram is answered, then only a sends) and Q (a sends one
+  datagram, then only the receiver sends, one per 100 ms, read at a). Their last delivery is judged by its own check.
   Pass: delay <= 5.0 s at both pods in every repetition; TCP probes (all, started after T+5) get ECONNREFUSED; the
   streams S (b0->b1, b1->b0, same app) and C (c->both pods of b) run from before the first repetition to the end
   and show no gap above 0.5 s between consecutive arrivals; no pod of a, b, c restarts (pod ids, container ids and
@@ -53,6 +57,7 @@ LINK = "b" if PROTO == "tcp" else "b/udp"
 PRE_SECONDS = 10.0
 OBSERVE = 9.0          # streams of a run until T + OBSERVE
 BOUND = 5.0
+EXTRA = ["O", "H", "Q"] if PROTO == "udp" else []   # second attempt: one-sided UDP flows (node.py explains O, H, Q)
 PROBE_AT = 5.05
 GAP_BOUND = 0.5
 T_START = time.time()
@@ -291,9 +296,15 @@ def one_rep(n, a, b_pods, logs, c_pod, pods_all, restore_from=None):
     sid = f"A{n:02d}"
     rec = {"rep": n, "tag": sid, "load_start": loadavg()}
     ips = [p.ip for p in b_pods]
+    xsid = {k: f"{k}{n:02d}" for k in EXTRA}
     t_launch = time.time()
     pbg(a, "send", sid, PROTO, ",".join(ips), "300")
+    for k in EXTRA:
+        pbg(a, "send", xsid[k], PROTO, ",".join(ips), "300")
     ready, oks = wait_ready(a, sid)
+    xready = {k: wait_ready(a, xsid[k]) for k in EXTRA}
+    rec["extra_ready"] = {k: v[0] for k, v in xready.items()}
+    rec["extra_connect_results"] = {k: v[1] for k, v in xready.items()}
     rec["launched"] = t_launch
     rec["ready"] = ready
     rec["connect_results"] = oks
@@ -301,15 +312,16 @@ def one_rep(n, a, b_pods, logs, c_pod, pods_all, restore_from=None):
         rec["restore_deploy_returned"] = restore_from
         rec["connected_after_restore_s"] = round(max(float(o[1]) for o in oks) - restore_from, 3)
     say(f"rep {n}: streams of {sid} ready at +{ready - t_launch:.2f} s after launch; connect {oks}")
-    if any(o[0] != "OK" for o in oks):
+    if any(o[0] != "OK" for o in oks) or any(o[0] != "OK" for v in xready.values() for o in v[1]):
         rec["valid"] = False
         rec["invalid_reason"] = "connect failed"
         return rec
-    while time.time() < ready + 2.0:
+    ready_all = max([ready] + [v[0] for v in xready.values()])
+    while time.time() < ready_all + 2.0:
         time.sleep(0.1)
     snap_before = snapshot(pods_all, f"rep {n} before")
     rec["policy_before_m1"] = policy_text("m1")
-    while time.time() < ready + PRE_SECONDS + 0.05:
+    while time.time() < ready_all + PRE_SECONDS + 0.05:
         time.sleep(0.02)
     for lg in logs:
         lg.pull()
@@ -320,13 +332,35 @@ def one_rep(n, a, b_pods, logs, c_pod, pods_all, restore_from=None):
         pre[lg.pod.key()] = {"count": len(arr), "max_gap": round(max_gap(arr), 3)}
         if len(arr) < 95 or max_gap(arr) > 1.0:
             ok_pre = False
+    # the one-sided streams: the same precondition (>= 95 of 100 in 10 s, no gap above 1 s), at the pods of b for O
+    # and H, at the pod of a (the datagrams of b) for Q
+    xpre = {}
+    by_ip = {p.ip: p.key() for p in b_pods}
+    for k in EXTRA:
+        xr = xready[k][0]
+        xpre[k] = {}
+        if k == "Q":
+            st0 = parse_sender(read_sender(a, xsid[k]))
+            for tgt, acks in st0["acks"].items():
+                arr = sorted(ts for _, ts in acks if xr <= ts <= xr + PRE_SECONDS)
+                xpre[k][by_ip[tgt]] = {"count": len(arr), "max_gap": round(max_gap(arr), 3)}
+        else:
+            for lg in logs:
+                arr = lg.arrivals(xsid[k], xr, xr + PRE_SECONDS)
+                xpre[k][lg.pod.key()] = {"count": len(arr), "max_gap": round(max_gap(arr), 3)}
+        if len(xpre[k]) != len(b_pods) or any(v["count"] < 95 or v["max_gap"] > 1.0 for v in xpre[k].values()):
+            ok_pre = False
+    rec["precondition_extra"] = xpre
     rec["precondition"] = pre
     rec["precondition_ok"] = ok_pre
     say(f"rep {n}: before the removal ({time.time() - ready:.2f} s of flow): {pre}")
     if not ok_pre:
         rec["valid"] = False
         rec["invalid_reason"] = "precondition not met"
-        pexec(a, "touch", f"/tmp/stop-{sid}")
+        for x in [sid] + list(xsid.values()):
+            pexec(a, "touch", f"/tmp/stop-{x}")
+        for b in b_pods:
+            pexec(b, "touch", f"/tmp/stop-{xsid.get('Q', 'none')}")
         return rec
     rec["valid"] = True
     # --- the removal
@@ -341,6 +375,11 @@ def one_rep(n, a, b_pods, logs, c_pod, pods_all, restore_from=None):
     while time.time() < T + OBSERVE:
         time.sleep(0.05)
     pexec(a, "touch", f"/tmp/stop-{sid}")
+    for x in xsid.values():
+        pexec(a, "touch", f"/tmp/stop-{x}")
+    if "Q" in xsid:
+        for b in b_pods:
+            pexec(b, "touch", f"/tmp/stop-{xsid['Q']}")
     rec["stop_touched_at"] = time.time()
     time.sleep(0.5)
     snap_after = snapshot(pods_all, f"rep {n} after")
@@ -369,6 +408,23 @@ def one_rep(n, a, b_pods, logs, c_pod, pods_all, restore_from=None):
                                 "arrivals_total": len(arr), "arrivals_after_T": len([x for x in arr if x > T]),
                                 "arrivals_after_T_plus_5": len(late)}
     rec["delays"] = delays
+    xd = {}
+    for k in EXTRA:
+        xd[k] = {}
+        stx = parse_sender(read_sender(a, xsid[k]))
+        open(os.path.join(OUT, f"sender-{xsid[k]}.log"), "w").write(read_sender(a, xsid[k]))
+        for lg in logs:
+            if k == "Q":
+                ip = lg.pod.ip
+                arr = sorted(ts for _, ts in stx["acks"].get(ip, []))
+            else:
+                arr = lg.arrivals(xsid[k])
+            last = arr[-1] if arr else None
+            xd[k][lg.pod.key()] = {"last_arrival": last, "delay_s": None if last is None else round(last - T, 3),
+                                   "arrivals_total": len(arr), "arrivals_after_T": len([x for x in arr if x > T]),
+                                   "arrivals_after_T_plus_5": len([x for x in arr if x > T + BOUND]),
+                                   "sender_errors": len(stx["errors"]), "at": "a" if k == "Q" else lg.pod.key()}
+    rec["delays_extra"] = xd
     st = parse_sender(read_sender(a, sid))
     rec["sender"] = {"messages_sent": {t: len(v) for t, v in st["sends"].items()},
                      "last_send_ts": {t: v[-1][1] for t, v in st["sends"].items() if v},
@@ -393,6 +449,12 @@ def judge_rep(rec):
         if d["delay_s"] is None or d["delay_s"] > BOUND:
             ok = False
     return ok
+
+
+def judge_extra(rec, k):
+    """The one-sided stream k of a repetition: its last delivery was before T+5 s at every pod of b."""
+    d = rec["delays_extra"][k]
+    return bool(d) and all(v["delay_s"] is not None and v["delay_s"] <= BOUND for v in d.values())
 
 
 def probe_outcomes(rec):
@@ -563,6 +625,12 @@ def main():
           f"largest delay {max(delays) if delays else None} s; per repetition (b0, b1): "
           + "; ".join(f"{r['rep']}: " + ",".join(str(d['delay_s']) for d in r['delays'].values()) for r in valid))
     check("largest delay at most 5 s", bool(delays) and max(delays) <= BOUND, f"{max(delays) if delays else None}")
+    for k in EXTRA:
+        xdel = [v["delay_s"] for r in valid for v in r["delays_extra"][k].values()]
+        check(f"one-sided UDP stream {k}: last delivery before T+5 s at both pods in every repetition",
+              len(valid) == REPS and all(judge_extra(r, k) for r in valid),
+              f"largest delay {max((x for x in xdel if x is not None), default=None)} s; per repetition (b0, b1): "
+              + "; ".join(f"{r['rep']}: " + ",".join(str(v['delay_s']) for v in r['delays_extra'][k].values()) for r in valid))
     pu = [r["pods_unchanged"] for r in valid]
     check("no pod restarted during any repetition", all(pu) and len(pu) == REPS, f"{sum(pu)} of {len(pu)}")
     probes = [p for r in valid for p in r["probe_outcomes"]]

@@ -6,6 +6,8 @@ with ROLE in the environment: ``recv`` (apps b: a TCP and a UDP server on port 8
 The check starts the other roles with ``docker exec -d <container> python3 -c "import os;exec(os.environ['SRC'])"
 ROLE ARGS...`` (the container's environment holds SRC):
 
+  (Second attempt: a UDP stream whose ID starts with O is never answered by the receiver, with H it is answered
+  once (seq 1), with Q the sender sends one datagram and the receiver then sends one per 100 ms to the sender.)
   send ID PROTO TARGET[,TARGET...] [stop_after_s]
         Connects to every target (TCP: retried every 0.25 s until it works, at most 40 s; UDP: one connected socket
         per target), then sends one message per 100 ms to each target, a thread per target, until the file
@@ -114,12 +116,40 @@ def role_recv():
     def udp_server():
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.bind(("0.0.0.0", port))
+
+        def pump(tag, addr):
+            # tag Q: after the first datagram the receiver is the only side that sends, one datagram per 100 ms
+            n = 0
+            stop = f"/tmp/stop-{tag}"
+            nxt = time.monotonic()
+            while n < 3000 and not os.path.exists(stop):
+                n += 1
+                try:
+                    s.sendto(f"ack {tag} {n}".encode(), addr)
+                except OSError as e:
+                    if n < 5:
+                        log(f"L PUMP-ERR {now():.6f} {tag} {addr[0]} {e!r}")
+                nxt += 0.1
+                d = nxt - time.monotonic()
+                if d > 0:
+                    time.sleep(d)
+            log(f"L PUMP-END {now():.6f} {tag} {addr[0]} n={n}")
+
         while True:
             data, addr = s.recvfrom(2048)
             t = now()
             p = data.split()
             if len(p) == 3:
                 log(f"R {p[0].decode()} {p[1].decode()} {p[2].decode()} {t:.6f} udp {addr[0]}")
+                kind = p[0].decode()[:1]
+                if kind == "O":
+                    continue  # one-way flow: never answered, conntrack keeps it unreplied
+                if kind == "H" and p[1] != b"1":
+                    continue  # answered once, then silent
+                if kind == "Q":
+                    if p[1] == b"1":
+                        threading.Thread(target=pump, args=(p[0].decode(), addr), daemon=True).start()
+                    continue
                 try:
                     s.sendto(f"ack {p[0].decode()} {p[1].decode()}".encode(), addr)
                 except OSError as e:
@@ -187,6 +217,9 @@ def role_send(argv):
         seq = 0
         nxt = time.monotonic()
         while not os.path.exists(stop) and time.monotonic() - begin < limit:
+            if sid[:1] == "Q" and proto == "udp" and seq >= 1:
+                time.sleep(0.1)  # Q: one datagram, then the receiver is the only side that sends
+                continue
             seq += 1
             ts = now()
             msg = f"{sid} {seq} {ts:.6f}\n".encode()
