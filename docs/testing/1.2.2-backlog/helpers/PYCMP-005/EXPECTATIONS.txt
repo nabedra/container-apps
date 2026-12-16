@@ -1,0 +1,65 @@
+PYCMP-005 expectations, fixed before the recorded run. Nothing below is changed after a result is seen.
+
+Reading of the record: "1.1.0" is read as 1.2.2 (the reading table of the backlog README). No other name of the table applies.
+"The end-to-end suite" is sdk/python/tests/live. Where it does not run on 1.2.2, helpers/PYCMP-005/e2e.py takes its place
+(the record's own words in the brief: do not repair the suite, write one script that uses every public call).
+
+X1  Build. One wheel from `git archive HEAD sdk/python`, tag py3-none-any, Requires-Python >=3.11. Its package files are
+    byte for byte the files of sdk/python/src/nabedra_container_apps in the commit.
+
+X2  Install, on 3.11, 3.12, 3.13 and 3.14, each into a fresh venv outside the clone, with `pip install --no-index <wheel>`:
+    exit 0. `python -I -B probe.py ident`, run from an empty directory: nabedra_container_apps.__file__ lies under the venv's
+    site-packages, __version__ is 1.2.2 and equals the distribution's metadata version, the sha256 of every .py of the
+    installed package equals the wheel member and the git blob, and no path of the clone is in sys.path.
+    On 3.10 (the interpreter ~/.local/bin/python3.10, 3.10.22), the same command exits non-zero, the message names the
+    package, "requires a different Python" and ">=3.11", and nothing is installed. The same command on 3.11 exits 0, so
+    requires-python is the only difference.
+
+X3  The old suite, on 3.13, with the installed wheel, against the live cluster. Expected from reading the source: every
+    module of tests/live imports tests/live/support.py, which imports PodSpec from the package root; PodSpec is removed in
+    1.2.2 (PYCOR-012 lists it as absent). So the discovery reports one import error per test module, 0 tests run, 0 pass.
+    The reason of each group is listed from the source (names the modules use that 1.2.2 removed), without repairing anything.
+    Because the suite does not run, e2e.py is used for the four versions.
+
+X4  The end-to-end script e2e.py, on each of 3.11, 3.12, 3.13, 3.14, each in the venv of that version, against the same
+    cluster, one version after the other. The pass rule, for every version:
+      a. exit code 0, and the SUMMARY line says plan = passed = 29 (every check of PLAN passes, none failed, none not run);
+      b. every public call of helpers/PYCOR-012/expected.txt of kind method, classmethod or classcall was invoked at least
+         once (COVERAGE n/n), with the calls that only ever raised listed (they are the calls on ids that do not exist, see
+         the docstring of e2e.py);
+      c. across the four versions: the list of passed ids is the same, the token each check returns is the same, the set of
+         calls that returned at least once is the same. Nothing may pass on one version and fail on another.
+      d. E00 shows that the package imported by the script is the installed wheel.
+    Cluster state after each version: app_count 0, machine_count 4, 3 voters, no app, job, webhook, secret, token or machine
+    label of the run left (check E42).
+
+X5  Strict mode. A real status() call on each version, with ssl.SSLContext.wrap_socket observed: the context passed to it is
+    the object cluster._transport._ctx, verify_mode CERT_REQUIRED, check_hostname True, handshake completed.
+      3.13 and 3.14: verify_flags & ssl.VERIFY_X509_STRICT is non-zero (VERIFY_X509_STRICT = 0x20).
+      3.11 and 3.12: the bit is not set (the SDK sets it only from 3.13; the flags equal those of a bare PROTOCOL_TLS_CLIENT
+      context, 0x8000). The values are recorded; there is nothing to enforce on 3.11 and 3.12.
+    The flags of a default ssl.create_default_context() are printed for contrast only.
+    On 3.13 and 3.14 the SDK completes status() against each controller (m1, m2, m4) separately.
+
+X6  Negative control. Local scripted HTTPS server (helpers/PYSEC-001/tlsscript.py), one CA, one leaf key, the same serial,
+    names, validity and extensions; the two leaf certificates differ in exactly one thing: one has an Authority Key
+    Identifier, the other has none (compared field by field in the log).
+      3.13 (and 3.14): the certificate with the AKI is accepted (ClusterStatus returned); the one without raises
+      TransportError whose text names the missing Authority Key Identifier; the server records a failed handshake.
+      3.11 (and 3.12): both are accepted (strict mode is off); recorded as it is.
+    The same control run against a mutant: a copy (cp -rL) of the installed package in a directory of its own where the one
+    line that sets VERIFY_X509_STRICT in _key.py is removed. On 3.13 the mutant must fail the strict-flag check of X5 and must
+    accept the certificate without the AKI (the check that the product passes). The installed package and the clone are not
+    touched.
+
+X7  The cluster's certificates. The SDK dials one endpoint and meets the admin certificate of that controller (served when no
+    server name is sent). For m1, m2 and m4, read before the e2e runs and again after one daemon restart (m4): the Authority
+    Key Identifier is present and equals the Subject Key Identifier of the CA in the API key (key id compared as hex). The
+    machine certificate (server name nca-peer) of each controller and the certificate of the worker m3 are read for
+    information; the SDK does not meet them. After the restart of m4 the strict SDK still completes status() against m4.
+
+X8  Keys and tokens: no API key, token value, bootstrap script, secret value or private key is written to a log, an evidence
+    file or a commit. The logs are filtered through a scan for the key text before they are copied.
+
+X9  Everything created is removed at the end: containers, networks, volumes of the prefix nca-bl-pycmp005, the cluster work
+    directory, the venvs, the wheel, the copies of the tests and of the package, the throw-away certificates.
