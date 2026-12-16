@@ -1,29 +1,29 @@
 #!/usr/bin/env python3
 """SEC-042 on a live cluster: security actions leave an audit trail. Host side (WSL), standard library only.
 
-    check.py run        performs every security action once, remote (HTTPS, a token) or local (the socket), one refused
-                        secret write with a read token and one refused token creation with an infrastructure token,
-                        then reads every journal and every event list and judges each action
-    check.py scan       sentinel scan of the journals and events of the last run, with a planted positive per form
-                        (also run at the end of `run`)
+    check.py run        performs every security action, remote (HTTPS with a token) and local (the Unix socket), each
+                        through the leader and through a controller that is not the leader, two refused requests per
+                        machine, then reads every journal and every event list and judges each action against the
+                        audit line of docs/api/v3.md ("Audit log"), and scans everything for the secrets used
+    check.py scan       the same judgement and scan again on the data of the last run
+    check.py export     writes the raw assets (redacted of every sentinel first)
 
-What is judged, per action: within 5 s of the success of the call, is there an event or a journal line of the
-`nca` unit that names (1) the action, (2) the subject (token id, secret name or machine id), (3) the actor (the
-acting token id, or `local`) and (4) has a time? The search window of an action is [call start - 0.5 s, success + 5 s]
-and every event (cluster and daemon-local) and every `nca` journal line of all four machines inside it is read.
-The patterns below were fixed before the first run and are never changed after seeing a result.
-
+What is judged, per action: within 5 s of the success of the call, the journal of the machine that handled it holds
+exactly one line `audit action=".." subject=".." actor=".." outcome=".." request_id=".."` whose five fields are the
+expected ones (the request id is compared with the `X-Request-Id` of the answer where the caller sees the answer;
+for a command line of `nca` it must be well formed and not shared with another line), and no other machine holds a
+line for the same action and subject. Every audit line of the whole run that no action claims is a failure.
 Secrets, keys and join tokens only live in this process's memory and in `$LIVE_WORK/sec042-values.json` (mode 600);
-no output of this script holds one. Counts only. Needs `live prepare && live enroll` (LIVE_PREFIX, LIVE_SUBNET_PREFIX,
-LIVE_CLONE set).
+no output of this script holds one. Needs `live prepare && live enroll` (LIVE_PREFIX, LIVE_SUBNET_PREFIX, LIVE_CLONE set).
 """
 import base64
 import binascii
+import collections
 import http.client
 import json
 import os
 import re
-import secrets as pysecrets
+import secrets as pysecrets  # noqa: F401
 import ssl
 import subprocess
 import sys
@@ -38,7 +38,7 @@ P = live.PREFIX
 WORK = live.WORK
 LIVE = os.path.expanduser("~/nca123/bin/live")
 TAG = os.environ.get("SEC042_TAG", "")  # "control" for the run on the mutant: its own files, the product's stay
-ASSETS = os.path.abspath(os.path.join(HERE, "..", "..", "evidence", "assets", "SEC-042", TAG))
+ASSETS = os.path.abspath(os.path.join(HERE, "..", "..", "evidence", "assets", "SEC-042", "rerun", TAG))
 STATE = os.path.join(WORK, f"sec042{TAG}-run.json")  # raw run (holds no secret: ids, times, names)
 JOURNAL = os.path.join(WORK, f"sec042{TAG}-journal-{{m}}.jsonl")
 SECRETS_FILE = os.path.join(WORK, f"sec042{TAG}-values.json")  # secret values, keys, join tokens; mode 600
@@ -47,34 +47,22 @@ CTRL = ["m1", "m2", "m4"]
 IP = live.ip_of
 WINDOW_BEFORE = 0.5
 WINDOW_AFTER = 5.0
-
-# ---- the patterns, fixed before the first run -------------------------------------------------------------------
-ACTION_RX = {
-    "token_created": r"token.*(creat|issu|mint|confirm|invit)|(creat|issu|mint|confirm|invit)\w*.*token|api.?key|invite",
-    "token_revoked": r"revok|token.*(delet|remov)|(delet|remov)\w*.*token",
-    "secret_set": r"secret.*(set|put|writ|stor|updat|creat|version|rotat)|(set|put|writ|stor|rotat)\w*.*secret",
-    "secret_removed": r"secret.*(remov|delet)|(remov|delet)\w*.*secret",
-    "backup": r"backup",
-    "machine_joined": r"machine\.joined|joined the cluster|machine.*join|join.*machine",
-    "machine_gone": r"machine\.left|left the cluster|machine.*(remov|left|leav)|(remov|leav)\w*.*machine",
-    "refused": r"forbidden|denied|refus|not allowed|permission|insufficient|\b403\b|unauthori",
-}
-LOCAL_RX = r"(?<![\w./-])local(?![\w./-])"
+RID_RX = re.compile(r"^req_[0-9a-f]{32}$")
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+FIELD = r'"((?:[^"\\]|\\.)*)"'
+AUDIT_RX = re.compile(r"audit action=" + FIELD + r" subject=" + FIELD + r" actor=" + FIELD + r" outcome=" + FIELD +
+                      r" request_id=" + FIELD + r"(?: dropped=(\d+))?\s*$")
 
 
 def now():
     return time.time()
 
 
-def ts(e):
-    return (e.get("timestamp") or e.get("ts") or 0) / 1000
-
-
 def emit(tag, **data):
     print(tag + " " + json.dumps(data, sort_keys=True, default=str), flush=True)
 
 
-# ---- the two ways to act ----------------------------------------------------------------------------------------
+# ---- the three ways to act ---------------------------------------------------------------------------------------
 _ctx = None
 
 
@@ -86,7 +74,7 @@ def ctx():
 
 
 def rest(method, path, key, body=None, machine="m2", raw=False):
-    """One HTTPS call with a bearer. Returns (status, parsed body or {"bytes": n, "sha256": ...}, t_start, t_end)."""
+    """One HTTPS call with a bearer. Returns (status, parsed body, t_start, t_end, request id of the answer)."""
     t0 = now()
     c = http.client.HTTPSConnection(IP(machine), live.ADMIN_PORT, context=ctx(), timeout=120)
     h = {"Authorization": "Bearer " + key}
@@ -100,20 +88,23 @@ def rest(method, path, key, body=None, machine="m2", raw=False):
     r = c.getresponse()
     payload = r.read()
     t1 = now()
+    rid = r.getheader("X-Request-Id")
     c.close()
     if raw:
         import hashlib
-        return r.status, {"bytes": len(payload), "sha256": hashlib.sha256(payload).hexdigest()}, t0, t1
+        return r.status, {"bytes": len(payload), "sha256": hashlib.sha256(payload).hexdigest()}, t0, t1, rid
     try:
-        return r.status, json.loads(payload), t0, t1
+        return r.status, json.loads(payload), t0, t1, rid
     except ValueError:
-        return r.status, {"text": payload[:200].decode("utf8", "replace")}, t0, t1
+        return r.status, {"text": payload[:200].decode("utf8", "replace")}, t0, t1, rid
 
 
 def local(machine, *args, stdin=None, timeout=300):
-    """`nca --json ARGS` through the socket of the machine. Returns (rc, parsed stdout or text, t_start, t_end)."""
+    """`nca --json --context local ARGS` through the socket of the machine (`nca init` stored the admin key as the current
+    context of m1, so without `--context local` a command on m1 would go over HTTPS as that token).
+    Returns (rc, parsed stdout or text, t_start, t_end)."""
     t0 = now()
-    r = subprocess.run(["docker", "exec", "-i", f"{P}-{machine}", "nca", "--json", *args],
+    r = subprocess.run(["docker", "exec", "-i", f"{P}-{machine}", "nca", "--json", "--context", "local", *args],
                        input=stdin, capture_output=True, text=True, timeout=timeout)
     t1 = now()
     text = r.stdout if r.returncode == 0 else (r.stderr or r.stdout)
@@ -121,6 +112,27 @@ def local(machine, *args, stdin=None, timeout=300):
         return r.returncode, json.loads(text), t0, t1
     except ValueError:
         return r.returncode, text.strip()[:300], t0, t1
+
+
+def sock(machine, method, path, body=None):
+    """One HTTP call on the Unix socket of the machine with curl (where the answer's X-Request-Id is wanted).
+    Returns (status, parsed body, t_start, t_end, request id of the answer)."""
+    t0 = now()
+    cmd = ["docker", "exec", "-i", f"{P}-{machine}", "curl", "-s", "-i", "--unix-socket", "/run/nca/nca.sock",
+           "-X", method, "http://localhost" + path, "-H", "Idempotency-Key: " + uuid.uuid4().hex]
+    data = None
+    if body is not None:
+        cmd += ["-H", "Content-Type: application/json", "--data-binary", "@-"]
+        data = json.dumps(body)
+    r = subprocess.run(cmd, input=data.encode() if data else None, capture_output=True, timeout=120)  # bytes: keep the CRLF of the head
+    t1 = now()
+    head, _, payload = r.stdout.decode("utf8", "replace").partition("\r\n\r\n")
+    status = int(head.split()[1]) if head.startswith("HTTP/") else 0
+    m = re.search(r"(?im)^x-request-id:\s*(\S+)", head)
+    try:
+        return status, json.loads(payload), t0, t1, m.group(1) if m else None
+    except ValueError:
+        return status, {"text": payload[:200]}, t0, t1, m.group(1) if m else None
 
 
 def key_id(key):
@@ -135,37 +147,53 @@ def join_bearer(token):
 
 
 # ---- the run ----------------------------------------------------------------------------------------------------
-ACTIONS = []
+CALLS = []
 SECRET_STORE = {"values": {}, "keys": {}, "joins": {}}
 
 
-def record(name, action, via, machine, subject, actors, t0, t1, ok, detail, route=None, expect_ok=True):
-    row = {"n": len(ACTIONS) + 1, "name": name, "action": action, "via": via, "sent_to": machine, "subject": subject,
-           "actors": actors, "t_start": t0, "t_ok": t1, "ok": ok, "detail": detail, "route": route, "expect_ok": expect_ok}
-    ACTIONS.append(row)
-    emit("ACTION", **{k: row[k] for k in ("n", "name", "via", "sent_to", "subject", "actors", "ok", "detail")},
-         seconds=round(t1 - t0, 3))
+def E(action, subject, actor, rid=None, outcome="ok", machines=None):
+    """One expected audit line."""
+    return {"action": action, "subject": subject, "actor": actor, "outcome": outcome, "rid": rid, "machines": machines}
+
+
+def add(name, via, sent_to, t0, t1, ok, detail, exps, expect_ok=True):
+    """One call and the audit lines it must have written."""
+    row = {"n": len(CALLS) + 1, "name": name, "via": via, "sent_to": sent_to, "t_start": t0, "t_ok": t1, "ok": ok,
+           "detail": detail, "expect_ok": expect_ok, "exps": exps}
+    CALLS.append(row)
+    emit("CALL", n=row["n"], name=name, via=via, sent_to=sent_to, ok=ok, detail=str(detail)[:100], seconds=round(t1 - t0, 3))
     time.sleep(0.4)
     return row
 
 
-def remote_token(name, scope, A, body_extra=None, via_invite=None, machine="m2"):
-    """POST /v3/tokens (or machines:invite) then :confirm, as caller A. Returns (token id, value)."""
-    body = {"scope": scope}
-    if via_invite:
-        path, body = "/v3/machines:invite", {"role": via_invite, "expires_in": 3600000}
+def remote_token(label, scope, A, machine, body_extra=None, invite=None):
+    """POST /v3/tokens (or machines:invite) then :confirm, as admin key A, sent to `machine`. Returns (id, value) or None."""
+    if invite:
+        path, body = "/v3/machines:invite", {"role": invite, "expires_in": 3600000}
     else:
-        path = "/v3/tokens"
-        body.update(body_extra or {})
-    st, j, t0, _ = rest("POST", path, A["value"], body, machine)
+        path, body = "/v3/tokens", {"scope": scope, **(body_extra or {})}
+    st, j, t0, t1, rid = rest("POST", path, A["value"], body, machine)
     if st != 201:
-        record(name, "token_created", "remote", machine, None, [A["id"]], t0, now(), False, f"create {st} {str(j)[:120]}")
-        return None, None
+        add(f"{label}: create", "remote", machine, t0, t1, False, f"{st} {str(j)[:100]}", [])
+        return None
     tid, value = j["id"], j["value"]
-    st2, j2, _, t1 = rest("POST", f"/v3/tokens/{tid}:confirm", A["value"], {}, machine)
-    ok = st2 == 200 and j2.get("active") is True
-    record(name, "token_created", "remote", machine, tid, [A["id"]], t0, t1, ok, f"create {st}, confirm {st2}")
-    return tid, value
+    add(f"{label}: create", "remote", machine, t0, t1, True, st,
+        [E("token.created", f"token/{tid}", f"token/{A['id']}", rid, machines=[machine])])
+    st2, j2, t0, t1, rid2 = rest("POST", f"/v3/tokens/{tid}:confirm", A["value"], {}, machine)
+    add(f"{label}: confirm", "remote", machine, t0, t1, st2 == 200 and j2.get("active") is True, st2,
+        [E("token.confirmed", f"token/{tid}", f"token/{A['id']}", rid2, machines=[machine])])
+    return {"id": tid, "value": value, "scope": scope}
+
+
+def local_token(label, machine, *args):
+    """`nca token create` or `nca machine invite` on the socket: create and confirm, two lines, actor local."""
+    rc, j, t0, t1 = local(machine, *args)
+    tid = j.get("id") if isinstance(j, dict) else None
+    val = j.get("value") if isinstance(j, dict) else None
+    exps = [E("token.created", f"token/{tid}", "local", machines=[machine]),
+            E("token.confirmed", f"token/{tid}", "local", machines=[machine])] if tid else []
+    add(label, "local", machine, t0, t1, rc == 0 and bool(tid), f"rc {rc}", exps)
+    return {"id": tid, "value": val} if tid else None
 
 
 def run():
@@ -173,176 +201,225 @@ def run():
     A = {"value": live.api_key()}
     A["id"] = key_id(A["value"])
     uptime0 = open("/proc/loadavg").read().split()[:3]
-    emit("START", load=uptime0, admin_token_id=A["id"], time=now())
+    st = local("m1", "cluster", "status")[1]
+    LEADER = "m" + str(int(st["leader_id"]))
+    L = LEADER
+    N = "m2" if L != "m2" else "m1"           # a controller that is not the leader
+    T = [c for c in CTRL if c not in (L, N)][0]  # the third controller
+    emit("START", load=uptime0, admin_token_id=A["id"], leader=L, non_leader=N, third=T, voters=st["voter_ids"], time=now())
+    run_start = now() - 1.0
 
-    # values: random, kept in memory and in a mode-600 file
-    V = {k: base64.b64encode(os.urandom(36)).decode() for k in ("r1", "r2", "l1", "l2", "ref")}
-    SECRET_STORE["values"] = V
-
-    # --- setup, not judged: a job the deploy token can name
+    # setup, not judged: a job the deploy keys can name
     job = open(os.path.join(HERE, "job.py")).read()
     r = subprocess.run([LIVE, "client", "m2", "python3", "-"], input=job, capture_output=True, text=True, timeout=300)
     emit("SETUP_JOB", rc=r.returncode, out=r.stdout.strip()[-200:], err=r.stderr.strip()[-200:])
     if r.returncode:
         sys.exit(1)
+    time.sleep(2)
+    rest_id = rest("GET", "/v3/events?limit=1", A["value"], None, L)[1]
+    CLUSTER = rest_id["items"][0]["cluster_id"]
+    SUBJ_CLUSTER = f"cluster/{CLUSTER}"
 
-    # --- token creation, remote (admin token A)
-    created = {}
-    for name, scope, extra, invite in [
-        ("create read key", "read", None, None),
-        ("create infrastructure key", "infrastructure", None, None),
-        ("create deploy key", "deploy", {"workloads": ["job/sec042job"]}, None),
-        ("create second admin key", "admin", None, None),
-        ("create join-as-worker token (invite)", "join-as-worker", None, "worker"),
-        ("create join-as-controller token (invite)", "join-as-controller", None, "controller"),
-        ("create join-as-worker token for the first rejoin (invite)", "join-as-worker", None, "worker"),
-    ]:
-        tid, val = remote_token(name, scope, A, extra, invite)
-        created[name] = {"id": tid, "value": val, "scope": scope}
-    RD, IN, DP, A2 = (created["create read key"], created["create infrastructure key"], created["create deploy key"],
-                      created["create second admin key"])
-    JW_UNUSED = created["create join-as-worker token (invite)"]
-    JC = created["create join-as-controller token (invite)"]
-    JW1 = created["create join-as-worker token for the first rejoin (invite)"]
-    for c in (RD, IN, DP, A2, JW_UNUSED, JC, JW1):
-        if c["value"] is None:
-            emit("ABORT", reason="a token was not created")
-            sys.exit(1)
-        (SECRET_STORE["joins"] if c["scope"].startswith("join") else SECRET_STORE["keys"])[c["id"]] = c["value"]
-    SECRET_STORE["keys"][A["id"]] = A["value"]
+    V = {k: base64.b64encode(os.urandom(36)).decode() for k in
+         ("rL1", "rL2", "rN1", "rN2", "lL1", "lL2", "lN1", "lN2", "refL", "refN", "sk")}
+    SECRET_STORE["values"] = V
+    AA = f"token/{A['id']}"
 
-    # --- token creation, local (socket of m1): a read key
-    rc, j, t0, t1 = local("m1", "token", "create", "--scope", "read")
-    LR = {"id": j.get("id") if isinstance(j, dict) else None, "value": j.get("value") if isinstance(j, dict) else None}
-    record("create read key (local)", "token_created", "local", "m1", LR["id"], ["local"], t0, t1, rc == 0 and bool(LR["id"]), f"rc {rc}")
-    if LR["value"]:
-        SECRET_STORE["keys"][LR["id"]] = LR["value"]
+    try:
+        # --- token creation by the admin key, through the leader (L) and through a non-leader (N)
+        T_ = {}
+        for tag, mach in (("L", L), ("N", N)):
+            for nm, scope, extra, invite in (("read key", "read", None, None), ("infrastructure key", "infrastructure", None, None),
+                                             ("deploy key", "deploy", {"workloads": ["job/sec042job"]}, None),
+                                             ("admin key", "admin", None, None),
+                                             ("join-as-worker token unused", "join-as-worker", None, "worker"),
+                                             ("join-as-controller token", "join-as-controller", None, "controller"),
+                                             ("join-as-worker token for a join", "join-as-worker", None, "worker")):
+                t = remote_token(f"create {nm} via {mach} ({tag})", scope, A, mach, extra, invite)
+                if t is None:
+                    emit("ABORT", reason="a token was not created", which=nm)
+                    sys.exit(1)
+                T_[(tag, nm)] = t
+                (SECRET_STORE["joins"] if scope.startswith("join") else SECRET_STORE["keys"])[t["id"]] = t["value"]
+        SECRET_STORE["keys"][A["id"]] = A["value"]
 
-    # --- secrets, remote (A)
-    for step, val in (("set", V["r1"]), ("set again with a new value (rotation, version 2)", V["r2"])):
-        st, j, t0, t1 = rest("PUT", "/v3/secrets/s042-remote", A["value"], {"value": val})
-        record(f"secret {step} (remote)", "secret_set", "remote", "m2", "s042-remote", [A["id"]], t0, t1, st == 200,
-               f"{st} version {j.get('version') if isinstance(j, dict) else None}", route="/v3/secrets/s042-remote")
-    st, j, t0, t1 = rest("POST", "/v3/secrets/s042-remote:rotate", A["value"], {"value": V["r2"]})
-    record("secret rotate action POST :rotate (remote)", "secret_set", "remote", "m2", "s042-remote", [A["id"]], t0, t1,
-           st // 100 == 2, f"{st} {str(j)[:80]}", route="/v3/secrets/s042-remote:rotate", expect_ok=False)
-    st, j, t0, t1 = rest("DELETE", "/v3/secrets/s042-remote", A["value"])
-    record("secret removed (remote)", "secret_removed", "remote", "m2", "s042-remote", [A["id"]], t0, t1, st == 200 and j.get("removed") is True, f"{st} {j}",
-           route="/v3/secrets/s042-remote")
+        # --- token creation on the socket: a read key and a join-as-worker invite, on L and on N (CLI, --context local)
+        LOC = {}
+        for tag, mach in (("L", L), ("N", N)):
+            t = local_token(f"create read key on the socket of {mach} ({tag})", mach, "token", "create", "--scope", "read")
+            LOC[(tag, "read")] = t
+            if t and t["value"]:
+                SECRET_STORE["keys"][t["id"]] = t["value"]
+            t = local_token(f"create join-as-worker token (invite) on the socket of {mach} ({tag})", mach, "machine", "invite",
+                            "--role", "worker", "--expires-in", "60m")
+            LOC[(tag, "invite")] = t
+            if t and t["value"]:
+                SECRET_STORE["joins"][t["id"]] = t["value"]
+        # --- the same three requests on the socket of N with curl, to compare the request id with the answer's
+        st_, j, t0, t1, rid = sock(N, "POST", "/v3/tokens", {"scope": "read"})
+        SK = {"id": j.get("id"), "value": j.get("value")}
+        add(f"create read key on the socket of {N} (curl)", "local (curl)", N, t0, t1, st_ == 201, st_,
+            [E("token.created", f"token/{SK['id']}", "local", rid, machines=[N])] if SK["id"] else [])
+        if SK["value"]:
+            SECRET_STORE["keys"][SK["id"]] = SK["value"]
+        st_, j, t0, t1, rid = sock(N, "POST", f"/v3/tokens/{SK['id']}:confirm", {})
+        add(f"confirm it on the socket of {N} (curl)", "local (curl)", N, t0, t1, st_ == 200, st_,
+            [E("token.confirmed", f"token/{SK['id']}", "local", rid, machines=[N])])
 
-    # --- the two refusals
-    st, j, t0, t1 = rest("PUT", "/v3/secrets/s042-refused", RD["value"], {"value": V["ref"]}, "m2")
-    record("refused: secret write with the read key", "refused", "remote", "m2", RD["id"], [RD["id"]], t0, t1, st == 403, f"{st} {str(j)[:100]}",
-           route="/v3/secrets/s042-refused")
-    st, j, t0, t1 = rest("POST", "/v3/tokens", IN["value"], {"scope": "read"}, "m2")
-    record("refused: token creation with the infrastructure key", "refused", "remote", "m2", IN["id"], [IN["id"]], t0, t1, st == 403, f"{st} {str(j)[:100]}",
-           route="/v3/tokens")
+        # --- secrets: set, set again with a new value (the rotation of 1.2.2), remove
+        for tag, mach, v1, v2 in (("L", L, V["rL1"], V["rL2"]), ("N", N, V["rN1"], V["rN2"])):
+            name = f"s042-remote-{tag.lower()}"
+            for step, val in (("set", v1), ("set again with a new value", v2)):
+                st_, j, t0, t1, rid = rest("PUT", f"/v3/secrets/{name}", A["value"], {"value": val}, mach)
+                add(f"secret {step} via {mach} ({tag}, remote)", "remote", mach, t0, t1, st_ == 200, f"{st_} version {j.get('version')}",
+                    [E("secret.set", f"secret/{name}", AA, rid, machines=[mach])])
+            st_, j, t0, t1, rid = rest("DELETE", f"/v3/secrets/{name}", A["value"], None, mach)
+            add(f"secret removed via {mach} ({tag}, remote)", "remote", mach, t0, t1, st_ == 200 and j.get("removed") is True, st_,
+                [E("secret.removed", f"secret/{name}", AA, rid, machines=[mach])])
+        for tag, mach, v1, v2 in (("L", L, V["lL1"], V["lL2"]), ("N", N, V["lN1"], V["lN2"])):
+            name = f"s042-local-{tag.lower()}"
+            for step, val in (("set", v1), ("set again with a new value", v2)):
+                rc, j, t0, t1 = local(mach, "secret", "set", name, "--value-stdin", stdin=val)
+                add(f"secret {step} on the socket of {mach} ({tag})", "local", mach, t0, t1, rc == 0, f"rc {rc}",
+                    [E("secret.set", f"secret/{name}", "local", machines=[mach])])
+            rc, j, t0, t1 = local(mach, "secret", "remove", name)
+            add(f"secret removed on the socket of {mach} ({tag})", "local", mach, t0, t1, rc == 0, f"rc {rc}",
+                [E("secret.removed", f"secret/{name}", "local", machines=[mach])])
+        st_, j, t0, t1, rid = sock(N, "PUT", "/v3/secrets/s042-sock", {"value": V["sk"]})
+        add(f"secret set on the socket of {N} (curl)", "local (curl)", N, t0, t1, st_ == 200, st_,
+            [E("secret.set", "secret/s042-sock", "local", rid, machines=[N])])
+        st_, j, t0, t1, rid = sock(N, "DELETE", "/v3/secrets/s042-sock")
+        add(f"secret removed on the socket of {N} (curl)", "local (curl)", N, t0, t1, st_ == 200, st_,
+            [E("secret.removed", "secret/s042-sock", "local", rid, machines=[N])])
 
-    # --- secrets, local (socket of m1)
-    for step, val in (("set", V["l1"]), ("set again with a new value (rotation, version 2)", V["l2"])):
-        rc, j, t0, t1 = local("m1", "secret", "set", "s042-local", "--value-stdin", stdin=val)
-        record(f"secret {step} (local)", "secret_set", "local", "m1", "s042-local", ["local"], t0, t1, rc == 0, f"rc {rc} {str(j)[:60] if rc else ''}")
-    rc, j, t0, t1 = local("m1", "secret", "remove", "s042-local")
-    record("secret removed (local)", "secret_removed", "local", "m1", "s042-local", ["local"], t0, t1, rc == 0, f"rc {rc}")
+        # --- refused: a secret write with a read key, a token creation with an infrastructure key; on L and on N
+        for tag, mach, vk in (("L", L, "refL"), ("N", N, "refN")):
+            rd, inf = T_[(tag, "read key")], T_[(tag, "infrastructure key")]
+            st_, j, t0, t1, rid = rest("PUT", f"/v3/secrets/s042-refused-{tag.lower()}", rd["value"], {"value": V[vk]}, mach)
+            add(f"refused: secret write with a read key via {mach} ({tag})", "remote", mach, t0, t1, st_ == 403, f"{st_} {str(j)[:100]}",
+                [E("request.refused", "PUT /v3/secrets/{name}", f"token/{rd['id']}", rid, "refused", [mach])])
+            st_, j, t0, t1, rid = rest("POST", "/v3/tokens", inf["value"], {"scope": "read"}, mach)
+            add(f"refused: token creation with an infrastructure key via {mach} ({tag})", "remote", mach, t0, t1, st_ == 403,
+                f"{st_} {str(j)[:100]}", [E("request.refused", "POST /v3/tokens", f"token/{inf['id']}", rid, "refused", [mach])])
 
-    # --- backup, remote and local
-    st, j, t0, t1 = rest("GET", "/v3/backup", A["value"], None, "m2", raw=True)
-    record("backup taken (remote)", "backup", "remote", "m2", "cluster", [A["id"]], t0, t1, st == 200 and j["bytes"] > 0, f"{st} {j.get('bytes')} bytes",
-           route="/v3/backup")
-    rc, j, t0, t1 = local("m1", "cluster", "backup", "--out", "/root/sec042-local-backup.db")
-    record("backup taken (local)", "backup", "local", "m1", "cluster", ["local"], t0, t1, rc == 0, f"rc {rc}")
-    subprocess.run(["docker", "exec", f"{P}-m1", "rm", "-f", "/root/sec042-local-backup.db"], capture_output=True)
+        # --- backup: remote (GET /v3/backup) and local (nca cluster backup), on L and on N
+        for tag, mach in (("L", L), ("N", N)):
+            st_, j, t0, t1, rid = rest("GET", "/v3/backup", A["value"], None, mach, raw=True)
+            add(f"backup taken via {mach} ({tag}, remote)", "remote", mach, t0, t1, st_ == 200 and j["bytes"] > 0, f"{st_} {j.get('bytes')} bytes",
+                [E("backup.taken", SUBJ_CLUSTER, AA, rid, machines=[mach])])
+            rc, j, t0, t1 = local(mach, "cluster", "backup", "--out", "/root/sec042-local-backup.db")
+            add(f"backup taken on the socket of {mach} ({tag})", "local", mach, t0, t1, rc == 0, f"rc {rc}",
+                [E("backup.taken", SUBJ_CLUSTER, "local", machines=[mach])])
+            subprocess.run(["docker", "exec", f"{P}-{mach}", "rm", "-f", "/root/sec042-local-backup.db"], capture_output=True)
 
-    # --- machines: m3 (worker, id ...3) removed with the infrastructure key, joins with JW1, is removed locally,
-    #     joins with a locally created token, leaves locally
-    def machines():
-        rc, j, *_ = local("m1", "machines")
-        return {m["address"]: m for m in j["items"]} if rc == 0 else {}
+        # --- machines: m3 (a worker) is removed and joins again, through L, N and T, ends with `machine leave`
+        def machines():
+            rc, j, *_ = local(L, "machines")
+            return {m["address"]: m for m in j["items"]} if rc == 0 else {}
 
-    def m3_id():
-        m = machines().get(f"{IP('m3')}:{live.ADMIN_PORT}")
-        return m["id"] if m else None
+        def m3_id():
+            m = machines().get(f"{IP('m3')}:{live.ADMIN_PORT}")
+            return m["id"] if m else None
 
-    def wait_left():
-        end = now() + 150
-        while now() < end:
-            r = subprocess.run(["docker", "exec", f"{P}-m3", "nca", "status"], capture_output=True, text=True)
-            if "left cluster" in (r.stdout + r.stderr) or "left its cluster" in (r.stdout + r.stderr):
-                return True
-            time.sleep(3)
-        return False
+        def wait_left():
+            end = now() + 150
+            while now() < end:
+                r = subprocess.run(["docker", "exec", f"{P}-m3", "nca", "status"], capture_output=True, text=True)
+                if "left cluster" in (r.stdout + r.stderr) or "left its cluster" in (r.stdout + r.stderr):
+                    return True
+                time.sleep(3)
+            return False
 
-    def join_m3(token, name, actors):
-        for attempt in range(3):
-            rc, j, t0, t1 = local("m3", "join", "--peer", f"{IP('m2')}:{live.ADMIN_PORT}", "--token-stdin",
-                                  "--advertise", f"{IP('m3')}:{live.ADMIN_PORT}", stdin=token + "\n")
-            if rc == 0:
-                break
-            emit("JOIN_RETRY", attempt=attempt, rc=rc, err=str(j)[:200])
-            time.sleep(10)
-        time.sleep(1)
-        mid = None
-        end = now() + 60
-        while now() < end and not mid:
-            mid = m3_id()
-            time.sleep(1)
-        record(name, "machine_joined", "local (join token)", "m2", mid, actors, t0, t1, rc == 0 and bool(mid), f"rc {rc}")
-        return mid
+        def join_m3(label, token, peer):
+            for attempt in range(3):
+                rc, j, t0, t1 = local("m3", "join", "--peer", f"{IP(peer)}:{live.ADMIN_PORT}", "--token-stdin",
+                                      "--advertise", f"{IP('m3')}:{live.ADMIN_PORT}", stdin=token["value"] + "\n")
+                if rc == 0:
+                    break
+                emit("JOIN_RETRY", attempt=attempt, rc=rc, err=str(j)[:200])
+                time.sleep(10)
+            mid = None
+            end = now() + 60
+            while now() < end and not mid:
+                mid = m3_id()
+                time.sleep(1)
+            add(label, "local (join token)", peer, t0, t1, rc == 0 and bool(mid), f"rc {rc}",
+                [E("machine.joined", f"machine/{mid}", f"token/{token['id']}", machines=[peer])] if mid else [])
+            return mid
 
-    old = m3_id()
-    st, j, t0, t1 = rest("DELETE", f"/v3/machines/{old}", IN["value"], None, "m2")
-    record("machine removed (remote, infrastructure key)", "machine_gone", "remote", "m2", old, [IN["id"]], t0, t1, st == 200 and j.get("removed") is True, f"{st} {j}",
-           route=f"/v3/machines/{old}")
-    emit("WAIT_LEFT", left=wait_left())
-    new1 = join_m3(JW1["value"], "machine joined (join token created remotely)", [JW1["id"], "local"])
-    time.sleep(8)
-    rc, j, t0, t1 = local("m1", "machine", "remove", new1 or "x")
-    record("machine removed (local)", "machine_gone", "local", "m1", new1, ["local"], t0, t1, rc == 0, f"rc {rc} {str(j)[:100]}")
-    emit("WAIT_LEFT", left=wait_left())
-    rc, j, t0, t1 = local("m1", "machine", "invite", "--role", "worker", "--expires-in", "60m")
-    LJ = {"id": j.get("id") if isinstance(j, dict) else None, "value": j.get("value") if isinstance(j, dict) else None}
-    record("create join-as-worker token (invite, local)", "token_created", "local", "m1", LJ["id"], ["local"], t0, t1, rc == 0 and bool(LJ["id"]), f"rc {rc}")
-    if LJ["value"]:
-        SECRET_STORE["joins"][LJ["id"]] = LJ["value"]
-    new2 = join_m3(LJ["value"], "machine joined (join token created locally)", [LJ["id"], "local"])
-    time.sleep(8)
-    rc, j, t0, t1 = local("m3", "machine", "leave", timeout=400)
-    record("machine left (local, machine leave on the machine)", "machine_gone", "local", "m3", new2, ["local"], t0, t1, rc == 0, f"rc {rc} {str(j)[:100]}")
+        def remove_remote(label, mid, key, mach):
+            st_, j, t0, t1, rid = rest("DELETE", f"/v3/machines/{mid}", key["value"], None, mach)
+            add(label, "remote", mach, t0, t1, st_ == 200 and j.get("removed") is True, f"{st_} {j}",
+                [E("machine.removed", f"machine/{mid}", f"token/{key['id']}", rid, machines=[mach])])
+            emit("WAIT_LEFT", left=wait_left())
 
-    # --- token revocation: every kind, remote with A; one locally
-    for name, tok in (("revoke read key", RD), ("revoke infrastructure key", IN), ("revoke deploy key", DP), ("revoke admin key", A2),
-                      ("revoke join-as-worker token", JW_UNUSED), ("revoke join-as-controller token", JC)):
-        st, j, t0, t1 = rest("DELETE", f"/v3/tokens/{tok['id']}", A["value"])
-        record(f"{name} (remote)", "token_revoked", "remote", "m2", tok["id"], [A["id"]], t0, t1, st == 200 and j.get("revoked") is True, f"{st} {j}",
-               route=f"/v3/tokens/{tok['id']}")
-    rc, j, t0, t1 = local("m1", "token", "revoke", LR["id"] or "x")
-    record("revoke read key (local)", "token_revoked", "local", "m1", LR["id"], ["local"], t0, t1, rc == 0 and isinstance(j, dict) and j.get("revoked") is True, f"rc {rc} {str(j)[:60]}")
+        def remove_local(label, mid, mach):
+            rc, j, t0, t1 = local(mach, "machine", "remove", mid or "x")
+            add(label, "local", mach, t0, t1, rc == 0, f"rc {rc} {str(j)[:100]}",
+                [E("machine.removed", f"machine/{mid}", "local", machines=[mach])])
+            emit("WAIT_LEFT", left=wait_left())
+
+        m = m3_id()
+        remove_remote(f"machine removed via {N} (remote, infrastructure key)", m, T_[("N", "infrastructure key")], N)
+        m = join_m3(f"machine joined through {N} (join token created via {L}, remote)", T_[("L", "join-as-worker token for a join")], N)
+        time.sleep(8)
+        remove_local(f"machine removed on the socket of {L}", m, L)
+        m = join_m3(f"machine joined through {L} (join token created on the socket of {N})", LOC[("N", "invite")], L)
+        time.sleep(8)
+        remove_remote(f"machine removed via {L} (remote, infrastructure key)", m, T_[("L", "infrastructure key")], L)
+        m = join_m3(f"machine joined through {T} (join token created on the socket of {L})", LOC[("L", "invite")], T)
+        time.sleep(8)
+        remove_local(f"machine removed on the socket of {N}", m, N)
+        m = join_m3(f"machine joined through {L} (join token created via {N}, remote)", T_[("N", "join-as-worker token for a join")], L)
+        time.sleep(8)
+        # the leader writes the line for a machine that is not a voter (docs/api/v3.md): the leader of this moment
+        now_leader = "m" + str(int(local(L, "cluster", "status")[1]["leader_id"]))
+        rc, j, t0, t1 = local("m3", "machine", "leave", timeout=400)
+        add("machine left (machine leave on the socket of m3, a worker)", "local", "m3", t0, t1, rc == 0, f"rc {rc} {str(j)[:100]}",
+            [E("machine.left", f"machine/{m}", "local", machines=[now_leader])])
+
+        # --- token revocation by the admin key: the tokens of L revoked through N and those of N through L (every kind)
+        for tag, mach in (("L", N), ("N", L)):
+            for nm in ("read key", "infrastructure key", "deploy key", "admin key", "join-as-worker token unused", "join-as-controller token"):
+                tok = T_[(tag, nm)]
+                st_, j, t0, t1, rid = rest("DELETE", f"/v3/tokens/{tok['id']}", A["value"], None, mach)
+                add(f"revoke {nm} created via {'L' if tag == 'L' else 'N'}, through {mach} (remote)", "remote", mach, t0, t1,
+                    st_ == 200 and j.get("revoked") is True, st_,
+                    [E("token.revoked", f"token/{tok['id']}", AA, rid, machines=[mach])])
+        for tag, mach in (("L", L), ("N", N)):
+            tok = LOC[(tag, "read")]
+            rc, j, t0, t1 = local(mach, "token", "revoke", tok["id"])
+            add(f"revoke read key on the socket of {mach} ({tag})", "local", mach, t0, t1, rc == 0 and isinstance(j, dict) and j.get("revoked") is True,
+                f"rc {rc}", [E("token.revoked", f"token/{tok['id']}", "local", machines=[mach])])
+        st_, j, t0, t1, rid = sock(N, "DELETE", f"/v3/tokens/{SK['id']}")
+        add(f"revoke read key on the socket of {N} (curl)", "local (curl)", N, t0, t1, st_ == 200 and j.get("revoked") is True, st_,
+            [E("token.revoked", f"token/{SK['id']}", "local", rid, machines=[N])])
+        st_, st2 = local(L, "cluster", "status")[1], None
+        leader_end = "m" + str(int(st_["leader_id"])) if isinstance(st_, dict) else None
+    finally:
+        fd = os.open(SECRETS_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump(SECRET_STORE, f)
 
     time.sleep(WINDOW_AFTER + 2)
-    ACTIONS_END = now()
-
-    # values file (mode 600) for the scan and a re-run of `scan`
-    fd = os.open(SECRETS_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump(SECRET_STORE, f)
-    collect(A, ACTIONS_END)
-    json.dump({"actions": ACTIONS, "start_load": uptime0, "end_load": open("/proc/loadavg").read().split()[:3], "admin_token_id": A["id"]},
-              open(STATE, "w"), indent=1)
+    collect(A)
+    json.dump({"calls": CALLS, "run_start": run_start, "start_load": uptime0, "end_load": open("/proc/loadavg").read().split()[:3],
+               "admin_token_id": A["id"], "leader": L, "non_leader": N, "third": T, "leader_end": leader_end,
+               "cluster": CLUSTER}, open(STATE, "w"), indent=1)
+    emit("LEADER", at_start=L, at_end=leader_end)
     analyse()
 
 
 # ---- collection -------------------------------------------------------------------------------------------------
-def collect(A, until):
+def collect(A):
     """Complete journals of the four machines and every event list, written under $LIVE_WORK."""
     for m in MACH:
         r = subprocess.run(["docker", "exec", f"{P}-{m}", "journalctl", "--no-pager", "-o", "json"], capture_output=True, timeout=300)
         with open(JOURNAL.format(m=m), "wb") as f:
             f.write(r.stdout)
         emit("JOURNAL", machine=m, bytes=len(r.stdout), lines=r.stdout.count(b"\n"))
-    events = []
-    token = None
-    seen_tokens = set()
-    while len(seen_tokens) < 60:
+    events, token, seen = [], None, set()
+    while len(seen) < 60:
         path = "/v3/events?limit=500" + (f"&page_token={token}" if token else "")
         st, j, *_ = rest("GET", path, A["value"])
         if st != 200:
@@ -350,9 +427,9 @@ def collect(A, until):
             break
         events += j["items"]
         token = j.get("next_page_token")
-        if not token or token in seen_tokens:
+        if not token or token in seen:
             break
-        seen_tokens.add(token)
+        seen.add(token)
     json.dump(events, open(os.path.join(WORK, f"sec042{TAG}-events.json"), "w"))
     local_events = {}
     for m in MACH:
@@ -376,71 +453,118 @@ def journal_lines(unit_only=True):
             msg = e.get("MESSAGE", "")
             if isinstance(msg, list):
                 msg = bytes(msg).decode("utf8", "replace")
-            out.append({"m": m, "t": int(e["__REALTIME_TIMESTAMP"]) / 1e6, "msg": msg, "unit": e.get("_SYSTEMD_UNIT")})
+            out.append({"m": m, "t": int(e["__REALTIME_TIMESTAMP"]) / 1e6, "msg": ANSI.sub("", msg), "unit": e.get("_SYSTEMD_UNIT")})
+    return out
+
+
+def audit_lines():
+    """Every line of every journal (all units) that is an audit line or mentions the audit target. Parsed fields or None."""
+    out = []
+    for x in journal_lines(unit_only=False):
+        if "nca::audit" not in x["msg"] and "audit action=" not in x["msg"]:
+            continue
+        mt = AUDIT_RX.search(x["msg"])
+        rec = dict(x)
+        rec["parsed"] = None
+        if mt:
+            rec["parsed"] = {"action": mt.group(1), "subject": mt.group(2), "actor": mt.group(3), "outcome": mt.group(4),
+                             "rid": mt.group(5), "dropped": mt.group(6)}
+        out.append(rec)
     return out
 
 
 # ---- judgement --------------------------------------------------------------------------------------------------
 def analyse():
     st = json.load(open(STATE))
-    actions = st["actions"]
-    events = json.load(open(os.path.join(WORK, f"sec042{TAG}-events.json")))
-    local_events = json.load(open(os.path.join(WORK, f"sec042{TAG}-local-events.json")))
-    lines = journal_lines()
-    rows, excerpts = [], []
-    for a in actions:
-        lo, hi = a["t_start"] - WINDOW_BEFORE, a["t_ok"] + WINDOW_AFTER
-        evs = [("event", e, ts(e)) for e in events if lo <= ts(e) <= hi]
-        evs += [("daemon event (" + m + ")", e, ts(e)) for m, es in local_events.items() for e in es if lo <= ts(e) <= hi]
-        jl = [("journal " + x["m"], x, x["t"]) for x in lines if lo <= x["t"] <= hi]
-        rx = re.compile(ACTION_RX[a["action"]], re.I)
-        subj = a["subject"]
-        refused = a["action"] == "refused"
-        matched = []  # records that name the action
-        for src, rec, t in evs + jl:
-            text = (rec["type"] + " " + json.dumps(rec, sort_keys=True)) if src.startswith(("event", "daemon")) else rec["msg"]
-            if rx.search(text) or (refused and a["subject"] in text and a["route"] in text):
-                matched.append((src, t, text, rec))
-        fields = {"action": [], "subject": [], "actor": [], "time": []}
-        for src, t, text, rec in matched:
-            tag = f"{src}" + (f"#{rec['id']}:{rec['type']}" if src.startswith(("event", "daemon")) else "")
-            fields["action"].append(tag)
-            if refused:
-                if a["subject"] in text and a["route"] in text:
-                    fields["subject"].append(tag)
-                    fields["actor"].append(tag)
-                continue
-            if subj and subj in text:
-                fields["subject"].append(tag)
-            if any((x in text if x != "local" else re.search(LOCAL_RX, text)) for x in a["actors"]):
-                fields["actor"].append(tag)
-            if lo <= t <= hi:
-                fields["time"].append(tag)
-        if refused:
-            fields["time"] = list(fields["subject"])
-        if a["action"] == "backup":
-            fields["subject"] = ["n/a: the record lists no subject for a backup"] + [f for f in fields["subject"]]
-        rows.append({k: a[k] for k in ("n", "name", "action", "via", "sent_to", "subject", "actors", "ok", "detail")} |
-                    {"seconds": round(a["t_ok"] - a["t_start"], 3), "fields": {k: sorted(set(v)) for k, v in fields.items()},
-                     "window_events": len(evs), "window_lines": len(jl), "matching_records": len(matched)})
-        excerpts.append((a, evs, jl, matched))
+    calls = st["calls"]
+    lines = audit_lines()
+    fresh = [x for x in lines if x["t"] >= st["run_start"]]
+    unparsed = [x for x in fresh if x["parsed"] is None]
+    rid_count = collections.Counter(x["parsed"]["rid"] for x in fresh if x["parsed"])
+    claimed = set()
+    rows = []
+    for c in calls:
+        lo, hi = c["t_start"] - WINDOW_BEFORE, c["t_ok"] + WINDOW_AFTER
+        if not c["exps"]:
+            rows.append({"n": c["n"], "name": c["name"], "via": c["via"], "sent_to": c["sent_to"], "ok": c["ok"], "detail": c["detail"],
+                         "seconds": round(c["t_ok"] - c["t_start"], 3), "expected": None, "problems": ["the call itself failed"]})
+            continue
+        for e in c["exps"]:
+            same = [i for i, x in enumerate(fresh) if x["parsed"] and x["parsed"]["action"] == e["action"] and x["parsed"]["subject"] == e["subject"]]
+            inwin = [i for i in same if i not in claimed and lo <= fresh[i]["t"] <= hi]
+            if e["rid"]:
+                inwin = [i for i in inwin if fresh[i]["parsed"]["rid"] == e["rid"]] or inwin
+            pick = min(inwin, key=lambda i: fresh[i]["t"]) if inwin else None
+            problems, found = [], None
+            if pick is None:
+                problems.append("no line with this action and subject within 0.5 s before the call to 5 s after its success"
+                                + (f" ({len(same)} line(s) with that action and subject exist outside it or are claimed)" if same else ""))
+            else:
+                claimed.add(pick)
+                x = fresh[pick]
+                p = x["parsed"]
+                found = {"machine": x["m"], "t": x["t"], "delay_after_success_s": round(x["t"] - c["t_ok"], 3), "unit": x["unit"], **p}
+                if p["actor"] != e["actor"]:
+                    problems.append(f"actor is {p['actor']!r}, expected {e['actor']!r}")
+                if p["outcome"] != e["outcome"]:
+                    problems.append(f"outcome is {p['outcome']!r}, expected {e['outcome']!r}")
+                if e["rid"]:
+                    if p["rid"] != e["rid"]:
+                        problems.append(f"request_id {p['rid']} is not the answer's {e['rid']}")
+                else:
+                    if not RID_RX.match(p["rid"]):
+                        problems.append(f"request_id {p['rid']!r} is not well formed")
+                    if rid_count[p["rid"]] != 1:
+                        problems.append(f"request_id {p['rid']} is on {rid_count[p['rid']]} lines")
+                if e["machines"] and x["m"] not in e["machines"]:
+                    problems.append(f"written on {x['m']}, expected {'/'.join(e['machines'])}")
+                if x["t"] > c["t_ok"] + WINDOW_AFTER:
+                    problems.append("later than 5 s after success")
+            rows.append({"n": c["n"], "name": c["name"], "via": c["via"], "sent_to": c["sent_to"], "ok": c["ok"], "detail": c["detail"],
+                         "seconds": round(c["t_ok"] - c["t_start"], 3), "expected": e, "found": found, "problems": problems})
+            if not c["ok"] and c["expect_ok"]:
+                rows[-1]["problems"].append("the call itself failed")
+    # duplicates: an unclaimed line with the action and subject of an expectation
+    exp_keys = {(r["expected"]["action"], r["expected"]["subject"]) for r in rows if r["expected"]}
+    strays = [x for i, x in enumerate(fresh) if i not in claimed and x["parsed"]]
+    for r in rows:
+        if r["expected"]:
+            k = (r["expected"]["action"], r["expected"]["subject"])
+            dups = [x for x in strays if (x["parsed"]["action"], x["parsed"]["subject"]) == k]
+            r["other_lines_same_action_subject"] = [{"machine": x["m"], "t": x["t"], "rid": x["parsed"]["rid"], "actor": x["parsed"]["actor"]} for x in dups]
+            if dups:
+                r["problems"].append(f"{len(dups)} more line(s) for the same action and subject, on {sorted({x['m'] for x in dups})}")
+    failed = [r for r in rows if r["problems"]]
+    by_action = collections.Counter((r["expected"] or {}).get("action", "?") for r in failed)
+    total_by_action = collections.Counter((r["expected"] or {}).get("action", "?") for r in rows)
     print_table(rows)
-    write_assets(st, rows, excerpts)
-    scan()
+    emit("SUMMARY", expected_lines=sum(1 for r in rows if r["expected"]), calls=len(calls), failed_expectations=len(failed),
+         failed_by_action=dict(by_action), expectations_by_action=dict(total_by_action),
+         audit_lines_in_run=len(fresh), unclaimed_lines=len(strays), unparsed_audit_lines=len(unparsed),
+         lines_before_run=len(lines) - len(fresh))
+    for x in strays[:50]:
+        emit("UNCLAIMED", machine=x["m"], action=x["parsed"]["action"], subject=x["parsed"]["subject"], actor=x["parsed"]["actor"],
+             outcome=x["parsed"]["outcome"])
+    for x in unparsed[:20]:
+        emit("UNPARSED", machine=x["m"], msg=x["msg"][:200])
+    write_assets(st, rows, fresh, strays, unparsed)
+    scan(fresh)
+    verdict = not failed and not strays and not unparsed
+    emit("RESULT", all_expectations_met=verdict, failed_actions=sorted(by_action))
 
 
 def print_table(rows):
-    print("\n| # | action | via | subject | actor | action named | subject | actor | time |")
+    print("\n| # | call | via | sent to | expected line | found on | delay s | problems |")
     for r in rows:
-        f = r["fields"]
+        e = r["expected"]
+        f = r.get("found")
+        exp = f"{e['action']} {e['subject']} {e['actor']} {e['outcome']}" if e else "-"
+        fnd = f"{f['machine']}" if f else "none"
+        dl = f["delay_after_success_s"] if f else ""
+        print(f"| {r['n']} | {r['name']} | {r['via']} | {r['sent_to']} | {exp} | {fnd} | {dl} | {'; '.join(r['problems']) or 'ok'} |")
 
-        def cell(k):
-            v = [x for x in f[k] if not x.startswith("n/a")]
-            return (str(len(v)) + " " + ", ".join(v[:2])) if v else ("n/a" if f[k] and k == "subject" else "NO")
-        print(f"| {r['n']} | {r['name']} | {r['via']} | {r['subject']} | {','.join(r['actors'])} | {cell('action')} | {cell('subject')} | {cell('actor')} | {cell('time')} |")
 
-
-def write_assets(st, rows, excerpts):
+def write_assets(st, rows, fresh, strays, unparsed):
     os.makedirs(ASSETS, exist_ok=True)
     sen = sentinels()
     redacted = [0]
@@ -454,23 +578,11 @@ def write_assets(st, rows, excerpts):
                     redacted[0] += 1
         return s
 
-    json.dump(rows, open(os.path.join(ASSETS, "actions.json"), "w"), indent=1)
-    noisy = re.compile(r"openraft|::swim|reconciler|raft::|scheduler|usage|net::|proxy|wake")
-    with open(os.path.join(ASSETS, "windows.txt"), "w") as f:
-        for a, evs, jl, matched in excerpts:
-            f.write(f"## {a['n']} {a['name']} via {a['via']} sent to {a['sent_to']}  call {time.strftime('%H:%M:%S', time.gmtime(a['t_start']))}.{int(a['t_start'] % 1 * 1000):03d} -> "
-                    f"success {time.strftime('%H:%M:%S', time.gmtime(a['t_ok']))}.{int(a['t_ok'] % 1 * 1000):03d} ({a['t_ok'] - a['t_start']:.3f} s) detail: {red(a['detail'])}\n")
-            f.write(f"   window {a['t_start'] - WINDOW_BEFORE:.3f} .. {a['t_ok'] + WINDOW_AFTER:.3f}: {len(evs)} events, {len(jl)} nca journal lines, {len(matched)} naming the action\n")
-            for src, rec, t in evs:
-                f.write(f"   {src} {time.strftime('%H:%M:%S', time.gmtime(t))}.{int(t % 1 * 1000):03d} {red(json.dumps(rec, sort_keys=True))[:400]}\n")
-            omitted = 0
-            for src, rec, t in jl:
-                if noisy.search(rec["msg"]):
-                    omitted += 1
-                    continue
-                f.write(f"   {src} {time.strftime('%H:%M:%S', time.gmtime(t))}.{int(t % 1 * 1000):03d} {red(rec['msg'])[:300]}\n")
-            f.write(f"   ({omitted} journal lines of raft, swim, reconciler, scheduler, usage, net, proxy and wake omitted here; all were read by the check)\n")
-    emit("ASSETS", redactions=redacted[0], dir=ASSETS)
+    json.dump(rows, open(os.path.join(ASSETS, "actions.json"), "w"), indent=1, default=str)
+    with open(os.path.join(ASSETS, "audit-lines.txt"), "w") as f:
+        for x in sorted(fresh, key=lambda x: x["t"]):
+            f.write(f"{x['m']} {time.strftime('%H:%M:%S', time.gmtime(x['t']))}.{int(x['t'] % 1 * 1000):03d} {red(x['msg'])}\n")
+    emit("ASSETS", redactions=redacted[0], dir=ASSETS, audit_lines=len(fresh))
 
 
 # ---- sentinel scan ----------------------------------------------------------------------------------------------
@@ -499,21 +611,8 @@ def _b64(data, urlsafe):
     return (base64.urlsafe_b64encode(data) if urlsafe else base64.b64encode(data)).rstrip(b"=")
 
 
-def forms(val):
-    """The value as it is, in base64 (3 alignments), base64url (3 alignments) and hex (both cases)."""
-    out = [val, binascii.hexlify(val), binascii.hexlify(val).upper()]
-    for urlsafe in (False, True):
-        for k in (0, 1, 2):
-            enc = _b64(b"\0" * k + val, urlsafe)
-            lead = {0: 0, 1: 2, 2: 3}[k]
-            rem = (k + len(val)) % 3
-            trail = {0: 0, 1: 3, 2: 2}[rem]
-            f = enc[lead:len(enc) - trail] if trail else enc[lead:]
-            out.append(f)
-    return list(dict.fromkeys(x for x in out if len(x) >= 12))
-
-
 def form_names(val):
+    """The value as it is, in hex (both cases), base64 (3 alignments) and base64url (3 alignments)."""
     names = ["raw", "hex", "HEX"] + [f"{'b64url' if u else 'b64'}+{k}" for u in (False, True) for k in (0, 1, 2)]
     fs = [val, binascii.hexlify(val), binascii.hexlify(val).upper()]
     for u in (False, True):
@@ -526,6 +625,10 @@ def form_names(val):
     return list(zip(names, fs))
 
 
+def forms(val):
+    return list(dict.fromkeys(f for _n, f in form_names(val) if len(f) >= 12))
+
+
 def count_all(corpus, sen):
     """{(category, form): number of occurrences of any value of the category in that form}; counts only."""
     res = {}
@@ -536,59 +639,44 @@ def count_all(corpus, sen):
     return res
 
 
-def scan():
+def scan(fresh=None):
     sen = sentinels()
+    if fresh is None:
+        st = json.load(open(STATE))
+        fresh = [x for x in audit_lines() if x["t"] >= st["run_start"]]
     corpora = {}
     for m in MACH:
-        corpora[f"journal {m} (all units)"] = open(JOURNAL.format(m=m), "rb").read()
+        corpora[f"journal {m} (all units, whole journal)"] = open(JOURNAL.format(m=m), "rb").read()
     corpora["cluster events"] = open(os.path.join(WORK, f"sec042{TAG}-events.json"), "rb").read()
     corpora["daemon events"] = open(os.path.join(WORK, f"sec042{TAG}-local-events.json"), "rb").read()
-    st = json.load(open(STATE))
-    audit = "\n".join(x["msg"] for x in journal_lines() if re.search("|".join(ACTION_RX.values()), x["msg"], re.I)).encode()
-    corpora["audit lines (nca lines naming any action)"] = audit
-    result = {}
-    total = 0
+    corpora["audit lines of the run"] = "\n".join(x["msg"] for x in fresh).encode()
+    result, total = {}, 0
     for name, data in corpora.items():
         c = count_all(data, sen)
         n = sum(c.values())
-        total += n
         pem = len(re.findall(rb"PRIVATE KEY", data))
-        total += pem
+        total += n + pem
         result[name] = {"bytes": len(data), "hits": n, "private key headers": pem}
         emit("SCAN", corpus=name, bytes=len(data), hits=n, private_key_headers=pem)
-    # planted positive: one value of each category in each form, appended to the first journal in memory
-    base = corpora["journal m1 (all units)"]
+    # planted positive: one value of each category in each form, appended in memory to a copy of two corpora
     planted = {}
-    for cat in ("secret value", "api key", "join token"):
-        val = next(v for c, _l, v in sen if c == cat)
-        for name, f in form_names(val):
-            if len(f) < 12:
-                continue
-            before = count_all(base, sen)[(cat, name)]
-            after = count_all(base + b"\nplanted " + f + b"\n", sen)[(cat, name)]
-            planted[f"{cat} / {name}"] = after - before
-    clean = count_all(base + b"\nplanted nothing of any value\n", sen)
+    for corp in ("journal m1 (all units, whole journal)", "audit lines of the run"):
+        base = corpora[corp]
+        before_all = count_all(base, sen)
+        for cat in ("secret value", "api key", "join token"):
+            val = next(v for c, _l, v in sen if c == cat)
+            for name, f in form_names(val):
+                if len(f) < 12:
+                    continue
+                after = count_all(base + b"\nplanted " + f + b"\n", sen)[(cat, name)]
+                planted[f"{corp} / {cat} / {name}"] = after - before_all[(cat, name)]
     ok = all(v >= 1 for v in planted.values())
     emit("PLANTED", forms=len(planted), found_in_all=ok, minimum=min(planted.values()), maximum=max(planted.values()))
-    emit("SCAN_TOTAL", sentinel_values=len(sen), hits=total, categories=sorted({c for c, *_ in sen}),
+    emit("SCAN_TOTAL", sentinel_values=len(sen), by_category=dict(collections.Counter(c for c, *_ in sen)), hits=total,
          private_keys_supplied=0, note="no private key was supplied; the generic PEM header search is the private key sentinel")
     os.makedirs(ASSETS, exist_ok=True)
-    json.dump({"sentinel_values": len(sen), "by_category": {c: sum(1 for x in sen if x[0] == c) for c in {x[0] for x in sen}},
-               "corpora": result, "planted": planted, "total_hits": total}, open(os.path.join(ASSETS, "scan.json"), "w"), indent=1)
-
-
-def subjects():
-    """Extra, not part of the judgement: how often each token id and secret name of the run occurs anywhere in the complete
-    journals (all units, all four machines) and in the event lists. Counts only."""
-    st = json.load(open(STATE))
-    names = sorted({a["subject"] for a in st["actions"] if a["subject"] and a["subject"] != "cluster" and not a["subject"].startswith("0000")}
-                   | {st["admin_token_id"]})
-    journals = b"".join(open(JOURNAL.format(m=m), "rb").read() for m in MACH)
-    events = open(os.path.join(WORK, f"sec042{TAG}-events.json"), "rb").read() + open(os.path.join(WORK, f"sec042{TAG}-local-events.json"), "rb").read()
-    res = {n: {"journals": journals.count(n.encode()), "events": events.count(n.encode())} for n in names}
-    emit("SUBJECTS", ids_and_names=len(names), with_any_hit=sum(1 for v in res.values() if v["journals"] or v["events"]), counts=res)
-    os.makedirs(ASSETS, exist_ok=True)
-    json.dump(res, open(os.path.join(ASSETS, "subjects.json"), "w"), indent=1)
+    json.dump({"sentinel_values": len(sen), "by_category": dict(collections.Counter(c for c, *_ in sen)), "corpora": result,
+               "planted": planted, "planted_all_found": ok, "total_hits": total}, open(os.path.join(ASSETS, "scan.json"), "w"), indent=1)
 
 
 def export():
@@ -609,8 +697,11 @@ def export():
     os.makedirs(ASSETS, exist_ok=True)
     for src, dst in ((f"sec042{TAG}-events.json", "events.json"), (f"sec042{TAG}-local-events.json", "daemon-events.json")):
         open(os.path.join(ASSETS, dst), "w").write(red(json.dumps(json.load(open(os.path.join(WORK, src))), indent=1, sort_keys=True)))
+    noisy = re.compile(r"openraft|::swim|reconciler|raft::|scheduler|usage|net::|proxy|wake")
     with gzip.open(os.path.join(ASSETS, "journal-nca-unit.txt.gz"), "wt") as f:
         for x in sorted(journal_lines(), key=lambda x: (x["m"], x["t"])):
+            if noisy.search(x["msg"]):
+                continue
             f.write(f"{x['m']} {time.strftime('%H:%M:%S', time.gmtime(x['t']))}.{int(x['t'] % 1 * 1000):03d} {red(x['msg'])}\n")
     emit("EXPORT", redactions=redacted[0], dir=ASSETS)
 
@@ -623,7 +714,5 @@ if __name__ == "__main__":
         analyse()
     elif cmd == "export":
         export()
-    elif cmd == "subjects":
-        subjects()
     else:
-        sys.exit("usage: check.py run|scan")
+        sys.exit("usage: check.py run|scan|export")
