@@ -65,3 +65,7 @@ Live control (`live/control/`, the same cluster, the SDK copy M2 as the real SDK
 ## Findings
 
 No defect of the product was found: the SDK passed every sentence it was tested on. Observations that are not defects: the daemon logs no request, so reconnections cannot be counted from its journal; the reading of "successful reconnect" in S6; the 5-consecutive-cuts limit above.
+
+## Verdict
+
+PASS. Two live runs with 11 reconnections (daemon restarts, resets and idle cuts) gave exactly the events of an uninterrupted watch on another controller and of the raw log: no repeat, no gap. The scripted cuts after 1, 2 and 3 events, the refusing endpoint (5 attempts, an error after 8.2 s) and the reconnect at attempt 3 behaved as the record says. Reconnections were counted by the forwarder and by the SDK's own calls, because the daemon writes no request log. The control that reconnects with the first cursor repeats events. The two reruns were for faults of the check.
