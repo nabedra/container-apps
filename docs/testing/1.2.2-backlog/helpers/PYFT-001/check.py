@@ -87,7 +87,7 @@ controller; the record says "stops" and the bound is judged for `nca stop` only.
 
 Negative control: a copy of the SDK where, once any attempt of a call has failed (no answer, 503 or 504), the client
 stays disconnected: every later attempt raises TransportError without connecting (mutate.py). It runs the same check
-(1 round per fault, 1 stop round). Expected: where the product's first attempt fails in an episode, the mutant fails
+(2 rounds per fault, 1 stop round; decided before the control ran, to make a failed first attempt likely). Expected: where the product's first attempt fails in an episode, the mutant fails
 E-W (a TransportError, not UnavailableError, from the retry) and E-10 (ten TransportErrors); in E-A it fails "the first
 call after the restart succeeds". If in the product no episode shows a failed first attempt, the control's E-10 failure
 cannot show in the leader episodes and the control's failure is then E-A only: that is stated in the evidence.
