@@ -1,0 +1,211 @@
+{
+ "ca": {
+  "aki": null,
+  "ca": true,
+  "issuer": "CN=nca cluster CA nca-bl-pycmp005",
+  "serial": "77efd9d2b9eedfbac0d8b0ab8615ea7afd0e107e",
+  "sha256": "69bce34f7916c462a8e14ad924337f561ebd8a53cd6ec8ec31fb1c6528f2f79a",
+  "ski": "41:5E:85:3A:DF:59:02:39:82:63:95:50:E6:CC:C0:2D:CA:E0:B8:2F",
+  "subject": "CN=nca cluster CA nca-bl-pycmp005"
+ },
+ "rows": [
+  {
+   "aki_equals_key_ca_ski": true,
+   "aki_present": true,
+   "chain_issuers": [
+    "CN=nca cluster CA nca-bl-pycmp005",
+    "CN=nca cluster CA nca-bl-pycmp005"
+   ],
+   "ip": "172.31.246.11",
+   "kind": "admin (no server name)",
+   "leaf": {
+    "aki": "41:5E:85:3A:DF:59:02:39:82:63:95:50:E6:CC:C0:2D:CA:E0:B8:2F",
+    "ca": false,
+    "issuer": "CN=nca cluster CA nca-bl-pycmp005",
+    "san": [
+     "172.31.246.11"
+    ],
+    "serial": "7fb6ae907c12bcb673378de2d6fa6f5d",
+    "sha256": "c7bbb547beda61a579e327ecd86f093390003fbbd9074a831dcd36c3ffccc193",
+    "ski": "51:E6:7B:FB:00:D2:6E:1A:B4:84:BD:66:18:F7:C3:D5:62:08:C7:9E",
+    "subject": "CN=nca admin 0000000000000001"
+   },
+   "machine": "m1",
+   "strict_handshake_with_key_ca": "ok TLSv1.3"
+  },
+  {
+   "aki_equals_key_ca_ski": true,
+   "aki_present": true,
+   "chain_issuers": [
+    "CN=nca cluster CA nca-bl-pycmp005",
+    "CN=nca cluster CA nca-bl-pycmp005"
+   ],
+   "ip": "172.31.246.11",
+   "kind": "machine (nca-peer)",
+   "leaf": {
+    "aki": "41:5E:85:3A:DF:59:02:39:82:63:95:50:E6:CC:C0:2D:CA:E0:B8:2F",
+    "ca": false,
+    "issuer": "CN=nca cluster CA nca-bl-pycmp005",
+    "san": [
+     "nca-peer",
+     "m0000000000000001.nca",
+     "172.31.246.11"
+    ],
+    "serial": "460e10e4ea3092cfd1b5dbe70c459357",
+    "sha256": "7cdbfb56cd4476a80b458a9fae6ac4cb4cf0c63d8f7ef7f5aee4775b9d0747d7",
+    "ski": "74:3B:38:46:D1:3F:81:00:FA:51:F7:C5:73:0A:49:31:4A:E6:B0:00",
+    "subject": "OU=nca control plane,CN=0000000000000001"
+   },
+   "machine": "m1"
+  },
+  {
+   "aki_equals_key_ca_ski": true,
+   "aki_present": true,
+   "chain_issuers": [
+    "CN=nca cluster CA nca-bl-pycmp005",
+    "CN=nca cluster CA nca-bl-pycmp005"
+   ],
+   "ip": "172.31.246.12",
+   "kind": "admin (no server name)",
+   "leaf": {
+    "aki": "41:5E:85:3A:DF:59:02:39:82:63:95:50:E6:CC:C0:2D:CA:E0:B8:2F",
+    "ca": false,
+    "issuer": "CN=nca cluster CA nca-bl-pycmp005",
+    "san": [
+     "172.31.246.12"
+    ],
+    "serial": "4f58783ea1c1911555a71dd2e752c483",
+    "sha256": "fb0193467c13a72732ba0cf09cd32cae15c4626aec3b6c510ec0cc39d1fc4074",
+    "ski": "DB:60:16:93:F0:5E:B9:B4:37:12:46:82:6D:89:03:E9:D7:26:BB:1C",
+    "subject": "CN=nca admin 0000000000000002"
+   },
+   "machine": "m2",
+   "strict_handshake_with_key_ca": "ok TLSv1.3"
+  },
+  {
+   "aki_equals_key_ca_ski": true,
+   "aki_present": true,
+   "chain_issuers": [
+    "CN=nca cluster CA nca-bl-pycmp005",
+    "CN=nca cluster CA nca-bl-pycmp005"
+   ],
+   "ip": "172.31.246.12",
+   "kind": "machine (nca-peer)",
+   "leaf": {
+    "aki": "41:5E:85:3A:DF:59:02:39:82:63:95:50:E6:CC:C0:2D:CA:E0:B8:2F",
+    "ca": false,
+    "issuer": "CN=nca cluster CA nca-bl-pycmp005",
+    "san": [
+     "nca-peer",
+     "m0000000000000002.nca",
+     "172.31.246.12"
+    ],
+    "serial": "28af44ccb27e47a7c4827b109683aa27",
+    "sha256": "a0379e7084a83e53af4e5b4fcccf5b9a055b49792fea47800ddc6b9e603edabf",
+    "ski": "84:A7:D8:AF:7F:46:92:63:C3:08:97:08:82:FF:BA:E5:46:13:0D:6D",
+    "subject": "OU=nca control plane,CN=0000000000000002"
+   },
+   "machine": "m2"
+  },
+  {
+   "aki_equals_key_ca_ski": true,
+   "aki_present": true,
+   "chain_issuers": [
+    "CN=nca cluster CA nca-bl-pycmp005",
+    "CN=nca cluster CA nca-bl-pycmp005"
+   ],
+   "ip": "172.31.246.14",
+   "kind": "admin (no server name)",
+   "leaf": {
+    "aki": "41:5E:85:3A:DF:59:02:39:82:63:95:50:E6:CC:C0:2D:CA:E0:B8:2F",
+    "ca": false,
+    "issuer": "CN=nca cluster CA nca-bl-pycmp005",
+    "san": [
+     "172.31.246.14"
+    ],
+    "serial": "674f9fc9bf8d414a7e5e57c1e7f35189",
+    "sha256": "ca42730bafc256dd9bf611de54e782f337f8312897f4c6e00b68e465b475da99",
+    "ski": "A0:AB:1B:A1:32:3A:25:0D:E6:6B:46:60:BE:B1:A3:96:A8:10:0E:81",
+    "subject": "CN=nca admin 0000000000000004"
+   },
+   "machine": "m4",
+   "strict_handshake_with_key_ca": "ok TLSv1.3"
+  },
+  {
+   "aki_equals_key_ca_ski": true,
+   "aki_present": true,
+   "chain_issuers": [
+    "CN=nca cluster CA nca-bl-pycmp005",
+    "CN=nca cluster CA nca-bl-pycmp005"
+   ],
+   "ip": "172.31.246.14",
+   "kind": "machine (nca-peer)",
+   "leaf": {
+    "aki": "41:5E:85:3A:DF:59:02:39:82:63:95:50:E6:CC:C0:2D:CA:E0:B8:2F",
+    "ca": false,
+    "issuer": "CN=nca cluster CA nca-bl-pycmp005",
+    "san": [
+     "nca-peer",
+     "m0000000000000004.nca",
+     "172.31.246.14"
+    ],
+    "serial": "23dd8919b4095cb5cdcfb2586ca13207",
+    "sha256": "a61c6d67a552274f08593240e1dbcfa3b4d9cd32dbc3c86965ba0b10a3be5a99",
+    "ski": "6D:59:03:25:2D:94:24:85:AB:30:F1:2A:A3:35:02:EB:41:D7:D3:B2",
+    "subject": "OU=nca control plane,CN=0000000000000004"
+   },
+   "machine": "m4"
+  },
+  {
+   "aki_equals_key_ca_ski": false,
+   "aki_present": true,
+   "chain_issuers": [
+    "CN=nca cluster CA nca-bl-pycmp005 workers",
+    "CN=nca cluster CA nca-bl-pycmp005 workers"
+   ],
+   "ip": "172.31.246.13",
+   "kind": "admin (no server name)",
+   "leaf": {
+    "aki": "B7:3D:F7:4F:92:B5:43:E7:6D:F7:9D:84:FB:CF:3C:BF:EF:7B:21:A1",
+    "ca": false,
+    "issuer": "CN=nca cluster CA nca-bl-pycmp005 workers",
+    "san": [
+     "nca-peer",
+     "m0000000000000003.nca",
+     "172.31.246.13"
+    ],
+    "serial": "800515bf228b30fd18387ab9482697",
+    "sha256": "6ca5658b1e73db3ef9614c9e3e1bb33552a1dbd1d996252fc52989256d6de3f9",
+    "ski": "CA:F5:42:DD:E3:83:5A:DE:87:A7:68:76:F3:66:15:B1:A9:00:D4:E6",
+    "subject": "CN=0000000000000003"
+   },
+   "machine": "m3",
+   "strict_handshake_with_key_ca": "refused: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1081)"
+  },
+  {
+   "aki_equals_key_ca_ski": false,
+   "aki_present": true,
+   "chain_issuers": [
+    "CN=nca cluster CA nca-bl-pycmp005 workers",
+    "CN=nca cluster CA nca-bl-pycmp005 workers"
+   ],
+   "ip": "172.31.246.13",
+   "kind": "machine (nca-peer)",
+   "leaf": {
+    "aki": "B7:3D:F7:4F:92:B5:43:E7:6D:F7:9D:84:FB:CF:3C:BF:EF:7B:21:A1",
+    "ca": false,
+    "issuer": "CN=nca cluster CA nca-bl-pycmp005 workers",
+    "san": [
+     "nca-peer",
+     "m0000000000000003.nca",
+     "172.31.246.13"
+    ],
+    "serial": "800515bf228b30fd18387ab9482697",
+    "sha256": "6ca5658b1e73db3ef9614c9e3e1bb33552a1dbd1d996252fc52989256d6de3f9",
+    "ski": "CA:F5:42:DD:E3:83:5A:DE:87:A7:68:76:F3:66:15:B1:A9:00:D4:E6",
+    "subject": "CN=0000000000000003"
+   },
+   "machine": "m3"
+  }
+ ]
+}
