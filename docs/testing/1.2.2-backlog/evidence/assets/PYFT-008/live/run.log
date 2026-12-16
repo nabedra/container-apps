@@ -1,0 +1,114 @@
+commit d521e464a9fa7ae8cd49e424e374e5542016da39  python Python 3.14.4  ss utility, iproute2-6.19.0
+sdk tree sha256 790e94205245c7c98206f8e5a6dbae5a130fcd1debe455fcd72a84cf171c9ef3
+binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+uptime  18:10:53 up  6:18,  1 user,  load average: 3.25, 7.20, 9.39
+== prepare and enroll ==
+Prepared nca-bl-pyft008 at 172.31.235.29:5000; log /home/dev/nca123/live-nca-bl-pyft008/fixture.log
+nca 1.2.2
+Enrolled nca-bl-pyft008, controllers m1/m2/m4 and worker m3
+== cluster ==
+voters 3 machines 4 quorum True leader 0000000000000001
+0000000000000001 controller active 1.2.2
+0000000000000002 controller active 1.2.2
+0000000000000003 worker active 1.2.2
+0000000000000004 controller active 1.2.2
+m2 172.31.235.12:7400 reachable from the host
+== setup: jobs and an app ==
+cluster status: 4 machines
+deployed: pyft008-run, pyft008-long, pyft008-app
+long run r-92659d92689eab5a: running
+setup: every expectation met
+== follow (real SDK) ==
+== follow: a run that prints a number every 0.1 s for 20 s ==
+run r-0220d24fdecf51e2 started, state pending; uptime (12.56591796875, 9.36572265625, 9.90576171875)
+Traceback (most recent call last):
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYFT-008/live_check.py", line 238, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYFT-008/live_check.py", line 227, in main
+    {"setup": lambda: setup(), "teardown": lambda: teardown(), "follow": lambda: follow(rows), "leave": lambda: leave(rows)}[args.what]()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYFT-008/live_check.py", line 227, in <lambda>
+    {"setup": lambda: setup(), "teardown": lambda: teardown(), "follow": lambda: follow(rows), "leave": lambda: leave(rows)}[args.what]()
+                                                                                 ~~~~~~^^^^^^
+  File "/home/dev/nca123/t2/docs/testing/1.2.2-backlog/helpers/PYFT-008/live_check.py", line 166, in follow
+    output = [log.message for log in admin.jobs.runs.logs(run.id)]
+                                     ~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/home/dev/nca123/t2/sdk/python/src/nabedra_container_apps/_jobs.py", line 122, in logs
+    return LogStream(self._transport.stream(path, query=query, replace_invalid=True))
+                     ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t2/sdk/python/src/nabedra_container_apps/_transport.py", line 1059, in stream
+    answer = self._call(
+        "GET", path, target, None, None, None, (), call_deadline, stream=True, attempts=MAX_ATTEMPTS if retry else 1
+    )
+  File "/home/dev/nca123/t2/sdk/python/src/nabedra_container_apps/_transport.py", line 1312, in _call
+    raise wire_error
+nabedra_container_apps.errors.ConflictError: conflict: docker: 409 can not get logs from container which is dead or marked for removal (request req_30ef105e84f74b0480b0fffa7cf4a4da)
+uptime  18:13:20 up  6:21,  1 user,  load average: 14.79, 10.18, 10.16
+== leave (real SDK) ==
+== leave: sockets of this process to 172.31.235.12:7400; sdk /home/dev/nca123/t2/sdk/python/src/nabedra_container_apps/__init__.py ==
+  live/apps.logs break over a temporary: lines=10 released_after_s=0.011 referenced_by_caller=no (temporary)
+  live/jobs.runs.logs break over a temporary: lines=10 released_after_s=0.011 referenced_by_caller=no (temporary)
+  live/apps.logs break, iterator kept, close(): lines=10 held_1s_after_plain_break_with_kept_iterator=1 released_after_close_s=0.007 closed_twice_without_error=True
+  live/jobs.runs.logs break, iterator kept, close(): lines=10 held_1s_after_plain_break_with_kept_iterator=1 released_after_close_s=0.007 closed_twice_without_error=True
+  live/apps.logs leaving a with block: lines=10 released_after_s=0.009
+  live/jobs.runs.logs leaving a with block: lines=10 released_after_s=0.01
+  live/apps.logs close() from a second thread: lines_before_close=453 loop_ended_after_s=0.022 loop_error=None released_after_s=0.032
+  live/jobs.runs.logs close() from a second thread: lines_before_close=336 loop_ended_after_s=0.023 loop_error=None released_after_s=0.031
+  live/sync loop, close() from a second thread: loop=sync events_before_close=0 loop_ended_after_s=0.096 loop_error=None released_after_s=0.102
+  live/async loop, close() from a second thread: loop=async events_before_close=0 loop_ended_after_s=0.006 loop_error=None released_after_s=0.013
+  live/leaving the with block: released_after_s=0.007 next_after_block=StopIteration anext_after_block=StopAsyncIteration
+  live/close() in the iterating thread, sync: loop=sync step_after_close=StopIteration step_took_s=0.0 released_after_s=0.008
+  live/close() in the iterating thread, async: loop=async step_after_close=StopAsyncIteration step_took_s=0.001 released_after_s=0.007
+  live/close() three times: released_after_first_close_s=0.007 second_and_third_close_error=None held_after_second_close=0
+leave: every expectation met
+uptime  18:13:31 up  6:21,  1 user,  load average: 16.28, 10.67, 10.32
+== leave on the negative control (a copy of the SDK whose released streams keep their connection) ==
+mutant tree sha256 26228e1064826cf947c7d9baf4236138c3f5e9879f6267b14ce337c74a5ae966
+== leave: sockets of this process to 172.31.235.12:7400; sdk /tmp/nca-bl-pyft008-live.TRjeTs/src/nabedra_container_apps/__init__.py ==
+FAIL live/apps.logs break over a temporary: after `break` over a temporary: still 1 socket(s) held 2.0 s after ([('TIME-WAIT', '172.31.235.1:40528'), ('TIME-WAIT', '172.31.235.1:40530'), ('TIME-WAIT', '172.31.235.1:40538'), ('TIME-WAIT', '172.31.235.1:40552'), ('TIME-WAIT', '172.31.235.1:40554'), ('TIME-WAIT', '172.31.235.1:40558'), ('ESTAB', '172.31.235.1:40568'), ('TIME-WAIT', '172.31.235.1:59656')])
+  live/apps.logs break over a temporary: lines=10 released_after_s=None referenced_by_caller=no (temporary)
+FAIL live/jobs.runs.logs break over a temporary: before the break 2 socket(s) held, expected 1
+FAIL live/jobs.runs.logs break over a temporary: after `break` over a temporary: still 2 socket(s) held 2.0 s after ([('TIME-WAIT', '172.31.235.1:40528'), ('TIME-WAIT', '172.31.235.1:40530'), ('TIME-WAIT', '172.31.235.1:40538'), ('TIME-WAIT', '172.31.235.1:40552'), ('TIME-WAIT', '172.31.235.1:40554'), ('TIME-WAIT', '172.31.235.1:40558'), ('ESTAB', '172.31.235.1:40568'), ('ESTAB', '172.31.235.1:40572'), ('TIME-WAIT', '172.31.235.1:59656')])
+  live/jobs.runs.logs break over a temporary: lines=10 released_after_s=None referenced_by_caller=no (temporary)
+FAIL live/apps.logs break, iterator kept, close(): after it.close(): still 3 socket(s) held 2.0 s after ([('TIME-WAIT', '172.31.235.1:40528'), ('TIME-WAIT', '172.31.235.1:40530'), ('TIME-WAIT', '172.31.235.1:40538'), ('TIME-WAIT', '172.31.235.1:40552'), ('TIME-WAIT', '172.31.235.1:40554'), ('TIME-WAIT', '172.31.235.1:40558'), ('ESTAB', '172.31.235.1:40568'), ('ESTAB', '172.31.235.1:40572'), ('ESTAB', '172.31.235.1:52960')])
+  live/apps.logs break, iterator kept, close(): lines=10 held_1s_after_plain_break_with_kept_iterator=3 released_after_close_s=None closed_twice_without_error=True
+FAIL live/jobs.runs.logs break, iterator kept, close(): after it.close(): still 4 socket(s) held 2.0 s after ([('TIME-WAIT', '172.31.235.1:40528'), ('TIME-WAIT', '172.31.235.1:40530'), ('TIME-WAIT', '172.31.235.1:40538'), ('TIME-WAIT', '172.31.235.1:40552'), ('TIME-WAIT', '172.31.235.1:40554'), ('TIME-WAIT', '172.31.235.1:40558'), ('ESTAB', '172.31.235.1:40568'), ('ESTAB', '172.31.235.1:40572'), ('ESTAB', '172.31.235.1:52960'), ('ESTAB', '172.31.235.1:52964')])
+  live/jobs.runs.logs break, iterator kept, close(): lines=10 held_1s_after_plain_break_with_kept_iterator=4 released_after_close_s=None closed_twice_without_error=True
+FAIL live/apps.logs leaving a with block: inside the block 5 socket(s) held, expected 1
+FAIL live/apps.logs leaving a with block: after leaving the `with` block: still 5 socket(s) held 2.0 s after ([('TIME-WAIT', '172.31.235.1:40528'), ('TIME-WAIT', '172.31.235.1:40530'), ('TIME-WAIT', '172.31.235.1:40538'), ('TIME-WAIT', '172.31.235.1:40552'), ('TIME-WAIT', '172.31.235.1:40554'), ('TIME-WAIT', '172.31.235.1:40558'), ('ESTAB', '172.31.235.1:40568'), ('ESTAB', '172.31.235.1:40572'), ('ESTAB', '172.31.235.1:47076'), ('ESTAB', '172.31.235.1:52960'), ('ESTAB', '172.31.235.1:52964')])
+  live/apps.logs leaving a with block: lines=10 released_after_s=None
+FAIL live/jobs.runs.logs leaving a with block: inside the block 6 socket(s) held, expected 1
+FAIL live/jobs.runs.logs leaving a with block: after leaving the `with` block: still 6 socket(s) held 2.0 s after ([('TIME-WAIT', '172.31.235.1:40528'), ('TIME-WAIT', '172.31.235.1:40530'), ('TIME-WAIT', '172.31.235.1:40538'), ('TIME-WAIT', '172.31.235.1:40552'), ('TIME-WAIT', '172.31.235.1:40554'), ('TIME-WAIT', '172.31.235.1:40558'), ('ESTAB', '172.31.235.1:40568'), ('ESTAB', '172.31.235.1:40572'), ('ESTAB', '172.31.235.1:47076'), ('ESTAB', '172.31.235.1:47082'), ('ESTAB', '172.31.235.1:52960'), ('ESTAB', '172.31.235.1:52964')])
+  live/jobs.runs.logs leaving a with block: lines=10 released_after_s=None
+FAIL live/apps.logs close() from a second thread: after close() from a second thread: still 7 socket(s) held 2.0 s after ([('TIME-WAIT', '172.31.235.1:40528'), ('TIME-WAIT', '172.31.235.1:40530'), ('TIME-WAIT', '172.31.235.1:40538'), ('TIME-WAIT', '172.31.235.1:40552'), ('TIME-WAIT', '172.31.235.1:40554'), ('TIME-WAIT', '172.31.235.1:40558'), ('ESTAB', '172.31.235.1:40568'), ('ESTAB', '172.31.235.1:40572'), ('ESTAB', '172.31.235.1:47076'), ('ESTAB', '172.31.235.1:47082'), ('ESTAB', '172.31.235.1:47090'), ('ESTAB', '172.31.235.1:52960'), ('ESTAB', '172.31.235.1:52964')])
+  live/apps.logs close() from a second thread: lines_before_close=718 loop_ended_after_s=0.028 loop_error=None released_after_s=None
+FAIL live/jobs.runs.logs close() from a second thread: after close() from a second thread: still 8 socket(s) held 2.0 s after ([('TIME-WAIT', '172.31.235.1:40528'), ('TIME-WAIT', '172.31.235.1:40530'), ('TIME-WAIT', '172.31.235.1:40538'), ('TIME-WAIT', '172.31.235.1:40552'), ('TIME-WAIT', '172.31.235.1:40554'), ('TIME-WAIT', '172.31.235.1:40558'), ('ESTAB', '172.31.235.1:40568'), ('ESTAB', '172.31.235.1:40572'), ('ESTAB', '172.31.235.1:47076'), ('ESTAB', '172.31.235.1:47082'), ('ESTAB', '172.31.235.1:47090'), ('ESTAB', '172.31.235.1:52960'), ('ESTAB', '172.31.235.1:52964'), ('ESTAB', '172.31.235.1:57120')])
+  live/jobs.runs.logs close() from a second thread: lines_before_close=636 loop_ended_after_s=0.014 loop_error=None released_after_s=None
+FAIL live/sync loop, close() from a second thread: before the close 9 socket(s) held, expected 1
+FAIL live/sync loop, close() from a second thread: after Watch.close() from a second thread: still 9 socket(s) held 2.0 s after ([('TIME-WAIT', '172.31.235.1:40528'), ('TIME-WAIT', '172.31.235.1:40530'), ('TIME-WAIT', '172.31.235.1:40538'), ('TIME-WAIT', '172.31.235.1:40552'), ('TIME-WAIT', '172.31.235.1:40554'), ('TIME-WAIT', '172.31.235.1:40558'), ('ESTAB', '172.31.235.1:40568'), ('ESTAB', '172.31.235.1:40572'), ('ESTAB', '172.31.235.1:47076'), ('ESTAB', '172.31.235.1:47082'), ('ESTAB', '172.31.235.1:47090'), ('ESTAB', '172.31.235.1:52960'), ('ESTAB', '172.31.235.1:52964'), ('ESTAB', '172.31.235.1:57120'), ('ESTAB', '172.31.235.1:57136')])
+  live/sync loop, close() from a second thread: loop=sync events_before_close=0 loop_ended_after_s=0.095 loop_error=None released_after_s=None
+FAIL live/async loop, close() from a second thread: before the close 10 socket(s) held, expected 1
+FAIL live/async loop, close() from a second thread: after Watch.close() from a second thread: still 10 socket(s) held 2.0 s after ([('TIME-WAIT', '172.31.235.1:40528'), ('TIME-WAIT', '172.31.235.1:40530'), ('TIME-WAIT', '172.31.235.1:40538'), ('TIME-WAIT', '172.31.235.1:40552'), ('TIME-WAIT', '172.31.235.1:40554'), ('TIME-WAIT', '172.31.235.1:40558'), ('ESTAB', '172.31.235.1:40568'), ('ESTAB', '172.31.235.1:40572'), ('ESTAB', '172.31.235.1:47076'), ('ESTAB', '172.31.235.1:47082'), ('ESTAB', '172.31.235.1:47090'), ('ESTAB', '172.31.235.1:52960'), ('ESTAB', '172.31.235.1:52964'), ('ESTAB', '172.31.235.1:57120'), ('ESTAB', '172.31.235.1:57136'), ('ESTAB', '172.31.235.1:57152')])
+  live/async loop, close() from a second thread: loop=async events_before_close=0 loop_ended_after_s=0.098 loop_error=None released_after_s=None
+FAIL live/leaving the with block: inside the block 11 socket(s) held, expected 1
+FAIL live/leaving the with block: after leaving the `with` block of a Watch: still 11 socket(s) held 2.0 s after ([('ESTAB', '172.31.235.1:37542'), ('TIME-WAIT', '172.31.235.1:40528'), ('TIME-WAIT', '172.31.235.1:40530'), ('TIME-WAIT', '172.31.235.1:40538'), ('TIME-WAIT', '172.31.235.1:40552'), ('TIME-WAIT', '172.31.235.1:40554'), ('TIME-WAIT', '172.31.235.1:40558'), ('ESTAB', '172.31.235.1:40568'), ('ESTAB', '172.31.235.1:40572'), ('ESTAB', '172.31.235.1:47076'), ('ESTAB', '172.31.235.1:47082'), ('ESTAB', '172.31.235.1:47090'), ('ESTAB', '172.31.235.1:52960'), ('ESTAB', '172.31.235.1:52964'), ('ESTAB', '172.31.235.1:57120'), ('ESTAB', '172.31.235.1:57136'), ('ESTAB', '172.31.235.1:57152')])
+FAIL live/leaving the with block: 11 socket(s) held after the iteration calls
+  live/leaving the with block: released_after_s=None next_after_block=StopIteration anext_after_block=StopAsyncIteration
+FAIL live/close() in the iterating thread, sync: after Watch.close() in the same thread: still 12 socket(s) held 2.0 s after ([('ESTAB', '172.31.235.1:37542'), ('ESTAB', '172.31.235.1:37548'), ('TIME-WAIT', '172.31.235.1:40528'), ('TIME-WAIT', '172.31.235.1:40530'), ('TIME-WAIT', '172.31.235.1:40538'), ('TIME-WAIT', '172.31.235.1:40552'), ('TIME-WAIT', '172.31.235.1:40554'), ('TIME-WAIT', '172.31.235.1:40558'), ('ESTAB', '172.31.235.1:40568'), ('ESTAB', '172.31.235.1:40572'), ('ESTAB', '172.31.235.1:47076'), ('ESTAB', '172.31.235.1:47082'), ('ESTAB', '172.31.235.1:47090'), ('ESTAB', '172.31.235.1:52960'), ('ESTAB', '172.31.235.1:52964'), ('ESTAB', '172.31.235.1:57120'), ('ESTAB', '172.31.235.1:57136'), ('ESTAB', '172.31.235.1:57152')])
+  live/close() in the iterating thread, sync: loop=sync step_after_close=StopIteration step_took_s=0.0 released_after_s=None
+FAIL live/close() in the iterating thread, async: after Watch.close() in the same thread: still 13 socket(s) held 2.0 s after ([('ESTAB', '172.31.235.1:37542'), ('ESTAB', '172.31.235.1:37548'), ('ESTAB', '172.31.235.1:37550'), ('TIME-WAIT', '172.31.235.1:40528'), ('TIME-WAIT', '172.31.235.1:40530'), ('TIME-WAIT', '172.31.235.1:40538'), ('TIME-WAIT', '172.31.235.1:40552'), ('TIME-WAIT', '172.31.235.1:40554'), ('TIME-WAIT', '172.31.235.1:40558'), ('ESTAB', '172.31.235.1:40568'), ('ESTAB', '172.31.235.1:40572'), ('ESTAB', '172.31.235.1:47076'), ('ESTAB', '172.31.235.1:47082'), ('ESTAB', '172.31.235.1:47090'), ('ESTAB', '172.31.235.1:52960'), ('ESTAB', '172.31.235.1:52964'), ('ESTAB', '172.31.235.1:57120'), ('ESTAB', '172.31.235.1:57136'), ('ESTAB', '172.31.235.1:57152')])
+  live/close() in the iterating thread, async: loop=async step_after_close=StopAsyncIteration step_took_s=0.001 released_after_s=None
+FAIL live/close() three times: after the first close(): still 14 socket(s) held 2.0 s after ([('ESTAB', '172.31.235.1:37542'), ('ESTAB', '172.31.235.1:37548'), ('ESTAB', '172.31.235.1:37550'), ('TIME-WAIT', '172.31.235.1:40528'), ('TIME-WAIT', '172.31.235.1:40530'), ('TIME-WAIT', '172.31.235.1:40538'), ('TIME-WAIT', '172.31.235.1:40552'), ('TIME-WAIT', '172.31.235.1:40554'), ('TIME-WAIT', '172.31.235.1:40558'), ('ESTAB', '172.31.235.1:40568'), ('ESTAB', '172.31.235.1:40572'), ('ESTAB', '172.31.235.1:47076'), ('ESTAB', '172.31.235.1:47082'), ('ESTAB', '172.31.235.1:47090'), ('ESTAB', '172.31.235.1:52960'), ('ESTAB', '172.31.235.1:52964'), ('ESTAB', '172.31.235.1:57120'), ('ESTAB', '172.31.235.1:57136'), ('ESTAB', '172.31.235.1:57152'), ('ESTAB', '172.31.235.1:58494')])
+FAIL live/close() three times: 14 socket(s) held after the second close()
+  live/close() three times: released_after_first_close_s=None second_and_third_close_error=None held_after_second_close=14
+FAILED: 22 expectation(s) not met
+control exit code 1 (must not be 0)
+== teardown ==
+remove jobs: ConflictError: conflict: cron "pyft008-long" has a pending or running run r-92659d92689eab5a; cancel it or wait for it to finish (request req_1fc7dfdd93c848e4a25cea976db8ca04)
+teardown: every expectation met
+== result: 1 part(s) of the real SDK with failed expectations ==
+(an empty list above: the product tree is unchanged)
+== cleaning up ==
+left with prefix nca-bl-pyft008: containers 0, networks 0, volumes 0
+uptime  18:14:43 up  6:22,  1 user,  load average: 23.04, 13.33, 11.24

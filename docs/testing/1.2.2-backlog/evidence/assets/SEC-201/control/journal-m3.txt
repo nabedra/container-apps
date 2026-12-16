@@ -1,0 +1,2 @@
+2026-12-16T17:22:39+00:00 m3 nca[510]: 2026-12-16T17:22:39.299443Z  INFO nabedra_container_apps::auth::admin_cert: issued the admin certificate machine=0000000000000003 names=["10.77.0.50"]
+2026-12-16T17:23:05+00:00 m3 nca[656]: 2026-12-16T17:23:05.733495Z  INFO nabedra_container_apps::auth::admin_cert: issued the admin certificate machine=0000000000000003 names=["10.77.0.50"]
