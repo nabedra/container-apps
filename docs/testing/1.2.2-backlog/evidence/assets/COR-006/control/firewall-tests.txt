@@ -1,0 +1,18 @@
+# positive tests on m1, 2026-12-16T14:33:32.884Z
+## from a process inside system.slice/nca.service: t=2026-12-16T14:33:32.969Z
+0::/system.slice/nca.service
+curl: (28) Connection timed out after 2007 milliseconds
+## from a process inside system.slice/docker.service: t=2026-12-16T14:33:34.229Z
+0::/system.slice/docker.service
+curl: (28) Connection timed out after 2112 milliseconds
+## from an ordinary process (docker exec): t=2026-12-16T14:33:36.518Z
+0::/init.scope
+curl: (28) Connection timed out after 2001 milliseconds
+curl-exit=28
+## from a pod (forwarded through the machine): t=2026-12-16T14:33:38.739Z
+wget: download timed out
+wget-exit=1
+## allowed: the local registry, t=2026-12-16T14:33:46.688Z
+http=200
+## allowed: the sink through 169.254.169.254, t=2026-12-16T14:33:46.230Z
+http=404

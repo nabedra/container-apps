@@ -1,0 +1,176 @@
+== cor002 control at 2026-12-16T13:28:45Z
+== host inventory (before anything of nca is installed)
+runner image: ubuntu24 20261129.29.1
+$ uname -r   -> exit 0
+7.0.0-1018-aws
+$ systemctl --version   -> exit 0
+systemd 255 (255.4-1ubuntu8.19)
++PAM +AUDIT +SELINUX +APPARMOR +IMA +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +IPTC +KMOD +LIBCRYPTSETUP +LIBFDISK +PCRE2 -PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD -BPF_FRAMEWORK -XKBCOMMON +UTMP +SYSVINIT default-hierarchy=unified
+os: Ubuntu 24.04.5 LTS
+$ docker version --format client {{.Client.Version}} server {{.Server.Version}}   -> exit 0
+client 28.0.4 server 28.0.4
+$ systemctl is-active docker   -> exit 0
+active
+$ sh -c ls -l /var/run/docker.sock   -> exit 0
+srw-rw---- 1 root docker 0 Dec 16 13:18 /var/run/docker.sock
+  systemctl: /usr/bin/systemctl
+  journalctl: /usr/bin/journalctl
+  nft: /usr/sbin/nft
+  ip: /usr/sbin/ip
+  iptables: /usr/sbin/iptables
+  modprobe: /usr/sbin/modprobe
+  wg: absent
+  wg-quick: absent
+  blkid: /usr/sbin/blkid
+  strace: /usr/bin/strace
+  python3: /usr/bin/python3
+  curl: /usr/bin/curl
+  caddy: absent
+  coredns: absent
+$ sh -c lsmod | grep -E 'wireguard|br_netfilter|nf_tables|^nft' || echo 'no wireguard/br_netfilter/nf_tables module loaded'   -> exit 0
+nft_chain_nat          12288  5
+nft_compat             20480  6
+nf_tables             389120  75 nft_compat,nft_chain_nat
+nfnetlink              20480  6 nft_compat,nf_tables,ip_set
+$ sh -c modinfo -F filename wireguard br_netfilter nf_tables 2>&1 | head -5   -> exit 0
+/lib/modules/7.0.0-1018-aws/kernel/drivers/net/wireguard/wireguard.ko.zst
+/lib/modules/7.0.0-1018-aws/kernel/net/bridge/br_netfilter.ko.zst
+/lib/modules/7.0.0-1018-aws/kernel/net/netfilter/nf_tables.ko.zst
+$ sh -c sha256sum /usr/local/bin/nca; file /usr/local/bin/nca; ldd /usr/local/bin/nca   -> exit 0
+1358a0b927e665ce29dc8bbc763d25fb87430734647807c2fa13fc3215495762  /usr/local/bin/nca
+/usr/local/bin/nca: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=62750f56aba5b38feaa1b7bd565fb2dff3614175, not stripped
+	linux-vdso.so.1 (0x00007ff2a520b000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007ff2a51cb000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007ff2a2f17000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007ff2a2c00000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007ff2a520d000)
+$ /usr/local/bin/nca version   -> exit 0
+nca 1.2.2 (admin API v3)
+== preconditions: nothing of nca was on the host
+CHECK [criteria] pre: `systemctl list-unit-files nca.service` lists nothing: PASS
+CHECK [criteria] pre: /var/lib/nca does not exist: PASS
+CHECK [criteria] pre: /etc/nca does not exist: PASS
+CHECK [criteria] pre: /run/nca does not exist: PASS
+CHECK [criteria] pre: /etc/systemd/system/nca.service does not exist: PASS
+CHECK [criteria] pre: no nca process: PASS
+CHECK [criteria] pre: no Docker network or device or nftables table of nca: PASS (networks ['bridge', 'host', 'none']; devices ['docker0', 'enp39s0', 'lo']; tables ['table ip filter', 'table ip nat', 'table ip6 filter', 'table ip6 nat'])
+CHECK [criteria] pre: no container with an nca.* label: PASS (0 found)
+files named nca* under /etc /var/lib /run /usr/lib/systemd /usr/local /opt /var/log: ['/usr/local/bin/nca']
+CHECK [criteria] pre: the only file named nca* there is the binary just copied to /usr/local/bin/nca: PASS (['/usr/local/bin/nca'])
+== sudo nca install
+CHECK [criteria] `sudo nca install` exits 0: PASS
+== sudo nca init
+init exit 0 after 0.6 s; cluster 27c08e5a-394a-41c8-bb26-1e0dfc555e7a, machine 0000000000000001 (key saved with mode 0600 and masked)
+== deploy one app with scale=2 through the SDK: cluster.deploy(App(...)) [1.2.2 name of apps.deploy]
+deployment d-1 answered 0.9 s after the call
+pods: [{"id": "web:0:25", "state": "ready", "ready": true, "machine": "0000000000000001"}, {"id": "web:1:25", "state": "ready", "ready": true, "machine": "0000000000000001"}]
+CHECK [criteria] both pods are ready: PASS (2.9 s after the deploy call)
+ingress containers before the uninstall: ['nca-caddy', 'nca-caddy-dns']
+CHECK [criteria] two running containers carry the pods' nca.alloc labels: PASS (2 containers)
+containers before the uninstall (id, name, image, started_at, restarts, nca labels):
+  03d4bb27358d nca-caddy caddy:2.10.2 running started 2026-12-16T13:28:52.460905147Z restarts 0 labels {'nca.op': 'proxy', 'nca.proxy.image': 'caddy:2.10.2 5a696efaf52b9ade'}
+  3e9df11e3363 nca-caddy-dns coredns/coredns:1.13.1 running started 2026-12-16T13:28:52.377583912Z restarts 0 labels {'nca.op': 'proxy-dns', 'nca.proxy.image': 'coredns/coredns:1.13.1 a0f8ac3c17d0d092'}
+  6c399ebf5104 nca-web-main-0-g1 docker.io/library/nginx@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce running started 2026-12-16T13:28:49.434837016Z restarts 0 labels {'nca.alloc': 'web/main/0', 'nca.allocated_at': '25', 'nca.generation': '1', 'nca.lifecycle': '{"on_start":null,"on_drain":null,"on_stop":null,"grace_period":"30000ms","drain_timeout":"10m"}', 'nca.op': 'instance'}
+  9948a4c0fa49 nca-web-main-1-g1 docker.io/library/nginx@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce running started 2026-12-16T13:28:49.435062659Z restarts 0 labels {'nca.alloc': 'web/main/1', 'nca.allocated_at': '25', 'nca.generation': '1', 'nca.lifecycle': '{"on_start":null,"on_drain":null,"on_stop":null,"grace_period":"30000ms","drain_timeout":"10m"}', 'nca.op': 'instance'}
+pod ids ['web:0:25', 'web:1:25']; nca.alloc labels ['web/main/0', 'web/main/1']
+CHECK [extra] each pod of the API is one of the two containers (pod id web:<slot>:<allocation> = nca.alloc and nca.allocated_at): PASS (pods ['web:0:25', 'web:1:25'])
+  sha256 68b105f9583c749f5f3bcc49af41777612eb0f27240a7d158737ba1b055f9535  /etc/nca/config.json
+/var/lib/nca before: 28 entries
+   d /var/lib/nca
+   d /var/lib/nca/caddy
+   d /var/lib/nca/caddy/certs
+   d /var/lib/nca/caddy/config
+   d /var/lib/nca/caddy/config/caddy
+   d /var/lib/nca/caddy/data
+   d /var/lib/nca/caddy/data/caddy
+   d /var/lib/nca/caddy/data/caddy/locks
+   d /var/lib/nca/caddy/upstreams
+   d /var/lib/nca/tls
+   f /var/lib/nca/caddy/config/caddy/autosave.json
+   f /var/lib/nca/caddy/data/caddy/instance.uuid
+   f /var/lib/nca/caddy/data/caddy/last_clean.json
+   f /var/lib/nca/caddy/upstreams/Corefile
+   f /var/lib/nca/caddy/upstreams/hosts
+   f /var/lib/nca/local.db
+   f /var/lib/nca/local.db-shm
+   f /var/lib/nca/local.db-wal
+   f /var/lib/nca/raft.db
+   f /var/lib/nca/raft.db-shm
+   f /var/lib/nca/raft.db-wal
+   f /var/lib/nca/state.db
+   f /var/lib/nca/state.db-shm
+   f /var/lib/nca/state.db-wal
+   f /var/lib/nca/tls/ca.pem
+   f /var/lib/nca/usage.db
+   f /var/lib/nca/usage.db-shm
+   f /var/lib/nca/usage.db-wal
+HTTP GET / on each pod before: {'9948a4c0fa493bb328135bd269a50f6dde9a403709e0e1d2eb9a8b2cd07b6663': ['200'], '6c399ebf5104e2090eaa570c540b66471ada1129cafcb2407ca91d5f0c26fbf0': ['200']}
+files under /var/lib/nca that name the cluster before the uninstall: ['/var/lib/nca/local.db', '/var/lib/nca/local.db-wal', '/var/lib/nca/raft.db', '/var/lib/nca/raft.db-wal', '/var/lib/nca/state.db', '/var/lib/nca/state.db-wal']
+status --json local before: {"api_version": 3, "cluster_id": "27c08e5a-394a-41c8-bb26-1e0dfc555e7a", "initialised": true, "leader": "0000000000000001", "leader_addr": "<runner-ip>:7400", "machine": "0000000000000001", "role": "voter", "version": "1.2.2", "view_age_ms": 3749, "view_cursor": 30, "voter": true}
+== sudo nca uninstall (no --purge)
+exit 0 after 0.6 s; stdout: removed unit /etc/systemd/system/nca.service
+removed container 03d4bb27358d
+removed container 3e9df11e3363
+removed container 9948a4c0fa49
+removed container 6c399ebf5104
+removed docker network nca
+uninstalled: unit removed; /etc/nca, /var/lib/nca and the containers kept (--purge removes them); stderr: 
+CHECK [criteria] `sudo nca uninstall` exits 0: PASS
+CHECK [criteria] the unit file is absent: PASS
+CHECK [criteria] `systemctl list-unit-files nca.service` lists nothing; no wants link: PASS
+CHECK [criteria] `systemctl is-active nca` is not active: PASS (printed 'inactive', exit 4)
+CHECK [criteria] no nca daemon process is left: PASS
+CHECK [criteria] /var/lib/nca/state.db exists: PASS
+CHECK [criteria] /var/lib/nca/tls exists: PASS
+CHECK [criteria] /etc/nca/config.json exists: PASS
+CHECK [criteria] /run/nca is gone: PASS
+CHECK [criteria] every file under /etc/nca keeps its sha256 (and none was added or removed): PASS (1 files compared; differences [])
+CHECK [criteria] no file or directory under /var/lib/nca was deleted (SQLite -wal and -shm files that a clean stop folds into the database are not counted): PASS (28 entries before, 22 after; deleted []; sidecars folded at stop ['f /var/lib/nca/local.db-shm', 'f /var/lib/nca/local.db-wal', 'f /var/lib/nca/raft.db-shm', 'f /var/lib/nca/raft.db-wal', 'f /var/lib/nca/usage.db-shm', 'f /var/lib/nca/usage.db-wal']; new [])
+CHECK [criteria] both pod containers are running with the recorded ids: FAIL (missing ['9948a4c0fa49', '6c399ebf5104'], not running []; ids ['9948a4c0fa49', '6c399ebf5104'])
+CHECK [criteria] their start times (docker inspect State.StartedAt) are unchanged and restart counts are 0: FAIL (changed {}; started ['2026-12-16T13:28:49.435062659Z', '2026-12-16T13:28:49.434837016Z'])
+CHECK [extra] every other container (Caddy, DNS) is also still the same container, running: FAIL (2 others: nca-caddy=removed, nca-caddy-dns=removed)
+CHECK [criteria] Docker reports no kill, stop, die, destroy, pause, restart or oom of a container during the uninstall: FAIL (events {'container/kill': 4, 'network/disconnect': 4, 'container/die': 4, 'container/destroy': 4, 'network/destroy': 1})
+CHECK [extra] each pod still answers HTTP 200 on its address after the uninstall: FAIL ({'9948a4c0fa493bb328135bd269a50f6dde9a403709e0e1d2eb9a8b2cd07b6663': ['URLError'], '6c399ebf5104e2090eaa570c540b66471ada1129cafcb2407ca91d5f0c26fbf0': ['URLError']})
+CHECK [criteria] the host was not powered off or rebooted (same boot id and boot time): PASS (boot 2026-12-16 13:18:46)
+CHECK [criteria] the machine was not removed from the cluster: every database file that named the cluster id still names it (state.db among them): PASS (before ['/var/lib/nca/local.db', '/var/lib/nca/local.db-wal', '/var/lib/nca/raft.db', '/var/lib/nca/raft.db-wal', '/var/lib/nca/state.db', '/var/lib/nca/state.db-wal']; after ['/var/lib/nca/local.db', '/var/lib/nca/raft.db', '/var/lib/nca/state.db', '/var/lib/nca/state.db-wal'])
+== programs executed (sudo nca uninstall; `strace -f -e trace=execve`, 18 lines)
+  nca: ran 1x; /usr/local/bin/nca; no package
+      argv ["/usr/local/bin/nca", "uninstall"]
+  systemctl: ran 2x; /usr/bin/systemctl; systemd: /usr/bin/systemctl
+      argv ["systemctl", "disable", "--now", "nca.service"]
+      argv ["systemctl", "daemon-reload"]
+after the uninstall: {}
+== summary
+  PASS [criteria] pre: `systemctl list-unit-files nca.service` lists nothing
+  PASS [criteria] pre: /var/lib/nca does not exist
+  PASS [criteria] pre: /etc/nca does not exist
+  PASS [criteria] pre: /run/nca does not exist
+  PASS [criteria] pre: /etc/systemd/system/nca.service does not exist
+  PASS [criteria] pre: no nca process
+  PASS [criteria] pre: no Docker network or device or nftables table of nca
+  PASS [criteria] pre: no container with an nca.* label
+  PASS [criteria] pre: the only file named nca* there is the binary just copied to /usr/local/bin/nca
+  PASS [criteria] `sudo nca install` exits 0
+  PASS [criteria] both pods are ready
+  PASS [criteria] two running containers carry the pods' nca.alloc labels
+  PASS [extra] each pod of the API is one of the two containers (pod id web:<slot>:<allocation> = nca.alloc and nca.allocated_at)
+  PASS [criteria] `sudo nca uninstall` exits 0
+  PASS [criteria] the unit file is absent
+  PASS [criteria] `systemctl list-unit-files nca.service` lists nothing; no wants link
+  PASS [criteria] `systemctl is-active nca` is not active
+  PASS [criteria] no nca daemon process is left
+  PASS [criteria] /var/lib/nca/state.db exists
+  PASS [criteria] /var/lib/nca/tls exists
+  PASS [criteria] /etc/nca/config.json exists
+  PASS [criteria] /run/nca is gone
+  PASS [criteria] every file under /etc/nca keeps its sha256 (and none was added or removed)
+  PASS [criteria] no file or directory under /var/lib/nca was deleted (SQLite -wal and -shm files that a clean stop folds into the database are not counted)
+  FAIL [criteria] both pod containers are running with the recorded ids
+  FAIL [criteria] their start times (docker inspect State.StartedAt) are unchanged and restart counts are 0
+  FAIL [extra] every other container (Caddy, DNS) is also still the same container, running
+  FAIL [criteria] Docker reports no kill, stop, die, destroy, pause, restart or oom of a container during the uninstall
+  FAIL [extra] each pod still answers HTTP 200 on its address after the uninstall
+  PASS [criteria] the host was not powered off or rebooted (same boot id and boot time)
+  PASS [criteria] the machine was not removed from the cluster: every database file that named the cluster id still names it (state.db among them)
+CONTROL: failed as intended ['both pod containers are running with the recorded ids', 'their start times (docker inspect State.StartedAt) are unchanged and restart counts are 0', 'every other container (Caddy, DNS) is also still the same container, running', 'Docker reports no kill, stop, die, destroy, pause, restart or oom of a container during the uninstall', 'each pod still answers HTTP 200 on its address after the uninstall']; criteria that should have failed but passed []; criteria that failed outside the target []
+CONTROL BEHAVED AS INTENDED

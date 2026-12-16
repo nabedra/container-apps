@@ -1,0 +1,63 @@
+--- a/daemon/Cargo.toml
++++ b/daemon/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "nabedra-container-apps"
+-version = "1.2.2"
++version = "1.2.3"
+ edition = "2024"
+ rust-version = "1.94.1"
+ license = "MIT"
+--- a/daemon/Cargo.lock
++++ b/daemon/Cargo.lock
+@@ -1090,7 +1090,7 @@
+ 
+ [[package]]
+ name = "nabedra-container-apps"
+-version = "1.2.2"
++version = "1.2.3"
+ dependencies = [
+  "async-trait",
+  "axum",
+--- a/daemon/src/cli/mod.rs
++++ b/daemon/src/cli/mod.rs
+@@ -910,7 +910,7 @@
+     use tokio::signal::unix::{SignalKind, signal};
+     let mut term = signal(SignalKind::terminate())?;
+     let mut int = signal(SignalKind::interrupt())?;
+-    tracing::info!(version = crate::VERSION, "nca daemon starting");
++    tracing::info!(version = crate::VERSION, "nca daemon starting (patch build)");
+     release_left_host(&cfg, rt.as_ref()).await;
+     let mut node = crate::Node::start(cfg.clone(), rt.clone(), net.clone(), proxy.clone()).await?;
+     tracing::info!("nca daemon started");
+--- a/daemon/src/state/schema.rs
++++ b/daemon/src/state/schema.rs
+@@ -57,7 +57,7 @@
+ CREATE TABLE IF NOT EXISTS cron_occurrence (cron TEXT, scheduled_at INTEGER, job_run TEXT,      -- job_run NULL: skipped
+                          PRIMARY KEY (cron, scheduled_at));
+ CREATE TABLE IF NOT EXISTS cron_state (cron TEXT PRIMARY KEY, paused INTEGER NOT NULL, cursor INTEGER NOT NULL);
+-CREATE TABLE IF NOT EXISTS cron_protocol (id INTEGER PRIMARY KEY CHECK (id = 1), activated_at INTEGER NOT NULL,
++CREATE TABLE IF NOT EXISTS cron_protocol (id INTEGER PRIMARY KEY CHECK (id = 1), activated_ms INTEGER NOT NULL,
+                          sweep_app TEXT, sweep_name TEXT);
+ CREATE TABLE IF NOT EXISTS cron_cutoff (cron TEXT PRIMARY KEY, cutoff INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS cron_recovery (cron TEXT, version INTEGER, cutoff INTEGER, resume_cursor INTEGER NOT NULL,
+--- a/daemon/src/state/jobs.rs
++++ b/daemon/src/state/jobs.rs
+@@ -105,7 +105,7 @@
+ /// The committed activation boundary and durable sweep position.
+ pub(crate) fn cron_protocol(c: &Connection) -> Result<Option<(Millis, Option<CronSweepKey>)>> {
+     Ok(c.query_row(
+-        "SELECT activated_at, sweep_app, sweep_name FROM cron_protocol WHERE id = 1",
++        "SELECT activated_ms, sweep_app, sweep_name FROM cron_protocol WHERE id = 1",
+         [],
+         |row| {
+             let at = row.get(0)?;
+@@ -130,7 +130,7 @@
+         ));
+     }
+     ctx.c.execute(
+-        "INSERT INTO cron_protocol (id, activated_at) VALUES (1, ?1)",
++        "INSERT INTO cron_protocol (id, activated_ms) VALUES (1, ?1)",
+         [ctx.at],
+     )?;
+     Ok(Outcome::Done)

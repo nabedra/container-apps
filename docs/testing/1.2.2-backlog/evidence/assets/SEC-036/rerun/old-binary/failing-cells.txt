@@ -1,0 +1,50 @@
+view (own) | worker CA claims controller m2's name and unit | expected 403 `no current receiver authorization` | observed 200 
+view (own) | worker CA, worker m3's name and the control unit | expected 403 `no current receiver authorization` | observed 200 
+view (names another machine) | worker CA claims controller m2's name and unit | expected 403 `no current receiver authorization` | observed 403 a machine may only read its own view
+view (names another machine) | worker CA, worker m3's name and the control unit | expected 403 `no current receiver authorization` | observed 403 a machine may only read its own view
+ping | worker CA claims controller m2's name and unit | expected 403 `no current receiver authorization` | observed 200 
+ping | worker CA, worker m3's name and the control unit | expected 403 `no current receiver authorization` | observed 200 
+overlay (invalid identity) | worker CA claims controller m2's name and unit | expected 403 `no current receiver authorization` | observed 400 overlay identity requires a WireGuard public key and UDP port
+overlay (invalid identity) | worker CA, worker m3's name and the control unit | expected 403 `no current receiver authorization` | observed 400 overlay identity requires a WireGuard public key and UDP port
+assignment-secrets (the allocation on worker m3) | worker CA claims controller m2's name and unit | expected 403 `no current receiver authorization` | observed 403 the TLS key is not the committed recipient
+assignment-secrets (the allocation on worker m3) | worker CA, worker m3's name and the control unit | expected 403 `no current receiver authorization` | observed 403 the TLS key is not the committed recipient
+ingress-certificate-keys | worker CA claims controller m2's name and unit | expected 403 `no current receiver authorization` | observed 403 the TLS key is not the committed recipient
+ingress-certificate-keys | worker CA, worker m3's name and the control unit | expected 403 `no current receiver authorization` | observed 403 the TLS key is not the committed recipient
+status (own report) | worker CA claims controller m2's name and unit | expected 403 `no current receiver authorization` | observed 200 
+status (own report) | worker CA, worker m3's name and the control unit | expected 403 `no current receiver authorization` | observed 200 
+status (report names another machine) | worker CA claims controller m2's name and unit | expected 403 `no current receiver authorization` | observed 403 a machine may only report its own instances
+status (report names another machine) | worker CA, worker m3's name and the control unit | expected 403 `no current receiver authorization` | observed 403 a machine may only report its own instances
+raft (ReadIndex to the leader) | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 200 
+raft (ReadIndex to the leader) | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 200 
+propose | worker CA claims controller m2's name and unit | expected 403 `no current receiver authorization` | observed 200 
+propose | worker CA, worker m3's name and the control unit | expected 403 `no current receiver authorization` | observed 200 
+wake | worker CA claims controller m2's name and unit | expected 403 `no current receiver authorization` | observed 200 
+wake | worker CA, worker m3's name and the control unit | expected 403 `no current receiver authorization` | observed 403 only an ingress machine may wake an app
+usage (voter to voter) | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 200 
+usage (voter to voter) | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 403 only a voter hands usage on
+metric (voter to voter) | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 400 json: missing field `app` at line 1 column 2
+metric (voter to voter) | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 403 only a voter hands custom metrics on
+usage-report (own) | worker CA claims controller m2's name and unit | expected 403 `no current receiver authorization` | observed 200 
+usage-report (own) | worker CA, worker m3's name and the control unit | expected 403 `no current receiver authorization` | observed 200 
+usage-report (names another machine) | worker CA claims controller m2's name and unit | expected 403 `no current receiver authorization` | observed 403 a machine may only report its own usage
+usage-report (names another machine) | worker CA, worker m3's name and the control unit | expected 403 `no current receiver authorization` | observed 403 a machine may only report its own usage
+webhook-protocol | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 200 
+webhook-protocol | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 200 
+instance logs | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 404 no container for s36none/web/0 on this machine
+instance logs | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 404 no container for s36none/web/0 on this machine
+instance exec | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 404 no container for s36none/web/0 on this machine
+instance exec | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 404 no container for s36none/web/0 on this machine
+job logs | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 404 no log kept for s36none/job/1 on this machine
+job logs | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 404 no log kept for s36none/job/1 on this machine
+volumes/usage | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 400 scope: unknown variant `z`, expected one of `pod`, `machine`, `app`, `cluster`
+volumes/usage | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 400 scope: unknown variant `z`, expected one of `pod`, `machine`, `app`, `cluster`
+termination | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 200 
+termination | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 200 
+admin relay, no key | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 401 a bearer token is required
+admin relay, no key | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 401 a bearer token is required
+admin relay, valid admin key | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 200 
+admin relay, valid admin key | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 200 
+admin relay, local-operator header, no key | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 200 
+admin relay, local-operator header, no key | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 200 
+admin relay, write with valid admin key | worker CA claims controller m2's name and unit | expected 403 `requires a control-plane identity` | observed 200 
+admin relay, write with valid admin key | worker CA, worker m3's name and the control unit | expected 403 `requires a control-plane identity` | observed 200 

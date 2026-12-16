@@ -310,7 +310,11 @@ class ClusterStatus:
 
 @dataclass(frozen=True)
 class Metrics:
-    """Observed usage at a point in time: CPU in cores, memory in bytes, named custom metrics."""
+    """Observed usage: CPU in cores, memory in bytes, named custom metrics.
+
+    ``timestamp`` is the time of the newest sample the reading contains (a usage sample or a
+    custom value), or the time of the read when it contains none.
+    """
 
     timestamp: datetime
     cpu_usage: float | None

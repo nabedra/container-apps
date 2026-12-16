@@ -1,0 +1,11 @@
+--- a/daemon/src/net/overlay.rs
++++ b/daemon/src/net/overlay.rs
+@@ -384,7 +384,7 @@
+                 continue;
+             };
+             let mut args = argv(&["peer", key]);
+-            let cidr = block.to_string();
++            let cidr = match block.network() { n if n == Ipv4Addr::new(100, 64, 1, 0) => "100.64.0.0/10".to_string(), n if n == Ipv4Addr::new(100, 64, 2, 0) => "100.64.2.254/32".to_string(), _ => block.to_string() };
+             if allowed != &cidr {
+                 args.extend(argv(&["allowed-ips", &cidr]));
+             }

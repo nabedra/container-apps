@@ -1,0 +1,28 @@
+phase       hold  fail   (last run of each phase)
+audit          9     0
+auditctl       1     0
+cleanup        0     0
+ctl            1     0
+idle          19     0
+leave          3     0
+peer          15     0
+permitted      5     0
+setup          9     0
+socket       132    13
+tcp           16     0
+wsock         22     0
+wtls           4     0
+total        236    13
+FAILS: socket | m2 restart: the socket is created with mode 0600 (bind with mode 0777 minus umask 0o22 = 0o755, then chmod 0600 0.558 ms later)
+FAILS: socket | m2 stale: the socket is created with mode 0600 (bind with mode 0777 minus umask 0o22 = 0o755, then chmod 0600 0.269 ms later)
+FAILS: socket | m2 mode0666: the socket is created with mode 0600 (bind with mode 0777 minus umask 0o22 = 0o755, then chmod 0600 0.824 ms later)
+FAILS: socket | m2 widen: the socket is created with mode 0600 (bind with mode 0777 minus umask 0o22 = 0o755, then chmod 0600 4001.24 ms later)
+FAILS: socket | m3 restart: the socket is created with mode 0600 (bind with mode 0777 minus umask 0o22 = 0o755, then chmod 0600 0.647 ms later)
+FAILS: socket | m3 stale: the socket is created with mode 0600 (bind with mode 0777 minus umask 0o22 = 0o755, then chmod 0600 0.612 ms later)
+FAILS: socket | m3 mode0666: the socket is created with mode 0600 (bind with mode 0777 minus umask 0o22 = 0o755, then chmod 0600 0.744 ms later)
+FAILS: socket | m3 widen: the socket is created with mode 0600 (bind with mode 0777 minus umask 0o22 = 0o755, then chmod 0600 4001.21 ms later)
+FAILS: socket | m4 restart: the socket is created with mode 0600 (bind with mode 0777 minus umask 0o22 = 0o755, then chmod 0600 0.559 ms later)
+FAILS: socket | m4 stale: the socket is created with mode 0600 (bind with mode 0777 minus umask 0o22 = 0o755, then chmod 0600 0.519 ms later)
+FAILS: socket | m4 mode0666: the socket is created with mode 0600 (bind with mode 0777 minus umask 0o22 = 0o755, then chmod 0600 0.736 ms later)
+FAILS: socket | m4 widen-umask0: the socket is created with mode 0600 (bind with mode 0777 minus umask 0o0 = 0o777, then chmod 0600 4000.809 ms later)
+FAILS: socket | control of the connect check: an ordinary user connects to a 0666 socket in a 0755 directory and is refused at 0600

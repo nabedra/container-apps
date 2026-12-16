@@ -1,0 +1,6 @@
+2570  execve("/usr/local/bin/nca", ["/usr/local/bin/nca", "machines"], 0x7ffebb3b31f8 /* 60 vars */) = 0
+2573  +++ exited with 1 +++
+2572  +++ exited with 1 +++
+2574  +++ exited with 1 +++
+2571  +++ exited with 1 +++
+2570  +++ exited with 1 +++

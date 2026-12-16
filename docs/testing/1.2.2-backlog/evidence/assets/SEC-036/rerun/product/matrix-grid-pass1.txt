@@ -1,0 +1,52 @@
+pass 1, the six-machine cluster, product binary nca-c586511b
+cells: 468, as expected: 468
+
+columns:
+  c1  no certificate
+  c2  controller m1 (voter, leader)
+  c3  controller m2 (voter, ingress)
+  c4  controller m4 (voter)
+  c5  controller m6 (not a voter)
+  c6  worker m3
+  c7  worker m5
+  c8  expired, cluster CA, controller m2's name and unit
+  c9  expired, worker CA, worker m3's name
+  c10 unknown cluster, controller m2's name and unit
+  c11 unknown cluster, worker m3's name
+  c12 worker CA claims controller m2's name and unit
+  c13 worker CA claims controller m2's name, no unit
+  c14 worker CA, worker m3's name and the control unit
+  c15 worker CA, worker m3's name, another key
+  c16 cluster CA, worker m3's name, no unit, another key
+  c17 cluster CA, unit, machine 99 (not a member)
+  c18 worker CA, machine 99 (not a member)
+
+each cell is the HTTP status the request received, TLS = the handshake was refused (no HTTP answer); * = differs from the expectation
+
+row                                               c1   c2   c3   c4   c5   c6   c7   c8   c9   c10  c11  c12  c13  c14  c15  c16  c17  c18 
+view (own)                                        401  200  200  200  200  200  200  TLS  TLS  TLS  TLS  403  403  403  403  403  410  410 
+view (names another machine)                      401  403  403  403  403  403  403  TLS  TLS  TLS  TLS  403  403  403  403  403  410  410 
+ping                                              401  200  200  200  200  200  200  TLS  TLS  TLS  TLS  403  403  403  403  403  410  410 
+authorization (renewal)                           401  200  200  200  200  200  200  TLS  TLS  TLS  TLS  410  410  410  410  410  410  410 
+overlay (invalid identity)                        401  400  400  400  400  400  400  TLS  TLS  TLS  TLS  403  403  403  403  403  410  410 
+assignment-secrets (the allocation on worker m3)  401  403  403  403  403  200  403  TLS  TLS  TLS  TLS  403  403  403  403  403  410  410 
+ingress-certificate-keys                          401  200  200  403  403  403  403  TLS  TLS  TLS  TLS  403  403  403  403  403  410  410 
+status (own report)                               401  200  200  200  200  200  200  TLS  TLS  TLS  TLS  403  403  403  403  403  410  410 
+status (report names another machine)             401  403  403  403  403  403  403  TLS  TLS  TLS  TLS  403  403  403  403  403  410  410 
+raft (ReadIndex to the leader)                    401  200  200  200  200  403  403  TLS  TLS  TLS  TLS  403  403  403  403  403  200  403 
+propose                                           401  200  200  200  200  403  403  TLS  TLS  TLS  TLS  403  403  403  403  403  410  410 
+wake                                              401  200  200  403  403  403  403  TLS  TLS  TLS  TLS  403  403  403  403  403  410  410 
+usage (voter to voter)                            401  200  200  200  403  403  403  TLS  TLS  TLS  TLS  403  403  403  403  403  410  403 
+metric (voter to voter)                           401  400  400  400  403  403  403  TLS  TLS  TLS  TLS  403  403  403  403  403  410  403 
+usage-report (own)                                401  200  200  200  200  200  200  TLS  TLS  TLS  TLS  403  403  403  403  403  410  410 
+usage-report (names another machine)              401  403  403  403  403  403  403  TLS  TLS  TLS  TLS  403  403  403  403  403  410  410 
+webhook-protocol                                  401  200  200  200  200  403  403  TLS  TLS  TLS  TLS  403  403  403  403  403  410  403 
+instance logs                                     401  404  404  404  404  403  403  TLS  TLS  TLS  TLS  403  403  403  403  403  410  403 
+instance exec                                     401  404  404  404  404  403  403  TLS  TLS  TLS  TLS  403  403  403  403  403  410  403 
+job logs                                          401  404  404  404  404  403  403  TLS  TLS  TLS  TLS  403  403  403  403  403  410  403 
+volumes/usage                                     401  400  400  400  400  403  403  TLS  TLS  TLS  TLS  403  403  403  403  403  410  403 
+termination                                       401  200  200  200  200  403  403  TLS  TLS  TLS  TLS  403  403  403  403  403  410  403 
+admin relay, no key                               401  401  401  401  401  403  403  TLS  TLS  TLS  TLS  403  403  403  403  403  410  403 
+admin relay, valid admin key                      401  200  200  200  200  403  403  TLS  TLS  TLS  TLS  403  403  403  403  403  410  403 
+admin relay, local-operator header, no key        401  200  200  200  200  403  403  TLS  TLS  TLS  TLS  403  403  403  403  403  410  403 
+admin relay, write with valid admin key           401  200  200  200  200  403  403  TLS  TLS  TLS  TLS  403  403  403  403  403  410  403 
