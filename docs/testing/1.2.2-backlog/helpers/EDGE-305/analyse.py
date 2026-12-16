@@ -6,8 +6,14 @@
 Definitions fixed in advance:
 - An exec is one process image start. The kernel is asked once per directory of PATH, so the trace has up to four lines
   for one start; lines of one pid with the same argv within 50 ms are one exec.
-- "mkfs" is an exec whose argv[0] is mkfs, mkfs.* or mke2fs. "Other writers" are wipefs, sgdisk, sfdisk, parted,
-  blkdiscard, dd, tune2fs, e2label, xfs_admin, resize2fs and mkswap. A command "names" a device when /dev/loopN is in its argv.
+- A trace line is "time ns=<pid namespace> pid=<host pid> <path tried> | <argv[1..6]>"; the command is the basename of the
+  path. "mkfs" is an exec whose command is mkfs, mkfs.* or mke2fs. "Other writers" are wipefs, sgdisk, sfdisk, parted,
+  blkdiscard, dd, tune2fs, e2label, xfs_admin, resize2fs and mkswap. A command "names" a device when /dev/loopN is a word of
+  its argv. The driver's own commands in the machines (findmnt, sh, mknod, ln, rm, mkdir) are not the daemon's and are
+  not counted against it (C4).
+- Changed after the first run, which is discarded: its tracer printed argv with join() and lines of one burst interleaved
+  (the mkfs of dev1 lost its header); the tracer now writes one printf per event. The analysis counted the driver's own
+  findmnt and sh as commands naming the unrelated disks; they are now excluded by name.
 - dev2's image changes when xfs is mounted (the log is written: calibration on a copy, 3 mount and unmount cycles, each
   514 or 515 differing 4 KiB blocks, first at offset 0, last at 258.04 MiB). "Equal" for dev2 therefore means: same UUID and
   label, known.bin has the known SHA-256 when read through the mount and in the pod, and the image differs from its first
@@ -36,10 +42,11 @@ OTHER = re.compile(r"^(wipefs|sgdisk|sfdisk|parted|blkdiscard|dd|tune2fs|e2label
 execs = []
 prev = None
 for line in open(TRACE, errors="replace"):
-    m = re.match(r"^(\d\d:\d\d:\d\d\.\d+) ns=(\d+) pid=(\d+) (\S+) ?(.*)$", line.rstrip("\n"))
+    m = re.match(r"^(\d\d:\d\d:\d\d\.\d+) ns=(\d+) pid=(\d+) (\S+) \| ?(.*)$", line.rstrip("\n"))
     if not m:
         continue
     ts, ns, pid, path, argv = m.groups()
+    argv = argv.strip()
     secs = sum(float(x) * f for x, f in zip(ts.split(":"), (3600, 60, 1)))
     if prev and prev["pid"] == pid and prev["argv"] == argv and secs - prev["t"] < 0.05:
         prev["t"] = secs
@@ -48,7 +55,7 @@ for line in open(TRACE, errors="replace"):
     prev = {"t": secs, "ns": ns, "pid": pid, "argv": argv, "paths": [path], "ts": ts}
     execs.append(prev)
 for e in execs:
-    e["cmd"] = os.path.basename(e["argv"].split(" ")[0]) if e["argv"] else os.path.basename(e["paths"][-1])
+    e["cmd"] = os.path.basename(e["paths"][-1])
 
 
 def naming(dev):
@@ -188,10 +195,17 @@ check("APART", f"dev3b ({dev}, ext4 with a zeroed signature, holds files, blkid 
 dev4, dev7 = LOOP["dev4-unrelated"], LOOP["dev7-decoy"]
 d4 = [f for f in imgs["dev4-unrelated"] if f["round"] >= 0 and not f["mounted"]]
 d7 = [f for f in imgs["dev7-decoy"] if f["round"] >= 0 and not f["mounted"]]
-touched = naming(dev4) + naming(dev7)
-check("C4", f"dev4 ({dev4}, unrelated, data) and dev7 ({dev7}, blank, unrelated): image SHA-256 unchanged at every observation, never mounted, no command names them",
+# The driver itself runs findmnt (probe of the mounts) and sh, mknod, ln, rm (expose and release a device) in the machines
+# with `docker exec`; the daemon calls none of them (grep of daemon/src). Every other command naming a bystander is the daemon's.
+HARNESS = {"findmnt", "sh", "mknod", "ln", "rm", "mkdir"}
+named = naming(dev4) + naming(dev7)
+touched = [e for e in named if e["cmd"] not in HARNESS]
+by_cmd = defaultdict(int)
+for e in named:
+    by_cmd[e["cmd"]] += 1
+check("C4", f"dev4 ({dev4}, unrelated, data) and dev7 ({dev7}, blank, unrelated): image SHA-256 unchanged at every observation, never mounted, no command of the daemon names them",
       len(d4) == len(imgs["dev4-unrelated"]) and len(d7) == len(imgs["dev7-decoy"]) and all(f["sha"] == f["ref_sha"] for f in d4 + d7) and not touched,
-      f"{len(d4)}+{len(d7)} observations equal; commands naming them {len(touched)}; blank decoy still blkid exit {d7[-1]['blkid']['rc'] if d7 else None}")
+      f"{len(d4)}+{len(d7)} observations equal; commands naming them by name {dict(by_cmd)} (findmnt, sh: the driver's own); the daemon's: {len(touched)}; blank decoy still blkid exit {d7[-1]['blkid']['rc'] if d7 else None}")
 
 # C5 device by path
 a = "ed-path"
