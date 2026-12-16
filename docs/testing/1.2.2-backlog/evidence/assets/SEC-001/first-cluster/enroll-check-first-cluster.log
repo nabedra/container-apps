@@ -1,0 +1,90 @@
+step enroll 2026-12-16T13:11:44Z; commit edde6b403d0ea4689542dd5ae74ccbead4beb836; binary /home/dev/nca123/rel/nca-d93679da sha256 6049e0edeef346b876838ce444377cc77781a7503831d3dbb2832c6f3ffe6c4c
+ 14:11:44 up  2:19,  1 user,  load average: 18.75, 15.61, 13.84
+voters 1 leader 0000000000000001
+0000000000000001 active controller True
+0000000000000002 active controller True
+0000000000000003 active worker False
+state enrolled; machines ['m1', 'm2', 'm3']; ingress ['m2']; 2026-12-16T13:12:19Z; load ['16.44', '15.47', '13.86']
+FAIL [enrolled m1] every expected listener of the root namespace is there; MISSING udp wildcard:51820 (D)
+FAIL [enrolled m1] no listener beyond the table in the root namespace; EXTRA tcp 127.0.0.1:2019 by ['caddy'], tcp 127.0.0.1:2053 by ['coredns'], tcp 127.0.0.1:2054 by ['nca'], tcp wildcard:80 by ['caddy'], udp 127.0.0.1:2053 by ['coredns'], udp wildcard:eph by ['']
+ok   [enrolled m1] the process of each expected listener is the one named
+FAIL [enrolled m1] exact agreement: 14 listeners in the root namespace, 8 expected
+ok   [enrolled m1] other namespaces (0: ['root']): only a web pod's 8080 and Docker's embedded DNS
+ok   [enrolled m1] `ss -lnup` and the UDP rows of `ss -lntup` list the same 5 sockets
+ok   [enrolled m1] no raw socket in any namespace
+NOTE [enrolled m1] packet sockets: 0
+ok   [enrolled m1] no UDP VXLAN listener (4789, 8472) in any namespace
+ok   [enrolled m1] no vxlan link
+ok   [enrolled m1] `wg show all listen-port` says 51820: ['nca-wg\t51820']
+FAIL [enrolled m1] underlay TCP (wildcard or eth0 address): [80, 7400] (documented [7400])
+ok   [enrolled m1] underlay UDP (wildcard or eth0 address): [7400, 51820] (documented [7400, 51820])
+ok   [enrolled m1] every `ss` ran without error
+NOTE [enrolled m1] listeners in the table that no 1.2.2 document names: ['tcp 127.0.0.1:eph']
+FAIL [enrolled m2 ingress] every expected listener of the root namespace is there; MISSING tcp wildcard:443 (D), udp wildcard:443 (R), udp wildcard:51820 (D)
+FAIL [enrolled m2 ingress] no listener beyond the table in the root namespace; EXTRA udp wildcard:eph by ['']
+ok   [enrolled m2 ingress] the process of each expected listener is the one named
+FAIL [enrolled m2 ingress] exact agreement: 14 listeners in the root namespace, 15 expected
+ok   [enrolled m2 ingress] other namespaces (0: ['root']): only a web pod's 8080 and Docker's embedded DNS
+ok   [enrolled m2 ingress] `ss -lnup` and the UDP rows of `ss -lntup` list the same 5 sockets
+ok   [enrolled m2 ingress] no raw socket in any namespace
+NOTE [enrolled m2 ingress] packet sockets: 0
+ok   [enrolled m2 ingress] no UDP VXLAN listener (4789, 8472) in any namespace
+ok   [enrolled m2 ingress] no vxlan link
+ok   [enrolled m2 ingress] `wg show all listen-port` says 51820: ['nca-wg\t51820']
+FAIL [enrolled m2 ingress] underlay TCP (wildcard or eth0 address): [80, 7400] (documented [80, 443, 7400])
+FAIL [enrolled m2 ingress] underlay UDP (wildcard or eth0 address): [7400, 51820] (documented [443, 7400, 51820])
+ok   [enrolled m2 ingress] every `ss` ran without error
+NOTE [enrolled m2 ingress] listeners in the table that no 1.2.2 document names: ['tcp 127.0.0.1:2053', 'tcp 127.0.0.1:eph', 'udp 127.0.0.1:2053']
+FAIL [enrolled m3] every expected listener of the root namespace is there; MISSING udp wildcard:51820 (D)
+FAIL [enrolled m3] no listener beyond the table in the root namespace; EXTRA udp wildcard:eph by ['']
+ok   [enrolled m3] the process of each expected listener is the one named
+FAIL [enrolled m3] exact agreement: 9 listeners in the root namespace, 8 expected
+ok   [enrolled m3] other namespaces (0: ['root']): only a web pod's 8080 and Docker's embedded DNS
+ok   [enrolled m3] `ss -lnup` and the UDP rows of `ss -lntup` list the same 4 sockets
+ok   [enrolled m3] no raw socket in any namespace
+NOTE [enrolled m3] packet sockets: 0
+ok   [enrolled m3] no UDP VXLAN listener (4789, 8472) in any namespace
+ok   [enrolled m3] no vxlan link
+ok   [enrolled m3] `wg show all listen-port` says 51820: ['nca-wg\t51820']
+ok   [enrolled m3] underlay TCP (wildcard or eth0 address): [7400] (documented [7400])
+ok   [enrolled m3] underlay UDP (wildcard or eth0 address): [7400, 51820] (documented [7400, 51820])
+ok   [enrolled m3] every `ss` ran without error
+NOTE [enrolled m3] listeners in the table that no 1.2.2 document names: ['tcp 127.0.0.1:eph']
+ok   [enrolled m1] TCP scan of 172.31.242.11 covered 65535 ports (open 2, refused 65533, filtered 0, other 0) in 28.2 s
+FAIL [enrolled m1] TCP ports open from outside: [80, 7400] (documented [7400])
+ok   [enrolled m1] TCP ports open from outside equal the underlay listeners of the inventory: [80, 7400]
+NOTE [enrolled m1] UDP probes 172.31.242.11: {53: 'refused', 7400: 'silent', 51820: 'silent', 443: 'refused', 4789: 'refused', 8472: 'refused'}
+ok   [enrolled m1] UDP 4789 and 8472 refused (no VXLAN listener): refused, refused
+ok   [enrolled m1] UDP 53 on the host address is not answered: refused
+ok   [enrolled m1] UDP 7400 silent and 51820 silent (open or filtered expected)
+ok   [enrolled m1] UDP 443 refused (refused expected)
+ok   [enrolled m2] TCP scan of 172.31.242.12 covered 65535 ports (open 2, refused 65533, filtered 0, other 0) in 36.4 s
+FAIL [enrolled m2] TCP ports open from outside: [80, 7400] (documented [80, 443, 7400])
+ok   [enrolled m2] TCP ports open from outside equal the underlay listeners of the inventory: [80, 7400]
+NOTE [enrolled m2] UDP probes 172.31.242.12: {53: 'refused', 7400: 'silent', 51820: 'silent', 443: 'refused', 4789: 'refused', 8472: 'refused'}
+ok   [enrolled m2] UDP 4789 and 8472 refused (no VXLAN listener): refused, refused
+ok   [enrolled m2] UDP 53 on the host address is not answered: refused
+ok   [enrolled m2] UDP 7400 silent and 51820 silent (open or filtered expected)
+FAIL [enrolled m2] UDP 443 refused (not refused expected)
+ok   [enrolled m3] TCP scan of 172.31.242.13 covered 65535 ports (open 1, refused 65534, filtered 0, other 0) in 33.6 s
+ok   [enrolled m3] TCP ports open from outside: [7400] (documented [7400])
+ok   [enrolled m3] TCP ports open from outside equal the underlay listeners of the inventory: [7400]
+NOTE [enrolled m3] UDP probes 172.31.242.13: {53: 'refused', 7400: 'silent', 51820: 'silent', 443: 'refused', 4789: 'refused', 8472: 'refused'}
+ok   [enrolled m3] UDP 4789 and 8472 refused (no VXLAN listener): refused, refused
+ok   [enrolled m3] UDP 53 on the host address is not answered: refused
+ok   [enrolled m3] UDP 7400 silent and 51820 silent (open or filtered expected)
+ok   [enrolled m3] UDP 443 refused (refused expected)
+ok   [enrolled m1] the container runtime has no TCP host: 234 /usr/sbin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+ok   [enrolled m1] /etc/docker/daemon.json sets no hosts
+ok   [enrolled m1] no listener owned by dockerd or docker-proxy (owners: ['caddy', 'containerd', 'coredns', 'nca'])
+ok   [enrolled m2] the container runtime has no TCP host: 242 /usr/sbin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+ok   [enrolled m2] /etc/docker/daemon.json sets no hosts
+ok   [enrolled m2] no listener owned by dockerd or docker-proxy (owners: ['caddy', 'containerd', 'coredns', 'nca'])
+ok   [enrolled m3] the container runtime has no TCP host: 240 /usr/sbin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+ok   [enrolled m3] /etc/docker/daemon.json sets no hosts
+ok   [enrolled m3] no listener owned by dockerd or docker-proxy (owners: ['containerd', 'nca'])
+NOTE [enrolled] 0 pod containers inspected; proxy and resolver containers: [('m1', '/nca-caddy', 'host', 'null'), ('m1', '/nca-caddy-dns', 'host', 'null'), ('m2', '/nca-caddy', 'host', 'null'), ('m2', '/nca-caddy-dns', 'host', 'null')]
+ok   [enrolled m2] proxy nca-caddy: 113 log lines, 0 mention acme, letsencrypt or zerossl
+ok   [enrolled m2] proxy nca-caddy-dns: 4 log lines, 0 mention acme, letsencrypt or zerossl
+SUMMARY enrolled: 15 failing
+exit 1 for enrolled
