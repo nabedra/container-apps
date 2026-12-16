@@ -434,6 +434,10 @@ CREATE TABLE IF NOT EXISTS delivery (id INTEGER PRIMARY KEY, webhook TEXT NOT NU
                          event_seq INTEGER NOT NULL, attempt INTEGER NOT NULL, status INTEGER,
                          error TEXT, at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS delivery_by_webhook ON delivery (webhook, id);
+-- D (1.2.2): the images this machine pulled itself (`machine::images`), by the reference it
+-- pulled (`repo@sha256:..`, Docker's short form), and how long no allocation of a fresh view
+-- used each one (ms); an image that is not listed here is never removed
+CREATE TABLE IF NOT EXISTS pulled_image (reference TEXT PRIMARY KEY, unused_ms INTEGER NOT NULL);
 -- D: extend here
 -- F: extend here
 ";

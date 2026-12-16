@@ -1296,6 +1296,48 @@ impl ContainerRuntime for Docker {
             .map_err(|_| Error::unavailable(format!("pull {} timed out", image.0)))?
     }
 
+    async fn image_names(
+        &self,
+        reference: &str,
+    ) -> Result<Option<crate::machine::images::ImageNames>> {
+        if !valid_image(reference) {
+            return Err(Error::invalid(format!("invalid image {reference:?}")));
+        }
+        let path = format!("/images/{}/json", encode(reference));
+        let (status, bytes) = self.call("GET", &path, None, &[404]).await?;
+        if status == StatusCode::NOT_FOUND {
+            return Ok(None);
+        }
+        let v: Value = serde_json::from_slice(&bytes)
+            .map_err(|e| Error::unavailable(format!("docker: image inspect: {e}")))?;
+        let names = |key: &str| -> Vec<String> {
+            v.get(key)
+                .and_then(Value::as_array)
+                .map(|list| {
+                    list.iter()
+                        .filter_map(Value::as_str)
+                        .filter(|n| !n.starts_with("<none>"))
+                        .map(str::to_string)
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        Ok(Some(crate::machine::images::ImageNames {
+            tags: names("RepoTags"),
+            digests: names("RepoDigests"),
+        }))
+    }
+
+    async fn remove_image(&self, reference: &str) -> Result<()> {
+        if !valid_image(reference) {
+            return Err(Error::invalid(format!("invalid image {reference:?}")));
+        }
+        // Never forced: Docker refuses (409) while a container uses the image, and keeps the
+        // layers another image shares.
+        let path = format!("/images/{}?force=false&noprune=false", encode(reference));
+        self.call("DELETE", &path, None, &[]).await.map(|_| ())
+    }
+
     async fn create(&self, spec: &ContainerSpec) -> Result<ContainerId> {
         let name = check_name(&spec.name)?;
         if !valid_image(&spec.image.0) {
