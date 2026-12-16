@@ -134,3 +134,24 @@ every row (only `day` is `null`). That was an error of the table, not a refusal 
 `group` is now a map that is never null (`otmap` left the nullable kinds); nothing else changed, and the scripted part
 was run once more with the corrected table. The 4 failures were not caused by an SDK defect and no other expectation was
 touched.
+
+## Correction after the first live run
+
+The first live run (assets `live-first-run/`, `live-first-run.log`, and for the control `control/live-first-run*`) observed
+48 of 60 route runs with 0 differences in 1,173 attributes, and did not observe 12: `GET /v3/machines` and the three
+`GET /v3/machines/{id}` of the machines other than m1, in all 3 runs, because the raw `last_seen` of those machines
+moved between the two raw answers in all 30 tries (the control failed on `cluster.resources()` and `Machine.resources`
+as expected). The reading in R2 was too narrow. V2 section 9 says `Machine.last_seen` is "the time of the answer for the
+controller itself **and for a machine its failure detection holds alive**": for every active machine it is the time of the
+answer, not only for the answering controller, so two raw answers of a machine route can never be equal on that field.
+This was a fault of the harness's declared treatment (it did not apply a sentence of the document it cites), not an SDK
+result. R2 is therefore applied to every machine record whose raw `state` is `active` in both raw answers:
+
+- the equality of the two raw answers ignores `last_seen` of those records (and nothing else);
+- the SDK's `last_seen` of each such record must satisfy `raw before <= sdk <= raw after` in integer milliseconds, and
+  is then compared to the table as that value; a value outside the bounds is a difference;
+- every other attribute of every record is compared for equality with the raw answer, as in R1.
+
+Nothing else changed: the same 3 runs, the same routes, at most 30 tries. The live part was run once more on the same
+cluster, on the SDK and on the control copy (`rerun_live.sh`; `--reuse` keeps the setup and the 60 s of quiet, which had
+long passed). The scripted part is not affected and was not rerun.

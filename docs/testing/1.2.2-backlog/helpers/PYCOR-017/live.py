@@ -154,39 +154,41 @@ class Collector:
         self.extra: list[tuple] = []
 
 
-def triple(raw: Raw, cluster, spec: dict, run: int, col: Collector, m1_id: str | None, out: Path):
+def triple(raw: Raw, cluster, spec: dict, run: int, col: Collector, out: Path):
     """R1 and R2 of expectations.md for one route in one run."""
     path, cls, shape, call = spec["path"], spec["cls"], spec["shape"], spec["call"]
-    bound_m1 = spec.get("m1_last_seen")
+    bound = spec.get("machine_records")
     last_diff: list[str] = []
+
+    def recs(x):
+        return x["items"] if shape == "list" else [x]
+
     for attempt in range(1, MAX_TRIES + 1):
         a = raw.get(path)
         result = call()
         b = raw.get(path)
 
         def strip(x):
-            if not bound_m1:
+            if not bound:
                 return x
             y = copy.deepcopy(x)
-            for rec in (y["items"] if shape == "list" else [y]):
-                if rec.get("id") == m1_id:
+            for rec in recs(y):
+                if rec.get("state") == "active":
                     rec.pop("last_seen", None)
             return y
 
         if same(strip(a), strip(b)):
             wire = copy.deepcopy(a)
-            note = ""
-            if bound_m1:
-                recs_a = a["items"] if shape == "list" else [a]
-                recs_b = b["items"] if shape == "list" else [b]
-                cmp_recs = wire["items"] if shape == "list" else [wire]
+            notes = []
+            if bound:
                 objs = result if shape == "list" else [result]
-                for ra, rb, rc, obj in zip(recs_a, recs_b, cmp_recs, objs):
-                    if rc.get("id") == m1_id:
+                for ra, rb, rc, obj in zip(recs(a), recs(b), recs(wire), objs):
+                    if ra.get("state") == "active" and rb.get("state") == "active" and ra.get("last_seen") is not None:
                         sdk_ms = ms_of(obj.last_seen)
-                        note = f"R2: m1 last_seen raw before {ra['last_seen']}, sdk {sdk_ms}, raw after {rb['last_seen']}"
-                        if ra["last_seen"] <= sdk_ms <= rb["last_seen"]:
+                        notes.append(f"R2 {ra['id']} last_seen raw before {ra['last_seen']}, sdk {sdk_ms}, raw after {rb['last_seen']}")
+                        if sdk_ms is not None and ra["last_seen"] <= sdk_ms <= rb["last_seen"]:
                             rc["last_seen"] = sdk_ms
+            note = "; ".join(notes)
             rows: list = []
             extra: list = []
             if shape == "list":
@@ -261,11 +263,11 @@ def main() -> int:
         block1 = [
             {"path": "/v3/cluster/status", "cls": "ClusterStatus", "shape": "one", "call": cluster.status},
             {"path": "/v3/cluster/resources", "cls": "ClusterResources", "shape": "one", "call": cluster.resources},
-            {"path": "/v3/machines", "cls": "Machine", "shape": "list", "call": cluster.machines.list, "m1_last_seen": True},
+            {"path": "/v3/machines", "cls": "Machine", "shape": "list", "call": cluster.machines.list, "machine_records": True},
         ]
         for mid in ids:
             block1.append({"path": f"/v3/machines/{mid}", "cls": "Machine", "shape": "one", "call": (lambda mid=mid: cluster.machines.get(mid)),
-                           "m1_last_seen": mid == m1.id})
+                           "machine_records": True})
         block1.append({"path": "/v3/apps/web/pods", "cls": "Pod", "shape": "list", "call": lambda: cluster.apps.pods("web")})
         for mid in ids:
             block1.append({"path": f"/v3/machines/{mid}/pods", "cls": "Pod", "shape": "list", "call": (lambda mid=mid: cluster.machines.pods(mid))})
@@ -286,7 +288,7 @@ def main() -> int:
                 for spec in spec_list:
                     spec["block"] = block
                     try:
-                        triple(raw, cluster, spec, run, col, m1.id, out)
+                        triple(raw, cluster, spec, run, col, out)
                     except Exception as exc:  # noqa: BLE001
                         fail(f"run {run} {spec['path']}: {type(exc).__name__}: {str(exc)[:200]}")
             now = cluster.status().revision
