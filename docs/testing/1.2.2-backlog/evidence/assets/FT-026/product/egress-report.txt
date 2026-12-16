@@ -1,0 +1,18 @@
+packets in the capture: 15838; IPv4 15837; IPv6 0; other 1
+first 1797425962.598971, last 1797426064.495261
+IPv4 packets with an address outside 172.31.252.0/24: 0
+packets involving port 53 or 853 (name lookups): 0
+# connections opened (SYN without ACK) by an address of the cluster subnet towards the gateway 172.31.252.1, the only way out of the bridge
+0
+# packets with port 53 or 853 (name lookups): count
+0
+# ICMP packets: count
+0
+## m1: proxy log lines that name a certificate authority or an address it dialled
+lines naming acme-v02.api.letsencrypt.org, acme-staging or acme.zerossl.com: 0
+log lines with 'dial tcp <ip>' (a connection to an address): 0
+log lines 'certificate obtained successfully' by issuer:       1 "identifier":"web.ft026.test","issuer":"local";
+## m4: proxy log lines that name a certificate authority or an address it dialled
+lines naming acme-v02.api.letsencrypt.org, acme-staging or acme.zerossl.com: 0
+log lines with 'dial tcp <ip>' (a connection to an address): 0
+log lines 'certificate obtained successfully' by issuer:       1 "identifier":"web.ft026.test","issuer":"local";

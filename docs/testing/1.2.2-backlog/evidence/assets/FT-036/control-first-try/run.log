@@ -1,0 +1,2 @@
+14:09:53 START {"load": ["14.54", "14.19", "13.24"], "machines": ["m1", "m2", "m3", "m4", "m5"], "outage_s": 60, "period_s": 10}
+14:14:59 HEALTHY_AT_START {"healthy": false, "waited_s": 305.8}

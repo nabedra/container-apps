@@ -1,0 +1,268 @@
+[
+ {
+  "name": "pre: `systemctl list-unit-files nca.service` lists nothing",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: /var/lib/nca does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: /etc/nca does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: /run/nca does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: /etc/systemd/system/nca.service does not exist",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: no nca process",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: no Docker network or device or nftables table of nca",
+  "ok": true,
+  "detail": "networks ['bridge', 'host', 'none']; devices ['docker0', 'enp39s0', 'lo']; tables ['table ip filter', 'table ip nat', 'table ip6 filter', 'table ip6 nat']",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: no container with an nca.* label",
+  "ok": true,
+  "detail": "0 found",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "pre: the only file named nca* there is the binary just copied to /usr/local/bin/nca",
+  "ok": true,
+  "detail": "['/usr/local/bin/nca']",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "`sudo nca install` exits 0",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "both pods are ready",
+  "ok": true,
+  "detail": "4.5 s after the deploy call",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "two running containers carry the pods' nca.alloc labels",
+  "ok": true,
+  "detail": "2 containers",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "each pod of the API is one of the two containers (pod id web:<slot>:<allocation> = nca.alloc and nca.allocated_at)",
+  "ok": true,
+  "detail": "pods ['web:0:25', 'web:1:25']",
+  "group": "extra",
+  "target": false
+ },
+ {
+  "name": "`sudo nca uninstall` exits 0",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "the unit file is absent",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "`systemctl list-unit-files nca.service` lists nothing; no wants link",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "`systemctl is-active nca` is not active",
+  "ok": true,
+  "detail": "printed 'inactive', exit 4",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "no nca daemon process is left",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "/var/lib/nca/state.db exists",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "/var/lib/nca/tls exists",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "/etc/nca/config.json exists",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "/run/nca is gone",
+  "ok": true,
+  "detail": "",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "every file under /etc/nca keeps its sha256 (and none was added or removed)",
+  "ok": true,
+  "detail": "1 files compared; differences []",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "no file or directory under /var/lib/nca was deleted (SQLite -wal and -shm files that a clean stop folds into the database are not counted)",
+  "ok": true,
+  "detail": "28 entries before, 22 after; deleted []; sidecars folded at stop ['f /var/lib/nca/local.db-shm', 'f /var/lib/nca/local.db-wal', 'f /var/lib/nca/raft.db-shm', 'f /var/lib/nca/raft.db-wal', 'f /var/lib/nca/usage.db-shm', 'f /var/lib/nca/usage.db-wal']; new []",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "both pod containers are running with the recorded ids",
+  "ok": true,
+  "detail": "missing [], not running []; ids ['7d1d3620e167', '67610dd0459d']",
+  "group": "criteria",
+  "target": true
+ },
+ {
+  "name": "their start times (docker inspect State.StartedAt) are unchanged and restart counts are 0",
+  "ok": true,
+  "detail": "changed {}; started ['2026-12-16T13:28:59.573805653Z', '2026-12-16T13:28:59.573668236Z']",
+  "group": "criteria",
+  "target": true
+ },
+ {
+  "name": "every other container (Caddy, DNS) is also still the same container, running",
+  "ok": true,
+  "detail": "2 others: nca-caddy=kept, nca-caddy-dns=kept",
+  "group": "extra",
+  "target": true
+ },
+ {
+  "name": "Docker reports no kill, stop, die, destroy, pause, restart or oom of a container during the uninstall",
+  "ok": true,
+  "detail": "events none",
+  "group": "criteria",
+  "target": true
+ },
+ {
+  "name": "each pod still answers HTTP 200 on its address after the uninstall",
+  "ok": true,
+  "detail": "{'7d1d3620e16790cd02201ef00e0f6fc8043a36bad6ad06e12d39f038c3681ca7': ['200'], '67610dd0459da6f69ee70cd1550c027834b473950a34103767e984e6814b5061': ['200']}",
+  "group": "extra",
+  "target": true
+ },
+ {
+  "name": "the host was not powered off or rebooted (same boot id and boot time)",
+  "ok": true,
+  "detail": "boot 2026-12-16 13:19:46",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "the machine was not removed from the cluster: every database file that named the cluster id still names it (state.db among them)",
+  "ok": true,
+  "detail": "before ['/var/lib/nca/local.db', '/var/lib/nca/local.db-wal', '/var/lib/nca/raft.db', '/var/lib/nca/raft.db-wal', '/var/lib/nca/state.db', '/var/lib/nca/state.db-wal']; after ['/var/lib/nca/local.db', '/var/lib/nca/raft.db', '/var/lib/nca/state.db', '/var/lib/nca/state.db-wal']",
+  "group": "criteria",
+  "target": false
+ },
+ {
+  "name": "reinstall: `sudo nca install` exits 0",
+  "ok": true,
+  "detail": "",
+  "group": "extra",
+  "target": false
+ },
+ {
+  "name": "reinstall: unit active and enabled again",
+  "ok": true,
+  "detail": "",
+  "group": "extra",
+  "target": false
+ },
+ {
+  "name": "reinstall: the machine comes back with the same machine id and cluster id",
+  "ok": true,
+  "detail": "initialised True, machine '0000000000000001', cluster 'd318d864-6063-4258-bb12-4069bec31ca8'; 0.6 s after the install started",
+  "group": "extra",
+  "target": false
+ },
+ {
+  "name": "reinstall: the daemon lists the same machine as active, with the same API key",
+  "ok": true,
+  "detail": "[('0000000000000001', 'active')]",
+  "group": "extra",
+  "target": false
+ },
+ {
+  "name": "reinstall: both pods are ready again",
+  "ok": true,
+  "detail": "0.0 s after the daemon answered",
+  "group": "extra",
+  "target": false
+ },
+ {
+  "name": "reinstall: the containers are the same ones (same ids, same start times, running), and no new pod container exists",
+  "ok": true,
+  "detail": "ids before ['7d1d3620e167', '67610dd0459d'], ids now ['7d1d3620e167', '67610dd0459d']",
+  "group": "extra",
+  "target": false
+ },
+ {
+  "name": "reinstall: the pods the cluster lists are those containers (pod id = nca.alloc and nca.allocated_at)",
+  "ok": true,
+  "detail": "pods ['web:0:25', 'web:1:25'], before ['web:0:25', 'web:1:25']",
+  "group": "extra",
+  "target": false
+ }
+]

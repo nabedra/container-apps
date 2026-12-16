@@ -1,0 +1,166 @@
+FT-024 analysis of /home/dev/nca123/t9/docs/testing/1.2.2-backlog/evidence/assets/FT-024/control (negative control)
+expected sets, baseline and phase 1 (API before the fault): {"web1": ["100.64.3.3", "100.64.4.3"], "web2": ["100.64.3.4", "100.64.4.4"]}
+expected sets, phase 2 (API after the settling, before the stop of the voters): {"web1": ["100.64.3.3", "100.64.4.3"], "web2": ["100.64.3.4", "100.64.4.4"]}  (same as before phase 1)
+client log files: {"cli-a": ["q-cli-a-c86b0521b3aa.log"], "cli-b": ["q-cli-b-2e9eaf8b41eb.log", "q-cli-b-ed93d4a6188f.log"]}
+clients' resolver: {"cli-a": ["nameserver 127.0.0.11"], "cli-b": ["nameserver 127.0.0.11"]}
+t_cut 105.6s  t_heal 306.3s (phase 1 200.7 s)  restart cmd at 166.1s (phase 1 + 60.5 s)
+run: first event to last query 333 s; load: baseline-start: 19.95, 14.13, 13.98; end: 13.50, 14.99, 14.39; start: 12.66, 12.22, 13.40
+
+Table 1: queries by client, period and name kind (ok / failures); the window of the restart is counted apart
+  cli-a  baseline  external  total    61  ok    61  failures -
+  cli-a  baseline  internal  total   122  ok   122  failures -
+  cli-a  between   external  total    21  ok     0  failures {'timeout': 21}
+  cli-a  between   internal  total    45  ok     0  failures {'servfail': 24, 'timeout': 21}
+  cli-a  phase1    external  total   191  ok    60  failures {'timeout': 125, 'servfail': 6}
+  cli-a  phase1    internal  total   382  ok   120  failures {'timeout': 144, 'servfail': 118}
+  cli-a  warmup    external  total    29  ok    29  failures -
+  cli-a  warmup    internal  total    58  ok    37  failures {'wrong_set': 21}
+  cli-a  window    external  total    10  ok     0  failures {'timeout': 10}
+  cli-a  window    internal  total    20  ok     0  failures {'timeout': 20}
+  cli-b  baseline  external  total    61  ok    61  failures -
+  cli-b  baseline  internal  total   122  ok   122  failures -
+  cli-b  between   external  total    23  ok    23  failures -
+  cli-b  between   internal  total    46  ok    20  failures {'wrong_set': 26}
+  cli-b  phase1    external  total   201  ok   201  failures -
+  cli-b  phase1    internal  total   402  ok   402  failures -
+  cli-b  warmup    external  total    29  ok    29  failures -
+  cli-b  warmup    internal  total    58  ok    37  failures {'wrong_set': 21}
+
+Criteria, internal names, every query outside the window (both clients, all periods up to the end of phase 2)
+  internal queries 1028, correct 766 (74.514 %), not correct 262: {'phase1/servfail': 118, 'phase1/timeout': 144}
+    cli-a t+176.3s web2.internal rc=None a=[] e=timeout ms=3002.7
+    cli-a t+176.3s web1.internal rc=None a=[] e=timeout ms=3004.3
+    cli-a t+177.3s web2.internal rc=None a=[] e=timeout ms=3000.6
+    cli-a t+177.3s web1.internal rc=None a=[] e=timeout ms=3001.2
+    cli-a t+178.3s web2.internal rc=None a=[] e=timeout ms=3002.8
+    cli-a t+178.3s web1.internal rc=None a=[] e=timeout ms=3003.7
+    cli-a t+179.3s web1.internal rc=None a=[] e=timeout ms=3001.7
+    cli-a t+179.3s web2.internal rc=None a=[] e=timeout ms=3003.8
+    cli-a t+180.3s web1.internal rc=None a=[] e=timeout ms=3001.5
+    cli-a t+180.3s web2.internal rc=None a=[] e=timeout ms=3001.6
+    cli-a t+181.3s web1.internal rc=None a=[] e=timeout ms=3001.3
+    cli-a t+181.3s web2.internal rc=None a=[] e=timeout ms=3000.8
+    cli-a t+182.3s web1.internal rc=None a=[] e=timeout ms=3004.3
+    cli-a t+182.3s web2.internal rc=None a=[] e=timeout ms=3002.4
+    cli-a t+183.3s web2.internal rc=None a=[] e=timeout ms=3000.9
+  NXDOMAIN or SERVFAIL for an internal name, the window included: 118 (inside the window: 0)
+  external name answered: 383 of 524 (outside the window 383 of 514)
+
+Latency of answered queries (ms): n, median, p99, max
+  external  baseline  n   122 median      1.8  p99     10.0  max     10.3
+  external  between   n    23 median      1.7  p99      6.8  max      6.8
+  external  phase1    n   267 median      1.7  p99    113.6  max    708.1
+  external  warmup    n    58 median      8.2  p99    115.6  max    115.6
+  internal  baseline  n   244 median      1.5  p99     13.7  max     14.7
+  internal  between   n    70 median      1.4  p99      5.4  max      5.4
+  internal  phase1    n   640 median      1.6  p99     27.4  max    708.9
+  internal  warmup    n   116 median      8.0  p99    115.7  max    128.3
+
+The restart of m3's daemon
+  t_cmd  +0.084s  m3 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+  t_cmd  +0.613s  m3 nca[509]: 2026-12-16T13:37:19.435701Z  INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))
+  t_cmd  +5.757s  m3 systemd[1]: nca.service: Deactivated successfully.
+  t_cmd  +5.758s  m3 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+  t_cmd  +5.976s  m3 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+  t_cmd  +5.991s  m3 nca[3716]: 2026-12-16T13:37:24.814338Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+  daemon started 5.976 s after the command; DNS bound nan s after the start (journal)
+  first correct answer after the command, per internal name (send time; latency): web1.internal: none; web2.internal: none
+  after the daemon's start: web1.internal: none; web2.internal: none
+  queries of cli-a in the window [t_cmd, t_cmd+10 s): 30 (internal 20); outcomes {'timeout': 30}
+  every query of cli-a from t_cmd-2 s to t_cmd+14 s (offset from t_cmd, name, rcode, set, latency, error):
+      -1.82  web1.internal        rc=0 a=['100.64.3.3', '100.64.4.3'] 2.9 ms e=None  [ok]
+      -1.82  web2.internal        rc=0 a=['100.64.3.4', '100.64.4.4'] 1.6 ms e=None  [ok]
+      -1.82  ft024.example.test   rc=0 a=['192.0.2.24'] 2.4 ms e=None  [ok]
+      -0.82  web1.internal        rc=0 a=['100.64.3.3', '100.64.4.3'] 1.1 ms e=None  [ok]
+      -0.82  web2.internal        rc=0 a=['100.64.3.4', '100.64.4.4'] 1.2 ms e=None  [ok]
+      -0.82  ft024.example.test   rc=0 a=['192.0.2.24'] 1.4 ms e=None  [ok]
+      +0.18  web2.internal        rc=None a=[] 3000.6 ms e=timeout  [timeout]
+      +0.18  web1.internal        rc=None a=[] 3001.8 ms e=timeout  [timeout]
+      +0.18  ft024.example.test   rc=None a=[] 3003.2 ms e=timeout  [timeout]
+      +1.18  web1.internal        rc=None a=[] 3001.0 ms e=timeout  [timeout]
+      +1.18  web2.internal        rc=None a=[] 3003.1 ms e=timeout  [timeout]
+      +1.18  ft024.example.test   rc=None a=[] 3003.1 ms e=timeout  [timeout]
+      +2.18  web1.internal        rc=None a=[] 3001.4 ms e=timeout  [timeout]
+      +2.18  web2.internal        rc=None a=[] 3001.1 ms e=timeout  [timeout]
+      +2.18  ft024.example.test   rc=None a=[] 3002.7 ms e=timeout  [timeout]
+      +3.18  web1.internal        rc=None a=[] 3001.0 ms e=timeout  [timeout]
+      +3.18  ft024.example.test   rc=None a=[] 3003.4 ms e=timeout  [timeout]
+      +3.18  web2.internal        rc=None a=[] 3004.8 ms e=timeout  [timeout]
+      +4.18  web1.internal        rc=None a=[] 3001.2 ms e=timeout  [timeout]
+      +4.18  web2.internal        rc=None a=[] 3001.7 ms e=timeout  [timeout]
+      +4.18  ft024.example.test   rc=None a=[] 3003.5 ms e=timeout  [timeout]
+      +5.18  web2.internal        rc=None a=[] 3002.8 ms e=timeout  [timeout]
+      +5.18  web1.internal        rc=None a=[] 3003.5 ms e=timeout  [timeout]
+      +5.18  ft024.example.test   rc=None a=[] 3004.1 ms e=timeout  [timeout]
+      +6.18  web1.internal        rc=None a=[] 3000.8 ms e=timeout  [timeout]
+      +6.18  ft024.example.test   rc=None a=[] 3003.4 ms e=timeout  [timeout]
+      +6.18  web2.internal        rc=None a=[] 3004.3 ms e=timeout  [timeout]
+      +7.18  web1.internal        rc=None a=[] 3002.9 ms e=timeout  [timeout]
+      +7.18  web2.internal        rc=None a=[] 3000.8 ms e=timeout  [timeout]
+      +7.18  ft024.example.test   rc=None a=[] 3001.1 ms e=timeout  [timeout]
+      +8.18  web1.internal        rc=None a=[] 3000.8 ms e=timeout  [timeout]
+      +8.18  web2.internal        rc=None a=[] 3003.1 ms e=timeout  [timeout]
+      +8.18  ft024.example.test   rc=None a=[] 3002.8 ms e=timeout  [timeout]
+      +9.18  web1.internal        rc=None a=[] 3000.8 ms e=timeout  [timeout]
+      +9.18  web2.internal        rc=None a=[] 3002.9 ms e=timeout  [timeout]
+      +9.18  ft024.example.test   rc=None a=[] 3003.1 ms e=timeout  [timeout]
+     +10.18  web2.internal        rc=None a=[] 3002.7 ms e=timeout  [timeout]
+     +10.18  web1.internal        rc=None a=[] 3004.3 ms e=timeout  [timeout]
+     +10.18  ft024.example.test   rc=None a=[] 3003.7 ms e=timeout  [timeout]
+     +11.18  web2.internal        rc=None a=[] 3000.6 ms e=timeout  [timeout]
+     +11.18  web1.internal        rc=None a=[] 3001.2 ms e=timeout  [timeout]
+     +11.18  ft024.example.test   rc=None a=[] 3004.5 ms e=timeout  [timeout]
+     +12.18  ft024.example.test   rc=None a=[] 3001.3 ms e=timeout  [timeout]
+     +12.18  web2.internal        rc=None a=[] 3002.8 ms e=timeout  [timeout]
+     +12.18  web1.internal        rc=None a=[] 3003.7 ms e=timeout  [timeout]
+     +13.18  web1.internal        rc=None a=[] 3001.7 ms e=timeout  [timeout]
+     +13.18  ft024.example.test   rc=None a=[] 3001.6 ms e=timeout  [timeout]
+     +13.18  web2.internal        rc=None a=[] 3003.8 ms e=timeout  [timeout]
+  last incorrect internal answer of cli-a in phase 1 after the command: t_cmd+140.18 s
+  cli-b (m5, not restarted) in the same 10 s: 20 internal queries, {'ok': 20}
+
+Fine probe from inside m3's client pod, every 50 ms (1000 queries, 500 internal): supplement
+  internal queries in [t_cmd, t_cmd+10 s): 200, outcomes {'servfail': 10, 'timeout': 190}
+  external queries in the window: 200, outcomes {'servfail': 7, 'timeout': 193}
+  internal queries outside the window: {'ok': 72, 'timeout': 220, 'servfail': 8}
+  first not correct internal query t_cmd-0.567s, last t_cmd+20.783s; kinds {'timeout': 410, 'servfail': 18}; rcodes {None: 410, 2: 18}; errors {'timeout': 410, None: 18}
+    t_cmd-0.567s rc=None a=[] e=timeout ms=3001.7
+    t_cmd-0.517s rc=None a=[] e=timeout ms=3004.2
+    t_cmd-0.467s rc=None a=[] e=timeout ms=3002.8
+    t_cmd-0.417s rc=None a=[] e=timeout ms=3003.5
+    t_cmd-0.367s rc=None a=[] e=timeout ms=3002.0
+    t_cmd-0.317s rc=None a=[] e=timeout ms=3003.7
+
+Proof of the fault 1: view age of each member (ms since a voter last answered), sampled every 5 s
+  m3: +0s:18009  +10s:37146  +30s:47143  +60s:None  +120s:None  +180s:None
+      during phase 1: samples 6, max 62158 ms
+      baseline: max 28175 ms
+  m5: +0s:18098  +10s:37248  +30s:47232  +60s:81527  +120s:136267  +180s:196151
+      during phase 1: samples 25, max 215735 ms
+      baseline: max 28372 ms
+Proof of the fault 2: TCP connect to port 7400 from each member every 30 s of phase 1 (True = connected)
+  m3: 5 probes, voter connects that succeeded 0 of 15, other member reachable 5 of 5, DROP rules [14]
+  m5: 5 probes, voter connects that succeeded 0 of 15, other member reachable 1 of 5, DROP rules [14]
+  at the end of phase 1: {"m3": {"m1": false, "m2": false, "m4": false}, "m5": {"m1": false, "m2": false, "m4": false}}, view ages {"m3": {"view_age_ms": null, "view_cursor": null, "leader": null}, "m5": {"view_age_ms": 199473, "view_cursor": 78, "leader": "0000000000000001"}}
+
+Pods: the cluster's own view of them (read from m1 every 10 s) and the containers
+  baseline  samples 6: read ok 6, read failed 0, with a pod not ready 0, ready sets different from the expected 0
+  phase1    samples 13: read ok 13, read failed 0, with a pod not ready 9, ready sets different from the expected 9
+  between   samples 2: read ok 2, read failed 0, with a pod not ready 2, ready sets different from the expected 2
+  phase2    samples 0: read ok 0, read failed 0, with a pod not ready 0, ready sets different from the expected 0
+  containers of m3 sampled every 10 s: phase 1 12 samples, identical to the containers of the baseline (ids, start times, restart counts, running) in 12; first sample that differs: none
+  containers of m5 sampled every 10 s: phase 1 13 samples, identical to the containers of the baseline (ids, start times, restart counts, running) in 13; first sample that differs: t_heal+12.0 s
+  containers on m3: 3 before, 3 after, same ids, start times and restart counts: True
+  containers on m5: 3 before, 5 after, same ids, start times and restart counts: False
+      cli-b/main/0: before ('ed93d4a6188f7b808aae0fc71e132d9eac3d8b71a423db793376ed9c3a2f2fac', '2026-12-16T13:34:44.475280385Z', 0) after ('2e9eaf8b41ebd7fade26e85050e504116a46338c8520b02e135449d824aa05d7', '2026-12-16T13:39:52.366756441Z', 0)
+      web1/main/0: before None after ('1b819a5496ff90ed0e7b43013e90b3f2e047afa1fae24fcb996a4da86d7ca92c', '2026-12-16T13:39:49.899354744Z', 0)
+      web1/main/1: before ('b33f77f78526bbf3d943053eb17b1aebefb22d17e83887481fcc9c24429e53a0', '2026-12-16T13:34:46.518646765Z', 0) after ('7e88eb959522699d104c40a6755c54e5998de826d5b90492ab074ecf5321543f', '2026-12-16T13:39:52.114488516Z', 0)
+      web2/main/0: before None after ('40d3a06966eb03943914e8c4a352e36f2bc6a73f775af6fb0e4879aeeb4f26b7', '2026-12-16T13:39:50.363848089Z', 0)
+      web2/main/1: before ('16ac8b650fb8d52a6cd112b589a15f30426504167897b0f43f64f2b45e68c436', '2026-12-16T13:34:46.637756228Z', 0) after ('b1b34dcad2bb31dc724ebbfd5577fb40647997918b76a204ea833cf58590e89c', '2026-12-16T13:39:52.092027984Z', 0)
+  the test DNS server logged 537 queries for ft024.example.test (all clients, all periods)
+
+Negative control: queries of cli-a from the restart command (t_cmd) to the heal, by name and what they got
+  ft024.example.test    141 queries: {'timeout (3 s)': 135, 'rcode 2 servfail, addresses []': 6}
+  web1.internal         141 queries: {'timeout (3 s)': 49, 'rcode 2 servfail, addresses []': 92}
+  web2.internal         141 queries: {'timeout (3 s)': 115, 'rcode 2 servfail, addresses []': 26}
+  journal of m3 after the restart: 1 line(s) 'daemon started uninitialised'; 'DNS serving' lines after the command: 0

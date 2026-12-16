@@ -1,0 +1,11 @@
+--- a/daemon/src/machine/view.rs
++++ b/daemon/src/machine/view.rs
+@@ -1887,7 +1887,7 @@
+                     Err(e) => tracing::warn!("persisting the view failed: {e}"),
+                 }
+             }
+-            Err(e) if e.code == ErrorCode::Gone => {
++            Err(e) if e.code == ErrorCode::Gone && false => {
+                 fence(&ctx).await;
+                 return;
+             }
