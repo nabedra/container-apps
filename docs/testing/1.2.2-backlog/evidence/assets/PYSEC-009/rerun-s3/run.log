@@ -1,0 +1,9 @@
+commit bc0f96910b0dbc9806c49bcf28670169a46fc207  python Python 3.14.4  openssl OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+uptime  17:48:37 up  5:56,  1 user,  load average: 3.51, 6.50, 8.70
+== check on the SDK of this clone ==
+SDK: /home/dev/nca123/t2/sdk/python/src/nabedra_container_apps/__init__.py
+== S3 ==
+S3 later calls: 68 calls, 0 not refused with the same error, requests in the log 1
+PASS: 68 cases, 0 expectations not met
+exit code 0
+uptime  17:48:37 up  5:56,  1 user,  load average: 3.51, 6.50, 8.70

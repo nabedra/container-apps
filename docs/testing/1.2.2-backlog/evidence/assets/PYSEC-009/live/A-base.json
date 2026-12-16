@@ -1,0 +1,7 @@
+{"case": "base", "endpoint": "https://172.31.235.12:7400", "key_cluster_id": "6b720669-3821-4c61-a8b6-ba138e98e049", "sdk": "/sdk/src/nabedra_container_apps/__init__.py"}
+{"message": null, "outcome": "ok", "step": "deploy base", "wire": ["GET /v3/info", "POST /v3/deploy"]}
+{"message": null, "outcome": "ok", "step": "apps.list", "wire": ["GET /v3/info", "POST /v3/deploy", "GET /v3/apps"]}
+{"listing": ["{\"command\": [\"sleep\", \"3600\"], \"connects_to\": [], \"env\": {}, \"files\": {}, \"health\": null, \"id\": \"pysec009-base\", \"image\": \"172.31.235.29:5000/live/busybox:stable\", \"labels\": {}, \"max_cpu\": null, \"max_memory\": null, \"max_runtime\": null, \"metrics_port\": null, \"port\": null, \"requires\": {}, \"reserved_cpu\": 0.25, \"reserved_memory\": 268435456, \"routes\": [], \"scale\": 1, \"stop_timeout\": 30000, \"volumes\": {}}"], "listing_sha256": "dd981aa8367ea4b0912ea2ba8440b7e284594ef900e6ea69bea5bd5907ecc05d"}
+{"message": null, "outcome": "ok", "step": "status", "wire": ["GET /v3/info", "POST /v3/deploy", "GET /v3/apps", "GET /v3/cluster/status"]}
+{"machines": 4, "reported_cluster_id": "6b720669-3821-4c61-a8b6-ba138e98e049", "revision": 1, "voters": 3}
+{"case": "base", "failures": 0, "requests_written": 4}
