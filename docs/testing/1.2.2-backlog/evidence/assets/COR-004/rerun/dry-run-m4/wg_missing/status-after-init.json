@@ -1,0 +1,31 @@
+{
+  "cluster": {
+    "app_count": 0,
+    "id": "0b36f2a5-53e4-4388-af5f-fe41af2c6b0e",
+    "leader_id": "0000000000000001",
+    "machine_count": 1,
+    "name": "cor004",
+    "pod_count": 0,
+    "quorum_available": true,
+    "revision": 0,
+    "voter_ids": [
+      "0000000000000001"
+    ]
+  },
+  "daemon": "running",
+  "error": null,
+  "local": {
+    "api_version": 3,
+    "cluster_id": "0b36f2a5-53e4-4388-af5f-fe41af2c6b0e",
+    "initialised": true,
+    "leader": "0000000000000001",
+    "leader_addr": "172.31.238.14:7400",
+    "machine": "0000000000000001",
+    "role": "voter",
+    "version": "1.2.2",
+    "view_age_ms": 104,
+    "view_cursor": 15,
+    "voter": true
+  },
+  "unit": "active"
+}

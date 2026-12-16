@@ -1,0 +1,14 @@
+/etc/nca d
+/etc/nca/config.json f
+/etc/systemd/system/nca.service f
+/run/nca d
+/run/nca/nca.sock s
+/var/lib/nca d
+/var/lib/nca/local.db f
+/var/lib/nca/local.db-shm f
+/var/lib/nca/local.db-wal f
+enabled: enabled
+links: 
+docker: 
+docker networks: 
+nft: 0

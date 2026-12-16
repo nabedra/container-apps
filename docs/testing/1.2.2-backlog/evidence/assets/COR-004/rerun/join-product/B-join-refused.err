@@ -1,0 +1,1 @@
+error: unavailable: Docker Engine is not reachable at /run/apiproxy.sock (docker socket: No such file or directory (os error 2)): start it (systemctl start docker) or set docker_socket in /etc/nca/config.json (request req_84028d3bc8d04679b21e6bae55439d88)

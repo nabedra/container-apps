@@ -1,0 +1,33 @@
+/etc/nca d
+/etc/nca/config.json f
+/etc/systemd/system/nca.service f
+/run/nca d
+/run/nca/nca.sock s
+/var/lib/nca d
+/var/lib/nca/caddy d
+/var/lib/nca/caddy/certs d
+/var/lib/nca/caddy/config d
+/var/lib/nca/caddy/data d
+/var/lib/nca/caddy/upstreams d
+/var/lib/nca/caddy/upstreams/Corefile f
+/var/lib/nca/caddy/upstreams/hosts f
+/var/lib/nca/local.db f
+/var/lib/nca/local.db-shm f
+/var/lib/nca/local.db-wal f
+/var/lib/nca/overlay.key f
+/var/lib/nca/raft.db f
+/var/lib/nca/raft.db-shm f
+/var/lib/nca/raft.db-wal f
+/var/lib/nca/state.db f
+/var/lib/nca/state.db-shm f
+/var/lib/nca/state.db-wal f
+/var/lib/nca/tls d
+/var/lib/nca/tls/ca.pem f
+/var/lib/nca/usage.db f
+/var/lib/nca/usage.db-shm f
+/var/lib/nca/usage.db-wal f
+enabled: enabled
+links: nca0 nca-wg 
+docker: nca-caddy-dns 
+docker networks: nca 
+nft: 2

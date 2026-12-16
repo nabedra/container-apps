@@ -1,0 +1,3 @@
+binary on m4: 502ccaa913c32cfab756a03e6ef977cd9b34de972c22a972bfdfd7e740b00792  /usr/local/bin/nca
+nca 1.2.2 (admin API v3)
+inner Docker server API 1.45

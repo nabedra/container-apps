@@ -1,0 +1,171 @@
+# COR-004 (second attempt): nca install, nca init and nca join refuse a host with a missing item, on fresh
+# GitHub-hosted runners, one job per missing item: the kernel's WireGuard support, br_netfilter, the nftables inet
+# family (modules unloaded and blocked through /etc/modprobe.d; Docker with its own firewall rules off), Docker Engine
+# stopped, Docker's API reported as 1.24 through a proxy, and (an extra) the program wg missing. Each item runs once
+# with the product build and once with a control build whose check_host returns success at once; the control must
+# fail the check. Read-only token, no repository secrets. nca init prints the admin API key on stdout; the check
+# counts those bytes and drops them, so no key is in a log, a file or an artifact.
+name: COR-004 host check smoke
+
+on:
+  push:
+    branches: [bl/COR-004]
+    paths:
+      - .github/workflows/cor004-host-check.yml
+      - docs/testing/1.2.2-backlog/helpers/COR-004/**
+
+permissions:
+  contents: read
+
+env:
+  PRODUCT_SHA: c586511b3918ed275fed03dc2b08c1f19e2161ac
+  HELPERS: docs/testing/1.2.2-backlog/helpers/COR-004
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          sparse-checkout: docs/testing/1.2.2-backlog/helpers/COR-004
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PRODUCT_SHA }}
+          path: product
+      - name: Toolchain
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' product/rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+          echo "ImageVersion=$ImageVersion"
+          git -C product rev-parse HEAD
+      - name: Build the product once
+        working-directory: product/daemon
+        run: |
+          cargo build --release --locked
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp target/release/nca "$GITHUB_WORKSPACE/out/nca-product"
+      - name: Control build, check_host returns success at once
+        working-directory: product
+        run: |
+          git apply "$GITHUB_WORKSPACE/harness/$HELPERS/check-host-ok.patch"
+          git diff --stat
+          (cd daemon && cargo build --release --locked)
+          cp daemon/target/release/nca "$GITHUB_WORKSPACE/out/nca-check-host-ok"
+          git checkout -- daemon/src
+          test -z "$(git status --porcelain)"
+      - name: Checksums
+        id: sums
+        run: |
+          cd out
+          sha256sum nca-* | tee SHA256SUMS
+          {
+            echo 'sums<<EOF'
+            cat SHA256SUMS
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nca-binaries
+          path: out/
+          if-no-files-found: error
+
+  case:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        item: [wireguard, br_netfilter, nf_tables, docker_stopped, docker_api, wg_missing]
+        mode: [product, control]
+    name: ${{ matrix.item }} ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            docs/testing/1.2.2-backlog/helpers/COR-004
+            scripts/live/install-smoke-images.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: nca-binaries
+          path: ${{ runner.temp }}/bin
+      - name: Verify the binary against the build job and put it in place
+        env:
+          SUMS: ${{ needs.build.outputs.sums }}
+          BINARY: ${{ matrix.mode == 'product' && 'nca-product' || 'nca-check-host-ok' }}
+        run: |
+          cd "$RUNNER_TEMP/bin"
+          printf '%s\n' "$SUMS" | grep " $BINARY\$" | sha256sum -c -
+          sudo install -m 0755 "$BINARY" /usr/local/bin/nca
+          sha256sum /usr/local/bin/nca
+          mkdir -p "$RUNNER_TEMP/out"
+      - name: What the image has, then nftables and (except in the wg_missing job) wireguard-tools
+        run: |
+          uname -r; echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"
+          for p in wg nft ip perl docker; do command -v $p >/dev/null && echo "$p: on the image" || echo "$p: not on the image"; done
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends nftables
+          if [ "${{ matrix.item }}" != wg_missing ]; then sudo apt-get install -y -qq --no-install-recommends wireguard-tools; fi
+          command -v wg >/dev/null && wg --version || echo "wg is not installed in this job"
+      - name: Docker images the ingress needs, through a registry mirror
+        run: |
+          bash scripts/live/install-smoke-images.sh
+          for attempt in 1 2 3; do sudo docker pull coredns/coredns:1.13.1 && break; sleep 5; done
+          sudo docker images --format '{{.Repository}}:{{.Tag}} {{.ID}}'
+      - name: Docker Engine with its own firewall rules off (the nf_tables job only)
+        if: matrix.item == 'nf_tables'
+        run: |
+          sudo python3 - <<'PY'
+          import json, pathlib
+          p = pathlib.Path("/etc/docker/daemon.json")
+          c = json.loads(p.read_text()) if p.is_file() else {}
+          c["iptables"] = False
+          c["ip6tables"] = False
+          p.write_text(json.dumps(c) + "\n")
+          PY
+          sudo systemctl restart docker
+          sudo docker info --format 'Docker {{.ServerVersion}} API {{.ClientInfo.Version}}' || true
+          sudo iptables -S 2>&1 | head -5 || true
+      - name: ${{ matrix.item }} ${{ matrix.mode }}
+        env:
+          MODE: ${{ matrix.mode }}
+          ITEM: ${{ matrix.item }}
+        run: |
+          out="$RUNNER_TEMP/out"
+          if [ "$MODE" = product ]; then
+            sudo -E bash "$HELPERS/case.sh" "$ITEM" "$out"
+          else
+            set +e
+            sudo -E bash "$HELPERS/case.sh" "$ITEM" "$out"
+            rc=$?
+            if [ "$rc" = 1 ]; then echo "CONTROL $ITEM: the check failed on the control build, as it must"; exit 0; fi
+            echo "CONTROL $ITEM: exit $rc, the control did not fail the check"; exit 1
+          fi
+      - name: Keep any key out of everything that is uploaded
+        if: always()
+        run: |
+          sudo chown -R "$USER" "$RUNNER_TEMP/out" || true
+          if grep -rIlE 'nca_v1\.[A-Za-z0-9]' "$RUNNER_TEMP/out"; then echo "a key-shaped string is in the output above"; rm -rf "$RUNNER_TEMP/out"; exit 1; fi
+          echo "no key in the output"
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '### ${{ matrix.item }} ${{ matrix.mode }} (image '"$ImageOS $ImageVersion"', kernel '"$(uname -r)"')'
+            echo '```'
+            cat "$RUNNER_TEMP/out/kernel-facts.txt" 2>/dev/null || true
+            cut -c1-400 "$RUNNER_TEMP/out/results.txt" 2>/dev/null || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: case-${{ matrix.item }}-${{ matrix.mode }}
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: warn

@@ -1,0 +1,19 @@
+[16:35:51 load 6.55 7.47 10.69] start: join checks, mode control, uptime:  16:35:51 up  4:43,  1 user,  load average: 6.55, 7.47, 10.69
+binary on m4: 502ccaa913c32cfab756a03e6ef977cd9b34de972c22a972bfdfd7e740b00792  /usr/local/bin/nca
+nca 1.2.2 (admin API v3)
+inner Docker server API 1.45
+[16:35:51 load 6.55 7.47 10.69] machines on m1 before: [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000003', 'active')]
+CHECK PASS premise: three active machines before: [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000003', 'active')]
+CHECK PASS premise: m4 is uninitialised: m4 status --json
+[16:35:51 load 6.55 7.47 10.69] case A: m4, Docker Engine stopped
+CHECK PASS premise A: m4's Docker is stopped: docker info fails
+[16:35:53 load 6.51 7.45 10.66] A-join-refused: exit 0 after 1.79 s, stdout 35 bytes, stderr: 
+CHECK FAIL join (Docker stopped) exits 1: exit 0 after 1.79 s
+CHECK FAIL join (Docker stopped) stderr is one line starting with error:: 0 line(s): 
+CHECK FAIL join (Docker stopped) stderr names the item (Docker Engine is not reachable): pattern Docker Engine is not reachable
+CHECK FAIL join (Docker stopped) writes nothing on stdout: 35 bytes
+[16:35:54 load 6.51 7.45 10.66] machines on m1 after the refused join: [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000003', 'active'), ('0000000000000007', 'active')]
+CHECK FAIL join (Docker stopped): the machine list is unchanged: [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000003', 'active'), ('0000000000000007', 'active')]
+CHECK FAIL join (Docker stopped): m4 is still uninitialised: m4 status --json
+CHECK FAIL join (Docker stopped): nothing changed on m4's disk: 8a9,20|> /var/lib/nca/overlay.key f|> /var/lib/nca/raft.db f|> /var/lib/nca/raft.db-shm f|> /var/lib/nca/raft.db-wal f|> /var/lib/nca/state.db f|> /var/lib/nca/state.db-shm f|> /var/lib/nca/state.db-wal f|> /var/lib/nca/tls d|> /var/lib/nca/tls/ca.pem f|> /var/lib/nca/usage.db f|> /var/lib/nca/usage.db-shm f|> /var/lib/nca/usage.db-wal f|
+RESULT join control fails=7

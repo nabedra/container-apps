@@ -1,0 +1,1 @@
+warning: the program wg is missing: install the package wireguard-tools (nca init and nca join need it)

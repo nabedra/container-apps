@@ -1,0 +1,22 @@
+{
+  "cluster": null,
+  "daemon": "running",
+  "error": {
+    "code": "forbidden",
+    "message": "this machine is a worker: its local socket serves only this machine's commands (`nca status`, `init`, `join`, `machine leave`, `local-webhook`, `events --daemon`); run cluster commands against a controller with an API key: `nca context add NAME --endpoint https://<controller> --api-key-stdin`, then `nca --context NAME ...` (request req_7f8215f868cd4494a54b9f724313d15d)"
+  },
+  "local": {
+    "api_version": 3,
+    "cluster_id": "81873e0d-f27c-4d87-93e6-3be926c5b80a",
+    "initialised": true,
+    "leader": "0000000000000001",
+    "leader_addr": "172.31.238.11:7400",
+    "machine": "0000000000000005",
+    "role": "member",
+    "version": "1.2.2",
+    "view_age_ms": 1976,
+    "view_cursor": 76,
+    "voter": false
+  },
+  "unit": "active"
+}

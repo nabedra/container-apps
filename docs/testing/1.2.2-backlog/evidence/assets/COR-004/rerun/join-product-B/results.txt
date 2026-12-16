@@ -1,0 +1,14 @@
+CHECK FAIL premise: three active machines before: [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000003', 'active'), ('0000000000000005', 'active')]
+CHECK FAIL premise: m4 is uninitialised: m4 status --json
+CHECK PASS premise B: three active machines before: [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000003', 'active')]
+CHECK PASS premise B: the socket in the nca config reports API 1.24: Api-Version 1.24 (the real socket: 1.45)
+CHECK PASS join (API 1.24) exits 1: exit 1 after 0.08 s
+CHECK PASS join (API 1.24) stderr is one line starting with error:: 1 line(s): error: unavailable: Docker Engine at /run/apiproxy.sock reports API 1.24, and nca needs API 1.42 or newer (Docker Engine 23.0 or newer): upgrade Docker Engine (request req_cb4cd020563e4eb79eb9182b406951d5)
+CHECK PASS join (API 1.24) stderr names the item (reports API 1\.24): pattern reports API 1\.24
+CHECK PASS join (API 1.24) writes nothing on stdout: 0 bytes
+CHECK PASS join (API 1.24): the machine list is unchanged: [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000003', 'active')]
+CHECK PASS join (API 1.24): m4 is still uninitialised: m4 status --json
+CHECK PASS join (API 1.24): nothing changed on m4's disk: 
+CHECK PASS join (API restored) with the same token exits 0 (the token was not used up): exit 0 after 2.23 s
+CHECK PASS join (API restored): four active machines within 60 s of the join: after 2.4 s: [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000003', 'active'), ('0000000000000006', 'active')]
+RESULT join product fails=2

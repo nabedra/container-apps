@@ -1,0 +1,23 @@
+CHECK PASS premise: the item is missing before install: socket /run/apiproxy.sock reports Api-Version 1.24|
+CHECK PASS install exits 1: exit 1 after 0.01 s
+CHECK PASS install stderr is one line starting with error:: 1 line(s): error: unavailable: Docker Engine at /run/apiproxy.sock reports API 1.24, and nca needs API 1.42 or newer (Docker Engine 23.0 or newer): upgrade Docker Engine
+CHECK PASS install stderr names the item (reports API 1\.24): pattern reports API 1\.24
+CHECK PASS install writes nothing on stdout: 0 bytes
+CHECK PASS refused install wrote nothing: 
+CHECK PASS refused install left no unit, no /var/lib/nca, no /run/nca: unit=no data=no
+CHECK PASS premise: the item is back before install: docker_api present again
+CHECK PASS install with the item restored exits 0: exit 0 after 0.69 s
+CHECK PASS daemon answers on the socket after install: socket present
+CHECK PASS premise: the item is missing before init: socket /run/apiproxy.sock reports Api-Version 1.24|
+CHECK PASS init exits 1: exit 1 after 0.01 s
+CHECK PASS init stderr is one line starting with error:: 1 line(s): error: unavailable: Docker Engine at /run/apiproxy.sock reports API 1.24, and nca needs API 1.42 or newer (Docker Engine 23.0 or newer): upgrade Docker Engine (request req_a61517071dbf49f8b1b69bd713f63052)
+CHECK PASS init stderr names the item (reports API 1\.24): pattern reports API 1\.24
+CHECK PASS init writes nothing on stdout: 0 bytes
+CHECK PASS after the refused init the machine is uninitialised, no cluster: status --json
+CHECK PASS refused init changed nothing on disk or in Docker: 
+CHECK PASS no raft, tls or state directory after the refused init: local.db-wal local.db-shm local.db 
+CHECK PASS premise: the item is back before init: docker_api present again
+CHECK PASS init with the item restored exits 0: exit 0 after 3.11 s
+CHECK PASS the machine is active within 60 s of the init command: ready=yes after 3.1 s from the start of init
+CHECK PASS status --json says initialised: status --json
+RESULT docker_api product fails=0
