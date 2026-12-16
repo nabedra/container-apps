@@ -1,0 +1,101 @@
+== negative control: copy of the package, a dead pooled connection is taken, one attempt only ==
+--- sdk/python/src/nabedra_container_apps/_transport.py	2026-12-15 18:17:06.007918355 +0100
++++ /home/dev/nca123/rel/mut-PYFT-005/src/nabedra_container_apps/_transport.py	2026-12-16 18:06:52.373125607 +0100
+@@ -103,7 +103,7 @@
+ 
+ API_VERSION = 3
+ DEFAULT_PORT = 7400
+-MAX_ATTEMPTS = 5
++MAX_ATTEMPTS = 1  # mutant: no second attempt on a new connection
+ BUDGET_SECONDS = 300.0
+ BACKOFF_SECONDS = (0.5, 1.0, 2.0, 4.0)
+ JITTER = 0.2
+@@ -1139,7 +1139,7 @@
+                 conn = self._idle.pop() if self._idle else None
+             if conn is None:
+                 break
+-            if conn.stale():
++            if False:  # mutant: a dead connection is taken as it is
+                 conn.close()
+                 continue
+             conn.cancelled = self._closed_event.is_set
+mutant tree sha256 (list of file sha256s): f58d0973e491f58c03dc33d3bf326304126ace645bcb7607f4dc42ba30ff7b71
+start 18:06:52  sessions ['A-one', 'B-idle', 'C-reset', 'D1-drop-fin-reused', 'D2-drop-rst-reused', 'D3-drop-fin-fresh', 'D4-drop-rst-fresh']  calls 100  pause 6.0
+end 18:16:52  wall 599.4 s
+A-one: calls 100 (reads 50, writes 50), exceptions 50, requests 51 (POST 50), distinct write keys 50, receipts per key {1: 50}, applied 50, connections 51, SDK pool at the start of calls 1..99 (connections, dead) {'(0, 0)': 50, '(1, 1)': 49}, server events {('close-after-answer', 'fin'): 51}, call time min 0.000 median 0.002 max 0.032 s (reads max 0.019, writes max 0.032)
+B-idle: calls 100 (reads 50, writes 50), exceptions 50, requests 51 (POST 0), distinct write keys 0, receipts per key {}, applied 0, connections 50, SDK pool at the start of calls 1..99 (connections, dead) {'(1, 1)': 50, '(0, 0)': 49}, server events {('idle-close', '5.0 s without a request'): 50}, call time min 0.000 median 0.043 max 0.063 s (reads max 0.063, writes max 0.002)
+C-reset: calls 100 (reads 50, writes 50), exceptions 50, requests 51 (POST 50), distinct write keys 50, receipts per key {1: 50}, applied 50, connections 51, SDK pool at the start of calls 1..99 (connections, dead) {'(0, 0)': 50, '(1, 1)': 49}, server events {('close-after-answer', 'reset'): 51}, call time min 0.000 median 0.002 max 0.067 s (reads max 0.067, writes max 0.063)
+D1-drop-fin-reused: calls 100 (reads 50, writes 50), exceptions 50, requests 101 (POST 50), distinct write keys 50, receipts per key {1: 50}, applied 50, connections 50, SDK pool at the start of calls 1..99 (connections, dead) {'(1, 0)': 50, '(0, 0)': 49}, server events {('drop', 'fin'): 50}, call time min 0.001 median 0.043 max 0.066 s (reads max 0.066, writes max 0.011)
+D2-drop-rst-reused: calls 100 (reads 50, writes 50), exceptions 50, requests 101 (POST 50), distinct write keys 50, receipts per key {1: 50}, applied 50, connections 50, SDK pool at the start of calls 1..99 (connections, dead) {'(1, 0)': 50, '(0, 0)': 49}, server events {('drop', 'reset'): 50}, call time min 0.043 median 0.051 max 0.065 s (reads max 0.065, writes max 0.058)
+D3-drop-fin-fresh: calls 100 (reads 50, writes 50), exceptions 51, requests 51 (POST 1), distinct write keys 1, receipts per key {1: 1}, applied 1, connections 51, SDK pool at the start of calls 1..99 (connections, dead) {'(0, 0)': 50, '(1, 1)': 49}, server events {('close-after-answer', 'fin'): 50, ('drop', 'fin'): 1}, call time min 0.000 median 0.002 max 0.028 s (reads max 0.028, writes max 0.017)
+D4-drop-rst-fresh: calls 100 (reads 50, writes 50), exceptions 51, requests 51 (POST 1), distinct write keys 1, receipts per key {1: 1}, applied 1, connections 51, SDK pool at the start of calls 1..99 (connections, dead) {'(0, 0)': 50, '(1, 1)': 49}, server events {('close-after-answer', 'fin'): 50, ('drop', 'reset'): 1}, call time min 0.000 median 0.002 max 0.056 s (reads max 0.036, writes max 0.056)
+first exception A-one: call 0 (read) TransportError: transport: GET /v3/cluster/status: no answer from https://127.0.0.1:34439 after 1 attempt(s): Broken pipe talking to https://127.0.0.1:34439
+first exception B-idle: call 1 (write) TransportError: transport: POST /v3/apps/app-0:set-max-runtime: no answer from https://127.0.0.1:35135 after 1 attempt(s): Broken pipe talking to https://127.0.0.1:35135
+first exception C-reset: call 0 (read) TransportError: transport: GET /v3/cluster/status: no answer from https://127.0.0.1:36715 after 1 attempt(s): Connection reset by peer talking to https://127.0.0.1:36715
+first exception D1-drop-fin-reused: call 1 (write) TransportError: transport: POST /v3/apps/app-0:set-max-runtime: no answer from https://127.0.0.1:36375 after 1 attempt(s): the connection closed before an answer arrived talking to https://127.0.0.1:36375
+first exception D2-drop-rst-reused: call 1 (write) TransportError: transport: POST /v3/apps/app-0:set-max-runtime: no answer from https://127.0.0.1:33259 after 1 attempt(s): Connection reset by peer talking to https://127.0.0.1:33259
+first exception D3-drop-fin-fresh: call 0 (read) TransportError: transport: GET /v3/cluster/status: no answer from https://127.0.0.1:42597 after 1 attempt(s): Broken pipe talking to https://127.0.0.1:42597
+first exception D4-drop-rst-fresh: call 0 (read) TransportError: transport: GET /v3/cluster/status: no answer from https://127.0.0.1:44363 after 1 attempt(s): Broken pipe talking to https://127.0.0.1:44363
+FAIL A-one: E1 call 0 (read) raised TransportError: transport: GET /v3/cluster/status: no answer from https://127.0.0.1:34439 after 1 attempt(s): Broken pipe talking to https://127.0.0.1:34439
+FAIL A-one: E1 call 2 (read) raised TransportError: transport: GET /v3/cluster/status: no answer from https://127.0.0.1:34439 after 1 attempt(s): Broken pipe talking to https://127.0.0.1:34439
+FAIL A-one: E1 call 4 (read) raised TransportError: transport: GET /v3/cluster/status: no answer from https://127.0.0.1:34439 after 1 attempt(s): Broken pipe talking to https://127.0.0.1:34439
+FAIL A-one: E1 call 6 (read) raised TransportError: transport: GET /v3/cluster/status: no answer from https://127.0.0.1:34439 after 1 attempt(s): Broken pipe talking to https://127.0.0.1:34439
+FAIL A-one: E1 call 8 (read) raised TransportError: transport: GET /v3/cluster/status: no answer from https://127.0.0.1:34439 after 1 attempt(s): Broken pipe talking to https://127.0.0.1:34439
+FAIL A-one: E1 50 of 100 calls raised; the first one is call 0
+FAIL A-one: E4 call 1: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 3: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 5: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 7: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 9: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 11: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 13: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 15: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 17: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 19: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 21: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 23: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 25: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 27: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 29: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 31: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 33: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 35: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 37: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 39: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 41: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 43: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 45: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 47: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 49: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 51: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 53: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 55: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 57: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 59: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 61: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 63: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 65: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 67: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 69: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 71: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 73: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 75: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 77: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 79: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 81: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 83: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 85: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 87: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 89: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 91: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 93: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 95: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 97: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL A-one: E4 call 99: SDK pool at the start was (0, 0) (connections, dead), expected (1, 1)
+FAIL B-idle: E1 call 1 (write) raised TransportError: transport: POST /v3/apps/app-0:set-max-runtime: no answer from https://127.0.0.1:35135 after 1 attempt(s): Broken pipe talking to https://127.0.0.1:35135
+FAIL B-idle: E1 call 3 (write) raised TransportError: transport: POST /v3/apps/app-1:set-max-runtime: no answer from https://127.0.0.1:35135 after 1 attempt(s): Broken pipe talking to https://127.0.0.1:35135
+FAIL B-idle: E1 call 5 (write) raised TransportError: transport: POST /v3/apps/app-2:set-max-runtime: no answer from https://127.0.0.1:35135 after 1 attempt(s): Broken pipe talking to https://127.0.0.1:35135
+FAIL B-idle: E1 call 7 (write) raised TransportError: transport: POST /v3/apps/app-3:set-max-runtime: no answer from https://127.0.0.1:35135 after 1 attempt(s): Broken pipe talking to https://127.0.0.1:35135
+... 248 more failure lines
+FAIL: 308 failure lines, 352 exceptions in 7 sessions
+exit code 1 (must not be 0)
