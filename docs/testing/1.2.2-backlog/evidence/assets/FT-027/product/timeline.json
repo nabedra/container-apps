@@ -1,0 +1,1108 @@
+{
+ "raw": {
+  "started": "2026-12-16T13:06:37Z",
+  "load_start": "8.30",
+  "uptime_start": "8.30 10.94 11.99 20/4973 3878830",
+  "reschedule_delay_s": 60.0,
+  "config_ingress_flags": {
+   "m1": false,
+   "m2": false,
+   "m3": false
+  },
+  "machines": [
+   {
+    "id": "01",
+    "address": "172.31.244.11:7400",
+    "role": "controller",
+    "ingress": true,
+    "state": "active"
+   },
+   {
+    "id": "02",
+    "address": "172.31.244.12:7400",
+    "role": "controller",
+    "ingress": true,
+    "state": "active"
+   },
+   {
+    "id": "03",
+    "address": "172.31.244.13:7400",
+    "role": "controller",
+    "ingress": false,
+    "state": "active"
+   }
+  ],
+  "leader_at_setup": "0000000000000002",
+  "available_after_filler": {
+   "01": {
+    "cpu": 0.25,
+    "disk": 972991059148,
+    "memory": 2389075559
+   },
+   "02": {
+    "cpu": 1.75,
+    "disk": 972991059148,
+    "memory": 2523293287
+   },
+   "03": {
+    "cpu": 1.75,
+    "disk": 972991059148,
+    "memory": 2523293287
+   }
+  },
+  "ft_pods_setup": [
+   {
+    "id": "ft:0:228",
+    "machine": "02",
+    "state": "ready",
+    "ready": true,
+    "gen": 2,
+    "addresses": [
+     "100.64.1.3"
+    ]
+   },
+   {
+    "id": "ft:1:228",
+    "machine": "03",
+    "state": "ready",
+    "ready": true,
+    "gen": 2,
+    "addresses": [
+     "100.64.2.3"
+    ]
+   }
+  ],
+  "leader_tries": [
+   "0000000000000002",
+   "0000000000000003",
+   "0000000000000002",
+   "0000000000000001"
+  ],
+  "proxy_m2_setup": {
+   "id": "7dec192e7016",
+   "started_at": "2026-12-16T13:06:21.54013926Z",
+   "status": "running",
+   "restart_count": 0,
+   "pid": 3687
+  },
+  "proxy_m1_setup": {
+   "id": "9ca52b7d7fa2",
+   "started_at": "2026-12-16T13:06:21.068086374Z",
+   "status": "running",
+   "restart_count": 0,
+   "pid": 713
+  },
+  "B_daemon_starts": [
+   [
+    "1797426795814529493",
+    "1797426796.218932708"
+   ],
+   [
+    "1797426801085168931",
+    "1797426801.305294179"
+   ],
+   [
+    "1797426811412952226",
+    "1797426811.602579105"
+   ],
+   [
+    "1797426816697568344",
+    "1797426816.823298180"
+   ],
+   [
+    "1797426826918703724",
+    "1797426827.728816255"
+   ],
+   [
+    "1797426832992553284",
+    "1797426833.307486143"
+   ],
+   [
+    "1797426843237123459",
+    "1797426843.441545430"
+   ],
+   [
+    "1797426848526405532",
+    "1797426848.877914487"
+   ],
+   [
+    "1797426858898909736",
+    "1797426859.081970607"
+   ],
+   [
+    "1797426865041370698",
+    "1797426865.247649384"
+   ],
+   [
+    "1797426875436616333",
+    "1797426876.138060643"
+   ],
+   [
+    "1797426881011299817",
+    "1797426881.463649686"
+   ],
+   [
+    "1797426890561340330",
+    "1797426891.166321458"
+   ],
+   [
+    "1797426900730446279",
+    "1797426905.464508714"
+   ],
+   [
+    "1797426906786122722",
+    "1797426907.176820051"
+   ],
+   [
+    "1797426917019375924",
+    "1797426917.147802839"
+   ],
+   [
+    "1797426922232094987",
+    "1797426922.407089211"
+   ],
+   [
+    "1797426932411588908",
+    "1797426932.627189411"
+   ],
+   [
+    "1797426937580446351",
+    "1797426938.935526639"
+   ],
+   [
+    "1797426947765255364",
+    "1797426949.238941475"
+   ],
+   [
+    "1797426952925377319",
+    "1797426953.597583522"
+   ],
+   [
+    "1797426963319465362",
+    "1797426963.802487135"
+   ],
+   [
+    "1797426968554825247",
+    "1797426968.830849843"
+   ]
+  ],
+  "B_state_samples": [
+   [
+    1797426793.76,
+    "exited"
+   ],
+   [
+    1797426795.08,
+    "exited"
+   ],
+   [
+    1797426796.25,
+    "exited"
+   ],
+   [
+    1797426797.38,
+    "exited"
+   ],
+   [
+    1797426798.53,
+    "exited"
+   ],
+   [
+    1797426799.66,
+    "exited"
+   ],
+   [
+    1797426800.79,
+    "exited"
+   ],
+   [
+    1797426801.93,
+    "exited"
+   ],
+   [
+    1797426803.06,
+    "exited"
+   ],
+   [
+    1797426804.19,
+    "exited"
+   ],
+   [
+    1797426805.34,
+    "exited"
+   ],
+   [
+    1797426806.53,
+    "exited"
+   ],
+   [
+    1797426807.7,
+    "exited"
+   ],
+   [
+    1797426808.85,
+    "exited"
+   ],
+   [
+    1797426810.01,
+    "exited"
+   ],
+   [
+    1797426811.43,
+    "running"
+   ],
+   [
+    1797426812.62,
+    "exited"
+   ],
+   [
+    1797426813.81,
+    "exited"
+   ],
+   [
+    1797426814.98,
+    "exited"
+   ],
+   [
+    1797426816.13,
+    "exited"
+   ],
+   [
+    1797426817.32,
+    "exited"
+   ],
+   [
+    1797426818.46,
+    "exited"
+   ],
+   [
+    1797426819.58,
+    "exited"
+   ],
+   [
+    1797426820.7,
+    "exited"
+   ],
+   [
+    1797426821.87,
+    "exited"
+   ],
+   [
+    1797426823.1,
+    "exited"
+   ],
+   [
+    1797426824.24,
+    "exited"
+   ],
+   [
+    1797426825.39,
+    "exited"
+   ],
+   [
+    1797426826.57,
+    "exited"
+   ],
+   [
+    1797426827.79,
+    "exited"
+   ],
+   [
+    1797426828.93,
+    "exited"
+   ],
+   [
+    1797426830.14,
+    "exited"
+   ],
+   [
+    1797426831.26,
+    "exited"
+   ],
+   [
+    1797426833.04,
+    "running"
+   ],
+   [
+    1797426834.17,
+    "exited"
+   ],
+   [
+    1797426835.33,
+    "exited"
+   ],
+   [
+    1797426836.44,
+    "exited"
+   ],
+   [
+    1797426837.55,
+    "exited"
+   ],
+   [
+    1797426838.65,
+    "exited"
+   ],
+   [
+    1797426839.8,
+    "exited"
+   ],
+   [
+    1797426840.93,
+    "exited"
+   ],
+   [
+    1797426842.04,
+    "exited"
+   ],
+   [
+    1797426843.26,
+    "running"
+   ],
+   [
+    1797426844.42,
+    "exited"
+   ],
+   [
+    1797426845.71,
+    "exited"
+   ],
+   [
+    1797426846.82,
+    "exited"
+   ],
+   [
+    1797426847.92,
+    "exited"
+   ],
+   [
+    1797426849.04,
+    "exited"
+   ],
+   [
+    1797426850.19,
+    "exited"
+   ],
+   [
+    1797426851.31,
+    "exited"
+   ],
+   [
+    1797426852.43,
+    "exited"
+   ],
+   [
+    1797426853.56,
+    "exited"
+   ],
+   [
+    1797426854.66,
+    "exited"
+   ],
+   [
+    1797426855.83,
+    "exited"
+   ],
+   [
+    1797426857.04,
+    "exited"
+   ],
+   [
+    1797426858.14,
+    "exited"
+   ],
+   [
+    1797426859.26,
+    "exited"
+   ],
+   [
+    1797426860.39,
+    "exited"
+   ],
+   [
+    1797426861.48,
+    "exited"
+   ],
+   [
+    1797426862.58,
+    "exited"
+   ],
+   [
+    1797426863.68,
+    "exited"
+   ],
+   [
+    1797426865.07,
+    "running"
+   ],
+   [
+    1797426866.18,
+    "exited"
+   ],
+   [
+    1797426867.3,
+    "exited"
+   ],
+   [
+    1797426868.43,
+    "exited"
+   ],
+   [
+    1797426869.56,
+    "exited"
+   ],
+   [
+    1797426870.69,
+    "exited"
+   ],
+   [
+    1797426871.87,
+    "exited"
+   ],
+   [
+    1797426873.05,
+    "exited"
+   ],
+   [
+    1797426874.14,
+    "exited"
+   ],
+   [
+    1797426875.46,
+    "running"
+   ],
+   [
+    1797426876.59,
+    "exited"
+   ],
+   [
+    1797426877.69,
+    "exited"
+   ],
+   [
+    1797426878.78,
+    "exited"
+   ],
+   [
+    1797426879.89,
+    "exited"
+   ],
+   [
+    1797426881.04,
+    "running"
+   ],
+   [
+    1797426882.16,
+    "exited"
+   ],
+   [
+    1797426883.3,
+    "exited"
+   ],
+   [
+    1797426884.38,
+    "exited"
+   ],
+   [
+    1797426885.48,
+    "exited"
+   ],
+   [
+    1797426886.58,
+    "exited"
+   ],
+   [
+    1797426887.71,
+    "exited"
+   ],
+   [
+    1797426888.8,
+    "exited"
+   ],
+   [
+    1797426889.95,
+    "exited"
+   ],
+   [
+    1797426891.18,
+    "exited"
+   ],
+   [
+    1797426892.29,
+    "exited"
+   ],
+   [
+    1797426893.38,
+    "exited"
+   ],
+   [
+    1797426894.48,
+    "exited"
+   ],
+   [
+    1797426895.57,
+    "exited"
+   ],
+   [
+    1797426896.65,
+    "exited"
+   ],
+   [
+    1797426897.75,
+    "exited"
+   ],
+   [
+    1797426898.83,
+    "exited"
+   ],
+   [
+    1797426899.92,
+    "exited"
+   ],
+   [
+    1797426905.54,
+    "exited"
+   ],
+   [
+    1797426906.8,
+    "running"
+   ],
+   [
+    1797426907.9,
+    "exited"
+   ],
+   [
+    1797426908.97,
+    "exited"
+   ],
+   [
+    1797426910.08,
+    "exited"
+   ],
+   [
+    1797426911.16,
+    "exited"
+   ],
+   [
+    1797426912.32,
+    "exited"
+   ],
+   [
+    1797426913.42,
+    "exited"
+   ],
+   [
+    1797426914.52,
+    "exited"
+   ],
+   [
+    1797426915.59,
+    "exited"
+   ],
+   [
+    1797426916.67,
+    "exited"
+   ],
+   [
+    1797426917.79,
+    "exited"
+   ],
+   [
+    1797426918.89,
+    "exited"
+   ],
+   [
+    1797426919.97,
+    "exited"
+   ],
+   [
+    1797426921.06,
+    "exited"
+   ],
+   [
+    1797426922.26,
+    "running"
+   ],
+   [
+    1797426923.33,
+    "exited"
+   ],
+   [
+    1797426924.41,
+    "exited"
+   ],
+   [
+    1797426925.49,
+    "exited"
+   ],
+   [
+    1797426926.59,
+    "exited"
+   ],
+   [
+    1797426927.69,
+    "exited"
+   ],
+   [
+    1797426928.79,
+    "exited"
+   ],
+   [
+    1797426929.89,
+    "exited"
+   ],
+   [
+    1797426930.98,
+    "exited"
+   ],
+   [
+    1797426932.08,
+    "exited"
+   ],
+   [
+    1797426933.18,
+    "exited"
+   ],
+   [
+    1797426934.28,
+    "exited"
+   ],
+   [
+    1797426935.37,
+    "exited"
+   ],
+   [
+    1797426936.44,
+    "exited"
+   ],
+   [
+    1797426937.6,
+    "running"
+   ],
+   [
+    1797426938.98,
+    "exited"
+   ],
+   [
+    1797426940.06,
+    "exited"
+   ],
+   [
+    1797426941.14,
+    "exited"
+   ],
+   [
+    1797426942.22,
+    "exited"
+   ],
+   [
+    1797426943.29,
+    "exited"
+   ],
+   [
+    1797426944.36,
+    "exited"
+   ],
+   [
+    1797426945.47,
+    "exited"
+   ],
+   [
+    1797426946.56,
+    "exited"
+   ],
+   [
+    1797426947.78,
+    "running"
+   ],
+   [
+    1797426949.26,
+    "exited"
+   ],
+   [
+    1797426950.34,
+    "exited"
+   ],
+   [
+    1797426951.45,
+    "exited"
+   ],
+   [
+    1797426952.54,
+    "exited"
+   ],
+   [
+    1797426953.62,
+    "exited"
+   ],
+   [
+    1797426954.7,
+    "exited"
+   ],
+   [
+    1797426955.79,
+    "exited"
+   ],
+   [
+    1797426956.86,
+    "exited"
+   ],
+   [
+    1797426957.95,
+    "exited"
+   ],
+   [
+    1797426959.03,
+    "exited"
+   ],
+   [
+    1797426960.12,
+    "exited"
+   ],
+   [
+    1797426961.2,
+    "exited"
+   ],
+   [
+    1797426962.32,
+    "exited"
+   ],
+   [
+    1797426963.84,
+    "exited"
+   ],
+   [
+    1797426964.91,
+    "exited"
+   ],
+   [
+    1797426966.04,
+    "exited"
+   ],
+   [
+    1797426967.12,
+    "exited"
+   ],
+   [
+    1797426968.2,
+    "exited"
+   ],
+   [
+    1797426969.32,
+    "exited"
+   ],
+   [
+    1797426970.45,
+    "exited"
+   ],
+   [
+    1797426971.55,
+    "exited"
+   ]
+  ],
+  "B_stop_time": 1797426792.5202622,
+  "C_m1_local_cluster_status": [
+   [
+    1797427058.4,
+    {
+     "leader_id": null,
+     "quorum": false
+    }
+   ],
+   [
+    1797427068.5,
+    {
+     "leader_id": null,
+     "quorum": false
+    }
+   ],
+   [
+    1797427078.6,
+    {
+     "leader_id": null,
+     "quorum": false
+    }
+   ],
+   [
+    1797427088.6,
+    {
+     "leader_id": null,
+     "quorum": false
+    }
+   ],
+   [
+    1797427098.7,
+    {
+     "leader_id": null,
+     "quorum": false
+    }
+   ],
+   [
+    1797427108.8,
+    {
+     "leader_id": null,
+     "quorum": false
+    }
+   ],
+   [
+    1797427118.9,
+    {
+     "leader_id": null,
+     "quorum": false
+    }
+   ],
+   [
+    1797427129.0,
+    {
+     "leader_id": null,
+     "quorum": false
+    }
+   ],
+   [
+    1797427139.1,
+    {
+     "leader_id": null,
+     "quorum": false
+    }
+   ],
+   [
+    1797427149.1,
+    {
+     "leader_id": null,
+     "quorum": false
+    }
+   ],
+   [
+    1797427159.2,
+    {
+     "leader_id": null,
+     "quorum": false
+    }
+   ]
+  ],
+  "C_state_of_m1_container_end": {
+   "nca": "active",
+   "proxy": {
+    "id": "9ca52b7d7fa2",
+    "started_at": "2026-12-16T13:16:18.814385597Z",
+    "status": "running",
+    "restart_count": 0,
+    "pid": 5014
+   },
+   "container": "running"
+  },
+  "C_drop_counters": "Chain INPUT (policy ACCEPT 4008 packets, 1112257 bytes)\n    pkts      bytes target     prot opt in     out     source               destination         \n     165    66152 DROP       all  --  *      *       172.31.244.13        0.0.0.0/0           \n     389    98132 DROP       all  --  *      *       172.31.244.12        0.0.0.0/0           \n\nChain FORWARD (policy ACCEPT 0 packets, 0 bytes)\n    pkts      bytes target     prot opt in     out     source               destination         \n       0        0 DOCKER-USER  all  --  *      *       0.0.0.0/0            0.0.0.0/0           \n       0        0 DOCKER-ISOLATION-STAGE-1  all  --  *      *       0.0.0.0/0            0.0.0.0/0           \n       0        0 ACCEPT     all  --  *      docker0  0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED\n       0        0 DOCKER     all  --  *      docker0  0.0.0.0/0            0.0.0.0/0           \n       0        0 ACCEPT     all  --  docker0 !docker0  0.0.0.0/0            0.0.0.0/0           \n       0        0 ACCEPT     all  --  docker0 docker0  0.0.0.0/0            0.0.0.0/0           \n       0        0 ACCEPT     all  --  *      nca0    0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED\n       0        0 DOCKER     all  --  *      nca0    0.0.0.0/0            0.0.0.0/0           \n       0        0 ACCEPT     all  --  nca0   !nca0   0.0.0.0/0            0.0.0.0/0           \n       0        0 ACCEPT     all  --  nca0   nca0    0.0.0.0/0            0.0.0.0/0           \n\nChain OUTPUT (policy ACCEPT 14187 packets, 4503612 bytes)\n    pkts      bytes target     prot opt in     out     source               destination         \n     816   138352 DROP       all  --  *      *       0.0.0.0/0            172.31.244.13       \n     888   166206 DROP       all  --  *      *       0.0.0.0/0            172.31.244.12       \n   14192  4503832 NCA_BL_EGRESS  all  --  *      *       0.0.0.0/0            0.0.0.0/0           \n\nChain DOCKER (2 references)\n    pkts      bytes target     prot opt in     out     source               destination         \n\nChain DOCKER-ISOLATION-STAGE-1 (1 references)\n    pkts      bytes target     prot opt in     out     source               destination         \n       0        0 DOCKER-ISOLATION-STAGE-2  all  --  docker0 !docker0  0.0.0.0/0            0.0.0.0/0           \n       0        0 DOCKER-ISOLATION-STAGE-2  all  --  nca0   !nca0   0.0.0.0/0            0.0.0.0/0           \n       0        0 RETURN     all  --  *      *       0.0.0.0/0            0.0.0.0/0           \n\nChain DOCKER-ISOLATION-STAGE-2 (2 references)\n    pkts      bytes target     prot opt in     out     source               destination         \n       0        0 DROP       all  --  *      docker0  0.0.0.0/0            0.0.0.0/0           \n       0        0 DROP       all  --  *      nca0    0.0.0.0/0            0.0.0.0/0           \n       0        0 RETURN     all  --  *      *       0.0.0.0/0            0.0.0.0/0           \n\nChain DOCKER-USER (1 references)\n    pkts      bytes target     prot opt in     out     source               destination         \n       0        0 ACCEPT     all  --  nca-wg nca0    0.0.0.0/0            0.0.0.0/0           \n       0        0 RETURN     all  --  *      *       0.0.0.0/0            0.0.0.0/0           \n\nChain NCA_BL_EGRESS (1 references)\n    pkts      bytes target     prot opt in     out     source               destination         \n    3803  1315107 RETURN     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           \n    7710  2969589 RETURN     all  --  *      *       0.0.0.0/0            172.31.244.0/24     \n    2674   218916 RETURN     all  --  *      *       0.0.0.0/0            100.64.0.0/10       \n       0        0 RETURN     all  --  *      *       0.0.0.0/0            10.210.0.0/24       \n       5      220 REJECT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            reject-with icmp-net-unreachable\n",
+  "proxy_m2_before_neg": {
+   "id": "7dec192e7016",
+   "started_at": "2026-12-16T13:06:21.54013926Z",
+   "status": "running",
+   "restart_count": 0,
+   "pid": 3687
+  },
+  "load_end": "11.77",
+  "proxy_m2_end": {
+   "id": "7dec192e7016",
+   "started_at": "2026-12-16T13:20:35.254215507Z",
+   "status": "running",
+   "restart_count": 0,
+   "pid": 10952
+  },
+  "proxy_m1_end": {
+   "id": "9ca52b7d7fa2",
+   "started_at": "2026-12-16T13:16:18.814385597Z",
+   "status": "running",
+   "restart_count": 0,
+   "pid": 5014
+  },
+  "ft_pods_end": [
+   {
+    "id": "ft:0:228",
+    "machine": "02",
+    "state": "ready",
+    "ready": true,
+    "gen": 2
+   },
+   {
+    "id": "ft:1:228",
+    "machine": "03",
+    "state": "ready",
+    "ready": true,
+    "gen": 2
+   }
+  ]
+ },
+ "marks": [
+  {
+   "name": "stream_start",
+   "t": 1797426482.2366474,
+   "load": "22.18"
+  },
+  {
+   "name": "A_before",
+   "t": 1797426542.3139882,
+   "leader": "0000000000000001",
+   "voters": 3,
+   "quorum": true,
+   "load": "14.35"
+  },
+  {
+   "name": "A_kill",
+   "t": 1797426542.7823977,
+   "rc": 0,
+   "out": "nca-bl-ft027-m1"
+  },
+  {
+   "name": "A_end_of_hold",
+   "t": 1797426722.3932374,
+   "leader": "0000000000000002",
+   "voters": 3,
+   "quorum": true,
+   "machines": {
+    "01": "unreachable",
+    "02": "active",
+    "03": "active"
+   }
+  },
+  {
+   "name": "A_start",
+   "t": 1797426722.7561269
+  },
+  {
+   "name": "A_egress_reapplied",
+   "t": 1797426722.8992224
+  },
+  {
+   "name": "A_recovered",
+   "t": 1797426729.9977524,
+   "seconds_after_start": 7.1,
+   "leader": "0000000000000002",
+   "load": "18.08"
+  },
+  {
+   "name": "B_before",
+   "t": 1797426790.6657104,
+   "leader": "0000000000000002",
+   "voters": 3,
+   "quorum": true,
+   "proxy_m1": {
+    "id": "9ca52b7d7fa2",
+    "started_at": "2026-12-16T13:12:06.381688258Z",
+    "status": "running",
+    "restart_count": 0,
+    "pid": 453
+   },
+   "proxy_m2": {
+    "id": "7dec192e7016",
+    "started_at": "2026-12-16T13:06:21.54013926Z",
+    "status": "running",
+    "restart_count": 0,
+    "pid": 3687
+   },
+   "load": "18.19"
+  },
+  {
+   "name": "B_stop",
+   "t": 1797426793.6116195,
+   "rc": 0,
+   "out": "nca-caddy"
+  },
+  {
+   "name": "B_end_of_hold",
+   "t": 1797426972.612306,
+   "proxy_state_samples": 153,
+   "running_samples": 10,
+   "daemon_starts": 23
+  },
+  {
+   "name": "B_watcher_removed",
+   "t": 1797426973.3099496,
+   "leftover": ""
+  },
+  {
+   "name": "B_recovered",
+   "t": 1797426982.5336964,
+   "proxy_m1": {
+    "id": "9ca52b7d7fa2",
+    "started_at": "2026-12-16T13:16:18.814385597Z",
+    "status": "running",
+    "restart_count": 0,
+    "pid": 5014
+   },
+   "proxy_m2": {
+    "id": "7dec192e7016",
+    "started_at": "2026-12-16T13:06:21.54013926Z",
+    "status": "running",
+    "restart_count": 0,
+    "pid": 3687
+   },
+   "load": "18.53"
+  },
+  {
+   "name": "C_before",
+   "t": 1797427042.6273093,
+   "leader": "0000000000000002",
+   "voters": 3,
+   "quorum": true,
+   "load": "17.61"
+  },
+  {
+   "name": "C_cut",
+   "t": 1797427042.8879857
+  },
+  {
+   "name": "C_cut_proof",
+   "t": 1797427058.2331023,
+   "m1->m2:7400": "124",
+   "m1->m3:7400": "124",
+   "m2->m1:7400": "124",
+   "m3->m1:7400": "124"
+  },
+  {
+   "name": "C_end_of_hold",
+   "t": 1797427169.5426688,
+   "leader": "0000000000000002",
+   "voters": 3,
+   "quorum": true,
+   "machines": {
+    "01": "unreachable",
+    "02": "active",
+    "03": "active"
+   }
+  },
+  {
+   "name": "C_healed",
+   "t": 1797427169.8916647
+  },
+  {
+   "name": "C_recovered",
+   "t": 1797427172.9756653,
+   "leader": "0000000000000002",
+   "load": "14.72"
+  },
+  {
+   "name": "judged_end",
+   "t": 1797427232.976052,
+   "load": "12.43"
+  },
+  {
+   "name": "NEG_stop",
+   "t": 1797427233.0724084
+  },
+  {
+   "name": "NEG_end_of_wait",
+   "t": 1797427241.4072955,
+   "proxy_m2": {
+    "id": "7dec192e7016",
+    "started_at": "2026-12-16T13:20:35.254215507Z",
+    "status": "running",
+    "restart_count": 0,
+    "pid": 10952
+   }
+  },
+  {
+   "name": "NEG_recovered",
+   "t": 1797427241.4074483
+  }
+ ],
+ "reschedule_delay_s": 60.0
+}
