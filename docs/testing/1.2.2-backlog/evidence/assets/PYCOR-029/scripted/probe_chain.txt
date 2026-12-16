@@ -1,0 +1,4 @@
+NCA_EVENT invalid JSON (case 7) {"raised": "ValidationError", "suppress_context": true, "chain": ["ValidationError", "NotJSON", "JSONDecodeError"], "marker_found_in": ["chain[2] JSONDecodeError vars"]}
+NCA_EVENT JSON array (case 6) {"raised": "ValidationError", "suppress_context": false, "chain": ["ValidationError"], "marker_found_in": []}
+NCA_API_KEY metadata is not JSON {"raised": "ValidationError", "suppress_context": true, "chain": ["ValidationError", "NotJSON", "JSONDecodeError"], "marker_found_in": ["chain[2] JSONDecodeError vars"]}
+NCA_API_KEY wrong prefix {"raised": "ValidationError", "suppress_context": false, "chain": ["ValidationError"], "marker_found_in": []}

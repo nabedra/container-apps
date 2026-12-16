@@ -1,0 +1,72 @@
+{
+ "docker_ps_m2_start": "7f4b8df9e3fd nca-web-main-0-g5 172.31.251.29:5000/live/busybox Up 8 seconds\nd25eae609919 nca-caddy caddy:2.10.2 Up 8 minutes\n63002171a8eb nca-caddy-dns coredns/coredns:1.13.1 Up 8 minutes\n",
+ "docker_ps_m3": {
+  "at": 1797428811.6854024,
+  "output": "9c97b2c77e98 nca-web-main-1-g5 172.31.251.29:5000/live/busybox Up 38 seconds\n",
+  "seconds": 0.077
+ },
+ "fault": {
+  "at": 1797428811.7620955,
+  "err": "",
+  "kind": "docker kill",
+  "out": "nca-bl-ft028-m3",
+  "rc": 0,
+  "returned_after_s": 0.321
+ },
+ "loadavg_end": [
+  "18.28",
+  "13.68",
+  "13.67"
+ ],
+ "loadavg_fault": [
+  "13.36",
+  "12.80",
+  "13.50"
+ ],
+ "loadavg_start": [
+  "12.24",
+  "12.41",
+  "13.39"
+ ],
+ "mode": "crash",
+ "name": "crash-4",
+ "placement_ok": true,
+ "pods_before": [
+  {
+   "generation": 5,
+   "id": "web:0:208",
+   "machine": "0000000000000002",
+   "ready": true,
+   "state": "ready"
+  },
+  {
+   "generation": 5,
+   "id": "web:1:208",
+   "machine": "0000000000000003",
+   "ready": true,
+   "state": "ready"
+  }
+ ],
+ "pods_pre_fault": [
+  {
+   "generation": 5,
+   "id": "web:0:208",
+   "machine": "0000000000000002",
+   "ready": true,
+   "state": "ready"
+  },
+  {
+   "generation": 5,
+   "id": "web:1:208",
+   "machine": "0000000000000003",
+   "ready": true,
+   "state": "ready"
+  }
+ ],
+ "t_fault": 1797428811.7620955,
+ "t_load_start": 1797428781.2852838,
+ "t_ready": 1797428895.3889031,
+ "t_stop": 1797428925.3889031,
+ "uptime_end": "14:48:46 up  2:56,  1 user,  load average: 18.28, 13.68, 13.67",
+ "uptime_start": "14:46:21 up  2:54,  1 user,  load average: 12.24, 12.41, 13.39"
+}

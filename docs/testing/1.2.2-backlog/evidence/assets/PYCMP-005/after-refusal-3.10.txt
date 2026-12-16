@@ -1,0 +1,5 @@
+Package    Version
+---------- -------
+pip        23.0.1
+setuptools 79.0.1
+ModuleNotFoundError: No module named 'nabedra_container_apps'

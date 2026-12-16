@@ -1,0 +1,10 @@
+[
+ {
+  "case": "L2",
+  "daemon": "answers 410",
+  "api": "",
+  "result": "UnavailableError",
+  "code": "incompatible_api",
+  "message": "incompatible_api: this daemon serves admin API version 3; the request asked for another version (this SDK is nabedra-container-apps 1.2.2 and speaks admin API version 3)"
+ }
+]
