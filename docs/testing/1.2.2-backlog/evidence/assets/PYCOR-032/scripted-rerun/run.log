@@ -1,0 +1,119 @@
+commit 7001e7a3d674491bef7ae0801bf764a9ee9e9548  python Python 3.14.4
+uptime  18:04:04 up  6:12,  1 user,  load average: 9.07, 12.62, 11.41
+== scripted part on the SDK of this clone ==
+sdk /home/dev/nca123/t5/sdk/python/src; nca 1.2.2; python 3.14.4; uptime ['9.07', '12.62', '11.41']
+== scripted ==
+ok   S1 tokens.create: returns a Token (exception: none)
+ok   S1 tokens.create: requests are issue then confirm (['issue', 'confirm'])
+ok   S1 tokens.create: one issuance, returned id is its id
+ok   S1 tokens.create: the confirm names the token id
+ok   S1 tokens.create: confirm has its own key and body {}
+ok   S1 tokens.create: Token fields (scope read, bootstrap False, expires_at False, uses_left None)
+ok   S1 tokens.create: the value works (ok)
+ok   S2 tokens.create: the confirm reaches the endpoint 0.60 s after the issue request (answer body held 0.6 s; need >= 0.55)
+ok   S1 machines.invite: returns a Token (exception: none)
+ok   S1 machines.invite: requests are issue then confirm (['issue', 'confirm'])
+ok   S1 machines.invite: one issuance, returned id is its id
+ok   S1 machines.invite: the confirm names the token id
+ok   S1 machines.invite: confirm has its own key and body {}
+ok   S1 machines.invite: Token fields (scope join-as-worker, bootstrap True, expires_at True, uses_left 1)
+ok   S1 machines.invite: the value works (ok)
+ok   S2 machines.invite: the confirm reaches the endpoint 0.60 s after the issue request (answer body held 0.6 s; need >= 0.55)
+ok   S3 tokens.create cut once at headers only: the SDK retries inside the call and returns a Token (exception: none)
+ok   S3 tokens.create cut once at headers only: 2 issue requests, one key, 1 issuance minted (2, 1, 1)
+ok   S3 tokens.create cut once at headers only: 1 confirm, naming the returned id, after the second issue request (1)
+ok   S3 tokens.create cut once at headers only: the value works (ok)
+ok   S3 tokens.create cut once at half the body: the SDK retries inside the call and returns a Token (exception: none)
+ok   S3 tokens.create cut once at half the body: 2 issue requests, one key, 1 issuance minted (2, 1, 1)
+ok   S3 tokens.create cut once at half the body: 1 confirm, naming the returned id, after the second issue request (1)
+ok   S3 tokens.create cut once at half the body: the value works (ok)
+ok   S3 tokens.create cut once at whole body without the final chunk: the SDK retries inside the call and returns a Token (exception: none)
+ok   S3 tokens.create cut once at whole body without the final chunk: 2 issue requests, one key, 1 issuance minted (2, 1, 1)
+ok   S3 tokens.create cut once at whole body without the final chunk: 1 confirm, naming the returned id, after the second issue request (1)
+ok   S3 tokens.create cut once at whole body without the final chunk: the value works (ok)
+ok   S3 machines.invite cut once at headers only: the SDK retries inside the call and returns a Token (exception: none)
+ok   S3 machines.invite cut once at headers only: 2 issue requests, one key, 1 issuance minted (2, 1, 1)
+ok   S3 machines.invite cut once at headers only: 1 confirm, naming the returned id, after the second issue request (1)
+ok   S3 machines.invite cut once at headers only: the value works (ok)
+ok   S3 machines.invite cut once at half the body: the SDK retries inside the call and returns a Token (exception: none)
+ok   S3 machines.invite cut once at half the body: 2 issue requests, one key, 1 issuance minted (2, 1, 1)
+ok   S3 machines.invite cut once at half the body: 1 confirm, naming the returned id, after the second issue request (1)
+ok   S3 machines.invite cut once at half the body: the value works (ok)
+ok   S3 machines.invite cut once at whole body without the final chunk: the SDK retries inside the call and returns a Token (exception: none)
+ok   S3 machines.invite cut once at whole body without the final chunk: 2 issue requests, one key, 1 issuance minted (2, 1, 1)
+ok   S3 machines.invite cut once at whole body without the final chunk: 1 confirm, naming the returned id, after the second issue request (1)
+ok   S3 machines.invite cut once at whole body without the final chunk: the value works (ok)
+ok   S4 tokens.create cut on every attempt at headers only: exactly TransportError (got TransportError)
+ok   S4 tokens.create cut on every attempt at headers only: not UnknownOutcomeError
+ok   S4 tokens.create cut on every attempt at headers only: 5 issue requests (one key: True), 0 confirm requests
+ok   S4 tokens.create cut on every attempt at headers only: the daemon holds one inactive issuance
+ok   S4 tokens.create cut on every attempt at headers only: the value is in no part of the exception
+ok   S4 tokens.create cut on every attempt at headers only: the value of the cut issuance as api_key gives AuthenticationError (expected AuthenticationError)
+ok   S4 tokens.create cut on every attempt at headers only: a second call returns a Token with a new id (none)
+ok   S4 tokens.create cut on every attempt at headers only: second call: 1 issue (new key), 1 confirm naming its id
+ok   S4 tokens.create cut on every attempt at headers only: the second value works (ok)
+ok   S4 tokens.create cut on every attempt at headers only: 1 active token of the pair (active 1 of 2 issued)
+ok   S4 tokens.create cut on every attempt at half the body: exactly TransportError (got TransportError)
+ok   S4 tokens.create cut on every attempt at half the body: not UnknownOutcomeError
+ok   S4 tokens.create cut on every attempt at half the body: 5 issue requests (one key: True), 0 confirm requests
+ok   S4 tokens.create cut on every attempt at half the body: the daemon holds one inactive issuance
+ok   S4 tokens.create cut on every attempt at half the body: the value is in no part of the exception
+ok   S4 tokens.create cut on every attempt at half the body: the value of the cut issuance as api_key gives AuthenticationError (expected AuthenticationError)
+ok   S4 tokens.create cut on every attempt at half the body: a second call returns a Token with a new id (none)
+ok   S4 tokens.create cut on every attempt at half the body: second call: 1 issue (new key), 1 confirm naming its id
+ok   S4 tokens.create cut on every attempt at half the body: the second value works (ok)
+ok   S4 tokens.create cut on every attempt at half the body: 1 active token of the pair (active 1 of 2 issued)
+ok   S4 tokens.create cut on every attempt at whole body without the final chunk: exactly TransportError (got TransportError)
+ok   S4 tokens.create cut on every attempt at whole body without the final chunk: not UnknownOutcomeError
+ok   S4 tokens.create cut on every attempt at whole body without the final chunk: 5 issue requests (one key: True), 0 confirm requests
+ok   S4 tokens.create cut on every attempt at whole body without the final chunk: the daemon holds one inactive issuance
+ok   S4 tokens.create cut on every attempt at whole body without the final chunk: the value is in no part of the exception
+ok   S4 tokens.create cut on every attempt at whole body without the final chunk: the value of the cut issuance as api_key gives AuthenticationError (expected AuthenticationError)
+ok   S4 tokens.create cut on every attempt at whole body without the final chunk: a second call returns a Token with a new id (none)
+ok   S4 tokens.create cut on every attempt at whole body without the final chunk: second call: 1 issue (new key), 1 confirm naming its id
+ok   S4 tokens.create cut on every attempt at whole body without the final chunk: the second value works (ok)
+ok   S4 tokens.create cut on every attempt at whole body without the final chunk: 1 active token of the pair (active 1 of 2 issued)
+ok   S4 machines.invite cut on every attempt at headers only: exactly TransportError (got TransportError)
+ok   S4 machines.invite cut on every attempt at headers only: not UnknownOutcomeError
+ok   S4 machines.invite cut on every attempt at headers only: 5 issue requests (one key: True), 0 confirm requests
+ok   S4 machines.invite cut on every attempt at headers only: the daemon holds one inactive issuance
+ok   S4 machines.invite cut on every attempt at headers only: the value is in no part of the exception
+ok   S4 machines.invite cut on every attempt at headers only: a second call returns a Token with a new id (none)
+ok   S4 machines.invite cut on every attempt at headers only: second call: 1 issue (new key), 1 confirm naming its id
+ok   S4 machines.invite cut on every attempt at headers only: the second value works (ok)
+ok   S4 machines.invite cut on every attempt at headers only: 1 active token of the pair (active 1 of 2 issued)
+ok   S4 machines.invite cut on every attempt at half the body: exactly TransportError (got TransportError)
+ok   S4 machines.invite cut on every attempt at half the body: not UnknownOutcomeError
+ok   S4 machines.invite cut on every attempt at half the body: 5 issue requests (one key: True), 0 confirm requests
+ok   S4 machines.invite cut on every attempt at half the body: the daemon holds one inactive issuance
+ok   S4 machines.invite cut on every attempt at half the body: the value is in no part of the exception
+ok   S4 machines.invite cut on every attempt at half the body: a second call returns a Token with a new id (none)
+ok   S4 machines.invite cut on every attempt at half the body: second call: 1 issue (new key), 1 confirm naming its id
+ok   S4 machines.invite cut on every attempt at half the body: the second value works (ok)
+ok   S4 machines.invite cut on every attempt at half the body: 1 active token of the pair (active 1 of 2 issued)
+ok   S4 machines.invite cut on every attempt at whole body without the final chunk: exactly TransportError (got TransportError)
+ok   S4 machines.invite cut on every attempt at whole body without the final chunk: not UnknownOutcomeError
+ok   S4 machines.invite cut on every attempt at whole body without the final chunk: 5 issue requests (one key: True), 0 confirm requests
+ok   S4 machines.invite cut on every attempt at whole body without the final chunk: the daemon holds one inactive issuance
+ok   S4 machines.invite cut on every attempt at whole body without the final chunk: the value is in no part of the exception
+ok   S4 machines.invite cut on every attempt at whole body without the final chunk: a second call returns a Token with a new id (none)
+ok   S4 machines.invite cut on every attempt at whole body without the final chunk: second call: 1 issue (new key), 1 confirm naming its id
+ok   S4 machines.invite cut on every attempt at whole body without the final chunk: the second value works (ok)
+ok   S4 machines.invite cut on every attempt at whole body without the final chunk: 1 active token of the pair (active 1 of 2 issued)
+ok   S5 1 tokens.create(scope='join'): exactly ValidationError (got ValidationError, path scope)
+ok   S5 2 tokens.create(scope='join-control-plane'): exactly ValidationError (got ValidationError, path scope)
+ok   S5 3 tokens.create(scope='join-as-worker'): exactly ValidationError (got ValidationError, path scope)
+ok   S5 4 tokens.create(scope='join-as-controller'): exactly ValidationError (got ValidationError, path scope)
+ok   S5 5 tokens.create(scope='owner'): exactly ValidationError (got ValidationError, path scope)
+ok   S5 6 machines.invite(role='controller', labels={'zone': 'a'}): exactly ValidationError (got ValidationError, path labels)
+ok   S5 7 tokens.create(scope='admin', expires_in=0): exactly ValidationError (got ValidationError, path expires_in)
+ok   S5 8 tokens.create(scope='read', expires_in='-5m'): exactly ValidationError (got ValidationError, path expires_in)
+ok   S5 9 machines.invite(expires_in=0): exactly ValidationError (got ValidationError, path expires_in)
+ok   S5 10 machines.invite(max_uses=0): exactly ValidationError (got ValidationError, path max_uses)
+ok   S5 11 machines.invite(max_uses=-1): exactly ValidationError (got ValidationError, path max_uses)
+ok   S5 12 machines.invite(role='admin'): exactly ValidationError (got ValidationError, path role)
+ok   S5: 0 requests, 0 connections, 0 lookups for the 12 combinations (log 0, failed 0, lookups 0)
+load ['9.40', '12.14', '11.32']
+PASS: 0 failures
+exit code 0
+uptime  18:05:02 up  6:13,  1 user,  load average: 9.40, 12.14, 11.32

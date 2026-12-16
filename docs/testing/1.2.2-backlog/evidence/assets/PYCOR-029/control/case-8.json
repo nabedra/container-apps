@@ -1,0 +1,123 @@
+{
+ "case": "8 NCA_API_KEY malformed",
+ "env_names": [
+  "HOME",
+  "HTTPS_PROXY",
+  "NCA_API_KEY",
+  "NCA_API_KEY_FILE",
+  "NCA_CONTEXT",
+  "NCA_ENDPOINT",
+  "NCA_EVENT",
+  "NCA_TOKEN",
+  "NCA_URL",
+  "SSL_CERT_FILE"
+ ],
+ "result": {
+  "cluster": {
+   "chain": [
+    "ValidationError"
+   ],
+   "events": {},
+   "exact_validation_error": true,
+   "forbidden_events": [],
+   "leaks": [],
+   "log": [
+    [
+     "get",
+     "NCA_ENDPOINT"
+    ],
+    [
+     "get",
+     "NCA_API_KEY"
+    ]
+   ],
+   "message": "invalid: api_key is not a valid nca_v1 key: ca_certificate is neither PEM nor base64 DER",
+   "names_read": [
+    "NCA_API_KEY",
+    "NCA_ENDPOINT"
+   ],
+   "open_events": [],
+   "other_log_kinds": [],
+   "outcome": "raised",
+   "path": "api_key",
+   "recorder_bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   },
+   "socket_events": 0,
+   "type": "nabedra_container_apps.errors.ValidationError"
+  },
+  "env_unchanged": true,
+  "env_writes": [],
+  "event": {
+   "dataclass_fields": [
+    "id",
+    "cursor",
+    "type",
+    "timestamp",
+    "cluster_id",
+    "app_id",
+    "machine_id",
+    "data",
+    "job_id",
+    "run_id"
+   ],
+   "events": {},
+   "fields": {
+    "app_id": "web",
+    "cluster_id": "3f0c7a52-0d7e-4c1f-9b59-6a3c1a1e9d10",
+    "cursor": 42,
+    "data": {
+     "app_id": "web",
+     "nested": {
+      "a": [
+       1,
+       2,
+       {
+        "b": null
+       }
+      ]
+     },
+     "revision": 7
+    },
+    "id": 42,
+    "job_id": null,
+    "machine_id": null,
+    "run_id": null,
+    "timestamp": "2025-12-16T15:48:43.456000+00:00",
+    "type": "app.created"
+   },
+   "forbidden_events": [],
+   "is_event": true,
+   "leaks": [],
+   "log": [
+    [
+     "get",
+     "NCA_EVENT"
+    ]
+   ],
+   "names_read": [
+    "NCA_EVENT"
+   ],
+   "open_events": [],
+   "other_log_kinds": [],
+   "outcome": "ok",
+   "recorder_bites": {
+    "kinds": [
+     "get",
+     "iter",
+     "len"
+    ],
+    "ok": true
+   },
+   "socket_events": 0,
+   "tz_offset_s": 0.0
+  },
+  "python": "3.14.4",
+  "recorder_events_after": 13
+ }
+}

@@ -1,0 +1,60 @@
+part	id	variant	via	action	changes	revision	snapshot_equal	wire_differs_from_base	wire
+A2	I01	identical	m1	updated	1	51	False	False	e0112e3ac8
+A2	I02	identical	m2	updated	1	52	False	False	e0112e3ac8
+A2	I03	identical	m4	updated	1	53	False	False	e0112e3ac8
+A2	I04	identical	m1	updated	1	54	False	False	e0112e3ac8
+A2	I05	identical	m2	updated	1	55	False	False	e0112e3ac8
+A2	I06	identical	m4	updated	1	56	False	False	e0112e3ac8
+A2	I07	identical	m1	updated	1	57	False	False	e0112e3ac8
+A2	I08	identical	m2	updated	1	58	False	False	e0112e3ac8
+A2	I09	identical	m4	updated	1	59	False	False	e0112e3ac8
+A2	I10	identical	m1	updated	1	60	False	False	e0112e3ac8
+A2	I11	identical	m2	updated	1	61	False	False	e0112e3ac8
+A2	I12	identical	m4	updated	1	62	False	False	e0112e3ac8
+A2	I13	identical	m1	updated	1	63	False	False	e0112e3ac8
+A2	I14	identical	m2	updated	1	64	False	False	e0112e3ac8
+A2	I15	identical	m4	updated	1	65	False	False	e0112e3ac8
+A2	I16	identical	m1	updated	1	66	False	False	e0112e3ac8
+A2	I17	identical	m2	updated	1	67	False	False	e0112e3ac8
+A2	I18	identical	m4	updated	1	68	False	False	e0112e3ac8
+A2	I19	identical	m1	updated	1	69	False	False	e0112e3ac8
+A2	I20	identical	m2	updated	1	70	False	False	e0112e3ac8
+A3	V01	reserved_memory="1024Mi"	m1	updated	1	71	False	False	e0112e3ac8
+A3	V02	reserved_memory=1073741824	m2	updated	1	72	False	False	e0112e3ac8
+A3	V03	reserved_memory="1048576Ki"	m4	updated	1	73	False	False	e0112e3ac8
+A3	V04	reserved_memory="1.0Gi"	m1	updated	1	74	False	False	e0112e3ac8
+A3	V05	reserved_cpu=0.50	m2	updated	1	75	False	False	e0112e3ac8
+A3	V06	port=8080	m4	updated	1	76	False	False	e0112e3ac8
+A3	V07	scale=1	m1	updated	1	77	False	False	e0112e3ac8
+A3	V08	max_cpu=0.5	m2	updated	1	78	False	True	56f71fa776
+A3	V09	max_memory="1Gi"	m4	updated	1	79	False	True	e656f15744
+A3	V10	reserved_memory="1024Mi", max_memory="1024Mi"	m1	updated	1	80	False	True	e656f15744
+A3	V11	stop_timeout="30s"	m2	updated	1	81	False	False	e0112e3ac8
+A3	V12	stop_timeout="30000ms"	m4	updated	1	82	False	False	e0112e3ac8
+A3	V13	env keys reversed	m1	updated	1	83	False	False	e0112e3ac8
+A3	V14	labels keys reversed	m2	updated	1	84	False	True	f14d2719d2
+A3	V15	routes reversed	m4	updated	1	85	False	True	62b3ccf100
+A3	V16	routes rotated	m1	updated	1	86	False	True	ffc5cce05c
+A3	V17	path="/" spelled	m2	updated	1	87	False	False	e0112e3ac8
+A3	V18	optional fields spelled empty	m4	updated	1	88	False	False	e0112e3ac8
+A3	V19	command as a tuple	m1	updated	1	89	False	False	e0112e3ac8
+A3	V20	V01+V05..V09+V11+V13..V15+V17..V19	m2	updated	1	90	False	True	d69f8a17ac
+A4	again	the reordered app deployed a second time	m1	updated	1	92	False	None	-
+A5	G1	apps.get deployed again	m1	updated	1	93	False	None	-
+A5	G2	apps.get deployed again	m2	updated	1	94	False	None	-
+A5	G3	apps.get deployed again	m4	updated	1	95	False	None	-
+W	W1	env members reversed	m1	unchanged	0	97	True	True	7430dac7ef
+W	W2	labels members reversed	m2	unchanged	0	97	True	True	e0512cd0c7
+W	W3	routes reversed	m4	unchanged	0	97	True	True	de4e17cf94
+W	W4	routes rotated	m1	unchanged	0	97	True	True	95a5b59b1a
+W	W5	optional keys that hold their default omitted	m2	unchanged	0	97	True	True	ec7966596c
+W	W6	root path omitted on route objects	m4	unchanged	0	97	True	True	dcd90ea310
+W	W7	spec members in reversed order	m1	unchanged	0	97	True	True	371f861369
+W	W8	max_cpu and max_memory spelled out	m2	unchanged	0	97	True	True	66d8b0383d
+W	W9	env, labels, routes reversed and W5	m4	unchanged	0	97	True	True	8465e639f1
+D	D1	docker.io/library/busybox:latest	m1	updated	1	100	False	True	-
+D	D2	DOCKER.IO/library/busybox:latest	m2	updated	1	101	False	True	-
+D	D3	docker.io/library/busybox	m4	updated	1	102	False	True	-
+D	D4	library/busybox	m1	updated	1	103	False	True	-
+D	D5	busybox	m2	updated	1	104	False	True	-
+D	D6	docker.io/busybox:latest	m4	updated	1	105	False	True	-

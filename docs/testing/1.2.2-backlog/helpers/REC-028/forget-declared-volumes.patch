@@ -1,0 +1,12 @@
+diff --git a/daemon/src/state/machines.rs b/daemon/src/state/machines.rs
+--- a/daemon/src/state/machines.rs
++++ b/daemon/src/state/machines.rs
+@@ -492,7 +492,7 @@
+                     })
+                 })
+         });
+-        if !declared {
++        if true {
+             super::usage::settle_volume(ctx, &scope, &volume)?;
+             super::volumes_v2::forget_gone_disks(ctx, &scope, &volume)?;
+             super::volumes_v2::clear_unbacked_resource(ctx, &scope, &volume)?;

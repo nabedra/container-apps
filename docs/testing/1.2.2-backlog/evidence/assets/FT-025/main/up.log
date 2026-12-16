@@ -1,0 +1,4 @@
+commit 2a57eda79b9084198d22f66afde3762e68464048; binary /home/dev/nca123/rel/nca-99c364ed sha256 92e7d313cb29297ff31ef4b423386cbb0046036c029cef405fe4ca75c5f4f6e9
+ 17:32:13 up  5:40,  1 user,  load average: 5.71, 9.47, 11.43
+Prepared nca-bl-ft025 at 172.31.243.29:5000; log /home/dev/nca123/live-nca-bl-ft025/fixture.log
+five machines active, three voters, debug log on m3 and m5;  17:34:06 up  5:42,  1 user,  load average: 10.53, 9.67, 11.25

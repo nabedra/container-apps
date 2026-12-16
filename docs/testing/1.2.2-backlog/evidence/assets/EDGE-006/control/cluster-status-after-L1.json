@@ -1,0 +1,15 @@
+{
+ "app_count": 3,
+ "id": "d7956ab7-f85a-4238-9ae5-715e3449137d",
+ "leader_id": "0000000000000002",
+ "machine_count": 4,
+ "name": "nca-bl-edge006",
+ "pod_count": 18,
+ "quorum_available": true,
+ "revision": 1,
+ "voter_ids": [
+  "0000000000000002",
+  "0000000000000003",
+  "0000000000000004"
+ ]
+}

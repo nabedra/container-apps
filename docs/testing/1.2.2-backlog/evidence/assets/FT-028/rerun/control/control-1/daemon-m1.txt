@@ -1,0 +1,1 @@
+1797440472.546336 m1 nca[490]: 2026-12-16T17:01:12.546057Z  WARN nabedra_container_apps::net::overlay: no usable WireGuard session with a reachable machine of the view; adding the peer again machine=0000000000000003 endpoint=Some("172.31.251.13:51820") view_endpoint=172.31.251.13:51820 latest_handshake=189s ago

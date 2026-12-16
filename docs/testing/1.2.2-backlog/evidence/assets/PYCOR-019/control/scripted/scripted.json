@@ -1,0 +1,469 @@
+{
+ "uptime_start": "18:31:03 up  6:39,  1 user,  load average: 11.82, 14.54, 16.42",
+ "uptime_end": "18:31:46 up  6:39,  1 user,  load average: 11.45, 14.24, 16.24",
+ "sdk_sha256": "4b1395666a03f864ae0e91440d5824c861e9a92538050f22d2c03d38220f1b7f",
+ "checks": [
+  {
+   "check": "B-app-request-defaults",
+   "ok": true,
+   "requests": 1,
+   "query": "",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-request-follow=True",
+   "ok": true,
+   "requests": 1,
+   "query": "follow=true",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-request-follow=False",
+   "ok": true,
+   "requests": 1,
+   "query": "",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-request-tail=0",
+   "ok": true,
+   "requests": 1,
+   "query": "tail=0",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-request-tail=7",
+   "ok": true,
+   "requests": 1,
+   "query": "tail=7",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-request-pod_id",
+   "ok": true,
+   "requests": 1,
+   "query": "pod_id=web%3A0%3A4711",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-request-stream=stderr",
+   "ok": true,
+   "requests": 1,
+   "query": "stream=stderr",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-request-stream=stdout",
+   "ok": true,
+   "requests": 1,
+   "query": "stream=stdout",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-request-stream=all",
+   "ok": true,
+   "requests": 1,
+   "query": "",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-request-all four",
+   "ok": true,
+   "requests": 1,
+   "query": "follow=true&pod_id=web%3A0%3A4711&tail=5&stream=stderr",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-run-request-defaults",
+   "ok": true,
+   "requests": 1,
+   "query": "",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-run-request-attempt=2",
+   "ok": true,
+   "requests": 1,
+   "query": "attempt=2",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-run-request-follow=True",
+   "ok": true,
+   "requests": 1,
+   "query": "follow=true",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-run-request-tail=3",
+   "ok": true,
+   "requests": 1,
+   "query": "tail=3",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-run-request-all",
+   "ok": true,
+   "requests": 1,
+   "query": "attempt=2&follow=true&tail=3",
+   "accept": "application/x-ndjson"
+  },
+  {
+   "check": "B-app-invalid-{'tail': -1}",
+   "ok": true,
+   "outcome": "ValidationError",
+   "requests": 0
+  },
+  {
+   "check": "B-app-invalid-{'tail': 1.5}",
+   "ok": true,
+   "outcome": "ValidationError",
+   "requests": 0
+  },
+  {
+   "check": "B-app-invalid-{'tail': True}",
+   "ok": true,
+   "outcome": "ValidationError",
+   "requests": 0
+  },
+  {
+   "check": "B-app-invalid-{'tail': '3'}",
+   "ok": true,
+   "outcome": "ValidationError",
+   "requests": 0
+  },
+  {
+   "check": "B-app-invalid-{'stream': 'both'}",
+   "ok": true,
+   "outcome": "ValidationError",
+   "requests": 0
+  },
+  {
+   "check": "B-app-invalid-{'follow': 'yes'}",
+   "ok": true,
+   "outcome": "ValidationError",
+   "requests": 0
+  },
+  {
+   "check": "B-run-invalid-{'tail': -1}",
+   "ok": true,
+   "outcome": "ValidationError",
+   "requests": 0
+  },
+  {
+   "check": "B-run-invalid-{'tail': '3'}",
+   "ok": true,
+   "outcome": "ValidationError",
+   "requests": 0
+  },
+  {
+   "check": "C-app-follow-latency",
+   "ok": true,
+   "error": null,
+   "query": "follow=true&pod_id=web%3A0%3A4711&tail=3&stream=stdout",
+   "load_before": 11.81884765625,
+   "load_after": 13.259765625,
+   "n": 100,
+   "min_ms": 0.23,
+   "p50_ms": 0.32,
+   "p90_ms": 0.46,
+   "p99_ms": 1.03,
+   "max_ms": 1.03
+  },
+  {
+   "check": "C-run-follow-latency",
+   "ok": true,
+   "error": null,
+   "query": "attempt=2&follow=true&tail=3",
+   "load_before": 13.259765625,
+   "load_after": 14.3408203125,
+   "n": 100,
+   "min_ms": 0.23,
+   "p50_ms": 0.36,
+   "p90_ms": 0.56,
+   "p99_ms": 1.76,
+   "max_ms": 1.76
+  },
+  {
+   "check": "D-record-in-two-halves",
+   "ok": true,
+   "got": [
+    "zero",
+    "one-in-two-halves",
+    "two"
+   ],
+   "zero_ms": 0.1,
+   "one_after_rest_ms": 0.3,
+   "one_after_half_ms": 250.4
+  },
+  {
+   "check": "D-last-record-without-terminator-and-server-end",
+   "ok": true,
+   "got": [
+    "first",
+    "last-no-terminator"
+   ],
+   "after_end": "STOP"
+  },
+  {
+   "check": "D-caller-stops-by-close",
+   "ok": true,
+   "first": [
+    "open 0",
+    "open 1",
+    "open 2"
+   ],
+   "server_saw_hangup_after_s": 0.0,
+   "next_after_close": "STOP"
+  },
+  {
+   "check": "D-caller-stops-by-with",
+   "ok": true,
+   "first": [
+    "open 0",
+    "open 1",
+    "open 2"
+   ],
+   "server_saw_hangup_after_s": 0.0,
+   "next_after_close": "STOP"
+  },
+  {
+   "check": "A-app-D1-one-chunk-per-record",
+   "ok": false,
+   "records": 9000,
+   "want": 10000,
+   "first_diff": [
+    1,
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4713', stream='stdout...(219 chars)",
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4712', stream='stdout...(214 chars)"
+   ],
+   "error": null,
+   "pieces": 10000,
+   "cut_offsets": 0,
+   "cut_offsets_seen_as_read_ends": 0,
+   "requests": 1,
+   "seconds": 0.9
+  },
+  {
+   "check": "A-app-D2-awkward-chunks",
+   "ok": false,
+   "records": 9000,
+   "want": 10000,
+   "first_diff": [
+    1,
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4713', stream='stdout...(219 chars)",
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4712', stream='stdout...(214 chars)"
+   ],
+   "error": null,
+   "pieces": 40117,
+   "cut_offsets": 39753,
+   "cut_offsets_seen_as_read_ends": 39753,
+   "requests": 1,
+   "seconds": 2.07
+  },
+  {
+   "check": "A-app-D3-awkward-pieces-in-one-chunk",
+   "ok": false,
+   "records": 9000,
+   "want": 10000,
+   "first_diff": [
+    1,
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4713', stream='stdout...(219 chars)",
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4712', stream='stdout...(214 chars)"
+   ],
+   "error": null,
+   "pieces": 40117,
+   "cut_offsets": 39753,
+   "cut_offsets_seen_as_read_ends": 39753,
+   "requests": 1,
+   "seconds": 1.41
+  },
+  {
+   "check": "A-app-D4-one-byte-pieces",
+   "ok": false,
+   "records": 72,
+   "want": 80,
+   "first_diff": [
+    1,
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4713', stream='stdout...(219 chars)",
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4712', stream='stdout...(214 chars)"
+   ],
+   "error": null,
+   "pieces": 43013,
+   "cut_offsets": 43012,
+   "cut_offsets_seen_as_read_ends": 43012,
+   "requests": 1,
+   "seconds": 1.22
+  },
+  {
+   "check": "A-app-D4b-one-byte-chunks",
+   "ok": false,
+   "records": 72,
+   "want": 80,
+   "first_diff": [
+    1,
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4713', stream='stdout...(219 chars)",
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4712', stream='stdout...(214 chars)"
+   ],
+   "error": null,
+   "pieces": 43013,
+   "cut_offsets": 43012,
+   "cut_offsets_seen_as_read_ends": 43012,
+   "requests": 1,
+   "seconds": 2.01
+  },
+  {
+   "check": "A-app-B1-keepalives-one-chunk-per-record",
+   "ok": false,
+   "records": 9000,
+   "want": 10000,
+   "first_diff": [
+    1,
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4713', stream='stdout...(219 chars)",
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4712', stream='stdout...(214 chars)"
+   ],
+   "error": null,
+   "pieces": 10104,
+   "cut_offsets": 0,
+   "cut_offsets_seen_as_read_ends": 0,
+   "requests": 1,
+   "seconds": 0.97
+  },
+  {
+   "check": "A-app-B2-keepalives-awkward-chunks",
+   "ok": false,
+   "records": 9000,
+   "want": 10000,
+   "first_diff": [
+    1,
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4713', stream='stdout...(219 chars)",
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id='pycor019-app', pod_id='pycor019-app:0:4712', stream='stdout...(214 chars)"
+   ],
+   "error": null,
+   "pieces": 39934,
+   "cut_offsets": 39553,
+   "cut_offsets_seen_as_read_ends": 39553,
+   "requests": 1,
+   "seconds": 2.07
+  },
+  {
+   "check": "A-run-D1-one-chunk-per-record",
+   "ok": false,
+   "records": 9000,
+   "want": 10000,
+   "first_diff": [
+    1,
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(226 chars)",
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(221 chars)"
+   ],
+   "error": null,
+   "pieces": 10000,
+   "cut_offsets": 0,
+   "cut_offsets_seen_as_read_ends": 0,
+   "requests": 1,
+   "seconds": 0.78
+  },
+  {
+   "check": "A-run-D2-awkward-chunks",
+   "ok": false,
+   "records": 9000,
+   "want": 10000,
+   "first_diff": [
+    1,
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(226 chars)",
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(221 chars)"
+   ],
+   "error": null,
+   "pieces": 40212,
+   "cut_offsets": 39753,
+   "cut_offsets_seen_as_read_ends": 39753,
+   "requests": 1,
+   "seconds": 1.96
+  },
+  {
+   "check": "A-run-D3-awkward-pieces-in-one-chunk",
+   "ok": false,
+   "records": 9000,
+   "want": 10000,
+   "first_diff": [
+    1,
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(226 chars)",
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(221 chars)"
+   ],
+   "error": null,
+   "pieces": 40212,
+   "cut_offsets": 39753,
+   "cut_offsets_seen_as_read_ends": 39753,
+   "requests": 1,
+   "seconds": 1.36
+  },
+  {
+   "check": "A-run-D4-one-byte-pieces",
+   "ok": false,
+   "records": 72,
+   "want": 80,
+   "first_diff": [
+    1,
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(226 chars)",
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(221 chars)"
+   ],
+   "error": null,
+   "pieces": 45893,
+   "cut_offsets": 45892,
+   "cut_offsets_seen_as_read_ends": 45892,
+   "requests": 1,
+   "seconds": 1.41
+  },
+  {
+   "check": "A-run-D4b-one-byte-chunks",
+   "ok": false,
+   "records": 72,
+   "want": 80,
+   "first_diff": [
+    1,
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(226 chars)",
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(221 chars)"
+   ],
+   "error": null,
+   "pieces": 45893,
+   "cut_offsets": 45892,
+   "cut_offsets_seen_as_read_ends": 45892,
+   "requests": 1,
+   "seconds": 2.0
+  },
+  {
+   "check": "A-run-B1-keepalives-one-chunk-per-record",
+   "ok": false,
+   "records": 9000,
+   "want": 10000,
+   "first_diff": [
+    1,
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(226 chars)",
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(221 chars)"
+   ],
+   "error": null,
+   "pieces": 10104,
+   "cut_offsets": 0,
+   "cut_offsets_seen_as_read_ends": 0,
+   "requests": 1,
+   "seconds": 1.0
+  },
+  {
+   "check": "A-run-B2-keepalives-awkward-chunks",
+   "ok": false,
+   "records": 9000,
+   "want": 10000,
+   "first_diff": [
+    1,
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 5, 2000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(226 chars)",
+    "Log(timestamp=datetime.datetime(2025, 12, 9, 10, 14, 4, 1000, tzinfo=datetime.timezone.utc), app_id=None, pod_id='pycor019-job.run-0001:2', stream='stdout', mes...(221 chars)"
+   ],
+   "error": null,
+   "pieces": 40024,
+   "cut_offsets": 39553,
+   "cut_offsets_seen_as_read_ends": 39553,
+   "requests": 1,
+   "seconds": 1.86
+  }
+ ]
+}

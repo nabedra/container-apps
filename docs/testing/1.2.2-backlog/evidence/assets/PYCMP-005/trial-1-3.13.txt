@@ -1,0 +1,26 @@
+Trial 1 of e2e.py on Python 3.13.18 (not the recorded run). The log file itself was overwritten by trial 2; these are the
+CHECK and COVERAGE lines of its console output, copied by hand.
+
+CHECK E00 PASS installed
+CHECK E01 FAIL ValidationError: invalid: rules[0].match: the last rule must match every machine (empty match)      [script fault: a price sheet with one rule that has a match]
+CHECK E02 PASS parsed3
+CHECK E03 PASS verified
+CHECK E10 PASS voters3-machines4
+CHECK E11 PASS read
+CHECK E12 PASS versions
+CHECK E13 PASS read-revoked
+CHECK E14 PASS drain-NotFoundError-remove-ok-force-ok
+CHECK E19 PASS opened
+CHECK E20 FAIL AssertionError: changes [('app','create') x3, ('volume','create'), ('job','create') x2]        [script fault: expected 5 changes, the volume is a sixth]
+CHECK E21 FAIL KeyError: 'preview'                                                                              [cascade of E20]
+CHECK E22 to E29 FAIL: the apps were never deployed (NotFoundError, empty lists, no event within 90 s)         [cascade of E20/E21]
+CHECK E30 PASS webhook
+CHECK E31 PASS prices-usage
+CHECK E32 PASS scale
+CHECK E33 PASS certificate
+CHECK E34 FAIL ValidationError: workloads[0]: expected app/id or job/id of an existing workload               [cascade: the app did not exist]
+CHECK E35 PASS errors
+CHECK E40 FAIL nothing raised, wanted ConflictError                                                              [cascade]
+CHECK E41 PASS done-NotFoundError-failed-NotFoundError
+CHECK E42 PASS clean
+COVERAGE 63/87 public calls invoked

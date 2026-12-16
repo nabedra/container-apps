@@ -1,0 +1,74 @@
+sdk 1.2.2 from /home/dev/nca123/t11/sdk/python/src/nabedra_container_apps tree sha256 f4acb60b2e2c568ad213b73fe50c556144be50795b95a3491d0d0285b7f03a63
+python 3.14.4  uptime 17:53:00 up  6:01,  1 user,  load average: 8.33, 7.63, 8.65
+== I. the invalid-value table
+917 cases = 243 values of 21 kinds through 81 methods
+  app_id: 10 values
+  cron_id (job id): 10 values
+  secret name: 10 values
+  Connection.source: 10 values
+  registry host: 12 values
+  opaque machine id: 16 values
+  opaque pod id: 16 values
+  opaque run id: 16 values
+  opaque token id: 16 values
+  opaque volume id: 16 values
+  int that is a bool: 12 values
+  limit or max_uses below 1: 12 values
+  negative tail: 6 values
+  revision or expected_revision below 0: 12 values
+  timeout: 12 values
+  expires_in: 12 values
+  labels: 12 values
+  scope: 9 values
+  role: 8 values
+  stream: 7 values
+  group_by: 9 values
+ok   I: every case raised ValidationError and sent nothing  [917 of 917 cases ok]
+ok   I: the endpoint's log holds 0 requests and 0 connections after the table  [0 requests, 0 failed connections]
+ok   I: at least 6 values of each kind  [6]
+ok   I: at least 90 values through at least 14 methods  [243 values, 81 methods]
+ok   I: the same endpoint logs a valid call (so the 0 above is meaningful)  [[('GET', '/v3/info'), ('GET', '/v3/apps/web')] NotFoundError]
+== II. accepted values
+ok   II: apps.get(1-char id 'a')  [GET /v3/apps/a]
+ok   II: apps.get(1-char id '0')  [GET /v3/apps/0]
+ok   II: apps.get(3-char id 'a-b')  [GET /v3/apps/a-b]
+ok   II: apps.get(63-char id 'aaaaaa')  [GET /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+ok   II: apps.get(63-char id '0-----')  [GET /v3/apps/0-------------------------------------------------------------9]
+ok   II: apps.get(5-char id 'web-1')  [GET /v3/apps/web-1]
+ok   II: 63-char app id: apps.status  [GET /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/status]
+ok   II: 63-char app id: apps.stop  [POST /v3/apps/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:stop]
+ok   II: 63-char job id: jobs.get  [GET /v3/jobs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+ok   II: 63-char job id: jobs.run  [POST /v3/jobs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/runs]
+ok   II: 63-char secret name: secrets.get  [GET /v3/secrets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+ok   II: 63-char secret name: secrets.set  [PUT /v3/secrets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+ok   II: 63-char app id: deploy(App(id))  [POST /v3/deploy]
+ok   II: the deploy body carries the 63-char id as given
+ok   II: machines.get('a:b') -> segment a%3Ab  [GET /v3/machines/a%3Ab]
+ok   II: machines.get('A.b_c-D:E') -> segment A.b_c-D%3AE  [GET /v3/machines/A.b_c-D%3AE]
+ok   II: machines.get('255 chars') -> segment AAAAAAAAAAAAAA  [GET /v3/machines/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA...]
+ok   II: machines.get('0') -> segment 0  [GET /v3/machines/0]
+ok   II: machines.get('m-1') -> segment m-1  [GET /v3/machines/m-1]
+ok   II: machines.get('a_b.c') -> segment a_b.c  [GET /v3/machines/a_b.c]
+ok   II: jobs.runs.get('a:b') -> a%3Ab  [GET /v3/runs/a%3Ab]
+ok   II: jobs.runs.cancel('a:b') -> a%3Ab:cancel  [POST /v3/runs/a%3Ab:cancel]
+ok   II: tokens.revoke('a:b') -> a%3Ab  [DELETE /v3/tokens/a%3Ab]
+ok   II: volumes.get('a:b') -> a%3Ab  [GET /v3/volumes/a%3Ab]
+ok   II: volumes.done('a:b') -> a%3Ab:done  [POST /v3/volumes/a%3Ab:done]
+ok   II: apps.logs(pod_id='a:b') -> query pod_id=a%3Ab  [GET /v3/apps/web/logs?pod_id=a%3Ab]
+ok   II: deploy(App(image=PrivateImage('GHCR.IO/acme/web:3'))) is accepted and sent  [POST /v3/deploy]
+FAIL II: App(image=PrivateImage('GHCR.IO/acme/web:3')) arrives with the host lower-cased as 'ghcr.io/acme/web:3'  [sent 'GHCR.IO/acme/web:3']
+ok   II: deploy(App(image='GHCR.IO/acme/web:3')) is accepted and sent  [POST /v3/deploy]
+FAIL II: App(image='GHCR.IO/acme/web:3') arrives with the host lower-cased as 'ghcr.io/acme/web:3'  [sent 'GHCR.IO/acme/web:3']
+ok   II: deploy(Job(image=PrivateImage('GHCR.IO/acme/web:3'))) is accepted and sent  [POST /v3/deploy]
+FAIL II: Job(image=PrivateImage('GHCR.IO/acme/web:3')) arrives with the host lower-cased as 'ghcr.io/acme/web:3'  [sent 'GHCR.IO/acme/web:3']
+ok   II: deploy(App(image=PrivateImage('Ghcr.Io:5000/acme/web:Rel-3'))) is accepted and sent  [POST /v3/deploy]
+FAIL II: App(image=PrivateImage('Ghcr.Io:5000/acme/web:Rel-3')) arrives with the host lower-cased as 'ghcr.io:5000/acme/web:Rel-3'  [sent 'Ghcr.Io:5000/acme/web:Rel-3']
+== III. probes (not counted)
+probe: machines.get('.') -> NotFoundError; reached the endpoint as [('GET', '/v3/machines/.')]
+probe: machines.get('..') -> NotFoundError; reached the endpoint as [('GET', '/v3/machines/..')]
+probe: machines.invite(expires_in=) with the number 5 -> NotFoundError; requests [('POST', '/v3/machines:invite')]
+probe: tokens.create(expires_in=) with the number 5 -> NotFoundError; requests [('POST', '/v3/tokens')]
+probe: App(connects_to=[bad id]) with the 10 bad DNS values: 10 refused at construction
+aux: the private encoder sends 'api->db/tcp' as ['/v3/apps/api-%3Edb%2Ftcp'] (seg() gives 'api-%3Edb%2Ftcp'); no public 1.2.2 method takes a connection id
+uptime at the end 17:53:02 up  6:01,  1 user,  load average: 7.98, 7.57, 8.62  wall 1.8 s
+FAIL: 4 of 39 checks failed

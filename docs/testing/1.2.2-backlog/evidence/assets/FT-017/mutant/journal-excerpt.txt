@@ -1,0 +1,54 @@
+# every line of the daemon's journal on m4 from T0-2 s to the end of the hold that is not 'persisting the view failed' (mutant run)
+1797432070.373628 m4 nca[506]: 2026-12-16T14:41:10.373183Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797432070.564756 m4 nca[506]: 2026-12-16T14:41:10.562223Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797432127.860875 m4 nca[506]: 2026-12-16T14:42:07.860515Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797432128.070872 m4 nca[506]: 2026-12-16T14:42:08.069480Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797432186.041373 m4 nca[506]: 2026-12-16T14:43:06.041266Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797432186.100462 m4 nca[506]: 2026-12-16T14:43:06.100243Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797432251.769536 m4 nca[506]: 2026-12-16T14:44:11.769382Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797432251.904661 m4 nca[506]: 2026-12-16T14:44:11.904524Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797432311.499576 m4 nca[506]: 2026-12-16T14:45:11.499432Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797432311.537581 m4 nca[506]: 2026-12-16T14:45:11.537351Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797432314.168656 m4 nca[506]: 2026-12-16T14:45:14.165022Z  WARN nabedra_container_apps::machine::usage: could not write usage.db error=unavailable: sqlite: database or disk is full
+1797432328.460230 m4 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+1797432328.460638 m4 nca[506]: 2026-12-16T14:45:28.460559Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+1797432328.462291 m4 nca[506]: 2026-12-16T14:45:28.462203Z  INFO nabedra_container_apps::swim: swim: stopped
+1797432328.464355 m4 nca[506]: 2026-12-16T14:45:28.462454Z  INFO openraft::raft: sending shutdown signal to RaftCore, sending res: Ok(())
+1797432328.464355 m4 nca[506]: 2026-12-16T14:45:28.464354Z  INFO openraft::core::raft_core: recv from rx_shutdown
+1797432328.464557 m4 nca[506]: 2026-12-16T14:45:28.464537Z  INFO openraft::core::raft_core: RaftCore shutdown complete
+1797432328.464925 m4 nca[506]: 2026-12-16T14:45:28.464850Z  INFO openraft::core::step_down_watcher: RaftCore terminated, quit step_down_watcher
+1797432328.464925 m4 nca[506]: 2026-12-16T14:45:28.464900Z  INFO openraft::raft::core_state: RaftCore exited: Ok(Err(Stopped))
+1797432328.465072 m4 nca[506]: 2026-12-16T14:45:28.464970Z  INFO openraft::core::tick: Timer shutdown signal sent: Ok(())
+1797432328.466318 m4 nca[506]: 2026-12-16T14:45:28.466233Z  INFO openraft::core::tick: TickLoop received cancel signal while disabled, quit
+1797432328.466318 m4 nca[506]: 2026-12-16T14:45:28.466233Z  WARN nabedra_container_apps::machine::usage: could not write usage.db error=unavailable: sqlite: database or disk is full
+1797432328.466572 m4 nca[506]: 2026-12-16T14:45:28.466500Z  INFO openraft::core::tick: Raft tick exited: Ok(())
+1797432328.466674 m4 nca[506]: 2026-12-16T14:45:28.466609Z  INFO openraft::core::sm::worker: openraft::core::sm::worker::Worker<_, _, _>::worker_loop: rx closed, state machine worker quit
+1797432328.470326 m4 nca[506]: 2026-12-16T14:45:28.470219Z  INFO nabedra_container_apps::net::dns: pod DNS stopped
+1797432328.495715 m4 systemd[1]: nca.service: Deactivated successfully.
+1797432328.496326 m4 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+1797432328.496452 m4 systemd[1]: nca.service: Consumed 8.848s CPU time, 49.4M memory peak.
+1797432328.499457 m4 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+1797432328.543828 m4 nca[18603]: 2026-12-16T14:45:28.543090Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+1797432328.571163 m4 nca[18603]: 2026-12-16T14:45:28.571019Z  WARN nabedra_container_apps::machine::view: cached endpoints do not match their digest, waiting for a full view
+1797432328.621314 m4 nca[18603]: 2026-12-16T14:45:28.621206Z  INFO openraft::storage::helper: get_initial_state: vote: <T0-N4:->, last_purged_log_id: None, last_applied: None, committed: None, last_log_id: None
+1797432328.624342 m4 nca[18603]: 2026-12-16T14:45:28.624267Z  INFO openraft::storage::helper: load membership from log: [0..0)
+1797432328.625067 m4 nca[18603]: 2026-12-16T14:45:28.625017Z  INFO openraft::storage::helper: load key log ids from (None,None]
+1797432328.716739 m4 nca[18603]: 2026-12-16T14:45:28.716479Z  INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { leader_id: LeaderId { term: 0, node_id: 4 }, committed: false }, last_update: Some(TokioInstant(Instant { tv_sec: 14013, tv_nsec: 900638126 })), lease: 0ns, lease_enabled
+1797432328.716739 m4 nca[18603]: 2026-12-16T14:45:28.716645Z  INFO openraft::engine::engine_impl: startup done, id=4, target_state: Learner
+1797432328.717063 m4 nca[18603]: 2026-12-16T14:45:28.716834Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400
+1797432328.733928 m4 nca[18603]: 2026-12-16T14:45:28.733819Z  INFO nabedra_container_apps::net::dns: pod DNS listening listen=100.64.3.1:53 upstreams=1
+1797432328.733928 m4 nca[18603]: 2026-12-16T14:45:28.733911Z  INFO nabedra_container_apps: DNS serving listen=100.64.3.1:53
+1797432328.757873 m4 nca[18603]: 2026-12-16T14:45:28.757771Z  INFO nabedra_container_apps: daemon started machine=0000000000000004
+1797432328.758148 m4 nca[18603]: 2026-12-16T14:45:28.757909Z  INFO nabedra_container_apps::cli: nca daemon started
+1797432389.732131 m4 nca[18603]: 2026-12-16T14:46:29.732014Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797432449.599540 m4 nca[18603]: 2026-12-16T14:47:29.599432Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797432504.098095 m4 nca[18603]: 2026-12-16T14:48:24.097999Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797432568.669684 m4 nca[18603]: 2026-12-16T14:49:28.669594Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+1797432630.548365 m4 nca[18603]: 2026-12-16T14:50:30.548251Z  WARN nabedra_container_apps::machine::status: persisting status reports failed: database or disk is full
+# first 3 and last 3 'persisting the view failed' lines
+1797432078.986952 m4 nca[506]: 2026-12-16T14:41:18.986086Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full
+1797432079.994928 m4 nca[506]: 2026-12-16T14:41:19.994434Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full
+1797432081.011485 m4 nca[506]: 2026-12-16T14:41:21.006480Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full
+1797432657.947504 m4 nca[18603]: 2026-12-16T14:50:57.947411Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full
+1797432657.969070 m4 nca[18603]: 2026-12-16T14:50:57.968931Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full
+1797432657.997921 m4 nca[18603]: 2026-12-16T14:50:57.997806Z  WARN nabedra_container_apps::machine::view: persisting the view failed: unavailable: sqlite: database or disk is full

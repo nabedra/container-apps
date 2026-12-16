@@ -1,0 +1,6 @@
+ 18:41:28 up  6:49,  1 user,  load average: 19.47, 18.14, 17.15
+the changed byte of the app_decl.declared copy is file offset 450119
+mutant (checksum not verified), trailer stale, app_decl copy changed: accepted rc 0; apps ['edge031-a', 'edge031-b']; edge031-a EDGE031_MARK is the original: False, is the changed one: True
+binary on m4 for the next restore: sha256 92e7d313cb29
+product, trailer recomputed, app_decl copy changed: accepted rc 0; apps ['edge031-a', 'edge031-b']; edge031-a EDGE031_MARK is the original: False, is the changed one: True
+ 18:41:52 up  6:49,  1 user,  load average: 20.12, 18.48, 17.29

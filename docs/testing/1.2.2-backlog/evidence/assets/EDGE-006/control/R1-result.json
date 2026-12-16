@@ -1,0 +1,12 @@
+{
+ "rc": 1,
+ "timed_out": false,
+ "seconds": 1.121,
+ "lines": [
+  {
+   "dt": 1.106,
+   "stream": "stdout",
+   "line": "error: conflict: machine 0000000000000004 cannot leave: only 1 of the other 2 voters answer the leader, so the cluster would lose its quorum. Bring the other controllers back first (request req_18a2679924b84398b5857402fa37101d) (request req_b823a2d4309f4eb78f4c20251bf4ba60)"
+  }
+ ]
+}

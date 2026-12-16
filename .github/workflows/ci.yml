@@ -314,7 +314,7 @@ jobs:
           absent systemctl is-active --quiet nca
           absent sh -c "sudo docker ps -a --format '{{.Labels}}' | grep -q 'nca\.'"
           absent sudo docker network inspect nca
-          absent sh -c "sudo nft list tables | grep -q 'inet nca'"
+          absent sh -c "sudo nft list tables | grep -qE '(inet|netdev) nca'"
           absent ip link show nca-wg
           absent sudo test -e /var/lib/nca
           absent sudo test -e /etc/nca

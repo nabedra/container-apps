@@ -1,0 +1,494 @@
+{
+ "tag": "ebe645",
+ "today": "2026-12-16",
+ "started": "2026-12-16T17:12:59+00:00",
+ "placement": {
+  "c30ebe645-a": [
+   [
+    "0000000000000003",
+    "ready"
+   ]
+  ],
+  "c30ebe645-b": [
+   [
+    "0000000000000004",
+    "ready"
+   ]
+  ]
+ },
+ "finest_usage": [
+  {
+   "group": {
+    "app_id": "c30ebe645-a",
+    "kind": "volume",
+    "machine_id": "0000000000000003",
+    "machine_label:tier": "gold"
+   },
+   "pod_ms": 0,
+   "cpu_reserved_core_ms": 0,
+   "cpu_used_core_ms": 0,
+   "cpu_burst_core_ms": 0,
+   "memory_reserved_mib_ms": 0,
+   "memory_used_mib_ms": 0,
+   "memory_burst_mib_ms": 0,
+   "disk_mib_ms": 8885952,
+   "complete": false
+  }
+ ],
+ "S1_costs_app_id": [
+  {
+   "group": {
+    "app_id": "c30ebe645-a"
+   },
+   "day": null,
+   "currency": "USD",
+   "cpu": "0.00",
+   "memory": "0.00",
+   "disk": "1.14",
+   "total": "1.14",
+   "complete": false
+  }
+ ],
+ "comparisons": {
+  "S1 deployed, group_by ('app_id',)": {
+   "rows": [
+    {
+     "group": {
+      "app_id": "c30ebe645-a"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "1.14",
+     "total": "1.14",
+     "complete": false
+    }
+   ],
+   "bad": [],
+   "notes": {
+    "rows": 1,
+    "even_up_differ": 0,
+    "total_reading": [
+     "(a and b equal)"
+    ],
+    "identity_holds": 1,
+    "scale_ok": 1,
+    "max_round": 0.0014359119770493377,
+    "off_cent": 1
+   }
+  },
+  "S4 prices= (JPY), group_by ('app_id',)": {
+   "rows": [
+    {
+     "group": {
+      "app_id": "c30ebe645-a"
+     },
+     "day": null,
+     "currency": "JPY",
+     "cpu": "0",
+     "memory": "0",
+     "disk": "0",
+     "total": "0",
+     "complete": false
+    }
+   ],
+   "bad": [],
+   "notes": {
+    "rows": 1,
+    "even_up_differ": 0,
+    "total_reading": [
+     "(a and b equal)"
+    ],
+    "identity_holds": 1,
+    "scale_ok": 1,
+    "max_round": 0.1651009662049223,
+    "off_cent": 1
+   }
+  },
+  "S1 deployed, group_by ('app_id', 'machine_id')": {
+   "rows": [
+    {
+     "group": {
+      "app_id": "c30ebe645-a",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "1.14",
+     "total": "1.14",
+     "complete": false
+    }
+   ],
+   "bad": [],
+   "notes": {
+    "rows": 1,
+    "even_up_differ": 0,
+    "total_reading": [
+     "(a and b equal)"
+    ],
+    "identity_holds": 1,
+    "scale_ok": 1,
+    "max_round": 0.0014359119770493377,
+    "off_cent": 1
+   }
+  },
+  "S4 prices= (JPY), group_by ('app_id', 'machine_id')": {
+   "rows": [
+    {
+     "group": {
+      "app_id": "c30ebe645-a",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "JPY",
+     "cpu": "0",
+     "memory": "0",
+     "disk": "0",
+     "total": "0",
+     "complete": false
+    }
+   ],
+   "bad": [],
+   "notes": {
+    "rows": 1,
+    "even_up_differ": 0,
+    "total_reading": [
+     "(a and b equal)"
+    ],
+    "identity_holds": 1,
+    "scale_ok": 1,
+    "max_round": 0.1651009662049223,
+    "off_cent": 1
+   }
+  },
+  "S1 deployed, group_by ('kind', 'app_id', 'machine_id')": {
+   "rows": [
+    {
+     "group": {
+      "app_id": "c30ebe645-a",
+      "kind": "volume",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "1.14",
+     "total": "1.14",
+     "complete": false
+    }
+   ],
+   "bad": [],
+   "notes": {
+    "rows": 1,
+    "even_up_differ": 0,
+    "total_reading": [
+     "(a and b equal)"
+    ],
+    "identity_holds": 1,
+    "scale_ok": 1,
+    "max_round": 0.0014359119770493377,
+    "off_cent": 1
+   }
+  },
+  "S4 prices= (JPY), group_by ('kind', 'app_id', 'machine_id')": {
+   "rows": [
+    {
+     "group": {
+      "app_id": "c30ebe645-a",
+      "kind": "volume",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "JPY",
+     "cpu": "0",
+     "memory": "0",
+     "disk": "0",
+     "total": "0",
+     "complete": false
+    }
+   ],
+   "bad": [],
+   "notes": {
+    "rows": 1,
+    "even_up_differ": 0,
+    "total_reading": [
+     "(a and b equal)"
+    ],
+    "identity_holds": 1,
+    "scale_ok": 1,
+    "max_round": 0.1651009662049223,
+    "off_cent": 1
+   }
+  },
+  "S2 deployed, group_by ('app_id',)": {
+   "rows": [
+    {
+     "group": {
+      "app_id": "c30ebe645-a"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "0.08",
+     "total": "0.08",
+     "complete": false
+    }
+   ],
+   "bad": [],
+   "notes": {
+    "rows": 1,
+    "even_up_differ": 0,
+    "total_reading": [
+     "(a and b equal)"
+    ],
+    "identity_holds": 1,
+    "scale_ok": 1,
+    "max_round": 0.0014941042102747937,
+    "off_cent": 1
+   }
+  },
+  "S2 deployed, group_by ('app_id', 'machine_id')": {
+   "rows": [
+    {
+     "group": {
+      "app_id": "c30ebe645-a",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "0.08",
+     "total": "0.08",
+     "complete": false
+    }
+   ],
+   "bad": [],
+   "notes": {
+    "rows": 1,
+    "even_up_differ": 0,
+    "total_reading": [
+     "(a and b equal)"
+    ],
+    "identity_holds": 1,
+    "scale_ok": 1,
+    "max_round": 0.0014941042102747937,
+    "off_cent": 1
+   }
+  },
+  "S2 deployed, group_by ('kind', 'app_id', 'machine_id')": {
+   "rows": [
+    {
+     "group": {
+      "app_id": "c30ebe645-a",
+      "kind": "volume",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "0.08",
+     "total": "0.08",
+     "complete": false
+    }
+   ],
+   "bad": [],
+   "notes": {
+    "rows": 1,
+    "even_up_differ": 0,
+    "total_reading": [
+     "(a and b equal)"
+    ],
+    "identity_holds": 1,
+    "scale_ok": 1,
+    "max_round": 0.0014941042102747937,
+    "off_cent": 1
+   }
+  },
+  "S3 deployed (match rule), group_by ('app_id',)": {
+   "rows": [
+    {
+     "group": {
+      "app_id": "c30ebe645-a"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "2.53",
+     "total": "2.53",
+     "complete": false
+    }
+   ],
+   "bad": [],
+   "notes": {
+    "rows": 1,
+    "even_up_differ": 0,
+    "total_reading": [
+     "(a and b equal)"
+    ],
+    "identity_holds": 1,
+    "scale_ok": 1,
+    "max_round": 0.002533953648178082,
+    "off_cent": 1
+   }
+  },
+  "S1 prices= while S3 is deployed, group_by ('app_id',)": {
+   "rows": [
+    {
+     "group": {
+      "app_id": "c30ebe645-a"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "1.14",
+     "total": "1.14",
+     "complete": false
+    }
+   ],
+   "bad": [],
+   "notes": {
+    "rows": 1,
+    "even_up_differ": 0,
+    "total_reading": [
+     "(a and b equal)"
+    ],
+    "identity_holds": 1,
+    "scale_ok": 1,
+    "max_round": 0.0014359119770493377,
+    "off_cent": 1
+   }
+  },
+  "S3 deployed (match rule), group_by ('app_id', 'machine_id')": {
+   "rows": [
+    {
+     "group": {
+      "app_id": "c30ebe645-a",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "2.53",
+     "total": "2.53",
+     "complete": false
+    }
+   ],
+   "bad": [],
+   "notes": {
+    "rows": 1,
+    "even_up_differ": 0,
+    "total_reading": [
+     "(a and b equal)"
+    ],
+    "identity_holds": 1,
+    "scale_ok": 1,
+    "max_round": 0.002533953648178082,
+    "off_cent": 1
+   }
+  },
+  "S1 prices= while S3 is deployed, group_by ('app_id', 'machine_id')": {
+   "rows": [
+    {
+     "group": {
+      "app_id": "c30ebe645-a",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "1.14",
+     "total": "1.14",
+     "complete": false
+    }
+   ],
+   "bad": [],
+   "notes": {
+    "rows": 1,
+    "even_up_differ": 0,
+    "total_reading": [
+     "(a and b equal)"
+    ],
+    "identity_holds": 1,
+    "scale_ok": 1,
+    "max_round": 0.0014359119770493377,
+    "off_cent": 1
+   }
+  },
+  "S3 deployed (match rule), group_by ('kind', 'app_id', 'machine_id')": {
+   "rows": [
+    {
+     "group": {
+      "app_id": "c30ebe645-a",
+      "kind": "volume",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "2.53",
+     "total": "2.53",
+     "complete": false
+    }
+   ],
+   "bad": [],
+   "notes": {
+    "rows": 1,
+    "even_up_differ": 0,
+    "total_reading": [
+     "(a and b equal)"
+    ],
+    "identity_holds": 1,
+    "scale_ok": 1,
+    "max_round": 0.002533953648178082,
+    "off_cent": 1
+   }
+  },
+  "S1 prices= while S3 is deployed, group_by ('kind', 'app_id', 'machine_id')": {
+   "rows": [
+    {
+     "group": {
+      "app_id": "c30ebe645-a",
+      "kind": "volume",
+      "machine_id": "0000000000000003"
+     },
+     "day": null,
+     "currency": "USD",
+     "cpu": "0.00",
+     "memory": "0.00",
+     "disk": "1.14",
+     "total": "1.14",
+     "complete": false
+    }
+   ],
+   "bad": [],
+   "notes": {
+    "rows": 1,
+    "even_up_differ": 0,
+    "total_reading": [
+     "(a and b equal)"
+    ],
+    "identity_holds": 1,
+    "scale_ok": 1,
+    "max_round": 0.0014359119770493377,
+    "off_cent": 1
+   }
+  }
+ },
+ "finished": "2026-12-16T17:16:22+00:00",
+ "failed": [
+  "usage: pod_ms of A and of B at least 180000",
+  "S1: every cpu and memory amount of A and B is at least 0.50"
+ ]
+}

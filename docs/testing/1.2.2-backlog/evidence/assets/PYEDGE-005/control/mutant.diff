@@ -1,0 +1,14 @@
+--- a/nabedra_container_apps/_transport.py
++++ b/nabedra_container_apps/_transport.py
+@@ -1132,3 +1132,3 @@
+             lines.append(f"Idempotency-Key: {key}")
+-        if if_match is not None:
++        if False and if_match is not None:
+             lines.append(f"If-Match: {if_match}")
+--- a/nabedra_container_apps/_deployment.py
++++ b/nabedra_container_apps/_deployment.py
+@@ -39,3 +39,3 @@
+         data: JSON = json.loads(self._request)
+-        data.update(dry_run=False, review_token=self.review_token)
++        data.update(dry_run=False)
+         return data
