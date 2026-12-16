@@ -1,0 +1,126 @@
+PYCMP-004 expectations, fixed before the recorded run. Nothing below is changed after a result is seen.
+
+Reading of the record: "1.1.0" is read as 1.2.2. "The end-to-end suite" is helpers/PYCMP-005/e2e.py (29 checks over all 87
+public calls of the SDK), as the reading table of the backlog README says for PYCMP-005; it is used unchanged (same file, same
+sha256, recorded in commit.txt) and with the pass rule of PYCMP-005. The same suite is run inside the venv through
+helpers/PYCMP-004/insuite.py, which loads e2e.py as a module and calls its main() in the same process, then records sys.modules.
+
+Environments (8): linux-3.11, linux-3.12, linux-3.13, linux-3.14 (WSL Ubuntu: ~/.local/bin/python3.11/3.12/3.13 and
+/usr/bin/python3 = 3.14) and windows-3.11, windows-3.12, windows-3.13, windows-3.14 (portable CPython from the `python` packages
+of nuget.org, the newest release of each series that the package index lists at the time of the run).
+
+R1  Wheel. One wheel from `git archive HEAD sdk/python` of the branch head, `py3-none-any`, `Requires-Python: >=3.11`;
+    pyproject.toml has `dependencies = []`; the METADATA of the wheel has 0 lines that start with `Requires-Dist` (the whole file is
+    counted, not only the headers).
+
+R2  Install. In each of the 8 environments: a new venv made by `python -m venv` (no --system-site-packages, no upgrade), outside the
+    clone, then `python -I -m pip install --no-index --no-deps --disable-pip-version-check WHEEL` exits 0. The same wheel file
+    (same sha256) is used on Linux and on Windows.
+
+R3  pip list. `python -m pip list` in the venv shows exactly two distributions, pip and nabedra-container-apps 1.2.2; on 3.11 (both
+    systems) setuptools may also be present (ensurepip puts it there) and nothing else may be.
+
+R4  pip check. Exit 0 and the text "No broken requirements found." in each of the 8 venvs.
+
+R5  Metadata in the venv. The installed METADATA is byte for byte the METADATA of the wheel and has 0 `Requires-Dist` lines.
+
+R6  The suite. In each venv, `python -I -B -X utf8 insuite.py --e2e e2e.py ...`, one environment after the other against the same
+    cluster, exits 0 and its SUMMARY says plan 29, passed 29, none failed, none not run, 87 of 87 public calls invoked
+    (the pass rule of PYCMP-005, X4 a, b, d). Across the 8 environments: the same ids passed, the same token for every check, the
+    same set of calls that returned at least once, the same calls that only ever raised, the same set of touched calls
+    (X4 c; compare8.py). The 3 calls that only ever raised in PYCMP-005 (machines.drain, volumes.done, volumes.failed) are expected
+    to be the same 3 here. The cluster after every run: app_count 0 and machine_count 4, 3 voters (E42 checks that nothing of the
+    run is left).
+
+R7  The recorder. After the suite, in the same process, every name in sys.modules is classified by insuite.py (classes in its
+    docstring, fixed here): `package` (nabedra_container_apps and its submodules, each file under the installed package directory),
+    `stdlib` (the part before the first dot is in sys.stdlib_module_names; built-in and frozen modules included, since their
+    names are in that set; no file in the venv or in site-packages), `__main__` (the script that runs the suite), `e2e` (the
+    suite's own module), and `other`. The sentence is observed true in an environment when `other` holds no name that was absent
+    from sys.modules at the start of insuite.py (SNAP0, taken before any import of the SDK or of the suite) and no package or
+    stdlib name is wrong. Names of `other` that were already in SNAP0 (loaded by the interpreter or by a .pth file of the venv
+    before the SDK existed in the process; the only one I expect is `_distutils_hack` of setuptools on 3.11) are listed by name
+    and counted, never hidden. Expected: `other` is empty on 3.12, 3.13, 3.14; on 3.11 it is empty or `_distutils_hack` only. The
+    classifier is first run on a made-up sys.modules that holds `requests`, `requests.adapters`, `urllib3` and `numpy` and must
+    flag exactly those four (printed as CLASSIFIER in every log; the run stops with exit 4 when it does not).
+    Also, as a supplement (not a sentence of the record): a scan of the import statements of every .py of the installed package, in
+    function bodies too, finds no top-level name outside sys.stdlib_module_names, `__future__` and the package, and no
+    __import__ or import_module call.
+
+R8  Negative control. The product wheel's tree with one line added, `import requests` at the top level of
+    sdk/python/src/nabedra_container_apps/_units.py (imported by `__init__` at import time), built into a wheel the same way. Into 8
+    new venvs (cvenv), `pip install --no-index --no-deps`. Expected in all 8: the install exits 0, pip list and pip check are as in R3 and R4
+    (the METADATA has not changed, so pip cannot see the import), and the same insuite.py command fails: the suite module cannot be
+    loaded (exit 3, ModuleNotFoundError: No module named 'requests', raised from _units.py), no result file of e2e.py is written (0
+    checks passed), and the static scan names `requests`. The control is run once per environment, after the full run.
+
+W1  The Windows route. The controllers' admin certificates carry one IP address, the machine's (172.31.246.12 for m2), and the SDK
+    verifies the IP of the endpoint it dials, so the endpoint must stay https://172.31.246.12:7400. That address is not routable from
+    Windows (a Docker bridge inside WSL), and no route, hosts file, firewall or system setting may be changed. Route: a plain TCP
+    relay in WSL (relay.py: 127.0.0.1:38412 -> 172.31.246.12:7400, bytes copied, no certificate, no key) that WSL's localhost
+    forwarding makes reachable at 127.0.0.1:38412 from Windows, and, inside the Windows Python process, `socket.socket.connect` and
+    `connect_ex` send the one address 172.31.246.12:7400 to 127.0.0.1:38412 (insuite.py --redirect). The SDK, ssl, the context, the CA
+    of the key, the server name that is verified and the TLS session are not touched, so the TLS session is between the SDK and the
+    controller and the verification stays on. The counter of redirected connects is recorded. If the route fails, the Windows
+    live sentence is reported as not observed, with what was run instead.
+    Other plumbing differences from Linux, listed because they exist: `-X utf8` (a -I process ignores PYTHONUTF8); `openssl` for E33
+    comes from the Git installation on the laptop, appended to the PATH of the process only; e2e.py itself is not edited.
+
+W2  Windows Python. Packages from https://api.nuget.org/v3-flatcontainer/python/<version>/python.<version>.nupkg, sha256 recorded;
+    python.exe, pythonw.exe and python3NN.dll in each have an Authenticode signature with status Valid and signer "Python Software
+    Foundation", checked before anything is run from the package; each is unpacked into its own new folder; nothing is installed on
+    Windows; `python.exe` of the Windows Store alias is never run; the work folder is deleted at the end.
+
+X8  Keys and tokens: no API key, token value, secret value or private key in a log, an evidence file or a commit; the key reaches
+    the Windows processes only through the environment of the PowerShell process that starts them; logs of the suite are filtered by
+    insuite.py. No Windows user name or home path in a committed file: replaced by <WINHOME>, <USER> and <WORK> before export.
+
+X9  Everything created is removed at the end: containers, networks, volumes of the prefix nca-bl-pycmp004, the cluster work
+    directory, the Linux work directory with its venvs and wheels, the relay, the Windows work folder with the packages and venvs.
+    `uptime` is recorded at the start and at the end.
+
+Pass of the record = R1 to R8 observed in all 8 environments (R6 on Windows needs W1 to hold). A failure is reported as it is; no
+expectation is loosened and no easier setup is chosen afterwards; a failed part is rerun once, and only for a fault of the harness,
+which is then named.
+
+W3  Added after the one route test (a single status() through the route, Windows 3.14, before any suite run) and before any other
+    Windows run. The route test failed with `TransportError: TLS verification of https://172.31.246.12:7400 failed: unable to get local
+    issuer certificate`. `openssl s_client` on Windows (the one of the Git installation) shows the certificate it receives is issued by
+    "Avast Web/Mail Shield Untrusted Root" for the relay at 127.0.0.1:38412, for a local `openssl s_server` on 127.0.0.1 (issuer "Avast
+    Web/Mail Shield Self-signed Root") and for a relay on the address of the WSL VM: the Avast Web Shield of this laptop replaces the
+    certificate of every TLS connection of a Windows process, loopback included. The SDK refuses it, as it must (it trusts only the CA
+    of the key). Nothing is bypassed: no setting of Avast is changed, no traffic is disguised, no certificate is added to a store. So on
+    this laptop the live suite on Windows cannot be run, and neither can a scripted HTTPS endpoint (a TLS server reached by TCP from a
+    Windows process): the fallback of the brief is taken. On Windows this run covers:
+      R1 to R5 completely (no cluster needed);
+      R6: only the checks of e2e.py that need no cluster, E00 to E03 (insuite.py --only E00,E01,E02,E03: the suite's own functions,
+          unchanged, called one by one), each must pass with the same token as on Linux, then one status() attempt through the route
+          (e2e.py's conn()), whose outcome is recorded and not judged; expected: TransportError that names TLS verification, on all 4.
+          The live sentence for Windows (29 of 29 checks, 87 of 87 calls) is reported as NOT OBSERVED;
+      R7: the recorder after those checks and the attempt (labelled so), and the static scan of the package;
+      R8: complete on Windows (the control fails at the import, no cluster needed).
+    The pass rule of the record is therefore not completed for Windows, whatever the other results are.
+
+W4  Added after W3, before the full Windows runs. The Avast interception of W3 did not last: the first run of windows-route-probe.ps1
+    (18:22) still showed Avast's certificate at the relay (but not at the local server of question 2), and four minutes later (18:23) the
+    relay answered with the cluster's own CA and a status() through the route from Windows 3.14 succeeded (route-windows-3.14-second-try-ok.log:
+    4 machines, 3 voters, 1 redirected connect). Nothing was changed on the laptop in between; why Avast stopped is not known. The route
+    is the one of W1, unchanged, so the part that failed for a reason of the environment is run again: the full suite on the four Windows
+    versions, one after the other, after the Linux ones, with the rules of R6 and R7. Before each Windows run the script asks the relay
+    for its certificate with `openssl s_client` and starts only when the issuer is the cluster's CA ("nca cluster CA nca-bl-pycmp004"),
+    waiting up to 10 minutes; the answers are kept (preflight-windows-V.txt). The offline-subset runs of W3 (made while the interception
+    lasted) stay as evidence in windows-blocked/ and are not counted for R6. A Windows run that fails because the interception comes back
+    is a fault of the environment and is rerun once; a failure with the cluster's certificate seen is reported as a failure.
+
+W5  Written after the first full Windows runs and before their reruns. Result of the first runs (the files with the plain names):
+    windows-3.11 29 of 29, windows-3.14 29 of 29, windows-3.12 failed from E23 to E42 and windows-3.13 failed E41 only, every failure a
+    TransportError "TLS verification ... unable to get local issuer certificate". The pre-flight answers (preflight-windows-V.txt) show
+    Avast's certificate at the relay in short windows that come about every 5 minutes (18:45, 18:50, 18:55, 19:00), the runs that
+    passed fitted between two windows, the two that failed were hit by one. That is the interference of W3 and W4, not a result of the
+    SDK: it refused every certificate that was not the cluster's, as it must. Each of the two is rerun once, with the same command, in
+    the folder `rerun`, and starts right after a window has ended (windows.ps1 -Rerun -Align: samples the relay's certificate every 3 s
+    and starts at the first sample of the cluster's CA after one of Avast's). Nothing in the check, the route or the verification is
+    changed. If the rerun is hit by a window again, it is reported as failed with that cause, and not repeated. The Linux 3.12 run of the
+    first pass failed E29 (a Docker 409 on the logs of a run that had just finished, while the machine's load average was 10 to 34) and,
+    as a result, E42; it is rerun once in the same way (folder `rerun`), and both results are reported. The sentence "the suite passes"
+    is judged on the first runs; the reruns are reported next to them.

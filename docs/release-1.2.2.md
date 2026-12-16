@@ -39,7 +39,7 @@ A pod that fits nowhere stays pending, and pending pods produce `capacity.needed
 - **Floor.** While fewer than `min` workers stay (joined, reachable and active), counting machines that are booting, the cluster emits `capacity.needed` with `reason: "min"` and `needed`, at once and with no pending pod. `machine.idle` is never emitted for a machine the floor needs. An infrastructure key's `machines.drain()` raises `ConflictError` when it would leave fewer than `min` workers; an admin drain is still allowed.
 - **Events.** `capacity.needed` gains `reason` (`"pending"` or `"min"`), `room` (machines that may still be added, `null` without a `MachineScale`) and `needed` (the missing count for `"min"`).
 - **Required with a provisioner.** A deploy that leaves a responder for `capacity.needed` without a `MachineScale` is refused, and so is removing the `MachineScale` while that responder exists.
-- `cluster.machine_scale.get()` and `nca machine-scale get` return `min`, `max`, `workers`, `joining` and `version`. `cluster.machine_scale.remove()` and `nca machine-scale remove [--if-version N]` remove it. The admin API is `GET` and `DELETE /v3/machine-scale`.
+- `cluster.machine_scale.get()` and `nca machine-scale get` return `min`, `max`, `workers`, `joining` and `version`. `cluster.machine_scale.remove(if_version=None)` and `nca machine-scale remove [--if-version N]` remove it. The admin API is `GET` and `DELETE /v3/machine-scale`.
 - The AWS handler reads `room` and `needed` from the event and keeps no bounds of its own.
 
 A fixed fleet is `min == max`.

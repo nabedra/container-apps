@@ -1107,6 +1107,9 @@ pub struct Token {
     pub bootstrap: Option<String>,
     pub expires_at: Option<Millis>,
     pub uses_left: Option<u32>,
+    /// A deploy token's workloads (`app/web`, `job/report`); absent for other scopes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workloads: Option<Vec<String>>,
 }
 
 impl fmt::Debug for Token {

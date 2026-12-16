@@ -1,0 +1,106 @@
+uptime  18:56:12 up  7:04,  1 user,  load average: 9.79, 13.71, 15.52
+sdk /home/dev/nca123/t3/sdk/python/src/nabedra_container_apps version 1.2.2 python 3.11.18 tag r load (9.78955078125, 13.71484375, 15.521484375)
+cluster revision 62 voters 3 machines 4 apps 0
+  S  1       - ok 
+D-app  1 cluster ok 
+D-app  2     cli ok 
+D-app  3 cluster ok 
+D-app  4     cli ok 
+D-app  5 cluster ok 
+D-app  6     cli ok 
+D-app  7 cluster ok 
+D-app  8     cli ok 
+D-app  9 cluster ok 
+D-app 10     cli ok 
+D-app 11 cluster ok 
+D-app 12     cli ok 
+D-app 13 cluster ok 
+D-app 14     cli ok 
+D-app 15 cluster ok 
+D-app 16     cli ok 
+D-app 17 cluster ok 
+D-app 18     cli ok 
+D-app 19 cluster ok 
+D-app 20     cli ok 
+D-job  1 cluster ok 
+D-job  2     cli ok 
+D-job  3 cluster ok 
+D-job  4     cli ok 
+D-job  5 cluster ok 
+D-job  6     cli ok 
+D-job  7 cluster ok 
+D-job  8     cli ok 
+D-job  9 cluster ok 
+D-job 10     cli ok 
+D-webhook  1 cluster ok 
+D-webhook  2 cluster ok 
+D-webhook  3     cli ok 
+D-prices  1 cluster ok 
+D-prices  2 cluster ok 
+D-prices  3     cli ok 
+D-machine_scale  1 cluster ok 
+D-machine_scale  2 cluster ok 
+D-machine_scale  3     cli ok 
+  R  1 cluster ok 
+  R  2     cli ok 
+  R  3 cluster ok 
+  R  4     cli ok 
+  R  5 cluster ok 
+  R  6     cli ok 
+  R  7 cluster ok 
+  R  8     cli ok 
+  R  9 cluster ok 
+  R 10     cli ok 
+  M  1 cluster ok 
+  M  2     cli ok 
+  M  3 cluster ok 
+  M  4     cli ok 
+  M  5 cluster ok 
+  M  6     cli ok 
+  M  7 cluster ok 
+  M  8     cli ok 
+  M  9 cluster ok 
+  M 10     cli ok 
+ MD  1 cluster ok 
+ MD  2 cluster ok 
+ MD  3     cli ok 
+  J  1 cluster ok 
+  J  2 cluster ok 
+  J  3     cli ok 
+  W  1 cluster ok 
+  W  2 cluster ok 
+  W  3     cli ok 
+  P  1 cluster ok 
+  P  2 cluster ok 
+  P  3     cli ok 
+ V1  1 cluster ok 
+ V1  2     cli ok 
+ V1  3 cluster ok 
+ V1  4     cli ok 
+ V1  5 cluster ok 
+ V2  1 cluster ok 
+ V2  2 cluster ok 
+ V2  3 cluster ok 
+  C  1    race ok 
+  C  2    race ok 
+  C  3    race ok 
+  C  4    race ok 
+  C  5    race ok 
+  C  6    race ok 
+  C  7    race ok 
+  C  8    race ok 
+  C  9    race ok 
+  C 10    race ok 
+  X  1 cluster ok 
+  X  2 cluster ok 
+  X  3 cluster ok 
+Q-header  1       - ok 
+Q-header  2       - ok 
+Q-header  3       - ok 
+Q-body  1       - ok 
+Q-body  2       - ok 
+Q-body  3       - ok 
+{"C": {"cases": 10, "ok": 10}, "D-app": {"cases": 20, "ok": 20}, "D-job": {"cases": 10, "ok": 10}, "D-machine_scale": {"cases": 3, "ok": 3}, "D-prices": {"cases": 3, "ok": 3}, "D-webhook": {"cases": 3, "ok": 3}, "J": {"cases": 3, "ok": 3}, "M": {"cases": 10, "ok": 10}, "MD": {"cases": 3, "ok": 3}, "P": {"cases": 3, "ok": 3}, "Q-body": {"cases": 3, "ok": 3}, "Q-header": {"cases": 3, "ok": 3}, "R": {"cases": 10, "ok": 10}, "S": {"cases": 1, "ok": 1}, "V1": {"cases": 5, "ok": 5}, "V2": {"cases": 3, "ok": 3}, "W": {"cases": 3, "ok": 3}, "X": {"cases": 3, "ok": 3}}
+cluster after {'revision': 430, 'apps': 0}
+exit 0
+uptime  18:56:24 up  7:04,  1 user,  load average: 9.03, 13.43, 15.41
