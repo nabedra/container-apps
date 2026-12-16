@@ -346,8 +346,8 @@ def parse_blocks(rows):
         info["top_scores"] = scored[:6]
         info["argmax_pid"] = scored[0]["pid"] if scored else None
         info["argmax_matches_victim"] = bool(scored) and scored[0]["pid"] == info.get("victim_pid")
-        m = re.search(r"docker-([0-9a-f]{64})\.scope", info.get("task_memcg", ""))
-        info["victim_cid"] = m.group(1) if m else None
+        scopes = re.findall(r"docker-([0-9a-f]{64})\.scope", info.get("task_memcg", ""))
+        info["victim_cid"] = scopes[-1] if scopes else None      # the first scope of the path is the machine container, the last the pod
         result.append(info)
     return result
 
@@ -806,7 +806,7 @@ def run_mem_stage(c, image):
         valid_gate = gate(f"trial {k}")
         la0, mem0, up0 = lib.loadavg(), mem_available_mib(), host("uptime").strip()
         before = {n: container_now(n) for n in (P1, P2, P3)}
-        sam = start_samplers(f"t{k:02d}", 50)
+        sam = start_samplers(f"t{k:02d}", 32)
         time.sleep(2.0)
         ev_n0 = len(events.poll())
         n_before = len(trace)
@@ -814,7 +814,14 @@ def run_mem_stage(c, image):
         t_sig = (t_sig0 + t_sig1) / 2
         t_die = t_start = None
         deadline = t_sig + 75
+        die_seen, die_inspect = set(), []
         while time.time() < deadline:
+            for e in events.poll()[ev_n0:]:
+                if e.get("Action") == "die" and ev_app(e) in (P1, P2, P3) and id(e) not in die_seen:
+                    die_seen.add(id(e))
+                    snap = container_now(ev_app(e))
+                    die_inspect.append({"app": ev_app(e), "event_exit_code": e["Actor"]["Attributes"].get("exitCode"), "status": snap["status"], "exit_code": snap["exit_code"],
+                                        "oom_killed": snap["oom_killed"], "finished_at": snap["finished_at"], "inspected_at": round(time.time(), 3)})
             evs = [e for e in events.poll()[ev_n0:] if ev_app(e) == P1]
             dies = [e for e in evs if e["Action"] == "die"]
             if dies and t_die is None:
@@ -870,7 +877,7 @@ def run_mem_stage(c, image):
                "uptime_before": up0, "mem_available_MiB": [mem0, mem1], "host_during_burst": host_w, "kernel_kills": kills, "kill_lines_in_window": len(kill_lines),
                "first_victim": first["app"] if first else None, "n_kills": len(kills), "p1_restart_s_after_kernel_kill": p1_restart,
                "p1_die_to_start_s": None if (t_die is None or t_start is None) else round(t_start - t_die, 2),
-               "docker_die": dies_all, "docker_oom": ooms_all, "docker_start": starts_all,
+               "docker_die": dies_all, "docker_oom": ooms_all, "docker_start": starts_all, "inspect_at_die": die_inspect,
                "container_after": {n: {"status": after[n]["status"], "running": after[n]["running"], "started_at": after[n]["started_at"], "finished_at": after[n]["finished_at"], "exit_code": after[n]["exit_code"],
                                        "oom_killed": after[n]["oom_killed"], "restart_count": after[n]["restart_count"], "same_container": after[n]["id"] == before[n]["id"],
                                        "new_start": after[n]["started_at"] != before[n]["started_at"]} for n in after},
@@ -905,7 +912,7 @@ def run_mem_stage(c, image):
     check("M4d_P1_running_again_within_60s", len(restart_ok) == TRIALS, ok_in=len(restart_ok), of=TRIALS, seconds=[r["p1_restart_s_after_kernel_kill"] for r in trial_rows],
           pod_ready_again_s=None)
     lib.log("M4_info", {"kills_per_trial": [r["n_kills"] for r in trial_rows], "p2_died_in_trials": [r["trial"] for r in trial_rows if any(x["app"] == P2 for x in r["kernel_kills"])],
-                        "p1_oom_killed_flag": [r["container_after"][P1]["oom_killed"] for r in trial_rows], "p1_exit_code": [r["container_after"][P1]["exit_code"] for r in trial_rows],
+                        "p1_oom_killed_flag_at_die": [[d["oom_killed"] for d in r["inspect_at_die"] if d["app"] == P1] for r in trial_rows], "p1_exit_code_at_die": [[d["exit_code"] for d in r["inspect_at_die"] if d["app"] == P1] for r in trial_rows],
                         "p1_same_container": [r["container_after"][P1]["same_container"] for r in trial_rows],
                         "footprint_at_first_kill_MiB": [r["kernel_kills"][0]["footprint_at_kill_MiB"] if r["kernel_kills"] else None for r in trial_rows], "limit_MiB": L // MIB,
                         "constraint": sorted({x["constraint"] for r in trial_rows for x in r["kernel_kills"]}), "swap_usage_kb": sorted({x["swap_usage_kb"] for r in trial_rows for x in r["kernel_kills"]}, key=str)})
