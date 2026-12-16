@@ -45,12 +45,16 @@ IMG = f"{R.REGISTRY}/live/rec027:1"
 OLD = ["0000000000000001", "0000000000000002", "0000000000000003"]
 ID4, ID5 = "0000000000000004", "0000000000000005"
 LABEL = ("nca-rec027", "data")
+DIAG = bool(os.environ.get("REC027_DIAG"))  # diagnosis of the way out only (see diag_wayout); the check proper runs without it
 WATCH = 190.0  # seconds after `nca init --restore` returned: more than 3 reschedule delays (3 x 60 s = 180 s)
 SERVE = "mkdir -p /www; echo ok > /www/index.html; exec httpd -f -p 8080 -h /www"
 STORE_CMD = ("mkdir -p /www; if [ -f /data/seen ]; then echo had-data > /www/state; else echo empty > /www/state; "
              "touch /data/seen; fi; echo ok > /www/index.html; exec httpd -f -p 8080 -h /www")
 WEB = (f'App("web", image={IMG!r}, port=8080, health="/", scale=4, reserved_cpu=0.8, reserved_memory="64Mi", '
        f'stop_timeout="1s", command=["sh", "-c", {SERVE!r}])')
+STORE0 = (f'App("store0", image={IMG!r}, port=8080, health="/", scale=1, reserved_cpu=0.02, reserved_memory="64Mi", '
+          f'stop_timeout="1s", requires={{{LABEL[0]!r}: {LABEL[1]!r}}}, volumes={{"/data": Volume("data", type="local", size="64Mi", retain=False)}}, '
+          f'command=["sh", "-c", {STORE_CMD!r}])')
 STORE = (f'App("store", image={IMG!r}, port=8080, health="/", scale=1, reserved_cpu=0.1, reserved_memory="64Mi", '
          f'stop_timeout="1s", requires={{{LABEL[0]!r}: {LABEL[1]!r}}}, volumes={{"/data": Volume("data", type="local", size="64Mi")}}, '
          f'command=["sh", "-c", {STORE_CMD!r}])')
@@ -120,6 +124,9 @@ def source():
     check(f"m3 labelled {LABEL[0]}={LABEL[1]} (nca machine label)", rc == 0, str(body.get("labels") if isinstance(body, dict) else body))
     rc, out, err = R.sdk(R.ip("m1"), key, f"d = cluster.deploy({STORE})\nd.wait_ready(timeout='240s')\nprint('ready', d.id)", IMG)
     check("store (local volume) deployed and ready", rc == 0 and "ready" in out, (out + err).strip()[-200:])
+    if DIAG:
+        rc, out, err = R.sdk(R.ip("m1"), key, f"d = cluster.deploy({STORE0})\nd.wait_ready(timeout='240s')\nprint('ready', d.id)", IMG)
+        check("DIAG: store0 (a local volume with retain=False) deployed and ready", rc == 0 and "ready" in out, (out + err).strip()[-200:])
     return key, api
 
 
@@ -413,6 +420,8 @@ def main():
 
     # ---- 5. the way out
     wayout(new, key_new)
+    if DIAG:
+        diag_wayout(new, key_new)
     results = {"W": W, "B": B, "S": S, "t_read_from_start": rel(t_read, t0) if t_read else None, "t_write_from_start": rel(t_write, t0) if t_write else None,
                "t_read_from_return": rel(t_read, t_end) if t_read else None, "t_write_from_return": rel(t_write, t_end) if t_write else None,
                "restore_command_s": round(t_end - t0, 2), "instances": per, "room_s_from_start": {k: (rel(v, t0) if v else None) for k, v in room.items()},
@@ -460,6 +469,36 @@ def wayout(new, key_new):
         check("the redeclared slot starts with an empty volume (first-start marker `empty`, no `marker` file from before the loss)", state == "empty" and "marker" not in ls, f"state {state}, /data {ls}")
     else:
         check("the redeclared slot starts with an empty volume", False, "no store container on m5")
+
+
+def diag_wayout(new, key_new):
+    """Diagnosis after the way out failed in the first full run (not part of the check): D1, the same way out for an app whose
+    volume is declared with retain=False; D2, the app `store` declared again every 10 s for up to 150 s after volumes.remove."""
+    say("DIAG D1: store0 (retain=False): remove the app, declare it again")
+    say("DIAG store0 volume before:", [[v["volume_id"], v["state"], v["machine_id"], v.get("message")] for v in new.items("/v3/volumes") if v.get("app_id") == "store0"])
+    rc, out, err = R.sdk(R.ip("m4"), key_new, "cluster.apps.remove('store0')\nprint('removed')")
+    time.sleep(3)
+    say("DIAG store0 volume after the app removal:", [[v["volume_id"], v["state"], v["machine_id"], v.get("message")] for v in new.items("/v3/volumes") if v.get("app_id") == "store0"])
+    rc, out, err = R.sdk(R.ip("m4"), key_new, f"d = cluster.deploy({STORE0})\nd.wait_ready(timeout='120s')\nprint('ready', d.id)", IMG)
+    last = (out + err).strip().splitlines()[-1][:230] if (out + err).strip() else ""
+    check("DIAG D1: store0 (retain=False) removed and declared again starts", rc == 0 and "ready" in out, last)
+    rows = [r for r in R.inner_ps("m5") if r["alloc"].startswith("store0/")]
+    if rows:
+        state = R.inner("m5", "exec", rows[0]["id"], "cat", "/www/state").strip()
+        ls = R.inner("m5", "exec", rows[0]["id"], "ls", "/data").split()
+        check("DIAG D1: the redeclared store0 slot starts with an empty volume", state == "empty" and "marker" not in ls, f"state {state}, /data {ls}")
+    say("DIAG D2: store declared again every 10 s after volumes.remove, up to 150 s")
+    t = time.time()
+    ok = False
+    while time.time() - t < 150 and not ok:
+        vols = [[v["volume_id"], v["state"], v["machine_id"], v.get("message")] for v in new.items("/v3/volumes") if v.get("app_id") == "store"]
+        rc, out, err = R.sdk(R.ip("m4"), key_new, f"d = cluster.deploy({STORE})\nd.wait_ready(timeout='60s')\nprint('ready', d.id)", IMG)
+        last = (out + err).strip().splitlines()[-1][:160] if (out + err).strip() else ""
+        say(f"DIAG D2 at +{time.time() - t:.0f} s: volumes {vols}; redeclare rc {rc} {last}")
+        ok = rc == 0 and "ready" in out
+        if not ok:
+            time.sleep(10)
+    check("DIAG D2: store declared again after volumes.remove starts within 150 s", ok, f"{time.time() - t:.0f} s")
 
 
 def finish(ps_loop):
