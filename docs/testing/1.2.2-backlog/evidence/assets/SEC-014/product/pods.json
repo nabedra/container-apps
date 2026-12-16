@@ -1,0 +1,17 @@
+{
+ "curlp": {
+  "m1": "curlp:0:72",
+  "m2": "curlp:1:72",
+  "m3": "curlp:2:72",
+  "m4": "curlp:3:72"
+ },
+ "probe": {
+  "m1": "probe:0:72",
+  "m2": "probe:1:72",
+  "m3": "probe:2:72",
+  "m4": "probe:3:72"
+ },
+ "site": {
+  "m1": "site:0:72"
+ }
+}

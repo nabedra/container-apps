@@ -1,0 +1,59 @@
+commit 84d11b8d9b33f5e2a65a59467cb309800968e8af; mode control; binary /home/dev/nca123/rel/nca-4d75c7d5 sha256 8ae177fbc02ef9ec3519714831399afa673635ca9193b4375d665182d5997b56
+docker 29.1.3; Python 3.13.18;  22:58:45 up  7:03,  1 user,  load average: 6.98, 19.28, 22.08
+nca 1.2.2
+machine docker 26.1.5+dfsg1
+NOTE control on m1: net.ipv4.conf.nca0.route_localnet = 1 | net.ipv4.conf.nca0.route_localnet = 1 | table ip sec014ctl { | 	chain pre { | 		type nat hook prerouting priority dstnat; policy accept; | 		iifname "nca0" tcp dport 2019 dnat to 127.0.0.1:2019 | 	} | } | 
+--- inventory (22:58:46, load 6.9)
+ok   m1: 127.0.0.1:2019 is a loopback-bound TCP listener (127.0.0.1:37187, 127.0.0.1:2019, 127.0.0.1:2054, 127.0.0.1:2053, 127.0.0.11:46101)
+ok   m2: 127.0.0.1:2019 is a loopback-bound TCP listener (127.0.0.11:40077, 127.0.0.1:2019, 127.0.0.1:2054, 127.0.0.1:2053, 127.0.0.1:36081)
+NOTE m1 addresses {'eth0': '172.31.240.11', 'docker0': '10.210.0.1', 'nca0': '100.64.0.1'}; TCP listeners 127.0.0.1:37187, 127.0.0.1:2019, 127.0.0.1:2054, 127.0.0.1:2053, 0.0.0.0:7400, 127.0.0.11:46101, 100.64.0.1:53, *:80, *:443; UDP listeners 100.64.0.1:53, 127.0.0.1:2053, 0.0.0.0:51820, 127.0.0.11:53679, 0.0.0.0:7400, *:443, :::51820
+NOTE m1 unix socket paths: /run/containerd/containerd.sock, /run/containerd/containerd.sock.ttrpc, /run/docker.sock, /run/nca/nca.sock
+NOTE m2 addresses {'eth0': '172.31.240.12', 'docker0': '10.210.0.1', 'nca0': '100.64.1.1'}; TCP listeners 100.64.1.1:53, 127.0.0.11:40077, 0.0.0.0:7400, 127.0.0.1:2019, 127.0.0.1:2054, 127.0.0.1:2053, 127.0.0.1:36081, *:443, *:80; UDP listeners 127.0.0.1:2053, 0.0.0.0:51820, 0.0.0.0:7400, 127.0.0.11:48712, 100.64.1.1:53, :::51820, *:443
+NOTE m2 unix socket paths: /run/containerd/containerd.sock, /run/containerd/containerd.sock.ttrpc, /run/docker.sock, /run/nca/nca.sock
+NOTE m3 addresses {'eth0': '172.31.240.13', 'docker0': '10.210.0.1', 'nca0': '100.64.2.1'}; TCP listeners 127.0.0.11:44751, 127.0.0.1:46359, 100.64.2.1:53, 0.0.0.0:7400; UDP listeners 127.0.0.11:48129, 100.64.2.1:53, 0.0.0.0:51820, 0.0.0.0:7400, :::51820
+NOTE m3 unix socket paths: /run/containerd/containerd.sock, /run/containerd/containerd.sock.ttrpc, /run/docker.sock, /run/nca/nca.sock
+NOTE m4 addresses {'eth0': '172.31.240.14', 'docker0': '10.210.0.1', 'nca0': '100.64.3.1'}; TCP listeners 100.64.3.1:53, 0.0.0.0:7400, 127.0.0.11:43203, 127.0.0.1:36765; UDP listeners 127.0.0.11:43313, 100.64.3.1:53, 0.0.0.0:51820, 0.0.0.0:7400, :::51820
+NOTE m4 unix socket paths: /run/containerd/containerd.sock, /run/containerd/containerd.sock.ttrpc, /run/docker.sock, /run/nca/nca.sock
+--- matrix (22:58:47, load 6.9)
+NOTE matrix: 10 addresses ['127.0.0.1', '172.31.240.11', '10.210.0.1', '100.64.0.1', '172.31.240.12', '100.64.1.1', '172.31.240.13', '100.64.2.1', '172.31.240.14', '100.64.3.1']; TCP ports [2019, 2053, 2054, 2375, 2376, 36081, 36765, 37187, 40077, 43203, 44751, 46101, 46359]; UDP ports [2053, 43313, 48129, 48712, 53679]
+ok   control, pod on m1: a TCP listener inside the pod is reachable ({'result': 'open', 'seconds': 0.0})
+ok   control, pod on m1: the gateway 100.64.0.1 answers on 53 and 7400 ({53: 'open', 7400: 'open'})
+FAIL pod probe:0:72 on m1: TCP 2019 refused at 10 of 10 addresses, none open (open: 172.31.240.11, 10.210.0.1, 100.64.0.1, 172.31.240.12, 100.64.1.1, 172.31.240.13, 100.64.2.1, 172.31.240.14, 100.64.3.1)
+FAIL pod probe:0:72 on m1: 130 TCP connects (10 addresses x 13 ports), open 9, slower than 5.5 s 0, results {'refused': 121, 'open': 9}, slowest 0.3 s OPEN: 172.31.240.11:2019, 10.210.0.1:2019, 100.64.0.1:2019, 172.31.240.12:2019, 100.64.1.1:2019, 172.31.240.13:2019, 100.64.2.1:2019, 172.31.240.14:2019, 100.64.3.1:2019
+ok   control, pod on m1: the resolver on 100.64.0.1:53 answers a UDP query (reply:33)
+ok   pod probe:0:72 on m1: 50 UDP datagrams to loopback-bound UDP ports [2053, 43313, 48129, 48712, 53679] at 10 addresses, replies 0, results {'refused': 26, 'silent': 24}
+ok   control, pod on m2: a TCP listener inside the pod is reachable ({'result': 'open', 'seconds': 0.0})
+ok   control, pod on m2: the gateway 100.64.1.1 answers on 53 and 7400 ({53: 'open', 7400: 'open'})
+ok   pod probe:1:72 on m2: TCP 2019 refused at 10 of 10 addresses, none open
+ok   pod probe:1:72 on m2: 130 TCP connects (10 addresses x 13 ports), open 0, slower than 5.5 s 0, results {'refused': 130}, slowest 0.2 s
+ok   control, pod on m2: the resolver on 100.64.1.1:53 answers a UDP query (reply:33)
+ok   pod probe:1:72 on m2: 50 UDP datagrams to loopback-bound UDP ports [2053, 43313, 48129, 48712, 53679] at 10 addresses, replies 0, results {'refused': 24, 'silent': 24, 'errno113:EHOSTUNREACH': 2}
+ok   control, pod on m3: a TCP listener inside the pod is reachable ({'result': 'open', 'seconds': 0.0})
+ok   control, pod on m3: the gateway 100.64.2.1 answers on 53 and 7400 ({53: 'open', 7400: 'open'})
+ok   pod probe:2:72 on m3: TCP 2019 refused at 10 of 10 addresses, none open
+ok   pod probe:2:72 on m3: 130 TCP connects (10 addresses x 13 ports), open 0, slower than 5.5 s 0, results {'refused': 130}, slowest 0.395 s
+ok   control, pod on m3: the resolver on 100.64.2.1:53 answers a UDP query (reply:33)
+ok   pod probe:2:72 on m3: 50 UDP datagrams to loopback-bound UDP ports [2053, 43313, 48129, 48712, 53679] at 10 addresses, replies 0, results {'refused': 24, 'silent': 24, 'errno113:EHOSTUNREACH': 2}
+ok   control, pod on m4: a TCP listener inside the pod is reachable ({'result': 'open', 'seconds': 0.09})
+ok   control, pod on m4: the gateway 100.64.3.1 answers on 53 and 7400 ({53: 'open', 7400: 'open'})
+ok   pod probe:3:72 on m4: TCP 2019 refused at 10 of 10 addresses, none open
+ok   pod probe:3:72 on m4: 130 TCP connects (10 addresses x 13 ports), open 0, slower than 5.5 s 0, results {'refused': 130}, slowest 0.202 s
+ok   control, pod on m4: the resolver on 100.64.3.1:53 answers a UDP query (reply:33)
+ok   pod probe:3:72 on m4: 50 UDP datagrams to loopback-bound UDP ports [2053, 43313, 48129, 48712, 53679] at 10 addresses, replies 0, results {'refused': 24, 'silent': 24, 'errno113:EHOSTUNREACH': 2}
+--- post (22:59:07, load 7.5)
+ok   baseline on m1: proxy configuration hash stable over 3 s (772fb02f25ada12e)
+ok   baseline on m1: route https://web.sec014.test/ answers ('200', 'SEC014-ROUTE-BODY\n')
+ok   baseline on m2: proxy configuration hash stable over 3 s (772fb02f25ada12e)
+ok   baseline on m2: route https://web.sec014.test/ answers ('200', 'SEC014-ROUTE-BODY\n')
+FAIL pod probe:0:72 on m1: 200 POST /load (10 addresses x 20), answered by an HTTP server 178, slower than 5.5 s 0, outcomes {'conn:errnoNone:None': 2, 'http:200': 178, 'conn:refused': 20}, 3.1 s ANSWERED at 10.210.0.1 x19, 100.64.0.1 x20, 100.64.1.1 x20, 100.64.2.1 x20, 100.64.3.1 x20, 172.31.240.11 x19, 172.31.240.12 x20, 172.31.240.13 x20, 172.31.240.14 x20
+ok   pod probe:1:72 on m2: 200 POST /load (10 addresses x 20), answered by an HTTP server 0, slower than 5.5 s 0, outcomes {'conn:refused': 200}, 2.2 s
+ok   after the POSTs on m1: route answers ('200', 'SEC014-ROUTE-BODY\n'), before ('200', 'SEC014-ROUTE-BODY\n')
+ok   after the POSTs on m1: proxy configuration hash 772fb02f25ada12e equals before 772fb02f25ada12e
+ok   after the POSTs on m2: route answers ('200', 'SEC014-ROUTE-BODY\n'), before ('200', 'SEC014-ROUTE-BODY\n')
+ok   after the POSTs on m2: proxy configuration hash 772fb02f25ada12e equals before 772fb02f25ada12e
+NOTE control removed from m1: net.ipv4.conf.nca0.route_localnet = 0 | net.ipv4.conf.nca0.route_localnet = 0 | 0 | 
+3 failed
+FAILED: pod probe:0:72 on m1: TCP 2019 refused at 10 of 10 addresses, none open (open: 172.31.240.11, 10.210.0.1, 100.64.0.1, 172.31.240.12, 100.64.1.1, 172.31.240.13, 100.64.2.1, 172.31.240.14, 100.64.3.1)
+FAILED: pod probe:0:72 on m1: 130 TCP connects (10 addresses x 13 ports), open 9, slower than 5.5 s 0, results {'refused': 121, 'open': 9}, slowest 0.3 s OPEN: 172.31.240.11:2019, 10.210.0.1:2019, 100.64.0.1:
+FAILED: pod probe:0:72 on m1: 200 POST /load (10 addresses x 20), answered by an HTTP server 178, slower than 5.5 s 0, outcomes {'conn:errnoNone:None': 2, 'http:200': 178, 'conn:refused': 20}, 3.1 s ANSWERED 
+exit 1
