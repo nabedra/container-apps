@@ -114,23 +114,25 @@ envs() {
     done
 }
 
-e2e() {
-    stamp "e2e start"
+e2e() {  # e2e [VERSION...]; with P4RERUN=1 the files go to a folder `rerun` (a failed part, run again once)
+    local versions=${*:-$VERSIONS} dest=$OUT
+    [ -n "${P4RERUN:-}" ] && { dest=$dest/rerun; mkdir -p "$dest"; }
+    stamp "e2e start${P4RERUN:+ (rerun)}"
     live_env
     export PYCMP5_EXPECTED="$HERE/../PYCOR-012/expected.txt" PYCMP5_WORK="$W/e2e-scratch"
     mkdir -p "$PYCMP5_WORK" "$W/neutral"
-    for v in $VERSIONS; do
-        stamp "e2e linux $v start"
-        "$(vpy venv-$v)" -I -B "$H5/probe.py" state >"$OUT/state-before-linux-$v.json" 2>&1
-        ( cd "$W/neutral" && timeout 1500 "$(vpy venv-$v)" -I -B -X utf8 "$HERE/insuite.py" --e2e "$H5/e2e.py" --out "$OUT/e2e-linux-$v.json" \
-              --modules "$OUT/modules-linux-$v.json" --log "$OUT/e2e-linux-$v.log" --label "linux-$v" )
+    for v in $versions; do
+        stamp "e2e linux $v start${P4RERUN:+ (rerun)}"
+        "$(vpy venv-$v)" -I -B "$H5/probe.py" state >"$dest/state-before-linux-$v.json" 2>&1
+        ( cd "$W/neutral" && timeout 1500 "$(vpy venv-$v)" -I -B -X utf8 "$HERE/insuite.py" --e2e "$H5/e2e.py" --out "$dest/e2e-linux-$v.json" \
+              --modules "$dest/modules-linux-$v.json" --log "$dest/e2e-linux-$v.log" --label "linux-$v" )
         echo "e2e linux $v exit $?"
-        "$(vpy venv-$v)" -I -B "$H5/probe.py" state >"$OUT/state-after-linux-$v.json" 2>&1
-        grep -E "^(CHECK .* FAIL|COVERAGE|SUMMARY|RECORDER|STATIC|CLASSIFIER)" "$OUT/e2e-linux-$v.log" | cut -c1-300
-        stamp "e2e linux $v end"
+        "$(vpy venv-$v)" -I -B "$H5/probe.py" state >"$dest/state-after-linux-$v.json" 2>&1
+        grep -E "^(CHECK .* FAIL|COVERAGE|SUMMARY|RECORDER|STATIC|CLASSIFIER)" "$dest/e2e-linux-$v.log" | cut -c1-300
+        stamp "e2e linux $v end${P4RERUN:+ (rerun)}"
     done
     rm -rf "$PYCMP5_WORK"
-    stamp "e2e end"
+    stamp "e2e end${P4RERUN:+ (rerun)}"
 }
 
 control() {

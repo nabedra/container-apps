@@ -52,6 +52,17 @@ function Invoke-Captured([string]$Exe, [string[]]$Arguments, [string]$Log, [int]
     return $code
 }
 
+function Get-RelayIssuer {
+    $git = (Get-Command git).Source
+    $ssl = Join-Path (Split-Path (Split-Path $git)) 'ucrt64\bin\openssl.exe'
+    $port = $Redirect.Split('=')[1].Split(':')[1]
+    $saved = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $text = ("" | & $ssl s_client -connect "127.0.0.1:$port" 2>&1 | Out-String)
+    $ErrorActionPreference = $saved
+    $line = ($text -split "`n" | Where-Object { $_ -match '^issuer=' } | Select-Object -First 1)
+    if ($line) { return $line.Trim() } else { return 'no certificate' }
+}
+
 function Set-RunEnvironment {
     $key = ((& wsl.exe -d Ubuntu -- cat $KeyFileWsl) | Out-String).Trim()
     if ($key.Length -lt 40) { throw "the key could not be read" }
@@ -161,7 +172,18 @@ switch ($Stage) {
                 $dest = if ($control) { Join-Path $Out 'control' } else { $Out }
                 $log = Join-Path $dest "e2e-windows-$v.log.raw"
                 if (Test-Path $log) { Remove-Item $log }
-                $scratch = $env:PYCMP5_WORK
+                if (-not $control -and -not $Offline) {
+                    # Pre-flight (EXPECTATIONS.txt, W4): who answers a TLS connection to the relay now? Wait up to 10 minutes for the cluster's CA.
+                    $pre = Join-Path $dest "preflight-windows-$v.txt"
+                    $clean = $false
+                    for ($try = 0; $try -lt 31 -and -not $clean; $try++) {
+                        $issuer = Get-RelayIssuer
+                        Write-Log $pre "$(Get-Date -Format s) $issuer"
+                        $clean = $issuer -match 'nca cluster CA'
+                        if (-not $clean) { Start-Sleep 20 }
+                    }
+                    if (-not $clean) { Write-Host "$Stage $v SKIPPED: the certificate seen at the relay is not the cluster's"; continue }
+                }
                 Write-Host "$Stage $v start $(Get-Date -Format s)"
                 $runArgs = @('-I', '-B', '-X', 'utf8', (Join-Path $Kit 'insuite.py'), '--e2e', (Join-Path $Kit 'e2e.py'),
                     '--out', (Join-Path $dest "e2e-windows-$v.json"), '--modules', (Join-Path $dest "modules-windows-$v.json"),

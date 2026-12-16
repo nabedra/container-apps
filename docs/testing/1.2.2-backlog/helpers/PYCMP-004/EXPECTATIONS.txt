@@ -100,3 +100,14 @@ W3  Added after the one route test (a single status() through the route, Windows
       R7: the recorder after those checks and the attempt (labelled so), and the static scan of the package;
       R8: complete on Windows (the control fails at the import, no cluster needed).
     The pass rule of the record is therefore not completed for Windows, whatever the other results are.
+
+W4  Added after W3, before the full Windows runs. The Avast interception of W3 did not last: the first run of windows-route-probe.ps1
+    (18:22) still showed Avast's certificate at the relay (but not at the local server of question 2), and four minutes later (18:23) the
+    relay answered with the cluster's own CA and a status() through the route from Windows 3.14 succeeded (route-windows-3.14-second-try-ok.log:
+    4 machines, 3 voters, 1 redirected connect). Nothing was changed on the laptop in between; why Avast stopped is not known. The route
+    is the one of W1, unchanged, so the part that failed for a reason of the environment is run again: the full suite on the four Windows
+    versions, one after the other, after the Linux ones, with the rules of R6 and R7. Before each Windows run the script asks the relay
+    for its certificate with `openssl s_client` and starts only when the issuer is the cluster's CA ("nca cluster CA nca-bl-pycmp004"),
+    waiting up to 10 minutes; the answers are kept (preflight-windows-V.txt). The offline-subset runs of W3 (made while the interception
+    lasted) stay as evidence in windows-blocked/ and are not counted for R6. A Windows run that fails because the interception comes back
+    is a fault of the environment and is rerun once; a failure with the cluster's certificate seen is reported as a failure.
