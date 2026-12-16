@@ -29,8 +29,17 @@ EXPECTATIONS (written before the first run, not changed after)
      one word of its status (``active``, ``draining`` or ``running``).
   D. ``timeout=None`` waits longer than 60 s without raising: on an endpoint that answers "not done" for 65 s and then "done", each of the 3
      waits returns normally after at least 65 s and before 72 s (no exception).
+  E. (second attempt, written before the run) The message of a ``wait_ready`` that times out, as the fixed SDK documents it, with
+     ``timeout="5s"``: exactly ``DeploymentError`` with ``state == "timeout"``, raised after at least 5 s and before 35 s (the timeout plus
+     30 s), and the message equal to
+       ``deployment d-1 was not ready within 5s; its last state is rolling_out: pulling image`` when the last status read said
+       ``rolling_out`` with the message ``pulling image``;
+       ``deployment d-1 was not ready within 5s; its last state is pending`` when it said ``pending`` with no message;
+       ``deployment d-1 was not ready within 5s; its state could not be read`` when no status read ever got an answer (the endpoint
+       answers ``503 unavailable`` to every one).
+     C's message check (the deployment id and ``rolling_out``) is unchanged.
 
-Run: ``python3 scripted.py OUT_DIR [--parts A,B,C,D]``. ``NCA_SDK_SRC`` names the SDK tree to test (default: this clone's). Exit 0 when every
+Run: ``python3 scripted.py OUT_DIR [--parts A,B,C,D,E]``. ``NCA_SDK_SRC`` names the SDK tree to test (default: this clone's). Exit 0 when every
 expectation holds. Standard library only; no cluster.
 """
 from __future__ import annotations
@@ -325,10 +334,41 @@ def part_d() -> None:
               f"returned {type(result).__name__} after {took:.2f} s, raised {type(exc).__name__ if exc else None}, {n} requests")
 
 
+# ---- E -----------------------------------------------------------------------------------------------------------
+
+def part_e() -> None:
+    cases = [
+        ("rolling_out with a message", [ok(dep_status("rolling_out", "pulling image"))],
+         "deployment d-1 was not ready within 5s; its last state is rolling_out: pulling image"),
+        ("pending without a message", [ok(dep_status("pending"))], "deployment d-1 was not ready within 5s; its last state is pending"),
+        ("no status answer ever", [error(503, "unavailable", "scripted")], "deployment d-1 was not ready within 5s; its state could not be read"),
+    ]
+
+    def one(case):
+        label, answers, want = case
+        ep = new_endpoint()
+        try:
+            script(ep, "wait_ready", answers)
+            with nca.Cluster(ep.url, api_key=ep.api_key) as cluster:
+                result, exc, took = call(cluster, "wait_ready", "5s")
+            return case, result, exc, took
+        finally:
+            ep.stop()
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        results = list(pool.map(one, cases))
+    for (label, answers, want), result, exc, took in results:
+        message = getattr(exc, "message", None)
+        cls_ok = type(exc) is nca.DeploymentError and exc.state == "timeout"
+        check(f"E {label}: exact class and window 5 <= t < 35", cls_ok and 5.0 <= took < 35.0,
+              f"raised {type(exc).__name__ if exc else None} state={getattr(exc, 'state', None)} after {took:.2f} s")
+        check(f"E {label}: message", message == want, f"{message!r}; expected {want!r}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("out")
-    parser.add_argument("--parts", default="A,B,C,D")
+    parser.add_argument("--parts", default="A,B,C,D,E")
     args = parser.parse_args()
     os.makedirs(args.out, exist_ok=True)
     say(f"sdk {nca.__file__} python {sys.version.split()[0]} load {open('/proc/loadavg').read().split()[0]}")
@@ -338,7 +378,7 @@ def main() -> int:
     if parts & {"A", "B"}:
         part_ab()
     # C and D together: they are timed and independent
-    for name, fn in (("C", part_c), ("D", part_d)):
+    for name, fn in (("C", part_c), ("D", part_d), ("E", part_e)):
         if name in parts:
             thread = threading.Thread(target=fn)
             thread.start()

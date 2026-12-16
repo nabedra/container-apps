@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PYFT-007: the scripted part, then the live part on a fleet of 6 machines (release nca-99c364ed, by path), then the negative control on the
 # same cluster. Everything of this prefix is removed at the end.
-# Usage: bash run.sh        (about 30 minutes; prefix nca-bl-pyft007, subnet 172.31.238; needs Docker, no sudo)
+# Usage: bash run.sh        (about 20 minutes; prefix nca-bl-pyft007, subnet 172.31.238; needs Docker, no sudo)
 # The expectations are in the headers of scripted.py and live_check.py. One full run, one control; nothing is rerun unless the harness failed.
 set -uo pipefail
 export LIVE_PREFIX=${LIVE_PREFIX:-nca-bl-pyft007} LIVE_SUBNET_PREFIX=${LIVE_SUBNET_PREFIX:-172.31.238} LIVE_CLONE=${LIVE_CLONE:-t6}
@@ -9,7 +9,7 @@ export NCA_BIN=${NCA_BIN:-$HOME/nca123/rel/nca-99c364ed} FLEET_SIZE=6
 export LIVE_WORK=${LIVE_WORK:-$HOME/nca123/live-$LIVE_PREFIX}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(cd "$HERE/../../../../.." && pwd)
-OUT=$REPO/docs/testing/1.2.2-backlog/evidence/assets/PYFT-007
+OUT=$REPO/docs/testing/1.2.2-backlog/evidence/assets/PYFT-007/rerun   # second attempt; the first attempt's data is in ../
 FLEET=$HERE/../shared/fleet.sh
 PY=${PY:-python3}
 mkdir -p "$OUT/scripted" "$OUT/live" "$OUT/control"
