@@ -1,0 +1,11 @@
+diff -ru '--exclude=__pycache__' sdk/python/src/nabedra_container_apps/specs.py /home/dev/nca123/rel/mut-PYCOR-039/src/nabedra_container_apps/specs.py
+--- sdk/python/src/nabedra_container_apps/specs.py	2026-12-16 13:26:15.983741353 +0100
++++ /home/dev/nca123/rel/mut-PYCOR-039/src/nabedra_container_apps/specs.py	2026-12-16 19:57:43.766674678 +0100
+@@ -900,7 +900,6 @@
+             "target": self.target,
+             "aggregation": self.aggregation,
+             "source": self.source,
+-            "max_age": parse_duration_ms(self.max_age),
+         }
+ 
+     _FIELDS: ClassVar[tuple[str, ...]] = ("type", "name", "target", "aggregation", "source", "max_age")

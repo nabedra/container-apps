@@ -1,0 +1,22 @@
+--- sdk/python/src/nabedra_container_apps/_common.py	2026-12-15 19:24:10.811813566 +0100
++++ /tmp/nca-bl-pyft007-mut.2SXbmr/src/nabedra_container_apps/_common.py	2026-12-16 19:30:01.115033737 +0100
+@@ -105,7 +105,7 @@
+ 
+ def timeout_seconds(value: Timeout | None, path: str = "timeout") -> float | None:
+     """A ``Timeout`` (``Duration`` or numeric seconds) as seconds; ``None`` means no deadline."""
+-    return parse_timeout(value, path=path)
++    return None  # mutant: the timeout is ignored
+ 
+ 
+ def timestamp_ms(value: object, path: str) -> int:
+--- sdk/python/src/nabedra_container_apps/_machines.py	2026-12-15 17:55:25.599269258 +0100
++++ /tmp/nca-bl-pyft007-mut.2SXbmr/src/nabedra_container_apps/_machines.py	2026-12-16 19:30:01.115095737 +0100
+@@ -161,7 +161,7 @@
+         ``WaitTimeoutError`` (with the last such poll error as its ``__cause__``); check
+         ``machines.get()`` before acting on the machine then.
+         """
+-        timeout_ms = None if timeout is None else duration_ms(timeout, "timeout")
++        timeout_ms = None  # mutant: the timeout is ignored
+         seconds = None if timeout_ms is None else timeout_ms / 1000
+         started = time.monotonic()
+         answer = object_of(

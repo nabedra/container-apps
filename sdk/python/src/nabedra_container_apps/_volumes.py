@@ -5,7 +5,7 @@ from __future__ import annotations
 import builtins
 import re
 
-from ._common import check_dns_id, check_opaque_id, check_text, items_of
+from ._common import check_dns_id, check_opaque_id, check_text, items_of, scrubbed
 from ._transport import QueryValue, Transport, seg
 from ._units import invalid
 from .status import VolumeStatus
@@ -72,6 +72,7 @@ class VolumeCollection:
             body["device"] = device
         self._transport.request("POST", path, body, write="repeatable")
 
+    @scrubbed
     def failed(self, request_id: str, message: str) -> None:
         """Record a permanent failure for the exact operation."""
         path = _answer_path(request_id, "failed")
