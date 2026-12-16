@@ -7,7 +7,7 @@ use crate::{Error, Result};
 use base64::Engine;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use std::net::SocketAddr;
+use std::net::{SocketAddr, SocketAddrV4};
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
 use tokio::sync::{Mutex, watch};
@@ -29,6 +29,8 @@ pub(crate) struct MemberGrant {
     pub control: bool,
     pub address: SocketAddr,
     pub wireguard_key: Option<String>,
+    /// The UDP port of the member's WireGuard endpoint (at `address`'s IP).
+    pub wireguard_port: Option<u16>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -407,6 +409,29 @@ impl Authorizer {
             .unwrap_or(false)
     }
 
+    /// The gossip and WireGuard endpoints (IPv4) of every machine of the held roster, the
+    /// enrolled machines: what this machine's pods may not send to. Sorted.
+    pub(crate) fn listeners(&self) -> Vec<SocketAddrV4> {
+        let Ok(lease) = self.lease.read() else {
+            return Vec::new();
+        };
+        let mut out: Vec<SocketAddrV4> = lease
+            .iter()
+            .flat_map(|lease| lease.roster.values())
+            .filter_map(|member| match member.address {
+                SocketAddr::V4(gossip) => Some((gossip, member.wireguard_port)),
+                SocketAddr::V6(_) => None,
+            })
+            .flat_map(|(gossip, wireguard)| {
+                std::iter::once(gossip)
+                    .chain(wireguard.map(|port| SocketAddrV4::new(*gossip.ip(), port)))
+            })
+            .collect();
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
     pub(crate) fn peer_flags(&self, peer: &PeerRoute) -> Option<bool> {
         let now = clock_ms().ok()?;
         let lease = self.lease.read().ok()?;
@@ -460,6 +485,9 @@ pub(crate) async fn refresh(ctx: MachineContext, mut shutdown: watch::Receiver<b
     }
 }
 
+/// The authorized overlay prefixes and the machines' UDP listeners, as last installed.
+type Installed = (Vec<(Ipv4Net, bool)>, Vec<SocketAddrV4>);
+
 /// Keep the filter independent of the full host reconciliation. Only sparse prefixes
 /// known through the current view are installed, and a slow Caddy reload cannot delay
 /// a revocation. Periodic renewal updates only the small kernel authorization table.
@@ -471,7 +499,7 @@ pub(crate) async fn enforce_overlay(ctx: MachineContext, mut shutdown: watch::Re
     // `None`: this run has not written the table yet; what an earlier run left keeps serving.
     // The first write (once a lease is held) is skipped by the host when the kernel already
     // holds the same set (DECISIONS 50), and replaces it otherwise, also with an empty set.
-    let mut installed: Option<Vec<(Ipv4Net, bool)>> = None;
+    let mut installed: Option<Installed> = None;
     let mut renew = false;
     let mut retry = false;
     loop {
@@ -488,16 +516,23 @@ pub(crate) async fn enforce_overlay(ctx: MachineContext, mut shutdown: watch::Re
         // Without a lease or a view, `desired` says nothing about the peers: closing the
         // overlay to them would cut the sessions an earlier run authorized.
         let known = ctx.authorization.held() && view.is_some();
+        // The roster changes when a machine joins, leaves or changes its address.
+        let listeners = ctx.authorization.listeners();
+        let wanted = (desired, listeners);
         if known
-            && (installed.as_ref() != Some(&desired)
-                || renew && desired.iter().any(|(_, control)| !control))
+            && (installed.as_ref() != Some(&wanted)
+                || renew && wanted.0.iter().any(|(_, control)| !control))
         {
             // The kernel timeout is relative. Reserve the command timeout so submission
             // cannot push that deadline beyond the original signed worker authorization.
             let timeout = ctx.authorization.remaining_ms().saturating_sub(16_000);
-            match ctx.net.apply_overlay_authorization(&desired, timeout).await {
+            match ctx
+                .net
+                .apply_overlay_authorization(&wanted.0, timeout, &wanted.1)
+                .await
+            {
                 Ok(()) => {
-                    installed = Some(desired);
+                    installed = Some(wanted);
                     retry = false;
                 }
                 Err(e) => {
