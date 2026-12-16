@@ -1,0 +1,32 @@
+# PYCOR-020 expectations, fixed before the run
+
+Written before `live_check.py` ran against the cluster. Nothing here was changed after the first result.
+
+## Names and what v3.md says (mapping)
+
+- `docs/api/v3.md` has no event stream section. It says (line 97) that events keep "the previous methods under `/v3`", and its only event text is the certificate table and the sentence that "a watch's `types` accept these four types and `certificate.*`". The filter and cursor rules are therefore read from `docs/api/v2.md` 12.1 and 13.1 with `/v2` read as `/v3` (reading table, first row).
+- `cluster.watch(events=, cursor=)` is `GET /v3/events?follow=true&types=<events joined by comma>&cursor=<n>`. The record's `events` is the query `types`.
+- Patterns that exist (daemon at `99c364ed`, `daemon/src/events/mod.rs` `valid_v2_filter`, `type_matches`): an exact type of the catalog (`daemon/src/types.rs` `event_type::CURRENT`, 40 names), `*`, and `<prefix>.*` where some catalog type starts with `<prefix>.` (`app.*`, `pod.*`, `machine.*`, `daemon.*`, `capacity.*`, `volume.*`, `route.*`, `run.*`, `webhook.*`, `certificate.*`). Any other name is `invalid`. At most 64. The `on` of a job uses another matcher (`daemon/src/v3.rs` `matches_event`, a trailing `*`); a watch does not.
+- The SDK checks `events` only for type, length (64), emptiness, printable characters and the characters `, space tab CR LF` (`events.py` `_check_args`) and sends the list joined by commas.
+- `apps.deploy` is `cluster.deploy(App(...))`; a scale change is a deploy of the same app with another `scale`. `machines.label(id, {...})` is `POST /v3/machines/{id}:label`.
+- The record's `Event` has 8 fields. The 1.2.2 SDK `Event` also has `job_id` and `run_id` (default `None`). The 8 are compared; the two extra are read and reported.
+- "3 controllers" is m1, m2 and m4 of the fixture (m3 is a worker). Sync watch 1 on m1, sync watch 2 on m4, the async watch on m2.
+- The reference is not a watch. It is the raw log: `GET /v3/events?cursor=C&limit=100` with `page_token` until `next_page_token` is null, by a stdlib `http.client` and `ssl` client with the cluster CA of the key (no SDK code), read from m1 and again from m4.
+- The catalog has no event for a machine label change. Whatever they commit is counted from the raw log, not assumed.
+
+## Expectations (each is a hard bound; a miss is reported as a miss)
+
+Cause (product run only). C is the head cursor on m1 (header `X-NCA-Event-Cursor` of a raw `follow=true` request) after the setup. Then, in this order, 20 deploys of app `pc20-sc` with `scale` 4, 0, 4, 0, ... (each waited until ready, or until its pods are gone), after every 4th one a deploy of a new app `pc20-o<k>` with `scale=2` (5 in all) and a `machines.label` call (5 in all, on m1, m2, m3, m4, m1). Apps are busybox `sleep`, `reserved_cpu` 0.05, `reserved_memory` 32 Mi, no port.
+- P1. The raw log after C holds at least 200 events, ids strictly increasing, all above C. The events are counted by type and by step (id range before and after each call).
+- P2. The reference read from m1 and from m4 has the same id sequence.
+- P3. A sync watch from C on m1, stopped after len(reference) events, and a second sync watch from C on m4: id sequence equal to the reference on both; `cursor` equal to `id` for every event; strictly increasing; the 8 fields of every event equal to the raw envelope (timestamp equal to the millisecond, `data` equal as a value).
+- P4. Both watches then keep waiting: for 3 s no end and no error, any event that does arrive has an id above the last reference id; `close()` ends the iteration within 2 s with a normal stop.
+- P5. `events=["app.updated"]` from C on m1 and on m4: exactly the reference events of that type (same ids, at least 20 of them), nothing of another type afterwards in 2 s. `events=["pod.*"]` likewise on m1 and m4: exactly the reference events whose type starts with `pod.`.
+- P6. Async: a watch from C on m2, iterated with `async for` for len(reference) events beside a task that sleeps 0.01 s and records the time between two wake-ups: id sequence equal to the reference, and no gap above 0.100 s. Three windows of 5 s each, in this order: ticker alone, ticker with the watch (the watch is built just before its window, and its construction time is recorded; the window includes the iteration and the wait for the next event), ticker alone. The load average is read at the start and end of each window. A gap above 0.100 s in the watch window is reported with the largest gap of both ticker-alone windows. The bound is not changed for load.
+- P7. A watch from the cursor of the 100th event (`event.cursor` of the 100th event a watch yielded) yields exactly reference[100:]. Also from the cursor of event 1, of event len-1 (exactly the last one) and of the last (nothing, in 2 s).
+- P8. `cursor=None`: a raw head read before and after `cluster.watch()` brackets `watch.cursor` on m1 and on m4 (so the watch was established before any new event), and that cursor is at least the last id of the 200+ earlier events. Then the app `pc20-n` (`scale=2`) is deployed. The raw log after `watch.cursor` is N (at least 1 event). Both watches yield exactly N's ids, none of them is in the reference, the first one is above `watch.cursor`, and its timestamp is not before the wall-clock time at which `cluster.watch()` returned.
+- P9. Counted: calls made (deploys, label calls, raw reads), events caused by each, `uptime` at the start and the end, load average per window.
+
+Control (the same live check on a copy of the SDK, `observe` phase on the recorded C and reference, with the burst of P8 on app `pc20-n2`): the copy sends the cursor 3 lower than the one it holds (`max(0, cursor-3)`, also on reconnect), reopens a `cursor=None` watch 3 below the head the server names, and drops the line `if ... event.id <= self._last: continue`. It yields events at or before the cursor. The same `live_check.py` must exit non-zero on it, at least at P3 (extra events with id at or before C, sequence unequal) and P8 (events of the earlier 200 appear).
+
+Scripted part (`scripted.py`, endpoint of `helpers/shared/endpoint.py`, no daemon): `watch(events=["app.updated","pod.*","*"], cursor=7)` sends one request with `follow=true`, `types=app.updated,pod.*,*` and `cursor=7`; after a cut it asks the id of the last event; a stream that repeats and goes back (ids 6, 7, 8, 8, 7, 9) yields 8, 9 only on `for` and on `async for`.

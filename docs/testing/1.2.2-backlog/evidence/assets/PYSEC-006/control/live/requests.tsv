@@ -1,0 +1,56 @@
+n	method	path	connection	body_bytes	values:where:form
+0	GET	/v3/info	conn1	0	
+1	PUT	/v3/secrets/tok-api	conn1	55	V01:body:json
+2	PUT	/v3/secrets/tok-api	conn1	54	V02:body:json
+3	PUT	/v3/secrets/tok-db	conn1	56	V03:body:json
+4	PUT	/v3/secrets/tok-db	conn1	56	V04:body:json
+5	PUT	/v3/secrets/tok-hook	conn1	55	V05:body:json
+6	PUT	/v3/secrets/tok-hook	conn1	56	V06:body:json
+7	PUT	/v3/secrets/reg-pw-a	conn1	56	V07:body:json
+8	PUT	/v3/secrets/reg-pw-b	conn1	57	V08:body:json
+9	POST	/v3/deploy	conn1	1295	
+10	POST	/v3/deploy	conn1	1295	
+11	GET	/v3/deployments/d-1	conn1	0	
+12	GET	/v3/deployments/d-1	conn1	0	
+13	GET	/v3/deployments/d-1	conn1	0	
+14	GET	/v3/deployments/d-1	conn1	0	
+15	GET	/v3/deployments/d-1	conn1	0	
+16	GET	/v3/deployments/d-1	conn1	0	
+17	GET	/v3/deployments/d-1	conn1	0	
+18	GET	/v3/deployments/d-1	conn1	0	
+19	GET	/v3/deployments/d-1	conn1	0	
+20	GET	/v3/deployments/d-1	conn1	0	
+21	GET	/v3/deployments/d-1	conn1	0	
+22	GET	/v3/deployments/d-1	conn1	0	
+23	GET	/v3/deployments/d-1	conn1	0	
+24	GET	/v3/deployments/d-1	conn1	0	
+25	GET	/v3/apps/pysec006-api	conn1	0	
+26	GET	/v3/apps/pysec006-api/history	conn1	0	
+27	GET	/v3/apps/pysec006-worker	conn1	0	
+28	GET	/v3/apps/pysec006-worker/history	conn1	0	
+29	GET	/v3/apps	conn1	0	
+30	GET	/v3/webhooks/pysec006-hook	conn1	0	
+31	GET	/v3/webhooks	conn1	0	
+32	GET	/v3/secrets	conn1	0	
+33	GET	/v3/secrets/tok-api	conn1	0	
+34	GET	/v3/secrets/tok-db	conn1	0	
+35	GET	/v3/secrets/tok-hook	conn1	0	
+36	GET	/v3/secrets/reg-pw-a	conn1	0	
+37	GET	/v3/secrets/reg-pw-b	conn1	0	
+38	GET	/v3/cluster/status	conn1	0	
+39	PUT	/v3/secrets/tok-bad	conn1	55	V09:body:json
+40	PUT	/v3/secrets/tok-echo1	conn2	55	V10:body:json
+41	PUT	/v3/secrets/tok-echo2	conn3	57	V11:body:json
+42	PUT	/v3/secrets/tok-echo3	conn4	55	V12:body:json
+43	PUT	/v3/secrets/tok-echo4	conn5	58	V13:body:json
+44	PUT	/v3/secrets/tok-echo5	conn6	54	V14:body:json
+45	PUT	/v3/secrets/tok-drop1	conn7	56	V15:body:json
+46	PUT	/v3/secrets/tok-drop2	conn8	56	V16:body:json
+47	PUT	/v3/secrets/tok-cut1	conn9	58	V17:body:json
+48	PUT	/v3/secrets/tok-cut1	conn10	58	V17:body:json
+49	PUT	/v3/secrets/tok-cut2	conn10	54	V18:body:json
+50	PUT	/v3/secrets/tok-cut2	conn11	54	V18:body:json
+51	PUT	/v3/secrets/tok-cut2	conn12	54	V18:body:json
+52	PUT	/v3/secrets/tok-cut2	conn13	54	V18:body:json
+53	PUT	/v3/secrets/tok-cut2	conn14	54	V18:body:json
+54	PUT	/v3/secrets/tok-cut2	conn15	54	V18:body:json

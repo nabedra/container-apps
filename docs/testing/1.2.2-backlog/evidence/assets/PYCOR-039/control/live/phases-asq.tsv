@@ -1,0 +1,13 @@
+0.01	K1 deploy
+15.13	K2 push 250
+32.13	K3 push 10000
+60.14	K3b push 0
+74.14	K4 push 250, then stop
+106.16	K4 pushes stopped
+196.17	K5 stale sample
+256.17	K5b push 0 fresh
+256.67	K6 push 350
+282.68	K6 identical redeploy
+327.79	K6b changed policy within the bounds
+373.84	K7 max=2 while at 4
+404.80	end

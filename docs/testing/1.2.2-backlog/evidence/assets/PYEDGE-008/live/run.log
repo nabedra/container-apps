@@ -1,0 +1,27 @@
+python 3.14.4; sdk /home/dev/nca123/t5/sdk/python/src/nabedra_container_apps/__init__.py; version 1.2.2; host 172.31.247.11; load 8.72 7.43 9.09
+before any change: secrets 0, runs 0
+job edge-never deployed: requires a label no machine has
+ok   secrets.list N=0: sdk items 0, sdk requests 1 (raw pages 1, sizes [0]), load 8.72 7.43 9.09
+ok   jobs.runs.list N=0: sdk items 0, sdk requests 1 (raw pages 1, sizes [0]), load 8.72 7.43 9.09
+ok   secrets.list N=1: sdk items 1, sdk requests 1 (raw pages 1, sizes [1]), load 8.72 7.43 9.09
+ok   jobs.runs.list N=1: sdk items 1, sdk requests 1 (raw pages 1, sizes [1]), load 8.72 7.43 9.09
+ok   secrets.list N=99: sdk items 99, sdk requests 1 (raw pages 1, sizes [99]), load 9.57 7.65 9.14
+ok   jobs.runs.list N=99: sdk items 99, sdk requests 1 (raw pages 1, sizes [99]), load 9.37 7.64 9.13
+ok   secrets.list N=100: sdk items 100, sdk requests 1 (raw pages 1, sizes [100]), load 9.37 7.64 9.13
+ok   jobs.runs.list N=100: sdk items 100, sdk requests 1 (raw pages 1, sizes [100]), load 9.37 7.64 9.13
+ok   secrets.list N=101: sdk items 101, sdk requests 2 (raw pages 2, sizes [100, 1]), load 9.37 7.64 9.13
+ok   jobs.runs.list N=101: sdk items 101, sdk requests 2 (raw pages 2, sizes [100, 1]), load 9.37 7.64 9.13
+ok   secrets.list N=200: sdk items 200, sdk requests 2 (raw pages 2, sizes [100, 100]), load 9.37 7.64 9.13
+ok   jobs.runs.list N=200: sdk items 200, sdk requests 2 (raw pages 2, sizes [100, 100]), load 9.18 7.63 9.12
+ok   secrets.list N=201: sdk items 201, sdk requests 3 (raw pages 3, sizes [100, 100, 1]), load 9.18 7.63 9.12
+ok   jobs.runs.list N=201: sdk items 201, sdk requests 3 (raw pages 3, sizes [100, 100, 1]), load 9.18 7.63 9.12
+raw secrets limit=1000: [{'status': 200, 'n': 201, 'has_token': False}]
+raw secrets limit=1: [{'status': 200, 'n': 1, 'has_token': True}, {'status': 200, 'n': 1, 'has_token': True}]
+raw secrets limit=1001: [{'status': 200, 'n': 201, 'has_token': False}]
+raw secrets limit=0: [{'status': 400, 'error_code': 'invalid'}]
+ok   jobs.runs.list(limit=1) N=201: sdk items 1, sdk requests 1 (raw pages -, sizes -), load 9.18 7.63 9.12
+ok   jobs.runs.list(limit=100) N=201: sdk items 100, sdk requests 1 (raw pages -, sizes -), load 9.18 7.63 9.12
+ok   jobs.runs.list(limit=150) N=201: sdk items 150, sdk requests 1 (raw pages -, sizes -), load 9.18 7.63 9.12
+ok   jobs.runs.list(limit=201) N=201: sdk items 201, sdk requests 1 (raw pages -, sizes -), load 9.18 7.63 9.12
+ok   jobs.runs.list(limit=1000) N=201: sdk items 201, sdk requests 1 (raw pages -, sizes -), load 9.18 7.63 9.12
+PASS: 0 of 19 rows failed; load 9.18 7.63 9.12

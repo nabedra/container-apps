@@ -1,0 +1,121 @@
+2026-12-16T19:38:43.509748 burner invoked oom-killer: gfp_mask=0xcc0(GFP_KERNEL), order=0, oom_score_adj=998
+2026-12-16T19:38:43.509757 CPU: 13 UID: 0 PID: 7810 Comm: burner Not tainted 6.18.58.1-microsoft-standard-WSL2 #1 PREEMPT(none) 
+2026-12-16T19:38:43.509761 Call Trace:
+2026-12-16T19:38:43.509762  <TASK>
+2026-12-16T19:38:43.509768  dump_stack_lvl+0x5f/0x80
+2026-12-16T19:38:43.509775  dump_stack+0x14/0x20
+2026-12-16T19:38:43.509777  dump_header+0x48/0x170
+2026-12-16T19:38:43.509796  oom_kill_process+0x106/0x230
+2026-12-16T19:38:43.509799  out_of_memory+0x255/0x570
+2026-12-16T19:38:43.509802  mem_cgroup_out_of_memory+0xc1/0x100
+2026-12-16T19:38:43.509808  try_charge_memcg+0x443/0x6b0
+2026-12-16T19:38:43.509811  charge_memcg+0x34/0x80
+2026-12-16T19:38:43.509813  __mem_cgroup_charge+0x31/0x90
+2026-12-16T19:38:43.509815  do_anonymous_page+0x3e1/0xa70
+2026-12-16T19:38:43.509818  ? ___pte_offset_map+0x20/0x150
+2026-12-16T19:38:43.509841  __handle_mm_fault+0x7f2/0x870
+2026-12-16T19:38:43.509843  ? srso_alias_return_thunk+0x5/0xfbef5
+2026-12-16T19:38:43.509850  handle_mm_fault+0x175/0x340
+2026-12-16T19:38:43.509853  do_user_addr_fault+0x174/0x710
+2026-12-16T19:38:43.509857  exc_page_fault+0x6d/0x140
+2026-12-16T19:38:43.509861  asm_exc_page_fault+0x2b/0x30
+2026-12-16T19:38:43.509863 RIP: 0033:0x4022e9
+2026-12-16T19:38:43.509868 Code: Unable to access opcode bytes at 0x4022bf.
+2026-12-16T19:38:43.509869 RSP: 002b:00007ffccab76b90 EFLAGS: 00010a87
+2026-12-16T19:38:43.509871 RAX: 67b0e522b2a6a005 RBX: 0000000000000065 RCX: 000077310601d008
+2026-12-16T19:38:43.509872 RDX: eacf13b763392209 RSI: 2545f4914f6cdd1d RDI: 00007731060c3000
+2026-12-16T19:38:43.509873 RBP: 00000000000000a0 R08: 0000773105fc3000 R09: 0000000000000000
+2026-12-16T19:38:43.509874 R10: 0000000000000022 R11: 0000000000000246 R12: 00007ffccab76db8
+2026-12-16T19:38:43.509875 R13: 00007ffccab76de8 R14: 0000000000000002 R15: 00000000004e6a20
+2026-12-16T19:38:43.509882  </TASK>
+2026-12-16T19:38:43.509882 memory: usage 515072kB, limit 515072kB, failcnt 90046
+2026-12-16T19:38:43.509889 swap: usage 0kB, limit 0kB, failcnt 0
+2026-12-16T19:38:43.509890 Memory cgroup stats for /wsl-user/distro-195/system.slice/docker-6f0b2f91cf7d8eaa9c65bb0e61053d9a2b88fbbf43f6009365e5e5db2b9d7ff6.scope:
+2026-12-16T19:38:43.509946 anon 511623168
+2026-12-16T19:38:43.509948 file 2138112
+2026-12-16T19:38:43.509949 kernel 13709312
+2026-12-16T19:38:43.509950 kernel_stack 2670592
+2026-12-16T19:38:43.509951 pagetables 4567040
+2026-12-16T19:38:43.509952 sec_pagetables 0
+2026-12-16T19:38:43.509953 percpu 688824
+2026-12-16T19:38:43.509954 sock 8192
+2026-12-16T19:38:43.509955 vmalloc 331776
+2026-12-16T19:38:43.509956 shmem 520192
+2026-12-16T19:38:43.509957 file_mapped 20480
+2026-12-16T19:38:43.509958 file_dirty 0
+2026-12-16T19:38:43.509959 file_writeback 0
+2026-12-16T19:38:43.509960 swapcached 0
+2026-12-16T19:38:43.509961 anon_thp 0
+2026-12-16T19:38:43.509962 file_thp 0
+2026-12-16T19:38:43.509963 shmem_thp 0
+2026-12-16T19:38:43.509964 inactive_anon 511832064
+2026-12-16T19:38:43.509965 active_anon 311296
+2026-12-16T19:38:43.509966 inactive_file 1339392
+2026-12-16T19:38:43.509967 active_file 0
+2026-12-16T19:38:43.509968 unevictable 0
+2026-12-16T19:38:43.509969 slab_reclaimable 1508936
+2026-12-16T19:38:43.509970 slab_unreclaimable 3805336
+2026-12-16T19:38:43.509971 slab 5314272
+2026-12-16T19:38:43.509972 workingset_refault_anon 0
+2026-12-16T19:38:43.509973 workingset_refault_file 3712908
+2026-12-16T19:38:43.509974 workingset_activate_anon 0
+2026-12-16T19:38:43.509975 workingset_activate_file 527988
+2026-12-16T19:38:43.509976 workingset_restore_anon 0
+2026-12-16T19:38:43.509977 workingset_restore_file 200900
+2026-12-16T19:38:43.509977 workingset_nodereclaim 11
+2026-12-16T19:38:43.509978 pgdemote_kswapd 0
+2026-12-16T19:38:43.509979 pgdemote_direct 0
+2026-12-16T19:38:43.509980 pgdemote_khugepaged 0
+2026-12-16T19:38:43.509981 pgdemote_proactive 0
+2026-12-16T19:38:43.509982 pgscan 42296375
+2026-12-16T19:38:43.509983 pgsteal 3752463
+2026-12-16T19:38:43.509984 pswpin 0
+2026-12-16T19:38:43.509985 pswpout 0
+2026-12-16T19:38:43.509986 pgscan_kswapd 0
+2026-12-16T19:38:43.509987 pgscan_direct 42296375
+2026-12-16T19:38:43.509988 pgscan_khugepaged 0
+2026-12-16T19:38:43.509989 pgscan_proactive 0
+2026-12-16T19:38:43.509990 pgsteal_kswapd 0
+2026-12-16T19:38:43.509991 pgsteal_direct 3752463
+2026-12-16T19:38:43.509992 pgsteal_khugepaged 0
+2026-12-16T19:38:43.509993 pgsteal_proactive 0
+2026-12-16T19:38:43.509993 pgfault 1448790
+2026-12-16T19:38:43.509994 pgmajfault 5211
+2026-12-16T19:38:43.509995 pgrefill 580630
+2026-12-16T19:38:43.509996 pgactivate 61062
+2026-12-16T19:38:43.509997 pgdeactivate 568147
+2026-12-16T19:38:43.509998 pglazyfree 0
+2026-12-16T19:38:43.509999 pglazyfreed 0
+2026-12-16T19:38:43.510000 swpin_zero 0
+2026-12-16T19:38:43.510001 swpout_zero 0
+2026-12-16T19:38:43.510002 thp_fault_alloc 0
+2026-12-16T19:38:43.510003 thp_collapse_alloc 0
+2026-12-16T19:38:43.510004 thp_swpout 0
+2026-12-16T19:38:43.510005 thp_swpout_fallback 0
+2026-12-16T19:38:43.510006 Tasks state (memory values in pages):
+2026-12-16T19:38:43.510007 [  pid  ]   uid  tgid total_vm      rss rss_anon rss_file rss_shmem pgtables_bytes swapents oom_score_adj name
+2026-12-16T19:38:43.510010 [  31456]     0 31456     5822     3423      704     2719         0    90112        0             0 systemd
+2026-12-16T19:38:43.510016 [  21457]     0 21457   462145     7321     1982     5339         0   245760        0             0 docker
+2026-12-16T19:38:43.510020 [  16340]     0 16340   462081     7397     2048     5349         0   241664        0             0 docker
+2026-12-16T19:38:43.510024 [   3935]     0  3935      264      146        0      146         0    40960        0             0 res203-filesamp
+2026-12-16T19:38:43.510027 [   3934]     0  3934      264      146        0      146         0    40960        0             0 res203-filesamp
+2026-12-16T19:38:43.510031 [  31586]     0 31586     8664     2229      256     1973         0   102400        0          -250 systemd-journal
+2026-12-16T19:38:43.510036 [  31658]   997 31658     1981     1042       96      946         0    57344        0          -900 dbus-daemon
+2026-12-16T19:38:43.510040 [  31659]     0 31659     4610     2088      256     1832         0    77824        0             0 systemd-logind
+2026-12-16T19:38:43.510044 [  31674]     0 31674   597590    12628     3708     8920         0   368640        0          -999 containerd
+2026-12-16T19:38:43.510047 [  10076]     0 10076   496440     4762      800     3962         0   229376        0          -998 containerd-shim
+2026-12-16T19:38:43.510051 [  10569]     0 10569   496504     4985      991     3994         0   229376        0          -998 containerd-shim
+2026-12-16T19:38:43.510054 [   6249]     0  6249   496520     5019     1045     3974         0   225280        0          -998 containerd-shim
+2026-12-16T19:38:43.510058 [   7780]     0  7780   496568     4944     1007     3937         0   233472        0          -998 containerd-shim
+2026-12-16T19:38:43.510061 [   9287]     0  9287   496504     4883      918     3965         0   229376        0          -998 containerd-shim
+2026-12-16T19:38:43.510066 [   1628]     0  1628   737613    26464    11500    14964         0   561152        0          -500 dockerd
+2026-12-16T19:38:43.510071 [   5854]     0  5854   187452    18471    10912     7559         0   270336        0             0 nca
+2026-12-16T19:38:43.510075 [  10114] 65532 10114   326051     2370     2345       25         0   258048        0             0 coredns
+2026-12-16T19:38:43.510079 [  10621]     0 10621   318249     2568     2472       96         0   208896        0             0 caddy
+2026-12-16T19:38:43.510083 [   6272]     0  6272    26176    25626    25600       26         0   241664        0             0 burner
+2026-12-16T19:38:43.510085 [   7810]     0  7810    26688    26027    25920      107         0   249856        0           998 burner
+2026-12-16T19:38:43.510088 [   9375]     0  9375    31040    30415    30336       79         0   286720        0           998 burner
+2026-12-16T19:38:43.510091 oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=docker-9487988473c46591d780b24d45b19f12da5c8d69ebc0100f527c13de2cef55bc.scope,mems_allowed=0,oom_memcg=/wsl-user/distro-195/system.slice/docker-6f0b2f91cf7d8eaa9c65bb0e61053d9a2b88fbbf43f6009365e5e5db2b9d7ff6.scope,task_memcg=/wsl-user/distro-195/system.slice/docker-6f0b2f91cf7d8eaa9c65bb0e61053d9a2b88fbbf43f6009365e5e5db2b9d7ff6.scope/system.slice/docker-2b5d19f0e6dd9ed92ce3618556cc01aef89fc4e01a20cfc3ef91f99ae4a76767.scope,task=burner,pid=9375,uid=0
+2026-12-16T19:38:43.510122 Memory cgroup out of memory: Killed process 9375 (burner) total-vm:124160kB, anon-rss:121344kB, file-rss:316kB, shmem-rss:0kB, UID:0 pgtables:280kB oom_score_adj:998
+
+2026-12-16T19:38:43.510122 Memory cgroup out of memory: Killed process 9375 (burner) total-vm:124160kB, anon-rss:121344kB, file-rss:316kB, shmem-rss:0kB, UID:0 pgtables:280kB oom_score_adj:998

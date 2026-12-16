@@ -2339,6 +2339,7 @@ impl RaftHandle {
                 command: entry_command,
             })
             .await?;
+        tracing::debug!(index, "committed a write another controller forwarded");
         Ok(ForwardAnswer { response, index })
     }
 

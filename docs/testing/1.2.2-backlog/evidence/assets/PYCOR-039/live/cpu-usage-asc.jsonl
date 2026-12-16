@@ -1,0 +1,11 @@
+{"t": 428.71271538734436, "load": "6.20", "pods": [["asc:0:155", "starting", false, null]]}
+{"t": 432.18107199668884, "load": "6.75", "pods": [["asc:0:155", "ready", true, null]]}
+{"t": 435.18549275398254, "load": "6.85", "pods": [["asc:0:155", "ready", true, null]]}
+{"t": 438.1892545223236, "load": "6.85", "pods": [["asc:0:155", "ready", true, 0.1], ["asc:1:162", "pending", false, null]]}
+{"t": 441.1931245326996, "load": "7.02", "pods": [["asc:0:155", "ready", true, 0.1], ["asc:1:162", "ready", true, null]]}
+{"t": 444.1975724697113, "load": "7.02", "pods": [["asc:0:155", "ready", true, 0.1], ["asc:1:162", "ready", true, null]]}
+{"t": 447.2011950016022, "load": "7.02", "pods": [["asc:0:155", "ready", true, 0.1], ["asc:1:162", "ready", true, null]]}
+{"t": 450.2046573162079, "load": "7.26", "pods": [["asc:0:155", "ready", true, 0.101], ["asc:1:162", "ready", true, null]]}
+{"t": 453.20847630500793, "load": "7.26", "pods": [["asc:0:155", "ready", true, 0.101], ["asc:1:162", "ready", true, 0.097]]}
+{"t": 456.2122929096222, "load": "7.16", "pods": [["asc:0:155", "ready", true, 0.106], ["asc:1:162", "ready", true, 0.097]]}
+{"t": 459.21668219566345, "load": "7.16", "pods": [["asc:0:155", "ready", true, 0.106], ["asc:1:162", "ready", true, 0.097]]}

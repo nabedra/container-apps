@@ -1,0 +1,8 @@
+19:51:50 init on m1 done
+19:51:52 join m2 as controller: rc 0 in 1.4 s
+19:51:54 join m4 as controller: rc 0 in 1.8 s
+19:51:56 join m3 as worker: rc 0 in 1.7 s
+19:51:57 join m5 as worker: rc 0 in 1.4 s
+19:51:59 join m6 as worker: rc 0 in 1.4 s
+19:51:59 label m1 (machine 0000000000000001) ctl=y: 200
+19:51:59 label m2 (machine 0000000000000002) ctl=y: 200
