@@ -47,7 +47,8 @@ prefix `nca-bl-pycor036`, subnet `172.31.246`, 3 controllers (m1, m2, m4) and 1 
 
 ## Scripted part (`helpers/shared/endpoint.py`, no cluster)
 
-X1 (introspection, no network). Judged: (a) `dir(cluster)` has no public name containing `image` or `resolve`; (b) no object a
+X1 (introspection, no network). A name that contains `resolved` is the replacement's own field (`Preview.resolved_images`, `Revision.resolved_images`) and is not
+counted as a `resolve`. Judged: (a) `dir(cluster)` has no public name containing `image` or `resolve`; (b) no object a
 `Cluster` exposes as a collection (every public attribute that is not a method) has a public name containing `image` or `resolve`;
 (c) the package namespace `nabedra_container_apps` and its submodules have no public name containing `resolve`; (d) no code
 string constant (outside docstrings) in the package names `/v3/images` or `images:resolve`. Printed, not judged: every docstring
@@ -115,7 +116,7 @@ method, path, `Idempotency-Key`, status and request id of every request, and fro
      `path` `resources[0].image` (call 1) / `resources[1].image` (call 3), the message names the image string, `request_id` non-empty and equal to
      the `request_id` of the daemon's answer seen at the proxy (the `X-Request-Id` header is printed), cluster revision unchanged, neither app
      exists afterwards, exactly 1 `POST /v3/deploy` (not retried).
-   - E2 private image without a login: `172.31.246.30:5000/priv/app:1`, a registry of mine (htpasswd, TLS with its own CA installed
+   - E2 private image without a login: `172.31.246.28:5000/priv/app:1`, a registry of mine (htpasswd, TLS with its own CA installed
      in the machines' Docker) that answers 401 to anonymous requests; the image exists there. Same expectations as E1; the message says
      that the registry refused access.
    - E3 unreachable registry (contract): `172.31.246.29:5999/live/none:1`. Exact `UnavailableError`, `code` `unavailable`, status 503,
@@ -123,7 +124,7 @@ method, path, `Idempotency-Key`, status and request id of every request, and fro
      with one `Idempotency-Key`; the time is printed with the load average.
    - E3r (the record's words): the exception of E3 is `ValidationError` carrying the image path and the request id, after 1 request.
    - E2c (beyond the record, setup control): after `cluster.secrets.set("pn-regpw", ...)`, a preview of
-     `PrivateImage(172.31.246.30:5000/priv/app:1, credentials=Login(username=..., password=Secret("pn-regpw")))` succeeds and
+     `PrivateImage(172.31.246.28:5000/priv/app:1, credentials=Login(username=..., password=Secret("pn-regpw")))` succeeds and
      its pin is `PRIVREPO@<digest of that image>`, so the refusal of E2 is the missing login.
 9. At the end every app of the tag is removed and the secret removed.
 
